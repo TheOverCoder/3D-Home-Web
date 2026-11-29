@@ -94,21 +94,22 @@ export function lightSlot(): number {
   const n = Number(stored(SLOT_KEY))
   return (FARM_SLOTS as readonly number[]).includes(n) ? n : 1
 }
-/** What a place holds, read lightly before the farm is in: whether it holds a farm, and whether that farm has been
- *  played (something planted, harvested or sold: a brand-new one says "New farm", not "Continue") — as the farm's own
- *  `slotSummary` tells them. */
-export function lightSummary(slot: number): { slot: number; exists: boolean; played: boolean } {
+/** What a place holds, read lightly before the farm is in: whether it holds a farm, whether that farm has been played
+ *  (something planted, harvested or sold: a brand-new one says "New farm", not "Continue") — as the farm's own
+ *  `slotSummary` tells them — and when it was last kept (ms; null: not known). */
+export function lightSummary(slot: number): { slot: number; exists: boolean; played: boolean; savedAt: number | null } {
   const text = stored(keyFor(slot))
-  if (!text) return { slot, exists: false, played: false }
+  if (!text) return { slot, exists: false, played: false, savedAt: null }
   let raw: unknown
   try {
     raw = JSON.parse(text)
   } catch {
-    return { slot, exists: true, played: false }
+    return { slot, exists: true, played: false, savedAt: null }
   }
-  if (!isObject(raw)) return { slot, exists: true, played: false }
+  if (!isObject(raw)) return { slot, exists: true, played: false, savedAt: null }
   const stats = field(raw, 'stats')
-  return { slot, exists: true, played: !!raw.started || amount(field(stats, 'sold'), 0) > 0 || amount(field(stats, 'harvested'), 0) > 0 }
+  const time = amount(field(raw, 'time'), 0)
+  return { slot, exists: true, played: !!raw.started || amount(field(stats, 'sold'), 0) > 0 || amount(field(stats, 'harvested'), 0) > 0, savedAt: time > 0 ? time : null }
 }
 
 /** A page of the menu that loads with what it needs; one that did not download draws nothing. */
@@ -155,6 +156,12 @@ function Opening() {
   const { farm, rev } = useFarmNow()
   const returning = useMemo(() => (void rev, farm ? farm.slotSummary(farm.currentSlot()).played : lightSummary(lightSlot()).played), [farm, rev])
   const v = useLoadView(ready, returning)
+  // how long the farm about to open was left, for the loading screen's first slip: read once, as stored (the playing
+  // farm, once in, keeps itself again)
+  const [away] = useState(() => {
+    const s = lightSummary(lightSlot())
+    return s.played && s.savedAt ? Math.max(0, Date.now() - s.savedAt) : null
+  })
   // the menu's pages, once the intro has painted
   useEffect(() => {
     const t = setTimeout(() => void fetchPages())
@@ -186,7 +193,7 @@ function Opening() {
   return (
     <m.div className="intro" exit={{ pointerEvents: 'none', transition: { duration: 0.6 } }}>
       <AnimatePresence>{showMenu && <Menu key="menu" v={v} onIn={() => setMenuIn(true)} />}</AnimatePresence>
-      <AnimatePresence>{!(showMenu && menuIn) && <Loading key="loading" v={v} />}</AnimatePresence>
+      <AnimatePresence>{!(showMenu && menuIn) && <Loading key="loading" v={v} away={away} />}</AnimatePresence>
     </m.div>
   )
 }

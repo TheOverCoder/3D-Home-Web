@@ -3,6 +3,7 @@ import type { Chance } from '../daily'
 import type { ProduceId } from '../data'
 import { EVENTS, LUCKY_GOODS, activeAt, canDraw, drawPool, luckyGoods, occurrenceOn, upcoming, type EventId, type EventsRecord, type Occurrence } from '../events'
 import { eventLook, type SeasonId, type SeasonView } from '../season'
+import { dayWords, hourWords, hoursOf } from '../week'
 
 // What the farm news shows (./NewsCard.tsx draws it; ../NewsPanel.tsx makes it from the farm, the lab's board from
 // sample records): the date, the events on now with until when and when they come back (kind words: an invitation, never
@@ -67,13 +68,8 @@ export interface NewsView {
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/** An hour as a clock says it: 8 → "8:00", 24 → "midnight". */
-export const hourWords = (h: number) => (h >= 24 ? 'midnight' : `${h}:00`)
-/** An event's hours on its day. */
-export const hoursOf = (id: EventId) => {
-  const e = EVENTS[id]
-  return e.from === 0 && e.to === 24 ? 'All day' : `${hourWords(e.from)} – ${hourWords(e.to)}`
-}
+// (an hour and an event's hours as a clock says them, from the week's light home: the loading screen says them too)
+export { hourWords, hoursOf } from '../week'
 
 /** When an event on now comes again, from the day of `ms`: "Back tomorrow", "Back on Sunday", "Back next Wednesday" (a
  *  week on). */
@@ -95,19 +91,6 @@ export function luckyOdds(pool: readonly ProduceId[]): Chance[] {
     { what: `${Math.min(LUCKY_GOODS, n)} of the ${n} goods a buyer asks for`, share: 1 },
     { what: 'Each good', share: Math.min(1, LUCKY_GOODS / n) },
   ]
-}
-
-/** Whole local days from the day of `a` to the day of `b`. */
-const daysBetween = (a: number, b: number) => {
-  const day = (ms: number) => {
-    const d = new Date(ms)
-    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
-  }
-  return Math.round(day(b) - day(a))
-}
-const dayWords = (now: number, start: number) => {
-  const n = daysBetween(now, start)
-  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`
 }
 
 /** An event as the news tells it: under the season's own name and picture while the farm's year plays (mission 10 c7:

@@ -7,103 +7,20 @@
 // day, two goods on the farm's dice, kept in the save with the events the news has shown (`EventsRecord`). None gives XP.
 // Pure: src/farm/state.ts keeps the record, judges each moment (each step of a time away its own) and gives what it says.
 
-import type { ArtId } from '../ui/art'
 import { isObject } from '../lib/saved'
 import { dateKey } from './calendar'
 import { SELLABLE, type ProduceId } from './data'
+import { EVENTS, EVENT_IDS, activeAt, type Boost } from './week'
 
 // (the device's local date of a moment, from its home: src/farm/calendar.ts)
 export { dateKey } from './calendar'
-
-export type EventId = 'market' | 'harvest' | 'gifts' | 'rush' | 'lucky'
-/** What an event changes: the drawn goods' price, the gifts a sale brings, how often buyers come, how fast crops grow,
- *  how fast machines work. */
-export type Boost = 'draw' | 'gifts' | 'buyers' | 'crops' | 'machines'
-
-export interface EventDef {
-  name: string
-  /** what it does, in one line */
-  say: string
-  /** the same in a few words, on a chip */
-  chip: string
-  art: ArtId
-  /** the weekdays it falls on, by the device's calendar: 0 Sunday … 6 Saturday */
-  days: readonly number[]
-  /** its hours on those days, local time, whole hours: from 0–23 to 1–24 (24: midnight), within the day */
-  from: number
-  to: number
-  boost: Boost
-  /** how much it multiplies */
-  times: number
-}
-
-/** The week: Monday's and Sunday's market, Wednesday's harvest festival, Thursday's gifts, Friday evening's machine
- *  rush, Saturday's lucky draw (Tuesday is a quiet day: the news tells what is coming). */
-export const EVENTS = {
-  market: { name: 'Market day', say: 'Buyers come to the gate twice as often.', chip: '×2 buyers', art: 'people-queue', days: [1, 0], from: 8, to: 20, boost: 'buyers', times: 2 },
-  harvest: { name: 'Harvest festival', say: 'Every crop grows twice as fast.', chip: '×2 growth', art: 'ear-of-corn', days: [3], from: 0, to: 24, boost: 'crops', times: 2 },
-  gifts: { name: 'Gift day', say: 'Every gift a buyer or an order brings comes twice.', chip: '×2 gifts', art: 'wrapped-gift', days: [4], from: 0, to: 24, boost: 'gifts', times: 2 },
-  rush: { name: 'Machine rush', say: 'The mill, the loom and the oven work twice as fast.', chip: '×2 machines', art: 'high-voltage', days: [5], from: 16, to: 24, boost: 'machines', times: 2 },
-  lucky: { name: 'Lucky draw', say: 'Draw two goods: they sell for double all day.', chip: '×2 prices', art: 'four-leaf-clover', days: [6], from: 0, to: 24, boost: 'draw', times: 2 },
-} as const satisfies Record<EventId, EventDef>
-export const EVENT_IDS = Object.keys(EVENTS) as EventId[]
-export const eventById = (id: EventId): EventDef => EVENTS[id]
+// (the week's rows and their times, from their light home: ./week.ts)
+export { EVENTS, EVENT_IDS, activeAt, eventById, occurrenceOn, upcoming, type Boost, type EventDef, type EventId, type Occurrence } from './week'
 
 /** How many goods a lucky draw gives. */
 export const LUCKY_GOODS = 2
 /** How many events the news remembers having shown (a week's are fewer). */
 export const SEEN_KEPT = 16
-
-/** One time an event is on: from `start` to `end` (ms), its key the event and the date it begins. */
-export interface Occurrence {
-  id: EventId
-  key: string
-  start: number
-  end: number
-}
-
-/** The event's time on the local day `k` days after the one of `ms`, or null when it does not fall on that weekday. (The
- *  day is counted from its noon: a day of a clock change is still one day.) */
-export function occurrenceOn(id: EventId, ms: number, k = 0): Occurrence | null {
-  const base = new Date(ms)
-  const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, 12)
-  const def = EVENTS[id]
-  if (!(def.days as readonly number[]).includes(day.getDay())) return null
-  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), def.from).getTime()
-  const end = new Date(day.getFullYear(), day.getMonth(), day.getDate(), def.to).getTime()
-  return { id, key: `${id}@${dateKey(start)}`, start, end }
-}
-
-// the edges are on whole hours: what is on is the same for a whole minute (asked every frame)
-let memo: { minute: number; list: Occurrence[] } | null = null
-
-/** The events on at a moment (ms, the device's clock), in the order of EVENTS. */
-export function activeAt(ms: number): Occurrence[] {
-  const minute = Math.floor(ms / 60_000)
-  if (memo?.minute === minute) return memo.list
-  const list: Occurrence[] = []
-  for (const id of EVENT_IDS) {
-    const o = occurrenceOn(id, ms)
-    if (o && ms >= o.start && ms < o.end) list.push(o)
-  }
-  memo = { minute, list }
-  return list
-}
-
-/** The next time of each event that is not on now, within the week ahead, the soonest first. */
-export function upcoming(ms: number): Occurrence[] {
-  const out: Occurrence[] = []
-  for (const id of EVENT_IDS) {
-    for (let k = 0; k <= 7; k++) {
-      const o = occurrenceOn(id, ms, k)
-      if (o && o.start > ms) {
-        out.push(o)
-        break
-      }
-    }
-  }
-  return out.sort((a, b) => a.start - b.start)
-}
 
 /** How much the events on at `ms` multiply something (1 with none on; null: the events are off). */
 export function speedAt(boost: Boost, ms: number | null): number {

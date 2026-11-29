@@ -8,7 +8,10 @@ import { FARM_SLOTS, lightSlot, lightSummary } from './Intro'
 // played. Held here to what the farm's own save tells (src/farm/state/save.ts: `SLOTS`, `currentSlot`, `slotSummary`),
 // on the saves it writes, the brand-new and the played, and on what it keeps when a save cannot be read.
 
-const light = (n: number) => lightSummary(n)
+const light = (n: number) => {
+  const { slot, exists, played } = lightSummary(n)
+  return { slot, exists, played }
+}
 const farms = (n: (typeof SLOTS)[number]) => {
   const s = slotSummary(n)
   return { slot: s.slot, exists: s.exists, played: s.played }
@@ -57,5 +60,19 @@ describe('the farms read lightly', () => {
     }
     deleteSlot(3)
     expect(light(3)).toEqual({ slot: 3, exists: false, played: false })
+  })
+
+  it('tell when a farm was last kept, as the farm does (the loading screen says how long it was left)', () => {
+    // (the playing farm's summary keeps it first: read it, then the place as stored)
+    const kept = slotSummary(1).savedAt
+    expect(kept).toBeGreaterThan(0)
+    expect(lightSummary(1).savedAt).toBe(kept)
+    // a farm with no time kept, or none at all: not known
+    const file = JSON.parse(exportSlot(1).text) as { save: Record<string, unknown> }
+    delete file.save.time
+    localStorage.setItem('3d-home:farm:v1:slot2', JSON.stringify(file.save))
+    expect(lightSummary(2).savedAt).toBeNull()
+    deleteSlot(3)
+    expect(lightSummary(3).savedAt).toBeNull()
   })
 })

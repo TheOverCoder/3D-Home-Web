@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { CREEP_MS, EVEN, FASTEST_MS, FIRST_TIMES, LAST, RATE_STEP, SLOWEST, blend, finishAt, paceFrom, rateFor, shareAt, tick, tookTimes, worthChanging, type Pace } from './loadPace'
+import {
+  CREEP_MS,
+  EVEN,
+  FASTEST_MS,
+  FIRST_TIMES,
+  LAST,
+  RATE_STEP,
+  SLOWEST,
+  arcFrames,
+  arcShare,
+  blend,
+  finishAt,
+  paceFrom,
+  rateFor,
+  shareAt,
+  tick,
+  tookTimes,
+  worthChanging,
+  type Pace,
+} from './loadPace'
 
 // The loading bar (./loadPace.ts): one even pace over the time the load will take, as this device's last loads took,
 // its speed changed (never its run) when a step ends sooner or later, never back, never faster than a bar in FASTEST_MS
@@ -83,5 +102,34 @@ describe('the loading bar’s pace', () => {
     // a first load from the device's own copy is guessed shorter than one over the network
     const total = (t: typeof PAST) => t.fetch + t.build + t.light
     expect(total(FIRST_TIMES.device)).toBeLessThan(total(FIRST_TIMES.network))
+  })
+
+  it('draws the marker round the date as the bar: three arcs, each the same share of the way, at its even pace', () => {
+    // a keyframe list's value at an offset, as the page plays it (linear between keyframes in the even run)
+    const valueAt = (frames: { offset: number; v: number }[], o: number) => {
+      const k = frames.findIndex((f) => f.offset >= o)
+      if (k <= 0) return frames[0].v
+      const a = frames[k - 1]
+      const b = frames[k]
+      return a.v + ((b.v - a.v) * (o - a.offset)) / (b.offset - a.offset)
+    }
+    for (const d0 of [600, 7000, 30_000]) {
+      const ms = d0 + CREEP_MS
+      for (const i of [0, 1, 2] as const) {
+        const frames = arcFrames(i, d0)
+        // in order, from nothing, each offset within the run
+        expect(frames[0]).toMatchObject({ offset: 0, v: 0 })
+        expect(frames.at(-1)!.offset).toBe(1)
+        for (let k = 1; k < frames.length; k++) expect(frames[k].offset).toBeGreaterThanOrEqual(frames[k - 1].offset)
+        // through the even run, always the arc's share of where the bar is
+        for (let c = 0; c <= d0; c += d0 / 50) expect(valueAt(frames, c / ms)).toBeCloseTo(arcShare(i, shareAt(c, d0)), 9)
+        // and at the creep's end, where the bar would be
+        expect(frames.at(-1)!.v).toBeCloseTo(arcShare(i, LAST), 9)
+      }
+    }
+    // each arc is a third of the way: the first full at a third, the last never full before the game is ready
+    expect(arcShare(0, 1 / 3)).toBeCloseTo(1)
+    expect(arcShare(1, 1 / 3)).toBe(0)
+    expect(arcShare(2, LAST)).toBeLessThan(1)
   })
 })

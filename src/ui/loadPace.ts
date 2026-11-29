@@ -96,6 +96,26 @@ export function tick(p: Pace, dt: number, now: number, until: number): Pace {
   return { ...next, rate: rateFor(next, now, until) }
 }
 
+/** How far arc `i` of three is drawn (0..1) when the whole way is at `v`: arc i draws while the way goes from i/3 to
+ *  (i + 1)/3 (./Loading.tsx: the marker round the date is the bar bent into a circle, in three strokes). */
+export const arcShare = (i: number, v: number) => clamp01(3 * v - i)
+
+/** Arc `i`'s share as keyframes of one run of `d0` ms and the creep (offsets of d0 + CREEP_MS), so that played with the
+ *  bar's time and rate it is always `arcShare(i, shareAt(c, d0))`: the three arcs are one clock, at the bar's even pace
+ *  (each the same time, never one fast and the next slow), the last one's end the creep's. */
+export function arcFrames(i: 0 | 1 | 2, d0: number): { offset: number; v: number; easing?: string }[] {
+  const ms = d0 + CREEP_MS
+  // the offset at which the whole way reaches `share` (within the even run)
+  const at = (share: number) => (share / EVEN) * (d0 / ms)
+  if (i < 2) return [{ offset: 0, v: 0 }, ...(i > 0 ? [{ offset: at(i / 3), v: 0 }] : []), { offset: at((i + 1) / 3), v: 1 }, { offset: 1, v: 1 }]
+  return [
+    { offset: 0, v: 0 },
+    { offset: at(2 / 3), v: 0 },
+    { offset: d0 / ms, v: arcShare(2, EVEN), easing: EASE_OUT_CSS },
+    { offset: 1, v: arcShare(2, LAST) },
+  ]
+}
+
 /** The time each step took, from the loader's marks (ms since the page began): none for a step with no mark. */
 export function tookTimes(m: { startedAt: number; downloadedAt: number; compileAt: number; readyAt: number }): StepTimes | null {
   if (!(m.downloadedAt > 0 && m.compileAt >= m.downloadedAt && m.readyAt >= m.compileAt)) return null

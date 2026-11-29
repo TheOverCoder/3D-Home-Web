@@ -435,10 +435,14 @@ The README has the overview; `tests/README.md` what each test guards.
   short side. Write px and run `node scripts/px-to-rem.mjs` (`styles.units.test.ts` fails on a px length in a
   stylesheet; the conditions of `@media` and `@container` keep their px). The touch controls keep their px sizes
   (`TouchControls.tsx` places them): a thumb is a thumb.
-- The loading screen (`src/ui/Loading.tsx`): one bar at one even pace over the time this device's last loads took
-  (`src/ui/loadPace.ts`, each step's time kept), its speed changed and never its run, on the compositor (one
-  animation, so it keeps moving while the house is built); no number. The tractor is an SVG whose parts move by CSS
-  (`Loading.css`), stopping as the game is ready.
+- The loading screen (`src/ui/Loading.tsx`; the lab's `loading-calendar`): the farm's tear-off calendar. Its marker
+  round the date is the loading bar bent into three strokes, at one even pace over the time this device's last loads
+  took (`src/ui/loadPace.ts`, each step's time kept; `arcFrames`: the three strokes are one clock), its speed changed
+  and never its run, on the compositor (so it keeps moving while the house is built); no number; each step's picture
+  ticked as it ends. Today's event comes from `src/farm/week.ts` (the week's rows, light: the page shell reads them; off
+  where the game is tested). The tips are slips of a pad on the browser's own scroller, torn off either way by a
+  scroll-driven animation (so a swipe answers while the page is held); a returning player's first slip says how long the
+  farm was left (`lightSummary`'s `savedAt`).
 - Build a panel on the base: motion presets in `src/ui/motion.tsx` (`PRESS`, `SINK`, `SQUISH`, `TIP`, `POP`, `DID`,
   `NOPE`, `ARRIVE`, `REVEAL`, `DEAL`, `FLIP`, `SHIMMER`, `SHEET`), surfaces and tokens in `src/styles.css` ("the base":
   `.wood`, `.velvet` and its premium tokens, `.ribbon`, `.chip`, `.count`, `.stars`, `.shine`, `.sheet-heading`), and the

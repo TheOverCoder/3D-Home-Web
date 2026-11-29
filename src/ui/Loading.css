@@ -1,218 +1,392 @@
-/* The loading screen (./Loading.tsx, the design lab's board "loading", B: the road home): the sky, the name, the round
-   window with its world, the card by the thumb. Every rule under .loading-screen or .load-card. */
+/* The loading screen (./Loading.tsx; the design lab's board "loading-calendar"): a warm table in the morning light, the
+   farm's tear-off calendar on it — today's weekday, the date circled by a marker as the farm loads, what is on at the
+   farm, and under a perforated line a pad of tip slips torn off either way — a mug steaming beside it, and the line by
+   the thumb. Every rule under .loading-screen. What loops, runs or follows the slips' scroll is a transform or an opacity
+   (off the page's thread). */
 .loading-screen {
-  --p: 0;
+  --pad-w: min(22rem, 92vw);
+  --ring: min(12.25rem, 25dvh, 54vw);
+  /* a slip: as wide as the page's column, so a slip's place is one step of the scroller */
+  --w: calc(var(--pad-w) - 2rem);
+  --slip-h: 6.875rem;
+  /* the room round the slips inside their scroller (left, right, top, bottom), so a slip torn away is not cut at the
+     pad's edge */
+  --rl: 100vw;
+  --rr: 100vw;
+  --rt: 3rem;
+  --rb: 5rem;
+  --marker: color-mix(in oklab, var(--berry) 88%, var(--ink));
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   justify-items: center;
   align-items: center;
-  gap: 0.5rem;
-  padding: calc(env(safe-area-inset-top) + 0.875rem) 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
+  gap: 0.625rem;
+  padding: calc(env(safe-area-inset-top) + 0.625rem) 1rem calc(env(safe-area-inset-bottom) + 0.875rem);
   overflow: hidden;
   color: var(--ink);
   user-select: none;
 }
-.loading-screen > :not(.ls-sky, .ls-motes) { position: relative; z-index: 1; }
-
-/* the sky: dawn under a warm day that comes in with the bar */
-.loading-screen .ls-sky,
-.loading-screen .ls-sky i { position: absolute; inset: 0; }
-.loading-screen .ls-dawn { background: radial-gradient(90% 55% at 50% 42%, color-mix(in oklab, var(--berry) 18%, #fff), transparent 70%), linear-gradient(to bottom, color-mix(in oklab, var(--xp) 30%, var(--paper)), color-mix(in oklab, var(--berry) 22%, var(--paper)) 45%, color-mix(in oklab, var(--sun) 35%, var(--paper)) 100%); }
-.loading-screen .ls-day { opacity: var(--p); background: radial-gradient(100% 60% at 50% 42%, #fff, color-mix(in oklab, var(--sun) 30%, var(--paper)) 45%, transparent 80%), linear-gradient(to bottom, color-mix(in oklab, var(--sun) 22%, var(--paper)), var(--paper) 55%, color-mix(in oklab, var(--sun) 18%, var(--paper-2))); transition: opacity 0.6s ease-out; }
-.loading-screen.ready .ls-day { opacity: 1; }
-.loading-screen .ls-motes { position: absolute; inset: 0; pointer-events: none; }
-.loading-screen .ls-motes i { position: absolute; bottom: -0.625rem; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: rgba(255, 246, 220, 0.95); box-shadow: 0 0 0.625rem 0.1875rem color-mix(in oklab, var(--sun) 55%, transparent); animation: ls-mote linear infinite; }
-.loading-screen .ls-motes i:nth-child(even) { width: 0.25rem; height: 0.25rem; }
-
-/* the name, as the opening screen draws it */
-.loading-screen .game-name { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.loading-screen .game-name h1 { display: flex; margin: 0; white-space: pre; font: 700 clamp(2.75rem, 12vw, 3.625rem) / 1 var(--font-display); }
-.loading-screen .game-name h1 span { display: inline-block; color: #fff; -webkit-text-stroke: 0.4375rem var(--ink); paint-order: stroke fill; text-shadow: 0 0.375rem 0 rgba(40, 24, 10, 0.3); }
-.loading-screen .game-name p { margin: 0.375rem 0 0; font: 600 0.9375rem/1.3 var(--font-display); color: var(--ink-2); }
-
-/* the round stage: the rays, the disc, and the look's world over them, all the same size */
-.loading-screen .ls-stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: 100%; min-height: 12.5rem; container-type: size; }
-.loading-screen .ls-stage > * { grid-area: 1 / 1; }
-.loading-screen .ls-stage > .ls-rays { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
-.loading-screen .ls-disc,
-.loading-screen .ls-hero { width: min(20.625rem, 88cqw, 88cqh); aspect-ratio: 1; }
-.loading-screen .ls-disc {
-  position: relative;
-  border-radius: 50%;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 38%, #fff 0, color-mix(in oklab, var(--sun) calc(30% + var(--p) * 40%), #fff) 45%, color-mix(in oklab, var(--sun) calc(55% + var(--p) * 35%), var(--berry) 10%) 100%);
-  box-shadow: 0 0 0 0.375rem rgba(255, 255, 255, 0.9), 0 0 0 0.4375rem color-mix(in oklab, var(--sun-lip) 30%, transparent), 0 0.875rem 1.875rem rgba(120, 70, 20, 0.22);
-  transition: background 0.6s;
-}
-.loading-screen .ls-flash { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.95) 50%, transparent 70%); }
-.loading-screen .ls-rays { width: min(32.5rem, 140cqw, 140cqh); aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(color-mix(in oklab, var(--sun) 50%, #fff) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 45%, transparent 100%); mask: radial-gradient(closest-side, #000 45%, transparent 100%); animation: ls-turn 50s linear infinite; pointer-events: none; }
-.loading-screen .ls-hero { position: relative; display: grid; place-items: center; }
-.loading-screen .ls-low { width: min(22.5rem, 100%); }
-
-/* sideways: the stage on the left, the name and the card on the right */
-.loading-screen.wide {
-  grid-template-columns: minmax(0, 1fr) minmax(18.75rem, 22.5rem);
-  grid-template-rows: auto auto;
-  grid-template-areas: 'stage name' 'stage low';
-  align-content: center;
-  column-gap: 1.5rem;
-  row-gap: 0.875rem;
-  padding: 0.625rem calc(env(safe-area-inset-right) + 1.25rem) calc(env(safe-area-inset-bottom) + 0.625rem) calc(env(safe-area-inset-left) + 1rem);
-}
-.loading-screen.wide .ls-stage { grid-area: stage; height: calc(100dvh - 1.25rem); }
-.loading-screen.wide .ls-name { grid-area: name; align-self: end; }
-.loading-screen.wide .ls-name h1 { font-size: 2.75rem; }
-.loading-screen.wide .ls-low { grid-area: low; align-self: start; }
-
-@keyframes ls-turn { to { rotate: 360deg; } }
-@keyframes ls-mote {
-  0% { transform: translate(0, 0); opacity: 0; }
-  12% { opacity: 1; }
-  50% { transform: translate(1rem, -50vh); }
-  88% { opacity: 0.8; }
-  100% { transform: translate(-0.375rem, -100vh); opacity: 0; }
-}
-:where(:root[data-motion='less']) {
-  .loading-screen .ls-rays,
-  .loading-screen .ls-motes i { animation: none; }
-  .loading-screen .ls-motes { display: none; }
-}
-
-/* the road home, through the round window: a countryside in planes sliding past at their own speeds over a sky going
-   from dawn to day (--day: 0 → 1, the bar's share); the tractor at the front */
-.loading-screen .lb-world {
-  --dawn: color-mix(in oklab, var(--xp) 34%, var(--paper));
-  --noon: color-mix(in oklab, var(--sun) 30%, var(--paper));
-}
-/* the world: a round window where the disc is; the meadow under the road fills its foot */
-.loading-screen .lb-world { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 0.375rem rgba(255, 255, 255, 0.9); isolation: isolate; container-type: size; }
-.loading-screen .lb-world::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 17%; background: linear-gradient(to bottom, var(--leaf), var(--leaf-lip)); }
-.loading-screen .lb-sky { position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in oklab, var(--dawn) calc((1 - var(--day)) * 100%), var(--noon)), color-mix(in oklab, color-mix(in oklab, var(--berry) 22%, var(--paper)) calc((1 - var(--day)) * 100%), var(--paper)) 80%); }
-.loading-screen .lb-sun { position: absolute; width: 4rem; height: 4rem; translate: -50% -50%; filter: drop-shadow(0 0 1.875rem color-mix(in oklab, var(--sun) 80%, transparent)); }
-.loading-screen .lb-clouds i { position: absolute; width: 7.5rem; height: 2.125rem; border-radius: 62.4375rem; background: rgba(255, 255, 255, 0.75); box-shadow: 1.875rem -0.875rem 0 0.25rem rgba(255, 255, 255, 0.75); left: 0; animation: lb-cloud 70s linear infinite; }
-.loading-screen .lb-clouds i:nth-child(1) { top: 16%; animation-delay: -10s; }
-.loading-screen .lb-clouds i:nth-child(2) { top: 30%; scale: 0.7; animation-duration: 95s; animation-delay: -60s; opacity: 0.8; }
-.loading-screen .lb-clouds i:nth-child(3) { top: 9%; scale: 0.5; animation-duration: 120s; animation-delay: -30s; opacity: 0.6; }
-
-/* a plane: two copies of its picture side by side, sliding left by one copy and over again (no seam) */
-.loading-screen .lb-plane { position: absolute; left: 0; bottom: 0; display: flex; width: 200%; animation: lb-slide var(--speed) linear infinite; }
-.loading-screen .lb-plane svg { display: block; width: 50%; height: 100%; }
-.loading-screen .lb-plane.far { bottom: 34%; height: 36%; }
-.loading-screen .lb-plane.far path { fill: color-mix(in oklab, var(--xp) 18%, color-mix(in oklab, var(--leaf) 30%, var(--paper))); }
-.loading-screen .lb-plane.mid { bottom: 30%; height: 34%; }
-.loading-screen .lb-plane.mid path { fill: color-mix(in oklab, var(--leaf) 52%, var(--paper)); }
-.loading-screen .lb-plane.mid .lb-tree circle { fill: color-mix(in oklab, var(--leaf) 66%, var(--paper)); }
-.loading-screen .lb-plane.mid .lb-tree rect { fill: color-mix(in oklab, var(--edge) 60%, var(--paper)); }
-.loading-screen .lb-plane.near { bottom: 24%; height: 30%; }
-.loading-screen .lb-plane.near path { fill: color-mix(in oklab, var(--leaf) 80%, var(--sun)); }
-.loading-screen .lb-plane.near .lb-tree circle { fill: var(--leaf); }
-.loading-screen .lb-plane.near .lb-tree rect { fill: var(--edge); }
-.loading-screen .lb-plane.front { bottom: 10%; height: 16%; z-index: 3; filter: blur(0.075rem); }
-.loading-screen .lb-plane.front path { fill: var(--leaf-lip); }
-/* the road the tractor drives on, its dashes going by */
-.loading-screen .lb-road { position: absolute; left: 0; right: 0; bottom: 16%; height: 13%; background: color-mix(in oklab, var(--edge) 55%, var(--paper-3)); box-shadow: inset 0 0.25rem 0 color-mix(in oklab, var(--edge) 70%, var(--ink)); overflow: hidden; }
-.loading-screen .lb-road i { position: absolute; left: 0; top: 48%; width: 200%; height: 0.25rem; background: repeating-linear-gradient(90deg, var(--paper) 0 1.625rem, transparent 1.625rem 3.75rem); animation: lb-slide 4s linear infinite; }
-
-/* the tractor at the front, rocking on the bumps, dust off its back wheel */
-.loading-screen .lb-tractor { position: absolute; bottom: 19%; z-index: 2; width: 40%; max-width: 9.375rem; translate: -50% 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.loading-screen .lb-tractor-in { display: block; transform-origin: 50% 100%; }
-/* the drawn tractor (Loading.tsx, Tractor): its wheels roll at the road's speed — the road's dashes go a world's width in
-   4 s, the tractor is 40 % of the world and its back wheel 22 of its 132 units in radius, so a turn of it is 2π·22/132 ×
-   0.4 world = 0.42 of a world, 1.67 s, at any size; the front one (13) in 0.99 s —, its body bounces on its springs about
-   the back axle, puffs leave its pipe, and its shadow breathes with the bounce */
-.loading-screen .lb-tractor-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0.1875rem 0.125rem rgba(40, 24, 10, 0.2)); }
-.loading-screen .lt-wheel { transform-box: fill-box; transform-origin: center; animation: lt-turn 1.67s linear infinite; }
-.loading-screen .lt-front { animation-duration: 0.99s; }
-.loading-screen .lt-body { transform-box: view-box; transform-origin: 30.303% 70.833%; animation: lt-bounce 0.34s ease-in-out infinite alternate; }
-.loading-screen .lt-shadow { fill: rgba(40, 24, 10, 0.22); transform-box: fill-box; transform-origin: center; animation: lt-breathe 0.34s ease-in-out infinite alternate; }
-.loading-screen .lt-puffs circle { fill: rgba(255, 252, 244, 0.92); transform-box: fill-box; transform-origin: center; opacity: 0; animation: lt-puff 1.5s ease-out infinite; }
-.loading-screen .lt-puffs circle:nth-child(2) { animation-delay: 0.5s; }
-.loading-screen .lt-puffs circle:nth-child(3) { animation-delay: 1s; }
-.loading-screen .lt-lamp { filter: drop-shadow(0 0 0.1875rem #fff3a0); }
-.loading-screen .lb-dust { position: absolute; left: 4%; bottom: 6%; }
-.loading-screen .lb-dust i { position: absolute; width: 1rem; height: 1rem; border-radius: 50%; background: color-mix(in oklab, var(--paper-3) 80%, var(--edge)); opacity: 0; animation: lb-dust 1.1s ease-out infinite; }
-.loading-screen .lb-dust i:nth-child(2) { animation-delay: 0.28s; }
-.loading-screen .lb-dust i:nth-child(3) { animation-delay: 0.55s; }
-.loading-screen .lb-dust i:nth-child(4) { animation-delay: 0.82s; }
-/* a signpost on the verge, going by */
-.loading-screen .lb-sign { position: absolute; left: 0; bottom: 31%; z-index: 1; animation: lb-pass 6.5s linear forwards; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 0.1875rem solid var(--edge); border-radius: 0.875rem; background: var(--paper); box-shadow: 0 0.1875rem 0 var(--edge); }
-.loading-screen .lb-sign::after { content: ''; position: absolute; top: 100%; left: 50%; width: 0.375rem; height: 1.125rem; margin-left: -0.1875rem; background: var(--edge); }
-.loading-screen .lb-sign img { width: 2.125rem; height: 2.125rem; }
-/* home: your house rolls in and the tractor parks at it */
-.loading-screen .lb-home { position: absolute; bottom: 22%; z-index: 1; width: 40%; max-width: 9.375rem; height: auto; translate: -50% 0; filter: drop-shadow(0 0.5rem 0.375rem rgba(40, 24, 10, 0.25)); }
-
-/* ready: the world slows to a stop (Loading.tsx, Road: every animation's speed eased to nothing, then paused); the puffs
-   and the dust fade as it pulls up */
-.loading-screen .lb-world.stopped * { animation-play-state: paused; }
-.loading-screen .lb-dust,
-.loading-screen .lt-puffs { transition: opacity 0.5s ease-out; }
-.loading-screen.ready .lb-dust,
-.loading-screen.ready .lt-puffs { opacity: 0; }
-
-@keyframes lb-slide { to { translate: -50% 0; } }
-/* what moves while the page builds the house moves by translate, which the compositor carries on while the main thread is busy */
-@keyframes lb-cloud { from { translate: 105cqw 0; } to { translate: -40cqw 0; } }
-@keyframes lb-pass { from { translate: 112cqw 0; } to { translate: -20cqw 0; } }
-@keyframes lt-turn { to { rotate: 360deg; } }
-@keyframes lt-bounce { from { translate: 0 0; rotate: 0deg; } to { translate: 0 -0.1rem; rotate: -0.7deg; } }
-@keyframes lt-breathe { from { scale: 1 1; opacity: 1; } to { scale: 0.96 1; opacity: 0.85; } }
-@keyframes lt-puff { 0% { opacity: 0; translate: 0 0; scale: 0.35; } 14% { opacity: 0.85; } 100% { opacity: 0; translate: -1.875rem -1.5rem; scale: 1.8; } }
-@keyframes lb-dust { 0% { opacity: 0.8; transform: translate(0, 0) scale(0.4); } 100% { opacity: 0; transform: translate(-2.875rem, -1.25rem) scale(1.6); } }
-
-:where(:root[data-motion='less']) {
-  .loading-screen .lb-plane,
-  .loading-screen .lb-road i,
-  .loading-screen .lb-clouds i,
-  .loading-screen .lt-wheel,
-  .loading-screen .lt-body,
-  .loading-screen .lt-shadow,
-  .loading-screen .lb-dust i { animation: none; }
-  .loading-screen .lt-puffs { display: none; }
-  .loading-screen .lb-sign { display: none; }
-}
-
-/* the card by the thumb: the line and the share, the bar, the time left, the tip */
-.load-card { width: min(22.5rem, 100%); display: grid; gap: 0.75rem; color: var(--ink); }
-.load-card .load-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
-.load-card .load-head strong { display: inline-flex; align-items: center; gap: 0.375rem; font: 600 1.25rem/1.25 var(--font-display); }
-.load-card .load-head strong svg { width: 1.25rem; height: 1.25rem; color: var(--leaf); }
-.load-card .load-pct { font: 800 1rem/1 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.load-card .load-bar { position: relative; height: 1rem; border-radius: 62.4375rem; overflow: hidden; background: var(--paper-3); box-shadow: inset 0 0.125rem 0 rgba(60, 35, 10, 0.12); }
-.load-card .load-bar > span {
+/* the table: warm wood, its grain, a pool of morning light on it */
+.loading-screen .lc-table {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  border-radius: 62.4375rem;
-  background: linear-gradient(to bottom, #ffd96b, var(--sun) 55%, #f4b52a);
-  box-shadow: inset 0 -0.125rem 0 rgba(160, 100, 0, 0.25);
-  translate: -100% 0;
-  will-change: translate;
-  transition:
-    translate 0.45s ease-out,
-    background 0.3s;
+  z-index: -1;
+  background:
+    radial-gradient(70% 45% at 50% 42%, color-mix(in oklab, var(--sun) 45%, transparent), transparent 75%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 0.125rem, transparent 0.125rem 1.75rem, rgba(60, 35, 10, 0.07) 1.75rem 1.875rem, transparent 1.875rem 4.5rem),
+    linear-gradient(to bottom, color-mix(in oklab, var(--edge) 85%, var(--sun)), var(--edge) 50%, color-mix(in oklab, var(--edge) 80%, var(--ink)));
 }
-/* ribs drifting backwards: a bar that seems to go faster (Harrison et al., 2010); near the end they hurry */
-.load-card .load-bar i { position: absolute; inset: 0 -1.2375rem 0 0; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.34) 0 0.4375rem, transparent 0.4375rem 0.875rem); background-size: 1.2375rem 100%; animation: load-ribs 1s linear infinite; }
-.load-card.near .load-bar i { animation-duration: 0.55s; }
-.load-card.near .load-bar > span { box-shadow: inset 0 -0.125rem 0 rgba(160, 100, 0, 0.25), 0 0 0.75rem 0.125rem color-mix(in oklab, var(--sun) 70%, transparent); }
-.load-card.ready .load-bar > span { background: linear-gradient(to bottom, #5fc272, var(--leaf)); }
-.load-card.ready .load-bar i { display: none; }
-.load-card .load-left { display: flex; align-items: center; gap: 0.3125rem; margin: -0.25rem 0 0; font: 700 0.9375rem/1.2 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.load-card .load-left svg { width: 1rem; height: 1rem; }
+/* a pool of morning sun drifting slowly over the table */
+.loading-screen .lc-light { position: absolute; left: 50%; top: 40%; width: 120vmax; height: 80vmax; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, #fff 30%, var(--sun)), transparent); opacity: 0.4; animation: lc-sunlight 16s ease-in-out infinite alternate; }
 
-.load-card .load-slot { position: relative; min-height: 4rem; display: grid; align-items: center; }
-.load-card .load-tip { display: grid; grid-template-columns: 2.75rem 1fr; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 0.5rem 0.875rem; border: 0.125rem solid #fff; border-radius: 1.125rem; background: var(--paper); box-shadow: 0 0.1875rem 0 var(--edge-soft); }
-.load-card .load-tip img { width: 2.75rem; height: 2.75rem; }
-.load-card .load-tip p,
-.load-card .load-tip .load-note { margin: 0; font: 600 0.9375rem/1.35 var(--font-text); color: var(--ink); }
-.load-card .load-tip.again { background: color-mix(in oklab, var(--leaf) 10%, var(--paper)); }
+.loading-screen .lc-name h1 { font: 700 2.25rem/1 var(--font-display); }
+.loading-screen .lc-name h1 span { color: #fff; -webkit-text-stroke: 0.375rem var(--ink); paint-order: stroke fill; text-shadow: 0 0.3125rem 0 rgba(40, 24, 10, 0.3); }
 
-/* a paper card */
-.load-card { padding: 0.875rem 1rem 1rem; border: 0.1875rem solid #fff; border-radius: 1.625rem; background: var(--paper); box-shadow: 0 0.375rem 0 var(--paper-3), 0 1rem 2.125rem rgba(60, 35, 10, 0.18); }
-@keyframes load-ribs { to { translate: -1.2375rem 0; } }
+/* the pad: the page on top, the edges of the pages under it */
+.loading-screen .lc-pad { position: relative; width: var(--pad-w); }
+.loading-screen .lc-jolt { position: relative; }
+.loading-screen .lc-under {
+  position: absolute;
+  inset: 0.75rem 0 -0.625rem;
+  border-radius: 1rem;
+  background: var(--paper-2);
+  box-shadow:
+    0 0.375rem 0 var(--paper-3),
+    0 0.75rem 0 -0.125rem var(--paper-2),
+    0 1.125rem 0 -0.125rem var(--paper-3),
+    0 1.5rem 2rem rgba(30, 15, 5, 0.35);
+}
+.loading-screen .lc-page { position: relative; display: grid; border-radius: 1rem; background: var(--paper); box-shadow: 0 0.1875rem 0 var(--edge-soft); }
+.loading-screen .lc-rings { position: absolute; top: -0.875rem; left: 0; right: 0; z-index: 2; display: flex; justify-content: space-around; padding: 0 3.5rem; }
+.loading-screen .lc-rings i { width: 0.75rem; height: 1.75rem; border: 0.25rem solid color-mix(in oklab, var(--ink) 80%, #fff); border-radius: 62.4375rem; box-shadow: 0 0.125rem 0 rgba(0, 0, 0, 0.2); }
+.loading-screen .lc-band { padding: 0.75rem 1rem 0.5rem; border-radius: 1rem 1rem 0 0; background: var(--ribbon); color: #fff; text-align: center; font: 600 1.375rem/1.1 var(--font-display); letter-spacing: 0.02em; text-shadow: 0 0.125rem 0 var(--berry-lip); }
+.loading-screen .lc-body { display: grid; grid-template-columns: var(--w); justify-content: center; padding: 0 1rem 0.875rem; }
+.loading-screen .lc-date { display: grid; justify-items: center; padding: 0.25rem 0 0.375rem; }
+.loading-screen .lc-month { margin: 0; font: 600 1.0625rem/1.2 var(--font-display); color: var(--ink-2); }
+
+/* the date, and the marker circling it: three strokes, a step each */
+/* (the step under the date stands out below the ring: room for it) */
+.loading-screen .lc-ring { position: relative; width: var(--ring); aspect-ratio: 1; display: grid; place-items: center; margin: 0.25rem 0 1.375rem; }
+.loading-screen .lc-track { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -4deg; }
+.loading-screen .lc-track path { fill: none; stroke: var(--paper-3); stroke-width: 9; stroke-dasharray: 1.2 3.4; stroke-linecap: round; }
+.loading-screen .lc-strokes { position: absolute; inset: 0; rotate: -4deg; -webkit-mask: radial-gradient(closest-side, transparent 80.5%, #000 81%, #000 99%, transparent 99.5%); mask: radial-gradient(closest-side, transparent 80.5%, #000 81%, #000 99%, transparent 99.5%); }
+.loading-screen .lc-arc { position: absolute; inset: 0; }
+.loading-screen .lc-clip { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; overflow: hidden; }
+.loading-screen .lc-clip i { position: absolute; top: 0; left: -100%; width: 200%; height: 100%; background: linear-gradient(to right, var(--marker) 50%, transparent 50%); rotate: 0deg; }
+.loading-screen.ready .lc-clip i { background: linear-gradient(to right, var(--leaf) 50%, transparent 50%); transition: background 0.3s; }
+/* the marker's tip, glowing where it draws */
+.loading-screen .lc-tip { position: absolute; left: calc(50% - 0.5rem); top: 0; width: 1rem; height: 1.375rem; border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in oklab, var(--sun) 80%, transparent) 60%, transparent); opacity: 0; }
+.loading-screen .lc-arc.now .lc-tip { animation: lc-glow 0.9s ease-in-out infinite alternate; }
+.loading-screen .lc-num { position: relative; font: 700 calc(var(--ring) * 0.46) / 1 var(--font-display); color: var(--ink); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* each step's picture beside its stroke */
+.loading-screen .lc-step {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0.125rem solid #fff;
+  border-radius: 50%;
+  background: var(--paper-2);
+  box-shadow: 0 0.125rem 0 var(--paper-3);
+  transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--ring) * -0.5 - 0.5rem)) rotate(calc(-1 * var(--a)));
+}
+.loading-screen .lc-step img { width: 1.625rem; height: 1.625rem; transition: opacity 0.3s; }
+.loading-screen .lc-step.later img { opacity: 0.4; filter: grayscale(0.7); }
+.loading-screen .lc-step.now { background: color-mix(in oklab, var(--sun) 40%, var(--paper)); box-shadow: 0 0 0 0.1875rem color-mix(in oklab, var(--sun) 55%, transparent); }
+.loading-screen .lc-step.now img { animation: lc-busy 1.1s ease-in-out infinite; }
+.loading-screen .lc-step b {
+  position: absolute;
+  right: -0.375rem;
+  bottom: -0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0.125rem solid #fff;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: #fff;
+  animation: lc-pop 0.4s var(--ease-pop) both;
+}
+.loading-screen .lc-step.done::after { content: ''; position: absolute; inset: -0.25rem; border: 0.1875rem solid var(--leaf); border-radius: 50%; opacity: 0; animation: lc-ping 0.7s ease-out; }
+.loading-screen .lc-step b svg { width: 0.6875rem; height: 0.6875rem; }
+
+/* what is on at the farm today, or next */
+.loading-screen .lc-day { display: grid; align-content: start; }
+.loading-screen .lc-today { display: grid; grid-template-columns: 2.75rem 1fr; align-items: center; gap: 0.625rem; padding: 0.25rem 0.25rem 0.375rem; }
+.loading-screen .lc-today img { width: 2.75rem; height: 2.75rem; animation: lc-wave 0.9s var(--ease-pop) 0.5s both; }
+.loading-screen .lc-today p { margin: 0; }
+.loading-screen .lc-when { font: 800 0.9375rem/1.25 var(--font-text); color: var(--berry-lip); }
+.loading-screen .lc-when span { color: var(--ink-2); }
+.loading-screen .lc-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.375rem; font: 600 1.1875rem/1.2 var(--font-display); }
+.loading-screen .lc-chip { padding: 0 0.5rem; border-radius: 62.4375rem; background: color-mix(in oklab, var(--sun) 45%, var(--paper)); font: 800 0.9375rem/1.4 var(--font-text); color: var(--amber-ink); }
+.loading-screen .lc-say { font: 600 0.9375rem/1.3 var(--font-text); color: var(--ink-2); }
+
+/* the perforation: a dotted line with a hole punched at each edge of the page, and the hint on it */
+.loading-screen .lc-perf { position: relative; display: grid; place-items: center; height: 1.75rem; margin: 0 -1rem; }
+.loading-screen .lc-perf::before { content: ''; position: absolute; left: 0.75rem; right: 0.75rem; top: 50%; border-top: 0.1875rem dotted color-mix(in oklab, var(--edge) 55%, var(--paper-3)); }
+.loading-screen .lc-perf::after { content: ''; position: absolute; inset: calc(50% - 0.4375rem) -0.4375rem auto; height: 0.875rem; background: radial-gradient(circle at 0.4375rem 50%, var(--edge) 0.4375rem, transparent 0.46875rem), radial-gradient(circle at calc(100% - 0.4375rem) 50%, var(--edge) 0.4375rem, transparent 0.46875rem); }
+.loading-screen.wide .lc-perf::after { background: radial-gradient(circle at calc(100% - 0.4375rem) 50%, var(--edge) 0.4375rem, transparent 0.46875rem); }
+.loading-screen .lc-hint { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0 0.625rem; background: var(--paper); font: 600 0.9375rem/1.4 var(--font-display); color: var(--ink-2); }
+.loading-screen .lc-hint svg { width: 1.25rem; height: 1.25rem; color: var(--sun-lip); scale: -1 1; animation: lc-nudge 1.6s ease-in-out infinite; }
+.loading-screen .lc-hint .by-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .loading-screen .lc-hint .by-finger { display: none; }
+  .loading-screen .lc-hint .by-mouse { display: inline; }
+}
+.loading-screen .lc-perf.quiet .lc-hint svg { animation: none; }
+
+/* the pad of slips: the top one, the edges of those under it, and its corner to turn it */
+.loading-screen .lc-stack { position: relative; width: var(--w); height: var(--slip-h); margin-top: 0.125rem; }
+.loading-screen .lc-stack-under { position: absolute; inset: 0.5rem 0.125rem 0; border-radius: 0 0 0.75rem 0.75rem; background: var(--paper-2); box-shadow: 0 0.25rem 0 -0.0625rem var(--paper-3), 0 0.5rem 0 -0.125rem var(--paper-2), 0 0.5625rem 0 -0.125rem var(--paper-3); }
+/* the scroller: three slips' width of room, resting in the middle, with space round the slip for one torn off to fly
+   into (across the page: a swipe anywhere on its row turns it); where it comes to rest is the page's (./Loading.tsx:
+   a quarter of a slip's width and it tears, short of it it goes back) */
+.loading-screen .lc-slips {
+  position: absolute;
+  inset: calc(-1 * var(--rt)) calc(-1 * var(--rr)) calc(-1 * var(--rb)) calc(-1 * var(--rl));
+  z-index: 1;
+  padding: var(--rt) var(--rr) var(--rb) var(--rl);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  outline: none;
+  cursor: pointer;
+}
+.loading-screen .lc-slips::-webkit-scrollbar { display: none; }
+.loading-screen .lc-slips:focus-visible + .lc-corner { outline: 0.1875rem solid var(--sun); outline-offset: 0.125rem; }
+.loading-screen .lc-rail { display: grid; grid-template: var(--slip-h) / repeat(3, var(--w)); width: calc(3 * var(--w)); }
+.loading-screen .lc-snap { grid-area: 1 / 1; }
+.loading-screen .lc-snap:nth-child(2) { grid-column: 2; }
+.loading-screen .lc-snap:nth-child(3) { grid-column: 3; }
+/* the slips stay where the pad is while the scroller moves under them: they stand in its middle place, and their
+   place cancels the scroll (`lc-hold`, on the scroll's own timeline) */
+.loading-screen .lc-window { position: relative; grid-area: 1 / 2; }
+.loading-screen .lc-slip { position: absolute; inset: 0; }
+.loading-screen .lc-top { z-index: 1; transform-origin: 50% 0; }
+/* its shadow, lifted off the page (not cut by the perforated edge) */
+.loading-screen .lc-slip::before { content: ''; position: absolute; inset: 0.5rem 0 0; border-radius: 0 0 0.75rem 0.75rem; box-shadow: 0 0.1875rem 0 var(--paper-3), 0 0.5rem 0.875rem rgba(60, 35, 10, 0.2); }
+/* the slip's paper, its top edge torn along the perforation */
+.loading-screen .lc-paper {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 2.5rem 0.625rem 0.75rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: linear-gradient(to bottom, #fffdf7, #fffaf0);
+  -webkit-mask:
+    radial-gradient(circle at 50% 0, transparent 0.1875rem, #000 0.21875rem) top / 0.625rem 0.5rem repeat-x,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - 0.5rem) no-repeat;
+  mask:
+    radial-gradient(circle at 50% 0, transparent 0.1875rem, #000 0.21875rem) top / 0.625rem 0.5rem repeat-x,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - 0.5rem) no-repeat;
+}
+.loading-screen .lc-slip { --tone: var(--sun); }
+.loading-screen .lc-slip.berry { --tone: var(--berry); }
+.loading-screen .lc-slip.leaf { --tone: var(--leaf); }
+.loading-screen .lc-slip.xp { --tone: var(--xp); }
+/* the slip's picture in its own window of colour and light (the almanac's card) */
+.loading-screen .lc-pic {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  aspect-ratio: 1;
+  border-radius: 0.875rem;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.85) 0, transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 45%, color-mix(in oklab, var(--tone) 30%, #fff) 0 12deg, color-mix(in oklab, var(--tone) 42%, #fff) 12deg 24deg);
+  box-shadow: inset 0 -0.1875rem 0 color-mix(in oklab, var(--tone) 35%, transparent);
+}
+.loading-screen .lc-pic img { width: 3.25rem; height: 3.25rem; filter: drop-shadow(0 0.375rem 0.25rem rgba(40, 24, 10, 0.25)); animation: lc-bob 2.6s ease-in-out infinite alternate; }
+.loading-screen .lc-words { display: grid; gap: 0.0625rem; min-width: 0; }
+.loading-screen .lc-words p,
+.loading-screen .lc-words h2 { margin: 0; }
+.loading-screen .lc-count { font: 800 0.9375rem/1.2 var(--font-text); color: color-mix(in oklab, var(--tone) 55%, var(--ink)); }
+.loading-screen .lc-words h2 { font: 600 1.25rem/1.15 var(--font-display); }
+.loading-screen .lc-text { font: 600 0.9375rem/1.3 var(--font-text); color: var(--ink-2); text-wrap: pretty; }
+/* the slip's corner, curled: a press turns the slip (and lifts in a draught now and then) */
+.loading-screen .lc-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 0.75rem 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transform-origin: 100% 100%;
+  animation: lc-curl 4.5s ease-in-out infinite;
+  transition: scale var(--t-release) var(--ease-pop);
+}
+.loading-screen .lc-corner::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, transparent 50%, color-mix(in oklab, var(--paper-3) 70%, var(--edge)) 50%, var(--paper-2) 80%); filter: drop-shadow(-0.125rem -0.125rem 0.125rem rgba(60, 35, 10, 0.18)); }
+.loading-screen .lc-corner svg { position: absolute; right: 0.3125rem; bottom: 0.3125rem; width: 1rem; height: 1rem; }
+.loading-screen .lc-corner:active { scale: 0.9; transition-duration: var(--t-press); }
+.loading-screen .lc-corner:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.125rem; }
+
+/* scroll-driven: the top slip goes with the scroller — at rest in the middle, torn off to the side the swipe goes (held
+   at its perforated top, tilting, dropping, fading) — and the next one comes up under it: a transform and an opacity,
+   off the page's thread (./Loading.tsx moves them itself, the same steps, where the browser has no scroll timeline) */
+@supports (animation-timeline: scroll()) {
+  .loading-screen .lc-window { animation: lc-hold linear both; animation-timeline: scroll(nearest inline); }
+  .loading-screen .lc-top,
+  .loading-screen .lc-next { animation: lc-throw linear both; animation-timeline: scroll(nearest inline); }
+  .loading-screen .lc-next { animation-name: lc-rise; }
+  :where(:root[data-motion='less']) .loading-screen .lc-top { animation-name: lc-fade; }
+  :where(:root[data-motion='less']) .loading-screen .lc-next { animation: none; }
+}
+@keyframes lc-throw {
+  0% { translate: 112% 1.5rem; rotate: 16deg; opacity: 0; }
+  25% { translate: 56% 0.75rem; rotate: 8deg; opacity: 1; }
+  50% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  75% { translate: -56% 0.75rem; rotate: -8deg; opacity: 1; }
+  100% { translate: -112% 1.5rem; rotate: -16deg; opacity: 0; }
+}
+@keyframes lc-hold { from { translate: calc(-1 * var(--w)) 0; } to { translate: var(--w) 0; } }
+@keyframes lc-rise { 0%, 100% { scale: 1; translate: 0 0; } 50% { scale: 0.965; translate: 0 0.375rem; } }
+@keyframes lc-fade { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+
+/* the line, by the thumb */
+.loading-screen .lc-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.125rem 0.625rem;
+  margin: 0;
+  padding: 0.5rem 1.125rem;
+  border-radius: 1.375rem;
+  background: rgba(255, 247, 232, 0.95);
+  box-shadow: 0 0.25rem 0 rgba(30, 15, 5, 0.25);
+  text-align: center;
+}
+.loading-screen .lc-line strong { font: 600 1.125rem/1.25 var(--font-display); }
+.loading-screen .lc-line strong svg { width: 1.125rem; height: 1.125rem; margin-inline-end: 0.375rem; vertical-align: -0.1875rem; color: var(--leaf); }
+.loading-screen .lc-left { display: inline-flex; align-items: center; gap: 0.25rem; font: 700 0.9375rem/1.3 var(--font-text); color: var(--ink-2); }
+.loading-screen .lc-left svg { width: 1rem; height: 1rem; }
+
+/* the page's stamp: down on the date when the farm is ready */
+.loading-screen .lc-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  padding: 0.25rem 0.875rem 0.375rem;
+  border: 0.3125rem double var(--leaf);
+  border-radius: 0.75rem;
+  color: var(--leaf);
+  background: color-mix(in oklab, var(--leaf) 8%, rgba(255, 255, 255, 0.7));
+  font: 700 2.25rem/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  translate: -50% -50%;
+  rotate: -14deg;
+  opacity: 0;
+  scale: 2.4;
+  pointer-events: none;
+}
+.loading-screen.ready .lc-stamp { animation: lc-stamp 0.42s cubic-bezier(0.5, 0, 0.75, 0) 0.35s both; }
+.loading-screen.ready .lc-jolt { animation: lc-jolt 0.4s ease-out 0.74s both; }
+.loading-screen.ready .lc-step b { animation-delay: calc(var(--i) * 0.09s); }
+
+/* the mug, steaming */
+.loading-screen .lc-mug { position: absolute; right: calc(env(safe-area-inset-right) + 1.125rem); top: calc(env(safe-area-inset-top) + 0.5rem); z-index: 1; width: 3.25rem; height: 3.25rem; }
+.loading-screen .lc-mug img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0.375rem 0.25rem rgba(30, 15, 5, 0.35)); }
+.loading-screen .lc-mug i { position: absolute; left: 40%; top: -0.5rem; width: 0.75rem; height: 1.75rem; border-radius: 62.4375rem; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), transparent); opacity: 0; animation: lc-steam 2.8s ease-out infinite; }
+.loading-screen .lc-mug i:nth-child(2) { left: 26%; animation-delay: 0.9s; }
+.loading-screen .lc-mug i:nth-child(3) { left: 54%; animation-delay: 1.8s; }
+
+/* sideways: a landscape page — the date on its left, the day and the slips on its right — with the name and the line
+   beside it */
+.loading-screen.wide {
+  --ring: min(9.25rem, 36dvh);
+  --w: min(18.25rem, 35vw);
+  --slip-h: 6.625rem;
+  --pad-w: auto;
+  grid-template: auto auto / auto minmax(0, 12.5rem);
+  align-content: center;
+  justify-content: center;
+  row-gap: 1rem;
+  column-gap: 1.5rem;
+  padding: 0.5rem calc(env(safe-area-inset-right) + 1rem) calc(env(safe-area-inset-bottom) + 0.5rem) calc(env(safe-area-inset-left) + 0.75rem);
+}
+.loading-screen.wide .lc-pad { grid-row: 1 / 3; grid-column: 1; }
+.loading-screen.wide .lc-name { grid-row: 1; grid-column: 2; align-self: end; }
+.loading-screen.wide .lc-name h1 { font-size: 2rem; -webkit-text-stroke-width: 0.3125rem; }
+.loading-screen.wide .lc-line { grid-row: 2; grid-column: 2; align-self: start; padding: 0.5rem 0.875rem; }
+.loading-screen.wide .lc-line strong { font-size: 1.0625rem; }
+.loading-screen.wide .lc-ring { margin: 0.25rem 0 1rem; }
+.loading-screen.wide .lc-paper { grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.625rem; padding: 0.625rem 2.375rem 0.5rem 0.625rem; }
+.loading-screen.wide .lc-pic { width: 3.5rem; }
+.loading-screen.wide .lc-pic img { width: 2.75rem; height: 2.75rem; }
+.loading-screen.wide .lc-words h2 { font-size: 1.125rem; }
+.loading-screen.wide .lc-band { padding: 0.625rem 1rem 0.4375rem; font-size: 1.25rem; }
+.loading-screen.wide .lc-body { grid-template-columns: calc(var(--ring) + 2.5rem) var(--w); align-items: center; column-gap: 0.5rem; padding: 0.25rem 0.875rem 0.75rem 0.5rem; }
+.loading-screen.wide .lc-date { padding: 0; }
+.loading-screen.wide .lc-month { font-size: 1rem; }
+.loading-screen.wide .lc-perf { margin: 0 -0.875rem 0 -0.25rem; }
+.loading-screen.wide .lc-stamp { font-size: 1.75rem; border-width: 0.25rem; }
+.loading-screen.wide .lc-mug { top: auto; bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
+
+/* a tablet upright: a bigger pad, as a calendar on the table seen nearer */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .loading-screen { --pad-w: min(28rem, 70vw); --ring: min(15.5rem, 26dvh); --slip-h: 7.25rem; }
+  .loading-screen .lc-name h1 { font-size: 2.75rem; }
+  .loading-screen .lc-band { font-size: 1.625rem; }
+  .loading-screen .lc-pic { width: 4.75rem; }
+  .loading-screen .lc-paper { grid-template-columns: 4.75rem minmax(0, 1fr); }
+}
+
+/* a short phone upright: a smaller date and name, so the page and the line both fit */
+@media (orientation: portrait) and (max-height: 740px) {
+  .loading-screen { --ring: min(10.5rem, 21dvh); --slip-h: 6.625rem; gap: 0.5rem; }
+  .loading-screen .lc-name h1 { font-size: 1.875rem; -webkit-text-stroke-width: 0.3125rem; }
+  .loading-screen .lc-band { padding: 0.5rem 1rem 0.375rem; font-size: 1.25rem; }
+  .loading-screen .lc-ring { margin-bottom: 1.25rem; }
+}
+
+@keyframes lc-sunlight { from { translate: -58% -52%; } to { translate: -42% -46%; } }
+@keyframes lc-ping { from { opacity: 0.9; scale: 0.8; } to { opacity: 0; scale: 1.6; } }
+@keyframes lc-wave { 0% { scale: 0; rotate: -20deg; } 60% { scale: 1.15; rotate: 8deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes lc-glow { from { opacity: 0.35; scale: 0.8; } to { opacity: 1; scale: 1.15; } }
+@keyframes lc-busy { 0%, 100% { rotate: -8deg; scale: 1; } 50% { rotate: 8deg; scale: 1.1; } }
+@keyframes lc-pop { from { scale: 0; } to { scale: 1; } }
+@keyframes lc-bob { from { translate: 0 0.125rem; rotate: -2deg; } to { translate: 0 -0.25rem; rotate: 2deg; } }
+@keyframes lc-nudge { 0%, 100% { translate: 0 0; } 50% { translate: -0.375rem 0; } }
+@keyframes lc-curl { 0%, 72%, 100% { scale: 1; } 84% { scale: 1.25; } }
+@keyframes lc-steam { 0% { opacity: 0; translate: 0 0; scale: 0.6 0.8; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: 0.25rem -2.5rem; scale: 1.4 1.6; } }
+@keyframes lc-stamp { 0% { opacity: 0; scale: 2.4; } 70% { opacity: 1; } 100% { opacity: 1; scale: 1; } }
+@keyframes lc-jolt { 0% { translate: 0 0; } 25% { translate: 0 0.375rem; scale: 1.01 0.99; } 60% { translate: 0 -0.125rem; } 100% { translate: 0 0; } }
+
+/* less motion: the slips still turn (at once, or under the finger) and the strokes and the stamp still say it, without
+   travel */
 :where(:root[data-motion='less']) {
-  .load-card .load-bar i { animation: none; }
+  .loading-screen .lc-tip,
+  .loading-screen .lc-step.now img,
+  .loading-screen .lc-pic img,
+  .loading-screen .lc-hint svg,
+  .loading-screen .lc-corner,
+  .loading-screen .lc-mug i,
+  .loading-screen .lc-light,
+  .loading-screen .lc-step.done::after,
+  .loading-screen .lc-today img,
+  .loading-screen.ready .lc-jolt { animation: none; }
+  .loading-screen .lc-mug i { display: none; }
+  .loading-screen.ready .lc-stamp { animation: none; opacity: 1; scale: 1; }
+  /* one slip in view, the next coming in under the finger as a plain row */
+  .loading-screen { --rl: 0rem; --rr: 0rem; --rt: 0rem; --rb: 0rem; }
+  .loading-screen .lc-slips { scroll-behavior: auto; }
 }
-
