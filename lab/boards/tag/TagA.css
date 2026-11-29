@@ -1,0 +1,143 @@
+/* A · the tag hangs on the thing, and becomes the button (TagA.tsx). The game's tokens and pieces: paper, a white rim,
+   Nunito for the price, the coin from art.ts, the level's berry ribbon. */
+
+/* the tag on its string: a pin where the thing is, a string up to the tag's hole, the tag swinging in from it */
+.v-tag-a .tg-hang { position: fixed; z-index: 12; width: 0; height: 0; }
+.v-tag-a .tg-string {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(40, 24, 10, 0.35);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.v-tag-a .tg-pin {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(40, 24, 10, 0.35), 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.v-tag-a .tg-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px 0 26px;
+  border: 0;
+  border-radius: 10px 16px 16px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(20, 12, 6, 0.35);
+  transform-origin: 12px 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* the hole the string goes through, near the tag's left end */
+.v-tag-a .tg-hole {
+  position: absolute;
+  left: 7px;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper-3) 80%, #000 6%);
+  box-shadow: inset 0 1px 2px rgba(40, 24, 10, 0.45);
+}
+.v-tag-a .tg-face { display: inline-flex; align-items: center; gap: 4px; }
+.v-tag-a .tg-face img { width: 28px; height: 28px; filter: drop-shadow(0 1px 1px rgba(60, 35, 5, 0.3)); }
+.v-tag-a .tg-face b { font: 800 19px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.v-tag-a .tg-tag.short b { color: var(--berry); }
+/* not open yet: the berry ribbon is the tag, on the same string */
+.v-tag-a .tg-tag.locked { padding: 0 0 0 22px; background: none; box-shadow: none; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 6px rgba(20, 12, 6, 0.35)); }
+.v-tag-a .tg-tag.locked .tg-hole { left: 4px; background: #fff; box-shadow: 0 0 0 2px rgba(40, 24, 10, 0.3); }
+.v-tag-a .tg-tag.locked .lock-tag { padding: 11px 18px 12px; font-size: 17px; }
+/* built: a ✓ where the pin was (the game's dust rises there) */
+.v-tag-a .tg-built {
+  position: fixed;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(20, 12, 6, 0.35);
+}
+.v-tag-a .tg-built svg { width: 24px; height: 24px; }
+
+/* the price on its way into the card */
+.v-tag-a-flight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px 6px 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px #fff, 0 8px 18px rgba(20, 12, 6, 0.35);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.v-tag-a-flight img { width: 26px; height: 26px; }
+.v-tag-a-flight b { font: 800 19px/1 var(--font-text); }
+
+/* the card: what you have → what you will have; one line; Cancel, then Build with its price */
+.v-tag-a-card .tg-purse { display: inline-flex; align-items: center; gap: 6px; }
+.v-tag-a-card .tg-purse .tag { font-size: 15px; }
+.v-tag-a-card .tg-to { width: 16px; height: 16px; color: var(--ink-2); }
+.v-tag-a-card .tg-after { background: color-mix(in srgb, #fff 55%, transparent); color: var(--ink-2); }
+.v-tag-a-card .tg-cost { font-size: 15px; opacity: 0.75; }
+.v-tag-a-card.locked .mp-head-art { opacity: 0.45; filter: grayscale(0.6); }
+.v-tag-a-card .tg-line { margin: 2px 0 0; font-size: 16px; color: var(--ink-2); }
+.v-tag-a-card .tg-bar {
+  position: relative;
+  height: 22px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: inset 0 2px 0 var(--paper-3);
+  overflow: hidden;
+}
+.v-tag-a-card .tg-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--sun) 70%, #fff), var(--sun)); }
+.v-tag-a-card .tg-bar span { position: relative; display: block; text-align: center; font: 800 14px/22px var(--font-text); color: var(--ink); font-variant-numeric: tabular-nums; }
+.v-tag-a-card .tg-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.v-tag-a-card .tg-foot > .btn { min-height: 48px; }
+.v-tag-a-card .tg-foot > .btn.soft { flex: 0 0 auto; }
+.v-tag-a-card .tg-buy { position: relative; flex: 1 1 auto; max-width: 240px; overflow: hidden; isolation: isolate; }
+.v-tag-a-card .tg-buy-words,
+.v-tag-a-card .tg-done { display: inline-flex; align-items: center; gap: 6px; }
+.v-tag-a-card .tg-done svg { width: 20px; height: 20px; }
+/* Build arming: a sun fill sweeps across it, then it is pressable (a pop) — never a dead button for no reason */
+.v-tag-a-card .tg-buy:not(.armed):not(:disabled) { background: var(--paper-2); color: var(--ink-2); box-shadow: 0 3px 0 var(--paper-3); }
+.v-tag-a-card .tg-buy:not(.armed):not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sun);
+  transform-origin: 0 50%;
+  animation: tg-arm 0.45s linear both;
+}
+@keyframes tg-arm { from { scale: 0 1; } to { scale: 1 1; } }
+.v-tag-a-card .tg-buy.armed:not(.leaf) { animation: tg-armed 0.26s var(--ease-pop); }
+@keyframes tg-armed { 50% { scale: 1.05; } }
+.v-tag-a-card .tg-lock { display: flex; align-items: center; }
+/* with less motion: no sweep, no pop; Build waits quietly and is then ready (as today) */
+:where(:root[data-motion='less']) {
+  .v-tag-a-card .tg-buy:not(.armed):not(:disabled)::before { animation: none; scale: 0 1; }
+  .v-tag-a-card .tg-buy.armed:not(.leaf) { animation: none; }
+}

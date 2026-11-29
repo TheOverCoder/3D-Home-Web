@@ -24,10 +24,18 @@ import { loadingFarmerBoard } from './boards/loading-farmer'
 import { loadingAlmanacBoard } from './boards/loading-almanac'
 import { loadingTodayBoard } from './boards/loading-today'
 import { loadingCalendarBoard } from './boards/loading-calendar'
+import { touchBoard } from './boards/touch'
+import { seedsBoard } from './boards/seeds'
+import { tagBoard } from './boards/tag'
+import { editBoard } from './boards/edit'
 
 /** Every board of the lab, newest first. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const BOARDS: Board<any>[] = [
+  editBoard,
+  tagBoard,
+  seedsBoard,
+  touchBoard,
   loadingCalendarBoard,
   loadingTodayBoard,
   loadingAlmanacBoard,

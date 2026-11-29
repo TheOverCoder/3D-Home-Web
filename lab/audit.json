@@ -1,10 +1,300 @@
 {
- "at": "2026-11-27T00:23:52.069Z",
+ "at": "2026-11-29T02:31:04.149Z",
  "devices": [
   "upright",
   "sideways"
  ],
  "boards": {
+  "edit": {
+   "screens": 16,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "today/shop/upright · Wardrobe200",
+    "today/shop/sideways · Coffee table90",
+    "today/shop/sideways · Desk150",
+    "today/shop/sideways · Computer500"
+   ],
+   "off": [
+    "today/farm/upright · East meadow150 coins",
+    "today/farm/upright · West meadow150 coins",
+    "today/farm/upright · North-east meadowLevel 12",
+    "today/farm/upright · North-west meadowLevel 12",
+    "today/farm/sideways · North meadow150 coins",
+    "today/farm/sideways · North-east meadowLevel 12",
+    "today/farm/sideways · North-west meadowLevel 12"
+   ]
+  },
+  "tag": {
+   "screens": 16,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "seeds": {
+   "screens": 12,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "today/one/sideways · 1Sunflowers12:0010"
+   ],
+   "off": []
+  },
+  "touch": {
+   "screens": 12,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [
+    "today/yard/upright · JUMP 11px",
+    "today/yard/sideways · JUMP 11px"
+   ],
+   "under": [],
+   "off": []
+  },
+  "loading-calendar": {
+   "screens": 24,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "loading-today": {
+   "screens": 24,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "loading-almanac": {
+   "screens": 24,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "loading-farmer": {
+   "screens": 24,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "premium-remotes": {
+   "screens": 72,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [
+    "a/afar/upright · Mill, level 2 — what it gives 87×34",
+    "b/afar/upright · Mill, level 2 — what it gives 87×34",
+    "c/afar/upright · Mill, level 2 — what it gives 87×34",
+    "a/afar/sideways · Mill, level 2 — what it gives 87×34",
+    "b/afar/sideways · Mill, level 2 — what it gives 87×34",
+    "c/afar/sideways · Mill, level 2 — what it gives 87×34"
+   ],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "shop-animals": {
+   "screens": 40,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "today/locked/upright · Sprinklers: yours",
+    "today/new/upright · Buy Sprinklers, for 60 coins",
+    "b/locked/upright · Buy A busier lane, Every 1:30, for 75 co",
+    "b/top/upright · A longer queue: yours",
+    "b/new/upright · A longer queue: Level 3",
+    "c/locked/upright · East beds: yours",
+    "c/top/upright · A busier lane: yours",
+    "c/new/upright · A busier lane: Level 6",
+    "today/locked/sideways · Buy A busier lane, Every 1:30, for 75 co",
+    "today/top/sideways · A busier lane: yours",
+    "today/new/sideways · Buy A busier lane, Every 1:45, for 50 co",
+    "a/owned/sideways · East beds: yours",
+    "c/sale/sideways · Hens",
+    "c/sale/sideways · Cows",
+    "c/sale/sideways · Sheep",
+    "c/owned/sideways · More a tap, 3 a tap, for 150 coins",
+    "c/top/sideways · More a tap: yours"
+   ],
+   "off": []
+  },
+  "animal-tools": {
+   "screens": 48,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "film-shears": {
+   "screens": 14,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "a/whole/sideways · Skip"
+   ],
+   "off": []
+  },
+  "film-milk-bucket": {
+   "screens": 14,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "a/whole/sideways · Skip"
+   ],
+   "off": []
+  },
+  "film-coop": {
+   "screens": 14,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "a/whole/sideways · Skip"
+   ],
+   "off": []
+  },
+  "tools-3d": {
+   "screens": 72,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "first-steps": {
+   "screens": 12,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "unlocks": {
+   "screens": 80,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [
+    "today/seeds/upright · 0Sunflowers60 min10",
+    "today/seeds/upright · 0Potatoes20 min5",
+    "today/shop/upright · Buy Another sheep, for 55 coins",
+    "today/decor/upright · Planter90",
+    "today/decor/upright · Bird bath180",
+    "today/decor/upright · Wishing well400",
+    "today/decor/upright · Farmer scarecrow160",
+    "today/decor/upright · Haymaker scarecrow180",
+    "today/decor/upright · Sunflower scarecrow150",
+    "a/seeds/upright · Tomatoes: opens at level 6",
+    "a/seeds/upright · Cotton bolls: opens at level 7",
+    "a/seeds/upright · Corn cobs: opens at level 8",
+    "a/seeds/upright · Melons: opens at level 9",
+    "a/shop/upright · West field: opens at level 9",
+    "a/decor/upright · Farmer scarecrow: opens at level 8",
+    "a/decor/upright · Bird bath: opens at level 9",
+    "a/decor/upright · Haymaker scarecrow: opens at level 9",
+    "b/seeds/upright · Corn cobs: opens at level 8",
+    "b/seeds/upright · Melons: opens at level 9",
+    "b/shop/upright · West field, 120 coins: opens at level 9",
+    "b/decor/upright · Farmer scarecrow: opens at level 8",
+    "b/decor/upright · Bird bath: opens at level 9",
+    "b/decor/upright · Haymaker scarecrow: opens at level 9",
+    "c/seeds/upright · Corn cobs: opens at level 8",
+    "c/seeds/upright · Melons: opens at level 9",
+    "c/decor/upright · Pumpkin scarecrow: opens at level 9",
+    "c/decor/upright · Shade tree: opens at level 10",
+    "c/decor/upright · Pine: opens at level 10",
+    "today/seeds/sideways · 0Corn cobs2.5 min5",
+    "today/seeds/sideways · 0Pumpkins3.3 min8",
+    "today/decor/sideways · Bench150",
+    "today/decor/sideways · Shade tree250",
+    "today/decor/sideways · Pine220",
+    "a/seeds/sideways · Sugar canes: opens at level 4",
+    "a/seeds/sideways · Sunflowers: opens at level 4",
+    "a/shop/sideways · East beds: opens at level 5",
+    "a/decor/sideways · Season banner300",
+    "a/decor/sideways · Trimmed hedge: opens at level 6",
+    "a/decor/sideways · Planter: opens at level 6",
+    "b/seeds/sideways · Sugar canes: opens at level 4",
+    "b/seeds/sideways · Sunflowers: opens at level 4",
+    "b/shop/sideways · East beds, 60 coins: opens at level 5",
+    "b/decor/sideways · Season banner300",
+    "b/decor/sideways · Trimmed hedge: opens at level 6",
+    "b/decor/sideways · Planter: opens at level 6",
+    "c/seeds/sideways · Sugar canes: opens at level 4",
+    "c/seeds/sideways · Sunflowers: opens at level 4",
+    "c/decor/sideways · Season banner300",
+    "c/decor/sideways · Trimmed hedge: opens at level 6",
+    "c/decor/sideways · Planter: opens at level 6"
+   ],
+   "off": []
+  },
+  "daily": {
+   "screens": 12,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
+  "news": {
+   "screens": 10,
+   "errors": [],
+   "blank": [],
+   "scroll": [],
+   "small": [],
+   "tiny": [],
+   "under": [],
+   "off": []
+  },
   "scarecrow": {
    "screens": 8,
    "errors": [],
@@ -46,7 +336,7 @@
    "off": []
   },
   "goals": {
-   "screens": 24,
+   "screens": 8,
    "errors": [],
    "blank": [],
    "scroll": [],
@@ -62,7 +352,9 @@
    "scroll": [],
    "small": [],
    "tiny": [],
-   "under": [],
+   "under": [
+    "a/whole/sideways · Skip"
+   ],
    "off": []
   },
   "top": {
@@ -97,227 +389,6 @@
   },
   "level": {
    "screens": 12,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "news": {
-   "screens": 10,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "daily": {
-   "screens": 12,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "first-steps": {
-   "screens": 48,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "unlocks": {
-   "screens": 80,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [
-    "today/shop/upright · Buy Sprinklers, for 60 coins",
-    "today/decor/upright · Planter90",
-    "today/decor/upright · Bird bath180",
-    "today/decor/upright · Wishing well400",
-    "a/seeds/upright · Corn cobs: opens at level 8",
-    "a/seeds/upright · Pumpkins: opens at level 10",
-    "a/shop/upright · Another sheep: opens at level 7",
-    "a/decor/upright · Bogle scarecrow: opens at level 9",
-    "a/decor/upright · Shade tree: opens at level 10",
-    "a/decor/upright · Pine: opens at level 10",
-    "b/shop/upright · Another sheep, 55 coins: opens at level ",
-    "b/decor/upright · Bogle scarecrow: opens at level 9",
-    "b/decor/upright · Shade tree: opens at level 10",
-    "b/decor/upright · Pine: opens at level 10",
-    "c/decor/upright · Bogle scarecrow: opens at level 9",
-    "c/decor/upright · Shade tree: opens at level 10",
-    "c/decor/upright · Pine: opens at level 10",
-    "today/seeds/sideways · 0Corn cobs2.5 min5",
-    "today/seeds/sideways · 0Pumpkins3.3 min8",
-    "today/shop/sideways · Buy A busier lane, for 50 coins",
-    "today/decor/sideways · Bench150",
-    "today/decor/sideways · Shade tree250",
-    "today/decor/sideways · Pine220",
-    "a/seeds/sideways · Sugar canes: opens at level 4",
-    "a/seeds/sideways · Tomatoes: opens at level 6",
-    "a/shop/sideways · East beds: opens at level 5",
-    "a/decor/sideways · Planter: opens at level 6",
-    "a/decor/sideways · Path lantern: opens at level 7",
-    "a/decor/sideways · Bench: opens at level 7",
-    "b/seeds/sideways · Sugar canes: opens at level 4",
-    "b/seeds/sideways · Tomatoes: opens at level 6",
-    "b/shop/sideways · East beds, 60 coins: opens at level 5",
-    "b/decor/sideways · Planter: opens at level 6",
-    "b/decor/sideways · Path lantern: opens at level 7",
-    "b/decor/sideways · Bench: opens at level 7",
-    "c/seeds/sideways · Sugar canes: opens at level 4",
-    "c/seeds/sideways · Tomatoes: opens at level 6",
-    "c/decor/sideways · Planter: opens at level 6",
-    "c/decor/sideways · Path lantern: opens at level 7",
-    "c/decor/sideways · Bench: opens at level 7"
-   ],
-   "off": []
-  },
-  "animal-tools": {
-   "screens": 48,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "shop-animals": {
-   "screens": 40,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [
-    "today/locked/upright · Sprinklers: yours",
-    "today/new/upright · Buy Sprinklers, for 60 coins",
-    "a/owned/upright · Holds more, 4 a cow, for 150 coins",
-    "a/top/upright · Holds more: yours",
-    "b/locked/upright · Buy A longer queue, 9 in line, for 66 co",
-    "b/owned/upright · Buy A busier lane, Every 1:30, for 75 co",
-    "b/top/upright · West field: yours",
-    "b/new/upright · West field: Level 9",
-    "c/sale/upright · Buy A busier lane, Every 1:30, for 75 co",
-    "c/top/upright · A longer queue: yours",
-    "c/new/upright · A busier lane: Level 6",
-    "today/locked/sideways · Buy A busier lane, Every 1:30, for 75 co",
-    "today/top/sideways · A busier lane: yours",
-    "today/new/sideways · Buy A busier lane, Every 1:45, for 50 co",
-    "a/sale/sideways · Milk bucket, for 400 coins",
-    "a/owned/sideways · More a tap, 3 a tap, for 150 coins",
-    "a/top/sideways · More a tap: yours",
-    "c/sale/sideways · Hens",
-    "c/sale/sideways · Cows",
-    "c/sale/sideways · Sheep",
-    "c/owned/sideways · More a tap, 3 a tap, for 150 coins",
-    "c/top/sideways · More a tap: yours"
-   ],
-   "off": []
-  },
-  "premium-remotes": {
-   "screens": 72,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [
-    "a/afar/upright · Mill, level 2 — what it gives 87×34",
-    "b/afar/upright · Mill, level 2 — what it gives 87×34",
-    "c/afar/upright · Mill, level 2 — what it gives 87×34",
-    "a/afar/sideways · Mill, level 2 — what it gives 87×34",
-    "b/afar/sideways · Mill, level 2 — what it gives 87×34",
-    "c/afar/sideways · Mill, level 2 — what it gives 87×34"
-   ],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "film-shears": {
-   "screens": 14,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "film-milk-bucket": {
-   "screens": 14,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "film-coop": {
-   "screens": 14,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "tools-3d": {
-   "screens": 72,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "loading-today": {
-   "screens": 24,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "loading-almanac": {
-   "screens": 24,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "loading-farmer": {
-   "screens": 24,
-   "errors": [],
-   "blank": [],
-   "scroll": [],
-   "small": [],
-   "tiny": [],
-   "under": [],
-   "off": []
-  },
-  "loading-calendar": {
-   "screens": 24,
    "errors": [],
    "blank": [],
    "scroll": [],

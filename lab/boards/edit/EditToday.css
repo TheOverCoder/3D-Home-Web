@@ -1,0 +1,19 @@
+/* today's edit board (EditToday.tsx): only what the lab needs round the game's own classes — the still behind, the
+   meadows' labels standing where the game's 3D labels stand, a picked place's outline as the game draws it in 3D */
+.v-edit-back {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  pointer-events: none;
+  user-select: none;
+}
+@media (orientation: landscape) {
+  .v-edit-back { object-position: 0 0; }
+}
+.v-edit-today-at { position: fixed; z-index: 11; translate: -50% -50%; }
+.v-edit-today-outline { z-index: 10; border: 3px solid #ffb454; border-radius: 3px; background: rgba(255, 180, 84, 0.2); cursor: grab; }
+.v-edit-today-outline.fits { border-color: #5fd068; background: rgba(95, 208, 104, 0.22); }
+.v-edit-today-outline.bad { border-color: #ff5a4e; background: rgba(255, 90, 78, 0.22); }

@@ -1,0 +1,159 @@
+/* A · one language, a light rim (TouchA.tsx). The glass every round control is drawn in: a dark disc, a white rim
+   inside it (it reads on a dark floor and on grass) and a dark hairline outside it (it reads on a white wall and on
+   the sky). The game's tokens; px sizes as the touch controls keep theirs (a thumb is a thumb). */
+.v-touch-a {
+  --tc-glass: rgba(14, 17, 23, 0.52);
+  --tc-rim: inset 0 0 0 2px rgba(255, 255, 255, 0.94), 0 0 0 1px rgba(8, 10, 14, 0.42), 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+.v-touch-house {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* the stick: at rest a calm glass ring with its knob; held, it lights, and a sun arc on its ring points where you go;
+   past the run ring the knob turns sun with the runner (as today) */
+.v-touch-a .tc-zone {
+  position: fixed;
+  z-index: 9;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-touch-a .tc-base {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14, 17, 23, 0.12) 0 50%, rgba(14, 17, 23, 0.42));
+  box-shadow: inset 0 0 0 var(--run) rgba(255, 255, 255, 0.14), var(--tc-rim);
+  pointer-events: none;
+  transition: opacity 0.2s, scale 0.2s var(--ease-pop), box-shadow 0.15s;
+}
+.v-touch-a .tc-base[data-state='rest'] { opacity: 0.88; scale: 0.94; transition: transform 0.22s var(--ease-pop), opacity 0.2s, scale 0.22s var(--ease-pop), box-shadow 0.15s; }
+.v-touch-a .tc-base[data-state='run'] { box-shadow: inset 0 0 0 var(--run) color-mix(in srgb, var(--sun) 60%, transparent), inset 0 0 0 2px #fff, 0 0 0 2px var(--sun), 0 4px 16px rgba(0, 0, 0, 0.3); }
+.v-touch-a .tc-arc {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(from calc(var(--angle, 0rad) - 36deg), var(--sun) 0 72deg, transparent 72deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  opacity: 0;
+  transition: opacity 0.15s;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sun) 70%, transparent));
+}
+.v-touch-a .tc-base:not([data-state='rest']) .tc-arc { opacity: calc(0.35 + var(--push, 0) * 0.65); }
+.v-touch-a .tc-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(8, 10, 14, 0.35), 0 3px 10px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s;
+}
+.v-touch-a .tc-base[data-state='rest'] .tc-knob { transition: transform 0.2s var(--ease-pop), background 0.15s; }
+.v-touch-a .tc-base[data-state='run'] .tc-knob { background: var(--sun); }
+.v-touch-a .tc-runner { width: 60%; height: 60%; opacity: 0; transition: opacity 0.12s; }
+.v-touch-a .tc-base[data-state='run'] .tc-runner { opacity: 1; }
+
+/* the three over the stick, the jump: the same glass; on, sun-yellow (as today) */
+.v-touch-a .tc-tool,
+.v-touch-a .tc-cap {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tc-glass);
+  color: #fff;
+  box-shadow: var(--tc-rim);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.v-touch-a .tc-tool {
+  position: fixed;
+  z-index: 11;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: scale var(--t-release) var(--ease-pop), background 0.15s, color 0.15s;
+}
+.v-touch-a .tc-tool:active { scale: 0.9; transition-duration: var(--t-press); }
+.v-touch-a .tc-tool[aria-pressed='true'] { background: var(--sun); color: var(--ink); box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(8, 10, 14, 0.42), 0 0 0 5px color-mix(in srgb, var(--sun) 35%, transparent), 0 4px 14px rgba(0, 0, 0, 0.3); }
+.v-touch-a .tc-glyph { display: grid; place-items: center; }
+.v-touch-a .tc-tool svg { width: 22px; height: 22px; }
+
+/* the jump: a picture, not a word; its cap sinks under the thumb and the arrow hops */
+.v-touch-a .tc-jump {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.v-touch-a .tc-cap { width: var(--cap); height: var(--cap); transition: scale var(--t-release) var(--ease-pop); }
+.v-touch-a .tc-jump:active .tc-cap { scale: 0.88; transition-duration: var(--t-press); }
+.v-touch-a .tc-cap svg { width: 26px; height: 26px; }
+
+/* what a button over the stick is, or what its press did: a paper pill over the row, its tail at that button */
+.v-touch-a .tc-say {
+  position: fixed;
+  z-index: 12;
+  min-width: calc(var(--tail) + 24px);
+  max-width: min(300px, calc(100vw - 28px));
+  padding: 8px 14px 9px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px/1.2 var(--font-display);
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(20, 12, 6, 0.32);
+  transform-origin: var(--tail) 100%;
+  pointer-events: none;
+}
+.v-touch-a .tc-say::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--tail) - 7px);
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 0 #fff;
+  rotate: 45deg;
+}
+
+/* the action buttons keep their faces; their rim is the same white-in, dark-out; the big one's word is 15 px */
+.v-touch-a .act-btn { border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(8, 10, 14, 0.42), 0 4px 16px rgba(0, 0, 0, 0.32); }
+.v-touch-a .act-btn.main { box-shadow: 0 0 0 1px rgba(8, 10, 14, 0.42), 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent), 0 6px 22px rgba(0, 0, 0, 0.38); }
+.v-touch-a .act-btn.main .act-word { font-size: 15px; bottom: -11px; padding: 2px 11px 3px; }
+
+/* walking on by itself: the walker steps while it walks (still, with less motion) */
+:where(:root:not([data-motion='less'])) .v-touch-a .tc-tool.on .tc-walker { animation: tc-step 0.6s ease-in-out infinite; }
+@keyframes tc-step {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  25% { translate: 0 -2px; rotate: -6deg; }
+  75% { translate: 0 -2px; rotate: 6deg; }
+}
