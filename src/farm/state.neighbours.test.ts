@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { personById } from '../data/people'
 import { DAY } from './data'
 import { FRIENDS } from './people/friends'
+import { CHAPTERS, chapterById } from './people/chapters'
+import { heartLetter } from './people/mail'
 import { xpAt } from './xp'
 import {
   acceptOffer,
@@ -18,7 +20,9 @@ import {
   metNeighbours,
   neighbourComes,
   newNeighbourVisit,
+  nextChapterNow,
   orderAt,
+  postLetter,
   quietNeighbours,
   quietSteps,
   readLetter,
@@ -252,5 +256,44 @@ describe('the story, the letters and the neighbours on the farm', () => {
     tick(0.1)
     const o = orderAt(0)!
     expect(o.from).toBe(o.lines.some((l) => l.good === 'egg' || l.good === 'flour') ? 'baker' : undefined)
+  })
+})
+
+describe("the tests' doors into the story and the mailbox", () => {
+  it('a chapter begun now, whatever the level and however quiet: its letter waiting, its request pinned; none while one is on', () => {
+    atLevel(1)
+    expect(nextChapterNow()).toBe(true)
+    const first = CHAPTERS[0]
+    expect(farm.story).toEqual({ done: [], on: first.id, sent: false })
+    expect(lettersWaiting().map((l) => l.id)).toEqual([`chapter:${first.id}`])
+    expect(farm.requests.map((o) => [o.chapter, o.from, o.lines.map((l) => [l.good, l.want, l.have])])).toEqual([[first.id, first.who, first.ask.map((a) => [a.good, a.n, 0])]])
+    // one at a time
+    expect(nextChapterNow()).toBe(false)
+    expect(farm.story.on).toBe(first.id)
+    // the first one done: the next begins
+    farm.story = { done: [first.id], on: null, sent: false }
+    expect(nextChapterNow()).toBe(true)
+    expect(farm.story.on).toBe(CHAPTERS[1].id)
+  })
+
+  it("a letter of the game's posted with its gift, once; one that is not a letter, nothing", () => {
+    atLevel(10)
+    expect(postLetter('heart:baker:1')).toBe(true)
+    expect(postLetter('heart:baker:1')).toBe(false)
+    expect(postLetter('thanks:bread')).toBe(true)
+    expect(postLetter('chapter:class')).toBe(true)
+    expect(postLetter('birthday:child:2026')).toBe(true)
+    expect([postLetter('heart:nobody:1'), postLetter('chapter:nothing'), postLetter('heart:baker:9')]).toEqual([false, false, false])
+    expect(lettersWaiting()).toEqual([
+      heartLetter('baker', 1, 10),
+      { id: 'thanks:bread', from: 'baker', prize: chapterById('bread').reward },
+      { id: 'chapter:class', from: 'teacher' },
+      { id: 'birthday:child:2026', from: 'child', prize: { item: expect.any(String), n: 1 } },
+    ])
+    // a heart's gift is coins at an odd heart, sized from the farm's level
+    expect(lettersWaiting()[0].prize).toEqual({ coins: expect.any(Number) })
+    // read, it stays the mailbox's: posted again, nothing
+    readLetter('heart:baker:1')
+    expect(postLetter('heart:baker:1')).toBe(false)
   })
 })

@@ -122,21 +122,23 @@ export function moveJob(id: MachineId, from: number, to: number): boolean {
   return true
 }
 
-/** How many of a machine's done jobs would go into store now (the rest would wait in it for room). */
-export function machineCollectable(id: MachineId) {
+/** The done jobs one collect takes now: those whose building has room (the rest keep their places, done). */
+function fitting(id: MachineId) {
   const m = farm.machines[id]
   const left: Partial<Record<StoreId, number>> = {}
-  let n = 0
-  for (const job of m.jobs.slice(0, m.done)) {
+  return m.jobs.slice(0, m.done).filter((job) => {
     const r = recipeOf(id, job)
-    if (!r) continue
+    if (!r) return false
     const where = storeOf(r.makes)
     const k = left[where] ?? room(where)
-    if (k > 0) n++
     left[where] = k - 1
-  }
-  return n
+    return k > 0
+  })
 }
+/** What one collect takes now, as goods (the first done first): what fits. Its prompt says exactly this. */
+export const machineTakes = (id: MachineId) => goodsOf(id, fitting(id))
+/** How many done jobs one collect takes now. */
+export const machineCollectable = (id: MachineId) => fitting(id).length
 
 /** Takes every done job out of a machine into store, as many as there is room for (the rest keep their places, done):
  *  how many. Each is worth its XP, more at a higher level of the machine; sparkles, a rustle and a word say what came

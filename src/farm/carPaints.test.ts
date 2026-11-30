@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { SELLER_SPOT } from '../data/dealer'
 import { CAR_PAINTS, PAINT_IDS, freshCar, sanitizeCar } from './carPaints'
-import { buyPaint, farm, paintProblem, resetFarm, unlockAll, wearPaint, xpNow } from './state'
+import { DAY } from './data'
+import { buyPaint, carPaintNow, dealerOpen, dealerOpensIn, farm, paintProblem, resetFarm, sellerNow, setHour, unlockAll, wearPaint, xpNow } from './state'
 import { savedNow, startFrom } from './testSaves'
 import { unlockLevel } from './unlocks'
 
@@ -54,5 +56,43 @@ describe("the car's paints", () => {
       expect(sanitizeCar(raw).owned[0], JSON.stringify(raw)).toBe('red')
     expect(sanitizeCar({ owned: ['gold', 'mint'], worn: 'gold' })).toEqual({ owned: ['red', 'mint'], worn: 'red' })
     expect(sanitizeCar({ owned: [], worn: 'navy' })).toEqual({ owned: ['red'], worn: 'red' })
+  })
+})
+
+describe('the paint the car wears', () => {
+  it('red on a new farm; a paint bought is worn at once; one owned put on again; kept in the save', () => {
+    expect(carPaintNow()).toBe('red')
+    farm.coins = 1000
+    buyPaint('sky')
+    expect(carPaintNow()).toBe('sky')
+    wearPaint('red')
+    expect(carPaintNow()).toBe('red')
+    wearPaint('sky')
+    startFrom(savedNow())
+    expect(carPaintNow()).toBe('sky')
+  })
+})
+
+describe("the car dealer's hours", () => {
+  const HOUR = DAY.length / 24
+
+  it("open from nine to five, its seller behind the desk; shut, the seconds until it opens on the farm's clock", () => {
+    for (const [h, open, until] of [
+      [8, false, 1],
+      [8.5, false, 0.5],
+      [9, true, 0],
+      [12, true, 0],
+      [16.75, true, 0],
+      [17, false, 16],
+      [22, false, 11],
+      // the small hours: tomorrow's nine
+      [24 + 3, false, 6],
+    ] as const) {
+      setHour(h)
+      expect(dealerOpen(), `${h}:00`).toBe(open)
+      expect(dealerOpensIn(), `${h}:00`).toBeCloseTo(until * HOUR, 6)
+      if (open) expect(sellerNow(), `${h}:00`).toMatchObject({ x: SELLER_SPOT.x, z: SELLER_SPOT.z })
+      else expect(sellerNow(), `${h}:00`).toBeNull()
+    }
   })
 })

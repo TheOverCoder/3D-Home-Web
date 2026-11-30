@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ITEMS, ORDERS, SELLABLE, TRACTOR, orderSlots, orderWait, produceById, type ProduceId } from './data'
 import { QUICK_KINDS, canGoNow, cratesFor, isComplete, makeOrder, makeQuick, mostAsked, orderKinds, orderPay, type Order } from './orders'
-import { buyOffice, declineOrder, farm, fillOrder, gateX, orderAt, orderPlaces, resetFarm, sendOrder, setRandom, tick, used } from './state'
+import { buyOffice, canFill, declineOrder, farm, fillOrder, gateX, officeLevel, officeMaxed, officePrice, orderAt, orderPlaces, resetFarm, sendOrder, setRandom, tick, used } from './state'
 import { AWAY_SECONDS, loadingSeconds, tractorPose, tripSeconds } from './tractorRoute'
 import { levelOf } from './xp'
 import { levelPay } from './testSaves'
@@ -217,6 +217,36 @@ describe('the order board', () => {
     farm.coins = 1000
     buyOffice('slots')
     expect(farm.coins).toBe(1000 - 120)
+  })
+
+  it('Put in is offered only while something of what an order still lacks is in the silo or the barn', () => {
+    const o = orderAt(0)!
+    for (const l of o.lines) farm.inv[l.good] = 0
+    expect(canFill(0)).toBe(false)
+    // one of one good it asks for: yes
+    farm.inv[o.lines[0].good] = 1
+    expect(canFill(0)).toBe(true)
+    // all of it in: nothing more to put in, however much there is
+    stockFor(0)
+    fillOrder(0)
+    for (const l of o.lines) farm.inv[l.good] = 50
+    expect(canFill(0)).toBe(false)
+    // a place waiting for a new order, and a place the board does not have: no
+    declineOrder(1)
+    expect([canFill(1), canFill(99)]).toEqual([false, false])
+  })
+
+  it("the office's levels: none bought on a new farm, one more with each step, each step's price the next", () => {
+    farm.coins = 100_000
+    expect([officeLevel('slots'), officeLevel('wait')]).toEqual([0, 0])
+    expect([officePrice('slots'), officePrice('wait')]).toEqual([80, 60])
+    buyOffice('slots')
+    buyOffice('slots')
+    buyOffice('wait')
+    expect([officeLevel('slots'), officeLevel('wait')]).toEqual([2, 1])
+    expect([officePrice('slots'), officePrice('wait')]).toEqual([80 + 2 * 40, 60 + 30])
+    for (let k = 0; k < 10; k++) buyOffice('wait')
+    expect([officeLevel('wait'), officeMaxed('wait'), officeMaxed('slots')]).toEqual([5, true, false])
   })
 
   it('always holds one quick order: one sent while no other could go is followed by one the stores can fill now', () => {

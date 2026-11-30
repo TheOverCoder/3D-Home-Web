@@ -203,6 +203,50 @@ describe('the contractor', () => {
     expect(cameBack(30)!.pieces).toBe(false)
   })
 
+  it('over a whole day, a quarter of an hour at a time: at his window in his hours, away at night; his wait the seconds until he is back', () => {
+    const end = laneEnd(1)
+    const walk = scriptSeconds(end.x, end.z, contractorComes(), VISITOR.speed)
+    const morning = DAY.phases[0].from
+    const night = DAY.phases[3].from
+    let away = 0
+    for (let h = morning; h < morning + 24; h += 0.25) {
+      setHour(h)
+      // the seconds until he is at his window: his walk in the morning's first minutes; at night, the morning and the walk
+      const back = h < morning + walk / HOUR ? walk - (h - morning) * HOUR : h >= night ? (morning + 24 - h) * HOUR + walk : 0
+      expect(contractorHere(), `${h}:00`).toBe(back === 0)
+      expect(contractorBackIn(), `${h}:00`).toBeCloseTo(back, 5)
+      if (back === 0) expect(contractorNow(), `${h}:00`).toMatchObject({ x: CONTRACTOR_SPOT.x, z: CONTRACTOR_SPOT.z, walking: false })
+      // a minute into the night he is gone
+      if (h >= night + 60 / HOUR) {
+        expect(contractorNow(), `${h}:00`).toBeNull()
+        away++
+      }
+    }
+    expect(away).toBeGreaterThan(20)
+  })
+
+  it('the evening turning to night with the clock running: he walks off and is gone a minute in; then his wait counts down with the clock', () => {
+    setHour(DAY.phases[3].from - 0.1)
+    expect([contractorHere(), contractorBackIn()]).toEqual([true, 0])
+    let walked = false
+    let night = -1
+    for (let s = 0; s < 240; s++) {
+      tick(0.5)
+      if (night < 0 && dayNow().phase === 'night') night = s
+      if (contractorNow()?.walking) walked = true
+      if (night >= 0) expect(contractorHere()).toBe(false)
+    }
+    expect(night).toBeGreaterThanOrEqual(0)
+    expect(walked).toBe(true)
+    expect(contractorNow()).toBeNull()
+    // the morning, then his walk to the window
+    const end = laneEnd(1)
+    const back = contractorBackIn()
+    expect(back).toBeCloseTo((DAY.phases[0].from + 24 - dayNow().hour) * HOUR + scriptSeconds(end.x, end.z, contractorComes(), VISITOR.speed), 5)
+    tick(10)
+    expect(contractorBackIn()).toBeCloseTo(back - 10, 5)
+  })
+
   it('his window trades only while he is at it: not on his walk back in the morning, not from the first second of the night', () => {
     farm.coins = 10_000
     farm.inv.brick = 4

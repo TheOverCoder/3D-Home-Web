@@ -26,7 +26,7 @@ function soonest(kind: ToolKind) {
   return Number.isFinite(best) ? Math.max(1, Math.ceil(best)) : 0
 }
 
-function toolOffer(kind: ToolKind, at: { stand: Point3; aim: Point3 }): InteractableDef {
+export function toolOffer(kind: ToolKind, at: { stand: Point3; aim: Point3 }): InteractableDef {
   const def = PRODUCERS[kind]
   const t = TOOLS[kind]
   const store = STORES[storeOf(def.good)]

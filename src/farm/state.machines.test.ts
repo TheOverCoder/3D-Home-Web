@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useHome } from '../store'
-import { XP_FOR } from './data'
+import { MACHINES, XP_FOR } from './data'
 import { MACHINE_LEVELS, QUEUE, QUEUE_PRICES, queuePrice } from './machineView'
 import { rollShopper } from './market'
 import { orderPay } from './orders'
@@ -17,9 +17,11 @@ import {
   farm,
   machineActions,
   machineCollectable,
+  machineDone,
   machineLevelOf,
   machineSecondsLeft,
   machineStage,
+  machineToDo,
   machineView,
   managerPays,
   moveJob,
@@ -125,6 +127,36 @@ describe('the queue in play', () => {
     expect(moveJob('oven', 3, 2)).toBe(true)
     expect(farm.machines.oven.jobs).toEqual(['lemon_cake', 'carrot_cake', 'lemon_cake', 'pumpkin_pie'])
     expect(addJob('oven', 'lemon_cake')).toBe(false) // four places, four jobs
+  })
+
+  it('what it has still to do and what is done, as the goods they make: like jobs counted together, in the order they come', () => {
+    Object.assign(farm.inv, { wheat: 3, sugarcane: 1 })
+    for (const r of ['wheat', 'sugarcane', 'wheat']) expect(addJob('mill', r)).toBe(true)
+    const goods = (list: { item: string; count: number }[]) => list.map((g) => [g.item, g.count])
+    expect(goods(machineToDo('mill'))).toEqual([
+      ['flour', 2],
+      ['sugar', 1],
+    ])
+    expect(machineDone('mill')).toEqual([])
+    // the first sheaf milled: one bag of flour done, the cane and a sheaf still to do (the one under way first)
+    tick(MACHINES.mill.recipes.find((r) => r.id === 'wheat')!.seconds + 0.01)
+    expect(goods(machineDone('mill'))).toEqual([['flour', 1]])
+    expect(goods(machineToDo('mill'))).toEqual([
+      ['sugar', 1],
+      ['flour', 1],
+    ])
+    expect(machineToDo('mill')[0].recipe.id).toBe('sugarcane')
+    // all done, then collected: nothing to do, nothing done
+    tick(100)
+    expect([goods(machineDone('mill')), machineToDo('mill')]).toEqual([
+      [
+        ['flour', 2],
+        ['sugar', 1],
+      ],
+      [],
+    ])
+    collectMachine('mill')
+    expect([machineDone('mill'), machineToDo('mill')]).toEqual([[], []])
   })
 
   it('collecting takes what fits; the rest waits done in its places, and the button collects it once there is room', () => {

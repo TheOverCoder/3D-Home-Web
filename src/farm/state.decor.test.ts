@@ -22,6 +22,8 @@ import {
   plant,
   plantOf,
   resetFarm,
+  sendBedHome,
+  sendHome,
   setRandom,
   shopView,
   spawnVisitor,
@@ -309,5 +311,51 @@ describe('looks: paint and the season banner (mission 02 F5, c8, c9)', () => {
     startFrom(saved)
     expect(farm.layout.decor.find((d) => d.kind === 'banner')?.look).toBe('autumn')
     expect(farm.layout.storedLooks.banner).toEqual(['winter'])
+  })
+})
+
+describe('back to its first spot', () => {
+  it('a place moved goes back where a new farm has it; with that spot taken, it stays where it is and says why', () => {
+    const home = PLACES.lemon.home
+    expect(movePlace('lemon', at(2, 0)).ok).toBe(true)
+    expect(sendHome('lemon')).toEqual({ ok: true })
+    // exactly there, though its first spot is off the half-metre grid a move is put on (-6.1, 10.3)
+    expect(farm.layout.places.lemon).toEqual({ x: home.x, z: home.z, rot: home.rot })
+    // a bush stands on its first spot now: it stays
+    expect(movePlace('lemon', at(2, 0)).ok).toBe(true)
+    farm.coins = 1000
+    buyDecor('bush')
+    expect(placeDecor('bush', at(home.x, home.z)).ok).toBe(true)
+    const fit = sendHome('lemon')
+    expect(fit.ok).toBe(false)
+    expect(fit.reason).toBeTruthy()
+    expect(farm.layout.places.lemon).toEqual(at(2, 0))
+  })
+
+  it('every place on a new farm can be sent home, exactly to its first spot', () => {
+    for (const id of Object.keys(PLACES) as (keyof typeof PLACES)[]) {
+      if (!(id in farm.layout.places)) continue
+      const home = PLACES[id].home
+      expect(sendHome(id), id).toEqual({ ok: true })
+      expect(farm.layout.places[id], id).toEqual({ x: home.x, z: home.z, rot: home.rot })
+    }
+  })
+
+  it('a bed moved goes back where it was staked out, with what grows in it; one not built is never moved', () => {
+    farm.coins = 1000
+    expect(plant(0, 'lettuce')).toBe(true)
+    expect(moveBed(0, at(2, 0, 1)).ok).toBe(true)
+    expect(sendBedHome(0)).toEqual({ ok: true })
+    expect(bedSpot(0)).toEqual(bedHome(0))
+    expect(farm.beds[0].crop).toBe('lettuce')
+    const staked = BEDS.findIndex((b) => b.price > 0)
+    expect(sendBedHome(staked)).toEqual({ ok: false, reason: 'Build it first' })
+    // its first spot taken: it stays where it was moved
+    expect(moveBed(0, at(2, 0, 1)).ok).toBe(true)
+    buyDecor('bush')
+    const h = bedHome(0)
+    expect(placeDecor('bush', at(h.x, h.z)).ok).toBe(true)
+    expect(sendBedHome(0).ok).toBe(false)
+    expect(bedSpot(0)).toEqual(at(2, 0, 1))
   })
 })

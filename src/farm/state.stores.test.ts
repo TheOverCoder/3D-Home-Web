@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BEDS, cropById } from './data'
 import { setMood } from './mood'
 import { priceOf } from './prices'
-import { capacity, farm, harvestFits, ledgerNow, makeRoom, makeRoomPreview, plant, resetFarm, room, spawnVisitor, waitingFor } from './state'
+import { capacity, farm, harvestFits, isFull, ledgerNow, makeRoom, makeRoomPreview, nextStoreLevel, plant, resetFarm, room, spawnVisitor, storeLevel, upgradeStore, used, waitingFor } from './state'
 
 // Make room (src/farm/state/stores.ts; update-v1/JOURNEY.md fix 5): one press sells, at fair price, the surplus of a
 // full silo or barn that no buyer in line and no order wants, just as much as lets what waits go in.
@@ -89,5 +89,36 @@ describe('make room', () => {
     makeRoom('silo')
     expect(farm.inv.wheat).toBe(capacity('silo') - 4)
     expect(farm.inv.carrot).toBe(3)
+  })
+})
+
+describe("a building's level, and whether it is full", () => {
+  it('a new farm: both at level 1, neither full; full at its capacity, not one short, and still full past it', () => {
+    expect([storeLevel('silo'), storeLevel('barn')]).toEqual([1, 1])
+    for (const [store, good] of [
+      ['silo', 'wheat'],
+      ['barn', 'egg'],
+    ] as const) {
+      expect(isFull(store)).toBe(false)
+      farm.inv[good] += room(store) - 1
+      expect([isFull(store), room(store)]).toEqual([false, 1])
+      farm.inv[good] += 1
+      expect([isFull(store), used(store)]).toEqual([true, capacity(store)])
+      // (goods back from an order go in past full: it is still full, with no room at all)
+      farm.inv[good] += 5
+      expect([isFull(store), room(store)]).toEqual([true, 0])
+    }
+  })
+
+  it('made bigger with its materials: one level up, more room, and a full building is no longer full', () => {
+    farm.inv.egg += room('barn')
+    expect(isFull('barn')).toBe(true)
+    const next = nextStoreLevel('barn')
+    for (const n of next.needs) farm.inv[n.item] += n.count
+    const was = capacity('barn')
+    expect(upgradeStore('barn')).toBe(true)
+    expect([storeLevel('barn'), capacity('barn'), storeLevel('silo')]).toEqual([2, next.capacity, 1])
+    expect(capacity('barn')).toBeGreaterThan(was)
+    expect(isFull('barn')).toBe(false)
   })
 })

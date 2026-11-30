@@ -84,6 +84,21 @@ jobs:
       # every spec has its time, and no shard of the twelve would pass 13 minutes (tests/e2e/times.json)
       - run: node scripts/ci-shards.mjs --check 12
 
+  # every exported function of the farm's rules, the action button's engine, the offers and the panels' views runs in a
+  # unit test (Node's own coverage over the fast tests: scripts/unit-coverage.mjs), and the job's summary shows what the
+  # fast tests run of all of src. Beside the quick checks, so a push takes no longer
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/unit-coverage.mjs
+
   test:
     needs: plan
     # nothing in this push reaches a browser test (the plan above): the quick checks are the whole check

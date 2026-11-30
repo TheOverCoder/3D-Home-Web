@@ -31,7 +31,6 @@ export const GUARDED = [
 /** Exported functions of guarded code that no unit test can run, each with why (a hook needs React's renderer and a
  *  scene: the browser specs press what it registers). */
 export const BROWSER_ONLY = {
-  'src/lib/interaction.ts': { useInteractable: 'a React hook: registers a thing in a scene' },
   'src/farm/useProducer.ts': { useProducer: 'a React hook of the scene' },
   'src/farm/useTool.ts': { useTool: 'a React hook of the scene' },
   'src/farm/useMachine.ts': { useMachine: 'a React hook of the scene' },
@@ -80,6 +79,8 @@ export function unrun(files, root = ROOT) {
   for (const path of sources) {
     const ran = new Set([...(files.get(path)?.values() ?? [])].filter((f) => f.ran).map((f) => f.name))
     for (const name of exportedFunctions(readFileSync(join(root, path), 'utf8'))) if (!ran.has(name) && !BROWSER_ONLY[path]?.[name]) out.push(`${path}: ${name}`)
+    // a reason that no longer holds goes: the list says only what is so
+    for (const name of Object.keys(BROWSER_ONLY[path] ?? {})) if (ran.has(name)) out.push(`${path}: ${name} runs in a unit test now: take it out of BROWSER_ONLY`)
   }
   return out
 }

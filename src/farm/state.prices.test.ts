@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MACHINES, MACHINE_IDS, ORDERS, PRODUCE, SELLABLE, produceById, type MachineId, type ProduceId } from './data'
+import { MACHINES, MACHINE_IDS, ORDERS, PRODUCE, SELLABLE, isItem, produceById, type MachineId, type ProduceId } from './data'
+import { dayNumber } from './calendar'
 import { dateKey, priceFactor } from './events'
 import { MACHINE_LEVELS, machineLevel } from './machineView'
 import { managerPay, managerPct, unitPrice } from './market'
+import { moodOf, setMood } from './mood'
 import { orderPay } from './orders'
 import { priceOf } from './prices'
-import { eventTime, fairPrice, farm, managerPays, setEventClock, spawnVisitor } from './state'
-import { playedSave, startFrom } from './testSaves'
+import { drawLucky, eventTime, fairPrice, farm, fillOrder, managerPays, orderAt, sellToManager, sendOrder, setEventClock, setRandom, spawnVisitor, tick } from './state'
+import { levelPay, playedSave, seeded, startFrom } from './testSaves'
 
 // No price a player sees changed when every price went through priceAt and the gate's offers through BUYER_OFFERS
 // (update v1): priceOf and priceFor as they were written before (2026-11-18), word for word, against the game's own on
@@ -46,6 +48,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   setEventClock(null)
+  setMood(false)
+  setRandom(null)
   vi.restoreAllMocks()
 })
 
@@ -110,5 +114,73 @@ describe("today's prices, unchanged", () => {
           farm.visitors.length = 0
           vi.restoreAllMocks()
         }
+  })
+})
+
+describe("the market's mood, with the lucky draw, and the next day", () => {
+  const DAY = 86_400_000
+  /** Every good's price with the day's factor at 1 (the machines' levels only), as a quiet day has it. */
+  const quiet = () => Object.fromEntries(PRODUCE.map((p) => [p.id, priceOf(p.id)])) as Record<ProduceId, number>
+
+  it("every good is worth its price × the day's mood, a drawn one double; a material never moves; the next day its own mood and no draw; quiet again, as before", () => {
+    const fair = quiet()
+    setEventClock(SATURDAY)
+    setRandom(seeded(4))
+    const drawn = drawLucky()!
+    expect(drawn).toHaveLength(2)
+    setMood(true)
+    const day = dayNumber(SATURDAY)
+    let moved = 0
+    for (const p of PRODUCE) {
+      if (isItem(p.id)) {
+        expect(priceOf(p.id), p.id).toBe(fair[p.id])
+        continue
+      }
+      expect(priceOf(p.id), p.id).toBeCloseTo(fair[p.id] * moodOf(p.id, day) * (drawn.includes(p.id) ? 2 : 1), 9)
+      if (priceOf(p.id) !== fair[p.id]) moved++
+    }
+    expect(moved).toBe(SELLABLE.length)
+    // Sunday: Sunday's mood, and the draw was Saturday's alone
+    setEventClock(SATURDAY + DAY)
+    for (const id of SELLABLE) expect(priceOf(id), id).toBeCloseTo(fair[id] * moodOf(id, day + 1), 9)
+    // the mood quiet and the events off again: every price as it was
+    setMood(false)
+    setEventClock(null)
+    expect(quiet()).toEqual(fair)
+  })
+
+  it("a sale pays through it: the manager pays for a drawn stack at its mood and double; an order made that day is priced at its goods' prices, and Send pays it", () => {
+    setEventClock(SATURDAY)
+    farm.events = { ...farm.events, draw: { day: dateKey(SATURDAY), goods: ['tomato', 'egg'] } }
+    setMood(true)
+    const day = dayNumber(SATURDAY)
+    const fairOf = (good: ProduceId) => {
+      const maker = MAKER_BEFORE.get(good)
+      return produceById(good).price * (1 + (maker ? machineLevel(farm.machines[maker].worked).boost.coins : 0))
+    }
+    // the manager (while the shop is his): his rate of the tomatoes' price today, double and the day's mood
+    farm.market.owned = false
+    farm.inv.tomato = 7
+    expect(priceOf('tomato')).toBeCloseTo(fairOf('tomato') * moodOf('tomato', day) * 2, 9)
+    const pays = managerPay(priceOf('tomato'), 7, managerPct(farm.ladders.rate))
+    expect(pays).toBeGreaterThan(managerPay(fairOf('tomato'), 7, managerPct(farm.ladders.rate)))
+    let coins = farm.coins
+    let paid = farm.xp.paid
+    expect(sellToManager('tomato')).toBe(pays)
+    expect(farm.coins - levelPay(paid) - coins).toBe(pays)
+    // a new order made today (a place emptied and filled again as the farm runs): its pay is its goods at today's prices
+    setRandom(seeded(9))
+    farm.orders[0] = { wait: 0 }
+    tick(0.01)
+    const o = orderAt(0)!
+    const today = o.lines.reduce((n, l) => n + fairOf(l.good) * moodOf(l.good, day) * (['tomato', 'egg'].includes(l.good) ? 2 : 1) * l.want, 0)
+    expect(o.coins).toBe(Math.max(1, Math.round(today * ORDERS.markup)))
+    expect(o.coins).toBe(orderPay(o.lines))
+    for (const l of o.lines) farm.inv[l.good] = Math.max(farm.inv[l.good], l.want)
+    fillOrder(0)
+    coins = farm.coins
+    paid = farm.xp.paid
+    expect(sendOrder(0)).toBe(true)
+    expect(farm.coins - levelPay(paid) - coins).toBe(o.coins)
   })
 })

@@ -93,53 +93,14 @@ test.describe('the day', () => {
     }
   })
 
-  test('the contractor keeps his hours: at his window in the morning, at noon and in the evening; at night he walks off and his window says how long until morning', async ({ game }) => {
+  test('the contractor at night: his window says how long until morning, nothing to press; in the day it opens his panel', async ({ game }) => {
     await game.ready('farm')
     const { page } = game
     await reset(game)
     try {
-      // his hours: at the window, standing
-      // (past the first minute of the morning, when he is still walking back)
-      for (const hour of [7, 9, 12, 15, 18, 20]) {
-        await setHour(page, hour)
-        const r = await page.evaluate(() => {
-          const f = (window as any).__home.farm
-          f.tick(0.5)
-          return { here: f.contractorHere(), at: f.contractorNow() }
-        })
-        expect(r.here, `${hour}:00: he is there`).toBe(true)
-        expect(r.at, `${hour}:00: at his window`).not.toBeNull()
-        expect(Math.hypot(r.at.x - CONTRACTOR_SPOT.x, r.at.z - CONTRACTOR_SPOT.z), `${hour}:00: at his window`).toBeLessThan(0.3)
-        expect(r.at.walking).toBe(false)
-      }
-      // the evening turning to night, the clock running: he walks off, and is gone
-      const off = await page.evaluate(
-        ([from, x, z]) => {
-          const f = (window as any).__home.farm
-          f.freezeDay(false)
-          f.setHour(from)
-          let walked = false
-          let farthest = 0
-          let night = -1
-          for (let s = 0; s < 240; s++) {
-            f.tick(0.5)
-            if (night < 0 && f.dayNow().phase === 'night') night = s
-            const c = f.contractorNow()
-            if (c?.walking) walked = true
-            if (c) farthest = Math.max(farthest, Math.hypot(c.x - x, c.z - z))
-          }
-          f.freezeDay(true)
-          return { walked, farthest, night, here: f.contractorHere(), gone: f.contractorNow() === null }
-        },
-        [DAY.phases[3].from - 0.1, CONTRACTOR_SPOT.x, CONTRACTOR_SPOT.z] as const,
-      )
-      expect(off.night, 'night came').toBeGreaterThanOrEqual(0)
-      expect(off.walked).toBe(true)
-      expect(off.farthest).toBeGreaterThan(3)
-      expect(off.here).toBe(false)
-      expect(off.gone, 'gone a minute into the night').toBe(true)
-      // deep in the night his window is a status: how long until he is back at it (the morning, and his walk back in its
-      // first minute); nothing to press
+      // his hours hour by hour, his walk off into the night and back in the morning: src/farm/state.contractor.test.ts.
+      // Here his window as the button shows it. Deep in the night a status: how long until he is back at it (the
+      // morning, and his walk back in its first minute)
       const hour = 23.5
       await setHour(page, hour)
       await atWindow(game)
@@ -153,28 +114,8 @@ test.describe('the day', () => {
       expect(s.status.icon.seconds).toBeGreaterThanOrEqual(morning - 2)
       expect(s.status.icon.seconds).toBeLessThanOrEqual(morning + 60)
       expect(s.nearby).not.toBe('farm-contractor')
-      // the night turning to morning: he comes back to his window
-      const back = await page.evaluate(
-        ([from, x, z]) => {
-          const f = (window as any).__home.farm
-          f.freezeDay(false)
-          f.setHour(from)
-          let walked = false
-          for (let s = 0; s < 240; s++) {
-            f.tick(0.5)
-            if (f.contractorNow()?.walking) walked = true
-          }
-          f.freezeDay(true)
-          const c = f.contractorNow()
-          return { walked, here: f.contractorHere(), d: c ? Math.hypot(c.x - x, c.z - z) : Infinity, walking: c?.walking ?? null }
-        },
-        [DAY.phases[0].from - 0.1, CONTRACTOR_SPOT.x, CONTRACTOR_SPOT.z] as const,
-      )
-      expect(back.walked).toBe(true)
-      expect(back.here).toBe(true)
-      expect(back.d, 'back at his window').toBeLessThan(0.3)
-      expect(back.walking).toBe(false)
-      // there now: his window opens his panel
+      // at noon he is there: his window opens his panel
+      await noon(page)
       await nearbyIs(game, 'farm-contractor')
     } finally {
       await noon(page)

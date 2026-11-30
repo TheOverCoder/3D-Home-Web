@@ -188,7 +188,7 @@ const NOT_MOVES = {
     estateAgentNow random calendarDay calendarTime eventSpeed isUnlocked machineOwned opensOn cropOpen weekClock dailyDayNow dailyNow dailyWaiting
     dailyDue dayNow dayIsFrozen eventsNow dayFactor luckyPool newsBadge decorOwned decorPrice decorForSale inItsSeason shopView freeDecorSpot
     plantOf freeSpotFor ladderLevel ladderMaxed ladderNextPrice orderShares shelfSales xpEventCount xpNow giftsWaiting machineStage machineRecipe
-    machineSecondsLeft machineProgress machineLevelOf machineDone machineToDo machinePoint canAddJob machineCollectable slotPrice machineProblem
+    machineSecondsLeft machineProgress machineLevelOf machineDone machineToDo machinePoint canAddJob machineCollectable machineTakes slotPrice machineProblem
     machineShopView machineView managerPays marketForSale ladderOpen placesNow shelvesEmpty tillReady shoppersNow managerNow neighboursQuiet
     neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canFill officeLevel
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned
@@ -260,7 +260,9 @@ describe('the random player (fast-check)', () => {
         { numRuns: RUNS, seed: 20261130 },
       )
     },
-    10_000 + RUNS * 400,
+    // (about 0.2 s a run alone; a busy runner, or Node's coverage over every file at once, several times that: a hang
+    // within a move is caught by that move's own limit, this only bounds the whole)
+    60_000 + RUNS * 1_500,
   )
 
   it('plays every action the farm has: a new one is played here, or named above as not a move', () => {

@@ -117,8 +117,16 @@ export function buyLand(id: ParcelId) {
 /** Moves a whole place (the hen run, the pasture, the fold, a tree, a machine) to a free spot on your land, on the
  *  half-metre grid (a machine not bought is not on the farm to move). */
 export function movePlace(id: PlaceId, to: Placement): Fit {
+  return setPlace(id, { x: snap(to.x), z: snap(to.z), rot: quarter(to.rot) })
+}
+
+/** Puts a place back where it stood on a new farm (if that spot is free): exactly there, off the half-metre grid a
+ *  move is put on (most first spots are), so it is home again. */
+export const sendHome = (id: PlaceId) => setPlace(id, { ...PLACES[id].home, rot: quarter(PLACES[id].home.rot) })
+
+/** A place to `p`, if it is on the farm and fits there. */
+function setPlace(id: PlaceId, p: Placement): Fit {
   if (placesAway().includes(id)) return { ok: false, reason: 'Not on the farm' }
-  const p = { x: snap(to.x), z: snap(to.z), rot: ((Math.round(to.rot) % 4) + 4) % 4 }
   const fit = canPlace(farm.layout, id, p)
   if (!fit.ok) return fit
   farm.layout = { ...farm.layout, places: { ...farm.layout.places, [id]: p } }
@@ -126,9 +134,6 @@ export function movePlace(id: PlaceId, to: Placement): Fit {
   save()
   return fit
 }
-
-/** Puts a place back where it stood on a new farm (if that spot is free). */
-export const sendHome = (id: PlaceId) => movePlace(id, PLACES[id].home)
 
 export const quarter = (rot: number) => ((Math.round(rot) % 4) + 4) % 4
 

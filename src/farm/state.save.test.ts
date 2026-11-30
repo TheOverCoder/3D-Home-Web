@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { START_COINS } from './data'
+import { DAY, START_COINS } from './data'
 import {
   currentSlot,
+  dayNow,
   deleteSlot,
   exportSlot,
   farm,
@@ -18,11 +19,15 @@ import {
   saveState,
   saveWords,
   savedStamp,
+  setHour,
   slotSummary,
   switchSlot,
+  xpEventCount,
+  xpNow,
   type Stamp,
 } from './state'
 import { justSaved, playedSave, savedNow, startFrom } from './testSaves'
+import { levelOf, unpaidCoins, xpAt } from './xp'
 
 // No farm is ever wiped by its own save, nor by a second tab (src/farm/state/save.ts, update-v1 mission 08 c7, c8): a
 // save that cannot be read is kept as it was (and aside, `:broken`) and never written over until the player chooses;
@@ -242,5 +247,36 @@ describe('one farm, one tab', () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     saveFarm()
     expect(stored(n)).toBeNull()
+  })
+})
+
+describe('a farm imported into another slot', () => {
+  it('plays at its own hour and level, with no level-up show (switching farms is not play); and back, this one as it was', () => {
+    const HOUR = DAY.length / 24
+    const points = xpAt(5) + 3
+    const night = 22
+    setHour(12)
+    saveFarm()
+    // this farm as a file, moved on to the night and to level 5 (its levels' coins not paid yet)
+    const file = JSON.parse(exportSlot(1).text) as { save: Record<string, unknown> & { coins: number; xp: object } }
+    file.save.xp = { ...file.save.xp, points, paid: 1 }
+    file.save.day = { t: (night - DAY.start) * HOUR }
+    const events = xpEventCount()
+    const here = { day: dayNow(), level: xpNow().level, coins: farm.coins }
+    expect(here.day).toMatchObject({ hour: 12, phase: 'noon' })
+    expect(importSlot(3, JSON.stringify(file))).toEqual({ ok: true })
+    // (into a slot not played: this farm is as it was)
+    expect([currentSlot(), dayNow(), farm.coins]).toEqual([1, here.day, here.coins])
+    switchSlot(3)
+    expect(dayNow().phase).toBe('night')
+    expect(dayNow().hour).toBeCloseTo(night, 6)
+    expect(xpNow().level).toBe(levelOf(points))
+    expect(xpNow().level).toBe(5)
+    expect(xpEventCount()).toBe(events)
+    // the levels it reached and was not paid for are paid as it loads, once, as any save's are
+    expect(farm.coins).toBe(file.save.coins + unpaidCoins({ points, paid: 1 }))
+    expect(farm.xp.paid).toBe(5)
+    switchSlot(1)
+    expect([currentSlot(), xpEventCount(), xpNow().level, dayNow(), farm.coins]).toEqual([1, events, here.level, here.day, here.coins])
   })
 })

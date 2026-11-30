@@ -8,7 +8,7 @@ import type { Point3 } from '../lib/playerState'
 import { useHome } from '../store'
 import { MACHINES, STORES, count, inputOf, storeOf, type MachineId, type ProduceId, type Recipe } from './data'
 import { usePlacement } from './edit'
-import { canAddJob, clockText, collectMachine, farm, lockOf, machineCollectable, machineDone, machineLock, machinePoint, machineSecondsLeft, machineStage, machineToDo } from './state'
+import { canAddJob, clockText, collectMachine, farm, lockOf, machineCollectable, machineDone, machineLock, machineTakes, machinePoint, machineSecondsLeft, machineStage, machineToDo } from './state'
 import { recipeUnlock, unlockLevel } from './unlocks'
 
 // A machine on the action button (MACHINES in src/farm/data.ts): the mill, the loom and the oven, each working through
@@ -58,14 +58,13 @@ const addable = (id: MachineId) => MACHINES[id].recipes.find((r) => canAddJob(id
 /** Goods with how many, in words: "3 lemon cakes, 1 carrot cake". */
 const listed = (goods: { item: ProduceId; count: number }[]) => goods.map((g) => count(g.item, g.count)).join(', ')
 
-/** What collecting takes now: the first good done (the picture), how many in all that fit, and the others. */
+/** What one press takes now (what fits its building): the first good (the picture), how many of it, and the others. */
 function collectIcon(id: MachineId): ActionIcon {
-  const [first, ...rest] = machineDone(id)
-  const n = machineCollectable(id)
-  return { verb: 'pick', item: first.item, count: rest.length ? first.count : n, also: rest.length ? rest.map((g) => ({ item: g.item, count: g.count })) : undefined }
+  const [first, ...rest] = machineTakes(id)
+  return { verb: 'pick', item: first.item, count: first.count, also: rest.length ? rest.map((g) => ({ item: g.item, count: g.count })) : undefined }
 }
 
-function main(id: MachineId): InteractableDef {
+export function main(id: MachineId): InteractableDef {
   const def = MACHINES[id]
   const action = `farm-${id}`
   const open = () => useHome.getState().openPanel({ kind: 'machine', id })
@@ -78,7 +77,9 @@ function main(id: MachineId): InteractableDef {
       const locked = lockedIdle(id)
       if (locked !== null) return `${def.name} · opens at level ${locked}`
       const done = machineDone(id)
-      if (machineCollectable(id)) return done.length === 1 ? def.words.done(done[0].recipe, machineCollectable(id)) : `Collect ${listed(done)}`
+      // what one press takes: what fits its building (the rest wait in it for room)
+      const takes = machineTakes(id)
+      if (takes.length) return takes.length === 1 ? def.words.done(takes[0].recipe, takes[0].count) : `Collect ${listed(takes)}`
       if (addable(id)) return `${def.words.word} · add to the queue`
       const todo = machineToDo(id)
       const left = clockText(machineSecondsLeft(id))
@@ -107,7 +108,7 @@ function main(id: MachineId): InteractableDef {
     ready: () => {
       if (machineStage(id) !== 'done') return null
       const n = machineCollectable(id)
-      return n ? { item: machineDone(id)[0].item, count: n } : null
+      return n ? { item: machineTakes(id)[0].item, count: n } : null
     },
     run: () => {
       if (machineCollectable(id)) {
