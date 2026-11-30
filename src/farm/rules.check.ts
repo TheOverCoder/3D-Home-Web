@@ -37,7 +37,7 @@ import {
 } from './data'
 import { GOAL_IDS, MOST_STEPS } from './goals'
 import { PARCELS, PARCEL_IDS, PLACE_IDS, bedHome, canPlace, canPlaceBed, canPlaceThing, isShopKind, mostOf } from './layout'
-import { BEARER_KINDS, SHOP as FARM_SHOP, type ShopKind } from './decor'
+import { BEARER_KINDS, SHOP as FARM_SHOP, isLookOf, type ShopKind } from './decor'
 import { MAX_PLACES, SHOP_LADDERS, placesOpen, shopperEvery } from './market'
 import { mostAt, ownsEach } from './tools'
 import { offersPerDay } from './contractor'
@@ -106,7 +106,8 @@ export function farmProblems(): string[] {
     bad(`beds.${i}.crop`, b.crop === null || (isCrop(b.crop) && b.built))
     bad(`beds.${i}.fixed`, b.fixed === null || isCrop(b.fixed))
     bad(`beds.${i}.growth`, isWithin(b.growth, 0, most))
-    bad(`beds.${i}.water`, isWithin(b.water, 0, most * WATER_SHARE))
+    // a soak lasts its crop's own share of its growing time (sunflowers, potatoes, melons, cotton: all of it)
+    bad(`beds.${i}.water`, isWithin(b.water, 0, most * (isCrop(b.crop) ? (cropById(b.crop).water ?? WATER_SHARE) : WATER_SHARE)))
   })
   bad('the producers', sameKeys(farm.producers, PRODUCER_IDS))
   for (const id of PRODUCER_IDS) {
@@ -391,7 +392,11 @@ export function placeProblems(): string[] {
   for (const d of decor)
     bad(
       `layout.decor.${d.id} fits`,
-      isShopKind(d.kind) && sameKeys(d, ['id', 'kind', 'x', 'z', 'rot']) && [0, 1, 2, 3].includes(d.rot) && canPlaceThing(farm.layout, { kind: 'decor', id: d.id }, d).ok,
+      isShopKind(d.kind) &&
+        // a look (a paint) only one of its kind's own, kept as the loader keeps it (src/farm/layout.ts)
+        (d.look === undefined ? sameKeys(d, ['id', 'kind', 'x', 'z', 'rot']) : sameKeys(d, ['id', 'kind', 'x', 'z', 'rot', 'look']) && isLookOf(d.kind, d.look)) &&
+        [0, 1, 2, 3].includes(d.rot) &&
+        canPlaceThing(farm.layout, { kind: 'decor', id: d.id }, d).ok,
     )
   bad('layout.stored: a count of each kind', sameKeys(farm.layout.stored, Object.keys(FARM_SHOP)))
   for (const [kind, n] of Object.entries(farm.layout.stored)) bad(`layout.stored.${kind}`, isCount(n) && n + decor.filter((d) => d.kind === kind).length <= mostOf(kind as ShopKind))

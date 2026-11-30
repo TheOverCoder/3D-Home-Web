@@ -350,6 +350,8 @@ describe('back to its first spot', () => {
     expect(farm.beds[0].crop).toBe('lettuce')
     const staked = BEDS.findIndex((b) => b.price > 0)
     expect(sendBedHome(staked)).toEqual({ ok: false, reason: 'Build it first' })
+    // a bed the farm does not have is refused, never thrown on (found by the random player)
+    for (const i of [-1, BEDS.length, 1.5]) expect(sendBedHome(i).ok).toBe(false)
     // its first spot taken: it stays where it was moved
     expect(moveBed(0, at(2, 0, 1)).ok).toBe(true)
     buyDecor('bush')

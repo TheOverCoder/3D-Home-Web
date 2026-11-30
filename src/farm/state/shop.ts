@@ -152,8 +152,9 @@ export function moveBed(i: number, to: Placement): Fit {
 
 /** Puts a bed back where it was staked out (if that spot is free). */
 export function sendBedHome(i: number): Fit {
-  const home = bedHome(i)
+  // (asked before where it stood: a bed the farm does not have has no first spot)
   if (!farm.beds[i]?.built) return { ok: false, reason: 'Build it first' }
+  const home = bedHome(i)
   const fit = canPlaceBed(farm.layout, i, home)
   if (!fit.ok) return fit
   farm.layout = { ...farm.layout, beds: farm.layout.beds.map((b, k) => (k === i ? home : b)) }
