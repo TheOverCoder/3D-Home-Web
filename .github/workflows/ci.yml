@@ -16,6 +16,59 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # which browser tests this push needs: the files changed since the last commit CI passed on (its own runs, through the
+  # API), read against tests/e2e/areas.json (scripts/affected-specs.mjs --json): the specs of their areas and the push's
+  # own two (the boot, the action button on farms of every kind), dealt into as many shards as about seven minutes of
+  # tests each takes (scripts/ci-shards.mjs --count). None for the lab, the documents, the tools, the simulation, the
+  # pictures or the unit tests alone. The whole core, in twelve shards, for what reaches everything (the workflows, the
+  # specs' helpers, the packages), a path in no area, a pull request, a first run, or a base no longer behind this
+  # commit. The night (full.yml) runs every spec whatever changed: a miss here is a red morning, and the map's next row
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      none: ${{ steps.plan.outputs.none }}
+      only: ${{ steps.plan.outputs.only }}
+      count: ${{ steps.plan.outputs.count }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            base=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=${{ github.ref_name }}&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          fi
+          if [ -n "$base" ] && git merge-base --is-ancestor "$base" HEAD; then
+            echo "changed since $base (the last commit CI passed on):"
+            git diff --name-only "$base" HEAD
+            plan=$(git diff --name-only "$base" HEAD | node scripts/affected-specs.mjs --json)
+          else
+            echo "no commit CI passed on behind this one: the whole core"
+            plan='{"all":true,"none":false,"specs":[],"run":[]}'
+          fi
+          echo "$plan"
+          only=$(node -p 'const p = JSON.parse(process.argv[1]); p.all ? "" : p.run.join(",")' "$plan")
+          count=$(node scripts/ci-shards.mjs --count ${only:+--only "$only"})
+          none=$(node -p 'JSON.parse(process.argv[1]).none' "$plan")
+          if [ "$none" = true ]; then echo "no browser test: nothing changed reaches one"; else echo "the browser tests: ${only:-the whole core}, in $count shards"; fi
+          {
+            echo "none=$none"
+            echo "only=$only"
+            echo "count=$count"
+            echo "shards=$(node -p "JSON.stringify(Array.from({ length: $count }, (_, i) => i + 1))")"
+          } >> "$GITHUB_OUTPUT"
+
   # the quick checks, beside the e2e shards: types, lint and the unit tests (no build, no browser), in about a minute
   check:
     runs-on: ubuntu-latest
@@ -32,6 +85,9 @@ jobs:
       - run: node scripts/ci-shards.mjs --check 12
 
   test:
+    needs: plan
+    # nothing in this push reaches a browser test (the plan above): the quick checks are the whole check
+    if: needs.plan.outputs.none != 'true'
     runs-on: ubuntu-latest
     # the browser and every library it needs come in Playwright's own image (no apt during the job: GitHub's runners
     # could not always reach Ubuntu's mirrors); its version must be the one in package-lock.json (checked below). The
@@ -40,16 +96,17 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --user 1001 --ipc=host
-    # the core suite: every test but the `@full` ones (stable tests that boot a page of their own, ten times the farm,
-    # the counting check, two of 16's groups), which run every night and by hand (full.yml). It renders in software
-    # (05's budget walk counts on a drawing-free context): twelve shards side by side, each given whole spec files by
-    # their measured time (scripts/ci-shards.mjs, tests/e2e/times.json: the longest first, each to the shard with the
-    # least so far; about seven minutes of tests each)
+    # the core suite's specs the plan chose (all of them when the change reaches everything): every test but the `@full`
+    # ones (stable tests that boot a page of their own, ten times the farm, the counting check, two of 16's groups),
+    # which run every night and by hand (full.yml). It renders in software (05's budget walk counts on a drawing-free
+    # context): shards side by side, as many as the plan says, each given whole spec files by their measured time
+    # (scripts/ci-shards.mjs, tests/e2e/times.json: the longest first, each to the shard with the least so far; about
+    # seven minutes of tests each)
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -63,10 +120,22 @@ jobs:
           if [ "$v" != "1.63.0" ]; then echo "::error::@playwright/test is $v but the job's image is v1.63.0: move the image tag in ci.yml to v$v"; exit 1; fi
       # the Playwright config builds and serves the app itself on port 4185; the shard's specs come from their times (an
       # empty shard fails here: Playwright given no file would run them all)
-      - run: |
-          specs=$(node scripts/ci-shards.mjs ${{ matrix.shard }} 12)
+      - env:
+          ONLY: ${{ needs.plan.outputs.only }}
+        run: |
+          specs=$(node scripts/ci-shards.mjs ${{ matrix.shard }} ${{ needs.plan.outputs.count }} ${ONLY:+--only "$ONLY"})
           echo "$specs"
           npx playwright test --grep-invert @full $specs
+      # what each failed attempt saw (Playwright's error context: the page as an accessibility tree, the step it waited on),
+      # in the log: the reports below are kept on a storage host a session mending the suite may not reach. Flaky
+      # attempts too (a push passes them on the retry)
+      - name: What the failures saw
+        if: always()
+        run: |
+          for f in test-results/*/error-context.md; do
+            [ -f "$f" ] || continue
+            echo "::group::$f"; head -n 250 "$f"; echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

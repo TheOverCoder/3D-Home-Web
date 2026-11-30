@@ -11,6 +11,7 @@ export interface Area {
 export interface Areas {
   about: string
   smoke: string[]
+  push: string[]
   heavy: Record<string, string>
   nightly: string[]
   areas: Area[]
@@ -27,3 +28,4 @@ export function specFiles(root?: string): string[]
 export function resolveSpec(ref: string, files: string[]): string[]
 export function kindOf(file: string, map: Areas): { kind: 'run' | 'nightly' } | { kind: 'heavy'; grep: string }
 export function affected(paths: string[], map: Areas, files: string[]): Affected
+export function ciPlan(paths: string[], map: Areas, files: string[]): { all: boolean; none: boolean; specs: string[]; run: string[] }

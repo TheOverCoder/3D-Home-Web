@@ -14,3 +14,4 @@ export function loadTimes(root?: string): Times
 export function nightTimes(times: Times): Times
 export function deal(seconds: Record<string, number>, files: string[], n: number, newFile: number): Shard[]
 export function problems(times: Times, files: string[], n: number, mostMinutes: number): string[]
+export function shardCount(seconds: Record<string, number>, files: string[], newFile: number, minutes?: number, most?: number): number

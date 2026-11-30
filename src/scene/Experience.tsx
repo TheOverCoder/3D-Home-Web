@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { Physics } from '@react-three/rapier'
 import { debugSet } from '../lib/debug'
-import { registerRenderer } from '../lib/diagnostics'
+import { registerRenderer, watchContext } from '../lib/diagnostics'
 import { installHdrGuard } from '../lib/hdrGuard'
 import { downloadLater, setLoadPhase } from '../lib/loader'
 import { resetSurfaces } from '../lib/proceduralTextures'
@@ -184,6 +184,8 @@ export default function Experience() {
       dpr={[Math.min(1, dpr), dpr]}
       camera={{ fov: 50, near: 0.1, far: 1500, position: [0, 6, 9] }}
       gl={{ antialias: false, powerPreference: profile.powerPreference }}
+      // its graphics context followed from the moment it is made: one lost while the scene still loads starts it again
+      onCreated={({ gl }) => watchContext(gl)}
       // touch: every drag on the scene turns the view — no browser panning, zooming or pull-to-refresh
       style={{ position: 'fixed', inset: 0, zIndex: 0, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
     >

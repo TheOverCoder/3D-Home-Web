@@ -8,6 +8,9 @@
 //   node scripts/ci-shards.mjs --plan <n>              each shard's minutes and files
 //   node scripts/ci-shards.mjs --check <n> [--most m]  fails when a spec has no time, a time names no spec, a shard is
 //                                                      empty, or the longest would pass m minutes (13)
+//   node scripts/ci-shards.mjs --count                 how many shards these files take: about seven minutes of tests
+//                                                      each, twelve at most (CI's plan: a push runs what it reaches)
+//   … --only a.spec.ts,b.spec.ts                       those spec files alone (the k-of-n form and --count)
 //   … --full                                           by the night's times (`full`: every test, the @full ones
 //                                                      included), for full.yml
 import { readFileSync } from 'node:fs'
@@ -49,11 +52,29 @@ export function problems(times, files, n, mostMinutes) {
   return out
 }
 
+/** How many shards a run of these files takes: about `minutes` of tests each by their measured seconds (a shard pays a
+ *  build and a boot too, so fewer, longer shards for a short run), from one to `most`, never more than the files. */
+export function shardCount(seconds, files, newFile, minutes = 7, most = 12) {
+  const total = files.reduce((sum, f) => sum + (seconds[f] ?? newFile), 0)
+  return Math.max(1, Math.min(most, files.length, Math.ceil(total / (minutes * 60))))
+}
+
 function main(args) {
   const full = args.includes('--full')
-  const argv = args.filter((a) => a !== '--full')
+  const o = args.indexOf('--only')
+  const only =
+    o >= 0
+      ? String(args[o + 1] ?? '')
+          .split(',')
+          .filter(Boolean)
+      : null
+  const argv = args.filter((a, i) => a !== '--full' && (o < 0 || (i !== o && i !== o + 1)))
   const times = full ? nightTimes(loadTimes()) : loadTimes()
-  const files = specFiles()
+  const files = only ? specFiles().filter((f) => only.includes(f)) : specFiles()
+  if (argv[0] === '--count') {
+    console.log(shardCount(times.seconds, files, times.newFile))
+    return 0
+  }
   const number = (s, what) => {
     const v = Number(s)
     if (!Number.isInteger(v) || v < 1) throw new Error(`${what} must be a whole number from 1: ${s}`)

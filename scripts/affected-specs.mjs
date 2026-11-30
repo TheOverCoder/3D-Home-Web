@@ -4,6 +4,7 @@
 // src/farm takes the farm's broad set until it gets a row of its own). src/ci.test.ts keeps the map complete.
 //
 //   node scripts/affected-specs.mjs [<ref>] [--files <path>…] [--run] [--heavy]
+//   git diff --name-only <base> | node scripts/affected-specs.mjs --json      (CI's plan: { all, none, specs })
 //
 // <ref>: what to compare with; by default the merge base with the session's branch (V1_BASE to name another), or, on
 // that branch itself, the commit before (a merge: what it brought). Untracked new files count too.
@@ -119,7 +120,30 @@ function defaultRef() {
   return 'HEAD^1'
 }
 
+/**
+ * What CI runs for these paths (ci.yml's plan job): `all` when a path reaches every spec or is in no area (the whole
+ * core, as before), else the spec files they reach, the heavy ones whole and the night's own left out; `none` when
+ * nothing reaches a spec (the lab, the documents, the tools, the simulation, the pictures, unit tests): no browser test;
+ * `run`, what a push runs: the specs reached and the push's own (`push` in the map).
+ */
+export function ciPlan(paths, map, files) {
+  const r = affected(paths, map, files)
+  const all = r.all.length > 0 || r.unknown.length > 0
+  const specs = [...r.specs.keys()].filter((f) => kindOf(f, map).kind !== 'nightly').sort((a, b) => a.localeCompare(b))
+  const none = !all && specs.length === 0
+  // what a push runs when it reaches some specs: those, and the push's own few (the boot, the action button on farms of
+  // every kind: the two that catch a game that does not start or a press that does nothing, wherever the change was)
+  const run = all || none ? [] : [...new Set([...specs, ...map.push.flatMap((ref) => resolveSpec(ref, files))])].sort((a, b) => a.localeCompare(b))
+  return { all, none, specs, run }
+}
+
 function main(argv) {
+  if (argv.includes('--json')) {
+    // the changed paths on stdin, one a line (CI hands them over from git diff), the plan as JSON on stdout
+    const paths = readFileSync(0, 'utf8').split('\n').filter(Boolean)
+    console.log(JSON.stringify(ciPlan(paths, loadAreas(), specFiles())))
+    return 0
+  }
   const run = argv.includes('--run')
   const heavyToo = argv.includes('--heavy')
   const at = argv.indexOf('--files')

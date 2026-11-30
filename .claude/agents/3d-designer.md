@@ -59,7 +59,7 @@ pattern in simple Hebrew): the user sees it beside the variants.
    canvas, `frameloop` on demand when nothing moves).
 4. **Check**: `node scripts/lab-shots.mjs <id> <dir>` (every variant side by side, per state and device) and look at
    the sheets at phone size; run the model checks on each proposal (`src/models/checks.ts`) and count its triangles;
-   `node scripts/lab-audit.mjs --boards <id>` (errors, blank screens, small targets); `npm run check`. Fix what is
+   `node scripts/lab-audit.mjs` (only the boards that changed, by itself: errors, blank screens, small targets); `npm run check`. Fix what is
    wrong before you hand anything back.
 5. **Hand back**: the board's files, what each variant is (in a line), its triangles against the weight, and the sheets
    you looked at. The main agent publishes the lab for the user, who chooses in the sandbox and sends it back to you.
@@ -69,7 +69,8 @@ pattern in simple Hebrew): the user sees it beside the variants.
    `status` `live`. Then `npm run check`, and `05-budget` and `16-view` for the group it touches (CLAUDE.md, *Before
    pushing*).
 
-Don't waste time: one lab server left running (`npm run lab`, port 5180); sheets rather than single pictures; the
+Don't waste time: one lab server left running (`npm run lab`, port 5180), and every server you started stopped before
+you hand back; sheets rather than single pictures; the
 smallest board that answers the request; no game e2e while proposing.
 
 ## What you never do

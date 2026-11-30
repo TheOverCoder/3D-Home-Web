@@ -22,13 +22,18 @@ No 3D, no farm state, no CI: it builds in a second and is published as a link of
 - `node scripts/lab-film.mjs <board> <variant> <out.png>` — an animation as one sheet of frames at exact times (the
   opening, what a press does: `--tap ".selector"`, or a swipe: `--swipe x,y,dx,dy`). `--reduced` on either script: as
   someone who prefers less motion sees it.
-- `node scripts/lab-audit.mjs` — every screen of every board (each variant, state, upright and sideways) checked:
-  errors, nothing drawn, scrolling, buttons under 44 px, text under 13 px, a button under the notch or the home bar or
-  off the screen → `lab/audit.json`.
+- `node scripts/lab-audit.mjs` — every screen of a board (each variant, state, upright and sideways) checked: errors,
+  nothing drawn, scrolling, buttons under 44 px, text under 13 px, a button under the notch or the home bar or off the
+  screen → `lab/audit.json`. By itself only the boards whose fingerprint changed since their last audit
+  (`scripts/lab-graph.mjs`: a hash of every file a board is built from — its folder, what it imports import by import,
+  the game's own code included, the frame, the lab's tools, the script itself and the packages); what it found for the
+  others is kept. `--all` every board, `--boards a,b` those.
 - `node scripts/lab-check.mjs` — the lab used end to end as the user uses it (the sandbox: its list, every board, every
   variant and state, ✓ / ✗, notes and pins kept and the row turning green, "next", a request, the game's screen, the
-  status, a card sent and brought back) on a phone upright and sideways and a computer → `lab/check.json`. Both show in the lab's status (the
-  sidebar's 📋): run them after a change, before publishing.
+  status, a card sent and brought back) on a phone upright and sideways and a computer → `lab/check.json`. The
+  sandbox's flow every time; each design opened again only when its fingerprint changed since it last passed (`--all`
+  every one). Both show in the lab's status (the sidebar's 📋): run them after a change, before publishing — they take
+  minutes for what changed, not the hour every board took.
 - `node scripts/lab-stills.mjs` — the game stills behind the frames again (`lab/stills/<place>-upright.jpg` and
   `-sideways.jpg`, the dev server up; if the game never starts for it, the dev server's dependency cache is stale:
   restart it with `npx vite --force`).

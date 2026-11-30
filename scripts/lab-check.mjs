@@ -8,10 +8,16 @@
 // lab/check.json (the lab's status shows it) and prints each step. With the lab served (`npm run lab`, port 5180, or
 // the build on another port: --base):
 //
-//   node scripts/lab-check.mjs [--base http://localhost:5180/] [--screens upright,sideways,computer]
-import { writeFile } from 'node:fs/promises'
+//   node scripts/lab-check.mjs [--base http://localhost:5180/] [--screens upright,sideways,computer] [--all | --boards a,b]
+//
+// The sandbox's own flow runs every time; each design is opened again only when its fingerprint changed since it last
+// passed (scripts/lab-graph.mjs: every file it is built from, the game's own included), and what the last check found
+// for the others is kept; --all opens every design, --boards those named. A run on some screens only (--screens) keeps
+// no fingerprint: the next looks again.
+import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { boardsToCheck, fingerprints } from './lab-graph.mjs'
 import { args, labOf, launch } from './lab-tools.mjs'
 
 const a = args()
@@ -29,7 +35,13 @@ const SCREENS = a.screens ? ALL_SCREENS.filter((s) => String(a.screens).split(',
 const undone = new URL('?undone', base).href
 
 const browser = await launch()
-const report = { at: new Date().toISOString(), steps: [] }
+// what the last check found, and with which fingerprint each design passed it
+const last = await readFile(out, 'utf8')
+  .then((t) => JSON.parse(t))
+  .catch(() => ({ steps: [], fingerprints: {} }))
+const now = fingerprints('scripts/lab-check.mjs')
+const whole = !a.screens
+const report = { at: new Date().toISOString(), steps: [], fingerprints: {} }
 const step = (screen, what, ok, detail = '') => {
   report.steps.push({ screen, what, ok, detail })
   console.log(`${ok ? '✓' : '✗'} [${screen}] ${what}${detail ? ` — ${detail}` : ''}`)
@@ -167,6 +179,16 @@ try {
   const lab = await labOf(browser, base)
   // the sidebar's order: the oldest first
   const boards = [...lab.boards].sort((x, y) => x.added.localeCompare(y.added))
+  const ids = boards.map((b) => b.id)
+  // a design that last passed with the fingerprint it has now is not opened again
+  const passed = Object.fromEntries(Object.entries(last.fingerprints ?? {}).filter(([id]) => !last.steps.some((st) => !st.ok && st.what.startsWith(`${boards.find((b) => b.id === id)?.title}:`))))
+  const open = boardsToCheck(ids, passed, now, a)
+  console.log(`${open.length} of ${ids.length} designs to open${a.all || a.boards ? '' : ' (their fingerprint changed, or they are new)'}: ${open.join(', ') || 'none'}`)
+  for (const id of ids) if (!open.includes(id) && passed[id]) report.fingerprints[id] = passed[id]
+  if (whole) for (const id of open) if (now[id]) report.fingerprints[id] = now[id]
+  // what the last check found for the designs not opened again, kept
+  const keptTitles = boards.filter((b) => !open.includes(b.id)).map((b) => `${b.title}:`)
+  for (const st of last.steps ?? []) if (keptTitles.some((t) => st.what.startsWith(t))) report.steps.push(st)
   for (const s of SCREENS) {
     const ctx = await browser.newContext(s.ctx)
     const p = await ctx.newPage()
@@ -204,6 +226,7 @@ try {
         `${n} עיצובים`,
       )
       for (const [i, b] of boards.entries()) {
+        if (!open.includes(b.id)) continue
         await side()
         await press(cards.nth(i).locator('.card-open'))
         await p.waitForTimeout(1500)

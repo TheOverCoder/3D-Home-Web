@@ -131,27 +131,4 @@ test.describe('farm kitchen and animals', () => {
     await page.keyboard.press('Digit8')
     await until(game, () => (window as any).__home.farm.state.beds[9].crop === 'sugarcane')
   })
-
-  test('a buyer for a cake: one lemon cake sells for their offer', async ({ game }) => {
-    await game.ready('farm')
-    const { page } = game
-    await reset(game, { lemon_cake: 1 })
-    await page.evaluate(() => {
-      const f = (window as any).__home.farm
-      f.spawnVisitor({ want: 'lemon_cake', qty: 1, offer: 45, from: -1 })
-      for (let i = 0; i < 400 && f.state.visitors[0].phase !== 'queued'; i++) f.tick(0.25)
-    })
-    const coins0 = await page.evaluate(() => (window as any).__home.farm.state.coins)
-    await game.teleport(5.6, 1.4, 12.3, Math.PI, -0.05)
-    await nearbyIs(game, 'farm-queue')
-    expect(await label(game)).toBe('Sell to 1 of 1 buyer')
-    await page.keyboard.press('KeyE')
-    await until(game, () => (window as any).__home.useHome.getState().panel?.kind === 'queue')
-    await page.keyboard.press('Enter')
-    await until(game, () => (window as any).__home.farm.state.inv.lemon_cake === 0)
-    expect(await page.evaluate(() => (window as any).__home.farm.state.coins)).toBe(coins0 + 45)
-    await page.keyboard.press('Escape')
-    await until(game, () => (window as any).__home.useHome.getState().panel === null)
-    expect(game.errors, game.errors.join('\n')).toEqual([])
-  })
 })

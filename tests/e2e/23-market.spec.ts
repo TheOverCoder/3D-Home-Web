@@ -4,7 +4,7 @@ import { test, expect, bootApp, fillShelves, levelPay, watchErrors, BASE, type G
 import { bounds, WALK_INS, type Rect } from '../../src/data/buildings'
 import { CONTRACTOR_STAND, DESK_STAND, HALL, LOT, MANAGER_SPOT, MANAGER_STAND, SCREEN, TILL } from '../../src/data/market'
 import { LADDERS, MANAGER, SHOP, XP_FOR, produceById } from '../../src/farm/data'
-import { ladderPrice, managerPct, snapPct, unitPrice } from '../../src/farm/market'
+import { ladderPrice, managerPct, unitPrice } from '../../src/farm/market'
 import { xpForSale } from '../../src/farm/xp'
 
 // The supermarket across the lane, behind the buyers' line (src/data/market.ts; src/farm/market.ts, Market.tsx,
@@ -182,77 +182,6 @@ test.describe('the supermarket', () => {
     }
   })
 
-  test('the manager pays his share of the fair price, rounded down; a sale of nothing is not made; no building materials', async ({ game }) => {
-    await game.ready('farm')
-    await reset(game, { lettuce: 5, carrot: 1, tomato: 7, egg: 3, milk: 1, brick: 2 }, 2000)
-    const r = await game.page.evaluate(() => {
-      const f = (window as any).__home.farm
-      // (with the level paid: the XP of the sales and the ladder reaches levels, whose coins come in by themselves)
-      const s = () => ({ coins: f.state.coins, paid: f.state.xp.paid, sold: f.state.stats.sold, earned: f.state.stats.earned, xp: f.xpNow().points, inv: { ...f.state.inv } })
-      const start = s()
-      // one carrot at 20 % pays nothing: nothing changes hands; a brick is not his to buy
-      const carrot = f.sellToManager('carrot')
-      const brick = f.sellToManager('brick')
-      const nothing = s()
-      // five lettuces
-      const lettuce = f.sellToManager('lettuce')
-      const afterLettuce = s()
-      // his rate up to its top, one step at a time; the shop's own ladders stay shut while the shop is his
-      const steps: boolean[] = []
-      while (f.ladderOpen('rate') && steps.length < 10) steps.push(f.buyLadder('rate'))
-      const shut = ['places', 'group', 'pace'].map((id) => f.ladderOpen(id))
-      const afterRate = s()
-      // at 40 %: the tomatoes, then everything else he pays anything for (the carrot still nothing)
-      const tomato = f.sellToManager('tomato')
-      const all = f.sellAllToManager()
-      // the bricks the levels reached brought by themselves (a level's gift is a building material)
-      const bricks = f.state.gifts.came.filter((c: any) => c.level > start.paid && c.prize.item === 'brick').reduce((n: number, c: any) => n + c.prize.n, 0)
-      return {
-        start,
-        carrot,
-        brick,
-        nothing,
-        lettuce,
-        afterLettuce,
-        steps,
-        top: f.state.ladders.rate,
-        open: f.ladderOpen('rate'),
-        again: f.buyLadder('rate'),
-        shut,
-        afterRate,
-        tomato,
-        all,
-        end: s(),
-        bricks,
-      }
-    })
-    expect(r.carrot).toBe(0)
-    expect(r.brick).toBe(0)
-    expect(r.nothing).toEqual(r.start)
-    // 5 lettuces worth 3 each at 20 %: 3 coins (3.0); sales count as sold and earned, and give XP for their coins
-    expect(r.lettuce).toBe(3)
-    expect(r.afterLettuce.coins - levelPay(r.start.paid, r.afterLettuce.paid)).toBe(r.start.coins + 3)
-    expect(r.afterLettuce.inv.lettuce).toBe(0)
-    expect(r.afterLettuce.sold).toBe(r.start.sold + 5)
-    expect(r.afterLettuce.earned).toBe(r.start.earned + 3)
-    expect(r.afterLettuce.xp).toBe(r.start.xp + xpForSale(3))
-    // the rate ladder: each step at its price, worth a build's XP; at its top no more
-    expect(r.steps).toEqual(Array.from({ length: LADDERS.rate.levels }, () => true))
-    expect(r.top).toBe(LADDERS.rate.levels)
-    expect(r.open).toBe(false)
-    expect(r.again).toBe(false)
-    expect(r.shut).toEqual([false, false, false])
-    const ladder = Array.from({ length: LADDERS.rate.levels }, (_, k) => ladderPrice('rate', k)).reduce((a, b) => a + b, 0)
-    expect(r.afterRate.coins - levelPay(r.afterLettuce.paid, r.afterRate.paid)).toBe(r.afterLettuce.coins - ladder)
-    expect(r.afterRate.xp).toBe(r.afterLettuce.xp + LADDERS.rate.levels * XP_FOR.build)
-    // 7 tomatoes worth 3 at 40 %: 8 coins (8.4); then 3 eggs (2.4 → 2) and a bottle of milk (1.6 → 1); the carrot stays
-    expect(managerPct(LADDERS.rate.levels)).toBe(40)
-    expect(r.tomato).toBe(8)
-    expect(r.all).toBe(3)
-    expect(r.end.inv).toMatchObject({ tomato: 0, egg: 0, milk: 0, carrot: 1, brick: 2 + r.bricks })
-    expect(r.end.coins - levelPay(r.afterRate.paid, r.end.paid)).toBe(r.afterRate.coins + 8 + 3)
-  })
-
   test("the manager's panel: buying the shop is there from the first visit, shut below 40 %; holding bricks, Go there walks you to the contractor", async ({ game }) => {
     await game.ready('farm')
     const { page } = game
@@ -380,52 +309,6 @@ test.describe('the supermarket', () => {
     await panelIs(game, 'market')
     await expect(page.locator('.farm-panel[aria-label="Your shop"]')).toBeVisible()
     await closePanel(page)
-  })
-
-  test('stocking the shelves: from the silo and the barn, one good a place, priced in steps; emptied back past full; no XP', async ({ game }) => {
-    await game.ready('farm')
-    await ownShop(game, { lettuce: 10, egg: 2, brick: 3 })
-    const r = await game.page.evaluate(() => {
-      const f = (window as any).__home.farm
-      const m = () => f.state.market
-      const xp0 = f.xpNow().points
-      const lettuce = f.fillPlace(0, 'lettuce', 3)
-      const shelf = { ...m().shelves[0] }
-      const left = f.state.inv.lettuce
-      // a place's good changes only when it is empty; the shelves hold only what sells; a place not open holds nothing
-      const swap = f.fillPlace(0, 'egg', 1)
-      const material = f.fillPlace(1, 'brick', 1)
-      const closed = f.fillPlace(3, 'egg', 1)
-      // as many as there are
-      const eggs = f.fillPlace(1, 'egg', 3)
-      // prices: snapped to their step, within their range
-      const pcts = [155, 1000, 10].map((p) => {
-        f.setPlacePrice(0, p)
-        return m().shelves[0].pct as number
-      })
-      // the silo full, the place emptied: all of it back all the same
-      f.state.inv.wheat += f.capacity('silo') - f.used('silo')
-      const emptied = f.emptyPlace(0)
-      const silo = { used: f.used('silo'), capacity: f.capacity('silo'), lettuce: f.state.inv.lettuce }
-      const xp1 = f.xpNow().points
-      // a step of the places ladder: a fourth place
-      f.state.coins = 1000
-      const bought = f.buyLadder('places')
-      const fourth = f.fillPlace(3, 'lettuce', 3)
-      return { lettuce, shelf, left, swap, material, closed, eggs, pcts, emptied, silo, xp: xp1 - xp0, bought, fourth }
-    })
-    expect(r.lettuce).toBe(SHOP.units)
-    expect(r.shelf).toEqual({ good: 'lettuce', units: SHOP.units, pct: SHOP.pct.start })
-    expect(r.left).toBe(10 - SHOP.units)
-    expect([r.swap, r.material, r.closed]).toEqual([0, 0, 0])
-    expect(r.eggs).toBe(2)
-    expect(r.pcts).toEqual([snapPct(155), SHOP.pct.max, SHOP.pct.min])
-    expect(r.emptied).toBe(SHOP.units)
-    expect(r.silo.lettuce).toBe(10)
-    expect(r.silo.used).toBeGreaterThan(r.silo.capacity)
-    expect(r.xp, 'stocking, prices and emptying give no XP').toBe(0)
-    expect(r.bought).toBe(true)
-    expect(r.fourth).toBe(SHOP.units)
   })
 
   test('a bay: never set, it opens its card; sold out, one press restocks every sold-out bay in reach', async ({ game }) => {

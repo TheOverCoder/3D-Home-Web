@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
+import { debugSet } from '../lib/debug'
 import { useSettings } from '../settings'
 
 // The frames a second the player chose (Settings → Picture → Frame rate): 60 by default, the screen's own pace (the
@@ -26,6 +27,39 @@ export function runFrames(setFrameloop: RootState['setFrameloop']) {
 export function FramePacer() {
   const rate = useSettings((s) => s.frameRate)
   const get = useThree((s) => s.get)
+  // ?debug: a test that opens a page of its own holds this one still meanwhile (tests/e2e/helpers.ts): left in play in
+  // software it took most of the runner (350 % of a core: the frames and, even with them held, the compositor going on
+  // with the interface's animations), and the other page ran three to five times slower than alone, past its timeouts.
+  // Held: no frame and the page unpainted (10 %). Only what the hold stopped is let go again
+  useEffect(() => {
+    let held = false
+    let hid = false
+    debugSet('frames', {
+      hold(on: boolean) {
+        const s = get()
+        const root = document.documentElement.style
+        if (on) {
+          if (s.frameloop !== 'never') {
+            held = true
+            s.setFrameloop('never')
+          }
+          if (root.visibility !== 'hidden') {
+            hid = true
+            root.visibility = 'hidden'
+          }
+          return
+        }
+        if (hid) {
+          hid = false
+          root.visibility = ''
+        }
+        if (held) {
+          held = false
+          runFrames(s.setFrameloop)
+        }
+      },
+    })
+  }, [get])
   useEffect(() => {
     const s = get()
     if (s.frameloop !== 'never') s.setFrameloop(loopFor(rate))

@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { affected, globToRegExp, kindOf, loadAreas, resolveSpec, specFiles } from '../scripts/affected-specs.mjs'
-import { deal, loadTimes, nightTimes, problems } from '../scripts/ci-shards.mjs'
+import { affected, ciPlan, globToRegExp, kindOf, loadAreas, resolveSpec, specFiles } from '../scripts/affected-specs.mjs'
+import { deal, loadTimes, nightTimes, problems, shardCount } from '../scripts/ci-shards.mjs'
 import { slower } from '../tests/e2e/fileTimes'
 
 // The checks' own maps (update-v1/CHECKS.md): which e2e specs a changed file reaches (tests/e2e/areas.json, read by
@@ -79,6 +81,27 @@ describe('which specs a change reaches (tests/e2e/areas.json)', () => {
     expect(fresh.specs.size).toBeGreaterThan(0)
     expect(affected(['somewhere/else.txt'], map, specs).unknown).toEqual(['somewhere/else.txt'])
   })
+
+  // Every red push since 13.11 had its failing spec chosen by the map (checked when CI began to run only what a change
+  // reaches, 30.11): nine by changes that reach everything, these by their area. They must stay chosen.
+  it('reaches the specs that once failed from the files that broke them', () => {
+    const reach = (path: string) => ciPlan([path], map, specs).specs
+    expect(reach('src/ui/TopStack.tsx')).toContain('39-panels.spec.ts')
+    expect(reach('src/farm/AwayPanel.tsx')).toContain('39-panels.spec.ts')
+    expect(reach('src/lib/saved.ts')).toContain('17-stores-orders.spec.ts')
+    expect(reach('src/models/checks.ts')).toContain('12-models.spec.ts')
+  })
+
+  it("CI's plan: no browser test for the lab, the documents or a unit test; the whole core for what reaches everything or is in no area", () => {
+    expect(ciPlan(['lab/boards/touch/index.tsx', 'vite.lab.config.ts', 'CLAUDE.md', 'src/farm/daily.test.ts'], map, specs)).toEqual({ all: false, none: true, specs: [], run: [] })
+    // a push runs what it reaches and its own two: the boot, the action button on farms of every kind
+    expect(ciPlan(['src/farm/daily.ts', 'lab/map.ts'], map, specs)).toEqual({ all: false, none: false, specs: ['35-daily.spec.ts'], run: ['01-boot.spec.ts', '25-button.spec.ts', '35-daily.spec.ts'] })
+    expect(ciPlan(['.github/workflows/ci.yml'], map, specs)).toMatchObject({ all: true, none: false })
+    expect(ciPlan(['somewhere/else.txt'], map, specs)).toMatchObject({ all: true, none: false })
+    // a heavy spec runs whole; one that runs only at night is left out
+    expect(ciPlan(['src/lib/sculpt/lod.ts'], map, specs).specs).toContain('16-view-rooms.spec.ts')
+    for (const f of ciPlan(['src/lib/sculpt/lod.ts'], map, specs).specs) expect(kindOf(f, map).kind).not.toBe('nightly')
+  })
 })
 
 describe("each spec's time on CI (tests/e2e/times.json)", () => {
@@ -111,11 +134,29 @@ describe("each spec's time on CI (tests/e2e/times.json)", () => {
     expect(slower({ 'new.spec.ts': 900 }, {})).toEqual([])
   })
 
+  it("a push's shards: about seven minutes of tests each, twelve at most, never more than its files", () => {
+    expect(shardCount({ 'a.spec.ts': 60 }, ['a.spec.ts'], 150)).toBe(1)
+    expect(shardCount({ 'a.spec.ts': 400, 'b.spec.ts': 400 }, ['a.spec.ts', 'b.spec.ts'], 150)).toBe(2)
+    expect(shardCount(times.seconds, specs, times.newFile)).toBe(12)
+    expect(shardCount({}, ['a.spec.ts', 'b.spec.ts'], 600)).toBe(2)
+  })
+
   it('counts a file with no time yet as a new one', () => {
     const shards = deal({ 'a.spec.ts': 100 }, ['a.spec.ts', 'b.spec.ts'], 2, 150)
     expect(shards).toEqual([
       { files: ['b.spec.ts'], seconds: 150 },
       { files: ['a.spec.ts'], seconds: 100 },
     ])
+  })
+})
+
+describe("the specs' fixed waits", () => {
+  // A wait for something is a wait on it (`waitForFunction`, `expect.poll`, a locator's own wait), not on a clock: a
+  // fixed wait is too short on a slow runner and too long on a fast one, and the first cause of the flaky runs. There
+  // were 113 on 30.11; the number only falls — take one away and lower it here.
+  const MOST = 111
+  it(`only fall: ${MOST} at most`, () => {
+    const waits = repo.filter((p) => p.startsWith('tests/e2e/') && p.endsWith('.ts')).reduce((n, p) => n + (readFileSync(join(root, p), 'utf8').match(/waitForTimeout\(/g) ?? []).length, 0)
+    expect(waits, 'a new waitForTimeout in tests/e2e: wait on what it waits for instead').toBeLessThanOrEqual(MOST)
   })
 })

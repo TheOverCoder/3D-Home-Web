@@ -89,7 +89,8 @@ a pose, a sting or a kind of shot when a film needs it, once, for every film.
    `node lab/films/moments.mjs <board> --levels` (the score's loudness every half second), and
    `node scripts/lab-film.mjs <board> <variant> <out.png> --every 250 --frames 16` (the motion, the effects). Fix what
    looks wrong: a wall in the way, a face cut, a subject hidden behind another, someone floating. Then
-   `node scripts/lab-audit.mjs --boards <board>` clean and `npm run check`.
+   `node scripts/lab-audit.mjs` clean (it looks only at the boards that changed) and `npm run check`; every server you
+   started stopped.
 5. Hand it to the user: the turn, the cast and the plot in Hebrew and English, the shots, the music cues, what it needs
    from the game. Only what the user approves goes into the game.
 

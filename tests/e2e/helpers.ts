@@ -255,16 +255,53 @@ export async function openGame(browser: Browser, counting = false): Promise<{ ga
   return { game: g, close: () => context.close() }
 }
 
+/** This worker's shared pages (the worker fixtures `game` below; not a test's own game page, 20's and 26's), once booted. */
+const shared = new Set<Page>()
+
+/** Holds a shared page still, or lets it go (`__home.frames`, src/scene/frameRate.tsx: its frames held and the page
+ *  unpainted; let go, only what the hold stopped). */
+const holdShared = (page: Page, on: boolean) => page.evaluate((on) => (window as any).__home?.frames?.hold(on), on).catch(() => {})
+
+/**
+ * Every test: once it opens a page of its own (a boot, a reload, a phone), the shared page is held still until it ends,
+ * then let go. Left in play in software it took most of the runner, and the test's own page ran three to five times
+ * slower than alone, past its timeouts (11-startup, 19-walk-to's phone and 45 after it, on the nights of 27 and 28.11;
+ * a retry passed, in a fresh worker with no shared page). A page of its own left open by a failure is closed then too:
+ * it would go on drawing beside the next tests.
+ */
+const ownPages = async ({ browser }: { browser: Browser }, run: () => Promise<void>) => {
+  const newContext = browser.newContext.bind(browser)
+  let held = false
+  browser.newContext = async (...args) => {
+    if (!held && shared.size) {
+      held = true
+      for (const page of shared) await holdShared(page, true)
+    }
+    return newContext(...args)
+  }
+  try {
+    await run()
+  } finally {
+    browser.newContext = newContext
+    const keep = new Set([...shared].map((page) => page.context()))
+    for (const context of browser.contexts()) if (!keep.has(context)) await context.close().catch(() => {})
+    if (held) for (const page of shared) await holdShared(page, false)
+  }
+}
+
 /**
  * One browser page is shared by the whole run: booting the software-rendered scene takes a minute or
  * more, so each test resets the world (`game.ready()`) instead of paying for a fresh page. Tests that
  * need a pristine page (boot, reload, no WebGL) create their own.
  */
-export const test = base.extend<object, { game: Game }>({
+export const test = base.extend<{ ownPages: void }, { game: Game }>({
+  ownPages: [ownPages, { auto: true }],
   game: [
     async ({ browser }, use) => {
       const { game, close } = await openGame(browser)
+      shared.add(game.page)
       await use(game)
+      shared.delete(game.page)
       await close()
     },
     { scope: 'worker', timeout: 300_000 },
@@ -273,11 +310,14 @@ export const test = base.extend<object, { game: Game }>({
 
 /** The same shared page, on the drawing-free context: for a spec that only counts (05-budget). Its own worker, so the
  *  specs that draw keep a real context. */
-export const countingTest = base.extend<object, { game: Game }>({
+export const countingTest = base.extend<{ ownPages: void }, { game: Game }>({
+  ownPages: [ownPages, { auto: true }],
   game: [
     async ({ browser }, use) => {
       const { game, close } = await openGame(browser, true)
+      shared.add(game.page)
       await use(game)
+      shared.delete(game.page)
       await close()
     },
     { scope: 'worker', timeout: 300_000 },
@@ -685,7 +725,10 @@ export function walkInPoses(w: WalkIn) {
  * every second, its planks settling as goods go in), a compass mark (it slides as the view turns). It must be shown and
  * pressable (anything else is a failure of its own); then a real click, which waits for it to be still, in view and on
  * top; when it is replaced, still moving or covered at every try (a slow page's frames are long), the click goes to the
- * element itself, as the tap a player sees land on it.
+ * element itself, as the tap a player sees land on it. A click that landed as what it pressed went away (a card closing
+ * on its last press, mid-click) reports an error all the same: gone, it was pressed (what the press does, the test
+ * checks next). The last resort waits ten seconds at most: with none, it waited for a card that had closed until the
+ * test's four minutes ran out (45-neighbours, once on a slow night and once here, after a long run).
  */
 export async function press(target: Locator, tries = 2) {
   await expect(target).toBeVisible()
@@ -696,9 +739,10 @@ export async function press(target: Locator, tries = 2) {
       return
     } catch (e) {
       if (!/detached|stable|intercepts pointer events|Timeout/i.test(String(e))) throw e
+      if ((await target.count()) === 0) return
     }
   }
-  await target.dispatchEvent('click')
+  await target.dispatchEvent('click', undefined, { timeout: 10_000 })
 }
 
 export { expect }

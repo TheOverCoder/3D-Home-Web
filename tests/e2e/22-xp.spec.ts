@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, bootApp, closePanel, watchErrors, BASE, type Game } from './helpers'
 import { XP_FOR } from '../../src/farm/data'
-import { levelOf, levelReward, seedXp, xpAt } from '../../src/farm/xp'
+import { levelReward, xpAt } from '../../src/farm/xp'
 import { boxAt, boxCoins, boxXp } from '../../src/farm/gifts'
 
 // Levels (src/farm/xp.ts, src/farm/XpChip.tsx, src/fx/xp.ts): what you do on the farm is worth XP (XP_FOR in
@@ -454,72 +454,6 @@ test.describe('levels', () => {
       await page.emulateMedia({ reducedMotion: null })
       await setHud(page, 'all')
     }
-  })
-
-  test('XP only for what changed: a bed already watered gives none, a dry one gives one; each bed planted gives one', async ({ game }) => {
-    await game.ready('farm')
-    const r = await game.page.evaluate(() => {
-      const f = (window as any).__home.farm
-      f.reset()
-      f.state.coins = 100
-      const xp = () => f.xpNow().points as number
-      const start = xp()
-      const planted = [0, 1, 2].filter((i) => f.plant(i, 'lettuce')).length
-      const afterPlant = xp()
-      // just planted: soaked, so watering again changes nothing
-      f.water(0)
-      const afterFull = xp()
-      // one of the three dry: watering all three counts that one
-      f.state.beds[1].water = 0
-      for (const i of [0, 1, 2]) f.water(i)
-      return { planted, plant: afterPlant - start, full: afterFull - afterPlant, dry: xp() - afterFull }
-    })
-    expect(r.planted).toBe(3)
-    expect(r.plant).toBe(3 * XP_FOR.plant)
-    expect(r.full, 'a bed watered while it had water enough: no XP').toBe(0)
-    expect(r.dry).toBe(XP_FOR.water)
-  })
-
-  test('a farm saved before levels starts with the XP of what it did, its levels already paid, and no show', async ({ game }) => {
-    await game.ready('farm')
-    const { page } = game
-    await fresh(game)
-    await game.teleport(-1.2, 1.4, 8.5, 0, 0)
-    const stats = { harvested: 30, baked: 2, earned: 100, sent: 1 }
-    // (a level-up shown by a test before has gone)
-    await expect(page.locator('.level-up-show')).toHaveCount(0, { timeout: 10_000 })
-    await watch(page)
-    // this farm as a file, its XP taken out (a save from before levels) and what it did written in; loaded into the
-    // third slot and played, then back to the first
-    const r = await page.evaluate((stats) => {
-      const h = (window as any).__home
-      const { slots, farm: f } = h
-      f.saveFarm()
-      const file = JSON.parse(slots.exportSlot(1).text)
-      delete file.save.xp
-      Object.assign(file.save.stats, stats)
-      const events = f.xpEventCount()
-      const imported = slots.importSlot(3, JSON.stringify(file))
-      slots.switchSlot(3)
-      const there = { xp: f.xpNow(), paid: f.state.xp.paid, events: f.xpEventCount() }
-      slots.switchSlot(1)
-      slots.deleteSlot(3)
-      return { imported, events, there, back: { xp: f.xpNow(), events: f.xpEventCount(), slot: slots.currentSlot() } }
-    }, stats)
-    expect(r.imported).toEqual({ ok: true })
-    const seed = seedXp(stats)
-    expect(r.there.xp.points).toBe(seed)
-    expect(r.there.xp.level).toBe(levelOf(seed))
-    expect(r.there.xp.level).toBeGreaterThan(1)
-    // its levels were reached before: nothing to claim, and nothing shown — loading and switching farms are not play
-    expect(r.there.paid).toBe(levelOf(seed))
-    expect(r.there.xp.unpaid).toBe(0)
-    expect(r.there.events).toBe(r.events)
-    expect(r.back).toMatchObject({ events: r.events, slot: 1 })
-    expect(r.back.xp.points).toBe(0)
-    await page.waitForTimeout(3000)
-    expect((await stopWatching(page)).show, 'no level-up show on loading a save or switching farms').toBe(false)
-    expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 })
 

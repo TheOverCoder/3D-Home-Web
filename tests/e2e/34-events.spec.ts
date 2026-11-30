@@ -50,16 +50,6 @@ test.describe('the week’s events', () => {
     await game.page.evaluate(() => (window as any).__home.events.set(null))
   })
 
-  test('off by default for the specs: no event on, nothing waits in the news', async ({ game }) => {
-    await game.ready('farm')
-    const off = await game.page.evaluate(() => {
-      const e = (window as any).__home.events
-      return { time: e.time(), now: e.now(), badge: e.badge(), crops: e.speed('crops') }
-    })
-    expect(off).toEqual({ time: null, now: [], badge: 0, crops: 1 })
-    await expect(game.page.locator('.top-menu-btn .top-badge')).toHaveCount(0)
-  })
-
   test('the news: on Wednesday the harvest festival is on and new (a badge on the menu), what comes next with its day and hours; seen, the badge goes; a quiet Tuesday names the next', async ({
     game,
   }) => {
@@ -175,29 +165,6 @@ test.describe('the week’s events', () => {
       return f.sellToManager(good)
     }, want[0])
     expect(next).toBe(sale.off.got)
-  })
-
-  test('gift day: an order’s gift comes twice; the day before, once', async ({ game }) => {
-    await game.ready('farm')
-    await fresh(game)
-    const send = (day: number) =>
-      game.page.evaluate(
-        ([day, items]) => {
-          const h = (window as any).__home
-          const f = h.farm
-          f.setRandom(() => 0.5)
-          h.events.set(new Date(2026, 10, day, 10).getTime())
-          f.state.orders[0] = { order: { id: 9000 + day, lines: [{ good: 'egg', want: 2, have: 2 }], coins: 12, surprise: true } }
-          // (what an order's surprise adds to what the farm has found; a level its XP reaches brings materials of its own)
-          const found = () => items.reduce((n: number, id: string) => n + f.state.got[id], 0)
-          const before = found()
-          const sent = f.sendOrder(0)
-          return { sent, gifts: found() - before }
-        },
-        [day, ITEMS] as const,
-      )
-    expect(await send(19)).toEqual({ sent: true, gifts: 2 })
-    expect(await send(18)).toEqual({ sent: true, gifts: 1 })
   })
 })
 

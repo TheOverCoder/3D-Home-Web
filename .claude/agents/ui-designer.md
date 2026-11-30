@@ -120,7 +120,8 @@ phone: the real size under their own finger).
    Then go down the micro-interaction checklist (below) for every control: press, release, hover, focus, long press,
    disabled, success, error, appear and leave, numbers, rewards, toggles, drags, touch.
 5. **Check** every variant in every state on each device (`lab-shots` sheets), and film its opening and its main press
-   (`lab-film`), then look at them. Run `node scripts/lab-audit.mjs --boards <id>`: it finds what the eye misses
+   (`lab-film`), then look at them. Run `node scripts/lab-audit.mjs` (it looks by itself only at the boards whose files changed since their last audit:
+   `scripts/lab-graph.mjs`): it finds what the eye misses
    (a button under 44 px, text under 13 px, a button under the notch, an error) and the user sees it on the lab's
    status page — hand back with nothing there that you can fix. Fix what is clipped, cramped, unreadable, overlapping, under a notch or a thumb, or
    moving badly (a jump, a flash, something late) before you hand anything back. `npm run check` passes (the lab is
@@ -164,7 +165,8 @@ Reduced motion: every line still says what happened, without travel — a fade o
 flight (the kit and the CSS do it; check with `--reduced`). A design that adds a control nobody has yet adds its line to
 this table and its preset to the kit.
 
-Don't waste time: one lab server left running; sheets rather than single pictures; no game e2e, CI or game stills
+Don't waste time: one lab server left running, and every server you started stopped before you hand back; the lab's
+checks on what changed only (their default); sheets rather than single pictures; no game e2e, CI or game stills
 while designing; reuse the motion kit and Radix rather than writing your own; the smallest board that answers the
 request.
 

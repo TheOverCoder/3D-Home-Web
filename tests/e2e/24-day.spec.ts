@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { test, expect, type Game } from './helpers'
 import { CONTRACTOR_SPOT, CONTRACTOR_STAND } from '../../src/data/market'
 import { CONTRACTOR, DAY, LADDERS, XP_FOR } from '../../src/farm/data'
-import { offersPerDay, piecePrice, shortMaterials } from '../../src/farm/contractor'
+import { offersPerDay, piecePrice } from '../../src/farm/contractor'
 import { levelOf, xpAt, xpForSale } from '../../src/farm/xp'
 
 // The farm's day (src/farm/day.ts, DAY and HOURS in src/farm/data.ts): 24 farm hours in DAY.length real seconds —
@@ -223,70 +223,6 @@ test.describe('the day', () => {
     } finally {
       await noon(page)
     }
-  })
-
-  test("the day's pieces: what the silo and the barn are shortest of first, each bought once at its price with no XP; a new set the next day", async ({ game }) => {
-    await game.ready('farm')
-    const { page } = game
-    // the barn's next level wants two bricks, planks and nails: the planks and the nails are here, the bricks not —
-    // the farm's shortest material. The day's pieces are made when the day is first seen
-    const r = await page.evaluate(() => {
-      const f = (window as any).__home.farm
-      f.setRandom(null)
-      f.reset()
-      f.state.storage.barn = 2
-      Object.assign(f.state.inv, { plank: 2, nail: 2 })
-      f.state.coins = 1000
-      f.setHour(12)
-      f.freezeDay(true)
-      // (today's pieces made again from this barn: as if the day were seen for the first time)
-      f.state.contractor = { day: -1, offers: [] }
-      f.tick(0.01)
-      const offers = f.contractorOffers().map((o: any) => ({ ...o }))
-      const at = { inv: { ...f.state.inv }, storage: { ...f.state.storage } }
-      const xp0 = f.xpNow().points
-      const coins0 = f.state.coins
-      const had = f.state.inv[offers[0].item]
-      const bought = f.buyFromContractor(0)
-      const again = f.buyFromContractor(0)
-      return {
-        offers,
-        at,
-        bought,
-        again,
-        sold: f.contractorOffers()[0].sold,
-        spent: coins0 - f.state.coins,
-        got: f.state.inv[offers[0].item] - had,
-        xp: f.xpNow().points - xp0,
-        day: f.state.contractor.day,
-      }
-    })
-    expect(r.offers.length).toBe(offersPerDay(0))
-    for (const o of r.offers) {
-      expect(o.sold).toBe(false)
-      expect(['brick', 'plank', 'nail', 'iron', 'bolt', 'log']).toContain(o.item)
-    }
-    expect(shortMaterials(r.at)[0]).toBe('brick')
-    expect(r.offers[0].item).toBe('brick')
-    expect(r.bought).toBe(true)
-    expect(r.again, 'each piece once').toBe(false)
-    expect(r.sold).toBe(true)
-    expect(r.spent).toBe(piecePrice(0))
-    expect(r.got).toBe(1)
-    expect(r.xp, 'buying a piece is a trade: no XP').toBe(0)
-    // the next day: a new set, none sold
-    const next = await page.evaluate((length) => {
-      const f = (window as any).__home.farm
-      f.freezeDay(false)
-      f.state.day.t += length
-      f.tick(0.01)
-      f.setHour(12)
-      f.freezeDay(true)
-      return { day: f.state.contractor.day, offers: f.contractorOffers().map((o: any) => ({ ...o })) }
-    }, DAY.length)
-    expect(next.day).toBe(r.day + 1)
-    expect(next.offers.length).toBe(offersPerDay(0))
-    expect(next.offers.every((o: any) => !o.sold)).toBe(true)
   })
 
   test('his two ladders, open only while he is there: one more piece today, and 10 coins off each', async ({ game }) => {

@@ -15,15 +15,30 @@ The README has the overview; `tests/README.md` what each test guards.
   models, materials, lighting or `src/lib/visibility`, and only the group it touches (`-g`). All the specs in one
   command (each command pays the build and a boot, about a minute); while mending, `-x` stops at the first failure
   and `--last-failed --pass-with-no-tests` runs only what failed, and `npx vitest related --run <files>` only the unit
-  tests a change reaches — the whole file and the whole check before the push. A small request is one agent, no team. A rule or a save change gets a unit test beside its code (`src/**/*.test.ts`, `tests/README.md`).
+  tests a change reaches — the whole file and the whole check before the push. A small request is one agent, no team.
+- Where a check goes (`tests/README.md`, the three layers): a rule, a number, a save change or what a panel shows → a
+  unit test beside its code (`src/**/*.test.ts`, seconds); a player's action → the random player plays it
+  (`src/farm/play.property.test.ts`: every action of `src/farm/state` in any order, every rule of `src/farm/rules.check.ts`
+  after each move; a new action fails it until it is a move); wiring, layout, real input, pictures and counts → an e2e
+  spec, run by its area. `scripts/unit-coverage.mjs` (CI's check job) fails when an exported function of the rules,
+  the action button, the offers or the panels' views runs in no unit test. A test that might not reach its rule is
+  checked by breaking the rule once (red, then put back) — only when in doubt. A spec waits on what it waits for, never
+  on a clock: `src/ci.test.ts` holds the specs' `waitForTimeout` count, which only falls.
 - A new package goes on `src/deps.allowed.json` (held by `src/deps.test.ts`) only after the vetting in
   `update-v1/REUSE.md`, with its row there; `.npmrc` pins it exactly and runs none of its install scripts.
-- A push runs the core suite on GitHub (`ci.yml`: everything but the `@full` tests, twelve shards side by side,
-  balanced by `scripts/ci-shards.mjs` from `tests/e2e/times.json`), and the site is published only from a commit it
-  passed on (`deploy.yml` waits for CI): a red push never reaches players.
-  The `@full` tests — stable ones that boot a page of their own, the budget walk at ten times the farm, the counting
-  check (26), two of 16's groups — run every night and by hand (`full.yml`, Run workflow). A red CI, or a red night,
-  is the next thing to fix.
+- A push runs on GitHub what it reaches (`ci.yml`'s plan: the files changed since the last commit CI passed on, read
+  against `tests/e2e/areas.json`): the core specs of their areas and the push's own two (`push` in the map: the boot,
+  the action button on farms of every kind), in as many shards as about seven minutes of tests each takes
+  (`scripts/ci-shards.mjs --count`, by `tests/e2e/times.json`); no browser test for the lab, the documents, the tools,
+  the simulation, the pictures or unit tests alone; the whole core in twelve shards when the change reaches everything
+  (the workflows, the specs' helpers, the packages) or a path is in no area. The quick checks always. The site is
+  published only from a commit CI passed on (`deploy.yml` waits for it): a red push never reaches players. Every night
+  (`full.yml`, and Run workflow by hand) runs every spec whatever changed, the `@full` tests too (stable ones that boot
+  a page of their own, the budget walk at ten times the farm, the counting check (26), two of 16's groups), and the
+  property tests far deeper (`FC_RUNS=1500`). A red CI, or a red night, is the next thing to fix; a night's failure the
+  push did not run is also a row of the map (`src/ci.test.ts` keeps the specs that once failed reached from what broke
+  them). A test that opens a page of its own holds the shared page still meanwhile (`ownPages` in `tests/e2e/helpers.ts`):
+  left drawing in software it took the runner's CPU.
 - Code style: Prettier (`.prettierrc.json`: width 200, no semicolons, single quotes; `npm run format`; the CSS keeps
   its compact one-line rules by hand). Comments say
   what and why, in plain words.

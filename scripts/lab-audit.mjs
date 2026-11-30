@@ -5,10 +5,15 @@
 // shows of it). Writes lab/audit.json (the lab's status page shows it) and prints a summary. With the lab served
 // (`npm run lab`, port 5180):
 //
-//   node scripts/lab-audit.mjs [--boards level,top] [--devices upright,sideways] [--wait 1600] [--base url]
+//   node scripts/lab-audit.mjs [--all | --boards level,top] [--devices upright,sideways] [--wait 1600] [--base url]
+//
+// By itself it looks only at the boards whose fingerprint changed since their last audit (scripts/lab-graph.mjs: every
+// file a board is built from, the game's own included), and keeps what it found for the others; --all looks at every
+// board, --boards at those named. A run on some devices only (--devices) keeps no fingerprint: the next looks again.
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { boardsToCheck, fingerprints } from './lab-graph.mjs'
 import { args, devicePage, frameUrl, labOf, launch, ready } from './lab-tools.mjs'
 
 const a = args()
@@ -67,18 +72,22 @@ function measure(safe) {
 }
 
 const browser = await launch()
-// boards named with --boards are checked again; what the last audit found for the others is kept
-const kept = a.boards
-  ? await readFile(out, 'utf8')
-      .then((t) => JSON.parse(t).boards ?? {})
-      .catch(() => ({}))
-  : {}
-const report = { at: new Date().toISOString(), devices, boards: { ...kept } }
+// what the last audit found, kept for every board not looked at again
+const kept = await readFile(out, 'utf8')
+  .then((t) => JSON.parse(t).boards ?? {})
+  .catch(() => ({}))
+const now = fingerprints('scripts/lab-audit.mjs')
+const whole = !a.devices
+const report = { at: new Date().toISOString(), devices, boards: {} }
 try {
   const lab = await labOf(browser, base)
-  const only = a.boards ? String(a.boards).split(',') : null
-  for (const b of lab.boards.filter((x) => !only || only.includes(x.id))) {
-    const r = (report.boards[b.id] = { screens: 0, errors: [], blank: [], scroll: [], small: [], tiny: [], under: [], off: [] })
+  const ids = lab.boards.map((b) => b.id)
+  // the boards still in the lab keep their last result; one taken out of it goes
+  for (const id of ids) if (kept[id]) report.boards[id] = kept[id]
+  const check = boardsToCheck(ids, Object.fromEntries(Object.entries(kept).map(([id, r]) => [id, r.fingerprint])), now, a)
+  console.log(`${check.length} of ${ids.length} boards to look at${a.all || a.boards ? '' : ' (their fingerprint changed, or they are new)'}: ${check.join(', ') || 'none'}`)
+  for (const b of lab.boards.filter((x) => check.includes(x.id))) {
+    const r = (report.boards[b.id] = { screens: 0, errors: [], blank: [], scroll: [], small: [], tiny: [], under: [], off: [], ...(whole && now[b.id] ? { fingerprint: now[b.id] } : {}) })
     for (const device of devices) {
       const spec = lab.devices[device]
       // a page of its own for each variant: one page through many 3D variants ran out of room for new frames

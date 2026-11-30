@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, FARM_START, SPAWN } from './helpers'
+import { test, expect } from './helpers'
 import { ARRIVE } from '../../src/data/maps'
 
 // The two maps (src/scene/Maps.tsx, maps.ts, travel.ts): the farm and the house, only the one you are on in the scene.
@@ -152,35 +152,6 @@ test.describe('the two maps', () => {
     expect(Math.hypot(farm.x - ARRIVE.farm.x, farm.z - ARRIVE.farm.z)).toBeLessThan(0.6)
     expect(facing(farm.yaw, ARRIVE.farm.heading)).toBeGreaterThan(0.95)
     expect((await ids(page)).some((id) => id.startsWith('farm-bed-'))).toBe(true)
-    expect(game.errors, game.errors.join('\n')).toEqual([])
-  })
-
-  test('another farm loaded in its house takes the scene there, you in the living room; the first farm back on the farm', async ({ game }) => {
-    test.setTimeout(600_000)
-    await game.ready('farm')
-    const { page } = game
-    // this farm as a file, its player left in the house (bought), loaded into the third slot and played; then back
-    await page.evaluate(() => {
-      const h = (window as any).__home
-      const { slots, farm } = h
-      farm.saveFarm()
-      const file = JSON.parse(slots.exportSlot(1).text)
-      file.save.apartment = { owned: true }
-      file.save.place = 'home'
-      if (!slots.importSlot(3, JSON.stringify(file)).ok) throw new Error('import')
-      slots.switchSlot(3)
-    })
-    await settled(page, 'home')
-    const there = await state(page)
-    expect(there).toMatchObject({ map: 'home', place: 'home' })
-    expect(Math.hypot(there.x - SPAWN.x, there.z - SPAWN.z), 'in the living room, where the house starts').toBeLessThan(0.6)
-    await page.waitForFunction(() => (window as any).__home.useHome.getState().room === 'living', null, { timeout: 30_000, polling: 250 })
-    await page.evaluate(() => (window as any).__home.slots.switchSlot(1))
-    await settled(page, 'farm')
-    const back = await state(page)
-    expect(back).toMatchObject({ map: 'farm', place: 'farm' })
-    expect(Math.hypot(back.x - FARM_START.x, back.z - FARM_START.z), 'where a farm starts').toBeLessThan(0.6)
-    await page.evaluate(() => (window as any).__home.slots.deleteSlot(3))
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 })

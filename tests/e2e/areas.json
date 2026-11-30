@@ -1,6 +1,7 @@
 {
   "about": "Which e2e specs a changed file reaches (scripts/affected-specs.mjs; held complete by src/ci.test.ts). A spec is named by its file's stem; a stem also names the files it was split into ('16-view' is 16-view-house.spec.ts too). A path takes the specs of every area it matches, in order: a 'final' area stops there, a 'fallback' one counts only when nothing else matched. 'all' means the change reaches every spec: the smoke specs here, the whole core on CI. 'self' runs the spec that changed. Heavy specs are run by their group only (-g); nightly ones have no test outside @full.",
   "smoke": ["01-boot", "14-hud", "17-stores-orders", "22-xp", "25-button", "37-first-steps"],
+  "push": ["01-boot", "25-button"],
   "heavy": {
     "05-budget-and-fallback": "-g \"the walk at\"",
     "16-view": "-g \"<the test of what changed>\""
@@ -12,16 +13,16 @@
       "name": "unit tests and what only they use",
       "final": true,
       "specs": [],
-      "paths": ["src/**/*.test.ts", "src/farm/testSaves.ts", "src/farm/computer/testFarms.ts", "src/lib/endsWithin.ts", "src/deps.allowed.json", "vitest.config.ts", "vitest.sim.config.ts"]
+      "paths": ["src/**/*.test.ts", "src/farm/testSaves.ts", "src/farm/rules.check.ts", "src/farm/computer/testFarms.ts", "src/lib/endsWithin.ts", "src/deps.allowed.json", "vitest.config.ts", "vitest.sim.config.ts"]
     },
     { "name": "the pace simulation (npm run sim; pace.test and journey.test are in check)", "final": true, "specs": [], "paths": ["src/sim/**"] },
-    { "name": "the design lab (npm run lab:build)", "final": true, "specs": [], "paths": ["lab/**", "vite.lab.config.ts", "scripts/lab-*.mjs"] },
+    { "name": "the design lab (npm run lab:build)", "final": true, "specs": [], "paths": ["lab/**", "vite.lab.config.ts", "scripts/lab-*.mjs", "scripts/lab-*.d.mts"] },
     {
       "name": "tooling",
       "final": true,
       "specs": [],
       "paths": [
-        "scripts/{fetch-art,fetch-assets,fetch-polyhaven,hdr-to-gainmap,optimize-models,px-to-rem,render-farmer-faces,render-furniture-art,render-item-art}.mjs",
+        "scripts/{fetch-art,fetch-assets,fetch-polyhaven,hdr-to-gainmap,optimize-models,px-to-rem,render-farmer-faces,render-furniture-art,render-item-art,unit-coverage}.mjs",
         "scripts/assets.manifest.json",
         "scripts/{affected-specs,ci-shards,v1-scope}.{mjs,d.mts}",
         "scripts/v1-merge.sh",

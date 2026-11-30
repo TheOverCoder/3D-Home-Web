@@ -100,6 +100,22 @@ export function retryPlan(kind: Failure['kind'], warm: boolean, restarts: number
   return { light: !warm || restarts > 0 }
 }
 
+/**
+ * A restart planned for the scene now running, made only if that scene is still the one running (and nothing failed
+ * for good since): one lost context reaches both handlers below (the browser's lost event, and the error a lost context
+ * throws), and a timer set while the warm-up holds the page fires only once it ends — so without this the second plan
+ * threw away the fresh scene the first had just started, three times, until the start gave up (11-startup, on a slow
+ * runner). `ifLost`: only if the context is still lost then.
+ */
+function restartLater(ms: number, light: boolean, auto: boolean, ifLost = false) {
+  const attempt = useHome.getState().attempt
+  window.setTimeout(() => {
+    const s = useHome.getState()
+    if (s.attempt !== attempt || s.failure || (ifLost && s.graphics !== 'lost')) return
+    restartGraphics(light, auto)
+  }, ms)
+}
+
 /** The 3D scene threw while starting (or later): restart it if that can help, otherwise explain. */
 export function handleSceneError(error: unknown) {
   console.warn('[startup] the 3D scene failed:', error)
@@ -110,7 +126,7 @@ export function handleSceneError(error: unknown) {
   // lost as it started): one try in light graphics is cheap; a failure mid-game gets one fresh scene where you stood
   const plan = retryPlan(failure.kind, s.ready.warm, restarts)
   if (plan && webglAvailable()) {
-    window.setTimeout(() => restartGraphics(plan.light, true), 400)
+    restartLater(400, plan.light, true)
     return
   }
   useHome.getState().setFailure(failure)
@@ -128,13 +144,11 @@ export function handleContextLost() {
     return
   }
   if (!s.ready.warm) {
-    window.setTimeout(() => restartGraphics(true, true), 600)
+    restartLater(600, true, true)
     return
   }
   // browsers usually give the context back within a moment (three asks them to); if not, start afresh
-  window.setTimeout(() => {
-    if (useHome.getState().graphics === 'lost') restartGraphics(false)
-  }, 8000)
+  restartLater(8000, false, false, true)
 }
 
 export const restartCount = () => restarts

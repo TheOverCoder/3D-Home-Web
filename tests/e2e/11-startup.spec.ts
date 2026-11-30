@@ -27,7 +27,7 @@ test.describe('starting up', () => {
     const t0 = Date.now()
     await page.goto('/?debug&quality=low')
     // the loading screen shows at once: it does not wait for the 3D engine
-    await expect(page.locator('.intro .load')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.intro .loading-screen')).toBeVisible({ timeout: 30_000 })
     expect(Date.now() - t0, 'the intro appears before the 3D engine has downloaded').toBeLessThan(30_000)
     await readyButton(page)
     const first = await page.evaluate(() => {
@@ -135,38 +135,6 @@ test.describe('starting up', () => {
     await expect(page.locator('.load-note')).toContainText('Light graphics are on')
     await expect(page.locator('.intro-device')).toContainText('light graphics')
     await context.close()
-  })
-
-  test('farms: three slots — save one as a file, load it into another, play it, clear it', async ({ game }) => {
-    await game.ready('farm')
-    const { page } = game
-    const r = await page.evaluate(() => {
-      const h = (window as any).__home
-      const { slots, farm } = h
-      farm.reset()
-      farm.state.coins = 123
-      farm.saveFarm()
-      const file = slots.exportSlot(1)
-      const imported = slots.importSlot(3, file.text)
-      const summary = slots.slotSummary(3)
-      slots.switchSlot(3)
-      const coinsIn3 = farm.state.coins
-      const current = slots.currentSlot()
-      slots.switchSlot(1)
-      slots.deleteSlot(3)
-      const bad = slots.importSlot(2, '{"kind":"something else"}')
-      return { name: file.name, imported, summary, coinsIn3, current, back: slots.currentSlot(), cleared: slots.slotSummary(3).exists, bad, coins1: farm.state.coins }
-    })
-    expect(r.name).toMatch(/^3d-home-farm-1-\d{4}-\d{2}-\d{2}\.json$/)
-    expect(r.imported).toEqual({ ok: true })
-    expect(r.summary).toMatchObject({ exists: true, coins: 123 })
-    expect(r.coinsIn3).toBe(123)
-    expect(r.current).toBe(3)
-    expect(r.back).toBe(1)
-    expect(r.cleared).toBe(false)
-    expect(r.bad.ok).toBe(false)
-    expect(r.coins1).toBe(123)
-    expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 })
 

@@ -16,6 +16,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # the property tests played far deeper than a push plays them (src/farm/play.property.test.ts, the random player, and
+  # save.property.test.ts, the save against anything: 1500 runs each where a push plays tens): what a push's runs never
+  # reached. Seeded, so a red night is the same red on a computer (FC_RUNS=1500 npx vitest run <the file>)
+  properties:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: FC_RUNS=1500 npx vitest run src/farm/play.property.test.ts src/farm/save.property.test.ts
+
   test:
     runs-on: ubuntu-latest
     container:
@@ -40,6 +55,16 @@ jobs:
           specs=$(node scripts/ci-shards.mjs --full ${{ matrix.shard }} 8)
           echo "$specs"
           TIMES_TABLE=full npx playwright test --fail-on-flaky-tests $specs
+      # what each failed attempt saw (Playwright's error context: the page as an accessibility tree, the step it waited on),
+      # in the log: the reports below are kept on a storage host a session mending the suite may not reach. Flaky
+      # attempts too (a push passes them on the retry)
+      - name: What the failures saw
+        if: always()
+        run: |
+          for f in test-results/*/error-context.md; do
+            [ -f "$f" ] || continue
+            echo "::group::$f"; head -n 250 "$f"; echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

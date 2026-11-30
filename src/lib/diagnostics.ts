@@ -40,17 +40,39 @@ export function installDiagnostics() {
   window.addEventListener('unhandledrejection', (e) => push('rejection', String(e.reason)))
 }
 
+const watched = new WeakSet<object>()
+
+/**
+ * Follows a scene's graphics context from the moment it is made (the canvas's `onCreated`, src/scene/Experience.tsx),
+ * for that scene's start (`attempt`) alone. A context lost while the scene still loads its models and physics starts it
+ * again (a listener added once the scene was up could miss it); one already lost when it is watched counts at once. The
+ * context a scene gives up as it is replaced (three forces the loss as it disposes of its renderer) is no loss of the
+ * scene that replaced it: counted as one, it restarted the fresh scene until the start gave up.
+ */
+export function watchContext(gl: Pick<WebGLRenderer, 'domElement' | 'getContext'>) {
+  const canvas = gl.domElement
+  if (watched.has(canvas)) return
+  watched.add(canvas)
+  const attempt = useHome.getState().attempt
+  const current = () => useHome.getState().attempt === attempt
+  canvas.addEventListener('webglcontextlost', () => {
+    push('webglcontextlost')
+    if (current()) useHome.setState({ graphics: 'lost' })
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    push('webglcontextrestored')
+    if (current()) useHome.setState({ graphics: 'restored' })
+  })
+  if (gl.getContext().isContextLost()) {
+    push('webglcontextlost (before it was watched)')
+    useHome.setState({ graphics: 'lost' })
+  }
+}
+
 export function registerRenderer(gl: WebGLRenderer, cam: Camera) {
   renderer = gl
   camera = cam
-  gl.domElement.addEventListener('webglcontextlost', () => {
-    push('webglcontextlost')
-    useHome.setState({ graphics: 'lost' })
-  })
-  gl.domElement.addEventListener('webglcontextrestored', () => {
-    push('webglcontextrestored')
-    useHome.setState({ graphics: 'restored' })
-  })
+  watchContext(gl)
 }
 
 /** The camera's forward axis (-Z of its world matrix), without needing three's Vector3 here. */
