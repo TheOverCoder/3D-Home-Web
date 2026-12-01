@@ -24,6 +24,9 @@ The README has the overview; `tests/README.md` what each test guards.
   the action button, the offers or the panels' views runs in no unit test. A test that might not reach its rule is
   checked by breaking the rule once (red, then put back) — only when in doubt. A spec waits on what it waits for, never
   on a clock: `src/ci.test.ts` holds the specs' `waitForTimeout` count, which only falls.
+- A bug or problem found and not fixed in the same change goes into `ISSUES.md` (what is wrong, where, how to see it,
+  the fix's idea and what it changes for a player, how to check it); fixed, it leaves the list for a line under *Fixed
+  recently* with its commit.
 - A new package goes on `src/deps.allowed.json` (held by `src/deps.test.ts`) only after the vetting in
   `update-v1/REUSE.md`, with its row there; `.npmrc` pins it exactly and runs none of its install scripts.
 - A push runs on GitHub what it reaches (`ci.yml`'s plan: the files changed since the last commit CI passed on, read
