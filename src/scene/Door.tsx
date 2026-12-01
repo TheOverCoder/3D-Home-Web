@@ -54,6 +54,9 @@ function Leaf({ door: DOOR }: { door: HingedDoor }) {
     position: [hx + DOOR.width / 2, 1.0, hz],
     aim: [hx + DOOR.width / 2, 1.1, hz],
     radius: 1.7,
+    // it stands on the wall's line, in one room by the map: it is in reach from both rooms its doorway joins (in third
+    // person nothing is offered from another room: src/lib/interaction.ts, sameSpace)
+    spaces: DOOR.rooms,
     run: () => {
       playGesture('interact')
       toggleDoor(DOOR.id)

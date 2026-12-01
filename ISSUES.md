@@ -4,13 +4,9 @@
 
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
-| I1 | בבית, בגוף שלישי, הכפתור מציע דבר מעבר לקיר | "כבה את האור" של מנורה בחדר השכן | פתוח: התיקון צריך לשמור על הדלת |
-| I2 | בחנות, הפס של הכלי לא תואם את המילים | "1/3 פרות" והפס ממולא רק 20% | פתוח: תיקון קטן |
-| I3 | במחשב, שינוי של בדיוק חצי אחוז | כתוב "▲ 1%" והחץ אומר "ללא שינוי" | פתוח: תיקון של שורה |
+| I4 | בבית, בגוף ראשון, מבט אל קיר מציע דבר שמאחוריו | "כבה את האור" של מנורה בחדר השכן, כשמסתכלים על הקיר | פתוח: לבדוק שהמבט עובר בפתח |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
-| D1 | בדיקה ב-23 נשענת על קונים אקראיים | כלום (רק בבדיקות) | חוב בדיקות |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
-| D3 | טבלת הזמנים של הבדיקות התיישנה אחרי הקיצוצים | כלום | לרענן מריצות ירוקות |
 | D4 | 110 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
 ## How to use this file
@@ -25,44 +21,20 @@
 
 ## Open: bugs a player can meet
 
-### I1. In the house, third person: the button offers a thing through a wall
+### I4. In the house, first person: looking at a wall, the button offers what is behind it
 
-- **What:** standing in the office at about (−6.3, −0.4), 1.3 m through the wall from the living room's floor lamp
-  (its radius 1.4), third person offers *Switch the light off*. First person, looking elsewhere, offers nothing.
-  The comment above `sameSpace` in `src/lib/interaction.ts` says indoors only the same room is in reach.
-- **Cause:** `findActions` (`src/lib/interaction.ts`). With no view (third person), every candidate counts as looked
-  at (`inCone` stays true), so `aimed` becomes the nearest thing that passes `seenFrom`. `seenFrom` lets anything
-  across the house's rooms through: it exists so that a door looked at is in reach from either side.
-- **Fix idea:** in third person, take `aimed` through `sameSpace` only. Give the kitchen's door (`src/scene/Door.tsx`,
-  `useInteractable`, no `spaces` today) the two rooms it joins as its `spaces` (`sameSpace` accepts a room id listed
-  there; the doorway's rooms are the save's shell, `src/home/shell.ts`), so it is still offered from both sides.
-- **What it changes for a player:** in third person nothing behind a wall is offered; the door works from both of its
-  rooms as before. First person: no change.
-- **Check:** a unit test in `src/lib/interaction.test.ts` (in the office the lamp is not offered; the kitchen's door is
-  offered from both its rooms; red on today's code), then `node scripts/affected-specs.mjs --files
-  src/lib/interaction.ts src/scene/Door.tsx --run` (02-interactions, 25-button among them).
-
-### I2. The shop's tool bar fills by the herd's most, its words by the herd the tool needs
-
-- **What:** on an animal's card in the farm shop, while the tool is locked, its words say *1/3 cows* (the herd the
-  tool waits for: `fullHerd`) but the bar under it fills 1 of 5 (20 %, the most cows a farm may have), and its
-  screen-reader maximum is 5.
-- **Where:** `src/farm/shop/ShopCard.tsx` (the `shop-bar`: `herd.n / herd.most`, `aria-valuemax={herd.most}`) against
-  `src/farm/shop/view.ts` (the tool's `why`: `Math.min(n, fullHerd(kind))/fullHerd(kind)`).
-- **Fix idea:** the view gives the tool the herd it needs (`need: fullHerd(kind)`); the bar fills `min(n, need) / need`
-  with that as its maximum.
-- **What it changes for a player:** the bar matches its words, and is full exactly when the tool can be bought.
-- **Check:** `src/farm/shop/view.test.ts` (the `need`), and the spec of the shop's card that `affected-specs` names.
-
-### I3. The computer says "▲ 1%" for a move its arrow calls flat
-
-- **What:** a price moved by exactly ±0.5 % is written "▲ 1%" (or "▼ 1%") while the trend beside it is flat.
-- **Where:** `src/farm/computer/words.ts:31` (`moveText`: *Same* only below `STILL_PCT`, `<`) against
-  `src/farm/computer/marketView.ts` (`STILL`, its own 0.5: flat unless above it, `>`).
-- **Fix idea:** one constant (`marketView` takes `STILL_PCT`) and the same edge: `moveText` says *Same* at
-  `<= STILL_PCT`.
-- **What it changes for a player:** at exactly half a percent the words say *Same*, as the arrow does. Seldom seen.
-- **Check:** `src/farm/computer/words.test.ts` at exactly ±0.5.
+- **What:** standing in the studio at about (−6.3, −0.4), looking south at the wall, 1.3 m through it from the living
+  room's floor lamp (its radius 1.4): the button offers *Switch the light off*. Looking elsewhere offers nothing, and
+  third person offers nothing since I1's fix.
+- **Cause:** `findActions` and `findTag` (`src/lib/interaction.ts`). In first person the thing looked at may be in any
+  room of the house (`seenFrom`), so that a door or a lamp seen through a doorway is in reach; nothing asks whether the
+  wall stands between the eye and the thing's aim point.
+- **Fix idea:** take a thing in another room as looked at only when the line from the eye to its aim point crosses the
+  wall between the two rooms inside an open doorway (the save's shell: `doorwaysOf` in `src/home/shell.ts`), as the
+  drawing pass's portals judge it; a thing that lists the room (`spaces`, the kitchen's door) as now.
+- **What it changes for a player:** nothing behind a wall is offered; what is seen through a doorway still is.
+- **Check:** a unit test in `src/lib/interaction.test.ts` (the studio looking at the wall: the lamp not offered; the
+  same lamp looked at through the doorway: offered), then 02-interactions and 25-button (`affected-specs`).
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -73,16 +45,6 @@
 - If it shows on CI: run again with the full output, read the message and its stack, and give it an I entry.
 
 ## Open: debts of the tests and CI (no player meets them)
-
-### D1. 23-market's last test stands on random shoppers
-
-- **What:** *closed an hour with the shelves stocked* expects every unit sold in the hour away. Shoppers choose at
-  random, and the farm's dice cannot be set before the reload, because the time away runs as the page starts. It passes in
-  practice (an hour brings about 24 shoppers for the units on the shelves), but it stands on random draws, which
-  CLAUDE.md does not allow.
-- **Fix idea:** let a test set the farm's dice before the farm starts (an init script setting a value the farm's dice
-  read at start), then `setRandom(() => 0)` as 23's other shopper tests do (always yes).
-- **Check:** 23-market five times in a row (`--repeat-each 5 -g "closed an hour"`).
 
 ### D2. Browser tests that only check what a panel shows
 
@@ -95,14 +57,6 @@
   - 17-stores-orders: the seed packets.
   - 22-xp: the level card's *Next*.
 - **Gain:** a few minutes off those areas' pushes and the night, and fewer places a slow page can time out.
-
-### D3. The specs' time table is behind
-
-- `tests/e2e/times.json` holds each spec's seconds on CI, read to deal the files into shards and to count a push's
-  shards. On 30.11, 09, 10, 11, 22, 23, 24, 29, 31 and 34 lost tests (shorter now), and the table still has their
-  old times.
-- **Fix:** take the times from the job summaries of two green runs (`tests/e2e/fileTimes.ts` prints them) into
-  the table. Only the shards' balance changes.
 
 ### D4. 110 fixed waits in the browser specs
 
@@ -122,6 +76,16 @@
 
 ## Fixed recently
 
+- (this change), I1: in the house, third person offered a thing behind a wall (the living room's floor lamp from the
+  studio); now third person offers, and tags, only what is in your room, and the kitchen's door lists the two rooms its
+  doorway joins (`spaces`).
+- (this change), I2: the shop's locked tool bar filled by the herd's most; now by the herd its words name (`need`).
+- (this change), I3: a move of exactly ±0.5 % read "▲ 1%" beside a flat arrow; one constant (`STILL_PCT`), *Same* at
+  the edge.
+- (this change), D1: 23-market's *closed an hour* stood on random shoppers; a test puts the farm's dice on the page
+  before it starts (`window.__homeDice`, read on a `?debug` page only).
+- (this change), D3: `tests/e2e/times.json` was behind the trims; refreshed from push runs 46410233305 and 46418466478
+  and night 46412329188.
 - `07626e0`: a bed that is not there (`sendBedHome(-1)`) threw instead of being refused; two rules of the checker were
   behind the game. Found by the random player's first night, 1500 runs deep.
 - `d99b24f`: a machine with goods of two kinds done and room for some said it would collect them all (its prompt now

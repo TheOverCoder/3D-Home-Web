@@ -25,6 +25,10 @@ describe('a move', () => {
     for (const pct of [0, 0.49, -0.49, NaN, Infinity, -Infinity]) expect(moveText(pct), String(pct)).toEqual({ text: 'Same', tone: 'flat', chip: 'still', words: 'the same' })
   })
 
+  it('at exactly half a percent either way, still the same: the edge where the Market’s trend is flat too (ISSUES.md I3)', () => {
+    for (const pct of [STILL_PCT, -STILL_PCT]) expect(moveText(pct), String(pct)).toEqual({ text: 'Same', tone: 'flat', chip: 'still', words: 'the same' })
+  })
+
   it("up is the arrow up on the game's ok chip, down the arrow down on its short chip", () => {
     expect(moveText(8)).toMatchObject({ tone: 'up', chip: 'ok' })
     expect(moveText(-4)).toMatchObject({ tone: 'down', chip: 'short' })

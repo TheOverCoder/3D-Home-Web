@@ -2,13 +2,11 @@ import type { Channel } from '../ledger'
 import type { CropId, ProduceId } from '../data'
 import type { MarketView } from './marketView'
 import type { PlanView } from './planView'
+import { STILL_PCT } from './words'
 
 // The computer's desktop widget, "Today" (./ComputerDesk.tsx): the vegetable index with where it is heading and its
 // week, the lucky draw's goods, what pays most now and where, and the best bed to plant — a line each, from the views
 // the apps draw (./marketView.ts, ./planView.ts), so the widget never disagrees with them. Pure.
-
-/** Within this many percent a number holds (it is not heading anywhere): the Market's own. */
-const STILL = 0.5
 
 export interface TodayView {
   /** the vegetable index now, its last seven days (today last) and tomorrow, and where it is heading */
@@ -34,7 +32,7 @@ export function todayView(market: MarketView, plan: PlanView): TodayView {
   }
   const bed = plan.beds.find((b) => b.locked === null)
   return {
-    index: { now: ix.now, days: ix.days.slice(-7), tomorrow: ix.tomorrow, dir: pct > STILL ? 'up' : pct < -STILL ? 'down' : 'flat', pct },
+    index: { now: ix.now, days: ix.days.slice(-7), tomorrow: ix.tomorrow, dir: pct > STILL_PCT ? 'up' : pct < -STILL_PCT ? 'down' : 'flat', pct },
     drawn: market.goods.filter((g) => g.why.some((w) => w.kind === 'draw')).map((g) => g.id),
     paysMost,
     bestBed: bed ? { crop: bed.makes as CropId, perMinute: bed.perMinute, perPress: bed.perPress, seconds: bed.seconds } : null,

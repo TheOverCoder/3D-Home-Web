@@ -532,6 +532,10 @@ test.describe('the supermarket while the farm is closed', { tag: '@boot' }, () =
       )
       // put back as the next page starts (the page going away saves the farm as it is then)
       await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [before.key, before.saved] as [string, string])
+      // the farm's dice always yes from the next page's first roll (as 23's other shoppers, setRandom(() => 0)): the
+      // hour away is played as that page starts, before a test could set them, so they are on the page before it
+      // (`window.__homeDice`, read on a ?debug page: switchesByPage in src/farm/state/core.ts)
+      await page.addInitScript(() => ((window as any).__homeDice = () => 0))
       await page.reload()
       const play = page.locator('.intro .primary')
       await expect(play).toBeEnabled({ timeout: 300_000 })
@@ -542,7 +546,7 @@ test.describe('the supermarket while the farm is closed', { tag: '@boot' }, () =
         const f = (window as any).__home.farm
         return { away: f.awaySummary(), till: { ...f.state.market.till }, xp: f.xpNow().points as number }
       })
-      // an hour of shoppers (one every two and a half minutes, each taking what it likes): every unit sold
+      // an hour of shoppers (one every two and a half minutes, each saying yes): every unit sold
       const coins = 3 * SHOP.units * unitPrice(produceById('lettuce').price, SHOP.pct.start)
       expect(r.away.shop).toEqual({ goods: 3 * SHOP.units, coins })
       expect(r.till).toEqual({ coins, goods: 3 * SHOP.units })

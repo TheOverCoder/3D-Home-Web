@@ -75,7 +75,7 @@ export interface InteractableDef {
    *  both, whichever is pressed): only one of them is offered */
   same?: () => string | undefined
   /** spaces it is in reach from besides its own: the line at the gate stands on the lane and is served over the fence
-   *  from the garden (`out`) */
+   *  from the garden (`out`); the kitchen's door, in its doorway, from both rooms it joins (src/scene/Door.tsx) */
   spaces?: string[]
   run: () => void
 }
@@ -159,10 +159,11 @@ function aimCos(def: InteractableDef, view: ViewRay) {
   return (vx * view.dir.x + vy * view.dir.y + vz * view.dir.z) / (Math.hypot(vx, vy, vz) || 1e-6)
 }
 
-/** Indoors only what is in the same room is within reach (not the lamp behind the wall); outdoors only what is outdoors. */
 /** A space walled or fenced off from the rest: a walk-in building's room, or the lane outside the garden's fence. */
 const apart = (space: string) => space === LANE || isWalkInSpace(space)
 
+/** Indoors only what is in the same room is within reach (not the lamp behind the wall); outdoors only what is outdoors.
+ *  A thing in reach from more than its own space lists them (`spaces`: the kitchen's door, the line at the gate). */
 function sameSpace(def: InteractableDef, here: string) {
   const p = def.position
   if (def.spaces?.includes(here)) return true
@@ -184,6 +185,11 @@ function seenFrom(def: InteractableDef, here: string) {
   const there = spaceHere(def.position.x, def.position.z)
   return apart(here) || apart(there) ? there === here : true
 }
+
+/** Whether a thing can be the one you look at: in first person across the house's rooms (`seenFrom`), in third person
+ *  (no view) only in the same room or both outdoors (`sameSpace`): there every thing in reach counts as looked at, so
+ *  the lamp behind the wall would be offered. A thing used from two rooms says so (the kitchen's door: `spaces`). */
+const aimable = (def: InteractableDef, here: string, view?: ViewRay) => (view ? seenFrom(def, here) : sameSpace(def, here))
 
 /** Whether a thing is within reach of `from` as the action button measures it (on the ground, from its footprint's
  *  edge, and in the same room or both outdoors), with `margin` metres to spare. */
@@ -218,7 +224,8 @@ function describe(c: Candidate, reach: boolean, view?: ViewRay): Nearby {
  * What to offer, best first. In first person the first is what you look at — within its radius and inside a
  * narrow cone around the view, the most centred first — and when you look at nothing, the nearest thing you
  * can do from where you stand (using it turns you towards it). The rest are other things within reach, for the
- * touch screen's smaller action buttons. Third person: the nearest first. `reach: false` (while carrying
+ * touch screen's smaller action buttons. Third person: the nearest first, and only in the room you are in, never behind
+ * a wall (a thing used from two rooms lists them: the kitchen's door, `spaces`). `reach: false` (while carrying
  * something) keeps it to what you look at, so E with nothing in view still puts the thing down.
  *
  * Never on offer: what only tells you how long (a growing bed, a working mill — see findStatus), and nothing that
@@ -246,7 +253,7 @@ export function findActions(from: Point3, view?: ViewRay, opts: { reach?: boolea
     }
     const c = { def, d, icon }
     if (isInfo(c)) continue
-    if (inCone && score < aimedScore && seenFrom(def, here)) {
+    if (inCone && score < aimedScore && aimable(def, here, view)) {
       aimed = c
       aimedScore = score
     }
@@ -301,8 +308,8 @@ export function findStatus(from: Point3, view?: ViewRay): Nearby | null {
 /**
  * The tag on the thing you look at — its gear, or its price tag — or null when that thing carries none. The thing
  * you look at is found as the action button finds it: within its reach and inside the narrow cone round the view,
- * the most centred (third person: the nearest within reach). Something that offers nothing right now still counts
- * when it carries a tag (a plot to build has no action, only its price tag).
+ * the most centred (third person: the nearest within reach, in the room you are in). Something that offers nothing
+ * right now still counts when it carries a tag (a plot to build has no action, only its price tag).
  */
 export function findTag(from: Point3, view?: ViewRay): { id: string; tag: Tag } | null {
   let best: InteractableDef | null = null
@@ -310,7 +317,7 @@ export function findTag(from: Point3, view?: ViewRay): { id: string; tag: Tag } 
   const here = spaceHere(from.x, from.z)
   for (const def of registry.values()) {
     if (!def.tag && def.enabled && !def.enabled()) continue
-    if (!seenFrom(def, here)) continue
+    if (!aimable(def, here, view)) continue
     const d = reachOf(def, from)
     if (d > def.radius) continue
     let score = d

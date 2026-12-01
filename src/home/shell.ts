@@ -211,6 +211,9 @@ export interface HingedDoor {
   height: number
   thickness: number
   openAngle: number
+  /** the two rooms its doorway joins (on the wall's lower side, then its higher): it is used from either
+   *  (src/scene/Door.tsx, its interactable's `spaces`) */
+  rooms: [RoomId, RoomId]
 }
 
 /** The kitchen's hinged door in its doorway (null: the doorway is closed, and the door with it). */
@@ -218,7 +221,9 @@ export function hingedDoorOf(shell: HomeShell): HingedDoor | null {
   const o = openingsOf(shell).find((q) => q.hinged)!
   if (o.closed) return null
   const hinge: Vec3 = o.axis === 'x' ? [o.lo, 0, o.at] : [o.at, 0, o.lo]
-  return { id: DOOR.id, hinge, axis: o.axis, width: DOOR.width, height: DOOR.height, thickness: DOOR.thickness, openAngle: DOOR.openAngle }
+  // (a doorway stands only in the wall between its two rooms: both sides are rooms)
+  const rooms: [RoomId, RoomId] = [o.sides[0]!, o.sides[1]!]
+  return { id: DOOR.id, hinge, axis: o.axis, width: DOOR.width, height: DOOR.height, thickness: DOOR.thickness, openAngle: DOOR.openAngle, rooms }
 }
 
 /** The rooms that share an open doorway (their light bleeds into each other). */

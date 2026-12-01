@@ -29,6 +29,7 @@ import { makerOf, priceAt } from '../prices'
 import type { FarmData } from '../state'
 import { unlockLevel, recipeUnlock, type UnlockId } from '../unlocks'
 import { levelOf } from '../xp'
+import { STILL_PCT } from './words'
 
 // What the house's computer knows about every good (its Market app draws it): what it is worth now and why, what each
 // place that buys it pays a unit — a buyer at the gate, an order, the market's manager or your own shelves, the
@@ -157,8 +158,6 @@ export interface MarketView {
 
 const BOOSTS: readonly Boost[] = ['draw', 'gifts', 'buyers', 'crops', 'machines']
 const noMood = () => 1
-/** Within this many percent a price holds (it is not heading anywhere). */
-const STILL = 0.5
 
 /** The mood of a good on a day (a material's: never moved). */
 const moodOf = (now: MarketNow, good: ProduceId, day: number) => (isItem(good) ? 1 : (now.mood ?? noMood)(good, day))
@@ -326,7 +325,7 @@ export function marketView(f: MarketFarm, now: MarketNow): MarketView {
       curve,
       asks: { buyer: p.maxAsk, order: material ? 0 : Math.max(1, Math.round(p.maxAsk * 1.5)) },
       buyFor: material ? piecePrice(f.ladders.discount) : null,
-      trend: { days, tomorrow, dir: pct > STILL ? 'up' : pct < -STILL ? 'down' : 'flat', pct },
+      trend: { days, tomorrow, dir: pct > STILL_PCT ? 'up' : pct < -STILL_PCT ? 'down' : 'flat', pct },
       yours: perUnit(f.ledger, id, now.day),
     }
   })

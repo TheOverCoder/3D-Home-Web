@@ -22,13 +22,14 @@ const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFrac
 /** Coins: to a tenth under 100 (a unit's price: 3.2), whole from 100 (1,240). */
 export const coinsText = (n: number) => (Math.abs(n) < 100 ? tenth : whole).format(n)
 
-/** Within this many percent a price holds: no arrow. */
+/** Within this many percent a price holds (its edge included): no arrow. The Market's trends and the Today widget's
+ *  index (./marketView.ts, ./todayView.ts) call a move flat by the same number, so the words and the arrow agree. */
 export const STILL_PCT = 0.5
 
-/** A move in percent (8: 8 % up) as an arrow and its size: ▲ 8 %, ▼ 4 %, or "Same" (within half a percent); which
- *  way, and the chip it stands on (the game's: `ok` up, `short` down). */
+/** A move in percent (8: 8 % up) as an arrow and its size: ▲ 8 %, ▼ 4 %, or "Same" (within half a percent, exactly
+ *  half too); which way, and the chip it stands on (the game's: `ok` up, `short` down). */
 export function moveText(pct: number): { text: string; tone: 'up' | 'down' | 'flat'; chip: 'ok' | 'short' | 'still'; words: string } {
-  if (!Number.isFinite(pct) || Math.abs(pct) < STILL_PCT) return { text: 'Same', tone: 'flat', chip: 'still', words: 'the same' }
+  if (!Number.isFinite(pct) || Math.abs(pct) <= STILL_PCT) return { text: 'Same', tone: 'flat', chip: 'still', words: 'the same' }
   const size = percent.format(Math.abs(pct) / 100)
   return pct > 0 ? { text: `▲ ${size}`, tone: 'up', chip: 'ok', words: `up ${size}` } : { text: `▼ ${size}`, tone: 'down', chip: 'short', words: `down ${size}` }
 }

@@ -3,6 +3,8 @@ import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WALK_INS } from '../data/buildings'
+import { DOOR, LAMPS } from '../data/layout'
+import { defaultShell, hingedDoorOf } from '../home/shell'
 import { BEDS, BED_BOX, BED_REACH } from '../farm/data'
 import { bedBox, bedSpot, bedStage, bedsNear, resetFarm } from '../farm/state'
 import { useHome, type Confirm, type Nearby, type Panel } from '../store'
@@ -264,6 +266,38 @@ describe('what the button offers (findActions)', () => {
     useHome.setState({ map: 'farm' })
     expect(ids(findActions(at(-3, 0.3), sky(-3, 0.3)))).toEqual(['door'])
     expect(ids(findActions(at(2, 6.5), sky(2, 6.5)))).toEqual(['lamp'])
+  })
+
+  it('in the house, third person (no view): nothing behind a wall, not even the nearest; the price tag neither', () => {
+    useHome.setState({ map: 'home' })
+    // the living room's floor lamp as src/scene/Lamps.tsx registers it, from the studio 1.3 m off through the wall
+    // (ISSUES.md I1: it offered "Switch the light off")
+    const lamp = LAMPS.find((l) => l.id === 'lamp-floor')!
+    const [lx, ly, lz] = lamp.position
+    put(lamp.id, lx, lz, { position: { x: lx, y: Math.min(ly, 1.1), z: lz }, aim: { x: lx, y: ly, z: lz }, radius: 1.4, icon: { verb: 'switch' } })
+    expect(findActions(at(-6.3, -0.4))).toEqual([])
+    // from its own room it is
+    expect(ids(findActions(at(-6.3, 0.4)))).toEqual([lamp.id])
+    // a price tag through the wall neither (third person takes the nearest within reach, in the same room)
+    put('desk', -2, -0.5, { enabled: () => false, tag: () => ({ kind: 'price', label: 'Buy', price: 5, at: at(-2, -0.5), open: () => {} }) })
+    expect(findTag(at(-2, 0.4))).toBeNull()
+    expect(findTag(at(-2, -1))?.id).toBe('desk')
+  })
+
+  it("the kitchen's door is offered from both rooms its doorway joins, in first person and in third", () => {
+    useHome.setState({ map: 'home' })
+    // as src/scene/Door.tsx registers it: in the middle of its doorway (on the wall's line, the bedroom's side of it by
+    // roomAt), in reach from either room (`spaces`)
+    const door = hingedDoorOf(defaultShell())!
+    expect(door.rooms).toEqual(['kitchen', 'bedroom'])
+    const [hx, , hz] = door.hinge
+    put(DOOR.id, hx + door.width / 2, hz, { aim: { x: hx + door.width / 2, y: 1.1, z: hz }, radius: 1.7, icon: { verb: 'door' }, spaces: [...door.rooms] })
+    const x = hx + door.width / 2
+    for (const z of [-0.6, 0.6]) {
+      expect(ids(findActions(at(x, z))), `third person at z ${z}`).toEqual([DOOR.id])
+      expect(ids(findActions(at(x, z), sky(x, z))), `first person, looking up, at z ${z}`).toEqual([DOOR.id])
+      expect(ids(findActions(at(x, z), view(x, z, z < 0 ? SOUTH : NORTH))), `first person, looking at it, at z ${z}`).toEqual([DOOR.id])
+    }
   })
 })
 

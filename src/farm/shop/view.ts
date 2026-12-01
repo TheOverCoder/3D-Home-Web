@@ -52,6 +52,8 @@ export interface AnimalCard {
     price: number
     /** what the herd still lacks: "4/6 hens" */
     why: string
+    /** the herd it waits for (the 6 of "4/6 hens": fullHerd): its bar fills out of this, full as it goes on sale */
+    need: number
     /** what it holds and takes at first: "3 a nest · 1 a tap" */
     says: string
   }
@@ -117,6 +119,8 @@ export function upgradesView(): UpgradesView {
       const most = mostAnimals(kind)
       const id = toolLadder(kind, 'tool')
       const t = TOOLS[kind]
+      // what the tool waits for: the herd full (the animals past it open with the levels)
+      const need = fullHerd(kind)
       return {
         kind,
         title: TITLE[kind],
@@ -128,8 +132,8 @@ export function upgradesView(): UpgradesView {
           pic: t.art,
           state: onceState(id),
           price: ladderPrice(id, 0),
-          // (what the tool waits for: the herd full, the animals past it opening with the levels)
-          why: `${Math.min(n, fullHerd(kind))}/${fullHerd(kind)} ${TITLE[kind].toLowerCase()}`,
+          why: `${Math.min(n, need)}/${need} ${TITLE[kind].toLowerCase()}`,
+          need,
           says: `${LADDERS[toolLadder(kind, 'hold')].say(0)} · ${LADDERS[toolLadder(kind, 'tap')].say(0)}`,
         },
       }

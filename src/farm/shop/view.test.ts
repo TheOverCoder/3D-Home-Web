@@ -45,6 +45,11 @@ describe("the animals' cards", () => {
     }
     // what each tool waits for, in words: the herd full (the hens' six, the cows' three, the sheep's four)
     expect(v.animals.map((a) => a.tool.why)).toEqual(['2/6 hens', '1/3 cows', '2/4 sheep'])
+    // and as the bar under them fills (ShopCard: min(n, need) / need), out of the same herd, not the most a farm may
+    // have (the cows' bar a third full, not a fifth: ISSUES.md I2)
+    expect(v.animals.map((a) => a.tool.need)).toEqual([6, 3, 4])
+    expect(v.animals.map((a) => a.tool.need)).toEqual(TOOL_KINDS.map(fullHerd))
+    expect(card('cows').herd.most).toBeGreaterThan(card('cows').tool.need)
     // and what it holds and takes at first
     expect(v.animals.map((a) => a.tool.says)).toEqual(['3 a nest · 1 a tap', '3 a cow · 1 a tap', '3 a sheep · 1 a tap'])
   })
@@ -56,6 +61,9 @@ describe("the animals' cards", () => {
         // the tool waits for the herd full, and its words say how far it is
         expect(before.tool.state).toBe(animals(kind) >= fullHerd(kind) ? 'sale' : 'locked')
         expect(before.tool.why).toBe(`${Math.min(animals(kind), fullHerd(kind))}/${fullHerd(kind)} ${before.title.toLowerCase()}`)
+        // the bar full exactly when the tool can be bought
+        expect(before.tool.need).toBe(fullHerd(kind))
+        expect(Math.min(before.herd.n, before.tool.need) / before.tool.need === 1).toBe(before.tool.state === 'sale')
         expect(spent(() => buy(before.herd.upgrade))).toBe(before.herd.price)
         expect(card(kind).herd.n).toBe(before.herd.n + 1)
       }

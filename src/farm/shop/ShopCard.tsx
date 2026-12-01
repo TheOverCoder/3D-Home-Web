@@ -106,6 +106,8 @@ const CoinsTag = ({ n }: { n: number }) => (
 function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number; act: ShopActions }) {
   const { herd, tool } = a
   const full = herd.n >= herd.most
+  // the locked tool's bar: out of the herd it waits for, as its words say ("1/3 cows"), full as it goes on sale
+  const toward = Math.min(herd.n, tool.need)
   const [scope, nope] = useNope<HTMLElement>()
   const [toolEl, flip] = useAnimate<HTMLDivElement>()
   // the tool's part turns over as it changes (locked → for sale → yours)
@@ -150,8 +152,8 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
         <div className="shop-tool-text">
           <b>{tool.name}</b>
           {tool.state === 'locked' ? (
-            <span className="shop-bar" role="progressbar" aria-valuemin={0} aria-valuemax={herd.most} aria-valuenow={herd.n} aria-label={tool.why}>
-              <m.i initial={false} animate={{ width: `${(herd.n / herd.most) * 100}%` }} />
+            <span className="shop-bar" role="progressbar" aria-valuemin={0} aria-valuemax={tool.need} aria-valuenow={toward} aria-label={tool.why}>
+              <m.i initial={false} animate={{ width: `${(toward / tool.need) * 100}%` }} />
               <span>
                 <LockSimple weight="fill" /> {tool.why}
               </span>

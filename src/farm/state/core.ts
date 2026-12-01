@@ -19,6 +19,7 @@ import type { StepsRecord } from '../firstSteps'
 import type { Skins } from '../skins'
 import type { HomeLayout } from '../../home/layout'
 import { onHere } from '../../lib/quiet'
+import { debugPreset } from '../../lib/debug'
 
 // The farm's core: the one object the whole farm runs on (src/farm/state.ts loads it, in start()), the revision that tells
 // the interface it changed, saving, the toast, the farm's dice, the two clocks of the device (the calendar's for whole
@@ -267,6 +268,11 @@ let allOpen = false
 export function switchesByPage() {
   eventClock = onHere('events') ? () => Date.now() : null
   allOpen = !onHere('unlocks')
+  // a test's dice from the page's first roll: the time away is played as the page starts, before a test can call
+  // setRandom, so a spec that reloads puts its dice on the page first (`window.__homeDice`, a function, by an init
+  // script: 23-market's "closed an hour"). Only on a ?debug page: a player's page rolls Math.random.
+  const preset = debugPreset('__homeDice')
+  if (typeof preset === 'function') setRandom(preset as () => number)
 }
 
 /** For the tests and the simulation: everything open (true), or locked by the level as in play (false). */
