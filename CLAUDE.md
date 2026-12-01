@@ -491,7 +491,7 @@ The README has the overview; `tests/README.md` what each test guards.
   A bed's card (`BedCards.tsx`, `bedCards.ts`: the beds within `CARD_NEAR`, the nearest `CARD_MOST`; the crop's own
   model turning before a ring that fills, the time left, *Ready!*, *Water me*), sized as a share of the screen's short
   side; a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
-  whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.cards.now()` and
+  whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedCards.now()` and
   `__home.talk.say(id, text)` for the specs (`08-garden`).
 - Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`): the stick comes to the thumb in the bottom-left
   area, with three buttons over it (look where you walk, walk on, turn round); the action buttons and jump are

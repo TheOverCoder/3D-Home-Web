@@ -175,7 +175,7 @@ export function BedCards() {
         for (const r of all.values()) r.key = ''
       })
       .catch(() => {})
-    debugSet('cards', { now: () => [...all.values()].filter((r) => r.wanted).map((r) => ({ i: r.card.i, crop: r.card.crop, stage: r.card.stage, words: r.card.words, share: r.card.share })) })
+    debugSet('bedCards', { now: () => [...all.values()].filter((r) => r.wanted).map((r) => ({ i: r.card.i, crop: r.card.crop, stage: r.card.stage, words: r.card.words, share: r.card.share })) })
     return () => {
       all.forEach(disposeCard)
       all.clear()

@@ -148,7 +148,7 @@ test.describe('garden', () => {
       const s = f.state.layout.beds[0]
       return { x: s.x, z: s.z }
     })
-    const cards = () => page.evaluate(() => (window as any).__home.cards.now() as { i: number; crop: string; stage: string; words: string }[])
+    const cards = () => page.evaluate(() => (window as any).__home.bedCards.now() as { i: number; crop: string; stage: string; words: string }[])
     const drawn = (name: string) => page.evaluate((name) => !!(window as any).__home.scene.getObjectByName(name)?.visible, name)
     await game.teleport(spot.x - 2, 1.4, spot.z + 2, -Math.PI / 4, -0.2)
     await expect
