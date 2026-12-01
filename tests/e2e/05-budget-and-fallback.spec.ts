@@ -108,7 +108,8 @@ const DEBTS: Debt[] = [
   // (with the car park's five cars: 247.7k–253.4k at 640×360 and 275.5k–281.4k sideways as what wanders comes in and out
   // of the view; the most, and 5 % more. Before it: under the budget at 640×360, 247.1k–254.3k sideways)
   { view: 'yard, over the farm', size: '640×360', pass: 'camera', triangles: 266_100, why: `${YARD}; ${PARKED}`, pays: [LIGHTER, FINER] },
-  // (the car's finer copy, its masks' slopes softened: sideways 275.5k–281.4k → 270.1k, the most measured since)
+  // (the car's finer copy, its masks' slopes softened: sideways 275.5k–281.4k → 270.1k; with the cards over the beds
+  // near you, each crop's own model turning on its card, 275.4k on 01.12, under the ceiling it always had)
   { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 283_600, why: `${YARD}; ${PARKED}`, pays: [LIGHTER, FINER] },
 ]
 

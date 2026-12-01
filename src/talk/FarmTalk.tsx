@@ -7,7 +7,9 @@ import { farm, gateX, weatherNow, type Visitor } from '../farm/state'
 import { tractorPose, type TractorPhase } from '../farm/tractorRoute'
 import { debugSet } from '../lib/debug'
 import type { TalkMoment } from './lines'
+import { lineAt } from './rules'
 import { buyerTalker, DRIVER, heard, talk, talkNow, wireTalk } from './speech'
+import { showWords } from './words'
 
 // The farm's people talking (./lines.ts, ./speech.ts), watched a few times a second: a buyer greets at their place in
 // the line, thanks you when served and takes a no kindly; a neighbour in the line greets and thanks you in their own
@@ -26,12 +28,17 @@ function skyWord(): 'buyer-rain' | 'buyer-snow' | null {
   return w.kind === 'rain' ? 'buyer-rain' : w.kind === 'snow' ? 'buyer-snow' : null
 }
 
-/** A buyer's moment as they come to their place or go: a neighbour's own words, else a stranger's. */
+/** A buyer's moment as they come to their place or go: a neighbour's own words, else a stranger's. Shown over their head
+ *  each time (src/talk/words.ts: what was said out loud, or else a line of the moment's to read), and now and then
+ *  also said (./rules.ts). */
 function say(v: Visitor, moment: 'arrive' | 'thanks' | 'no') {
   const who = neighbourOf(v)
-  if (!who) return talk(moment === 'arrive' ? (skyWord() ?? 'buyer-arrive') : `buyer-${moment}`, buyerTalker(v), v)
   // (a neighbour turned away says nothing: no is yours to say)
-  if (moment !== 'no') talk(`${who}-${moment}`, talkerOf(who)!, v, heartsOf(farm.friends[who]?.points ?? 0))
+  if (who && moment === 'no') return
+  const hearts = who ? heartsOf(farm.friends[who]?.points ?? 0) : 0
+  const said: TalkMoment = who ? `${who}-${moment as 'arrive' | 'thanks'}` : moment === 'arrive' ? (skyWord() ?? 'buyer-arrive') : `buyer-${moment}`
+  const heardNow = talk(said, who ? talkerOf(who)! : buyerTalker(v), v, hearts)
+  showWords(v.id, heardNow ? heard[heard.length - 1].text : lineAt(said, Math.random(), hearts).say, farm.clock)
 }
 
 /** How often the farm is looked at for moments (s). */
@@ -42,7 +49,8 @@ export function FarmTalk() {
   const tractor = useRef<TractorPhase>('home')
   const since = useRef(0)
   useEffect(() => {
-    debugSet('talk', { heard: () => heard.slice(), now: talkNow })
+    // (`say`: a buyer's words over their head now, for a test to see)
+    debugSet('talk', { heard: () => heard.slice(), now: talkNow, say: (id: number, text: string) => showWords(id, text, farm.clock) })
     return wireTalk()
   }, [])
   useFrame((_, dt) => {

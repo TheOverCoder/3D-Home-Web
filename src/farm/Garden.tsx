@@ -1,3 +1,4 @@
+import { BedCards } from './BedCards'
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
@@ -947,6 +948,8 @@ export function Garden() {
       ))}
       <ShopDoor />
       <Plants />
+      {/* a card over each bed near you: the crop, its time and how far it has grown */}
+      <BedCards />
       <Decor />
       <Chickens />
       <Cows />

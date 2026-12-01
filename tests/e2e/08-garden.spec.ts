@@ -133,6 +133,51 @@ test.describe('garden', () => {
     await until(game, () => (window as any).__home.farm.state.beds[0].crop === 'carrot')
   })
 
+  test('a card over each bed near you: its crop, the time left, Ready! or Water me; none far away, in the edit mode or with the top cleared; a buyer says a word in their balloon', async ({
+    game,
+  }) => {
+    await game.ready('farm')
+    const { page } = game
+    const spot = await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.reset()
+      f.state.coins = 500
+      f.plant(0, 'lettuce')
+      f.plant(1, 'carrot')
+      f.state.beds[1].growth = 1e6
+      const s = f.state.layout.beds[0]
+      return { x: s.x, z: s.z }
+    })
+    const cards = () => page.evaluate(() => (window as any).__home.cards.now() as { i: number; crop: string; stage: string; words: string }[])
+    const drawn = (name: string) => page.evaluate((name) => !!(window as any).__home.scene.getObjectByName(name)?.visible, name)
+    await game.teleport(spot.x - 2, 1.4, spot.z + 2, -Math.PI / 4, -0.2)
+    await expect
+      .poll(cards, { timeout: 30_000 })
+      .toEqual(expect.arrayContaining([expect.objectContaining({ i: 0, crop: 'lettuce', stage: 'growing' }), expect.objectContaining({ i: 1, crop: 'carrot', stage: 'ripe', words: 'Ready!' })]))
+    expect((await cards()).find((c) => c.i === 0)!.words).toMatch(/^\d+:\d\d$/)
+    await expect.poll(() => drawn('bed-card-0')).toBe(true)
+    // the top cleared (the photo's view), and the edit mode: none
+    await page.evaluate(() => (window as any).__home.settings.getState().update({ hudMode: 'clean' }))
+    await expect.poll(cards).toEqual([])
+    await page.evaluate(() => (window as any).__home.settings.getState().update({ hudMode: 'all' }))
+    await expect.poll(async () => (await cards()).length).toBe(2)
+    await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(true))
+    await expect.poll(cards).toEqual([])
+    await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(false))
+    // far from the beds: none
+    await game.teleport(spot.x + 30, 1.4, spot.z + 2, 0, 0)
+    await expect.poll(cards).toEqual([])
+    // a buyer in line: their balloon, and their words in it for a while (src/talk/words.ts)
+    const id = await page.evaluate(() => (window as any).__home.farm.spawnVisitor({ want: 'tomato', qty: 2, offer: 9, queued: true, gift: false }).id as number)
+    await expect.poll(() => drawn(`balloon-${id}`)).toBe(true)
+    const face = () => page.evaluate((id) => ((window as any).__home.scene.getObjectByName(`balloon-${id}`)?.scale.x as number) ?? 0, id)
+    const order = await face()
+    await page.evaluate((id) => (window as any).__home.talk.say(id, 'Hi! Anything fresh today?'), id)
+    // (as wide as the words: wider than the order's)
+    await expect.poll(face).toBeGreaterThan(order)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test('a harvest flies to the silo: one counted picture a bed, the silo stepping up as each lands; none with less motion or the top quiet', async ({ game }) => {
     await game.ready('farm')
     const { page } = game

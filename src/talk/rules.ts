@@ -61,3 +61,11 @@ export function nextLine(moment: TalkMoment, memory: TalkMemory, now: number, ro
   memory.last = now
   return lines[k]
 }
+
+/** A line of `moment` to be read rather than heard (a buyer's words over their head, src/talk/words.ts): one of those
+ *  open at `hearts`, by `roll`. It keeps nothing: words shown are not said, and take no turn from what is. */
+export function lineAt(moment: TalkMoment, roll: number, hearts = 0): Line {
+  const lines: readonly Line[] = TALK[moment].lines
+  const open = lines.filter((l) => (l.hearts ?? 0) <= hearts)
+  return open[Math.min(open.length - 1, Math.max(0, Math.floor(roll * open.length)))]
+}

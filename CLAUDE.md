@@ -485,6 +485,14 @@ The README has the overview; `tests/README.md` what each test guards.
   is a slot in its place in the order, never an offset from another element. The corner has one menu (`HudMode.tsx`:
   edit or decorate, the top's view, settings) in every view, and the photo button only in the clear one. `22-xp`
   checks every box up there, with a toast and the hint, upright and sideways.
+- What floats in the world to read is a balloon (`src/farm/balloon.ts`): a slab with a tail down at what it is about,
+  one crowd for all of them (unlit, its sides darker so it reads as 3D in any light), its face a canvas drawn in the
+  interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
+  A bed's card (`BedCards.tsx`, `bedCards.ts`: the beds within `CARD_NEAR`, the nearest `CARD_MOST`; the crop's own
+  model turning before a ring that fills, the time left, *Ready!*, *Water me*), sized as a share of the screen's short
+  side; a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
+  whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.cards.now()` and
+  `__home.talk.say(id, text)` for the specs (`08-garden`).
 - Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`): the stick comes to the thumb in the bottom-left
   area, with three buttons over it (look where you walk, walk on, turn round); the action buttons and jump are
   bottom right. Anything new there is placed by `measure`/`place`/`leftSide` in both orientations, clear of the

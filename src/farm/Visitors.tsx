@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, Group, MathUtils, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three'
 import { debugFlag } from '../lib/debug'
 import { useInteractable } from '../lib/interaction'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, personParts } from '../models/person'
 import { art, type ArtId } from '../ui/art'
+import { lessMotion } from '../ui/still'
+import { wordsOf } from '../talk/words'
+import { balloonParts, facesFonts, FACE_OUT, INK, PAPER, roundedPath, wrapWords } from './balloon'
 import { useHome } from '../store'
 import { GATE_SPOT, count } from './data'
 import { iconImages } from './icons'
@@ -13,62 +16,99 @@ import { farm, lineShort, sellAllPreview, waiting, type Visitor } from './state'
 
 // People from the lane who queue at the garden gate to buy something. Built like the player's own body, in their
 // own clothes, they walk up, wave when they get to their place, move up the line as it shortens, hop when you sell
-// to them and, when you say no, take it kindly: a nod and a wave goodbye (never a sad face). A speech bubble over each
-// head shows what they want and offer; a neighbour's (src/farm/people) has a small heart on it.
-// Up to fifteen can stand in line, so they are drawn together: each person is a sculpted model
+// to them and, when you say no, take it kindly: a nod and a wave goodbye (never a sad face). A balloon over each head
+// (./balloon.ts: a slab with a tail, its face a picture) shows what they want and offer, and what they say as they
+// come to their place, thank you or take a no (src/talk/words.ts, for a few seconds); a neighbour's (src/farm/people)
+// has a small heart on it. Up to fifteen can stand in line, so they are drawn together: each person is a sculpted model
 // (src/models/person.ts) on a rig of joints that is posed, then copied into one instanced draw per part for the
-// whole crowd; and one bubble each. A buyer in two brings a surprise: a gift on their bubble, given as you sell to them.
-// The tractor's driver is drawn with the crowd too (crowdGuests): one more person costs no draw of its own.
+// whole crowd; their balloons' slabs a crowd too, and a face each. A buyer in two brings a surprise: a gift on their
+// balloon, given as you sell to them. The tractor's driver is drawn with the crowd too (crowdGuests): one more person
+// costs no draw of its own.
 
-/** How wide a bubble is: room for a gift at its end when the buyer brings a surprise. */
-const bubbleWidth = (v: Visitor) => (v.gift ? 392 : 320)
+/** A face's pixels a metre (the order's face, 320 wide, is 0.66 m: as the bubble always was). */
+const PX_M = 320 / 0.66
+/** The order's face: as wide as what it shows (room for a gift at its end when the buyer brings a surprise). */
+const ORDER_H = 112
+const orderWidth = (v: Visitor) => (v.gift ? 392 : 320)
+/** The words' face: their size, and the most a line may be. */
+const WORDS_FONT = '800 34px "Nunito Variable", Nunito, system-ui, sans-serif'
+const WORDS_LINE = 40
+const WORDS_MOST = 420
 
-/** The heart a neighbour's bubble carries in its corner (the farm's friendship with them: src/farm/people). */
+/** The heart a neighbour's balloon carries in its corner (the farm's friendship with them: src/farm/people). */
 const heartPic = (v: Visitor) => (v.who ? artImage('red-heart') : Promise.resolve(undefined))
 
-/** The bubble over a buyer: the good's picture and how many, the coin and the offer, and a gift when they bring a
- *  surprise. It is drawn at once and again when the pictures and the type have loaded (on the first bubbles of a
- *  visit). */
-function bubbleTexture(v: Visitor): CanvasTexture {
-  const W = bubbleWidth(v)
-  const H = 136
+interface Face {
+  texture: CanvasTexture
+  /** its size (m) */
+  w: number
+  h: number
+}
+
+/** A face's canvas, `w` × `h` pixels: the paper, its corners as round as the slab's (cut where it is clear). */
+function faceCanvas(w: number, h: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
+  canvas.width = w
+  canvas.height = h
   const c = canvas.getContext('2d')!
-  const t = new CanvasTexture(canvas)
-  t.colorSpace = SRGBColorSpace
-  const draw = (want?: HTMLImageElement, coin?: HTMLImageElement, gift?: HTMLImageElement, heart?: HTMLImageElement) => {
-    const r = 34
-    c.clearRect(0, 0, W, H)
-    c.fillStyle = 'rgba(255, 247, 232, 0.97)'
-    c.beginPath()
-    c.moveTo(r, 4)
-    c.arcTo(W - 4, 4, W - 4, H - 24, r)
-    c.arcTo(W - 4, H - 24, 4, H - 24, r)
-    c.lineTo(W / 2 + 14, H - 24)
-    c.lineTo(W / 2, H - 4)
-    c.lineTo(W / 2 - 14, H - 24)
-    c.arcTo(4, H - 24, 4, 4, r)
-    c.arcTo(4, 4, W - 4, 4, r)
-    c.closePath()
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  const paper = () => {
+    c.clearRect(0, 0, w, h)
+    c.fillStyle = PAPER
+    roundedPath(c, w, h)
     c.fill()
+  }
+  return { c, texture, paper }
+}
+
+/** What a buyer wants and offers: the good's picture and how many, the coin and the offer, and a gift when they bring a
+ *  surprise. Drawn at once and again when the pictures and the type have loaded (on the first balloons of a visit). */
+function orderFace(v: Visitor): Face {
+  const W = orderWidth(v)
+  const { c, texture, paper } = faceCanvas(W, ORDER_H)
+  const draw = (want?: HTMLImageElement, coin?: HTMLImageElement, gift?: HTMLImageElement, heart?: HTMLImageElement) => {
+    paper()
     if (want) c.drawImage(want, 16, 14, 84, 84)
     if (coin) c.drawImage(coin, 186, 30, 54, 54)
     if (gift) c.drawImage(gift, 322, 22, 62, 62)
     if (heart) c.drawImage(heart, 0, 0, 38, 38)
-    c.fillStyle = '#3b2a1e'
+    c.fillStyle = INK
     c.font = '800 44px "Nunito Variable", Nunito, system-ui, sans-serif'
     c.textBaseline = 'middle'
     c.fillText(`×${v.qty}`, 102, 58)
     c.fillText(String(v.offer), 244, 58)
-    t.needsUpdate = true
+    texture.needsUpdate = true
   }
   draw()
-  Promise.all([iconImages([v.want, 'coin']), v.gift ? giftImage() : Promise.resolve(undefined), heartPic(v), document.fonts?.load('800 44px "Nunito Variable"')])
+  Promise.all([iconImages([v.want, 'coin']), v.gift ? giftImage() : Promise.resolve(undefined), heartPic(v), facesFonts()])
     .then(([[want, coin], gift, heart]) => draw(want, coin, gift, heart))
     .catch(() => {})
-  return t
+  return { texture, w: W / PX_M, h: ORDER_H / PX_M }
+}
+
+/** What a buyer says: their words, a line or two, as wide as they need (drawn again when the type has loaded). */
+function wordsFace(text: string): Face {
+  const measure = document.createElement('canvas').getContext('2d')!
+  measure.font = WORDS_FONT
+  const lines = wrapWords(measure, text, WORDS_MOST)
+  const W = Math.round(Math.min(WORDS_MOST + 56, Math.max(150, ...lines.map((l) => measure.measureText(l).width + 56))))
+  const H = 36 + lines.length * WORDS_LINE
+  const { c, texture, paper } = faceCanvas(W, H)
+  const draw = () => {
+    paper()
+    c.fillStyle = INK
+    c.font = WORDS_FONT
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    lines.forEach((l, k) => c.fillText(l, W / 2, 18 + WORDS_LINE * (k + 0.5) + 1))
+    texture.needsUpdate = true
+  }
+  draw()
+  facesFonts()
+    .then(draw)
+    .catch(() => {})
+  return { texture, w: W / PX_M, h: H / PX_M }
 }
 
 /** A picture of the interface's art, loaded once each. */
@@ -104,25 +144,46 @@ export const crowdGuests = new Set<(parts: Parts) => void>()
 
 interface Rig {
   body: PersonRig
-  bubble: Sprite
-  /** the offer its bubble shows (the lucky draw raises it: the bubble is drawn again) */
-  offer: number
+  /** the balloon's face, and what it shows now (the order, or the words said) */
+  face: Mesh<PlaneGeometry, MeshBasicMaterial>
+  showing: string
+  size: { w: number; h: number }
+  /** how far it has grown in, 0 to 1 (it pops in, and pops again as what it shows changes) */
+  pop: number
   phase: number
   lastX: number
   lastZ: number
 }
 
+const plane = new PlaneGeometry(1, 1)
+
 function buildRig(v: Visitor): Rig {
-  const bubble = new Sprite(new SpriteMaterial({ map: bubbleTexture(v), transparent: true, depthWrite: false }))
-  bubble.scale.set((0.66 * bubbleWidth(v)) / 320, 0.28, 1)
-  bubble.visible = false
-  return { body: new PersonRig(v.look), bubble, offer: v.offer, phase: Math.random() * 10, lastX: v.x, lastZ: v.z }
+  const face = new Mesh(plane, new MeshBasicMaterial({ alphaTest: 0.5, fog: false, toneMapped: false }))
+  face.visible = false
+  face.name = `balloon-${v.id}`
+  return { body: new PersonRig(v.look), face, showing: '', size: { w: 0, h: 0 }, pop: 0, phase: Math.random() * 10, lastX: v.x, lastZ: v.z }
+}
+
+/** Puts a new face on the balloon (the old one's picture let go). */
+function setFace(rig: Rig, face: Face, showing: string) {
+  rig.face.material.map?.dispose()
+  rig.face.material.map = face.texture
+  rig.face.material.needsUpdate = true
+  rig.showing = showing
+  rig.size = { w: face.w, h: face.h }
 }
 
 function disposeRig(rig: Rig) {
-  rig.bubble.material.map?.dispose()
-  rig.bubble.material.dispose()
-  rig.bubble.removeFromParent()
+  rig.face.material.map?.dispose()
+  rig.face.material.dispose()
+  rig.face.removeFromParent()
+}
+
+/** The way a balloon at (x, y, z) faces the camera: turned to it, and leaning back half the camera's look down. */
+function facing(x: number, y: number, z: number, eye: Vector3) {
+  const yaw = Math.atan2(eye.x - x, eye.z - z)
+  const lean = -0.5 * Math.atan2(eye.y - y, Math.hypot(eye.x - x, eye.z - z))
+  return { yaw, lean }
 }
 
 const buyers = (n: number) => `${n} ${n === 1 ? 'buyer' : 'buyers'}`
@@ -165,7 +226,10 @@ function Gate() {
 export function Visitors() {
   const parts = useMemo(() => personParts(MAX_PEOPLE), [])
   useEffect(() => () => parts.dispose(), [parts])
-  const bubbles = useRef<Group>(null)
+  const balloons = useMemo(() => balloonParts(BUYERS, 'farm-balloons'), [])
+  useEffect(() => () => balloons.dispose(), [balloons])
+  const camera = useThree((s) => s.camera)
+  const faces = useRef<Group>(null)
   const rigs = useRef(new Map<number, Rig>())
 
   useEffect(() => {
@@ -180,7 +244,9 @@ export function Visitors() {
     const dt = Math.min(rawDt, 0.1)
     const t = state.clock.elapsedTime
     const live = new Set<number>()
+    const still = lessMotion()
     parts.begin()
+    balloons.begin()
     let people = 0
     for (const v of farm.visitors) {
       if (people >= BUYERS) break // (the rest are the guests')
@@ -190,7 +256,7 @@ export function Visitors() {
       if (!rig) {
         rig = buildRig(v)
         rigs.current.set(v.id, rig)
-        bubbles.current?.add(rig.bubble)
+        faces.current?.add(rig.face)
       }
       const H = v.look.height
       const body = rig.body
@@ -228,15 +294,39 @@ export function Visitors() {
       damp(body.head, 'y', 0, 18)
       damp(body.head, 'x', bye ? Math.max(0, Math.sin(t * 7)) * 0.18 : 0)
       body.write(parts)
-      const b = rig.bubble
-      if (rig.offer !== v.offer) {
-        b.material.map?.dispose()
-        b.material.map = bubbleTexture(v)
-        b.material.needsUpdate = true
-        rig.offer = v.offer
+      // the balloon: what they say for a few seconds as they come to their place, thank you or take a no; else, in line,
+      // what they want and offer
+      const words = wordsOf(v.id, farm.clock)
+      const shown = words !== null || v.phase === 'queued'
+      const face = rig.face
+      if (!shown) {
+        face.visible = false
+        rig.pop = 0
+      } else {
+        const key = words !== null ? `words:${words}` : `order:${v.want}:${v.qty}:${v.offer}:${v.gift ? 1 : 0}:${v.who ?? ''}`
+        if (key !== rig.showing) {
+          setFace(rig, words !== null ? wordsFace(words) : orderFace(v), key)
+          rig.pop = Math.min(rig.pop, 0.55)
+        }
+        rig.pop = still ? 1 : Math.min(1, rig.pop + dt * 3.2)
+        // grows in a little past its size and settles (an ease out with a bounce)
+        const p = rig.pop
+        const grow = still ? 1 : 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)
+        const w = rig.size.w * grow
+        const h = rig.size.h * grow
+        const y = 2.06 * H + h / 2 + 0.12 + (still ? 0 : Math.sin(t * 2.2 + v.id) * 0.02)
+        const { yaw, lean } = facing(v.x, y, v.z, camera.position)
+        balloons.at(v.x, y, v.z, yaw)
+        balloons.put('slab', 0, 0, 0, lean, 0, 0, new Vector3(w + 0.03, h + 0.03, 1))
+        // the tail from the slab's bottom down at the head, leaning with it
+        const down = h / 2 + 0.01
+        balloons.put('tail', 0, -down * Math.cos(lean), down * Math.sin(lean), lean, 0, 0, new Vector3(0.1 * grow, 0.1 * grow, 1))
+        face.visible = true
+        face.scale.set(w, h, 1)
+        face.position.set(v.x, y, v.z)
+        face.rotation.set(lean, yaw, 0, 'YXZ')
+        face.translateZ(FACE_OUT)
       }
-      b.visible = v.phase === 'queued'
-      b.position.set(v.x, 2.12 * H + Math.sin(t * 2.2 + v.id) * 0.02, v.z)
     }
     // whoever has gone home
     for (const [id, rig] of rigs.current) {
@@ -246,13 +336,15 @@ export function Visitors() {
     }
     for (const guest of crowdGuests) guest(parts)
     parts.end() // drawn as a crowd, culled together when out of view (indoors, looking away)
+    balloons.end()
   })
 
   return (
     <group name="farm-visitors">
       <Gate />
       <primitive object={parts.group} />
-      <group ref={bubbles} />
+      <primitive object={balloons.group} />
+      <group ref={faces} />
     </group>
   )
 }

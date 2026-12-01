@@ -13,7 +13,16 @@
       "name": "unit tests and what only they use",
       "final": true,
       "specs": [],
-      "paths": ["src/**/*.test.ts", "src/farm/testSaves.ts", "src/farm/rules.check.ts", "src/farm/computer/testFarms.ts", "src/lib/endsWithin.ts", "src/deps.allowed.json", "vitest.config.ts", "vitest.sim.config.ts"]
+      "paths": [
+        "src/**/*.test.ts",
+        "src/farm/testSaves.ts",
+        "src/farm/rules.check.ts",
+        "src/farm/computer/testFarms.ts",
+        "src/lib/endsWithin.ts",
+        "src/deps.allowed.json",
+        "vitest.config.ts",
+        "vitest.sim.config.ts"
+      ]
     },
     { "name": "the pace simulation (npm run sim; pace.test and journey.test are in check)", "final": true, "specs": [], "paths": ["src/sim/**"] },
     { "name": "the design lab (npm run lab:build)", "final": true, "specs": [], "paths": ["lab/**", "vite.lab.config.ts", "scripts/lab-*.mjs", "scripts/lab-*.d.mts"] },
@@ -136,7 +145,11 @@
     },
     { "name": "the wardrobe", "specs": ["28-wardrobe", "22-xp"], "paths": ["src/home/{Wardrobe,WardrobePanel}.{tsx,css}", "src/home/dress.ts", "src/farm/outfit.ts"] },
     { "name": "screens and lamps", "specs": ["02-interactions"], "paths": ["src/scene/{Lamps,Screens}.tsx", "src/scene/screens/**", "src/home/actions.ts", "src/data/screens.ts"] },
-    { "name": "beds and plants", "specs": ["08-garden", "10-smart-farm", "25-button", "05-budget-and-fallback", "16-view"], "paths": ["src/data/garden.ts", "src/farm/{Garden,Plants}.tsx"] },
+    {
+      "name": "beds and plants",
+      "specs": ["08-garden", "10-smart-farm", "25-button", "05-budget-and-fallback", "16-view"],
+      "paths": ["src/data/garden.ts", "src/farm/{Garden,Plants,BedCards}.tsx", "src/farm/{bedCards,balloon}.ts"]
+    },
     { "name": "the two maps", "specs": ["29-maps", "30-house-for-sale", "01-boot"], "paths": ["src/scene/{Maps.tsx,maps.ts,travel.ts}", "src/lib/world.ts", "src/data/maps.ts"] },
     { "name": "films", "specs": ["29-maps", "30-house-for-sale", "23-market", "38-animal-tools"], "paths": ["src/film/**", "src/ui/{Film,FilmLayer,Curtain}.{tsx,css}"] },
     { "name": "the car and the estate office", "specs": ["30-house-for-sale"], "paths": ["src/farm/car/**", "src/farm/{Estate,EstatePanel}.tsx", "src/data/estate.ts"] },
@@ -183,7 +196,7 @@
       "specs": ["09-farm-kitchen", "25-button", "05-budget-and-fallback", "16-view"],
       "paths": ["src/farm/{Cows,Sheep,Chickens,Herd}.tsx", "src/farm/{wander,useProducer}.ts"]
     },
-    { "name": "buyers at the gate", "specs": ["08-garden", "10-smart-farm", "25-button"], "paths": ["src/farm/Visitors.tsx", "src/data/people.ts"] },
+    { "name": "buyers at the gate", "specs": ["08-garden", "10-smart-farm", "25-button"], "paths": ["src/farm/Visitors.tsx", "src/farm/balloon.ts", "src/data/people.ts"] },
     {
       "name": "the neighbours: the story, the letters and the mailbox",
       "specs": ["45-neighbours", "25-button", "17-stores-orders"],
