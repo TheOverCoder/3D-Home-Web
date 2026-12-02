@@ -182,8 +182,11 @@ function shellWeight(): Plugin {
 const devOnly = (fileName: string) => /(?:^|[\\/])(?:Gallery|dev-[a-z]+)-[\w-]{8}\.(?:js|css)$/.test(fileName)
 
 /** The farm's particle effects (three.quarks, the `effects` group below): the game imports them once it is playing, so
- *  the loader does not download them up front; the service worker still keeps them once they are fetched. */
-const later = (fileName: string) => /(?:^|[\\/])effects-[\w-]{8}\.js$/.test(fileName)
+ *  the loader does not download them up front; the service worker still keeps them once they are fetched. And the
+ *  type's subsets the game's own words never use (Cyrillic, Vietnamese, Hebrew, Latin Extended: every subset but
+ *  `latin`, 112 KB of the 181): the browser fetches one by itself the moment a letter of it is on the page (their
+ *  `unicode-range`: a farm named in another script), and it is kept then like any other file. */
+const later = (fileName: string) => /(?:^|[\\/])effects-[\w-]{8}\.js$/.test(fileName) || /(?:^|[\\/])(?:nunito|fredoka)-(?!latin-wght-)[a-z-]+-wght-normal-[\w-]{8}\.woff2$/.test(fileName)
 
 /**
  * Writes two files into the build:
