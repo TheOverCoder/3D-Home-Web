@@ -71,10 +71,10 @@ Nothing open.
 
 ## Fixed recently
 
-- D5 (this change): 23-market's shop film read the page's `data-film` a frame of React's before it was set; it waits for
+- `4ef6c9b`, D5: 23-market's shop film read the page's `data-film` a frame of React's before it was set; it waits for
   it with the film's step. 08 and 23 passed three runs on the drawing-free page and are on the `fast` list (08's one
   time-out there is W2).
-- The bed cards (this change): standing at a bed its card was wider than a phone's screen, and the cards of beds in a
+- `4ef6c9b`, the bed cards: standing at a bed its card was wider than a phone's screen, and the cards of beds in a
   row covered each other; a card is now the same height on the screen near and far (`cardScale`), and one behind
   another is raised over it, or left out where that would be in the dashboard (`liftApart`, `src/farm/bedCards.ts`).
 - `b1a005c`, I4: in the house, first person, a thing behind a wall was taken as the one you look at
