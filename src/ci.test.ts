@@ -146,14 +146,12 @@ describe("each spec's time on CI (tests/e2e/times.json)", () => {
     expect(slower({ 'new.spec.ts': 900 }, {})).toEqual([])
   })
 
-  it("a push's shards: about seven minutes of tests each, twelve at most, never more than its files", () => {
+  it("a push's shards: about five minutes of tests each, twelve at most, never more than its files", () => {
     expect(shardCount({ 'a.spec.ts': 60 }, ['a.spec.ts'], 150)).toBe(1)
     expect(shardCount({ 'a.spec.ts': 400, 'b.spec.ts': 400 }, ['a.spec.ts', 'b.spec.ts'], 150)).toBe(2)
-    // the whole core: its seconds in the table over seven minutes (nine shards since the specs that read no pixel run
-    // on the drawing-free context; twelve before)
-    const whole = shardCount(times.seconds, specs, times.newFile)
-    expect(whole).toBe(Math.min(12, Math.ceil(specs.reduce((sum, f) => sum + (times.seconds[f] ?? times.newFile), 0) / (7 * 60))))
-    expect(whole).toBeGreaterThanOrEqual(8)
+    // the whole core: twelve (nine, as seven minutes of tests a shard gave once the specs that read no pixel ran on
+    // the drawing-free context, took 14.8 minutes on GitHub for 9.8 in twelve, and more runner minutes: 02.12)
+    expect(shardCount(times.seconds, specs, times.newFile)).toBe(12)
     expect(shardCount({}, ['a.spec.ts', 'b.spec.ts'], 600)).toBe(2)
   })
 

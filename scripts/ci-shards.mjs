@@ -8,7 +8,7 @@
 //   node scripts/ci-shards.mjs --plan <n>              each shard's minutes and files
 //   node scripts/ci-shards.mjs --check <n> [--most m]  fails when a spec has no time, a time names no spec, a shard is
 //                                                      empty, or the longest would pass m minutes (13)
-//   node scripts/ci-shards.mjs --count                 how many shards these files take: about seven minutes of tests
+//   node scripts/ci-shards.mjs --count                 how many shards these files take: about five minutes of tests
 //                                                      each, twelve at most (CI's plan: a push runs what it reaches)
 //   … --only a.spec.ts,b.spec.ts                       those spec files alone (the k-of-n form and --count)
 //   … --full                                           by the night's times (`full`: every test, the @full ones
@@ -54,7 +54,7 @@ export function problems(times, files, n, mostMinutes) {
 
 /** How many shards a run of these files takes: about `minutes` of tests each by their measured seconds (a shard pays a
  *  build and a boot too, so fewer, longer shards for a short run), from one to `most`, never more than the files. */
-export function shardCount(seconds, files, newFile, minutes = 7, most = 12) {
+export function shardCount(seconds, files, newFile, minutes = 5, most = 12) {
   const total = files.reduce((sum, f) => sum + (seconds[f] ?? newFile), 0)
   return Math.max(1, Math.min(most, files.length, Math.ceil(total / (minutes * 60))))
 }

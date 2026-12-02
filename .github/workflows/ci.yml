@@ -18,9 +18,9 @@ concurrency:
 jobs:
   # which browser tests this push needs: the files changed since the last commit CI passed on (its own runs, through the
   # API), read against tests/e2e/areas.json (scripts/affected-specs.mjs --json): the specs of their areas and the push's
-  # own two (the boot, the action button on farms of every kind), dealt into as many shards as about seven minutes of
+  # own two (the boot, the action button on farms of every kind), dealt into as many shards as about five minutes of
   # tests each takes (scripts/ci-shards.mjs --count). None for the lab, the documents, the tools, the simulation, the
-  # pictures or the unit tests alone. The whole core, in as many shards as its times ask (nine today, twelve at most), for what reaches everything (the workflows, the
+  # pictures or the unit tests alone. The whole core, in twelve shards, for what reaches everything (the workflows, the
   # specs' helpers, the packages), a path in no area, a pull request, a first run, or a base no longer behind this
   # commit. The night (full.yml) runs every spec whatever changed: a miss here is a red morning, and the map's next row
   plan:
@@ -116,7 +116,7 @@ jobs:
     # which run every night and by hand (full.yml). It renders in software (05's budget walk counts on a drawing-free
     # context): shards side by side, as many as the plan says, each given whole spec files by their measured time
     # (scripts/ci-shards.mjs, tests/e2e/times.json: the longest first, each to the shard with the least so far; about
-    # seven minutes of tests each)
+    # five minutes of tests each: a shard boots the game twice, once a project, playwright.config.ts)
     timeout-minutes: 40
     strategy:
       fail-fast: false

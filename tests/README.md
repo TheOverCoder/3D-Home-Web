@@ -246,7 +246,7 @@ the core specs its changes reach, without them (`ci.yml`: its plan job reads the
 passed on against `areas.json` — `git diff --name-only <base> | node scripts/affected-specs.mjs --json` — and adds the
 push's own two, `push` in the map; the whole core when the change reaches everything or a path is in no area; none for
 the lab, the documents, the tools, the simulation, the pictures or unit tests alone; `npm run test:e2e:core` runs the
-whole core locally) in as many shards side by side as about seven minutes of tests each takes (`scripts/ci-shards.mjs
+whole core locally) in as many shards side by side as about five minutes of tests each takes (`scripts/ci-shards.mjs
 --count --only …`, twelve at most), each given whole spec files by their measured time (`scripts/ci-shards.mjs` from
 `tests/e2e/times.json`, the longest first, each to the shard with the least so far; `node scripts/ci-shards.mjs --plan 12`
 shows the whole core's, and the `check` job fails when a spec has no time or a shard would pass 13 minutes); what each

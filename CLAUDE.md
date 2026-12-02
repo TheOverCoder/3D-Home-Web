@@ -40,9 +40,9 @@ The README has the overview; `tests/README.md` what each test guards.
   `update-v1/REUSE.md`, with its row there; `.npmrc` pins it exactly and runs none of its install scripts.
 - A push runs on GitHub what it reaches (`ci.yml`'s plan: the files changed since the last commit CI passed on, read
   against `tests/e2e/areas.json`): the core specs of their areas and the push's own two (`push` in the map: the boot,
-  the action button on farms of every kind), in as many shards as about seven minutes of tests each takes
+  the action button on farms of every kind), in as many shards as about five minutes of tests each takes
   (`scripts/ci-shards.mjs --count`, by `tests/e2e/times.json`); no browser test for the lab, the documents, the tools,
-  the simulation, the pictures or unit tests alone; the whole core (nine shards by today's times, twelve at most) when the change reaches everything
+  the simulation, the pictures or unit tests alone; the whole core in twelve shards when the change reaches everything
   (the workflows, the specs' helpers, the packages) or a path is in no area. The quick checks always. The site is
   published only from a commit CI passed on (`deploy.yml` waits for it): a red push never reaches players. Every night
   (`full.yml`, and Run workflow by hand) runs every spec whatever changed, the `@full` tests too (stable ones that boot
