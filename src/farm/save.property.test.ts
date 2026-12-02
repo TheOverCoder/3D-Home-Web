@@ -294,7 +294,10 @@ afterAll(() => {
 })
 
 /** Time for a property's runs (a run takes about 10 ms). */
-const TIME = 10_000 + RUNS * 60
+// (about 0.1 s a run alone; a busy runner, or Node's coverage over every file at once (CI's coverage job, where a
+// property timed out at 22 s on 02.12), several times that: a save that never ends loading is caught by each run's own
+// limit, this only bounds the whole)
+const TIME = 60_000 + RUNS * 300
 
 describe('a save with one value turned into anything (fast-check)', () => {
   it("the values it once found: a meadow's beds saved as bought without their meadow; days played lost to a bad value", () => {
