@@ -4,7 +4,6 @@
 
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
-| I4 | בבית, בגוף ראשון, מבט אל קיר מציע דבר שמאחוריו | "כבה את האור" של מנורה בחדר השכן, כשמסתכלים על הקיר | פתוח: לבדוק שהמבט עובר בפתח |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 110 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
@@ -21,20 +20,7 @@
 
 ## Open: bugs a player can meet
 
-### I4. In the house, first person: looking at a wall, the button offers what is behind it
-
-- **What:** standing in the studio at about (−6.3, −0.4), looking south at the wall, 1.3 m through it from the living
-  room's floor lamp (its radius 1.4): the button offers *Switch the light off*. Looking elsewhere offers nothing, and
-  third person offers nothing since I1's fix.
-- **Cause:** `findActions` and `findTag` (`src/lib/interaction.ts`). In first person the thing looked at may be in any
-  room of the house (`seenFrom`), so that a door or a lamp seen through a doorway is in reach; nothing asks whether the
-  wall stands between the eye and the thing's aim point.
-- **Fix idea:** take a thing in another room as looked at only when the line from the eye to its aim point crosses the
-  wall between the two rooms inside an open doorway (the save's shell: `doorwaysOf` in `src/home/shell.ts`), as the
-  drawing pass's portals judge it; a thing that lists the room (`spaces`, the kitchen's door) as now.
-- **What it changes for a player:** nothing behind a wall is offered; what is seen through a doorway still is.
-- **Check:** a unit test in `src/lib/interaction.test.ts` (the studio looking at the wall: the lamp not offered; the
-  same lamp looked at through the doorway: offered), then 02-interactions and 25-button (`affected-specs`).
+Nothing open.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -76,15 +62,20 @@
 
 ## Fixed recently
 
-- (this change), I1: in the house, third person offered a thing behind a wall (the living room's floor lamp from the
+- I4 (the commit after `ce76237`): in the house, first person, a thing behind a wall was taken as the one you look at
+  (the living room's lamp from the studio); the line from the eye to it must now be clear of the house's walls
+  (`clearOfWalls`, `src/lib/world.ts`): through a doorway or a window it is offered, through a wall it is not.
+- `ce76237`: the bed cards' debug handle took the name `cards`, the card queue's (42-busy failed, and the specs' new
+  visit silently did nothing); it is `bedCards`, and `src/lib/debug.test.ts` holds each name to one place.
+- `ed8c8d4`, I1: in the house, third person offered a thing behind a wall (the living room's floor lamp from the
   studio); now third person offers, and tags, only what is in your room, and the kitchen's door lists the two rooms its
   doorway joins (`spaces`).
-- (this change), I2: the shop's locked tool bar filled by the herd's most; now by the herd its words name (`need`).
-- (this change), I3: a move of exactly ±0.5 % read "▲ 1%" beside a flat arrow; one constant (`STILL_PCT`), *Same* at
+- `ed8c8d4`, I2: the shop's locked tool bar filled by the herd's most; now by the herd its words name (`need`).
+- `ed8c8d4`, I3: a move of exactly ±0.5 % read "▲ 1%" beside a flat arrow; one constant (`STILL_PCT`), *Same* at
   the edge.
-- (this change), D1: 23-market's *closed an hour* stood on random shoppers; a test puts the farm's dice on the page
+- `ed8c8d4`, D1: 23-market's *closed an hour* stood on random shoppers; a test puts the farm's dice on the page
   before it starts (`window.__homeDice`, read on a `?debug` page only).
-- (this change), D3: `tests/e2e/times.json` was behind the trims; refreshed from push runs 46410233305 and 46418466478
+- `ed8c8d4`, D3: `tests/e2e/times.json` was behind the trims; refreshed from push runs 46410233305 and 46418466478
   and night 46412329188.
 - `07626e0`: a bed that is not there (`sendBedHome(-1)`) threw instead of being refused; two rules of the checker were
   behind the game. Found by the random player's first night, 1500 runs deep.

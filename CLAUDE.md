@@ -20,7 +20,7 @@ The README has the overview; `tests/README.md` what each test guards.
   unit test beside its code (`src/**/*.test.ts`, seconds); a player's action → the random player plays it
   (`src/farm/play.property.test.ts`: every action of `src/farm/state` in any order, every rule of `src/farm/rules.check.ts`
   after each move; a new action fails it until it is a move); wiring, layout, real input, pictures and counts → an e2e
-  spec, run by its area. `scripts/unit-coverage.mjs` (CI's check job) fails when an exported function of the rules,
+  spec, run by its area. `scripts/unit-coverage.mjs` (CI's coverage job) fails when an exported function of the rules,
   the action button, the offers or the panels' views runs in no unit test. A test that might not reach its rule is
   checked by breaking the rule once (red, then put back) — only when in doubt. A spec waits on what it waits for, never
   on a clock: `src/ci.test.ts` holds the specs' `waitForTimeout` count, which only falls.

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WALK_INS } from '../data/buildings'
 import { DOOR, LAMPS } from '../data/layout'
-import { defaultShell, hingedDoorOf } from '../home/shell'
+import { defaultShell, doorwaysOf, hingedDoorOf } from '../home/shell'
 import { BEDS, BED_BOX, BED_REACH } from '../farm/data'
 import { bedBox, bedSpot, bedStage, bedsNear, resetFarm } from '../farm/state'
 import { useHome, type Confirm, type Nearby, type Panel } from '../store'
@@ -282,6 +282,34 @@ describe('what the button offers (findActions)', () => {
     put('desk', -2, -0.5, { enabled: () => false, tag: () => ({ kind: 'price', label: 'Buy', price: 5, at: at(-2, -0.5), open: () => {} }) })
     expect(findTag(at(-2, 0.4))).toBeNull()
     expect(findTag(at(-2, -1))?.id).toBe('desk')
+  })
+
+  it('in the house, first person: a thing behind a wall is not the one you look at; through a doorway it is', () => {
+    useHome.setState({ map: 'home' })
+    // (ISSUES.md I4) the living room's floor lamp, looked at from the studio through the wall between them
+    const lamp = LAMPS.find((l) => l.id === 'lamp-floor')!
+    const [lx, ly, lz] = lamp.position
+    put(lamp.id, lx, lz, { position: { x: lx, y: Math.min(ly, 1.1), z: lz }, aim: { x: lx, y: ly, z: lz }, radius: 1.4, icon: { verb: 'switch' } })
+    const eye = (x: number, z: number): ViewRay => {
+      const d = { x: lx - x, y: ly - 1.6, z: lz - z }
+      const n = Math.hypot(d.x, d.y, d.z)
+      return { origin: { x, y: 1.6, z }, dir: { x: d.x / n, y: d.y / n, z: d.z / n } }
+    }
+    expect(findActions(at(-6.3, -0.4), eye(-6.3, -0.4))).toEqual([])
+    // from its own room, looked at: offered
+    expect(ids(findActions(at(-6.3, 0.4), eye(-6.3, 0.4)))).toEqual([lamp.id])
+    // a thing just past a doorway, looked at through it from the other room: offered; beside the doorway, through the
+    // wall: not
+    const way = doorwaysOf(defaultShell()).find((d) => d.axis === 'x' && d.at === 0)!
+    const look = (x: number): ViewRay => ({ origin: { x, y: 1.6, z: -0.5 }, dir: { x: 0, y: -0.6 / Math.hypot(0.6, 1), z: 1 / Math.hypot(0.6, 1) } })
+    put('stool', way.centre, 0.5, { aim: { x: way.centre, y: 1, z: 0.5 }, icon: { verb: 'pick' } })
+    expect(ids(findActions(at(way.centre, -0.5), look(way.centre)))).toEqual(['stool'])
+    const beside = way.centre + way.width / 2 + 0.6
+    put('vase', beside, 0.5, { aim: { x: beside, y: 1, z: 0.5 }, icon: { verb: 'pick' } })
+    expect(ids(findActions(at(beside, -0.5), look(beside)))).not.toContain('vase')
+    // a price tag behind the wall neither
+    put('desk', beside, 0.5, { enabled: () => false, tag: () => ({ kind: 'price', label: 'Buy', price: 5, at: at(beside, 0.5), open: () => {} }) })
+    expect(findTag(at(beside, -0.5), look(beside))).toBeNull()
   })
 
   it("the kitchen's door is offered from both rooms its doorway joins, in first person and in third", () => {

@@ -7,7 +7,7 @@ import { playerState, type Point3 } from './playerState'
 import { stopWalk } from './route/walking'
 import { useStick } from './stick'
 import { debugSet } from './debug'
-import { inHouse, roomHere, spaceHere } from './world'
+import { clearOfWalls, inHouse, roomHere, spaceHere } from './world'
 
 /** What an action does — drawn as a glyph on the action button. (Nothing that spends coins is one: building and buying
  *  are a price tag on the thing itself, see `Tag`.) */
@@ -186,10 +186,11 @@ function seenFrom(def: InteractableDef, here: string) {
   return apart(here) || apart(there) ? there === here : true
 }
 
-/** Whether a thing can be the one you look at: in first person across the house's rooms (`seenFrom`), in third person
- *  (no view) only in the same room or both outdoors (`sameSpace`): there every thing in reach counts as looked at, so
- *  the lamp behind the wall would be offered. A thing used from two rooms says so (the kitchen's door: `spaces`). */
-const aimable = (def: InteractableDef, here: string, view?: ViewRay) => (view ? seenFrom(def, here) : sameSpace(def, here))
+/** Whether a thing can be the one you look at: in first person across the house's rooms (`seenFrom`) where the line
+ *  from your eye to it is clear of the house's walls (through a doorway or a window, never through a wall), in third
+ *  person (no view) only in the same room or both outdoors (`sameSpace`): there every thing in reach counts as looked
+ *  at, so the lamp behind the wall would be offered. A thing used from two rooms says so (the kitchen's door: `spaces`). */
+const aimable = (def: InteractableDef, here: string, view?: ViewRay) => (view ? seenFrom(def, here) && (sameSpace(def, here) || clearOfWalls(view.origin, def.aim ?? def.position)) : sameSpace(def, here))
 
 /** Whether a thing is within reach of `from` as the action button measures it (on the ground, from its footprint's
  *  edge, and in the same room or both outdoors), with `margin` metres to spare. */

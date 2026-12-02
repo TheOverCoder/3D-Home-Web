@@ -1,5 +1,5 @@
 import { APRON, HOUSE, insideHouse, roomAt, type FloorKind, type RoomId } from '../data/layout'
-import { floorOf } from '../home/shell'
+import { floorOf, wallSegments, type HomeShell } from '../home/shell'
 import { DRIVE, PLOT } from '../data/home'
 import { spaceAt, walkInRoomAt, WALK_INS, type WalkIn, type WalkInRoom } from '../data/buildings'
 import { reachRects, type Rect } from '../farm/layout'
@@ -22,6 +22,48 @@ export const inHouse = (x: number, z: number, margin = 0) => houseHere() && insi
 
 /** The house's room at a point, on the home map; never one on the farm. */
 export const roomHere = (x: number, z: number): RoomId | null => (houseHere() ? roomAt(x, z) : null)
+
+/** The house's wall pieces as boxes (min x, y, z, max x, y, z), each drawn in a little so that a thing on a wall's face
+ *  is not behind its own wall; made once a shell. Its glass is no wall: a thing is seen through a window. */
+const wallBoxes = new WeakMap<HomeShell, number[][]>()
+const IN = 0.02
+function wallsOf(shell: HomeShell): number[][] {
+  let out = wallBoxes.get(shell)
+  if (!out) {
+    out = wallSegments(shell)
+      .filter((s) => s.kind === 'wall')
+      .map((s) => [0, 1, 2].map((k) => s.center[k] - s.size[k] / 2 + IN).concat([0, 1, 2].map((k) => s.center[k] + s.size[k] / 2 - IN)))
+    wallBoxes.set(shell, out)
+  }
+  return out
+}
+
+/** Whether the straight line from `a` to `b` is clear of the house's walls (on the home map; anywhere else it always
+ *  is): through a doorway under its lintel or a window it is, through a wall it is not. What the action button asks
+ *  before it takes a thing in another room as the one you look at (src/lib/interaction.ts). A door standing shut in
+ *  its doorway is not asked about. */
+export function clearOfWalls(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): boolean {
+  if (!houseHere()) return true
+  const from = [a.x, a.y, a.z]
+  const d = [b.x - a.x, b.y - a.y, b.z - a.z]
+  for (const box of wallsOf(farm.home.shell)) {
+    // the part of the line inside the box, axis by axis (the slab test)
+    let t0 = 0
+    let t1 = 1
+    for (let k = 0; k < 3 && t0 <= t1; k++) {
+      if (Math.abs(d[k]) < 1e-9) {
+        if (from[k] < box[k] || from[k] > box[k + 3]) t0 = 2
+        continue
+      }
+      const u = (box[k] - from[k]) / d[k]
+      const v = (box[k + 3] - from[k]) / d[k]
+      t0 = Math.max(t0, Math.min(u, v))
+      t1 = Math.min(t1, Math.max(u, v))
+    }
+    if (t0 <= t1) return false
+  }
+  return true
+}
 
 /** Which space a point is in, for the action button (src/lib/interaction.ts): at home a room of the house ('house' in
  *  its walls) or 'out' (its garden); on the farm a walk-in's room, the lane, or 'out' (the garden and the farm). */
