@@ -20,7 +20,7 @@ jobs:
   # API), read against tests/e2e/areas.json (scripts/affected-specs.mjs --json): the specs of their areas and the push's
   # own two (the boot, the action button on farms of every kind), dealt into as many shards as about seven minutes of
   # tests each takes (scripts/ci-shards.mjs --count). None for the lab, the documents, the tools, the simulation, the
-  # pictures or the unit tests alone. The whole core, in twelve shards, for what reaches everything (the workflows, the
+  # pictures or the unit tests alone. The whole core, in as many shards as its times ask (nine today, twelve at most), for what reaches everything (the workflows, the
   # specs' helpers, the packages), a path in no area, a pull request, a first run, or a base no longer behind this
   # commit. The night (full.yml) runs every spec whatever changed: a miss here is a red morning, and the map's next row
   plan:

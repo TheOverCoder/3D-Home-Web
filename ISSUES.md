@@ -72,7 +72,7 @@ Nothing open.
 
 ## Fixed recently
 
-- I4 (the commit after `ce76237`): in the house, first person, a thing behind a wall was taken as the one you look at
+- `b1a005c`, I4: in the house, first person, a thing behind a wall was taken as the one you look at
   (the living room's lamp from the studio); the line from the eye to it must now be clear of the house's walls
   (`clearOfWalls`, `src/lib/world.ts`): through a doorway or a window it is offered, through a wall it is not.
 - `ce76237`: the bed cards' debug handle took the name `cards`, the card queue's (42-busy failed, and the specs' new
