@@ -1,8 +1,8 @@
 {
   "about": "Which e2e specs a changed file reaches (scripts/affected-specs.mjs; held complete by src/ci.test.ts). A spec is named by its file's stem; a stem also names the files it was split into ('16-view' is 16-view-house.spec.ts too). A path takes the specs of every area it matches, in order: a 'final' area stops there, a 'fallback' one counts only when nothing else matched. 'all' means the change reaches every spec: the smoke specs here, the whole core on CI. 'self' runs the spec that changed. Heavy specs are run by their group only (-g); nightly ones have no test outside @full.",
-  "smoke": ["01-boot", "14-hud", "17-stores-orders", "22-xp", "25-button", "37-first-steps"],
+  "smoke": ["01-boot", "14-hud", "17-stores-orders", "22-xp", "23-market", "25-button", "37-first-steps"],
   "push": ["01-boot", "25-button"],
-  "fast": ["02-interactions", "03-settings", "04-physics", "07-phone", "09-farm-kitchen", "10-smart-farm", "14-hud", "15-decorate", "17-stores-orders", "18-measure", "19-walk-to", "20-away", "21-goals", "22-xp", "25-button", "28-wardrobe", "29-maps", "30-house-for-sale", "31-house-edit", "32-machine-queue", "34-events", "36-unlocks", "37-first-steps", "38-animal-tools", "42-busy", "43-album", "44-season-road"],
+  "fast": ["02-interactions", "03-settings", "04-physics", "07-phone", "08-garden", "09-farm-kitchen", "10-smart-farm", "14-hud", "15-decorate", "17-stores-orders", "18-measure", "19-walk-to", "20-away", "21-goals", "22-xp", "23-market", "25-button", "28-wardrobe", "29-maps", "30-house-for-sale", "31-house-edit", "32-machine-queue", "34-events", "36-unlocks", "37-first-steps", "38-animal-tools", "42-busy", "43-album", "44-season-road"],
   "heavy": {
     "05-budget-and-fallback": "-g \"the walk at\"",
     "16-view": "-g \"<the test of what changed>\""
@@ -91,7 +91,7 @@
     { "name": "touch", "specs": ["07-phone"], "paths": ["src/ui/TouchControls.tsx", "src/lib/{stick,gestures}.ts"] },
     {
       "name": "the panels' base",
-      "specs": ["17-stores-orders", "21-goals", "22-xp", "25-button", "32-machine-queue", "38-animal-tools", "39-panels"],
+      "specs": ["17-stores-orders", "21-goals", "22-xp", "23-market", "25-button", "32-machine-queue", "38-animal-tools", "39-panels"],
       "paths": [
         "src/ui/{PanelSheet,Shell,Sheet,SwipeSheet,ScreenModal,ItemPic,GoodPic,GarmentPic,motion,motionFeatures,burst,fly,art,glyphs,still,calls,sheetMode,useGameFree}.{ts,tsx,css}",
         "src/ui/screens/**",
@@ -216,7 +216,7 @@
     },
     {
       "name": "the farm's rules (after state.ts is split, each module of src/farm/state/ gets the row of its area)",
-      "specs": ["10-smart-farm", "17-stores-orders", "22-xp", "25-button", "37-first-steps", "42-busy"],
+      "specs": ["10-smart-farm", "17-stores-orders", "22-xp", "23-market", "25-button", "37-first-steps", "42-busy"],
       "paths": ["src/farm/{state,data}.ts", "src/farm/state/**"]
     },
     { "name": "shared engines in every countdown and save", "specs": ["17-stores-orders", "32-machine-queue", "35-daily"], "paths": ["src/lib/{time,saved,quiet}.ts"] },
@@ -230,8 +230,8 @@
       "specs": [],
       "paths": ["src/farm/computer/**", "src/farm/{season,weather,ledger}.ts"]
     },
-    { "name": "the farm, otherwise", "fallback": true, "specs": ["10-smart-farm", "17-stores-orders", "22-xp", "25-button"], "paths": ["src/farm/**"] },
-    { "name": "the interface, otherwise", "fallback": true, "specs": ["14-hud", "22-xp", "25-button"], "paths": ["src/ui/**"] },
+    { "name": "the farm, otherwise", "fallback": true, "specs": ["10-smart-farm", "17-stores-orders", "22-xp", "23-market", "25-button"], "paths": ["src/farm/**"] },
+    { "name": "the interface, otherwise", "fallback": true, "specs": ["14-hud", "22-xp", "23-market", "25-button"], "paths": ["src/ui/**"] },
     { "name": "the house, otherwise", "fallback": true, "specs": ["15-decorate", "31-house-edit"], "paths": ["src/home/**"] },
     { "name": "the scene, otherwise", "fallback": true, "specs": ["01-boot", "29-maps", "16-view"], "paths": ["src/scene/**", "src/fx/**", "src/data/**"] },
     { "name": "the game, otherwise", "fallback": true, "specs": ["01-boot", "25-button"], "paths": ["src/**"] }

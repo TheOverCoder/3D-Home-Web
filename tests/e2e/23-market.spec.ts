@@ -271,7 +271,8 @@ test.describe('the supermarket', () => {
     expect(await xp(page)).toBe(xp0 + XP_FOR.shop)
     // its film plays once (src/film/films.ts), in the game's canvas, the rest of the page hidden; a tap skips it to its
     // end card (what is yours now, the XP it gave), and Continue gives the game back as it was
-    await page.waitForFunction(() => (window as any).__home.story.state()?.step === 'film', null, { timeout: 120_000, polling: 100 })
+    // (the page hides round it a frame of React's later than the film's own step: waited for with it, not read after it)
+    await page.waitForFunction(() => (window as any).__home.story.state()?.step === 'film' && document.documentElement.dataset.film === 'story', null, { timeout: 120_000, polling: 100 })
     const film = await page.evaluate(() => ({ ...(window as any).__home.story.state(), hidden: document.documentElement.dataset.film ?? null }))
     expect(film).toMatchObject({ id: 'shop', step: 'film', xp: [xp0, xp0 + XP_FOR.shop], hidden: 'story' })
     await expect(page.locator('.film-skip')).toBeVisible()

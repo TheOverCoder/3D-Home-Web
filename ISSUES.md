@@ -5,9 +5,9 @@
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
+| W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 110 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
-| D5 | שתי בדיקות (08, 23) עוברות במצב בלי ציור רק לפעמים | כלום | נשארו על ציור אמיתי; לתקן את ההמתנות שלהן |
 
 ## How to use this file
 
@@ -31,6 +31,14 @@ Nothing open.
   under load too.
 - If it shows on CI: run again with the full output, read the message and its stack, and give it an I entry.
 
+### W2. 08-garden's glass door, once, on the drawing-free page
+
+- Seen once on 02.12, in one of two whole-project runs on the fast page: *the glass door opens as you come* timed out
+  waiting to be outside while `W` was held. Not seen again: 4 runs of the test alone and 3 of the whole file after
+  `07-phone` (its neighbour on the shared page), all green, so 08 is on the `fast` list.
+- If it shows on CI (a retry marks it flaky): read the failure's error context for where the player stood (inside, at
+  the door's sill, `gardenDoor.open`), and give it a D entry; if the player can stand stuck at an open door, an I.
+
 ## Open: debts of the tests and CI (no player meets them)
 
 ### D2. Browser tests that only check what a panel shows
@@ -44,15 +52,6 @@ Nothing open.
   - 17-stores-orders: the seed packets.
   - 22-xp: the level card's *Next*.
 - **Gain:** a few minutes off those areas' pushes and the night, and fewer places a slow page can time out.
-
-### D5. Two tests pass on the drawing-free context only now and then
-
-- **What:** on the fast page (frames at full rate) 08-garden's *the glass door opens as you come* timed out once in two
-  runs waiting to be outside (it holds `W` for a time), and 23-market's shop film read `data-film` as not yet set at
-  the moment `story.state().step` became `film`. Both pass on a real context (slow frames), so 08 and 23 stay off the
-  `fast` list.
-- **Fix idea:** 08 walks until it is there (a wait on the position while the key is down), not for a time; 23 waits
-  on `data-film` itself. Then both can go on the `fast` list (three green runs there first).
 
 ### D4. 110 fixed waits in the browser specs
 
@@ -72,6 +71,12 @@ Nothing open.
 
 ## Fixed recently
 
+- D5 (this change): 23-market's shop film read the page's `data-film` a frame of React's before it was set; it waits for
+  it with the film's step. 08 and 23 passed three runs on the drawing-free page and are on the `fast` list (08's one
+  time-out there is W2).
+- The bed cards (this change): standing at a bed its card was wider than a phone's screen, and the cards of beds in a
+  row covered each other; a card is now the same height on the screen near and far (`cardScale`), and one behind
+  another is raised over it, or left out where that would be in the dashboard (`liftApart`, `src/farm/bedCards.ts`).
 - `b1a005c`, I4: in the house, first person, a thing behind a wall was taken as the one you look at
   (the living room's lamp from the studio); the line from the eye to it must now be clear of the house's walls
   (`clearOfWalls`, `src/lib/world.ts`): through a doorway or a window it is offered, through a wall it is not.

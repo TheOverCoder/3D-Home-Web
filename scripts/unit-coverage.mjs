@@ -26,6 +26,8 @@ export const GUARDED = [
   /^src\/farm\/panels\/crops\.ts$/,
   /^src\/farm\/goods\/ways\.ts$/,
   /^src\/farm\/computer\/(now|words)\.ts$/,
+  /^src\/farm\/bedCards\.ts$/,
+  /^src\/talk\/words\.ts$/,
 ]
 
 /** Exported functions of guarded code that no unit test can run, each with why (a hook needs React's renderer and a

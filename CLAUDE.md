@@ -29,8 +29,8 @@ The README has the overview; `tests/README.md` what each test guards.
   project, its shared page on the drawing-free context (frames cost only their script: about twice as fast), then the
   rest run on a real one; every night all of them on a real context (`E2E_DRAW=real`, full.yml; set it locally to run
   one as the night does). One that looks at what is drawn (a screenshot, 16's pixel guard, 27, a lost context, the
-  boot) stays off the list (`src/ci.test.ts` holds that), as does one that passes there only now and then (08's walk
-  through the door, 23's film). On the fast page frames come at full rate, so a test that passed only because a slow
+  boot) stays off the list (`src/ci.test.ts` holds that), as does one that passes there only now and then (three green
+  runs there before it joins). On the fast page frames come at full rate, so a test that passed only because a slow
   page had not drawn its next frame fails there: it reads in the same call as it acts, and dries, grows or pays
   through a frame of the farm's own (`tick`), as the rule on real time below.
 - A bug or problem found and not fixed in the same change goes into `ISSUES.md` (what is wrong, where, how to see it,
@@ -498,8 +498,9 @@ The README has the overview; `tests/README.md` what each test guards.
   one crowd for all of them (unlit, its sides darker so it reads as 3D in any light), its face a canvas drawn in the
   interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
   A bed's card (`BedCards.tsx`, `bedCards.ts`: the beds within `CARD_NEAR`, the nearest `CARD_MOST`; the crop's own
-  model turning before a ring that fills, the time left, *Ready!*, *Water me*), sized as a share of the screen's short
-  side; a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
+  model turning before a ring that fills, the time left, *Ready!*, *Water me*), drawn a share of the screen's short
+  side tall wherever the camera is (`cardScale`) and never over another: the nearest keeps its place, one behind it is
+  raised over it, and one that would be raised into the dashboard is left out meanwhile (`liftApart`); a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
   whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedCards.now()` and
   `__home.talk.say(id, text)` for the specs (`08-garden`).
 - Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`): the stick comes to the thumb in the bottom-left

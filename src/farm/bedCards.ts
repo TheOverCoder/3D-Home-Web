@@ -61,3 +61,36 @@ export function bedCards(from: { x: number; z: number }): BedCard[] {
   }
   return out.sort((a, b) => a.d - b.d || a.i - b.i).slice(0, CARD_MOST)
 }
+
+/** A card's box on the screen (pixels: its middle, its size). */
+export interface ScreenBox {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** How far up the screen (pixels) each card is lifted so that none covers another: the boxes come nearest first, the
+ *  nearest keeps its place, and each one after it is raised until it clears every card already placed (by `gap`). On a
+ *  screen y grows downwards: a lift is taken off a box's y. A card that would have to be raised past `top` (the band
+ *  the dashboard and the compass stand in) has no place: null, it is not shown while that is so. */
+export function liftApart(boxes: readonly ScreenBox[], gap = 6, top = -Infinity): (number | null)[] {
+  const placed: ScreenBox[] = []
+  return boxes.map((b) => {
+    let y = b.y
+    // raised over whatever it meets, and looked at again from there (a card it is raised into raises it further)
+    for (let tries = 0; tries <= placed.length; tries++) {
+      const hit = placed.find((q) => Math.abs(q.x - b.x) < (q.w + b.w) / 2 + gap && Math.abs(q.y - y) < (q.h + b.h) / 2 + gap)
+      if (!hit) break
+      y = hit.y - (hit.h + b.h) / 2 - gap
+    }
+    if (y < b.y && y - b.h / 2 < top) return null
+    placed.push({ ...b, y })
+    return b.y - y
+  })
+}
+
+/** How many times its own size a card is drawn, to stand `share` of the screen's short side tall wherever the camera
+ *  is (`perM`: the screen's pixels a metre at the card): smaller than itself up close (where it would fill the
+ *  screen), bigger far off, between 0.3 and 2.4 times. `tall`: its own height (m). */
+export const cardScale = (tall: number, perM: number, shortSide: number, share: number) => Math.min(2.4, Math.max(0.3, (share * shortSide) / (tall * perM)))

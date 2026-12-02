@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clock } from '../lib/time'
-import { bedCards, CARD_MOST, CARD_NEAR, cardOf } from './bedCards'
+import { bedCards, CARD_MOST, CARD_NEAR, cardOf, cardScale, liftApart, type ScreenBox } from './bedCards'
 import { BEDS, cropById } from './data'
 import { bedSpot, farm, freezeDay, resetFarm, setEventClock, unlockAll } from './state'
 
@@ -80,5 +80,60 @@ describe('the cards over the beds near you', () => {
     for (const c of cards) expect(c.d).toBeLessThanOrEqual(CARD_NEAR)
     // far from every bed: none
     expect(bedCards({ x: from.x + 500, z: from.z })).toEqual([])
+  })
+})
+
+// Where the cards stand on the screen (./BedCards.tsx puts them there): each as tall as a share of the screen's short
+// side wherever the camera is, and none over another: a card behind a nearer one is raised over it, and one that would
+// be raised into the dashboard's band is not shown.
+describe('the cards on the screen', () => {
+  const box = (x: number, y: number, w = 120, h = 60): ScreenBox => ({ x, y, w, h })
+  const overlap = (a: ScreenBox, b: ScreenBox, gap: number) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + gap
+
+  it('a card is drawn the same height on the screen near and far, within 0.3 to 2.4 times its own size', () => {
+    const tall = 0.48
+    // (pixels a metre at the card: many up close, few far off)
+    for (const perM of [60, 150, 300]) expect(cardScale(tall, perM, 390, 0.14) * tall * perM).toBeCloseTo(0.14 * 390, 9)
+    // at its own size where a metre is just that many pixels
+    expect(cardScale(tall, (0.14 * 390) / tall, 390, 0.14)).toBeCloseTo(1, 9)
+    // under your nose it stops shrinking, and far off it stops growing
+    expect(cardScale(tall, 5000, 390, 0.14)).toBe(0.3)
+    expect(cardScale(tall, 10, 390, 0.14)).toBe(2.4)
+    // a bigger screen, a bigger card
+    expect(cardScale(tall, 300, 800, 0.14)).toBeGreaterThan(cardScale(tall, 300, 390, 0.14))
+  })
+
+  it('cards apart on the screen stay where they are', () => {
+    expect(liftApart([box(100, 300), box(300, 300), box(100, 100)])).toEqual([0, 0, 0])
+    expect(liftApart([])).toEqual([])
+  })
+
+  it('a card behind a nearer one is raised just clear of it; the nearest keeps its place', () => {
+    const lifts = liftApart([box(200, 300), box(210, 290)], 6)
+    expect(lifts[0]).toBe(0)
+    // its middle goes from 290 to 300 - 60 - 6
+    expect(lifts[1]).toBe(290 - (300 - 60 - 6))
+  })
+
+  it('a row of beds behind each other: every card raised over the ones before it, none over another', () => {
+    const boxes = [box(200, 400), box(205, 395), box(195, 390), box(210, 385), box(200, 380)]
+    const lifts = liftApart(boxes, 6)
+    const placed = boxes.map((b, k) => ({ ...b, y: b.y - lifts[k]! }))
+    for (let a = 0; a < placed.length; a++) for (let b = a + 1; b < placed.length; b++) expect(overlap(placed[a], placed[b], 6 - 1e-9), `${a} over ${b}`).toBe(false)
+    // a stack: each further up than the one before
+    for (let k = 1; k < placed.length; k++) expect(placed[k].y).toBeLessThan(placed[k - 1].y)
+    for (const l of lifts) expect(l).toBeGreaterThanOrEqual(0)
+  })
+
+  it('one that would be raised into the band at the top has no place (null); the others keep theirs', () => {
+    // the band ends at 150: the second card, raised over the first, would have its top at 164 - 30 = 134
+    const lifts = liftApart([box(200, 230), box(200, 220), box(400, 230)], 6, 150)
+    expect(lifts).toEqual([0, null, 0])
+    // with room over it, it is raised
+    expect(liftApart([box(200, 230), box(200, 220)], 6, 100)).toEqual([0, 220 - (230 - 60 - 6)])
+    // a card that stands in the band by itself (the camera looks up at it) is not hidden: only a raise is refused
+    expect(liftApart([box(200, 100)], 6, 150)).toEqual([0])
+    // and the one after a hidden card is judged against the cards shown, not the hidden one
+    expect(liftApart([box(200, 230), box(200, 220), box(200, 400)], 6, 150)).toEqual([0, null, 0])
   })
 })

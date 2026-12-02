@@ -133,7 +133,7 @@ test.describe('garden', () => {
     await until(game, () => (window as any).__home.farm.state.beds[0].crop === 'carrot')
   })
 
-  test('a card over each bed near you: its crop, the time left, Ready! or Water me; none far away, in the edit mode or with the top cleared; a buyer says a word in their balloon', async ({
+  test('a card over each bed near you: its crop, the time left, Ready! or Water me; none over another; none far away, in the edit mode or with the top cleared; a buyer says a word in their balloon', async ({
     game,
   }) => {
     await game.ready('farm')
@@ -148,7 +148,7 @@ test.describe('garden', () => {
       const s = f.state.layout.beds[0]
       return { x: s.x, z: s.z }
     })
-    const cards = () => page.evaluate(() => (window as any).__home.bedCards.now() as { i: number; crop: string; stage: string; words: string }[])
+    const cards = () => page.evaluate(() => (window as any).__home.bedCards.now() as { i: number; crop: string; stage: string; words: string; crowded: boolean; lift: number }[])
     const drawn = (name: string) => page.evaluate((name) => !!(window as any).__home.scene.getObjectByName(name)?.visible, name)
     await game.teleport(spot.x - 2, 1.4, spot.z + 2, -Math.PI / 4, -0.2)
     await expect
@@ -164,6 +164,24 @@ test.describe('garden', () => {
     await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(true))
     await expect.poll(cards).toEqual([])
     await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(false))
+    // two beds one behind the other, seen along their line: their cards would stand in the same place on the screen, so
+    // the nearer keeps it and the one behind is raised over it, or left out where that would be in the dashboard
+    const row = await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.plant(2, 'lettuce')
+      const [a, , b] = f.state.layout.beds
+      const d = Math.hypot(a.x - b.x, a.z - b.z)
+      return { x: a.x + ((a.x - b.x) / d) * 3, z: a.z + ((a.z - b.z) / d) * 3, yaw: Math.atan2(a.x - b.x, a.z - b.z) }
+    })
+    await game.teleport(row.x, 1.4, row.z, row.yaw, -0.15)
+    await expect
+      .poll(async () => {
+        const now = await cards()
+        const near = now.find((c) => c.i === 0)
+        const behind = now.find((c) => c.i === 2)
+        return !!near && !!behind && !near.crowded && near.lift === 0 && (behind.crowded || behind.lift > 0)
+      })
+      .toBe(true)
     // far from the beds: none
     await game.teleport(spot.x + 30, 1.4, spot.z + 2, 0, 0)
     await expect.poll(cards).toEqual([])

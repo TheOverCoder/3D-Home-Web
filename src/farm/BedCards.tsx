@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Box3, CanvasTexture, Euler, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type PerspectiveCamera } from 'three'
+import { Box3, CanvasTexture, Euler, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3, type PerspectiveCamera } from 'three'
 import { debugSet } from '../lib/debug'
 import { playerState } from '../lib/playerState'
 import { Parts, type PartDef } from '../lib/sculpt'
@@ -9,7 +9,7 @@ import { useSettings } from '../settings'
 import { useHome } from '../store'
 import { lessMotion } from '../ui/still'
 import { balloonParts, facesFonts, FACE_OUT, INK, INK_2, LEAF, PAPER, roundedPath, WATER } from './balloon'
-import { bedCards, CARD_MOST, type BedCard } from './bedCards'
+import { bedCards, cardScale, CARD_MOST, liftApart, type BedCard } from './bedCards'
 import type { CropId } from './data'
 
 // A card over each bed near you that has something in it (./bedCards.ts says which, and what each says): the crop
@@ -25,7 +25,7 @@ const FACE_W = 384
 const FACE_H = 176
 const PX_M = FACE_W / 1.05
 /** How tall a card stands on the screen, as a share of the screen's short side (it grows as the camera draws away). */
-const SCREEN_SHARE = 0.12
+const SCREEN_SHARE = 0.14
 /** How high over a bed its card floats (its middle, m): over the tallest crop's leaves. */
 const CARD_Y = 1.45
 /** The crop's model on the card: how big (m across its largest side), and where (in front of the ring's middle). */
@@ -110,7 +110,7 @@ function drawFace(ctx: CanvasRenderingContext2D, card: BedCard) {
   c.textBaseline = 'middle'
   c.textAlign = 'left'
   c.fillStyle = INK_2
-  fit(c, card.name, 600, FREDOKA, 40, room)
+  fit(c, card.name, 600, FREDOKA, 46, room)
   c.fillText(card.name, left, 54)
   c.fillStyle = card.stage === 'ripe' ? LEAF : card.stage === 'thirsty' ? WATER : INK
   fit(c, card.words, 900, NUNITO, 62, room)
@@ -125,6 +125,10 @@ interface CardRig {
   /** 0 to 1: popping in while it is wanted, out once it is not */
   pop: number
   wanted: boolean
+  /** how far up the screen it is lifted to clear the cards in front of it (pixels, eased) */
+  lift: number
+  /** no room for it on the screen now (the cards in front of it fill the way up to the top's band): not shown */
+  crowded: boolean
 }
 
 const plane = new PlaneGeometry(1, 1)
@@ -139,7 +143,7 @@ function buildCard(card: BedCard): CardRig {
   const face = new Mesh(plane, new MeshBasicMaterial({ map: texture, alphaTest: 0.5, fog: false, toneMapped: false }))
   face.name = `bed-card-${card.i}`
   face.scale.set(FACE_W / PX_M, FACE_H / PX_M, 1)
-  return { card, face, ctx, key: '', pop: 0, wanted: true }
+  return { card, face, ctx, key: '', pop: 0, wanted: true, lift: 0, crowded: false }
 }
 
 function disposeCard(rig: CardRig) {
@@ -156,6 +160,10 @@ const EVERY = 0.25
 
 const turn = new Euler(0, 0, 0, 'YXZ')
 const offset = new Vector3()
+const seen = new Vector3()
+const right = new Vector3()
+const upward = new Vector3()
+const ahead = new Vector3()
 
 export function BedCards() {
   const camera = useThree((s) => s.camera)
@@ -165,6 +173,8 @@ export function BedCards() {
   const faces = useRef<Group>(null)
   const rigs = useRef(new Map<number, CardRig>())
   const since = useRef(EVERY)
+  /** how far down the screen the top's dashboard and compass reach (pixels): no card is lifted into it */
+  const topBand = useRef(0)
 
   useEffect(() => {
     const all = rigs.current
@@ -175,7 +185,14 @@ export function BedCards() {
         for (const r of all.values()) r.key = ''
       })
       .catch(() => {})
-    debugSet('bedCards', { now: () => [...all.values()].filter((r) => r.wanted).map((r) => ({ i: r.card.i, crop: r.card.crop, stage: r.card.stage, words: r.card.words, share: r.card.share })) })
+    debugSet('bedCards', {
+      // (`crowded`: no room on the screen for it now; `lift`: how far up the screen it is raised over the cards in front)
+      now: () =>
+        [...all.values()]
+          .filter((r) => r.wanted)
+          .map((r) => ({ i: r.card.i, crop: r.card.crop, stage: r.card.stage, words: r.card.words, share: r.card.share, crowded: r.crowded, lift: Math.round(r.lift) })),
+      band: () => topBand.current,
+    })
     return () => {
       all.forEach(disposeCard)
       all.clear()
@@ -196,6 +213,10 @@ export function BedCards() {
     if (since.current >= EVERY) {
       since.current = 0
       const now = showing() ? bedCards(playerState.position) : []
+      // (the top's band: how far down the dashboard's chips and the top's column — the compass, the day — reach now)
+      let band = 0
+      for (const el of document.querySelectorAll('.top-dash, .top-stack, .farm-chip-item.day')) band = Math.max(band, el.getBoundingClientRect().bottom)
+      topBand.current = band + 8
       const want = new Set(now.map((c) => c.i))
       for (const r of rigs.current.values()) r.wanted = want.has(r.card.i)
       for (const card of now) {
@@ -211,31 +232,77 @@ export function BedCards() {
     }
     slabs.begin()
     for (const c of crops.current.values()) c.parts.begin()
+    // each card's size and place on the screen: as tall as SCREEN_SHARE of the screen's short side wherever the camera
+    // is (smaller than itself up close, where it would fill the screen; bigger far off)
+    const tan = Math.tan(((camera as PerspectiveCamera).fov ?? 50) * (Math.PI / 360))
+    // the camera's axes in the world now: to its right, up, and the way it looks
+    camera.updateWorldMatrix(true, false)
+    right.setFromMatrixColumn(camera.matrixWorld, 0)
+    upward.setFromMatrixColumn(camera.matrixWorld, 1)
+    ahead.setFromMatrixColumn(camera.matrixWorld, 2).negate()
+    const short = Math.min(state.size.width, state.size.height)
+    const laid: { i: number; rig: CardRig; far: number; perM: number; k: number; box: { x: number; y: number; w: number; h: number } | null }[] = []
     for (const [i, rig] of rigs.current) {
-      rig.pop = still ? (rig.wanted ? 1 : 0) : Math.min(1, Math.max(0, rig.pop + (rig.wanted ? 3.4 : -5) * dt))
+      const show = rig.wanted && !rig.crowded
+      rig.pop = still ? (show ? 1 : 0) : Math.min(1, Math.max(0, rig.pop + (show ? 3.4 : -5) * dt))
       if (rig.pop <= 0 && !rig.wanted) {
         disposeCard(rig)
         rigs.current.delete(i)
         continue
       }
       const card = rig.card
+      const far = Math.hypot(camera.position.x - card.x, camera.position.y - CARD_Y, camera.position.z - card.z)
+      // where it is on the screen, from the camera's own place and axes (its world matrix, made fresh above): how deep
+      // into the view it stands, and from that the screen's pixels a metre there (off to a side of the view a thing is
+      // nearer the screen than its distance says)
+      seen.set(card.x - camera.position.x, CARD_Y - camera.position.y, card.z - camera.position.z)
+      const depth = seen.dot(ahead)
+      const behind = depth < 0.2
+      const perM = state.size.height / (2 * Math.max(0.2, depth) * tan)
+      const k = cardScale(FACE_H / PX_M, perM, short, SCREEN_SHARE)
+      // (where it is drawn: a card grown for its distance floats a little higher over its bed)
+      seen.y += Math.max(0, k - 1) * 0.25
+      const sx = state.size.width / 2 + seen.dot(right) * perM
+      const sy = state.size.height / 2 - seen.dot(upward) * perM
+      // (behind the camera or well off the screen: no card of the screen's to clear)
+      const on = !behind && sx > -0.15 * state.size.width && sx < 1.15 * state.size.width && sy > -0.15 * state.size.height && sy < 1.15 * state.size.height
+      const box = on ? { x: sx, y: sy, w: (FACE_W / PX_M) * k * perM, h: (FACE_H / PX_M) * k * perM } : null
+      // (out of the picture, it is in no card's way: shown again the moment it comes back, unless crowded then)
+      if (!box) rig.crowded = false
+      laid.push({ i, rig, far, perM, k, box })
+    }
+    // the nearest keeps its place; a card behind it on the screen is lifted over it (./bedCards.ts liftApart)
+    laid.sort((a, b) => a.far - b.far)
+    const shown = laid.filter((l) => l.box)
+    const lifts = liftApart(
+      shown.map((l) => l.box!),
+      6,
+      topBand.current,
+    )
+    shown.forEach((l, n) => {
+      const lift = lifts[n]
+      l.rig.crowded = lift === null
+      if (lift !== null) l.rig.lift = still || l.rig.pop <= 0 ? lift : MathUtils.damp(l.rig.lift, lift, 10, dt)
+    })
+    for (const { i, rig, perM, k: size } of laid) {
+      const card = rig.card
+      // (popped out: nothing of it is drawn)
+      if (rig.pop <= 0) {
+        rig.face.visible = false
+        continue
+      }
       const key = keyOf(card)
       if (key !== rig.key) {
         drawFace(rig.ctx, card)
         rig.face.material.map!.needsUpdate = true
         rig.key = key
       }
-      // as big on the screen as SCREEN_SHARE of its short side, whatever the screen and the camera's distance (never smaller
-      // than it is in the world, nor more than 2.4 times it)
-      const far = Math.hypot(camera.position.x - card.x, camera.position.y - CARD_Y, camera.position.z - card.z)
-      const perM = state.size.height / (2 * far * Math.tan(((camera as PerspectiveCamera).fov ?? 50) * (Math.PI / 360)))
-      const fits = (SCREEN_SHARE * Math.min(state.size.width, state.size.height)) / ((FACE_H / PX_M) * perM)
       const p = rig.pop
       const grow = still ? p : Math.max(0, 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2))
-      const k = Math.min(2.4, Math.max(1, fits)) * grow
+      const k = size * grow
       const w = (FACE_W / PX_M) * k
       const h = (FACE_H / PX_M) * k
-      const y = CARD_Y + (k - 1) * 0.25 + (still ? 0 : Math.sin(t * 1.8 + i) * 0.025)
+      const y = CARD_Y + Math.max(0, size - 1) * 0.25 + rig.lift / perM + (still ? 0 : Math.sin(t * 1.8 + i) * 0.025)
       const yaw = Math.atan2(camera.position.x - card.x, camera.position.z - card.z)
       const lean = -0.5 * Math.atan2(camera.position.y - y, Math.hypot(camera.position.x - card.x, camera.position.z - card.z))
       slabs.at(card.x, y, card.z, yaw)

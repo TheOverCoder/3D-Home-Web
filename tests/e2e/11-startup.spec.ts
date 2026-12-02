@@ -154,6 +154,11 @@ test.describe('the page shell', () => {
     expect(bytes, `the shell, gzipped: ${bytes} bytes`).toBeLessThanOrEqual(SHELL_BYTES)
     const listed: string[] = await page.evaluate(async () => (await (await fetch('/assets-manifest.json')).json()).files.map((f: any) => f.url))
     expect(listed.filter((u) => /(^|\/)GameLayer-[\w-]{8}\.js$/.test(u))).toHaveLength(1)
+    // of the type, only the Latin subsets are fetched up front (the two families' one each); another script's subset
+    // comes by itself the moment a letter of it is on the page (`later`, vite.config.ts)
+    const type = listed.filter((u) => /(^|\/)(nunito|fredoka)-[\w-]+\.woff2$/.test(u))
+    expect(type.filter((u) => /-latin-wght-normal-/.test(u))).toHaveLength(2)
+    expect(type.filter((u) => !/-latin-wght-normal-/.test(u))).toEqual([])
     // in before the game was entered: its parts are drawn (the corner menu) and its hooks are there
     await expect(page.locator('.top-menu-btn')).toBeVisible()
     expect(await page.evaluate(() => ['cards', 'guard', 'saves'].map((k) => typeof (window as any).__home[k]))).toEqual(['object', 'object', 'object'])
