@@ -294,11 +294,15 @@ const ownPages = async ({ browser }: { browser: Browser }, run: () => Promise<vo
  * more, so each test resets the world (`game.ready()`) instead of paying for a fresh page. Tests that
  * need a pristine page (boot, reload, no WebGL) create their own.
  */
-export const test = base.extend<{ ownPages: void }, { game: Game }>({
+export const test = base.extend<{ ownPages: void }, { game: Game; fast: boolean }>({
   ownPages: [ownPages, { auto: true }],
+  // the `fast` project's specs (playwright.config.ts, the `fast` list of areas.json): those that read no pixel of the
+  // game's canvas. Their shared page is the drawing-free context, where a frame costs what its script costs and
+  // nothing is drawn in software; every night, and with `E2E_DRAW=real`, there is no such project and it is a real one
+  fast: [false, { option: true, scope: 'worker' }],
   game: [
-    async ({ browser }, use) => {
-      const { game, close } = await openGame(browser)
+    async ({ browser, fast }, use) => {
+      const { game, close } = await openGame(browser, fast)
       shared.add(game.page)
       await use(game)
       shared.delete(game.page)

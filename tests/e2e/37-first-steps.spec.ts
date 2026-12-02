@@ -121,9 +121,12 @@ test.describe("a new farm's first steps", () => {
       // the line follows the farm: the lettuce still wet from its soak, then dry
       if (s.id === 'water') {
         await expect(bubble(page)).toHaveAttribute('aria-label', "Water it once it's dry — walk there")
+        // (dried as the farm dries it, within a frame of its own: a frame tells the interface what changed in it, so
+        // water set to nothing between two frames is seen by neither — on a slow page some other change came soon)
         await page.evaluate(() => {
-          const f = (window as any).__home.farm.state
-          for (const b of f.beds) if (b.crop) b.water = 0
+          const f = (window as any).__home.farm
+          for (const b of f.state.beds) if (b.crop) b.water = 0.001
+          f.tick(0.1)
         })
         await expect(bubble(page)).toHaveAttribute('aria-label', `${s.say} — walk there`, { timeout: 15_000 })
         await expect(bubble(page)).toHaveAttribute('data-turn', '-1')

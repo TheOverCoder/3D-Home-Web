@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from '@playwright/test'
 
 // The app renders in software (SwiftShader) in CI and sandboxes: 1-5 fps, so timeouts are generous
@@ -8,7 +9,13 @@ const executablePath = process.env.PW_CHROMIUM_PATH || undefined
 // outside CI a server already answering is reused, so two copies on one port would test the wrong build).
 const port = Number(process.env.E2E_PORT) || 4185
 
-export default defineConfig({
+/** The specs that run on the drawing-free context (none with `E2E_DRAW=real`). */
+const FAST: RegExp[] =
+  process.env.E2E_DRAW === 'real'
+    ? []
+    : (JSON.parse(readFileSync(new URL('./tests/e2e/areas.json', import.meta.url), 'utf8')).fast as string[]).map((name) => new RegExp(`[\\\\/]${name}\\.spec\\.ts$`))
+
+export default defineConfig<object, { fast: boolean }>({
   testDir: './tests/e2e',
   timeout: 240_000,
   expect: { timeout: 30_000 },
@@ -34,7 +41,15 @@ export default defineConfig({
       args: process.env.PW_GPU ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     },
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // two projects, one after the other in the one worker: `fast`, the specs that read no pixel of the game's canvas (the
+  // `fast` list of tests/e2e/areas.json), their shared page on the drawing-free context (tests/e2e/helpers.ts); then
+  // the rest on a real one. With `E2E_DRAW=real` (every night: full.yml) there is one project, all on a real context
+  projects: FAST.length
+    ? [
+        { name: 'fast', testMatch: FAST, use: { browserName: 'chromium', fast: true } },
+        { name: 'chromium', testIgnore: FAST, use: { browserName: 'chromium' } },
+      ]
+    : [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
     command: `npm run build && npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,

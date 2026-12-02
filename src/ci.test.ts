@@ -104,6 +104,18 @@ describe('which specs a change reaches (tests/e2e/areas.json)', () => {
   })
 })
 
+describe('the specs on the drawing-free context (the `fast` list of tests/e2e/areas.json)', () => {
+  // On a push these run with nothing drawn (playwright.config.ts's `fast` project; every night on a real context). So
+  // none may look at what is drawn: no screenshot, no pixel read, no lost context; nor the boot, whose shaders only a
+  // real context compiles, nor a heavy or nightly spec.
+  it('are specs that exist, none of them the boot, heavy or nightly, and none looks at what is drawn', () => {
+    expect(map.fast.filter((ref) => resolveSpec(ref, specs).length !== 1)).toEqual([])
+    const looks = /screenshot\(|readPixels|toDataURL|getImageData|__viewProbe|loseContext|countingTest/
+    const bad = map.fast.filter((ref) => ref === '01-boot' || kindOf(`${ref}.spec.ts`, map).kind !== 'run' || looks.test(readFileSync(join(root, 'tests/e2e', `${ref}.spec.ts`), 'utf8')))
+    expect(bad, 'a spec that looks at what is drawn keeps a real context: take it off the `fast` list').toEqual([])
+  })
+})
+
 describe("each spec's time on CI (tests/e2e/times.json)", () => {
   it('times every spec, and only specs', () => {
     expect(problems(times, specs, 1, Infinity), 'a new spec gets its seconds from the push that first ran it (the job summary of tests/e2e/fileTimes.ts)').toEqual([])

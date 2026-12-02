@@ -24,6 +24,15 @@ The README has the overview; `tests/README.md` what each test guards.
   the action button, the offers or the panels' views runs in no unit test. A test that might not reach its rule is
   checked by breaking the rule once (red, then put back) — only when in doubt. A spec waits on what it waits for, never
   on a clock: `src/ci.test.ts` holds the specs' `waitForTimeout` count, which only falls.
+- A spec that reads no pixel of the game's canvas (the farm's state, the interface's boxes and words, what is offered
+  and pressed) goes on the `fast` list of `tests/e2e/areas.json`: on a push and locally it runs in Playwright's `fast`
+  project, its shared page on the drawing-free context (frames cost only their script: about twice as fast), then the
+  rest run on a real one; every night all of them on a real context (`E2E_DRAW=real`, full.yml; set it locally to run
+  one as the night does). One that looks at what is drawn (a screenshot, 16's pixel guard, 27, a lost context, the
+  boot) stays off the list (`src/ci.test.ts` holds that), as does one that passes there only now and then (08's walk
+  through the door, 23's film). On the fast page frames come at full rate, so a test that passed only because a slow
+  page had not drawn its next frame fails there: it reads in the same call as it acts, and dries, grows or pays
+  through a frame of the farm's own (`tick`), as the rule on real time below.
 - A bug or problem found and not fixed in the same change goes into `ISSUES.md` (what is wrong, where, how to see it,
   the fix's idea and what it changes for a player, how to check it); fixed, it leaves the list for a line under *Fixed
   recently* with its commit.

@@ -54,7 +54,8 @@ jobs:
       - run: |
           specs=$(node scripts/ci-shards.mjs --full ${{ matrix.shard }} 8)
           echo "$specs"
-          TIMES_TABLE=full npx playwright test --fail-on-flaky-tests $specs
+          # (every spec on a real context: on a push those that read no pixel run on the drawing-free one, `fastTest`)
+          E2E_DRAW=real TIMES_TABLE=full npx playwright test --fail-on-flaky-tests $specs
       # what each failed attempt saw (Playwright's error context: the page as an accessibility tree, the step it waited on),
       # in the log: the reports below are kept on a storage host a session mending the suite may not reach. Flaky
       # attempts too (a push passes them on the retry)

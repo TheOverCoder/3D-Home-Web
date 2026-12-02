@@ -152,17 +152,19 @@ test.describe("the house's computer, a piece of furniture", () => {
   test('bought and stood in the studio, it draws no more triangles than its weight in the catalogue', async ({ game }) => {
     await game.ready()
     const { page } = game
-    const id = await page.evaluate(() => {
+    // (the coins read in the same call as the purchase: its XP may reach a level, whose coins come in a frame later)
+    const { id, coins } = await page.evaluate(() => {
       const h = (window as any).__home
       h.farm.reset()
       h.farm.state.apartment.owned = true
       h.farm.state.place = 'home'
       h.farm.state.coins = 500
-      if (!h.home.buy('computer')) return null
-      return h.home.placeStored('computer', h.home.freeSpot('computer', 'office')).id ?? null
+      if (!h.home.buy('computer')) return { id: null, coins: -1 }
+      const coins = h.farm.state.coins as number
+      return { id: (h.home.placeStored('computer', h.home.freeSpot('computer', 'office')).id ?? null) as string | null, coins }
     })
     expect(id).toMatch(/^computer-/)
-    expect(await page.evaluate(() => (window as any).__home.farm.state.coins)).toBe(0)
+    expect(coins).toBe(0)
     // what it draws: the meshes under its group, as 05's furniture check counts them
     await until(game, () => !!(window as any).__home.scene.getObjectByName(`piece-${(window as any).__home.home.layout.pieces.find((p: any) => p.type === 'computer')?.id}`))
     const drawn = await page.evaluate((id) => {

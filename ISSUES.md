@@ -7,6 +7,7 @@
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 110 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
+| D5 | שתי בדיקות (08, 23) עוברות במצב בלי ציור רק לפעמים | כלום | נשארו על ציור אמיתי; לתקן את ההמתנות שלהן |
 
 ## How to use this file
 
@@ -43,6 +44,15 @@ Nothing open.
   - 17-stores-orders: the seed packets.
   - 22-xp: the level card's *Next*.
 - **Gain:** a few minutes off those areas' pushes and the night, and fewer places a slow page can time out.
+
+### D5. Two tests pass on the drawing-free context only now and then
+
+- **What:** on the fast page (frames at full rate) 08-garden's *the glass door opens as you come* timed out once in two
+  runs waiting to be outside (it holds `W` for a time), and 23-market's shop film read `data-film` as not yet set at
+  the moment `story.state().step` became `film`. Both pass on a real context (slow frames), so 08 and 23 stay off the
+  `fast` list.
+- **Fix idea:** 08 walks until it is there (a wait on the position while the key is down), not for a time; 23 waits
+  on `data-film` itself. Then both can go on the `fast` list (three green runs there first).
 
 ### D4. 110 fixed waits in the browser specs
 

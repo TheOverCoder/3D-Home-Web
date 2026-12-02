@@ -2,6 +2,7 @@
   "about": "Which e2e specs a changed file reaches (scripts/affected-specs.mjs; held complete by src/ci.test.ts). A spec is named by its file's stem; a stem also names the files it was split into ('16-view' is 16-view-house.spec.ts too). A path takes the specs of every area it matches, in order: a 'final' area stops there, a 'fallback' one counts only when nothing else matched. 'all' means the change reaches every spec: the smoke specs here, the whole core on CI. 'self' runs the spec that changed. Heavy specs are run by their group only (-g); nightly ones have no test outside @full.",
   "smoke": ["01-boot", "14-hud", "17-stores-orders", "22-xp", "25-button", "37-first-steps"],
   "push": ["01-boot", "25-button"],
+  "fast": ["02-interactions", "03-settings", "04-physics", "07-phone", "09-farm-kitchen", "10-smart-farm", "14-hud", "15-decorate", "17-stores-orders", "18-measure", "19-walk-to", "20-away", "21-goals", "22-xp", "25-button", "28-wardrobe", "29-maps", "30-house-for-sale", "31-house-edit", "32-machine-queue", "34-events", "36-unlocks", "37-first-steps", "38-animal-tools", "42-busy", "43-album", "44-season-road"],
   "heavy": {
     "05-budget-and-fallback": "-g \"the walk at\"",
     "16-view": "-g \"<the test of what changed>\""

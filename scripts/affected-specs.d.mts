@@ -12,6 +12,7 @@ export interface Areas {
   about: string
   smoke: string[]
   push: string[]
+  fast: string[]
   heavy: Record<string, string>
   nightly: string[]
   areas: Area[]
