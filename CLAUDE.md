@@ -222,7 +222,8 @@ The README has the overview; `tests/README.md` what each test guards.
   undone for free gives any. The crystals fly up from `at` (a panel's sale: from low in the middle).
 - The pace is guarded: `src/sim` plays a new farm with no screen (a good player's list of priorities, the game's own
   functions) and `PACE` (`src/sim/targets.ts`, held by `pace.test.ts`) bounds the minutes to each level and the waits
-  of the first hour; a new feature's numbers (prices, times, XP) are tuned against `npm run sim`.
+  of the first hour; a new feature's numbers (prices, times, XP) are tuned against `npm run sim`. The farm's rules run
+  with no screen: `src/sim` and `src/farm/state` import nothing of React or the scene (`.oxlintrc.json` refuses it).
 - What each level opens is `UNLOCKS` (`src/farm/unlocks.ts`): a crop, an upgrade, a recipe, a kind of decoration, a
   field, building a bed — a new buyable is a row there (its test fails until it has one). Every buy, planting and job
   asks `isUnlocked` in `state.ts` (only buying is locked: what the farm has stays and works); the interface draws the
@@ -456,6 +457,15 @@ The README has the overview; `tests/README.md` what each test guards.
   there rather than drawing one; credit anything new in `src/data/credits.ts`. A good of the farm is pictured by
   its model (`src/models/goods.ts`, `iconUrl` in `src/farm/icons.ts`): a new good gets a model there, and after
   changing one, save the pictures again with `node scripts/render-item-art.mjs` (dev server up).
+- A value the whole interface shares has one name in `src/styles.css`'s `:root` and is written by it. The screen's
+  layers (`--z-*`, the table there, bottom to top): whatever lies over the game takes one, a new layer is a row between
+  its neighbours; inside a thing its own parts keep numbers up to 7. A transition's time (`--t-press` … `--t-long`, eight
+  steps): every transition takes one, never a time of its own, and Motion's fades take the same from `DUR`
+  (`src/ui/motionTokens.ts`); what a `@keyframes` plays keeps its own time beside it. The pill's corner (`--r-pill`).
+  `src/styles.tokens.test.ts` fails on a raw one by file and line; `node scripts/css-tokens.mjs` reports what is
+  written raw, `--write` puts the names in, `--same` proves a round of naming changed no stylesheet. A new kind of
+  shared value is a row of its `KINDS`, tried the same way, and only where a few values cover most uses (whole
+  shadows and the keyframes' times do not: they stay with their component).
 - Sizes are in rem, one root size for all (`html { font-size }` in `src/styles.css`: 16 px × `--ui`): a design size
   is changed where it is written, and Settings → Picture → Interface size (`src/ui/uiSize.ts`, `UI_SIZES`: Small,
   Medium as drawn, Large, Larger) scales everything at once, a phone's only as far as leaves `MIN_SIDE` px on its

@@ -12,5 +12,25 @@
     "react/purity": "off",
     "react/set-state-in-effect": "off",
     "react/use-memo": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/sim/**", "src/farm/state/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "react", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" },
+              { "name": "react-dom", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" },
+              { "name": "motion/react", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" },
+              { "name": "@react-three/fiber", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" },
+              { "name": "@react-three/drei", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" },
+              { "name": "@react-three/rapier", "message": "the farm's rules and the simulation run with no screen (npm run sim, the unit tests): nothing of React or the scene in them" }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

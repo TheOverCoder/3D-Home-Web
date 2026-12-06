@@ -3,12 +3,14 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain .mjs script, its functions used as they are
-import { cssFiles, looseLayers, LOCAL_MOST, resolved, rewrite, seconds, tokensOf } from '../scripts/css-tokens.mjs'
+import { cssFiles, looseLayers, LOCAL_MOST, report, resolved, rewrite, seconds, tokensOf } from '../scripts/css-tokens.mjs'
+import { DUR, EASE } from './ui/motionTokens'
 
 // The values the whole interface shares have one name each (src/styles.css's :root: the screen's layers, the times a
-// thing takes to move), and a value a token names is written by its name: it is changed in one place, and what there
-// is to choose from is one short list. `node scripts/css-tokens.mjs --write` puts the names in; this names each raw
-// one, by file and line.
+// change of state takes, the pill's corner), and a value a token names is written by its name: it is changed in one
+// place, and what there is to choose from is one short list. `node scripts/css-tokens.mjs --write` puts the names in;
+// this names each raw one, by file and line. Two kinds are strict: a layer of the screen and a transition's time are
+// always a token, so a number of one's own (13, 0.17s) cannot come back in.
 
 const src = fileURLToPath(new URL('.', import.meta.url))
 const tokens = tokensOf(readFileSync(join(src, 'styles.css'), 'utf8')) as Record<string, Map<string, string>>
@@ -60,6 +62,27 @@ describe('the values with a name', () => {
     expect(found, "a layer of the screen set from a script: `zIndex: 'var(--z-…)'`").toEqual([])
   })
 
+  it('every transition takes one of the steps, never a time of its own (what a @keyframes plays keeps its own)', () => {
+    const found: string[] = []
+    for (const f of files) {
+      const raw = (report([f.path]) as Record<string, { raw: Map<string, number> }>).times.raw
+      for (const [time, n] of raw) found.push(`${f.name}: ${time}${n > 1 ? ` ×${n}` : ''}`)
+    }
+    expect(found, 'a transition with a time of its own: take the nearest step of src/styles.css (--t-quick … --t-long)').toEqual([])
+  })
+
+  it('Motion’s times and curves are the stylesheet’s (DUR and EASE in src/ui/motionTokens.ts)', () => {
+    expect(Object.fromEntries([...tokens.times].map(([name, value]) => [name.slice('--t-'.length), seconds(value)]))).toEqual(DUR)
+    const root = readFileSync(join(src, 'styles.css'), 'utf8')
+    const curve = (name: string) =>
+      root
+        .match(new RegExp(`${name}:\\s*cubic-bezier\\(([^)]+)\\)`))?.[1]
+        .split(',')
+        .map(Number)
+    expect(curve('--ease-pop')).toEqual([...EASE.pop])
+    expect(curve('--ease-sheet')).toEqual([...EASE.sheet])
+  })
+
   it('every token is used: a name nothing wears is taken out', () => {
     const all =
       files.map((f) => f.text).join('\n') +
@@ -91,14 +114,28 @@ describe('the tool that puts the names in (scripts/css-tokens.mjs)', () => {
     expect(looseLayers('.a { z-index: 2; }\n.b { z-index: 13; }\n.c { z-index: var(--z-top); }')).toEqual([[2, '.b { z-index: 13; }']])
   })
 
-  it('a time: the first of each part of a transition or an animation (the second is its delay), in s or ms', () => {
+  it('a time: the first of each part of a transition (the second is its delay), in s or ms; a keyframes’ time is its own', () => {
     expect(rewrite('.a { transition: transform 0.15s ease, opacity 150ms 0.15s; }', some)).toBe('.a { transition: transform var(--t-quick) ease, opacity var(--t-quick) 0.15s; }')
-    expect(rewrite('.a { animation: pop 0.15s cubic-bezier(0.15, 1, 0.3, 1) 0.15s both; }', some)).toBe('.a { animation: pop var(--t-quick) cubic-bezier(0.15, 1, 0.3, 1) 0.15s both; }')
-    expect(rewrite('.a { animation-duration: 0.15s; animation-delay: 0.15s; }', some)).toBe('.a { animation-duration: var(--t-quick); animation-delay: 0.15s; }')
+    expect(rewrite('.a { transition: scale 0.15s cubic-bezier(0.15, 1, 0.3, 1) 0.15s; }', some)).toBe('.a { transition: scale var(--t-quick) cubic-bezier(0.15, 1, 0.3, 1) 0.15s; }')
+    expect(rewrite('.a { transition-duration: 0.15s; transition-delay: 0.15s; }', some)).toBe('.a { transition-duration: var(--t-quick); transition-delay: 0.15s; }')
+    const dance = '.a { animation: pop 0.15s both; animation-duration: 0.15s; }'
+    expect(rewrite(dance, some)).toBe(dance)
     // already by name: its delay is left alone; a time no token names stays
     const done = '.a { transition: opacity var(--t-quick) 0.15s, color 0.2s; }'
     expect(rewrite(done, some)).toBe(done)
     expect(seconds('150ms')).toBe(seconds('0.15s'))
+    // a comment's words are no declaration, and it is left as written
+    expect(rewrite('.a {\n  /* Motion moves it: no transition: opacity 0.15s here */\n  transition: filter 0.15s;\n}', some)).toBe(
+      '.a {\n  /* Motion moves it: no transition: opacity 0.15s here */\n  transition: filter var(--t-quick);\n}',
+    )
+  })
+
+  it('a round that changes the pace: a time near a step goes to it, the shorter of two as near, never one far off', () => {
+    const steps = tokensOf(':root {\n  --t-a: 0.1s;\n  --t-b: 0.2s;\n}\n')
+    expect(rewrite('.a { transition: opacity 0.12s, color 0.18s, scale 0.15s, width 0.3s; }', steps, 0.05)).toBe(
+      '.a { transition: opacity var(--t-a), color var(--t-b), scale var(--t-a), width 0.3s; }',
+    )
+    expect(rewrite('.a { transition: opacity 0.12s; }', steps)).toBe('.a { transition: opacity 0.12s; }')
   })
 
   it('put back as values, a renamed stylesheet is the one it was (the proof a round of naming changed nothing)', () => {

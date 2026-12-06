@@ -169,7 +169,7 @@
   color: #8f9aae;
   font-size: 0.90625rem;
   font-weight: 600;
-  transition: color 0.2s, background-color 0.2s;
+  transition: color var(--t-base), background-color var(--t-base);
 }
 .sm-tabs button:hover { color: #e8edf5; background: rgba(255, 255, 255, 0.03); }
 .sm-tabs button.on { color: #fff; }
@@ -182,7 +182,7 @@
   border-radius: 0.125rem;
   background: var(--accent);
   box-shadow: 0 0 0.875rem var(--accent);
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--t-slow) cubic-bezier(0.2, 0.8, 0.2, 1), width var(--t-slow) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sm-section {
@@ -239,7 +239,7 @@
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.03);
   animation: sm-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition: transform var(--t-release), border-color var(--t-release), box-shadow var(--t-release);
 }
 .sm-card:hover {
   transform: translateY(-0.1875rem);
@@ -307,11 +307,11 @@
   font-size: 0.9375rem;
   text-decoration: none;
   box-shadow: 0 0.625rem 1.875rem color-mix(in srgb, var(--accent) 35%, transparent);
-  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+  transition: transform var(--t-base), box-shadow var(--t-base), filter var(--t-base);
 }
 .sm-cta:hover { transform: translateY(-0.0625rem); filter: brightness(1.06); box-shadow: 0 0.875rem 2.375rem color-mix(in srgb, var(--accent) 50%, transparent); }
 .sm-cta:focus-visible { outline: 0.125rem solid #fff; outline-offset: 0.1875rem; }
-.sm-cta span { transition: transform 0.2s; }
+.sm-cta span { transition: transform var(--t-base); }
 .sm-cta:hover span { transform: translateX(0.1875rem); }
 .sm-ghost {
   min-height: 2.875rem;
@@ -339,7 +339,7 @@
   color: #fff;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color var(--t-base), background-color var(--t-base);
 }
 .sm-next > span:first-child { color: #8f9aae; font-weight: 500; }
 .sm-next:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: rgba(255, 255, 255, 0.03); }
@@ -369,7 +369,7 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.05);
   color: #dfe5ee;
-  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  transition: border-color var(--t-base), background-color var(--t-base), transform var(--t-base);
 }
 .sm-panel .sm-close:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.09); transform: rotate(90deg); }
 

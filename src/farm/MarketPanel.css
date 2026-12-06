@@ -29,7 +29,7 @@
 .market-head ~ .market-head { margin-top: 0.875rem; }
 
 /* the places on your shelves: each a row (its good, how many, its price, the chance), tapped for its card */
-.market-place { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.75rem; padding: 0.5rem 0.75rem 0.5rem 0.625rem; border: 0.125rem solid transparent; border-radius: var(--r-card); background: var(--paper-2); color: var(--ink); text-align: start; box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform 0.12s, box-shadow 0.12s, background 0.15s; }
+.market-place { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.75rem; padding: 0.5rem 0.75rem 0.5rem 0.625rem; border: 0.125rem solid transparent; border-radius: var(--r-card); background: var(--paper-2); color: var(--ink); text-align: start; box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform var(--t-quick), box-shadow var(--t-quick), background var(--t-fast); }
 .market-place:hover:not(:disabled), .market-place:focus-visible { background: #fff1c9; }
 .market-place:active:not(:disabled) { transform: translateY(0.125rem); box-shadow: 0 0.0625rem 0 var(--paper-3); }
 .market-place.empty strong { color: var(--ink-2); }
@@ -45,7 +45,7 @@
 
 /* one place's card: the goods there are to put up (the one chosen ringed in sun-yellow), then how many and the price */
 .market-goods { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.market-good { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 0; border-radius: 1rem; background: var(--paper-2); box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform 0.12s, box-shadow 0.12s, background 0.15s; }
+.market-good { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 0; border-radius: 1rem; background: var(--paper-2); box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform var(--t-quick), box-shadow var(--t-quick), background var(--t-fast); }
 .market-good:active { transform: translateY(0.125rem); box-shadow: 0 0.0625rem 0 var(--paper-3); }
 .market-good[aria-pressed='true'] { background: #fff1c9; box-shadow: 0 0 0 0.1875rem var(--sun), 0 0.1875rem 0 var(--sun-lip); }
 .market-good .item-pic .art { width: 2.625rem; height: 2.625rem; }
@@ -63,7 +63,7 @@
 
 /* the contractor's pieces today: each its picture and its price; one sold is greyed out */
 .contractor-today { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: 0.5rem; }
-.contractor-piece { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.5rem 0.25rem; border: 0; border-radius: var(--r-card); background: var(--paper-2); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform 0.12s, box-shadow 0.12s, background 0.15s; }
+.contractor-piece { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.5rem 0.25rem; border: 0; border-radius: var(--r-card); background: var(--paper-2); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform var(--t-quick), box-shadow var(--t-quick), background var(--t-fast); }
 .contractor-piece:hover:not(:disabled), .contractor-piece:focus-visible { background: #fff1c9; }
 .contractor-piece:active:not(:disabled) { transform: translateY(0.125rem); box-shadow: 0 0.0625rem 0 var(--paper-3); }
 .contractor-piece:disabled { cursor: default; }

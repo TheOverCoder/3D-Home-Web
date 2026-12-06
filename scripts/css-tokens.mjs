@@ -5,6 +5,8 @@
 //   node scripts/css-tokens.mjs            what is written raw today, by kind, and what --write would change
 //   node scripts/css-tokens.mjs --write    puts the names in (only where a value is exactly a token's: nothing changes
 //                                          on the screen)
+//   node scripts/css-tokens.mjs --write --near 0.05   also moves a transition's time to the nearest step within 0.05 s
+//                                          (this one does change the pace: a round of its own)
 //   node scripts/css-tokens.mjs --same [ref]   the stylesheets with every token put back as its value are the ones of
 //                                          `ref` (HEAD): the proof that a round of naming changed nothing
 //
@@ -22,10 +24,13 @@ const TOKENS_FILE = 'src/styles.css'
 export const LOCAL_MOST = 7
 
 /** The kinds of token. `whole`: the declaration's whole value is the token's. `first-time`: in each comma part of a
- *  transition or an animation, the first time is how long it takes (the second is its delay, left as written). */
+ *  transition or an animation, the first time is how long it takes (the second is its delay, left as written). `only`:
+ *  the tokens of the prefix that are put in for an equal value (a card's corner that happens to be as round as another
+ *  thing's is not that thing's: only a shape with one meaning, the pill, goes in by itself). */
 export const KINDS = [
   { name: 'layers', prefix: '--z-', props: /^z-index$/, how: 'whole' },
-  { name: 'times', prefix: '--t-', props: /^(transition|transition-duration|animation|animation-duration)$/, how: 'first-time' },
+  { name: 'times', prefix: '--t-', props: /^(transition|transition-duration)$/, how: 'first-time' },
+  { name: 'corners', prefix: '--r-', props: /^border-radius$/, how: 'whole', only: ['--r-pill'] },
 ]
 
 /** Every .css file under a directory. */
@@ -42,7 +47,7 @@ export function tokensOf(css) {
   const out = Object.fromEntries(KINDS.map((k) => [k.name, new Map()]))
   if (!root) return out
   for (const m of root[1].replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    const kind = KINDS.find((k) => m[1].startsWith(k.prefix))
+    const kind = KINDS.find((k) => m[1].startsWith(k.prefix) && (!k.only || k.only.includes(m[1])))
     if (kind) out[kind.name].set(m[1], m[2].trim())
   }
   return out
@@ -70,7 +75,7 @@ function commaParts(value) {
 }
 
 /** A declaration's value with the tokens of `kind` put in where a value is exactly one's. */
-function named(kind, value, tokens) {
+function named(kind, value, tokens, near = 0) {
   const byValue = new Map([...tokens].map(([name, v]) => [kind.how === 'first-time' ? seconds(v) : v, name]))
   if (kind.how === 'whole') {
     const [, v, bang = ''] = value.match(/^(.*?)(\s*!important)?$/s)
@@ -87,7 +92,9 @@ function named(kind, value, tokens) {
         if (word.startsWith(`var(${kind.prefix}`)) done = true
         if (!TIME.test(word)) return word
         done = true
-        const name = byValue.get(seconds(word))
+        const t = seconds(word)
+        // (no token is exactly it: with `near`, the nearest step within that many seconds, the shorter of two as near)
+        const name = byValue.get(t) ?? [...byValue].filter(([v]) => Math.abs(v - t) <= near + 1e-9).sort((a, b) => Math.abs(a[0] - t) - Math.abs(b[0] - t) || a[0] - b[0])[0]?.[1]
         return name ? `var(${name})` : word
       })
     })
@@ -96,25 +103,38 @@ function named(kind, value, tokens) {
 
 const DECL = /(?<![\w-])([a-z-]+)(\s*:\s*)([^;{}]+)/g
 
-/** A stylesheet with every value a token names written by its name. */
-export function rewrite(css, tokens) {
-  return css.replace(DECL, (all, prop, colon, value) => {
-    const kind = KINDS.find((k) => k.props.test(prop))
-    if (!kind || !tokens[kind.name].size) return all
-    return prop + colon + named(kind, value, tokens[kind.name])
-  })
+/** A stylesheet with every value a token names written by its name. `near` (seconds, the times only): a time no token
+ *  names goes to the nearest step within it — a change of pace, small, but one: its own round, never mixed with naming. */
+export function rewrite(css, tokens, near = 0) {
+  // (a comment is left as written, and its words are no declaration: "it: no transition…" would swallow the next one)
+  return css
+    .split(/(\/\*[\s\S]*?\*\/)/)
+    .map((piece, i) =>
+      i % 2
+        ? piece
+        : piece.replace(DECL, (all, prop, colon, value) => {
+            const kind = KINDS.find((k) => k.props.test(prop))
+            if (!kind || !tokens[kind.name].size) return all
+            return prop + colon + named(kind, value, tokens[kind.name], near)
+          }),
+    )
+    .join('')
 }
 
 /** A stylesheet with every token of the kinds put back as its value, its comments and the tokens' own lines out: two
  *  that are the same here draw the same. */
 export function resolved(css, tokens) {
   const all = new Map(KINDS.flatMap((k) => [...tokens[k.name]]))
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*(--[\w-]+)\s*:[^;]+;[ \t]*\n?/gm, (line, name) => (all.has(name) ? '' : line))
-    .replace(/var\((--[\w-]+)\)/g, (ref, name) => all.get(name) ?? ref)
-    .replace(/[ \t]+$/gm, '')
-    .replace(/\n{2,}/g, '\n')
+  return (
+    css
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*(--[\w-]+)\s*:[^;]+;[ \t]*\n?/gm, (line, name) => (all.has(name) ? '' : line))
+      .replace(/var\((--[\w-]+)\)/g, (ref, name) => all.get(name) ?? ref)
+      // (a time is the same time in either unit)
+      .replace(/(?<![\w.-])(\d+\.?\d*|\.\d+)ms\b/g, (_, n) => `${parseFloat(n) / 1000}s`)
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{2,}/g, '\n')
+  )
 }
 
 /** The layer numbers of a stylesheet that are the screen's (over LOCAL_MOST) and have no name: [line, text]. */
@@ -139,7 +159,11 @@ export function report(files) {
       const values =
         kind.how === 'whole'
           ? [m[3].trim()]
-          : commaParts(m[3]).map((p) => p.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '').match(/(?:^|\s)(var\(--t-[\w-]+\)|-?(?:\d+\.?\d*|\.\d+)m?s)(?=\s|$)/)?.[1] ?? '')
+          : commaParts(m[3]).map((p) => {
+              // (the first time outside brackets, or the token standing for it)
+              for (const [word] of p.matchAll(/[\w-]*\([^()]*(?:\([^()]*\)[^()]*)*\)|[^\s()]+/g)) if (word.startsWith(`var(${kind.prefix}`) || TIME.test(word)) return word
+              return ''
+            })
       for (const v of values) {
         if (!v) continue
         if (v.startsWith(`var(${kind.prefix}`)) row.named++
@@ -155,10 +179,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const tokens = tokensOf(readFileSync(join(ROOT, TOKENS_FILE), 'utf8'))
   const arg = process.argv[2]
   if (arg === '--write') {
+    const near = process.argv[3] === '--near' ? Number(process.argv[4]) : 0
     let changed = 0
     for (const f of files) {
       const before = readFileSync(f, 'utf8')
-      const after = rewrite(before, tokens)
+      const after = rewrite(before, tokens, near)
       if (after !== before) {
         writeFileSync(f, after)
         changed++

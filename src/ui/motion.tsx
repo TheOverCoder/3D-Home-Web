@@ -1,5 +1,6 @@
 import { LazyMotion, MotionConfig, animate, m, useMotionValue, useTransform, type AnimationPlaybackControls, type Transition, type Variants } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
+import { DUR, EASE } from './motionTokens'
 import { lessMotion, useLessMotion } from './still'
 
 // The interface's motion: Motion for React (motion.dev) — springs, gestures (a press, a drag, a swipe), elements coming
@@ -34,12 +35,8 @@ export const SPRING = {
   soft: { type: 'spring', stiffness: 220, damping: 20 },
 } satisfies Record<string, Transition>
 
-/** The game's curves (the same as the CSS tokens --ease-pop and --ease-sheet). */
-export const EASE = {
-  out: [0.22, 1, 0.36, 1],
-  pop: [0.34, 1.56, 0.64, 1],
-  sheet: [0.05, 0.7, 0.1, 1],
-} as const
+// (the times a fade takes and the game's curves: ./motionTokens.ts, the stylesheet's own)
+export { DUR, EASE }
 
 // The micro-interactions (the designer's checklist, .claude/agents/ui-designer.md): every one quick, never in the way of
 // the next press, and nothing for whoever wants less motion (MotionConfig, above; the CSS ones in src/styles.css stop
@@ -65,7 +62,7 @@ export const STAGGER: Variants = { show: { transition: { delayChildren: 0.06, st
 export const POP: Variants = {
   hidden: { opacity: 0, scale: 0.6 },
   show: { opacity: 1, scale: 1, transition: SPRING.pop },
-  out: { opacity: 0, scale: 0.8, transition: { duration: 0.12 } },
+  out: { opacity: 0, scale: 0.8, transition: { duration: DUR.quick } },
 }
 /** It worked: a little pop, bigger and home (played by `did(el)`). */
 export const DID = { keyframes: { scale: [1, 1.14, 1] }, options: { duration: 0.32, ease: EASE.out } } as const
@@ -136,7 +133,7 @@ const away = (mode: SheetMode) => (mode === 'right' ? { x: '104%', y: 0, opacity
 export const SHEET: Variants = {
   hidden: away,
   show: { x: 0, y: 0, opacity: 1, transition: SPRING.sheet },
-  out: (mode: SheetMode) => ({ ...away(mode), transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }),
+  out: (mode: SheetMode) => ({ ...away(mode), transition: { duration: DUR.base, ease: [0.4, 0, 1, 1] } }),
 }
 /** Whether a finger's swipe of a sheet (down upright, right sideways) went far enough or fast enough to close it;
  *  short of it, the sheet springs back. */

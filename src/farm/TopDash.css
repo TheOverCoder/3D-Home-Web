@@ -78,7 +78,7 @@
 /* gift boxes reached and not opened (src/farm/gifts.ts): the road glows, and how many in a sun pill at its end */
 .top-dash .top-road.ready.farm-chip-item { padding-inline-end: 0.375rem; border-color: var(--sun); color: #fff; box-shadow: 0 0.1875rem 0.75rem rgba(20, 12, 6, 0.32), 0 0 0.875rem 0.0625rem color-mix(in srgb, var(--sun) 55%, transparent); }
 .top-road.ready .top-road-togo { color: #ffe08a; }
-.top-road-gifts { display: inline-flex; align-items: center; gap: 0.0625rem; flex: none; height: 2rem; padding: 0 0.5625rem 0 0.125rem; border-radius: 62.4375rem; background: var(--sun); color: var(--ink); font: 900 0.9375rem/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: inset 0 -0.125rem 0 var(--sun-lip); }
+.top-road-gifts { display: inline-flex; align-items: center; gap: 0.0625rem; flex: none; height: 2rem; padding: 0 0.5625rem 0 0.125rem; border-radius: var(--r-pill); background: var(--sun); color: var(--ink); font: 900 0.9375rem/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: inset 0 -0.125rem 0 var(--sun-lip); }
 .top-dash .top-road .top-road-gifts .xp-gift { width: 1.75rem; height: 1.75rem; margin: 0; }
 
 /* the band under it: the compass's hole between two wings of gauges */
@@ -121,7 +121,7 @@
   overflow: visible;
   box-shadow: 0 0.1875rem 0.625rem rgba(20, 12, 6, 0.3);
   /* Motion presses and shakes it: no CSS transition fighting it over its transform (src/styles.css gives chips one) */
-  transition: filter 0.15s;
+  transition: filter var(--t-fast);
 }
 .top-dash .top-gauge.farm-chip-item:active { transform: none; }
 .top-dash .top-gauge.farm-chip-item > img { position: relative; width: 1.875rem; height: 1.875rem; margin: 0; filter: drop-shadow(0 0.0625rem 0.0625rem rgba(0, 0, 0, 0.35)); }
@@ -131,9 +131,9 @@
 .top-gauge.full .top-tank { background: linear-gradient(to top, var(--berry-lip), var(--berry)); }
 .top-dash .top-gauge.farm-chip-item.good { border-color: color-mix(in srgb, var(--leaf) 80%, #fff); }
 .top-gauge.quiet { opacity: 0.72; }
-.top-count { position: absolute; right: -0.4375rem; bottom: -0.4375rem; min-width: 1.3125rem; height: 1.3125rem; padding: 0 0.3125rem; border-radius: 62.4375rem; background: var(--paper); color: var(--ink); font: 900 0.8125rem/1.3125rem var(--font-text); text-align: center; box-shadow: 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.35); }
+.top-count { position: absolute; right: -0.4375rem; bottom: -0.4375rem; min-width: 1.3125rem; height: 1.3125rem; padding: 0 0.3125rem; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font: 900 0.8125rem/1.3125rem var(--font-text); text-align: center; box-shadow: 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.35); }
 .top-gauge.good .top-count { background: var(--leaf); color: #fff; }
-.top-flag { position: absolute; left: 50%; bottom: -0.5625rem; translate: -50% 0; padding: 0 0.3125rem; border-radius: 62.4375rem; background: var(--berry); color: #fff; font: 900 0.8125rem/1.0625rem var(--font-text); box-shadow: 0 0 0 0.09375rem #fff; }
+.top-flag { position: absolute; left: 50%; bottom: -0.5625rem; translate: -50% 0; padding: 0 0.3125rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 900 0.8125rem/1.0625rem var(--font-text); box-shadow: 0 0 0 0.09375rem #fff; }
 
 /* sideways and on a computer (TopDash.tsx sets data-lay): one row — the coins, the road, the band, the menu's place —
    where the compass keeps room enough between the wings; on a narrower screen two rows, the wings lying down */

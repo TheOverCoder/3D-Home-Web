@@ -43,6 +43,8 @@
   --font-text: 'Nunito Variable', 'Nunito', 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
   --r-sheet: 1.75rem;
   --r-card: 1.25rem;
+  /* (a pill: both ends round whatever its height) */
+  --r-pill: 62.4375rem;
   /* the sheets (src/ui/PanelSheet.tsx; the wardrobe; the lab's frames): how tall one may stand upright, how wide one is
      sideways, its head's picture, and its title upright and sideways */
   --sheet-max-up: 92dvh;
@@ -56,9 +58,25 @@
   --shadow-sheet: 0 0.25rem 0 var(--edge-soft), 0 1.5rem 3.75rem rgba(40, 24, 10, 0.38);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-sheet: cubic-bezier(0.05, 0.7, 0.1, 1);
-  /* a press: down quick under the finger, back up on the springy curve (src/ui/motion.tsx: SINK, PRESS) */
+  /* How long a change of state takes (a transition), shortest first: every transition takes one of these by its name,
+     never a time of its own (src/styles.tokens.test.ts; `node scripts/css-tokens.mjs --write` puts the names in), and
+     Motion's fades take the same ones (DUR in src/ui/motion.tsx, held equal there). A change of pace is made here, for
+     the whole interface at once. What a @keyframes plays keeps its own time beside it: that is choreography.
+     press and release: down quick under the finger, back up on the springy curve (SINK, PRESS in motion.tsx) */
   --t-press: 0.06s;
+  /* a shadow or an edge that answers a touch */
+  --t-quick: 0.1s;
+  /* a small change of state: a tint, a fill, a glow (the usual one) */
+  --t-fast: 0.15s;
+  /* a change that moves or fades */
+  --t-base: 0.2s;
   --t-release: 0.26s;
+  /* a part comes or goes */
+  --t-slow: 0.3s;
+  /* a surface comes or goes */
+  --t-slower: 0.4s;
+  /* a slow fade */
+  --t-long: 0.6s;
   /* The screen's layers, bottom to top: what lies over what. Whatever is placed over the game takes one by its name,
      never a number of its own (src/styles.tokens.test.ts; `node scripts/css-tokens.mjs --write` puts the names in): a
      new layer is a row here, between its neighbours. Inside a thing its own parts keep small numbers (up to 7). Set
@@ -146,7 +164,7 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
   min-height: 3.25rem;
   padding: 0 1.5rem;
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: var(--b);
   color: var(--b-ink);
   font: 600 1.125rem/1.1 var(--font-display);
@@ -154,7 +172,7 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
   box-shadow: 0 0.25rem 0 var(--b-lip), 0 0.5rem 1rem rgba(40, 24, 10, 0.2);
   /* micro-interactions: it springs back up from a press; its focus ring closes in round it (from 6 px off to 2) */
   outline-offset: 0.375rem;
-  transition: transform var(--t-release) var(--ease-pop), box-shadow var(--t-release) var(--ease-pop), filter 0.15s, outline-offset 0.18s var(--ease-sheet);
+  transition: transform var(--t-release) var(--ease-pop), box-shadow var(--t-release) var(--ease-pop), filter var(--t-fast), outline-offset var(--t-base) var(--ease-sheet);
 }
 .primary { width: 100%; }
 .primary:hover:not(:disabled),
@@ -217,7 +235,7 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
   align-items: center;
   gap: 0.25rem;
   padding: 0.125rem 0.5625rem 0.125rem 0.375rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: #fff;
   color: var(--ink-2);
   font: 800 0.84375rem/1.5 var(--font-text);
@@ -267,11 +285,11 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
 /* a light that crosses a thing (Motion's SHIMMER moves it; its parent clips it) */
 .shine { position: absolute; z-index: -1; top: -20%; bottom: -20%; left: 0; width: 38%; background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--sun) 35%, transparent), transparent); transform: translateX(-140%); pointer-events: none; }
 /* a chip you tap (an animal, an upgrade): white on its lip, a finger's height; .on the sun's ring */
-.chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.1875rem 0.75rem 0.1875rem 0.1875rem; border: 0; border-radius: 62.4375rem; background: #fff; color: var(--ink); font: 700 0.9375rem/1 var(--font-text); box-shadow: 0 0.1875rem 0 var(--paper-3), 0 0 0 0.09375rem var(--edge-soft); }
+.chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.1875rem 0.75rem 0.1875rem 0.1875rem; border: 0; border-radius: var(--r-pill); background: #fff; color: var(--ink); font: 700 0.9375rem/1 var(--font-text); box-shadow: 0 0.1875rem 0 var(--paper-3), 0 0 0 0.09375rem var(--edge-soft); }
 .chip.on { box-shadow: 0 0.1875rem 0 var(--sun-lip), 0 0 0 0.15625rem var(--sun); }
 .chip[aria-disabled='true'] { background: var(--paper-2); box-shadow: none; cursor: default; }
 /* how many, on a picture's corner or after a name: the dark round badge (.item-pic's, bolder) */
-.count { min-width: 1.5rem; height: 1.5rem; padding: 0 0.375rem; display: inline-grid; place-items: center; border-radius: 62.4375rem; background: rgba(59, 42, 30, 0.82); color: #fff; font: 800 0.875rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.count { min-width: 1.5rem; height: 1.5rem; padding: 0 0.375rem; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(59, 42, 30, 0.82); color: #fff; font: 800 0.875rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .count.none { background: var(--paper-3); color: var(--ink-2); }
 /* a heading inside a sheet: its picture and a few words */
 .sheet-heading { display: flex; align-items: center; gap: 0.375rem; margin: 0.375rem 0.125rem -0.125rem; font: 600 1.125rem/1 var(--font-display); color: var(--ink); }
@@ -344,7 +362,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   min-height: 3rem;
   padding: 0.375rem 1.125rem 0.375rem 0.625rem;
   border: 0.125rem solid var(--night-line);
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: var(--night);
   color: #fff;
   font: 600 1.0625rem/1.2 var(--font-display);
@@ -413,7 +431,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   max-width: calc(100vw - 2rem);
   padding: 0.3125rem 1.25rem 0.3125rem 0.375rem;
   border: 0.1875rem solid #fff;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: var(--paper);
   color: var(--ink);
   font: 600 1.0625rem/1.2 var(--font-display);
@@ -509,7 +527,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   z-index: var(--z-place);
   max-width: calc(100vw - 2rem);
   padding: 0.5rem 1rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: rgba(10, 12, 16, 0.5);
   backdrop-filter: blur(0.5rem);
   color: rgba(255, 255, 255, 0.82);
@@ -561,7 +579,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   background: var(--night);
   color: #fff;
   box-shadow: 0 0.25rem 0.75rem rgba(20, 12, 6, 0.3);
-  transition: transform 0.25s var(--ease-pop), background 0.2s;
+  transition: transform var(--t-release) var(--ease-pop), background var(--t-base);
 }
 .gear svg { width: 1.5rem; height: 1.5rem; }
 .gear:hover { transform: rotate(30deg); }
@@ -588,14 +606,14 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .row-label { font: 600 1rem/1.25 var(--font-display); }
 .row-hint { font-size: 0.8125rem; color: var(--ink-2); }
 
-.segmented { display: inline-flex; padding: 0.1875rem; border-radius: 62.4375rem; background: var(--paper-3); }
-.segmented button { min-height: 2.375rem; padding: 0 0.875rem; border: 0; border-radius: 62.4375rem; background: transparent; color: var(--ink-2); font: 600 0.90625rem var(--font-display); white-space: nowrap; }
+.segmented { display: inline-flex; padding: 0.1875rem; border-radius: var(--r-pill); background: var(--paper-3); }
+.segmented button { min-height: 2.375rem; padding: 0 0.875rem; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: 600 0.90625rem var(--font-display); white-space: nowrap; }
 .segmented button.on { background: #fff; color: var(--ink); box-shadow: 0 0.125rem 0 var(--paper-3); animation: chosen 0.3s var(--ease-pop); }
-.segmented button { transition: transform var(--t-release) var(--ease-pop), background 0.15s, color 0.15s; }
+.segmented button { transition: transform var(--t-release) var(--ease-pop), background var(--t-fast), color var(--t-fast); }
 .segmented button:active { transform: scale(0.95); transition-duration: var(--t-press); }
 
-.switch { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border: 0; border-radius: 62.4375rem; background: var(--paper-3); box-shadow: inset 0 0.125rem 0 rgba(60, 35, 10, 0.12); transition: background 0.2s; }
-.switch::after { content: ''; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; box-shadow: 0 0.125rem 0 rgba(60, 35, 10, 0.2); transition: transform 0.25s var(--ease-pop), width 0.18s var(--ease-pop); }
+.switch { position: relative; flex: none; width: 3.25rem; height: 1.875rem; border: 0; border-radius: var(--r-pill); background: var(--paper-3); box-shadow: inset 0 0.125rem 0 rgba(60, 35, 10, 0.12); transition: background var(--t-base); }
+.switch::after { content: ''; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; box-shadow: 0 0.125rem 0 rgba(60, 35, 10, 0.2); transition: transform var(--t-release) var(--ease-pop), width var(--t-base) var(--ease-pop); }
 .switch.on { background: var(--leaf); }
 .switch.on::after { transform: translateX(1.375rem); }
 /* held: the knob stretches towards where it will go (and back from where it is), as a finger squashes it */
@@ -610,26 +628,26 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .drawer-body footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 0.625rem; padding-top: 0.375rem; }
 .ghost { min-height: 2.75rem; padding: 0 0.375rem; border: 0; background: transparent; color: var(--ink-2); font: 600 0.9375rem var(--font-display); text-decoration: underline; text-underline-offset: 0.1875rem; }
 .ghost:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
-.ghost { transition: opacity 0.15s; }
+.ghost { transition: opacity var(--t-fast); }
 .ghost:active:not(:disabled) { opacity: 0.6; }
 .primary.small { width: auto; min-height: 2.75rem; padding: 0 1.125rem; font-size: 1rem; }
 
 /* ───────── the curtain: the screen dark while the map changes (a drive, another farm loaded) ───────── */
-.curtain { position: fixed; inset: 0; z-index: var(--z-curtain); background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 400ms ease; }
+.curtain { position: fixed; inset: 0; z-index: var(--z-curtain); background: var(--bg); opacity: 0; pointer-events: none; transition: opacity var(--t-slower) ease; }
 .curtain.down { opacity: 1; pointer-events: auto; }
 /* the drive's film (src/film, in the game's canvas under it): the curtain gives way to it; its own veil fades the
    picture in and out, thin letterbox bars, Skip; a tap anywhere skips. The rest of the interface is hidden meanwhile. */
 .drive-film { position: fixed; inset: 0; z-index: var(--z-film); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
   --bar-top: max(5vh, calc(env(safe-area-inset-top, 0rem) + 0.25rem)); --bar-bottom: max(5vh, calc(env(safe-area-inset-bottom, 0rem) + 0.25rem)); }
 .drive-film::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(8, 10, 14, 0.38) 100%); }
-.drive-film-veil { position: absolute; inset: 0; background: var(--bg); opacity: 1; transition: opacity 400ms ease; }
+.drive-film-veil { position: absolute; inset: 0; background: var(--bg); opacity: 1; transition: opacity var(--t-slower) ease; }
 .drive-film.lifted .drive-film-veil { opacity: 0; }
-.drive-film-bars i { position: absolute; left: 0; right: 0; background: #000; transition: transform 0.6s var(--ease-sheet); }
+.drive-film-bars i { position: absolute; left: 0; right: 0; background: #000; transition: transform var(--t-long) var(--ease-sheet); }
 .drive-film-bars i:first-child { top: 0; height: var(--bar-top); }
 .drive-film-bars i:last-child { bottom: 0; height: var(--bar-bottom); }
 .drive-film:not(.lifted) .drive-film-bars i:first-child { transform: translateY(-100%); }
 .drive-film:not(.lifted) .drive-film-bars i:last-child { transform: translateY(100%); }
-.drive-film-skip { position: absolute; top: calc(var(--bar-top) + 0.625rem); right: calc(env(safe-area-inset-right, 0rem) + 0.75rem); gap: 0.375rem; opacity: 0.92; box-shadow: 0 0.125rem 0 var(--paper-3), 0 0.375rem 1rem rgba(0, 0, 0, 0.35); transition: opacity 0.3s; }
+.drive-film-skip { position: absolute; top: calc(var(--bar-top) + 0.625rem); right: calc(env(safe-area-inset-right, 0rem) + 0.75rem); gap: 0.375rem; opacity: 0.92; box-shadow: 0 0.125rem 0 var(--paper-3), 0 0.375rem 1rem rgba(0, 0, 0, 0.35); transition: opacity var(--t-slow); }
 .drive-film:not(.lifted) .drive-film-skip { opacity: 0; }
 .drive-film.still .drive-film-bars i { transition: none; }
 :where(:root[data-motion='less']) { .drive-film-bars i { transition: none; } }
@@ -711,7 +729,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   bottom: -0.5625rem;
   transform: translateX(-50%);
   padding: 0.125rem 0.625rem 0.1875rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: #151a22;
   color: #fff;
   border: 0.09375rem solid rgba(255, 255, 255, 0.9);
@@ -759,9 +777,9 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   background: radial-gradient(circle, rgba(12, 15, 21, 0.08) 0 50%, rgba(12, 15, 21, 0.34));
   box-shadow: inset 0 0 0 var(--run) rgba(255, 255, 255, 0.16), 0 0 0 0.09375rem rgba(255, 255, 255, 0.65), 0 0.25rem 1.125rem rgba(0, 0, 0, 0.28);
   pointer-events: none;
-  transition: opacity 0.2s, box-shadow 0.15s;
+  transition: opacity var(--t-base), box-shadow var(--t-fast);
 }
-.stick-base[data-state='rest'] { opacity: 0.75; transition: transform 0.22s var(--ease-pop), opacity 0.2s, box-shadow 0.15s; }
+.stick-base[data-state='rest'] { opacity: 0.75; transition: transform var(--t-base) var(--ease-pop), opacity var(--t-base), box-shadow var(--t-fast); }
 .stick-base[data-state='run'] { box-shadow: inset 0 0 0 var(--run) color-mix(in srgb, var(--sun) 65%, transparent), 0 0 0 0.125rem var(--sun), 0 0.25rem 1.125rem rgba(0, 0, 0, 0.28); }
 .stick-knob {
   position: absolute;
@@ -773,11 +791,11 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 0 0 0.125rem #fff, 0 0.1875rem 0.625rem rgba(0, 0, 0, 0.35);
-  transition: background 0.15s;
+  transition: background var(--t-fast);
 }
-.stick-base[data-state='rest'] .stick-knob { transition: transform 0.2s var(--ease-pop), background 0.15s; }
+.stick-base[data-state='rest'] .stick-knob { transition: transform var(--t-base) var(--ease-pop), background var(--t-fast); }
 .stick-base[data-state='run'] .stick-knob { background: var(--sun); }
-.stick-runner { width: 60%; height: 60%; opacity: 0; transition: opacity 0.12s; }
+.stick-runner { width: 60%; height: 60%; opacity: 0; transition: opacity var(--t-quick); }
 .stick-base[data-state='run'] .stick-runner { opacity: 1; }
 /* the row of round buttons over the stick: look where you walk, walk on by yourself, turn round (on: sun-yellow) */
 .stick-tool {
@@ -797,7 +815,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.08s ease-out, background 0.15s;
+  transition: transform var(--t-press) ease-out, background var(--t-fast);
 }
 .stick-tool svg { width: 1.375rem; height: 1.375rem; }
 .stick-tool:active { transform: scale(0.9); }
@@ -882,14 +900,14 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   .farm-chip-item.day { padding-inline-end: 0.25rem; }
   .farm-chip-item.day b { display: none; }
 }
-.farm-chip:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem; border-radius: 62.4375rem; }
+.farm-chip:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem; border-radius: var(--r-pill); }
 .farm-chip-item {
   display: inline-flex;
   align-items: center;
   gap: 0.3125rem;
   min-height: 2.25rem;
   padding: 0.125rem 0.75rem 0.125rem 0.25rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: var(--night);
   border: 0.125rem solid var(--night-line);
   color: #fff;
@@ -912,7 +930,7 @@ button.farm-chip-item { position: relative; cursor: pointer; -webkit-tap-highlig
 button.farm-chip-item::after { content: ''; position: absolute; inset: -0.25rem -0.125rem; }
 /* the tanks: 44 px with a 2 px border, so 4 px out of the box inside it to reach 48 */
 .top-dash .top-gauge.farm-chip-item::after { inset: -0.25rem; }
-button.farm-chip-item { transition: transform var(--t-release) var(--ease-pop), filter 0.15s; }
+button.farm-chip-item { transition: transform var(--t-release) var(--ease-pop), filter var(--t-fast); }
 @media (hover: hover) and (pointer: fine) {
   button.farm-chip-item:hover { filter: brightness(1.15); }
 }
@@ -961,7 +979,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-panel .close { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--paper-2); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--paper-3); }
 .farm-panel .close svg { width: 1.375rem; height: 1.375rem; }
 .farm-panel .close { transition: transform var(--t-release) var(--ease-pop), box-shadow var(--t-release) var(--ease-pop); }
-.farm-panel .close svg { transition: rotate 0.25s var(--ease-pop); }
+.farm-panel .close svg { transition: rotate var(--t-release) var(--ease-pop); }
 @media (hover: hover) and (pointer: fine) {
   .farm-panel .close:hover svg { rotate: 90deg; }
 }
@@ -987,7 +1005,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   color: var(--ink);
   box-shadow: 0 0.25rem 0 var(--paper-3);
   text-align: center;
-  transition: transform var(--t-release) var(--ease-pop), box-shadow var(--t-release) var(--ease-pop), background 0.15s;
+  transition: transform var(--t-release) var(--ease-pop), box-shadow var(--t-release) var(--ease-pop), background var(--t-fast);
 }
 .farm-card:hover:not(:disabled), .farm-card:focus-visible { background: #fff1c9; }
 @media (hover: hover) and (pointer: fine) {
@@ -1039,7 +1057,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-buyer-body > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .farm-buyer-actions { display: flex; flex: none; align-items: center; gap: 0.375rem; }
 .farm-buyer-actions .btn.leaf { min-width: 4.75rem; }
-.farm-tag { padding: 0.125rem 0.5rem; border-radius: 62.4375rem; font: 800 0.8125rem/1.5 var(--font-text); white-space: nowrap; }
+.farm-tag { padding: 0.125rem 0.5rem; border-radius: var(--r-pill); font: 800 0.8125rem/1.5 var(--font-text); white-space: nowrap; }
 .farm-tag.generous { background: #dff3d8; color: #24622f; }
 .farm-tag.fair { background: #fff; color: var(--ink-2); }
 .farm-tag.low { background: #fde1da; color: #9a2c1c; }
@@ -1089,7 +1107,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-shop-item .btn { min-width: 5.25rem; }
 
 .farm-confirm { display: flex; gap: 0.625rem; justify-content: flex-end; margin-top: 1rem; }
-.farm-confirm .farm-buy { min-width: 9.375rem; transition: opacity 0.2s, transform 0.1s, box-shadow 0.1s; }
+.farm-confirm .farm-buy { min-width: 9.375rem; transition: opacity var(--t-base), transform var(--t-quick), box-shadow var(--t-quick); }
 .farm-confirm .farm-buy.arming { opacity: 0.55; }
 /* a premium ladder's card (a remote): ringed in velvet and the sun, its chip and its Buy velvet */
 .ladder-card.premium .farm-panel { box-shadow: 0 0 0 0.1875rem var(--velvet), 0 0 0 0.3125rem var(--sun), var(--shadow-sheet); }
@@ -1146,7 +1164,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .mp-ring-fill { stroke: var(--sun-lip); }
 .mp-ring-ghost { stroke: var(--sun); opacity: 0.75; }
 /* the sheet's line: what a press did, or why it did nothing */
-.mp-note { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; margin: 0; padding: 0.375rem 0.875rem; border-radius: 62.4375rem; font: 700 0.9375rem/1.2 var(--font-text); color: var(--ink-2); text-align: center; }
+.mp-note { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; margin: 0; padding: 0.375rem 0.875rem; border-radius: var(--r-pill); font: 700 0.9375rem/1.2 var(--font-text); color: var(--ink-2); text-align: center; }
 .mp-note .art { width: 1.875rem; height: 1.875rem; }
 .mp-note svg { width: 1.125rem; height: 1.125rem; flex: none; }
 .mp-note.calm { background: #fff; color: var(--ink); box-shadow: 0 0.125rem 0 var(--paper-3); }
@@ -1200,7 +1218,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1.125rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   box-shadow: 0 0.375rem 1.25rem rgba(0, 0, 0, 0.35);
 }
 .edit-done kbd { font-size: 0.8125rem; opacity: 0.7; }
@@ -1282,7 +1300,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   padding: 0 0.375rem;
   display: grid;
   place-items: center;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: rgba(59, 42, 30, 0.72);
   color: #fff;
   font: 800 0.8125rem/1 var(--font-text);
@@ -1316,9 +1334,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 /* a panel opened from afar: a dark pill over its sheet with the way back, and "Remote" (sideways beside its head) */
 .remote-tag { position: fixed; z-index: var(--z-fly); display: flex; align-items: center; gap: 0.375rem; translate: -50% 0; filter: drop-shadow(0 0.25rem 0.5rem rgba(20, 12, 6, 0.4)); }
 .remote-tag.wide { translate: none; flex-direction: column; align-items: flex-end; }
-.remote-back { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.875rem 0 0.5rem; border: 0; border-radius: 62.4375rem; background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 0.09375rem color-mix(in srgb, var(--paper) 30%, transparent); font: 600 1rem/1 var(--font-display); }
+.remote-back { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.875rem 0 0.5rem; border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 0.09375rem color-mix(in srgb, var(--paper) 30%, transparent); font: 600 1rem/1 var(--font-display); }
 .remote-back svg { width: 1.125rem; height: 1.125rem; }
-.remote-word { display: inline-flex; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0 0.75rem 0 0.5625rem; border-radius: 62.4375rem; font: 700 0.875rem/1 var(--font-text); letter-spacing: 0.02em; }
+.remote-word { display: inline-flex; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0 0.75rem 0 0.5625rem; border-radius: var(--r-pill); font: 700 0.875rem/1 var(--font-text); letter-spacing: 0.02em; }
 .remote-word svg { width: 1.0625rem; height: 1.0625rem; color: var(--sun); }
 :where(:root:not([data-motion='less'])) {
   .remote-cast { animation: remote-cast 1.6s ease-out 0.4s 2; }
@@ -1388,4 +1406,4 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 }
 
 /* `?fps`: the frames a second drawn (src/scene/frameRate.ts), small at the bottom middle, over everything, untouchable */
-.fps-meter { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 0.25rem); z-index: var(--z-card); transform: translateX(-50%); padding: 0.125rem 0.5rem; border-radius: 62.4375rem; background: rgba(30, 20, 10, 0.7); color: #fff; font: 700 0.8125rem/1.4 var(--font-text); pointer-events: none; }
+.fps-meter { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 0.25rem); z-index: var(--z-card); transform: translateX(-50%); padding: 0.125rem 0.5rem; border-radius: var(--r-pill); background: rgba(30, 20, 10, 0.7); color: #fff; font: 700 0.8125rem/1.4 var(--font-text); pointer-events: none; }

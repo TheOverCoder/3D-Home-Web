@@ -4,7 +4,7 @@
    the road under them. Every rule under .daily-card. */
 .daily-card .dg-body { display: grid; grid-template-areas: 'stage' 'road' 'act'; gap: 0.75rem; }
 /* Motion presses these (SINK): no CSS transition fighting it over their transform */
-.daily-card .btn { transition: box-shadow 0.1s ease-out, filter 0.15s, outline-offset 0.18s var(--ease-sheet); }
+.daily-card .btn { transition: box-shadow var(--t-quick) ease-out, filter var(--t-fast), outline-offset var(--t-base) var(--ease-sheet); }
 .daily-card .btn:active:not(:disabled) { transform: none; }
 
 /* the days played ("Day 23"), a chip in the sheet's head */
@@ -15,7 +15,7 @@
   gap: 0.125rem;
   height: 2.375rem;
   padding: 0 0.75rem 0 0.25rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: linear-gradient(to bottom, color-mix(in srgb, var(--sun) 45%, #fff), var(--sun) 70%);
   box-shadow: 0 0.1875rem 0 var(--sun-lip), inset 0 0 0 0.125rem rgba(255, 255, 255, 0.55);
   color: var(--ink);
@@ -97,7 +97,7 @@
   .daily-card .dg-sparkles.right { animation-delay: 0.9s; }
 }
 @keyframes daily-twinkle { 50% { scale: 0.74; opacity: 0.65; } }
-.daily-card .open .dg-sparkles { opacity: 0; transition: opacity 0.2s; }
+.daily-card .open .dg-sparkles { opacity: 0; transition: opacity var(--t-base); }
 
 /* the tag on the lid: what is inside today. It hangs on a string from the bow and sways. */
 .daily-card .dg-tag {
@@ -148,7 +148,7 @@
   right: -1rem;
   bottom: -0.5rem;
   padding: 0.0625rem 0.5rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: #fff;
   font: 900 1.0625rem/1.3 var(--font-text);
@@ -208,13 +208,13 @@
 
 /* the week's road: seven stops on a line (the stops' middles 27 px down their row) */
 .daily-card .dg-road { grid-area: road; position: relative; z-index: 3; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.daily-card .dg-line-track { position: absolute; z-index: 0; top: 1.4375rem; left: calc(100% / 14); right: calc(100% / 14); height: 0.5rem; border-radius: 62.4375rem; background: var(--paper-3); box-shadow: inset 0 0.125rem 0.125rem rgba(110, 84, 64, 0.18); overflow: hidden; }
-.daily-card .dg-line-fill { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: 62.4375rem; background: linear-gradient(to bottom, color-mix(in srgb, var(--leaf) 60%, #fff), var(--leaf) 60%); }
-.daily-card .dg-line-next { position: absolute; inset: 0 auto 0 0; border-radius: 62.4375rem; background: repeating-linear-gradient(-45deg, var(--sun) 0 0.3125rem, color-mix(in srgb, var(--sun) 35%, #fff) 0.3125rem 0.625rem); }
+.daily-card .dg-line-track { position: absolute; z-index: 0; top: 1.4375rem; left: calc(100% / 14); right: calc(100% / 14); height: 0.5rem; border-radius: var(--r-pill); background: var(--paper-3); box-shadow: inset 0 0.125rem 0.125rem rgba(110, 84, 64, 0.18); overflow: hidden; }
+.daily-card .dg-line-fill { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: var(--r-pill); background: linear-gradient(to bottom, color-mix(in srgb, var(--leaf) 60%, #fff), var(--leaf) 60%); }
+.daily-card .dg-line-next { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-pill); background: repeating-linear-gradient(-45deg, var(--sun) 0 0.3125rem, color-mix(in srgb, var(--sun) 35%, #fff) 0.3125rem 0.625rem); }
 .daily-card .dg-stop { position: relative; z-index: 1; display: grid; justify-items: stretch; min-width: 0; }
 .daily-card .dg-stop-btn { display: grid; grid-template-rows: 3.375rem auto; justify-items: center; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0; padding: 0 0 0.125rem; border: 0; border-radius: 0.875rem; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
 .daily-card .dg-stop-btn:focus-visible { outline-offset: -0.125rem; }
-.daily-card .dg-disc { position: relative; display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; background: var(--paper-2); box-shadow: 0 0 0 0.125rem #fff, 0 0.125rem 0 var(--paper-3); transition: scale 0.2s var(--ease-pop); }
+.daily-card .dg-disc { position: relative; display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; background: var(--paper-2); box-shadow: 0 0 0 0.125rem #fff, 0 0.125rem 0 var(--paper-3); transition: scale var(--t-base) var(--ease-pop); }
 .daily-card .dg-stop-btn:active .dg-disc,
 .daily-card .dg-stop-btn[aria-expanded='true'] .dg-disc { scale: 1.1; }
 .daily-card .dg-disc-in { grid-area: 1 / 1; display: grid; place-items: center; }
@@ -250,7 +250,7 @@
 .daily-card .dg-peek.big { background: var(--sun); }
 .daily-card .dg-day { margin-top: -0.125rem; font: 800 0.8125rem/1.25 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .daily-card .past .dg-day { color: var(--leaf-lip); }
-.daily-card .today .dg-day { padding: 0 0.4375rem; border-radius: 62.4375rem; background: var(--berry); color: #fff; font: 600 0.8125rem/1.4 var(--font-display); }
+.daily-card .today .dg-day { padding: 0 0.4375rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 600 0.8125rem/1.4 var(--font-display); }
 /* a stop touched: its words in a bubble over it (kept inside the road at its two ends) */
 .daily-card .dg-bubble {
   position: absolute;
@@ -312,7 +312,7 @@
 }
 
 /* the welcome-back gift on the stage, beside today's box: a wave and its coins */
-.daily-card .dg-back { position: absolute; z-index: 2; left: 0.625rem; bottom: 0.625rem; display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.1875rem 0.625rem 0.1875rem 0.25rem; border-radius: 62.4375rem; background: #fff; color: var(--ink); box-shadow: 0 0.1875rem 0 var(--sun-lip), 0 0 0 0.125rem var(--sun); }
+.daily-card .dg-back { position: absolute; z-index: 2; left: 0.625rem; bottom: 0.625rem; display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.1875rem 0.625rem 0.1875rem 0.25rem; border-radius: var(--r-pill); background: #fff; color: var(--ink); box-shadow: 0 0.1875rem 0 var(--sun-lip), 0 0 0 0.125rem var(--sun); }
 .daily-card .dg-back .art { width: 1.875rem; height: 1.875rem; margin: -0.375rem 0; }
 .daily-card .dg-back img:not(.art) { width: 1.25rem; height: 1.25rem; }
 .daily-card .dg-back b { font: 900 0.9375rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
