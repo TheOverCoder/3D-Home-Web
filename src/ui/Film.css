@@ -1,9 +1,9 @@
 /* A film's overlay (./Film.tsx): the letterbox, the lines, the effects, Sound and Skip, the end card. The bars are thin
    and cover the notch and the home bar; nothing to press sits under either. In the game it lies over the game's canvas
    (.film.game, over everything the page has: the film draws on the canvas under it); in the lab over a view of its own. */
-.film { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--bg); user-select: none; -webkit-user-select: none; touch-action: manipulation;
+.film { position: fixed; inset: 0; z-index: var(--z-mode); overflow: hidden; background: var(--bg); user-select: none; -webkit-user-select: none; touch-action: manipulation;
   --bar-top: max(6vh, calc(env(safe-area-inset-top, 0rem) + 0.25rem)); --bar-bottom: max(6vh, calc(env(safe-area-inset-bottom, 0rem) + 0.25rem)); }
-.film.game { z-index: 51; background: none; touch-action: none; cursor: pointer; }
+.film.game { z-index: var(--z-film); background: none; touch-action: none; cursor: pointer; }
 .film.game.step-card { cursor: default; }
 /* the veil: the picture fades out and in between the game and the film */
 .film-veil { position: absolute; inset: 0; z-index: 6; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 400ms ease; }

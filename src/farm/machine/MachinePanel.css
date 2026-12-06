@@ -144,7 +144,7 @@
 }
 
 /* ── the thing being dragged: its picture on a round plate, riding above the finger ── */
-.mp-ghost { position: fixed; left: 0; top: 0; z-index: 80; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #fff 0 52%, color-mix(in srgb, var(--sun) 45%, #fff) 100%); box-shadow: 0 0 0 0.1875rem var(--sun), 0 1rem 1.75rem rgba(40, 24, 10, 0.35); pointer-events: none; transition: box-shadow 0.15s, background 0.15s; }
+.mp-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-drag); display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #fff 0 52%, color-mix(in srgb, var(--sun) 45%, #fff) 100%); box-shadow: 0 0 0 0.1875rem var(--sun), 0 1rem 1.75rem rgba(40, 24, 10, 0.35); pointer-events: none; transition: box-shadow 0.15s, background 0.15s; }
 .mp-ghost img { width: 75%; height: 75%; object-fit: contain; filter: drop-shadow(0 0.1875rem 0.125rem rgba(60, 35, 10, 0.25)); }
 .mp-ghost.out { background: radial-gradient(circle, #fff 0 52%, color-mix(in srgb, var(--berry) 30%, #fff) 100%); box-shadow: 0 0 0 0.1875rem var(--berry), 0 1rem 1.75rem rgba(40, 24, 10, 0.35); }
 .mp-ghost.out img { opacity: 0.6; filter: grayscale(0.6); }
@@ -152,13 +152,13 @@
 .mp-ghost-x { position: absolute; top: -0.25rem; right: -0.25rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 0.125rem solid #fff; border-radius: 50%; background: var(--berry); color: #fff; }
 .mp-ghost-x svg { width: 0.8125rem; height: 0.8125rem; }
 /* the first time: a hand carrying a recipe's picture into the queue */
-.mp-coach { position: fixed; z-index: 79; width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0 -1.75rem; pointer-events: none; }
+.mp-coach { position: fixed; z-index: var(--z-coach); width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0 -1.75rem; pointer-events: none; }
 .mp-coach img { width: 100%; height: 100%; object-fit: contain; opacity: 0.85; filter: drop-shadow(0 0.375rem 0.375rem rgba(40, 24, 10, 0.3)); }
 .mp-coach svg { position: absolute; right: -0.875rem; bottom: -1rem; width: 2.375rem; height: 2.375rem; color: #fff; filter: drop-shadow(0 0 0.09375rem var(--ink)) drop-shadow(0 0.1875rem 0.1875rem rgba(40, 24, 10, 0.4)); }
 /* goods flying (to the Collect button, to the barn's chip, into a place) */
 
 /* the card that asks before a place is bought */
-.mp-buy-card { z-index: 90; width: min(17.5rem, calc(100vw - 1.5rem)); padding: 0.75rem 0.875rem 0.875rem; border-radius: var(--r-card); color: var(--ink); }
+.mp-buy-card { z-index: var(--z-card); width: min(17.5rem, calc(100vw - 1.5rem)); padding: 0.75rem 0.875rem 0.875rem; border-radius: var(--r-card); color: var(--ink); }
 .mp-buy-head { display: flex; align-items: center; gap: 0.625rem; }
 .mp-buy-head > span:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1875rem; }
 .mp-buy-head strong { font: 600 1.125rem/1.1 var(--font-display); }

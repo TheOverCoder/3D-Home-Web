@@ -48,7 +48,7 @@
 /* XP crystals flying into the bar (placed and flown by script): the gem turned blue-violet, in a golden halo */
 .xp-fly {
   position: fixed;
-  z-index: 70;
+  z-index: var(--z-fly);
   width: 1.5rem;
   height: 1.5rem;
   pointer-events: none;

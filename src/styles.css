@@ -59,6 +59,31 @@
   /* a press: down quick under the finger, back up on the springy curve (src/ui/motion.tsx: SINK, PRESS) */
   --t-press: 0.06s;
   --t-release: 0.26s;
+  /* The screen's layers, bottom to top: what lies over what. Whatever is placed over the game takes one by its name,
+     never a number of its own (src/styles.tokens.test.ts; `node scripts/css-tokens.mjs --write` puts the names in): a
+     new layer is a row here, between its neighbours. Inside a thing its own parts keep small numbers (up to 7). Set
+     from a script where a library wants a number: a thing's tag in the world 11–12 (ThingTag.tsx, EditMode.tsx), a
+     burst of confetti 1000 (src/ui/burst.ts). */
+  --z-bars: 8; /* a film's black bars */
+  --z-place: 9; /* what belongs to the place: the room's title, the first hint, the stick's zone */
+  --z-prompt: 10; /* the action's prompt, a thing's gear */
+  --z-chips: 11; /* the dashboard's chips, the stick's tools */
+  --z-top: 12; /* the top's column, the action buttons */
+  --z-corner: 13; /* the corner menu, the photo button */
+  --z-unlocked: 14; /* the "Unlocked!" cards */
+  --z-mode: 30; /* a mode that takes the screen: the intro, the edit mode's cards, a film on a view of its own */
+  --z-panel: 40; /* a panel's backdrop and sheet; a gauge's bubble */
+  --z-dock: 42; /* what docks beside the game: the wardrobe, the machine's panel */
+  --z-curtain: 50; /* the curtain of a change of map */
+  --z-film: 51; /* over the curtain: the drive's film, a film in the game */
+  --z-notice: 60; /* the graphics notice, the photo's flash */
+  --z-pop: 69; /* a number that pops, under what flies */
+  --z-fly: 70; /* what flies: coins, XP, goods' pops; a far thing's tag */
+  --z-coach: 79; /* the hand that shows a drag */
+  --z-drag: 80; /* what a finger drags; a good's bubble */
+  --z-goods: 81; /* goods on their way to the tanks */
+  --z-card: 90; /* a card over a panel; the frames meter */
+  --z-tools: 100; /* a developer's bar */
   /* the dark surfaces that stay dark (the house's wall screens, the edit mode's labels) */
   --bg: #0d1014;
   --panel: rgba(18, 22, 29, 0.82);
@@ -254,7 +279,7 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
 
 
 /* ───────── the way in: the loading screen (src/ui/Loading.css) and the opening menu (src/ui/Intro.css) over the farm ───────── */
-.intro { position: fixed; inset: 0; z-index: 30; }
+.intro { position: fixed; inset: 0; z-index: var(--z-mode); }
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -305,7 +330,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   left: 0;
   right: 0;
   bottom: max(4.5rem, env(safe-area-inset-bottom));
-  z-index: 10;
+  z-index: var(--z-prompt);
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
@@ -356,16 +381,16 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .prompt-sr { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* coins flying from a buyer to the coin chip when they pay (src/fx/coins.ts: placed and flown by script) */
-.coin-fly { position: fixed; z-index: 70; width: 1.875rem; height: 1.875rem; pointer-events: none; user-select: none; filter: drop-shadow(0 0.125rem 0.1875rem rgba(40, 24, 10, 0.4)); will-change: transform, opacity; }
+.coin-fly { position: fixed; z-index: var(--z-fly); width: 1.875rem; height: 1.875rem; pointer-events: none; user-select: none; filter: drop-shadow(0 0.125rem 0.1875rem rgba(40, 24, 10, 0.4)); will-change: transform, opacity; }
 /* a surprise found (a building material): its picture pops up where it was found, then flies to the barn's chip */
-.item-fly { position: fixed; z-index: 70; width: 3.5rem; height: 3.5rem; pointer-events: none; user-select: none; filter: drop-shadow(0 0 0.625rem rgba(255, 214, 92, 0.85)) drop-shadow(0 0.1875rem 0.1875rem rgba(40, 24, 10, 0.35)); will-change: transform, opacity; }
+.item-fly { position: fixed; z-index: var(--z-fly); width: 3.5rem; height: 3.5rem; pointer-events: none; user-select: none; filter: drop-shadow(0 0 0.625rem rgba(255, 214, 92, 0.85)) drop-shadow(0 0.1875rem 0.1875rem rgba(40, 24, 10, 0.35)); will-change: transform, opacity; }
 
 /* the top middle of the screen, one column (src/ui/TopStack.tsx): under the chips when everything shows, at the very
    top with only the compass (or nothing else up there). Its slots stand one under another — the compass, a toast,
    the level-up, the first hint — so none can cover another */
 .top-stack {
   position: fixed;
-  z-index: 12;
+  z-index: var(--z-top);
   left: 0;
   right: 0;
   top: max(calc(var(--chips-bottom, 3.125rem) + 0.375rem), calc(max(0.875rem, env(safe-area-inset-top)) + 3.375rem));
@@ -406,7 +431,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--z-panel);
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -459,7 +484,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   position: fixed;
   left: clamp(1.25rem, 4vw, 3.5rem);
   bottom: clamp(1.75rem, 7vh, 4.5rem);
-  z-index: 9;
+  z-index: var(--z-place);
   padding-top: 0.625rem;
   border-top: 0.0625rem solid rgba(255, 255, 255, 0.5);
   font: 600 clamp(0.9375rem, 1.6vw, 1.25rem) / 1.2 var(--font-display);
@@ -481,7 +506,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   left: 50%;
   bottom: clamp(1.5rem, 6vh, 3.5rem);
   transform: translateX(-50%);
-  z-index: 9;
+  z-index: var(--z-place);
   max-width: calc(100vw - 2rem);
   padding: 0.5rem 1rem;
   border-radius: 62.4375rem;
@@ -504,7 +529,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .cinema-bars {
   position: fixed;
   inset: 0;
-  z-index: 8;
+  z-index: var(--z-bars);
   pointer-events: none;
 }
 .cinema-bars::before,
@@ -513,7 +538,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   position: fixed;
   left: 0;
   right: 0;
-  z-index: 8;
+  z-index: var(--z-bars);
   height: max(0rem, calc((100vh - 100vw / 2.39) / 2));
   background: #000;
   pointer-events: none;
@@ -526,7 +551,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   position: fixed;
   top: max(0.875rem, env(safe-area-inset-top));
   right: 0.875rem;
-  z-index: 10;
+  z-index: var(--z-prompt);
   display: grid;
   place-items: center;
   width: 2.875rem;
@@ -590,11 +615,11 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .primary.small { width: auto; min-height: 2.75rem; padding: 0 1.125rem; font-size: 1rem; }
 
 /* ───────── the curtain: the screen dark while the map changes (a drive, another farm loaded) ───────── */
-.curtain { position: fixed; inset: 0; z-index: 50; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 400ms ease; }
+.curtain { position: fixed; inset: 0; z-index: var(--z-curtain); background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 400ms ease; }
 .curtain.down { opacity: 1; pointer-events: auto; }
 /* the drive's film (src/film, in the game's canvas under it): the curtain gives way to it; its own veil fades the
    picture in and out, thin letterbox bars, Skip; a tap anywhere skips. The rest of the interface is hidden meanwhile. */
-.drive-film { position: fixed; inset: 0; z-index: 51; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+.drive-film { position: fixed; inset: 0; z-index: var(--z-film); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
   --bar-top: max(5vh, calc(env(safe-area-inset-top, 0rem) + 0.25rem)); --bar-bottom: max(5vh, calc(env(safe-area-inset-bottom, 0rem) + 0.25rem)); }
 .drive-film::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(8, 10, 14, 0.38) 100%); }
 .drive-film-veil { position: absolute; inset: 0; background: var(--bg); opacity: 1; transition: opacity 400ms ease; }
@@ -619,7 +644,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   left: 50%;
   bottom: max(1.5rem, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: var(--z-notice);
   width: min(32.5rem, calc(100vw - 2rem));
   display: flex;
   gap: 0.875rem;
@@ -645,7 +670,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 /* the round action buttons on a touch screen (TouchControls places them) */
 .act-btn {
   position: fixed;
-  z-index: 12;
+  z-index: var(--z-top);
   display: grid;
   place-items: center;
   padding: 0;
@@ -719,7 +744,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
    ring on its base it runs — the ring lights up sun-yellow and the knob shows a runner */
 .stick-zone {
   position: fixed;
-  z-index: 9;
+  z-index: var(--z-place);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -757,7 +782,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 /* the row of round buttons over the stick: look where you walk, walk on by yourself, turn round (on: sun-yellow) */
 .stick-tool {
   position: fixed;
-  z-index: 11;
+  z-index: var(--z-chips);
   display: grid;
   place-items: center;
   padding: 0;
@@ -835,7 +860,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   position: fixed;
   top: max(0.875rem, env(safe-area-inset-top));
   left: max(0.875rem, env(safe-area-inset-left));
-  z-index: 11;
+  z-index: var(--z-chips);
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
@@ -1094,7 +1119,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
    machines, the animals' tools, and every Shell as a card): a paper sheet from the bottom upright, on the right
    sideways, in the middle on a computer; its head the picture, a title of a few words, a row of chips and ✕, swiped
    away by its top ── */
-.mp-root { position: fixed; inset: 0; z-index: 42; display: grid; overflow: hidden; }
+.mp-root { position: fixed; inset: 0; z-index: var(--z-dock); display: grid; overflow: hidden; }
 .mp-shade { position: absolute; inset: 0; background: rgba(40, 24, 10, 0.4); }
 .mp-sheet { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 0; color: var(--ink); background: var(--paper); border: 0.1875rem solid #fff; box-shadow: var(--shadow-sheet); overflow: hidden; outline: none; }
 .mp-sheet img { -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
@@ -1156,7 +1181,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .ps-card.mp-right { place-items: end end; }
 .ps-card.mp-right .mp-sheet { width: var(--card-w-side); height: auto; max-height: 100dvh; border-radius: var(--r-sheet) 0 0 0; border-bottom: 0; }
 /* goods flying on the page (src/ui/fly.ts) */
-.goods-fly { position: fixed; z-index: 81; pointer-events: none; object-fit: contain; filter: drop-shadow(0 0.25rem 0.1875rem rgba(60, 35, 10, 0.3)); will-change: transform, opacity; }
+.goods-fly { position: fixed; z-index: var(--z-goods); pointer-events: none; object-fit: contain; filter: drop-shadow(0 0.25rem 0.1875rem rgba(60, 35, 10, 0.3)); will-change: transform, opacity; }
 @media (pointer: coarse) {
   .farm-key { display: none; }
   /* the room name sits under the coin chip on a touch screen */
@@ -1169,7 +1194,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   position: fixed;
   top: max(0.75rem, env(safe-area-inset-top));
   right: max(0.75rem, env(safe-area-inset-right));
-  z-index: 30;
+  z-index: var(--z-mode);
   width: auto;
   display: inline-flex;
   align-items: center;
@@ -1184,7 +1209,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   left: 50%;
   bottom: calc(0.875rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 30;
+  z-index: var(--z-mode);
   width: min(32.5rem, calc(100vw - 1.5rem));
   padding: 0.875rem 1rem 1rem;
   color: var(--ink);
@@ -1270,7 +1295,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 /* ── a good's picture that says where it is made (src/ui/GoodPic.tsx): the ItemPic as a button, a finger's size ── */
 .good-pic { position: relative; display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0.875rem; background: none; color: inherit; }
 /* its bubble (the order board's chosen one): its name, how many the farm keeps, where it comes from, one button */
-.ob-pop { z-index: 80; }
+.ob-pop { z-index: var(--z-drag); }
 .ob-pop > div { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; min-width: 9.375rem; max-width: 16.25rem; padding: 0.5rem 0.75rem 0.625rem; border: 0.125rem solid #fff; border-radius: 1rem; background: var(--paper); box-shadow: 0 0.1875rem 0 var(--paper-3), 0 0.625rem 1.5rem rgba(40, 24, 10, 0.3); color: var(--ink); text-align: center; transform-origin: 50% 100%; }
 .ob-pop-name { font: 600 1.1875rem/1.15 var(--font-display); text-transform: capitalize; }
 .ob-pop-state { font: 800 0.875rem/1.3 var(--font-text); color: var(--xp-lip); }
@@ -1289,7 +1314,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .good-waves { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; pointer-events: none; }
 .good-wave { grid-area: 1 / 1; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0.125rem solid var(--sun); opacity: 0; }
 /* a panel opened from afar: a dark pill over its sheet with the way back, and "Remote" (sideways beside its head) */
-.remote-tag { position: fixed; z-index: 70; display: flex; align-items: center; gap: 0.375rem; translate: -50% 0; filter: drop-shadow(0 0.25rem 0.5rem rgba(20, 12, 6, 0.4)); }
+.remote-tag { position: fixed; z-index: var(--z-fly); display: flex; align-items: center; gap: 0.375rem; translate: -50% 0; filter: drop-shadow(0 0.25rem 0.5rem rgba(20, 12, 6, 0.4)); }
 .remote-tag.wide { translate: none; flex-direction: column; align-items: flex-end; }
 .remote-back { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.875rem 0 0.5rem; border: 0; border-radius: 62.4375rem; background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 0.09375rem color-mix(in srgb, var(--paper) 30%, transparent); font: 600 1rem/1 var(--font-display); }
 .remote-back svg { width: 1.125rem; height: 1.125rem; }
@@ -1311,7 +1336,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   position: fixed;
   top: max(0.75rem, env(safe-area-inset-top));
   left: max(0.75rem, env(safe-area-inset-left));
-  z-index: 30;
+  z-index: var(--z-mode);
 }
 .deco-rooms .btn { min-height: 2.75rem; }
 .deco-stored { margin-top: 0.5rem; }
@@ -1363,4 +1388,4 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 }
 
 /* `?fps`: the frames a second drawn (src/scene/frameRate.ts), small at the bottom middle, over everything, untouchable */
-.fps-meter { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 0.25rem); z-index: 90; transform: translateX(-50%); padding: 0.125rem 0.5rem; border-radius: 62.4375rem; background: rgba(30, 20, 10, 0.7); color: #fff; font: 700 0.8125rem/1.4 var(--font-text); pointer-events: none; }
+.fps-meter { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 0.25rem); z-index: var(--z-card); transform: translateX(-50%); padding: 0.125rem 0.5rem; border-radius: 62.4375rem; background: rgba(30, 20, 10, 0.7); color: #fff; font: 700 0.8125rem/1.4 var(--font-text); pointer-events: none; }

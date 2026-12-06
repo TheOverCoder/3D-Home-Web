@@ -1,6 +1,6 @@
 /* The wardrobe (WardrobePanel.tsx): a sheet on the right — at the bottom on a phone held upright — and the scene left
    clear round it, where the camera films you. No dimming: you are what it shows. */
-.wardrobe-dock { position: fixed; inset: 0; z-index: 42; display: grid; place-items: stretch end; pointer-events: none; }
+.wardrobe-dock { position: fixed; inset: 0; z-index: var(--z-dock); display: grid; place-items: stretch end; pointer-events: none; }
 .farm-panel.wardrobe {
   display: flex;
   flex-direction: column;

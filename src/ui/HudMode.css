@@ -1,6 +1,6 @@
 /* the menu in the top corner (src/ui/HudMode.tsx, the design lab's board "top", D): a round button that opens into
    its buttons, each with its name, in every view of the top of the screen */
-.top-menu { position: fixed; z-index: 13; top: calc(max(var(--top-pad), env(safe-area-inset-top)) + 0.25rem); right: calc(0.625rem + env(safe-area-inset-right)); }
+.top-menu { position: fixed; z-index: var(--z-corner); top: calc(max(var(--top-pad), env(safe-area-inset-top)) + 0.25rem); right: calc(0.625rem + env(safe-area-inset-right)); }
 .top-menu-btn {
   display: grid;
   place-items: center;

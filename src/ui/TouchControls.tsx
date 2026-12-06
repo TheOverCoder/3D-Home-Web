@@ -289,7 +289,7 @@ function LookHint() {
     <div
       className="look-teach"
       aria-hidden="true"
-      style={{ position: 'fixed', left: '50%', top: '52%', zIndex: 9, display: 'grid', justifyItems: 'center', gap: 6, translate: '-50% -50%', pointerEvents: 'none' }}
+      style={{ position: 'fixed', left: '50%', top: '52%', zIndex: 'var(--z-place)', display: 'grid', justifyItems: 'center', gap: 6, translate: '-50% -50%', pointerEvents: 'none' }}
     >
       <m.span
         style={{ display: 'grid', color: '#fff', filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45))' }}

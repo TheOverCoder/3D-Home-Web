@@ -4,6 +4,6 @@
   .mpv-stage { background-image: url('/lab/stills/yard-clean-sideways.jpg'); }
 }
 .mpv-open { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); }
-.mpv-bar { position: fixed; z-index: 100; top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.75rem; background: rgba(13, 16, 20, 0.7); font: 600 0.8125rem/1 var(--font-text); }
+.mpv-bar { position: fixed; z-index: var(--z-tools); top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.75rem; background: rgba(13, 16, 20, 0.7); font: 600 0.8125rem/1 var(--font-text); }
 .mpv-bar select, .mpv-bar button { height: 1.75rem; padding: 0 0.5rem; border: 0.0625rem solid rgba(255, 255, 255, 0.2); border-radius: 0.5rem; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; }
 .mpv-bar select option { color: #000; }

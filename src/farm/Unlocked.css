@@ -5,7 +5,7 @@
 .unlocked {
   position: fixed;
   inset: 0;
-  z-index: 14;
+  z-index: var(--z-unlocked);
   display: grid;
   justify-items: center;
   align-content: start;
