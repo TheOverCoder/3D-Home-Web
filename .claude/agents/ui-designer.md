@@ -133,7 +133,7 @@ phone: the real size under their own finger).
    `label`, `aria-label` and text the tests read, and the class names they find). The first time the game uses Motion,
    wrap the interface's root in `MotionRoot` (and a panel host in `AnimatePresence` for a way out). The board's
    `status` becomes `live` and its "today" the new one. Run `npm run check` and the e2e spec of that piece
-   (`tests/README.md` says which), and look at it in the game at a phone's size.
+   (`node scripts/affected-specs.mjs` names it), and look at it in the game at a phone's size.
 
 ## Micro-interactions: the checklist (every board, every variant)
 

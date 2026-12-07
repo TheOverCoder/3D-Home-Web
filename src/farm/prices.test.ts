@@ -54,6 +54,8 @@ describe('what a buyer at the gate offers', () => {
     // the cumulative odds are the steps priceFor in src/farm/state/buyers.ts rolls against
     let sum = 0
     const steps = BUYER_OFFERS.slice(0, -1).map((o) => (sum += o.odds))
+    // close to, not equal: summed as they are the last comes to 0.8600000000000001, which is why src/farm/prices.ts rounds
+    // its running sums (OFFER_STEPS), so a roll of 0.86 falls on the side the odds say
     steps.forEach((s, k) => expect(s).toBeCloseTo([0.15, 0.38, 0.66, 0.86][k], 12))
     expect(factors).toEqual([0.6, 0.85, 1, 1.25, 1.6])
   })

@@ -2,7 +2,7 @@
 
 A walkable 3D house and farm in the browser (Vite, React 19, TypeScript, three.js, R3F, rapier). Phones first:
 whatever is added must work with the touch controls and stay inside the per-device budget (`src/lib/profile.ts`).
-The README has the overview; `tests/README.md` what each test guards.
+The README has the overview; `tests/README.md` how the tests run and what they owe.
 
 ## Before pushing
 
