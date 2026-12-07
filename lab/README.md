@@ -5,7 +5,7 @@ and chosen **before** they go into the game. A board is one piece of the interfa
 the few states it is seen in, and "today" (what the game has now) beside **one** proposal — never A, B, C — on the
 screens it is for, over a real still of the game, with its buttons, gestures and motion working. The user opens one
 link and marks it ✓ or ✗ (with a note); only a ✓ goes into the game. A designer makes a board only when the user asks
-for a designer in so many words (CLAUDE.md, "Interface"). The map
+for a designer in so many words (CLAUDE.md, "The designers"). The map
 (`lab/map.ts`) is every screen of the interface as it is today, with what to improve next.
 
 It is the game's own interface with no game round it: the panels' presentational components (`src/farm/LevelCard.tsx`
@@ -103,8 +103,7 @@ finger, with its states to switch between.
 given) and where it stands (`status`, `chosen`, `round`: what changed since the last one, and `done`: what was done
 with what was said of this round). Each variant is a
 component and a CSS file of its own in that folder, every rule under a class of its own (`.v-level-a …`), with a `note`
-(what is different) and a `motion` line (what moves and when). A variant draws with the game's base (CLAUDE.md,
-"Interface": the presets of `src/ui/motion.tsx`, the surfaces and the premium tokens of `src/styles.css`, `PanelSheet`,
+(what is different) and a `motion` line (what moves and when). A variant draws with the game's base (`.claude/rules/interface.md`: the presets of `src/ui/motion.tsx`, the surfaces and the premium tokens of `src/styles.css`, `PanelSheet`,
 `GoodPic`, `flyGoods`) rather than its own copies, so what is chosen is built as it was seen. Its `render(state, act)` draws it; `act.set` changes the
 state as a press would (a claim), `act.close` lets it go out and opens it again.
 

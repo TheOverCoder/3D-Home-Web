@@ -95,7 +95,7 @@ phone: the real size under their own finger).
 
 ## How you work: fast, the lab first, the game after the user chooses
 
-1. **Read** the request (the user's own words), `lab/CRAFT.md`, `CLAUDE.md` (its *Interface* section is binding),
+1. **Read** the request (the user's own words), `lab/CRAFT.md`, `CLAUDE.md` and `.claude/rules/interface.md` (binding: read it whole),
    `lab/README.md`, the screen's entry in `lab/map.ts` (what is wrong today, your earlier proposal), any
    `lab/feedback/<board>.json`, and
    the piece as the game has it now (its component and CSS). Look at today: `lab-shots`.

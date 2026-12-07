@@ -1,0 +1,113 @@
+---
+paths:
+  - "src/lib/visibility/**/*"
+  - "src/lib/sculpt/**/*"
+  - "src/lib/{batch,boxProject,lightLevels,proceduralTextures,realTextures,profile,textureBudget,world}.ts"
+  - "src/scene/**/*"
+  - "src/models/**/*"
+  - "src/fx/**/*"
+  - "src/film/**/*"
+  - "src/debug/**/*"
+  - "src/data/{sunBox,sunCheck,layout,buildings,lot}.ts"
+  - "src/farm/{BedCards,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Ground,Herd,Land,Mailbox,Market,OrderYard,Park,Places,Plants,Sheep,ToolStands,Visitors,Workshop,decorScene}.tsx"
+  - "src/farm/{balloon,decor,decorModels,landGeometry,marketGoods,marketPeople,useMachine,wander}.ts"
+  - "src/farm/car/Car.tsx"
+  - "src/home/**/*.tsx"
+  - "src/home/shell.ts"
+  - "tests/e2e/{05-budget-and-fallback,12-models,26-counting,27-far-copies}.spec.ts"
+  - "tests/e2e/16-view*.ts"
+  - "tests/e2e/nullgl.js"
+---
+
+# What is drawn: the budget, the drawing pass, models
+
+## The budget
+
+- Budget (`05-budget`): measured over a walk (the rooms, each doorway with the door shut and open, the garden door, the
+  gate, the yard, third person, decorating) with the farm at its fullest, at 640×360 and at a phone's drawing buffers
+  (487×1055 upright, 1055×487 sideways), on the drawing-free WebGL context (`tests/e2e/nullgl.js`: three.js counts on
+  the CPU, the same as on a real one — `26-counting` holds them side by side — at full speed: the whole walk in about a
+  minute, so locally after any drawing change too). The camera pass stays under 250,000
+  triangles and 700 draws, and the sun's shadow pass, counted on its own, under 150,000 and 250. A view over it is a
+  debt listed in 05 (and `tests/README.md`) with its reason and what it measured as its ceiling: a ceiling is never
+  raised silently, a new feature may add a debt when paying it now would cost more than it is worth, and a paid one
+  leaves the list. `BUDGET_MEASURE=1` prints the table without the checks; `?debug&stress=10` is ten times the farm,
+  reported there. The market is measured at its fullest that play can reach in its own views (`marketFill`: shelves
+  full of the heaviest good, its most shoppers inside); elsewhere it stands quiet, so no view depends on when a
+  shopper walks through its door.
+
+## What is drawn (src/lib/visibility)
+
+- A drawing pass leaves out of each frame what cannot be seen, and never changes the picture. First person: the four
+  rooms and the outside are cells seen only through the doorways, windows and garden door where the house's shell has
+  them (`src/home/shell.ts`, the save's; as built: `src/data/layout.ts`)
+  (the kitchen's door shut closes its doorway); every `Parts` crowd draws only its models in view; the sun's shadow
+  map leaves out the casters under the ceilings that no window lets sunlight reach, and is kept between frames while
+  everything that moved is out of it (`src/scene/Lighting.tsx`). Third person, decorating, the edit mode and first
+  person outdoors: the crowds' view test, and the house's walls hide what lies wholly behind one opaque piece of them
+  (`walls.ts`; a wall fading hides nothing). A thing drawn without the depth test (the aim marker) shows through
+  walls, so neither the walls nor the rooms' portals ever hide it: only the camera's own view test. In first person in
+  the house the walls still judge what is outdoors (what the portals let in through a window). The rooms, portals and
+  the sun's culling are the house's map's; on the farm only the walk-ins' walls hide things. A walk-in building adds
+  its walls as another source, and while its doors are shut it hides everything wholly inside its rooms from an eye
+  outside (its `enclosure`). The walk-ins' shells cast into the sun's map through one mesh (`castAsOne`, `LotShells` in
+  `src/scene/WalkIn.tsx`): a new walk-in joins it by being a row.
+- The frames a second are the player's (Settings → Picture → Frame rate: 60 by default, or a steady 30 that saves the
+  battery: `src/scene/frameRate.tsx`, the loop on demand and a pacer). Whatever holds the frames still (a change of map,
+  the warm-up, a film) lets them go with `runFrames`, never `setFrameloop('always')`. `?fps` (any page) shows the
+  frames drawn.
+- The house's shell (walls, floors, ceilings, doors) is drawn always: it is under `userData.cell = 'always'`
+  (`House.tsx`), as is your own body for the camera (the sun judges it like anything in a room: `userData.sun =
+  'room'`). What is outdoors is under `cell: 'outside'` (the farm on its map; the house's own garden and
+  countryside on the house's). Anything else stands in a room and is judged each frame by where it is now: a new thing in the house needs
+  nothing. A new opening is a row in `layout.ts` (where it is built; where it is now is the save's, `shell.ts`); a new
+  door that shuts must close its portal.
+- A crowd's model is everything put after one `at`: each animal, person or plant gets its own. A part that casts is
+  left out like the rest: its shadow is drawn by meshes of its own (below), every model put.
+- Far parts of a crowd are drawn as lighter copies (`src/lib/sculpt/lod.ts`, meshoptimizer's simplifier): every part
+  gets copies from nearly whole to a few triangles (steps a share of its own size), each moving its surfaces at most a
+  known error in which light and colour weigh (every attribute but the position: where a copy is drawn, a change Δ
+  across n pixels only where Δ·n < ½). A copy is drawn only where its error is under half a pixel for the game's camera
+  (`farEnough`), and only where it saves a draw's worth (`A_DRAW`) across the crowd's instances in view
+  (`worthDrawing`). Each copy is measured against the whole part (the simplifier's estimate can run short), and they
+  are made a step at a time in idle time once a map has loaded (until then a part is drawn whole), once per model:
+  what was found is kept by the content it was made from, so a crowd built again (a map gone to again, the market's
+  goods) has the same copies at once. Tests make what is pending now (`copiesMade`: a page drawn in software has
+  little idle time). Not the pass's: the
+  same with it on or off, so `16-view` still compares equal; `27-far-copies` bounds what they change on screen
+  (`__home.view.lod` switches them). A new crowd part needs nothing.
+- Shadow copies: what casts is drawn into the sun's map by a mesh no camera draws (`src/lib/sculpt/sun.ts`), from a
+  copy of its shape measured within half a texel of the sun's sharpest map (`sunLodsOf`, `sunEnough`: well inside the
+  shadow's bias), chosen by the sun alone, so the map kept between frames holds. A crowd part that casts needs nothing;
+  a model loaded from a file (the furniture, `GlbProp`) casts as one mesh a piece (`castAsOne`), and is drawn by the
+  game's camera from its far copies by the crowds' rule (`farFromCopies`, the crowds' eye `farEye`, switched with
+  `__home.view.lod`). `27` bounds what they change (`__home.view.sunLod`). Something new that stands still casts through one such mesh for all its parts and looks
+  (`castAsOne`: the same triangles from the same sides, one draw), as the farm's merged static meshes do (`batchStatic`'s
+  `sunAsOne`: one a quarter and side; the house keeps its looks apart, as its sun leaves them out room by room).
+- The sun's shadow box is the map's (`src/data/sunBox.ts`): the house's ±12 m, the farm's 16⅛ m to the south-west and
+  south-east over the lot, its map's texels as many more (`texelsFor`), so a texel is the same size on both. Outside it
+  nothing casts there (`inSunShadow`: a soft shadow instead).
+- Each good's model has a weight, the triangles it may draw (`src/models/weights.test.ts`): one grown past it fails in
+  the unit tests, in seconds; the heaviest good is the one the budget fills the market's shelves with.
+- A big thing is built from pieces a few metres across, never one mesh round the farm: one mesh is always partly in
+  view, so it is always drawn whole (the hedge and the woods' crowns, `src/farm/Land.tsx`). Each piece is made from
+  the same data the one mesh had, with a material of its own made in the one mesh's drawing order (three draws a
+  material's meshes nearest first, materials in the order they were made), so not a pixel changes: `16-view`
+  compares them (`window.__home.land.whole`). A light thing (the fence, the trunks: a few hundred triangles) stays
+  one mesh, a draw costs more than it saves (the trunks one per bark: the birches' is white).
+- `16-view` draws the same frames with the pass on and off and requires every pixel, depth and shadow-map texel to
+  match (a difference there is a culling bug): a new room or kind of view gets a pose there; the house's doorways,
+  windows and garden door are posed from its openings as the save has them (`openingViews`), a changed house too
+  (`changeHouse`, also measured in `05`); a walk-in gets
+  its poses from its row. `window.__home.view` (?debug) turns the
+  pass and its parts off and counts what it left out.
+
+## Making models (src/lib/sculpt, examples in src/models)
+
+- Build from the kit's shapes; close every end that is not buried in another piece (radius 0 at tips, `round`,
+  or `caps`). Leaves and other two-sided parts are open by design.
+- Surfaces (stone, brick, boards, shingle, bark, clay) come from the material's `surface`, not from extra rings.
+- Openings and joins: `subtract` / `union` / `intersect` (manifold-3d) on closed shapes; a model that uses them is
+  built after `loadSolids()`.
+- Add every model to `src/models/gallery.ts` (`?gallery`) and `src/models/checks.ts`. The checks (loose pieces,
+  holes that show, floating or sunk) must find nothing; the e2e suite fails otherwise.

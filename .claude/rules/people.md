@@ -1,0 +1,40 @@
+---
+paths:
+  - "src/data/people.ts"
+  - "src/data/people.test.ts"
+  - "src/models/{look,person}.ts"
+  - "src/farm/people/**/*"
+  - "src/farm/state/{neighbours,buyers,orders}.ts"
+  - "src/farm/{script,marketPeople}.ts"
+  - "src/farm/{Visitors,Mailbox,FarmerFace}.tsx"
+  - "src/talk/**/*"
+  - "src/film/**/*"
+  - "src/ui/{Portrait,Film,FilmLayer}.tsx"
+  - "src/assets/people/**/*"
+  - "tests/e2e/45-neighbours.spec.ts"
+---
+
+# Characters, talk, films, the neighbours
+
+## Characters and the neighbours (src/data/people.ts, src/talk, src/film, src/farm/people)
+
+- A new character is a row of `PEOPLE` (`src/data/people.ts`: a name, a look — a roll of the people engine,
+  `rollLook` in `src/models/look.ts`, over overrides on dice of their own —, a voice, a portrait drawn from their own
+  model by `node scripts/render-item-art.mjs --people`) and a movement script (`src/farm/script.ts`); whatever draws
+  or voices them reads the row. A look is saved as its traits, never as the roll. Anyone's face in the interface is a
+  `Portrait` (`src/ui/Portrait.tsx`; the farmer's are his moods' faces). Characters speak with the device's own
+  voices (`src/talk`: their lines as data, each a `Line` — who, the words, the face, the hearts it opens at —,
+  `rules.ts` for when — never muted, near, rare, never over a film or the drive — and never a word of guilt or hurry,
+  `kind.ts`). A neighbour's friendship only grows (`src/farm/people/friends.ts`, `farm.friends`): `befriend` is one
+  line in each sale and send path, and gives no XP. A big moment may open a film (`src/film/films.ts`: the shop's
+  purchase plays its film once, a tap skips it to its end card; the lab's film boards play the same code).
+- The neighbours (`src/farm/people`, the farm's side `src/farm/state/neighbours.ts`): a chapter is a row of `CHAPTERS`
+  (`chapters.ts`: its writer, level, letter, what it asks, thanks and gift), begun a frame after its level, one a visit,
+  never while the first steps run (`story.ts`, `farm.story`); its letter waits in the mailbox by the gate
+  (`src/farm/Mailbox.tsx`, its flag up; `mail.ts`, `farm.mail`: a letter is its id, its words the rows) and its request
+  is pinned above the order board (`farm.requests`), paid as an order; sent, a thank-you letter brings its gift through
+  `give`. A heart reached and a birthday (a week to come) bring a letter too. Who is met is the story's: only they come
+  to the gate (`visits.ts`, in their `HOURS` row, now and then: `PEOPLE_ODDS`) and send an order. Only the very first
+  letter opens by itself (the card queue's `letter`). Quiet under Vitest and on a ?debug page unless `&neighbours=on`
+  (`quietNeighbours`, `__home.neighbours.quiet`); specs keep them quiet (`ready()`, `bootApp`); `45-neighbours` tests
+  them.

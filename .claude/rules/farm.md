@@ -1,0 +1,135 @@
+---
+paths:
+  - "src/farm/**/*"
+  - "src/sim/**/*"
+  - "vitest.sim.config.ts"
+  - "src/lib/{saved,time,quiet,tier}.ts"
+  - "src/audio/{sounds,farmSounds}.ts"
+  - "src/models/buildings.ts"
+  - "src/ui/{LockTag,Road,HudMode}.tsx"
+---
+
+# The farm's rules: rows, XP, the stores, prices, events
+
+## Animals and machines (src/farm/data.ts)
+
+- What fills up and is collected (the lemon tree, the nest, the cows, the sheep, the beehives) is a row in `PRODUCERS`, a
+  machine (the mill, the loom, the oven, the dairy, the jam kettle) a row in `MACHINES`: its numbers, goods, words, sounds
+  (`load`, `done`, `collect`: a row and a synth in `src/audio` each) and place (`PLACES`). `state.ts` runs every row
+  the same way and keeps it in the save (`producers`, `machines`; `load()` converts older saves): no new state.
+- A new animal: its row (and an `UPGRADES` row with `herd` to buy more), its model, and a thin `<Herd>` (`Herd.tsx`) with
+  its wander numbers (`wander.ts`), body and pose. A herd's `full` is what its tool waits for; each animal past it opens
+  with a level (`herd:cows:4` in `UNLOCKS`). A new machine: its row, its model (`src/models/buildings.ts`, cast into the
+  sun's map as one mesh, `castAsOne`; what moves drawn on its own, casting nothing), and its moving parts driven by the
+  work level `useMachine(id)` gives back.
+- A machine with a `price` on its row is bought once, in the edit mode shop's Machines tab (`buyMachine` in
+  `src/farm/state/machines.ts`; its `machine:` row in `UNLOCKS`, at its first recipe's level), the price a good share of
+  what a player has as that level comes, measured with `npm run sim` (whose player buys it first thing once the coins run
+  to it and it has work: the mill with wheat or cane in store; `SIM_JAM=on`, a player who plans for the jam kettle). Until then it is not on the farm (`machineOwned`, `farm.machines[id].owned`): not drawn, no body, nothing to press,
+  no ground in the layout (`placesAwayFrom`, `standingPlaces`: decoration may stand there), nothing goes into it
+  (`machineLock` is not null). Bought, it stands at its place as on a new farm, or the free spot nearest it
+  (`freePlaceSpot`). The loom has no price: every farm's (the first steps weave at it). A farm from before owns each
+  machine its level had opened, and one that holds jobs or has worked whatever its save says; where the game is tested
+  (the locks off) every machine stands. A field of beds is a row of `EXPANSIONS` (its `land`: the meadow bought
+  first) and its `BEDS` rows.
+- A machine works a queue of jobs, one good each, of any of its recipes (`src/farm/machines.ts`; `farm.machines[id]`:
+  the jobs, how many are done, the working one's progress, its places, the seconds it has worked): 3 places, bought up
+  to 12 (`QUEUE_PRICES`); done jobs keep their place until collected. Its level comes from the time it has worked
+  (`MACHINE_LEVELS`, `src/farm/machineView.ts`): more XP for each job collected, its goods dearer wherever they are
+  sold (`priceOf` in `src/farm/prices.ts`: every sale prices a good through it), faster jobs. Its panel
+  (`src/farm/machine/`) only draws `machineView(id)` and calls `machineActions(id)`.
+
+## XP, the pace, unlocks, days played, hours (src/farm/xp.ts, unlocks.ts, calendar.ts, day.ts, src/sim)
+
+- A thing the player does gives XP: `gainXp(action, n, at)` once, in the lowest function every way to it goes through
+  (`XP_FOR` in `data.ts`; a sale is worth its coins); never in `tick`, `goOn` or `cameBack`, and nothing that can be
+  undone for free gives any. The crystals fly up from `at` (a panel's sale: from low in the middle).
+- The pace is guarded: `src/sim` plays a new farm with no screen (a good player's list of priorities, the game's own
+  functions) and `PACE` (`src/sim/targets.ts`, held by `pace.test.ts`) bounds the minutes to each level and the waits
+  of the first hour; a new feature's numbers (prices, times, XP) are tuned against `npm run sim`. The farm's rules run
+  with no screen: `src/sim` and `src/farm/state` import nothing of React or the scene (`.oxlintrc.json` refuses it).
+- What each level opens is `UNLOCKS` (`src/farm/unlocks.ts`): a crop, an upgrade, a recipe, a kind of decoration, a
+  field, building a bed — a new buyable is a row there (its test fails until it has one). Every buy, planting and job
+  asks `isUnlocked` in `state.ts` (only buying is locked: what the farm has stays and works); the interface draws the
+  same answer: a locked thing faded with the level it opens at on the berry ribbon where its price was (`LockTag`,
+  `src/ui/LockTag.tsx`), and a level reached deals its "Unlocked!" cards (`src/farm/Unlocked.tsx`). A ?debug page has
+  everything open (`&unlocks=on`, or `__home.farm.unlocks.all(false)`, locks it; `ready()` opens it again); `36-unlocks`
+  tests it, and `25-button` presses a locked farm.
+- An upgrade bought a step at a time is a row in `LADDERS` (one buy, `buyLadder`; one card, `LadderCard`; its level in
+  `farm.ladders`), with `say(k)` for what step k gives.
+- Days played (`farm.played`, `src/farm/calendar.ts`): the days the farm has been opened, each counted once, the first
+  frame it runs on a calendar day (`markPlayed`, asked from `tick`). They never fall, and they are the long game's clock
+  (`longDay`). A claim's or a gift's prizes (`src/farm/prize.ts`: coins, goods, a piece of decoration, a garment) go in
+  through one door, `give(prizes, kind, at)` (`src/farm/state/rewards.ts`), which counts the reward once (`rewarded`)
+  and returns its tier; their coins are `sized` from the next level's. A road of stops (`src/farm/road.ts`: the daily week, a goal's counts) is drawn by
+  `src/ui/Road.tsx`.
+- What keeps hours is a row in `HOURS` (day phases, or hours from and to: the estate office's 8–16); the day's phases and their light are `DAY`. The light changes only the colour
+  and strength of the lights there are. Tests stand at noon with the clock stopped (`helpers.ts`, `ready()`).
+
+## The silo and the barn (src/farm/storage.ts, STORES in src/farm/data.ts)
+
+- `farm.inv` is the one record of goods; each good is kept in the silo (what grows: every crop, the lemons) or the barn
+  (what the animals and the machines give, and the building materials) by `storeOf`. A new good gets its building
+  there; a building material is a `PRODUCE` row with `material: true` (buyers and orders never ask for it; only the
+  contractor buys it).
+- What is collected goes in only while there is room (`store` in `state.ts`), and nothing is lost: what does not fit
+  stays where it was (on the animal, in the bed, in the machine) and its offer turns into a status (`full` on the icon);
+  goods coming back from an order and surprises always go in, past full. A new source of goods follows the same rule.
+  A full building never stands in the way: *Make room* (`makeRoom`, `src/farm/state/stores.ts`; on the welcome back's
+  full row) sells at fair price, in one press, the surplus no buyer or order wants, just enough for what waits.
+- Time away (the page closed or hidden: `cameBack` in `state.ts`) runs the farm on in steps for up to a day (`AWAY_MOST`) and
+  tells what happened (`AwayPanel.tsx`, from what was ready before and after): a new producer or machine is in it by
+  being a row. A goal is a row in `GOALS` (`src/farm/goals.ts`) whose `count` says what it counts as data
+  (`src/farm/measure.ts`: goods got, a stat, what a machine made…); a new good the farm makes is counted in `got` where
+  it comes in, as the others are.
+- Surprises (a building material) have their odds in `ITEM_ODDS` and roll on the farm's own dice (`setRandom` in
+  tests); orders are rows of the board (`farm.orders`), the tractor's trip a timeline (`tractorRoute.ts`), both in the
+  save like the line at the gate.
+
+## Prices and sales (src/farm/prices.ts, priceBook.ts, mood.ts, ledger.ts)
+
+- Every sale pays whole coins: a price may carry a share more (a machine's level, the day's factor), so each path that
+  pays rounds what it pays (Make room: each good's line), and the save reads coins and stats back whole.
+- Every price is one sum with named parts: `priceOf` is `priceAt` with the farm's parts (its machine's level, the
+  day's factor), and the views call `priceAt` with a farm's own (`marketView`, `planView`, at `computerNow()`), so the
+  computer never disagrees with a sale. `BUYER_OFFERS` (`data.ts`) is the gate's table of offers and their odds: a
+  buyer's offer is drawn from it, and the Market shows it.
+- Every price the game has is a row of the price book (`src/farm/priceBook.ts`, `__home.prices` on a ?debug page:
+  the admin dashboard's door): a stable key, a group, a name, its start; `setPrice` changes it in its own table and in
+  every table that copied it, `priceOverrides` / `applyPrices` keep and load what was changed. The prices stay in
+  their tables (where the code reads them); a new table of prices is a group there (`priceBook.test.ts`, its name in
+  `GROUP_NAMES`). The prices page (`?prices`, `src/farm/PricesPage.tsx`, the dev-pages chunk: no player downloads it)
+  sets them on one device (`keepDevicePrices`), and the farm puts that device's in as it starts (`applyDevicePrices`),
+  to try in play; what was changed is copied as text, and becomes the game's own when it is written into the tables.
+- The day's factor is the one `priceEvents` setter, `dayFactor` (`state/day.ts`): the lucky draw's ×2 times the town's
+  market mood (`mood.ts`: ±10 %, half a shared wave of 13 days and half each good's own of 7 to 11, by the date alone,
+  the same on every farm, never because you sold; never a building material), judged on the events' day (a time away's
+  step on its own). Quiet where the game is tested (under Vitest; on a ?debug page unless `&mood=on`; `ready()` and
+  `bootApp` quiet it): a test turns it on with `setMood`, a page with `__home.mood.on(true)`. The vegetable index is
+  100 × the crops' mean mood. A change to its numbers is checked against `npm run sim` with it on.
+- Every sale calls `sold(channel, good, units, coins)` once, where it pays (`state/ledger.ts`: the gate, an order split
+  by each line's share, the manager, your shop, the contractor); a decline writes nothing. `ledgerNow()` gives the book
+  (`farm.ledger`: `LEDGER_DAYS` of the device's calendar), `bookView` draws it. A new place to sell is a `Channel`
+  (`ledger.ts`) and a row of the views (`marketView`'s channels, `CHANNEL_WORDS`). `MarketFarm` needs `ledger` (pass
+  `farm`). `41-computer` buys it both ways and opens every app and tab upright and sideways.
+
+## The week's events and the farm news (src/farm/events.ts, src/farm/news)
+
+- An event is a row of `EVENTS` (like `HOURS`): its weekdays and whole hours by the device's own date and clock (local
+  time), what it changes (`boost`) and by how much: Monday's and Sunday's market (buyers at the gate twice as often),
+  Wednesday's harvest festival (crops grow twice as fast), Thursday's gift day (a buyer's or an order's gift comes
+  twice), Friday evening's machine rush (jobs twice as fast), Saturday's lucky draw. The farm judges them at
+  `eventTime()` (`src/farm/state.ts`) and each rule asks `eventSpeed(boost)` where it already runs: no new state but the
+  record. A time away (`goOn`) judges each 5 s step at its own time: an event counts only for the part it was on.
+  Times shown (a bed's, a machine's) are real seconds: divided by the speed.
+- The lucky draw: once on its day (`drawLucky`, on the farm's dice), two goods a buyer could ask for; they sell for
+  double that day wherever they are sold (`priceEvents` in `src/farm/prices.ts`: every sale prices through `priceOf`),
+  and what already waited for them is raised at once (a buyer's offer, an order's pay by their share; kept after the
+  day: a deal made is kept). Events give no XP of their own (a sale is still worth its coins).
+- The save keeps `farm.events` (`sanitizeEvents`): the draw (its date and goods) and the events the news has shown (its
+  badge on the corner menu: an event on and not shown, or the draw not made). A new kind is a row; its effect a
+  `boost` asked where the rule runs.
+- The news is the corner menu's "Farm news" (`src/ui/HudMode.tsx`): `NewsCard` draws `newsView` (now, coming soon, the
+  draw's reels), `NewsPanel` reads the farm. Events are off under Vitest and on a `?debug` page (unless `&events=on`)
+  until a test sets a clock (`setEventClock`, `__home.events.set`); `ready()` and `bootApp` in `tests/e2e/helpers.ts`
+  turn them off again, so no spec's prices, gifts or speeds depend on the day it runs.

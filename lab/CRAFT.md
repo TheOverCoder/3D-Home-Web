@@ -1,7 +1,7 @@
 # The craft: UX, UI and motion for 3D HOME
 
 The interface designer's knowledge (`.claude/agents/ui-designer.md`): read it before every board. It is the why behind
-the game's rules (`CLAUDE.md`, _Interface_); where a rule there is stricter, the rule wins. Numbers here are starting
+the game's rules (`.claude/rules/interface.md`); where a rule there is stricter, the rule wins. Numbers here are starting
 points to judge by eye in the lab (a film, a finger), not laws.
 
 ## Who we design for

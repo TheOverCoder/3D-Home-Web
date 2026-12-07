@@ -17,7 +17,7 @@ judged by a screenshot at a phone's size, in the game's light, at the game's dis
 
 ## Your knowledge
 
-- `CLAUDE.md` — binding, above all *Making models*, *What is drawn* (far copies, crowds, pieces) and the budget
+- `CLAUDE.md` and `.claude/rules/drawing.md` (read it whole first) — binding, above all *Making models*, *What is drawn* (far copies, crowds, pieces) and the budget
   (`05-budget`, `src/lib/profile.ts`): a model has a weight (`src/models/weights.test.ts`, the furniture's `weight` in
   `src/home/catalogue.ts`); a proposal shows its triangles against the weight of what it replaces and stays inside it,
   or says plainly what it costs and why it is worth it.
