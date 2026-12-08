@@ -260,7 +260,16 @@ const shared = new Set<Page>()
 
 /** Holds a shared page still, or lets it go (`__home.frames`, src/scene/frameRate.tsx: its frames held and the page
  *  unpainted; let go, only what the hold stopped). */
-const holdShared = (page: Page, on: boolean) => page.evaluate((on) => (window as any).__home?.frames?.hold(on), on).catch(() => {})
+// (let go, the farm's clock starts from now: the minutes the page stood are not time away. Counted, they opened the
+// welcome back over the next test once 39-panels, on a page of its own, grew to thirteen minutes: 40's corner menu)
+const holdShared = (page: Page, on: boolean) =>
+  page
+    .evaluate((on) => {
+      const h = (window as any).__home
+      if (!on) h?.farm?.heldTillNow?.()
+      h?.frames?.hold(on)
+    }, on)
+    .catch(() => {})
 
 /**
  * Every test: once it opens a page of its own (a boot, a reload, a phone), the shared page is held still until it ends,

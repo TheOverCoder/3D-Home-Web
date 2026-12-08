@@ -83,6 +83,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   Two rules for a small phone are still asked in px, so they do not follow Settings → Interface size
   (`src/farm/news/NewsCard.css` at 370 px, `src/ui/screens/screenModal.css` at 420 px; `39-panels` finds nothing wrong
   in the news at 350 today): as the order board's now is, ask the thing's own width in rem (`@container`).
+  In the edit mode a meadow's label near the screen's edge is cut by it, and one at the top lies under the dashboard
+  (`350 wide-edit-mode.png`, `844×390-edit-mode.png` of `PANELS_SHOTS=1`).
   On the smallest phones held sideways (640×360) the loading screen's name is cut to "3D H" by its column
   (`.loading-screen.wide`'s `minmax(0, 12.5rem)`, `src/ui/Loading.css`).
 - **Fix:** minutes each, by eye at phone size.

@@ -736,6 +736,11 @@ export function FarmClock() {
       tick,
       cameBack,
       awaySummary,
+      // a spec that held this page still while it used one of its own (tests/e2e/helpers.ts) lets it go with this: the
+      // minutes it stood are not time away, so no welcome back opens over the next test
+      heldTillNow: () => {
+        last.current = performance.now()
+      },
       reset: resetFarm,
       spawnVisitor,
       plant,
