@@ -340,6 +340,17 @@
 .loading-screen.wide .lc-pic { width: 3.5rem; }
 .loading-screen.wide .lc-pic img { width: 2.75rem; height: 2.75rem; }
 .loading-screen.wide .lc-words h2 { font-size: 1.125rem; }
+/* a small phone on its side: the slips are a third of a short screen, so the picture is smaller and the words get
+   its room (a tip took three lines there, and the slip shows two) */
+@container (max-width: 17rem) {
+  .loading-screen.wide .lc-paper { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem 2.25rem 0.375rem 0.5rem; }
+  .loading-screen.wide .lc-pic { width: 2.75rem; }
+  .loading-screen.wide .lc-pic img { width: 2.375rem; height: 2.375rem; }
+}
+/* (the smallest, 640 and 667 px long: a tip takes three lines whatever its words, so its lines stand closer) */
+@container (max-width: 15rem) {
+  .loading-screen.wide .lc-text { line-height: 1.2; }
+}
 .loading-screen.wide .lc-band { padding: 0.625rem 1rem 0.4375rem; font-size: 1.25rem; }
 .loading-screen.wide .lc-body { grid-template-columns: calc(var(--ring) + 2.5rem) var(--w); align-items: center; column-gap: 0.5rem; padding: 0.25rem 0.875rem 0.75rem 0.5rem; }
 .loading-screen.wide .lc-date { padding: 0; }

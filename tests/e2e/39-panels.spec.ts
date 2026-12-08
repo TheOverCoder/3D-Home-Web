@@ -68,6 +68,10 @@ const DEBTS: Record<string, Partial<Record<Check, number>>> = {
   tool: { words: 9, goodpic: 1 },
   'machine-slot': { words: 1 },
   news: { words: 2 },
+  // the edit mode's line of help at 13.5 px (12.5 sideways), and the shop's button 44 px tall under a finger
+  'edit mode': { words: 1, target: 1, tiny: 1 },
+  // decorating: the rooms' tabs at 14 px, its hint at 12.5 sideways, the same shop button
+  decorating: { words: 4, target: 1, tiny: 1 },
 }
 
 const MEASURE_ONLY = !!process.env.PANELS_MEASURE

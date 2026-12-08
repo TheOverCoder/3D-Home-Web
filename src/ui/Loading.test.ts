@@ -30,7 +30,7 @@ describe("the loading screen's slips", () => {
     const lines = (text: string) => {
       let [n, at] = [1, 0]
       for (const word of text.split(' ')) {
-        const w = [...word].reduce((sum, ch) => sum + wide(ch), 0)
+        const w = word.split('').reduce((sum, ch) => sum + wide(ch), 0)
         if (at === 0) at = w
         else if (at + wide(' ') + w <= 19.25) at += wide(' ') + w
         else [n, at] = [n + 1, w]
