@@ -178,15 +178,25 @@ triangles fewer) in the sun's pass.
 
 ### The panels' debts
 
-What `39-panels` finds today (`DEBTS` in `39`, by place: a kind of panel, the top at rest, the top with a toast; each the
-most found at either size). A place may have no more of a check than it has today, so a debt only goes down; one with
-nothing left is paid, and must leave the list (and this table). Mission 07's later changes pay them, and its last one
-empties the list and makes the checks hard. `PANELS_MEASURE=1` prints the table and the list as they measure now.
+What `39-panels` finds today (`DEBTS` in `39`, by place: a kind of panel, the top at rest, the top with a toast, the
+edit mode, decorating; each the most found at any of its three sizes: 390×844, 844×390, and a 390 px phone with the
+interface at Larger, 350 px of design, the least room the game leaves). A place may have no more of a check than it
+has today, so a debt only goes down; one with nothing left is paid, and must leave the list (and this table). Mission
+07's later changes pay them, and its last one empties the list and makes the checks hard. `PANELS_MEASURE=1` prints
+the table and the list as they measure now; `PANELS_SHOTS=1` saves a still of each place at each size
+(`test-results/panels`), `PANELS_ONLY=queue,manager` and `PANELS_SIZES=350` measure a part.
+
+The four fit checks (since 08.12) have no debt, so they are hard: words under another thing (`covered`), words cut
+short by an ellipsis or their box (`cut`), a button's words on two lines (`wrapped`; one meant so says
+`data-two-lines`), a thing past its sheet's edge (`wide`). They found the breakages of 07.12's review by themselves
+(the manager's and the shop's rows past the sheet, the buyers' names cut to a letter, price buttons on two lines,
+*Done* over the level's road, the level chip's words, titles) before those were mended.
 
 | Check | Found | Where | Paid by |
 |---|---|---|---|
-| Words under 15 px | 26 | the coop's *Full* 9, the buyers' moods in the line (`.farm-tag`, 13 px) 5, the level's lines 3, the shop 2, the news 2, the welcome back's *Next*, the daily gift, the goals, the machine and its slot | 07 change 10 (the designed cards' words: a design's call) |
-| Hit area under 48 px (touch) | 3 | one compass mark covered by its neighbour on the strip, at rest and with a toast; the order card's ✕ on a phone held sideways (at the board's clipped top edge) | 07 change 10 (an `::after` to 48 px, from outside the border) |
+| Words under 15 px | 31 | the coop's *Full* 9, the buyers' moods in the line (`.farm-tag`, 13 px) 5, decorating's room tabs 4 (14 px), the level's lines 3, the shop 2, the news 2, the welcome back's *Next*, the daily gift, the goals, the machine and its slot, the edit mode's line of help (13.5 px) | 07 change 10 (the designed cards' words: a design's call) |
+| Hit area under 48 px (touch) | 5 | one compass mark covered by its neighbour on the strip, at rest and with a toast; the order card's ✕ on a phone held sideways (at the board's clipped top edge); the shop's button of the edit mode and of decorating (44 px tall) | 07 change 10 (an `::after` to 48 px, from outside the border) |
+| Words under 13 px | 2 | the edit mode's and decorating's hint on a phone held sideways (12.5 px) | `ISSUES.md` I8 |
 | A good's picture not a `GoodPic` | 11 | the contractor's 6 (`ItemPic` outside a button), the place's head 2, the goals' and the level's prizes, the coop's line | 07 change 7 |
 
 Paid on 23.11 (34 hit areas): an `::after` is placed from inside its box's border, so the bordered ones (the top's tanks,
