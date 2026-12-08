@@ -1,5 +1,51 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Page } from '@playwright/test'
 import { test, expect, bootApp, onMap, watchErrors, BASE } from './helpers'
+
+/** Until the first-person camera is over (x, z): a teleport moves the body at once, and the eyes follow on a frame
+ *  (from then on the game's own numbers — where you are, what is offered — are that place's). */
+const eyesAt = (page: Page, x: number, z: number) =>
+  page.waitForFunction(
+    ([x, z]) => {
+      const c = (window as any).__home.camera.position
+      return Math.hypot(c.x - x, c.z - z) < 0.5
+    },
+    [x, z] as const,
+    { timeout: 60_000, polling: 100 },
+  )
+
+/**
+ * Until the game has looked round from (x, z), where you were just put (src/scene/Player.tsx: ten times a second it
+ * works out what is offered here and the tag of the thing you look at). The eyes are there first; then a tag of the
+ * test's own stands in the store, and the next look round writes what it found over it (nothing: none).
+ */
+async function lookedRound(page: Page, x: number, z: number) {
+  await eyesAt(page, x, z)
+  await page.evaluate(() => (window as any).__home.useHome.getState().setTag({ id: 'the-test-waits', kind: 'gear', label: '' }))
+  await page.waitForFunction(() => (window as any).__home.useHome.getState().tag?.id !== 'the-test-waits', null, { timeout: 60_000, polling: 100 })
+}
+
+/** Until the view is at rest: its yaw and pitch the same, three frames of the page running (let go, the stick's turn of
+ *  the view eases out: src/lib/stick.ts, followTurn). */
+const viewAtRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done, fail) => {
+        const look = (window as any).__home.look
+        let last = [look.yaw, look.pitch]
+        let same = 0
+        // (a limit, not the wait: a view that never rests fails here and says so)
+        const limit = setTimeout(() => fail(new Error('the view never came to rest')), 60_000)
+        const f = () => {
+          same = look.yaw === last[0] && look.pitch === last[1] ? same + 1 : 0
+          last = [look.yaw, look.pitch]
+          if (same < 3) return requestAnimationFrame(f)
+          clearTimeout(limit)
+          done()
+        }
+        requestAnimationFrame(f)
+      }),
+  )
 
 // A phone in portrait, then turned to landscape: its own page with touch emulation (coarse pointer).
 test.describe('phone', { tag: '@boot' }, () => {
@@ -27,7 +73,8 @@ test.describe('phone', { tag: '@boot' }, () => {
       h.look.yaw = Math.PI
       h.look.pitch = 0.6 // at the ceiling: nothing to interact with, so no label covers the scene
     })
-    await page.waitForTimeout(1500)
+    // (what is offered there, worked out from there: no action button then means nothing to do)
+    await lookedRound(page, -3.5, 1.3)
 
     // on-screen controls: the stick with its three round buttons over it, and a jump button; the round action button
     // only appears when there is something to do
@@ -200,25 +247,26 @@ test.describe('phone', { tag: '@boot' }, () => {
       { timeout: 30_000, polling: 250 },
     )
 
-    // the buttons over the stick, out on the lawn by the gate, facing the lane
-    const stand = () =>
-      page.evaluate(() => {
+    // the buttons over the stick, out on the lawn by the gate, facing the lane (put there, and the eyes there: where
+    // you are and where you look are then read from that spot)
+    const stand = async () => {
+      await page.evaluate(() => {
         const h = (window as any).__home
         h.teleport(6.0, 1.4, 8.6)
         h.look.yaw = Math.PI
         h.look.pitch = 0
       })
+      await eyesAt(page, 6.0, 8.6)
+    }
     const zoneL = (await page.locator('.stick-zone').boundingBox())!
     const thumb = { x: zoneL.x + zoneL.width * 0.5, y: zoneL.y + zoneL.height * 0.62 }
     // turn round: half a turn
     await stand()
-    await page.waitForTimeout(500)
     const t0 = await yaw()
     await tools.nth(2).tap()
     await page.waitForFunction((y0) => Math.abs((window as any).__home.look.yaw - y0 - Math.PI) < 0.05, t0, { timeout: 30_000, polling: 250 })
     // walk on by yourself: it walks until you take the stick
     await stand()
-    await page.waitForTimeout(500)
     const w0 = await page.evaluate(() => ({ ...(window as any).__home.playerState.position }))
     await tools.nth(1).tap()
     await expect(tools.nth(1)).toHaveAttribute('aria-pressed', 'true')
@@ -233,19 +281,24 @@ test.describe('phone', { tag: '@boot' }, () => {
     await tools.nth(0).tap()
     await expect(tools.nth(0)).toHaveAttribute('aria-pressed', 'true')
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('3d-home:settings:v1') ?? '{}').followMove)).toBe(true)
-    const hold = async (dx: number, dy: number) => {
+    // (from the stand with the view at rest, the stick pushed and held: where you stood and looked as it was pushed)
+    const push = async (dx: number, dy: number) => {
       await stand()
-      await page.waitForTimeout(800)
-      const before = await yaw()
+      await viewAtRest(page)
+      const from = { yaw: await yaw(), ...(await page.evaluate(() => ({ x: (window as any).__home.playerState.position.x as number, z: (window as any).__home.playerState.position.z as number }))) }
       await touch('touchStart', [{ ...thumb, id: 1 }])
       for (let i = 1; i <= 4; i++) await touch('touchMove', [{ x: thumb.x + (dx * i) / 4, y: thumb.y + (dy * i) / 4, id: 1 }])
-      await page.waitForTimeout(1500)
-      const after = await yaw()
-      await touch('touchEnd', [])
-      return after - before
+      return from
     }
-    expect(await hold(36, -12), 'the view turned right, towards where you walk').toBeLessThan(-0.2)
-    expect(Math.abs(await hold(0, 36)), 'walking backwards keeps the view').toBeLessThan(0.01)
+    // held to the right: until the view has turned right
+    const right = await push(36, -12)
+    await expect.poll(async () => (await yaw()) - right.yaw, { timeout: 60_000, message: 'the view turned right, towards where you walk' }).toBeLessThan(-0.2)
+    await touch('touchEnd', [])
+    // held back: a metre walked backwards (the view follows only a walk), and the view as it was
+    const back = await push(0, 36)
+    await page.waitForFunction((a) => Math.hypot((window as any).__home.playerState.position.x - a.x, (window as any).__home.playerState.position.z - a.z) > 1, back, { timeout: 60_000, polling: 100 })
+    expect(Math.abs((await yaw()) - back.yaw), 'walking backwards keeps the view').toBeLessThan(0.01)
+    await touch('touchEnd', [])
     await tools.nth(0).tap()
     await expect(tools.nth(0)).toHaveAttribute('aria-pressed', 'false')
 
@@ -269,7 +322,8 @@ test.describe('phone', { tag: '@boot' }, () => {
     await expect(page.locator('.look-teach')).toHaveCount(0)
     await touch('touchStart', [{ ...thumb, id: 1 }])
     for (let i = 1; i <= 4; i++) await touch('touchMove', [{ x: thumb.x, y: thumb.y - 9 * i, id: 1 }])
-    await page.waitForTimeout(800)
+    // (the stick has taken the push — its ring no longer at rest —: that is the walk it learns from, once let go)
+    await expect(page.locator('.stick-base')).not.toHaveAttribute('data-state', 'rest')
     await touch('touchEnd', [])
     await expect.poll(learnt, { timeout: 15_000 }).toEqual({ stick: true, look: false })
     expect(JSON.parse((await page.evaluate(() => localStorage.getItem('3d-home:settings:v1')))!).learnt).toEqual({ stick: true, look: false })

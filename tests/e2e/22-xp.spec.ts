@@ -18,6 +18,13 @@ const nearbyIs = (game: Game, id: string) => game.page.waitForFunction((want) =>
 const xpNow = (page: Page) => page.evaluate(() => (window as any).__home.farm.xpNow() as { level: number; into: number; need: number; points: number; unpaid: number })
 const coins = (page: Page) => page.evaluate(() => (window as any).__home.farm.state.coins as number)
 
+/** A few frames of the game played and drawn from now (`__home.view.stats.renders`: its scene drawn by its camera). An
+ *  XP gain is taken by the effects on the next one (src/fx/FarmFx.tsx): its crystals are in the page then, or never. */
+async function frames(page: Page, n = 3) {
+  const from = await page.evaluate(() => (window as any).__home.view.stats.renders as number)
+  await page.waitForFunction((to) => (window as any).__home.view.stats.renders >= to, from + n, { timeout: 60_000, polling: 100 })
+}
+
 /** A new farm with no XP, everything shown at the top. */
 const fresh = (game: Game) =>
   game.page.evaluate(() => {
@@ -72,7 +79,9 @@ interface Seen {
   bright: number
   /** the least the bar was filled while crystals were in the air */
   lowFill: number
-  /** the level-up show (`.level-up-show`, inside `.level-up`): seen, its words, where it stood */
+  /** the level-up show (`.level-up-show`, inside `.level-up`): in the page at all (the clear view keeps it in a part of
+   *  the top it does not draw); seen, its words, where it stood */
+  there: boolean
   show: boolean
   showText: string
   showBox: Box | null
@@ -87,7 +96,7 @@ const watch = (page: Page) =>
   page.evaluate(() => {
     const w = window as any
     w.__xpWatch?.stop()
-    const got = { flew: 0, most: 0, scale: 1, bright: 1, lowFill: Infinity, show: false, showText: '', showBox: null as any }
+    const got = { flew: 0, most: 0, scale: 1, bright: 1, lowFill: Infinity, there: false, show: false, showText: '', showBox: null as any }
     const flown = new Set<Element>()
     const look = () => {
       const flying = document.querySelectorAll('.xp-fly')
@@ -109,6 +118,7 @@ const watch = (page: Page) =>
           if (b) got.bright = Math.max(got.bright, +b[1])
         }
       for (const el of Array.from(document.querySelectorAll('.level-up .level-up-show'))) {
+        got.there = true
         const cs = getComputedStyle(el)
         const r = el.getBoundingClientRect()
         const text = (el.textContent ?? '').trim()
@@ -298,9 +308,15 @@ test.describe('levels', () => {
     expect(g.xp.unpaid).toBe(0)
     expect(g.events).toBe(before.events + 2)
     expect(await page.evaluate(() => (window as any).__home.farm.state.xp.paid)).toBe(4)
-    // and nothing more for them later
-    await page.waitForTimeout(1000)
-    expect(await coins(page)).toBe(before.coins + levelReward(2) + levelReward(3) + levelReward(4))
+    // and nothing more for them later: not on the farm's next frames, nor as its time goes on (a second of it, read in
+    // the same call)
+    await frames(page)
+    const later = await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.tick(1)
+      return f.state.coins as number
+    })
+    expect(later).toBe(before.coins + levelReward(2) + levelReward(3) + levelReward(4))
   })
 
   test("the level's card: what the next level brings — a garment every fifth level, big; otherwise the level of the next one; at the top, no next", async ({ game }) => {
@@ -427,7 +443,7 @@ test.describe('levels', () => {
       await setHud(page, 'compass')
       await watch(page)
       const a = await gain(page, 'harvest', 2)
-      await page.waitForTimeout(3000)
+      await frames(page)
       expect(a.xp.points).toBe(2 * XP_FOR.harvest)
       expect((await stopWatching(page)).flew).toBe(0)
       expect(await page.evaluate(() => (window as any).__home.fx.stats.xp)).toBe(a.flights)
@@ -437,7 +453,10 @@ test.describe('levels', () => {
       const b = await gain(page, 'goal', Math.ceil((xpAt(2) - a.xp.points) / XP_FOR.goal))
       expect(b.xp.level).toBe(2)
       expect(b.events).toBe(a.events + 1)
-      await page.waitForTimeout(3000)
+      // its show is in the page for its two and a half seconds, in a part of the top the clear view does not draw:
+      // watched from its first frame until it has gone
+      await expect.poll(async () => (await seen(page)).there, { timeout: 30_000, message: "the level's show in the page, not drawn" }).toBe(true)
+      await expect(page.locator('.level-up-show')).toHaveCount(0, { timeout: 30_000 })
       const s = await stopWatching(page)
       expect(s.show, 'no level-up in the clear view').toBe(false)
       expect(s.flew).toBe(0)
@@ -447,7 +466,7 @@ test.describe('levels', () => {
       await watch(page)
       const c = await gain(page, 'harvest', 3)
       await expect.poll(() => barFill(page), { timeout: 30_000 }).toBeCloseTo(c.xp.into / c.xp.need, 1)
-      await page.waitForTimeout(2000)
+      await frames(page)
       expect((await stopWatching(page)).flew).toBe(0)
       expect(await page.evaluate(() => (window as any).__home.fx.stats.xp)).toBe(c.flights)
     } finally {
@@ -562,6 +581,41 @@ async function photoProblems(page: Page) {
 const checkLayout = (page: Page, show: Box | null, size: string, crowded = false) =>
   expect.poll(() => layoutProblems(page, show, crowded), { timeout: 15_000, message: `${size}: the top of the screen${crowded ? ', with a toast and the busy card' : ''}` }).toEqual([])
 
+/**
+ * Until the top of the screen and the touch controls stand as the phone is now held (`upright` or not) and stand still:
+ * on a turn the dashboard lays itself out again (its `data-lay`, src/farm/TopDash.tsx: `tall` upright) and once more as
+ * its row's size changes, and the controls are placed again on React's next render (src/ui/TouchControls.tsx). At rest:
+ * every box the same, three frames of the page running.
+ */
+const turned = (page: Page, upright: boolean) =>
+  page.evaluate(
+    (upright) =>
+      new Promise<void>((done, fail) => {
+        const boxes = () =>
+          Array.from(document.querySelectorAll('.top-dash, .farm-chip .farm-chip-item, .xp-bar, .compass, .top-menu-btn, .stick-zone, .stick-tool, #ecctrl-virtual-button, .act-btn'))
+            .map((e) => {
+              const r = e.getBoundingClientRect()
+              return [r.x, r.y, r.width, r.height].map(Math.round).join(',')
+            })
+            .join(';')
+        const as = () => innerHeight > innerWidth === upright && (document.querySelector<HTMLElement>('.top-dash')?.dataset.lay === 'tall') === upright
+        let last = ''
+        let same = 0
+        // (a limit, not the wait: a top that never rests fails here and says so)
+        const limit = setTimeout(() => fail(new Error(`the top of the screen never came to rest ${upright ? 'upright' : 'sideways'}`)), 60_000)
+        const f = () => {
+          const now = as() ? boxes() : ''
+          same = now && now === last ? same + 1 : 0
+          last = now
+          if (same < 3) return requestAnimationFrame(f)
+          clearTimeout(limit)
+          done()
+        }
+        requestAnimationFrame(f)
+      }),
+    upright,
+  )
+
 // A phone held upright and turned sideways: a page of its own with touch (coarse pointer), and opened again.
 test.describe('levels on a phone', { tag: '@boot' }, () => {
   test('the level and the day chips clear of each other, the compass and the stick, both ways; a level reached is paid by itself, once, and stays paid when the farm is opened again, with no show', async ({
@@ -614,15 +668,14 @@ test.describe('levels on a phone', { tag: '@boot' }, () => {
       await setHud(page, 'all')
       // turned sideways
       await page.setViewportSize({ width: 844, height: 390 })
-      await page.waitForFunction(() => innerWidth > innerHeight)
-      await page.waitForTimeout(1500)
+      await turned(page, false)
       await checkLayout(page, null, '844×390')
       await checkLayout(page, null, '844×390', true)
       await setHud(page, 'clean')
       await expect.poll(() => photoProblems(page), { timeout: 15_000, message: '844×390: the photo button' }).toEqual([])
       await setHud(page, 'all')
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.waitForTimeout(1500)
+      await turned(page, true)
       // the level's card the chip opens tells what came in, with nothing to claim
       await page.locator('.farm-chip-item.level').tap()
       const card = page.locator('.farm-panel[aria-label="Level 3"]')
@@ -639,7 +692,10 @@ test.describe('levels on a phone', { tag: '@boot' }, () => {
         h.look.yaw = 0
       })
       await expect(page.locator('.farm-chip-item.level')).toBeVisible({ timeout: 60_000 })
-      await page.waitForTimeout(3000)
+      // the chip shows the farm as it was loaded, and a few frames on. A level-up for it would have begun by now: its
+      // crystals in the air or, with none to fly, its show in the page at once (src/farm/XpChip.tsx, src/fx/FarmFx.tsx)
+      await expect(page.locator('.farm-chip-item.level')).toHaveAttribute('aria-label', /^Level 3\b/)
+      await frames(page)
       const again = await page.evaluate(() => {
         const f = (window as any).__home.farm
         return { xp: f.xpNow(), paid: f.state.xp.paid, coins: f.state.coins, events: f.xpEventCount() }
@@ -650,7 +706,10 @@ test.describe('levels on a phone', { tag: '@boot' }, () => {
       expect(again.xp.unpaid).toBe(0)
       expect(again.coins).toBe(start + levelReward(3))
       expect(again.events).toBe(0)
-      expect((await stopWatching(page)).show, 'no level-up show when the farm is opened again').toBe(false)
+      // (neither has: no crystal took off, and no show is in the page, shown or about to be)
+      const opened = await stopWatching(page)
+      expect(opened.flew, 'no crystals fly when the farm is opened again').toBe(0)
+      expect(opened.there, 'no level-up show when the farm is opened again').toBe(false)
       await expect(page.locator('.farm-chip-item.level')).not.toHaveAttribute('aria-label', /coins/)
       expect(errors, errors.join('\n')).toEqual([])
     } finally {
