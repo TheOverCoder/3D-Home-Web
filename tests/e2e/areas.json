@@ -80,6 +80,7 @@
     },
     { "name": "the device's tier and the measuring tool", "specs": ["06-quality-and-resilience", "18-measure", "05-budget-and-fallback"], "paths": ["src/lib/{profile,device}.ts", "src/debug/**"] },
     { "name": "settings, sound and music", "specs": ["03-settings", "01-boot"], "paths": ["src/settings.ts", "src/ui/{SettingsPanel,MusicPlayer,IntroPages}.tsx", "src/ui/uiSize.ts", "src/audio/**"] },
+    { "name": "Settings and the house's screens, read and pressed", "specs": ["39-panels"], "paths": ["src/ui/{SettingsPanel,MusicPlayer}.tsx", "src/data/screens.ts"] },
     { "name": "what people say", "specs": ["23-market", "24-day", "30-house-for-sale"], "paths": ["src/talk/**"] },
     {
       "name": "the top of the screen",

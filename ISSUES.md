@@ -5,7 +5,6 @@
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
-| I8 | ההגדרות ומסכי הבית עם אותיות קטנות מהכלל, ואינם נמדדים | מילים של 13 פיקסלים, מתגים נמוכים | פתוח |
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
 | I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה | פרטים קטנים | פתוח: דקות כל אחד |
 | I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
@@ -52,15 +51,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   a board at a time. A player sees panels of one family; nothing works differently.
 - Check: by eye at phone size (stills from `PANELS_SHOTS=1`), then `39-panels`.
 
-### I8. Settings and the house's screens are under the reading rules, and are not measured
-
-- Settings has 34 words at 13.5 px and switches 30 px tall; a house screen 9 words under 15 px and one at 12.5.
-  They are not `PANEL_KINDS`, so `39-panels` does not open them (the edit mode and decorating are measured since
-  08.12, their findings in its `DEBTS`).
-- **Fix:** measure them as 39's `measureMode` does (a place each), then raise the words to 15 px and the switches to
-  44. A player reads Settings as easily as any panel.
-- Check: their places in `39-panels` with no debt.
-
 ### I9. Words left to write
 
 - A house screen still says "Placeholder. Introduce yourself or your studio…"; the order board writes goods lowercase
@@ -78,6 +68,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   (`350 wide-edit-mode.png`, `844×390-edit-mode.png` of `PANELS_SHOTS=1`).
   On the smallest phones held sideways (640×360) the loading screen's name is cut to "3D H" by its column
   (`.loading-screen.wide`'s `minmax(0, 12.5rem)`, `src/ui/Loading.css`).
+  A phone held sideways gets a house screen's computer layout (its phone rule asks `max-width: 760px`,
+  `src/ui/screens/screenModal.css`), so a section reads through a window about 190 px tall: nothing is cut or covered,
+  and changing it is a layout decision.
 - **Fix:** minutes each, by eye at phone size.
 
 ## Open: to watch (seen once, not reproduced)
@@ -128,6 +121,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- `df0594d` and `0b01d68`, I8: Settings had 34 words at 13.5 px and switches 30 px tall, a house screen 99 words
+  under 15 px; every word is 15 px, what is pressed 44 px (48 under a finger), and `39-panels` measures both places
+  (every section of every screen, a screenful at a time) with no debt.
 - `9c3f446`, I5: coins were written two ways ("99112" in Seeds, Furniture, Decoration, the manager, the dealer;
   "99,112" at the top and in the Shop): one formatter, `coinSum`, and `coinSum.test.ts` reads the sources (what is
   left, sums in words, is I5 above).

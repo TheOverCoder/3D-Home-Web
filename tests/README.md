@@ -179,7 +179,7 @@ triangles fewer) in the sun's pass.
 ### The panels' debts
 
 What `39-panels` finds today (`DEBTS` in `39`, by place: a kind of panel, the top at rest, the top with a toast, the
-edit mode, decorating; each the most found at any of its three sizes: 390×844, 844×390, and a 390 px phone with the
+edit mode, decorating, Settings, the house's screens (every section of each, a screenful at a time); each the most found at any of its three sizes: 390×844, 844×390, and a 390 px phone with the
 interface at Larger, 350 px of design, the least room the game leaves). A place may have no more of a check than it
 has today, so a debt only goes down; one with nothing left is paid, and must leave the list (and this table). Mission
 07's later changes pay them, and its last one empties the list and makes the checks hard. `PANELS_MEASURE=1` prints
