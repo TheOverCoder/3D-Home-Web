@@ -3,12 +3,14 @@ import type { Page } from '@playwright/test'
 import { test, expect, bootApp, onMap, watchErrors, BASE } from './helpers'
 import { PANEL_KINDS, type Panel } from '../../src/store'
 import { PRODUCE } from '../../src/farm/data'
-import { CHECKS, counts, readable, type Check, type Finding } from './readable'
+import { SCREENS } from '../../src/data/screens'
+import { CHECKS, counts, readable, type Check, type Finding, type Measure } from './readable'
 
 // Everything read and pressed on a phone (update-v1/missions/07-interface.md, change 1; ./readable.ts says what each
 // check measures): a phone of its own (touch, two pixels to the point), upright and sideways, on a farm with plenty of
 // everything. It opens every kind of panel there is (`PANEL_KINDS`, src/store.ts: a new panel is measured by being
-// there), and looks at the top of the screen at rest and with a toast.
+// there), and looks at the top of the screen at rest and with a toast, at the farm's edit mode and the house's
+// decorating, and at the two sheets that are no kind of panel: Settings and the house's wall screens (PLACES).
 //
 // Today's problems are debts (DEBTS), as 05 keeps the budget's: each place may have no more of a check's findings than
 // it has today, at either size, so they only go down; a debt paid (none left) leaves the list. Mission 07's later
@@ -256,6 +258,111 @@ async function measureMode(page: Page, mode: 'edit mode' | 'decorating', size: s
   return { place: mode, size, found }
 }
 
+/** The two sheets that are no kind of panel (`PANEL_KINDS`), each a place of its own: Settings, and the house's wall
+ *  screens (every screen of `SCREENS`, every section of it: a new one is measured by being there). */
+const PLACES = ['settings', 'house screen'] as const
+
+/** Reads a sheet all the way down: as it opened, then each list in it that scrolls a screenful at a time to its end
+ *  (a switch out of sight is no target yet, and nothing can be seen to cover its words), each finding counted once.
+ *  Two things are the scrolling's own and no finding, so each is taken out of a finger's way for that screenful:
+ *  something to press that a list's edge cuts just now (it is whole in the screenful before or after, and measured
+ *  there), and `stays`, a bar that stays at its list's top while the list scrolls (words passing under it are found by
+ *  scrolling: readable's own rule for a bar outside the list). `shot`: a still of each screenful. */
+async function readDown(page: Page, m: Measure, { stays, shot }: { stays?: string; shot?: string } = {}): Promise<Finding[]> {
+  const found = new Map<string, Finding>()
+  let shots = 0
+  /** Moves the `at`-th list that scrolls on by most of a screenful (`on`), or back to its top, and holds what the
+   *  lists' edges cut there (`hold`; without it, lets everything go): whether it moved, null when there is no such
+   *  list (-1: only the holding). */
+  const scroll = (at: number, on: boolean, hold = true) =>
+    page.evaluate(
+      ({ roots, at, on, hold, stays, reach }) => {
+        const scrolls = (e: Element) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) || /(auto|scroll)/.test(getComputedStyle(e).overflowX)
+        const all = roots.flatMap((s) => Array.from(document.querySelectorAll<HTMLElement>(s))).flatMap((r) => [r, ...Array.from(r.querySelectorAll<HTMLElement>('*'))])
+        const list = all.filter((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && e.getClientRects().length > 0)[at]
+        const was = list?.scrollTop ?? 0
+        list?.scrollTo({ top: on ? was + list.clientHeight * 0.7 : 0, behavior: 'instant' })
+        for (const bar of stays ? Array.from(document.querySelectorAll<HTMLElement>(stays)) : []) bar.style.pointerEvents = on && list ? 'none' : ''
+        for (const e of Array.from(document.querySelectorAll<HTMLElement>('[data-cut-39]'))) {
+          e.style.pointerEvents = ''
+          e.removeAttribute('data-cut-39')
+        }
+        for (const e of hold ? all : []) {
+          if (!e.matches('button, a[href], input, [role="tab"], [role="switch"]') || e.style.pointerEvents) continue
+          const r = e.getBoundingClientRect()
+          const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
+          for (let a = e.parentElement; a && !e.style.pointerEvents; a = a.parentElement) {
+            const b = a.getBoundingClientRect()
+            if (scrolls(a) && (x - reach < b.left || x + reach > b.right || y - reach < b.top || y + reach > b.bottom)) {
+              e.style.pointerEvents = 'none'
+              e.setAttribute('data-cut-39', '')
+            }
+          }
+        }
+        return list ? Math.abs(list.scrollTop - was) > 1 : null
+      },
+      // (a hit area is asked for on 48 px round a target's middle: READABLE.touch)
+      { roots: m.roots, at, on, hold, stays, reach: 24 },
+    )
+  const read = async () => {
+    for (const f of await readable(page, m)) if (!found.has(`${f.check}|${f.what}`)) found.set(`${f.check}|${f.what}`, f)
+    if (shot) await page.screenshot({ path: `test-results/panels/${shot}${shots++ ? `-${shots}` : ''}.png` })
+  }
+  await scroll(-1, false)
+  await read()
+  for (let at = 0; ; at++) {
+    let moved = await scroll(at, true)
+    if (moved === null) break
+    for (; moved; moved = await scroll(at, true)) await read()
+    await scroll(at, false)
+  }
+  await scroll(-1, false, false)
+  return [...found.values()]
+}
+
+/** Settings, and the house's wall screens: opened as a player opens them (Esc, as 03-settings does; a wall screen's
+ *  sheet, as 06 opens it, and each of its sections by its tab), read all the way down. */
+async function measurePlace(page: Page, place: (typeof PLACES)[number], size: string): Promise<Row> {
+  // (both are the same on either map; the house's screens hang in the house, and decorating has left us there)
+  await onMap(page, 'home')
+  await closeAll(page)
+  const named = (...words: string[]) => words.join('-').toLowerCase().replace(/\s+/g, '-')
+  const shot = SHOTS ? `${size}-${named(place)}` : undefined
+  if (place === 'settings') {
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.settings-sheet .farm-panel')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
+    await settle(page, '.farm-panel')
+    const found = await readDown(page, { roots: ['.farm-panel'], inside: '.farm-panel', body: '.ps-body' }, { shot })
+    await closeAll(page)
+    return { place, size, found }
+  }
+  const found = new Map<string, Finding>()
+  for (const def of SCREENS) {
+    await page.evaluate((id) => (window as any).__home.useHome.getState().openScreen(id), def.id)
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.sm-panel')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
+    for (const [i, tab] of def.tabs.entries()) {
+      if (i) await page.locator(`#sm-tab-${i}`).click()
+      // its section on the sheet, and the numbers counted up to what they say
+      await page.waitForFunction(
+        (i) =>
+          document.querySelector(`#sm-tab-${i}`)?.getAttribute('aria-selected') === 'true' &&
+          Array.from(document.querySelectorAll('.sm-panel dd')).every(
+            (d) => !d.querySelector('[aria-hidden]') || d.querySelector('[aria-hidden]')?.textContent === d.querySelector('.sm-sr')?.textContent,
+          ),
+        i,
+        { timeout: 30_000, polling: 100 },
+      )
+      await settle(page, '.sm-panel')
+      const part = await readDown(page, { roots: ['.sm-panel'], inside: '.sm-panel' }, { stays: '.sm-tabs', shot: shot && `${shot}-${named(def.title, tab.label)}` })
+      // (the sheet's own words are on every section: once)
+      for (const f of part) if (!found.has(`${f.check}|${f.what}`)) found.set(`${f.check}|${f.what}`, { ...f, what: `${def.title}, ${tab.label}: ${f.what}` })
+    }
+    await page.evaluate(() => (window as any).__home.useHome.getState().closeScreen())
+    await page.waitForFunction(() => !document.querySelector('.sm-panel'), null, { timeout: 30_000, polling: 100 })
+  }
+  return { place, size, found: [...found.values()] }
+}
+
 /** The table: each place at each size, how many of each check, and a few of what was found. */
 function report(rows: Row[]) {
   const lines = [`${'place'.padEnd(26)} ${'size'.padEnd(8)} ${CHECKS.map((c) => c.padStart(8)).join('')}`]
@@ -296,6 +403,7 @@ test.describe('panels on a phone', { tag: '@boot' }, () => {
         if (wanted('top')) rows.push(...(await measureTop(page, s.name)))
         for (const kind of Object.keys(PANEL_KINDS) as Panel['kind'][]) if (wanted(kind)) rows.push(await measurePanel(page, kind, s.name))
         for (const mode of ['edit mode', 'decorating'] as const) if (wanted(mode)) rows.push(await measureMode(page, mode, s.name))
+        for (const place of PLACES) if (wanted(place)) rows.push(await measurePlace(page, place, s.name))
       }
       await page.evaluate(() => (window as any).__home.settings.getState().update({ uiSize: 'medium' }))
       await closeAll(page)
