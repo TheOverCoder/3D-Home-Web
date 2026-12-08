@@ -1037,7 +1037,8 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-stock.none { opacity: 0.6; }
 
 /* a buyer's order: what they want, how many you have of it, what they pay; sell, or a small × to send away */
-.farm-list { display: grid; gap: 0.5rem; }
+/* (one track that may shrink: an `auto` one grows to the longest name that may not wrap, and the row's end leaves the sheet) */
+.farm-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .farm-sell-all { margin: 0 0 0.75rem; }
 .farm-buyer {
   display: flex;
@@ -1057,6 +1058,13 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-buyer-body > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .farm-buyer-actions { display: flex; flex: none; align-items: center; gap: 0.375rem; }
 .farm-buyer-actions .btn.leaf { min-width: 4.75rem; }
+/* a buyer in the line: who, what, their name and chips, Sell and send away do not fit one row of a phone held upright
+   (the chips lay under Sell, the name was cut to a letter). The row wraps: where the name and chips would get under
+   10.5rem, Sell and × take a row of their own and Sell fills it; a wide sheet keeps them on one row as before */
+.farm-buyer.in-line { flex-wrap: wrap; }
+.farm-buyer.in-line .farm-buyer-body { flex: 999 1 10.5rem; }
+.farm-buyer.in-line .farm-buyer-actions { flex: 1 0 auto; }
+.farm-buyer.in-line .farm-buyer-actions .btn.leaf { flex: 1; }
 .farm-tag { padding: 0.125rem 0.5rem; border-radius: var(--r-pill); font: 800 0.8125rem/1.5 var(--font-text); white-space: nowrap; }
 .farm-tag.generous { background: #dff3d8; color: #24622f; }
 .farm-tag.fair { background: #fff; color: var(--ink-2); }
@@ -1107,11 +1115,11 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-shop-item .btn { min-width: 5.25rem; }
 
 .farm-confirm { display: flex; gap: 0.625rem; justify-content: flex-end; margin-top: 1rem; }
-.farm-confirm .farm-buy { min-width: 9.375rem; transition: opacity var(--t-base), transform var(--t-quick), box-shadow var(--t-quick); }
+/* (its words and its price on one line: a 360 px phone gives the button 9.75rem, and the base's padding left the price no room) */
+.farm-confirm .farm-buy { min-width: 9.375rem; padding-inline: 0.875rem; white-space: nowrap; transition: opacity var(--t-base), transform var(--t-quick), box-shadow var(--t-quick); }
 .farm-confirm .farm-buy.arming { opacity: 0.55; }
 /* a premium ladder's card (a remote): ringed in velvet and the sun, its chip and its Buy velvet */
 .ladder-card.premium .farm-panel { box-shadow: 0 0 0 0.1875rem var(--velvet), 0 0 0 0.3125rem var(--sun), var(--shadow-sheet); }
-.ladder-card.premium .farm-buy { padding-inline: 0.875rem; white-space: nowrap; }
 .tag.velvet { gap: 0.25rem; padding-inline: 0.4375rem 0.625rem; }
 .tag.velvet .crown { width: 1rem; height: 1rem; }
 
@@ -1155,7 +1163,8 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .mp-middle .mp-grab { display: none; }
 .mp-head-art { width: var(--head-art); height: var(--head-art); margin: -0.375rem 0 -0.25rem; }
 .mp-head-text { flex: 1; min-width: 0; }
-.mp-sheet .mp-head h2 { margin: 0; font: 600 var(--title)/1.1 var(--font-display); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (a title too long for a narrow phone takes a second line; it was cut with an ellipsis: "Spring on the fa…") */
+.mp-sheet .mp-head h2 { margin: 0; font: 600 var(--title)/1.1 var(--font-display); color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; }
 .mp-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.3125rem; min-height: 1.875rem; }
 .mp-round { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--paper-2); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--paper-3); }
 .mp-round svg { width: 1.375rem; height: 1.375rem; }
@@ -1213,6 +1222,10 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   top: max(0.75rem, env(safe-area-inset-top));
   right: max(0.75rem, env(safe-area-inset-right));
   z-index: var(--z-mode);
+}
+/* (its size is also its twin's: the dashboard's place for it, src/farm/TopDash.tsx) */
+.edit-done,
+.edit-done-twin {
   width: auto;
   display: inline-flex;
   align-items: center;
@@ -1221,7 +1234,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   border-radius: var(--r-pill);
   box-shadow: 0 0.375rem 1.25rem rgba(0, 0, 0, 0.35);
 }
-.edit-done kbd { font-size: 0.8125rem; opacity: 0.7; }
+.edit-done kbd,
+.edit-done-twin kbd { font-size: 0.8125rem; opacity: 0.7; }
+.edit-done-twin { visibility: hidden; }
 .edit-card {
   position: fixed;
   left: 50%;
@@ -1374,6 +1389,12 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 /* the room's sides (its things, its walls' paint, its floor) on one row beside the shop */
 .deco-tabs { flex: 1; flex-wrap: nowrap; gap: 0.375rem; margin-top: 0; }
 .deco-tabs .btn { flex: 1 1 0; min-width: 0; min-height: 2.75rem; padding-inline: 0.375rem; gap: 0.3125rem; }
+/* on a phone held upright three tabs beside the shop have room for their words or their pictures, not both (*Things*
+   ran under *Walls*): the words stay. The card's own width decides, in rem, so a larger interface is counted */
+.edit-card { container-type: inline-size; }
+@container (max-width: 26rem) {
+  .deco-tabs:not(.decor-tabs) .btn svg { display: none; }
+}
 .deco-hint { margin-top: 0.625rem !important; }
 .edit-card .fit-warn { color: var(--amber-ink); }
 .deco-where { font-size: 0.9375rem !important; }

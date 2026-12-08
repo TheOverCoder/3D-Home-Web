@@ -1,7 +1,7 @@
 import { m } from 'motion/react'
 import { useCalling } from '../ui/calls'
 import { useLessMotion } from '../ui/still'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { farmSound } from '../audio/sound'
 import { coinsToFly, reducedMotion } from '../fx/fx'
 import { onXpFlight, xpInFlight } from '../fx/xp'
@@ -132,6 +132,28 @@ function useFirstFill(fill: { current: HTMLElement | null }) {
   }, [fill])
 }
 
+/** Which of the road's words have room over its bar: all of them ("Only 11 XP!"), only the number ("11 XP"), or none.
+ *  A phone held upright with many coins leaves the road little, and words that do not fit were cut to "Onl…". Both
+ *  wordings are measured as they would stand (the two sizers), again when the road's width or the font changes. */
+function useWordsThatFit(way: RefObject<HTMLElement | null>, words: string, number: string): 'all' | 'number' | 'none' {
+  const [fit, setFit] = useState<'all' | 'number' | 'none'>('all')
+  useLayoutEffect(() => {
+    const el = way.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const sizers = Array.from(el.querySelectorAll<HTMLElement>('.top-road-sizer'))
+    const measure = () => {
+      const room = el.getBoundingClientRect().width + 0.5
+      const [all, short] = sizers.map((s) => s.getBoundingClientRect().width)
+      setFit(all <= room ? 'all' : short <= room ? 'number' : 'none')
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    for (const e of [el, ...sizers]) watch.observe(e)
+    return () => watch.disconnect()
+  }, [way, words, number])
+  return fit
+}
+
 /** The level as a short road (the design lab's board "top", D): your star with the level on it, the XP still to go
  *  written over a bar that fills as the crystals land — its quarters marked (where the level's gift boxes are), lit
  *  once passed, and its last quarter warm — and at its end the next level with its prize (the garment it brings, or
@@ -171,6 +193,10 @@ export function XpChip() {
   const near = !top && k >= 0.75
   const togo = need - into
   const boxes = `${gifts} ${gifts === 1 ? 'gift' : 'gifts'} to open`
+  const words = top ? 'Top level' : near ? `Only ${togo} XP!` : `${togo} XP to go`
+  const number = top ? 'Top' : `${togo} XP`
+  const way = useRef<HTMLSpanElement>(null)
+  const fit = useWordsThatFit(way, words, number)
   return (
     <m.span className="xp-line" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING.pop, delay: 0.1 }}>
       <button
@@ -183,8 +209,14 @@ export function XpChip() {
           <img src={art('glowing-star')} alt="" />
           <b>{level}</b>
         </span>
-        <span className="top-road-way">
-          <span className="top-road-togo">{top ? 'Top level' : near ? `Only ${togo} XP!` : `${togo} XP to go`}</span>
+        <span className="top-road-way" ref={way}>
+          {fit !== 'none' && <span className="top-road-togo">{fit === 'all' ? words : number}</span>}
+          <span className="top-road-sizer" aria-hidden="true">
+            {words}
+          </span>
+          <span className="top-road-sizer" aria-hidden="true">
+            {number}
+          </span>
           <span className="xp-bar" role="progressbar" aria-label={`Level ${level}: XP to level ${level + 1}`} aria-valuemin={0} aria-valuemax={need} aria-valuenow={into}>
             <span className="xp-bar-fill" ref={fill} style={{ width: `${k * 100}%` }}>
               <span className="top-road-clip">

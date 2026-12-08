@@ -102,7 +102,7 @@ export function HudMode() {
     <>
       <BusyCard />
       <MotionRoot>
-        <div className="top-menu" ref={box}>
+        <div className={`top-menu${open ? ' open' : ''}`} ref={box}>
           <m.button
             className={`top-menu-btn${open ? ' on' : ''}${gift ? ' gift' : ''}`}
             {...PRESS}

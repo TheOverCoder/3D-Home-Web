@@ -13,11 +13,17 @@ import { CHECKS, counts, readable, type Check, type Finding } from './readable'
 // Today's problems are debts (DEBTS), as 05 keeps the budget's: each place may have no more of a check's findings than
 // it has today, at either size, so they only go down; a debt paid (none left) leaves the list. Mission 07's later
 // changes pay them (WHY), and the last one empties the list. `PANELS_MEASURE=1` prints the table and the list as it
-// measures now, without the checks; `PANELS_SHOTS=1` saves a still of each panel at each size (test-results/panels).
+// measures now, without the checks; `PANELS_SHOTS=1` saves a still of each panel at each size (test-results/panels);
+// `PANELS_ONLY=queue,manager` measures only those places, `PANELS_SIZES=350` only the sizes whose name has it.
+//
+// The third size is the least room the game gives its interface: a 390 px phone with Settings → Interface size at
+// Larger, which the screen caps so that 350 px of the design are left (src/ui/uiSize.ts, MIN_SIDE). What fits there
+// fits a 360 px phone; the fit checks (covered, cut, wrapped, wide) are what it is for.
 
-const SIZES = [
+const SIZES: { name: string; width: number; height: number; ui?: 'larger' }[] = [
   { name: '390×844', width: 390, height: 844 },
   { name: '844×390', width: 844, height: 390 },
+  { name: '350 wide', width: 390, height: 844, ui: 'larger' },
 ]
 
 /** What pays each check's debts (07's changes). */
@@ -29,6 +35,10 @@ const WHY: Record<Check, string> = {
   outside: 'changes 3 to 6: every panel on PanelSheet',
   goodpic: 'change 7: GoodPic where it is still missing',
   loops: 'change 9: the attention budget (src/ui/calls.ts), one loop at rest',
+  covered: 'words under another thing: give the row room (wrap it, or shorten what is beside the words)',
+  cut: 'words cut short: shorter words, or room for them',
+  wrapped: 'a button on two lines: shorter words, or less padding',
+  wide: 'a thing past its sheet’s edge: a grid track that may shrink (minmax(0, 1fr)), or min-width: 0',
 }
 
 /** Each place's findings today, the most of either size (a panel by its kind; the top at rest, and with a toast). */
@@ -62,6 +72,8 @@ const DEBTS: Record<string, Partial<Record<Check, number>>> = {
 
 const MEASURE_ONLY = !!process.env.PANELS_MEASURE
 const SHOTS = !!process.env.PANELS_SHOTS
+const ONLY = process.env.PANELS_ONLY?.split(',')
+const wanted = (place: string) => !ONLY || ONLY.includes(place)
 
 /** The panels that open in the house (the wardrobe films you there); the rest open on the farm. */
 const IN_HOUSE: Panel['kind'][] = ['wardrobe']
@@ -168,7 +180,7 @@ async function measurePanel(page: Page, kind: Panel['kind'], size: string): Prom
   }, PANEL_KINDS[kind] as Panel)
   await page.waitForFunction(() => Array.from(document.querySelectorAll('.farm-panel')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
   await settle(page, '.farm-panel')
-  const found = await readable(page, { roots: ['.farm-panel'], inside: '.farm-panel', goods: GOODS })
+  const found = await readable(page, { roots: ['.farm-panel'], inside: '.farm-panel', body: '.ps-body', goods: GOODS })
   if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${kind}.png` })
   if (kind === 'season')
     await page.evaluate(() => {
@@ -218,6 +230,28 @@ async function measureTop(page: Page, size: string): Promise<Row[]> {
   ]
 }
 
+/** The farm's edit mode and the house's decorating: their card, their Done and the top beside them. */
+async function measureMode(page: Page, mode: 'edit mode' | 'decorating', size: string): Promise<Row> {
+  await onMap(page, mode === 'edit mode' ? 'farm' : 'home')
+  await closeAll(page)
+  await page.evaluate((edit) => {
+    const s = (window as any).__home.useHome.getState()
+    if (edit) s.setEditing(true)
+    else s.setDecorating(true)
+  }, mode === 'edit mode')
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.edit-card')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
+  await settle(page, '.edit-card, .edit-done')
+  const found = await readable(page, { roots: [...TOP, '.edit-card', '.edit-done'], inside: '.edit-card' })
+  if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${mode.replace(' ', '-')}.png` })
+  await page.evaluate(() => {
+    const s = (window as any).__home.useHome.getState()
+    s.setEditing(false)
+    s.setDecorating(false)
+  })
+  await page.waitForFunction(() => !document.querySelector('.edit-card'), null, { timeout: 30_000, polling: 100 })
+  return { place: mode, size, found }
+}
+
 /** The table: each place at each size, how many of each check, and a few of what was found. */
 function report(rows: Row[]) {
   const lines = [`${'place'.padEnd(26)} ${'size'.padEnd(8)} ${CHECKS.map((c) => c.padStart(8)).join('')}`]
@@ -251,16 +285,19 @@ test.describe('panels on a phone', { tag: '@boot' }, () => {
       await plenty(page)
       await showsOver(page)
       const rows: Row[] = []
-      for (const s of SIZES) {
+      for (const s of SIZES.filter((s) => !process.env.PANELS_SIZES || s.name.includes(process.env.PANELS_SIZES))) {
         await page.setViewportSize({ width: s.width, height: s.height })
+        await page.evaluate((ui) => (window as any).__home.settings.getState().update({ uiSize: ui }), s.ui ?? 'medium')
         await page.waitForTimeout(1000)
-        rows.push(...(await measureTop(page, s.name)))
-        for (const kind of Object.keys(PANEL_KINDS) as Panel['kind'][]) rows.push(await measurePanel(page, kind, s.name))
+        if (wanted('top')) rows.push(...(await measureTop(page, s.name)))
+        for (const kind of Object.keys(PANEL_KINDS) as Panel['kind'][]) if (wanted(kind)) rows.push(await measurePanel(page, kind, s.name))
+        for (const mode of ['edit mode', 'decorating'] as const) if (wanted(mode)) rows.push(await measureMode(page, mode, s.name))
       }
+      await page.evaluate(() => (window as any).__home.settings.getState().update({ uiSize: 'medium' }))
       await closeAll(page)
       const now = measured(rows)
       console.log(`${report(rows)}\n\nmeasured (the most at either size):\n${JSON.stringify(now, null, 2)}`)
-      if (MEASURE_ONLY) return
+      if (MEASURE_ONLY || ONLY || process.env.PANELS_SIZES) return
       // every place at most its debt; a debt with nothing left is paid, and leaves the list
       for (const place of new Set([...rows.map((r) => r.place), ...Object.keys(DEBTS)])) {
         for (const c of CHECKS) {

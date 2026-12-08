@@ -85,7 +85,7 @@ export function QueuePanel() {
           const have = farm.inv[v.want]
           const ok = canSell(v)
           return (
-            <div key={v.id} className={`farm-buyer${ok ? ' ok' : ''}`}>
+            <div key={v.id} className={`farm-buyer in-line${ok ? ' ok' : ''}`}>
               {/* a neighbour: their portrait (the face at the gate) in place of the shirt's colour, as big; their hearts a chip,
                   first among those under their name (a line that wraps: the row keeps to a phone's width) */}
               {v.who ? (

@@ -12,10 +12,16 @@ import type { Page } from '@playwright/test'
 //   outside   the panel not wholly inside the screen
 //   goodpic   a good's picture outside a button that is not a GoodPic (it says where the good is made)
 //   loops     animations that never end, at rest, where more than one runs (the top asks for one thing at a time)
+// and whether it fits (a narrow phone, a long name, the interface at its largest: `SMALLEST` in 39-panels):
+//   covered   words that lie under another thing: at the start, the middle or the end of a line of them, what a finger
+//             would find is something drawn that is neither theirs nor round them (a button over a chip)
+//   cut       words that are not all there: ended by an ellipsis, or running out of a box that clips them
+//   wrapped   a button whose words stand on two lines
+//   wide      a thing in a sheet that reaches past the sheet's body sideways (its end is cut by the sheet's edge)
 // Used by 39-panels; 22-xp's top, 07-phone and the first session's hints can measure with it too.
 
-export type Check = 'tiny' | 'words' | 'target' | 'contrast' | 'outside' | 'goodpic' | 'loops'
-export const CHECKS: Check[] = ['tiny', 'words', 'target', 'contrast', 'outside', 'goodpic', 'loops']
+export type Check = 'tiny' | 'words' | 'target' | 'contrast' | 'outside' | 'goodpic' | 'loops' | 'covered' | 'cut' | 'wrapped' | 'wide'
+export const CHECKS: Check[] = ['tiny', 'words', 'target', 'contrast', 'outside', 'goodpic', 'loops', 'covered', 'cut', 'wrapped', 'wide']
 
 /** What can be read and pressed (update-v1/DECISIONS.md 17; WCAG 2.2's 1.4.3 and 2.5.5): the least text, the least
  *  words (a chip's or a count's may be under it), a target's hit area, on a touch screen, and the contrast of words,
@@ -39,6 +45,8 @@ export interface Measure {
   loops?: boolean
   /** the goods' ids (src/farm/data.ts, PRODUCE): an <img> of one of them is a good's picture */
   goods?: string[]
+  /** the part of a sheet its things must stay inside sideways (a panel's `.ps-body`) */
+  body?: string
 }
 
 /** Measures what is on the screen now. */
@@ -155,6 +163,117 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
         for (const e of all)
           if (e instanceof HTMLImageElement && good.test(new URL(e.src, location.href).pathname) && shown(e) && !e.closest('button, .good-pic'))
             out.push({ check: 'goodpic', what: name(e.parentElement ?? e), got: e.src.split('/').pop()! })
+      }
+
+      // ── does it fit: words under another thing, words cut, a button on two lines, a thing past its sheet ──
+      const own = (e: Element) => Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim())
+      const linesOf = (n: Node) => {
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        return Array.from(range.getClientRects()).filter((r) => r.width >= 4 && r.height >= 4)
+      }
+      const scrolls = (a: Element) => {
+        const cs = getComputedStyle(a)
+        return (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) || (/(auto|scroll)/.test(cs.overflowX) && a.scrollWidth > a.clientWidth + 1)
+      }
+      /** The part of the screen `e` may show in: every box round it that clips. `hard`: only what clips for good (a
+       *  list that scrolls shows the rest when scrolled, and nothing past it is looked at). */
+      const clipOf = (e: Element, hard = false) => {
+        // (what is past the screen's own edge is the list's to scroll to: only a box that clips for good cuts)
+        let c = hard ? { l: -1e6, t: -1e6, r: 1e6, b: 1e6 } : { l: 0, t: 0, r: innerWidth, b: innerHeight }
+        for (let a = e.parentElement; a; a = a.parentElement) {
+          const cs = getComputedStyle(a)
+          if (hard && (/(auto|scroll)/.test(cs.overflowX) || /(auto|scroll)/.test(cs.overflowY))) break
+          if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+          const r = a.getBoundingClientRect()
+          if (cs.overflowX !== 'visible') c = { ...c, l: Math.max(c.l, r.left), r: Math.min(c.r, r.right) }
+          if (cs.overflowY !== 'visible') c = { ...c, t: Math.max(c.t, r.top), b: Math.min(c.b, r.bottom) }
+        }
+        return c
+      }
+      /** Whether something is drawn at `at` by the box found there, up to (not with) what it shares with `e`: a
+       *  background, a border, a picture. An empty box laid over words hides none of them. */
+      const drawn = (at: Element, e: Element, x: number, y: number) => {
+        for (let a: Element | null = at; a && !a.contains(e); a = a.parentElement) {
+          const r = a.getBoundingClientRect()
+          // (a hit area grown round a button with ::after is found by a finger and draws nothing)
+          if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+          const cs = getComputedStyle(a)
+          if (/^(IMG|CANVAS|VIDEO|svg)$/.test(a.tagName) || cs.backgroundImage !== 'none' || rgba(cs.backgroundColor)[3] > 0.5 || parseFloat(cs.borderTopWidth) > 0) return true
+        }
+        return false
+      }
+      for (const e of all) {
+        const texts = own(e)
+        if (!texts.length || !shown(e)) continue
+        const cs = getComputedStyle(e)
+        // cut by its own box: an ellipsis, or lines that do not all fit
+        if (cs.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !scrolls(e)) out.push({ check: 'cut', what: name(e), got: `${e.scrollWidth} px of words in ${e.clientWidth}` })
+        // (a line as tall as its letters runs a pixel or two over its box: cut is a line that is not there)
+        else if (cs.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + parseFloat(cs.fontSize) / 2 && !scrolls(e))
+          out.push({ check: 'cut', what: name(e), got: `${e.scrollHeight} px of lines in ${e.clientHeight}` })
+        const see = clipOf(e)
+        const hard = clipOf(e, true)
+        // (words under a bar that stays while their list scrolls are found by scrolling: only what shares their list covers them)
+        let list: Element | null = null
+        for (let a = e.parentElement; a && !list; a = a.parentElement) if (scrolls(a)) list = a
+        let under: Element | null = null
+        let out_ = ''
+        // (what takes no touch is not found by a finger at all: what lies over it cannot be asked this way)
+        const asked = cs.pointerEvents !== 'none'
+        for (const r of texts.flatMap(linesOf)) {
+          if (r.right > hard.r + 1.5 || r.left < hard.l - 1.5 || r.bottom > hard.b + 1.5 || r.top < hard.t - 1.5)
+            out_ = `words ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}, their box ends at ${Math.round(hard.r)},${Math.round(hard.b)}`
+          const y = r.top + r.height / 2
+          for (const x of [r.left + 3, r.left + r.width / 2, r.right - 3]) {
+            if (!asked || x < see.l || x > see.r || y < see.t || y > see.b) continue
+            const at = document.elementFromPoint(x, y)
+            if (!at || at === e || e.contains(at) || at.contains(e) || (list && !list.contains(at))) continue
+            // a card opened over the sheet (it says so, or it is a dialog or a popover of its own) covers by design, and
+            // so does a drawing laid over words (an empty <i>, a thing no reader is told of: a bar's stripes)
+            const layer = at.closest('[data-over-sheet], [role="dialog"], [data-radix-popper-content-wrapper]')
+            if ((layer && !layer.contains(e)) || at.closest('[aria-hidden="true"]') || (at.tagName === 'I' && !at.textContent?.trim())) continue
+            if (drawn(at, e, x, y)) under = at
+          }
+        }
+        if (out_ && !e.closest('[data-runs-out]')) out.push({ check: 'cut', what: name(e), got: out_ })
+        if (under) out.push({ check: 'covered', what: name(e), got: `under ${name(under)}` })
+      }
+      for (const e of all) {
+        if (!e.matches('button, .btn, .primary') || !shown(e)) continue
+        const box = e.getBoundingClientRect()
+        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+        const mids: number[] = []
+        let past = false
+        for (let n = walker.nextNode(); n; n = walker.nextNode())
+          if ((n.textContent ?? '').trim() && n.parentElement && shown(n.parentElement))
+            for (const r of linesOf(n)) {
+              mids.push(r.top + r.height / 2)
+              if (r.left < box.left - 1.5 || r.right > box.right + 1.5) past = true
+            }
+        // its words reach past its own edge (they stand on the scene, or under the next button)
+        if (past) out.push({ check: 'cut', what: name(e), got: `words past their button, ${Math.round(box.width)} px wide` })
+        // (a count or a coin beside the words sits a little higher or lower on the same line; a button made of two
+        // lines says so: data-two-lines)
+        if (e.matches('.btn, .primary') && !e.matches('[data-two-lines]') && mids.length && Math.max(...mids) - Math.min(...mids) > parseFloat(getComputedStyle(e).fontSize) * 0.75)
+          out.push({ check: 'wrapped', what: name(e), got: `${Math.round(box.width)}×${Math.round(box.height)}` })
+      }
+      for (const body of m.body ? onScreen(m.body) : []) {
+        const b = body.getBoundingClientRect()
+        const past = (e: Element) => {
+          const r = e.getBoundingClientRect()
+          return r.right > b.right + 1.5 || r.left < b.left - 1.5
+        }
+        for (const e of Array.from(body.querySelectorAll<HTMLElement>('*'))) {
+          // the outermost thing past the edge says it for what is inside it; what a row of its own scrolls sideways is not cut
+          // (nor is a shelf that scrolls sideways itself, laid to the sheet's very edges)
+          if (!past(e) || !shown(e) || (e.parentElement !== body && past(e.parentElement!)) || getComputedStyle(e).pointerEvents === 'none' || /(auto|scroll)/.test(getComputedStyle(e).overflowX))
+            continue
+          let rowScrolls = false
+          for (let a = e.parentElement; a && a !== body; a = a.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX)) rowScrolls = true
+          const r = e.getBoundingClientRect()
+          if (!rowScrolls) out.push({ check: 'wide', what: name(e), got: `${Math.round(r.left)} to ${Math.round(r.right)}, the sheet's body ${Math.round(b.left)} to ${Math.round(b.right)}` })
+        }
       }
 
       // ── the loops that run at rest ──

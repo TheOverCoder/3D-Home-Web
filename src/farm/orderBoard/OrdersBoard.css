@@ -297,8 +297,11 @@
 .ob-middle .ob-office { min-height: min(32.5rem, 60dvh); }
 .ob-middle .ob-lines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* a small phone: the goods one to a line, so a name never squeezes */
-@media (max-width: 370px) {
+/* a small phone: the goods one to a line, so a name never squeezes ("cheesecake" was cut). The board's own width
+   decides, in rem, so a larger interface on a wider phone counts as the small phone it then is (20.75rem is the
+   board on a 370 px screen) */
+.ob-bottom .ob-board { container-type: inline-size; }
+@container (max-width: 20.75rem) {
   .ob-bottom .ob-lines { grid-template-columns: minmax(0, 1fr); }
 }
 

@@ -12,6 +12,7 @@
 .top-dash .farm-chip-item { animation: none; }
 /* the menu's place in the row (the menu itself is src/ui/HudMode.tsx, in the corner in every view) */
 .top-dash-menu-spot { order: 3; flex: none; width: 2.875rem; height: 2.875rem; pointer-events: none !important; }
+.top-dash-menu-spot.done { width: auto; }
 
 /* the coins: the hero */
 .top-dash .farm-chip-item.coins {
@@ -44,8 +45,12 @@
 }
 .top-road .xp-star { width: 2.5rem; height: 2.5rem; margin: 0; }
 .top-road .xp-star b { top: 0.125rem; }
-.top-road-way { flex: 1; min-width: 0; display: grid; gap: 0.3125rem; }
-.top-road-togo { font: 800 0.8125rem/1 var(--font-text); font-variant-numeric: tabular-nums; color: #fff; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-road-way { position: relative; flex: 1; min-width: 0; display: grid; gap: 0.3125rem; }
+.top-road-togo,
+.top-road-sizer { font: 800 0.8125rem/1 var(--font-text); font-variant-numeric: tabular-nums; color: #fff; text-align: start; white-space: nowrap; }
+.top-road-togo { overflow: hidden; text-overflow: ellipsis; }
+/* the two wordings as wide as they would stand, not seen: the road measures them and says only what fits (XpChip.tsx) */
+.top-road-sizer { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .top-road .xp-bar {
   min-width: 0;
   height: 0.625rem;

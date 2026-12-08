@@ -151,6 +151,7 @@ export function LevelCard({
             <m.button
               key="open"
               className="btn primary lf-open"
+              data-two-lines=""
               variants={ITEM}
               initial="hidden"
               animate="show"

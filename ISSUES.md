@@ -4,6 +4,12 @@
 
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
+| I5 | מטבעות נכתבים בשתי צורות: "99112" ו-"99,112" | מספר בלי פסיק בזרעים, רהיטים, קישוט, מנהל, סוכן רכב | פתוח: שעה |
+| I6 | כפתור המחיר כתוב בשלוש צורות, וכרטיס העונה עם כפתור קטן משמאל | "Buy · 220", "Build · 30", "Buy 80" | פתוח |
+| I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
+| I8 | ההגדרות ומסכי הבית עם אותיות קטנות מהכלל, ואינם נמדדים | מילים של 13 פיקסלים, מתגים נמוכים | פתוח |
+| I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
+| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה | פרטים קטנים | פתוח: דקות כל אחד |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
@@ -21,7 +27,63 @@
 
 ## Open: bugs a player can meet
 
-Nothing open.
+All six are from the interface's review of 07.12 (its rows 11 to 19; rows 1 to 10, the breakages, are fixed): nothing
+here is broken, each is a place where the interface is not of one piece. Its stills were taken at 360×740.
+
+### I5. Coins are written two ways
+
+- "99112" in Seeds, Furniture, Decoration, the manager and the car dealer; "99,112" at the top, in the Shop and on the
+  order board.
+- Where: `Coins` (`src/ui/Shell.tsx`, 33 uses) writes the bare number; `toLocaleString('en-US')` is written by hand in
+  8 interface files (`src/farm/shop/ShopCard.tsx`, `src/farm/orderBoard/OrdersBoard.tsx`, `src/farm/Ladder.tsx` …).
+- **Fix:** format inside `Coins` and use it everywhere. A player sees every sum of coins with its comma.
+- Check: a unit test that reads the sources (no `toLocaleString` in an interface file but `Shell.tsx`).
+
+### I6. The price button is spelled three ways
+
+- "Buy · 220", "Build · 30", "Buy 80" (no dot); the season card's one button is small and on the left, unlike every
+  other card's.
+- Where: `PanelSheet`'s typed `foot` is used by 2 kinds (`ComputerPanel.tsx`, `LetterCard.tsx`); `.farm-confirm` is
+  written by hand 13 times, "Buy ·" 10 times in 9 files (`src/home/FurnitureShop.tsx`, `src/farm/EditPanel.tsx` …).
+- **Fix:** one foot with a price (the sheet's `foot` given a price), used by every card that asks. A player sees the
+  same two buttons in the same place on every card.
+- Check: a unit test that reads the sources (no `farm-confirm` outside the sheet); `39-panels` for the fit.
+
+### I7. Tabs, corners and ticks each drawn several ways
+
+- Tabs about seven ways (order board, news, decoration shop, wardrobe, computer, saves, Settings' 38 px segments, the
+  house's screens): `ob-tab`, `nw-tab`, `wardrobe-tab`, `pc-tab`, `.btn.small` pills. Boxes on paper have 7 corner
+  radii and lips of 4 depths; the green "done" tick is written 6 times with other numbers (`AlbumCard.css`,
+  `DailyCard.css`, `FirstSteps.css`, `LevelCard.css`, `news/NewsCard.css`, `src/ui/Film.css`). A tile's two-line
+  name ("Sheaves of wheat") pushes its chips out of line with its neighbours'; the silo's names are Nunito, the seeds'
+  Fredoka.
+- **Fix:** a `Tabs` piece, one `.check` class, one tile (its name's two lines reserved, one font for a good's name),
+  a board at a time. A player sees panels of one family; nothing works differently.
+- Check: by eye at phone size (stills from `PANELS_SHOTS=1`), then `39-panels`.
+
+### I8. Settings and the house's screens are under the reading rules, and are not measured
+
+- Settings has 34 words at 13.5 px and switches 30 px tall; a house screen 9 words under 15 px and one at 12.5.
+  They are not `PANEL_KINDS`, so `39-panels` does not open them (the edit mode and decorating are measured since
+  08.12, their findings in its `DEBTS`).
+- **Fix:** measure them as 39's `measureMode` does (a place each), then raise the words to 15 px and the switches to
+  44. A player reads Settings as easily as any panel.
+- Check: their places in `39-panels` with no debt.
+
+### I9. Words left to write
+
+- A house screen still says "Placeholder. Introduce yourself or your studio…"; the order board writes goods lowercase
+  ("cheesecake", "lettuce"), elsewhere they are capitalised ("Lettuces").
+- **Fix:** words. The screen's text is the user's to give.
+
+### I10. Small one-offs
+
+- The car card's "Estate office" tag touches its button; the daily gift sideways puts "Today" on the sheet's bottom
+  edge; the wardrobe's *Hats* tab has no picture; grids of 3 leave a blank strip on the right (360 and sideways).
+  Two rules for a small phone are still asked in px, so they do not follow Settings → Interface size
+  (`src/farm/news/NewsCard.css` at 370 px, `src/ui/screens/screenModal.css` at 420 px; `39-panels` finds nothing wrong
+  in the news at 350 today): as the order board's now is, ask the thing's own width in rem (`@container`).
+- **Fix:** minutes each, by eye at phone size.
 
 ## Open: to watch (seen once, not reproduced)
 

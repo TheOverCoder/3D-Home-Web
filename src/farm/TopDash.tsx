@@ -4,6 +4,7 @@ import { Popover } from 'radix-ui'
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { coinsHeld, onCoinsHeld } from '../fx/coins'
 import { goodsHeld, onGoodsHeld } from '../ui/fly'
+import { coarsePointer } from '../lib/device'
 import { useHome } from '../store'
 import { art } from '../ui/art'
 import { ARRIVE, EASE, MotionRoot, SPRING, SQUISH } from '../ui/motion'
@@ -73,12 +74,17 @@ export function TopDash() {
       for (const p of ['--chips-bottom', '--hole-x', '--hole-y', '--hole-w']) css.removeProperty(p)
     }
   }, [])
+  const editing = useHome((st) => st.editing)
   return (
     <MotionRoot>
       <div className="farm-chip top-dash" ref={dash} role="group" aria-label="Your coins, your level, the silo and the barn, the line at the gate and the goals">
         <Coins />
         <XpChip />
-        <span className="top-dash-menu-spot" aria-hidden="true" />
+        {/* the menu's place; in the edit mode *Done* stands there, wider: a twin of it, not seen, keeps exactly its room,
+            so the level's road ends before it and not under it */}
+        <span className={`top-dash-menu-spot${editing ? ' done' : ''}`} aria-hidden="true">
+          {editing && <span className="primary edit-done-twin">Done{!coarsePointer && <kbd>B</kbd>}</span>}
+        </span>
         <div className="top-band">
           <m.div className="top-wing left" initial={{ opacity: 0, x: 26 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING.pop, delay: 0.14 }}>
             {STORE_IDS.map((id) => (
