@@ -60,7 +60,7 @@
   gap: 0.625rem;
   margin: 0;
   color: #aab4c6;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -107,7 +107,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.sm-stats dt { margin-top: 0.125rem; color: #8f9aae; font-size: 0.8125rem; line-height: 1.35; }
+.sm-stats dt { margin-top: 0.125rem; color: #8f9aae; font-size: 0.9375rem; line-height: 1.35; }
 .sm-panel .sm-stats-inline {
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.625rem;
@@ -128,12 +128,12 @@
 .sm-panel .sm-meter-title {
   margin: 0;
   color: #7c879b;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
-.sm-meter-row { display: grid; grid-template-columns: 1fr auto; gap: 0.3125rem 0.625rem; font-size: 0.8125rem; color: #d6dce6; }
+.sm-meter-row { display: grid; grid-template-columns: 1fr auto; gap: 0.3125rem 0.625rem; font-size: 0.9375rem; color: #d6dce6; }
 .sm-meter-row b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sm-meter-row i { grid-column: 1 / -1; height: 0.3125rem; border-radius: 0.1875rem; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .sm-meter-row em {
@@ -167,7 +167,7 @@
   border-radius: 0.625rem 0.625rem 0 0;
   background: transparent;
   color: #8f9aae;
-  font-size: 0.90625rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   transition: color var(--t-base), background-color var(--t-base);
 }
@@ -232,7 +232,8 @@
   padding: 0;
   list-style: none;
 }
-.sm-panel ul.sm-cards.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* three cards side by side where each has room for its words (a phone held sideways has two, the third under them) */
+.sm-panel ul.sm-cards.n3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
 .sm-card {
   overflow: hidden;
   border: 0.0625rem solid rgba(255, 255, 255, 0.09);
@@ -248,15 +249,15 @@
 }
 .sm-art { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0b1019; }
 .sm-card-body { display: grid; gap: 0.25rem; padding: 0.75rem 0.875rem 0.875rem; }
-.sm-panel .sm-card-body p { margin: 0; color: #aeb7c6; font-size: 0.84375rem; line-height: 1.45; }
+.sm-panel .sm-card-body p { margin: 0; color: #aeb7c6; font-size: 0.9375rem; line-height: 1.45; }
 .sm-panel .sm-card-body .sm-kicker {
   color: var(--accent);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.sm-panel .sm-card-body .sm-meta { margin-top: 0.25rem; color: #7c879b; font-size: 0.8125rem; }
+.sm-panel .sm-card-body .sm-meta { margin-top: 0.25rem; color: #7c879b; font-size: 0.9375rem; }
 
 .sm-steps { display: grid; gap: 0; margin: 1.375rem 0 0; padding: 0; list-style: none; }
 .sm-steps li {
@@ -290,7 +291,7 @@
   font-variant-numeric: tabular-nums;
 }
 .sm-steps li > div { padding-top: 0.625rem; }
-.sm-panel .sm-steps p { margin: 0.1875rem 0 0; color: #aeb7c6; font-size: 0.875rem; }
+.sm-panel .sm-steps p { margin: 0.1875rem 0 0; color: #aeb7c6; font-size: 0.9375rem; }
 
 .sm-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin-top: 1.25rem; }
 .sm-hero .sm-cta-row { margin-top: 0; }
@@ -320,11 +321,11 @@
   border-radius: 0.875rem;
   background: rgba(255, 255, 255, 0.04);
   color: #dfe5ee;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 .sm-ghost:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-.sm-panel .sm-note { flex-basis: 100%; margin: 0; color: #7c879b; font-size: 0.78125rem; }
+.sm-panel .sm-note { flex-basis: 100%; margin: 0; color: #7c879b; font-size: 0.9375rem; }
 
 .sm-next {
   display: inline-flex;
@@ -337,7 +338,7 @@
   border-radius: 0.75rem;
   background: transparent;
   color: #fff;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   transition: border-color var(--t-base), background-color var(--t-base);
 }
@@ -351,8 +352,9 @@
   padding: 0.875rem 2rem;
   border-top: 0.0625rem solid rgba(255, 255, 255, 0.07);
   color: #7c879b;
-  font-size: 0.78125rem;
+  font-size: 0.9375rem;
 }
+.sm-foot kbd { font-size: 1em; }
 .sm-foot .sm-keys:last-of-type { margin-left: auto; }
 .sm-back { display: none; }
 
@@ -432,9 +434,14 @@
   .sm-panel ul.sm-cards,
   .sm-panel ul.sm-cards.n3 { grid-template-columns: 1fr; }
 }
+/* under a finger: every button of the sheet 48 px tall, and the round ✕ (44 px to the eye) with 48 px to press, grown
+   round it (an ::after is placed from inside its border, so it reaches past that too) */
 @media (pointer: coarse) {
   .sm-keys { display: none; }
-  .sm-back { display: block; margin-left: auto; padding: 0 1.125rem; min-height: 2.75rem; border: 0.0625rem solid rgba(255, 255, 255, 0.14); border-radius: 0.75rem; background: transparent; color: #fff; }
+  .sm-back { display: block; margin-left: auto; padding: 0 1.125rem; min-height: 3rem; border: 0.0625rem solid rgba(255, 255, 255, 0.14); border-radius: 0.75rem; background: transparent; color: #fff; }
+  .sm-tabs button,
+  .sm-next { min-height: 3rem; }
+  .sm-panel .sm-close::after { content: ''; position: absolute; inset: -0.1875rem; border-radius: inherit; }
 }
 
 @keyframes sm-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -67,7 +67,7 @@ const TOUCH: { action: string; how: string }[] = [
   { action: 'Look where you walk', how: 'Arrow over the stick' },
   { action: 'Walk on by yourself', how: 'Walker over the stick' },
   { action: 'Turn round', how: 'U-turn over the stick' },
-  { action: 'Do what is near you', how: 'Round button (or its label)' },
+  { action: 'Do what is near you', how: 'Round button or its label' },
   { action: 'The next things near you', how: 'Small round buttons' },
   { action: 'Jump', how: 'Jump button' },
 ]
