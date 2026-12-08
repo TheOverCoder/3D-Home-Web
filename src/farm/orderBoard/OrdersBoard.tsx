@@ -664,7 +664,7 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
           >
             {afford ? (
               <>
-                Buy <Coins n={r.price} />
+                Buy · <Coins n={r.price} />
               </>
             ) : (
               <>Needs {coinSum(r.price - coins)} more</>

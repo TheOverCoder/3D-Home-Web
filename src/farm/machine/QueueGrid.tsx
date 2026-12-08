@@ -300,7 +300,7 @@ function BuyPlace({
                   }}
                   {...PRESS}
                 >
-                  Buy <Coins n={upgrade.price} />
+                  Buy · <Coins n={upgrade.price} />
                 </m.button>
               </div>
               {short && coins !== undefined && <p className="mp-buy-short">{coinSum(upgrade.price - coins)} more coins needed</p>}

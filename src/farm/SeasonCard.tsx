@@ -27,9 +27,12 @@ export function SeasonArrival({ v, onClose }: { v: SeasonView; onClose: () => vo
           </div>
         ))}
       </div>
-      <button className="btn leaf" onClick={onClose}>
-        Lovely
-      </button>
+      {/* its one button stands where every card's does: at the foot, the card's width on a phone */}
+      <div className="farm-confirm">
+        <button className="btn leaf" onClick={onClose}>
+          Lovely
+        </button>
+      </div>
     </Shell>
   )
 }
