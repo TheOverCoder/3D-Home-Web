@@ -243,8 +243,11 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
         let out_ = ''
         // (what takes no touch is not found by a finger at all: what lies over it cannot be asked this way)
         const asked = cs.pointerEvents !== 'none'
+        // (up and down a line's box is its font's, taller than its letters: a quarter of the size over a box that clips
+        // is no letter cut — the computer's "· Oven", a pixel and a half past its one-line name's box)
+        const tall = Math.max(1.5, parseFloat(cs.fontSize) / 4)
         for (const r of texts.flatMap(linesOf)) {
-          if (r.right > hard.r + 1.5 || r.left < hard.l - 1.5 || r.bottom > hard.b + 1.5 || r.top < hard.t - 1.5)
+          if (r.right > hard.r + 1.5 || r.left < hard.l - 1.5 || r.bottom > hard.b + tall || r.top < hard.t - tall)
             out_ = `words ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}, their box ends at ${Math.round(hard.r)},${Math.round(hard.b)}`
           const y = r.top + r.height / 2
           for (const x of [r.left + 3, r.left + r.width / 2, r.right - 3]) {

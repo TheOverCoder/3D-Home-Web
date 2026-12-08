@@ -70,7 +70,10 @@
 .pc-row-name { flex: 1; min-width: 0; font: 700 1rem/1.2 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pc-row-sub { font: 600 0.9375rem/1.25 var(--font-text); color: var(--ink-2); }
-.pc-row-at { font-weight: 600; color: var(--ink-2); }
+/* (a planner's row: a long name takes a second line and its machine stays whole — "Strawberry jams · Jam kettle" was
+   cut to "Strawberry jams · Jam ke…" on a phone) */
+.pc-row-text .pc-row-name { overflow: visible; white-space: normal; text-overflow: clip; }
+.pc-row-at { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .pc-price { display: inline-flex; align-items: center; gap: 0.1875rem; font: 800 1rem/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .pc-price img { width: 1.125rem; height: 1.125rem; }
 .pc-caret { width: 1.125rem; height: 1.125rem; flex: none; color: var(--ink-2); }
