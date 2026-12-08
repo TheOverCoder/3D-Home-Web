@@ -14,6 +14,7 @@ import { ItemPic } from '../../ui/ItemPic'
 import { EASE, MotionRoot, PRESS, SINK, SPRING } from '../../ui/motion'
 import { PanelSheet } from '../../ui/PanelSheet'
 import { useSheetMode } from '../../ui/sheetMode'
+import { CardFoot } from '../../ui/Foot'
 import { Coins } from '../../ui/Shell'
 import type { OfficeUpgradeId, ProduceId } from '../data'
 import { iconUrl } from '../icons'
@@ -650,27 +651,17 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
           {r.now} <ArrowRight weight="bold" /> <b>{r.next}</b>
         </span>
         <p>{r.blurb}</p>
-        <div className="farm-confirm">
-          <m.button className="btn soft" onClick={onCancel} {...PRESS}>
-            Cancel
-          </m.button>
-          <m.button
-            className={`btn primary farm-buy${armed ? '' : ' arming'}`}
-            disabled={!afford}
-            aria-disabled={!armed}
-            onClick={() => armed && onBuy()}
-            {...PRESS}
-            aria-label={afford ? `Buy ${r.name} for ${r.price} coins` : `${r.name}: needs ${r.price - coins} more coins`}
-          >
-            {afford ? (
-              <>
-                Buy · <Coins n={r.price} />
-              </>
-            ) : (
-              <>Needs {coinSum(r.price - coins)} more</>
-            )}
-          </m.button>
-        </div>
+        <CardFoot
+          press
+          cancel={{ label: 'Cancel', onPress: onCancel }}
+          action={{
+            ...(afford ? { label: 'Buy', price: r.price } : { label: `Needs ${coinSum(r.price - coins)} more` }),
+            disabled: !afford,
+            armed,
+            name: afford ? `Buy ${r.name} for ${r.price} coins` : `${r.name}: needs ${r.price - coins} more coins`,
+            onPress: () => armed && onBuy(),
+          }}
+        />
       </m.div>
     </m.div>
   )

@@ -1,7 +1,6 @@
 import { AnimatePresence, animate, m, useDragControls, useIsPresent, useMotionValue, useTransform, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { art } from './art'
-import { coinSum } from './coinSum'
+import { FootBtn, type FootButton } from './Foot'
 import { CaretLeft, X } from './glyphs'
 import { ARRIVE, PRESS, SHEET, SPRING, STAGGER, swipedAway } from './motion'
 import { useSheetMode } from './sheetMode'
@@ -22,32 +21,8 @@ import { useSheetMode } from './sheetMode'
  *  named here until it carries the attribute itself. */
 const above = (self: Element | null) => Array.from(document.querySelectorAll('[data-over-sheet]')).some((e) => e !== self)
 
-/** A button at the sheet's foot: its words, and the price on it (a coin and how many) where coins change hands. */
-export interface FootButton {
-  label: string
-  onPress: () => void
-  price?: number
-  kind?: 'primary' | 'soft' | 'leaf' | 'berry'
-  disabled?: boolean
-}
-const KIND: Record<NonNullable<FootButton['kind']>, string> = { primary: 'btn', soft: 'btn soft', leaf: 'btn leaf', berry: 'btn berry' }
-
-function Foot({ b, kind, last }: { b: FootButton; kind: NonNullable<FootButton['kind']>; last?: boolean }) {
-  return (
-    <button className={`${KIND[b.kind ?? kind]}${last ? ' ps-action' : ''}`} disabled={b.disabled} onClick={b.onPress}>
-      {b.label}
-      {b.price !== undefined && (
-        <>
-          {' · '}
-          <span className="farm-coins">
-            <img src={art('coin')} alt="" />
-            {coinSum(b.price)}
-          </span>
-        </>
-      )}
-    </button>
-  )
-}
+// (a button at the foot, its words and the price on it: ./Foot.tsx, which a card's row of buttons is drawn by too)
+export type { FootButton }
 
 export function PanelSheet({
   label,
@@ -232,8 +207,8 @@ export function PanelSheet({
         </m.div>
         {foot && (
           <div className="ps-foot">
-            {foot.cancel && <Foot b={foot.cancel} kind="soft" />}
-            <Foot b={foot.action} kind="primary" last />
+            {foot.cancel && <FootBtn b={foot.cancel} kind="soft" />}
+            <FootBtn b={foot.action} kind="primary" mark="ps-action" />
           </div>
         )}
       </m.div>

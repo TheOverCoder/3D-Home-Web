@@ -40,7 +40,7 @@ describe('a sum of coins', () => {
   it('is never formatted by hand in an interface file', () => {
     expect(files.length).toBeGreaterThan(150)
     const byHand = files.filter((f) => /\btoLocaleString\(/.test(read(f)) && !(f in BY_HAND))
-    expect(byHand, 'write a sum of coins with coinSum (src/ui/coinSum.ts) or <Coins n> (src/ui/Shell.tsx)').toEqual([])
+    expect(byHand, 'write a sum of coins with coinSum (src/ui/coinSum.ts) or <Coins n> (src/ui/Coins.tsx)').toEqual([])
     // (a file that formats nothing any more leaves the list)
     for (const f of Object.keys(BY_HAND)) expect(read(f), f).toMatch(/\btoLocaleString\(/)
   })
@@ -66,8 +66,8 @@ describe('a sum of coins', () => {
   })
 
   it('is what the shared pieces write: the price, the sheet’s foot, the purse, a count on its way up', () => {
-    expect(read('ui/Shell.tsx')).toContain('{coinSum(n)}')
-    expect(read('ui/PanelSheet.tsx')).toContain('{coinSum(b.price)}')
+    expect(read('ui/Coins.tsx')).toContain('{coinSum(n)}')
+    expect(read('ui/Foot.tsx')).toContain('<Coins n={b.price} />')
     expect(read('ui/Sheet.tsx')).toContain('{coinSum(farm.coins)}')
     expect(read('ui/motion.tsx')).toContain('format = coinSum')
   })

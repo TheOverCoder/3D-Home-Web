@@ -345,7 +345,12 @@ export function MarketPlacePanel({ place }: { place: number }) {
     if (emptyPlace(place)) uiClick()
   }
   return (
-    <Shell title={`Place ${place + 1}`} art={good ? iconUrl(good) : art('convenience-store')} onClose={close}>
+    <Shell
+      title={`Place ${place + 1}`}
+      art={good ? iconUrl(good) : art('convenience-store')}
+      foot={{ cancel: { label: 'Cancel', onPress: back }, action: held ? { label: 'Empty', onPress: empty } : { label: 'Fill', disabled: !good, onPress: fill } }}
+      onClose={close}
+    >
       {held && good ? (
         <div className="market-held">
           <ItemPic id={good} count={shelf.units} />
@@ -387,20 +392,6 @@ export function MarketPlacePanel({ place }: { place: number }) {
           {percent(buyChance(pct))}
         </span>
       </Stepper>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={back}>
-          Cancel
-        </button>
-        {held ? (
-          <button className="btn farm-buy" onClick={empty}>
-            Empty
-          </button>
-        ) : (
-          <button className="btn farm-buy" disabled={!good} onClick={fill}>
-            Fill
-          </button>
-        )}
-      </div>
     </Shell>
   )
 }
@@ -422,22 +413,22 @@ export function MarketBuyPanel() {
     close()
   }
   return (
-    <Shell title="Buy the shop" art={art('convenience-store')} sub={<Purse />} onClose={close}>
+    <Shell
+      title="Buy the shop"
+      art={art('convenience-store')}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: close },
+        action: {
+          ...(afford || !ready ? { label: 'Buy', price } : { label: `Needs ${coinSum(price - farm.coins)} more` }),
+          disabled: !afford,
+          armed,
+          onPress: confirm,
+        },
+      }}
+      onClose={close}
+    >
       <p className="farm-line">Its shelves and its till become yours.</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={close}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={confirm}>
-          {afford || !ready ? (
-            <>
-              Buy · <Coins n={price} />
-            </>
-          ) : (
-            <>Needs {coinSum(price - farm.coins)} more</>
-          )}
-        </button>
-      </div>
     </Shell>
   )
 }

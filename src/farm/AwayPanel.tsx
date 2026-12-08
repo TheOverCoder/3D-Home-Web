@@ -251,6 +251,20 @@ export function AwayPanel() {
           {awayText(r.seconds)} away
         </span>
       }
+      foot={{
+        cancel: { label: 'Close', onPress: close },
+        action: go
+          ? {
+              glyph: <NavigationArrow weight="fill" />,
+              label: 'Go there',
+              onPress: () => {
+                close()
+                // (the walk there by itself, as tapping its mark on the compass does; the board opens once this card has gone)
+                go()
+              },
+            }
+          : undefined,
+      }}
       onClose={close}
     >
       <div className="farm-basket farm-away">
@@ -259,24 +273,6 @@ export function AwayPanel() {
         ))}
       </div>
       <NextRow next={next.item} />
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={close}>
-          Close
-        </button>
-        {go && (
-          <button
-            className="btn farm-buy"
-            onClick={() => {
-              close()
-              // (the walk there by itself, as tapping its mark on the compass does; the board opens once this card has gone)
-              go()
-            }}
-          >
-            <NavigationArrow weight="fill" />
-            Go there
-          </button>
-        )}
-      </div>
     </Shell>
   )
 }

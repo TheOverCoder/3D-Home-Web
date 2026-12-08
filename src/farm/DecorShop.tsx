@@ -2,7 +2,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { useHome } from '../store'
 import { art, type ArtId } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
-import { LockCorner, LockTag, opensWords, useNope } from '../ui/LockTag'
+import { LockCorner, opensWords, useNope } from '../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { Check } from '../ui/glyphs'
 import { MACHINES, MACHINE_IDS, MACHINE_PIC, type MachineId } from './data'
@@ -244,7 +244,16 @@ export function BuyDecor({ item }: { item: string }) {
     putDown(item)
   }
   return (
-    <Shell title={def.name} art={shopArtUrl(item)} sub={<Purse />} onClose={back}>
+    <Shell
+      title={def.name}
+      art={shopArtUrl(item)}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: back },
+        action: lock !== null ? { lock } : afford ? { label: 'Buy', price, armed, onPress: buy } : { label: `Needs ${coinSum(price - farm.coins)} more`, disabled: true, armed, onPress: buy },
+      }}
+      onClose={back}
+    >
       <div className="farm-shop-tags">
         <span className="tag">You have {owned}</span>
         {owned > 0 && (
@@ -254,26 +263,6 @@ export function BuyDecor({ item }: { item: string }) {
         )}
       </div>
       <p className="farm-line">It goes on your land in view, ready to drag.</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={back}>
-          Cancel
-        </button>
-        {lock !== null ? (
-          <span role="note" className="farm-lock">
-            <LockTag big level={lock} words={`Opens at level ${lock}`} />
-          </span>
-        ) : (
-          <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={buy}>
-            {afford ? (
-              <>
-                Buy · <Coins n={price} />
-              </>
-            ) : (
-              <>Needs {coinSum(price - farm.coins)} more</>
-            )}
-          </button>
-        )}
-      </div>
     </Shell>
   )
 }
@@ -309,7 +298,23 @@ export function BuyMachine({ id }: { id: MachineId }) {
     standUp(id)
   }
   return (
-    <Shell title={def.name} art={art(MACHINE_PIC[id])} sub={<Purse />} onClose={back}>
+    <Shell
+      title={def.name}
+      art={art(MACHINE_PIC[id])}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: back },
+        // (on the farm already: nothing to buy, Cancel alone)
+        action: owned
+          ? undefined
+          : lock !== null
+            ? { lock }
+            : afford
+              ? { label: 'Buy', price, armed, onPress: buy }
+              : { label: `Needs ${coinSum(price - farm.coins)} more`, disabled: true, armed, onPress: buy },
+      }}
+      onClose={back}
+    >
       <div className="farm-shop-tags">
         {owned ? (
           <span className="tag ok">
@@ -321,26 +326,6 @@ export function BuyMachine({ id }: { id: MachineId }) {
         )}
       </div>
       <p className="farm-line">{owned ? 'It stands on your land.' : 'It goes to its own place on your land, ready to drag.'}</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={back}>
-          Cancel
-        </button>
-        {owned ? null : lock !== null ? (
-          <span role="note" className="farm-lock">
-            <LockTag big level={lock} words={`Opens at level ${lock}`} />
-          </span>
-        ) : (
-          <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={buy}>
-            {afford ? (
-              <>
-                Buy · <Coins n={price} />
-              </>
-            ) : (
-              <>Needs {coinSum(price - farm.coins)} more</>
-            )}
-          </button>
-        )}
-      </div>
     </Shell>
   )
 }

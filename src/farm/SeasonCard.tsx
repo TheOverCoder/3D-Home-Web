@@ -17,7 +17,7 @@ import { arrivalShown, seasonArrival } from './state'
 /** The card's look, fed with a season (the lab shows it as it is). */
 export function SeasonArrival({ v, onClose }: { v: SeasonView; onClose: () => void }) {
   return (
-    <Shell title={`${v.name} on the farm`} art={art(v.pic as ArtId)} className="season-card" onClose={onClose}>
+    <Shell title={`${v.name} on the farm`} art={art(v.pic as ArtId)} className="season-card" foot={{ action: { label: 'Lovely', kind: 'leaf', onPress: onClose } }} onClose={onClose}>
       <p className="season-card-line">In season now, a quarter more from each bed:</p>
       <div className="farm-basket">
         {v.crops.map((c) => (
@@ -26,12 +26,6 @@ export function SeasonArrival({ v, onClose }: { v: SeasonView; onClose: () => vo
             <span>{cap(cropById(c).plural)}</span>
           </div>
         ))}
-      </div>
-      {/* its one button stands where every card's does: at the foot, the card's width on a phone */}
-      <div className="farm-confirm">
-        <button className="btn leaf" onClick={onClose}>
-          Lovely
-        </button>
       </div>
     </Shell>
   )

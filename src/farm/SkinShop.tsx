@@ -131,30 +131,20 @@ export function SkinBuyCard({ v, style, pic, onBack, onBuy }: { v: SkinsView; st
           <span className="tag">For your {v.tool.toLowerCase()}</span>
         </>
       }
+      foot={{
+        cancel: { label: 'Cancel', onPress: onBack },
+        action: {
+          ...(owned ? { glyph: <Check weight="bold" />, label: 'Yours' } : s.can || !v.has ? { label: 'Buy', price: s.price } : { label: `Needs ${coinSum(s.price - v.coins)} more` }),
+          disabled: !s.can,
+          armed,
+          onPress: () => armed && s.can && onBuy(),
+        },
+      }}
       onClose={onBack}
     >
       <div className="skin-buy">
         <Stage src={pic} worn={false} big />
         <p className="farm-line">{owned ? 'It is yours already.' : `Your ${v.tool.toLowerCase()} wears it at once.`}</p>
-      </div>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={onBack}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!s.can} aria-disabled={!armed} onClick={() => armed && s.can && onBuy()}>
-          {owned ? (
-            <>
-              <Check weight="bold" />
-              Yours
-            </>
-          ) : s.can || !v.has ? (
-            <>
-              Buy · <Coins n={s.price} />
-            </>
-          ) : (
-            <>Needs {coinSum(s.price - v.coins)} more</>
-          )}
-        </button>
       </div>
     </Shell>
   )

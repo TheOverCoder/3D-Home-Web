@@ -152,17 +152,14 @@ export function StoreUpgradePanel({ store }: { store: StoreId }) {
     back()
   }
   return (
-    <Shell title={`${def.name} · level ${next.level}`} art={iconUrl(store)} sub={<RoomTag from={capacity(store)} to={next.capacity} />} onClose={close}>
+    <Shell
+      title={`${def.name} · level ${next.level}`}
+      art={iconUrl(store)}
+      sub={<RoomTag from={capacity(store)} to={next.capacity} />}
+      foot={{ cancel: { label: 'Cancel', onPress: back }, action: { glyph: <Check weight="bold" />, label: 'Upgrade', disabled: !ok, armed, onPress: confirm } }}
+      onClose={close}
+    >
       <Needs store={store} />
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={back}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!ok} aria-disabled={!armed} onClick={confirm}>
-          <Check weight="bold" />
-          Upgrade
-        </button>
-      </div>
     </Shell>
   )
 }

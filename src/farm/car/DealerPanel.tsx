@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { farmSound, uiClick } from '../../audio/sound'
 import { useHome } from '../../store'
+import { CardFoot } from '../../ui/Foot'
 import { LockTag } from '../../ui/LockTag'
-import { Coins, Purse, Shell, useArmed } from '../../ui/Sheet'
+import { Purse, Shell, useArmed } from '../../ui/Sheet'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
 import { Check } from '../../ui/glyphs'
@@ -72,20 +73,10 @@ function BuyPaint({ id, onBack }: { id: PaintId; onBack: () => void }) {
         <span className="dealer-swatch big" style={{ background: p.hex }} aria-hidden="true" />
         <p className="farm-line">{p.name} for your car, on both maps.</p>
       </div>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={onBack}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={problem === 'coins'} aria-disabled={!armed} onClick={buy}>
-          {problem === 'coins' ? (
-            <>Needs {coinSum(p.price - farm.coins)} more</>
-          ) : (
-            <>
-              Buy · <Coins n={p.price} />
-            </>
-          )}
-        </button>
-      </div>
+      <CardFoot
+        cancel={{ label: 'Cancel', onPress: onBack }}
+        action={problem === 'coins' ? { label: `Needs ${coinSum(p.price - farm.coins)} more`, disabled: true, armed, onPress: buy } : { label: 'Buy', price: p.price, armed, onPress: buy }}
+      />
     </>
   )
 }
