@@ -8,6 +8,7 @@ import { footprint } from '../../home/layout'
 import { pieceUrl } from '../../home/pictures'
 import { useHome } from '../../store'
 import { PanelSheet } from '../../ui/PanelSheet'
+import { coinSum } from '../../ui/coinSum'
 import { Purse, useArmed } from '../../ui/Sheet'
 import { phaseOf, hourOf } from '../day'
 import { priceOf } from '../prices'
@@ -93,7 +94,7 @@ function BuyComputer({ desk, onClose }: { desk: string; onClose: () => void }) {
             setClosing(true)
           },
         },
-        action: afford ? { label: 'Buy', price, onPress: buy, disabled: owned } : { label: `Needs ${price - farm.coins} more`, onPress: () => {}, disabled: true },
+        action: afford ? { label: 'Buy', price, onPress: buy, disabled: owned } : { label: `Needs ${coinSum(price - farm.coins)} more`, onPress: () => {}, disabled: true },
       }}
     >
       <p className={`farm-line${armed ? '' : ' arming'}`}>Today&apos;s prices, what to grow, and your sales, at home.</p>

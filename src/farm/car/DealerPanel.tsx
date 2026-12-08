@@ -4,6 +4,7 @@ import { useHome } from '../../store'
 import { LockTag } from '../../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../../ui/Sheet'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { Check } from '../../ui/glyphs'
 import { CAR_PAINTS, PAINT_IDS, type PaintId } from '../carPaints'
 import { buyPaint, farm, lockOf, paintProblem, useFarm, wearPaint } from '../state'
@@ -47,7 +48,7 @@ function PaintRow({ id, onPick }: { id: PaintId; onPick: (id: PaintId) => void }
       ) : lock === null ? (
         <button className="btn small" onClick={() => onPick(id)} aria-label={`${p.name}: ${p.price} coins`}>
           <img className="tag-coin" src={art('coin')} alt="" />
-          {p.price}
+          {coinSum(p.price)}
         </button>
       ) : null}
     </div>
@@ -77,7 +78,7 @@ function BuyPaint({ id, onBack }: { id: PaintId; onBack: () => void }) {
         </button>
         <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={problem === 'coins'} aria-disabled={!armed} onClick={buy}>
           {problem === 'coins' ? (
-            <>Needs {p.price - farm.coins} more</>
+            <>Needs {coinSum(p.price - farm.coins)} more</>
           ) : (
             <>
               Buy · <Coins n={p.price} />

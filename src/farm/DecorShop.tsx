@@ -1,6 +1,7 @@
 import { farmSound, uiClick } from '../audio/sound'
 import { useHome } from '../store'
 import { art, type ArtId } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { LockCorner, LockTag, opensWords, useNope } from '../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { Check } from '../ui/glyphs'
@@ -108,7 +109,7 @@ function ShopCard({ item }: { item: ShopItemView }) {
         )}
         <span className={`tag${item.can ? '' : ' short'}`}>
           <img src={art('coin')} alt="" />
-          {item.price}
+          {coinSum(item.price)}
         </span>
       </span>
     </button>
@@ -155,7 +156,7 @@ function MachineCard({ item }: { item: MachineItemView }) {
       <span className="farm-card-tags">
         <span className={`tag${item.can ? '' : ' short'}`}>
           <img src={art('coin')} alt="" />
-          {item.price}
+          {coinSum(item.price)}
         </span>
       </span>
     </button>
@@ -268,7 +269,7 @@ export function BuyDecor({ item }: { item: string }) {
                 Buy · <Coins n={price} />
               </>
             ) : (
-              <>Needs {price - farm.coins} more</>
+              <>Needs {coinSum(price - farm.coins)} more</>
             )}
           </button>
         )}
@@ -335,7 +336,7 @@ export function BuyMachine({ id }: { id: MachineId }) {
                 Buy · <Coins n={price} />
               </>
             ) : (
-              <>Needs {price - farm.coins} more</>
+              <>Needs {coinSum(price - farm.coins)} more</>
             )}
           </button>
         )}

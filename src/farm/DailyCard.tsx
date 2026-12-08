@@ -5,6 +5,7 @@ import { flyCoins, flyItem, holdCoins } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { haptic } from '../lib/device'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import type { Tier } from '../lib/tier'
@@ -253,10 +254,10 @@ function lineOf(v: DailyView, done: boolean): string {
 
 /** What a day holds, in words: its coins, or its kind. */
 function peekWords(p: Peek): string {
-  if (p.kind === 'coins') return `${p.coins.toLocaleString('en-US')} coins`
+  if (p.kind === 'coins') return `${coinSum(p.coins)} coins`
   if (p.kind === 'material') return 'A building material'
   if (p.kind === 'goods') return 'Goods from your farm'
-  return `${p.coins.toLocaleString('en-US')} coins, a material and goods`
+  return `${coinSum(p.coins)} coins, a material and goods`
 }
 
 /** The days played: a flame (it flickers) and the farm's day ("Day 23 on the farm"). It never falls; a new day counts
@@ -415,7 +416,7 @@ function Tag({ peek }: { peek: Peek }) {
       {(peek.kind === 'coins' || peek.kind === 'big') && <img src={art('coin')} alt="" />}
       {(peek.kind === 'material' || peek.kind === 'big') && <img src={iconUrl('plank')} alt="" />}
       {(peek.kind === 'goods' || peek.kind === 'big') && <img src={art('basket')} alt="" />}
-      {peek.kind === 'coins' && <b>{peek.coins.toLocaleString('en-US')}</b>}
+      {peek.kind === 'coins' && <b>{coinSum(peek.coins)}</b>}
     </span>
   )
 }
@@ -477,7 +478,7 @@ function BackGift({ coins }: { coins: number }) {
     >
       <img className="art" src={art('waving-hand')} alt="" />
       <img src={art('coin')} alt="" />
-      <b>+{coins.toLocaleString('en-US')}</b>
+      <b>+{coinSum(coins)}</b>
     </m.span>
   )
 }
@@ -501,7 +502,7 @@ function Prizes({ got, still }: { got: Prize[]; still: boolean }) {
           {'coins' in p ? (
             <span className="dg-coins">
               <img className="art" src={art('coin')} alt="" />
-              <b>+{p.coins.toLocaleString('en-US')}</b>
+              <b>+{coinSum(p.coins)}</b>
             </span>
           ) : (
             <ItemPic id={p.item} count={p.n} />

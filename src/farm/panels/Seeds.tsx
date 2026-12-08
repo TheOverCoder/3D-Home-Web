@@ -6,6 +6,7 @@ import { useHome } from '../../store'
 import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
 import { Purse, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { Clock } from '../../ui/glyphs'
 import { readyAt, span } from '../../lib/time'
 import { CROPS, type CropDef, type CropId } from '../data'
@@ -82,7 +83,7 @@ function SeedCard({ c, k, perBed, onChoose }: { c: CropDef; k: number | null; pe
         {time}
         <span className="tag">
           <img src={art('coin')} alt="" />
-          {c.seedCost}
+          {coinSum(c.seedCost)}
           {perBed ? '/bed' : ''}
         </span>
         {playing !== null && sownInSeason(c.id) && (

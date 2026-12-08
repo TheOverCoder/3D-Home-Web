@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { art } from './art'
+import { coinSum } from './coinSum'
 import { PanelSheet } from './PanelSheet'
 
 // A game panel's card and its coins, with nothing of the farm in them: the game's panels use them (through ./Sheet),
@@ -27,10 +28,10 @@ export function Shell({ title, art: pic, sub, className, children, onClose }: { 
   )
 }
 
-/** A price: the coin and how many. */
+/** A price: the coin and how many, as every sum of coins is written (./coinSum.ts: 99,112). */
 export const Coins = ({ n }: { n: number }) => (
   <span className="farm-coins">
     <img src={art('coin')} alt="" />
-    {n}
+    {coinSum(n)}
   </span>
 )

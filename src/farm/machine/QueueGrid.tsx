@@ -7,6 +7,7 @@ import type { QueueSlot } from '../machineView'
 import { Check, LockSimple, Plus, X } from '../../ui/glyphs'
 import { PRESS, SPRING } from '../../ui/motion'
 import { Coins } from '../../ui/Shell'
+import { coinSum } from '../../ui/coinSum'
 import type { Axis, Lifted } from './drag'
 import { TimeLeft, useJobProgress } from './parts'
 import { clock, type Cell, type Payload } from './queue'
@@ -302,7 +303,7 @@ function BuyPlace({
                   Buy <Coins n={upgrade.price} />
                 </m.button>
               </div>
-              {short && coins !== undefined && <p className="mp-buy-short">{upgrade.price - coins} more coins needed</p>}
+              {short && coins !== undefined && <p className="mp-buy-short">{coinSum(upgrade.price - coins)} more coins needed</p>}
             </m.div>
           </Popover.Content>
         </Popover.Portal>

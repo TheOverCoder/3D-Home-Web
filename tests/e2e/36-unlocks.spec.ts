@@ -222,11 +222,11 @@ test.describe('what each level opens', () => {
     await openPanel(page, { kind: 'decor-shop', tab: 'machines' })
     const oven = page.locator('.farm-panel .machine-card', { hasText: 'Oven' })
     await expect(oven).not.toHaveClass(/locked/)
-    await expect(oven.locator('.tag')).toHaveText(String(MACHINES.oven.price))
+    await expect(oven.locator('.tag')).toHaveText(MACHINES.oven.price!.toLocaleString('en-US'))
     // its card asks first: Cancel, or Buy with its price
     await oven.click()
     const card = page.locator('.farm-panel[aria-label="Oven"]')
-    await expect(card.locator('.farm-buy')).toContainText(String(MACHINES.oven.price))
+    await expect(card.locator('.farm-buy')).toContainText(MACHINES.oven.price!.toLocaleString('en-US'))
     await page.waitForTimeout(600)
     await card.locator('.farm-buy').click()
     await expect.poll(() => onFarm(page), { timeout: 30_000 }).toMatchObject({ oven: true })

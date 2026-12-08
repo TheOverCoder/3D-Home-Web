@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState, type Ref } from 'react'
 import { flyCoins } from '../../fx/coins'
 import { coinsToFly } from '../../fx/fx'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
 import { ArrowRight, Check, NavigationArrow, X } from '../../ui/glyphs'
@@ -301,7 +302,7 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
           <p className="ob-purse">
             <img className="art" src={art('coin')} alt="" />
             <span>
-              You have <b>{v.coins.toLocaleString('en-US')}</b>
+              You have <b>{coinSum(v.coins)}</b>
             </span>
           </p>
           {v.office.map((r) => (
@@ -423,7 +424,7 @@ function Plank({
           ) : (
             <m.span key="pays" className="ob-coins" exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.15 } }}>
               <img className="art" src={art('coin')} alt="" />
-              <b>{o.coins}</b>
+              <b>{coinSum(o.coins)}</b>
             </m.span>
           )}
         </AnimatePresence>
@@ -666,7 +667,7 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
                 Buy <Coins n={r.price} />
               </>
             ) : (
-              <>Needs {r.price - coins} more</>
+              <>Needs {coinSum(r.price - coins)} more</>
             )}
           </m.button>
         </div>

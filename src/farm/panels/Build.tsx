@@ -5,6 +5,7 @@ import { useHome } from '../../store'
 import { LockTag } from '../../ui/LockTag'
 import { ARM_MS, Coins, Purse, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { BEDS, EXPANSIONS } from '../data'
 import { iconUrl } from '../icons'
 import { dustOver } from '../shop/ShopPanel'
@@ -56,7 +57,7 @@ export function BuildPanel({ bed }: { bed: number }) {
                 Build · <Coins n={price} />
               </>
             ) : (
-              <>Needs {price - farm.coins} more</>
+              <>Needs {coinSum(price - farm.coins)} more</>
             )}
           </button>
         )}

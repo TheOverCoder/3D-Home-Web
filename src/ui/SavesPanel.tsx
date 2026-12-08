@@ -6,6 +6,7 @@ import { SLOTS, awaySummary, currentSlot, deleteSlot, exportSlot, freeUpSpace, i
 import { persistStorage } from '../lib/sw'
 import { span } from '../lib/time'
 import { art } from './art'
+import { coinSum } from './coinSum'
 import { ArrowRight, DownloadSimple, UploadSimple } from './glyphs'
 import { ItemPic } from './ItemPic'
 import { EASE, PRESS, SINK, SPRING } from './motion'
@@ -165,7 +166,7 @@ export function SavesPanel({ onPlay }: { onPlay: () => void }) {
                   <li>
                     <img className="art" src={art('coin')} alt="" />
                     <span>
-                      <b>{f.coins.toLocaleString('en-US')}</b> coins
+                      <b>{coinSum(f.coins)}</b> coins
                     </span>
                   </li>
                   <li>
@@ -187,7 +188,7 @@ export function SavesPanel({ onPlay }: { onPlay: () => void }) {
                 <b>An empty place</b>
                 <span className="tag">
                   <img src={art('coin')} alt="" />
-                  {f.coins} to start a new farm
+                  {coinSum(f.coins)} to start a new farm
                 </span>
               </div>
             )}
@@ -326,7 +327,7 @@ export function FarmCard({ onLoad }: { onLoad: () => void }) {
       </m.button>
       <span className="tag intro-coins">
         <img src={art('coin')} alt="" />
-        {f.coins.toLocaleString('en-US')}
+        {coinSum(f.coins)}
       </span>
       {w && (goods.length > 0 || w.buyers > 0) && (
         <m.div className="intro-ready" aria-label="Waiting on your farm" initial="hidden" animate="shown" variants={{ shown: { transition: { staggerChildren: 0.045, delayChildren: 0.42 } } }}>
@@ -371,7 +372,7 @@ export function NewFarm({ onStart, onLoad }: { onStart: () => void; onLoad: () =
       <p className="intro-new-gives">
         <span className="tag">
           <img src={art('coin')} alt="" />
-          {START_COINS} to start
+          {coinSum(START_COINS)} to start
         </span>
         {animals.map((a) => (
           <span key={a.id} className="tag">

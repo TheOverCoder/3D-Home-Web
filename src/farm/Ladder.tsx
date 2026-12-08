@@ -3,6 +3,7 @@ import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art, type ArtId } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { ArrowRight, Check, Crown } from '../ui/glyphs'
 import { LADDERS, TOOLS, type LadderId } from './data'
 import { ladderPrice } from './market'
@@ -137,18 +138,10 @@ export function LadderCard({ id, onBack }: { id: LadderId; onBack?: () => void }
             </>
           ) : afford || !open ? (
             <>
-              Buy ·{' '}
-              {premium ? (
-                <span className="farm-coins">
-                  <img src={art('coin')} alt="" />
-                  {price.toLocaleString('en-US')}
-                </span>
-              ) : (
-                <Coins n={price} />
-              )}
+              Buy · <Coins n={price} />
             </>
           ) : (
-            <>Needs {price - farm.coins} more</>
+            <>Needs {coinSum(price - farm.coins)} more</>
           )}
         </button>
       </div>

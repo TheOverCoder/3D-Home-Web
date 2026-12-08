@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { farm, useFarm } from '../farm/state'
 import { art } from './art'
+import { coinSum } from './coinSum'
 
 // The game's panels (the farm's, the furniture shop's): a sheet with its picture, a title of a few words, a row of
 // chips, what it is for, and a close button; and the coins in them.
@@ -13,7 +14,7 @@ export const Purse = () => {
   return (
     <span className="tag">
       <img src={art('coin')} alt="" />
-      {farm.coins}
+      {coinSum(farm.coins)}
     </span>
   )
 }

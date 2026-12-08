@@ -4,6 +4,7 @@ import { travel } from '../../scene/travel'
 import { useHome } from '../../store'
 import { Shell } from '../../ui/Sheet'
 import { art, type ArtId } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { CarProfile, Check, LockSimple, NavigationArrow } from '../../ui/glyphs'
 import { ESTATE } from '../data'
 import { farm, useFarm, type Place } from '../state'
@@ -61,7 +62,7 @@ function Destination({ to }: { to: Place }) {
               </span>
               <span className="tag" title={`It costs ${ESTATE.price} coins`}>
                 <img src={art('coin')} alt="" />
-                {ESTATE.price}
+                {coinSum(ESTATE.price)}
               </span>
             </>
           )}

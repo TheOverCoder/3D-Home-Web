@@ -24,6 +24,7 @@ import {
 } from './layout'
 import { farm, lockOf, useFarm } from './state'
 import { LockTag } from '../ui/LockTag'
+import { coinSum } from '../ui/coinSum'
 
 // The farm's edit mode, in the scene: the view from above, and the hand that moves things. The camera flies up
 // from wherever you are to look down on the farm (north at the top of the screen); drag the ground to look round,
@@ -463,7 +464,7 @@ function ParcelOverlay({ id }: { id: ParcelId }) {
       <Html position={[(r.minX + r.maxX) / 2, 0.2, (r.minZ + r.maxZ) / 2]} center zIndexRange={[12, 11]}>
         <button className={`edit-sale${open ? '' : ' locked'}${picked ? ' on' : ''}`} onClick={() => useEdit.getState().pick({ kind: 'parcel', id })} onPointerDown={(e) => e.stopPropagation()}>
           <strong>{def.name}</strong>
-          {lock !== null ? <LockTag level={lock} /> : <span>{open ? `${def.price} coins` : 'not yet'}</span>}
+          {lock !== null ? <LockTag level={lock} /> : <span>{open ? `${coinSum(def.price)} coins` : 'not yet'}</span>}
         </button>
       </Html>
     </>

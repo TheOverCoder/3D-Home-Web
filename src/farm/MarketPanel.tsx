@@ -8,6 +8,7 @@ import { ItemPic } from '../ui/ItemPic'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { PanelSheet } from '../ui/PanelSheet'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, Clock, Minus, Plus, Users } from '../ui/glyphs'
 import { ITEMS, LADDERS, MANAGER, SELLABLE, SHOP, count, produceById, type ProduceId } from './data'
 import { buyChance, ladderPrice, managerPay, managerPct, placesOpen, shoppersAtOnce, snapPct, unitPrice } from './market'
@@ -187,7 +188,7 @@ function PlaceRow({ k }: { k: number }) {
             </span>
             <span className="tag" title="A unit's price">
               <img src={art('coin')} alt="" />
-              {unitPrice(priceOf(good), s.pct)}
+              {coinSum(unitPrice(priceOf(good), s.pct))}
             </span>
             <span className="tag" title="The chance a shopper takes one">
               <img src={art('shopping-cart')} alt="" />
@@ -222,7 +223,7 @@ function ClosedPlace() {
       </span>
       <span className="tag market-price">
         <img src={art('coin')} alt="" />
-        {price}
+        {coinSum(price)}
       </span>
     </button>
   )
@@ -252,7 +253,7 @@ export function MarketPanel() {
         <>
           <span className="tag" title="Coins in the till">
             <img src={art('coin')} alt="" />
-            {m.till.coins} in the till
+            {coinSum(m.till.coins)} in the till
           </span>
           <span className="tag" title="Shoppers at a time">
             <Users weight="bold" />
@@ -433,7 +434,7 @@ export function MarketBuyPanel() {
               Buy · <Coins n={price} />
             </>
           ) : (
-            <>Needs {price - farm.coins} more</>
+            <>Needs {coinSum(price - farm.coins)} more</>
           )}
         </button>
       </div>

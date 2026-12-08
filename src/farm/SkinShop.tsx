@@ -3,6 +3,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, PaintRoller } from '../ui/glyphs'
 import { ITEM, POP, SINK, SPRING, STAGGER } from '../ui/motion'
 import { Coins, Shell } from '../ui/Shell'
@@ -25,7 +26,7 @@ import './SkinShop.css'
 const CoinChip = ({ n }: { n: number }) => (
   <span className="tag">
     <img src={art('coin')} alt="" />
-    {n}
+    {coinSum(n)}
   </span>
 )
 
@@ -151,7 +152,7 @@ export function SkinBuyCard({ v, style, pic, onBack, onBuy }: { v: SkinsView; st
               Buy · <Coins n={s.price} />
             </>
           ) : (
-            <>Needs {s.price - v.coins} more</>
+            <>Needs {coinSum(s.price - v.coins)} more</>
           )}
         </button>
       </div>

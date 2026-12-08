@@ -1,6 +1,7 @@
 import { AnimatePresence, animate, m, useDragControls, useIsPresent, useMotionValue, useTransform, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { art } from './art'
+import { coinSum } from './coinSum'
 import { CaretLeft, X } from './glyphs'
 import { ARRIVE, PRESS, SHEET, SPRING, STAGGER, swipedAway } from './motion'
 import { useSheetMode } from './sheetMode'
@@ -40,7 +41,7 @@ function Foot({ b, kind, last }: { b: FootButton; kind: NonNullable<FootButton['
           {' · '}
           <span className="farm-coins">
             <img src={art('coin')} alt="" />
-            {b.price}
+            {coinSum(b.price)}
           </span>
         </>
       )}

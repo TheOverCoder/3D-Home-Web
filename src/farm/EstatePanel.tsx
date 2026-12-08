@@ -4,6 +4,7 @@ import { walkTo } from '../lib/route/walking'
 import { useHome } from '../store'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, Clock, NavigationArrow } from '../ui/glyphs'
 import { AGENT, talk } from '../talk/speech'
 import { KeepTag } from './ContractorPanel'
@@ -130,7 +131,7 @@ export function HouseBuyPanel() {
               Buy · <Coins n={price} />
             </>
           ) : (
-            <>Needs {price - farm.coins} more</>
+            <>Needs {coinSum(price - farm.coins)} more</>
           )}
         </button>
       </div>

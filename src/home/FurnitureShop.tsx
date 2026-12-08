@@ -3,6 +3,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { farm, useFarm } from '../farm/state'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { ARM_MS, Coins, Purse, Shell } from '../ui/Sheet'
 import { PIECES, PIECE_TYPES, isPieceType, type PieceDef, type PieceType } from './catalogue'
 import { buyFurniture, useDecorate } from './decorate'
@@ -54,7 +55,7 @@ export function FurnitureShop() {
                   <span className="farm-card-tags">
                     <span className="tag">
                       <img src={art('coin')} alt="" />
-                      {PIECES[t].price}
+                      {coinSum(PIECES[t].price)}
                     </span>
                   </span>
                 </button>
@@ -107,7 +108,7 @@ export function BuyPiece({ type }: { type: string }) {
               Buy · <Coins n={def.price} />
             </>
           ) : (
-            <>Needs {def.price - farm.coins} more</>
+            <>Needs {coinSum(def.price - farm.coins)} more</>
           )}
         </button>
       </div>
