@@ -11,7 +11,7 @@
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
-| D4 | 110 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
+| D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
 ## How to use this file
 
@@ -103,12 +103,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   - 22-xp: the level card's *Next*.
 - **Gain:** a few minutes off those areas' pushes and the night, and fewer places a slow page can time out.
 
-### D4. 110 fixed waits in the browser specs
+### D4. 84 fixed waits in the browser specs
 
 - A fixed wait (`waitForTimeout`) is too short on a slow runner and too long on a fast one: the first cause of
   flaky runs. `src/ci.test.ts` holds the count, which may only fall.
 - **Fix:** replace them a spec at a time with a wait on what is awaited (`waitForFunction`, `expect.poll`), first
   those that wait for frames or real time to pass, and lower the count in `src/ci.test.ts`.
+- 08.12: 110 to 84. `23-market`, `22-xp`, `07-phone`, `17-stores-orders` and `37-first-steps` have none left. Their
+  small waits (`frames`, `eyesAt`, `lookedRound`) are repeated in each spec: they could move to
+  `tests/e2e/helpers.ts` with the next ones.
 
 ## Things to remember
 
