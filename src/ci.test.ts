@@ -170,7 +170,7 @@ describe("the specs' fixed waits", () => {
   // A wait for something is a wait on it (`waitForFunction`, `expect.poll`, a locator's own wait), not on a clock: a
   // fixed wait is too short on a slow runner and too long on a fast one, and the first cause of the flaky runs. There
   // were 113 on 30.11; the number only falls — take one away and lower it here.
-  const MOST = 110
+  const MOST = 103
   it(`only fall: ${MOST} at most`, () => {
     const waits = repo.filter((p) => p.startsWith('tests/e2e/') && p.endsWith('.ts')).reduce((n, p) => n + (readFileSync(join(root, p), 'utf8').match(/waitForTimeout\(/g) ?? []).length, 0)
     expect(waits, 'a new waitForTimeout in tests/e2e: wait on what it waits for instead').toBeLessThanOrEqual(MOST)

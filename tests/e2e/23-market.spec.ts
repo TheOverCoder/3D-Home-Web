@@ -27,6 +27,61 @@ const xp = (page: Page) => page.evaluate(() => (window as any).__home.farm.xpNow
 /** The yaw that looks from (x, z) towards (tx, tz) (yaw 0 looks north, along −z; π/2 west). */
 const yawTo = (x: number, z: number, tx: number, tz: number) => Math.atan2(-(tx - x), -(tz - z))
 
+/** A few frames of the game played and drawn from now (`__home.view.stats.renders`: its scene drawn by its camera). */
+async function frames(page: Page, n: number) {
+  const from = await page.evaluate(() => (window as any).__home.view.stats.renders as number)
+  await page.waitForFunction((to) => (window as any).__home.view.stats.renders >= to, from + n, { timeout: 60_000, polling: 100 })
+}
+
+/** Until the first-person camera is over (x, z): a teleport moves the body at once, and the eyes follow on a frame. */
+const eyesAt = (page: Page, x: number, z: number) =>
+  page.waitForFunction(
+    ([x, z]) => {
+      const c = (window as any).__home.camera.position
+      return Math.hypot(c.x - x, c.z - z) < 0.5
+    },
+    [x, z] as const,
+    { timeout: 60_000, polling: 100 },
+  )
+
+/**
+ * Until the game has looked round from (x, z), where you were just put (src/scene/Player.tsx: ten times a second it
+ * works out what is offered here and the tag of the thing you look at). The eyes are there first; then a tag of the
+ * test's own stands in the store, and the next look round writes what it found over it (nothing: none).
+ */
+async function lookedRound(page: Page, x: number, z: number) {
+  await eyesAt(page, x, z)
+  await page.evaluate(() => (window as any).__home.useHome.getState().setTag({ id: 'the-test-waits', kind: 'gear', label: '' }))
+  await page.waitForFunction(() => (window as any).__home.useHome.getState().tag?.id !== 'the-test-waits', null, { timeout: 60_000, polling: 100 })
+}
+
+/** Until the camera has come to rest (a flight to another view over): slower than 5 cm a second, over four frames of
+ *  the game running. */
+const cameraStill = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done, fail) => {
+        const h = (window as any).__home
+        const c = h.camera.position
+        let last = { x: c.x, y: c.y, z: c.z, frame: h.view.stats.renders as number, at: performance.now() }
+        let still = 0
+        // (a limit, not the wait: a camera that never rests fails here and says so)
+        const limit = setTimeout(() => fail(new Error('the camera never came to rest')), 60_000)
+        const f = (now: number) => {
+          const frame = h.view.stats.renders as number
+          if (frame !== last.frame) {
+            const speed = (Math.hypot(c.x - last.x, c.y - last.y, c.z - last.z) * 1000) / Math.max(1, now - last.at)
+            still = speed < 0.05 ? still + 1 : 0
+            last = { x: c.x, y: c.y, z: c.z, frame, at: now }
+          }
+          if (still < 4) return requestAnimationFrame(f)
+          clearTimeout(limit)
+          done()
+        }
+        requestAnimationFrame(f)
+      }),
+  )
+
 /** A new farm at noon, its silo and barn holding `inv`, `coins` to spend, the dice the farm's own. */
 const reset = (game: Game, inv: Record<string, number> = {}, coins = 200) =>
   game.page.evaluate(
@@ -176,7 +231,8 @@ test.describe('the supermarket', () => {
       ['the lane', 10.0, 15.0],
     ] as const) {
       await game.teleport(x, 1.4, z, 0, 0)
-      await page.waitForTimeout(2500)
+      // (the net looks at where the body is every frame: a few frames there, and it has had its say)
+      await frames(page, 6)
       const p = await page.evaluate(() => ({ ...(window as any).__home.playerState.position }))
       expect(Math.hypot(p.x - x, p.z - z), `${name}: still there`).toBeLessThan(0.5)
     }
@@ -218,13 +274,12 @@ test.describe('the supermarket', () => {
     await reset(game, {}, total)
     // below the top, the computer has no price tag
     await atComputer(game)
-    await page.waitForTimeout(1500)
+    await lookedRound(page, DESK_STAND.x, DESK_STAND.z)
     expect(await page.evaluate(() => (window as any).__home.useHome.getState().tag?.id ?? null)).not.toBe('farm-market-computer')
     // the first step from its card (the rate's row opens it): its Buy arms a moment after it opens
     await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'ladder', id: 'rate' }))
     await panelIs(game, 'ladder')
-    await page.waitForTimeout(600)
-    await page.locator('.farm-confirm .farm-buy').click()
+    await page.locator('.farm-confirm .farm-buy:not(.arming)').click()
     await until(game, () => (window as any).__home.farm.state.ladders.rate === 1)
     // (a new farm, at level 1: the coins of the levels the XP reaches come in by themselves, apart from the prices)
     let f = await farm(game.page)
@@ -260,8 +315,8 @@ test.describe('the supermarket', () => {
       .getByRole('button', { name: /Buy the shop/ })
       .click()
     await panelIs(game, 'market-buy')
-    await page.waitForTimeout(600)
-    await page.locator('.farm-confirm .farm-buy').click()
+    // (armed a moment after the card opens, as the ladder's)
+    await page.locator('.farm-confirm .farm-buy:not(.arming)').click()
     await until(game, () => (window as any).__home.farm.state.market.owned === true)
     // (the card goes back to his panel, opened from it)
     await closePanel(page)
@@ -384,7 +439,8 @@ test.describe('the supermarket', () => {
     expect(r.xp, 'what shoppers buy is not your doing: no XP until you take the till').toBe(0)
     // outside, against the hall's north wall right by the till: not offered through the wall, but on the compass
     await game.teleport(TILL.x, 1.4, HALL.z0 - 0.6, P, -0.3)
-    await page.waitForTimeout(1500)
+    // (watched from the game's first look round from there, for four seconds of them)
+    await lookedRound(page, TILL.x, HALL.z0 - 0.6)
     expect(await everOffered(page, 'farm-market-till', 4000), 'the till through the wall').toBe(false)
     await until(game, () => (window as any).__home.useHome.getState().compass.some((m: any) => m.id === 'farm-market-till'))
     // inside at the counter: E takes the till
@@ -474,10 +530,10 @@ test.describe('the supermarket', () => {
       .toBeGreaterThan(0)
     const third = async (x: number, z: number, yaw: number) => {
       await game.teleport(x, 1.4, z, yaw, 0)
-      await page.waitForTimeout(600)
+      await eyesAt(page, x, z)
       await page.evaluate(() => (window as any).__home.useHome.getState().setView('third'))
-      // its flight there, then a few seconds of frames
-      await page.waitForTimeout(2500)
+      // its flight there over (the camera at rest), then a few seconds of frames
+      await cameraStill(page)
       return cameraFor(page, 2500)
     }
     try {
