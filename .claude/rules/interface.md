@@ -64,7 +64,9 @@ paths:
   is changed where it is written, and Settings → Picture → Interface size (`src/ui/uiSize.ts`, `UI_SIZES`: Small,
   Medium as drawn, Large, Larger) scales everything at once, a phone's only as far as leaves `MIN_SIDE` px on its
   short side. Write px and run `node scripts/px-to-rem.mjs` (`styles.units.test.ts` fails on a px length in a
-  stylesheet; the conditions of `@media` and `@container` keep their px). The touch controls keep their px sizes
+  stylesheet; the conditions of `@media` and `@container` keep their px). A rule for a small phone asks the thing's
+  own width in rem (`container-type: inline-size` on it, `@container (max-width: …rem)`): a screen's width in px does
+  not follow the interface size, and a phone at Larger is the small phone. The touch controls keep their px sizes
   (`TouchControls.tsx` places them): a thumb is a thumb.
 - The loading screen (`src/ui/Loading.tsx`; the lab's `loading-calendar`): the farm's tear-off calendar. Its marker
   round the date is the loading bar bent into three strokes, at one even pace over the time this device's last loads
@@ -83,7 +85,9 @@ paths:
   picture stands outside a button), `flyGoods` (`src/ui/fly.ts`), `Shell` (a card of that sheet, its own flow inside;
   `closePanel()` in `tests/e2e/helpers.ts` closes one as a player does and waits for it to go). A
   new panel's kind is one line in `PANEL_KINDS` (`src/store.ts`): `39-panels` opens it on a phone and measures what
-  can be read and pressed (`tests/e2e/readable.ts`). What may move at the top to call asks `useCalling(id)`
+  can be read and pressed (`tests/e2e/readable.ts`), and that it fits: no words under another thing, cut short or
+  on two lines of a button, nothing past the sheet's edge, upright, sideways and on the 350 px of design a phone at
+  Larger is left with (a button meant for two lines says `data-two-lines`). What may move at the top to call asks `useCalling(id)`
   (`src/ui/calls.ts`): one at a time.
 - A panel: picture, a few-word title, chips, at most one line of text, at most two buttons (*Cancel* first — one
   word, on every card that asks —, the action last with its price). 44 px targets (48 px hit areas on touch, grown

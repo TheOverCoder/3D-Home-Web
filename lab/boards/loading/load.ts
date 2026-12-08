@@ -92,12 +92,12 @@ export interface Tip {
 }
 
 export const TIPS: Tip[] = [
-  { pic: iconUrl('lemon'), title: 'It grows on', text: 'Your farm keeps growing while you are away.' },
-  { pic: art('people-queue'), title: 'Buyers', text: 'Buyers wait at the gate with coins in hand.' },
-  { pic: iconUrl('silo'), title: 'Room for it', text: 'Crops go to the silo, eggs and milk to the barn.' },
-  { pic: art('wrapped-gift'), title: 'Dress up', text: 'Every fifth level brings something new to wear.' },
-  { pic: iconUrl('strawberry_cake'), title: 'Bake', text: 'The oven turns your eggs and milk into cakes.' },
-  { pic: art('running-shoe'), title: 'Walk there', text: 'Tap a mark on the compass and you walk to it.' },
+  { pic: iconUrl('lemon'), title: 'It grows on', text: 'Your farm grows while you are away.' },
+  { pic: art('people-queue'), title: 'Buyers', text: 'Buyers wait at the gate, coins in hand.' },
+  { pic: iconUrl('silo'), title: 'Room for it', text: 'Crops fill the silo, eggs and milk the barn.' },
+  { pic: art('wrapped-gift'), title: 'Dress up', text: 'Every fifth level brings something to wear.' },
+  { pic: iconUrl('strawberry_cake'), title: 'Bake', text: 'The oven bakes eggs and milk into cakes.' },
+  { pic: art('running-shoe'), title: 'Walk there', text: 'Tap a compass mark to walk there.' },
 ]
 
 /** The tip shown now, and a way to turn it: the next one every `every` ms. */

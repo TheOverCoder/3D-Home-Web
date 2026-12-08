@@ -20,6 +20,29 @@ describe("the loading screen's slips", () => {
     expect(new Set(tips.map((t) => t.key)).size).toBe(tips.length)
   })
 
+  // A slip shows two lines of a tip; a third was lost under its edge ("…are away" on a 360 px phone, and every tip with
+  // Settings → Interface size at Larger). A unit test has no fonts, so this is a rough ruler: a letter counts 1, a thin
+  // one under a half, a wide one one and a half, and a line holds 19¼ of them. Set against the browser on 08.12, at the
+  // 350 px of design a phone at Larger is left with: it tells the six tips that took three lines there from the four
+  // that took two. A tip near the line is measured in a browser before it is kept.
+  it('fit a slip’s two lines on the smallest phone', () => {
+    const wide = (ch: string) => (/[iljI.,'!:;]/.test(ch) ? 0.45 : /[ ftr]/.test(ch) ? 0.6 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.7 : /[A-Z]/.test(ch) ? 1.2 : 1)
+    const lines = (text: string) => {
+      let [n, at] = [1, 0]
+      for (const word of text.split(' ')) {
+        const w = [...word].reduce((sum, ch) => sum + wide(ch), 0)
+        if (at === 0) at = w
+        else if (at + wide(' ') + w <= 19.25) at += wide(' ') + w
+        else [n, at] = [n + 1, w]
+      }
+      return n
+    }
+    // (the ruler itself: a tip of before, three lines in the browser, and one that took two)
+    expect(lines('Your farm keeps growing while you are away.')).toBe(3)
+    expect(lines('Every fifth level brings new clothes to wear.')).toBe(2)
+    for (const slip of slipsFor(3 * HOUR)) expect(lines(slip.text), slip.text).toBeLessThanOrEqual(2)
+  })
+
   it('begin with a welcome back for a farm left a while, and only then', () => {
     expect(slipsFor(30_000)[0].key).not.toBe('back')
     const back = slipsFor(3 * HOUR)

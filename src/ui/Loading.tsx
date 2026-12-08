@@ -278,12 +278,12 @@ interface Slip {
   text: string
 }
 const TIPS: Omit<Slip, 'count' | 'tone'>[] = [
-  { key: 'grows', pic: lemon, title: 'It grows on', text: 'Your farm keeps growing while you are away.' },
-  { key: 'buyers', pic: art('people-queue'), title: 'Buyers', text: 'Buyers wait at the gate with coins in hand.' },
-  { key: 'room', pic: silo, title: 'Room for it', text: 'Crops go to the silo, eggs and milk to the barn.' },
-  { key: 'dress', pic: art('wrapped-gift'), title: 'Dress up', text: 'Every fifth level brings something new to wear.' },
-  { key: 'bake', pic: strawberryCake, title: 'Bake', text: 'The oven turns your eggs and milk into cakes.' },
-  { key: 'walk', pic: art('running-shoe'), title: 'Walk there', text: 'Tap a mark on the compass and you walk to it.' },
+  { key: 'grows', pic: lemon, title: 'It grows on', text: 'Your farm grows while you are away.' },
+  { key: 'buyers', pic: art('people-queue'), title: 'Buyers', text: 'Buyers wait at the gate, coins in hand.' },
+  { key: 'room', pic: silo, title: 'Room for it', text: 'Crops fill the silo, eggs and milk the barn.' },
+  { key: 'dress', pic: art('wrapped-gift'), title: 'Dress up', text: 'Every fifth level brings something to wear.' },
+  { key: 'bake', pic: strawberryCake, title: 'Bake', text: 'The oven bakes eggs and milk into cakes.' },
+  { key: 'walk', pic: art('running-shoe'), title: 'Walk there', text: 'Tap a compass mark to walk there.' },
 ]
 const TONES: Slip['tone'][] = ['sun', 'berry', 'leaf', 'xp']
 /** Away less than this: no slip to say so (a page opened again at once). */

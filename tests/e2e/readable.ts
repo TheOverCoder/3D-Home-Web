@@ -193,11 +193,33 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
       }
       /** Whether something is drawn at `at` by the box found there, up to (not with) what it shares with `e`: a
        *  background, a border, a picture. An empty box laid over words hides none of them. */
+      // a picture's box is not the picture: where the picture is see-through, what lies under it is read through it
+      // (a tile's count stands in the empty corner of its good's picture). About 3 px of the screen round the point.
+      const pixel = document.createElement('canvas')
+      pixel.width = pixel.height = 1
+      const seeThrough = (img: HTMLImageElement, x: number, y: number) => {
+        try {
+          const r = img.getBoundingClientRect()
+          const [nw, nh] = [img.naturalWidth, img.naturalHeight]
+          if (!nw || !nh || !r.width || !r.height) return false
+          const contain = getComputedStyle(img).objectFit === 'contain'
+          const [kx, ky] = contain ? [Math.min(r.width / nw, r.height / nh), Math.min(r.width / nw, r.height / nh)] : [r.width / nw, r.height / nh]
+          const [sx, sy] = [(x - r.left - (r.width - nw * kx) / 2) / kx, (y - r.top - (r.height - nh * ky) / 2) / ky]
+          const g = pixel.getContext('2d', { willReadFrequently: true })
+          if (!g) return false
+          g.clearRect(0, 0, 1, 1)
+          g.drawImage(img, sx - 1.5 / kx, sy - 1.5 / ky, 3 / kx, 3 / ky, 0, 0, 1, 1)
+          return g.getImageData(0, 0, 1, 1).data[3] < 26
+        } catch {
+          return false
+        }
+      }
       const drawn = (at: Element, e: Element, x: number, y: number) => {
         for (let a: Element | null = at; a && !a.contains(e); a = a.parentElement) {
           const r = a.getBoundingClientRect()
           // (a hit area grown round a button with ::after is found by a finger and draws nothing)
           if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+          if (a instanceof HTMLImageElement && seeThrough(a, x, y)) continue
           const cs = getComputedStyle(a)
           if (/^(IMG|CANVAS|VIDEO|svg)$/.test(a.tagName) || cs.backgroundImage !== 'none' || rgba(cs.backgroundColor)[3] > 0.5 || parseFloat(cs.borderTopWidth) > 0) return true
         }
@@ -236,7 +258,7 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
             if (drawn(at, e, x, y)) under = at
           }
         }
-        if (out_ && !e.closest('[data-runs-out]')) out.push({ check: 'cut', what: name(e), got: out_ })
+        if (out_) out.push({ check: 'cut', what: name(e), got: out_ })
         if (under) out.push({ check: 'covered', what: name(e), got: `under ${name(under)}` })
       }
       for (const e of all) {
