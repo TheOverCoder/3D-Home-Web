@@ -10,6 +10,7 @@
 | I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
+| W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -88,6 +89,17 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   `07-phone` (its neighbour on the shared page), all green, so 08 is on the `fast` list.
 - If it shows on CI (a retry marks it flaky): read the failure's error context for where the player stood (inside, at
   the door's sill, `gardenDoor.open`), and give it a D entry; if the player can stand stuck at an open door, an I.
+
+### W3. 08-garden's new bed, once, waiting for the effects under load
+
+- Seen once on 08.12, on the fast page, while another browser (an agent's own specs) drew on the same four cores:
+  *a staked-out bed carries a price tag* timed out at `fxReady` (60 s) with the build card open:
+  `__home.fx.stats.loaded` stayed false. The test before it turns motion down and up again (`emulateMedia`), which
+  takes the effects' engine down and loads it again (`src/fx/FarmFx.tsx`: an idle callback, the chunk, `createFx`).
+  Green twice since on a quiet machine: the file with the five specs beside it, and after `03-settings` as in the
+  run that failed.
+- If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
+  still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
 
 ## Open: debts of the tests and CI (no player meets them)
 
