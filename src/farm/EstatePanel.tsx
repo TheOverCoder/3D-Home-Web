@@ -4,6 +4,7 @@ import { walkTo } from '../lib/route/walking'
 import { useHome } from '../store'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, Clock, NavigationArrow } from '../ui/glyphs'
 import { AGENT, talk } from '../talk/speech'
 import { KeepTag } from './ContractorPanel'
@@ -110,30 +111,28 @@ export function HouseBuyPanel() {
     talk('agent-sold', AGENT, AGENT_SEAT)
   }
   return (
-    <Shell title="Buy the house" art={art('house')} sub={<Purse />} onClose={close}>
+    <Shell
+      title="Buy the house"
+      art={art('house')}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: close },
+        action: {
+          ...(owned
+            ? { label: 'Yours' }
+            : !here
+              ? { label: estateOpen() ? 'On his way in' : `Opens at ${clockOf(opensAt('estate'))}` }
+              : afford
+                ? { label: 'Buy', price }
+                : { label: `Needs ${coinSum(price - farm.coins)} more` }),
+          disabled: owned || !here || !afford,
+          armed,
+          onPress: confirm,
+        },
+      }}
+      onClose={close}
+    >
       <p className="farm-line">Its keys are yours, and the car drives you there.</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={close}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={owned || !here || !afford} aria-disabled={!armed} onClick={confirm}>
-          {owned ? (
-            'Yours'
-          ) : !here ? (
-            estateOpen() ? (
-              'On his way in'
-            ) : (
-              `Opens at ${clockOf(opensAt('estate'))}`
-            )
-          ) : afford ? (
-            <>
-              Buy · <Coins n={price} />
-            </>
-          ) : (
-            <>Needs {price - farm.coins} more</>
-          )}
-        </button>
-      </div>
     </Shell>
   )
 }

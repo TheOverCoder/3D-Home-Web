@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { iconUrl } from '../icons'
 import type { MachineView } from '../machineView'
 import { MachinePanelView } from './MachinePanelView'
@@ -75,7 +76,7 @@ export function MachinePreview() {
       <div className="farm-chip" role="group" aria-label="Your coins and the barn">
         <span className="farm-chip-item coins" key={`c${s.coins}`}>
           <img src={art('coin')} alt="" />
-          <b>{s.coins}</b>
+          <b>{coinSum(s.coins)}</b>
         </span>
         <span className={`farm-chip-item store barn${s.room <= 0 ? ' full' : ''}`} key={`b${barnUsed}`}>
           <img src={iconUrl('barn')} alt="" />

@@ -196,7 +196,7 @@ test.describe('the supermarket', () => {
     const buy = panel.getByRole('button', { name: /Buy the shop/ })
     await expect(buy).toBeVisible()
     await expect(buy).toBeDisabled()
-    await expect(panel).toContainText(String(MANAGER.shopPrice))
+    await expect(panel).toContainText(MANAGER.shopPrice.toLocaleString('en-US'))
     await expect(panel).toContainText(`${managerPct(LADDERS.rate.levels)}%`)
     // a building material in the barn: the way to the contractor, who buys them
     await panel.getByRole('button', { name: /Go there/ }).click()
@@ -457,7 +457,7 @@ test.describe('the supermarket', () => {
     expect(r.xp).toBe(0)
     await panelIs(game, 'away')
     const card = page.locator('.farm-panel[aria-label="Welcome back"]')
-    await expect(card).toContainText(String(coins))
+    await expect(card).toContainText(coins.toLocaleString('en-US'))
     await card.getByRole('button', { name: 'Close', exact: true }).click()
     await until(game, () => (window as any).__home.useHome.getState().panel === null)
   })
@@ -554,7 +554,7 @@ test.describe('the supermarket while the farm is closed', { tag: '@boot' }, () =
       // an hour is three of the farm's days: the contractor has new pieces
       expect(r.away.pieces).toBe(true)
       expect(r.xp, 'no XP for what happened while away').toBe(before.xp)
-      await expect(card).toContainText(String(coins))
+      await expect(card).toContainText(coins.toLocaleString('en-US'))
       expect(errors, errors.join('\n')).toEqual([])
     } finally {
       await context.close()

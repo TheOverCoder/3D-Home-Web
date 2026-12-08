@@ -4,6 +4,7 @@ import { useHome } from '../store'
 import { ItemPic } from '../ui/ItemPic'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, NavigationArrow } from '../ui/glyphs'
 import { CONTRACTOR, HOURS, ITEMS, STORES, STORE_IDS, count, produceById, type ItemId } from './data'
 import { piecePrice } from './contractor'
@@ -25,7 +26,7 @@ export function KeepTag({ pic, have, need, title }: { pic: string; have: number;
     <span className={`tag keep ${ok ? 'ok' : 'short'}`} title={title}>
       <img src={pic} alt="" />
       {ok && <Check weight="bold" />}
-      {Math.min(have, need)}/{need}
+      {coinSum(Math.min(have, need))}/{coinSum(need)}
     </span>
   )
 }
@@ -53,7 +54,7 @@ function MaterialRow({ id, here }: { id: ItemId; here: boolean }) {
         <span>
           <span className="tag">
             <img src={art('coin')} alt="" />
-            {CONTRACTOR.buys} each
+            {coinSum(CONTRACTOR.buys)} each
           </span>
           {store && need > 0 && <KeepTag pic={iconUrl(store)} have={have} need={need} title={`The ${STORES[store].name.toLowerCase()}'s next level takes ${count(id, need)}`} />}
         </span>
@@ -119,7 +120,7 @@ export function ContractorPanel() {
             ) : (
               <span className="tag">
                 <img src={art('coin')} alt="" />
-                {price}
+                {coinSum(price)}
               </span>
             )}
           </button>

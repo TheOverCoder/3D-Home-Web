@@ -124,7 +124,7 @@ test.describe('the house for sale', () => {
     await expect(sheet).toContainText('The house is for sale by the market')
     const house = sheet.locator('.farm-shop-item').filter({ hasText: 'The house' })
     await expect(house).toContainText('Estate office')
-    await expect(house).toContainText(String(ESTATE.price))
+    await expect(house).toContainText(ESTATE.price.toLocaleString('en-US'))
     await expect(house.getByRole('button', { name: /Drive/ })).toHaveCount(0)
     await expect(house.getByRole('button', { name: /estate office/ })).toBeEnabled()
     const farmRow = sheet.locator('.farm-shop-item').filter({ hasText: 'The farm' })

@@ -2,6 +2,7 @@ import { m, useAnimate } from 'motion/react'
 import { useLessMotion } from '../../ui/still'
 import { useEffect, useRef, useState } from 'react'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { ArrowRight, Check, Clock, Crown, LockSimple, Users } from '../../ui/glyphs'
 import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
 import { DEAL, FLIP, SHIMMER, SINK, did, nope as shake } from '../../ui/motion'
@@ -29,14 +30,6 @@ export interface ShopActions {
   /** an owned tool's panel */
   open: (kind: ToolKind) => void
 }
-
-/** A price with its thousands marked (10,000). */
-const Price = ({ n }: { n: number }) => (
-  <span className="farm-coins">
-    <img src={art('coin')} alt="" />
-    {n.toLocaleString('en-US')}
-  </span>
-)
 
 export function ShopCard({ v, act, onClose }: { v: UpgradesView; act: ShopActions; onClose: () => void }) {
   const shelf = useRef<HTMLDivElement>(null)
@@ -98,7 +91,7 @@ export function ShopCard({ v, act, onClose }: { v: UpgradesView; act: ShopAction
 const CoinsTag = ({ n }: { n: number }) => (
   <span className="tag">
     <img src={art('coin')} alt="" />
-    {n.toLocaleString('en-US')}
+    {coinSum(n)}
   </span>
 )
 
@@ -274,7 +267,7 @@ function Remote({ t, i, act }: { t: RemoteTile; i: number; act: ShopActions }) {
       ) : (
         <m.button className="btn small velvet shop-tile-buy" onClick={() => act.ask(t.id)} aria-label={`${t.name}, for ${t.price} coins`} {...SINK}>
           <Crown weight="fill" className="crown" />
-          <Price n={t.price} />
+          <Coins n={t.price} />
           <m.i className="shine" aria-hidden="true" {...SHIMMER(0.4 + i * 0.5)} />
         </m.button>
       )}

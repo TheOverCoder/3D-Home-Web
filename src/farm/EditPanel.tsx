@@ -3,6 +3,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { coarsePointer } from '../lib/device'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { LockTag } from '../ui/LockTag'
 import { DECOR_PAINTS, SHOP, type ShopKind } from './decor'
 import { putDown } from './DecorShop'
@@ -267,9 +268,9 @@ function ParcelCard({ id }: { id: ParcelId }) {
               }
             }}
           >
-            Buy · <Coin /> {def.price}
+            Buy · <Coin /> {coinSum(def.price)}
           </button>
-          {!afford && <span className="edit-short">You have {farm.coins}</span>}
+          {!afford && <span className="edit-short">You have {coinSum(farm.coins)}</span>}
         </div>
       )}
     </>

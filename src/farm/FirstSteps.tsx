@@ -9,6 +9,7 @@ import { useWalk, walkTo } from '../lib/route/walking'
 import { tierRank, type Tier } from '../lib/tier'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { Check, PersonSimpleWalk, X } from '../ui/glyphs'
 import { nope, POP, SINK, SPRING } from '../ui/motion'
 import { Reveal } from '../ui/Reveal'
@@ -88,7 +89,7 @@ function Finale() {
         note={
           <span className="tag step-sum">
             <img src={art('coin')} alt="" />
-            {ALL_COINS}
+            {coinSum(ALL_COINS)}
           </span>
         }
         items={FIRST_STEPS.map((d) => ({ pic: picOf(d), done: true }))}
@@ -291,7 +292,7 @@ export function StepHint() {
                         >
                           {'coins' in def.reward ? (
                             <>
-                              <img src={art('coin')} alt="" />+{def.reward.coins}
+                              <img src={art('coin')} alt="" />+{coinSum(def.reward.coins)}
                             </>
                           ) : (
                             <>

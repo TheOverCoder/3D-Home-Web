@@ -3,7 +3,8 @@ import { farmSound, uiClick } from '../audio/sound'
 import { farm, useFarm } from '../farm/state'
 import { useHome } from '../store'
 import { art } from '../ui/art'
-import { ARM_MS, Coins, Purse, Shell } from '../ui/Sheet'
+import { coinSum } from '../ui/coinSum'
+import { ARM_MS, Purse, Shell } from '../ui/Sheet'
 import { PIECES, PIECE_TYPES, isPieceType, type PieceDef, type PieceType } from './catalogue'
 import { buyFurniture, useDecorate } from './decorate'
 import { roomFull } from './layout'
@@ -54,7 +55,7 @@ export function FurnitureShop() {
                   <span className="farm-card-tags">
                     <span className="tag">
                       <img src={art('coin')} alt="" />
-                      {PIECES[t].price}
+                      {coinSum(PIECES[t].price)}
                     </span>
                   </span>
                 </button>
@@ -90,27 +91,22 @@ export function BuyPiece({ type }: { type: string }) {
     if (buyFurniture(type)) farmSound('build', 0, 1)
   }
   return (
-    <Shell title={def.name} art={pieceUrl(type)} sub={<Purse />} onClose={() => open({ kind: 'furniture' })}>
+    <Shell
+      title={def.name}
+      art={pieceUrl(type)}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: () => open({ kind: 'furniture' }) },
+        action: afford ? { label: 'Buy', price: def.price, armed, onPress: buy } : { label: `Needs ${coinSum(def.price - farm.coins)} more`, disabled: true, armed, onPress: buy },
+      }}
+      onClose={() => open({ kind: 'furniture' })}
+    >
       <div className="farm-shop-tags">
         <span className="tag">
           {metres(def.size[0])} × {metres(def.size[2])}
         </span>
       </div>
       <p className="farm-line">{full ? 'This room is full: it waits in storage.' : 'It goes in the room you are looking at, ready to drag.'}</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={() => open({ kind: 'furniture' })}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={buy}>
-          {afford ? (
-            <>
-              Buy · <Coins n={def.price} />
-            </>
-          ) : (
-            <>Needs {def.price - farm.coins} more</>
-          )}
-        </button>
-      </div>
     </Shell>
   )
 }

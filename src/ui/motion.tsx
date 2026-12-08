@@ -1,5 +1,6 @@
 import { LazyMotion, MotionConfig, animate, m, useMotionValue, useTransform, type AnimationPlaybackControls, type Transition, type Variants } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
+import { coinSum } from './coinSum'
 import { DUR, EASE } from './motionTokens'
 import { lessMotion, useLessMotion } from './still'
 
@@ -143,8 +144,9 @@ export function swipedAway(mode: SheetMode, i: { offset: { x: number; y: number 
   return far > 110 || (far > 24 && fast > 500)
 }
 
-/** A number that counts to `to` (from `from`, 0 at first): the XP into a level, the coins of a claim. */
-export function CountUp({ to, from = 0, duration = 0.9, format = whole }: { to: number; from?: number; duration?: number; format?: (n: number) => string }) {
+/** A number that counts to `to` (from `from`, 0 at first): the XP into a level, the coins of a claim, written on
+ *  its way as a sum of coins is (./coinSum.ts: whole, its thousands marked). */
+export function CountUp({ to, from = 0, duration = 0.9, format = coinSum }: { to: number; from?: number; duration?: number; format?: (n: number) => string }) {
   const still = useLessMotion()
   const value = useMotionValue(still ? to : from)
   const text = useTransform(value, format)
@@ -158,5 +160,3 @@ export function CountUp({ to, from = 0, duration = 0.9, format = whole }: { to: 
   }, [to, still, duration, value])
   return <m.span>{text}</m.span>
 }
-
-const whole = (n: number) => Math.round(n).toLocaleString('en-US')

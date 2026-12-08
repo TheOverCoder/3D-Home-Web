@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flyCoins, flyItem } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import { Check, Medal as MedalGlyph } from '../ui/glyphs'
@@ -334,7 +335,7 @@ const Gives = ({ goal }: { goal: GoalView }) => (
   <span className="gc-gives" aria-label={`Gives ${goal.reward.coins} coins and ${goal.reward.count} ${goal.reward.item}`}>
     <span className="farm-coins">
       <img src={art('coin')} alt="" />
-      {goal.reward.coins}
+      {coinSum(goal.reward.coins)}
     </span>
     <ItemPic id={goal.reward.item} count={goal.reward.count} />
   </span>

@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState, type Ref } from 'react'
 import { flyCoins } from '../../fx/coins'
 import { coinsToFly } from '../../fx/fx'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
 import { ArrowRight, Check, NavigationArrow, X } from '../../ui/glyphs'
@@ -13,6 +14,7 @@ import { ItemPic } from '../../ui/ItemPic'
 import { EASE, MotionRoot, PRESS, SINK, SPRING } from '../../ui/motion'
 import { PanelSheet } from '../../ui/PanelSheet'
 import { useSheetMode } from '../../ui/sheetMode'
+import { CardFoot } from '../../ui/Foot'
 import { Coins } from '../../ui/Shell'
 import type { OfficeUpgradeId, ProduceId } from '../data'
 import { iconUrl } from '../icons'
@@ -301,7 +303,7 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
           <p className="ob-purse">
             <img className="art" src={art('coin')} alt="" />
             <span>
-              You have <b>{v.coins.toLocaleString('en-US')}</b>
+              You have <b>{coinSum(v.coins)}</b>
             </span>
           </p>
           {v.office.map((r) => (
@@ -423,7 +425,7 @@ function Plank({
           ) : (
             <m.span key="pays" className="ob-coins" exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.15 } }}>
               <img className="art" src={art('coin')} alt="" />
-              <b>{o.coins}</b>
+              <b>{coinSum(o.coins)}</b>
             </m.span>
           )}
         </AnimatePresence>
@@ -649,27 +651,17 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
           {r.now} <ArrowRight weight="bold" /> <b>{r.next}</b>
         </span>
         <p>{r.blurb}</p>
-        <div className="farm-confirm">
-          <m.button className="btn soft" onClick={onCancel} {...PRESS}>
-            Cancel
-          </m.button>
-          <m.button
-            className={`btn primary farm-buy${armed ? '' : ' arming'}`}
-            disabled={!afford}
-            aria-disabled={!armed}
-            onClick={() => armed && onBuy()}
-            {...PRESS}
-            aria-label={afford ? `Buy ${r.name} for ${r.price} coins` : `${r.name}: needs ${r.price - coins} more coins`}
-          >
-            {afford ? (
-              <>
-                Buy <Coins n={r.price} />
-              </>
-            ) : (
-              <>Needs {r.price - coins} more</>
-            )}
-          </m.button>
-        </div>
+        <CardFoot
+          press
+          cancel={{ label: 'Cancel', onPress: onCancel }}
+          action={{
+            ...(afford ? { label: 'Buy', price: r.price } : { label: `Needs ${coinSum(r.price - coins)} more` }),
+            disabled: !afford,
+            armed,
+            name: afford ? `Buy ${r.name} for ${r.price} coins` : `${r.name}: needs ${r.price - coins} more coins`,
+            onPress: () => armed && onBuy(),
+          }}
+        />
       </m.div>
     </m.div>
   )

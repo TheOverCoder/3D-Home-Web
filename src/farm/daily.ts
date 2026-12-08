@@ -11,6 +11,7 @@
 // src/farm/state/daily.ts gives what they say, on the farm's own dice. None of it is XP: a gift is not something done.
 
 import { field, intIn, isObject, list, MOST } from '../lib/saved'
+import { coinSum } from '../ui/coinSum'
 import { ITEMS, SELLABLE, produceById, type ProduceId } from './data'
 import { dayStart } from './calendar'
 import { GIFT_ODDS, savedPrize, type Prize } from './gifts'
@@ -251,7 +252,7 @@ const eachGood = (made: readonly ProduceId[]): Chance => {
  *  which good is on the dice, each alike. */
 export function dayOdds(day: number, level: number, made: readonly ProduceId[]): Chance[] {
   const kind = kindOf(day)
-  const coins: Chance = { what: `${dayCoins(day, level).toLocaleString('en-US')} coins`, share: 1 }
+  const coins: Chance = { what: `${coinSum(dayCoins(day, level))} coins`, share: 1 }
   const material: Chance = { what: `${dayMaterials(day, level)} of a building material`, share: 1 }
   const good: Chance = goodsOf(made).length ? { what: `${dayGoods(day, level)} of a good your farm makes`, share: 1 } : material
   if (kind === 'coins') return [coins]

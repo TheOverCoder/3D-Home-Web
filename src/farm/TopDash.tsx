@@ -7,6 +7,7 @@ import { goodsHeld, onGoodsHeld } from '../ui/fly'
 import { coarsePointer } from '../lib/device'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { ARRIVE, EASE, MotionRoot, SPRING, SQUISH } from '../ui/motion'
 import { STORES, STORE_IDS, type StoreId } from './data'
 import { DayChip } from './DayChip'
@@ -156,7 +157,7 @@ function Coins() {
   const coins = Math.max(0, farm.coins - held)
   const still = useLessMotion()
   const value = useMotionValue(coins)
-  const text = useTransform(value, (n) => Math.round(n).toLocaleString('en-US'))
+  const text = useTransform(value, coinSum)
   const [chip, play] = useAnimate<HTMLSpanElement>()
   const last = useRef(coins)
   const lastHeld = useRef(level)

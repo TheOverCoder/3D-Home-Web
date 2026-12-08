@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { flyCoins, flyItem } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import type { Tier } from '../lib/tier'
@@ -49,7 +50,7 @@ function PrizePic({ p, big = false }: { p: Prize; big?: boolean }) {
     return (
       <span className={`lf-prize-pic coins${big ? ' big' : ''}`}>
         <img className="art" src={art('coin')} alt="" />
-        <b>+{p.coins}</b>
+        <b>+{coinSum(p.coins)}</b>
       </span>
     )
   return (
@@ -311,7 +312,7 @@ const Saving = ({ s }: { s: NonNullable<LevelView['saving']> }) => (
   <span className="tag lf-saving" aria-label={`Saving for the ${s.name.toLowerCase()}: ${s.have} of ${s.of} coins`}>
     <img src={art(s.art)} alt="" />
     {s.name} <img src={art('coin')} alt="" />
-    {s.have} / {s.of}
+    {coinSum(s.have)} / {coinSum(s.of)}
   </span>
 )
 
@@ -330,7 +331,7 @@ function Next({ v }: { v: LevelView }) {
           </span>
         )}
         <span className="lf-next-coins">
-          <img className="art" src={art('coin')} alt="" />+{v.nextCoins}
+          <img className="art" src={art('coin')} alt="" />+{coinSum(v.nextCoins)}
         </span>
         <span className="lf-next-extra" aria-label="and a gift">
           <img className="art" src={art('wrapped-gift')} alt="" />

@@ -10,6 +10,7 @@ import type { ProduceId } from '../farm/data'
 import { capacity, clockText, used } from '../farm/state'
 import { ActionFace, TurnHint, VerbMark } from './ActionGlyph'
 import { art, type ArtId } from './art'
+import { coinSum } from './coinSum'
 import { Compass } from './Compass'
 import { TopSlot } from './TopStack'
 import { ArrowRight, Clock } from './glyphs'
@@ -89,7 +90,7 @@ const Count = ({ n }: { n: number }) => <b className="prompt-count">×{n}</b>
 const CoinTag = ({ n }: { n: number }) => (
   <span className="tag">
     <img src={art('coin')} alt="" draggable={false} />
-    {n}
+    {coinSum(n)}
   </span>
 )
 

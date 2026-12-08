@@ -3,6 +3,7 @@ import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art, type ArtId } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
 import { ArrowRight, Check, Crown } from '../ui/glyphs'
 import { LADDERS, TOOLS, type LadderId } from './data'
 import { ladderPrice } from './market'
@@ -122,36 +123,19 @@ export function LadderCard({ id, onBack }: { id: LadderId; onBack?: () => void }
           )}
         </>
       }
+      foot={{
+        cancel: { label: 'Cancel', onPress: back },
+        action: {
+          ...(max ? { glyph: <Check weight="bold" />, label: 'Max' } : afford || !open ? { label: 'Buy', price } : { label: `Needs ${coinSum(price - farm.coins)} more` }),
+          kind: premium ? 'velvet' : undefined,
+          disabled: !afford,
+          armed,
+          onPress: confirm,
+        },
+      }}
       onClose={onBack ?? close}
     >
       <p className="farm-line">{def.blurb}</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={back}>
-          Cancel
-        </button>
-        <button className={`btn farm-buy${premium ? ' velvet' : ''}${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={confirm}>
-          {max ? (
-            <>
-              <Check weight="bold" />
-              Max
-            </>
-          ) : afford || !open ? (
-            <>
-              Buy ·{' '}
-              {premium ? (
-                <span className="farm-coins">
-                  <img src={art('coin')} alt="" />
-                  {price.toLocaleString('en-US')}
-                </span>
-              ) : (
-                <Coins n={price} />
-              )}
-            </>
-          ) : (
-            <>Needs {price - farm.coins} more</>
-          )}
-        </button>
-      </div>
     </Shell>
   )
 }

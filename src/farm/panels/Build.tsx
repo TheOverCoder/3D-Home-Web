@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { farmSound, placeSound } from '../../audio/sound'
 import { playGesture } from '../../lib/gestures'
 import { useHome } from '../../store'
-import { LockTag } from '../../ui/LockTag'
-import { ARM_MS, Coins, Purse, Shell } from '../../ui/Sheet'
+import { ARM_MS, Purse, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { BEDS, EXPANSIONS } from '../data'
 import { iconUrl } from '../icons'
 import { dustOver } from '../shop/ShopPanel'
@@ -39,28 +39,19 @@ export function BuildPanel({ bed }: { bed: number }) {
     close()
   }
   return (
-    <Shell title={title} art={field ? iconUrl('wheat') : art('hammer')} sub={<Purse />} onClose={close}>
+    <Shell
+      title={title}
+      art={field ? iconUrl('wheat') : art('hammer')}
+      sub={<Purse />}
+      foot={{
+        cancel: { label: 'Cancel', onPress: close },
+        // (not open yet at the farm's level: the level it opens at, where its Build was)
+        action:
+          lock !== null ? { lock } : afford ? { label: 'Build', price, armed, onPress: confirm } : { label: `Needs ${coinSum(price - farm.coins)} more`, disabled: true, armed, onPress: confirm },
+      }}
+      onClose={close}
+    >
       <p className="farm-line">{blurb}</p>
-      <div className="farm-confirm">
-        <button className="btn soft" onClick={close}>
-          Cancel
-        </button>
-        {lock !== null ? (
-          <span role="note" className="farm-lock">
-            <LockTag big level={lock} words={`Opens at level ${lock}`} />
-          </span>
-        ) : (
-          <button className={`btn farm-buy${armed ? '' : ' arming'}`} disabled={!afford} aria-disabled={!armed} onClick={confirm}>
-            {afford ? (
-              <>
-                Build · <Coins n={price} />
-              </>
-            ) : (
-              <>Needs {price - farm.coins} more</>
-            )}
-          </button>
-        )}
-      </div>
     </Shell>
   )
 }
