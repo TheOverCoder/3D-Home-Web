@@ -31,6 +31,47 @@ const record = (page: Page) =>
     return { step: f.steps.record().step as number, over: f.steps.record().over as boolean, coins: f.state.coins as number }
   })
 
+/** A few frames of the game played and drawn from now (`__home.view.stats.renders`: its scene drawn by its camera). */
+async function frames(page: Page, n = 3) {
+  const from = await page.evaluate(() => (window as any).__home.view.stats.renders as number)
+  await page.waitForFunction((to) => (window as any).__home.view.stats.renders >= to, from + n, { timeout: 60_000, polling: 100 })
+}
+
+/**
+ * Until the page stands at its new size (`width` × `height`) and stands still: the dashboard lays itself out again on
+ * the change (its `data-lay`, src/farm/TopDash.tsx: `tall` upright) and once more as its row's size changes, and the
+ * game's picture follows a frame later. At rest: the picture and every box of the top the same, three frames running.
+ */
+const sized = (page: Page, size: { width: number; height: number }) =>
+  page.evaluate(
+    (size) =>
+      new Promise<void>((done, fail) => {
+        const boxes = () =>
+          Array.from(document.querySelectorAll('canvas, .top-dash, .farm-chip .farm-chip-item, .xp-bar, .compass, .top-menu-btn'))
+            .map((e) => {
+              const r = e.getBoundingClientRect()
+              return [r.x, r.y, r.width, r.height].map(Math.round).join(',')
+            })
+            .join(';')
+        const upright = size.height > size.width
+        const as = () => innerWidth === size.width && innerHeight === size.height && (document.querySelector<HTMLElement>('.top-dash')?.dataset.lay === 'tall') === upright
+        let last = ''
+        let same = 0
+        // (a limit, not the wait: a page that never rests fails here and says so)
+        const limit = setTimeout(() => fail(new Error(`the page never came to rest at ${size.width}×${size.height}`)), 60_000)
+        const f = () => {
+          const now = as() ? boxes() : ''
+          same = now && now === last ? same + 1 : 0
+          last = now
+          if (same < 3) return requestAnimationFrame(f)
+          clearTimeout(limit)
+          done()
+        }
+        requestAnimationFrame(f)
+      }),
+    size,
+  )
+
 /** Does a step after the first (which is played: a bed planted) as src/farm/firstSteps.test.ts does: what doing it
  *  leaves in the farm's numbers, quick. The last sows the longest crop the farm's level has open. */
 const doStep = async (page: Page, id: string) => {
@@ -162,17 +203,25 @@ test.describe("a new farm's first steps", () => {
     await page.getByRole('button', { name: 'Skip', exact: true }).click()
     await expect(hint(page)).toHaveCount(0)
     expect(await record(page)).toMatchObject({ step: 0, over: true })
-    const coins = (await record(page)).coins
-    await page.evaluate(() => {
+    // (a bed planted, the first step's deed, and the farm's own frames after it — where a step done is passed and paid
+    // — in the same call as the record is read: only the seeds were paid for)
+    const after = await page.evaluate(() => {
       const f = (window as any).__home.farm
+      const coins = f.state.coins as number
       f.plant(
         f.state.beds.findIndex((b: any) => b.built && !b.crop),
         'lettuce',
       )
+      const seeds = coins - (f.state.coins as number)
+      f.tick(0.1)
+      f.tick(0.1)
+      return { seeds, paid: (f.state.coins as number) - (coins - seeds), step: f.steps.record().step as number, over: f.steps.record().over as boolean }
     })
-    await page.waitForTimeout(1500)
+    expect(after.seeds).toBeGreaterThan(0)
+    expect(after).toMatchObject({ paid: 0, step: 0, over: true })
+    // and the interface, a few frames on, shows nothing of it
+    await frames(page)
     await expect(hint(page)).toHaveCount(0)
-    expect((await record(page)).coins).toBeLessThan(coins)
   })
 
   test('aside under a panel and in the house; in its place in the top column, above a toast and the level-up, upright and sideways at phone size', async ({ game }) => {
@@ -198,7 +247,7 @@ test.describe("a new farm's first steps", () => {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(size)
-      await page.waitForTimeout(500)
+      await sized(page, size)
       await page.evaluate(() => {
         const f = (window as any).__home.farm
         f.reset()
@@ -238,8 +287,17 @@ test.describe("a new farm's first steps", () => {
 
     // in the house: aside (the farm's steps are the farm's)
     await game.ready('home')
-    await page.evaluate(() => (window as any).__home.farm.steps.quiet(false))
-    await page.waitForTimeout(1000)
+    // (the steps running again with a step to say and nothing over the game, read as they are turned on: only the map
+    // holds the hint aside)
+    const house = await page.evaluate(() => {
+      const h = (window as any).__home
+      h.farm.steps.quiet(false)
+      const s = h.useHome.getState()
+      return { map: s.map, step: h.farm.steps.now() !== null, free: s.phase === 'playing' && s.mapReady && !s.curtain && !(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen) }
+    })
+    expect(house).toEqual({ map: 'home', step: true, free: true })
+    // (the hint is drawn, or not, from the farm's change itself: a few frames of the game on, it is not there)
+    await frames(page)
     await expect(hint(page)).toHaveCount(0)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
