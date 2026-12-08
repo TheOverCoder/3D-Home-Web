@@ -4,12 +4,11 @@
 
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
-| I5 | מטבעות נכתבים בשתי צורות: "99112" ו-"99,112" | מספר בלי פסיק בזרעים, רהיטים, קישוט, מנהל, סוכן רכב | פתוח: שעה |
-| I6 | כפתור המחיר כתוב בשלוש צורות, וכרטיס העונה עם כפתור קטן משמאל | "Buy · 220", "Build · 30", "Buy 80" | פתוח |
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I8 | ההגדרות ומסכי הבית עם אותיות קטנות מהכלל, ואינם נמדדים | מילים של 13 פיקסלים, מתגים נמוכים | פתוח |
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
 | I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה | פרטים קטנים | פתוח: דקות כל אחד |
+| I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
@@ -27,27 +26,19 @@
 
 ## Open: bugs a player can meet
 
-All six are from the interface's review of 07.12 (its rows 11 to 19; rows 1 to 10, the breakages, are fixed): nothing
+All are from the interface's review of 07.12 (its rows 11 to 19; rows 1 to 10, the breakages, are fixed): nothing
 here is broken, each is a place where the interface is not of one piece. Its stills were taken at 360×740.
 
-### I5. Coins are written two ways
+### I5. Sums written in words are still bare
 
-- "99112" in Seeds, Furniture, Decoration, the manager and the car dealer; "99,112" at the top, in the Shop and on the
-  order board.
-- Where: `Coins` (`src/ui/Shell.tsx`, 33 uses) writes the bare number; `toLocaleString('en-US')` is written by hand in
-  8 interface files (`src/farm/shop/ShopCard.tsx`, `src/farm/orderBoard/OrdersBoard.tsx`, `src/farm/Ladder.tsx` …).
-- **Fix:** format inside `Coins` and use it everywhere. A player sees every sum of coins with its comma.
-- Check: a unit test that reads the sources (no `toLocaleString` in an interface file but `Shell.tsx`).
-
-### I6. The price button is spelled three ways
-
-- "Buy · 220", "Build · 30", "Buy 80" (no dot); the season card's one button is small and on the left, unlike every
-  other card's.
-- Where: `PanelSheet`'s typed `foot` is used by 2 kinds (`ComputerPanel.tsx`, `LetterCard.tsx`); `.farm-confirm` is
-  written by hand 13 times, "Buy ·" 10 times in 9 files (`src/home/FurnitureShop.tsx`, `src/farm/EditPanel.tsx` …).
-- **Fix:** one foot with a price (the sheet's `foot` given a price), used by every card that asks. A player sees the
-  same two buttons in the same place on every card.
-- Check: a unit test that reads the sources (no `farm-confirm` outside the sheet); `39-panels` for the fit.
+- On a card a sum now has its comma ("4,000": `coinSum`, `src/ui/coinSum.ts`); in words it does not: toasts
+  ("+ 1200 coins"), the action button's label ("Buy the house · 4000 coins"), a prize's and a goal's words
+  (`src/farm/prize.ts`, `goals.ts`, the news card), the garden's signs, and every aria-label and title. *Sell* and
+  *Send* carry their coin with no dot before it (they pay, the buying buttons cost: "Buy · 80"). The design lab's
+  boards still write the foot and the comma by hand (both tests read `src/` only).
+- **Fix:** write those through `coinSum` too; the specs that read them by their words (08, 09, 22, 30, 38) change
+  with them. A player sees "4,000" wherever a sum is written.
+- Check: `src/ui/coinSum.test.ts` widened to the rules' words.
 
 ### I7. Tabs, corners and ticks each drawn several ways
 
@@ -137,6 +128,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- `9c3f446`, I5: coins were written two ways ("99112" in Seeds, Furniture, Decoration, the manager, the dealer;
+  "99,112" at the top and in the Shop): one formatter, `coinSum`, and `coinSum.test.ts` reads the sources (what is
+  left, sums in words, is I5 above).
+- `9ade87e` and `ef673ff`, I6: the price button was spelled three ways and the foot's row written by hand in 11
+  panels: "Buy · " then the coin and the sum everywhere, the season card's *Lovely* at the foot like every card's,
+  and one foot (`src/ui/Foot.tsx`, `cardFoot.test.ts`).
 - `4ef6c9b`, D5: 23-market's shop film read the page's `data-film` a frame of React's before it was set; it waits for
   it with the film's step. 08 and 23 passed three runs on the drawing-free page and are on the `fast` list (08's one
   time-out there is W2).

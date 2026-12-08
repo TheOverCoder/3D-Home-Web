@@ -81,7 +81,10 @@ paths:
   `.wood`, `.velvet` and its premium tokens, `.ribbon`, `.chip`, `.count`, `.stars`, `.shine`, `.sheet-heading`), and the
   shared pieces: `PanelSheet` (the one sheet every panel is drawn on, from the edge; `size: 'card'` for a question,
   `foot` its two buttons, `back` for pages, `onLeave` as it starts out; what opens over it carries `data-over-sheet`;
-  a panel's CSS is only what is on it), `GoodPic` (a good's picture that says where it is made: use it where a good's
+  a panel's CSS is only what is on it), the foot (`src/ui/Foot.tsx`: a card's two buttons are `Shell`'s `foot`, or
+  `CardFoot` on a page of a card, never a row written by hand; a price on a button is its `price`, written "Buy · "
+  then the coin and the sum, `cardFoot.test.ts`), `coinSum` (`src/ui/coinSum.ts`: every sum of coins the interface
+  writes, "99,112"; `Coins` writes through it, `coinSum.test.ts` fails on a number formatted by hand), `GoodPic` (a good's picture that says where it is made: use it where a good's
   picture stands outside a button), `flyGoods` (`src/ui/fly.ts`), `Shell` (a card of that sheet, its own flow inside;
   `closePanel()` in `tests/e2e/helpers.ts` closes one as a player does and waits for it to go). A
   new panel's kind is one line in `PANEL_KINDS` (`src/store.ts`): `39-panels` opens it on a phone and measures what
