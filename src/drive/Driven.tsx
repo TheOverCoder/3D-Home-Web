@@ -63,9 +63,10 @@ export function Driven({
   }, [rapier, world, spec, onVehicle, y])
 
   // once a physics step, never once a frame (./vehicle.test.ts: told once a frame it sags and crawls at a low frame
-  // rate). After the step, not before it: the wheels are rays cast into the world as its last step left it, and a ray
-  // cast before the first step that follows a change of map still finds the old map's colliders, which are gone (Rapier
-  // stops there for good: every body is out of reach from then on). What it asks of the wheels is used by the next step.
+  // rate). After the step, not before it: the wheels are rays cast into the world as its last step left it, so on the
+  // first frame of a map they meet that map's ground and never what stood there before. What it asks of the wheels is
+  // used by the next step. (The physics stopping for good at a change of map was another thing: `WORLD_ANCHORS`,
+  // src/data/maps.ts.)
   useAfterPhysicsStep((w) => {
     const v = vehicle.current
     if (!v) return
