@@ -16,7 +16,6 @@
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
 | B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | ללמד אותו לחסוך; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור |
-| I13 | בשמירה ישנה עם לחם שמחכה בתנור: ביטול הכיכר מחזיר שמרים במקום החמאה ששולמה | הבדל של 5 מטבעות לכיכר, פעם אחת | פתוח: קטן מאוד |
 | W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
 | I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
@@ -50,6 +49,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   (`src/farm/prize.ts`, `goals.ts`, the news card), the garden's signs, and every aria-label and title. *Sell* and
   *Send* carry their coin with no dot before it (they pay, the buying buttons cost: "Buy · 80"). The design lab's
   boards still write the foot and the comma by hand (both tests read `src/` only).
+- The same words count one as many ("+1 coins", as "1 goods" and "1 recipes" did): about 150 places write a number
+  before a plural word by hand, 75 of them coins.
 - **Fix:** write those through `coinSum` too; the specs that read them by their words (08, 09, 22, 30, 38) change
   with them. A player sees "4,000" wherever a sum is written.
 - Check: `src/ui/coinSum.test.ts` widened to the rules' words.
@@ -97,14 +98,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   "values it once found" test.
 - **Fix's idea:** when an opening is mended on load, refit what hangs on that wall, or put it away: a damaged save's
   screen goes to storage and the player hangs it again. Check: the value joins that test.
-
-### I13. A loaf queued before the kitchen lane gives back yeast, not its butter
-
-- Bread's recipe changed from butter to yeast (`src/farm/data.ts`). On a save from before, a loaf still waiting in
-  the oven, taken out of the queue (`removeJob`, `src/farm/state/machines.ts`), gives back today's needs: a jar of
-  yeast (83) where a pat of butter (78) went in. Once a waiting loaf, on the update only; nothing is lost.
-  **Fix's idea:** `read()` (`state/save.ts`) takes the waiting loaves of a save with no `starter` out and puts their
-  old needs back. Check: a unit test from such a save.
 
 ### I12. Where everything is open, a machine works without being the farm's
 
@@ -279,6 +272,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- `a27fd8d`, I13: a loaf queued before the kitchen lane, taken out of the oven's queue, gave back a jar of yeast for the
+  pat of butter that went in. The recipe as it was is a row (`RECIPES_BEFORE`, `src/farm/data.ts`) that the save's
+  reader gives to the jobs queued before the change, and `src/farm/recipes.kept.test.ts` fails when a recipe's needs
+  change, or a recipe goes, with no such row.
 - `3759f0e`, Make room: it sold at a tenth the goods a neighbour's pinned request still asked for (`wanted` now
   counts `farm.requests`); in a store past full one press left it as full as it was (the shortfall counts what it is
   over by); and its sales were written as the manager's (B3: the ledger's `room` channel, *Make room* in the book).
