@@ -5,10 +5,10 @@ import { coinSum } from '../ui/coinSum'
 import { LockCorner, opensWords, useNope } from '../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { Check } from '../ui/glyphs'
-import { MACHINES, MACHINE_IDS, MACHINE_PIC, type MachineId } from './data'
+import { MACHINES, MACHINE_IDS, type MachineId } from './data'
 import { SHOP, setsOf, type MachineItemView, type ShopItemView, type ShopKind, type ShopTab } from './decor'
 import { editView, keepPlayerClear, settle, useEdit } from './edit'
-import { iconUrl, shopArtUrl } from './icons'
+import { iconUrl, machineArtUrl, shopArtUrl } from './icons'
 import { isShopKind } from './layout'
 import { buyDecor, buyMachine, decorOwned, decorPrice, farm, freeDecorSpot, lockOf, machineOwned, machineShopView, placeDecor, shopView, useFarm } from './state'
 import { openFirst } from './unlockArt'
@@ -125,14 +125,14 @@ function MachineCard({ item }: { item: MachineItemView }) {
     return (
       <button ref={scope} className="farm-card decor-card machine-card locked" aria-disabled="true" aria-label={`${item.name}: ${opensWords(item.locked)}`} onClick={nope}>
         <LockCorner level={item.locked} />
-        <img className="art" src={art(item.art)} alt="" />
+        <img className="art" src={machineArtUrl(item.id)} alt="" />
         <span className="farm-card-name">{item.name}</span>
       </button>
     )
   if (item.owned)
     return (
       <div className="farm-card decor-card machine-card" role="group" aria-label={`${item.name}: on your farm`}>
-        <img className="art" src={art(item.art)} alt="" />
+        <img className="art" src={machineArtUrl(item.id)} alt="" />
         <span className="farm-card-name">{item.name}</span>
         <span className="farm-card-tags">
           <span className="tag ok">
@@ -151,7 +151,7 @@ function MachineCard({ item }: { item: MachineItemView }) {
         open({ kind: 'machine-buy', id: item.id })
       }}
     >
-      <img className="art" src={art(item.art)} alt="" />
+      <img className="art" src={machineArtUrl(item.id)} alt="" />
       <span className="farm-card-name">{item.name}</span>
       <span className="farm-card-tags">
         <span className={`tag${item.can ? '' : ' short'}`}>
@@ -300,7 +300,7 @@ export function BuyMachine({ id }: { id: MachineId }) {
   return (
     <Shell
       title={def.name}
-      art={art(MACHINE_PIC[id])}
+      art={machineArtUrl(id)}
       sub={<Purse />}
       foot={{
         cancel: { label: 'Cancel', onPress: back },

@@ -50,13 +50,13 @@ afterEach(() => {
 
 describe('a new farm', () => {
   it('has the loom; the others are sold in the shop, and until then are not on the farm', () => {
-    expect(BOUGHT_MACHINES).toEqual(['mill', 'oven', 'dairy', 'kettle'])
+    expect(BOUGHT_MACHINES).toEqual(MACHINE_IDS.filter((id) => id !== 'loom'))
     expect(MACHINE_IDS.filter((id) => farm.machines[id].owned)).toEqual(['loom'])
     expect(MACHINE_IDS.filter(machineOwned)).toEqual(['loom'])
-    expect(placesAway()).toEqual(['mill', 'oven', 'dairy', 'kettle'])
-    expect(standingPlaces()).not.toContain('oven')
-    // every price is a whole number of coins, dearer the later the machine opens
-    const prices = BOUGHT_MACHINES.map((id) => MACHINES[id].price!)
+    expect(placesAway()).toEqual(BOUGHT_MACHINES)
+    for (const id of BOUGHT_MACHINES) expect(standingPlaces(), id).not.toContain(id)
+    // every price is a whole number of coins, dearer the later the machine opens (whatever the rows' order)
+    const prices = [...BOUGHT_MACHINES].sort((a, b) => machineOpensAt(a) - machineOpensAt(b)).map((id) => MACHINES[id].price!)
     expect(prices.every((p) => Number.isInteger(p) && p > 0)).toBe(true)
     expect([...prices].sort((a, b) => a - b)).toEqual(prices)
   })
@@ -171,6 +171,26 @@ describe('the save', () => {
     expect(MACHINE_IDS.filter((id) => farm.machines[id].owned)).toEqual(['mill', 'loom', 'oven', 'dairy'])
     expect(machineLock('mill')).toBeNull()
     expect(machineLock('kettle')).toBe(machineOpensAt('kettle'))
+  })
+
+  it('a machine that came after machines were bought is never given by a level: a save from before it, however high, buys it', () => {
+    const then = ['mill', 'loom', 'oven', 'dairy', 'kettle']
+    const later = MACHINE_IDS.filter((id) => !then.includes(id))
+    reach(Math.max(...MACHINE_IDS.map(machineOpensAt)) + 5)
+    // a save of today's game from before the later machines: its five say whether they are the farm's, and it has no
+    // word of the others at all
+    farm.coins = 1000
+    for (const id of ['mill', 'oven'] as const) expect(buyMachine(id), id).toBe(true)
+    const save = savedNow()
+    const machines = save.machines as Record<string, Record<string, unknown>>
+    for (const id of later) delete machines[id]
+    startFrom(save)
+    expect(MACHINE_IDS.filter((id) => farm.machines[id].owned)).toEqual(['mill', 'loom', 'oven'])
+    // and a save from before machines were bought at all: the machines of then by its level, as it always was, and
+    // none of the later ones
+    for (const id of MACHINE_IDS) if (machines[id]) delete machines[id].owned
+    startFrom(save)
+    expect(MACHINE_IDS.filter((id) => farm.machines[id].owned)).toEqual(then)
   })
 
   it('one that holds jobs is the farm’s whatever the save says; the loom always is', () => {

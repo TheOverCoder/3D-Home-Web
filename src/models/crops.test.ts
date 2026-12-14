@@ -9,7 +9,7 @@ import { GROWERS } from './plants'
 // crops stays inside what 05 measures; and every part they use can be drawn as often as 25 beds of one of them need.
 
 /** The plants of a crop in a bed, as src/farm/Plants.tsx lays them out (its LAYOUT). */
-const PLANTS: Record<CropId, number> = { lettuce: 8, carrot: 12, strawberry: 8, tomato: 3, corn: 6, pumpkin: 2, wheat: 15, sugarcane: 6, sunflower: 3, potato: 8, melon: 2, cotton: 6 }
+const PLANTS: Record<CropId, number> = { lettuce: 8, carrot: 12, strawberry: 8, tomato: 3, corn: 6, pumpkin: 2, wheat: 15, sugarcane: 6, sunflower: 3, potato: 8, melon: 2, cotton: 6, cucumber: 3 }
 /** The crops the budget walk plants (fillFarm). */
 const MEASURED: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'pumpkin', 'wheat', 'sugarcane']
 /** The most beds a farm can have (13 today, 25 with mission 01's meadows). */

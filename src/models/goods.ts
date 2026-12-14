@@ -1628,6 +1628,291 @@ const cheesecake = () => cake(rgb(0xc9935a), rgb(0xfbf1dc), merge(berry([0.048, 
 const honeyCake = () =>
   cake(rgb(0xe3a24a), rgb(0xf3c14d), merge(...[0, 2.1, 4.2].map((a) => ellipsoid(0.018, 0.012, 0.018, 10, 5).place([Math.cos(a) * 0.05, 0.126, Math.sin(a) * 0.05]))).fill(rgb(0xd88a12), 0))
 
+// The kitchen lane's goods (src/farm/data.ts): the cucumber its pickling bench takes, and what its stations make.
+
+/** Two cucumbers, one lying and one leaning on it: deep green, paler along their stripes and at the flower end. */
+function cucumber(): Structure<'cucumbers'> {
+  const one = (seed: number) =>
+    loft(
+      [
+        { c: [0, 0, -0.085], rx: 0, ry: 0 },
+        { c: [0.001, 0, -0.078], rx: 0.013, ry: 0.013 },
+        { c: [0.004, 0, -0.05], rx: 0.021, ry: 0.021 },
+        { c: [0.006, 0, 0.0], rx: 0.024, ry: 0.024 },
+        { c: [0.003, 0, 0.05], rx: 0.022, ry: 0.022 },
+        { c: [0, 0, 0.078], rx: 0.013, ry: 0.013 },
+        { c: [0, 0, 0.085], rx: 0, ry: 0 },
+      ],
+      { seg: 18, steps: 3 },
+    )
+      .paint((x, y, z) => {
+        const stripe = Math.pow(Math.abs(Math.cos(Math.atan2(y, x - 0.004) * 5)), 6)
+        return mix(mix(rgb(0x2f6b2c), rgb(0x6fa648), 0.5 * stripe + 0.25 * fbm3(x * 90 + seed, y * 90, z * 90, 3)), rgb(0xc8d98a), smoothstep(0.055, 0.085, z))
+      }, 0)
+      .pattern((x, y, z) => smoothstep(0.8, 0.88, noise3(x * 140 + seed, y * 140, z * 140, 5)), rgb(0x8fbf5e))
+  const a = one(2).place([0, 0.024, 0], [0, 0.5, 0])
+  const b = one(9).place([0.012, 0.05, 0.004], [0.28, -0.75, 0])
+  return grounded({ cucumbers: { shape: merge(a, b), material: { roughness: 0.45 } } })
+}
+
+/** A bowl of salad: a glazed bowl heaped with `heap` (its colour by position), what lies on top of it given. */
+function saladBowl(glaze: V3, heap: (x: number, y: number, z: number) => V3, top: Shape): () => Structure<'bowl' | 'salad'> {
+  return () => {
+    const bowl = lathe(
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.056, 0.008],
+        [0.1, 0.05],
+        [0.118, 0.078],
+        [0.112, 0.082],
+        [0.094, 0.056],
+        [0, 0.05],
+      ],
+      { seg: 32, steps: 2 },
+    ).paint((_x, y) => mix(glaze, rgb(0xfdfaf2), smoothstep(0.066, 0.08, y)), 0)
+    const mound = blob(0.1, 3, (x, y, z) => 0.16 * (fbm3(x * 26, y * 26, z * 26, 61) - 0.45))
+      .place([0, 0.062, 0], [0, 0, 0], [1, 0.5, 1])
+      .paint(heap, 0)
+    return { bowl: { shape: bowl, material: { roughness: 0.3 } }, salad: { shape: merge(mound, top), material: { roughness: 0.7 } } }
+  }
+}
+
+const YOLK = rgb(0xf2b632)
+const EGG_WHITE = rgb(0xfbf7ee)
+
+/** Half a boiled egg, cut face up: the white with its yolk. */
+const eggHalf = (at: V3, turn: number) =>
+  merge(
+    ellipsoid(0.022, 0.012, 0.028, 14, 6).place(at, [0, turn, 0]).fill(EGG_WHITE, 0),
+    ellipsoid(0.012, 0.008, 0.012, 12, 5)
+      .place([at[0], at[1] + 0.007, at[2]])
+      .fill(YOLK, 0),
+  )
+
+/** An egg salad: chopped egg, white and yolk, flecked with lettuce, two halves of an egg on top. */
+const eggSalad = saladBowl(
+  rgb(0x7fb3d8),
+  (x, y, z) => mix(mix(EGG_WHITE, YOLK, smoothstep(0.42, 0.62, fbm3(x * 70, y * 70, z * 70, 62))), LEAF_LIGHT, smoothstep(0.7, 0.78, noise3(x * 110, y * 110, z * 110, 63))),
+  merge(eggHalf([0.03, 0.108, 0.01], 0.5), eggHalf([-0.035, 0.104, -0.02], -0.9)),
+)
+
+/** A garden salad: lettuce in two greens, wedges of tomato on top. */
+const gardenSalad = saladBowl(
+  rgb(0xe9d9b8),
+  (x, y, z) => mix(LEAF, LEAF_LIGHT, smoothstep(0.3, 0.7, fbm3(x * 60, y * 60, z * 60, 64))),
+  merge(
+    ...[
+      [0.04, 0.104, 0.02, 0.4],
+      [-0.03, 0.106, 0.03, 2.2],
+      [-0.01, 0.107, -0.045, 4.1],
+      [0.05, 0.1, -0.03, 5.3],
+    ].map(([x, y, z, turn]) =>
+      ellipsoid(0.013, 0.014, 0.026, 12, 6)
+        .place([x, y, z], [0.2, turn, 0])
+        .paint((_px, py) => mix(TOMATO, TOMATO_DARK, smoothstep(y + 0.006, y - 0.01, py)), 0),
+    ),
+  ),
+)
+
+/** A corked or capped bottle: glass round `fill` (what is in it, up to `full`), a paper label, its stopper. */
+function bottle(profile: [number, number][], fill: V3, full: number, label: [number, number], stopper: V3): () => Structure<'bottle' | 'stopper'> {
+  return () => {
+    const top = profile[profile.length - 1][1]
+    const neck = profile[profile.length - 2][0]
+    const glass = lathe(profile, { seg: 24, steps: 2 })
+      .paint((_x, y) => (y < full ? mix(mix(fill, rgb(0x3a1a08), 0.18), fill, smoothstep(0, full * 0.7, y)) : rgb(0xdfeee4)), 0)
+      .pattern((_x, y) => (y > label[0] && y < label[1] ? 1 : 0), rgb(0xf5edd8))
+    const cap = lathe(
+      [
+        [0, top - 0.004],
+        [neck + 0.003, top - 0.004],
+        [neck + 0.004, top + 0.012],
+        [neck * 0.7, top + 0.02],
+        [0, top + 0.02],
+      ],
+      { seg: 16, steps: 1 },
+    ).fill(stopper, 0)
+    return { bottle: { shape: glass, material: { roughness: 0.3 } }, stopper: { shape: cap, material: { roughness: 0.7 } } }
+  }
+}
+
+/** A bottle of juice: a round-shouldered bottle of golden juice, a green cap. */
+const juice = bottle(
+  [
+    [0, 0],
+    [0.042, 0],
+    [0.048, 0.012],
+    [0.048, 0.11],
+    [0.036, 0.14],
+    [0.02, 0.16],
+    [0.019, 0.185],
+    [0, 0.185],
+  ],
+  rgb(0xf59a0c),
+  0.15,
+  [0.045, 0.095],
+  rgb(0x4f8f3a),
+)
+
+/** A bottle of vinegar: a tall, narrow flask with a long neck, amber, a cork in it. */
+const vinegar = bottle(
+  [
+    [0, 0],
+    [0.034, 0],
+    [0.038, 0.01],
+    [0.038, 0.09],
+    [0.022, 0.125],
+    [0.014, 0.15],
+    [0.014, 0.215],
+    [0, 0.215],
+  ],
+  rgb(0xb5642a),
+  0.13,
+  [0.03, 0.075],
+  rgb(0xb98a54),
+)
+
+/** A jar's side as a profile with a ring every few millimetres up its straight wall (what is seen through its glass is
+ *  painted on it: enough rings to draw it). */
+const jarWall = (r: number, from: number, to: number, rings: number): [number, number][] => Array.from({ length: rings + 1 }, (_, k): [number, number] => [r, from + ((to - from) * k) / rings])
+
+/** What shows through a jar's glass in `rows` rows of `n` round it, from `from` up `tall` (each row turned half a
+ *  piece from the one under it): which piece is at an angle and a height, and how far from its middle (0) to its
+ *  cell's edge (1), across and up. */
+function packing(n: number, rows: number, a: number, y: number, from = 0.014, tall = 0.12) {
+  const h = ((y - from) / tall) * rows
+  const row = Math.max(0, Math.min(rows - 1, Math.floor(h)))
+  const turn = (a / (Math.PI * 2)) * n + row * 0.5
+  return { piece: row * n + (Math.floor(turn) % n), across: Math.abs((turn % 1) - 0.5) * 2, up: Math.abs(h - row - 0.5) * 2 }
+}
+
+/** A jar of yeast: a starter the colour of cream risen two thirds up the glass, full of bubbles, a linen cover held on
+ *  with a blue band. */
+function yeast(): Structure<'jar' | 'cover'> {
+  const risen = 0.086
+  const jar = lathe([[0, 0], [0.055, 0], [0.062, 0.012], ...jarWall(0.064, 0.02, 0.1, 16), [0.056, 0.12], [0.05, 0.125], [0, 0.125]], { seg: 44, steps: 1 })
+    .paint((_x, y) => (y > risen ? rgb(0xdde9e2) : mix(rgb(0xc9ab7c), rgb(0xefdfb8), smoothstep(0.0, risen, y))), 0)
+    // its bubbles against the glass: three rows of them, each a little off its place and its own size
+    .pattern((x, y, z) => {
+      if (y > risen - 0.003 || y < 0.012) return 0
+      const { piece, across, up } = packing(9, 3, Math.atan2(z, x) + Math.PI, y, 0.012, risen - 0.014)
+      return smoothstep(1.0, 0.5, Math.hypot(across, up) / (0.42 + 0.3 * Math.abs(Math.sin(piece * 7.3))))
+    }, rgb(0xfdf8e8))
+  const cover = lathe(
+    [
+      [0, 0.123],
+      [0.056, 0.121],
+      [0.066, 0.108],
+      [0.068, 0.114],
+      [0.06, 0.138],
+      [0, 0.143],
+    ],
+    { seg: 24, steps: 1, shape: (a) => 1 + 0.05 * Math.max(0, Math.sin(a * 6)) },
+  )
+    .fill(rgb(0xe9dfc8), 0)
+    .pattern((_x, y) => (y > 0.112 && y < 0.121 ? 1 : 0), rgb(0x3b6fb8))
+  return { jar: { shape: jar, material: { roughness: 0.2 } }, cover: { shape: cover, material: { roughness: 0.9 } } }
+}
+
+/** A preserving jar: glass round its brine (lighter up the jar), what is packed in it drawn through the glass (`packed`:
+ *  over 0.5 where a piece shows, at an angle round the jar and a height; its `colour` there), a screwed metal lid. */
+function preserveJar(brine: V3, packed: (a: number, y: number) => number, colour: (a: number, y: number) => V3, lid: V3): () => Structure<'jar' | 'lid'> {
+  return () => {
+    const round = (x: number, z: number) => Math.atan2(z, x) + Math.PI
+    const jar = lathe([[0, 0], [0.058, 0], [0.066, 0.012], ...jarWall(0.068, 0.018, 0.132, 16), [0.058, 0.15], [0.056, 0.164], [0, 0.164]], { seg: 60, steps: 1 })
+      .paint((_x, y) => (y > 0.14 ? rgb(0xe6efe6) : mix(brine, rgb(0xffffff), 0.35 * smoothstep(0.0, 0.14, y))), 0)
+      .pattern(
+        (x, y, z) => (y > 0.136 || y < 0.012 ? 0 : packed(round(x, z), y)),
+        (x, y, z) => colour(round(x, z), y),
+      )
+    const top = lathe(
+      [
+        [0, 0.16],
+        [0.06, 0.16],
+        [0.062, 0.164],
+        [0.062, 0.18],
+        [0.056, 0.186],
+        [0, 0.187],
+      ],
+      { seg: 28, steps: 1, shape: (a) => 1 + 0.012 * Math.cos(a * 28) },
+    ).fill(lid, 0)
+    return { jar: { shape: jar, material: { roughness: 0.2 } }, lid: { shape: top, material: { roughness: 0.4, metalness: 0.5 } } }
+  }
+}
+
+/** A jar of pickles: two rows of small cucumbers standing in their brine, a gold lid. */
+const pickles = preserveJar(
+  rgb(0xb9c46a),
+  (a, y) => {
+    const { across, up } = packing(10, 2, a, y)
+    // a gherkin: tall and narrow, its sides straight, its two ends rounded
+    const w = across / 0.62
+    return smoothstep(1.25, 0.75, up < 0.5 ? w : Math.hypot(w, (up - 0.5) / 0.42))
+  },
+  (a, y) => mix(rgb(0x3f7a2a), rgb(0x6f9f3e), 0.5 + 0.5 * Math.sin(packing(10, 2, a, y).piece * 2.4)),
+  rgb(0xd9a83a),
+)
+
+/** A jar of tomato pickle: three rows of small tomatoes, red and green, in a rosy brine, a red lid. */
+const tomatoPickle = preserveJar(
+  rgb(0xe3b596),
+  (a, y) => {
+    const { across, up } = packing(9, 3, a, y)
+    return smoothstep(0.98, 0.62, Math.hypot(across, up))
+  },
+  (a, y) => (packing(9, 3, a, y).piece % 3 === 1 ? rgb(0x8fae3e) : TOMATO),
+  rgb(0xc9402c),
+)
+
+/** A triangle with rounded corners, as a loft's cross-section: 1 at the middle of each side. */
+const triangle = (a: number) => {
+  const third = (Math.PI * 2) / 3
+  const k = ((a % third) + third) % third
+  return Math.min(1.75, 1 / Math.cos(k - third / 2))
+}
+
+/** An egg sandwich: two halves cut corner to corner on a plate, one lying and one leaning on it; in each, between two
+ *  slices of white bread in their crust, chopped egg over a frill of lettuce. */
+function eggSandwich(): Structure<'plate' | 'sandwich'> {
+  const plate = lathe(
+    [
+      [0, 0],
+      [0.06, 0],
+      [0.108, 0.012],
+      [0.11, 0.017],
+      [0.06, 0.007],
+      [0, 0.007],
+    ],
+    { seg: 32, steps: 1 },
+  ).fill(rgb(0xf6f3ec), 0)
+  const R = 0.048
+  const layer = (y0: number, y1: number, r: number, frill: number, paint: (x: number, y: number, z: number, side: boolean) => V3) => {
+    const s = loft(
+      [
+        { c: [0, y0, 0], rx: r, ry: r },
+        { c: [0, y1, 0], rx: r, ry: r },
+      ],
+      { seg: 36, steps: 1, up: [0, 0, 1], shape: (a) => triangle(a) * (1 + frill * Math.sin(a * 12)), caps: [true, true] },
+    )
+    // (a loft's flat ends have corners of their own, after its side's: the side is painted apart from them)
+    const ends = s.ends ?? Infinity
+    return s.paint((x, y, z, k) => paint(x, y, z, k < ends), 0)
+  }
+  // a slice: its faces white crumb, a little toasted; its edge the crust, but for the side the knife cut (towards -x)
+  const bread = (y0: number, y1: number) => layer(y0, y1, R, 0, (x, y, z, side) => (side && x > -R * 0.9 ? rgb(0xb97a38) : mix(rgb(0xfbf4e2), rgb(0xe9cf9c), 0.6 * fbm3(x * 60, y * 60, z * 60, 71))))
+  const half = () =>
+    merge(
+      bread(0, 0.017),
+      layer(0.017, 0.022, R * 1.1, 0.06, () => LEAF_LIGHT),
+      layer(0.022, 0.042, R * 1.02, 0.025, (x, y, z) => mix(EGG_WHITE, YOLK, smoothstep(0.38, 0.6, fbm3(x * 80, y * 80, z * 80, 67)))),
+      bread(0.042, 0.059),
+    )
+  const lying = half().place([-0.024, 0.007, 0.02], [0, 0.5, 0])
+  const leaning = half().place([0.04, 0.03, -0.018], [0, 2.5, 0.62])
+  return grounded({ plate: { shape: plate, material: { roughness: 0.3 } }, sandwich: { shape: merge(lying, leaning), material: { roughness: 0.8 } } })
+}
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1686,4 +1971,13 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   apple_butter: jamJar(rgb(0x7a4220), rgb(0x5c8a4a), true),
   raspberry_jam: jamJar(rgb(0xb0204e), rgb(0xd8578a), false),
   cheesecake,
+  cucumber,
+  egg_salad: eggSalad,
+  garden_salad: gardenSalad,
+  juice,
+  yeast,
+  vinegar,
+  pickles,
+  tomato_pickle: tomatoPickle,
+  egg_sandwich: eggSandwich,
 }

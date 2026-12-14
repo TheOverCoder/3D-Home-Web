@@ -213,6 +213,22 @@ export const GROWERS: Record<CropId, Grower> = {
     const r = 0.21 * f
     p.put('melon', x, y + r * 0.47, z, Math.PI / 2, seed * 6, 0, r, c(mixHex(0x6f9a3a, 0xe0be6a, smooth(0.75, 1, g))))
   },
+  cucumber(p, x, y, z, g, seed) {
+    const s = 0.2 + 0.8 * easeOut(g)
+    // a short vine of broad leaves along the soil, the cucumbers lying under them either side
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + seed * 3
+      const r = (0.04 + hash(seed, k) * 0.05) * s
+      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.12, a, 0, 0.24 * s, c(k % 2 ? LEAF : LEAF_DARK))
+    }
+    const f = smooth(0.45, 1, g)
+    if (f <= 0) return
+    for (let k = 0; k < 2; k++) {
+      const a = seed * 5 + k * Math.PI + 0.6
+      const d = 0.19 * f * (0.9 + hash(seed, k + 4) * 0.2)
+      p.put('cucumber', x + Math.sin(a + 1.2) * 0.07, y + d * 0.15, z + Math.cos(a + 1.2) * 0.07, 0, a, 0, d, c(mixHex(0xa9cf6a, 0x3f7f35, smooth(0.6, 1, g))))
+    }
+  },
   cotton(p, x, y, z, g, seed) {
     const s = 0.15 + 0.85 * easeOut(g)
     const h = 0.75 * s

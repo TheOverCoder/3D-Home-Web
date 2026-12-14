@@ -4,7 +4,8 @@ import { registerInteractable } from '../../lib/interaction'
 import { useWalk } from '../../lib/route/walking'
 import { useHome, type Panel } from '../../store'
 import { art } from '../../ui/art'
-import { MACHINES, MACHINE_PIC, PRODUCE, STORES, TOOLS, storeOf } from '../data'
+import { MACHINES, PRODUCE, STORES, TOOLS, storeOf } from '../data'
+import { machineArtUrl } from '../icons'
 import { farm, resetFarm, unlockAll } from '../state'
 import { GAME_WAYS, backWords } from './ways'
 
@@ -71,7 +72,7 @@ describe('a remote owned', () => {
     const go = GAME_WAYS.go('flour')
     expect(go).toMatchObject({ kind: 'open', words: `Open the ${MACHINES.mill.name.toLowerCase()}` })
     if (go.kind !== 'open') return
-    expect(go.pic).toBe(art(MACHINE_PIC.mill))
+    expect(go.pic).toBe(machineArtUrl('mill'))
     go.run()
     expect(useHome.getState().panel).toEqual({ kind: 'machine', id: 'mill', from: BARN })
     // in the house too

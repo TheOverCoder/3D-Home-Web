@@ -1,6 +1,6 @@
 import { DoubleSide } from 'three'
 import { checkPieces, checkPose, ellipsoid, lathe, piecesOf, posedPieces, random, type Issue } from '../lib/sculpt'
-import { PRODUCERS, type CropId } from '../farm/data'
+import { MACHINES, PRODUCERS, type CropId } from '../farm/data'
 import { COATS, cowParts, putCow, type CowPose } from './cow'
 import { FACES, putSheep, sheepParts, type SheepPose } from './sheep'
 import { chickenParts, putChicken, type ChickenPose } from './chicken'
@@ -10,6 +10,7 @@ import { cropParts } from './crops'
 import { GROWERS, putEgg, putLemon } from './plants'
 import { coopModel, lemonSpots, lemonTreeModel, ovenModel, structurePieces, troughModel, type Structure } from './structures'
 import { MAIL_FLAG, mailboxModel, partGeometry } from './structures'
+import { STATION_IDS, stationWhole } from './stations'
 import { Parts } from '../lib/sculpt'
 import { GOODS, type GoodsId } from './goods'
 import { barnModel, crateModel, dairyWithDasher, kettleWithPaddle, deskModel, farmGateModel, officeModel, palletModel, siloModel } from './buildings'
@@ -131,7 +132,7 @@ const personPoses: [string, PersonPose, boolean][] = [
   ],
 ]
 
-const CROPS: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton']
+const CROPS: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton', 'cucumber']
 const STAGES = [0.2, 0.45, 0.7, 0.9, 1]
 
 export const MODEL_CHECKS: ModelCheck[] = [
@@ -448,9 +449,13 @@ export const MODEL_CHECKS: ModelCheck[] = [
   },
   {
     id: 'machines',
-    name: "Update v1's machines: the dairy and the jam kettle",
+    name: "Update v1's machines: the dairy and the jam kettle, and every station of the kitchen lane",
     run() {
-      return [...checkPieces('dairy with its dasher', ...structure(dairyWithDasher())), ...checkPieces('jam kettle with its paddle', ...structure(kettleWithPaddle()))]
+      return [
+        ...checkPieces('dairy with its dasher', ...structure(dairyWithDasher())),
+        ...checkPieces('jam kettle with its paddle', ...structure(kettleWithPaddle())),
+        ...STATION_IDS.flatMap((id) => checkPieces(`${MACHINES[id].name}, its moving part at rest`, ...structure(stationWhole(id)))),
+      ]
     },
   },
   {

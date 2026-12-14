@@ -299,15 +299,16 @@ export function playedSave(): Record<string, unknown> {
     placeStored('stool', freeSpotFor('stool', 'kitchen')!)
     buyPiece('plant')
     // the farm's decoration: a fence of two sections and a lamp standing, a lamp put away into the store and a path
-    // bought and waiting there; an apple tree with apples on it and a raspberry bush; the oven moved out onto the free
+    // bought and waiting there; an apple tree with apples on it and a raspberry bush (both off the lawn the kitchen
+    // lane's stations stand on: where the game is tested every machine stands); the oven moved out onto the free
     // land where the house stood, turned; a bed moved with its corn
     for (const kind of ['fence', 'fence', 'lamp', 'lamp', 'path', 'apple-tree', 'raspberry-bush'] as const) buyDecor(kind)
     placeDecor('fence', { x: 2, z: -3, rot: 0 })
     placeDecor('fence', { x: 4, z: -3, rot: 0 })
     storeDecor(placeDecor('lamp', { x: 1, z: -1, rot: 0 }).id!)
     placeDecor('lamp', { x: 5.5, z: -1, rot: 0 })
-    placeDecor('apple-tree', { x: -5, z: -3, rot: 1 })
-    placeDecor('raspberry-bush', { x: -2.5, z: -5, rot: 0 })
+    placeDecor('apple-tree', { x: 3, z: 5, rot: 1 })
+    placeDecor('raspberry-bush', { x: 6.5, z: -4.5, rot: 0 })
     tick(85)
     movePlace('oven', { x: 2, z: 2, rot: 1 })
     moveBed(4, { x: 6, z: 3, rot: 1 })

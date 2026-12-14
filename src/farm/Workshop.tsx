@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, DoubleSide, SRGBColorSpace, type Group, type Mesh, type Sprite } from 'three'
+import { CanvasTexture, DoubleSide, SRGBColorSpace, type BufferGeometry, type Group, type Mesh, type Sprite } from 'three'
 import { loadSolids, solidsReady } from '../lib/sculpt'
-import { castAsOne } from '../lib/sculpt/sun'
 import { DAIRY_CHURN, KETTLE, dairyDasher, dairyModel, kettleEmbers, kettleModel, kettlePaddle } from '../models/buildings'
+import { STATIONS, type StationId } from '../models/stations'
+import { giveLods } from '../lib/sculpt/lod'
+import { castAsOne, farFromCopies } from '../lib/sculpt/sun'
 import { mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts } from '../models/structures'
-import { B } from '../scene/Furnishings'
+import { B, plainBox } from '../scene/Furnishings'
 import { MACHINE_IDS, type MachineId, type OvenId } from './data'
 import { Body, Placed, type Box } from './Places'
 import { farm, machineDone, machineOwned, machineProgress, machineStage, useFarm } from './state'
@@ -18,12 +20,53 @@ import { useMachine } from './useMachine'
 // it bakes; the cake waits on the table beside it). And in the
 // north yard, beside the sheep, a loom that weaves the fleeces into cloth (its shuttle flies while it works). What
 // each takes, makes and says is in MACHINES (src/farm/data.ts), and useMachine puts it on the action button; here
-// are their models and their moving parts.
+// are their models and their moving parts. The stations of the kitchen lane (the salad bar and what follows it) have
+// no component here: each is a row of STATIONS (src/models/stations.ts), drawn by <Station>.
 
 const WOOD = '#8a6440'
 const WOOD_DARK = '#5e4630'
 /** What a machine has ready to take out: the first of its done jobs (null while none is done). */
 const done = (id: MachineId) => machineDone(id)[0]?.item ?? null
+
+/** A box's shape as a lighter copy can stand in for it: no groups (a box has one a face, for six materials it never
+ *  has here) and an index (three builds a rounded box without one: its own, the same triangles in the same order).
+ *  One a shape, shared. */
+const plain = new WeakMap<BufferGeometry, BufferGeometry>()
+function ungrouped(g: BufferGeometry) {
+  let u = plain.get(g)
+  if (!u) {
+    u = g.clone()
+    u.clearGroups()
+    if (!u.index) u.setIndex(Array.from({ length: u.attributes.position.count }, (_, i) => i))
+    plain.set(g, u)
+  }
+  return u
+}
+
+/** Boxes that stand still (the mill's frame, the oven's table): cast into the sun's map by one mesh for all of them
+ *  (castAsOne: each was a draw there), and a softly rounded one drawn for the game's camera from its plain box where
+ *  it is far enough that the bevel is under half a pixel (farFromCopies, the copy given by hand: the simplifier makes
+ *  none of a rounded box, which is three hundred triangles, and from across the yard twelve draw the same picture).
+ *  Nothing that moves goes in here. */
+function StillBoxes({ children }: { children: ReactNode }) {
+  const ref = useRef<Group>(null)
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    root.traverse((o) => {
+      const m = o as Mesh
+      if (!m.isMesh || Array.isArray(m.material)) return
+      const drawn = m.geometry
+      if (drawn.groups.length || !drawn.index) m.geometry = ungrouped(drawn)
+      const far = plainBox(drawn)
+      if (far) giveLods(m.geometry, [{ geometry: ungrouped(far.geometry), error: far.error, triangles: 12 }])
+    })
+    farFromCopies(root)
+    const one = castAsOne(root)
+    return () => one.release()
+  }, [])
+  return <group ref={ref}>{children}</group>
+}
 
 let smokeTex: CanvasTexture | undefined
 function smokeTexture() {
@@ -191,8 +234,10 @@ function Oven() {
         ))}
         {/* the table beside it, where a finished cake waits */}
         <group position={[0, 0, -1.05]}>
-          <B size={[0.9, 0.05, 0.55]} position={[0, 0.78, 0]} color={WOOD} mat="veneer" tile={0.8} radius={0.008} />
-          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} size={[0.05, 0.78, 0.05]} position={[sx * 0.4, 0.39, sz * 0.22]} color={WOOD_DARK} radius={0.006} />))}
+          <StillBoxes>
+            <B size={[0.9, 0.05, 0.55]} position={[0, 0.78, 0]} color={WOOD} mat="veneer" tile={0.8} radius={0.008} />
+            {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} size={[0.05, 0.78, 0.05]} position={[sx * 0.4, 0.39, sz * 0.22]} color={WOOD_DARK} radius={0.006} />))}
+          </StillBoxes>
           {ready && (
             <group position={[0, 0.805, 0]}>
               <Cake id={ready} />
@@ -231,11 +276,14 @@ function Mill() {
   return (
     <>
       <Placed id="mill">
-        <B size={[1.6, 0.12, 1.3]} position={[0, 0.06, 0]} color={WOOD_DARK} mat="veneer" tile={0.9} radius={0.01} />
-        {[-1, 1].map((sz) => (
-          <B key={sz} size={[0.13, 1.5, 0.13]} position={[0.1, 0.81, sz * 0.46]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
-        ))}
-        <B size={[0.15, 0.13, 1.12]} position={[0.1, 1.5, 0]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+        {/* its base, two posts and the beam across them */}
+        <StillBoxes>
+          <B size={[1.6, 0.12, 1.3]} position={[0, 0.06, 0]} color={WOOD_DARK} mat="veneer" tile={0.9} radius={0.01} />
+          {[-1, 1].map((sz) => (
+            <B key={sz} size={[0.13, 1.5, 0.13]} position={[0.1, 0.81, sz * 0.46]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+          ))}
+          <B size={[0.15, 0.13, 1.12]} position={[0.1, 1.5, 0]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+        </StillBoxes>
         <mesh position={[0.02, 1.5, 0]} rotation-y={-Math.PI / 2}>
           <planeGeometry args={[0.62, 0.19]} />
           <meshStandardMaterial map={sign} roughness={0.85} />
@@ -437,9 +485,8 @@ const LOOM_BODY = [
   { half: [0.47, 0.26, 0.18], at: [0, 0.26, 0.92] },
 ] satisfies Box[]
 
-/** A building of update v1 that stands still, drawn with the kit (src/models/buildings.ts) and cast into the sun's map
- *  as one mesh (src/lib/sculpt/sun.ts, castAsOne: one draw there for every part of it), made with it and let go with
- *  it. */
+/** A model that stands still, drawn with the kit and cast into the sun's map as one mesh (src/lib/sculpt/sun.ts,
+ *  castAsOne: one draw there for every part of it that casts), made with it and let go with it. */
 function useStill<K extends string>(make: () => Parameters<typeof structureParts<K>>[0], name: string) {
   const parts = useMemo(() => structureParts(make(), name), [make, name])
   useEffect(() => {
@@ -450,6 +497,36 @@ function useStill<K extends string>(make: () => Parameters<typeof structureParts
     }
   }, [parts])
   return parts
+}
+
+/** A station where it stands: its bench and what is on it, its moving part at work while it has a job (drawn on its
+ *  own, casting nothing: what moves is kept out of the sun's map), and its body. */
+function Station({ id }: { id: StationId }) {
+  useFarm((s) => s.rev)
+  const look = STATIONS[id]
+  const work = useMachine(id, 2)
+  const model = useStill(look.still, id)
+  const mover = useMemo(() => structureParts({ mover: { shape: look.mover(), material: { roughness: 0.7 }, castShadow: false } }, `${id}-mover`), [id, look])
+  useEffect(() => () => mover.dispose(), [mover])
+  const worked = useRef(0)
+
+  useFrame((_, rawDt) => {
+    const k = work.current
+    if (k > 0.001) worked.current += Math.min(rawDt, 0.1)
+    look.move(mover.group, k, worked.current)
+  })
+
+  return (
+    <>
+      <Placed id={id}>
+        <primitive object={model.group} />
+        <group position={look.pivot}>
+          <primitive object={mover.group} />
+        </group>
+      </Placed>
+      <Body id={id} boxes={look.body} />
+    </>
+  )
 }
 
 /** The dairy (update v1): a whitewashed lean-to by the cows' pasture, open to the west; while it works the churn's
@@ -557,19 +634,20 @@ const KETTLE_BODY = [
   { half: [0.38, 0.4, 0.24], at: [KETTLE.table.x, 0.4, KETTLE.table.z] },
 ] satisfies Box[]
 
-/** The oven, the mill and the loom; and update v1's dairy and jam kettle: each once it is the farm's (bought in the edit
- *  mode's shop; every one where the game is tested: machineOwned). One not bought is not drawn, has no body and offers
- *  nothing, until it comes. */
+/** The machines with a component of their own; every other machine is a station, drawn from its row of STATIONS
+ *  (src/models/stations.ts) by <Station>. */
+const OWN: Partial<Record<MachineId, () => ReactNode>> = { oven: Oven, mill: Mill, loom: Loom, dairy: Dairy, kettle: Kettle }
+
+/** The farm's machines, each once it is the farm's (bought in the edit mode's shop; every one where the game is tested:
+ *  machineOwned). One not bought is not drawn, has no body and offers nothing, until it comes. */
 export function Workshop() {
   const owned = useFarm(() => MACHINE_IDS.filter(machineOwned).join(' '))
-  const has = (id: MachineId) => owned.split(' ').includes(id)
   return (
     <group name="farm-workshop">
-      {has('oven') && <Oven />}
-      {has('mill') && <Mill />}
-      {has('loom') && <Loom />}
-      {has('dairy') && <Dairy />}
-      {has('kettle') && <Kettle />}
+      {(owned ? (owned.split(' ') as MachineId[]) : []).map((id) => {
+        const Own = OWN[id]
+        return Own ? <Own key={id} /> : id in STATIONS ? <Station key={id} id={id as StationId} /> : null
+      })}
     </group>
   )
 }

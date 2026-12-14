@@ -119,16 +119,37 @@ const TABLE = {
   'recipe:oven:apple_pie': 14,
   'upgrade:north': 15,
   'recipe:oven:blueberry_muffins': 16,
+  // the kitchen lane's stations (MACHINES in src/farm/data.ts), each with its first dish: the salad bar
+  'machine:salads': 16,
+  'recipe:salads:egg_salad': 16,
   'herd:cows:4': 17,
   'recipe:oven:cherry_tart': 18,
+  'recipe:salads:garden_salad': 18,
+  'machine:juicer': 19,
+  'recipe:juicer:lemon': 19,
   'recipe:loom:quilt': 19,
   'herd:sheep:5': 20,
-  // the second wave (c8): the dairy and what it makes, the butter into bread
+  // (the yeast shelf: its jar goes into the oven's bread, two levels on)
+  'machine:starter': 20,
+  'recipe:starter:yeast': 20,
+  // the second wave (c8): the dairy and what it makes; and bread, which rises with the yeast shelf's jar
   'machine:dairy': 21,
+  // (the kitchen lane's crop, for the pickling bench that opens at 24)
+  'crop:cucumber': 21,
   'recipe:dairy:butter': 21,
   'recipe:oven:bread': 22,
+  // (the vinegar cask: the juicer's bottle turned into vinegar, for the pickling bench at 24)
+  'machine:cask': 22,
+  'recipe:cask:vinegar': 22,
   'recipe:dairy:cheese': 23,
   'decor:beehive': 24,
+  // (the pickling bench: the cucumbers and the cask's vinegar into a jar; its tomato pickle three levels on)
+  'machine:pickler': 24,
+  'recipe:pickler:pickles': 24,
+  'recipe:pickler:tomato_pickle': 27,
+  // (the sandwich bar: the oven's bread and the salad bar's egg salad)
+  'machine:sandwiches': 28,
+  'recipe:sandwiches:egg_sandwich': 28,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,
   // and a level's cards are six at most, one row on a phone held sideways)
   'decor:flower-arch': 3,

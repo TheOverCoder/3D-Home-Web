@@ -1,6 +1,6 @@
 import { farmSound, placeSound } from '../../audio/sound'
 import { farmFx, goodsFx } from '../../fx/fx'
-import { BOUGHT_MACHINES, count, MACHINE_IDS, MACHINE_PIC, MACHINES, storeOf, STORES, type MachineId, type ProduceId, type Recipe, type StoreId } from '../data'
+import { BOUGHT_MACHINES, count, MACHINE_IDS, MACHINES, storeOf, STORES, type MachineId, type ProduceId, type Recipe, type StoreId } from '../data'
 import type { MachineItemView } from '../decor'
 import { machineLevel, QUEUE, queuePrice, type MachineActions, type MachineView, type QueueSlot } from '../machineView'
 import { boostOf, hasPlace, insertJob, isWorking, jobSeconds, moveWaiting, secondsLeft as queueSecondsLeft, recipeOf, runQueue, takeDone, takeWaiting } from '../machines'
@@ -234,7 +234,6 @@ export function machineShopView(): MachineItemView[] {
   return BOUGHT_MACHINES.map((id) => ({
     id,
     name: MACHINES[id].name,
-    art: MACHINE_PIC[id],
     price: MACHINES[id].price!,
     owned: machineOwned(id),
     can: !machineOwned(id) && machineProblem(id) === null,

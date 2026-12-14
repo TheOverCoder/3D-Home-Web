@@ -226,9 +226,38 @@ function jamCrop(): { crop: CropId; per: number } | null {
   }
   return null
 }
+// The kitchen lane's stations (every machine after the first five: the salad bar and what follows it) are planned for,
+// each from the level it opens at, bought or still for sale, as a player who means to have it would: what its next job
+// takes is grown and kept back (from the shelves, and from the other machines' jobs), the machine that makes one of its
+// ingredients is asked for it, the barn is given room when it stands full of what it made, and it is bought as soon as
+// the coins run to it with work for it in store. Before the first of them opens (level 16) the player is as it was.
+const FIRST_FIVE = new Set<MachineId>(['mill', 'loom', 'oven', 'dairy', 'kettle'])
+/** The way from one station of the lane to the next and the press there, counted in taps (about 2.5 m and a press). */
+const STATION_STEP = 8
+const STATIONS = MACHINE_IDS.filter((id) => !FIRST_FIVE.has(id))
+/** The stations open at the farm's level, each with its recipes open there. */
+const stationJobs = () =>
+  STATIONS.filter((id) => isUnlocked(`machine:${id}`)).flatMap((id) =>
+    MACHINES[id].recipes.filter((r) => isUnlocked(recipeUnlock(id, r.id))).map((r) => ({ id, needs: r.needs as Partial<Record<ProduceId, number>> })),
+  )
+/** What a player keeps of a good for the stations' next jobs: one job's worth, the most any open recipe of theirs takes
+ *  (`but`: not counting that station's own, which may take it). */
+function stationKeeps(good: ProduceId, but?: MachineId): number {
+  let n = 0
+  for (const j of stationJobs()) if (j.id !== but) n = Math.max(n, j.needs[good] ?? 0)
+  return n
+}
+/** A crop a station's next job is short of, in the silo and the beds together (null: none). */
+function stationCrop(can: (c: CropId) => boolean): CropId | null {
+  for (const j of stationJobs())
+    for (const [good, per] of Object.entries(j.needs) as [ProduceId, number][]) if (CROP_IDS.has(good) && farm.inv[good] + growing(good as CropId) < per && can(good as CropId)) return good as CropId
+  return null
+}
+
 /**
  * Which seeds go in: what the line and the orders are short of; else wheat or sugar cane while the mill would run
- * short; else the quickest crop. Only seeds open at the farm's level that the player can pay for.
+ * short; else what the jam kettle or a station is short of for its next job; else the quickest crop. Only seeds open
+ * at the farm's level that the player can pay for.
  */
 function cropToPlant(): CropId | null {
   const can = (c: CropId) => isUnlocked(`crop:${c}`) && farm.coins >= cropById(c).seedCost
@@ -239,6 +268,8 @@ function cropToPlant(): CropId | null {
   // mill's crops are: a player who means to buy it grows what it needs first
   const jam = jamCrop()
   if (jam && farm.inv[jam.crop] + growing(jam.crop) < jam.per && can(jam.crop)) return jam.crop
+  const station = stationCrop(can)
+  if (station) return station
   const quick = [...CROPS].sort((a, b) => a.growSeconds - b.growSeconds).find((c) => can(c.id))
   return quick?.id ?? null
 }
@@ -279,14 +310,17 @@ function wanted(good: ProduceId, depth = 0): number {
   return n
 }
 /** How many the store is short of it for them: a player makes that first, */
-const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) : 0) - farm.inv[good])
+// (what a station keeps counts down the line too: the sandwich bar's loaf asks the oven for bread, and the bread asks
+// the yeast shelf for its jar)
+const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) : 0) + stationKeeps(good) - farm.inv[good])
 /** (how many of a good a machine has queued or done and not taken out yet) */
 const machineMaking = (id: MachineId, good: ProduceId) => farm.machines[id].jobs.filter((j) => MACHINES[id].recipes.find((r) => r.id === j)?.makes === good).length
 /** What they ask for of a good, still to go in. */
 const asked = (good: ProduceId) => farm.requests.reduce((sum, o) => sum + o.lines.reduce((m, l) => m + (l.good === good ? l.want - l.have : 0), 0), 0)
-/** and a job takes none of what they ask for (nor, at another machine, what the jam kettle keeps for its next jam). */
+/** and a job takes none of what they ask for (nor, at another machine, what the jam kettle keeps for its next jam or a
+ *  station for its next job). */
 const spares = (needs: Partial<Record<ProduceId, number>>, at?: MachineId) =>
-  (Object.entries(needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] - n >= asked(good) + (at === 'kettle' ? 0 : jamKeeps(good)))
+  (Object.entries(needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] - n >= asked(good) + (at === 'kettle' ? 0 : jamKeeps(good)) + stationKeeps(good, at))
 /** What a player keeps for the jam kettle's next jam once it is open (./jamCrop): its fruit, grown for it, and, once the
  *  fruit is in, one sugar, milled for it before the oven and the dairy take it. */
 function jamKeeps(good: ProduceId): number {
@@ -327,7 +361,10 @@ function forSale(): Purchase[] {
   for (const id of ['slots', 'wait'] as const) if (!officeMaxed(id)) out.push({ what: `office: ${id}`, at: OFFICE_STAND, price: officePrice(id), buy: () => buyOffice(id) })
   for (const id of MACHINE_IDS) {
     const price = slotPrice(id)
-    if (price !== null && machineLock(id) === null) out.push({ what: `${id}: a place in its queue`, at: machineAt(id), price, buy: () => buySlot(id) })
+    // (a station's next place only once its queue stands full: six more machines' ladders bought whether used or not
+    // took the coins of everything else, the market's first)
+    if (price !== null && machineLock(id) === null && (FIRST_FIVE.has(id) || farm.machines[id].jobs.length >= farm.machines[id].capacity))
+      out.push({ what: `${id}: a place in its queue`, at: machineAt(id), price, buy: () => buySlot(id) })
   }
   // land is bought in the edit mode, from wherever the player stands
   for (const id of PARCEL_IDS)
@@ -378,8 +415,8 @@ function inDemand(good: ProduceId): number {
   return n
 }
 /** A good of the silo or the barn your shop may sell (not a building material), with how many are spare (what the
- *  line, the orders and the neighbours' requests want kept back). */
-const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g)))
+ *  line, the orders and the neighbours' requests want kept back, and what a station's next job takes). */
+const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g) - stationKeeps(g)))
 const SELLS = (['silo', 'barn'] as const).flatMap((st) => STORE_GOODS[st])
 
 /** The shelves of your shop, kept stocked: each place not full topped up with its own good, an empty one given the
@@ -423,9 +460,28 @@ function clearRoom(store: StoreId, what: string): Move | null {
 /** It would have work now: a recipe of it open at the farm's level, with all it needs in store (the mill: wheat or cane). */
 const workFor = (id: MachineId) => MACHINES[id].recipes.some((r) => isUnlocked(recipeUnlock(id, r.id)) && (Object.entries(r.needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] >= n))
 
-/** A machine the edit mode's shop sells that a player buys now: open at the farm's level and not the farm's yet, the coins
- *  for it with a few left for seeds, and work for it in store (null: none). */
-const machineToBuy = (): MachineId | null => BOUGHT_MACHINES.find((id) => !machineOwned(id) && machineProblem(id) === null && farm.coins - MACHINES[id].price! >= RESERVE && workFor(id)) ?? null
+/** A machine the edit mode's shop sells that a player would buy: open at the farm's level, not the farm's yet, and
+ *  with work for it in store; of several, the cheapest (of the first five that is the first, as it was). */
+const machineWanted = (): MachineId | null =>
+  BOUGHT_MACHINES.filter((id) => !machineOwned(id) && machineProblem(id) === null && workFor(id)).sort((a, b) => MACHINES[a].price! - MACHINES[b].price!)[0] ?? null
+/** and the one bought now: the coins for it with a few left for seeds (null: none). */
+const machineToBuy = (): MachineId | null => {
+  const id = machineWanted()
+  return id && farm.coins - MACHINES[id].price! >= RESERVE ? id : null
+}
+
+/** An order that can go, sent from the board. */
+function sendAnOrder(): Move | null {
+  const k = orderToSend()
+  return k >= 0 ? { what: 'send an order', at: OFFICE_STAND, run: () => fillOrder(k) + Number(sendOrder(k)) } : null
+}
+/** Your shop's till, emptied once it is worth the trip. */
+const takeTheTill = (): Move | null => (tillReady() ? { what: 'take the till', at: MARKET, run: () => takeTill() } : null)
+/** Everyone in the line at the gate the basket can serve, sold to. */
+function sellToTheLine(): Move | null {
+  const n = sellAllPreview().buyers
+  return n ? { what: `sell to ${n} ${n === 1 ? 'buyer' : 'buyers'}`, at: GATE, run: () => sellAll() } : null
+}
 
 // ───────────────────────────── the list ─────────────────────────────
 
@@ -536,8 +592,35 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   {
     name: 'take out',
     move: () => {
-      const id = MACHINE_IDS.find(worthTakingOut)
+      // (the stations have their own round, below)
+      const id = MACHINE_IDS.find((m) => FIRST_FIVE.has(m) && worthTakingOut(m))
       return id ? { what: `take out of the ${id}`, at: machineAt(id), run: () => collectMachine(id) } : null
+    },
+  },
+  // the kitchen lane's round: its stations stand side by side on one lawn, so a player goes down the row once — takes
+  // out what is done and queues what each can make from the store — and does not come back for each. Worth the walk
+  // once one of them stands still with a job it could do, or has stopped full
+  {
+    name: 'kitchen round',
+    move: () => {
+      const mine = STATIONS.filter((m) => machineOwned(m))
+      const first = mine.find((m) => worthTakingOut(m) || (machineStage(m) !== 'working' && nextJob(m)))
+      if (!first) return null
+      let taps = 0
+      return {
+        what: 'a round of the kitchen lane',
+        at: machineAt(first),
+        run: () => {
+          for (const id of mine) {
+            const before = taps
+            if (farm.machines[id].done > 0 && machineCollectable(id) > 0 && collectMachine(id)) taps++
+            for (let r = nextJob(id); r && addJob(id, r.id); r = nextJob(id)) taps++
+            // (the few steps to it and its button, in taps' time)
+            if (taps > before && id !== first) taps += STATION_STEP
+          }
+        },
+        taps: () => taps,
+      }
     },
   },
   // selling: a neighbour's request that can go (src/farm/people: the chapter's, pinned above the board), an order that
@@ -557,31 +640,19 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   {
     name: 'request job',
     move: () => {
-      const id = MACHINE_IDS.find((m) => MACHINES[m].recipes.some((r) => lacks(r.makes) > machineMaking(m, r.makes) && canAddJob(m, r) && spares(r.needs)))
+      const id = MACHINE_IDS.find((m) => MACHINES[m].recipes.some((r) => lacks(r.makes) > machineMaking(m, r.makes) && canAddJob(m, r) && spares(r.needs, m)))
       if (!id) return null
       return {
         what: `queue jobs at the ${id} for a request`,
         at: machineAt(id),
         run: () => {
-          for (const r of MACHINES[id].recipes) while (lacks(r.makes) > machineMaking(id, r.makes) && canAddJob(id, r) && spares(r.needs) && addJob(id, r.id));
+          for (const r of MACHINES[id].recipes) while (lacks(r.makes) > machineMaking(id, r.makes) && canAddJob(id, r) && spares(r.needs, id) && addJob(id, r.id));
         },
       }
     },
   },
-  {
-    name: 'order',
-    move: () => {
-      const k = orderToSend()
-      return k >= 0 ? { what: 'send an order', at: OFFICE_STAND, run: () => fillOrder(k) + Number(sendOrder(k)) } : null
-    },
-  },
-  {
-    name: 'sell',
-    move: () => {
-      const n = sellAllPreview().buyers
-      return n ? { what: `sell to ${n} ${n === 1 ? 'buyer' : 'buyers'}`, at: GATE, run: () => sellAll() } : null
-    },
-  },
+  { name: 'order', move: sendAnOrder },
+  { name: 'sell', move: sellToTheLine },
   // the neighbours' letters in the mailbox by the gate, each read to its end, its gift claimed (src/farm/people)
   {
     name: 'mail',
@@ -599,7 +670,7 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   },
   // your shop's shelves kept stocked, and its till emptied (once the shop is yours)
   { name: 'shelves', move: stockShelves },
-  { name: 'till', move: () => (tillReady() ? { what: 'take the till', at: MARKET, run: () => takeTill() } : null) },
+  { name: 'till', move: takeTheTill },
   // keeping the machines busy
   {
     name: 'load',

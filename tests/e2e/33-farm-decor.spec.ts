@@ -123,7 +123,8 @@ test.describe("the farm's decoration", () => {
     // the oven and the first bed moved (through the game's own rules), then down from above
     const spots = await page.evaluate(() => {
       const f = (window as any).__home.farm
-      const oven = { x: -4, z: -2, rot: 1 }
+      // (east of the path: the lawn west of it is the kitchen lane's, where the stations stand)
+      const oven = { x: 3.5, z: -1.5, rot: 1 }
       // (clear of the dairy and its way in, on the pasture's west)
       const bed = { x: 3.5, z: -5, rot: 1 }
       return { oven: f.movePlace('oven', oven).ok && oven, bed: f.moveBed(0, bed).ok && bed }
@@ -146,7 +147,7 @@ test.describe("the farm's decoration", () => {
     // the oven where it stands now, with a lemon cake's makings in the barn: its button there (a quarter turned, its
     // mouth faces south), and it opens its queue
     await page.evaluate(() => Object.assign((window as any).__home.farm.state.inv, { flour: 1, sugar: 1, egg: 2, milk: 1, lemon: 2 }))
-    await game.teleport(-4, 1.4, -2 + 1.3, 0, -0.3)
+    await game.teleport(3.5, 1.4, -1.5 + 1.3, 0, -0.3)
     await nearbyIs(game, 'farm-oven')
     await page.keyboard.press('KeyE')
     await until(game, () => (window as any).__home.useHome.getState().panel?.kind === 'machine')
@@ -167,7 +168,7 @@ test.describe("the farm's decoration", () => {
     await onMap(page, 'farm')
     const after = await layout(game)
     expect(after.decor).toEqual(before.decor)
-    expect(after.places.oven).toEqual({ x: -4, z: -2, rot: 1 })
+    expect(after.places.oven).toEqual({ x: 3.5, z: -1.5, rot: 1 })
     expect(after.beds[0]).toEqual({ x: 3.5, z: -5, rot: 1 })
     expect(await page.evaluate(() => (window as any).__home.farm.state.beds[0].crop)).toBe('lettuce')
     expect(await page.evaluate(() => (window as any).__home.farm.state.producers['apple-tree'].animals)).toBe(1)

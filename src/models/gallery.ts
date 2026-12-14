@@ -11,6 +11,7 @@ import type { CropId } from '../farm/data'
 import { Color, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { coopModel, lemonSpots, lemonTreeModel, mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts, troughModel } from './structures'
 import { MAIL_FLAG, mailboxModel, partGeometry } from './structures'
+import { STATION_IDS, stationWhole } from './stations'
 import { Parts } from '../lib/sculpt'
 import { GOODS, type GoodsId } from './goods'
 import { DESK_SCREEN, OFFICE_FLOOR, barnModel, crateModel, dairyWithDasher, kettleWithPaddle, deskModel, farmGateModel, officeModel, palletModel, siloModel } from './buildings'
@@ -200,19 +201,19 @@ export const GALLERY: GalleryEntry[] = [
     name: 'Crops: every crop half grown, nearly ripe and ripe (front to back), the long crops last; eggs',
     make() {
       const parts = cropParts(0.3)
-      const crops: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton']
+      const crops: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton', 'cucumber']
       return {
         object: parts.group,
-        width: 6.8,
+        width: 7.6,
         height: 1.2,
         triangles: () => parts.triangles(),
         update() {
           parts.begin()
           parts.at(0, 0, 0)
           crops.forEach((crop, i) => {
-            ;[1, 0.8, 0.45].forEach((g, j) => GROWERS[crop](parts, -3 + i * 0.55, 0, 0.6 - j * 0.6, g, 0.13 + i * 0.07 + j * 0.31))
+            ;[1, 0.8, 0.45].forEach((g, j) => GROWERS[crop](parts, -3.3 + i * 0.55, 0, 0.6 - j * 0.6, g, 0.13 + i * 0.07 + j * 0.31))
           })
-          for (let k = 0; k < 3; k++) putEgg(parts, 3.4 + k * 0.08, 0, 0.4, k)
+          for (let k = 0; k < 3; k++) putEgg(parts, 3.7 + k * 0.08, 0, 0.4, k)
           parts.end()
         },
       }
@@ -673,17 +674,22 @@ export const GALLERY: GalleryEntry[] = [
   {
     id: 'machines',
     label: 'Machines',
-    name: "Update v1's machines: the dairy (its churn's dasher up), the jam kettle (its paddle in) and a beehive",
+    name: "Update v1's machines: the dairy (its churn's dasher up), the jam kettle (its paddle in), a beehive, and the kitchen lane's stations in a row, each with its moving part at rest",
     make() {
       const dairy = structureParts(dairyWithDasher(), 'dairy')
       const kettle = structureParts(kettleWithPaddle(), 'kettle')
       const hive = structureParts(decorModel('beehive'), 'beehive')
-      dairy.group.position.x = -1.3
-      kettle.group.position.x = 1.6
-      hive.group.position.set(1.4, 0, 1.4)
+      // the stations stand in a row to the right, a little over two metres each; the whole is put round the middle
+      const stations = STATION_IDS.map((id) => structureParts(stationWhole(id), id))
+      const row = 2.1 * stations.length
+      dairy.group.position.x = -1.3 - row / 2
+      kettle.group.position.x = 1.6 - row / 2
+      hive.group.position.set(1.4 - row / 2, 0, 1.4)
+      stations.forEach((s, k) => s.group.position.set(3.9 + 2.1 * k - row / 2, 0, 0.4))
+      const all = [dairy, kettle, hive, ...stations]
       const object = new Group()
-      object.add(dairy.group, kettle.group, hive.group)
-      return { object, width: 5.2, height: 2.6, triangles: () => dairy.triangles() + kettle.triangles() + hive.triangles(), update() {} }
+      object.add(...all.map((p) => p.group))
+      return { object, width: 5.2 + row, height: 2.6, triangles: () => all.reduce((n, p) => n + p.triangles(), 0), update() {} }
     },
   },
   {

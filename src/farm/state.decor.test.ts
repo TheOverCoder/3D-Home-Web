@@ -229,7 +229,7 @@ describe('the save', () => {
     placeDecor('lamp', at(2, 0))
     placeDecor('raspberry-bush', at(4, 2))
     farm.producers['raspberry-bush'].stock[0] = 4
-    movePlace('loom', at(-4, -3, 2))
+    movePlace('loom', at(3, -3, 2))
     moveBed(1, at(6, -4, 1))
     const save = savedNow()
     resetFarm()
@@ -240,7 +240,7 @@ describe('the save', () => {
       ['raspberry-bush', 4, 2],
     ])
     expect(farm.layout.stored.lamp).toBe(1)
-    expect(farm.layout.places.loom).toEqual(at(-4, -3, 2))
+    expect(farm.layout.places.loom).toEqual(at(3, -3, 2))
     expect(farm.layout.beds[1]).toEqual(at(6, -4, 1))
     expect(farm.producers['raspberry-bush'].stock).toEqual([4])
   })
