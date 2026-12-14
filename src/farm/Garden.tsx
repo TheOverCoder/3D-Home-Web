@@ -39,6 +39,7 @@ import {
   farm,
   harvest,
   harvestBeds,
+  nextStoreLevel,
   upgradeStore,
   used,
   capacity,
@@ -801,6 +802,7 @@ export function FarmClock() {
       edit: { useEdit, dragTo, drop, turn, camera: editCamera },
       // the silo and the barn, the order board and the tractor (src/farm/data.ts: STORES, ORDERS, TRACTOR)
       upgradeStore,
+      nextStoreLevel,
       used,
       capacity,
       room,

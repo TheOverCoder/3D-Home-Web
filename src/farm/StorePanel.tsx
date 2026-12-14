@@ -18,7 +18,7 @@ import { canUpgradeStore, capacity, farm, makeRoom, makeRoomPreview, nextStoreLe
 // how many (a tap on one says where it is made: src/ui/GoodPic.tsx); how full it is and its level; and what its next
 // level takes — its coins and its three building materials, each with how many you have of how many it takes (what is
 // short marked with a cross as well as in red), and the room it gives; short of a material, a way to the contractor.
-// Upgrading asks first, on a card of its own (Cancel, then Upgrade with its price, armed after a moment), like
+// Upgrading asks first, on a card of its own (Cancel, then Buy with its price, armed after a moment), like
 // building a bed. Too full for what waits, Make room says what it pays before the press: its share of the fair price.
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -181,7 +181,7 @@ export function StoreUpgradePanel({ store }: { store: StoreId }) {
       title={`${def.name} · level ${next.level}`}
       art={iconUrl(store)}
       sub={<RoomTag from={capacity(store)} to={next.capacity} />}
-      foot={{ cancel: { label: 'Cancel', onPress: back }, action: { label: 'Upgrade', price: next.coins, disabled: !ok, armed, onPress: confirm } }}
+      foot={{ cancel: { label: 'Cancel', onPress: back }, action: { label: 'Buy', price: next.coins, disabled: !ok, armed, onPress: confirm } }}
       onClose={close}
     >
       <Needs store={store} />
