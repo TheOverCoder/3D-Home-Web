@@ -4,9 +4,10 @@ import { CanvasTexture, DoubleSide, SRGBColorSpace, type BufferGeometry, type Gr
 import { loadSolids, solidsReady } from '../lib/sculpt'
 import { DAIRY_CHURN, KETTLE, dairyDasher, dairyModel, kettleEmbers, kettleModel, kettlePaddle } from '../models/buildings'
 import { STATIONS, type StationId } from '../models/stations'
+import { giveLods } from '../lib/sculpt/lod'
 import { castAsOne, farFromCopies } from '../lib/sculpt/sun'
 import { mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts } from '../models/structures'
-import { B } from '../scene/Furnishings'
+import { B, plainBox } from '../scene/Furnishings'
 import { MACHINE_IDS, type MachineId, type OvenId } from './data'
 import { Body, Placed, type Box } from './Places'
 import { farm, machineDone, machineOwned, machineProgress, machineStage, useFarm } from './state'
@@ -27,23 +28,26 @@ const WOOD_DARK = '#5e4630'
 /** What a machine has ready to take out: the first of its done jobs (null while none is done). */
 const done = (id: MachineId) => machineDone(id)[0]?.item ?? null
 
-/** A box's shape with no groups (a box has one a face, for six materials it never has here): what a lighter copy can
- *  be made from. One a shape, shared. */
+/** A box's shape as a lighter copy can stand in for it: no groups (a box has one a face, for six materials it never
+ *  has here) and an index (three builds a rounded box without one: its own, the same triangles in the same order).
+ *  One a shape, shared. */
 const plain = new WeakMap<BufferGeometry, BufferGeometry>()
 function ungrouped(g: BufferGeometry) {
   let u = plain.get(g)
   if (!u) {
     u = g.clone()
     u.clearGroups()
+    if (!u.index) u.setIndex(Array.from({ length: u.attributes.position.count }, (_, i) => i))
     plain.set(g, u)
   }
   return u
 }
 
 /** Boxes that stand still (the mill's frame, the oven's table): cast into the sun's map by one mesh for all of them
- *  (castAsOne: each was a draw there), and drawn for the game's camera from their lighter copies where it is far enough
- *  that the difference is under half a pixel (farFromCopies: a softly rounded box is three hundred triangles, and from
- *  across the yard a dozen draw the same picture). Nothing that moves goes in here. */
+ *  (castAsOne: each was a draw there), and a softly rounded one drawn for the game's camera from its plain box where
+ *  it is far enough that the bevel is under half a pixel (farFromCopies, the copy given by hand: the simplifier makes
+ *  none of a rounded box, which is three hundred triangles, and from across the yard twelve draw the same picture).
+ *  Nothing that moves goes in here. */
 function StillBoxes({ children }: { children: ReactNode }) {
   const ref = useRef<Group>(null)
   useEffect(() => {
@@ -51,7 +55,11 @@ function StillBoxes({ children }: { children: ReactNode }) {
     if (!root) return
     root.traverse((o) => {
       const m = o as Mesh
-      if (m.isMesh && m.geometry.groups.length && !Array.isArray(m.material)) m.geometry = ungrouped(m.geometry)
+      if (!m.isMesh || Array.isArray(m.material)) return
+      const drawn = m.geometry
+      if (drawn.groups.length || !drawn.index) m.geometry = ungrouped(drawn)
+      const far = plainBox(drawn)
+      if (far) giveLods(m.geometry, [{ geometry: ungrouped(far.geometry), error: far.error, triangles: 12 }])
     })
     farFromCopies(root)
     const one = castAsOne(root)
