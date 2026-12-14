@@ -30,6 +30,7 @@ import { useSettings } from '../settings'
 import { busy, useHome, type CompassMark, type Nearby } from '../store'
 import { floorHere, groundBounds, houseHere, mapNow, roomHere, walkInHere } from '../lib/world'
 import { START } from './maps'
+import { seat, useSeat } from '../drive/seat'
 import { AimMarker } from './AimMarker'
 import { GuideMarker } from './GuideMarker'
 import { gardenDoor } from './GardenDoor'
@@ -459,11 +460,38 @@ const thirdAt = new Vector3()
 // the first-person pose of the last frame (see the early pass in CameraRig)
 const lastPose = { pos: new Vector3(), quat: new Quaternion(), valid: false }
 
+// The driver's seat (src/drive/seat.ts): the camera rides behind the vehicle, swinging round after its nose.
+const chase = { yaw: { x: 0, v: 0 }, on: false }
+function chaseCamera(camera: { position: Vector3; quaternion: Quaternion; updateMatrixWorld: () => void }, dt: number, tall: boolean) {
+  seat.read?.()
+  const p = seat.pose
+  if (!chase.on) {
+    chase.on = true
+    chase.yaw.x = p.yaw
+    chase.yaw.v = 0
+  }
+  // round the nearer way
+  spring(chase.yaw, chase.yaw.x + Math.atan2(Math.sin(p.yaw - chase.yaw.x), Math.cos(p.yaw - chase.yaw.x)), 5, dt)
+  const fx = Math.sin(chase.yaw.x)
+  const fz = Math.cos(chase.yaw.x)
+  const back = tall ? seat.camera.backTall : seat.camera.back
+  const up = tall ? seat.camera.upTall : seat.camera.up
+  camera.position.set(p.x - fx * back, p.y + up, p.z - fz * back)
+  target.set(p.x + fx * 2.5, p.y + 0.6, p.z + fz * 2.5)
+  m4.lookAt(camera.position, target, UP)
+  camera.quaternion.setFromRotationMatrix(m4)
+  playerState.eye.x = camera.position.x
+  playerState.eye.y = camera.position.y
+  playerState.eye.z = camera.position.z
+  camera.updateMatrixWorld()
+}
+
 function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; feet: RefObject<Group | null> }) {
   const controls = useRef<EcctrlCameraControlsHandle>(null)
   const phase = useHome((s) => s.phase)
   const view = useHome((s) => s.view)
   const occupied = useHome(busy)
+  const seated = useSeat((s) => s.on)
   const fovSetting = useSettings((s) => s.fov)
   const { ACTION } = CameraControlsImpl
   const size = useThree((s) => s.size)
@@ -480,10 +508,10 @@ function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; f
     if (!('fov' in camera)) return
     const portrait = size.width / size.height < 1
     const firstPerson = view === 'first' && phase === 'playing'
-    camera.fov = firstPerson ? (portrait ? fovSetting + 12 : fovSetting) : portrait ? 68 : 50
+    camera.fov = seated ? (portrait ? 74 : 58) : firstPerson ? (portrait ? fovSetting + 12 : fovSetting) : portrait ? 68 : 50
     camera.near = firstPerson ? 0.05 : 0.1
     camera.updateProjectionMatrix()
-  }, [camera, size.width, size.height, view, phase, fovSetting])
+  }, [camera, size.width, size.height, view, phase, fovSetting, seated])
 
   useEffect(() => {
     const c = controls.current
@@ -532,6 +560,16 @@ function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; f
       void c?.rotate(dt * 0.18, 0, false)
       return
     }
+    // driving: the late pass puts the camera behind the vehicle
+    if (seat.on) return
+    if (chase.on) {
+      // out of the seat: the eyes start again from the body, and the third-person camera from behind it
+      chase.on = false
+      lastPose.valid = false
+      const p = playerState.position
+      if (state.view === 'third' && c) void c.setLookAt(p.x - Math.sin(seat.pose.yaw) * 4.2, p.y + 3.4, p.z - Math.cos(seat.pose.yaw) * 4.2, p.x, p.y + 0.5, p.z, false)
+      else look.yaw = seat.pose.yaw + Math.PI
+    }
     if (state.view === 'third') {
       const p = ecctrl.current?.currPos
       // a jump of metres in a frame (put somewhere: out of the car on the other map) is taken at once, not glided to
@@ -557,6 +595,10 @@ function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; f
   // shake against the view, whatever the frame rate.
   useFrame((_, dt) => {
     const state = useHome.getState()
+    if (state.phase === 'playing' && seat.on) {
+      chaseCamera(camera, dt, size.width < size.height)
+      return
+    }
     if (state.phase === 'playing' && state.view === 'third' && controls.current) {
       // third person: along the line to what it looks at now (not where that is gliding to)
       holdArm(controls.current.getTarget(armTarget, false), camera.position)
@@ -653,7 +695,7 @@ function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; f
     <EcctrlCameraControls
       ref={controls}
       makeDefault
-      enabled={phase === 'playing' && view === 'third' && !occupied}
+      enabled={phase === 'playing' && view === 'third' && !occupied && !seated}
       smoothTime={0.14}
       draggingSmoothTime={0.08}
       minDistance={2.5}
@@ -772,6 +814,11 @@ export function Player() {
     const handle = ecctrl.current
     if (!handle) return
     const pos = handle.currPos
+    // out of the driver's seat: the walking body is in the world again
+    if (!seat.on && handle.body && !handle.body.isEnabled()) {
+      handle.body.setEnabled(true)
+      if (feet.current) feet.current.visible = true
+    }
     // the game asked for you to be somewhere else (something was just built where you stood)
     const to = playerState.moveTo
     if (to) {
@@ -796,6 +843,32 @@ export function Player() {
       playerState.position.x = hold.x
       playerState.position.y = hold.y
       playerState.position.z = hold.z
+      return
+    }
+    // the driver's seat (src/drive/seat.ts): the walking body is parked, out of the physics world (nothing bumps into
+    // it, and it bumps into nothing); what the stick, the keys and the two buttons ask goes to the vehicle, which reads
+    // it once a physics step; and you are where the vehicle is, for everything that asks
+    if (seat.on) {
+      const body = handle.body
+      if (body?.isEnabled()) body.setEnabled(false)
+      if (feet.current) feet.current.visible = false
+      const s = useHome.getState()
+      const free = s.phase === 'playing' && !busy(s)
+      const joy = useJoystickStore.getState().joysticks.default
+      const buttons = useButtonStore.getState().buttons
+      seat.input.steer = free ? (keys.rightward ? 1 : 0) - (keys.leftward ? 1 : 0) || (joy?.x ?? 0) : 0
+      seat.input.pedal = free ? (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0) || (joy?.y ?? 0) : 0
+      seat.input.brake = !free || keys.jump || !!buttons.brake
+      if (free && buttons.jump) seat.input.reset = true
+      seat.read?.()
+      playerState.position.x = seat.pose.x
+      playerState.position.y = seat.pose.y
+      playerState.position.z = seat.pose.z
+      playerState.speed = Math.abs(seat.pose.speed)
+      playerState.grounded = true
+      playerState.facing.x = Math.sin(seat.pose.yaw)
+      playerState.facing.z = Math.cos(seat.pose.yaw)
+      if (s.actions.length || s.status) s.setActions([])
       return
     }
     // a safety net: should physics ever throw the body out of the world (through the floor, or knocked flying),
