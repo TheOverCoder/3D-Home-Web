@@ -17,7 +17,12 @@
 | B3 | מכירות *Make room* נרשמות בספר המכירות תחת המנהל | שורה לא מדויקת בספר | ערוץ משלו בספר |
 | B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | ללמד אותו לחסוך; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור |
+| I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
+| D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
+| D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
+| W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
+| W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
 | W4 | בדיקת הצעדים הראשונים (37): הבועה זזה פיקסל אחד, פעם אחת בריצה ארוכה | כלום (רק בבדיקות) | לשים לב: ירוקה לבד |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
@@ -92,6 +97,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** when an opening is mended on load, refit what hangs on that wall, or put it away: a damaged save's
   screen goes to storage and the player hangs it again. Check: the value joins that test.
 
+### I12. Where everything is open, a machine works without being the farm's
+
+- On a page with every lock off (`?debug`, the tests) every machine stands and takes jobs (`machineOwned`), but
+  `farm.machines[id].owned` stays false for one never bought: the random player found `addJob(["starter", 0])` on a
+  played save. The rule (`src/farm/rules.check.ts`) now asks `machineOwned(id)`, so it holds there; no player's farm
+  is touched (a locked farm cannot queue on a machine it does not own).
+- **Fix's idea:** `addJob` marks the machine owned, as `load()` does for one that holds jobs. Check `36-unlocks`
+  first: the shared page keeps its farm between tests and that spec buys the oven.
+
 ## Open: to watch (seen once, not reproduced)
 
 ### W1. One "unhandled" error in the unit tests, under heavy load
@@ -125,6 +139,19 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   passed alone with no change, and the change under test touched no interface file.
 - If it shows on CI: read which bubble and what stood over it (a toast was once 1 px under one), and give it an I.
 
+### W6. More shoppers inside the market than its most, for half a second
+
+- Seen on 14.12 with seeds 5, 8 and 10 in the setting of `src/farm/state.market.test.ts`: `MOST_INSIDE = 7` is
+  passed for 0.25 to 0.5 s as one shopper comes in while another is on the way out. No test fails on it.
+- If it matters (an eighth shopper drawn): the door counts the one leaving until they are out; a unit test on those
+  seeds.
+
+### W5. The car's sheet at 350 px, measured alone
+
+- On 14.12 `39-panels` run for the car's panel alone found "Estate office" under "Go there" on the house's row at
+  350 px (the row of I10); the whole run does not find it. If it shows: the row wraps as the contractor's does
+  (`.contractor-link` in `src/farm/MarketPanel.css`).
+
 ## Open: the farm's balance (the simulation)
 
 ### B1. The daily player's quiet days 2 to 4
@@ -145,6 +172,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - The night before day 7 on seed 2 is worth 12 minutes of play and before day 14 on seed 3, 19 (the band is 20 to
   40); only seed 1's days are held by a test. The simulated player also plants more lettuce than it can sell and
   fills the silo with it (`src/sim/policy.ts`), which colours every number of the full store.
+- `JOURNEY.full`'s floor (5 % of the returns) stands on one roll of the dice in `src/sim/journey.test.ts`: with
+  the kitchen lane seeds 2 and 3 read 0 % and 3 %, and no test holds them.
 - **Fix's idea:** the policy plants for what is wanted; then the nights measured on three seeds and held.
 
 ### B3. Make room's sales are booked under the manager
@@ -176,6 +205,24 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   half of the lane. Check: `pace.test.ts`, `npm run sim`.
 
 ## Open: debts of the tests and CI (no player meets them)
+
+### D6. Rapier's stop at a change of map is held off, not fixed
+
+- `@dimforge/rapier3d-compat` 0.19.2 fails inside `world.step`, and every call after it throws, when its tree of
+  colliders is left with one leaf (your body), a step runs, and a collider comes in after: a map whose code is
+  downloaded as it is asked for (the track), with a frame drawn meanwhile (a phone turned behind the curtain). It
+  failed `07-phone` once in six runs. `WORLD_ANCHORS` (`src/data/maps.ts`, mounted in `src/scene/Maps.tsx`) keeps
+  two sensors far under every map, so the tree never has one leaf.
+- **To see it:** take the anchors out of the world of `src/data/maps.anchors.test.ts` (red).
+- **Fix's idea:** a later Rapier; when that test is green without the anchors, they go. A player notices nothing
+  either way.
+
+### D7. The track is counted only in its own spec
+
+- The track's draws and triangles are held in `46-drive` (`underBudget`: the car on the grid 7 draws / 7.2k, the
+  tractor with the bales 21 / 13.9k), not as a view of 05's walk nor a pose of 16; and `46-drive` (340 s) is off
+  the `fast` list until it has three green runs there.
+- **Fix:** a view and a pose for the track; the spec on the list after its three runs.
 
 ### D5. The farm's heaviest view is a thousand triangles under its ceiling
 

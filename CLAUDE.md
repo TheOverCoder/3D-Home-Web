@@ -43,8 +43,7 @@ The README has the overview; `tests/README.md` how the tests run and what they o
   them). A test that opens a page of its own holds the shared page still meanwhile (`ownPages` in `tests/e2e/helpers.ts`):
   left drawing in software it took the runner's CPU.
 - Code style: Prettier (`.prettierrc.json`: width 200, no semicolons, single quotes; `npm run format`; the CSS keeps
-  its compact one-line rules by hand). Comments say
-  what and why, in plain words.
+  its compact one-line rules by hand). Comments say what and why, in plain words.
 - Quality first. A fix for speed or the budget may not make the game hold less (fewer buyers, animals or pieces,
   smaller rooms, lower caps) or change anything a player notices in play. The way to it is how things are drawn: what
   cannot be seen is not drawn, and detail the screen cannot show is not drawn (a simpler model where its difference is
@@ -60,7 +59,7 @@ The README has the overview; `tests/README.md` how the tests run and what they o
 - The car drives between them: `travel(to)` drops a curtain, plays the drive's film (`src/film`: a few seconds in the
   game's own canvas, its light and the dashboard's clock from the farm's hour, a tap skips it; `setDriveFilm`),
   moves the save, mounts the other map, compiles it, and puts you out at `ARRIVE`. A loaded or switched slot follows
-  its own place.
+  its own place. The track is a third map, where you only drive (`.claude/rules/drive.md`); a save keeps it as the farm.
 - Every rule that differs by map asks `src/lib/world.ts` (rooms and outdoors, the action button's spaces, what is
   underfoot, the camera's limits, the route's area, the drawing pass's sources, the edit and decorate modes). Something
   new on one map is mounted in that map only; its interactables are then offered only there. Tests choose their map:
@@ -93,6 +92,7 @@ above, never there. `src/instructions.test.ts` holds this table to the files.
 | the daily gift, the album, the season road, the first steps, levels, garments, the wardrobe | `.claude/rules/progress.md` | each one's rows, switches and spec |
 | a character, what people say, a film, the neighbours and their letters | `.claude/rules/people.md` | `PEOPLE`, `src/talk`, `src/film`, the story |
 | a building you walk into, the lane, the car park, the car dealer | `.claude/rules/buildings.md` | `WALK_INS`, the lot's rows |
+| the track, a vehicle, the race, special orders, the garage | `.claude/rules/drive.md` | the seat, `src/drive`, `SPECIAL`, `RACE` (`46-drive`) |
 | a season, the weather, snow, rain | `.claude/rules/seasons.md` | *Seasons and weather* |
 | the farm's decoration, the edit mode, its shop | `.claude/rules/decor.md` | *The farm's decoration* |
 | a panel, a card, CSS, motion, the top of the screen, touch controls, the design lab, a designer's round | `.claude/rules/interface.md` | *Interface*: the tokens and classes, panels, the top, touch; a designer's round |

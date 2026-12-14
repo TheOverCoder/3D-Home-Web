@@ -168,3 +168,27 @@ The orchestrator runs the plan to the end without asking:
 - **How it sits with the lines above** (the orchestrator's reading, for the user to correct): they stand. Nothing is
   lost while a store is full, nothing punishes, no clock presses and no draw is paid for. The difficulty is coins and
   effort inside the game, with a way out always in reach.
+
+## New expenses instead of higher prices; driving (the user's own, 2026-12-14; the numbers taken in the run)
+
+- **Prices are not raised: the farm gets new things to pay for.** The kitchen lane (six stations bought one by one,
+  400 to 3,500 coins at levels 16 to 28: 4 to 25 minutes of that level's income) and its chain (lemons into juice
+  into vinegar into pickles; yeast into the oven's bread; egg salad into the sandwich). A station later than the
+  first five machines is bought, never given: an old save gets none of them. A new station is a row
+  (`.claude/rules/farm.md`, *Animals and machines*).
+- **Vehicles are on Rapier's own raycast vehicle, stepped once a physics step** (`src/drive/vehicle.ts`), not on
+  `ecctrl`'s vehicle: its impulses are given once a frame, so a slow phone drove slower (2.4 m/s after 4 s at 15
+  frames a second, no movement at 5, 12.9 m/s told every step). A drone later is a model of its own for the same
+  reason.
+- **The track is a third map where you only drive**, opened at level 5; a save keeps it as the farm. The race is a
+  time trial of two laps against three medal times set from the scripted driver (84, 72 and 65 s); a medal pays once
+  (coins `sized` from the next level's, building materials, XP), and a finish after that a little, three times a day:
+  a race is for the medal, never a way to farm coins.
+- **The tractor is driven only for special orders** (level 8): one comes to the board every 20 minutes of the farm's
+  time (one waiting and one banked, so a night away brings two), pays three times an order's pay and a tip that falls
+  from the whole pay at 50 s to nothing at 90 s; three knocks lose the load (the goods go back, nothing is paid). The
+  garage (a press on the tractor in its yard) sells a stronger engine and a tougher frame. The ordinary orders and
+  the tractor's own trips are as they were.
+- **Cut in the run:** the tyres ladder (it measured no difference), the ghost of the best lap, scenery round the
+  track, the kitchen lane's nine later recipes and two goals (`ISSUES.md` B5), the drone (a plan only).
+
