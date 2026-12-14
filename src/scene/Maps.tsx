@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
+import { BallCollider } from '@react-three/rapier'
 import { Car } from '../farm/car/Car'
 import { Garden } from '../farm/Garden'
 import { FarmGround } from '../farm/Ground'
@@ -8,6 +9,7 @@ import { Mailbox } from '../farm/Mailbox'
 import { driveTo, farm, type Place } from '../farm/state'
 import { debugSet } from '../lib/debug'
 import { spaceHere } from '../lib/world'
+import { WORLD_ANCHORS } from '../data/maps'
 import { useHome } from '../store'
 import { House } from './House'
 import { LightShafts } from './LightShafts'
@@ -149,20 +151,34 @@ export function Maps() {
       space: spaceHere,
     })
   }, [])
-  if (map === null) return null
-  if (map === 'track')
-    return (
-      <Suspense key="track" fallback={null}>
-        <TrackMap />
-      </Suspense>
-    )
-  return map === 'home' ? (
-    <Suspense key="home" fallback={null}>
-      <HomeMap />
-    </Suspense>
-  ) : (
-    <Suspense key="farm" fallback={null}>
-      <FarmMap />
-    </Suspense>
+  return (
+    <>
+      {/* (beside the maps, never one of them: they stay while a map goes and the next comes) */}
+      <WorldAnchors />
+      {map === null ? null : map === 'track' ? (
+        <Suspense key="track" fallback={null}>
+          <TrackMap />
+        </Suspense>
+      ) : map === 'home' ? (
+        <Suspense key="home" fallback={null}>
+          <HomeMap />
+        </Suspense>
+      ) : (
+        <Suspense key="farm" fallback={null}>
+          <FarmMap />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+/** What the physics world always holds, whatever map is in (src/data/maps.ts, `WORLD_ANCHORS`: why). */
+function WorldAnchors() {
+  return (
+    <>
+      {WORLD_ANCHORS.map((a, i) => (
+        <BallCollider key={i} args={[a.radius]} position={a.at} sensor />
+      ))}
+    </>
   )
 }
