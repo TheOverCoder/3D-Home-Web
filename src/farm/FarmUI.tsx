@@ -11,6 +11,9 @@ import { ManagerPanel, MarketBuyPanel, MarketPanel, MarketPlacePanel } from './M
 import { ContractorPanel } from './ContractorPanel'
 import { EstatePanel, HouseBuyPanel } from './EstatePanel'
 import { CarPanel } from './car/CarPanel'
+import { RunHud } from './drive/RunHud'
+import { DriveCard, DriveResultCard } from './drive/DriveCard'
+import { GaragePanel } from './drive/GaragePanel'
 import { DealerPanel } from './car/DealerPanel'
 import { LadderCard } from './Ladder'
 import { ShopPanel } from './shop/ShopPanel'
@@ -65,12 +68,17 @@ export function FarmUI() {
   const panel = useHome((s) => s.panel)
   const editing = useHome((s) => s.editing)
   const decorating = useHome((s) => s.decorating)
+  const onTrack = useHome((s) => s.map === 'track' && s.mapReady)
   if (phase !== 'playing') return null
   return (
     // every good's picture in these panels says where it is made, and its way there (src/ui/GoodPic.tsx)
     <GoodWaysContext.Provider value={GAME_WAYS}>
       <PanelGuard name="dashboard" layer>
         {(outdoors || panel || editing) && <TopDash />}
+      </PanelGuard>
+      {/* on the track: the run's chip (its clock, Leave) */}
+      <PanelGuard name={onTrack ? 'run' : ''} layer>
+        {onTrack && <RunHud />}
       </PanelGuard>
       <PanelGuard name={editing ? 'edit' : ''} close={leaveEdit}>
         <EditPanel />
@@ -102,6 +110,9 @@ export function FarmUI() {
         {panel?.kind === 'contractor' && <ContractorPanel />}
         {panel?.kind === 'car' && <CarPanel />}
         {panel?.kind === 'dealer' && <DealerPanel />}
+        {panel?.kind === 'garage' && <GaragePanel />}
+        {panel?.kind === 'drive' && <DriveCard what={panel.what} />}
+        {panel?.kind === 'drive-result' && <DriveResultCard key={`result-${opening(panel)}`} result={panel.result} />}
         {panel?.kind === 'estate' && <EstatePanel />}
         {panel?.kind === 'house-buy' && <HouseBuyPanel />}
         {panel?.kind === 'ladder' && <LadderCard id={panel.id} />}

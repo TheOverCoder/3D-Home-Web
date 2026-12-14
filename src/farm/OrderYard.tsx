@@ -14,7 +14,7 @@ import { useHome } from '../store'
 import { GARDEN } from '../data/layout'
 import { OFFICE, OFFICE_SCREEN, OFFICE_STAND, TRACTOR } from './data'
 import { isComplete } from './orders'
-import { farm, gateX, useFarm } from './state'
+import { farm, gateX, specialOpen, useFarm } from './state'
 import { CRATE_SECONDS, tractorPose } from './tractorRoute'
 import { crowdGuests } from './Visitors'
 
@@ -297,6 +297,21 @@ function TheTractor() {
         if (near > 0.12) farmSound('chug', pan, near)
       }
     }
+  })
+
+  // the garage: the tractor itself, pressed where it stands at home — its panel makes it faster and stronger for the
+  // special orders you deliver yourself (src/farm/drive/GaragePanel.tsx), from the level those open at. No model of its
+  // own: nothing more is drawn in the yard. While the tractor is out there is nothing here to press.
+  const openPanel = useHome((s) => s.openPanel)
+  useInteractable({
+    id: 'farm-garage',
+    position: [TRACTOR.park, 1.0, TRACTOR.z],
+    box: { x: TRACTOR_SHAPE.body.half[2], z: TRACTOR_SHAPE.body.half[0] },
+    radius: 1.3,
+    label: 'Garage',
+    icon: { verb: 'shop', art: 'tractor', word: 'Garage' },
+    enabled: () => specialOpen() && farm.dispatch.trip < 0,
+    run: () => openPanel({ kind: 'garage' }),
   })
 
   const { half, y, z } = TRACTOR_SHAPE.body

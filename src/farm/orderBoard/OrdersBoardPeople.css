@@ -5,3 +5,18 @@
 .ob-root .ob-sender b { font: 600 1.125rem/1.1 var(--font-display); color: var(--carve); text-shadow: 0 0.0625rem 0 rgba(255, 244, 220, 0.75), 0 -0.0625rem 0 rgba(60, 30, 10, 0.3); }
 .ob-root .ob-pin { width: 1.875rem; height: 1.875rem; margin-inline-start: auto; transform: rotate(10deg); }
 .ob-root .ob-plank.ob-pinned { box-shadow: 0 0.1875rem 0 var(--plank-lip), 0 0.4375rem 0.75rem rgba(0, 0, 0, 0.3), 0 0 0 0.1875rem var(--sun); }
+/* the special order (src/farm/special.ts): its plank ringed in leaf green, a tractor at its head with the tip it can
+   earn; the wait for the next, and the level it opens at, on the dashed place the board's waits have */
+.ob-root .ob-plank.ob-special { box-shadow: 0 0.1875rem 0 var(--plank-lip), 0 0.4375rem 0.75rem rgba(0, 0, 0, 0.3), 0 0 0 0.1875rem var(--leaf); }
+.ob-root .ob-special-pic { width: 1.875rem; height: 1.875rem; flex: none; }
+/* (its head never gives way to the goods under it; on a plank too narrow for both, the tip's chip goes under the name) */
+.ob-root .ob-special .ob-sender { flex: none; flex-wrap: wrap; row-gap: 0.25rem; padding-bottom: 0.125rem; }
+.ob-root .ob-special .ob-sender b { white-space: nowrap; }
+.ob-root .ob-tip { margin-inline-start: auto; white-space: nowrap; }
+/* (the board sideways: three planks to a row, a plank the width of the name — the tip is said on the drive's own card) */
+.ob-right .ob-special .ob-sender { min-height: 0; padding-inline: 0.5rem 0.25rem; }
+.ob-right .ob-special-pic { width: 1.5rem; height: 1.5rem; }
+.ob-right .ob-tip { display: none; }
+.ob-root .ob-special-wait { border-color: color-mix(in srgb, var(--leaf) 70%, transparent); }
+.ob-root .ob-special-wait .lock-tag { margin-inline-start: auto; }
+.ob-root .ob-drive svg { width: 1.375rem; height: 1.375rem; }

@@ -101,10 +101,10 @@ export function drawLucky(): ProduceId[] | null {
   if (!goods.length) return null
   const times = EVENTS.lucky.times
   for (const v of inLine()) if (goods.includes(v.want)) v.offer = Math.min(MOST_OFFER, Math.round(v.offer * times))
-  // (each order's share in the prices before the draw)
-  for (const slot of farm.orders) {
-    if (!('order' in slot)) continue
-    const o = slot.order
+  // (each order's share in the prices before the draw; the special order's as the board's)
+  const open = farm.orders.flatMap((slot) => ('order' in slot ? [slot.order] : []))
+  if (farm.special.order) open.push(farm.special.order)
+  for (const o of open) {
     const all = o.lines.reduce((n, l) => n + priceOf(l.good) * l.want, 0)
     const drawn = o.lines.reduce((n, l) => n + (goods.includes(l.good) ? priceOf(l.good) * l.want : 0), 0)
     if (drawn > 0 && all > 0) o.coins = Math.min(MOST_PAY, Math.round(o.coins * (1 + (drawn / all) * (times - 1))))

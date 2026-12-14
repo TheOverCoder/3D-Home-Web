@@ -90,11 +90,12 @@ export function upgradeStore(id: StoreId) {
 // bigger): it pays MAKE_ROOM.pct of the fair price, the worst price on the farm, and gives no XP. Nothing is lost for
 // being away, and the first press of a morning is never a refusal.
 
-/** How many of a good the line at the gate and the orders on the board still want. */
+/** How many of a good the line at the gate and the orders on the board (the special one too) still want. */
 function wanted(good: ProduceId): number {
   let n = 0
   for (const v of farm.visitors) if (v.phase !== 'leaving' && v.want === good) n += v.qty
   for (const slot of farm.orders) if ('order' in slot) for (const l of slot.order.lines) if (l.good === good) n += l.want - l.have
+  for (const l of farm.special.order?.lines ?? []) if (l.good === good) n += l.want - l.have
   return n
 }
 

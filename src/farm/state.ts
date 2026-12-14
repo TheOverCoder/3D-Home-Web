@@ -43,6 +43,7 @@ export * from './state/album'
 export * from './state/seasonRoad'
 export * from './state/charm'
 export * from './state/car'
+export * from './state/special'
 
 /**
  * The farm as the page opens, once: the switches as the page has them (the week's events, the levels' locks, the first

@@ -6,7 +6,7 @@ import { create } from 'zustand'
 
 export interface FilmShowing {
   /** where the drive goes */
-  to: 'farm' | 'home'
+  to: 'farm' | 'home' | 'track'
   /** less motion: one still, no bars sliding in */
   still: boolean
 }

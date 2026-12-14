@@ -41,7 +41,7 @@ const MOOD_EVERY = 500
  *  or on a market day). */
 function moodNow(s: ReturnType<typeof useHome.getState>): MusicMood {
   const at = playerState.position
-  const walkIn = s.map !== 'home' && s.outdoors ? insideWalkIn(at.x, at.z) : null
+  const walkIn = s.map === 'farm' && s.outdoors ? insideWalkIn(at.x, at.z) : null
   return {
     phase: dayNow().phase,
     indoors: !s.outdoors || walkIn !== null,
@@ -145,12 +145,12 @@ export function SoundDirector() {
       }
       if (s.screen !== p.screen) screenSound(!!s.screen)
       if (s.room !== p.room) setRoomTone(s.room)
-      if (s.map !== p.map) hearWalkIns(s.map !== 'home')
+      if (s.map !== p.map) hearWalkIns(s.map === 'farm')
       if (s.outdoors !== p.outdoors) setOutdoors(s.outdoors)
       if (!!s.screen !== !!p.screen || s.settingsOpen !== p.settingsOpen) duckAmbient(!!s.screen || s.settingsOpen)
     })
     setRoomTone(useHome.getState().room)
-    hearWalkIns(useHome.getState().map !== 'home')
+    hearWalkIns(useHome.getState().map === 'farm')
 
     return () => {
       unsubSettings()

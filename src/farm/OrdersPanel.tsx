@@ -4,8 +4,10 @@ import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import type { OfficeUpgradeId } from './data'
 import { OrdersBoard } from './orderBoard/OrdersBoard'
-import { officeRows, requestOf, type OrdersActions, type OrdersView } from './orderBoard/view'
-import { buyOffice, declineOrder, farm, fillOrder, fillRequest, orderWaitSeconds, sendOrder, sendRequest, useFarm } from './state'
+import { SPECIAL_KEY, officeRows, requestOf, specialPlank, type OrdersActions, type OrdersView } from './orderBoard/view'
+import { buyOffice, declineOrder, declineSpecial, farm, fillOrder, fillRequest, fillSpecial, orderWaitSeconds, sendOrder, sendRequest, specialNow, useFarm } from './state'
+import { DRIVE_OPENS, SPECIAL } from './special'
+import { toTrack } from '../drive/session'
 
 // The order board on the office's computer (the action button at the office opens it): the designed board
 // (./orderBoard/OrdersBoard.tsx, which draws an OrdersView and calls OrdersActions) fed with the farm's, with the game's
@@ -34,12 +36,14 @@ export const ordersView = (): OrdersView => ({
   coins: farm.coins,
   // a chapter's request, pinned above the places (src/farm/people)
   requests: farm.requests.map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l })) })),
+  // the special order, which you deliver yourself (src/farm/special.ts)
+  special: specialPlank(specialNow(), DRIVE_OPENS.special, SPECIAL.every),
 })
 
 /** The farm's order actions, each with its sound when it did something. */
 const actions: OrdersActions = {
   put: (k) => {
-    const n = k < 0 ? fillRequest(requestOf(k)) : fillOrder(k)
+    const n = k === SPECIAL_KEY ? fillSpecial() : k < 0 ? fillRequest(requestOf(k)) : fillOrder(k)
     if (n) {
       uiClick()
       farmSound('crate')
@@ -47,11 +51,18 @@ const actions: OrdersActions = {
     return n
   },
   send: (k) => {
+    // the special order is not sent: you drive it (the tractor to the track, the board away)
+    if (k === SPECIAL_KEY) {
+      if (specialNow().drive !== 'go' || !toTrack('delivery')) return false
+      uiClick()
+      useHome.getState().closePanel()
+      return true
+    }
     const ok = k < 0 ? sendRequest(requestOf(k)) : sendOrder(k)
     if (ok) playGesture('interact')
     return ok
   },
-  decline: (k) => declineOrder(k),
+  decline: (k) => (k === SPECIAL_KEY ? declineSpecial() : declineOrder(k)),
   buy: (id) => {
     const ok = buyOffice(id)
     if (ok) {

@@ -156,7 +156,7 @@ function alsoChanges(part: string): RegExp | null {
   if (herd) return new RegExp(`^producers\\.${herd[1]}\\.(stock|timer)$`)
   if (part === 'queueLevel' || part === 'nextVisitorIn') return /^queue$/
   if (part === 'paceLevel') return /^nextVisitorIn$/
-  if (part === 'time') return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger)$/
+  if (part === 'time') return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger|special)$/
   if (part === 'home.pieces') return /^home\.(stored|next)$/
   if (part === 'home.shell' || part.startsWith('home.shell.')) return /^home\.(pieces|stored|next)$/
   // the farm's year is read against its days played (src/farm/season.ts, sanitizeSeason), and its season road against

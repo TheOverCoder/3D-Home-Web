@@ -32,7 +32,7 @@ export function Curtain() {
             <i />
             <i />
           </div>
-          <button className="btn soft small drive-film-skip" onClick={skipFilm} aria-label={`Skip the drive to ${film.to === 'home' ? 'the house' : 'the farm'}`}>
+          <button className="btn soft small drive-film-skip" onClick={skipFilm} aria-label={`Skip the drive to ${{ home: 'the house', farm: 'the farm', track: 'the track' }[film.to]}`}>
             <SkipForward weight="fill" />
             Skip
           </button>

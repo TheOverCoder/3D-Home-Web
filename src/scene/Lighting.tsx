@@ -26,7 +26,7 @@ import { moodAt, phaseDef } from '../farm/day'
 import { DAY } from '../farm/data'
 import { dayIsFrozen, farm, seasonNow, weatherNow } from '../farm/state'
 import { setSculptSeason, setSculptShelters } from '../lib/sculpt/material'
-import { mapNow, shelters } from '../lib/world'
+import { hazeShare, mapNow, shelters } from '../lib/world'
 import { CLEAR_FOG, lookOf, moodWith } from './weatherLook'
 
 const SUN_DIR = SUN
@@ -342,7 +342,8 @@ function DayLight({ sun, hemi, sky }: { sun: { current: DirectionalLight | null 
     if (fog) {
       tint(fog.color, base.fog, m.warm, TINT.haze).multiplyScalar(m.sky)
       // the weather's own fog over the player's haze (with the haze on, as it starts, a morning's fog still shows)
-      fog.density = (useSettings.getState().haze ? HAZE : CLEAR_FOG) + (look.fog - CLEAR_FOG)
+      // (thinner on a map many times the farm's size: src/lib/world.ts)
+      fog.density = ((useSettings.getState().haze ? HAZE : CLEAR_FOG) + (look.fog - CLEAR_FOG)) * hazeShare()
     }
     const bg = scene.background as Color | null
     if (bg?.isColor) tint(bg, base.background, m.warm, TINT.haze).multiplyScalar(m.sky)

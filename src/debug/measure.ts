@@ -147,7 +147,7 @@ export function createMeter(gl: WebGLRenderer, scene: Scene, camera: Camera): Me
       canvas: `${ctx.drawingBufferWidth}×${ctx.drawingBufferHeight} @ ${gl.getPixelRatio().toFixed(2)}`,
       tier: `${s.quality}${s.qualityAuto ? ' (auto)' : ''} · shadow ${sunMap(s.quality)}`,
       view: s.decorating ? 'decorate' : s.editing ? 'edit' : s.view,
-      place: `${mapNow() === 'home' ? 'the house' : 'the farm'}: ${room ?? 'outdoors'} (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`,
+      place: `${mapNow() === 'home' ? 'the house' : mapNow() === 'track' ? 'the track' : 'the farm'}: ${room ?? 'outdoors'} (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`,
       content: `farm ${currentSlot()} · ${farm.home.pieces.length} pieces · animals ${animals || 0} · line ${inLine().length}`,
       battery: battery ? `${Math.round(battery.level * 100)}%${battery.charging ? ' charging' : ''}` : 'n/a',
     }

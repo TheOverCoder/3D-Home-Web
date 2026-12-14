@@ -6,6 +6,7 @@ import { growProducer } from './producers'
 import { growMachine } from './machines'
 import { walkLine } from './buyers'
 import { growDispatch, growOrders } from './orders'
+import { growSpecial } from './special'
 import { runDay } from './day'
 import { runShop, shelvesEmpty } from './market'
 import { stepsOn } from './steps'
@@ -44,6 +45,7 @@ export function grow(dt: number): number {
   for (const id of MACHINE_IDS) growMachine(id, dt * machines)
   growOrders(dt)
   growDispatch(dt)
+  growSpecial(dt)
   return rained
 }
 
@@ -57,6 +59,7 @@ function neverStuck() {
     SELLABLE.every((id) => farm.inv[id] === 0) &&
     MACHINE_IDS.every((id) => farm.machines[id].jobs.length === 0) &&
     farm.orders.every((slot) => !('order' in slot) || slot.order.lines.every((l) => !l.have)) &&
+    !farm.special.order?.lines.some((l) => l.have) &&
     // goods on the shelves are the farm's too (they sell, or come back), and coins in the till are coins
     shelvesEmpty() &&
     !(farm.market.till.coins > 0)

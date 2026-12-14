@@ -3,6 +3,7 @@ import { useThree, type RootState } from '@react-three/fiber'
 import { AgXToneMapping, Vector2, type WebGLRenderer } from 'three'
 import { clockFace, hourOf, moodAt, phaseDef, phaseOf } from '../farm/day'
 import { farm } from '../farm/state'
+import { PLACE_NAMES } from '../data/maps'
 import { debugSet } from '../lib/debug'
 import { envIntensity } from '../scene/Lighting'
 import { setDriveFilm } from '../scene/travel'
@@ -87,11 +88,11 @@ async function play(trip: Trip, r3f: () => RootState): Promise<void> {
   const fonts = document.fonts
   const [clockArt, toArt] = await Promise.all([
     picture(art(phaseDef(phase).art)),
-    picture(art(trip.to === 'home' ? 'house' : 'sheaf-of-rice')),
+    picture(art(trip.to === 'home' ? 'house' : trip.to === 'track' ? 'automobile' : 'sheaf-of-rice')),
     fonts?.load('800 64px "Nunito Variable"').catch(() => null),
     fonts?.load('600 64px "Fredoka Variable"').catch(() => null),
   ])
-  set.label({ clock, clockArt, to: trip.to === 'home' ? 'The house' : 'The farm', toArt })
+  set.label({ clock, clockArt, to: PLACE_NAMES[trip.to], toArt })
   set.light({ ...mood, night }, scene.environment, envIntensity())
 
   // the game's frames held from here (the screen is dark already); the film's shaders compiled before its first frame

@@ -30,6 +30,7 @@ export const REWARD_KINDS = {
   stop: { family: 'gift' }, // a stop on the season road
   letter: { family: 'gift' },
   chapter: { family: 'gift' },
+  race: { family: 'gift' }, // a medal's prize, a race's small one (src/farm/state/special.ts)
   // a garment given: by an album page, or with a level
   page: { family: 'garment', least: 'big' },
   garment: { family: 'garment', least: 'big' },

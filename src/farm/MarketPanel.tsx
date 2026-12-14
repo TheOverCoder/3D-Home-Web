@@ -29,10 +29,11 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 /** A chance as a whole percent. */
 const percent = (p: number) => `${Math.round(p * 100)}%`
 
-/** How many of a good the open orders still want (what is not in yet). */
+/** How many of a good the open orders (the special one too) still want (what is not in yet). */
 function ordersWant(good: ProduceId) {
   let n = 0
   for (let k = 0; k < farm.orders.length; k++) for (const l of orderAt(k)?.lines ?? []) if (l.good === good) n += Math.max(0, l.want - l.have)
+  for (const l of farm.special.order?.lines ?? []) if (l.good === good) n += Math.max(0, l.want - l.have)
   return n
 }
 

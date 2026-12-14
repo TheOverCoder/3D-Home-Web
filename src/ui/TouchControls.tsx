@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { m } from 'motion/react'
 import { VirtualButton, useJoystickStore } from 'ecctrl/input'
+import { useSeat } from '../drive/seat'
 import { PICKUPS } from '../data/layout'
 import { uiClick } from '../audio/sound'
 import { farm, shows, stepsBusy, useFarm } from '../farm/state'
@@ -304,6 +305,18 @@ function LookHint() {
   )
 }
 
+/** A dark glass button's face (jump; in the driver's seat the brake and back-on-the-road). */
+const CAP: CSSProperties = {
+  background: 'rgba(12, 15, 21, 0.5)',
+  border: '1.5px solid rgba(255, 255, 255, 0.5)',
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+  color: '#fff',
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  fontFamily: "'Fredoka Variable', ui-rounded, system-ui, sans-serif",
+  fontWeight: 600,
+}
+
 /**
  * On-screen stick, its buttons, the jump button and the action buttons — only on touch devices; the player reads the
  * stick and jump stores each frame. The big round button does what is in front of you or, when you look at nothing,
@@ -315,6 +328,9 @@ export function TouchControls() {
   const actions = useHome((s) => s.actions)
   const carrying = useHome((s) => s.carrying)
   const asking = useHome((s) => s.confirm !== null)
+  // in the driver's seat (src/drive/seat.ts): the stick steers and is the pedal, the big button is the brake, and the
+  // small one puts you back on the road
+  const seated = useSeat((s) => s.on)
   const [size, setSize] = useState(measure)
   // the controls taught in context, once on this device (src/settings.ts, learnt): after a new farm's first step (the
   // first thing taught is the farmer's tap, which walks you), the stick until it has walked, then the drag to look; the
@@ -370,32 +386,29 @@ export function TouchControls() {
 
   return (
     <>
-      <Stick size={size} teach={teach && !learnt.stick} />
-      {tools && <StickTools size={size} />}
-      {teach && learnt.stick && !learnt.look && <LookHint />}
+      <Stick size={size} teach={teach && !learnt.stick && !seated} />
+      {tools && !seated && <StickTools size={size} />}
+      {teach && learnt.stick && !learnt.look && !seated && <LookHint />}
+      {seated && (
+        <VirtualButton
+          id="brake"
+          label="BRAKE"
+          buttonWrapperStyle={{ ...edge(PAD, PAD), width: size.main, height: size.main, background: 'transparent' }}
+          buttonCapStyle={{ ...CAP, width: size.main - 10, height: size.main - 10, fontSize: 15 }}
+        />
+      )}
       <VirtualButton
         id="jump"
-        label="JUMP"
+        label={seated ? 'ROAD' : 'JUMP'}
         buttonWrapperStyle={{
           ...edge(jumpAt.right, jumpAt.bottom),
           width: size.sat + 14,
           height: size.sat + 14,
           background: 'transparent',
         }}
-        buttonCapStyle={{
-          width: size.sat,
-          height: size.sat,
-          background: 'rgba(12, 15, 21, 0.5)',
-          border: '1.5px solid rgba(255, 255, 255, 0.5)',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
-          color: '#fff',
-          fontSize: 11,
-          letterSpacing: '0.1em',
-          fontFamily: "'Fredoka Variable', ui-rounded, system-ui, sans-serif",
-          fontWeight: 600,
-        }}
+        buttonCapStyle={{ ...CAP, width: size.sat, height: size.sat }}
       />
-      {first && <ActionButton key="main" action={first} main size={size.main} at={{ right: PAD, bottom: PAD }} />}
+      {first && !seated && <ActionButton key="main" action={first} main size={size.main} at={{ right: PAD, bottom: PAD }} />}
       {/* while a machine asks (its card sits over the button), only the button itself, which closes the card */}
       {!asking && actions.slice(1, 3).map((a, i) => <ActionButton key={others[i]} action={a} size={size.sat} at={place(size, others[i], size.sat)} />)}
     </>
