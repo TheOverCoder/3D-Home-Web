@@ -1,0 +1,220 @@
+import type { Object3D } from 'three'
+import type { MachineId } from '../farm/data'
+import { Shape, ellipsoid, lathe, merge, noise3, rgb, type V3 } from '../lib/sculpt'
+import { grain, mix, type Structure } from './structures'
+
+// The stations of the kitchen lane (the salad bar and what follows it): a station is a small bench under a striped
+// awning with what it works on set out on it, light enough that six of them stand in one view of the farm (the budget:
+// tests/e2e/05; their weights are held in ./stations.test.ts).
+//
+// A station is one row of STATIONS: what stands still (`still`: a `frame` that casts into the sun's map and the
+// `things` on it, which stand in the awning's shade and cast nothing), one part that moves while it works (`mover`,
+// built round its own `pivot` and moved by `move` with the work level, 0 to 1), and its solid body. The scene draws
+// every row the same way (src/farm/Station.tsx); a new station is its row here beside its row in MACHINES
+// (src/farm/data.ts), built from the pieces below: `bench`, `awning`, `board` and the round things of the kit.
+//
+// A station stands in its own frame: the ground under its middle at the origin, its front (where you stand) at +z.
+
+/** The machines drawn as stations: every machine but the five with a model of their own (src/farm/Workshop.tsx). */
+export type StationId = Exclude<MachineId, 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle'>
+
+export type StationPart = 'frame' | 'things'
+
+export interface StationLook {
+  /** what stands still, in the station's frame */
+  still: () => Structure<StationPart>
+  /** where its moving part turns, in the station's frame */
+  pivot: V3
+  /** the moving part, built round its pivot (the origin) */
+  mover: () => Shape
+  /** moves it: `k` how hard the station works (0 still … 1), `t` the seconds it has worked */
+  move: (part: Object3D, k: number, t: number) => void
+  /** its solid parts: boxes by half-size and middle, in its frame */
+  body: { half: V3; at: V3 }[]
+}
+
+type Paint = V3 | ((x: number, y: number, z: number) => V3)
+const colourAt = (paint: Paint, p: V3) => (typeof paint === 'function' ? paint(p[0], p[1], p[2]) : paint)
+
+/** A flat face of four corners, anticlockwise seen from outside, with corners of its own (its edges stay crisp). */
+function face(s: Shape, a: V3, b: V3, c: V3, d: V3, paint: Paint) {
+  const [i, j, k, l] = [a, b, c, d].map((p) => s.vertex(p[0], p[1], p[2], colourAt(paint, p), 0))
+  s.tri(i, j, k)
+  s.tri(i, k, l)
+}
+
+/** A board: a box with crisp edges round (x, y, z), by half-sizes. Twelve triangles: what a station is built from. */
+export function board(x: number, y: number, z: number, hx: number, hy: number, hz: number, paint: Paint): Shape {
+  const s = new Shape()
+  const at = (sx: number, sy: number, sz: number): V3 => [x + sx * hx, y + sy * hy, z + sz * hz]
+  // the four corners round the bottom and round the top, the same way round
+  const ring = (sy: number) => [at(-1, sy, -1), at(1, sy, -1), at(1, sy, 1), at(-1, sy, 1)]
+  const b = ring(-1)
+  const t = ring(1)
+  face(s, t[0], t[3], t[2], t[1], paint)
+  face(s, b[0], b[1], b[2], b[3], paint)
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    face(s, b[i], t[i], t[j], b[j], paint)
+  }
+  return s
+}
+
+/** An awning: a thin cloth roof `half` wide each way along x, from `back` down to `front` (each [z, y] of its
+ *  underside), in stripes of two colours. One closed piece, each stripe with corners of its own. */
+export function awning(half: number, back: [number, number], front: [number, number], stripes: number, a: V3, b: V3): Shape {
+  const s = new Shape()
+  const thick = 0.025
+  for (let i = 0; i < stripes; i++) {
+    const x0 = -half + (2 * half * i) / stripes
+    const x1 = -half + (2 * half * (i + 1)) / stripes
+    const c = i % 2 ? b : a
+    const p = (x: number, end: [number, number], up: number): V3 => [x, end[1] + up * thick, end[0]]
+    face(s, p(x0, back, 1), p(x0, front, 1), p(x1, front, 1), p(x1, back, 1), c)
+    face(s, p(x0, back, 0), p(x1, back, 0), p(x1, front, 0), p(x0, front, 0), c)
+    face(s, p(x0, back, 0), p(x0, back, 1), p(x1, back, 1), p(x1, back, 0), c)
+    face(s, p(x1, front, 0), p(x1, front, 1), p(x0, front, 1), p(x0, front, 0), c)
+    if (i === 0) face(s, p(x0, front, 0), p(x0, front, 1), p(x0, back, 1), p(x0, back, 0), c)
+    if (i === stripes - 1) face(s, p(x1, back, 0), p(x1, back, 1), p(x1, front, 1), p(x1, front, 0), c)
+  }
+  return s
+}
+
+/** The bench every station is built on: where its top is, how far it reaches, and where its awning hangs. */
+export const BENCH = { top: 0.885, half: 0.8, deep: 0.34, z: -0.05, post: -0.42, roof: { half: 0.9, back: [-0.58, 2.0], front: [0.52, 1.72] } } as const
+
+const CREAM = rgb(0xf1e9d8)
+
+/** A station's frame: a bench (a top on two end panels, a shelf between them), two posts behind it and the striped
+ *  awning they hold over it. Its top is at BENCH.top; 116 triangles. */
+export function bench(stripe: V3, seed: number): Shape {
+  const { top, half, deep, z, post, roof } = BENCH
+  const under = top - 0.05
+  // where the awning's underside is over the posts: they end inside its cloth
+  const [bz, by] = roof.back
+  const [fz, fy] = roof.front
+  const over = by + ((post - bz) / (fz - bz)) * (fy - by)
+  return merge(
+    board(0, top - 0.025, z, half, 0.025, deep, grain(0, seed)),
+    ...[-1, 1].map((sx) => board(sx * (half - 0.08), under / 2, z, 0.03, under / 2, deep - 0.04, grain(1, seed + 1))),
+    board(0, 0.3, z, half - 0.11, 0.02, deep - 0.06, grain(0, seed + 2)),
+    ...[-1, 1].map((sx) => board(sx * (half - 0.04), (over + 0.015) / 2, post, 0.03, (over + 0.015) / 2, 0.03, grain(1, seed + 3))),
+    awning(roof.half, [bz, by], [fz, fy], 5, stripe, CREAM),
+  )
+}
+
+/** The bench's solid body (you stand in front of it; the posts are inside it). */
+const BENCH_BODY: StationLook['body'] = [{ half: [BENCH.half, BENCH.top / 2, BENCH.deep + 0.06], at: [0, BENCH.top / 2, BENCH.z - 0.04] }]
+
+const still = (frame: Shape, things: Shape): Structure<StationPart> => ({
+  frame: { shape: frame, material: { roughness: 0.85 } },
+  // (what is set out on the bench stands in the awning's shade: it casts nothing of its own)
+  things: { shape: things, material: { roughness: 0.55 }, castShadow: false },
+})
+
+/** A round thing on the bench: a profile [radius, height over the bench's top] turned round (x, z). */
+const turned = (x: number, z: number, profile: [number, number][], seg: number, paint: (y: number, r: number) => V3) =>
+  lathe(
+    profile.map(([r, y]): [number, number] => [r, BENCH.top + y]),
+    { seg, steps: 1 },
+  )
+    .paint((px, py, pz) => paint(py - BENCH.top, Math.hypot(px, pz)), 0)
+    .place([x, 0, z])
+
+/** A small round thing lying on the bench (an egg, a tomato, a lemon): `r` across, `h` half its height, at (x, z), its
+ *  lowest point pressed two millimetres into what it lies on, `up` over the bench's top. */
+function lying(x: number, z: number, r: number, h: number, up: number, colour: V3, seg = 6): Shape {
+  const s = ellipsoid(r, h, r, seg, 3).paint(() => colour, 0)
+  let low = Infinity
+  for (let k = 1; k < s.p.length; k += 3) low = Math.min(low, s.p[k])
+  return s.place([x, BENCH.top + up - 0.002 - low, z])
+}
+
+const BOWL = rgb(0xc99a62)
+const BOWL_DARK = rgb(0x9a6f42)
+const LEAF = rgb(0x5a9a3c)
+const LEAF_LIGHT = rgb(0x9fd06a)
+const TOMATO = rgb(0xe0402c)
+const EGG = rgb(0xf3e6cf)
+const WHITE = rgb(0xf4f1ea)
+
+// ───────────────────────────── the salad bar ─────────────────────────────
+
+/** Where the salad bar's big bowl stands on its bench, and how high its salad is heaped. */
+const SALAD_BOWL = { x: -0.32, z: -0.02, r: 0.2, heap: 0.17 } as const
+
+/** The salad bar: a wooden bowl heaped with salad, a small bowl of eggs, a head of lettuce and two tomatoes on a
+ *  chopping board, under a green awning. */
+function saladBar(): Structure<StationPart> {
+  const b = SALAD_BOWL
+  const salad = turned(
+    b.x,
+    b.z,
+    [
+      [0, 0],
+      [b.r * 0.5, 0],
+      [b.r, 0.13],
+      [b.r - 0.02, 0.13],
+      [b.r * 0.55, b.heap - 0.02],
+      [0, b.heap],
+    ],
+    10,
+    (y, r) => (y < 0.128 || r > b.r - 0.01 ? mix(BOWL, BOWL_DARK, 1 - y / 0.13) : LEAF),
+  ).paint((x, y, z) => (y > BENCH.top + 0.135 ? mix(LEAF, noise3(x * 40, y * 40, z * 40, 7) > 0.15 ? TOMATO : LEAF_LIGHT, 0.75 * Math.abs(noise3(x * 31, y * 31, z * 31, 3))) : null), 0)
+  const eggs = turned(
+    0.12,
+    0.08,
+    [
+      [0, 0],
+      [0.06, 0],
+      [0.115, 0.07],
+      [0.1, 0.07],
+      [0, 0.04],
+    ],
+    8,
+    () => WHITE,
+  )
+  return still(
+    bench(rgb(0x5c9a4a), 110),
+    merge(
+      salad,
+      eggs,
+      // three eggs in the small bowl, round its middle
+      ...[90, 210, 330].map((deg) => lying(0.12 + 0.036 * Math.cos((deg * Math.PI) / 180), 0.08 + 0.036 * Math.sin((deg * Math.PI) / 180), 0.03, 0.036, 0.047, EGG, 5)),
+      lying(-0.02, -0.2, 0.085, 0.07, 0, LEAF_LIGHT),
+      board(0.5, BENCH.top + 0.01, 0, 0.17, 0.01, 0.12, grain(0, 114)),
+      lying(0.44, -0.03, 0.05, 0.043, 0.02, TOMATO),
+      lying(0.57, 0.04, 0.05, 0.043, 0.02, TOMATO),
+    ),
+  )
+}
+
+/** The salad servers: a fork and a spoon standing crossed in the salad, tossing it while the bar works. */
+function saladServers(): Shape {
+  const arm = (sx: number) => board(0, 0.13, 0, 0.012, 0.15, 0.006, grain(1, 118)).place([sx * 0.02, 0, 0], [0, 0, -sx * 0.5])
+  return merge(arm(-1), arm(1))
+}
+
+// ───────────────────────────── the stations ─────────────────────────────
+
+export const STATIONS: Record<StationId, StationLook> = {
+  salads: {
+    still: saladBar,
+    pivot: [SALAD_BOWL.x, BENCH.top + SALAD_BOWL.heap - 0.07, SALAD_BOWL.z],
+    mover: saladServers,
+    // the servers rock from side to side and lift a little, tossing
+    move(part, k, t) {
+      part.rotation.z = Math.sin(t * 4.2) * 0.3 * k
+      part.rotation.x = Math.sin(t * 2.1) * 0.18 * k
+      part.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03 * k
+    },
+    body: BENCH_BODY,
+  },
+}
+export const STATION_IDS = Object.keys(STATIONS) as StationId[]
+
+/** A station whole, its moving part at rest in its place (for the gallery and the checks). */
+export function stationWhole(id: StationId): Structure<StationPart | 'mover'> {
+  const look = STATIONS[id]
+  return { ...look.still(), mover: { shape: look.mover().place(look.pivot), material: { roughness: 0.7 } } }
+}

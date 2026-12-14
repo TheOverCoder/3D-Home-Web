@@ -11,6 +11,7 @@ import type { CropId } from '../farm/data'
 import { Color, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { coopModel, lemonSpots, lemonTreeModel, mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts, troughModel } from './structures'
 import { MAIL_FLAG, mailboxModel, partGeometry } from './structures'
+import { STATION_IDS, stationWhole } from './stations'
 import { Parts } from '../lib/sculpt'
 import { GOODS, type GoodsId } from './goods'
 import { DESK_SCREEN, OFFICE_FLOOR, barnModel, crateModel, dairyWithDasher, kettleWithPaddle, deskModel, farmGateModel, officeModel, palletModel, siloModel } from './buildings'
@@ -673,17 +674,22 @@ export const GALLERY: GalleryEntry[] = [
   {
     id: 'machines',
     label: 'Machines',
-    name: "Update v1's machines: the dairy (its churn's dasher up), the jam kettle (its paddle in) and a beehive",
+    name: "Update v1's machines: the dairy (its churn's dasher up), the jam kettle (its paddle in), a beehive, and the kitchen lane's stations in a row, each with its moving part at rest",
     make() {
       const dairy = structureParts(dairyWithDasher(), 'dairy')
       const kettle = structureParts(kettleWithPaddle(), 'kettle')
       const hive = structureParts(decorModel('beehive'), 'beehive')
-      dairy.group.position.x = -1.3
-      kettle.group.position.x = 1.6
-      hive.group.position.set(1.4, 0, 1.4)
+      // the stations stand in a row to the right, a little over two metres each; the whole is put round the middle
+      const stations = STATION_IDS.map((id) => structureParts(stationWhole(id), id))
+      const row = 2.1 * stations.length
+      dairy.group.position.x = -1.3 - row / 2
+      kettle.group.position.x = 1.6 - row / 2
+      hive.group.position.set(1.4 - row / 2, 0, 1.4)
+      stations.forEach((s, k) => s.group.position.set(3.9 + 2.1 * k - row / 2, 0, 0.4))
+      const all = [dairy, kettle, hive, ...stations]
       const object = new Group()
-      object.add(dairy.group, kettle.group, hive.group)
-      return { object, width: 5.2, height: 2.6, triangles: () => dairy.triangles() + kettle.triangles() + hive.triangles(), update() {} }
+      object.add(...all.map((p) => p.group))
+      return { object, width: 5.2 + row, height: 2.6, triangles: () => all.reduce((n, p) => n + p.triangles(), 0), update() {} }
     },
   },
   {

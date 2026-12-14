@@ -119,8 +119,12 @@ const TABLE = {
   'recipe:oven:apple_pie': 14,
   'upgrade:north': 15,
   'recipe:oven:blueberry_muffins': 16,
+  // the kitchen lane's stations (MACHINES in src/farm/data.ts), each with its first dish: the salad bar
+  'machine:salads': 16,
+  'recipe:salads:egg_salad': 16,
   'herd:cows:4': 17,
   'recipe:oven:cherry_tart': 18,
+  'recipe:salads:garden_salad': 18,
   'recipe:loom:quilt': 19,
   'herd:sheep:5': 20,
   // the second wave (c8): the dairy and what it makes, the butter into bread

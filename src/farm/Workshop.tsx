@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, DoubleSide, SRGBColorSpace, type Group, type Mesh, type Sprite } from 'three'
 import { loadSolids, solidsReady } from '../lib/sculpt'
-import { castAsOne } from '../lib/sculpt/sun'
 import { DAIRY_CHURN, KETTLE, dairyDasher, dairyModel, kettleEmbers, kettleModel, kettlePaddle } from '../models/buildings'
+import { STATIONS, type StationId } from '../models/stations'
+import { castAsOne } from '../lib/sculpt/sun'
 import { mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts } from '../models/structures'
 import { B } from '../scene/Furnishings'
 import { MACHINE_IDS, type MachineId, type OvenId } from './data'
@@ -18,7 +19,8 @@ import { useMachine } from './useMachine'
 // it bakes; the cake waits on the table beside it). And in the
 // north yard, beside the sheep, a loom that weaves the fleeces into cloth (its shuttle flies while it works). What
 // each takes, makes and says is in MACHINES (src/farm/data.ts), and useMachine puts it on the action button; here
-// are their models and their moving parts.
+// are their models and their moving parts. The stations of the kitchen lane (the salad bar and what follows it) have
+// no component here: each is a row of STATIONS (src/models/stations.ts), drawn by <Station>.
 
 const WOOD = '#8a6440'
 const WOOD_DARK = '#5e4630'
@@ -437,9 +439,8 @@ const LOOM_BODY = [
   { half: [0.47, 0.26, 0.18], at: [0, 0.26, 0.92] },
 ] satisfies Box[]
 
-/** A building of update v1 that stands still, drawn with the kit (src/models/buildings.ts) and cast into the sun's map
- *  as one mesh (src/lib/sculpt/sun.ts, castAsOne: one draw there for every part of it), made with it and let go with
- *  it. */
+/** A model that stands still, drawn with the kit and cast into the sun's map as one mesh (src/lib/sculpt/sun.ts,
+ *  castAsOne: one draw there for every part of it that casts), made with it and let go with it. */
 function useStill<K extends string>(make: () => Parameters<typeof structureParts<K>>[0], name: string) {
   const parts = useMemo(() => structureParts(make(), name), [make, name])
   useEffect(() => {
@@ -450,6 +451,36 @@ function useStill<K extends string>(make: () => Parameters<typeof structureParts
     }
   }, [parts])
   return parts
+}
+
+/** A station where it stands: its bench and what is on it, its moving part at work while it has a job (drawn on its
+ *  own, casting nothing: what moves is kept out of the sun's map), and its body. */
+function Station({ id }: { id: StationId }) {
+  useFarm((s) => s.rev)
+  const look = STATIONS[id]
+  const work = useMachine(id, 2)
+  const model = useStill(look.still, id)
+  const mover = useMemo(() => structureParts({ mover: { shape: look.mover(), material: { roughness: 0.7 }, castShadow: false } }, `${id}-mover`), [id, look])
+  useEffect(() => () => mover.dispose(), [mover])
+  const worked = useRef(0)
+
+  useFrame((_, rawDt) => {
+    const k = work.current
+    if (k > 0.001) worked.current += Math.min(rawDt, 0.1)
+    look.move(mover.group, k, worked.current)
+  })
+
+  return (
+    <>
+      <Placed id={id}>
+        <primitive object={model.group} />
+        <group position={look.pivot}>
+          <primitive object={mover.group} />
+        </group>
+      </Placed>
+      <Body id={id} boxes={look.body} />
+    </>
+  )
 }
 
 /** The dairy (update v1): a whitewashed lean-to by the cows' pasture, open to the west; while it works the churn's
@@ -557,19 +588,20 @@ const KETTLE_BODY = [
   { half: [0.38, 0.4, 0.24], at: [KETTLE.table.x, 0.4, KETTLE.table.z] },
 ] satisfies Box[]
 
-/** The oven, the mill and the loom; and update v1's dairy and jam kettle: each once it is the farm's (bought in the edit
- *  mode's shop; every one where the game is tested: machineOwned). One not bought is not drawn, has no body and offers
- *  nothing, until it comes. */
+/** The machines with a component of their own; every other machine is a station, drawn from its row of STATIONS
+ *  (src/models/stations.ts) by <Station>. */
+const OWN: Partial<Record<MachineId, () => ReactNode>> = { oven: Oven, mill: Mill, loom: Loom, dairy: Dairy, kettle: Kettle }
+
+/** The farm's machines, each once it is the farm's (bought in the edit mode's shop; every one where the game is tested:
+ *  machineOwned). One not bought is not drawn, has no body and offers nothing, until it comes. */
 export function Workshop() {
   const owned = useFarm(() => MACHINE_IDS.filter(machineOwned).join(' '))
-  const has = (id: MachineId) => owned.split(' ').includes(id)
   return (
     <group name="farm-workshop">
-      {has('oven') && <Oven />}
-      {has('mill') && <Mill />}
-      {has('loom') && <Loom />}
-      {has('dairy') && <Dairy />}
-      {has('kettle') && <Kettle />}
+      {(owned ? (owned.split(' ') as MachineId[]) : []).map((id) => {
+        const Own = OWN[id]
+        return Own ? <Own key={id} /> : id in STATIONS ? <Station key={id} id={id as StationId} /> : null
+      })}
     </group>
   )
 }

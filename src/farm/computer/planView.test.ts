@@ -51,8 +51,10 @@ describe('a new farm, the events off', () => {
     const rest = v.jobs.slice(7)
     expect(rest.length).toBeGreaterThan(0)
     for (const r of rest) {
-      expect(r.perMinute, r.id).toBeLessThan(10)
-      expect(r.perPress, r.id).toBeGreaterThan(60)
+      // (the kitchen lane's stations have jobs of a few minutes too: by the same law, so less a press and more a minute)
+      const quick = r.seconds < 10 * 60
+      expect(r.perMinute, r.id).toBeLessThan(quick ? 20 : 10)
+      expect(r.perPress, r.id).toBeGreaterThan(quick ? 30 : 60)
       expect(r.perMinute, r.id).toBeCloseTo(r.perPress / (r.seconds / 60), 6)
     }
     expect(rest.map((r) => r.perMinute)).toEqual(rest.map((r) => r.perMinute).sort((a, b) => b - a))

@@ -226,9 +226,36 @@ function jamCrop(): { crop: CropId; per: number } | null {
   }
   return null
 }
+// The kitchen lane's stations (every machine after the first five: the salad bar and what follows it) are planned for,
+// each from the level it opens at, bought or still for sale, as a player who means to have it would: what its next job
+// takes is grown and kept back (from the shelves, and from the other machines' jobs), the machine that makes one of its
+// ingredients is asked for it, the barn is given room when it stands full of what it made, and it is bought as soon as
+// the coins run to it with work for it in store. Before the first of them opens (level 16) the player is as it was.
+const FIRST_FIVE = new Set<MachineId>(['mill', 'loom', 'oven', 'dairy', 'kettle'])
+const STATIONS = MACHINE_IDS.filter((id) => !FIRST_FIVE.has(id))
+/** The stations open at the farm's level, each with its recipes open there. */
+const stationJobs = () =>
+  STATIONS.filter((id) => isUnlocked(`machine:${id}`)).flatMap((id) =>
+    MACHINES[id].recipes.filter((r) => isUnlocked(recipeUnlock(id, r.id))).map((r) => ({ id, needs: r.needs as Partial<Record<ProduceId, number>> })),
+  )
+/** What a player keeps of a good for the stations' next jobs: one job's worth, the most any open recipe of theirs takes
+ *  (`but`: not counting that station's own, which may take it). */
+function stationKeeps(good: ProduceId, but?: MachineId): number {
+  let n = 0
+  for (const j of stationJobs()) if (j.id !== but) n = Math.max(n, j.needs[good] ?? 0)
+  return n
+}
+/** A crop a station's next job is short of, in the silo and the beds together (null: none). */
+function stationCrop(can: (c: CropId) => boolean): CropId | null {
+  for (const j of stationJobs())
+    for (const [good, per] of Object.entries(j.needs) as [ProduceId, number][]) if (CROP_IDS.has(good) && farm.inv[good] + growing(good as CropId) < per && can(good as CropId)) return good as CropId
+  return null
+}
+
 /**
  * Which seeds go in: what the line and the orders are short of; else wheat or sugar cane while the mill would run
- * short; else the quickest crop. Only seeds open at the farm's level that the player can pay for.
+ * short; else what the jam kettle or a station is short of for its next job; else the quickest crop. Only seeds open
+ * at the farm's level that the player can pay for.
  */
 function cropToPlant(): CropId | null {
   const can = (c: CropId) => isUnlocked(`crop:${c}`) && farm.coins >= cropById(c).seedCost
@@ -239,6 +266,8 @@ function cropToPlant(): CropId | null {
   // mill's crops are: a player who means to buy it grows what it needs first
   const jam = jamCrop()
   if (jam && farm.inv[jam.crop] + growing(jam.crop) < jam.per && can(jam.crop)) return jam.crop
+  const station = stationCrop(can)
+  if (station) return station
   const quick = [...CROPS].sort((a, b) => a.growSeconds - b.growSeconds).find((c) => can(c.id))
   return quick?.id ?? null
 }
@@ -279,14 +308,15 @@ function wanted(good: ProduceId, depth = 0): number {
   return n
 }
 /** How many the store is short of it for them: a player makes that first, */
-const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) : 0) - farm.inv[good])
+const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) + stationKeeps(good) : 0) - farm.inv[good])
 /** (how many of a good a machine has queued or done and not taken out yet) */
 const machineMaking = (id: MachineId, good: ProduceId) => farm.machines[id].jobs.filter((j) => MACHINES[id].recipes.find((r) => r.id === j)?.makes === good).length
 /** What they ask for of a good, still to go in. */
 const asked = (good: ProduceId) => farm.requests.reduce((sum, o) => sum + o.lines.reduce((m, l) => m + (l.good === good ? l.want - l.have : 0), 0), 0)
-/** and a job takes none of what they ask for (nor, at another machine, what the jam kettle keeps for its next jam). */
+/** and a job takes none of what they ask for (nor, at another machine, what the jam kettle keeps for its next jam or a
+ *  station for its next job). */
 const spares = (needs: Partial<Record<ProduceId, number>>, at?: MachineId) =>
-  (Object.entries(needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] - n >= asked(good) + (at === 'kettle' ? 0 : jamKeeps(good)))
+  (Object.entries(needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] - n >= asked(good) + (at === 'kettle' ? 0 : jamKeeps(good)) + stationKeeps(good, at))
 /** What a player keeps for the jam kettle's next jam once it is open (./jamCrop): its fruit, grown for it, and, once the
  *  fruit is in, one sugar, milled for it before the oven and the dairy take it. */
 function jamKeeps(good: ProduceId): number {
@@ -378,8 +408,8 @@ function inDemand(good: ProduceId): number {
   return n
 }
 /** A good of the silo or the barn your shop may sell (not a building material), with how many are spare (what the
- *  line, the orders and the neighbours' requests want kept back). */
-const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g)))
+ *  line, the orders and the neighbours' requests want kept back, and what a station's next job takes). */
+const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g) - stationKeeps(g)))
 const SELLS = (['silo', 'barn'] as const).flatMap((st) => STORE_GOODS[st])
 
 /** The shelves of your shop, kept stocked: each place not full topped up with its own good, an empty one given the
@@ -483,15 +513,18 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   },
   // the jam kettle, once open, kept going: when it, or the mill with the sugar its next jam waits for, stands with goods
   // done that the barn has no room for, the game's own Make room at once, as a player who bought it for its jam would
-  // (before the kettle opens the barn is left to the end of the list, as before)
+  // (before the kettle opens the barn is left to the end of the list, as before). The same for a station that is the
+  // farm's, and for any machine that stands full of what a station's next job is short of (the mill with its sugar)
   {
     name: 'unblock',
     move: () => {
       const blocked = (m: MachineId) => farm.machines[m].done > 0 && machineCollectable(m) === 0
-      const id = !jamCrop() ? undefined : (['kettle', 'mill'] as const).find((m) => blocked(m) && (m === 'kettle' || lacks('sugar') > 0))
+      const waits = (m: MachineId) => MACHINES[m].recipes.find((r) => r.id === farm.machines[m].jobs[0])?.makes ?? MACHINES[m].recipes[0].makes
+      const id =
+        (!jamCrop() ? undefined : (['kettle', 'mill'] as const).find((m) => blocked(m) && (m === 'kettle' || lacks('sugar') > 0))) ??
+        (stationJobs().length ? MACHINE_IDS.find((m) => blocked(m) && (!FIRST_FIVE.has(m) || stationKeeps(waits(m)) > farm.inv[waits(m)])) : undefined)
       if (!id) return null
-      const store = storeOf(MACHINES[id].recipes.find((r) => r.id === farm.machines[id].jobs[0])?.makes ?? MACHINES[id].recipes[0].makes)
-      return clearRoom(store, `for the ${id}`)
+      return clearRoom(storeOf(waits(id)), `for the ${id}`)
     },
   },
   // a machine open and not the farm's yet, before anything cheaper, as soon as the coins run to it and there is work for

@@ -1655,6 +1655,66 @@ function cucumber(): Structure<'cucumbers'> {
   return grounded({ cucumbers: { shape: merge(a, b), material: { roughness: 0.45 } } })
 }
 
+/** A bowl of salad: a glazed bowl heaped with `heap` (its colour by position), what lies on top of it given. */
+function saladBowl(glaze: V3, heap: (x: number, y: number, z: number) => V3, top: Shape): () => Structure<'bowl' | 'salad'> {
+  return () => {
+    const bowl = lathe(
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.056, 0.008],
+        [0.1, 0.05],
+        [0.118, 0.078],
+        [0.112, 0.082],
+        [0.094, 0.056],
+        [0, 0.05],
+      ],
+      { seg: 32, steps: 2 },
+    ).paint((_x, y) => mix(glaze, rgb(0xfdfaf2), smoothstep(0.066, 0.08, y)), 0)
+    const mound = blob(0.1, 3, (x, y, z) => 0.16 * (fbm3(x * 26, y * 26, z * 26, 61) - 0.45))
+      .place([0, 0.062, 0], [0, 0, 0], [1, 0.5, 1])
+      .paint(heap, 0)
+    return { bowl: { shape: bowl, material: { roughness: 0.3 } }, salad: { shape: merge(mound, top), material: { roughness: 0.7 } } }
+  }
+}
+
+const YOLK = rgb(0xf2b632)
+const EGG_WHITE = rgb(0xfbf7ee)
+
+/** Half a boiled egg, cut face up: the white with its yolk. */
+const eggHalf = (at: V3, turn: number) =>
+  merge(
+    ellipsoid(0.022, 0.012, 0.028, 14, 6).place(at, [0, turn, 0]).fill(EGG_WHITE, 0),
+    ellipsoid(0.012, 0.008, 0.012, 12, 5)
+      .place([at[0], at[1] + 0.007, at[2]])
+      .fill(YOLK, 0),
+  )
+
+/** An egg salad: chopped egg, white and yolk, flecked with lettuce, two halves of an egg on top. */
+const eggSalad = saladBowl(
+  rgb(0x7fb3d8),
+  (x, y, z) => mix(mix(EGG_WHITE, YOLK, smoothstep(0.42, 0.62, fbm3(x * 70, y * 70, z * 70, 62))), LEAF_LIGHT, smoothstep(0.7, 0.78, noise3(x * 110, y * 110, z * 110, 63))),
+  merge(eggHalf([0.03, 0.108, 0.01], 0.5), eggHalf([-0.035, 0.104, -0.02], -0.9)),
+)
+
+/** A garden salad: lettuce in two greens, wedges of tomato on top. */
+const gardenSalad = saladBowl(
+  rgb(0xe9d9b8),
+  (x, y, z) => mix(LEAF, LEAF_LIGHT, smoothstep(0.3, 0.7, fbm3(x * 60, y * 60, z * 60, 64))),
+  merge(
+    ...[
+      [0.04, 0.104, 0.02, 0.4],
+      [-0.03, 0.106, 0.03, 2.2],
+      [-0.01, 0.107, -0.045, 4.1],
+      [0.05, 0.1, -0.03, 5.3],
+    ].map(([x, y, z, turn]) =>
+      ellipsoid(0.013, 0.014, 0.026, 12, 6)
+        .place([x, y, z], [0.2, turn, 0])
+        .paint((_px, py) => mix(TOMATO, TOMATO_DARK, smoothstep(y + 0.006, y - 0.01, py)), 0),
+    ),
+  ),
+)
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1714,4 +1774,6 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   raspberry_jam: jamJar(rgb(0xb0204e), rgb(0xd8578a), false),
   cheesecake,
   cucumber,
+  egg_salad: eggSalad,
+  garden_salad: gardenSalad,
 }
