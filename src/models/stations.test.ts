@@ -55,6 +55,10 @@ describe('the stations', () => {
           240,
           24,
         ],
+        "pickler": [
+          270,
+          48,
+        ],
         "salads": [
           272,
           24,

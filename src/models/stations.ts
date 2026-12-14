@@ -122,9 +122,10 @@ const turned = (x: number, z: number, profile: [number, number][], seg: number, 
     .place([x, 0, z])
 
 /** A small round thing lying on the bench (an egg, a tomato, a lemon): `r` across, `h` half its height, at (x, z), its
- *  lowest point pressed two millimetres into what it lies on, `up` over the bench's top. */
-function lying(x: number, z: number, r: number, h: number, up: number, colour: V3, seg = 6): Shape {
-  const s = ellipsoid(r, h, r, seg, 3).paint(() => colour, 0)
+ *  lowest point pressed two millimetres into what it lies on, `up` over the bench's top. With `long`, half its length
+ *  along the bench's depth (a cucumber, a loaf). */
+function lying(x: number, z: number, r: number, h: number, up: number, colour: V3, seg = 6, long = r): Shape {
+  const s = ellipsoid(r, h, long, seg, 3).paint(() => colour, 0)
   let low = Infinity
   for (let k = 1; k < s.p.length; k += 3) low = Math.min(low, s.p[k])
   return s.place([x, BENCH.top + up - 0.002 - low, z])
@@ -415,6 +416,79 @@ function caskBung(): Shape {
   ).paint(() => CORK, 0)
 }
 
+// ───────────────────────────── the pickling bench ─────────────────────────────
+
+const PICKLE = rgb(0x6f9a3e)
+const STONEWARE = rgb(0xcbbf9f)
+const BRINE = rgb(0xa9b77a)
+const STONE = rgb(0x8c8b86)
+
+/** A big preserving jar on the bench: packed with `fill` up to its shoulder, a lid on it. 42 triangles. */
+const picklingJar = (x: number, z: number, fill: V3, lid: V3) =>
+  turned(
+    x,
+    z,
+    [
+      [0, 0],
+      [0.07, 0],
+      [0.075, 0.13],
+      [0.058, 0.17],
+      [0, 0.185],
+    ],
+    7,
+    (y) => (y > 0.15 ? lid : y > 0.125 ? GLASS : fill),
+  )
+
+/** Where the pickling crock stands on its bench, how wide and how tall. */
+const CROCK = { x: -0.42, z: 0, r: 0.11, h: 0.16 } as const
+
+/** The pickling bench: a stoneware crock with a stone pressing down what is in it, three jars packed and lidded,
+ *  cucumbers and a tomato on a board, under a teal awning. */
+function picklingBench(): Structure<StationPart> {
+  const c = CROCK
+  return still(
+    bench(rgb(0x3f8f8a), 150),
+    merge(
+      turned(
+        c.x,
+        c.z,
+        [
+          [0, 0],
+          [c.r * 0.82, 0],
+          [c.r, c.h * 0.6],
+          [c.r * 0.9, c.h],
+          [0, c.h],
+        ],
+        8,
+        (y, r) => (y > c.h - 0.005 && r < c.r * 0.8 ? BRINE : y > c.h * 0.55 && y < c.h * 0.7 ? BLUE : STONEWARE),
+      ),
+      picklingJar(-0.12, -0.18, PICKLE, CORK),
+      picklingJar(0.06, -0.2, TOMATO, CORK),
+      picklingJar(0.62, -0.18, PICKLE, CORK),
+      board(0.3, BENCH.top + 0.01, 0.05, 0.2, 0.01, 0.13, grain(0, 151)),
+      lying(0.2, 0.02, 0.03, 0.028, 0.02, PICKLE, 5, 0.09),
+      lying(0.28, 0.07, 0.03, 0.028, 0.02, PICKLE, 5, 0.085),
+      lying(0.36, 0.0, 0.03, 0.028, 0.02, LEAF, 5, 0.09),
+      lying(0.44, 0.1, 0.05, 0.043, 0.02, TOMATO),
+    ),
+  )
+}
+
+/** The stone that weighs the crock's pickles down, built round where it rests on them. */
+function crockStone(): Shape {
+  const r = CROCK.r * 0.62
+  return lathe(
+    [
+      [0, -0.014],
+      [r, -0.014],
+      [r * 1.05, 0.012],
+      [r * 0.6, 0.03],
+      [0, 0.032],
+    ],
+    { seg: 8, steps: 1 },
+  ).paint(() => STONE, 0)
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -460,6 +534,17 @@ export const STATIONS: Record<StationId, StationLook> = {
     move(part, k, t) {
       part.position.y = 0.014 * k * Math.abs(Math.sin(t * 2.6))
       part.rotation.y = 0.5 * k * Math.sin(t * 1.3)
+    },
+    body: BENCH_BODY,
+  },
+  pickler: {
+    still: picklingBench,
+    pivot: [CROCK.x, BENCH.top + CROCK.h + 0.01, CROCK.z],
+    mover: crockStone,
+    // the stone is pressed down and let up, slowly, turning a little
+    move(part, k, t) {
+      part.position.y = -0.012 * k * (0.5 + 0.5 * Math.sin(t * 1.8))
+      part.rotation.y = 0.3 * k * Math.sin(t * 0.9)
     },
     body: BENCH_BODY,
   },

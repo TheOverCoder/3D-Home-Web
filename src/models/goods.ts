@@ -1815,6 +1815,56 @@ function yeast(): Structure<'jar' | 'cover'> {
   return { jar: { shape: jar, material: { roughness: 0.2 } }, cover: { shape: cover, material: { roughness: 0.9 } } }
 }
 
+/** A preserving jar: glass round its brine (lighter up the jar), what is packed in it drawn through the glass (`packed`:
+ *  over 0.5 where a piece shows, at an angle round the jar and a height; its `colour` there), a screwed metal lid. */
+function preserveJar(brine: V3, packed: (a: number, y: number) => number, colour: (a: number, y: number) => V3, lid: V3): () => Structure<'jar' | 'lid'> {
+  return () => {
+    const round = (x: number, z: number) => Math.atan2(z, x) + Math.PI
+    const jar = lathe([[0, 0], [0.058, 0], [0.066, 0.012], ...jarWall(0.068, 0.018, 0.132, 16), [0.058, 0.15], [0.056, 0.164], [0, 0.164]], { seg: 60, steps: 1 })
+      .paint((_x, y) => (y > 0.14 ? rgb(0xe6efe6) : mix(brine, rgb(0xffffff), 0.35 * smoothstep(0.0, 0.14, y))), 0)
+      .pattern(
+        (x, y, z) => (y > 0.136 || y < 0.012 ? 0 : packed(round(x, z), y)),
+        (x, y, z) => colour(round(x, z), y),
+      )
+    const top = lathe(
+      [
+        [0, 0.16],
+        [0.06, 0.16],
+        [0.062, 0.164],
+        [0.062, 0.18],
+        [0.056, 0.186],
+        [0, 0.187],
+      ],
+      { seg: 28, steps: 1, shape: (a) => 1 + 0.012 * Math.cos(a * 28) },
+    ).fill(lid, 0)
+    return { jar: { shape: jar, material: { roughness: 0.2 } }, lid: { shape: top, material: { roughness: 0.4, metalness: 0.5 } } }
+  }
+}
+
+/** A jar of pickles: two rows of small cucumbers standing in their brine, a gold lid. */
+const pickles = preserveJar(
+  rgb(0xb9c46a),
+  (a, y) => {
+    const { across, up } = packing(10, 2, a, y)
+    // a gherkin: tall and narrow, its sides straight, its two ends rounded
+    const w = across / 0.62
+    return smoothstep(1.25, 0.75, up < 0.5 ? w : Math.hypot(w, (up - 0.5) / 0.42))
+  },
+  (a, y) => mix(rgb(0x3f7a2a), rgb(0x6f9f3e), 0.5 + 0.5 * Math.sin(packing(10, 2, a, y).piece * 2.4)),
+  rgb(0xd9a83a),
+)
+
+/** A jar of tomato pickle: three rows of small tomatoes, red and green, in a rosy brine, a red lid. */
+const tomatoPickle = preserveJar(
+  rgb(0xe3b596),
+  (a, y) => {
+    const { across, up } = packing(9, 3, a, y)
+    return smoothstep(0.98, 0.62, Math.hypot(across, up))
+  },
+  (a, y) => (packing(9, 3, a, y).piece % 3 === 1 ? rgb(0x8fae3e) : TOMATO),
+  rgb(0xc9402c),
+)
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1879,4 +1929,6 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   juice,
   yeast,
   vinegar,
+  pickles,
+  tomato_pickle: tomatoPickle,
 }

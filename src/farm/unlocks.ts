@@ -143,6 +143,10 @@ const TABLE = {
   'recipe:cask:vinegar': 22,
   'recipe:dairy:cheese': 23,
   'decor:beehive': 24,
+  // (the pickling bench: the cucumbers and the cask's vinegar into a jar; its tomato pickle three levels on)
+  'machine:pickler': 24,
+  'recipe:pickler:pickles': 24,
+  'recipe:pickler:tomato_pickle': 27,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,
   // and a level's cards are six at most, one row on a phone held sideways)
   'decor:flower-arch': 3,

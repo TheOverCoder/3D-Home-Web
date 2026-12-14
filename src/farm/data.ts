@@ -20,7 +20,7 @@ export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmalade' | 'raspberry_jam' | 'apple_butter'
 /** What the stations of the kitchen lane make (MACHINES, below: the salad bar and what follows it): small dishes, and
  *  what goes into the next station's. */
-export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar'
+export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar' | 'pickles' | 'tomato_pickle'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
@@ -129,6 +129,9 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'yeast', name: 'jar of yeast', plural: 'jars of yeast', price: 83, maxAsk: 2 },
   // the cask's vinegar (what the pickling bench pickles in)
   { id: 'vinegar', name: 'jug of vinegar', plural: 'jugs of vinegar', price: 158, maxAsk: 1 },
+  // the pickling bench's jars
+  { id: 'pickles', name: 'jar of pickles', plural: 'jars of pickles', price: 284, maxAsk: 1 },
+  { id: 'tomato_pickle', name: 'tomato pickle', plural: 'tomato pickles', price: 297, maxAsk: 1 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
@@ -231,7 +234,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -514,6 +517,20 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 1500,
     words: stationWords('Vinegar cask', 'Fill', 'Fermenting'),
     sounds: { load: 'bubble', done: 'A5', collect: 'jar', work: { sound: 'bubble', every: 4, spread: 2 } },
+  },
+  // The pickling bench: cucumbers, and later tomatoes, packed into a jar with the cask's vinegar: half an hour and more
+  pickler: {
+    name: 'Pickling bench',
+    ...station(-2, -4.5, 0),
+    pic: { item: 'pickles' },
+    verb: 'Pickled at',
+    recipes: [
+      { id: 'pickles', needs: { cucumber: 6, vinegar: 1 }, makes: 'pickles', seconds: 30 * 60 },
+      { id: 'tomato_pickle', needs: { tomato: 6, vinegar: 1 }, makes: 'tomato_pickle', seconds: 40 * 60 },
+    ],
+    price: 2200,
+    words: stationWords('Pickling bench', 'Pickle', 'Pickling'),
+    sounds: { load: 'chop', done: 'E7', collect: 'jar', work: { sound: 'bubble', every: 5, spread: 2.5 } },
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
