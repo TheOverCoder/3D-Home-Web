@@ -149,8 +149,22 @@ The orchestrator runs the plan to the end without asking:
 - **A full silo or barn is meant to bite** until it is made bigger. It is the reason to upgrade, and the ways out are at
   hand (the line at the gate, your shop, the orders, the contractor). It is not a fault to remove: the simulation's
   "full stores" line is to be judged as a band (full now and then), not as "as rare as can be".
-- **Planned for the next building wave, not built yet:** a store's upgrade costs coins as well as its building
-  materials, dearer each level. Nothing in the game changed with this entry.
+- **Built (14.12, the difficulty lane):** a store's next level costs coins as well as its materials (`STORE_COINS` in
+  `src/farm/data.ts`, the price book's `stores` group): 1, 2, 3, 5, 8, 12, 18, 25, 35, 50 coins for levels 1→2 to
+  10→11 (a new farm's first hour runs as before: the hens' tool and the first evening's level 8 were the first things
+  that moved when they cost 5–250), then 250, 600, 1,200, 2,000, 2,800, 3,500, 4,200, 5,000, 5,800, 6,600 for 11→12 to
+  20→21, and 800 more each level after. The good player meets them at the farm's levels 15–29, where they are 2–40
+  minutes of that stage's income (1,200 at level 19 about 12 min; 2,800 at 23 about 25; 5,000 at 29 about 34).
+- **Make room is the way out, not a way to sell:** it pays `MAKE_ROOM.pct` = 10 % of the fair price (under the manager's
+  20 % at his lowest, a buyer's 60 %, your shop's 90 %), rounded down by each good's line, and no XP (it gave 40 % of the
+  simulated player's XP, 332 presses in 9.5 hours). Its chip, button and the welcome back's row say what it pays.
+- **The simulation:** the good player sells through the line, the orders, your shop's shelves and the manager before it
+  makes room, buys a bigger store whenever its coins and materials allow, and before leaving clears a store only for a
+  harvest or for a tenth of the store waiting. `JOURNEY.full` is a band, 5–35 % of returns from day 2 (measured 8–21 %
+  on seeds 1–3 over two weeks; it was 15–21 % before, with a ceiling of 25 %). Measured afterwards, Make room is pressed
+  0–3 times in the good player's 11 hours; the levels from 26 come later and `PACE.levels` 26–30's latest moved
+  (483→592, 533→641, 591→710, 641→781, 706→846); the first hour's bounds did not move. The week's `quiet` is a debt
+  (level 12 on day 4, not 14) for the next wave.
 - **How it sits with the lines above** (the orchestrator's reading, for the user to correct): they stand. Nothing is
   lost while a store is full, nothing punishes, no clock presses and no draw is paid for. The difficulty is coins and
   effort inside the game, with a way out always in reach.

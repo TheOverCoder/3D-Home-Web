@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CROPS, ITEMS, ITEM_ODDS, PRODUCE, STORES, storeCapacity, storeOf, upgradeCost, type ProduceId } from './data'
-import { STORE_GOODS, bringsSurprise, canUpgrade, nextLevel, randomItem, rollItems, roomIn, usedIn } from './storage'
+import { CROPS, ITEMS, ITEM_ODDS, PRODUCE, STORES, STORE_COINS, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ProduceId } from './data'
+import { STORE_GOODS, bringsSurprise, canUpgrade, hasMaterials, nextLevel, randomItem, rollItems, roomIn, usedIn } from './storage'
 
 /** Math.random from a seed (mulberry32), as src/farm/testSaves.ts has it (this file needs no farm). */
 function seeded(seed: number) {
@@ -50,7 +50,7 @@ describe('the silo and the barn', () => {
     expect(roomIn(goods, levels, 'barn')).toBe(0)
   })
 
-  it('the next level costs as many of each of its three materials as the level it is at, for 50 more', () => {
+  it('the next level costs as many of each of its three materials as the level it is at, and its coins, for 50 more', () => {
     expect(STORES.barn.materials).toEqual(['brick', 'plank', 'nail'])
     expect(STORES.silo.materials).toEqual(['iron', 'bolt', 'log'])
     // six materials, all different
@@ -58,6 +58,7 @@ describe('the silo and the barn', () => {
     expect(nextLevel('barn', 1)).toEqual({
       level: 2,
       capacity: 100,
+      coins: STORE_COINS.byLevel[0],
       needs: [
         { item: 'brick', count: 1 },
         { item: 'plank', count: 1 },
@@ -67,6 +68,7 @@ describe('the silo and the barn', () => {
     expect(nextLevel('silo', 2)).toEqual({
       level: 3,
       capacity: 150,
+      coins: STORE_COINS.byLevel[1],
       needs: [
         { item: 'iron', count: 2 },
         { item: 'bolt', count: 2 },
@@ -79,13 +81,30 @@ describe('the silo and the barn', () => {
     expect([1, 2, 3, 7].map(upgradeCost)).toEqual([1, 2, 3, 7])
   })
 
-  it('upgrades only with enough of every material', () => {
-    expect(canUpgrade(inv({ brick: 1, plank: 1, nail: 1 }), 'barn', 1)).toBe(true)
-    expect(canUpgrade(inv({ brick: 1, plank: 1 }), 'barn', 1)).toBe(false)
-    expect(canUpgrade(inv({ brick: 1, plank: 1, nail: 1 }), 'barn', 2)).toBe(false)
-    expect(canUpgrade(inv({ iron: 2, bolt: 2, log: 2 }), 'silo', 2)).toBe(true)
+  it('upgrades only with enough of every material and the coins', () => {
+    const c1 = upgradeCoins(1)
+    expect(canUpgrade(inv({ brick: 1, plank: 1, nail: 1 }), c1, 'barn', 1)).toBe(true)
+    expect(canUpgrade(inv({ brick: 1, plank: 1, nail: 1 }), c1 - 1, 'barn', 1)).toBe(false)
+    expect(hasMaterials(inv({ brick: 1, plank: 1, nail: 1 }), 'barn', 1)).toBe(true)
+    expect(canUpgrade(inv({ brick: 1, plank: 1 }), 1e9, 'barn', 1)).toBe(false)
+    expect(canUpgrade(inv({ brick: 1, plank: 1, nail: 1 }), 1e9, 'barn', 2)).toBe(false)
+    expect(canUpgrade(inv({ iron: 2, bolt: 2, log: 2 }), upgradeCoins(2), 'silo', 2)).toBe(true)
     // the barn's materials do not make the silo bigger
-    expect(canUpgrade(inv({ brick: 5, plank: 5, nail: 5 }), 'silo', 1)).toBe(false)
+    expect(canUpgrade(inv({ brick: 5, plank: 5, nail: 5 }), 1e9, 'silo', 1)).toBe(false)
+  })
+
+  it('the coins rise every level: cheap at first, then a real thing to save for, and on past the table', () => {
+    const table = STORE_COINS.byLevel
+    for (let l = 1; l < table.length + 10; l++) expect(upgradeCoins(l + 1), `level ${l + 1}`).toBeGreaterThan(upgradeCoins(l))
+    for (let l = 1; l <= table.length; l++) expect(upgradeCoins(l)).toBe(table[l - 1])
+    expect(upgradeCoins(table.length + 3)).toBe(table[table.length - 1] + 3 * STORE_COINS.step)
+    // whole coins, and a level read below 1 is level 1
+    for (let l = 1; l < 60; l++) expect(Number.isInteger(upgradeCoins(l))).toBe(true)
+    expect(upgradeCoins(0)).toBe(table[0])
+    // the first ten levels (a new farm's first hour and more) cost a few coins: its pace is as it was; from level 13 on,
+    // each costs over a thousand
+    expect(table.slice(0, 10).every((c) => c <= 50)).toBe(true)
+    expect(upgradeCoins(13)).toBeGreaterThanOrEqual(1000)
   })
 })
 

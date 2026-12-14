@@ -11,6 +11,9 @@
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
+| B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | המכונות החדשות אמורות לסגור; לבדוק בסימולציה אחריהן |
+| B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
+| B3 | מכירות *Make room* נרשמות בספר המכירות תחת המנהל | שורה לא מדויקת בספר | ערוץ משלו בספר |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -100,6 +103,31 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   run that failed.
 - If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
   still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
+
+## Open: the farm's balance (the simulation)
+
+### B1. The daily player's quiet days 2 to 4
+
+- Since 14.12 *Make room* pays no XP (`update-v1/DECISIONS.md`, *Difficulty*), so the simulated daily player is at
+  level 12 on day 4 (14 before) and its morning and noon bring nothing new: `JOURNEY.quiet` is a listed debt in
+  `src/sim/journey.test.ts` (`it.fails`).
+- **To see it:** `npm run sim`, the journey's table.
+- **Fix's idea:** something new to buy and make at levels 11 to 14, or XP where the daily player now spends its
+  time (the shelves, the manager). A player gets a new thing each visit again. Check: the debt's row leaves
+  `DEBTS` and the test passes.
+
+### B2. Short nights, and the simulated player's lettuce
+
+- The night before day 7 on seed 2 is worth 12 minutes of play and before day 14 on seed 3, 19 (the band is 20 to
+  40); only seed 1's days are held by a test. The simulated player also plants more lettuce than it can sell and
+  fills the silo with it (`src/sim/policy.ts`), which colours every number of the full store.
+- **Fix's idea:** the policy plants for what is wanted; then the nights measured on three seeds and held.
+
+### B3. Make room's sales are booked under the manager
+
+- `makeRoom` (`src/farm/state/stores.ts`) calls `sold('manager', …)`, so the sales book shows the 10 % clearances
+  as the manager's. **Fix:** a channel of its own in the ledger; the book's panel then names it. Check: a unit test
+  of the ledger after one press.
 
 ## Open: debts of the tests and CI (no player meets them)
 

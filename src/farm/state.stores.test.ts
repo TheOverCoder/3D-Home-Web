@@ -1,12 +1,32 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { BEDS, cropById } from './data'
+import { BEDS, BUYER_OFFERS, MAKE_ROOM, MANAGER, SHOP, cropById } from './data'
 import { setMood } from './mood'
 import { priceOf } from './prices'
-import { capacity, farm, harvestFits, isFull, ledgerNow, makeRoom, makeRoomPreview, nextStoreLevel, plant, resetFarm, room, spawnVisitor, storeLevel, upgradeStore, used, waitingFor } from './state'
+import {
+  capacity,
+  farm,
+  harvestFits,
+  isFull,
+  ledgerNow,
+  makeRoom,
+  makeRoomPay,
+  makeRoomPreview,
+  nextStoreLevel,
+  plant,
+  resetFarm,
+  room,
+  spawnVisitor,
+  storeLevel,
+  upgradeStore,
+  used,
+  waitingFor,
+} from './state'
 
-// Make room (src/farm/state/stores.ts; update-v1/JOURNEY.md fix 5): one press sells, at fair price, the surplus of a
-// full silo or barn that no buyer in line and no order wants, just as much as lets what waits go in.
+// Make room (src/farm/state/stores.ts; update-v1/JOURNEY.md fix 5): one press sells the surplus of a full silo or barn
+// that no buyer in line and no order wants, just as much as lets what waits go in — at the worst price on the farm
+// (MAKE_ROOM.pct of its fair price) and for no XP (update-v1/DECISIONS.md, Difficulty). A store's next level costs its
+// materials and its coins.
 
 /** The first bed built from the start, its crop ripe. */
 function ripeBed(crop: 'lettuce' | 'cotton') {
@@ -32,7 +52,23 @@ describe('make room', () => {
     expect(makeRoom('silo')).toBe(0)
   })
 
-  it('a full silo and a ripe bed: sells just the shortfall of the biggest surplus, at its fair price, and the harvest fits', () => {
+  it('pays less than every other way to sell: under the manager at his lowest, a buyer at the gate, your shop', () => {
+    expect(MAKE_ROOM.pct).toBeLessThan(MANAGER.pct)
+    expect(MAKE_ROOM.pct).toBeLessThan(100 * Math.min(...BUYER_OFFERS.map((o) => o.factor)))
+    expect(MAKE_ROOM.pct).toBeLessThan(SHOP.pct.min)
+    expect(MAKE_ROOM.pct).toBeGreaterThan(0)
+    // whole coins, rounded down: ten sheaves worth 7 each at 10 % fetch 7; one lettuce worth 3, nothing
+    expect(makeRoomPay(7, 10)).toBe(Math.floor((7 * 10 * MAKE_ROOM.pct) / 100))
+    expect(makeRoomPay(3, 1)).toBe(Math.floor((3 * MAKE_ROOM.pct) / 100))
+    for (const [p, k] of [
+      [3.3, 7],
+      [12, 5],
+      [40.5, 3],
+    ])
+      expect(Number.isInteger(makeRoomPay(p, k))).toBe(true)
+  })
+
+  it('a full silo and a ripe bed: sells just the shortfall of the biggest surplus, at its Make room price, for no XP, and the harvest fits', () => {
     const i = ripeBed('cotton')
     farm.inv.wheat = capacity('silo') - 10
     farm.inv.carrot = 10
@@ -42,13 +78,18 @@ describe('make room', () => {
     const earned = farm.stats.earned
     const xp = farm.xp.points
     const preview = makeRoomPreview('silo')
-    expect(preview.goods).toEqual([{ item: 'wheat', count: need, coins: need * priceOf('wheat') }])
-    expect(makeRoom('silo')).toBe(need * priceOf('wheat'))
+    const pays = makeRoomPay(priceOf('wheat'), need)
+    expect(preview.goods).toEqual([{ item: 'wheat', count: need, coins: pays }])
+    // the offer says what it pays, and what the same goods are worth at their fair price
+    expect(preview.coins).toBe(pays)
+    expect(preview.worth).toBe(need * priceOf('wheat'))
+    expect(pays).toBeLessThan(preview.worth)
+    expect(makeRoom('silo')).toBe(pays)
     expect(farm.inv.wheat).toBe(capacity('silo') - 10 - need)
     expect(farm.inv.carrot).toBe(10)
-    expect(farm.coins - coins).toBeGreaterThanOrEqual(need * priceOf('wheat'))
-    expect(farm.stats.earned - earned).toBe(need * priceOf('wheat'))
-    expect(farm.xp.points).toBeGreaterThan(xp)
+    expect(farm.coins - coins).toBe(pays)
+    expect(farm.stats.earned - earned).toBe(pays)
+    expect(farm.xp.points).toBe(xp)
     expect(harvestFits(i)).toBe(true)
     // room for all of what waits: the cotton, and the lemons on the tree
     expect(room('silo')).toBe(waitingFor('silo'))
@@ -85,7 +126,7 @@ describe('make room', () => {
     spawnVisitor({ want: 'wheat', qty: capacity('silo') - 4, offer: 99, queued: true })
     farm.orders[0] = { order: { id: 1, lines: [{ good: 'carrot', want: 3, have: 0 }], coins: 9, surprise: false } }
     // one spare sheaf of wheat is all that nobody wants: it goes, and nothing more
-    expect(makeRoomPreview('silo').goods).toEqual([{ item: 'wheat', count: 1, coins: priceOf('wheat') }])
+    expect(makeRoomPreview('silo').goods).toEqual([{ item: 'wheat', count: 1, coins: makeRoomPay(priceOf('wheat'), 1) }])
     makeRoom('silo')
     expect(farm.inv.wheat).toBe(capacity('silo') - 4)
     expect(farm.inv.carrot).toBe(3)
@@ -110,13 +151,21 @@ describe("a building's level, and whether it is full", () => {
     }
   })
 
-  it('made bigger with its materials: one level up, more room, and a full building is no longer full', () => {
+  it('made bigger with its materials and its coins: one level up, more room, and a full building is no longer full', () => {
     farm.inv.egg += room('barn')
     expect(isFull('barn')).toBe(true)
     const next = nextStoreLevel('barn')
     for (const n of next.needs) farm.inv[n.item] += n.count
     const was = capacity('barn')
+    // a coin short: nothing is taken, nothing changes
+    farm.coins = next.coins - 1
+    const inv = { ...farm.inv }
+    expect(upgradeStore('barn')).toBe(false)
+    expect([farm.inv, farm.coins, storeLevel('barn')]).toEqual([inv, next.coins - 1, 1])
+    farm.coins = next.coins + 7
     expect(upgradeStore('barn')).toBe(true)
+    expect(farm.coins).toBe(7)
+    for (const n of next.needs) expect(farm.inv[n.item]).toBe(inv[n.item] - n.count)
     expect([storeLevel('barn'), capacity('barn'), storeLevel('silo')]).toEqual([2, next.capacity, 1])
     expect(capacity('barn')).toBeGreaterThan(was)
     expect(isFull('barn')).toBe(false)

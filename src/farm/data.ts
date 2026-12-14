@@ -133,7 +133,8 @@ export type StoreId = 'silo' | 'barn'
 /** Where the farm keeps its goods: the silo what grows in the ground, on a tree or on a bush (every crop, the lemons);
  *  the barn what comes from the animals and the machines (eggs, milk, wool, sugar, flour, cloth, cakes) and the
  *  building materials. Each holds `step` goods a level, from level 1; the next level costs as many of each of its
- *  three materials as the level it is at (1, 1, 1 from level 1 to 2; then 2, 2, 2; and so on, with no end). */
+ *  three materials as the level it is at (1, 1, 1 from level 1 to 2; then 2, 2, 2; and so on, with no end), and coins
+ *  (STORE_COINS), dearer each level. */
 export interface StoreDef {
   id: StoreId
   name: string
@@ -153,6 +154,22 @@ export const STORE_STEP = 50
 export const storeCapacity = (level: number) => STORE_STEP * level
 /** How many of each of its three materials the next level costs, from `level`. */
 export const upgradeCost = (level: number) => level
+/** The coins a store's next level costs as well as its materials (the user's decision of 2026-12-14: a full store is
+ *  meant to bite until it is made bigger, and difficulty is many small prices that rise). `byLevel[k]` is the price
+ *  from level k + 1 to k + 2 (from 1 to 2 first); past the table each level costs `step` more than the one before.
+ *  Cheap while a new farm's first hour is played (its pace held as it was), then from about level 15 of the farm a
+ *  quarter to half an hour of that stage's play: one of several things worth saving for, never a wall (tuned with
+ *  `npm run sim`; update-v1/DECISIONS.md, *Difficulty*). Rows of the price book (`stores`). */
+export const STORE_COINS: { byLevel: number[]; step: number } = {
+  byLevel: [1, 2, 3, 5, 8, 12, 18, 25, 35, 50, 250, 600, 1200, 2000, 2800, 3500, 4200, 5000, 5800, 6600],
+  step: 800,
+}
+/** The coins a store's next level costs, from `level`. */
+export function upgradeCoins(level: number): number {
+  const { byLevel, step } = STORE_COINS
+  const k = Math.max(1, Math.floor(level))
+  return k <= byLevel.length ? byLevel[k - 1] : byLevel[byLevel.length - 1] + step * (k - byLevel.length)
+}
 /** The fruit of the trees and bushes (apples, cherries, …): goods that grow, kept in the silo. */
 const FRUIT_GOODS: readonly string[] = FRUIT_KINDS.map((k) => FRUIT[k].fruit)
 /** Where a good is kept: the silo for what grows (a crop, a lemon, the fruit of the trees and bushes), the barn for
@@ -857,6 +874,12 @@ export const LEVELS = { step: 30, reward: 10, max: 500 } as const
 /** The manager buys anything the farm makes (not the building materials: those are the contractor's) at `pct`% of its
  *  price, `pctStep` more for every step of the `rate` ladder; at its top he sells you the shop for `shopPrice`. */
 export const MANAGER = { pct: 20, pctStep: 5, shopPrice: 1500 } as const
+
+/** *Make room* (src/farm/state/stores.ts, makeRoom): what a full store's surplus fetches when it is cleared in one
+ *  press, in percent of its fair price — the worst price on the farm, under every other way to sell (the manager's
+ *  MANAGER.pct at his lowest, a buyer's lowest offer in BUYER_OFFERS, your shop's SHOP.pct.min), and no XP: the way
+ *  out is always there, and selling well is worth the walk. */
+export const MAKE_ROOM = { pct: 10 } as const
 
 /** Your shop: `places` to begin with (the `places` ladder adds more), up to `units` of one good on each, priced from
  *  `pct.min`% to `pct.max`% of its fair price; a shopper takes each unit they see with a chance falling from

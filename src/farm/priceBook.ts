@@ -8,7 +8,7 @@
 // prices is one more group here (src/farm/priceBook.test.ts fails until every price of the tables it knows is in it).
 // The prices page (`?prices`, src/farm/PricesPage.tsx) sets them on one device (`keepDevicePrices`), and the farm puts
 // that device's in as it starts (`applyDevicePrices`), to try them in play; the game's own stay the tables'.
-import { BOUGHT_MACHINES, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, CONTRACTOR, OFFICE_UPGRADES, PRODUCE, UPGRADES, BEDS, type LadderId } from './data'
+import { BOUGHT_MACHINES, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, CONTRACTOR, OFFICE_UPGRADES, PRODUCE, STORE_COINS, UPGRADES, BEDS, type LadderId } from './data'
 import { DECOR, FRUIT } from './decor'
 import { PARCELS } from './layout'
 import { SKINS } from './skins'
@@ -86,6 +86,11 @@ function entries(): Entry[] {
     const n = Number(k)
     out.push({ key: `queue:${n}`, group: 'queue', name: `A machine's place ${n}`, get: () => QUEUE_PRICES[n], set: (v) => (QUEUE_PRICES[n] = v) })
   }
+  // a bigger silo or barn: the coins of each level (as well as its materials), and how much more each past the table
+  STORE_COINS.byLevel.forEach((_, k) =>
+    out.push({ key: `stores:${k + 1}`, group: 'stores', name: `A store, level ${k + 1} to ${k + 2}`, get: () => STORE_COINS.byLevel[k], set: (v) => (STORE_COINS.byLevel[k] = v) }),
+  )
+  out.push(field('stores', 'step', `A store past level ${STORE_COINS.byLevel.length + 1}: each level more`, STORE_COINS, 'step'))
   // the beds built one at a time
   BEDS.forEach((b, i) => {
     if (b.price !== undefined) out.push(field('beds', String(i), `Bed ${i + 1}`, b, 'price'))
@@ -153,6 +158,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
   ladders: 'Upgrades a step at a time',
   machines: 'Machines',
   queue: "A machine's queue",
+  stores: 'The silo and the barn',
   beds: 'Beds',
   decor: 'Decoration and fruit trees',
   land: 'Land',
