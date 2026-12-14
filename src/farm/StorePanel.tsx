@@ -4,8 +4,10 @@ import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { GoodPic } from '../ui/GoodPic'
 import { Coins, Shell, useArmed } from '../ui/Sheet'
-import { ArrowRight, Check } from '../ui/glyphs'
-import { STORES, count, produceById, type StoreId } from './data'
+import { art } from '../ui/art'
+import { coinSum } from '../ui/coinSum'
+import { ArrowRight, Check, X } from '../ui/glyphs'
+import { MAKE_ROOM, STORES, count, produceById, type StoreId } from './data'
 import { iconUrl } from './icons'
 import { footprint } from './layout'
 import { STORE_GOODS } from './storage'
@@ -13,9 +15,11 @@ import { ContractorLink } from './ContractorPanel'
 import { canUpgradeStore, capacity, farm, makeRoom, makeRoomPreview, nextStoreLevel, storeLevel, upgradeStore, useFarm, used } from './state'
 
 // The silo and the barn, tapped (their chip at the top, or the button at their door): what is inside, each good with
-// how many (a tap on one says where it is made: src/ui/GoodPic.tsx); how full it is and its level; and what its next level takes — its three building materials, each with how
-// many you have of how many it takes, and the room it gives. Upgrading asks first, on a card of its own (Cancel, then
-// an Upgrade button that arms after a moment), like building a bed.
+// how many (a tap on one says where it is made: src/ui/GoodPic.tsx); how full it is and its level; and what its next
+// level takes — its coins and its three building materials, each with how many you have of how many it takes (what is
+// short marked with a cross as well as in red), and the room it gives; short of a material, a way to the contractor.
+// Upgrading asks first, on a card of its own (Cancel, then Upgrade with its price, armed after a moment), like
+// building a bed. Too full for what waits, Make room says what it pays before the press: its share of the fair price.
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
@@ -40,23 +44,34 @@ const RoomTag = ({ from, to }: { from: number; to: number }) => (
   </span>
 )
 
-/** What a building's next level takes, each material with how many you have of how many it takes. */
+/** How many you have of how many it takes: a tick when there are enough, a cross when short (never the colour alone). */
+function HaveTag({ have, need, what }: { have: number; need: number; what: string }) {
+  const ok = have >= need
+  return (
+    <span className={`tag ${ok ? 'ok' : 'short'}`} aria-label={ok ? `${what}: enough` : `${what}: ${coinSum(need - have)} short`}>
+      {ok ? <Check weight="bold" /> : <X weight="bold" />}
+      {coinSum(Math.min(have, need))}/{coinSum(need)}
+    </span>
+  )
+}
+
+/** What a building's next level takes: its coins, then each material, with how many you have of how many it takes. */
 function Needs({ store }: { store: StoreId }) {
+  const next = nextStoreLevel(store)
   return (
     <div className="farm-needs">
-      {nextStoreLevel(store).needs.map((n) => {
-        const have = farm.inv[n.item]
-        const ok = have >= n.count
-        return (
-          <div key={n.item} className="farm-need" title={`${cap(produceById(n.item).plural)}: you have ${have}`}>
-            <GoodPic good={n.item} count={n.count} />
-            <span className={`tag ${ok ? 'ok' : 'short'}`}>
-              {ok && <Check weight="bold" />}
-              {Math.min(have, n.count)}/{n.count}
-            </span>
-          </div>
-        )
-      })}
+      <div className="farm-need" title={`Coins: you have ${coinSum(farm.coins)}`}>
+        <span className="item-pic">
+          <img className="art" src={art('coin')} alt="" draggable={false} />
+        </span>
+        <HaveTag have={farm.coins} need={next.coins} what="Coins" />
+      </div>
+      {next.needs.map((n) => (
+        <div key={n.item} className="farm-need" title={`${cap(produceById(n.item).plural)}: you have ${farm.inv[n.item]}`}>
+          <GoodPic good={n.item} count={n.count} />
+          <HaveTag have={farm.inv[n.item]} need={n.count} what={cap(produceById(n.item).plural)} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -69,6 +84,7 @@ export function StorePanel({ store }: { store: StoreId }) {
   const def = STORES[store]
   const goods = STORE_GOODS[store].filter((id) => farm.inv[id] > 0)
   const next = nextStoreLevel(store)
+  const sell = makeRoomPreview(store)
   return (
     <Shell
       title={def.name}
@@ -81,15 +97,19 @@ export function StorePanel({ store }: { store: StoreId }) {
       }
       onClose={close}
     >
-      {/* too full for what waits (on the animals, in the beds, in the machines): one press sells, at fair price, just
-          enough of what no buyer or order wants (src/farm/state/stores.ts, makeRoom) */}
-      {makeRoomPreview(store).goods.length > 0 && (
+      {/* too full for what waits (on the animals, in the beds, in the machines): one press sells just enough of what no
+          buyer or order wants, at MAKE_ROOM.pct of its fair price, the worst price on the farm (src/farm/state/stores.ts,
+          makeRoom); the chip says so before the press */}
+      {sell.goods.length > 0 && (
         <div className="farm-shop-item store-make-room">
           <img className="art" src={iconUrl(store)} alt="" />
           <div className="farm-shop-text">
             <strong>{def.name} full</strong>
             <div className="farm-shop-tags">
               <span className="tag short">Things wait for room</span>
+              <span className="tag" title={`Worth ${coinSum(sell.worth)} at a fair price`}>
+                Pays {MAKE_ROOM.pct}%
+              </span>
             </div>
           </div>
           <button
@@ -97,9 +117,9 @@ export function StorePanel({ store }: { store: StoreId }) {
             onClick={() => {
               if (makeRoom(store)) uiClick()
             }}
-            aria-label={`Make room in the ${def.name.toLowerCase()}: sell what nobody wants for ${makeRoomPreview(store).coins} coins`}
+            aria-label={`Make room in the ${def.name.toLowerCase()}: sell what nobody wants for ${coinSum(sell.coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}
           >
-            Make room · <Coins n={makeRoomPreview(store).coins} />
+            Make room · <Coins n={sell.coins} />
           </button>
         </div>
       )}
@@ -121,8 +141,13 @@ export function StorePanel({ store }: { store: StoreId }) {
           <RoomTag from={capacity(store)} to={next.capacity} />
         </div>
         <Needs store={store} />
-        <button className="btn small farm-upgrade-go" disabled={!canUpgradeStore(store)} onClick={() => openPanel({ kind: 'store-upgrade', store })}>
-          Upgrade
+        <button
+          className="btn small farm-upgrade-go"
+          disabled={!canUpgradeStore(store)}
+          onClick={() => openPanel({ kind: 'store-upgrade', store })}
+          aria-label={`Upgrade the ${def.name.toLowerCase()} for ${coinSum(next.coins)} coins and its materials`}
+        >
+          Upgrade · <Coins n={next.coins} />
         </button>
       </div>
       {/* short of a material: the contractor behind the market sells a few pieces a day */}
@@ -156,7 +181,7 @@ export function StoreUpgradePanel({ store }: { store: StoreId }) {
       title={`${def.name} · level ${next.level}`}
       art={iconUrl(store)}
       sub={<RoomTag from={capacity(store)} to={next.capacity} />}
-      foot={{ cancel: { label: 'Cancel', onPress: back }, action: { glyph: <Check weight="bold" />, label: 'Upgrade', disabled: !ok, armed, onPress: confirm } }}
+      foot={{ cancel: { label: 'Cancel', onPress: back }, action: { label: 'Upgrade', price: next.coins, disabled: !ok, armed, onPress: confirm } }}
       onClose={close}
     >
       <Needs store={store} />
