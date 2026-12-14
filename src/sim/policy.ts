@@ -384,8 +384,11 @@ function forSale(): Purchase[] {
   return out
 }
 
-/** The cheapest thing for sale, once the coins run to it with a few left for seeds. */
+/** The cheapest thing for sale, once the coins run to it with a few left for seeds. While a station is wanted and the
+ *  coins do not run to it yet, nothing: the player saves for it. */
 function purchase(): Purchase | null {
+  const wanted = machineWanted()
+  if (wanted && !FIRST_FIVE.has(wanted)) return null
   const cheapest = forSale().sort((a, b) => a.price - b.price)[0]
   return cheapest && farm.coins - cheapest.price >= RESERVE ? cheapest : null
 }
@@ -455,9 +458,15 @@ function clearRoom(store: StoreId, what: string): Move | null {
 /** It would have work now: a recipe of it open at the farm's level, with all it needs in store (the mill: wheat or cane). */
 const workFor = (id: MachineId) => MACHINES[id].recipes.some((r) => isUnlocked(recipeUnlock(id, r.id)) && (Object.entries(r.needs) as [ProduceId, number][]).every(([good, n]) => farm.inv[good] >= n))
 
-/** A machine the edit mode's shop sells that a player buys now: open at the farm's level and not the farm's yet, the coins
- *  for it with a few left for seeds, and work for it in store (null: none). */
-const machineToBuy = (): MachineId | null => BOUGHT_MACHINES.find((id) => !machineOwned(id) && machineProblem(id) === null && farm.coins - MACHINES[id].price! >= RESERVE && workFor(id)) ?? null
+/** A machine the edit mode's shop sells that a player would buy: open at the farm's level, not the farm's yet, and
+ *  with work for it in store (the jam kettle only by a player who plans for it: the strawberries grown for the yeast
+ *  shelf are no reason to buy it). */
+const machineWanted = (): MachineId | null => BOUGHT_MACHINES.find((id) => !machineOwned(id) && machineProblem(id) === null && (id !== 'kettle' || jamPlanned) && workFor(id)) ?? null
+/** and the one bought now: the coins for it with a few left for seeds (null: none). */
+const machineToBuy = (): MachineId | null => {
+  const id = machineWanted()
+  return id && farm.coins - MACHINES[id].price! >= RESERVE ? id : null
+}
 
 // ───────────────────────────── the list ─────────────────────────────
 
@@ -592,13 +601,30 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   {
     name: 'request job',
     move: () => {
-      const id = MACHINE_IDS.find((m) => MACHINES[m].recipes.some((r) => lacks(r.makes) > machineMaking(m, r.makes) && canAddJob(m, r) && spares(r.needs)))
+      const id = MACHINE_IDS.find((m) => MACHINES[m].recipes.some((r) => lacks(r.makes) > machineMaking(m, r.makes) && canAddJob(m, r) && spares(r.needs, m)))
       if (!id) return null
       return {
         what: `queue jobs at the ${id} for a request`,
         at: machineAt(id),
         run: () => {
-          for (const r of MACHINES[id].recipes) while (lacks(r.makes) > machineMaking(id, r.makes) && canAddJob(id, r) && spares(r.needs) && addJob(id, r.id));
+          for (const r of MACHINES[id].recipes) while (lacks(r.makes) > machineMaking(id, r.makes) && canAddJob(id, r) && spares(r.needs, id) && addJob(id, r.id));
+        },
+      }
+    },
+  },
+  // a station that is the farm's kept at work: a job queued as soon as it has a place and what the job takes is in
+  // store, as a player who bought it for what it makes would (the first five machines wait their turn at the end of the
+  // list, as before)
+  {
+    name: 'station job',
+    move: () => {
+      const id = STATIONS.find((m) => machineOwned(m) && nextJob(m))
+      if (!id) return null
+      return {
+        what: `queue jobs at the ${id}`,
+        at: machineAt(id),
+        run: () => {
+          for (let r = nextJob(id); r && addJob(id, r.id); r = nextJob(id));
         },
       }
     },
