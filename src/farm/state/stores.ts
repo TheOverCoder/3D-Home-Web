@@ -90,11 +90,13 @@ export function upgradeStore(id: StoreId) {
 // bigger): it pays MAKE_ROOM.pct of the fair price, the worst price on the farm, and gives no XP. Nothing is lost for
 // being away, and the first press of a morning is never a refusal.
 
-/** How many of a good the line at the gate and the orders on the board (the special one too) still want. */
+/** How many of a good the line at the gate, the orders on the board (the special one too) and the neighbours' requests
+ *  pinned above it still want. */
 function wanted(good: ProduceId): number {
   let n = 0
   for (const v of farm.visitors) if (v.phase !== 'leaving' && v.want === good) n += v.qty
   for (const slot of farm.orders) if ('order' in slot) for (const l of slot.order.lines) if (l.good === good) n += l.want - l.have
+  for (const o of farm.requests) for (const l of o.lines) if (l.good === good) n += l.want - l.have
   for (const l of farm.special.order?.lines ?? []) if (l.good === good) n += l.want - l.have
   return n
 }
@@ -107,9 +109,10 @@ export const makeRoomPay = (price: number, k: number) => Math.floor((price * k *
  *  go in (none while it fits already: ./ready.ts, waitingFor). Each good with how many and what it pays, and the coins:
  *  whole coins, each good's line rounded down (a price may carry a share more: a machine's level, the day's factor);
  *  a few cheap goods may come to nothing. `worth`: what the same goods fetch at their fair price, so the offer can say
- *  what is given up. */
+ *  what is given up. A building past full (goods back from an order and surprises always go in) sells what it is over
+ *  by as well: `room` stops at none, and a press that sold only what waits would leave it as full as it was. */
 export function makeRoomPreview(id: StoreId): { goods: { item: ProduceId; count: number; coins: number }[]; coins: number; worth: number } {
-  let need = waitingFor(id) - room(id)
+  let need = waitingFor(id) - (capacity(id) - used(id))
   const goods: { item: ProduceId; count: number; coins: number }[] = []
   if (need <= 0) return { goods, coins: 0, worth: 0 }
   const spare = STORE_GOODS[id]
@@ -129,9 +132,9 @@ export function makeRoomPreview(id: StoreId): { goods: { item: ProduceId; count:
 }
 
 /** Make room: sells, in one press, the surplus of a building that no buyer or order wants, until what waits fits
- *  (makeRoomPreview), at MAKE_ROOM.pct of its fair price. Counted as sold and in the sales book, but worth no XP: it is
- *  the way out of a full store, not a way to play. The coins (0 too when the goods came to nothing); whether it sold
- *  anything is the preview's. */
+ *  (makeRoomPreview), at MAKE_ROOM.pct of its fair price. Counted as sold and in the sales book (at its own place
+ *  there, never as the manager's), but worth no XP: it is the way out of a full store, not a way to play. The coins (0
+ *  too when the goods came to nothing); whether it sold anything is the preview's. */
 export function makeRoom(id: StoreId, at?: At): number {
   const { goods, coins } = makeRoomPreview(id)
   if (!goods.length) return 0
@@ -141,7 +144,7 @@ export function makeRoom(id: StoreId, at?: At): number {
   farm.stats.sold += units
   farm.stats.earned += coins
   const tier = coins > 0 ? rewarded('sale', [{ coins }], at) : null
-  for (const g of goods) sold('manager', g.item, g.count, g.coins)
+  for (const g of goods) sold('room', g.item, g.count, g.coins)
   const went = goods.map((g) => count(g.item, g.count)).join(', ')
   toast(`${STORES[id].name}: cleared ${went} at ${MAKE_ROOM.pct}% · +${coins} coins`, goods[0].item)
   if (tier) rewardSound('sale', tier)

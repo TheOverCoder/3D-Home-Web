@@ -6,10 +6,11 @@ import { PRODUCE, SELLABLE, isItem, type ProduceId } from './data'
 // of the game reads it to decide anything; the house's computer shows it (src/farm/computer/bookView.ts). Pure: a book
 // in, a new book out.
 
-/** Where a good was sold: to a buyer at the gate, in an order, to the market's manager, off your shop's shelves, or to
- *  the contractor (who buys only the building materials). */
-export type Channel = 'gate' | 'order' | 'manager' | 'shop' | 'contractor'
-export const CHANNELS: readonly Channel[] = ['gate', 'order', 'manager', 'shop', 'contractor']
+/** Where a good was sold: to a buyer at the gate, in an order, to the market's manager, off your shop's shelves, to
+ *  the contractor (who buys only the building materials), or cleared out of a full silo or barn (Make room: a tenth
+ *  of its price, which would read as the manager's worst day were it written as his). */
+export type Channel = 'gate' | 'order' | 'manager' | 'shop' | 'contractor' | 'room'
+export const CHANNELS: readonly Channel[] = ['gate', 'order', 'manager', 'shop', 'contractor', 'room']
 
 /** How many days the book keeps, today among them: two weeks, so a week can be set against the week before. */
 export const LEDGER_DAYS = 14

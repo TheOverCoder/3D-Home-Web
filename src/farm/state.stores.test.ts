@@ -93,8 +93,8 @@ describe('make room', () => {
     expect(harvestFits(i)).toBe(true)
     // room for all of what waits: the cotton, and the lemons on the tree
     expect(room('silo')).toBe(waitingFor('silo'))
-    // a sale like any: in the sales book
-    expect(JSON.stringify(ledgerNow())).toContain('wheat')
+    // in the sales book, at its own place: never as the manager's
+    expect(ledgerNow().days.at(-1)!.sold.wheat).toEqual({ room: [need, pays] })
   })
 
   it("pays whole coins when a price carries a fraction (the day's mood), in the coins, the stats and the toast", () => {
@@ -130,6 +130,36 @@ describe('make room', () => {
     makeRoom('silo')
     expect(farm.inv.wheat).toBe(capacity('silo') - 4)
     expect(farm.inv.carrot).toBe(3)
+  })
+
+  it("never sells what a neighbour's request pinned above the board still asks for", () => {
+    ripeBed('cotton')
+    farm.inv.wheat = capacity('silo') - 3
+    farm.inv.carrot = 3
+    spawnVisitor({ want: 'wheat', qty: capacity('silo') - 3, offer: 99, queued: true })
+    // the carrots are all that no buyer wants, and a letter's request asks for two of them: one is spare
+    farm.requests = [{ id: 1, lines: [{ good: 'carrot', want: 3, have: 1 }], coins: 9, surprise: false }]
+    try {
+      expect(makeRoomPreview('silo').goods).toEqual([{ item: 'carrot', count: 1, coins: makeRoomPay(priceOf('carrot'), 1) }])
+      makeRoom('silo')
+      expect(farm.inv.carrot).toBe(2)
+      expect(farm.inv.wheat).toBe(capacity('silo') - 3)
+    } finally {
+      farm.requests = []
+    }
+  })
+
+  it('past full (goods back from an order always go in): one press sells what it is over by too, and what waits fits', () => {
+    const i = ripeBed('cotton')
+    farm.inv.wheat = capacity('silo') + 10
+    const waits = waitingFor('silo')
+    expect(room('silo')).toBe(0)
+    expect(makeRoomPreview('silo').goods).toEqual([{ item: 'wheat', count: waits + 10, coins: makeRoomPay(priceOf('wheat'), waits + 10) }])
+    makeRoom('silo')
+    expect(room('silo')).toBe(waits)
+    expect(harvestFits(i)).toBe(true)
+    // nothing more to sell: the press is not offered again
+    expect(makeRoomPreview('silo').goods).toEqual([])
   })
 })
 

@@ -322,7 +322,7 @@ export function BuyMachine({ id }: { id: MachineId }) {
             On the farm
           </span>
         ) : (
-          <span className="tag">{def.recipes.length} recipes</span>
+          <span className="tag">{def.recipes.length === 1 ? '1 recipe' : `${def.recipes.length} recipes`}</span>
         )}
       </div>
       <p className="farm-line">{owned ? 'It stands on your land.' : 'It goes to its own place on your land, ready to drag.'}</p>

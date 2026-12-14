@@ -24,7 +24,7 @@ describe('the sales book', () => {
     expect([today.coins.gate, today.coins.order, today.total, today.units]).toEqual([14, 13, 27, 8])
     expect(v.days[LEDGER_DAYS - 4].coins.manager).toBe(4)
     expect(v.days[LEDGER_DAYS - 9].coins.contractor).toBe(20)
-    expect(v.week).toEqual({ gate: 14, order: 13, manager: 4, shop: 0, contractor: 0 })
+    expect(v.week).toEqual({ gate: 14, order: 13, manager: 4, shop: 0, contractor: 0, room: 0 })
     expect([v.weekTotal, v.lastWeekTotal]).toEqual([31, 20])
     expect(v.goods.map((g) => [g.good, g.units, g.coins, g.fair, g.places])).toEqual([
       ['tomato', 6, 22, 3, ['gate', 'order']],
