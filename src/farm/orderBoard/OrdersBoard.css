@@ -336,10 +336,15 @@
 }
 .ob-right .ob-line { padding-block: 0; }
 .ob-right .ob-good .item-pic .art { width: 2rem; height: 2rem; }
-.ob-right .ob-pays { padding-inline-start: 0.5rem; }
+/* a plank is a third of the board there, 180 px: its head close-set, so a four-figure pay with a gift and its crates
+   leaves the ✕ inside the plank (it stood half past the edge), the crates reaching into the empty side of the ✕'s
+   round; crates that still find no room (a five-figure pay with a gift) are cut, never the ✕ pushed out */
+.ob-right .ob-pays { gap: 0.125rem; padding-inline-start: 0.25rem; }
 .ob-right .ob-pays b { font-size: 1.1875rem; }
 .ob-right .ob-pays .art { width: 1.375rem; height: 1.375rem; }
-.ob-right .ob-crates img { width: 1.125rem; height: 1.125rem; }
+.ob-right .ob-pays .ob-surprise { margin-inline-start: 0.125rem; }
+.ob-right .ob-crates { flex: 0 1 auto; min-width: 0; overflow: hidden; margin-inline: 0.125rem -0.625rem; padding-inline-start: 0.3125rem; }
+.ob-right .ob-crates img { flex: none; width: 1.125rem; height: 1.125rem; }
 .ob-right .ob-send,
 .ob-right .ob-put { min-height: 2.75rem; padding-inline: 0.5rem; font-size: 0.9375rem; }
 .ob-right .ob-send { gap: 0.25rem; }

@@ -58,8 +58,6 @@ const DEBTS: Record<string, Partial<Record<Check, number>>> = {
   'the top with a toast': { target: 1 },
   queue: { words: 5 },
   shop: { words: 2 },
-  // the order card's ✕ sideways, at the board's top edge, which clips it
-  orders: { target: 1 },
   away: { words: 1 },
   daily: { words: 1 },
   goals: { words: 1, goodpic: 1 },
