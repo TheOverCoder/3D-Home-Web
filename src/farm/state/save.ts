@@ -72,6 +72,7 @@ import { savedSeason, seasonFresh } from './season'
 import { roadFresh, savedSeasonRoad } from './seasonRoad'
 import { charmFresh, savedCharm } from './charm'
 import { carFresh, savedCar } from './car'
+import { raceFresh, savedRace, savedSpecial, specialFresh } from './special'
 
 // The save: a new farm, reading a saved one safely (a hand-edited or old save can never break the game), writing it,
 // the three slots, and a slot as a file to keep or load.
@@ -308,6 +309,8 @@ function fresh(): FarmData {
     seasonRoad: roadFresh(),
     charm: charmFresh(),
     car: carFresh(),
+    special: specialFresh(),
+    race: raceFresh(),
   }
 }
 
@@ -645,6 +648,9 @@ function read(text: string | null): Loaded {
     data.charm = savedCharm(raw.charm, data)
     // your car's paints (a farm from before them: red, owned and worn)
     data.car = savedCar(raw.car)
+    // driving: the special order and its clock, the race's record (a farm from before them: none yet)
+    data.special = savedSpecial(raw.special, (o) => savedOrder(o, []))
+    data.race = savedRace(raw.race)
     const queue = list(raw.queue)
       .map((b) => savedBuyer(b, met))
       .filter((b): b is SavedBuyer => !!b)

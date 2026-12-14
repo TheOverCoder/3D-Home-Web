@@ -1,7 +1,7 @@
 import { farmSound } from '../../audio/sound'
 import { rewardSound } from '../../audio/rewardSound'
 import { coinsFx } from '../../fx/fx'
-import { count, LADDERS, MANAGER, SELLABLE, SHED, SHOP, VISITOR, WALK_Z, type LadderId, type ProduceId } from '../data'
+import { count, LADDERS, MANAGER, SELLABLE, SHED, SHOP, TRACTOR, VISITOR, WALK_Z, type LadderId, type ProduceId } from '../data'
 import { priceOf } from '../prices'
 import { managerPay, managerPct, placesOpen, rollShopper, SHOP_LADDERS, shopperEvery, shoppersAtOnce, snapPct } from '../market'
 import { dailyOffers, offersPerDay } from '../contractor'
@@ -28,6 +28,8 @@ import { fillPark } from '../parkFill'
 /** Where the crystals and the coins fly from: the farm shop's shed, the manager, the computer, the till, the
  *  contractor. */
 const AT_SHED: At = { x: SHED.x, y: 1.6, z: SHED.z }
+/** The tractor's yard, where the garage's upgrades are bought. */
+const AT_YARD: At = { x: TRACTOR.park, y: 1.6, z: TRACTOR.z }
 const AT_MANAGER: At = { x: MANAGER_SPOT.x, y: 1.6, z: MANAGER_SPOT.z }
 const AT_SCREEN: At = { x: SCREEN.x, y: SCREEN.y, z: SCREEN.z }
 const AT_TILL: At = { x: TILL.x, y: TILL.y, z: TILL.z }
@@ -121,13 +123,15 @@ export function buyMarket(): boolean {
 export function ladderOpen(id: LadderId): boolean {
   if (ladderMaxed(id)) return false
   if (LADDERS[id].at === 'shop') return needsMet(LADDERS[id].needs, farm)
+  // the garage's: from the level the special orders open at
+  if (LADDERS[id].at === 'garage') return levelOpen(DRIVE_OPENS.special)
   if (id === 'rate') return !farm.market.owned
   if (SHOP_LADDERS.includes(id)) return farm.market.owned
   return contractorHere()
 }
 
 /** Where the crystals of a ladder's step fly from: the one you bought it from (the farm shop's: its shed). */
-const ladderAt = (id: LadderId) => (LADDERS[id].at === 'shop' ? AT_SHED : id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR)
+const ladderAt = (id: LadderId) => (LADDERS[id].at === 'garage' ? AT_YARD : LADDERS[id].at === 'shop' ? AT_SHED : id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR)
 
 /** Buys a ladder's next step (its card asked first); whether it was bought. It works at once: a busier shop's next
  *  visit comes no later than the new wait, more pieces bring one more today, a better deal is the price from now on. */

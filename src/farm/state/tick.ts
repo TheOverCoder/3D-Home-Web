@@ -6,6 +6,7 @@ import { growProducer } from './producers'
 import { growMachine } from './machines'
 import { walkLine } from './buyers'
 import { growDispatch, growOrders } from './orders'
+import { growSpecial } from './special'
 import { runDay } from './day'
 import { runShop, shelvesEmpty } from './market'
 import { stepsOn } from './steps'
@@ -44,6 +45,7 @@ export function grow(dt: number): number {
   for (const id of MACHINE_IDS) growMachine(id, dt * machines)
   growOrders(dt)
   growDispatch(dt)
+  growSpecial(dt)
   return rained
 }
 
