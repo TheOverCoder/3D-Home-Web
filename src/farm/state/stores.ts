@@ -62,15 +62,18 @@ export function gainItems(items: ItemId[], at?: { x: number; y: number; z: numbe
 /** The gifts a buyer or an order brings with it, each a building material on the farm's dice: one, two on gift day. */
 export const rollGifts = () => Array.from({ length: eventSpeed('gifts') }, () => randomItem(random))
 
-/** The next level of a building: as many of each of its three materials as its level now, for 50 more goods. */
+/** The next level of a building: as many of each of its three materials as its level now, and its coins, for 50
+ *  more goods. */
 export const nextStoreLevel = (id: StoreId) => nextLevel(id, farm.storage[id])
-export const canUpgradeStore = (id: StoreId) => canUpgrade(farm.inv, id, farm.storage[id])
+/** The farm has every material and the coins for a building's next level. */
+export const canUpgradeStore = (id: StoreId) => canUpgrade(farm.inv, farm.coins, id, farm.storage[id])
 
-/** Makes a building bigger with its materials (its card asked first): true when it was. */
+/** Makes a building bigger with its materials and its coins (its card asked first): true when it was. */
 export function upgradeStore(id: StoreId) {
   if (!canUpgradeStore(id)) return false
   const next = nextStoreLevel(id)
   for (const n of next.needs) farm.inv[n.item] -= n.count
+  farm.coins -= next.coins
   farm.storage[id] = next.level
   const place = farm.layout.places[STORES[id].place]
   gainXp('build', 1, { x: place.x, y: 3, z: place.z })
