@@ -270,6 +270,83 @@ function pressArm(): Shape {
   return merge(board(0.2, 0, 0, 0.24, 0.016, 0.022, grain(0, 124)), board(PRESS.cone, -0.05, 0, 0.055, 0.035, 0.055, grain(0, 125)))
 }
 
+// ───────────────────────────── the yeast shelf ─────────────────────────────
+
+const STARTER = rgb(0xe8d9b0)
+const LINEN = rgb(0xe9e2d0)
+const BLUE = rgb(0x4f78b0)
+
+/** A jar of starter with a cloth tied over it, `up` over the bench's top (on a shelf). 36 triangles. */
+const starterJar = (x: number, z: number, up: number, band: V3) =>
+  turned(
+    x,
+    z,
+    [
+      [0, up],
+      [0.045, up],
+      [0.05, up + 0.08],
+      [0.054, up + 0.095],
+      [0, up + 0.115],
+    ],
+    6,
+    (y) => (y - up > 0.09 ? LINEN : y - up > 0.07 ? band : STARTER),
+  )
+
+/** Where the yeast shelf's working jar stands on its bench (the one whose cloth rises), and how tall it is. */
+const BIG_JAR = { x: -0.34, z: 0.06, r: 0.075, h: 0.14 } as const
+/** The shelf behind it: how high its two boards are over the bench's top. */
+const SHELF = { z: -0.22, low: 0.2, high: 0.4 } as const
+
+/** The yeast shelf: a small shelf of starter jars under their cloths, the big jar at work in front of it, a bag of
+ *  sugar and a spoon, under a yellow awning. */
+function yeastShelf(): Structure<StationPart> {
+  const j = BIG_JAR
+  const s = SHELF
+  return still(
+    bench(rgb(0xe3c25a), 130),
+    merge(
+      ...[-1, 1].map((sx) => board(sx * 0.52, BENCH.top + (s.high + 0.012) / 2, s.z, 0.015, (s.high + 0.012) / 2, 0.1, grain(1, 131))),
+      board(0, BENCH.top + s.low, s.z, 0.52, 0.012, 0.1, grain(0, 132)),
+      board(0, BENCH.top + s.high, s.z, 0.54, 0.012, 0.1, grain(0, 133)),
+      starterJar(-0.3, s.z, s.low + 0.01, BLUE),
+      starterJar(0.25, s.z, s.low + 0.01, TOMATO),
+      starterJar(-0.05, s.z, s.high + 0.01, TOMATO),
+      starterJar(0.34, s.z, s.high + 0.01, BLUE),
+      // the big jar, its starter up to the brim
+      turned(
+        j.x,
+        j.z,
+        [
+          [0, 0],
+          [j.r - 0.006, 0],
+          [j.r, j.h],
+          [0, j.h],
+        ],
+        8,
+        (y) => (y > j.h - 0.03 ? STARTER : mix(STARTER, WHITE, 0.45)),
+      ),
+      // a bag of sugar and the spoon
+      lying(0.2, 0.08, 0.075, 0.07, 0, WHITE),
+      board(0.5, BENCH.top + 0.008, 0.1, 0.012, 0.008, 0.11, grain(2, 134)),
+    ),
+  )
+}
+
+/** The big jar's cloth, built round the middle of the jar's mouth: it rises and sinks as the starter breathes. */
+function starterCloth(): Shape {
+  const r = BIG_JAR.r + 0.008
+  return lathe(
+    [
+      [0, -0.022],
+      [r, -0.022],
+      [r, 0.004],
+      [r * 0.6, 0.02],
+      [0, 0.026],
+    ],
+    { seg: 8, steps: 1 },
+  ).paint((_x, y) => (y < -0.004 ? BLUE : LINEN), 0)
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -292,6 +369,18 @@ export const STATIONS: Record<StationId, StationLook> = {
     // the arm rests raised, and pumps down onto the cone while it squeezes
     move(part, k, t) {
       part.rotation.z = 0.3 - 0.42 * k * (0.5 + 0.5 * Math.sin(t * 3.4))
+    },
+    body: BENCH_BODY,
+  },
+  starter: {
+    still: yeastShelf,
+    pivot: [BIG_JAR.x, BENCH.top + BIG_JAR.h + 0.018, BIG_JAR.z],
+    mover: starterCloth,
+    // the cloth swells and sinks slowly: the starter under it is alive
+    move(part, k, t) {
+      const breath = 0.5 + 0.5 * Math.sin(t * 2.2)
+      part.position.y = 0.016 * k * breath
+      part.scale.setScalar(1 + 0.04 * k * breath)
     },
     body: BENCH_BODY,
   },

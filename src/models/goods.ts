@@ -1755,6 +1755,48 @@ const juice = bottle(
   rgb(0x4f8f3a),
 )
 
+/** A jar's side as a profile with a ring every few millimetres up its straight wall (what is seen through its glass is
+ *  painted on it: enough rings to draw it). */
+const jarWall = (r: number, from: number, to: number, rings: number): [number, number][] => Array.from({ length: rings + 1 }, (_, k): [number, number] => [r, from + ((to - from) * k) / rings])
+
+/** What shows through a jar's glass in `rows` rows of `n` round it, from `from` up `tall` (each row turned half a
+ *  piece from the one under it): which piece is at an angle and a height, and how far from its middle (0) to its
+ *  cell's edge (1), across and up. */
+function packing(n: number, rows: number, a: number, y: number, from = 0.014, tall = 0.12) {
+  const h = ((y - from) / tall) * rows
+  const row = Math.max(0, Math.min(rows - 1, Math.floor(h)))
+  const turn = (a / (Math.PI * 2)) * n + row * 0.5
+  return { piece: row * n + (Math.floor(turn) % n), across: Math.abs((turn % 1) - 0.5) * 2, up: Math.abs(h - row - 0.5) * 2 }
+}
+
+/** A jar of yeast: a starter the colour of cream risen two thirds up the glass, full of bubbles, a linen cover held on
+ *  with a blue band. */
+function yeast(): Structure<'jar' | 'cover'> {
+  const risen = 0.086
+  const jar = lathe([[0, 0], [0.055, 0], [0.062, 0.012], ...jarWall(0.064, 0.02, 0.1, 16), [0.056, 0.12], [0.05, 0.125], [0, 0.125]], { seg: 44, steps: 1 })
+    .paint((_x, y) => (y > risen ? rgb(0xdde9e2) : mix(rgb(0xc9ab7c), rgb(0xefdfb8), smoothstep(0.0, risen, y))), 0)
+    // its bubbles against the glass: three rows of them, each a little off its place and its own size
+    .pattern((x, y, z) => {
+      if (y > risen - 0.003 || y < 0.012) return 0
+      const { piece, across, up } = packing(9, 3, Math.atan2(z, x) + Math.PI, y, 0.012, risen - 0.014)
+      return smoothstep(1.0, 0.5, Math.hypot(across, up) / (0.42 + 0.3 * Math.abs(Math.sin(piece * 7.3))))
+    }, rgb(0xfdf8e8))
+  const cover = lathe(
+    [
+      [0, 0.123],
+      [0.056, 0.121],
+      [0.066, 0.108],
+      [0.068, 0.114],
+      [0.06, 0.138],
+      [0, 0.143],
+    ],
+    { seg: 24, steps: 1, shape: (a) => 1 + 0.05 * Math.max(0, Math.sin(a * 6)) },
+  )
+    .fill(rgb(0xe9dfc8), 0)
+    .pattern((_x, y) => (y > 0.112 && y < 0.121 ? 1 : 0), rgb(0x3b6fb8))
+  return { jar: { shape: jar, material: { roughness: 0.2 } }, cover: { shape: cover, material: { roughness: 0.9 } } }
+}
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1817,4 +1859,5 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   egg_salad: eggSalad,
   garden_salad: gardenSalad,
   juice,
+  yeast,
 }

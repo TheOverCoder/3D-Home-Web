@@ -129,7 +129,10 @@ const TABLE = {
   'recipe:juicer:lemon': 19,
   'recipe:loom:quilt': 19,
   'herd:sheep:5': 20,
-  // the second wave (c8): the dairy and what it makes, the butter into bread
+  // (the yeast shelf: its jar goes into the oven's bread, two levels on)
+  'machine:starter': 20,
+  'recipe:starter:yeast': 20,
+  // the second wave (c8): the dairy and what it makes; and bread, which rises with the yeast shelf's jar
   'machine:dairy': 21,
   // (the kitchen lane's crop, for the pickling bench that opens at 24)
   'crop:cucumber': 21,

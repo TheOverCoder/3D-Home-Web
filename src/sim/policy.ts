@@ -308,7 +308,9 @@ function wanted(good: ProduceId, depth = 0): number {
   return n
 }
 /** How many the store is short of it for them: a player makes that first, */
-const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) + stationKeeps(good) : 0) - farm.inv[good])
+// (what a station keeps counts down the line too: the sandwich bar's loaf asks the oven for bread, and the bread asks
+// the yeast shelf for its jar)
+const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) : 0) + stationKeeps(good) - farm.inv[good])
 /** (how many of a good a machine has queued or done and not taken out yet) */
 const machineMaking = (id: MachineId, good: ProduceId) => farm.machines[id].jobs.filter((j) => MACHINES[id].recipes.find((r) => r.id === j)?.makes === good).length
 /** What they ask for of a good, still to go in. */

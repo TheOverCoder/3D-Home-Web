@@ -55,6 +55,10 @@ describe('the stations', () => {
           272,
           24,
         ],
+        "starter": [
+          260,
+          48,
+        ],
       }
     `)
   })
