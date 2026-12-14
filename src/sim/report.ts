@@ -4,7 +4,7 @@
 import { LADDERS, TOOL_KINDS, TOOLS, toolLadder, type LadderId } from '../farm/data'
 import { incomeAt } from '../farm/economy'
 import { clock } from '../lib/time'
-import { holes, type VisitNews } from './journey'
+import { fullReturns, holes, type VisitNews } from './journey'
 import { incomeOver, toolBoughtAt, type SimRun } from './play'
 import { JOURNEY, PACE } from './targets'
 
@@ -54,11 +54,63 @@ export function report(run: SimRun, levels = 30): string {
     const skins = run.bought.filter((b) => b.what.startsWith('buy skin '))
     out.push(`  Skins        ${skins.length ? skins.map((b) => `${b.what.slice('buy skin '.length)} ${mmss(b.minute)}`).join(', ') : 'none bought'}`)
   }
-  out.push('', 'Bought:')
-  for (const b of run.bought) out.push(`  ${mmss(b.minute)}  ${b.what}`)
+  out.push('', "Bought (and the farm's level then):")
+  for (const b of run.bought) out.push(`  ${mmss(b.minute)}  ${String(b.level).padStart(2)}  ${b.what}`)
+  out.push('', ...idleReport(run))
   out.push('', 'Moves (how many, the XP they gave):')
   for (const [k, m] of Object.entries(run.moves).sort((a, b) => b[1].xp - a[1].xp)) out.push(`  ${k.padEnd(10)} ${String(m.n).padStart(5)} ${String(m.xp).padStart(6)}`)
   return out.join('\n')
+}
+
+/** The bands of levels the coins left idle are told by. */
+export const IDLE_BANDS: readonly (readonly [from: number, to: number])[] = [
+  [1, 9],
+  [10, 14],
+  [15, 19],
+  [20, 24],
+  [25, 30],
+]
+
+/** The coins that lay idle in a band of levels (./play.ts, held): the minutes played in it, what a minute of play
+ *  earned (sales and orders), the mean held and the most held at once, and the mean as minutes of that income. Null:
+ *  the band was not played. */
+export function idleIn(run: SimRun, [from, to]: readonly number[]) {
+  let seconds = 0
+  let coinSeconds = 0
+  let most = 0
+  for (let l = from; l <= to; l++) {
+    const h = run.held[l]
+    if (!h) continue
+    seconds += h.seconds
+    coinSeconds += h.coinSeconds
+    most = Math.max(most, h.most)
+  }
+  if (!seconds) return null
+  const top = Math.min(to + 1, run.earnedAt.length - 1)
+  const a = run.levelAt[from]
+  const b = run.levelAt[top]
+  const earned = a !== undefined && b !== undefined && b > a ? (run.earnedAt[top]! - run.earnedAt[from]!) / (b - a) : null
+  const mean = coinSeconds / seconds
+  return { minutes: seconds / 60, earned, mean, most, meanMinutes: earned ? mean / earned : null }
+}
+
+/** The coins left idle by band of levels, as lines of the report: what the next things to buy could absorb. */
+export function idleReport(run: SimRun): string[] {
+  const out = [
+    "Coins left idle, by the farm's level (the mean held, the most held at once, the mean in minutes of that band's income)",
+    '  levels   minutes  earned a minute   mean held   most held   idle (min of income)',
+  ]
+  for (const band of IDLE_BANDS) {
+    const i = idleIn(run, band)
+    if (!i) {
+      out.push(`  ${band.join('–').padEnd(7)}  not played`)
+      continue
+    }
+    out.push(
+      `  ${band.join('–').padEnd(7)} ${Math.round(i.minutes).toString().padStart(8)}  ${(i.earned === null ? '—' : i.earned.toFixed(1)).padStart(15)}  ${Math.round(i.mean).toString().padStart(10)}  ${Math.round(i.most).toString().padStart(10)}  ${(i.meanMinutes === null ? '—' : i.meanMinutes.toFixed(1)).padStart(21)}`,
+    )
+  }
+  return out
 }
 
 /** A night as PACE.night judges it: the morning of `day`'s return (what it brought, net, in minutes of play's income
@@ -98,7 +150,9 @@ export function paceReport(runs: readonly SimRun[], journeys: readonly { seed: n
       )
     }
     const full = holes(j.news).full
-    out.push(`    full stores: ${full === null ? 'not judged' : full.length ? full.join('; ') : `kept (at most ${pct(JOURNEY.full.share)} of returns from day ${JOURNEY.full.from})`}`)
+    const f = fullReturns(j.news, JOURNEY.full.from)
+    const band = `${JOURNEY.full.share.map(pct).join('–')} of returns from day ${JOURNEY.full.from}`
+    out.push(`    full stores: ${full === null || !f ? 'not judged' : full.length ? `${full.join('; ')} (${band})` : `${f.n} of ${f.of} returns (${pct(f.share)}), within ${band}`}`)
   }
   return out.join('\n')
 }

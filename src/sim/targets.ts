@@ -38,11 +38,14 @@ export const PACE = {
     23: [172, 353],
     24: [190, 396],
     25: [212, 440],
-    26: [234, 483],
-    27: [259, 533],
-    28: [284, 591],
-    29: [309, 641],
-    30: [338, 706],
+    // 26–30's latest measured again by the same rule on 14.12, when Make room stopped paying XP and a store's level
+    // began to cost coins (update-v1/DECISIONS.md, *Difficulty*): seed 2 came to 26, 27 and 29 after their bounds (483,
+    // 533, 641), and 28 and 30 within two minutes of theirs (591, 706)
+    26: [234, 592],
+    27: [259, 641],
+    28: [284, 710],
+    29: [309, 781],
+    30: [338, 846],
   } as Record<number, readonly [number, number]>,
   /** in the first `within` minutes, no stretch with nothing useful to do longer than `most` minutes */
   idle: { within: 60, most: 5 },
@@ -133,6 +136,8 @@ export const JOURNEY = {
   auto: { most: 2 },
   /** each visit ends with something on its way through at least `share` of the time away (at most `most` seconds) */
   pull: { share: 0.5, most: 4 * 3600 },
-  /** the share of returns from day `from` on, at most, that find the silo or the barn full */
-  full: { share: 0.25, from: 2 },
+  /** the share of returns from day `from` on that find the silo or the barn full: within `share` (a floor and a
+   *  ceiling). A full store now and then is part of the game (update-v1/DECISIONS.md, *Difficulty*: it is the push to
+   *  sell and to upgrade), never on most returns */
+  full: { share: [0.05, 0.35] as readonly [number, number], from: 2 },
 } as const

@@ -49,8 +49,8 @@ export interface SimRun {
   gaps: Gap[]
   /** the longest stretch with nothing useful to do (seconds), and the minute it began */
   longest: { seconds: number; minute: number }
-  /** what was bought, and the minute */
-  bought: { minute: number; what: string }[]
+  /** what was bought (a bigger silo or barn too), the minute, and the farm's level then */
+  bought: { minute: number; what: string; level: number }[]
   /** how many moves of each kind were made, and the XP they gave */
   moves: Record<string, { n: number; xp: number }>
   /** played with the farm shop's tools and remotes for sale (as in play) */
@@ -59,6 +59,9 @@ export interface SimRun {
   herdFull: Partial<Record<ToolKind, number>>
   /** the minute of each step of the farm shop's ladders (the tools, their upgrades, the remotes): one a step */
   shop: Partial<Record<LadderId, number[]>>
+  /** each level of the farm (index): the seconds played at it, the coins held over them (coin-seconds: their mean is
+   *  what lay idle), and the most held at once */
+  held: ({ seconds: number; coinSeconds: number; most: number } | undefined)[]
 }
 
 /** The farm shop's ladders: each animal's tool and its two upgrades, and the two remotes. */
@@ -115,6 +118,7 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
       tools: opts.tools ?? true,
       herdFull: {},
       shop: {},
+      held: [],
     }
     let t = 0
     // the player starts on the path among the first beds
@@ -129,8 +133,14 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
     }
     const advance = (seconds: number) => {
       for (let left = seconds; left > 1e-9; left -= STEP) {
-        tick(Math.min(STEP, left))
-        t += Math.min(STEP, left)
+        const dt = Math.min(STEP, left)
+        tick(dt)
+        t += dt
+        // the coins that lay idle, by the farm's level
+        const h = (run.held[levelOf(farm.xp.points)] ??= { seconds: 0, coinSeconds: 0, most: 0 })
+        h.seconds += dt
+        h.coinSeconds += farm.coins * dt
+        h.most = Math.max(h.most, farm.coins)
         sample()
       }
     }
@@ -170,7 +180,7 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
       const m = (run.moves[move.rule] ??= { n: 0, xp: 0 })
       m.n++
       m.xp += farm.xp.points - xp
-      if (move.rule === 'buy' || move.rule === 'buy machine') run.bought.push({ minute: t / 60, what: move.what })
+      if (move.rule === 'buy' || move.rule === 'buy machine' || move.rule === 'storage') run.bought.push({ minute: t / 60, what: move.what, level: levelOf(xp) })
       reached()
       // it is done as it is chosen, and then the time it took passes: the way there from the last move, the press (an
       // animal's tool: the press opens its panel), and each tap on that panel
