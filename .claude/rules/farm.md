@@ -32,7 +32,9 @@ paths:
   `src/models/goods.ts` and its weight, a picture), its `UNLOCKS` rows and a `price`. Its weight is held in
   `src/models/stations.test.ts` (six stand in the farm's heaviest view), a name is at most 15 characters, and it is
   bought, never given: a save from before it owns it only by buying it (`ONCE_EVERY_FARMS`, `state/save.ts`). The
-  simulated player plans for every station by itself (`src/sim/policy.ts`, `stationJobs`).
+  simulated player plans for every station by itself (`src/sim/policy.ts`, `stationJobs`): it grows and keeps what
+  the open stations' next jobs take, buys one like any machine, and takes out and queues them all in one round of
+  the lane (`kitchen round`), after the other machines and before the selling, which it must not starve.
 - A machine with a `price` on its row is bought once, in the edit mode shop's Machines tab (`buyMachine` in
   `src/farm/state/machines.ts`; its `machine:` row in `UNLOCKS`, at its first recipe's level), the price a good share of
   what a player has as that level comes, measured with `npm run sim` (whose player buys it first thing once the coins run
