@@ -524,6 +524,34 @@ function boll(): Shape {
   return merge(ball, ...sepals)
 }
 
+/** A cucumber, 1 long along z and lying on its side: a little bent, its two ends rounded, pale stripes from end to end,
+ *  the stub of its stalk at one end. It takes the plant's colour (pale while small, deep green when ripe). */
+function cucumber(): Shape {
+  const body = loft(
+    [
+      { c: [0, 0, -0.5], rx: 0, ry: 0 },
+      { c: [0.01, 0, -0.44], rx: 0.1, ry: 0.1 },
+      { c: [0.035, 0, -0.2], rx: 0.15, ry: 0.15 },
+      { c: [0.04, 0, 0.1], rx: 0.155, ry: 0.155 },
+      { c: [0.015, 0, 0.38], rx: 0.12, ry: 0.12 },
+      { c: [0, 0, 0.47], rx: 0, ry: 0 },
+    ],
+    { seg: 8, steps: 1 },
+  ).paint((x, y) => {
+    const k = 0.84 + 0.18 * Math.pow(Math.abs(Math.cos(Math.atan2(y, x - 0.03) * 4)), 4)
+    return [k, k, k]
+  }, 1)
+  const stub = tube(
+    [
+      [0, 0, 0.44],
+      [-0.01, 0.02, 0.56],
+    ],
+    [0.04, 0.03],
+    { seg: 5, steps: 1, caps: [false, true] },
+  ).fill(STEM_BROWN, 0)
+  return merge(body, stub)
+}
+
 const LEAF: SculptMaterialOptions = { roughness: 0.62, doubleSided: true, leaf: true }
 const FRUIT: SculptMaterialOptions = { roughness: 0.36 }
 
@@ -552,6 +580,7 @@ const KINDS = {
   potato: { make: potato, max: 600, material: { roughness: 0.85 } },
   melon: { make: melon, max: 60, material: { roughness: 0.55 } },
   boll: { make: boll, max: 800, material: { roughness: 0.9 } },
+  cucumber: { make: cucumber, max: 150, material: FRUIT },
 } satisfies Record<string, { make: () => Shape; max: number; material: SculptMaterialOptions }>
 
 export type CropPart = keyof typeof KINDS

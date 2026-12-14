@@ -35,7 +35,7 @@ export const SEASONS = {
   spring: {
     name: 'Spring',
     pic: 'cherry-blossom',
-    crops: ['lettuce', 'strawberry'],
+    crops: ['lettuce', 'strawberry', 'cucumber'],
     look: { grass: '#ffffff', foliage: '#ffffff', turn: 0, cover: 0 },
     light: { sun: 1, warm: 0, sky: 1 },
     events: { harvest: { name: 'Blossom festival', pic: 'cherry-blossom' } },

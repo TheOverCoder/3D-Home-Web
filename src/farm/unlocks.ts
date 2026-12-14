@@ -125,6 +125,8 @@ const TABLE = {
   'herd:sheep:5': 20,
   // the second wave (c8): the dairy and what it makes, the butter into bread
   'machine:dairy': 21,
+  // (the kitchen lane's crop, for the pickling bench that opens at 24)
+  'crop:cucumber': 21,
   'recipe:dairy:butter': 21,
   'recipe:oven:bread': 22,
   'recipe:dairy:cheese': 23,

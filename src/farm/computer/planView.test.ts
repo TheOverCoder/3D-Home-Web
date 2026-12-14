@@ -17,6 +17,7 @@ describe('a new farm, the events off', () => {
       ['lettuce', 13.33],
       ['tomato', 9.5],
       ['carrot', 8.57],
+      ['cucumber', 8.4],
       ['strawberry', 8],
       ['corn', 7.6],
       ['pumpkin', 7.2],
@@ -27,7 +28,7 @@ describe('a new farm, the events off', () => {
       ['melon', 0.42],
       ['cotton', 0.28],
     ])
-    expect(rounded(v.beds, 'perPress').map(([, n]) => n)).toEqual([10, 19, 10, 12, 19, 24, 8, 8, 37, 58, 101, 134])
+    expect(rounded(v.beds, 'perPress').map(([, n]) => n)).toEqual([10, 19, 10, 14, 12, 19, 24, 8, 8, 37, 58, 101, 134])
   })
 
   it("ranks the jobs by what they add to their ingredients a minute of the machine's work", () => {

@@ -1628,6 +1628,33 @@ const cheesecake = () => cake(rgb(0xc9935a), rgb(0xfbf1dc), merge(berry([0.048, 
 const honeyCake = () =>
   cake(rgb(0xe3a24a), rgb(0xf3c14d), merge(...[0, 2.1, 4.2].map((a) => ellipsoid(0.018, 0.012, 0.018, 10, 5).place([Math.cos(a) * 0.05, 0.126, Math.sin(a) * 0.05]))).fill(rgb(0xd88a12), 0))
 
+// The kitchen lane's goods (src/farm/data.ts): the cucumber its pickling bench takes, and what its stations make.
+
+/** Two cucumbers, one lying and one leaning on it: deep green, paler along their stripes and at the flower end. */
+function cucumber(): Structure<'cucumbers'> {
+  const one = (seed: number) =>
+    loft(
+      [
+        { c: [0, 0, -0.085], rx: 0, ry: 0 },
+        { c: [0.001, 0, -0.078], rx: 0.013, ry: 0.013 },
+        { c: [0.004, 0, -0.05], rx: 0.021, ry: 0.021 },
+        { c: [0.006, 0, 0.0], rx: 0.024, ry: 0.024 },
+        { c: [0.003, 0, 0.05], rx: 0.022, ry: 0.022 },
+        { c: [0, 0, 0.078], rx: 0.013, ry: 0.013 },
+        { c: [0, 0, 0.085], rx: 0, ry: 0 },
+      ],
+      { seg: 18, steps: 3 },
+    )
+      .paint((x, y, z) => {
+        const stripe = Math.pow(Math.abs(Math.cos(Math.atan2(y, x - 0.004) * 5)), 6)
+        return mix(mix(rgb(0x2f6b2c), rgb(0x6fa648), 0.5 * stripe + 0.25 * fbm3(x * 90 + seed, y * 90, z * 90, 3)), rgb(0xc8d98a), smoothstep(0.055, 0.085, z))
+      }, 0)
+      .pattern((x, y, z) => smoothstep(0.8, 0.88, noise3(x * 140 + seed, y * 140, z * 140, 5)), rgb(0x8fbf5e))
+  const a = one(2).place([0, 0.024, 0], [0, 0.5, 0])
+  const b = one(9).place([0.012, 0.05, 0.004], [0.28, -0.75, 0])
+  return grounded({ cucumbers: { shape: merge(a, b), material: { roughness: 0.45 } } })
+}
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1686,4 +1713,5 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   apple_butter: jamJar(rgb(0x7a4220), rgb(0x5c8a4a), true),
   raspberry_jam: jamJar(rgb(0xb0204e), rgb(0xd8578a), false),
   cheesecake,
+  cucumber,
 }

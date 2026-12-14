@@ -7,7 +7,7 @@ import { GATE, GARDEN, LANE } from '../data/layout'
 import { DECOR, FRUIT, FRUIT_KINDS, type BearerKind, type FruitId, type FruitKind } from './decor'
 import type { ParcelId, PlaceId } from './layout'
 
-export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton'
+export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton' | 'cucumber'
 export type CakeId = 'lemon_cake' | 'strawberry_cake' | 'carrot_cake' | 'pumpkin_pie'
 /** What the oven bakes from the fruit trees and bushes, and more (update-v1/missions/01-loop-economy.md c7, c8): longer
  *  jobs, worth more a press and less a minute (src/farm/economy.ts, jobWorth). */
@@ -51,6 +51,8 @@ export const CROPS: CropDef[] = [
   { id: 'potato', name: 'potato', plural: 'potatoes', seedCost: 5, growSeconds: 1200, yield: 3, price: 14, water: 1 },
   { id: 'melon', name: 'melon', plural: 'melons', seedCost: 15, growSeconds: 4 * 3600, yield: 2, price: 58, water: 1 },
   { id: 'cotton', name: 'cotton boll', plural: 'cotton bolls', seedCost: 16, growSeconds: 8 * 3600, yield: 2, price: 75, water: 1 },
+  // for the pickling bench (the kitchen lane): a quick crop of the beds, six to a jar
+  { id: 'cucumber', name: 'cucumber', plural: 'cucumbers', seedCost: 4, growSeconds: 100, yield: 6, price: 3 },
 ]
 export const cropById = (id: CropId) => CROPS.find((c) => c.id === id)!
 
