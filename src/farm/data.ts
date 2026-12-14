@@ -841,6 +841,12 @@ export const LEVELS = { step: 30, reward: 10, max: 500 } as const
  *  price, `pctStep` more for every step of the `rate` ladder; at its top he sells you the shop for `shopPrice`. */
 export const MANAGER = { pct: 20, pctStep: 5, shopPrice: 1500 } as const
 
+/** *Make room* (src/farm/state/stores.ts, makeRoom): what a full store's surplus fetches when it is cleared in one
+ *  press, in percent of its fair price — the worst price on the farm, under every other way to sell (the manager's
+ *  MANAGER.pct at his lowest, a buyer's lowest offer in BUYER_OFFERS, your shop's SHOP.pct.min), and no XP: the way
+ *  out is always there, and selling well is worth the walk. */
+export const MAKE_ROOM = { pct: 10 } as const
+
 /** Your shop: `places` to begin with (the `places` ladder adds more), up to `units` of one good on each, priced from
  *  `pct.min`% to `pct.max`% of its fair price; a shopper takes each unit they see with a chance falling from
  *  `chance.atMin` at the lowest price to `chance.atMax` at the highest (src/farm/market.ts, buyChance). A visit comes
