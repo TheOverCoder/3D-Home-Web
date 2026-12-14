@@ -48,9 +48,14 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await until(game, () => (window as any).__home.useHome.getState().panel?.store === 'silo')
     await expect(page.locator('.farm-panel .farm-basket-item')).toHaveCount(2)
     await expect(page.locator('.farm-panel .farm-basket-item .qty')).toHaveText(['12', '3'])
-    // its next level: iron, bolts and logs, one of each; none here, so no upgrade
-    await expect(page.locator('.farm-panel .farm-need')).toHaveCount(3)
+    // its next level: its coins (there are plenty), then iron, bolts and logs, one of each; none here, so no upgrade,
+    // and each short material says so with a cross, not by its colour alone
+    await expect(page.locator('.farm-panel .farm-need')).toHaveCount(4)
+    await expect(page.locator('.farm-panel .farm-need .tag.ok')).toHaveCount(1)
+    await expect(page.locator('.farm-panel .farm-need .tag.short svg')).toHaveCount(3)
     await expect(page.locator('.farm-panel .farm-upgrade-go')).toBeDisabled()
+    await expect(page.locator('.farm-panel .farm-upgrade-go .farm-coins')).toHaveCount(1)
+    await expect(page.locator('.farm-panel .contractor-link')).toHaveCount(1)
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
   })
 
@@ -91,7 +96,7 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await until(game, () => (window as any).__home.farm.state.inv.lettuce === 4)
   })
 
-  test('the barn is made bigger with a brick, a plank and a nail, from its panel, through a card that asks first', async ({ game }) => {
+  test('the barn is made bigger with a brick, a plank, a nail and its coins, from its panel, through a card that asks first', async ({ game }) => {
     await game.ready('farm')
     const { page } = game
     await reset(game, { brick: 1, plank: 1, nail: 1 })
@@ -101,14 +106,19 @@ test.describe('the silo, the barn, surprises and orders', () => {
     expect((await game.state()).nearby.label).toBe('Barn · 3/50')
     await page.keyboard.press('KeyE')
     await until(game, () => (window as any).__home.useHome.getState().panel?.store === 'barn')
+    const price = await page.evaluate(() => (window as any).__home.farm.nextStoreLevel('barn').coins as number)
     await page.locator('.farm-panel .farm-upgrade-go').click()
     await until(game, () => (window as any).__home.useHome.getState().panel?.kind === 'store-upgrade')
+    // the card's Upgrade carries the coins, and the card both prices: the coins, then the three materials
+    await expect(page.locator('.farm-confirm .farm-buy .farm-coins')).toHaveText(String(price))
     await expect(page.locator('.farm-panel .farm-need .qty')).toHaveText(['1', '1', '1'])
     // its Upgrade button arms a moment after the card opens
     await page.locator('.farm-confirm .farm-buy:not(.arming)').click()
     await until(game, () => (window as any).__home.farm.state.storage.barn === 2)
     const f = await state(game)
     expect([f.inv.brick, f.inv.plank, f.inv.nail]).toEqual([0, 0, 0])
+    // and its coins (STORE_COINS: a few at the first levels; the build's XP reaches no level that would pay)
+    expect(f.coins).toBe(200 - price)
     expect(await page.evaluate(() => (window as any).__home.farm.capacity('barn'))).toBe(100)
     // back on the barn's panel, its next level asks for two of each
     await until(game, () => (window as any).__home.useHome.getState().panel?.kind === 'store')

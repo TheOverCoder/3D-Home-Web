@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
-import { BOUGHT_MACHINES, CONTRACTOR, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, OFFICE_UPGRADES, PRODUCE, UPGRADES, BEDS } from './data'
+import { BOUGHT_MACHINES, CONTRACTOR, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, OFFICE_UPGRADES, PRODUCE, STORE_COINS, UPGRADES, BEDS, upgradeCoins } from './data'
 import { DECOR, FRUIT } from './decor'
 import { PARCELS } from './layout'
 import { SKINS } from './skins'
@@ -34,6 +34,8 @@ describe('the price book', () => {
       ...Object.keys(LADDERS).flatMap((id) => [`ladders:${id}`, `ladders:${id}:step`]),
       ...BOUGHT_MACHINES.map((id) => `machines:${id}`),
       ...Object.keys(QUEUE_PRICES).map((n) => `queue:${n}`),
+      ...STORE_COINS.byLevel.map((_, k) => `stores:${k + 1}`),
+      'stores:step',
       ...BEDS.flatMap((b, i) => (b.price !== undefined ? [`beds:${i}`] : [])),
       ...Object.entries({ ...DECOR, ...FRUIT }).flatMap(([id, d]) => (d.given ? [] : [`decor:${id}`])),
       ...Object.keys(PARCELS).map((id) => `land:${id}`),
@@ -78,6 +80,12 @@ describe('the price book', () => {
     expect(MANAGER.shopPrice).toBe(1600)
     setPrice('contractor:sells', 120)
     expect(CONTRACTOR.sells).toBe(120)
+    // a store's coins: a level of the table, and each level more past it
+    setPrice('stores:3', 55)
+    expect(upgradeCoins(3)).toBe(55)
+    const last = STORE_COINS.byLevel.length
+    setPrice('stores:step', 1000)
+    expect(upgradeCoins(last + 2)).toBe(STORE_COINS.byLevel[last - 1] + 2000)
     setPrice('machines:oven', 90)
     expect(MACHINES.oven.price).toBe(90)
     setPrice('queue:4', 500)

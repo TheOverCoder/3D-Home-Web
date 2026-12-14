@@ -1,4 +1,4 @@
-import { ITEMS, ITEM_ODDS, PRODUCE, STORES, storeCapacity, storeOf, upgradeCost, type ItemId, type ProduceId, type StoreId } from './data'
+import { ITEMS, ITEM_ODDS, PRODUCE, STORES, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ItemId, type ProduceId, type StoreId } from './data'
 
 // The silo and the barn as numbers: what each holds, how much room is left, what its next level costs, and the
 // surprises (a building material) a harvest, an animal, a buyer or an order brings. Plain arithmetic on the farm's
@@ -18,14 +18,18 @@ export const usedIn = (inv: Record<ProduceId, number>, store: StoreId) => STORE_
  *  until there is room). */
 export const roomIn = (inv: Record<ProduceId, number>, levels: Record<StoreId, number>, store: StoreId) => Math.max(0, storeCapacity(levels[store]) - usedIn(inv, store))
 
-/** What the next level of a building costs: as many of each of its three materials as the level it is at. */
+/** What the next level of a building costs: as many of each of its three materials as the level it is at, and its
+ *  coins (upgradeCoins). */
 export function nextLevel(store: StoreId, level: number) {
   const n = upgradeCost(level)
-  return { level: level + 1, capacity: storeCapacity(level + 1), needs: STORES[store].materials.map((item) => ({ item, count: n })) }
+  return { level: level + 1, capacity: storeCapacity(level + 1), coins: upgradeCoins(level), needs: STORES[store].materials.map((item) => ({ item, count: n })) }
 }
 
 /** Whether there is enough of every material for the next level. */
-export const canUpgrade = (inv: Record<ProduceId, number>, store: StoreId, level: number) => nextLevel(store, level).needs.every((n) => inv[n.item] >= n.count)
+export const hasMaterials = (inv: Record<ProduceId, number>, store: StoreId, level: number) => nextLevel(store, level).needs.every((n) => inv[n.item] >= n.count)
+
+/** Whether there is enough of every material and the coins for the next level. */
+export const canUpgrade = (inv: Record<ProduceId, number>, coins: number, store: StoreId, level: number) => coins >= upgradeCoins(level) && hasMaterials(inv, store, level)
 
 /** One of the six materials, each as likely. */
 export const randomItem = (random: () => number): ItemId => ITEMS[Math.min(ITEMS.length - 1, Math.floor(random() * ITEMS.length))]

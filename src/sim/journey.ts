@@ -234,6 +234,15 @@ const name = (v: VisitNews) => `day ${v.day} ${v.label}`
 const clock = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${Math.round(s / 60)} min`)
 const isNew = (v: VisitNews) => v.beats.some((b) => b.kind === 'new')
 
+/** The returns from day `from` on that found the silo or the barn full: how many, of how many, and the share (null:
+ *  no such return was played). */
+export function fullReturns(news: readonly VisitNews[], from: number): { n: number; of: number; share: number } | null {
+  const returns = news.filter((v) => v.back && v.day >= from)
+  if (!returns.length) return null
+  const n = returns.filter((v) => v.back!.full.length > 0).length
+  return { n, of: returns.length, share: n / returns.length }
+}
+
 /**
  * Each bound of JOURNEY that a journey breaks, in words (an empty list: kept). A bound the journey cannot judge (its
  * days were not played) gives null, never an empty list.
@@ -285,10 +294,11 @@ export function holes(news: VisitNews[], bounds = JOURNEY): Record<Bound, string
     return has >= need ? [] : [`${name(v)}: ${v.pull ? `${v.pull.what} in ${clock(has)}` : 'nothing on its way'}, for ${clock(v.gap)} away`]
   })
   const full = (() => {
-    const returns = news.filter((v) => v.back && v.day >= bounds.full.from)
-    if (!returns.length) return null
-    const n = returns.filter((v) => v.back!.full.length > 0).length
-    return n / returns.length > bounds.full.share ? [`${n} of ${returns.length} returns (${Math.round((100 * n) / returns.length)} %) found a store full`] : []
+    const f = fullReturns(news, bounds.full.from)
+    if (!f) return null
+    const [floor, ceiling] = bounds.full.share
+    const said = `${f.n} of ${f.of} returns (${Math.round(100 * f.share)} %) found a store full`
+    return f.share > ceiling ? [`${said}: over ${Math.round(100 * ceiling)} %`] : f.share < floor ? [`${said}: under ${Math.round(100 * floor)} %`] : []
   })()
   return { quiet, quietDays, burst, auto, pull, full }
 }

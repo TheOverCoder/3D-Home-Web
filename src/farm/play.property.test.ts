@@ -194,7 +194,7 @@ const NOT_MOVES = {
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned
     woolliness waitingFor readyOnFarm seasonDay seasonNow seasonPlaying seasonNews seasonArrival weatherNow seasonOn seasonRoadOn roadNow
     levelOpen upgradeLevel upgradePrice upgradeLock landFirst owned placesInLine arrivalSeconds quarter stepNow stepsBusy shows takePassed stepsResumable
-    stepsOn storeLevel capacity used room roomFor isFull surpriseWords nextStoreLevel canUpgradeStore makeRoomPreview awayNews awaySummary
+    stepsOn storeLevel capacity used room roomFor isFull surpriseWords nextStoreLevel canUpgradeStore makeRoomPreview makeRoomPay awayNews awaySummary
     albumOn currentSlot slotSummary saveState saveWords savedStamp sameStamp mayWrite exportSlot isSellable eventTime lockOf placesAway
     machineLock rewardCounts bedSpot toolOwned machineActions clockText decorLanding firstBoard orderAt requestAt passedWaiting nextStamp
     seasonFresh ledgerNow metNeighbours lettersWaiting albumNow roadFresh charmInput charmNow carFresh carPaintNow sellerNow foundPrizes`,
