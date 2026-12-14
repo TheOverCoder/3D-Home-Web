@@ -17,6 +17,10 @@ describe('whether the farm this device opens starts on the farm', () => {
     localStorage.setItem(keyFor(1), JSON.stringify({ place: 'home', coins: 5 }))
     expect(startsOnFarm()).toBe(false)
   })
+  it('the page closed on the track: yes (the save opens as the farm: src/farm/state/save.ts)', () => {
+    localStorage.setItem(keyFor(1), JSON.stringify({ place: 'track', coins: 5 }))
+    expect(startsOnFarm()).toBe(true)
+  })
   it('the slot played last decides', () => {
     localStorage.setItem(keyFor(1), JSON.stringify({ place: 'farm' }))
     localStorage.setItem(keyFor(2), JSON.stringify({ place: 'home' }))

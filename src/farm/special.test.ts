@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LADDERS, GARAGE_LADDERS, TRACTOR_DRIVE, tractorKnocks, tractorTop } from './data'
-import { DRIVE_OPENS, MEDAL_NAMES, RACE, SPECIAL, medalCoins, medalFor, medalTime, raceClock, tipFor } from './special'
+import { DRIVE_OPENS, MEDAL_NAMES, RACE, SPECIAL, backWords, knocksWords, medalCoins, medalFor, medalTime, raceClock, tipFor } from './special'
 import { sized } from './prize'
 
 // Driving's numbers (src/farm/special.ts; the tractor's own in src/farm/data.ts): the tip a special order's drive
@@ -68,9 +68,27 @@ describe('the race’s medals', () => {
 
   it('show a time to the tenth', () => {
     expect(raceClock(0)).toBe('0:00.0')
-    expect(raceClock(83_449)).toBe('1:23.4')
+    expect(raceClock(83_400)).toBe('1:23.4')
     expect(raceClock(59_960)).toBe('1:00.0')
     expect(raceClock(-3)).toBe('0:00.0')
+  })
+
+  it('never show a time as a medal’s own when it missed it: the clock rounds up', () => {
+    expect(raceClock(83_449)).toBe('1:23.5')
+    for (const medal of [1, 2, 3] as const) {
+      const asks = medalTime(medal)
+      expect(medalFor(asks)).toBe(medal)
+      // one and two physics steps over (src/drive/run.ts: sixty a second)
+      for (const over of [17, 33]) {
+        expect(medalFor(asks + over)).toBe(medal - 1)
+        expect(raceClock(asks + over)).not.toBe(raceClock(asks))
+      }
+    }
+  })
+
+  it('count one good and one knock as one', () => {
+    expect([backWords(1), backWords(4)]).toEqual(['1 good back in store', '4 goods back in store'])
+    expect([knocksWords(1), knocksWords(0), knocksWords(3)]).toEqual(['1 knock left', '0 knocks left', '3 knocks left'])
   })
 })
 

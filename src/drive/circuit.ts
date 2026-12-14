@@ -43,12 +43,14 @@ export const GATES: readonly number[] = Array.from({ length: 8 }, (_, k) => wrap
 /** A delivery's bales: stacks of hay left on the road, one side then the other, for the tractor to go round. Each
  *  where it stands and the way the road runs there; `BALE` is a stack's half size (its box in the physics world). */
 export const BALE = { half: 0.7, height: 1.05 } as const
-/** (`s`: how far along the loop it stands; `off`: how far to the right of the road's middle) */
+/** (`s`: how far along the loop it stands; `off`: how far to the right of the road's middle). None within a
+ *  tractor's length of a gate: ROAD puts the tractor back on the road's middle at the last gate it passed
+ *  (./run.ts, backOnRoad), and the third stack stood where it was put. */
 export const BALES: readonly (OnLoop & { s: number; off: number })[] = (
   [
     [86, 2.6],
     [150, -2.4],
-    [214, 1.2],
+    [226, 1.2],
     [286, -2.8],
     [352, 2.6],
     [416, -1.0],

@@ -251,7 +251,8 @@ export interface RaceResult {
  *  takes so little. */
 export function finishRace(ms: number): RaceResult | null {
   if (!Number.isFinite(ms) || ms < RACE.floor) return null
-  const t = Math.round(ms)
+  // (an hour at most, as the save keeps it: the clock of a race left standing never stops)
+  const t = Math.min(3_600_000, Math.round(ms))
   const r = farm.race
   const medal = medalFor(t)
   const level = levelOf(farm.xp.points)

@@ -58,8 +58,15 @@ export const medalTime = (medal: Exclude<Medal, 0>) => RACE.times[medal - 1]
 /** A medal's coins when first won, at a level. */
 export const medalCoins = (medal: Exclude<Medal, 0>, level: number) => sized(RACE.first[medal - 1].share, level)
 
-/** A time on the clock, to the tenth: "1:23.4". */
+/** A time on the clock, to the tenth: "1:23.4". Rounded up: a step over a medal's time never reads as that time (it
+ *  read "Silver!" 1:05.0 over "Gold asks 1:05.0"). */
 export function raceClock(ms: number): string {
-  const tenths = Math.max(0, Math.round(ms / 100))
+  const tenths = Math.max(0, Math.ceil(ms / 100))
   return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, '0')}.${tenths % 10}`
 }
+
+/** A lost load's goods, back in their buildings: "1 good back in store", "4 goods back in store". */
+export const backWords = (n: number) => `${n} ${n === 1 ? 'good' : 'goods'} back in store`
+
+/** The knocks a load can still take: "1 knock left", "3 knocks left". */
+export const knocksWords = (n: number) => `${n} ${n === 1 ? 'knock' : 'knocks'} left`

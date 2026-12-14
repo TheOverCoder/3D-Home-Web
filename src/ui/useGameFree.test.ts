@@ -1,0 +1,38 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it } from 'vitest'
+import { useHome } from '../store'
+import { cardTurn, newVisit, registerCard } from './cardQueue'
+import { gameFree } from './useGameFree'
+
+// What comes by itself waits while you drive (src/drive): a card that opened in the middle of a run took the driver's
+// hands off the wheel (src/scene/Player.tsx brakes under a panel) while the run's clock went on.
+
+/** The day's gift come due, as its panel registers it: what the watcher would open now (as CardWatcher asks, each beat). */
+function turn(): string | null {
+  const off = registerCard('daily', {
+    due: () => true,
+    open: () => useHome.getState().openPanel({ kind: 'daily' }),
+    showing: () => useHome.getState().panel?.kind === 'daily',
+  })
+  newVisit()
+  const opened = gameFree({ toast: true }) ? cardTurn(true) : null
+  off()
+  return opened
+}
+
+afterEach(() => useHome.setState({ panel: null, map: 'farm' }))
+
+describe('nothing over the game', () => {
+  it('on the farm, playing with nothing open: free, and a card that is due opens', () => {
+    useHome.setState({ phase: 'playing', map: 'farm', mapReady: true, curtain: false, panel: null, toast: null })
+    expect(gameFree()).toBe(true)
+    expect(turn()).toBe('daily')
+  })
+
+  it('on the track: never free, so no card opens over a run', () => {
+    useHome.setState({ phase: 'playing', map: 'track', mapReady: true, curtain: false, panel: null, toast: null })
+    expect(gameFree()).toBe(false)
+    expect(turn()).toBeNull()
+    expect(useHome.getState().panel).toBeNull()
+  })
+})

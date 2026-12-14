@@ -127,8 +127,9 @@ paths:
   `bootApp` quiet it): a test turns it on with `setMood`, a page with `__home.mood.on(true)`. The vegetable index is
   100 × the crops' mean mood. A change to its numbers is checked against `npm run sim` with it on.
 - Every sale calls `sold(channel, good, units, coins)` once, where it pays (`state/ledger.ts`: the gate, an order split
-  by each line's share, the manager, your shop, the contractor); a decline writes nothing. `ledgerNow()` gives the book
-  (`farm.ledger`: `LEDGER_DAYS` of the device's calendar), `bookView` draws it. A new place to sell is a `Channel`
+  by each line's share, the manager, your shop, the contractor, Make room's clearance: `room`); a decline writes
+  nothing. `ledgerNow()` gives the book (`farm.ledger`: `LEDGER_DAYS` of the device's calendar), `bookView` draws it. A
+  new place to sell is a `Channel`
   (`ledger.ts`) and a row of the views (`marketView`'s channels, `CHANNEL_WORDS`). `MarketFarm` needs `ledger` (pass
   `farm`). `41-computer` buys it both ways and opens every app and tab upright and sideways.
 

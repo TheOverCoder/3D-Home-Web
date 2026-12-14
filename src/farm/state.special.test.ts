@@ -301,6 +301,12 @@ describe('the race', () => {
     expect(finishRace(Number.NaN)).toBeNull()
     expect(raceNow().runs).toBe(0)
   })
+
+  it('keeps a race left standing for over an hour as an hour: the record holds its rule and comes back from a save', () => {
+    expect(finishRace(3_700_000)).toMatchObject({ medal: 0, best: true })
+    expect(raceNow().best).toBe(3_600_000)
+    expect(farmProblems()).toEqual([])
+  })
 })
 
 describe('the garage’s ladders', () => {

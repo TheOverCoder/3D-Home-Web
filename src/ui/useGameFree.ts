@@ -11,12 +11,15 @@ import { cardShowing, cardTurn, mayOpen, newVisit, stepsEndedThisVisit, subscrib
 // comes by itself waits for it: the cards that open by themselves (./cardQueue.ts; a toast too: `toast`), and a new
 // farm's next step. A card that opened is a panel (the welcome back, the day's gift), so it is over the game as one;
 // "Unlocked!" is not: like the level's show it plays over the game without stopping it (the steps' hint stays under
-// it), and only the queue waits for it to end.
+// it), and only the queue waits for it to end. On the track (src/drive) the game is never free: a card that opened in
+// the middle of a run took the driver's hands off the wheel while the run's clock went on, so what comes by itself
+// waits until you are back.
 
 type Home = ReturnType<typeof useHome.getState>
 
 /** Something of the game's own is over it (`toast`: a word at the top counts too). */
-const over = (s: Home, toast: boolean) => s.phase !== 'playing' || !s.mapReady || s.curtain || !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast))
+const over = (s: Home, toast: boolean) =>
+  s.phase !== 'playing' || !s.mapReady || s.curtain || s.map === 'track' || !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast))
 
 /** Nothing of the game's own is over it now. */
 const nothingOver = (toast: boolean) => !over(useHome.getState(), toast) && useFilm.getState().on === null && useStory.getState().on === null
@@ -38,7 +41,7 @@ const noCard = () => cardShowing() === null
 
 /** Whether nothing of the game's own is over it, kept as it changes. */
 function useNothingOver(toast: boolean) {
-  const playing = useHome((s) => s.phase === 'playing' && s.mapReady && !s.curtain)
+  const playing = useHome((s) => s.phase === 'playing' && s.mapReady && !s.curtain && s.map !== 'track')
   const busy = useHome((s) => !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast)))
   const film = useFilm((s) => s.on !== null)
   const story = useStory((s) => s.on !== null)

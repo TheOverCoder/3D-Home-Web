@@ -7,7 +7,7 @@ import { art } from '../../ui/art'
 import { Check, Medal as MedalGlyph } from '../../ui/glyphs'
 import { LADDERS, tractorKnocks, type ProduceId } from '../data'
 import type { Prize } from '../prize'
-import { MEDAL_NAMES, RACE, SPECIAL, medalCoins, medalTime, raceClock, type Medal } from '../special'
+import { MEDAL_NAMES, RACE, SPECIAL, backWords, medalCoins, medalTime, raceClock, type Medal } from '../special'
 import { farm, ladderLevel, raceNow, specialNow, useFarm, type DriveResult } from '../state'
 import { clock } from '../../lib/time'
 import { levelOf } from '../xp'
@@ -208,7 +208,7 @@ export function DriveResultCard({ result }: { result: DriveResult }) {
     <Shell
       title="The load is lost"
       art={art('warning')}
-      sub={<span className="tag">{result.back > 0 ? `${result.back} goods back in store` : 'Nothing was aboard'}</span>}
+      sub={<span className="tag">{result.back > 0 ? backWords(result.back) : 'Nothing was aboard'}</span>}
       foot={{ cancel: back, action: topped ? undefined : { label: 'Garage', onPress: () => leave('garage') } }}
       onClose={close}
     >

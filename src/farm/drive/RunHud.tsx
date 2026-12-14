@@ -8,7 +8,7 @@ import { TopSlot } from '../../ui/TopStack'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
 import { X } from '../../ui/glyphs'
-import { RACE, SPECIAL, raceClock, tipFor } from '../special'
+import { RACE, SPECIAL, knocksWords, raceClock, tipFor } from '../special'
 import { specialNow, useFarm } from '../state'
 import './Run.css'
 
@@ -76,7 +76,7 @@ export function RunHud() {
                   <img src={art('coin')} alt="Tip" />
                   <span ref={tip}>+{coinSum(tipFor(base, 0))}</span>
                 </span>
-                <span className="run-knocks" aria-label={`${Math.max(0, most - knocks)} knocks left`}>
+                <span className="run-knocks" aria-label={knocksWords(Math.max(0, most - knocks))}>
                   <img src={art('red-heart')} alt="" />
                   {Math.max(0, most - knocks)}
                 </span>
