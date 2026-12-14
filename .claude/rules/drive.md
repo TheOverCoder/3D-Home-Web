@@ -6,6 +6,7 @@ paths:
   - "src/farm/state/special.ts"
   - "src/data/{maps,maps.anchors.test}.ts"
   - "src/lib/world.ts"
+  - "src/ui/useGameFree.ts"
   - "tests/e2e/46-drive.spec.ts"
 ---
 
@@ -14,7 +15,9 @@ paths:
 - The track is a third map (`'track'`, `src/data/maps.ts`), kept as `'farm'` in the save, its code downloaded the first
   time you drive there (`src/drive/Track.tsx`). You sit from the moment it comes in until you leave (`src/drive/seat.ts`:
   `sit`, `stand`): the walking body is out of the physics world, the camera rides behind, the stick is the wheel and
-  the pedal, BRAKE and ROAD on touch, no action button. Every rule that differs there asks `src/lib/world.ts`.
+  the pedal, BRAKE and ROAD on touch, no action button. Every rule that differs there asks `src/lib/world.ts`. What
+  comes by itself (a card, the busy card, a level's reveal) waits until you are back: the track is never "free"
+  (`src/ui/useGameFree.ts`).
 - A vehicle is a row (`VehicleSpec`, `src/drive/specs.ts`) on Rapier's raycast vehicle (`src/drive/vehicle.ts`: no
   React, it runs in Node), fitted to the scene's own body (`Driven.tsx`) and told what the driver asks once a physics
   step, after the step, never once a frame (`vehicle.test.ts`: a frame's rate must not change how it drives).

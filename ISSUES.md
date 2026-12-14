@@ -14,9 +14,10 @@
 | I11 | שמירה פגומה (חלון חדר השינה במקום לא חוקי) נטענת עם מסך הקיר במקום שלא מתאים לו | רק בשמירה פגומה: מסך תלוי לא במקום | פתוח: להעביר לאחסון בטעינה |
 | B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | פתוח: התחנות החדשות נפתחות מרמה 16 ולא סוגרות; נמדד שגם ברמות 11 עד 13 דלפק הסלטים לא סוגר |
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
-| B3 | מכירות *Make room* נרשמות בספר המכירות תחת המנהל | שורה לא מדויקת בספר | ערוץ משלו בספר |
 | B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | ללמד אותו לחסוך; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור |
+| I13 | בשמירה ישנה עם לחם שמחכה בתנור: ביטול הכיכר מחזיר שמרים במקום החמאה ששולמה | הבדל של 5 מטבעות לכיכר, פעם אחת | פתוח: קטן מאוד |
+| W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
 | I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
@@ -97,6 +98,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** when an opening is mended on load, refit what hangs on that wall, or put it away: a damaged save's
   screen goes to storage and the player hangs it again. Check: the value joins that test.
 
+### I13. A loaf queued before the kitchen lane gives back yeast, not its butter
+
+- Bread's recipe changed from butter to yeast (`src/farm/data.ts`). On a save from before, a loaf still waiting in
+  the oven, taken out of the queue (`removeJob`, `src/farm/state/machines.ts`), gives back today's needs: a jar of
+  yeast (83) where a pat of butter (78) went in. Once a waiting loaf, on the update only; nothing is lost.
+  **Fix's idea:** `read()` (`state/save.ts`) takes the waiting loaves of a save with no `starter` out and puts their
+  old needs back. Check: a unit test from such a save.
+
 ### I12. Where everything is open, a machine works without being the farm's
 
 - On a page with every lock off (`?debug`, the tests) every machine stands and takes jobs (`machineOwned`), but
@@ -146,6 +155,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - If it matters (an eighth shopper drawn): the door counts the one leaving until they are out; a unit test on those
   seeds.
 
+### W7. The drive's seams, read and not proven
+
+- From the review of the driving lane, none seen in play: a slot switched on the track during a run keeps the run
+  stepping for the curtain's 400 ms while `farm` is already the other slot's (`runEvent`, `src/drive/session.ts`: a
+  finish in that window would pay the other farm); BRAKE held with one finger while *Leave* is tapped with another
+  may leave the button's store braked for the next visit; the track's code is downloaded on first use (`lazy`,
+  `src/scene/Maps.tsx`), so with no network the curtain may never rise. **To check:** each in a browser, by hand.
+
 ### W5. The car's sheet at 350 px, measured alone
 
 - On 14.12 `39-panels` run for the car's panel alone found "Estate office" under "Go there" on the house's row at
@@ -175,12 +192,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - `JOURNEY.full`'s floor (5 % of the returns) stands on one roll of the dice in `src/sim/journey.test.ts`: with
   the kitchen lane seeds 2 and 3 read 0 % and 3 %, and no test holds them.
 - **Fix's idea:** the policy plants for what is wanted; then the nights measured on three seeds and held.
-
-### B3. Make room's sales are booked under the manager
-
-- `makeRoom` (`src/farm/state/stores.ts`) calls `sold('manager', …)`, so the sales book shows the 10 % clearances
-  as the manager's. **Fix:** a channel of its own in the ledger; the book's panel then names it. Check: a unit test
-  of the ledger after one press.
 
 ### B4. The simulated player does not save, and its list starves what is low in it
 
@@ -268,6 +279,16 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- `3759f0e`, Make room: it sold at a tenth the goods a neighbour's pinned request still asked for (`wanted` now
+  counts `farm.requests`); in a store past full one press left it as full as it was (the shortfall counts what it is
+  over by); and its sales were written as the manager's (B3: the ledger's `room` channel, *Make room* in the book).
+  A one-recipe station's buy card said "1 recipes".
+- `eefdbf1` and `6ceb811`, the drive's seams: a card that opens by itself opened in the middle of a run and braked the vehicle
+  while the clock ran (the track is never "free": `src/ui/useGameFree.ts`); leaving in first person you looked where
+  the vehicle had pointed, not where the arrival says (`46-drive` asks it); ROAD after the third gate put the tractor
+  into a bale (moved; `circuit.test.ts` holds every put-back clear); a time a step over a medal's read as the medal's
+  own (the clock rounds up); "1 goods back in store"; a race of over an hour; a page closed on the track fetched the
+  house's models first.
 - `df0594d` and `0b01d68`, I8: Settings had 34 words at 13.5 px and switches 30 px tall, a house screen 99 words
   under 15 px; every word is 15 px, what is pressed 44 px (48 under a finger), and `39-panels` measures both places
   (every section of every screen, a screenful at a time) with no debt.
