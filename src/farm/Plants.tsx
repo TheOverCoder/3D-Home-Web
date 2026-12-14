@@ -37,6 +37,7 @@ const LAYOUT: Record<CropId, [number, number][]> = {
   potato: grid(4, 2, 0.38, 0.36),
   melon: grid(2, 1, 0.78, 0),
   cotton: grid(3, 2, 0.5, 0.3),
+  cucumber: grid(3, 1, 0.5, 0),
 }
 
 function grid(cols: number, rows: number, dx: number, dz: number): [number, number][] {

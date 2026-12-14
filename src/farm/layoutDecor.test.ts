@@ -45,7 +45,7 @@ describe('the kitchen and the beds move', () => {
       const land = b.expansion && EXPANSIONS[b.expansion].land
       expect(canPlaceBed(land ? { ...layout, land: [land] } : layout, i, layout.beds[i]), `bed ${i}`).toEqual({ ok: true })
     })
-    for (const id of MACHINE_IDS) expect(PLACES[id].home).toEqual({ x: MACHINES[id].x, z: MACHINES[id].z, rot: 0 })
+    for (const id of MACHINE_IDS) expect(PLACES[id].home).toEqual({ x: MACHINES[id].x, z: MACHINES[id].z, rot: MACHINES[id].place.rot ?? 0 })
   })
 
   it('the oven moves onto free land, turned or not, and keeps the place where you stand at it open', () => {

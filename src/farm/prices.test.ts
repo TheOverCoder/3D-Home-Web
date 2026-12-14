@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { BUYER_OFFERS, PRODUCE, buyerMean, produceById, type MachineId, type ProduceId } from './data'
+import { BUYER_OFFERS, MACHINE_IDS, PRODUCE, buyerMean, produceById, type MachineId, type ProduceId } from './data'
 import { makerOf, offerFactor, priceAt, priceBoosts, priceEvents, priceOf } from './prices'
 
 // What a good is worth (src/farm/prices.ts): priceAt with its parts given is what priceOf works out from the farm's, so
@@ -33,7 +33,8 @@ describe('a price with its parts given', () => {
   })
 
   it('is what priceOf gives for every good, whatever the farm says of its machines and its day', () => {
-    const boost: Record<MachineId, number> = { mill: 0.2, loom: 0, oven: 0.6, dairy: 0.3, kettle: 0.1 }
+    // (every machine a level's share of its own, by its row: the mill's 0.2, none for the loom, the oven's 0.6…)
+    const boost = Object.fromEntries(MACHINE_IDS.map((id, i) => [id, [0.2, 0, 0.6, 0.3, 0.1][i % 5]])) as Record<MachineId, number>
     const factor = (good: ProduceId) => (good === 'tomato' || good === 'cloth' ? 2 : good === 'carrot' ? 0.93 : 1)
     priceBoosts((m) => boost[m])
     priceEvents(factor)

@@ -7,7 +7,7 @@ import { GATE, GARDEN, LANE } from '../data/layout'
 import { DECOR, FRUIT, FRUIT_KINDS, type BearerKind, type FruitId, type FruitKind } from './decor'
 import type { ParcelId, PlaceId } from './layout'
 
-export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton'
+export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton' | 'cucumber'
 export type CakeId = 'lemon_cake' | 'strawberry_cake' | 'carrot_cake' | 'pumpkin_pie'
 /** What the oven bakes from the fruit trees and bushes, and more (update-v1/missions/01-loop-economy.md c7, c8): longer
  *  jobs, worth more a press and less a minute (src/farm/economy.ts, jobWorth). */
@@ -18,10 +18,13 @@ export type OvenId = CakeId | BakeId
 export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 /** What the jam kettle cooks from the fruit (update v1, wave 2): a jar each. */
 export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmalade' | 'raspberry_jam' | 'apple_butter'
+/** What the stations of the kitchen lane make (MACHINES, below: the salad bar and what follows it): small dishes, and
+ *  what goes into the next station's. */
+export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar' | 'pickles' | 'tomato_pickle' | 'egg_sandwich'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
-export type ProduceId = CropId | 'lemon' | FruitId | 'egg' | 'milk' | 'wool' | 'sugar' | 'flour' | 'cloth' | CakeId | ItemId | BakeId | 'quilt' | DairyId | 'honey' | JamId | 'blanket'
+export type ProduceId = CropId | 'lemon' | FruitId | 'egg' | 'milk' | 'wool' | 'sugar' | 'flour' | 'cloth' | CakeId | ItemId | BakeId | 'quilt' | DairyId | 'honey' | JamId | 'blanket' | StationGoodId
 
 export interface CropDef {
   id: CropId
@@ -51,6 +54,8 @@ export const CROPS: CropDef[] = [
   { id: 'potato', name: 'potato', plural: 'potatoes', seedCost: 5, growSeconds: 1200, yield: 3, price: 14, water: 1 },
   { id: 'melon', name: 'melon', plural: 'melons', seedCost: 15, growSeconds: 4 * 3600, yield: 2, price: 58, water: 1 },
   { id: 'cotton', name: 'cotton boll', plural: 'cotton bolls', seedCost: 16, growSeconds: 8 * 3600, yield: 2, price: 75, water: 1 },
+  // for the pickling bench (the kitchen lane): a quick crop of the beds, six to a jar
+  { id: 'cucumber', name: 'cucumber', plural: 'cucumbers', seedCost: 4, growSeconds: 100, yield: 6, price: 3 },
 ]
 export const cropById = (id: CropId) => CROPS.find((c) => c.id === id)!
 
@@ -115,6 +120,20 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'apple_butter', name: 'apple butter', plural: 'apple butters', price: 172, maxAsk: 1 },
   { id: 'raspberry_jam', name: 'raspberry jam', plural: 'raspberry jams', price: 166, maxAsk: 1 },
   { id: 'cheesecake', name: 'cheesecake', plural: 'cheesecakes', price: 367, maxAsk: 1 },
+  // the kitchen lane's stations (each priced by the jobs' law: src/farm/economy.ts): the salad bar's bowls
+  { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
+  { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
+  // the juicer's bottle (and what the vinegar cask starts from)
+  { id: 'juice', name: 'bottle of juice', plural: 'bottles of juice', price: 56, maxAsk: 2 },
+  // the yeast shelf's jar (what the oven's bread rises with)
+  { id: 'yeast', name: 'jar of yeast', plural: 'jars of yeast', price: 83, maxAsk: 2 },
+  // the cask's vinegar (what the pickling bench pickles in)
+  { id: 'vinegar', name: 'jug of vinegar', plural: 'jugs of vinegar', price: 158, maxAsk: 1 },
+  // the pickling bench's jars
+  { id: 'pickles', name: 'jar of pickles', plural: 'jars of pickles', price: 284, maxAsk: 1 },
+  { id: 'tomato_pickle', name: 'tomato pickle', plural: 'tomato pickles', price: 297, maxAsk: 1 },
+  // the sandwich bar's sandwich
+  { id: 'egg_sandwich', name: 'egg sandwich', plural: 'egg sandwiches', price: 370, maxAsk: 1 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
@@ -206,8 +225,9 @@ export const RECIPES: Recipe[] = [
   { id: 'apple_pie', needs: { apple: 4, flour: 1, sugar: 1, egg: 1 }, makes: 'apple_pie', seconds: 20 * 60 },
   { id: 'blueberry_muffins', needs: { blueberry: 6, flour: 1, sugar: 1, egg: 1 }, makes: 'blueberry_muffins', seconds: 20 * 60 },
   { id: 'cherry_tart', needs: { cherry: 6, flour: 1, sugar: 1, egg: 1 }, makes: 'cherry_tart', seconds: 30 * 60 },
-  // the dairy's butter into the oven (update v1, wave 2): an hour
-  { id: 'bread', needs: { flour: 3, butter: 1, egg: 1 }, makes: 'bread', seconds: 3600 },
+  // bread, an hour: it rises with the yeast shelf's jar (it took the dairy's butter before the kitchen lane; a loaf
+  // already in the oven's queue then is baked as it was queued)
+  { id: 'bread', needs: { flour: 3, yeast: 1, egg: 1 }, makes: 'bread', seconds: 3600 },
   // the hive's honey and the dairy's butter: forty minutes
   { id: 'honey_cake', needs: { honey: 2, flour: 1, egg: 2, butter: 1 }, makes: 'honey_cake', seconds: 40 * 60 },
   // the dairy's cheese and butter: forty minutes
@@ -216,7 +236,11 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches'
+/** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
+export type Span = readonly [number, number, number, number]
+/** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
+export type MachinePic = { art: ArtId } | { item: ProduceId }
 
 /** What a machine's button says, about `n` jobs of a recipe (`left`: the time to go, as 1:05). */
 export interface MachineWords {
@@ -260,12 +284,47 @@ export interface MachineDef {
   sounds: { load: FarmSound; done: KeyNote; collect: FarmSound; work?: { sound: FarmSound; every: number; spread: number } }
   /** what the farm's stats count of it, one for each job taken out (the cakes baked) */
   counts?: 'baked'
+  /** its ground as a movable place of the edit mode (src/farm/layout.ts builds its PLACES row from this): its footprint
+   *  in its own frame, and the ground in front of it kept walkable (where you stand to use it), each as
+   *  [minX, maxX, minZ, maxZ]; `rot`: the quarter turns it stands turned on a new farm (none: 0) */
+  place: { local: Span; door: Span; rot?: number }
+  /** its picture (its card in the edit mode's shop, its panel's top, the bubble's "Open the mill", "Made at the
+   *  mill"): one of the interface's pictures, or the picture of one of its goods (src/farm/icons.ts, machineArtUrl) */
+  pic: MachinePic
+  /** how a good's bubble says it is made here, before "the oven": "Baked in" (none: "Made at") */
+  verb?: string
+  /** it only turns one good into another in a few seconds (the mill): no job of the law (src/farm/economy.ts) */
+  converter?: true
   /** what it costs in the edit mode's shop (its Machines tab), where it is bought once its level opens it (`machine:`
    *  in src/farm/unlocks.ts): a good share of what a player has as the level comes, never the cheapest thing then
    *  (measured with `npm run sim`); until bought it is not on the farm. None: every farm's from the start (the loom: the
    *  first steps weave at it) */
   price?: number
 }
+
+/** "a loaf of bread", "an egg salad": a good's name with its article. */
+const a = (id: ProduceId) => `${/^[aeiou]/.test(produceById(id).name) ? 'an' : 'a'} ${produceById(id).name}`
+
+/** A station of the kitchen lane (the lawn where the house stood: two rows facing each other across a walk): a bench
+ *  1.8 m wide under an awning (src/models/stations.ts), you standing in front of it. Where it stands on a new farm and
+ *  which way it faces there (`rot`, quarter turns: 0 its front to the south, 2 to the north) are all a new one says. */
+const station = (x: number, z: number, rot: 0 | 2): Pick<MachineDef, 'x' | 'z' | 'place' | 'stand' | 'aim' | 'sparkle' | 'reach'> => ({
+  x,
+  z,
+  place: { local: [-0.9, 0.9, -0.7, 0.7], door: [-0.6, 0.6, 0.7, 1.5], rot },
+  stand: [0, 1.0, 1.15],
+  aim: [0, 0.95, 0],
+  sparkle: [0, 1.15, 0],
+  reach: 2.4,
+})
+
+/** A station's words: its `name`, the `word` on its button, and what it is doing to a job ("Tossing"). */
+const stationWords = (name: string, word: string, doing: string): MachineWords => ({
+  word,
+  working: (r, n, left) => `${doing} ${n === 1 ? a(r.makes) : count(r.makes, n)} · ready in ${left}`,
+  done: (r, n) => `Take ${n === 1 ? `the ${produceById(r.makes).name}` : count(r.makes, n)}`,
+  idle: (nearest) => `${name} · ${a(nearest.makes)} needs`,
+})
 
 export const MACHINES: Record<MachineId, MachineDef> = {
   // the farm kitchen is in the yard's south-east corner, facing the yard: the mill presses sugar cane into sugar and
@@ -275,6 +334,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Mill',
     x: 12.3,
     z: 10.6,
+    // (its feed on the west side: the way kept open is the north end of that side, clear of the oven's table beside it)
+    place: { local: [-0.85, 0.9, -0.75, 0.9], door: [-1.55, -0.85, -0.75, -0.3] },
+    pic: { art: 'sheaf-of-rice' },
+    converter: true,
     stand: [-1.25, 1.0, 0],
     aim: [-0.15, 0.95, 0],
     sparkle: [-0.15, 1.07, 0],
@@ -298,6 +361,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Loom',
     x: 4.9,
     z: -10.3,
+    // (the weaver's bench on its south side)
+    place: { local: [-1.0, 1.3, -0.6, 1.15], door: [-0.6, 0.6, 1.15, 1.8] },
+    pic: { art: 'yarn' },
+    verb: 'Woven at',
     stand: [0, 1.0, 1.25],
     aim: [0, 0.95, 0.2],
     sparkle: [0, 1.05, 0.2],
@@ -323,6 +390,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Oven',
     x: 9.9,
     z: 11.75,
+    // (its mouth facing west, its table to the north, the firewood behind it)
+    place: { local: [-0.75, 1.2, -1.4, 0.7], door: [-1.5, -0.75, -0.5, 0.5] },
+    pic: { art: 'shortcake' },
+    verb: 'Baked in',
     stand: [-1.15, 1.0, 0],
     aim: [-0.72, 0.92, 0],
     sparkle: [-0.72, 1.04, 0],
@@ -331,9 +402,9 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 80,
     words: {
       word: 'Bake',
-      working: (r, n, left) => `Baking ${n === 1 ? `a ${produceById(r.makes).name}` : count(r.makes, n)} · ready in ${left}`,
+      working: (r, n, left) => `Baking ${n === 1 ? a(r.makes) : count(r.makes, n)} · ready in ${left}`,
       done: (r, n) => `Take out ${n === 1 ? `the ${produceById(r.makes).name}` : count(r.makes, n)}`,
-      idle: (nearest) => `Oven · a ${produceById(nearest.makes).name} needs`,
+      idle: (nearest) => `Oven · ${a(nearest.makes)} needs`,
     },
     sounds: { load: 'oven', done: 'G6', collect: 'tray' },
     counts: 'baked',
@@ -345,6 +416,9 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Dairy',
     x: 6.5,
     z: -6.6,
+    // (open to the west, where you stand by its churn)
+    place: { local: [-1.1, 1.1, -0.95, 0.95], door: [-1.9, -1.1, -0.4, 0.9] },
+    pic: { art: 'cheese-wedge' },
     stand: [-1.55, 1.0, 0.3],
     aim: [-0.42, 0.95, 0.42],
     sparkle: [-0.42, 1.2, 0.42],
@@ -358,9 +432,9 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 1200,
     words: {
       word: 'Churn',
-      working: (r, n, left) => `Making ${n === 1 ? `a ${produceById(r.makes).name}` : count(r.makes, n)} · ready in ${left}`,
+      working: (r, n, left) => `Making ${n === 1 ? a(r.makes) : count(r.makes, n)} · ready in ${left}`,
       done: (r, n) => `Take out ${n === 1 ? `the ${produceById(r.makes).name}` : count(r.makes, n)}`,
-      idle: (nearest) => `Dairy · a ${produceById(nearest.makes).name} needs`,
+      idle: (nearest) => `Dairy · ${a(nearest.makes)} needs`,
     },
     sounds: { load: 'churn', done: 'C7', collect: 'crock', work: { sound: 'churn', every: 2.2, spread: 1.2 } },
   },
@@ -371,6 +445,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Jam kettle',
     x: 7.0,
     z: 9.6,
+    // (its hearth and tripod, the table of jars to its north; you stand on its west side)
+    place: { local: [-0.75, 0.75, -1.3, 0.75], door: [-1.6, -0.75, -0.5, 0.5] },
+    pic: { art: 'pot-of-food' },
+    verb: 'Cooked in',
     stand: [-1.25, 1.0, 0],
     aim: [0, 0.85, 0],
     sparkle: [0, 1.1, 0],
@@ -386,18 +464,91 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 2500,
     words: {
       word: 'Cook',
-      working: (r, n, left) => `Cooking ${n === 1 ? `a ${produceById(r.makes).name}` : count(r.makes, n)} · ready in ${left}`,
+      working: (r, n, left) => `Cooking ${n === 1 ? a(r.makes) : count(r.makes, n)} · ready in ${left}`,
       done: (r, n) => `Take ${n === 1 ? `the ${produceById(r.makes).name}` : count(r.makes, n)} off the fire`,
-      idle: (nearest) => `Jam kettle · a ${produceById(nearest.makes).name} needs`,
+      idle: (nearest) => `Jam kettle · ${a(nearest.makes)} needs`,
     },
     sounds: { load: 'bubble', done: 'D7', collect: 'jar', work: { sound: 'bubble', every: 2.6, spread: 1.4 } },
+  },
+  // the kitchen lane, on the lawn where the house stood: six stations in two rows that face each other across a walk,
+  // each a bench under a striped awning (src/models/stations.ts), bought one by one as its level comes. Small dishes
+  // from what the farm already grows and makes, and a chain of their own: juice into vinegar into pickles.
+  // The salad bar: eggs and what grows in the beds tossed into a bowl, a few minutes each
+  salads: {
+    name: 'Salad bar',
+    ...station(-4.5, -0.5, 2),
+    pic: { item: 'egg_salad' },
+    verb: 'Tossed at',
+    recipes: [
+      { id: 'egg_salad', needs: { egg: 8, lettuce: 2 }, makes: 'egg_salad', seconds: 3 * 60 },
+      { id: 'garden_salad', needs: { lettuce: 4, tomato: 4 }, makes: 'garden_salad', seconds: 4 * 60 },
+    ],
+    price: 400,
+    words: stationWords('Salad bar', 'Toss', 'Tossing'),
+    sounds: { load: 'chop', done: 'C6', collect: 'plate', work: { sound: 'chop', every: 1.8, spread: 0.9 } },
+  },
+  // The juicer: the tree's lemons squeezed into a bottle of juice (what the vinegar cask starts from)
+  juicer: {
+    name: 'Juicer',
+    ...station(-7, -4.5, 0),
+    pic: { item: 'juice' },
+    verb: 'Squeezed at',
+    recipes: [{ id: 'lemon', needs: { lemon: 8 }, makes: 'juice', seconds: 150 }],
+    price: 700,
+    words: stationWords('Juicer', 'Squeeze', 'Squeezing'),
+    sounds: { load: 'squeeze', done: 'D6', collect: 'jar', work: { sound: 'squeeze', every: 2.4, spread: 1.0 } },
+  },
+  // The yeast shelf: a starter fed with strawberries and sugar until it rises, a jar of yeast for the oven's bread
+  starter: {
+    name: 'Yeast shelf',
+    ...station(-7, -0.5, 2),
+    pic: { item: 'yeast' },
+    verb: 'Raised on',
+    recipes: [{ id: 'yeast', needs: { strawberry: 4, sugar: 1 }, makes: 'yeast', seconds: 10 * 60 }],
+    price: 900,
+    words: stationWords('Yeast shelf', 'Feed', 'Raising'),
+    sounds: { load: 'bubble', done: 'G5', collect: 'jar', work: { sound: 'bubble', every: 3.2, spread: 1.6 } },
+  },
+  // The vinegar cask: a bottle of juice and sugar left to turn in an oak cask, vinegar for the pickling bench
+  cask: {
+    name: 'Vinegar cask',
+    ...station(-4.5, -4.5, 0),
+    pic: { item: 'vinegar' },
+    verb: 'Fermented in',
+    recipes: [{ id: 'vinegar', needs: { juice: 1, sugar: 2 }, makes: 'vinegar', seconds: 20 * 60 }],
+    price: 1500,
+    words: stationWords('Vinegar cask', 'Fill', 'Fermenting'),
+    sounds: { load: 'bubble', done: 'A5', collect: 'jar', work: { sound: 'bubble', every: 4, spread: 2 } },
+  },
+  // The pickling bench: cucumbers, and later tomatoes, packed into a jar with the cask's vinegar: half an hour and more
+  pickler: {
+    name: 'Pickling bench',
+    ...station(-2, -4.5, 0),
+    pic: { item: 'pickles' },
+    verb: 'Pickled at',
+    recipes: [
+      { id: 'pickles', needs: { cucumber: 6, vinegar: 1 }, makes: 'pickles', seconds: 30 * 60 },
+      { id: 'tomato_pickle', needs: { tomato: 6, vinegar: 1 }, makes: 'tomato_pickle', seconds: 40 * 60 },
+    ],
+    price: 2200,
+    words: stationWords('Pickling bench', 'Pickle', 'Pickling'),
+    sounds: { load: 'chop', done: 'E7', collect: 'jar', work: { sound: 'bubble', every: 5, spread: 2.5 } },
+  },
+  // The sandwich bar: a loaf from the oven and a bowl from the salad bar put together, the lane's last and dearest dish
+  sandwiches: {
+    name: 'Sandwich bar',
+    ...station(-2, -0.5, 2),
+    pic: { item: 'egg_sandwich' },
+    verb: 'Made at',
+    recipes: [{ id: 'egg_sandwich', needs: { bread: 1, egg_salad: 1 }, makes: 'egg_sandwich', seconds: 10 * 60 }],
+    price: 3500,
+    words: stationWords('Sandwich bar', 'Make', 'Making'),
+    sounds: { load: 'chop', done: 'G7', collect: 'plate', work: { sound: 'chop', every: 2.2, spread: 1.1 } },
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
 /** The machines bought in the edit mode's shop, in its order (each with a `price`). */
 export const BOUGHT_MACHINES = MACHINE_IDS.filter((id) => MACHINES[id].price !== undefined)
-/** Each machine's picture (its card in the edit mode's shop, the bubble's "Open the mill"). */
-export const MACHINE_PIC: Record<MachineId, ArtId> = { mill: 'sheaf-of-rice', loom: 'yarn', oven: 'shortcake', dairy: 'cheese-wedge', kettle: 'pot-of-food' }
 
 // ───────────────────────────── the yard ─────────────────────────────
 

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { BEDS, MACHINES } from '../../src/farm/data'
-import { opensAt, unlockName } from '../../src/farm/unlocks'
+import { BEDS, BOUGHT_MACHINES, MACHINES, MACHINE_IDS } from '../../src/farm/data'
+import { machineOpensAt, opensAt, unlockName } from '../../src/farm/unlocks'
 import { xpAt } from '../../src/farm/xp'
 import { expect, test } from './helpers'
 
@@ -40,12 +40,16 @@ const reach = (page: Page, to: number) =>
 
 /** Which machines stand on the farm: drawn (their place in the scene) and on the action button (their interactable). */
 const onFarm = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate((machines) => {
     const h = (window as any).__home
     const ids = h.interactables().map((d: any) => d.id)
     const standing = (m: string) => !!h.scene.getObjectByName(`place-${m}`) && ids.includes(`farm-${m}`)
-    return Object.fromEntries(['mill', 'loom', 'oven', 'dairy', 'kettle'].map((m) => [m, standing(m)]))
-  })
+    return Object.fromEntries(machines.map((m) => [m, standing(m)]))
+  }, MACHINE_IDS)
+
+/** The machines the shop sells (every row of MACHINES with a price), as its Machines tab lists them on a new farm: none
+ *  open yet, the nearest level first. */
+const SOLD = [...BOUGHT_MACHINES].sort((a, b) => machineOpensAt(a) - machineOpensAt(b))
 
 /** The cards of the reveal on the screen: their names, and whether each stands whole on the screen, under the
  *  dashboard and clear of the others. */
@@ -79,8 +83,8 @@ test.describe('what each level opens', () => {
     await expect(seeds.locator('.farm-card:not(.locked)').first()).toContainText('Lettuces')
     await expect(seeds.locator('.farm-card.locked')).toHaveCount(0)
     const fold = page.locator('.farm-panel .seed-fold')
-    // every crop the level has not opened is in the row (the twelve but lettuce and carrot), with its level
-    await expect(fold.locator('.seed-folded')).toHaveCount(10)
+    // every crop the level has not opened is in the row (the thirteen but lettuce and carrot), with its level
+    await expect(fold.locator('.seed-folded')).toHaveCount(11)
     for (const el of await fold.locator('.seed-folded').all()) await expect(el.locator('.lock-tag')).toHaveText(/^Lv \d+$/)
     const wheat = fold.locator('.seed-folded[aria-label="Sheaves of wheat: opens at level 2"]')
     await expect(wheat.locator('.lock-tag')).toHaveText('Lv 2')
@@ -99,15 +103,16 @@ test.describe('what each level opens', () => {
     await expect(page.locator('.farm-shop-item.locked', { hasText: 'East beds' }).locator('.lock-tag')).toHaveText('Level 5')
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
 
-    // the machines: the loom, a new farm's, stands on it; the mill, the oven, the dairy and the jam kettle are not on the
-    // farm (nothing drawn, nothing to press) but in the edit mode's shop, its Machines tab, each locked with its level
-    expect(await onFarm(page)).toEqual({ mill: false, loom: true, oven: false, dairy: false, kettle: false })
+    // the machines: the loom, a new farm's, stands on it; every machine with a price (the mill, the oven, the dairy, the
+    // jam kettle…: MACHINES' rows) is not on the farm (nothing drawn, nothing to press) but in the edit mode's shop, its
+    // Machines tab, each locked with its level
+    expect(await onFarm(page)).toEqual(Object.fromEntries(MACHINE_IDS.map((m) => [m, m === 'loom'])))
     await openPanel(page, { kind: 'decor-shop', tab: 'decor' })
     await page.locator('.farm-panel [role="tab"]', { hasText: 'Machines' }).click()
     const machines = page.locator('.farm-panel .machine-card')
-    await expect(machines).toHaveCount(4)
-    await expect(machines.locator('.farm-card-name')).toHaveText(['Mill', 'Oven', 'Dairy', 'Jam kettle'])
-    await expect(machines.locator('.lock-tag')).toHaveText(['Level 2', 'Level 5', 'Level 21', 'Level 25'])
+    await expect(machines).toHaveCount(SOLD.length)
+    await expect(machines.locator('.farm-card-name')).toHaveText(SOLD.map((m) => MACHINES[m].name))
+    await expect(machines.locator('.lock-tag')).toHaveText(SOLD.map((m) => `Level ${machineOpensAt(m)}`))
     // the oven's card shakes (a card not open yet says so to the browser: the tap is forced), and nothing is bought
     await machines.filter({ hasText: 'Oven' }).click({ force: true })
     expect(await panelKind(page)).toBe('decor-shop')

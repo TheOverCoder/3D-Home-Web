@@ -183,7 +183,7 @@
     {
       "name": "levels and their gifts",
       "specs": ["22-xp"],
-      "paths": ["src/farm/{xp,gifts,levelView,prize,road}.ts", "src/farm/{LevelCard,LevelPanel}.{tsx,css}", "src/fx/{xp,coins,fx}.ts", "src/lib/tier.ts"]
+      "paths": ["src/farm/{xp,gifts,levelView,prize,road,economy,nextUp}.ts", "src/farm/{LevelCard,LevelPanel}.{tsx,css}", "src/fx/{xp,coins,fx}.ts", "src/lib/tier.ts"]
     },
     { "name": "time away", "specs": ["20-away", "39-panels", "40-safety"], "paths": ["src/farm/AwayPanel.tsx"] },
     { "name": "a new farm's first steps", "specs": ["37-first-steps", "14-hud"], "paths": ["src/farm/firstSteps.ts", "src/farm/{FirstSteps,FarmerFace}.{tsx,css}"] },

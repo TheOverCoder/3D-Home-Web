@@ -93,7 +93,7 @@ describe('what each level opens', () => {
     // a machine bought in the edit mode's shop is sold from the level its first recipe opens at; the loom is a new
     // farm's, never sold (its row and its first recipe at level 1: the first steps weave at it)
     for (const m of MACHINE_IDS) expect(UNLOCKS[`machine:${m}`], m).toBe(machineOpensAt(m))
-    expect(BOUGHT_MACHINES).toEqual(['mill', 'oven', 'dairy', 'kettle'])
+    expect(MACHINE_IDS.filter((m) => !BOUGHT_MACHINES.includes(m))).toEqual(['loom'])
     expect(UNLOCKS['machine:loom']).toBe(1)
   })
 

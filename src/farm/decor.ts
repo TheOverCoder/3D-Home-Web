@@ -240,7 +240,6 @@ export interface ShopItemView {
 export interface MachineItemView {
   id: MachineId
   name: string
-  art: ArtId
   price: number
   owned: boolean
   can: boolean

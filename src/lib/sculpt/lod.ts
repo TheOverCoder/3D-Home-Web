@@ -115,6 +115,14 @@ export function lodsOf(g: BufferGeometry): Lod[] {
   return cache.far.get(g) ?? finish(g, 'far')
 }
 
+/** A geometry's copies for the camera given by hand, where its maker knows a lighter shape the simplifier does not find
+ *  (a softly rounded box: its plain box, a bevel away; the simplifier keeps the bevel for its light). Kept as the made
+ *  ones are and drawn by the same rule: each only where its `error` is under half a pixel (`farEnough`), so `error` is
+ *  the most the copy differs by, its light too. Given before anything asks for the geometry's copies. */
+export function giveLods(g: BufferGeometry, copies: Lod[]) {
+  cache.far.set(g, copies)
+}
+
 /** The same, made a step at a time in idle time (`later`); `then` gets them once made (at once if they are known). */
 export function lodsLater(g: BufferGeometry, then: (lods: Lod[]) => void) {
   const known = cache.far.get(g)

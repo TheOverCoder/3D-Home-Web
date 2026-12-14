@@ -19,9 +19,10 @@ import {
   type BufferGeometry,
   type Side,
 } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { describe, expect, it, vi } from 'vitest'
 import { Parts } from './parts'
-import { copiesMade, farEnough, farEye, lodReady, lodsOf } from './lod'
+import { copiesMade, farEnough, farEye, giveLods, lodReady, lodsOf } from './lod'
 import { castAsOne, farFromCopies, shadowOnly, shadowSideOf, sunCopies } from './sun'
 
 // One sun mesh for many (castAsOne): every caster under a root drawn into the sun's map by one mesh of its own — the same
@@ -329,5 +330,42 @@ describe('farFromCopies', () => {
     }
     expect(seen).toEqual([whole])
     expect(knot.geometry).toBe(drawnWith)
+  })
+
+  it('draws a copy given by hand by the same rule: a softly rounded box from its plain box', async () => {
+    await lodReady()
+    const radius = 0.01
+    const rounded = new RoundedBoxGeometry(0.13, 1.5, 0.13, 2, radius)
+    rounded.clearGroups()
+    // (three builds it with no index, and the simplifier makes nothing of that: an index of its own, the same triangles)
+    expect(rounded.index).toBeNull()
+    expect(lodsOf(rounded.clone())).toEqual([])
+    rounded.setIndex(Array.from({ length: rounded.attributes.position.count }, (_, i) => i))
+    const plain = new BoxGeometry(0.13, 1.5, 0.13)
+    plain.clearGroups()
+    giveLods(rounded, [{ geometry: plain, error: radius, triangles: 12 }])
+    const root = new Group()
+    const post = new Mesh(rounded, new MeshStandardMaterial())
+    root.add(post)
+    root.updateMatrixWorld(true)
+    farFromCopies(root)
+    const at = (z: number | null) => {
+      farEye.view = z === null ? null : eye(z)
+      try {
+        expect(post.intersectsFrustum(cameraFrustum(z ?? 10))).toBe(true)
+      } finally {
+        farEye.view = null
+      }
+      return post.geometry.index!.count / 3
+    }
+    // the bevel is half a pixel wide where the post's nearest side is 2·radius·pixels away: whole nearer, plain beyond
+    rounded.computeBoundingSphere()
+    const far = 2 * radius * eye(0).pixels + rounded.boundingSphere!.radius
+    expect(at(far - 0.5)).toBe(300)
+    expect(at(far + 0.5)).toBe(12)
+    expect(at(null)).toBe(300)
+    // casting itself, it is drawn whole
+    post.castShadow = true
+    expect(at(far + 0.5)).toBe(300)
   })
 })

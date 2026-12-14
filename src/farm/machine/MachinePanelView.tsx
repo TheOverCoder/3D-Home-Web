@@ -3,9 +3,9 @@ import { useLessMotion } from '../../ui/still'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { produceById, storeOf, type ProduceId } from '../data'
-import { iconUrl } from '../icons'
+import { iconUrl, machineArtUrl } from '../icons'
 import type { MachineActions, MachineView, QueueSlot, RecipeView } from '../machineView'
-import { art, type ArtId } from '../../ui/art'
+import { art } from '../../ui/art'
 import { celebrate } from '../../fx/reward'
 import { rewardKind } from '../../lib/tier'
 import { GoodPic } from '../../ui/GoodPic'
@@ -51,8 +51,6 @@ export function MachinePanelView(p: MachinePanelProps) {
   )
 }
 
-/** The picture at the top of each machine's panel. */
-const PICTURE: Record<string, ArtId> = { oven: 'shortcake', mill: 'sheaf-of-rice', loom: 'yarn', dairy: 'cheese-wedge', kettle: 'pot-of-food' }
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 
 /** Each job's key, following the changes the panel asks for (./queue.ts, nextKeys). */
@@ -415,7 +413,7 @@ function Panel({ v, act, coins, onClose, buying }: MachinePanelProps) {
       <PanelSheet
         label={`${v.name}, level ${v.level.n}`}
         title={v.name}
-        pic={art(PICTURE[v.id] ?? 'gear')}
+        pic={machineArtUrl(v.id)}
         back={page === 'level' ? () => setPage('queue') : undefined}
         className="machine-panel"
         onLeave={() => setLeaving(true)}

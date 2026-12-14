@@ -89,6 +89,11 @@ export const SOUNDS: Readonly<Record<FarmSound, SoundRow>> = {
   crock: { ...work('toast'), mix: 5 },
   bubble: { ...pressed('motion'), mix: -3 },
   jar: work('toast'),
+  // the kitchen lane's stations (src/farm/data.ts): a load of greens or of fruit, and a dish taken from one (the jars and
+  // bottles of the others are the kettle's `jar`, what ferments its `bubble`)
+  chop: pressed('motion'),
+  squeeze: pressed('motion'),
+  plate: work('toast'),
 }
 
 /** Every sound the player causes: a press, a sale, a reward, a "no", the interface, and the farm's own when pressed (a

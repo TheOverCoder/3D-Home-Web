@@ -1,5 +1,5 @@
 import { art } from '../ui/art'
-import { TOOLS, type ProduceId, type ToolKind } from './data'
+import { MACHINES, TOOLS, type MachineId, type ProduceId, type ToolKind } from './data'
 import type { ShopKind } from './decor'
 import type { SkinStyle } from './skins'
 
@@ -22,6 +22,12 @@ export function iconUrl(id: PictureId | 'coin' | 'mailbox'): string {
   // (the mailbox's mark on the compass: the interface's own picture of a mailbox)
   if (id === 'mailbox') return art('mailbox')
   return id === 'coin' ? art('coin') : (files[`../assets/items/${id}.webp`] ?? art('basket'))
+}
+
+/** A machine's picture (its row's `pic` in MACHINES): one of the interface's pictures, or the picture of a good it makes. */
+export function machineArtUrl(id: MachineId): string {
+  const pic = MACHINES[id].pic
+  return 'art' in pic ? art(pic.art) : iconUrl(pic.item)
 }
 
 /** The picture of a kind the farm's shop sells (src/farm/decor.ts), drawn from its model and saved the same way

@@ -5,7 +5,7 @@ paths:
   - "vitest.sim.config.ts"
   - "src/lib/{saved,time,quiet,tier}.ts"
   - "src/audio/{sounds,farmSounds}.ts"
-  - "src/models/buildings.ts"
+  - "src/models/{buildings,stations,stations.test,goods}.ts"
   - "src/ui/{LockTag,Road,HudMode}.tsx"
 ---
 
@@ -22,6 +22,19 @@ paths:
   with a level (`herd:cows:4` in `UNLOCKS`). A new machine: its row, its model (`src/models/buildings.ts`, cast into the
   sun's map as one mesh, `castAsOne`; what moves drawn on its own, casting nothing), and its moving parts driven by the
   work level `useMachine(id)` gives back.
+- A machine's row is all of it outside its model: where it stands and which way (`x`, `z`, `place`: its ground and its
+  door in its own frame, `rot`), its picture (`pic`: a good's, or an `art`), its words (`words`, `verb`) and sounds;
+  `PLACES`, the panels, the shop's card and the offers read the row (`src/farm/machines.rows.test.ts` holds that no
+  file names a machine to place, picture or word it). A station of the kitchen lane (the salad bar and what follows
+  it) is the short way to a new machine, with no component: a row of `MACHINES` built with `station(x, z, rot)` and
+  `stationWords`, and a row of `STATIONS` (`src/models/stations.ts`: a `frame` from `bench`, the `things` on it, one
+  `mover` and how it moves) which `<Station>` (`src/farm/Workshop.tsx`) draws; its goods (`PRODUCE`, a model in
+  `src/models/goods.ts` and its weight, a picture), its `UNLOCKS` rows and a `price`. Its weight is held in
+  `src/models/stations.test.ts` (six stand in the farm's heaviest view), a name is at most 15 characters, and it is
+  bought, never given: a save from before it owns it only by buying it (`ONCE_EVERY_FARMS`, `state/save.ts`). The
+  simulated player plans for every station by itself (`src/sim/policy.ts`, `stationJobs`): it grows and keeps what
+  the open stations' next jobs take, buys one like any machine, and takes out and queues them all in one round of
+  the lane (`kitchen round`), after the other machines and before the selling, which it must not starve.
 - A machine with a `price` on its row is bought once, in the edit mode shop's Machines tab (`buyMachine` in
   `src/farm/state/machines.ts`; its `machine:` row in `UNLOCKS`, at its first recipe's level), the price a good share of
   what a player has as that level comes, measured with `npm run sim` (whose player buys it first thing once the coins run

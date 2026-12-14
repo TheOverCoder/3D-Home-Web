@@ -11,9 +11,14 @@
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
-| B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | המכונות החדשות אמורות לסגור; לבדוק בסימולציה אחריהן |
+| I11 | שמירה פגומה (חלון חדר השינה במקום לא חוקי) נטענת עם מסך הקיר במקום שלא מתאים לו | רק בשמירה פגומה: מסך תלוי לא במקום | פתוח: להעביר לאחסון בטעינה |
+| B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | פתוח: התחנות החדשות נפתחות מרמה 16 ולא סוגרות; נמדד שגם ברמות 11 עד 13 דלפק הסלטים לא סוגר |
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
 | B3 | מכירות *Make room* נרשמות בספר המכירות תחת המנהל | שורה לא מדויקת בספר | ערוץ משלו בספר |
+| B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | ללמד אותו לחסוך; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
+| B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור |
+| D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
+| W4 | בדיקת הצעדים הראשונים (37): הבועה זזה פיקסל אחד, פעם אחת בריצה ארוכה | כלום (רק בבדיקות) | לשים לב: ירוקה לבד |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -77,6 +82,16 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   and changing it is a layout decision.
 - **Fix:** minutes each, by eye at phone size.
 
+### I11. A damaged save's bedroom window leaves its wall screen misplaced
+
+- A save with `home.shell.openings.win-bedroom-east.centre = 2.6` loads with the rule "home.pieces.screen-bedroom
+  fits" broken: the opening is mended on load, and what hangs on that wall is left where it was. Only a damaged save
+  gets there (found by `src/farm/save.property.test.ts`, seed 468891457, path 127; it was so before the kitchen lane).
+- **To see it:** `check('played', ['home','shell','openings','win-bedroom-east','centre'], 2.6)` in that file's
+  "values it once found" test.
+- **Fix's idea:** when an opening is mended on load, refit what hangs on that wall, or put it away: a damaged save's
+  screen goes to storage and the player hangs it again. Check: the value joins that test.
+
 ## Open: to watch (seen once, not reproduced)
 
 ### W1. One "unhandled" error in the unit tests, under heavy load
@@ -104,6 +119,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
   still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
 
+### W4. 37-first-steps' bubble, a pixel, once
+
+- Seen once on 14.12 in a run of 59 tests: `37-first-steps` ("the bubble moved −1 px" at 300, 600 and 900 ms). It
+  passed alone with no change, and the change under test touched no interface file.
+- If it shows on CI: read which bubble and what stood over it (a toast was once 1 px under one), and give it an I.
+
 ## Open: the farm's balance (the simulation)
 
 ### B1. The daily player's quiet days 2 to 4
@@ -115,6 +136,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** something new to buy and make at levels 11 to 14, or XP where the daily player now spends its
   time (the shelves, the manager). A player gets a new thing each visit again. Check: the debt's row leaves
   `DEBTS` and the test passes.
+- **Tried on 14.12:** the salad bar and its egg salad opened at levels 11, 12 and 13 instead of 16. The debt is not
+  paid (day 4 stays quiet and a second quiet pair appears), and levels 11 and 12 have no room for two more unlock
+  cards. The kitchen lane's stations open from 16 on, so they do not reach these days either.
 
 ### B2. Short nights, and the simulated player's lettuce
 
@@ -129,7 +153,40 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   as the manager's. **Fix:** a channel of its own in the ledger; the book's panel then names it. Check: a unit test
   of the ledger after one press.
 
+### B4. The simulated player does not save, and its list starves what is low in it
+
+- `src/sim/policy.ts` buys whatever its coins run to, in the order of its list. With the kitchen lane it buys the
+  salad bar, the juicer, the yeast shelf and the cask as they open, the market two hours of play later than before
+  (level 26, 7:56; before level 23, 5:55; five days later on the daily journey), and the pickling bench and the
+  sandwich bar late or never (the bench on 2 of 8 seeds by level 30). It never buys fruit plants. A long round also
+  starves what is low in the list (the line at the gate, the shelves, the till): a first planning of the stations
+  left fifteen buyers unsold from day 6 to 30, which is why the stations are one `kitchen round` with no saving.
+- The income bound of levels 28 to 30 is noise on three seeds (71 to 171 a minute by seed).
+- **Fix's idea:** a saving goal in the policy (the next machine's price kept aside once its inputs are in store),
+  and the bound read over levels 25 to 30 or on more seeds. Check: `npm run sim` buys all six stations by level 30
+  on most seeds, and `pace.test.ts` holds the wider bound.
+
+### B5. The kitchen lane has no goals yet
+
+- Two goals (`salads`, `pickles`: rows of `GOALS`) were built and are green in their unit tests, but they turned
+  "play pays more as it goes on" red: 117.8 coins a minute over levels 28 to 30 on seed 1, under the 125.9 it needs
+  (over 8 seeds: 140.2 with the goals, 155.3 without). Left out; the patch is kept outside the repository and is
+  small to write again (two rows and their counts).
+- **Fix's idea:** after B4 (the bound read over more seeds), the two rows go back in. A player gets a goal for each
+  half of the lane. Check: `pace.test.ts`, `npm run sim`.
+
 ## Open: debts of the tests and CI (no player meets them)
+
+### D5. The farm's heaviest view is a thousand triangles under its ceiling
+
+- "Yard, over the farm" at 1055×487 has two modes between runs, by what wanders into it: about 487 draws, or 510 to
+  526 with 3 to 5 thousand triangles more. With the six stations its heavy mode is about 282.6k of the 283.6k
+  ceiling (1.9k of room before them). One run of `05` failed at 526 / 284.1k before the mill's frame and the oven's
+  table were given plain far copies; not seen again since.
+- **Fix's idea:** the cows' pasture fence: 18 posts of 300 triangles each inside a merged batch (5,672 triangles in
+  the view; the hens' and the sheep's pens already have plain posts). A plain far copy for merged batches
+  (`batchStatic`, with `plainBox` of `src/scene/Furnishings.tsx`, respecting the batch's `exclude`) takes about 5.2k
+  off the view, the garden shed's boards more. Nothing a player sees changes. Check: `05` "the walk at", `27`.
 
 ### D2. Browser tests that only check what a panel shows
 
