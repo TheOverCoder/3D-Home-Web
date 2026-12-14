@@ -65,6 +65,9 @@ const newToDriving = (page: Page) =>
     f.ladders['tractor-strength'] = 0
   })
 
+/** How nearly the first-person view looks along `heading` (the cosine of the angle between them: 1 is dead on). */
+const facing = (page: Page, heading: number) => page.evaluate((heading) => Math.cos((window as any).__home.look.yaw - heading), heading)
+
 /** A special order on the board, the goods it asks for in store (and nothing else of them), coins to spend. Its lines
  *  and pay. */
 const specialOrder = (page: Page, coins = 5000): Promise<{ coins: number; lines: { good: string; want: number }[] }> =>
@@ -198,6 +201,8 @@ test.describe('driving', () => {
     })
     expect(now).toMatchObject({ place: 'farm', on: false, body: true })
     await page.waitForFunction((at) => Math.hypot((window as any).__home.playerState.position.x - at.x, (window as any).__home.playerState.position.z - at.z) < 1.5, ARRIVE.farm, { timeout: 30_000 })
+    // looking where a drive there always leaves you looking, not where the car pointed on the track
+    expect(await facing(page, ARRIVE.farm.heading)).toBeGreaterThan(0.99)
     await expect(page.locator('.run-chip')).toHaveCount(0)
   })
 
@@ -284,6 +289,8 @@ test.describe('driving', () => {
     await panel.getByRole('button', { name: 'Back to the farm' }).click()
     await settled(page, 'farm')
     await page.waitForFunction((at) => Math.hypot((window as any).__home.playerState.position.x - at.x, (window as any).__home.playerState.position.z - at.z) < 1.5, OFFICE_STAND, { timeout: 30_000 })
+    // facing the office's computer (src/drive/session.ts, AT_OFFICE), not the way the tractor ended on the track
+    expect(await facing(page, Math.PI / 2)).toBeGreaterThan(0.99)
     await openBoard(page)
     await expect(page.locator('.farm-special.waiting')).toContainText('Special order in')
   })

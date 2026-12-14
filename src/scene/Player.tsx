@@ -563,12 +563,13 @@ function CameraRig({ ecctrl, feet }: { ecctrl: RefObject<EcctrlHandle | null>; f
     // driving: the late pass puts the camera behind the vehicle
     if (seat.on) return
     if (chase.on) {
-      // out of the seat: the eyes start again from the body, and the third-person camera from behind it
+      // out of the seat: the eyes start again from the body, and the third-person camera from behind it. In first
+      // person they look where the arrival said (src/scene/maps.ts, show: the only way out of the seat is a change of
+      // map, which set the heading before the track left), never where the vehicle pointed
       chase.on = false
       lastPose.valid = false
       const p = playerState.position
       if (state.view === 'third' && c) void c.setLookAt(p.x - Math.sin(seat.pose.yaw) * 4.2, p.y + 3.4, p.z - Math.cos(seat.pose.yaw) * 4.2, p.x, p.y + 0.5, p.z, false)
-      else look.yaw = seat.pose.yaw + Math.PI
     }
     if (state.view === 'third') {
       const p = ecctrl.current?.currPos
