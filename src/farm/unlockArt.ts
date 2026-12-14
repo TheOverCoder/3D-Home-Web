@@ -1,9 +1,9 @@
 import { art, type ArtId } from '../ui/art'
 import { pictureOf } from '../ui/Portrait'
 import type { NeighbourId } from '../data/people'
-import { MACHINES, MACHINE_PIC, UPGRADES, type CropId, type MachineId, type UpgradeId } from './data'
+import { MACHINES, UPGRADES, type CropId, type MachineId, type UpgradeId } from './data'
 import { SHOP, type ShopKind } from './decor'
-import { iconUrl, shopArtUrl } from './icons'
+import { iconUrl, machineArtUrl, shopArtUrl } from './icons'
 import type { UnlockId } from './unlocks'
 
 // How what a level opens (./unlocks.ts) is shown: each thing's picture and where it is found once open (the "Unlocked!"
@@ -40,7 +40,7 @@ export function unlockPic(id: UnlockId): string {
   if (kind === 'recipe') return iconUrl(MACHINES[rest as MachineId].recipes.find((r) => r.id === more)!.makes)
   if (kind === 'upgrade') return art(UPGRADE_ART[rest as UpgradeId])
   if (kind === 'decor') return shopArtUrl(rest as ShopKind)
-  if (kind === 'machine') return art(MACHINE_PIC[rest as MachineId])
+  if (kind === 'machine') return machineArtUrl(rest as MachineId)
   // a neighbour moving in: their portrait (the face at the gate)
   if (kind === 'person') return pictureOf(rest as NeighbourId)
   if (kind === 'herd') return art(UPGRADE_ART[UPGRADES.find((u) => u.herd === rest)!.id])

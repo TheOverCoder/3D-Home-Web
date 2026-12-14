@@ -4,7 +4,7 @@ import { FARM_SHRUBS, CORNER_TREES } from '../data/garden'
 import { WALK_INS, bounds } from '../data/buildings'
 import { LOT } from '../data/lot'
 import { CABIN } from '../data/market'
-import { BED, BEDS, MACHINES, MOST_PLANTS, OFFICE, PATH_X, SHED, STAND, TRACTOR } from './data'
+import { BED, BEDS, MACHINES, MACHINE_IDS, MOST_PLANTS, OFFICE, PATH_X, SHED, STAND, TRACTOR, type MachineId } from './data'
 import { FRUIT, isLookOf, SHOP, type BearerKind, type ShopKind } from './decor'
 
 // Where the farm's movable things stand, and the land they may stand on. A "place" is a whole thing moved in one
@@ -16,7 +16,7 @@ import { FRUIT, isLookOf, SHOP, type BearerKind, type ShopKind } from './decor'
 // shed, the other things and their ways in. Everything here is plain data and arithmetic (no scene, no state), so the
 // scene, the farm's save and the tests share it.
 
-export type PlaceId = 'hens' | 'cows' | 'sheep' | 'silo' | 'barn' | 'lemon' | 'tree0' | 'tree1' | 'tree2' | 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle'
+export type PlaceId = 'hens' | 'cows' | 'sheep' | 'silo' | 'barn' | 'lemon' | 'tree0' | 'tree1' | 'tree2' | MachineId
 export type ParcelId = 'north' | 'east' | 'west' | 'northEast' | 'northWest'
 
 export interface Rect {
@@ -75,6 +75,12 @@ export interface PlaceDef {
 
 const rect = (minX: number, maxX: number, minZ: number, maxZ: number): Rect => ({ minX, maxX, minZ, maxZ })
 
+/** A machine as a movable place, from its row. */
+function machinePlace(id: MachineId): PlaceDef {
+  const m = MACHINES[id]
+  return { id, name: m.name, local: rect(...m.place.local), door: rect(...m.place.door), home: { x: m.x, z: m.z, rot: m.place.rot ?? 0 } }
+}
+
 /** The movable places: footprints and where they start (the farm as it has always been laid out). */
 export const PLACES: Record<PlaceId, PlaceDef> = {
   // the hen run, 3.6 × 4.6 m, its nest box sticking out of the west fence (you collect the eggs from outside)
@@ -94,18 +100,10 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
     'tree0' | 'tree1' | 'tree2',
     PlaceDef
   >),
-  // the farm's kitchen (src/farm/Workshop.tsx, MACHINES in data.ts), each with where you stand to use it kept walkable:
-  // the mill (its feed on the west side; the way kept open is the north end of that side, clear of the oven's table
-  // beside it), the loom (the weaver's bench on its south side) and the oven (its mouth facing west, its table to the
-  // north, the firewood behind it)
-  mill: { id: 'mill', name: 'Mill', local: rect(-0.85, 0.9, -0.75, 0.9), door: rect(-1.55, -0.85, -0.75, -0.3), home: { x: MACHINES.mill.x, z: MACHINES.mill.z, rot: 0 } },
-  loom: { id: 'loom', name: 'Loom', local: rect(-1.0, 1.3, -0.6, 1.15), door: rect(-0.6, 0.6, 1.15, 1.8), home: { x: MACHINES.loom.x, z: MACHINES.loom.z, rot: 0 } },
-  oven: { id: 'oven', name: 'Oven', local: rect(-0.75, 1.2, -1.4, 0.7), door: rect(-1.5, -0.75, -0.5, 0.5), home: { x: MACHINES.oven.x, z: MACHINES.oven.z, rot: 0 } },
-  // update v1's machines (MACHINES in data.ts): the dairy west of the cows' pasture, open to the west, where you stand by
-  // its churn
-  dairy: { id: 'dairy', name: 'Dairy', local: rect(-1.1, 1.1, -0.95, 0.95), door: rect(-1.9, -1.1, -0.4, 0.9), home: { x: MACHINES.dairy.x, z: MACHINES.dairy.z, rot: 0 } },
-  // the jam kettle by the kitchen: its hearth and tripod, the table of jars to its north; you stand on its west side
-  kettle: { id: 'kettle', name: 'Jam kettle', local: rect(-0.75, 0.75, -1.3, 0.75), door: rect(-1.6, -0.75, -0.5, 0.5), home: { x: MACHINES.kettle.x, z: MACHINES.kettle.z, rot: 0 } },
+  // the machines (MACHINES in src/farm/data.ts; drawn by src/farm/Workshop.tsx): each row there says its own ground
+  // (`place`: its footprint, and where you stand to use it, kept walkable) and where it stands on a new farm, so a new
+  // machine is a place by being a row
+  ...(Object.fromEntries(MACHINE_IDS.map((id) => [id, machinePlace(id)])) as Record<MachineId, PlaceDef>),
 }
 
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[]

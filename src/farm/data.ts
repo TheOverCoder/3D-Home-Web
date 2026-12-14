@@ -200,6 +200,10 @@ export const RECIPES: Recipe[] = [
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
 export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle'
+/** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
+export type Span = readonly [number, number, number, number]
+/** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
+export type MachinePic = { art: ArtId } | { item: ProduceId }
 
 /** What a machine's button says, about `n` jobs of a recipe (`left`: the time to go, as 1:05). */
 export interface MachineWords {
@@ -243,6 +247,17 @@ export interface MachineDef {
   sounds: { load: FarmSound; done: KeyNote; collect: FarmSound; work?: { sound: FarmSound; every: number; spread: number } }
   /** what the farm's stats count of it, one for each job taken out (the cakes baked) */
   counts?: 'baked'
+  /** its ground as a movable place of the edit mode (src/farm/layout.ts builds its PLACES row from this): its footprint
+   *  in its own frame, and the ground in front of it kept walkable (where you stand to use it), each as
+   *  [minX, maxX, minZ, maxZ]; `rot`: the quarter turns it stands turned on a new farm (none: 0) */
+  place: { local: Span; door: Span; rot?: number }
+  /** its picture (its card in the edit mode's shop, its panel's top, the bubble's "Open the mill", "Made at the
+   *  mill"): one of the interface's pictures, or the picture of one of its goods (src/farm/icons.ts, machineArtUrl) */
+  pic: MachinePic
+  /** how a good's bubble says it is made here, before "the oven": "Baked in" (none: "Made at") */
+  verb?: string
+  /** it only turns one good into another in a few seconds (the mill): no job of the law (src/farm/economy.ts) */
+  converter?: true
   /** what it costs in the edit mode's shop (its Machines tab), where it is bought once its level opens it (`machine:`
    *  in src/farm/unlocks.ts): a good share of what a player has as the level comes, never the cheapest thing then
    *  (measured with `npm run sim`); until bought it is not on the farm. None: every farm's from the start (the loom: the
@@ -258,6 +273,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Mill',
     x: 12.3,
     z: 10.6,
+    // (its feed on the west side: the way kept open is the north end of that side, clear of the oven's table beside it)
+    place: { local: [-0.85, 0.9, -0.75, 0.9], door: [-1.55, -0.85, -0.75, -0.3] },
+    pic: { art: 'sheaf-of-rice' },
+    converter: true,
     stand: [-1.25, 1.0, 0],
     aim: [-0.15, 0.95, 0],
     sparkle: [-0.15, 1.07, 0],
@@ -281,6 +300,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Loom',
     x: 4.9,
     z: -10.3,
+    // (the weaver's bench on its south side)
+    place: { local: [-1.0, 1.3, -0.6, 1.15], door: [-0.6, 0.6, 1.15, 1.8] },
+    pic: { art: 'yarn' },
+    verb: 'Woven at',
     stand: [0, 1.0, 1.25],
     aim: [0, 0.95, 0.2],
     sparkle: [0, 1.05, 0.2],
@@ -306,6 +329,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Oven',
     x: 9.9,
     z: 11.75,
+    // (its mouth facing west, its table to the north, the firewood behind it)
+    place: { local: [-0.75, 1.2, -1.4, 0.7], door: [-1.5, -0.75, -0.5, 0.5] },
+    pic: { art: 'shortcake' },
+    verb: 'Baked in',
     stand: [-1.15, 1.0, 0],
     aim: [-0.72, 0.92, 0],
     sparkle: [-0.72, 1.04, 0],
@@ -328,6 +355,9 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Dairy',
     x: 6.5,
     z: -6.6,
+    // (open to the west, where you stand by its churn)
+    place: { local: [-1.1, 1.1, -0.95, 0.95], door: [-1.9, -1.1, -0.4, 0.9] },
+    pic: { art: 'cheese-wedge' },
     stand: [-1.55, 1.0, 0.3],
     aim: [-0.42, 0.95, 0.42],
     sparkle: [-0.42, 1.2, 0.42],
@@ -354,6 +384,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     name: 'Jam kettle',
     x: 7.0,
     z: 9.6,
+    // (its hearth and tripod, the table of jars to its north; you stand on its west side)
+    place: { local: [-0.75, 0.75, -1.3, 0.75], door: [-1.6, -0.75, -0.5, 0.5] },
+    pic: { art: 'pot-of-food' },
+    verb: 'Cooked in',
     stand: [-1.25, 1.0, 0],
     aim: [0, 0.85, 0],
     sparkle: [0, 1.1, 0],
@@ -379,8 +413,6 @@ export const MACHINES: Record<MachineId, MachineDef> = {
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
 /** The machines bought in the edit mode's shop, in its order (each with a `price`). */
 export const BOUGHT_MACHINES = MACHINE_IDS.filter((id) => MACHINES[id].price !== undefined)
-/** Each machine's picture (its card in the edit mode's shop, the bubble's "Open the mill"). */
-export const MACHINE_PIC: Record<MachineId, ArtId> = { mill: 'sheaf-of-rice', loom: 'yarn', oven: 'shortcake', dairy: 'cheese-wedge', kettle: 'pot-of-food' }
 
 // ───────────────────────────── the yard ─────────────────────────────
 

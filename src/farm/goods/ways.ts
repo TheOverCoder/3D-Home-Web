@@ -3,7 +3,8 @@ import { useWalk, walkTo } from '../../lib/route/walking'
 import { useHome, type Panel } from '../../store'
 import { art } from '../../ui/art'
 import type { GoodGo, GoodWays } from '../../ui/GoodPic'
-import { MACHINES, MACHINE_IDS, MACHINE_PIC, STORES, TOOLS, TOOL_KINDS, storeOf, type ProduceId } from '../data'
+import { MACHINES, MACHINE_IDS, STORES, TOOLS, TOOL_KINDS, storeOf, type ProduceId } from '../data'
+import { machineArtUrl } from '../icons'
 import { farm, ladderMaxed, machineOwned, toolOwned } from '../state'
 import { placeFor } from '../walkTargets'
 import { goFor } from './go'
@@ -49,7 +50,7 @@ export const GAME_WAYS: GoodWays = {
       uiClick()
       useHome.getState().openPanel(p)
     }
-    if (p.kind === 'machine') return { kind: 'open', words: `Open the ${MACHINES[p.id].name.toLowerCase()}`, pic: art(MACHINE_PIC[p.id]), run: open }
+    if (p.kind === 'machine') return { kind: 'open', words: `Open the ${MACHINES[p.id].name.toLowerCase()}`, pic: machineArtUrl(p.id), run: open }
     if (p.kind === 'tool') return { kind: 'open', words: `Open the ${TOOLS[p.tool].name.toLowerCase()}`, pic: art(TOOLS[p.tool].art), run: open }
     return { kind: 'none' }
   },

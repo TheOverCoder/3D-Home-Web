@@ -28,9 +28,10 @@ export const recipeCost = (r: Recipe) => (Object.entries(r.needs) as [ProduceId,
 export const jobAdds = (r: Recipe) => produceById(r.makes).price - recipeCost(r)
 
 /** The mill's crops (wheat, sugar cane): a converter's inputs, judged by what they make, not by the crop law. */
-export const MILL_CROPS: readonly ProduceId[] = MACHINES.mill.recipes.flatMap((r) => Object.keys(r.needs) as ProduceId[])
-/** The machines whose jobs the job law holds: all but the mill (it only turns one good into another). */
-export const LAW_MACHINES = MACHINE_IDS.filter((id) => id !== 'mill')
+export const MILL_CROPS: readonly ProduceId[] = MACHINE_IDS.filter((id) => MACHINES[id].converter).flatMap((id) => MACHINES[id].recipes.flatMap((r) => Object.keys(r.needs) as ProduceId[]))
+/** The machines whose jobs the job law holds: all but a converter (the mill: it only turns one good into another; its
+ *  row says so). */
+export const LAW_MACHINES = MACHINE_IDS.filter((id) => !MACHINES[id].converter)
 
 /**
  * Coins a minute of play earns at a level (sales and orders), as the pace simulation's good player earns them (`npm
