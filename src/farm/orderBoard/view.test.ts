@@ -4,7 +4,7 @@ import { PRODUCE, SLOT_LEVELS, WAIT_LEVELS, type ProduceId } from '../data'
 import type { Order } from '../orders'
 import { buyOffice, canFill, farm, fillOrder, fillRequest, nextChapterNow, orderAt, orderPlaces, orderWaitSeconds, resetFarm, setRandom } from '../state'
 import { levelPay, playedSave, seeded, startFrom } from '../testSaves'
-import { canPut, clock, goingIn, nameOf, officeRows, requestKey, requestOf } from './view'
+import { SPECIAL_KEY, canPut, clock, goingIn, nameOf, officeRows, requestKey, requestOf, specialPlank } from './view'
 
 // What the order board draws (./view.ts; ./OrdersBoard.tsx draws it, src/farm/OrdersPanel.tsx feeds it the farm's): a
 // good's name for its count, the office's two upgrades (now → after the next step, at the price the step takes), what
@@ -137,5 +137,36 @@ describe('a request pinned above the board', () => {
     expect(n).toBe(r.lines.reduce((sum, l) => sum + Math.min(l.want - l.have, farm.inv[l.good]), 0))
     expect(fillRequest(requestOf(requestKey(0)))).toBe(n)
     expect(first.have).toBe(first.want)
+  })
+})
+
+describe("the special order's plank", () => {
+  const full = order(['lettuce', 2, 2])
+  const now = { open: true, order: null as Order | null, next: 400, tip: 0, drive: null as 'go' | 'fill' | 'tractor' | null }
+
+  it('not open yet: the level it opens at', () => {
+    expect(specialPlank({ ...now, open: false }, 8, 1200)).toEqual({ kind: 'locked', level: 8 })
+  })
+
+  it('none on the board: the wait for the next, of how long', () => {
+    expect(specialPlank(now, 8, 1200)).toEqual({ kind: 'wait', left: 400, every: 1200 })
+  })
+
+  it('an order: its tip, and what its button does — fill, drive, or wait for the tractor', () => {
+    const half = order(['lettuce', 2, 1])
+    expect(specialPlank({ ...now, order: half, tip: 10, drive: 'fill' }, 8, 1200)).toEqual({ kind: 'order', order: half, tip: 10, drive: 'fill' })
+    expect(specialPlank({ ...now, order: full, tip: 10, drive: 'go' }, 8, 1200)).toMatchObject({ drive: 'go' })
+    expect(specialPlank({ ...now, order: full, tip: 10, drive: 'tractor' }, 8, 1200)).toMatchObject({ drive: 'tractor' })
+  })
+
+  it("the plank's order is a copy: the board holds it while the goods fly", () => {
+    const plank = specialPlank({ ...now, order: full, tip: 10, drive: 'go' }, 8, 1200)
+    expect(plank.kind === 'order' && plank.order).not.toBe(full)
+    expect(plank.kind === 'order' && plank.order.lines[0]).not.toBe(full.lines[0])
+  })
+
+  it('its key is no place of the board and no request', () => {
+    expect(SPECIAL_KEY).toBeGreaterThan(orderPlaces() + 100)
+    expect(requestOf(requestKey(0))).not.toBe(SPECIAL_KEY)
   })
 })

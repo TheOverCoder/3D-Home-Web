@@ -12,6 +12,8 @@ import { ContractorPanel } from './ContractorPanel'
 import { EstatePanel, HouseBuyPanel } from './EstatePanel'
 import { CarPanel } from './car/CarPanel'
 import { RunHud } from './drive/RunHud'
+import { DriveCard, DriveResultCard } from './drive/DriveCard'
+import { GaragePanel } from './drive/GaragePanel'
 import { DealerPanel } from './car/DealerPanel'
 import { LadderCard } from './Ladder'
 import { ShopPanel } from './shop/ShopPanel'
@@ -108,6 +110,9 @@ export function FarmUI() {
         {panel?.kind === 'contractor' && <ContractorPanel />}
         {panel?.kind === 'car' && <CarPanel />}
         {panel?.kind === 'dealer' && <DealerPanel />}
+        {panel?.kind === 'garage' && <GaragePanel />}
+        {panel?.kind === 'drive' && <DriveCard what={panel.what} />}
+        {panel?.kind === 'drive-result' && <DriveResultCard key={`result-${opening(panel)}`} result={panel.result} />}
         {panel?.kind === 'estate' && <EstatePanel />}
         {panel?.kind === 'house-buy' && <HouseBuyPanel />}
         {panel?.kind === 'ladder' && <LadderCard id={panel.id} />}

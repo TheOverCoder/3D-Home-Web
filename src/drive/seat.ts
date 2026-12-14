@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { DriveInput } from './vehicle'
 
 // The driver's seat: who has the controls, the walking body or a vehicle. While you sit, src/scene/Player.tsx parks the
 // walking body (out of the physics world, so nothing bumps into it), writes what the stick, the keys and the two buttons
@@ -13,6 +14,13 @@ export const seat = {
   pose: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, up: 1 },
   /** what the driver asks (./vehicle.ts, DriveInput), and the second button: put me back on the road */
   input: { steer: 0, pedal: 0, brake: false, reset: false },
+  /** what the run asks (./run.ts, set by the track once a physics step): the vehicle held where it stands (before the
+   *  start, after the finish), and the grass under it (it is slow off the road) */
+  hold: false,
+  slow: false,
+  /** someone else's hands on the wheel: asked once a physics step instead of `input` (a ?debug page's scripted driver,
+   *  ./driver.ts; null: yours) */
+  auto: null as (() => DriveInput | null) | null,
   /** brings `pose` up to the frame being drawn (the vehicle sets it: ./Driven.tsx); whoever reads the pose in a frame
    *  asks first, so the camera never rides a frame behind */
   read: null as (() => void) | null,
@@ -27,6 +35,8 @@ export function sit() {
   seat.on = true
   seat.input.steer = seat.input.pedal = 0
   seat.input.brake = seat.input.reset = false
+  seat.hold = seat.slow = false
+  seat.auto = null
   useSeat.setState({ on: true })
 }
 

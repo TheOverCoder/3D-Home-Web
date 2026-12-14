@@ -8,7 +8,7 @@ import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
-import { ArrowRight, Check, NavigationArrow, X } from '../../ui/glyphs'
+import { ArrowRight, CarProfile, Check, NavigationArrow, X } from '../../ui/glyphs'
 import { GoodPic, GoodWaysContext, OpenButton } from '../../ui/GoodPic'
 import { ItemPic } from '../../ui/ItemPic'
 import { EASE, MotionRoot, PRESS, SINK, SPRING } from '../../ui/motion'
@@ -19,7 +19,8 @@ import { Coins } from '../../ui/Shell'
 import type { OfficeUpgradeId, ProduceId } from '../data'
 import { iconUrl } from '../icons'
 import { cratesFor, isComplete, type Order } from '../orders'
-import { canPut, clock, goingIn, nameOf, requestKey, requestOf, type OfficeRow, type OrdersActions, type OrdersView } from './view'
+import { SPECIAL_KEY, canPut, clock, goingIn, nameOf, requestKey, requestOf, type OfficeRow, type OrdersActions, type OrdersView } from './view'
+import { LockTag } from '../../ui/LockTag'
 import { personById } from '../../data/people'
 import { Portrait } from '../../ui/Portrait'
 import './OrdersBoard.css'
@@ -146,15 +147,16 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
   // ready as the board shows them (an order whose goods are still flying in is not ready yet)
   const ready = v.slots.filter((x) => 'order' in x && isComplete(held[x.order.id]?.order ?? x.order)).length
 
-  /** A request pinned above the board, by its key below 0 (none: undefined). */
+  /** A request pinned above the board, by its key below 0, or the special order by its own (none: undefined). */
   const requestSlot = (k: number) => {
-    const o = v.requests?.[requestOf(k)]
+    const o = k === SPECIAL_KEY ? (v.special?.kind === 'order' ? v.special.order : undefined) : v.requests?.[requestOf(k)]
     return o ? { order: o } : undefined
   }
+  const special = v.special
 
   /** Put in: what there is goes in at once; on the screen the goods fly from the press into their lines first. */
   const put = (k: number, from: HTMLElement) => {
-    const slot = k < 0 ? requestSlot(k) : v.slots[k]
+    const slot = k < 0 || k === SPECIAL_KEY ? requestSlot(k) : v.slots[k]
     if (!slot || !('order' in slot)) return
     const o = slot.order
     const go = goingIn(v.inv, o)
@@ -188,7 +190,7 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
 
   /** Send: paid at once; its coins fly from the press to the coin chip, with one burst. */
   const send = (k: number, el: HTMLElement) => {
-    const slot = k < 0 ? requestSlot(k) : v.slots[k]
+    const slot = k < 0 || k === SPECIAL_KEY ? requestSlot(k) : v.slots[k]
     if (!slot || !('order' in slot)) return
     const r = el.getBoundingClientRect()
     const { got: sent, tier } = paying(
@@ -274,6 +276,43 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onDecline={() => {}}
                   />
                 ))}
+                {/* the special order, which you deliver yourself: its plank, the wait for the next, or the level it
+                    opens at */}
+                {special?.kind === 'order' && (
+                  <Plank
+                    key={special.order.id}
+                    o={held[special.order.id]?.order ?? special.order}
+                    soon={held[special.order.id]?.coming ?? new Map(goingIn(v.inv, special.order))}
+                    can={held[special.order.id]?.can ?? canPut(v.inv, special.order)}
+                    flying={!!held[special.order.id]}
+                    inv={v.inv}
+                    k={SPECIAL_KEY}
+                    delay={opening ? 0.12 : 0}
+                    pop={pop}
+                    setPop={setPop}
+                    onPut={put}
+                    onSend={(k) => act.send(k)}
+                    onDecline={(k) => act.decline(k)}
+                    special={{ tip: special.tip, out: special.drive === 'tractor' }}
+                  />
+                )}
+                {special?.kind === 'wait' && <Waiting key="wait-special" left={special.left} full={special.every} delay={opening ? 0.12 : 0} special />}
+                {special?.kind === 'locked' && (
+                  <m.div
+                    key="locked-special"
+                    className="ob-wait ob-special-wait"
+                    variants={PLANK}
+                    custom={opening ? 0.12 : 0}
+                    initial="hidden"
+                    animate="show"
+                    layout
+                    aria-label={`Special orders open at level ${special.level}`}
+                  >
+                    <img className="art ob-special-pic" src={art('tractor')} alt="" />
+                    <span className="ob-wait-words">Special orders</span>
+                    <LockTag level={special.level} />
+                  </m.div>
+                )}
                 {v.slots.map((slot, k) =>
                   'order' in slot ? (
                     <Plank
@@ -356,8 +395,11 @@ function Plank({
   onPut,
   onSend,
   onDecline,
+  special,
 }: {
   ref?: Ref<HTMLElement>
+  /** the special order's plank: the most its tip can be, and whether the tractor is out (it cannot be driven yet) */
+  special?: { tip: number; out: boolean }
   o: Order
   /** what the next Put in would move (or, while it flies in, what is flying), good by good */
   soon: Map<ProduceId, number>
@@ -390,7 +432,7 @@ function Plank({
   return (
     <m.article
       ref={ref}
-      className={`${present ? 'farm-order ' : ''}ob-plank${done ? ' done' : ''}${pinned ? ' ob-pinned' : ''}`}
+      className={`${present ? (special ? 'farm-special ' : 'farm-order ') : ''}ob-plank${done ? ' done' : ''}${pinned ? ' ob-pinned' : ''}${special ? ' ob-special' : ''}`}
       data-plank={o.id}
       layout
       custom={delay}
@@ -398,10 +440,20 @@ function Plank({
       initial="hidden"
       animate="show"
       exit={falling ? { opacity: 0, y: 160, rotate: -16, transition: { duration: 0.4, ease: 'easeIn' } } : { opacity: 0, x: 140, y: 24, rotate: 16, transition: { duration: 0.36, ease: 'easeIn' } }}
-      aria-label={`${o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${o.coins} coins`}
+      aria-label={`${special ? 'Special order' : o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${o.coins} coins`}
     >
       <i className="ob-nail tl" />
       <i className="ob-nail tr" />
+      {/* the special order: you deliver it yourself, for three times the pay and a tip for a fast drive */}
+      {special && (
+        <div className="ob-sender">
+          <img className="art ob-special-pic" src={art('tractor')} alt="" />
+          <b>Special order</b>
+          <span className="tag ob-tip" title="The faster you drive it, the bigger the tip">
+            Tip up to <Coins n={special.tip} />
+          </span>
+        </div>
+      )}
       {/* who it is for: a neighbour's face and name at its head */}
       {o.from && (
         <div className="ob-sender">
@@ -435,7 +487,7 @@ function Plank({
             <img key={i} className="art" src={art('package')} alt="" />
           ))}
         </span>
-        {!done && !pinned && (
+        {(!done || special) && !pinned && (
           <m.button
             className="ob-no"
             {...PRESS}
@@ -457,7 +509,27 @@ function Plank({
       </ul>
       <div className="ob-foot">
         <AnimatePresence mode="popLayout" initial={false}>
-          {done ? (
+          {done && special ? (
+            <m.button
+              key="drive"
+              className="btn leaf ob-send ob-drive"
+              disabled={special.out}
+              initial={{ opacity: 0, scale: 0.7, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ ...SPRING.soft, delay: 0.3 }}
+              whileTap={SINK.whileTap}
+              onClick={(e) => onSend(k, e.currentTarget)}
+              aria-label={special.out ? 'The tractor is out: wait for it to come home' : `Drive this order yourself for ${o.coins} coins and a tip`}
+            >
+              {special.out ? (
+                'The tractor is out'
+              ) : (
+                <>
+                  <CarProfile weight="fill" /> Drive <Coins n={o.coins} />
+                </>
+              )}
+            </m.button>
+          ) : done ? (
             <m.button
               key="send"
               className="btn leaf ob-send"
@@ -567,18 +639,27 @@ function Line({
 }
 
 /** A place waiting for its next order: a ring that runs down with the time. */
-function Waiting({ ref, left, full, delay }: { ref?: Ref<HTMLDivElement>; left: number; full: number; delay: number }) {
+function Waiting({ ref, left, full, delay, special }: { ref?: Ref<HTMLDivElement>; left: number; full: number; delay: number; special?: boolean }) {
   const present = useIsPresent()
   const share = full > 0 ? Math.max(0, Math.min(1, left / full)) : 0
   return (
-    <m.div ref={ref} className={`${present ? 'farm-order waiting ' : ''}ob-wait`} custom={delay} variants={PLANK} initial="hidden" animate="show" exit={{ opacity: 0, scale: 0.9 }} layout>
+    <m.div
+      ref={ref}
+      className={`${present ? (special ? 'farm-special waiting ' : 'farm-order waiting ') : ''}ob-wait${special ? ' ob-special-wait' : ''}`}
+      custom={delay}
+      variants={PLANK}
+      initial="hidden"
+      animate="show"
+      exit={{ opacity: 0, scale: 0.9 }}
+      layout
+    >
       <i className="ob-nail tl" />
       <i className="ob-nail tr" />
       <span className="ob-ring" style={{ ['--share' as string]: share }} aria-hidden="true">
-        <img className="art" src={art('hourglass-done')} alt="" />
+        <img className="art" src={art(special ? 'tractor' : 'hourglass-done')} alt="" />
       </span>
       <span className="ob-wait-words">
-        New order in <b>{clock(left)}</b>
+        {special ? 'Special order in' : 'New order in'} <b>{clock(left)}</b>
       </span>
     </m.div>
   )

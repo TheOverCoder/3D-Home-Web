@@ -15,7 +15,7 @@ export const DRIVE_OPENS = { track: 5, special: 8 } as const
  * none from `slow` seconds on, falling evenly between. A delivery brings `clean` building materials when the tractor
  * took no knock, `knocked` otherwise.
  */
-export const SPECIAL = { every: 1200, pay: 3, tip: 1, fast: 50, slow: 105, clean: 2, knocked: 1 } as const
+export const SPECIAL = { every: 1200, pay: 3, tip: 1, fast: 50, slow: 90, clean: 2, knocked: 1 } as const
 
 /** The tip for a drive of `seconds`, on an order whose ordinary pay is `base`: whole coins. */
 export function tipFor(base: number, seconds: number): number {
@@ -38,7 +38,7 @@ export const MEDAL_NAMES = ['No medal', 'Bronze', 'Silver', 'Gold'] as const
  */
 export const RACE = {
   laps: 2,
-  times: [112_000, 98_000, 88_000],
+  times: [84_000, 72_000, 65_000],
   floor: 45_000,
   paid: 3,
   first: [

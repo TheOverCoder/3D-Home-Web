@@ -9,6 +9,8 @@ import { fitVehicle, type DriveInput, type Vehicle, type VehicleSpec } from './v
 // written to the seat once a frame for the camera and everything that asks where you are.
 
 const PARKED: DriveInput = { steer: 0, pedal: 0, brake: true }
+/** What the driver asks this step, with what the ground asks (one object, written every step). */
+const asked: DriveInput = { steer: 0, pedal: 0, brake: false, slow: false }
 const q = new Quaternion()
 const nose = new Vector3()
 const UPRIGHT = new Vector3(0, 1, 0)
@@ -23,7 +25,23 @@ export interface DrivenAt {
 /** A vehicle of `spec` standing at `at`; while you sit (./seat.ts) it is yours to drive. `children` is how it looks, in
  *  its body's frame (the box's middle at the origin, its nose along +z); `onVehicle` is given the vehicle
  *  once it is fitted (null as it goes). */
-export function Driven({ spec, at, children, onVehicle }: { spec: VehicleSpec; at: DrivenAt; children?: React.ReactNode; onVehicle?: (v: Vehicle | null) => void }) {
+export function Driven({
+  spec,
+  at,
+  children,
+  onVehicle,
+  onStep,
+  backAt,
+}: {
+  spec: VehicleSpec
+  at: DrivenAt
+  children?: React.ReactNode
+  onVehicle?: (v: Vehicle | null) => void
+  /** once a physics step, after the vehicle was told what the driver asks */
+  onStep?: (v: Vehicle) => void
+  /** where the second button puts it back on the road (none: where it is, on its wheels) */
+  backAt?: () => DrivenAt | null
+}) {
   const body = useRef<RapierRigidBody>(null)
   const drawn = useRef<Group>(null)
   const vehicle = useRef<Vehicle | null>(null)
@@ -42,7 +60,7 @@ export function Driven({ spec, at, children, onVehicle }: { spec: VehicleSpec; a
       onVehicle?.(null)
       v.remove()
     }
-  }, [rapier, world, spec, onVehicle])
+  }, [rapier, world, spec, onVehicle, y])
 
   // once a physics step, never once a frame (./vehicle.test.ts: told once a frame it sags and crawls at a low frame
   // rate). After the step, not before it: the wheels are rays cast into the world as its last step left it, and a ray
@@ -52,18 +70,28 @@ export function Driven({ spec, at, children, onVehicle }: { spec: VehicleSpec; a
     const v = vehicle.current
     if (!v) return
     if (seat.on && seat.input.reset) {
-      // back on its wheels where it is, facing the way it faced, standing still
+      // back on its wheels, standing still: on the road where the run says, or where it is, facing the way it faced
+      const back = backAt?.()
       const t = v.body.translation()
       const r = v.body.rotation()
-      const yaw = Math.atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y))
-      v.body.setTranslation({ x: t.x, y, z: t.z }, true)
+      const yaw = back ? back.heading : Math.atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y))
+      v.body.setTranslation({ x: back ? back.x : t.x, y, z: back ? back.z : t.z }, true)
       v.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true)
       v.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
       v.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
       seat.input.reset = false
     }
-    v.step(seat.on ? seat.input : PARKED, w.timestep)
-    if (lab.log) lab.log.push([seat.on ? seat.input.pedal : 0, v.speed()])
+    const driving = seat.on && !seat.hold
+    if (driving) {
+      const hands = seat.auto?.() ?? seat.input
+      asked.steer = hands.steer
+      asked.pedal = hands.pedal
+      asked.brake = hands.brake
+      asked.slow = seat.slow
+    }
+    v.step(driving ? asked : PARKED, w.timestep)
+    if (lab.log) lab.log.push([driving ? seat.input.pedal : 0, v.speed()])
+    onStep?.(v)
   })
 
   // where it is drawn this frame (the scene's body, between two steps), for whoever asks: the camera and the player,

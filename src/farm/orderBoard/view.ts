@@ -20,7 +20,24 @@ export interface OrdersView {
   coins: number
   /** a chapter's request (src/farm/people/chapters.ts), pinned above the places: no clock, no ×; none: none */
   requests?: Order[]
+  /** the special order's plank, above the places (src/farm/special.ts); none: the board has none (the design lab's) */
+  special?: SpecialPlank
 }
+
+/** The special order's plank: not open yet (the level it opens at), waiting for the next (the seconds left, of how
+ *  many), or an order — with the most its tip can be, and what its button does: `fill` (goods still to put in), `go`
+ *  (full, and the tractor at home: Drive) or `tractor` (full, but the tractor is out with the crates). */
+export type SpecialPlank = { kind: 'locked'; level: number } | { kind: 'wait'; left: number; every: number } | { kind: 'order'; order: Order; tip: number; drive: 'fill' | 'go' | 'tractor' }
+
+/** The special order's plank from how it stands on the farm (the game's `specialNow`) and the level it opens at. */
+export function specialPlank(now: { open: boolean; order: Order | null; next: number; tip: number; drive: 'go' | 'fill' | 'tractor' | null }, level: number, every: number): SpecialPlank {
+  if (!now.open) return { kind: 'locked', level }
+  if (!now.order) return { kind: 'wait', left: now.next, every }
+  return { kind: 'order', order: { ...now.order, lines: now.order.lines.map((l) => ({ ...l })) }, tip: now.tip, drive: now.drive ?? 'fill' }
+}
+
+/** The key the special order goes by in the presses (`OrdersActions`): Put in fills it, Send drives it, × declines. */
+export const SPECIAL_KEY = 1000
 
 /** What the board's presses do; each says whether it did anything (Put in: how many went in). `k` is a place of the board,
  *  or, below 0, a request pinned above them (−1 the first: `requestKey`). */

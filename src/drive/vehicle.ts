@@ -32,6 +32,8 @@ export interface VehicleSpec {
   half: [number, number, number]
   /** how far under the box's middle its weight sits (a low one never rolls over in a bend) */
   low: number
+  /** how far ahead of the box's middle its weight sits (a tractor's engine is over its front wheels); none: 0 */
+  fore?: number
   wheels: WheelSpec[]
   /** the springs: how long at rest (m), how stiff, how they damp going in and coming out, how far they travel */
   rest: number
@@ -55,12 +57,17 @@ export interface VehicleSpec {
   steerRate: number
 }
 
-/** What the driver asks: the wheel (−1 left … 1 right), the pedal (−1 back … 1 ahead), the handbrake. */
+/** What the driver asks: the wheel (−1 left … 1 right), the pedal (−1 back … 1 ahead), the handbrake; and what the
+ *  ground asks: off the road it is `slow` (the grass holds it back to a share of its top speed). */
 export interface DriveInput {
   steer: number
   pedal: number
   brake: boolean
+  slow?: boolean
 }
+
+/** The share of its top speed a vehicle keeps on the grass. */
+export const GRASS = 0.45
 
 export interface Vehicle {
   body: RapierRigidBody
@@ -102,7 +109,12 @@ export function fitVehicle(ctx: { rapier: Rapier; world: World }, body: RapierRi
   const [hx, hy, hz] = spec.half
   // its weight low in the box (a box's own inertia about its middle, the weight moved down)
   const inertia = { x: (spec.mass / 3) * (hy * hy + hz * hz), y: (spec.mass / 3) * (hx * hx + hz * hz), z: (spec.mass / 3) * (hx * hx + hy * hy) }
-  const box = world.createCollider(rapier.ColliderDesc.cuboid(hx, hy, hz).setMassProperties(spec.mass, { x: 0, y: -spec.low, z: 0 }, inertia, { x: 0, y: 0, z: 0, w: 1 }).setFriction(0.3), body)
+  const box = world.createCollider(
+    rapier.ColliderDesc.cuboid(hx, hy, hz)
+      .setMassProperties(spec.mass, { x: 0, y: -spec.low, z: spec.fore ?? 0 }, inertia, { x: 0, y: 0, z: 0, w: 1 })
+      .setFriction(0.3),
+    body,
+  )
   const controller = world.createVehicleController(body)
   controller.indexUpAxis = 1
   controller.setIndexForwardAxis = 2
@@ -135,9 +147,11 @@ export function fitVehicle(ctx: { rapier: Rapier; world: World }, body: RapierRi
       steer += clamp(want - steer, -spec.steerRate * dt, spec.steerRate * dt)
       // the pedal against the way it rolls is the brake; with it, the engine: full push standing, none at its top
       const against = Math.abs(v) > 0.5 && Math.sign(pedal) === -Math.sign(v)
-      const limit = pedal >= 0 ? spec.top : spec.back
+      const limit = (pedal >= 0 ? spec.top : spec.back) * (input.slow ? GRASS : 1)
       const push = against || input.brake ? 0 : (pedal * spec.engine * clamp(1 - (Math.sign(pedal) * v) / limit, 0, 1)) / driven
-      const hold = input.brake ? spec.brake : against ? spec.brake * Math.abs(pedal) : pedal === 0 ? spec.drag : 0
+      // (over what the grass lets it keep, the grass takes it off: a few times what rolling does)
+      const grass = input.slow && Math.abs(v) > limit ? spec.drag * 3 : 0
+      const hold = input.brake ? spec.brake : against ? spec.brake * Math.abs(pedal) : pedal === 0 ? Math.max(spec.drag, grass) : grass
       spec.wheels.forEach((w, i) => {
         controller.setWheelSteering(i, w.steers ? steer : 0)
         controller.setWheelEngineForce(i, w.drives ? push : 0)

@@ -82,8 +82,7 @@ describe('the garage', () => {
     expect(tractorKnocks(LADDERS['tractor-strength'].levels)).toBe(TRACTOR_DRIVE.knocks + LADDERS['tractor-strength'].levels * TRACTOR_DRIVE.knockStep)
   })
 
-  it('sells its ladders at the garage only, and has a name for every set of tyres', () => {
+  it('sells its ladders at the garage only', () => {
     for (const id of GARAGE_LADDERS) expect(LADDERS[id].at, id).toBe('garage')
-    expect(TRACTOR_DRIVE.tyres.length).toBe(LADDERS['tractor-tyres'].levels + 1)
   })
 })

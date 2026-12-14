@@ -1,5 +1,6 @@
 import { farmSound } from '../../audio/sound'
 import { rewardSound } from '../../audio/rewardSound'
+import { debugSet } from '../../lib/debug'
 import { onHere } from '../../lib/quiet'
 import { int, isObject, seconds } from '../../lib/saved'
 import { type ItemId } from '../data'
@@ -96,6 +97,7 @@ function newSpecial(): Order {
 /** The special order's clock, on the farm's time (a tick, a time away): it counts down while they are open and waits
  *  at nothing; with the board's place free and nothing left on it, the next order comes and the clock starts again. */
 export function growSpecial(dt: number) {
+  hook()
   if (quiet || !specialOpen()) return
   const s = farm.special
   s.next = Math.max(0, s.next - dt)
@@ -103,6 +105,28 @@ export function growSpecial(dt: number) {
   s.order = newSpecial()
   s.next = SPECIAL.every
   bump()
+}
+
+/** ?debug: `window.__home.special` — the special order now, the tests' switch, Put in, and one put on the board at once (as
+ *  its clock would, whatever the switch says). Made on the farm's first frame: the page's hooks are made after this
+ *  module loads. */
+let hooked = false
+function hook() {
+  if (hooked || typeof window === 'undefined' || !('__home' in window)) return
+  hooked = true
+  debugSet('special', {
+    now: specialNow,
+    quiet: quietSpecial,
+    fill: fillSpecial,
+    come: () => {
+      const was = quiet
+      quiet = false
+      farm.special.next = 0
+      growSpecial(0)
+      quiet = was
+      return farm.special.order
+    },
+  })
 }
 
 /** The tractor is at home with nothing to load: only then can you take it out (its own trips are never held up). */
@@ -265,3 +289,7 @@ export function finishRace(ms: number): RaceResult | null {
   save()
   return { ms: t, medal, won, prizes, xp: gained, best }
 }
+
+/** How a drive ended, as its card tells it (src/farm/drive): a race finished, a special order delivered, or its load
+ *  lost (the knocks it took, and how many goods went back to the stores). */
+export type DriveResult = ({ what: 'race' } & RaceResult) | ({ what: 'delivered' } & SpecialPaid) | { what: 'failed'; knocks: number; back: number }

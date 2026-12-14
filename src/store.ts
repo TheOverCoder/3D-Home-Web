@@ -4,7 +4,7 @@ import type { ActionIcon } from './lib/interaction'
 import type { LadderId, MachineId, ToolKind } from './farm/data'
 import type { ShopTab } from './farm/decor'
 import type { SkinStyle } from './farm/skins'
-import type { Place } from './farm/state'
+import type { DriveResult, Place } from './farm/state'
 
 /** Picture quality tier: high = full film look, medium = the look without the costliest passes, low = plain and fast. */
 export type Quality = 'high' | 'medium' | 'low'
@@ -75,6 +75,9 @@ export type Panel =
   | { kind: 'letter'; id?: string; again?: boolean } // a neighbour's letter: the oldest waiting in the mailbox, or one read again (src/farm/people)
   | { kind: 'neighbours' } // the neighbours: everyone met, the story's road, the letters to read again (src/farm/people)
   | { kind: 'machine-buy'; id: MachineId } // buying a machine for the farm (the edit mode's shop, its Machines tab): what it is and its price, Cancel or Buy
+  | { kind: 'garage' } // the garage at the tractor's yard: the tractor you drive, made faster and stronger (src/farm/drive/GaragePanel.tsx)
+  | { kind: 'drive'; what: 'race' | 'delivery' } // the card before a drive on the track: the race's medals, or the special order aboard; Leave or Start (src/farm/drive)
+  | { kind: 'drive-result'; result: DriveResult } // how a drive ended: the race's time and medal, the delivery paid, or its load lost
 
 /** Every kind of panel, as one that opens on a farm with plenty of everything (tests/e2e/39-panels opens each, upright
  *  and sideways, and measures what can be read and pressed). The type holds every kind of `Panel` once: a new panel
@@ -119,6 +122,9 @@ export const PANEL_KINDS: { readonly [K in Panel['kind']]: Extract<Panel, { kind
   letter: { kind: 'letter', id: 'chapter:bread', again: true },
   neighbours: { kind: 'neighbours' },
   'machine-buy': { kind: 'machine-buy', id: 'oven' },
+  garage: { kind: 'garage' },
+  drive: { kind: 'drive', what: 'race' },
+  'drive-result': { kind: 'drive-result', result: { what: 'failed', knocks: 3, back: 6 } },
 }
 
 /** The thing you look at carries a tag (src/ui/ThingTag.tsx): a gear for what can be set about it, or a price tag for

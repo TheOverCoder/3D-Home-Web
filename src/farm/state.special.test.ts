@@ -314,7 +314,6 @@ describe('the garage’s ladders', () => {
     expect(ladderLevel('tractor-speed')).toBe(1)
     expect(farm.coins).toBe(100_000 - LADDERS['tractor-speed'].price[0])
     expect(buyLadder('tractor-strength')).toBe(true)
-    expect(buyLadder('tractor-tyres')).toBe(true)
     expect(farmProblems()).toEqual([])
   })
 })

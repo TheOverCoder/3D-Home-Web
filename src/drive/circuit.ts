@@ -39,3 +39,25 @@ export const GRID: OnLoop = along(CIRCUIT, LINE - 6)
 /** The gates a lap goes through, in order, as distances along the loop: the last is the line itself. A lap counts only
  *  with every gate passed in turn, so the grass inside the loop is no way round. */
 export const GATES: readonly number[] = Array.from({ length: 8 }, (_, k) => wrap(CIRCUIT, LINE + ((k + 1) * CIRCUIT.length) / 8))
+
+/** A delivery's bales: stacks of hay left on the road, one side then the other, for the tractor to go round. Each
+ *  where it stands and the way the road runs there; `BALE` is a stack's half size (its box in the physics world). */
+export const BALE = { half: 0.7, height: 1.05 } as const
+/** (`s`: how far along the loop it stands; `off`: how far to the right of the road's middle) */
+export const BALES: readonly (OnLoop & { s: number; off: number })[] = (
+  [
+    [86, 2.6],
+    [150, -2.4],
+    [214, 1.2],
+    [286, -2.8],
+    [352, 2.6],
+    [416, -1.0],
+    [470, 2.4],
+    [528, -2.6],
+  ] as const
+).map(([d, off]) => {
+  const s = wrap(CIRCUIT, LINE + d)
+  const p = along(CIRCUIT, s)
+  // (the right of a way along `heading` is (−cos, sin))
+  return { x: p.x - Math.cos(p.heading) * off, z: p.z + Math.sin(p.heading) * off, heading: p.heading, s, off }
+})

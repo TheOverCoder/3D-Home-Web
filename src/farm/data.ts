@@ -811,9 +811,9 @@ export const OFFICE_SCREEN = { x: -10.25, y: 1.12, z: 6.3 } as const
 export const TRACTOR = { z: 7.9, park: -11.95, pallet: { x: -9.45, z: 8.05 }, load: 4, gate: 2.2 } as const
 
 /** The tractor as you drive it, on a special order's delivery (src/farm/special.ts, src/drive): its top speed (m/s) and
- *  the knocks it takes before the load is lost, each raised a step at a time in the garage (LADDERS: `tractor-speed`,
- *  `tractor-strength`); its tyres' hold on the road in a bend, by the `tractor-tyres` ladder's step. */
-export const TRACTOR_DRIVE = { top: 9, topStep: 1, knocks: 3, knockStep: 1, tyres: ['Farm tyres', 'Road tyres', 'Sport tyres'] } as const
+ *  the knocks that lose its load, each raised a step at a time in the garage (LADDERS: `tractor-speed`,
+ *  `tractor-strength`). */
+export const TRACTOR_DRIVE = { top: 9, topStep: 1, knocks: 3, knockStep: 1 } as const
 export const tractorTop = (speed: number) => TRACTOR_DRIVE.top + TRACTOR_DRIVE.topStep * speed
 export const tractorKnocks = (strength: number) => TRACTOR_DRIVE.knocks + TRACTOR_DRIVE.knockStep * strength
 
@@ -969,7 +969,7 @@ export const REMOTE_PRICE = 10_000
 
 export type ToolLadderId = `${ToolKind}-${ToolPart}`
 /** The garage's: the tractor you drive (TRACTOR_DRIVE). */
-export type GarageLadderId = 'tractor-speed' | 'tractor-strength' | 'tractor-tyres'
+export type GarageLadderId = 'tractor-speed' | 'tractor-strength'
 export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId
 export interface Ladder {
   name: string
@@ -1069,11 +1069,10 @@ export const LADDERS: Record<LadderId, Ladder> = {
   // the garage: the tractor you drive on a special order's delivery (a faster one earns a bigger tip, a stronger one
   // takes more knocks before the load is lost)
   'tractor-speed': { name: 'A stronger engine', blurb: 'The tractor drives faster.', levels: 4, price: [300, 250], say: (k) => `${Math.round(tractorTop(k) * 3.6)} km/h`, at: 'garage' },
-  'tractor-strength': { name: 'A tougher frame', blurb: 'The tractor takes one more knock.', levels: 3, price: [250, 200], say: (k) => `Takes ${tractorKnocks(k)} knocks`, at: 'garage' },
-  'tractor-tyres': { name: 'Better tyres', blurb: 'The tractor holds the road in a bend.', levels: 2, price: [400, 400], say: (k) => TRACTOR_DRIVE.tyres[k], at: 'garage' },
+  'tractor-strength': { name: 'A tougher frame', blurb: 'The load holds through one more knock.', levels: 3, price: [250, 200], say: (k) => `${tractorKnocks(k)} knocks lose the load`, at: 'garage' },
 }
 /** The garage's ladders, in its panel's order. */
-export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength', 'tractor-tyres']
+export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']
 export const LADDER_IDS = Object.keys(LADDERS) as LadderId[]
 /** A tool's ladder of one kind (its own, how much it holds, how many a tap takes). */
 export const toolLadder = (kind: ToolKind, part: ToolPart): ToolLadderId => `${kind}-${part}`
