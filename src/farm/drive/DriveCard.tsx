@@ -5,7 +5,7 @@ import { ItemPic } from '../../ui/ItemPic'
 import { Coins, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
 import { Check, Medal as MedalGlyph } from '../../ui/glyphs'
-import { LADDERS, tractorKnocks } from '../data'
+import { LADDERS, tractorKnocks, type ProduceId } from '../data'
 import type { Prize } from '../prize'
 import { MEDAL_NAMES, RACE, SPECIAL, medalCoins, medalTime, raceClock, type Medal } from '../special'
 import { farm, ladderLevel, raceNow, specialNow, useFarm, type DriveResult } from '../state'
@@ -122,17 +122,20 @@ export function DriveCard({ what }: { what: 'race' | 'delivery' }) {
 /** What was paid, as chips and pictures. */
 function Paid({ prizes, xp }: { prizes: readonly Prize[]; xp?: number }) {
   if (!prizes.length && !xp) return null
+  // the coins as one sum, and each good once with how many (three medals at once bring the same materials)
+  const coins = prizes.reduce((n, p) => n + ('coins' in p ? p.coins : 0), 0)
+  const goods = new Map<ProduceId, number>()
+  for (const p of prizes) if ('item' in p) goods.set(p.item, (goods.get(p.item) ?? 0) + p.n)
   return (
     <div className="drive-paid">
-      {prizes.map((p, i) =>
-        'coins' in p ? (
-          <span key={i} className="tag">
-            <Coins n={p.coins} />
-          </span>
-        ) : 'item' in p ? (
-          <ItemPic key={i} id={p.item} count={p.n} />
-        ) : null,
+      {coins > 0 && (
+        <span className="tag">
+          <Coins n={coins} />
+        </span>
       )}
+      {[...goods].map(([item, n]) => (
+        <ItemPic key={item} id={item} count={n} />
+      ))}
       {!!xp && <span className="tag level">+{xp} XP</span>}
     </div>
   )
@@ -193,8 +196,8 @@ export function DriveResultCard({ result }: { result: DriveResult }) {
           <span className="tag level" title="The tip for the time it took">
             Tip +<Coins n={result.tip} />
           </span>
-          {result.items.map((item, i) => (
-            <ItemPic key={i} id={item} count={1} />
+          {[...new Set(result.items)].map((item) => (
+            <ItemPic key={item} id={item} count={result.items.filter((i) => i === item).length} />
           ))}
         </div>
       </Shell>

@@ -53,6 +53,18 @@ async function startDriven(page: Page) {
   await expect(page.locator('.run-chip')).toHaveAttribute('data-phase', /count|go/)
   await expect(page.locator('.run-chip')).toHaveAttribute('data-phase', 'go', { timeout: 30_000 })
 }
+/** The farm's driving as on a new farm (the shared page keeps its farm between tests): no special order, none sent, no
+ *  race driven, the tractor as it came. */
+const newToDriving = (page: Page) =>
+  page.evaluate(() => {
+    const f = (window as any).__home.farm.state
+    f.special.order = null
+    f.special.sent = 0
+    f.race = { best: 0, medal: 0, runs: 0, paidDay: 0, paidN: 0 }
+    f.ladders['tractor-speed'] = 0
+    f.ladders['tractor-strength'] = 0
+  })
+
 /** A special order on the board, the goods it asks for in store (and nothing else of them), coins to spend. Its lines
  *  and pay. */
 const specialOrder = (page: Page, coins = 5000): Promise<{ coins: number; lines: { good: string; want: number }[] }> =>
@@ -63,6 +75,42 @@ const specialOrder = (page: Page, coins = 5000): Promise<{ coins: number; lines:
     h.farm.state.coins = coins
     return { coins: o.coins, lines: o.lines.map((l: any) => ({ good: l.good, want: l.want })) }
   }, coins)
+/** What the track draws from the seat now, as 05-budget counts a view: the camera's pass on its own (the sun's map left
+ *  as it is), then once more with the map redrawn — the difference is the sun's pass. */
+const counted = (page: Page) =>
+  page.evaluate(() => {
+    const h = (window as any).__home
+    const gl = h.gl
+    const keep = { auto: gl.info.autoReset, shadows: gl.shadowMap.autoUpdate }
+    gl.info.autoReset = false
+    gl.shadowMap.autoUpdate = false
+    try {
+      gl.shadowMap.needsUpdate = false
+      gl.info.reset()
+      gl.render(h.scene, h.camera)
+      const camera = { draws: gl.info.render.calls as number, triangles: gl.info.render.triangles as number }
+      gl.shadowMap.needsUpdate = true
+      gl.info.reset()
+      gl.render(h.scene, h.camera)
+      return { camera, shadow: { draws: gl.info.render.calls - camera.draws, triangles: gl.info.render.triangles - camera.triangles } }
+    } finally {
+      gl.info.autoReset = keep.auto
+      gl.shadowMap.autoUpdate = keep.shadows
+      gl.shadowMap.needsUpdate = true
+    }
+  })
+/** The budget every view is held to (tests/e2e/05-budget-and-fallback.spec.ts, LIMITS): the track is far under it. */
+const LIMITS = { camera: { triangles: 250_000, draws: 700 }, shadow: { triangles: 150_000, draws: 250 } }
+async function underBudget(page: Page, what: string) {
+  const c = await counted(page)
+  console.log(`the track, ${what}: camera ${c.camera.draws} draws / ${c.camera.triangles} triangles, the sun's pass ${c.shadow.draws} / ${c.shadow.triangles}`)
+  for (const pass of ['camera', 'shadow'] as const)
+    for (const n of ['triangles', 'draws'] as const) {
+      expect(c[pass][n], `${what}: the ${pass} pass's ${n}, something drawn`).toBeGreaterThanOrEqual(pass === 'camera' ? 1 : 0)
+      expect(c[pass][n], `${what}: the ${pass} pass's ${n}, under the budget`).toBeLessThan(LIMITS[pass][n])
+    }
+}
+
 /** The order board open on its Orders tab. */
 const openBoard = (page: Page) => page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'orders' }))
 
@@ -80,6 +128,7 @@ test.describe('driving', () => {
     test.setTimeout(900_000)
     const { page } = game
     await game.ready('farm')
+    await newToDriving(page)
     await noFilm(page)
     await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'car' }))
     await page.getByRole('button', { name: 'Drive to the track' }).click()
@@ -100,6 +149,7 @@ test.describe('driving', () => {
     await expect(card.locator('.drive-medal')).toHaveCount(3)
     for (const t of RACE.times) await expect(card).toContainText(raceClock(t))
     expect(sat.hold).toBe(true)
+    await underBudget(page, 'the car on the grid')
     await page.keyboard.down('KeyW')
     const still = await page.evaluate(async () => {
       for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r))
@@ -155,6 +205,7 @@ test.describe('driving', () => {
     test.setTimeout(900_000)
     const { page } = game
     await game.ready('farm')
+    await newToDriving(page)
     await noFilm(page)
     const order = await specialOrder(page)
 
@@ -201,6 +252,7 @@ test.describe('driving', () => {
     await onGrid(page)
     await expect(panel).toContainText('Special delivery')
     await expect(panel).toContainText(`${tractorKnocks(0)} knocks lose the load`)
+    await underBudget(page, 'the tractor on the grid, the bales out')
 
     // the drive: the timer counts up in minutes and seconds, the tip beside it, the knocks the load can take
     await startDriven(page)
@@ -240,6 +292,7 @@ test.describe('driving', () => {
     test.setTimeout(900_000)
     const { page } = game
     await game.ready('farm')
+    await newToDriving(page)
     await noFilm(page)
     const order = await specialOrder(page)
     expect(await page.evaluate(() => (window as any).__home.special.fill())).toBe(order.lines.reduce((n, l) => n + l.want, 0))
@@ -286,11 +339,12 @@ test.describe('driving', () => {
     await card.getByRole('button', { name: 'Garage' }).click()
     await settled(page, 'farm')
     await panelIs(page, 'garage')
-    await expect(card.locator('.tag', { hasText: new RegExp(`^${tractorKnocks(0)} knocks$`) })).toBeVisible()
+    await expect(card.locator('.tag', { hasText: new RegExp(`^${tractorKnocks(0)} knocks$`) }).first()).toBeVisible()
     await card.getByRole('button', { name: /^A tougher frame/ }).click()
     await card.getByRole('button', { name: /^Buy/ }).click()
     await panelIs(page, 'garage')
-    await expect(card.locator('.tag', { hasText: new RegExp(`^${tractorKnocks(1)} knocks$`) })).toBeVisible()
+    await expect(card.locator('.sheet-sub .tag, .tag', { hasText: new RegExp(`^${tractorKnocks(1)} knocks$`) }).first()).toBeVisible()
+    await expect(card.locator('.tag', { hasText: new RegExp(`^${tractorKnocks(0)} knocks$`) })).toHaveCount(0)
     expect(await page.evaluate(() => (window as any).__home.farm.state.ladders['tractor-strength'])).toBe(1)
   })
 })

@@ -1069,7 +1069,7 @@ export const LADDERS: Record<LadderId, Ladder> = {
   // the garage: the tractor you drive on a special order's delivery (a faster one earns a bigger tip, a stronger one
   // takes more knocks before the load is lost)
   'tractor-speed': { name: 'A stronger engine', blurb: 'The tractor drives faster.', levels: 4, price: [300, 250], say: (k) => `${Math.round(tractorTop(k) * 3.6)} km/h`, at: 'garage' },
-  'tractor-strength': { name: 'A tougher frame', blurb: 'The load holds through one more knock.', levels: 3, price: [250, 200], say: (k) => `${tractorKnocks(k)} knocks lose the load`, at: 'garage' },
+  'tractor-strength': { name: 'A tougher frame', blurb: 'The load holds through one more knock.', levels: 3, price: [250, 200], say: (k) => `${tractorKnocks(k)} knocks`, at: 'garage' },
 }
 /** The garage's ladders, in its panel's order. */
 export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']

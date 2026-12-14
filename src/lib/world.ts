@@ -105,6 +105,10 @@ export function floorHere(x: number, z: number): FloorKind {
  *  the safety net and walking to a mark (src/scene/Player.tsx, src/lib/route). */
 export const groundRects = (): Rect[] => (houseHere() ? [{ ...PLOT }] : trackHere() ? [TRACK_GROUND] : reachRects(farm.layout))
 
+/** How much of the haze there is on this map: the track is ten times the farm across, so what makes the garden feel
+ *  deep would hide the next bend (src/scene/Lighting.tsx: the fog's density is multiplied by it). */
+export const hazeShare = () => (trackHere() ? 0.15 : 1)
+
 /** The track's ground: all of its square. */
 const TRACK_GROUND: Rect = { minX: GROUND.x - GROUND.half, maxX: GROUND.x + GROUND.half, minZ: GROUND.z - GROUND.half, maxZ: GROUND.z + GROUND.half }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial } from 'three'
+import { Color, MeshStandardMaterial } from 'three'
 import { CAR_PAINTS } from '../farm/carPaints'
 import { farm, ladderLevel, useFarm } from '../farm/state'
 import { lookOf } from '../film/cast'
@@ -14,7 +14,8 @@ import { useHome } from '../store'
 import { surface } from '../lib/proceduralTextures'
 import { seasonal } from '../lib/sculpt/material'
 import { paintTint, putRollingCar, rollingCarParts } from '../models/car'
-import { BALE, BALES, CIRCUIT, GRID, GROUND, LINE, ROAD } from './circuit'
+import { BALE, BALES, CIRCUIT, GRID, GROUND, LINE } from './circuit'
+import { GANTRY, gantryGeometry, roadGeometry } from './shapes'
 import { debugSet } from '../lib/debug'
 import { Driven, lab } from './Driven'
 import { scripted } from './driver'
@@ -29,59 +30,28 @@ import type { Vehicle } from './vehicle'
 // (./circuit.ts), and the vehicle you came to drive. You sit in it from the moment the map is in until it goes
 // (./seat.ts): there is no walking here, and nothing to press.
 
-type V3 = [number, number, number]
-
-const ASPHALT: V3 = [0.2, 0.21, 0.23]
-const WHITE: V3 = [0.86, 0.86, 0.84]
-const RED: V3 = [0.62, 0.13, 0.1]
-/** The kerb's width, and how many of the road's points a block of its colour runs (as the dashes down the middle). */
-const KERB = 0.7
-const BLOCK = 3
-const DASH = 0.14
-
-/** The road as one mesh, coloured by its corners: the asphalt, a red and white kerb along each edge, dashes down the
- *  middle, and the start line across it. Flat, a hair over the lawn. */
-function roadGeometry(): BufferGeometry {
-  const n = CIRCUIT.xs.length
-  const pos: number[] = []
-  const col: number[] = []
-  const quad = (a: V3, b: V3, c: V3, d: V3, tint: V3) => {
-    for (const p of [a, b, c, a, c, d]) {
-      pos.push(...p)
-      col.push(...tint)
-    }
-  }
-  /** a point of the road: `i` along it, `off` metres to its right, `y` up */
-  const at = (i: number, off: number, y: number): V3 => {
-    const j = (i + 1) % n
-    const k = (i + n - 1) % n
-    const dx = CIRCUIT.xs[j] - CIRCUIT.xs[k]
-    const dz = CIRCUIT.zs[j] - CIRCUIT.zs[k]
-    const len = Math.hypot(dx, dz) || 1
-    return [CIRCUIT.xs[i % n] + (-dz / len) * off, y, CIRCUIT.zs[i % n] + (dx / len) * off]
-  }
-  const half = ROAD.width / 2
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n
-    // (a strip from the left edge to the right, wound to face up)
-    const strip = (from: number, to: number, y: number, tint: V3) => quad(at(i, from, y), at(j, from, y), at(j, to, y), at(i, to, y), tint)
-    strip(-half, half, 0.02, ASPHALT)
-    const block = Math.floor(i / BLOCK) % 2 === 0
-    strip(-half - KERB, -half, 0.025, block ? RED : WHITE)
-    strip(half, half + KERB, 0.025, block ? RED : WHITE)
-    if (block) strip(-DASH, DASH, 0.026, WHITE)
-  }
-  // the start line: a white band across the road
-  const line = along(CIRCUIT, LINE)
-  const fx = Math.sin(line.heading)
-  const fz = Math.cos(line.heading)
-  const corner = (ahead: number, off: number): V3 => [line.x + fx * ahead - fz * off, 0.03, line.z + fz * ahead + fx * off]
-  quad(corner(-0.5, -half), corner(0.5, -half), corner(0.5, half), corner(-0.5, half), WHITE)
-  const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
-  g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3))
-  g.computeVertexNormals()
-  return g
+/** The gantry where it stands, casting its shadow on the line, its posts in the physics world. */
+function Gantry() {
+  const made = useMemo(() => ({ geometry: gantryGeometry(), material: new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }) }), [])
+  useEffect(
+    () => () => {
+      made.geometry.dispose()
+      made.material.dispose()
+    },
+    [made],
+  )
+  const line = useMemo(() => along(CIRCUIT, LINE), [])
+  const { post, out, clear, beam } = GANTRY
+  return (
+    <group name="track-gantry" position={[line.x, 0, line.z]} rotation-y={line.heading}>
+      <mesh geometry={made.geometry} material={made.material} castShadow receiveShadow />
+      <RigidBody type="fixed" colliders={false}>
+        {[-1, 1].map((side) => (
+          <CuboidCollider key={side} args={[post, (clear + beam) / 2, post]} position={[side * out, (clear + beam) / 2, 0]} />
+        ))}
+      </RigidBody>
+    </group>
+  )
 }
 
 /** The ground: the lawn to the horizon, the road on it, and what holds a vehicle up and in (a slab, four walls). */
@@ -339,6 +309,7 @@ export default function Track() {
   return (
     <group name="track">
       <Ground />
+      <Gantry />
       <Driven spec={spec} at={GRID} onVehicle={keep} onStep={onStep} backAt={backAt} />
       {kind === 'race' ? <TheCar /> : <TheTractor />}
       {kind === 'delivery' && <Bales />}

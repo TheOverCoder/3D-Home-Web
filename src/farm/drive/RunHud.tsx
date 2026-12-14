@@ -3,6 +3,7 @@ import { uiClick } from '../../audio/sound'
 import { runMs } from '../../drive/run'
 import { canStart, leaveTrack, live, startDrive, stopDrive, useDrive } from '../../drive/session'
 import { clock } from '../../lib/time'
+import { useHome } from '../../store'
 import { TopSlot } from '../../ui/TopStack'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
@@ -27,6 +28,8 @@ function start() {
 export function RunHud() {
   const { kind, phase, lap, count, knocks } = useDrive()
   useFarm((s) => s.rev)
+  // a card open over the drive has Start and Leave on it: the chip does not say them twice
+  const carded = useHome((s) => s.panel !== null)
   const time = useRef<HTMLSpanElement>(null)
   const tip = useRef<HTMLSpanElement>(null)
   const order = specialNow().order
@@ -50,6 +53,7 @@ export function RunHud() {
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
   }, [phase, kind, base])
+  if (carded && phase !== 'go' && phase !== 'count') return null
   return (
     <TopSlot name="run">
       <div className={`run-chip run-${phase}`} role="status" data-phase={phase}>
