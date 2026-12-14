@@ -483,11 +483,14 @@ function Plank({
           )}
         </AnimatePresence>
         {o.surprise && <img className="art ob-surprise" src={art('wrapped-gift')} alt="and a surprise" title="Brings a surprise" />}
-        <span className="ob-crates" role="img" aria-label={`${crates} ${crates === 1 ? 'crate' : 'crates'} for the tractor`}>
-          {Array.from({ length: crates }, (_, i) => (
-            <img key={i} className="art" src={art('package')} alt="" />
-          ))}
-        </span>
+        {/* (its crates ride with you: no tractor trip of the farm's own to count them for) */}
+        {!special && (
+          <span className="ob-crates" role="img" aria-label={`${crates} ${crates === 1 ? 'crate' : 'crates'} for the tractor`}>
+            {Array.from({ length: crates }, (_, i) => (
+              <img key={i} className="art" src={art('package')} alt="" />
+            ))}
+          </span>
+        )}
         {(!done || special) && !pinned && (
           <m.button
             className="ob-no"

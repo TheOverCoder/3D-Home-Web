@@ -395,10 +395,32 @@ test.describe('driving on a phone', { tag: '@boot' }, () => {
       await still('orders-special-next')
       const order = await specialOrder(page)
       await expect(page.locator('.farm-special')).toContainText('Special order')
-      await still('orders-special-waiting')
+      /** The special plank's own things inside it and clear of one another: its name, what it pays (or READY), the ✕
+       *  and its press — on the wide plank of a phone upright and the narrow one sideways. */
+      const plankFits = (pays: string, press: string) => async (size: string) => {
+        const plank = page.locator('.farm-special')
+        await plank.scrollIntoViewIfNeeded()
+        const box = (await plank.boundingBox())!
+        const parts: Record<string, { x: number; y: number; width: number; height: number }> = {}
+        for (const [name, css] of Object.entries({ name: '.ob-sender b', pays, no: '.ob-no', press })) {
+          const b = await plank.locator(css).first().boundingBox()
+          expect(b, `${size}: the special plank's ${name} is drawn`).toBeTruthy()
+          parts[name] = b!
+          expect(b!.x >= box.x - 1 && b!.x + b!.width <= box.x + box.width + 1, `${size}: the special plank's ${name} inside it sideways`).toBe(true)
+          expect(b!.y >= box.y - 1 && b!.y + b!.height <= box.y + box.height + 1, `${size}: the special plank's ${name} inside it up and down`).toBe(true)
+        }
+        for (const [a, b] of [
+          ['name', 'pays'],
+          ['pays', 'no'],
+          ['name', 'no'],
+          ['pays', 'press'],
+        ])
+          expect(apart(parts[a], parts[b]), `${size}: the special plank's ${a} clear of its ${b}`).toBe(true)
+      }
+      await still('orders-special-waiting', plankFits('.ob-coins', '.ob-put'))
       await page.evaluate(() => (window as any).__home.special.fill())
       await expect(page.locator('.farm-special').getByRole('button', { name: /^Drive this order yourself/ })).toBeVisible({ timeout: 30_000 })
-      await still('orders-special-ready')
+      await still('orders-special-ready', plankFits('.ob-ready', '.ob-drive'))
       // the garage
       await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'garage' }))
       await expect(page.locator('.farm-panel')).toContainText('Garage')
