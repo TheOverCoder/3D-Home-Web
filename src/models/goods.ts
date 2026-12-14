@@ -1737,7 +1737,7 @@ function bottle(profile: [number, number][], fill: V3, full: number, label: [num
   }
 }
 
-/** A bottle of fruit juice: a round-shouldered bottle of golden juice, a green cap. */
+/** A bottle of juice: a round-shouldered bottle of golden juice, a green cap. */
 const juice = bottle(
   [
     [0, 0],
@@ -1753,6 +1753,24 @@ const juice = bottle(
   0.15,
   [0.045, 0.095],
   rgb(0x4f8f3a),
+)
+
+/** A bottle of vinegar: a tall, narrow flask with a long neck, amber, a cork in it. */
+const vinegar = bottle(
+  [
+    [0, 0],
+    [0.034, 0],
+    [0.038, 0.01],
+    [0.038, 0.09],
+    [0.022, 0.125],
+    [0.014, 0.15],
+    [0.014, 0.215],
+    [0, 0.215],
+  ],
+  rgb(0xb5642a),
+  0.13,
+  [0.03, 0.075],
+  rgb(0xb98a54),
 )
 
 /** A jar's side as a profile with a ring every few millimetres up its straight wall (what is seen through its glass is
@@ -1860,4 +1878,5 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   garden_salad: gardenSalad,
   juice,
   yeast,
+  vinegar,
 }

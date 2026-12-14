@@ -138,6 +138,9 @@ const TABLE = {
   'crop:cucumber': 21,
   'recipe:dairy:butter': 21,
   'recipe:oven:bread': 22,
+  // (the vinegar cask: the juicer's bottle turned into vinegar, for the pickling bench at 24)
+  'machine:cask': 22,
+  'recipe:cask:vinegar': 22,
   'recipe:dairy:cheese': 23,
   'decor:beehive': 24,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,

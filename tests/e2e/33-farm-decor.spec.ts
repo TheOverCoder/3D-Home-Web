@@ -123,7 +123,7 @@ test.describe("the farm's decoration", () => {
     // the oven and the first bed moved (through the game's own rules), then down from above
     const spots = await page.evaluate(() => {
       const f = (window as any).__home.farm
-      const oven = { x: -4, z: -2, rot: 1 }
+      const oven = { x: 3.5, z: -1.5, rot: 1 }
       // (clear of the dairy and its way in, on the pasture's west)
       const bed = { x: 3.5, z: -5, rot: 1 }
       return { oven: f.movePlace('oven', oven).ok && oven, bed: f.moveBed(0, bed).ok && bed }
@@ -167,7 +167,7 @@ test.describe("the farm's decoration", () => {
     await onMap(page, 'farm')
     const after = await layout(game)
     expect(after.decor).toEqual(before.decor)
-    expect(after.places.oven).toEqual({ x: -4, z: -2, rot: 1 })
+    expect(after.places.oven).toEqual({ x: 3.5, z: -1.5, rot: 1 })
     expect(after.beds[0]).toEqual({ x: 3.5, z: -5, rot: 1 })
     expect(await page.evaluate(() => (window as any).__home.farm.state.beds[0].crop)).toBe('lettuce')
     expect(await page.evaluate(() => (window as any).__home.farm.state.producers['apple-tree'].animals)).toBe(1)

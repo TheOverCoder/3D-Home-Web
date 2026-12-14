@@ -47,6 +47,10 @@ describe('the stations', () => {
     const weights = Object.fromEntries(STATION_IDS.map((id) => [id, [triangles(STATIONS[id].still().things.shape), triangles(STATIONS[id].mover())]]))
     expect(weights).toMatchInlineSnapshot(`
       {
+        "cask": [
+          280,
+          24,
+        ],
         "juicer": [
           240,
           24,

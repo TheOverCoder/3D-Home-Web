@@ -347,6 +347,74 @@ function starterCloth(): Shape {
   ).paint((_x, y) => (y < -0.004 ? BLUE : LINEN), 0)
 }
 
+// ───────────────────────────── the vinegar cask ─────────────────────────────
+
+const OAK = rgb(0x9a6b3c)
+const HOOP = rgb(0x4a4d50)
+const VINEGAR = rgb(0xb5651d)
+
+/** Where the cask lies on its bench (along the bench, on a cradle): its middle, how long and how thick it is. */
+const CASK = { x: -0.28, z: -0.05, half: 0.26, r: 0.17, up: 0.06 } as const
+
+/** The vinegar cask: an oak cask on its cradle with a tap in its head, a jug under the tap, two bottles drawn and a
+ *  bag of sugar, under a plum awning. */
+function vinegarCask(): Structure<StationPart> {
+  const c = CASK
+  // turned upright (its staves in grain, an iron hoop a third of the way from each head), then laid along the bench
+  const cask = lathe(
+    [
+      [0, -c.half],
+      [c.r * 0.78, -c.half],
+      [c.r * 0.97, -c.half * 0.42],
+      [c.r, 0],
+      [c.r * 0.97, c.half * 0.42],
+      [c.r * 0.78, c.half],
+      [0, c.half],
+    ],
+    { seg: 10, steps: 1 },
+  )
+    .paint((_x, y) => (Math.abs(Math.abs(y) - c.half * 0.42) < 0.01 ? HOOP : mix(OAK, BOWL_DARK, Math.abs(y) / c.half > 0.9 ? 0.6 : 0)), 0)
+    .place([c.x, BENCH.top + c.up + c.r, c.z], [0, 0, Math.PI / 2])
+  return still(
+    bench(rgb(0x8e4a6a), 140),
+    merge(
+      cask,
+      ...[-1, 1].map((sx) => board(c.x + sx * c.half * 0.6, BENCH.top + 0.045, c.z, 0.025, 0.045, 0.15, grain(2, 141))),
+      // the tap in its head, and the jug it drips into
+      board(c.x + c.half + 0.02, BENCH.top + c.up + 0.05, c.z, 0.035, 0.012, 0.012, HOOP),
+      turned(
+        c.x + c.half + 0.09,
+        c.z,
+        [
+          [0, 0],
+          [0.05, 0],
+          [0.06, 0.06],
+          [0.042, 0.1],
+          [0, 0.1],
+        ],
+        8,
+        (y, r) => (y > 0.08 && r < 0.03 ? VINEGAR : GLASS),
+      ),
+      bottleAt(0.46, -0.2, VINEGAR),
+      bottleAt(0.6, -0.12, VINEGAR),
+      lying(0.5, 0.1, 0.075, 0.07, 0, WHITE),
+    ),
+  )
+}
+
+/** The bung in the top of the cask, built round where it sits: it lifts as the cask breathes. */
+function caskBung(): Shape {
+  return lathe(
+    [
+      [0, -0.012],
+      [0.026, -0.012],
+      [0.03, 0.03],
+      [0, 0.036],
+    ],
+    { seg: 6, steps: 1 },
+  ).paint(() => CORK, 0)
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -381,6 +449,17 @@ export const STATIONS: Record<StationId, StationLook> = {
       const breath = 0.5 + 0.5 * Math.sin(t * 2.2)
       part.position.y = 0.016 * k * breath
       part.scale.setScalar(1 + 0.04 * k * breath)
+    },
+    body: BENCH_BODY,
+  },
+  cask: {
+    still: vinegarCask,
+    pivot: [CASK.x, BENCH.top + CASK.up + 2 * CASK.r, CASK.z],
+    mover: caskBung,
+    // the bung lifts and settles as the cask works, turning a little
+    move(part, k, t) {
+      part.position.y = 0.014 * k * Math.abs(Math.sin(t * 2.6))
+      part.rotation.y = 0.5 * k * Math.sin(t * 1.3)
     },
     body: BENCH_BODY,
   },

@@ -20,7 +20,7 @@ export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmalade' | 'raspberry_jam' | 'apple_butter'
 /** What the stations of the kitchen lane make (MACHINES, below: the salad bar and what follows it): small dishes, and
  *  what goes into the next station's. */
-export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast'
+export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
@@ -124,9 +124,11 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
   { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
   // the juicer's bottle (and what the vinegar cask starts from)
-  { id: 'juice', name: 'fruit juice', plural: 'fruit juices', price: 56, maxAsk: 2 },
+  { id: 'juice', name: 'bottle of juice', plural: 'bottles of juice', price: 56, maxAsk: 2 },
   // the yeast shelf's jar (what the oven's bread rises with)
   { id: 'yeast', name: 'jar of yeast', plural: 'jars of yeast', price: 83, maxAsk: 2 },
+  // the cask's vinegar (what the pickling bench pickles in)
+  { id: 'vinegar', name: 'jug of vinegar', plural: 'jugs of vinegar', price: 158, maxAsk: 1 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
@@ -229,7 +231,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -501,6 +503,17 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 900,
     words: stationWords('Yeast shelf', 'Feed', 'Raising'),
     sounds: { load: 'bubble', done: 'G5', collect: 'jar', work: { sound: 'bubble', every: 3.2, spread: 1.6 } },
+  },
+  // The vinegar cask: a bottle of juice and sugar left to turn in an oak cask, vinegar for the pickling bench
+  cask: {
+    name: 'Vinegar cask',
+    ...station(-4.5, -4.5, 0),
+    pic: { item: 'vinegar' },
+    verb: 'Fermented in',
+    recipes: [{ id: 'vinegar', needs: { juice: 1, sugar: 2 }, makes: 'vinegar', seconds: 20 * 60 }],
+    price: 1500,
+    words: stationWords('Vinegar cask', 'Fill', 'Fermenting'),
+    sounds: { load: 'bubble', done: 'A5', collect: 'jar', work: { sound: 'bubble', every: 4, spread: 2 } },
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
