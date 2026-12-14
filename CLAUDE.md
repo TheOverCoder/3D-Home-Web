@@ -73,6 +73,10 @@ The README has the overview; `tests/README.md` how the tests run and what they o
   default. Otherwise what the user asks for is built straight into the game in its own look (the tokens and classes
   below), with no lab round.
 
+## The user's notes (`user files/`)
+
+- The user's Hebrew reminders for the end of development. Never open, quote or raise them; write there only when asked.
+
 ## The rules of each area (`.claude/rules/`)
 
 Each file below loads by itself when a file on its `paths` is read or edited. Read it yourself, with the Read tool,
