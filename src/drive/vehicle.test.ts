@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { CAR_SPEC } from './specs'
 import { BOX_CAR, makeVehicle, type DriveInput, type Vehicle, type VehicleSpec } from './vehicle'
 
 // The vehicle you drive, stepped in a physics world of its own with no browser: the very code the scene steps
@@ -160,5 +161,33 @@ describe('a vehicle you drive', () => {
     expect(half.speed).toBeLessThan(each.speed * 0.8)
     expect(quarter.height).toBeLessThan(BOX_CAR.half[1] + 0.02)
     expect(quarter.speed).toBeLessThan(each.speed * 0.3)
+  })
+
+  it('your car, quicker than the box: it reaches its top, and holds a full-lock circle there on four wheels', () => {
+    const s = scene(CAR_SPEC)
+    run(s, 1, REST)
+    let most = 0
+    run(s, 16, GO, () => (most = Math.max(most, s.car.speed())))
+    expect(most).toBeGreaterThan(CAR_SPEC.top * 0.95)
+    expect(most).toBeLessThanOrEqual(CAR_SPEC.top)
+    let least = 1
+    let wheels = 4
+    const xs: number[] = []
+    const zs: number[] = []
+    run(s, 14, { steer: 1, pedal: 1, brake: false }, (t) => {
+      least = Math.min(least, up(s.car))
+      if (t > 4) wheels = Math.min(wheels, s.car.grounded())
+      if (t > 6) {
+        const p = s.car.body.translation()
+        xs.push(p.x)
+        zs.push(p.z)
+      }
+    })
+    const radius = (Math.max(...xs) - Math.min(...xs) + Math.max(...zs) - Math.min(...zs)) / 4
+    console.log(`car: top ${most.toFixed(2)} m/s, circle radius ${radius.toFixed(1)} m at ${s.car.speed().toFixed(1)} m/s, least upright ${least.toFixed(3)}, wheels down ${wheels}`)
+    expect(least).toBeGreaterThan(0.97)
+    expect(wheels).toBe(4)
+    expect(radius).toBeGreaterThan(8)
+    expect(radius).toBeLessThan(30)
   })
 })

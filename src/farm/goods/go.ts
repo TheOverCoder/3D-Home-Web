@@ -18,7 +18,7 @@ export interface GoContext {
   /** the machines on the farm (one not bought yet is opened by no remote) */
   machines: readonly MachineId[]
   /** the map you are on: a walk only on the farm (null: none yet) */
-  map: 'farm' | 'home' | null
+  map: 'farm' | 'home' | 'track' | null
   /** where on this map to walk to for a good (an interactable's id; null: nowhere) */
   placeFor: (good: ProduceId) => string | null
   /** the panel the good was tapped in: what was opened from it goes back there */

@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { Car } from '../farm/car/Car'
@@ -18,12 +18,15 @@ import { canTravel, setDriveFilm, travel } from './travel'
 import { compileScene, uploadTextures } from './Warmup'
 import { runFrames } from './frameRate'
 
-// The two maps (src/data/maps.ts), only the one you are on in the scene (`useHome.map`, following the save's `place`:
+// The maps (src/data/maps.ts: the farm, the house, the track), only the one you are on in the scene (`useHome.map`, following the save's `place`:
 // ./maps.ts): the farm, and the house on its own plot. What either has is mounted with it — its ground, its colliders,
 // what you can do there (the action button offers only what is registered), the walls that hide things — and goes with
 // it; the farm's clock, the player and the modes are beside them, on both (src/scene/Experience.tsx).
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+/** The track and everything driven on it (src/drive): downloaded the first time you drive there. */
+const Track = lazy(() => import('../drive/Track'))
 
 /** The map in, every part of it mounted (this is its last child, so its effect runs after theirs): for a change of map,
  *  with the frame loop held still since the map was asked for (./maps.ts) — every model it loads in, its shaders
@@ -106,6 +109,16 @@ function FarmMap() {
   )
 }
 
+/** The track (src/drive/Track.tsx): its ground, its road and the vehicle you sit in. All of it outdoors. */
+function TrackMap() {
+  return (
+    <group name="track-map" userData={{ cell: 'outside' }}>
+      <Track />
+      <Arrived map="track" />
+    </group>
+  )
+}
+
 export function Maps() {
   const map = useHome((s) => s.map)
   const setFrameloop = useThree((s) => s.setFrameloop)
@@ -137,6 +150,12 @@ export function Maps() {
     })
   }, [])
   if (map === null) return null
+  if (map === 'track')
+    return (
+      <Suspense key="track" fallback={null}>
+        <TrackMap />
+      </Suspense>
+    )
   return map === 'home' ? (
     <Suspense key="home" fallback={null}>
       <HomeMap />

@@ -1,5 +1,6 @@
-import { ARRIVE } from '../data/maps'
-import { driveTo, farm, type Place } from '../farm/state'
+import { ARRIVE, type Spot } from '../data/maps'
+import { driveTo, farm, levelOpen, type Place } from '../farm/state'
+import { DRIVE_OPENS } from '../farm/special'
 import { changeMap, changingMap } from './maps'
 import { setDrivePaint } from '../film/drivePaint'
 import { paintTint } from '../models/car'
@@ -30,17 +31,18 @@ export function setDriveFilm(play: (trip: Trip) => Promise<void>): () => void {
   }
 }
 
-/** Whether you can drive there now: the other map, the house only once it is yours, and not while a drive (or a change of
- *  map) is under way. */
-export const canTravel = (to: Place) => to !== farm.place && (to === 'farm' || farm.apartment.owned) && !changingMap()
+/** Whether you can drive there now: another map, the house only once it is yours, the track from its level, and not
+ *  while a drive (or a change of map) is under way. */
+export const canTravel = (to: Place) => to !== farm.place && (to === 'farm' || (to === 'home' ? farm.apartment.owned : levelOpen(DRIVE_OPENS.track))) && !changingMap()
 
-/** A drive to the other map: whether you went (the trip itself goes on behind the curtain for a moment). */
-export function travel(to: Place): boolean {
+/** A drive to another map: whether you went (the trip itself goes on behind the curtain for a moment). You get out at
+ *  `at` (the map's own spot unless told: a delivery ends at the office, src/drive). */
+export function travel(to: Place, at: Spot = ARRIVE[to]): boolean {
   if (!canTravel(to)) return false
   const trip: Trip = { from: farm.place, to }
   // the film's car in your car's paint
   setDrivePaint(paintTint(CAR_PAINTS[farm.car.worn].hex))
-  void changeMap(to, ARRIVE[to], async () => {
+  void changeMap(to, at, async () => {
     try {
       const film = films[films.length - 1]
       if (film) await film(trip)

@@ -11,7 +11,8 @@ import { BROWSE_SPOTS, CAFE_SEATS, checkoutsOpen, LOT, MANAGER_SPOT, SCREEN, TIL
 import { hallStands, laneEnd, managerLeaves, payPlace, scriptSeconds, secondsLeft, shopperIn, shopperOut, shopperPay, shopperSit, stepScript, walker, type Pose } from '../script'
 import { randomItem } from '../storage'
 import { needsMet } from '../tools'
-import { bump, farm, isSellable, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
+import { bump, farm, isSellable, levelOpen, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
+import { DRIVE_OPENS } from '../special'
 import { gainXp } from './levels'
 import { ladderMaxed, ladderNextPrice } from './ladders'
 import { rewarded } from './rewards'
@@ -88,10 +89,10 @@ export function sellAllToManager(): number {
 /** The shop is for sale: the manager's rate is at its top and it is not yours yet. */
 export const marketForSale = () => !farm.market.owned && ladderMaxed('rate')
 
-/** Drives to the other map (the farm, or the house once it is yours); whether you went. The scene follows
+/** Drives to another map (the farm, the house once it is yours, the track from its level); whether you went. The scene follows
  *  `farm.place`: it shows that map and puts you out of the car there (src/data/maps.ts, ARRIVE). */
 export function driveTo(to: Place): boolean {
-  if (to === farm.place || (to === 'home' && !farm.apartment.owned)) return false
+  if (to === farm.place || (to === 'home' && !farm.apartment.owned) || (to === 'track' && !levelOpen(DRIVE_OPENS.track))) return false
   farm.place = to
   bump()
   save()

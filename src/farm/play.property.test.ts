@@ -118,7 +118,7 @@ const MOVES: Move[] = [
   move('sellToContractor', fc.tuple(pick(ITEMS)), (item) => S.sellToContractor(item)),
   move('buyFromContractor', fc.tuple(index), (k) => S.buyFromContractor(k)),
   move('buyApartment', none, () => S.buyApartment()),
-  move('driveTo', fc.tuple(pick(['farm', 'home'] as const)), (to) => S.driveTo(to)),
+  move('driveTo', fc.tuple(pick(['farm', 'home', 'track'] as const)), (to) => S.driveTo(to)),
   move('buyPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.buyPaint(id)),
   move('wearPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.wearPaint(id)),
   // the farm's decoration
@@ -193,7 +193,7 @@ const NOT_MOVES = {
     neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canFill officeLevel
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned
     woolliness waitingFor readyOnFarm seasonDay seasonNow seasonPlaying seasonNews seasonArrival weatherNow seasonOn seasonRoadOn roadNow
-    upgradeLevel upgradePrice upgradeLock landFirst owned placesInLine arrivalSeconds quarter stepNow stepsBusy shows takePassed stepsResumable
+    levelOpen upgradeLevel upgradePrice upgradeLock landFirst owned placesInLine arrivalSeconds quarter stepNow stepsBusy shows takePassed stepsResumable
     stepsOn storeLevel capacity used room roomFor isFull surpriseWords nextStoreLevel canUpgradeStore makeRoomPreview awayNews awaySummary
     albumOn currentSlot slotSummary saveState saveWords savedStamp sameStamp mayWrite exportSlot isSellable eventTime lockOf placesAway
     machineLock rewardCounts bedSpot toolOwned machineActions clockText decorLanding firstBoard orderAt requestAt passedWaiting nextStamp

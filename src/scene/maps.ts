@@ -1,5 +1,5 @@
 import { SPAWN } from '../data/layout'
-import { FARM_START, type Spot } from '../data/maps'
+import { ARRIVE, FARM_START, type Spot } from '../data/maps'
 import { farm, useFarm, type Place } from '../farm/state'
 import { stopDecorating } from '../home/decorate'
 import { dropPosition } from '../lib/interaction'
@@ -21,6 +21,7 @@ import { useHome } from '../store'
 export const START: Record<Place, Spot> = {
   home: { x: SPAWN[0], z: SPAWN[2], heading: Math.PI },
   farm: FARM_START,
+  track: ARRIVE.track,
 }
 
 /** How long the curtain takes to fall (src/ui/Curtain.tsx: its CSS takes as long). */

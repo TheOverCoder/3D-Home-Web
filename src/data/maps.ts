@@ -23,6 +23,8 @@ const BAY = BAYS[1]
 export const CAR_SPOT: Record<Place, Spot> = {
   farm: { x: (BAY.x0 + BAY.x1) / 2, z: (BAY.z0 + BAY.z1) / 2, heading: Math.PI / 2 },
   home: { x: 2.6, z: 10.2, heading: -Math.PI / 2 },
+  // (on the track you sit in it: src/drive/Track.tsx puts it on the grid)
+  track: { x: 0, z: 0, heading: Math.PI / 2 },
 }
 
 /** Where you stand when a drive ends, beside the car. */
@@ -30,7 +32,12 @@ export const ARRIVE: Record<Place, Spot> = {
   // on the lane by the driver's door, looking past the car's boot to the garden's gate
   farm: { x: (BAY.x0 + BAY.x1) / 2 - 0.4, z: 15.8, heading: -0.9 },
   home: { x: -1.2, z: 10.2, heading: 0 },
+  // on the track you never stand: the walking body waits here, out of the world, while you drive (src/drive/seat.ts)
+  track: { x: 0, z: -12, heading: 0 },
 }
+
+/** Each map's name, as the car's sheet, the drive's film and its Skip button say it. */
+export const PLACE_NAMES: Record<Place, string> = { farm: 'The farm', home: 'The house', track: 'The track' }
 
 /** Where a new farm starts (decision 14): on the path among the beds, facing the two east beds, which fill the view —
  *  the first task, the round button already saying Plant — with the market and the estate agent behind them, the long

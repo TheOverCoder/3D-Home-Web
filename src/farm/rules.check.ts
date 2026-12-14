@@ -444,5 +444,7 @@ export function placeProblems(): string[] {
   // the next piece taken out of storage gets an id of its own
   const taken = PIECE_TYPES.some((t) => ids.includes(`${t}-${next}`))
   bad('home.next: a new id', !taken)
+  // driving (src/drive): you are on a map there is, in the house only once it is yours
+  bad('place', farm.place === 'farm' || farm.place === 'track' || (farm.place === 'home' && farm.apartment.owned))
   return out
 }

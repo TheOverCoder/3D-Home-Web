@@ -9,8 +9,8 @@ import { create } from 'zustand'
 export const seat = {
   on: false,
   /** the vehicle now, as it is drawn this frame: its middle, the way its nose points (radians about y, 0 along +z),
-   *  metres a second ahead, and how upright it is (1 standing, 0 on its side) */
-  pose: { x: 0, y: 0, z: 0, yaw: 0, speed: 0, up: 1 },
+   *  how far its nose is up (radians), metres a second ahead, and how upright it is (1 standing, 0 on its side) */
+  pose: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, up: 1 },
   /** what the driver asks (./vehicle.ts, DriveInput), and the second button: put me back on the road */
   input: { steer: 0, pedal: 0, brake: false, reset: false },
   /** brings `pose` up to the frame being drawn (the vehicle sets it: ./Driven.tsx); whoever reads the pose in a frame

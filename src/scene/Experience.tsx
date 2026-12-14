@@ -27,8 +27,6 @@ import { Wardrobes } from '../home/Wardrobe'
 import { Computers } from '../home/Computer'
 import { RenderPause } from './RenderPause'
 import { Player } from './Player'
-import { DriveLab } from '../drive/Driven'
-import { debugFlag } from '../lib/debug'
 import { ViewPass } from './ViewPass'
 import { Warmup } from './Warmup'
 import { FrameCount, FramePacer, fpsAsked } from './frameRate'
@@ -215,8 +213,6 @@ export default function Experience() {
           {map === 'home' && <Wardrobes />}
           {/* the house's computers, and the desk's price tag while it has none (src/home/Computer.tsx) */}
           {map === 'home' && <Computers />}
-          {/* a ?debug page: the driving spike's box on wheels, in the scene only once a test asks (src/drive/Driven.tsx) */}
-          {debugFlag('debug') !== null && <DriveLab />}
           <Ready />
         </Physics>
         {/* the farm's small effects: water, sparkles and dust (three.quarks, loaded once playing) and flying coins */}

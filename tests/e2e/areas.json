@@ -152,7 +152,12 @@
       "specs": ["08-garden", "10-smart-farm", "25-button", "05-budget-and-fallback", "16-view"],
       "paths": ["src/data/garden.ts", "src/farm/{Garden,Plants,BedCards}.tsx", "src/farm/{bedCards,balloon}.ts"]
     },
-    { "name": "the two maps", "specs": ["29-maps", "30-house-for-sale", "01-boot"], "paths": ["src/scene/{Maps.tsx,maps.ts,travel.ts}", "src/lib/world.ts", "src/data/maps.ts"] },
+    { "name": "the two maps", "specs": ["29-maps", "30-house-for-sale", "01-boot", "46-drive"], "paths": ["src/scene/{Maps.tsx,maps.ts,travel.ts}", "src/lib/world.ts", "src/data/maps.ts"] },
+    {
+      "name": "driving: the track, the race, a special order's drive, the garage",
+      "specs": ["46-drive"],
+      "paths": ["src/drive/**", "src/farm/drive/**", "src/farm/special.ts", "src/farm/state/special.ts"]
+    },
     { "name": "films", "specs": ["29-maps", "30-house-for-sale", "23-market", "38-animal-tools"], "paths": ["src/film/**", "src/ui/{Film,FilmLayer,Curtain}.{tsx,css}"] },
     { "name": "the car and the estate office", "specs": ["30-house-for-sale"], "paths": ["src/farm/car/**", "src/farm/{Estate,EstatePanel}.tsx", "src/data/estate.ts"] },
     {

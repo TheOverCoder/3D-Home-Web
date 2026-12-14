@@ -1,0 +1,4 @@
+/* The run's chip at the top while you drive (./RunHud.tsx): a paper pill like the busy card, in its own top slot —
+   the clock counting up, the lap, what the tractor can still take, and Leave. */
+.run-chip { display: flex; align-items: center; gap: 0.5rem; max-width: calc(100vw - 2rem); padding: 0.25rem 0.375rem 0.25rem 0.75rem; border: 0.1875rem solid #fff; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--edge-soft), 0 0.75rem 1.875rem rgba(40, 24, 10, 0.3); pointer-events: auto; }
+.run-chip .btn { flex: none; }

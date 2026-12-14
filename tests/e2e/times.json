@@ -49,7 +49,8 @@
     "42-busy.spec.ts": 19,
     "43-album.spec.ts": 21,
     "44-season-road.spec.ts": 13,
-    "45-neighbours.spec.ts": 66
+    "45-neighbours.spec.ts": 66,
+    "46-drive.spec.ts": 150
   },
   "full": {
     "01-boot.spec.ts": 36,
@@ -99,6 +100,7 @@
     "42-busy.spec.ts": 26,
     "43-album.spec.ts": 73,
     "44-season-road.spec.ts": 21,
-    "45-neighbours.spec.ts": 68
+    "45-neighbours.spec.ts": 68,
+    "46-drive.spec.ts": 150
   }
 }

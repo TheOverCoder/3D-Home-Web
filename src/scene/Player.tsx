@@ -226,7 +226,7 @@ function enters(o: Vector3, d: Vector3, b: Box): number {
  */
 function holdArm(target: Vector3, cam: Vector3) {
   // the walk-ins are the farm's
-  if (houseHere()) return
+  if (mapNow() !== 'farm') return
   armDir.subVectors(cam, target)
   const length = armDir.length()
   if (length < 1e-6) return
@@ -818,6 +818,12 @@ export function Player() {
     if (!seat.on && handle.body && !handle.body.isEnabled()) {
       handle.body.setEnabled(true)
       if (feet.current) feet.current.visible = true
+    }
+    // in it: the walking body is out of the world at once (a map that seats you as it comes in holds the body where a
+    // vehicle may stand: nothing may bump into it meanwhile)
+    if (seat.on && handle.body?.isEnabled()) {
+      handle.body.setEnabled(false)
+      if (feet.current) feet.current.visible = false
     }
     // the game asked for you to be somewhere else (something was just built where you stood)
     const to = playerState.moveTo
