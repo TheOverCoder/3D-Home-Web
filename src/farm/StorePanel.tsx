@@ -135,7 +135,7 @@ export function StorePanel({ store }: { store: StoreId }) {
       ) : (
         <p className="farm-empty">{store === 'silo' ? 'Empty — harvest the beds, pick the lemons.' : 'Empty — collect from the animals and the machines.'}</p>
       )}
-      <div className="farm-upgrade">
+      <div className="farm-upgrade store-next">
         <div className="farm-upgrade-head">
           <strong>Level {next.level}</strong>
           <RoomTag from={capacity(store)} to={next.capacity} />

@@ -1113,6 +1113,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-upgrade-head strong { font: 600 1.0625rem/1.15 var(--font-display); }
 .farm-upgrade .farm-needs { margin: 0; }
 .farm-upgrade-go { min-width: 6.875rem; }
+/* the store's own: four things to pay (coins and three materials) take the whole row, its button a row of its own under them (beside them, a long price was cut at 350 px) */
+.farm-upgrade.store-next .farm-needs, .farm-upgrade.store-next .farm-upgrade-go { grid-column: 1 / -1; }
+.farm-upgrade.store-next .farm-upgrade-go { justify-self: end; }
 .farm-needs { display: flex; flex-wrap: wrap; gap: 0.625rem 1rem; margin: 0.25rem 0 0.125rem; }
 .farm-need { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
 .farm-need .item-pic .art { width: 2.75rem; height: 2.75rem; }
