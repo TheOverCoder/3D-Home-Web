@@ -48,6 +48,7 @@ import { FIRST_STEPS } from './firstSteps'
 import { seasonAt } from './season'
 import { LEDGER_DAYS, soldAt, type Channel } from './ledger'
 import { QUEUE, machineLevel } from './machineView'
+import { recipeOf } from './machines'
 import { albumGarment, garmentById } from './outfit'
 import { isPage, isTile } from './album'
 import { SEASON_ROAD, roadEnd, roadOf } from './seasonRoad'
@@ -133,11 +134,11 @@ export function farmProblems(): string[] {
     const m = farm.machines[id]
     bad(`machines.${id}: its fields`, sameKeys(m, ['jobs', 'done', 'progress', 'capacity', 'worked', 'owned']))
     bad(`machines.${id}.owned`, typeof m.owned === 'boolean' && (machineOwned(id) || (def.price !== undefined && m.jobs.length === 0 && m.worked === 0)))
-    bad(`machines.${id}.jobs`, Array.isArray(m.jobs) && m.jobs.length <= QUEUE.max && m.jobs.every((j) => def.recipes.some((r) => r.id === j)))
+    bad(`machines.${id}.jobs`, Array.isArray(m.jobs) && m.jobs.length <= QUEUE.max && m.jobs.every((j) => recipeOf(id, j) !== undefined))
     bad(`machines.${id}.done`, isCount(m.done, m.jobs.length))
     bad(`machines.${id}.capacity`, isCount(m.capacity, QUEUE.max) && m.capacity >= QUEUE.start)
     bad(`machines.${id}.worked`, isWithin(m.worked, 0, Number.MAX_VALUE))
-    const r = def.recipes.find((x) => x.id === m.jobs[m.done])
+    const r = recipeOf(id, m.jobs[m.done])
     bad(`machines.${id}.progress`, r ? isWithin(m.progress, 0, r.seconds * (1 - machineLevel(m.worked).boost.speed)) : m.progress === 0)
   }
   for (const k of ['sprinkler', 'compost', 'started'] as const) bad(k, typeof farm[k] === 'boolean')

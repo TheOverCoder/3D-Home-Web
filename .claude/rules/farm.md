@@ -51,6 +51,9 @@ paths:
   (`MACHINE_LEVELS`, `src/farm/machineView.ts`): more XP for each job collected, its goods dearer wherever they are
   sold (`priceOf` in `src/farm/prices.ts`: every sale prices a good through it), faster jobs. Its panel
   (`src/farm/machine/`) only draws `machineView(id)` and calls `machineActions(id)`.
+- A waiting job was paid for with its recipe's needs and is in players' saves: taken out, it gives them back. So a
+  recipe's needs never just change (`src/farm/recipes.kept.test.ts` holds them): the recipe as it was becomes a row of
+  `RECIPES_BEFORE` (`data.ts`), and the save's reader names the jobs queued before the change by it (`jobThen`).
 
 ## XP, the pace, unlocks, days played, hours (src/farm/xp.ts, unlocks.ts, calendar.ts, day.ts, src/sim)
 

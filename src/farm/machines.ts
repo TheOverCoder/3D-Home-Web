@@ -1,4 +1,4 @@
-import { MACHINES, type MachineId, type Recipe } from './data'
+import { MACHINES, RECIPES_BEFORE, type MachineId, type Recipe } from './data'
 import { QUEUE, machineLevel, type LevelBoost } from './machineView'
 
 // A machine's queue, as rules (MACHINES in ./data; the farm's side of it — the ingredients, the store, XP, sounds, the
@@ -27,8 +27,17 @@ export interface MachineState {
 /** A machine with nothing in its queue and nothing worked: the farm's (`owned`), or one still to be bought. */
 export const freshMachine = (owned = true): MachineState => ({ jobs: [], done: 0, progress: 0, capacity: QUEUE.start, worked: 0, owned })
 
-/** A recipe of the machine by its key (anything else, a name every object has included: none). */
-export const recipeOf = (id: MachineId, recipe: unknown): Recipe | undefined => MACHINES[id].recipes.find((r) => r.id === recipe)
+/** A recipe of the machine by its key, one as it was when a job in a queue was paid for too (RECIPES_BEFORE); anything
+ *  else, a name every object has included: none. */
+export const recipeOf = (id: MachineId, recipe: unknown): Recipe | undefined => MACHINES[id].recipes.find((r) => r.id === recipe) ?? RECIPES_BEFORE[id]?.find((r) => r.id === recipe)
+
+/** A job's recipe as it is today, by name: its own, or for one queued before its needs changed (RECIPES_BEFORE) the
+ *  recipe it became (its card in the panel). */
+export const recipeNow = (id: MachineId, job: string): string => RECIPES_BEFORE[id]?.find((r) => r.id === job)?.now ?? job
+
+/** The name a job of `recipe` has in a queue saved before `has(machine)` held: the recipe as it was then
+ *  (RECIPES_BEFORE), or its own. */
+export const jobThen = (id: MachineId, recipe: string, has: (machine: MachineId) => boolean): string => RECIPES_BEFORE[id]?.find((r) => r.now === recipe && !has(r.since))?.id ?? recipe
 
 /** What the machine's level gives now. */
 export const boostOf = (m: MachineState): LevelBoost => machineLevel(m.worked).boost

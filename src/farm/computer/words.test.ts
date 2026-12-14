@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { dayNumber } from '../calendar'
 import { CHANNELS } from '../ledger'
@@ -16,6 +17,11 @@ describe('where a good is sold', () => {
     expect(new Set(Object.values(CHANNEL_WORDS).map((w) => w.name)).size).toBe(CHANNELS.length)
     expect(CHANNEL_WORDS.order).toEqual({ name: 'Orders', at: 'in an order' })
     expect(CHANNEL_WORDS.contractor.at).toBe('to the contractor')
+  })
+
+  it('has a colour for every place, in the book’s bars and their key (a place with none is drawn in no colour at all)', () => {
+    const css = readFileSync(new URL('./Computer.css', import.meta.url), 'utf8')
+    for (const c of CHANNELS) expect(css, c).toMatch(new RegExp(`^\\.pc-ch-${c} \\{ fill: var\\(--[a-z0-9-]+\\); background: var\\(--[a-z0-9-]+\\); \\}$`, 'm'))
   })
 })
 

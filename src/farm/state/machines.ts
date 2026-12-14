@@ -3,7 +3,7 @@ import { farmFx, goodsFx } from '../../fx/fx'
 import { BOUGHT_MACHINES, count, MACHINE_IDS, MACHINES, storeOf, STORES, type MachineId, type ProduceId, type Recipe, type StoreId } from '../data'
 import type { MachineItemView } from '../decor'
 import { machineLevel, QUEUE, queuePrice, type MachineActions, type MachineView, type QueueSlot } from '../machineView'
-import { boostOf, hasPlace, insertJob, isWorking, jobSeconds, moveWaiting, secondsLeft as queueSecondsLeft, recipeOf, runQueue, takeDone, takeWaiting } from '../machines'
+import { boostOf, hasPlace, insertJob, isWorking, jobSeconds, moveWaiting, secondsLeft as queueSecondsLeft, recipeNow, recipeOf, runQueue, takeDone, takeWaiting } from '../machines'
 import { freePlaceSpot, toWorld } from '../layout'
 import { recipeUnlock } from '../unlocks'
 import { bump, eventSpeed, farm, isUnlocked, lockField, lockOf, machineLock, machineOwned, putBack, save, toast } from './core'
@@ -271,7 +271,7 @@ export function machineView(id: MachineId): MachineView {
     const r = recipeOf(id, job) ?? def.recipes[0]
     const seconds = jobSeconds(r, level.boost) / fast
     const state = i < m.done ? 'done' : i === m.done ? 'working' : 'waiting'
-    return { recipe: r.id, makes: r.makes, state, seconds, left: state === 'done' ? 0 : state === 'working' ? Math.max(0, seconds - m.progress / fast) : seconds }
+    return { recipe: recipeNow(id, r.id), makes: r.makes, state, seconds, left: state === 'done' ? 0 : state === 'working' ? Math.max(0, seconds - m.progress / fast) : seconds }
   })
   const recipes = def.recipes.map((r) => ({
     id: r.id,

@@ -226,7 +226,7 @@ export const RECIPES: Recipe[] = [
   { id: 'blueberry_muffins', needs: { blueberry: 6, flour: 1, sugar: 1, egg: 1 }, makes: 'blueberry_muffins', seconds: 20 * 60 },
   { id: 'cherry_tart', needs: { cherry: 6, flour: 1, sugar: 1, egg: 1 }, makes: 'cherry_tart', seconds: 30 * 60 },
   // bread, an hour: it rises with the yeast shelf's jar (it took the dairy's butter before the kitchen lane; a loaf
-  // already in the oven's queue then is baked as it was queued)
+  // already in the oven's queue then is baked as it was queued, and gives its butter back: RECIPES_BEFORE)
   { id: 'bread', needs: { flour: 3, yeast: 1, egg: 1 }, makes: 'bread', seconds: 3600 },
   // the hive's honey and the dairy's butter: forty minutes
   { id: 'honey_cake', needs: { honey: 2, flour: 1, egg: 2, butter: 1 }, makes: 'honey_cake', seconds: 40 * 60 },
@@ -547,6 +547,20 @@ export const MACHINES: Record<MachineId, MachineDef> = {
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
+
+/** A recipe as it was before its needs changed (`now`: the recipe it is today). A job queued then is in players'
+ *  saves: it keeps this name in its machine's queue (the save's reader gives it, src/farm/state/save.ts: a save with no
+ *  word of `since`, the machine that came with the change, is from before it), so it is made as it was queued and,
+ *  taken out, gives back what went in, not today's needs. Never offered: no card, no unlock, no offer.
+ *  src/farm/recipes.kept.test.ts fails when a recipe's needs change with no row here. */
+export interface RecipeBefore extends Recipe {
+  now: string
+  since: MachineId
+}
+export const RECIPES_BEFORE: Partial<Record<MachineId, readonly RecipeBefore[]>> = {
+  // bread took the dairy's butter before the kitchen lane's yeast
+  oven: [{ id: 'bread:butter', now: 'bread', since: 'starter', needs: { flour: 3, butter: 1, egg: 1 }, makes: 'bread', seconds: 3600 }],
+}
 /** The machines bought in the edit mode's shop, in its order (each with a `price`). */
 export const BOUGHT_MACHINES = MACHINE_IDS.filter((id) => MACHINES[id].price !== undefined)
 

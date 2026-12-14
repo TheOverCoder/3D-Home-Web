@@ -35,7 +35,7 @@ import { giftsFor, sanitizeGifts } from '../gifts'
 import { dailyFresh, sanitizeDaily } from '../daily'
 import { freshPlayed, sanitizePlayed } from '../calendar'
 import { machineLevel, QUEUE } from '../machineView'
-import { freshMachine, jobSeconds, recipeOf, type MachineState } from '../machines'
+import { freshMachine, jobSeconds, jobThen, recipeOf, type MachineState } from '../machines'
 import { freshEvents, sanitizeEvents } from '../events'
 import { freshLedger, sanitizeLedger } from '../ledger'
 import { keyFor, SLOT_KEY } from '../../lib/saveKeys'
@@ -397,8 +397,9 @@ function batchMachine(id: MachineId, m: Record<string, unknown>): Queue {
 type Queue = Omit<MachineState, 'owned'>
 
 /** A machine's queue as saved (or as a save from before the queue or the tables kept it), made safe: only jobs of its own
- *  recipes, no more than the most places a queue has; the done ones first (as many as were done of those kept), the
- *  one under way no further into it than it takes; its places from three to twelve; the seconds it has worked from 0. */
+ *  recipes (one as it was when the job was paid for too: RECIPES_BEFORE), no more than the most places a queue has; the
+ *  done ones first (as many as were done of those kept), the one under way no further into it than it takes; its places
+ *  from three to twelve; the seconds it has worked from 0. */
 function savedQueue(id: MachineId, raw: Record<string, unknown>, saved: unknown): Queue {
   const m = isObject(saved) ? saved : oldMachine(id, raw)
   if (!('jobs' in m)) return batchMachine(id, m)
@@ -406,10 +407,12 @@ function savedQueue(id: MachineId, raw: Record<string, unknown>, saved: unknown)
   const savedDone = int(m.done, 0, 0, savedJobs.length)
   const jobs: string[] = []
   let done = 0
+  // (a job queued before its recipe's needs changed keeps the recipe as it was: taken out, it gives back what went in)
+  const has = (machine: MachineId) => isObject(field(raw.machines, machine))
   savedJobs.forEach((job, i) => {
     const r = recipeOf(id, job)
     if (!r || jobs.length >= QUEUE.max) return
-    jobs.push(r.id)
+    jobs.push(jobThen(id, r.id, has))
     if (i < savedDone) done++
   })
   const worked = seconds(m.worked, Number.MAX_SAFE_INTEGER)
