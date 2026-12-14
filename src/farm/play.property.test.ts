@@ -119,6 +119,12 @@ const MOVES: Move[] = [
   move('buyFromContractor', fc.tuple(index), (k) => S.buyFromContractor(k)),
   move('buyApartment', none, () => S.buyApartment()),
   move('driveTo', fc.tuple(pick(['farm', 'home', 'track'] as const)), (to) => S.driveTo(to)),
+  // driving: the special order filled, declined, delivered (in any time, with any knocks) or failed; a race finished
+  move('fillSpecial', fc.tuple(), () => S.fillSpecial()),
+  move('declineSpecial', fc.tuple(), () => S.declineSpecial()),
+  move('deliverSpecial', fc.tuple(fc.double({ min: -5, max: 900, noNaN: true }), fc.integer({ min: 0, max: 6 })), (t, knocks) => S.deliverSpecial(t, knocks)),
+  move('failSpecial', fc.tuple(), () => S.failSpecial()),
+  move('finishRace', fc.tuple(fc.double({ min: 0, max: 400_000, noNaN: true })), (ms) => S.finishRace(ms)),
   move('buyPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.buyPaint(id)),
   move('wearPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.wearPaint(id)),
   // the farm's decoration
@@ -197,16 +203,17 @@ const NOT_MOVES = {
     stepsOn storeLevel capacity used room roomFor isFull surpriseWords nextStoreLevel canUpgradeStore makeRoomPreview makeRoomPay awayNews awaySummary
     albumOn currentSlot slotSummary saveState saveWords savedStamp sameStamp mayWrite exportSlot isSellable eventTime lockOf placesAway
     machineLock rewardCounts bedSpot toolOwned machineActions clockText decorLanding firstBoard orderAt requestAt passedWaiting nextStamp
-    seasonFresh ledgerNow metNeighbours lettersWaiting albumNow roadFresh charmInput charmNow carFresh carPaintNow sellerNow foundPrizes`,
+    seasonFresh ledgerNow metNeighbours lettersWaiting albumNow roadFresh charmInput charmNow carFresh carPaintNow sellerNow foundPrizes
+    specialOpen specialNow tractorHome raceNow specialFresh raceFresh`,
   'the farm by itself (a tick, a time away, a sale or a load runs them)': `growBeds walkLine runDay growMachine runShop shopAway growOrders
-    growDispatch growProducer grow markPlayed newNeighbourVisit neighbourComes firstOrder newOrder spawnVisitor newVisitor standInLine
+    growDispatch growSpecial growProducer grow markPlayed newNeighbourVisit neighbourComes firstOrder newOrder spawnVisitor newVisitor standInLine
     postLetter feedRoad gainXp give rewarded store gainItems rollGifts befriend befriendNow sold addAnimal putBack toast bump writeWith
     saveNow save saveFarm fitPlants lookAgain writeSlot resumeFrom load startSlot`,
   'the store the interface reads': `useFarm`,
   "a test's or the page's switch, or reading a save's part": `setRandom setCalendarStep setDailyClock setStepAt setEventClock switchesByPage
     unlockAll lockField quietDaily setHour freezeDay setLastPhase quietNeighbours quietSeasons setSeason setWeather quietRoad stepsByPage
     quietSteps holdReveal quietCharm resetRewardCounts weighGoods marketFill dayClock savedCharm savedRequests savedSeasonRoad savedSeason
-    savedCar asLook`,
+    savedCar savedSpecial savedRace quietSpecial asLook`,
   'the slots (src/farm/state.save.test.ts)': `resetFarm switchSlot deleteSlot restoreCopy freeUpSpace importSlot`,
 }
 
@@ -216,9 +223,25 @@ let base = ''
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
-  base = JSON.stringify({ ...playedSave(), time: NOW })
+  // (a special order on the board, loaded and ready to drive: the moves that deliver it, fail it or decline it have
+  // one to meet from the first; the next ones come by themselves as the farm goes on)
+  const special = {
+    next: 0,
+    sent: 0,
+    order: {
+      coins: 90,
+      surprise: false,
+      lines: [
+        { good: 'lettuce', want: 2, have: 2 },
+        { good: 'wheat', want: 1, have: 1 },
+      ],
+    },
+  }
+  base = JSON.stringify({ ...playedSave(), special, time: NOW })
+  S.quietSpecial(false)
 })
 afterAll(() => {
+  S.quietSpecial(true)
   random.mockRestore()
   vi.useRealTimers()
 })

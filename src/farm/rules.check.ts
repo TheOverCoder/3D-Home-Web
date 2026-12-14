@@ -61,6 +61,7 @@ import { metOf } from './people/story'
 import { savedPrize } from './prize'
 import { arrivalSeconds, calendarDay, farm, gateX, inLine, placesInLine } from './state'
 import { tripSeconds } from './tractorRoute'
+import { RACE, SPECIAL } from './special'
 
 export const produceIds: string[] = PRODUCE.map((p) => p.id)
 /** What buyers and orders ask for (no building material). */
@@ -444,7 +445,21 @@ export function placeProblems(): string[] {
   // the next piece taken out of storage gets an id of its own
   const taken = PIECE_TYPES.some((t) => ids.includes(`${t}-${next}`))
   bad('home.next: a new id', !taken)
-  // driving (src/drive): you are on a map there is, in the house only once it is yours
+  // driving: the special order (none, or one as the board's are, with no sender and no surprise) and its clock, never
+  // longer than the wait between two; the race's record, its medal what its best time earns
+  const sp = farm.special
+  bad('special', sameKeys(sp, ['next', 'order', 'sent']) && isWithin(sp.next, 0, SPECIAL.every) && isCount(sp.sent))
+  if (sp.order) {
+    const o = sp.order
+    bad('special.order', sameKeys(o, ['id', 'lines', 'coins', 'surprise']) && isCount(o.coins, 99_999) && o.coins >= 1 && o.surprise === false)
+    bad('special.order: one to nine goods, each once', o.lines.length >= 1 && o.lines.length <= 9 && unique(o.lines.map((l) => l.good)))
+    for (const l of o.lines) bad(`special.order.${l.good}`, sellable.includes(l.good) && isCount(l.want) && l.want >= 1 && isCount(l.have, l.want))
+  } else bad('special.order: none', sp.order === null)
+  const rc = farm.race
+  bad('race', sameKeys(rc, ['best', 'medal', 'runs', 'paidDay', 'paidN']) && isCount(rc.runs) && isCount(rc.paidDay) && isCount(rc.paidN, RACE.paid))
+  bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
+  bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
+  // you are on a map there is, in the house only once it is yours
   bad('place', farm.place === 'farm' || farm.place === 'track' || (farm.place === 'home' && farm.apartment.owned))
   return out
 }

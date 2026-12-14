@@ -59,6 +59,7 @@ function neverStuck() {
     SELLABLE.every((id) => farm.inv[id] === 0) &&
     MACHINE_IDS.every((id) => farm.machines[id].jobs.length === 0) &&
     farm.orders.every((slot) => !('order' in slot) || slot.order.lines.every((l) => !l.have)) &&
+    !farm.special.order?.lines.some((l) => l.have) &&
     // goods on the shelves are the farm's too (they sell, or come back), and coins in the till are coins
     shelvesEmpty() &&
     !(farm.market.till.coins > 0)

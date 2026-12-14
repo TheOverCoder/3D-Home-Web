@@ -1,5 +1,6 @@
 import { farmSound } from '../../audio/sound'
 import { rewardSound } from '../../audio/rewardSound'
+import { onHere } from '../../lib/quiet'
 import { int, isObject, seconds } from '../../lib/saved'
 import { type ItemId } from '../data'
 import { isComplete, makeOrder, orderKey, type Order } from '../orders'
@@ -68,20 +69,34 @@ export function savedRace(raw: unknown): RaceState {
 
 // ───────────────────────────── the special order ─────────────────────────────
 
+// The special order comes by itself, so it is quiet where the game is tested (src/lib/quiet.ts: under Vitest and in the
+// simulation, whose player does not drive, and on a ?debug page unless it says `&special=on`): no clock, no order. A
+// test turns it on with `quietSpecial(false)`. What the farm has — an order on the board, the garage — is never hidden.
+let quiet = !onHere('special')
+
+/** For the tests: the special orders quiet (true: none comes by itself), or coming as in play (false). */
+export function quietSpecial(on: boolean) {
+  quiet = on
+  bump()
+}
+
 /** The special orders have opened (their level, or everything open). */
 export const specialOpen = () => levelOpen(DRIVE_OPENS.special)
+
+/** The most an order's coins are ever (the save's limit for one). */
+const MOST_PAY = 99_999
 
 /** A new special order: what an order asks at the farm's level, paid `SPECIAL.pay` times over; its materials come with
  *  the delivery, not as an order's surprise. */
 function newSpecial(): Order {
   const o = makeOrder(knownGoods(), random, levelOf(farm.xp.points))
-  return { id: orderKey(), lines: o.lines, coins: o.coins * SPECIAL.pay, surprise: false }
+  return { id: orderKey(), lines: o.lines, coins: Math.min(MOST_PAY, o.coins * SPECIAL.pay), surprise: false }
 }
 
 /** The special order's clock, on the farm's time (a tick, a time away): it counts down while they are open and waits
  *  at nothing; with the board's place free and nothing left on it, the next order comes and the clock starts again. */
 export function growSpecial(dt: number) {
-  if (!specialOpen()) return
+  if (quiet || !specialOpen()) return
   const s = farm.special
   s.next = Math.max(0, s.next - dt)
   if (s.next > 0 || s.order) return
