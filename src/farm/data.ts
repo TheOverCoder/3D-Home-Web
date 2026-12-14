@@ -20,7 +20,7 @@ export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmalade' | 'raspberry_jam' | 'apple_butter'
 /** What the stations of the kitchen lane make (MACHINES, below: the salad bar and what follows it): small dishes, and
  *  what goes into the next station's. */
-export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar' | 'pickles' | 'tomato_pickle'
+export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar' | 'pickles' | 'tomato_pickle' | 'egg_sandwich'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
@@ -132,6 +132,8 @@ export const PRODUCE: ProduceDef[] = [
   // the pickling bench's jars
   { id: 'pickles', name: 'jar of pickles', plural: 'jars of pickles', price: 284, maxAsk: 1 },
   { id: 'tomato_pickle', name: 'tomato pickle', plural: 'tomato pickles', price: 297, maxAsk: 1 },
+  // the sandwich bar's sandwich
+  { id: 'egg_sandwich', name: 'egg sandwich', plural: 'egg sandwiches', price: 370, maxAsk: 1 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
@@ -234,7 +236,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -531,6 +533,17 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 2200,
     words: stationWords('Pickling bench', 'Pickle', 'Pickling'),
     sounds: { load: 'chop', done: 'E7', collect: 'jar', work: { sound: 'bubble', every: 5, spread: 2.5 } },
+  },
+  // The sandwich bar: a loaf from the oven and a bowl from the salad bar put together, the lane's last and dearest dish
+  sandwiches: {
+    name: 'Sandwich bar',
+    ...station(-2, -0.5, 2),
+    pic: { item: 'egg_sandwich' },
+    verb: 'Made at',
+    recipes: [{ id: 'egg_sandwich', needs: { bread: 1, egg_salad: 1 }, makes: 'egg_sandwich', seconds: 10 * 60 }],
+    price: 3500,
+    words: stationWords('Sandwich bar', 'Make', 'Making'),
+    sounds: { load: 'chop', done: 'G7', collect: 'plate', work: { sound: 'chop', every: 2.2, spread: 1.1 } },
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]

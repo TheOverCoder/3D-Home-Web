@@ -63,6 +63,10 @@ describe('the stations', () => {
           272,
           24,
         ],
+        "sandwiches": [
+          252,
+          24,
+        ],
         "starter": [
           260,
           48,

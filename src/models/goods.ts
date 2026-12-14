@@ -1865,6 +1865,54 @@ const tomatoPickle = preserveJar(
   rgb(0xc9402c),
 )
 
+/** A triangle with rounded corners, as a loft's cross-section: 1 at the middle of each side. */
+const triangle = (a: number) => {
+  const third = (Math.PI * 2) / 3
+  const k = ((a % third) + third) % third
+  return Math.min(1.75, 1 / Math.cos(k - third / 2))
+}
+
+/** An egg sandwich: two halves cut corner to corner on a plate, one lying and one leaning on it; in each, between two
+ *  slices of white bread in their crust, chopped egg over a frill of lettuce. */
+function eggSandwich(): Structure<'plate' | 'sandwich'> {
+  const plate = lathe(
+    [
+      [0, 0],
+      [0.06, 0],
+      [0.108, 0.012],
+      [0.11, 0.017],
+      [0.06, 0.007],
+      [0, 0.007],
+    ],
+    { seg: 32, steps: 1 },
+  ).fill(rgb(0xf6f3ec), 0)
+  const R = 0.048
+  const layer = (y0: number, y1: number, r: number, frill: number, paint: (x: number, y: number, z: number, side: boolean) => V3) => {
+    const s = loft(
+      [
+        { c: [0, y0, 0], rx: r, ry: r },
+        { c: [0, y1, 0], rx: r, ry: r },
+      ],
+      { seg: 36, steps: 1, up: [0, 0, 1], shape: (a) => triangle(a) * (1 + frill * Math.sin(a * 12)), caps: [true, true] },
+    )
+    // (a loft's flat ends have corners of their own, after its side's: the side is painted apart from them)
+    const ends = s.ends ?? Infinity
+    return s.paint((x, y, z, k) => paint(x, y, z, k < ends), 0)
+  }
+  // a slice: its faces white crumb, a little toasted; its edge the crust, but for the side the knife cut (towards -x)
+  const bread = (y0: number, y1: number) => layer(y0, y1, R, 0, (x, y, z, side) => (side && x > -R * 0.9 ? rgb(0xb97a38) : mix(rgb(0xfbf4e2), rgb(0xe9cf9c), 0.6 * fbm3(x * 60, y * 60, z * 60, 71))))
+  const half = () =>
+    merge(
+      bread(0, 0.017),
+      layer(0.017, 0.022, R * 1.1, 0.06, () => LEAF_LIGHT),
+      layer(0.022, 0.042, R * 1.02, 0.025, (x, y, z) => mix(EGG_WHITE, YOLK, smoothstep(0.38, 0.6, fbm3(x * 80, y * 80, z * 80, 67)))),
+      bread(0.042, 0.059),
+    )
+  const lying = half().place([-0.024, 0.007, 0.02], [0, 0.5, 0])
+  const leaning = half().place([0.04, 0.03, -0.018], [0, 2.5, 0.62])
+  return grounded({ plate: { shape: plate, material: { roughness: 0.3 } }, sandwich: { shape: merge(lying, leaning), material: { roughness: 0.8 } } })
+}
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1931,4 +1979,5 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   vinegar,
   pickles,
   tomato_pickle: tomatoPickle,
+  egg_sandwich: eggSandwich,
 }

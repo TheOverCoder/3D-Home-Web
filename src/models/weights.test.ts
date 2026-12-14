@@ -79,6 +79,7 @@ const WEIGHT: Record<GoodsId, number> = {
   vinegar: 720,
   pickles: 2744,
   tomato_pickle: 2744,
+  egg_sandwich: 1408,
 }
 
 /** The good the budget measures the market full of (marketFill's default and tests/e2e/05's `fillShelves`). */

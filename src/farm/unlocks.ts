@@ -147,6 +147,9 @@ const TABLE = {
   'machine:pickler': 24,
   'recipe:pickler:pickles': 24,
   'recipe:pickler:tomato_pickle': 27,
+  // (the sandwich bar: the oven's bread and the salad bar's egg salad)
+  'machine:sandwiches': 28,
+  'recipe:sandwiches:egg_sandwich': 28,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,
   // and a level's cards are six at most, one row on a phone held sideways)
   'decor:flower-arch': 3,

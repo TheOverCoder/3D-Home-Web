@@ -489,6 +489,73 @@ function crockStone(): Shape {
   ).paint(() => STONE, 0)
 }
 
+// ───────────────────────────── the sandwich bar ─────────────────────────────
+
+const CRUST = rgb(0xb9783a)
+const CRUMB = rgb(0xf0dfb8)
+const YOLK = rgb(0xf0c040)
+const STEEL = rgb(0xb9bec4)
+
+/** A sandwich on the bench at (x, z), `up` over its top: two slices and what is between them. 36 triangles. */
+const sandwichAt = (x: number, z: number, up: number) =>
+  merge(
+    board(x, BENCH.top + up + 0.012, z, 0.055, 0.012, 0.055, CRUMB),
+    board(x, BENCH.top + up + 0.03, z, 0.058, 0.007, 0.058, (px, _y, pz) => (Math.abs(px - x) > 0.05 || Math.abs(pz - z) > 0.05 ? LEAF_LIGHT : YOLK)),
+    board(x, BENCH.top + up + 0.048, z, 0.055, 0.012, 0.055, (_x, y) => (y > BENCH.top + up + 0.055 ? CRUST : CRUMB)),
+  )
+
+/** Where the sandwich bar's bread board lies, and the loaf on it. */
+const BREAD_BOARD = { x: -0.36, z: 0, thick: 0.024, loaf: -0.44 } as const
+
+/** The sandwich bar: a loaf on a bread board, two sandwiches on a plate, a bowl of egg salad, a lettuce and a tomato,
+ *  under a red awning. */
+function sandwichBar(): Structure<StationPart> {
+  const b = BREAD_BOARD
+  return still(
+    bench(rgb(0xc9463a), 160),
+    merge(
+      board(b.x, BENCH.top + b.thick / 2, b.z, 0.26, b.thick / 2, 0.17, grain(0, 161)),
+      lying(b.loaf, b.z, 0.075, 0.055, b.thick, CRUST, 8, 0.14),
+      // a plate with two sandwiches
+      turned(
+        0.2,
+        0.05,
+        [
+          [0, 0],
+          [0.11, 0],
+          [0.15, 0.016],
+          [0, 0.012],
+        ],
+        10,
+        () => WHITE,
+      ),
+      sandwichAt(0.14, 0.05, 0.01),
+      sandwichAt(0.27, 0.05, 0.01),
+      // the egg salad that goes in
+      turned(
+        0.6,
+        -0.02,
+        [
+          [0, 0],
+          [0.06, 0],
+          [0.11, 0.07],
+          [0.095, 0.07],
+          [0, 0.085],
+        ],
+        8,
+        (y, r) => (y > 0.068 && r < 0.1 ? mix(YOLK, WHITE, 0.4) : BOWL),
+      ),
+      lying(0.48, -0.22, 0.075, 0.062, 0, LEAF_LIGHT),
+      lying(0.66, -0.24, 0.05, 0.043, 0, TOMATO),
+    ),
+  )
+}
+
+/** The bread knife, built round the middle of its blade's edge: it lies on the board, and saws at the loaf. */
+function breadKnife(): Shape {
+  return merge(board(0, 0.016, 0.03, 0.004, 0.018, 0.12, STEEL), board(0, 0.018, -0.14, 0.009, 0.013, 0.05, BOWL_DARK))
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -545,6 +612,18 @@ export const STATIONS: Record<StationId, StationLook> = {
     move(part, k, t) {
       part.position.y = -0.012 * k * (0.5 + 0.5 * Math.sin(t * 1.8))
       part.rotation.y = 0.3 * k * Math.sin(t * 0.9)
+    },
+    body: BENCH_BODY,
+  },
+  sandwiches: {
+    still: sandwichBar,
+    pivot: [BREAD_BOARD.x + 0.12, BENCH.top + BREAD_BOARD.thick, BREAD_BOARD.z],
+    mover: breadKnife,
+    // the knife goes over to the loaf, up onto it, and saws
+    move(part, k, t) {
+      part.position.x = -0.13 * k
+      part.position.y = 0.1 * k - 0.012 * k * (0.5 + 0.5 * Math.sin(t * 3.5))
+      part.position.z = 0.05 * k * Math.sin(t * 7)
     },
     body: BENCH_BODY,
   },
