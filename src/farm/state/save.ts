@@ -420,12 +420,17 @@ function savedQueue(id: MachineId, raw: Record<string, unknown>, saved: unknown)
   }
 }
 
+/** The machines there were when machines began to be bought in the shop: a save with no word of one of these owns it
+ *  if its level had opened it (it stood on every farm then). A machine that came later is never given by a level: a
+ *  save from before it has no word of it either, and it is bought like on any farm. */
+const ONCE_EVERY_FARMS: readonly MachineId[] = ['mill', 'oven', 'dairy', 'kettle']
+
 /** Whether a machine is the farm's, as a save has it: one never sold (the loom) always; one bought, as saved; one that
  *  holds jobs or has worked, whatever the save says (nobody loses a machine they had); and on a farm saved before
- *  machines were bought (no word of it), each its level had opened. */
+ *  machines were bought (no word of it), each of the machines of then (ONCE_EVERY_FARMS) its level had opened. */
 function boughtAsSaved(id: MachineId, saved: unknown, q: Queue, level: number): boolean {
   if (MACHINES[id].price === undefined || saved === true || q.jobs.length > 0 || q.worked > 0) return true
-  return typeof saved !== 'boolean' && level >= machineOpensAt(id)
+  return typeof saved !== 'boolean' && ONCE_EVERY_FARMS.includes(id) && level >= machineOpensAt(id)
 }
 
 /** A machine as saved, made safe: its queue, and whether it is the farm's (`level`: the farm's, as its save reached). */
