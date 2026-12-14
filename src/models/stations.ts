@@ -112,7 +112,8 @@ const still = (frame: Shape, things: Shape): Structure<StationPart> => ({
   things: { shape: things, material: { roughness: 0.55 }, castShadow: false },
 })
 
-/** A round thing on the bench: a profile [radius, height over the bench's top] turned round (x, z). */
+/** A round thing on the bench: a profile [radius, height over the bench's top] turned round (x, z). What stands on the
+ *  bench or a shelf starts at its foot's rim, not on its axis: its underside is never seen, and is not built. */
 const turned = (x: number, z: number, profile: [number, number][], seg: number, paint: (y: number, r: number) => V3) =>
   lathe(
     profile.map(([r, y]): [number, number] => [r, BENCH.top + y]),
@@ -152,7 +153,6 @@ function saladBar(): Structure<StationPart> {
     b.x,
     b.z,
     [
-      [0, 0],
       [b.r * 0.5, 0],
       [b.r, 0.13],
       [b.r - 0.02, 0.13],
@@ -166,7 +166,6 @@ function saladBar(): Structure<StationPart> {
     0.12,
     0.08,
     [
-      [0, 0],
       [0.06, 0],
       [0.115, 0.07],
       [0.1, 0.07],
@@ -203,13 +202,12 @@ const JUICE = rgb(0xf0b030)
 const GLASS = rgb(0xdfeee8)
 const CORK = rgb(0xb98a55)
 
-/** A bottle on the bench at (x, z): filled to its shoulder with `fill`, a cork in its neck. 36 triangles. */
+/** A bottle on the bench at (x, z): filled to its shoulder with `fill`, a cork in its neck. 30 triangles. */
 const bottleAt = (x: number, z: number, fill: V3) =>
   turned(
     x,
     z,
     [
-      [0, 0],
       [0.04, 0],
       [0.04, 0.12],
       [0.016, 0.18],
@@ -248,7 +246,6 @@ function juicer(): Structure<StationPart> {
         0.08,
         0.02,
         [
-          [0, 0],
           [0.07, 0],
           [0.085, 0.09],
           [0.06, 0.17],
@@ -277,13 +274,12 @@ const STARTER = rgb(0xe8d9b0)
 const LINEN = rgb(0xe9e2d0)
 const BLUE = rgb(0x4f78b0)
 
-/** A jar of starter with a cloth tied over it, `up` over the bench's top (on a shelf). 36 triangles. */
+/** A jar of starter with a cloth tied over it, `up` over the bench's top (on a shelf). 30 triangles. */
 const starterJar = (x: number, z: number, up: number, band: V3) =>
   turned(
     x,
     z,
     [
-      [0, up],
       [0.045, up],
       [0.05, up + 0.08],
       [0.054, up + 0.095],
@@ -318,7 +314,6 @@ function yeastShelf(): Structure<StationPart> {
         j.x,
         j.z,
         [
-          [0, 0],
           [j.r - 0.006, 0],
           [j.r, j.h],
           [0, j.h],
@@ -387,7 +382,6 @@ function vinegarCask(): Structure<StationPart> {
         c.x + c.half + 0.09,
         c.z,
         [
-          [0, 0],
           [0.05, 0],
           [0.06, 0.06],
           [0.042, 0.1],
@@ -423,13 +417,12 @@ const STONEWARE = rgb(0xcbbf9f)
 const BRINE = rgb(0xa9b77a)
 const STONE = rgb(0x8c8b86)
 
-/** A big preserving jar on the bench: packed with `fill` up to its shoulder, a lid on it. 42 triangles. */
+/** A big preserving jar on the bench: packed with `fill` up to its shoulder, a lid on it. 35 triangles. */
 const picklingJar = (x: number, z: number, fill: V3, lid: V3) =>
   turned(
     x,
     z,
     [
-      [0, 0],
       [0.07, 0],
       [0.075, 0.13],
       [0.058, 0.17],
@@ -453,7 +446,6 @@ function picklingBench(): Structure<StationPart> {
         c.x,
         c.z,
         [
-          [0, 0],
           [c.r * 0.82, 0],
           [c.r, c.h * 0.6],
           [c.r * 0.9, c.h],
@@ -521,7 +513,6 @@ function sandwichBar(): Structure<StationPart> {
         0.2,
         0.05,
         [
-          [0, 0],
           [0.11, 0],
           [0.15, 0.016],
           [0, 0.012],
@@ -536,7 +527,6 @@ function sandwichBar(): Structure<StationPart> {
         0.6,
         -0.02,
         [
-          [0, 0],
           [0.06, 0],
           [0.11, 0.07],
           [0.095, 0.07],

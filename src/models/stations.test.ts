@@ -48,27 +48,27 @@ describe('the stations', () => {
     expect(weights).toMatchInlineSnapshot(`
       {
         "cask": [
-          280,
+          260,
           24,
         ],
         "juicer": [
-          240,
+          220,
           24,
         ],
         "pickler": [
-          270,
+          241,
           48,
         ],
         "salads": [
-          272,
+          254,
           24,
         ],
         "sandwiches": [
-          252,
+          234,
           24,
         ],
         "starter": [
-          260,
+          228,
           48,
         ],
       }
