@@ -76,10 +76,13 @@ paths:
   stays where it was (on the animal, in the bed, in the machine) and its offer turns into a status (`full` on the icon);
   goods coming back from an order and surprises always go in, past full. A new source of goods follows the same rule.
   A full building never stands in the way: *Make room* (`makeRoom`, `src/farm/state/stores.ts`; on the welcome back's
-  full row) sells at fair price, in one press, the surplus no buyer or order wants, just enough for what waits.
+  full row) sells in one press the surplus no buyer or order wants, just enough for what waits, at `MAKE_ROOM.pct` (10 %)
+  of its fair price, the worst price on the farm, and for no XP; every place that offers it says what it pays first.
 - The stores are meant to bite (the user's decision of 2026-12-14: difficulty spread thin, a little on many things): a
-  full silo or barn is the push to sell and to upgrade, never a fault to ease; nothing is lost while it is full. Planned,
-  not built: an upgrade costs coins as well as its materials, dearer each level.
+  full silo or barn is the push to sell and to upgrade, never a fault to ease; nothing is lost while it is full. A
+  level costs coins as well as its materials (`STORE_COINS`, a row of the price book each): a few at first, then from
+  the farm's level 15 a quarter to half an hour of play. The sim's player sells well before it makes room, and
+  `JOURNEY.full` is a band (`src/sim/targets.ts`).
 - Time away (the page closed or hidden: `cameBack` in `state.ts`) runs the farm on in steps for up to a day (`AWAY_MOST`) and
   tells what happened (`AwayPanel.tsx`, from what was ready before and after): a new producer or machine is in it by
   being a row. A goal is a row in `GOALS` (`src/farm/goals.ts`) whose `count` says what it counts as data

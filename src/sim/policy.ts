@@ -19,6 +19,8 @@ import {
   PRODUCERS,
   PRODUCER_IDS,
   SHED,
+  SHOP as SHOP_ROW,
+  STORES,
   TOOLS,
   TOOL_KINDS,
   UPGRADES,
@@ -29,6 +31,7 @@ import {
   type MachineId,
   type ProduceId,
   type ProducerId,
+  type StoreId,
 } from '../farm/data'
 import { MANAGER_STAND } from '../data/market'
 import { AGENT_STAND } from '../data/estate'
@@ -37,6 +40,7 @@ import { recipeUnlock } from '../farm/unlocks'
 import { goalsNow } from '../farm/goals'
 import { PARCEL_IDS, PARCELS, canBuyParcel, toWorld } from '../farm/layout'
 import { STORE_GOODS } from '../farm/storage'
+import { SHOP_LADDERS } from '../farm/market'
 import { SKINS, SKIN_STYLES, skinPrice } from '../farm/skins'
 import {
   addJob,
@@ -56,6 +60,12 @@ import {
   calendarTime,
   canAddJob,
   canUpgradeStore,
+  capacity,
+  fillPlace,
+  nextStoreLevel,
+  placesNow,
+  takeTill,
+  tillReady,
   claimDaily,
   claimGoal,
   collect,
@@ -111,6 +121,7 @@ import {
   upgradePrice,
   upgradeStore,
   waiting,
+  waitingFor,
   waterBeds,
   bedYield,
 } from '../farm/state'
@@ -131,6 +142,8 @@ export interface Move {
   run: () => unknown
   /** the taps it took on a panel, once it has run (an animal's tool: one a tap; ./play.ts gives each its time) */
   taps?: () => number
+  /** what the report counts it as, when not its priority's name (a full store's way out: the manager, or Make room) */
+  kind?: string
 }
 
 /** Coins kept back from buying, for the next seeds. */
@@ -324,6 +337,8 @@ function forSale(): Purchase[] {
   // from the estate agent in his hours
   if (marketForSale()) out.push({ what: 'the market', at: MARKET, price: MANAGER.shopPrice, buy: () => buyMarket() })
   if (!farm.apartment.owned && agentHere()) out.push({ what: 'the house', at: AGENT_STAND, price: ESTATE.price, buy: () => buyApartment() })
+  // your shop's own ladders, at its computer, once it is yours: more places, more shoppers, shoppers more often
+  for (const id of SHOP_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: MARKET, price: ladderNextPrice(id), buy: () => buyLadder(id) })
   // the farm shop's ladders: the tools, their upgrades, the remotes
   if (toolsForSale)
     for (const id of LADDER_IDS) if (LADDERS[id].at === 'shop' && ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: SHOP, price: ladderNextPrice(id), buy: () => buyLadder(id) })
@@ -341,6 +356,68 @@ function forSale(): Purchase[] {
 function purchase(): Purchase | null {
   const cheapest = forSale().sort((a, b) => a.price - b.price)[0]
   return cheapest && farm.coins - cheapest.price >= RESERVE ? cheapest : null
+}
+
+// ───────────────────────────── a full store ─────────────────────────────
+
+// What a player sells first when a store is full, in the order a player would, the best paid first: the line at the
+// gate, the orders and the neighbours' requests (earlier in the list); then the shelves of your shop, once it is yours;
+// then the manager, while he buys; and only then the game's own Make room, the worst price on the farm.
+
+/** The share of the shelves' places bare before a trip to stock them is worth it (sooner while a store is full). */
+const SHELF_LEAST = 0.5
+
+/** The surplus of a store nobody wants (the line, the orders: what Make room would sell first), the biggest first. */
+const surplus = (store: StoreId) => makeRoomPreview(store).goods.map((g) => g.item)
+
+/** How many of a good the line at the gate and the orders on the board still want. */
+function inDemand(good: ProduceId): number {
+  let n = asked(good)
+  for (const v of waiting()) if (v.want === good) n += v.qty
+  for (let k = 0; k < farm.orders.length; k++) for (const l of orderAt(k)?.lines ?? []) if (l.good === good) n += l.want - l.have
+  return n
+}
+/** A good of the silo or the barn your shop may sell (not a building material), with how many are spare (what the
+ *  line, the orders and the neighbours' requests want kept back). */
+const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g)))
+const SELLS = (['silo', 'barn'] as const).flatMap((st) => STORE_GOODS[st])
+
+/** The shelves of your shop, kept stocked: each place not full topped up with its own good, an empty one given the
+ *  dearest good the silo and the barn have to spare (a good may stand on several places); once at least half the
+ *  shelves are bare, or a store is full, so a trip is worth it. */
+function stockShelves(): Move | null {
+  if (!farm.market.owned) return null
+  const open = placesNow()
+  const shelves = farm.market.shelves.slice(0, open)
+  const bare = shelves.reduce((n, sh) => n + SHOP_ROW.units - sh.units, 0)
+  const full = (['silo', 'barn'] as const).some((st) => room(st) <= 0 || waitingFor(st) > room(st))
+  if (!bare || (bare < SHELF_LEAST * open * SHOP_ROW.units && !full)) return null
+  const fillable = shelves.some((sh) => (sh.units === 0 ? SELLS.some((g) => spareOf(g) > 0) : sh.units < SHOP_ROW.units && sh.good !== null && spareOf(sh.good) > 0))
+  if (!fillable) return null
+  return {
+    what: 'stock the shelves',
+    at: MARKET,
+    run: () => {
+      for (let k = 0; k < open; k++) {
+        const sh = farm.market.shelves[k]
+        if (sh.units > 0 && sh.good) fillPlace(k, sh.good, Math.min(SHOP_ROW.units - sh.units, spareOf(sh.good)))
+        else {
+          // the dearest good to spare (a place sells as many units whatever they are worth); a place sold out keeps
+          // its good, and takes another while it holds none
+          const g = SELLS.filter((x) => spareOf(x) > 0).sort((x, y) => produceById(y).price - produceById(x).price)[0]
+          if (g && spareOf(g) > 0) fillPlace(k, g, Math.min(SHOP_ROW.units, spareOf(g)))
+        }
+      }
+    },
+  }
+}
+
+/** Room made in a full store, the best way there is now: the manager buys its biggest surplus while he buys, else the
+ *  game's own Make room. */
+function clearRoom(store: StoreId, what: string): Move | null {
+  const good = surplus(store).find((g) => managerPays(g) > 0)
+  if (good) return { what: `sell ${good} to the manager (${what})`, at: MARKET, run: () => sellToManager(good), kind: 'manager' }
+  return makeRoomPreview(store).goods.length ? { what: `make room in the ${store} (${what})`, at: null, run: () => makeRoom(store), kind: 'make room' } : null
 }
 
 /** It would have work now: a recipe of it open at the farm's level, with all it needs in store (the mill: wheat or cane). */
@@ -367,8 +444,9 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   {
     name: 'storage',
     move: () => {
-      const id = (['silo', 'barn'] as const).find((s) => canUpgradeStore(s))
-      return id ? { what: `a bigger ${id}`, at: null, run: () => upgradeStore(id) } : null
+      // (with its materials in and the coins for it, a few kept for seeds)
+      const id = (['silo', 'barn'] as const).find((s) => canUpgradeStore(s) && farm.coins - nextStoreLevel(s).coins >= RESERVE)
+      return id ? { what: `a bigger ${STORES[id].name.toLowerCase()} (${nextStoreLevel(id).coins})`, at: null, run: () => upgradeStore(id) } : null
     },
   },
   // the beds first: a ripe or dry bed stands still, an empty one grows nothing
@@ -413,7 +491,7 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
       const id = !jamCrop() ? undefined : (['kettle', 'mill'] as const).find((m) => blocked(m) && (m === 'kettle' || lacks('sugar') > 0))
       if (!id) return null
       const store = storeOf(MACHINES[id].recipes.find((r) => r.id === farm.machines[id].jobs[0])?.makes ?? MACHINES[id].recipes[0].makes)
-      return makeRoomPreview(store).goods.length ? { what: `make room in the ${store} for the ${id}`, at: null, run: () => makeRoom(store) } : null
+      return clearRoom(store, `for the ${id}`)
     },
   },
   // a machine open and not the farm's yet, before anything cheaper, as soon as the coins run to it and there is work for
@@ -519,6 +597,9 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
           }
         : null,
   },
+  // your shop's shelves kept stocked, and its till emptied (once the shop is yours)
+  { name: 'shelves', move: stockShelves },
+  { name: 'till', move: () => (tillReady() ? { what: 'take the till', at: MARKET, run: () => takeTill() } : null) },
   // keeping the machines busy
   {
     name: 'load',
@@ -547,11 +628,12 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
     name: 'make room',
     move: () => {
       for (const store of ['silo', 'barn'] as const) {
-        // what waits and does not fit: the game's own Make room (the surplus nobody wants, at its fair price)
-        if (makeRoomPreview(store).goods.length) return { what: `make room in the ${store}`, at: null, run: () => makeRoom(store) }
+        // what waits and does not fit, once the line, the orders and the shelves have had theirs: the manager's price
+        // while he buys, else the game's own Make room (its worst price)
+        if (makeRoomPreview(store).goods.length) return clearRoom(store, 'full')
         if (room(store) > 0) continue
         const good = STORE_GOODS[store].filter((g) => managerPays(g) > 0).sort((a, b) => farm.inv[b] - farm.inv[a])[0]
-        if (good) return { what: `sell ${good} to the manager`, at: MARKET, run: () => sellToManager(good) }
+        if (good) return { what: `sell ${good} to the manager`, at: MARKET, run: () => sellToManager(good), kind: 'manager' }
       }
       return null
     },
@@ -568,8 +650,13 @@ export function planLeave(plan: { at: number; gap: number } | null) {
   leave = plan
 }
 /** Before leaving, room is made in a building for at least this many goods waiting (fewer: they wait, and the animals
- *  would fill it again as the player goes round). */
+ *  would fill it again as the player goes round), */
 const MAKE_ROOM_LEAST = 5
+/** and at least this share of what it holds: less waits for the next visit, on the animals and in the machines (a full
+ *  store is meant to bite, update-v1/DECISIONS.md, *Difficulty*; nothing is lost). Measured on 14.12: at 0.1 a tenth of
+ *  the daily player's returns from day 2 find a store full (8–13 % on seeds 1–3) and every night pays its minutes; at 0
+ *  none does, at 0.2 a fifth, and the first evening's level comes out a level short on one seed. */
+const LEAVE_SHARE = 0.1
 /** The last seconds of a visit, when what is left to do before leaving comes first. */
 export const LEAVE_BEFORE = 180
 const leaving = () => leave !== null && calendarTime() >= leave.at - LEAVE_BEFORE * 1000
@@ -614,12 +701,13 @@ export const LEAVING: { name: string; move: () => Move | null }[] = [
   { name: 'harvest', move: () => PRIORITIES.find((p) => p.name === 'harvest')!.move() },
   {
     // a harvest that does not fit the silo: room made for it, so the bed can be sown for the time away; and a building
-    // that cannot take what waits (a few goods at least: the animals fill on as the player goes round)
+    // that cannot take what waits (a good share of it: the animals fill on as the player goes round), the best way there
+    // is (./clearRoom: the manager while he buys, else Make room)
     name: 'make room',
     move: () => {
       const silo = farm.beds.some((_, i) => bedStage(i) === 'ripe' && !harvestFits(i)) && makeRoomPreview('silo').goods.length > 0
-      const store = silo ? 'silo' : (['silo', 'barn'] as const).find((st) => makeRoomPreview(st).goods.reduce((n, g) => n + g.count, 0) >= MAKE_ROOM_LEAST)
-      return store ? { what: `make room in the ${store} before leaving`, at: null, run: () => makeRoom(store) } : null
+      const store = silo ? 'silo' : (['silo', 'barn'] as const).find((st) => makeRoomPreview(st).goods.reduce((n, g) => n + g.count, 0) >= Math.max(MAKE_ROOM_LEAST, capacity(st) * LEAVE_SHARE))
+      return store ? clearRoom(store, 'before leaving') : null
     },
   },
   {
@@ -654,7 +742,7 @@ export const LEAVING: { name: string; move: () => Move | null }[] = [
 export function nextMove(): (Move & { rule: string }) | null {
   for (const p of leaving() ? [...LEAVING, ...PRIORITIES] : PRIORITIES) {
     const m = p.move()
-    if (m) return { ...m, rule: p.name }
+    if (m) return { ...m, rule: m.kind ?? p.name }
   }
   return null
 }

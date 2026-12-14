@@ -9,7 +9,8 @@ import { ItemPic } from '../ui/ItemPic'
 import { registerCard } from '../ui/cardQueue'
 import { Coins, Shell } from '../ui/Sheet'
 import { Clock, NavigationArrow } from '../ui/glyphs'
-import { STORES, STORE_IDS, count, produceById, type StoreId } from './data'
+import { coinSum } from '../ui/coinSum'
+import { MAKE_ROOM, STORES, STORE_IDS, count, produceById, type StoreId } from './data'
 import { returnWorth } from './economy'
 import { iconUrl } from './icons'
 import { pickNext, type NextItem } from './nextUp'
@@ -104,7 +105,8 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
   }
   if (kind === 'full') {
     // a building too full for what waits: one press makes room (src/farm/state/stores.ts: the surplus nobody wants, sold
-    // at its fair price), and its row then says so
+    // at MAKE_ROOM.pct of its fair price, the worst price on the farm), what it pays said before the press; its row then
+    // says room was made
     const store = id as StoreId
     const made = room(store) >= waitingFor(store)
     const sell = makeRoomPreview(store)
@@ -113,13 +115,18 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
         <img className="art" src={iconUrl(store)} alt="" />
         <span>{made ? 'Room made' : `${STORES[store].name} full`}</span>
         {!made && sell.goods.length > 0 && (
-          <button
-            className="btn small leaf make-room"
-            onClick={() => makeRoom(store)}
-            aria-label={`Make room in the ${STORES[store].name.toLowerCase()}: sell what nobody wants for ${sell.coins} coins`}
-          >
-            Make room
-          </button>
+          <>
+            <span title={`${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}>
+              Pays <Coins n={sell.coins} />
+            </span>
+            <button
+              className="btn small leaf make-room"
+              onClick={() => makeRoom(store)}
+              aria-label={`Make room in the ${STORES[store].name.toLowerCase()}: sell what nobody wants for ${coinSum(sell.coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}
+            >
+              Make room
+            </button>
+          </>
         )}
       </div>
     )
