@@ -123,6 +123,7 @@ test.describe("the farm's decoration", () => {
     // the oven and the first bed moved (through the game's own rules), then down from above
     const spots = await page.evaluate(() => {
       const f = (window as any).__home.farm
+      // (east of the path: the lawn west of it is the kitchen lane's, where the stations stand)
       const oven = { x: 3.5, z: -1.5, rot: 1 }
       // (clear of the dairy and its way in, on the pasture's west)
       const bed = { x: 3.5, z: -5, rot: 1 }
@@ -146,7 +147,7 @@ test.describe("the farm's decoration", () => {
     // the oven where it stands now, with a lemon cake's makings in the barn: its button there (a quarter turned, its
     // mouth faces south), and it opens its queue
     await page.evaluate(() => Object.assign((window as any).__home.farm.state.inv, { flour: 1, sugar: 1, egg: 2, milk: 1, lemon: 2 }))
-    await game.teleport(-4, 1.4, -2 + 1.3, 0, -0.3)
+    await game.teleport(3.5, 1.4, -1.5 + 1.3, 0, -0.3)
     await nearbyIs(game, 'farm-oven')
     await page.keyboard.press('KeyE')
     await until(game, () => (window as any).__home.useHome.getState().panel?.kind === 'machine')
