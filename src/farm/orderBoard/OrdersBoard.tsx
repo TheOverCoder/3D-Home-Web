@@ -276,8 +276,7 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onDecline={() => {}}
                   />
                 ))}
-                {/* the special order, which you deliver yourself: its plank, the wait for the next, or the level it
-                    opens at */}
+                {/* the special order, which you deliver yourself, first on the board */}
                 {special?.kind === 'order' && (
                   <Plank
                     key={special.order.id}
@@ -295,23 +294,6 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onDecline={(k) => act.decline(k)}
                     special={{ tip: special.tip, out: special.drive === 'tractor' }}
                   />
-                )}
-                {special?.kind === 'wait' && <Waiting key="wait-special" left={special.left} full={special.every} delay={opening ? 0.12 : 0} special />}
-                {special?.kind === 'locked' && (
-                  <m.div
-                    key="locked-special"
-                    className="ob-wait ob-special-wait"
-                    variants={PLANK}
-                    custom={opening ? 0.12 : 0}
-                    initial="hidden"
-                    animate="show"
-                    layout
-                    aria-label={`Special orders open at level ${special.level}`}
-                  >
-                    <img className="art ob-special-pic" src={art('tractor')} alt="" />
-                    <span className="ob-wait-words">Special orders</span>
-                    <LockTag level={special.level} />
-                  </m.div>
                 )}
                 {v.slots.map((slot, k) =>
                   'order' in slot ? (
@@ -333,6 +315,25 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                   ) : (
                     <Waiting key={`wait-${k}`} left={slot.wait} full={v.wait} delay={opening ? 0.14 + k * 0.07 : 0} />
                   ),
+                )}
+                {/* (the wait for the next special order, or the level they open at, comes after the places: only an
+                    order itself stands first) */}
+                {special?.kind === 'wait' && <Waiting key="wait-special" left={special.left} full={special.every} delay={opening ? 0.14 + v.slots.length * 0.07 : 0} special />}
+                {special?.kind === 'locked' && (
+                  <m.div
+                    key="locked-special"
+                    className="ob-wait ob-special-wait"
+                    variants={PLANK}
+                    custom={opening ? 0.14 + v.slots.length * 0.07 : 0}
+                    initial="hidden"
+                    animate="show"
+                    layout
+                    aria-label={`Special orders open at level ${special.level}`}
+                  >
+                    <img className="art ob-special-pic" src={art('tractor')} alt="" />
+                    <span className="ob-wait-words">Special orders</span>
+                    <LockTag level={special.level} />
+                  </m.div>
                 )}
               </AnimatePresence>
             </div>

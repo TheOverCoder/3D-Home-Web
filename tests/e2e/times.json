@@ -50,7 +50,7 @@
     "43-album.spec.ts": 21,
     "44-season-road.spec.ts": 13,
     "45-neighbours.spec.ts": 66,
-    "46-drive.spec.ts": 150
+    "46-drive.spec.ts": 340
   },
   "full": {
     "01-boot.spec.ts": 36,
@@ -101,6 +101,6 @@
     "43-album.spec.ts": 73,
     "44-season-road.spec.ts": 21,
     "45-neighbours.spec.ts": 68,
-    "46-drive.spec.ts": 150
+    "46-drive.spec.ts": 340
   }
 }

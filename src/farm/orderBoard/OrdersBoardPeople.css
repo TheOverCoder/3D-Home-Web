@@ -8,7 +8,10 @@
 /* the special order (src/farm/special.ts): its plank ringed in leaf green, a tractor at its head with the tip it can
    earn; the wait for the next, and the level it opens at, on the dashed place the board's waits have */
 .ob-root .ob-plank.ob-special { box-shadow: 0 0.1875rem 0 var(--plank-lip), 0 0.4375rem 0.75rem rgba(0, 0, 0, 0.3), 0 0 0 0.1875rem var(--leaf); }
-.ob-root .ob-special-pic { width: 2.25rem; height: 2.25rem; flex: none; }
+.ob-root .ob-special-pic { width: 1.875rem; height: 1.875rem; flex: none; }
+/* (on a narrow plank — the board sideways — the tip's chip goes under the name, never cut by the plank's edge) */
+.ob-root .ob-special .ob-sender { flex-wrap: wrap; row-gap: 0.25rem; padding-bottom: 0.125rem; }
+.ob-root .ob-special .ob-sender b { white-space: nowrap; }
 .ob-root .ob-tip { margin-inline-start: auto; white-space: nowrap; }
 .ob-root .ob-special-wait { border-color: color-mix(in srgb, var(--leaf) 70%, transparent); }
 .ob-root .ob-special-wait .lock-tag { margin-inline-start: auto; }

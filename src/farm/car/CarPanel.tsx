@@ -22,7 +22,7 @@ import { LockTag, opensWords } from '../../ui/LockTag'
 const PLACES: Record<Place, { name: string; art: ArtId }> = {
   home: { name: PLACE_NAMES.home, art: 'house' },
   farm: { name: PLACE_NAMES.farm, art: 'sheaf-of-rice' },
-  track: { name: PLACE_NAMES.track, art: 'automobile' },
+  track: { name: PLACE_NAMES.track, art: 'triangular-flag' },
 }
 
 /** The estate agent's interactable (src/farm/Estate.tsx): where "Go there" walks you. */
@@ -62,7 +62,7 @@ function Destination({ to }: { to: Place }) {
               Yours
             </span>
           )}
-          {to === 'track' && !level && <span className="tag">A race against the clock</span>}
+          {to === 'track' && !level && <span className="tag">Time trial</span>}
           {locked && (
             <>
               <span className="tag short" title="The house is sold at the estate office by the market">
