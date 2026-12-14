@@ -32,6 +32,7 @@ const FEEL_TODAY: Record<string, string> = {
   tray: 'tick',
   crock: 'tick',
   jar: 'tick',
+  plate: 'tick',
   crate: 'tick',
   shelf: 'tick',
   pay: 'buy',
@@ -40,8 +41,8 @@ const FEEL_TODAY: Record<string, string> = {
 }
 
 describe('the table of sounds', () => {
-  it('has a row for each of the farm’s 42 sounds', () => {
-    expect(Object.keys(SOUNDS)).toHaveLength(42)
+  it('has a row for each of the farm’s 45 sounds', () => {
+    expect(Object.keys(SOUNDS)).toHaveLength(45)
   })
 
   it('gives each the touch it has today', () => {

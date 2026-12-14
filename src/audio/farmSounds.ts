@@ -51,6 +51,9 @@ export type FarmSound =
   | 'crock' // butter or cheese taken out of the dairy: a stoneware crock set down, a soft clink
   | 'bubble' // fruit and sugar into the jam kettle, and its jam at the boil: a few thick bubbles popping
   | 'jar' // a jar of jam taken off the fire: glass set down, its lid twisted on
+  | 'chop' // greens onto a station's board, and its knife at work: three quick knocks of a blade on wood
+  | 'squeeze' // fruit into the juicer, and its press at work: a wet squeeze and two drips
+  | 'plate' // a dish taken from a station: a plate set down on the bench, a fork laid on it
 
 /** Crystals landing one close behind another climb the key from A6 (its 4th note), a step each (./palette.ts, climb),
  *  then hold the top. */
@@ -378,6 +381,33 @@ const SYNTHS: Record<FarmSound, Synth> = {
     tone(e, t + 0.003, { type: 'sine', f0: note(2, 7), gain: 0.028 * v, attack: 0.002, decay: 0.28, pan, key: true })
     burst(e, t + 0.18, { type: 'bandpass', freq: 3600, sweepTo: 2600, q: 3, gain: 0.12 * v, attack: 0.01, decay: 0.06, pan })
     burst(e, t + 0.27, { type: 'bandpass', freq: 3400, sweepTo: 2400, q: 3, gain: 0.12 * v, attack: 0.01, decay: 0.06, pan })
+  },
+  chop(e, t, v, pan) {
+    // a knife on a chopping board: three quick dry knocks, the last a little lower, a rustle of leaves under them
+    burst(e, t, { type: 'bandpass', freq: 2600, q: 0.7, gain: 0.05 * v, attack: 0.02, decay: 0.3, pan })
+    for (const [at, f, g] of [
+      [0, 1250, 1],
+      [0.11, 1350, 0.8],
+      [0.21, 1050, 0.9],
+    ]) {
+      burst(e, t + at, { type: 'bandpass', freq: f, q: 3, gain: 0.3 * g * v, attack: 0.001, decay: 0.035, pan })
+      tone(e, t + at, { type: 'triangle', f0: 330, f1: 240, gain: 0.03 * g * v, attack: 0.001, decay: 0.04, pan })
+    }
+  },
+  squeeze(e, t, v, pan) {
+    // fruit pressed: a wet squeeze sweeping down as the press closes, then two drips into the jug, the second higher
+    burst(e, t, { type: 'bandpass', freq: 2300, sweepTo: 800, q: 1.8, gain: 0.2 * v, attack: 0.04, decay: 0.26, pan })
+    burst(e, t + 0.05, { type: 'lowpass', freq: 700, q: 0.8, gain: 0.1 * v, attack: 0.03, decay: 0.2, pan })
+    tone(e, t + 0.34, { type: 'sine', f0: 700, f1: 1300, gain: 0.05 * v, attack: 0.002, decay: 0.05, pan })
+    tone(e, t + 0.47, { type: 'sine', f0: 900, f1: 1700, gain: 0.04 * v, attack: 0.002, decay: 0.05, pan })
+  },
+  plate(e, t, v, pan) {
+    // a plate set down on the bench: china on wood and its short ring (G6), then a fork laid on it, a bright tick
+    burst(e, t, { type: 'bandpass', freq: 1700, q: 2.2, gain: 0.3 * v, attack: 0.002, decay: 0.045, pan })
+    burst(e, t, { type: 'lowpass', freq: 480, q: 0.8, gain: 0.16 * v, attack: 0.003, decay: 0.06, pan })
+    tone(e, t + 0.004, { type: 'sine', f0: note(3, 6), gain: 0.03 * v, attack: 0.002, decay: 0.24, pan, key: true })
+    burst(e, t + 0.2, { type: 'bandpass', freq: 4200, q: 4, gain: 0.1 * v, attack: 0.001, decay: 0.03, pan })
+    tone(e, t + 0.2, { type: 'sine', f0: note(0, 8), gain: 0.012 * v, attack: 0.001, decay: 0.1, pan, key: true })
   },
   tray(e, t, v, pan) {
     // the oven's tray slides out over its runners and is set down on the stone with a little ring of tin (E7)
