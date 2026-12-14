@@ -403,11 +403,12 @@ const SYNTHS: Record<FarmSound, Synth> = {
   },
   plate(e, t, v, pan) {
     // a plate set down on the bench: china on wood and its short ring (G6), then a fork laid on it, a bright tick
-    burst(e, t, { type: 'bandpass', freq: 1700, q: 2.2, gain: 0.3 * v, attack: 0.002, decay: 0.045, pan })
-    burst(e, t, { type: 'lowpass', freq: 480, q: 0.8, gain: 0.16 * v, attack: 0.003, decay: 0.06, pan })
-    tone(e, t + 0.004, { type: 'sine', f0: note(3, 6), gain: 0.03 * v, attack: 0.002, decay: 0.24, pan, key: true })
-    burst(e, t + 0.2, { type: 'bandpass', freq: 4200, q: 4, gain: 0.1 * v, attack: 0.001, decay: 0.03, pan })
-    tone(e, t + 0.2, { type: 'sine', f0: note(0, 8), gain: 0.012 * v, attack: 0.001, decay: 0.1, pan, key: true })
+    // (as loud as its family's other sounds: measured by tests/e2e/03's phone mix, 3.4 dB under them before)
+    burst(e, t, { type: 'bandpass', freq: 1700, q: 2.2, gain: 0.43 * v, attack: 0.002, decay: 0.045, pan })
+    burst(e, t, { type: 'lowpass', freq: 480, q: 0.8, gain: 0.23 * v, attack: 0.003, decay: 0.06, pan })
+    tone(e, t + 0.004, { type: 'sine', f0: note(3, 6), gain: 0.043 * v, attack: 0.002, decay: 0.24, pan, key: true })
+    burst(e, t + 0.2, { type: 'bandpass', freq: 4200, q: 4, gain: 0.14 * v, attack: 0.001, decay: 0.03, pan })
+    tone(e, t + 0.2, { type: 'sine', f0: note(0, 8), gain: 0.017 * v, attack: 0.001, decay: 0.1, pan, key: true })
   },
   tray(e, t, v, pan) {
     // the oven's tray slides out over its runners and is set down on the stone with a little ring of tin (E7)
