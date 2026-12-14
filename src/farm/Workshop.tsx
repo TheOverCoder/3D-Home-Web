@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, DoubleSide, SRGBColorSpace, type Group, type Mesh, type Sprite } from 'three'
+import { CanvasTexture, DoubleSide, SRGBColorSpace, type BufferGeometry, type Group, type Mesh, type Sprite } from 'three'
 import { loadSolids, solidsReady } from '../lib/sculpt'
 import { DAIRY_CHURN, KETTLE, dairyDasher, dairyModel, kettleEmbers, kettleModel, kettlePaddle } from '../models/buildings'
 import { STATIONS, type StationId } from '../models/stations'
-import { castAsOne } from '../lib/sculpt/sun'
+import { castAsOne, farFromCopies } from '../lib/sculpt/sun'
 import { mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts } from '../models/structures'
 import { B } from '../scene/Furnishings'
 import { MACHINE_IDS, type MachineId, type OvenId } from './data'
@@ -26,6 +26,39 @@ const WOOD = '#8a6440'
 const WOOD_DARK = '#5e4630'
 /** What a machine has ready to take out: the first of its done jobs (null while none is done). */
 const done = (id: MachineId) => machineDone(id)[0]?.item ?? null
+
+/** A box's shape with no groups (a box has one a face, for six materials it never has here): what a lighter copy can
+ *  be made from. One a shape, shared. */
+const plain = new WeakMap<BufferGeometry, BufferGeometry>()
+function ungrouped(g: BufferGeometry) {
+  let u = plain.get(g)
+  if (!u) {
+    u = g.clone()
+    u.clearGroups()
+    plain.set(g, u)
+  }
+  return u
+}
+
+/** Boxes that stand still (the mill's frame, the oven's table): cast into the sun's map by one mesh for all of them
+ *  (castAsOne: each was a draw there), and drawn for the game's camera from their lighter copies where it is far enough
+ *  that the difference is under half a pixel (farFromCopies: a softly rounded box is three hundred triangles, and from
+ *  across the yard a dozen draw the same picture). Nothing that moves goes in here. */
+function StillBoxes({ children }: { children: ReactNode }) {
+  const ref = useRef<Group>(null)
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    root.traverse((o) => {
+      const m = o as Mesh
+      if (m.isMesh && m.geometry.groups.length && !Array.isArray(m.material)) m.geometry = ungrouped(m.geometry)
+    })
+    farFromCopies(root)
+    const one = castAsOne(root)
+    return () => one.release()
+  }, [])
+  return <group ref={ref}>{children}</group>
+}
 
 let smokeTex: CanvasTexture | undefined
 function smokeTexture() {
@@ -193,8 +226,10 @@ function Oven() {
         ))}
         {/* the table beside it, where a finished cake waits */}
         <group position={[0, 0, -1.05]}>
-          <B size={[0.9, 0.05, 0.55]} position={[0, 0.78, 0]} color={WOOD} mat="veneer" tile={0.8} radius={0.008} />
-          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} size={[0.05, 0.78, 0.05]} position={[sx * 0.4, 0.39, sz * 0.22]} color={WOOD_DARK} radius={0.006} />))}
+          <StillBoxes>
+            <B size={[0.9, 0.05, 0.55]} position={[0, 0.78, 0]} color={WOOD} mat="veneer" tile={0.8} radius={0.008} />
+            {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} size={[0.05, 0.78, 0.05]} position={[sx * 0.4, 0.39, sz * 0.22]} color={WOOD_DARK} radius={0.006} />))}
+          </StillBoxes>
           {ready && (
             <group position={[0, 0.805, 0]}>
               <Cake id={ready} />
@@ -233,11 +268,14 @@ function Mill() {
   return (
     <>
       <Placed id="mill">
-        <B size={[1.6, 0.12, 1.3]} position={[0, 0.06, 0]} color={WOOD_DARK} mat="veneer" tile={0.9} radius={0.01} />
-        {[-1, 1].map((sz) => (
-          <B key={sz} size={[0.13, 1.5, 0.13]} position={[0.1, 0.81, sz * 0.46]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
-        ))}
-        <B size={[0.15, 0.13, 1.12]} position={[0.1, 1.5, 0]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+        {/* its base, two posts and the beam across them */}
+        <StillBoxes>
+          <B size={[1.6, 0.12, 1.3]} position={[0, 0.06, 0]} color={WOOD_DARK} mat="veneer" tile={0.9} radius={0.01} />
+          {[-1, 1].map((sz) => (
+            <B key={sz} size={[0.13, 1.5, 0.13]} position={[0.1, 0.81, sz * 0.46]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+          ))}
+          <B size={[0.15, 0.13, 1.12]} position={[0.1, 1.5, 0]} color={WOOD} mat="veneer" tile={0.9} radius={0.01} />
+        </StillBoxes>
         <mesh position={[0.02, 1.5, 0]} rotation-y={-Math.PI / 2}>
           <planeGeometry args={[0.62, 0.19]} />
           <meshStandardMaterial map={sign} roughness={0.85} />
