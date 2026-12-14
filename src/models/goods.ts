@@ -1715,6 +1715,46 @@ const gardenSalad = saladBowl(
   ),
 )
 
+/** A corked or capped bottle: glass round `fill` (what is in it, up to `full`), a paper label, its stopper. */
+function bottle(profile: [number, number][], fill: V3, full: number, label: [number, number], stopper: V3): () => Structure<'bottle' | 'stopper'> {
+  return () => {
+    const top = profile[profile.length - 1][1]
+    const neck = profile[profile.length - 2][0]
+    const glass = lathe(profile, { seg: 24, steps: 2 })
+      .paint((_x, y) => (y < full ? mix(mix(fill, rgb(0x3a1a08), 0.18), fill, smoothstep(0, full * 0.7, y)) : rgb(0xdfeee4)), 0)
+      .pattern((_x, y) => (y > label[0] && y < label[1] ? 1 : 0), rgb(0xf5edd8))
+    const cap = lathe(
+      [
+        [0, top - 0.004],
+        [neck + 0.003, top - 0.004],
+        [neck + 0.004, top + 0.012],
+        [neck * 0.7, top + 0.02],
+        [0, top + 0.02],
+      ],
+      { seg: 16, steps: 1 },
+    ).fill(stopper, 0)
+    return { bottle: { shape: glass, material: { roughness: 0.3 } }, stopper: { shape: cap, material: { roughness: 0.7 } } }
+  }
+}
+
+/** A bottle of fruit juice: a round-shouldered bottle of golden juice, a green cap. */
+const juice = bottle(
+  [
+    [0, 0],
+    [0.042, 0],
+    [0.048, 0.012],
+    [0.048, 0.11],
+    [0.036, 0.14],
+    [0.02, 0.16],
+    [0.019, 0.185],
+    [0, 0.185],
+  ],
+  rgb(0xf59a0c),
+  0.15,
+  [0.045, 0.095],
+  rgb(0x4f8f3a),
+)
+
 /** Every good with a model: the farm's produce, and the fruit of the fruit trees and bushes. */
 export type GoodsId = ProduceId | FruitId
 
@@ -1776,4 +1816,5 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   cucumber,
   egg_salad: eggSalad,
   garden_salad: gardenSalad,
+  juice,
 }

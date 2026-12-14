@@ -125,6 +125,8 @@ const TABLE = {
   'herd:cows:4': 17,
   'recipe:oven:cherry_tart': 18,
   'recipe:salads:garden_salad': 18,
+  'machine:juicer': 19,
+  'recipe:juicer:lemon': 19,
   'recipe:loom:quilt': 19,
   'herd:sheep:5': 20,
   // the second wave (c8): the dairy and what it makes, the butter into bread

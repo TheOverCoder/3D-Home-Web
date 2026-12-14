@@ -20,7 +20,7 @@ export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmalade' | 'raspberry_jam' | 'apple_butter'
 /** What the stations of the kitchen lane make (MACHINES, below: the salad bar and what follows it): small dishes, and
  *  what goes into the next station's. */
-export type StationGoodId = 'egg_salad' | 'garden_salad'
+export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
@@ -123,6 +123,8 @@ export const PRODUCE: ProduceDef[] = [
   // the kitchen lane's stations (each priced by the jobs' law: src/farm/economy.ts): the salad bar's bowls
   { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
   { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
+  // the juicer's bottle (and what the vinegar cask starts from)
+  { id: 'juice', name: 'fruit juice', plural: 'fruit juices', price: 56, maxAsk: 2 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
@@ -224,7 +226,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -474,6 +476,17 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 400,
     words: stationWords('Salad bar', 'Toss', 'Tossing'),
     sounds: { load: 'chop', done: 'C6', collect: 'plate', work: { sound: 'chop', every: 1.8, spread: 0.9 } },
+  },
+  // The juicer: the tree's lemons squeezed into a bottle of juice (what the vinegar cask starts from)
+  juicer: {
+    name: 'Juicer',
+    ...station(-7, -4.5, 0),
+    pic: { item: 'juice' },
+    verb: 'Squeezed at',
+    recipes: [{ id: 'lemon', needs: { lemon: 8 }, makes: 'juice', seconds: 150 }],
+    price: 700,
+    words: stationWords('Juicer', 'Squeeze', 'Squeezing'),
+    sounds: { load: 'squeeze', done: 'D6', collect: 'jar', work: { sound: 'squeeze', every: 2.4, spread: 1.0 } },
   },
 }
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]

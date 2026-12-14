@@ -195,6 +195,81 @@ function saladServers(): Shape {
   return merge(arm(-1), arm(1))
 }
 
+// ───────────────────────────── the juicer ─────────────────────────────
+
+const LEMON = rgb(0xf2d43a)
+const JUICE = rgb(0xf0b030)
+const GLASS = rgb(0xdfeee8)
+const CORK = rgb(0xb98a55)
+
+/** A bottle on the bench at (x, z): filled to its shoulder with `fill`, a cork in its neck. 36 triangles. */
+const bottleAt = (x: number, z: number, fill: V3) =>
+  turned(
+    x,
+    z,
+    [
+      [0, 0],
+      [0.04, 0],
+      [0.04, 0.12],
+      [0.016, 0.18],
+      [0, 0.2],
+    ],
+    6,
+    (y) => (y > 0.15 ? CORK : fill),
+  )
+
+/** Where the juicer's press stands on its bench: its post, and the cone the lemons are pressed on. */
+const PRESS = { x: -0.5, z: -0.05, top: 0.4, cone: 0.17 } as const
+
+/** The juicer: a wooden press with a reamer cone under its arm, a glass jug of juice, lemons waiting and two bottles
+ *  filled, under an orange awning. */
+function juicer(): Structure<StationPart> {
+  const p = PRESS
+  return still(
+    bench(rgb(0xe8922e), 120),
+    merge(
+      // the press: a base, the post its arm turns on, and the cone
+      board(p.x + 0.15, BENCH.top + 0.02, p.z, 0.2, 0.02, 0.14, grain(0, 121)),
+      board(p.x, BENCH.top + p.top / 2, p.z, 0.025, p.top / 2, 0.03, grain(1, 122)),
+      turned(
+        p.x + p.cone,
+        p.z,
+        [
+          [0.07, 0.035],
+          [0.05, 0.07],
+          [0, 0.14],
+        ],
+        8,
+        () => WHITE,
+      ),
+      // a jug of juice
+      turned(
+        0.08,
+        0.02,
+        [
+          [0, 0],
+          [0.07, 0],
+          [0.085, 0.09],
+          [0.06, 0.17],
+          [0, 0.17],
+        ],
+        8,
+        (y, r) => (y > 0.135 && r > 0.03 ? GLASS : JUICE),
+      ),
+      lying(0.34, 0.1, 0.04, 0.036, 0, LEMON),
+      lying(0.45, 0.03, 0.04, 0.036, 0, LEMON),
+      lying(0.36, -0.06, 0.04, 0.036, 0, LEMON),
+      bottleAt(0.62, -0.2, JUICE),
+      bottleAt(0.5, -0.24, JUICE),
+    ),
+  )
+}
+
+/** The press's arm, built round its hinge on the post: a bar out over the cone and the block that presses down on it. */
+function pressArm(): Shape {
+  return merge(board(0.2, 0, 0, 0.24, 0.016, 0.022, grain(0, 124)), board(PRESS.cone, -0.05, 0, 0.055, 0.035, 0.055, grain(0, 125)))
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -207,6 +282,16 @@ export const STATIONS: Record<StationId, StationLook> = {
       part.rotation.z = Math.sin(t * 4.2) * 0.3 * k
       part.rotation.x = Math.sin(t * 2.1) * 0.18 * k
       part.position.y = Math.abs(Math.sin(t * 4.2)) * 0.03 * k
+    },
+    body: BENCH_BODY,
+  },
+  juicer: {
+    still: juicer,
+    pivot: [PRESS.x, BENCH.top + PRESS.top - 0.02, PRESS.z],
+    mover: pressArm,
+    // the arm rests raised, and pumps down onto the cone while it squeezes
+    move(part, k, t) {
+      part.rotation.z = 0.3 - 0.42 * k * (0.5 + 0.5 * Math.sin(t * 3.4))
     },
     body: BENCH_BODY,
   },
