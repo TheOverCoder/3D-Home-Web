@@ -140,3 +140,17 @@ The orchestrator runs the plan to the end without asking:
 - **The sales book keeps only the two weeks up to the device's today** after every sale (03b found a save from long
   ago keeping a day outside them through the shop's sales while away).
 - **03b merged by hand** onto 04b's ranked welcome back: the letters are a row (`letters:n`, worth an order each).
+
+## Difficulty (the user's own, 2026-12-14)
+
+- **The game is not meant to be the easiest.** Difficulty is spread thin over many things, a little on each: many small
+  prices that rise, never one wall. The whole asks more of a player while no single thing feels hard, and there is
+  always something worth saving for.
+- **A full silo or barn is meant to bite** until it is made bigger. It is the reason to upgrade, and the ways out are at
+  hand (the line at the gate, your shop, the orders, the contractor). It is not a fault to remove: the simulation's
+  "full stores" line is to be judged as a band (full now and then), not as "as rare as can be".
+- **Planned for the next building wave, not built yet:** a store's upgrade costs coins as well as its building
+  materials, dearer each level. Nothing in the game changed with this entry.
+- **How it sits with the lines above** (the orchestrator's reading, for the user to correct): they stand. Nothing is
+  lost while a store is full, nothing punishes, no clock presses and no draw is paid for. The difficulty is coins and
+  effort inside the game, with a way out always in reach.
