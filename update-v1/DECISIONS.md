@@ -192,3 +192,34 @@ The orchestrator runs the plan to the end without asking:
 - **Cut in the run:** the tyres ladder (it measured no difference), the ghost of the best lap, scenery round the
   track, the kitchen lane's nine later recipes and two goals (`ISSUES.md` B5), the drone (a plan only).
 
+
+## The making formula, the admin dashboard, driving told (the user's own, 2026-12-15; the numbers taken in the run)
+
+- **A made good's price is a formula, not a hand number:** what goes into it at each thing's own price, plus what its
+  time is worth (the job's law), raised by its stage's share: a first making 0 %, a second 10 %, a third 20 %, a
+  fourth 30 % (`STAGES`, `src/farm/economy.ts`; the price book's `making` group). A stage is a making counted from
+  the recipes; a quick turn of one good into another (the mill's flour and sugar, the loom's cloth) is none and stays
+  priced by hand, like the raw goods. Eleven prices moved (bread 235→264, egg sandwich 370→479, pickles 284→360,
+  tomato pickle 297→376, vinegar 158→174, honey cake 272→299, cheesecake 367→404, pumpkin pie 50→55, three by a coin).
+- **Demand follows the stage:** a second making is asked for 70 % as often as a raw good, a third 40 %, a fourth 25 %
+  (buyers, orders, a neighbour's ask); a made good is asked for two at a time, one when dear (100 coins) or of three
+  kinds or more.
+- **Measured:** seeds 1–3 reach levels 2–25 at the same minute as before and 26–30 within their bands; 28–30 income
+  156.4 a minute (156.6 before), 1.74×. No bound moved. The simulated player makes almost none of the deep goods
+  (`ISSUES.md` B4), so the percentages are chosen by reasoning, not tuned.
+- **The admin dashboard is one page, `?admin`** (Prices, Events, Document, Tools; `?prices` opens its Prices), in the
+  dev-pages chunk: no player downloads it. It sets this device only.
+- **Everything it sets is one settings document** (`{ v, prices, events }`, only what differs from the game's own)
+  behind one door, `src/admin/source.ts` (`load`, `save`, `forPlay`). A server or a database later gives the same
+  document through `setSource` with no change to the game's code; `readDoc` bounds whatever any source gives. It is
+  not read where the game is tested: under Vitest, and on a `?debug` page unless `&settings=on`.
+- **A week's event may be turned off and its weekdays, whole hours and strength changed** (1.5–5 in halves; gifts
+  whole, 2–5); its words and chip are written from the strength.
+- **Tuesday is delivery day:** a special order's tip is paid twice over. The strength is fixed on the order
+  (`farm.special.tips`): raised while it waits on the day, never lowered — a deal made is kept. The plank and the
+  drive's card say "×2 tip up to"; the news tells a farm under level 8 when special orders open.
+- **The race and special orders are `drive:` rows of `UNLOCKS`** fed from `DRIVE_OPENS` (one source of the two
+  levels): levels 5 and 8 deal seven cards. *What is next* names a level for a new way to play before a thing to
+  buy. A goal's `from` is the level it opens at: it stands on the board from the start and is kept out of the Next
+  row until then. Driving goals: special orders 1/3/6/12 at 12 coins a count, races 1/3/8/20 at 5 (a race can be run
+  again at once: never a way to coins). Every album page gives a garment, so the race's page gives a Racing cap.

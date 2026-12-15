@@ -6,7 +6,7 @@
 |---|---|---|---|
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
-| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה | פרטים קטנים | פתוח: דקות כל אחד |
+| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; בכרטיס "Unlocked!" שם מכונה ארוך נחתך; למוסך אין כרטיס משלו; לוח הטעינה מספר על יום המשלוחים גם מתחת לרמה 8 | פרטים קטנים | פתוח: דקות כל אחד |
 | I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
@@ -14,8 +14,8 @@
 | I11 | שמירה פגומה (חלון חדר השינה במקום לא חוקי) נטענת עם מסך הקיר במקום שלא מתאים לו | רק בשמירה פגומה: מסך תלוי לא במקום | פתוח: להעביר לאחסון בטעינה |
 | B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | פתוח: התחנות החדשות נפתחות מרמה 16 ולא סוגרות; נמדד שגם ברמות 11 עד 13 דלפק הסלטים לא סוגר |
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
-| B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | ללמד אותו לחסוך; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
-| B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור |
+| B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר. הוא גם לא אופה לחם ולא מכין כריך באף זרע | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים, ואחוזי השלבים של נוסחת התמחור לא נמדדו) | ללמד אותו לחסוך ולהכין את השרשראות העמוקות; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
+| B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור (נוסה שוב ב-15.12 עם נוסחת התמחור: שוב מתחת לגבול) |
 | W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
 | I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
@@ -87,6 +87,16 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   A phone held sideways gets a house screen's computer layout (its phone rule asks `max-width: 760px`,
   `src/ui/screens/screenModal.css`), so a section reads through a window about 190 px tall: nothing is cut or covered,
   and changing it is a layout decision.
+  An "Unlocked!" card's where-tag is one line that never wraps, so a long machine name ("Pickling bench", "Vinegar
+  cask", "Sandwich bar") is cut at the card's edge (`src/farm/Unlocked.css`, `.unlock-face small`): a shorter tag
+  for those, or one that shrinks; check with 36's layout test, the tag's box inside its card.
+  The garage opens at level 8 with special orders and has no card of its own: the "Special orders" card stands for
+  both (an eighth card does not fit a phone sideways); name it in the card's words (`unlocks.test.ts`).
+  The loading screen's calendar tells of delivery day to a farm under level 8, which has no special orders yet (the
+  news says when they open: `src/farm/news/view.ts`, `OPENS`; the calendar does not know the farm's level).
+  The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
+  An order may still ask for two of a third-stage good (`mostAsked`, half as many again as a buyer), and the lucky
+  draw picks its two goods alike whatever their stage (`src/farm/events.ts`): by `drawWanted` if it matters in play.
 - **Fix:** minutes each, by eye at phone size.
 
 ### I11. A damaged save's bedroom window leaves its wall screen misplaced
@@ -195,6 +205,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   starves what is low in the list (the line at the gate, the shelves, the till): a first planning of the stations
   left fifteen buyers unsold from day 6 to 30, which is why the stations are one `kitchen round` with no saving.
 - The income bound of levels 28 to 30 is noise on three seeds (71 to 171 a minute by seed).
+- It also bakes no bread and makes no sandwich on any of 8 seeds (2 jars of pickles in all), so the making formula's
+  stage percentages (`STAGES`, `src/farm/economy.ts`) are not measured by the simulation: they stand on reasoning.
+  One stage-2 price moved 10 % swings the 28 to 30 income by about 20 a minute on a seed (8 seeds: 155.3 before the
+  formula, 143.0 after, 132.1 with the prices alone and no demand rule).
 - **Fix's idea:** a saving goal in the policy (the next machine's price kept aside once its inputs are in store),
   and the bound read over levels 25 to 30 or on more seeds. Check: `npm run sim` buys all six stations by level 30
   on most seeds, and `pace.test.ts` holds the wider bound.
@@ -205,6 +219,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   "play pays more as it goes on" red: 117.8 coins a minute over levels 28 to 30 on seed 1, under the 125.9 it needs
   (over 8 seeds: 140.2 with the goals, 155.3 without). Left out; the patch is kept outside the repository and is
   small to write again (two rows and their counts).
+- Tried again on 15.12 on top of the making formula: seeds 1 to 3 give 106.5 a minute over levels 28 to 30 (146,
+  154 and 55 by seed), 1.18 times levels 13 to 15 where 1.4 is needed. Left out again.
 - **Fix's idea:** after B4 (the bound read over more seeds), the two rows go back in. A player gets a goal for each
   half of the lane. Check: `pace.test.ts`, `npm run sim`.
 
@@ -272,6 +288,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- `aea470e`..`46b26e9`, driving was never told: the race (level 5) and special orders (level 8) opened with no
+  "Unlocked!" card, no word in *what is next* and none in the welcome back. They are `drive:` rows of `UNLOCKS` now,
+  with two goals and the album's page of the race. Six cards wrapped to two rows on a 640 px phone held sideways: a
+  row's cards narrow to fit. A save's driving was read after its goals (it would have paid again for what was driven).
+- `2d7364d`, the week's words: "Machine rush" named the mill, the loom and the oven, and speeds every machine.
+- `035e6ff`: a buyer's offer over 999 coins was cut to 999 by a reload (the cap is an order's now).
+- `52ebdc0`: the computer's Market did not know the `tips` boost; the prices page kept a row's typed text after
+  another row moved its price; the estate panel kept its own copy of the car's id.
 - `a27fd8d`, I13: a loaf queued before the kitchen lane, taken out of the oven's queue, gave back a jar of yeast for the
   pat of butter that went in. The recipe as it was is a row (`RECIPES_BEFORE`, `src/farm/data.ts`) that the save's
   reader gives to the jobs queued before the change, and `src/farm/recipes.kept.test.ts` fails when a recipe's needs
