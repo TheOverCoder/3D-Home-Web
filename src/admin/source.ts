@@ -133,6 +133,6 @@ export function save(doc: SettingsDoc) {
 }
 
 /** The document the game starts with: the one kept, in play; the empty one where the game is tested (src/lib/quiet.ts:
- *  under Vitest, and on a ?debug page unless it says `&admin=on`), so no test's prices or events depend on what a
+ *  under Vitest, and on a ?debug page unless it says `&settings=on`), so no test's prices or events depend on what a
  *  device was set to. */
-export const forPlay = (): SettingsDoc => (onHere('admin') ? load() : emptyDoc())
+export const forPlay = (): SettingsDoc => (onHere('settings') ? load() : emptyDoc())

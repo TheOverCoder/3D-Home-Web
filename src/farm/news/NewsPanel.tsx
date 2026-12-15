@@ -99,6 +99,8 @@ export function NewsWatcher() {
       pool: luckyPool,
       speed: (b: Boost) => speedAt(b, eventTime()),
       view: () => newsView(eventTime(), farm.events, luckyPool()),
+      // (the week's rows as they are now: the game's own, or as the admin dashboard changed them on this device)
+      rows: () => EVENTS,
     })
     return () => window.clearInterval(t)
   }, [])

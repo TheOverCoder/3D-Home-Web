@@ -28,9 +28,9 @@ const TOOLS = [
   { href: './?furniture', name: 'Furniture pictures', say: 'The house’s pieces drawn from their models.' },
   { href: './?tune', name: 'Tuning panel', say: 'The game with a live panel: timers, the film look, the lights, frames and draws.' },
   {
-    href: './?debug&admin=on',
+    href: './?debug&settings=on',
     name: 'The game with its hooks',
-    say: 'window.__home for the console; events, locks and the first steps are off there, as the tests see it. This device’s settings are put in (admin=on).',
+    say: 'window.__home for the console; events, locks and the first steps are off there, as the tests see it. This device’s settings are put in (settings=on).',
   },
   { href: './?console', name: 'The game with a console', say: 'A console, storage and network view on the page itself, for a phone.' },
 ] as const
@@ -57,7 +57,8 @@ function DocumentSection() {
     const kept = putDoc(doc)
     keepDesk()
     setText(docText(kept))
-    setWord(`Set on this device: ${Object.keys(kept.prices).length} prices, ${Object.keys(kept.events).length} events`)
+    const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
+    setWord(`Set on this device: ${count(Object.keys(kept.prices).length, 'price')}, ${count(Object.keys(kept.events).length, 'event')}`)
   }
   const reset = () => {
     if (!sure) return setSure(true)

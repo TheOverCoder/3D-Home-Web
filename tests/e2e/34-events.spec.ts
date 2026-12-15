@@ -49,7 +49,7 @@ test.describe('the week’s events', () => {
     await game.page.evaluate(() => (window as any).__home.events.set(null))
   })
 
-  test('the news: on Wednesday the harvest festival is on and new (a badge on the menu), what comes next with its day and hours; seen, the badge goes; a quiet Tuesday names the next', async ({
+  test('the news: on Wednesday the harvest festival is on and new (a badge on the menu), what comes next with its day and hours; seen, the badge goes; a quiet hour names the next; Tuesday is delivery day', async ({
     game,
   }) => {
     await game.ready('farm')
@@ -67,7 +67,7 @@ test.describe('the week’s events', () => {
     await expect(story).toContainText('Until midnight · Back next Wednesday')
     // coming soon: every other event's next time, the soonest first, each with its leaf, its day and its hours
     const rows = card.locator('.nw-soon .nw-row')
-    await expect(rows).toHaveCount(4)
+    await expect(rows).toHaveCount(5)
     await expect(rows.nth(0)).toContainText('Gift day')
     await expect(rows.nth(0)).toContainText('Tomorrow · All day')
     await expect(rows.nth(0).locator('.nw-leaf')).toHaveText(/Thu\s*19/i)
@@ -76,17 +76,29 @@ test.describe('the week’s events', () => {
     await expect(rows.nth(2)).toContainText('Lucky draw')
     await expect(rows.nth(3)).toContainText('Market day')
     await expect(rows.nth(3)).toContainText('In 4 days · 8:00 – 20:00')
+    await expect(rows.nth(4)).toContainText('Delivery day')
+    await expect(rows.nth(4)).toContainText('In 6 days · All day')
+    await expect(rows.nth(4)).toContainText('×2 tips')
     // seen: nothing waits (and it is kept in the save)
     expect(await game.page.evaluate(() => (window as any).__home.events.record().seen)).toEqual(['harvest@2026-11-18'])
     await closeNews(game)
     await expect(game.page.locator('.top-menu-btn .top-badge')).toHaveCount(0)
 
-    // a quiet Tuesday: nothing on, the next named
+    // a quiet hour (Friday morning, before the rush): nothing on, the next named
+    await setDate(game, 20, 9)
+    await game.page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'news' }))
+    await panelIs(game, 'news')
+    await expect(card.locator('.nw-quiet')).toContainText('A quiet day on the farm. Next: Machine rush, today.')
+    await expect(card.locator('.nw-soon .nw-row')).toHaveCount(6)
+    await closeNews(game)
+
+    // Tuesday: delivery day is on, told as the other rows are
     await setDate(game, 17, 9)
     await game.page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'news' }))
     await panelIs(game, 'news')
-    await expect(card.locator('.nw-quiet')).toContainText('A quiet day on the farm. Next: Harvest festival, tomorrow.')
-    await expect(card.locator('.nw-soon .nw-row')).toHaveCount(5)
+    await expect(card.locator('.nw-now .nw-story')).toContainText('Delivery day')
+    await expect(card.locator('.nw-now .nw-story')).toContainText('A special order’s tip is paid twice over.')
+    await expect(card.locator('.nw-now .nw-story')).toContainText('×2 tips')
     await closeNews(game)
   })
 

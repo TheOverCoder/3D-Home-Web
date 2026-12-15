@@ -24,6 +24,7 @@ const rowWords = (e: EventDef) =>
     .map(([, short]) => short)
     .join(' ')} · ${e.from === 0 && e.to === 24 ? 'All day' : `${hourWords(e.from)} – ${hourWords(e.to)}`} · ×${e.times}`
 
+/** The whole hours from one to another, for a list to choose from (written short there: 24:00 is midnight). */
 const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k)
 
 /** One event: its switch, its days, its hours, its strength, and the way back to the game's own. */
@@ -69,7 +70,7 @@ function EventCard({ id, onChange }: { id: EventId; onChange: () => void }) {
           <select value={e.from} aria-label={`${e.name}: from`} onChange={(ev) => change({ from: Number(ev.target.value), to: Math.max(e.to, Number(ev.target.value) + 1) })}>
             {hours(0, 23).map((h) => (
               <option key={h} value={h}>
-                {hourWords(h)}
+                {h}:00
               </option>
             ))}
           </select>
@@ -79,7 +80,7 @@ function EventCard({ id, onChange }: { id: EventId; onChange: () => void }) {
           <select value={e.to} aria-label={`${e.name}: to`} onChange={(ev) => change({ to: Number(ev.target.value) })}>
             {hours(e.from + 1, 24).map((h) => (
               <option key={h} value={h}>
-                {hourWords(h)}
+                {h}:00
               </option>
             ))}
           </select>

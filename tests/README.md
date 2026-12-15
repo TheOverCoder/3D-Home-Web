@@ -65,11 +65,11 @@ If something is already serving the build on port 4185 it is reused (outside CI)
 (1-5 fps), so timeouts are generous; the whole run takes roughly 45 minutes (`05` alone: its three walks 10-20, ten times
 the farm as long again). One worker, one browser: don't parallelise.
 
-Thirteen tests start a page of their own (fresh boots on High and Medium, the lost context, the phone, the loader and its
+Fourteen tests start a page of their own (fresh boots on High and Medium, the lost context, the phone, the loader and its
 second visit, the graphics lost while starting, ten times the farm in `05`, the measuring tool, the phone walking to a
 compass mark in `19`, the farm opened again an hour later in `20`, the phone with a level claimed and opened again in
-`22`, the farm closed an hour with the shop stocked in `23`, the daily gift's days in `35`) and take most of that time;
-they are tagged `@boot`.
+`22`, the farm closed an hour with the shop stocked in `23`, the daily gift's days in `35`, the week as the admin
+dashboard set it and reset it in `47`) and take most of that time; they are tagged `@boot`.
 While iterating, `npm run test:e2e:quick` runs everything else (about 20 minutes).
 
 Eleven tests are tagged `@full` as well: stable ones that boot a page of their own (High and Medium in `06`, the lost

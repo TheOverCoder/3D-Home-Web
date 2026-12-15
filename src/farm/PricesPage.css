@@ -14,7 +14,7 @@
 .pp-row { display: grid; grid-template-columns: 1fr 6.5rem 2.75rem; align-items: center; gap: 0.5rem; padding: 0.375rem 0; border-top: 0.0625rem solid var(--edge-soft); }
 .pp-row:first-child { border-top: 0; }
 .pp-name { display: grid; font-weight: 700; }
-.pp-name small { font-size: 0.8125rem; font-weight: 700; color: var(--amber-ink); }
+.pp-name small { font-size: 0.9375rem; font-weight: 700; color: var(--amber-ink); }
 .pp-value { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0 0.625rem; border: 0.125rem solid var(--edge-soft); border-radius: 0.75rem; background: #fff; color: var(--ink); font: 800 1.0625rem var(--font-text); font-variant-numeric: tabular-nums; text-align: end; }
 .pp-row.changed .pp-value { border-color: var(--sun-lip); background: #fff6db; }
 .pp-value:focus-visible, .pp-search:focus-visible, .pp-paste textarea:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.125rem; }
