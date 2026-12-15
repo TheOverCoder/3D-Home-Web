@@ -2,7 +2,7 @@
 // the game (the price book, ./priceBook.ts) by its group, to set on this device and try in play — the farm puts them in
 // as it starts. What was changed is copied as text (to send, so it becomes the game's own in the tables) or pasted
 // back. Loaded only when asked for (main.tsx), in the dev-pages chunk the loader never downloads (vite.config.ts).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { allPrices, applyDevicePrices, applyPrices, GROUP_NAMES, keepDevicePrices, priceOverrides, resetPrices, setPrice, type PriceRow } from './priceBook'
 import './PricesPage.css'
 
@@ -15,6 +15,11 @@ function Row({ row, onChange }: { row: PriceRow; onChange: () => void }) {
   const now = row.get()
   const [text, setText] = useState(String(now))
   const changed = now !== row.base
+  // a price another row moved (a made good follows its ingredients and its stage's raise: src/farm/economy.ts) shows
+  // as it is now — never under the fingers that are typing it
+  useEffect(() => {
+    if (document.activeElement?.id !== `pp-${row.key}`) setText(String(now))
+  }, [now, row.key])
   const put = (value: string) => {
     setText(value)
     const n = Number(value)

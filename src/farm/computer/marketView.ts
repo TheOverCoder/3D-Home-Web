@@ -156,7 +156,7 @@ export interface MarketView {
   index: IndexView
 }
 
-const BOOSTS: readonly Boost[] = ['draw', 'gifts', 'buyers', 'crops', 'machines']
+const BOOSTS: readonly Boost[] = ['draw', 'gifts', 'buyers', 'crops', 'machines', 'tips']
 const noMood = () => 1
 
 /** The mood of a good on a day (a material's: never moved). */

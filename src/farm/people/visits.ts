@@ -2,6 +2,7 @@ import { personById, type NeighbourId } from '../../data/people'
 import { BUYER_OFFERS, PEOPLE_ODDS, produceById, type Keeper, type ProduceId } from '../data'
 import { isOpen } from '../day'
 import { offerFactor } from '../prices'
+import { drawWanted } from '../economy'
 
 // The neighbours at the gate (update-v1/missions/03-characters-story.md, change 4): now and then a neighbour met takes a
 // stranger's turn in the line — the line comes no faster — looking the same and wearing the same every time, asking
@@ -32,7 +33,8 @@ export function neighbourAsk(who: NeighbourId, known: readonly ProduceId[], inv:
   const stocked = likes.filter((g) => (inv[g] ?? 0) > 0)
   const made = likes.filter((g) => known.includes(g))
   const pool = stocked.length ? stocked : made.length ? made : [likes[0]]
-  const want = pool[Math.min(pool.length - 1, Math.floor(roll() * pool.length))]
+  // (by how wanted each is, as a stranger's ask: src/farm/economy.ts — a deep good is a rarer ask)
+  const want = pool[drawWanted(pool, roll())]
   const most = produceById(want).maxAsk
   const have = inv[want] ?? 0
   const qty = have > 0 ? Math.round(have * (0.45 + roll() * 0.7)) : Math.round(Math.min(2, most) + roll() * (most - Math.min(2, most)))

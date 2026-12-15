@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SELLABLE } from '../data'
-import { EVENT_IDS, freshEvents } from '../events'
+import { EVENTS, EVENT_IDS, freshEvents } from '../events'
+import { DRIVE_OPENS } from '../special'
 import { seasonView } from '../season'
 import { backWords, luckyOdds, newsView } from './view'
 
@@ -22,6 +23,16 @@ describe('kind words', () => {
     const v = newsView(at(18, 13), freshEvents(), [])
     expect(v.now).toHaveLength(1)
     expect(v.now[0]).toMatchObject({ id: 'harvest', until: 'Until midnight', back: 'Back next Wednesday' })
+  })
+
+  it('delivery day tells a farm under special orders’ level when they open, and a farm that has them only the day', () => {
+    // Tuesday 17 November
+    const day = (level?: number) => newsView(at(17, 12), freshEvents(), [], [], null, level).now.find((e) => e.id === 'delivery')!.say
+    expect(day(DRIVE_OPENS.special - 1)).toBe(`${EVENTS.delivery.say} Special orders open at level ${DRIVE_OPENS.special}.`)
+    expect(day(DRIVE_OPENS.special)).toBe(EVENTS.delivery.say)
+    expect(day()).toBe(EVENTS.delivery.say)
+    // no other day's words change with the level
+    for (const e of newsView(at(18, 12), freshEvents(), [], [], null, 1).now) expect(e.say).toBe(EVENTS[e.id].say)
   })
 
   it('no word of loss or hurry anywhere in a week’s news', () => {

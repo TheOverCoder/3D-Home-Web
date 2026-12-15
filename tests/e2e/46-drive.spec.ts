@@ -264,7 +264,7 @@ test.describe('driving', () => {
     expect(order.coins).toBe(base * SPECIAL.pay)
     const tip = tipFor(base, 0, 2)
     expect(tip).toBe(2 * tipFor(base, 0))
-    await expect(plank.locator('.ob-tip')).toHaveText(new RegExp(`^Tip up to\\s*${coinSum(tip)}$`))
+    await expect(plank.locator('.ob-tip')).toHaveText(new RegExp(`^×2 tip up to\\s*${coinSum(tip)}$`))
     await plank.getByRole('button', { name: /^Put in/ }).click()
     const drive = plank.getByRole('button', { name: /^Drive this order yourself/ })
     await expect(drive).toBeVisible({ timeout: 30_000 })

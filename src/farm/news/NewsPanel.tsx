@@ -5,6 +5,7 @@ import { haptic } from '../../lib/device'
 import { useHome } from '../../store'
 import { EVENTS, speedAt, type Boost } from '../events'
 import { charmNow, quietCharm, drawLucky, eventTime, eventsNow, farm, luckyPool, newsBadge, roadNow, sawNews, seasonNews, setEventClock, tellCharm, useFarm } from '../state'
+import { levelOf } from '../xp'
 import { NewsCard } from './NewsCard'
 import { newsView } from './view'
 
@@ -26,7 +27,7 @@ export function NewsPanel() {
     const t = window.setInterval(again, 30_000)
     return () => window.clearInterval(t)
   }, [])
-  const v = newsView(eventTime(), farm.events, luckyPool(), seenBefore, seasonNews())
+  const v = newsView(eventTime(), farm.events, luckyPool(), seenBefore, seasonNews(), levelOf(farm.xp.points))
   return (
     <NewsCard
       v={v}

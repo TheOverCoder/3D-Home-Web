@@ -3,6 +3,7 @@ import type { Chance } from '../daily'
 import type { ProduceId } from '../data'
 import { EVENTS, LUCKY_GOODS, activeAt, canDraw, drawPool, luckyGoods, occurrenceOn, upcoming, type EventId, type EventsRecord, type Occurrence } from '../events'
 import { eventLook, type SeasonId, type SeasonView } from '../season'
+import { DRIVE_OPENS } from '../special'
 import { dayWords, hourWords, hoursOf } from '../week'
 
 // What the farm news shows (./NewsCard.tsx draws it; ../NewsPanel.tsx makes it from the farm, the lab's board from
@@ -93,12 +94,18 @@ export function luckyOdds(pool: readonly ProduceId[]): Chance[] {
   ]
 }
 
+/** An event about something a level opens: a farm under that level is told so beside it, or the day's news would speak
+ *  of what it has never seen (delivery day's special orders). */
+const OPENS: Partial<Record<EventId, { level: number; what: string }>> = { delivery: { level: DRIVE_OPENS.special, what: 'Special orders' } }
+
 /** An event as the news tells it: under the season's own name and picture while the farm's year plays (mission 10 c7:
  *  the harvest festival is the Blossom festival in spring), else its own. */
-const itemIn = (o: Occurrence, season: SeasonId | null): NewsItem => {
+const itemIn = (o: Occurrence, season: SeasonId | null, level: number): NewsItem => {
   const e = EVENTS[o.id]
+  const opens = OPENS[o.id]
+  const say = opens && level < opens.level ? `${e.say} ${opens.what} open at level ${opens.level}.` : e.say
   const look = season ? eventLook(o.id, season) : { name: e.name, pic: e.art }
-  return { id: o.id, key: o.key, name: look.name, say: e.say, chip: e.chip, art: look.pic as NewsItem['art'], hours: hoursOf(o.id) }
+  return { id: o.id, key: o.key, name: look.name, say, chip: e.chip, art: look.pic as NewsItem['art'], hours: hoursOf(o.id) }
 }
 
 /** The masthead's date of a moment. */
@@ -109,11 +116,12 @@ export function dateWords(ms: number): string {
 
 /**
  * The news at `ms` (null: the events are off — nothing on, nothing coming) for a farm's record; `pool` the goods a draw
- * picks from, `seenBefore` the events it had shown when it opened (what is new is told as new while it is open).
+ * picks from, `seenBefore` the events it had shown when it opened (what is new is told as new while it is open),
+ * `level` the farm's (an event about what a later level opens says which).
  */
-export function newsView(ms: number | null, rec: EventsRecord, pool: ProduceId[], seenBefore: readonly string[] = rec.seen, season: SeasonView | null = null): NewsView {
+export function newsView(ms: number | null, rec: EventsRecord, pool: ProduceId[], seenBefore: readonly string[] = rec.seen, season: SeasonView | null = null, level = Infinity): NewsView {
   if (ms === null) return { on: false, date: dateWords(Date.now()), now: [], soon: [], lucky: null, season }
-  const item = (o: Occurrence) => itemIn(o, season?.id ?? null)
+  const item = (o: Occurrence) => itemIn(o, season?.id ?? null, level)
   const on = activeAt(ms)
   const now = on
     .map((o): NowItem => ({

@@ -7,7 +7,7 @@ import { art } from '../../ui/art'
 import { Check, Medal as MedalGlyph } from '../../ui/glyphs'
 import { LADDERS, tractorKnocks, type ProduceId } from '../data'
 import type { Prize } from '../prize'
-import { MEDAL_NAMES, RACE, SPECIAL, backWords, medalCoins, medalTime, raceClock, type Medal } from '../special'
+import { MEDAL_NAMES, RACE, SPECIAL, backWords, medalCoins, medalTime, raceClock, tipWords, type Medal } from '../special'
 import { farm, ladderLevel, raceNow, specialNow, useFarm, type DriveResult } from '../state'
 import { clock } from '../../lib/time'
 import { levelOf } from '../xp'
@@ -84,7 +84,7 @@ export function DriveCard({ what }: { what: 'race' | 'delivery' }) {
       </Shell>
     )
   }
-  const { order, tip } = specialNow()
+  const { order, tip, tips } = specialNow()
   const knocks = tractorKnocks(ladderLevel('tractor-strength'))
   return (
     <Shell
@@ -97,7 +97,7 @@ export function DriveCard({ what }: { what: 'race' | 'delivery' }) {
               <Coins n={order.coins} />
             </span>
             <span className="tag" title={`The faster the drive, the bigger the tip: all of it in ${clock(SPECIAL.fast)} or less`}>
-              Tip up to <Coins n={tip} />
+              {tipWords(tips)} <Coins n={tip} />
             </span>
           </>
         ) : (

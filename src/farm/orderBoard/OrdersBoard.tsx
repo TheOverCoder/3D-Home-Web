@@ -19,6 +19,7 @@ import { Coins } from '../../ui/Shell'
 import type { OfficeUpgradeId, ProduceId } from '../data'
 import { iconUrl } from '../icons'
 import { cratesFor, isComplete, type Order } from '../orders'
+import { tipWords } from '../special'
 import { SPECIAL_KEY, canPut, clock, goingIn, nameOf, requestKey, requestOf, type OfficeRow, type OrdersActions, type OrdersView } from './view'
 import { LockTag } from '../../ui/LockTag'
 import { personById } from '../../data/people'
@@ -292,7 +293,7 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onPut={put}
                     onSend={(k) => act.send(k)}
                     onDecline={(k) => act.decline(k)}
-                    special={{ tip: special.tip, out: special.drive === 'tractor' }}
+                    special={{ tip: special.tip, tips: special.tips, out: special.drive === 'tractor' }}
                   />
                 )}
                 {v.slots.map((slot, k) =>
@@ -400,7 +401,7 @@ function Plank({
 }: {
   ref?: Ref<HTMLElement>
   /** the special order's plank: the most its tip can be, and whether the tractor is out (it cannot be driven yet) */
-  special?: { tip: number; out: boolean }
+  special?: { tip: number; tips: number; out: boolean }
   o: Order
   /** what the next Put in would move (or, while it flies in, what is flying), good by good */
   soon: Map<ProduceId, number>
@@ -451,7 +452,7 @@ function Plank({
           <img className="art ob-special-pic" src={art('tractor')} alt="" />
           <b>Special order</b>
           <span className="tag ob-tip" title="The faster you drive it, the bigger the tip">
-            Tip up to <Coins n={special.tip} />
+            {tipWords(special.tips)} <Coins n={special.tip} />
           </span>
         </div>
       )}

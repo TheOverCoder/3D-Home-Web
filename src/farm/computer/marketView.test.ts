@@ -42,7 +42,7 @@ describe("a new farm's market, with the events off", () => {
   it('prices every good at its fair price, with nothing to say why and nowhere it is heading', () => {
     expect(v.goods.map((g) => g.id)).toEqual(PRODUCE.map((p) => p.id))
     expect(v.events).toEqual([])
-    expect(Object.values(v.speeds)).toEqual([1, 1, 1, 1, 1])
+    expect(Object.values(v.speeds)).toEqual([1, 1, 1, 1, 1, 1])
     for (const id of SELLABLE) {
       const g = good(v, id)
       const fair = produceById(id).price

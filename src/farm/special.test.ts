@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LADDERS, GARAGE_LADDERS, TRACTOR_DRIVE, tractorKnocks, tractorTop } from './data'
-import { DRIVE_OPENS, MEDAL_NAMES, RACE, SPECIAL, backWords, knocksWords, medalCoins, medalFor, medalTime, raceClock, tipFor } from './special'
+import { DRIVE_OPENS, MEDAL_NAMES, RACE, SPECIAL, backWords, knocksWords, medalCoins, medalFor, medalTime, raceClock, tipFor, tipWords } from './special'
 import { sized } from './prize'
 
 // Driving's numbers (src/farm/special.ts; the tractor's own in src/farm/data.ts): the tip a special order's drive
@@ -11,6 +11,13 @@ describe('a special order', () => {
     expect(SPECIAL.pay).toBe(3)
     expect(SPECIAL.every).toBe(1200)
     expect(DRIVE_OPENS.special).toBeGreaterThan(DRIVE_OPENS.track)
+  })
+
+  it('says a tip paid twice over as one: the plank and the card would else show a doubled sum as any other', () => {
+    expect(tipWords()).toBe('Tip up to')
+    expect(tipWords(1)).toBe('Tip up to')
+    expect(tipWords(2)).toBe('×2 tip up to')
+    expect(tipWords(2.5)).toBe('×2.5 tip up to')
   })
 
   it('tips the whole of an order’s pay for a fast drive, nothing for a slow one, and evenly less between', () => {

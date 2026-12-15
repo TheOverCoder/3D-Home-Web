@@ -9,15 +9,13 @@ import { Check, Clock, NavigationArrow } from '../ui/glyphs'
 import { AGENT, talk } from '../talk/speech'
 import { KeepTag } from './ContractorPanel'
 import { ESTATE } from './data'
+import { CAR_ID } from './goals'
 import { clockOf, hoursText, opensAt } from './day'
 import { agentHere, buyApartment, estateOpen, farm, useFarm } from './state'
 
 // The estate office's panels (src/farm/Estate.tsx opens them): the agent's — the house for sale, its picture and its
 // price, whose price opens the card; once it is yours, that it is, and the way to the car — and the card that asks
 // before the house is bought (Cancel, and Buy with its price, armed after a moment).
-
-/** The car on the farm's interactable (src/farm/car/Car.tsx): where "Go to the car" walks you. */
-const CAR_ID = 'car-farm'
 
 /** The office's hours, as a chip. */
 const HoursTag = () => (

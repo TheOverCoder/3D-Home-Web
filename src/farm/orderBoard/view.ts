@@ -27,13 +27,18 @@ export interface OrdersView {
 /** The special order's plank: not open yet (the level it opens at), waiting for the next (the seconds left, of how
  *  many), or an order — with the most its tip can be, and what its button does: `fill` (goods still to put in), `go`
  *  (full, and the tractor at home: Drive) or `tractor` (full, but the tractor is out with the crates). */
-export type SpecialPlank = { kind: 'locked'; level: number } | { kind: 'wait'; left: number; every: number } | { kind: 'order'; order: Order; tip: number; drive: 'fill' | 'go' | 'tractor' }
+export type SpecialPlank =
+  { kind: 'locked'; level: number } | { kind: 'wait'; left: number; every: number } | { kind: 'order'; order: Order; tip: number; tips: number; drive: 'fill' | 'go' | 'tractor' }
 
 /** The special order's plank from how it stands on the farm (the game's `specialNow`) and the level it opens at. */
-export function specialPlank(now: { open: boolean; order: Order | null; next: number; tip: number; drive: 'go' | 'fill' | 'tractor' | null }, level: number, every: number): SpecialPlank {
+export function specialPlank(
+  now: { open: boolean; order: Order | null; next: number; tip: number; tips?: number; drive: 'go' | 'fill' | 'tractor' | null },
+  level: number,
+  every: number,
+): SpecialPlank {
   if (!now.open) return { kind: 'locked', level }
   if (!now.order) return { kind: 'wait', left: now.next, every }
-  return { kind: 'order', order: { ...now.order, lines: now.order.lines.map((l) => ({ ...l })) }, tip: now.tip, drive: now.drive ?? 'fill' }
+  return { kind: 'order', order: { ...now.order, lines: now.order.lines.map((l) => ({ ...l })) }, tip: now.tip, tips: now.tips ?? 1, drive: now.drive ?? 'fill' }
 }
 
 /** The key the special order goes by in the presses (`OrdersActions`): Put in fills it, Send drives it, × declines. */

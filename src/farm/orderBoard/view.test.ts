@@ -154,7 +154,7 @@ describe("the special order's plank", () => {
 
   it('an order: its tip, and what its button does — fill, drive, or wait for the tractor', () => {
     const half = order(['lettuce', 2, 1])
-    expect(specialPlank({ ...now, order: half, tip: 10, drive: 'fill' }, 8, 1200)).toEqual({ kind: 'order', order: half, tip: 10, drive: 'fill' })
+    expect(specialPlank({ ...now, order: half, tip: 10, drive: 'fill' }, 8, 1200)).toEqual({ kind: 'order', order: half, tip: 10, tips: 1, drive: 'fill' })
     expect(specialPlank({ ...now, order: full, tip: 10, drive: 'go' }, 8, 1200)).toMatchObject({ drive: 'go' })
     expect(specialPlank({ ...now, order: full, tip: 10, drive: 'tractor' }, 8, 1200)).toMatchObject({ drive: 'tractor' })
   })

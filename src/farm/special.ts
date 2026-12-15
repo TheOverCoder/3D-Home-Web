@@ -27,6 +27,10 @@ export function tipFor(base: number, seconds: number, times = 1): number {
   return Math.round(Math.max(0, base) * SPECIAL.tip * share * Math.max(1, times))
 }
 
+/** The words before the most a tip can be, on the board's plank and the drive's card: on delivery day (an order whose
+ *  tip is paid `times` over) they say so, or a doubled tip would look like any other. */
+export const tipWords = (times = 1) => (times > 1 ? `×${times} tip up to` : 'Tip up to')
+
 // ───────────────────────────── the race ─────────────────────────────
 
 export type Medal = 0 | 1 | 2 | 3
