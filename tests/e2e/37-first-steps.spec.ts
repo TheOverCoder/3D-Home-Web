@@ -15,6 +15,9 @@ async function newFarm(page: Page) {
   await page.evaluate(() => {
     const f = (window as any).__home.farm
     f.reset()
+    // no surprise on the farm's dice: one found at the harvest (one in twenty) brings the barn's chip in and moves the
+    // bubble under the toast this spec measures (ISSUES.md W4 was this)
+    f.setRandom(() => 0.5)
     f.unlocks.all(false)
     f.steps.quiet(false)
     f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
@@ -370,7 +373,11 @@ test.describe("a new farm's first steps", () => {
 
   test("afterwards: today's farm, the steps quiet", async ({ game }) => {
     await game.ready('farm')
-    await game.page.evaluate(() => (window as any).__home.farm.reset())
+    await game.page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.setRandom(null)
+      f.reset()
+    })
     await game.ready()
   })
 })

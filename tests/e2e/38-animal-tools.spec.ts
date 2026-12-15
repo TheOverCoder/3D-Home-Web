@@ -21,6 +21,9 @@ async function newFarm(game: Game, hens: number, coins = 5000) {
       const f = (window as any).__home.farm
       ;(window as any).__home.useHome.getState().closePanel()
       f.reset()
+      // no surprise on the farm's dice: one found with an egg (one in twenty) is one more thing in the barn than the
+      // counts below expect
+      f.setRandom(() => 0.5)
       f.state.coins = 100_000
       while (f.state.producers.hens.animals < hens && f.buy('hen'));
       f.state.coins = coins
@@ -295,5 +298,10 @@ test.describe('the animals’ tools', () => {
     }
     expect(errors, errors.join('\n')).toEqual([])
     await context.close()
+  })
+
+  test("afterwards: the farm's own dice", async ({ game }) => {
+    await game.ready('farm')
+    await game.page.evaluate(() => (window as any).__home.farm.setRandom(null))
   })
 })

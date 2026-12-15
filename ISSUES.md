@@ -23,7 +23,6 @@
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W4 | בדיקת הצעדים הראשונים (37): הבועה זזה פיקסל אחד, פעם אחת בריצה ארוכה | כלום (רק בבדיקות) | לשים לב: ירוקה לבד |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -144,12 +143,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   run that failed.
 - If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
   still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
-
-### W4. 37-first-steps' bubble, a pixel, once
-
-- Seen once on 14.12 in a run of 59 tests: `37-first-steps` ("the bubble moved −1 px" at 300, 600 and 900 ms). It
-  passed alone with no change, and the change under test touched no interface file.
-- If it shows on CI: read which bubble and what stood over it (a toast was once 1 px under one), and give it an I.
 
 ### W6. More shoppers inside the market than its most, for half a second
 
@@ -288,6 +281,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- W4 and one more like it: 37-first-steps (the bubble moved under the toast) and 38-animal-tools (one thing more in
+  the barn) each failed when a surprise was found on the farm's dice, one run in twenty; both fell in one long run
+  on 15.12. They fix the dice now (`setRandom(() => 0.5)`, put back afterwards), as `.claude/rules/tests.md` asks.
 - `aea470e`..`46b26e9`, driving was never told: the race (level 5) and special orders (level 8) opened with no
   "Unlocked!" card, no word in *what is next* and none in the welcome back. They are `drive:` rows of `UNLOCKS` now,
   with two goals and the album's page of the race. Six cards wrapped to two rows on a 640 px phone held sideways: a
