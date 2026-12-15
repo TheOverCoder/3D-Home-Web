@@ -176,9 +176,10 @@ function shellWeight(): Plugin {
   }
 }
 
-/** The developer pages and tools (?gallery, ?furniture, ?items, ?prices, ?tune, ?console, ?debug&stress: the model gallery's
- *  chunk and the dev-* groups below): they load only when their flag is used, so the loader does not download them for
- *  every player and the service worker does not keep them (nor their stylesheets: the prices page has one). */
+/** The developer pages and tools (?gallery, ?furniture, ?items, ?admin and its ?prices, ?tune, ?console, ?debug&stress:
+ *  the model gallery's chunk and the dev-* groups below): they load only when their flag is used, so the loader does not
+ *  download them for every player and the service worker does not keep them (nor their stylesheets: the admin dashboard
+ *  has two). Of src/admin only source.ts is the game's: the settings document's door, read as the farm starts. */
 const devOnly = (fileName: string) => /(?:^|[\\/])(?:Gallery|dev-[a-z]+)-[\w-]{8}\.(?:js|css)$/.test(fileName)
 
 /** The farm's particle effects (three.quarks, the `effects` group below): the game imports them once it is playing, so
@@ -348,7 +349,12 @@ export default defineConfig({
             { name: 'dev-console', test: /node_modules[\\/]eruda[\\/]|src[\\/]debug[\\/]console\./, priority: 51, includeDependenciesRecursively: false },
             { name: 'dev-stress', test: /src[\\/]debug[\\/]Stress\./, priority: 51, includeDependenciesRecursively: false },
             { name: 'dev-tune', test: /node_modules[\\/]lil-gui[\\/]|src[\\/]debug[\\/]/, priority: 50, includeDependenciesRecursively: false },
-            { name: 'dev-pages', test: /src[\\/](home[\\/]FurnitureArtPage|models[\\/](ItemArtPage|itemArt)|farm[\\/]PricesPage)\./, priority: 50, includeDependenciesRecursively: false },
+            {
+              name: 'dev-pages',
+              test: /src[\\/](home[\\/]FurnitureArtPage|models[\\/](ItemArtPage|itemArt)|farm[\\/]PricesPage|admin[\\/](?!source\.)\w+)\./,
+              priority: 50,
+              includeDependenciesRecursively: false,
+            },
             // the particle engine and the effects made with it, imported once the game is playing (`later`)
             { name: 'effects', test: /node_modules[\\/](three\.quarks|quarks\.core)[\\/]|src[\\/]fx[\\/]quarks\./, priority: 45, includeDependenciesRecursively: false },
             { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]|vite[\\/]preload-helper/, priority: 40 },

@@ -72,8 +72,8 @@ paths:
   round the date is the loading bar bent into three strokes, at one even pace over the time this device's last loads
   took (`src/ui/loadPace.ts`, each step's time kept; `arcFrames`: the three strokes are one clock), its speed changed
   and never its run, on the compositor (so it keeps moving while the house is built); no number; each step's picture
-  ticked as it ends. Today's event comes from `src/farm/week.ts` (the week's rows, light: the page shell reads them; off
-  where the game is tested). The tips are slips of a pad on the browser's own scroller, torn off either way by a
+  ticked as it ends. Today's event comes from `src/farm/week.ts` (the week's rows, light: the page shell reads them, as
+  the admin dashboard changed them on this device; off where the game is tested). The tips are slips of a pad on the browser's own scroller, torn off either way by a
   scroll-driven animation (so a swipe answers while the page is held); a returning player's first slip says how long the
   farm was left (`lightSummary`'s `savedAt`).
 - Build a panel on the base: motion presets in `src/ui/motion.tsx` (`PRESS`, `SINK`, `SQUISH`, `TIP`, `POP`, `DID`,

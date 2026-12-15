@@ -49,7 +49,7 @@ describe('the calendar', () => {
     expect(ids(at(16, 8))).toEqual(['market'])
     expect(ids(at(16, 19, 59))).toEqual(['market'])
     expect(ids(at(16, 20))).toEqual([])
-    expect(ids(at(17, 12))).toEqual([]) // Tuesday: a quiet day
+    expect(ids(at(17, 12))).toEqual(['delivery']) // Tuesday: delivery day, all day
     expect(ids(at(18, 0))).toEqual(['harvest'])
     expect(ids(at(18, 23, 59))).toEqual(['harvest'])
     expect(ids(at(19, 9))).toEqual(['gifts'])
@@ -72,9 +72,11 @@ describe('the calendar', () => {
 
   it('coming soon: the next time of each event not on now, the soonest first, within the week', () => {
     const soon = upcoming(at(17, 12))
-    expect(soon.map((o) => o.id)).toEqual(['harvest', 'gifts', 'rush', 'lucky', 'market'])
+    // (Tuesday's delivery day is on: its next time is a week on, the last)
+    expect(soon.map((o) => o.id)).toEqual(['harvest', 'gifts', 'rush', 'lucky', 'market', 'delivery'])
     expect(soon[0].start).toBe(at(18, 0))
     expect(soon[4].start).toBe(at(22, 8))
+    expect(soon[5].start).toBe(at(24, 0))
     // on now: its next time is a later day's (Monday's market → Sunday's)
     const monday = upcoming(at(16, 10))
     expect(monday.find((o) => o.id === 'market')!.start).toBe(at(22, 8))
@@ -150,7 +152,7 @@ describe('what waits in the news', () => {
     expect(newsWaiting(rec, at(16, 10))).toBe(1)
     expect(newsWaiting({ ...rec, seen: markSeen(rec, at(16, 10)) }, at(16, 10))).toBe(0)
     // nothing on, nothing waits; off, nothing
-    expect(newsWaiting(freshEvents(), at(17, 10))).toBe(0)
+    expect(newsWaiting(freshEvents(), at(16, 7))).toBe(0)
     expect(newsWaiting(freshEvents(), null)).toBe(0)
   })
 

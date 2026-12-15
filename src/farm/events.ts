@@ -3,7 +3,8 @@
 // hours are rows of HOURS): its name, what it does, its picture, its days and hours, and what it changes. The farm asks
 // here what is on at a moment (`activeAt`), and each rule asks what that changes then: the lucky draw's two goods sell for
 // double wherever they are sold (src/farm/prices.ts), a buyer's or an order's gift comes twice, buyers come to the gate
-// twice as often, crops grow and machines work twice as fast. The one a player does is the lucky draw: one draw on its
+// twice as often, crops grow and machines work twice as fast, a special order's tip is paid twice over (delivery day:
+// src/farm/state/special.ts). The one a player does is the lucky draw: one draw on its
 // day, two goods on the farm's dice, kept in the save with the events the news has shown (`EventsRecord`). None gives XP.
 // Pure: src/farm/state.ts keeps the record, judges each moment (each step of a time away its own) and gives what it says.
 

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/farm/**/*"
+  - "src/admin/**/*"
   - "src/sim/**/*"
   - "vitest.sim.config.ts"
   - "src/lib/{saved,time,quiet,tier}.ts"
@@ -120,9 +121,17 @@ paths:
   the admin dashboard's door): a stable key, a group, a name, its start; `setPrice` changes it in its own table and in
   every table that copied it, `priceOverrides` / `applyPrices` keep and load what was changed. The prices stay in
   their tables (where the code reads them); a new table of prices is a group there (`priceBook.test.ts`, its name in
-  `GROUP_NAMES`). The prices page (`?prices`, `src/farm/PricesPage.tsx`, the dev-pages chunk: no player downloads it)
-  sets them on one device (`keepDevicePrices`), and the farm puts that device's in as it starts (`applyDevicePrices`),
-  to try in play; what was changed is copied as text, and becomes the game's own when it is written into the tables.
+  `GROUP_NAMES`). The admin dashboard's Prices (`?admin`, `src/admin/AdminPage.tsx`; `?prices` opens it there:
+  `src/farm/PricesPage.tsx`; the dev-pages chunk: no player downloads it) sets them on one device, to try in play;
+  what was changed is copied as text, and becomes the game's own when it is written into the tables.
+- Everything the dashboard sets is one settings document behind one door (`src/admin/source.ts`: `load`, `save`,
+  `forPlay`): a section by name holding only what differs from the game's own (`prices`, `events`), read safely
+  whoever hands it over (`readDoc`: a section the game does not know dropped, every number bounded) and kept by a
+  `Source` — today this device; a server's would be one more, put in with `setSource`, nothing else changing. The
+  farm's start and the loading screen put in `forPlay()`: the kept document in play, the empty one where the game is
+  tested (under Vitest; on a ?debug page unless `&settings=on`). A new setting is a section there with its own bounded
+  reader, its line where the game starts, and a tab of the dashboard (which works on the tables themselves,
+  `src/admin/desk.ts`, and keeps what differs). `47-admin` opens it on a phone: 44 px targets, words of 15 px.
 - A made good's price is the making formula's (`src/farm/economy.ts`), never set by hand: what goes into it at each
   thing's own price, what its time is worth (the job's law, `jobWorth`), raised by its stage's share (`STAGES`: a
   first making 0 %, a second 10, a third 20, a fourth 30). `stages(good)` counts the makings from the recipes alone:
@@ -151,8 +160,9 @@ paths:
 
 - An event is a row of `EVENTS` (like `HOURS`): its weekdays and whole hours by the device's own date and clock (local
   time), what it changes (`boost`) and by how much: Monday's and Sunday's market (buyers at the gate twice as often),
-  Wednesday's harvest festival (crops grow twice as fast), Thursday's gift day (a buyer's or an order's gift comes
-  twice), Friday evening's machine rush (jobs twice as fast), Saturday's lucky draw. The farm judges them at
+  Tuesday's delivery day (a special order's tip paid twice over), Wednesday's harvest festival (crops grow twice as
+  fast), Thursday's gift day (a buyer's or an order's gift comes twice), Friday evening's machine rush (every
+  machine's jobs twice as fast, the kitchen's stations too), Saturday's lucky draw. The farm judges them at
   `eventTime()` (`src/farm/state.ts`) and each rule asks `eventSpeed(boost)` where it already runs: no new state but the
   record. A time away (`goOn`) judges each 5 s step at its own time: an event counts only for the part it was on.
   Times shown (a bed's, a machine's) are real seconds: divided by the speed.
@@ -163,6 +173,10 @@ paths:
 - The save keeps `farm.events` (`sanitizeEvents`): the draw (its date and goods) and the events the news has shown (its
   badge on the corner menu: an event on and not shown, or the draw not made). A new kind is a row; its effect a
   `boost` asked where the rule runs.
+- A row can be changed within bounds (the dashboard's Events; `setEvent`, `applyEvents`, `eventChanges` in
+  `src/farm/week.ts`): turned off, its weekdays, its whole hours, its strength (1.5 to 5 in halves; the gifts whole).
+  Every reader asks `EVENTS` — the loading calendar, the news, each rule — so all follow the same rows, and a row's
+  `say` and `chip` are written from its strength: no words name a number of their own, nor a list of what it reaches.
 - The news is the corner menu's "Farm news" (`src/ui/HudMode.tsx`): `NewsCard` draws `newsView` (now, coming soon, the
   draw's reels), `NewsPanel` reads the farm. Events are off under Vitest and on a `?debug` page (unless `&events=on`)
   until a test sets a clock (`setEventClock`, `__home.events.set`); `ready()` and `bootApp` in `tests/e2e/helpers.ts`

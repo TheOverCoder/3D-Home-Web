@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SELLABLE } from '../data'
-import { freshEvents } from '../events'
+import { EVENT_IDS, freshEvents } from '../events'
 import { seasonView } from '../season'
 import { backWords, luckyOdds, newsView } from './view'
 
@@ -63,5 +64,12 @@ describe('the season in the news (mission 10 c7)', () => {
     }
     // with no season (quiet): every event its own name
     for (const e of newsView(at(18, 12), freshEvents(), []).soon) if (e.id === 'harvest') expect(e.name).not.toBe('Harvest fair')
+  })
+})
+
+describe('the news card', () => {
+  it('every event has its tone there: its chip, its calendar leaf and the glow round its picture are drawn in it', () => {
+    const css = readFileSync(new URL('./NewsCard.css', import.meta.url), 'utf8')
+    for (const id of EVENT_IDS) expect(css, id).toContain(`.news-card .${id} { --tone: `)
   })
 })

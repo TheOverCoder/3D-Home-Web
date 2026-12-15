@@ -6,6 +6,7 @@ import { ARRIVE } from '../../src/data/maps'
 import { BALES, GRID } from '../../src/drive/circuit'
 import { OFFICE_STAND, tractorKnocks } from '../../src/farm/data'
 import { RACE, SPECIAL, raceClock, tipFor } from '../../src/farm/special'
+import { coinSum } from '../../src/ui/coinSum'
 
 // Driving (src/drive): the track is a third map, where you sit in a vehicle from the moment it comes in until you
 // leave. The car's sheet drives you there for the race: a card with the medals, Start, the count, two laps against the
@@ -213,6 +214,19 @@ test.describe('driving', () => {
     await newToDriving(page)
     await noFilm(page)
     const order = await specialOrder(page)
+    // delivery day (the week's events: a Tuesday of the test's own): the order on the board takes the day's strength on
+    // the farm's next frame and keeps it once the day is over — the events off again, the plank, the run's chip and the
+    // pay below are all twice the tip ("a deal made is kept")
+    await page.evaluate(() => (window as any).__home.events.set(new Date(2026, 10, 17, 10).getTime()))
+    await page.waitForFunction(() => (window as any).__home.special.now().tips === 2, null, { timeout: 30_000 })
+    expect(
+      await page.evaluate(() => {
+        const h = (window as any).__home
+        h.events.set(null)
+        h.farm.tick(1)
+        return h.special.now().tips
+      }),
+    ).toBe(2)
 
     // the garage, at the tractor in its yard: a step of speed bought on its card (the rest of the ladder by the game's
     // own buy, to keep the drive short)
@@ -246,9 +260,11 @@ test.describe('driving', () => {
     await openBoard(page)
     const plank = page.locator('.farm-special')
     await expect(plank).toContainText('Special order')
-    await expect(plank).toContainText('Tip up to')
     const base = Math.round(order.coins / SPECIAL.pay)
     expect(order.coins).toBe(base * SPECIAL.pay)
+    const tip = tipFor(base, 0, 2)
+    expect(tip).toBe(2 * tipFor(base, 0))
+    await expect(plank.locator('.ob-tip')).toHaveText(new RegExp(`^Tip up to\\s*${coinSum(tip)}$`))
     await plank.getByRole('button', { name: /^Put in/ }).click()
     const drive = plank.getByRole('button', { name: /^Drive this order yourself/ })
     await expect(drive).toBeVisible({ timeout: 30_000 })
@@ -263,7 +279,7 @@ test.describe('driving', () => {
     await startDriven(page)
     const chip = page.locator('.run-chip')
     await expect(chip.locator('.run-clock')).toHaveText(/^\d:\d\d$/)
-    await expect(chip.locator('.run-tip')).toHaveText(`+${tipFor(base, 0)}`)
+    await expect(chip.locator('.run-tip')).toHaveText(`+${coinSum(tip)}`)
     await expect(chip.locator('.run-knocks')).toHaveText(String(tractorKnocks(0)))
     await expect(chip.getByRole('button')).toHaveCount(0)
     await panelIs(page, 'drive-result', 240_000)
@@ -276,8 +292,8 @@ test.describe('driving', () => {
     // the garage's fastest tractor, round the bales with no knock, earns the whole tip
     expect(done.result.knocks).toBe(0)
     expect(done.result.seconds).toBeLessThan(SPECIAL.fast)
-    expect(done.result.tip).toBe(tipFor(base, done.result.seconds))
-    expect(done.result.tip).toBe(tipFor(base, 0))
+    expect(done.result.tip).toBe(tipFor(base, done.result.seconds, 2))
+    expect(done.result.tip).toBe(tip)
     expect(done.result.coins).toBe(order.coins)
     expect(done.coins).toBeGreaterThanOrEqual(100 + order.coins + done.result.tip)
     expect(done.special).toEqual({ order: null, sent: 1 })

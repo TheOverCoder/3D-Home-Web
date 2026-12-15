@@ -31,7 +31,10 @@ paths:
 - Special orders and the race are numbers in `src/farm/special.ts` (`SPECIAL`, `RACE`, `DRIVE_OPENS`: plain constants
   with `LockTag`, not `UNLOCKS` rows) and actions in `src/farm/state/special.ts`. An order is filled on the board (its
   plank, `SPECIAL_KEY`) and driven by you: three times an order's pay and a tip by the time, building materials by the
-  knocks; lost, its goods go back past full and nothing is paid. Quiet where the game is tested (`quietSpecial`,
+  knocks; lost, its goods go back past full and nothing is paid. The tip is one sum, `specialTip(seconds)`: the plank,
+  the card, the run's chip and `deliverSpecial` all read it. Delivery day (the week's event, `tips`) is fixed on the
+  order, not in the drive: `farm.special.tips` is raised while the order waits on such a day and never lowered (a deal
+  made is kept), so a time away or a run across midnight pays what was shown. Quiet where the game is tested (`quietSpecial`,
   `&special=on`, `__home.special`). The simulated player does not drive.
 - The garage is two rows of `LADDERS` (`GARAGE_LADDERS`), a press on the tractor in its yard and a panel: no model.
 - The physics world keeps `WORLD_ANCHORS` (`src/data/maps.ts`): without them Rapier 0.19.2 stops for good when a map

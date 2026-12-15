@@ -1,7 +1,8 @@
 import { m } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { flushSync } from 'react-dom'
-import { EVENTS, dayNote } from '../farm/week'
+import { forPlay } from '../admin/source'
+import { EVENTS, applyEvents, dayNote } from '../farm/week'
 import { secondsLeft, useLoader } from '../lib/loader'
 import { onHere } from '../lib/quiet'
 import { useHome } from '../store'
@@ -305,6 +306,10 @@ export function slipsFor(away: number | null): Slip[] {
   if (away === null || away < AWAY_SAID_MS) return tips
   return [{ key: 'back', tone: 'leaf', pic: art('sunrise'), count: `Away ${awayWords(away)}`, title: 'Welcome back!', text: 'Your farm kept going while you were away.' }, ...tips]
 }
+
+// the week as this device has it (the admin dashboard's settings document, src/admin/source.ts: an event turned off or
+// changed), before the calendar's page tells of today — the farm puts the same document in as it starts
+applyEvents(forPlay().events)
 
 /** The loading screen. `away`: how long the farm about to open was left (ms), for a returning player. */
 export function Loading({ v, away = null }: { v: LoadView; away?: number | null }) {

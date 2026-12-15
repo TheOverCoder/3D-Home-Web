@@ -4,8 +4,10 @@ import { BEDS, LADDERS, SELLABLE, XP_FOR, cropById, storeOf } from './data'
 import { RACE, SPECIAL, tipFor } from './special'
 import { sized } from './prize'
 import { levelOf, xpAt } from './xp'
+import { EVENTS, TIMES_MOST, resetEvents, setEvent } from './week'
 import {
   buyLadder,
+  cameBack,
   capacity,
   declineSpecial,
   deliverSpecial,
@@ -24,9 +26,11 @@ import {
   raceNow,
   resetFarm,
   setCalendarStep,
+  setEventClock,
   setRandom,
   specialNow,
   specialOpen,
+  specialTip,
   tractorHome,
   unlockAll,
 } from './state'
@@ -67,6 +71,8 @@ beforeEach(() => {
 afterEach(() => {
   setRandom(null)
   setCalendarStep(null)
+  setEventClock(null)
+  resetEvents()
   unlockAll(true)
   quietSpecial(true)
 })
@@ -76,7 +82,7 @@ describe('the special order’s clock', () => {
     atLevel(7)
     expect(specialOpen()).toBe(false)
     grow(5 * SPECIAL.every)
-    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0 })
+    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0, tips: 1 })
     expect(ladderOpen('tractor-speed')).toBe(false)
     atLevel(8)
     expect(specialOpen()).toBe(true)
@@ -87,7 +93,7 @@ describe('the special order’s clock', () => {
     atLevel(8)
     quietSpecial(true)
     grow(3 * SPECIAL.every)
-    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0 })
+    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0, tips: 1 })
     quietSpecial(false)
     grow(SPECIAL.every)
     expect(farm.special.order).not.toBeNull()
@@ -175,6 +181,134 @@ describe('filling a special order', () => {
     expect(farm.inv[l.good]).toBe(had + l.want)
     expect(farm.special.order).toBeNull()
     expect(declineSpecial()).toBe(false)
+  })
+})
+
+// Delivery day (the week's events, Tuesday: src/farm/week.ts): a special order's tip is paid twice over. The strength is
+// fixed on the order (`farm.special.tips`), raised while it waits on such a day and kept: every place that shows the
+// tip reads the one sum the delivery pays (`specialTip`). The week of 16 November 2026: Monday 16, Tuesday 17.
+describe('delivery day: a special order’s tip is paid twice over', () => {
+  const at = (day: number, hour: number, minute = 0, second = 0) => new Date(2026, 10, day, hour, minute, second).getTime()
+  const base = () => farm.special.order!.coins / SPECIAL.pay
+
+  it('an order that comes on delivery day shows a doubled tip, and is paid it', () => {
+    setEventClock(at(17, 10))
+    const o = filled()
+    expect(farm.special.tips).toBe(2)
+    expect(specialNow()).toMatchObject({ tips: 2, tip: 2 * tipFor(base(), 0) })
+    expect(specialTip(0)).toBe(specialNow().tip)
+    // the run's chip, half way down the fall: the same sum the delivery pays for that time
+    const half = (SPECIAL.fast + SPECIAL.slow) / 2
+    const shown = specialTip(half)
+    expect(shown).toBe(tipFor(base(), half, 2))
+    const coins = farm.coins
+    const paid = deliverSpecial(half, 0)!
+    expect(paid.tip).toBe(shown)
+    expect(farm.coins).toBe(coins + o.coins + shown)
+    // delivered: the next order starts again from what its own day is worth
+    expect(farm.special.tips).toBe(1)
+    expect(specialTip(0)).toBe(0)
+    expect(farmProblems()).toEqual([])
+  })
+
+  it('on any other day, and with the events off, the tip is paid once', () => {
+    filled()
+    expect(farm.special.tips).toBe(1)
+    expect(specialNow().tip).toBe(tipFor(base(), 0))
+    setEventClock(at(18, 10))
+    grow(1)
+    expect(farm.special.tips).toBe(1)
+    const once = Math.round(base())
+    expect(deliverSpecial(0)!.tip).toBe(once)
+  })
+
+  it('an order that waited from the day before is raised as the day begins, on the farm’s next step', () => {
+    setEventClock(at(16, 23, 59))
+    filled()
+    expect(specialNow().tips).toBe(1)
+    const once = specialNow().tip
+    setEventClock(at(17, 0))
+    grow(0.016)
+    expect(specialNow()).toMatchObject({ tips: 2, tip: 2 * once })
+  })
+
+  it('a deal made is kept: raised on delivery day, a drive across midnight or the day after pays what was shown', () => {
+    setEventClock(at(17, 23, 59))
+    filled()
+    const shown = specialNow().tip
+    expect(shown).toBe(2 * tipFor(base(), 0))
+    // the run starts on Tuesday and ends on Wednesday
+    setEventClock(at(18, 0, 1))
+    grow(60)
+    expect(specialNow().tip).toBe(shown)
+    expect(specialTip(SPECIAL.fast)).toBe(shown)
+    expect(deliverSpecial(SPECIAL.fast, 0)!.tip).toBe(shown)
+  })
+
+  it('a time away judges each step at its own time: back after midnight, the order that waited is raised; and kept through one', () => {
+    setEventClock(at(16, 23, 0))
+    filled()
+    expect(farm.special.tips).toBe(1)
+    // back at 00:01 on Tuesday after two minutes away
+    setEventClock(at(17, 0, 1))
+    cameBack(120)
+    expect(farm.special.tips).toBe(2)
+    const shown = specialNow().tip
+    // away again, into Wednesday: still what was shown
+    setEventClock(at(18, 0, 1))
+    cameBack(120)
+    expect(specialNow()).toMatchObject({ tips: 2, tip: shown })
+    expect(deliverSpecial(0)!.tip).toBe(shown)
+  })
+
+  it('declined, or its load lost: a declined order takes its strength with it, a lost load keeps the order’s', () => {
+    setEventClock(at(17, 10))
+    filled()
+    expect(failSpecial()).toBeGreaterThan(0)
+    expect(farm.special.tips).toBe(2)
+    expect(declineSpecial()).toBe(true)
+    expect(farm.special).toMatchObject({ order: null, tips: 1 })
+    expect(farmProblems()).toEqual([])
+  })
+
+  it('follows the row: its strength changed, or the event turned off (the admin dashboard)', () => {
+    setEvent('delivery', { times: 3 })
+    setEventClock(at(17, 10))
+    filled()
+    expect(specialNow()).toMatchObject({ tips: 3, tip: 3 * tipFor(base(), 0) })
+    expect(declineSpecial()).toBe(true)
+    setEvent('delivery', { off: true })
+    grow(SPECIAL.every)
+    expect(farm.special.order).not.toBeNull()
+    expect(farm.special.tips).toBe(1)
+    expect(EVENTS.delivery.off).toBe(true)
+  })
+
+  it('is kept in the save with the order, within what an event can be worth', () => {
+    setEventClock(at(17, 10))
+    filled()
+    const shown = specialNow().tip
+    const save = savedNow()
+    expect(save.special).toMatchObject({ tips: 2 })
+    setEventClock(null)
+    startFrom({ ...save, time: Date.now() })
+    expect(specialNow()).toMatchObject({ tips: 2, tip: shown })
+    expect(farmProblems()).toEqual([])
+    // a save that says more than any event gives, less than once, or rubbish
+    for (const [tips, want] of [
+      [99, TIMES_MOST],
+      [0.2, 1],
+      [-3, 1],
+      ['double', 1],
+      [undefined, 1],
+    ] as const) {
+      startFrom({ ...save, time: Date.now(), special: { ...(save.special as object), tips } })
+      expect(farm.special.tips, String(tips)).toBe(want)
+      expect(farmProblems()).toEqual([])
+    }
+    // and none without an order
+    startFrom({ ...save, time: Date.now(), special: { next: 5, order: null, sent: 1, tips: 4 } })
+    expect(farm.special.tips).toBe(1)
   })
 })
 
@@ -351,11 +485,11 @@ describe('driving in a save', () => {
     delete save.special
     delete save.race
     startFrom({ ...save, time: Date.now() })
-    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0 })
+    expect(farm.special).toEqual({ next: SPECIAL.every, order: null, sent: 0, tips: 1 })
     expect(raceNow()).toEqual({ best: 0, medal: 0, runs: 0, paidDay: 0, paidN: 0 })
     // and rubbish as nothing
     startFrom({ ...save, time: Date.now(), special: { next: -9, order: { lines: 'x' }, sent: 'many' }, race: { best: 12, medal: 3, runs: -1 } })
-    expect(farm.special).toEqual({ next: 0, order: null, sent: 0 })
+    expect(farm.special).toEqual({ next: 0, order: null, sent: 0, tips: 1 })
     expect(raceNow()).toEqual({ best: 0, medal: 0, runs: 0, paidDay: 0, paidN: 0 })
     expect(farmProblems()).toEqual([])
   })

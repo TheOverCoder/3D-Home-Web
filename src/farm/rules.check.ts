@@ -63,6 +63,7 @@ import { savedPrize } from './prize'
 import { MOST_OFFER, arrivalSeconds, calendarDay, farm, gateX, inLine, machineOwned, placesInLine } from './state'
 import { tripSeconds } from './tractorRoute'
 import { RACE, SPECIAL } from './special'
+import { TIMES_MOST } from './week'
 
 export const produceIds: string[] = PRODUCE.map((p) => p.id)
 /** What buyers and orders ask for (no building material). */
@@ -450,7 +451,9 @@ export function placeProblems(): string[] {
   // driving: the special order (none, or one as the board's are, with no sender and no surprise) and its clock, never
   // longer than the wait between two; the race's record, its medal what its best time earns
   const sp = farm.special
-  bad('special', sameKeys(sp, ['next', 'order', 'sent']) && isWithin(sp.next, 0, SPECIAL.every) && isCount(sp.sent))
+  bad('special', sameKeys(sp, ['next', 'order', 'sent', 'tips']) && isWithin(sp.next, 0, SPECIAL.every) && isCount(sp.sent))
+  // (its tip paid once over, or as many times as an event can be worth; once with no order)
+  bad('special.tips', isWithin(sp.tips, 1, TIMES_MOST) && (sp.order !== null || sp.tips === 1))
   if (sp.order) {
     const o = sp.order
     bad('special.order', sameKeys(o, ['id', 'lines', 'coins', 'surprise']) && isCount(o.coins, 99_999) && o.coins >= 1 && o.surprise === false)
