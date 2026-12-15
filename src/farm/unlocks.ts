@@ -8,12 +8,17 @@
 // back by something else already — the
 // silo's and the barn's levels (materials), a machine's queue places (open with the machine), the office's upgrades,
 // the market's and the contractor's ladders, the shop and the house (prices, the rate ladder, the house's own price).
+//
+// Driving is here too, though nothing of it is bought: the race and the special orders are rows at the levels
+// ./special.ts keeps (DRIVE_OPENS, the one place the two numbers are written), so a level reached deals their cards and
+// the level's card lists them like anything else it opens.
 
 import { personById, type NeighbourId } from '../data/people'
 import { MACHINES, PRODUCERS, UPGRADES, fullHerd, type CropId, type MachineId, type ProducerId, type UpgradeId } from './data'
 import { SHOP, type ShopKind } from './decor'
 import { PARCELS, type ParcelId } from './layout'
 import { CAR_PAINTS, type PaintId } from './carPaints'
+import { DRIVE_OPENS } from './special'
 
 /** A recipe of a machine, as `machine:recipe` (MACHINES in ./data): a recipe is a row there and its level a row here,
  *  nothing more (the unit test holds the two tables to each other: every recipe has its row, and every row a recipe). */
@@ -22,8 +27,10 @@ export type RecipeKey = `${MachineId}:${string}`
 /** Everything a level opens: building a staked bed, a crop's seeds, an upgrade of the farm shop (the fields of beds
  *  among them), a recipe, a kind of the edit mode's shop (decoration, fruit trees and bushes), a machine of its
  *  Machines tab (one with a `price` in ./data, at its first recipe's level; the loom, never sold, at 1), a field, an
- *  animal past a herd full (`herd:cows:4`, the fourth cow: PRODUCERS' `herd.full` in ./data); and a neighbour moving in
- *  (src/farm/people: the level their first chapter comes at — nothing to buy: met with its letter). */
+ *  animal past a herd full (`herd:cows:4`, the fourth cow: PRODUCERS' `herd.full` in ./data); a neighbour moving in
+ *  (src/farm/people: the level their first chapter comes at — nothing to buy: met with its letter); and driving
+ *  (`drive:track`: the car drives to the track for the race; `drive:special`: the orders board's special orders, which
+ *  you deliver yourself, and the garage at the tractor's yard with them — nothing to buy either). */
 export type UnlockId =
   | 'bed'
   | `crop:${CropId}`
@@ -35,6 +42,13 @@ export type UnlockId =
   | `herd:${ProducerId}:${number}`
   | `person:${NeighbourId}`
   | `paint:${PaintId}`
+  | `drive:${DriveId}`
+
+/** What driving opens: the track (the race), and the special orders with the garage (DRIVE_OPENS in ./special.ts). */
+export type DriveId = keyof typeof DRIVE_OPENS
+export const DRIVE_IDS = Object.keys(DRIVE_OPENS) as DriveId[]
+/** Each one's name on its card. */
+const DRIVE_NAMES: Record<DriveId, string> = { track: 'The race', special: 'Special orders' }
 
 /** The level each opens at (1: from the start). By theme, something every level from 2 to 13, and held to the pace a
  *  new farm is held to: the pace simulation plays with these locks on (src/sim/pace.test.ts, `npm run sim`; a number
@@ -188,6 +202,10 @@ const TABLE = {
   'person:knitter': 13,
   'person:beekeeper': 17,
   'person:child': 23,
+  // driving, at the levels ./special.ts keeps: the race from the car, the special orders (and the garage) on the board.
+  // Each is its level's seventh card: the most a level deals (Unlocked.test.ts holds the rows that fit a phone)
+  'drive:track': DRIVE_OPENS.track,
+  'drive:special': DRIVE_OPENS.special,
 } as const satisfies Record<UnlockId, number>
 export const UNLOCKS: Readonly<Record<UnlockId, number>> = TABLE
 
@@ -236,7 +254,7 @@ export const machineOpensAt = (machine: MachineId) => Math.min(...MACHINES[machi
 const named = (good: string) => good[0].toUpperCase() + good.slice(1).replace(/_/g, ' ')
 
 /** A thing's name, for the "Unlocked!" card, a lock's words and screen readers: "Wheat", "Flour" (the mill's wheat
- *  recipe: what it makes), "Another cow", "Stone path", "North meadow", "A new bed". */
+ *  recipe: what it makes), "Another cow", "Stone path", "North meadow", "A new bed", "The race". */
 export function unlockName(id: UnlockId): string {
   const [kind, rest = '', more = ''] = id.split(':')
   if (kind === 'bed') return 'A new bed'
@@ -248,5 +266,6 @@ export function unlockName(id: UnlockId): string {
   if (kind === 'herd') return UPGRADES.find((u) => u.herd === rest)!.name
   if (kind === 'person') return personById(rest as NeighbourId).name
   if (kind === 'paint') return `${CAR_PAINTS[rest as PaintId].name} paint for your car`
+  if (kind === 'drive') return DRIVE_NAMES[rest as DriveId]
   return PARCELS[rest as ParcelId].name
 }

@@ -285,8 +285,9 @@ export function unlockAll(on: boolean) {
  *  it here, and the interface draws the same answer. Only buying is locked: what the farm has stays, and works. */
 export const lockOf = (id: UnlockId): number | null => (allOpen ? null : lockedAt(id, levelOf(farm.xp.points)))
 export const isUnlocked = (id: UnlockId) => lockOf(id) === null
-/** Whether what opens at `level` and is no row of the table (the track, the special orders: src/farm/special.ts) is open
- *  now: at that level, or with everything open. */
+/** Whether what opens at `level` with nothing to buy (the track, the special orders and the garage: DRIVE_OPENS in
+ *  src/farm/special.ts, the same levels their rows of the table have) is open now: at that level, or with everything
+ *  open. */
 export const levelOpen = (level: number) => allOpen || levelOf(farm.xp.points) >= level
 /** A machine is on the farm: bought in the edit mode's shop (the loom: from the start), or everything is open (the
  *  tests: every machine stands, as before machines were bought). What is not on the farm is not drawn, takes no ground

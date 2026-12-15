@@ -4,7 +4,10 @@ import { sized } from './prize'
 // the track and the special orders open at, what a special order pays and how its tip falls with the drive's time, and
 // the race's medals and prizes. Pure numbers.
 
-/** The level the car drives to the track from, and the level the orders board's special orders come from. */
+/** The level the car drives to the track from, and the level the orders board's special orders come from (and the
+ *  garage opens with them). The one place the two numbers are written: the rules ask them here (`levelOpen`), and
+ *  src/farm/unlocks.ts has a row for each at this level, so a level reached deals its card and the level's card lists
+ *  it. */
 export const DRIVE_OPENS = { track: 5, special: 8 } as const
 
 /**

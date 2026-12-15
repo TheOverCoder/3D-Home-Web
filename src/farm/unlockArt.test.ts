@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { art } from '../ui/art'
 import { UPGRADES } from './data'
 import { openFirst, UPGRADE_ART, unlockPic, whereOf } from './unlockArt'
 import { UNLOCK_IDS } from './unlocks'
@@ -24,6 +25,10 @@ describe('how an unlock is shown', () => {
     expect(whereOf('machine:oven')).toBe('Machines')
     expect(whereOf('parcel:north')).toBe('Edit')
     expect(whereOf('bed')).toBe('Build')
+    // driving: the race from the car, the special orders on the orders board — each by the picture it has there
+    expect([whereOf('drive:track'), whereOf('drive:special')]).toEqual(['Car', 'Orders'])
+    expect(unlockPic('drive:track')).toBe(art('triangular-flag'))
+    expect(unlockPic('drive:special')).toBe(art('tractor'))
   })
 
   it('a shop with locks: what is open first in its own order, then what is locked, the nearest level first', () => {

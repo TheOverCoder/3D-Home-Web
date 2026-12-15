@@ -5,7 +5,8 @@ import { BOUGHT_MACHINES, CROPS, LEVELS, MACHINES, MACHINE_IDS, PRODUCERS, PRODU
 import { movesInAt } from './people/chapters'
 import { SHOP } from './decor'
 import { PARCELS, PARCEL_IDS } from './layout'
-import { UNLOCKS, UNLOCK_IDS, herdSteps, herdUnlock, lockedAt, machineOpensAt, openedBetween, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from './unlocks'
+import { DRIVE_OPENS } from './special'
+import { DRIVE_IDS, UNLOCKS, UNLOCK_IDS, herdSteps, herdUnlock, lockedAt, machineOpensAt, openedBetween, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from './unlocks'
 
 // What each level opens (src/farm/unlocks.ts): one row for every thing a farm buys, plants or puts into a machine,
 // nothing open before what it needs, and the first hour opening something at every level.
@@ -22,6 +23,7 @@ const EVERY: string[] = [
   ...NEIGHBOUR_IDS.map((who) => `person:${who}`),
   ...PRODUCER_IDS.flatMap((p) => herdSteps(p).map((n) => herdUnlock(p, n))),
   ...PAINT_IDS.map((id) => `paint:${id}`),
+  ...DRIVE_IDS.map((id) => `drive:${id}`),
 ]
 
 /** The level a good can first be had at: a crop's seeds, what a machine makes (its first recipe that makes it), what a
@@ -110,6 +112,16 @@ describe('what each level opens', () => {
   it('a neighbour moves in at the level of the first chapter they write (src/farm/people/chapters.ts)', () => {
     for (const who of NEIGHBOUR_IDS) expect(UNLOCKS[`person:${who}`], who).toBe(movesInAt(who))
     expect(unlockName('person:baker')).toBe('Moshe')
+  })
+
+  it('driving opens at the levels the drive’s own numbers keep: the race, then the special orders (src/farm/special.ts)', () => {
+    expect(DRIVE_IDS).toEqual(['track', 'special'])
+    for (const id of DRIVE_IDS) expect(UNLOCKS[`drive:${id}`], id).toBe(DRIVE_OPENS[id])
+    expect(opensAt(DRIVE_OPENS.track)).toContain('drive:track')
+    expect(opensAt(DRIVE_OPENS.special)).toContain('drive:special')
+    expect(lockedAt('drive:special', DRIVE_OPENS.special - 1)).toBe(DRIVE_OPENS.special)
+    expect(lockedAt('drive:special', DRIVE_OPENS.special)).toBeNull()
+    expect([unlockName('drive:track'), unlockName('drive:special')]).toEqual(['The race', 'Special orders'])
   })
 
   it('names each thing in a few words', () => {
