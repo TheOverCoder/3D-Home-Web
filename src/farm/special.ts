@@ -12,15 +12,16 @@ export const DRIVE_OPENS = { track: 5, special: 8 } as const
  * the board until it is delivered or declined; the clock goes on meanwhile and stops at nothing, so one more is ready
  * the moment the board's is done — never more: a night away brings two, not a pile. It pays `pay` times an order's pay
  * for the same goods, and a tip of up to `tip` times that pay again: all of it for a drive of `fast` seconds or less,
- * none from `slow` seconds on, falling evenly between. A delivery brings `clean` building materials when the tractor
+ * none from `slow` seconds on, falling evenly between (on delivery day, the week's event, the tip is paid twice over). A delivery brings `clean` building materials when the tractor
  * took no knock, `knocked` otherwise.
  */
 export const SPECIAL = { every: 1200, pay: 3, tip: 1, fast: 50, slow: 90, clean: 2, knocked: 1 } as const
 
-/** The tip for a drive of `seconds`, on an order whose ordinary pay is `base`: whole coins. */
-export function tipFor(base: number, seconds: number): number {
+/** The tip for a drive of `seconds`, on an order whose ordinary pay is `base`: whole coins. `times`: how many times
+ *  over the order pays it (delivery day's, kept with the order: src/farm/state/special.ts). */
+export function tipFor(base: number, seconds: number, times = 1): number {
   const share = Math.min(1, Math.max(0, (SPECIAL.slow - seconds) / (SPECIAL.slow - SPECIAL.fast)))
-  return Math.round(Math.max(0, base) * SPECIAL.tip * share)
+  return Math.round(Math.max(0, base) * SPECIAL.tip * share * Math.max(1, times))
 }
 
 // ───────────────────────────── the race ─────────────────────────────

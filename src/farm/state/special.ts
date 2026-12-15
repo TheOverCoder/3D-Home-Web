@@ -2,16 +2,17 @@ import { farmSound } from '../../audio/sound'
 import { rewardSound } from '../../audio/rewardSound'
 import { debugSet } from '../../lib/debug'
 import { onHere } from '../../lib/quiet'
-import { int, isObject, seconds } from '../../lib/saved'
+import { int, isObject, num, seconds } from '../../lib/saved'
 import { type ItemId } from '../data'
 import { isComplete, makeOrder, orderKey, type Order } from '../orders'
 import type { Prize } from '../prize'
 import { sized } from '../prize'
 import { DRIVE_OPENS, RACE, SPECIAL, medalFor, tipFor, type Medal } from '../special'
 import { randomItem } from '../storage'
+import { TIMES_MOST } from '../week'
 import { levelOf } from '../xp'
 import { knownGoods } from './buyers'
-import { bump, calendarDay, farm, levelOpen, putBack, random, save, toast } from './core'
+import { bump, calendarDay, eventSpeed, farm, levelOpen, putBack, random, save, toast } from './core'
 import { orderShares, sold } from './ledger'
 import { gainXp } from './levels'
 import { foundPrizes, give, rewarded } from './rewards'
@@ -23,11 +24,13 @@ import { gainItems } from './stores'
 // `finishRace` with the time), and the farm pays.
 
 /** The special order on the board (null: none now) and the seconds until the next comes (0: one is ready, and comes the
- *  moment the board's place is free); how many were delivered. */
+ *  moment the board's place is free); how many were delivered; and how many times over the order on the board pays its
+ *  tip (1 with none: delivery day's strength, the most it was while the order waited). */
 export interface SpecialState {
   next: number
   order: Order | null
   sent: number
+  tips: number
 }
 
 /** The race's record: the best time (ms; 0: never finished), the best medal won, how many races were finished, and
@@ -49,15 +52,17 @@ declare module './core' {
   }
 }
 
-export const specialFresh = (): SpecialState => ({ next: SPECIAL.every, order: null, sent: 0 })
+export const specialFresh = (): SpecialState => ({ next: SPECIAL.every, order: null, sent: 0, tips: 1 })
 export const raceFresh = (): RaceState => ({ best: 0, medal: 0, runs: 0, paidDay: 0, paidN: 0 })
 
 /** The special order as saved (a farm from before it: none, the first a whole wait away); its order read as the board's
- *  are (`readOrder`: src/farm/state/save.ts), paid at least once. */
+ *  are (`readOrder`: src/farm/state/save.ts), paid at least once; its tip paid once over unless the save says more (a
+ *  save from before delivery day: once), within what an event can be worth. */
 export function savedSpecial(raw: unknown, readOrder: (raw: unknown) => Order | null): SpecialState {
   if (!isObject(raw)) return specialFresh()
   const order = raw.order ? readOrder(raw.order) : null
-  return { next: seconds(raw.next, SPECIAL.every), order: order ? { ...order, surprise: false } : null, sent: int(raw.sent, 0, 0, Number.MAX_SAFE_INTEGER) }
+  const tips = order ? Math.min(TIMES_MOST, Math.max(1, num(raw.tips, 1))) : 1
+  return { next: seconds(raw.next, SPECIAL.every), order: order ? { ...order, surprise: false } : null, sent: int(raw.sent, 0, 0, Number.MAX_SAFE_INTEGER), tips }
 }
 
 /** The race's record as saved (a farm from before it: no race yet). The medal is what the best time earns today. */
@@ -98,12 +103,28 @@ function newSpecial(): Order {
  *  at nothing; with the board's place free and nothing left on it, the next order comes and the clock starts again. */
 export function growSpecial(dt: number) {
   hook()
+  raiseTip()
   if (quiet || !specialOpen()) return
   const s = farm.special
   s.next = Math.max(0, s.next - dt)
   if (s.next > 0 || s.order) return
   s.order = newSpecial()
+  s.tips = eventSpeed('tips')
   s.next = SPECIAL.every
+  bump()
+}
+
+/** Delivery day (the week's events: `tips`), judged as every event is (a time away's step at its own time): the order
+ *  on the board pays its tip that many times over from then on. It is fixed on the order, never in the drive: it is
+ *  raised while the order waits on such a day and never lowered again — a deal made is kept, as the lucky draw's — so
+ *  what the plank, the card and the run's chip show is what the delivery pays, whenever it is driven (after a time
+ *  away, across midnight). */
+function raiseTip() {
+  const s = farm.special
+  if (!s.order) return
+  const now = eventSpeed('tips')
+  if (now <= s.tips) return
+  s.tips = now
   bump()
 }
 
@@ -135,12 +156,20 @@ export const tractorHome = () => farm.dispatch.trip < 0 && farm.dispatch.waiting
 /** An ordinary order's pay for the special order's goods: what its tip is counted from. */
 const basePay = (o: Order) => Math.max(1, Math.round(o.coins / SPECIAL.pay))
 
-/** The special order as the board draws it: the order (null: none), the seconds to the next, the most its tip can be,
- *  and whether you can drive it now — or why not. */
-export function specialNow(): { open: boolean; order: Order | null; next: number; tip: number; full: boolean; drive: 'go' | 'fill' | 'tractor' | null } {
+/** The tip the order on the board pays for a drive of `seconds` (0: the most it can be; no order: nothing), its
+ *  delivery day's strength in it. The one sum every place that shows the tip reads — the board's plank and the drive's
+ *  card (`specialNow().tip`), the run's chip as it falls — and the one the delivery pays. */
+export function specialTip(time: number): number {
+  const o = farm.special.order
+  return o ? tipFor(basePay(o), time, farm.special.tips) : 0
+}
+
+/** The special order as the board draws it: the order (null: none), the seconds to the next, the most its tip can be
+ *  (and how many times over it is paid), and whether you can drive it now — or why not. */
+export function specialNow(): { open: boolean; order: Order | null; next: number; tip: number; tips: number; full: boolean; drive: 'go' | 'fill' | 'tractor' | null } {
   const o = farm.special.order
   const full = !!o && isComplete(o)
-  return { open: specialOpen(), order: o, next: farm.special.next, tip: o ? tipFor(basePay(o), 0) : 0, full, drive: !o ? null : !full ? 'fill' : tractorHome() ? 'go' : 'tractor' }
+  return { open: specialOpen(), order: o, next: farm.special.next, tip: specialTip(0), tips: farm.special.tips, full, drive: !o ? null : !full ? 'fill' : tractorHome() ? 'go' : 'tractor' }
 }
 
 /** Puts into the special order what the silo and the barn have of what it asks for. How many went in. */
@@ -169,6 +198,7 @@ export function declineSpecial(): boolean {
   const back = o.lines.reduce((n, l) => n + l.have, 0)
   for (const l of o.lines) if (l.have) putBack(l.good, l.have)
   farm.special.order = null
+  farm.special.tips = 1
   toast(back ? `Special order declined · ${back} back in store` : 'Special order declined', back ? o.lines.find((l) => l.have)!.good : undefined)
   farmSound('decline')
   bump()
@@ -186,12 +216,12 @@ export interface SpecialPaid {
 }
 
 /** The special order delivered, the drive having taken `seconds` with `knocks` on the way: it pays its coins and the
- *  tip the time earned, with building materials (more for a drive with no knock), and XP as any order sent. Null:
+ *  tip the time earned (`specialTip`: what was shown), with building materials (more for a drive with no knock), and XP as any order sent. Null:
  *  there was nothing full to deliver. */
 export function deliverSpecial(time: number, knocks = 0): SpecialPaid | null {
   const o = farm.special.order
   if (!o || !isComplete(o) || !Number.isFinite(time) || time < 0) return null
-  const tip = tipFor(basePay(o), time)
+  const tip = specialTip(time)
   const coins = o.coins + tip
   farm.coins += coins
   farm.stats.earned += coins
@@ -202,6 +232,7 @@ export function deliverSpecial(time: number, knocks = 0): SpecialPaid | null {
   gainXp('order', 1)
   gainXp('sale', coins)
   farm.special.order = null
+  farm.special.tips = 1
   farm.special.sent += 1
   const tier = rewarded('order', [{ coins }, ...foundPrizes(items)])
   for (const l of orderShares({ ...o, coins })) sold('order', l.good, l.units, l.coins)

@@ -1,7 +1,7 @@
-// The prices page (`?prices`): every price of the game (the price book, ./priceBook.ts) by its group, to set on this
-// device and try in play — the farm puts them in as it starts. What was changed is copied as text (to send, so it
-// becomes the game's own in the tables) or pasted back. Its own small page, loaded only when asked for (main.tsx), in
-// the dev-pages chunk the loader never downloads (vite.config.ts).
+// The admin dashboard's Prices (`?admin`, and `?prices` as before: src/admin/AdminPage.tsx frames it): every price of
+// the game (the price book, ./priceBook.ts) by its group, to set on this device and try in play — the farm puts them in
+// as it starts. What was changed is copied as text (to send, so it becomes the game's own in the tables) or pasted
+// back. Loaded only when asked for (main.tsx), in the dev-pages chunk the loader never downloads (vite.config.ts).
 import { useMemo, useState } from 'react'
 import { allPrices, applyDevicePrices, applyPrices, GROUP_NAMES, keepDevicePrices, priceOverrides, resetPrices, setPrice, type PriceRow } from './priceBook'
 import './PricesPage.css'
@@ -91,9 +91,9 @@ export function PricesPage() {
   }
 
   return (
-    <main className="prices-page">
+    <section className="prices-page" aria-label="Prices">
       <header className="paper pp-head">
-        <h1>Prices</h1>
+        <h2>Prices</h2>
         <p>
           {changed ? (
             <>
@@ -113,9 +113,6 @@ export function PricesPage() {
           <button className={`btn small ${sure ? 'berry' : 'soft'}`} disabled={!changed} onClick={reset} onBlur={() => setSure(false)}>
             {sure ? 'Reset all?' : 'Reset all'}
           </button>
-          <a className="btn leaf small" href="./">
-            Play
-          </a>
         </div>
         {word && (
           <p className="pp-word" role="status">
@@ -145,6 +142,6 @@ export function PricesPage() {
         </section>
       ))}
       {!groups.length && <p className="pp-none">No price by that name</p>}
-    </main>
+    </section>
   )
 }

@@ -77,7 +77,8 @@ describe('what the farm shows of itself', () => {
     expect(eventsNow()).toEqual([])
     setEventClock(new Date(2026, 10, 18, 10).getTime())
     expect(eventsNow().map((o) => o.id)).toEqual(['harvest'])
-    setEventClock(new Date(2026, 10, 17, 10).getTime())
+    // (Monday before the market opens: a quiet hour)
+    setEventClock(new Date(2026, 10, 16, 7).getTime())
     expect(eventsNow()).toEqual([])
   })
 

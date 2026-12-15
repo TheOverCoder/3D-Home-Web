@@ -8,8 +8,8 @@ import { TopSlot } from '../../ui/TopStack'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
 import { X } from '../../ui/glyphs'
-import { RACE, SPECIAL, knocksWords, raceClock, tipFor } from '../special'
-import { specialNow, useFarm } from '../state'
+import { RACE, knocksWords, raceClock } from '../special'
+import { specialTip, useFarm } from '../state'
 import './Run.css'
 
 // The top of the screen while you drive (src/drive: the track's map): the run's chip in its own slot of the column.
@@ -32,9 +32,6 @@ export function RunHud() {
   const carded = useHome((s) => s.panel !== null)
   const time = useRef<HTMLSpanElement>(null)
   const tip = useRef<HTMLSpanElement>(null)
-  const order = specialNow().order
-  // an ordinary order's pay for the goods aboard: what the tip is counted from
-  const base = order ? Math.round(order.coins / SPECIAL.pay) : 0
   const most = live.run?.spec.knocks ?? 0
   useEffect(() => {
     if (phase !== 'go') return
@@ -45,14 +42,15 @@ export function RunHud() {
         const ms = runMs(run)
         const words = kind === 'race' ? raceClock(ms) : clock(Math.floor(ms / 1000))
         if (time.current && time.current.textContent !== words) time.current.textContent = words
-        const left = `+${coinSum(tipFor(base, ms / 1000))}`
+        // (the farm's own sum: what the delivery pays for this time, delivery day's strength in it)
+        const left = `+${coinSum(specialTip(ms / 1000))}`
         if (tip.current && tip.current.textContent !== left) tip.current.textContent = left
       }
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [phase, kind, base])
+  }, [phase, kind])
   if (carded && phase !== 'go' && phase !== 'count') return null
   return (
     <TopSlot name="run">
@@ -74,7 +72,7 @@ export function RunHud() {
               <>
                 <span className="run-tip" title="The tip still to be had">
                   <img src={art('coin')} alt="Tip" />
-                  <span ref={tip}>+{coinSum(tipFor(base, 0))}</span>
+                  <span ref={tip}>+{coinSum(specialTip(0))}</span>
                 </span>
                 <span className="run-knocks" aria-label={knocksWords(Math.max(0, most - knocks))}>
                   <img src={art('red-heart')} alt="" />

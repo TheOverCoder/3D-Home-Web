@@ -204,7 +204,7 @@ const NOT_MOVES = {
     albumOn currentSlot slotSummary saveState saveWords savedStamp sameStamp mayWrite exportSlot isSellable eventTime lockOf placesAway
     machineLock rewardCounts bedSpot toolOwned machineActions clockText decorLanding firstBoard orderAt requestAt passedWaiting nextStamp
     seasonFresh ledgerNow metNeighbours lettersWaiting albumNow roadFresh charmInput charmNow carFresh carPaintNow sellerNow foundPrizes
-    specialOpen specialNow tractorHome raceNow specialFresh raceFresh`,
+    specialOpen specialNow specialTip tractorHome raceNow specialFresh raceFresh`,
   'the farm by itself (a tick, a time away, a sale or a load runs them)': `growBeds walkLine runDay growMachine runShop shopAway growOrders
     growDispatch growSpecial growProducer grow markPlayed newNeighbourVisit neighbourComes firstOrder newOrder spawnVisitor newVisitor standInLine
     postLetter feedRoad gainXp give rewarded store gainItems rollGifts befriend befriendNow sold addAnimal putBack toast bump writeWith

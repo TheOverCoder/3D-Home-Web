@@ -6,8 +6,9 @@
 // began: a crop's sale price is the good's too, a field's price the upgrade's), `priceOverrides` gives what differs from
 // where it started (JSON, to keep), `applyPrices` takes such a set back, `resetPrices` puts all back. A new table of
 // prices is one more group here (src/farm/priceBook.test.ts fails until every price of the tables it knows is in it).
-// The prices page (`?prices`, src/farm/PricesPage.tsx) sets them on one device (`keepDevicePrices`), and the farm puts
-// that device's in as it starts (`applyDevicePrices`), to try them in play; the game's own stay the tables'.
+// The admin dashboard's Prices (`?admin`, `?prices`: src/farm/PricesPage.tsx) sets them on one device
+// (`keepDevicePrices`: a section of the settings document, src/admin/source.ts), and the farm puts that document in as
+// it starts, to try them in play; the game's own stay the tables'.
 import { BOUGHT_MACHINES, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, CONTRACTOR, OFFICE_UPGRADES, PRODUCE, STORE_COINS, UPGRADES, BEDS, type LadderId } from './data'
 import { DECOR, FRUIT } from './decor'
 import { PARCELS } from './layout'
@@ -15,6 +16,7 @@ import { SKINS } from './skins'
 import { CAR_PAINTS } from './carPaints'
 import { QUEUE_PRICES } from './machineView'
 import { PIECES } from '../home/catalogue'
+import { load, save } from '../admin/source'
 
 /** One price: where it is, what it is called, what it is now and what it started at. */
 export interface PriceRow {
@@ -172,34 +174,17 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
 
 // ───────────────────────────── this device's prices ─────────────────────────────
 
-/** Where the prices page keeps the prices set on this device: they are this device's alone, to try in play; the game's
- *  own are the tables'. */
-const DEVICE_KEY = '3d-home:prices:v1'
+// The prices set on this device are a section of the settings document (src/admin/source.ts: the one door to where it
+// is kept; the week's events are another): they are this device's alone, to try in play; the game's own are the tables'.
 
 /** The prices set on this device (none: nothing set, or nothing readable). */
-export function devicePrices(): Record<string, number> {
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(DEVICE_KEY) ?? '{}')
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-    return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>
-  } catch {
-    return {}
-  }
-}
+export const devicePrices = (): Record<string, number> => load().prices
 
-/** Keeps what differs from the start as this device's prices (all back: nothing kept). */
+/** Keeps what differs from the start as this device's prices (all back: none kept); the document's other sections stay. */
 export function keepDevicePrices() {
-  const changed = priceOverrides()
-  try {
-    if (Object.keys(changed).length) localStorage.setItem(DEVICE_KEY, JSON.stringify(changed))
-    else localStorage.removeItem(DEVICE_KEY)
-  } catch {
-    /* private mode: they last as long as the page */
-  }
+  save({ ...load(), prices: priceOverrides() })
 }
 
-/** This device's prices put in (the farm's start, src/farm/state.ts, and the prices page): how many. */
-export function applyDevicePrices(): number {
-  if (typeof localStorage === 'undefined') return 0
-  return applyPrices(devicePrices())
-}
+/** This device's prices put in (the admin dashboard as it opens; the farm's start reads the document itself,
+ *  src/farm/state.ts): how many. */
+export const applyDevicePrices = (): number => applyPrices(devicePrices())

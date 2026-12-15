@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ITEMS, WATER_SHARE, cropById, produceById, type ProduceId } from './data'
+import { ITEMS, MACHINES, MACHINE_IDS, PRODUCE, WATER_SHARE, cropById, produceById, type ProduceId } from './data'
+import { EVENTS } from './week'
 import { orderPay } from './orders'
 import { priceOf } from './prices'
 import {
@@ -243,6 +244,17 @@ describe('faster while on, and a time away across an event’s edge', () => {
     cameBack(60)
     expect(farm.machines.oven.worked).toBe(90)
     expect(farm.machines.oven.done).toBe(2)
+  })
+
+  it('the machine rush speeds every machine, the kitchen’s stations too (its words say every machine)', () => {
+    for (const p of PRODUCE) farm.inv[p.id] = 60
+    for (const id of MACHINE_IDS) expect(addJob(id, MACHINES[id].recipes[0].id), id).toBe(true)
+    setEventClock(at(20, 17))
+    expect(eventSpeed('machines')).toBe(2)
+    // (a second of the clock: two of work, on a job that takes longer)
+    tick(1)
+    for (const id of MACHINE_IDS) expect(farm.machines[id].worked, id).toBe(2)
+    expect(EVENTS.rush.say).toBe('Every machine works twice as fast.')
   })
 
   it('market day: buyers come twice as often, in play and for the part of a time away it was on', () => {

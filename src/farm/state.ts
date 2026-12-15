@@ -4,7 +4,9 @@ import { priceBoosts, priceEvents } from './prices'
 import { farm, placesAway, saveNow, switchesByPage, writeWith } from './state/core'
 import { dayFactor } from './state/day'
 import { load, resumeFrom, startSlot, writeSlot } from './state/save'
-import { applyDevicePrices } from './priceBook'
+import { forPlay } from '../admin/source'
+import { applyPrices } from './priceBook'
+import { applyEvents } from './week'
 import { stepsByPage } from './state/steps'
 
 // The farm's state: one import for the whole game (`./state`), its parts in src/farm/state/, one module an area. The
@@ -46,15 +48,18 @@ export * from './state/car'
 export * from './state/special'
 
 /**
- * The farm as the page opens, once: the switches as the page has them (the week's events, the levels' locks, the first
+ * The farm as the page opens, once: this device's settings put in, the switches as the page has them (the week's events, the levels' locks, the first
  * steps: off where the game is tested), the slot this device played last read and made safe into the farm, the prices
  * told the machines' levels and the lucky draw, the layout told which machines are not on the farm, the farm written
  * into its slot as it changes and as the page hides, and then the line at the gate as it was left and the time since it
  * was saved played on.
  */
 function start() {
-  // the prices set on this device on the prices page (`?prices`), to try them in play (src/farm/priceBook.ts)
-  applyDevicePrices()
+  // what the admin dashboard set on this device (`?admin`: the settings document, src/admin/source.ts), to try it in
+  // play: the prices changed and the week's events changed. Nothing of it where the game is tested (`forPlay`)
+  const settings = forPlay()
+  applyPrices(settings.prices)
+  applyEvents(settings.events)
   switchesByPage()
   stepsByPage()
   startSlot()

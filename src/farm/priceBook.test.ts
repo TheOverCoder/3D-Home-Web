@@ -123,28 +123,40 @@ describe('the price book', () => {
     for (const r of allPrices()) expect(GROUP_NAMES[r.group], r.group).toBeTruthy()
   })
 
-  it("keeps what was changed as this device's prices, and puts them in again as the farm starts", () => {
+  it("keeps what was changed as this device's prices (a section of the settings document), and puts them in again", () => {
     expect(devicePrices()).toEqual({})
     setPrice('house:estate', 4200)
     setPrice('machines:mill', 60)
     keepDevicePrices()
     expect(devicePrices()).toEqual({ 'house:estate': 4200, 'machines:mill': 60 })
+    expect(JSON.parse(localStorage.getItem('3d-home:admin:v1')!)).toEqual({ v: 1, prices: { 'house:estate': 4200, 'machines:mill': 60 }, events: {} })
     // a new page: the tables as the game has them, then this device's prices in
     resetPrices()
     expect(ESTATE.price).not.toBe(4200)
     expect(applyDevicePrices()).toBe(2)
     expect(ESTATE.price).toBe(4200)
     expect(MACHINES.mill.price).toBe(60)
+    // the document's other sections stay as prices are kept
+    localStorage.setItem('3d-home:admin:v1', JSON.stringify({ v: 1, prices: {}, events: { rush: { off: true } } }))
+    keepDevicePrices()
+    expect(JSON.parse(localStorage.getItem('3d-home:admin:v1')!)).toEqual({ v: 1, prices: { 'house:estate': 4200, 'machines:mill': 60 }, events: { rush: { off: true } } })
+    localStorage.clear()
     // all back as the game has them: nothing kept
     resetPrices()
     keepDevicePrices()
-    expect(localStorage.getItem('3d-home:prices:v1')).toBeNull()
-    // what is not a set of prices is nothing
+    expect(localStorage.length).toBe(0)
+    // the prices a device kept before the document (its own key then) are read once more; what is not a set of prices
+    // is nothing
     localStorage.setItem('3d-home:prices:v1', '[1,2]')
     expect(devicePrices()).toEqual({})
     localStorage.setItem('3d-home:prices:v1', '{"house:estate":"lots","machines:oven":90,')
     expect(devicePrices()).toEqual({})
     localStorage.setItem('3d-home:prices:v1', '{"house:estate":"lots","machines:oven":90}')
+    expect(devicePrices()).toEqual({ 'machines:oven': 90 })
+    // and move into the document at the first save
+    expect(applyDevicePrices()).toBe(1)
+    keepDevicePrices()
+    expect(localStorage.getItem('3d-home:prices:v1')).toBeNull()
     expect(devicePrices()).toEqual({ 'machines:oven': 90 })
   })
 })

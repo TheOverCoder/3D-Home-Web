@@ -28,6 +28,14 @@ describe('a special order', () => {
       last = tip
     }
     expect(tipFor(-5, 0)).toBe(0)
+    // paid so many times over (delivery day's strength, kept with the order): the same fall, whole coins, never less
+    // than once
+    expect(tipFor(100, 0, 2)).toBe(200)
+    expect(tipFor(100, (SPECIAL.fast + SPECIAL.slow) / 2, 2)).toBe(100)
+    expect(tipFor(100, SPECIAL.slow, 2)).toBe(0)
+    expect(tipFor(33, 0, 1.5)).toBe(50)
+    expect(tipFor(100, 0, 0)).toBe(100)
+    expect(tipFor(100, 0, 1)).toBe(tipFor(100, 0))
   })
 
   it('brings more building materials when the tractor took no knock', () => {
