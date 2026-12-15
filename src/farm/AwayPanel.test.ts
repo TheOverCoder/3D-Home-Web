@@ -57,6 +57,16 @@ describe('the welcome back', () => {
     expect(rows[0].worth).toBe(awayRows(report({ orders: 2 }))[0].worth)
   })
 
+  it('a special order waiting on the board is a picture, worth what it pays; none waiting, none', () => {
+    expect(awayRows(report({ buyers: 1, orders: 1 }), AWAY_ROWS, [], 0, 0).map((x) => x.key)).toEqual(['orders', 'buyers'])
+    const rows = awayRows(report({ buyers: 1, orders: 1 }), AWAY_ROWS, [], 0, 240)
+    expect(rows.map((x) => x.key)).toEqual(['special:240', 'orders', 'buyers'])
+    expect(rows[0].worth).toBe(240)
+    // it is ranked like anything else: a building too full comes before it, and a small one waits behind a big harvest
+    expect(awayRows(report({ full: ['silo'] }), AWAY_ROWS, ['silo'], 0, 240).map((x) => x.key)).toEqual(['full:silo', 'special:240'])
+    expect(awayRows(report({ orders: 2 }), AWAY_ROWS, [], 0, 30).map((x) => x.key)).toEqual(['orders', 'special:30'])
+  })
+
   it('the rain that watered the beds is a row, the farm’s own news (it needs nothing of you)', () => {
     expect(awayRows(report({ rained: true })).map((x) => x.key)).toEqual(['rained'])
     expect(awayRows(report({ rained: true, thirsty: 2 })).map((x) => x.key)).toEqual(['rained', 'water'])

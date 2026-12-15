@@ -4,7 +4,7 @@ import type { NeighbourId } from '../data/people'
 import { MACHINES, UPGRADES, type CropId, type MachineId, type UpgradeId } from './data'
 import { SHOP, type ShopKind } from './decor'
 import { iconUrl, machineArtUrl, shopArtUrl } from './icons'
-import type { UnlockId } from './unlocks'
+import type { DriveId, UnlockId } from './unlocks'
 
 // How what a level opens (./unlocks.ts) is shown: each thing's picture and where it is found once open (the "Unlocked!"
 // cards, the level card's "At level N"), and a shop's rows with what is open first. Made from the id alone: a new row
@@ -26,13 +26,18 @@ export const UPGRADE_ART: Record<UpgradeId, ArtId> = {
   compost: 'fallen-leaf',
 }
 
+/** What driving opens, shown: the track by the flag the car's sheet shows it with, the special orders by the tractor
+ *  their plank on the board wears; and where each is found. */
+const DRIVE_ART: Record<DriveId, ArtId> = { track: 'triangular-flag', special: 'tractor' }
+const DRIVE_WHERE: Record<DriveId, string> = { track: 'Car', special: 'Orders' }
+
 const parts = (id: UnlockId) => {
   const [kind, rest = '', more = ''] = id.split(':')
   return { kind, rest, more }
 }
 
 /** A thing's picture: a crop's good, a recipe's (what it makes), an upgrade's shop picture, a decoration's, a machine's,
- *  a field's clover, the new bed's hammer. */
+ *  a field's clover, the new bed's hammer, the track's flag, the special orders' tractor. */
 export function unlockPic(id: UnlockId): string {
   const { kind, rest, more } = parts(id)
   if (kind === 'bed') return art('hammer')
@@ -46,11 +51,13 @@ export function unlockPic(id: UnlockId): string {
   if (kind === 'herd') return art(UPGRADE_ART[UPGRADES.find((u) => u.herd === rest)!.id])
   // a paint for your car: the car, at the dealer
   if (kind === 'paint') return art('automobile')
+  if (kind === 'drive') return art(DRIVE_ART[rest as DriveId])
   return art('four-leaf-clover')
 }
 
 /** Where a thing is found once it is open: the seed packets, its machine, the farm shop, the edit mode's shop (its
- *  decoration, its fruit trees or its machines), the edit mode itself (a field), a staked plot's tag (a bed). */
+ *  decoration, its fruit trees or its machines), the edit mode itself (a field), a staked plot's tag (a bed), the car
+ *  (the race), the orders board (the special orders). */
 export function whereOf(id: UnlockId): string {
   const { kind, rest } = parts(id)
   if (kind === 'bed') return 'Build'
@@ -61,6 +68,7 @@ export function whereOf(id: UnlockId): string {
   if (kind === 'machine') return 'Machines'
   if (kind === 'person') return 'Neighbours'
   if (kind === 'paint') return 'Car dealer'
+  if (kind === 'drive') return DRIVE_WHERE[rest as DriveId]
   return 'Edit'
 }
 

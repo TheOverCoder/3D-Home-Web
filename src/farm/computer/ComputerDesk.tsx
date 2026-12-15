@@ -9,6 +9,7 @@ import { ITEM, MotionRoot, PRESS, REVEAL, SQUISH } from '../../ui/motion'
 import { PanelSheet } from '../../ui/PanelSheet'
 import { useSheetMode } from '../../ui/sheetMode'
 import { produceById, DAY, type DayPhase, type ProduceId } from '../data'
+import { iconUrl } from '../icons'
 import { APPS, type AppId, type AppRow } from './apps'
 import type { BookView } from './bookView'
 import { Spark } from './charts'
@@ -18,14 +19,15 @@ import type { MarketView } from './marketView'
 import { PlanApp } from './PlanApp'
 import type { PlanView } from './planView'
 import type { TodayView } from './todayView'
-import { CHANNEL_WORDS, coinsText, moveText } from './words'
+import { CHANNEL_WORDS, biggerText, coinsText, goodsText, moveText } from './words'
 import './Computer.css'
 
 // The house's computer, its look (update-v1 mission 09: the desktop and its three apps): a design layer fed with the
 // views (./ComputerPanel.tsx reads the farm), nothing of the farm in it. On the panel sheet (src/ui/PanelSheet.tsx):
 // its picture, "Computer", and chips for the coins and the clock — the device's time and the farm's hour. Its body is
 // the desktop: a wallpaper in the colours of the farm's time of day, the "Today" widget (the vegetable index and where
-// it is heading, the lucky draw's goods, what pays most now and the best bed), and the dock with the apps (at the
+// it is heading, the lucky draw's goods, what pays most now, the best bed, and in a week Make room was pressed what it
+// cleared and for how little), and the dock with the apps (at the
 // bottom upright, a rail on the left sideways). An app opens in a window over the desktop — its title bar the way back,
 // its picture and name, then its tabs (Radix Tabs) — and Esc closes the page in it, then the window, then the
 // computer (the window says it is over the sheet: `data-over-sheet`).
@@ -122,7 +124,7 @@ function Desk({ v, onClose, closing, start }: { v: DeskView; onClose: () => void
   )
 }
 
-/** The desktop's widget: the index, the draw, what pays most, the best bed — each a line in words. */
+/** The desktop's widget: the index, the draw, what pays most, the best bed, what Make room cost — each a line in words. */
 function Today({ v, open }: { v: DeskView; open: (app: AppId, good?: ProduceId) => void }) {
   const t = v.today
   const mv = moveText(t.index.pct)
@@ -160,6 +162,22 @@ function Today({ v, open }: { v: DeskView; open: (app: AppId, good?: ProduceId) 
           <GoodPic good={t.bestBed.crop} className="pc-good" />
           <span>
             Best bed: <b>{cap(produceById(t.bestBed.crop).plural)}</b>, {coinsText(t.bestBed.perMinute)} coins a minute
+          </span>
+        </div>
+      )}
+      {/* what Make room cleared this week (the sales book's own numbers), and what it means: it pays a small share of
+          the price, so the same goods sold sooner, or kept in a bigger building until they sell, bring far more */}
+      {t.room && (
+        <div className="pc-today-line pc-today-room">
+          <span className="item-pic pc-good">
+            <img className="art" src={iconUrl(t.room.stores[0])} alt="" draggable={false} />
+          </span>
+          <span>
+            Make room cleared <b>{goodsText(t.room.units)}</b> for{' '}
+            <b>
+              {coinSum(t.room.coins)} {t.room.coins === 1 ? 'coin' : 'coins'}
+            </b>{' '}
+            this week: {t.room.pct}% of their price. Sold sooner, or kept in {biggerText(t.room.stores)}, they pay far more.
           </span>
         </div>
       )}

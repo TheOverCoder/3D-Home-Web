@@ -1,12 +1,14 @@
 import type { Channel } from '../ledger'
-import type { CropId, ProduceId } from '../data'
+import { MAKE_ROOM, type CropId, type ProduceId, type StoreId } from '../data'
+import type { BookView } from './bookView'
 import type { MarketView } from './marketView'
 import type { PlanView } from './planView'
 import { STILL_PCT } from './words'
 
 // The computer's desktop widget, "Today" (./ComputerDesk.tsx): the vegetable index with where it is heading and its
-// week, the lucky draw's goods, what pays most now and where, and the best bed to plant — a line each, from the views
-// the apps draw (./marketView.ts, ./planView.ts), so the widget never disagrees with them. Pure.
+// week, the lucky draw's goods, what pays most now and where, the best bed to plant, and — only in a week that had any
+// — what Make room cleared and for how little — a line each, from the views the apps draw (./marketView.ts,
+// ./planView.ts, ./bookView.ts), so the widget never disagrees with them. Pure.
 
 export interface TodayView {
   /** the vegetable index now, its last seven days (today last) and tomorrow, and where it is heading */
@@ -18,9 +20,12 @@ export interface TodayView {
   paysMost: { good: ProduceId; channel: Channel; per: number } | null
   /** the bed that brings most a minute of growing, of the crops open; null: none */
   bestBed: { crop: CropId; perMinute: number; perPress: number; seconds: number } | null
+  /** what Make room cleared in the last seven days, as the sales book has it (how many goods, for how many coins, out
+   *  of which buildings), and the share of a fair price it pays (MAKE_ROOM.pct); null: nothing was cleared */
+  room: { units: number; coins: number; pct: number; stores: StoreId[] } | null
 }
 
-export function todayView(market: MarketView, plan: PlanView): TodayView {
+export function todayView(market: MarketView, plan: PlanView, book: Pick<BookView, 'cleared'>): TodayView {
   const ix = market.index
   const pct = ix.now > 0 ? (ix.tomorrow / ix.now - 1) * 100 : 0
   const open = market.goods.filter((g) => !g.material && g.known && g.locked === null)
@@ -36,5 +41,6 @@ export function todayView(market: MarketView, plan: PlanView): TodayView {
     drawn: market.goods.filter((g) => g.why.some((w) => w.kind === 'draw')).map((g) => g.id),
     paysMost,
     bestBed: bed ? { crop: bed.makes as CropId, perMinute: bed.perMinute, perPress: bed.perPress, seconds: bed.seconds } : null,
+    room: book.cleared ? { ...book.cleared, pct: MAKE_ROOM.pct } : null,
   }
 }

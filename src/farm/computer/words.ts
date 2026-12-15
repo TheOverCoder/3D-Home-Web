@@ -1,5 +1,6 @@
 import { clock, span } from '../../lib/time'
 import { dayStart } from '../calendar'
+import { STORES, type StoreId } from '../data'
 import type { Channel } from '../ledger'
 
 // How the computer writes its numbers (the desktop and its apps): coins a unit to a tenth where they are small, a move
@@ -53,3 +54,10 @@ export const weekday = (day: number) => weekdayFormat.format(new Date(dayStart(d
 
 /** How long a bed or a job takes, as the game writes a length. */
 export const lengthText = (seconds: number) => span(seconds)
+
+/** How many goods, in words: "1 good", "24 goods". */
+export const goodsText = (n: number) => `${whole.format(n)} ${n === 1 ? 'good' : 'goods'}`
+
+/** The bigger building that would have held what was cleared: "a bigger silo", "a bigger barn", "a bigger silo or barn"
+ *  (the buildings in the order given). */
+export const biggerText = (stores: readonly StoreId[]) => `a bigger ${stores.map((id) => STORES[id].name.toLowerCase()).join(' or ')}`

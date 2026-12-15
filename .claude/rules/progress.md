@@ -27,7 +27,8 @@ paths:
   pages of tiles, each earned by a deed and nothing else (`ALBUM` rows counting what `measure.ts` counts, or the seasons
   lived: never random, never by the calendar); one not earned is a silhouette that says how. A page done gives its own
   garment by itself, once, a frame later (`albumOn`, `outfit.owned`), with a toast: no badge, no claim, no coins, no
-  XP. A new good, kind or animal is a row; `43-album` tests it.
+  XP. A new good, kind or animal is a row; a tile's `says` writes what was earned in its name's place (the race's
+  best time); `43-album` tests it.
 - The season road (`src/farm/seasonRoad.ts`, `farm.seasonRoad`; the farm news's *This season* tab): `SEASON_ROAD`'s
   ten stops a season, fed by the XP gained (`feedRoad`, one line in `gainXp`) once the farm's year has begun, each
   coming in by itself through `give` with a toast, the last the season's garment. It runs on days played and is never

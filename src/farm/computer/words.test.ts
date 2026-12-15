@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { dayNumber } from '../calendar'
 import { CHANNELS } from '../ledger'
-import { CHANNEL_WORDS, STILL_PCT, coinsText, lengthText, moveText, oddsText, timesText, waitText, weekday } from './words'
+import { CHANNEL_WORDS, STILL_PCT, biggerText, coinsText, goodsText, lengthText, moveText, oddsText, timesText, waitText, weekday } from './words'
 
 // How the house's computer writes its numbers (./words.ts; its apps, ./MarketApp.tsx and ./BookApp.tsx, write every
 // number through it): coins to a tenth where they are small, a move as an arrow and a percent (or "Same" within half a
@@ -100,5 +100,14 @@ describe('a day', () => {
 
   it.runIf(EN)('its short name', () => {
     expect(weekday(dayNumber(new Date(2026, 10, 18, 10).getTime()))).toBe('Wed')
+  })
+})
+
+describe('what Make room cleared, in words', () => {
+  it('how many goods, one or many; and the bigger building that would have held them', () => {
+    expect([goodsText(1), goodsText(24)]).toEqual(['1 good', '24 goods'])
+    expect(biggerText(['silo'])).toBe('a bigger silo')
+    expect(biggerText(['barn'])).toBe('a bigger barn')
+    expect(biggerText(['barn', 'silo'])).toBe('a bigger barn or silo')
   })
 })

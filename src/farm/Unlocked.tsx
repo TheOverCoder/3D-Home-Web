@@ -30,9 +30,13 @@ const HOLD = 2.8
 const HOME = 0.85
 const QUICK = 0.45
 
-/** How many cards a row holds: upright, three at most (four: two and two); sideways, six. */
-export const colsUpright = (n: number) => (n <= 3 ? n : Math.ceil(n / 2))
-export const colsSideways = (n: number) => Math.min(n, 6)
+/** The most cards a row holds upright, and sideways (a level's most: the cards narrow to fit, Unlocked.css). */
+export const UP_MOST = 3
+export const SIDE_MOST = 7
+/** How many cards a row holds: upright, three at most (four: two and two; seven: three, three and one); sideways, all
+ *  of a level's in one row. */
+export const colsUpright = (n: number) => (n <= UP_MOST ? n : Math.min(UP_MOST, Math.ceil(n / 2)))
+export const colsSideways = (n: number) => Math.min(n, SIDE_MOST)
 
 /** A thing's face: its picture, its name and where it is found once open. */
 export function UnlockFace({ id }: { id: UnlockId }) {

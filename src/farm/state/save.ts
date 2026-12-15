@@ -596,8 +596,12 @@ function read(text: string | null): Loaded {
       aboard,
       trip: aboard ? seconds(field(raw.dispatch, 'trip'), tripSeconds(aboard, gateX(data.layout))) : -1,
     }
-    // the goals: each on the step it was saved on; a farm from before them, or from before a goal (the fruit), starts
-    // each where its count is (what it did before is not paid for again)
+    // driving: the special order and its clock, the race's record (a farm from before them: none yet). Before the
+    // goals, which count them
+    data.special = savedSpecial(raw.special, (o) => savedOrder(o, []))
+    data.race = savedRace(raw.race)
+    // the goals: each on the step it was saved on; a farm from before them, or from before a goal (the fruit, the two of
+    // driving), starts each where its count is (what it did before is not paid for again)
     for (const def of GOALS) data.goals[def.id] = isObject(raw.goals) && Object.hasOwn(raw.goals, def.id) ? int(field(raw.goals, def.id), 0, 0, MOST_STEPS) : startStep(def, data)
     // levels: as saved; a farm from before them starts with XP for what it did (its levels are not paid again). XP
     // saved under an older curve (LEVELS.step 15, before saves marked theirs) is moved onto today's: the same level and
@@ -656,9 +660,6 @@ function read(text: string | null): Loaded {
     data.charm = savedCharm(raw.charm, data)
     // your car's paints (a farm from before them: red, owned and worn)
     data.car = savedCar(raw.car)
-    // driving: the special order and its clock, the race's record (a farm from before them: none yet)
-    data.special = savedSpecial(raw.special, (o) => savedOrder(o, []))
-    data.race = savedRace(raw.race)
     const queue = list(raw.queue)
       .map((b) => savedBuyer(b, met))
       .filter((b): b is SavedBuyer => !!b)

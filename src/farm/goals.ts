@@ -1,19 +1,20 @@
 // The goals board (src/farm/GoalsPanel.tsx): a row for each thing the farm does — harvest, collect from each animal
-// and the trees, make at each machine, sell, earn, send orders, find surprises — each a ladder of counts to reach. A
-// count reached is claimed for its reward: coins, and the building material the next level of the silo or the barn is
-// shortest of (so a reward is always a step on). Past its last listed count, each next count is twice the one before:
-// the ladders never end. Each row says what it counts as data (src/farm/measure.ts), so a new ladder is a row. Pure:
-// everything here reads the farm's numbers, nothing changes them (state.ts claims).
+// and the trees, make at each machine, sell, earn, send orders, find surprises, deliver special orders, race — each a
+// ladder of counts to reach. A count reached is claimed for its reward: coins, and the building material the next level
+// of the silo or the barn is shortest of (so a reward is always a step on). Past its last listed count, each next count
+// is twice the one before: the ladders never end. Each row says what it counts as data (src/farm/measure.ts), so a new
+// ladder is a row. Pure: everything here reads the farm's numbers, nothing changes them (state.ts claims).
 
 import type { ArtId } from '../ui/art'
 import { PRODUCERS, STORE_IDS, type ProduceId } from './data'
 import { countOf, GOODS, type Count } from './measure'
 import { nearest, stops, type Nearest, type Road } from './road'
+import { DRIVE_OPENS } from './special'
 import { nextLevel } from './storage'
 import type { FarmData } from './state'
 import type { Target } from './walkTargets'
 
-export type GoalId = 'harvest' | 'lemons' | 'eggs' | 'milk' | 'wool' | 'mill' | 'cloth' | 'cakes' | 'sell' | 'earn' | 'orders' | 'surprises' | 'fruit'
+export type GoalId = 'harvest' | 'lemons' | 'eggs' | 'milk' | 'wool' | 'mill' | 'cloth' | 'cakes' | 'sell' | 'earn' | 'orders' | 'surprises' | 'fruit' | 'special' | 'races'
 
 export interface GoalDef {
   id: GoalId
@@ -32,7 +33,13 @@ export interface GoalDef {
   /** where a tap walks you to count more (src/farm/walkTargets.ts; the welcome back's Go there): none where there is no
    *  one place for it (coins, surprises) */
   go?: Target
+  /** the level what it counts opens at (none: from the start): until then it is never named as what is next
+   *  (src/farm/nextUp.ts) — it still stands on the board with the rest, at nothing */
+  from?: number
 }
+
+/** The car on the farm (src/farm/car/Car.tsx: its interactable): where a tap walks you to drive to the track. */
+export const CAR_ID = 'car-farm'
 
 /** The goals as rows: what each counts, its words and picture, its ladder and its coins. */
 const ROWS: Omit<GoalDef, 'measure'>[] = [
@@ -58,6 +65,31 @@ const ROWS: Omit<GoalDef, 'measure'>[] = [
   { id: 'surprises', pic: { art: 'wrapped-gift' }, say: (n) => `Find ${n} surprises`, count: { got: 'materials' }, steps: [3, 10, 25, 60], coinsPer: 2 },
   // the fruit of the trees and bushes bought from the edit mode's shop (the lemons have their own)
   { id: 'fruit', pic: { item: 'apple' }, say: (n) => `Pick ${n} fruit`, count: { got: 'fruit' }, steps: [10, 30, 75, 150, 300], coinsPer: 0.5 },
+  // driving (src/farm/special.ts): the special orders you deliver yourself, counted at the orders board where they are
+  // filled, and the races finished, counted from the car. Their coins stand beside the other ladders' (5 to 12 for a
+  // first count, 75 to 160 for a last listed one): a special order comes every twenty minutes at most, so its ladder
+  // is shorter and each is worth half as much again as an order sent; a race is a minute and a half of driving that
+  // can be run again at once, so it is worth less than an order and never a way to coins (a finish, any time, counts)
+  {
+    id: 'special',
+    pic: { art: 'tractor' },
+    say: (n) => `Deliver ${n} special ${n === 1 ? 'order' : 'orders'}`,
+    count: { drove: 'orders' },
+    steps: [1, 3, 6, 12],
+    coinsPer: 12,
+    go: { id: 'farm-office' },
+    from: DRIVE_OPENS.special,
+  },
+  {
+    id: 'races',
+    pic: { art: 'trophy' },
+    say: (n) => `Finish ${n} ${n === 1 ? 'race' : 'races'}`,
+    count: { drove: 'races' },
+    steps: [1, 3, 8, 20],
+    coinsPer: 5,
+    go: { id: CAR_ID },
+    from: DRIVE_OPENS.track,
+  },
 ]
 export const GOALS: GoalDef[] = ROWS.map((row) => ({ ...row, measure: (f: FarmData) => countOf(f, row.count) }))
 export const GOAL_IDS = GOALS.map((g) => g.id)

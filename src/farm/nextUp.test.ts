@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { FIRST_STEPS, lineFor } from './firstSteps'
-import { goalTarget, GOALS, goalById } from './goals'
-import { nextUp, pickNext } from './nextUp'
+import { CAR_ID, goalTarget, GOALS, goalById } from './goals'
+import { NEXT_SOURCES, nextUp, pickNext } from './nextUp'
+import { DRIVE_OPENS } from './special'
 import { farm, freezeDay, resetFarm, setDailyClock, setRandom, skipSteps } from './state'
+import { opensAt, unlockName } from './unlocks'
+import { xpAt } from './xp'
 
 // What is next for a farm (src/farm/nextUp.ts): the step a new farm is on first (as the farmer says it now), then a goal
 // reached and waiting to be claimed (the board opens), else the nearest of the rest in minutes of play — the goal
@@ -61,6 +64,34 @@ describe('nextUp', () => {
     const { id, item } = pickNext(farm)
     expect(id).toBe('goal')
     expect(item).toMatchObject({ words: eggs.say(goalTarget(eggs, 0)), have: goalTarget(eggs, 0) - 1, of: goalTarget(eggs, 0), go: { good: 'egg' } })
+  })
+
+  it('a driving goal is named only from the level driving opens at, with its way: the car, then the orders board', () => {
+    skipSteps()
+    const goal = NEXT_SOURCES.find((x) => x.id === 'goal')!
+    // every other ladder far up, so the two of driving are the nearest whenever they may be named
+    for (const g of GOALS) if (g.from === undefined) farm.goals[g.id] = 12
+    farm.xp.points = xpAt(DRIVE_OPENS.track - 1)
+    expect(GOALS.filter((g) => g.from !== undefined).map((g) => g.say(1))).not.toContain(goal.next(farm)?.words)
+    farm.xp.points = xpAt(DRIVE_OPENS.track)
+    expect(goal.next(farm)).toMatchObject({ words: 'Finish 1 race', have: 0, of: 1, go: { id: CAR_ID } })
+    // the race run (its count reached, waiting to be claimed): the special order is not named before its own level
+    farm.race.runs = 1
+    expect(goal.next(farm)?.words).not.toBe('Deliver 1 special order')
+    farm.xp.points = xpAt(DRIVE_OPENS.special)
+    expect(goal.next(farm)).toMatchObject({ words: 'Deliver 1 special order', go: { id: 'farm-office' } })
+  })
+
+  it('the level driving opens at is named for it: the race, special orders; any other level for the first thing it opens', () => {
+    skipSteps()
+    const unlock = NEXT_SOURCES.find((x) => x.id === 'unlock')!
+    const told = (level: number) => {
+      farm.xp.points = xpAt(level - 1)
+      return unlock.next(farm)?.words
+    }
+    expect(told(DRIVE_OPENS.track)).toBe(`Level ${DRIVE_OPENS.track}: The race`)
+    expect(told(DRIVE_OPENS.special)).toBe(`Level ${DRIVE_OPENS.special}: Special orders`)
+    for (const level of [2, 3, 4, 6, 7]) expect(told(level), `level ${level}`).toBe(`Level ${level}: ${unlockName(opensAt(level)[0])}`)
   })
 
   it('is never empty: past every goal, level and saving there is still something', () => {

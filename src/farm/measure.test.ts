@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CROPS, MACHINES, PRODUCE, PRODUCERS } from './data'
 import { GARMENTS } from './outfit'
 import { GOODS, countOf, madeBy } from './measure'
-import { buyDecor, buyPiece, buySkin, farm, placeDecor, resetFarm } from './state'
+import { RACE, SPECIAL } from './special'
+import { buyDecor, buyPiece, buySkin, deliverSpecial, farm, fillSpecial, finishRace, grow, placeDecor, quietSpecial, resetFarm, unlockAll } from './state'
 import { levelOf, xpAt } from './xp'
 
 // The farm's counts as data (src/farm/measure.ts): each kind of count read from the farm by one function.
@@ -61,5 +62,28 @@ describe('the farm’s counts', () => {
     expect(countOf(farm, { garment: later.id })).toBe(1)
     expect(countOf(farm, { level: true })).toBe(levelOf(farm.xp.points))
     expect(countOf(farm, { garment: 'nothing' })).toBe(0)
+  })
+
+  it('what was driven: the special orders delivered, the races finished, the best medal won', () => {
+    const driven = () => (['orders', 'races', 'bronze', 'silver', 'gold'] as const).map((drove) => countOf(farm, { drove }))
+    expect(driven()).toEqual([0, 0, 0, 0, 0])
+    // a race finished inside the silver time (the bronze comes with it), then a slower one: two races, the medals kept
+    expect(finishRace(RACE.times[1])?.medal).toBe(2)
+    expect(finishRace(RACE.times[0] + 5000)?.medal).toBe(0)
+    expect(driven()).toEqual([0, 2, 1, 1, 0])
+    // a special order on the board, filled and delivered by a drive
+    unlockAll(true)
+    quietSpecial(false)
+    try {
+      grow(SPECIAL.every)
+      for (const l of farm.special.order!.lines) farm.inv[l.good] += l.want
+      fillSpecial()
+      expect(deliverSpecial(SPECIAL.fast)).not.toBeNull()
+    } finally {
+      quietSpecial(true)
+    }
+    expect(driven()).toEqual([1, 2, 1, 1, 0])
+    expect(finishRace(RACE.times[2])?.medal).toBe(3)
+    expect(driven()).toEqual([1, 3, 1, 1, 1])
   })
 })

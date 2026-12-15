@@ -1,7 +1,8 @@
 /* "Unlocked!" (src/farm/Unlocked.tsx): a warm light over the scene, a slow burst of rays, the berry ribbon under the
    level's star, and the cards — each a back (the star on berry) and a face (picture, name, where it is found) — in rows
-   of --cols, under the dashboard and clear of the touch controls. A tap anywhere takes it away; the clear view never
-   shows it. */
+   of --cols, under the dashboard and clear of the touch controls. A card is --card-full wide, or as wide as leaves a
+   row of --cols inside the screen (--card-w: seven sideways on a small phone). A tap anywhere takes it away; the clear
+   view never shows it. */
 .unlocked {
   position: fixed;
   inset: 0;
@@ -14,7 +15,7 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  --card-w: 6rem;
+  --card-full: 6rem;
   --card-h: 8.375rem;
 }
 :root[data-hud='clean'] .unlocked { display: none; }
@@ -62,9 +63,10 @@
   text-shadow: 0.0625rem 0 0 var(--xp-lip), -0.0625rem 0 0 var(--xp-lip), 0 0.0625rem 0 var(--xp-lip), 0 -0.0625rem 0 var(--xp-lip), 0 0.125rem 0.1875rem rgba(40, 24, 10, 0.45);
 }
 
-/* the cards, in rows: up to three upright (four: two and two), six sideways */
+/* the cards, in rows: up to three upright (four: two and two; seven: three rows), all of a level's in one sideways */
 .unlocked-row {
   --cols: var(--cols-up);
+  --card-w: min(var(--card-full), calc((100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--cols) - 1) * 0.75rem) / var(--cols)));
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -107,6 +109,8 @@
 .unlock-face .art { width: 3.625rem; height: 3.625rem; }
 .unlock-face b { font: 800 0.875rem/1.1 var(--font-text); text-align: center; overflow-wrap: anywhere; }
 .unlock-face small { padding: 0.0625rem 0.5rem; border-radius: var(--r-pill); background: var(--paper-2); color: var(--ink-2); font: 800 0.8125rem/1.3 var(--font-text); white-space: nowrap; }
+/* on a narrowed card the tag gives up its side padding first, so its word stays whole ("Neighbours" on a small phone sideways) */
+.unlocked .unlock-face small { padding-inline: clamp(0.125rem, calc((var(--card-w) - 4.625rem) / 2), 0.5rem); }
 /* a shine runs over each face now and then while they hold */
 .unlocked .unlock-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.85) 48%, transparent 60%); translate: -120% 0; animation: unlock-shine 2.4s ease-in-out 1.6s infinite; pointer-events: none; }
 .unlocked-slot:nth-child(2) .unlock-face::after { animation-delay: 1.9s; }
@@ -125,7 +129,7 @@
   .unlocked-row { --cols: var(--cols-side); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
-  .unlocked { --card-w: 5.75rem; --card-h: 7.875rem; }
+  .unlocked { --card-full: 5.75rem; --card-h: 7.875rem; }
   .unlocked-stage { gap: 0.625rem; }
   .unlocked-word { font-size: 1.5rem; padding-block: 0.3125rem 0.375rem; }
   .unlocked-star { width: 3.25rem; height: 3.25rem; }
@@ -138,7 +142,7 @@
 }
 /* a computer's screen: the cards bigger */
 @media (min-width: 900px) and (min-height: 700px) {
-  .unlocked { --card-w: 7.375rem; --card-h: 10rem; }
+  .unlocked { --card-full: 7.375rem; --card-h: 10rem; }
   .unlocked .unlock-face .art { width: 4.5rem; height: 4.5rem; }
   .unlocked .unlock-face b { font-size: 1rem; }
 }

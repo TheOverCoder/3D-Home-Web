@@ -49,4 +49,6 @@ paths:
   `DeskView`), the Today widget and the apps, a row each of `APPS` (`apps.ts`: Market, Planner, Sales book; a new app
   is a row). While the house has none, the studio's desk carries its price tag: a card, then it stands at the free spot
   nearest the desk (`place.ts`). An app's window is over the sheet (`data-over-sheet`): Esc closes its page, the window,
-  then the computer. It gives no XP and asks nothing: everything it shows is the game's own numbers.
+  then the computer. It gives no XP and asks nothing: everything it shows is the game's own numbers. Today's last
+  line comes only in a week the sales book holds Make room's sales (`BookView.cleared`, the `room` channel): how many
+  goods it cleared, for how many coins, and that a bigger building or an earlier sale pays far more.

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
 import { BEDS, BOUGHT_MACHINES, MACHINES, MACHINE_IDS } from '../../src/farm/data'
+import { DRIVE_OPENS } from '../../src/farm/special'
 import { machineOpensAt, opensAt, unlockName } from '../../src/farm/unlocks'
 import { xpAt } from '../../src/farm/xp'
 import { expect, test } from './helpers'
@@ -11,7 +12,8 @@ import { expect, test } from './helpers'
 // buys none of it; a level reached plays its show, then "Unlocked!" (src/farm/Unlocked.tsx): a card for each thing it
 // opened, which a tap takes away; and what it opened is then bought, planted and put into its machine. A machine is
 // bought in the edit mode shop's Machines tab (src/farm/DecorShop.tsx) once its level opens it, and until then is not on
-// the farm.
+// the farm. Levels 5 and 8 deal seven cards, the race's and special orders' among them (src/farm/special.ts): they
+// stand whole on a phone, upright and sideways.
 
 /** A new farm at level 1 with its locks on, and coins for anything; once the interface has seen it at level 1 (the
  *  level's show counts from the level it last saw: XP gained in the same frame as the reset would count from before). */
@@ -252,6 +254,52 @@ test.describe('what each level opens', () => {
     await page.keyboard.press('KeyE')
     await expect.poll(() => page.evaluate(() => (window as any).__home.useHome.getState().panel), { timeout: 30_000 }).toEqual({ kind: 'machine', id: 'oven' })
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('levels 5 and 8 on a phone: the race and special orders are dealt with what else the level opened, seven cards whole on the screen and apart', async ({ game }) => {
+    const { page } = game
+    await game.ready('farm')
+    // (with less motion the cards are simply there, and a tap takes them away at once)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    try {
+      for (const { level, drive, width, height } of [
+        { level: DRIVE_OPENS.track, drive: 'The race', width: 390, height: 844 },
+        { level: DRIVE_OPENS.track, drive: 'The race', width: 844, height: 390 },
+        { level: DRIVE_OPENS.special, drive: 'Special orders', width: 390, height: 844 },
+        // a small phone sideways: the row of seven at its narrowest
+        { level: DRIVE_OPENS.special, drive: 'Special orders', width: 640, height: 360 },
+      ]) {
+        const where = `level ${level} at ${width}×${height}`
+        await page.setViewportSize({ width, height })
+        await newFarm(page)
+        // the level before, as a farm loaded there (no gain from play: no show), with a whole visit for its reveal
+        await page.evaluate(
+          ({ points, paid }) => {
+            const h = (window as any).__home
+            h.farm.state.xp = { points, paid }
+            h.farm.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+            h.cards.newVisit()
+          },
+          { points: xpAt(level - 1), paid: level - 1 },
+        )
+        await expect(page.locator('.top-road .xp-star b')).toHaveText(String(level - 1))
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+        await reach(page, level)
+        const names = opensAt(level).map(unlockName)
+        expect(names, where).toContain(drive)
+        expect(names.length, where).toBe(7)
+        await expect(page.locator('.unlocked'), where).toHaveAttribute('aria-label', `Unlocked at level ${level}: ${names.join(', ')}`, { timeout: 60_000 })
+        const shown = await dealt(page)
+        expect(shown.names, where).toEqual(names)
+        expect(shown.problems, `${where}: ${shown.problems.join('; ')}`).toEqual([])
+        await page.locator('.unlocked').click({ position: { x: 20, y: 200 } })
+        await expect(page.locator('.unlocked')).toHaveCount(0, { timeout: 10_000 })
+      }
+    } finally {
+      await page.emulateMedia({ reducedMotion: null })
+      await page.setViewportSize({ width: 640, height: 360 })
+    }
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
