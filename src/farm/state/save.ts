@@ -61,7 +61,7 @@ import { asLook, bump, calendarDay, farm, isSellable, placesAway, saveNow, type 
 import { fullWater } from './beds'
 import { stocksFor } from './producers'
 import { fitPlants } from './decor'
-import { newVisitor, standInLine } from './buyers'
+import { MOST_OFFER, newVisitor, standInLine } from './buyers'
 import { firstBoard, gateX, MOST_CRATES, starterOrderIn } from './orders'
 import { dayClock } from './day'
 import { forgetWalkers } from './market'
@@ -460,7 +460,7 @@ function savedBuyer(raw: unknown, met: readonly NeighbourId[]): SavedBuyer | nul
     look: who ? asLook(personLook(who)!) : asLook(look),
     want: b.want,
     qty: int(b.qty, 1, 1, 12),
-    offer: int(b.offer, 1, 1, 999),
+    offer: int(b.offer, 1, 1, MOST_OFFER),
     gift: b.gift === true,
   }
 }

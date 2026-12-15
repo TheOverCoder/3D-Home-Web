@@ -63,8 +63,12 @@ export interface ProduceDef {
   id: ProduceId
   name: string
   plural: string
+  /** its fair price. A raw good's (a crop's, an animal's, a tree's) and a quick turn's (flour, sugar, cloth) are set by
+   *  hand; a made good's is the making formula's, to the coin (src/farm/economy.ts, `madePrice`: what goes in, its
+   *  time, its stage's raise; economy.test.ts prints the number a row should have) */
   price: number
-  maxAsk: number // the most a single buyer asks for
+  /** the most a single buyer asks for (a made good's: the same file's rule, `madeAsk`) */
+  maxAsk: number
   /** a building material: kept in the barn, spent on the silo and the barn; buyers never ask for it, only the
    *  contractor behind the market buys it (CONTRACTOR) */
   material?: true
@@ -87,9 +91,9 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'flour', name: 'bag of flour', plural: 'bags of flour', price: 4, maxAsk: 4 },
   { id: 'cloth', name: 'roll of cloth', plural: 'rolls of cloth', price: 15, maxAsk: 2 },
   { id: 'lemon_cake', name: 'lemon cake', plural: 'lemon cakes', price: 42, maxAsk: 1 },
-  { id: 'strawberry_cake', name: 'strawberry cake', plural: 'strawberry cakes', price: 48, maxAsk: 1 },
-  { id: 'carrot_cake', name: 'carrot cake', plural: 'carrot cakes', price: 40, maxAsk: 1 },
-  { id: 'pumpkin_pie', name: 'pumpkin pie', plural: 'pumpkin pies', price: 50, maxAsk: 1 },
+  { id: 'strawberry_cake', name: 'strawberry cake', plural: 'strawberry cakes', price: 47, maxAsk: 1 },
+  { id: 'carrot_cake', name: 'carrot cake', plural: 'carrot cakes', price: 41, maxAsk: 1 },
+  { id: 'pumpkin_pie', name: 'pumpkin pie', plural: 'pumpkin pies', price: 55, maxAsk: 1 },
   // the building materials (no price: no buyer asks for them; the contractor pays CONTRACTOR.buys each)
   { id: 'brick', name: 'brick', plural: 'bricks', price: 0, maxAsk: 0, material: true },
   { id: 'plank', name: 'plank', plural: 'planks', price: 0, maxAsk: 0, material: true },
@@ -97,30 +101,31 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'iron', name: 'iron bar', plural: 'iron bars', price: 0, maxAsk: 0, material: true },
   { id: 'bolt', name: 'bolt', plural: 'bolts', price: 0, maxAsk: 0, material: true },
   { id: 'log', name: 'log', plural: 'logs', price: 0, maxAsk: 0, material: true },
-  // what the waves of update v1 make (update-v1/missions/01-loop-economy.md c7, c8): each priced at what goes in, at fair
-  // price, and what its job adds by the job law (src/farm/economy.ts, jobWorth: economy.test.ts holds every row to it)
+  // what the waves of update v1 make (update-v1/missions/01-loop-economy.md c7, c8): each priced by the making formula
+  // (src/farm/economy.ts, madePrice: what goes in, at fair price, what its time is worth by the job's law, and its
+  // stage's raise; economy.test.ts holds every row to it)
   { id: 'apple_pie', name: 'apple pie', plural: 'apple pies', price: 119, maxAsk: 1 },
   { id: 'blueberry_muffins', name: 'tray of muffins', plural: 'trays of muffins', price: 121, maxAsk: 1 },
   { id: 'cherry_tart', name: 'cherry tart', plural: 'cherry tarts', price: 137, maxAsk: 1 },
   { id: 'quilt', name: 'quilt', plural: 'quilts', price: 369, maxAsk: 1 },
   { id: 'butter', name: 'pat of butter', plural: 'pats of butter', price: 78, maxAsk: 2 },
   { id: 'cheese', name: 'cheese', plural: 'cheeses', price: 159, maxAsk: 1 },
-  { id: 'bread', name: 'loaf of bread', plural: 'loaves of bread', price: 235, maxAsk: 1 },
+  { id: 'bread', name: 'loaf of bread', plural: 'loaves of bread', price: 264, maxAsk: 1 },
   // the beehive's (decor.ts, a producing piece of the edit mode's shop): a jar of honey every twenty minutes, kept in the
   // barn
   { id: 'honey', name: 'jar of honey', plural: 'jars of honey', price: 32, maxAsk: 3 },
   { id: 'strawberry_jam', name: 'strawberry jam', plural: 'strawberry jams', price: 125, maxAsk: 1 },
   { id: 'cherry_jam', name: 'cherry jam', plural: 'cherry jams', price: 131, maxAsk: 1 },
-  { id: 'honey_cake', name: 'honey cake', plural: 'honey cakes', price: 272, maxAsk: 1 },
-  { id: 'blueberry_jam', name: 'blueberry jam', plural: 'blueberry jams', price: 151, maxAsk: 1 },
+  { id: 'honey_cake', name: 'honey cake', plural: 'honey cakes', price: 299, maxAsk: 1 },
+  { id: 'blueberry_jam', name: 'blueberry jam', plural: 'blueberry jams', price: 150, maxAsk: 1 },
   { id: 'ice_cream', name: 'ice cream', plural: 'ice creams', price: 260, maxAsk: 1 },
   { id: 'marmalade', name: 'marmalade', plural: 'marmalades', price: 178, maxAsk: 1 },
   { id: 'yogurt', name: 'yogurt', plural: 'yogurts', price: 133, maxAsk: 1 },
   { id: 'blanket', name: 'woollen blanket', plural: 'woollen blankets', price: 224, maxAsk: 1 },
   { id: 'apple_butter', name: 'apple butter', plural: 'apple butters', price: 172, maxAsk: 1 },
   { id: 'raspberry_jam', name: 'raspberry jam', plural: 'raspberry jams', price: 166, maxAsk: 1 },
-  { id: 'cheesecake', name: 'cheesecake', plural: 'cheesecakes', price: 367, maxAsk: 1 },
-  // the kitchen lane's stations (each priced by the jobs' law: src/farm/economy.ts): the salad bar's bowls
+  { id: 'cheesecake', name: 'cheesecake', plural: 'cheesecakes', price: 404, maxAsk: 1 },
+  // the kitchen lane's stations (each priced by the making formula: src/farm/economy.ts): the salad bar's bowls
   { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
   { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
   // the juicer's bottle (and what the vinegar cask starts from)
@@ -128,12 +133,12 @@ export const PRODUCE: ProduceDef[] = [
   // the yeast shelf's jar (what the oven's bread rises with)
   { id: 'yeast', name: 'jar of yeast', plural: 'jars of yeast', price: 83, maxAsk: 2 },
   // the cask's vinegar (what the pickling bench pickles in)
-  { id: 'vinegar', name: 'jug of vinegar', plural: 'jugs of vinegar', price: 158, maxAsk: 1 },
+  { id: 'vinegar', name: 'jug of vinegar', plural: 'jugs of vinegar', price: 174, maxAsk: 1 },
   // the pickling bench's jars
-  { id: 'pickles', name: 'jar of pickles', plural: 'jars of pickles', price: 284, maxAsk: 1 },
-  { id: 'tomato_pickle', name: 'tomato pickle', plural: 'tomato pickles', price: 297, maxAsk: 1 },
+  { id: 'pickles', name: 'jar of pickles', plural: 'jars of pickles', price: 360, maxAsk: 1 },
+  { id: 'tomato_pickle', name: 'tomato pickle', plural: 'tomato pickles', price: 376, maxAsk: 1 },
   // the sandwich bar's sandwich
-  { id: 'egg_sandwich', name: 'egg sandwich', plural: 'egg sandwiches', price: 370, maxAsk: 1 },
+  { id: 'egg_sandwich', name: 'egg sandwich', plural: 'egg sandwiches', price: 479, maxAsk: 1 },
 ]
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */

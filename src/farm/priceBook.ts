@@ -6,6 +6,8 @@
 // began: a crop's sale price is the good's too, a field's price the upgrade's), `priceOverrides` gives what differs from
 // where it started (JSON, to keep), `applyPrices` takes such a set back, `resetPrices` puts all back. A new table of
 // prices is one more group here (src/farm/priceBook.test.ts fails until every price of the tables it knows is in it).
+// A made good's price is the making formula's (src/farm/economy.ts): its row follows whatever the formula reads (the
+// goods that go into it, the `making` group's raise of each stage), unless it was set by hand.
 // The prices page (`?prices`, src/farm/PricesPage.tsx) sets them on one device (`keepDevicePrices`), and the farm puts
 // that device's in as it starts (`applyDevicePrices`), to try them in play; the game's own stay the tables'.
 import { BOUGHT_MACHINES, CROPS, ESTATE, EXPANSIONS, LADDERS, MACHINES, MANAGER, CONTRACTOR, OFFICE_UPGRADES, PRODUCE, STORE_COINS, UPGRADES, BEDS, type LadderId } from './data'
@@ -15,6 +17,7 @@ import { SKINS } from './skins'
 import { CAR_PAINTS } from './carPaints'
 import { QUEUE_PRICES } from './machineView'
 import { PIECES } from '../home/catalogue'
+import { STAGES, follow } from './economy'
 
 /** One price: where it is, what it is called, what it is now and what it started at. */
 export interface PriceRow {
@@ -107,6 +110,20 @@ function entries(): Entry[] {
   out.push(field('manager', 'shop', "The manager's shop", MANAGER as { shopPrice: number }, 'shopPrice'))
   out.push(field('contractor', 'buys', 'The contractor pays a piece', CONTRACTOR as { buys: number }, 'buys'))
   out.push(field('contractor', 'sells', 'The contractor sells a piece', CONTRACTOR as { sells: number }, 'sells'))
+  // the making formula's numbers (src/farm/economy.ts, STAGES): what each stage of making raises a good's worth by, and
+  // how often a good of that stage is asked for, both in percent
+  STAGES.forEach((row, k) => {
+    out.push(field('making', `raise:${k + 1}`, `Stage ${k + 1}: worth this many percent more`, row, 'raise'))
+    out.push(field('making', `wanted:${k + 1}`, `Stage ${k + 1}: asked for, percent of a raw good's`, row, 'wanted'))
+  })
+  // a made good's price is the formula's: when what the formula reads changes (a good's price, a stage's raise), every
+  // made good that was the formula's follows, and one set by hand stays as it was set
+  for (const e of out) {
+    if (e.group !== 'goods' && e.group !== 'making') continue
+    const set = e.set
+    const good = e.group === 'goods' ? PRODUCE.find((p) => `goods:${p.id}` === e.key)?.id : undefined
+    e.set = (v) => follow(() => set(v), good)
+  }
   return out
 }
 
@@ -168,6 +185,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
   paints: "The car's paints",
   manager: 'The manager',
   contractor: 'The contractor',
+  making: 'Making: each stage of a good',
 }
 
 // ───────────────────────────── this device's prices ─────────────────────────────

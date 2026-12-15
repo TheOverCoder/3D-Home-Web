@@ -154,11 +154,11 @@ describe('your own shop', () => {
     const cake = good(v, 'carrot_cake')
     expect(cake.channels.map((c) => c.id)).toEqual(['gate', 'order', 'shop'])
     const shop = channel(cake, 'shop')!
-    expect([shop.per, shop.low, shop.high]).toEqual([unitPrice(40, 150), unitPrice(40, SHOP.pct.min), unitPrice(40, SHOP.pct.max)])
+    expect([shop.per, shop.low, shop.high]).toEqual([unitPrice(41, 150), unitPrice(41, SHOP.pct.min), unitPrice(41, SHOP.pct.max)])
     expect(shop.wait).toBeCloseTo(wait(150))
     expect(cake.shelves.map((s) => [s.place, s.pct, s.units, s.per])).toEqual([
-      [0, 150, 3, 60],
-      [3, 200, 1, 80],
+      [0, 150, 3, 62],
+      [3, 200, 1, 82],
     ])
     expect(cake.best).toBe('shop')
     // a good on no shelf: at the shop's starting price

@@ -522,6 +522,31 @@ describe('a save broken or edited by hand', () => {
     expect(inLine().some((v) => v.who)).toBe(false)
   })
 
+  it('a deal made is kept through a change of prices: an order’s pay and a buyer’s offer load as agreed, the goods as counted', () => {
+    const board = played.orders as Save[]
+    const k = board.findIndex((o) => 'lines' in o)
+    const queue = played.queue as Save[]
+    // agreed when a sandwich was worth 370 and a loaf 235 (before the making formula), and a dear one: a generous buyer
+    // at a sandwich bar worked up three levels
+    const orders = board.map((o, i) => (i === k ? { lines: [{ good: 'egg_sandwich', want: 2, have: 1 }], coins: 925, surprise: false } : o))
+    const line = [{ ...queue[0], want: 'bread', qty: 1, offer: 235 }, { ...queue[1], want: 'egg_sandwich', qty: 1, offer: 1226 }, ...queue.slice(2)]
+    startFrom({ ...played, coins: 777, inv: { ...(played.inv as Save), egg_sandwich: 3, bread: 2, pickles: 4 }, orders, queue: line })
+    expect(farm.orders[k]).toMatchObject({ order: { lines: [{ good: 'egg_sandwich', want: 2, have: 1 }], coins: 925 } })
+    expect(
+      inLine()
+        .slice(0, 2)
+        .map((v) => [v.want, v.qty, v.offer]),
+    ).toEqual([
+      ['bread', 1, 235],
+      ['egg_sandwich', 1, 1226],
+    ])
+    expect([farm.coins, farm.inv.egg_sandwich, farm.inv.bread, farm.inv.pickles]).toEqual([777, 3, 2, 4])
+    // and saved again as they are
+    const saved = savedNow()
+    expect((saved.orders as Save[])[k].coins).toBe(925)
+    expect((saved.queue as Save[]).slice(0, 2).map((b) => b.offer)).toEqual([235, 1226])
+  })
+
   it('a buyer in line saved before the people engine (a hat yes or no, three hair styles) loads as they were', () => {
     const queue = played.queue as Save[]
     const look = { shirt: '#5c8a4a', trousers: '#5a4636', skin: '#f1c7a5', hair: '#b9b2a8', hairStyle: 2, hat: true, height: 1.02 }

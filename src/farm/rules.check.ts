@@ -60,7 +60,7 @@ import { CHAPTER_IDS, chapterById } from './people/chapters'
 import { MAIL_KEPT, MAIL_WAITING, letterOf } from './people/mail'
 import { metOf } from './people/story'
 import { savedPrize } from './prize'
-import { arrivalSeconds, calendarDay, farm, gateX, inLine, machineOwned, placesInLine } from './state'
+import { MOST_OFFER, arrivalSeconds, calendarDay, farm, gateX, inLine, machineOwned, placesInLine } from './state'
 import { tripSeconds } from './tractorRoute'
 import { RACE, SPECIAL } from './special'
 
@@ -158,7 +158,7 @@ export function farmProblems(): string[] {
     const colours = [v.look.shirt, v.look.trousers, v.look.skin, v.look.hair].every((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))
     // a whole look, as the people engine reads one back (src/models/look.ts)
     bad(`buyer ${v.id}: a look`, sorted(sanitizeLook(v.look)) === sorted(v.look))
-    bad(`buyer ${v.id}`, sellable.includes(v.want) && isCount(v.qty) && v.qty >= 1 && v.qty <= 12 && isCount(v.offer) && v.offer >= 1 && v.offer <= 999 && colours)
+    bad(`buyer ${v.id}`, sellable.includes(v.want) && isCount(v.qty) && v.qty >= 1 && v.qty <= 12 && isCount(v.offer) && v.offer >= 1 && v.offer <= MOST_OFFER && colours)
     bad(`buyer ${v.id}: name`, typeof v.name === 'string' && v.name.length <= 24)
     bad(`buyer ${v.id}: a surprise or none`, typeof v.gift === 'boolean')
     // a neighbour met, as themselves (their name), or a stranger

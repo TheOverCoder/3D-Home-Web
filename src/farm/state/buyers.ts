@@ -4,6 +4,7 @@ import { coinsFx } from '../../fx/fx'
 import { dampAngle } from '../../lib/damp'
 import { GATE_SPOT, LANE_ENDS, NAMES, produceById, queueSpot, SELLABLE, VISITOR, WALK_Z, type ItemId, type ProduceId } from '../data'
 import { offerFactor, priceOf } from '../prices'
+import { drawWanted } from '../economy'
 import { rollLook } from '../../models/look'
 import { bringsSurprise } from '../storage'
 import { FRUIT, FRUIT_KINDS } from '../decor'
@@ -38,12 +39,15 @@ let visitorSeq = 0
 export const knownGoods = () =>
   [...new Set<ProduceId>([...farm.planted, ...farm.made, 'lemon', 'egg', 'milk', ...FRUIT_KINDS.filter((k) => farm.producers[k].animals > 0).map((k) => FRUIT[k].fruit)])].filter(isSellable)
 
-/** What a buyer asks for: mostly something you have, sometimes something your farm makes but has run out of. */
+/** What a buyer asks for: mostly something you have, sometimes something your farm makes but has run out of; each
+ *  good by how wanted it is (src/farm/economy.ts, drawWanted: a good made in two stages or more is a rarer ask, what
+ *  is on the way to it as likely as anything). */
 function chooseRequest(): { want: ProduceId; qty: number } {
   const stocked = SELLABLE.filter((id) => farm.inv[id] > 0)
   const known = knownGoods()
   const fromStock = stocked.length > 0 && Math.random() < 0.72
-  const want = fromStock ? pick(stocked) : pick(known)
+  const from = fromStock ? stocked : known
+  const want = from[drawWanted(from, Math.random())]
   const def = produceById(want)
   const have = farm.inv[want]
   const qty = have > 0 && fromStock ? Math.max(1, Math.min(def.maxAsk, Math.round(have * rand(0.45, 1.15)))) : Math.round(rand(Math.min(2, def.maxAsk), def.maxAsk))
@@ -55,6 +59,10 @@ function chooseRequest(): { want: ProduceId; qty: number } {
 function priceFor(want: ProduceId, qty: number) {
   return Math.max(1, Math.round(priceOf(want) * qty * offerFactor(Math.random())))
 }
+
+/** The most a buyer's offer is read back as from a save (as an order's pay): a deal made is kept, and a dear good at
+ *  a generous price from a machine worked up its levels, on the lucky draw's day, runs to thousands. */
+export const MOST_OFFER = 99_999
 
 /** What `qty` of a good are worth (src/farm/prices.ts: more for what a machine of a higher level makes). */
 export const fairPrice = (want: ProduceId, qty: number) => Math.round(priceOf(want) * qty)
