@@ -14,13 +14,14 @@ import { MAKE_ROOM, STORES, STORE_IDS, count, produceById, type StoreId } from '
 import { returnWorth } from './economy'
 import { iconUrl } from './icons'
 import { pickNext, type NextItem } from './nextUp'
-import { awaySummary, clearAwaySummary, farm, lettersWaiting, makeRoom, makeRoomPreview, room, stepNow, useFarm, waitingFor, type AwayReport } from './state'
+import { awaySummary, clearAwaySummary, farm, lettersWaiting, makeRoom, makeRoomPreview, room, specialNow, stepNow, useFarm, waitingFor, type AwayReport } from './state'
 import { walkTarget } from './walkTargets'
 
 // Welcome back: after a time away (the page closed, or hidden while you were in another app or the phone was locked),
 // the farm has gone on for it (src/farm/state.ts, cameBack) — and this card says, in a few pictures, what waited: the
-// goods that came to be ready, who joined the line, the orders that came in, what your shop sold, a building too full
-// for what waits (with one press to make room), beds to water. At most AWAY_ROWS of them, the most worth first
+// goods that came to be ready, who joined the line, the orders that came in, a special order waiting on the board for
+// you to drive, what your shop sold, a building too full for what waits (with one press to make room), beds to water.
+// At most AWAY_ROWS of them, the most worth first
 // (update-v1/JOURNEY.md fix 11): a card that says everything says nothing. Then what is next (src/farm/nextUp.ts: the
 // step a new farm is on, else a goal to claim, else the nearest thing to do), and Go there: the step's place while the
 // steps run, else the nearest thing ready to take (the morning round), else the board for a goal to claim, else the
@@ -47,14 +48,16 @@ export interface AwayRow {
 
 /** The rows a report has, the most worth first (those that need you first of all), at most AWAY_ROWS. `full`: the
  *  buildings too full for what waits (the report's, and any that cannot take all of it now); `letters`: the letters
- *  waiting in the mailbox by the gate (src/farm/people). Pure. */
-export function awayRows(r: AwayReport, most = AWAY_ROWS, full: readonly StoreId[] = r.full, letters = 0): AwayRow[] {
+ *  waiting in the mailbox by the gate (src/farm/people); `special`: the coins of the special order waiting on the
+ *  orders board (src/farm/special.ts; 0: none waits), worth what it pays. Pure. */
+export function awayRows(r: AwayReport, most = AWAY_ROWS, full: readonly StoreId[] = r.full, letters = 0, special = 0): AwayRow[] {
   const rows: AwayRow[] = [
     ...full.map((id) => ({ key: `full:${id}`, worth: Infinity, needs: true })),
     ...r.goods.map((g) => ({ key: `good:${g.item}`, worth: returnWorth([g]) })),
     ...(r.buyers > 0 ? [{ key: 'buyers', worth: r.buyers * BUYER_WORTH }] : []),
     ...(r.orders > 0 ? [{ key: 'orders', worth: r.orders * ORDER_WORTH }] : []),
     ...(r.shop && r.shop.goods > 0 ? [{ key: 'shop', worth: r.shop.coins }] : []),
+    ...(special > 0 ? [{ key: `special:${special}`, worth: special }] : []),
     ...(letters > 0 ? [{ key: `letters:${letters}`, worth: letters * ORDER_WORTH }] : []),
     ...(r.rained ? [{ key: 'rained', worth: BUYER_WORTH }] : []),
     ...(r.thirsty > 0 ? [{ key: 'water', worth: r.thirsty * SMALL }] : []),
@@ -152,6 +155,15 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
         <span>
           <Coins n={r.shop!.coins} /> in the till
         </span>
+      </div>
+    )
+  // a special order waits on the orders board (whether it came while you were away or before): the one thing there only
+  // you can send, by driving it; its picture the board's own
+  if (kind === 'special')
+    return (
+      <div className="farm-basket-item" title={`A special order waits on the board: ${coinSum(Number(id))} coins, and a tip for a fast drive`}>
+        <img className="art" src={art('tractor')} alt="" />
+        <span>Special order</span>
       </div>
     )
   if (kind === 'letters')
@@ -275,7 +287,7 @@ export function AwayPanel() {
       onClose={close}
     >
       <div className="farm-basket farm-away">
-        {awayRows(r, AWAY_ROWS, full, lettersWaiting().length).map((row) => (
+        {awayRows(r, AWAY_ROWS, full, lettersWaiting().length, specialNow().order?.coins ?? 0).map((row) => (
           <Row key={row.key} row={row} r={r} />
         ))}
       </div>
