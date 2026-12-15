@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, yawTo, type Game } from './helpers'
+import { closePanel, test, expect, yawTo, type Game } from './helpers'
 import { PRODUCE } from '../../src/farm/data'
 import { readable } from './readable'
 
@@ -8,8 +8,9 @@ import { readable } from './readable'
 // (Tables) and by a price tag on the studio's desk while the house has none, each after a card; E at it opens its
 // desktop, every app and tab opens, and Esc closes the page, then the window, then the computer. What the Market says
 // a good is worth is what a sale takes (read in the same call), on the lucky draw's day the drawn goods show ×2, and
-// the market's mood moves them both alike. Upright and sideways on a phone's size, with nothing a player cannot read
-// or press (./readable.ts) and no error. `PC_SHOTS=1` saves a still of each screen (test-results/computer).
+// the market's mood moves them both alike. In a week Make room was pressed, Today says what it cleared and for how
+// little. Upright and sideways on a phone's size, with nothing a player cannot read or press (./readable.ts) and no
+// error. `PC_SHOTS=1` saves a still of each screen (test-results/computer).
 
 const SIZES = [
   { name: '390x844', width: 390, height: 844 },
@@ -152,12 +153,33 @@ test.describe("the house's computer", () => {
         f.sellToManager('lettuce')
         f.sellToManager('egg')
         f.spawnVisitor({ want: 'carrot', qty: 3, queued: true })
+        // the silo thirty sheaves past full: Make room, pressed below, clears them, and Today says what that cost
+        f.state.inv.wheat = f.capacity('silo') + 30 - f.used('silo')
         // the market's mood on, as in play: prices that move, the index with its week (quiet again after)
         h.mood.on(true)
         f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
       })
+      // Make room, pressed in the silo's panel as a player does: it clears what the silo is over by (and what waits)
+      const has = () =>
+        page.evaluate(() => {
+          const f = (window as any).__home.farm
+          return { wheat: f.state.inv.wheat as number, coins: f.state.coins as number, over: (f.used('silo') - f.capacity('silo')) as number }
+        })
+      const before = await has()
+      await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'store', store: 'silo' }))
+      await page.getByRole('button', { name: /^Make room in the silo/ }).click()
+      await expect.poll(async () => (await has()).over, { message: 'Make room cleared what the silo was over by' }).toBeLessThanOrEqual(0)
+      const after = await has()
+      const cleared = before.wheat - after.wheat
+      const paid = after.coins - before.coins
+      expect(cleared).toBeGreaterThanOrEqual(30)
+      await closePanel(page)
       await openIt(game)
       await expect(page.locator('.pc-today')).toBeVisible()
+      // Today says it in the sales book's own numbers: how many went and for how little
+      await expect(page.locator('.pc-today-room')).toHaveText(
+        `Make room cleared ${cleared} goods for ${paid} ${paid === 1 ? 'coin' : 'coins'} this week: 10% of their price. Sold sooner, or kept in a bigger silo, they pay far more.`,
+      )
       await readableNow(game, `${size.name}, the desktop`)
       await shot(game, size.name, 'desktop')
 
