@@ -105,7 +105,8 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
     },
   },
   {
-    // the next level that opens something, and the first thing it opens
+    // the next level that opens something, and what it is named for: a new way to play (driving: the race, special
+    // orders) before a thing to buy, else the first thing it opens
     id: 'unlock',
     next: (f) => {
       const now = levelOf(f.xp.points)
@@ -114,7 +115,7 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
         if (!opens.length) continue
         return {
           pic: { art: 'glowing-star' },
-          words: `Level ${level}: ${unlockName(opens[0])}`,
+          words: `Level ${level}: ${unlockName(opens.find((id) => id.startsWith('drive:')) ?? opens[0])}`,
           minutes: Math.max(0, xpAt(level) - f.xp.points) / Math.max(1, xpPerMinute(now)),
         }
       }

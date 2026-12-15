@@ -82,14 +82,16 @@ describe('nextUp', () => {
     expect(goal.next(farm)).toMatchObject({ words: 'Deliver 1 special order', go: { id: 'farm-office' } })
   })
 
-  it('the level driving opens at is told as the next level that opens something', () => {
+  it('the level driving opens at is named for it: the race, special orders; any other level for the first thing it opens', () => {
     skipSteps()
     const unlock = NEXT_SOURCES.find((x) => x.id === 'unlock')!
-    for (const level of [DRIVE_OPENS.track, DRIVE_OPENS.special]) {
+    const told = (level: number) => {
       farm.xp.points = xpAt(level - 1)
-      expect(unlock.next(farm)?.words, `level ${level}`).toBe(`Level ${level}: ${unlockName(opensAt(level)[0])}`)
-      expect(opensAt(level).some((id) => id.startsWith('drive:'))).toBe(true)
+      return unlock.next(farm)?.words
     }
+    expect(told(DRIVE_OPENS.track)).toBe(`Level ${DRIVE_OPENS.track}: The race`)
+    expect(told(DRIVE_OPENS.special)).toBe(`Level ${DRIVE_OPENS.special}: Special orders`)
+    for (const level of [2, 3, 4, 6, 7]) expect(told(level), `level ${level}`).toBe(`Level ${level}: ${unlockName(opensAt(level)[0])}`)
   })
 
   it('is never empty: past every goal, level and saving there is still something', () => {

@@ -30,11 +30,11 @@ paths:
   The specs drive with it (`__home.drive.auto(true)`).
 - Special orders and the race are numbers in `src/farm/special.ts` (`SPECIAL`, `RACE`, `DRIVE_OPENS`: the one source
   of the two levels, the race's 5 and special orders' 8, the garage with them; `LockTag` shows them, and each is a
-  `drive:` row of `UNLOCKS` fed from it, so its level deals its "Unlocked!" card and the level's card lists it) and
-  actions in `src/farm/state/special.ts`. An order is filled on the board (its plank, `SPECIAL_KEY`) and driven by
-  you: three times an order's pay and a tip by the time, building materials by the knocks; lost, its goods go back
-  past full and nothing is paid. Quiet where the game is tested (`quietSpecial`, `&special=on`, `__home.special`).
-  The simulated player does not drive.
+  `drive:` row of `UNLOCKS` fed from it, so its level deals its "Unlocked!" card, the level's card lists it and
+  *what is next* names that level for it) and actions in `src/farm/state/special.ts`. An order is filled on the
+  board (its plank, `SPECIAL_KEY`) and driven by you: three times an order's pay and a tip by the time, building
+  materials by the knocks; lost, its goods go back past full and nothing is paid. Quiet where the game is tested
+  (`quietSpecial`, `&special=on`, `__home.special`). The simulated player does not drive.
 - The garage is two rows of `LADDERS` (`GARAGE_LADDERS`), a press on the tractor in its yard and a panel: no model.
 - What driving counts is one `Count` kind, `drove` (orders delivered, races finished, a medal won): two rows of
   `GOALS` (`special`, `races`; `from` is the level a goal opens at, before which *what is next* does not name it; a
