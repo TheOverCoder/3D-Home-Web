@@ -281,9 +281,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
-- W4 and one more like it: 37-first-steps (the bubble moved under the toast) and 38-animal-tools (one thing more in
-  the barn) each failed when a surprise was found on the farm's dice, one run in twenty; both fell in one long run
-  on 15.12. They fix the dice now (`setRandom(() => 0.5)`, put back afterwards), as `.claude/rules/tests.md` asks.
+- W4: 37-first-steps' "the bubble moved" was the measure's own: it read the bubble's box while the bubble still
+  popped in on its spring (a scale), so a tick stamped early gave a box a pixel to eight off its place (one run in
+  five here, twice running on CI on 15.12). It reads where the layout puts the bubble now, and a slot pushed 9 px on
+  purpose turns it red. It and 38-animal-tools also fix the farm's dice (`setRandom(() => 0.5)`, put back
+  afterwards): a surprise found, one in twenty, was one more thing in the barn than 38 counts.
 - `aea470e`..`46b26e9`, driving was never told: the race (level 5) and special orders (level 8) opened with no
   "Unlocked!" card, no word in *what is next* and none in the welcome back. They are `drive:` rows of `UNLOCKS` now,
   with two goals and the album's page of the race. Six cards wrapped to two rows on a 640 px phone held sideways: a

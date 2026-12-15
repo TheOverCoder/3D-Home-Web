@@ -15,8 +15,8 @@ async function newFarm(page: Page) {
   await page.evaluate(() => {
     const f = (window as any).__home.farm
     f.reset()
-    // no surprise on the farm's dice: one found at the harvest (one in twenty) brings the barn's chip in and moves the
-    // bubble under the toast this spec measures (ISSUES.md W4 was this)
+    // no surprise on the farm's dice: one found at the harvest (one in twenty) brings the barn's chip in beside the
+    // toast this spec measures
     f.setRandom(() => 0.5)
     f.unlocks.all(false)
     f.steps.quiet(false)
@@ -108,8 +108,15 @@ const toastOnTheTick = (page: Page) =>
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
     for (let i = 0; i < 500 && !document.querySelector('.step-bubble.done'); i++) await wait(20)
     const bubbleBox = () => document.querySelector('.step-bubble')?.getBoundingClientRect()
-    const before = bubbleBox()
-    if (!before) return ['no bubble with its tick']
+    // where the layout puts the bubble, without its own motion: it pops in on a spring (a scale), and a tick stamped
+    // while that still runs gave a box a few pixels off its place — the toast had moved nothing
+    const bubbleTop = () => {
+      let y = 0
+      for (let e = document.querySelector<HTMLElement>('.step-bubble'); e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop
+      return y
+    }
+    if (!bubbleBox()) return ['no bubble with its tick']
+    const before = bubbleTop()
     h.useHome.getState().showToast('+ 4 lettuces', 'lettuce')
     const out: string[] = []
     const t0 = performance.now()
@@ -121,7 +128,7 @@ const toastOnTheTick = (page: Page) =>
         out.push(`${at} ms: no bubble`)
         continue
       }
-      if (Math.abs(b.top - before.top) > 1) out.push(`${at} ms: the bubble moved ${Math.round(b.top - before.top)} px`)
+      if (Math.abs(bubbleTop() - before) > 1) out.push(`${at} ms: the bubble moved ${Math.round(bubbleTop() - before)} px`)
       if (t && t.width && t.left + 1 < b.right && b.left + 1 < t.right && t.top + 1 < b.bottom && b.top + 1 < t.bottom) out.push(`${at} ms: the toast over the bubble`)
       const done = document.querySelector('.step-bubble.done')
       if (done && done.querySelector('.step-ghost')?.textContent) out.push(`${at} ms: the done line half typed`)
