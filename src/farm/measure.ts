@@ -1,7 +1,7 @@
 // The farm's counts as data (update-v1/missions/02-meta-collections.md F2): what a goal's ladder, an album's tile or any
 // other row counts — goods got by the farm's work, one of its stats, what a machine made, a herd, pieces of decoration
-// or furniture, a skin, a garment, the level — written as a row's field and read by one function, `countOf`. A new
-// ladder or tile is a row, never a closure. Pure: it reads the farm, never changes it.
+// or furniture, a skin, a garment, the level, what was driven — written as a row's field and read by one function,
+// `countOf`. A new ladder or tile is a row, never a closure. Pure: it reads the farm, never changes it.
 
 import type { PieceType } from '../home/catalogue'
 import { CROPS, MACHINES, PLANT_PRODUCERS, PRODUCE, PRODUCERS, type MachineId, type ProduceId, type ProducerId, type ToolKind } from './data'
@@ -34,6 +34,14 @@ export type Count =
   | { garment: string }
   /** the farm's level */
   | { level: true }
+  /** what the player has driven (src/farm/state/special.ts): special orders delivered, races finished, or a medal of
+   *  the race (1 once it is won: a higher one brings the lower ones with it) */
+  | { drove: Drove }
+
+/** What driving counts: special orders delivered, races finished, each medal of the race. */
+export type Drove = 'orders' | 'races' | 'bronze' | 'silver' | 'gold'
+/** The medals as counted, the least first (the race's medal 1, 2, 3: src/farm/special.ts). */
+const MEDALS: readonly Drove[] = ['bronze', 'silver', 'gold']
 
 /** The goods of each group. */
 export const GOODS: Record<GoodsGroup, readonly ProduceId[]> = {
@@ -60,5 +68,6 @@ export function countOf(f: FarmData, c: Count): number {
   if ('piece' in c) return f.home.pieces.filter((p) => p.type === c.piece).length + f.home.stored.filter((t) => t === c.piece).length
   if ('skin' in c) return f.skins[c.skin[0]].owned.includes(c.skin[1]) ? 1 : 0
   if ('garment' in c) return (garmentById(c.garment)?.level ?? Infinity) <= levelOf(f.xp.points) ? 1 : 0
+  if ('drove' in c) return c.drove === 'orders' ? f.special.sent : c.drove === 'races' ? f.race.runs : f.race.medal > MEDALS.indexOf(c.drove) ? 1 : 0
   return levelOf(f.xp.points)
 }

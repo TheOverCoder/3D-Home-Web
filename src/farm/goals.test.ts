@@ -2,8 +2,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { registerInteractable } from '../lib/interaction'
 import { BEDS, MACHINES, MACHINE_IDS, PRODUCE, PRODUCERS, PRODUCER_IDS, STORES, type ProduceId, type ProducerId } from './data'
-import { GOALS, GOAL_IDS, MOST_STEPS, boardGoals, goalById, goalNear, goalReward, goalTarget, goalsNow, goalsReady, nearestGoal, startStep, type GoalId } from './goals'
-import { bedSpot, capacity, claimGoal, collect, farm, resetFarm, room, type FarmData } from './state'
+import { CAR_ID, GOALS, GOAL_IDS, MOST_STEPS, boardGoals, goalById, goalNear, goalReward, goalTarget, goalsNow, goalsReady, nearestGoal, startStep, type GoalId } from './goals'
+import { DRIVE_OPENS, RACE } from './special'
+import { bedSpot, capacity, claimGoal, collect, farm, finishRace, resetFarm, room, type FarmData } from './state'
 import { walkTarget } from './walkTargets'
 import { OLD_SAVE, OLD_SAVE_2, playedSave, savedNow, seeded, startFrom } from './testSaves'
 
@@ -103,7 +104,7 @@ const MATERIALS = PRODUCE.filter((p) => p.material).map((p) => p.id)
 const madeBy = (machine: keyof typeof MACHINES) => [...new Set(MACHINES[machine].recipes.map((r) => r.makes))]
 const sum = (f: FarmData, ids: readonly ProduceId[]) => ids.reduce((n, id) => n + (f.got[id] ?? 0), 0)
 const fromAnimal = (id: ProducerId) => (f: FarmData) => f.got[PRODUCERS[id].good] ?? 0
-const BEFORE: Record<Exclude<GoalId, 'fruit'>, (f: FarmData) => number> = {
+const BEFORE: Record<Exclude<GoalId, 'fruit' | 'special' | 'races'>, (f: FarmData) => number> = {
   harvest: (f) => sum(f, CROP_IDS),
   eggs: fromAnimal('hens'),
   milk: fromAnimal('cows'),
@@ -152,9 +153,63 @@ describe('the goals as rows', () => {
     expect(farm.goals.fruit).toBe(1)
   })
 
-  it('a new farm’s board shows what it can do first: the fruit comes last of the rows', () => {
-    expect(GOAL_IDS[GOAL_IDS.length - 1]).toBe('fruit')
-    expect(boardGoals(farm).map((g) => g.def.id)).not.toContain('fruit')
+  it('a new farm’s board shows what it can do first: the fruit and the driving come last of the rows', () => {
+    expect(GOAL_IDS.slice(-3)).toEqual(['fruit', 'special', 'races'])
+    const board = boardGoals(farm).map((g) => g.def.id)
+    for (const id of ['fruit', 'special', 'races']) expect(board).not.toContain(id)
+  })
+
+  it('driving: special orders delivered and races finished are counted from the save’s own record, at the levels they open', () => {
+    const [special, races] = [goalById('special'), goalById('races')]
+    expect([special.from, races.from]).toEqual([DRIVE_OPENS.special, DRIVE_OPENS.track])
+    // every other ladder is open from the start
+    expect(GOALS.filter((g) => g.from !== undefined).map((g) => g.id)).toEqual(['special', 'races'])
+    expect([special.measure(farm), races.measure(farm)]).toEqual([0, 0])
+    expect(claimGoal('races'), 'no race yet').toBeNull()
+    // a race finished, whatever its time, is one more; the first is a count reached
+    expect(finishRace(RACE.times[0] + 10_000)?.medal).toBe(0)
+    expect(races.measure(farm)).toBe(1)
+    const coins = farm.coins
+    expect(claimGoal('races')).toMatchObject({ coins: 5 })
+    expect(farm.coins).toBe(coins + 5)
+    expect(farm.goals.races).toBe(1)
+    farm.special.sent = 3
+    expect(special.measure(farm)).toBe(3)
+    expect(goalsNow(farm).find((g) => g.def.id === 'special')).toMatchObject({ have: 3, target: 1, done: true })
+    expect(special.say(1)).toBe('Deliver 1 special order')
+    expect(races.say(3)).toBe('Finish 3 races')
+  })
+
+  it('driving pays as the other ladders do: its counts’ coins stand among theirs', () => {
+    const coins = (id: GoalId) => goalById(id).steps.map((_, k) => goalReward(goalById(id), k, farm).coins)
+    expect(coins('special')).toEqual([12, 36, 72, 144])
+    expect(coins('races')).toEqual([5, 15, 40, 100])
+    const others = GOALS.filter((g) => g.from === undefined).map((g) => coins(g.id))
+    const firsts = others.map((c) => c[0])
+    const lasts = others.map((c) => c[c.length - 1])
+    for (const id of ['special', 'races'] as const) {
+      const c = coins(id)
+      // a first count: no less than the least of the others, no more than half as much again as the most
+      expect(c[0], id).toBeGreaterThanOrEqual(Math.min(...firsts))
+      expect(c[0], id).toBeLessThanOrEqual(Math.max(...firsts) * 1.5)
+      // a last listed count: among the others'
+      expect(c[c.length - 1], id).toBeGreaterThanOrEqual(Math.min(...lasts))
+      expect(c[c.length - 1], id).toBeLessThanOrEqual(Math.max(...lasts))
+    }
+    // a race pays less a count than an order sent, a special order more
+    expect(goalById('races').coinsPer).toBeLessThan(goalById('orders').coinsPer)
+    expect(goalById('special').coinsPer).toBeGreaterThan(goalById('orders').coinsPer)
+  })
+
+  it('a farm that drove before the goals knew of it starts each where its count is: not paid again', () => {
+    farm.special.sent = 5
+    farm.race.runs = 9
+    const { special: _s, races: _r, ...before } = farm.goals
+    startFrom({ ...savedNow(), goals: before, time: Date.now() })
+    expect([farm.special.sent, farm.race.runs]).toEqual([5, 9])
+    // five delivered: past 1 and 3, on the way to 6; nine races: past 1, 3 and 8, on the way to 20
+    expect([farm.goals.special, farm.goals.races]).toEqual([2, 3])
+    expect(goalsReady(farm)).toBe(0)
   })
 })
 
@@ -186,6 +241,7 @@ describe('the way to each goal', () => {
       for (const m of MACHINE_IDS) put(`farm-${m}`)
       put('farm-queue')
       put('farm-office')
+      put(CAR_ID)
       const ways = GOALS.filter((g) => g.go).map((g) => [g.id, walkTarget(g.go!)] as const)
       expect(ways.filter(([, at]) => at === null).map(([id]) => id)).toEqual([])
       // only the goals with no one place have none: coins, surprises, the bought trees' fruit

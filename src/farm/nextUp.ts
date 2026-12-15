@@ -11,6 +11,7 @@ import { LEVELS, produceById, type ProduceId } from './data'
 import { currentStep, lineFor, type Pic } from './firstSteps'
 import { goalNear, goalsNow, type GoalDef } from './goals'
 import { GOODS, madeBy, type Count } from './measure'
+import { SPECIAL } from './special'
 import type { FarmData } from './state'
 import { opensAt, unlockName } from './unlocks'
 import type { Target } from './walkTargets'
@@ -36,17 +37,21 @@ export type NextSourceId = 'step' | 'request' | 'claim' | 'goal' | 'road' | 'alb
 const FIRST: readonly NextSourceId[] = ['step', 'request', 'claim']
 
 /** A goal's unit in coins, to tell its minutes of play: a good counted is worth its price (a group, their mean), a sale
- *  a few coins, an order sent a few dozen, a coin itself. */
+ *  a few coins, an order sent a few dozen, a coin itself, a special order delivered a few orders, a race its time. */
 function unitCoins(c: Count): number {
   const mean = (ids: readonly ProduceId[]) => ids.reduce((n, id) => n + produceById(id).price, 0) / Math.max(1, ids.length)
   if ('got' in c) return Math.max(1, mean(typeof c.got === 'string' ? GOODS[c.got] : c.got))
   if ('made' in c) return Math.max(1, mean(madeBy(c.made)))
   if ('stat' in c) return c.stat === 'earned' ? 1 : c.stat === 'sent' ? ORDER_COINS : SALE_COINS
+  // (a special order pays as many orders' worth as its row says; a race is a drive of about a minute and a half)
+  if ('drove' in c) return c.drove === 'orders' ? ORDER_COINS * SPECIAL.pay : RACE_COINS
   return SALE_COINS
 }
 /** About what one sale brings, and one order sent (for a goal's minutes only: never a price). */
 const SALE_COINS = 3
 const ORDER_COINS = 30
+/** About what the time of one race is worth in coins (for a goal's minutes only: a race pays no such thing). */
+const RACE_COINS = 45
 /** XP a minute of play at a level, about (a sale's XP is a fifth of its coins, and the work round it as much again):
  *  for the next level's minutes only. */
 const xpPerMinute = (level: number) => incomeAt(level) / 2.5
@@ -89,8 +94,10 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
     id: 'goal',
     next: (f) => {
       let best: NextItem | null = null
+      const level = levelOf(f.xp.points)
       for (const g of goalsNow(f)) {
-        if (!goalNear(g)) continue
+        // (never one whose thing has not opened yet: a special order before its level would be a dead end)
+        if (!goalNear(g) || (g.def.from ?? 1) > level) continue
         const minutes = minutesFor(f, (g.target - g.have) * unitCoins(g.def.count))
         if (!best || minutes < best.minutes) best = goalItem(g.def, g.have, g.target, minutes)
       }
