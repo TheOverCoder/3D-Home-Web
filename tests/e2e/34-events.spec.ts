@@ -97,7 +97,7 @@ test.describe('the week’s events', () => {
     await game.page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'news' }))
     await panelIs(game, 'news')
     await expect(card.locator('.nw-now .nw-story')).toContainText('Delivery day')
-    await expect(card.locator('.nw-now .nw-story')).toContainText('A special order’s tip is paid twice over.')
+    await expect(card.locator('.nw-now .nw-story')).toContainText("A special order's tip is paid twice over.")
     await expect(card.locator('.nw-now .nw-story')).toContainText('×2 tips')
     await closeNews(game)
   })

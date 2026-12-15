@@ -8,6 +8,7 @@
 .news-card .btn:active:not(:disabled) { transform: none; }
 
 .news-card .market { --tone: var(--sun); --tone-ink: var(--ink); }
+.news-card .delivery { --tone: var(--wood-lip); --tone-ink: #fff; }
 .news-card .harvest { --tone: var(--leaf); --tone-ink: #fff; }
 .news-card .gifts { --tone: var(--berry); --tone-ink: #fff; }
 .news-card .rush { --tone: var(--xp); --tone-ink: #fff; }
