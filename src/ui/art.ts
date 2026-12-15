@@ -94,6 +94,11 @@ export type ArtId =
   | 'light-bulb'
   | 'ledger'
   | 'bar-chart'
+  // the race in the farm album (src/farm/album.ts): its best time and its three medals
+  | 'stopwatch'
+  | '3rd-place-medal'
+  | '2nd-place-medal'
+  | '1st-place-medal'
 
 /** The URL of a piece of interface art. */
 export const art = (id: ArtId): string => files[`../assets/art/${id}.webp`]

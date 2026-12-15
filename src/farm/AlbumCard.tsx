@@ -14,7 +14,8 @@ import './AlbumCard.css'
 // the long ladders across the top (the wardrobe's garments, the goals' medals, the days played) and every page as a row:
 // its picture, its name, how full it is, and the garment it gives, a silhouette until it is done. A row touched opens
 // its page (the sheet's back arrow returns): its tiles in a grid, each earned one in its colours (new ones marked new),
-// each still to earn a silhouette; a tile touched says how to earn it, in the one line under them. Nothing here is a
+// each still to earn a silhouette; a tile touched says how to earn it, in the one line under them (one earned that
+// tells something of this farm, the race's best time, shows it in its name's place and in that line). Nothing here is a
 // button that pays: a page finished gives its garment by itself.
 
 /** A tile's picture: a good (its model), interface art, a kind of the edit shop's, a tool's skin. */
@@ -154,12 +155,13 @@ function Page({ p }: { p: PageView }) {
               type="button"
               className={`al-tile ${t.state}${picked === t.id ? ' on' : ''}`}
               aria-pressed={picked === t.id}
-              aria-label={`${t.name}: ${t.state === 'todo' ? t.how : 'earned'}`}
+              aria-label={`${t.name}: ${t.state === 'todo' ? t.how : (t.says ?? 'earned')}`}
               onClick={() => setPicked((x) => (x === t.id ? null : t.id))}
               {...PRESS}
             >
               <img className="art" src={picUrl(t.pic)} alt="" draggable={false} />
-              <small>{t.name}</small>
+              {/* (an earned tile that tells something of this farm shows it in its name's place: the race's best time) */}
+              <small>{t.says ?? t.name}</small>
               {t.state === 'new' && (
                 <m.i className="al-badge" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...SPRING.pop, delay: 0.4 }}>
                   New
@@ -180,6 +182,6 @@ function Page({ p }: { p: PageView }) {
 
 /** A tile's words: how to earn it (how far, when it counts more than one), or that it is earned. */
 function tileLine(t: TileView): string {
-  if (t.state !== 'todo') return `${t.name}: earned.`
+  if (t.state !== 'todo') return `${t.name}: ${t.says ?? 'earned'}.`
   return t.need > 1 ? `${t.name}: ${t.how} (${t.have} of ${t.need}).` : `${t.name}: ${t.how}.`
 }

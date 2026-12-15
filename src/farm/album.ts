@@ -1,6 +1,6 @@
 // The farm album (its card ./AlbumCard.tsx, opened from the corner menu by ./AlbumPanel.tsx): what the farm has grown,
-// collected and made, its herd, the materials found, its garden and scarecrows, its orchard, its tools' skins and the
-// seasons it has lived, each a tile on a page. A tile is earned by a deed and nothing else (decision 9: no random
+// collected and made, its herd, the materials found, its garden and scarecrows, its orchard, its tools' skins, the
+// seasons it has lived and the race it has driven, each a tile on a page. A tile is earned by a deed and nothing else (decision 9: no random
 // stickers, no duplicates): what it counts is data (src/farm/measure.ts, and the seasons lived), reached by play, never
 // on a day of the calendar. A tile not earned yet is a silhouette that says how to earn it. A page whose every tile is
 // earned gives, by itself and once, a garment only the album gives (./outfit.ts, `from: album`): a toast and the
@@ -11,11 +11,12 @@
 import type { ArtId } from '../ui/art'
 import { CROPS, ITEMS, MACHINE_IDS, MACHINES, PLANT_PRODUCERS, PRODUCERS, TOOL_KINDS, produceById, type ProduceId, type ProducerId, type ToolKind } from './data'
 import { DECOR_KINDS, FRUIT, FRUIT_KINDS, SHOP, type ShopKind } from './decor'
-import { countOf, madeBy, type Count } from './measure'
+import { countOf, madeBy, type Count, type Drove } from './measure'
 import { albumGarment, GARMENTS, garmentsAt, type Garment } from './outfit'
 import { nearest, stops, type Nearest } from './road'
 import { SEASON_IDS, SEASONS, seasonAt } from './season'
 import { SKIN_STYLES, SKINS, type SkinStyle } from './skins'
+import { MEDAL_NAMES, medalTime, raceClock, type Medal } from './special'
 import type { FarmData } from './state'
 import { levelOf } from './xp'
 
@@ -36,6 +37,8 @@ export interface TileDef {
   need: number
   /** how to earn it, in a few words: "Bake it in the oven" */
   how: string
+  /** what it tells of this farm once earned, in place of "earned" (the race's best time: "1:12.4"); none: nothing */
+  says?: (f: FarmData) => string | null
 }
 
 export interface PageDef {
@@ -72,6 +75,13 @@ const animalGoods = (['hens', 'cows', 'sheep'] as const).map((id) => good('barn'
 
 /** The pictures of the seasons (interface art the game has: the season's own where there is one). */
 const SEASON_ART: Record<(typeof SEASON_IDS)[number], ArtId> = { spring: 'seedling', summer: 'sun', autumn: 'fallen-leaf', winter: 'crescent-moon' }
+
+/** The race's medals (src/farm/special.ts), the least first: what the album counts, and its picture. */
+const MEDAL_TILES: readonly { medal: Exclude<Medal, 0>; drove: Drove; art: ArtId }[] = [
+  { medal: 1, drove: 'bronze', art: '3rd-place-medal' },
+  { medal: 2, drove: 'silver', art: '2nd-place-medal' },
+  { medal: 3, drove: 'gold', art: '1st-place-medal' },
+]
 
 /** [decision 9] The album: its pages and their tiles, every one earned by a deed. A new good, kind or animal is a row. */
 export const ALBUM: readonly PageDef[] = [
@@ -132,6 +142,32 @@ export const ALBUM: readonly PageDef[] = [
     art: 'cherry-blossom',
     tiles: DECOR_KINDS.filter((k) => SHOP[k].season).map((k) => piece('year', k, `Buy it in ${SEASONS[SHOP[k].season!].name.toLowerCase()}`)),
   },
+  // the race on the track (src/farm/special.ts; the car drives there from level DRIVE_OPENS.track): a race finished,
+  // whose tile then tells the best time, and each medal by the time it asks
+  {
+    id: 'race',
+    name: 'The race',
+    art: 'triangular-flag',
+    tiles: [
+      {
+        id: 'race:best',
+        name: 'Best time',
+        pic: { art: 'stopwatch' },
+        count: { drove: 'races' },
+        need: 1,
+        how: 'Finish a race on the track',
+        says: (f) => (f.race.best > 0 ? raceClock(f.race.best) : null),
+      },
+      ...MEDAL_TILES.map((m): TileDef => ({
+        id: `race:${m.drove}`,
+        name: `${MEDAL_NAMES[m.medal]} medal`,
+        pic: { art: m.art },
+        count: { drove: m.drove },
+        need: 1,
+        how: `Finish the race in ${raceClock(medalTime(m.medal))} or less`,
+      })),
+    ],
+  },
 ]
 
 export const ALBUM_TILES: readonly TileDef[] = ALBUM.flatMap((p) => p.tiles)
@@ -186,6 +222,8 @@ export interface TileView {
   how: string
   have: number
   need: number
+  /** what an earned tile tells of this farm (the race's best time); none: it says it is earned */
+  says?: string
 }
 
 /** A page as the album shows it: its tiles, how many are earned, its garment (given once it is done). */
@@ -223,7 +261,8 @@ export function albumView(f: FarmData, seen: readonly string[] | null = f.album?
     const tiles = p.tiles.map((t): TileView => {
       const have = tileCount(f, t.count)
       const state = have < t.need ? 'todo' : seen && !seen.includes(t.id) ? 'new' : 'got'
-      return { id: t.id, name: t.name, pic: t.pic, state, how: t.how, have: Math.min(have, t.need), need: t.need }
+      const says = state === 'todo' ? null : (t.says?.(f) ?? null)
+      return { id: t.id, name: t.name, pic: t.pic, state, how: t.how, have: Math.min(have, t.need), need: t.need, ...(says ? { says } : {}) }
     })
     const got = tiles.filter((t) => t.state !== 'todo').length
     return {

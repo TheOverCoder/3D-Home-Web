@@ -80,4 +80,10 @@ export const CREDITS: Credit[] = [
     license: 'MIT',
     url: 'https://github.com/microsoft/fluentui-emoji',
   },
+  {
+    what: 'Fluent Emoji 3D (the race in the farm album: the stopwatch of its best time and its three medals)',
+    by: 'Microsoft Corporation',
+    license: 'MIT',
+    url: 'https://github.com/microsoft/fluentui-emoji',
+  },
 ]

@@ -6,7 +6,8 @@ import { DECOR_KINDS, FRUIT_KINDS } from './decor'
 import { GARMENTS, albumGarment } from './outfit'
 import { ALMOST } from './road'
 import { SEASON_DAYS } from './season'
-import { farm, resetFarm } from './state'
+import { RACE, medalTime, raceClock } from './special'
+import { farm, finishRace, resetFarm } from './state'
 
 // The farm album as rules (src/farm/album.ts): every tile earned by a deed reached in play (none by the calendar, none
 // at random, none twice), a page done when every tile is earned, each page's own garment, what is new since it was
@@ -41,11 +42,11 @@ describe('the pages and their tiles', () => {
     expect(got('orchard')).toEqual(FRUIT_KINDS)
   })
 
-  it('no tile is time-limited or random: each counts a deed of play (a good got, a herd, a piece, a skin, the seasons lived), each reachable', () => {
+  it('no tile is time-limited or random: each counts a deed of play (a good got, a herd, a piece, a skin, the seasons lived, a drive), each reachable', () => {
     for (const t of ALBUM_TILES) {
       const c = t.count
       expect(
-        ['got', 'herd', 'decor', 'skin', 'season'].some((k) => k in c),
+        ['got', 'herd', 'decor', 'skin', 'season', 'drove'].some((k) => k in c),
         t.id,
       ).toBe(true)
       expect(t.need, t.id).toBeGreaterThanOrEqual(1)
@@ -76,6 +77,44 @@ describe('the pages and their tiles', () => {
     expect(tileCount(farm, { season: 2 })).toBe(0)
     farm.played = { days: 1 + 4 * SEASON_DAYS, last: 0 }
     expect(pagesDone(farm)).toContain('seasons')
+  })
+})
+
+describe('the race’s page', () => {
+  const race = () => albumView(farm, []).pages.find((p) => p.id === 'race')!
+
+  it('a race finished and its three medals, each still to get saying how: the time it asks', () => {
+    const page = race()
+    expect(page.tiles.map((t) => [t.id, t.name, t.state])).toEqual([
+      ['race:best', 'Best time', 'todo'],
+      ['race:bronze', 'Bronze medal', 'todo'],
+      ['race:silver', 'Silver medal', 'todo'],
+      ['race:gold', 'Gold medal', 'todo'],
+    ])
+    expect(page.tiles.map((t) => t.how)).toEqual(['Finish a race on the track', ...([1, 2, 3] as const).map((m) => `Finish the race in ${raceClock(medalTime(m))} or less`)])
+    // nothing is told of a race not run
+    expect(page.tiles.every((t) => t.says === undefined)).toBe(true)
+    expect(page).toMatchObject({ got: 0, of: 4, done: false })
+    expect(page.garment?.name).toBe('Racing cap')
+  })
+
+  it('a finish earns the first tile, which tells the best time; a medal earns its tile and those under it', () => {
+    // slower than the bronze: a finish, no medal
+    const slow = RACE.times[0] + 3000
+    finishRace(slow)
+    expect(race().tiles.map((t) => t.state)).toEqual(['new', 'todo', 'todo', 'todo'])
+    expect(race().tiles[0].says).toBe(raceClock(slow))
+    // inside the silver time: the bronze comes with it, and the best time is the new one
+    finishRace(RACE.times[1])
+    expect(race().tiles.map((t) => t.state)).toEqual(['new', 'new', 'new', 'todo'])
+    expect(race().tiles[0].says).toBe(raceClock(RACE.times[1]))
+    // a slower race after it changes nothing told
+    finishRace(slow)
+    expect(race().tiles[0].says).toBe(raceClock(RACE.times[1]))
+    expect(pagesDone(farm)).not.toContain('race')
+    finishRace(RACE.times[2])
+    expect(race()).toMatchObject({ got: 4, done: true })
+    expect(pagesDone(farm)).toContain('race')
   })
 })
 
