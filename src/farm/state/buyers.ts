@@ -60,6 +60,10 @@ function priceFor(want: ProduceId, qty: number) {
   return Math.max(1, Math.round(priceOf(want) * qty * offerFactor(Math.random())))
 }
 
+/** The most a buyer's offer is read back as from a save (as an order's pay): a deal made is kept, and a dear good at
+ *  a generous price from a machine worked up its levels, on the lucky draw's day, runs to thousands. */
+export const MOST_OFFER = 99_999
+
 /** What `qty` of a good are worth (src/farm/prices.ts: more for what a machine of a higher level makes). */
 export const fairPrice = (want: ProduceId, qty: number) => Math.round(priceOf(want) * qty)
 
