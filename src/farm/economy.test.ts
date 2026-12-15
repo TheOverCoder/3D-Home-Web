@@ -21,7 +21,7 @@ import {
   madePrice,
   nextSaving,
   recipeCost,
-  recipeOf,
+  recipeMaking,
   returnWorth,
   stages,
   wantedOf,
@@ -101,9 +101,9 @@ describe('the making formula', () => {
     expect([...MADE].sort()).toEqual([...made].sort())
     for (const id of made) {
       expect(isMade(id), id).toBe(true)
-      expect(recipeOf(id)?.makes, id).toBe(id)
+      expect(recipeMaking(id)?.makes, id).toBe(id)
       // everything that goes into it is priced before it
-      for (const need of Object.keys(recipeOf(id)!.needs) as ProduceId[]) if (isMade(need)) expect(MADE.indexOf(need), `${need} before ${id}`).toBeLessThan(MADE.indexOf(id))
+      for (const need of Object.keys(recipeMaking(id)!.needs) as ProduceId[]) if (isMade(need)) expect(MADE.indexOf(need), `${need} before ${id}`).toBeLessThan(MADE.indexOf(id))
     }
     // priced by hand: the raw goods and a quick turn's
     for (const id of ['lettuce', 'egg', 'honey', 'flour', 'sugar', 'cloth'] as const) {
@@ -111,8 +111,8 @@ describe('the making formula', () => {
       expect(madePrice(id), id).toBe(price(id))
       expect(madeAsk(id), id).toBe(produceById(id).maxAsk)
     }
-    expect(recipeOf('egg')).toBeNull()
-    expect(recipeOf('flour')?.id).toBe('wheat')
+    expect(recipeMaking('egg')).toBeNull()
+    expect(recipeMaking('flour')?.id).toBe('wheat')
   })
 
   it('every made good’s price is the formula’s, to the coin: what goes in, its time, its stage’s raise', () => {
@@ -160,7 +160,7 @@ describe('the making formula', () => {
         expect(jobAdds(r), r.id).toBeGreaterThanOrEqual(jobWorth(r.seconds) + raise * recipeCost(r) - 0.5)
       }
     // the sandwich bar's ten minutes add over twice what a first making's ten minutes do (the yeast shelf's)
-    expect(jobAdds(recipeOf('egg_sandwich')!)).toBeGreaterThan(2 * jobAdds(recipeOf('yeast')!))
+    expect(jobAdds(recipeMaking('egg_sandwich')!)).toBeGreaterThan(2 * jobAdds(recipeMaking('yeast')!))
   })
 
   it('a made good is asked for two at a time, one when it is dear or made of many things (maxAsk in PRODUCE)', () => {

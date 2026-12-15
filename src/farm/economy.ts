@@ -75,7 +75,7 @@ export const isTurn = (r: Recipe) => r.seconds <= TURN_SECONDS && Object.values(
 const RECIPE_OF = new Map<ProduceId, Recipe>(MACHINE_IDS.flatMap((id) => MACHINES[id].recipes.map((r) => [r.makes, r] as const)))
 
 /** The recipe that makes a good (null: it is grown, or an animal's or a tree's). */
-export const recipeOf = (good: ProduceId): Recipe | null => RECIPE_OF.get(good) ?? null
+export const recipeMaking = (good: ProduceId): Recipe | null => RECIPE_OF.get(good) ?? null
 
 const DEPTH = new Map<ProduceId, number>()
 /**
@@ -106,7 +106,7 @@ const stageRow = (stage: number) => STAGES[Math.min(stage, STAGES.length) - 1]
 /** What the formula gives a made good, in whole coins: what goes into it and what its time is worth, raised by its
  *  stage's share. A good priced by hand: its price as it is. */
 export function madePrice(good: ProduceId): number {
-  const r = recipeOf(good)
+  const r = recipeMaking(good)
   if (!r || !isMade(good)) return produceById(good).price
   return Math.round((recipeCost(r) + jobWorth(r.seconds)) * (1 + stageRow(stages(good)).raise / 100))
 }
@@ -143,7 +143,7 @@ export const ASK = { most: 2, dear: 100, kinds: 3 } as const
 /** The most of a made good a buyer asks for (its `maxAsk` in PRODUCE: economy.test.ts holds every made row to it). A
  *  raw good's and a quick turn's are set by hand, by how the farm gets them: a bed's harvest, an animal's round. */
 export function madeAsk(good: ProduceId): number {
-  const r = recipeOf(good)
+  const r = recipeMaking(good)
   if (!r || !isMade(good)) return produceById(good).maxAsk
   return madePrice(good) >= ASK.dear || Object.keys(r.needs).length >= ASK.kinds ? 1 : ASK.most
 }
