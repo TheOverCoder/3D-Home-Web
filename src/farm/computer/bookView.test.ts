@@ -43,4 +43,15 @@ describe('the sales book', () => {
     expect(v.days[LEDGER_DAYS - 9].index).toBeNull()
     expect(v.index).toBe(Math.round((23 / 36) * 100))
   })
+
+  it('what Make room cleared this week: its goods and coins, out of which buildings; none in a week without it', () => {
+    expect(bookView(book([0, 'gate', 'tomato', 4, 14]), TODAY).cleared).toBeNull()
+    // eight days back is not this week (the last seven days, today among them)
+    expect(bookView(book([7, 'room', 'carrot', 30, 6]), TODAY).cleared).toBeNull()
+    // carrots and lettuce out of the silo, eggs out of the barn: the building more was cleared from first
+    const v = bookView(book([9, 'room', 'egg', 40, 8], [6, 'room', 'carrot', 10, 2], [0, 'room', 'egg', 12, 3], [0, 'room', 'lettuce', 1, 1], [0, 'manager', 'egg', 5, 2]), TODAY)
+    expect(v.cleared).toEqual({ units: 23, coins: 6, stores: ['barn', 'silo'] })
+    expect(v.week.room).toBe(6)
+    expect(bookView(book([2, 'room', 'carrot', 9, 2]), TODAY).cleared).toEqual({ units: 9, coins: 2, stores: ['silo'] })
+  })
 })

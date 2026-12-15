@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { PRODUCE } from '../data'
 import { dateKey } from '../events'
 import { moodOf } from '../mood'
+import { MAKE_ROOM } from '../data'
+import { freshLedger, noteSale } from '../ledger'
+import { bookView } from './bookView'
 import { marketView, type MarketNow } from './marketView'
 import { planView } from './planView'
 import { todayView } from './todayView'
@@ -10,7 +13,7 @@ import { SATURDAY, WEDNESDAY, farmOf, nowAt } from './testFarms'
 // The desktop's "Today" (./todayView.ts): read off the Market's and the Planner's own views, so it never disagrees with
 // them.
 
-const today = (f = farmOf(), now: MarketNow = nowAt(null)) => todayView(marketView(f, now), planView(f, now))
+const today = (f = farmOf(), now: MarketNow = nowAt(null)) => todayView(marketView(f, now), planView(f, now), bookView(f.ledger, now.day))
 
 describe("the desktop's Today", () => {
   it('on a new farm with the market quiet: the index at 100 and still, no draw, the best bed open, what pays most of what it knows', () => {
@@ -43,11 +46,26 @@ describe("the desktop's Today", () => {
   it('with the mood on: the index of the last seven days and tomorrow, and where it is heading', () => {
     const now: MarketNow = { ...nowAt(WEDNESDAY), mood: moodOf }
     const v = marketView(farmOf(), now)
-    const t = todayView(v, planView(farmOf(), now))
+    const t = todayView(v, planView(farmOf(), now), bookView(farmOf().ledger, now.day))
     expect(t.index.days).toEqual(v.index.days.slice(-7))
     expect(t.index.now).toBe(v.index.now)
     const pct = (v.index.tomorrow / v.index.now - 1) * 100
     expect(t.index.pct).toBeCloseTo(pct, 9)
     expect(t.index.dir).toBe(pct > 0.5 ? 'up' : pct < -0.5 ? 'down' : 'flat')
+  })
+
+  it('what Make room cost: only in a week the sales book holds such sales, in the book’s own numbers', () => {
+    // a week of ordinary sales: no line
+    const now = nowAt(null)
+    const sold = (book = freshLedger(), back: number, ...sale: Parameters<typeof noteSale> extends [unknown, unknown, ...infer R] ? R : never) => noteSale(book, now.day - back, ...sale)
+    expect(today().room).toBeNull()
+    expect(today(farmOf({ ledger: sold(undefined, 0, 'gate', 'egg', 3, 6) })).room).toBeNull()
+    // Make room pressed three days ago and today: what it cleared, for how much, out of which building, and its rate
+    const ledger = sold(sold(sold(undefined, 3, 'room', 'egg', 20, 4), 0, 'room', 'milk', 4, 2), 0, 'gate', 'egg', 3, 6)
+    expect(today(farmOf({ ledger })).room).toEqual({ units: 24, coins: 6, pct: MAKE_ROOM.pct, stores: ['barn'] })
+    // the same numbers the Sales book's week has for that place
+    expect(bookView(ledger, now.day).week.room).toBe(6)
+    // pressed more than a week ago: the line is gone
+    expect(today(farmOf({ ledger: sold(undefined, 7, 'room', 'egg', 20, 4) })).room).toBeNull()
   })
 })

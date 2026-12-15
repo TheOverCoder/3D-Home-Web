@@ -34,11 +34,12 @@ export function deskView(): DeskView {
   const market = marketView(farm, now)
   const plan = planView(farm, now)
   const h = hourOf(farm.day.t)
+  const book = bookView(ledgerNow(), now.day)
   return {
     market,
     plan,
-    book: bookView(ledgerNow(), now.day),
-    today: todayView(market, plan),
+    book,
+    today: todayView(market, plan, book),
     coins: farm.coins,
     day: now.day,
     clock: { device: deviceTime.format(Date.now()), farm: `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`, phase: phaseOf(farm.day.t) },
