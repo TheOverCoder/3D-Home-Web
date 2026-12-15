@@ -76,7 +76,7 @@ describe('the manager', () => {
     expect(managerPay(produceById('lettuce').price, 5, managerPct(0))).toBe(3)
     expect(produceById('carrot').price).toBe(2)
     expect(managerPay(produceById('carrot').price, 1, managerPct(0))).toBe(0)
-    expect(managerPay(produceById('pumpkin_pie').price, 3, managerPct(4))).toBe(60)
+    expect(managerPay(produceById('pumpkin_pie').price, 3, managerPct(4))).toBe(66)
     expect(managerPay(7, 0, 40)).toBe(0)
   })
 })

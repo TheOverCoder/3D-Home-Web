@@ -8,6 +8,7 @@ import { CAR_PAINTS } from './carPaints'
 import { QUEUE_PRICES } from './machineView'
 import { PIECES } from '../home/catalogue'
 import { priceAt } from './prices'
+import { MADE, STAGES, madePrice } from './economy'
 import { allPrices, applyDevicePrices, applyPrices, devicePrices, GROUP_NAMES, keepDevicePrices, priceOverrides, resetPrices, setPrice } from './priceBook'
 
 // The price book (./priceBook.ts): every price of the game's tables is a row of it, under a key of its own; setting one
@@ -46,6 +47,7 @@ describe('the price book', () => {
       'manager:shop',
       'contractor:buys',
       'contractor:sells',
+      ...STAGES.flatMap((_, k) => [`making:raise:${k + 1}`, `making:wanted:${k + 1}`]),
     ]
     for (const key of want) expect(k.has(key), key).toBe(true)
     expect(all.length).toBe(want.length)
@@ -117,6 +119,46 @@ describe('the price book', () => {
     expect(ESTATE.price).toBe(allPrices().find((r) => r.key === 'house:estate')!.base)
     expect(applyPrices(JSON.parse(json))).toBe(2)
     expect(priceOverrides()).toEqual(kept)
+  })
+
+  it('a made good’s price follows the making formula: a stage’s raise, an ingredient’s price; one set by hand stays', () => {
+    const price = (id: string) => allPrices().find((r) => r.key === `goods:${id}`)!
+    const base = Object.fromEntries(PRODUCE.map((p) => [p.id, p.price]))
+    // the third stage raised: the sandwich and the pickles follow, where the game reads them; nothing shallower moves
+    expect(setPrice('making:raise:3', STAGES[2].raise + 20)).toBe(true)
+    expect(price('egg_sandwich').get()).toBeGreaterThan(base.egg_sandwich)
+    expect(priceAt('egg_sandwich')).toBe(madePrice('egg_sandwich'))
+    expect(price('pickles').get()).toBeGreaterThan(base.pickles)
+    expect(price('bread').get()).toBe(base.bread)
+    // an ingredient: an egg dearer, the egg salad (eight eggs) and the sandwich made of it follow
+    setPrice('goods:egg', base.egg + 1)
+    expect(price('egg_salad').get()).toBe(base.egg_salad + 8)
+    expect(price('egg_sandwich').get()).toBe(madePrice('egg_sandwich'))
+    for (const id of MADE) expect(PRODUCE.find((p) => p.id === id)!.price, id).toBe(madePrice(id))
+    // a made good set by hand stays through the next change, and what is made of it is priced from it
+    setPrice('goods:bread', 300)
+    setPrice('making:raise:2', STAGES[1].raise + 5)
+    expect(price('bread').get()).toBe(300)
+    expect(price('vinegar').get()).toBeGreaterThan(base.vinegar)
+    expect(price('egg_sandwich').get()).toBe(madePrice('egg_sandwich'))
+    // how wanted a stage is: a number of the table, no price moves
+    const sandwich = price('egg_sandwich').get()
+    setPrice('making:wanted:3', 10)
+    expect(STAGES[2].wanted).toBe(10)
+    expect(price('egg_sandwich').get()).toBe(sandwich)
+    // what was changed is kept and comes back the same, whatever the order it is put in
+    const kept = priceOverrides()
+    expect(kept['goods:bread']).toBe(300)
+    expect(kept['making:raise:3']).toBe(STAGES[2].raise)
+    const now = Object.fromEntries(allPrices().map((r) => [r.key, r.get()]))
+    resetPrices()
+    expect(priceOverrides()).toEqual({})
+    expect(Object.fromEntries(PRODUCE.map((p) => [p.id, p.price]))).toEqual(base)
+    expect(applyPrices(JSON.parse(JSON.stringify(kept)))).toBe(Object.keys(kept).length)
+    expect(Object.fromEntries(allPrices().map((r) => [r.key, r.get()]))).toEqual(now)
+    resetPrices()
+    expect(applyPrices(Object.fromEntries(Object.entries(kept).reverse()))).toBe(Object.keys(kept).length)
+    expect(Object.fromEntries(allPrices().map((r) => [r.key, r.get()]))).toEqual(now)
   })
 
   it('names every group on the prices page', () => {

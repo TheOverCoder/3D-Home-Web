@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PACE_LEVELS, QUEUE, QUEUE_LEVELS, SELLABLE, arrivalEvery, queuePlaces } from './data'
 import { arrivalSeconds, buy, declineOffer, farm, inLine, owned, placesInLine, resetFarm, sellAll, sellAllPreview, setRandom, spawnVisitor, tick, upgradePrice, waiting } from './state'
 import { levelPay, savedNow, seeded, startFrom } from './testSaves'
+import { wantedOf } from './economy'
 
 // The line at the gate (src/farm/state/buyers.ts; its upgrades in src/farm/state/shop.ts): five places and a buyer
 // every two minutes on a new farm, a buyer coming as the countdown ends, never more in line than its places; "a longer
@@ -108,6 +109,34 @@ describe('the line at the gate', () => {
     expect((save.queue as unknown[]).length).toBe(7)
     startFrom(save)
     expect(waiting().map((v) => v.offer)).toEqual([2, 3, 4, 5, 6])
+  })
+})
+
+describe('what a buyer asks for', () => {
+  it('a deep good is a rarer ask than a raw one beside it in the store: the sandwich against the lettuce, by how wanted each is', () => {
+    for (const id of SELLABLE) farm.inv[id] = 0
+    farm.inv.lettuce = 50
+    farm.inv.egg_sandwich = 50
+    const asked = { lettuce: 0, egg_sandwich: 0 }
+    for (let k = 0; k < 4000; k++) {
+      const { want } = spawnVisitor()
+      if (want === 'lettuce' || want === 'egg_sandwich') asked[want]++
+      farm.visitors.length = 0
+    }
+    // (most asks are for what the store holds: these two)
+    expect(asked.lettuce + asked.egg_sandwich).toBeGreaterThan(2400)
+    const share = asked.egg_sandwich / (asked.lettuce + asked.egg_sandwich)
+    expect(Math.abs(share - wantedOf('egg_sandwich') / (wantedOf('lettuce') + wantedOf('egg_sandwich'))), `${asked.egg_sandwich} sandwiches, ${asked.lettuce} lettuces`).toBeLessThan(0.03)
+    // two raw goods: one as often as the other
+    farm.inv.egg_sandwich = 0
+    farm.inv.carrot = 50
+    const plain = { lettuce: 0, carrot: 0 }
+    for (let k = 0; k < 4000; k++) {
+      const { want } = spawnVisitor()
+      if (want === 'lettuce' || want === 'carrot') plain[want]++
+      farm.visitors.length = 0
+    }
+    expect(Math.abs(plain.carrot / (plain.lettuce + plain.carrot) - 0.5)).toBeLessThan(0.03)
   })
 })
 

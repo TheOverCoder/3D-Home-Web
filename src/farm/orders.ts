@@ -2,6 +2,7 @@ import type { NeighbourId } from '../data/people'
 import { ITEM_ODDS, ORDERS, SELLABLE, produceById, type ProduceId } from './data'
 import type { ChapterId } from './people/chapters'
 import { priceOf } from './prices'
+import { drawWanted } from './economy'
 
 // The orders that come in on the office's computer, as data: what one asks for, what it pays, and how many crates it
 // fills on the tractor. src/farm/state.ts keeps the board (`farm.orders`) and moves the goods; this only makes and
@@ -52,7 +53,8 @@ export const orderKinds = (level: number) => Math.min(ORDERS.kinds, ORDER_KINDS.
 
 /**
  * A new order, from the goods the farm grows and makes (`known`, never a building material): one to as many kinds of
- * them as the farm's level allows (orderKinds; mostly a few), each a few at a time; one in two brings a surprise.
+ * them as the farm's level allows (orderKinds; mostly a few), each drawn by how wanted it is (src/farm/economy.ts,
+ * drawWanted: a deep good is a rarer ask), each a few at a time; one in two brings a surprise.
  */
 export function makeOrder(known: ProduceId[], random: () => number, level = Infinity): Order {
   const pool = [...new Set(known)]
@@ -60,7 +62,7 @@ export function makeOrder(known: ProduceId[], random: () => number, level = Infi
   // fewer kinds are likelier than many: one to three most of the time, up to all nine now and then
   const kinds = Math.min(most, 1 + Math.floor(random() ** 1.7 * most))
   const goods: ProduceId[] = []
-  while (goods.length < kinds && pool.length) goods.push(pool.splice(Math.floor(random() * pool.length), 1)[0])
+  while (goods.length < kinds && pool.length) goods.push(pool.splice(drawWanted(pool, random()), 1)[0])
   const lines = goods.map((good) => ({ good, want: 1 + Math.floor(random() * mostAsked(good)), have: 0 }))
   return { id: orderKey(), lines, coins: orderPay(lines), surprise: random() < ITEM_ODDS.order }
 }
@@ -73,15 +75,15 @@ export const canGoNow = (o: Order, inv: Partial<Record<ProduceId, number>>) => o
 
 /**
  * A quick order (farm-games.md P5a: the board always holds one that can go at once): one or two kinds of what the silo
- * and the barn hold now, never more of each than they hold, paid as any order is. Null when they hold nothing an order
- * may ask for.
+ * and the barn hold now (each drawn by how wanted it is, as any order's), never more of each than they hold, paid as
+ * any order is. Null when they hold nothing an order may ask for.
  */
 export function makeQuick(inv: Partial<Record<ProduceId, number>>, random: () => number): Order | null {
   const pool = SELLABLE.filter((g) => (inv[g] ?? 0) > 0)
   if (!pool.length) return null
   const kinds = Math.min(pool.length, 1 + Math.floor(random() * QUICK_KINDS))
   const goods: ProduceId[] = []
-  while (goods.length < kinds) goods.push(pool.splice(Math.floor(random() * pool.length), 1)[0])
+  while (goods.length < kinds) goods.push(pool.splice(drawWanted(pool, random()), 1)[0])
   const lines = goods.map((good) => ({ good, want: 1 + Math.floor(random() * Math.min(inv[good]!, mostAsked(good))), have: 0 }))
   return { id: orderKey(), lines, coins: orderPay(lines), surprise: random() < ITEM_ODDS.order }
 }

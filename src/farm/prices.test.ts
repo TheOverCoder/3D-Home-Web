@@ -42,7 +42,7 @@ describe('a price with its parts given', () => {
       const maker = makerOf(p.id)
       expect(priceOf(p.id), p.id).toBe(priceAt(p.id, maker ? boost[maker] : 0, factor(p.id)))
     }
-    expect(priceOf('pumpkin_pie')).toBeCloseTo(50 * 1.6)
+    expect(priceOf('pumpkin_pie')).toBeCloseTo(55 * 1.6)
     expect(priceOf('cloth')).toBe(30)
   })
 })

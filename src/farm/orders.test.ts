@@ -6,6 +6,7 @@ import { buyOffice, canFill, declineOrder, farm, fillOrder, gateX, officeLevel, 
 import { AWAY_SECONDS, loadingSeconds, tractorPose, tripSeconds } from './tractorRoute'
 import { levelOf } from './xp'
 import { levelPay } from './testSaves'
+import { wantedOf } from './economy'
 
 // The order board on the office's computer and the tractor that takes the orders away (src/farm/orders.ts,
 // src/farm/state.ts, src/farm/tractorRoute.ts).
@@ -81,6 +82,28 @@ describe('an order', () => {
     }
     // empty stores (or only building materials): no quick order
     expect(makeQuick({ brick: 4 }, random)).toBeNull()
+  })
+
+  it('asks for a deep good less often than for what is on the way to it: a sandwich a rare ask, its flour, yeast and salad as wanted as anything', () => {
+    const pool: ProduceId[] = ['flour', 'yeast', 'egg_salad', 'bread', 'egg_sandwich', 'lettuce']
+    const total = pool.reduce((sum, g) => sum + wantedOf(g), 0)
+    const n = 6000
+    // an order's first good, and a quick order's (from a store that holds them all)
+    const inv = Object.fromEntries(pool.map((g) => [g, 5]))
+    for (const [name, make] of [
+      ['an order', (random: () => number) => makeOrder(pool, random, 1)],
+      ['a quick order', (random: () => number) => makeQuick(inv, random)!],
+    ] as const) {
+      const random = seeded(7)
+      const first = new Map<ProduceId, number>()
+      for (let k = 0; k < n; k++) {
+        const g = make(random).lines[0].good
+        first.set(g, (first.get(g) ?? 0) + 1)
+      }
+      for (const g of pool) expect(Math.abs((first.get(g) ?? 0) / n - wantedOf(g) / total), `${name}: ${g} ${first.get(g)} of ${n}`).toBeLessThan(0.02)
+      expect(first.get('egg_sandwich')!, name).toBeLessThan(0.5 * first.get('flour')!)
+      expect(first.get('bread')!, name).toBeLessThan(0.85 * first.get('yeast')!)
+    }
   })
 
   it('a farm that makes only a few goods gets orders of only those', () => {

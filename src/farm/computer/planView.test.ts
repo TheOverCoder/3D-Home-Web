@@ -36,23 +36,24 @@ describe('a new farm, the events off', () => {
       ['loom:wool', 100],
       ['mill:sugarcane', 45],
       ['oven:lemon_cake', 42],
-      ['oven:strawberry_cake', 39.43],
-      ['oven:carrot_cake', 36],
+      ['oven:strawberry_cake', 37.71],
+      ['oven:carrot_cake', 37.71],
+      ['oven:pumpkin_pie', 36],
       ['mill:wheat', 30],
-      ['oven:pumpkin_pie', 28.5],
     ])
     expect(
       rounded(v.jobs, 'perPress')
         .slice(0, 7)
         .map(([, n]) => n),
-    ).toEqual([10, 3, 21, 23, 21, 2, 19])
+    ).toEqual([10, 3, 21, 22, 22, 24, 2])
     // update v1's long jobs after them (src/farm/data.ts, its waves): for while you are away, more a press and less a
     // minute, each what it adds to its ingredients
     const rest = v.jobs.slice(7)
     expect(rest.length).toBeGreaterThan(0)
     for (const r of rest) {
-      // (the kitchen lane's stations have jobs of a few minutes too: by the same law, so less a press and more a minute)
-      const quick = r.seconds < 10 * 60
+      // (the kitchen lane's stations have jobs of a few minutes too: by the same law, so less a press and more a minute;
+      // the sandwich bar's ten minutes add their stage's raise on top, src/farm/economy.ts: 15 a minute)
+      const quick = r.seconds <= 10 * 60
       expect(r.perMinute, r.id).toBeLessThan(quick ? 20 : 10)
       expect(r.perPress, r.id).toBeGreaterThan(quick ? 30 : 60)
       expect(r.perMinute, r.id).toBeCloseTo(r.perPress / (r.seconds / 60), 6)
