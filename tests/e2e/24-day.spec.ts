@@ -242,7 +242,7 @@ test.describe('the day', () => {
     }
   })
 
-  test("the farm's lamps give real light from the evening: the nearest ones, as many as the graphics ask for, none by day", async ({ game }) => {
+  test("the farm's lamps give real light from the evening: the nearest ones, as many as the graphics ask for, none by day; a carved pumpkin and the oven's fire too", async ({ game }) => {
     // src/farm/lampLight.ts, `LampLights` in src/farm/decorScene.tsx: a point light in the glass of each of the nearest
     // lamps, out of the scene by day (the day's picture costs what it did), in it at night at the level the glass glows
     await game.ready('farm')
@@ -303,16 +303,34 @@ test.describe('the day', () => {
           { x: 3, y: 2.2, z: 11 },
         ],
       })
-      // asked for more: every lamp there is, the lantern's light lower and in its own place
+      // asked for more: every lamp there is, the lantern's light lower and in its own glass, off its crook
       await pin({ lamps: 'many' })
       await expect
         .poll(async () => (await lights()).lit, { timeout: 30_000 })
         .toEqual([
-          { x: -12, y: 0.86, z: -6 },
+          { x: -11.78, y: 0.86, z: -6 },
           { x: 0, y: 2.2, z: 10 },
           { x: 3, y: 2.2, z: 11 },
           { x: 12, y: 2.2, z: 2 },
         ])
+      // not only lamps: a pumpkin scarecrow's carved face is a small light of its own, and the oven's fire lights the
+      // yard before its mouth while it bakes (src/farm/lampLight.ts: `DECOR_LIGHT`, the hearths)
+      const fire = await page.evaluate(() => {
+        const f = (window as any).__home.farm
+        const l = f.state.layout
+        l.decor = [...l.decor, { id: 9005, kind: 'scarecrow-pumpkin', x: 6, z: 14, rot: 0 }]
+        Object.assign(f.state.inv, { flour: 1, sugar: 1, egg: 2, milk: 1, lemon: 2 })
+        const queued = f.addJob('oven', 'lemon_cake')
+        f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+        return { queued, stage: f.machineStage('oven'), oven: l.places.oven }
+      })
+      expect(fire.stage, JSON.stringify(fire)).toBe('working')
+      await expect.poll(async () => (await lights()).lit, { timeout: 30_000 }).toEqual(expect.arrayContaining([{ x: 6, y: 1.62, z: 14 }]))
+      const lit = (await lights()).lit
+      expect(lit).toHaveLength(6)
+      const hearth = lit.filter((l) => l.y === 0.8)
+      expect(hearth, JSON.stringify(lit)).toHaveLength(1)
+      expect(Math.hypot(hearth[0].x - fire.oven.x, hearth[0].z - fire.oven.z)).toBeCloseTo(1.6, 1)
       // asked for none: the lamps keep their glow and their pools, and no light is in the scene
       await pin({ lamps: 'off' })
       await expect.poll(async () => (await lights()).count, { timeout: 30_000 }).toBe(0)

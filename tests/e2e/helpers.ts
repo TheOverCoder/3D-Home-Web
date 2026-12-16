@@ -407,7 +407,7 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     f.state.producers.tree.stock[0] = 3
     // the farm decorated (src/farm/decor.ts, the edit mode's shop), on the free land where the house stood and round
     // it, through the game's own rules (each where it fits, or the nearest free spot): a fenced garden with a path
-    // across it, lamps and lanterns, benches, trees and bushes, flowers, a bird bath, a well and the nine scarecrows,
+    // across it, lamps, lanterns and the other lights, benches, trees and bushes, flowers, a bird bath, a well and the nine scarecrows,
     // and every kind of fruit tree and bush, hung full
     const decor: [string, number, number, number][] = [
       ...[-5, -3, -1, 1, 3, 5].map((x): [string, number, number, number] => ['fence', x, -6, 0]),
@@ -426,13 +426,15 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
         [-1, -4],
         [1, 1],
         [-1, 1],
-        [3.5, 5.5],
-        [-3.5, 5.5],
       ].map(([x, z]): [string, number, number, number] => ['lamp', x, z, 0]),
-      ...[-4, -2, 2, 4].flatMap((x): [string, number, number, number][] => [
-        ['lantern', x, -3, 0],
-        ['lantern', x, -0.5, 0],
-      ]),
+      // the other lights, where two more lamps and two more lanterns stood (as many pieces, a little heavier)
+      ['festoon', 3.5, 5.5, 0],
+      ['firepit', -3.5, 5.5, 0],
+      ...[-4, -2, 2, 4].map((x): [string, number, number, number] => ['lantern', x, -3, 0]),
+      ['lantern', -4, -0.5, 0],
+      ['torch', -2, -0.5, 0],
+      ['paper-lantern', 2, -0.5, 0],
+      ['lantern', 4, -0.5, 0],
       ['bench', -3, -5, 0],
       ['bench', 3, -5, 0],
       ['bench', -3, 1.5, 2],

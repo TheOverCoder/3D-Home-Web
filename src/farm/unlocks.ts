@@ -120,6 +120,8 @@ const TABLE = {
   'decor:scarecrow-witch': 11,
   'decor:scarecrow-ribbons': 11,
   'decor:lamp': 11,
+  // four more lights, one a level where a level has room for a card (8 to 10 and 12 deal their most already)
+  'decor:torch': 11,
   'decor:orange-tree': 12,
   'parcel:northEast': 12,
   'parcel:northWest': 12,
@@ -129,6 +131,9 @@ const TABLE = {
   'decor:cherry-tree': 13,
   'decor:well': 13,
   'decor:scarecrow-jingle': 13,
+  'decor:paper-lantern': 13,
+  'decor:festoon': 14,
+  'decor:firepit': 15,
   // update v1's first wave (update-v1/missions/01-loop-economy.md c7): the fruit into the oven, the cotton onto the loom
   'recipe:oven:apple_pie': 14,
   'upgrade:north': 15,

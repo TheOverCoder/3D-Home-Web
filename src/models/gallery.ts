@@ -511,7 +511,7 @@ export const GALLERY: GalleryEntry[] = [
   {
     id: 'decor',
     label: 'Decoration',
-    name: "The farm's decoration (its glass lit): a fence and a hedge each three sections round a corner, four path tiles, stepping stones, flowers, a planter, a bush, roses, a bird bath; a bench, a yard lamp, a path lantern, a wishing well; a shade tree and a pine",
+    name: "The farm's decoration (its glass lit): a fence and a hedge each three sections round a corner, four path tiles, stepping stones, flowers, a planter, a bush, roses, a bird bath; a bench, a yard lamp, a path lantern, a wishing well; string lights over a fire pit, a garden torch, a paper lantern; a shade tree and a pine",
     make() {
       // the lamps' glass glowing, as at night (the gallery's own page: nothing else glows)
       setSculptGlow(1)
@@ -548,6 +548,10 @@ export const GALLERY: GalleryEntry[] = [
       put('bench', 0.4, -0.4, 0.3)
       put('lamp', 1.8, -0.6)
       put('lantern', 2.6, -0.2)
+      put('festoon', 1.7, -2.5)
+      put('firepit', 1.7, -1.7)
+      put('torch', 0.1, -1.9)
+      put('paper-lantern', 3.3, -1.6)
       put('well', 4.0, -0.4, -0.3)
       put('tree', -2.4, -3.6)
       put('pine', 6.2, -2.6)

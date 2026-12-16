@@ -1,28 +1,87 @@
-// The farm's lamps that give real light at night (src/farm/decorScene.tsx, `LampLights`). A light costs every lit pixel
+// The farm's lights that give real light at night (src/farm/decorScene.tsx, `LampLights`): the shop's lamps, lanterns,
+// torches and fires, the pumpkin scarecrow, and a machine's fire while it works. A light costs every lit pixel
 // of the picture, so only a few are real: the ones nearest you (how many is the graphics' `lamps`: src/lib/graphics.ts),
 // each a point light in the lamp's glass, without a shadow of its own. The rest keep what every lamp had before, a
 // glowing glass over a pool of light painted on the ground, which from that far looks the same. As you walk a light
 // leaves one lamp and goes to a nearer one, faded out and in. Here: which lamps are lit, and the fade. Pure.
 
-/** A lamp standing on the farm: its piece's id, where, and which kind. */
+/** A light standing on the farm: its piece's id (a machine's fire: a number under zero), where, and which kind; `y`
+ *  and `colour` where they are its own and not its kind's (a fire in a machine; a paper lantern's paint). */
 export interface LampSpot {
   id: number
   x: number
   z: number
   kind: LampKind
+  y?: number
+  colour?: number
 }
-export type LampKind = 'lamp' | 'lantern'
+/** What gives light: the lamps and lanterns of the shop, the pumpkin scarecrow's carved face, and a fire at work (the
+ *  oven's hearth, the embers under the jam kettle). */
+export type LampKind = 'lamp' | 'lantern' | 'festoon' | 'torch' | 'firepit' | 'paper-lantern' | 'pumpkin' | 'hearth'
 
-/** Each kind's light: how high its glass is (m), how bright, how far it reaches (m), and how much nearer it counts than
- *  it is when the lamps to light are chosen (a yard lamp lights four times the ground a path lantern does). */
-export const LAMP_LIGHT: Record<LampKind, { y: number; intensity: number; distance: number; weight: number }> = {
-  lamp: { y: 2.2, intensity: 30, distance: 12, weight: 1 },
-  lantern: { y: 0.86, intensity: 5, distance: 5, weight: 0.5 },
+/** The lamps' own colour: warm glass. */
+export const LAMP_COLOUR = 0xffb86a
+
+/** Each kind's light: how high it is (m), how bright, how far it reaches (m), how much nearer it counts than it is when
+ *  the lights are chosen (a yard lamp lights four times the ground a path lantern does), its colour, how much a flame
+ *  wavers (a share of its brightness; none: a steady glass), how far the pool painted on the ground reaches (m)
+ *  where it has no real light (none: a light too small or too low for one), and how far from the piece's middle its
+ *  glowing part hangs, along the piece's own x (m; none: over its middle). Heights and offsets are the models'
+ *  (src/models/decor.ts): the middle of the part named `glass`. */
+export interface LightDef {
+  y: number
+  at?: number
+  intensity: number
+  distance: number
+  weight: number
+  colour: number
+  flicker?: number
+  pool?: number
+}
+export const LAMP_LIGHT: Record<LampKind, LightDef> = {
+  lamp: { y: 2.2, intensity: 30, distance: 12, weight: 1, colour: LAMP_COLOUR, pool: 2.6 },
+  lantern: { y: 0.86, at: 0.22, intensity: 5, distance: 5, weight: 0.5, colour: LAMP_COLOUR, pool: 1.1 },
+  // a string of bulbs between two posts: one light at its middle, as wide as a yard lamp's and a little softer
+  festoon: { y: 1.97, intensity: 18, distance: 10, weight: 0.9, colour: 0xffd9a0, pool: 2.4 },
+  torch: { y: 1.6, intensity: 10, distance: 7, weight: 0.7, colour: 0xff9a45, flicker: 0.22, pool: 1.6 },
+  // a fire on the ground: its light a metre up, over the flames (from among them the stones a hand away were bleached
+  // white and the ground beside them lit edge on)
+  firepit: { y: 1, intensity: 18, distance: 11, weight: 1, colour: 0xff8a3a, flicker: 0.28, pool: 2.6 },
+  'paper-lantern': { y: 1.43, at: 0.3, intensity: 9, distance: 7, weight: 0.7, colour: 0xffc98a, pool: 1.6 },
+  pumpkin: { y: 1.62, intensity: 5, distance: 4.5, weight: 0.4, colour: 0xff9a3a, flicker: 0.1 },
+  hearth: { y: 0.8, intensity: 9, distance: 7, weight: 0.8, colour: 0xff7a30, flicker: 0.28 },
+}
+/** The light a kind of decoration gives (a kind not here gives none): a new lamp of the shop is a row here and in
+ *  `LAMP_LIGHT` (`lampLight.test.ts` holds every kind of the shop's lights to one). */
+export const DECOR_LIGHT: Readonly<Record<string, LampKind | undefined>> = {
+  lamp: 'lamp',
+  lantern: 'lantern',
+  festoon: 'festoon',
+  torch: 'torch',
+  firepit: 'firepit',
+  'paper-lantern': 'paper-lantern',
+  'scarecrow-pumpkin': 'pumpkin',
 }
 /** How the light falls off with distance (2 is a bare bulb's; a little less reads better across a yard). */
 export const LAMP_DECAY = 1.6
-/** The lamps' colour: the pools' on the ground. */
-export const LAMP_COLOUR = 0xffb86a
+
+/** A flame's brightness at `t` seconds, round 1 by at most `amount`: three slow and quick waves, each light on its own
+ *  beat (`id`), so two torches never pulse together. */
+export function flicker(t: number, id: number, amount: number): number {
+  if (!amount) return 1
+  return 1 + amount * (Math.sin(t * 5.1 + id * 2.3) * 0.2 + Math.sin(t * 11 + id * 1.7) * 0.5 + Math.sin(t * 23.3 + id * 0.9) * 0.3)
+}
+
+/** The colour of the light through a painted paper lantern (`hex`: its paint): the paint at its brightest, a third of
+ *  the way to the lamps' warm glass, so a navy lantern gives blue light and not a dim one. */
+export function lightTint(hex: number): number {
+  const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]
+  const top = Math.max(1, ...c)
+  const warm = [(LAMP_COLOUR >> 16) & 255, (LAMP_COLOUR >> 8) & 255, LAMP_COLOUR & 255]
+  const [r, g, b] = c.map((v, i) => Math.round(((v / top) * 255 * 2 + warm[i]) / 3))
+  return (r << 16) | (g << 8) | b
+}
+
 /** A lamp already lit counts this much nearer (m): two lamps as far as each other do not swap as you turn. */
 const KEEP = 1.5
 /** A light fades out and in at this rate (a second⁻¹: most of the way in a third of a second). */
@@ -88,6 +147,7 @@ export function fadeLights(slots: LightSlot[], dt: number) {
   const step = 1 - Math.exp(-FADE * dt)
   for (const slot of slots) {
     slot.k += ((slot.on ? 1 : 0) - slot.k) * step
+    if (slot.on && slot.k > 0.995) slot.k = 1
     if (!slot.on && slot.k < 0.02) {
       slot.k = 0
       slot.spot = null
@@ -95,5 +155,21 @@ export function fadeLights(slots: LightSlot[], dt: number) {
   }
 }
 
-/** The lamps lit for real now (their pieces' ids): the pools on the ground are drawn only round the others. */
-export const litLamps = { ids: new Set<number>(), rev: 0 }
+/** How far each lamp's real light has come in (its piece's id → 0 to 1; none: it has no real light): the pool painted on
+ *  the ground round it fades out as much, so one gives way to the other with no step. `rev` moves when any changed. */
+export const litLamps = { k: new Map<number, number>(), rev: 0 }
+
+/** Writes the slots' levels into `litLamps`; says whether any moved (by a hundredth or more, or to an end). */
+export function publishLit(slots: readonly LightSlot[]): boolean {
+  const next = new Map<number, number>()
+  for (const s of slots) if (s.spot && s.k > 0) next.set(s.spot.id, Math.max(next.get(s.spot.id) ?? 0, s.k))
+  let moved = next.size !== litLamps.k.size
+  for (const [id, k] of next) {
+    const was = litLamps.k.get(id)
+    if (was === undefined || Math.abs(was - k) >= 0.01 || (k !== was && (k >= 0.999 || k <= 0.001))) moved = true
+  }
+  if (!moved) return false
+  litLamps.k = next
+  litLamps.rev++
+  return true
+}

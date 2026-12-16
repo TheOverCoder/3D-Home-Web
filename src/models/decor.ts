@@ -12,6 +12,13 @@ import { grain, mix, slab, type Structure } from './structures'
 //
 //   lamp      a yard lamp: a dark green iron post with a crossbar, a lantern of four glass panes under a little roof
 //   lantern   a path lantern hanging from a shepherd's crook
+//   festoon   string lights: two slim wooden posts 2.4 m apart (x = ±1.2, FESTOON_HALF) and a wire sagging between
+//             them with seven round bulbs (FESTOON_BULBS); sections end to end share one post, drawn twice in one
+//             place (round, its colours by height alone: the same however a section is turned)
+//   torch     a garden torch: a bamboo cane with a bowl on top and a flame in it
+//   firepit   a fire pit: a low ring of stones round a bed of ash, three crossed logs, embers and low flames
+//   paper-lantern
+//             a round ribbed paper lantern hanging from a wooden shepherd's crook, a red tassel under it
 //   fence     a white picket fence, one 2 m section along x: a post at each end, centred on it (x = ±1), so two
 //             sections end to end share one post, drawn twice in one place (plain paint, square: the same however a
 //             section is turned)
@@ -38,9 +45,10 @@ import { grain, mix, slab, type Structure } from './structures'
 //             nine scarecrows in three styles of three — straw and patches, the harvest, ribbons and shine — 1.55 to
 //             about 2 m tall (src/models/scarecrows.ts)
 //
-// The lamp's and the lantern's glass is a part of its own, `glass` (DECOR_GLOW), on a glowing material: it shows its
-// pale glass by day and glows warm at the level `setSculptGlow` (src/lib/sculpt) sets for every glowing part at once
-// — 0 by day, 1 at night. No light of its own.
+// What gives light is a part of its own, `glass` (DECOR_GLOW), on a glowing material — the lamp's and the lantern's
+// glass, the string lights' bulbs, the torch's flame, the fire pit's flames and embers, the paper lantern's paper: it
+// shows its painted colour by day and glows it at the level `setSculptGlow` (src/lib/sculpt) sets for every glowing
+// part at once — 0 by day, 1 at night. No light of its own.
 
 // ───────────────────────────── colours and materials ─────────────────────────────
 
@@ -65,11 +73,17 @@ export const LEAVES: SculptMaterialOptions = { roughness: 0.85, detail: { scale:
 const IRON_MAT: SculptMaterialOptions = { roughness: 0.45, metalness: 0.35 }
 /** The lamps' glass: the warm glow it gives at night, this many times its own colour (see setSculptGlow). */
 const GLASS_MAT: SculptMaterialOptions = { roughness: 0.3, glow: 2.2 }
+/** A flame and its embers: not shiny, and glowing less than the glass, so a flame stays orange at night. */
+const FIRE_MAT: SculptMaterialOptions = { roughness: 0.6, glow: 1.3 }
+/** A paper lantern's paper: matt, glowing softly, so a painted one glows in its paint's colour and not white. */
+const PAPER_MAT: SculptMaterialOptions = { roughness: 0.9, glow: 1.4 }
+/** The paper as it is sold: a warm cream. */
+const PAPER_WHITE = rgb(0xf5dba6)
 const BARK_MAT: SculptMaterialOptions = { roughness: 0.95, surface: { kind: 'bark', size: 0.45 } }
 const WATER_MAT: SculptMaterialOptions = { roughness: 0.06, metalness: 0.1 }
 
 /** The decorations whose part `glass` gives light. */
-export const DECOR_GLOW: DecorKind[] = ['lamp', 'lantern']
+export const DECOR_GLOW: DecorKind[] = ['lamp', 'lantern', 'festoon', 'torch', 'firepit', 'paper-lantern']
 
 // ───────────────────────────── helpers ─────────────────────────────
 
@@ -261,6 +275,305 @@ function lantern(): Structure<'iron' | 'glass'> {
     { seg: 16, steps: 1, up: [0, 0, 1], shape: (a) => squircle(a, 8), caps: [true, true] },
   ).paint((_x, y) => mix(GLASS, rgb(0xffe4b0), smoothstep(0.8, 0.88, y) * 0.5), 0)
   return { iron: { shape: iron, material: IRON_MAT }, glass: { shape: glass, material: GLASS_MAT, castShadow: false } }
+}
+
+/** Half the length of a string of lights: its two posts stand this far either side of its middle (2.4 m apart), and
+ *  sections end to end share one post, as a fence's do. */
+export const FESTOON_HALF = 1.2
+/** How high its wire is tied to the posts, and how far it sags in the middle (m). */
+const FESTOON = { hang: 2.24, sag: 0.22, bulbs: 7 } as const
+/** The wire's height at x: a shallow curve from post to post. */
+const festoonWire = (x: number) => FESTOON.hang - FESTOON.sag * (1 - (x / FESTOON_HALF) ** 2)
+/** The middles of its bulbs, in its own frame (before its quarter turn): seven, a step of 2.4 m / 7 apart and half a
+ *  step in from each post, so the bulbs of a run keep one even step across a shared post. */
+export const FESTOON_BULBS: readonly V3[] = Array.from({ length: FESTOON.bulbs }, (_, k): V3 => {
+  const x = ((k + 0.5) / FESTOON.bulbs - 0.5) * 2 * FESTOON_HALF
+  return [x, festoonWire(x) - 0.12, 0]
+})
+
+function festoon(): Structure<'post' | 'glass'> {
+  // a post: round and plain, its colours by height alone, so the post two sections share (drawn twice in one place) is
+  // the same however each is turned; an iron collar where the wire is tied, a rounded cap
+  const post = (x: number) =>
+    lathe(
+      [
+        [0.06, -0.02],
+        [0.06, 0.06],
+        [0.05, 0.1],
+        [0.042, 2.19],
+        [0.052, 2.2],
+        [0.052, 2.255],
+        [0.034, 2.287],
+        [0, 2.3],
+      ],
+      { seg: 8, steps: 1 },
+    )
+      .paint((_x, y) => (y > 2.195 && y < 2.26 ? IRON : mix(WOOD, WOOD_DARK, 0.15 + 0.4 * noise3(0.3, y * 4, 0.7, 61))), 0)
+      .shade((_x, y) => 0.8 + 0.2 * smoothstep(0, 0.4, y))
+      .place([x, 0, 0])
+  // the wire, sagging from one collar to the other (its ends inside the posts)
+  const wire = tube(
+    Array.from({ length: 9 }, (_, k): V3 => {
+      const x = (k / 8 - 0.5) * 2 * FESTOON_HALF
+      return [x, festoonWire(x), 0]
+    }),
+    0.013,
+    { seg: 4, steps: 1 },
+  ).paint(() => rgb(0x2a2c2b), 0)
+  // each bulb hangs from the wire in a dark socket (with the bulbs, in the part that casts no shadow: a socket's
+  // would not be seen, and so dark it glows nothing)
+  const sockets = FESTOON_BULBS.map(([x, y]) =>
+    tube(
+      [
+        [x, y + 0.13, 0],
+        [x, y + 0.05, 0],
+      ],
+      0.029,
+      { seg: 6, steps: 1, caps: [true, true] },
+    ).paint(() => rgb(0x2a2c2b), 0),
+  )
+  const bulbs = FESTOON_BULBS.map((at) =>
+    lathe(
+      [
+        [0, -0.088],
+        [0.053, -0.065],
+        [0.078, -0.015],
+        [0.07, 0.035],
+        [0.038, 0.07],
+        [0, 0.08],
+      ],
+      { seg: 8, steps: 1 },
+    )
+      // warm white, paler low down where the light is
+      .paint((_x, y) => mix(rgb(0xffeab8), rgb(0xffc96e), smoothstep(-0.04, 0.06, y)), 0)
+      .place(at),
+  )
+  return {
+    post: { shape: merge(post(-FESTOON_HALF), post(FESTOON_HALF), wire), material: { roughness: 0.75 } },
+    glass: { shape: merge(...bulbs, ...sockets), material: GLASS_MAT, castShadow: false },
+  }
+}
+
+const FLAME_CORE = rgb(0xffd25e)
+const FLAME = rgb(0xff8a1e)
+const FLAME_TIP = rgb(0xe8431a)
+
+/** A flame, `h` tall and `r` at its widest, its foot at the origin: a teardrop with three soft lobes that turn as it
+ *  rises, its tip leaning over; pale yellow at its foot, orange, red at its tip. Closed at both ends. */
+function flame(h: number, r: number, seed: number, seg = 6, steps = 1): Shape {
+  return lathe(
+    [
+      [0, 0],
+      [r * 0.72, h * 0.07],
+      [r, h * 0.24],
+      [r * 0.86, h * 0.44],
+      [r * 0.5, h * 0.66],
+      [r * 0.2, h * 0.87],
+      [0, h],
+    ],
+    { seg, steps, shape: (a, t) => 1 + 0.12 * Math.sin(a * 3 + seed + t * 4) },
+  )
+    .paint((_x, y) => {
+      const t = y / h
+      return t < 0.4 ? mix(FLAME_CORE, FLAME, smoothstep(0.05, 0.4, t)) : mix(FLAME, FLAME_TIP, smoothstep(0.4, 0.95, t))
+    }, 0)
+    .warp((x, y, z) => {
+      const t = y / h
+      const lean = 0.5 * r * t * t
+      return [x + lean * Math.cos(seed * 2.3) + 0.12 * r * Math.sin(t * 6 + seed), y, z + lean * Math.sin(seed * 2.3)]
+    })
+}
+
+function torch(): Structure<'pole' | 'glass'> {
+  // a bamboo cane, sharpened into the ground, a ring at each node; its top inside the bowl
+  const nodes = [0.4, 0.78, 1.13]
+  const cane: [number, number][] = [
+    [0.016, -0.02],
+    [0.031, 0.05],
+  ]
+  for (const n of nodes) cane.push([0.031, n - 0.03], [0.039, n], [0.031, n + 0.03])
+  cane.push([0.032, 1.37])
+  const pole = lathe(cane, { seg: 6, steps: 1 })
+    .paint((_x, y) => (nodes.some((n) => Math.abs(y - n) < 0.01) ? rgb(0x8a6a34) : mix(rgb(0xd2b46c), rgb(0xb89a52), noise3(0.4, y * 5, 0.2, 71))), 0)
+    .shade((_x, y) => 0.82 + 0.18 * smoothstep(0, 0.5, y))
+  // a binding of rope under the bowl
+  const binding = tube(
+    [
+      [0, 1.24, 0],
+      [0, 1.34, 0],
+    ],
+    0.043,
+    { seg: 6, steps: 1, caps: [true, true] },
+  ).paint(() => ROPE, 0)
+  // the bowl: dark metal, sooty inside, its rim a little lighter (up its outside, over the rim and down to its floor)
+  const bowl = spin(
+    [
+      [0, 1.32],
+      [0.06, 1.332],
+      [0.115, 1.4],
+      [0.132, 1.48],
+      [0.132, 1.5],
+      [0.113, 1.5],
+      [0.096, 1.435],
+      [0, 1.415],
+    ],
+    10,
+  ).paint((x, y, z) => (Math.hypot(x, z) < 0.1 && y > 1.41 && y < 1.44 ? rgb(0x1a1613) : mix(rgb(0x3a322b), rgb(0x6e5c48), smoothstep(1.4, 1.5, y))), 0)
+  // the flame in it, and a smaller tongue beside it
+  const fire = merge(flame(0.4, 0.086, 1, 8, 2).place([0, 1.405, 0]), flame(0.24, 0.05, 3.4).place([-0.04, 1.41, 0.035]))
+  return { pole: { shape: merge(pole, binding, bowl), material: { roughness: 0.7 } }, glass: { shape: fire, material: FIRE_MAT, castShadow: false } }
+}
+
+/** A log of the fire, lying along z: dark bark, burnt black along its middle, its cut ends paler. */
+function charredLog(radius: number, length: number, seed: number): Shape {
+  const s = loft(
+    [
+      { c: [0, 0, -length / 2], rx: radius, ry: radius },
+      { c: [0, 0, length / 2], rx: radius, ry: radius },
+    ],
+    { seg: 6, steps: 1, caps: [true, true] },
+  )
+  const ends = s.ends ?? s.count
+  return s.paint(
+    (x, y, z, k) => (k < ends ? mix(BARK, rgb(0x16110e), 0.35 + 0.3 * noise3(x * 30, y * 30, z * 6, seed)) : mix(rgb(0x9a7a52), BARK, 0.5 * smoothstep(0.5, 1, Math.hypot(x, y) / radius))),
+    0,
+  )
+}
+
+function firepit(): Structure<'pit' | 'glass'> {
+  const r = random(211)
+  // ten rough stones in a ring, each a little into the ground, sooty on the side of the fire
+  const ring = 0.43
+  const stones = Array.from({ length: 10 }, (_, k) => {
+    const a = (k / 10) * Math.PI * 2 + 0.12 * (r() - 0.5)
+    const size = 0.9 + 0.25 * r()
+    const high = 0.09 * (0.85 + 0.35 * r())
+    const base = mix(mix(STONE, rgb(0xa89a86), 0.7 * r()), STONE_DARK, 0.1 + 0.45 * r())
+    return ellipsoid(0.15 * size, high, 0.105 * size, 7, 4)
+      .displace((x, y, z) => 0.018 * (fbm3(x * 9 + k, y * 9, z * 9, 200 + k) - 0.5))
+      .paint((x, y, z) => mix(base, STONE_DARK, 0.35 * smoothstep(0.35, 0.8, fbm3(x * 8, y * 8, z * 8, 220 + k))), 0)
+      .place([ring * Math.cos(a), high - 0.016, ring * Math.sin(a)], [0, Math.PI / 2 - a + 0.3 * (r() - 0.5), 0])
+  })
+  const stone = merge(...stones)
+    .blend(rgb(0x2a2521), (x, _y, z) => 0.6 * smoothstep(0.47, 0.34, Math.hypot(x, z)))
+    .shade((_x, y) => 0.8 + 0.2 * smoothstep(0, 0.14, y))
+  // a bed of ash inside the ring
+  const ash = lathe(
+    [
+      [0.45, -0.015],
+      [0.45, 0.02],
+      [0.3, 0.04],
+      [0, 0.05],
+    ],
+    { seg: 10, steps: 1 },
+  ).paint((x, y, z) => mix(rgb(0x3f3a36), rgb(0x8d877e), smoothstep(0.3, 0.75, fbm3(x * 9, y * 9, z * 9, 231))), 0)
+  // three logs crossed over one another, burnt dark
+  const turn = 0.2
+  const logs = (
+    [
+      [0, 0, 0.086],
+      [1, 0.12, 0.14],
+      [2, -0.13, 0.19],
+    ] as const
+  ).map(([k, tilt, y]) =>
+    charredLog(0.05, 0.64, 240 + k)
+      .place([0, 0, 0], [tilt, 0, 0])
+      .place([0, y, 0], [0, turn + (k * Math.PI) / 3, 0]),
+  )
+  // the embers under them: coals, the hot ones glowing
+  const embers = lathe(
+    [
+      [0.27, 0.025],
+      [0.25, 0.056],
+      [0.15, 0.09],
+      [0, 0.1],
+    ],
+    { seg: 10, steps: 1 },
+  ).paint((x, y, z) => mix(rgb(0x2a1611), mix(rgb(0xe0481a), rgb(0xffa23a), smoothstep(0.25, 0.05, Math.hypot(x, z))), smoothstep(0.35, 0.6, fbm3(x * 16, y * 16, z * 16, 77))), 0)
+  // low flames: one over the logs' crossing, three licking up between them
+  const tongues = [0, 2, 4].map((k, n) => {
+    const a = turn + Math.PI / 6 + (k * Math.PI) / 3
+    return flame(0.3 + 0.05 * n, 0.07, 5 + k * 1.7).place([0.14 * Math.sin(a), 0.05, 0.14 * Math.cos(a)])
+  })
+  const fire = merge(embers, flame(0.37, 0.09, 2.2, 8, 2).place([0, 0.15, 0]), ...tongues)
+  // (the pit casts nothing into the sun's map: its stones are so low that their shadow is a few faint pixels at phone
+  // size — drawn with and without it, five pixels of a phone's screen differ by a tenth — and the map is near its budget)
+  return {
+    pit: { shape: merge(stone, ash, ...logs), material: { roughness: 0.9, detail: { scale: 16, bump: 0.2, shade: 0.12 } }, castShadow: false },
+    glass: { shape: fire, material: FIRE_MAT, castShadow: false },
+  }
+}
+
+/** Where the paper lantern's ball hangs, in its own frame: its middle, and its radius. */
+const PAPER = { x: 0.3, y: 1.43, r: 0.18 } as const
+
+function paperLantern(): Structure<'wood' | 'glass'> {
+  const { x: hx, y: hy, r: R } = PAPER
+  // a wooden shepherd's crook: up out of the ground and over, its tip where the lantern hangs
+  const crook = tube(
+    [
+      [0, -0.02, 0],
+      [0, 1.5, 0],
+      [0.012, 1.64, 0],
+      [0.045, 1.76, 0],
+      [0.1, 1.845, 0],
+      [0.17, 1.885, 0],
+      [0.24, 1.87, 0],
+      [0.285, 1.82, 0],
+      [hx, 1.75, 0],
+    ],
+    [0.03, 0.025, 0.024, 0.023, 0.022, 0.021, 0.02, 0.0195, 0.019],
+    { seg: 6, steps: 1, round: [0, 0.018] },
+  ).paint(grain(1, 91), 0)
+  // the ball's openings, top and bottom, are where a ring of dark wood closes it: 72° up and down from its middle
+  const open = (72 * Math.PI) / 180
+  const top = hy + R * Math.sin(open)
+  const bottom = hy - R * Math.sin(open)
+  const hoop = (y: number) =>
+    tube(
+      [
+        [hx, y - 0.018, 0],
+        [hx, y + 0.018, 0],
+      ],
+      0.066,
+      { seg: 8, steps: 1, caps: [true, true] },
+    ).paint(() => WOOD_DARK, 0)
+  // the cord it hangs by, and a red tassel under it
+  const cord = (y0: number, y1: number) =>
+    tube(
+      [
+        [hx, y0, 0],
+        [hx, y1, 0],
+      ],
+      0.007,
+      { seg: 4, steps: 1, caps: [true, true] },
+    ).paint(() => ROPE, 0)
+  const tassel = lathe(
+    [
+      [0, 0.1],
+      [0.016, 0.092],
+      [0.026, 0.06],
+      [0.022, 0.004],
+      [0, 0],
+    ],
+    { seg: 6, steps: 1 },
+  )
+    .paint((_x, y) => mix(rgb(0xa8262e), rgb(0xd8424a), smoothstep(0, 0.09, y)), 0)
+    .place([hx, bottom - 0.2, 0])
+  const wood = merge(crook, hoop(top), hoop(bottom), cord(top, 1.77), cord(bottom - 0.11, bottom), tassel)
+  // the paper: a round ball with a rib at every hoop of its frame, the paper drawn in a little between them. All of
+  // it wears the paint (tint 1: src/farm/decor.ts, `paint: 'glass'`), and glows in its paint's colour at night
+  const bands = 12
+  const profile: [number, number][] = Array.from({ length: bands + 1 }, (_, k) => {
+    const t = -open + (k / bands) * 2 * open
+    return [R * Math.cos(t) * (k % 2 ? 0.955 : 1), hy + R * Math.sin(t)]
+  })
+  const paper = lathe(profile, { seg: 12, steps: 1, caps: [true, true] })
+    .paint(() => PAPER_WHITE, 1)
+    // darker in the folds between the ribs, and a little towards its foot
+    .shade((x, y, z) => (0.84 + 0.16 * smoothstep(0.955, 1, Math.hypot(x, z) / Math.max(1e-4, Math.sqrt(Math.max(0, R * R - (y - hy) ** 2))))) * (0.9 + 0.1 * smoothstep(bottom, hy, y)))
+    .place([hx, 0, 0])
+  return { wood: { shape: wood, material: { roughness: 0.8 } }, glass: { shape: paper, material: PAPER_MAT, castShadow: false } }
 }
 
 // ───────────────────────────── fences and paths ─────────────────────────────
@@ -1091,6 +1404,10 @@ function banner(): Structure<'pole' | 'clothA' | 'clothB'> {
 const MAKERS: Record<DecorKind, () => Structure> = {
   lamp,
   lantern,
+  festoon,
+  torch,
+  firepit,
+  'paper-lantern': paperLantern,
   fence,
   hedge,
   path,

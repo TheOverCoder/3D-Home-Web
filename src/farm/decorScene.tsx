@@ -7,14 +7,14 @@ import { registerInteractable } from '../lib/interaction'
 import { Parts, setSculptGlow, shadowPart, smoothstep, type PartDef } from '../lib/sculpt'
 import { partGeometry, type Structure } from '../models/structures'
 import { DAY, PRODUCERS } from './data'
-import { DECOR_KINDS, FRUIT, FRUIT_KINDS, lookTints, SHOP, type BearerKind, type DecorKind, type FruitId, type FruitKind, type ShopKind } from './decor'
+import { DECOR_KINDS, FRUIT, FRUIT_KINDS, lookTints, paintOf, SHOP, type BearerKind, type DecorKind, type FruitId, type FruitKind, type ShopKind } from './decor'
 import { decorModel, fruitParts, fruitPlantModel, fruitSpots, putFruit } from './decorModels'
 import { moodAt, phaseDef } from './day'
 import { useEdit } from './edit'
 import { reacting, reaction, slotsShown } from '../fx/react'
 import { DECOR_FEET, bears, isPlant, toWorld, turnOf, type DecorPiece } from './layout'
-import { dayIsFrozen, farm, stockOf, useFarm } from './state'
-import { LAMP_COLOUR, LAMP_DECAY, LAMP_LIGHT, assignLights, emptySlots, fadeLights, litLamps, nearestLamps, type LampKind, type LampSpot } from './lampLight'
+import { dayIsFrozen, farm, machineOwned, machinePoint, machineStage, stockOf, useFarm } from './state'
+import { DECOR_LIGHT, LAMP_DECAY, LAMP_LIGHT, assignLights, emptySlots, fadeLights, flicker, lightTint, litLamps, nearestLamps, publishLit, type LampSpot } from './lampLight'
 import { addWarmVariant, warmVariantNow } from '../scene/Warmup'
 import { useGfx } from '../scene/useGfx'
 import { useHome } from '../store'
@@ -47,8 +47,21 @@ function softShadow(d: DecorPiece, top: number): number {
   if (CASTS.has(d.kind) && inSunShadow(d.x, 0, d.z, margin) && inSunShadow(d.x, top, d.z, margin)) return 0
   return isPlant(d.kind) || /tree|pine|bush|roses|hedge/.test(d.kind) ? 1.15 : 0.9
 }
-/** The lights' pools on the ground: how far each reaches (m). */
-const POOL: Partial<Record<ShopKind, number>> = { lamp: 2.6, lantern: 1.1 }
+/** The light a piece gives (src/farm/lampLight.ts): none for most kinds. */
+const lightOf = (kind: ShopKind) => {
+  const k = DECOR_LIGHT[kind]
+  return k ? LAMP_LIGHT[k] : undefined
+}
+/** A piece's light's own colour: a painted paper lantern's, through its paper. */
+function lightColour(d: DecorPiece): number | undefined {
+  if (d.kind !== 'paper-lantern') return undefined
+  const hex = paintOf(d.look)?.hex
+  return hex ? lightTint(parseInt(hex.slice(1), 16)) : undefined
+}
+/** Where a piece's light is on the ground's plan: under its glowing part (a lantern hangs off its crook). */
+const lightAt = (d: DecorPiece) => toWorld(d, lightOf(d.kind)?.at ?? 0, 0)
+/** The crowds made since the map was warmed up: each compiles its other set of lights then (`Lights`). */
+const crowdsMade = { rev: 0 }
 
 /** How the decoration is lit now: 0 by day, rising through the evening to 1 at night (the day's light, src/farm/day.ts;
  *  noon while the day is stopped, as in the tests). */
@@ -90,7 +103,7 @@ function pool(): BufferGeometry {
   poolGeometry.computeBoundingSphere()
   return poolGeometry
 }
-const poolMaterial = new MeshBasicMaterial({ color: 0xffb86a, vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })
+const poolMaterial = new MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })
 
 /** A kind's model (a fruit plant's or a piece of decoration's). */
 const modelOf = (kind: ShopKind): Structure<string> => (isPlant(kind) ? fruitPlantModel(kind as FruitKind) : decorModel(kind as DecorKind))
@@ -156,6 +169,23 @@ function shownPieces(): DecorPiece[] {
   return list.map((d) => (d.id === id ? { ...d, x: drag.at.x, z: drag.at.z, rot: drag.at.rot } : d))
 }
 
+const POOL_TINT = new Color()
+/** The pools of light on the ground: round every light that has one, in its colour, as strong as its real light is not
+ *  (`litLamps`: all of it where it has none). */
+function putPools(pools: Parts<'pool'>, shown: readonly DecorPiece[]) {
+  pools.begin()
+  for (const d of shown) {
+    const def = lightOf(d.kind)
+    if (!def?.pool) continue
+    const left = 1 - (litLamps.k.get(d.id) ?? 0)
+    if (left <= 0.004) continue
+    const [x, z] = lightAt(d)
+    pools.at(x, 0, z)
+    pools.put('pool', 0, 0.02, 0, 0, 0, 0, def.pool, POOL_TINT.setHex(lightColour(d) ?? def.colour).multiplyScalar(left))
+  }
+  pools.end()
+}
+
 /** Every piece of decoration and every fruit plant, each kind one crowd; the soft shadows under the leafy ones; the
  *  lights' pools on the ground. */
 function Crowds() {
@@ -201,8 +231,14 @@ function Crowds() {
     const list = farm.layout.decor
     // (put again every frame while a piece settles or a fruit plant rustles, and once more as the last ends, at rest)
     const now = reacting('thing') || reacting('plant')
-    // (and when the lamps lit for real changed: the pools lie only round the others)
-    if (list === seen.current.list && drag === seen.current.drag && litLamps.rev === seen.current.lit && !now && !stirred.current) return
+    if (list === seen.current.list && drag === seen.current.drag && !now && !stirred.current) {
+      // (only a real light coming in or going out: the pools alone, each fading as its lamp's light comes)
+      if (litLamps.rev !== seen.current.lit && extras.current) {
+        seen.current.lit = litLamps.rev
+        putPools(extras.current.pools, shownPieces())
+      }
+      return
+    }
     stirred.current = now
     seen.current = { list, drag, lit: litLamps.rev }
     const shown = shownPieces()
@@ -220,6 +256,7 @@ function Crowds() {
           crowd.parts.dispose()
         }
         crowd = makeCrowd(kind, Math.max(8, 2 ** Math.ceil(Math.log2(Math.max(1, n)))))
+        crowdsMade.rev++
         crowds.current.set(kind, crowd)
         root.add(crowd.parts.group)
       }
@@ -240,7 +277,6 @@ function Crowds() {
     const extra = roomFor(shown.length)
     extra.pools.group.visible = level > 0.001
     extra.shadows.begin()
-    extra.pools.begin()
     for (const d of shown) {
       const soft = softShadow(d, crowds.current.get(d.kind)?.top ?? 0)
       const f = DECOR_FEET[d.kind]
@@ -250,14 +286,9 @@ function Crowds() {
         extra.shadows.at(d.x, 0, d.z, turnOf(d))
         extra.shadows.put('shadow', 0, 0.012, 0, 0, 0, 0, SCALE.set(f.hx * across, 1, f.hz * across))
       }
-      const reach = POOL[d.kind]
-      if (reach && !litLamps.ids.has(d.id)) {
-        extra.pools.at(d.x, 0, d.z)
-        extra.pools.put('pool', 0, 0.02, 0, 0, 0, 0, reach)
-      }
     }
     extra.shadows.end()
-    extra.pools.end()
+    putPools(extra.pools, shown)
   })
 
   return <primitive object={root} />
@@ -386,6 +417,11 @@ type Solid = { box: [number, number, number] } | { post: [number, number] }
 const SOLID: Partial<Record<ShopKind, Solid>> = {
   lamp: { post: [1.25, 0.1] },
   lantern: { post: [0.6, 0.06] },
+  // (the string lights are walked under, as the flower arch is: its two slim posts have no body)
+  torch: { post: [0.75, 0.06] },
+  // the fire pit: low, to your knee, but not walked through
+  firepit: { post: [0.175, 0.52] },
+  'paper-lantern': { post: [0.95, 0.05] },
   fence: { box: [1.0, 0.5, 0.06] },
   hedge: { box: [1.2, 0.47, 0.3] },
   bench: { box: [0.72, 0.25, 0.28] },
@@ -442,10 +478,29 @@ function Bodies() {
   )
 }
 
-/** The lamps standing now (a dragged one where the finger is). */
+/** The machines whose fire lights the yard while they work, and where its light is (in the machine's own frame): before
+ *  the oven's mouth and beside the kettle's hearth, on the side you stand, most of a metre from the fire itself — a
+ *  light among the stones bleached them white. */
+const HEARTHS = [
+  { id: 'oven', at: [-1.6, 0.8, 0] },
+  { id: 'kettle', at: [-1.35, 0.5, 0] },
+] as const
+const hearthLit = (id: (typeof HEARTHS)[number]['id']) => machineOwned(id) && machineStage(id) === 'working'
+
+/** The lights standing now (a dragged one where the finger is), and the fires at work. */
 function lampSpots(): LampSpot[] {
   const out: LampSpot[] = []
-  for (const d of shownPieces()) if (POOL[d.kind]) out.push({ id: d.id, x: d.x, z: d.z, kind: d.kind as LampKind })
+  for (const d of shownPieces()) {
+    const kind = DECOR_LIGHT[d.kind]
+    if (!kind) continue
+    const [x, z] = lightAt(d)
+    out.push({ id: d.id, x, z, kind, colour: lightColour(d) })
+  }
+  HEARTHS.forEach((h, i) => {
+    if (!hearthLit(h.id)) return
+    const p = machinePoint(h.id, h.at)
+    out.push({ id: -1 - i, x: p.x, z: p.z, y: p.y, kind: 'hearth' })
+  })
   return out
 }
 
@@ -465,12 +520,15 @@ function Lights({ n }: { n: number }) {
   const lights = useRef<(PointLight | null)[]>([])
   const slots = useMemo(() => emptySlots(n), [n])
   const since = useRef(Infinity)
+  /** the night's programs are made: until then the lights stay out (one mounted in play begins them itself) */
+  const ready = useRef(true)
+  const made = useRef(crowdsMade.rev)
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  useEffect(() => {
-    // the scene with the lamps as they are not now: lit by day, out by night
-    const flip = () => {
+  /** the scene with the lights as they are not now (lit by day, out by night), and back */
+  const flip = useMemo(
+    () => () => {
       const g = group.current
       if (!g) return () => {}
       const was = g.visible
@@ -478,36 +536,55 @@ function Lights({ n }: { n: number }) {
       return () => {
         g.visible = was
       }
-    }
+    },
+    [],
+  )
+  useEffect(() => {
+    let gone = false
     const off = addWarmVariant(flip)
-    // mounted in play (the map's own warm-up is over): the other set begun now
-    if (useHome.getState().ready.warm) warmVariantNow(gl, scene, camera, flip)
-    return () => {
-      off()
-      if (litLamps.ids.size) {
-        litLamps.ids = new Set()
-        litLamps.rev++
-      }
+    // mounted in play (the map's own warm-up is over): the other set begun now, and no light shown before it is made
+    if (useHome.getState().ready.warm) {
+      ready.current = false
+      void warmVariantNow(gl, scene, camera, flip).then(() => {
+        if (!gone) ready.current = true
+      })
     }
-  }, [gl, scene, camera, slots])
+    return () => {
+      gone = true
+      off()
+      for (const s of slots) Object.assign(s, { spot: null, k: 0, on: false })
+      publishLit(slots)
+    }
+  }, [gl, scene, camera, slots, flip])
   useFrame((state, dt) => {
     const g = group.current
     if (!g) return
+    // a crowd made since (a kind bought in play): its programs for the other set of lights, begun now
+    if (made.current !== crowdsMade.rev && useHome.getState().ready.warm) {
+      made.current = crowdsMade.rev
+      void warmVariantNow(gl, scene, camera, flip)
+    }
     const level = glowLevel()
-    g.visible = level > 0.001
-    if (!g.visible) return
+    g.visible = level > 0.001 && ready.current
+    if (!g.visible) {
+      // (by day no lamp is lit: the pools, were they shown, are whole)
+      if (litLamps.k.size) {
+        for (const s of slots) Object.assign(s, { spot: null, k: 0, on: false })
+        publishLit(slots)
+      }
+      return
+    }
     since.current += dt
     if (since.current >= CHOOSE_EVERY) {
       since.current = 0
       const held = new Set<number>()
       for (const s of slots) if (s.spot && s.on) held.add(s.spot.id)
       const eye = state.camera.position
-      if (assignLights(slots, nearestLamps(lampSpots(), eye.x, eye.z, n, held))) {
-        litLamps.ids = new Set(slots.filter((s) => s.spot && s.on).map((s) => s.spot!.id))
-        litLamps.rev++
-      }
+      assignLights(slots, nearestLamps(lampSpots(), eye.x, eye.z, n, held))
     }
     fadeLights(slots, dt)
+    publishLit(slots)
+    const t = state.clock.elapsedTime
     for (let i = 0; i < n; i++) {
       const light = lights.current[i]
       const slot = slots[i]
@@ -517,9 +594,10 @@ function Lights({ n }: { n: number }) {
         continue
       }
       const def = LAMP_LIGHT[slot.spot.kind]
-      light.position.set(slot.spot.x, def.y, slot.spot.z)
+      light.position.set(slot.spot.x, slot.spot.y ?? def.y, slot.spot.z)
       light.distance = def.distance
-      light.intensity = def.intensity * slot.k * level
+      light.color.setHex(slot.spot.colour ?? def.colour)
+      light.intensity = def.intensity * slot.k * level * flicker(t, slot.spot.id, def.flicker ?? 0)
     }
   })
   return (
@@ -530,7 +608,6 @@ function Lights({ n }: { n: number }) {
           ref={(l) => {
             lights.current[i] = l
           }}
-          color={LAMP_COLOUR}
           intensity={0}
           decay={LAMP_DECAY}
         />
@@ -539,10 +616,11 @@ function Lights({ n }: { n: number }) {
   )
 }
 
-/** The lamps' real light, while the farm has a lamp and the graphics ask for any. */
+/** The real light, while the graphics ask for any and the farm has something that gives it: a piece of the shop's
+ *  lights, or a fire at work. */
 function LampLights() {
   const n = useGfx().lamps
-  const any = useFarm(() => farm.layout.decor.some((d) => POOL[d.kind] !== undefined))
+  const any = useFarm(() => farm.layout.decor.some((d) => DECOR_LIGHT[d.kind] !== undefined) || HEARTHS.some((h) => hearthLit(h.id)))
   return n > 0 && any ? <Lights key={n} n={n} /> : null
 }
 

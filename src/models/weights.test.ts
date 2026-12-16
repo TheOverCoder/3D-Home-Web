@@ -112,6 +112,11 @@ describe("the goods' weights", () => {
 const DECOR_WEIGHT: Record<ShopKind, number> = {
   lamp: 706,
   lantern: 566,
+  // four more lights: string lights (two posts, a wire, seven bulbs), a torch, a fire pit, a paper lantern
+  festoon: 888,
+  torch: 512,
+  firepit: 948,
+  'paper-lantern': 570,
   fence: 512,
   hedge: 408,
   path: 240,

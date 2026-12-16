@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LAMP_LIGHT, assignLights, emptySlots, fadeLights, nearestLamps, type LampSpot } from './lampLight'
+import { DECOR, SHOP } from './decor'
+import { DECOR_LIGHT, LAMP_COLOUR, LAMP_LIGHT, assignLights, emptySlots, fadeLights, flicker, lightTint, litLamps, nearestLamps, publishLit, type LampSpot } from './lampLight'
 
 // The farm's lamps that give real light (src/farm/lampLight.ts): which are lit for an eye, and the lights handed from
 // one lamp to another as you walk. Pure.
@@ -91,5 +92,80 @@ describe('the lights handed from lamp to lamp', () => {
     const slots = emptySlots(2)
     assignLights(slots, [lamp(1, 0), lamp(2, 1), lamp(3, 2)])
     expect(slots.filter((s) => s.on).map((s) => s.spot?.id)).toEqual([1, 2])
+  })
+})
+
+describe('what gives light', () => {
+  it("every piece of the shop's lights gives real light, and only kinds of the shop are named", () => {
+    const lights = Object.values(DECOR).filter((d) => d.set === 'lights')
+    expect(lights.length).toBeGreaterThanOrEqual(2)
+    for (const d of lights) expect(DECOR_LIGHT[d.id], d.id).toBeDefined()
+    for (const kind of Object.keys(DECOR_LIGHT)) expect(Object.keys(SHOP), kind).toContain(kind)
+  })
+
+  it('each light reaches somewhere, and a painted pool is never wider than its light', () => {
+    for (const [kind, d] of Object.entries(LAMP_LIGHT)) {
+      expect(d.intensity, kind).toBeGreaterThan(0)
+      expect(d.distance, kind).toBeGreaterThan(2)
+      expect(d.pool ?? 0, kind).toBeLessThan(d.distance)
+      expect(d.flicker ?? 0, kind).toBeLessThan(0.5)
+    }
+  })
+
+  it('a flame wavers round its brightness by no more than its share, each on its own beat; a glass is steady', () => {
+    let low = 1
+    let high = 1
+    for (let t = 0; t < 20; t += 0.013) {
+      const f = flicker(t, 7, 0.3)
+      low = Math.min(low, f)
+      high = Math.max(high, f)
+    }
+    expect(low).toBeGreaterThanOrEqual(0.7)
+    expect(high).toBeLessThanOrEqual(1.3)
+    expect(high - low).toBeGreaterThan(0.3)
+    expect(flicker(3.1, 7, 0.3)).not.toBeCloseTo(flicker(3.1, 8, 0.3), 3)
+    expect(flicker(3.1, 7, 0)).toBe(1)
+  })
+
+  it('a painted paper lantern gives light of its paint, bright whatever the paint: navy is blue light, not dim', () => {
+    const rgb = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]
+    const [r, , b] = rgb(lightTint(0x3b5f8a))
+    expect(b).toBeGreaterThan(r)
+    expect(b).toBeGreaterThan(200)
+    const [r2, , b2] = rgb(lightTint(0xa5523a))
+    expect(r2).toBeGreaterThan(b2)
+    expect(r2).toBeGreaterThan(230)
+    // white paper: the lamps' warm glass, lightened
+    expect(rgb(lightTint(0xffffff))[0]).toBe(255)
+    expect(rgb(lightTint(0xffffff))[2]).toBeGreaterThan(rgb(LAMP_COLOUR)[2])
+  })
+})
+
+describe('the pool painted on the ground gives way to the real light', () => {
+  it("how far each lamp's light has come in is told as it moves, and nothing is told while nothing moves", () => {
+    const slots = emptySlots(2)
+    publishLit(slots)
+    const rev = litLamps.rev
+    assignLights(slots, [lamp(1, 0), lamp(2, 3)])
+    expect(publishLit(slots)).toBe(false)
+    fadeLights(slots, 1 / 60)
+    expect(publishLit(slots)).toBe(true)
+    expect(litLamps.rev).toBe(rev + 1)
+    expect(litLamps.k.get(1)).toBeGreaterThan(0)
+    expect(litLamps.k.get(1)).toBeLessThan(0.2)
+    expect(publishLit(slots)).toBe(false)
+    // all the way in: exactly 1 (the pool is gone), and then still
+    run(slots, 2)
+    publishLit(slots)
+    expect(litLamps.k.get(1)).toBe(1)
+    expect(litLamps.k.get(2)).toBe(1)
+    run(slots, 1)
+    expect(publishLit(slots)).toBe(false)
+    // its light taken away: back to none, and the lamp leaves the list
+    assignLights(slots, [lamp(2, 3)])
+    run(slots, 2)
+    publishLit(slots)
+    expect(litLamps.k.has(1)).toBe(false)
+    expect(litLamps.k.get(2)).toBe(1)
   })
 })

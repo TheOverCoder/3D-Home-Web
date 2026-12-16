@@ -245,4 +245,19 @@ The orchestrator runs the plan to the end without asking:
   device; one set by hand stays over the quality, the row says so, *Clear* or picking a quality lets it go. Each row
   carries what it costs (Heavy, Medium, Light), heaviest first. Interface size and cinema bars moved to *Screen*.
 - **Auto sheds sharpness first, then a tier,** and never a switch the player set.
+- **More that gives light (the same day, the user's own):** four more lights in the shop (string lights 260 at
+  level 14, a garden torch 140 at 11, a fire pit 380 at 15, a paper lantern 160 at 13, painted: its light is its
+  paint's), and three things that are no lamp: the pumpkin scarecrow's face, the oven's fire while it bakes and the
+  embers under the jam kettle while it cooks. Each kind has its colour, and a flame wavers. Their levels are where a
+  level still had room for a card (8 to 10 and 12 deal their most).
+- **A glowing part takes almost none of the light that falls on it** (5 % at night; by day it is lit as any part):
+  several lights near each other bleached the flames and the bulbs white. For the same reason a fire's light stands
+  most of a metre from its stones (a metre over the fire pit, before the oven's mouth, beside the kettle's hearth), and
+  the new kinds are weaker than a yard lamp (9 to 18 against its 30): a corner of ten lights stays a corner at night.
+- **The fullest farm keeps a hundred pieces:** the four new kinds stand where two lamps and two lanterns stood, so the
+  budget's walk measures all 33 kinds. The yard seen from over the farm, sideways on a phone, was a debt at its
+  ceiling already (279.2k to 283.4k of 283.6k); with them it measures 283.2k to 286.6k, and its ceiling is 291k now,
+  said in `05` and `tests/README.md`: the new models are lean, so no lighter copy of theirs is under half a pixel
+  there, where a lamp is drawn from a copy of 446 triangles. Paying it (copies made by hand) costs more than the 1 %
+  it is.
 - **Not measured:** the speed on a real phone (`ISSUES.md` W8).

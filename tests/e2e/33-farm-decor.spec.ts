@@ -62,7 +62,7 @@ test.describe("the farm's decoration", () => {
     await expect(shop.locator('[role="tab"]')).toHaveText(['Decoration', 'Fruit trees', 'Machines'])
     // every kind of decoration sold (the beehive and the seasons' four among them; the season banner is given, not
     // sold), in their sets
-    await expect(shop.locator('.decor-card')).toHaveCount(29)
+    await expect(shop.locator('.decor-card')).toHaveCount(33)
     await expect(shop.locator('.decor-set')).toHaveCount(8)
     await shop.locator('.decor-card', { hasText: 'Yard lamp' }).click()
     const card = page.locator('.farm-panel[aria-label="Yard lamp"]')

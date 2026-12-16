@@ -22,6 +22,7 @@ import { ErrorBoundary } from '../lib/ErrorBoundary'
 import { profile } from '../lib/profile'
 import { setShadowCheck, sunLeftOut, view } from '../lib/visibility/pass'
 import { useHome } from '../store'
+import { rewarm } from './Warmup'
 import { moodAt, phaseDef } from '../farm/day'
 import { DAY } from '../farm/data'
 import { dayIsFrozen, farm, seasonNow, weatherNow } from '../farm/state'
@@ -417,9 +418,16 @@ export function Lighting() {
   }, [size, box, gl])
   // the sun's shadows switched on again: its map is drawn at once (it is drawn only when asked: ShadowDirector)
   const casts = shadowMap > 0
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const cast = useRef(casts)
   useEffect(() => {
     if (casts) gl.shadowMap.needsUpdate = true
-  }, [casts, gl])
+    // switched in play: every lit program is another one with the sun casting or not; they are begun now, while the
+    // Settings are still open, not all in the first frame after them
+    if (cast.current !== casts && useHome.getState().ready.warm) rewarm(gl, scene, camera)
+    cast.current = casts
+  }, [casts, gl, scene, camera])
   return (
     <>
       <color attach="background" args={[NOON.background]} />

@@ -85,18 +85,31 @@ export async function compileScene(gl: WebGLRenderer, scene: Scene, camera: Came
 }
 
 /** In play: the programs of one other set of lights, for what is shown now, begun without holding a frame for them
- *  (the browser links them in its own time where it can). For a set that came to be after the map was warmed up: the
- *  farm's first lamp bought by day. */
-export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip) {
+ *  (the browser links them in its own time where it can); resolves once they are made. For a set that came to be after
+ *  the map was warmed up: the farm's first lamp bought by day, a fire lit in the oven. */
+export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip): Promise<void> {
   const back = flip()
   try {
-    if (gl.extensions.has('KHR_parallel_shader_compile')) void gl.compileAsync(scene, camera).catch(() => {})
-    else gl.compile(scene, camera)
+    if (gl.extensions.has('KHR_parallel_shader_compile'))
+      return gl.compileAsync(scene, camera).then(
+        () => {},
+        () => {},
+      )
+    gl.compile(scene, camera)
   } catch (e) {
     console.warn('[warmup] could not precompile', e)
   } finally {
     back()
   }
+  return Promise.resolve()
+}
+
+/** In play: every set of lights made again for what is shown now, after something every lit program depends on has
+ *  changed (the sun casting or not: Settings → Graphics → Shadows), begun at once and linked in the browser's own time
+ *  — while the Settings are still open, not in the first frame after them. */
+export function rewarm(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+  void warmVariantNow(gl, scene, camera, () => () => {})
+  for (const flip of variants) void warmVariantNow(gl, scene, camera, flip)
 }
 
 /** Puts every texture in the scene onto the graphics card, in slices of about 12 ms (`progress` after each, 0 to 1). */

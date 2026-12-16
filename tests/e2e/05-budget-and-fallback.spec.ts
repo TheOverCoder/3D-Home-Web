@@ -84,6 +84,8 @@ const LIGHTER = "update v1's new models drawn lighter where their difference is 
 const PARKED =
   "the car park's cars (src/farm/Park.tsx): the line's buyers who came by car, five in their bays 30 m off (each car 3976 triangles whole; its first far copy, 2608 at 2.2 cm since its masks' slopes were softened, is drawn there sideways)"
 const FINER = "what else the yard draws that no one sees (the farm's own: P3-budget)"
+const LIGHTS =
+  "the shop's four more lights (string lights, a torch, a fire pit, a paper lantern: 512 to 948 triangles each, built lean, so no copy of theirs is under half a pixel nearer than 25 to 60 m and they are drawn whole)"
 
 /** The views over the budget today (with the drawing pass, the hedge and the woods in pieces), and the most each may draw
  *  until it is paid: the most it measured, and 5 % more. Paid once it measures 5 % under the budget. */
@@ -110,7 +112,12 @@ const DEBTS: Debt[] = [
   { view: 'yard, over the farm', size: '640×360', pass: 'camera', triangles: 266_100, why: `${YARD}; ${PARKED}`, pays: [LIGHTER, FINER] },
   // (the car's finer copy, its masks' slopes softened: sideways 275.5k–281.4k → 270.1k; with the cards over the beds
   // near you, each crop's own model turning on its card, 275.4k on 01.12, under the ceiling it always had)
-  { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 283_600, why: `${YARD}; ${PARKED}`, pays: [LIGHTER, FINER] },
+  // (16.12, the four more lights of the shop standing where two lamps and two lanterns stood, so that every kind is
+  // measured: 283.2k–286.6k over four walks as what wanders comes and goes, 279.2k–283.4k without them over three —
+  // the view had grown to its ceiling. The lamps they stand for are drawn there from a copy of 446 triangles; the new
+  // ones are lean already, their first copy 3 to 7 cm off, so they are drawn whole: about 2.5k more. The most, and
+  // 1.5 % more: raised, and said here)
+  { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 291_000, why: `${YARD}; ${PARKED}; ${LIGHTS}`, pays: [LIGHTER, FINER] },
 ]
 
 /** `BUDGET_MEASURE=1`: the table without the checks, to measure the debts again (after a change that pays one). */
@@ -527,7 +534,7 @@ test.describe('performance budget', () => {
     expect(full.line).toBe(15)
     // the farm decorated: every kind of the edit mode's shop standing, about a hundred pieces in all
     console.log(`decoration: ${JSON.stringify(full.decor)}`)
-    expect(Object.keys(full.decor).length).toBe(29)
+    expect(Object.keys(full.decor).length).toBe(33)
     expect(Object.values(full.decor).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(90)
   })
 

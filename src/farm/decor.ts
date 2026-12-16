@@ -16,6 +16,10 @@ import type { SeasonId } from './season'
 export type DecorKind =
   | 'lamp'
   | 'lantern'
+  | 'festoon'
+  | 'torch'
+  | 'firepit'
+  | 'paper-lantern'
   | 'fence'
   | 'hedge'
   | 'path'
@@ -125,6 +129,12 @@ export const BANNER_PARTS = ['clothA', 'clothB'] as const
 export const DECOR: Record<DecorKind, ShopDef> = {
   lamp: { id: 'lamp', tab: 'decor', set: 'lights', name: 'Yard lamp', price: 200, paint: 'iron', tints: PAINT_IDS },
   lantern: { id: 'lantern', tab: 'decor', set: 'lights', name: 'Path lantern', price: 90 },
+  // more lights for the evening: string lights between two posts (sections in a row share a post), a bamboo torch, a
+  // fire pit, and a paper lantern whose paper wears the paint (its glowing part: it glows in its colour)
+  festoon: { id: 'festoon', tab: 'decor', set: 'lights', name: 'String lights', price: 260 },
+  torch: { id: 'torch', tab: 'decor', set: 'lights', name: 'Garden torch', price: 140 },
+  firepit: { id: 'firepit', tab: 'decor', set: 'lights', name: 'Fire pit', price: 380 },
+  'paper-lantern': { id: 'paper-lantern', tab: 'decor', set: 'lights', name: 'Paper lantern', price: 160, paint: 'glass', tints: PAINT_IDS },
   fence: { id: 'fence', tab: 'decor', set: 'paths', name: 'Picket fence', price: 40, paint: 'paint', tints: PAINT_IDS },
   hedge: { id: 'hedge', tab: 'decor', set: 'paths', name: 'Trimmed hedge', price: 80 },
   path: { id: 'path', tab: 'decor', set: 'paths', name: 'Stone path', price: 20 },

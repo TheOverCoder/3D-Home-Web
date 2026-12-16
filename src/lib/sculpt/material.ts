@@ -428,7 +428,9 @@ float sculptNoise( vec3 x ) {
 #endif
 `
 
-// a glowing part: its own colour as light, at the shared level (by day 0, nothing added)
+// a glowing part: its own colour as light, at the shared level (by day 0, nothing added). As it glows it takes less of
+// the light that falls on it (a lit bulb or a flame beside another lamp is no brighter for it: lit as well as glowing,
+// several lights near bleached it white); by day it is lit as any part
 const GLOW_HEAD = `
 #ifdef SCULPT_GLOW
 uniform float sculptGlowLevel;
@@ -438,6 +440,7 @@ uniform float sculptGlow;
 const GLOW_FRAGMENT = `
 #ifdef SCULPT_GLOW
 	totalEmissiveRadiance += diffuseColor.rgb * sculptGlow * sculptGlowLevel;
+	diffuseColor.rgb *= 1.0 - 0.95 * min(sculptGlowLevel, 1.0);
 #endif
 `
 

@@ -65,6 +65,19 @@ test.describe('phone', { tag: '@boot' }, () => {
     const errors: string[] = []
     watchErrors(page, errors)
     await bootApp(page)
+    // a phone's picture (src/lib/graphics.ts, src/lib/profile.ts): sharper than a CSS pixel (the page's quality is the
+    // lowest: 1.25 buffer pixels each, of this phone's 2), its edges smoothed in the film look's last pass
+    const picture = await page.evaluate(() => {
+      const h = (window as any).__home
+      const canvas = document.querySelector('canvas')!
+      const passes = (h.composer?.passes ?? []).map((p: any) => (p.effects ?? []).map((e: any) => e.name as string))
+      return { ratio: +(canvas.width / canvas.clientWidth).toFixed(2), last: passes.filter((e: string[]) => e.length).pop() ?? [] }
+    })
+    expect(picture.ratio).toBe(1.25)
+    expect(
+      picture.last.some((e: string) => /FXAA|SMAA/.test(e)),
+      JSON.stringify(picture),
+    ).toBe(true)
     // a new farm starts on the farm: into the house first (src/scene/Maps.tsx), its living room
     await onMap(page, 'home')
     await page.evaluate(() => {

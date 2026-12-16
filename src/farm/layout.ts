@@ -177,6 +177,13 @@ export interface DecorFoot {
 export const DECOR_FEET: Record<ShopKind, DecorFoot> = {
   lamp: { hx: 0.3, hz: 0.3 },
   lantern: { hx: 0.32, hz: 0.15 },
+  // the string lights: long and thin, a post at each end (x = ±1.2: FESTOON_HALF in src/models/decor.ts), so sections
+  // end to end or round a corner share one; the torch's cane; the fire pit's ring of stones; the paper lantern on its
+  // crook, as the path lantern
+  festoon: { hx: 1.2, hz: 0.1, run: true, ends: 0.06 },
+  torch: { hx: 0.2, hz: 0.2 },
+  firepit: { hx: 0.56, hz: 0.56 },
+  'paper-lantern': { hx: 0.5, hz: 0.2 },
   fence: { hx: 1.0, hz: 0.1, run: true, ends: 0.06 },
   hedge: { hx: 1.0, hz: 0.32, run: true, ends: 0.27 },
   path: { hx: 0.6, hz: 0.6, flat: true, tile: true },

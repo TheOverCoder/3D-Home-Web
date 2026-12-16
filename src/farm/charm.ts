@@ -38,7 +38,7 @@ export const RANKS: readonly { from: number; name: string; stars: number; art: A
   { from: 130, name: 'Enchanting', stars: 5, art: 'glowing-star' },
 ]
 
-const LIGHTS: readonly ShopKind[] = ['lamp', 'lantern']
+const LIGHTS: readonly ShopKind[] = ['lamp', 'lantern', 'festoon', 'torch', 'firepit', 'paper-lantern']
 const TREES: readonly ShopKind[] = ['tree', 'pine', 'apple-tree', 'orange-tree', 'cherry-tree']
 
 /** Path tiles that lie edge to edge with another (each counted once). */

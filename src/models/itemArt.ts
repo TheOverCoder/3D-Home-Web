@@ -110,12 +110,13 @@ export function renderItemArt(id: PictureId, size = 256): string {
 }
 
 /** How each kind of the farm's shop is seen (src/farm/decor.ts): from the front left, a little above; the flat ones
- *  from higher up, a fence and a hedge more from the front. */
+ *  from higher up, a fence, a hedge and the string lights more from the front. */
 const SHOP_VIEWS: Partial<Record<ShopKind, Item>> = {
   path: { el: 55 },
   stones: { el: 55 },
   flowers: { el: 40 },
   fence: { az: -22, el: 16 },
+  festoon: { az: -20, el: 12 },
   hedge: { az: -22, el: 18 },
   bench: { az: -30, el: 18 },
 }
