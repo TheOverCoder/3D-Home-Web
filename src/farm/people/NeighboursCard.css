@@ -16,6 +16,8 @@
 .neighbours-card .unmet .portrait-face img, .neighbours-card .nb-stop.next .portrait-face img, .neighbours-card .nb-stop.later .portrait-face img { filter: brightness(0) opacity(0.32); }
 
 .neighbours-card .nb-story, .neighbours-card .nb-letters { margin-top: 0.875rem; }
+/* the act's ribbon: as wide as its words, which keep clear of its notches (flush left the notch cut the first letter) */
+.neighbours-card .nb-story .ribbon { width: fit-content; margin: 0; padding: 0.25rem 1.125rem 0.3125rem; font: 600 1.0625rem/1.15 var(--font-display); }
 .neighbours-card .nb-road { display: flex; flex-direction: column; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .neighbours-card .nb-stop { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0.25rem 0.75rem 0.25rem 0.375rem; border-radius: var(--r-pill); background: var(--paper-2); }
 .neighbours-card .nb-stop.on { background: color-mix(in srgb, var(--sun) 40%, var(--paper)); box-shadow: 0 0 0 0.125rem var(--sun-lip); }

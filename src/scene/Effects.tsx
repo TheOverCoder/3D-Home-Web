@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, type JSX } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Bloom, BrightnessContrast, ChromaticAberration, DepthOfField, EffectComposer, HueSaturation, N8AO, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { BlendFunction, ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
+import { Bloom, BrightnessContrast, ChromaticAberration, DepthOfField, EffectComposer, EffectGroup, FXAA, HueSaturation, N8AO, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { BlendFunction, SMAAPreset, ToneMappingMode, type DepthOfFieldEffect } from 'postprocessing'
 import { Vector2 } from 'three'
 import { create } from 'zustand'
 import { debugSet } from '../lib/debug'
@@ -10,6 +10,7 @@ import { createHdrSanitizePass } from '../lib/hdrGuard'
 import { profile } from '../lib/profile'
 import { useSettings } from '../settings'
 import { useHome } from '../store'
+import { useGfx } from './useGfx'
 
 interface N8AOPass {
   autoDetectTransparency: boolean
@@ -31,7 +32,10 @@ export const useLook = create(() => ({ rev: 0 }))
  * The film look, in order: contact shadows → lens focus → bloom on the bright things → a lens fringe →
  * filmic tone mapping → grade (a touch of contrast and colour) → vignette → grain.
  * Per tier: high has all of it with MSAA ×4; medium keeps the AO (cheaper sampling), bloom and grade with
- * MSAA ×2 and drops the lens effects; low is tone mapping, grade and a light bloom only.
+ * MSAA ×2 and drops the lens effects; low is tone mapping, grade and a light bloom only. What each tier gives on this
+ * device, and what the player pinned over it, is `useGfx()` (src/lib/graphics.ts). Where nothing is multisampled (a
+ * phone: no room for the buffers) the edges are smoothed in a pass of their own over the graded picture, before the
+ * vignette and the grain.
  */
 export function Effects() {
   const quality = useHome((s) => s.quality)
@@ -66,7 +70,8 @@ export function Effects() {
 
   const fx: JSX.Element[] = []
   // what each tier costs on this device (src/lib/profile.ts): phones skip the AO buffers below the top tier
-  const ao = profile.ao[quality]
+  const gfx = useGfx()
+  const ao = gfx.ao
   // moderate intensity: strong AO turns the dark undersides of furniture into noisy black patches
   if (ao) {
     fx.push(<N8AO key="ao" ref={aoRef as never} aoRadius={LOOK.ao.radius} intensity={LOOK.ao.intensity} color="#2a2018" distanceFalloff={LOOK.ao.falloff} quality={ao} halfRes />)
@@ -76,25 +81,30 @@ export function Effects() {
     fx.push(<DepthOfField key="dof" ref={dof} worldFocusDistance={4} worldFocusRange={view === 'first' ? 6 : 14} bokehScale={view === 'first' ? 1.1 : 0.8} resolutionScale={0.5} />)
   }
   const { bloom, grade, vignette } = LOOK
-  fx.push(
-    <Bloom
-      key="bloom"
-      intensity={high ? bloom.high : medium ? bloom.medium : bloom.low}
-      luminanceThreshold={bloom.threshold}
-      luminanceSmoothing={bloom.smoothing}
-      mipmapBlur
-      levels={profile.bloomLevels[quality]}
-    />,
-  )
+  if (gfx.bloom) {
+    fx.push(
+      <Bloom key="bloom" intensity={high ? bloom.high : medium ? bloom.medium : bloom.low} luminanceThreshold={bloom.threshold} luminanceSmoothing={bloom.smoothing} mipmapBlur levels={gfx.bloom} />,
+    )
+  }
   if (high && profile.lensEffects) fx.push(<ChromaticAberration key="ca" offset={fringe} radialModulation modulationOffset={0.25} />)
   fx.push(<ToneMapping key="tm" mode={ToneMappingMode.AGX} />)
   fx.push(<BrightnessContrast key="bc" brightness={grade.brightness} contrast={grade.contrast} />)
   fx.push(<HueSaturation key="hs" saturation={grade.saturation} />)
-  fx.push(<Vignette key="vig" offset={vignette.offset} darkness={vignette.darkness} />)
-  if (filmGrain) fx.push(<Noise key="grain" blendFunction={BlendFunction.SOFT_LIGHT} opacity={LOOK.grain} />)
+  const last = [<Vignette key="vig" offset={vignette.offset} darkness={vignette.darkness} />]
+  if (filmGrain) last.push(<Noise key="grain" blendFunction={BlendFunction.SOFT_LIGHT} opacity={LOOK.grain} />)
+  // the smoothing reads the picture as the eye will see it (tone-mapped, graded): a pass of its own, with the vignette
+  // and the grain after it in the same one
+  if (gfx.smooth) {
+    fx.push(
+      <EffectGroup key={`smooth-${gfx.smooth}`}>
+        {gfx.smooth === 'smaa' ? <SMAA key="smaa" preset={SMAAPreset.MEDIUM} /> : <FXAA key="fxaa" />}
+        {last}
+      </EffectGroup>,
+    )
+  } else fx.push(...last)
   return (
     // the composer for the tests (?debug): a frame of the whole film look drawn on demand
-    <EffectComposer ref={(c) => debugSet('composer', c)} multisampling={profile.msaa[quality]}>
+    <EffectComposer ref={(c) => debugSet('composer', c)} multisampling={gfx.msaa}>
       {fx}
     </EffectComposer>
   )

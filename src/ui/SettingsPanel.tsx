@@ -7,7 +7,9 @@ import { collectDiagnostics } from '../lib/diagnostics'
 import { DEFAULT_SETTINGS, uiSizeOf, useSettings, type Settings, type UiSize } from '../settings'
 import { useHome } from '../store'
 import { MusicPlayer } from './MusicPlayer'
-import { profile, setLightMode } from '../lib/profile'
+import { COST_WORD, GFX_ROWS, PRESETS, presetName, shownPicks, type Cost, type GfxKey, type GfxPicks } from '../lib/graphics'
+import { deviceLabel, profile, setLightMode } from '../lib/profile'
+import { useFps } from '../scene/frameRate'
 import { restartGraphics } from '../lib/startup'
 import { useLessMotion } from './still'
 import { UI_SIZES, uiScale } from './uiSize'
@@ -25,11 +27,19 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
   )
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** How much a graphics switch costs in speed, written beside its name. */
+function CostTag({ cost }: { cost: Cost }) {
+  return <span className={`tag cost ${cost}`}>{COST_WORD[cost]}</span>
+}
+
+function Row({ label, hint, tag, wide, children }: { label: string; hint?: string; tag?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="row">
+    <div className={wide ? 'row wide' : 'row'}>
       <div className="row-text">
-        <span className="row-label">{label}</span>
+        <span className="row-label">
+          {label}
+          {tag}
+        </span>
         {hint && <span className="row-hint">{hint}</span>}
       </div>
       {children}
@@ -84,6 +94,9 @@ const MOTION_HINT: Record<Settings['motion'], string | undefined> = { device: 'F
 
 /** The settings (opened from the top corner's menu, src/ui/HudMode.tsx, or Esc): every control, shortcut and visual
  *  option in one place. */
+/** The sections a row at the drawer's top jumps to: the list is six screens long on a phone, the graphics four down. */
+const JUMPS = ['View', 'Sound', 'Graphics', 'Screen'] as const
+
 export function SettingsPanel() {
   const open = useHome((s) => s.settingsOpen)
   const setOpen = useHome((s) => s.setSettingsOpen)
@@ -96,6 +109,18 @@ export function SettingsPanel() {
   const settings = useSettings()
   const update = (patch: Partial<Settings>) => settings.update(patch)
   const still = useLessMotion()
+  // the graphics switches: what each shows now (the preset's value, or the player's pin over it)
+  const picks = settings.gfx
+  const shown = shownPicks(profile, quality, picks)
+  const pinned = Object.keys(picks).length
+  /** A switch set by hand: pinned there, or let go where that is what the preset gives anyway. */
+  const pin = <K extends GfxKey>(key: K, value: NonNullable<GfxPicks[K]>) => {
+    const next: GfxPicks = { ...picks }
+    delete next[key]
+    if (shownPicks(profile, quality, next)[key] !== value) next[key] = value
+    update({ gfx: Object.keys(next).length ? next : DEFAULT_SETTINGS.gfx })
+  }
+  const fps = useFps(open)
   // the first steps' tips, skipped on a farm still young enough for them: they can come back (src/farm/state/steps.ts)
   const tips = useFarm(() => stepsResumable())
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle')
@@ -121,6 +146,17 @@ export function SettingsPanel() {
       {open && (
         <PanelSheet key="settings" label="Settings" title="Settings" pic={art('gear')} side className="settings-sheet" onClose={() => setOpen(false)}>
           <div className="drawer-body">
+            <nav className="set-jump" aria-label="Jump to">
+              {JUMPS.map((name) => (
+                <button
+                  key={name}
+                  className="btn small soft"
+                  onClick={() => document.getElementById(`sec-${name.toLowerCase()}`)?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })}
+                >
+                  {name}
+                </button>
+              ))}
+            </nav>
             <section>
               <h3>Controls</h3>
               {coarsePointer ? (
@@ -164,7 +200,7 @@ export function SettingsPanel() {
               )}
             </section>
 
-            <section>
+            <section id="sec-view">
               <h3>View</h3>
               <Row label="Camera">
                 <Segmented
@@ -199,7 +235,7 @@ export function SettingsPanel() {
               </Row>
             </section>
 
-            <section>
+            <section id="sec-sound">
               <h3>Sound</h3>
               <Row label="Sound" hint="Footsteps, switches, doors and the room">
                 <Toggle id="set-sound" label="Sound" checked={settings.sound} onChange={(sound) => update({ sound })} />
@@ -232,33 +268,58 @@ export function SettingsPanel() {
               )}
             </section>
 
-            <section>
-              <h3>Picture</h3>
-              <Row label="Quality" hint={qualityAuto ? `Follows the frame rate · now ${quality[0].toUpperCase()}${quality.slice(1)}` : 'Fixed'}>
+            <section id="sec-graphics">
+              <h3>Graphics</h3>
+              <p className="muted gfx-now">
+                {deviceLabel()}
+                {fps > 0 && ` · ${fps} frames a second now`}
+              </p>
+              <Row label="Quality" hint={qualityAuto ? `Follows the frame rate · now ${presetName(quality)}` : 'Stays as you set it'}>
                 <Segmented
                   label="Quality"
                   value={qualityAuto ? 'auto' : quality}
-                  onChange={(q) => (q === 'auto' ? setQuality(quality, true) : setQuality(q))}
-                  options={[
-                    { value: 'auto', label: 'Auto' },
-                    { value: 'high', label: 'High' },
-                    { value: 'medium', label: 'Medium' },
-                    { value: 'low', label: 'Low' },
-                  ]}
+                  onChange={(q) => {
+                    // a preset picked is the preset as it is: what was set by hand is let go
+                    if (pinned) update({ gfx: DEFAULT_SETTINGS.gfx })
+                    if (q === 'auto') setQuality(quality, true)
+                    else setQuality(q)
+                  }}
+                  options={[{ value: 'auto', label: 'Auto' }, ...PRESETS]}
                 />
               </Row>
-              <Row label="Interface size" hint={sizeHint(settings.uiSize)}>
-                <Segmented
-                  label="Interface size"
-                  value={settings.uiSize}
-                  onChange={(v) => update({ uiSize: uiSizeOf(v) })}
-                  options={[
-                    { value: 'small', label: 'Small' },
-                    { value: 'medium', label: 'Medium' },
-                    { value: 'large', label: 'Large' },
-                    { value: 'larger', label: 'Larger' },
-                  ]}
-                />
+              {pinned > 0 && (
+                <Row label={pinned === 1 ? '1 switch set by you' : `${pinned} switches set by you`} hint="The rest follow the quality above">
+                  <button id="gfx-clear" className="ghost" onClick={() => update({ gfx: DEFAULT_SETTINGS.gfx })}>
+                    Clear
+                  </button>
+                </Row>
+              )}
+              {/* what costs speed, heaviest first: each says how much */}
+              <p className="muted gfx-costs">Each switch says what it costs in speed, heaviest first</p>
+              {GFX_ROWS.map((row) => {
+                const hint = picks[row.key] === undefined ? row.hint : `${row.hint} · set by you`
+                return (
+                  <Row key={row.key} label={row.label} hint={hint} tag={<CostTag cost={row.cost} />} wide={row.kind === 'choice'}>
+                    {row.kind === 'switch' ? (
+                      <Toggle id={`gfx-${row.key}`} label={row.label} checked={shown[row.key] as boolean} onChange={(v) => pin(row.key, v as never)} />
+                    ) : (
+                      <Segmented label={row.label} value={shown[row.key] as string} onChange={(v) => pin(row.key, v as never)} options={row.options} />
+                    )}
+                  </Row>
+                )
+              })}
+              {/* the lens blur only exists on a computer's Best: say so instead of offering a switch that does nothing
+                  (a phone has no lens effects at all: no row) */}
+              {profile.lensEffects && (
+                <Row label="Depth of field" hint={quality === 'high' ? 'Soft focus, like a lens' : 'Soft focus, like a lens · Best quality only'} tag={<CostTag cost="medium" />}>
+                  <Toggle id="set-dof" label="Depth of field" checked={settings.depthOfField} disabled={quality !== 'high'} onChange={(depthOfField) => update({ depthOfField })} />
+                </Row>
+              )}
+              <Row label="Atmosphere" hint="Haze in the distance" tag={<CostTag cost="light" />}>
+                <Toggle id="set-haze" label="Atmosphere" checked={settings.haze} onChange={(haze) => update({ haze })} />
+              </Row>
+              <Row label="Film grain" tag={<CostTag cost="light" />}>
+                <Toggle id="set-grain" label="Film grain" checked={settings.filmGrain} onChange={(filmGrain) => update({ filmGrain })} />
               </Row>
               <Row label="Frame rate" hint={settings.frameRate === 30 ? 'A steady 30 a second: saves the battery, and steadier on older phones' : 'As smooth as the screen can draw'}>
                 <Segmented
@@ -283,15 +344,22 @@ export function SettingsPanel() {
                   }}
                 />
               </Row>
-              {/* the lens blur only exists on High: say so instead of offering a switch that does nothing */}
-              <Row label="Depth of field" hint={quality === 'high' ? 'Soft focus, like a lens' : 'Soft focus, like a lens · High quality only'}>
-                <Toggle id="set-dof" label="Depth of field" checked={settings.depthOfField} disabled={quality !== 'high'} onChange={(depthOfField) => update({ depthOfField })} />
-              </Row>
-              <Row label="Atmosphere" hint="Haze and light shafts">
-                <Toggle id="set-haze" label="Atmosphere" checked={settings.haze} onChange={(haze) => update({ haze })} />
-              </Row>
-              <Row label="Film grain">
-                <Toggle id="set-grain" label="Film grain" checked={settings.filmGrain} onChange={(filmGrain) => update({ filmGrain })} />
+            </section>
+
+            <section id="sec-screen">
+              <h3>Screen</h3>
+              <Row label="Interface size" hint={sizeHint(settings.uiSize)}>
+                <Segmented
+                  label="Interface size"
+                  value={settings.uiSize}
+                  onChange={(v) => update({ uiSize: uiSizeOf(v) })}
+                  options={[
+                    { value: 'small', label: 'Small' },
+                    { value: 'medium', label: 'Medium' },
+                    { value: 'large', label: 'Large' },
+                    { value: 'larger', label: 'Larger' },
+                  ]}
+                />
               </Row>
               <Row label="Cinema bars">
                 <Toggle id="set-cinema" label="Cinema bars" checked={settings.cinema} onChange={(cinema) => update({ cinema })} />

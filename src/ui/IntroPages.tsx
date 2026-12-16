@@ -5,6 +5,7 @@ import { TRACKS, autoMusic, nextTrack, pauseMusic, playMusic, useMusic } from '.
 import { CREDITS } from '../data/credits'
 import { appleTouch, canVibrate, coarsePointer } from '../lib/device'
 import { mb } from '../lib/loader'
+import { PRESETS, presetName } from '../lib/graphics'
 import { profile, setLightMode } from '../lib/profile'
 import { restartGraphics } from '../lib/startup'
 import { clearGameFiles, persistStorage, storageInfo, type StorageInfo } from '../lib/sw'
@@ -71,13 +72,12 @@ export function SettingsPage() {
     void storageInfo().then(setStorage)
   }, [cleared])
   const changed = Object.entries(DEFAULT_SETTINGS).some(([k, x]) => k !== 'musicTrack' && k !== 'hudMode' && s[k as keyof Settings] !== x)
-  const nowQ = `${quality[0].toUpperCase()}${quality.slice(1)}`
   return (
     <div className="intro-settings">
       <Tabs.Root defaultValue="picture" className="intro-tabs-root">
         <Tabs.List className="intro-tablist" aria-label="Settings">
           <Tabs.Trigger value="picture" className="intro-tab">
-            Picture
+            Graphics
           </Tabs.Trigger>
           <Tabs.Trigger value="sound" className="intro-tab">
             Sound
@@ -87,17 +87,17 @@ export function SettingsPage() {
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="picture" className="intro-tab-body">
-          <Row label="Quality" hint={auto ? `Follows the frame rate · now ${nowQ}` : 'Fixed'}>
+          <Row label="Quality" hint={auto ? `Follows the frame rate · now ${presetName(quality)}` : 'Stays as you set it'}>
             <Segs
               value={auto ? 'auto' : quality}
-              set={(q) => (q === 'auto' ? setQuality(quality, true) : setQuality(q))}
+              set={(q) => {
+                // a preset picked is the preset as it is: a switch set by hand in the game's settings is let go
+                if (Object.keys(s.gfx).length) update({ gfx: DEFAULT_SETTINGS.gfx })
+                if (q === 'auto') setQuality(quality, true)
+                else setQuality(q)
+              }}
               label="Graphics quality"
-              options={[
-                { v: 'auto', word: 'Auto' },
-                { v: 'high', word: 'High' },
-                { v: 'medium', word: 'Med' },
-                { v: 'low', word: 'Low' },
-              ]}
+              options={[{ v: 'auto', word: 'Auto' }, ...PRESETS.map((p) => ({ v: p.value, word: p.label }))]}
             />
           </Row>
           <Row label="Light graphics" hint="For older phones">
@@ -111,12 +111,14 @@ export function SettingsPage() {
               label="Light graphics"
             />
           </Row>
-          <Row label="Atmosphere" hint="Haze and light shafts">
+          <Row label="Atmosphere" hint="Haze in the distance">
             <Toggle on={s.haze} set={(haze) => update({ haze })} label="Atmosphere" />
           </Row>
-          <Row label="Depth of field" hint={quality === 'high' ? 'Soft focus, like a lens' : 'High quality only'}>
-            <Toggle on={s.depthOfField && quality === 'high'} set={(depthOfField) => update({ depthOfField })} label="Depth of field" disabled={quality !== 'high'} />
-          </Row>
+          {profile.lensEffects && (
+            <Row label="Depth of field" hint={quality === 'high' ? 'Soft focus, like a lens' : 'Best quality only'}>
+              <Toggle on={s.depthOfField && quality === 'high'} set={(depthOfField) => update({ depthOfField })} label="Depth of field" disabled={quality !== 'high'} />
+            </Row>
+          )}
           <Row label="Film grain">
             <Toggle on={s.filmGrain} set={(filmGrain) => update({ filmGrain })} label="Film grain" />
           </Row>

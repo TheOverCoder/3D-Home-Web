@@ -1262,9 +1262,9 @@ export const DAY = {
     { id: 'morning', from: 5, art: 'sunrise', mood: { sun: 0.85, warm: 0.35, sky: 0.9 } },
     { id: 'noon', from: 11, art: 'sun', mood: { sun: 1, warm: 0, sky: 1 } },
     { id: 'evening', from: 17, art: 'sunset', mood: { sun: 0.7, warm: 0.6, sky: 0.75 } },
-    { id: 'night', from: 21, art: 'crescent-moon', mood: { sun: 0.35, warm: -0.4, sky: 0.45 } },
+    { id: 'night', from: 21, art: 'crescent-moon', mood: { sun: 0.42, warm: -0.4, sky: 0.6 } },
   ],
-  minLight: 0.35,
+  minLight: 0.42,
 } as const satisfies { length: number; start: number; phases: readonly { id: DayPhase; from: number; art: ArtId; mood: { sun: number; warm: number; sky: number } }[]; minLight: number }
 /** When someone keeps hours: in some of the day's phases (the contractor), or from one hour to another, farm hours
  *  from 0 to 24 (the estate office: 8:00 to 16:00; `to` before `from` runs past midnight). */

@@ -28,6 +28,7 @@ import { dayIsFrozen, farm, seasonNow, weatherNow } from '../farm/state'
 import { setSculptSeason, setSculptShelters } from '../lib/sculpt/material'
 import { hazeShare, mapNow, shelters } from '../lib/world'
 import { CLEAR_FOG, lookOf, moodWith } from './weatherLook'
+import { useGfx } from './useGfx'
 
 const SUN_DIR = SUN
 
@@ -380,7 +381,8 @@ export function skySun(sun: number, out: Vector3): Vector3 {
 export function Lighting() {
   const markReady = useHome((s) => s.markReady)
   const haze = useSettings((s) => s.haze)
-  const quality = useHome((s) => s.quality)
+  // the sun's shadow map as the preset gives it, or as the player pinned it (0: the sun casts no shadow)
+  const shadowMap = useGfx().shadowMap
   // the map in the scene decides the box (the farm's until one is: a new farm starts there)
   const box = SUN_BOXES[useHome((s) => s.map) ?? 'farm']
   const gl = useThree((s) => s.gl)
@@ -388,7 +390,7 @@ export function Lighting() {
   const hemi = useRef<HemisphereLight>(null)
   const sky = useRef<ComponentRef<typeof Sky>>(null)
   // (never past what the graphics card can hold: WebGL 2 promises 2048, nearly every device has 4096 or more)
-  const size = Math.min(texelsFor(box, profile.shadowMap[quality]), gl.capabilities.maxTextureSize)
+  const size = Math.min(texelsFor(box, shadowMap || profile.shadowMap.low), gl.capabilities.maxTextureSize)
   const applied = useRef({ size, box })
   useEffect(() => {
     sunLight.current = sun.current
@@ -413,6 +415,11 @@ export function Lighting() {
     light.shadow.map = null
     gl.shadowMap.needsUpdate = true
   }, [size, box, gl])
+  // the sun's shadows switched on again: its map is drawn at once (it is drawn only when asked: ShadowDirector)
+  const casts = shadowMap > 0
+  useEffect(() => {
+    if (casts) gl.shadowMap.needsUpdate = true
+  }, [casts, gl])
   return (
     <>
       <color attach="background" args={[NOON.background]} />
@@ -433,7 +440,7 @@ export function Lighting() {
         position={[SUN[0] * SUN_SHADOW.scale, SUN[1] * SUN_SHADOW.scale, SUN[2] * SUN_SHADOW.scale]}
         intensity={NOON.sun}
         color={NOON.sunColor}
-        castShadow
+        castShadow={casts}
         shadow-mapSize={[size, size]}
         shadow-camera-left={box.left}
         shadow-camera-right={box.right}

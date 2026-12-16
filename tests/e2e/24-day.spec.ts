@@ -242,6 +242,92 @@ test.describe('the day', () => {
     }
   })
 
+  test("the farm's lamps give real light from the evening: the nearest ones, as many as the graphics ask for, none by day", async ({ game }) => {
+    // src/farm/lampLight.ts, `LampLights` in src/farm/decorScene.tsx: a point light in the glass of each of the nearest
+    // lamps, out of the scene by day (the day's picture costs what it did), in it at night at the level the glass glows
+    await game.ready('farm')
+    const { page } = game
+    await reset(game)
+    await game.teleport(-1.2, 1.4, 7.4, Math.PI + 0.7, -0.25)
+    /** The lamps' lights in the scene: whether they are in it, and where the lit ones are. */
+    const lights = () =>
+      page.evaluate(() => {
+        const h = (window as any).__home
+        const lit: { x: number; z: number; y: number }[] = []
+        let count = 0
+        let shown = false
+        h.scene.getObjectByName('farm-decor')?.traverse((o: any) => {
+          if (!o.isPointLight) return
+          count++
+          shown = o.parent.visible
+          if (shown && o.intensity > 1) lit.push({ x: +o.position.x.toFixed(2), y: +o.position.y.toFixed(2), z: +o.position.z.toFixed(2) })
+        })
+        return { count, shown, lit: lit.sort((a, b) => a.x - b.x) }
+      })
+    const pin = (gfx: Record<string, string>) => page.evaluate((gfx) => (window as any).__home.settings.getState().update({ gfx }), gfx)
+    try {
+      // no lamp on the farm: no light is made for one
+      expect((await lights()).count).toBe(0)
+      // three lamps and a path lantern, the lantern and one lamp far off
+      await page.evaluate(() => {
+        const f = (window as any).__home.farm
+        const l = f.state.layout
+        l.decor = [
+          ...l.decor,
+          { id: 9001, kind: 'lamp', x: 0, z: 10, rot: 0 },
+          { id: 9002, kind: 'lamp', x: 3, z: 11, rot: 0 },
+          { id: 9003, kind: 'lamp', x: 12, z: 2, rot: 0 },
+          { id: 9004, kind: 'lantern', x: -12, z: -6, rot: 0 },
+        ]
+        f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      })
+      await pin({ lamps: 'few' })
+      await page.waitForFunction(() => {
+        let n = 0
+        ;(window as any).__home.scene.getObjectByName('farm-decor')?.traverse((o: any) => (n += o.isPointLight ? 1 : 0))
+        return n === 2
+      })
+      // noon, the clock stopped: there, and out of the scene
+      expect(await lights()).toEqual({ count: 2, shown: false, lit: [] })
+      // night, the clock running: the two nearest lamps are lit, each light in its lamp's glass
+      await page.evaluate(() => {
+        const f = (window as any).__home.farm
+        f.freezeDay(false)
+        f.setHour(23)
+      })
+      await expect.poll(lights, { timeout: 30_000 }).toEqual({
+        count: 2,
+        shown: true,
+        lit: [
+          { x: 0, y: 2.2, z: 10 },
+          { x: 3, y: 2.2, z: 11 },
+        ],
+      })
+      // asked for more: every lamp there is, the lantern's light lower and in its own place
+      await pin({ lamps: 'many' })
+      await expect
+        .poll(async () => (await lights()).lit, { timeout: 30_000 })
+        .toEqual([
+          { x: -12, y: 0.86, z: -6 },
+          { x: 0, y: 2.2, z: 10 },
+          { x: 3, y: 2.2, z: 11 },
+          { x: 12, y: 2.2, z: 2 },
+        ])
+      // asked for none: the lamps keep their glow and their pools, and no light is in the scene
+      await pin({ lamps: 'off' })
+      await expect.poll(async () => (await lights()).count, { timeout: 30_000 }).toBe(0)
+      // back at noon they go out
+      await pin({ lamps: 'few' })
+      await expect.poll(async () => (await lights()).shown, { timeout: 30_000 }).toBe(true)
+      await noon(page)
+      await expect.poll(async () => (await lights()).shown, { timeout: 30_000 }).toBe(false)
+    } finally {
+      await pin({})
+      await reset(game)
+    }
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test('another farm switched to shows its own hour and level, with no level-up show; and back', async ({ game }) => {
     await game.ready('farm')
     const { page } = game

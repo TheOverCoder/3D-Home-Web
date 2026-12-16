@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { picksOf, type GfxPicks } from './lib/graphics'
 import { lessMotion, setMotionPref, type MotionPref } from './ui/still'
 
 // Player preferences, remembered between visits. Everything is optional: storage may be blocked
@@ -26,6 +27,7 @@ export interface Settings {
   learnt: Learnt // what this player has done once with the controls on this device: each is taught until then
   frameRate: 60 | 30 // frames a second: the screen's own pace, or a steady 30 that saves the battery (src/scene/frameRate.ts)
   uiSize: UiSize // the interface's size: words, panels, the top (src/ui/uiSize.ts; the screen caps how big)
+  gfx: GfxPicks // the graphics switches the player pinned, each over what the preset gives (src/lib/graphics.ts)
 }
 
 /** The interface's sizes to pick from (src/ui/uiSize.ts gives each its scale). */
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   learnt: { stick: false, look: false },
   frameRate: 60,
   uiSize: 'medium',
+  gfx: {},
 }
 
 const KEY = '3d-home:settings:v1'
@@ -80,6 +83,12 @@ const learntOf = (x: unknown): Learnt => {
 /** A music track as kept: Auto, or the number of the track picked (anything else is Auto, as it starts). */
 const trackOf = (x: unknown): number | 'auto' => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : 'auto')
 
+/** The graphics pins as kept: none is the defaults' own empty set (so "as it starts" is one object to compare with). */
+const gfxOf = (x: unknown): GfxPicks => {
+  const picks = picksOf(x)
+  return Object.keys(picks).length ? picks : DEFAULT_SETTINGS.gfx
+}
+
 /** A motion choice as kept: one of the three (anything else is the device's, as it starts). */
 const motionOf = (x: unknown): MotionPref => (x === 'less' || x === 'full' ? x : 'device')
 
@@ -88,7 +97,7 @@ function load(): Settings {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULT_SETTINGS
     const s = { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) }
-    return { ...s, motion: motionOf(s.motion), musicTrack: trackOf(s.musicTrack), learnt: learntOf(s.learnt), frameRate: s.frameRate === 30 ? 30 : 60, uiSize: uiSizeOf(s.uiSize) }
+    return { ...s, motion: motionOf(s.motion), musicTrack: trackOf(s.musicTrack), learnt: learntOf(s.learnt), frameRate: s.frameRate === 30 ? 30 : 60, uiSize: uiSizeOf(s.uiSize), gfx: gfxOf(s.gfx) }
   } catch {
     return DEFAULT_SETTINGS
   }
@@ -133,6 +142,7 @@ const pick = (s: Settings): Settings => ({
   learnt: learntOf(s.learnt),
   frameRate: s.frameRate === 30 ? 30 : 60,
   uiSize: uiSizeOf(s.uiSize),
+  gfx: gfxOf(s.gfx),
 })
 
 export const useSettings = create<SettingsStore>()((set, get) => ({

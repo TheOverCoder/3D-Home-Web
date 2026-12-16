@@ -52,6 +52,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 import { HOUSE } from '../../data/layout'
+import { profile } from '../profile'
 import { farEye } from '../sculpt/lod'
 import { liveParts, type LodView, type Parts } from '../sculpt/parts'
 import { sunCopies } from '../sculpt/sun'
@@ -519,7 +520,10 @@ function beforeRender(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     const cam = camera as PerspectiveCamera
     const e = cam.matrixWorld.elements
     const target = renderer.getRenderTarget()
-    const height = target ? target.height : renderer.getContext().drawingBufferHeight
+    // (a phone's picture drawn sharper than `profile.copiesAt` pixels a CSS pixel chooses its copies as one drawn at
+    // that, the size the budget is measured at: what a copy moves is then still under a pixel of the sharper picture,
+    // a few hundredths of a millimetre of the screen, and the triangles drawn do not grow with the sharpness)
+    const height = (target ? target.height : renderer.getContext().drawingBufferHeight) * Math.min(1, profile.copiesAt / renderer.getPixelRatio())
     lodView.x = e[12]
     lodView.y = e[13]
     lodView.z = e[14]

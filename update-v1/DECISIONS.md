@@ -223,3 +223,26 @@ The orchestrator runs the plan to the end without asking:
   buy. A goal's `from` is the level it opens at: it stands on the board from the start and is kept out of the Next
   row until then. Driving goals: special orders 1/3/6/12 at 12 coins a count, races 1/3/8/20 at 5 (a race can be run
   again at once: never a way to coins). Every album page gives a garment, so the race's page gives a Racing cap.
+
+## Graphics: sharpness, real lamp light, the switches (the user's own, 2026-12-16; the numbers taken in the run)
+
+- **The renderer stays WebGL.** three's WebGPU renderer takes neither `onBeforeCompile` (the kit's materials, the
+  seasons' snow, the shelter of the rain: five files) nor `ShaderMaterial`, nor the effects' composer: moving is a
+  rewrite of every material and effect for no gain a player sees. WebGPU is used for what it knows without drawing:
+  on a first visit its adapter says what the device is, and Auto starts a tier up or down by it (`src/lib/gpuProbe.ts`).
+  A ready-made table of GPUs (`detect-gpu`) was turned down: a new package and a download, and measuring the frames
+  (the governor) already says more.
+- **What looked pixelated was the drawing size:** a phone drew 1.25 buffer pixels a CSS pixel (487×1055 of a screen
+  of about 1170×2532) with no smoothing on its lower tiers. A phone draws 1.25, 1.5 or 2 now, under a pixel count a
+  tier (1.0, 1.5, 2.2 million), and smooths its edges in a pass of its own (FXAA on Fast, SMAA above; both ready-made
+  in `@react-three/postprocessing`). The far copies are still chosen as at 1.25, so a sharper screen draws the same
+  triangles and the budget stands as measured.
+- **Lamps give real light:** point lights without shadows on the lamps nearest the eye (2 on a phone's Fast, 4 above;
+  4 to 8 on a computer), hidden by day. Shadows from them were left out: a cube map a lamp, six passes each. The night
+  is lifted a little (the sun's share .35→.42, the sky's .45→.6) so nothing is black where no lamp stands.
+- **A quality is a set of switches, and each switch can be set by hand** (`src/lib/graphics.ts`): Auto / Fast /
+  Balanced / Best give sharpness, shadows, soft shading, lamp light, smooth edges and glow their values for this
+  device; one set by hand stays over the quality, the row says so, *Clear* or picking a quality lets it go. Each row
+  carries what it costs (Heavy, Medium, Light), heaviest first. Interface size and cinema bars moved to *Screen*.
+- **Auto sheds sharpness first, then a tier,** and never a switch the player set.
+- **Not measured:** the speed on a real phone (`ISSUES.md` W8).

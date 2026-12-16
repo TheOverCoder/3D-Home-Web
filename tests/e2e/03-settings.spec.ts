@@ -180,6 +180,83 @@ test.describe('settings', () => {
     }
   })
 
+  test('graphics: a quality picked, each switch says what it costs; one set by hand stays over the quality and says so, and Clear lets it go', async ({ game }) => {
+    // Settings → Graphics (src/lib/graphics.ts): the rows are GFX_ROWS, heaviest first; the scene draws with the result
+    await game.ready('farm')
+    const { page } = game
+    const picks = () => page.evaluate(() => (window as any).__home.settings.getState().gfx as Record<string, unknown>)
+    /** What the scene draws with: the edges' pass in the film look, whether the sun casts, the tier. */
+    const scene = () =>
+      page.evaluate(() => {
+        const h = (window as any).__home
+        let casts = false
+        h.scene.traverse((o: any) => {
+          if (o.isDirectionalLight) casts = o.castShadow
+        })
+        const smooth = h.composer.passes.some((p: any) => (p.effects ?? []).some((e: any) => /SMAA|FXAA/.test(e.name)))
+        return { casts, smooth, quality: h.useHome.getState().quality as string }
+      })
+    const group = (name: string) => page.getByRole('radiogroup', { name })
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => (window as any).__home.useHome.getState().settingsOpen === true, null, { timeout: 30_000 })
+    try {
+      // the row at the drawer's top jumps to a section: the graphics, four sections down
+      await expect(page.locator('#sec-graphics h3')).not.toBeInViewport()
+      await page.getByRole('navigation', { name: 'Jump to' }).getByRole('button', { name: 'Graphics' }).click()
+      await expect(page.locator('#sec-graphics h3')).toBeInViewport()
+      // the shared page is pinned to the lowest quality: Fast, as the row shows it; nothing set by hand
+      await expect(group('Quality').getByRole('radio', { name: 'Fast' })).toBeChecked()
+      expect(await picks()).toEqual({})
+      expect(await scene()).toEqual({ casts: true, smooth: false, quality: 'low' })
+      await expect(page.locator('#gfx-clear')).toHaveCount(0)
+      // every switch a row with what it costs beside its name, heaviest first
+      const rows = await page
+        .locator('.settings-sheet .row:has(.tag.cost)')
+        .evaluateAll((els) => els.map((e) => [e.querySelector('.row-label')!.firstChild!.textContent, e.querySelector('.tag.cost')!.textContent]))
+      expect(rows.slice(0, 6)).toEqual([
+        ['Sharpness', 'Heavy'],
+        ['Shadows', 'Heavy'],
+        ['Soft shading', 'Heavy'],
+        ['Lamp light', 'Medium'],
+        ['Smooth edges', 'Medium'],
+        ['Glow', 'Medium'],
+      ])
+      // set by hand: the shadows off, the edges smoothed. The scene follows, the rows say whose they are
+      await group('Shadows').getByRole('radio', { name: 'Off' }).click()
+      await page.locator('#gfx-smooth').click()
+      expect(await picks()).toEqual({ shadows: 'off', smooth: true })
+      await expect.poll(scene, { timeout: 30_000 }).toEqual({ casts: false, smooth: true, quality: 'low' })
+      await expect(page.locator('.settings-sheet')).toContainText('2 switches set by you')
+      await expect(page.locator('.settings-sheet .row', { hasText: 'Shadows' })).toContainText('set by you')
+      // put back to what the quality gives: no longer set by hand
+      await page.locator('#gfx-smooth').click()
+      expect(await picks()).toEqual({ shadows: 'off' })
+      await expect(page.locator('.settings-sheet')).toContainText('1 switch set by you')
+      // kept across a visit
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('3d-home:settings:v1') ?? '{}').gfx)).toEqual({ shadows: 'off' })
+      // another quality picked is that quality as it is: what was set by hand is let go
+      await group('Quality').getByRole('radio', { name: 'Balanced' }).click()
+      expect(await picks()).toEqual({})
+      await expect.poll(scene, { timeout: 30_000 }).toMatchObject({ casts: true, quality: 'medium' })
+      // Clear does the same and keeps the quality
+      await group('Lamp light').getByRole('radio', { name: '8' }).click()
+      expect(await picks()).toEqual({ lamps: 'many' })
+      await page.locator('#gfx-clear').click()
+      expect(await picks()).toEqual({})
+      await expect(group('Quality').getByRole('radio', { name: 'Balanced' })).toBeChecked()
+    } finally {
+      // the shared page as it was: the lowest quality, nothing set by hand
+      await page.evaluate(() => {
+        const h = (window as any).__home
+        h.settings.getState().update({ gfx: {} })
+        h.useHome.getState().setQuality('low')
+      })
+      await page.getByRole('button', { name: 'Close (Esc)' }).click()
+    }
+    await expect.poll(scene, { timeout: 30_000 }).toEqual({ casts: true, smooth: false, quality: 'low' })
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test('Show the tips again: a young farm that skipped its first steps has them back from Settings, where it was', async ({ game }) => {
     await game.ready('farm')
     const { page } = game

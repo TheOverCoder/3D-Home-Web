@@ -7,6 +7,8 @@ import { registerRenderer, watchContext } from '../lib/diagnostics'
 import { installHdrGuard } from '../lib/hdrGuard'
 import { downloadLater, setLoadPhase } from '../lib/loader'
 import { resetSurfaces } from '../lib/proceduralTextures'
+import { dprFor, squeezeSteps } from '../lib/graphics'
+import { probeGpu, startFor } from '../lib/gpuProbe'
 import { profile } from '../lib/profile'
 import { setSculptDetail } from '../lib/sculpt'
 import { onGraphicsRestart } from '../lib/startup'
@@ -29,8 +31,9 @@ import { RenderPause } from './RenderPause'
 import { Player } from './Player'
 import { ViewPass } from './ViewPass'
 import { Warmup } from './Warmup'
-import { FrameCount, FramePacer, fpsAsked } from './frameRate'
+import { FrameCount, FramePacer } from './frameRate'
 import { useSettings } from '../settings'
+import { useGfx } from './useGfx'
 
 // before any material compiles: no lit surface may write a value the half-float buffers cannot hold
 installHdrGuard()
@@ -50,7 +53,7 @@ const SAVED = '3d-home:quality:v1'
  * A first guess before a single frame is drawn, so an ordinary laptop does not start on the heaviest settings
  * and stutter until the monitor catches up: the tier remembered from the last visit, else one from the GPU name.
  */
-function initialQuality(): { quality: Quality; auto: boolean } {
+function initialQuality(): { quality: Quality; auto: boolean; guessed?: boolean } {
   if (lockedQuality) return { quality: lockedQuality, auto: false }
   // light graphics (chosen, or after the graphics failed to start) always begin at the bottom
   if (profile.light) return { quality: 'low', auto: true }
@@ -60,7 +63,7 @@ function initialQuality(): { quality: Quality; auto: boolean } {
   } catch {
     /* storage blocked or garbage: guess */
   }
-  if (profile.device !== 'desktop') return { quality: profile.startQuality, auto: true }
+  if (profile.device !== 'desktop') return { quality: profile.startQuality, auto: true, guessed: true }
   let gpu = ''
   try {
     const canvas = document.createElement('canvas')
@@ -85,12 +88,23 @@ function initialQuality(): { quality: Quality; auto: boolean } {
 
 const start = initialQuality()
 useHome.setState({ quality: start.quality, qualityAuto: start.auto })
+// a phone or tablet on its first visit (no tier remembered): the graphics card is asked what it is (src/lib/gpuProbe.ts),
+// and Auto starts a tier higher on a strong one, at the bottom on software — while the page still loads, and only if
+// nothing has moved the tier meanwhile
+if (start.guessed && profile.device !== 'desktop') {
+  void probeGpu().then((gpu) => {
+    const s = useHome.getState()
+    if (!s.qualityAuto || s.quality !== start.quality || s.phase === 'playing') return
+    const better = startFor(start.quality, gpu, profile.lowMemory, (navigator as { deviceMemory?: number }).deviceMemory)
+    if (better !== start.quality) s.setQuality(better, true)
+  })
+}
 // the map the scene starts on: where the save was left (a new farm on the farm); from then on the scene follows the save
 // (src/scene/maps.ts), and a restart of the graphics keeps the map it was on
 if (useHome.getState().map === null) useHome.setState({ map: farm.place })
 
-// pixel ratio per tier comes from the device profile (src/lib/profile.ts): retina/4K at 2× is far too heavy for
-// the post chain, and shedding pixels is the cheapest win
+// pixel ratio per tier comes from the device profile (src/lib/profile.ts) under the player's pins (src/lib/graphics.ts):
+// retina/4K at 2× is far too heavy for a computer's post chain, a phone's far smaller screen is drawn sharp
 
 function Ready() {
   const markReady = useHome((s) => s.markReady)
@@ -108,9 +122,11 @@ function Ready() {
 /**
  * Moves the quality one tier at a time with the measured frame rate. The band between the two bounds is the
  * hysteresis (no step while the rate sits inside it), it only starts once the house is up and shaders have
- * compiled (start-up frames are always slow), and after three reversals it settles on the lower tier for good.
+ * compiled (start-up frames are always slow), and after three reversals it settles on the lower tier for good. Under
+ * the lowest tier the last resort is the picture drawn smaller, a step at a time (`onLastResort`; `onRelief` takes one
+ * back, and says whether there was one to take).
  */
-function QualityGovernor({ onLastResort }: { onLastResort: () => void }) {
+function QualityGovernor({ onLastResort, onRelief }: { onLastResort: () => void; onRelief: () => boolean }) {
   const phase = useHome((s) => s.phase)
   const [armed, setArmed] = useState(false)
   const lastStep = useRef(0)
@@ -123,8 +139,10 @@ function QualityGovernor({ onLastResort }: { onLastResort: () => void }) {
   const step = (dir: -1 | 1) => {
     const { quality, qualityAuto, setQuality } = useHome.getState()
     if (!qualityAuto) return
-    const i = TIERS.indexOf(quality) + dir
     lastStep.current = dir
+    // up from the last resort first: the picture back at its size before a better preset is tried
+    if (dir > 0 && onRelief()) return
+    const i = TIERS.indexOf(quality) + dir
     if (i < 0) onLastResort()
     else if (i < TIERS.length) setQuality(TIERS[i], true)
   }
@@ -149,9 +167,11 @@ export default function Experience() {
   const qualityAuto = useHome((s) => s.qualityAuto)
   const progress = useProgress((s) => s.progress)
   const device = window.devicePixelRatio || 1
-  // last step below "low": render slightly under native resolution rather than drop frames
-  const [squeeze, setSqueeze] = useState(false)
-  const dpr = squeeze ? Math.min(device, 0.8) : Math.min(device, profile.dpr[quality])
+  const gfx = useGfx()
+  // last steps below "low": the picture drawn at the screen's own size, then slightly under it, rather than drop frames
+  const [squeeze, setSqueeze] = useState(0)
+  const dpr = dprFor(gfx, device, window.innerWidth * window.innerHeight, squeeze)
+  const most = squeezeSteps(dprFor(gfx, device, window.innerWidth * window.innerHeight))
 
   useEffect(() => useHome.setState({ progress }), [progress])
   // what the loader left for later (the house's furniture on a farm that opens on the farm): a few seconds into play,
@@ -172,7 +192,7 @@ export default function Experience() {
     }
   }, [quality, qualityAuto])
   useEffect(() => {
-    if (quality !== 'low') setSqueeze(false)
+    if (quality !== 'low') setSqueeze(0)
   }, [quality])
   // the models' fine surface detail (wool, cloth, feathers) is drawn from Medium up: Low keeps every pixel cheap
   useEffect(() => setSculptDetail(quality !== 'low'), [quality])
@@ -191,8 +211,17 @@ export default function Experience() {
     >
       {/* the frames a second the player chose: 60, or a steady 30 */}
       <FramePacer />
-      {fpsAsked && <FrameCount />}
-      {!lockedQuality && qualityAuto && <QualityGovernor onLastResort={() => setSqueeze(true)} />}
+      <FrameCount />
+      {!lockedQuality && qualityAuto && (
+        <QualityGovernor
+          onLastResort={() => setSqueeze((n) => Math.min(most, n + 1))}
+          onRelief={() => {
+            if (!squeeze) return false
+            setSqueeze((n) => Math.max(0, n - 1))
+            return true
+          }}
+        />
+      )}
       {/* leaves out of each frame what cannot be seen (behind walls, out of view, out of the sun) */}
       <ViewPass />
       <Lighting />

@@ -23,6 +23,7 @@
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
+| W8 | הגרפיקה החדשה (חדות, החלקת קצוות, אור פנסים) לא נמדדה על טלפון אמיתי; כיבוי צללים וקבוצת אורות חדשה באמצע משחק עוצרים לרגע | אולי פחות פריימים בטלפון חלש עד ש-Auto יורד; עצירה קצרה פעם אחת | לשים לב: למדוד עם `?fps` |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -165,6 +166,22 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   350 px (the row of I10); the whole run does not find it. If it shows: the row wraps as the contractor's does
   (`.contractor-link` in `src/farm/MarketPanel.css`).
 
+### W8. The new graphics' speed on a real phone, and two short stalls
+
+- The graphics of 16.12 (a phone drawing 1.25 to 2 buffer pixels a CSS pixel under a pixel count, its edges smoothed
+  by SMAA or FXAA in a pass, the lamps' real lights) were judged here in pictures drawn in software: what they cost a
+  real phone in frames is not measured. Auto sheds sharpness first, then a tier (`QualityGovernor`,
+  `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says (`src/lib/gpuProbe.ts`).
+- To see: on a phone, `?fps` (or Settings → Graphics, the line with the frames a second) on the farm at night with
+  four lamps, on Auto and on each quality. If Balanced holds under 50 on a mid phone: lower `MOBILE.pixels.medium`
+  or its `smooth` to `'fxaa'` (`src/lib/profile.ts`); the picture softens a little, nothing in play changes.
+- Two stalls, each once: Shadows set to Off (or back) compiles the lit programs again (three.js keys them by the
+  shadow's presence), and a decoration crowd first made after the warm-up compiles its night program at the first
+  evening (`warmVariantNow` covers the lamps mounting, not a new crowd). A fix: compile through
+  `compileAsync` behind the curtain of the Settings drawer, and call `warmVariantNow` when a crowd is made at night.
+- A lamp's painted pool gives way to its real light in one step when a light is assigned to it (the light fades in,
+  the pool pops out). Fading the pool by the light's level would hide it.
+
 ## Open: the farm's balance (the simulation)
 
 ### B1. The daily player's quiet days 2 to 4
@@ -281,6 +298,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 16.12, found in the stills of every panel at phone size: the news' date was cut on the 350 px of a phone at
+  Larger when it was a long one ("Wednesday 16 December": 39-panels went red on the day itself; it goes on two lines
+  now), and the neighbours' "Act 1" ribbon cut its first letter with its own notch (it had no padding). Settings has
+  a row at its top that jumps to a section: the graphics were four screens down.
 - W4: 37-first-steps' "the bubble moved" was the measure's own: it read the bubble's box while the bubble still
   popped in on its spring (a scale), so a tick stamped early gave a box a pixel to eight off its place (one run in
   five here, twice running on CI on 15.12). It reads where the layout puts the bubble now, and a slot pushed 9 px on

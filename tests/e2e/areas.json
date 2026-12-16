@@ -78,8 +78,8 @@
         "src/scene/{Experience,Warmup}.tsx"
       ]
     },
-    { "name": "the device's tier and the measuring tool", "specs": ["06-quality-and-resilience", "18-measure", "05-budget-and-fallback"], "paths": ["src/lib/{profile,device}.ts", "src/debug/**"] },
-    { "name": "settings, sound and music", "specs": ["03-settings", "01-boot"], "paths": ["src/settings.ts", "src/ui/{SettingsPanel,MusicPlayer,IntroPages}.tsx", "src/ui/uiSize.ts", "src/audio/**"] },
+    { "name": "the device's tier and the measuring tool", "specs": ["06-quality-and-resilience", "18-measure", "05-budget-and-fallback"], "paths": ["src/lib/{profile,device,graphics,gpuProbe}.ts", "src/scene/useGfx.ts", "src/debug/**"] },
+    { "name": "settings, sound and music", "specs": ["03-settings", "01-boot"], "paths": ["src/settings.ts", "src/ui/{SettingsPanel,MusicPlayer,IntroPages}.tsx", "src/ui/uiSize.ts", "src/scene/frameRate.tsx", "src/audio/**"] },
     { "name": "Settings and the house's screens, read and pressed", "specs": ["39-panels"], "paths": ["src/ui/{SettingsPanel,MusicPlayer}.tsx", "src/data/screens.ts"] },
     { "name": "what people say", "specs": ["23-market", "24-day", "30-house-for-sale"], "paths": ["src/talk/**"] },
     {
@@ -172,6 +172,7 @@
     },
     { "name": "the garden's gate", "specs": ["08-garden", "23-market"], "paths": ["src/farm/GardenGate.tsx"] },
     { "name": "the contractor and the day", "specs": ["24-day"], "paths": ["src/farm/{contractor,day}.ts", "src/farm/ContractorPanel.tsx"] },
+    { "name": "the lamps that light the farm at night", "specs": ["24-day"], "paths": ["src/farm/lampLight.ts", "src/farm/decorScene.tsx"] },
     { "name": "the admin dashboard and the settings document it keeps", "specs": ["47-admin", "34-events"], "paths": ["src/admin/**"] },
     { "name": "events and news", "specs": ["34-events", "14-hud", "47-admin"], "paths": ["src/farm/events.ts", "src/farm/week.ts", "src/farm/news/**", "src/farm/charm.ts", "src/farm/state/charm.ts"] },
     { "name": "prices", "specs": ["34-events", "17-stores-orders", "23-market", "25-button", "47-admin"], "paths": ["src/farm/{prices,worth,priceBook}.ts", "src/farm/PricesPage.{tsx,css}"] },

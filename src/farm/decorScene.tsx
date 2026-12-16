@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MeshBasicMaterial, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MeshBasicMaterial, Vector3, type PointLight } from 'three'
 import { inSunShadow } from '../data/layout'
 import { registerInteractable } from '../lib/interaction'
 import { Parts, setSculptGlow, shadowPart, smoothstep, type PartDef } from '../lib/sculpt'
@@ -14,6 +14,10 @@ import { useEdit } from './edit'
 import { reacting, reaction, slotsShown } from '../fx/react'
 import { DECOR_FEET, bears, isPlant, toWorld, turnOf, type DecorPiece } from './layout'
 import { dayIsFrozen, farm, stockOf, useFarm } from './state'
+import { LAMP_COLOUR, LAMP_DECAY, LAMP_LIGHT, assignLights, emptySlots, fadeLights, litLamps, nearestLamps, type LampKind, type LampSpot } from './lampLight'
+import { addWarmVariant, warmVariantNow } from '../scene/Warmup'
+import { useGfx } from '../scene/useGfx'
+import { useHome } from '../store'
 import { producerOffer } from './useProducer'
 
 // The farm's decoration and its fruit trees and bushes, bought in the edit mode's shop (src/farm/decor.ts) and standing
@@ -22,8 +26,9 @@ import { producerOffer } from './useProducer'
 // only those in view (a far one with its lighter copy). A piece being dragged is drawn where the finger is.
 //
 // The lamps and the lanterns light up from the evening: their glass glows (its material's `glow`, at the level
-// `setSculptGlow` sets), and a soft pool of light lies on the ground round each (an additive disc) — no light is added
-// to the scene. Each casts its shadow into the sun's map, and where the sun's map does not reach has a soft shadow on
+// `setSculptGlow` sets), and the ones nearest you give real light (`LampLights`, src/farm/lampLight.ts: as many as the
+// graphics allow). Round each of the others a soft pool of light lies on the ground (an additive disc), as round all
+// of them where no real light is asked for. Each casts its shadow into the sun's map, and where the sun's map does not reach has a soft shadow on
 // the ground under it instead (CASTS, below). Each fruit plant is one of its kind's
 // producer (PRODUCERS in data.ts): its fruit hang from its crown as they ripen (one crowd, src/models/fruit.ts), and the
 // action button picks them as it picks the lemons.
@@ -172,7 +177,7 @@ function Crowds() {
     root.add(shadows.group, pools.group)
     return (extras.current = { shadows, pools, max })
   }
-  const seen = useRef<{ list: DecorPiece[] | null; drag: unknown }>({ list: null, drag: null })
+  const seen = useRef<{ list: DecorPiece[] | null; drag: unknown; lit: number }>({ list: null, drag: null, lit: -1 })
   /** a piece reacted at the last put */
   const stirred = useRef(false)
   useEffect(() => {
@@ -196,9 +201,10 @@ function Crowds() {
     const list = farm.layout.decor
     // (put again every frame while a piece settles or a fruit plant rustles, and once more as the last ends, at rest)
     const now = reacting('thing') || reacting('plant')
-    if (list === seen.current.list && drag === seen.current.drag && !now && !stirred.current) return
+    // (and when the lamps lit for real changed: the pools lie only round the others)
+    if (list === seen.current.list && drag === seen.current.drag && litLamps.rev === seen.current.lit && !now && !stirred.current) return
     stirred.current = now
-    seen.current = { list, drag }
+    seen.current = { list, drag, lit: litLamps.rev }
     const shown = shownPieces()
     const stretches = stretchesOf(shown)
     const counts = new Map<ShopKind, number>()
@@ -245,7 +251,7 @@ function Crowds() {
         extra.shadows.put('shadow', 0, 0.012, 0, 0, 0, 0, SCALE.set(f.hx * across, 1, f.hz * across))
       }
       const reach = POOL[d.kind]
-      if (reach) {
+      if (reach && !litLamps.ids.has(d.id)) {
         extra.pools.at(d.x, 0, d.z)
         extra.pools.put('pool', 0, 0.02, 0, 0, 0, 0, reach)
       }
@@ -436,11 +442,116 @@ function Bodies() {
   )
 }
 
+/** The lamps standing now (a dragged one where the finger is). */
+function lampSpots(): LampSpot[] {
+  const out: LampSpot[] = []
+  for (const d of shownPieces()) if (POOL[d.kind]) out.push({ id: d.id, x: d.x, z: d.z, kind: d.kind as LampKind })
+  return out
+}
+
+/** How often the lamps to light are chosen again (s): you walk a metre or two meanwhile. */
+const CHOOSE_EVERY = 0.3
+
+/**
+ * The real light of the lamps nearest you (src/farm/lampLight.ts): `n` point lights, the graphics' `lamps`, each in the
+ * glass of one lamp and without a shadow. By day they are out of the scene, so the day's picture costs what it always
+ * did; from the evening they are in it, at the level the glass glows. The scene's shaders are made for the lights
+ * there are, so the farm has two sets of programs, a day's and a night's: both are compiled as the map is warmed up
+ * (`addWarmVariant`), and for lamps that came later (the first one bought, a change in Settings) the other set is begun
+ * at once, so dusk only switches programs.
+ */
+function Lights({ n }: { n: number }) {
+  const group = useRef<Group>(null)
+  const lights = useRef<(PointLight | null)[]>([])
+  const slots = useMemo(() => emptySlots(n), [n])
+  const since = useRef(Infinity)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    // the scene with the lamps as they are not now: lit by day, out by night
+    const flip = () => {
+      const g = group.current
+      if (!g) return () => {}
+      const was = g.visible
+      g.visible = !was
+      return () => {
+        g.visible = was
+      }
+    }
+    const off = addWarmVariant(flip)
+    // mounted in play (the map's own warm-up is over): the other set begun now
+    if (useHome.getState().ready.warm) warmVariantNow(gl, scene, camera, flip)
+    return () => {
+      off()
+      if (litLamps.ids.size) {
+        litLamps.ids = new Set()
+        litLamps.rev++
+      }
+    }
+  }, [gl, scene, camera, slots])
+  useFrame((state, dt) => {
+    const g = group.current
+    if (!g) return
+    const level = glowLevel()
+    g.visible = level > 0.001
+    if (!g.visible) return
+    since.current += dt
+    if (since.current >= CHOOSE_EVERY) {
+      since.current = 0
+      const held = new Set<number>()
+      for (const s of slots) if (s.spot && s.on) held.add(s.spot.id)
+      const eye = state.camera.position
+      if (assignLights(slots, nearestLamps(lampSpots(), eye.x, eye.z, n, held))) {
+        litLamps.ids = new Set(slots.filter((s) => s.spot && s.on).map((s) => s.spot!.id))
+        litLamps.rev++
+      }
+    }
+    fadeLights(slots, dt)
+    for (let i = 0; i < n; i++) {
+      const light = lights.current[i]
+      const slot = slots[i]
+      if (!light) continue
+      if (!slot.spot) {
+        light.intensity = 0
+        continue
+      }
+      const def = LAMP_LIGHT[slot.spot.kind]
+      light.position.set(slot.spot.x, def.y, slot.spot.z)
+      light.distance = def.distance
+      light.intensity = def.intensity * slot.k * level
+    }
+  })
+  return (
+    <group ref={group} visible={false}>
+      {slots.map((_, i) => (
+        <pointLight
+          key={i}
+          ref={(l) => {
+            lights.current[i] = l
+          }}
+          color={LAMP_COLOUR}
+          intensity={0}
+          decay={LAMP_DECAY}
+        />
+      ))}
+    </group>
+  )
+}
+
+/** The lamps' real light, while the farm has a lamp and the graphics ask for any. */
+function LampLights() {
+  const n = useGfx().lamps
+  const any = useFarm(() => farm.layout.decor.some((d) => POOL[d.kind] !== undefined))
+  return n > 0 && any ? <Lights key={n} n={n} /> : null
+}
+
 /** The farm's decoration and fruit plants (mounted with the farm, in its outside cell). */
 export function Decor() {
   return (
     <group name="farm-decor">
       <Crowds />
+      <LampLights />
       <Fruit />
       <FruitOffers />
       <Bodies />

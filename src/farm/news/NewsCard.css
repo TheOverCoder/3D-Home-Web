@@ -17,7 +17,8 @@
 /* the masthead (the sheet's head): today's date in small capitals under the name, a double rule under them */
 .news-card .mp-head-art { filter: drop-shadow(0 0.125rem 0.125rem rgba(60, 30, 10, 0.2)); }
 .news-card .mp-sub { min-height: 0; }
-.news-card .nw-date { min-width: 0; font: 800 0.8125rem/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the longest dates ("Wednesday 30 September") are wider than a narrow phone's head: they go on two lines, never cut */
+.news-card .nw-date { min-width: 0; font: 800 0.8125rem/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 
 .news-card .nw-body { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.75rem; border-top: 0.3125rem double color-mix(in srgb, var(--ink) 45%, transparent); }
 

@@ -9,7 +9,7 @@ import { setWalls } from './walls'
 // begun as three begins it (the scene's onBeforeRender), and each thing is asked what three asks: whether it meets the
 // camera's frustum.
 
-const renderer = { getRenderTarget: () => null, getContext: () => ({ drawingBufferHeight: 360 }) } as unknown as WebGLRenderer
+const renderer = { getRenderTarget: () => null, getPixelRatio: () => 1, getContext: () => ({ drawingBufferHeight: 360 }) } as unknown as WebGLRenderer
 
 function camera(x: number, y: number, z: number, yaw: number) {
   const c = new PerspectiveCamera(72, 640 / 360, 0.05, 1500)

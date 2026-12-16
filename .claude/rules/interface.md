@@ -61,7 +61,7 @@ paths:
   shared value is a row of its `KINDS`, tried the same way, and only where a few values cover most uses (whole
   shadows and the keyframes' times do not: they stay with their component).
 - Sizes are in rem, one root size for all (`html { font-size }` in `src/styles.css`: 16 px × `--ui`): a design size
-  is changed where it is written, and Settings → Picture → Interface size (`src/ui/uiSize.ts`, `UI_SIZES`: Small,
+  is changed where it is written, and Settings → Screen → Interface size (`src/ui/uiSize.ts`, `UI_SIZES`: Small,
   Medium as drawn, Large, Larger) scales everything at once, a phone's only as far as leaves `MIN_SIDE` px on its
   short side. Write px and run `node scripts/px-to-rem.mjs` (`styles.units.test.ts` fails on a px length in a
   stylesheet; the conditions of `@media` and `@container` keep their px). A rule for a small phone asks the thing's

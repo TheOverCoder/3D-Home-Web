@@ -7,6 +7,8 @@ export type DeviceClass = 'phone' | 'tablet' | 'desktop'
 
 /** Per quality tier (the frame-rate governor moves between tiers; the profile says what a tier means here). */
 type PerTier<T> = Record<Quality, T>
+/** How a picture's edges are smoothed after it is drawn. */
+export type Smooth = false | 'smaa' | 'fxaa'
 
 export interface Profile {
   device: DeviceClass
@@ -18,8 +20,19 @@ export interface Profile {
   startQuality: Quality
   /** pixels per CSS pixel (capped by the screen's own ratio) */
   dpr: PerTier<number>
+  /** the most pixels a frame draws (a tablet's screen is three phones': the same ratio there is three times the work);
+   *  Infinity where the ratio alone decides */
+  pixels: PerTier<number>
+  /** the far copies of the crowds (src/lib/sculpt/lod.ts) are chosen for a picture of at most this many pixels a CSS
+   *  pixel, however sharp it is drawn (Infinity: for the picture as it is) */
+  copiesAt: number
   /** multisampling in the post-processing chain (0 = none) */
   msaa: PerTier<number>
+  /** edges smoothed by a pass over the finished picture where nothing is multisampled: SMAA (finer), FXAA (one cheap
+   *  pass), or not at all */
+  smooth: PerTier<Smooth>
+  /** the farm's lamps that give real light at night, the nearest ones (the rest keep their glow and their pool) */
+  lamps: PerTier<number>
   /** ambient occlusion: off, or N8AO's quality */
   ao: PerTier<false | 'performance' | 'medium'>
   /** the sun's shadow map, texels per side */
@@ -92,7 +105,11 @@ export function setLightMode(on: boolean, automatic = false) {
 
 const DESKTOP: Omit<Profile, 'device' | 'lowMemory' | 'light' | 'startQuality'> = {
   dpr: { high: 1.5, medium: 1.25, low: 1 },
+  pixels: { high: Infinity, medium: Infinity, low: Infinity },
+  copiesAt: Infinity,
   msaa: { high: 4, medium: 2, low: 0 },
+  smooth: { high: false, medium: false, low: false },
+  lamps: { high: 8, medium: 6, low: 4 },
   ao: { high: 'medium', medium: 'performance', low: false },
   shadowMap: { high: 2048, medium: 2048, low: 1024 },
   bloomLevels: { high: 8, medium: 6, low: 5 },
@@ -109,9 +126,18 @@ const DESKTOP: Omit<Profile, 'device' | 'lowMemory' | 'light' | 'startQuality'> 
 // the real limits — a browser that runs out of graphics memory drops the whole 3D context (a blank or
 // "graphics reset" screen). Multisampling and AO buffers, the 2k shadow map and 512² generated surfaces were
 // the biggest spends; they shrink here, the look stays.
+// The picture itself is drawn sharp: a phone's screen has two to three pixels a CSS pixel, and one drawn at 1.25
+// (a sixth of the screen's own pixels) is stretched until every edge is a staircase. So the ratio goes up to 2, held
+// by a count of pixels (a tablet's far bigger screen stays where it was), and the edges are smoothed by a pass over
+// the finished picture, which needs no multisampled buffers.
 const MOBILE: typeof DESKTOP = {
-  dpr: { high: 1.5, medium: 1.25, low: 1 },
-  msaa: { high: 2, medium: 0, low: 0 },
+  dpr: { high: 2, medium: 1.5, low: 1.25 },
+  pixels: { high: 2_200_000, medium: 1_500_000, low: 1_000_000 },
+  // (the size the budget walks a phone at, tests/e2e/05: 487×1055)
+  copiesAt: 1.25,
+  msaa: { high: 0, medium: 0, low: 0 },
+  smooth: { high: 'smaa', medium: 'smaa', low: 'fxaa' },
+  lamps: { high: 4, medium: 4, low: 2 },
   ao: { high: 'performance', medium: false, low: false },
   shadowMap: { high: 2048, medium: 1024, low: 1024 },
   bloomLevels: { high: 6, medium: 5, low: 4 },
@@ -139,7 +165,11 @@ export function makeProfile(device: DeviceClass, lowMemory: boolean, light: bool
   if (light) {
     // the lightest start that still looks like the house: every tier behaves like "low", small textures, no HDR
     p.dpr = { high: 1, medium: 1, low: 1 }
+    p.pixels = { high: Infinity, medium: Infinity, low: Infinity }
     p.msaa = { high: 0, medium: 0, low: 0 }
+    // one cheap pass and no buffer of its own: at one pixel a CSS pixel the staircases are at their worst
+    p.smooth = { high: 'fxaa', medium: 'fxaa', low: 'fxaa' }
+    p.lamps = { high: 2, medium: 2, low: 2 }
     p.ao = { high: false, medium: false, low: false }
     p.shadowMap = { high: 1024, medium: 1024, low: 1024 }
     p.bloomLevels = { high: 4, medium: 4, low: 4 }

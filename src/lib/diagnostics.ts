@@ -1,5 +1,6 @@
 // type-only: this module loads with the page shell, before (and without) the 3D engine
 import type { Camera, WebGLRenderer } from 'three'
+import { probed } from './gpuProbe'
 import { playerState } from './playerState'
 import { useSettings } from '../settings'
 import { useHome } from '../store'
@@ -103,7 +104,8 @@ export function collectDiagnostics(): string {
           contextLost: gl.isContextLost(),
         }
       : 'no renderer yet',
-    app: { phase: s.phase, view: s.view, quality: s.quality, qualityAuto: s.qualityAuto, room: s.room, screenOpen: s.screen, carrying: s.carrying },
+    // (webgpu: what the graphics card said of itself on a first visit, src/lib/gpuProbe.ts; null: not asked)
+    app: { phase: s.phase, view: s.view, quality: s.quality, qualityAuto: s.qualityAuto, webgpu: probed.gpu, room: s.room, screenOpen: s.screen, carrying: s.carrying },
     settings: useSettings.getState(),
     where: {
       player: [p.x, p.y, p.z].map((n) => +n.toFixed(2)),

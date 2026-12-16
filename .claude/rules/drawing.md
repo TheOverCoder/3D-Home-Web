@@ -2,7 +2,7 @@
 paths:
   - "src/lib/visibility/**/*"
   - "src/lib/sculpt/**/*"
-  - "src/lib/{batch,boxProject,lightLevels,proceduralTextures,realTextures,profile,textureBudget,world}.ts"
+  - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,realTextures,profile,textureBudget,world}.ts"
   - "src/scene/**/*"
   - "src/models/**/*"
   - "src/fx/**/*"
@@ -37,6 +37,26 @@ paths:
   full of the heaviest good, its most shoppers inside); elsewhere it stands quiet, so no view depends on when a
   shopper walks through its door.
 
+## The graphics' switches (src/lib/graphics.ts, src/scene/useGfx.ts)
+
+- A quality (Fast, Balanced, Best: the tiers low, medium, high; Auto is the governor's) gives every switch its value
+  for this device (`profile`, `tierGfx`); a switch the player set by hand in Settings → Graphics stays over it
+  (`settings.gfx`, `gfxOf`), and picking a quality lets them go. The scene reads `useGfx()` only, never the tier for
+  one of these: sharpness (the drawing buffer's pixels a CSS pixel, held under the tier's pixel count: `dprFor`),
+  shadows (off, or the sun map's size), soft shading (the AO), lamp light (how many real lights), smooth edges (MSAA
+  on a computer; on a phone SMAA or FXAA in a pass of its own, the last: `Effects.tsx`'s `EffectGroup`) and glow. Each
+  row says what it costs in speed (`GFX_ROWS`, `COST_WORD`), heaviest first. A new thing that costs a phone frames is a
+  row there, with its value on every tier of `profile`.
+- A phone draws sharp (1.25 to 2 buffer pixels a CSS pixel) and smooths its edges in a pass; the governor sheds
+  sharpness first (`squeezeSteps`) and never a switch set by hand. The far copies are chosen as at the size the budget
+  is measured (`profile.copiesAt`, 1.25 on a phone; `pass.ts`), so a sharper screen draws the same triangles.
+- A first visit asks the browser's WebGPU adapter what the device is (`gpuProbe.ts`: `classOf`, `startFor`) and moves
+  Auto's start a tier, once, before play; the game itself draws with WebGL (the materials' `onBeforeCompile` chunks and
+  the effects have no WebGPU form yet).
+- A thing that changes which lights shine (the farm's lamp lights) changes every lit program: both sets are compiled
+  at the warm-up (`addWarmVariant`, `src/scene/Warmup.tsx`) and one made in play is compiled before it shows
+  (`warmVariantNow`), never at the first frame that needs it.
+
 ## What is drawn (src/lib/visibility)
 
 - A drawing pass leaves out of each frame what cannot be seen, and never changes the picture. First person: the four
@@ -53,7 +73,7 @@ paths:
   its walls as another source, and while its doors are shut it hides everything wholly inside its rooms from an eye
   outside (its `enclosure`). The walk-ins' shells cast into the sun's map through one mesh (`castAsOne`, `LotShells` in
   `src/scene/WalkIn.tsx`): a new walk-in joins it by being a row.
-- The frames a second are the player's (Settings → Picture → Frame rate: 60 by default, or a steady 30 that saves the
+- The frames a second are the player's (Settings → Graphics → Frame rate: 60 by default, or a steady 30 that saves the
   battery: `src/scene/frameRate.tsx`, the loop on demand and a pacer). Whatever holds the frames still (a change of map,
   the warm-up, a film) lets them go with `runFrames`, never `setFrameloop('always')`. `?fps` (any page) shows the
   frames drawn.

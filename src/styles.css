@@ -609,6 +609,21 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .row > :not(.row-text) { margin-inline-start: auto; }
 .row-label { font: 600 1rem/1.25 var(--font-display); }
 .row-hint { font-size: 0.9375rem; color: var(--ink-2); }
+/* a graphics switch says what it costs in speed beside its name (src/lib/graphics.ts, GFX_ROWS): red heavy, amber
+   medium, green light */
+.row-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.tag.cost { padding-inline: 0.5rem; }
+.tag.cost.heavy { background: #fde1da; color: #9a2c1c; }
+.tag.cost.medium { background: color-mix(in srgb, var(--sun) 32%, #fff); color: var(--amber-ink); }
+.tag.cost.light { background: #dff3d8; color: #24622f; }
+/* the row at the drawer's top that jumps to a section: as many to a line as fit, each as wide as its share */
+.drawer-body .set-jump { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.drawer-body .set-jump .btn { flex: 1 1 auto; }
+.drawer-body section { scroll-margin-top: 0.5rem; }
+.drawer-body .gfx-now { margin: 0 0 0.25rem; }
+.drawer-body .gfx-costs { margin: 0.375rem 0 0; padding-top: 0.5rem; border-top: 0.09375rem solid var(--paper-3); }
+/* a row whose control is a few choices keeps its words whole: where both do not fit side by side the choices go under */
+.row.wide .row-text { min-width: 12.5rem; }
 
 .segmented { display: inline-flex; padding: 0.1875rem; border-radius: var(--r-pill); background: var(--paper-3); }
 .segmented button { min-width: 3rem; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: 600 0.9375rem var(--font-display); white-space: nowrap; }

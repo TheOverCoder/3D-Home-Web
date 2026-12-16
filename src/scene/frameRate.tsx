@@ -3,7 +3,7 @@ import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import { debugSet } from '../lib/debug'
 import { useSettings } from '../settings'
 
-// The frames a second the player chose (Settings → Picture → Frame rate): 60 by default, the screen's own pace (the
+// The frames a second the player chose (Settings → Graphics → Frame rate): 60 by default, the screen's own pace (the
 // loop draws every frame of the screen); 30 to save the battery and keep a steady pace on a phone that cannot hold 60
 // (the loop draws on demand, and the pacer asks for every other frame of the screen). Whatever holds the frames still
 // for a while (a change of map, the warm-up, a film) lets them go again with `runFrames`, so the choice holds after it.
@@ -89,7 +89,7 @@ export const fpsAsked = typeof location !== 'undefined' && new URLSearchParams(l
 /** The frames drawn since the page opened (counted in the canvas by FrameCount). */
 const drawn = { frames: 0 }
 
-/** In the canvas, with `?fps`: counts each frame drawn. */
+/** In the canvas: counts each frame drawn (for `?fps`, and for the rate Settings → Graphics shows). */
 export function FrameCount() {
   useFrame(() => {
     drawn.frames++
@@ -97,10 +97,12 @@ export function FrameCount() {
   return null
 }
 
-/** The readout: the frames drawn over the last half second, as a rate. */
-export function FpsMeter() {
+/** The frames drawn over the last half second, as a rate, read again every half second while `on` (0 until the first
+ *  reading, and while off). */
+export function useFps(on = true): number {
   const [fps, setFps] = useState(0)
   useEffect(() => {
+    if (!on) return
     let from = drawn.frames
     let at = performance.now()
     const t = setInterval(() => {
@@ -109,8 +111,17 @@ export function FpsMeter() {
       from = drawn.frames
       at = now
     }, 500)
-    return () => clearInterval(t)
-  }, [])
+    return () => {
+      clearInterval(t)
+      setFps(0)
+    }
+  }, [on])
+  return fps
+}
+
+/** The readout: the frames drawn over the last half second, as a rate. */
+export function FpsMeter() {
+  const fps = useFps()
   return (
     <div className="fps-meter" aria-hidden="true">
       {fps} fps

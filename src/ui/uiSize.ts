@@ -1,4 +1,4 @@
-// The interface's size (Settings → Picture → Interface size): one number, `--ui` on <html>, that every length of the CSS
+// The interface's size (Settings → Screen → Interface size): one number, `--ui` on <html>, that every length of the CSS
 // is made of (src/styles.css: 1 rem = 16 px × it; src/styles.units.test.ts keeps every length in rem). The player picks a
 // size; the screen caps how big it may grow, so the interface keeps the room it was laid out for — at least MIN_SIDE css
 // px on a phone's short side — and a big screen lets every size be what it says. The touch controls keep their size

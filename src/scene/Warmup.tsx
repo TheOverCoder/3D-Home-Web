@@ -32,8 +32,33 @@ function texturesOf(root: Object3D): Texture[] {
   return [...found]
 }
 
+/** What makes the scene's other set of lights for a moment, and gives back how to undo it (see `addWarmVariant`). */
+type Flip = () => () => void
+const variants = new Set<Flip>()
+
+/**
+ * A second set of lights the scene will switch to in play (the farm's lamps coming on at dusk: src/farm/decorScene.tsx).
+ * A material's shader is made for the lights there are, so each set is a program of its own for everything lit: compiled
+ * here beside the first, the switch in play only picks the other program; left for the moment it happens, the whole
+ * farm would compile in one frame. `flip` puts the scene in its other set and returns what puts it back. Returns what
+ * takes the variant off the list.
+ */
+export function addWarmVariant(flip: Flip): () => void {
+  variants.add(flip)
+  return () => {
+    variants.delete(flip)
+  }
+}
+
+async function compileNow(gl: WebGLRenderer, scene: Scene, camera: Camera) {
+  // in parallel where the browser can; elsewhere compileAsync would only warn and do the same as compile
+  if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(scene, camera)
+  else gl.compile(scene, camera)
+}
+
 /** Compiles every material in the scene, hidden things too (garden icons, bubbles, the held item…): in parallel where
- *  the browser can. Nothing may be drawn meanwhile (the hidden things are shown while it runs): the frame loop stopped. */
+ *  the browser can, and once more for each other set of lights (`addWarmVariant`). Nothing may be drawn meanwhile (the
+ *  hidden things are shown while it runs): the frame loop stopped. */
 export async function compileScene(gl: WebGLRenderer, scene: Scene, camera: Camera) {
   const hidden: Object3D[] = []
   scene.traverse((o) => {
@@ -43,13 +68,34 @@ export async function compileScene(gl: WebGLRenderer, scene: Scene, camera: Came
     }
   })
   try {
-    // in parallel where the browser can; elsewhere compileAsync would only warn and do the same as compile
-    if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(scene, camera)
-    else gl.compile(scene, camera)
+    await compileNow(gl, scene, camera)
+    for (const flip of variants) {
+      const back = flip()
+      try {
+        await compileNow(gl, scene, camera)
+      } finally {
+        back()
+      }
+    }
   } catch (e) {
     console.warn('[warmup] could not precompile', e)
   } finally {
     for (const o of hidden) o.visible = false
+  }
+}
+
+/** In play: the programs of one other set of lights, for what is shown now, begun without holding a frame for them
+ *  (the browser links them in its own time where it can). For a set that came to be after the map was warmed up: the
+ *  farm's first lamp bought by day. */
+export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip) {
+  const back = flip()
+  try {
+    if (gl.extensions.has('KHR_parallel_shader_compile')) void gl.compileAsync(scene, camera).catch(() => {})
+    else gl.compile(scene, camera)
+  } catch (e) {
+    console.warn('[warmup] could not precompile', e)
+  } finally {
+    back()
   }
 }
 
