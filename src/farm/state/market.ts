@@ -376,8 +376,8 @@ export function marketFill(item: ProduceId = 'corn', opts: { shoppers?: boolean;
 }
 
 /** The most shoppers about at a time, in the shop and on the lane (the crowd's guest places: GUEST_SLOTS in
- *  src/farm/Visitors.tsx, less the contractor's, the estate agent's and the tractor driver's; the manager walks out in
- *  one of these). As
+ *  src/farm/Visitors.tsx, less the contractor's, the estate agent's, the tractor driver's, the car dealer's seller's
+ *  and the shop assistant's; the manager walks out in one of these). As
  *  many as the top of both ladders has about at once (group 3, pace 4: up to 14), so the shop keeps the ladders' pace. */
 export const MOST_SHOPPERS = 14
 /** The most of them ever inside the market at once (its rooms and its doorway), at the top of both ladders: measured by

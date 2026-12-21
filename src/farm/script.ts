@@ -188,7 +188,15 @@ export function clerkRound(k: number, from: Point): Step[] {
   const corridor = (x: number): Point => ({ x, z: CLERK_POST.z })
   // already in an aisle (a round cut short by the next): down it to the corridor first
   const start: Step[] = Math.abs(from.z - CLERK_POST.z) > 0.05 ? [to(corridor(from.x))] : []
-  return [...start, to(corridor(front.x)), to(front), { wait: CLERK_FILLS, face: b.heading + Math.PI, pose: 'browse' }, to(corridor(front.x)), to(corridor(CLERK_POST.x)), { wait: 0.4, face: CLERK_POST.heading }]
+  return [
+    ...start,
+    to(corridor(front.x)),
+    to(front),
+    { wait: CLERK_FILLS, face: b.heading + Math.PI, pose: 'browse' },
+    to(corridor(front.x)),
+    to(corridor(CLERK_POST.x)),
+    { wait: 0.4, face: CLERK_POST.heading },
+  ]
 }
 
 /** The manager, once the shop is yours: a wave goodbye, then through the doorway, up the aisle, out of the front door,

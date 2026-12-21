@@ -1220,26 +1220,6 @@ export const LADDERS: Record<LadderId, Ladder> = {
   places: { name: 'Another shelf place', blurb: 'One more good on the shelves.', levels: 13, price: [80, 40], say: (k) => `${SHOP.places + k} places` },
   group: { name: 'More shoppers', blurb: 'More shoppers come at a time.', levels: 3, price: [150, 100], say: (k) => `${1 + k} at a time` },
   pace: { name: 'A busier shop', blurb: 'Shoppers come more often.', levels: 4, price: [100, 60], say: (k) => `Every ${SHOP.every - SHOP.faster * k} s` },
-  // the shop's late upgrades: each changes how the shop is run, opens at a level well after the shop is yours, and costs
-  // a good while of the shop's income (`npm run sim`: a good player's farm earns about 110 coins a minute at level 24
-  // and 150 at level 30)
-  depth: { name: 'Deeper shelves', blurb: 'Every place holds one more of its good: fuller shelves, fewer trips.', levels: 3, price: [2500, 1500], say: (k) => `${SHOP.units + SHOP.deeper * k} a place`, level: 24 },
-  fame: {
-    name: 'A name in town',
-    blurb: 'Shoppers pay more gladly: a price ten points higher sells as it did before.',
-    levels: 4,
-    price: [3000, 2000],
-    say: (k) => (k ? `+${SHOP.fame * k} on a price` : 'Fair prices sell'),
-    level: 27,
-  },
-  clerk: {
-    name: 'A shop assistant',
-    blurb: 'Fills the places that ran short from your stores, and leaves what your orders want.',
-    levels: 3,
-    price: [8000, 6000],
-    say: (k) => (k ? `A place every ${SHOP.clerk.every - SHOP.clerk.faster * (k - 1)} s` : 'Not hired'),
-    level: 30,
-  },
   stock: { name: 'More pieces', blurb: 'The contractor brings more pieces a day.', levels: 2, price: [250, 250], say: (k) => `${CONTRACTOR.offers + k} pieces a day` },
   discount: { name: 'A better deal', blurb: 'His pieces cost less.', levels: 5, price: [120, 60], say: (k) => `${CONTRACTOR.sells - CONTRACTOR.discountStep * k} coins a piece` },
   ...TOOL_LADDERS(),
@@ -1268,6 +1248,33 @@ export const LADDERS: Record<LadderId, Ladder> = {
   // takes more knocks before the load is lost)
   'tractor-speed': { name: 'A stronger engine', blurb: 'The tractor drives faster.', levels: 4, price: [300, 250], say: (k) => `${Math.round(tractorTop(k) * 3.6)} km/h`, at: 'garage' },
   'tractor-strength': { name: 'A tougher frame', blurb: 'The load holds through one more knock.', levels: 3, price: [250, 200], say: (k) => `${tractorKnocks(k)} knocks`, at: 'garage' },
+  // the shop's late upgrades: each changes how the shop is run, opens at a level well after the shop is yours, and costs
+  // a good while of the shop's income (`npm run sim`: a good player's farm earns about 110 coins a minute at level 22
+  // and 150 at level 30)
+  depth: {
+    name: 'Deeper shelves',
+    blurb: 'Every place holds one more of its good: fuller shelves, fewer trips.',
+    levels: 3,
+    price: [2500, 1500],
+    say: (k) => `${SHOP.units + SHOP.deeper * k} a place`,
+    level: 22,
+  },
+  fame: {
+    name: 'A name in town',
+    blurb: 'Shoppers pay more gladly: a price ten points higher sells as it did before.',
+    levels: 4,
+    price: [3000, 2000],
+    say: (k) => (k ? `+${SHOP.fame * k} on a price` : 'Fair prices sell'),
+    level: 25,
+  },
+  clerk: {
+    name: 'A shop assistant',
+    blurb: 'Fills the places that ran short from your stores, and leaves what your orders want.',
+    levels: 3,
+    price: [8000, 6000],
+    say: (k) => (k ? `A place every ${SHOP.clerk.every - SHOP.clerk.faster * (k - 1)} s` : 'Not hired'),
+    level: 28,
+  },
 }
 /** The garage's ladders, in its panel's order. */
 export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']

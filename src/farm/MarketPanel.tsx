@@ -11,17 +11,38 @@ import { art } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { Check, Clock, Minus, Plus, Users } from '../ui/glyphs'
 import { ITEMS, LADDERS, MANAGER, SELLABLE, SHOP, count, produceById, type ProduceId } from './data'
-import { buyChance, ladderPrice, managerPay, managerPct, placesOpen, shoppersAtOnce, snapPct, unitPrice } from './market'
+import { SELLING, buyChance, ladderPrice, managerPay, managerPct, placesOpen, sellingAt, shoppersAtOnce, snapPct, unitPrice } from './market'
+import { PLATE_WORDS, plateOf, type Plate } from './marketPlates'
 import { iconUrl } from './icons'
 import { priceOf } from './prices'
 import { ContractorLink, KeepTag } from './ContractorPanel'
 import { LadderRow } from './Ladder'
-import { clockText, emptyPlace, farm, fillPlace, ladderLevel, ladderMaxed, ladderOpen, orderAt, sellAllToManager, sellToManager, setPlacePrice, useFarm } from './state'
+import {
+  clockText,
+  emptyPlace,
+  farm,
+  fillFree,
+  freePlan,
+  holdsNow,
+  ladderLevel,
+  ladderMaxed,
+  ladderOpen,
+  orderAt,
+  sellAllToManager,
+  sellToManager,
+  setPlaceGood,
+  setPlacePrice,
+  stockShelves,
+  stockShort,
+  useFarm,
+} from './state'
 
 // The supermarket's panels: the manager's (what he pays for each good you have, his rate and its ladder, buying the
-// shop), your shop's computer once it is yours (each place on the shelves with its good, how many, its price and the
-// chance a shopper takes one; the next place's price tag; the shoppers' two ladders), one place's card (a good from
-// the silo or the barn, how many, its price), and the card that asks before the shop is bought. The manager's and the
+// shop), your shop's computer once it is yours (one press that stocks every place that is short and one that sets up
+// the free ones; each place on the shelves with its good, how many, its price and how it sells; the next place's
+// price tag; the shop's ladders), one place's card (everything about the place where you stand: what it sells — a tap
+// on a good sets and stocks it —, how many are on it and in the stores, its price and what that price does), and the
+// card that asks before the shop is bought. The manager's and the
 // shop's are panels of the one sheet (src/ui/PanelSheet.tsx: as tall as the sheet may stand, its list scrolling in it);
 // the place's and the buying's are cards (Shell).
 
@@ -166,39 +187,96 @@ export function ManagerPanel() {
   )
 }
 
-/** One open place on the shelves, as a row: its good, how many of SHOP.units, its price and the chance a shopper takes
- *  one; empty, a dashed ring. Tapped, it opens the place's card. */
+/** The chip that says a place's state: how many of how many while it sells, or that it is sold out, out of its good,
+ *  or free. */
+function PlateChip({ plate }: { plate: Plate }) {
+  if (plate.kind === 'stocked')
+    return (
+      <span className="tag" title="On the shelf">
+        {plate.units}/{plate.holds}
+      </span>
+    )
+  return <span className={`tag${plate.kind === 'free' ? '' : ' short'}`}>{PLATE_WORDS[plate.kind]}</span>
+}
+
+/** How a price sells, in words: the chip beside a price. */
+function SellsChip({ pct }: { pct: number }) {
+  const chance = buyChance(pct, ladderLevel('fame'))
+  const how = sellingAt(chance)
+  return (
+    <span className={`tag market-sells ${how}`} title={`${percent(chance)} of the shoppers who see one take it`}>
+      {SELLING[how].words}
+    </span>
+  )
+}
+
+/** One open place on the shelves, as a row: its good, how many of how many (or that it ran out), its price and how it
+ *  sells; free, a dashed ring. Tapped, it opens the place's card. */
 function PlaceRow({ k }: { k: number }) {
   const openPanel = useHome((s) => s.openPanel)
   const s = farm.market.shelves[k]
   const good = s.good
-  const name = good ? cap(produceById(good).plural) : 'Empty'
+  const plate = plateOf(s, holdsNow(), good ? farm.inv[good] : 0)
+  const name = good ? cap(produceById(good).plural) : PLATE_WORDS.free
   return (
     <button
       className={`market-place${s.units > 0 ? '' : ' empty'}`}
       onClick={() => openPanel({ kind: 'market-place', place: k, from: 'market' })}
-      aria-label={`Place ${k + 1}: ${good ? `${s.units} of ${SHOP.units} ${name.toLowerCase()}` : 'empty'}`}
+      aria-label={good ? `${name}: ${plate.kind === 'stocked' ? `${s.units} of ${plate.holds}` : PLATE_WORDS[plate.kind].toLowerCase()}` : `${name} ${k + 1}`}
     >
       {good ? <ItemPic id={good} /> : <span className="market-slot" aria-hidden="true" />}
       <span className="market-place-text">
         <strong>{name}</strong>
-        {good && (
-          <span className="market-place-tags">
-            <span className={`tag${s.units > 0 ? '' : ' short'}`}>
-              {s.units}/{SHOP.units}
-            </span>
-            <span className="tag" title="A unit's price">
-              <img src={art('coin')} alt="" />
-              {coinSum(unitPrice(priceOf(good), s.pct))}
-            </span>
-            <span className="tag" title="The chance a shopper takes one">
-              <img src={art('shopping-cart')} alt="" />
-              {percent(buyChance(s.pct))}
-            </span>
-          </span>
-        )}
+        <span className="market-place-tags">
+          <PlateChip plate={plate} />
+          {good && (
+            <>
+              <span className="tag" title="A unit's price">
+                <img src={art('coin')} alt="" />
+                {coinSum(unitPrice(priceOf(good), s.pct))}
+              </span>
+              <SellsChip pct={s.pct} />
+            </>
+          )}
+        </span>
       </span>
     </button>
+  )
+}
+
+/** The two presses that run the shelves from anywhere a shop's panel is open: Stock all (every place short of its own
+ *  good, with how many units go up) and, while places are free and goods to spare, Fill the free places. */
+function ShelfActions() {
+  const short = stockShort()
+  const free = freePlan()
+  return (
+    <div className="market-run">
+      <button
+        className="primary"
+        disabled={short.units <= 0}
+        onClick={() => {
+          if (!stockShelves()) return
+          farmSound('shelf')
+          playGesture('interact')
+        }}
+        aria-label={short.units > 0 ? `Stock all: ${short.units} on ${short.places} ${short.places === 1 ? 'place' : 'places'}` : 'Nothing to stock'}
+      >
+        {short.units > 0 ? `Stock all · ${short.units}` : 'Nothing to stock'}
+      </button>
+      {free.length > 0 && (
+        <button
+          className="btn soft"
+          onClick={() => {
+            if (!fillFree()) return
+            farmSound('shelf')
+            playGesture('interact')
+          }}
+          title="Each free place takes a good you can spare; what your orders want stays"
+        >
+          Fill {free.length} free
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -231,7 +309,8 @@ function ClosedPlace() {
 }
 
 /** Your shop's computer: the till, the shoppers (how many at a time, the next visit — or that the shelves are empty),
- *  every open place, the next place's price tag, and the shoppers' two ladders. */
+ *  Stock all and Fill the free places, every open place, the next place's price tag, and the shop's ladders (more
+ *  shoppers, a busier shop, then the late ones: deeper shelves, a name in town, a shop assistant). */
 export function MarketPanel() {
   useFarm((s) => s.rev)
   const close = useHome((s) => s.closePanel)
@@ -276,6 +355,7 @@ export function MarketPanel() {
       onClose={close}
     >
       <div className="market-body">
+        <ShelfActions />
         <div className="farm-list market-places">
           {m.shelves.slice(0, open).map((_, k) => (
             <PlaceRow key={k} k={k} />
@@ -285,6 +365,9 @@ export function MarketPanel() {
         <div className="farm-shop market-ladders">
           <LadderRow id="group" />
           <LadderRow id="pace" />
+          <LadderRow id="depth" />
+          <LadderRow id="fame" />
+          <LadderRow id="clerk" />
         </div>
       </div>
     </PanelSheet>
@@ -292,10 +375,29 @@ export function MarketPanel() {
 }
 
 /** A − and + pair round what it sets (how many, the price). */
-function Stepper({ label, less, more, onLess, onMore, children }: { label: string; less: boolean; more: boolean; onLess: () => void; onMore: () => void; children: ReactNode }) {
+function Stepper({
+  label,
+  note,
+  less,
+  more,
+  onLess,
+  onMore,
+  children,
+}: {
+  label: string
+  note?: ReactNode
+  less: boolean
+  more: boolean
+  onLess: () => void
+  onMore: () => void
+  children: ReactNode
+}) {
   return (
     <div className="market-step">
-      <span className="market-step-label">{label}</span>
+      <span className="market-step-label">
+        {label}
+        {note}
+      </span>
       <div className="market-step-set">
         <button className="btn soft round small" disabled={!less} onClick={onLess} aria-label={`${label}: less`}>
           <Minus weight="bold" />
@@ -309,69 +411,82 @@ function Stepper({ label, less, more, onLess, onMore, children }: { label: strin
   )
 }
 
-/** One place's card: an empty place takes a good from the silo or the barn (1 to SHOP.units of it); one with goods on
- *  it can be emptied (they go back); its price is set with − and + (it shows a unit's coins and a shopper's chance),
- *  at once, like a bed's gear. Cancel, then Fill (or Empty). Cancel and Fill go back to the computer when the card
- *  was opened there, and close it when it was opened at the shelf. */
+/** One place's card: everything about the place you stand at, and nothing to confirm — each tap does its thing at
+ *  once, as a bed's gear does. Its chips say how many are on the shelf (or that it ran out) and how many the stores
+ *  hold; a tap on a good makes the place sell it and stocks it in the same press (what was on it goes back); − and +
+ *  set the price, which says in words how it sells; Take back clears the place; Fill sets up every free place. Its
+ *  foot: Done, and Stock all — every place short of its own good, this one too. Done goes back to the computer when
+ *  the card was opened there, and closes it when it was opened at the shelf. */
 export function MarketPlacePanel({ place }: { place: number }) {
   useFarm((s) => s.rev)
   const openPanel = useHome((s) => s.openPanel)
   const close = useHome((s) => s.closePanel)
   const from = useHome((s) => (s.panel?.kind === 'market-place' ? s.panel.from : undefined))
   const shelf = farm.market.shelves[place]
-  const stock = SELLABLE.filter((id) => farm.inv[id] > 0)
-  const [pick, setPick] = useState<ProduceId | null>(() => (shelf?.good && farm.inv[shelf.good] > 0 ? shelf.good : (stock[0] ?? null)))
-  const [units, setUnits] = useState<number>(SHOP.units)
-  const [pct, setPct] = useState(() => snapPct(shelf?.pct ?? SHOP.pct.start))
   if (!shelf) return null
-  const held = shelf.units > 0
-  const good = held ? shelf.good : pick && farm.inv[pick] > 0 ? pick : (stock[0] ?? null)
-  const most = good ? Math.min(SHOP.units, farm.inv[good]) : 0
-  const n = Math.max(1, Math.min(units, most))
+  const good = shelf.good
+  const have = good ? farm.inv[good] : 0
+  const plate = plateOf(shelf, holdsNow(), have)
+  // what can go up: every good in the silo or the barn, and the place's own even when none is left
+  const stock = SELLABLE.filter((id) => farm.inv[id] > 0 || id === good)
+  const pct = snapPct(shelf.pct)
+  const want = good ? ordersWant(good) : 0
+  const short = stockShort()
+  const free = freePlan()
   // back to the computer when it was opened there; closed when it was opened at the shelf
   const back = () => (from ? openPanel({ kind: from }) : close())
   const price = (d: number) => {
-    const next = snapPct(pct + d * SHOP.pct.step)
-    setPct(next)
-    setPlacePrice(place, next)
+    setPlacePrice(place, pct + d * SHOP.pct.step)
     uiClick()
   }
-  const fill = () => {
-    if (!good || !fillPlace(place, good, n)) return
+  const shelved = () => {
     farmSound('shelf')
     playGesture('interact')
-    back()
-  }
-  const empty = () => {
-    if (emptyPlace(place)) uiClick()
   }
   return (
     <Shell
-      title={`Place ${place + 1}`}
+      title={good ? cap(produceById(good).plural) : PLATE_WORDS.free}
       art={good ? iconUrl(good) : art('convenience-store')}
-      foot={{ cancel: { label: 'Cancel', onPress: back }, action: held ? { label: 'Empty', onPress: empty } : { label: 'Fill', disabled: !good, onPress: fill } }}
+      className="market-place-card"
+      sub={
+        <>
+          <PlateChip plate={plate} />
+          {good && (
+            <span className="tag" title="In the silo or the barn">
+              {have} in store
+            </span>
+          )}
+          {good && want > 0 && <KeepTag pic={art('clipboard')} have={have} need={want} title={`The orders still want ${count(good, want)}`} />}
+        </>
+      }
+      foot={{
+        cancel: { label: 'Done', onPress: back },
+        action:
+          short.units > 0
+            ? {
+                label: `Stock all · ${short.units}`,
+                name: `Stock all: ${short.units} on ${short.places} ${short.places === 1 ? 'place' : 'places'}`,
+                onPress: () => {
+                  if (stockShelves()) shelved()
+                },
+              }
+            : { label: 'Nothing to stock', disabled: true, onPress: () => {} },
+      }}
       onClose={close}
     >
-      {held && good ? (
-        <div className="market-held">
-          <ItemPic id={good} count={shelf.units} />
-          <strong>{cap(produceById(good).plural)}</strong>
-          <span className="tag" title="On the shelf">
-            {shelf.units}/{SHOP.units}
-          </span>
-        </div>
-      ) : stock.length ? (
-        <div className="market-goods" role="group" aria-label="What to put up">
+      {stock.length ? (
+        <div className="market-goods" role="group" aria-label="What this place sells">
           {stock.map((id) => (
             <button
               key={id}
               className="market-good"
               aria-pressed={id === good}
               onClick={() => {
-                setPick(id)
-                uiClick()
+                if (id === good && plate.units >= plate.holds) return
+                setPlaceGood(place, id)
+                shelved()
               }}
-              aria-label={`${cap(produceById(id).plural)}: ${farm.inv[id]}`}
+              aria-label={`${cap(produceById(id).plural)}: ${farm.inv[id]} in store`}
               title={cap(produceById(id).plural)}
             >
               <ItemPic id={id} count={farm.inv[id]} />
@@ -381,18 +496,36 @@ export function MarketPlacePanel({ place }: { place: number }) {
       ) : (
         <p className="farm-empty">Nothing that sells in the silo or the barn.</p>
       )}
-      {!held && good && (
-        <Stepper label="How many" less={n > 1} more={n < most} onLess={() => setUnits(n - 1)} onMore={() => setUnits(n + 1)}>
-          <ItemPic id={good} count={n} />
-        </Stepper>
-      )}
-      <Stepper label="Price" less={pct > SHOP.pct.min} more={pct < SHOP.pct.max} onLess={() => price(-1)} onMore={() => price(1)}>
+      <Stepper label="Price" note={<SellsChip pct={pct} />} less={pct > SHOP.pct.min} more={pct < SHOP.pct.max} onLess={() => price(-1)} onMore={() => price(1)}>
         {good ? <Coins n={unitPrice(priceOf(good), pct)} /> : <span>{pct}%</span>}
-        <span className="market-chance" title="The chance a shopper takes one">
-          <img src={art('shopping-cart')} alt="" />
-          {percent(buyChance(pct))}
-        </span>
       </Stepper>
+      {(good || free.length > 0) && (
+        <div className="market-more">
+          {good && (
+            <button
+              className="btn soft small"
+              onClick={() => {
+                emptyPlace(place)
+                uiClick()
+              }}
+              title="Its units go back into the silo or the barn, and the place is free"
+            >
+              Take back
+            </button>
+          )}
+          {free.length > 0 && (
+            <button
+              className="btn soft small"
+              onClick={() => {
+                if (fillFree()) shelved()
+              }}
+              title="Each free place takes a good you can spare; what your orders want stays"
+            >
+              Fill {free.length} free {free.length === 1 ? 'place' : 'places'}
+            </button>
+          )}
+        </div>
+      )}
     </Shell>
   )
 }

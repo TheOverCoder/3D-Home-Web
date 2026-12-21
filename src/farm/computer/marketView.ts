@@ -259,14 +259,14 @@ export function marketView(f: MarketFarm, now: MarketNow): MarketView {
     const shelves: ShelfOffer[] = owned
       ? f.market.shelves.slice(0, open).flatMap((s, place) => {
           if (s.good !== id) return []
-          const chance = buyChance(s.pct)
+          const chance = buyChance(s.pct, f.ladders.fame)
           return [{ place, pct: s.pct, units: s.units, per: unitPrice(nowPrice, s.pct), chance, wait: shopWait(chance, every, group) }]
         })
       : []
     const curve: CurvePoint[] = []
     if (owned && !material)
       for (let pct = SHOP.pct.min; pct <= SHOP.pct.max; pct += SHOP.pct.step) {
-        const chance = buyChance(pct)
+        const chance = buyChance(pct, f.ladders.fame)
         curve.push({ pct, per: unitPrice(nowPrice, pct), chance, wait: shopWait(chance, every, group) })
       }
 
@@ -294,7 +294,7 @@ export function marketView(f: MarketFarm, now: MarketNow): MarketView {
           bonusXp: 0,
           gift: 0,
           gifts: 0,
-          wait: shopWait(buyChance(pct), every, group),
+          wait: shopWait(buyChance(pct, f.ladders.fame), every, group),
         })
       }
     }

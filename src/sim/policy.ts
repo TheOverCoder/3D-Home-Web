@@ -64,6 +64,8 @@ import {
   fillPlace,
   nextStoreLevel,
   placesNow,
+  holdsNow,
+  setPlacePrice,
   takeTill,
   tillReady,
   claimDaily,
@@ -83,6 +85,7 @@ import {
   harvestFits,
   inLine,
   isUnlocked,
+  ladderMaxed,
   ladderNextPrice,
   ladderOpen,
   machineCollectable,
@@ -166,6 +169,16 @@ let jamPlanned = false
 export function planJam(on: boolean) {
   jamPlanned = on
 }
+
+/** Whether the player saves for the shop's late upgrades as soon as each is open (`npm run sim` with SIM_SHOP=on):
+ *  deeper shelves, a name in town, the shop assistant, before anything else for sale. Off by default, as PACE was tuned:
+ *  the player who buys whatever is cheapest never comes to them before PACE's last level (they cost thousands). */
+let shopPlanned = false
+export function planShop(on: boolean) {
+  shopPlanned = on
+}
+/** The shop's late upgrades (LADDERS rows with a level). */
+const LATE_SHOP = SHOP_LADDERS.filter((id) => LADDERS[id].level)
 
 // ───────────────────────────── where things are ─────────────────────────────
 
@@ -391,7 +404,17 @@ function forSale(): Purchase[] {
 
 /** The cheapest thing for sale, once the coins run to it with a few left for seeds. */
 function purchase(): Purchase | null {
-  const cheapest = forSale().sort((a, b) => a.price - b.price)[0]
+  const sale = forSale()
+  // (SIM_SHOP=on) one of the shop's late upgrades open, and its first ladders all at their top (a shop of three places
+  // sells less than the manager bought): saved for, and nothing else bought meanwhile
+  const grown = SHOP_LADDERS.every((id) => LADDERS[id].level || ladderMaxed(id))
+  const late = shopPlanned && grown ? LATE_SHOP.filter((id) => ladderOpen(id)).sort((a, b) => ladderNextPrice(a) - ladderNextPrice(b))[0] : undefined
+  if (late) {
+    // bought at the shop's computer, a step from the till: its coins count, and are taken on the way
+    const p = sale.find((x) => x.what === LADDERS[late].name.toLowerCase())
+    return p && farm.coins + farm.market.till.coins - p.price >= RESERVE ? { ...p, buy: () => (takeTill(), p.buy()) } : null
+  }
+  const cheapest = sale.sort((a, b) => a.price - b.price)[0]
   return cheapest && farm.coins - cheapest.price >= RESERVE ? cheapest : null
 }
 
@@ -426,10 +449,10 @@ function stockShelves(): Move | null {
   if (!farm.market.owned) return null
   const open = placesNow()
   const shelves = farm.market.shelves.slice(0, open)
-  const bare = shelves.reduce((n, sh) => n + SHOP_ROW.units - sh.units, 0)
+  const bare = shelves.reduce((n, sh) => n + holdsNow() - sh.units, 0)
   const full = (['silo', 'barn'] as const).some((st) => room(st) <= 0 || waitingFor(st) > room(st))
-  if (!bare || (bare < SHELF_LEAST * open * SHOP_ROW.units && !full)) return null
-  const fillable = shelves.some((sh) => (sh.units === 0 ? SELLS.some((g) => spareOf(g) > 0) : sh.units < SHOP_ROW.units && sh.good !== null && spareOf(sh.good) > 0))
+  if (!bare || (bare < SHELF_LEAST * open * holdsNow() && !full)) return null
+  const fillable = shelves.some((sh) => (sh.units === 0 ? SELLS.some((g) => spareOf(g) > 0) : sh.units < holdsNow() && sh.good !== null && spareOf(sh.good) > 0))
   if (!fillable) return null
   return {
     what: 'stock the shelves',
@@ -437,12 +460,14 @@ function stockShelves(): Move | null {
     run: () => {
       for (let k = 0; k < open; k++) {
         const sh = farm.market.shelves[k]
-        if (sh.units > 0 && sh.good) fillPlace(k, sh.good, Math.min(SHOP_ROW.units - sh.units, spareOf(sh.good)))
+        // the fair price, and as much over it as the shop's name carries at the same chance (LADDERS.fame)
+        setPlacePrice(k, SHOP_ROW.pct.start + SHOP_ROW.fame * farm.ladders.fame)
+        if (sh.units > 0 && sh.good) fillPlace(k, sh.good, Math.min(holdsNow() - sh.units, spareOf(sh.good)))
         else {
           // the dearest good to spare (a place sells as many units whatever they are worth); a place sold out keeps
           // its good, and takes another while it holds none
           const g = SELLS.filter((x) => spareOf(x) > 0).sort((x, y) => produceById(y).price - produceById(x).price)[0]
-          if (g && spareOf(g) > 0) fillPlace(k, g, Math.min(SHOP_ROW.units, spareOf(g)))
+          if (g && spareOf(g) > 0) fillPlace(k, g, Math.min(holdsNow(), spareOf(g)))
         }
       }
     },

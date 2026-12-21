@@ -4,7 +4,7 @@ paths:
   - "src/data/{buildings,lot,lotPlan,estate}.test.ts"
   - "src/scene/WalkIn.tsx"
   - "src/models/{buildings,market,dealer,estate,park,slidingDoor,car}.ts"
-  - "src/farm/{Market,Park,Dealer,Estate}.tsx"
+  - "src/farm/{Market,MarketPlates,Park,Dealer,Estate}.tsx"
   - "src/farm/{park,parkFill,carPaints,market}.ts"
   - "src/farm/car/**/*"
   - "src/farm/state/car.ts"

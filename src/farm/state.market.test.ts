@@ -381,7 +381,8 @@ describe("the shop's late upgrades", () => {
         tick(0.25)
         const c = clerkNow()!
         expect(c.x > HALL.x0 + 0.2 && c.x < HALL.x1 - 0.2 && c.z > HALL.z0 + 0.2 && c.z < HALL.z1 - 0.2, `place ${k}: in the hall`).toBe(true)
-        for (const g of GONDOLAS) expect(c.x > g.x0 - 0.25 && c.x < g.x1 + 0.25 && c.z > g.z0 - 0.25 && c.z < g.z1 + 0.25, `place ${k}: clear of the shelves at ${c.x.toFixed(2)}, ${c.z.toFixed(2)}`).toBe(false)
+        for (const g of GONDOLAS)
+          expect(c.x > g.x0 - 0.25 && c.x < g.x1 + 0.25 && c.z > g.z0 - 0.25 && c.z < g.z1 + 0.25, `place ${k}: clear of the shelves at ${c.x.toFixed(2)}, ${c.z.toFixed(2)}`).toBe(false)
         if (c.pose === 'browse' && !c.walking) {
           reached = true
           expect(Math.hypot(c.x - BAYS[k].x, c.z - BAYS[k].z), `place ${k}: at it`).toBeLessThan(0.7)

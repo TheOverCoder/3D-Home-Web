@@ -130,11 +130,11 @@ const giftImage = () => artImage('wrapped-gift')
 // the guests: the tractor's driver, the market's manager, its shoppers, the contractor and the estate agent
 const asked = Math.floor(Number(debugFlag('people')))
 /** Places in the crowd kept for guests (crowdGuests): the tractor's driver, the contractor, the estate agent, the car
- *  dealer's seller, and the
+ *  dealer's seller, the shop assistant, and the
  *  market's shoppers (up to MOST_SHOPPERS in src/farm/state.ts: as many as the top of its ladders keeps about at once,
  *  so a visit never waits for room; the manager, there only before the shop is yours, walks out in one of their
  *  places). */
-export const GUEST_SLOTS = 18
+export const GUEST_SLOTS = 19
 const BUYERS = asked > 0 ? asked : 32
 const MAX_PEOPLE = BUYERS + GUEST_SLOTS
 

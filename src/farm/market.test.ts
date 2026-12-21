@@ -290,7 +290,7 @@ describe("the shop's late upgrades", () => {
 
   it('each opens at a level well after the shop, and costs thousands: a good while of the shop’s income', () => {
     for (const id of ['depth', 'fame', 'clerk'] as const) {
-      expect(LADDERS[id].level, id).toBeGreaterThanOrEqual(24)
+      expect(LADDERS[id].level, id).toBeGreaterThanOrEqual(22)
       expect(ladderPrice(id, 0), id).toBeGreaterThanOrEqual(MANAGER.shopPrice)
       expect(ladderPrice(id, LADDERS[id].levels - 1), id).toBeGreaterThan(ladderPrice(id, 0))
     }
@@ -375,8 +375,16 @@ describe('the saved market read back', () => {
 
   it('deeper shelves keep what they hold; the assistant’s wait is no longer than his round, and none while he is not hired', () => {
     const full = owned([shelf('egg', 6), shelf('egg', 9)])
-    expect(sanitizeMarket(full, NONE).shelves.slice(0, 2).map((s) => s.units)).toEqual([3, 3])
-    expect(sanitizeMarket(full, { ...NONE, depth: 3 }).shelves.slice(0, 2).map((s) => s.units)).toEqual([6, 6])
+    expect(
+      sanitizeMarket(full, NONE)
+        .shelves.slice(0, 2)
+        .map((s) => s.units),
+    ).toEqual([3, 3])
+    expect(
+      sanitizeMarket(full, { ...NONE, depth: 3 })
+        .shelves.slice(0, 2)
+        .map((s) => s.units),
+    ).toEqual([6, 6])
     expect(sanitizeMarket(owned([], { clerkIn: 500 }), NONE).clerkIn).toBe(0)
     expect(sanitizeMarket(owned([], { clerkIn: 500 }), { ...NONE, clerk: 2 }).clerkIn).toBe(80)
     expect(sanitizeMarket(owned([], { clerkIn: 33.7 }), { ...NONE, clerk: 1 }).clerkIn).toBe(33)

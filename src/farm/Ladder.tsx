@@ -8,7 +8,8 @@ import { ArrowRight, Check, Crown } from '../ui/glyphs'
 import { LADDERS, TOOLS, type LadderId } from './data'
 import { ladderPrice } from './market'
 import { buyWithFilm } from '../film/films'
-import { farm, ladderLevel, ladderMaxed, ladderOpen, useFarm } from './state'
+import { LockTag, opensWords } from '../ui/LockTag'
+import { farm, ladderLevel, ladderMaxed, ladderOpen, levelOpen, useFarm } from './state'
 
 // Upgrade ladders (LADDERS in ./data; buyLadder in ./state): one row (its name, what it is now → after the next step,
 // its price on the button) and one card that asks before a step is bought, for every ladder — as the office shows its
@@ -20,6 +21,9 @@ const LADDER_ART: Partial<Record<LadderId, ArtId>> = {
   places: 'package',
   group: 'shopping-cart',
   pace: 'person-running',
+  depth: 'shopping-bags',
+  fame: 'glowing-star',
+  clerk: 'man-office-worker',
   stock: 'building-construction',
   discount: 'coin',
   'machine-remote': 'gear',
@@ -61,6 +65,23 @@ export function LadderRow({ id }: { id: LadderId }) {
   const k = ladderLevel(id)
   const max = ladderMaxed(id)
   const price = ladderPrice(id, k)
+  // one of the shop's late upgrades before its level: its row shows the level it opens at where its price would be
+  const lock = def.level && !levelOpen(def.level) ? def.level : null
+  if (lock !== null)
+    return (
+      <div className="farm-shop-item ladder-row locked" aria-label={`${def.name}: ${opensWords(lock)}`}>
+        <img className="art" src={art(ladderArt(id))} alt="" />
+        <div className="farm-shop-text">
+          <strong>{def.name}</strong>
+          <div className="farm-shop-tags">
+            <span className="tag">
+              <b>{def.say(k + 1)}</b>
+            </span>
+          </div>
+        </div>
+        <LockTag level={lock} />
+      </div>
+    )
   return (
     <div className={`farm-shop-item ladder-row${max ? ' owned' : ''}`}>
       <img className="art" src={art(ladderArt(id))} alt="" />

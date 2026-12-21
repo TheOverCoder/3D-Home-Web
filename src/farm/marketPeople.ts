@@ -1,8 +1,9 @@
-// The market's people: the manager behind his desk (until the shop is yours: then he walks out), the shoppers (in at
+// The market's people: the manager behind his desk (until the shop is yours: then he walks out), the shop assistant
+// you hire after (at his post by the shelves, and off to the place he fills), the shoppers (in at
 // the door, browsing the shelves, paying at the counter, out again), the contractor at his cabin's window, and the
 // estate agent at his desk in the office beside the market (he sits; he looks up at you when you come in). Where each
 // is, which way they face, whether they walk and in which pose comes from their movement scripts (src/farm/script.ts,
-// through shoppersNow, managerNow, contractorNow and estateAgentNow in src/farm/state.ts); here they are only drawn:
+// through shoppersNow, managerNow, clerkNow, contractorNow and estateAgentNow in src/farm/state.ts); here they are only drawn:
 // each on a rig of their own (src/models/person.ts), posed, and copied into the buyers' crowd (crowdGuests in
 // src/farm/Visitors.tsx), so a person costs no draw of their own.
 
@@ -12,7 +13,7 @@ import type { Parts } from '../lib/sculpt'
 import { SEAT_Y } from '../data/estate'
 import { playerState } from '../lib/playerState'
 import { PersonRig, SITTING, type PersonLook } from '../models/person'
-import { contractorNow, estateAgentNow, managerNow, sellerNow, shoppersNow, type Walking } from './state'
+import { clerkNow, contractorNow, estateAgentNow, managerNow, sellerNow, shoppersNow, type Walking } from './state'
 import { crowdGuests } from './Visitors'
 
 interface Body {
@@ -120,6 +121,8 @@ export function useMarketPeople() {
       if (agent) draw('agent', agent, parts, t, dt, 3)
       const seller = sellerNow()
       if (seller) draw('seller', seller, parts, t, dt, 4)
+      const clerk = clerkNow()
+      if (clerk) draw('clerk', clerk, parts, t, dt, 5)
       for (const [key, b] of bodies) if (b.seen !== frame) bodies.delete(key)
     }
     crowdGuests.add(guest)
