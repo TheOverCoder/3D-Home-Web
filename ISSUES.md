@@ -297,6 +297,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 21.12, the night of 20.12 (`46-drive`, the race, passed on its retry): the spec read where you are one frame
+  before your place followed the car's onto the grid (13 m apart); `onGrid` waits for it now. Nothing in play.
 - 16.12, with the new lights: several lights near each other bleached what glows (a flame, a bulb, a lantern's paper)
   and the stones of a fire white; a glowing part takes almost none of the light that falls on it now, and a fire's
   light stands off its stones. A lantern's light and pool are under its glass, not under its crook's foot.

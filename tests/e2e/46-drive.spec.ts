@@ -41,10 +41,22 @@ const driving = (page: Page) =>
   })
 /** The panel open now, by its kind. */
 const panelIs = (page: Page, kind: string, timeout = 60_000) => page.waitForFunction((kind) => (window as any).__home.useHome.getState().panel?.kind === kind, kind, { timeout, polling: 100 })
-/** On the track, on the grid on its wheels, the card of the drive open. */
+/** On the track, on the grid on its wheels, you where the car is (the frame after the car stands there: your place
+ *  follows the seat's in the player's own frame — a night's run read it a frame early, 13 m away), the card of the
+ *  drive open. */
 async function onGrid(page: Page) {
   await settled(page, 'track')
   await page.waitForFunction(() => (window as any).__home.drive?.state().grounded === 4, null, { timeout: 60_000 })
+  await page.waitForFunction(
+    () => {
+      const h = (window as any).__home
+      const car = h.drive.state().pose
+      const you = h.playerState.position
+      return Math.hypot(you.x - car.x, you.z - car.z) < 0.3
+    },
+    null,
+    { timeout: 60_000 },
+  )
   await panelIs(page, 'drive')
 }
 /** Start on the card, the scripted driver's hands on the wheel, until the count is over. */
