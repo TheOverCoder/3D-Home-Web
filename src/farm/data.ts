@@ -1029,10 +1029,16 @@ export const MAKE_ROOM = { pct: 10 } as const
  *  `chance.atMin` at the lowest price to `chance.atMax` at the highest (src/farm/market.ts, buyChance). A visit comes
  *  every `every` seconds, `faster` sooner for every step of the `pace` ladder (it waits while the shelves are empty);
  *  a shopper browses `browse` s and pays `pay` s; one in `cafe.every` who has paid sits `cafe.seconds` s in the café
- *  (life only: the till is the same). The till goes on the compass once it holds `readyAt` coins. */
+ *  (life only: the till is the same). The till goes on the compass once it holds `readyAt` coins. The shop's three
+ *  late upgrades (LADDERS: `depth`, `fame`, `clerk`): a place holds `deeper` more for every step of `depth`; a step of
+ *  `fame` lets a price stand `fame` points higher for the same chance; the shop assistant fills one place that ran
+ *  short every `clerk.every` seconds, `clerk.faster` sooner for every step after the first. */
 export const SHOP = {
   places: 3,
   units: 3,
+  deeper: 1,
+  fame: 10,
+  clerk: { every: 120, faster: 40 },
   pct: { min: 90, max: 300, step: 10, start: 100 },
   chance: { atMin: 0.9, atMax: 0.04 },
   every: 150,
@@ -1140,7 +1146,7 @@ export const REMOTE_PRICE = 10_000
 export type ToolLadderId = `${ToolKind}-${ToolPart}`
 /** The garage's: the tractor you drive (TRACTOR_DRIVE). */
 export type GarageLadderId = 'tractor-speed' | 'tractor-strength'
-export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId
+export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'depth' | 'fame' | 'clerk' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId
 export interface Ladder {
   name: string
   blurb: string
@@ -1160,6 +1166,8 @@ export interface Ladder {
   tool?: { kind: ToolKind; part: ToolPart }
   /** the premium look (the remotes) */
   premium?: true
+  /** the farm's level it opens at (the shop's late upgrades: until then its row shows the level, and nothing is bought) */
+  level?: number
 }
 
 /** What a thing bought once says: yours, or not yet. */
@@ -1240,6 +1248,33 @@ export const LADDERS: Record<LadderId, Ladder> = {
   // takes more knocks before the load is lost)
   'tractor-speed': { name: 'A stronger engine', blurb: 'The tractor drives faster.', levels: 4, price: [300, 250], say: (k) => `${Math.round(tractorTop(k) * 3.6)} km/h`, at: 'garage' },
   'tractor-strength': { name: 'A tougher frame', blurb: 'The load holds through one more knock.', levels: 3, price: [250, 200], say: (k) => `${tractorKnocks(k)} knocks`, at: 'garage' },
+  // the shop's late upgrades: each changes how the shop is run, opens at a level well after the shop is yours, and costs
+  // a good while of the shop's income (`npm run sim`: a good player's farm earns about 110 coins a minute at level 22
+  // and 150 at level 30)
+  depth: {
+    name: 'Deeper shelves',
+    blurb: 'Every place holds one more of its good: fuller shelves, fewer trips.',
+    levels: 3,
+    price: [2500, 1500],
+    say: (k) => `${SHOP.units + SHOP.deeper * k} a place`,
+    level: 22,
+  },
+  fame: {
+    name: 'A name in town',
+    blurb: 'Shoppers pay more gladly: a price ten points higher sells as it did before.',
+    levels: 4,
+    price: [3000, 2000],
+    say: (k) => (k ? `+${SHOP.fame * k} on a price` : 'Fair prices sell'),
+    level: 25,
+  },
+  clerk: {
+    name: 'A shop assistant',
+    blurb: 'Fills the places that ran short from your stores, and leaves what your orders want.',
+    levels: 3,
+    price: [8000, 6000],
+    say: (k) => (k ? `A place every ${SHOP.clerk.every - SHOP.clerk.faster * (k - 1)} s` : 'Not hired'),
+    level: 28,
+  },
 }
 /** The garage's ladders, in its panel's order. */
 export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']

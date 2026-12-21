@@ -425,6 +425,16 @@ describe('the tag on the thing looked at (findTag)', () => {
     expect(findTag(at(3, 12.6), view(3, 12.6, SOUTH))).toBeNull()
   })
 
+  it('of two things back to back, the tag of the one you stand in front of — never the one behind it, however well it is aimed at', () => {
+    // two places of a shelf island, seen from the north: the far one's aim point is the better centred
+    let side: 'north' | 'south' = 'north'
+    put('near face', 0, 0.6, { radius: 2, front: () => side === 'north', tag: price('Near', 1) })
+    put('far face', 0, 1.0, { radius: 2, front: () => side === 'south', tag: price('Far', 2) })
+    expect(findTag(at(0, 0), view(0, 0, SOUTH))?.id).toBe('near face')
+    side = 'south'
+    expect(findTag(at(0, 0), view(0, 0, SOUTH))?.id).toBe('far face')
+  })
+
   it('a thing switched off with no tag is passed over; third person takes the nearest within reach', () => {
     put('off', 0, 0.2, { enabled: () => false })
     put('gear', 0.5, 0, { tag: () => ({ kind: 'gear', label: 'What this bed grows', at: at(0, 0), open: () => {} }) })

@@ -3,16 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { LADDERS, LADDER_IDS, MANAGER, PRODUCE, SELLABLE, SHOP, produceById, type LadderId, type ProduceId } from './data'
 import {
   MAX_PLACES,
+  SELLING,
   SHOP_LADDERS,
   buyChance,
   clampLevels,
+  clerkEvery,
+  clerkPlace,
   freshMarket,
   ladderPrice,
   managerPay,
   managerPct,
+  placeHolds,
   placesOpen,
   rollShopper,
   sanitizeMarket,
+  sellingAt,
   shopperEvery,
   shoppersAtOnce,
   snapPct,
@@ -107,8 +112,10 @@ describe('the ladders', () => {
   })
 
   it('a shop not yours has none of its own ladders; the manager and the contractor keep theirs', () => {
-    expect(SHOP_LADDERS).toEqual(['places', 'group', 'pace'])
-    expect(clampLevels(TOP, false)).toEqual({ ...TOP, places: 0, group: 0, pace: 0 })
+    expect(SHOP_LADDERS).toEqual(['places', 'group', 'pace', 'depth', 'fame', 'clerk'])
+    expect(clampLevels(TOP, false)).toEqual({ ...TOP, places: 0, group: 0, pace: 0, depth: 0, fame: 0, clerk: 0 })
+    // a save from before the shop's late upgrades reads them as not bought
+    expect(clampLevels({ places: 5, group: 2 }, true)).toMatchObject({ places: 5, group: 2, depth: 0, fame: 0, clerk: 0 })
     expect(clampLevels(TOP, true)).toEqual(TOP)
     expect(clampLevels(TOP)).toEqual(TOP)
   })
@@ -214,12 +221,88 @@ describe('a shopper', () => {
   })
 })
 
+describe("the shop's late upgrades", () => {
+  it('deeper shelves: a place holds one more a step, six at the top', () => {
+    expect(placeHolds(0)).toBe(SHOP.units)
+    expect([1, 2, 3].map(placeHolds)).toEqual([4, 5, 6])
+    expect(LADDERS.depth.say(0)).toBe('3 a place')
+    expect(LADDERS.depth.say(LADDERS.depth.levels)).toBe('6 a place')
+  })
+
+  it('a name in town: each step a price ten points higher sells as it did; never better than the lowest price', () => {
+    for (let fame = 0; fame <= LADDERS.fame.levels; fame++) {
+      for (let p = SHOP.pct.min; p + SHOP.fame * fame <= SHOP.pct.max; p += SHOP.pct.step) expect(buyChance(p + SHOP.fame * fame, fame), `${p}% + ${fame}`).toBeCloseTo(buyChance(p), 12)
+      expect(buyChance(SHOP.pct.min, fame)).toBe(SHOP.chance.atMin)
+      // a step never hurts, and helps wherever the chance was not already the best
+      if (fame) for (let p = SHOP.pct.min + SHOP.pct.step * fame; p <= SHOP.pct.max; p += SHOP.pct.step) expect(buyChance(p, fame)).toBeGreaterThan(buyChance(p, fame - 1))
+    }
+    expect(buyChance(150)).toBeCloseTo(0.37, 2)
+    expect(buyChance(150, LADDERS.fame.levels)).toBeCloseTo(buyChance(110), 12)
+    expect(LADDERS.fame.say(0)).toBe('Fair prices sell')
+    expect(LADDERS.fame.say(2)).toBe('+20 on a price')
+  })
+
+  it('a shopper rolls each unit at the chance the name gives', () => {
+    const shelves = [shelf('tomato', 3, 150)]
+    // a roll between the two chances: no sale without the name, a sale of all three with it
+    const roll = (buyChance(150) + buyChance(150, 4)) / 2
+    expect(rollShopper(shelves, 1, () => roll).units).toBe(0)
+    expect(rollShopper(shelves, 1, () => roll, 4).units).toBe(3)
+  })
+
+  it('a price in words: fast, well, slowly, rarely — by the chance a shopper takes a unit', () => {
+    expect(sellingAt(buyChance(SHOP.pct.min))).toBe('fast')
+    expect(sellingAt(buyChance(SHOP.pct.start))).toBe('fast')
+    expect(sellingAt(buyChance(150))).toBe('well')
+    expect(sellingAt(buyChance(200))).toBe('slowly')
+    expect(sellingAt(buyChance(SHOP.pct.max))).toBe('rarely')
+    // the words fall as the price climbs, never back
+    const order = Object.keys(SELLING)
+    let last = 0
+    for (let p = SHOP.pct.min; p <= SHOP.pct.max; p += SHOP.pct.step) {
+      const k = order.indexOf(sellingAt(buyChance(p)))
+      expect(k, `${p}%`).toBeGreaterThanOrEqual(last)
+      last = k
+    }
+    for (const row of Object.values(SELLING)) expect(row.words).toMatch(/^(Sells|Rarely) /)
+  })
+
+  it('the shop assistant: not hired he has no round; hired, a place every two minutes, then quicker', () => {
+    expect(clerkEvery(0)).toBe(0)
+    expect([1, 2, 3].map(clerkEvery)).toEqual([120, 80, 40])
+    expect(LADDERS.clerk.say(0)).toBe('Not hired')
+    expect(LADDERS.clerk.say(3)).toBe('A place every 40 s')
+  })
+
+  it('he fills the emptiest open place whose good is set and to spare: a sold-out one first, of two alike the first', () => {
+    const shelves = [shelf('egg', 3), shelf('milk', 1), shelf('lettuce', 0), shelf(null, 0), shelf('carrot', 0), shelf('corn', 0)]
+    const spare = (have: Partial<Record<ProduceId, number>>) => (g: ProduceId) => have[g] ?? 0
+    expect(clerkPlace(shelves, 5, 3, spare({ egg: 9, milk: 9, lettuce: 9, carrot: 9 }))).toBe(2)
+    // nothing of the lettuce to spare: the next sold-out place
+    expect(clerkPlace(shelves, 5, 3, spare({ egg: 9, milk: 9, carrot: 9 }))).toBe(4)
+    expect(clerkPlace(shelves, 5, 3, spare({ egg: 9, milk: 9 }))).toBe(1)
+    // a full place, a place never set and a closed one (corn's, past the five open) are not his
+    expect(clerkPlace(shelves, 5, 3, spare({ egg: 9, corn: 9 }))).toBeNull()
+    // deeper shelves: a place full at three is short again
+    expect(clerkPlace(shelves, 5, 4, spare({ egg: 9 }))).toBe(0)
+    expect(clerkPlace([], 5, 3, spare({ egg: 9 }))).toBeNull()
+  })
+
+  it('each opens at a level well after the shop, and costs thousands: a good while of the shop’s income', () => {
+    for (const id of ['depth', 'fame', 'clerk'] as const) {
+      expect(LADDERS[id].level, id).toBeGreaterThanOrEqual(22)
+      expect(ladderPrice(id, 0), id).toBeGreaterThanOrEqual(MANAGER.shopPrice)
+      expect(ladderPrice(id, LADDERS[id].levels - 1), id).toBeGreaterThan(ladderPrice(id, 0))
+    }
+  })
+})
+
 describe('the saved market read back', () => {
   const owned = (shelves: unknown[], rest: object = {}) => ({ owned: true, shelves, till: { coins: 40, goods: 9 }, nextIn: 20, ...rest })
 
   it('a new market: not yours, sixteen empty places, an empty till, a whole wait to the first visit', () => {
     const m = freshMarket()
-    expect(m).toEqual({ owned: false, shelves: Array.from({ length: 16 }, () => shelf(null, 0)), till: { coins: 0, goods: 0 }, nextIn: SHOP.every })
+    expect(m).toEqual({ owned: false, shelves: Array.from({ length: 16 }, () => shelf(null, 0)), till: { coins: 0, goods: 0 }, nextIn: SHOP.every, clerkIn: 0 })
     expect(problems(m, NONE)).toEqual([])
     expect(sanitizeMarket(m, NONE)).toEqual(m)
   })
@@ -288,6 +371,26 @@ describe('the saved market read back', () => {
     expect(sanitizeMarket(owned([], { till: { coins: -5, goods: 'many' } }), NONE).till).toEqual({ coins: 0, goods: 0 })
     expect(sanitizeMarket(owned([], { till: { coins: 1e300, goods: 3.5 } }), NONE).till).toEqual({ coins: Number.MAX_SAFE_INTEGER, goods: 3 })
     expect(sanitizeMarket(owned([], { till: 'full' }), NONE).till).toEqual({ coins: 0, goods: 0 })
+  })
+
+  it('deeper shelves keep what they hold; the assistant’s wait is no longer than his round, and none while he is not hired', () => {
+    const full = owned([shelf('egg', 6), shelf('egg', 9)])
+    expect(
+      sanitizeMarket(full, NONE)
+        .shelves.slice(0, 2)
+        .map((s) => s.units),
+    ).toEqual([3, 3])
+    expect(
+      sanitizeMarket(full, { ...NONE, depth: 3 })
+        .shelves.slice(0, 2)
+        .map((s) => s.units),
+    ).toEqual([6, 6])
+    expect(sanitizeMarket(owned([], { clerkIn: 500 }), NONE).clerkIn).toBe(0)
+    expect(sanitizeMarket(owned([], { clerkIn: 500 }), { ...NONE, clerk: 2 }).clerkIn).toBe(80)
+    expect(sanitizeMarket(owned([], { clerkIn: 33.7 }), { ...NONE, clerk: 1 }).clerkIn).toBe(33)
+    // a save from before him
+    expect(sanitizeMarket(owned([]), { ...NONE, clerk: 1 }).clerkIn).toBe(0)
+    expect(sanitizeMarket({ owned: false, clerkIn: 50 }, { ...NONE, clerk: 1 }).clerkIn).toBe(0)
   })
 
   it('too many shelves, or shelves that are not shelves, read back as sixteen places', () => {

@@ -62,7 +62,7 @@ const DEBTS: Record<string, Partial<Record<Check, number>>> = {
   daily: { words: 1 },
   goals: { words: 1, goodpic: 1 },
   level: { words: 3, goodpic: 1 },
-  'market-place': { goodpic: 2 },
+  'market-place': { goodpic: 1 },
   contractor: { goodpic: 6 },
   machine: { words: 1 },
   tool: { words: 9, goodpic: 1 },

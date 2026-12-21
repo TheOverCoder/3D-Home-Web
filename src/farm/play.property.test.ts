@@ -112,6 +112,9 @@ const MOVES: Move[] = [
   move('fillPlace', fc.tuple(index, good, fc.integer({ min: -1, max: 5 })), (k, g, n) => S.fillPlace(k, g, n)),
   move('restockPlaces', fc.tuple(fc.array(index, { maxLength: 4 })), (ks) => S.restockPlaces(ks)),
   move('emptyPlace', fc.tuple(index), (k) => S.emptyPlace(k)),
+  move('setPlaceGood', fc.tuple(index, good), (k, g) => S.setPlaceGood(k, g)),
+  move('stockShelves', none, () => S.stockShelves()),
+  move('fillFree', none, () => S.fillFree()),
   move('setPlacePrice', fc.tuple(index, fc.integer({ min: -50, max: 250 })), (k, pct) => S.setPlacePrice(k, pct)),
   move('takeTill', none, () => S.takeTill()),
   // the contractor, the estate office, the car
@@ -195,7 +198,8 @@ const NOT_MOVES = {
     dailyDue dayNow dayIsFrozen eventsNow dayFactor luckyPool newsBadge decorOwned decorPrice decorForSale inItsSeason shopView freeDecorSpot
     plantOf freeSpotFor ladderLevel ladderMaxed ladderNextPrice orderShares shelfSales xpEventCount xpNow giftsWaiting machineStage machineRecipe
     machineSecondsLeft machineProgress machineLevelOf machineDone machineToDo machinePoint canAddJob machineCollectable machineTakes slotPrice machineProblem
-    machineShopView machineView managerPays marketForSale ladderOpen placesNow shelvesEmpty tillReady shoppersNow managerNow neighboursQuiet
+    machineShopView machineView managerPays marketForSale ladderOpen placesNow holdsNow freePlaces stockShort spareOf freePlan wanted shelvesEmpty
+    tillReady shoppersNow managerNow clerkNow neighboursQuiet
     neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canFill officeLevel
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned
     woolliness waitingFor readyOnFarm seasonDay seasonNow seasonPlaying seasonNews seasonArrival weatherNow seasonOn seasonRoadOn roadNow

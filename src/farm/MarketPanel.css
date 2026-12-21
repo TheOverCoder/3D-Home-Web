@@ -45,6 +45,18 @@
 .market-place-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .tag.market-price { flex: none; padding: 0.25rem 0.75rem 0.25rem 0.5rem; background: var(--sun); color: var(--ink); font-size: 0.9375rem; }
 
+/* how a price sells, in a word: green while it sells fast or well, amber slowly, red rarely */
+.tag.market-sells.fast, .tag.market-sells.well { background: color-mix(in srgb, var(--leaf) 16%, var(--paper)); color: var(--leaf-lip); }
+.tag.market-sells.slowly { color: var(--amber-ink); }
+.tag.market-sells.rarely { color: var(--berry-lip); }
+/* the presses that run the shelves: Stock all, and Fill the free places beside it */
+.market-run { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.market-run .primary { flex: 1; min-width: 0; margin: 0; }
+.market-run .btn { flex: none; }
+/* under a place's price: Take back, Fill the free places */
+.market-more { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
+.market-more .btn { flex: 1 1 auto; }
+
 /* one place's card: the goods there are to put up (the one chosen ringed in sun-yellow), then how many and the price */
 .market-goods { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .market-good { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; padding: 0; border: 0; border-radius: 1rem; background: var(--paper-2); box-shadow: 0 0.1875rem 0 var(--paper-3); transition: transform var(--t-quick), box-shadow var(--t-quick), background var(--t-fast); }
@@ -55,10 +67,10 @@
 .market-held .item-pic .art { width: 3.25rem; height: 3.25rem; }
 .market-held strong { font: 600 1.0625rem/1.15 var(--font-display); }
 .market-step { display: flex; align-items: center; justify-content: space-between; gap: 0.625rem; margin-top: 0.625rem; padding: 0.375rem 0.5rem 0.375rem 0.875rem; border-radius: var(--r-card); background: var(--paper-2); }
-.market-step-label { font: 600 1rem/1.2 var(--font-display); color: var(--ink-2); }
+.market-step-label { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; font: 600 1rem/1.2 var(--font-display); color: var(--ink-2); }
 .market-step-set { display: flex; align-items: center; gap: 0.5rem; }
 .market-step-set .btn.round { font: 700 1.625rem/1 var(--font-display); }
-.market-step-value { display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem; min-width: 7rem; font: 800 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.market-step-value { display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem; min-width: 4.5rem; font: 800 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .market-step-value .item-pic .art { width: 2.5rem; height: 2.5rem; }
 .market-chance { display: inline-flex; align-items: center; gap: 0.1875rem; color: var(--ink-2); }
 .market-chance img { width: 1.375rem; height: 1.375rem; }

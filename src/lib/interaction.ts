@@ -68,6 +68,10 @@ export interface InteractableDef {
   /** for a status: what is still missing, shown as pictures with how many (the oven's ingredients for a cake, what
    *  the line at the gate wants) */
   needs?: () => { item: string; count: number }[] | null
+  /** a thing with a front and a back that stands back to back with another (a place on a shelf island): whether you
+   *  stand in front of it. From behind it is not the thing you look at, so its tag never takes the place of the tag of
+   *  the one you face (the action button asks `enabled`, which says the same). */
+  front?: () => boolean
   /** what it carries on it, apart from the action button, while you look at it (src/ui/ThingTag.tsx): a gear for what
    *  can be set about it, a price tag for what it costs to build or buy; null when there is none right now */
   tag?: () => Tag | null
@@ -311,7 +315,8 @@ export function findStatus(from: Point3, view?: ViewRay): Nearby | null {
  * The tag on the thing you look at — its gear, or its price tag — or null when that thing carries none. The thing
  * you look at is found as the action button finds it: within its reach and inside the narrow cone round the view,
  * the most centred (third person: the nearest within reach, in the room you are in). Something that offers nothing
- * right now still counts when it carries a tag (a plot to build has no action, only its price tag).
+ * right now still counts when it carries a tag (a plot to build has no action, only its price tag); a thing seen from
+ * behind (`front`) never does.
  */
 export function findTag(from: Point3, view?: ViewRay): { id: string; tag: Tag } | null {
   let best: InteractableDef | null = null
@@ -319,6 +324,7 @@ export function findTag(from: Point3, view?: ViewRay): { id: string; tag: Tag } 
   const here = spaceHere(from.x, from.z)
   for (const def of registry.values()) {
     if (!def.tag && def.enabled && !def.enabled()) continue
+    if (def.front && !def.front()) continue
     if (!aimable(def, here, view)) continue
     const d = reachOf(def, from)
     if (d > def.radius) continue
@@ -443,6 +449,7 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
   const hasIcon = def.icon !== undefined
   const hasReady = def.ready !== undefined
   const hasTag = def.tag !== undefined
+  const hasFront = def.front !== undefined
   const spaces = def.spaces?.join(',')
   useEffect(() => {
     const entry: InteractableDef = {
@@ -466,10 +473,11 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
       ready: hasReady ? () => latest.current.ready?.() ?? null : undefined,
       needs: () => latest.current.needs?.() ?? null,
       tag: hasTag ? () => latest.current.tag?.() ?? null : undefined,
+      front: hasFront ? () => latest.current.front?.() ?? true : undefined,
       same: () => latest.current.same?.(),
       spaces: spaces ? spaces.split(',') : undefined,
       run: () => latest.current.run(),
     }
     return registerInteractable(entry)
-  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasTag, spaces])
+  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasTag, hasFront, spaces])
 }

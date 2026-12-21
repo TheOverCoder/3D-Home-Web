@@ -6,7 +6,7 @@
 // spots, the pay spot and the line behind it, the manager's place, the contractor's window, and the lane's ends; and
 // from the estate office's (src/data/estate.ts): its door, the way round the agent's desk, his chair.
 
-import { BROWSE_SPOTS, CABIN, CAFE_SEATS, CAFE_TABLES, CONTRACTOR_SPOT, COUNTERS, CROSS_Z, INNER_DOOR, MANAGER_SPOT, MARKET_PATH, PAY_SPOTS, PAY_STEP, DESK } from '../data/market'
+import { BAYS, BROWSE_SPOTS, CABIN, CLERK_POST, CAFE_SEATS, CAFE_TABLES, CONTRACTOR_SPOT, COUNTERS, CROSS_Z, INNER_DOOR, MANAGER_SPOT, MARKET_PATH, PAY_SPOTS, PAY_STEP, DESK } from '../data/market'
 import { AGENT_SEAT, ESTATE_DESK, ESTATE_PATH } from '../data/estate'
 import { dampAngle } from '../lib/damp'
 import { LANE_ENDS, SHOP, WALK_Z } from './data'
@@ -174,6 +174,29 @@ export function shopperOut(spot: number, paid: boolean, side: 0 | 1, till = 0, s
   const back = seat === null ? [] : toSeat(seat).slice(0, -1).reverse()
   const inside: Step[] = seat !== null ? [...back, to(MIDDLE)] : paid ? [to(byCounter(till)), to(MIDDLE)] : [to(aisleTop(s)), to(MIDDLE)]
   return [...inside, to(INSIDE), to(OUTSIDE), to(LANE), to(laneEnd(side))]
+}
+
+/** How far in front of a place's face the shop assistant stands to fill it, and how long he is at it. */
+const CLERK_REACH = 0.6
+const CLERK_FILLS = 3
+/** The shop assistant's round to place `k` from where he is (`from`: his post, or wherever a round before left him):
+ *  along the corridor by the south wall to the place's aisle, up it to the place, a moment there with his hands on the
+ *  shelf, and back to his post the same way. */
+export function clerkRound(k: number, from: Point): Step[] {
+  const b = BAYS[k]
+  const front: Point = { x: b.x + Math.sin(b.heading) * CLERK_REACH, z: b.z + Math.cos(b.heading) * CLERK_REACH }
+  const corridor = (x: number): Point => ({ x, z: CLERK_POST.z })
+  // already in an aisle (a round cut short by the next): down it to the corridor first
+  const start: Step[] = Math.abs(from.z - CLERK_POST.z) > 0.05 ? [to(corridor(from.x))] : []
+  return [
+    ...start,
+    to(corridor(front.x)),
+    to(front),
+    { wait: CLERK_FILLS, face: b.heading + Math.PI, pose: 'browse' },
+    to(corridor(front.x)),
+    to(corridor(CLERK_POST.x)),
+    { wait: 0.4, face: CLERK_POST.heading },
+  ]
 }
 
 /** The manager, once the shop is yours: a wave goodbye, then through the doorway, up the aisle, out of the front door,

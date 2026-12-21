@@ -8,7 +8,8 @@
 // price tag once his rate is at its top; after, the computer is yours (the shop's panel), the till fills as shoppers
 // pay, and a press at a place on the shelves stocks every place in reach that is short of its own good (as a bed set to
 // one crop plants every like bed in reach); a place never set opens its card, and its gear opens it too. The
-// contractor keeps hours (src/farm/day.ts): at night his window says when he is back.
+// contractor keeps hours (src/farm/day.ts): at night his window says when he is back. Over each open place hangs its
+// plate (./MarketPlates.tsx): what it sells, how many, its price, or that it ran out.
 
 import { useEffect, useMemo } from 'react'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
@@ -47,11 +48,29 @@ import { clock } from '../lib/time'
 import { BAY_DEPTH, CABIN_WINDOW, MARKET_SCREEN, MARKET_SIGN, fittingCount, fittingShapes, marketFittingsParts, putMarketFittings, type FittingPart } from '../models/market'
 import { hidingPiece, walkInDoor, WalkIn } from '../scene/WalkIn'
 import { useHome } from '../store'
-import { LADDERS, MANAGER, SELLABLE, SHOP, count, produceById, type ProduceId } from './data'
+import { LADDERS, MANAGER, SELLABLE, count, produceById, type ProduceId } from './data'
 import { MAX_PLACES, ladderPrice, managerPct } from './market'
 import { MarketGoods, goodsTriangles } from './marketGoods'
+import { MarketPlates } from './MarketPlates'
+import { shopPlates } from './marketPlates'
 import { useMarketPeople } from './marketPeople'
-import { contractorBackIn, contractorHere, farm, weighGoods, ladderOpen, managerNow, managerPays, marketForSale, placesNow, restockPlaces, shoppersNow, takeTill, tillReady, useFarm } from './state'
+import {
+  contractorBackIn,
+  contractorHere,
+  farm,
+  holdsNow,
+  weighGoods,
+  ladderOpen,
+  managerNow,
+  managerPays,
+  marketForSale,
+  placesNow,
+  restockPlaces,
+  shoppersNow,
+  takeTill,
+  tillReady,
+  useFarm,
+} from './state'
 
 const middle = (b: Box) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 })
 const half = (b: Box): [number, number, number] => [(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2]
@@ -178,7 +197,7 @@ function drawScreen(c: HTMLCanvasElement) {
     g.fillStyle = '#3a4a50'
     g.fillRect(12, y, W - 24, rowH - 3)
     if (k >= open) return
-    const share = s.units / SHOP.units
+    const share = s.units / holdsNow()
     g.fillStyle = share >= 1 ? '#6fd36a' : share > 0 ? '#ffc93c' : '#e0604a'
     g.fillRect(12, y, Math.max(6, (W - 24) * share), rowH - 3)
   })
@@ -235,6 +254,8 @@ function Goods({ goods }: { goods: MarketGoods }) {
 
 // ───────────────────────────── the places on the shelves ─────────────────────────────
 
+/** Where a place's gear sits on its face: between the two upper shelves. */
+const TAG_Y = SHELF_YS[1] + 0.22
 /** How far from a place you can stock it (from its footprint's edge, on the ground). */
 const BAY_REACH = 1.3
 
@@ -261,7 +282,7 @@ const openPlace = (k: number) => farm.market.owned && k < placesNow()
 /** A place you can stock now: open, its good set, not full, and some of it in the silo or the barn. */
 const stockable = (k: number) => {
   const s = farm.market.shelves[k]
-  return openPlace(k) && !!s.good && s.units < SHOP.units && farm.inv[s.good] > 0
+  return openPlace(k) && !!s.good && s.units < holdsNow() && farm.inv[s.good] > 0
 }
 
 /** The places one press at place k stocks: it, then every other place in reach that can be stocked. */
@@ -274,7 +295,7 @@ function baysToStock(k: number): number[] {
 }
 
 /** What stocking these places puts up: the first good and how many, then any other good among them (each place takes
- *  up to SHOP.units, as far as the silo or the barn has it, in turn — as restockPlaces does). */
+ *  up to what a place holds, as far as the silo or the barn has it, in turn — as restockPlaces does). */
 function stockOf(ks: number[]): Pick<ActionIcon, 'item' | 'count' | 'also'> {
   const left = new Map<ProduceId, number>()
   const got = new Map<ProduceId, number>()
@@ -282,7 +303,7 @@ function stockOf(ks: number[]): Pick<ActionIcon, 'item' | 'count' | 'also'> {
     const s = farm.market.shelves[k]
     const good = s.good!
     const have = left.get(good) ?? farm.inv[good]
-    const n = Math.min(SHOP.units - s.units, have)
+    const n = Math.min(holdsNow() - s.units, have)
     left.set(good, have - n)
     got.set(good, (got.get(good) ?? 0) + n)
   }
@@ -306,7 +327,7 @@ function Bay({ k }: { k: number }) {
       const p = playerState.position
       if (!bayInReach(k, p.x, p.z)) return false
       const s = farm.market.shelves[k]
-      return !s.good || s.units < SHOP.units
+      return !s.good || s.units < holdsNow()
     },
     same: () => {
       const ks = baysToStock(k)
@@ -315,7 +336,7 @@ function Bay({ k }: { k: number }) {
     label: () => {
       const s = farm.market.shelves[k]
       if (!s.good) return 'Choose what this place sells'
-      if (farm.inv[s.good] <= 0) return `No ${produceById(s.good).plural} to put on the shelf`
+      if (farm.inv[s.good] <= 0) return `No ${produceById(s.good).plural} left to put on the shelf`
       const ks = baysToStock(k)
       if (ks.length > 1) return `Stock ${ks.length} places`
       const n = stockOf(ks).count ?? 0
@@ -331,7 +352,7 @@ function Bay({ k }: { k: number }) {
     // none of its good left: what it is short of
     needs: () => {
       const s = farm.market.shelves[k]
-      return s.good && farm.inv[s.good] <= 0 ? [{ item: s.good, count: SHOP.units - s.units }] : null
+      return s.good && farm.inv[s.good] <= 0 ? [{ item: s.good, count: holdsNow() - s.units }] : null
     },
     run: () => {
       const s = farm.market.shelves[k]
@@ -345,10 +366,16 @@ function Bay({ k }: { k: number }) {
       playGesture('interact')
       farmSound('shelf', pan, near)
     },
-    // an open place: a gear for what it sells and its price; the first closed one: the price of another place
+    // back to back with the other face's place: only the one you stand in front of is the thing you look at
+    front: () => {
+      const p = playerState.position
+      return bayInReach(k, p.x, p.z)
+    },
+    // an open place: a gear for what it sells and its price; the first closed one: the price of another place. On the
+    // place's face at chest height, so it stays on the screen however near you stand
     tag: () => {
       if (!farm.market.owned) return null
-      const top = { x: bay.x, y: 1.95, z: bay.z }
+      const top = { x: bay.x, y: TAG_Y, z: bay.z }
       if (openPlace(k)) return { kind: 'gear', label: 'What this place sells', at: top, open: () => openPanel({ kind: 'market-place', place: k }) }
       if (k !== placesNow() || !ladderOpen('places')) return null
       const price = ladderPrice('places', farm.ladders.places)
@@ -480,6 +507,8 @@ export function Market() {
       goods: () => goods.triangles(),
       goodsTriangles: () => goodsTriangles(SELLABLE),
       hall: HALL,
+      /** what the plate over each open place says now (src/farm/marketPlates.ts) */
+      plates: () => shopPlates(farm.market, placesNow(), holdsNow(), farm.inv),
     })
     // the goods weighed for drawing, for marketFill's `mixed` (the budget test stocks the heaviest ten)
     weighGoods(goodsTriangles)
@@ -492,6 +521,7 @@ export function Market() {
       <Goods goods={goods} />
       <Screen />
       <Sign />
+      <MarketPlates />
       {BAYS.map((_, k) => (
         <Bay key={k} k={k} />
       ))}

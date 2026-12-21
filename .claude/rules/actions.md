@@ -39,7 +39,8 @@ paths:
   kind `gear` or `price`; `src/ui/ThingTag.tsx`, `G`) — never the button. A price tag opens a confirmation card
   (picture, price, an armed *Build*); a thing for sale offers nothing else (`enabled` false; its tag still shows).
   A bed set to one crop is the one place the button buys without a card: its seeds, with the price on the prompt.
-  Nothing plants or spends by itself.
+  Nothing plants or spends by itself. A thing with a front and a back that stands back to back with another (a place
+  on the shop's shelf islands) gives `front()`: from behind, its tag is never the one shown.
 - `tests/e2e/25-button` holds every interactable to this on farms of every kind (today's, plenty, nothing, at
   random): offered as an action, a press changes something, spends no coin without its price on the prompt, and what
   it opens has a button to press (a sale's panel a Sell; a panel that only shows what is inside is listed there). A
