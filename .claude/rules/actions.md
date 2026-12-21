@@ -4,7 +4,7 @@ paths:
   - "src/lib/interaction.test.ts"
   - "src/lib/route/**/*"
   - "src/ui/{Hud,ThingTag,ActionGlyph,Compass}.tsx"
-  - "src/farm/{Dealer,Estate,Garden,Herd,Mailbox,Market,OrderYard,Places,Visitors,decorScene}.tsx"
+  - "src/farm/{Chests,Dealer,Estate,Garden,Herd,Mailbox,Market,OrderYard,Places,Visitors,decorScene}.tsx"
   - "src/farm/{useMachine,useProducer,useTool,walkTargets,offers.test}.ts"
   - "src/farm/car/Car.tsx"
   - "src/home/{Computer,Wardrobe}.tsx"

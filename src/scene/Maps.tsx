@@ -5,6 +5,7 @@ import { BallCollider } from '@react-three/rapier'
 import { Car } from '../farm/car/Car'
 import { Garden } from '../farm/Garden'
 import { FarmGround } from '../farm/Ground'
+import { Chests } from '../farm/Chests'
 import { Mailbox } from '../farm/Mailbox'
 import { driveTo, farm, type Place } from '../farm/state'
 import { debugSet } from '../lib/debug'
@@ -99,13 +100,14 @@ function HomeMap() {
 }
 
 /** The farm: its ground, and everything it has (the land, the beds, the animals, the machines, the buyers, the lane, the
- *  market, the contractor, the tractor, the woods, the mailbox by the gate). All of it outdoors, for the drawing pass. */
+ *  market, the contractor, the tractor, the woods, the mailbox by the gate, the treasure chests). All of it outdoors, for the drawing pass. */
 function FarmMap() {
   return (
     <group name="farm-map" userData={{ cell: 'outside' }}>
       <FarmGround />
       <Garden />
       <Mailbox />
+      <Chests />
       <Arrived map="farm" />
     </group>
   )

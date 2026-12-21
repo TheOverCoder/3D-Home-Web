@@ -10,7 +10,7 @@ paths:
   - "src/debug/**/*"
   - "src/drive/**/*"
   - "src/data/{sunBox,sunCheck,layout,buildings,lot}.ts"
-  - "src/farm/{BedCards,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Ground,Herd,Land,Mailbox,Market,OrderYard,Park,Places,Plants,Sheep,ToolStands,Visitors,Workshop,decorScene}.tsx"
+  - "src/farm/{BedCards,Chests,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Ground,Herd,Land,Mailbox,Market,OrderYard,Park,Places,Plants,Sheep,ToolStands,Visitors,Workshop,decorScene}.tsx"
   - "src/farm/{balloon,decor,decorModels,landGeometry,marketGoods,marketPeople,useMachine,wander}.ts"
   - "src/farm/car/Car.tsx"
   - "src/home/**/*.tsx"

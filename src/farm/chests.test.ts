@@ -182,7 +182,7 @@ describe('what a chest holds', () => {
       expect(p.item).toBe(ITEMS[0])
       counts.add(p.n)
     }
-    expect([...counts].sort()).toEqual([1, 2, 3])
+    expect([...counts].sort((a, b) => a - b)).toEqual([1, 2, 3])
   })
 
   it('a piece of the farm’s decoration: one the shop sells all year, open at the farm’s level, modest', () => {
