@@ -266,6 +266,30 @@ test.describe('the drawing pass leaves out only what cannot be seen: the farm', 
     console.log(log.join('\n'))
   })
 
+  // the treasure chests (src/farm/Chests.tsx; fillFarm stands four): one in the garden's corner, inside the sun's box
+  // (cast as one mesh), and one on the lane outside it (a soft shadow instead), each with its glint, the player near
+  test('the treasure chests: in the garden’s corner, cast into the sun as one mesh, and on the lane', async ({ game }) => {
+    await setUp(game, 'farm')
+    const { page } = game
+    const log: string[] = []
+    await page.waitForFunction(
+      () => {
+        const c = (window as any).__home.chests
+        return !!c && c.standing().length === 4 && c.castsAsOne()
+      },
+      null,
+      { timeout: 30_000, polling: 250 },
+    )
+    for (const p of [
+      { name: 'a chest in the garden’s south-east corner', x: 10.8, z: 10.4, yaw: -2.244, pitch: -0.35, shadow: true },
+      { name: 'a chest on the lane, by the parking', x: -4.6, z: 15.7, yaw: 0, pitch: -0.45, shadow: true },
+    ] satisfies Pose[])
+      await compareAt(game, p, log)
+    // near them, their glints are drawn (the frames above held them)
+    await expect.poll(() => page.evaluate(() => (window as any).__home.chests.glints()), { message: 'a glint over the chest you stand by' }).toBeGreaterThan(0)
+    console.log(log.join('\n'))
+  })
+
   test('afterwards: the house as it was, no console errors', async ({ game }) => {
     await game.ready()
     await emptyFarm(game.page)
