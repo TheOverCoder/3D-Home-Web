@@ -16,6 +16,7 @@ import { wets } from '../weather'
 import { albumOn } from './album'
 import { seasonRoadOn } from './seasonRoad'
 import { neighboursOn } from './neighbours'
+import { growChests } from './chests'
 
 // The farm going on, frame by frame: everything grows, the people walk, the shop and the day run.
 
@@ -32,6 +33,8 @@ const stageKey = () =>
     farm.market.till.coins,
     phaseOf(farm.day.t),
     dayOf(farm.day.t),
+    // a treasure chest appeared (src/farm/state/chests.ts)
+    farm.chests.at.length,
   ].join('|')
 
 /** The farm goes on for `dt` seconds: the beds (watered by the rain while it rains), the animals, the machines, the
@@ -46,6 +49,7 @@ export function grow(dt: number): number {
   growOrders(dt)
   growDispatch(dt)
   growSpecial(dt)
+  growChests(dt)
   return rained
 }
 

@@ -31,6 +31,7 @@ export const REWARD_KINDS = {
   letter: { family: 'gift' },
   chapter: { family: 'gift' },
   race: { family: 'gift' }, // a medal's prize, a race's small one (src/farm/state/special.ts)
+  chest: { family: 'gift', least: 'medium' }, // a treasure chest found and opened (src/farm/chests.ts): never a small find
   // a garment given: by an album page, or with a level
   page: { family: 'garment', least: 'big' },
   garment: { family: 'garment', least: 'big' },

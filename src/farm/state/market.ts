@@ -19,6 +19,7 @@ import { rewarded } from './rewards'
 import { wanted } from './stores'
 import { toolBought } from './producers'
 import { AT_CONTRACTOR, contractorDay, contractorHere, forgetContractorWalk } from './contractor'
+import { AT_ESTATE, chestAdded, chestStepOpen } from './chests'
 import { setLastPhase } from './day'
 import { shelfSales, sold } from './ledger'
 import { fillPark } from '../parkFill'
@@ -127,6 +128,8 @@ export function ladderOpen(id: LadderId): boolean {
   if (LADDERS[id].at === 'shop') return needsMet(LADDERS[id].needs, farm)
   // the garage's: from the level the special orders open at
   if (LADDERS[id].at === 'garage') return levelOpen(DRIVE_OPENS.special)
+  // the estate agent's (the treasure map): at his desk, each step from its own level
+  if (LADDERS[id].at === 'estate') return chestStepOpen()
   if (id === 'rate') return !farm.market.owned
   // the shop's own: once it is yours, the late ones from their level
   if (SHOP_LADDERS.includes(id)) return farm.market.owned && levelOpen(LADDERS[id].level ?? 0)
@@ -149,12 +152,13 @@ export function buyLadder(id: LadderId): boolean {
   if (id === 'pace') farm.market.nextIn = Math.min(farm.market.nextIn, shopperEvery(farm.ladders.pace))
   // the assistant starts at once, and a quicker one never waits longer than his new round
   if (id === 'clerk') farm.market.clerkIn = farm.ladders.clerk === 1 ? 0 : Math.min(farm.market.clerkIn, clerkEvery(farm.ladders.clerk))
+  if (id === 'chests') chestAdded()
   if (id === 'stock') {
     // the piece most wanted that he has not brought today (or any)
     const offered = farm.contractor.offers.map((o) => o.item)
     farm.contractor.offers.push({ item: dailyOffers(farm, offersPerDay(farm.ladders.stock), random).find((m) => !offered.includes(m)) ?? randomItem(random), sold: false })
   }
-  gainXp('build', 1, ladderAt(id))
+  gainXp('build', 1, LADDERS[id].at === 'estate' ? AT_ESTATE : ladderAt(id))
   toast(`${LADDERS[id].name}: ${LADDERS[id].say(farm.ladders[id])}`)
   bump()
   save()

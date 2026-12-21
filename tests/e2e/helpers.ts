@@ -353,7 +353,8 @@ export interface FullFarm {
 /**
  * The farm at its fullest (05-budget, 16-view): each room filled with the heaviest piece for sale until the next one
  * is refused, every animal the shop sells and every animal's tool at its fence, fifteen buyers in line, a ripe crop in
- * every bed, the farm decorated (a hundred pieces, every fruit tree and bush hung full), and the supermarket yours
+ * every bed, the farm decorated (a hundred pieces, every fruit tree and bush hung full), four treasure chests on the
+ * map, and the supermarket yours
  * with every place on its shelves open and full of the heaviest good (`fillShelves`). Once per page, until `emptyFarm`
  * (the shelves again on every call); waits for the furniture to merge again and the animals and buyers to take their
  * places.
@@ -489,6 +490,11 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     for (const [k, n] of Object.entries(most)) f.state.producers[k].stock = f.state.producers[k].stock.map(() => n)
     // a letter in the mailbox by the gate: its flag up (src/farm/Mailbox.tsx)
     h.neighbours?.post?.('heart:baker:1')
+    // the most treasure chests the map holds (src/farm/Chests.tsx; the treasure map at its top): in the garden's
+    // corner by the gate, on the lane, before the supermarket and in the car park
+    f.state.ladders.chests = 3
+    f.state.chests = { at: ['garden-south-east', 'lane-parking', 'forecourt-west', 'park-walkway'], wait: [], last: null, opened: f.state.chests.opened }
+    f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
     const animals = Object.fromEntries(['cows', 'sheep', 'hens'].map((k) => [k, f.state.producers[k].animals]))
     h.__fullFarm = { heaviest, rooms, line: f.inLine().length, animals, decor: placed }
     return { ...h.__fullFarm, fresh: true }

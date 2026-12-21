@@ -11,6 +11,7 @@ import type { CropId } from '../farm/data'
 import { Color, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { coopModel, lemonSpots, lemonTreeModel, mouthGlowMaterial, mouthGlowShape, ovenModel, structureParts, troughModel } from './structures'
 import { MAIL_FLAG, mailboxModel, partGeometry } from './structures'
+import { CHEST_HINGE, CHEST_LID, chestModel } from './chest'
 import { STATION_IDS, stationWhole } from './stations'
 import { Parts } from '../lib/sculpt'
 import { GOODS, type GoodsId } from './goods'
@@ -673,6 +674,29 @@ export const GALLERY: GalleryEntry[] = [
       }
       pose(0)
       return { object: parts.group, width: 1.5, height: 1.3, triangles: () => parts.triangles(), update: pose }
+    },
+  },
+  {
+    id: 'chest',
+    label: 'Chest',
+    name: 'A treasure chest (src/farm/Chests.tsx), twice: shut as it hides on the farm, and its lid opening and closing over the gold',
+    make() {
+      const model = chestModel()
+      const part = (k: 'closed' | 'base' | 'lid') => ({ geometry: partGeometry(model[k]), max: 1, material: model[k].material, castShadow: true })
+      const parts = new Parts({ closed: part('closed'), base: part('base'), lid: part('lid') })
+      const pose = (t: number) => {
+        // the second: open for two seconds, shut for two
+        const k = Math.min(1, Math.max(0, Math.sin(t * 1.6) * 2 + 0.5))
+        parts.begin()
+        parts.at(-0.55, 0, 0, 0.5)
+        parts.put('closed', 0, 0, 0)
+        parts.at(0.55, 0, 0, 0.5)
+        parts.put('base', 0, 0, 0)
+        parts.put('lid', CHEST_HINGE[0], CHEST_HINGE[1], CHEST_HINGE[2], CHEST_LID.shut + (CHEST_LID.open - CHEST_LID.shut) * k)
+        parts.end()
+      }
+      pose(0)
+      return { object: parts.group, width: 2.2, height: 0.9, triangles: () => parts.triangles(), update: pose }
     },
   },
   {

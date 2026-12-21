@@ -127,6 +127,8 @@ import {
   waitingFor,
   waterBeds,
   bedYield,
+  chestsStanding,
+  openChest,
 } from '../farm/state'
 
 /** A place on the farm, to walk to. */
@@ -387,6 +389,8 @@ function forSale(): Purchase[] {
   // from the estate agent in his hours
   if (marketForSale()) out.push({ what: 'the market', at: MARKET, price: MANAGER.shopPrice, buy: () => buyMarket() })
   if (!farm.apartment.owned && agentHere()) out.push({ what: 'the house', at: AGENT_STAND, price: ESTATE.price, buy: () => buyApartment() })
+  // the agent's treasure map (one more treasure chest on the farm a step: src/farm/chests.ts), in his hours
+  if (ladderOpen('chests')) out.push({ what: 'the treasure map', at: AGENT_STAND, price: ladderNextPrice('chests'), buy: () => buyLadder('chests') })
   // your shop's own ladders, at its computer, once it is yours: more places, more shoppers, shoppers more often
   for (const id of SHOP_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: MARKET, price: ladderNextPrice(id), buy: () => buyLadder(id) })
   // the farm shop's ladders: the tools, their upgrades, the remotes
@@ -692,6 +696,15 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
             taps: () => 4,
           }
         : null,
+  },
+  // a treasure chest standing somewhere on the map: walked to and opened as soon as nothing dearer waits (a player
+  // who knows every hiding spot: the most the chests can pay, which is what the pace must hold against)
+  {
+    name: 'chest',
+    move: () => {
+      const spot = chestsStanding()[0]
+      return spot ? { what: 'open a treasure chest', at: { x: spot.x, z: spot.z }, run: () => openChest(spot.id) } : null
+    },
   },
   // your shop's shelves kept stocked, and its till emptied (once the shop is yours)
   { name: 'shelves', move: stockShelves },

@@ -116,6 +116,16 @@ let awayNow: () => readonly PlaceId[] = () => []
 export function placesAwayFrom(f: () => readonly PlaceId[]) {
   awayNow = f
 }
+/** Ground kept from the layout by something that is no part of it (a treasure chest where it hides:
+ *  src/farm/state/chests.ts): nothing is put down or moved onto it. None until the farm's state says; a save being read
+ *  is not asked (`sanitizeLayout`: its chests are read after its layout, and give way to it). */
+let keptNow: () => readonly Rect[] = () => []
+export function groundKeptFrom(f: () => readonly Rect[]) {
+  keptNow = f
+}
+/** A save's layout is being read: the ground kept on the farm that is on the page now is not that save's. */
+let reading = 0
+
 /** The places on the farm now (all but those away), in PLACES' order. */
 export const standingPlaces = (away: readonly PlaceId[] = awayNow()): PlaceId[] => PLACE_IDS.filter((id) => !away.includes(id))
 
@@ -468,6 +478,8 @@ function fits(layout: FarmLayout, a: Cover, others: readonly Cover[]): Fit {
     if (why) return { ok: false, reason: why }
   }
   for (const b of BLOCKERS) if (overlaps(a.rect, b.rect)) return { ok: false, reason: `On ${b.name}` }
+  // (as `groundFree` asks of a chest's ground: the thing's own walk and its way in keep off it too)
+  if (!reading) for (const r of keptNow()) if (overlaps(a.keep, r) || (a.door && overlaps(a.door, r))) return { ok: false, reason: 'On a treasure chest' }
   for (const b of others) {
     if (b.thing.kind === 'bed' || sameThing(a.thing, b.thing)) continue
     const why = clash(a, b)
@@ -478,6 +490,15 @@ function fits(layout: FarmLayout, a: Cover, others: readonly Cover[]): Fit {
     for (const b of BLOCKERS) if (!b.walkable && overlaps(a.door, b.rect)) return { ok: false, reason: `Its way in is blocked by ${b.name}` }
   }
   return { ok: true }
+}
+
+/** Whether a patch of ground is free for something that appears by itself (a treasure chest): on the land the layout
+ *  owns, off the paths and whatever never moves, and clear of everything that stands there or may come to — every
+ *  place, bought or not, every bed, built or only staked out, with its walk, every piece, and every way in. */
+export function groundFree(layout: FarmLayout, r: Rect): boolean {
+  if (!insideLand(layout, r, 0.1)) return false
+  if (BLOCKERS.some((b) => overlaps(r, b.rect))) return false
+  return coversOf(layout, []).every((c) => !overlaps(r, c.keep) && !(c.door && overlaps(r, c.door)))
 }
 
 /** Does a thing fit at a placement: on your land, clear of everything else (what stands: `away` is not on the farm),
@@ -705,6 +726,14 @@ function savedPlacement(v: unknown): Placement | null {
  * into the farm's store, never lost; an unknown kind is dropped.
  */
 export function sanitizeLayout(raw: unknown, built: readonly boolean[] = [], away: readonly PlaceId[] = awayNow()): FarmLayout {
+  reading++
+  try {
+    return readLayout(raw, built, away)
+  } finally {
+    reading--
+  }
+}
+function readLayout(raw: unknown, built: readonly boolean[], away: readonly PlaceId[]): FarmLayout {
   const out = defaultLayout()
   if (!isObject(raw)) return out
   const r = raw as { places?: unknown; land?: unknown; beds?: unknown; decor?: unknown; stored?: unknown; storedLooks?: unknown; next?: unknown }

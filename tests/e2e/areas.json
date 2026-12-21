@@ -219,6 +219,16 @@
     },
     { "name": "the farm shop and the ladders", "specs": ["38-animal-tools", "36-unlocks", "25-button"], "paths": ["src/farm/shop/**", "src/farm/Ladder.tsx"] },
     {
+      "name": "treasure chests",
+      "specs": ["49-chests", "25-button", "05-budget-and-fallback", "16-view"],
+      "paths": ["src/farm/Chests.tsx", "src/farm/chests.ts", "src/farm/state/chests.ts", "src/data/chestSpots.ts", "src/models/chest.ts"]
+    },
+    {
+      "name": "where a chest hides and where its map is sold (the lot and the layout its spots stand on, the estate agent's panel, the ladder's card)",
+      "specs": ["49-chests"],
+      "paths": ["src/data/{lot,buildings}.ts", "src/farm/layout.ts", "src/farm/{EstatePanel,Ladder}.tsx"]
+    },
+    {
       "name": "the farm's decoration and the edit mode",
       "specs": ["33-farm-decor", "13-layout", "16-view"],
       "paths": ["src/farm/{decor,edit,layout}.ts", "src/farm/{decorScene,DecorShop,EditMode,EditPanel,Places}.tsx"]

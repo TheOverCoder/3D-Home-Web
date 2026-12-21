@@ -8,6 +8,8 @@ paths:
   - "src/audio/{sounds,farmSounds}.ts"
   - "src/models/{buildings,stations,stations.test,goods}.ts"
   - "src/ui/{LockTag,Road,HudMode}.tsx"
+  - "src/data/chestSpots*.ts"
+  - "tests/e2e/49-chests.spec.ts"
 ---
 
 # The farm's rules: rows, XP, the stores, prices, events
@@ -93,6 +95,22 @@ paths:
   `src/ui/Road.tsx`.
 - What keeps hours is a row in `HOURS` (day phases, or hours from and to: the estate office's 8–16); the day's phases and their light are `DAY`. The light changes only the colour
   and strength of the lights there are. Tests stand at noon with the clock stopped (`helpers.ts`, `ready()`).
+
+## Treasure chests (src/farm/chests.ts, state/chests.ts, Chests.tsx, src/data/chestSpots.ts)
+
+- The farm's map holds `1 + farm.ladders.chests` chests (the *Treasure map*: a row of `LADDERS` with `at: 'estate'`,
+  sold by the estate agent in his hours, its steps the unlock rows `chests:2` to `chests:4`), each at a hiding spot: a
+  row of `CHEST_SPOTS` (where, which way it faces, the words the agent says of it, `lot` or `garden`). A new spot is a
+  row: `chestSpots.test.ts` holds it to walkable ground clear of buildings, bays, the buyers' line, the hedge and
+  each other with room to stand before its lock, and `49-chests` asks the physics world the same and a way to it. A
+  garden spot is used only while the player's layout leaves it free, and a standing chest keeps its ground from the
+  edit mode (`groundKeptFrom`).
+- `farm.chests` (`sanitizeChests`): where they stand, each emptied place's wait (`CHEST.wait`, counted in `grow`, so
+  while away too), the spot last emptied (never the next one) and how many were opened. `openChest(id)` rolls one
+  find on the farm's dice (`rollChest`, `CHEST_ODDS`: coins `sized` from the next level's, goods the farm has open,
+  materials, a decoration piece, a house piece into the house's store, rarely a dear one) and gives it through `give`
+  (kind `chest`): no XP, and no mark from afar (its interactable has no `ready`). Its numbers are tuned against
+  `npm run sim` (whose player opens them): a chest is worth about a minute of a mid-game farm's income.
 
 ## The silo and the barn (src/farm/storage.ts, STORES in src/farm/data.ts)
 

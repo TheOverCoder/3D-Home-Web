@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { PAINT_IDS } from './carPaints'
 import { NEIGHBOUR_IDS } from '../data/people'
-import { BOUGHT_MACHINES, CROPS, LEVELS, MACHINES, MACHINE_IDS, PRODUCERS, PRODUCER_IDS, START_COINS, UPGRADES, fullHerd, type ProduceId } from './data'
+import { BOUGHT_MACHINES, CROPS, LADDERS, LEVELS, MACHINES, MACHINE_IDS, PRODUCERS, PRODUCER_IDS, START_COINS, UPGRADES, fullHerd, type ProduceId } from './data'
 import { movesInAt } from './people/chapters'
 import { SHOP } from './decor'
 import { PARCELS, PARCEL_IDS } from './layout'
 import { DRIVE_OPENS } from './special'
-import { DRIVE_IDS, UNLOCKS, UNLOCK_IDS, herdSteps, herdUnlock, lockedAt, machineOpensAt, openedBetween, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from './unlocks'
+import { CHEST_COUNTS, DRIVE_IDS, UNLOCKS, UNLOCK_IDS, herdSteps, herdUnlock, lockedAt, machineOpensAt, openedBetween, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from './unlocks'
 
 // What each level opens (src/farm/unlocks.ts): one row for every thing a farm buys, plants or puts into a machine,
 // nothing open before what it needs, and the first hour opening something at every level.
@@ -24,6 +24,7 @@ const EVERY: string[] = [
   ...PRODUCER_IDS.flatMap((p) => herdSteps(p).map((n) => herdUnlock(p, n))),
   ...PAINT_IDS.map((id) => `paint:${id}`),
   ...DRIVE_IDS.map((id) => `drive:${id}`),
+  ...CHEST_COUNTS.map((n) => `chests:${n}`),
 ]
 
 /** The level a good can first be had at: a crop's seeds, what a machine makes (its first recipe that makes it), what a
@@ -40,6 +41,15 @@ function goodOpensAt(good: ProduceId): number {
 }
 
 describe('what each level opens', () => {
+  it('the treasure map has a row for each of its steps, a later chest never before an earlier one', () => {
+    // (step k of the ladder buys chest k + 2: src/farm/state/chests.ts, chestStepUnlock)
+    expect(CHEST_COUNTS.length).toBe(LADDERS.chests.levels)
+    expect(CHEST_COUNTS.map((n) => n - 2)).toEqual(Array.from({ length: LADDERS.chests.levels }, (_, k) => k))
+    const levels = CHEST_COUNTS.map((n) => unlockLevel(`chests:${n}`))
+    expect([...levels].sort((a, b) => a - b)).toEqual(levels)
+    for (const n of CHEST_COUNTS) expect(unlockName(`chests:${n}`)).toMatch(/treasure chest$/)
+  })
+
   it('holds every thing bought, planted or put into a machine, once, each at a whole level from 1 to the top', () => {
     expect([...UNLOCK_IDS].sort()).toEqual([...EVERY].sort())
     for (const id of UNLOCK_IDS) expect(Number.isInteger(UNLOCKS[id]) && UNLOCKS[id] >= 1 && UNLOCKS[id] <= LEVELS.max, id).toBe(true)

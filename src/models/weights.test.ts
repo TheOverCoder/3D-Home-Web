@@ -11,6 +11,7 @@ import { GOODS, type GoodsId } from './goods'
 import type { Structure } from './structures'
 import { bigTreeModel, cornerTree, countryTree, gardenTree } from './trees'
 import { TOOL_LOOKS, TOOL_STYLES, TOOL_WEIGHT, toolModel } from './tools'
+import { chestModel, glintGeometry } from './chest'
 
 // The budget engine's first guard: the triangles each good's model draws, and the most it may (its weight). A good
 // stands on the market's shelves up to thirty times in one view, so a model that grows past its weight fails here,
@@ -195,5 +196,19 @@ describe("the animals' tools: their weight", () => {
 
   it.each(TOOL_STYLES.flatMap((style) => TOOL_LOOKS.map((look) => [style, look] as const)))('%s · %s draws no more triangles than a tool may', (style, look) => {
     expect(triangles(toolModel(look, style)), `${style} ${look}: grown past the tool's weight`).toBeLessThanOrEqual(TOOL_WEIGHT)
+  })
+})
+
+// The treasure chest (src/models/chest.ts): up to four stand shut on the farm's map (one mesh each, one draw for all),
+// and one at a time is its box and its lid as it opens. Lean on purpose: four must not move the budget.
+const CHEST_WEIGHT = { closed: 520, base: 340, lid: 340, glint: 8 }
+
+describe("the treasure chest's weight", () => {
+  it('shut, and its box and its lid apart, draw no more triangles than their weight', () => {
+    const model = chestModel()
+    for (const part of ['closed', 'base', 'lid'] as const) expect(model[part].shape.i.length / 3, part).toBeLessThanOrEqual(CHEST_WEIGHT[part])
+    expect(glintGeometry().getAttribute('position').count / 3).toBe(CHEST_WEIGHT.glint)
+    // four shut and one opening: about a hundredth of the camera's budget of triangles (250,000: tests/e2e/05)
+    expect(4 * CHEST_WEIGHT.closed + CHEST_WEIGHT.base + CHEST_WEIGHT.lid).toBeLessThanOrEqual(2800)
   })
 })

@@ -51,7 +51,8 @@
     "44-season-road.spec.ts": 13,
     "45-neighbours.spec.ts": 66,
     "46-drive.spec.ts": 340,
-    "47-admin.spec.ts": 120
+    "47-admin.spec.ts": 120,
+    "49-chests.spec.ts": 100
   },
   "full": {
     "01-boot.spec.ts": 36,
@@ -103,6 +104,7 @@
     "44-season-road.spec.ts": 21,
     "45-neighbours.spec.ts": 68,
     "46-drive.spec.ts": 340,
-    "47-admin.spec.ts": 120
+    "47-admin.spec.ts": 120,
+    "49-chests.spec.ts": 100
   }
 }

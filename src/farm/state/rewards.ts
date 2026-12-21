@@ -17,7 +17,8 @@ import { farm, putBack, type At } from './core'
  * gift it brings, the level's boxes, the goals, the first steps). A sale is no prize: it pays its coins with XP and
  * counts itself (`rewarded`). Coins go into the purse; goods into their building even past full (as surprises go:
  * refused, they would be lost); a piece of the edit mode's shop into the farm's store, free to put down (a kind the farm
- * owns the most of already: its worth in coins instead, so nothing is lost); a garment into the wardrobe. All of them
+ * owns the most of already: its worth in coins instead, so nothing is lost); a piece of the house's furniture into the
+ * house's store; a garment into the wardrobe. All of them
  * are one reward of `kind`, counted once (`rewarded`, its show queued at `at`, a place in the world): its tier. No XP: a
  * reward is not something done.
  */
@@ -47,6 +48,11 @@ function into(p: Prize) {
         storedLooks: p.look ? { ...farm.layout.storedLooks, [p.decor]: [p.look, ...(farm.layout.storedLooks[p.decor] ?? [])] } : farm.layout.storedLooks,
       }
     else into({ coins: worthOf([p]) })
+    return
+  }
+  if ('piece' in p) {
+    // a piece of furniture waits in the house's store until it is stood somewhere (as one bought: buyPiece)
+    farm.home = { ...farm.home, stored: [...farm.home.stored, p.piece] }
     return
   }
   // a garment into the wardrobe: outfit.owned, with the garments that come from somewhere other than a level (the

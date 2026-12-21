@@ -130,6 +130,11 @@ const MOVES: Move[] = [
   move('finishRace', fc.tuple(fc.double({ min: 0, max: 400_000, noNaN: true })), (ms) => S.finishRace(ms)),
   move('buyPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.buyPaint(id)),
   move('wearPaint', fc.tuple(pick(Object.keys(CAR_PAINTS) as PaintId[])), (id) => S.wearPaint(id)),
+  // a treasure chest opened: any of those standing (the next appears by itself as the farm goes on)
+  move('openChest', fc.tuple(index), (k) => {
+    const id = at0(S.farm.chests.at, k)
+    if (id) S.openChest(id)
+  }),
   // the farm's decoration
   move('buyDecor', fc.tuple(kind), (k) => S.buyDecor(k)),
   move('placeDecor', fc.tuple(kind, at), (k, to) => S.placeDecor(k, to)),
@@ -219,6 +224,8 @@ const NOT_MOVES = {
     quietSteps holdReveal quietCharm resetRewardCounts weighGoods marketFill dayClock savedCharm savedRequests savedSeasonRoad savedSeason
     savedCar savedSpecial savedRace quietSpecial asLook`,
   'the slots (src/farm/state.save.test.ts)': `resetFarm switchSlot deleteSlot restoreCopy freeUpSpace importSlot`,
+  "the treasure chests' own (src/farm/state.chests.test.ts): what only reads, what the farm runs by itself, a save's part": `chestsStanding chestsOpened
+    chestsGround chestStepUnlock chestStepLock chestStepOpen chestHint growChests chestAdded chestsFresh savedChests`,
 }
 
 const random = vi.spyOn(Math, 'random')
@@ -241,7 +248,11 @@ beforeAll(() => {
       ],
     },
   }
-  base = JSON.stringify({ ...playedSave(), special, time: NOW })
+  // (and the treasure map at its top with all four chests a few seconds away: any time that passes makes them appear,
+  // each at a spot of its own, so the moves that open one have several to meet and the rules on where they stand bite)
+  const played = playedSave()
+  const chests = { at: [], wait: [1, 2, 3, 4], last: null, opened: 0 }
+  base = JSON.stringify({ ...played, special, chests, ladders: { ...(played.ladders as object), chests: 3 }, time: NOW })
   S.quietSpecial(false)
 })
 afterAll(() => {

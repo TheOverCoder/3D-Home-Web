@@ -1146,7 +1146,9 @@ export const REMOTE_PRICE = 10_000
 export type ToolLadderId = `${ToolKind}-${ToolPart}`
 /** The garage's: the tractor you drive (TRACTOR_DRIVE). */
 export type GarageLadderId = 'tractor-speed' | 'tractor-strength'
-export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'depth' | 'fame' | 'clerk' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId
+export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'depth' | 'fame' | 'clerk' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId | ChestLadderId
+/** The estate agent's: how many treasure chests hide on the farm's map at once (src/farm/chests.ts). */
+export type ChestLadderId = 'chests'
 export interface Ladder {
   name: string
   blurb: string
@@ -1158,7 +1160,8 @@ export interface Ladder {
   say: (k: number) => string
   /** bought in the farm shop (its crystals from the shed; its card goes back there), or in the garage at the tractor's
    *  yard (from the level the special orders open at) */
-  at?: 'shop' | 'garage'
+  at?: 'shop' | 'garage' | 'estate'
+  // ('estate': from the estate agent at his desk, each step as its level opens it: `chests:N` in ./unlocks.ts)
   /** what it waits for: a herd full (every animal the shop sells), another ladder at its top, or any one of these at
    *  theirs */
   needs?: { herd?: ProducerId; ladder?: LadderId; anyOf?: readonly LadderId[] }
@@ -1275,6 +1278,9 @@ export const LADDERS: Record<LadderId, Ladder> = {
     say: (k) => (k ? `A place every ${SHOP.clerk.every - SHOP.clerk.faster * (k - 1)} s` : 'Not hired'),
     level: 28,
   },
+  // the estate agent's treasure map: one more chest hides on the farm's map at a time (src/farm/chests.ts), four at most;
+  // dear on purpose (a good half hour to more than an hour of a farm's whole income at the level each step opens at)
+  chests: { name: 'Treasure map', blurb: 'One more treasure chest hides on the farm at a time.', levels: 3, price: [2500, 4000], say: (k) => `${1 + k} ${k ? 'chests' : 'chest'}`, at: 'estate' },
 }
 /** The garage's ladders, in its panel's order. */
 export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']

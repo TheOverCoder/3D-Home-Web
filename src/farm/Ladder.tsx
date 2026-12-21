@@ -30,6 +30,7 @@ const LADDER_ART: Partial<Record<LadderId, ArtId>> = {
   'animal-remote': 'nest-with-eggs',
   'tractor-speed': 'gear',
   'tractor-strength': 'building-construction',
+  chests: 'gem-stone',
 }
 const ladderArt = (id: LadderId): ArtId => {
   const def = LADDERS[id]
@@ -37,7 +38,7 @@ const ladderArt = (id: LadderId): ArtId => {
 }
 
 /** What a ladder means now → after its next step (now only, at its top), as two chips that wrap on a narrow screen. */
-function Say({ id }: { id: LadderId }) {
+export function Say({ id }: { id: LadderId }) {
   const k = ladderLevel(id)
   const say = LADDERS[id].say
   return (

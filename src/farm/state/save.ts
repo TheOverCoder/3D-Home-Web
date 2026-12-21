@@ -72,6 +72,7 @@ import { savedSeason, seasonFresh } from './season'
 import { roadFresh, savedSeasonRoad } from './seasonRoad'
 import { charmFresh, savedCharm } from './charm'
 import { carFresh, savedCar } from './car'
+import { chestsFresh, savedChests } from './chests'
 import { raceFresh, savedRace, savedSpecial, specialFresh } from './special'
 
 // The save: a new farm, reading a saved one safely (a hand-edited or old save can never break the game), writing it,
@@ -309,6 +310,7 @@ function fresh(): FarmData {
     seasonRoad: roadFresh(),
     charm: charmFresh(),
     car: carFresh(),
+    chests: chestsFresh(),
     special: specialFresh(),
     race: raceFresh(),
   }
@@ -660,6 +662,8 @@ function read(text: string | null): Loaded {
     data.charm = savedCharm(raw.charm, data)
     // your car's paints (a farm from before them: red, owned and worn)
     data.car = savedCar(raw.car)
+    // the treasure chests, after the ladders and the layout they are read against (a farm from before them: its first)
+    data.chests = savedChests(raw.chests, data.ladders.chests, data.layout)
     const queue = list(raw.queue)
       .map((b) => savedBuyer(b, met))
       .filter((b): b is SavedBuyer => !!b)

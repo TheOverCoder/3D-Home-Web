@@ -1,4 +1,4 @@
-import { placesAwayFrom } from './layout'
+import { groundKeptFrom, placesAwayFrom } from './layout'
 import { machineLevel } from './machineView'
 import { priceBoosts, priceEvents } from './prices'
 import { farm, placesAway, saveNow, switchesByPage, writeWith } from './state/core'
@@ -8,6 +8,7 @@ import { forPlay } from '../admin/source'
 import { applyPrices } from './priceBook'
 import { applyEvents } from './week'
 import { stepsByPage } from './state/steps'
+import { chestsGround } from './state/chests'
 
 // The farm's state: one import for the whole game (`./state`), its parts in src/farm/state/, one module an area. The
 // farm runs on a plain object that the scene reads every frame (growth, water, people walking), so nothing re-renders
@@ -46,6 +47,7 @@ export * from './state/seasonRoad'
 export * from './state/charm'
 export * from './state/car'
 export * from './state/special'
+export * from './state/chests'
 
 /**
  * The farm as the page opens, once: this device's settings put in, the switches as the page has them (the week's events, the levels' locks, the first
@@ -70,6 +72,8 @@ function start() {
   priceBoosts((id) => machineLevel(farm.machines[id].worked).boost.coins)
   // a machine not bought yet is not on the farm: it takes no ground in the layout (src/farm/layout.ts)
   placesAwayFrom(() => placesAway())
+  // nothing is put down on a treasure chest where it hides (src/farm/state/chests.ts)
+  groundKeptFrom(chestsGround)
   writeWith(writeSlot)
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', saveNow)

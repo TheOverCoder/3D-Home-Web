@@ -10,6 +10,7 @@ import { cropParts } from './crops'
 import { GROWERS, putEgg, putLemon } from './plants'
 import { coopModel, lemonSpots, lemonTreeModel, ovenModel, structurePieces, troughModel, type Structure } from './structures'
 import { MAIL_FLAG, mailboxModel, partGeometry } from './structures'
+import { CHEST_HINGE, CHEST_LID, chestModel } from './chest'
 import { STATION_IDS, stationWhole } from './stations'
 import { Parts } from '../lib/sculpt'
 import { GOODS, type GoodsId } from './goods'
@@ -483,6 +484,29 @@ export const MODEL_CHECKS: ModelCheck[] = [
           { ground: 0 },
         ),
       )
+    },
+  },
+  {
+    id: 'chest',
+    name: 'The treasure chest: shut in one piece, and its box with its lid shut and thrown open (the lid holds on by its hinge either way)',
+    run() {
+      const model = chestModel()
+      const parts = new Parts({ base: { geometry: partGeometry(model.base), max: 1 }, lid: { geometry: partGeometry(model.lid), max: 1 } }, 'chest', false)
+      return [
+        ...checkPieces('treasure chest, shut', ...structure({ closed: model.closed })),
+        ...[CHEST_LID.shut, CHEST_LID.open].flatMap((angle) =>
+          checkPose(
+            `treasure chest, its lid ${angle === CHEST_LID.shut ? 'shut' : 'open'}`,
+            parts,
+            (pp) => {
+              pp.at(0, 0, 0)
+              pp.put('base', 0, 0, 0)
+              pp.put('lid', CHEST_HINGE[0], CHEST_HINGE[1], CHEST_HINGE[2], angle)
+            },
+            { ground: 0 },
+          ),
+        ),
+      ]
     },
   },
 ]

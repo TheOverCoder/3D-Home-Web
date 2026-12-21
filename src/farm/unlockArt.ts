@@ -52,6 +52,8 @@ export function unlockPic(id: UnlockId): string {
   // a paint for your car: the car, at the dealer
   if (kind === 'paint') return art('automobile')
   if (kind === 'drive') return art(DRIVE_ART[rest as DriveId])
+  // one more treasure chest: the estate agent's ladder
+  if (kind === 'chests') return art('gem-stone')
   return art('four-leaf-clover')
 }
 
@@ -69,6 +71,7 @@ export function whereOf(id: UnlockId): string {
   if (kind === 'person') return 'Neighbours'
   if (kind === 'paint') return 'Car dealer'
   if (kind === 'drive') return DRIVE_WHERE[rest as DriveId]
+  if (kind === 'chests') return 'Estate office'
   return 'Edit'
 }
 

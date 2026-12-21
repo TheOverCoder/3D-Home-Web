@@ -56,7 +56,7 @@ function problems(m: Market, levels: Record<LadderId, number>): string[] {
   if (!Array.isArray(m.shelves) || m.shelves.length !== MAX_PLACES) out.push('shelves')
   m.shelves.forEach((s, k) => {
     if (s.good !== null && !SELLABLE.includes(s.good)) out.push(`${k}: good ${s.good}`)
-    if (!Number.isInteger(s.units) || s.units < 0 || s.units > SHOP.units) out.push(`${k}: units ${s.units}`)
+    if (!Number.isInteger(s.units) || s.units < 0 || s.units > placeHolds(levels.depth)) out.push(`${k}: units ${s.units}`)
     if (s.good === null && s.units !== 0) out.push(`${k}: units with no good`)
     if (!onStep(s.pct)) out.push(`${k}: pct ${s.pct}`)
     if (k >= open && (s.good !== null || s.units !== 0 || s.pct !== SHOP.pct.start)) out.push(`${k}: a closed place holds something`)
