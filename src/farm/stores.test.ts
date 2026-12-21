@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BEDS, ITEMS, PRODUCERS, cropById } from './data'
-import { acceptOffer, addJob, bedsToHarvest, capacity, collect, collectMachine, farm, harvestBeds, resetFarm, room, sellAll, setRandom, spawnVisitor, tick, upgradeStore, used } from './state'
+import { acceptOffer, addJob, bedsToHarvest, capacity, collect, collectMachine, farm, harvest, harvestBeds, resetFarm, room, sellAll, setRandom, spawnVisitor, tick, upgradeStore, used } from './state'
 import { OLD_SAVE, justSaved, startFrom } from './testSaves'
 
 // The silo and the barn in play (src/farm/state.ts): what is collected goes in only while there is room — what does
@@ -49,6 +49,15 @@ describe('what is collected only goes in while there is room', () => {
     expect(harvestBeds([0, 1])).toBe(4)
     expect([farm.beds[0].crop, farm.beds[1].crop]).toEqual([null, 'lettuce'])
     expect(used('silo')).toBe(49)
+  })
+
+  it('one bed harvested by itself (harvest): that bed alone, by the same rule; empty, nothing', () => {
+    ripe(0)
+    ripe(1)
+    expect(harvest(0)).toBe(4)
+    expect([farm.beds[0].crop, farm.beds[1].crop]).toEqual([null, 'lettuce'])
+    expect(farm.inv.lettuce).toBe(4)
+    expect(harvest(0)).toBe(0)
   })
 
   it('milking takes as much as the barn has room for; the rest stays with the cow, her clock running only once she is empty', () => {

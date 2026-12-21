@@ -56,7 +56,7 @@ function problems(m: Market, levels: Record<LadderId, number>): string[] {
   if (!Array.isArray(m.shelves) || m.shelves.length !== MAX_PLACES) out.push('shelves')
   m.shelves.forEach((s, k) => {
     if (s.good !== null && !SELLABLE.includes(s.good)) out.push(`${k}: good ${s.good}`)
-    if (!Number.isInteger(s.units) || s.units < 0 || s.units > SHOP.units) out.push(`${k}: units ${s.units}`)
+    if (!Number.isInteger(s.units) || s.units < 0 || s.units > placeHolds(levels.depth)) out.push(`${k}: units ${s.units}`)
     if (s.good === null && s.units !== 0) out.push(`${k}: units with no good`)
     if (!onStep(s.pct)) out.push(`${k}: pct ${s.pct}`)
     if (k >= open && (s.good !== null || s.units !== 0 || s.pct !== SHOP.pct.start)) out.push(`${k}: a closed place holds something`)
@@ -64,6 +64,7 @@ function problems(m: Market, levels: Record<LadderId, number>): string[] {
   for (const v of [m.till.coins, m.till.goods]) if (!Number.isSafeInteger(v) || v < 0) out.push(`till ${v}`)
   if (!m.owned && (m.till.coins !== 0 || m.till.goods !== 0)) out.push('a till in a shop not yours')
   if (!Number.isInteger(m.nextIn) || m.nextIn < 0 || m.nextIn > shopperEvery(levels.pace)) out.push(`nextIn ${m.nextIn}`)
+  if (!Number.isInteger(m.clerkIn) || m.clerkIn < 0 || m.clerkIn > (m.owned ? clerkEvery(levels.clerk) : 0)) out.push(`clerkIn ${m.clerkIn}`)
   return out
 }
 
@@ -421,6 +422,7 @@ describe('the saved market read back', () => {
           shelves: fc.oneof(fc.array(aShelf, { maxLength: 14 }), fc.anything()),
           till: fc.oneof(fc.record({ coins: num, goods: num }, { requiredKeys: [] }), fc.anything()),
           nextIn: fc.oneof(num, fc.anything()),
+          clerkIn: fc.oneof(num, fc.anything()),
         },
         { requiredKeys: [] },
       ),
