@@ -197,7 +197,7 @@ short by an ellipsis or their box (`cut`), a button's words on two lines (`wrapp
 | Words under 15 px | 31 | the coop's *Full* 9, the buyers' moods in the line (`.farm-tag`, 13 px) 5, decorating's room tabs 4 (14 px), the level's lines 3, the shop 2, the news 2, the welcome back's *Next*, the daily gift, the goals, the machine and its slot, the edit mode's line of help (13.5 px) | 07 change 10 (the designed cards' words: a design's call) |
 | Hit area under 48 px (touch) | 4 | one compass mark covered by its neighbour on the strip, at rest and with a toast; the shop's button of the edit mode and of decorating (44 px tall) | 07 change 10 (an `::after` to 48 px, from outside the border) |
 | Words under 13 px | 2 | the edit mode's and decorating's hint on a phone held sideways (12.5 px) | `ISSUES.md` I8 |
-| A good's picture not a `GoodPic` | 11 | the contractor's 6 (`ItemPic` outside a button), the place's head 2, the goals' and the level's prizes, the coop's line | 07 change 7 |
+| A good's picture not a `GoodPic` | 10 | the contractor's 6 (`ItemPic` outside a button), the place's head 1, the goals' and the level's prizes, the coop's line | 07 change 7 |
 
 Paid on 23.11 (34 hit areas): an `::after` is placed from inside its box's border, so the bordered ones (the top's tanks,
 the wardrobe's tabs, the paint swatches) grow by their border's width more; the goods' pictures, the shop's dots, the

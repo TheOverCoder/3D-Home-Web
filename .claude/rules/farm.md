@@ -73,7 +73,18 @@ paths:
   everything open (`&unlocks=on`, or `__home.farm.unlocks.all(false)`, locks it; `ready()` opens it again); `36-unlocks`
   tests it, and `25-button` presses a locked farm.
 - An upgrade bought a step at a time is a row in `LADDERS` (one buy, `buyLadder`; one card, `LadderCard`; its level in
-  `farm.ladders`), with `say(k)` for what step k gives.
+  `farm.ladders`), with `say(k)` for what step k gives. A row with a `level` is shut until the farm's level reaches
+  it (`ladderOpen`; its row shows the level on the berry ribbon where its price would be): the shop's three late
+  upgrades (`depth`: a place holds more, `placeHolds`; `fame`: `buyChance` judges a price lower; `clerk`: the shop
+  assistant, `runClerk`, who fills a place that ran short and gives no XP — he is not the player), priced dear against
+  what the shop earns and measured with `SIM_SHOP=on npm run sim` (a player who saves for them once the shop's first
+  ladders are at their top; the default player never reaches them, so `PACE` is the same with them).
+- Your shop is run where you stand (`src/farm/state/market.ts`): a place's state is one answer, `plateOf`
+  (`src/farm/marketPlates.ts`: free, stocked, sold out, none left in the stores), drawn as its plate over the shelf
+  (`MarketPlates.tsx`: one mesh, one canvas, drawn again only when what a plate says changes), its chip in *Your shop*
+  and its card; each thing on the card is one press with nothing to confirm (`setPlaceGood` sets and stocks,
+  `stockShelves` fills every place that ran short, `fillFree` sets up the free places and leaves in the stores what
+  `wanted` counts for the buyers, the orders and the requests). None gives XP (stocking can be undone for free).
 - Days played (`farm.played`, `src/farm/calendar.ts`): the days the farm has been opened, each counted once, the first
   frame it runs on a calendar day (`markPlayed`, asked from `tick`). They never fall, and they are the long game's clock
   (`longDay`). A claim's or a gift's prizes (`src/farm/prize.ts`: coins, goods, a piece of decoration, a garment) go in
