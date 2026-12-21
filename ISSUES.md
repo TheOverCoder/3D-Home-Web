@@ -10,6 +10,9 @@
 | I5 | "‎+1 coins": אחד נכתב כרבים; ל-*Sell* ו-*Send* אין נקודה לפני המטבע | הודעות ותוויות | פתוח: קטן |
 | I14 | בסופר, מקרוב (פחות ממטר) השלט שמעל המדף ממלא את ראש המסך ונכנס מתחת לכפתורים שלמעלה | שלט חתוך כשעומדים צמוד למדף בטלפון לאורך | פתוח: קטן |
 | D8 | מעבר הצל של השמש בחווה עומד על 149.5 אלף משולשים מתוך 150 אלף, עם ארבע תיבות אוצר | כלום (עוד לא עבר) | פתוח: תיבה מטילה צל מקופסה פשוטה |
+| I15 | קונים, אנשי המכולת, הקבלן וסוכן הנדל"ן מופיעים ונעלמים על המדרכה שליד מעבר החצייה, מול הכיכר של הפארק | אדם שצץ פתאום כשעומדים בכיכר ומסתכלים לרחוב | פתוח: שיגיעו מהרחוב, מתוך הערפל |
+| D9 | שני מבטים חדשים מהפארק חזרה על החווה המלאה עוברים את תקציב המשולשים (עד 310 אלף מתוך 250 אלף), והמבט מהחווה לפארק גדל ב-20 אלף | כלום בינתיים (חוב רשום) | פתוח: לא לצייר את מה שהערפל מסתיר גם בחווה עצמה |
+| W10 | הגוף "קופץ" על מדרגה של 9 ס"מ כשהמשחק רץ לאט מאוד (לגשר ולמזח נוספה רמפה); מצלמת העריכה יכולה לזוז מעל הפארק ולא נמדדה | אולי קפיצה קטנה על מדרגה נמוכה בטלפון איטי | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
@@ -119,6 +122,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** fade or lower the faced place's plate when the eye is within about a metre; let `Shell` take a
   picture node. Check: a still at 390×844 from 0.8 m with the plate clear of `.top-dash`; the debt leaves 39's list.
 
+### I15. People appear on the sidewalk in plain sight of the park
+
+- Buyers, shoppers, the contractor and the estate agent appear and vanish at x −34 on the lane's axis (`LANE_ENDS[0]`,
+  `src/farm/data.ts`), which is now the crossing's west sidewalk, seen from the park's square.
+- **To see it:** stand on the square at (−40, 15), look east and wait for a buyer.
+- **Fix's idea:** a first leg up the sidewalk from beyond the haze, added before their timeline so no timing changes.
+  For a player: people walk up the street. Check: `08-garden`'s and `23-market`'s timings unchanged, a line in
+  `48-stroll`.
+
 ## Open: to watch (seen once, not reproduced)
 
 ### W1. One "unhandled" error in the unit tests, under heavy load
@@ -194,6 +206,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   `39-panels` finds nothing wrong with it. A ladder is shut until a level in two ways now: the shop's by `level` on
   its row, the treasure map's by its steps in `UNLOCKS`.
 
+### W10. A low step throws the body at a very low frame rate; the edit mode over the park
+
+- The walking body's float spring throws it on any sudden step of about 9 cm at a low frame rate (seen at 12 frames a
+  second: 0.45 m up at the footbridge). The park's decks have unseen ramps (`deckRamps`, `src/data/stroll.ts`); other
+  low steps in the game may do the same. Where: `src/scene/Player.tsx`, the float spring. Fix's idea: damp it per
+  physics step. Check: a trace like `48-stroll`'s footbridge walk under a CPU throttle.
+- The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
+
 ## Open: the farm's balance (the simulation)
 
 ### B1. The daily player's quiet days 2 to 4
@@ -247,6 +267,20 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   half of the lane. Check: `pace.test.ts`, `npm run sim`.
 
 ## Open: debts of the tests and CI (no player meets them)
+
+### D9. Two views from the park back over the fullest farm are over the budget
+
+- "the street, back along the lane" (272.5k at 640×360, 302.7k sideways) and "the meadow, back at the farm" (280.5k /
+  291.3k / 310.5k) are over 250,000 triangles: five rows of `DEBTS` in `tests/e2e/05-budget-and-fallback.spec.ts`
+  (and `tests/README.md`), their ceilings the most of three walks plus 3 %. About 240k of each is the farm's own
+  crowds and buildings seen whole from outside; the park's share is 6k to 45k. And "the meadows, their beds", from
+  inside the farm, looks straight into the park and grew by about 20k (115.0k / 89.5k / 136.2k, under the budget).
+- **To see it:** `BUDGET_MEASURE=1` on 05's walk (`-g "the walk at"`).
+- **Fix's idea:** the haze's reach for every crowd of the farm seen from 40 m and more, as the park's own has
+  (`src/farm/strollReach.ts`); `Parts.cull` already knows each model's distance (`src/lib/sculpt/parts.ts`). It must
+  sit outside the drawing pass, like the far copies, or `16-view` will differ, and `27` needs a switch for it. The
+  farm's hedge as an occluder would pay the view from inside. For a player: nothing seen changes, the frame is
+  lighter out in the park. Check: the five rows fall under 237.5k and leave the list.
 
 ### D8. The farm's sun pass is half a thousand triangles under its budget
 
@@ -318,6 +352,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 21.12, with the street and the park: seated people beyond the second were drawn without legs (the crowd's seated
+  part was made for two: `personParts(max, seated)`, `SEATED_PEOPLE`); five of the park's hiding places had the chest's
+  lock facing the water, a bench or the lot's edge, and two stood on a stroller's way (now held by
+  `chestSpots.test.ts`).
 - 21.12, with the shop's work: at a shelf island the gear and the price tag shown were the place's back to back with
   the one you faced (an interactable's `front()`, `findTag`); the README said the shop has up to ten places (sixteen);
   the single-bed `harvest` ran in no unit test once the random player's draws shifted; the saved market's property

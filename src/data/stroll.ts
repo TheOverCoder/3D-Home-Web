@@ -460,22 +460,23 @@ export function pondPlants(): { reeds: (Spot & { scale: number; turn: number })[
 
 // ───────────────────────────── places to hide something ─────────────────────────────
 
-/** Good places to hide a find on the new ground (a treasure chest: another feature's): each on ground you can walk to,
- *  at least 0.6 m clear of everything in the way, with the way it should face (as people's headings: 0 looks south)
- *  and why it is a nice find. src/data/stroll.test.ts holds them to the ground. */
-export const HIDING_SPOTS: readonly (Spot & { heading: number; why: string })[] = [
-  { x: -54.6, z: 13.4, heading: Math.PI / 2, why: 'behind the west shoulder of the waterfall’s rock, between the two pines: seen only once you leave the path and walk round the pool' },
-  { x: -47.0, z: 16.6, heading: -Math.PI / 2, why: 'on the pool’s east bank under the birch, hidden from the square by the rock' },
-  { x: -49.0, z: 21.4, heading: Math.PI / 2, why: 'on the brook’s west bank just upstream of the bridge: you look down on it from the bridge’s rail' },
-  { x: -44.9, z: 25.6, heading: -Math.PI / 2, why: 'on the east bank below the bridge, in the flowers: off both paths' },
-  { x: -57.0, z: 26.4, heading: Math.PI / 2, why: 'at the far west edge of the meadow, behind the big drift of flowers and the bench’s back' },
-  { x: -56.9, z: 34.4, heading: Math.PI / 2, why: 'the meadow’s south-west corner between the birch and the oak, the furthest point from the street' },
-  { x: -50.7, z: 34.2, heading: Math.PI / 2, why: 'on the pond’s west shore behind the reeds, between the path and the water' },
-  { x: -42.4, z: 37.15, heading: Math.PI, why: 'on the pond’s south-east shore between the path and the water, behind the jetty' },
-  { x: -57.1, z: 39.2, heading: Math.PI / 4, why: 'the park’s furthest corner, behind the oak: nothing leads there' },
-  { x: -36.3, z: 10.5, heading: 0, why: 'behind the oak at the park’s north-east corner, a step off the sidewalk' },
-  { x: -36.2, z: 34.8, heading: -Math.PI / 2, why: 'between the street’s row of trees and the pond bench’s back' },
-  { x: -34.4, z: 37.2, heading: 0, why: 'at the south end of the west sidewalk, where the walk stops and the road runs on into the haze' },
-  { x: -27.4, z: 10.4, heading: Math.PI, why: 'at the north end of the east sidewalk, where the walk stops by the farm’s corner and the tractor’s track' },
-  { x: -26.75, z: 36.9, heading: -Math.PI / 2, why: 'on the verge behind the car park’s back corner, past the last lamp' },
+/** The places a treasure chest hides on the new ground (rows of src/data/chestSpots.ts's `CHEST_SPOTS`, which reads
+ *  them from here): each on ground you can walk to, at least 0.6 m clear of everything in the way, with an id that
+ *  never changes (the save keeps it), the way its lock faces (a quarter turn, as people's headings: 0 looks south;
+ *  towards where a player comes from), the estate agent's words for it ("One is hidden …") and what hides it.
+ *  src/data/stroll.test.ts holds them to the park's ground, src/data/chestSpots.test.ts to a chest's own rules. */
+export const HIDING_SPOTS: readonly (Spot & { id: string; heading: number; where: string; why: string })[] = [
+  { id: 'brook-rock', x: -54.6, z: 13.4, heading: Math.PI / 2, where: "behind the waterfall's rock", why: 'off the path, between the two pines: seen only from round the pool' },
+  { id: 'brook-pool', x: -47.0, z: 16.6, heading: -Math.PI / 2, where: "on the bank of the waterfall's pool", why: 'under the birch, hidden from the square by the rock' },
+  { id: 'brook-bridge', x: -49.0, z: 21.4, heading: -Math.PI / 2, where: "on the brook's bank by the footbridge", why: 'just upstream of the bridge: seen from its rail' },
+  { id: 'brook-bank', x: -44.9, z: 25.6, heading: Math.PI / 2, where: "in the flowers on the brook's bank", why: 'below the bridge, off both paths' },
+  { id: 'meadow-west', x: -57.0, z: 26.4, heading: Math.PI / 2, where: "at the far edge of the park's meadow", why: "behind the big drift of flowers and the bench's back" },
+  { id: 'meadow-corner', x: -56.9, z: 34.4, heading: Math.PI / 2, where: 'between two trees at the far side of the meadow', why: 'the furthest point from the street' },
+  { id: 'pond-reeds', x: -50.7, z: 34.2, heading: -Math.PI / 2, where: "behind the reeds on the pond's shore", why: 'between the path and the water' },
+  { id: 'pond-jetty', x: -42.4, z: 37.15, heading: 0, where: "on the pond's shore behind the jetty", why: 'between the path and the water' },
+  { id: 'brook-far-corner', x: -57.1, z: 39.2, heading: Math.PI / 2, where: "in the park's furthest corner", why: 'behind the oak: nothing leads there' },
+  { id: 'brook-oak', x: -36.3, z: 10.5, heading: 0, where: "behind the oak at the park's near corner", why: 'a step off the sidewalk' },
+  { id: 'pond-bench', x: -36.2, z: 34.8, heading: Math.PI / 2, where: 'behind the bench by the pond', why: "between the street's row of trees and the bench's back" },
+  { id: 'street-north', x: -27.5, z: 10.2, heading: 0, where: "at the north end of the street's near sidewalk", why: "where the walk stops by the farm's corner, off the jogger's line" },
+  { id: 'street-verge', x: -26.75, z: 36.9, heading: -Math.PI / 2, where: 'on the verge behind the car park', why: 'behind its back corner, past the last lamp' },
 ]

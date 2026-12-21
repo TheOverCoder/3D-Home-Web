@@ -5,15 +5,18 @@
 // Adding a spot is adding a row: an id that never changes (the save keeps it), where its middle stands, which way its
 // lock faces (towards where a player comes from), a few words for the estate agent's hint ("One is hidden …"), and
 // its ground:
-//   `lot`    — the ground past the garden (src/data/lot.ts's rows: the lane, the forecourt, the corner, the car park),
-//              always there;
+//   `lot`    — the ground past the garden (src/data/lot.ts's rows: the lane, the forecourt, the corner, the car park,
+//              the street and the brook's park), always there;
 //   `garden` — the land a farm owns from the start: used only while the player's own layout leaves it free (a bed, a
 //              pen, a machine or a piece standing there, and a chest never appears on it).
 // src/data/chestSpots.test.ts holds every row to walkable ground with room round it and room to stand before its lock
 // (clear of the buildings and their doors, the bays, the buyers' line, the people's ways, the mailbox, what the car
 // park stands on it, the garden's hedge and shrubs, and of each other),
 // and `49-chests` asks the physics world the same of the farm as it is drawn. A row that fails either is moved, never
-// let through.
+// let through. The street's and the brook's park's spots are rows of that ground's own data (`HIDING_SPOTS`,
+// src/data/stroll.ts, held there to its water, rock, trees, benches and paths too) and join the table below.
+
+import { HIDING_SPOTS } from './stroll'
 
 export interface ChestSpot {
   id: string
@@ -63,6 +66,8 @@ export const CHEST_SPOTS: readonly ChestSpot[] = [
   { id: 'park-west-end', x: -25.45, z: 22.0, heading: EAST, where: 'at the west end of the car park', ground: 'lot' },
   { id: 'park-middle', x: -18.9, z: 23.8, heading: NORTH, where: 'in the middle of the car park', ground: 'lot' },
   { id: 'park-east', x: -10.4, z: 25.5, heading: NORTH, where: 'in the car park, by its far row', ground: 'lot' },
+  // across the street: the waterfall, the brook, the pond and the meadow, and the street's own ends
+  ...HIDING_SPOTS.map(({ id, x, z, heading, where }): ChestSpot => ({ id, x, z, heading, where, ground: 'lot' })),
 ]
 
 export const chestSpot = (id: string): ChestSpot | undefined => CHEST_SPOTS.find((s) => s.id === id)

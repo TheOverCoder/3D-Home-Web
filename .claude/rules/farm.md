@@ -101,7 +101,7 @@ paths:
 - The farm's map holds `1 + farm.ladders.chests` chests (the *Treasure map*: a row of `LADDERS` with `at: 'estate'`,
   sold by the estate agent in his hours, its steps the unlock rows `chests:2` to `chests:4`), each at a hiding spot: a
   row of `CHEST_SPOTS` (where, which way it faces, the words the agent says of it, `lot` or `garden`). A new spot is a
-  row: `chestSpots.test.ts` holds it to walkable ground clear of buildings, bays, the buyers' line, the hedge and
+  row (one across the street a row of `HIDING_SPOTS`, `src/data/stroll.ts`, which joins the table): `chestSpots.test.ts` holds it to walkable ground clear of buildings, bays, the buyers' line, the hedge and
   each other with room to stand before its lock, and `49-chests` asks the physics world the same and a way to it. A
   garden spot is used only while the player's layout leaves it free, and a standing chest keeps its ground from the
   edit mode (`groundKeptFrom`).

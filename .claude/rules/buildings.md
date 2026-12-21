@@ -65,6 +65,7 @@ paths:
   `SEATED_PEOPLE` those who wear the seated legs: a crowd's part draws no more than it was made for, `12-models`
   counts them), never saved, never east of the car park; they stand still where the game is tested (a ?debug page unless `&stroll=on`;
   `__home.strollers.walk`). Not `PEOPLE` rows: they have no name, voice or portrait. `HIDING_SPOTS` are the places
-  handed to whatever is hidden there (open ground, 0.6 m clear). A deck's end on land has an unseen ramp
+  a treasure chest hides there (rows of `CHEST_SPOTS` through `src/data/chestSpots.ts`: open ground, 0.6 m clear, an
+  id the save keeps, its lock facing where there is room to stand, off every stroller's way). A deck's end on land has an unseen ramp
   (`deckRamps`): a step of nine centimetres taken in one stride throws the floating body at a low frame rate.
   `48-stroll` walks it all.

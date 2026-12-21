@@ -5,11 +5,13 @@ import { ESTATE_PATH, PARKING, PARKING_SIGN } from './estate'
 import { WALK_INS, bounds, type Rect as LotRect } from './buildings'
 import { LOT_ROWS, onLot } from './lot'
 import { CHEST_CLEAR, CHEST_FOOT, CHEST_SPOTS, STAND_ROOM, chestFoot, chestGround, chestSpot, chestStand } from './chestSpots'
-import { GATE_SPOT, QUEUE, WALK_Z, queueSpot } from '../farm/data'
+import { HIDING_SPOTS, strollGap } from './stroll'
+import { GATE_SPOT, LANE_ENDS, QUEUE, WALK_Z, queueSpot } from '../farm/data'
 import { HOME_LAND, defaultLayout, groundFree } from '../farm/layout'
 import { PARK_BAYS } from '../farm/park'
 import { MAILBOX } from '../farm/people/mailbox'
 import { contractorComes, contractorLeaves } from '../farm/script'
+import { STROLLERS } from '../farm/strollers'
 import { PARK_LAMPS, PARK_PLANTERS, PARK_SHELTER, PARK_SIGN } from '../models/park'
 
 // Where a treasure chest may hide (src/data/chestSpots.ts): every row stands on ground a player can walk to, with room
@@ -45,7 +47,7 @@ const wayOf = (steps: readonly object[]) => steps.flatMap((s) => ('to' in s ? [s
 
 describe('where a treasure chest may hide', () => {
   it('there are enough spots, each with an id of its own, words for the hint, and a chest fits its clear ground', () => {
-    expect(CHEST_SPOTS.length).toBeGreaterThanOrEqual(16)
+    expect(CHEST_SPOTS.length).toBeGreaterThanOrEqual(28)
     expect(new Set(CHEST_SPOTS.map((s) => s.id)).size).toBe(CHEST_SPOTS.length)
     for (const s of CHEST_SPOTS) {
       expect(s.id, s.id).toMatch(/^[a-z]+(-[a-z]+)*$/)
@@ -150,11 +152,36 @@ describe('where a treasure chest may hide', () => {
       const r = ground(s)
       for (const q of line) expect(Math.hypot(s.x - q.x, s.z - q.z), `${s.id} in the line`).toBeGreaterThan(1.5)
       expect(Math.hypot(s.x - GATE_SPOT.x, s.z - GATE_SPOT.z), `${s.id} at the gate`).toBeGreaterThan(3)
-      // people walk the lane along WALK_Z, a few steps either side of it, the whole length of the lot
-      expect(r.z1 < WALK_Z - 0.6 || r.z0 > WALK_Z + 0.75, `${s.id} where people walk`).toBe(true)
+      // people walk the lane along WALK_Z, a few steps either side of it, from where they come out of the haze on
+      // the street (LANE_ENDS) the whole length of the lot
+      if (s.x > LANE_ENDS[0] - 1) expect(r.z1 < WALK_Z - 0.6 || r.z0 > WALK_Z + 0.75, `${s.id} where people walk`).toBe(true)
       expect(overlaps(r, CABIN, 0.05), `${s.id} in the cabin`).toBe(false)
       for (const way of ways) expect(fromWay(s, way), `${s.id} on the contractor's way`).toBeGreaterThan(0.75)
       expect(Math.hypot(s.x - CONTRACTOR_STAND.x, s.z - CONTRACTOR_STAND.z), `${s.id} where you stand at his window`).toBeGreaterThan(0.7)
+      // the people out walking (the street's sidewalks, the park's round) pass a chest by: none walks through one
+      for (const walker of STROLLERS) expect(fromWay(s, [walker.start, ...wayOf(walker.steps)]), `${s.id} on the way of ${walker.id}`).toBeGreaterThanOrEqual(0.6)
     }
+  })
+
+  it('across the street: every hiding place of the park is a spot, its box clear of the water, the rock, the trees, the benches and the posts, with room before its lock', () => {
+    const park = LOT.filter((s) => HIDING_SPOTS.some((h) => h.id === s.id))
+    expect(park.map((s) => s.id)).toEqual(HIDING_SPOTS.map((h) => h.id))
+    expect(park.length).toBeGreaterThanOrEqual(10)
+    for (const s of park) {
+      const f = chestFoot(s)
+      for (const [x, z] of [
+        [f.minX, f.minZ],
+        [f.maxX, f.minZ],
+        [f.minX, f.maxZ],
+        [f.maxX, f.maxZ],
+      ])
+        expect(strollGap(x, z), `${s.id}: its box`).toBeGreaterThanOrEqual(0.2)
+      // where a player stands to open it: the room a player takes, clear of everything in the way there
+      const p = chestStand(s)
+      expect(strollGap(p.x, p.z), `${s.id}: room before its lock`).toBeGreaterThanOrEqual(STAND_ROOM + 0.2)
+    }
+    // and the check bites: in the pond, against the waterfall's rock
+    expect(strollGap(-45.2, 33.8)).toBeLessThanOrEqual(0)
+    expect(strollGap(-50.5, 12.1)).toBeLessThanOrEqual(0)
   })
 })

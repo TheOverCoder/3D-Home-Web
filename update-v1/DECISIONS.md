@@ -301,3 +301,23 @@ The orchestrator runs the plan to the end without asking:
   (within 7 m a glint and a tink). A house piece goes to the house's store even before the house is bought. A
   chest's reward is at least a medium one (`REWARD_KINDS.chest`).
 
+## The street and the brook's park (the user's own, 2026-12-21; taken in the run)
+
+- **Somewhere to walk to outside the farm:** west of the car park the lane ends at a street (two sidewalks, a
+  crossing, lamp posts) that runs on into the haze both ways, and across it a park (a square, a waterfall, a brook
+  under a footbridge, a pond with a jetty, a meadow of flowers). Two rows of the lot (`street`, `brook`), off every
+  parcel a farm can buy; its data is `src/data/stroll.ts`.
+- **The strollers are a table of their own** (`STROLLERS`), not `PEOPLE` rows: they have no name, voice or portrait
+  and no rule of play; drawn in the buyers' crowd, never saved.
+- **The street's lamp posts give real light only while you are out among them** (west of x −25), so farms keep their
+  night programs and `24-day` its lit lamps.
+- **`LANE_ENDS` and the lane east of the car park are unchanged:** the supermarket's rules and every timing stay as
+  they were (so people still appear at the crossing: `ISSUES.md` I15).
+- **What the haze hides in the street and the park is not put** (`SHOWS`, `src/farm/strollReach.ts`); with the
+  player's haze off everything is drawn.
+- **Two outside views of the fullest farm are accepted as budget debts** (`ISSUES.md` D9) instead of leaving those
+  views unmeasured.
+- **Thirteen of the chests' hiding spots are in the park and on the street** (`HIDING_SPOTS`, joined to
+  `CHEST_SPOTS`): thirty spots in all, so about four chests in ten are found on a walk outside the farm. One of the
+  fourteen places found was left out (on the sidewalk's middle, where the jogger and the visitor walk).
+
