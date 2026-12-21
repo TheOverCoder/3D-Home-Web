@@ -8,6 +8,7 @@ paths:
   - "src/farm/{park,parkFill,carPaints,market}.ts"
   - "src/data/stroll.ts"
   - "src/data/stroll.test.ts"
+  - "src/data/chestSpots*.ts"
   - "src/models/stroll.ts"
   - "src/farm/Stroll.tsx"
   - "src/farm/{strollers,strollPeople,strollReach}.ts"

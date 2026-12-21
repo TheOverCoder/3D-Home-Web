@@ -9,6 +9,7 @@ paths:
   - "src/models/{buildings,stations,stations.test,goods}.ts"
   - "src/ui/{LockTag,Road,HudMode}.tsx"
   - "src/data/chestSpots*.ts"
+  - "src/data/stroll.ts"
   - "tests/e2e/49-chests.spec.ts"
 ---
 
