@@ -28,6 +28,7 @@ import { WALK_INS } from '../data/buildings'
 import { DECOR_KINDS, FRUIT, FRUIT_KINDS } from '../farm/decor'
 import { decorModel } from './decor'
 import { parkModel } from './park'
+import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, wildflower } from './stroll'
 import { dealerFittingsParts, putDealerFittings } from './dealer'
 import { PARK_STAGES } from '../farm/park'
 import { fruitParts, fruitPlantModel, fruitSpots, putFruit } from './fruit'
@@ -387,6 +388,22 @@ export const MODEL_CHECKS: ModelCheck[] = [
     name: 'The car park at its fullest stage (mission 11 c7)',
     run() {
       return checkPieces('car park', ...structure(parkModel(PARK_STAGES.length - 1)))
+    },
+  },
+  {
+    id: 'stroll',
+    name: "The street and the brook's park: the street's piece, the paths, the waterfall's rock, the decks and the signpost, the banks' boulders, the flowers, the reeds and the lily pad",
+    run() {
+      return [
+        ...checkPieces('street piece', ...structure(streetPiece())),
+        ...checkPieces('paths and crossing', ...structure(strollGround())),
+        ...checkPieces("waterfall's rock", ...structure(fallsRock())),
+        ...checkPieces('decks and signpost', ...structure(strollWood())),
+        ...([0, 1] as const).flatMap((kind) => checkPieces(`bank rock ${kind}`, ...structure(bankRock(kind)))),
+        ...checkPieces('meadow flowers', ...structure(wildflower())),
+        ...checkPieces('reeds', ...structure(reedModel())),
+        ...[false, true].flatMap((flower) => checkPieces(`lily pad${flower ? ' in flower' : ''}`, ...structure(lilyPad(flower)))),
+      ]
     },
   },
   {

@@ -87,6 +87,11 @@ const FINER = "what else the yard draws that no one sees (the farm's own: P3-bud
 const LIGHTS =
   "the shop's four more lights (string lights, a torch, a fire pit, a paper lantern: 512 to 948 triangles each, built lean, so no copy of theirs is under half a pixel nearer than 25 to 60 m and they are drawn whole)"
 
+const BACK =
+  "the fullest farm seen whole from outside it (the street's end of the lane; the park's meadow, 30 to 80 m off): the farm's own crowds and buildings, most of which the haze hides at that distance, are drawn in full (about 240k of it; the street's and the park's own share there is 6k to 45k, each kind only as far as the haze shows it: src/farm/strollReach.ts)"
+const HAZE =
+  "the haze's reach for every crowd of the farm, as the park's own has: what the fog hides is not put (the crowds' kit knows each model's distance already, src/lib/sculpt/parts.ts `cull`): P3-budget"
+
 /** The views over the budget today (with the drawing pass, the hedge and the woods in pieces), and the most each may draw
  *  until it is paid: the most it measured, and 5 % more. Paid once it measures 5 % under the budget. */
 // paid with the two maps (the house and the farm each a map of its own, src/scene/Maps.tsx): the yard over the farm
@@ -118,6 +123,15 @@ const DEBTS: Debt[] = [
   // ones are lean already, their first copy 3 to 7 cm off, so they are drawn whole: about 2.5k more. The most, and
   // 1.5 % more: raised, and said here)
   { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 291_000, why: `${YARD}; ${PARKED}; ${LIGHTS}`, pays: [LIGHTER, FINER] },
+  // (21.12, the street and the brook's park: two new places to stand that look back over the whole of the fullest farm
+  // from outside it, as no view could before — the map ended at the hedge. Measured over three walks: back along the
+  // lane 270.7k–273.0k at 640×360 and 302.7k–310.2k sideways (upright 200.2k–204.3k: under the budget); from the meadow
+  // 280.5k–283.7k, 291.3k–294.5k upright and 310.5k–314.2k sideways. The most, and 3 % more for what wanders.)
+  { view: 'the street, back along the lane', size: '640×360', pass: 'camera', triangles: 281_200, why: BACK, pays: [HAZE, LIGHTER] },
+  { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 319_500, why: BACK, pays: [HAZE, LIGHTER] },
+  { view: 'the meadow, back at the farm', size: '640×360', pass: 'camera', triangles: 292_200, why: BACK, pays: [HAZE] },
+  { view: 'the meadow, back at the farm', size: '487×1055', pass: 'camera', triangles: 303_300, why: BACK, pays: [HAZE] },
+  { view: 'the meadow, back at the farm', size: '1055×487', pass: 'camera', triangles: 323_600, why: BACK, pays: [HAZE] },
 ]
 
 /** `BUDGET_MEASURE=1`: the table without the checks, to measure the debts again (after a change that pays one). */
@@ -148,6 +162,18 @@ interface View {
    *  depends on when a shopper walks through its front door (which opens for them). */
   fill?: { shoppers?: boolean; mixed?: boolean; quiet?: boolean }
 }
+
+/** The views of the street and the brook's park: where you stand, what you look at. */
+const STROLL_VIEWS: { name: string; x: number; z: number; tx: number; tz: number; pitch: number }[] = [
+  { name: 'the street, over the crossing to the park', x: -27.6, z: 15, tx: -45, tz: 15.2, pitch: -0.05 },
+  { name: 'the street, down its sidewalk', x: -28, z: 11, tx: -31, tz: 40, pitch: -0.05 },
+  { name: 'the street, back along the lane', x: -30.5, z: 15, tx: 5, tz: 15, pitch: -0.04 },
+  { name: 'the square, towards the waterfall', x: -38, z: 15, tx: -50, tz: 17, pitch: -0.05 },
+  { name: 'the footbridge, up at the waterfall', x: -46.5, z: 23, tx: -50, tz: 14, pitch: 0.02 },
+  { name: 'the footbridge, down to the pond', x: -46.5, z: 23, tx: -45.5, tz: 34, pitch: -0.12 },
+  { name: 'the jetty, over the pond', x: -41.5, z: 33.8, tx: -50, tz: 33, pitch: -0.15 },
+  { name: 'the meadow, back at the farm', x: -56, z: 36, tx: -10, tz: 0, pitch: -0.03 },
+]
 
 /** The walk, map by map. The house: the four rooms, each doorway with the kitchen's door shut and open, out of the garden
  *  door, its garden back at the house and over the fence, third person and decorating in the living room, and the
@@ -202,6 +228,11 @@ const WALK: View[] = [
   // the mailbox by the gate (src/farm/Mailbox.tsx), a letter waiting (its flag up: fillFarm), from the lane by the
   // parking lot, looking past it at the gate and the line
   { map: 'farm', name: 'lane, the mailbox by the gate', x: 2.6, z: 16, yaw: -0.69, pitch: -0.1 },
+  // the street west of the car park and the brook's park across it (src/data/stroll.ts): from the lane's end over the
+  // zebra crossing into the park; down the sidewalk the way the street goes on; from the street back along the lane at
+  // the gate and the market; the square towards the waterfall; the footbridge up at the waterfall and down the brook to
+  // the pond; the jetty over the pond; and from the meadow's far corner back over all of it at the farm
+  ...STROLL_VIEWS.map((v): View => ({ map: 'farm', name: v.name, x: v.x, z: v.z, yaw: Math.atan2(-(v.tx - v.x), -(v.tz - v.z)), pitch: v.pitch })),
 ]
 
 interface Count {

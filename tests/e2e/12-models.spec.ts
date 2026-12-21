@@ -86,6 +86,9 @@ test.describe('sculpted models', () => {
       const f = h.farm
       const guests = [f.managerNow?.(), f.contractorNow?.(), f.estateAgentNow?.(), ...(f.shoppersNow?.() ?? [])].filter(Boolean)
       out.guests = { all: guests.length, bare: guests.filter((w: any) => w.look?.basket === false).length, seated: guests.filter((w: any) => w.look?.seated).length }
+      // and the people out on the street and in the park, those near enough for the haze to show them
+      // (src/farm/strollPeople.ts): some with no basket, some with the seated legs
+      out.strollers = { ...h.strollers.drawn() }
       return out
     })
     // two cows (one in each of two coats), three sheep, three hens and the rooster
@@ -98,15 +101,15 @@ test.describe('sculpted models', () => {
     expect(drawn.chickens?.roosterBody).toBe(1)
     // three buyers, each in one of the hair styles, and the tractor's driver (drawn with them, seated: his legs are
     // the seated ones, his right hand has no basket); and the market's people (the estate agent's legs seated too)
-    const people = 4 + drawn.guests.all
+    const people = 4 + drawn.guests.all + drawn.strollers.all
     expect(drawn.people?.torso).toBe(people)
     expect(drawn.people?.head).toBe(people)
     expect(['hairShort', 'hairLong', 'hairBun', 'hairCurly', 'hairPony'].reduce((n, part) => n + (drawn.people?.[part] ?? 0), 0)).toBe(people)
     expect(drawn.guests.seated, 'the estate agent at his desk at noon').toBe(1)
-    expect(drawn.people?.thighSeated).toBe(2 + 2 * drawn.guests.seated)
+    expect(drawn.people?.thighSeated).toBe(2 + 2 * drawn.guests.seated + 2 * drawn.strollers.seated)
     expect(drawn.people?.forearmL, 'a left forearm for everyone drawn').toBe(people)
     expect((drawn.people?.forearmR ?? 0) + (drawn.people?.forearmRBare ?? 0), 'a right forearm for everyone drawn').toBe(people)
-    expect(drawn.people?.forearmRBare).toBe(1 + drawn.guests.bare)
+    expect(drawn.people?.forearmRBare).toBe(1 + drawn.guests.bare + drawn.strollers.bare)
     // ripe crops: tomatoes on the vine, strawberries, pumpkins, carrots' fronds; lemons and eggs
     for (const part of ['lettuceLeaf', 'lettuceHeart', 'frond', 'carrotTop', 'trefoil', 'strawberry', 'tomatoLeaf', 'tomato', 'stalk', 'grassBlade', 'cob', 'pumpkinLeaf', 'pumpkin', 'lemon', 'egg']) {
       expect(drawn.crops?.[part] ?? 0, `crops: ${part}`).toBeGreaterThan(0)

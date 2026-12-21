@@ -5,6 +5,7 @@ import { debugFlag } from '../lib/debug'
 import { useInteractable } from '../lib/interaction'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, personParts } from '../models/person'
+import { STROLLERS } from './strollers'
 import { art, type ArtId } from '../ui/art'
 import { lessMotion } from '../ui/still'
 import { wordsOf } from '../talk/words'
@@ -133,10 +134,13 @@ const asked = Math.floor(Number(debugFlag('people')))
  *  dealer's seller, the shop assistant, and the
  *  market's shoppers (up to MOST_SHOPPERS in src/farm/state.ts: as many as the top of its ladders keeps about at once,
  *  so a visit never waits for room; the manager, there only before the shop is yours, walks out in one of their
- *  places). */
-export const GUEST_SLOTS = 19
+ *  places), and the people out walking on the street and in the brook's park (src/farm/strollers.ts). */
+export const GUEST_SLOTS = 19 + STROLLERS.length
 const BUYERS = asked > 0 ? asked : 32
 const MAX_PEOPLE = BUYERS + GUEST_SLOTS
+/** Those of them with the seated legs: the tractor's driver, the estate agent, and the strollers whose look is seated
+ *  (they sit on a bench on their round). */
+const SEATED_PEOPLE = 2 + STROLLERS.filter((s) => s.over.seated).length
 
 /** Others drawn with the crowd (the tractor's driver, src/farm/OrderYard.tsx): each puts its people into the crowd's
  *  parts every frame, after the buyers. */
@@ -224,7 +228,7 @@ function Gate() {
 
 /** Everyone on the lane or in line at the gate. */
 export function Visitors() {
-  const parts = useMemo(() => personParts(MAX_PEOPLE), [])
+  const parts = useMemo(() => personParts(MAX_PEOPLE, SEATED_PEOPLE), [])
   useEffect(() => () => parts.dispose(), [parts])
   const balloons = useMemo(() => balloonParts(BUYERS, 'farm-balloons'), [])
   useEffect(() => () => balloons.dispose(), [balloons])

@@ -31,6 +31,7 @@ import { sitAtDesk } from './person'
 import { setSculptGlow } from '../lib/sculpt'
 import { decorModel, PATH_HALF, SECTION_HALF } from './decor'
 import { parkModel } from './park'
+import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, waterGeometry, wildflower } from './stroll'
 import { PARK_AREA } from '../data/lot'
 import { CAR_COLOURS, PARK_BAYS, PARK_STAGES } from '../farm/park'
 import { FRUIT, FRUIT_KINDS, type DecorKind } from '../farm/decor'
@@ -741,6 +742,41 @@ export const GALLERY: GalleryEntry[] = [
         object.add(g)
       }
       return { object, width: 34, height: 6, triangles: () => parts.triangles() + cars.triangles(), update() {} }
+    },
+  },
+  {
+    id: 'stroll',
+    label: 'Street and brook',
+    name: "The world outside the farm (src/data/stroll.ts): a piece of the street, the paths and the crossing, the waterfall's rock, the footbridge, the jetty and the signpost, a bank's two boulders, a clump of meadow flowers, reeds and a lily pad — and the water as its mesh",
+    make() {
+      const parts: Parts<string>[] = [
+        structureParts(streetPiece(), 'street'),
+        structureParts(strollGround(), 'stroll-ground'),
+        structureParts(fallsRock(), 'falls-rock'),
+        structureParts(strollWood(), 'stroll-wood'),
+      ]
+      // the small models by the square, where they can be seen
+      const small: [Structure<string>, number, number][] = [
+        [bankRock(0), -38.6, 16.4],
+        [bankRock(1), -38, 16.6],
+        [wildflower(), -37.4, 16.4],
+        [reedModel(), -36.8, 16.6],
+        [lilyPad(true), -36.2, 16.4],
+      ]
+      for (const [model, x, z] of small) {
+        const p = structureParts(model, 'stroll-small')
+        p.group.position.set(x, 0, z)
+        parts.push(p)
+      }
+      const water = new Mesh(waterGeometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.3 }))
+      // (it is in world metres: the park's middle moved to the stage's)
+      const object = new Group()
+      for (const g of [...parts.map((p) => p.group), water]) {
+        const at = g.position.clone()
+        g.position.set(at.x + 44, at.y, at.z - 16)
+        object.add(g)
+      }
+      return { object, width: 40, height: 7, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0) + (water.geometry.index?.count ?? 0) / 3, update() {} }
     },
   },
   {

@@ -52,6 +52,7 @@
     "45-neighbours.spec.ts": 66,
     "46-drive.spec.ts": 340,
     "47-admin.spec.ts": 120,
+    "48-stroll.spec.ts": 150,
     "49-chests.spec.ts": 100
   },
   "full": {
@@ -105,6 +106,7 @@
     "45-neighbours.spec.ts": 68,
     "46-drive.spec.ts": 340,
     "47-admin.spec.ts": 120,
+    "48-stroll.spec.ts": 150,
     "49-chests.spec.ts": 100
   }
 }

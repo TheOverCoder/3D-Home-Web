@@ -3,7 +3,8 @@ import { LANE_SOUTH } from './estate'
 
 // The lot beyond the garden's gate, as rows: the ground outside the garden you can walk on, each piece of it named —
 // the lane's strip from the parking lot west of the gate past the buildings' fronts, the market's forecourt before its
-// hall, and the contractor's corner beside his cabin. Everything that asks where the lot is reads these rows: the action
+// hall, the contractor's corner beside his cabin, the car park, and the street at the lane's west end with the brook's
+// park across it. Everything that asks where the lot is reads these rows: the action
 // button's spaces (`spaceAt`, src/data/buildings.ts), the ground the camera and the walk-to may use (`reachRects`) and
 // the invisible walls round it (`lotEdges`, src/farm/layout.ts), the woods' clearing (src/farm/landGeometry.ts). A new
 // piece of ground on the lot is a row here.
@@ -33,8 +34,17 @@ export const CORNER_SOUTH = 19.0
  *  is built yet). */
 export const PARK_AREA: Rect = { x0: -26, x1: -7.2, z0: LANE_SOUTH, z1: 30.5 }
 
+/** The street west of everything the farm can buy (its furthest meadows end at x −26), running north and south past
+ *  the lane's west end, as far as you walk on it: both sidewalks, the roadway between them and the verge along the
+ *  farm's side (src/data/stroll.ts lays it out). Its north end stops short of the tractor's track (z 7.9, which goes on
+ *  west across the road); the road itself is drawn on into the haze both ways. Outside the sun's box. */
+export const STREET_AREA: Rect = { x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 38 }
+/** The brook's park across the street: a waterfall, a brook down to a pond, a footbridge, a meadow of flowers and the
+ *  paths round them (src/data/stroll.ts). Outside the sun's box, and on no land a farm can buy. */
+export const BROOK_AREA: Rect = { x0: -58, x1: STREET_AREA.x0, z0: STREET_AREA.z0, z1: 40 }
+
 /** The lot's rows by name. */
-export type LotRowId = 'lane' | 'forecourt' | 'corner' | 'park'
+export type LotRowId = 'lane' | 'forecourt' | 'corner' | 'park' | 'street' | 'brook'
 
 export const LOT_ROWS: Readonly<Record<LotRowId, Rect>> = {
   /** the lane's strip outside the garden's fence: from the parking lot's west end past every front to the lot's east
@@ -46,10 +56,14 @@ export const LOT_ROWS: Readonly<Record<LotRowId, Rect>> = {
   corner: { x0: MARKET_FACES.east, x1: CORNER_EAST, z0: MARKET_FACES.front, z1: CORNER_SOUTH },
   /** the car park beyond the lane, west of the office */
   park: PARK_AREA,
+  /** the street at the lane's west end: its sidewalks, the crossing over it, the verge */
+  street: STREET_AREA,
+  /** the brook's park across the street */
+  brook: BROOK_AREA,
 }
 
 /** The rows as a list, the lane first (its east end: where shoppers stand about). */
-export const LOT: readonly Rect[] = [LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park]
+export const LOT: readonly Rect[] = [LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook]
 
 const inRect = (r: Rect, x: number, z: number, margin = 0) => x >= r.x0 - margin && x <= r.x1 + margin && z >= r.z0 - margin && z <= r.z1 + margin
 

@@ -47,11 +47,31 @@ const HELD: Pose[] = [
   { name: 'held mid-way: the cows, from the pasture’s fence', x: 9.5, z: -1, yaw: -Math.PI / 2, pitch: -0.05 },
   { name: 'held mid-way: a fence put down, where the house stood', x: 0, z: -2, yaw: 0, pitch: -0.1 },
 ]
+/** The street west of the car park and the brook's park across it (src/data/stroll.ts): over the crossing into the
+ *  park, down the street, back along the lane at the farm, the footbridge up at the waterfall and down to the pond,
+ *  and from the meadow's far corner back over the park at the farm. */
+const yawAt = (x: number, z: number, tx: number, tz: number) => Math.atan2(-(tx - x), -(tz - z))
+const STROLL: Pose[] = [
+  { name: 'the street, over the crossing to the park', x: -27.6, z: 15, yaw: yawAt(-27.6, 15, -45, 15.2), pitch: -0.05 },
+  { name: 'the street, down its sidewalk', x: -28, z: 11, yaw: yawAt(-28, 11, -31, 40), pitch: -0.05 },
+  { name: 'the street, back along the lane', x: -30.5, z: 15, yaw: yawAt(-30.5, 15, 5, 15), pitch: -0.04 },
+  { name: 'the footbridge, up at the waterfall', x: -46.5, z: 23, yaw: yawAt(-46.5, 23, -50, 14), pitch: 0.02 },
+  { name: 'the footbridge, down to the pond', x: -46.5, z: 23, yaw: yawAt(-46.5, 23, -45.5, 34), pitch: -0.12 },
+  { name: 'the meadow, back at the farm', x: -56, z: 36, yaw: yawAt(-56, 36, -10, 0), pitch: -0.03 },
+]
+
 test.describe('the drawing pass leaves out only what cannot be seen: the farm', () => {
   test('640×360: the farm — the yard over it, where the house stood, the pasture, the gate with a full line', async ({ game }) => {
     await setUp(game, 'farm')
     const log: string[] = []
     for (const p of YARD) await compareAt(game, p, log)
+    console.log(log.join('\n'))
+  })
+
+  test('640×360: the street and the brook’s park — the crossing, the sidewalk, the footbridge, back at the farm', async ({ game }) => {
+    await setUp(game, 'farm')
+    const log: string[] = []
+    for (const p of STROLL) await compareAt(game, p, log)
     console.log(log.join('\n'))
   })
 

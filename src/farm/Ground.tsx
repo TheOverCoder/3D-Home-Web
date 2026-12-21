@@ -3,6 +3,7 @@ import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier
 import { MeshStandardMaterial, Vector2 } from 'three'
 import { FARM_SHRUBS, HOUSE_SHRUBS } from '../data/garden'
 import { LANE } from '../data/layout'
+import { STREET } from '../data/stroll'
 import { surface } from '../lib/proceduralTextures'
 import { seasonal } from '../lib/sculpt/material'
 import { StaticBatch } from '../scene/House'
@@ -15,10 +16,13 @@ import { shrubs } from '../scene/flora'
 // The season (src/lib/sculpt/material.ts) colours the lawn and lies on it as snow, turns the shrubs' leaves and caps them;
 // the lane is swept.
 
+/** How far east the lane is drawn (into the haze); to the west it ends at the street's sidewalk (src/data/stroll.ts). */
+const LANE_FAR = 80
+
 export function FarmGround() {
   const grass = useMemo(() => surface('grass', 260, 260), [])
   const leaves = useMemo(() => surface('grass', 1, 1), [])
-  const gravel = useMemo(() => surface('stone', 64, 1), [])
+  const gravel = useMemo(() => surface('stone', Math.round((64 * (LANE_FAR - STREET.laneEnd)) / 160), 1), [])
   // the shrubs by the boundary, each as it always was (the ones along the house went with it)
   const bushes = useMemo(() => shrubs(HOUSE_SHRUBS.length, HOUSE_SHRUBS.length + FARM_SHRUBS.length), [])
   const mats = useMemo(
@@ -46,8 +50,8 @@ export function FarmGround() {
           <planeGeometry args={[800, 800]} />
         </mesh>
         {/* the lane outside the farm gate, where buyers come and go */}
-        <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, LANE.z]} receiveShadow>
-          <planeGeometry args={[160, LANE.width]} />
+        <mesh rotation-x={-Math.PI / 2} position={[(STREET.laneEnd + LANE_FAR) / 2, -0.02, LANE.z]} receiveShadow>
+          <planeGeometry args={[LANE_FAR - STREET.laneEnd, LANE.width]} />
           <meshStandardMaterial color="#b3a184" map={gravel.map} normalMap={gravel.normalMap} roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
         </mesh>
         <mesh geometry={bushes} castShadow receiveShadow material={mats.bushes} />

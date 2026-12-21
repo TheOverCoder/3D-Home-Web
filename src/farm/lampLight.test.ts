@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { DECOR, SHOP } from './decor'
-import { DECOR_LIGHT, LAMP_COLOUR, LAMP_LIGHT, assignLights, emptySlots, fadeLights, flicker, lightTint, litLamps, nearestLamps, publishLit, type LampSpot } from './lampLight'
+import {
+  DECOR_LIGHT,
+  LAMP_COLOUR,
+  LAMP_LIGHT,
+  assignLights,
+  emptySlots,
+  fadeLights,
+  flicker,
+  lightTint,
+  litLamps,
+  nearestLamps,
+  onWorldLamps,
+  publishLit,
+  setWorldLamps,
+  worldLamps,
+  worldLampsLit,
+  worldLightsWanted,
+  type LampSpot,
+} from './lampLight'
 
 // The farm's lamps that give real light (src/farm/lampLight.ts): which are lit for an eye, and the lights handed from
 // one lamp to another as you walk. Pure.
@@ -167,5 +185,40 @@ describe('the pool painted on the ground gives way to the real light', () => {
     publishLit(slots)
     expect(litLamps.k.has(1)).toBe(false)
     expect(litLamps.k.get(2)).toBe(1)
+  })
+})
+
+describe("the world's own lamps (the street's, the park's)", () => {
+  it('give real light only while you are out among them, stay in the scene while they fade, and tell whoever listens once a change', () => {
+    const street = [lamp(-101, -28), lamp(-102, -34)]
+    let told = 0
+    const stop = onWorldLamps(() => told++)
+    expect(worldLampsLit()).toBe(false)
+    expect(worldLightsWanted()).toBe(false)
+    // inside the farm: they are known, and no light is asked for (a farm with no lamp keeps the day's programs)
+    setWorldLamps(street, false)
+    expect(worldLamps.spots).toBe(street)
+    expect(worldLampsLit()).toBe(false)
+    expect(worldLightsWanted()).toBe(false)
+    expect(told).toBe(1)
+    setWorldLamps(street, true)
+    expect(worldLampsLit()).toBe(true)
+    expect(worldLightsWanted()).toBe(true)
+    expect(told).toBe(2)
+    // the same again is no change
+    setWorldLamps(street, true)
+    expect(told).toBe(2)
+    // among them, they are chosen from like the farm's own: the nearest first
+    expect(ids(nearestLamps([lamp(1, 0), ...worldLamps.spots], -30, 0, 2, NONE))).toEqual([-101, -102])
+    // left: no longer chosen (their lights fade), the lights still in the scene a moment, then gone
+    setWorldLamps(street, false, true)
+    expect(worldLampsLit()).toBe(false)
+    expect(worldLightsWanted()).toBe(true)
+    setWorldLamps(street, false, false)
+    expect(worldLightsWanted()).toBe(false)
+    expect(told).toBe(4)
+    stop()
+    setWorldLamps([], false)
+    expect(told).toBe(4)
   })
 })
