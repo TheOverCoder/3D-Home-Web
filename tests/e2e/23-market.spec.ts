@@ -2,9 +2,9 @@
 import type { Page } from '@playwright/test'
 import { test, expect, bootApp, fillShelves, levelPay, watchErrors, BASE, type Game } from './helpers'
 import { bounds, WALK_INS, type Rect } from '../../src/data/buildings'
-import { CONTRACTOR_STAND, DESK_STAND, HALL, LOT, MANAGER_SPOT, MANAGER_STAND, SCREEN, TILL } from '../../src/data/market'
+import { BAYS, CONTRACTOR_STAND, DESK_STAND, HALL, LOT, MANAGER_SPOT, MANAGER_STAND, SCREEN, TILL } from '../../src/data/market'
 import { LADDERS, MANAGER, SHOP, XP_FOR, produceById } from '../../src/farm/data'
-import { ladderPrice, managerPct, unitPrice } from '../../src/farm/market'
+import { SELLING, buyChance, clerkEvery, ladderPrice, managerPct, placeHolds, sellingAt, unitPrice } from '../../src/farm/market'
 import { xpForSale } from '../../src/farm/xp'
 
 // The supermarket across the lane, behind the buyers' line (src/data/market.ts; src/farm/market.ts, Market.tsx,
@@ -406,6 +406,162 @@ test.describe('the supermarket', () => {
     for (const [k, near] of reach.entries()) expect(f.market.shelves[k].units, `bay ${k}${near ? ' (in reach)' : ''}`).toBe(near ? SHOP.units : 0)
     expect(f.inv.lettuce).toBe(9 - n * SHOP.units)
     expect(await xp(page), 'restocking gives no XP').toBe(xp0)
+  })
+
+  test('your shop in few presses: the tag and the plate of the place you face; on its card a tap on a good sets the place and stocks it, the price says how it sells, Take back, Fill the free places, Stock all, Done', async ({
+    game,
+  }) => {
+    await game.ready('farm')
+    const { page } = game
+    // plenty of three goods, and five places open: the fifth is the one back to back with the first
+    await ownShop(game, { lettuce: 30, carrot: 30, egg: 30 }, 5000)
+    const places = await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      // (the shoppers who come by meanwhile take nothing: the dice say no; the next test's farm has its own again)
+      f.setRandom(() => 0.999)
+      f.buyLadder('places')
+      f.buyLadder('places')
+      return f.placesNow() as number
+    })
+    expect(places).toBe(SHOP.places + 2)
+    // every open place has a plate, and each says it is free
+    expect(await page.evaluate(() => (window as any).__home.market.plates().map((p: any) => p.kind))).toEqual(Array(places).fill('free'))
+    // before the first place, looking at it: the button and the gear are that place's, never the one behind its back
+    const b = BAYS[0]
+    const at = { x: b.x - 0.8, z: b.z }
+    await game.teleport(at.x, 1.4, at.z, yawTo(at.x, at.z, b.x, b.z), -0.2)
+    await nearbyIs(game, 'farm-market-bay-0')
+    await lookedRound(page, at.x, at.z)
+    await until(game, () => (window as any).__home.useHome.getState().tag?.id === 'farm-market-bay-0')
+    await page.keyboard.press('KeyE')
+    await panelIs(game, 'market-place')
+    const card = page.locator('.market-place-card')
+    await expect(card.getByRole('heading', { name: 'Free place' })).toBeVisible()
+    // a tap on a good: the place sells it and holds it, in that one press
+    const xp0 = await xp(page)
+    await card.locator('.market-good[title="Lettuces"]').click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves[0].units > 0)
+    let f = await farm(page)
+    expect(f.market.shelves[0]).toMatchObject({ good: 'lettuce', units: SHOP.units, pct: SHOP.pct.start })
+    expect(f.inv.lettuce).toBe(30 - SHOP.units)
+    await expect(card.getByRole('heading', { name: 'Lettuces' })).toBeVisible()
+    await expect(card).toContainText(`${SHOP.units}/${SHOP.units} on the shelf`)
+    await expect(card).toContainText(`${30 - SHOP.units} in store`)
+    expect(await page.evaluate(() => (window as any).__home.market.plates()[0])).toMatchObject({ kind: 'stocked', good: 'lettuce', units: SHOP.units })
+    // the price, a step dearer: the chip beside it says in words how that sells
+    const words = (pct: number) => SELLING[sellingAt(buyChance(pct))].words
+    await expect(card.locator('.market-sells')).toHaveText(words(SHOP.pct.start))
+    await card.getByRole('button', { name: 'Price: more' }).click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves[0].pct !== (window as any).__home.farm.state.market.shelves[1].pct)
+    expect((await farm(page)).market.shelves[0].pct).toBe(SHOP.pct.start + SHOP.pct.step)
+    await expect(card.locator('.market-sells')).toHaveText(words(SHOP.pct.start + SHOP.pct.step))
+    // another good tapped: the lettuces go back, the carrots go up, the price stays
+    await card.locator('.market-good[title="Carrots"]').click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves[0].good === 'carrot')
+    f = await farm(page)
+    expect(f.market.shelves[0]).toMatchObject({ good: 'carrot', units: SHOP.units, pct: SHOP.pct.start + SHOP.pct.step })
+    expect([f.inv.lettuce, f.inv.carrot]).toEqual([30, 30 - SHOP.units])
+    // Fill the free places: each of the other four takes a good the farm can spare, a place's fill of it
+    await card.getByRole('button', { name: `Fill ${places - 1} free places` }).click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves.slice(0, 5).every((s: any) => s.good && s.units > 0))
+    f = await farm(page)
+    for (let k = 1; k < places; k++) expect(f.market.shelves[k].units, `place ${k}`).toBe(SHOP.units)
+    expect(f.inv.lettuce + f.inv.carrot + f.inv.egg, 'what went up came out of the stores').toBe(90 - places * SHOP.units)
+    await expect(card.getByRole('button', { name: /^Fill \d+ free/ })).toHaveCount(0)
+    await expect(card.getByRole('button', { name: 'Nothing to stock' })).toBeDisabled()
+    // Take back: the place's units are in the stores again and the place is free
+    await card.getByRole('button', { name: 'Take back' }).click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves[0].good === null)
+    expect((await farm(page)).inv.carrot).toBe(f.inv.carrot + SHOP.units)
+    await expect(card.getByRole('heading', { name: 'Free place' })).toBeVisible()
+    // two places sold out (shoppers): their plates say so, and Stock all fills both from here in one press
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.state.market.shelves[1].units = 0
+      f.state.market.shelves[2].units = 1
+      f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+    })
+    expect(await page.evaluate(() => (window as any).__home.market.plates().map((p: any) => p.kind))).toEqual(['free', 'empty', 'stocked', 'stocked', 'stocked'])
+    await card.getByRole('button', { name: `Stock all: ${2 * SHOP.units - 1} on 2 places` }).click()
+    await until(game, () => (window as any).__home.farm.state.market.shelves[1].units > 0)
+    f = await farm(page)
+    expect([f.market.shelves[1].units, f.market.shelves[2].units]).toEqual([SHOP.units, SHOP.units])
+    expect(await xp(page), 'setting, pricing and stocking give no XP').toBe(xp0)
+    // Done: opened at the shelf, the card closes onto the game
+    await card.getByRole('button', { name: 'Done' }).click()
+    await until(game, () => (window as any).__home.useHome.getState().panel === null)
+  })
+
+  test("the shop's late upgrades: shut on the computer until their level; deeper shelves bought there, a place holds one more; the assistant, hired, fills a place that ran short and stands in the shop", async ({
+    game,
+  }) => {
+    await game.ready('farm')
+    const { page } = game
+    const price = { depth: ladderPrice('depth', 0), clerk: ladderPrice('clerk', 0) }
+    await ownShop(game, { lettuce: 30 }, price.depth + price.clerk)
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      // (the shoppers who come by meanwhile take nothing: the dice say no; the next test's farm has its own again)
+      f.setRandom(() => 0.999)
+      f.fillPlace(0, 'lettuce', 3)
+    })
+    // a farm at level 1 with the levels' locks on: each row says the level it opens at, and nothing buys it
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.farm.unlocks.all(false)
+      h.useHome.getState().openPanel({ kind: 'market' })
+    })
+    await panelIs(game, 'market')
+    const shop = page.locator('.farm-panel[aria-label="Your shop"]')
+    for (const id of ['depth', 'fame', 'clerk'] as const) {
+      const row = shop.locator('.ladder-row.locked', { hasText: LADDERS[id].name })
+      await expect(row).toContainText(`${LADDERS[id].level}`)
+      await expect(row.getByRole('button')).toHaveCount(0)
+    }
+    expect(await page.evaluate(() => ['depth', 'fame', 'clerk'].map((id) => (window as any).__home.farm.buyLadder(id)))).toEqual([false, false, false])
+    // the levels reached: deeper shelves from its row, through the card that asks
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.farm.unlocks.all(true)
+      h.farm.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+    })
+    await shop.getByRole('button', { name: new RegExp(`^${LADDERS.depth.name}, level 1`) }).click()
+    await panelIs(game, 'ladder')
+    await page.locator('.farm-confirm .farm-buy:not(.arming)').click()
+    await until(game, () => (window as any).__home.farm.state.ladders.depth === 1)
+    await closePanel(page)
+    // a place holds one more now: Stock all tops the first place up, and its plate counts to the new fill
+    const deep = placeHolds(1)
+    expect(deep).toBe(SHOP.units + SHOP.deeper)
+    const r = await page.evaluate(() => {
+      const h = (window as any).__home
+      const f = h.farm
+      const short = f.stockShort()
+      f.stockShelves()
+      return { short, units: f.state.market.shelves[0].units, plate: h.market.plates()[0] }
+    })
+    expect(r.short).toEqual({ places: 1, units: SHOP.deeper })
+    expect(r.units).toBe(deep)
+    expect(r.plate).toMatchObject({ kind: 'stocked', units: deep, holds: deep })
+    // the assistant hired: he stands in the shop, and a place that ran short is full again within his round, for no XP
+    const c = await page.evaluate(
+      ([every]) => {
+        const f = (window as any).__home.farm
+        const hired = f.buyLadder('clerk')
+        const xp0 = f.xpNow().points
+        f.state.market.shelves[0].units = 0
+        const before = f.state.inv.lettuce
+        for (let s = 0; s < every + 2 && f.state.market.shelves[0].units === 0; s++) f.tick(1)
+        f.setRandom(null)
+        return { hired, here: !!f.clerkNow(), units: f.state.market.shelves[0].units, took: before - f.state.inv.lettuce, xp: f.xpNow().points - xp0 }
+      },
+      [clerkEvery(1)] as const,
+    )
+    expect(c.hired).toBe(true)
+    expect(c.here, 'the assistant is in the shop').toBe(true)
+    expect(c.units).toBe(deep)
+    expect(c.took).toBe(deep)
+    expect(c.xp, 'what he does is not your doing: no XP').toBe(0)
   })
 
   test('shoppers (the dice always yes) buy everything on the shelves into the till; through the wall the till is not offered; it pays coins and XP', async ({ game }) => {
