@@ -64,6 +64,7 @@ function problems(m: Market, levels: Record<LadderId, number>): string[] {
   for (const v of [m.till.coins, m.till.goods]) if (!Number.isSafeInteger(v) || v < 0) out.push(`till ${v}`)
   if (!m.owned && (m.till.coins !== 0 || m.till.goods !== 0)) out.push('a till in a shop not yours')
   if (!Number.isInteger(m.nextIn) || m.nextIn < 0 || m.nextIn > shopperEvery(levels.pace)) out.push(`nextIn ${m.nextIn}`)
+  if (!Number.isInteger(m.clerkIn) || m.clerkIn < 0 || m.clerkIn > (m.owned ? clerkEvery(levels.clerk) : 0)) out.push(`clerkIn ${m.clerkIn}`)
   return out
 }
 
@@ -421,6 +422,7 @@ describe('the saved market read back', () => {
           shelves: fc.oneof(fc.array(aShelf, { maxLength: 14 }), fc.anything()),
           till: fc.oneof(fc.record({ coins: num, goods: num }, { requiredKeys: [] }), fc.anything()),
           nextIn: fc.oneof(num, fc.anything()),
+          clerkIn: fc.oneof(num, fc.anything()),
         },
         { requiredKeys: [] },
       ),
