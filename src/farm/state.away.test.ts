@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BEDS, CROPS, MACHINES, MACHINE_IDS, WATER_SHARE, cropById } from './data'
 import { dayNumber } from './daily'
 import { QUEUE } from './machineView'
-import { AWAY_MOST, bedStage, cameBack, farm, fullWater, ledgerNow, marketFill, plant, resetFarm, setDailyClock, setRandom, yieldOf } from './state'
+import { AWAY_MOST, awaySummary, bedStage, cameBack, clearAwaySummary, farm, fullWater, ledgerNow, marketFill, plant, resetFarm, setDailyClock, setRandom, useFarm, yieldOf } from './state'
 import { playedSave, startFrom } from './testSaves'
 
 // A time away of up to a day (src/farm/state/away.ts, AWAY_MOST: decision 2): nothing the farm can set before leaving
@@ -53,6 +53,21 @@ describe('a time away of up to a day', () => {
     expect(bedStage(i)).toBe('ripe')
     expect(r.goods).toContainEqual({ item: 'cotton', count: yieldOf('cotton') })
     expect(r.thirsty).toBe(0)
+  })
+
+  it('what happened while away is kept until the card has told it, and then let go', () => {
+    farm.coins = 100
+    const i = farm.beds.findIndex((b, k) => b.built && !BEDS[k].expansion)
+    expect(plant(i, 'lettuce')).toBe(true)
+    const r = cameBack(9 * HOUR)
+    // the welcome-back card reads it for as long as it shows
+    expect(r).not.toBeNull()
+    expect(awaySummary()).toBe(r)
+    // *Lovely*: told, and the farm's panels draw again
+    const rev = useFarm.getState().rev
+    clearAwaySummary()
+    expect(awaySummary()).toBeNull()
+    expect(useFarm.getState().rev).toBeGreaterThan(rev)
   })
 
   it('a sale in the shop while away goes into the ledger on the day it was made', () => {
