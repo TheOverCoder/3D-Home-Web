@@ -246,6 +246,11 @@ describe('the places to hide a find', () => {
       expect(inRect(S, h.x, h.z) || inRect(B, h.x, h.z), at).toBe(true)
       // clear of the water's walls, every trunk, post and bench
       expect(strollGap(h.x, h.z), at).toBeGreaterThanOrEqual(0.6)
+      // of the ramps up to the decks
+      for (const r of deckRamps()) {
+        const x0 = Math.min(r.x, r.x + r.out * RAMP_LONG)
+        expect(Math.hypot(Math.max(x0 - h.x, 0, h.x - (x0 + RAMP_LONG)), Math.max(r.z - r.half - h.z, 0, h.z - (r.z + r.half))), at).toBeGreaterThanOrEqual(0.6)
+      }
       // and of the unseen walls round the lot: 0.6 m every way is still the lot
       for (const [dx, dz] of [
         [0.6, 0],

@@ -466,7 +466,7 @@ export function pondPlants(): { reeds: (Spot & { scale: number; turn: number })[
 export const HIDING_SPOTS: readonly (Spot & { heading: number; why: string })[] = [
   { x: -54.6, z: 13.4, heading: Math.PI / 2, why: 'behind the west shoulder of the waterfall’s rock, between the two pines: seen only once you leave the path and walk round the pool' },
   { x: -47.0, z: 16.6, heading: -Math.PI / 2, why: 'on the pool’s east bank under the birch, hidden from the square by the rock' },
-  { x: -49.0, z: 21.9, heading: Math.PI / 2, why: 'on the brook’s west bank just upstream of the bridge: you look down on it from the bridge’s rail' },
+  { x: -49.0, z: 21.4, heading: Math.PI / 2, why: 'on the brook’s west bank just upstream of the bridge: you look down on it from the bridge’s rail' },
   { x: -44.9, z: 25.6, heading: -Math.PI / 2, why: 'on the east bank below the bridge, in the flowers: off both paths' },
   { x: -57.0, z: 26.4, heading: Math.PI / 2, why: 'at the far west edge of the meadow, behind the big drift of flowers and the bench’s back' },
   { x: -56.9, z: 34.4, heading: Math.PI / 2, why: 'the meadow’s south-west corner between the birch and the oak, the furthest point from the street' },
