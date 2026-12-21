@@ -3,6 +3,7 @@ import { floorOf, wallSegments, type HomeShell } from '../home/shell'
 import { DRIVE, PLOT } from '../data/home'
 import { spaceAt, walkInRoomAt, WALK_INS, type WalkIn, type WalkInRoom } from '../data/buildings'
 import { reachRects, type Rect } from '../farm/layout'
+import { strollFloor } from '../data/stroll'
 import { farm, type Place } from '../farm/state/core'
 import { useHome } from '../store'
 import { CIRCUIT, GROUND, ROAD } from '../drive/circuit'
@@ -96,7 +97,8 @@ export function floorHere(x: number, z: number): FloorKind {
   }
   if (trackHere()) return Math.abs(nearest(CIRCUIT, x, z).off) <= ROAD.width / 2 ? 'tile' : 'grass'
   const inside = walkInRoomAt(x, z)
-  return inside ? WALK_IN_FLOOR[inside.walkIn.floor] : 'grass'
+  // (the street's paving, the park's gravel and its decks: src/data/stroll.ts)
+  return inside ? WALK_IN_FLOOR[inside.walkIn.floor] : (strollFloor(x, z) ?? 'grass')
 }
 
 /** The ground you can be on, on the map in the scene: at home the plot inside its fence (the house on it); on the farm

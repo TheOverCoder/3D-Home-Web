@@ -11,7 +11,7 @@ import { engineNow, live, rnd, tone, type Engine } from './engine'
 import { SCREEN_DUCK, hold } from './mix'
 
 let wantedRoom: RoomId | null = null
-let ambient: { filter: BiquadFilterNode; gain: GainNode; hum: GainNode; fan: GainNode; fanFilter: BiquadFilterNode; rain: GainNode; rainFilter: BiquadFilterNode } | null = null
+let ambient: { filter: BiquadFilterNode; gain: GainNode; hum: GainNode; fan: GainNode; fanFilter: BiquadFilterNode; rain: GainNode; rainFilter: BiquadFilterNode; water: GainNode } | null = null
 
 let outdoors = false
 let birdTimer: number | undefined
@@ -41,10 +41,32 @@ export function hearWalkIns(on: boolean) {
   walkIns = on
 }
 
+/** Falling water somewhere on the map (the brook's park's waterfall, src/farm/Stroll.tsx tells it): where it is and
+ *  how far it is heard (m). None: silent. */
+let waterAt: { x: number; z: number; reach: number } | null = null
+export function hearWater(at: { x: number; z: number; reach: number } | null) {
+  waterAt = at
+  followWater()
+}
+/** How loud falling water is, at its foot. */
+export const WATER_LEVEL = 0.085
+/** How loud falling water `reach` metres at most away is from `d` metres: nothing at its reach, rising quickly as you
+ *  come near (the square of the nearness: a fall is heard late and then fills the ear). */
+export const waterGain = (d: number, reach: number) => WATER_LEVEL * Math.max(0, Math.min(1, 1 - d / reach)) ** 2
+/** The waterfall's layer follows where you stand (a few times a second outdoors, with the walk-ins' check). */
+function followWater() {
+  const engine = engineNow()
+  if (!engine || !ambient) return
+  const at = playerState.position
+  const level = waterAt && outdoors && !walledIn ? waterGain(Math.hypot(at.x - waterAt.x, at.z - waterAt.z), waterAt.reach) : 0
+  ambient.water.gain.setTargetAtTime(level, engine.ac.currentTime, 0.35)
+}
+
 /** Whether you have stepped into or out of a walk-in building; its room tone follows. */
 function checkWalledIn() {
   const at = playerState.position
   const now = outdoors && walkIns && insideWalkIn(at.x, at.z) !== null
+  followWater()
   if (now === walledIn) return
   walledIn = now
   setRoomTone(wantedRoom)
@@ -241,7 +263,19 @@ export function startAmbient() {
   rain.gain.value = 0
   rainSrc.connect(rainFilter).connect(rain).connect(amb)
   rainSrc.start()
-  ambient = { filter, gain, hum, fan, fanFilter, rain, rainFilter }
+  // falling water: white noise through a wide band, silent until you come near it (followWater)
+  const waterSrc = ac.createBufferSource()
+  waterSrc.buffer = white
+  waterSrc.loop = true
+  const waterFilter = ac.createBiquadFilter()
+  waterFilter.type = 'bandpass'
+  waterFilter.frequency.value = 1500
+  waterFilter.Q.value = 0.45
+  const water = ac.createGain()
+  water.gain.value = 0
+  waterSrc.connect(waterFilter).connect(water).connect(amb)
+  waterSrc.start()
+  ambient = { filter, gain, hum, fan, fanFilter, rain, rainFilter, water }
   amb.gain.setTargetAtTime(1, ac.currentTime, 1.2)
   setRoomTone(wantedRoom)
 }
@@ -260,6 +294,7 @@ export function setRoomTone(room: RoomId | null) {
   ambient.fan.gain.setTargetAtTime(tone.fan, now, 1.0)
   ambient.rain.gain.setTargetAtTime(tone.rain, now, 1.5)
   ambient.rainFilter.frequency.setTargetAtTime(tone.rainCutoff, now, 0.8)
+  followWater()
 }
 
 /** The sky changes slowly: its tone is looked at again now and then (./SoundDirector.tsx, with the music's mood). */

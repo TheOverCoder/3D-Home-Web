@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { WALK_INS, bounds, spaceAt, type Rect } from './buildings'
 import { ESTATE_DOOR } from './estate'
 import { LANE } from './layout'
-import { CORNER_SOUTH, LANE_NORTH, LANE_SOUTH, LOT, LOT_EAST, LOT_ROWS, MARKET_FACES, PARK_AREA, lotRowAt, onLot, type LotRowId } from './lot'
+import { BROOK_AREA, CORNER_SOUTH, LANE_NORTH, LANE_SOUTH, LOT, LOT_EAST, LOT_ROWS, MARKET_FACES, PARK_AREA, STREET_AREA, lotRowAt, onLot, type LotRowId } from './lot'
 import { CABIN, CONTRACTOR_STAND, FRONT_DOOR, HALL, LOT as MARKET_LOT, MARKET_PATH, MARKET_WALKIN } from './market'
 import { ARRIVE, CAR_SPOT } from './maps'
 
@@ -23,7 +23,12 @@ describe('the lot’s rows', () => {
     expect(LOT_ROWS.forecourt).toEqual({ x0: 5.9, x1: 19.25, z0: 16.3, z1: 17.0 })
     expect(LOT_ROWS.corner).toEqual({ x0: 16.6, x1: 19.25, z0: 17.0, z1: 19.0 })
     expect(LOT_ROWS.park).toEqual({ x0: -26, x1: -7.2, z0: 16.3, z1: 30.5 })
-    expect(LOT).toEqual([LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park])
+    // (the street at the lane's west end and the brook's park across it: src/data/stroll.ts, its own test beside it)
+    expect(LOT_ROWS.street).toEqual({ x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 38 })
+    expect(LOT_ROWS.brook).toEqual({ x0: -58, x1: STREET_AREA.x0, z0: 9.6, z1: 40 })
+    expect(LOT_ROWS.street).toBe(STREET_AREA)
+    expect(LOT_ROWS.brook).toBe(BROOK_AREA)
+    expect(LOT).toEqual([LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook])
     // the market's readers get the same rows
     expect(MARKET_LOT).toBe(LOT)
   })
@@ -74,14 +79,16 @@ describe('the lot’s rows', () => {
     expect(lotRowAt(18.3, 17.9)).toBe('corner')
     expect(lotRowAt(-15, 22)).toBe('park')
     expect(lotRowAt(0, 0)).toBeNull()
-    expect(lotRowAt(-30, 14)).toBeNull()
+    expect(lotRowAt(-30, 14)).toBe('street')
+    expect(lotRowAt(-45, 20)).toBe('brook')
+    expect(lotRowAt(-70, 14)).toBeNull()
     for (const r of LOT) {
       const x = (r.x0 + r.x1) / 2
       const z = (r.z0 + r.z1) / 2
       expect(onLot(x, z)).toBe(true)
       expect(spaceAt(x, z)).toBe('lane')
     }
-    expect(onLot(PARK_AREA.x0 - 0.05, 14)).toBe(false)
-    expect(onLot(PARK_AREA.x0 - 0.05, 14, 0.1)).toBe(true)
+    expect(onLot(LOT_EAST + 0.05, 14)).toBe(false)
+    expect(onLot(LOT_EAST + 0.05, 14, 0.1)).toBe(true)
   })
 })

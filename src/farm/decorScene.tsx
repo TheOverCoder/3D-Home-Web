@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MeshBasicMaterial, Vector3, type PointLight } from 'three'
@@ -14,7 +14,23 @@ import { useEdit } from './edit'
 import { reacting, reaction, slotsShown } from '../fx/react'
 import { DECOR_FEET, bears, isPlant, toWorld, turnOf, type DecorPiece } from './layout'
 import { dayIsFrozen, farm, machineOwned, machinePoint, machineStage, stockOf, useFarm } from './state'
-import { DECOR_LIGHT, LAMP_DECAY, LAMP_LIGHT, assignLights, emptySlots, fadeLights, flicker, lightTint, litLamps, nearestLamps, publishLit, type LampSpot } from './lampLight'
+import {
+  DECOR_LIGHT,
+  LAMP_DECAY,
+  LAMP_LIGHT,
+  assignLights,
+  emptySlots,
+  fadeLights,
+  flicker,
+  lightTint,
+  litLamps,
+  nearestLamps,
+  onWorldLamps,
+  publishLit,
+  worldLamps,
+  worldLampsLit,
+  type LampSpot,
+} from './lampLight'
 import { addWarmVariant, warmVariantNow } from '../scene/Warmup'
 import { useGfx } from '../scene/useGfx'
 import { useHome } from '../store'
@@ -103,7 +119,12 @@ function pool(): BufferGeometry {
   poolGeometry.computeBoundingSphere()
   return poolGeometry
 }
+/** The pools' material: as strong as the night is (set each frame below). Shared by every pool of light on the map
+ *  (the street's lamp posts' too: src/farm/Stroll.tsx, through `lightPool`). */
 const poolMaterial = new MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })
+
+/** A pool of light for a crowd of its own: the disc and the material every pool shares. */
+export const lightPool = () => ({ geometry: pool(), material: poolMaterial })
 
 /** A kind's model (a fruit plant's or a piece of decoration's). */
 const modelOf = (kind: ShopKind): Structure<string> => (isPlant(kind) ? fruitPlantModel(kind as FruitKind) : decorModel(kind as DecorKind))
@@ -501,6 +522,8 @@ function lampSpots(): LampSpot[] {
     const p = machinePoint(h.id, h.at)
     out.push({ id: -1 - i, x: p.x, z: p.z, y: p.y, kind: 'hearth' })
   })
+  // the street's and the park's lamp posts, while you are near them
+  if (worldLampsLit()) out.push(...worldLamps.spots)
   return out
 }
 
@@ -617,11 +640,13 @@ function Lights({ n }: { n: number }) {
 }
 
 /** The real light, while the graphics ask for any and the farm has something that gives it: a piece of the shop's
- *  lights, or a fire at work. */
+ *  lights, a fire at work, or the street's lamp posts near you. */
 function LampLights() {
   const n = useGfx().lamps
   const any = useFarm(() => farm.layout.decor.some((d) => DECOR_LIGHT[d.kind] !== undefined) || HEARTHS.some((h) => hearthLit(h.id)))
-  return n > 0 && any ? <Lights key={n} n={n} /> : null
+  // (the world's lamp posts: only while you are near them at night, so a farm with no light keeps one set of programs)
+  const world = useSyncExternalStore(onWorldLamps, worldLampsLit)
+  return n > 0 && (any || world) ? <Lights key={n} n={n} /> : null
 }
 
 /** The farm's decoration and fruit plants (mounted with the farm, in its outside cell). */

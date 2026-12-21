@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CORNER_TREES } from '../data/garden'
 import { COUNTRY_TREES, GARDEN_TREE } from '../data/home'
+import { bankRocks, flowerSpots, pondPlants, STREET, STROLL_BENCHES, STROLL_LAMPS, STROLL_TREES } from '../data/stroll'
 import { DECOR_KINDS, FRUIT_KINDS, type ShopKind } from '../farm/decor'
 import { treeSpots } from '../farm/landGeometry'
 import { defaultLayout } from '../farm/layout'
@@ -9,6 +10,7 @@ import { decorModel } from './decor'
 import { fruitPlantModel } from './fruit'
 import { GOODS, type GoodsId } from './goods'
 import type { Structure } from './structures'
+import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, waterGeometry, wildflower } from './stroll'
 import { bigTreeModel, cornerTree, countryTree, gardenTree } from './trees'
 import { TOOL_LOOKS, TOOL_STYLES, TOOL_WEIGHT, toolModel } from './tools'
 
@@ -195,5 +197,44 @@ describe("the animals' tools: their weight", () => {
 
   it.each(TOOL_STYLES.flatMap((style) => TOOL_LOOKS.map((look) => [style, look] as const)))('%s · %s draws no more triangles than a tool may', (style, look) => {
     expect(triangles(toolModel(look, style)), `${style} ${look}: grown past the tool's weight`).toBeLessThanOrEqual(TOOL_WEIGHT)
+  })
+})
+
+// The street and the brook's park (src/models/stroll.ts, drawn by src/farm/Stroll.tsx): they stand where the farm's
+// own views look out to the west, so each model is kept lean, and the whole of them drawn whole (every flower, stone
+// and lamp post in view at once, no far copies: more than any view holds) stays a small share of a frame's 250,000.
+describe("the street and the brook's park: their weights", () => {
+  const STROLL_WEIGHT = { street: 84, ground: 820, rock: 1344, wood: 864, bank: 32, flower: 150, reed: 110, pad: 50, water: 460 }
+  const WHOLE = 60_000
+
+  it('each model draws no more triangles than its weight', () => {
+    expect(triangles(streetPiece())).toBeLessThanOrEqual(STROLL_WEIGHT.street)
+    expect(triangles(strollGround())).toBeLessThanOrEqual(STROLL_WEIGHT.ground)
+    expect(triangles(fallsRock())).toBeLessThanOrEqual(STROLL_WEIGHT.rock)
+    expect(triangles(strollWood())).toBeLessThanOrEqual(STROLL_WEIGHT.wood)
+    for (const kind of [0, 1] as const) expect(triangles(bankRock(kind))).toBeLessThanOrEqual(STROLL_WEIGHT.bank)
+    expect(triangles(wildflower())).toBeLessThanOrEqual(STROLL_WEIGHT.flower)
+    expect(triangles(reedModel())).toBeLessThanOrEqual(STROLL_WEIGHT.reed)
+    for (const flower of [false, true]) expect(triangles(lilyPad(flower))).toBeLessThanOrEqual(STROLL_WEIGHT.pad)
+    expect(waterGeometry().index!.count / 3).toBeLessThanOrEqual(STROLL_WEIGHT.water)
+  })
+
+  it('all of it at once, whole, stays under its share', () => {
+    const plants = pondPlants()
+    const trees = STROLL_TREES.reduce((n, t) => n + triangles(bigTreeModel({ height: 8.6, seed: 131, index: 0, corner: false }, t.kind)), 0)
+    const whole =
+      triangles(streetPiece()) * ((STREET.to - STREET.from) / STREET.piece) +
+      triangles(strollGround()) +
+      triangles(fallsRock()) +
+      triangles(strollWood()) +
+      bankRocks().length * STROLL_WEIGHT.bank +
+      flowerSpots().length * triangles(wildflower()) +
+      plants.reeds.length * triangles(reedModel()) +
+      plants.pads.length * STROLL_WEIGHT.pad +
+      trees +
+      STROLL_LAMPS.length * triangles(decorModel('lamp')) +
+      STROLL_BENCHES.length * triangles(decorModel('bench')) +
+      waterGeometry().index!.count / 3
+    expect(whole, 'the new places grew: measure the budget (tests/e2e/05, the street and the park) before raising this').toBeLessThanOrEqual(WHOLE)
   })
 })

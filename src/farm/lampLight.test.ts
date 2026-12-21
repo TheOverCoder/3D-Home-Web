@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { DECOR, SHOP } from './decor'
-import { DECOR_LIGHT, LAMP_COLOUR, LAMP_LIGHT, assignLights, emptySlots, fadeLights, flicker, lightTint, litLamps, nearestLamps, publishLit, type LampSpot } from './lampLight'
+import {
+  DECOR_LIGHT,
+  LAMP_COLOUR,
+  LAMP_LIGHT,
+  assignLights,
+  emptySlots,
+  fadeLights,
+  flicker,
+  lightTint,
+  litLamps,
+  nearestLamps,
+  onWorldLamps,
+  publishLit,
+  setWorldLamps,
+  worldLamps,
+  worldLampsLit,
+  type LampSpot,
+} from './lampLight'
 
 // The farm's lamps that give real light (src/farm/lampLight.ts): which are lit for an eye, and the lights handed from
 // one lamp to another as you walk. Pure.
@@ -167,5 +184,32 @@ describe('the pool painted on the ground gives way to the real light', () => {
     publishLit(slots)
     expect(litLamps.k.has(1)).toBe(false)
     expect(litLamps.k.get(2)).toBe(1)
+  })
+})
+
+describe("the world's own lamps (the street's, the park's)", () => {
+  it('want real light only while you are near them, and tell whoever listens once a change', () => {
+    const street = [lamp(-101, -28), lamp(-102, -34)]
+    let told = 0
+    const stop = onWorldLamps(() => told++)
+    expect(worldLampsLit()).toBe(false)
+    // far from them: they are known, and no light is asked for (a farm with no lamp keeps the day's programs)
+    setWorldLamps(street, false)
+    expect(worldLamps.spots).toBe(street)
+    expect(worldLampsLit()).toBe(false)
+    expect(told).toBe(1)
+    setWorldLamps(street, true)
+    expect(worldLampsLit()).toBe(true)
+    expect(told).toBe(2)
+    // the same again is no change
+    setWorldLamps(street, true)
+    expect(told).toBe(2)
+    // near, they are chosen from like the farm's own: the nearest first
+    expect(ids(nearestLamps([lamp(1, 0), ...worldLamps.spots], -30, 0, 2, NONE))).toEqual([-101, -102])
+    setWorldLamps(street, false)
+    expect(worldLampsLit()).toBe(false)
+    stop()
+    setWorldLamps([], false)
+    expect(told).toBe(3)
   })
 })

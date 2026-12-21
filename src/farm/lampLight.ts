@@ -173,3 +173,24 @@ export function publishLit(slots: readonly LightSlot[]): boolean {
   litLamps.rev++
   return true
 }
+
+/** The lamp posts that stand in the world whatever the farm owns (the street's and the brook's park's: src/farm/Stroll.tsx
+ *  tells them here, their ids under −100), and whether you are near enough for their light to matter (`near`). Only then
+ *  are they among the lights chosen from, and only then are the real lights in the scene for a farm with no light of
+ *  its own: far from the street such a farm keeps the day's programs alone, as it always did. */
+export const worldLamps: { spots: readonly LampSpot[]; near: boolean } = { spots: [], near: false }
+const worldListeners = new Set<() => void>()
+/** Tells the world's lamps and whether you are near them. */
+export function setWorldLamps(spots: readonly LampSpot[], near: boolean) {
+  if (spots === worldLamps.spots && near === worldLamps.near) return
+  worldLamps.spots = spots
+  worldLamps.near = near
+  for (const f of worldListeners) f()
+}
+/** Calls `f` when the world's lamps change (or you come near them, or leave); returns how to stop. */
+export function onWorldLamps(f: () => void) {
+  worldListeners.add(f)
+  return () => void worldListeners.delete(f)
+}
+/** Whether the world's lamps want real light now. */
+export const worldLampsLit = () => worldLamps.near && worldLamps.spots.length > 0

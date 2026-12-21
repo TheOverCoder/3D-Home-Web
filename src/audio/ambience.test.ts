@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BIRDS, CALM, callOf, toneOf, type Phase, type Sky } from './ambience'
+import { BIRDS, CALM, callOf, toneOf, WATER_LEVEL, waterGain, type Phase, type Sky } from './ambience'
 
 // The open air by the time of day (./ambience.ts, BIRDS; mission 06 c10): a chorus of birds in the morning, as it always
 // was by day, fewer in the evening with a first cricket, only crickets at night.
@@ -75,5 +75,24 @@ describe('the weather heard (mission 10 c9)', () => {
     expect(toneOf('open', null, windy).level).toBeGreaterThan(toneOf('open', null, CALM).level * 2)
     expect(toneOf('open', null, windy).cutoff).toBeGreaterThan(toneOf('open', null, CALM).cutoff)
     expect(toneOf('roof', 'kitchen', windy)).toEqual(toneOf('roof', 'kitchen', CALM))
+  })
+})
+
+// The waterfall (hearWater): heard as you come near, never a step in the sound.
+describe('falling water', () => {
+  it('is silent at its reach and beyond, full beside it, and rises all the way in', () => {
+    expect(waterGain(16, 16)).toBe(0)
+    expect(waterGain(40, 16)).toBe(0)
+    expect(waterGain(0, 16)).toBe(WATER_LEVEL)
+    let last = 0
+    for (let d = 16; d >= 0; d -= 0.5) {
+      const g = waterGain(d, 16)
+      expect(g).toBeGreaterThanOrEqual(last)
+      // (no step a footstep could hear: half a metre moves it by a few thousandths)
+      expect(g - last).toBeLessThan(0.006)
+      last = g
+    }
+    // quiet under the birds from across the park
+    expect(waterGain(12, 16)).toBeLessThan(WATER_LEVEL / 10)
   })
 })

@@ -5,6 +5,7 @@ import { debugFlag } from '../lib/debug'
 import { useInteractable } from '../lib/interaction'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, personParts } from '../models/person'
+import { STROLLERS } from './strollers'
 import { art, type ArtId } from '../ui/art'
 import { lessMotion } from '../ui/still'
 import { wordsOf } from '../talk/words'
@@ -133,8 +134,8 @@ const asked = Math.floor(Number(debugFlag('people')))
  *  dealer's seller, and the
  *  market's shoppers (up to MOST_SHOPPERS in src/farm/state.ts: as many as the top of its ladders keeps about at once,
  *  so a visit never waits for room; the manager, there only before the shop is yours, walks out in one of their
- *  places). */
-export const GUEST_SLOTS = 18
+ *  places), and the people out walking on the street and in the brook's park (src/farm/strollers.ts). */
+export const GUEST_SLOTS = 18 + STROLLERS.length
 const BUYERS = asked > 0 ? asked : 32
 const MAX_PEOPLE = BUYERS + GUEST_SLOTS
 
