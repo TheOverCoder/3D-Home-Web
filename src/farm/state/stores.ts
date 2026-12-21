@@ -92,7 +92,7 @@ export function upgradeStore(id: StoreId) {
 
 /** How many of a good the line at the gate, the orders on the board (the special one too) and the neighbours' requests
  *  pinned above it still want. */
-function wanted(good: ProduceId): number {
+export function wanted(good: ProduceId): number {
   let n = 0
   for (const v of farm.visitors) if (v.phase !== 'leaving' && v.want === good) n += v.qty
   for (const slot of farm.orders) if ('order' in slot) for (const l of slot.order.lines) if (l.good === good) n += l.want - l.have

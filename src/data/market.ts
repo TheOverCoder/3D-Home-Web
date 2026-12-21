@@ -121,6 +121,9 @@ const browse = (z: number) => [
   { x: GONDOLAS[1].x1 + 0.6, z, heading: -Math.PI / 2 },
 ]
 export const BROWSE_SPOTS = [...browse(20.2), ...browse(21.4)] as const
+/** Where the shop assistant waits (once he is hired): in the aisle between the two islands, at its south end, looking
+ *  up it; and the corridor along the hall's south wall he takes to the other aisles. */
+export const CLERK_POST = { x: 10.2, z: 22.45, heading: Math.PI } as const
 /** The cross aisle between the pay line and the gondolas' north ends: the way from the door to each aisle. */
 export const CROSS_Z = 18.9
 

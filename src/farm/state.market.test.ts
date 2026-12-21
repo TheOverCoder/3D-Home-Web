@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { insideWalkIn } from '../data/buildings'
-import { BROWSE_SPOTS, LOT, MANAGER_SPOT, PAY_SPOT } from '../data/market'
+import { BAYS, BROWSE_SPOTS, CLERK_POST, GONDOLAS, HALL, LOT, MANAGER_SPOT, PAY_SPOT } from '../data/market'
 import { useHome } from '../store'
 import { LADDERS, MANAGER, SELLABLE, SHOP, WALK_Z, XP_FOR, produceById } from './data'
-import { MAX_PLACES, ladderPrice, managerPay, managerPct, shopperEvery, shoppersAtOnce, unitPrice } from './market'
+import { MAX_PLACES, buyChance, clerkEvery, ladderPrice, managerPay, managerPct, shopperEvery, shoppersAtOnce, unitPrice } from './market'
 import {
   MOST_INSIDE,
   MOST_SHOPPERS,
@@ -12,9 +12,14 @@ import {
   buyLadder,
   buyMarket,
   cameBack,
+  clerkNow,
   emptyPlace,
   farm,
+  fillFree,
   fillPlace,
+  freePlaces,
+  freePlan,
+  holdsNow,
   ladderOpen,
   managerNow,
   managerPays,
@@ -23,13 +28,19 @@ import {
   restockPlaces,
   sellAllToManager,
   sellToManager,
+  setPlaceGood,
   setPlacePrice,
   setRandom,
   shoppersNow,
+  spareOf,
+  stockShelves,
+  stockShort,
   switchSlot,
   takeTill,
   tick,
   tillReady,
+  unlockAll,
+  wanted,
   weighGoods,
 } from './state'
 import { levelPay, savedNow, seeded, startFrom } from './testSaves'
@@ -175,6 +186,223 @@ describe('your shelves', () => {
     expect(farm.inv.lettuce).toBe(0)
     // a place never set is not restocked
     expect(restockPlaces([3, 4])).toBe(0)
+  })
+})
+
+describe('running your shop in few presses', () => {
+  beforeEach(ownShop)
+
+  it('choosing a good sets the place and stocks it at once; another good sends the old units back first; the price stays', () => {
+    farm.inv.lettuce = 5
+    farm.inv.carrot = 2
+    setPlacePrice(0, 150)
+    expect(setPlaceGood(0, 'lettuce')).toBe(3)
+    expect(farm.market.shelves[0]).toEqual({ good: 'lettuce', units: 3, pct: 150 })
+    expect(farm.inv.lettuce).toBe(2)
+    // the same good again tops it up (here: full already)
+    expect(setPlaceGood(0, 'lettuce')).toBe(0)
+    // another good: the three lettuces go back, the two carrots go up
+    expect(setPlaceGood(0, 'carrot')).toBe(2)
+    expect(farm.market.shelves[0]).toEqual({ good: 'carrot', units: 2, pct: 150 })
+    expect([farm.inv.lettuce, farm.inv.carrot]).toEqual([5, 0])
+    // none in the stores: the place is set and waits for its good
+    expect(setPlaceGood(1, 'milk')).toBe(0)
+    expect(farm.market.shelves[1]).toMatchObject({ good: 'milk', units: 0 })
+    // not an open place, not a good that sells
+    expect(setPlaceGood(SHOP.places, 'lettuce')).toBe(0)
+    expect(setPlaceGood(2, 'brick' as 'carrot')).toBe(0)
+    expect(farm.market.shelves[2].good).toBeNull()
+    expect(freePlaces()).toBe(1)
+  })
+
+  it('stock the shelves: every place short of its own good, in one press, as far as the stores go; its count is told first', () => {
+    farm.ladders.places = 2
+    const set = (k: number, good: 'lettuce' | 'egg' | 'milk', units: number) => Object.assign(farm.market.shelves[k], { good, units })
+    set(0, 'lettuce', 0)
+    set(1, 'egg', 2)
+    set(2, 'lettuce', 1)
+    set(3, 'milk', 0)
+    farm.inv.lettuce = 4
+    farm.inv.egg = 9
+    expect(stockShort()).toEqual({ places: 3, units: 5 })
+    expect(stockShelves()).toBe(5)
+    expect(farm.market.shelves.slice(0, 5).map((s) => s.units)).toEqual([3, 3, 2, 0, 0])
+    expect([farm.inv.lettuce, farm.inv.egg]).toEqual([0, 8])
+    expect(stockShort()).toEqual({ places: 0, units: 0 })
+    expect(stockShelves()).toBe(0)
+  })
+
+  it('fill the free places: each takes the good the farm can spare most of, what the orders and the buyers want stays', () => {
+    farm.ladders.places = 2
+    farm.visitors.length = 0
+    for (const g of SELLABLE) farm.inv[g] = 0
+    Object.assign(farm.market.shelves[1], { good: 'egg', units: 0 })
+    farm.inv.lettuce = 7
+    farm.inv.carrot = 3
+    farm.inv.milk = 2
+    // a buyer at the gate wants two of the carrots
+    farm.visitors.push({ phase: 'queued', want: 'carrot', qty: 2 } as unknown as (typeof farm.visitors)[number])
+    expect(spareOf('carrot')).toBe(1)
+    expect(freePlan()).toEqual([
+      { place: 0, good: 'lettuce', units: 3 },
+      { place: 2, good: 'lettuce', units: 3 },
+      { place: 3, good: 'milk', units: 2 },
+      { place: 4, good: 'lettuce', units: 1 },
+    ])
+    expect(fillFree()).toBe(4)
+    expect(farm.market.shelves.slice(0, 5).map((s) => [s.good, s.units])).toEqual([
+      ['lettuce', 3],
+      ['egg', 0],
+      ['lettuce', 3],
+      ['milk', 2],
+      ['lettuce', 1],
+    ])
+    // the carrots: one to spare, and no free place left for it
+    expect([farm.inv.lettuce, farm.inv.carrot, farm.inv.milk]).toEqual([0, 3, 0])
+    expect(freePlan()).toEqual([])
+    expect(fillFree()).toBe(0)
+    farm.visitors.length = 0
+  })
+})
+
+describe("the shop's late upgrades", () => {
+  beforeEach(ownShop)
+  afterEach(() => unlockAll(true))
+
+  it('each waits for its level, then for its coins; none before the shop is yours', () => {
+    unlockAll(false)
+    for (const id of ['depth', 'fame', 'clerk'] as const) {
+      expect(ladderOpen(id), id).toBe(false)
+      expect(buyLadder(id), id).toBe(false)
+    }
+    // (the shop's first three ask no level)
+    expect(ladderOpen('places')).toBe(true)
+    unlockAll(true)
+    for (const id of ['depth', 'fame', 'clerk'] as const) {
+      expect(ladderOpen(id), id).toBe(true)
+      farm.coins = ladderPrice(id, 0) - 1
+      expect(buyLadder(id), id).toBe(false)
+      farm.coins = ladderPrice(id, 0)
+      expect(buyLadder(id), id).toBe(true)
+      expect(farm.coins).toBe(0)
+    }
+    resetFarm()
+    farm.coins = 1e6
+    for (const id of ['depth', 'fame', 'clerk'] as const) expect(buyLadder(id), id).toBe(false)
+  })
+
+  it('deeper shelves: a place takes one more a step, by every way of stocking', () => {
+    farm.inv.lettuce = 40
+    expect(fillPlace(0, 'lettuce', 9)).toBe(3)
+    expect(buyLadder('depth')).toBe(true)
+    expect(holdsNow()).toBe(4)
+    expect(restockPlaces([0])).toBe(1)
+    expect(buyLadder('depth')).toBe(true)
+    expect(buyLadder('depth')).toBe(true)
+    expect(holdsNow()).toBe(6)
+    expect(fillPlace(0, 'lettuce', 9)).toBe(2)
+    expect(setPlaceGood(1, 'lettuce')).toBe(6)
+    expect(fillFree()).toBe(1)
+    expect(farm.market.shelves.slice(0, 3).map((s) => s.units)).toEqual([6, 6, 6])
+    expect((savedNow().market as typeof farm.market).shelves[0].units).toBe(6)
+  })
+
+  it('a name in town: shoppers take a dearer unit they would have left', () => {
+    farm.inv.lettuce = 3
+    fillPlace(0, 'lettuce', 3)
+    setPlacePrice(0, 150)
+    // a roll between the chance without the name and with all of it
+    setRandom(() => (buyChance(150) + buyChance(150, LADDERS.fame.levels)) / 2)
+    farm.market.nextIn = 0
+    play(60)
+    expect(farm.market.shelves[0].units).toBe(3)
+    farm.ladders.fame = LADDERS.fame.levels
+    farm.market.nextIn = 0
+    play(60)
+    expect(farm.market.shelves[0].units).toBe(0)
+    expect(farm.market.till).toEqual({ coins: 3 * unitPrice(produceById('lettuce').price, 150), goods: 3 })
+  })
+
+  it('the shop assistant fills the emptiest place from the stores, one a round, and leaves what the orders want; no XP', () => {
+    farm.visitors.length = 0
+    farm.ladders.places = 1
+    Object.assign(farm.market.shelves[0], { good: 'lettuce', units: 1 })
+    Object.assign(farm.market.shelves[1], { good: 'egg', units: 0 })
+    Object.assign(farm.market.shelves[2], { good: 'milk', units: 0 })
+    // plenty of lettuce and eggs (whatever the board's orders ask meanwhile); three milk, and a buyer who wants three
+    farm.visitors.push({ phase: 'queued', want: 'milk', qty: 3 } as unknown as (typeof farm.visitors)[number])
+    farm.inv.lettuce = 500
+    farm.inv.egg = 500
+    farm.inv.milk = 3
+    expect(spareOf('milk')).toBe(0)
+    // nobody buys meanwhile
+    setRandom(() => 0.9999)
+    expect(clerkNow()).toBeNull()
+    expect(buyLadder('clerk')).toBe(true)
+    const xp = farm.xp.points
+    expect(clerkNow()).toMatchObject({ x: CLERK_POST.x, z: CLERK_POST.z, walking: false })
+    // he starts at once: the sold-out eggs first
+    tick(0.25)
+    expect(farm.market.shelves.slice(0, 3).map((s) => s.units)).toEqual([1, 3, 0])
+    expect(farm.market.clerkIn).toBe(clerkEvery(1))
+    expect(farm.inv.egg).toBe(497)
+    // a round later the lettuce; the milk stays for the buyer, and then he has nothing to do
+    play(clerkEvery(1) - 1)
+    expect(farm.market.shelves[0].units).toBe(1)
+    play(2)
+    expect(farm.market.shelves.slice(0, 3).map((s) => s.units)).toEqual([3, 3, 0])
+    play(3 * clerkEvery(1))
+    expect(farm.market.shelves.slice(0, 3).map((s) => s.units)).toEqual([3, 3, 0])
+    expect([farm.inv.lettuce, farm.inv.milk, farm.market.clerkIn]).toEqual([498, 3, 0])
+    expect(farm.xp.points).toBe(xp)
+    // the buyer gone and milk to spare: he goes at once (he waited at 0)
+    farm.visitors.length = 0
+    farm.inv.milk = wanted('milk') + 3
+    tick(0.25)
+    expect(farm.market.shelves[2].units).toBe(3)
+    // a quicker assistant never waits longer than his new round
+    expect(buyLadder('clerk')).toBe(true)
+    expect(farm.market.clerkIn).toBeLessThanOrEqual(clerkEvery(2))
+  })
+
+  it('he walks to the place he fills and back to his post, between the shelves, never through one', () => {
+    farm.ladders.places = LADDERS.places.levels
+    farm.ladders.clerk = 3
+    setRandom(() => 0.9999)
+    farm.inv.lettuce = 500
+    for (let k = 0; k < BAYS.length; k++) {
+      farm.market.shelves.forEach((s) => Object.assign(s, { good: 'lettuce', units: holdsNow() }))
+      farm.market.shelves[k].units = 0
+      farm.market.clerkIn = 0
+      tick(0.25)
+      expect(farm.market.shelves[k].units, `place ${k}`).toBe(holdsNow())
+      let reached = false
+      for (let t = 0; t < clerkEvery(3) - 1; t += 0.25) {
+        tick(0.25)
+        const c = clerkNow()!
+        expect(c.x > HALL.x0 + 0.2 && c.x < HALL.x1 - 0.2 && c.z > HALL.z0 + 0.2 && c.z < HALL.z1 - 0.2, `place ${k}: in the hall`).toBe(true)
+        for (const g of GONDOLAS) expect(c.x > g.x0 - 0.25 && c.x < g.x1 + 0.25 && c.z > g.z0 - 0.25 && c.z < g.z1 + 0.25, `place ${k}: clear of the shelves at ${c.x.toFixed(2)}, ${c.z.toFixed(2)}`).toBe(false)
+        if (c.pose === 'browse' && !c.walking) {
+          reached = true
+          expect(Math.hypot(c.x - BAYS[k].x, c.z - BAYS[k].z), `place ${k}: at it`).toBeLessThan(0.7)
+        }
+      }
+      expect(reached, `place ${k}: he got there`).toBe(true)
+      expect(clerkNow(), `place ${k}: back`).toMatchObject({ x: CLERK_POST.x, z: CLERK_POST.z, walking: false })
+    }
+  })
+
+  it('while you are away he keeps the shelves stocked: more sells than the shelves held, and the card counts it', () => {
+    farm.ladders.clerk = 3
+    farm.visitors.length = 0
+    farm.inv.lettuce = wanted('lettuce') + 30
+    fillPlace(0, 'lettuce', 3)
+    // dice 0: every shopper takes everything
+    setRandom(() => 0)
+    const r = cameBack(3600)!
+    // (a buyer or an order that came meanwhile may keep a lettuce or two back)
+    expect(farm.market.till.goods).toBeGreaterThan(20)
+    expect(r.shop?.goods).toBe(farm.market.till.goods)
   })
 })
 

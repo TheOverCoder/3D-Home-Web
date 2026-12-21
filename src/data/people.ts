@@ -1,7 +1,8 @@
 // The game's people, one row each (update-v1/CONTRACTS.md §1.13): who they are, how they look (a roll of the people
 // engine on dice of their own, so they look the same every time), how they sound, their picture, the hours they keep.
 // The five who are always the same — the farmer, the market's manager, the contractor, the estate agent, the
-// tractor's driver — and the five neighbours, each a row; the car dealer's seller (11) comes as one more. Ids are by
+// tractor's driver — and the five neighbours, each a row; the car dealer's seller (11) and the shop assistant you
+// hire come as more. Ids are by
 // role, so a name can change. Everything that draws or voices one of them reads it here: the market's and the
 // contractor's dresses (src/farm/state/market.ts, contractor.ts), the films' cast (src/film/cast.ts), the speech voices
 // (src/talk/speech.ts), the tractor's driver (src/models/tractor.ts) and the portraits (src/ui/Portrait.tsx).
@@ -73,6 +74,15 @@ export const PEOPLE = {
     voice: { pitch: 190, speed: 4.6, size: 0.92, bright: 0.75, swing: 0.7 },
     pic: 'people/seller',
     hours: 'dealer',
+  },
+  /** the shop assistant, hired once the shop is yours (LADDERS.clerk): a young man in the market's green and its cap,
+   *  no basket; light and quick */
+  clerk: {
+    name: 'The shop assistant',
+    role: 'staff',
+    look: { seed: 2851, over: { sex: 'm', shirt: '#2c8540', trousers: '#3a3f4a', hair: '#3b2a1e', hairStyle: 0, hat: 'cap', hatBand: '#f3ead8', basket: false, height: 0.99 } },
+    voice: { pitch: 148, speed: 4.6, size: 0.96, bright: 0.66, swing: 0.7 },
+    pic: 'people/clerk',
   },
   /** the man on the tractor: calm, low, unhurried */
   driver: { name: 'The driver', role: 'staff', look: { whole: DRIVER_LOOK }, voice: { pitch: 96, speed: 4.1, size: 1.08, bright: 0.45, swing: 0.4 }, pic: 'people/driver' },

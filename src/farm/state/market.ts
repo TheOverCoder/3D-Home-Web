@@ -3,12 +3,12 @@ import { rewardSound } from '../../audio/rewardSound'
 import { coinsFx } from '../../fx/fx'
 import { count, LADDERS, MANAGER, SELLABLE, SHED, SHOP, TRACTOR, VISITOR, WALK_Z, type LadderId, type ProduceId } from '../data'
 import { priceOf } from '../prices'
-import { managerPay, managerPct, placesOpen, rollShopper, SHOP_LADDERS, shopperEvery, shoppersAtOnce, snapPct } from '../market'
+import { clerkEvery, clerkPlace, managerPay, managerPct, placeHolds, placesOpen, rollShopper, SHOP_LADDERS, shopperEvery, shoppersAtOnce, snapPct } from '../market'
 import { dailyOffers, offersPerDay } from '../contractor'
 import { rollLook } from '../../models/look'
 import { personLook } from '../../data/people'
-import { BROWSE_SPOTS, CAFE_SEATS, checkoutsOpen, LOT, MANAGER_SPOT, SCREEN, TILL } from '../../data/market'
-import { hallStands, laneEnd, managerLeaves, payPlace, scriptSeconds, secondsLeft, shopperIn, shopperOut, shopperPay, shopperSit, stepScript, walker, type Pose } from '../script'
+import { BROWSE_SPOTS, CAFE_SEATS, checkoutsOpen, CLERK_POST, LOT, MANAGER_SPOT, SCREEN, TILL } from '../../data/market'
+import { clerkRound, hallStands, laneEnd, managerLeaves, payPlace, scriptSeconds, secondsLeft, shopperIn, shopperOut, shopperPay, shopperSit, stepScript, walker, type Pose } from '../script'
 import { randomItem } from '../storage'
 import { needsMet } from '../tools'
 import { bump, farm, isSellable, levelOpen, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
@@ -16,6 +16,7 @@ import { DRIVE_OPENS } from '../special'
 import { gainXp } from './levels'
 import { ladderMaxed, ladderNextPrice } from './ladders'
 import { rewarded } from './rewards'
+import { wanted } from './stores'
 import { toolBought } from './producers'
 import { AT_CONTRACTOR, contractorDay, contractorHere, forgetContractorWalk } from './contractor'
 import { setLastPhase } from './day'
@@ -119,14 +120,16 @@ export function buyMarket(): boolean {
 
 /** Whether a ladder's next step can be bought now (its place is open, not at its top): the farm shop's once what it
  *  waits for is there (a tool its herd full, a tool's upgrades the tool, the animals' remote a tool; src/farm/tools.ts),
- *  the manager's rate while the shop is not yours, the shop's own once it is, the contractor's while he is there. */
+ *  the manager's rate while the shop is not yours, the shop's own once it is (deeper shelves, the shop's name and the
+ *  assistant each from the level on its row), the contractor's while he is there. */
 export function ladderOpen(id: LadderId): boolean {
   if (ladderMaxed(id)) return false
   if (LADDERS[id].at === 'shop') return needsMet(LADDERS[id].needs, farm)
   // the garage's: from the level the special orders open at
   if (LADDERS[id].at === 'garage') return levelOpen(DRIVE_OPENS.special)
   if (id === 'rate') return !farm.market.owned
-  if (SHOP_LADDERS.includes(id)) return farm.market.owned
+  // the shop's own: once it is yours, the late ones from their level
+  if (SHOP_LADDERS.includes(id)) return farm.market.owned && levelOpen(LADDERS[id].level ?? 0)
   return contractorHere()
 }
 
@@ -144,6 +147,8 @@ export function buyLadder(id: LadderId): boolean {
   farm.ladders[id] += 1
   if (LADDERS[id].tool?.part === 'tool') toolBought(LADDERS[id].tool.kind)
   if (id === 'pace') farm.market.nextIn = Math.min(farm.market.nextIn, shopperEvery(farm.ladders.pace))
+  // the assistant starts at once, and a quicker one never waits longer than his new round
+  if (id === 'clerk') farm.market.clerkIn = farm.ladders.clerk === 1 ? 0 : Math.min(farm.market.clerkIn, clerkEvery(farm.ladders.clerk))
   if (id === 'stock') {
     // the piece most wanted that he has not brought today (or any)
     const offered = farm.contractor.offers.map((o) => o.item)
@@ -156,20 +161,23 @@ export function buyLadder(id: LadderId): boolean {
   return true
 }
 
-/** How many places on the shelves are open now. */
+/** How many places on the shelves are open now, and how many units each holds. */
 export const placesNow = () => placesOpen(farm.ladders.places)
+export const holdsNow = () => placeHolds(farm.ladders.depth)
+/** How many open places have no good set yet. */
+export const freePlaces = () => (farm.market.owned ? farm.market.shelves.slice(0, placesNow()).filter((s) => !s.good).length : 0)
 /** A place of your shop that is open (the shop yours, the place one of those its ladder opened). */
 const openPlace = (k: number) => farm.market.owned && Number.isInteger(k) && k >= 0 && k < placesNow()
 /** Nothing on any shelf. */
 export const shelvesEmpty = () => farm.market.shelves.every((s) => s.units <= 0)
 
 /** Puts up to `units` of a good from the silo or the barn on a place (a place's good changes only when it is empty;
- *  a place holds SHOP.units at most); how many went up. */
+ *  a place holds holdsNow() at most); how many went up. */
 export function fillPlace(k: number, item: ProduceId, units: number): number {
   if (!openPlace(k) || !isSellable(item)) return 0
   const s = farm.market.shelves[k]
   if (s.units > 0 && s.good !== item) return 0
-  const n = Math.min(Math.floor(units) || 0, SHOP.units - s.units, farm.inv[item])
+  const n = Math.min(Math.floor(units) || 0, holdsNow() - s.units, farm.inv[item])
   if (!(n > 0)) return 0
   farm.inv[item] -= n
   s.good = item
@@ -185,9 +193,87 @@ export function restockPlaces(ks: number[]): number {
   let n = 0
   for (const k of new Set(ks)) {
     const s = openPlace(k) ? farm.market.shelves[k] : null
-    if (s?.good) n += fillPlace(k, s.good, SHOP.units - s.units)
+    if (s?.good) n += fillPlace(k, s.good, holdsNow() - s.units)
   }
   return n
+}
+
+/** Every open place short of its own good, refilled in one press (the first places first, as far as the stores go);
+ *  how many units went up. */
+export const stockShelves = () => restockPlaces(farm.market.shelves.map((_, k) => k))
+
+/** What all the open places short of their own good would take now, as stockShelves puts it up: how many places get
+ *  any, and how many units. */
+export function stockShort(): { places: number; units: number } {
+  const left = new Map<ProduceId, number>()
+  let places = 0
+  let units = 0
+  if (farm.market.owned)
+    for (const s of farm.market.shelves.slice(0, placesNow())) {
+      if (!s.good) continue
+      const have = left.get(s.good) ?? farm.inv[s.good]
+      const n = Math.max(0, Math.min(holdsNow() - s.units, have))
+      left.set(s.good, have - n)
+      if (n) places++
+      units += n
+    }
+  return { places, units }
+}
+
+/** Sets what a place sells and stocks it at once, in one press: units of another good on it go back into the silo or
+ *  the barn first (even past full: they were the farm's), then the place takes as many of `item` as it holds and the
+ *  stores have. The place keeps its price. How many went up (the good is set even when none did). */
+export function setPlaceGood(k: number, item: ProduceId): number {
+  if (!openPlace(k) || !isSellable(item)) return 0
+  const s = farm.market.shelves[k]
+  if (s.good && s.good !== item && s.units > 0) putBack(s.good, s.units)
+  if (s.good !== item) s.units = 0
+  s.good = item
+  const n = Math.max(0, Math.min(holdsNow() - s.units, farm.inv[item]))
+  farm.inv[item] -= n
+  s.units += n
+  bump()
+  save()
+  return n
+}
+
+/** What the farm can spare of a good: what is in the silo or the barn less what the line at the gate, the orders and
+ *  the neighbours' requests still want (never below 0). */
+export const spareOf = (good: ProduceId) => Math.max(0, farm.inv[good] - wanted(good))
+
+/** The goods the free places would take, in the places' order (fillFree's plan): each free place the good the farm
+ *  can spare most of at that moment — so different goods come first, and one there is plenty of takes a second place
+ *  — as many units as a place holds. Empty: no free place, or nothing to spare. */
+export function freePlan(): { place: number; good: ProduceId; units: number }[] {
+  const out: { place: number; good: ProduceId; units: number }[] = []
+  if (!farm.market.owned) return out
+  const left = new Map<ProduceId, number>(SELLABLE.map((g) => [g, spareOf(g)]))
+  for (let k = 0; k < placesNow(); k++) {
+    if (farm.market.shelves[k].good) continue
+    let best: ProduceId | null = null
+    for (const g of SELLABLE) if (left.get(g)! > (best ? left.get(best)! : 0)) best = g
+    if (!best) break
+    const units = Math.min(holdsNow(), left.get(best)!)
+    left.set(best, left.get(best)! - units)
+    out.push({ place: k, good: best, units })
+  }
+  return out
+}
+
+/** Sets up every free place in one press, by freePlan: what the orders and the buyers want stays in the stores. How
+ *  many places were set. */
+export function fillFree(): number {
+  const plan = freePlan()
+  for (const p of plan) {
+    const s = farm.market.shelves[p.place]
+    s.good = p.good
+    s.units = p.units
+    farm.inv[p.good] -= p.units
+  }
+  if (!plan.length) return 0
+  bump()
+  save()
+  return plan.length
 }
 
 /** Takes a place's units back into the silo or the barn (even past full: they were the farm's), and leaves the place
@@ -267,8 +353,13 @@ export function marketFill(item: ProduceId = 'corn', opts: { shoppers?: boolean;
   if (!isSellable(item)) return
   farm.market.owned = true
   farm.ladders.places = LADDERS.places.levels
+  // the fullest the shop is drawn: the assistant hired too, at his post
+  if (opts.shoppers) {
+    farm.ladders.clerk = LADDERS.clerk.levels
+    clerk = null
+  }
   const goods = opts.mixed ? heaviestGoods() : []
-  farm.market.shelves.forEach((s, k) => Object.assign(s, { good: goods[k] ?? item, units: SHOP.units }))
+  farm.market.shelves.forEach((s, k) => Object.assign(s, { good: goods[k] ?? item, units: holdsNow() }))
   // the car park with the most cars there ever are, while the shoppers stand (src/farm/Park.tsx)
   fillPark(!!opts.shoppers)
   if (opts.shoppers) standShoppers()
@@ -316,6 +407,19 @@ let shoppers: Shopper[] = []
 let leaving: Person | null = null
 
 const MANAGER_DRESS = personLook('manager')!
+
+/** The shop assistant (PEOPLE.clerk): at his post by the shelves' south end while he waits, walking to the place he
+ *  just filled and back (life only: the place is full the moment his round comes, seen or not; a reload finds him at
+ *  his post). */
+const CLERK_ID = -2
+const CLERK_DRESS = personLook('clerk')!
+const clerkStanding = (): Person => ({ id: CLERK_ID, ...walker(CLERK_POST.x, CLERK_POST.z, CLERK_POST.heading, []), look: CLERK_DRESS })
+let clerk: Person | null = null
+/** The shop assistant as the scene draws him: null until he is hired (the shop yours, a step of his ladder). */
+export function clerkNow(): Walking | null {
+  if (!farm.market.owned || farm.ladders.clerk <= 0) return null
+  return (clerk ??= clerkStanding())
+}
 
 const managerStanding = (): Person => ({ id: MANAGER_ID, ...walker(MANAGER_SPOT.x, MANAGER_SPOT.z, MANAGER_SPOT.heading, []), look: MANAGER_DRESS })
 const standingManager = managerStanding()
@@ -399,7 +503,7 @@ function visit(spots: number[]) {
 function shopperBuys(): number {
   const m = farm.market
   if (!m.owned) return 0
-  const r = rollShopper(m.shelves, placesNow(), random)
+  const r = rollShopper(m.shelves, placesNow(), random, farm.ladders.fame)
   r.taken.forEach((n, k) => (m.shelves[k].units -= n))
   m.till.coins = Math.min(Number.MAX_SAFE_INTEGER, m.till.coins + r.coins)
   m.till.goods = Math.min(Number.MAX_SAFE_INTEGER, m.till.goods + r.units)
@@ -431,6 +535,31 @@ function moveShoppers(dt: number) {
     else shoppers.splice(shoppers.indexOf(s), 1)
   }
   if (leaving && stepScript(leaving, dt, VISITOR.speed)) leaving = null
+  if (clerk && !standing) stepScript(clerk, dt, VISITOR.speed)
+}
+
+/** The shop assistant's round: his wait runs down (and holds at 0 while there is nothing for him to do), then he fills
+ *  one place — the emptiest whose good the farm can spare (clerkPlace; what the orders, the buyers and the requests
+ *  want stays in the stores) — as full as the stores go, and waits his round again. No XP: he is not the player. `seen`:
+ *  he walks to the place and back (in play); away, the place is just full. */
+function runClerk(dt: number, seen: boolean) {
+  const m = farm.market
+  const every = clerkEvery(farm.ladders.clerk)
+  if (!m.owned || !every) return
+  m.clerkIn = Math.max(0, Math.min(every, m.clerkIn) - dt)
+  if (m.clerkIn > 0) return
+  const k = clerkPlace(m.shelves, placesNow(), holdsNow(), spareOf)
+  if (k === null) return
+  const s = m.shelves[k]
+  const n = Math.min(holdsNow() - s.units, spareOf(s.good!))
+  farm.inv[s.good!] -= n
+  s.units += n
+  m.clerkIn = every
+  if (seen) {
+    const c = (clerk ??= clerkStanding())
+    Object.assign(c, { steps: clerkRound(k, c), ...setOff })
+  }
+  bump()
 }
 
 /** Another farm (loaded, switched to, started again): no one of this one's is left walking, and its first frame tells
@@ -440,6 +569,7 @@ export function forgetWalkers() {
   standing = false
   held = 0
   leaving = null
+  clerk = null
   forgetContractorWalk()
   setLastPhase(null)
 }
@@ -451,6 +581,7 @@ export function runShop(dt: number) {
   const m = farm.market
   // filled for measuring (marketFill): those standing stay as they are, and no one comes
   if (!m.owned || standing) return
+  runClerk(dt, true)
   const late = Math.max(0, dt - m.nextIn)
   m.nextIn = Math.max(0, m.nextIn - dt)
   if (m.nextIn > 0 || shelvesEmpty()) {
@@ -475,6 +606,7 @@ export function shopAway(dt: number) {
   moveShoppers(dt)
   const m = farm.market
   if (!m.owned) return
+  runClerk(dt, false)
   m.nextIn -= dt
   if (m.nextIn > 0) return
   if (shelvesEmpty()) {

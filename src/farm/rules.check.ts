@@ -38,7 +38,7 @@ import {
 import { GOAL_IDS, MOST_STEPS } from './goals'
 import { PARCELS, PARCEL_IDS, PLACE_IDS, bedHome, canPlace, canPlaceBed, canPlaceThing, isShopKind, mostOf } from './layout'
 import { BEARER_KINDS, SHOP as FARM_SHOP, isLookOf, type ShopKind } from './decor'
-import { MAX_PLACES, SHOP_LADDERS, placesOpen, shopperEvery } from './market'
+import { MAX_PLACES, SHOP_LADDERS, clerkEvery, placeHolds, placesOpen, shopperEvery } from './market'
 import { mostAt, ownsEach } from './tools'
 import { offersPerDay } from './contractor'
 import { levelOf } from './xp'
@@ -274,20 +274,22 @@ export function farmProblems(): string[] {
     const ok = !!t && sameKeys(t, ['owned', 'worn']) && Array.isArray(t.owned) && json(t.owned) === json(['a', 'b', 'c'].filter((s) => t.owned.includes(s as 'a'))) && t.owned.includes('a')
     bad(`skins.${kind}`, ok && t.owned.includes(t.worn) && (l[toolLadder(kind, 'tool')] >= 1 || (json(t.owned) === '["a"]' && t.worn === 'a')))
   }
-  // the shop: ten places, those not open empty; an open place a good that sells (kept when sold out) or none, its units
-  // up to a place's, its price in range on its step; the till and the countdown; a shop not yours holds nothing
+  // the shop: every place there can be, those not open empty; an open place a good that sells (kept when sold out) or
+  // none, its units up to what a place holds now, its price in range on its step; the till and the countdown; the
+  // assistant's wait no longer than his round (none while he is not hired); a shop not yours holds nothing
   const m = farm.market
-  bad('market', sameKeys(m, ['owned', 'shelves', 'till', 'nextIn']) && typeof m.owned === 'boolean' && m.shelves.length === MAX_PLACES)
+  bad('market', sameKeys(m, ['owned', 'shelves', 'till', 'nextIn', 'clerkIn']) && typeof m.owned === 'boolean' && m.shelves.length === MAX_PLACES)
   const open = m.owned ? placesOpen(l.places) : 0
   m.shelves.forEach((sh, k) => {
     const { min, max, step } = SHOP.pct
     bad(`market.shelves.${k}: its fields`, sameKeys(sh, ['good', 'units', 'pct']))
     bad(`market.shelves.${k}.good`, sh.good === null || (sellable.includes(sh.good) && k < open))
-    bad(`market.shelves.${k}.units`, isCount(sh.units, SHOP.units) && (sh.units === 0 || sh.good !== null))
+    bad(`market.shelves.${k}.units`, isCount(sh.units, placeHolds(l.depth)) && (sh.units === 0 || sh.good !== null))
     bad(`market.shelves.${k}.pct`, isWithin(sh.pct, min, max) && Number.isInteger((sh.pct - min) / step))
   })
   bad('market.till', sameKeys(m.till, ['coins', 'goods']) && isCount(m.till.coins) && isCount(m.till.goods) && (m.owned || (m.till.coins === 0 && m.till.goods === 0)))
   bad('market.nextIn', isWithin(m.nextIn, 0, shopperEvery(l.pace)))
+  bad('market.clerkIn', isWithin(m.clerkIn, 0, clerkEvery(l.clerk)))
   // the contractor: the day his pieces are for, no more than a day has, each a building material bought or not
   const c = farm.contractor
   bad('contractor', sameKeys(c, ['day', 'offers']) && Number.isInteger(c.day) && c.offers.length <= offersPerDay(l.stock))

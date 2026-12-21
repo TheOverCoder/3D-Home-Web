@@ -13,13 +13,15 @@ export interface Shelf {
   units: number
   pct: number
 }
-/** The market in the save: whether the shop is yours, its shelves (all ten; those past the places open hold nothing),
- *  the till (what shoppers paid, waiting at the counter), and the seconds to the next visit. */
+/** The market in the save: whether the shop is yours, its shelves (every place there can be; those past the places
+ *  open hold nothing), the till (what shoppers paid, waiting at the counter), the seconds to the next visit, and the
+ *  seconds until the shop assistant fills another place (0 while he is not hired, and while he waits for work). */
 export interface Market {
   owned: boolean
   shelves: Shelf[]
   till: { coins: number; goods: number }
   nextIn: number
+  clerkIn: number
 }
 export const MAX_PLACES = SHOP.places + LADDERS.places.levels
 
@@ -31,7 +33,7 @@ export const managerPay = (price: number, qty: number, pct: number) => Math.floo
 /** What step `k` of a ladder costs (the first step is k = 0). */
 export const ladderPrice = (id: LadderId, k: number) => LADDERS[id].price[0] + LADDERS[id].price[1] * k
 /** The ladders of your own shop: none can be climbed before the shop is yours. */
-export const SHOP_LADDERS: readonly LadderId[] = ['places', 'group', 'pace']
+export const SHOP_LADDERS: readonly LadderId[] = ['places', 'group', 'pace', 'depth', 'fame', 'clerk']
 /** Saved ladder levels read back: whole numbers from 0 to each ladder's top. Given `owned: false` (the shop is not
  *  yours), the shop's own ladders are 0 too; and a ladder that needs another at its top (a tool's upgrades, the tool)
  *  is 0 while that one is not. */
@@ -51,15 +53,41 @@ export function clampLevels(raw: unknown, owned?: boolean): Record<LadderId, num
 
 /** How many places are open, after `places` steps of that ladder. */
 export const placesOpen = (places: number) => SHOP.places + places
+/** How many units a place holds, after `depth` steps of that ladder. */
+export const placeHolds = (depth: number) => SHOP.units + SHOP.deeper * depth
 /** A unit's price on the shelf, at `pct`% of its fair price `price` (at least one coin). */
 export const unitPrice = (price: number, pct: number) => Math.max(1, Math.round((price * pct) / 100))
 /** A shopper's chance to take a unit priced at `pct`%: SHOP.chance.atMin at the lowest price, falling the same share
- *  for every step up, to SHOP.chance.atMax at the highest. */
-export const buyChance = (pct: number) => {
+ *  for every step up, to SHOP.chance.atMax at the highest. After `fame` steps of that ladder a price is judged as if it
+ *  stood SHOP.fame points lower for each (never better than the lowest price's chance). */
+export const buyChance = (pct: number, fame = 0) => {
   const { min, max } = SHOP.pct
   const { atMin, atMax } = SHOP.chance
-  const s = Math.max(0, Math.min(1, (pct - min) / (max - min))) || 0
+  const s = Math.max(0, Math.min(1, (pct - SHOP.fame * fame - min) / (max - min))) || 0
   return atMin * (atMax / atMin) ** s
+}
+/** A price in words, by the chance a shopper takes a unit at it: what the place's card and the shop's rows say. */
+export type Selling = 'fast' | 'well' | 'slowly' | 'rarely'
+export const SELLING: Record<Selling, { from: number; words: string }> = {
+  fast: { from: 0.6, words: 'Sells fast' },
+  well: { from: 0.35, words: 'Sells well' },
+  slowly: { from: 0.15, words: 'Sells slowly' },
+  rarely: { from: 0, words: 'Rarely sells' },
+}
+export const sellingAt = (chance: number): Selling => (chance >= SELLING.fast.from ? 'fast' : chance >= SELLING.well.from ? 'well' : chance >= SELLING.slowly.from ? 'slowly' : 'rarely')
+/** Seconds between two places the shop assistant fills, after `clerk` steps of his ladder (0: he is not hired). */
+export const clerkEvery = (clerk: number) => (clerk > 0 ? SHOP.clerk.every - SHOP.clerk.faster * (clerk - 1) : 0)
+/** The place the shop assistant fills next: of the open places whose good is set, short of `holds` and to spare in the
+ *  stores (`spare`: what is there less what the orders want), the emptiest — a sold-out place before one half full —
+ *  and of two alike the first. Null: nothing for him to do. */
+export function clerkPlace(shelves: readonly Shelf[], open: number, holds: number, spare: (good: ProduceId) => number): number | null {
+  let best: number | null = null
+  for (let k = 0; k < Math.min(open, shelves.length); k++) {
+    const s = shelves[k]
+    if (!s.good || s.units >= holds || !(spare(s.good) > 0)) continue
+    if (best === null || s.units < shelves[best].units) best = k
+  }
+  return best
 }
 /** Seconds between visits after `pace` steps; how many shoppers a visit brings after `group` steps. */
 export const shopperEvery = (pace: number) => SHOP.every - SHOP.faster * pace
@@ -73,14 +101,14 @@ export const snapPct = (pct: number) => {
 
 /** What one shopper buys: every unit on the open places is looked at once and taken with its chance (the farm's dice,
  *  so tests can decide). Returns each place's units taken and the coins they pay. The shelves are not changed here. */
-export function rollShopper(shelves: readonly Shelf[], open: number, rand: () => number): { taken: number[]; coins: number; units: number } {
+export function rollShopper(shelves: readonly Shelf[], open: number, rand: () => number, fame = 0): { taken: number[]; coins: number; units: number } {
   const taken = shelves.map(() => 0)
   let coins = 0
   let units = 0
   for (let k = 0; k < Math.min(open, shelves.length); k++) {
     const s = shelves[k]
     if (!s.good || s.units <= 0) continue
-    const p = buyChance(s.pct)
+    const p = buyChance(s.pct, fame)
     for (let u = 0; u < s.units; u++)
       if (rand() < p) {
         taken[k]++
@@ -92,11 +120,12 @@ export function rollShopper(shelves: readonly Shelf[], open: number, rand: () =>
 }
 
 const emptyShelf = (): Shelf => ({ good: null, units: 0, pct: SHOP.pct.start })
-export const freshMarket = (): Market => ({ owned: false, shelves: Array.from({ length: MAX_PLACES }, emptyShelf), till: { coins: 0, goods: 0 }, nextIn: SHOP.every })
+export const freshMarket = (): Market => ({ owned: false, shelves: Array.from({ length: MAX_PLACES }, emptyShelf), till: { coins: 0, goods: 0 }, nextIn: SHOP.every, clerkIn: 0 })
 
-/** The saved market read back: every number whole and in range; ten shelves; a closed place holds nothing; a shop not
- *  yours has empty shelves and an empty till; only goods that sell go on a shelf; an open place keeps its good and
- *  price when sold out. */
+/** The saved market read back: every number whole and in range; every shelf there can be; a closed place holds
+ *  nothing; a shop not yours has empty shelves and an empty till; only goods that sell go on a shelf, no more than a
+ *  place holds now; an open place keeps its good and price when sold out; the assistant's wait is no longer than his
+ *  round (a save from before him: 0). */
 export function sanitizeMarket(raw: unknown, ladders: Record<LadderId, number>): Market {
   const r = (isObject(raw) ? raw : {}) as Partial<Market>
   // a count from 0, its whole part (not a number, or below 0: `d`)
@@ -109,9 +138,9 @@ export function sanitizeMarket(raw: unknown, ladders: Record<LadderId, number>):
     const s = (saved[k] ?? {}) as Partial<Shelf>
     if (k >= open) return emptyShelf()
     const good = typeof s.good === 'string' && SELLABLE.includes(s.good) ? s.good : null
-    return { good, units: good ? Math.min(SHOP.units, int(s.units)) : 0, pct: snapPct(typeof s.pct === 'number' ? s.pct : SHOP.pct.start) }
+    return { good, units: good ? Math.min(placeHolds(levels.depth), int(s.units)) : 0, pct: snapPct(typeof s.pct === 'number' ? s.pct : SHOP.pct.start) }
   })
   const till = owned ? { coins: int(r.till?.coins), goods: int(r.till?.goods) } : { coins: 0, goods: 0 }
   const every = shopperEvery(levels.pace)
-  return { owned, shelves, till, nextIn: Math.min(every, int(r.nextIn, every)) }
+  return { owned, shelves, till, nextIn: Math.min(every, int(r.nextIn, every)), clerkIn: owned ? Math.min(clerkEvery(levels.clerk), int(r.clerkIn)) : 0 }
 }
