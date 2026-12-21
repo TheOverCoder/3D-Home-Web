@@ -69,7 +69,7 @@ function Destination({ to }: { to: Place }) {
                 <LockSimple weight="bold" />
                 Estate office
               </span>
-              <span className="tag" title={`It costs ${ESTATE.price} coins`}>
+              <span className="tag" title={`It costs ${coinSum(ESTATE.price)} coins`}>
                 <img src={art('coin')} alt="" />
                 {coinSum(ESTATE.price)}
               </span>

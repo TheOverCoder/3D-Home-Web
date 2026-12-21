@@ -84,7 +84,7 @@ function ShopCard({ item }: { item: ShopItemView }) {
   return (
     <button
       className="farm-card decor-card"
-      aria-label={`${item.name}: ${item.owned ? `you have ${item.owned}, ` : ''}the next costs ${item.price} coins`}
+      aria-label={`${item.name}: ${item.owned ? `you have ${item.owned}, ` : ''}the next costs ${coinSum(item.price)} coins`}
       onClick={() => {
         uiClick()
         open({ kind: 'decor-buy', item: item.kind })
@@ -145,7 +145,7 @@ function MachineCard({ item }: { item: MachineItemView }) {
   return (
     <button
       className="farm-card decor-card machine-card"
-      aria-label={`${item.name}: ${item.price} coins`}
+      aria-label={`${item.name}: ${coinSum(item.price)} coins`}
       onClick={() => {
         uiClick()
         open({ kind: 'machine-buy', id: item.id })

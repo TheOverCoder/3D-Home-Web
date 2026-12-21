@@ -269,7 +269,7 @@ function BuyPlace({
     <m.div className="mp-place buy" data-kind="buy" layout="position" role="listitem" {...enter(delay)}>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <m.button ref={scope} className={`mp-place-btn${short ? ' short' : ''}`} aria-label={`One more place (${upgrade.capacity} of 12) for ${upgrade.price} coins`} {...PRESS}>
+          <m.button ref={scope} className={`mp-place-btn${short ? ' short' : ''}`} aria-label={`One more place (${upgrade.capacity} of 12) for ${coinSum(upgrade.price)} coins`} {...PRESS}>
             <LockSimple weight="fill" />
             <Coins n={upgrade.price} />
           </m.button>
@@ -293,7 +293,7 @@ function BuyPlace({
                 <m.button
                   className={`btn small mp-buy-go${armed ? '' : ' arming'}`}
                   disabled={short}
-                  aria-label={`Buy a place for ${upgrade.price} coins`}
+                  aria-label={`Buy a place for ${coinSum(upgrade.price)} coins`}
                   onClick={() => {
                     if (!armed) return
                     if (onBuy()) setOpen(false)

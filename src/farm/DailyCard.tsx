@@ -471,7 +471,7 @@ function BackGift({ coins }: { coins: number }) {
     <m.span
       className="dg-back"
       role="img"
-      aria-label={`Welcome back: ${coins} coins come with today’s gift`}
+      aria-label={`Welcome back: ${coinSum(coins)} coins come with today’s gift`}
       initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ ...SPRING.pop, delay: 0.5 }}
@@ -603,7 +603,7 @@ function Digit({ c }: { c: string }) {
 function PeekBadge({ peek }: { peek: Peek }) {
   if (peek.kind === 'coins')
     return (
-      <i className="dg-peek coins" aria-label={`${peek.coins} coins`}>
+      <i className="dg-peek coins" aria-label={`${coinSum(peek.coins)} coins`}>
         <img src={art('coin')} alt="" />
       </i>
     )

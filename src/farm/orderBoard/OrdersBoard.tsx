@@ -442,7 +442,7 @@ function Plank({
       initial="hidden"
       animate="show"
       exit={falling ? { opacity: 0, y: 160, rotate: -16, transition: { duration: 0.4, ease: 'easeIn' } } : { opacity: 0, x: 140, y: 24, rotate: 16, transition: { duration: 0.36, ease: 'easeIn' } }}
-      aria-label={`${special ? 'Special order' : o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${o.coins} coins`}
+      aria-label={`${special ? 'Special order' : o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${coinSum(o.coins)} coins`}
     >
       <i className="ob-nail tl" />
       <i className="ob-nail tr" />
@@ -524,7 +524,7 @@ function Plank({
               transition={{ ...SPRING.soft, delay: 0.3 }}
               whileTap={SINK.whileTap}
               onClick={(e) => onSend(k, e.currentTarget)}
-              aria-label={special.out ? 'The tractor is out: wait for it to come home' : `Drive this order yourself for ${o.coins} coins and a tip`}
+              aria-label={special.out ? 'The tractor is out: wait for it to come home' : `Drive this order yourself for ${coinSum(o.coins)} coins and a tip`}
             >
               {special.out ? (
                 'The tractor is out'
@@ -543,7 +543,7 @@ function Plank({
               transition={{ ...SPRING.soft, delay: 0.3 }}
               whileTap={SINK.whileTap}
               onClick={(e) => onSend(k, e.currentTarget)}
-              aria-label={`Send this order for ${o.coins} coins`}
+              aria-label={`Send this order for ${coinSum(o.coins)} coins`}
             >
               Send <Coins n={o.coins} />
             </m.button>
@@ -699,7 +699,7 @@ function OfficeUpgrade({ r, coins, onAsk }: { r: OfficeRow; coins: number; onAsk
           <Check weight="bold" />
         </span>
       ) : (
-        <m.button className="btn small ob-up-buy" disabled={coins < r.price} {...PRESS} onClick={onAsk} aria-label={`${r.name}, level ${r.level + 1}, for ${r.price} coins`}>
+        <m.button className="btn small ob-up-buy" disabled={coins < r.price} {...PRESS} onClick={onAsk} aria-label={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`}>
           <Coins n={r.price} />
         </m.button>
       )}
@@ -744,7 +744,7 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
             ...(afford ? { label: 'Buy', price: r.price } : { label: `Needs ${coinSum(r.price - coins)} more` }),
             disabled: !afford,
             armed,
-            name: afford ? `Buy ${r.name} for ${r.price} coins` : `${r.name}: needs ${r.price - coins} more coins`,
+            name: afford ? `Buy ${r.name} for ${coinSum(r.price)} coins` : `${r.name}: needs ${r.price - coins} more coins`,
             onPress: () => armed && onBuy(),
           }}
         />

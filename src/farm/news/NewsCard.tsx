@@ -15,6 +15,7 @@ import type { SeasonView } from '../season'
 import { LuckyReels } from './LuckyReels'
 import type { NewsView, NowItem, SoonItem } from './view'
 import './NewsCard.css'
+import { coinSum } from '../../ui/coinSum'
 
 // How the farm news looks (the design lab's board "news" shows it with no game round it). What it shows is ./view.ts,
 // made from the farm by ../NewsPanel.tsx.
@@ -88,7 +89,7 @@ function StopPic({ s }: { s: RoadStopView }) {
 /** What a stop gives, in words. */
 const stopWords = (s: RoadStopView) =>
   s.kind === 'coins'
-    ? `${s.coins} coins`
+    ? `${coinSum(s.coins ?? 0)} coins`
     : s.kind === 'material'
       ? 'a building material'
       : s.kind === 'goods'
@@ -96,8 +97,8 @@ const stopWords = (s: RoadStopView) =>
         : s.kind === 'banner'
           ? 'the season’s banner'
           : s.garment
-            ? `the ${s.garment.name.toLowerCase()} and ${s.coins} coins`
-            : `${s.coins} coins`
+            ? `the ${s.garment.name.toLowerCase()} and ${coinSum(s.coins ?? 0)} coins`
+            : `${coinSum(s.coins ?? 0)} coins`
 
 /** The season the farm is in, first in the week's news (mission 10 c7): its picture, "Spring · day 3 of 7", its crops in
  *  season (a quarter more), and the season after — no countdown: it waits for you. */

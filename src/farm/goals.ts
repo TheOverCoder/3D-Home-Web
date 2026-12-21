@@ -13,6 +13,7 @@ import { DRIVE_OPENS } from './special'
 import { nextLevel } from './storage'
 import type { FarmData } from './state'
 import type { Target } from './walkTargets'
+import { coinSum } from '../ui/coinSum'
 
 export type GoalId = 'harvest' | 'lemons' | 'eggs' | 'milk' | 'wool' | 'mill' | 'cloth' | 'cakes' | 'sell' | 'earn' | 'orders' | 'surprises' | 'fruit' | 'special' | 'races'
 
@@ -60,7 +61,7 @@ const ROWS: Omit<GoalDef, 'measure'>[] = [
   { id: 'cloth', pic: { item: 'cloth' }, say: (n) => `Weave ${n} cloths`, count: { made: 'loom' }, steps: [3, 10, 25, 60], coinsPer: 2, go: { good: 'cloth' } },
   { id: 'cakes', pic: { art: 'shortcake' }, say: (n) => `Bake ${n} cakes`, count: { made: 'oven' }, steps: [2, 6, 15, 40], coinsPer: 4, go: { id: 'farm-oven' } },
   { id: 'sell', pic: { art: 'shopping-bags' }, say: (n) => `Sell ${n} goods`, count: { stat: 'sold' }, steps: [20, 60, 150, 400], coinsPer: 0.25, go: { id: 'farm-queue' } },
-  { id: 'earn', pic: { art: 'coin' }, say: (n) => `Earn ${n} coins`, count: { stat: 'earned' }, steps: [100, 300, 1000, 3000], coinsPer: 0.05 },
+  { id: 'earn', pic: { art: 'coin' }, say: (n) => `Earn ${coinSum(n)} coins`, count: { stat: 'earned' }, steps: [100, 300, 1000, 3000], coinsPer: 0.05 },
   { id: 'orders', pic: { art: 'tractor' }, say: (n) => `Send ${n} ${n === 1 ? 'order' : 'orders'}`, count: { stat: 'sent' }, steps: [1, 3, 8, 20], coinsPer: 8, go: { id: 'farm-office' } },
   { id: 'surprises', pic: { art: 'wrapped-gift' }, say: (n) => `Find ${n} surprises`, count: { got: 'materials' }, steps: [3, 10, 25, 60], coinsPer: 2 },
   // the fruit of the trees and bushes bought from the edit mode's shop (the lemons have their own)

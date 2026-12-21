@@ -66,7 +66,7 @@ function MaterialRow({ id, here }: { id: ItemId; here: boolean }) {
           onClick={() => {
             if (sellToContractor(id)) playGesture('interact')
           }}
-          aria-label={`Sell ${count(id, have)} for ${pay} coins`}
+          aria-label={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
         >
           Sell <Coins n={pay} />
         </button>
@@ -109,7 +109,7 @@ export function ContractorPanel() {
             onClick={() => {
               if (armed && buyFromContractor(k)) playGesture('interact')
             }}
-            aria-label={o.sold ? `${cap(produceById(o.item).name)}: sold` : `Buy ${count(o.item, 1)} for ${price} coins`}
+            aria-label={o.sold ? `${cap(produceById(o.item).name)}: sold` : `Buy ${count(o.item, 1)} for ${coinSum(price)} coins`}
           >
             <ItemPic id={o.item} count={1} />
             {o.sold ? (

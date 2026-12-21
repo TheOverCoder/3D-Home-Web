@@ -79,7 +79,7 @@ function Desk({ v, onClose, closing, start }: { v: DeskView; onClose: () => void
       onClose={onClose}
       sub={
         <>
-          <span className="tag" aria-label={`${v.coins} coins`}>
+          <span className="tag" aria-label={`${coinSum(v.coins)} coins`}>
             <img src={art('coin')} alt="" />
             {coinSum(v.coins)}
           </span>

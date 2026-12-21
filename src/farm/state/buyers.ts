@@ -17,6 +17,7 @@ import { arrivalSeconds, placesInLine } from './shop'
 import { befriend, neighbourComes } from './neighbours'
 import { personById, personLook, type NeighbourId } from '../../data/people'
 import { kindFactor, neighbourAsk } from '../people/visits'
+import { coinSum } from '../../ui/coinSum'
 
 // The buyers at the garden gate: who comes and what they ask for, the line, selling and declining, and their walking.
 // Now and then a neighbour met comes instead of a stranger (src/farm/people/visits.ts): themselves every time, asking
@@ -170,7 +171,7 @@ export function acceptOffer(id: number) {
   if (!v || v.phase !== 'queued' || !canSell(v)) return false
   const items = sell(v)
   const tier = rewarded('sale', [{ coins: v.offer }, ...foundPrizes(items)], { x: v.x, y: 1.9, z: v.z })
-  toast(`+ ${v.offer} coins · ${v.name}${surpriseWords(items)}`, items[0] ?? 'coin')
+  toast(`+ ${coinSum(v.offer)} coins · ${v.name}${surpriseWords(items)}`, items[0] ?? 'coin')
   rewardSound('sale', tier)
   save()
   return true
@@ -214,7 +215,7 @@ export function sellAll() {
   }
   if (!buyers) return 0
   const tier = rewarded('sale', [{ coins }, ...foundPrizes(items)], { x: GATE_SPOT.x, y: 1.9, z: GATE_SPOT.z })
-  toast(`+ ${coins} coins · ${buyers} ${buyers === 1 ? 'buyer' : 'buyers'}${surpriseWords(items)}`, items[0] ?? 'coin')
+  toast(`+ ${coinSum(coins)} coins · ${buyers} ${buyers === 1 ? 'buyer' : 'buyers'}${surpriseWords(items)}`, items[0] ?? 'coin')
   rewardSound('sale', tier)
   save()
   return buyers

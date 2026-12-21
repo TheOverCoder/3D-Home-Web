@@ -12,6 +12,7 @@ import { bump, farm, putBack, random, save, toast, type At, type Person, type Wa
 import { gainXp } from './levels'
 import { rewarded } from './rewards'
 import { sold } from './ledger'
+import { coinSum } from '../../ui/coinSum'
 
 // The contractor behind the market (his hours, his pieces, his walk) and the estate agent in his office (his hours,
 // his walk, the house he sells).
@@ -75,7 +76,7 @@ export function sellToContractor(item: ItemId): number {
   const tier = rewarded('sale', [{ coins }], AT_CONTRACTOR)
   sold('contractor', item, n, coins)
   coinsFx(AT_CONTRACTOR.x, AT_CONTRACTOR.z, coins)
-  toast(`+ ${coins} coins · ${count(item, n)}`, item)
+  toast(`+ ${coinSum(coins)} coins · ${count(item, n)}`, item)
   rewardSound('sale', tier)
   bump()
   save()
@@ -94,7 +95,7 @@ export function buyFromContractor(k: number): boolean {
   offer.sold = true
   putBack(offer.item, 1)
   itemFx(AT_CONTRACTOR.x, AT_CONTRACTOR.y, AT_CONTRACTOR.z, offer.item)
-  toast(`+ ${count(offer.item, 1)} · ${price} coins`, offer.item)
+  toast(`+ ${count(offer.item, 1)} · ${coinSum(price)} coins`, offer.item)
   farmSound('pay')
   bump()
   save()

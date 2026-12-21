@@ -10,6 +10,7 @@ import { Portrait } from '../../ui/Portrait'
 import { Hearts } from '../people/Hearts'
 import { heartsOf } from '../people/friends'
 import '../people/QueuePeople.css'
+import { coinSum } from '../../ui/coinSum'
 
 /** A pale shirt colour wants a dark number on it. */
 const light = (hex: string) => {
@@ -109,7 +110,7 @@ export function QueuePanel() {
                 </span>
               </div>
               <div className="farm-buyer-actions">
-                <button className="btn leaf small" disabled={!ok} onClick={() => acceptOffer(v.id)} aria-label={`Sell to ${v.name} for ${v.offer} coins`}>
+                <button className="btn leaf small" disabled={!ok} onClick={() => acceptOffer(v.id)} aria-label={`Sell to ${v.name} for ${coinSum(v.offer)} coins`}>
                   Sell <Coins n={v.offer} />
                 </button>
                 <button className="btn soft round small" onClick={() => declineOffer(v.id)} aria-label={`Send ${v.name} away`}>

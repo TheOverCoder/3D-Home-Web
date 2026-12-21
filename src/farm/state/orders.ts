@@ -14,6 +14,7 @@ import { gainItems, rollGifts, surpriseWords } from './stores'
 import { knownGoods } from './buyers'
 import { orderShares, sold } from './ledger'
 import { befriend, orderFrom, requestSent } from './neighbours'
+import { coinSum } from '../../ui/coinSum'
 
 // The order board on the office's computer, the office's upgrades, and the tractor that takes the crates away.
 
@@ -155,7 +156,7 @@ function ship(o: Order) {
   const tier = rewarded('order', [{ coins: o.coins }, ...foundPrizes(items)], OFFICE_SCREEN)
   for (const l of orderShares(o)) sold('order', l.good, l.units, l.coins)
   befriend(o)
-  toast(`${o.chapter ? 'Sent' : 'Order sent'} · + ${o.coins} coins${surpriseWords(items)}`, items[0] ?? 'coin')
+  toast(`${o.chapter ? 'Sent' : 'Order sent'} · + ${coinSum(o.coins)} coins${surpriseWords(items)}`, items[0] ?? 'coin')
   rewardSound('order', tier)
   bump()
   save()
@@ -180,7 +181,7 @@ export function sendOrder(k: number) {
   const tier = rewarded('order', [{ coins: o.coins }, ...foundPrizes(items)], OFFICE_SCREEN)
   for (const l of orderShares(o)) sold('order', l.good, l.units, l.coins)
   befriend(o)
-  toast(`Order sent · + ${o.coins} coins${surpriseWords(items)}`, items[0] ?? 'coin')
+  toast(`Order sent · + ${coinSum(o.coins)} coins${surpriseWords(items)}`, items[0] ?? 'coin')
   rewardSound('order', tier)
   bump()
   save()

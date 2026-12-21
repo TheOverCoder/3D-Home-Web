@@ -49,6 +49,7 @@ import { clockOf, hoursText, opensAt } from './day'
 import { useEdit } from './edit'
 import { HOME_LAND, PARCELS, PARCEL_IDS, type ParcelId, type Rect } from './layout'
 import { agentBackIn, agentHere, estateAgentNow, estateOpen, estateOpensIn, farm, lockOf, useFarm } from './state'
+import { coinSum } from '../ui/coinSum'
 
 // ───────────────────────────── the pictures ─────────────────────────────
 
@@ -525,7 +526,7 @@ function Counterparts() {
         ? null
         : {
             kind: 'price',
-            label: `Buy the house · ${ESTATE.price} coins`,
+            label: `Buy the house · ${coinSum(ESTATE.price)} coins`,
             price: ESTATE.price,
             at: { x: SALE_BOARD.x - 0.06, y: SALE_BOARD.y + SALE_BOARD.half[1] + 0.16, z: SALE_BOARD.z },
             open: () => openPanel({ kind: 'house-buy' }),
@@ -579,7 +580,7 @@ function Meadow({ id }: { id: ParcelId }) {
       const lock = lockOf(`parcel:${id}`)
       return lock !== null
         ? { kind: 'price', label: `${def.name} · opens at level ${lock}`, locked: lock, at, open }
-        : { kind: 'price', label: `Buy the ${def.name.toLowerCase()} · ${def.price} coins`, price: def.price, at, open }
+        : { kind: 'price', label: `Buy the ${def.name.toLowerCase()} · ${coinSum(def.price)} coins`, price: def.price, at, open }
     },
     run: () => {},
   })

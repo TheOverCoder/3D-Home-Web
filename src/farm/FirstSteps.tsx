@@ -95,7 +95,7 @@ function Finale() {
         items={FIRST_STEPS.map((d) => ({ pic: picOf(d), done: true }))}
         cols={FIRST_STEPS.length}
         small
-        label={`All set: every first step done, ${ALL_COINS} coins in all`}
+        label={`All set: every first step done, ${coinSum(ALL_COINS)} coins in all`}
       />
     </m.div>
   )

@@ -150,7 +150,7 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
     )
   if (kind === 'shop')
     return (
-      <div className="farm-basket-item" title={`${r.shop!.goods} sold in your shop; ${r.shop!.coins} coins in the till`}>
+      <div className="farm-basket-item" title={`${r.shop!.goods} sold in your shop; ${coinSum(r.shop!.coins)} coins in the till`}>
         <ArtPic id="convenience-store" count={r.shop!.goods} />
         <span>
           <Coins n={r.shop!.coins} /> in the till

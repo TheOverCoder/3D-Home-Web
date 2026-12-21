@@ -135,7 +135,7 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
             <LockTag level={herd.lock} />
           </button>
         ) : (
-          <button className="btn small shop-more" disabled={coins < herd.price} onClick={(e) => more(e.currentTarget)} aria-label={`Buy ${herd.name}, for ${herd.price} coins`}>
+          <button className="btn small shop-more" disabled={coins < herd.price} onClick={(e) => more(e.currentTarget)} aria-label={`Buy ${herd.name}, for ${coinSum(herd.price)} coins`}>
             +1 · <Coins n={herd.price} />
           </button>
         )}
@@ -157,7 +157,7 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
         </div>
       </div>
       {tool.state === 'sale' && (
-        <m.button className="btn shop-tool-buy" onClick={() => act.ask(tool.id)} aria-label={`${tool.name}, for ${tool.price} coins`} {...SINK}>
+        <m.button className="btn shop-tool-buy" onClick={() => act.ask(tool.id)} aria-label={`${tool.name}, for ${coinSum(tool.price)} coins`} {...SINK}>
           <img src={art(tool.pic)} alt="" />
           {tool.name} · <Coins n={tool.price} />
         </m.button>
@@ -211,7 +211,7 @@ function Row({ r, coins, act }: { r: FarmRow; coins: number; act: ShopActions })
         className={`btn small${r.owned ? ' soft' : ''}`}
         disabled={r.owned || coins < r.price}
         onClick={() => act.buy(r.id) && void did(row.current)}
-        aria-label={r.owned ? `${r.name}: done` : `Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${r.price} coins`}
+        aria-label={r.owned ? `${r.name}: done` : `Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${coinSum(r.price)} coins`}
       >
         {r.owned ? <Check weight="bold" /> : <Coins n={r.price} />}
       </button>
@@ -265,7 +265,7 @@ function Remote({ t, i, act }: { t: RemoteTile; i: number; act: ShopActions }) {
           Needs a tool
         </span>
       ) : (
-        <m.button className="btn small velvet shop-tile-buy" onClick={() => act.ask(t.id)} aria-label={`${t.name}, for ${t.price} coins`} {...SINK}>
+        <m.button className="btn small velvet shop-tile-buy" onClick={() => act.ask(t.id)} aria-label={`${t.name}, for ${coinSum(t.price)} coins`} {...SINK}>
           <Crown weight="fill" className="crown" />
           <Coins n={t.price} />
           <m.i className="shine" aria-hidden="true" {...SHIMMER(0.4 + i * 0.5)} />

@@ -47,7 +47,7 @@ function PaintRow({ id, onPick }: { id: PaintId; onPick: (id: PaintId) => void }
           Wear
         </button>
       ) : lock === null ? (
-        <button className="btn small" onClick={() => onPick(id)} aria-label={`${p.name}: ${p.price} coins`}>
+        <button className="btn small" onClick={() => onPick(id)} aria-label={`${p.name}: ${coinSum(p.price)} coins`}>
           <img className="tag-coin" src={art('coin')} alt="" />
           {coinSum(p.price)}
         </button>
