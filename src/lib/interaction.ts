@@ -449,6 +449,7 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
   const hasIcon = def.icon !== undefined
   const hasReady = def.ready !== undefined
   const hasTag = def.tag !== undefined
+  const hasFront = def.front !== undefined
   const spaces = def.spaces?.join(',')
   useEffect(() => {
     const entry: InteractableDef = {
@@ -472,10 +473,11 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
       ready: hasReady ? () => latest.current.ready?.() ?? null : undefined,
       needs: () => latest.current.needs?.() ?? null,
       tag: hasTag ? () => latest.current.tag?.() ?? null : undefined,
+      front: hasFront ? () => latest.current.front?.() ?? true : undefined,
       same: () => latest.current.same?.(),
       spaces: spaces ? spaces.split(',') : undefined,
       run: () => latest.current.run(),
     }
     return registerInteractable(entry)
-  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasTag, spaces])
+  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasTag, hasFront, spaces])
 }

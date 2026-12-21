@@ -187,16 +187,19 @@ export function ManagerPanel() {
   )
 }
 
-/** The chip that says a place's state: how many of how many while it sells, or that it is sold out, out of its good,
- *  or free. */
-function PlateChip({ plate }: { plate: Plate }) {
+/** The chip that says a place's state: how many of how many while it sells (`long`: in words, on the place's own
+ *  card), or that it is sold out or out of its good; a free place's says to choose. */
+function PlateChip({ plate, long }: { plate: Plate; long?: boolean }) {
   if (plate.kind === 'stocked')
     return (
       <span className="tag" title="On the shelf">
         {plate.units}/{plate.holds}
+        {long ? ' on the shelf' : ''}
       </span>
     )
-  return <span className={`tag${plate.kind === 'free' ? '' : ' short'}`}>{PLATE_WORDS[plate.kind]}</span>
+  // a free place's name already says it is free: its chip says what a tap is for
+  if (plate.kind === 'free') return <span className="tag">Choose a good</span>
+  return <span className="tag short">{PLATE_WORDS[plate.kind]}</span>
 }
 
 /** How a price sells, in words: the chip beside a price. */
@@ -450,7 +453,7 @@ export function MarketPlacePanel({ place }: { place: number }) {
       className="market-place-card"
       sub={
         <>
-          <PlateChip plate={plate} />
+          <PlateChip plate={plate} long />
           {good && (
             <span className="tag" title="In the silo or the barn">
               {have} in store
