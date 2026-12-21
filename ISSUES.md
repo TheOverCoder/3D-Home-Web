@@ -7,7 +7,7 @@
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
 | I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; למוסך אין כרטיס משלו | פרטים קטנים | פתוח: דקות כל אחד |
-| I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
+| I5 | "‎+1 coins": אחד נכתב כרבים; ל-*Sell* ו-*Send* אין נקודה לפני המטבע | הודעות ותוויות | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -42,18 +42,13 @@
 All are from the interface's review of 07.12 (its rows 11 to 19; rows 1 to 10, the breakages, are fixed): nothing
 here is broken, each is a place where the interface is not of one piece. Its stills were taken at 360×740.
 
-### I5. Sums written in words are still bare
+### I5. One counted as many, and two buttons without their dot
 
-- On a card a sum now has its comma ("4,000": `coinSum`, `src/ui/coinSum.ts`); in words it does not: toasts
-  ("+ 1200 coins"), the action button's label ("Buy the house · 4000 coins"), a prize's and a goal's words
-  (`src/farm/prize.ts`, `goals.ts`, the news card), the garden's signs, and every aria-label and title. *Sell* and
-  *Send* carry their coin with no dot before it (they pay, the buying buttons cost: "Buy · 80"). The design lab's
-  boards still write the foot and the comma by hand (both tests read `src/` only).
-- The same words count one as many ("+1 coins", as "1 goods" and "1 recipes" did): about 150 places write a number
-  before a plural word by hand, 75 of them coins.
-- **Fix:** write those through `coinSum` too; the specs that read them by their words (08, 09, 22, 30, 38) change
-  with them. A player sees "4,000" wherever a sum is written.
-- Check: `src/ui/coinSum.test.ts` widened to the rules' words.
+- About 150 places write a number before a plural word by hand, 75 of them coins: "+1 coins" (as "1 goods" and
+  "1 recipes" did). *Sell* and *Send* carry their coin with no dot before it (they pay, the buying buttons cost:
+  "Buy · 80"). The design lab's boards still write the foot and the comma by hand (the tests read `src/` only).
+- **Fix:** a `coins(n)` that writes "1 coin"; the dot is the user's to decide. A player sees "1 coin".
+- Check: `src/ui/coinSum.test.ts`, which reads the sources.
 
 ### I7. Tabs, corners and ticks each drawn several ways
 
@@ -290,6 +285,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 21.12, I5's sums in words: "Buy the house · 4000 coins", "+ 1200 coins", a prize's and a goal's words and every
+  aria-label wrote a sum bare; all 69 go through `coinSum` ("4,000"), and `coinSum.test.ts` reads the sources for a
+  bare one before the word "coins".
 - 21.12, three of I10's: an "Unlocked!" card's where-tag was one line cut at the card's edge when it was a long one
   ("Pickling bench", "Vinegar cask", "Sandwich bar"; "Neighbours" and "Fruit trees" on the level card's small ones): it
   goes on two lines now and the picture gives it the room (`36-unlocks` holds each tag whole on its card). The loading

@@ -97,7 +97,7 @@ export function LadderRow({ id }: { id: LadderId }) {
         className={`btn small${max ? ' soft' : ''}`}
         disabled={max || !ladderOpen(id) || farm.coins < price}
         onClick={() => openPanel({ kind: 'ladder', id, from })}
-        aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${price} coins`}
+        aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${coinSum(price)} coins`}
       >
         {max ? <Check weight="bold" /> : <Coins n={price} />}
       </button>

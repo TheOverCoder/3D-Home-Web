@@ -5,6 +5,7 @@ import { AGENT_SEAT, AGENT_STAND, ESTATE_DOOR, ESTATE_ROOM, PARKING, SALE_BOARD 
 import { PARK_AREA } from '../../src/data/lot'
 import { CAR_SPOT } from '../../src/data/maps'
 import { DAY, ESTATE, XP_FOR } from '../../src/farm/data'
+import { coinSum } from '../../src/ui/coinSum'
 
 // The house for sale (src/farm/Estate.tsx, EstatePanel.tsx, src/farm/car): past the garden's gate, the parking lot west
 // of it with the car in its bay, and the estate office against the market's west wall, open from 8:00 to 16:00 with its
@@ -198,7 +199,7 @@ test.describe('the house for sale', () => {
     await expect(page.locator('.farm-panel')).toContainText('The house')
     await page
       .locator('.farm-panel')
-      .getByRole('button', { name: `Buy the house for ${ESTATE.price} coins` })
+      .getByRole('button', { name: `Buy the house for ${coinSum(ESTATE.price)} coins` })
       .click()
     await panelIs(game, 'house-buy')
     await page.waitForTimeout(650) // the Buy button arms a moment after the card opens (ARM_MS)

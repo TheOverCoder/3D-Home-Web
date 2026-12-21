@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { coinSum } from './coinSum'
 
-// A sum of coins is written one way (ISSUES.md I5: "99112" in the seeds, the furniture and the car dealer, "99,112" at
-// the top and in the shop): ./coinSum.ts decides the form, and the sources are read so that nobody formats one by hand
-// again.
+// A sum of coins is written one way ("99112" stood in the seeds, the furniture and the car dealer, "99,112" at the top
+// and in the shop; in words, "Buy the house · 4000 coins"): ./coinSum.ts decides the form, and the sources are read so
+// that nobody formats one by hand again.
 
 describe('a sum of coins', () => {
   it('is whole, with its thousands marked', () => {
@@ -63,6 +63,24 @@ describe('a sum of coins', () => {
       })
     }
     expect(found, 'a number beside the coin goes through coinSum (src/ui/coinSum.ts)').toEqual([])
+  })
+
+  it('is never written bare in words: "4,000 coins" on a prompt, in a toast, in a label', () => {
+    // every file of the game that writes words (the simulation's report, src/sim, is a developer's table)
+    const words = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .map((f) => f.split('\\').join('/'))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.startsWith('sim/'))
+    // a sum already made into words by a formatter of its own (a price with its fraction, a share)
+    const MADE = /coinSum\(|coinsText\(|percent\(/
+    const found: string[] = []
+    for (const f of words) {
+      read(f)
+        .split('\n')
+        .forEach((line, i) => {
+          for (const m of line.matchAll(/\$\{([^{}]+)\} coins?\b/g)) if (!MADE.test(m[1])) found.push(`${f}:${i + 1}`)
+        })
+    }
+    expect(found, 'a sum before the word "coins" goes through coinSum (src/ui/coinSum.ts)').toEqual([])
   })
 
   it('is what the shared pieces write: the price, the sheet’s foot, the purse, a count on its way up', () => {

@@ -61,7 +61,7 @@ function TreasureMap() {
             className={`btn small${max ? ' soft' : ''}`}
             disabled={max || !ladderOpen('chests') || farm.coins < price}
             onClick={() => openPanel({ kind: 'ladder', id: 'chests', from })}
-            aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${price} coins`}
+            aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${coinSum(price)} coins`}
           >
             {max ? <Check weight="bold" /> : <Coins n={price} />}
           </button>
@@ -125,9 +125,9 @@ export function EstatePanel() {
               <strong>The house</strong>
             </div>
             <div className="farm-needs">
-              <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${price} coins`} />
+              <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinSum(price)} coins`} />
             </div>
-            <button className="btn small farm-upgrade-go" onClick={() => openPanel({ kind: 'house-buy' })} aria-label={`Buy the house for ${price} coins`}>
+            <button className="btn small farm-upgrade-go" onClick={() => openPanel({ kind: 'house-buy' })} aria-label={`Buy the house for ${coinSum(price)} coins`}>
               <Coins n={price} />
             </button>
           </div>

@@ -176,6 +176,7 @@ import { Workshop } from './Workshop'
 import { OrderYard } from './OrderYard'
 import { Decor, glowLevel } from './decorScene'
 import { FarmTalk } from '../talk/FarmTalk'
+import { coinSum } from '../ui/coinSum'
 
 /** When a bed will be ready, in words: a countdown under an hour ("ready in 4:05"), the device's clock past it ("ready
  *  21:40", "ready tomorrow 07:10": a long crop, set for the night). */
@@ -292,7 +293,7 @@ const priceLabel = (index: number) => {
   const def = BEDS[index]
   const lock = plotLock(index)
   const what = def.expansion ? `Expand the farm: ${EXPANSIONS[def.expansion].name}` : 'Build a bed'
-  return `${what} · ${lock !== null ? `opens at level ${lock}` : `${priceOf(index)} coins`}`
+  return `${what} · ${lock !== null ? `opens at level ${lock}` : `${coinSum(priceOf(index))} coins`}`
 }
 
 /** The beds near where you stand at `stage`, the one in front of you first: one press does them all (ripe ones: as many
@@ -377,7 +378,7 @@ function Bed({ index }: { index: number }) {
   // (not open yet at the farm's level: the level it opens at for the price)
   const lock = plotLock(index)
   const sign = useMemo(() => {
-    const price = lock !== null ? `LEVEL ${lock}` : `${priceOf(index)} coins`
+    const price = lock !== null ? `LEVEL ${lock}` : `${coinSum(priceOf(index))} coins`
     if (def.expansion) return lead ? signTexture(['EXPAND', price], 512, 256, '#2f3a2c', '#f3ead8') : null
     return def.price ? signTexture(['NEW BED', price], 512, 256) : null
   }, [def.expansion, def.price, lead, lock, index])
@@ -446,7 +447,7 @@ function Bed({ index }: { index: number }) {
       const stage = bedStage(index)
       if (forSale(index)) return priceLabel(index)
       if (stage === 'empty') {
-        if (noSeeds(index)) return `Seeds from ${cheapestSeeds()} coins`
+        if (noSeeds(index)) return `Seeds from ${coinSum(cheapestSeeds())} coins`
         const r = fixedPlanting(index)
         if (!r) return 'Plant seeds'
         const cost = r.crop.seedCost * r.beds.length
@@ -939,7 +940,7 @@ function SeedKeys() {
         const { pan, near } = placeSound(at.x, at.z)
         playGesture('interact')
         farmSound('plant', pan, near, undefined, { times: beds.length })
-      } else useHome.getState().showToast(`${crop.plural[0].toUpperCase()}${crop.plural.slice(1)} seeds cost ${crop.seedCost} coins — you have ${farm.coins}`)
+      } else useHome.getState().showToast(`${crop.plural[0].toUpperCase()}${crop.plural.slice(1)} seeds cost ${coinSum(crop.seedCost)} coins — you have ${farm.coins}`)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

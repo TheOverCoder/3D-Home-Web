@@ -71,6 +71,7 @@ import {
   tillReady,
   useFarm,
 } from './state'
+import { coinSum } from '../ui/coinSum'
 
 const middle = (b: Box) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 })
 const half = (b: Box): [number, number, number] => [(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2]
@@ -379,7 +380,7 @@ function Bay({ k }: { k: number }) {
       if (openPlace(k)) return { kind: 'gear', label: 'What this place sells', at: top, open: () => openPanel({ kind: 'market-place', place: k }) }
       if (k !== placesNow() || !ladderOpen('places')) return null
       const price = ladderPrice('places', farm.ladders.places)
-      return { kind: 'price', label: `${LADDERS.places.name} · ${price} coins`, price, at: top, open: () => openPanel({ kind: 'ladder', id: 'places' }) }
+      return { kind: 'price', label: `${LADDERS.places.name} · ${coinSum(price)} coins`, price, at: top, open: () => openPanel({ kind: 'ladder', id: 'places' }) }
     },
   })
   return null
@@ -420,7 +421,7 @@ function Counterparts() {
       marketForSale()
         ? {
             kind: 'price',
-            label: `Buy the shop · ${MANAGER.shopPrice} coins`,
+            label: `Buy the shop · ${coinSum(MANAGER.shopPrice)} coins`,
             price: MANAGER.shopPrice,
             at: { x: SCREEN.x, y: SCREEN.y + 0.32, z: SCREEN.z },
             open: () => openPanel({ kind: 'market-buy' }),
@@ -438,7 +439,7 @@ function Counterparts() {
     box: { x: hx, z: hz },
     radius: 1.2,
     enabled: () => farm.market.owned && farm.market.till.coins > 0,
-    label: () => `Take ${farm.market.till.coins} coins from the till`,
+    label: () => `Take ${coinSum(farm.market.till.coins)} coins from the till`,
     icon: () => ({ verb: 'pick', item: 'coin', count: farm.market.till.coins, word: 'Take' }),
     ready: tillReady,
     run: () => {

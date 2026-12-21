@@ -6,6 +6,7 @@ import type { ArtId } from '../ui/art'
 import { GATE, GARDEN, LANE } from '../data/layout'
 import { DECOR, FRUIT, FRUIT_KINDS, type BearerKind, type FruitId, type FruitKind } from './decor'
 import type { ParcelId, PlaceId } from './layout'
+import { coinSum } from '../ui/coinSum'
 
 export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton' | 'cucumber'
 export type CakeId = 'lemon_cake' | 'strawberry_cake' | 'carrot_cake' | 'pumpkin_pie'
@@ -1224,7 +1225,7 @@ export const LADDERS: Record<LadderId, Ladder> = {
   group: { name: 'More shoppers', blurb: 'More shoppers come at a time.', levels: 3, price: [150, 100], say: (k) => `${1 + k} at a time` },
   pace: { name: 'A busier shop', blurb: 'Shoppers come more often.', levels: 4, price: [100, 60], say: (k) => `Every ${SHOP.every - SHOP.faster * k} s` },
   stock: { name: 'More pieces', blurb: 'The contractor brings more pieces a day.', levels: 2, price: [250, 250], say: (k) => `${CONTRACTOR.offers + k} pieces a day` },
-  discount: { name: 'A better deal', blurb: 'His pieces cost less.', levels: 5, price: [120, 60], say: (k) => `${CONTRACTOR.sells - CONTRACTOR.discountStep * k} coins a piece` },
+  discount: { name: 'A better deal', blurb: 'His pieces cost less.', levels: 5, price: [120, 60], say: (k) => `${coinSum(CONTRACTOR.sells - CONTRACTOR.discountStep * k)} coins a piece` },
   ...TOOL_LADDERS(),
   // the two premium remotes: a tap on a good in a panel opens the machine that makes it, or the tool of the animal that
   // gives it (only a tool you own: so the animals' remote waits for one)

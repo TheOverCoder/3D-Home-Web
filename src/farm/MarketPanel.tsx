@@ -81,7 +81,7 @@ function ManagerRow({ id, pct }: { id: ProduceId; pct: number }) {
           onClick={() => {
             if (sellToManager(id)) playGesture('interact')
           }}
-          aria-label={`Sell ${count(id, have)} for ${pay} coins`}
+          aria-label={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
         >
           Sell <Coins n={pay} />
         </button>
@@ -114,14 +114,14 @@ function ShopRow() {
             {top && <Check weight="bold" />}
             {LADDERS.rate.say(LADDERS.rate.levels)}
           </span>
-          <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${price} coins`} />
+          <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinSum(price)} coins`} />
         </div>
       )}
       <button
         className="btn small farm-upgrade-go"
         disabled={owned || !top}
         onClick={() => openPanel({ kind: 'market-buy' })}
-        aria-label={owned ? 'The shop is yours' : `Buy the shop for ${price} coins`}
+        aria-label={owned ? 'The shop is yours' : `Buy the shop for ${coinSum(price)} coins`}
       >
         {owned ? <Check weight="bold" /> : <Coins n={price} />}
       </button>
@@ -294,7 +294,7 @@ function ClosedPlace() {
       className="market-place closed"
       disabled={!ladderOpen('places')}
       onClick={() => openPanel({ kind: 'ladder', id: 'places', from: { kind: 'market' } })}
-      aria-label={`Open place ${placesOpen(k) + 1} for ${price} coins`}
+      aria-label={`Open place ${placesOpen(k) + 1} for ${coinSum(price)} coins`}
     >
       <span className="market-slot" aria-hidden="true" />
       <span className="market-place-text">
