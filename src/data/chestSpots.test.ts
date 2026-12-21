@@ -4,7 +4,7 @@ import { DEALER_FORECOURT, DEALER_PATH, DISPLAY_BAYS } from './dealer'
 import { ESTATE_PATH, PARKING, PARKING_SIGN } from './estate'
 import { WALK_INS, bounds, type Rect as LotRect } from './buildings'
 import { LOT_ROWS, onLot } from './lot'
-import { CHEST_CLEAR, CHEST_FOOT, CHEST_SPOTS, chestFoot, chestGround, chestSpot } from './chestSpots'
+import { CHEST_CLEAR, CHEST_FOOT, CHEST_SPOTS, STAND_ROOM, chestFoot, chestGround, chestSpot, chestStand } from './chestSpots'
 import { GATE_SPOT, QUEUE, WALK_Z, queueSpot } from '../farm/data'
 import { HOME_LAND, defaultLayout, groundFree } from '../farm/layout'
 import { PARK_BAYS } from '../farm/park'
@@ -34,6 +34,9 @@ function fromStretch(p: { x: number; z: number }, a: { x: number; z: number }, b
   return Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t))
 }
 const fromWay = (p: { x: number; z: number }, way: readonly { x: number; z: number }[]) => Math.min(...way.slice(1).map((b, k) => fromStretch(p, way[k], b)))
+
+/** The hedge's body along the land's north and west edges: this deep each way of the edge (src/farm/Land.tsx). */
+const HEDGE = 0.5
 
 const LOT = CHEST_SPOTS.filter((s) => s.ground === 'lot')
 const GARDEN = CHEST_SPOTS.filter((s) => s.ground === 'garden')
@@ -84,6 +87,17 @@ describe('where a treasure chest may hide', () => {
       expect(r.minX >= HOME_LAND.minX && r.maxX <= HOME_LAND.maxX && r.minZ >= HOME_LAND.minZ && r.maxZ <= HOME_LAND.maxZ, s.id).toBe(true)
       expect(groundFree(layout, r), s.id).toBe(true)
     }
+    // the hedge along the land's north and west edges is a body half a metre deep each way of the edge
+    // (src/farm/Land.tsx), and the fence along the south and east stands on the edge: the chest's own box, and the
+    // player before its lock, keep off both; and where the player stands is free ground too (no shrub, no place)
+    for (const s of GARDEN) {
+      const box = chestFoot(s, 0.1)
+      expect(box.minX >= HOME_LAND.minX + HEDGE && box.minZ >= HOME_LAND.minZ + HEDGE, `${s.id} in the hedge`).toBe(true)
+      const p = chestStand(s)
+      const room = { minX: p.x - STAND_ROOM, maxX: p.x + STAND_ROOM, minZ: p.z - STAND_ROOM, maxZ: p.z + STAND_ROOM }
+      expect(room.minX >= HOME_LAND.minX + HEDGE && room.minZ >= HOME_LAND.minZ + HEDGE && room.maxX <= HOME_LAND.maxX && room.maxZ <= HOME_LAND.maxZ, `${s.id}: room before its lock`).toBe(true)
+      expect(groundFree(layout, room), `${s.id}: free ground before its lock`).toBe(true)
+    }
     // and the check bites: ground under the barn, on a path, off the land
     expect(groundFree(layout, chestGround({ x: -11.4, z: -5.4 }))).toBe(false)
     expect(groundFree(layout, chestGround({ x: -1.2, z: 10 }))).toBe(false)
@@ -106,6 +120,18 @@ describe('where a treasure chest may hide', () => {
         for (const d of w.doors) expect(overlaps(r, { x0: d.x0 - 0.5, x1: d.x1 + 0.5, z0: d.z0 - 2, z1: d.z1 + 2 }), `${s.id} at a door of ${w.id}`).toBe(false)
       }
       for (const way of [MARKET_PATH, ESTATE_PATH, DEALER_PATH]) expect(fromWay(s, way), `${s.id} on a way in`).toBeGreaterThan(1.2)
+      // before its lock a player has room: on the lot, outside every building, off every bay a car may stand in
+      const p = chestStand(s)
+      const room: LotRect = { x0: p.x - STAND_ROOM, x1: p.x + STAND_ROOM, z0: p.z - STAND_ROOM, z1: p.z + STAND_ROOM }
+      for (const [x, z] of [
+        [room.x0, room.z0],
+        [room.x1, room.z0],
+        [room.x0, room.z1],
+        [room.x1, room.z1],
+      ])
+        expect(onLot(x, z), `${s.id}: room before its lock`).toBe(true)
+      for (const w of WALK_INS) expect(overlaps(room, bounds(w)), `${s.id}: its lock faces ${w.id}`).toBe(false)
+      for (const bay of [...PARK_BAYS, PARKING, DEALER_FORECOURT, ...DISPLAY_BAYS, PARK_SHELTER, CABIN]) expect(overlaps(room, bay), `${s.id}: its lock faces a bay`).toBe(false)
     }
   })
 

@@ -118,7 +118,7 @@ export function chestModel(): Structure<ChestPart> {
 /** The glint over a chest: a four-pointed star, flat in the xy plane round the origin, a unit across (the scene turns
  *  it to the eye and gives it its size). */
 export function glintGeometry(): BufferGeometry {
-  const waist = 0.09
+  const waist = 0.06
   const points: number[] = []
   // four points, each a thin kite from the middle
   for (let k = 0; k < 4; k++) {

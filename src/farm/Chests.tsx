@@ -4,7 +4,7 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { AdditiveBlending, Color, DoubleSide, Group, MathUtils, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three'
 import { placeSound } from '../audio/ambience'
 import { farmSound } from '../audio/sound'
-import { CHEST_FOOT, type ChestSpot } from '../data/chestSpots'
+import { CHEST_FOOT, CHEST_SPOTS, chestSpot, type ChestSpot } from '../data/chestSpots'
 import { inSunShadow } from '../data/layout'
 import { reducedMotion } from '../fx/fx'
 import { debugSet } from '../lib/debug'
@@ -16,7 +16,7 @@ import { CHEST_HEIGHT, CHEST_HINGE, CHEST_LID, chestModel, glintGeometry } from 
 import { partGeometry } from '../models/structures'
 import { CHEST, chestsMost } from './chests'
 import { LADDERS } from './data'
-import { chestsStanding, farm, openChest, useFarm } from './state'
+import { bump, chestHint, chestsStanding, farm, openChest, useFarm } from './state'
 
 // The treasure chests on the farm's map (the rules: ./chests.ts and ./state/chests.ts; where one may hide:
 // src/data/chestSpots.ts). Each chest standing is drawn shut at its spot, with a body to walk round and the action
@@ -36,8 +36,8 @@ const MOST = chestsMost(LADDERS.chests.levels)
 const SWING = 0.45
 const GOING = 0.3
 /** A chest's glint: how far over the lid, how big across, and how often its tink is heard while you stay near (s). */
-const GLINT_UP = 0.24
-const GLINT_SIZE = 0.36
+const GLINT_UP = 0.2
+const GLINT_SIZE = 0.24
 const TINK_EVERY = 9
 /** A soft shadow's size against the chest's footprint. */
 const SOFT = 1.55
@@ -122,6 +122,19 @@ export function Chests() {
       castsAsOne: () => !!sun.current,
       near: CHEST.near,
       reach: CHEST.reach,
+      wait: CHEST.wait,
+      height: CHEST_HEIGHT,
+      spots: CHEST_SPOTS,
+      hint: chestHint,
+      open: openChest,
+      // tests: these chests standing now (the ladder as high as they need), every other place a whole wait away
+      stand: (ids: string[]) => {
+        const at = ids.filter((id) => chestSpot(id)).slice(0, MOST)
+        farm.ladders.chests = Math.max(farm.ladders.chests, at.length - 1)
+        const c = farm.chests
+        farm.chests = { at, wait: Array.from({ length: chestsMost(farm.ladders.chests) - at.length }, () => CHEST.wait), last: c.last && !at.includes(c.last) ? c.last : null, opened: c.opened }
+        bump()
+      },
     })
     return () => {
       sun.current?.release()
@@ -187,7 +200,7 @@ export function Chests() {
       sun.current = castAsOne(castRoot)
     }
 
-    // the glints: over each chest within CHEST.near of the player (fading in over the last two metres), and a burst
+    // the glints: over each chest within CHEST.near of the player, and a burst
     // over the one opening; a tink as you come near, and now and then while you stay
     const p = playerState.position
     const t = state.clock.elapsedTime
@@ -197,7 +210,8 @@ export function Chests() {
     const star = (x: number, y: number, z: number, size: number, bright: number, turn: number) => {
       glints.at(x, y, z)
       LOCAL.compose(ZERO, SPIN.setFromAxisAngle(AXIS, turn).premultiply(QUAT), SCALE.set(size, size, size))
-      glints.putMatrix('glint', LOCAL, TINT.setRGB(bright, bright * 0.9, bright * 0.55))
+      // (added to what is behind it: a warm gold that leaves the scene's own colour showing through)
+      glints.putMatrix('glint', LOCAL, TINT.setRGB(bright * 0.85, bright * 0.66, bright * 0.22))
       n++
     }
     const nearOnes: { s: ChestSpot; k: number }[] = []
@@ -205,7 +219,8 @@ export function Chests() {
       const d = Math.hypot(s.x - p.x, s.z - p.z)
       if (d > CHEST.near + 3) heard.current.delete(s.id)
       if (d >= CHEST.near) continue
-      nearOnes.push({ s, k: Math.min(1, (CHEST.near - d) / 2) })
+      // (fading in over the last two metres of CHEST.near, and down again beside it: there the chest itself is the find)
+      nearOnes.push({ s, k: Math.min(1, (CHEST.near - d) / 2) * MathUtils.lerp(0.45, 1, MathUtils.smoothstep(d, 1.2, 3)) })
       if (t - (heard.current.get(s.id) ?? -Infinity) >= TINK_EVERY) {
         heard.current.set(s.id, t)
         const where = placeSound(s.x, s.z)
