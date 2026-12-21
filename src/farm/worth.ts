@@ -3,6 +3,7 @@
 // as much at level 4 as at 400. The amount decides, never dice. The tiers' names and the kinds of reward are
 // src/lib/tier.ts's; this is the one place a tier is worked out. Pure (Node, the sim); not yet used by the game.
 
+import { PIECES } from '../home/catalogue'
 import { atLeast, type Tier } from '../lib/tier'
 import { CONTRACTOR, isItem, produceById } from './data'
 import { SHOP, type ShopDef } from './decor'
@@ -18,13 +19,15 @@ const pieceWorth = (row: ShopDef & { forSale?: boolean }) => (row.forSale === fa
 
 /** What prizes are worth in coins: the coins; a good at its fair price (PRODUCE: never an event's, a machine level's or
  *  the market's mood); a building material at what the contractor pays for one; a piece at its shop row's first price;
- *  a garment nothing (its kind's floor carries it: src/lib/tier.ts). */
+ *  a piece of the house's furniture at its catalogue price; a garment nothing (its kind's floor carries it:
+ *  src/lib/tier.ts). */
 export function worthOf(prizes: readonly Prize[]): number {
   let coins = 0
   for (const p of prizes) {
     if ('coins' in p) coins += p.coins
     else if ('item' in p) coins += p.n * (isItem(p.item) ? CONTRACTOR.buys : produceById(p.item).price)
     else if ('decor' in p) coins += pieceWorth(SHOP[p.decor])
+    else if ('piece' in p) coins += PIECES[p.piece].price
   }
   return coins
 }

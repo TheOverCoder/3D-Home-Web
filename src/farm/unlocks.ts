@@ -30,7 +30,8 @@ export type RecipeKey = `${MachineId}:${string}`
  *  animal past a herd full (`herd:cows:4`, the fourth cow: PRODUCERS' `herd.full` in ./data); a neighbour moving in
  *  (src/farm/people: the level their first chapter comes at — nothing to buy: met with its letter); and driving
  *  (`drive:track`: the car drives to the track for the race; `drive:special`: the orders board's special orders, which
- *  you deliver yourself, and the garage at the tractor's yard with them — nothing to buy either). */
+ *  you deliver yourself, and the garage at the tractor's yard with them — nothing to buy either); and one more treasure
+ *  chest on the farm's map at a time (`chests:2`: a step of the estate agent's ladder, LADDERS.chests in ./data). */
 export type UnlockId =
   | 'bed'
   | `crop:${CropId}`
@@ -43,6 +44,13 @@ export type UnlockId =
   | `person:${NeighbourId}`
   | `paint:${PaintId}`
   | `drive:${DriveId}`
+  | `chests:${ChestCount}`
+
+/** The treasure chests the estate agent's ladder adds (LADDERS.chests in ./data, src/farm/chests.ts): the second, the
+ *  third and the fourth on the farm's map at once, each step of the ladder open from its row's level. */
+export type ChestCount = 2 | 3 | 4
+export const CHEST_COUNTS: readonly ChestCount[] = [2, 3, 4]
+const CHEST_NAMES: Record<ChestCount, string> = { 2: 'A second treasure chest', 3: 'A third treasure chest', 4: 'A fourth treasure chest' }
 
 /** What driving opens: the track (the race), and the special orders with the garage (DRIVE_OPENS in ./special.ts). */
 export type DriveId = keyof typeof DRIVE_OPENS
@@ -211,6 +219,11 @@ const TABLE = {
   // Each is its level's seventh card: the most a level deals (Unlocked.test.ts holds the rows that fit a phone)
   'drive:track': DRIVE_OPENS.track,
   'drive:special': DRIVE_OPENS.special,
+  // one more treasure chest on the farm's map at a time, a step of the estate agent's ladder each (levels with room
+  // for a card)
+  'chests:2': 14,
+  'chests:3': 20,
+  'chests:4': 26,
 } as const satisfies Record<UnlockId, number>
 export const UNLOCKS: Readonly<Record<UnlockId, number>> = TABLE
 
@@ -272,5 +285,6 @@ export function unlockName(id: UnlockId): string {
   if (kind === 'person') return personById(rest as NeighbourId).name
   if (kind === 'paint') return `${CAR_PAINTS[rest as PaintId].name} paint for your car`
   if (kind === 'drive') return DRIVE_NAMES[rest as DriveId]
+  if (kind === 'chests') return CHEST_NAMES[Number(rest) as ChestCount]
   return PARCELS[rest as ParcelId].name
 }

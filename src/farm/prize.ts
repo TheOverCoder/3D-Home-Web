@@ -5,6 +5,7 @@
 // The type's one home. src/farm/gifts.ts reads its own records (the boxes', the daily gift's) through it, keeping only
 // the two kinds a gift holds: coins and goods.
 
+import { PIECES, isPieceType, type PieceType } from '../home/catalogue'
 import { intIn, isObject } from '../lib/saved'
 import { SELLABLE, count, isItem, type ProduceId } from './data'
 import { SHOP, type ShopDef, type ShopKind } from './decor'
@@ -20,9 +21,12 @@ export type Prize =
   | { decor: ShopKind; look?: string }
   /** a garment into the wardrobe (outfit.owned) */
   | { garment: string }
-export type PrizeKind = 'coins' | 'item' | 'decor' | 'garment'
+  /** one piece of the house's furniture into the house's store (home.stored), free to stand, whether or not the house
+   *  is yours yet (a treasure chest's: src/farm/chests.ts) */
+  | { piece: PieceType }
+export type PrizeKind = 'coins' | 'item' | 'decor' | 'garment' | 'piece'
 
-export const prizeKind = (p: Prize): PrizeKind => ('coins' in p ? 'coins' : 'item' in p ? 'item' : 'decor' in p ? 'decor' : 'garment')
+export const prizeKind = (p: Prize): PrizeKind => ('coins' in p ? 'coins' : 'item' in p ? 'item' : 'decor' in p ? 'decor' : 'piece' in p ? 'piece' : 'garment')
 
 const isShopKind = (v: unknown): v is ShopKind => typeof v === 'string' && Object.hasOwn(SHOP, v)
 
@@ -39,7 +43,8 @@ export const isGiftGarment = (id: unknown): id is string => {
 }
 
 /** A prize as saved, or null: coins from 1 to a billion; a good buyers buy, or a building material, 1 to 99; a kind of
- *  the edit mode's shop (with a look only its row has: any other is dropped); a garment that does not come with a level. */
+ *  the edit mode's shop (with a look only its row has: any other is dropped); a garment that does not come with a level;
+ *  a piece of the house's catalogue. */
 export function savedPrize(raw: unknown): Prize | null {
   if (!isObject(raw)) return null
   if ('coins' in raw) return intIn(raw.coins, 1, 1e9) ? { coins: raw.coins } : null
@@ -48,6 +53,7 @@ export function savedPrize(raw: unknown): Prize | null {
     return typeof raw.look === 'string' && looksOf(raw.decor).includes(raw.look) ? { decor: raw.decor, look: raw.look } : { decor: raw.decor }
   }
   if ('garment' in raw) return isGiftGarment(raw.garment) ? { garment: raw.garment } : null
+  if ('piece' in raw) return isPieceType(raw.piece) ? { piece: raw.piece } : null
   return typeof raw.item === 'string' && (SELLABLE.includes(raw.item as ProduceId) || isItem(raw.item)) && intIn(raw.n, 1, 99) ? { item: raw.item as ProduceId, n: raw.n } : null
 }
 
@@ -59,6 +65,7 @@ export function prizeWords(p: Prize): string {
   if ('coins' in p) return `${p.coins} coins`
   if ('item' in p) return count(p.item, p.n)
   if ('decor' in p) return one(SHOP[p.decor].name)
+  if ('piece' in p) return one(PIECES[p.piece].name)
   const g = garmentById(p.garment)
   return g ? one(g.name) : 'a garment'
 }

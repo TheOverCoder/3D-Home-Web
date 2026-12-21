@@ -18,6 +18,7 @@ import { ladderMaxed, ladderNextPrice } from './ladders'
 import { rewarded } from './rewards'
 import { toolBought } from './producers'
 import { AT_CONTRACTOR, contractorDay, contractorHere, forgetContractorWalk } from './contractor'
+import { AT_ESTATE, chestAdded, chestStepOpen } from './chests'
 import { setLastPhase } from './day'
 import { shelfSales, sold } from './ledger'
 import { fillPark } from '../parkFill'
@@ -125,13 +126,26 @@ export function ladderOpen(id: LadderId): boolean {
   if (LADDERS[id].at === 'shop') return needsMet(LADDERS[id].needs, farm)
   // the garage's: from the level the special orders open at
   if (LADDERS[id].at === 'garage') return levelOpen(DRIVE_OPENS.special)
+  // the estate agent's (the treasure map): at his desk, each step from its own level
+  if (LADDERS[id].at === 'estate') return chestStepOpen()
   if (id === 'rate') return !farm.market.owned
   if (SHOP_LADDERS.includes(id)) return farm.market.owned
   return contractorHere()
 }
 
 /** Where the crystals of a ladder's step fly from: the one you bought it from (the farm shop's: its shed). */
-const ladderAt = (id: LadderId) => (LADDERS[id].at === 'garage' ? AT_YARD : LADDERS[id].at === 'shop' ? AT_SHED : id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR)
+const ladderAt = (id: LadderId) =>
+  LADDERS[id].at === 'estate'
+    ? AT_ESTATE
+    : LADDERS[id].at === 'garage'
+      ? AT_YARD
+      : LADDERS[id].at === 'shop'
+        ? AT_SHED
+        : id === 'rate'
+          ? AT_MANAGER
+          : SHOP_LADDERS.includes(id)
+            ? AT_SCREEN
+            : AT_CONTRACTOR
 
 /** Buys a ladder's next step (its card asked first); whether it was bought. It works at once: a busier shop's next
  *  visit comes no later than the new wait, more pieces bring one more today, a better deal is the price from now on. */
@@ -144,6 +158,7 @@ export function buyLadder(id: LadderId): boolean {
   farm.ladders[id] += 1
   if (LADDERS[id].tool?.part === 'tool') toolBought(LADDERS[id].tool.kind)
   if (id === 'pace') farm.market.nextIn = Math.min(farm.market.nextIn, shopperEvery(farm.ladders.pace))
+  if (id === 'chests') chestAdded()
   if (id === 'stock') {
     // the piece most wanted that he has not brought today (or any)
     const offered = farm.contractor.offers.map((o) => o.item)

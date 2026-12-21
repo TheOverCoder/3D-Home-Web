@@ -64,6 +64,8 @@ import { MOST_OFFER, arrivalSeconds, calendarDay, farm, gateX, inLine, machineOw
 import { tripSeconds } from './tractorRoute'
 import { RACE, SPECIAL } from './special'
 import { TIMES_MOST } from './week'
+import { CHEST_SPOTS } from '../data/chestSpots'
+import { CHEST } from './chests'
 
 export const produceIds: string[] = PRODUCE.map((p) => p.id)
 /** What buyers and orders ask for (no building material). */
@@ -371,6 +373,20 @@ export function farmProblems(): string[] {
         bad(`ledger.${d.day}.${good}.${ch}`, soldAt(good as ProduceId, ch as Channel) && Array.isArray(t) && t.length === 2 && isCount(t[0]) && isCount(t[1]) && t[0] + t[1] > 0)
     }
   }
+  // the treasure chests: one, and one more for each step of their ladder, each standing or on its way; a standing one
+  // at a spot there is, no two at one; each wait within the rule's; the spot emptied last one there is, with no chest
+  // on it (the next never appears there); how many were opened a count. (Nothing of the layout stands on one:
+  // placeProblems, where every place, bed and piece must fit.)
+  const chests = farm.chests
+  const spots = CHEST_SPOTS.map((s) => s.id)
+  bad('chests', sameKeys(chests, ['at', 'wait', 'last', 'opened']) && Array.isArray(chests.at) && Array.isArray(chests.wait) && chests.at.length + chests.wait.length === 1 + l.chests)
+  bad('chests.at', unique(chests.at) && chests.at.every((id) => spots.includes(id)))
+  bad(
+    'chests.wait',
+    chests.wait.every((w) => isWithin(w, 0, CHEST.wait)),
+  )
+  bad('chests.last', chests.last === null || (spots.includes(chests.last) && !chests.at.includes(chests.last)))
+  bad('chests.opened', isCount(chests.opened) && (chests.opened > 0 || chests.last === null))
   return out
 }
 
