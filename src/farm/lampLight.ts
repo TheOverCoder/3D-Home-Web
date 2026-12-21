@@ -175,22 +175,26 @@ export function publishLit(slots: readonly LightSlot[]): boolean {
 }
 
 /** The lamp posts that stand in the world whatever the farm owns (the street's and the brook's park's: src/farm/Stroll.tsx
- *  tells them here, their ids under −100), and whether you are near enough for their light to matter (`near`). Only then
- *  are they among the lights chosen from, and only then are the real lights in the scene for a farm with no light of
- *  its own: far from the street such a farm keeps the day's programs alone, as it always did. */
-export const worldLamps: { spots: readonly LampSpot[]; near: boolean } = { spots: [], near: false }
+ *  tells them here, their ids under −100). They give real light only while you are out among them (`near`): only then
+ *  are they among the lights chosen from, and only then (and a moment after, while they fade: `lights`) are the real
+ *  lights in the scene for a farm with no light of its own. Inside the farm such a farm keeps the day's programs alone,
+ *  as it always did, and the posts are glowing glass over their painted pools. */
+export const worldLamps: { spots: readonly LampSpot[]; near: boolean; lights: boolean } = { spots: [], near: false, lights: false }
 const worldListeners = new Set<() => void>()
-/** Tells the world's lamps and whether you are near them. */
-export function setWorldLamps(spots: readonly LampSpot[], near: boolean) {
-  if (spots === worldLamps.spots && near === worldLamps.near) return
+/** Tells the world's lamps, whether you are among them, and whether the real lights are still wanted in the scene. */
+export function setWorldLamps(spots: readonly LampSpot[], near: boolean, lights = near) {
+  if (spots === worldLamps.spots && near === worldLamps.near && lights === worldLamps.lights) return
   worldLamps.spots = spots
   worldLamps.near = near
+  worldLamps.lights = lights
   for (const f of worldListeners) f()
 }
-/** Calls `f` when the world's lamps change (or you come near them, or leave); returns how to stop. */
+/** Calls `f` when the world's lamps change (or you come among them, or leave); returns how to stop. */
 export function onWorldLamps(f: () => void) {
   worldListeners.add(f)
   return () => void worldListeners.delete(f)
 }
-/** Whether the world's lamps want real light now. */
+/** Whether the world's lamps are among the lights chosen from now. */
 export const worldLampsLit = () => worldLamps.near && worldLamps.spots.length > 0
+/** Whether the real lights are wanted in the scene for the world's lamps (lit, or fading out). */
+export const worldLightsWanted = () => (worldLamps.near || worldLamps.lights) && worldLamps.spots.length > 0

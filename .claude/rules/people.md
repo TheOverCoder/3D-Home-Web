@@ -28,6 +28,9 @@ paths:
   `kind.ts`). A neighbour's friendship only grows (`src/farm/people/friends.ts`, `farm.friends`): `befriend` is one
   line in each sale and send path, and gives no XP. A big moment may open a film (`src/film/films.ts`: the shop's
   purchase plays its film once, a tap skips it to its end card; the lab's film boards play the same code).
+- People who are only seen walking about (the street's and the park's strollers: `STROLLERS`) are no characters: no
+  name, voice or portrait, so no `PEOPLE` row — a look on dice of their own (`steadyLook`), a movement script that ends
+  where it begins, drawn in the buyers' crowd (`crowdGuests`). Life only: they sell, buy and say nothing.
 - The neighbours (`src/farm/people`, the farm's side `src/farm/state/neighbours.ts`): a chapter is a row of `CHAPTERS`
   (`chapters.ts`: its writer, level, letter, what it asks, thanks and gift), begun a frame after its level, one a visit,
   never while the first steps run (`story.ts`, `farm.story`); its letter waits in the mailbox by the gate

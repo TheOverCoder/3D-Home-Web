@@ -204,7 +204,7 @@ describe("the animals' tools: their weight", () => {
 // own views look out to the west, so each model is kept lean, and the whole of them drawn whole (every flower, stone
 // and lamp post in view at once, no far copies: more than any view holds) stays a small share of a frame's 250,000.
 describe("the street and the brook's park: their weights", () => {
-  const STROLL_WEIGHT = { street: 84, ground: 820, rock: 1344, wood: 864, bank: 32, flower: 150, reed: 110, pad: 50, water: 460 }
+  const STROLL_WEIGHT = { street: 84, ground: 1380, rock: 1728, wood: 864, bank: 32, flower: 150, reed: 110, pad: 50, water: 460 }
   const WHOLE = 60_000
 
   it('each model draws no more triangles than its weight', () => {

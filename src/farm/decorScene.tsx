@@ -29,6 +29,7 @@ import {
   publishLit,
   worldLamps,
   worldLampsLit,
+  worldLightsWanted,
   type LampSpot,
 } from './lampLight'
 import { addWarmVariant, warmVariantNow } from '../scene/Warmup'
@@ -522,7 +523,7 @@ function lampSpots(): LampSpot[] {
     const p = machinePoint(h.id, h.at)
     out.push({ id: -1 - i, x: p.x, z: p.z, y: p.y, kind: 'hearth' })
   })
-  // the street's and the park's lamp posts, while you are near them
+  // the street's and the park's lamp posts, while you are out among them
   if (worldLampsLit()) out.push(...worldLamps.spots)
   return out
 }
@@ -640,12 +641,13 @@ function Lights({ n }: { n: number }) {
 }
 
 /** The real light, while the graphics ask for any and the farm has something that gives it: a piece of the shop's
- *  lights, a fire at work, or the street's lamp posts near you. */
+ *  lights, a fire at work, or the street's lamp posts while you are out among them. */
 function LampLights() {
   const n = useGfx().lamps
   const any = useFarm(() => farm.layout.decor.some((d) => DECOR_LIGHT[d.kind] !== undefined) || HEARTHS.some((h) => hearthLit(h.id)))
-  // (the world's lamp posts: only while you are near them at night, so a farm with no light keeps one set of programs)
-  const world = useSyncExternalStore(onWorldLamps, worldLampsLit)
+  // (the world's lamp posts: only while you are out among them at night, so inside it a farm with no light keeps one
+  // set of programs)
+  const world = useSyncExternalStore(onWorldLamps, worldLightsWanted)
   return n > 0 && (any || world) ? <Lights key={n} n={n} /> : null
 }
 

@@ -170,6 +170,11 @@
       "specs": ["23-market", "05-budget-and-fallback", "16-view"],
       "paths": ["src/farm/{Market,MarketPanel,Park}.{tsx,css}", "src/farm/{market,marketGoods,marketPeople,park,parkFill,script}.ts", "src/data/{market,lotPlan,buildings,lot}.ts"]
     },
+    {
+      "name": "the street and the brook's park",
+      "specs": ["48-stroll", "05-budget-and-fallback", "16-view", "27-far-copies", "24-day"],
+      "paths": ["src/data/stroll.ts", "src/farm/{Stroll.tsx,strollers.ts,strollPeople.ts}"]
+    },
     { "name": "the garden's gate", "specs": ["08-garden", "23-market"], "paths": ["src/farm/GardenGate.tsx"] },
     { "name": "the contractor and the day", "specs": ["24-day"], "paths": ["src/farm/{contractor,day}.ts", "src/farm/ContractorPanel.tsx"] },
     { "name": "the lamps that light the farm at night", "specs": ["24-day"], "paths": ["src/farm/lampLight.ts", "src/farm/decorScene.tsx"] },

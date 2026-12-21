@@ -6,6 +6,13 @@ paths:
   - "src/models/{buildings,market,dealer,estate,park,slidingDoor,car}.ts"
   - "src/farm/{Market,Park,Dealer,Estate}.tsx"
   - "src/farm/{park,parkFill,carPaints,market}.ts"
+  - "src/data/stroll.ts"
+  - "src/data/stroll.test.ts"
+  - "src/models/stroll.ts"
+  - "src/farm/Stroll.tsx"
+  - "src/farm/{strollers,strollPeople}.ts"
+  - "src/farm/strollers.test.ts"
+  - "tests/e2e/48-stroll.spec.ts"
   - "src/farm/car/**/*"
   - "src/farm/state/car.ts"
   - "tests/e2e/{23-market,30-house-for-sale}.spec.ts"
@@ -30,3 +37,28 @@ paths:
   a walk-in row (`src/data/dealer.ts`, HOURS.dealer) whose seller sells your car's paints (`carPaints.ts`,
   `farm.car`; `paint:` unlocks), worn on both maps and in the drive's film (an instance colour over the car's red,
   `paintTint`; the car's material tints only its base: `tintBase`).
+
+## The street and the brook's park (src/data/stroll.ts, src/models/stroll.ts, src/farm/Stroll.tsx, strollers.ts)
+
+- West of the car park the lane ends at a street (north to south: two paved sidewalks, a zebra crossing on the lane's
+  axis; drawn from one eight-metre piece far past where it is walked, so the map has no end there) and across it a
+  park: a gravel square, paths, a waterfall on its rock, a brook under a footbridge, a pond with a jetty, a meadow of
+  flowers. Two rows of the lot (`street`, `brook`); all of it is data in `src/data/stroll.ts` (the paths `WAYS`, the
+  water, the trees, benches and lamp posts, the flowers' drifts), held by its test: off the land a player can buy,
+  clear of the tractor's track and turn, outside the sun's shadow box (nothing there casts: soft shadows), every path
+  walkable with room either side, nothing standing in water or on a path. Something new there is a row of that file.
+- It may add nothing to a view from inside the farm: each kind is a crowd (far ones lighter copies, what is out of
+  view not drawn), the whole of it has a weight (held with the models' weights), and its views are poses of `05`'s walk
+  and of `16-view`. The water is one mesh with a material of its own (what moves is painted from a clock, the pond
+  frozen over in winter; the clock stands still where the game is tested); the water and the rock are walls
+  (`wetBlocks`), the decks their gaps. What is underfoot is `strollFloor` (planks, paving, gravel), the waterfall is
+  heard as you come near (`hearWater`, the ambience's).
+- The lamp posts are the shop's lamp (`decorModel('lamp')`) and give real light through the farm's pool of lights
+  (`setWorldLamps`, beside the farm's own lamps' light) only while you are out among them at night (west of the car park):
+  inside the farm they are glowing glass over painted pools, and a farm with no light of its own keeps one set of
+  programs there.
+- The strollers (`STROLLERS`, `src/farm/strollers.ts`): life only — a look on dice of their own, a speed, a movement
+  script that ends where it begins — drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them), never
+  saved, never east of the car park; they stand still where the game is tested (a ?debug page unless `&stroll=on`;
+  `__home.strollers.walk`). Not `PEOPLE` rows: they have no name, voice or portrait. `HIDING_SPOTS` are the places
+  handed to whatever is hidden there (open ground, 0.6 m clear). `48-stroll` walks it all.

@@ -149,6 +149,18 @@ interface View {
   fill?: { shoppers?: boolean; mixed?: boolean; quiet?: boolean }
 }
 
+/** The views of the street and the brook's park: where you stand, what you look at. */
+const STROLL_VIEWS: { name: string; x: number; z: number; tx: number; tz: number; pitch: number }[] = [
+  { name: 'the street, over the crossing to the park', x: -27.6, z: 15, tx: -45, tz: 15.2, pitch: -0.05 },
+  { name: 'the street, down its sidewalk', x: -28, z: 11, tx: -31, tz: 40, pitch: -0.05 },
+  { name: 'the street, back along the lane', x: -30.5, z: 15, tx: 5, tz: 15, pitch: -0.04 },
+  { name: 'the square, towards the waterfall', x: -38, z: 15, tx: -50, tz: 17, pitch: -0.05 },
+  { name: 'the footbridge, up at the waterfall', x: -46.5, z: 23, tx: -50, tz: 14, pitch: 0.02 },
+  { name: 'the footbridge, down to the pond', x: -46.5, z: 23, tx: -45.5, tz: 34, pitch: -0.12 },
+  { name: 'the jetty, over the pond', x: -41.5, z: 33.8, tx: -50, tz: 33, pitch: -0.15 },
+  { name: 'the meadow, back at the farm', x: -56, z: 36, tx: -10, tz: 0, pitch: -0.03 },
+]
+
 /** The walk, map by map. The house: the four rooms, each doorway with the kitchen's door shut and open, out of the garden
  *  door, its garden back at the house and over the fence, third person and decorating in the living room, and the
  *  bedroom's wardrobe open (a hat on). The farm: the gate with the line, the yard over the farm and where the house stood,
@@ -202,6 +214,11 @@ const WALK: View[] = [
   // the mailbox by the gate (src/farm/Mailbox.tsx), a letter waiting (its flag up: fillFarm), from the lane by the
   // parking lot, looking past it at the gate and the line
   { map: 'farm', name: 'lane, the mailbox by the gate', x: 2.6, z: 16, yaw: -0.69, pitch: -0.1 },
+  // the street west of the car park and the brook's park across it (src/data/stroll.ts): from the lane's end over the
+  // zebra crossing into the park; down the sidewalk the way the street goes on; from the street back along the lane at
+  // the gate and the market; the square towards the waterfall; the footbridge up at the waterfall and down the brook to
+  // the pond; the jetty over the pond; and from the meadow's far corner back over all of it at the farm
+  ...STROLL_VIEWS.map((v): View => ({ map: 'farm', name: v.name, x: v.x, z: v.z, yaw: Math.atan2(-(v.tx - v.x), -(v.tz - v.z)), pitch: v.pitch })),
 ]
 
 interface Count {

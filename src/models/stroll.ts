@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry } from 'three'
 import { blade, blob, fbm3, lathe, merge, random, rgb, Shape, smoothstep, spin, tube, type V3 } from '../lib/sculpt'
-import { BRIDGE, BROOK, FALL, JETTY, PLAZA, POND, POOL, ROCK, SIGNPOST, STREET, VIEWPOINT, WAYS, type Spot } from '../data/stroll'
+import { BRIDGE, BROOK, FALL, JETTY, PLAZA, POND, POOL, ROCK, SIGNPOST, STREET, VIEWPOINT, WAYS, onWay, type Spot } from '../data/stroll'
 import { box, cuboid } from './boxes'
 import { mix, type Structure } from './structures'
 
@@ -25,8 +25,9 @@ const PAVING = rgb(0xb7b1a4)
 const KERB = rgb(0xc9c5ba)
 const GRAVEL = rgb(0xc7b48c)
 const GRAVEL_DARK = rgb(0xa8946c)
-const STONE = rgb(0x8f8b84)
-const STONE_DARK = rgb(0x5f5c58)
+const GRAVEL_EDGE = rgb(0x7d6a48)
+const STONE = rgb(0x8d8a86)
+const STONE_DARK = rgb(0x4e4d4f)
 const MOSS = rgb(0x5d7a3c)
 const WOOD = rgb(0x8c6a45)
 const WOOD_DARK = rgb(0x5e4630)
@@ -64,41 +65,28 @@ export function streetPiece(): Structure<'road' | 'walk'> {
 // ───────────────────────────── the paths ─────────────────────────────
 
 /** The gravel's colour at a point of the ground: by the place alone, so two paths lying over each other where they
- *  meet are the same colour there. */
-const gravelAt = (x: number, z: number): V3 => mix(GRAVEL, GRAVEL_DARK, 0.75 * fbm3(x * 0.9, 0, z * 0.9, 17))
+ *  meet are the same colour there. Darker along the paths' edges (trodden earth), where the gravel thins out. */
+const gravelAt = (x: number, z: number): V3 => {
+  const base = mix(GRAVEL, GRAVEL_DARK, 0.75 * fbm3(x * 0.9, 0, z * 0.9, 17))
+  return onWay(x, z, -0.1) ? base : mix(base, GRAVEL_EDGE, 0.6)
+}
 
-/** A flat patch facing up at height `y` with these corners in order round it (seen from above, clockwise in x–z as
- *  the kit's ground faces up), and a skirt down to the ground all round: one closed piece standing on the ground.
- *  `fan`: a middle point the top is fanned from (a round patch); else the corners are paired off along a ribbon. */
-function patch(rim: [number, number][], y: number, colour: (x: number, z: number) => V3, pairs: boolean): Shape {
-  const s = new Shape()
-  const top = rim.map(([x, z]) => s.vertex(x, y, z, colour(x, z)))
-  const foot = rim.map(([x, z]) => s.vertex(x, 0, z, colour(x, z)))
+/** A flat piece facing up at height `y`, closed by a skirt down to the ground all round: `rim` are its outline's
+ *  points in order (seen from above, the way the kit's ground faces up), already vertices of `s`; one closed piece
+ *  standing on the ground. */
+function skirt(s: Shape, rim: number[], colour: (x: number, z: number) => V3) {
+  const foot = rim.map((v) => s.vertex(s.p[v * 3], 0, s.p[v * 3 + 2], colour(s.p[v * 3], s.p[v * 3 + 2])))
   const n = rim.length
-  if (pairs) {
-    // the rim runs down one side and back up the other: k and n − 1 − k face each other across the ribbon
-    for (let k = 0; k + 1 < n / 2; k++) {
-      const [a, b, c, d] = [top[k], top[k + 1], top[n - 1 - k], top[n - 2 - k]]
-      s.tri(a, b, c)
-      s.tri(b, d, c)
-    }
-  } else {
-    let cx = 0
-    let cz = 0
-    for (const [x, z] of rim) {
-      cx += x / n
-      cz += z / n
-    }
-    const mid = s.vertex(cx, y, cz, colour(cx, cz))
-    for (let k = 0; k < n; k++) s.tri(mid, top[k], top[(k + 1) % n])
-  }
   for (let k = 0; k < n; k++) {
     const j = (k + 1) % n
-    s.tri(top[k], foot[k], top[j])
-    s.tri(top[j], foot[k], foot[j])
+    s.tri(rim[k], foot[k], rim[j])
+    s.tri(rim[j], foot[k], foot[j])
   }
-  return s
 }
+
+/** Where the points across a path stand, from its left edge to its right (shares of its half-width): an edge band
+ *  either side of the middle. */
+const ACROSS = [-1, -0.8, 0.8, 1]
 
 /** A flat ribbon along a line of points, `width` wide, at height `y`, facing up; `colour` paints it by place. Each
  *  bend is filled with a round patch. */
@@ -112,28 +100,52 @@ function ribbon(points: readonly Spot[], width: number, y: number, colour: (x: n
     const nx = (b.z - a.z) / len
     const nz = -(b.x - a.x) / len
     const n = Math.max(1, Math.round(len / step))
-    const left: [number, number][] = []
-    const right: [number, number][] = []
+    const s = new Shape()
+    // rows[i][c]: the vertex i steps along, at ACROSS[c]
+    const rows: number[][] = []
     for (let i = 0; i <= n; i++) {
       const x = a.x + ((b.x - a.x) * i) / n
       const z = a.z + ((b.z - a.z) * i) / n
-      left.push([x - nx * h, z - nz * h])
-      right.push([x + nx * h, z + nz * h])
+      rows.push(ACROSS.map((c) => s.vertex(x + nx * h * c, y, z + nz * h * c, colour(x + nx * h * c, z + nz * h * c))))
     }
-    out.push(patch([...left, ...right.reverse()], y, colour, true))
+    const last = ACROSS.length - 1
+    for (let i = 0; i < n; i++)
+      for (let c = 0; c < last; c++) {
+        // (the left edge is at −1: a quad between two rows and two places across, facing up)
+        s.tri(rows[i][c], rows[i + 1][c], rows[i][c + 1])
+        s.tri(rows[i + 1][c], rows[i + 1][c + 1], rows[i][c + 1])
+      }
+    // its outline: up the left edge, across the far end, back down the right edge, across the near end
+    const rim = [...rows.map((r) => r[0]), ...rows[n].slice(1, last), ...rows.map((r) => r[last]).reverse(), ...rows[0].slice(1, last).reverse()]
+    skirt(s, rim, colour)
+    out.push(s)
     if (k > 0) out.push(disc(a.x, a.z, h, y, colour, 10))
   }
   return merge(...out)
 }
 
-/** A flat round patch facing up. */
+/** A flat round patch facing up: its middle, a ring inside its edge, its rim. */
 function disc(x: number, z: number, radius: number, y: number, colour: (x: number, z: number) => V3, seg = 16): Shape {
-  const rim: [number, number][] = []
-  for (let k = 0; k < seg; k++) {
-    const a = -(k / seg) * Math.PI * 2
-    rim.push([x + Math.cos(a) * radius, z + Math.sin(a) * radius])
+  const s = new Shape()
+  const mid = s.vertex(x, y, z, colour(x, z))
+  const ring = (r: number) => {
+    const out: number[] = []
+    for (let k = 0; k < seg; k++) {
+      const a = -(k / seg) * Math.PI * 2
+      out.push(s.vertex(x + Math.cos(a) * r, y, z + Math.sin(a) * r, colour(x + Math.cos(a) * r, z + Math.sin(a) * r)))
+    }
+    return out
   }
-  return patch(rim, y, colour, false)
+  const inner = ring(radius * 0.86)
+  const rim = ring(radius)
+  for (let k = 0; k < seg; k++) {
+    const j = (k + 1) % seg
+    s.tri(mid, inner[k], inner[j])
+    s.tri(inner[k], rim[k], inner[j])
+    s.tri(inner[j], rim[k], rim[j])
+  }
+  skirt(s, rim, colour)
+  return s
 }
 
 /** The paths, the square and the viewpoint; the zebra crossing over the street and a stop line either side of it. In
@@ -158,11 +170,40 @@ export function strollGround(): Structure<'gravel' | 'marks'> {
 /** Stone that takes the snow (the kit's surface, its pattern off: a boulder has no courses). */
 const ROCK_MATERIAL = { roughness: 0.95, surface: { kind: 'stone' as const, size: 0.6 }, detail: { scale: 9, bump: 0.05, shade: 0.25 } }
 
-/** A boulder: a lumpy ball of these half-sizes standing at `at`, flat underneath, grey with moss where it faces the sky. */
-function boulder(size: V3, at: V3, seed: number, detail = 2, moss = 0.5): Shape {
-  const s = blob(1, detail, (x, y, z) => 0.78 + 0.44 * fbm3(x * 1.7, y * 1.7, z * 1.7, seed))
+/** A shape with every triangle on vertices of its own: its faces are flat, their edges sharp (stone broken, not
+ *  worn round). It stays one closed piece: the corners still meet. */
+function faceted(s: Shape): Shape {
+  const out = new Shape()
+  for (let k = 0; k < s.i.length; k += 3) {
+    const base = out.count
+    for (let j = 0; j < 3; j++) {
+      const v = s.i[k + j]
+      out.p.push(s.p[v * 3], s.p[v * 3 + 1], s.p[v * 3 + 2])
+      out.c.push(s.c[v * 3], s.c[v * 3 + 1], s.c[v * 3 + 2])
+      out.c2.push(s.c2[v * 3], s.c2[v * 3 + 1], s.c2[v * 3 + 2])
+      out.m.push(s.m[v])
+      out.t.push(s.t[v])
+      out.s.push(s.s[v])
+    }
+    out.tri(base, base + 1, base + 2)
+  }
+  return out
+}
+
+/** A boulder: a lumpy ball of these half-sizes standing at `at`, flat underneath, grey with moss where it faces the
+ *  sky. `square` (0…1): how much of a block it is rather than a ball (a ledge, a buttress). */
+function boulder(size: V3, at: V3, seed: number, detail = 2, moss = 0.5, square = 0.3): Shape {
+  const power = 1 - square * 0.6
+  const blocky = (c: number) => Math.sign(c) * Math.abs(c) ** power
+  // (the kit's blob takes what is added to its radius: 0.8 to 1.2 of it)
+  const s = blob(1, detail, (x, y, z) => -0.2 + 0.4 * fbm3(x * 2.1, y * 2.1, z * 2.1, seed))
     // (turned before it is sized: its lumps differ from the next boulder's, its sizes stay along x, y and z)
     .place([0, 0, 0], [0, seed * 1.3, 0])
+    .warp((x, y, z) => {
+      // (each part of the way it points raised to a power under 1: a ball swells towards the block round it)
+      const len = Math.hypot(x, y, z) || 1
+      return [blocky(x / len) * len, blocky(y / len) * len, blocky(z / len) * len]
+    })
     .place([0, 0, 0], [0, 0, 0], size)
     // flat underneath: what is under its middle is pressed up to its foot
     .warp((x, y, z) => [x, y < 0 ? y * 0.002 : y, z])
@@ -170,38 +211,56 @@ function boulder(size: V3, at: V3, seed: number, detail = 2, moss = 0.5): Shape 
   return s
     .paint((x, y, z) => {
       const tone = fbm3(x * 1.7, y * 1.7, z * 1.7, seed + 3)
-      const base = mix(STONE, STONE_DARK, 0.2 + 0.6 * tone)
+      const base = mix(STONE, STONE_DARK, 0.15 + 0.7 * tone)
       const top = smoothstep(0.45, 0.95, (y - at[1]) / size[1]) * moss * smoothstep(0.35, 0.7, fbm3(x * 2.3, y, z * 2.3, seed + 9))
       return mix(base, MOSS, top)
     }, 0)
     .surface(0)
 }
 
-/** The waterfall's rock, in world metres: great boulders leaning together, the tallest behind the fall, a shelf under
- *  its lip, shoulders either side and a few stones at its foot. Its face looks south (+z). */
+/** Where the rock's face stands back for the fall, and how high the ledge the water runs over is. */
+const GORGE = { face: FALL.z - 0.14, ledge: FALL.height - 0.07, back: FALL.z - 0.85 }
+
+/** The waterfall's rock, in world metres: great boulders leaning together, a gorge cut into its south face (+z) where
+ *  the water comes over a ledge and falls clear of the stone, buttresses either side of it and a few stones at its
+ *  foot. Broken stone: flat faces. */
 export function fallsRock(): Structure<'rock'> {
   const R = ROCK
   const at = (x: number, y: number, z: number): V3 => [R.x + x, y, R.z + z]
-  const rocks = [
-    boulder([1.55, R.height, 1.25], at(0.1, 0, -0.25), 3, 3, 0.7),
-    boulder([1.5, 2.3, 1.2], at(-1.55, 0, -0.2), 5, 2, 0.6),
-    boulder([1.45, 2.6, 1.15], at(1.6, 0, -0.3), 7, 2, 0.6),
-    boulder([1.9, 1.9, 0.8], at(0.2, 0, -1.0), 11, 2, 0.5),
-    // the shelf the water runs over, and the buttresses either side of the fall
-    boulder([0.95, 0.42, 0.7], at(FALL.x - R.x, FALL.height - 0.5, 0.62), 13, 2, 0.2),
-    boulder([0.75, 1.5, 0.7], at(-1.25, 0, 0.95), 17, 2, 0.4),
-    boulder([0.8, 1.75, 0.65], at(1.3, 0, 0.9), 19, 2, 0.4),
+  const rocks = merge(
+    boulder([1.75, R.height * 0.9, 1.15], at(0.15, 0, -0.45), 3, 3, 0.7, 0.35),
+    boulder([1.35, 2.3, 1.1], at(-1.7, 0, -0.25), 5, 2, 0.6, 0.4),
+    boulder([1.3, 2.65, 1.05], at(1.7, 0, -0.35), 7, 2, 0.6, 0.4),
+    boulder([1.9, 1.7, 0.8], at(0.2, 0, -1.0), 11, 2, 0.5),
+    // the block the water runs over, and the buttresses either side of the fall
+    boulder([1.15, FALL.height * 1.35, 0.85], at(FALL.x - R.x, 0, 0.6), 13, 3, 0.15, 0.8),
+    boulder([0.7, 1.9, 0.75], at(-1.45, 0, 1.0), 17, 2, 0.4, 0.5),
+    boulder([0.75, 2.2, 0.7], at(1.5, 0, 0.95), 19, 2, 0.4, 0.5),
     // at its foot
-    boulder([0.55, 0.5, 0.45], at(-2.5, 0, 0.75), 23, 1, 0.5),
-    boulder([0.5, 0.42, 0.5], at(2.55, 0, 0.6), 29, 1, 0.5),
-  ]
-  return { rock: { shape: merge(...rocks), material: ROCK_MATERIAL, castShadow: false } }
+    boulder([0.55, 0.5, 0.45], at(-2.6, 0, 0.9), 23, 1, 0.5),
+    boulder([0.5, 0.42, 0.5], at(2.65, 0, 0.75), 29, 1, 0.5),
+  )
+  // the gorge: across the fall's width nothing stands in front of the face, nor over the ledge before it; its sides
+  // slope back out to the buttresses
+  const inGorge = (x: number) => 1 - smoothstep(FALL.width / 2 + 0.08, FALL.width / 2 + 0.5, Math.abs(x - FALL.x))
+  rocks
+    .warp((x, y, z) => {
+      const k = inGorge(x)
+      if (k <= 0) return [x, y, z]
+      const ledge = GORGE.ledge - 0.05 * fbm3(x * 3, 0, z * 3, 71)
+      const ny = z > GORGE.back && y > ledge ? y + (ledge - y) * k * smoothstep(GORGE.back, GORGE.back + 0.3, z) : y
+      const face = GORGE.face - 0.1 * fbm3(x * 3, y * 2, 0, 73)
+      return [x, ny, z > face ? z + (face - z) * k : z]
+    })
+    // wet where the water runs: darker in the gorge
+    .blend(mix(STONE_DARK, [0, 0, 0], 0.35), (x, _y, z) => 0.55 * inGorge(x) * smoothstep(GORGE.back, GORGE.face - 0.1, z))
+  return { rock: { shape: faceted(rocks), material: ROCK_MATERIAL, castShadow: false } }
 }
 
-/** A boulder of the banks (about half a metre across at scale 1; two kinds). */
+/** A boulder of the banks (about three quarters of a metre across at scale 1; two kinds). */
 export function bankRock(kind: 0 | 1): Structure<'rock'> {
-  const size: V3 = kind === 0 ? [0.3, 0.2, 0.24] : [0.24, 0.26, 0.28]
-  return { rock: { shape: boulder(size, [0, 0, 0], 41 + kind * 6, 1, 0.45), material: ROCK_MATERIAL, castShadow: false } }
+  const size: V3 = kind === 0 ? [0.42, 0.27, 0.33] : [0.33, 0.36, 0.38]
+  return { rock: { shape: faceted(boulder(size, [0, 0, 0], 41 + kind * 6, 1, 0.45, 0.4)), material: ROCK_MATERIAL, castShadow: false } }
 }
 
 // ───────────────────────────── the decks ─────────────────────────────

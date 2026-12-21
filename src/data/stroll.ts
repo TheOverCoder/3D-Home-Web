@@ -399,7 +399,7 @@ export function bankRocks(): (Spot & { scale: number; turn: number; kind: 0 | 1 
     }
   }
   // round the pool (its north is under the rock) and the pond
-  for (let a = 0.15; a < Math.PI - 0.1; a += 0.3 + r() * 0.2) put(POOL.x + Math.cos(a) * (POOL.r + 0.05), POOL.z + Math.sin(a) * (POOL.r + 0.05), 0.7 + r() * 0.7)
+  for (let a = 0.15; a < Math.PI - 0.1; a += 0.3 + r() * 0.2) put(POOL.x + Math.cos(a) * (POOL.r + 0.05), POOL.z + Math.sin(a) * (POOL.r + 0.05), 0.5 + r() * 0.5)
   for (let a = 0; a < Math.PI * 2; a += 0.2 + r() * 0.25) {
     if (r() < 0.35) continue
     put(POND.x + Math.cos(a) * (POND.rx + 0.08), POND.z + Math.sin(a) * (POND.rz + 0.08), 0.5 + r() * 0.7)

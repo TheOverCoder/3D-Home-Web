@@ -21,6 +21,8 @@ import {
   type StrollTree,
 } from '../data/stroll'
 import { debugSet } from '../lib/debug'
+import { onHere } from '../lib/quiet'
+import { floorHere } from '../lib/world'
 import { Parts, shadowPart, type PartDef } from '../lib/sculpt'
 import { bankRock, fallsRock, lilyPad, reedModel, strollGround, strollWood, streetPiece, waterGeometry, wildflower } from '../models/stroll'
 import { partGeometry, structureParts, type Structure } from '../models/structures'
@@ -159,14 +161,23 @@ float waterNoise( vec2 p ) {
 
 /** The lamp posts as lights (src/farm/lampLight.ts): their ids under −100. */
 const LAMP_SPOTS: readonly LampSpot[] = STROLL_LAMPS.map((l, k) => ({ id: -101 - k, x: l.x, z: l.z, kind: 'lamp' }))
-/** How near the lamp posts you are before their real light is wanted, and how far before it is let go (m). */
-const LIGHT_NEAR = 26
-const LIGHT_FAR = 32
+/** The lamp posts give real light while you are out on the street or in the park: west of this line (m, the car
+ *  park's west end; a little further east once they are lit, so a step back and forth switches nothing). Inside the
+ *  farm and on the lane by the gate they are glowing glass over painted pools, and the farm's views cost what they
+ *  did. `LIGHT_FADE`: the seconds the lights stay in the scene after, while they fade out. */
+const LIGHT_IN = -25
+const LIGHT_OUT = -23
+const LIGHT_FADE = 2
 const POOL_TINT = new Color()
 const SHADE = new Vector3()
 
-/** The clock the water runs on: stopped and set by the specs (`__home.stroll.water`), else the frames'. */
-const waterClock = { t: 0, held: false }
+/** How many models each crowd standing there holds, by its name (for the specs: a crowd's meshes hold only those in
+ *  view). */
+const standing = new Map<string, number>()
+
+/** The clock the water runs on: the frames' in play; where the game is tested (a ?debug page unless `&stroll=on`) it
+ *  stands still, so every picture there is the same, until a spec lets it run or sets it (`__home.stroll.water`). */
+const waterClock = { t: 7.3, held: !onHere('stroll') }
 
 export function Stroll() {
   const root = useMemo(() => new Group(), [])
@@ -227,10 +238,14 @@ export function Stroll() {
     shade(ROCK.x, ROCK.z + 0.2, ROCK.rx + 0.9, ROCK.rz + 0.9)
     shadows.end()
     made.push(shadows)
-    for (const p of made) root.add(p.group)
+    for (const p of made) {
+      root.add(p.group)
+      if (p instanceof Parts) standing.set(p.group.name, p.models)
+    }
     return () => {
       for (const p of made) {
         root.remove(p.group)
+        standing.delete(p.group.name)
         p.dispose()
       }
     }
@@ -253,10 +268,14 @@ export function Stroll() {
       // the pads lie on the water
       for (const p of made.slice(1)) p.group.position.y = 0.032
     }
-    for (const p of made) root.add(p.group)
+    for (const p of made) {
+      root.add(p.group)
+      if (p instanceof Parts) standing.set(p.group.name, p.models)
+    }
     return () => {
       for (const p of made) {
         root.remove(p.group)
+        standing.delete(p.group.name)
         p.dispose()
       }
     }
@@ -286,6 +305,12 @@ export function Stroll() {
         waterClock.held = t !== null
         if (t !== null) waterClock.t = t
       },
+      /** each crowd's models, by its name */
+      crowds: () => Object.fromEntries(standing),
+      /** what is underfoot at a point of the farm's map (the footsteps' sound) */
+      floor: (x: number, z: number) => floorHere(x, z),
+      /** the water's clock now, in seconds */
+      waterNow: () => waterClock.t,
       lamps: () => LAMP_SPOTS.map((s) => ({ ...s, lit: litLamps.k.get(s.id) ?? 0 })),
       season: () => seasonShown.current,
     })
@@ -300,6 +325,8 @@ export function Stroll() {
   const since = useRef(Infinity)
   const poolsRev = useRef(-1)
   const near = useRef(false)
+  /** the seconds since you left the lamp posts (their lights fade out meanwhile) */
+  const away = useRef(Infinity)
   useFrame((state, dt) => {
     walkers.begin()
     for (const p of strollersNow()) {
@@ -316,12 +343,11 @@ export function Stroll() {
       since.current = 0
       const now = seasonNow()
       if (now !== seasonShown.current) setSeason(now)
-      // the lamp posts' real light: wanted while it is dark and you are near one
+      // the lamp posts' real light: wanted while it is dark and you are out among them
       const eye = state.camera.position
-      let nearest = Infinity
-      for (const l of STROLL_LAMPS) nearest = Math.min(nearest, Math.hypot(l.x - eye.x, l.z - eye.z))
-      near.current = level > 0.001 && nearest < (near.current ? LIGHT_FAR : LIGHT_NEAR)
-      setWorldLamps(LAMP_SPOTS, near.current)
+      near.current = level > 0.001 && eye.x < (near.current ? LIGHT_OUT : LIGHT_IN)
+      away.current = near.current ? 0 : away.current + 0.4
+      setWorldLamps(LAMP_SPOTS, near.current, away.current < LIGHT_FADE)
     }
     // the pond's ice comes and goes with the season, over a few seconds
     const ice = water.uniforms.waterIce

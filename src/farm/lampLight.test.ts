@@ -16,6 +16,7 @@ import {
   setWorldLamps,
   worldLamps,
   worldLampsLit,
+  worldLightsWanted,
   type LampSpot,
 } from './lampLight'
 
@@ -188,28 +189,36 @@ describe('the pool painted on the ground gives way to the real light', () => {
 })
 
 describe("the world's own lamps (the street's, the park's)", () => {
-  it('want real light only while you are near them, and tell whoever listens once a change', () => {
+  it('give real light only while you are out among them, stay in the scene while they fade, and tell whoever listens once a change', () => {
     const street = [lamp(-101, -28), lamp(-102, -34)]
     let told = 0
     const stop = onWorldLamps(() => told++)
     expect(worldLampsLit()).toBe(false)
-    // far from them: they are known, and no light is asked for (a farm with no lamp keeps the day's programs)
+    expect(worldLightsWanted()).toBe(false)
+    // inside the farm: they are known, and no light is asked for (a farm with no lamp keeps the day's programs)
     setWorldLamps(street, false)
     expect(worldLamps.spots).toBe(street)
     expect(worldLampsLit()).toBe(false)
+    expect(worldLightsWanted()).toBe(false)
     expect(told).toBe(1)
     setWorldLamps(street, true)
     expect(worldLampsLit()).toBe(true)
+    expect(worldLightsWanted()).toBe(true)
     expect(told).toBe(2)
     // the same again is no change
     setWorldLamps(street, true)
     expect(told).toBe(2)
-    // near, they are chosen from like the farm's own: the nearest first
+    // among them, they are chosen from like the farm's own: the nearest first
     expect(ids(nearestLamps([lamp(1, 0), ...worldLamps.spots], -30, 0, 2, NONE))).toEqual([-101, -102])
-    setWorldLamps(street, false)
+    // left: no longer chosen (their lights fade), the lights still in the scene a moment, then gone
+    setWorldLamps(street, false, true)
     expect(worldLampsLit()).toBe(false)
+    expect(worldLightsWanted()).toBe(true)
+    setWorldLamps(street, false, false)
+    expect(worldLightsWanted()).toBe(false)
+    expect(told).toBe(4)
     stop()
     setWorldLamps([], false)
-    expect(told).toBe(3)
+    expect(told).toBe(4)
   })
 })
