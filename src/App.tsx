@@ -8,6 +8,7 @@ import { useHome } from './store'
 import { farmIn, Intro, loadFarm } from './ui/Intro'
 import { MotionRoot } from './ui/motion'
 import { collectDiagnostics } from './lib/diagnostics'
+import { asksDebug } from './lib/checkMode'
 
 // The game's interface (the HUD, the panels, the settings, the corner menu: src/ui/GameLayer.tsx) is not part of the
 // page shell either: the intro paints before it has downloaded. Its chunk is among the files the loader fetches with a
@@ -40,7 +41,7 @@ const Experience = lazy(async () => {
   return scene
 })
 
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+if (import.meta.env.DEV || asksDebug(location.search)) {
   const hooks: Record<string, unknown> = {
     useHome,
     playerState,

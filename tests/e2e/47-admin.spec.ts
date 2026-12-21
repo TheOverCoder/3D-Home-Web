@@ -144,7 +144,8 @@ test.describe('the admin dashboard', () => {
 
     // Tools: the pages that show rather than set, each a link
     await admin.getByRole('tab', { name: 'Tools' }).click()
-    await expect(admin.locator('.ad-tools a')).toHaveCount(6)
+    await expect(admin.locator('.ad-tools a')).toHaveCount(7)
+    await expect(admin.locator('.ad-tools a[href="./?check"]')).toContainText('Phone check')
     await expect(admin.locator('.ad-tools a').first()).toHaveAttribute('href', './?gallery')
     expect(await trips(page)).toEqual([])
     await still(page, 'admin-tools')

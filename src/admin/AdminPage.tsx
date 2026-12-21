@@ -26,6 +26,11 @@ const TOOLS = [
   { href: './?gallery', name: 'Model gallery', say: 'Every sculpted model in the game’s light, moving as it does, with the kit’s checks.' },
   { href: './?items', name: 'Item pictures', say: 'The goods’ pictures drawn from their models, to look at and to save.' },
   { href: './?furniture', name: 'Furniture pictures', say: 'The house’s pieces drawn from their models.' },
+  {
+    href: './?check',
+    name: 'Phone check',
+    say: 'The game plays by itself on a busy farm of its own and says the frames this device draws on each preset, by day and at night. It touches no farm kept here.',
+  },
   { href: './?tune', name: 'Tuning panel', say: 'The game with a live panel: timers, the film look, the lights, frames and draws.' },
   {
     href: './?debug&settings=on',

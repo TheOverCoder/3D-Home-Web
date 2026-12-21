@@ -23,7 +23,7 @@
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W8 | הגרפיקה החדשה (חדות, החלקת קצוות, אור פנסים) לא נמדדה על טלפון אמיתי | אולי פחות פריימים בטלפון חלש עד ש-Auto יורד | לשים לב: למדוד עם `?fps` |
+| W8 | הגרפיקה החדשה (חדות, החלקת קצוות, אור פנסים) לא נמדדה על טלפון אמיתי | אולי פחות פריימים בטלפון חלש עד ש-Auto יורד | לשים לב: למדוד עם `?check` (נכנסים בטלפון ומחכים דקה) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -172,8 +172,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   by SMAA or FXAA in a pass, the lamps' real lights) were judged here in pictures drawn in software: what they cost a
   real phone in frames is not measured. Auto sheds sharpness first, then a tier (`QualityGovernor`,
   `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says (`src/lib/gpuProbe.ts`).
-- To see: on a phone, `?fps` (or Settings → Graphics, the line with the frames a second) on the farm at night with
-  four lamps, on Auto and on each quality. If Balanced holds under 50 on a mid phone: lower `MOBILE.pixels.medium`
+- To see: on a phone, open the game with `?check` and wait a minute (`src/debug/checkRun.ts`: a busy farm made in
+  memory, each preset by day and at night with the lamps lit, the frames really drawn and the stall of the shadows'
+  switch; *Copy result*, or sent by itself with `&send=`). By hand: `?fps` on the farm at night with four lamps. If Balanced holds under 50 on a mid phone: lower `MOBILE.pixels.medium`
   or its `smooth` to `'fxaa'` (`src/lib/profile.ts`); the picture softens a little, nothing in play changes.
 - The two stalls and the pool's pop noted here on 16.12 are answered in code the same day (a crowd made in play
   begins its other set of programs at once, the Shadows switch compiles again in the background with `rewarm`, the

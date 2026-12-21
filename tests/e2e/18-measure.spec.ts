@@ -90,3 +90,121 @@ test('the measuring tool: six slices with the drawing pass on and off', { tag: '
   expect(errors).toEqual([])
   await context.close()
 })
+
+// The phone check (`?check`, src/debug/checkRun.ts): the game plays by itself on a farm made in memory and measures
+// every preset by day and at night, then shows a line a preset, a verdict and Copy, and sends the result where the
+// address asks (`&send=`: a PostHog project's token) — and nowhere without it. The device's own storage, where a
+// player's farm and settings are kept, is neither read nor written. `=quick` is the tests' pace (three frames a part).
+test('the phone check: plays by itself, measures each preset by day and at night, and touches no farm', { tag: '@boot' }, async ({ browser }) => {
+  test.setTimeout(900_000)
+  const KEY = `phc_${'a1B2'.repeat(10)}`
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, baseURL: BASE })
+  const page = await context.newPage()
+  const errors: string[] = []
+  watchErrors(page, errors)
+  // a player's farm on the device, as the check must leave it (put there before the page's own scripts run)
+  // (and every read and write of the device's own storage from then on noted: the check's page makes none)
+  await page.addInitScript(() => {
+    const device = localStorage
+    device.setItem('3d-home:farm:v1', 'a player’s farm')
+    const touched: string[] = []
+    ;(window as any).__touched = touched
+    ;(window as any).__device = device
+    for (const verb of ['getItem', 'setItem', 'removeItem', 'clear', 'key'] as const) {
+      const own = Storage.prototype[verb] as (...a: unknown[]) => unknown
+      ;(Storage.prototype as any)[verb] = function (this: Storage, ...a: unknown[]) {
+        if (this === device) touched.push(`${verb} ${String(a[0])}`)
+        return own.apply(this, a)
+      }
+    }
+  })
+  const sent: any[] = []
+  const other: string[] = []
+  await page.route(/posthog\.com/, async (route) => {
+    const req = route.request()
+    if (req.method() === 'POST' && req.url() === 'https://eu.i.posthog.com/i/v0/e/') sent.push(req.postDataJSON())
+    else if (req.method() !== 'OPTIONS') other.push(`${req.method()} ${req.url()}`)
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"status":1}' })
+  })
+  await page.goto(`/?check=quick&send=eu.${KEY}`)
+  await expect(page.locator('.check-card')).toContainText('Phone check')
+  await page.waitForFunction(() => (window as any).__check?.result, null, { timeout: 840_000, polling: 1000 })
+  const { result: r, sent: told } = await page.evaluate(() => (window as any).__check)
+  console.log(
+    'the check:',
+    JSON.stringify({
+      seconds: r.seconds,
+      verdict: r.verdict,
+      steps: r.steps.map((s: any) => `${s.tier} ${s.light} ${s.fps} fps ${s.frames}f work ${s.work} stall ${s.stall} ${s.draws}d ${s.triangles}t lamps ${s.lamps}`),
+      shadows: r.shadows,
+      errors: r.errors,
+    }),
+  )
+
+  expect(r.errors).toEqual([])
+  expect(r.code).toMatch(/^[A-Z2-9]{6}$/)
+  expect(r.device.gpu.length).toBeGreaterThan(0)
+  expect(r.device.screen).toBe('640×360')
+  expect(r.steps.map((s: any) => `${s.tier} ${s.light}`)).toEqual(['high day', 'high night', 'medium day', 'medium night', 'low day', 'low night'])
+  for (const s of r.steps) {
+    const at = `${s.tier} ${s.light}`
+    expect(s.frames, `${at}: frames`).toBeGreaterThanOrEqual(3)
+    expect(s.fps, `${at}: fps`).toBeGreaterThan(0)
+    expect(s.work, `${at}: the work of a frame`).toBeGreaterThan(0)
+    // the busy farm is in view: more than a new farm ever draws
+    expect(s.draws, `${at}: draws`).toBeGreaterThan(100)
+    expect(s.triangles, `${at}: triangles`).toBeGreaterThan(50_000)
+  }
+  // at night the farm's lamps light for real, as many as the preset gives; by day none
+  expect(r.steps.filter((s: any) => s.light === 'day').every((s: any) => s.lamps === 0)).toBe(true)
+  expect(r.steps.find((s: any) => s.tier === 'high' && s.light === 'night').lamps).toBeGreaterThan(0)
+  expect(r.shadows.off).toBeGreaterThan(0)
+  expect(r.shadows.on).toBeGreaterThan(0)
+  expect(r.verdict.length).toBeGreaterThan(10)
+
+  // the card: done, a line a preset, Copy; and the result went where the address asked, once, as an event of no person
+  const card = page.locator('.check-card.done')
+  await expect(card.locator('h2')).toHaveText('Phone check: done')
+  await expect(card.locator('.check-lines li')).toHaveCount(3)
+  await expect(card.locator('.check-lines li').first()).toContainText(/^Best: day \d+ fps · night \d+ fps$/)
+  await expect(card.locator('.check-note')).toHaveText(`Result ${r.code} · sent`)
+  expect(told).toBe('sent')
+  expect(other).toEqual([])
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({ api_key: KEY, event: 'home3d_phone_check', distinct_id: `check-${r.code}` })
+  expect(sent[0].properties.$process_person_profile).toBe(false)
+  expect(JSON.parse(sent[0].properties.result).steps).toHaveLength(6)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await card.getByRole('button', { name: 'Copy result' }).click()
+  await expect(card.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect((await page.evaluate(() => navigator.clipboard.readText())).split('\n')[0]).toBe(`3D HOME phone check ${r.code}`)
+
+  // the device's own storage as it was: the player's farm, and nothing of the check's
+  const touched = await page.evaluate(() => [...(window as any).__touched])
+  const device = await page.evaluate(() => {
+    const own = (window as any).__device as Storage
+    return Object.fromEntries(Array.from({ length: own.length }, (_, i) => [own.key(i)!, own.getItem(own.key(i)!)]))
+  })
+  expect(device).toEqual({ '3d-home:farm:v1': 'a player’s farm' })
+  expect(touched).toEqual([])
+  expect(errors).toEqual([])
+  await context.close()
+})
+
+test('the phone check without an address to send to: nothing leaves the page', { tag: '@boot' }, async ({ browser }) => {
+  test.setTimeout(900_000)
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, baseURL: BASE })
+  const page = await context.newPage()
+  const errors: string[] = []
+  watchErrors(page, errors)
+  const out: string[] = []
+  page.on('request', (req) => {
+    if (!req.url().startsWith(BASE) && !/^(data|blob):/.test(req.url())) out.push(`${req.method()} ${req.url()}`)
+  })
+  await page.goto('/?check=quick')
+  await page.waitForFunction(() => (window as any).__check?.result, null, { timeout: 840_000, polling: 1000 })
+  await expect(page.locator('.check-card.done .check-note')).toContainText('not sent: press Copy')
+  expect(out).toEqual([])
+  expect(errors).toEqual([])
+  await context.close()
+})

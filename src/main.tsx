@@ -1,3 +1,5 @@
+// first of all: the phone check (`?check`) plays on a storage of its own, put in place before anything reads the device's
+import { checkAsked } from './lib/checkMode'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
@@ -17,6 +19,9 @@ const failed = (what: string) => (e: unknown) => console.error(`[${what}] did no
 // ?console: a console, storage and network view on the page itself, for phones (src/debug/console.ts), started
 // before anything else so it sees all that follows
 if (params.has('console')) import('./debug/console').catch(failed('console'))
+
+// ?check: the phone check (src/debug/checkRun.ts) plays the game by itself and measures it, in a chunk of its own
+if (checkAsked) import('./debug/checkRun').then((m) => m.startCheck()).catch(failed('check'))
 
 installDiagnostics()
 

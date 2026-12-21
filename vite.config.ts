@@ -348,6 +348,7 @@ export default defineConfig({
             // (the game reaches them only by a dynamic import behind their flag, so no import cycle can form)
             { name: 'dev-console', test: /node_modules[\\/]eruda[\\/]|src[\\/]debug[\\/]console\./, priority: 51, includeDependenciesRecursively: false },
             { name: 'dev-stress', test: /src[\\/]debug[\\/]Stress\./, priority: 51, includeDependenciesRecursively: false },
+            { name: 'dev-check', test: /src[\\/]debug[\\/]check/, priority: 51, includeDependenciesRecursively: false },
             { name: 'dev-tune', test: /node_modules[\\/]lil-gui[\\/]|src[\\/]debug[\\/]/, priority: 50, includeDependenciesRecursively: false },
             {
               name: 'dev-pages',
