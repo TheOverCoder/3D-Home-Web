@@ -34,10 +34,14 @@ import { test, expect, press, yawTo } from './helpers'
 
 const pos = (page: Page) => page.evaluate(() => ({ ...(window as any).__home.playerState.position }) as { x: number; y: number; z: number })
 
-/** Walks forward (the W key held) from where you stand until `there` is true of where you are, or you have come to
- *  rest against something (not a centimetre in thirty frames, having set off): where you ended, and the lowest and
- *  highest your feet were on the way. Read in the page, frame by frame. */
-async function walkOn(page: Page, there: (p: { x: number; z: number }) => boolean) {
+/** A line across the way: reached once you are past it (`x` or `z` below the number, or above it). */
+type Line = { x: number; past: 'below' | 'above' } | { z: number; past: 'below' | 'above' }
+
+/** Walks forward (the W key held) from where you stand until you are past `there`, or you have come to rest against
+ *  something (not a centimetre in thirty frames, having set off): where you ended, and the lowest and highest your
+ *  feet were on the way. Read in the page, frame by frame (the line goes there as numbers: the page knows no name
+ *  of the spec's). */
+async function walkOn(page: Page, there: Line) {
   // (put there half a metre above the ground: landed first — come down from where it was put, on the ground, and at
   // one height ten frames running; the body may not have been moved yet in the frame the walk is asked in)
   await page.evaluate(
@@ -59,9 +63,12 @@ async function walkOn(page: Page, there: (p: { x: number; z: number }) => boolea
   await page.keyboard.down('KeyW')
   try {
     return await page.evaluate(
-      (src) =>
+      (line) =>
         new Promise<{ x: number; z: number; arrived: boolean; low: number; high: number; moved: number }>((done) => {
-          const reached = new Function('p', `return (${src})(p)`) as (p: { x: number; z: number }) => boolean
+          const reached = (p: { x: number; z: number }) => {
+            const [at, mark] = 'x' in line ? [p.x, line.x] : [p.z, line.z]
+            return line.past === 'below' ? at < mark : at > mark
+          }
           const h = (window as any).__home
           const from = { ...h.playerState.position }
           let last = { ...from }
@@ -81,7 +88,7 @@ async function walkOn(page: Page, there: (p: { x: number; z: number }) => boolea
           }
           requestAnimationFrame(step)
         }),
-      there.toString(),
+      there,
     )
   } finally {
     await page.keyboard.up('KeyW')
@@ -174,7 +181,7 @@ test.describe('the street and the brook’s park', () => {
     const cz = (STREET.crossing.z0 + STREET.crossing.z1) / 2
     // from the lane's end, west: over the sidewalk, the zebra crossing and the far sidewalk onto the park's gravel
     await game.teleport(-25.5, 1.4, cz, yawTo(-25.5, cz, -60, cz), -0.05)
-    const over = await walkOn(page, (p) => p.x < -37.2)
+    const over = await walkOn(page, { x: -37.2, past: 'below' })
     expect(over.arrived, `stopped at ${JSON.stringify(over)}`).toBe(true)
     expect(Math.abs(over.z - cz)).toBeLessThan(0.6)
     // (flat: a kerb is a few centimetres, never a step to jump)
@@ -182,36 +189,36 @@ test.describe('the street and the brook’s park', () => {
     // over the footbridge, from the east bank to the west: the brook runs under it
     const bz = (BRIDGE.z0 + BRIDGE.z1) / 2
     await game.teleport(BRIDGE.x1 + 0.9, 1.4, bz, yawTo(BRIDGE.x1 + 0.9, bz, -70, bz), -0.05)
-    const bridge = await walkOn(page, (p) => p.x < -49.4)
+    const bridge = await walkOn(page, { x: -49.4, past: 'below' })
     expect(bridge.arrived, `stopped at ${JSON.stringify(bridge)}`).toBe(true)
     expect(inWater((BRIDGE.x0 + BRIDGE.x1) / 2, bz)).toBe(true)
     expect(bridge.high - bridge.low).toBeLessThan(0.2)
     // beside the bridge the brook stops you: on its bank, never in it
     await game.teleport(-44.4, 1.4, 26, yawTo(-44.4, 26, -60, 26), -0.05)
-    const bank = await walkOn(page, (p) => p.x < -48.5)
+    const bank = await walkOn(page, { x: -48.5, past: 'below' })
     expect(bank.arrived, JSON.stringify(bank)).toBe(false)
     expect(wet(bank.x, bank.z), JSON.stringify(bank)).toBe(false)
     expect(bank.x).toBeGreaterThan(-46.3)
     // the pond: out along the jetty to its rail, and no further
     const jz = (JETTY.z0 + JETTY.z1) / 2
     await game.teleport(JETTY.x1 + 0.8, 1.4, jz, yawTo(JETTY.x1 + 0.8, jz, -70, jz), -0.05)
-    const jetty = await walkOn(page, (p) => p.x < JETTY.x0 - 0.5)
+    const jetty = await walkOn(page, { x: JETTY.x0 - 0.5, past: 'below' })
     expect(jetty.arrived, JSON.stringify(jetty)).toBe(false)
     expect(onDeck(jetty.x, jetty.z), JSON.stringify(jetty)).toBe(true)
     expect(jetty.x).toBeLessThan(JETTY.x0 + 0.9)
     expect(inWater(jetty.x, jetty.z)).toBe(true)
     // the waterfall: from the viewpoint north, up to the pool's edge
     await game.teleport(VIEWPOINT.x, 1.4, VIEWPOINT.z, yawTo(VIEWPOINT.x, VIEWPOINT.z, FALL.x, FALL.z), 0.05)
-    const falls = await walkOn(page, (p) => p.z < FALL.z)
+    const falls = await walkOn(page, { z: FALL.z, past: 'below' })
     expect(falls.arrived, JSON.stringify(falls)).toBe(false)
     expect(wet(falls.x, falls.z), JSON.stringify(falls)).toBe(false)
     // the map's edge, west of the meadow and south of the street's walked part: an unseen wall, as round the lot
     await game.teleport(-55, 1.4, 30, yawTo(-55, 30, -90, 30), -0.05)
-    const west = await walkOn(page, (p) => p.x < BROOK_AREA.x0 - 1)
+    const west = await walkOn(page, { x: BROOK_AREA.x0 - 1, past: 'below' })
     expect(west.arrived, JSON.stringify(west)).toBe(false)
     expect(west.x).toBeGreaterThan(BROOK_AREA.x0)
     await game.teleport(-27.8, 1.4, 35, yawTo(-27.8, 35, -27.8, 90), -0.05)
-    const south = await walkOn(page, (p) => p.z > STREET_AREA.z1 + 1)
+    const south = await walkOn(page, { z: STREET_AREA.z1 + 1, past: 'above' })
     expect(south.arrived, JSON.stringify(south)).toBe(false)
     expect(south.z).toBeLessThan(STREET_AREA.z1)
     expect(game.errors, game.errors.join('\n')).toEqual([])

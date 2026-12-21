@@ -4,7 +4,7 @@ import { steadyLook } from '../data/people'
 import { debugSet } from '../lib/debug'
 import { onHere } from '../lib/quiet'
 import type { Parts } from '../lib/sculpt'
-import { PersonRig, SITTING } from '../models/person'
+import { PersonRig, SITTING, type PersonLook } from '../models/person'
 import type { Walker } from './script'
 import { showsNow, SHOWS } from './strollReach'
 import { STROLLERS, strollOn, strollerAt, type Stroller } from './strollers'
@@ -20,6 +20,7 @@ import { crowdGuests } from './Visitors'
 interface Body {
   row: Stroller
   rig: PersonRig
+  look: PersonLook
   walker: Walker
   /** the hips' height standing still */
   hips: number
@@ -77,7 +78,7 @@ function pose(b: Body, t: number, dt: number, seed: number) {
 }
 
 /** Whether the strollers walk: in play; standing still where the game is tested. */
-const state = { walking: onHere('stroll'), bodies: [] as Body[] }
+const state = { walking: onHere('stroll'), bodies: [] as Body[], drawn: { all: 0, bare: 0, seated: 0 } }
 
 /** Where each stroller is now (for the soft shadows under them, and the specs). */
 export const strollersNow = (): readonly { id: string; x: number; z: number; heading: number; pose: string; walking: boolean }[] =>
@@ -87,9 +88,10 @@ export const strollersNow = (): readonly { id: string; x: number; z: number; hea
 export function useStrollers() {
   useEffect(() => {
     const bodies: Body[] = STROLLERS.map((row) => {
-      const rig = new PersonRig(steadyLook(row.seed, row.over))
+      const look = steadyLook(row.seed, row.over)
+      const rig = new PersonRig(look)
       const w = strollerAt(row)
-      return { row, rig, walker: w, hips: rig.hips.position.y, phase: 0, lastX: w.x, lastZ: w.z }
+      return { row, rig, look, walker: w, hips: rig.hips.position.y, phase: 0, lastX: w.x, lastZ: w.z }
     })
     state.bodies = bodies
     let last = performance.now()
@@ -98,13 +100,18 @@ export function useStrollers() {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const t = now / 1000
+      const drawn = { all: 0, bare: 0, seated: 0 }
       bodies.forEach((b, k) => {
         if (state.walking) strollOn(b.row, b.walker, dt)
         // (walking on whether seen or not; posed and drawn only while the haze still shows them)
         if (!showsNow(b.walker.x, b.walker.z, SHOWS.people)) return
         pose(b, t, dt, k * 1.9)
         b.rig.write(parts)
+        drawn.all++
+        if (b.look.basket === false) drawn.bare++
+        if (b.look.seated) drawn.seated++
       })
+      state.drawn = drawn
     }
     crowdGuests.add(guest)
     debugSet('strollers', {
@@ -117,6 +124,9 @@ export function useStrollers() {
         for (const b of bodies) strollOn(b.row, b.walker, seconds)
       },
       now: strollersNow,
+      /** how many of them were put into the crowd in the last frame (those the haze shows from where the eye is),
+       *  and of those how many carry no basket and how many have the seated legs */
+      drawn: () => state.drawn,
     })
     return () => {
       crowdGuests.delete(guest)

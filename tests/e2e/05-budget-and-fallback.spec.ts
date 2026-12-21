@@ -124,9 +124,9 @@ const DEBTS: Debt[] = [
   // 1.5 % more: raised, and said here)
   { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 291_000, why: `${YARD}; ${PARKED}; ${LIGHTS}`, pays: [LIGHTER, FINER] },
   // (21.12, the street and the brook's park: two new places to stand that look back over the whole of the fullest farm
-  // from outside it, as no view could before — the map ended at the hedge. Measured over two walks: back along the
-  // lane 270.7k–273.0k at 640×360 and 306.3k–310.2k sideways (upright 200.2k–203.8k: under the budget); from the meadow
-  // 280.7k–283.7k, 293.5k–294.5k upright and 313.2k–314.2k sideways. The most, and 3 % more for what wanders.)
+  // from outside it, as no view could before — the map ended at the hedge. Measured over three walks: back along the
+  // lane 270.7k–273.0k at 640×360 and 302.7k–310.2k sideways (upright 200.2k–204.3k: under the budget); from the meadow
+  // 280.5k–283.7k, 291.3k–294.5k upright and 310.5k–314.2k sideways. The most, and 3 % more for what wanders.)
   { view: 'the street, back along the lane', size: '640×360', pass: 'camera', triangles: 281_200, why: BACK, pays: [HAZE, LIGHTER] },
   { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 319_500, why: BACK, pays: [HAZE, LIGHTER] },
   { view: 'the meadow, back at the farm', size: '640×360', pass: 'camera', triangles: 292_200, why: BACK, pays: [HAZE] },

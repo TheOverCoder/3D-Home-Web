@@ -206,12 +206,13 @@ test.describe('the supermarket', () => {
     // and back in
     await game.teleport(5.6, 1.4, 14.4, 0, 0)
     await walkUntil(game, 'z', false, 12.2)
-    // the lot's edges, where no wall of the market, the estate office or the dealer stands: west (the car park's end),
-    // east (past the dealer's forecourt), south of the lane between the car park and the office, the car park's south,
-    // and round the contractor's corner
-    const [lane, , corner, park] = LOT
+    // the lot's edges, where no wall of the market, the estate office or the dealer stands: west (the lane runs on
+    // over the street into the brook's park, whose far side is the lot's west edge now: its meadow), east (past the
+    // dealer's forecourt), south of the lane between the car park and the office, the car park's south, and round the
+    // contractor's corner
+    const [lane, , corner, park, , brook] = LOT
     for (const [name, x, z, yaw, ok] of [
-      ['west', lane.x0 + 0.7, 15, P / 2, (p: any) => p.x > lane.x0 - 0.05],
+      ['west', brook.x0 + 0.7, 30, P / 2, (p: any) => p.x > brook.x0 - 0.05],
       ['east', lane.x1 - 0.7, 15, -P / 2, (p: any) => p.x < lane.x1 + 0.05],
       ['south, between the car park and the estate office', park.x1 + 1.6, lane.z1 - 0.8, P, (p: any) => p.z < lane.z1 + 0.05],
       ["the car park's south", (park.x0 + park.x1) / 2, park.z1 - 0.8, P, (p: any) => p.z < park.z1 + 0.05],
