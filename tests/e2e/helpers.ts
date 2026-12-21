@@ -491,9 +491,10 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     // a letter in the mailbox by the gate: its flag up (src/farm/Mailbox.tsx)
     h.neighbours?.post?.('heart:baker:1')
     // the most treasure chests the map holds (src/farm/Chests.tsx; the treasure map at its top): in the garden's
-    // corner by the gate, on the lane, before the supermarket and in the car park
+    // corner by the gate, on the lane and two before the supermarket, all four inside the sun's box, where a chest
+    // casts into the sun's map (the heaviest they can be for its pass; elsewhere a soft shadow lies under one)
     f.state.ladders.chests = 3
-    f.state.chests = { at: ['garden-south-east', 'lane-parking', 'forecourt-west', 'park-walkway'], wait: [], last: null, opened: f.state.chests.opened }
+    f.state.chests = { at: ['garden-south-east', 'lane-parking', 'forecourt-west', 'forecourt-east'], wait: [], last: null, opened: f.state.chests.opened }
     f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
     const animals = Object.fromEntries(['cows', 'sheep', 'hens'].map((k) => [k, f.state.producers[k].animals]))
     h.__fullFarm = { heaviest, rooms, line: f.inLine().length, animals, decor: placed }
