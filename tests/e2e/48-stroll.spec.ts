@@ -38,7 +38,8 @@ const pos = (page: Page) => page.evaluate(() => ({ ...(window as any).__home.pla
  *  rest against something (not a centimetre in thirty frames, having set off): where you ended, and the lowest and
  *  highest your feet were on the way. Read in the page, frame by frame. */
 async function walkOn(page: Page, there: (p: { x: number; z: number }) => boolean) {
-  // (put there a little above the ground: landed first — the feet at one height ten frames running)
+  // (put there half a metre above the ground: landed first — come down from where it was put, on the ground, and at
+  // one height ten frames running; the body may not have been moved yet in the frame the walk is asked in)
   await page.evaluate(
     () =>
       new Promise<void>((done) => {
@@ -49,7 +50,7 @@ async function walkOn(page: Page, there: (p: { x: number; z: number }) => boolea
           const y = h.playerState.position.y
           same = Math.abs(y - last) < 0.002 ? same + 1 : 0
           last = y
-          if (same >= 10) return done()
+          if (same >= 10 && y < 1.2 && h.playerState.grounded) return done()
           requestAnimationFrame(step)
         }
         requestAnimationFrame(step)
@@ -124,6 +125,22 @@ test.describe('the street and the brook’s park', () => {
     )
     expect(where.map((w) => w.floor)).toEqual(['tile', 'tile', 'stone', 'wood', 'wood', 'grass', where[6].floor])
     expect(new Set(where.map((w) => w.space)).size, JSON.stringify(where)).toBe(1)
+    // what the haze hides is not put (src/farm/strollReach.ts): from the farm's yard none of the meadow's flowers, of
+    // the banks' stones or of the reeds; with the rule off all of them; out on the square the flowers near you again
+    const shown = (name: string) => page.evaluate((name) => (window as any).__home.stroll.shown()[name] as number, name)
+    try {
+      await game.teleport(0, 1.4, 0, 0, 0)
+      for (const name of ['stroll-flowers', 'stroll-rock-0', 'stroll-reeds']) await expect.poll(() => shown(name), { message: name }).toBe(0)
+      await page.evaluate(() => (window as any).__home.stroll.haze(0))
+      await expect.poll(() => shown('stroll-flowers')).toBe(flowerSpots().length)
+      await expect.poll(() => shown('stroll-reeds')).toBe(plants.reeds.length)
+    } finally {
+      await page.evaluate(() => (window as any).__home.stroll.haze(1))
+    }
+    await expect.poll(() => shown('stroll-flowers')).toBe(0)
+    await game.teleport(PLAZA.x, 1.4, PLAZA.z, yawTo(PLAZA.x, PLAZA.z, FALL.x, FALL.z), -0.05)
+    await expect.poll(() => shown('stroll-flowers')).toBeGreaterThan(flowerSpots().length / 2)
+    await expect.poll(() => shown('stroll-bench')).toBe(STROLL_BENCHES.length)
     // the water's clock stands still where the game is tested, and runs when a test lets it
     const water = await page.evaluate(
       () =>

@@ -151,6 +151,28 @@ export const inRock = (x: number, z: number, margin = 0) => inEllipse({ x: ROCK.
 /** Whether nobody can stand here: the water and the rock, except on a deck. */
 export const wet = (x: number, z: number, margin = 0) => !onDeck(x, z) && (inWater(x, z, margin) || inRock(x, z, margin))
 
+/** How high a deck's planks lie over the ground, and how long the ramp up to them is at each end on land. */
+export const DECK_TOP = 0.09
+export const RAMP_LONG = 1
+
+/** A deck's ends that are on land (the bridge's two, the jetty's one): where its planks end (`x`), which way the land
+ *  lies from there (`out`: +1 east, −1 west) and the deck's width. The step up is nine centimetres: taken in one
+ *  stride it throws the walking body, which floats on a spring, into the air at a low frame rate — so each has a ramp
+ *  to walk up, unseen (src/farm/Stroll.tsx). */
+export function deckRamps(): { x: number; z: number; out: 1 | -1; half: number }[] {
+  const out: { x: number; z: number; out: 1 | -1; half: number }[] = []
+  for (const d of DECKS) {
+    const z = (d.z0 + d.z1) / 2
+    const half = (d.z1 - d.z0) / 2
+    for (const [x, way] of [
+      [d.x0, -1],
+      [d.x1, 1],
+    ] as const)
+      if (!wet(x + way * (RAMP_LONG / 2), z) && !wet(x + way * RAMP_LONG, z)) out.push({ x, z, out: way, half })
+  }
+  return out
+}
+
 /** The side of the squares the water's walls are made of. */
 const CELL = 0.5
 

@@ -5,12 +5,14 @@ import { CABIN } from './market'
 import {
   BRIDGE,
   DECKS,
+  DECK_TOP,
   DRIFTS,
   FALL,
   HIDING_SPOTS,
   JETTY,
   PLAZA,
   POND,
+  RAMP_LONG,
   POOL,
   ROCK,
   STREET,
@@ -22,6 +24,7 @@ import {
   WAYS,
   bankRocks,
   benchGap,
+  deckRamps,
   flowerSpots,
   inWater,
   onWay,
@@ -131,6 +134,25 @@ describe('the brook’s park: its water, paths and what stands there', () => {
     expect(blocked(JETTY.x0 - 0.4, jetty)).toBe(true)
     expect(blocked((BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.z0 - 0.6)).toBe(true)
     for (const d of DECKS) expect(inRect(B, d.x0, d.z0) && inRect(B, d.x1, d.z1)).toBe(true)
+  })
+
+  it('a ramp leads up to each deck’s end on land: the bridge’s two, the jetty’s one, none in the water', () => {
+    const ramps = deckRamps()
+    expect(ramps.map((r) => [r.x, r.out])).toEqual([
+      [BRIDGE.x0, -1],
+      [BRIDGE.x1, 1],
+      [JETTY.x1, 1],
+    ])
+    for (const r of ramps) {
+      // dry all the way down, and no post, bench or trunk on it
+      for (let t = 0; t <= 1; t += 0.25) {
+        const x = r.x + r.out * RAMP_LONG * t
+        for (const z of [r.z - r.half, r.z, r.z + r.half]) expect(wet(x, z), `${x},${z}`).toBe(false)
+        expect(strollGap(x, r.z)).toBeGreaterThan(0.3)
+      }
+    }
+    // gentle: a few centimetres a stride
+    expect(DECK_TOP / RAMP_LONG).toBeLessThan(0.1)
   })
 
   it('every path can be walked from end to end: its middle is free of walls, trunks, posts and benches', () => {

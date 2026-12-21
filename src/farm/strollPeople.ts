@@ -6,6 +6,7 @@ import { onHere } from '../lib/quiet'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, SITTING } from '../models/person'
 import type { Walker } from './script'
+import { showsNow, SHOWS } from './strollReach'
 import { STROLLERS, strollOn, strollerAt, type Stroller } from './strollers'
 import { crowdGuests } from './Visitors'
 
@@ -99,6 +100,8 @@ export function useStrollers() {
       const t = now / 1000
       bodies.forEach((b, k) => {
         if (state.walking) strollOn(b.row, b.walker, dt)
+        // (walking on whether seen or not; posed and drawn only while the haze still shows them)
+        if (!showsNow(b.walker.x, b.walker.z, SHOWS.people)) return
         pose(b, t, dt, k * 1.9)
         b.rig.write(parts)
       })

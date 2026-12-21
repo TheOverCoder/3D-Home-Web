@@ -10,7 +10,7 @@ paths:
   - "src/data/stroll.test.ts"
   - "src/models/stroll.ts"
   - "src/farm/Stroll.tsx"
-  - "src/farm/{strollers,strollPeople}.ts"
+  - "src/farm/{strollers,strollPeople,strollReach}.ts"
   - "src/farm/strollers.test.ts"
   - "tests/e2e/48-stroll.spec.ts"
   - "src/farm/car/**/*"
@@ -49,7 +49,10 @@ paths:
   walkable with room either side, nothing standing in water or on a path. Something new there is a row of that file.
 - It may add nothing to a view from inside the farm: each kind is a crowd (far ones lighter copies, what is out of
   view not drawn), the whole of it has a weight (held with the models' weights), and its views are poses of `05`'s walk
-  and of `16-view`. The water is one mesh with a material of its own (what moves is painted from a clock, the pond
+  and of `16-view`. What the haze hides is not put at all (`src/farm/strollReach.ts`: each kind is drawn as far as
+  a share of its own colour still comes through the fog as it is, `SHOWS` — the flowers and stones to about 32 m, the
+  people 40, the lamp posts 45, the trees and the rock 49; with the haze off, everything), so the farm's views pay
+  only for what of it they can see; a new kind there takes its share from that table. The water is one mesh with a material of its own (what moves is painted from a clock, the pond
   frozen over in winter; the clock stands still where the game is tested); the water and the rock are walls
   (`wetBlocks`), the decks their gaps. What is underfoot is `strollFloor` (planks, paving, gravel), the waterfall is
   heard as you come near (`hearWater`, the ambience's).
