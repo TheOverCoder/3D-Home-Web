@@ -134,18 +134,7 @@ export function ladderOpen(id: LadderId): boolean {
 }
 
 /** Where the crystals of a ladder's step fly from: the one you bought it from (the farm shop's: its shed). */
-const ladderAt = (id: LadderId) =>
-  LADDERS[id].at === 'estate'
-    ? AT_ESTATE
-    : LADDERS[id].at === 'garage'
-      ? AT_YARD
-      : LADDERS[id].at === 'shop'
-        ? AT_SHED
-        : id === 'rate'
-          ? AT_MANAGER
-          : SHOP_LADDERS.includes(id)
-            ? AT_SCREEN
-            : AT_CONTRACTOR
+const ladderAt = (id: LadderId) => (LADDERS[id].at === 'garage' ? AT_YARD : LADDERS[id].at === 'shop' ? AT_SHED : id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR)
 
 /** Buys a ladder's next step (its card asked first); whether it was bought. It works at once: a busier shop's next
  *  visit comes no later than the new wait, more pieces bring one more today, a better deal is the price from now on. */
@@ -164,7 +153,7 @@ export function buyLadder(id: LadderId): boolean {
     const offered = farm.contractor.offers.map((o) => o.item)
     farm.contractor.offers.push({ item: dailyOffers(farm, offersPerDay(farm.ladders.stock), random).find((m) => !offered.includes(m)) ?? randomItem(random), sold: false })
   }
-  gainXp('build', 1, ladderAt(id))
+  gainXp('build', 1, LADDERS[id].at === 'estate' ? AT_ESTATE : ladderAt(id))
   toast(`${LADDERS[id].name}: ${LADDERS[id].say(farm.ladders[id])}`)
   bump()
   save()
