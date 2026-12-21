@@ -61,7 +61,10 @@ paths:
   inside the farm they are glowing glass over painted pools, and a farm with no light of its own keeps one set of
   programs there.
 - The strollers (`STROLLERS`, `src/farm/strollers.ts`): life only — a look on dice of their own, a speed, a movement
-  script that ends where it begins — drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them), never
-  saved, never east of the car park; they stand still where the game is tested (a ?debug page unless `&stroll=on`;
+  script that ends where it begins — drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them, and
+  `SEATED_PEOPLE` those who wear the seated legs: a crowd's part draws no more than it was made for, `12-models`
+  counts them), never saved, never east of the car park; they stand still where the game is tested (a ?debug page unless `&stroll=on`;
   `__home.strollers.walk`). Not `PEOPLE` rows: they have no name, voice or portrait. `HIDING_SPOTS` are the places
-  handed to whatever is hidden there (open ground, 0.6 m clear). `48-stroll` walks it all.
+  handed to whatever is hidden there (open ground, 0.6 m clear). A deck's end on land has an unseen ramp
+  (`deckRamps`): a step of nine centimetres taken in one stride throws the floating body at a low frame rate.
+  `48-stroll` walks it all.

@@ -138,6 +138,9 @@ const asked = Math.floor(Number(debugFlag('people')))
 export const GUEST_SLOTS = 18 + STROLLERS.length
 const BUYERS = asked > 0 ? asked : 32
 const MAX_PEOPLE = BUYERS + GUEST_SLOTS
+/** Those of them with the seated legs: the tractor's driver, the estate agent, and the strollers whose look is seated
+ *  (they sit on a bench on their round). */
+const SEATED_PEOPLE = 2 + STROLLERS.filter((s) => s.over.seated).length
 
 /** Others drawn with the crowd (the tractor's driver, src/farm/OrderYard.tsx): each puts its people into the crowd's
  *  parts every frame, after the buyers. */
@@ -225,7 +228,7 @@ function Gate() {
 
 /** Everyone on the lane or in line at the gate. */
 export function Visitors() {
-  const parts = useMemo(() => personParts(MAX_PEOPLE), [])
+  const parts = useMemo(() => personParts(MAX_PEOPLE, SEATED_PEOPLE), [])
   useEffect(() => () => parts.dispose(), [parts])
   const balloons = useMemo(() => balloonParts(BUYERS, 'farm-balloons'), [])
   useEffect(() => () => balloons.dispose(), [balloons])

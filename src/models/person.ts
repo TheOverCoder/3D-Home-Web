@@ -566,9 +566,9 @@ export const HAT = { roughness: 0.9 }
 const SKIN = { roughness: 0.6 }
 const HAIR = { roughness: 0.55, detail: { scale: 160, bump: 0.0025, shade: 0.16 } }
 
-/** Instanced draws for a crowd of up to `max` people. A part nobody in view wears (a hair style, a hat, the tie) is
- *  not drawn. */
-export function personParts(max: number): Parts {
+/** Instanced draws for a crowd of up to `max` people, `seated` of them at most with the seated legs (a look's
+ *  `seated`). A part nobody in view wears (a hair style, a hat, the tie) is not drawn. */
+export function personParts(max: number, seated = 2): Parts {
   const g = personGeometries()
   const defs: Record<string, PartDef> = {
     pelvis: { geometry: g.pelvis, max, material: CLOTH },
@@ -580,9 +580,10 @@ export function personParts(max: number): Parts {
     forearmRBare: { geometry: g.forearmRBare, max, material: SKIN },
     thigh: { geometry: g.thigh, max: max * 2, material: CLOTH },
     shin: { geometry: g.shin, max: max * 2, material: CLOTH },
-    // (the tractor's driver and the estate agent)
-    thighSeated: { geometry: g.thighSeated, max: 4, material: CLOTH },
-    shinSeated: { geometry: g.shinSeated, max: 4, material: CLOTH },
+    // (the tractor's driver and the estate agent; on the farm also the strollers who sit on a bench on their round:
+    // more than a part holds are not drawn, so a crowd says how many may wear them)
+    thighSeated: { geometry: g.thighSeated, max: seated * 2, material: CLOTH },
+    shinSeated: { geometry: g.shinSeated, max: seated * 2, material: CLOTH },
     // the skin is the head's colour, the eyes its second
     head: { geometry: g.head, max, material: { ...SKIN, tint2: true } },
     hairShort: { geometry: g.hairShort, max, material: HAIR },
