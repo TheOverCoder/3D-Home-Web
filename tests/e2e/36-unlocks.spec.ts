@@ -37,7 +37,7 @@ const level = (page: Page) => page.evaluate(() => (window as any).__home.farm.xp
 const reach = (page: Page, to: number) =>
   page.evaluate((to) => {
     const f = (window as any).__home.farm
-    for (let i = 0; i < 500 && f.xpNow().level < to; i++) f.gainXp('sale', 10)
+    for (let i = 0; i < 5000 && f.xpNow().level < to; i++) f.gainXp('sale', 10)
   }, to)
 
 /** Which machines stand on the farm: drawn (their place in the scene) and on the action button (their interactable). */
@@ -54,7 +54,7 @@ const onFarm = (page: Page) =>
 const SOLD = [...BOUGHT_MACHINES].sort((a, b) => machineOpensAt(a) - machineOpensAt(b))
 
 /** The cards of the reveal on the screen: their names, and whether each stands whole on the screen, under the
- *  dashboard and clear of the others. */
+ *  dashboard and clear of the others, with its tag whole on it. */
 const dealt = (page: Page) =>
   page.evaluate(() => {
     const cards = Array.from(document.querySelectorAll('.unlocked .unlocked-slot'))
@@ -66,6 +66,14 @@ const dealt = (page: Page) =>
       boxes.forEach((o, j) => {
         if (j > k && b.left < o.right - 1 && o.left < b.right - 1 && b.top < o.bottom - 1 && o.top < b.bottom - 1) problems.push(`cards ${k} and ${j} overlap`)
       })
+    })
+    // where each is found: the tag whole on its card (a long one, "Pickling bench", goes on two lines)
+    cards.forEach((c, k) => {
+      const face = c.querySelector('.unlock-face')!.getBoundingClientRect()
+      const tag = c.querySelector('.unlock-face small')!
+      const t = tag.getBoundingClientRect()
+      if (t.left < face.left - 0.5 || t.right > face.right + 0.5 || t.bottom > face.bottom + 0.5 || tag.scrollWidth > tag.clientWidth)
+        problems.push(`card ${k}: "${tag.textContent}" is cut by its card`)
     })
     return { names: cards.map((c) => c.querySelector('.unlock-face b')?.textContent ?? ''), problems }
   })
@@ -257,18 +265,22 @@ test.describe('what each level opens', () => {
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
-  test('levels 5 and 8 on a phone: the race and special orders are dealt with what else the level opened, seven cards whole on the screen and apart', async ({ game }) => {
+  test('levels 5, 8 and 24 on a phone: the race and special orders are dealt with what else the level opened, seven cards whole on the screen and apart; a long tag is whole on its card', async ({
+    game,
+  }) => {
     const { page } = game
     await game.ready('farm')
     // (with less motion the cards are simply there, and a tap takes them away at once)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     try {
-      for (const { level, drive, width, height } of [
-        { level: DRIVE_OPENS.track, drive: 'The race', width: 390, height: 844 },
-        { level: DRIVE_OPENS.track, drive: 'The race', width: 844, height: 390 },
-        { level: DRIVE_OPENS.special, drive: 'Special orders', width: 390, height: 844 },
+      for (const { level, drive, cards, width, height } of [
+        { level: DRIVE_OPENS.track, drive: 'The race', cards: 7, width: 390, height: 844 },
+        { level: DRIVE_OPENS.track, drive: 'The race', cards: 7, width: 844, height: 390 },
+        { level: DRIVE_OPENS.special, drive: 'Special orders', cards: 7, width: 390, height: 844 },
         // a small phone sideways: the row of seven at its narrowest
-        { level: DRIVE_OPENS.special, drive: 'Special orders', width: 640, height: 360 },
+        { level: DRIVE_OPENS.special, drive: 'Special orders', cards: 7, width: 640, height: 360 },
+        // the pickling bench and its pickles ("Pickling bench" is the longest tag) on a small phone
+        { level: machineOpensAt('pickler'), drive: 'Pickles', cards: 3, width: 360, height: 640 },
       ]) {
         const where = `level ${level} at ${width}×${height}`
         await page.setViewportSize({ width, height })
@@ -288,7 +300,7 @@ test.describe('what each level opens', () => {
         await reach(page, level)
         const names = opensAt(level).map(unlockName)
         expect(names, where).toContain(drive)
-        expect(names.length, where).toBe(7)
+        expect(names.length, where).toBe(cards)
         await expect(page.locator('.unlocked'), where).toHaveAttribute('aria-label', `Unlocked at level ${level}: ${names.join(', ')}`, { timeout: 60_000 })
         const shown = await dealt(page)
         expect(shown.names, where).toEqual(names)

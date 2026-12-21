@@ -75,4 +75,15 @@ describe('the farms read lightly', () => {
     deleteSlot(3)
     expect(lightSummary(3).savedAt).toBeNull()
   })
+
+  it("tell the level a farm has been paid to (the loading screen's calendar tells of what that level has opened)", () => {
+    const file = JSON.parse(exportSlot(1).text) as { save: Record<string, unknown> }
+    localStorage.setItem('3d-home:farm:v1:slot2', JSON.stringify({ ...file.save, xp: { points: 99_999, paid: 9 } }))
+    expect(lightSummary(2).level).toBe(9)
+    // none kept, or not a level: a farm's first
+    localStorage.setItem('3d-home:farm:v1:slot2', JSON.stringify({ ...file.save, xp: 'x' }))
+    expect(lightSummary(2).level).toBe(1)
+    deleteSlot(3)
+    expect(lightSummary(3).level).toBe(1)
+  })
 })

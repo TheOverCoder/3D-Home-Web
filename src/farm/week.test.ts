@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   EVENTS,
   EVENT_IDS,
+  EVENT_LEVEL,
   TIMES_MOST,
   activeAt,
   applyEvents,
@@ -20,6 +21,7 @@ import {
   timesWords,
   upcoming,
 } from './week'
+import { DRIVE_OPENS } from './special'
 
 // The week as the page shell tells it (./week.ts): what a calendar's page says of a day, before the farm's code is there
 // (src/ui/Loading.tsx). Times are local: each moment is made from a local date, as the device's clock gives it.
@@ -34,6 +36,16 @@ describe("the calendar page's day", () => {
     expect(dayNote(at(2026, 11, 30, 12))).toEqual({ id: 'market', on: true, when: 'Today', hours: 'Until 20:00' })
     // Tuesday: delivery day
     expect(dayNote(at(2026, 11, 24, 8, 10))).toEqual({ id: 'delivery', on: true, when: 'Today', hours: 'Until midnight' })
+  })
+
+  it('tells a farm only of what it has opened: delivery day from the level of special orders', () => {
+    expect(EVENT_LEVEL.delivery).toBe(DRIVE_OPENS.special)
+    // Tuesday: delivery day is on, and the harvest festival comes tomorrow
+    const tuesday = at(2026, 11, 24, 8, 10)
+    expect(dayNote(tuesday, DRIVE_OPENS.special)?.id).toBe('delivery')
+    expect(dayNote(tuesday, DRIVE_OPENS.special - 1)).toEqual({ id: 'harvest', on: false, when: 'Tomorrow', hours: 'All day' })
+    // Monday evening: a new farm is told of Wednesday's festival, not of tomorrow's delivery day
+    expect(dayNote(at(2026, 11, 23, 21), 1)).toEqual({ id: 'harvest', on: false, when: 'In 2 days', hours: 'All day' })
   })
 
   it('on a quiet moment, tells what comes next and on which day', () => {

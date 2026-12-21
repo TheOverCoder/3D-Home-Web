@@ -311,13 +311,14 @@ export function slipsFor(away: number | null): Slip[] {
 // changed), before the calendar's page tells of today — the farm puts the same document in as it starts
 applyEvents(forPlay().events)
 
-/** The loading screen. `away`: how long the farm about to open was left (ms), for a returning player. */
-export function Loading({ v, away = null }: { v: LoadView; away?: number | null }) {
+/** The loading screen. `away`: how long the farm about to open was left (ms), for a returning player; `level`: that
+ *  farm's, so its calendar tells only of what the farm has opened (none given: of everything). */
+export function Loading({ v, away = null, level }: { v: LoadView; away?: number | null; level?: number }) {
   const wide = useWide()
   const still = useLessMotion()
   // the page's day, as it opened, and what is on at the farm then (off where the game is tested: ../lib/quiet.ts)
   const [day] = useState(() => new Date())
-  const note = useMemo(() => (onHere('events') ? dayNote(day.getTime()) : null), [day])
+  const note = useMemo(() => (onHere('events') ? dayNote(day.getTime(), level) : null), [day, level])
   const slips = useMemo(() => slipsFor(away), [away])
   const cur = v.step === 'ready' ? 3 : STEPS.indexOf(v.step)
   // the stroke drawing now (its tip glows): the run's own third

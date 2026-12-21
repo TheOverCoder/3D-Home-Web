@@ -233,11 +233,17 @@ export const dayWords = (now: number, start: number) => {
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`
 }
 
+/** The level an event's own thing opens at, where a level opens it (delivery day's special orders: `DRIVE_OPENS.special`
+ *  of ./special.ts, held to it by week.test.ts; written here so the page shell needs none of the farm's rows). */
+export const EVENT_LEVEL: Partial<Record<EventId, number>> = { delivery: 8 }
+
 /** What a calendar's page tells of the day of `ms` (the loading screen's): the event on then, until when; else the next
- *  one, on which day and its hours; null with none in the week ahead. */
-export function dayNote(ms: number): { id: EventId; on: boolean; when: string; hours: string } | null {
-  const on = activeAt(ms)[0]
+ *  one, on which day and its hours; null with none in the week ahead. A farm at `level` is not told of an event about
+ *  what it has not opened yet (the news says when it opens: ./news/view.ts). */
+export function dayNote(ms: number, level = Infinity): { id: EventId; on: boolean; when: string; hours: string } | null {
+  const open = (o: Occurrence) => (EVENT_LEVEL[o.id] ?? 0) <= level
+  const on = activeAt(ms).find(open)
   if (on) return { id: on.id, on: true, when: 'Today', hours: `Until ${hourWords(EVENTS[on.id].to)}` }
-  const next = upcoming(ms)[0]
+  const next = upcoming(ms).find(open)
   return next ? { id: next.id, on: false, when: dayWords(ms, next.start), hours: hoursOf(next.id) } : null
 }

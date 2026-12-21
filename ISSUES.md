@@ -6,7 +6,7 @@
 |---|---|---|---|
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
-| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; בכרטיס "Unlocked!" שם מכונה ארוך נחתך; למוסך אין כרטיס משלו; לוח הטעינה מספר על יום המשלוחים גם מתחת לרמה 8 | פרטים קטנים | פתוח: דקות כל אחד |
+| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; למוסך אין כרטיס משלו | פרטים קטנים | פתוח: דקות כל אחד |
 | I5 | סכומים שכתובים במילים עדיין בלי פסיק ("Buy the house · 4000 coins") | הודעות, כפתור הפעולה ושלטים | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
@@ -82,18 +82,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   in the news at 350 today): as the order board's now is, ask the thing's own width in rem (`@container`).
   In the edit mode a meadow's label near the screen's edge is cut by it, and one at the top lies under the dashboard
   (`350 wide-edit-mode.png`, `844×390-edit-mode.png` of `PANELS_SHOTS=1`).
-  On the smallest phones held sideways (640×360) the loading screen's name is cut to "3D H" by its column
-  (`.loading-screen.wide`'s `minmax(0, 12.5rem)`, `src/ui/Loading.css`).
   A phone held sideways gets a house screen's computer layout (its phone rule asks `max-width: 760px`,
   `src/ui/screens/screenModal.css`), so a section reads through a window about 190 px tall: nothing is cut or covered,
   and changing it is a layout decision.
-  An "Unlocked!" card's where-tag is one line that never wraps, so a long machine name ("Pickling bench", "Vinegar
-  cask", "Sandwich bar") is cut at the card's edge (`src/farm/Unlocked.css`, `.unlock-face small`): a shorter tag
-  for those, or one that shrinks; check with 36's layout test, the tag's box inside its card.
   The garage opens at level 8 with special orders and has no card of its own: the "Special orders" card stands for
   both (an eighth card does not fit a phone sideways); name it in the card's words (`unlocks.test.ts`).
-  The loading screen's calendar tells of delivery day to a farm under level 8, which has no special orders yet (the
-  news says when they open: `src/farm/news/view.ts`, `OPENS`; the calendar does not know the farm's level).
   The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
   An order may still ask for two of a third-stage good (`mostAsked`, half as many again as a buyer), and the lucky
   draw picks its two goods alike whatever their stage (`src/farm/events.ts`): by `drawWanted` if it matters in play.
@@ -297,6 +290,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 21.12, three of I10's: an "Unlocked!" card's where-tag was one line cut at the card's edge when it was a long one
+  ("Pickling bench", "Vinegar cask", "Sandwich bar"; "Neighbours" and "Fruit trees" on the level card's small ones): it
+  goes on two lines now and the picture gives it the room (`36-unlocks` holds each tag whole on its card). The loading
+  screen's calendar told a farm under level 8 of delivery day: it tells only of what the farm's level has opened
+  (`dayNote`, `EVENT_LEVEL`). The loading screen's name at 640×360 was found whole (measured: nothing to fix).
 - 21.12, the night of 20.12 (`46-drive`, the race, passed on its retry): the spec read where you are one frame
   before your place followed the car's onto the grid (13 m apart); `onGrid` waits for it now. Nothing in play.
 - 16.12, with the new lights: several lights near each other bleached what glows (a flame, a bulb, a lantern's paper)

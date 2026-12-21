@@ -96,20 +96,22 @@ export function lightSlot(): number {
 }
 /** What a place holds, read lightly before the farm is in: whether it holds a farm, whether that farm has been played
  *  (something planted, harvested or sold: a brand-new one says "New farm", not "Continue") — as the farm's own
- *  `slotSummary` tells them — and when it was last kept (ms; null: not known). */
-export function lightSummary(slot: number): { slot: number; exists: boolean; played: boolean; savedAt: number | null } {
+ *  `slotSummary` tells them — when it was last kept (ms; null: not known), and the level it has been paid to (the
+ *  farm's level, but for a level's gift not yet taken: the level's table is not in the page shell). */
+export function lightSummary(slot: number): { slot: number; exists: boolean; played: boolean; savedAt: number | null; level: number } {
   const text = stored(keyFor(slot))
-  if (!text) return { slot, exists: false, played: false, savedAt: null }
+  if (!text) return { slot, exists: false, played: false, savedAt: null, level: 1 }
   let raw: unknown
   try {
     raw = JSON.parse(text)
   } catch {
-    return { slot, exists: true, played: false, savedAt: null }
+    return { slot, exists: true, played: false, savedAt: null, level: 1 }
   }
-  if (!isObject(raw)) return { slot, exists: true, played: false, savedAt: null }
+  if (!isObject(raw)) return { slot, exists: true, played: false, savedAt: null, level: 1 }
   const stats = field(raw, 'stats')
   const time = amount(field(raw, 'time'), 0)
-  return { slot, exists: true, played: !!raw.started || amount(field(stats, 'sold'), 0) > 0 || amount(field(stats, 'harvested'), 0) > 0, savedAt: time > 0 ? time : null }
+  const level = Math.max(1, amount(field(field(raw, 'xp'), 'paid'), 1))
+  return { slot, exists: true, played: !!raw.started || amount(field(stats, 'sold'), 0) > 0 || amount(field(stats, 'harvested'), 0) > 0, savedAt: time > 0 ? time : null, level }
 }
 
 /** A page of the menu that loads with what it needs; one that did not download draws nothing. */
@@ -158,9 +160,9 @@ function Opening() {
   const v = useLoadView(ready, returning)
   // how long the farm about to open was left, for the loading screen's first slip: read once, as stored (the playing
   // farm, once in, keeps itself again)
-  const [away] = useState(() => {
+  const [{ away, level }] = useState(() => {
     const s = lightSummary(lightSlot())
-    return s.played && s.savedAt ? Math.max(0, Date.now() - s.savedAt) : null
+    return { away: s.played && s.savedAt ? Math.max(0, Date.now() - s.savedAt) : null, level: s.level }
   })
   // the menu's pages, once the intro has painted
   useEffect(() => {
@@ -193,7 +195,7 @@ function Opening() {
   return (
     <m.div className="intro" exit={{ pointerEvents: 'none', transition: { duration: 0.6 } }}>
       <AnimatePresence>{showMenu && <Menu key="menu" v={v} onIn={() => setMenuIn(true)} />}</AnimatePresence>
-      <AnimatePresence>{!(showMenu && menuIn) && <Loading key="loading" v={v} away={away} />}</AnimatePresence>
+      <AnimatePresence>{!(showMenu && menuIn) && <Loading key="loading" v={v} away={away} level={level} />}</AnimatePresence>
     </m.div>
   )
 }
