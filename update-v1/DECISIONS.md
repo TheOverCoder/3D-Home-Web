@@ -275,3 +275,29 @@ The orchestrator runs the plan to the end without asking:
 - **A result is sent only where the address says** (`&send=eu.phc_…`, a PostHog project's public token), never to an
   address the game holds: the game's code names no account, and a link without it sends nothing (*Copy result*
   instead). Only the device and its frames are sent, as an event of no person.
+
+## The shop run at the shelf, its late upgrades, treasure chests (the user's own, 2026-12-21; the numbers taken in the run)
+
+- **The shop is run at the shelf:** a place's state is one answer (`plateOf`) drawn three ways: the plate over the
+  place, the chip, the card. The card confirms nothing, since stocking and pricing are undone for free and give no XP:
+  a tap on a good makes the place sell it and stocks it, *Stock all* fills what ran short, *Fill the free places*
+  leaves in the stores what buyers, orders and requests want. The plates are unlit, as the balloons are: one mesh and
+  one canvas for all of them.
+- **Three late upgrades, each shut until its level and dear against what the shop earns:** deeper shelves (level 22;
+  2,500 / 4,000 / 5,500: a place holds one more a step), a name in town (level 25; 3,000 to 9,000: a price ten points
+  higher sells as it did), a shop assistant (level 28; 8,000 / 14,000 / 20,000: he fills one place that ran short
+  every 120 / 80 / 40 s, in play and away). Each is 20 to 28 minutes of saving everything for a player who wants it;
+  the default simulation's pace is unchanged. They carry their level on the `LADDERS` row (`level`, asked in
+  `ladderOpen`), not rows of `UNLOCKS`: no "Unlocked!" card is dealt for them. The new rows go at the end
+  (`tools.test.ts` holds the first six ids in place).
+- **The assistant is not the player:** he gives no XP and never touches what buyers, orders or requests want.
+- **Treasure chests:** one on the farm's map, up to four by the estate agent's *Treasure map* (2,500 / 6,500 / 10,500
+  coins at levels 14 / 20 / 26). A chest waits where it is until it is opened; another appears at a different spot
+  45 minutes later (running while away), so a chest is about 2 % of a farm's income and four about 9 %: a find, not a
+  coin machine. One find a chest, no XP; odds: coins 40, goods 25, materials 15, a piece of the farm's decoration 10,
+  a piece for the house 7, a dear special 3 (mean worth 59 coins at level 1 to 150 at level 30). Each number sits in
+  one constant (`CHEST`, `CHEST_ODDS`, `LADDERS.chests`, `UNLOCKS`).
+- **Sold by the estate agent**, who sells the map's land and gives the hint of where one hides; no mark from afar
+  (within 7 m a glint and a tink). A house piece goes to the house's store even before the house is bought. A
+  chest's reward is at least a medium one (`REWARD_KINDS.chest`).
+

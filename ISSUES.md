@@ -8,6 +8,9 @@
 | I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
 | I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; למוסך אין כרטיס משלו | פרטים קטנים | פתוח: דקות כל אחד |
 | I5 | "‎+1 coins": אחד נכתב כרבים; ל-*Sell* ו-*Send* אין נקודה לפני המטבע | הודעות ותוויות | פתוח: קטן |
+| I14 | בסופר, מקרוב (פחות ממטר) השלט שמעל המדף ממלא את ראש המסך ונכנס מתחת לכפתורים שלמעלה | שלט חתוך כשעומדים צמוד למדף בטלפון לאורך | פתוח: קטן |
+| D8 | מעבר הצל של השמש בחווה עומד על 149.5 אלף משולשים מתוך 150 אלף, עם ארבע תיבות אוצר | כלום (עוד לא עבר) | פתוח: תיבה מטילה צל מקופסה פשוטה |
+| W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור | כלום (רק בבדיקות) | לשים לב: 7 הרצות ירוקות מאז |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -106,6 +109,16 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** `addJob` marks the machine owned, as `load()` does for one that holds jobs. Check `36-unlocks`
   first: the shared page keeps its farm between tests and that spec buys the oven.
 
+### I14. The shop's plate from very near
+
+- From about 0.8 m the plate over the place you face fills the top of the screen, and on a phone held upright
+  "Sold out" sits partly under the dashboard's barn and trophy buttons (`src/farm/MarketPlates.tsx`: hung at
+  y ≈ 1.675 under the canopy). Its card and its gear say the same, so nothing is lost.
+- The place card's head picture is not a `GoodPic` (39-panels' listed debt `market-place`): `src/ui/Shell.tsx` takes
+  `art` as a string.
+- **Fix's idea:** fade or lower the faced place's plate when the eye is within about a metre; let `Shell` take a
+  picture node. Check: a still at 390×844 from 0.8 m with the plate clear of `.top-dash`; the debt leaves 39's list.
+
 ## Open: to watch (seen once, not reproduced)
 
 ### W1. One "unhandled" error in the unit tests, under heavy load
@@ -169,6 +182,18 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   painted pool fades as its real light comes in), and judged in pictures only: whether a frame still stalls on a
   phone when Shadows is switched is part of the same measuring.
 
+### W9. The chests and the shop's late upgrades, where the tests do not reach yet
+
+- `49-chests` is not on the `fast` list: three of its tests read no pixel but live in one file with the phone test;
+  it joins after three green runs there, or by splitting the phone test out.
+- The simulated player never buys the treasure map (2,500 is never its cheapest buy) nor the shop's late upgrades,
+  so `PACE` does not cover a farm with two to four chests or a shop with them. Measured once each: four chests from
+  level 1 (54 chests in 655 minutes, inside the dice's noise), and `SIM_SHOP=on` (a player who saves for the shop:
+  income at levels 28 to 30 from 156 to 212 coins a minute; the assistant, 8,000 at level 28, was not reached).
+- The estate panel's hint of where a chest hides is a second line of text on its card (the panel rule asks one);
+  `39-panels` finds nothing wrong with it. A ladder is shut until a level in two ways now: the shop's by `level` on
+  its row, the treasure map's by its steps in `UNLOCKS`.
+
 ## Open: the farm's balance (the simulation)
 
 ### B1. The daily player's quiet days 2 to 4
@@ -222,6 +247,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   half of the lane. Check: `pace.test.ts`, `npm run sim`.
 
 ## Open: debts of the tests and CI (no player meets them)
+
+### D8. The farm's sun pass is half a thousand triangles under its budget
+
+- With four treasure chests casting, the sun's shadow pass on the farm reads 149.5k of 150k triangles and 228 of 250
+  draws (147.5k before them): the next thing that casts on the farm crosses it (`src/farm/Chests.tsx`, `castAsOne`).
+- **To see it:** `BUDGET_MEASURE=1` on 05's walk, the shadow column of any farm row.
+- **Fix's idea:** each chest casts from a plain box and lid given by hand (about 24 triangles): its shadow on the map
+  is the same to half a texel, and a player sees nothing. Check: 05's walk, and 16 and 27 for the shadow map.
 
 ### D6. Rapier's stop at a change of map is held off, not fixed
 
@@ -285,6 +318,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 21.12, with the shop's work: at a shelf island the gear and the price tag shown were the place's back to back with
+  the one you faced (an interactable's `front()`, `findTag`); the README said the shop has up to ten places (sixteen);
+  the single-bed `harvest` ran in no unit test once the random player's draws shifted; the saved market's property
+  test bounded a place by three units whatever its shelf's depth.
 - 21.12, I5's sums in words: "Buy the house · 4000 coins", "+ 1200 coins", a prize's and a goal's words and every
   aria-label wrote a sum bare; all 69 go through `coinSum` ("4,000"), and `coinSum.test.ts` reads the sources for a
   bare one before the word "coins".
