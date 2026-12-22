@@ -153,7 +153,7 @@
       "specs": ["08-garden", "10-smart-farm", "25-button", "05-budget-and-fallback", "16-view"],
       "paths": ["src/data/garden.ts", "src/farm/{Garden,Plants,BedCards}.tsx", "src/farm/{bedCards,balloon}.ts"]
     },
-    { "name": "the two maps", "specs": ["29-maps", "30-house-for-sale", "01-boot", "46-drive"], "paths": ["src/scene/{Maps.tsx,maps.ts,travel.ts}", "src/lib/world.ts", "src/data/maps.ts"] },
+    { "name": "the two maps", "specs": ["29-maps", "30-house-for-sale", "01-boot", "46-drive"], "paths": ["src/scene/{Maps.tsx,maps.ts,travel.ts}", "src/lib/world.ts", "src/data/maps.ts", "src/lib/saveKeys.ts"] },
     {
       "name": "driving: the track, the race, a special order's drive, the garage",
       "specs": ["46-drive"],
