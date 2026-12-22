@@ -10,7 +10,7 @@ import { cropParts } from '../models/crops'
 import { GROWERS, hash } from '../models/plants'
 import { fruitPlantModel, fruitSpots, fruitParts, putFruit } from '../models/fruit'
 import { partGeometry, type Structure } from '../models/structures'
-import { SOIL_PLACES, SOIL_TOP, fallenLog, soilPatch, wildMushrooms } from '../models/wildwood'
+import { SOIL_PLACES, fallenLog, soilPatch, wildMushrooms } from '../models/wildwood'
 import { useHome } from '../store'
 import type { Site } from './generate'
 import { toScene, wilds } from './here'
@@ -67,9 +67,9 @@ export function Glades() {
       const now = wildSpotNow(g.id)
       if (!now.crop) return
       const { crop } = now
-      SOIL_PLACES.slice(0, now.n).forEach(([lx, lz], place) =>
+      SOIL_PLACES.slice(0, now.n).forEach(([lx, ly, lz], place) =>
         (BIG.has(crop) ? ONE : TRIO).forEach((p, k) => {
-          plants.at(g.x + lx + p.x - wilds.origin.x, SOIL_TOP, g.z + lz + p.z - wilds.origin.z, 0)
+          plants.at(g.x + lx + p.x - wilds.origin.x, ly, g.z + lz + p.z - wilds.origin.z, 0)
           GROWERS[crop](plants, 0, 0, 0, now.stage === 'ripe' ? 1 : 1 - now.seconds / wildSeconds(crop), hash(place * 7 + 1, k + 1))
         }),
       )

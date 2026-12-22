@@ -76,6 +76,37 @@ const stand = (page: Page, x: number, z: number, tx: number, tz: number) =>
     [x, z, tx, tz] as const,
   )
 
+/** Lets this many frames be drawn (the crowds put for where you stand now). */
+const frames = (page: Page, n: number) =>
+  page.evaluate(async (n) => {
+    for (let k = 0; k < n; k++) await new Promise((r) => requestAnimationFrame(r))
+  }, n)
+/** What the scene draws now, as 05-budget counts a view (and 46-drive the track): the camera's pass, then the sun's. */
+const counted = (page: Page) =>
+  page.evaluate(() => {
+    const h = (window as any).__home
+    const gl = h.gl
+    const keep = { auto: gl.info.autoReset, shadows: gl.shadowMap.autoUpdate }
+    gl.info.autoReset = false
+    gl.shadowMap.autoUpdate = false
+    try {
+      gl.shadowMap.needsUpdate = false
+      gl.info.reset()
+      gl.render(h.scene, h.camera)
+      const camera = { draws: gl.info.render.calls as number, triangles: gl.info.render.triangles as number }
+      gl.shadowMap.needsUpdate = true
+      gl.info.reset()
+      gl.render(h.scene, h.camera)
+      return { camera, shadow: { draws: gl.info.render.calls - camera.draws, triangles: gl.info.render.triangles - camera.triangles } }
+    } finally {
+      gl.info.autoReset = keep.auto
+      gl.shadowMap.autoUpdate = keep.shadows
+      gl.shadowMap.needsUpdate = true
+    }
+  })
+/** What a view in the wilds may draw: a phone measured held sixty frames a second at about twice these. */
+const MOST = { draws: 250, triangles: 120_000 }
+
 test.describe('the old gates', () => {
   test('stand past the street’s end: a gate’s card, through it, and home again before the same gate', async ({ game }) => {
     test.setTimeout(420_000)
@@ -243,6 +274,51 @@ test.describe('the old gates', () => {
     expect(await page.evaluate(() => (window as any).__home.useHome.getState().panel.prizes.length)).toBeGreaterThan(0)
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     await home(page)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('every world is light enough for a phone’s sixty frames a second: by its gate, at its places, far out, all the way round', async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    const stills = process.env.WILDS_STILLS
+    if (stills) mkdirSync(stills, { recursive: true })
+    const rows: string[] = []
+    for (const world of WORLD_IDS) {
+      await ready(page)
+      await through(page, world)
+      const { start } = WORLDS[world]
+      const sites = await page.evaluate(([x, z]) => (window as any).__home.wild.sites(x, z, 400), [start.x, start.z] as const)
+      const kinds = new Map<string, any>()
+      for (const s of sites) if (!kinds.has(s.kind)) kinds.set(s.kind, s)
+      const views = [{ name: 'gate', x: start.x, z: start.z }, { name: 'open', x: 230, z: -170 }, ...[...kinds.values()].map((s) => ({ name: s.kind as string, x: s.x, z: s.z + (s.r ?? 4) + 5 }))]
+      for (const v of views)
+        for (let turn = 0; turn < 4; turn++) {
+          const yaw = turn * (Math.PI / 2)
+          await stand(page, v.x, v.z, v.x - Math.sin(yaw), v.z - Math.cos(yaw))
+          await frames(page, 3)
+          const c = await counted(page)
+          rows.push(`${world}, ${v.name} ${turn}: ${c.camera.draws} draws / ${c.camera.triangles} triangles, the sun's ${c.shadow.draws} / ${c.shadow.triangles}`)
+          expect.soft(c.camera.triangles, `${world}, ${v.name}, something drawn`).toBeGreaterThan(500)
+          expect.soft(c.camera.draws, `${world}, ${v.name} ${turn}: draws`).toBeLessThan(MOST.draws)
+          expect.soft(c.camera.triangles, `${world}, ${v.name} ${turn}: triangles`).toBeLessThan(MOST.triangles)
+        }
+      if (stills)
+        for (const size of [
+          { width: 390, height: 844 },
+          { width: 844, height: 390 },
+        ]) {
+          await page.setViewportSize(size)
+          for (const v of views) {
+            await stand(page, v.x, v.z, v.name === 'gate' ? v.x + 0.6 : v.x, v.z - 1)
+            await frames(page, 30)
+            await page.screenshot({ path: `${stills}/${world}-${v.name}-${size.width}.png` })
+          }
+        }
+      if (stills) await page.setViewportSize({ width: 640, height: 360 })
+      await home(page)
+    }
+    console.log(rows.join('\n'))
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 })

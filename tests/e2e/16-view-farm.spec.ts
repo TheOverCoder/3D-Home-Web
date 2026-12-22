@@ -57,6 +57,8 @@ const STROLL: Pose[] = [
   { name: 'the street, back along the lane', x: -30.5, z: 15, yaw: yawAt(-30.5, 15, 5, 15), pitch: -0.04 },
   { name: 'the footbridge, up at the waterfall', x: -46.5, z: 23, yaw: yawAt(-46.5, 23, -50, 14), pitch: 0.02 },
   { name: 'the footbridge, down to the pond', x: -46.5, z: 23, yaw: yawAt(-46.5, 23, -45.5, 34), pitch: -0.12 },
+  { name: 'the old gates, from the street', x: -30.8, z: 38, yaw: yawAt(-30.8, 38, -30.8, 48), pitch: -0.02 },
+  { name: 'the old gates, back over the street at the farm', x: -30.5, z: 47, yaw: yawAt(-30.5, 47, -10, 10), pitch: -0.03 },
   { name: 'the meadow, back at the farm', x: -56, z: 36, yaw: yawAt(-56, 36, -10, 0), pitch: -0.03 },
 ]
 

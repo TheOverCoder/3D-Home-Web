@@ -14,7 +14,7 @@ import { callMark } from '../models/callMark'
 import { plaza } from '../models/gate'
 import { PersonRig, personParts, sitAtDesk } from '../models/person'
 import { partGeometry, structureParts, type Structure } from '../models/structures'
-import { cottage, cottageRoom, noticeBoard, olive } from '../models/villageHouse'
+import { COTTAGE_TINTS, cottage, cottageRoom, noticeBoard, olive } from '../models/villageHouse'
 import { useHome } from '../store'
 import { coinSum } from '../ui/coinSum'
 import { enterCottage, leaveCottage } from './enter'
@@ -77,15 +77,22 @@ export function Village() {
 
 /** Everything of the square that stands still, and the marks over the houses that ask. */
 function Square() {
+  useFarm((s) => s.rev)
+  const open = housesOpen(farm.ladders)
+  // (the houses still to open have their shutters closed)
+  const homes = useMemo(
+    () =>
+      ([0, 1, 2] as const).flatMap((tint) =>
+        [false, true].flatMap((shut) => {
+          const at = COTTAGES.filter((c) => c.tint === tint && c.k >= open === shut).map((c) => ({ x: c.x, z: c.z, heading: c.turn }))
+          return at.length ? [standing(cottage(tint, { shut }), `village-cottage-${tint}${shut ? '-shut' : ''}`, at) as Parts] : []
+        }),
+      ),
+    [open],
+  )
+  useEffect(() => () => homes.forEach((p) => p.dispose()), [homes])
   const { still, marks } = useMemo(() => {
     const still = [
-      ...([0, 1, 2] as const).map((tint) =>
-        standing(
-          cottage(tint),
-          `village-cottage-${tint}`,
-          COTTAGES.filter((c) => c.tint === tint).map((c) => ({ x: c.x, z: c.z, heading: c.turn })),
-        ),
-      ),
       standing(plaza(), 'village-paving', [{ x: 0, z: 0, scale: 1.5 }]),
       standing(decorModel('well'), 'village-well', [SQUARE.well]),
       standing(decorModel('lamp'), 'village-lamps', SQUARE.lamps),
@@ -132,7 +139,7 @@ function Square() {
   })
   return (
     <group name="village">
-      {still.map((p) => (
+      {[...homes, ...still].map((p) => (
         <primitive key={p.group.name} object={p.group} />
       ))}
       <primitive object={marks.group} />
@@ -168,7 +175,7 @@ function Door({ at }: { at: CottageSpot }) {
   return null
 }
 
-const WALLS = [0xf3e3c3, 0xe9c9a4, 0xd9dfce].map((c) => new Color(c))
+const WALLS = COTTAGE_TINTS.map((c) => new Color(c.plaster))
 
 /** The room behind the door you went through: its walls in the house's own plaster, its villager at the table. */
 function Room() {
