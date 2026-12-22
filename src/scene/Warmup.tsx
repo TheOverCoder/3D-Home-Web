@@ -109,13 +109,25 @@ export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, 
   return mine
 }
 
-/** In play: every set of lights made again, after something every lit program depends on has changed (the sun casting
- *  or not: Settings → Graphics → Shadows). What is in view is made by the next frame whatever is done here (it draws
- *  with the new programs at once); this makes the rest, and the other sets, a program at a time behind it. */
-export function rewarm(gl: WebGLRenderer, scene: Scene, camera: Camera) {
-  void warmVariantNow(gl, scene, camera, () => () => {})
-  for (const flip of variants) void warmVariantNow(gl, scene, camera, flip)
+/** In play: every set of lights made for a change every lit program depends on (the sun casting or not: Settings →
+ *  Graphics → Shadows), before the change is shown: `change` makes it for a moment and returns what puts it back. What
+ *  is lit now comes first, then each other set (the lamps' night). Resolves once all are made. */
+export function warmAllNow(gl: WebGLRenderer, scene: Scene, camera: Camera, change: Flip, stop: () => boolean = () => false): Promise<void> {
+  const sets = [change, ...[...variants].map((flip) => both(change, flip))]
+  return Promise.all(sets.map((set) => warmVariantNow(gl, scene, camera, set, stop))).then(() => {})
 }
+
+/** Two changes made together, put back in the other order. */
+const both =
+  (a: Flip, b: Flip): Flip =>
+  () => {
+    const backA = a()
+    const backB = b()
+    return () => {
+      backB()
+      backA()
+    }
+  }
 
 /** Puts every texture in the scene onto the graphics card, in slices of about 12 ms (`progress` after each, 0 to 1). */
 export async function uploadTextures(gl: WebGLRenderer, scene: Scene, progress?: (k: number) => void, cancelled = () => false) {

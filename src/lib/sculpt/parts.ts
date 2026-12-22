@@ -98,8 +98,29 @@ function copy(from: Float32Array, to: Float32Array, n: number) {
   for (let i = 0; i < n; i++) to[i] = from[i]
 }
 
+/** A crowd's group. Its parts' meshes never move by themselves (each stands at the group's own place; what moves is
+ *  their instances), and a farm has over a thousand of them: their place in the world is worked out when the group's
+ *  changes, or when a mesh joins, not every frame. Whatever else is put in the group is brought up to date as ever. */
+class CrowdGroup extends Group {
+  private was = new Matrix4()
+  private placed = 0
+
+  override updateMatrixWorld(force?: boolean) {
+    if (this.matrixAutoUpdate) this.updateMatrix()
+    if (this.matrixWorldNeedsUpdate || force) {
+      if (!this.parent) this.matrixWorld.copy(this.matrix)
+      else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix)
+      this.matrixWorldNeedsUpdate = false
+    }
+    const moved = this.placed !== this.children.length || !this.was.equals(this.matrixWorld)
+    this.was.copy(this.matrixWorld)
+    this.placed = this.children.length
+    for (const c of this.children) if (moved || !(c as InstancedMesh).isInstancedMesh) c.updateMatrixWorld(moved)
+  }
+}
+
 export class Parts<K extends string = string> {
-  readonly group = new Group()
+  readonly group: Group = new CrowdGroup()
   readonly meshes = {} as Record<K, InstancedMesh>
   /** When set, every part put is also written down here (its name and matrix): the model checks use it. */
   record?: { name: K; matrix: Matrix4 }[]

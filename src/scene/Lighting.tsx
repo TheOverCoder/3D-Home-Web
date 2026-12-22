@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, type ComponentRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Sky } from '@react-three/drei'
 import {
@@ -22,7 +22,7 @@ import { ErrorBoundary } from '../lib/ErrorBoundary'
 import { profile } from '../lib/profile'
 import { setShadowCheck, sunLeftOut, view } from '../lib/visibility/pass'
 import { useHome } from '../store'
-import { rewarm } from './Warmup'
+import { warmAllNow } from './Warmup'
 import { moodAt, phaseDef } from '../farm/day'
 import { DAY } from '../farm/data'
 import { dayIsFrozen, farm, seasonNow, weatherNow } from '../farm/state'
@@ -382,8 +382,11 @@ export function skySun(sun: number, out: Vector3): Vector3 {
 export function Lighting() {
   const markReady = useHome((s) => s.markReady)
   const haze = useSettings((s) => s.haze)
-  // the sun's shadow map as the preset gives it, or as the player pinned it (0: the sun casts no shadow)
-  const shadowMap = useGfx().shadowMap
+  // the sun's shadow map as the preset gives it, or as the player pinned it (0: the sun casts no shadow); `shadowMap` is
+  // the one drawn: with the sun casting or not every lit program is another one, so a switch made in play waits, the
+  // picture as it was, until the programs it needs are made (below)
+  const wanted = useGfx().shadowMap
+  const [shadowMap, setShadowMap] = useState(wanted)
   // the map in the scene decides the box (the farm's until one is: a new farm starts there)
   const box = SUN_BOXES[useHome((s) => s.map) ?? 'farm']
   const gl = useThree((s) => s.gl)
@@ -416,18 +419,34 @@ export function Lighting() {
     light.shadow.map = null
     gl.shadowMap.needsUpdate = true
   }, [size, box, gl])
-  // the sun's shadows switched on again: its map is drawn at once (it is drawn only when asked: ShadowDirector)
   const casts = shadowMap > 0
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  const cast = useRef(casts)
+  useEffect(() => {
+    if (wanted === shadowMap) return
+    if (wanted > 0 === shadowMap > 0 || !useHome.getState().ready.warm) {
+      setShadowMap(wanted)
+      return
+    }
+    let gone = false
+    const casting = () => {
+      const light = sun.current
+      if (!light) return () => {}
+      const was = light.castShadow
+      light.castShadow = wanted > 0
+      return () => void (light.castShadow = was)
+    }
+    void warmAllNow(gl, scene, camera, casting, () => gone).then(() => {
+      if (!gone) setShadowMap(wanted)
+    })
+    return () => {
+      gone = true
+    }
+  }, [wanted, shadowMap, gl, scene, camera])
+  // the sun's shadows switched on again: its map is drawn at once (it is drawn only when asked: ShadowDirector)
   useEffect(() => {
     if (casts) gl.shadowMap.needsUpdate = true
-    // switched in play: every lit program is another one with the sun casting or not; they are begun now, while the
-    // Settings are still open, not all in the first frame after them
-    if (cast.current !== casts && useHome.getState().ready.warm) rewarm(gl, scene, camera)
-    cast.current = casts
-  }, [casts, gl, scene, camera])
+  }, [casts, gl])
   return (
     <>
       <color attach="background" args={[NOON.background]} />

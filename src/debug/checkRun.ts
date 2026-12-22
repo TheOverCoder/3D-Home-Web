@@ -52,6 +52,7 @@ interface Hooks {
   look?: { yaw: number; pitch: number } | ((to: { yaw: number; pitch: number }) => void)
   copies?: { pending: number }
   copiesNow?: () => void
+  warming?: () => number
   events?: { set: (t: null) => void }
   season?: { quiet: (on: boolean) => void }
   road?: { quiet: (on: boolean) => void }
@@ -445,6 +446,15 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   const count = counter(gl)
   /** The longest frame of the next `ms` (what a change just made costs). */
   const stall = async (ms: number) => Math.round(Math.max(0, ...(await frames.read(ms, 2))))
+  /** The same of a switch that waits for its shaders before it shows (src/scene/Lighting.tsx): from the press until a
+   *  moment after they are made (within half a minute). */
+  const switched = async () => {
+    let worst = 0
+    const end = performance.now() + 30_000
+    do worst = Math.max(worst, await stall(pace.settle))
+    while ((home()?.warming?.() ?? 0) > 0 && performance.now() < end)
+    return Math.max(worst, await stall(pace.settle))
+  }
   /** The shaders compiled since this was last asked. */
   const known = new Set<number>()
   const made = () => {
@@ -540,9 +550,9 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     made()
     const picks = { ...set.gfx }
     set.update({ gfx: { ...picks, shadows: 'off' } })
-    const off = await stall(pace.settle)
+    const off = await switched()
     set.update({ gfx: picks })
-    result.shadows = { off, on: await stall(pace.settle), made: made() }
+    result.shadows = { off, on: await switched(), made: made() }
   }
   const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
   result.memory = { js: heap ? Math.round(heap / 1_048_576) : null, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs?.length ?? 0 }

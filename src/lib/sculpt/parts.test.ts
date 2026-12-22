@@ -287,3 +287,46 @@ describe('a crowd drawn model by model', () => {
     expect(liveParts.has(all as unknown as Parts)).toBe(false)
   })
 })
+
+// A crowd's meshes stand at its group's place: worked out when the group moves or a mesh joins, not every frame.
+describe("a crowd's place in the world", () => {
+  it('follows its group and its parents as three works it out, and is left alone while nothing moves', () => {
+    const parts = herd()
+    const yard = new Group()
+    yard.add(parts.group)
+    const inside = new Group()
+    parts.group.add(inside)
+    const at = (m: Matrix4) => new Vector3().setFromMatrixPosition(m).toArray()
+    const body = parts.meshes.body
+    let worked = 0
+    const update = body.updateMatrixWorld
+    body.updateMatrixWorld = function (force) {
+      worked++
+      update.call(this, force)
+    }
+    yard.updateMatrixWorld()
+    expect(at(body.matrixWorld)).toEqual([0, 0, 0])
+    const first = worked
+    yard.updateMatrixWorld()
+    yard.updateMatrixWorld()
+    expect(worked).toBe(first)
+    // the group moved, then its parent: every mesh with it, and what else stands in the group
+    parts.group.position.set(1, 0, 2)
+    yard.updateMatrixWorld()
+    expect(at(body.matrixWorld)).toEqual([1, 0, 2])
+    yard.position.set(10, 0, 0)
+    inside.position.set(0, 3, 0)
+    yard.updateMatrixWorld()
+    for (const m of Object.values(parts.meshes)) expect(at(m.matrixWorld)).toEqual([11, 0, 2])
+    expect(at(inside.matrixWorld)).toEqual([11, 3, 2])
+    // what stands in the group and moves by itself is followed while the group stands still
+    inside.position.set(0, 4, 0)
+    yard.updateMatrixWorld()
+    expect(at(inside.matrixWorld)).toEqual([11, 4, 2])
+    // a mesh that joins later (a far copy) is put there at once
+    const late = new InstancedMesh(new BoxGeometry(), body.material, 1)
+    parts.group.add(late)
+    yard.updateMatrixWorld()
+    expect(at(late.matrixWorld)).toEqual([11, 0, 2])
+  })
+})
