@@ -176,18 +176,31 @@ test.describe('the old gates', () => {
     await ready(page)
     await through(page, 'nature')
     await stand(page, 4090, 40, 5000, 40)
-    // over the edge where the scene's origin moves: you stand on, still near the world's own place
-    await page.evaluate(() => {
+    // as far again in one step, over the edge where the scene's origin moves: it moves under you, and you stand on at the
+    // same place of the world, near the scene's own middle again
+    const from = await page.evaluate(() => {
       const h = (window as any).__home
       const p = h.playerState.position
-      h.playerState.moveTo = { x: p.x + 20, y: 1.2, z: p.z }
+      const at = { x: p.x + 4100, y: 1.2, z: p.z }
+      h.playerState.moveTo = at
+      return { goal: h.wild.toWorld(at.x, at.z).x }
     })
-    await expect.poll(() => page.evaluate(() => Math.abs((window as any).__home.playerState.position.x)), { timeout: 30_000 }).toBeLessThan(200)
-    const s = await page.evaluate(() => {
-      const h = (window as any).__home
-      return { ...h.wild.state(), at: h.wild.toWorld(h.playerState.position.x, h.playerState.position.z), y: h.playerState.position.y }
-    })
-    expect(Math.abs(s.at.x - 4110)).toBeLessThan(8)
+    const now = () =>
+      page.evaluate(() => {
+        const h = (window as any).__home
+        const p = h.playerState.position
+        return { ...h.wild.state(), scene: p.x, at: h.wild.toWorld(p.x, p.z), y: p.y, moving: !!h.playerState.moveTo }
+      })
+    await expect
+      .poll(
+        async () => {
+          const s = await now()
+          return !s.moving && Math.abs(s.scene) < 200 && Math.abs(s.at.x - from.goal) < 8 && s.things > 20
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true)
+    const s = await now()
     expect(s.things).toBeGreaterThan(20)
     expect(s.y).toBeGreaterThan(0)
     await page.waitForFunction(() => (window as any).__home.useHome.getState().compass.some((m: any) => m.id === 'wilds-gate'), null, { timeout: 30_000 })
