@@ -203,6 +203,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   `39-panels` finds nothing wrong with it. A ladder is shut until a level in two ways now: the shop's by `level` on
   its row, the treasure map's by its steps in `UNLOCKS`.
 
+### W11. The wilds: two small things of the review of 22.12
+
+- With twelve glades planted far off (`WILDS.spots`), the only way to free one is to walk there: a player who planted
+  a kilometre out may feel stuck. If it is said in play: *Leave it* on the bag's card, a row a glade.
+- Building materials won in the desert are not counted in `farm.got` (the treasure chests' are not either; the
+  village's are): no goal counts them today.
+
 ### W10. A low step throws the body at a very low frame rate; the edit mode over the park
 
 - The walking body's float spring throws it on any sudden step of about 9 cm at a low frame rate (seen at 12 frames a
@@ -347,6 +354,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12: the wilds' rules, save and cards gone over: "full" said of a bag with room for three; a request that took an
+  old one's place not told on the welcome back; the mushroom open in the computer's Market from the start; the village's
+  hint with nobody asking; a glade drawn half grown on a harvest festival's day; and three smaller. `state.wilds.test.ts`.
 - 22.12: buyers and shoppers appeared and vanished on the sidewalk beside whoever stood in the park or by the old gates
   (I15): they come and go by the lane's other end meanwhile, lost in the haze (`endUnseen`, `src/farm/script.ts`).
 - 22.12: a map whose code does not come (no connection, or a page left open while a newer game took its files' place)
