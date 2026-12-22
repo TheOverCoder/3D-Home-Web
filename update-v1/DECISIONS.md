@@ -340,3 +340,9 @@ people ask, in their houses, for something from the farm. The plan and its numbe
   have been a walk-in building each, drawn from the square.
 - **The desert's first minute of a search says nothing;** then warm, warmer, and after three minutes the compass marks
   the cross: nobody leaves without the chest because they could not find it.
+- **What the gates bring** (`SIM_WILDS=on npm run sim`, six seeds, levels 30 to 34; the runs are noisy, so the numbers of
+  a trip count for more than the totals): a farm sells about 170 to 180 coins a minute with the gates or without. The
+  desert is worth about 1,020 coins and goods a trip, about 280 a minute, and rests five hours; a door in the village
+  about 87 coins, a thing and 38 XP, about 160 a minute; two glades of sunflowers about 500 coins, an estimated 130 to
+  170 a minute with the real walk between them. The prices of the bag, the houses and the patience are not tuned by
+  it: the simulated player always found something cheaper to buy first.
