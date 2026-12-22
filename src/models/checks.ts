@@ -34,6 +34,7 @@ import { PARK_STAGES } from '../farm/park'
 import { fruitParts, fruitPlantModel, fruitSpots, putFruit } from './fruit'
 import { bigTreeKind, bigTreeModel, cornerTree, countryTree, gardenTree } from './trees'
 import { CORNER_TREES } from '../data/garden'
+import { WILD_SETS, type WildModel, type WildSet } from './wildsList'
 import { nestSpots, TOOL_LOOKS, TOOL_STYLES, toolModel } from './tools'
 import { COUNTRY_TREES, GARDEN_TREE } from '../data/home'
 import { treeSpots } from '../farm/landGeometry'
@@ -526,6 +527,11 @@ export const MODEL_CHECKS: ModelCheck[] = [
       ]
     },
   },
+  ...(Object.keys(WILD_SETS) as WildSet[]).map((set) => ({
+    id: `wilds-${set}`,
+    name: `The wilds: ${set}`,
+    run: () => (WILD_SETS[set] as WildModel[]).flatMap((m) => (m.air ? checkPieces(m.name, structurePieces(m.make())) : checkPieces(m.name, ...structure(m.make())))),
+  })),
 ]
 
 /** The checks must catch what they are for: a ball with a smaller one a centimetre off its side, the pair two
