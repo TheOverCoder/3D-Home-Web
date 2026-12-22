@@ -1,8 +1,10 @@
 import { callMark } from './callMark'
+import { stillCamel } from './camel'
 import { acacia, datePalm, dune, jar, MUD_KINDS, mudHouse, nomadTent, tuft } from './desert'
+import { camelStatue, clayJarDecor, pottedPalm, tentCanopy } from './desertDecor'
 import { gateVeil, oldGate, plaza } from './gate'
 import type { Structure } from './structures'
-import { cottage, cypress, lavender, lowWall, noticeBoard, olive } from './villageHouse'
+import { cottage, cottageRoom, cypress, lavender, lowWall, noticeBoard, olive } from './villageHouse'
 import { boulder, fallenLog, fern, flatStone, pool, soilPatch, standingStone, wildMushrooms } from './wildwood'
 
 // The still models of the wilds (src/wilds), by the gallery's entry that shows them: the gallery stands each set in a
@@ -15,6 +17,8 @@ export interface WildModel {
   wide: number
   /** it stands in the air by itself (the call mark), so nothing is asked of its foot */
   air?: boolean
+  /** parts that are open sheets by design: a room's walls, whose door and window have frames of their own over them, and its rug */
+  open?: string[]
   /** how many parts it is drawn in, where that is more than two */
   parts?: number
 }
@@ -29,6 +33,8 @@ export const WILD_SETS = {
     { name: 'jar', make: jar, wide: 0.9 },
     { name: 'nomadTent', make: nomadTent, wide: 5.6 },
     ...MUD_KINDS.map((kind) => ({ name: `mudHouse ${kind}`, make: () => mudHouse(kind), wide: 7 })),
+    { name: 'stillCamel', make: () => stillCamel(), wide: 2.4 },
+    { name: 'stillCamel couched', make: () => stillCamel({ coat: 1, loaded: true, couched: true }), wide: 2.4 },
   ],
   gates: [
     { name: 'oldGate desert', make: () => oldGate('desert'), wide: 4.4 },
@@ -58,5 +64,12 @@ export const WILD_SETS = {
     { name: 'noticeBoard', make: noticeBoard, wide: 2 },
     { name: 'lowWall', make: lowWall, wide: 2.4 },
   ],
+  decor: [
+    { name: 'clayJarDecor', make: clayJarDecor, wide: 1.2 },
+    { name: 'pottedPalm', make: pottedPalm, wide: 1.9 },
+    { name: 'tentCanopy', make: tentCanopy, wide: 3.2 },
+    { name: 'camelStatue', make: camelStatue, wide: 1.7 },
+  ],
+  room: [{ name: 'cottageRoom', make: cottageRoom, wide: 6.4, parts: 4, open: ['walls', 'floor'] }],
 } satisfies Record<string, WildModel[]>
 export type WildSet = keyof typeof WILD_SETS

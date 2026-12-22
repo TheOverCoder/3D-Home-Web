@@ -34,6 +34,7 @@ import { PARK_STAGES } from '../farm/park'
 import { fruitParts, fruitPlantModel, fruitSpots, putFruit } from './fruit'
 import { bigTreeKind, bigTreeModel, cornerTree, countryTree, gardenTree } from './trees'
 import { CORNER_TREES } from '../data/garden'
+import { camelParts, putCamel, type CamelPose } from './camel'
 import { WILD_SETS, type WildModel, type WildSet } from './wildsList'
 import { nestSpots, TOOL_LOOKS, TOOL_STYLES, toolModel } from './tools'
 import { COUNTRY_TREES, GARDEN_TREE } from '../data/home'
@@ -527,10 +528,33 @@ export const MODEL_CHECKS: ModelCheck[] = [
       ]
     },
   },
+  {
+    id: 'wilds-camel',
+    name: 'The camel: standing, pacing, getting down, lying, with its load and without',
+    run() {
+      const parts = camelParts(1)
+      const open = openParts(parts)
+      const poses: [string, CamelPose, boolean][] = [
+        ['standing', { gait: 0, stride: 0, head: 0.1, couched: 0, look: 0.5 }, true],
+        ...[0, 0.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6].map((gait): [string, CamelPose, boolean] => [`pacing ${gait}`, { gait, stride: 1, head: -0.05, couched: 0 }, true]),
+        ...[0.25, 0.5, 0.75].map((couched): [string, CamelPose, boolean] => [`getting down ${couched}`, { gait: 0, stride: 0, head: 0, couched }, true]),
+        ['lying', { gait: 0, stride: 0, head: 0, couched: 1, look: -0.4 }, true],
+      ]
+      return poses.flatMap(([pose, p, grounded]) =>
+        [false, true].flatMap((loaded) =>
+          checkPose(`camel, ${pose}${loaded ? ', loaded' : ''}`, parts, (pp) => putCamel(pp, 0, 0, 0, p, { coat: 0, loaded }), { ground: grounded ? 0 : undefined, open }),
+        ),
+      )
+    },
+  },
   ...(Object.keys(WILD_SETS) as WildSet[]).map((set) => ({
     id: `wilds-${set}`,
     name: `The wilds: ${set}`,
-    run: () => (WILD_SETS[set] as WildModel[]).flatMap((m) => (m.air ? checkPieces(m.name, structurePieces(m.make())) : checkPieces(m.name, ...structure(m.make())))),
+    run: () =>
+      (WILD_SETS[set] as WildModel[]).flatMap((m) => {
+        const [pieces, o] = structure(m.make())
+        return checkPieces(m.name, pieces, { ground: m.air ? undefined : o.ground, open: [...o.open, ...(m.open ?? [])] })
+      }),
   })),
 ]
 

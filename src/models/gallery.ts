@@ -40,6 +40,7 @@ import { SCARECROW_KINDS, scarecrowModel } from './scarecrows'
 import { birchTree, oakTree, pineTree, poplarTree, type TreePart } from './trees'
 import type { Structure } from './structures'
 import { poolWater } from './wildwood'
+import { camelParts, putCamel } from './camel'
 import { WILD_SETS, type WildModel, type WildSet } from './wildsList'
 import { nestSpots, TOOL_LOOKS, TOOL_STYLES, toolModel } from './tools'
 
@@ -86,7 +87,7 @@ function wildRow(set: WildSet): GalleryModel {
     if (m.name === 'pool') p.group.add(new Mesh(poolWater(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })))
     return p
   })
-  const height = set === 'nature' ? 2.2 : 5.6
+  const height = set === 'nature' ? 2.2 : set === 'room' || set === 'decor' ? 2.7 : 5.6
   return { object, width, height, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0), update() {} }
 }
 
@@ -835,5 +836,39 @@ export const GALLERY: GalleryEntry[] = [
     label: 'Village',
     name: 'The village: an olive, a cypress, lavender, three cottages (the middle one shut up), the notice board and a dry-stone wall',
     make: () => wildRow('village'),
+  },
+  {
+    id: 'wilds-decor',
+    label: 'Desert decoration',
+    name: "The desert's decorations: three painted jars, a palm in a pot, a striped shade with cushions, a camel in sandstone",
+    make: () => wildRow('decor'),
+  },
+  {
+    id: 'wilds-room',
+    label: 'Cottage inside',
+    name: 'The inside of a village cottage: its walls take the plaster of the cottage, somebody sits on the chair behind the table',
+    make: () => wildRow('room'),
+  },
+  {
+    id: 'wilds-camel',
+    label: 'Camels',
+    name: "The wilds' camels: standing, pacing under its load, lying down with its load, getting down (three coats)",
+    make() {
+      const parts = camelParts(4)
+      return {
+        object: parts.group,
+        width: 9.6,
+        height: 2.5,
+        triangles: () => parts.triangles(),
+        update(t) {
+          parts.begin()
+          putCamel(parts, -3.6, 0, 0.7, { gait: 0, stride: 0, head: 0, couched: 0, look: Math.sin(t * 0.6) * 0.5 }, { coat: 0 })
+          putCamel(parts, -1.2, 0, 0.7, { gait: t * 4, stride: 1, head: Math.sin(t * 8) * 0.05, couched: 0 }, { coat: 1, loaded: true })
+          putCamel(parts, 1.2, 0, 0.7, { gait: 0, stride: 0, head: Math.sin(t * 1.5) * 0.03, couched: 1 }, { coat: 2, loaded: true })
+          putCamel(parts, 3.6, 0, 0.7, { gait: 0, stride: 0, head: 0, couched: 0.5 - 0.5 * Math.cos(t * 0.8) }, { coat: 0 })
+          parts.end()
+        },
+      }
+    },
   },
 ]
