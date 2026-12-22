@@ -92,6 +92,8 @@ describe('which specs a change reaches (tests/e2e/areas.json)', () => {
     expect(reach('src/models/checks.ts')).toContain('12-models.spec.ts')
     // (08.12: the reading checks gained four, and the computer's screens, read by the same checks, were not run)
     expect(reach('tests/e2e/readable.ts')).toContain('41-computer.spec.ts')
+    // (22.12: the street grew over the place a test threw the body to as out of the world)
+    expect(reach('src/data/stroll.ts')).toContain('04-physics.spec.ts')
   })
 
   it("CI's plan: no browser test for the lab, the documents or a unit test; the whole core for what reaches everything or is in no area", () => {

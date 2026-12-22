@@ -173,7 +173,7 @@
     },
     {
       "name": "the street and the brook's park",
-      "specs": ["48-stroll", "05-budget-and-fallback", "16-view", "27-far-copies", "24-day"],
+      "specs": ["04-physics", "48-stroll", "05-budget-and-fallback", "16-view", "27-far-copies", "24-day"],
       "paths": ["src/data/stroll.ts", "src/farm/{Stroll.tsx,strollers.ts,strollPeople.ts,strollReach.ts}"]
     },
     {

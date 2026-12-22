@@ -358,6 +358,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12, the night of 21.12 red: `04-physics` threw the body to x −60 as out of the farm's world, and the brook's park
+  now reaches near enough for that to count as its ground, so nothing brought the body back. The test's, not the
+  game's: it throws past everything there is, and the street's row of the map runs `04-physics`.
 - 22.12, from the phone check's second reading: the Shadows switch showed its change before its shaders were made
   (1.1 s held on a flagship phone); now they are made first, a program at a time, and the change shows when they are
   ready (`warmAllNow`, `src/scene/Warmup.tsx`; `08f8054`). A crowd that has not moved is no longer placed again each

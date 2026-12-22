@@ -166,9 +166,10 @@ test.describe('physics & geometry guards', () => {
     const { page } = game
     const body = () => page.evaluate(() => ({ ...(window as any).__home.ecctrl().body.translation() }))
     // each time from the far end of the yard, so being back where a new farm starts can only come from the safety net
+    // (far off: past the street and the brook's park, where nothing of the farm's map stands)
     for (const [x, y, z] of [
       [0, -12, 0],
-      [-60, 8, -10],
+      [-160, 8, -10],
     ]) {
       await game.teleport(8, 1.4, 11.5)
       await page.waitForFunction(() => Math.hypot((window as any).__home.playerState.position.x - 8, (window as any).__home.playerState.position.z - 11.5) < 0.5, null, {
