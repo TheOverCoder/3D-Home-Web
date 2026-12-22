@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { CONTRACTOR, CROPS, ITEMS, ORDERS, PRODUCE, SELLABLE, SHOP, XP_FOR, arrivalEvery, buyerMean, produceById, type ProduceId } from '../data'
 import { dateKey, priceFactor } from '../events'
 import { freshLedger, noteSale } from '../ledger'
+import { WILDS } from '../wildsNumbers'
 import { buyChance, freshMarket, shopperEvery, unitPrice } from '../market'
 import { machineLevel } from '../machineView'
 import { priceBoosts, priceEvents, priceOf } from '../prices'
@@ -86,6 +87,8 @@ describe("a new farm's market, with the events off", () => {
     expect(['tomato', 'cloth', 'apple'].map((id) => good(w, id as ProduceId).known)).toEqual([true, true, true])
     expect(['pumpkin', 'carrot_cake', 'flour', 'apple', 'egg', 'cloth', 'brick'].map((id) => good(v, id as ProduceId).locked)).toEqual([10, 5, 2, 11, null, null, null])
     expect(goodOpensAt('sugar')).toBe(4)
+    // (picked behind the old gates and nowhere else: a new farm is not told it can have one)
+    expect(good(v, 'mushroom').locked).toBe(WILDS.opens)
     expect(marketView(farmOf(), { ...OFF, allOpen: true }).goods.every((g) => g.locked === null)).toBe(true)
   })
 })
