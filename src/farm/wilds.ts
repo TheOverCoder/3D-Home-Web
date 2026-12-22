@@ -88,6 +88,10 @@ type Levels = Pick<Record<LadderId, number>, 'bag' | 'bag-big' | 'village' | 'pa
 export const bagHolds = (l: Levels) => WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
 /** How many goods are in a bag. */
 export const bagCount = (bag: Wilds['bag']) => Object.values(bag).reduce((n, k) => n + (k ?? 0), 0)
+/** Why a thing does not go into the bag, which has `room` for that many more (a thing goes in whole or stays). */
+export const noRoomWords = (room: number) => (room > 0 ? `Your bag has room for only ${room}. This stays right here.` : 'Your bag is full. This stays right here.')
+/** How many of a glade's places these coins sow with a crop (seeds that cost nothing, by the prices page: all). */
+export const placesSown = (coins: number, seedCost: number) => (seedCost > 0 ? Math.min(WILDS.places, Math.floor(coins / seedCost)) : WILDS.places)
 /** How long a crop takes in a glade: as long as in a bed, never under two hours. */
 export const wildSeconds = (crop: CropId) => Math.max(WILDS.growLeast, cropById(crop).growSeconds)
 /** How many of the village's houses are open: the first, and those bought. */
@@ -222,6 +226,19 @@ function savedCell(raw: unknown): CellId | null {
   return c && Math.abs(c.x) <= WILDS.far && Math.abs(c.z) <= WILDS.far ? (raw as CellId) : null
 }
 
+/** Whether a cell has a small thing to pick, kept once asked: the world's answer costs a good half a millisecond a cell
+ *  (what stands round it is worked out), a farm remembers up to 64 picked, and the list of saved farms reads every farm
+ *  again each time it is drawn. */
+const forageKnown = new Map<CellId, boolean>()
+function hasForage(at: CellId): boolean {
+  let has = forageKnown.get(at)
+  if (has === undefined) {
+    if (forageKnown.size >= 1000) forageKnown.clear()
+    forageKnown.set(at, (has = !!forageAt(at)))
+  }
+  return has
+}
+
 function savedAsk(raw: unknown): Ask | null {
   if (!isObject(raw)) return null
   const lines: Ask['lines'] = []
@@ -269,7 +286,7 @@ export function sanitizeWilds(raw: unknown, ladders: Levels): Wilds {
     if (!isObject(p)) continue
     const at = savedCell(p.at)
     const wait = seconds(p.left, WILDS.regrow)
-    if (at !== null && wait > 0 && forageAt(at) && !out.picked.some((x) => x.at === at)) out.picked.push({ at, left: wait })
+    if (at !== null && wait > 0 && hasForage(at) && !out.picked.some((x) => x.at === at)) out.picked.push({ at, left: wait })
   }
   const houses = list(raw.houses)
   out.houses = emptyHouses().map((none, k): House => {

@@ -50,6 +50,8 @@ describe('the price book', () => {
       ...STAGES.flatMap((_, k) => [`making:raise:${k + 1}`, `making:wanted:${k + 1}`]),
     ]
     for (const key of want) expect(k.has(key), key).toBe(true)
+    // (and no two of a group by one name: whoever sets them would not know which is which)
+    expect(new Set(all.map((r) => `${r.group}/${r.name}`)).size).toBe(all.length)
     expect(all.length).toBe(want.length)
     // every row names its price, and starts at what the table has
     for (const r of all) {

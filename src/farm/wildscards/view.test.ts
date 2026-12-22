@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gladeAt, gladesNear } from '../../wilds/places'
 import { WORLD_IDS } from '../../wilds/worlds'
 import { cropById } from '../data'
+import { resetPrices, setPrice } from '../priceBook'
 import { freshWilds, WILDS, type Run } from '../wilds'
 import { bagChip, bagView, endWords, farWords, favourXp, fitsWords, gateChips, GATES, hintOf, leaveWords, restWords, runWords, spotChoices, spotFull, startWords } from './view'
 
@@ -56,6 +57,10 @@ describe('a glade to plant', () => {
     // (no coins for one place: it says what a whole glade costs, and cannot be planted)
     expect(spotChoices((id) => id === 'corn', 0)[0]).toMatchObject({ places: 0, price: 4 * corn.seedCost })
     expect(spotChoices(() => false, 1e6)).toEqual([])
+    // (seeds that cost nothing, by the prices page, go in with no coins at all)
+    setPrice('seeds:corn', 0)
+    expect(spotChoices((id) => id === 'corn', 0)[0]).toMatchObject({ places: 4, price: 0 })
+    resetPrices()
   })
 
   it('says whether it goes home in one bag, and when twelve are growing already', () => {
@@ -74,6 +79,8 @@ describe('the gates and the village', () => {
     expect(say('village')).toEqual(['All calm', '2 open houses'])
     expect(say('village', { ...calm, asks: 2, canGive: 1 })).toEqual(['2 asking ✓', '2 open houses'])
     for (const id of WORLD_IDS) expect(GATES[id].title && GATES[id].line).toBeTruthy()
+    // (its chip says how long the caravan rests: the line under it promises nothing it has not)
+    expect(GATES.desert.line).not.toContain('always')
   })
 
   it('a request is worth its coins as a sale and a kindness more', () => {
@@ -103,7 +110,10 @@ describe('the desert', () => {
 describe('the first word of a world', () => {
   it('says where to begin until you have', () => {
     const w = freshWilds()
+    w.houses[0] = { ask: { lines: [{ good: 'corn', want: 2 }], coins: 100, thing: { coins: 1 } }, left: 60 }
     expect(WORLD_IDS.map((id) => hintOf(id, w))).toEqual(['Talk to the caravan leader', 'Look for soil in the clearings', 'Knock where you see a !'])
+    // (nobody asks now: there is no "!" to be sent to)
+    expect(hintOf('village', freshWilds())).toBeNull()
     w.done.planted = 1
     w.done.helped = 1
     w.desert.run = train([])

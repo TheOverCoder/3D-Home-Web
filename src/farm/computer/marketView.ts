@@ -28,6 +28,7 @@ import { machineLevel } from '../machineView'
 import { makerOf, priceAt } from '../prices'
 import type { FarmData } from '../state'
 import { unlockLevel, recipeUnlock, type UnlockId } from '../unlocks'
+import { WILDS } from '../wildsNumbers'
 import { levelOf } from '../xp'
 import { STILL_PCT } from './words'
 
@@ -177,11 +178,13 @@ export function pricesNow(f: MarketFarm, now: MarketNow): Record<ProduceId, numb
 const plantOf = (good: ProduceId): FruitKind | undefined => FRUIT_KINDS.find((k) => FRUIT[k].fruit === good)
 
 /** The level a good can first be had at: a crop's seeds, the first recipe that makes it, the tree or bush it grows on;
- *  what a new farm's tree and animals give, and the materials, from the start. */
+ *  what is picked in the wild country, the old gates; what a new farm's tree and animals give, and the materials, from the
+ *  start. */
 export function goodOpensAt(good: ProduceId): number {
   if (CROPS.some((c) => c.id === good)) return unlockLevel(`crop:${good}` as UnlockId)
   const made = MACHINE_IDS.flatMap((m) => MACHINES[m].recipes.filter((r) => r.makes === good).map((r) => unlockLevel(recipeUnlock(m, r.id))))
   if (made.length) return Math.min(...made)
+  if (good === 'mushroom') return WILDS.opens
   const plant = plantOf(good)
   return plant ? unlockLevel(`decor:${plant}` as UnlockId) : 1
 }

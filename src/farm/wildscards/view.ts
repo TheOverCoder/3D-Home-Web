@@ -2,7 +2,7 @@ import { span } from '../../lib/time'
 import { gladeAt, type CellId } from '../../wilds/places'
 import type { WorldId } from '../../wilds/worlds'
 import { CROPS, PRODUCE, XP_FOR, type CropDef, type CropId, type LadderId, type ProduceId } from '../data'
-import { bagCount, bagHolds, housesOpen, isRipe, nextRun, runSize, runWhole, WILDS, wildSeconds, type Ask, type Run, type RunKind, type Wilds, type WildsStatus } from '../wilds'
+import { bagCount, bagHolds, housesOpen, isRipe, nextRun, placesSown, runSize, runWhole, WILDS, wildSeconds, type Ask, type Run, type RunKind, type Wilds, type WildsStatus } from '../wilds'
 import { xpForSale } from '../xp'
 
 // What the wilds' cards and their chip at the top say (./Cards.tsx, ./WildsHud.tsx draw them), worked out from the farm
@@ -69,7 +69,7 @@ export interface SpotChoice {
 /** What a glade can be planted with: the crops the farm has open, each for as many of its places as the coins sow. */
 export const spotChoices = (open: (id: CropId) => boolean, coins: number, speed = 1): SpotChoice[] =>
   CROPS.filter((c) => open(c.id)).map((crop) => {
-    const places = Math.min(WILDS.places, Math.floor(coins / crop.seedCost))
+    const places = placesSown(coins, crop.seedCost)
     const sown = places || WILDS.places
     return { crop, seconds: wildSeconds(crop.id) / speed, places, price: crop.seedCost * sown, brings: crop.yield * sown }
   })
@@ -89,7 +89,7 @@ export const favourXp = (ask: Ask) => XP_FOR.favour + xpForSale(ask.coins)
 
 /** What each gate's card says of the world behind it. */
 export const GATES: Record<WorldId, { title: string; line: string }> = {
-  desert: { title: 'The desert', line: 'A caravan rests by the oasis, and it always has a challenge.' },
+  desert: { title: 'The desert', line: 'A caravan rests by the oasis. Every few hours it has a challenge.' },
   nature: { title: 'The wild country', line: 'Plant the clearings, pick what grows, and carry it home.' },
   village: { title: 'The village', line: 'Neighbours who would love what your farm makes.' },
 }
@@ -142,6 +142,7 @@ export const bagChip = (where: WorldId | 'farm' | null, held: number) => where =
 /** What to do in a world you have done nothing in yet, or null. */
 export function hintOf(world: WorldId, w: Wilds): string | null {
   if (world === 'nature') return w.done.planted || w.spots.length ? null : 'Look for soil in the clearings'
-  if (world === 'village') return w.done.helped ? null : 'Knock where you see a !'
+  // (only while someone asks: with no "!" over any door there is nowhere to knock)
+  if (world === 'village') return w.done.helped || !w.houses.some((h) => h.ask) ? null : 'Knock where you see a !'
   return w.desert.last || w.desert.run || w.desert.wait > 0 ? null : 'Talk to the caravan leader'
 }
