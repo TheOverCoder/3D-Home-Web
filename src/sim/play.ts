@@ -11,9 +11,9 @@
 
 import { LADDERS, LADDER_IDS, LEVELS, TOOL_KINDS, fullHerd, toolLadder, type LadderId, type ToolKind } from '../farm/data'
 import { TIERS, type Tier } from '../lib/tier'
-import { animals, farm, quietNeighbours, quietSteps, resetFarm, resetRewardCounts, rewardCounts, setDailyClock, setEventClock, setRandom, tick, unlockAll } from '../farm/state'
+import { animals, farm, quietNeighbours, quietSteps, quietWilds, resetFarm, resetRewardCounts, rewardCounts, setDailyClock, setEventClock, setRandom, tick, unlockAll } from '../farm/state'
 import { levelOf } from '../farm/xp'
-import { nextMove, onTheWay, planJam, planShop, sellTools, type Spot } from './policy'
+import { nextMove, onTheWay, planJam, planShop, planWilds, sellTools, type Spot } from './policy'
 
 /** The farm's clock moves on in steps this long (a buyer walks at most a quarter of a second a step). */
 export const STEP = 0.25
@@ -51,8 +51,8 @@ export interface SimRun {
   longest: { seconds: number; minute: number }
   /** what was bought (a bigger silo or barn too), the minute, and the farm's level then */
   bought: { minute: number; what: string; level: number }[]
-  /** how many moves of each kind were made, and the XP they gave */
-  moves: Record<string, { n: number; xp: number }>
+  /** how many moves of each kind were made, and the XP and the coins they gave (or took) */
+  moves: Record<string, { n: number; xp: number; coins: number }>
   /** played with the farm shop's tools and remotes for sale (as in play) */
   tools: boolean
   /** the minute each herd was full (every animal the shop sells) and each of its tool's steps was bought */
@@ -85,7 +85,18 @@ export function seeded(seed: number): () => number {
  * farm before its locks: to compare); with `tools: false`, the farm shop sells no tools and no remotes (the farm
  * before them: to compare).
  */
-export function simulate(opts: { minutes: number; seed?: number; until?: number; most?: number; every?: number; open?: boolean; tools?: boolean; jam?: boolean; shop?: boolean }): SimRun {
+export function simulate(opts: {
+  minutes: number
+  seed?: number
+  until?: number
+  most?: number
+  every?: number
+  open?: boolean
+  tools?: boolean
+  jam?: boolean
+  shop?: boolean
+  wilds?: boolean
+}): SimRun {
   const seed = opts.seed ?? 1
   const every = opts.every ?? 10
   const end = Math.max(opts.minutes, opts.most ?? 0) * 60
@@ -102,6 +113,9 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
   sellTools(opts.tools ?? true)
   planJam(opts.jam ?? false)
   planShop(opts.shop ?? false)
+  // (with the wilds: the village asks by itself, as in the game)
+  planWilds(opts.wilds ?? false)
+  quietWilds(!opts.wilds)
   try {
     resetFarm()
     resetRewardCounts()
@@ -177,10 +191,12 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
       }
       waited(move.what)
       const xp = farm.xp.points
+      const coins = farm.coins
       move.run()
-      const m = (run.moves[move.rule] ??= { n: 0, xp: 0 })
+      const m = (run.moves[move.rule] ??= { n: 0, xp: 0, coins: 0 })
       m.n++
       m.xp += farm.xp.points - xp
+      m.coins += farm.coins - coins
       if (move.rule === 'buy' || move.rule === 'buy machine' || move.rule === 'storage') run.bought.push({ minute: t / 60, what: move.what, level: levelOf(xp) })
       reached()
       // it is done as it is chosen, and then the time it took passes: the way there from the last move, the press (an
@@ -204,6 +220,8 @@ export function simulate(opts: { minutes: number; seed?: number; until?: number;
     sellTools(true)
     planJam(false)
     planShop(false)
+    planWilds(false)
+    quietWilds(true)
   }
 }
 

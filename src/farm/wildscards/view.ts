@@ -75,7 +75,7 @@ export const spotChoices = (open: (id: CropId) => boolean, coins: number, speed 
   })
 
 /** Whether what a planting brings goes home in one bag. */
-export const fitsWords = (brings: number, holds: number) => (brings <= holds ? `Fits your bag: ${brings} of ${holds}` : `Brings ${brings}, more than one bag of ${holds}`)
+export const fitsWords = (brings: number, holds: number) => (brings <= holds ? `Fits your bag: ${brings} of ${holds}` : `Brings ${brings}, your bag holds ${holds}`)
 
 /** Why a glade cannot be planted now, or null. */
 export const spotFull = (spots: number) => (spots >= WILDS.spots ? 'Twelve spots are growing. Gather one to plant here.' : null)

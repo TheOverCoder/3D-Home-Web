@@ -60,7 +60,7 @@ describe('a glade to plant', () => {
 
   it('says whether it goes home in one bag, and when twelve are growing already', () => {
     expect(fitsWords(8, 20)).toBe('Fits your bag: 8 of 20')
-    expect(fitsWords(24, 20)).toBe('Brings 24, more than one bag of 20')
+    expect(fitsWords(24, 20)).toBe('Brings 24, your bag holds 20')
     expect([spotFull(WILDS.spots - 1), spotFull(WILDS.spots)]).toEqual([null, 'Twelve spots are growing. Gather one to plant here.'])
   })
 })

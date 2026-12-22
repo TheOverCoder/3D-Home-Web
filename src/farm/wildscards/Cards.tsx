@@ -5,8 +5,10 @@ import { playerState } from '../../lib/playerState'
 import { span } from '../../lib/time'
 import { useHome } from '../../store'
 import { art } from '../../ui/art'
+import { coinSum } from '../../ui/coinSum'
 import { Clock, MapPin } from '../../ui/glyphs'
 import { GoodPic } from '../../ui/GoodPic'
+import { PanelSheet } from '../../ui/PanelSheet'
 import { Portrait } from '../../ui/Portrait'
 import { Coins, Purse, Shell } from '../../ui/Sheet'
 import { enterWilds, leaveWilds } from '../../wilds/enter'
@@ -38,6 +40,7 @@ export function BagCard() {
   const v = bagView(farm.wilds, farm.ladders, here ? toWorld(playerState.position.x, playerState.position.z) : null, eventSpeed('crops'))
   const next = bagLadder(farm.ladders)
   const more = !ladderMaxed(next)
+  const price = ladderPrice(next, ladderLevel(next))
   return (
     <Shell
       title="Your bag"
@@ -50,10 +53,12 @@ export function BagCard() {
           <Purse />
         </>
       }
-      foot={{
-        cancel: { label: 'Close', onPress: close },
-        action: more ? { label: 'Bigger bag', price: ladderPrice(next, ladderLevel(next)), onPress: () => openPanel({ kind: 'ladder', id: next, from: { kind: 'bag' } }) } : undefined,
-      }}
+      // (alone at its foot: with Close beside it a price of five figures ran past the button)
+      foot={
+        more
+          ? { action: { label: 'Bigger bag', name: `A bigger bag for ${coinSum(price)} coins`, price, onPress: () => openPanel({ kind: 'ladder', id: next, from: { kind: 'bag' } }) } }
+          : { cancel: { label: 'Close', onPress: close } }
+      }
       onClose={close}
     >
       {v.goods.length ? (
@@ -109,11 +114,20 @@ export function WildSpotCard({ at }: { at: CellId }) {
         <p className="farm-line">{full}</p>
       </Shell>
     )
+  const holds = bagHolds(farm.ladders)
   return (
-    <Shell
+    // (a sheet of its own, not a card: its Plant stays in sight under a dozen crops)
+    <PanelSheet
+      label="A good spot for planting"
       title="A good spot for planting"
-      art={art('seedling')}
-      sub={<Purse />}
+      pic={art('seedling')}
+      size="card"
+      sub={
+        <>
+          <Purse />
+          <span className={`tag${on.brings <= holds ? ' ok' : ' short'}`}>{fitsWords(on.brings, holds)}</span>
+        </>
+      }
       foot={{ cancel: { label: 'Cancel', onPress: close }, action: { label: 'Plant', price: on.price, disabled: on.places === 0, onPress: plant } }}
       onClose={close}
     >
@@ -142,8 +156,7 @@ export function WildSpotCard({ at }: { at: CellId }) {
           </button>
         ))}
       </div>
-      <p className="farm-line wc-fits">{fitsWords(on.brings, bagHolds(farm.ladders))}</p>
-    </Shell>
+    </PanelSheet>
   )
 }
 
