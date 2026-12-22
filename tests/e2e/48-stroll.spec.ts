@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { BROOK_AREA, GATES_AREA } from '../../src/data/lot'
+import { BROOK_AREA, GATES_AREA, STREET_AREA } from '../../src/data/lot'
 import {
   BRIDGE,
   FALL,

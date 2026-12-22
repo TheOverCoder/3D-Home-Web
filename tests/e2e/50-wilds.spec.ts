@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { test, expect, bootApp, press, watchErrors, yawTo, BASE } from './helpers'
+import { test, expect, press, yawTo } from './helpers'
 import { GATE_SPOTS } from '../../src/data/gates'
 import { COTTAGES, ROOM } from '../../src/wilds/village'
 import { WORLDS, WORLD_IDS, type WorldId } from '../../src/wilds/worlds'

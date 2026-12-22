@@ -77,6 +77,7 @@ export type Panel =
   | { kind: 'machine-buy'; id: MachineId } // buying a machine for the farm (the edit mode's shop, its Machines tab): what it is and its price, Cancel or Buy
   | { kind: 'garage' } // the garage at the tractor's yard: the tractor you drive, made faster and stronger (src/farm/drive/GaragePanel.tsx)
   | { kind: 'drive'; what: 'race' | 'delivery' } // the card before a drive on the track: the race's medals, or the special order aboard; Leave or Start (src/farm/drive)
+  | { kind: 'sketch' } // the desert's old map, a cross on it (src/wilds/Sketch.tsx)
   | { kind: 'drive-result'; result: DriveResult } // how a drive ended: the race's time and medal, the delivery paid, or its load lost
 
 /** Every kind of panel, as one that opens on a farm with plenty of everything (tests/e2e/39-panels opens each, upright
@@ -124,6 +125,7 @@ export const PANEL_KINDS: { readonly [K in Panel['kind']]: Extract<Panel, { kind
   'machine-buy': { kind: 'machine-buy', id: 'oven' },
   garage: { kind: 'garage' },
   drive: { kind: 'drive', what: 'race' },
+  sketch: { kind: 'sketch' },
   'drive-result': { kind: 'drive-result', result: { what: 'failed', knocks: 3, back: 6 } },
 }
 

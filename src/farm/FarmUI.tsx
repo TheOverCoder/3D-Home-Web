@@ -43,6 +43,7 @@ import { CardWatcher } from '../ui/useGameFree'
 import { GAME_WAYS } from './goods/ways'
 import { ComputerPanel } from './computer/ComputerPanel'
 import { LetterPanel } from './people/LetterPanel'
+import { SketchCard } from '../wilds/Sketch'
 import { NeighboursPanel } from './people/NeighboursPanel'
 
 // The farm's interface: the dashboard at the top, the edit modes' cards, and a slot for each panel — each panel a file of
@@ -113,6 +114,7 @@ export function FarmUI() {
         {panel?.kind === 'garage' && <GaragePanel />}
         {panel?.kind === 'drive' && <DriveCard what={panel.what} />}
         {panel?.kind === 'drive-result' && <DriveResultCard key={`result-${opening(panel)}`} result={panel.result} />}
+        {panel?.kind === 'sketch' && <SketchCard />}
         {panel?.kind === 'estate' && <EstatePanel />}
         {panel?.kind === 'house-buy' && <HouseBuyPanel />}
         {panel?.kind === 'ladder' && <LadderCard id={panel.id} />}

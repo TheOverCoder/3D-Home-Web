@@ -6,6 +6,7 @@ import { Shell } from '../ui/Sheet'
 import { sitesNear } from './generate'
 import { wilds } from './here'
 import { desertSites } from './places'
+import './Sketch.css'
 
 // The caravan's old map: the camp in its middle, north up, the places of the desert round it as an old hand would
 // draw them, and a red cross. Drawn from the world itself, so what it shows is where it is; it says no distance.

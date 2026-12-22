@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CROPS, produceById, type CropId } from '../farm/data'
+import { cropById, produceById, type CropId } from '../farm/data'
 import { bagRoom, farm, harvestWild, pickWild, sawLandmark, useFarm, wildSpotNow } from '../farm/state'
 import { wildSeconds } from '../farm/wilds'
 import { useInteractable } from '../lib/interaction'
@@ -93,7 +93,7 @@ function Glade({ at }: { at: Site }) {
   const openPanel = useHome((s) => s.openPanel)
   const { x, z } = toScene(at.x, at.z)
   const now = () => wildSpotNow(at.id)
-  const full = () => now().stage === 'ripe' && bagRoom() < CROPS[now().crop!].yield
+  const full = () => now().stage === 'ripe' && bagRoom() < cropById(now().crop!).yield
   useInteractable({
     id: `glade-${at.id}`,
     position: [x, 0.2, z],
@@ -104,17 +104,17 @@ function Glade({ at }: { at: Site }) {
       if (n.stage === 'empty') return 'Plant here'
       if (full()) return 'Your bag is full. This stays right here.'
       const good = produceById(n.crop!)!
-      return n.stage === 'ripe' ? `Gather ${n.n * CROPS[n.crop!].yield} ${good.plural} into your bag` : `${good.plural} growing`
+      return n.stage === 'ripe' ? `Gather ${n.n * cropById(n.crop!).yield} ${good.plural} into your bag` : `${good.plural} growing`
     },
     icon: () => {
       const n = now()
       if (n.stage === 'empty') return { verb: 'plant', word: 'Plant', art: 'seedling' }
       if (n.stage === 'growing' || full()) return { verb: 'wait', item: n.crop, ...(n.stage === 'growing' ? { seconds: n.seconds } : {}) }
-      return { verb: 'pick', word: 'Gather', item: n.crop, count: n.n * CROPS[n.crop!].yield }
+      return { verb: 'pick', word: 'Gather', item: n.crop, count: n.n * cropById(n.crop!).yield }
     },
     ready: () => {
       const n = now()
-      return n.stage === 'ripe' && !full() ? { item: n.crop!, count: n.n * CROPS[n.crop!].yield } : null
+      return n.stage === 'ripe' && !full() ? { item: n.crop!, count: n.n * cropById(n.crop!).yield } : null
     },
     run: () => {
       if (now().stage === 'empty') openPanel({ kind: 'wild-spot', at: at.id })
@@ -151,7 +151,7 @@ function FarGlade({ id }: { id: CellId }) {
     enabled: () => !!site,
     ready: () => {
       const n = wildSpotNow(id)
-      return n.stage === 'ripe' ? { item: n.crop!, count: n.n * CROPS[n.crop!].yield } : null
+      return n.stage === 'ripe' ? { item: n.crop!, count: n.n * cropById(n.crop!).yield } : null
     },
     run: () => {},
   })
