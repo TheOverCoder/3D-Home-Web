@@ -4,6 +4,7 @@ import { NEIGHBOUR_IDS } from '../data/people'
 import { BOUGHT_MACHINES, CROPS, LADDERS, LEVELS, MACHINES, MACHINE_IDS, PRODUCERS, PRODUCER_IDS, START_COINS, UPGRADES, fullHerd, type ProduceId } from './data'
 import { movesInAt } from './people/chapters'
 import { SHOP } from './decor'
+import { WORLD_IDS } from '../wilds/worlds'
 import { PARCELS, PARCEL_IDS } from './layout'
 import { DRIVE_OPENS } from './special'
 import { CHEST_COUNTS, DRIVE_IDS, UNLOCKS, UNLOCK_IDS, herdSteps, herdUnlock, lockedAt, machineOpensAt, openedBetween, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from './unlocks'
@@ -25,6 +26,7 @@ const EVERY: string[] = [
   ...PAINT_IDS.map((id) => `paint:${id}`),
   ...DRIVE_IDS.map((id) => `drive:${id}`),
   ...CHEST_COUNTS.map((n) => `chests:${n}`),
+  ...WORLD_IDS.map((id) => `gate:${id}`),
 ]
 
 /** The level a good can first be had at: a crop's seeds, what a machine makes (its first recipe that makes it), what a

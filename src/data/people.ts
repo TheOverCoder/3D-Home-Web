@@ -1,9 +1,9 @@
 // The game's people, one row each (update-v1/CONTRACTS.md §1.13): who they are, how they look (a roll of the people
 // engine on dice of their own, so they look the same every time), how they sound, their picture, the hours they keep.
 // The five who are always the same — the farmer, the market's manager, the contractor, the estate agent, the
-// tractor's driver — and the five neighbours, each a row; the car dealer's seller (11) and the shop assistant you
-// hire come as more. Ids are by
-// role, so a name can change. Everything that draws or voices one of them reads it here: the market's and the
+// tractor's driver — and the five neighbours, each a row; the car dealer's seller (11), the shop assistant you hire and
+// the six of the village behind the old gate (update-v1/WILDS-PLAN.md) come as more. Ids are by
+// role, so a name can change (the villagers' are their names: a house is one person's). Everything that draws or voices one of them reads it here: the market's and the
 // contractor's dresses (src/farm/state/market.ts, contractor.ts), the films' cast (src/film/cast.ts), the speech voices
 // (src/talk/speech.ts), the tractor's driver (src/models/tractor.ts) and the portraits (src/ui/Portrait.tsx).
 // people.test.ts holds the five of before to the looks and voices they always had.
@@ -17,7 +17,7 @@ import type { Talker } from '../talk/speech'
 export interface PersonDef {
   /** what the game calls them */
   name: string
-  role: 'farmer' | 'staff' | 'neighbour' | 'seller'
+  role: 'farmer' | 'staff' | 'neighbour' | 'seller' | 'villager'
   /** a roll of the people engine on dice of their own over a few fixed traits (`steadyLook`), or a whole look; none:
    *  no body in the world (the farmer, who is his faces) */
   look?: { seed: number; over: Partial<PersonLook> } | { whole: PersonLook }
@@ -149,6 +149,76 @@ export const PEOPLE = {
     birthday: { month: 7, date: 7 },
     trait: 'loves every animal; asks why',
   },
+
+  /** the caravan's leader in the desert (src/farm/wilds.ts, its challenges): a wide straw hat against the sun, a sand-blue
+   *  robe's colour, a weathered face; deep and slow, a storyteller */
+  caravan: {
+    name: 'The caravan leader',
+    role: 'staff',
+    look: { seed: 1289, over: { sex: 'm', shirt: '#3d6f8f', trousers: '#d8c6a0', skin: '#9a6646', hair: '#5a5650', hairStyle: 0, hat: 'straw', hatBand: '#b8493a', height: 1.04, basket: false } },
+    voice: { pitch: 94, speed: 3.9, size: 1.1, bright: 0.42, rasp: 0.2, swing: 0.6 },
+    pic: 'people/caravan',
+  },
+
+  // The village behind the old gate (src/farm/wilds.ts), one a house, in the houses' order: they ask at their doors and
+  // never come to the farm's gate, so none has a birthday or a friendship to keep.
+  /** the potter: clay on his apron, grey at the temples; low and easy */
+  yosef: {
+    name: 'Yosef',
+    role: 'villager',
+    look: { seed: 8117, over: { sex: 'm', shirt: '#b5653a', trousers: '#4a4038', skin: '#c68863', hair: '#77716a', hairStyle: 0, hat: false, height: 1.02, shoulders: 1.08 } },
+    voice: { pitch: 100, speed: 4, size: 1.08, bright: 0.4, rasp: 0.14, swing: 0.5 },
+    pic: 'people/yosef',
+    trait: 'his hands are always in clay',
+  },
+  /** the cook: round and rosy, her hair up under a white cap; warm and quick */
+  esther: {
+    name: 'Esther',
+    role: 'villager',
+    look: {
+      seed: 4409,
+      over: { sex: 'f', shirt: '#e2a93b', trousers: '#5a4636', skin: '#e0ac87', hair: '#3b2a1e', hairStyle: 3, hat: 'beanie', hatBand: '#f6f0e4', height: 0.96, shoulders: 1.02, hips: 1.08 },
+    },
+    voice: { pitch: 198, speed: 4.5, size: 0.92, bright: 0.58, rasp: 0.08, swing: 0.85 },
+    pic: 'people/esther',
+    trait: 'tastes everything twice',
+  },
+  /** the joiner: tall and spare, in a green shirt and a cap; few words, a dry one now and then */
+  shimon: {
+    name: 'Shimon',
+    role: 'villager',
+    look: { seed: 6397, over: { sex: 'm', shirt: '#4f7a52', trousers: '#3f3a34', skin: '#f1c7a5', hair: '#a8743f', hairStyle: 0, hat: 'cap', hatBand: '#6b4a2f', height: 1.06 } },
+    voice: { pitch: 92, speed: 3.9, size: 1.1, bright: 0.36, rasp: 0.18, swing: 0.35 },
+    pic: 'people/shimon',
+    trait: 'measures twice, talks once',
+  },
+  /** the painter: a sky blue smock, long black hair; light, her voice up and down */
+  carmela: {
+    name: 'Carmela',
+    role: 'villager',
+    look: { seed: 2731, over: { sex: 'f', shirt: '#6fa8cf', trousers: '#e9e2d4', skin: '#9a6646', hair: '#1c1c1c', hairStyle: 1, hat: false, height: 1.01 } },
+    voice: { pitch: 220, speed: 4.4, size: 0.86, bright: 0.7, rasp: 0.02, swing: 0.95 },
+    pic: 'people/carmela',
+    trait: 'sees colours nobody else does',
+  },
+  /** the fiddler: old and merry, white hair, a wine-red waistcoat; a voice that sings */
+  amnon: {
+    name: 'Amnon',
+    role: 'villager',
+    look: { seed: 9511, over: { sex: 'm', shirt: '#7d2f42', trousers: '#2f3a4f', skin: '#f6d5bd', hair: '#e8e4dc', hairStyle: 3, hat: false, height: 0.95 } },
+    voice: { pitch: 132, speed: 4.3, size: 0.98, bright: 0.55, rasp: 0.22, swing: 1 },
+    pic: 'people/amnon',
+    trait: 'hums between the words',
+  },
+  /** the herbalist: a straw hat, sage green, grey plait; slow and kind */
+  naomi: {
+    name: 'Naomi',
+    role: 'villager',
+    look: { seed: 3823, over: { sex: 'f', shirt: '#9bb08a', trousers: '#6b6255', skin: '#e0ac87', hair: '#b9b2a8', hairStyle: 1, hat: 'straw', hatBand: '#7b5aa6', height: 0.97 } },
+    voice: { pitch: 178, speed: 3.8, size: 0.92, bright: 0.44, rasp: 0.12, swing: 0.55 },
+    pic: 'people/naomi',
+    trait: 'knows a leaf for everything',
+  },
 } as const satisfies Record<string, PersonDef>
 export type PersonId = keyof typeof PEOPLE
 export const PERSON_IDS = Object.keys(PEOPLE) as PersonId[]
@@ -157,6 +227,10 @@ export const PERSON_IDS = Object.keys(PEOPLE) as PersonId[]
 export type NeighbourId = { [K in PersonId]: (typeof PEOPLE)[K]['role'] extends 'neighbour' ? K : never }[PersonId]
 export const NEIGHBOUR_IDS = PERSON_IDS.filter((id) => PEOPLE[id].role === 'neighbour') as NeighbourId[]
 export const isNeighbour = (v: unknown): v is NeighbourId => NEIGHBOUR_IDS.includes(v as NeighbourId)
+
+/** The villagers behind the old gate: the k-th lives in the k-th house (src/farm/wilds.ts). */
+export type VillagerId = { [K in PersonId]: (typeof PEOPLE)[K]['role'] extends 'villager' ? K : never }[PersonId]
+export const VILLAGER_IDS = PERSON_IDS.filter((id) => PEOPLE[id].role === 'villager') as VillagerId[]
 
 /** A person's row. */
 export const personById = (id: PersonId): PersonDef => PEOPLE[id]

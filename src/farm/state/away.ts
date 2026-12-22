@@ -10,6 +10,7 @@ import { contractorDay } from './contractor'
 import { setLastPhase } from './day'
 import { shopAway } from './market'
 import { grow } from './tick'
+import { bagWaits, wildsOpen, wildsStatus } from './wilds'
 
 // Time away (the page closed or hidden): the farm goes on for it, and what happened is kept for the welcome back.
 
@@ -31,6 +32,13 @@ interface Snapshot {
   trip: boolean
   till: { coins: number; goods: number }
   day: number
+  wilds: { ripe: number; asks: number; challenge: boolean }
+}
+
+/** What waits behind the old gates: the glades ripe, the houses asking, whether the caravan has a challenge. */
+function wildsWait() {
+  const w = wildsStatus()
+  return { ripe: w.ripe, asks: w.asks, challenge: wildsOpen() && w.wait <= 0 && !w.run }
 }
 
 const snapshot = (): Snapshot => ({
@@ -42,6 +50,7 @@ const snapshot = (): Snapshot => ({
   trip: farm.dispatch.trip >= 0,
   till: { ...farm.market.till },
   day: dayOf(farm.day.t),
+  wilds: wildsWait(),
 })
 
 /** What happened while you were away: what came to be ready to take (each good with how many: the harvest of the beds
@@ -63,6 +72,9 @@ export interface AwayReport {
   pieces: boolean
   /** it rained while you were away, and the rain watered the beds (src/farm/weather.ts) */
   rained: boolean
+  /** behind the old gates (src/farm/wilds.ts): the glades that ripened and the villagers who asked for something while
+   *  you were away, and whether the caravan has a challenge again */
+  wilds: { ripe: number; asks: number; challenge: boolean }
 }
 
 function awayReport(before: Snapshot, seconds: number, counted: number, rained = false): AwayReport {
@@ -80,7 +92,8 @@ function awayReport(before: Snapshot, seconds: number, counted: number, rained =
   const waiting = (store: StoreId) =>
     farm.beds.some((b, i) => after.ripe[i] && b.crop && storeOf(b.crop) === store) ||
     PRODUCER_IDS.some((id) => after.stock[id] > 0 && storeOf(PRODUCERS[id].good) === store) ||
-    MACHINE_IDS.some((id) => after.made[id].some((g) => storeOf(g.item) === store))
+    MACHINE_IDS.some((id) => after.made[id].some((g) => storeOf(g.item) === store)) ||
+    bagWaits(store) > 0
   return {
     seconds,
     counted,
@@ -93,11 +106,17 @@ function awayReport(before: Snapshot, seconds: number, counted: number, rained =
     shop: after.till.coins > before.till.coins ? { goods: Math.max(0, after.till.goods - before.till.goods), coins: after.till.coins - before.till.coins } : null,
     pieces: after.day !== before.day,
     rained,
+    wilds: {
+      ripe: Math.max(0, after.wilds.ripe - before.wilds.ripe),
+      asks: Math.max(0, after.wilds.asks - before.wilds.asks),
+      challenge: after.wilds.challenge && !before.wilds.challenge,
+    },
   }
 }
 
 /** Whether a report has anything to tell. */
-export const awayNews = (r: AwayReport) => r.goods.length > 0 || r.buyers > 0 || r.orders > 0 || r.tractor || r.thirsty > 0 || r.full.length > 0 || r.shop !== null || r.rained
+export const awayNews = (r: AwayReport) =>
+  r.goods.length > 0 || r.buyers > 0 || r.orders > 0 || r.tractor || r.thirsty > 0 || r.full.length > 0 || r.shop !== null || r.rained || r.wilds.ripe > 0 || r.wilds.asks > 0 || r.wilds.challenge
 
 /** The farm goes on for a time away, as it would have: in steps of 5 s (a bed ripens, an animal fills, a machine
  *  finishes in the step it would have), buyers joining the line as they come, as many as it has room for; shoppers

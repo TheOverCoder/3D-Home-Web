@@ -57,7 +57,7 @@ import { isNeighbour, personById, personLook, type NeighbourId } from '../../dat
 import { sanitizeFriends } from '../people/friends'
 import { freshMail, sanitizeMail } from '../people/mail'
 import { freshStory, metOf, sanitizeStory } from '../people/story'
-import { asLook, bump, calendarDay, farm, isSellable, placesAway, saveNow, type FarmData, type Look, type ProducerState } from './core'
+import { asLook, bump, calendarDay, farm, isSellable, placesAway, saveNow, toast, type FarmData, type Look, type ProducerState } from './core'
 import { fullWater } from './beds'
 import { stocksFor } from './producers'
 import { fitPlants } from './decor'
@@ -74,6 +74,8 @@ import { charmFresh, savedCharm } from './charm'
 import { carFresh, savedCar } from './car'
 import { chestsFresh, savedChests } from './chests'
 import { raceFresh, savedRace, savedSpecial, specialFresh } from './special'
+import { freshWilds, sanitizeWilds } from '../wilds'
+import { endRun } from './wilds'
 
 // The save: a new farm, reading a saved one safely (a hand-edited or old save can never break the game), writing it,
 // the three slots, and a slot as a file to keep or load.
@@ -313,6 +315,7 @@ function fresh(): FarmData {
     chests: chestsFresh(),
     special: specialFresh(),
     race: raceFresh(),
+    wilds: freshWilds(),
   }
 }
 
@@ -602,6 +605,8 @@ function read(text: string | null): Loaded {
     // goals, which count them
     data.special = savedSpecial(raw.special, (o) => savedOrder(o, []))
     data.race = savedRace(raw.race)
+    // the wilds (src/farm/wilds.ts), on the ladders above; read before the goals and the album, which count them
+    data.wilds = sanitizeWilds(raw.wilds, data.ladders)
     // the goals: each on the step it was saved on; a farm from before them, or from before a goal (the fruit, the two of
     // driving), starts each where its count is (what it did before is not paid for again)
     for (const def of GOALS) data.goals[def.id] = isObject(raw.goals) && Object.hasOwn(raw.goals, def.id) ? int(field(raw.goals, def.id), 0, 0, MOST_STEPS) : startStep(def, data)
@@ -749,6 +754,11 @@ export function writeSlot() {
 
 // the line at the gate as you left it; then the time the page was closed
 export function resumeFrom(l: Loaded) {
+  // a challenge of the desert left by closing the page: what was found is paid (nothing of it is lost, none goes on)
+  if (farm.wilds.desert.run) {
+    const n = endRun().length
+    if (n) toast('The caravan sent what you found in the desert', 'wrapped-gift')
+  }
   for (const b of l.queue) {
     const v = newVisitor(b.want, b.qty, b.offer, 1, b.gift, b.look, b.name, b.who)
     farm.visitors.push(v)

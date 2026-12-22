@@ -8,6 +8,7 @@ import { ALMOST } from './road'
 import { SEASON_DAYS } from './season'
 import { RACE, medalTime, raceClock } from './special'
 import { farm, finishRace, resetFarm } from './state'
+import { DESERT_PIECES } from './wilds'
 
 // The farm album as rules (src/farm/album.ts): every tile earned by a deed reached in play (none by the calendar, none
 // at random, none twice), a page done when every tile is earned, each page's own garment, what is new since it was
@@ -36,17 +37,19 @@ describe('the pages and their tiles', () => {
     const got = (page: string) => ALBUM.find((p) => p.id === page)!.tiles.map((t) => t.id.split(':')[1])
     expect(got('grown')).toEqual(expect.arrayContaining(CROPS.map((c) => c.id)))
     expect(got('materials')).toEqual(ITEMS)
-    const barn = PRODUCE.filter((p) => !p.material && !got('grown').includes(p.id)).map((p) => p.id)
+    const barn = PRODUCE.filter((p) => !p.material && ![...got('grown'), ...got('wilds')].includes(p.id)).map((p) => p.id)
     expect(got('barn').sort()).toEqual(barn.sort())
-    expect([...got('garden'), ...got('scarecrows'), ...got('year')].sort()).toEqual([...DECOR_KINDS].sort())
+    expect([...got('garden'), ...got('scarecrows'), ...got('year'), ...DESERT_PIECES].sort()).toEqual([...DECOR_KINDS].sort())
+    // the wild country's mushroom and the desert's pieces on the wilds' own page, and nowhere else
+    expect(got('wilds')).toEqual(expect.arrayContaining(['mushroom', ...DESERT_PIECES]))
     expect(got('orchard')).toEqual(FRUIT_KINDS)
   })
 
-  it('no tile is time-limited or random: each counts a deed of play (a good got, a herd, a piece, a skin, the seasons lived, a drive), each reachable', () => {
+  it('no tile is time-limited or random: each counts a deed of play (a good got, a herd, a piece, a skin, the seasons lived, a drive, the wilds), each reachable', () => {
     for (const t of ALBUM_TILES) {
       const c = t.count
       expect(
-        ['got', 'herd', 'decor', 'skin', 'season', 'drove'].some((k) => k in c),
+        ['got', 'herd', 'decor', 'skin', 'season', 'drove', 'wilds'].some((k) => k in c),
         t.id,
       ).toBe(true)
       expect(t.need, t.id).toBeGreaterThanOrEqual(1)

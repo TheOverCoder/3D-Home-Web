@@ -14,6 +14,7 @@ import { GARMENTS } from './outfit'
 import { farmProblems, placeProblems } from './rules.check'
 import { SKIN_STYLES } from './skins'
 import * as S from './state'
+import { forageAt, gladeAt, LANDMARKS, type CellId } from '../wilds/places'
 import { playedSave, savedNow, seeded, startFrom } from './testSaves'
 
 // The random player: thousands of moves on a farm, in any order a finger could make them — every action the game has
@@ -48,6 +49,13 @@ const at0 = <T>(list: readonly T[], k: number) => (list.length ? list[((k % list
 type Move = { name: string; args: fc.Arbitrary<unknown[]>; play: (...args: never[]) => unknown }
 const move = <A extends unknown[]>(name: string, args: fc.Arbitrary<A>, play: (...a: A) => unknown): Move => ({ name, args, play: play as Move['play'] })
 const none = fc.constant([] as [])
+
+// (places of the wild country near its gate, that have a glade or a small thing, and one that has neither)
+const cells = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${Math.floor(k / 21) - 10}`)
+const glades = cells.filter((c) => gladeAt(c)).slice(0, 14)
+const glade = pick([...glades, cells.find((c) => !gladeAt(c))!])
+const forage = pick([...cells.filter((c) => forageAt(c)).slice(0, 14), cells.find((c) => !forageAt(c))!])
+const house = fc.integer({ min: -1, max: 6 })
 
 const MOVES: Move[] = [
   // the beds
@@ -135,6 +143,18 @@ const MOVES: Move[] = [
     const id = at0(S.farm.chests.at, k)
     if (id) S.openChest(id)
   }),
+  // the wilds: planting, gathering and picking in the wild country, the bag, the village's requests, the desert's runs
+  move('plantWild', fc.tuple(glade, crop), (c, id) => S.plantWild(c, id)),
+  move('harvestWild', fc.tuple(glade), (c) => S.harvestWild(c)),
+  move('pickWild', fc.tuple(forage), (c) => S.pickWild(c)),
+  move('bagHome', none, () => S.bagHome()),
+  move('giveAsk', fc.tuple(house), (k) => S.giveAsk(k)),
+  move('passAsk', fc.tuple(house), (k) => S.passAsk(k)),
+  move('startRun', none, () => S.startRun()),
+  move('findInRun', fc.tuple(fc.integer({ min: -1, max: 5 })), (k) => S.findInRun(k)),
+  move('tickRun', fc.tuple(pick([1 / 60, 30, 400])), (dt) => S.tickRun(dt)),
+  move('endRun', none, () => S.endRun()),
+  move('sawLandmark', fc.tuple(pick(LANDMARKS)), (id) => S.sawLandmark(id)),
   // the farm's decoration
   move('buyDecor', fc.tuple(kind), (k) => S.buyDecor(k)),
   move('placeDecor', fc.tuple(kind, at), (k, to) => S.placeDecor(k, to)),
@@ -226,6 +246,8 @@ const NOT_MOVES = {
   'the slots (src/farm/state.save.test.ts)': `resetFarm switchSlot deleteSlot restoreCopy freeUpSpace importSlot`,
   "the treasure chests' own (src/farm/state.chests.test.ts): what only reads, what the farm runs by itself, a save's part": `chestsStanding chestsOpened
     chestsGround chestStepUnlock chestStepLock chestStepOpen chestHint growChests chestAdded chestsFresh savedChests`,
+  "the wilds' own (src/farm/state.wilds.test.ts): what only reads, what the farm runs by itself, the test's switch": `wildsOpen wildsStatus bagUsed
+    bagRoom bagWaits wildSpotNow houseNow growWilds houseBought patienceBought quietWilds`,
 }
 
 const random = vi.spyOn(Math, 'random')
@@ -252,11 +274,20 @@ beforeAll(() => {
   // each at a spot of its own, so the moves that open one have several to meet and the rules on where they stand bite)
   const played = playedSave()
   const chests = { at: [], wait: [1, 2, 3, 4], last: null, opened: 0 }
-  base = JSON.stringify({ ...played, special, chests, ladders: { ...(played.ladders as object), chests: 3 }, time: NOW })
+  // (and behind the old gates: a ripe glade, a bag partly full, a villager asking for what the farm has, the caravan
+  // ready)
+  const wilds = {
+    bag: { carrot: 6, mushroom: 2 },
+    spots: [{ at: glades[0], crop: 'tomato', n: 4, t: 7200 }],
+    houses: [{ ask: { lines: [{ good: 'lettuce', want: 1 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 5000 }],
+  }
+  base = JSON.stringify({ ...played, special, chests, ladders: { ...(played.ladders as object), chests: 3, village: 2 }, wilds, time: NOW })
   S.quietSpecial(false)
+  S.quietWilds(false)
 })
 afterAll(() => {
   S.quietSpecial(true)
+  S.quietWilds(true)
   random.mockRestore()
   vi.useRealTimers()
 })

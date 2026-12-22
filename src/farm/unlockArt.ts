@@ -4,7 +4,7 @@ import type { NeighbourId } from '../data/people'
 import { MACHINES, UPGRADES, type CropId, type MachineId, type UpgradeId } from './data'
 import { SHOP, type ShopKind } from './decor'
 import { iconUrl, machineArtUrl, shopArtUrl } from './icons'
-import type { DriveId, UnlockId } from './unlocks'
+import type { DriveId, GateId, UnlockId } from './unlocks'
 
 // How what a level opens (./unlocks.ts) is shown: each thing's picture and where it is found once open (the "Unlocked!"
 // cards, the level card's "At level N"), and a shop's rows with what is open first. Made from the id alone: a new row
@@ -31,6 +31,9 @@ export const UPGRADE_ART: Record<UpgradeId, ArtId> = {
 const DRIVE_ART: Record<DriveId, ArtId> = { track: 'triangular-flag', special: 'tractor' }
 const DRIVE_WHERE: Record<DriveId, string> = { track: 'Car', special: 'Orders' }
 
+/** The old gates, each by what its world is: the sun over the dunes, the woods' clover, the village's house. */
+export const GATE_ART: Record<GateId, ArtId> = { desert: 'sun', nature: 'four-leaf-clover', village: 'house' }
+
 const parts = (id: UnlockId) => {
   const [kind, rest = '', more = ''] = id.split(':')
   return { kind, rest, more }
@@ -54,6 +57,7 @@ export function unlockPic(id: UnlockId): string {
   if (kind === 'drive') return art(DRIVE_ART[rest as DriveId])
   // one more treasure chest: the estate agent's ladder
   if (kind === 'chests') return art('gem-stone')
+  if (kind === 'gate') return art(GATE_ART[rest as GateId])
   return art('four-leaf-clover')
 }
 
@@ -72,6 +76,7 @@ export function whereOf(id: UnlockId): string {
   if (kind === 'paint') return 'Car dealer'
   if (kind === 'drive') return DRIVE_WHERE[rest as DriveId]
   if (kind === 'chests') return 'Estate office'
+  if (kind === 'gate') return 'Old gates'
   return 'Edit'
 }
 

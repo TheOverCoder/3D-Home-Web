@@ -1,0 +1,40 @@
+// The wilds' numbers (update-v1/WILDS-PLAN.md), alone in a file that imports nothing: the farm's tables (./data.ts, its
+// ladders' words; ./unlocks.ts, the gates' level) read them as they are made, and the rules (./wilds.ts) read those
+// tables. Everything but the tables asks ./wilds.ts, which hands them on.
+
+export const WILDS = {
+  /** the level the old gates open at */
+  opens: 30,
+  /** the wild country's bag: how many goods it holds at first, and how many more a step of each of its two ladders
+   *  brings (`bag`, then `bag-big`) */
+  bag: 20,
+  bagStep: 5,
+  bagBigStep: 10,
+  /** the most glades growing at a time, and how many places of soil a glade has */
+  spots: 12,
+  places: 4,
+  /** nothing planted out there is ripe sooner than this (seconds) */
+  growLeast: 7200,
+  /** a small thing picked is there again after this (seconds), and how many picked ones the farm remembers */
+  regrow: 28_800,
+  pickedKept: 64,
+  /** the village's houses */
+  houses: 6,
+  /** how long a villager's request stands (seconds), at each step of the `patience` ladder */
+  stands: [7200, 14_400, 21_600, 28_800, 43_200],
+  /** how long a house is quiet between two requests (seconds: from, to), and the chance it asks at the end of it (else
+   *  it is quiet for another such while) */
+  quiet: [2700, 7200],
+  asks: 0.75,
+  /** a villager pays this many times what an order would, never more than `payMost` */
+  pay: 2,
+  payMost: 99_999,
+  /** the desert: the seconds between two challenges, the camel train's clock, its camels, and the digs that bring the
+   *  buried chest up */
+  wait: 18_000,
+  train: 240,
+  camels: 5,
+  digs: 3,
+  /** a saved glade is within this many cells of the gate */
+  far: 1_000_000,
+} as const

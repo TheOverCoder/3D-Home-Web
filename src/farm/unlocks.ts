@@ -19,6 +19,7 @@ import { SHOP, type ShopKind } from './decor'
 import { PARCELS, type ParcelId } from './layout'
 import { CAR_PAINTS, type PaintId } from './carPaints'
 import { DRIVE_OPENS } from './special'
+import { WILDS } from './wildsNumbers'
 
 /** A recipe of a machine, as `machine:recipe` (MACHINES in ./data): a recipe is a row there and its level a row here,
  *  nothing more (the unit test holds the two tables to each other: every recipe has its row, and every row a recipe). */
@@ -31,7 +32,8 @@ export type RecipeKey = `${MachineId}:${string}`
  *  (src/farm/people: the level their first chapter comes at — nothing to buy: met with its letter); and driving
  *  (`drive:track`: the car drives to the track for the race; `drive:special`: the orders board's special orders, which
  *  you deliver yourself, and the garage at the tractor's yard with them — nothing to buy either); and one more treasure
- *  chest on the farm's map at a time (`chests:2`: a step of the estate agent's ladder, LADDERS.chests in ./data). */
+ *  chest on the farm's map at a time (`chests:2`: a step of the estate agent's ladder, LADDERS.chests in ./data); and
+ *  the old gates (`gate:desert`: the worlds behind them, src/farm/wilds.ts — nothing to buy). */
 export type UnlockId =
   | 'bed'
   | `crop:${CropId}`
@@ -45,12 +47,17 @@ export type UnlockId =
   | `paint:${PaintId}`
   | `drive:${DriveId}`
   | `chests:${ChestCount}`
+  | `gate:${GateId}`
 
 /** The treasure chests the estate agent's ladder adds (LADDERS.chests in ./data, src/farm/chests.ts): the second, the
  *  third and the fourth on the farm's map at once, each step of the ladder open from its row's level. */
 export type ChestCount = 2 | 3 | 4
 export const CHEST_COUNTS: readonly ChestCount[] = [2, 3, 4]
 const CHEST_NAMES: Record<ChestCount, string> = { 2: 'A second treasure chest', 3: 'A third treasure chest', 4: 'A fourth treasure chest' }
+
+/** The old gates, each to a world of its own (src/wilds/worlds.ts), and each one's name on its card. */
+export type GateId = 'desert' | 'nature' | 'village'
+const GATE_NAMES: Record<GateId, string> = { desert: 'The desert gate', nature: 'The wild country gate', village: 'The village gate' }
 
 /** What driving opens: the track (the race), and the special orders with the garage (DRIVE_OPENS in ./special.ts). */
 export type DriveId = keyof typeof DRIVE_OPENS
@@ -224,6 +231,15 @@ const TABLE = {
   'chests:2': 14,
   'chests:3': 20,
   'chests:4': 26,
+  // the old gates, all three at one level (./wildsNumbers.ts keeps it); the desert's four pieces of decoration, given by
+  // its challenges and never sold: open from the start, as the banner is
+  'gate:nature': WILDS.opens,
+  'gate:village': WILDS.opens,
+  'gate:desert': WILDS.opens,
+  'decor:clay-jar': 1,
+  'decor:potted-palm': 1,
+  'decor:tent-canopy': 1,
+  'decor:camel-statue': 1,
 } as const satisfies Record<UnlockId, number>
 export const UNLOCKS: Readonly<Record<UnlockId, number>> = TABLE
 
@@ -286,5 +302,6 @@ export function unlockName(id: UnlockId): string {
   if (kind === 'paint') return `${CAR_PAINTS[rest as PaintId].name} paint for your car`
   if (kind === 'drive') return DRIVE_NAMES[rest as DriveId]
   if (kind === 'chests') return CHEST_NAMES[Number(rest) as ChestCount]
+  if (kind === 'gate') return GATE_NAMES[rest as GateId]
   return PARCELS[rest as ParcelId].name
 }

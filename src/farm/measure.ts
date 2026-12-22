@@ -9,6 +9,7 @@ import type { ShopKind } from './decor'
 import { garmentById } from './outfit'
 import type { SkinStyle } from './skins'
 import type { FarmData } from './state'
+import { wildCount, type WildCount } from './wilds'
 import { levelOf } from './xp'
 
 /** Goods counted together by name: what the beds grow, the fruit of the trees and bushes, the building materials. */
@@ -37,6 +38,9 @@ export type Count =
   /** what the player has driven (src/farm/state/special.ts): special orders delivered, races finished, or a medal of
    *  the race (1 once it is won: a higher one brings the lower ones with it) */
   | { drove: Drove }
+  /** what the player has done behind the old gates (src/farm/wilds.ts): glades planted, goods picked, villagers helped,
+   *  a challenge finished whole, or a landmark seen (1 once it is) */
+  | { wilds: WildCount }
 
 /** What driving counts: special orders delivered, races finished, each medal of the race. */
 export type Drove = 'orders' | 'races' | 'bronze' | 'silver' | 'gold'
@@ -69,5 +73,6 @@ export function countOf(f: FarmData, c: Count): number {
   if ('skin' in c) return f.skins[c.skin[0]].owned.includes(c.skin[1]) ? 1 : 0
   if ('garment' in c) return (garmentById(c.garment)?.level ?? Infinity) <= levelOf(f.xp.points) ? 1 : 0
   if ('drove' in c) return c.drove === 'orders' ? f.special.sent : c.drove === 'races' ? f.race.runs : f.race.medal > MEDALS.indexOf(c.drove) ? 1 : 0
+  if ('wilds' in c) return wildCount(f.wilds, c.wilds)
   return levelOf(f.xp.points)
 }

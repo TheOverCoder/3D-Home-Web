@@ -13,7 +13,7 @@ import { randomItem } from '../storage'
 import { needsMet } from '../tools'
 import { bump, farm, isSellable, levelOpen, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
 import { DRIVE_OPENS } from '../special'
-import { WILDS } from '../wilds'
+import { WILDS } from '../wildsNumbers'
 import { gainXp } from './levels'
 import { ladderMaxed, ladderNextPrice } from './ladders'
 import { rewarded } from './rewards'
@@ -21,6 +21,7 @@ import { wanted } from './stores'
 import { toolBought } from './producers'
 import { AT_CONTRACTOR, contractorDay, contractorHere, forgetContractorWalk } from './contractor'
 import { AT_ESTATE, chestAdded, chestStepOpen } from './chests'
+import { endRun, houseBought, patienceBought } from './wilds'
 import { setLastPhase } from './day'
 import { shelfSales, sold } from './ledger'
 import { fillPark } from '../parkFill'
@@ -101,6 +102,8 @@ export const marketForSale = () => !farm.market.owned && ladderMaxed('rate')
 export function driveTo(to: Place): boolean {
   if (to === farm.place || (to === 'home' && !farm.apartment.owned) || (to === 'track' && !levelOpen(DRIVE_OPENS.track)) || (to === 'wilds' && (farm.place !== 'farm' || !levelOpen(WILDS.opens))))
     return false
+  // (leaving the desert in the middle of a challenge: what was found is paid)
+  if (farm.wilds.desert.run) endRun()
   farm.place = to
   bump()
   save()
@@ -134,14 +137,24 @@ export function ladderOpen(id: LadderId): boolean {
   if (LADDERS[id].at === 'garage') return levelOpen(DRIVE_OPENS.special)
   // the estate agent's (the treasure map): at his desk, each step from its own level
   if (LADDERS[id].at === 'estate') return chestStepOpen()
+  // the wilds': once the old gates are open (the big bag, once the first is at its top)
+  if (LADDERS[id].at === 'wilds') return levelOpen(WILDS.opens) && needsMet(LADDERS[id].needs, farm)
   if (id === 'rate') return !farm.market.owned
   // the shop's own: once it is yours, the late ones from their level
   if (SHOP_LADDERS.includes(id)) return farm.market.owned && levelOpen(LADDERS[id].level ?? 0)
   return contractorHere()
 }
 
-/** Where the crystals of a ladder's step fly from: the one you bought it from (the farm shop's: its shed). */
-const ladderAt = (id: LadderId) => (LADDERS[id].at === 'garage' ? AT_YARD : LADDERS[id].at === 'shop' ? AT_SHED : id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR)
+/** Where the crystals of a ladder's step fly from: the one you bought it from (the farm shop's: its shed; the wilds':
+ *  no place of the farm's — a card's, from low in the middle). */
+function ladderAt(id: LadderId): At | undefined {
+  const at = LADDERS[id].at
+  if (at === 'wilds') return undefined
+  if (at === 'estate') return AT_ESTATE
+  if (at === 'garage') return AT_YARD
+  if (at === 'shop') return AT_SHED
+  return id === 'rate' ? AT_MANAGER : SHOP_LADDERS.includes(id) ? AT_SCREEN : AT_CONTRACTOR
+}
 
 /** Buys a ladder's next step (its card asked first); whether it was bought. It works at once: a busier shop's next
  *  visit comes no later than the new wait, more pieces bring one more today, a better deal is the price from now on. */
@@ -157,12 +170,14 @@ export function buyLadder(id: LadderId): boolean {
   // the assistant starts at once, and a quicker one never waits longer than his new round
   if (id === 'clerk') farm.market.clerkIn = farm.ladders.clerk === 1 ? 0 : Math.min(farm.market.clerkIn, clerkEvery(farm.ladders.clerk))
   if (id === 'chests') chestAdded()
+  if (id === 'village') houseBought()
+  if (id === 'patience') patienceBought()
   if (id === 'stock') {
     // the piece most wanted that he has not brought today (or any)
     const offered = farm.contractor.offers.map((o) => o.item)
     farm.contractor.offers.push({ item: dailyOffers(farm, offersPerDay(farm.ladders.stock), random).find((m) => !offered.includes(m)) ?? randomItem(random), sold: false })
   }
-  gainXp('build', 1, LADDERS[id].at === 'estate' ? AT_ESTATE : ladderAt(id))
+  gainXp('build', 1, ladderAt(id))
   toast(`${LADDERS[id].name}: ${LADDERS[id].say(farm.ladders[id])}`)
   bump()
   save()

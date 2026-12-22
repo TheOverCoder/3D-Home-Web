@@ -39,6 +39,8 @@ export function sourceOf(good: ProduceId): Source {
     if (!r) continue
     return { pic: machineArtUrl(id), words: `${m.verb ?? 'Made at'} the ${m.name.toLowerCase()}`, from: Object.keys(r.needs) as ProduceId[] }
   }
+  // picked in the wild country behind the old gate (src/wilds/places.ts)
+  if (good === 'mushroom') return { pic: art('four-leaf-clover'), words: 'Picked in the wild country' }
   // a building material: found as a surprise, and sold by the contractor behind the market
   if (isItem(good)) return { pic: art('wrapped-gift'), words: 'A surprise · the contractor sells them' }
   return { pic: art('wrapped-gift'), words: 'A surprise' }

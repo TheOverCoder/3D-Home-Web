@@ -4,18 +4,19 @@ import { farm } from './core'
 import { roomFor } from './stores'
 import { bedStage, bedYield } from './beds'
 import { machineDone } from './machines'
+import { bagWaits } from './wilds'
 
 // What is ready on the farm, across the beds, the producers and the machines: what waits for room in a building, and
 // what collecting would give the most XP.
 
 /** How many goods wait for room in a building: ripe in the beds and on the lemon tree (the silo); on the animals and
- *  in the machines (the barn). */
+ *  in the machines (the barn); and in the bag from the wild country, once you are home. */
 export function waitingFor(id: StoreId) {
   let n = 0
   if (id === 'silo') farm.beds.forEach((b, i) => (n += bedStage(i) === 'ripe' && b.crop ? bedYield(i) : 0))
   for (const p of PRODUCER_IDS) if (storeOf(PRODUCERS[p].good) === id) n += farm.producers[p].stock.reduce((a, b) => a + b, 0)
   for (const m of MACHINE_IDS) for (const g of machineDone(m)) if (storeOf(g.item) === id) n += g.count
-  return n
+  return n + bagWaits(id)
 }
 
 /**

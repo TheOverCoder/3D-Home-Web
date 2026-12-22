@@ -48,6 +48,7 @@ export * from './state/charm'
 export * from './state/car'
 export * from './state/special'
 export * from './state/chests'
+export * from './state/wilds'
 
 /**
  * The farm as the page opens, once: this device's settings put in, the switches as the page has them (the week's events, the levels' locks, the first

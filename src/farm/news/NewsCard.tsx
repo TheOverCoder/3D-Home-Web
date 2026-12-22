@@ -192,10 +192,22 @@ function CharmLine({ c }: { c: CharmView }) {
   )
 }
 
+/** What waits behind the old gates (src/farm/wilds.ts, wildsLine), at the foot of the week's news. */
+const WildsLine = ({ say }: { say: string }) => (
+  <m.section className="nw-charm" variants={ITEM} aria-label={`The wilds: ${say}`}>
+    <img className="art" src={art('sunrise')} alt="" />
+    <span className="nw-charm-words">
+      <b>The wilds</b>
+      <small>{say}</small>
+    </span>
+  </m.section>
+)
+
 export function NewsCard({
   v,
   road = null,
   charm = null,
+  wilds = null,
   onDraw,
   onClose,
   onLand,
@@ -206,6 +218,8 @@ export function NewsCard({
   road?: SeasonRoadView | null
   /** the farm's charm, at the foot of the week (none: not shown) */
   charm?: CharmView | null
+  /** what waits behind the old gates, in a line (none: they are not open yet) */
+  wilds?: string | null
   /** the lucky draw (the farm's): its goods, or null */
   onDraw: () => ProduceId[] | null
   onClose: () => void
@@ -292,6 +306,7 @@ export function NewsCard({
                 </m.ul>
               </m.section>
             )}
+            {wilds && <WildsLine say={wilds} />}
             {charm && <CharmLine c={charm} />}
           </m.div>
         )}

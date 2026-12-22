@@ -15,6 +15,7 @@ export const CHANNEL_WORDS: Record<Channel, { name: string; at: string }> = {
   shop: { name: 'Your shop', at: 'in your shop' },
   contractor: { name: 'The contractor', at: 'to the contractor' },
   room: { name: 'Make room', at: 'making room' },
+  village: { name: 'The village', at: 'in the village' },
 }
 
 const tenth = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })

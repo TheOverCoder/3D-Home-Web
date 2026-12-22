@@ -156,6 +156,11 @@ const DECOR_WEIGHT: Record<ShopKind, number> = {
   snowman: 588,
   // the season banner (mission 02 c8: under 300)
   banner: 217,
+  // the desert's pieces, given by its challenges (update-v1/WILDS-PLAN.md)
+  'clay-jar': 600,
+  'potted-palm': 600,
+  'tent-canopy': 600,
+  'camel-statue': 900,
 }
 
 /** The big trees (src/models/trees.ts): on the farm, the woods' fourteen as a new farm has them and the garden's three

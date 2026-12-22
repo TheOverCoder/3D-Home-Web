@@ -468,6 +468,10 @@ const SOLID: Partial<Record<ShopKind, Solid>> = {
   snowman: { post: [0.65, 0.33] },
   // the season banner's pole (mission 02 c8)
   banner: { box: [0.3, 1.0, 0.06] },
+  // the desert's pieces (the tent's canopy is walked under, as the flower arch is: its slim poles have no body)
+  'clay-jar': { post: [0.4, 0.28] },
+  'potted-palm': { post: [0.75, 0.24] },
+  'camel-statue': { box: [0.55, 0.6, 0.25] },
   'scarecrow-ribbons': { box: [0.7, 0.95, 0.2] },
   'scarecrow-pinwheel': { box: [0.7, 0.95, 0.2] },
   'scarecrow-jingle': { box: [0.7, 0.95, 0.26] },

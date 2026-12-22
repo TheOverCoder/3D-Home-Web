@@ -48,6 +48,10 @@ export type DecorKind =
   | 'hay-bales'
   | 'snowman'
   | 'banner'
+  | 'clay-jar'
+  | 'potted-palm'
+  | 'tent-canopy'
+  | 'camel-statue'
 export type FruitKind = 'apple-tree' | 'orange-tree' | 'cherry-tree' | 'blueberry-bush' | 'raspberry-bush'
 export type ShopKind = DecorKind | FruitKind
 /** The pieces of the shop that give a good as it fills (each a producer of the farm, its "animals" the pieces standing):
@@ -168,6 +172,12 @@ export const DECOR: Record<DecorKind, ShopDef> = {
   // update v1 (update-v1/missions/02-meta-collections.md c8): a pennant on a pole in a season's two colours, given by
   // the season road (its price only what it is worth when the farm has its most)
   banner: { id: 'banner', tab: 'decor', set: 'year', name: 'Season banner', price: 300, given: true, tints: ['spring', 'summer', 'autumn', 'winter'] },
+  // the desert's (update-v1/WILDS-PLAN.md), one for each challenge finished whole, never sold (src/farm/wilds.ts,
+  // DESERT_PIECES; a price only for what it is worth when the farm has its most)
+  'clay-jar': { id: 'clay-jar', tab: 'decor', set: 'yard', name: 'Clay jar', price: 300, given: true },
+  'potted-palm': { id: 'potted-palm', tab: 'decor', set: 'plants', name: 'Potted palm', price: 400, given: true },
+  'tent-canopy': { id: 'tent-canopy', tab: 'decor', set: 'yard', name: 'Tent canopy', price: 700, given: true },
+  'camel-statue': { id: 'camel-statue', tab: 'decor', set: 'yard', name: 'Camel statue', price: 900, given: true },
 }
 
 /** Fruit trees and bushes: each bears its fruit (a producer of the farm, as the lemon tree is). */
