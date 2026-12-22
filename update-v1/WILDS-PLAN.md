@@ -161,3 +161,51 @@ Your phone check (Balanced 58 fps at about 69k triangles and 286 draws) is in th
    researched again (see the decisions above).**
 4. One shared world for all players? *Default: yes; the weekly-world option stays open.*
 5. v1 look: flat ground with dune scenery and soft shadows, with real hills and following sun shadows as a later stage? *Default: yes.*
+
+## 7. The challenge: second research round (22.12, a research agent; not approved, nothing built)
+
+**Its recommendation: no package, and a rotation instead of one challenge.** One small framework, "the caravan's
+errands", carries several challenge kinds; each 5-hour entry rolls a different kind on the farm's dice (never the same
+twice running, as the chests' `last` does). Launch with two kinds (*the camel train*, *the buried map*); *photo
+safari* next. If only one is wanted: the camel train.
+
+**Packages for the challenge: nothing meets the bar** (registry facts read on registry.npmjs.org; tarballs, gzip sizes
+and advisories not checked).
+
+| Candidate | Facts | Would save | Verdict |
+|---|---|---|---|
+| yuka 0.7.8 (game AI steering) | MIT, 0 deps, no install scripts, 1.03 MB, last release 2022-09-17 | 4–6 h (estimate) | No: four years without a release, its own vector classes beside `wander.ts`, hours not days |
+| `ecctrl/vehicle` (ecctrl 2.0.2, already installed) | MIT, fits three 0.186 / R3F 9 / rapier 2.2 | 0 | No: `src/drive/vehicle.ts` is already tested |
+| three-boids 0.0.7 | MIT, three ^0.165, all releases in three days of 2024 | 0 | No: hobby project |
+| rot-js 2.2.1 / maze-generation 4.0.0 | BSD-3 2.56 MB / MIT | 1–2 h | No: a maze is about 40 lines |
+| three-pathfinding, navcat, recast-navigation | MIT | 0 | No: `src/lib/route` finds ways |
+| enable3d 0.26.1 | LGPL-3.0, own physics | 0 | No |
+| Sheepdog Sim (an R3F herding game) | AGPL-3.0-or-later | — | Licence off the list |
+| SnowGlider, pmndrs/racing-game, Cuberun, ZigZag | whole games, licences not all confirmed | — | Reference only |
+
+No open-source camel or horse riding, sandboarding, fishing, metal-detector or photo-scoring mechanic for three.js
+turned up.
+
+**What loved short activities share** (from search summaries only: the agent opened none of the pages): long timers
+bring players back; small finds keep travel alive; no fail state; movement itself as a reward; photos scored by pose,
+size and placement, or not scored at all. A new place alone wears thin (the criticism of random islands), several
+short activities paying one currency hold better.
+
+**Six concepts** (hours are estimates; the shared framework is about 8 h on top of which each comes: the 5-hour wait,
+sites from the world's feature grid, the timer chip, the end card, prizes through `give`, the news and welcome-back
+rows, the album page, the random player's moves).
+
+| # | Concept | What you do | New | Hours | Risk |
+|---|---|---|---|---|---|
+| 1 | **The camel train** (launch) | Five loaded camels strayed about 250 m out; the compass leads to each, one press takes its rope and it falls in line behind you; walk the line home in 4 minutes. One prize roll a camel, all five add a piece not yet owned; at time up the camels in your line count | Trail-following (about 80 lines: camels step where you stepped) | 8–10 | The re-centre must shift the trail; five camels are about 7k triangles |
+| 2 | **The buried map** (launch) | No compass mark: a sketch map drawn from the chunk's data (well, houses, palms, an X); within 7 m the chest's glint and tink take over; three digs | A 2D canvas map (about 150 lines), a dig press | 8–10 | Reading it on a phone; a "warm" mark after 60 s |
+| 3 | **Photo safari** (bold, next) | Four desert animals (fennec, oryx, hoopoe, lizard); running scares them; the action button is the shutter; 1–3 stars for size, facing and centring; album tiles, sharing | Four models, a scoring function, shy behaviour | 14–18 | Model hours; scoring must feel fair |
+| 4 | **The gallop** (bold, later) | Ride a camel through flag gates between landmarks for a medal | Open-ground gates (`run.ts` is bound to the track's loop) | 14–18 | The highest: a vehicle over streamed colliders |
+| 5 | **The dune sled** (boldest, later) | Slide down a great dune, steering through palms, collecting jars; no crash | Real hills (20–28 h) or a scripted rail (14–18 h) | 14–28 | Reopens the flat-ground decision |
+| 6 | **The casbah maze** | A roofless mud-brick maze, new each time; prizes in dead ends, the big one at the heart | A wall kind and its colliders | 10–14 | Collider churn, the walk-to grid |
+
+Rewards for all six as planned: about 10 minutes of level-30 income an entry, desert-only pieces, no XP. Against the
+plan: stage 6 was 10–12 h for the lost caravan alone; the framework with concepts 1 and 2 is about 24–28 h.
+
+**Its questions** (default yes): launch with the rotation of two; photo safari as the next kind; nothing can be lost
+(at time up you keep what you brought); safari photos get 1–3 stars, never a fail.
