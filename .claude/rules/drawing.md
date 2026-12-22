@@ -56,7 +56,9 @@ paths:
   the effects have no WebGPU form yet).
 - A thing that changes which lights shine (the farm's lamp lights) changes every lit program: both sets are compiled
   at the warm-up (`addWarmVariant`, `src/scene/Warmup.tsx`) and one made in play is compiled before it shows
-  (`warmVariantNow`), never at the first frame that needs it.
+  (`warmVariantNow`), never at the first frame that needs it. Switching the sun's shadows changes every program at
+  once: the new set is made a program at a time while the old picture stays, and the switch waits for it
+  (`warmAllNow`, `Lighting.tsx`).
 - A shader is compiled for where its picture goes (the screen, or a buffer: another program for the same material).
   Whatever compiles ahead does it as its frames will draw: `forPlay` for the game's (into the effects' buffer),
   `forFilm` for a film's (to the screen, tone-mapped) — `src/lib/programsFor.ts`; a bare `compile` makes programs no

@@ -6,7 +6,7 @@ paths:
   - "src/farm/wilds*.ts"
   - "src/farm/wildscards/**/*"
   - "src/farm/state/wilds.ts"
-  - "src/models/{desert,desertDecor,gate,wildwood,wildsKit,wildsWeights,villageHouse,callMark}*.ts"
+  - "src/models/{desert,desertDecor,gate,wildwood,wildsKit,wildsWeights,villageHouse,cottageRoom,camel,callMark}*.ts"
   - "src/scene/{skyHere.ts,Lighting.tsx}"
   - "src/lib/route/walker.ts"
   - "update-v1/WILDS-PLAN.md"
