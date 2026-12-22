@@ -31,6 +31,10 @@ const LADDER_ART: Partial<Record<LadderId, ArtId>> = {
   'tractor-speed': 'gear',
   'tractor-strength': 'building-construction',
   chests: 'gem-stone',
+  bag: 'shopping-bags',
+  'bag-big': 'basket',
+  village: 'house',
+  patience: 'hourglass-done',
 }
 const ladderArt = (id: LadderId): ArtId => {
   const def = LADDERS[id]

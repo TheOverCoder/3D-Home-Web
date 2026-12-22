@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Group } from 'three'
+import { headHome } from '../farm/wildscards/Cards'
 import { ARCH } from '../data/gates'
 import { useInteractable } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
 import { gateVeil, oldGate } from '../models/gate'
 import { structureParts } from '../models/structures'
-import { leaveWilds } from './enter'
 import { toScene, wilds } from './here'
 import { useWildsRev } from './live'
 import { veilMaterial } from './veil'
@@ -69,7 +69,7 @@ export function GateHome({ world }: { world: WorldId }) {
     icon: { verb: 'door', word: 'Home', art: 'house-with-garden' },
     ready: () =>
       wilds.inside === null && Math.hypot(playerState.position.x - x, playerState.position.z - z) > FAR ? { item: 'way-home', count: 1, name: `The way home from ${name.toLowerCase()}` } : null,
-    run: leaveWilds,
+    run: headHome,
   })
   useFrame(() => {
     // (a kilometre off it is nowhere to be seen)
