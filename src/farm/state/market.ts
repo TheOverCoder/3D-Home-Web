@@ -13,6 +13,7 @@ import { randomItem } from '../storage'
 import { needsMet } from '../tools'
 import { bump, farm, isSellable, levelOpen, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
 import { DRIVE_OPENS } from '../special'
+import { WILDS } from '../wilds'
 import { gainXp } from './levels'
 import { ladderMaxed, ladderNextPrice } from './ladders'
 import { rewarded } from './rewards'
@@ -94,10 +95,12 @@ export function sellAllToManager(): number {
 /** The shop is for sale: the manager's rate is at its top and it is not yours yet. */
 export const marketForSale = () => !farm.market.owned && ladderMaxed('rate')
 
-/** Drives to another map (the farm, the house once it is yours, the track from its level); whether you went. The scene follows
+/** Moves to another map (the farm, the house once it is yours, the track from its level, the worlds behind the old
+ *  gates from theirs, and only from the farm: src/wilds); whether you went. The scene follows
  *  `farm.place`: it shows that map and puts you out of the car there (src/data/maps.ts, ARRIVE). */
 export function driveTo(to: Place): boolean {
-  if (to === farm.place || (to === 'home' && !farm.apartment.owned) || (to === 'track' && !levelOpen(DRIVE_OPENS.track))) return false
+  if (to === farm.place || (to === 'home' && !farm.apartment.owned) || (to === 'track' && !levelOpen(DRIVE_OPENS.track)) || (to === 'wilds' && (farm.place !== 'farm' || !levelOpen(WILDS.opens))))
+    return false
   farm.place = to
   bump()
   save()

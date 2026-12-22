@@ -25,6 +25,8 @@ export const CAR_SPOT: Record<Place, Spot> = {
   home: { x: 2.6, z: 10.2, heading: -Math.PI / 2 },
   // (on the track you sit in it: src/drive/Track.tsx puts it on the grid)
   track: { x: 0, z: 0, heading: Math.PI / 2 },
+  // (no car goes through the old gates: src/wilds)
+  wilds: { x: 0, z: 0, heading: 0 },
 }
 
 /** Where you stand when a drive ends, beside the car. */
@@ -34,6 +36,8 @@ export const ARRIVE: Record<Place, Spot> = {
   home: { x: -1.2, z: 10.2, heading: 0 },
   // on the track you never stand: the walking body waits here, out of the world, while you drive (src/drive/seat.ts)
   track: { x: 0, z: -12, heading: 0 },
+  // before the gate you came through (each world's own spot: src/wilds/worlds.ts)
+  wilds: { x: 0, z: -3, heading: Math.PI },
 }
 
 /** Two small things of the physics world that never leave it, far under every map (src/scene/Maps.tsx mounts them as
@@ -48,7 +52,7 @@ export const WORLD_ANCHORS: { at: [number, number, number]; radius: number }[] =
 ]
 
 /** Each map's name, as the car's sheet, the drive's film and its Skip button say it. */
-export const PLACE_NAMES: Record<Place, string> = { farm: 'The farm', home: 'The house', track: 'The track' }
+export const PLACE_NAMES: Record<Place, string> = { farm: 'The farm', home: 'The house', track: 'The track', wilds: 'The wilds' }
 
 /** Where a new farm starts (decision 14): on the path among the beds, facing the two east beds, which fill the view —
  *  the first task, the round button already saying Plant — with the market and the estate agent behind them, the long

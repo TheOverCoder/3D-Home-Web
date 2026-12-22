@@ -22,6 +22,7 @@ export const START: Record<Place, Spot> = {
   home: { x: SPAWN[0], z: SPAWN[2], heading: Math.PI },
   farm: FARM_START,
   track: ARRIVE.track,
+  wilds: ARRIVE.wilds,
 }
 
 /** How long the curtain takes to fall (src/ui/Curtain.tsx: its CSS takes as long). */

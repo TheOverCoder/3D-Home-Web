@@ -8,7 +8,7 @@ export const SLOT_KEY = '3d-home:slot:v1'
 export const keyFor = (slot: number) => (slot === 1 ? '3d-home:farm:v1' : `3d-home:farm:v1:slot${slot}`)
 
 /** Whether the farm this device will open starts on the farm's map: a new farm (nothing saved yet), or one saved
- *  there (`place`; or on the track, which a save opens as the farm). Anything else, or a save that cannot be read:
+ *  there (`place`; or on the track or in the wilds, which a save opens as the farm). Anything else, or a save that cannot be read:
  *  not known to (a farm from before the two maps that owns the house starts in it; the save's own reader decides). */
 export function startsOnFarm(): boolean {
   try {
@@ -16,7 +16,7 @@ export function startsOnFarm(): boolean {
     const raw = localStorage.getItem(keyFor(n === 2 || n === 3 ? n : 1))
     if (raw === null) return true
     const place = (JSON.parse(raw) as { place?: unknown } | null)?.place
-    return place === 'farm' || place === 'track'
+    return place === 'farm' || place === 'track' || place === 'wilds'
   } catch {
     return false
   }

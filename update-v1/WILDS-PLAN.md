@@ -1,7 +1,40 @@
 # Plan: the portals and the endless world ("The wilds")
 
-Written on 22.12.2026 by a planning agent; **not approved yet and nothing of it is built** (the five questions at the
-end wait for the user). Plan only: no file changed, nothing installed, nothing run. **Verified** means I read it in the code or on the npm registry / Context7. **Estimate** means my judgement. Every hour figure is an estimate.
+Written on 22.12.2026 by a planning agent; **approved by the user the same day, with the three gates
+as in the next section**; being built since. Plan only: no file changed, nothing installed, nothing run. **Verified** means I read it in the code or on the npm registry / Context7. **Estimate** means my judgement. Every hour figure is an estimate.
+
+## The three gates as built (the user's decisions of 22.12, completed by a design agent)
+
+What this section says holds over anything below it. The user: the desert as recommended; the second gate an open world
+that stays as it is, no missions, with a place to plant found now and then and a bag that is costly to upgrade (20
+places, to 50; past 50 very costly, to 100); the third a village whose people ask for things from the farm; every gate
+from level 30; whatever was missing, an agent was to add.
+
+- **One engine** (`src/wilds`: `cells`, `worlds`, `generate`, `stream`): a gate is a row of `WORLDS`, with its own seed.
+  Chunks of 32 m, five by five round you; sites (at most one in a cell of 96 m) wholly inside their cell; moods blend by
+  dice. The same world for every player, never saved. What is found by name (`places.ts`) is held by a frozen test:
+  farms have crops in those glades. No package: none met the bar of `REUSE.md`.
+- **No weather or seasons there in v1**, the sun's shadows over the gate and the village's square only (the farm's box),
+  soft shadows elsewhere, no real lamp lights.
+- **The desert.** Free walking; a challenge once in 5 hours of the farm's clock (away too), the camel train and the
+  buried map by turns. Nothing can be lost: time up, leaving or closing the page pays what was found; the wait starts at
+  the first find. About ten minutes of a level-30 income, no XP. Finishing whole gives the next of four desert
+  decorations (clay jar, potted palm, tent canopy, camel statue).
+  - *Camel train:* five camels 60–200 m out, 4 minutes (the clock stops under a card). `sized(0.5)` and a chest's roll each.
+  - *Buried map:* a sketch map, no mark; a warm hint after 60 s, a mark after 3 minutes; `sized(3)` and four rolls.
+- **The wild country.** Glades (about 40% of the cells, one always straight out of the gate) with four places to plant:
+  one press plants one crop in all four at the farm's seed price; it grows `max(2 h, growSeconds)`, no watering, stays
+  ripe for ever; at most 12 glades planted at once. Small things to pick in one chunk of five (mushrooms, a new good at
+  12 coins; blueberries, raspberries, a log), back after 8 hours.
+  - *The bag:* one good a place; 20 to 50 in six steps of 5 (2,500 · 4,000 · 5,500 · 7,000 · 8,500 · 10,000), 50 to 100
+    in five of 10 (20,000 · 30,000 · 40,000 · 50,000 · 60,000). Back on the farm it empties into the silo and the barn by
+    itself as room comes; what does not fit stays in it.
+- **The village.** Six cottages round a square; the first is open, the rest bought (4,000 · 7,000 · 10,000 · 13,000 ·
+  16,000). A cottage whose villager asks has a "!" over it, and so has the villager; behind every door one room (a short
+  curtain). A request: up to three goods, twice an order's pay, 20 XP over the sale's own, and one thing (materials,
+  goods or a decoration), shown before you agree; paid from the silo and the barn at once. It stands 2 h, bought up to
+  4, 6, 8, 12 (3,000 · 6,000 · 9,000 · 12,000); then the house is quiet 45–120 minutes, and one time in four stays quiet
+  for as long again.
 
 ## The user's decisions so far (22.12)
 

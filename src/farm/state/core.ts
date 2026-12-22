@@ -147,7 +147,7 @@ export interface FarmData {
 
 /** The maps: the farm, the house you buy and drive to, and the track (src/drive: you are there only while you drive, so
  *  a save never opens on it: ./save.ts reads it as the farm). */
-export type Place = 'farm' | 'home' | 'track'
+export type Place = 'farm' | 'home' | 'track' | 'wilds'
 
 /** Where something happened in the world: where its crystals, coins and surprises fly up from. */
 export type At = { x: number; y: number; z: number }

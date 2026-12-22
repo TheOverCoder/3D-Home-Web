@@ -18,7 +18,7 @@ export type DriveKind = 'race' | 'delivery'
 
 interface Drive {
   kind: DriveKind
-  from: Exclude<Place, 'track'>
+  from: Exclude<Place, 'track' | 'wilds'>
   phase: RunPhase
   /** laps finished, the seconds of the count still to go, the knocks taken */
   lap: number
@@ -43,7 +43,7 @@ const AT_OFFICE: Spot = { x: OFFICE_STAND.x, z: OFFICE_STAND.z, heading: Math.PI
 
 /** Drives to the track for `kind`; whether you went. */
 export function toTrack(kind: DriveKind): boolean {
-  const from = farm.place === 'track' ? useDrive.getState().from : farm.place
+  const from = farm.place === 'track' ? useDrive.getState().from : farm.place === 'wilds' ? 'farm' : farm.place
   if (!travel('track')) return false
   useDrive.setState({ kind, from, after: null, ...AT_REST })
   return true

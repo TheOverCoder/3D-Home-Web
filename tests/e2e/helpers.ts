@@ -13,7 +13,7 @@ export const SPAWN = { x: -3.5, y: 1.4, z: 1.3 }
 export const FARM_START = { x: -1.2, y: 1.4, z: 7.4, heading: Math.PI + 0.7, pitch: -0.38 }
 
 /** The two maps (src/scene/Maps.tsx): the house on its own plot, and the farm. */
-export type MapId = 'home' | 'farm' | 'track'
+export type MapId = 'home' | 'farm' | 'track' | 'wilds'
 
 /** The coins the levels reached between two reads of the farm's `xp.paid` brought by themselves (src/farm/state.ts,
  *  arrive): what a count of coins leaves out to show what an action itself cost or paid (the XP it gave can reach a

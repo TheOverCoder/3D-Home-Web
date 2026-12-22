@@ -483,6 +483,6 @@ export function placeProblems(): string[] {
   bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
   bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
   // you are on a map there is, in the house only once it is yours
-  bad('place', farm.place === 'farm' || farm.place === 'track' || (farm.place === 'home' && farm.apartment.owned))
+  bad('place', farm.place === 'farm' || farm.place === 'track' || farm.place === 'wilds' || (farm.place === 'home' && farm.apartment.owned))
   return out
 }

@@ -16,13 +16,15 @@ import { TopSlot } from './TopStack'
 import { ArrowRight, Clock } from './glyphs'
 import { ItemPic } from './ItemPic'
 import { LockTag } from './LockTag'
+import { wildsNow } from '../wilds/here'
+import { WORLDS } from '../wilds/worlds'
 
 /** Room name that fades in when you walk into a new room, like a film title: outdoors, the house's garden or the farm. */
 function RoomTitle() {
   const room = useHome((s) => s.room)
   const outdoors = useHome((s) => s.outdoors)
   const map = useHome((s) => s.map)
-  const place = outdoors ? (map === 'farm' ? 'farm' : map === 'track' ? 'track' : 'garden') : room
+  const place = outdoors ? (map === 'farm' ? 'farm' : map === 'track' || map === 'wilds' ? map : 'garden') : room
   const [shown, setShown] = useState<{ name: string; key: number } | null>(null)
   const seq = useRef(0)
   const last = useRef(place)
@@ -33,7 +35,10 @@ function RoomTitle() {
       return
     }
     last.current = place
-    setShown({ name: place === 'garden' ? 'Garden' : place === 'farm' ? 'Farm' : place === 'track' ? 'Track' : ROOMS[place].name, key: ++seq.current })
+    setShown({
+      name: place === 'garden' ? 'Garden' : place === 'farm' ? 'Farm' : place === 'track' ? 'Track' : place === 'wilds' ? WORLDS[wildsNow().world].name : ROOMS[place].name,
+      key: ++seq.current,
+    })
     const t = setTimeout(() => setShown(null), 3200)
     return () => clearTimeout(t)
   }, [place])

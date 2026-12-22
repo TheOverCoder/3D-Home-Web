@@ -33,7 +33,7 @@ export function setDriveFilm(play: (trip: Trip) => Promise<void>): () => void {
 
 /** Whether you can drive there now: another map, the house only once it is yours, the track from its level, and not
  *  while a drive (or a change of map) is under way. */
-export const canTravel = (to: Place) => to !== farm.place && (to === 'farm' || (to === 'home' ? farm.apartment.owned : levelOpen(DRIVE_OPENS.track))) && !changingMap()
+export const canTravel = (to: Place) => to !== farm.place && (to === 'farm' || (to === 'home' ? farm.apartment.owned : to === 'track' && levelOpen(DRIVE_OPENS.track))) && !changingMap()
 
 /** A drive to another map: whether you went (the trip itself goes on behind the curtain for a moment). You get out at
  *  `at` (the map's own spot unless told: a delivery ends at the office, src/drive). */

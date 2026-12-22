@@ -210,7 +210,7 @@ export const EYE = { x: CAR_CABIN.driver, y: 1.2, z: -0.3, down: 0.105 } as cons
 /** Leaving: the car comes at us and goes past, the place behind it — the farm's lot (out of its bay and west down the
  *  lane, towards a camera low at the lot's west end) or the house (out of its gate and down the lane past a camera
  *  on the lane's far side). */
-function leaving(from: Exclude<Place, 'track'>, len: number): Shot {
+function leaving(from: Exclude<Place, 'track' | 'wilds'>, len: number): Shot {
   return from === 'farm'
     ? {
         name: 'leaving the lot',
@@ -246,7 +246,7 @@ function leaving(from: Exclude<Place, 'track'>, len: number): Shot {
  *  the house (up the lane, in at the gate and along the driveway to stop by the house, under a camera on the lane's far
  *  side) or at the farm (along the lane and into its bay, under a camera high on the lane by the market, the farm's
  *  silo and barn beyond). It stops `stop` seconds in. */
-function arriving_(to: Exclude<Place, 'track'>, len: number, stop: number): Shot {
+function arriving_(to: Exclude<Place, 'track' | 'wilds'>, len: number, stop: number): Shot {
   const way = to === 'home' ? HOME_IN : LOT_IN
   const length = pathOf(way).length
   const start = to === 'home' ? length - 24 : length - 12.5
@@ -289,7 +289,7 @@ export function driveFilm(trip: Trip, still = false): DriveFilm {
   }
   // the track has no set of its own: a drive there, or back from it, is the road alone
   const shots: Shot[] = [
-    ...(trip.from === 'track' ? [] : [leaving(trip.from, out)]),
+    ...(trip.from === 'track' || trip.from === 'wilds' ? [] : [leaving(trip.from, out)]),
     {
       name: 'the open road',
       set: 'road',
@@ -304,7 +304,7 @@ export function driveFilm(trip: Trip, still = false): DriveFilm {
       car: { path: ROAD_WAY, from: cabinFrom, speeds: [[0, CRUISE]] },
       cam: { kind: 'cabin', lens: 46 },
     },
-    ...(trip.to === 'track' ? [] : [arriving_(trip.to, there, 1.85)]),
+    ...(trip.to === 'track' || trip.to === 'wilds' ? [] : [arriving_(trip.to, there, 1.85)]),
   ]
   return { trip, still, sign, shots, length: shots.reduce((n, s) => n + s.len, 0) }
 }

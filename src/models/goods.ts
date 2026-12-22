@@ -225,6 +225,34 @@ function corn(): Structure<'cob' | 'husk'> {
   return posed({ cob: { shape: cob, material: { roughness: 0.42 } }, husk: { shape: merge(...husk), material: leafy } }, [0, 0, -0.95])
 }
 
+/** Three wild mushrooms standing together: pale stems, brown caps lighter at the rim. */
+function mushroom(): Structure<'caps'> {
+  const one = (at: V3, s: number, lean: number, seed: number) =>
+    merge(
+      lathe(
+        [
+          [0.0, 0],
+          [0.013, 0.002],
+          [0.0105, 0.02],
+          [0.0095, 0.042],
+        ],
+        { seg: 10, steps: 1, caps: [true, false] },
+      ).paint((_x, y) => mix(rgb(0xd8c7a6), rgb(0xf3ead6), smoothstep(0, 0.03, y)), 0),
+      lathe(
+        [
+          [0.008, 0.041],
+          [0.03, 0.037],
+          [0.034, 0.043],
+          [0.028, 0.056],
+          [0.014, 0.065],
+          [0, 0.067],
+        ],
+        { seg: 16, steps: 2 },
+      ).paint((x, y, z) => mix(mix(rgb(0xe9d6b4), rgb(0xb0703f), smoothstep(0.036, 0.046, y)), rgb(0x8a4f2b), 0.5 * smoothstep(0.05, 0.066, y) + 0.3 * noise3(x * 220, y * 220, z * 220, seed)), 0),
+    ).place(at, [lean, seed, 0], s)
+  return { caps: { shape: merge(one([-0.026, 0, 0.004], 1.12, 0.06, 1), one([0.031, 0, -0.012], 0.92, -0.05, 2), one([0.012, 0, 0.036], 0.7, 0.1, 3)), material: { roughness: 0.7 } } }
+}
+
 /** A lemon lying on its side, a nub at each end, a leaf on a twig at one. */
 function lemon(): Structure<'fruit' | 'leaf'> {
   const fruit = lathe(
@@ -1927,6 +1955,7 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   wheat,
   sugarcane,
   lemon,
+  mushroom,
   egg: eggs,
   milk,
   wool,

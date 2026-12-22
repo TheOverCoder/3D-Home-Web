@@ -18,8 +18,8 @@ import { LockTag, opensWords } from '../../ui/LockTag'
 // track, where you race it (from its level: src/farm/special.ts; src/drive). The map you are on says "You are here".
 // Drive starts the trip (src/scene/travel.ts) and closes the sheet.
 
-/** The car's places: their names and pictures. */
-const PLACES: Record<Place, { name: string; art: ArtId }> = {
+/** The car's places: their names and pictures (no car goes through the old gates). */
+const PLACES: Record<Exclude<Place, 'wilds'>, { name: string; art: ArtId }> = {
   home: { name: PLACE_NAMES.home, art: 'house' },
   farm: { name: PLACE_NAMES.farm, art: 'sheaf-of-rice' },
   track: { name: PLACE_NAMES.track, art: 'triangular-flag' },
@@ -28,7 +28,7 @@ const PLACES: Record<Place, { name: string; art: ArtId }> = {
 /** The estate agent's interactable (src/farm/Estate.tsx): where "Go there" walks you. */
 export const AGENT_ID = 'farm-estate-agent'
 
-function Destination({ to }: { to: Place }) {
+function Destination({ to }: { to: Exclude<Place, 'wilds'> }) {
   const close = useHome((s) => s.closePanel)
   const here = farm.place === to
   const locked = to === 'home' && !farm.apartment.owned

@@ -32,8 +32,9 @@ export const TODAY_SUN_BOX: SunBox = { left: -12, right: 12, bottom: -12, top: 1
  *  against it (src/data/buildings.test.ts, lotPlan.test.ts; src/farm/park.test.ts). */
 export const FARM_SUN_BOX: SunBox = { left: -16.125, right: 12, bottom: -16.125, top: 12 }
 
-/** The box each map draws its sun's shadows in (the track's is the house's, over its start line: src/drive/circuit.ts). */
-export const SUN_BOXES: Record<Place, SunBox> = { farm: FARM_SUN_BOX, home: TODAY_SUN_BOX, track: TODAY_SUN_BOX }
+/** The box each map draws its sun's shadows in (the track's is the house's, over its start line: src/drive/circuit.ts;
+ *  the wilds' is the farm's, over the gate and the village's square: beyond it soft shadows, as in the park). */
+export const SUN_BOXES: Record<Place, SunBox> = { farm: FARM_SUN_BOX, home: TODAY_SUN_BOX, track: TODAY_SUN_BOX, wilds: FARM_SUN_BOX }
 
 // the shadow camera's axes, as three's lookAt makes them: z towards the sun, x level (up × z), y = z × x; and how far
 // it stands from the origin, along the sunlight (worked out on first use: see above)

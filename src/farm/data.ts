@@ -24,8 +24,10 @@ export type JamId = 'strawberry_jam' | 'cherry_jam' | 'blueberry_jam' | 'marmala
 export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | 'vinegar' | 'pickles' | 'tomato_pickle' | 'egg_sandwich'
 /** The building materials: what the silo and the barn are made bigger with (STORES, below). Never asked for, and sold
  *  only to the contractor behind the market (CONTRACTOR); they come as surprises (ITEM_ODDS) and are kept in the barn. */
+export type WildGoodId = 'mushroom'
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
-export type ProduceId = CropId | 'lemon' | FruitId | 'egg' | 'milk' | 'wool' | 'sugar' | 'flour' | 'cloth' | CakeId | ItemId | BakeId | 'quilt' | DairyId | 'honey' | JamId | 'blanket' | StationGoodId
+export type ProduceId =
+  CropId | 'lemon' | FruitId | 'egg' | 'milk' | 'wool' | 'sugar' | 'flour' | 'cloth' | CakeId | ItemId | BakeId | 'quilt' | DairyId | 'honey' | JamId | 'blanket' | StationGoodId | WildGoodId
 
 export interface CropDef {
   id: CropId
@@ -85,6 +87,8 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'cherry', name: 'cherry', plural: 'cherries', price: 3, maxAsk: 6 },
   { id: 'blueberry', name: 'blueberry', plural: 'blueberries', price: 3, maxAsk: 6 },
   { id: 'raspberry', name: 'raspberry', plural: 'raspberries', price: 3, maxAsk: 6 },
+  // picked in the wild country behind the old gates (src/wilds/places.ts), nowhere else
+  { id: 'mushroom', name: 'mushroom', plural: 'mushrooms', price: 12, maxAsk: 4 },
   { id: 'egg', name: 'egg', plural: 'eggs', price: 2, maxAsk: 6 },
   { id: 'milk', name: 'bottle of milk', plural: 'bottles of milk', price: 4, maxAsk: 4 },
   { id: 'wool', name: 'fleece', plural: 'fleeces', price: 5, maxAsk: 3 },
@@ -153,7 +157,7 @@ export const count = (id: ProduceId, n: number) => `${n} ${n === 1 ? produceById
 
 export type StoreId = 'silo' | 'barn'
 
-/** Where the farm keeps its goods: the silo what grows in the ground, on a tree or on a bush (every crop, the lemons);
+/** Where the farm keeps its goods: the silo what grows in the ground, on a tree or on a bush (every crop, the lemons, the wild country's mushrooms);
  *  the barn what comes from the animals and the machines (eggs, milk, wool, sugar, flour, cloth, cakes) and the
  *  building materials. Each holds `step` goods a level, from level 1; the next level costs as many of each of its
  *  three materials as the level it is at (1, 1, 1 from level 1 to 2; then 2, 2, 2; and so on, with no end), and coins
@@ -199,7 +203,7 @@ const FRUIT_GOODS: readonly string[] = FRUIT_KINDS.map((k) => FRUIT[k].fruit)
  *  the rest. */
 /** What the producing pieces that are no plants give, kept where their row says (the beehive's honey: the barn). */
 const BORN_IN_SILO: readonly string[] = Object.values(DECOR).flatMap((d) => (d.bears?.store === 'silo' ? [d.bears.good] : []))
-export const storeOf = (id: ProduceId): StoreId => (CROPS.some((c) => c.id === id) || id === 'lemon' || FRUIT_GOODS.includes(id) || BORN_IN_SILO.includes(id) ? 'silo' : 'barn')
+export const storeOf = (id: ProduceId): StoreId => (CROPS.some((c) => c.id === id) || id === 'lemon' || id === 'mushroom' || FRUIT_GOODS.includes(id) || BORN_IN_SILO.includes(id) ? 'silo' : 'barn')
 
 /** The odds of a surprise, a building material (any of the six alike): a buyer in two comes with one, given as you
  *  sell to them; each egg, bottle of milk and fleece collected; each bed harvested and each picking of the lemon

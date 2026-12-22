@@ -121,7 +121,7 @@ const MOVES: Move[] = [
   move('sellToContractor', fc.tuple(pick(ITEMS)), (item) => S.sellToContractor(item)),
   move('buyFromContractor', fc.tuple(index), (k) => S.buyFromContractor(k)),
   move('buyApartment', none, () => S.buyApartment()),
-  move('driveTo', fc.tuple(pick(['farm', 'home', 'track'] as const)), (to) => S.driveTo(to)),
+  move('driveTo', fc.tuple(pick(['farm', 'home', 'track', 'wilds'] as const)), (to) => S.driveTo(to)),
   // driving: the special order filled, declined, delivered (in any time, with any knocks) or failed; a race finished
   move('fillSpecial', fc.tuple(), () => S.fillSpecial()),
   move('declineSpecial', fc.tuple(), () => S.declineSpecial()),
