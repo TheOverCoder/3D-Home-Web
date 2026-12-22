@@ -290,17 +290,18 @@ test.describe('the day', () => {
       // noon, the clock stopped: there, and out of the scene
       expect(await lights()).toEqual({ count: 2, shown: false, lit: [] })
       // the night's shaders are made now, by day, as the frames will draw them (src/scene/Warmup.tsx's `warmVariantNow`
-      // through src/lib/programsFor.ts): the programs there are once their number has stood still for ten frames
+      // through src/lib/programsFor.ts, a program at a time): the programs there are once no set is being made and
+      // their number has stood still for ten frames
       const programs = () =>
         page.evaluate(async () => {
-          const gl = (window as any).__home.gl
+          const h = (window as any).__home
           const frame = () => new Promise((done) => requestAnimationFrame(() => done(0)))
           for (let still = 0, n = -1; still < 10; await frame()) {
-            const now = gl.info.programs.length
-            still = now === n ? still + 1 : 0
+            const now = h.gl.info.programs.length
+            still = now === n && h.warming() === 0 ? still + 1 : 0
             n = now
           }
-          return gl.info.programs.map((p: any) => p.id as number)
+          return h.gl.info.programs.map((p: any) => p.id as number)
         })
       const byDay = await programs()
       // night, the clock running: the two nearest lamps are lit, each light in its lamp's glass

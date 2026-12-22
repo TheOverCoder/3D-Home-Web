@@ -5,6 +5,7 @@ import type { Camera, Material, Object3D, Scene, Texture, WebGLRenderer } from '
 import { setLoadPhase, useLoader } from '../lib/loader'
 import { forPlay } from '../lib/programsFor'
 import { useHome } from '../store'
+import { debugSet } from '../lib/debug'
 import { runFrames } from './frameRate'
 
 // Gets every shader compiled and every texture onto the graphics card before you walk in, so turning round or
@@ -86,29 +87,84 @@ export async function compileScene(gl: WebGLRenderer, scene: Scene, camera: Came
   }
 }
 
-/** In play: the programs of one other set of lights, for what is shown now, begun without holding a frame for them
- *  (the browser links them in its own time where it can); resolves once they are made. For a set that came to be after
- *  the map was warmed up: the farm's first lamp bought by day, a fire lit in the oven. */
-export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip): Promise<void> {
-  const back = flip()
-  try {
-    if (gl.extensions.has('KHR_parallel_shader_compile'))
-      return forPlay(gl, () => gl.compileAsync(scene, camera)).then(
-        () => {},
-        () => {},
-      )
-    forPlay(gl, () => gl.compile(scene, camera))
-  } catch (e) {
-    console.warn('[warmup] could not precompile', e)
-  } finally {
-    back()
-  }
-  return Promise.resolve()
+/** What says how a thing is drawn, as far as its program goes: two things alike in all of it share a program. */
+function drawnAs(o: Object3D, material: Material): string {
+  const mesh = o as Object3D & { geometry?: { attributes?: Record<string, unknown>; morphAttributes?: Record<string, unknown> }; instanceColor?: unknown; skeleton?: unknown }
+  const g = mesh.geometry
+  return `${material.uuid}|${o.type}|${mesh.instanceColor ? 'c' : ''}${mesh.skeleton ? 's' : ''}|${g?.attributes ? Object.keys(g.attributes).join() : ''}|${g?.morphAttributes ? Object.keys(g.morphAttributes).join() : ''}`
 }
 
-/** In play: every set of lights made again for what is shown now, after something every lit program depends on has
- *  changed (the sun casting or not: Settings → Graphics → Shadows), begun at once and linked in the browser's own time
- *  — while the Settings are still open, not in the first frame after them. */
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+let warming = 0
+let line: Promise<void> = Promise.resolve()
+
+/** How many sets of programs are being made in play, or wait their turn (the tests wait for none). */
+export const warmingNow = () => warming
+
+/** One set, a program at a time (see `warmVariantNow`). */
+async function warmGently(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip, stop: () => boolean) {
+  const seen = new Set<string>()
+  const things: Object3D[] = []
+  scene.traverse((o) => {
+    const m = (o as { material?: Material | Material[] }).material
+    if (!m || !((o as { isMesh?: boolean }).isMesh || (o as { isPoints?: boolean }).isPoints || (o as { isLine?: boolean }).isLine || (o as { isSprite?: boolean }).isSprite)) return
+    const as = (Array.isArray(m) ? m : [m]).map((one) => drawnAs(o, one)).join('/')
+    if (seen.has(as)) return
+    seen.add(as)
+    things.push(o)
+  })
+  const programs = gl.info.programs ?? []
+  const inScene = (o: Object3D) => {
+    let top = o
+    while (top.parent) top = top.parent
+    return top === scene
+  }
+  let slice = performance.now()
+  for (const thing of things) {
+    if (stop() || gl.getContext().isContextLost()) return
+    // (taken out of the scene meanwhile: its material may be disposed, and a program made for it would stay)
+    if (!inScene(thing)) continue
+    const before = programs.length
+    const back = flip()
+    try {
+      forPlay(gl, () => gl.compile(thing, camera, scene))
+    } catch (e) {
+      console.warn('[warmup] could not precompile', e)
+    } finally {
+      back()
+    }
+    if (programs.length > before) {
+      // a program was begun: the next waits until this one is made, and for the frame's own drawing in between
+      const made = programs.slice(before)
+      do await pause(16)
+      while (made.some((p) => !(p as unknown as { isReady: () => boolean }).isReady()) && !gl.getContext().isContextLost())
+      slice = performance.now()
+    } else if (performance.now() - slice > 3) {
+      await pause(0)
+      slice = performance.now()
+    }
+  }
+}
+
+/** In play: the programs of one other set of lights, for what is in the scene now, made without holding a frame for
+ *  them: one program at a time, the next begun only when the last is made, and one set after another. (All of a set
+ *  asked for at once is what the loading screen does; in play a phone's graphics work through them before they draw the
+ *  next frame, and the picture stands still for seconds.) Resolves once they are made. For a set that came to be after
+ *  the map was warmed up: the farm's first lamp bought by day, a fire lit in the oven, a change of the graphics.
+ *  `stop` says the set is no longer wanted (its lights are gone). */
+export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip, stop: () => boolean = () => false): Promise<void> {
+  warming++
+  const mine = line
+    .then(() => warmGently(gl, scene, camera, flip, stop))
+    .catch((e) => console.warn('[warmup] could not precompile', e))
+    .finally(() => void warming--)
+  line = mine
+  return mine
+}
+
+/** In play: every set of lights made again, after something every lit program depends on has changed (the sun casting
+ *  or not: Settings → Graphics → Shadows). What is in view is made by the next frame whatever is done here (it draws
+ *  with the new programs at once); this makes the rest, and the other sets, a program at a time behind it. */
 export function rewarm(gl: WebGLRenderer, scene: Scene, camera: Camera) {
   void warmVariantNow(gl, scene, camera, () => () => {})
   for (const flip of variants) void warmVariantNow(gl, scene, camera, flip)
@@ -143,6 +199,7 @@ export function Warmup() {
 
   useEffect(() => {
     let cancelled = false
+    debugSet('warming', warmingNow)
     void (async () => {
       // one frame so everything is in place, then the frame loop stops until the warm-up is done: nothing is drawn
       // behind the loading card meanwhile (drawing the whole house between two steps costs far more than the

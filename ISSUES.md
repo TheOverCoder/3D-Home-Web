@@ -187,7 +187,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   night fell, 2 s as the preset changed, 4.5 s as the sun's shadows were switched off, and slow frames after each.
   Their cause is fixed (*Fixed recently*, 22.12: the shaders compiled ahead were ones no frame used). The page was
   also hidden once meanwhile, which that check could not tell from slow frames.
-- **Still not known:** what the fix leaves of those stalls on a real phone; how much room is left (the check's farm
+- **Still not known:** what the fix leaves of those stalls on a real phone (the Shadows switch still makes what is in
+  view in its next frame: a switch that waited for its programs would cure it); how much room is left (the check's farm
   is a quarter of the budget's 250,000 triangles); any mid or weak phone. Auto sheds sharpness first, then a tier
   (`QualityGovernor`, `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says
   (`src/lib/gpuProbe.ts`).
@@ -362,8 +363,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   its effects' buffer: another program for every material, so the real ones were made in the first frame that drew
   them (1.5 s as night fell, 4.5 s at the Shadows switch on a flagship phone). Now compiled as their frames draw
   (`src/lib/programsFor.ts`); a new farm holds 70 programs where it held 95, and `24-day` holds that nothing is
-  compiled as night falls. The check itself counted those stalls into its rates and could not tell a hidden page:
-  its second version reads the steady frames apart and reads a step again.
+  compiled as night falls. A set made in play (a lamp placed, the preset changing the lamps' number, a crowd made)
+  was also asked for all at once (2 s as that phone went to Fast): now a program at a time (`warmVariantNow`). The
+  check itself counted those stalls into its rates and could not tell a hidden page: its second version reads the
+  steady frames apart and reads a step again.
 - 21.12, with the street and the park: seated people beyond the second were drawn without legs (the crowd's seated
   part was made for two: `personParts(max, seated)`, `SEATED_PEOPLE`); five of the park's hiding places had the chest's
   lock facing the water, a bench or the lot's edge, and two stood on a stroller's way (now held by

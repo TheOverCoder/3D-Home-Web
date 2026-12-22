@@ -569,7 +569,7 @@ function Lights({ n }: { n: number }) {
     // mounted in play (the map's own warm-up is over): the other set begun now, and no light shown before it is made
     if (useHome.getState().ready.warm) {
       ready.current = false
-      void warmVariantNow(gl, scene, camera, flip).then(() => {
+      void warmVariantNow(gl, scene, camera, flip, () => gone).then(() => {
         if (!gone) ready.current = true
       })
     }
