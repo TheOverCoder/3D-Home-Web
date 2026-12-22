@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CROPS, LADDERS, SELLABLE, cropById, type ProduceId } from './data'
 import { DECOR_KINDS } from './decor'
 import { orderPay } from './orders'
 import { sized, type Prize } from './prize'
 import { seeded } from './testSaves'
 import { CAMELS, LANDMARKS, forageAt, gladeAt, type CellId } from '../wilds/places'
+import * as places from '../wilds/places'
 import {
   DESERT_PIECES,
   LANDMARK_NAMES,
@@ -31,6 +32,10 @@ import {
   wildsLine,
   type Run,
 } from './wilds'
+
+// (the world's own answer, counted)
+vi.mock('../wilds/places', { spy: true })
+const asked = vi.mocked(places.forageAt)
 
 // The wilds' rules (src/farm/wilds.ts): the bag, the glades' time, what a villager asks and pays, what the desert's
 // challenges pay, and the save made safe.
@@ -188,6 +193,17 @@ describe('the save, made safe', () => {
       none,
     ).picked
     expect(p).toEqual([{ at: forage[0], left: WILDS.regrow }])
+  })
+
+  it('the world is asked once for each picked cell, however often a save is read (the list of farms reads each again as it is drawn)', () => {
+    const far = Array.from({ length: 400 }, (_, k): CellId => `${40 + (k % 20)},${40 + Math.floor(k / 20)}`)
+      .filter((c) => forageAt(c))
+      .slice(0, 20)
+    const raw = { picked: far.map((at) => ({ at, left: 100 })) }
+    expect(sanitizeWilds(raw, none).picked).toHaveLength(20)
+    asked.mockClear()
+    expect(sanitizeWilds(raw, none).picked).toHaveLength(20)
+    expect(asked).not.toHaveBeenCalled()
   })
 
   it('a house not bought asks for nothing, and none asks past its time or for what is no good', () => {
