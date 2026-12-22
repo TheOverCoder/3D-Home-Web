@@ -50,7 +50,7 @@ export function trail() {
         const turn = Math.atan2(Math.sin(heading - c.turn), Math.cos(heading - c.turn))
         if (far > 0.3) c.turn += turn * Math.min(1, dt * 5)
       }
-      c.gait += step * 2
+      c.gait += step * 3
       const want = dt > 0 ? Math.min(1, step / dt / 1.6) : 0
       c.stride += (want - c.stride) * Math.min(1, dt * 6)
       return c

@@ -1,4 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
+import { camelStatue, clayJarDecor, pottedPalm, tentCanopy } from './desertDecor'
 import { blob, ellipsoid, fbm3, lathe, loft, merge, noise3, random, rgb, Shape, smoothstep, spin, squircle, tube, type Ring, type SculptMaterialOptions, type V3 } from '../lib/sculpt'
 import type { DecorKind } from '../farm/decor'
 import { scarecrowModel } from './scarecrows'
@@ -1399,108 +1400,6 @@ function banner(): Structure<'pole' | 'clothA' | 'clothB'> {
   }
 }
 
-// ───────────────────────────── the desert's pieces ─────────────────────────────
-
-// Stand-ins, a few kit shapes each on its own footprint (src/farm/layout.ts, DECOR_FEET): the real four are
-// src/models/desertDecor.ts's, put in their place in MAKERS below.
-const CLAY_POT = rgb(0xc47a4e)
-const DESERT_SAND = rgb(0xd8b98a)
-
-/** A round clay jar. */
-function clayJar(): Structure<'clay'> {
-  const jar = lathe(
-    [
-      [0.14, 0],
-      [0.27, 0.3],
-      [0.24, 0.55],
-      [0.12, 0.68],
-      [0.15, 0.78],
-      [0, 0.78],
-    ],
-    { seg: 12, steps: 1 },
-  ).paint(() => CLAY_POT, 0)
-  return { clay: { shape: jar, material: { roughness: 0.9 } } }
-}
-
-/** A little palm in a pot. */
-function pottedPalm(): Structure<'pot' | 'leaves'> {
-  const pot = lathe(
-    [
-      [0.18, 0],
-      [0.26, 0.36],
-      [0, 0.36],
-    ],
-    { seg: 10, steps: 1 },
-  ).paint(() => CLAY_POT, 0)
-  const trunk = tube(
-    [
-      [0, 0.34, 0],
-      [0.02, 1.2, 0],
-    ],
-    [0.06, 0.04],
-    { seg: 6, caps: [true, true] },
-  ).paint(() => BARK_LIGHT, 0)
-  const crown = leafy(lump(0.3, [0.02, 1.3, 0], 5, [1.05, 0.6, 1.05], 1), rgb(0x3f6e33), rgb(0x6a9a46), 1.1, 1.5, 7)
-  return { pot: { shape: merge(pot, trunk), material: { roughness: 0.9 } }, leaves: { shape: crown, material: LEAVES } }
-}
-
-/** A cloth held up on four poles. */
-function tentCanopy(): Structure<'poles' | 'cloth'> {
-  const pole = (x: number, z: number) =>
-    tube(
-      [
-        [x, 0, z],
-        [x, 2.1, z],
-      ],
-      0.035,
-      { seg: 6, caps: [true, true] },
-    )
-  const poles = merge(pole(-1, -1), pole(1, -1), pole(-1, 1), pole(1, 1)).paint(() => WOOD, 0)
-  const cloth = loft(
-    [
-      { c: [0, 2.05, 0], rx: 1.28, ry: 1.28 },
-      { c: [0, 2.15, 0], rx: 1.24, ry: 1.24 },
-      { c: [0, 2.6, 0], rx: 0.1, ry: 0.1 },
-    ],
-    { seg: 12, steps: 1, up: [0, 0, 1], shape: (a) => squircle(a, 5), caps: [true, true] },
-  ).paint(() => rgb(0xb8493a), 0)
-  return { poles: { shape: poles, material: { roughness: 0.8 } }, cloth: { shape: cloth, material: { roughness: 0.95 } } }
-}
-
-/** A camel carved of sandstone, side on (its length along x). */
-function camelStatue(): Structure<'stone'> {
-  const leg = (x: number, z: number) =>
-    tube(
-      [
-        [x, 0.08, z],
-        [x, 0.62, z],
-      ],
-      0.05,
-      { seg: 6, caps: [true, true] },
-    )
-  const neck = tube(
-    [
-      [0.28, 0.72, 0],
-      [0.44, 0.78, 0],
-      [0.46, 1.1, 0],
-    ],
-    [0.09, 0.07, 0.06],
-    { seg: 6, caps: [true, true] },
-  )
-  const stone = merge(
-    slab(0.58, 0.32, 0, 0.1, 6, 12),
-    ellipsoid(0.36, 0.19, 0.18, 10, 6).place([-0.02, 0.7, 0]),
-    ellipsoid(0.14, 0.16, 0.12, 8, 5).place([-0.02, 0.9, 0]),
-    ellipsoid(0.11, 0.07, 0.07, 8, 5).place([0.48, 1.13, 0]),
-    neck,
-    leg(-0.24, -0.09),
-    leg(-0.24, 0.09),
-    leg(0.2, -0.09),
-    leg(0.2, 0.09),
-  ).paint(() => DESERT_SAND, 0)
-  return { stone: { shape: stone, material: { roughness: 0.95 } } }
-}
-
 // ───────────────────────────── the catalogue's models ─────────────────────────────
 
 const MAKERS: Record<DecorKind, () => Structure> = {
@@ -1538,7 +1437,7 @@ const MAKERS: Record<DecorKind, () => Structure> = {
   'hay-bales': hayBales,
   snowman,
   banner,
-  'clay-jar': clayJar,
+  'clay-jar': clayJarDecor,
   'potted-palm': pottedPalm,
   'tent-canopy': tentCanopy,
   'camel-statue': camelStatue,

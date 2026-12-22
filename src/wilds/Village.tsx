@@ -205,6 +205,11 @@ function Room() {
         ))}
         <CuboidCollider args={[ROOM.table.hx, 0.4, ROOM.table.hz]} position={[0, 0.4, ROOM.table.z - ROOM.z]} />
         <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, ROOM.chair.z - ROOM.z]} />
+        {/* the chair at the side, the hearth, the cupboard and the chest (src/models/cottageRoom.ts) */}
+        <CuboidCollider args={[0.25, 0.5, 0.25]} position={[-1.08, 0.5, -0.42]} />
+        <CuboidCollider args={[0.45, 1.4, 0.74]} position={[2.45, 1.4, -0.2]} />
+        <CuboidCollider args={[0.66, 1, 0.26]} position={[1.3, 1, -2.18]} />
+        <CuboidCollider args={[0.28, 0.4, 0.54]} position={[-2.62, 0.4, 0.75]} />
       </RigidBody>
       {k !== null && <Villager key={k} k={k} />}
     </group>

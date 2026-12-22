@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { PARCELS, PARCEL_IDS, defaultLayout, ownedRects } from '../farm/layout'
 import { PARK_BAYS } from '../farm/park'
 import { WALK_INS, bounds, type Rect } from './buildings'
-import { ARCH, GATE_SPOTS, PLAZA } from './gates'
-import { LOT_ROWS, onLot } from './lot'
+import { ARCH, GATE_SPOTS, GATES_WOOD, PLAZA } from './gates'
+import { GATES_AREA, LOT_ROWS, onLot } from './lot'
 import { strollFloor } from './stroll'
 import { FARM_SUN_BOX, inBox } from './sunBox'
 
@@ -36,5 +36,15 @@ describe('the old gates', () => {
       expect(d(ahead)).toBeLessThan(d(g.arrive))
       for (const other of spots) if (other !== g) expect(Math.hypot(other.x - g.x, other.z - g.z)).toBeGreaterThan(ARCH.half * 2)
     }
+  })
+})
+
+describe('the wood behind the gates', () => {
+  it('stands past the paving and off the street, no trunk where anyone walks or in another', () => {
+    GATES_WOOD.forEach((t, i) => {
+      expect(Math.hypot(t.x - PLAZA.x, t.z - PLAZA.z), `${t.x}, ${t.z}`).toBeGreaterThan(PLAZA.r + 2)
+      expect(t.x > GATES_AREA.x0 && t.x < GATES_AREA.x1 && t.z > GATES_AREA.z0 && t.z < GATES_AREA.z1).toBe(false)
+      for (const o of GATES_WOOD.slice(i + 1)) expect(Math.hypot(t.x - o.x, t.z - o.z)).toBeGreaterThan(3)
+    })
   })
 })

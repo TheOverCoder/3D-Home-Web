@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import { Color, Group, MeshStandardMaterial, Vector3, type FogExp2 } from 'three'
 import { hearWater } from '../audio/ambience'
+import { GATES_WOOD } from '../data/gates'
 import {
   BENCH_HALF,
   DECKS,
@@ -39,6 +40,9 @@ import { seasonNow } from './state'
 import { strollersNow, useStrollers } from './strollPeople'
 import { hazeEye, hazeRule, showsNow, SHOWS } from './strollReach'
 import { STROLLERS } from './strollers'
+
+/** The street's and the park's trees, and the wood behind the old gates. */
+const TREES = [...STROLL_TREES, ...GATES_WOOD]
 
 // The world outside the farm (src/data/stroll.ts lays it out, src/models/stroll.ts shapes it): the street at the lane's
 // west end, running on into the haze both ways, and the brook's park across it — a waterfall, a brook under a
@@ -294,7 +298,7 @@ export function Stroll() {
         ),
       )
     for (const kind of Object.keys(TREE_HEIGHT) as StrollTree[]) {
-      const trees = STROLL_TREES.filter((t) => t.kind === kind)
+      const trees = TREES.filter((t) => t.kind === kind)
       if (trees.length)
         made.push(
           crowd(
@@ -318,7 +322,7 @@ export function Stroll() {
     )
     // a soft shadow under each tree, bench and lamp post, and round the rock's foot
     const shades = [
-      ...STROLL_TREES.map((t) => ({ x: t.x, z: t.z, hx: TREE_SHADE[t.kind] * t.scale, hz: TREE_SHADE[t.kind] * t.scale, heading: 0 })),
+      ...TREES.map((t) => ({ x: t.x, z: t.z, hx: TREE_SHADE[t.kind] * t.scale, hz: TREE_SHADE[t.kind] * t.scale, heading: 0 })),
       ...STROLL_BENCHES.map((b) => ({ x: b.x, z: b.z, hx: BENCH_HALF.long + 0.25, hz: BENCH_HALF.deep + 0.3, heading: b.heading })),
       ...STROLL_LAMPS.map((l) => ({ x: l.x, z: l.z, hx: 0.42, hz: 0.42, heading: 0 })),
       { x: ROCK.x, z: ROCK.z + 0.2, hx: ROCK.rx + 0.9, hz: ROCK.rz + 0.9, heading: 0 },

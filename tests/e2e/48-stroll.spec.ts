@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
 import { BROOK_AREA, GATES_AREA, STREET_AREA } from '../../src/data/lot'
+import { GATES_WOOD } from '../../src/data/gates'
 import {
   BRIDGE,
   FALL,
@@ -111,7 +112,7 @@ test.describe('the street and the brook’s park', () => {
     expect(c['stroll-reeds']).toBe(plants.reeds.length)
     // (spring: every clump of the meadow in flower)
     expect(c['stroll-flowers']).toBe(flowerSpots().length)
-    expect(['oak', 'birch', 'pine', 'poplar'].reduce((n, kind) => n + (c[`stroll-${kind}`] ?? 0), 0)).toBe(STROLL_TREES.length)
+    expect(['oak', 'birch', 'pine', 'poplar'].reduce((n, kind) => n + (c[`stroll-${kind}`] ?? 0), 0)).toBe(STROLL_TREES.length + GATES_WOOD.length)
     expect(c['stroll-rock-0'] + c['stroll-rock-1']).toBe(bankRocks().length)
     expect(c['stroll-lily-pad'] + c['stroll-lily-flower']).toBe(plants.pads.length)
     // the whole of it is the lot's: the lane's space (no room, no walls of its own), on the route's and the camera's ground

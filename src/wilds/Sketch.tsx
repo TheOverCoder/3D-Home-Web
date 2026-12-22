@@ -60,6 +60,8 @@ function draw(g: CanvasRenderingContext2D, seed: number, size: number) {
   for (const site of sitesNear('desert', 0, 0, reach * 1.1)) {
     const [x, y] = at(site.x, site.z)
     if (Math.abs(x - size / 2) > size * 0.42 || Math.abs(y - size / 2) > size * 0.42) continue
+    // (north's own corner)
+    if (x > size * 0.78 && y < size * 0.3) continue
     if (site.kind === 'oasis') {
       stroke([x, y + s], [x + s * 0.2, y - s * 0.6])
       for (const [dx, dy] of [[-1, -0.3], [-0.6, -1.1], [0.9, -1.1], [1.3, -0.3]]) stroke([x + s * 0.2, y - s * 0.6], [x + s * (0.2 + dx * 0.8), y + s * (dy * 0.8 - 0.2)]) // prettier-ignore
@@ -109,7 +111,7 @@ export function SketchCard() {
   return (
     <Shell title="The old map" art={art('open-book')} className="sketch-card" foot={{ action: { label: 'Got it', onPress: close } }} onClose={close}>
       <canvas ref={canvas} width={SIZE} height={SIZE} role="img" aria-label="An old map: the camp in the middle, a cross where something is buried" />
-      <p className="farm-line">You are at the dot. Dig at the cross.</p>
+      <p className="farm-line">The dot is the camp. Dig at the cross.</p>
     </Shell>
   )
 }

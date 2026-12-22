@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CORNER_TREES } from '../data/garden'
 import { COUNTRY_TREES, GARDEN_TREE } from '../data/home'
+import { GATES_WOOD } from '../data/gates'
 import { bankRocks, flowerSpots, pondPlants, STREET, STROLL_BENCHES, STROLL_LAMPS, STROLL_TREES } from '../data/stroll'
 import { DECOR_KINDS, FRUIT_KINDS, type ShopKind } from '../farm/decor'
 import { treeSpots } from '../farm/landGeometry'
@@ -242,7 +243,7 @@ describe("the street and the brook's park: their weights", () => {
 
   it('all of it at once, whole, stays under its share', () => {
     const plants = pondPlants()
-    const trees = STROLL_TREES.reduce((n, t) => n + triangles(bigTreeModel({ height: 8.6, seed: 131, index: 0, corner: false }, t.kind)), 0)
+    const trees = [...STROLL_TREES, ...GATES_WOOD].reduce((n, t) => n + triangles(bigTreeModel({ height: 8.6, seed: 131, index: 0, corner: false }, t.kind)), 0)
     const whole =
       triangles(streetPiece()) * ((STREET.to - STREET.from) / STREET.piece) +
       triangles(strollGround()) +
