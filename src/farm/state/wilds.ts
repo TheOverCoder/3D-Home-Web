@@ -19,6 +19,8 @@ import {
   LANDMARK_NAMES,
   makeAsk,
   nextRun,
+  noRoomWords,
+  placesSown,
   quietFor,
   runPrizes,
   runSize,
@@ -120,8 +122,6 @@ function intoBag(id: ProduceId, n: number) {
   farm.wilds.bag[id] = (farm.wilds.bag[id] ?? 0) + n
 }
 
-const BAG_FULL = 'Your bag is full. This stays right here.'
-
 /** The bag into the silo and the barn, as far as they have room (what does not fit stays in it, and goes in by itself as
  *  room comes): how many went in (none while you are still out there). `at`: where you stand, for the pictures to fly from. */
 export function bagHome(at?: At): number {
@@ -168,7 +168,7 @@ export function plantWild(at: CellId, crop: CropId): number {
   const w = farm.wilds
   if (!wildsOpen() || !gladeAt(at) || spotAt(at) || w.spots.length >= N.spots || !cropOpen(crop)) return 0
   const { seedCost } = cropById(crop)
-  const n = Math.min(N.places, Math.floor(farm.coins / seedCost))
+  const n = placesSown(farm.coins, seedCost)
   if (n <= 0) return 0
   farm.coins -= seedCost * n
   w.spots.push({ at, crop, n, t: 0 })
@@ -190,7 +190,7 @@ export function harvestWild(at: CellId): number {
   const each = cropById(s.crop).yield
   const places = Math.min(s.n, Math.floor(bagRoom() / each))
   if (places <= 0) {
-    toast(BAG_FULL, s.crop)
+    toast(noRoomWords(bagRoom()), s.crop)
     return 0
   }
   const n = places * each
@@ -201,7 +201,7 @@ export function harvestWild(at: CellId): number {
   farm.got[s.crop] += n
   gainXp('harvest', places)
   rewarded('harvest', [{ item: s.crop, n }])
-  toast(`+ ${count(s.crop, n)}${s.n > 0 ? ' · your bag is full' : ''}`, s.crop)
+  toast(`+ ${count(s.crop, n)}${s.n > 0 ? ' · the rest stays right here' : ''}`, s.crop)
   bump()
   save()
   return n
@@ -214,7 +214,7 @@ export function pickWild(at: CellId): number {
   const f = wildsOpen() ? forageAt(at) : null
   if (!f || w.picked.some((p) => p.at === at)) return 0
   if (bagRoom() < f.n) {
-    toast(BAG_FULL, f.good)
+    toast(noRoomWords(bagRoom()), f.good)
     return 0
   }
   intoBag(f.good, f.n)

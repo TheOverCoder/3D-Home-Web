@@ -4,6 +4,7 @@ import { LADDERS, SELLABLE, XP_FOR, cropById } from './data'
 import { ladderPrice } from './market'
 import { sized } from './prize'
 import { farmProblems } from './rules.check'
+import { resetPrices, setPrice } from './priceBook'
 import {
   bagHome,
   bagRoom,
@@ -46,6 +47,7 @@ import { savedNow, seeded, startFrom } from './testSaves'
 import { WILDS } from './wilds'
 import { forageAt, gladeAt, type CellId } from '../wilds/places'
 import { levelOf, xpAt } from './xp'
+import { useHome } from '../store'
 
 // The wilds, in the save (src/farm/state/wilds.ts): planting and gathering in the wild country, the bag home, the
 // village's requests, the desert's challenges, the time away, and what a save left in the middle of one comes back to.
@@ -138,8 +140,22 @@ describe('the wild country', () => {
     // (room for eleven: two places of four)
     expect(harvestWild(glades[0])).toBe(8)
     expect([wildSpotNow(glades[0]).n, bagRoom()]).toEqual([2, 3])
+    // (three places are left in it, and it is not called full)
+    expect(useHome.getState().toast?.text).toBe('+ 8 corn cobs · the rest stays right here')
     expect(harvestWild(glades[0])).toBe(0)
+    expect(useHome.getState().toast?.text).toBe('Your bag has room for only 3. This stays right here.')
     expect(wildSpotNow(glades[0]).n).toBe(2)
+  })
+
+  it('seeds that cost nothing (the prices page may say so) are sown with an empty purse, and the coins stay a number', () => {
+    setPrice('seeds:corn', 0)
+    try {
+      farm.coins = 0
+      expect(plantWild(glades[0], 'corn')).toBe(4)
+      expect(farm.coins).toBe(0)
+    } finally {
+      resetPrices()
+    }
   })
 
   it('a small thing is picked whole, and is there again after its while; the oldest is forgotten past 64', () => {
