@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import type { Camera, Material, Object3D, Scene, Texture, WebGLRenderer } from 'three'
 import { setLoadPhase, useLoader } from '../lib/loader'
-import { forPlay } from '../lib/programsFor'
+import { compileGently, forPlay } from '../lib/programsFor'
 import { useHome } from '../store'
 import { debugSet } from '../lib/debug'
 import { runFrames } from './frameRate'
@@ -87,64 +87,11 @@ export async function compileScene(gl: WebGLRenderer, scene: Scene, camera: Came
   }
 }
 
-/** What says how a thing is drawn, as far as its program goes: two things alike in all of it share a program. */
-function drawnAs(o: Object3D, material: Material): string {
-  const mesh = o as Object3D & { geometry?: { attributes?: Record<string, unknown>; morphAttributes?: Record<string, unknown> }; instanceColor?: unknown; skeleton?: unknown }
-  const g = mesh.geometry
-  return `${material.uuid}|${o.type}|${mesh.instanceColor ? 'c' : ''}${mesh.skeleton ? 's' : ''}|${g?.attributes ? Object.keys(g.attributes).join() : ''}|${g?.morphAttributes ? Object.keys(g.morphAttributes).join() : ''}`
-}
-
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 let warming = 0
 let line: Promise<void> = Promise.resolve()
 
 /** How many sets of programs are being made in play, or wait their turn (the tests wait for none). */
 export const warmingNow = () => warming
-
-/** One set, a program at a time (see `warmVariantNow`). */
-async function warmGently(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip, stop: () => boolean) {
-  const seen = new Set<string>()
-  const things: Object3D[] = []
-  scene.traverse((o) => {
-    const m = (o as { material?: Material | Material[] }).material
-    if (!m || !((o as { isMesh?: boolean }).isMesh || (o as { isPoints?: boolean }).isPoints || (o as { isLine?: boolean }).isLine || (o as { isSprite?: boolean }).isSprite)) return
-    const as = (Array.isArray(m) ? m : [m]).map((one) => drawnAs(o, one)).join('/')
-    if (seen.has(as)) return
-    seen.add(as)
-    things.push(o)
-  })
-  const programs = gl.info.programs ?? []
-  const inScene = (o: Object3D) => {
-    let top = o
-    while (top.parent) top = top.parent
-    return top === scene
-  }
-  let slice = performance.now()
-  for (const thing of things) {
-    if (stop() || gl.getContext().isContextLost()) return
-    // (taken out of the scene meanwhile: its material may be disposed, and a program made for it would stay)
-    if (!inScene(thing)) continue
-    const before = programs.length
-    const back = flip()
-    try {
-      forPlay(gl, () => gl.compile(thing, camera, scene))
-    } catch (e) {
-      console.warn('[warmup] could not precompile', e)
-    } finally {
-      back()
-    }
-    if (programs.length > before) {
-      // a program was begun: the next waits until this one is made, and for the frame's own drawing in between
-      const made = programs.slice(before)
-      do await pause(16)
-      while (made.some((p) => !(p as unknown as { isReady: () => boolean }).isReady()) && !gl.getContext().isContextLost())
-      slice = performance.now()
-    } else if (performance.now() - slice > 3) {
-      await pause(0)
-      slice = performance.now()
-    }
-  }
-}
 
 /** In play: the programs of one other set of lights, for what is in the scene now, made without holding a frame for
  *  them: one program at a time, the next begun only when the last is made, and one set after another. (All of a set
@@ -155,7 +102,7 @@ async function warmGently(gl: WebGLRenderer, scene: Scene, camera: Camera, flip:
 export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, flip: Flip, stop: () => boolean = () => false): Promise<void> {
   warming++
   const mine = line
-    .then(() => warmGently(gl, scene, camera, flip, stop))
+    .then(() => compileGently(gl, scene, camera, flip, stop))
     .catch((e) => console.warn('[warmup] could not precompile', e))
     .finally(() => void warming--)
   line = mine
