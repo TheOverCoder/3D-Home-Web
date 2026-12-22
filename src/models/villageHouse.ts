@@ -315,4 +315,3 @@ export function lowWall(): Structure<'stone'> {
   })
   return { stone: { shape: merge(...out), material: { roughness: 0.95, surface: { kind: 'stone', size: 0.5, tone: 0.7, bump: 1.2 } } } }
 }
-/*TEMP*/ export const cottageRoom = (): Structure => ({ walls: noticeBoard().board })
