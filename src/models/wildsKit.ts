@@ -15,18 +15,19 @@ export const tone = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k]
 export const BLACK: V3 = [0, 0, 0]
 export const WHITE: V3 = [1, 1, 1]
 
-/** A blade of grass from the ground at `at`, leaning out along `turn` by `lean` (its tip's way out, m): a quad and a tip. */
-export function grassBlade(at: V3, turn: number, tall: number, lean: number, width: number, foot: V3, tip: V3): Shape {
+/** A blade of grass from the ground at `at`, leaning out along `turn` by `lean` (its tip's way out, m): a quad and a tip.
+ *  `tint`: how much of a crowd's own colour it takes. */
+export function grassBlade(at: V3, turn: number, tall: number, lean: number, width: number, foot: V3, tip: V3, tint = 0): Shape {
   const s = new Shape()
   const [ox, oz] = [Math.sin(turn), Math.cos(turn)]
   const [wx, wz] = [oz * (width / 2), -ox * (width / 2)]
   const mid = mix(foot, tip, 0.55)
-  const a = s.vertex(at[0] - wx, at[1], at[2] - wz, foot, 0)
-  const b = s.vertex(at[0] + wx, at[1], at[2] + wz, foot, 0)
+  const a = s.vertex(at[0] - wx, at[1], at[2] - wz, foot, tint)
+  const b = s.vertex(at[0] + wx, at[1], at[2] + wz, foot, tint)
   const [mx, mz] = [at[0] + ox * lean * 0.35, at[2] + oz * lean * 0.35]
-  const c = s.vertex(mx - wx * 0.8, at[1] + tall * 0.6, mz - wz * 0.8, mid, 0)
-  const d = s.vertex(mx + wx * 0.8, at[1] + tall * 0.6, mz + wz * 0.8, mid, 0)
-  const e = s.vertex(at[0] + ox * lean, at[1] + tall, at[2] + oz * lean, tip, 0)
+  const c = s.vertex(mx - wx * 0.8, at[1] + tall * 0.6, mz - wz * 0.8, mid, tint)
+  const d = s.vertex(mx + wx * 0.8, at[1] + tall * 0.6, mz + wz * 0.8, mid, tint)
+  const e = s.vertex(at[0] + ox * lean, at[1] + tall, at[2] + oz * lean, tip, tint)
   s.tri(a, b, d)
   s.tri(a, d, c)
   s.tri(c, d, e)

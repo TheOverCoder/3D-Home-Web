@@ -16,7 +16,7 @@ import { WORLDS, type WorldId } from './worlds'
 // and is no part of the world (./generate.ts), so it may change at any time. One draw.
 
 /** The grid (m), how far it is put, and where it starts to shrink into the ground. */
-const CELL = 1.25
+const CELL = 1
 const REACH = 25
 const FULL = 15
 const MOST = Math.ceil((Math.PI * (REACH + 1) ** 2) / CELL ** 2)
