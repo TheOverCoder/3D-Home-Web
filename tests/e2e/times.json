@@ -53,7 +53,8 @@
     "46-drive.spec.ts": 340,
     "47-admin.spec.ts": 120,
     "48-stroll.spec.ts": 150,
-    "49-chests.spec.ts": 100
+    "49-chests.spec.ts": 100,
+    "50-wilds.spec.ts": 150
   },
   "full": {
     "01-boot.spec.ts": 36,
@@ -107,6 +108,7 @@
     "46-drive.spec.ts": 340,
     "47-admin.spec.ts": 120,
     "48-stroll.spec.ts": 150,
-    "49-chests.spec.ts": 100
+    "49-chests.spec.ts": 100,
+    "50-wilds.spec.ts": 150
   }
 }

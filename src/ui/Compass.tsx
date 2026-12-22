@@ -102,8 +102,8 @@ const name = (item: string, n: number) => {
 }
 
 /** What a mark says to a screen reader: something ready to take, or a building that needs you; and what a tap does. */
-const markLabel = (m: { item: string; count: number; alert?: boolean }, going: boolean) =>
-  `${m.alert ? `The ${m.item} is full: ${m.count} waiting for room` : `${name(m.item, m.count)} ready`} — ${going ? 'walking there, tap to stop' : 'walk there'}`
+const markLabel = (m: { item: string; count: number; alert?: boolean; name?: string }, going: boolean) =>
+  `${m.name ? m.name : m.alert ? `The ${m.item} is full: ${m.count} waiting for room` : `${name(m.item, m.count)} ready`} — ${going ? 'walking there, tap to stop' : 'walk there'}`
 
 export function Compass() {
   const phase = useHome((s) => s.phase)
@@ -217,7 +217,7 @@ export function Compass() {
               aria-pressed={going === m.item}
             >
               <span className="compass-pin">
-                <ItemPic id={m.item} count={m.count} />
+                <ItemPic id={m.item} count={m.name && m.count === 1 ? undefined : m.count} />
               </span>
             </button>
           ))}

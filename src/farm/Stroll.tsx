@@ -154,7 +154,7 @@ function flowerCrowd(season: SeasonId): Reached {
 /** The water's material: the mesh's own colours (deep and shallow), glossy, with what moves painted over them from a
  *  clock — ripples drifting on the pond and the pool, streaks running down the brook, white water down the fall and
  *  foam where it lands. `ice` (0…1) freezes the still water over: pale, matt, nothing moving on it. */
-function waterMaterial() {
+export function waterMaterial() {
   const uniforms = { waterTime: { value: 0 }, waterIce: { value: 0 } }
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0 })
   m.onBeforeCompile = (shader) => {

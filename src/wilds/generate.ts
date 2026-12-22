@@ -35,7 +35,7 @@ export interface Chunk {
   site: Site | null
 }
 
-const SALT = { mood: 11, site: 23, siteKind: 29, layer: 101 }
+const SALT = { mood: 11, site: 23, siteKind: 29, layer: 101, ground: 71 }
 
 /** How far a site may reach (m): kept inside its cell. */
 const SITE_R: Record<SiteId, number> = { oasis: 11, camp: 9, hamlet: 15, glade: 6.5, pond: 7.5, grove: 11 }
@@ -49,10 +49,19 @@ export function moodAt(w: WorldRow, x: number, z: number): number {
   return Math.max(0, Math.min(n, v * (n + 1) - 0.5))
 }
 
+/** The ground's colour at a point: `m` of the way from mood `from` to mood `to`, and in each `k` of the way from its
+ *  bare ground to its patches. */
+export function groundAt(id: WorldId, x: number, z: number): { from: number; to: number; m: number; k: number } {
+  const w = WORLDS[id]
+  const mood = moodAt(w, x, z)
+  const from = Math.min(w.ground.moods.length - 2, Math.floor(mood))
+  return { from, to: from + 1, m: mood - from, k: Math.max(0, Math.min(1, (field(w.seed, x, z, 26, SALT.ground) - 0.35) * 3)) }
+}
+
 const RING = Math.PI * 2
 
 /** What stands in a site, from its middle out. */
-function furnish(kind: SiteId, x: number, z: number, d: () => number): Thing[] {
+export function furnish(kind: SiteId, x: number, z: number, d: () => number): Thing[] {
   const out: Thing[] = []
   const put = (k: KindId, a: number, r: number, turn = d() * RING, scale = 0.9 + d() * 0.25) =>
     out.push({ kind: k, x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, turn, scale, hue: Math.floor(d() * 97) })

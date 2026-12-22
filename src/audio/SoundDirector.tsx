@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { insideWalkIn } from '../data/buildings'
 import { DOOR, LAMPS } from '../data/layout'
-import { dayNow, eventsNow, farm, seasonNow, weatherNow } from '../farm/state'
+import { dayNow, eventsNow, farm } from '../farm/state'
+import { seasonHere, weatherHere } from '../scene/skyHere'
 import { hingedDoorOf } from '../home/shell'
 import { HOSTED, onHost } from '../home/layout'
 import { debugSet } from '../lib/debug'
@@ -62,8 +63,8 @@ export function SoundDirector() {
     hearPhase(() => dayNow().phase)
     // the rain and the wind in the open air, softer under a roof, and fewer birds in winter and in the rain (mission 10 c9)
     hearSky(() => {
-      const w = weatherNow()
-      return { rain: w.kind === 'rain' ? w.amount : 0, wind: w.wind, winter: seasonNow() === 'winter' }
+      const w = weatherHere()
+      return { rain: w.kind === 'rain' ? w.amount : 0, wind: w.wind, winter: seasonHere() === 'winter' }
     })
     const follow = () => {
       setMusicMood(moodNow(useHome.getState()))

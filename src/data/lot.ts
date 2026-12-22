@@ -38,13 +38,17 @@ export const PARK_AREA: Rect = { x0: -26, x1: -7.2, z0: LANE_SOUTH, z1: 30.5 }
  *  the lane's west end, as far as you walk on it: both sidewalks, the roadway between them and the verge along the
  *  farm's side (src/data/stroll.ts lays it out). Its north end stops short of the tractor's track (z 7.9, which goes on
  *  west across the road); the road itself is drawn on into the haze both ways. Outside the sun's box. */
-export const STREET_AREA: Rect = { x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 38 }
+export const STREET_AREA: Rect = { x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 40 }
 /** The brook's park across the street: a waterfall, a brook down to a pond, a footbridge, a meadow of flowers and the
  *  paths round them (src/data/stroll.ts). Outside the sun's box, and on no land a farm can buy. */
 export const BROOK_AREA: Rect = { x0: -58, x1: STREET_AREA.x0, z0: STREET_AREA.z0, z1: 40 }
 
+/** The old gates' plaza past the street's south end (src/data/gates.ts lays it out): the way to the wilds. Outside the
+ *  sun's box, and on no land a farm can buy. */
+export const GATES_AREA: Rect = { x0: -36.4, x1: -24.6, z0: STREET_AREA.z1, z1: 51.6 }
+
 /** The lot's rows by name. */
-export type LotRowId = 'lane' | 'forecourt' | 'corner' | 'park' | 'street' | 'brook'
+export type LotRowId = 'lane' | 'forecourt' | 'corner' | 'park' | 'street' | 'brook' | 'gates'
 
 export const LOT_ROWS: Readonly<Record<LotRowId, Rect>> = {
   /** the lane's strip outside the garden's fence: from the parking lot's west end past every front to the lot's east
@@ -60,10 +64,12 @@ export const LOT_ROWS: Readonly<Record<LotRowId, Rect>> = {
   street: STREET_AREA,
   /** the brook's park across the street */
   brook: BROOK_AREA,
+  /** the old gates' plaza at the street's south end */
+  gates: GATES_AREA,
 }
 
 /** The rows as a list, the lane first (its east end: where shoppers stand about). */
-export const LOT: readonly Rect[] = [LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook]
+export const LOT: readonly Rect[] = [LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook, LOT_ROWS.gates]
 
 const inRect = (r: Rect, x: number, z: number, margin = 0) => x >= r.x0 - margin && x <= r.x1 + margin && z >= r.z0 - margin && z <= r.z1 + margin
 

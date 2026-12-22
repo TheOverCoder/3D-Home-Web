@@ -12,7 +12,7 @@ export const RING = 2
 const KEPT = 64
 /** The scene's origin moves (by whole cells) once you are this far from it (m): a graphics card counts in single
  *  precision, and a world with no end must not shake at its far end. */
-export const RECENTRE = 1536
+export const RECENTRE = 4096
 
 export class Stream {
   private made = new Map<string, Chunk>()

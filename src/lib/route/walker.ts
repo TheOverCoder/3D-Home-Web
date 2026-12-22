@@ -8,7 +8,7 @@ import { toCells, withBlocked } from './grid'
 import { Search, lineClear, nearestFree, pullString, type Field } from './path'
 import { movingBlocked, physicsGrid, staticSignature, type Area, type PhysicsGrid } from './physics'
 import { stopWalk, useWalk, walkHeading, walkStats, walkStick } from './walking'
-import { groundBounds, groundKey, groundRects } from '../world'
+import { groundBounds, groundKey, groundRects, wildsHere } from '../world'
 
 // Walking by yourself to a mark tapped on the compass (src/lib/route): the way is found on a grid worked out from the
 // physics world (physics.ts) with A* and the string pulled tight (path.ts), then walked with the stick — the same input
@@ -27,11 +27,17 @@ const WALK_UNDER = 5 // …and walk the last metres
 const RUN_SPEED = 4.6 // the player's running speed (Player.tsx), metres a second
 const LOOK_AHEAD = 1.6 // the view heads for the point of the way this far on
 const PLAN_MS = [5, 12] // a frame spends this long finding the way at most: more on a slow frame, never a stall
+/** Something past the ground there is (the wilds go on for ever, a hundred metres of them made at a time) is walked to
+ *  in legs of this many metres, each ending anywhere within LEG_END of its end. */
+const LEG = 34
+const LEG_END = 3
 const HELD_FOR = 1 // held up this long (and ten frames at least) — plan again once, then stop
 
 interface Plan {
   search: Search
   field: Field
+  /** it goes part of the way: the thing lies past the ground there is (the wilds) */
+  leg: boolean
 }
 interface Route {
   pts: { x: number; z: number }[]
@@ -42,6 +48,8 @@ interface Route {
   /** at its end and not quite in reach: the last step goes straight at the thing */
   closing: boolean
   field: Field
+  /** part of the way to something past the ground there is: at its end the next part is found */
+  leg: boolean
 }
 
 /** The ground the player can be on, on the map in the scene (src/lib/world.ts): on the farm the garden and the fields
@@ -50,6 +58,17 @@ function landArea(): Area & { key: string } {
   const b = groundBounds()
   const rs = groundRects()
   return { ...b, key: `${b.minX},${b.maxX},${b.minZ},${b.maxZ}|${groundKey()}`, on: (x, z) => rs.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) }
+}
+
+/** Where the next leg to a thing ends, or null: the thing is on the ground there is. */
+export function legTo(to: { x: number; z: number }, from: { x: number; z: number }): { x: number; z: number } | null {
+  const b = groundBounds()
+  if (to.x > b.minX && to.x < b.maxX && to.z > b.minZ && to.z < b.maxZ) return null
+  if (!wildsHere()) return null
+  const d = Math.hypot(to.x - from.x, to.z - from.z) || 1
+  const k = Math.min(1, LEG / d)
+  const inside = (v: number, lo: number, hi: number) => Math.max(lo + 2, Math.min(hi - 2, v))
+  return { x: inside(from.x + (to.x - from.x) * k, b.minX, b.maxX), z: inside(from.z + (to.z - from.z) * k, b.minZ, b.maxZ) }
 }
 
 /** One walk at a time, for the player's body; `frame` runs every frame. */
@@ -160,6 +179,21 @@ export class Walker {
     // where you stand, or the nearest free cell (the body may be brushing a wall)
     const start = nearestFree(field, cx, cz, 4)
     if (start < 0) return false
+    const to = legTo(def.position, pos)
+    if (to) {
+      const d = (k: number) => Math.hypot(g.x0 + ((k % g.w) + 0.5) * g.cell - to.x, g.z0 + (Math.floor(k / g.w) + 0.5) * g.cell - to.z)
+      this.plan = {
+        search: new Search(
+          field,
+          start,
+          (k) => d(k) < LEG_END,
+          (k) => Math.max(0, d(k) - LEG_END) / g.cell,
+        ),
+        field,
+        leg: true,
+      }
+      return true
+    }
     const reach = def.radius - GOAL_IN
     const { x0, z0, cell, w } = g
     const far = (k: number) => {
@@ -172,7 +206,7 @@ export class Walker {
       const i = k % w
       return inReach(def, { x: x0 + (i + 0.5) * cell, z: z0 + ((k - i) / w + 0.5) * cell }, GOAL_IN)
     }
-    this.plan = { search: new Search(field, start, goal, (k) => Math.max(0, far(k) - reach) / cell), field }
+    this.plan = { search: new Search(field, start, goal, (k) => Math.max(0, far(k) - reach) / cell), field, leg: false }
     return true
   }
 
@@ -195,7 +229,7 @@ export class Walker {
 
   /** The way found: the string pulled tight along it, from where you stand. */
   private finish(def: InteractableDef, pos: Point3, firstPerson: boolean): boolean {
-    const { search, field } = this.plan!
+    const { search, field, leg } = this.plan!
     const g = this.grid!
     this.plan = null
     const cells = pullString(field, search.path())
@@ -219,7 +253,7 @@ export class Walker {
     walkStats.turns = pts.length - 2
     // a walk that takes far longer than the way at a walk is not getting there
     this.limit = walkStats.seconds + 20 + (3 * length) / 2.3
-    this.route = { pts, next: 1, partial: search.status === 'none', closing: false, field }
+    this.route = { pts, next: 1, partial: search.status === 'none', closing: false, field, leg }
     return true
   }
 
@@ -230,7 +264,7 @@ export class Walker {
     const last = pts.length - 1
     // the thing moved off (an animal wandering in its pen): its reach is no longer where the way ends — find it again
     const end = pts[last]
-    if (!r.partial && groundDistance(end.x, end.z, def.position, def.box) > def.radius - ARRIVE_IN) {
+    if (!r.partial && !r.leg && groundDistance(end.x, end.z, def.position, def.box) > def.radius - ARRIVE_IN) {
       this.route = null
       return
     }
@@ -258,6 +292,11 @@ export class Walker {
     const dx = to.x - pos.x
     const dz = to.z - pos.z
     const dist = Math.hypot(dx, dz)
+    // (a leg's last metres are where the next one is found: you walk on without a stop)
+    if (r.leg && r.next === last && dist < 2.5) {
+      this.route = null
+      return
+    }
     if (r.next === last && dist < PASSED) {
       // the end of the way and not in reach: as near as it gets; or the last few centimetres, straight at the thing
       if (r.partial || r.closing) return this.end('no-way', def, pos)

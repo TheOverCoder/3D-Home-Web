@@ -63,8 +63,9 @@ export interface InteractableDef {
   /** what is ready to take here, for the compass at the top of the screen (a ripe bed, a nest with no room for
    *  another egg, a cow full of milk, a batch out of the oven): null while there is nothing, or less than the most
    *  it holds — a nest with room for more eggs is not worth the walk yet. `alert`: not something to take but a
-   *  building that needs you (the barn full while goods wait for room) */
-  ready?: () => { item: string; count: number; alert?: boolean } | null
+   *  building that needs you (the barn full while goods wait for room). `name`: what it is, where it is no good to take
+   *  (the way home from the wilds: its picture is src/farm/icons.ts's, and one of it shows no number) */
+  ready?: () => { item: string; count: number; alert?: boolean; name?: string } | null
   /** for a status: what is still missing, shown as pictures with how many (the oven's ingredients for a cake, what
    *  the line at the gate wants) */
   needs?: () => { item: string; count: number }[] | null
@@ -163,8 +164,9 @@ function aimCos(def: InteractableDef, view: ViewRay) {
   return (vx * view.dir.x + vy * view.dir.y + vz * view.dir.z) / (Math.hypot(vx, vy, vz) || 1e-6)
 }
 
-/** A space walled or fenced off from the rest: a walk-in building's room, or the lane outside the garden's fence. */
-const apart = (space: string) => space === LANE || isWalkInSpace(space)
+/** A space walled or fenced off from the rest: a walk-in building's room, the lane outside the garden's fence, or the
+ *  room behind the village's doors. */
+const apart = (space: string) => space === LANE || space === 'cottage' || isWalkInSpace(space)
 
 /** Indoors only what is in the same room is within reach (not the lamp behind the wall); outdoors only what is outdoors.
  *  A thing in reach from more than its own space lists them (`spaces`: the kitchen's door, the line at the gate). */
@@ -353,6 +355,8 @@ export interface FarMark {
   d: number
   /** a building that needs you (full, with goods waiting), not something to take */
   alert?: boolean
+  /** what it is, where it is no good to take */
+  name?: string
 }
 
 /**
@@ -369,7 +373,7 @@ export function findFar(from: Point3): FarMark[] {
     const d = reachOf(def, from)
     if (d <= def.radius && sameSpace(def, here)) continue
     const m = byItem.get(r.item)
-    if (!m) byItem.set(r.item, { id: def.id, item: r.item, count: r.count, d, ...(r.alert ? { alert: true } : {}) })
+    if (!m) byItem.set(r.item, { id: def.id, item: r.item, count: r.count, d, ...(r.alert ? { alert: true } : {}), ...(r.name ? { name: r.name } : {}) })
     else {
       m.count += r.count
       if (d < m.d) Object.assign(m, { id: def.id, d })

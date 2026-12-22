@@ -25,9 +25,10 @@ import { useHome } from '../store'
 import { warmAllNow } from './Warmup'
 import { moodAt, phaseDef } from '../farm/day'
 import { DAY } from '../farm/data'
-import { dayIsFrozen, farm, seasonNow, weatherNow } from '../farm/state'
+import { dayIsFrozen, farm } from '../farm/state'
 import { setSculptSeason, setSculptShelters } from '../lib/sculpt/material'
-import { hazeShare, mapNow, shelters } from '../lib/world'
+import { hazeShare, mapNow, shelters, wildsHere } from '../lib/world'
+import { seasonHere, weatherHere } from './skyHere'
 import { CLEAR_FOG, lookOf, moodWith } from './weatherLook'
 import { useGfx } from './useGfx'
 
@@ -312,7 +313,7 @@ const HAZE = 0.04
 
 /**
  * The time of day (src/farm/day.ts, moodAt), under the season and the weather (src/scene/weatherLook.ts, `lookOf`: the
- * farm's `seasonNow()` and `weatherNow()`): the sun's and the sky light's colour and strength, how much the environment
+ * map's `seasonHere()` and `weatherHere()`): the sun's and the sky light's colour and strength, how much the environment
  * lights, the haze and the background, the sun's height in the sky you see, the sky's own haze (turbidity, rayleigh) and
  * the fog's density (the weather's over the player's haze) — never a light added or taken away, never the sun moved,
  * never its shadow camera, so nothing drawn changes, only how bright and what colour. And the season on the materials
@@ -325,7 +326,7 @@ function DayLight({ sun, hemi, sky }: { sun: { current: DirectionalLight | null 
   const noon = phaseDef('noon').mood
   const sheltersOf = useRef<string | null>(null)
   useFrame(() => {
-    const look = lookOf(seasonNow(), weatherNow())
+    const look = lookOf(seasonHere(), weatherHere())
     const m = moodWith(dayIsFrozen() ? noon : moodAt(farm.day.t), look)
     const s = sun.current
     if (s) {
@@ -345,7 +346,8 @@ function DayLight({ sun, hemi, sky }: { sun: { current: DirectionalLight | null 
       tint(fog.color, base.fog, m.warm, TINT.haze).multiplyScalar(m.sky)
       // the weather's own fog over the player's haze (with the haze on, as it starts, a morning's fog still shows)
       // (thinner on a map many times the farm's size: src/lib/world.ts)
-      fog.density = ((useSettings.getState().haze ? HAZE : CLEAR_FOG) + (look.fog - CLEAR_FOG)) * hazeShare()
+      // (behind the old gates the haze is always there: it hides where the made ground ends, src/wilds)
+      fog.density = ((useSettings.getState().haze || wildsHere() ? HAZE : CLEAR_FOG) + (look.fog - CLEAR_FOG)) * hazeShare()
     }
     const bg = scene.background as Color | null
     if (bg?.isColor) tint(bg, base.background, m.warm, TINT.haze).multiplyScalar(m.sky)

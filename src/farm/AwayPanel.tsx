@@ -243,7 +243,7 @@ export function AwayPanel() {
   // from where you stand (the morning round); else the goals' board for one to claim; else the next goal's place
   const next = pickNext(farm, { steps: stepNow() !== null })
   const p = playerState.position
-  const far = findFar({ x: p.x, y: p.y, z: p.z }).filter((m) => !m.alert)
+  const far = findFar({ x: p.x, y: p.y, z: p.z }).filter((m) => !m.alert && !m.name)
   const target = typeof next.item.go === 'object' ? walkTarget(next.item.go) : null
   const go: (() => void) | null =
     next.id === 'step' && target

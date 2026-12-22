@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { BROOK_AREA, STREET_AREA } from '../../src/data/lot'
+import { BROOK_AREA, GATES_AREA } from '../../src/data/lot'
 import {
   BRIDGE,
   FALL,
@@ -212,15 +212,15 @@ test.describe('the street and the brook’s park', () => {
     const falls = await walkOn(page, { z: FALL.z, past: 'below' })
     expect(falls.arrived, JSON.stringify(falls)).toBe(false)
     expect(wet(falls.x, falls.z), JSON.stringify(falls)).toBe(false)
-    // the map's edge, west of the meadow and south of the street's walked part: an unseen wall, as round the lot
+    // the map's edge, west of the meadow and south of the old gates (past them, between two arches): an unseen wall, as round the lot
     await game.teleport(-55, 1.4, 30, yawTo(-55, 30, -90, 30), -0.05)
     const west = await walkOn(page, { x: BROOK_AREA.x0 - 1, past: 'below' })
     expect(west.arrived, JSON.stringify(west)).toBe(false)
     expect(west.x).toBeGreaterThan(BROOK_AREA.x0)
-    await game.teleport(-27.8, 1.4, 35, yawTo(-27.8, 35, -27.8, 90), -0.05)
-    const south = await walkOn(page, { z: STREET_AREA.z1 + 1, past: 'above' })
+    await game.teleport(-33, 1.4, 45, yawTo(-33, 45, -33, 90), -0.05)
+    const south = await walkOn(page, { z: GATES_AREA.z1 + 1, past: 'above' })
     expect(south.arrived, JSON.stringify(south)).toBe(false)
-    expect(south.z).toBeLessThan(STREET_AREA.z1)
+    expect(south.z).toBeLessThan(GATES_AREA.z1)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 

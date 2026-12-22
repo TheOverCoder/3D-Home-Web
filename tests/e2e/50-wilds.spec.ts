@@ -1,0 +1,248 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Page } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { test, expect, bootApp, press, watchErrors, yawTo, BASE } from './helpers'
+import { GATE_SPOTS } from '../../src/data/gates'
+import { COTTAGES, ROOM } from '../../src/wilds/village'
+import { WORLDS, WORLD_IDS, type WorldId } from '../../src/wilds/worlds'
+
+// The old gates and what is behind them (src/wilds), played as a player does: a gate's card on the farm, through it,
+// and home again before the same gate. In the wild country a glade planted, found ripe, gathered into the bag, and the
+// bag put away at home. In the village a house that asks, its room, the goods given out of the silo and the barn. In
+// the desert the five camels walked home, and the buried chest dug up by the old map. The rules themselves are unit
+// tests' (src/farm/wilds.test.ts). `WILDS_STILLS=<folder>` saves a phone's pictures there, upright and sideways.
+
+const H = (page: Page, f: string, ...a: unknown[]) =>
+  page.evaluate(([f, a]) => (f as string).split('.').reduce((o: any, k) => (typeof o[k] === 'function' ? o[k].bind(o) : o[k]), (window as any).__home)(...(a as unknown[])), [f, a] as const)
+
+const settled = (page: Page, map: string, inside: number | null = null) =>
+  page.waitForFunction(
+    ([map, inside]) => {
+      const h = (window as any).__home
+      const s = h.useHome.getState()
+      return s.map === map && s.mapReady && !s.curtain && !h.playerState.moveTo && !h.playerState.hold && (map !== 'wilds' || h.wild?.state().inside === inside)
+    },
+    [map, inside] as const,
+    { timeout: 180_000, polling: 100 },
+  )
+
+/** On the farm, the gates open, the village quiet, coins to spend. */
+const ready = (page: Page) =>
+  page.evaluate(() => {
+    const h = (window as any).__home
+    const f = h.farm.state
+    if (h.useHome.getState().panel) h.useHome.getState().closePanel()
+    f.coins = 5000
+    h.wilds.quiet(true)
+    const w = f.wilds
+    w.bag = {}
+    w.spots = []
+    w.picked = []
+    w.desert = { wait: 0, run: null, last: null }
+    for (let k = 0; k < w.houses.length; k++) w.houses[k] = { ask: null, left: 3600 }
+  })
+
+/** Through a gate, behind its curtain. */
+async function through(page: Page, world: WorldId) {
+  await page.evaluate((w) => (window as any).__home.wild?.enter?.(w) ?? (window as any).__home.gates.enter(w), world)
+  await settled(page, 'wilds')
+}
+async function home(page: Page) {
+  await H(page, 'wild.leave')
+  await settled(page, 'farm')
+}
+/** The action offered under this id, there to be pressed; then pressed. */
+async function act(page: Page, id: string) {
+  await page.waitForFunction((id) => (window as any).__home.useHome.getState().actions.some((a: any) => a.id === id), id, { timeout: 30_000, polling: 50 })
+  await page.evaluate(
+    (id) =>
+      (window as any).__home
+        .interactables()
+        .find((d: any) => d.id === id)
+        .run(),
+    id,
+  )
+}
+const stand = (page: Page, x: number, z: number, tx: number, tz: number) =>
+  page.evaluate(
+    async ([x, z, tx, tz]) => {
+      const h = (window as any).__home
+      h.wild.stand(x, z)
+      h.look.yaw = Math.atan2(-(tx - x), -(tz - z))
+      h.look.pitch = -0.15
+      const t = performance.now()
+      while (h.playerState.moveTo && performance.now() - t < 20_000) await new Promise((r) => requestAnimationFrame(r))
+    },
+    [x, z, tx, tz] as const,
+  )
+
+test.describe('the old gates', () => {
+  test('stand past the street’s end: a gate’s card, through it, and home again before the same gate', async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    for (const world of WORLD_IDS) {
+      const g = GATE_SPOTS[world]
+      await game.teleport(g.arrive.x, 1.4, g.arrive.z, yawTo(g.arrive.x, g.arrive.z, g.x, g.z), 0)
+      await act(page, `gate-${world}`)
+      const card = page.locator('.farm-panel')
+      await expect(card).toBeVisible()
+      await press(card.getByRole('button', { name: 'Go in' }))
+      await settled(page, 'wilds')
+      const s = await page.evaluate(() => ({ wild: (window as any).__home.wild.state(), place: (window as any).__home.farm.state.place, you: { ...(window as any).__home.playerState.position } }))
+      expect(s.wild.world).toBe(world)
+      expect(s.place).toBe('wilds')
+      expect(s.wild.things).toBeGreaterThan(20)
+      expect(Math.hypot(s.you.x - WORLDS[world].start.x, s.you.z - WORLDS[world].start.z)).toBeLessThan(1.5)
+      // turned round, the gate home is in reach
+      await stand(page, WORLDS[world].start.x, WORLDS[world].start.z, WORLDS[world].gate.x, WORLDS[world].gate.z)
+      await act(page, 'wilds-gate')
+      await settled(page, 'farm')
+      const you = await page.evaluate(() => ({ ...(window as any).__home.playerState.position }))
+      expect(Math.hypot(you.x - g.arrive.x, you.z - g.arrive.z)).toBeLessThan(1)
+    }
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the wild country: a glade planted, found ripe, gathered into the bag, and put away at home', async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await through(page, 'nature')
+    const { start } = WORLDS.nature
+    const glade = (await page.evaluate(([x, z]) => (window as any).__home.wild.sites(x, z, 600), [start.x, start.z] as const)).find((s: any) => s.kind === 'glade')
+    expect(glade).toBeTruthy()
+    await stand(page, glade.x, glade.z + 2.2, glade.x, glade.z)
+    await act(page, `glade-${glade.id}`)
+    const card = page.locator('.farm-panel')
+    await expect(card).toBeVisible()
+    await press(card.getByRole('button', { name: /^Plant/ }))
+    await expect.poll(async () => (await H(page, 'wilds.spot', glade.id)).stage).toBe('growing')
+    const { crop, n } = await H(page, 'wilds.spot', glade.id)
+    expect(n).toBe(4)
+    // grown while you are elsewhere: ripe, on the compass from a hundred metres off, and there to gather
+    await page.evaluate((id) => ((window as any).__home.farm.state.wilds.spots.find((s: any) => s.at === id).t = 1e9), glade.id)
+    await stand(page, glade.x + 200, glade.z, glade.x, glade.z)
+    await page.waitForFunction((id) => (window as any).__home.useHome.getState().compass.some((m: any) => m.id === `glade-${id}`), glade.id, { timeout: 30_000 })
+    await stand(page, glade.x, glade.z + 2.2, glade.x, glade.z)
+    await act(page, `glade-${glade.id}`)
+    const got = await page.evaluate((crop) => (window as any).__home.farm.state.wilds.bag[crop] ?? 0, crop)
+    expect(got).toBeGreaterThan(0)
+    // home: the bag into the silo by itself
+    const had = await page.evaluate((crop) => (window as any).__home.farm.state.inv[crop], crop)
+    await home(page)
+    await expect.poll(() => page.evaluate((crop) => [(window as any).__home.farm.state.inv[crop], (window as any).__home.farm.state.wilds.bag[crop] ?? 0], crop)).toEqual([had + got, 0])
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the wild country has no end: four kilometres on, the ground, the way home and the numbers still hold', async ({ game }) => {
+    test.setTimeout(300_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await through(page, 'nature')
+    await stand(page, 4090, 40, 5000, 40)
+    // over the edge where the scene's origin moves: you stand on, still near the world's own place
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      const p = h.playerState.position
+      h.playerState.moveTo = { x: p.x + 20, y: 1.2, z: p.z }
+    })
+    await expect.poll(() => page.evaluate(() => Math.abs((window as any).__home.playerState.position.x)), { timeout: 30_000 }).toBeLessThan(200)
+    const s = await page.evaluate(() => {
+      const h = (window as any).__home
+      return { ...h.wild.state(), at: h.wild.toWorld(h.playerState.position.x, h.playerState.position.z), y: h.playerState.position.y }
+    })
+    expect(Math.abs(s.at.x - 4110)).toBeLessThan(8)
+    expect(s.things).toBeGreaterThan(20)
+    expect(s.y).toBeGreaterThan(0)
+    await page.waitForFunction(() => (window as any).__home.useHome.getState().compass.some((m: any) => m.id === 'wilds-gate'), null, { timeout: 30_000 })
+    await home(page)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the village: a house that asks, its room, and the goods given out of the silo and the barn', async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm.state
+      f.wilds.houses[0] = { ask: { lines: [{ good: 'egg', want: 3 }], coins: 321, thing: { item: 'nail', n: 2 } }, left: 5000 }
+      f.inv.egg = Math.max(5, f.inv.egg)
+    })
+    await through(page, 'village')
+    const c = COTTAGES[0]
+    await stand(page, c.out.x, c.out.z, c.x, c.z)
+    // the next house is shut, with a price on its door
+    await act(page, 'cottage-0')
+    await settled(page, 'wilds', 0)
+    const before = await page.evaluate(() => ({ coins: (window as any).__home.farm.state.coins, egg: (window as any).__home.farm.state.inv.egg }))
+    // (up to the table: the room is small, the stick walks it)
+    await page.evaluate(
+      ([x, z]) => {
+        const h = (window as any).__home
+        h.playerState.moveTo = { x, y: 1.2, z }
+        h.look.yaw = 0
+        h.look.pitch = -0.1
+      },
+      [ROOM.table.x, ROOM.table.z + ROOM.table.hz + 0.7] as const,
+    )
+    await act(page, 'villager')
+    const card = page.locator('.farm-panel')
+    await expect(card).toBeVisible()
+    await press(card.getByRole('button', { name: /^Give/ }))
+    await expect.poll(() => page.evaluate(() => [(window as any).__home.farm.state.coins, (window as any).__home.farm.state.inv.egg])).toEqual([before.coins + 321, before.egg - 3])
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+    await H(page, 'wild.leaveCottage')
+    await settled(page, 'wilds')
+    const you = await page.evaluate(() => ({ ...(window as any).__home.playerState.position }))
+    expect(Math.hypot(you.x - c.out.x, you.z - c.out.z)).toBeLessThan(1)
+    await home(page)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the desert: the five camels walked home, then the chest dug up by the old map', async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await through(page, 'desert')
+    const start = async () => {
+      await stand(page, 2.6, 0.6, 3.4, -1.5)
+      await act(page, 'caravan-leader')
+      await press(page.locator('.farm-panel').getByRole('button', { name: /go/i }))
+      await expect.poll(() => page.evaluate(() => (window as any).__home.farm.state.wilds.desert.run?.kind ?? null)).not.toBeNull()
+      await page.evaluate(() => {
+        const s = (window as any).__home.useHome.getState()
+        if (s.panel) s.closePanel()
+      })
+      return page.evaluate(() => (window as any).__home.desert.sites())
+    }
+    const { camels } = await start()
+    for (const [k, at] of camels.entries()) {
+      await stand(page, at.x + 1.8, at.z, at.x, at.z)
+      await act(page, `stray-${k}`)
+    }
+    await expect.poll(() => page.evaluate(() => (window as any).__home.farm.state.wilds.desert.run.found.length)).toBe(5)
+    const card = page.locator('.farm-panel')
+    await stand(page, 2.6, 0.6, 3.4, -1.5)
+    await expect(card).toBeVisible({ timeout: 60_000 })
+    expect(await page.evaluate(() => (window as any).__home.useHome.getState().panel)).toMatchObject({ kind: 'desert-end', run: 'train', found: 5 })
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.useHome.getState().closePanel()
+      h.farm.state.wilds.desert.wait = 0
+    })
+    const { chest } = await start()
+    await stand(page, chest.x, chest.z + 1.4, chest.x, chest.z)
+    for (let k = 0; k < 3; k++) await act(page, 'buried-chest')
+    await page.waitForFunction(() => (window as any).__home.useHome.getState().panel?.kind === 'desert-end', null, { timeout: 60_000 })
+    expect(await page.evaluate(() => (window as any).__home.useHome.getState().panel.prizes.length)).toBeGreaterThan(0)
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+    await home(page)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+})

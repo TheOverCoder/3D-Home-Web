@@ -1,6 +1,7 @@
 import type { Rect } from './buildings'
 import type { FloorKind } from './layout'
-import { BROOK_AREA, LANE_NORTH, LANE_SOUTH, STREET_AREA } from './lot'
+import { PLAZA as GATES } from './gates'
+import { BROOK_AREA, GATES_AREA, LANE_NORTH, LANE_SOUTH, STREET_AREA } from './lot'
 
 // The world outside the farm, west of everything a farm can buy: the street at the lane's west end and the brook's
 // park across it (the rows `street` and `brook` of src/data/lot.ts). All of it is laid out here as plain numbers, in
@@ -19,13 +20,14 @@ export interface Spot {
 
 /** The street, north to south: a roadway between two sidewalks, a verge of grass along the farm's side. It is walked
  *  on from `STREET_AREA.z0` to `.z1` and drawn on from `from` to `to` in `piece`-metre pieces (each left out of a frame
- *  it is not in), so it runs into the haze both ways and the map has no end there. */
+ *  it is not in), so it runs into the haze to the north and the map has no end there; to the
+ *  south it ends under the old gates' paving (./gates.ts). */
 export const STREET = {
   east: { x0: -28.6, x1: -27 },
   road: { x0: -33.6, x1: -28.6 },
   west: { x0: STREET_AREA.x0, x1: -33.6 },
   from: -54,
-  to: 90,
+  to: 42,
   piece: 8,
   /** the zebra crossing on the lane's axis, from sidewalk to sidewalk */
   crossing: { z0: 13.8, z1: 16.2 },
@@ -316,6 +318,7 @@ export function strollFloor(x: number, z: number): FloorKind | null {
   if (onDeck(x, z)) return 'wood'
   if (inRect(STREET_AREA, x, z)) return x <= STREET.east.x1 ? 'tile' : z >= LANE_NORTH + 0.7 && z <= LANE_SOUTH ? 'stone' : null
   if (inRect(BROOK_AREA, x, z)) return onWay(x, z) ? 'stone' : null
+  if (inRect(GATES_AREA, x, z)) return Math.hypot(x - GATES.x, z - GATES.z) <= GATES.r ? 'tile' : null
   return null
 }
 

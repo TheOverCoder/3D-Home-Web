@@ -24,11 +24,11 @@ describe('the lot’s rows', () => {
     expect(LOT_ROWS.corner).toEqual({ x0: 16.6, x1: 19.25, z0: 17.0, z1: 19.0 })
     expect(LOT_ROWS.park).toEqual({ x0: -26, x1: -7.2, z0: 16.3, z1: 30.5 })
     // (the street at the lane's west end and the brook's park across it: src/data/stroll.ts, its own test beside it)
-    expect(LOT_ROWS.street).toEqual({ x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 38 })
+    expect(LOT_ROWS.street).toEqual({ x0: -35.2, x1: PARK_AREA.x0, z0: 9.6, z1: 40 })
     expect(LOT_ROWS.brook).toEqual({ x0: -58, x1: STREET_AREA.x0, z0: 9.6, z1: 40 })
     expect(LOT_ROWS.street).toBe(STREET_AREA)
     expect(LOT_ROWS.brook).toBe(BROOK_AREA)
-    expect(LOT).toEqual([LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook])
+    expect(LOT).toEqual([LOT_ROWS.lane, LOT_ROWS.forecourt, LOT_ROWS.corner, LOT_ROWS.park, LOT_ROWS.street, LOT_ROWS.brook, LOT_ROWS.gates])
     // the market's readers get the same rows
     expect(MARKET_LOT).toBe(LOT)
   })

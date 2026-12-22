@@ -160,6 +160,7 @@ import {
 } from './state'
 import { Market } from './Market'
 import { Park } from './Park'
+import { Gates } from './Gates'
 import { Stroll } from './Stroll'
 import { Dealer } from './Dealer'
 import { Estate } from './Estate'
@@ -988,6 +989,7 @@ export function Garden() {
       <Estate />
       <Park />
       <Stroll />
+      <Gates />
       <Dealer />
       <Car place="farm" />
       {/* the buyers and the man on the tractor saying a word now and then (src/talk) */}

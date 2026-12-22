@@ -160,6 +160,8 @@ export interface CompassMark {
   count: number
   /** a building that needs you (the barn full, goods waiting for room): drawn with a red ring */
   alert?: boolean
+  /** what it is, where it is no good to take (the way home from the wilds) */
+  name?: string
 }
 
 interface HomeState {

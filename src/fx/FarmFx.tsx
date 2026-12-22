@@ -15,8 +15,9 @@ import { coinsFx, coinsToFly, effectsOn, farmFx, fxStats, takeFx, type FxRequest
 import type { FxEngine, WeatherEngine } from './quarks'
 import { freeze, reacting, stopReactions } from './react'
 import { celebrate, takeRewardShows, type RewardShow } from './reward'
-import { farm, rewardCounts, resetRewardCounts, seasonNow, weatherNow } from '../farm/state'
+import { farm, rewardCounts, resetRewardCounts } from '../farm/state'
 import { mapNow } from '../lib/world'
+import { seasonHere, weatherHere } from '../scene/skyHere'
 import { lookOf } from '../scene/weatherLook'
 
 // Plays the effects the game asks for (src/fx/fx.ts). The particle engine (three.quarks, src/fx/quarks.ts) is a chunk
@@ -272,7 +273,7 @@ function useWeatherFx(on: boolean) {
       },
       settle: (seconds: number) => {
         const s = get()
-        weatherHook.engine?.update(lookOf(seasonNow(), weatherNow()), s.camera, seconds, mostNow(), pixelsOf(s.size.height, s.gl))
+        weatherHook.engine?.update(lookOf(seasonHere(), weatherHere()), s.camera, seconds, mostNow(), pixelsOf(s.size.height, s.gl))
       },
     })
   }, [get])
@@ -310,7 +311,7 @@ function useWeatherFx(on: boolean) {
       if (map.current !== null) w.clear()
       map.current = here
     }
-    w.update(lookOf(seasonNow(), weatherNow()), camera, dt * time.speed, mostNow(), pixelsOf(size.height, gl))
+    w.update(lookOf(seasonHere(), weatherHere()), camera, dt * time.speed, mostNow(), pixelsOf(size.height, gl))
   })
 }
 

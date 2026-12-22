@@ -30,6 +30,8 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 
 /** The track and everything driven on it (src/drive): downloaded the first time you drive there. */
 const Track = lazy(() => import('../drive/Track'))
+/** The worlds behind the old gates (src/wilds): downloaded the first time you go through one. */
+const Wilds = lazy(() => import('../wilds/Wilds'))
 
 /** The map in, every part of it mounted (this is its last child, so its effect runs after theirs): for a change of map,
  *  with the frame loop held still since the map was asked for (./maps.ts) — every model it loads in, its shaders
@@ -123,6 +125,16 @@ function TrackMap() {
   )
 }
 
+/** The world of the gate you went through (src/wilds/Wilds.tsx). All of it outdoors. */
+function WildsMap() {
+  return (
+    <group name="wilds-map" userData={{ cell: 'outside' }}>
+      <Wilds />
+      <Arrived map="wilds" />
+    </group>
+  )
+}
+
 export function Maps() {
   const map = useHome((s) => s.map)
   const setFrameloop = useThree((s) => s.setFrameloop)
@@ -160,6 +172,10 @@ export function Maps() {
       {map === null ? null : map === 'track' ? (
         <Suspense key="track" fallback={null}>
           <TrackMap />
+        </Suspense>
+      ) : map === 'wilds' ? (
+        <Suspense key="wilds" fallback={null}>
+          <WildsMap />
         </Suspense>
       ) : map === 'home' ? (
         <Suspense key="home" fallback={null}>

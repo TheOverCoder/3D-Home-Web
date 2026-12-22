@@ -78,10 +78,9 @@ The README has the overview; `tests/README.md` how the tests run and what they o
 
 ## The rules of each area (`.claude/rules/`)
 
-Each file below loads by itself when a file on its `paths` is read or edited. Read it yourself, with the Read tool,
-before planning work in its area, before writing a new file there (a new file is written before its rule loads),
-and when the work goes to another agent: name the file in the brief. A rule that must hold whatever file is open is
-above, never there. `src/instructions.test.ts` holds this table to the files.
+Each file below loads by itself when a file on its `paths` is read or edited. Read it yourself, with the Read tool, before
+planning work in its area or writing a new file there (written before its rule loads), and name it in the brief of an agent
+the work goes to. A rule for every file is above, never there. `src/instructions.test.ts` holds this table to the files.
 
 | Working on | Read | It holds |
 |---|---|---|
@@ -92,6 +91,7 @@ above, never there. `src/instructions.test.ts` holds this table to the files.
 | the daily gift, the album, the season road, the first steps, levels, garments, the wardrobe | `.claude/rules/progress.md` | each one's rows, switches and spec |
 | a character, what people say, a film, the neighbours and their letters | `.claude/rules/people.md` | `PEOPLE`, `src/talk`, `src/film`, the story |
 | a building you walk into, the lane, the car park, the car dealer | `.claude/rules/buildings.md` | `WALK_INS`, the lot's rows |
+| the old gates and the worlds behind them: desert, wild country, village | `.claude/rules/wilds.md` | the engine, a world's row, what may never change (`50-wilds`) |
 | the track, a vehicle, the race, special orders, the garage | `.claude/rules/drive.md` | the seat, `src/drive`, `SPECIAL`, `RACE` (`46-drive`) |
 | a season, the weather, snow, rain | `.claude/rules/seasons.md` | *Seasons and weather* |
 | the farm's decoration, the edit mode, its shop | `.claude/rules/decor.md` | *The farm's decoration* |
