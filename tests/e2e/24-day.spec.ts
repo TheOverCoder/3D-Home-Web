@@ -289,6 +289,20 @@ test.describe('the day', () => {
       })
       // noon, the clock stopped: there, and out of the scene
       expect(await lights()).toEqual({ count: 2, shown: false, lit: [] })
+      // the night's shaders are made now, by day, as the frames will draw them (src/scene/Warmup.tsx's `warmVariantNow`
+      // through src/lib/programsFor.ts): the programs there are once their number has stood still for ten frames
+      const programs = () =>
+        page.evaluate(async () => {
+          const gl = (window as any).__home.gl
+          const frame = () => new Promise((done) => requestAnimationFrame(() => done(0)))
+          for (let still = 0, n = -1; still < 10; await frame()) {
+            const now = gl.info.programs.length
+            still = now === n ? still + 1 : 0
+            n = now
+          }
+          return gl.info.programs.map((p: any) => p.id as number)
+        })
+      const byDay = await programs()
       // night, the clock running: the two nearest lamps are lit, each light in its lamp's glass
       await page.evaluate(() => {
         const f = (window as any).__home.farm
@@ -303,6 +317,13 @@ test.describe('the day', () => {
           { x: 3, y: 2.2, z: 11 },
         ],
       })
+      // night came and nothing was compiled for it: every program the lit farm draws with was there by day (compiled
+      // for the screen instead of the effects' buffer they were programs no frame used, and dusk stalled for seconds)
+      const atNight = await programs()
+      expect(
+        atNight.filter((id: number) => !byDay.includes(id)),
+        'shaders compiled as night fell',
+      ).toEqual([])
       // asked for more: every lamp there is, the lantern's light lower and in its own glass, off its crook
       await pin({ lamps: 'many' })
       await expect

@@ -29,7 +29,7 @@
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W8 | הגרפיקה החדשה (חדות, החלקת קצוות, אור פנסים) לא נמדדה על טלפון אמיתי | אולי פחות פריימים בטלפון חלש עד ש-Auto יורד | לשים לב: למדוד עם `?check` (נכנסים בטלפון ומחכים דקה) |
+| W8 | נמדד טלפון חזק אחד (22.12): 60 פריימים בכל איכות, אבל היו תקיעות של 1.5 עד 4.5 שניות בהחלפת אור או איכות (תוקן). עוד לא ידוע: מה נשאר מהתקיעות אחרי התיקון, כמה מרווח יש, וטלפונים חלשים | אולי תקיעה קצרה כשיורד לילה או כשמחליפים איכות | לשים לב: למדוד שוב עם `?check` (גרסה 2, כשתי דקות) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -179,20 +179,25 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   350 px (the row of I10); the whole run does not find it. If it shows: the row wraps as the contractor's does
   (`.contractor-link` in `src/farm/MarketPanel.css`).
 
-### W8. The new graphics' speed on a real phone
+### W8. The graphics' speed on real phones: one strong phone read, the weak ones not
 
-- The graphics of 16.12 (a phone drawing 1.25 to 2 buffer pixels a CSS pixel under a pixel count, its edges smoothed
-  by SMAA or FXAA in a pass, the lamps' real lights) were judged here in pictures drawn in software: what they cost a
-  real phone in frames is not measured. Auto sheds sharpness first, then a tier (`QualityGovernor`,
-  `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says (`src/lib/gpuProbe.ts`).
-- To see: on a phone, open the game with `?check` and wait a minute (`src/debug/checkRun.ts`: a busy farm made in
-  memory, each preset by day and at night with the lamps lit, the frames really drawn and the stall of the shadows'
-  switch; *Copy result*, or sent by itself with `&send=`). By hand: `?fps` on the farm at night with four lamps. If Balanced holds under 50 on a mid phone: lower `MOBILE.pixels.medium`
-  or its `smooth` to `'fxaa'` (`src/lib/profile.ts`); the picture softens a little, nothing in play changes.
-- The two stalls and the pool's pop noted here on 16.12 are answered in code the same day (a crowd made in play
-  begins its other set of programs at once, the Shadows switch compiles again in the background with `rewarm`, the
-  painted pool fades as its real light comes in), and judged in pictures only: whether a frame still stalls on a
-  phone when Shadows is switched is part of the same measuring.
+- **Read on 22.12, one phone** (a 2025 flagship: Adreno 830, 384×693 at 2.81, Chrome; the check's result `8YFDW5`):
+  the usual frame was a 60 Hz screen's own (16.6 to 17.1 ms) on every preset by day and at night, at 69k triangles
+  and 286 draws. What lowered its rates (Best at night 50, Fast 49 and 41) were stalls, not the drawing: 1.5 s as
+  night fell, 2 s as the preset changed, 4.5 s as the sun's shadows were switched off, and slow frames after each.
+  Their cause is fixed (*Fixed recently*, 22.12: the shaders compiled ahead were ones no frame used). The page was
+  also hidden once meanwhile, which that check could not tell from slow frames.
+- **Still not known:** what the fix leaves of those stalls on a real phone; how much room is left (the check's farm
+  is a quarter of the budget's 250,000 triangles); any mid or weak phone. Auto sheds sharpness first, then a tier
+  (`QualityGovernor`, `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says
+  (`src/lib/gpuProbe.ts`).
+- **To see:** on a phone, open the game with `?check` and wait about two minutes (`src/debug/checkRun.ts`, its second
+  version: each preset by day and at night, the stall and the shaders each change compiled, the steady frames, the
+  room left (the scene drawn two to four times over a frame), the loading, the screen's rate, the device warming,
+  the memory; a hidden page waits and reads again; *Copy result*, or sent by itself with `&send=`). If Balanced holds
+  under 50 on a mid phone: lower `MOBILE.pixels.medium` or its `smooth` to `'fxaa'` (`src/lib/profile.ts`); the
+  picture softens a little, nothing in play changes. If a strong phone has room ×3 and more on Best: its sharpness
+  may go above 2 (`MOBILE.dpr.high`, `pixels.high`).
 
 ### W9. The chests and the shop's late upgrades, where the tests do not reach yet
 
@@ -352,6 +357,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12, from the phone check's first reading: the shaders compiled ahead (the warm-up, the night's set as lamps are
+  placed, the Shadows switch, the particles, the drive's film) were compiled for the screen, and the game draws into
+  its effects' buffer: another program for every material, so the real ones were made in the first frame that drew
+  them (1.5 s as night fell, 4.5 s at the Shadows switch on a flagship phone). Now compiled as their frames draw
+  (`src/lib/programsFor.ts`); a new farm holds 70 programs where it held 95, and `24-day` holds that nothing is
+  compiled as night falls. The check itself counted those stalls into its rates and could not tell a hidden page:
+  its second version reads the steady frames apart and reads a step again.
 - 21.12, with the street and the park: seated people beyond the second were drawn without legs (the crowd's seated
   part was made for two: `personParts(max, seated)`, `SEATED_PEOPLE`); five of the park's hiding places had the chest's
   lock facing the water, a bench or the lot's edge, and two stood on a stroller's way (now held by

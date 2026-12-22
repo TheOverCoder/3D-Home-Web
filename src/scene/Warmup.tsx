@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import type { Camera, Material, Object3D, Scene, Texture, WebGLRenderer } from 'three'
 import { setLoadPhase, useLoader } from '../lib/loader'
+import { forPlay } from '../lib/programsFor'
 import { useHome } from '../store'
 import { runFrames } from './frameRate'
 
@@ -51,9 +52,10 @@ export function addWarmVariant(flip: Flip): () => void {
 }
 
 async function compileNow(gl: WebGLRenderer, scene: Scene, camera: Camera) {
-  // in parallel where the browser can; elsewhere compileAsync would only warn and do the same as compile
-  if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(scene, camera)
-  else gl.compile(scene, camera)
+  // in parallel where the browser can; elsewhere compileAsync would only warn and do the same as compile. Compiled as
+  // the game's frames draw (into the effects' buffer: src/lib/programsFor.ts), or these are programs no frame uses
+  if (gl.extensions.has('KHR_parallel_shader_compile')) await forPlay(gl, () => gl.compileAsync(scene, camera))
+  else forPlay(gl, () => gl.compile(scene, camera))
 }
 
 /** Compiles every material in the scene, hidden things too (garden icons, bubbles, the held item…): in parallel where
@@ -91,11 +93,11 @@ export function warmVariantNow(gl: WebGLRenderer, scene: Scene, camera: Camera, 
   const back = flip()
   try {
     if (gl.extensions.has('KHR_parallel_shader_compile'))
-      return gl.compileAsync(scene, camera).then(
+      return forPlay(gl, () => gl.compileAsync(scene, camera)).then(
         () => {},
         () => {},
       )
-    gl.compile(scene, camera)
+    forPlay(gl, () => gl.compile(scene, camera))
   } catch (e) {
     console.warn('[warmup] could not precompile', e)
   } finally {

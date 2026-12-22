@@ -4,6 +4,7 @@ import {
   EVENT,
   PACE,
   QUICK,
+  ROOM_RUNGS,
   SPOT,
   STEPS,
   codeFrom,
@@ -12,8 +13,9 @@ import {
   lasts,
   lines,
   readFrames,
-  readWork,
+  readWhole,
   requestFor,
+  roomOf,
   sinkOf,
   verdict,
   yawAt,
@@ -32,22 +34,31 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
   p95: 1200 / fps,
   worst: 40,
   long: 1,
-  work: 9,
   stall: 30,
+  first: { long: 2, worst: 60, made: 0 },
+  rungs: [
+    { times: 2, fps },
+    { times: 3, fps: fps / 2 },
+  ],
+  room: fps >= 54 ? 2 : 1,
   draws: 400,
   triangles: 200_000,
   pixels: '1055×487',
   lamps: light === 'night' ? 4 : 0,
+  gfx: { lamps: 4 },
 })
 const all = (fps: Record<string, [number, number]>) => CHECK_TIERS.flatMap((t) => [step(t, 'day', fps[t][0]), step(t, 'night', fps[t][1])])
 const result = (steps: StepResult[]): CheckResult => ({
-  v: 1,
+  v: 2,
   code: 'ABC234',
   at: '2026-12-21T10:00:00.000Z',
   seconds: 60,
-  device: { gpu: 'Some GPU', webgpu: 'strong', browser: 'a browser', kind: 'phone', cores: 8, memory: 8, screen: '844×390', dpr: 3, start: 'medium' },
+  device: { gpu: 'Some GPU', webgpu: 'strong', browser: 'a browser', kind: 'phone', cores: 8, memory: 8, screen: '844×390', dpr: 3, hz: 60, start: 'medium', parallel: true, maxTexture: 4096 },
+  load: { intro: 6400, play: 5200 },
   steps,
-  shadows: { off: 40, on: 55 },
+  warm: { fps: 55, p95: 20, against: 0.92 },
+  shadows: { off: 40, on: 55, made: 0 },
+  memory: { js: 180, geometries: 400, textures: 60, programs: 120 },
   verdict: verdict(steps).text,
   errors: [],
 })
@@ -67,10 +78,39 @@ describe('what the check measures', () => {
     expect(SPOT.every * 1000).toBe(PACE.free)
   })
 
-  it('takes about half a minute of measuring, and the tests’ pace a moment', () => {
-    expect(lasts(PACE)).toBeGreaterThan(25)
-    expect(lasts(PACE)).toBeLessThan(60)
-    expect(lasts(QUICK)).toBeLessThan(2)
+  it('takes about a minute and a half of measuring, and the tests’ pace a moment', () => {
+    expect(lasts(PACE)).toBeGreaterThan(60)
+    expect(lasts(PACE)).toBeLessThan(100)
+    expect(lasts(QUICK)).toBeLessThan(3)
+    // (the first look after a change is one whole sweep too, so it sees what the steady frames will)
+    expect(SPOT.every * 1000).toBe(PACE.first)
+  })
+
+  it('the room left is the most times over the scene was drawn with the rate still smooth', () => {
+    expect([...ROOM_RUNGS]).toEqual([2, 3, 4])
+    expect(roomOf([])).toBe(1)
+    expect(roomOf([{ times: 2, fps: 40 }])).toBe(1)
+    expect(
+      roomOf([
+        { times: 2, fps: 59 },
+        { times: 3, fps: 54 },
+        { times: 4, fps: 41 },
+      ]),
+    ).toBe(3)
+    expect(
+      roomOf([
+        { times: 2, fps: 60 },
+        { times: 3, fps: 60 },
+        { times: 4, fps: 58 },
+      ]),
+    ).toBe(4)
+    // (a rung read after one that was not smooth is not counted: the reading stops there)
+    expect(
+      roomOf([
+        { times: 2, fps: 30 },
+        { times: 3, fps: 60 },
+      ]),
+    ).toBe(1)
   })
 })
 
@@ -88,8 +128,45 @@ describe('frames read', () => {
   it('nothing read is nothing, never a fault', () => {
     expect(readFrames([])).toEqual({ frames: 0, fps: 0, p50: 0, p95: 0, worst: 0, long: 0 })
     expect(readFrames([NaN, 0, -3]).frames).toBe(0)
-    expect(readWork([])).toBeNull()
-    expect(readWork([12, 8, 10])).toBe(10)
+  })
+})
+
+describe('a page hidden while a step is read', () => {
+  /** A reading that the page hides `hides` times before it is left alone. */
+  const page = (hides: number) => {
+    let hid = false
+    let reads = 0
+    let begun = 0
+    return {
+      read: async () => {
+        reads++
+        if (reads <= hides) hid = true
+        return reads
+      },
+      begin: async () => {
+        begun++
+        hid = false
+      },
+      hidden: () => hid,
+      begun: () => begun,
+    }
+  }
+
+  it('never hidden: read once', async () => {
+    const p = page(0)
+    expect(await readWhole(p.read, p.begin, p.hidden)).toEqual({ found: 1, again: 0, whole: true })
+    expect(p.begun()).toBe(1)
+  })
+
+  it('hidden meanwhile: read again from its start, and the whole reading is the one kept', async () => {
+    const p = page(2)
+    expect(await readWhole(p.read, p.begin, p.hidden)).toEqual({ found: 3, again: 2, whole: true })
+    expect(p.begun()).toBe(3)
+  })
+
+  it('hidden every time: it gives up after three more, and says the reading is not whole', async () => {
+    const p = page(99)
+    expect(await readWhole(p.read, p.begin, p.hidden)).toEqual({ found: 4, again: 3, whole: false })
   })
 })
 
@@ -112,12 +189,18 @@ describe('what it says of a device', () => {
 
   it('a line a preset, and Copy’s text ends with the whole result', () => {
     const r = result(all({ high: [41.4, 33], medium: [60, 57.6], low: [60, 60] }))
-    expect(lines(r)).toEqual(['Best: day 41 fps · night 33 fps', 'Balanced: day 60 fps · night 58 fps', 'Fast: day 60 fps · night 60 fps'])
+    expect(lines(r)).toEqual([
+      'Best: day 41 fps · night 33 fps · room ×1',
+      'Balanced: day 60 fps · night 58 fps · room ×2',
+      'Fast: day 60 fps · night 60 fps · room ×2',
+      'Loaded in 12 s · longest stall 55 ms · warmed up: 92% of its first rate',
+    ])
     const text = copyText(r)
     expect(text.split('\n')[0]).toBe('3D HOME phone check ABC234')
     expect(JSON.parse(text.split('\n').pop()!)).toEqual(r)
     // (a step not measured shows as a dash)
     expect(lines(result([]))[0]).toBe('Best: day – · night –')
+    expect(lines({ ...result([]), load: null, warm: null })).toHaveLength(3)
   })
 
   it('a code of six letters no two of which are mistaken', () => {

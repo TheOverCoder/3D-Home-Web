@@ -3,9 +3,13 @@
 //
 // The check plays the same farm on every device (a busy one, made in memory: src/lib/checkMode.ts) and stands at the
 // same spot, looking about, at each of the three presets (Best, Balanced, Fast) by day and at night with the farm's lights
-// on. It reads the frames really drawn, and in a few "sync" frames the whole work of one (the page waits for the
-// graphics card), which says how much room is left where the screen caps the rate. A phone's frames cannot be read
-// from a computer: this is how the game is measured where it is played.
+// on. At each it first looks the whole way round once (what the change itself costs: the stall, the slow frames as
+// things are first seen, the shaders compiled), then reads the frames really drawn, steady; then it draws the scene two,
+// three and four times over a frame until the rate falls, which says how much room is left where the screen caps the
+// rate (the budget is about three and a half times this farm). It also says how long the game took to load, what the
+// screen's own rate is, whether the device slowed as it warmed (the first step read again at the end), and what it
+// holds in memory: everything in one visit. A page hidden meanwhile (a call, another app) waits and reads that step
+// again. A phone's frames cannot be read from a computer: this is how the game is measured where it is played.
 
 import type { Quality } from '../store'
 
@@ -27,18 +31,25 @@ export const STEPS: readonly Step[] = CHECK_TIERS.flatMap((tier) => (['day', 'ni
 
 /** How long each part of a step takes (ms), and the fewest frames it reads whatever the time (a device drawing a frame
  *  a second still gives a reading): `settle` after a preset or the light changed (the time its own stall takes is
- *  read apart), `free` the frames as they come, `sync` the frames whose whole work is read. `quick` is the tests'. */
+ *  read apart), `first` the first look all the way round after it, `free` the steady frames as they come, `room` each
+ *  rung of the scene drawn several times over. `quick` is the tests'. */
 export interface Pace {
   settle: number
+  first: number
   free: number
-  sync: number
+  room: number
   frames: number
 }
-export const PACE: Pace = { settle: 1500, free: 4000, sync: 1200, frames: 8 }
-export const QUICK: Pace = { settle: 50, free: 50, sync: 50, frames: 3 }
+export const PACE: Pace = { settle: 1500, first: 4000, free: 4000, room: 1000, frames: 8 }
+export const QUICK: Pace = { settle: 50, first: 50, free: 50, room: 30, frames: 3 }
 
-/** About how long the whole check takes at a pace, in seconds (what the card says before it starts). */
-export const lasts = (pace: Pace) => Math.round((STEPS.length * (pace.settle + pace.free + pace.sync)) / 1000)
+/** How many times over the scene is drawn in a frame to find the room left, lightest first: the reading stops at the
+ *  first that is no longer smooth. (The budget's 250,000 triangles are about three and a half times the check's farm.) */
+export const ROOM_RUNGS = [2, 3, 4] as const
+
+/** About how long the whole check takes at a pace, in seconds (what the card says before it starts): every step, the
+ *  first one read again at the end, and the game's own loading before them. */
+export const lasts = (pace: Pace) => Math.round(((STEPS.length + 1) * (pace.settle + pace.first + pace.free + ROOM_RUNGS.length * pace.room)) / 1000)
 
 /** Where you stand and how you look about: in the yard's north-west corner, over the whole farm (the budget walk's
  *  heaviest view outdoors, tests/e2e/05-budget: "yard, over the farm"), the eyes swept `sweep` radians to either side of
@@ -72,24 +83,49 @@ export function readFrames(intervals: readonly number[]): Frames {
   return { frames: ok.length, fps: r1((ok.length * 1000) / sum), p50: r1(q(sorted, 0.5)), p95: r1(q(sorted, 0.95)), worst: r1(sorted[sorted.length - 1]), long: ok.filter((v) => v > LONG).length }
 }
 
-/** The usual whole work of a frame (ms: the script and the graphics card, waited for), or null with nothing read. */
-export function readWork(works: readonly number[]): number | null {
-  const ok = works.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b)
-  return ok.length ? r1(q(ok, 0.5)) : null
+/** The room left at a step: the most times over the scene was drawn in a frame with the rate still smooth (1: none
+ *  was; the rungs are read lightest first and stop at the first that is not). */
+export function roomOf(rungs: readonly { times: number; fps: number }[]): number {
+  let room = 1
+  for (const r of rungs) {
+    if (gradeOf(r.fps) !== 'smooth') break
+    room = r.times
+  }
+  return room
+}
+
+/** Reads something a hidden page would spoil (a hidden page draws no frames): `begin` before each reading (it waits for
+ *  the page to show and forgets it was hidden), then `read`; read again while `hidden()` says the page was hidden
+ *  meanwhile, `most` more times at the most. What was read last, how many times it was read again, and whether that
+ *  last reading was whole. */
+export async function readWhole<T>(read: () => Promise<T>, begin: () => Promise<void>, hidden: () => boolean, most = 3): Promise<{ found: T; again: number; whole: boolean }> {
+  for (let again = 0; ; again++) {
+    await begin()
+    const found = await read()
+    const whole = !hidden()
+    if (whole || again >= most) return { found, again, whole }
+  }
 }
 
 /** What one step found. */
 export interface StepResult extends Step, Frames {
-  /** the usual whole work of a frame, ms */
-  work: number | null
   /** the longest frame as the preset or the light changed, ms (a stall a player would feel) */
   stall: number
+  /** the first look all the way round after the change: its slow frames, its worst (ms), and the shaders compiled
+   *  from the change to its end (none, where everything was made ahead) */
+  first: { long: number; worst: number; made: number }
+  /** the scene drawn several times over a frame: the rate at each rung read, and the most that stayed smooth */
+  rungs: { times: number; fps: number }[]
+  room: number
   /** what the camera drew, counted as the budget counts it */
   draws: number
   triangles: number
-  /** the picture's size in pixels, and the lamps lit */
+  /** the picture's size in pixels, the lamps lit, and the graphics' switches as they stood */
   pixels: string
   lamps: number
+  gfx: Record<string, unknown>
+  /** how many times the page was hidden meanwhile and the step read again (it gave up after three) */
+  again?: number
 }
 
 /** How a rate plays: smooth (a 60 Hz screen nearly full), playable (a steady 30 and more), or slow. */
@@ -128,24 +164,35 @@ export interface Device {
   kind: string
   cores: number | null
   memory: number | null
-  /** the screen in CSS pixels, its pixels per CSS pixel, and its refresh as measured (frames a second, idle) */
+  /** the screen in CSS pixels, its pixels per CSS pixel, and its own rate as measured before the game drew (Hz) */
   screen: string
   dpr: number
+  hz: number | null
   /** the preset Auto began on for this device */
   start: string
+  /** what the graphics offer: shaders compiled without holding a frame, the largest texture's side */
+  parallel: boolean
+  maxTexture: number
 }
 
 /** A whole result: what is shown, copied and sent. `code` names it (six letters: said on the screen, so a result can
  *  be found again). */
 export interface CheckResult {
-  v: 1
+  v: 2
   code: string
   at: string
   seconds: number
   device: Device
+  /** how long the game took: until it could be entered, and from the press until it played (ms) */
+  load: { intro: number; play: number } | null
   steps: StepResult[]
-  /** the longest frame as the sun's shadows were turned off and on again, ms */
-  shadows: { off: number; on: number } | null
+  /** the first step read again at the end, and its rate against the first reading (under 1: the device slowed as it
+   *  warmed) */
+  warm: { fps: number; p95: number; against: number } | null
+  /** the longest frame as the sun's shadows were turned off and on again, ms, and the shaders each compiled */
+  shadows: { off: number; on: number; made: number } | null
+  /** what is held at the end: the page's memory where the browser tells it (MB), and what is on the graphics card */
+  memory: { js: number | null; geometries: number; textures: number; programs: number } | null
   verdict: string
   /** what went wrong on the way (the page's errors), if anything */
   errors: string[]
@@ -157,13 +204,22 @@ export function codeFrom(rand: () => number): string {
   return Array.from({ length: 6 }, () => letters[Math.min(letters.length - 1, Math.floor(rand() * letters.length))]).join('')
 }
 
-/** The result as the lines the card shows and Copy puts first: one a preset. */
+/** The result as the lines the card shows and Copy puts first: one a preset (its rates, and the room left by day),
+ *  then what the visit found besides. */
 export function lines(r: CheckResult): string[] {
-  return CHECK_TIERS.map((tier) => {
+  const tiers = CHECK_TIERS.map((tier) => {
     const of = (light: Light) => r.steps.find((s) => s.tier === tier && s.light === light)
     const say = (s: StepResult | undefined) => (s ? `${Math.round(s.fps)} fps` : '–')
-    return `${TIER_NAME[tier]}: day ${say(of('day'))} · night ${say(of('night'))}`
+    const day = of('day')
+    return `${TIER_NAME[tier]}: day ${say(day)} · night ${say(of('night'))}${day ? ` · room ×${day.room}` : ''}`
   })
+  const stall = Math.max(0, ...r.steps.map((s) => s.stall), r.shadows?.off ?? 0, r.shadows?.on ?? 0)
+  const more = [
+    r.load ? `Loaded in ${Math.round((r.load.intro + r.load.play) / 1000)} s` : null,
+    r.steps.length ? `longest stall ${stall} ms` : null,
+    r.warm ? `warmed up: ${Math.round(r.warm.against * 100)}% of its first rate` : null,
+  ].filter((x): x is string => !!x)
+  return more.length ? [...tiers, more.join(' · ')] : tiers
 }
 
 /** What Copy puts on the clipboard: the lines a person reads, then the whole result as JSON. */

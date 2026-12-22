@@ -1,7 +1,8 @@
 // The phone check (`?check` in the address; loaded by src/main.tsx in a chunk of its own, which players never
 // download): the game plays by itself on a busy farm made in memory (src/lib/checkMode.ts: nothing of the device's own
 // farm or settings is read or written), stands in the yard's corner looking about, and at each preset by day and at night
-// reads the frames really drawn (src/debug/check.ts has what is measured and how it is read). A small card over the
+// reads the frames really drawn (src/debug/check.ts has what is measured and how it is read: the stall of each change,
+// the steady frames, the room left, the loading, the device warming, the memory — everything in one visit). A small card over the
 // game says where it has got to, then the result: a line a preset, a verdict, a code, and Copy. With `&send=…` in the
 // address the result is also sent there (a PostHog project's public token: `sinkOf`), so whoever gave the link reads
 // it without a word from the phone's owner. It drives the game as a test does, through `window.__home`.
@@ -17,16 +18,19 @@ import {
   HOUR,
   PACE,
   QUICK,
+  ROOM_RUNGS,
   SPOT,
   STEPS,
   TIER_NAME,
   codeFrom,
   copyText,
+  gradeOf,
   lasts,
   lines,
   readFrames,
-  readWork,
+  readWhole,
   requestFor,
+  roomOf,
   sinkOf,
   verdict,
   yawAt,
@@ -92,7 +96,7 @@ interface Card {
 function card(pace: Pace): Card {
   const el = document.createElement('div')
   el.className = 'check-card paper'
-  el.innerHTML = `<h2>Phone check</h2><p class="check-say"></p><div class="check-bar"><i></i></div><p class="check-note">About ${lasts(pace) + 20} seconds. Keep this page open and do not touch the screen.</p>`
+  el.innerHTML = `<h2>Phone check</h2><p class="check-say"></p><div class="check-bar"><i></i></div><p class="check-note">About ${Math.ceil((lasts(pace) + 25) / 60)} minutes. Keep this page open and do not touch the screen.</p>`
   document.body.append(el)
   const say = el.querySelector<HTMLElement>('.check-say')!
   const bar = el.querySelector<HTMLElement>('.check-bar i')!
@@ -208,45 +212,63 @@ function fill(f: NonNullable<Hooks['farm']>) {
 
 // ───────────────────────────── the frames ─────────────────────────────
 
-/** Reads the game's frames: `begin` as one starts (before anything of it runs), `end` after the effects have drawn it. */
-function meter(gl: WebGLRenderer, turning: () => void, starting: () => void) {
-  const ctx = gl.getContext()
-  const px = new Uint8Array(4)
+/** Reads the game's frames as they come (the time from one's start to the next's), and can make each heavier: the
+ *  scene drawn `times` over (the frame itself, then the rest into a buffer of the picture's size, as the camera draws
+ *  it: no shadow map, no effects), which is how the room left is found where the screen caps the rate. */
+function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => Camera | undefined, turning: () => void, starting: () => void) {
   let last = 0
-  let start = 0
-  let sync = false
   let intervals: number[] | null = null
-  let works: number[] | null = null
+  let times = 1
+  let buffer: WebGLRenderTarget | null = null
+  const over = () => {
+    const s = scene()
+    const c = camera()
+    if (times < 2 || !s || !c) return
+    const ctx = gl.getContext()
+    if (!buffer || buffer.width !== ctx.drawingBufferWidth || buffer.height !== ctx.drawingBufferHeight) {
+      buffer?.dispose()
+      buffer = new WebGLRenderTarget(ctx.drawingBufferWidth, ctx.drawingBufferHeight)
+    }
+    const auto = gl.info.autoReset
+    const needs = gl.shadowMap.needsUpdate
+    const was = gl.getRenderTarget()
+    gl.info.autoReset = false
+    gl.shadowMap.needsUpdate = false
+    gl.setRenderTarget(buffer)
+    for (let k = 1; k < times; k++) gl.render(s, c)
+    gl.setRenderTarget(was)
+    gl.info.autoReset = auto
+    gl.shadowMap.needsUpdate = needs
+  }
   const stop = [
     addEffect(() => {
-      start = performance.now()
+      const start = performance.now()
       if (last && intervals) intervals.push(start - last)
       last = start
       turning()
     }),
-    addAfterEffect(() => {
-      if (!sync || !works) return
-      // wait for the graphics card: one pixel of what the frame drew
-      gl.setRenderTarget(null)
-      ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px)
-      works.push(performance.now() - start)
-    }),
+    addAfterEffect(over),
   ]
-  /** The frames of the next `ms` (and at least `most` of them, within a minute), read as they come or each waited for. */
-  const read = async (ms: number, least: number, waited: boolean) => {
+  /** The frames of the next `ms` (and at least `least` of them, within a minute), the scene drawn `heavy` times over. */
+  const read = async (ms: number, least: number, heavy = 1) => {
     const got: number[] = []
     starting()
     last = 0
-    sync = waited
-    if (waited) works = got
-    else intervals = got
+    times = heavy
+    intervals = got
     const end = performance.now() + ms
     await until(() => performance.now() >= end && got.length >= least, ms + 60_000)
-    intervals = works = null
-    sync = false
+    intervals = null
+    times = 1
     return got
   }
-  return { read, stop: () => stop.forEach((off) => off()) }
+  return {
+    read,
+    stop: () => {
+      stop.forEach((off) => off())
+      buffer?.dispose()
+    },
+  }
 }
 
 /** What the camera draws now, counted as the budget counts it (tests/e2e/05-budget: no shadow map, no effects), into a
@@ -270,7 +292,7 @@ function counter(gl: WebGLRenderer) {
   }
 }
 
-function deviceNow(gl: WebGLRenderer, start: string): Device {
+function deviceNow(gl: WebGLRenderer, start: string, hz: number | null): Device {
   const ctx = gl.getContext()
   const ext = ctx.getExtension('WEBGL_debug_renderer_info')
   const nav = navigator as Navigator & { deviceMemory?: number }
@@ -283,11 +305,33 @@ function deviceNow(gl: WebGLRenderer, start: string): Device {
     memory: nav.deviceMemory ?? null,
     screen: `${innerWidth}×${innerHeight}`,
     dpr: Math.round(devicePixelRatio * 100) / 100,
+    hz,
     start,
+    parallel: gl.extensions.has('KHR_parallel_shader_compile'),
+    maxTexture: gl.capabilities.maxTextureSize,
   }
 }
 
 // ───────────────────────────── the run ─────────────────────────────
+
+/** The screen's own rate (Hz): the page's frames as they come while nothing of the game draws yet (null: too few). */
+async function screenRate(): Promise<number | null> {
+  const at: number[] = []
+  await new Promise<void>((done) => {
+    const tick = (now: number) => {
+      at.push(now)
+      if (at.length < 40 && !document.hidden) requestAnimationFrame(tick)
+      else done()
+    }
+    requestAnimationFrame(tick)
+    setTimeout(done, 3000)
+  })
+  const gaps = at
+    .slice(1)
+    .map((v, k) => v - at[k])
+    .sort((a, b) => a - b)
+  return gaps.length >= 10 ? Math.round(1000 / gaps[Math.floor(gaps.length / 2)]) : null
+}
 
 /** The check, start to end: the result, also left on `window.__check` (the tests read it there). */
 async function run(pace: Pace, show: Card): Promise<CheckResult> {
@@ -296,8 +340,23 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   const fail = (text: string) => void (errors.length < 8 && errors.push(text.slice(0, 200)))
   window.addEventListener('error', (e) => fail(`error: ${e.message}`))
   window.addEventListener('unhandledrejection', (e) => fail(`rejection: ${String(e.reason)}`))
-  document.addEventListener('visibilitychange', () => document.hidden && fail('the page was hidden during the check: its frames stopped'))
-  const result: CheckResult = { v: 1, code: codeFrom(Math.random), at: new Date().toISOString(), seconds: 0, device: null as unknown as Device, steps: [], shadows: null, verdict: '', errors }
+  // a page hidden (a call, another app, the screen off) draws no frames: what was being read is read again
+  let hid = false
+  document.addEventListener('visibilitychange', () => void (document.hidden && (hid = true)))
+  const result: CheckResult = {
+    v: 2,
+    code: codeFrom(Math.random),
+    at: new Date().toISOString(),
+    seconds: 0,
+    device: null as unknown as Device,
+    load: null,
+    steps: [],
+    warm: null,
+    shadows: null,
+    memory: null,
+    verdict: '',
+    errors,
+  }
   const close = () => {
     result.seconds = Math.round((performance.now() - began) / 1000)
     result.verdict = result.steps.length === STEPS.length ? verdict(result.steps).text : 'The check did not finish.'
@@ -314,8 +373,12 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     fail('the game did not load')
     return close()
   }
+  // (how long that took from the page's own start, and the screen's rate while the game does not draw yet)
+  const intro = Math.round(performance.now())
+  const hz = await screenRate()
   // (what Auto began on, before the check pins anything)
   const start = home()?.useHome.getState().quality ?? '?'
+  const pressed = performance.now()
   go()!.click()
   const playing = () => {
     const s = home()?.useHome.getState()
@@ -325,10 +388,11 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     fail('the game did not start')
     return close()
   }
+  result.load = { intro, play: Math.round(performance.now() - pressed) }
   const h = home()!
   const f = h.farm!
   const gl = h.gl!
-  result.device = deviceNow(gl, start)
+  result.device = deviceNow(gl, start, hz)
 
   // quiet, as a test's page is, and the busy farm
   show.say('Making a busy farm…', 0.06)
@@ -364,53 +428,117 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
       look.pitch = SPOT.pitch
     }
   }
-  const frames = meter(gl, turning, () => (sweptFrom = performance.now()))
+  const frames = meter(
+    gl,
+    () => home()?.scene,
+    () => home()?.camera,
+    turning,
+    () => (sweptFrom = performance.now()),
+  )
   const count = counter(gl)
   /** The longest frame of the next `ms` (what a change just made costs). */
-  const stall = async (ms: number) => Math.round(Math.max(0, ...(await frames.read(ms, 2, false))))
-  await frames.read(pace.settle, 2, false)
+  const stall = async (ms: number) => Math.round(Math.max(0, ...(await frames.read(ms, 2))))
+  /** The shaders compiled since this was last asked. */
+  const known = new Set<number>()
+  const made = () => {
+    let n = 0
+    for (const p of gl.info.programs ?? []) {
+      if (known.has(p.id)) continue
+      known.add(p.id)
+      n++
+    }
+    return n
+  }
+  /** Until the page shows again (it says so meanwhile). */
+  const shown = async (say: string) => {
+    if (!document.hidden) return
+    show.say('Come back to this page: the check waits for you.')
+    await until(() => !document.hidden, 600_000)
+    show.say(say)
+  }
+  await frames.read(pace.settle, 2)
+  made()
 
-  let light: string | null = null
-  for (const [k, step] of STEPS.entries()) {
-    show.say(`${TIER_NAME[step.tier]}, ${step.light === 'day' ? 'by day' : 'at night'}… (${k + 1} of ${STEPS.length})`, 0.1 + (0.85 * k) / STEPS.length)
+  /** One preset in one light, read from its change to the room left. */
+  const measure = async (step: (typeof STEPS)[number]): Promise<StepResult> => {
     if (h.useHome.getState().quality !== step.tier || h.useHome.getState().qualityAuto) h.useHome.getState().setQuality(step.tier)
-    if (light !== step.light) f.setHour(HOUR[step.light])
-    light = step.light
+    f.setHour(HOUR[step.light])
     const stalled = await stall(pace.settle)
-    const free = await frames.read(pace.free, pace.frames, false)
-    const works = await frames.read(pace.sync, Math.min(pace.frames, 4), true)
+    // the first look all the way round: what is first seen in this preset and light
+    const first = readFrames(await frames.read(pace.first, pace.frames))
+    const compiled = made()
+    // then the steady frames
+    const free = readFrames(await frames.read(pace.free, pace.frames))
+    // the room left: the scene drawn again and again in a frame, until the rate is no longer smooth
+    const rungs: StepResult['rungs'] = []
+    for (const times of ROOM_RUNGS) {
+      const fps = readFrames(await frames.read(pace.room, Math.min(pace.frames, 4), times)).fps
+      rungs.push({ times, fps })
+      if (gradeOf(fps) !== 'smooth') break
+    }
     // what the camera draws, looking straight at the farm (two frames there first: the drawing pass has judged it)
     fixed = true
-    await frames.read(0, 2, false)
+    await frames.read(0, 2)
     const c = h.scene && h.camera ? count(h.scene, h.camera) : { draws: 0, triangles: 0 }
     fixed = false
     const ctx = gl.getContext()
-    const found: StepResult = {
+    const gfx = gfxNow()
+    return {
       ...step,
-      ...readFrames(free),
-      work: readWork(works),
+      ...free,
       stall: stalled,
+      first: { long: first.long, worst: first.worst, made: compiled },
+      rungs,
+      room: gradeOf(free.fps) === 'smooth' ? roomOf(rungs) : 1,
       ...c,
       pixels: `${ctx.drawingBufferWidth}×${ctx.drawingBufferHeight}`,
-      lamps: step.light === 'night' ? gfxNow().lamps : 0,
+      lamps: step.light === 'night' ? gfx.lamps : 0,
+      gfx: { ...gfx },
     }
-    result.steps.push(found)
   }
+  /** The same, read again while the page was hidden meanwhile (three more times at most). */
+  const steady = async (step: (typeof STEPS)[number], say: string): Promise<StepResult> => {
+    const { found, again, whole } = await readWhole(
+      () => measure(step),
+      async () => {
+        await shown(say)
+        hid = false
+      },
+      () => hid,
+    )
+    if (!whole) fail('the page was hidden again and again: a step was read with frames missing')
+    return again ? { ...found, again } : found
+  }
+
+  for (const [k, step] of STEPS.entries()) {
+    const say = `${TIER_NAME[step.tier]}, ${step.light === 'day' ? 'by day' : 'at night'}… (${k + 1} of ${STEPS.length})`
+    show.say(say, 0.1 + (0.75 * k) / STEPS.length)
+    result.steps.push(await steady(step, say))
+  }
+
+  // the first step once more: a device that has warmed up meanwhile draws it slower
+  show.say('Once more, warmed up…', 0.87)
+  const again = await steady(STEPS[0], 'Once more, warmed up…')
+  const before = result.steps[0].fps
+  result.warm = { fps: again.fps, p95: again.p95, against: before > 0 ? Math.round((again.fps / before) * 100) / 100 : 1 }
 
   // the sun's shadows turned off and on again, on Balanced by day: the stall each costs (the lit programs are made
   // again; src/scene/Warmup.tsx compiles them before they show)
-  show.say('The shadows’ switch…', 0.97)
+  show.say('The shadows’ switch…', 0.96)
   const set = h.settings?.getState()
   if (set) {
     h.useHome.getState().setQuality('medium')
     f.setHour(HOUR.day)
-    await frames.read(pace.settle, 2, false)
+    await frames.read(pace.settle, 2)
+    made()
     const picks = { ...set.gfx }
     set.update({ gfx: { ...picks, shadows: 'off' } })
     const off = await stall(pace.settle)
     set.update({ gfx: picks })
-    result.shadows = { off, on: await stall(pace.settle) }
+    result.shadows = { off, on: await stall(pace.settle), made: made() }
   }
+  const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
+  result.memory = { js: heap ? Math.round(heap / 1_048_576) : null, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs?.length ?? 0 }
   frames.stop()
   return close()
 }

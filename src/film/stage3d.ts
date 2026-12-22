@@ -46,6 +46,7 @@ import { MARKET_SCREEN, MARKET_SIGN, marketFittingsParts, walkInShellParts } fro
 import { PERSON, PersonRig, personParts } from '../models/person'
 import { putSlidingDoor, slidingDoorParts } from '../models/slidingDoor'
 import { surface } from '../lib/proceduralTextures'
+import { forFilm } from '../lib/programsFor'
 import { tree } from '../scene/flora'
 import { shotCamera, type Subject } from './camera'
 import { isAnimal, lookOf } from './cast'
@@ -1133,7 +1134,7 @@ export class FilmStage {
     })
     for (const o of hidden) o.visible = true
     try {
-      await gl.compileAsync(scene, camera)
+      await forFilm(gl, () => gl.compileAsync(scene, camera))
     } catch {
       /* (compiled as it draws instead) */
     } finally {

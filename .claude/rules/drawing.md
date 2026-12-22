@@ -2,7 +2,7 @@
 paths:
   - "src/lib/visibility/**/*"
   - "src/lib/sculpt/**/*"
-  - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,realTextures,profile,textureBudget,world}.ts"
+  - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,programsFor,realTextures,profile,textureBudget,world}.ts"
   - "src/scene/**/*"
   - "src/models/**/*"
   - "src/fx/**/*"
@@ -56,6 +56,11 @@ paths:
 - A thing that changes which lights shine (the farm's lamp lights) changes every lit program: both sets are compiled
   at the warm-up (`addWarmVariant`, `src/scene/Warmup.tsx`) and one made in play is compiled before it shows
   (`warmVariantNow`), never at the first frame that needs it.
+- A shader is compiled for where its picture goes (the screen, or a buffer: another program for the same material).
+  Whatever compiles ahead does it as its frames will draw: `forPlay` for the game's (into the effects' buffer),
+  `forFilm` for a film's (to the screen, tone-mapped) — `src/lib/programsFor.ts`; a bare `compile` makes programs no
+  frame uses, and the real ones stall the first frame that draws them (seconds on a phone). `24-day` holds that
+  nothing is compiled as night falls; the phone check (`?check`) counts the shaders each change compiled.
 
 ## What is drawn (src/lib/visibility)
 

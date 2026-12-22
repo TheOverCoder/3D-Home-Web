@@ -38,6 +38,7 @@ import { barnModel, siloModel } from '../models/buildings'
 import { CAR_CABIN, CAR_LAMPS, CAR_SHAPE, putRollingCar, rollingCarParts, type RollingCarPart } from '../models/car'
 import { structureParts } from '../models/structures'
 import { surface } from '../lib/proceduralTextures'
+import { forFilm } from '../lib/programsFor'
 import type { Parts } from '../lib/sculpt'
 import { fenceRun, foliage, mulberry } from '../scene/flora'
 import { NOON, TINT, skySun, tint } from '../scene/Lighting'
@@ -669,7 +670,7 @@ export class DriveSet {
     const hidden = [...Object.values(this.sets), this.cabin, this.beams].filter((o) => !o.visible)
     for (const o of hidden) o.visible = true
     try {
-      await gl.compileAsync(this.scene, this.camera)
+      await forFilm(gl, () => gl.compileAsync(this.scene, this.camera))
     } catch {
       /* (compiled as it draws instead) */
     } finally {

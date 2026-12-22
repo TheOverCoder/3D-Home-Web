@@ -49,6 +49,7 @@ import {
   type EmitterShape,
 } from 'three.quarks'
 import { SUN } from '../data/layout'
+import { forPlay } from '../lib/programsFor'
 import { MOST_SHELTERS, shelterUniforms } from '../lib/sculpt/material'
 import type { FxRequest } from './fx'
 
@@ -285,7 +286,7 @@ export function createFx(scene: Scene): FxEngine {
       const was = renderer.visible
       renderer.visible = true
       try {
-        await gl.compileAsync(renderer as Object3D, camera, target)
+        await forPlay(gl, () => gl.compileAsync(renderer as Object3D, camera, target))
       } finally {
         renderer.visible = was || live.size > 0
       }
@@ -712,7 +713,7 @@ export function weatherFx(scene: Scene): WeatherEngine {
       const was = [rain.visible, snow.visible, arc.visible]
       rain.visible = snow.visible = arc.visible = true
       try {
-        await gl.compileAsync(group, camera, target)
+        await forPlay(gl, () => gl.compileAsync(group, camera, target))
       } finally {
         ;[rain.visible, snow.visible, arc.visible] = was
       }
