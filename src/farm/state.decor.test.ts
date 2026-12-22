@@ -86,11 +86,11 @@ describe('buying', () => {
     expect(xpNow().points - xp).toBe(XP_FOR.build)
   })
 
-  it('every kind of both tabs is for sale at its first price (but the season banner, given by the season road)', () => {
+  it('every kind of both tabs is for sale at its first price (but what is given: the season banner, the pieces of the desert)', () => {
     const view = shopView()
     expect(view.map((v) => v.kind).sort()).toEqual(
       Object.keys(SHOP)
-        .filter((k) => k !== 'banner')
+        .filter((k) => !['banner', 'clay-jar', 'potted-palm', 'tent-canopy', 'camel-statue'].includes(k))
         .sort(),
     )
     expect(buyDecor('banner')).toBe(false)

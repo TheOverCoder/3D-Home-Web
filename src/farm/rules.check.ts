@@ -66,6 +66,8 @@ import { RACE, SPECIAL } from './special'
 import { TIMES_MOST } from './week'
 import { CHEST_SPOTS } from '../data/chestSpots'
 import { CHEST } from './chests'
+import { WILDS } from './wildsNumbers'
+import { LANDMARKS, cellFrom, forageAt, gladeAt } from '../wilds/places'
 
 export const produceIds: string[] = PRODUCE.map((p) => p.id)
 /** What buyers and orders ask for (no building material). */
@@ -482,6 +484,52 @@ export function placeProblems(): string[] {
   bad('race', sameKeys(rc, ['best', 'medal', 'runs', 'paidDay', 'paidN']) && isCount(rc.runs) && isCount(rc.paidDay) && isCount(rc.paidN, RACE.paid))
   bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
   bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
+  // the wilds: the bag's goods known, no more than it has places; twelve glades at most, each one the wild country has,
+  // once each, no riper than ripe; what was picked each once, on its way back; six houses, asking only where the door is
+  // open and never longer than a request stands; the caravan's rest and its run within their numbers, a run only while
+  // you are there; the landmarks known ones
+  const w = farm.wilds
+  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'houses', 'desert', 'seen', 'done']))
+  const l = farm.ladders
+  const holds = WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
+  const bagged = Object.entries(w.bag)
+  bad('wilds.bag', bagged.every(([id, n]) => produceIds.includes(id) && isCount(n) && n! > 0) && bagged.reduce((n, [, k]) => n + k!, 0) <= holds)
+  const cellOk = (at: string) => {
+    const c = cellFrom(at)
+    return !!c && Math.abs(c.x) <= WILDS.far && Math.abs(c.z) <= WILDS.far
+  }
+  bad('wilds.spots', w.spots.length <= WILDS.spots && unique(w.spots.map((s) => s.at)))
+  for (const s of w.spots) {
+    bad(`wilds.spots.${s.at}`, sameKeys(s, ['at', 'crop', 'n', 't']) && cellOk(s.at) && !!gladeAt(s.at) && isCrop(s.crop) && isCount(s.n, WILDS.places) && s.n >= 1)
+    bad(`wilds.spots.${s.at}.t`, isCrop(s.crop) && isWithin(s.t, 0, Math.max(WILDS.growLeast, cropById(s.crop).growSeconds)))
+  }
+  bad(
+    'wilds.picked',
+    w.picked.length <= WILDS.pickedKept && unique(w.picked.map((p) => p.at)) && w.picked.every((p) => cellOk(p.at) && !!forageAt(p.at) && isWithin(p.left, 0, WILDS.regrow) && p.left > 0),
+  )
+  bad('wilds.houses', w.houses.length === WILDS.houses)
+  w.houses.forEach((h, k) => {
+    const open = k <= l.village
+    bad(`wilds.houses.${k}: closed, it asks for nothing`, open || (h.ask === null && h.left === 0))
+    bad(`wilds.houses.${k}.left`, isWithin(h.left, 0, h.ask ? WILDS.stands[l.patience] : WILDS.quiet[1]))
+    if (!h.ask) return
+    const goods = h.ask.lines.map((x) => x.good)
+    bad(`wilds.houses.${k}.ask`, sameKeys(h.ask, ['lines', 'coins', 'thing']) && goods.length >= 1 && goods.length <= 3 && unique(goods) && isCount(h.ask.coins, WILDS.payMost) && h.ask.coins >= 1)
+    bad(
+      `wilds.houses.${k}.lines`,
+      h.ask.lines.every((x) => sellable.includes(x.good) && isCount(x.want, 99) && x.want >= 1),
+    )
+    bad(`wilds.houses.${k}.thing`, json(savedPrize(h.ask.thing)) === json(h.ask.thing))
+  })
+  const d = w.desert
+  bad('wilds.desert', sameKeys(d, ['wait', 'last', 'run']) && isWithin(d.wait, 0, WILDS.wait) && [null, 'train', 'map'].includes(d.last))
+  if (d.run) {
+    const size = d.run.kind === 'train' ? WILDS.camels : WILDS.digs
+    bad('wilds.run', farm.place === 'wilds' && ['train', 'map'].includes(d.run.kind) && isCount(d.run.seed) && isWithin(d.run.left, 0, d.run.kind === 'train' ? WILDS.train : 0))
+    bad('wilds.run.found', unique(d.run.found.map(String)) && d.run.found.every((k) => isCount(k, size - 1)))
+  }
+  bad('wilds.seen', unique(w.seen) && w.seen.every((id) => LANDMARKS.includes(id)))
+  bad('wilds.done', sameKeys(w.done, ['planted', 'foraged', 'helped', 'train', 'map']) && Object.values(w.done).every((n) => isCount(n)))
   // you are on a map there is, in the house only once it is yours
   bad('place', farm.place === 'farm' || farm.place === 'track' || farm.place === 'wilds' || (farm.place === 'home' && farm.apartment.owned))
   return out

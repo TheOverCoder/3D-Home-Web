@@ -17,11 +17,13 @@ import { albumOn } from './album'
 import { seasonRoadOn } from './seasonRoad'
 import { neighboursOn } from './neighbours'
 import { growChests } from './chests'
+import { bagUsed, growWilds, wildsStatus } from './wilds'
 
 // The farm going on, frame by frame: everything grows, the people walk, the shop and the day run.
 
-const stageKey = () =>
-  [
+const stageKey = () => {
+  const w = wildsStatus()
+  return [
     ...farm.beds.map((_, i) => bedStage(i)),
     ...PRODUCER_IDS.map((id) => farm.producers[id].stock.join(',')),
     // each job a machine finishes (its ding, the button that collects it) and each one that goes in or comes out
@@ -35,7 +37,10 @@ const stageKey = () =>
     dayOf(farm.day.t),
     // a treasure chest appeared (src/farm/state/chests.ts)
     farm.chests.at.length,
+    // the wilds: a glade ripe, a villager asking, the bag put away, the caravan ready again
+    `${w.ripe}/${w.asks}/${bagUsed()}/${w.wait > 0}`,
   ].join('|')
+}
 
 /** The farm goes on for `dt` seconds: the beds (watered by the rain while it rains), the animals, the machines, the
  *  orders and the tractor. How many beds the rain filled. */
@@ -50,6 +55,7 @@ export function grow(dt: number): number {
   growDispatch(dt)
   growSpecial(dt)
   growChests(dt)
+  growWilds(dt)
   return rained
 }
 
@@ -64,6 +70,9 @@ function neverStuck() {
     MACHINE_IDS.every((id) => farm.machines[id].jobs.length === 0) &&
     farm.orders.every((slot) => !('order' in slot) || slot.order.lines.every((l) => !l.have)) &&
     !farm.special.order?.lines.some((l) => l.have) &&
+    // (a glade planted ripens and waits; what is in the bag comes home)
+    farm.wilds.spots.length === 0 &&
+    bagUsed() === 0 &&
     // goods on the shelves are the farm's too (they sell, or come back), and coins in the till are coins
     shelvesEmpty() &&
     !(farm.market.till.coins > 0)

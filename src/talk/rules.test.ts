@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NEIGHBOUR_IDS } from '../data/people'
+import { NEIGHBOUR_IDS, VILLAGER_IDS } from '../data/people'
 import { MOST_HEARTS } from '../farm/people/friends'
 import { TALK, TALK_GAP, voiceMood, type Line, type TalkMoment } from './lines'
 import { freshMemory, mayTalk, nextLine, type TalkWorld } from './rules'
@@ -88,7 +88,7 @@ describe('when a line may be said', () => {
     expect(said('buyer-thanks')).toBe(50)
     expect(said('driver-chat')).toBe(30)
     expect(said('agent-hello')).toBe(100)
-    for (const row of Object.values(TALK)) if (row.who !== 'agent') expect(row.chance).toBeLessThan(1)
+    for (const row of Object.values(TALK)) if (row.who !== 'agent' && !(VILLAGER_IDS as readonly string[]).includes(row.who)) expect(row.chance).toBeLessThan(1)
   })
 
   it("the lines: a few plain words each, said by the moment's speaker, never the same twice in a row", () => {

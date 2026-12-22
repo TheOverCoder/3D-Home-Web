@@ -15,6 +15,7 @@ import { SPECIAL } from './special'
 import type { FarmData } from './state'
 import { opensAt, unlockName } from './unlocks'
 import type { Target } from './walkTargets'
+import { statusOf, WILDS } from './wilds'
 import { levelOf, xpAt } from './xp'
 
 export type { Pic }
@@ -30,7 +31,7 @@ export interface NextItem {
   minutes: number
 }
 
-export type NextSourceId = 'step' | 'request' | 'claim' | 'goal' | 'road' | 'album' | 'unlock' | 'saving'
+export type NextSourceId = 'step' | 'request' | 'claim' | 'goal' | 'road' | 'album' | 'unlock' | 'saving' | 'wilds'
 
 /** The kinds that come first whenever they have something, in this order (the step, a request to fill, a goal to
  *  claim); the rest are ranked by their minutes. */
@@ -52,6 +53,8 @@ const SALE_COINS = 3
 const ORDER_COINS = 30
 /** About what the time of one race is worth in coins (for a goal's minutes only: a race pays no such thing). */
 const RACE_COINS = 45
+/** About how many minutes the way behind an old gate and back takes (what waits there, ranked as a next thing). */
+const GATE_MINUTES = 4
 /** XP a minute of play at a level, about (a sale's XP is a fifth of its coins, and the work round it as much again):
  *  for the next level's minutes only. */
 const xpPerMinute = (level: number) => incomeAt(level) / 2.5
@@ -106,7 +109,7 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
   },
   {
     // the next level that opens something, and what it is named for: a new way to play (driving: the race, special
-    // orders) before a thing to buy, else the first thing it opens
+    // orders; the old gates) before a thing to buy, else the first thing it opens
     id: 'unlock',
     next: (f) => {
       const now = levelOf(f.xp.points)
@@ -115,10 +118,22 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
         if (!opens.length) continue
         return {
           pic: { art: 'glowing-star' },
-          words: `Level ${level}: ${unlockName(opens.find((id) => id.startsWith('drive:')) ?? opens[0])}`,
+          words: `Level ${level}: ${unlockName(opens.find((id) => id.startsWith('drive:') || id.startsWith('gate:')) ?? opens[0])}`,
           minutes: Math.max(0, xpAt(level) - f.xp.points) / Math.max(1, xpPerMinute(now)),
         }
       }
+      return null
+    },
+  },
+  {
+    // what waits behind the old gates: a villager whose request the stores can fill now, else the glades that are ripe
+    // (no walk of its own: the gates are the scene's, the card behind each says the rest)
+    id: 'wilds',
+    next: (f) => {
+      if (levelOf(f.xp.points) < WILDS.opens) return null
+      const w = statusOf(f.wilds, f.inv)
+      if (w.canGive) return { pic: { art: 'house' }, words: 'A villager asks for what you have', minutes: GATE_MINUTES }
+      if (w.ripe) return { pic: { art: 'basket' }, words: 'Your wild glades are ripe', have: w.ripe, of: f.wilds.spots.length, minutes: GATE_MINUTES }
       return null
     },
   },

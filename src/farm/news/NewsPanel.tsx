@@ -4,7 +4,8 @@ import { debugSet } from '../../lib/debug'
 import { haptic } from '../../lib/device'
 import { useHome } from '../../store'
 import { EVENTS, speedAt, type Boost } from '../events'
-import { charmNow, quietCharm, drawLucky, eventTime, eventsNow, farm, luckyPool, newsBadge, roadNow, sawNews, seasonNews, setEventClock, tellCharm, useFarm } from '../state'
+import { charmNow, quietCharm, drawLucky, eventTime, eventsNow, farm, luckyPool, newsBadge, roadNow, sawNews, seasonNews, setEventClock, tellCharm, useFarm, wildsOpen, wildsStatus } from '../state'
+import { wildsLine } from '../wilds'
 import { levelOf } from '../xp'
 import { NewsCard } from './NewsCard'
 import { newsView } from './view'
@@ -33,6 +34,7 @@ export function NewsPanel() {
       v={v}
       road={roadNow()}
       charm={charmNow()}
+      wilds={wildsOpen() ? wildsLine(wildsStatus()) : null}
       onDraw={drawLucky}
       onClose={close}
       onLand={() => {

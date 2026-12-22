@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest'
+import { CROPS, LADDERS, SELLABLE, cropById, type ProduceId } from './data'
+import { DECOR_KINDS } from './decor'
+import { orderPay } from './orders'
+import { sized, type Prize } from './prize'
+import { seeded } from './testSaves'
+import { CAMELS, LANDMARKS, forageAt, gladeAt, type CellId } from '../wilds/places'
+import {
+  DESERT_PIECES,
+  LANDMARK_NAMES,
+  WILDS,
+  bagCount,
+  bagHolds,
+  bagLadder,
+  canFillAsk,
+  freshWilds,
+  gathered,
+  housesOpen,
+  isRipe,
+  makeAsk,
+  nextRun,
+  quietFor,
+  runPrizes,
+  runSize,
+  runWhole,
+  sanitizeWilds,
+  standsFor,
+  statusOf,
+  wildCount,
+  wildSeconds,
+  wildsLine,
+  type Run,
+} from './wilds'
+
+// The wilds' rules (src/farm/wilds.ts): the bag, the glades' time, what a villager asks and pays, what the desert's
+// challenges pay, and the save made safe.
+
+const none = { bag: 0, 'bag-big': 0, village: 0, patience: 0 }
+const top = { bag: 6, 'bag-big': 5, village: 5, patience: 4 }
+const farm = { level: 30, made: ['egg', 'flour', 'cloth'] as ProduceId[], decorOpen: () => true }
+const cells = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${Math.floor(k / 21) - 10}`)
+const glades = cells.filter((c) => gladeAt(c))
+const forage = cells.filter((c) => forageAt(c))
+
+describe('the numbers', () => {
+  it('the bag, the houses and the patience grow with their ladders, as the ladders say', () => {
+    expect([bagHolds(none), bagHolds({ ...none, bag: 6 }), bagHolds(top)]).toEqual([20, 50, 100])
+    expect(LADDERS.bag.say(6)).toBe('50 places')
+    expect(LADDERS['bag-big'].say(5)).toBe('100 places')
+    expect([housesOpen(none), housesOpen(top)]).toEqual([1, WILDS.houses])
+    expect(LADDERS.village.say(5)).toBe('6 houses')
+    expect([standsFor(none), standsFor(top)]).toEqual([7200, 43_200])
+    expect(LADDERS.patience.say(4)).toBe('12 hours')
+    expect([bagLadder(none), bagLadder(top)]).toEqual(['bag', 'bag-big'])
+    expect([quietFor(0), quietFor(1)]).toEqual([...WILDS.quiet])
+  })
+
+  it('nothing planted out there is ripe before two hours, and nothing takes longer than in a bed that does', () => {
+    for (const c of CROPS) expect(wildSeconds(c.id), c.id).toBe(Math.max(7200, c.growSeconds))
+    expect(isRipe({ at: '0,0', crop: 'corn', n: 4, t: 7199 })).toBe(false)
+    expect(isRipe({ at: '0,0', crop: 'corn', n: 4, t: 7200 })).toBe(true)
+  })
+
+  it('the caravan begins with the camel train and then takes turns', () => {
+    expect([nextRun(null), nextRun('train'), nextRun('map')]).toEqual(['train', 'map', 'train'])
+    expect([runSize('train'), runSize('map')]).toEqual([CAMELS, 3])
+  })
+})
+
+describe('what a villager asks for', () => {
+  const inv = { egg: 9, flour: 5 }
+  const known: ProduceId[] = ['egg', 'flour', 'cloth', 'lemon', 'corn']
+  const asks = Array.from({ length: 400 }, (_, k) => makeAsk(farm, known, inv, seeded(k)))
+
+  it('one to three goods the farm knows, for twice what an order would pay', () => {
+    for (const a of asks) {
+      expect(a.lines.length).toBeGreaterThanOrEqual(1)
+      expect(a.lines.length).toBeLessThanOrEqual(3)
+      expect(a.lines.every((l) => known.includes(l.good) && l.want >= 1)).toBe(true)
+      expect(a.coins).toBe(orderPay(a.lines.map((l) => ({ ...l, have: 0 }))) * WILDS.pay)
+    }
+    // (about half at least can be given at once: what the stores hold)
+    expect(asks.filter((a) => canFillAsk(a, inv)).length).toBeGreaterThan(200)
+  })
+
+  it('and a thing with it: mostly building materials, never a good that is asked for', () => {
+    const items = asks.filter((a) => 'item' in a.thing)
+    const materials = items.filter((a) => 'item' in a.thing && !SELLABLE.includes(a.thing.item))
+    const decor = asks.filter((a) => 'decor' in a.thing)
+    expect(materials.length / asks.length).toBeGreaterThan(0.45)
+    expect(decor.length / asks.length).toBeGreaterThan(0.12)
+    for (const a of items) if ('item' in a.thing) expect(a.lines.map((l) => l.good)).not.toContain(a.thing.item)
+    // (the desert's pieces are its own: no villager gives one)
+    for (const a of decor) if ('decor' in a.thing) expect(DESERT_PIECES as readonly string[]).not.toContain(a.thing.decor)
+    // a farm with no good and no decoration yet still gets a thing
+    const bare = { level: 30, made: [], decorOpen: () => false }
+    for (let k = 0; k < 50; k++) expect('item' in makeAsk(bare, known, {}, seeded(k)).thing).toBe(true)
+  })
+})
+
+describe("the desert's prizes", () => {
+  const run = (kind: Run['kind'], n: number): Run => ({ kind, seed: 1, found: Array.from({ length: n }, (_, k) => k), left: 0 })
+  const coins = (p: Prize[]) => p.reduce((n, x) => n + ('coins' in x ? x.coins : 0), 0)
+
+  it('a purse for each camel home; the chest pays only once it is up; nothing found, nothing paid', () => {
+    expect(runPrizes(run('train', 0), farm, [], seeded(1))).toEqual([])
+    expect(runPrizes(run('map', 2), farm, [], seeded(1))).toEqual([])
+    for (let n = 1; n <= 4; n++) expect(coins(runPrizes(run('train', n), farm, [], seeded(n)))).toBeGreaterThanOrEqual(n * sized(0.5, 30))
+    expect(coins(runPrizes(run('map', 3), farm, [], seeded(3)))).toBeGreaterThanOrEqual(sized(3, 30))
+  })
+
+  it("finished whole it brings the desert's next piece not owned, and coins once all four are", () => {
+    const pieces = (p: Prize[]) => p.flatMap((x) => ('decor' in x && (DESERT_PIECES as readonly string[]).includes(x.decor) ? [x.decor] : []))
+    expect(pieces(runPrizes(run('train', 4), farm, [], seeded(2)))).toEqual([])
+    expect(pieces(runPrizes(run('train', 5), farm, [], seeded(2)))).toEqual(['clay-jar'])
+    expect(pieces(runPrizes(run('map', 3), farm, ['clay-jar', 'tent-canopy'], seeded(2)))).toEqual(['potted-palm'])
+    const all = runPrizes(run('map', 3), farm, [...DESERT_PIECES], seeded(2))
+    expect(pieces(all)).toEqual([])
+    expect(coins(all)).toBe(coins(runPrizes(run('map', 3), farm, [], seeded(2))) + sized(1, 30))
+  })
+
+  it('the coins come as one sum and each good once', () => {
+    expect(gathered([{ coins: 5 }, { item: 'egg', n: 2 }, { decor: 'lamp' }, { coins: 7 }, { item: 'egg', n: 1 }])).toEqual([{ coins: 12 }, { item: 'egg', n: 3 }, { decor: 'lamp' }])
+  })
+})
+
+describe('what waits, counted and said', () => {
+  it('counts what was done and the landmarks seen', () => {
+    const w = { ...freshWilds(), seen: ['pond' as const], done: { planted: 3, foraged: 0, helped: 2, train: 1, map: 0 } }
+    expect([wildCount(w, 'planted'), wildCount(w, 'helped'), wildCount(w, 'pond'), wildCount(w, 'camp')]).toEqual([3, 2, 1, 0])
+    expect(Object.keys(LANDMARK_NAMES).sort()).toEqual([...LANDMARKS].sort())
+  })
+
+  it('and says it as an invitation', () => {
+    const w = freshWilds()
+    expect(statusOf(w, {})).toEqual({ ripe: 0, asks: 0, canGive: 0, wait: 0, run: null })
+    w.spots.push({ at: '0,0', crop: 'corn', n: 4, t: 7200 }, { at: '1,0', crop: 'corn', n: 4, t: 0 })
+    w.houses[0] = { ask: { lines: [{ good: 'egg', want: 2 }], coins: 10, thing: { item: 'brick', n: 2 } }, left: 100 }
+    w.desert.wait = 3 * 3600
+    expect(statusOf(w, { egg: 1 })).toMatchObject({ ripe: 1, asks: 1, canGive: 0 })
+    expect(statusOf(w, { egg: 2 }).canGive).toBe(1)
+    expect(wildsLine(statusOf(w, {}))).toBe('One villager would like something, a glade is ripe.')
+    expect(wildsLine({ ripe: 2, asks: 3, canGive: 0, wait: 0, run: null })).toBe('3 villagers would like something, 2 glades are ripe, the caravan has a challenge.')
+    expect(wildsLine({ ripe: 0, asks: 0, canGive: 0, wait: 3 * 3600, run: null })).toBe('All is calm. The caravan sets out again in 3 h.')
+  })
+})
+
+describe('the save, made safe', () => {
+  const good = {
+    bag: { corn: 12, mushroom: 3 },
+    spots: [{ at: glades[0], crop: 'melon', n: 3, t: 100 }],
+    picked: [{ at: forage[0], left: 50 }],
+    houses: [{ ask: { lines: [{ good: 'egg', want: 2 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 60 }, ...Array.from({ length: 5 }, () => ({ ask: null, left: 0 }))],
+    desert: { wait: 10, last: 'train', run: { kind: 'map', seed: 9, found: [0, 2], left: 0 } },
+    seen: ['oasis', 'grove'],
+    done: { planted: 1, foraged: 2, helped: 3, train: 4, map: 5 },
+  }
+
+  it('a good one comes back as it was; none, or one that is not one, is nothing yet', () => {
+    expect(sanitizeWilds(good, none)).toEqual(good)
+    for (const raw of [undefined, null, 4, 'x', []]) expect(sanitizeWilds(raw, none)).toEqual(freshWilds())
+  })
+
+  it('the bag holds known goods, no more than its places', () => {
+    const w = sanitizeWilds({ bag: { corn: 15, gold: 4, egg: 9.7, wheat: -3, milk: 'x' } }, none)
+    expect(bagCount(w.bag)).toBe(20)
+    expect(Object.keys(w.bag).sort()).toEqual(['corn', 'egg'])
+  })
+
+  it('glades: real ones, once each, at most twelve, no riper than ripe; picked things the same', () => {
+    const spot = { crop: 'corn', n: 4, t: 9e9 }
+    const w = sanitizeWilds({ spots: [...glades.slice(0, 14).map((at) => ({ at, ...spot })), { at: glades[0], ...spot }] }, none)
+    expect(w.spots).toHaveLength(12)
+    expect(w.spots.every((s) => s.t === wildSeconds('corn'))).toBe(true)
+    const bare = cells.find((c) => !gladeAt(c))!
+    const bad = [{ at: bare, ...spot }, { at: '1e9,0', ...spot }, { at: '9999999,0', ...spot }, { at: glades[0], crop: 'gold', n: 1, t: 0 }, { at: 3 }, null]
+    expect(sanitizeWilds({ spots: bad }, none).spots).toEqual([])
+    expect(sanitizeWilds({ spots: [{ at: glades[0], crop: 'corn', n: 40, t: -5 }] }, none).spots).toEqual([{ at: glades[0], crop: 'corn', n: 4, t: 0 }])
+    const p = sanitizeWilds(
+      {
+        picked: [
+          { at: forage[0], left: 9e9 },
+          { at: forage[0], left: 5 },
+          { at: forage[1], left: 0 },
+          { at: '0.5,1', left: 5 },
+        ],
+      },
+      none,
+    ).picked
+    expect(p).toEqual([{ at: forage[0], left: WILDS.regrow }])
+  })
+
+  it('a house not bought asks for nothing, and none asks past its time or for what is no good', () => {
+    const ask = good.houses[0].ask
+    const raw = { houses: Array.from({ length: 9 }, () => ({ ask, left: 9e9 })) }
+    const one = sanitizeWilds(raw, none).houses
+    expect(one).toHaveLength(6)
+    expect(one.map((h) => !!h.ask)).toEqual([true, false, false, false, false, false])
+    expect(one[0].left).toBe(7200)
+    expect(sanitizeWilds(raw, top).houses.every((h) => h.ask && h.left === 43_200)).toBe(true)
+    const first = (a: unknown) => sanitizeWilds({ houses: [{ ask: a, left: 9e9 }] }, none).houses[0]
+    for (const a of [{ ...ask, lines: [] }, { ...ask, lines: [{ good: 'brick', want: 1 }] }, { ...ask, coins: 0 }, { ...ask, coins: 1e9 }, { ...ask, thing: { item: 'gold', n: 1 } }, 7])
+      expect(first(a), JSON.stringify(a)).toEqual({ ask: null, left: WILDS.quiet[1] })
+  })
+
+  it('a run keeps what was really found', () => {
+    const run = (r: unknown) => sanitizeWilds({ desert: { wait: 9e9, last: 'boat', run: r } }, none).desert
+    expect(run({ kind: 'train', seed: 5, found: [0, 0, 4, 5, -1, 'x'], left: 9e9 })).toEqual({ wait: WILDS.wait, last: null, run: { kind: 'train', seed: 5, found: [0, 4], left: WILDS.train } })
+    expect(run({ kind: 'map', seed: 5, found: [0, 1, 2, 3], left: 50 }).run).toEqual({ kind: 'map', seed: 5, found: [0, 1, 2], left: 0 })
+    for (const r of [{ kind: 'boat', seed: 1, found: [], left: 1 }, { kind: 'train', seed: 0.5, found: [], left: 1 }, 'x']) expect(run(r).run).toBeNull()
+    expect(runWhole({ kind: 'map', seed: 5, found: [0, 1, 2], left: 0 })).toBe(true)
+  })
+
+  it('every desert piece is a kind there is, and none is asked a crop it does not know', () => {
+    for (const k of DESERT_PIECES) expect(DECOR_KINDS).toContain(k)
+    expect(cropById('corn').yield).toBeGreaterThan(0)
+  })
+})

@@ -231,6 +231,11 @@ export const DECOR_FEET: Record<ShopKind, DecorFoot> = {
   'hay-bales': { hx: 0.5, hz: 0.48 },
   snowman: { hx: 0.36, hz: 0.36 },
   banner: { hx: 0.3, hz: 0.14 },
+  // the desert's pieces (update-v1/WILDS-PLAN.md): the canopy its cloth's edge, over the ground between its poles
+  'clay-jar': { hx: 0.3, hz: 0.3 },
+  'potted-palm': { hx: 0.35, hz: 0.35 },
+  'tent-canopy': { hx: 1.3, hz: 1.3 },
+  'camel-statue': { hx: 0.6, hz: 0.35 },
 }
 
 /** Whether a name is a kind the shop sells (never a name every object has: `constructor`, `__proto__`). */

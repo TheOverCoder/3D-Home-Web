@@ -22,8 +22,8 @@ describe('the kinds of reward', () => {
     for (const kind of REWARD_KIND_IDS) expect(['coins', 'gift', 'level', 'garment', 'keys', 'work']).toContain(rewardKind(kind).family)
   })
 
-  it('only a level, a garment (an album page among them), the keys and a treasure chest have a floor: the rest are as big as what they hold', () => {
+  it('only a level, a garment (an album page among them), the keys, a treasure chest and a desert challenge have a floor: the rest are as big as what they hold', () => {
     const floors = Object.fromEntries(REWARD_KIND_IDS.filter((k) => rewardKind(k).least).map((k) => [k, rewardKind(k).least]))
-    expect(floors).toEqual({ level: 'big', page: 'big', garment: 'big', keys: 'huge', chest: 'medium' })
+    expect(floors).toEqual({ level: 'big', page: 'big', garment: 'big', keys: 'huge', chest: 'medium', wilds: 'medium' })
   })
 })

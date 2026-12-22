@@ -97,9 +97,10 @@ describe('the goals', () => {
 })
 
 /** What each goal counted before its rows said it as data (the closures it had), to hold the counts the same. */
-const CROP_IDS = PRODUCE.filter((p) => !p.material && !Object.values(PRODUCERS).some((d) => d.good === p.id) && !Object.values(MACHINES).some((m) => m.recipes.some((r) => r.makes === p.id))).map(
-  (p) => p.id,
-)
+// (a mushroom is picked in the wild country, never grown in a bed)
+const CROP_IDS = PRODUCE.filter(
+  (p) => !p.material && p.id !== 'mushroom' && !Object.values(PRODUCERS).some((d) => d.good === p.id) && !Object.values(MACHINES).some((m) => m.recipes.some((r) => r.makes === p.id)),
+).map((p) => p.id)
 const MATERIALS = PRODUCE.filter((p) => p.material).map((p) => p.id)
 const madeBy = (machine: keyof typeof MACHINES) => [...new Set(MACHINES[machine].recipes.map((r) => r.makes))]
 const sum = (f: FarmData, ids: readonly ProduceId[]) => ids.reduce((n, id) => n + (f.got[id] ?? 0), 0)

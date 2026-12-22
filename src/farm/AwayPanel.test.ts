@@ -18,6 +18,7 @@ const report = (o: Partial<AwayReport>): AwayReport => ({
   shop: null,
   pieces: false,
   rained: false,
+  wilds: { ripe: 0, asks: 0, challenge: false },
   ...o,
 })
 

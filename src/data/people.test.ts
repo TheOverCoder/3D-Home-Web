@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { HOURS, NAMES, PRODUCE, PRODUCERS } from '../farm/data'
 import { sanitizeLook } from '../models/look'
-import { NEIGHBOUR_IDS, PEOPLE, PERSON_IDS, isNeighbour, personById, personLook, steadyLook, talkerOf } from './people'
+import { WILDS } from '../farm/wildsNumbers'
+import { NEIGHBOUR_IDS, PEOPLE, PERSON_IDS, VILLAGER_IDS, isNeighbour, personById, personLook, steadyLook, talkerOf } from './people'
 
 // The people table (update-v1/CONTRACTS.md §1.13): everything that draws or voices one of the game's people reads its
 // row, so the five of before must stay exactly the people the game drew and voiced before it (captured on 2026-11-18,
@@ -138,5 +139,19 @@ describe('the people table', () => {
     }
     // the five do not look alike: no two share a shirt
     expect(new Set(NEIGHBOUR_IDS.map((id) => personLook(id)!.shirt)).size).toBe(NEIGHBOUR_IDS.length)
+  })
+
+  it('a villager for each house of the village, with a name no buyer or animal has, none like another', () => {
+    expect(VILLAGER_IDS).toEqual(['yosef', 'esther', 'shimon', 'carmela', 'amnon', 'naomi'])
+    expect(VILLAGER_IDS).toHaveLength(WILDS.houses)
+    const herd = Object.values(PRODUCERS).flatMap((p) => ('herd' in p && p.herd ? p.herd.names : []))
+    for (const id of VILLAGER_IDS) {
+      const p = personById(id)
+      expect([...NAMES, ...herd], id).not.toContain(p.name)
+      expect(isNeighbour(id), id).toBe(false)
+      expect(p.trait, id).toMatch(/\S/)
+      expect(sanitizeLook(personLook(id)), id).toEqual(personLook(id))
+    }
+    expect(new Set([...VILLAGER_IDS, ...NEIGHBOUR_IDS].map((id) => personLook(id)!.shirt)).size).toBe(VILLAGER_IDS.length + NEIGHBOUR_IDS.length)
   })
 })

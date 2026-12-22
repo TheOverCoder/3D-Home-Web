@@ -100,7 +100,8 @@ function worldAt(at: { x: number; z: number }): TalkWorld {
   return {
     now: performance.now() / 1000,
     distance: Math.hypot(playerState.position.x - at.x, playerState.position.z - at.z),
-    sameMap: h.map === 'farm' && h.mapReady,
+    // (the farm's own, and the village's behind the old gate: each map's people are asked only there)
+    sameMap: (h.map === 'farm' || h.map === 'wilds') && h.mapReady,
     film: !!useFilm.getState().on || !!useStory.getState().on || h.curtain,
     sound: a ? { enabled: a.enabled, volume: a.volume } : null,
     speech: !!s && voices.length > 0,

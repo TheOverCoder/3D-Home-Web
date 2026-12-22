@@ -59,6 +59,9 @@ export function awayRows(r: AwayReport, most = AWAY_ROWS, full: readonly StoreId
     ...(r.shop && r.shop.goods > 0 ? [{ key: 'shop', worth: r.shop.coins }] : []),
     ...(special > 0 ? [{ key: `special:${special}`, worth: special }] : []),
     ...(letters > 0 ? [{ key: `letters:${letters}`, worth: letters * ORDER_WORTH }] : []),
+    ...(r.wilds.asks > 0 ? [{ key: 'wilds-asks', worth: r.wilds.asks * ORDER_WORTH * 2 }] : []),
+    ...(r.wilds.ripe > 0 ? [{ key: 'wilds-ripe', worth: r.wilds.ripe * ORDER_WORTH }] : []),
+    ...(r.wilds.challenge ? [{ key: 'wilds-challenge', worth: ORDER_WORTH }] : []),
     ...(r.rained ? [{ key: 'rained', worth: BUYER_WORTH }] : []),
     ...(r.thirsty > 0 ? [{ key: 'water', worth: r.thirsty * SMALL }] : []),
     ...(r.pieces ? [{ key: 'pieces', worth: SMALL }] : []),
@@ -171,6 +174,28 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
       <div className="farm-basket-item" title={`${id} letters in the mailbox`}>
         <ArtPic id="love-letter" count={Number(id)} />
         <span>Letters</span>
+      </div>
+    )
+  // behind the old gates (src/farm/wilds.ts): who asks in the village, the glades ripe, the caravan's next challenge
+  if (kind === 'wilds-asks')
+    return (
+      <div className="farm-basket-item" title={`In the village, ${r.wilds.asks} asked for something`}>
+        <ArtPic id="house" count={r.wilds.asks} />
+        <span>Village</span>
+      </div>
+    )
+  if (kind === 'wilds-ripe')
+    return (
+      <div className="farm-basket-item" title={`${r.wilds.ripe} wild glades are ripe`}>
+        <ArtPic id="four-leaf-clover" count={r.wilds.ripe} />
+        <span>Wild glades</span>
+      </div>
+    )
+  if (kind === 'wilds-challenge')
+    return (
+      <div className="farm-basket-item" title="The desert caravan has a new challenge">
+        <img className="art" src={art('sun')} alt="" />
+        <span>The caravan</span>
       </div>
     )
   // the rain watered the beds while you were away (src/farm/weather.ts): nothing to do for them

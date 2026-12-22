@@ -1,6 +1,6 @@
 // The farm album (its card ./AlbumCard.tsx, opened from the corner menu by ./AlbumPanel.tsx): what the farm has grown,
 // collected and made, its herd, the materials found, its garden and scarecrows, its orchard, its tools' skins, the
-// seasons it has lived and the race it has driven, each a tile on a page. A tile is earned by a deed and nothing else (decision 9: no random
+// seasons it has lived, the race it has driven and the wilds behind the old gates, each a tile on a page. A tile is earned by a deed and nothing else (decision 9: no random
 // stickers, no duplicates): what it counts is data (src/farm/measure.ts, and the seasons lived), reached by play, never
 // on a day of the calendar. A tile not earned yet is a silhouette that says how to earn it. A page whose every tile is
 // earned gives, by itself and once, a garment only the album gives (./outfit.ts, `from: album`): a toast and the
@@ -18,6 +18,7 @@ import { SEASON_IDS, SEASONS, seasonAt } from './season'
 import { SKIN_STYLES, SKINS, type SkinStyle } from './skins'
 import { MEDAL_NAMES, medalTime, raceClock, type Medal } from './special'
 import type { FarmData } from './state'
+import { DESERT_PIECES, LANDMARK_NAMES, type WildCount } from './wilds'
 import { levelOf } from './xp'
 
 /** A tile's picture: a good of the farm's (its model), interface art, a kind of the edit shop's, a tool's skin. */
@@ -84,6 +85,12 @@ const MEDAL_TILES: readonly { medal: Exclude<Medal, 0>; drove: Drove; art: ArtId
 ]
 
 /** [decision 9] The album: its pages and their tiles, every one earned by a deed. A new good, kind or animal is a row. */
+/** The desert's pieces of decoration: on the wilds' page, never the garden's (they are not sold). */
+const fromDesert = (k: ShopKind) => (DESERT_PIECES as readonly ShopKind[]).includes(k)
+
+/** Something done behind the old gates, counted. */
+const wild = (id: string, name: string, art: ArtId, wilds: WildCount, need: number, how: string): TileDef => ({ id: `wilds:${id}`, name, pic: { art }, count: { wilds }, need, how })
+
 export const ALBUM: readonly PageDef[] = [
   {
     id: 'grown',
@@ -103,7 +110,7 @@ export const ALBUM: readonly PageDef[] = [
     id: 'garden',
     name: 'The garden',
     art: 'house-with-garden',
-    tiles: DECOR_KINDS.filter((k) => !k.startsWith('scarecrow') && !SHOP[k].season).map((k) => piece('garden', k, 'Buy it in the edit shop')),
+    tiles: DECOR_KINDS.filter((k) => !k.startsWith('scarecrow') && !SHOP[k].season && !fromDesert(k)).map((k) => piece('garden', k, 'Buy it in the edit shop')),
   },
   { id: 'scarecrows', name: 'Scarecrows', art: 'sheaf-of-rice', tiles: DECOR_KINDS.filter((k) => k.startsWith('scarecrow')).map((k) => piece('scarecrows', k, 'Buy it in the edit shop')) },
   { id: 'orchard', name: 'The orchard', art: 'basket', tiles: FRUIT_KINDS.map((k) => piece('orchard', k, 'Buy it in the shop’s trees')) },
@@ -166,6 +173,27 @@ export const ALBUM: readonly PageDef[] = [
         need: 1,
         how: `Finish the race in ${raceClock(medalTime(m.medal))} or less`,
       })),
+    ],
+  },
+  // behind the old gates (src/farm/wilds.ts, from level WILDS.opens): the wild country, the village, the desert
+  {
+    id: 'wilds',
+    name: 'The wilds',
+    art: 'sunrise',
+    tiles: [
+      wild('glade', 'First glade', 'seedling', 'planted', 1, 'Plant a clearing in the wild country'),
+      wild('glades', 'Twenty glades', 'basket', 'planted', 20, 'Plant twenty clearings'),
+      good('wilds', 'mushroom', 'Pick it in the wild country'),
+      wild('pond', LANDMARK_NAMES.pond, 'droplet', 'pond', 1, 'Find it in the wild country'),
+      wild('grove', LANDMARK_NAMES.grove, 'four-leaf-clover', 'grove', 1, 'Find it in the wild country'),
+      wild('oasis', LANDMARK_NAMES.oasis, 'sun', 'oasis', 1, 'Find it in the desert'),
+      wild('camp', LANDMARK_NAMES.camp, 'fire', 'camp', 1, 'Find it in the desert'),
+      wild('hamlet', LANDMARK_NAMES.hamlet, 'house', 'hamlet', 1, 'Find it in the desert'),
+      wild('favour', 'First favour', 'red-heart', 'helped', 1, 'Give a villager what they ask for'),
+      wild('favours', 'Good neighbour', 'trophy', 'helped', 25, 'Help the village 25 times'),
+      wild('train', 'Five camels home', 'stopwatch', 'train', 1, 'Bring the whole camel train home'),
+      wild('map', 'X marks the spot', 'triangular-flag', 'map', 1, 'Dig up the buried chest'),
+      ...DESERT_PIECES.map((k) => piece('wilds', k, 'Finish a desert challenge')),
     ],
   },
 ]

@@ -1,7 +1,288 @@
 // The wilds' rules (update-v1/WILDS-PLAN.md): what is behind the old gates, and what a player does there. The worlds
-// themselves are src/wilds (the same for everyone, never saved); here is what a farm has of them.
+// themselves are src/wilds (the same for everyone, never saved); here is what a farm has of them: the glades it planted
+// in the wild country and the bag it carries home, what the village's houses ask for, and the desert's challenges.
+// Pure: the farm's side is src/farm/state/wilds.ts, where a thing lies src/wilds/places.ts. The numbers are WILDS
+// (./wildsNumbers.ts, a file of its own: the farm's tables read them too).
 
-export const WILDS = {
-  /** the level the old gates open at */
-  opens: 30,
-} as const
+import { span } from '../lib/time'
+import { floorCount, int, intIn, isObject, isRecord, list, seconds } from '../lib/saved'
+import { LANDMARKS, cellFrom, forageAt, gladeAt, type CellId, type LandmarkId } from '../wilds/places'
+import { chestDecor, chestGoods, rollChest, type ChestFarm } from './chests'
+import { CROPS, LADDERS, PRODUCE, SELLABLE, cropById, type CropId, type LadderId, type ProduceId } from './data'
+import type { ShopKind } from './decor'
+import { makeOrder, makeQuick } from './orders'
+import { savedPrize, sized, type Prize } from './prize'
+import { randomItem } from './storage'
+import { WILDS } from './wildsNumbers'
+
+export { WILDS }
+
+/** The two challenges of the desert: the camel train that strayed, and the old map's buried chest. */
+export type RunKind = 'train' | 'map'
+export const RUN_KINDS: readonly RunKind[] = ['train', 'map']
+
+/** A glade planted: where, its crop, how many of its places still hold it, and the seconds it has grown. */
+export interface WildSpot {
+  at: CellId
+  crop: CropId
+  n: number
+  t: number
+}
+
+/** What a villager asks for: the goods (all at once: none is put in by parts), what they pay, and the thing that comes
+ *  with it. Fixed when it is made. */
+export interface Ask {
+  lines: { good: ProduceId; want: number }[]
+  coins: number
+  thing: Prize
+}
+
+/** A house of the village: what it asks for (null: nothing now), and the seconds that stands, or it stays quiet. */
+export interface House {
+  ask: Ask | null
+  left: number
+}
+
+/** A challenge under way: which, the seed its places come from (src/wilds/places.ts, `desertSites`), what was found (a
+ *  camel's number; a dig's), and the seconds left (the camel train's; the map has no clock: 0). */
+export interface Run {
+  kind: RunKind
+  seed: number
+  found: number[]
+  left: number
+}
+
+export interface Wilds {
+  /** what you carry out of the wild country, on its way to the silo and the barn */
+  bag: Partial<Record<ProduceId, number>>
+  spots: WildSpot[]
+  /** the small things picked, each with the seconds until it is there again; the oldest first */
+  picked: { at: CellId; left: number }[]
+  /** always WILDS.houses of them; those not bought are empty */
+  houses: House[]
+  /** the desert: the seconds until the caravan has another challenge, the last one it had, the one under way */
+  desert: { wait: number; last: RunKind | null; run: Run | null }
+  /** the landmarks seen, for the album */
+  seen: LandmarkId[]
+  /** what was done, for the album: glades planted, goods picked, villagers helped, each challenge finished whole */
+  done: { planted: number; foraged: number; helped: number; train: number; map: number }
+}
+
+const emptyHouses = (): House[] => Array.from({ length: WILDS.houses }, () => ({ ask: null, left: 0 }))
+
+export const freshWilds = (): Wilds => ({
+  bag: {},
+  spots: [],
+  picked: [],
+  houses: emptyHouses(),
+  desert: { wait: 0, last: null, run: null },
+  seen: [],
+  done: { planted: 0, foraged: 0, helped: 0, train: 0, map: 0 },
+})
+
+// ───────────────────────────── numbers ─────────────────────────────
+
+type Levels = Pick<Record<LadderId, number>, 'bag' | 'bag-big' | 'village' | 'patience'>
+
+/** How many goods the bag holds at these ladders. */
+export const bagHolds = (l: Levels) => WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
+/** How many goods are in a bag. */
+export const bagCount = (bag: Wilds['bag']) => Object.values(bag).reduce((n, k) => n + (k ?? 0), 0)
+/** How long a crop takes in a glade: as long as in a bed, never under two hours. */
+export const wildSeconds = (crop: CropId) => Math.max(WILDS.growLeast, cropById(crop).growSeconds)
+/** How many of the village's houses are open: the first, and those bought. */
+export const housesOpen = (l: Levels) => Math.min(WILDS.houses, 1 + l.village)
+/** How long a request stands (seconds). */
+export const standsFor = (l: Levels) => WILDS.stands[Math.min(WILDS.stands.length - 1, l.patience)]
+/** How long a house stays quiet, by a roll of the dice. */
+export const quietFor = (roll: number) => Math.round(WILDS.quiet[0] + (WILDS.quiet[1] - WILDS.quiet[0]) * roll)
+/** A glade's crop is ripe (it waits for ever). */
+export const isRipe = (s: WildSpot) => s.t >= wildSeconds(s.crop)
+/** The bag's ladder whose step comes next: the first bag's, then the big one's (what the player sees as one bag). */
+export const bagLadder = (l: Levels): 'bag' | 'bag-big' => (l.bag < LADDERS.bag.levels ? 'bag' : 'bag-big')
+/** How many there are to find in a challenge: its camels, or the digs over the chest. */
+export const runSize = (kind: RunKind): number => (kind === 'train' ? WILDS.camels : WILDS.digs)
+/** Everything of a challenge found. */
+export const runWhole = (run: Run) => run.found.length >= runSize(run.kind)
+/** The challenge the caravan has next: the camel train first, then in turns. */
+export const nextRun = (last: RunKind | null): RunKind => (last === 'train' ? 'map' : 'train')
+
+/** Every line of a request is in these stores. */
+export const canFillAsk = (ask: Ask, inv: Partial<Record<ProduceId, number>>) => ask.lines.every((l) => (inv[l.good] ?? 0) >= l.want)
+
+/** The landmarks' names, as the album and a first look at one say them. */
+export const LANDMARK_NAMES: Readonly<Record<LandmarkId, string>> = { oasis: 'The oasis', camp: 'The tent camp', hamlet: 'The mud-brick hamlet', pond: 'The pond', grove: 'The mushroom grove' }
+
+// ───────────────────────────── the village's requests ─────────────────────────────
+
+const pick = <T>(rows: readonly T[], random: () => number): T => rows[Math.min(rows.length - 1, Math.floor(random() * rows.length))]
+
+/** The thing that comes with a request: mostly two of a building material, a quarter of the time a few of a good the
+ *  farm makes (never one asked for), a fifth a piece of decoration; the materials when it has none of those. */
+function askThing(f: ChestFarm, asked: readonly ProduceId[], random: () => number): Prize {
+  const r = random()
+  if (r >= 0.55 && r < 0.8) {
+    const goods = f.made.filter((g) => SELLABLE.includes(g) && !asked.includes(g))
+    if (goods.length) {
+      const item = pick(goods, random)
+      return { item, n: chestGoods(f.level, item) }
+    }
+  } else if (r >= 0.8) {
+    const kinds = chestDecor(f.decorOpen)
+    if (kinds.length) return { decor: pick(kinds, random) }
+  }
+  return { item: randomItem(random), n: 2 }
+}
+
+/** What a villager asks for: half the time what the stores could give now, else anything the farm knows (three kinds at
+ *  most), for WILDS.pay times what an order would pay. */
+export function makeAsk(f: ChestFarm, known: ProduceId[], inv: Partial<Record<ProduceId, number>>, random: () => number): Ask {
+  const order = (random() < 0.5 ? makeQuick(inv, random) : null) ?? makeOrder(known, random, 1)
+  const lines = order.lines.map((l) => ({ good: l.good, want: l.want }))
+  return {
+    lines,
+    coins: Math.min(WILDS.payMost, order.coins * WILDS.pay),
+    thing: askThing(
+      f,
+      lines.map((l) => l.good),
+      random,
+    ),
+  }
+}
+
+// ───────────────────────────── the desert's prizes ─────────────────────────────
+
+/** The desert's own decoration, in the order its challenges give it: each finished whole brings the next not owned. */
+export const DESERT_PIECES = ['clay-jar', 'potted-palm', 'tent-canopy', 'camel-statue'] as const satisfies readonly ShopKind[]
+
+/** Prizes with their coins as one sum and each good once, in the order they came (a card shows few pictures). */
+export function gathered(prizes: readonly Prize[]): Prize[] {
+  const coins = prizes.reduce((n, p) => n + ('coins' in p ? p.coins : 0), 0)
+  const goods = new Map<ProduceId, number>()
+  for (const p of prizes) if ('item' in p) goods.set(p.item, (goods.get(p.item) ?? 0) + p.n)
+  return [...(coins > 0 ? [{ coins }] : []), ...[...goods].map(([item, n]) => ({ item, n })), ...prizes.filter((p) => !('coins' in p) && !('item' in p))]
+}
+
+/** What a challenge pays for what was found: a purse and a small treasure for each camel home; for the buried chest
+ *  (its last dig), a fat purse and four treasures. Finished whole, the desert's next piece the farm does not own as
+ *  well (`owned`), or, with all four, coins. Nothing found: nothing. */
+export function runPrizes(run: Run, f: ChestFarm, owned: readonly ShopKind[], random: () => number): Prize[] {
+  const out: Prize[] = []
+  if (run.kind === 'train') for (let k = 0; k < run.found.length; k++) out.push({ coins: sized(0.5, f.level) }, rollChest(f, random))
+  else if (runWhole(run)) out.push({ coins: sized(3, f.level) }, ...Array.from({ length: 4 }, () => rollChest(f, random)))
+  if (runWhole(run)) {
+    const piece = DESERT_PIECES.find((k) => !owned.includes(k))
+    out.push(piece ? { decor: piece } : { coins: sized(1, f.level) })
+  }
+  return gathered(out)
+}
+
+// ───────────────────────────── what a farm has out there, counted ─────────────────────────────
+
+/** Something the wilds count, for the album (src/farm/measure.ts, `Count`): what was done, a landmark seen. */
+export type WildCount = keyof Wilds['done'] | LandmarkId
+
+export const wildCount = (w: Wilds, c: WildCount): number => (c in w.done ? w.done[c as keyof Wilds['done']] : w.seen.includes(c as LandmarkId) ? 1 : 0)
+
+/** What waits behind the gates: the glades ripe, the houses asking and how many of those the stores can fill now, the
+ *  seconds until the caravan has a challenge (0: it has one), and the challenge under way. */
+export interface WildsStatus {
+  ripe: number
+  asks: number
+  canGive: number
+  wait: number
+  run: Run | null
+}
+
+export const statusOf = (w: Wilds, inv: Partial<Record<ProduceId, number>>): WildsStatus => ({
+  ripe: w.spots.filter(isRipe).length,
+  asks: w.houses.filter((h) => h.ask).length,
+  canGive: w.houses.filter((h) => h.ask && canFillAsk(h.ask, inv)).length,
+  wait: w.desert.wait,
+  run: w.desert.run,
+})
+
+/** What waits behind the gates in one line, for the farm news (an invitation, never a clock running out): who asks,
+ *  what is ripe, the caravan; with nothing waiting, when the caravan is ready again. */
+export function wildsLine(s: WildsStatus): string {
+  const said = [
+    ...(s.asks ? [s.asks === 1 ? 'one villager would like something' : `${s.asks} villagers would like something`] : []),
+    ...(s.ripe ? [s.ripe === 1 ? 'a glade is ripe' : `${s.ripe} glades are ripe`] : []),
+    ...(s.wait <= 0 && !s.run ? ['the caravan has a challenge'] : []),
+  ]
+  const line = said.length ? said.join(', ') : `all is calm. The caravan sets out again in ${span(Math.max(60, s.wait))}`
+  return `${line[0].toUpperCase()}${line.slice(1)}.`
+}
+
+// ───────────────────────────── the save ─────────────────────────────
+
+/** A cell as saved: whole, within WILDS.far of the gate either way; null: not one. */
+function savedCell(raw: unknown): CellId | null {
+  const c = cellFrom(raw)
+  return c && Math.abs(c.x) <= WILDS.far && Math.abs(c.z) <= WILDS.far ? (raw as CellId) : null
+}
+
+function savedAsk(raw: unknown): Ask | null {
+  if (!isObject(raw)) return null
+  const lines: Ask['lines'] = []
+  for (const l of list(raw.lines)) {
+    if (lines.length >= 3) break
+    if (!isObject(l) || !SELLABLE.includes(l.good as ProduceId) || lines.some((x) => x.good === l.good) || !intIn(l.want, 1, 99)) continue
+    lines.push({ good: l.good as ProduceId, want: l.want })
+  }
+  const thing = savedPrize(raw.thing)
+  return lines.length && thing && intIn(raw.coins, 1, WILDS.payMost) ? { lines, coins: raw.coins, thing } : null
+}
+
+function savedRun(raw: unknown): Run | null {
+  if (!isObject(raw)) return null
+  const kind = RUN_KINDS.find((k) => k === raw.kind)
+  if (!kind || !intIn(raw.seed, 0, 2 ** 31)) return null
+  const found = [...new Set(list(raw.found).filter((k): k is number => intIn(k, 0, runSize(kind) - 1)))]
+  return { kind, seed: raw.seed, found, left: kind === 'train' ? seconds(raw.left, WILDS.train) : 0 }
+}
+
+/** The wilds as saved, made safe, on a farm with these ladders (a farm from before them: nothing yet). The bag holds
+ *  known goods, no more than it has places for; a glade is one the wild country has, once each, no riper than ripe; a
+ *  house not bought asks for nothing, and one that asks stands no longer than its requests do. */
+export function sanitizeWilds(raw: unknown, ladders: Levels): Wilds {
+  const out = freshWilds()
+  if (!isRecord(raw)) return out
+  let left = bagHolds(ladders)
+  const bag = isRecord(raw.bag) ? raw.bag : {}
+  for (const { id } of PRODUCE) {
+    const n = Math.min(left, Object.hasOwn(bag, id) ? floorCount(bag[id]) : 0)
+    if (n <= 0) continue
+    out.bag[id] = n
+    left -= n
+  }
+  for (const s of list(raw.spots)) {
+    if (out.spots.length >= WILDS.spots) break
+    if (!isObject(s) || !CROPS.some((c) => c.id === s.crop)) continue
+    const at = savedCell(s.at)
+    if (at === null || out.spots.some((x) => x.at === at) || !gladeAt(at)) continue
+    const crop = s.crop as CropId
+    out.spots.push({ at, crop, n: int(s.n, 1, 1, WILDS.places), t: seconds(s.t, wildSeconds(crop)) })
+  }
+  // (the newest are kept, as in play)
+  for (const p of list(raw.picked).slice(-WILDS.pickedKept)) {
+    if (!isObject(p)) continue
+    const at = savedCell(p.at)
+    const wait = seconds(p.left, WILDS.regrow)
+    if (at !== null && wait > 0 && forageAt(at) && !out.picked.some((x) => x.at === at)) out.picked.push({ at, left: wait })
+  }
+  const houses = list(raw.houses)
+  out.houses = emptyHouses().map((none, k): House => {
+    const h = houses[k]
+    if (k >= housesOpen(ladders) || !isObject(h)) return none
+    const ask = savedAsk(h.ask)
+    return { ask, left: seconds(h.left, ask ? standsFor(ladders) : WILDS.quiet[1]) }
+  })
+  if (isRecord(raw.desert)) {
+    const d = raw.desert
+    out.desert = { wait: seconds(d.wait, WILDS.wait), last: RUN_KINDS.find((k) => k === d.last) ?? null, run: savedRun(d.run) }
+  }
+  out.seen = LANDMARKS.filter((id) => list(raw.seen).includes(id))
+  if (isRecord(raw.done)) for (const k of Object.keys(out.done) as (keyof Wilds['done'])[]) out.done[k] = floorCount(raw.done[k])
+  return out
+}

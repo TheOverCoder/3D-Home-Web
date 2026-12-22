@@ -7,6 +7,7 @@ import { GATE, GARDEN, LANE } from '../data/layout'
 import { DECOR, FRUIT, FRUIT_KINDS, type BearerKind, type FruitId, type FruitKind } from './decor'
 import type { ParcelId, PlaceId } from './layout'
 import { coinSum } from '../ui/coinSum'
+import { WILDS } from './wildsNumbers'
 
 export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton' | 'cucumber'
 export type CakeId = 'lemon_cake' | 'strawberry_cake' | 'carrot_cake' | 'pumpkin_pie'
@@ -1008,7 +1009,7 @@ export const PEOPLE_ODDS = { visit: 0.3, order: 0.35 } as const
  *  undone for free gives any (furniture, moving places, stocking shelves, prices, declining, a job put into a machine's
  *  queue: it can be taken out again with its ingredients; a machine's job gives its XP as it is collected, more at a
  *  higher level of the machine). */
-export const XP_FOR = { plant: 1, water: 1, harvest: 2, collect: 1, make: 2, build: 5, goal: 5, shop: 25, order: 5, home: 40 } as const
+export const XP_FOR = { plant: 1, water: 1, harvest: 2, collect: 1, make: 2, build: 5, goal: 5, shop: 25, order: 5, home: 40, favour: 20 } as const
 export type XpAction = keyof typeof XP_FOR
 /** From level L to the next takes `step · L` XP, so each level takes longer than the one before; reaching level L pays
  *  `reward · L` coins (claimed in the level's card). `max` is the top level: past it XP still counts, the level stays.
@@ -1151,9 +1152,13 @@ export const REMOTE_PRICE = 10_000
 export type ToolLadderId = `${ToolKind}-${ToolPart}`
 /** The garage's: the tractor you drive (TRACTOR_DRIVE). */
 export type GarageLadderId = 'tractor-speed' | 'tractor-strength'
-export type LadderId = 'rate' | 'places' | 'group' | 'pace' | 'depth' | 'fame' | 'clerk' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId | ChestLadderId
+export type LadderId =
+  'rate' | 'places' | 'group' | 'pace' | 'depth' | 'fame' | 'clerk' | 'stock' | 'discount' | ToolLadderId | 'machine-remote' | 'animal-remote' | GarageLadderId | ChestLadderId | WildLadderId
 /** The estate agent's: how many treasure chests hide on the farm's map at once (src/farm/chests.ts). */
 export type ChestLadderId = 'chests'
+/** The wilds': the bag you carry in the wild country (two rows, for its later places cost far more), the village's next
+ *  house, and how long its people's requests stand (src/farm/wilds.ts). */
+export type WildLadderId = 'bag' | 'bag-big' | 'village' | 'patience'
 export interface Ladder {
   name: string
   blurb: string
@@ -1165,8 +1170,9 @@ export interface Ladder {
   say: (k: number) => string
   /** bought in the farm shop (its crystals from the shed; its card goes back there), or in the garage at the tractor's
    *  yard (from the level the special orders open at) */
-  at?: 'shop' | 'garage' | 'estate'
-  // ('estate': from the estate agent at his desk, each step as its level opens it: `chests:N` in ./unlocks.ts)
+  at?: 'shop' | 'garage' | 'estate' | 'wilds'
+  // ('estate': from the estate agent at his desk, each step as its level opens it: `chests:N` in ./unlocks.ts; 'wilds':
+  // from the bag's card and in the village, once the old gates are open)
   /** what it waits for: a herd full (every animal the shop sells), another ladder at its top, or any one of these at
    *  theirs */
   needs?: { herd?: ProducerId; ladder?: LadderId; anyOf?: readonly LadderId[] }
@@ -1286,7 +1292,37 @@ export const LADDERS: Record<LadderId, Ladder> = {
   // the estate agent's treasure map: one more chest hides on the farm's map at a time (src/farm/chests.ts), four at most;
   // dear on purpose (a good half hour to more than an hour of a farm's whole income at the level each step opens at)
   chests: { name: 'Treasure map', blurb: 'One more treasure chest hides on the farm at a time.', levels: 3, price: [2500, 4000], say: (k) => `${1 + k} ${k ? 'chests' : 'chest'}`, at: 'estate' },
+  // the wilds (src/farm/wilds.ts), dear on purpose: the first bag's six steps are about four hours of a level 30 farm's
+  // income, the big one's five the better part of a day's; a player sees them as one bag that grows
+  bag: { name: 'A bigger bag', blurb: 'Carry more out of the wild country.', levels: 6, price: [2500, 1500], say: (k) => `${WILDS.bag + WILDS.bagStep * k} places`, at: 'wilds' },
+  'bag-big': {
+    name: 'A bigger bag',
+    blurb: 'Carry far more out of the wild country.',
+    levels: 5,
+    price: [20_000, 10_000],
+    say: (k) => `${WILDS.bag + WILDS.bagStep * 6 + WILDS.bagBigStep * k} places`,
+    at: 'wilds',
+    needs: { ladder: 'bag' },
+  },
+  village: {
+    name: 'Another house',
+    blurb: 'One more door in the village opens, and asks at once.',
+    levels: WILDS.houses - 1,
+    price: [4000, 3000],
+    say: (k) => `${1 + k} ${k ? 'houses' : 'house'}`,
+    at: 'wilds',
+  },
+  patience: {
+    name: 'Patient neighbours',
+    blurb: 'What the village asks for stands longer.',
+    levels: WILDS.stands.length - 1,
+    price: [3000, 3000],
+    say: (k) => `${WILDS.stands[k] / 3600} hours`,
+    at: 'wilds',
+  },
 }
+/** The village's two ladders, in its card's order. */
+export const VILLAGE_LADDERS: readonly WildLadderId[] = ['village', 'patience']
 /** The garage's ladders, in its panel's order. */
 export const GARAGE_LADDERS: readonly GarageLadderId[] = ['tractor-speed', 'tractor-strength']
 export const LADDER_IDS = Object.keys(LADDERS) as LadderId[]
