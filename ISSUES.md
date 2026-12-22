@@ -29,7 +29,7 @@
 | D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W8 | נמדד טלפון חזק אחד (22.12): 60 פריימים בכל איכות, אבל היו תקיעות של 1.5 עד 4.5 שניות בהחלפת אור או איכות (תוקן). עוד לא ידוע: מה נשאר מהתקיעות אחרי התיקון, כמה מרווח יש, וטלפונים חלשים | אולי תקיעה קצרה כשיורד לילה או כשמחליפים איכות | לשים לב: למדוד שוב עם `?check` (גרסה 2, כשתי דקות) |
+| W8 | נמדד טלפון חזק אחד פעמיים (22.12): 52 עד 59 פריימים בכל איכות, והתקיעות ירדו משניות לעשיריות. התקיעה האחרונה (כיבוי צללים) תוקנה ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -181,15 +181,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ### W8. The graphics' speed on real phones: one strong phone read, the weak ones not
 
-- **Read on 22.12, one phone** (a 2025 flagship: Adreno 830, 384×693 at 2.81, Chrome; the check's result `8YFDW5`):
-  the usual frame was a 60 Hz screen's own (16.6 to 17.1 ms) on every preset by day and at night, at 69k triangles
-  and 286 draws. What lowered its rates (Best at night 50, Fast 49 and 41) were stalls, not the drawing: 1.5 s as
-  night fell, 2 s as the preset changed, 4.5 s as the sun's shadows were switched off, and slow frames after each.
-  Their cause is fixed (*Fixed recently*, 22.12: the shaders compiled ahead were ones no frame used). The page was
-  also hidden once meanwhile, which that check could not tell from slow frames.
-- **Still not known:** what the fix leaves of those stalls on a real phone (the Shadows switch still makes what is in
-  view in its next frame: a switch that waited for its programs would cure it); how much room is left (the check's farm
-  is a quarter of the budget's 250,000 triangles); any mid or weak phone. Auto sheds sharpness first, then a tier
+- **Read on 22.12, one phone, twice** (a 2025 flagship: Adreno 830, 384×693 at 2.81, Chrome). The first (`8YFDW5`):
+  the usual frame a 60 Hz screen's own on every preset, but stalls of 1.5 to 4.5 s as the light or a switch changed. The
+  second (`KELJKN`), after the shaders ahead were compiled as their frames draw them: 52 to 59 frames a second
+  everywhere, night falling 97 ms (1452 before), to Fast 213 ms (2049), shadows off 1099 ms (4535), on 71 ms. The
+  last of them is fixed since (*Fixed recently*: the switch waits for its shaders), not yet read on a phone.
+- **What limits that phone is the draws, not the pixels:** it held sixty frames at about 570 draws and 138,000
+  triangles, and 48 at 860 and 207,000. So no sharper picture and no lower tier: views are kept to fewer draws
+  (the wilds' to 250 and 120,000, `50-wilds`).
+- **Still not known:** any mid or weak phone. Auto sheds sharpness first, then a tier
   (`QualityGovernor`, `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says
   (`src/lib/gpuProbe.ts`).
 - **To see:** on a phone, open the game with `?check` and wait about two minutes (`src/debug/checkRun.ts`, its second
@@ -358,6 +358,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12, from the phone check's second reading: the Shadows switch showed its change before its shaders were made
+  (1.1 s held on a flagship phone); now they are made first, a program at a time, and the change shows when they are
+  ready (`warmAllNow`, `src/scene/Warmup.tsx`; `08f8054`). A crowd that has not moved is no longer placed again each
+  frame (`CrowdGroup`).
 - 22.12, from the phone check's first reading: the shaders compiled ahead (the warm-up, the night's set as lamps are
   placed, the Shadows switch, the particles, the drive's film) were compiled for the screen, and the game draws into
   its effects' buffer: another program for every material, so the real ones were made in the first frame that drew

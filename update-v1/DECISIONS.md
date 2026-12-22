@@ -321,3 +321,22 @@ The orchestrator runs the plan to the end without asking:
   `CHEST_SPOTS`): thirty spots in all, so about four chests in ten are found on a walk outside the farm. One of the
   fourteen places found was left out (on the sidewalk's middle, where the jogger and the visitor walk).
 
+
+## 22.12: the three old gates and the worlds behind them
+
+The user's words: the first gate as proposed for the desert; the second an open world that stays, no mission, where a
+place to plant turns up now and then, with a bag of its own (20 to 50, then dearly to 100); the third a village whose
+people ask, in their houses, for something from the farm. The plan and its numbers: `update-v1/WILDS-PLAN.md`.
+
+- **One engine, three rows** (`src/wilds/worlds.ts`), no new package: a world is worked out from its seed and where you
+  stand, so it is the same for every player and only what you did there is saved.
+- **No car and no film at a gate:** a curtain, and you are through. **Saved as the farm:** a page closed out there opens
+  on the farm.
+- **The ground is flat and it is always a clear summer there,** at the farm's own hour: hills and seasons would each
+  have doubled the work of the first version, and the sun's shadow map stays the farm's.
+- **The street ends at the plaza** (it ran on into the haze to the south); north it still does.
+- **Views out there are held to 250 draws and 120,000 triangles,** half of what the measured phone holds at sixty.
+- **The village's six houses share one room,** furnished in the house's own colour: one more place to walk into would
+  have been a walk-in building each, drawn from the square.
+- **The desert's first minute of a search says nothing;** then warm, warmer, and after three minutes the compass marks
+  the cross: nobody leaves without the chest because they could not find it.
