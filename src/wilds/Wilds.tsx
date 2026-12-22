@@ -4,6 +4,7 @@ import { glowLevel } from '../farm/decorScene'
 import { debugSet } from '../lib/debug'
 import { playerState } from '../lib/playerState'
 import { setSculptGlow } from '../lib/sculpt'
+import { Cover } from './Cover'
 import { Crowds } from './Crowds'
 import { Desert } from './Desert'
 import { enterCottage, enterWilds, leaveCottage, leaveWilds } from './enter'
@@ -11,6 +12,7 @@ import { GateHome } from './Gate'
 import { sitesNear } from './generate'
 import { FarGlades, ForageRound, Glades, Landmarks } from './Glades'
 import { toScene, toWorld, wilds } from './here'
+import { Horizon } from './Horizon'
 import { bumpWilds, closeWorld, followWorld, live, openWorld } from './live'
 import { Village } from './Village'
 import { WildGround } from './WildGround'
@@ -56,6 +58,8 @@ export default function Wilds() {
   return (
     <group name={`wilds-${WORLDS[world].id}`}>
       <WildGround world={world} />
+      <Horizon world={world} />
+      <Cover world={world} />
       <Crowds world={world} />
       <GateHome world={world} />
       <Landmarks />

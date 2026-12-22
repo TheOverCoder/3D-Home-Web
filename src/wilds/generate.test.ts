@@ -105,7 +105,7 @@ describe('what the crowds are made for', () => {
     for (const id of WORLD_IDS) {
       const w = WORLDS[id]
       const seen = new Set<KindId>()
-      const moods = new Array(w.ground.moods.length).fill(0) as number[]
+      const moods = w.ground.moods.map(() => 0)
       for (let cx = -24; cx < 24; cx++)
         for (let cz = -24; cz < 24; cz++) {
           for (const t of chunkOf(id, cx, cz).things) seen.add(t.kind)
@@ -145,30 +145,31 @@ describe('the chunks round you', () => {
     return chunkOf(id, cx, cz)
   }
 
-  it('are made one a frame, nearest first, five by five in the end; a walk over a border and back makes none twice', () => {
+  it('are made one a frame, nearest first, all of them in the end; a walk over a border and back makes none twice', () => {
     made.length = 0
     const s = new Stream('nature', counted)
     s.update(5, 5)
     expect(made).toEqual(['0,0'])
-    for (let i = 0; i < 40; i++) s.update(5, 5)
+    for (let i = 0; i < 60; i++) s.update(5, 5)
     expect(made.length).toBe((RING * 2 + 1) ** 2)
     expect(s.alive.length).toBe(made.length)
     expect(s.near().length).toBe(9)
     const v = s.version
     expect(s.update(6, 6)).toBe(false)
     expect(s.version).toBe(v)
-    for (let i = 0; i < 6; i++) s.update(40, 5)
-    expect(made.length).toBe(30)
+    const side = RING * 2 + 1
+    for (let i = 0; i < side + 2; i++) s.update(40, 5)
+    expect(made.length).toBe(side ** 2 + side)
     s.update(5, 5)
     s.update(40, 5)
-    expect(made.length).toBe(30)
+    expect(made.length).toBe(side ** 2 + side)
     // a long walk keeps no more than its share
     for (let x = 0; x < 3000; x += 4) s.update(x, 5)
-    expect(s.kept).toBeLessThanOrEqual(64)
-    // whatever stands within 64 m of you is there
+    expect(s.kept).toBeLessThanOrEqual(110)
+    // whatever stands within 96 m of you is there
     const [x, z] = [2990, 5]
     s.settle(x, z)
-    for (let a = 0; a < 6.28; a += 0.1) expect(s.alive.some((c) => c.cx === cellOf(x + Math.cos(a) * 63, CHUNK) && c.cz === cellOf(z + Math.sin(a) * 63, CHUNK))).toBe(true)
+    for (let a = 0; a < 6.28; a += 0.1) expect(s.alive.some((c) => c.cx === cellOf(x + Math.cos(a) * 95, CHUNK) && c.cz === cellOf(z + Math.sin(a) * 95, CHUNK))).toBe(true)
   })
 
   it("the scene's origin follows you by whole chunks once you are far from it, and not before", () => {

@@ -112,6 +112,13 @@ export interface WorldRow {
   ground: { moods: readonly (readonly [string, string])[]; surface: 'grass' | 'stone' }
   /** the haze's thickness, a share of the farm's: what stands at the edge of what is made must be lost in it */
   haze: number
+  /** the haze's colour at noon: the air of the place (the day turns it as it turns the farm's) */
+  air: string
+  /** the share of the ground near you with a clump of grass on it (./Cover.tsx) */
+  cover: number
+  /** the sand's ripples, and how much of the ground's grain shows (1: all of it) */
+  ripples?: boolean
+  grain: number
   /** how wide a mood is (m) */
   mood: number
   layers: readonly Layer[]
@@ -131,7 +138,11 @@ export const WORLDS: Record<WorldId, WorldRow> = {
     start: { x: 0, z: -3, heading: Math.PI },
     clear: 15,
     ground: { moods: [['#d9b27a', '#e6c48e'], ['#cfa56c', '#dcb67f'], ['#b99a70', '#a98c66']], surface: 'stone' }, // prettier-ignore
-    haze: 0.8,
+    haze: 0.55,
+    air: '#dcc9a8',
+    cover: 0.05,
+    ripples: true,
+    grain: 0.3,
     mood: 210,
     layers: [
       {
@@ -139,12 +150,21 @@ export const WORLDS: Record<WorldId, WorldRow> = {
         patch: 90,
         scale: [0.85, 1.35],
         of: [
-          { dune: 0.42, 'dune-small': 0.3 },
-          { dune: 0.12, 'dune-small': 0.22, acacia: 0.24 },
-          { acacia: 0.3, rock: 0.3 },
+          { dune: 0.6, 'dune-small': 0.3 },
+          { dune: 0.18, 'dune-small': 0.24, acacia: 0.4 },
+          { acacia: 0.42, rock: 0.42 },
         ],
       },
-      { every: 8, patch: 40, scale: [0.7, 1.5], of: [{ tuft: 0.12 }, { tuft: 0.4, 'rock-flat': 0.1, rock: 0.05 }, { rock: 0.16, 'rock-flat': 0.34, tuft: 0.18 }] },
+      {
+        every: 8,
+        patch: 40,
+        scale: [0.7, 1.5],
+        of: [
+          { tuft: 0.24, 'rock-flat': 0.05 },
+          { tuft: 0.55, 'rock-flat': 0.16, rock: 0.07 },
+          { rock: 0.2, 'rock-flat': 0.4, tuft: 0.25 },
+        ],
+      },
     ],
     sites: { oasis: 0.22, camp: 0.2, hamlet: 0.18 },
     weather: false,
@@ -158,7 +178,10 @@ export const WORLDS: Record<WorldId, WorldRow> = {
     start: { x: 0, z: -3, heading: Math.PI },
     clear: 13,
     ground: { moods: [['#79995a', '#8fae66'], ['#6f9152', '#64854b'], ['#5f7f48', '#56733f']], surface: 'grass' }, // prettier-ignore
-    haze: 0.8,
+    haze: 0.55,
+    air: '#b7cbd0',
+    cover: 0.86,
+    grain: 1,
     mood: 190,
     layers: [
       {
@@ -166,9 +189,9 @@ export const WORLDS: Record<WorldId, WorldRow> = {
         patch: 62,
         scale: [0.8, 1.25],
         of: [
-          { oak: 0.05, birch: 0.05 },
-          { oak: 0.16, birch: 0.2, poplar: 0.06 },
-          { pine: 0.44, oak: 0.05 },
+          { oak: 0.09, birch: 0.08 },
+          { oak: 0.26, birch: 0.28, poplar: 0.08 },
+          { pine: 0.62, oak: 0.08 },
         ],
       },
       {
@@ -194,13 +217,16 @@ export const WORLDS: Record<WorldId, WorldRow> = {
     gate: { x: -2, z: 24, heading: 0 },
     start: { x: -2, z: 20.5, heading: 0 },
     clear: 27,
-    ground: { moods: [['#a7a05f', '#b9ae6d'], ['#97985a', '#a8a765'], ['#b3a56c', '#c0b07a']], surface: 'grass' }, // prettier-ignore
-    haze: 0.8,
+    ground: { moods: [['#8f9f58', '#a5a964'], ['#83984f', '#95a35a'], ['#a09f5f', '#b0a86a']], surface: 'grass' }, // prettier-ignore
+    haze: 0.55,
+    air: '#cfcdbb',
+    cover: 0.7,
+    grain: 1,
     mood: 170,
     layers: [
-      { every: 8, patch: 58, scale: [0.85, 1.3], of: [{ olive: 0.36 }, { olive: 0.12, cypress: 0.2 }, { cypress: 0.05, olive: 0.05 }] },
+      { every: 8, patch: 58, scale: [0.85, 1.3], of: [{ olive: 0.5 }, { olive: 0.18, cypress: 0.28 }, { cypress: 0.1, olive: 0.1 }] },
       { every: 8, patch: 30, scale: [0.7, 1.3], of: [{ rock: 0.06, bush: 0.07 }, { bush: 0.12, rock: 0.05 }, { rock: 0.14 }] },
-      { every: 4, patch: 26, scale: [0.8, 1.25], of: [{ flowers: 0.12 }, { lavender: 0.2, flowers: 0.1 }, { lavender: 0.62 }] },
+      { every: 4, patch: 26, scale: [0.8, 1.25], of: [{ flowers: 0.12 }, { lavender: 0.3, flowers: 0.14 }, { lavender: 0.85 }] },
     ],
     sites: { pond: 0.12, grove: 0.2 },
     weather: true,
@@ -209,4 +235,4 @@ export const WORLDS: Record<WorldId, WorldRow> = {
 
 /** The most a chunk may hold of each kind of its own scatter and site, whatever the dice say: the crowds are made for
  *  this many round you, and the budget is held by it (./generate.test.ts, over thousands of chunks). */
-export const CHUNK_MOST = 90
+export const CHUNK_MOST = 130

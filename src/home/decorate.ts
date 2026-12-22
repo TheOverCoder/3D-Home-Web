@@ -99,7 +99,8 @@ export function startDecorating() {
 
 /** Which edit mode there is where you are: on the farm the farm's, in the house decorating it; none in its garden,
  *  on the track, or in the wilds. */
-export const editHere = (s: { map: Place | null; outdoors: boolean }): 'farm' | 'house' | null => (s.map === 'home' ? (s.outdoors ? null : 'house') : s.map === 'track' || s.map === 'wilds' ? null : 'farm')
+export const editHere = (s: { map: Place | null; outdoors: boolean }): 'farm' | 'house' | null =>
+  s.map === 'home' ? (s.outdoors ? null : 'house') : s.map === 'track' || s.map === 'wilds' ? null : 'farm'
 
 /** The edit mode for where you are (the ✥ button, B): on the farm the farm's, in the house this one. */
 export function openEdit() {

@@ -242,3 +242,18 @@ export function soilPatch(): Structure<'patch'> {
   }
   return { patch: { shape: merge(...mounds, ...blades), material: { roughness: 1, doubleSided: true, leaf: true }, castShadow: false, soft: { centre: [0, -2.2, 0], radii: [2, 2, 2], k: 0.6 } } }
 }
+
+// ───────────────────────────── what covers the ground ─────────────────────────────
+
+/** A clump of grass as the ground near you is covered with (src/wilds/Cover.tsx): seven short blades leaning every way,
+ *  pale, for the ground's own colour to be laid over them; darker at the foot. */
+export function coverClump(): Structure<'clump'> {
+  const r = random(23)
+  const out: Shape[] = []
+  for (let k = 0; k < 7; k++) {
+    const a = k * 0.9 + r() * 0.5
+    const at: V3 = [Math.sin(a) * 0.16 * r(), 0, Math.cos(a) * 0.16 * r()]
+    out.push(grassBlade(at, a, 0.17 + r() * 0.15, 0.06 + r() * 0.1, 0.045 + r() * 0.02, [0.62, 0.62, 0.62], [1.18, 1.18, 1.1]))
+  }
+  return { clump: { shape: merge(...out), material: { roughness: 0.95, doubleSided: true, leaf: true }, castShadow: false, soft: { centre: [0, -0.4, 0], radii: [0.5, 0.9, 0.5], k: 0.95 } } }
+}

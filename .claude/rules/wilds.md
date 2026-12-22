@@ -24,10 +24,14 @@ paths:
   96), so it is the same for every player and every visit and nothing of it is saved. **What a place holds may never
   change once players have planted there**: `places.test.ts` holds the glades, the forage and the landmarks as they are;
   a new kind or layer takes a new `SALT`, never the dice of an old one.
-- Only what is round you is made (`stream.ts`: 5 × 5 chunks, one a frame) and only what the haze shows is put
+- Only what is round you is made (`stream.ts`: 7 × 7 chunks, one a frame) and only what the haze shows is put
   (`kinds.ts`, by `SHOWS`), a crowd a kind (`Crowds.tsx`). A new kind is a row of `KINDS`, one of `KIND_MODELS` (its
   model, and `most`: how many can be put at once, held by `kinds.test.ts`), and a place in a world's layers. A view
   there stays under 250 draws and 120,000 triangles (`05`): a phone holds sixty frames under that.
+- What is for the eye alone is no part of a world and may change at any time: the far ridges and the veil of haze under
+  the sky (`ridges.ts`, `Horizon.tsx`: one draw round the eye, in the fog's own colour), the grass near you
+  (`Cover.tsx`, `bare.ts`: where none grows), the air's colour (`air`, read by `src/scene/Lighting.tsx`). Small things
+  are put to `SMALL_REACH` and grow out of the ground over its last metres.
 - The scene is always near its own origin: a point of the world is the scene's plus `wilds.origin` (`here.ts`:
   `toScene`, `toWorld`); it moves under you past `RECENTRE`. Anything put in the scene is keyed by the origin or
   watches `useWildsRev`. Nothing out there casts into the sun's map: soft shadows.

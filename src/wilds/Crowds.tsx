@@ -9,7 +9,7 @@ import { poolWater } from '../models/wildwood'
 import type { Thing } from './generate'
 import { wilds } from './here'
 import { KIND_MODELS } from './kindModels'
-import { kindsOf, reachOfKind } from './kinds'
+import { GROWS, kindsOf, reachOfKind, SMALL_REACH } from './kinds'
 import { live, useWildsRev } from './live'
 import { KINDS, type KindId, type WorldId } from './worlds'
 
@@ -35,8 +35,7 @@ export function Crowds({ world }: { world: WorldId }) {
       const model = row.model()
       const keys = Object.keys(model)
       const defs: Record<string, PartDef> = {}
-      for (const k of keys)
-        defs[k] = { geometry: partGeometry(model[k]), max: row.most, material: model[k].material, castShadow: false, receiveShadow: true }
+      for (const k of keys) defs[k] = { geometry: partGeometry(model[k]), max: row.most, material: model[k].material, castShadow: false, receiveShadow: true }
       if (kind === 'pool') {
         keys.push('water')
         defs.water = { geometry: poolWater(), max: row.most, material: water.material, castShadow: false, receiveShadow: true }
@@ -67,7 +66,7 @@ export function Crowds({ world }: { world: WorldId }) {
     if (was.rev === rev && Math.hypot(eye.x - was.x, eye.z - was.z) < STEP && Math.abs(density - was.density) < 0.0005) return
     put.current = { x: eye.x, z: eye.z, density, rev }
     const byKind: Partial<Record<KindId, Thing[]>> = {}
-    const small = hazeReach(density, SHOWS.small) + STEP
+    const small = Math.min(SMALL_REACH, hazeReach(density, SHOWS.small)) + STEP
     shades.begin()
     let n = 0
     for (const c of live.stream?.alive ?? [])
@@ -88,7 +87,10 @@ export function Crowds({ world }: { world: WorldId }) {
       const row = KIND_MODELS[kind]
       parts.begin()
       for (const t of (byKind[kind] ?? []).slice(0, row.most)) {
-        parts.at(t.x - wilds.origin.x, 0, t.z - wilds.origin.z, t.turn, t.scale)
+        const x = t.x - wilds.origin.x
+        const z = t.z - wilds.origin.z
+        const grown = KINDS[kind].shows === 'small' ? Math.min(1, Math.max(0.02, (SMALL_REACH - Math.hypot(x - eye.x, z - eye.z)) / GROWS)) : 1
+        parts.at(x, 0, z, t.turn, t.scale * grown)
         for (const k of keys) parts.put(k, 0, 0, 0, 0, 0, 0, 1, row.tint?.part === k ? row.tint.colours[t.hue % row.tint.colours.length] : undefined)
       }
       parts.end()

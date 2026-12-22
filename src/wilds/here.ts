@@ -48,6 +48,7 @@ export function follow(x: number, z: number): boolean {
 }
 
 export const wildsHaze = () => WORLDS[wilds.world].haze
+export const wildsAir = () => WORLDS[wilds.world].air
 
 /** What is underfoot: sand and stones are soft like the grass, the cottage's boards are boards. */
 export function wildsFloor(x: number, z: number): FloorKind {

@@ -2,14 +2,14 @@ import { CHUNK, cellOf } from './cells'
 import { chunkOf, type Chunk } from './generate'
 import type { WorldId } from './worlds'
 
-// The chunks round you: five by five of them, made nearest first, one a frame at most, and kept a while after you leave
+// The chunks round you: seven by seven of them, made nearest first, one a frame at most, and kept a while after you leave
 // them (walking back over a border makes nothing again). Data only — the crowds are put from it (./Wilds.tsx) — so a
 // chunk costs well under a millisecond and nothing is downloaded, compiled or uploaded as you walk.
 
-/** Chunks alive on each side of yours: 2 is five by five, so there is always more than 64 m of world made round you. */
-export const RING = 2
+/** Chunks alive on each side of yours: 3 is seven by seven, so there is always more than 96 m of world made round you. */
+export const RING = 3
 /** Chunks kept in memory. */
-const KEPT = 64
+const KEPT = 110
 /** The scene's origin moves (by whole cells) once you are this far from it (m): a graphics card counts in single
  *  precision, and a world with no end must not shake at its far end. */
 export const RECENTRE = 4096

@@ -28,6 +28,7 @@ import { DAY } from '../farm/data'
 import { dayIsFrozen, farm } from '../farm/state'
 import { setSculptSeason, setSculptShelters } from '../lib/sculpt/material'
 import { hazeShare, mapNow, shelters, wildsHere } from '../lib/world'
+import { wildsAir } from '../wilds/here'
 import { seasonHere, weatherHere } from './skyHere'
 import { CLEAR_FOG, lookOf, moodWith } from './weatherLook'
 import { useGfx } from './useGfx'
@@ -300,6 +301,10 @@ const base = {
   fog: new Color(NOON.fog),
   background: new Color(NOON.background),
 }
+const air = new Color()
+/** The haze's colour at noon: the farm's, or the air of the world behind the old gate (src/wilds/worlds.ts). */
+const airHere = () => (wildsHere() ? air.set(wildsAir()) : base.fog)
+
 /** A colour turned by the day's warmth. */
 export function tint(out: Color, from: Color, warm: number, to: Tint) {
   out.copy(from)
@@ -343,14 +348,14 @@ function DayLight({ sun, hemi, sky }: { sun: { current: DirectionalLight | null 
     scene.environmentIntensity = envIntensity() * m.sky
     const fog = scene.fog as FogExp2 | null
     if (fog) {
-      tint(fog.color, base.fog, m.warm, TINT.haze).multiplyScalar(m.sky)
+      tint(fog.color, airHere(), m.warm, TINT.haze).multiplyScalar(m.sky)
       // the weather's own fog over the player's haze (with the haze on, as it starts, a morning's fog still shows)
       // (thinner on a map many times the farm's size: src/lib/world.ts)
       // (behind the old gates the haze is always there: it hides where the made ground ends, src/wilds)
       fog.density = ((useSettings.getState().haze || wildsHere() ? HAZE : CLEAR_FOG) + (look.fog - CLEAR_FOG)) * hazeShare()
     }
     const bg = scene.background as Color | null
-    if (bg?.isColor) tint(bg, base.background, m.warm, TINT.haze).multiplyScalar(m.sky)
+    if (bg?.isColor) tint(bg, wildsHere() ? airHere() : base.background, m.warm, TINT.haze).multiplyScalar(m.sky)
     // the sky's own sun (a copy of SUN, lowered towards the horizon as the light goes: a sunset sky, a night sky), and
     // its haze: greyer under cloud and rain
     const u = (sky.current?.material as ShaderMaterial | undefined)?.uniforms

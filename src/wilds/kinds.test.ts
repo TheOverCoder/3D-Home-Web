@@ -3,6 +3,7 @@ import { chunkOf, type Thing } from './generate'
 import { KIND_MODELS } from './kindModels'
 import { kindsOf, reachOfKind } from './kinds'
 import { CHUNK } from './cells'
+import { RING } from './stream'
 import { WORLDS, WORLD_IDS, type KindId, type WorldId } from './worlds'
 
 // Every crowd of the wilds holds as many as can be put at once (src/wilds/Crowds.tsx draws no more than it was made
@@ -24,8 +25,8 @@ function most(world: WorldId, places: { x: number; z: number }[]): Partial<Recor
   for (const p of places) {
     const n: Partial<Record<KindId, number>> = {}
     const [cx, cz] = [Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK)]
-    for (let i = -2; i <= 2; i++)
-      for (let j = -2; j <= 2; j++) for (const t of things(cx + i, cz + j)) if (Math.hypot(t.x - p.x, t.z - p.z) <= reachOfKind(t.kind, density, 1)) n[t.kind] = (n[t.kind] ?? 0) + 1
+    for (let i = -RING; i <= RING; i++)
+      for (let j = -RING; j <= RING; j++) for (const t of things(cx + i, cz + j)) if (Math.hypot(t.x - p.x, t.z - p.z) <= reachOfKind(t.kind, density, 1)) n[t.kind] = (n[t.kind] ?? 0) + 1
     for (const k of Object.keys(n) as KindId[]) top[k] = Math.max(top[k] ?? 0, n[k]!)
   }
   return top

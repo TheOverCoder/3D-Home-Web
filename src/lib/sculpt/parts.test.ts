@@ -299,10 +299,10 @@ describe("a crowd's place in the world", () => {
     const at = (m: Matrix4) => new Vector3().setFromMatrixPosition(m).toArray()
     const body = parts.meshes.body
     let worked = 0
-    const update = body.updateMatrixWorld
-    body.updateMatrixWorld = function (force) {
+    const update = body.updateMatrixWorld.bind(body)
+    body.updateMatrixWorld = (force) => {
       worked++
-      update.call(this, force)
+      update(force)
     }
     yard.updateMatrixWorld()
     expect(at(body.matrixWorld)).toEqual([0, 0, 0])

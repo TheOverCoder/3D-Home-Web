@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RigidBody, CuboidCollider, useRapier, type RapierRigidBody } from '@react-three/rapier'
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshStandardMaterial, Vector2 } from 'three'
 import { surface } from '../lib/proceduralTextures'
 import { CHUNK } from './cells'
 import { blocksOf, groundAt } from './generate'
 import { COTTAGE, wilds } from './here'
 import { live, useWildsRev } from './live'
-import { WORLDS, type WorldId } from './worlds'
+import { WORLDS, type WorldId, type WorldRow } from './worlds'
 
 // The ground of a world: one flat sheet that goes with you a chunk at a time, its colour worked out from where it is
 // (the moods, and their patches), its grain fixed to the world, its last row drawn out past the haze to the horizon.
@@ -27,21 +27,29 @@ const GRAIN = { grass: 10, stone: 8 } as const
 const TINT = new Color()
 const MIXED = new Color()
 
+/** The wind's ripples on the sand (whole numbers of them to a repeat, so they too stay put as the sheet moves), fading
+ *  out where they would be finer than a pixel. */
+const RIPPLES = `	vec2 at = vMapUv * 6.2831853;
+	float r = at.x * 9.0 + at.y * 4.0 + sin( at.x * 0.5 ) * 2.2 + sin( at.y + sin( at.x ) ) * 1.6;
+	float fine = 1.0 - smoothstep( 0.6, 2.2, fwidth( r ) );
+	diffuseColor.rgb *= 1.0 + fine * 0.075 * sin( r );
+`
+
 /** A sheet's material: the vertices' colour, with the grain's light and dark on it (not its colour). */
-function groundMaterial(kind: 'grass' | 'stone') {
-  const s = surface(kind, 1, 1)
-  const m = new MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, roughness: 1, vertexColors: true })
+function groundMaterial({ grain, ripples, ground }: WorldRow) {
+  const s = surface(ground.surface, 1, 1)
+  const m = new MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, normalScale: new Vector2(grain, grain), roughnessMap: s.roughnessMap, roughness: 1, vertexColors: true })
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `{
 	vec3 grey = vec3( 0.3, 0.59, 0.11 );
 	float mean = max( dot( textureLod( map, vMapUv, 12.0 ).rgb, grey ), 0.02 );
-	diffuseColor.rgb *= clamp( dot( texture2D( map, vMapUv ).rgb, grey ) / mean, 0.55, 1.5 );
-}`,
+	diffuseColor.rgb *= mix( 1.0, clamp( dot( texture2D( map, vMapUv ).rgb, grey ) / mean, 0.55, 1.5 ), ${grain.toFixed(2)} );
+${ripples ? RIPPLES : ''}}`,
     )
   }
-  m.customProgramCacheKey = () => 'wilds-ground-v1'
+  m.customProgramCacheKey = () => `wilds-ground-v2|${grain}|${!!ripples}`
   return m
 }
 
@@ -69,7 +77,7 @@ export function WildGround({ world }: { world: WorldId }) {
     g.setAttribute('uv', new BufferAttribute(uv, 2))
     g.setAttribute('color', new BufferAttribute(new Float32Array(n * n * 3), 3))
     g.setIndex(idx)
-    const m = new Mesh(g, groundMaterial(row.ground.surface))
+    const m = new Mesh(g, groundMaterial(row))
     m.name = 'wilds-ground'
     m.receiveShadow = true
     m.frustumCulled = false
