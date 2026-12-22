@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Group } from 'three'
 import { headHome } from '../farm/wildscards/Cards'
+import { reducedMotion } from '../fx/fx'
 import { ARCH } from '../data/gates'
 import { useInteractable } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
@@ -34,7 +35,9 @@ export function OldGate({ world, x, z, turn, lit }: { world: WorldId; x: number;
     },
     [arch, veil, light],
   )
-  useFrame((_, dt) => void (light.uniforms.veilTime.value += Math.min(dt, 0.1)))
+  useFrame((_, dt) => {
+    if (!reducedMotion()) light.uniforms.veilTime.value += Math.min(dt, 0.1)
+  })
   const pier = (ARCH.half - ARCH.opening) / 2
   return (
     <>

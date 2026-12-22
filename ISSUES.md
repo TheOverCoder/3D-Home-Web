@@ -122,14 +122,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix's idea:** fade or lower the faced place's plate when the eye is within about a metre; let `Shell` take a
   picture node. Check: a still at 390×844 from 0.8 m with the plate clear of `.top-dash`; the debt leaves 39's list.
 
-### I15. People appear on the sidewalk in plain sight of the park
+### I15. The estate agent appears on the sidewalk in plain sight of the park
 
-- Buyers, shoppers, the contractor and the estate agent appear and vanish at x −34 on the lane's axis (`LANE_ENDS[0]`,
-  `src/farm/data.ts`), which is now the crossing's west sidewalk, seen from the park's square.
-- **To see it:** stand on the square at (−40, 15), look east and wait for a buyer.
-- **Fix's idea:** a first leg up the sidewalk from beyond the haze, added before their timeline so no timing changes.
-  For a player: people walk up the street. Check: `08-garden`'s and `23-market`'s timings unchanged, a line in
-  `48-stroll`.
+- He comes and goes, once a day each, at x −34 on the lane's axis (`LANE_ENDS[0]`, `src/farm/data.ts`), which is the
+  crossing's west sidewalk, seen from the park's square. (Buyers and shoppers no longer do: *Fixed recently*.)
+- **To see it:** stand on the square at (−40, 15) at eight or at four and look east.
+- **Fix's idea:** his ways (`agentComes`, `agentLeaves`) by the east end while you are there, as `endUnseen` does for the
+  others; his hours are counted from the way's length (`AGENT_COMES`), so that would follow the end too.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -164,14 +163,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   passed for 0.25 to 0.5 s as one shopper comes in while another is on the way out. No test fails on it.
 - If it matters (an eighth shopper drawn): the door counts the one leaving until they are out; a unit test on those
   seeds.
-
-### W7. The drive's seams, read and not proven
-
-- From the review of the driving lane, none seen in play: a slot switched on the track during a run keeps the run
-  stepping for the curtain's 400 ms while `farm` is already the other slot's (`runEvent`, `src/drive/session.ts`: a
-  finish in that window would pay the other farm); BRAKE held with one finger while *Leave* is tapped with another
-  may leave the button's store braked for the next visit; the track's code is downloaded on first use (`lazy`,
-  `src/scene/Maps.tsx`), so with no network the curtain may never rise. **To check:** each in a browser, by hand.
 
 ### W5. The car's sheet at 350 px, measured alone
 
@@ -356,6 +347,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12: buyers and shoppers appeared and vanished on the sidewalk beside whoever stood in the park or by the old gates
+  (I15): they come and go by the lane's other end meanwhile, lost in the haze (`endUnseen`, `src/farm/script.ts`).
+- 22.12: a map whose code does not come (no connection, or a page left open while a newer game took its files' place)
+  left you behind the curtain for good. Now the code is here before anything moves (`mapCode`, `src/scene/maps.ts`), or
+  you stay where you are and are told; and it is taken in at an idle moment after the start. `maps.test.ts`.
+- 22.12: 300 m north of the village stood walls nobody could see: the cottages' room, there while you were not in it.
+  Its walls stand only while you are in it; inside, the compass no longer points at the doors outside. `50-wilds`.
+- 22.12: the drive's seams (once W7): a run no longer steps under a falling curtain, so its end can never pay another
+  farm; the brake held as you leave is let go by the button itself as it goes (read in the package).
 - 22.12: a crowd's model past where the haze lets anything show (less than one of the screen's 255 steps left: 59 m) is
   not drawn while the ground is behind it (`Parts.cull`, `hazeEnd`): from the park's meadow the fullest farm draws
   232k triangles upright where it drew 300k to 305k, and `27` holds that the picture is the same.

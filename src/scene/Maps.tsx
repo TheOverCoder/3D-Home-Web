@@ -16,7 +16,7 @@ import { House } from './House'
 import { LightShafts } from './LightShafts'
 import { Pickups } from './Pickups'
 import { Screens } from './Screens'
-import { START, changeMap, changingMap, expecting, holdFramesWith, mapArrived, mapStep, mapTiming } from './maps'
+import { START, changeMap, changingMap, expecting, holdFramesWith, mapArrived, mapCode, mapStep, mapTiming } from './maps'
 import { canTravel, setDriveFilm, travel } from './travel'
 import { compileScene, uploadTextures } from './Warmup'
 import { runFrames } from './frameRate'
@@ -28,9 +28,10 @@ import { runFrames } from './frameRate'
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-/** The track and everything driven on it (src/drive): downloaded the first time you drive there. */
+/** The track and everything driven on it (src/drive): its code taken in the first time you drive there (or in an idle
+ *  moment before: `Maps`). */
 const Track = lazy(() => import('../drive/Track'))
-/** The worlds behind the old gates (src/wilds): downloaded the first time you go through one. */
+/** The worlds behind the old gates (src/wilds): the same. */
 const Wilds = lazy(() => import('../wilds/Wilds'))
 
 /** The map in, every part of it mounted (this is its last child, so its effect runs after theirs): for a change of map,
@@ -140,6 +141,15 @@ export function Maps() {
   const setFrameloop = useThree((s) => s.setFrameloop)
   // a change of map holds the frames from the moment it asks for the other map until that map is compiled (Arrived)
   useEffect(() => holdFramesWith(() => setFrameloop('never')), [setFrameloop])
+  // the other maps' code taken in while there is nothing else to do: a page left open for days, its files replaced by a
+  // newer game's meanwhile, can still go everywhere (one that does not come is asked for again on the way there)
+  const warm = useHome((s) => s.ready.warm)
+  useEffect(() => {
+    if (!warm) return
+    const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 2000))
+    const t = setTimeout(() => idle(() => void Promise.allSettled(Object.values(mapCode).map((f) => f()))), 8000)
+    return () => clearTimeout(t)
+  }, [warm])
   useEffect(() => {
     // tests and the console: window.__home.maps
     debugSet('maps', {
@@ -161,6 +171,8 @@ export function Maps() {
       },
       /** For the tests: the map change itself, you put at `at` (a spot: x, z, heading). */
       change: changeMap,
+      /** Each map's own code, as it is fetched (a test puts one that fails in its place). */
+      code: mapCode,
       /** The space a point is in on this map, as the action button has it (a room, a walk-in's room, the lane, out). */
       space: spaceHere,
     })

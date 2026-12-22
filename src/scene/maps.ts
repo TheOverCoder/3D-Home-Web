@@ -1,6 +1,6 @@
 import { SPAWN } from '../data/layout'
 import { ARRIVE, FARM_START, type Spot } from '../data/maps'
-import { farm, useFarm, type Place } from '../farm/state'
+import { farm, toast, useFarm, type Place } from '../farm/state'
 import { stopDecorating } from '../home/decorate'
 import { dropPosition } from '../lib/interaction'
 import { look, stopTurn } from '../lib/look'
@@ -65,6 +65,26 @@ export function mapArrived(map: Place) {
   done()
 }
 
+/** The code of the maps that come in a file of their own (Maps.tsx draws them); once it is here, asking again costs
+ *  nothing. A change to one waits for it before anything moves: a phone that lost its connection, or a page left open while the
+ *  game was replaced by a newer one, would otherwise be left behind the curtain with no map at all. */
+export const mapCode: Partial<Record<Place, () => Promise<unknown>>> = {
+  track: () => import('../drive/Track'),
+  wilds: () => import('../wilds/Wilds'),
+}
+/** What you are told when it does not come: you stay where you are. */
+export const NOT_LOADED = 'This place did not load. Check the connection, then reopen the game.'
+async function codeOf(map: Place): Promise<boolean> {
+  try {
+    await mapCode[map]?.()
+    return true
+  } catch (e) {
+    console.warn(`[maps] the code of "${map}" did not load`, e)
+    toast(NOT_LOADED)
+    return false
+  }
+}
+
 let changing: Promise<void> | null = null
 
 /** A change of map is under way (the curtain down or on its way). */
@@ -114,7 +134,7 @@ async function show(to: Place, at: Spot) {
 
 /**
  * Changes the map behind the curtain: the curtain falls, `between` runs (a drive: the move in the save, and the drive's
- * film; false: no change after all), the map `to` comes into the scene with you standing at `at`, and the curtain
+ * film; false: no change after all; the map's code is here first, or nothing changes: `mapCode`), the map `to` comes into the scene with you standing at `at`, and the curtain
  * rises. Resolves when it is over. One at a time: a change asked for during another waits for it. `to` may be asked
  * once the curtain is down (a save loaded: the map it is on then; the map you are on already, nothing changes).
  */
@@ -126,6 +146,7 @@ export function changeMap(to: Place | (() => Place), at: Spot | ((to: Place) => 
     useHome.setState({ curtain: true })
     await wait(CURTAIN_MS)
     try {
+      if (typeof to === 'string' && !(await codeOf(to))) return
       if (between && !(await between())) return
       const map = typeof to === 'function' ? to() : to
       if (map === useHome.getState().map && typeof to === 'function') return

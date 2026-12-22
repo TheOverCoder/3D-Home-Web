@@ -8,7 +8,23 @@ import { dailyOffers, offersPerDay } from '../contractor'
 import { rollLook } from '../../models/look'
 import { personLook } from '../../data/people'
 import { BROWSE_SPOTS, CAFE_SEATS, checkoutsOpen, CLERK_POST, LOT, MANAGER_SPOT, SCREEN, TILL } from '../../data/market'
-import { clerkRound, hallStands, laneEnd, managerLeaves, payPlace, scriptSeconds, secondsLeft, shopperIn, shopperOut, shopperPay, shopperSit, stepScript, walker, type Pose } from '../script'
+import {
+  clerkRound,
+  endUnseen,
+  hallStands,
+  laneEnd,
+  managerLeaves,
+  payPlace,
+  scriptSeconds,
+  secondsLeft,
+  shopperIn,
+  shopperOut,
+  shopperPay,
+  shopperSit,
+  stepScript,
+  walker,
+  type Pose,
+} from '../script'
 import { randomItem } from '../storage'
 import { needsMet } from '../tools'
 import { bump, farm, isSellable, levelOpen, putBack, random, save, toast, type At, type Person, type Place, type Walking } from './core'
@@ -505,7 +521,7 @@ function visitSpots(): number[] | null {
 /** A visit: the group walks in from the lane ends (each rolled on the farm's dice), each to their browse spot. */
 function visit(spots: number[]) {
   for (const spot of spots) {
-    const side: 0 | 1 = random() < 0.5 ? 0 : 1
+    const side = endUnseen(random() < 0.5 ? 0 : 1)
     const end = laneEnd(side)
     shoppers.push({
       ...walker(end.x, end.z, side ? -Math.PI / 2 : Math.PI / 2, shopperIn(spot)),
@@ -547,14 +563,14 @@ function moveShoppers(dt: number) {
       // the checkout with the fewest paying there (the second only once it is open)
       const paying = (till: number) => shoppers.filter((o) => o.phase === 'pay' && o.till === till).length
       const till = checkoutsOpen(farm.ladders.group) > 1 && paying(1) < paying(0) ? 1 : 0
-      Object.assign(s, { phase: bought ? 'pay' : 'out', till, steps: bought ? shopperPay(s.spot, paying(till), till) : shopperOut(s.spot, false, s.side), ...setOff })
+      Object.assign(s, { phase: bought ? 'pay' : 'out', till, steps: bought ? shopperPay(s.spot, paying(till), till) : shopperOut(s.spot, false, endUnseen(s.side)), ...setOff })
     } else if (s.phase === 'pay') {
       // one in SHOP.cafe.every who paid sits a while in the café, at a seat nobody has (by their own number, not the
       // farm's dice: life only, the till already has their coins)
       const seat = Math.abs(s.id) % SHOP.cafe.every === 0 ? CAFE_SEATS.findIndex((_, k) => !shoppers.some((o) => o.seat === k)) : -1
       if (seat >= 0) Object.assign(s, { phase: 'sit', seat, steps: shopperSit(seat, s.till), ...setOff })
-      else Object.assign(s, { phase: 'out', steps: shopperOut(s.spot, true, s.side, s.till), ...setOff })
-    } else if (s.phase === 'sit') Object.assign(s, { phase: 'out', steps: shopperOut(s.spot, true, s.side, s.till, s.seat), seat: null, ...setOff })
+      else Object.assign(s, { phase: 'out', steps: shopperOut(s.spot, true, endUnseen(s.side), s.till), ...setOff })
+    } else if (s.phase === 'sit') Object.assign(s, { phase: 'out', steps: shopperOut(s.spot, true, endUnseen(s.side), s.till, s.seat), seat: null, ...setOff })
     else shoppers.splice(shoppers.indexOf(s), 1)
   }
   if (leaving && stepScript(leaving, dt, VISITOR.speed)) leaving = null

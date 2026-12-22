@@ -4,7 +4,7 @@ import { ARRIVE } from '../data/maps'
 import { farm, useFarm } from '../farm/state'
 import { playerState } from '../lib/playerState'
 import { useHome } from '../store'
-import { CURTAIN_MS, START, changeMap, changingMap, expecting, mapArrived } from './maps'
+import { CURTAIN_MS, NOT_LOADED, START, changeMap, changingMap, expecting, mapArrived, mapCode } from './maps'
 import { setDriveFilm, travel } from './travel'
 
 // The scene follows the save (src/scene/maps.ts), behind its curtain; a drive (travel.ts) moves the save itself. The scene
@@ -55,6 +55,24 @@ describe('a change of map', () => {
     expect(playerState.hold).toBeNull()
     expect(playerState.moveTo).toMatchObject({ x: ARRIVE.home.x, z: ARRIVE.home.z })
     expect(changingMap()).toBe(false)
+  })
+
+  it('to a map whose code does not come: nothing moves, the curtain rises where you were, and you are told', async () => {
+    const { wilds } = mapCode
+    mapCode.wilds = () => Promise.reject(new TypeError('Failed to fetch dynamically imported module'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const between = vi.fn(async () => true)
+      const done = changeMap('wilds', START.wilds, between)
+      await fall()
+      await done
+      expect(between).not.toHaveBeenCalled()
+      expect(useHome.getState()).toMatchObject({ map: 'farm', mapReady: true, curtain: false, toast: { text: NOT_LOADED } })
+      expect([farm.place, changingMap()]).toEqual(['farm', false])
+    } finally {
+      mapCode.wilds = wilds
+      vi.restoreAllMocks()
+    }
   })
 })
 

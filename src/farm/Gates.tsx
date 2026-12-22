@@ -10,7 +10,7 @@ import { useHome } from '../store'
 import { enterWilds } from '../wilds/enter'
 import { OldGate } from '../wilds/Gate'
 import { WORLDS, WORLD_IDS, type WorldId } from '../wilds/worlds'
-import { useFarm, wildsOpen, wildsStatus } from './state'
+import { farm, useFarm, wildsOpen, wildsStatus } from './state'
 import { SHOWS, showsNow } from './strollReach'
 
 // The old gates past the street's south end (src/data/gates.ts): a round of worn paving, and three weathered arches,
@@ -52,7 +52,8 @@ function waiting(world: WorldId) {
   const s = wildsStatus()
   if (world === 'nature') return s.ripe ? { item: 'gates', count: s.ripe, name: 'Ripe in the wild country' } : null
   if (world === 'village') return s.canGive ? { item: 'gates', count: s.canGive, name: 'The village asks for what you have' } : null
-  return null
+  // (once you have met them: no mark stands there for a player who never went)
+  return farm.wilds.desert.last && s.wait <= 0 && !s.run ? { item: 'gates', count: 1, name: 'The caravan has a new challenge' } : null
 }
 
 function Way({ world }: { world: WorldId }) {

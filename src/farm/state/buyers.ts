@@ -5,6 +5,7 @@ import { dampAngle } from '../../lib/damp'
 import { GATE_SPOT, LANE_ENDS, NAMES, produceById, queueSpot, SELLABLE, VISITOR, WALK_Z, type ItemId, type ProduceId } from '../data'
 import { offerFactor, priceOf } from '../prices'
 import { drawWanted } from '../economy'
+import { endUnseen } from '../script'
 import { rollLook } from '../../models/look'
 import { bringsSurprise } from '../storage'
 import { FRUIT, FRUIT_KINDS } from '../decor'
@@ -119,7 +120,7 @@ export function standInLine(v: Visitor) {
 /** A new buyer walks up the lane (`queued`: is already standing in line). A stranger, or now and then a neighbour met
  *  in their hours (`who`: that neighbour), who asks for a good they like at a fair or a generous price. */
 export function spawnVisitor(opts: Partial<Pick<Visitor, 'want' | 'qty' | 'offer' | 'gift' | 'who'>> & { from?: -1 | 1; queued?: boolean } = {}) {
-  const from = opts.from ?? (Math.random() < 0.5 ? -1 : 1)
+  const from = opts.from ?? (endUnseen(Math.random() < 0.5 ? 0 : 1) ? 1 : -1)
   const who = opts.who ?? (opts.want ? null : neighbourComes())
   const request = opts.want ? { want: opts.want, qty: opts.qty ?? 2 } : who ? neighbourAsk(who, knownGoods(), farm.inv, Math.random) : chooseRequest()
   const offer = opts.offer ?? (who ? Math.max(1, Math.round(priceOf(request.want) * request.qty * kindFactor(Math.random()))) : priceFor(request.want, request.qty))
@@ -136,7 +137,7 @@ function leave(v: Visitor, mood: Visitor['mood']) {
   v.moodAt = farm.clock
   v.departAt = farm.clock + 1.1 // a moment to react before setting off
   // home along the far side of the lane, past the line, whichever way is nearer the end they came from
-  const exit = v.x > GATE_SPOT.x + 2 || Math.random() < 0.5 ? 1 : -1
+  const exit = endUnseen(v.x > GATE_SPOT.x + 2 || Math.random() < 0.5 ? 1 : 0) ? 1 : -1
   v.path = [
     { x: v.x, z: v.z },
     { x: v.x + exit * 0.4, z: WALK_Z + 0.25 },

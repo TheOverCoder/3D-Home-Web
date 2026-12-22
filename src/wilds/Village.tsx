@@ -165,7 +165,8 @@ function Door({ at }: { at: CottageSpot }) {
     enabled: () => now().open,
     label: () => (now().ask ? `Go in: ${name} is asking for something` : `Visit ${name}`),
     icon: () => ({ verb: 'door', word: 'Go in', art: now().ask ? 'waving-hand' : 'house' }),
-    ready: () => (now().open && now().ask ? { item: 'call', count: 1, name: `${name} is asking for something` } : null),
+    // (not from inside a room: its people are before you, the doors nowhere to walk to)
+    ready: () => (wilds.inside === null && now().open && now().ask ? { item: 'call', count: 1, name: `${name} is asking for something` } : null),
     tag: () => {
       if (now().open || !next()) return null
       const price = ladderNextPrice('village')
@@ -216,21 +217,24 @@ function Room() {
       <group position={[ROOM.x, 0, ROOM.z]}>
         <primitive object={room.group} />
       </group>
-      <RigidBody type="fixed" colliders={false} position={[ROOM.x, 0, ROOM.z]}>
-        {[-1, 1].map((s) => (
-          <CuboidCollider key={`x${s}`} args={[0.2, 1.6, mid.z + 0.4]} position={[s * (mid.x + 0.2), 1.6, 0]} />
-        ))}
-        {[-1, 1].map((s) => (
-          <CuboidCollider key={`z${s}`} args={[mid.x + 0.4, 1.6, 0.2]} position={[0, 1.6, s * (mid.z + 0.2)]} />
-        ))}
-        <CuboidCollider args={[ROOM.table.hx, 0.4, ROOM.table.hz]} position={[0, 0.4, ROOM.table.z - ROOM.z]} />
-        <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, ROOM.chair.z - ROOM.z]} />
-        {/* the chair at the side, the hearth, the cupboard and the chest (src/models/cottageRoom.ts) */}
-        <CuboidCollider args={[0.25, 0.5, 0.25]} position={[-1.08, 0.5, -0.42]} />
-        <CuboidCollider args={[0.45, 1.4, 0.74]} position={[2.45, 1.4, -0.2]} />
-        <CuboidCollider args={[0.66, 1, 0.26]} position={[1.3, 1, -2.18]} />
-        <CuboidCollider args={[0.28, 0.4, 0.54]} position={[-2.62, 0.4, 0.75]} />
-      </RigidBody>
+      {/* (its walls only while you are in it: out of doors the same ground is open country) */}
+      {k !== null && (
+        <RigidBody type="fixed" colliders={false} position={[ROOM.x, 0, ROOM.z]}>
+          {[-1, 1].map((s) => (
+            <CuboidCollider key={`x${s}`} args={[0.2, 1.6, mid.z + 0.4]} position={[s * (mid.x + 0.2), 1.6, 0]} />
+          ))}
+          {[-1, 1].map((s) => (
+            <CuboidCollider key={`z${s}`} args={[mid.x + 0.4, 1.6, 0.2]} position={[0, 1.6, s * (mid.z + 0.2)]} />
+          ))}
+          <CuboidCollider args={[ROOM.table.hx, 0.4, ROOM.table.hz]} position={[0, 0.4, ROOM.table.z - ROOM.z]} />
+          <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, ROOM.chair.z - ROOM.z]} />
+          {/* the chair at the side, the hearth, the cupboard and the chest (src/models/cottageRoom.ts) */}
+          <CuboidCollider args={[0.25, 0.5, 0.25]} position={[-1.08, 0.5, -0.42]} />
+          <CuboidCollider args={[0.45, 1.4, 0.74]} position={[2.45, 1.4, -0.2]} />
+          <CuboidCollider args={[0.66, 1, 0.26]} position={[1.3, 1, -2.18]} />
+          <CuboidCollider args={[0.28, 0.4, 0.54]} position={[-2.62, 0.4, 0.75]} />
+        </RigidBody>
+      )}
       {k !== null && <Villager key={k} k={k} />}
     </group>
   )

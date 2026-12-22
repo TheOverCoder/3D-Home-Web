@@ -9,6 +9,7 @@
 import { BAYS, BROWSE_SPOTS, CABIN, CLERK_POST, CAFE_SEATS, CAFE_TABLES, CONTRACTOR_SPOT, COUNTERS, CROSS_Z, INNER_DOOR, MANAGER_SPOT, MARKET_PATH, PAY_SPOTS, PAY_STEP, DESK } from '../data/market'
 import { AGENT_SEAT, ESTATE_DESK, ESTATE_PATH } from '../data/estate'
 import { dampAngle } from '../lib/damp'
+import { playerState } from '../lib/playerState'
 import { LANE_ENDS, SHOP, WALK_Z } from './data'
 
 export type Pose = 'stand' | 'browse' | 'pay' | 'wave' | 'sit'
@@ -102,6 +103,11 @@ const to = (p: Point): Step => ({ to: { x: p.x, z: p.z } })
 
 /** Where people walk past on the lane, at either end of it (0: the west, 1: the east). */
 export const laneEnd = (side: 0 | 1): Point => ({ x: LANE_ENDS[side], z: WALK_Z })
+/** You this far west or further (m) see the lane's west end, the sidewalk by the park, close and clear. */
+const WEST_SEEN = -14
+/** The end of the lane people come and go by: the one the dice gave, but never the west one while you stand near it (on
+ *  the street, in the park, by the old gates) and would see them appear or vanish: the other then, lost in the haze. */
+export const endUnseen = (rolled: 0 | 1): 0 | 1 => (playerState.position.x < WEST_SEEN ? 1 : rolled)
 /** The lane, the doorstep and just inside the front door. */
 const [LANE, OUTSIDE, INSIDE] = MARKET_PATH
 

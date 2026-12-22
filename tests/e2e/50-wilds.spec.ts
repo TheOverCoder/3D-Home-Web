@@ -235,6 +235,8 @@ test.describe('the old gates', () => {
     // from the doorway on they can be talked to, and the hint of where to knock is gone
     await page.waitForFunction(() => (window as any).__home.useHome.getState().actions.some((a: any) => a.id === 'villager'), null, { timeout: 30_000 })
     await expect(page.getByText('Knock where you see a !')).toHaveCount(0)
+    // (and nothing out of doors is on the compass)
+    await page.waitForFunction(() => !(window as any).__home.useHome.getState().compass.some((m: any) => /^cottage-\d/.test(m.id)), null, { timeout: 30_000 })
     // (up to the table: the room is small, the stick walks it)
     await page.evaluate(
       ([x, z]) => {
@@ -257,6 +259,14 @@ test.describe('the old gates', () => {
     await settled(page, 'wilds')
     const you = await page.evaluate(() => ({ ...(window as any).__home.playerState.position }))
     expect(Math.hypot(you.x - c.out.x, you.z - c.out.z)).toBeLessThan(1)
+    // out of doors the room is nowhere: where it lies, 300 m north, the country is open (its walls once stood there unseen)
+    await stand(page, ROOM.x, ROOM.z + 10, ROOM.x, ROOM.z)
+    await page.keyboard.down('w')
+    try {
+      await page.waitForFunction((z) => (window as any).__home.playerState.position.z < z, ROOM.z - 1, { timeout: 60_000, polling: 100 })
+    } finally {
+      await page.keyboard.up('w')
+    }
     await home(page)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })

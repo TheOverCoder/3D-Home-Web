@@ -233,7 +233,8 @@ export default function Track() {
   const onStep = useMemo(
     () => (v: Vehicle) => {
       const run = live.run
-      if (!run) return
+      // (the curtain falling: you are on your way out, perhaps to another farm, and the run is over)
+      if (!run || useHome.getState().curtain) return
       const p = v.body.translation()
       const q = v.body.rotation()
       const l = v.body.linvel()

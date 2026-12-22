@@ -40,7 +40,8 @@ paths:
   (`CellId`), so the rules know nothing of the scene. The village asks on the farm's dice: quiet on a ?debug page
   unless `&wilds=on` (`quietWilds`). A run's clock is the scene's (`tickRun`), still under a card.
 - The village's houses share one room (`COTTAGE`, `enterCottage`): going in is a change of place behind the curtain on
-  the same map, not a walk-in building. What stands in the square is `src/wilds/village.ts`, held by its test.
+  the same map, not a walk-in building. Its walls stand only while you are inside: the ground there is
+  open country otherwise. What stands in the square is `src/wilds/village.ts`, held by its test.
 - Walking to a mark goes in legs there (`legTo`, `src/lib/route/walker.ts`): the way is found over the ground there is.
 - `__home.wild` (the scene: `stand`, `sites`, `enter`, `leave`) and `__home.wilds` (the farm's side) for the specs:
   `50-wilds`.

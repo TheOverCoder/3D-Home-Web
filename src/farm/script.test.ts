@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { BROWSE_SPOTS, CAFE_COUNTER, CAFE_SEATS, CAFE_TABLES, CONTRACTOR_SPOT, COUNTERS, DESK, GONDOLAS, MANAGER_SPOT, MARKET_WALKIN, PAY_SPOT, PAY_SPOTS } from '../data/market'
 import type { Box } from '../data/buildings'
+import { playerState } from '../lib/playerState'
 import { LANE_ENDS, SHOP, VISITOR, WALK_Z } from './data'
 import { CABIN_DOOR } from '../models/market'
-import { contractorComes, contractorLeaves, hallStands, laneEnd, managerLeaves, payPlace, scriptSeconds, shopperIn, shopperOut, shopperPay, shopperSit, stepScript, walker, type Step } from './script'
+import {
+  contractorComes,
+  contractorLeaves,
+  endUnseen,
+  hallStands,
+  laneEnd,
+  managerLeaves,
+  payPlace,
+  scriptSeconds,
+  shopperIn,
+  shopperOut,
+  shopperPay,
+  shopperSit,
+  stepScript,
+  walker,
+  type Step,
+} from './script'
 
 // The movement scripts (src/farm/script.ts): a walker goes through its steps at its speed, the same however the
 // frames fall; and the ways made from the market's row keep a body clear of what stands in the hall.
@@ -92,6 +109,28 @@ const endOf = (x: number, z: number, steps: Step[]) => {
   stepScript(w, 1e6, speed)
   return w
 }
+
+describe('the ends of the lane', () => {
+  it('people come and go by the end the dice gave, but never by the west one while you stand near it', () => {
+    const was = { ...playerState.position }
+    try {
+      Object.assign(playerState.position, { x: 0, y: 1, z: 0 })
+      expect([endUnseen(0), endUnseen(1)]).toEqual([0, 1])
+      // the park's square, the plaza of the old gates
+      for (const at of [
+        { x: -40, z: 15 },
+        { x: -30.5, z: 44.8 },
+      ]) {
+        Object.assign(playerState.position, at)
+        expect([endUnseen(0), endUnseen(1)]).toEqual([1, 1])
+        // (the other is lost in the haze from there: 59 m)
+        expect(Math.hypot(LANE_ENDS[1] - at.x, WALK_Z - at.z)).toBeGreaterThan(59)
+      }
+    } finally {
+      Object.assign(playerState.position, was)
+    }
+  })
+})
 
 describe('the ways through the market', () => {
   it('a shopper comes in from either end of the lane to their browse spot and browses there, facing the shelves', () => {

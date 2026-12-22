@@ -12,11 +12,12 @@ import { useInteractable } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
 import { Parts, shadowPart, type PartDef } from '../lib/sculpt'
 import { clock } from '../lib/time'
+import { callMark } from '../models/callMark'
 import { camelParts, putCamel, type CamelPose } from '../models/camel'
 import { CHEST_HINGE, CHEST_LID, chestModel } from '../models/chest'
 import { datePalm, jar, nomadTent } from '../models/desert'
 import { PersonRig, personParts } from '../models/person'
-import { partGeometry, type Structure } from '../models/structures'
+import { partGeometry, structureParts, type Structure } from '../models/structures'
 import { busy, useHome } from '../store'
 import { toScene, wilds } from './here'
 import { useWildsRev } from './live'
@@ -129,8 +130,17 @@ function Camp() {
 function Leader() {
   useFarm((s) => s.rev)
   const openPanel = useHome((s) => s.openPanel)
-  const { parts, rig } = useMemo(() => ({ parts: personParts(1, 1), rig: new PersonRig({ ...personLook('caravan')!, basket: false }) }), [])
-  useEffect(() => () => parts.dispose(), [parts])
+  const { parts, rig, mark } = useMemo(
+    () => ({ parts: personParts(1, 1), rig: new PersonRig({ ...personLook('caravan')!, basket: false }), mark: structureParts(callMark() as Structure, 'caravan-mark') }),
+    [],
+  )
+  useEffect(
+    () => () => {
+      parts.dispose()
+      mark.dispose()
+    },
+    [parts, mark],
+  )
   const at = toScene(CAMP.leader.x, CAMP.leader.z)
   useFrame((state) => {
     const t = reducedMotion() ? 0 : state.clock.elapsedTime
@@ -148,6 +158,11 @@ function Leader() {
     parts.begin()
     rig.write(parts)
     parts.end()
+    // the village's "!" over them while they have something for you
+    mark.group.visible = !run() && startsIn() <= 0
+    mark.group.position.set(at.x, 2.35 + Math.sin(t * 2) * 0.05, at.z)
+    mark.group.rotation.y = Math.sin(t * 0.9) * 0.5
+    mark.group.scale.setScalar(0.8)
   })
   const run = () => farm.wilds.desert.run
   useInteractable({
@@ -167,7 +182,12 @@ function Leader() {
     ready: () => (!run() && startsIn() <= 0 ? { item: 'stray', count: 1, name: 'The caravan leader has something for you' } : null),
     run: () => openPanel(run() ? { kind: 'sketch' } : { kind: 'desert-start' }),
   })
-  return <primitive object={parts.group} />
+  return (
+    <>
+      <primitive object={parts.group} />
+      <primitive object={mark.group} />
+    </>
+  )
 }
 
 const STANDING: CamelPose = { gait: 0, stride: 0, head: 0, couched: 0 }

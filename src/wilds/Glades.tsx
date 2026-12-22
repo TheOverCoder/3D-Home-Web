@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { cropById, produceById, type CropId } from '../farm/data'
-import { bagRoom, farm, harvestWild, pickWild, sawLandmark, useFarm, wildSpotNow } from '../farm/state'
-import { wildSeconds } from '../farm/wilds'
+import { bagRoom, eventSpeed, farm, harvestWild, pickWild, sawLandmark, useFarm, wildSpotNow } from '../farm/state'
+import { noRoomWords, wildSeconds } from '../farm/wilds'
 import { useInteractable } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
 import { Parts, type PartDef } from '../lib/sculpt'
@@ -62,6 +62,8 @@ export function Glades() {
       }
       soil.end()
     }
+    // (the seconds left are told as the clock will count them: fewer on a harvest festival's day)
+    const speed = eventSpeed('crops')
     plants.begin()
     glades.slice(0, 6).forEach((g) => {
       const now = wildSpotNow(g.id)
@@ -70,7 +72,7 @@ export function Glades() {
       SOIL_PLACES.slice(0, now.n).forEach(([lx, ly, lz], place) =>
         (BIG.has(crop) ? ONE : TRIO).forEach((p, k) => {
           plants.at(g.x + lx + p.x - wilds.origin.x, ly, g.z + lz + p.z - wilds.origin.z, 0)
-          GROWERS[crop](plants, 0, 0, 0, now.stage === 'ripe' ? 1 : 1 - now.seconds / wildSeconds(crop), hash(place * 7 + 1, k + 1))
+          GROWERS[crop](plants, 0, 0, 0, now.stage === 'ripe' ? 1 : 1 - (now.seconds * speed) / wildSeconds(crop), hash(place * 7 + 1, k + 1))
         }),
       )
     })
@@ -102,7 +104,7 @@ function Glade({ at }: { at: Site }) {
     label: () => {
       const n = now()
       if (n.stage === 'empty') return 'Plant here'
-      if (full()) return 'Your bag is full. This stays right here.'
+      if (full()) return noRoomWords(bagRoom())
       const good = produceById(n.crop!)!
       return n.stage === 'ripe' ? `Gather ${n.n * cropById(n.crop!).yield} ${good.plural} into your bag` : `${good.plural} growing`
     },
@@ -233,7 +235,7 @@ function Pick({ at }: { at: Forage }) {
     id: `forage-${at.id}`,
     position: [x, 0.3, z],
     radius: 1.5,
-    label: () => (full() ? 'Your bag is full. This stays right here.' : `Pick ${at.n} ${at.n === 1 ? good.name : good.plural}`),
+    label: () => (full() ? noRoomWords(bagRoom()) : `Pick ${at.n} ${at.n === 1 ? good.name : good.plural}`),
     icon: () => (full() ? { verb: 'wait', item: at.good } : { verb: 'pick', word: 'Pick', item: at.good, count: at.n }),
     run: () => void pickWild(at.id),
   })
