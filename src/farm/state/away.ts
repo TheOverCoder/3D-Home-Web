@@ -1,5 +1,6 @@
 import { MACHINE_IDS, PRODUCER_IDS, PRODUCERS, STORE_IDS, storeOf, type MachineId, type ProduceId, type ProducerId, type StoreId } from '../data'
 import { dayOf, phaseOf } from '../day'
+import type { Ask } from '../wilds'
 import { bump, calendarTime, eventSpeed, eventTime, farm, save, setCalendarStep, setStepAt } from './core'
 import { room } from './stores'
 import { bedStage, bedYield } from './beds'
@@ -32,13 +33,13 @@ interface Snapshot {
   trip: boolean
   till: { coins: number; goods: number }
   day: number
-  wilds: { ripe: number; asks: number; challenge: boolean }
+  wilds: { ripe: number; asks: Ask[]; challenge: boolean }
 }
 
-/** What waits behind the old gates: the glades ripe, the houses asking, whether the caravan has a challenge. */
+/** What waits behind the old gates: the glades ripe, what the houses ask for, whether the caravan has a challenge. */
 function wildsWait() {
   const w = wildsStatus()
-  return { ripe: w.ripe, asks: w.asks, challenge: wildsOpen() && w.wait <= 0 && !w.run }
+  return { ripe: w.ripe, asks: farm.wilds.houses.flatMap((h) => h.ask ?? []), challenge: wildsOpen() && w.wait <= 0 && !w.run }
 }
 
 const snapshot = (): Snapshot => ({
@@ -108,7 +109,8 @@ function awayReport(before: Snapshot, seconds: number, counted: number, rained =
     rained,
     wilds: {
       ripe: Math.max(0, after.wilds.ripe - before.wilds.ripe),
-      asks: Math.max(0, after.wilds.asks - before.wilds.asks),
+      // (a request goes by itself and another comes in its place: the new ones, not how many more there are)
+      asks: after.wilds.asks.filter((a) => !before.wilds.asks.includes(a)).length,
       challenge: after.wilds.challenge && !before.wilds.challenge,
     },
   }

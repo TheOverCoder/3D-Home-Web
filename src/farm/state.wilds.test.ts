@@ -362,6 +362,20 @@ describe('time away', () => {
     expect(cameBack(3 * 60)!.wilds).toEqual({ ripe: 0, asks: 0, challenge: false })
   })
 
+  it('tells of a request that came in the place of one that went, not of one that still stands', () => {
+    quietWilds(false)
+    farm.wilds.done.helped = 1
+    setRandom(() => 0.1)
+    grow(1)
+    const first = houseNow(0).ask
+    expect(first).not.toBeNull()
+    expect(cameBack(600)!.wilds.asks).toBe(0)
+    // (it stands two hours, the house is quiet for about an hour, and it asks again)
+    expect(cameBack(3 * 3600)!.wilds.asks).toBe(1)
+    expect(houseNow(0).ask).not.toBeNull()
+    expect(houseNow(0).ask).not.toBe(first)
+  })
+
   it('a farm from before the wilds has nothing there yet, and plays on', () => {
     const old = savedNow()
     delete old.wilds

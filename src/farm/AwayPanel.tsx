@@ -186,7 +186,7 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
     )
   if (kind === 'wilds-ripe')
     return (
-      <div className="farm-basket-item" title={`${r.wilds.ripe} wild glades are ripe`}>
+      <div className="farm-basket-item" title={r.wilds.ripe === 1 ? 'A wild glade is ripe' : `${r.wilds.ripe} wild glades are ripe`}>
         <ArtPic id="four-leaf-clover" count={r.wilds.ripe} />
         <span>Wild glades</span>
       </div>
