@@ -3,6 +3,21 @@
 Written on 22.12.2026 by a planning agent; **not approved yet and nothing of it is built** (the five questions at the
 end wait for the user). Plan only: no file changed, nothing installed, nothing run. **Verified** means I read it in the code or on the npm registry / Context7. **Estimate** means my judgement. Every hour figure is an estimate.
 
+## The user's decisions so far (22.12)
+
+- **One engine for all three gates.** The streaming engine and the region generator are built once and serve every
+  gate: a gate is only a row (its region, its level, the cell it lets you out at). No gate gets code of its own.
+- **A new package is allowed** for any of the three parts (the streaming engine, the region generator, the challenge)
+  **where it is really safe and really saves work**: it passes the vetting of `update-v1/REUSE.md` (licence, no
+  install scripts, size, how alive it is, exact version in `.npmrc`, its row on `src/deps.allowed.json`) and what it
+  saves is days, not hours. This replaces the agent's "no new package" below, which stays as its own finding: nothing
+  it looked at met that bar yet.
+- **Where the gates stand does not matter to the user:** the street's south end, as planned, unless the build finds a
+  better spot.
+- **The challenge is not chosen.** The agent's research looked for packages for the engine only; for the challenge it
+  put three ideas together from what the game already has and looked for nothing outside. A second research round,
+  on the challenge alone, is owed before one is built (stage 6).
+
 ## 1. The player's side
 
 - **Where.** A round stone plaza, "The old gates", at the south end of the street on the farm map (about x −36…−24, z 40…52): one new row of `LOT_ROWS` plus a data file. You walk there, or tap its compass mark. The exact spot must be held by a test like `stroll.test.ts` (off buyable land and the tractor's track).
@@ -31,6 +46,8 @@ end wait for the user). Plan only: no file changed, nothing installed, nothing r
 **Rewards (estimate, to tune with `npm run sim`).** About 10 minutes of level-30 income per challenge: coins `sized`, goods, materials, and desert-only decoration pieces as `given` rows (clay jar, potted palm, camel statue, tent canopy). The five-crate bonus is always a piece not yet owned. No XP, as with chests.
 
 ## 2. The streaming engine
+
+**One engine for every gate.** What follows is built once; the three gates differ only by their rows (section 3).
 
 **Core idea: a chunk is data, not meshes.** Every kind (house, tent, palm, camel…) is one `Parts` crowd mounted once when the map comes in. A chunk is only a list of placements. This gives:
 - pooling for free (fixed `max` per kind);
@@ -100,7 +117,7 @@ Reused: the well (`decor.ts`), bank rocks, the fire pit, the chest.
 | [wavefunctioncollapse](https://www.npmjs.com/package/wavefunctioncollapse) 2.1.0 | MIT · 34 KB · 2021 | 0 | Needs authored tiles and rules; a village is 4–9 houses round a well, about 60 lines | No |
 | [workerpool](https://www.npmjs.com/package/workerpool) 10.0.3 / [comlink](https://www.npmjs.com/package/comlink) 4.4.2 | Apache-2.0 · 619 KB / not read | 0 | No worker needed; Vite has native workers if ever | No |
 
-**Recommendation: no new package.** About 300 lines of our own (cells and stream ~150, regions and scatter ~150) on engines the game already has. A terrain repo would not save time here: the hard parts (per-model culling, far copies, haze reach, counted budgets, the map change) are already the game's, and a repo would bypass them.
+**The agent's recommendation (replaced by the user's decision above: a package is allowed where it is really safe and really saves work): no new package.** About 300 lines of our own (cells and stream ~150, regions and scatter ~150) on engines the game already has. A terrain repo would not save time here: the hard parts (per-model culling, far copies, haze reach, counted budgets, the map change) are already the game's, and a repo would bypass them.
 
 **Not verified:** advisories, tarball contents and gzip sizes (no `npm pack` allowed); comlink's latest fields; the three.js forum ("Eternal Ride" post), because `discourse.threejs.org` is blocked in this session.
 
@@ -138,8 +155,9 @@ Reused: the well (`decor.ts`), bank rocks, the fire pit, the chest.
 Your phone check (Balanced 58 fps at about 69k triangles and 286 draws) is in the same class as the wilds' target. That is an estimate, to be measured with a `?check` step for the wilds.
 
 **Questions for the user** (each default lets work start without waiting)
-1. Approve "no new package"? *Default: yes.*
-2. The plaza at the street's south end, reached on foot? *Default: yes; the car's sheet can list it later.*
-3. First challenge "The lost caravan", worth about 10 minutes of income per 5 hours? *Default: yes.*
+1. Approve "no new package"? **Answered 22.12: a package is allowed where it is really safe and really saves work.**
+2. The plaza at the street's south end, reached on foot? **Answered 22.12: the place does not matter; as planned.**
+3. First challenge "The lost caravan", worth about 10 minutes of income per 5 hours? **Open: the challenge is being
+   researched again (see the decisions above).**
 4. One shared world for all players? *Default: yes; the weekly-world option stays open.*
 5. v1 look: flat ground with dune scenery and soft shadows, with real hills and following sun shadows as a later stage? *Default: yes.*
