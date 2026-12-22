@@ -229,15 +229,19 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
       buffer?.dispose()
       buffer = new WebGLRenderTarget(ctx.drawingBufferWidth, ctx.drawingBufferHeight)
     }
+    // (the camera's pass alone: the sun's shadow map is not drawn again, as src/debug/Tune.tsx's counting does)
     const auto = gl.info.autoReset
+    const shadows = gl.shadowMap.autoUpdate
     const needs = gl.shadowMap.needsUpdate
     const was = gl.getRenderTarget()
     gl.info.autoReset = false
+    gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = false
     gl.setRenderTarget(buffer)
     for (let k = 1; k < times; k++) gl.render(s, c)
     gl.setRenderTarget(was)
     gl.info.autoReset = auto
+    gl.shadowMap.autoUpdate = shadows
     gl.shadowMap.needsUpdate = needs
   }
   const stop = [
@@ -277,9 +281,11 @@ function counter(gl: WebGLRenderer) {
   const target = new WebGLRenderTarget(4, 4)
   return (scene: Scene, camera: Camera) => {
     const auto = gl.info.autoReset
+    const shadows = gl.shadowMap.autoUpdate
     const needs = gl.shadowMap.needsUpdate
     const was = gl.getRenderTarget()
     gl.info.autoReset = false
+    gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = false
     gl.setRenderTarget(target)
     gl.info.reset()
@@ -287,6 +293,7 @@ function counter(gl: WebGLRenderer) {
     const found = { draws: gl.info.render.calls, triangles: gl.info.render.triangles }
     gl.setRenderTarget(was)
     gl.info.autoReset = auto
+    gl.shadowMap.autoUpdate = shadows
     gl.shadowMap.needsUpdate = needs
     return found
   }
