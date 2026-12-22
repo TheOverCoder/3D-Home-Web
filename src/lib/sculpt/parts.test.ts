@@ -1,7 +1,7 @@
-import { BoxGeometry, Color, DirectionalLight, Frustum, Group, InstancedMesh, Matrix4, PerspectiveCamera, Quaternion, Raycaster, SphereGeometry, Vector3 } from 'three'
+import { BoxGeometry, Color, DirectionalLight, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, SphereGeometry, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { Parts, liveParts, type ModelTest } from './parts'
-import { copiesMade, lodReady } from './lod'
+import { copiesMade, hazeEnd, lodReady } from './lod'
 import { sunCopies } from './sun'
 
 // A crowd draws only the models the view can see (the drawing pass, src/lib/visibility): each model — everything put
@@ -229,6 +229,41 @@ describe('a crowd drawn model by model', () => {
       parts.cull(null, null)
     }
     expect(held()).toEqual(before)
+  })
+
+  it('what the haze hides is not drawn while the ground is behind it; against the sky, near, or untouched by the fog it is', async () => {
+    await lodReady()
+    const row = (fog = true) => {
+      const parts = new Parts({ ball: { geometry: new SphereGeometry(0.4, 64, 32), max: 8, material: new MeshBasicMaterial({ fog }) } }, 'hazed')
+      parts.begin()
+      // near; far and low; far and taller than the eye
+      for (const [x, y] of [
+        [10, 0.5],
+        [80, 0.5],
+        [80, 3],
+      ]) {
+        parts.at(x, 0, 0)
+        parts.put('ball', 0, y, 0)
+      }
+      parts.end()
+      return parts
+    }
+    const drawn = (p: Parts<'ball'>) => p.drawnInstances
+    const parts = row()
+    const clear = row(false)
+    await copiesMade()
+    const eye = { x: 0, y: 1.6, z: 0, pixels: 600 }
+    parts.cull(null, { ...eye, haze: hazeEnd(0.04) })
+    expect([drawn(parts), parts.culledModels]).toEqual([2, 1])
+    // no haze, or the player's off: everything
+    parts.cull(null, eye)
+    expect(drawn(parts)).toBe(3)
+    parts.cull(null, { ...eye, haze: hazeEnd(0) })
+    expect(drawn(parts)).toBe(3)
+    clear.cull(null, { ...eye, haze: hazeEnd(0.04) })
+    expect(drawn(clear)).toBe(3)
+    // past it, less than a step of the screen's 255 is left of a thing
+    expect(Math.exp(-((0.04 * hazeEnd(0.04)) ** 2))).toBeCloseTo(1 / 255, 6)
   })
 
   it('a model sized along each of its axes (a reaction’s stretch): its parts scaled so, its box grown by its largest; one size, as before', () => {

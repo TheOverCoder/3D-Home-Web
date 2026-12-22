@@ -33,6 +33,8 @@ const FAR: View[] = [
   ['yard, where the house stood', 0, 12.5, 0, 0.02],
   ['the decorated garden, from its path', 0, 2.6, 0, -0.1],
   ['lane, the market, its shoppers', 10, 13.4, Math.PI, 0.02],
+  // (from the park's far corner most of the farm is past where the haze lets anything show: not drawn at all)
+  ['the meadow, back at the farm', -56, 36, Math.atan2(-46, 36), -0.03],
 ]
 /** The house's views for the furniture's far copies: in the living room, and from the garden back at the house. */
 const HOUSE_FAR: View[] = [

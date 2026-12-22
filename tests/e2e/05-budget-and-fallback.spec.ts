@@ -89,8 +89,6 @@ const LIGHTS =
 
 const BACK =
   "the fullest farm seen whole from outside it (the street's end of the lane; the park's meadow, 30 to 80 m off): the farm's own crowds and buildings, most of which the haze hides at that distance, are drawn in full (about 240k of it; the street's and the park's own share there is 6k to 45k, each kind only as far as the haze shows it: src/farm/strollReach.ts)"
-const HAZE =
-  "the haze's reach for every crowd of the farm, as the park's own has: what the fog hides is not put (the crowds' kit knows each model's distance already, src/lib/sculpt/parts.ts `cull`): P3-budget"
 
 /** The views over the budget today (with the drawing pass, the hedge and the woods in pieces), and the most each may draw
  *  until it is paid: the most it measured, and 5 % more. Paid once it measures 5 % under the budget. */
@@ -127,11 +125,12 @@ const DEBTS: Debt[] = [
   // from outside it, as no view could before — the map ended at the hedge. Measured over three walks: back along the
   // lane 270.7k–273.0k at 640×360 and 302.7k–310.2k sideways (upright 200.2k–204.3k: under the budget); from the meadow
   // 280.5k–283.7k, 291.3k–294.5k upright and 310.5k–314.2k sideways. The most, and 3 % more for what wanders.)
-  { view: 'the street, back along the lane', size: '640×360', pass: 'camera', triangles: 281_200, why: BACK, pays: [HAZE, LIGHTER] },
-  { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 319_500, why: BACK, pays: [HAZE, LIGHTER] },
-  { view: 'the meadow, back at the farm', size: '640×360', pass: 'camera', triangles: 292_200, why: BACK, pays: [HAZE] },
-  { view: 'the meadow, back at the farm', size: '487×1055', pass: 'camera', triangles: 303_300, why: BACK, pays: [HAZE] },
-  { view: 'the meadow, back at the farm', size: '1055×487', pass: 'camera', triangles: 323_600, why: BACK, pays: [HAZE] },
+  { view: 'the street, back along the lane', size: '640×360', pass: 'camera', triangles: 281_200, why: BACK, pays: [LIGHTER] },
+  { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 319_500, why: BACK, pays: [LIGHTER] },
+  // (22.12, what the haze hides is no longer drawn, src/lib/sculpt/parts.ts `cull`: from the meadow 281k → 237.9k at
+  // 640×360 and 300k–305k → 231.8k upright, both under the budget and off this list; sideways 309k–317k → 261.8k, its
+  // ceiling lowered to that and 3.5 % more. What is left is near, or stands against the sky.)
+  { view: 'the meadow, back at the farm', size: '1055×487', pass: 'camera', triangles: 271_000, why: BACK, pays: [LIGHTER, FINER] },
 ]
 
 /** `BUDGET_MEASURE=1`: the table without the checks, to measure the debts again (after a change that pays one). */

@@ -109,6 +109,10 @@ paths:
   little idle time). Not the pass's: the
   same with it on or off, so `16-view` still compares equal; `27-far-copies` bounds what they change on screen
   (`__home.view.lod` switches them). A new crowd part needs nothing.
+- What the haze hides is not drawn: a crowd's model past `hazeEnd` of the fog there is (`lod.ts`: less than one of the
+  screen's 255 steps is left of it; 59 m in the player's haze), if its top is under the eye, so that hazed ground is
+  behind it (against the sky a shape still shows). It goes with the far copies: the same with the pass on or off, their
+  switch, their spec (`27`). A crowd with a part the fog does not touch (`fog: false`) is always drawn.
 - Shadow copies: what casts is drawn into the sun's map by a mesh no camera draws (`src/lib/sculpt/sun.ts`), from a
   copy of its shape measured within half a texel of the sun's sharpest map (`sunLodsOf`, `sunEnough`: well inside the
   shadow's bias), chosen by the sun alone, so the map kept between frames holds. A crowd part that casts needs nothing;

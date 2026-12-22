@@ -276,7 +276,14 @@ export interface FarEye {
   y: number
   z: number
   pixels: number
+  /** how far (m) the haze lets anything show: past it less than a step of the screen's own colours is left (`hazeEnd`);
+   *  left out: there is no haze */
+  haze?: number
 }
+
+/** How far (m) a thing shows through a fog of this density (FogExp2: e^−(density·d)² of its colour is left): past it
+ *  less than one of the screen's 255 steps. */
+export const hazeEnd = (density: number) => (density > 1e-9 ? Math.sqrt(Math.log(255)) / density : Infinity)
 
 /** The eye of the render being drawn now, for the lighter copies of a model loaded from a file (src/lib/sculpt/sun.ts,
  *  `farFromCopies`): the crowds' eye (src/lib/visibility/pass.ts), set as the game's camera begins a render with the

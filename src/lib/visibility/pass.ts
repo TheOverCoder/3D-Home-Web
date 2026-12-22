@@ -45,6 +45,7 @@ import {
   WebGLCoordinateSystem,
   type Camera,
   type DirectionalLight,
+  type FogExp2,
   type InstancedMesh,
   type Object3D,
   type PerspectiveCamera,
@@ -53,7 +54,7 @@ import {
 } from 'three'
 import { HOUSE } from '../../data/layout'
 import { profile } from '../profile'
-import { farEye } from '../sculpt/lod'
+import { farEye, hazeEnd } from '../sculpt/lod'
 import { liveParts, type LodView, type Parts } from '../sculpt/parts'
 import { sunCopies } from '../sculpt/sun'
 import { CELLS, MOST_PORTALS, OUTER_PORTALS, OUTSIDE, Portals, portalBox, type Cell } from './portals'
@@ -528,6 +529,7 @@ function beforeRender(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     lodView.y = e[13]
     lodView.z = e[14]
     lodView.pixels = (height * cam.zoom) / (2 * Math.tan((cam.fov * Math.PI) / 360))
+    lodView.haze = hazeEnd((scene.fog as FogExp2 | null)?.density ?? 0)
   }
   // the same eye for the lighter copies of a model loaded from a file (src/lib/sculpt/sun.ts, `farFromCopies`)
   farEye.view = lodOn ? lodView : null

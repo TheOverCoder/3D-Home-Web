@@ -57,6 +57,8 @@ export interface LodView {
   y: number
   z: number
   pixels: number
+  /** how far the haze lets anything show (lod.ts, `hazeEnd`); left out: there is none */
+  haze?: number
   planes?: readonly Plane[] | null
 }
 
@@ -164,6 +166,8 @@ export class Parts<K extends string = string> {
    *  sun (lod.ts: `sunLodsOf`); each instance in the coarsest that keeps its shadow to the texel at its size. */
   private sun = {} as Partial<Record<K, Levels>>
   private sunWant = {} as Record<K, Uint8Array>
+  /** the fog reaches every part of it */
+  private fogged = true
   /** the switch for the sun's copies, as the casters hold them now */
   private sunOn = true
 
@@ -176,6 +180,7 @@ export class Parts<K extends string = string> {
       if (second) this.color2[k] = second.color2
       const mesh = new InstancedMesh(second ? second.geometry : d.geometry, isMaterial(d.material) ? d.material : sculptMaterial(d.material), d.max)
       mesh.name = `${name}-${k}`
+      if ((mesh.material as Material & { fog?: boolean }).fog === false) this.fogged = false
       // white instance colours from the start: the shader is built once with them, and the tint mask decides
       // where an instance's own colour shows
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(d.max * 3).fill(1), 3)
@@ -484,12 +489,14 @@ export class Parts<K extends string = string> {
    * `view`: the render's eye. A part is then drawn with its lighter copy (src/lib/sculpt/lod.ts) where its model is far
    * enough for the copy's difference to be under half a pixel, if the copy is worth its draw across the instances in
    * view — whether or not the drawing pass leaves anything out (the copies are not the pass's: the picture with the
-   * pass and without it is the same).
+   * pass and without it is the same). And a model the haze hides (`view.haze`) is not drawn at all, if its top is under
+   * the eye: what lies behind it is then the ground, further off and as hazed. (Against the sky, which is not the haze's
+   * colour, a thing shows its shape however far: that is drawn. So is a crowd with a part the fog does not touch.)
    */
   cull(test: ModelTest | null, view: LodView | null = null) {
     if (this.sunOn !== sunCopies.on) this.handSun()
     const models = this.models
-    const far = this.hasLods ? view : null
+    const far = this.hasLods || (this.fogged && view?.haze !== undefined && view.haze < Infinity) ? view : null
     if ((test === null && far === null) || models === 0) {
       if (this.compacted) this.restore()
       this.culledModels = 0
@@ -534,9 +541,7 @@ export class Parts<K extends string = string> {
         z0 = wz - ez
         z1 = wz + ez
       }
-      const seen = test === null || test(x0, y0, z0, x1, y1, z1)
-      this.shown[j] = seen ? 1 : 0
-      if (!seen) hidden++
+      let seen = test === null || test(x0, y0, z0, x1, y1, z1)
       if (far) {
         // how far the eye is from the box (its nearest point; inside it: no distance, the part whole), and whether the
         // box is in the frustum (only those count when a copy's worth is judged: not the pass's, the same with it or not)
@@ -544,8 +549,12 @@ export class Parts<K extends string = string> {
         const dy = Math.max(y0 - far.y, 0, far.y - y1)
         const dz = Math.max(z0 - far.z, 0, far.z - z1)
         this.dist[j] = Math.sqrt(dx * dx + dy * dy + dz * dz)
-        this.inView[j] = !far.planes || boxInFrustum(far.planes, x0, y0, z0, x1, y1, z1) ? 1 : 0
+        const hazed = this.fogged && y1 < far.y && this.dist[j] > (far.haze ?? Infinity)
+        if (hazed) seen = false
+        this.inView[j] = !hazed && (!far.planes || boxInFrustum(far.planes, x0, y0, z0, x1, y1, z1)) ? 1 : 0
       }
+      this.shown[j] = seen ? 1 : 0
+      if (!seen) hidden++
     }
     this.culledModels = hidden
     // the copy each instance is drawn with this render (0: whole): the coarsest under half a pixel, if worth its draw

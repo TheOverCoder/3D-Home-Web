@@ -276,17 +276,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ### D9. Two views from the park back over the fullest farm are over the budget
 
-- "the street, back along the lane" (272.5k at 640×360, 302.7k sideways) and "the meadow, back at the farm" (280.5k /
-  291.3k / 310.5k) are over 250,000 triangles: five rows of `DEBTS` in `tests/e2e/05-budget-and-fallback.spec.ts`
-  (and `tests/README.md`), their ceilings the most of three walks plus 3 %. About 240k of each is the farm's own
-  crowds and buildings seen whole from outside; the park's share is 6k to 45k. And "the meadows, their beds", from
-  inside the farm, looks straight into the park and grew by about 20k (115.0k / 89.5k / 136.2k, under the budget).
+- "the street, back along the lane" (277.0k at 640×360, 313.2k sideways) and, sideways only, "the meadow, back at the
+  farm" (261.8k) are over 250,000 triangles: three rows of `DEBTS` in `tests/e2e/05-budget-and-fallback.spec.ts` (and
+  `tests/README.md`). Paid on 22.12 in the meadow's two other sizes: what the haze hides is no longer drawn.
 - **To see it:** `BUDGET_MEASURE=1` on 05's walk (`-g "the walk at"`).
-- **Fix's idea:** the haze's reach for every crowd of the farm seen from 40 m and more, as the park's own has
-  (`src/farm/strollReach.ts`); `Parts.cull` already knows each model's distance (`src/lib/sculpt/parts.ts`). It must
-  sit outside the drawing pass, like the far copies, or `16-view` will differ, and `27` needs a switch for it. The
-  farm's hedge as an occluder would pay the view from inside. For a player: nothing seen changes, the frame is
-  lighter out in the park. Check: the five rows fall under 237.5k and leave the list.
+- **Fix's idea:** from the street the farm is nearer than the haze's end (59 m), so lighter copies; the farm's hedge as
+  an occluder would pay the view from inside. For a player: nothing seen changes. Check: the rows fall under 237.5k and
+  leave the list.
+- What a walk measures moves by a few thousand with the buyers' looks (hats, hair) and the cars parked, both on the dice:
+  a ceiling closer than 3 % to its measure fails now and then with nothing changed.
 
 ### D8. The farm's sun pass is half a thousand triangles under its budget
 
@@ -358,6 +356,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 22.12: a crowd's model past where the haze lets anything show (less than one of the screen's 255 steps left: 59 m) is
+  not drawn while the ground is behind it (`Parts.cull`, `hazeEnd`): from the park's meadow the fullest farm draws
+  232k triangles upright where it drew 300k to 305k, and `27` holds that the picture is the same.
 - 22.12, the night of 21.12 red: `04-physics` threw the body to x −60 as out of the farm's world, and the brook's park
   now reaches near enough for that to count as its ground, so nothing brought the body back. The test's, not the
   game's: it throws past everything there is, and the street's row of the map runs `04-physics`.
