@@ -30,7 +30,7 @@ const WEIGHT: Record<GoodsId, number> = {
   wheat: 2876,
   sugarcane: 4044,
   lemon: 1364,
-  mushroom: 960,
+  mushroom: 1064,
   egg: 2176,
   milk: 1080,
   wool: 2444,
