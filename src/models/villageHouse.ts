@@ -2,7 +2,9 @@ import { ellipsoid, merge, noise3, random, rgb, Shape, smoothstep, spin, tube, t
 import { around, box, cuboid, type Paint } from './boxes'
 import { mix, type Structure } from './structures'
 import { cluster, CROWN_MATERIAL, leaves, WOOD_MATERIAL } from './trees'
-import { block, grassBlade, houseShell, tone, type Hole } from './wildsKit'
+import { block, grassBlade, houseShell, planks, tone, type Hole } from './wildsKit'
+
+export { cottageRoom } from './cottageRoom'
 
 // The village behind the third gate, in the south's look: what grows round it (an olive, a cypress, lavender), its
 // stone cottages with tiled roofs, and what stands between them (the notice board, dry-stone walls). The inside of a
@@ -117,11 +119,6 @@ const FRAME = rgb(0xece4d2)
 
 /** The cottage outside: half its plan, its eaves and ridge, and its door: the sill's middle on the front (m). */
 export const COTTAGE = { hx: 2.7, hz: 2.2, eaves: 2.55, ridge: 3.85, door: { x: 0, z: 2.2, half: 0.5, high: 2.05 } } as const
-
-const planks = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, n: number, color: V3): Shape => {
-  const w = (x1 - x0) / n
-  return merge(...Array.from({ length: n }, (_, k) => cuboid(box(x0 + k * w, x0 + (k + 1) * w, y0, y1, z0, z1 - (k % 2) * 0.012), { color: tone(color, [1.05, 0.88, 0.98, 0.82][k % 4]) })))
-}
 
 /** A small stone cottage, 5.4 × 4.4 m, its door to +z (its sill at the middle of the front), its ridge along x: plaster
  *  over stone that shows at its foot and corners, a tiled roof, a chimney, two windows with their shutters open or

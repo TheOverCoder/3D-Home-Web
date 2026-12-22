@@ -1,4 +1,5 @@
-import { rgb, Shape, type V3 } from '../lib/sculpt'
+import { merge, rgb, Shape, type V3 } from '../lib/sculpt'
+import { box, cuboid } from './boxes'
 import { mix } from './structures'
 
 // What the models of the wilds (./desert.ts, ./gate.ts, ./wildwood.ts, ./villageHouse.ts, ./desertDecor.ts) are made
@@ -288,3 +289,9 @@ export function houseShell(o: ShellOptions): Shape {
 
 /** The dark of a window with no light behind it. */
 export const PANE = rgb(0x2b2723)
+
+/** A panel of `n` upright planks, each its own shade and every other a little back. */
+export const planks = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, n: number, color: V3): Shape => {
+  const w = (x1 - x0) / n
+  return merge(...Array.from({ length: n }, (_, k) => cuboid(box(x0 + k * w, x0 + (k + 1) * w, y0, y1, z0, z1 - (k % 2) * 0.012), { color: tone(color, [1.05, 0.88, 0.98, 0.82][k % 4]) })))
+}
