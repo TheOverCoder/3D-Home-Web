@@ -16,6 +16,9 @@ import { DriveCard, DriveResultCard } from './drive/DriveCard'
 import { GaragePanel } from './drive/GaragePanel'
 import { DealerPanel } from './car/DealerPanel'
 import { LadderCard } from './Ladder'
+import { BagCard, CottagesCard, DesertEndCard, DesertStartCard, GateCard, WildLeaveCard, WildSpotCard } from './wildscards/Cards'
+import { FavourCard } from './wildscards/FavourCard'
+import { BagWaiting, WildsHud } from './wildscards/WildsHud'
 import { ShopPanel } from './shop/ShopPanel'
 import { MachinePanel, MachineSlotCard } from './MachinePanel'
 import { SkinShop } from './SkinShop'
@@ -69,6 +72,7 @@ export function FarmUI() {
   const editing = useHome((s) => s.editing)
   const decorating = useHome((s) => s.decorating)
   const onTrack = useHome((s) => s.map === 'track' && s.mapReady)
+  const inWilds = useHome((s) => s.map === 'wilds' && s.mapReady)
   if (phase !== 'playing') return null
   return (
     // every good's picture in these panels says where it is made, and its way there (src/ui/GoodPic.tsx)
@@ -79,6 +83,10 @@ export function FarmUI() {
       {/* on the track: the run's chip (its clock, Leave) */}
       <PanelGuard name={onTrack ? 'run' : ''} layer>
         {onTrack && <RunHud />}
+      </PanelGuard>
+      {/* behind the old gates: Home, the bag, a challenge's clock; on the farm the bag while something waits in it */}
+      <PanelGuard name={inWilds ? 'wilds' : ''} layer>
+        {inWilds ? <WildsHud /> : !onTrack && outdoors && <BagWaiting />}
       </PanelGuard>
       <PanelGuard name={editing ? 'edit' : ''} close={leaveEdit}>
         <EditPanel />
@@ -113,6 +121,14 @@ export function FarmUI() {
         {panel?.kind === 'garage' && <GaragePanel />}
         {panel?.kind === 'drive' && <DriveCard what={panel.what} />}
         {panel?.kind === 'drive-result' && <DriveResultCard key={`result-${opening(panel)}`} result={panel.result} />}
+        {panel?.kind === 'gate' && <GateCard world={panel.world} />}
+        {panel?.kind === 'bag' && <BagCard />}
+        {panel?.kind === 'wild-spot' && <WildSpotCard key={panel.at} at={panel.at} />}
+        {panel?.kind === 'favour' && <FavourCard key={`favour-${opening(panel)}`} house={panel.house} />}
+        {panel?.kind === 'cottages' && <CottagesCard />}
+        {panel?.kind === 'desert-start' && <DesertStartCard />}
+        {panel?.kind === 'desert-end' && <DesertEndCard key={`desert-${opening(panel)}`} run={panel.run} found={panel.found} prizes={panel.prizes} home={panel.home} />}
+        {panel?.kind === 'wild-leave' && <WildLeaveCard />}
         {panel?.kind === 'estate' && <EstatePanel />}
         {panel?.kind === 'house-buy' && <HouseBuyPanel />}
         {panel?.kind === 'ladder' && <LadderCard id={panel.id} />}

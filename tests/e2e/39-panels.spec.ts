@@ -109,6 +109,12 @@ async function plenty(page: Page) {
     f.tick(3600)
     f.marketFill('lettuce', { quiet: true })
     f.state.market.till.coins = 40
+    // the village's first house asks for something (quiet again after: nobody more asks)
+    h.wilds.quiet(false)
+    f.tick(1)
+    h.wilds.quiet(true)
+    // glades planted: one ripe
+    f.state.wilds.spots.push({ at: '-2,-1', crop: 'corn', n: 4, t: 1e9 }, { at: '2,0', crop: 'strawberry', n: 4, t: 1000 })
     // the line full: nobody more comes while the panels are measured
     while (f.inLine().length < f.placesInLine()) f.spawnVisitor({ queued: true })
     f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
@@ -180,12 +186,23 @@ async function measurePanel(page: Page, kind: Panel['kind'], size: string): Prom
       h.season.set('summer')
       h.farm.state.season = { from: -27, told: 0 }
     }
+    // the bag with something in it: only out in the wild country (at home it goes into the stores by itself)
+    if (p.kind === 'bag') {
+      h.farm.state.place = 'wilds'
+      h.farm.state.wilds.bag = { corn: 8, mushroom: 4, blueberry: 3 }
+    }
     h.useHome.getState().openPanel(p)
   }, PANEL_KINDS[kind] as Panel)
   await page.waitForFunction(() => Array.from(document.querySelectorAll('.farm-panel')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
   await settle(page, '.farm-panel')
   const found = await readable(page, { roots: ['.farm-panel'], inside: '.farm-panel', body: '.ps-body', goods: GOODS })
   if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${kind}.png` })
+  if (kind === 'bag')
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.state.place = 'farm'
+      f.state.wilds.bag = {}
+    })
   if (kind === 'season')
     await page.evaluate(() => {
       const h = (window as any).__home

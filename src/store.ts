@@ -5,6 +5,10 @@ import type { LadderId, MachineId, ToolKind } from './farm/data'
 import type { ShopTab } from './farm/decor'
 import type { SkinStyle } from './farm/skins'
 import type { DriveResult, Place } from './farm/state'
+import type { Prize } from './farm/prize'
+import type { RunKind } from './farm/wilds'
+import type { CellId } from './wilds/places'
+import type { WorldId } from './wilds/worlds'
 
 /** Picture quality tier: high = full film look, medium = the look without the costliest passes, low = plain and fast. */
 export type Quality = 'high' | 'medium' | 'low'
@@ -78,6 +82,15 @@ export type Panel =
   | { kind: 'garage' } // the garage at the tractor's yard: the tractor you drive, made faster and stronger (src/farm/drive/GaragePanel.tsx)
   | { kind: 'drive'; what: 'race' | 'delivery' } // the card before a drive on the track: the race's medals, or the special order aboard; Leave or Start (src/farm/drive)
   | { kind: 'drive-result'; result: DriveResult } // how a drive ended: the race's time and medal, the delivery paid, or its load lost
+  // the wilds, behind the old gates (src/farm/wildscards)
+  | { kind: 'gate'; world: WorldId } // one of the old gates: what is behind it, Go in or the level it opens at
+  | { kind: 'bag' } // the bag you carry out of the wild country, and what grows there
+  | { kind: 'wild-spot'; at: CellId } // a glade to plant: which crop
+  | { kind: 'favour'; house: number } // a villager at their door (0 to 5): what they ask for, Give or I'll bring it
+  | { kind: 'cottages' } // the village's houses: the next door, and how long its people wait
+  | { kind: 'desert-start' } // the caravan's leader: the challenge they have now, or their rest
+  | { kind: 'desert-end'; run: RunKind; found: number; prizes: Prize[]; home?: true } // how a challenge ended and what it brought (paid already; home: closed, you go on to the farm)
+  | { kind: 'wild-leave' } // Home in the middle of a challenge with something found: asked once
 
 /** Every kind of panel, as one that opens on a farm with plenty of everything (tests/e2e/39-panels opens each, upright
  *  and sideways, and measures what can be read and pressed). The type holds every kind of `Panel` once: a new panel
@@ -125,6 +138,14 @@ export const PANEL_KINDS: { readonly [K in Panel['kind']]: Extract<Panel, { kind
   garage: { kind: 'garage' },
   drive: { kind: 'drive', what: 'race' },
   'drive-result': { kind: 'drive-result', result: { what: 'failed', knocks: 3, back: 6 } },
+  gate: { kind: 'gate', world: 'village' },
+  bag: { kind: 'bag' },
+  'wild-spot': { kind: 'wild-spot', at: '0,1' },
+  favour: { kind: 'favour', house: 0 },
+  cottages: { kind: 'cottages' },
+  'desert-start': { kind: 'desert-start' },
+  'desert-end': { kind: 'desert-end', run: 'train', found: 4, prizes: [{ coins: 1240 }, { item: 'plank', n: 4 }, { item: 'bread', n: 2 }, { decor: 'clay-jar' }] },
+  'wild-leave': { kind: 'wild-leave' },
 }
 
 /** The thing you look at carries a tag (src/ui/ThingTag.tsx): a gear for what can be set about it, or a price tag for

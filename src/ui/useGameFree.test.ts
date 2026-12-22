@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
+import { farm } from '../farm/state'
 import { useHome } from '../store'
 import { cardTurn, newVisit, registerCard } from './cardQueue'
 import { gameFree } from './useGameFree'
@@ -34,5 +35,14 @@ describe('nothing over the game', () => {
     expect(gameFree()).toBe(false)
     expect(turn()).toBeNull()
     expect(useHome.getState().panel).toBeNull()
+  })
+
+  it('behind the old gates: free, but in the middle of a challenge of the desert', () => {
+    useHome.setState({ phase: 'playing', map: 'wilds', mapReady: true, curtain: false, panel: null, toast: null })
+    farm.wilds.desert.run = { kind: 'train', seed: 1, found: [0], left: 90 }
+    expect(gameFree()).toBe(false)
+    expect(turn()).toBeNull()
+    farm.wilds.desert.run = null
+    expect(gameFree()).toBe(true)
   })
 })

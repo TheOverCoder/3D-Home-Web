@@ -17,9 +17,12 @@ import { cardShowing, cardTurn, mayOpen, newVisit, stepsEndedThisVisit, subscrib
 
 type Home = ReturnType<typeof useHome.getState>
 
+/** In the middle of one of the desert's challenges (src/farm/wilds.ts): what comes by itself waits, as on the track. */
+const inChallenge = (map: Home['map']) => map === 'wilds' && farm.wilds.desert.run !== null
+
 /** Something of the game's own is over it (`toast`: a word at the top counts too). */
 const over = (s: Home, toast: boolean) =>
-  s.phase !== 'playing' || !s.mapReady || s.curtain || s.map === 'track' || !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast))
+  s.phase !== 'playing' || !s.mapReady || s.curtain || s.map === 'track' || inChallenge(s.map) || !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast))
 
 /** Nothing of the game's own is over it now. */
 const nothingOver = (toast: boolean) => !over(useHome.getState(), toast) && useFilm.getState().on === null && useStory.getState().on === null
@@ -43,9 +46,10 @@ const noCard = () => cardShowing() === null
 function useNothingOver(toast: boolean) {
   const playing = useHome((s) => s.phase === 'playing' && s.mapReady && !s.curtain && s.map !== 'track')
   const busy = useHome((s) => !!(s.panel || s.editing || s.decorating || s.screen || s.settingsOpen || (toast && s.toast)))
+  const run = useFarm(() => farm.wilds.desert.run !== null) && useHome.getState().map === 'wilds'
   const film = useFilm((s) => s.on !== null)
   const story = useStory((s) => s.on !== null)
-  return playing && !busy && !film && !story
+  return playing && !busy && !run && !film && !story
 }
 
 /** Whether nothing is over the game, kept as it changes (`toast`: a word at the top counts too). */
