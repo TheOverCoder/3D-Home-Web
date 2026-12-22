@@ -81,8 +81,10 @@ function entries(): Entry[] {
   // the upgrades bought a step at a time: the first step's price and how much more each next one costs
   for (const [id, l] of Object.entries(LADDERS) as [LadderId, (typeof LADDERS)[LadderId]][]) {
     const price = l.price as unknown as number[]
-    out.push({ key: `ladders:${id}`, group: 'ladders', name: l.name, get: () => price[0], set: (v) => (price[0] = v) })
-    out.push({ key: `ladders:${id}:step`, group: 'ladders', name: `${l.name}: each step more`, get: () => price[1], set: (v) => (price[1] = v) })
+    // (the bag's two ladders are one to the player, by one name: here each says where it starts)
+    const name = Object.values(LADDERS).some((o) => o !== l && o.name === l.name) ? `${l.name}, from ${l.say(0)}` : l.name
+    out.push({ key: `ladders:${id}`, group: 'ladders', name, get: () => price[0], set: (v) => (price[0] = v) })
+    out.push({ key: `ladders:${id}:step`, group: 'ladders', name: `${name}: each step more`, get: () => price[1], set: (v) => (price[1] = v) })
   }
   // the machines bought in the edit mode's shop (the loom is every farm's: no price)
   for (const id of BOUGHT_MACHINES) out.push(field('machines', id, MACHINES[id].name, MACHINES[id] as { price: number }, 'price'))
