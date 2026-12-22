@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { test, expect, press, yawTo } from './helpers'
 import { GATE_SPOTS } from '../../src/data/gates'
-import { COTTAGES, ROOM } from '../../src/wilds/village'
+import { LADDERS, VILLAGE_LADDERS } from '../../src/farm/data'
+import { COTTAGES, ROOM, SQUARE } from '../../src/wilds/village'
 import { WORLDS, WORLD_IDS, type WorldId } from '../../src/wilds/worlds'
 
 // The old gates and what is behind them (src/wilds), played as a player does: a gate's card on the farm, through it,
@@ -219,12 +220,21 @@ test.describe('the old gates', () => {
       f.inv.egg = Math.max(5, f.inv.egg)
     })
     await through(page, 'village')
+    // the notice board by the way in sells the village's two upgrades: another house, and people who wait longer
+    const { board } = SQUARE
+    await stand(page, board.x + Math.sin(board.turn) * 1.1, board.z + Math.cos(board.turn) * 1.1, board.x, board.z)
+    await act(page, 'village-board')
+    for (const id of VILLAGE_LADDERS) await expect(page.locator('.farm-panel').getByText(LADDERS[id].name, { exact: true })).toBeVisible()
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     const c = COTTAGES[0]
     await stand(page, c.out.x, c.out.z, c.x, c.z)
     // the next house is shut, with a price on its door
     await act(page, 'cottage-0')
     await settled(page, 'wilds', 0)
     const before = await page.evaluate(() => ({ coins: (window as any).__home.farm.state.coins, egg: (window as any).__home.farm.state.inv.egg }))
+    // from the doorway on they can be talked to, and the hint of where to knock is gone
+    await page.waitForFunction(() => (window as any).__home.useHome.getState().actions.some((a: any) => a.id === 'villager'), null, { timeout: 30_000 })
+    await expect(page.getByText('Knock where you see a !')).toHaveCount(0)
     // (up to the table: the room is small, the stick walks it)
     await page.evaluate(
       ([x, z]) => {

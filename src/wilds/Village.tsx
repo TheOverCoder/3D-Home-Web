@@ -70,6 +70,7 @@ export function Village() {
       {COTTAGES.map((c) => (
         <Door key={c.k} at={c} />
       ))}
+      <Board />
       <Room />
     </>
   )
@@ -177,6 +178,25 @@ function Door({ at }: { at: CottageSpot }) {
 
 const WALLS = COTTAGE_TINTS.map((c) => new Color(c.plaster))
 
+/** The notice board by the way in: what the village sells, its houses and its patience. */
+function Board() {
+  useWildsRev((s) => s.rev)
+  const openPanel = useHome((s) => s.openPanel)
+  const { x, z } = toScene(SQUARE.board.x, SQUARE.board.z)
+  useInteractable({
+    id: 'village-board',
+    position: [x, 1, z],
+    aim: [x, 1.4, z],
+    box: { x: 0.7, z: 0.25 },
+    radius: 1.3,
+    enabled: () => wilds.inside === null,
+    label: 'Read the notice board',
+    icon: { verb: 'watch', word: 'Read', art: 'open-book' },
+    run: () => openPanel({ kind: 'cottages' }),
+  })
+  return null
+}
+
 /** The room behind the door you went through: its walls in the house's own plaster, its villager at the table. */
 function Room() {
   useWildsRev((s) => s.rev)
@@ -252,7 +272,8 @@ function Villager({ k }: { k: number }) {
     position: [ROOM.table.x, 1, ROOM.table.z],
     aim: [ROOM.chair.x, 1.2, ROOM.chair.z],
     box: { x: ROOM.table.hx, z: ROOM.table.hz },
-    radius: 1.1,
+    // (from the doorway on: whoever lives here is what you came for)
+    radius: 2.2,
     label: `Talk to ${name}`,
     icon: { verb: 'talk', word: 'Talk', art: 'waving-hand' },
     run: () => openPanel({ kind: 'favour', house: k }),
@@ -261,7 +282,7 @@ function Villager({ k }: { k: number }) {
     id: 'cottage-out',
     position: [ROOM.door.x, 1, ROOM.door.z],
     aim: [ROOM.door.x, 1.2, ROOM.door.z],
-    radius: 1.2,
+    radius: 1.1,
     label: 'Go out',
     icon: { verb: 'door', word: 'Go out', art: 'sun' },
     run: () => void leaveCottage(),

@@ -4,7 +4,8 @@ import { useHome } from '../../store'
 import { TopSlot } from '../../ui/TopStack'
 import { art } from '../../ui/art'
 import { House } from '../../ui/glyphs'
-import { wildsNow } from '../../wilds/here'
+import { wilds, wildsNow } from '../../wilds/here'
+import { useWildsRev } from '../../wilds/live'
 import { bagUsed, farm, useFarm } from '../state'
 import { bagHolds } from '../wilds'
 import { headHome } from './Cards'
@@ -47,7 +48,9 @@ export function WildsHud() {
   const { world } = wildsNow()
   const run = world === 'desert' ? farm.wilds.desert.run : null
   const timed = run?.kind === 'train'
-  const hint = hintOf(world, farm.wilds)
+  // (in a cottage the hint is behind you)
+  const inside = useWildsRev(() => wilds.inside !== null)
+  const hint = inside ? null : hintOf(world, farm.wilds)
   useEffect(() => {
     if (!timed) return
     let frame = 0
