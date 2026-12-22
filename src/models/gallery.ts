@@ -39,6 +39,8 @@ import { fruitParts, fruitPlantModel, fruitSpots, putFruit } from './fruit'
 import { SCARECROW_KINDS, scarecrowModel } from './scarecrows'
 import { birchTree, oakTree, pineTree, poplarTree, type TreePart } from './trees'
 import type { Structure } from './structures'
+import { poolWater } from './wildwood'
+import { WILD_SETS, type WildModel, type WildSet } from './wildsList'
 import { nestSpots, TOOL_LOOKS, TOOL_STYLES, toolModel } from './tools'
 
 // Every model the kit makes, posed and moving, for the gallery page (open the site with ?gallery). Add a new
@@ -68,6 +70,24 @@ export interface GalleryEntry {
   label: string
   name: string
   make(): GalleryModel
+}
+
+/** One of the wilds' sets in a row along x, as wide as its models need (src/models/wildsList.ts). */
+function wildRow(set: WildSet): GalleryModel {
+  const models: WildModel[] = WILD_SETS[set]
+  const width = models.reduce((n, m) => n + m.wide, 0)
+  const object = new Group()
+  let x = -width / 2
+  const parts = models.map((m) => {
+    const p = structureParts(m.make(), `wild-${set}`)
+    p.group.position.set(x + m.wide / 2, m.air ? 1 : 0, 0)
+    x += m.wide
+    object.add(p.group)
+    if (m.name === 'pool') p.group.add(new Mesh(poolWater(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })))
+    return p
+  })
+  const height = set === 'nature' ? 2.2 : 5.6
+  return { object, width, height, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0), update() {} }
 }
 
 export const GALLERY: GalleryEntry[] = [
@@ -791,5 +811,29 @@ export const GALLERY: GalleryEntry[] = [
       object.add(...parts.map((p) => p.group))
       return { object, width: 9.2, height: 2.6, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0), update() {} }
     },
+  },
+  {
+    id: 'wilds-desert',
+    label: 'Desert',
+    name: "The wilds' desert: two dunes, an acacia, a date palm, dry grass, a clay jar, the nomads' tent, three mud houses",
+    make: () => wildRow('desert'),
+  },
+  {
+    id: 'wilds-gates',
+    label: 'Gates',
+    name: "The three old gates (the desert's sun, the wild country's leaves, the village's roofs), a gate's veil, the paving they stand on, and the mark over someone who has something for you",
+    make: () => wildRow('gates'),
+  },
+  {
+    id: 'wilds-nature',
+    label: 'Wild wood',
+    name: "The wild country's undergrowth: a fern, mushrooms, a fallen log, a standing stone, a boulder, a flat stone, the pool with its water, a glade's four dug rounds",
+    make: () => wildRow('nature'),
+  },
+  {
+    id: 'wilds-village',
+    label: 'Village',
+    name: 'The village: an olive, a cypress, lavender, three cottages (the middle one shut up), the notice board and a dry-stone wall',
+    make: () => wildRow('village'),
   },
 ]

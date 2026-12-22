@@ -168,11 +168,11 @@ export function strollGround(): Structure<'gravel' | 'marks'> {
 // ───────────────────────────── stone ─────────────────────────────
 
 /** Stone that takes the snow (the kit's surface, its pattern off: a boulder has no courses). */
-const ROCK_MATERIAL = { roughness: 0.95, surface: { kind: 'stone' as const, size: 0.6 }, detail: { scale: 9, bump: 0.05, shade: 0.25 } }
+export const ROCK_MATERIAL = { roughness: 0.95, surface: { kind: 'stone' as const, size: 0.6 }, detail: { scale: 9, bump: 0.05, shade: 0.25 } }
 
 /** A shape with every triangle on vertices of its own: its faces are flat, their edges sharp (stone broken, not
  *  worn round). It stays one closed piece: the corners still meet. */
-function faceted(s: Shape): Shape {
+export function faceted(s: Shape): Shape {
   const out = new Shape()
   for (let k = 0; k < s.i.length; k += 3) {
     const base = out.count
@@ -192,7 +192,7 @@ function faceted(s: Shape): Shape {
 
 /** A boulder: a lumpy ball of these half-sizes standing at `at`, flat underneath, grey with moss where it faces the
  *  sky. `square` (0…1): how much of a block it is rather than a ball (a ledge, a buttress). */
-function boulder(size: V3, at: V3, seed: number, detail = 2, moss = 0.5, square = 0.3): Shape {
+export function boulder(size: V3, at: V3, seed: number, detail = 2, moss = 0.5, square = 0.3): Shape {
   const power = 1 - square * 0.6
   const blocky = (c: number) => Math.sign(c) * Math.abs(c) ** power
   // (the kit's blob takes what is added to its radius: 0.8 to 1.2 of it)

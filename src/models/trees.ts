@@ -23,7 +23,7 @@ import { partGeometry, type Structure } from './structures'
 
 // ───────────────────────────── colours ─────────────────────────────
 
-type Greens = { dark: V3; mid: V3; light: V3 }
+export type Greens = { dark: V3; mid: V3; light: V3 }
 /** The oak's three shades (the woods' trees take them in turn). */
 const OAK: Greens[] = [
   { dark: rgb(0x2f5231), mid: rgb(0x4d843d), light: rgb(0x9cc45e) },
@@ -76,7 +76,7 @@ function geodesic(n: number) {
   return ball
 }
 
-interface Lump {
+export interface Lump {
   c: V3
   r: number
 }
@@ -85,7 +85,7 @@ interface Lump {
  *  geodesic ball (spread as an ellipsoid `stretch` would, so a tall crown keeps its vertices even), the farthest a
  *  lump reaches, the lumps' edges blended (`soft`, metres) so they meet in rounded creases. Gives the skin, how deep
  *  in a crease each vertex is (0 on a lump, 1 deep where two meet) and how much it faces up on its own lump. */
-function cluster(n: number, centre: V3, stretch: V3, lumps: Lump[], soft: number) {
+export function cluster(n: number, centre: V3, stretch: V3, lumps: Lump[], soft: number) {
   const { dirs, tris } = geodesic(n)
   const shape = new Shape()
   const crease: number[] = []
@@ -125,7 +125,7 @@ function cluster(n: number, centre: V3, stretch: V3, lumps: Lump[], soft: number
 
 /** Colours a crown: light on top, deep underneath, darker in its creases and its hollow middle underneath, a few
  *  lighter clumps; and presses what hangs under `under` up into a flatter underside. */
-function leaves(c: { shape: Shape; crease: number[]; lit: number[] }, g: Greens, o: { under: number; bottom: number; top: number; seed: number; axis: V3; width: number }) {
+export function leaves(c: { shape: Shape; crease: number[]; lit: number[] }, g: Greens, o: { under: number; bottom: number; top: number; seed: number; axis: V3; width: number }) {
   const s = c.shape
     .warp((x, y, z) => [x, y < o.under ? o.under - (o.under - y) * 0.45 : y, z])
     .paint((x, y, z, k) => {
