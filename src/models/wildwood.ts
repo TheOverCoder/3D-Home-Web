@@ -255,5 +255,12 @@ export function coverClump(): Structure<'clump'> {
     const at: V3 = [Math.sin(a) * 0.16 * r(), 0, Math.cos(a) * 0.16 * r()]
     out.push(grassBlade(at, a, 0.17 + r() * 0.15, 0.06 + r() * 0.1, 0.045 + r() * 0.02, [0.66, 0.66, 0.66], [1.25, 1.25, 1.12], 1))
   }
-  return { clump: { shape: merge(...out), material: { roughness: 0.95, doubleSided: true, leaf: true }, castShadow: false, soft: { centre: [0, -0.4, 0], radii: [0.5, 0.9, 0.5], k: 0.95 } } }
+  return {
+    clump: {
+      shape: merge(...out),
+      material: { roughness: 0.95, doubleSided: true, leaf: true },
+      castShadow: false, // (lit as the ground it stands on is, whichever way a blade leans)
+      soft: { centre: [0, -4, 0], radii: [4, 4, 4], k: 1 },
+    },
+  }
 }

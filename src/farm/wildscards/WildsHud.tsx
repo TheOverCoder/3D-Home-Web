@@ -77,7 +77,7 @@ export function WildsHud() {
               {clock(run.left)}
             </span>
           )}
-          <button className="btn small" onClick={headHome} aria-label="Home, to the farm">
+          <button className="btn small soft" onClick={headHome} aria-label="Home, to the farm">
             <House weight="fill" />
             Home
           </button>
