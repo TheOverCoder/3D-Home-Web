@@ -129,7 +129,23 @@ import {
   bedYield,
   chestsStanding,
   openChest,
+  bagHome,
+  bagRoom,
+  bagUsed,
+  driveTo,
+  endRun,
+  findInRun,
+  giveAsk,
+  harvestWild,
+  houseNow,
+  pickWild,
+  plantWild,
+  startRun,
+  wildsOpen,
+  wildSpotNow,
 } from '../farm/state'
+import { isRipe, nextRun, WILDS } from '../farm/wilds'
+import { cellId, forageAt, gladesNear } from '../wilds/places'
 
 /** A place on the farm, to walk to. */
 export interface Spot {
@@ -178,6 +194,13 @@ export function planJam(on: boolean) {
 let shopPlanned = false
 export function planShop(on: boolean) {
   shopPlanned = on
+}
+/** Whether the player goes through the old gates once they open (`npm run sim` with SIM_WILDS=on): helps the village,
+ *  plants and gathers glades, takes the caravan's challenges, and buys the wilds' ladders with everything else. Off by
+ *  default, as PACE was tuned: its last level is the one the gates open at. */
+let wildsPlanned = false
+export function planWilds(on: boolean) {
+  wildsPlanned = on
 }
 /** The shop's late upgrades (LADDERS rows with a level). */
 const LATE_SHOP = SHOP_LADDERS.filter((id) => LADDERS[id].level)
@@ -393,6 +416,7 @@ function forSale(): Purchase[] {
   if (ladderOpen('chests')) out.push({ what: 'the treasure map', at: AGENT_STAND, price: ladderNextPrice('chests'), buy: () => buyLadder('chests') })
   // your shop's own ladders, at its computer, once it is yours: more places, more shoppers, shoppers more often
   for (const id of SHOP_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: MARKET, price: ladderNextPrice(id), buy: () => buyLadder(id) })
+  if (wildsPlanned) for (const id of WILD_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: null, price: ladderNextPrice(id), buy: () => buyLadder(id) })
   // the farm shop's ladders: the tools, their upgrades, the remotes
   if (toolsForSale)
     for (const id of LADDER_IDS) if (LADDERS[id].at === 'shop' && ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: SHOP, price: ladderNextPrice(id), buy: () => buyLadder(id) })
@@ -749,6 +773,86 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   },
 ]
 
+// ───────────────────────────── the wilds ─────────────────────────────
+
+/** What a trip behind the old gates takes (seconds): through the gate and back, a stop (a door knocked on, a glade
+ *  gathered and sown, a small thing picked), and a challenge of the desert played. */
+export const WILD_TIME = { gates: 20, stop: 12, train: 240, map: 150 } as const
+const WILD_LADDERS = LADDER_IDS.filter((id) => LADDERS[id].at === 'wilds')
+/** The glades nearest the gate, and the small things to pick on the way to them. */
+const wildPlaces = lazy(() => ({
+  glades: gladesNear(0, 0, 900)
+    .slice(0, WILDS.spots)
+    .map((g) => g.id),
+  forage: Array.from({ length: 81 }, (_, i) => cellId((i % 9) - 4, Math.floor(i / 9) - 4)).filter((id) => forageAt(id)),
+}))
+function lazy<T>(make: () => T): () => T {
+  let made: T | undefined
+  return () => (made ??= make())
+}
+/** A trip behind the gates: out, what is done there, home (its bag into the stores); how long it took, as taps. */
+function trip(what: string, seconds: number, act: () => void): Move {
+  return {
+    what,
+    at: WILD_GATE,
+    run: () => {
+      driveTo('wilds')
+      act()
+      driveTo('farm')
+      bagHome()
+    },
+    taps: () => seconds / 0.3,
+  }
+}
+const WILD_GATE: Spot = { x: 0, z: -20 }
+
+/** What the player does behind the gates, first first (`planWilds`): each trip once there is something to do there. */
+export const WILD: { name: string; move: () => Move | null }[] = [
+  {
+    name: 'the village',
+    move: () => {
+      const doors = farm.wilds.houses.flatMap((_, k) => (houseNow(k).canGive ? [k] : []))
+      return doors.length ? trip(`help ${doors.length} villagers`, WILD_TIME.gates + WILD_TIME.stop * doors.length, () => doors.forEach(giveAsk)) : null
+    },
+  },
+  {
+    name: 'the wild country',
+    move: () => {
+      // once all that was planted is ripe: the dearest crop a glade grows in its shortest time, in as many glades as one
+      // bag brings home
+      if (bagUsed() > 0 || room('silo') < 1 || farm.wilds.spots.some((s) => !isRipe(s))) return null
+      const crop = CROPS.filter((c) => isUnlocked(`crop:${c.id}`) && c.growSeconds <= WILDS.growLeast).sort((a, b) => b.price - a.price)[0]
+      const glades = Math.max(1, Math.min(WILDS.spots, Math.floor(bagRoom() / (WILDS.places * crop.yield))))
+      if (farm.coins < glades * WILDS.places * crop.seedCost + RESERVE) return null
+      const ripe = farm.wilds.spots.map((s) => s.at)
+      const { glades: all, forage } = wildPlaces()
+      return trip(`gather ${ripe.length} glades and sow ${glades}`, WILD_TIME.gates + WILD_TIME.stop * (Math.max(ripe.length, glades) + 2), () => {
+        ripe.forEach(harvestWild)
+        all
+          .filter((at) => wildSpotNow(at).stage === 'empty')
+          .slice(0, glades)
+          .forEach((at) => plantWild(at, crop.id))
+        // two small things on the way, while the bag has room for them
+        let picked = 0
+        for (const at of forage) if (picked < 2 && bagRoom() >= 3 && pickWild(at) > 0) picked++
+      })
+    },
+  },
+  {
+    name: 'the desert',
+    move: () => {
+      if (!wildsOpen() || farm.wilds.desert.wait > 0) return null
+      const kind = nextRun(farm.wilds.desert.last)
+      // (four camels of the five: a good player's train; the chest up)
+      return trip(`the desert's ${kind}`, WILD_TIME.gates + WILD_TIME[kind], () => {
+        startRun()
+        for (let k = 0; k < (kind === 'train' ? 4 : WILDS.digs); k++) findInRun(k)
+        endRun()
+      })
+    },
+  },
+]
+
 // ───────────────────────────── before leaving ─────────────────────────────
 
 /** When the visit ends (ms, on the calendar's clock: src/farm/state.ts, calendarTime) and the seconds until the next
@@ -849,7 +953,8 @@ export const LEAVING: { name: string; move: () => Move | null }[] = [
 /** The move to make now: the first priority that has one (null: nothing useful to do); in a visit's last moments,
  *  what is left to do before leaving first. */
 export function nextMove(): (Move & { rule: string }) | null {
-  for (const p of leaving() ? [...LEAVING, ...PRIORITIES] : PRIORITIES) {
+  const list = wildsPlanned && wildsOpen() ? [...WILD, ...PRIORITIES] : PRIORITIES
+  for (const p of leaving() ? [...LEAVING, ...list] : list) {
     const m = p.move()
     if (m) return { ...m, rule: m.kind ?? p.name }
   }

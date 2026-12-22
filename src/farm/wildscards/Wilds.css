@@ -11,11 +11,10 @@
 .wc-want b { font: 800 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wc-want.ok { background: #dff3d8; color: #24622f; }
 .wc-want svg { width: 1.125rem; height: 1.125rem; }
-.wc-head { margin: 0.5rem 0 0.375rem; font: 600 1.0625rem/1.15 var(--font-display); }
+.wc-head { margin: 0.875rem 0 0.375rem; font: 600 1.0625rem/1.15 var(--font-display); }
 .wc-row { flex-wrap: wrap; gap: 0.375rem; padding-block: 0.25rem; }
 .wc-row .good-pic .art { width: 2.5rem; height: 2.5rem; }
 .wc-row > .tag:last-child { margin-inline-start: auto; }
-.wc-fits { margin-top: 0.625rem; text-align: center; }
 
 /* the chip (the run's: ../drive/Run.css), and the first word of a world under it */
 .wc-top { display: grid; justify-items: center; gap: 0.375rem; }

@@ -1,12 +1,18 @@
 // The pace simulation's report (npm run sim): the minutes of play to each level, the coins as play goes on, what was
 // bought, and every stretch with nothing useful to do — as plain text, with each level's band from PACE beside it.
 
-import { LADDERS, TOOL_KINDS, TOOLS, toolLadder, type LadderId } from '../farm/data'
+import { LADDERS, LADDER_IDS, TOOL_KINDS, TOOLS, toolLadder, type LadderId } from '../farm/data'
 import { incomeAt } from '../farm/economy'
 import { clock } from '../lib/time'
 import { fullReturns, holes, type VisitNews } from './journey'
+import { WILDS } from '../farm/wildsNumbers'
 import { incomeOver, toolBoughtAt, type SimRun } from './play'
+import { WILD } from './policy'
 import { JOURNEY, PACE } from './targets'
+
+/** The trips behind the old gates, and the names of what is bought for them, as a run keeps them. */
+const WILD_RULES = WILD.map((r) => r.name)
+const WILD_NAMES = LADDER_IDS.filter((id) => LADDERS[id].at === 'wilds').map((id) => LADDERS[id].name.toLowerCase())
 
 /** Minutes of play as the game's clock writes them (src/lib/time.ts): 4:05, 1:02:10. */
 export const mmss = (minutes: number) => clock(minutes * 60)
@@ -154,5 +160,31 @@ export function paceReport(runs: readonly SimRun[], journeys: readonly { seed: n
     const band = `${JOURNEY.full.share.map(pct).join('–')} of returns from day ${JOURNEY.full.from}`
     out.push(`    full stores: ${full === null || !f ? 'not judged' : full.length ? `${full.join('; ')} (${band})` : `${f.n} of ${f.of} returns (${pct(f.share)}), within ${band}`}`)
   }
+  return out.join('\n')
+}
+
+/** The wilds' comparison (npm run sim with SIM_WILDS=on): each seed played with a player who goes through the old gates
+ *  and one who does not, from the level they open at to the last reached: the minutes, the coins a minute, and what each
+ *  kind of trip brought in coins and XP. */
+export function wildsReport(pairs: readonly (readonly SimRun[])[]): string {
+  const out = [`The wilds, from level ${WILDS.opens} (with and without them):`]
+  for (const pair of pairs)
+    for (const [i, r] of pair.entries()) {
+      const top = r.levelAt.length - 1
+      const from = r.levelAt[WILDS.opens]
+      if (from === undefined || top <= WILDS.opens) {
+        out.push(`  seed ${r.seed}: level ${WILDS.opens} not passed in ${Math.round(r.minutes)} minutes`)
+        continue
+      }
+      const minutes = r.levelAt[top]! - from
+      out.push(`  seed ${r.seed}, ${i ? 'without' : 'with   '}: to level ${top} in ${mmss(minutes)}, ${Math.round(incomeOver([r], [WILDS.opens, top]))} coins a minute from sales`)
+      if (i) continue
+      for (const k of WILD_RULES) {
+        const m = r.moves[k]
+        if (m) out.push(`    ${k.padEnd(17)} ${String(m.n).padStart(3)} trips, ${Math.round(m.coins / m.n)} coins and ${Math.round(m.xp / m.n)} XP each`)
+      }
+      const ladders = r.bought.filter((b) => WILD_NAMES.some((n) => b.what === `buy ${n}`))
+      out.push(`    bought: ${ladders.map((b) => `${b.what.slice(4)} ${mmss(b.minute - from)}`).join(', ') || 'nothing'}`)
+    }
   return out.join('\n')
 }
