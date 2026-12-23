@@ -125,7 +125,8 @@ export const SOURCES: Source<unknown>[] = [
 ]
 
 /** The cards that open by themselves as a visit begins (`card`: its id in the game's queue, src/ui/cardQueue.ts), and
- *  the ones that open: as the queue opens them, in its order and within its budget. */
+ *  the ones that open: as the queue opens them, in its order and within its budget. What a level opened (the queue's
+ *  ANSWERS) is not among them: it comes in the middle of a visit, whatever came before, and costs the budget nothing. */
 export const AUTO_CARDS: { id: string; card: CardId; opens: (back: AwayReport | null) => boolean }[] = [
   { id: 'welcome back', card: 'away', opens: (back) => back !== null && back.seconds >= AWAY_TELLS && awayNews(back) },
   { id: 'daily gift', card: 'daily', opens: () => dailyDue() },

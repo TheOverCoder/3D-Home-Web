@@ -10,12 +10,10 @@ import type { Act, Board } from '../../board'
 // (dailyView of a Daily), made by its pure code (claimed, rollDay); a gift claimed here rolls on dice of the lab's own.
 
 /** A state of the card: the farm's record, the week's clock (the day played today is, the day its seasons began, the
- *  calendar day) and the moment of it (the clock to the next gift counts down from there), its level, the goods it has
- *  made. */
+ *  calendar day), its level, the goods it has made. */
 export interface DailyState {
   daily: Daily
   clock: WeekClock
-  now: number
   level: number
   made: ProduceId[]
 }
@@ -26,10 +24,8 @@ const dice = (seed: number) => () => {
   return x - Math.floor(x)
 }
 const MADE: ProduceId[] = ['lettuce', 'egg', 'flour', 'tomato']
-/** A day of the calendar (mid-November 2026) and the days round it; the moment of it the board stands at (late in the
- *  afternoon: 7 h 17 min to the next gift). */
-const NOW = new Date(2026, 10, 16, 16, 42, 30).getTime()
-const DAY = dayNumber(NOW)
+/** A day of the calendar (mid-November 2026); the days round it are counted from it. */
+const DAY = dayNumber(new Date(2026, 10, 16, 16, 42, 30).getTime())
 
 /** The week's clock on day played `played` of a farm whose seasons began on its first, `last` that day's calendar day. */
 const on = (played: number, today = DAY): WeekClock => ({ played, from: 1, today })
@@ -103,12 +99,12 @@ export const dailyBoard: Board<DailyState> = {
     },
   ],
   states: [
-    { id: 'mid', name: 'אמצע השבוע: שלושה ימי משחק, היום יום 4 (סחורה)', data: { daily: run(3, 6), clock: on(4), now: NOW, level: 6, made: MADE } },
-    { id: 'first', name: 'המתנה הראשונה אי פעם: יום 1', data: { daily: dailyFresh(), clock: on(1), now: NOW, level: 2, made: [] } },
-    { id: 'owed', name: 'שיחקת אתמול ולא לקחת: המתנה של אתמול מחכה עם של היום (יום 5)', data: { daily: run(3, 6, DAY - 2), clock: on(5), now: NOW, level: 6, made: MADE } },
-    { id: 'big', name: 'יום 7: המתנה הגדולה, היום האחרון של העונה', data: { daily: run(6, 12), clock: on(7), now: NOW, level: 12, made: MADE } },
-    { id: 'back', name: 'חזרת אחרי שלושה ימים: השבוע חיכה, ומתנת "ברוך שובך"', data: { daily: cameBackTo(run(4, 8, DAY - 4), 4), clock: on(5), now: NOW, level: 8, made: MADE } },
-    { id: 'taken', name: 'כבר נלקחה היום: ביום המשחק הבא יום 6', data: { daily: run(5, 6, DAY), clock: on(5), now: NOW, level: 6, made: MADE } },
+    { id: 'mid', name: 'אמצע השבוע: שלושה ימי משחק, היום יום 4 (סחורה)', data: { daily: run(3, 6), clock: on(4), level: 6, made: MADE } },
+    { id: 'first', name: 'המתנה הראשונה אי פעם: יום 1', data: { daily: dailyFresh(), clock: on(1), level: 2, made: [] } },
+    { id: 'owed', name: 'שיחקת אתמול ולא לקחת: המתנה של אתמול מחכה עם של היום (יום 5)', data: { daily: run(3, 6, DAY - 2), clock: on(5), level: 6, made: MADE } },
+    { id: 'big', name: 'יום 7: המתנה הגדולה, היום האחרון של העונה', data: { daily: run(6, 12), clock: on(7), level: 12, made: MADE } },
+    { id: 'back', name: 'חזרת אחרי שלושה ימים: השבוע חיכה, ומתנת "ברוך שובך"', data: { daily: cameBackTo(run(4, 8, DAY - 4), 4), clock: on(5), level: 8, made: MADE } },
+    { id: 'taken', name: 'כבר נלקחה היום: ביום המשחק הבא יום 6', data: { daily: run(5, 6, DAY), clock: on(5), level: 6, made: MADE } },
   ],
   variants: [
     {
@@ -127,7 +123,7 @@ export const dailyBoard: Board<DailyState> = {
       render: (s, act) => (
         <>
           <ChipCoin />
-          <DailyCard v={dailyView(s.daily, s.clock, s.level, s.made, s.now)} onClaim={claim(s, act)} onClose={act.close} />
+          <DailyCard v={dailyView(s.daily, s.clock, s.level, s.made)} onClaim={claim(s, act)} onClose={act.close} />
         </>
       ),
     },

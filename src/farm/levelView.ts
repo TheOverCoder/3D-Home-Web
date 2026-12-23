@@ -2,7 +2,7 @@ import type { ProduceId } from './data'
 import type { Saving } from './economy'
 import { PER_LEVEL, boxAt, boxOf, boxXp, boxesReached, isOpen, waitingBoxes, type Gifts, type Prize } from './gifts'
 import { garmentAt, nextGarment, type Garment } from './outfit'
-import type { UnlockId } from './unlocks'
+import { openedBetween, type UnlockId } from './unlocks'
 import { levelProgress, levelReward, unpaidCoins } from './xp'
 
 // What the level's card shows (./LevelCard.tsx draws it), from the XP and the gifts' record alone: pure, so the design
@@ -47,20 +47,28 @@ export interface LevelView {
   earlier: number
   /** the level was just reached by play: what it brought by itself, its coins and its gift (until the card has told it) */
   arrived?: { coins: number; prize: Prize }
+  /** what the levels reached since the card was last open opened, the newest level's first (told once, as `arrived`:
+   *  the "Unlocked!" card may have been tapped away, or the page closed before it came); none while everything is open */
+  opened: UnlockId[]
   /** XP gained since the card was last open (the bar lights that part) */
   gain: number
   /** what is ready on the farm now */
   ready?: Ready
   /** what the next level opens (src/farm/unlocks.ts: shown under "At level N"; none while everything is open) */
   opens: UnlockId[]
-  /** the next big thing the coins are saved for, and how far (src/farm/economy.ts, nextSaving: "Market 640 / 1500") */
+  /** the next big thing the coins are saved for, and how far (src/farm/economy.ts, nextSaving: "Shop 640 / 4000") */
   saving?: Saving
 }
 
 /** The card for this many XP points, the levels up to `paid` already claimed; `gifts` the boxes' record (none: every box
  *  reached counts as opened); `more` what the farm adds (the XP gained since the card was last open, what is ready,
- *  what the next level opens). */
-export function levelView(points: number, paid: number, gifts?: Gifts, more: { gain?: number; ready?: Ready | null; opens?: UnlockId[]; saving?: Saving | null } = {}): LevelView {
+ *  what the next level opens, and `opensOn`: what any level opens on this farm, for the levels reached since). */
+export function levelView(
+  points: number,
+  paid: number,
+  gifts?: Gifts,
+  more: { gain?: number; ready?: Ready | null; opens?: UnlockId[]; opensOn?: (level: number) => UnlockId[]; saving?: Saving | null } = {},
+): LevelView {
   const { level, into, need, top } = levelProgress(points)
   const gift = top ? undefined : garmentAt(level + 1)
   const reached = boxesReached(points)
@@ -74,6 +82,7 @@ export function levelView(points: number, paid: number, gifts?: Gifts, more: { g
   const waiting = waitingBoxes(g, points)
   const came = g.seen < level ? g.came.find((c) => c.level === level) : undefined
   const arrived = came && { coins: came.coins, prize: came.prize }
+  const opened = more.opensOn && g.seen < level ? openedBetween(g.seen, level, more.opensOn).reverse() : []
   return {
     level,
     into,
@@ -87,6 +96,7 @@ export function levelView(points: number, paid: number, gifts?: Gifts, more: { g
     waiting,
     earlier: waiting.filter((k) => boxOf(k).level < level).length,
     arrived,
+    opened: opened.flatMap((o) => o.opens),
     gain: Math.max(0, Math.floor(more.gain ?? 0)),
     ready: top ? undefined : (more.ready ?? undefined),
     opens: top ? [] : (more.opens ?? []),

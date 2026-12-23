@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { farm } from '../farm/state'
 import { useHome } from '../store'
 import { cardTurn, newVisit, registerCard } from './cardQueue'
-import { gameFree } from './useGameFree'
+import { useWalk } from '../lib/route/walking'
+import { cardMayOpen, gameFree } from './useGameFree'
 
 // What comes by itself waits while you drive (src/drive): a card that opened in the middle of a run took the driver's
 // hands off the wheel (src/scene/Player.tsx brakes under a panel) while the run's clock went on.
@@ -22,6 +23,17 @@ function turn(): string | null {
 }
 
 afterEach(() => useHome.setState({ panel: null, map: 'farm' }))
+
+describe('a walk to a mark', () => {
+  it('no card opens by itself while one runs (a panel would stop it): it comes once the walk is over', () => {
+    useHome.setState({ phase: 'playing', map: 'farm', mapReady: true, curtain: false, panel: null, toast: null })
+    expect(cardMayOpen()).toBe(true)
+    useWalk.setState({ id: 'farm-coop' })
+    expect(cardMayOpen()).toBe(false)
+    useWalk.setState({ id: null })
+    expect(cardMayOpen()).toBe(true)
+  })
+})
 
 describe('nothing over the game', () => {
   it('on the farm, playing with nothing open: free, and a card that is due opens', () => {

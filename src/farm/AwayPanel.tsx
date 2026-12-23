@@ -1,34 +1,33 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { findFar } from '../lib/interaction'
-import { walkTo } from '../lib/route/walking'
-import { playerState } from '../lib/playerState'
 import { span } from '../lib/time'
 import { useHome } from '../store'
 import { art, type ArtId } from '../ui/art'
 import { ItemPic } from '../ui/ItemPic'
 import { registerCard } from '../ui/cardQueue'
 import { Coins, Shell } from '../ui/Sheet'
-import { Clock, NavigationArrow } from '../ui/glyphs'
+import { Clock } from '../ui/glyphs'
 import { coinSum } from '../ui/coinSum'
 import { MAKE_ROOM, STORES, STORE_IDS, count, produceById, type StoreId } from './data'
 import { returnWorth } from './economy'
 import { iconUrl } from './icons'
-import { pickNext, type NextItem } from './nextUp'
+import { awayPress } from './nextPress'
+import { NextRow, PressPic } from './NextRow'
+import { pickNext } from './nextUp'
 import { awaySummary, clearAwaySummary, farm, lettersWaiting, makeRoom, makeRoomPreview, room, specialNow, stepNow, useFarm, waitingFor, type AwayReport } from './state'
 import { CLEARS_WORDS, makeRoomWords } from './storage'
-import { walkTarget } from './walkTargets'
 
 // Welcome back: after a time away (the page closed, or hidden while you were in another app or the phone was locked),
 // the farm has gone on for it (src/farm/state.ts, cameBack) — and this card says, in a few pictures, what waited: the
 // goods that came to be ready, who joined the line, the orders that came in, a special order waiting on the board for
 // you to drive, what your shop sold, a building too full for what waits (with one press to make room), beds to water.
-// At most AWAY_ROWS of them, the most worth first
-// (update-v1/JOURNEY.md fix 11): a card that says everything says nothing. Then what is next (src/farm/nextUp.ts: the
-// step a new farm is on, else a goal to claim, else the nearest thing to do), and Go there: the step's place while the
-// steps run, else the nearest thing ready to take (the morning round), else the board for a goal to claim, else the
-// next goal's place. Close, or Go there.
+// At most AWAY_ROWS of them, the ones worth most
+// (update-v1/JOURNEY.md fix 11): a card that says everything says nothing. The good news comes first: the goods ready,
+// then a store too full for them, then the rest. Then what is next (src/farm/nextUp.ts: the step a new farm is on, else
+// what can be sent or claimed now, else the nearest thing to do), and one button that says where it really goes
+// (./nextPress.ts): the step's place while the steps run, else Collect, with the picture of the nearest thing ready to
+// take (the morning round), else the place of what is next.
 
-/** [review: JOURNEY.md fix 11] At most this many pictures of what waited, the most worth first. */
+/** [review: JOURNEY.md fix 11] At most this many pictures of what waited, the ones worth most. */
 export const AWAY_ROWS = 4
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -39,7 +38,7 @@ const BUYER_WORTH = 12
 const ORDER_WORTH = 30
 const SMALL = 1
 
-/** One picture of what waited: its key, its worth (to rank them), and how it is drawn. */
+/** One picture of what waited: its key, its worth (to rank them), and where it stands among the others. */
 export interface AwayRow {
   key: string
   worth: number
@@ -47,7 +46,12 @@ export interface AwayRow {
   needs?: boolean
 }
 
-/** The rows a report has, the most worth first (those that need you first of all), at most AWAY_ROWS. `full`: the
+/** The order the pictures stand in: the goods ready to take (the good news), a store too full for them (its one press
+ *  makes room), then the rest. */
+const placeOf = (row: AwayRow) => (row.key.startsWith('good:') ? 0 : row.needs ? 1 : 2)
+
+/** The rows a report has: at most AWAY_ROWS, the ones worth most and always those that need you, in the order of
+ *  `placeOf`, the most worth first in each. `full`: the
  *  buildings too full for what waits (the report's, and any that cannot take all of it now); `letters`: the letters
  *  waiting in the mailbox by the gate (src/farm/people); `special`: the coins of the special order waiting on the
  *  orders board (src/farm/special.ts; 0: none waits), worth what it pays. Pure. */
@@ -68,8 +72,11 @@ export function awayRows(r: AwayReport, most = AWAY_ROWS, full: readonly StoreId
     ...(r.pieces ? [{ key: 'pieces', worth: SMALL }] : []),
     ...(r.tractor ? [{ key: 'tractor', worth: SMALL }] : []),
   ]
-  // (a stable sort: rows worth the same keep the report's order)
-  return rows.sort((a, b) => b.worth - a.worth).slice(0, most)
+  // (stable sorts: rows worth the same keep the report's order)
+  return rows
+    .sort((a, b) => b.worth - a.worth)
+    .slice(0, most)
+    .sort((a, b) => placeOf(a) - placeOf(b))
 }
 
 /** An interface picture with how many, in the same round badge as a good's (ItemPic). */
@@ -230,30 +237,6 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
   )
 }
 
-/** What is next, in one row: its picture, its words, and how far along ("22/30"). */
-function NextRow({ next }: { next: NextItem }) {
-  const pic = 'item' in next.pic ? iconUrl(next.pic.item) : art(next.pic.art)
-  return (
-    <div
-      className="away-next"
-      role="group"
-      aria-label={`Next: ${next.words}${next.of !== undefined ? `, ${next.have ?? 0} of ${next.of}` : ''}`}
-      style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '8px 12px', borderRadius: 'var(--r-card)', background: 'var(--paper-2)' }}
-    >
-      <img className="art" src={pic} alt="" draggable={false} style={{ width: 40, height: 40, flex: 'none' }} />
-      <span style={{ flex: '1 1 auto', minWidth: 0, font: '600 16px/1.2 var(--font-display)' }}>
-        <b style={{ display: 'block', font: '800 13px/1.2 var(--font-text)', color: 'var(--ink-2)' }}>Next</b>
-        {next.words}
-      </span>
-      {next.of !== undefined && (
-        <span className="tag" style={{ flex: 'none' }}>
-          {Math.min(next.have ?? 0, next.of)}/{next.of}
-        </span>
-      )}
-    </div>
-  )
-}
-
 export function AwayPanel() {
   useFarm((s) => s.rev)
   const closePanel = useHome((s) => s.closePanel)
@@ -265,22 +248,9 @@ export function AwayPanel() {
     clearAwaySummary()
     closePanel()
   }
-  // what is next, and where Go there takes you: the step's place while they run; else the nearest thing ready to take,
-  // from where you stand (the morning round); else the goals' board for one to claim; else the next goal's place
+  // what is next, and where the button takes you (its own words and picture)
   const next = pickNext(farm, { steps: stepNow() !== null })
-  const p = playerState.position
-  const far = findFar({ x: p.x, y: p.y, z: p.z }).filter((m) => !m.alert && !m.name)
-  const target = typeof next.item.go === 'object' ? walkTarget(next.item.go) : null
-  const go: (() => void) | null =
-    next.id === 'step' && target
-      ? () => walkTo(target)
-      : far[0]
-        ? () => walkTo(far[0].id, far[0].item)
-        : next.item.go === 'goals'
-          ? () => useHome.getState().openPanel({ kind: 'goals' })
-          : target
-            ? () => walkTo(target)
-            : null
+  const press = awayPress(next)
   // a building too full for what waits: not only one with no room at all (the report's), but one that cannot take all
   // of what waits; kept on the card once shown, so its row can say the room was made
   for (const id of STORE_IDS) if (r.full.includes(id) || waitingFor(id) > room(id)) shownFull.current.add(id)
@@ -298,14 +268,14 @@ export function AwayPanel() {
       }
       foot={{
         cancel: { label: 'Close', onPress: close },
-        action: go
+        action: press
           ? {
-              glyph: <NavigationArrow weight="fill" />,
-              label: 'Go there',
+              glyph: <PressPic press={press} />,
+              label: press.label,
               onPress: () => {
                 close()
                 // (the walk there by itself, as tapping its mark on the compass does; the board opens once this card has gone)
-                go()
+                press.run()
               },
             }
           : undefined,

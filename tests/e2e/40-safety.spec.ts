@@ -8,7 +8,8 @@ import { BASE, watchErrors } from './helpers'
 // next panel opens; a layer of the screen (the corner menu) is left out, and drawn again once what is over the game
 // changes. The faults are armed through the debug hook (`__home.guard.fail(name)`): the next time the guard of that
 // name draws, a part inside it throws, as a part with a bug would. And the cards that open by themselves come through
-// one queue (src/ui/cardQueue.ts): one at a time, in its order, two a visit at most, the rest waiting where they live;
+// one queue (src/ui/cardQueue.ts): one at a time, in its order, two a visit at most, the rest waiting where they live
+// (what a level opened comes past the two: it answers what the player just did);
 // one that throws closes like any panel and is not opened again in the visit. On the shared page; the errors the
 // faults make on purpose are taken out of its list, the rest must be none.
 
@@ -118,7 +119,7 @@ test.describe('safety', () => {
     expect(othersThan(game), game.errors.join('\n')).toEqual([])
   })
 
-  test('the cards that open by themselves: one at a time, the welcome back first and the day’s gift after it, two a visit; past them a level’s reveal is let go, and the next visit’s comes', async ({
+  test('the cards that open by themselves: one at a time, the welcome back first and the day’s gift after it, two a visit; what a level opened comes past them, and counts for none', async ({
     game,
   }) => {
     test.setTimeout(400_000)
@@ -148,13 +149,16 @@ test.describe('safety', () => {
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     await expect.poll(() => panel(page)).toBe(null)
 
-    // level 2 reached in the same visit: its show, but its reveal is let go (the budget is spent); it never comes later
+    // level 2 reached in the same visit: its show, then what it opened, though the visit's two cards are spent (it used
+    // to be let go for good, and the player never heard what opened)
     await reach(page, 2)
     await expect(page.locator('.level-up-show')).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.level-up-show')).toHaveCount(0, { timeout: 30_000 })
-    await expect.poll(() => visit(page), { timeout: 30_000 }).toMatchObject({ opened: ['away', 'daily'], passed: ['unlocked'] })
-    await expect(page.locator('.unlocked')).toHaveCount(0)
-    expect(await page.evaluate(() => (window as any).__home.cards.free())).toBe(true)
+    const reveal = page.locator('.unlocked')
+    await expect(reveal).toHaveAttribute('aria-label', /^Unlocked at level 2: /, { timeout: 60_000 })
+    expect(await visit(page)).toMatchObject({ opened: ['away', 'daily', 'unlocked'], passed: [] })
+    await reveal.click({ position: { x: 20, y: 200 } })
+    await expect(reveal).toHaveCount(0, { timeout: 10_000 })
 
     // the next visit: the welcome back again (the day's gift opened by itself today already), then level 3's reveal
     await away(page)
@@ -162,12 +166,11 @@ test.describe('safety', () => {
     await welcome.getByRole('button', { name: 'Close', exact: true }).click()
     await expect.poll(() => panel(page)).toBe(null)
     await reach(page, 3)
-    await expect(page.locator('.unlocked')).toBeAttached({ timeout: 60_000 })
-    await expect(page.locator('.unlocked')).toHaveAttribute('aria-label', /^Unlocked at level 3: /)
+    await expect(reveal).toHaveAttribute('aria-label', /^Unlocked at level 3: /, { timeout: 60_000 })
     expect(await opened(page)).toEqual(['away', 'unlocked'])
     expect(await page.evaluate(() => (window as any).__home.cards.showing())).toBe('unlocked')
-    await page.locator('.unlocked').click({ position: { x: 20, y: 200 } })
-    await expect(page.locator('.unlocked')).toHaveCount(0, { timeout: 10_000 })
+    await reveal.click({ position: { x: 20, y: 200 } })
+    await expect(reveal).toHaveCount(0, { timeout: 10_000 })
     await expect.poll(() => page.evaluate(() => (window as any).__home.cards.showing())).toBe(null)
     await page.evaluate(() => (window as any).__home.farm.daily.quiet(true))
     expect(game.errors, game.errors.join('\n')).toEqual([])

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { appointments, busyWords, farmBusy, worthWithin } from './appointments'
-import { BEDS, MACHINE_IDS, MACHINES, cropById, type MachineId } from './data'
+import { BEDS, MACHINE_IDS, MACHINES, cropById, type MachineId, type ProduceId } from './data'
 import { cropNet, jobAdds } from './economy'
 import { addJob, farm, plant, resetFarm, tick } from './state'
 
 // What the farm has on its way, and when (./appointments.ts): beds growing, animals filling, jobs in a queue, orders
-// coming; the farm busy once every bed it owns is sown and every open machine is at work.
+// coming; the farm busy once a crop grows in every bed it owns and no open machine idles that could start a job.
 
 /** The beds the farm owns now. */
 const owned = () => farm.beds.flatMap((b, i) => (b.built && (!BEDS[i].expansion || farm.expansions[BEDS[i].expansion!]) ? [i] : []))
@@ -63,17 +63,24 @@ describe('appointments', () => {
 })
 
 describe('the farm busy', () => {
-  it('once every bed it owns is sown and every open machine is at work', () => {
+  it('once a crop grows in every bed it owns and every open machine is at work, or has nothing to start with', () => {
     const open = (id: MachineId) => id === 'loom'
     expect(farmBusy(farm, open)).toBe(false)
     for (const i of owned()) plant(i, 'lettuce')
-    expect(farmBusy(farm, open)).toBe(false)
+    // an idle machine with nothing in store to start a job asks nothing of the player
+    for (const id of Object.keys(farm.inv) as ProduceId[]) farm.inv[id] = 0
+    expect(farmBusy(farm, (id) => MACHINE_IDS.includes(id))).toBe(true)
+    // it could start now: the farm is not busy until it works
     farm.inv.wool = 1
+    expect(farmBusy(farm, open)).toBe(false)
+    // (a machine not open asks nothing, nor one whose recipe is not open yet)
+    expect(farmBusy(farm, () => false)).toBe(true)
+    expect(farmBusy(farm, open, () => false)).toBe(true)
     addJob('loom', 'wool')
     expect(farmBusy(farm, open)).toBe(true)
-    // a machine not open asks nothing; one open and idle keeps the farm from being busy
-    expect(farmBusy(farm, () => false)).toBe(true)
-    expect(farmBusy(farm, (id) => MACHINE_IDS.includes(id))).toBe(false)
+    // a bed ripe waits for the player
+    farm.beds[owned()[0]].growth = cropById('lettuce').growSeconds
+    expect(farmBusy(farm, open)).toBe(false)
   })
 
   it('says how long, on the device’s clock: the soonest and the longest', () => {

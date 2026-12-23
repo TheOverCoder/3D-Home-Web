@@ -69,9 +69,9 @@ export function quietDaily(on: boolean) {
   bump()
 }
 
-/** The daily gift's card as it stands today (./DailyCard.tsx), with how long until the next one opens. */
+/** The daily gift's card as it stands today (./DailyCard.tsx). */
 export function dailyNow(): DailyView {
-  return dailyView(farm.daily, weekClock(), levelOf(farm.xp.points), farm.made, calendarTime())
+  return dailyView(farm.daily, weekClock(), levelOf(farm.xp.points), farm.made)
 }
 
 /** Today's gift waits for the player: it can be claimed, on a farm that has begun (one that has planted: a new farm's

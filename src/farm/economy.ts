@@ -189,7 +189,7 @@ function netOne(item: ProduceId): number {
  *  less what went in, the rest at full price), at fair price: the value a time away brought. */
 export const returnWorth = (goods: readonly { item: ProduceId; count: number }[]) => goods.reduce((sum, g) => sum + g.count * netOne(g.item), 0)
 
-/** Something big the coins are saved for, as the level's card shows it ("Market 640 / 1500"). */
+/** Something big the coins are saved for, as the level's card shows it ("Shop 640 / 4000"). */
 export interface Saving {
   id: string
   name: string
@@ -199,9 +199,10 @@ export interface Saving {
   of: number
 }
 
-/** The big things to save for, in order: the first not yet the farm's is the next (a mission's new one is a row). */
+/** The big things to save for, in order: the first not yet the farm's is the next (a mission's new one is a row);
+ *  each by the name the card that sells it has ("Buy the shop"). */
 export const SAVINGS: readonly { id: string; name: string; art: ArtId; price: number; owned: (f: FarmData) => boolean }[] = [
-  { id: 'market', name: 'Market', art: 'convenience-store', price: MANAGER.shopPrice, owned: (f) => f.market.owned },
+  { id: 'market', name: 'Shop', art: 'convenience-store', price: MANAGER.shopPrice, owned: (f) => f.market.owned },
   { id: 'house', name: 'House', art: 'house-with-garden', price: ESTATE.price, owned: (f) => f.apartment.owned },
 ]
 

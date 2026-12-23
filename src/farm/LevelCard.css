@@ -21,6 +21,10 @@
 .level-card .lf-reached-words small { font: 700 0.8125rem/1.2 var(--font-text); color: var(--leaf-lip); }
 .level-card .lf-reached-got { display: flex; align-items: center; gap: 0.625rem; flex: none; font-size: 1.125rem; }
 .level-card .lf-reached-got .item-pic .art { width: 2.125rem; height: 2.125rem; }
+/* what the levels since the card was last open opened: the same small cards as "At level N" */
+.level-card .lf-opened { display: grid; justify-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; border-radius: 1.125rem; background: color-mix(in oklab, var(--leaf) 13%, var(--paper)); }
+.level-card .lf-opened h3 { margin: 0; font: 600 1.125rem/1.15 var(--font-display); color: var(--ink); }
+.unlock-row .unlock-more { align-self: center; }
 
 /* the hero: how far, and the bar with its boxes */
 .level-card .lf-hero { position: relative; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0.875rem 0.625rem; border-radius: 1.5rem; background: radial-gradient(120% 120% at 20% 0%, #fff, var(--paper-2) 60%); box-shadow: 0 0.25rem 0 var(--paper-3); }
@@ -176,6 +180,8 @@
   .level-card .lf-reached-words small { display: none; }
   .level-card .lf-reached-badge { width: 1.625rem; height: 1.625rem; }
   .level-card .lf-reached-words b { font-size: 1rem; }
+  .level-card .lf-opened { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 0.1875rem 0.625rem; }
+  .level-card .lf-opened h3 { font-size: 1rem; }
   .level-card .lf-hero { padding: 0.5rem 0.75rem 0.375rem; }
   .level-card .lf-pct { font-size: 1.75rem; }
   .level-card .lf-say { font-size: 0.9375rem; }

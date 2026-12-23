@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { AWAY_ROWS, awayRows, awayText } from './AwayPanel'
 import type { AwayReport } from './state'
 
-// The welcome back's pictures (src/farm/AwayPanel.tsx): at most AWAY_ROWS of what waited, the most worth first, and a
-// building too full for what waits always among them (its one press makes room).
+// The welcome back's pictures (src/farm/AwayPanel.tsx): at most AWAY_ROWS of what waited, the ones worth most: the
+// goods ready first, then a building too full for them, always among them (its one press makes room), then the rest.
 
 const report = (o: Partial<AwayReport>): AwayReport => ({
   seconds: 3600,
@@ -23,7 +23,7 @@ const report = (o: Partial<AwayReport>): AwayReport => ({
 })
 
 describe('the welcome back', () => {
-  it('shows at most AWAY_ROWS pictures, the most worth first', () => {
+  it('shows at most AWAY_ROWS pictures, the ones worth most: the goods first, the most worth first in each', () => {
     const r = report({
       goods: [
         { item: 'egg', count: 5 },
@@ -39,16 +39,23 @@ describe('the welcome back', () => {
     })
     const rows = awayRows(r)
     expect(rows.length).toBe(AWAY_ROWS)
-    for (let k = 1; k < rows.length; k++) expect(rows[k - 1].worth).toBeGreaterThanOrEqual(rows[k].worth)
+    const goods = rows.filter((x) => x.key.startsWith('good:'))
+    const rest = rows.filter((x) => !x.key.startsWith('good:'))
+    expect(rows).toEqual([...goods, ...rest])
+    expect(goods.length).toBeGreaterThan(0)
+    for (const part of [goods, rest]) for (let k = 1; k < part.length; k++) expect(part[k - 1].worth).toBeGreaterThanOrEqual(part[k].worth)
     // the smallest things wait for a card with room for them
     expect(rows.map((x) => x.key)).not.toContain('tractor')
   })
 
-  it('a building too full for what waits is always shown, first', () => {
+  it('a building too full for what waits is always shown, after the goods ready (the good news first)', () => {
     const r = report({ goods: Array.from({ length: 6 }, (_, k) => ({ item: (['egg', 'milk', 'wool', 'cloth', 'flour', 'sugar'] as const)[k], count: 9 })), full: ['barn'] })
     const rows = awayRows(r)
-    expect(rows[0]).toMatchObject({ key: 'full:barn', needs: true })
     expect(rows.length).toBe(AWAY_ROWS)
+    expect(rows.slice(0, 3).every((x) => x.key.startsWith('good:'))).toBe(true)
+    expect(rows[3]).toMatchObject({ key: 'full:barn', needs: true })
+    // before anything else that waited, whatever it is worth
+    expect(awayRows(report({ full: ['silo'], orders: 3, buyers: 2 })).map((x) => x.key)).toEqual(['full:silo', 'orders', 'buyers'])
   })
 
   it('letters waiting in the mailbox are a picture with how many, worth as much as an order each', () => {

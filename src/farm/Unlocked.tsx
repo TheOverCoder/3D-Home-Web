@@ -6,7 +6,7 @@ import { farmSound } from '../audio/sound'
 import { haptic } from '../lib/device'
 import { art } from '../ui/art'
 import { burst } from '../ui/burst'
-import { registerCard } from '../ui/cardQueue'
+import { cardsChanged, registerCard } from '../ui/cardQueue'
 import { EASE, SPRING, did } from '../ui/motion'
 import { unlockPic, whereOf } from './unlockArt'
 import { unlockName, type UnlockId } from './unlocks'
@@ -49,16 +49,23 @@ export function UnlockFace({ id }: { id: UnlockId }) {
   )
 }
 
-/** The cards a level will open, face up and a little fanned (the level card's "At level N"). */
-export function UnlockRow({ ids }: { ids: UnlockId[] }) {
-  const n = ids.length
+/** The cards a level will open, face up and a little fanned (the level card's "At level N"), or the ones that have
+ *  opened (its "Opened"): then at most `most` of them, the rest a count at the row's end. `says` begins its label. */
+export function UnlockRow({ ids, says = 'Opens', most = ids.length }: { ids: UnlockId[]; says?: string; most?: number }) {
+  const shown = ids.slice(0, most)
+  const n = shown.length
   return (
-    <span className="unlock-row" style={{ '--cols-up': Math.min(n, 4), '--cols-side': n } as CSSProperties} aria-label={`Opens: ${ids.map(unlockName).join(', ')}`}>
-      {ids.map((id, k) => (
+    <span className="unlock-row" style={{ '--cols-up': Math.min(n, 4), '--cols-side': n } as CSSProperties} aria-label={`${says}: ${ids.map(unlockName).join(', ')}`}>
+      {shown.map((id, k) => (
         <span key={id} className="unlock-card small" style={{ rotate: `${(k - (n - 1) / 2) * 3}deg` }} aria-hidden="true">
           <UnlockFace id={id} />
         </span>
       ))}
+      {ids.length > n && (
+        <span className="tag unlock-more" aria-hidden="true">
+          +{ids.length - n} more
+        </span>
+      )}
     </span>
   )
 }
@@ -82,41 +89,51 @@ const middle = (el: Element) => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
 }
 
-/** What one level opened, as the level's show asks for it once the show and its garment are over (./XpChip.tsx,
- *  LevelUp): one of the cards that open by themselves (src/ui/cardQueue.ts), so it comes when the queue opens it — one
- *  at a time, after the welcome back and the day's gift, a beat after the game is free — and only within the visit's
- *  budget. Past it the reveal is let go (`onDone` at once): what the level opened shows as itself, open, where it is
- *  found, and the level card goes on to the next. `onDone` once the cards are home, tapped away or let go. */
-export function Unlocked(props: { level: number; opens: UnlockId[]; onDone: () => void }) {
-  const [open, setOpen] = useState(false)
-  const done = useRef(props.onDone)
-  useEffect(() => {
-    done.current = props.onDone
+/** A level reached, and what it opened. */
+export interface LevelOpens {
+  level: number
+  opens: UnlockId[]
+}
+
+/** The top of the screen is cleared (src/ui/HudMode.tsx): nothing of this card would be seen. */
+const cleared = () => document.documentElement.dataset.hud === 'clean'
+
+/** What the levels reached opened, as the level's show hands it over (./XpChip.tsx, LevelUp: `waiting`, the first
+ *  reached first; `ready` once the show and its garments are over): one of the cards that open by themselves
+ *  (src/ui/cardQueue.ts), so it comes when the queue opens it — one at a time, after the welcome back and the day's
+ *  gift, a beat after nothing is over the game and no walk runs. It is the answer to something the player just did, so
+ *  no visit's budget spends it (ANSWERS there): it waits as long as it must and is never dropped. A card is one level's:
+ *  each opens four to seven things and a phone holds seven, so two levels never fit one (all of them together are the
+ *  level card's "Opened"). `onTaken`: the first of `waiting` is on its card. */
+export function Unlocked(props: { waiting: readonly LevelOpens[]; ready: boolean; onTaken: () => void }) {
+  const [card, setCard] = useState<LevelOpens | null>(null)
+  const now = useRef({ ...props, showing: false })
+  useLayoutEffect(() => {
+    Object.assign(now.current, props)
   })
-  // (it waits for its turn; then it is shown until it is done, or let go: either way due no more)
-  const turn = useRef<'waits' | 'shown' | 'let go'>('waits')
   useEffect(
     () =>
       registerCard('unlocked', {
-        due: () => turn.current === 'waits',
+        due: () => now.current.ready && !now.current.showing && now.current.waiting.length > 0 && !cleared(),
         open: () => {
-          turn.current = 'shown'
-          setOpen(true)
+          now.current.showing = true
+          setCard(now.current.waiting[0])
+          now.current.onTaken()
         },
-        showing: () => turn.current === 'shown',
-        pass: () => {
-          if (turn.current !== 'waits') return
-          turn.current = 'let go'
-          done.current()
-        },
+        showing: () => now.current.showing,
       }),
     [],
   )
-  return open ? <UnlockedShow {...props} /> : null
+  const done = () => {
+    now.current.showing = false
+    setCard(null)
+    cardsChanged()
+  }
+  return card ? <UnlockedShow key={card.level} {...card} onDone={done} /> : null
 }
 
 /** The reveal of what one level opened; `onDone` once the cards are home (or it was tapped away). */
-function UnlockedShow({ level, opens, onDone }: { level: number; opens: UnlockId[]; onDone: () => void }) {
+function UnlockedShow({ level, opens, onDone }: LevelOpens & { onDone: () => void }) {
   const still = useLessMotion()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const n = opens.length
@@ -218,9 +235,8 @@ function UnlockedShow({ level, opens, onDone }: { level: number; opens: UnlockId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const words = `Unlocked at level ${level}: ${opens.map(unlockName).join(', ')}`
   return createPortal(
-    <div ref={scope} className="unlocked" role="status" aria-label={words} onPointerDown={() => home(true)}>
+    <div ref={scope} className="unlocked" role="status" aria-label={`Unlocked at level ${level}: ${opens.map(unlockName).join(', ')}`} onPointerDown={() => home(true)}>
       <m.span className="unlocked-light" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} />
       <div className="unlocked-stage">
         <span className="unlocked-rays" aria-hidden="true" />

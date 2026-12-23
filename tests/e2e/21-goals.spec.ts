@@ -2,7 +2,8 @@
 import { test, expect } from './helpers'
 
 // The goals board (src/farm/goals.ts; its look src/farm/GoalsCard.tsx, the medal case): the trophy in the chips at the
-// top shows how many goals wait to be claimed and opens the board; the goal reached is the big medal in the middle with
+// top shows how many goals wait to be claimed and opens the board at once then; with none waiting its tank fills
+// towards the nearest goal and its bubble says what is next, with the way there and the whole board; the goal reached is the big medal in the middle with
 // a Claim that pays its coins and its material, and the goal moves on to its next count, staying in the hand with what
 // of it is already there.
 
@@ -34,8 +35,8 @@ test.describe('the goals board', () => {
     })
     await expect(trophy.locator('b')).toHaveText('1')
     await expect(page.locator('.toast')).toContainText('Goal reached: Collect 10 eggs')
+    // a goal to claim: one tap, no bubble on the way
     await trophy.click()
-    await page.locator('.top-pop-open').click()
     const board = page.locator('.farm-panel[aria-label="Goals"]')
     await expect(board).toBeVisible()
     // the one reached is the big medal in the middle, and its small medal in the case is marked (what to do about it:
@@ -75,6 +76,60 @@ test.describe('the goals board', () => {
     await expect(hero.locator('h3')).toHaveText(words)
     await board.getByRole('button', { name: /Close/ }).click()
     await expect(board).toHaveCount(0)
+  })
+
+  test('with no goal to claim the trophy says what is next: how far, the way there, and all the goals; whole on a small phone and sideways', async ({ game }) => {
+    await game.ready('farm')
+    const { page } = game
+    const trophy = page.locator('.top-gauge.goals')
+    const bubble = page.locator('.top-pop')
+    try {
+      for (const size of [
+        { width: 360, height: 640 },
+        { width: 844, height: 390 },
+      ]) {
+        await page.setViewportSize(size)
+        await game.teleport(-1.2, 1.4, 8.5, 0, 0)
+        await fresh(page)
+        // nine eggs of ten: the nearest goal, and the tank nearly full
+        await page.evaluate(() => {
+          const h = (window as any).__home
+          h.farm.state.got.egg = 9
+          h.farm.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+        })
+        await expect(trophy).toHaveAttribute('aria-label', 'Goals, the nearest: Collect 10 eggs, 9 of 10 — what is next')
+        const box = (await trophy.boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.9)
+        await trophy.click()
+        await expect(bubble.locator('.away-next')).toContainText('Collect 10 eggs')
+        await expect(bubble.locator('.away-next .tag')).toHaveText('9/10')
+        // on the screen, each button whole and big enough to press
+        await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+        const out = await bubble.evaluate((el) =>
+          [el, ...el.querySelectorAll('button')]
+            .map((e) => ({ name: e.textContent, r: e.getBoundingClientRect(), cut: e.scrollWidth > e.clientWidth + 1, button: e.tagName === 'BUTTON' }))
+            .filter(({ r, cut, button }) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || cut || (button && r.height < 43))
+            .map((x) => x.name),
+        )
+        expect(out, `at ${size.width}×${size.height}`).toEqual([])
+        await bubble.getByRole('button', { name: 'All goals' }).click()
+        await expect(page.locator('.farm-panel[aria-label="Goals"]')).toBeVisible()
+        await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+        await expect(page.locator('.farm-panel[aria-label="Goals"]')).toHaveCount(0)
+      }
+      // Go there walks to where the goal is
+      await trophy.click()
+      await bubble.getByRole('button', { name: 'Go there' }).click()
+      await expect(bubble).toHaveCount(0)
+      await expect.poll(() => page.evaluate(() => (window as any).__home.useHome.getState().guide?.id ?? null), { timeout: 10_000 }).toBe('farm-nest')
+    } finally {
+      await page.evaluate(() => {
+        const h = (window as any).__home
+        h.walk.stop('test')
+        h.useHome.getState().setGuide(null)
+      })
+      await page.setViewportSize({ width: 640, height: 360 })
+    }
   })
 
   test('on a phone upright and sideways the board fits: the Claim, the close and every medal of the case on screen, each 44 px or more', async ({ game }) => {
