@@ -3,7 +3,7 @@ import { test as base, expect, type Browser, type Locator, type Page } from '@pl
 import { fileURLToPath } from 'node:url'
 import type { Rect, WalkIn, WalkInRoom } from '../../src/data/buildings'
 import { unpaidCoins, xpAt } from '../../src/farm/xp'
-import { folders } from '../../scripts/content-index.mjs'
+import { CONTENT_DECOR } from '../../src/content/lists'
 
 /** Library warnings that are known and harmless (they are warnings, but we ignore them explicitly anyway). */
 const IGNORED = [/THREE\.Clock: This module has been deprecated/, /using deprecated parameters for the initialization function/]
@@ -345,8 +345,9 @@ export interface FullFarm {
   rooms: Record<string, { added: number; weight: number; limit: number; reason: string }>
   line: number
   animals: Record<string, number>
-  /** the decoration and fruit plants standing on the farm, by kind */
+  /** the decoration and fruit plants standing on the farm, by kind; and the kinds that found no room there */
   decor: Record<string, number>
+  missing: string[]
   /** filled by this call (the furniture still merging, the animals going to their places) */
   fresh: boolean
 }
@@ -362,8 +363,9 @@ export interface FullFarm {
  */
 export async function fillFarm(page: Page): Promise<FullFarm> {
   await fillShelves(page)
-  // the decoration with a folder of its own (src/content): each kind the list below does not name, one of it
-  const own = folders().flatMap((f) => (f.kind === 'decoration' ? [f.id] : []))
+  // the decoration with a folder of its own (src/content): each kind the list below does not name, one of it,
+  // the widest first, while the garden is empty: a gazebo finds no room among a hundred small pieces
+  const own: string[] = [...CONTENT_DECOR].sort((a, b) => b.feet.hx * b.feet.hz - a.feet.hx * a.feet.hz).map((d) => d.id)
   const done: FullFarm = await page.evaluate((own) => {
     const h = (window as any).__home
     if (h.__fullFarm) return { ...h.__fullFarm, fresh: false }
@@ -413,6 +415,8 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     // it, through the game's own rules (each where it fits, or the nearest free spot): a fenced garden with a path
     // across it, lamps, lanterns and the other lights, benches, trees and bushes, flowers, a bird bath, a well and the nine scarecrows,
     // and every kind of fruit tree and bush, hung full
+    // (the kinds of src/content stand first, one of each, where second and third benches, bushes, planters, flowers and
+    // stones stood: as many pieces as ever, every kind among them)
     const decor: [string, number, number, number][] = [
       ...[-5, -3, -1, 1, 3, 5].map((x): [string, number, number, number] => ['fence', x, -6, 0]),
       ...[-5, -3, -1].flatMap((z): [string, number, number, number][] => [
@@ -440,28 +444,23 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
       ['paper-lantern', 2, -0.5, 0],
       ['lantern', 4, -0.5, 0],
       ['bench', -3, -5, 0],
-      ['bench', 3, -5, 0],
-      ['bench', -3, 1.5, 2],
       ['tree', -7.5, -3, 0],
       ['tree', 7.5, 2, 0],
       ['tree', -4, 7, 0],
       ['pine', -7.5, 1, 0],
       ['pine', 7.5, -5, 0],
       ['pine', 6, 6.5, 0],
-      ...[-4.5, -2, 2, 4.5].map((x): [string, number, number, number] => ['bush', x, -4.5, 0]),
+      ...[-4.5, 4.5].map((x): [string, number, number, number] => ['bush', x, -4.5, 0]),
       ['bush', -5, 2.5, 0],
-      ['bush', 5, 2.5, 0],
-      ...[-4.5, 4.5, -2.5, 2.5].map((x): [string, number, number, number] => ['roses', x, 1.5, 0]),
-      ...[-3.5, -2, 2, 3.5, 5, -5].map((x): [string, number, number, number] => ['flowers', x, 2.8, 0]),
+      ...[-4.5, 4.5].map((x): [string, number, number, number] => ['roses', x, 1.5, 0]),
+      ...[-3.5, 3.5, 5].map((x): [string, number, number, number] => ['flowers', x, 2.8, 0]),
       ['planter', -1.5, -5.5, 0],
-      ['planter', 1.5, -5.5, 0],
-      ['planter', 2.5, 1.5, 0],
       ['birdbath', 3, -1, 0],
       ['well', -3, 6, 0],
       ['scarecrow-farmer', -5.5, 0.5, 0],
       ['scarecrow-haymaker', 0, 7.5, 0],
       ['scarecrow-sunflower', 5.5, -2.5, 0],
-      ...[-5, -4, -3, -2, -1, 1].map((x): [string, number, number, number] => ['stones', x, 6, 0]),
+      ...[-5, -3, 1].map((x): [string, number, number, number] => ['stones', x, 6, 0]),
       ['apple-tree', 7.5, -2, 0],
       ['apple-tree', -6, -8, 0],
       ['orange-tree', 3, -8, 0],
@@ -482,10 +481,12 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
       ['scarecrow-pinwheel', -1.5, -7.5, 0],
       ['scarecrow-jingle', 1.5, -7.5, 0],
     ]
-    for (const kind of own) if (!decor.some(([k]) => k === kind)) decor.push([kind, 0, 8.5, 0])
+    const others = own.filter((kind) => !decor.some(([k]) => k === kind))
     const placed: Record<string, number> = {}
-    for (const [kind, x, z, rot] of decor) {
-      if (!f.buyDecor(kind)) continue
+    for (const [kind, x, z, rot] of [...others.map((kind): (typeof decor)[number] => [kind, 0, 6, 0]), ...decor]) {
+      // (one never sold, a villager's gift, comes into the farm's store as it does when it is given)
+      if (!f.buyDecor(kind) && !others.includes(kind)) continue
+      if (!f.state.layout.stored[kind]) f.state.layout = { ...f.state.layout, stored: { ...f.state.layout.stored, [kind]: f.state.layout.stored[kind] + 1 } }
       const spot = f.placeDecor(kind, { x, z, rot }).ok ? true : !!f.freeDecorSpot(kind, x, z) && f.placeDecor(kind, f.freeDecorSpot(kind, x, z)).ok
       if (spot) placed[kind] = (placed[kind] ?? 0) + 1
     }
@@ -501,7 +502,7 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     f.state.chests = { at: ['garden-south-east', 'lane-parking', 'forecourt-west', 'forecourt-east'], wait: [], last: null, opened: f.state.chests.opened }
     f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
     const animals = Object.fromEntries(['cows', 'sheep', 'hens'].map((k) => [k, f.state.producers[k].animals]))
-    h.__fullFarm = { heaviest, rooms, line: f.inLine().length, animals, decor: placed }
+    h.__fullFarm = { heaviest, rooms, line: f.inLine().length, animals, decor: placed, missing: [...new Set([...others, ...decor.map(([k]) => k)])].filter((k) => !placed[k]) }
     return { ...h.__fullFarm, fresh: true }
   }, own)
   // the furniture merged again, the animals and the buyers in their places
