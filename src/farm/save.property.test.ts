@@ -168,9 +168,10 @@ function alsoChanges(part: string): RegExp | null {
   if (part === 'story' || part.startsWith('story.')) return /^(friends|requests|orders|queue)$/
   // you are in the house only while it is yours (src/farm/state.ts, load)
   if (part === 'apartment' || part.startsWith('apartment.')) return /^place$/
-  // the ladders decide how many places the shop has and how often shoppers come, and how many pieces the contractor
-  // brings; the animals' tools among them, how a herd's counts and clocks are kept and how much each holds
-  if (part === 'ladders' || part.startsWith('ladders.')) return /^(market|contractor|skins)(\.|$)|^producers\.(hens|cows|sheep)\.(stock|timer)$/
+  // the ladders decide how many places the shop has and how often shoppers come, how many pieces the contractor brings
+  // and how many treasure chests the farm holds; the animals' tools among them, how a herd's counts and clocks are kept
+  // and how much each holds
+  if (part === 'ladders' || part.startsWith('ladders.')) return /^(market|contractor|skins|chests)(\.|$)|^producers\.(hens|cows|sheep)\.(stock|timer)$/
   // the shop's own ladders count only once the shop is yours (src/farm/market.ts, clampLevels)
   if (part === 'market' || part.startsWith('market.')) return /^ladders(\.|$)/
   // the level decides which garments the wardrobe has, so what can be worn (src/farm/outfit.ts), and the boxes it
