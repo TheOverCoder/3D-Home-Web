@@ -106,7 +106,7 @@ function drawFace(ctx: CanvasRenderingContext2D, card: BedCard) {
     c.stroke()
   }
   const left = FACE_H + 4
-  const room = FACE_W - left - 18
+  const room = FACE_W - left - 30
   c.textBaseline = 'middle'
   c.textAlign = 'left'
   c.fillStyle = INK_2

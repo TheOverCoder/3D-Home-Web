@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { describeIssue, ellipsoid, loadSolids, subtract } from '../lib/sculpt'
+import { describeIssue, ellipsoid, loadSolids, subtract, type V3 } from '../lib/sculpt'
 import { checkerSelfTest, MODEL_CHECKS } from './checks'
 import { GALLERY } from './gallery'
 
@@ -31,6 +31,21 @@ describe('the sculpted models', () => {
     const ball = ellipsoid(0.1, 0.1, 0.1, 16, 12)
     const cut = subtract(ball, ellipsoid(0.05, 0.05, 0.05, 12, 8).place([0.1, 0, 0]))
     expect(cut.count).not.toBe(ball.count)
+  })
+
+  // (told the normals' place wrongly, the engine turned the cut faces' colours as if they were normals: below zero, and
+  // the oven's mouth stood pure black: `toShape`, src/lib/sculpt/solid.ts)
+  it("a cut keeps the colours: the first shape's outside, the cutter's on the cut faces", () => {
+    const red: V3 = [0.5, 0.2, 0.1]
+    const soot: V3 = [0.03, 0.02, 0.01]
+    const cut = subtract(
+      ellipsoid(0.1, 0.1, 0.1, 16, 12).paint(() => red, 0),
+      ellipsoid(0.05, 0.05, 0.05, 12, 8)
+        .place([0.1, 0, 0])
+        .paint(() => soot, 0),
+    )
+    const colours = new Set(Array.from({ length: cut.count }, (_, k) => [0, 1, 2].map((j) => cut.c[k * 3 + j].toFixed(3)).join(' ')))
+    expect([...colours].sort()).toEqual([soot, red].map((c) => c.map((v) => v.toFixed(3)).join(' ')).sort())
   })
 
   it('the checks catch a loose piece, an open shape and a floating model', () => {

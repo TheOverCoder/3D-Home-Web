@@ -9,5 +9,5 @@ export const row: DecorationRow = {
   level: 48,
   paint: 'wood',
   feet: { hx: 1.1, hz: 1.05 },
-  weight: 876,
+  weight: 1012,
 }

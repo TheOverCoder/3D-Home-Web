@@ -1,4 +1,4 @@
-import { lathe, merge, rgb, Shape, smoothstep, tube, type V3 } from '../../lib/sculpt'
+import { lathe, merge, rgb, Shape, smoothstep, tube, type SculptMaterialOptions, type V3 } from '../../lib/sculpt'
 import { facing, leafy, LEAVES, onSurface, WOOD, WOOD_DARK } from '../../models/kit/decor'
 import { mix, type Structure } from '../../models/structures'
 
@@ -39,8 +39,11 @@ const vine = (points: [number, number, number, number][], seed: number) =>
   tube(
     points.map(([x, y, z]): V3 => [x, y, z]),
     points.map((p) => p[3]),
-    { seg: 6, steps: 1, caps: [points[0][3] > 0, false], shape: (a, t) => 1 + 0.2 * Math.sin(a * 2 + seed * 1.7 + t * 23) },
+    { seg: 7, steps: 1, caps: [points[0][3] > 0, false], shape: (a, t) => 1 + 0.16 * Math.sin(a * 2 + seed * 1.7 + t * 23) },
   )
+
+/** The leaves' own grain, finer than a bush's: on lumps this wide a bush's reads as dark blocks. */
+const FINE_LEAVES: SculptMaterialOptions = { ...LEAVES, detail: { scale: 20, bump: 0.22, shade: 0.4 } }
 
 const ROSES: [V3, V3][] = [
   [rgb(0xe8436e), rgb(0x9c1438)],
@@ -68,7 +71,7 @@ export function make(): Structure<'wood' | 'roses'> {
   // the leaves: up three posts from the ground, along both sides of the top and across its front
   const green = merge(
     vine([[-0.87, 0, 0.76, 0.1], [-0.92, 0.36, 0.8, 0.19], [-0.86, 0.72, 0.79, 0.12], [-0.9, 1.12, 0.8, 0.2], [-0.86, 1.5, 0.78, 0.15], [-0.9, 1.92, 0.78, 0.25], [-0.86, 2.3, 0.74, 0]], 1), // prettier-ignore
-    vine([[0.86, 1.02, 0.77, 0], [0.92, 1.36, 0.8, 0.15], [0.86, 1.68, 0.79, 0.14], [0.91, 2.0, 0.78, 0.25], [0.86, 2.3, 0.74, 0]], 2), // prettier-ignore
+    vine([[0.87, 0, 0.76, 0.09], [0.91, 0.42, 0.8, 0.16], [0.86, 0.86, 0.79, 0.11], [0.91, 1.3, 0.8, 0.18], [0.86, 1.66, 0.79, 0.14], [0.91, 2.0, 0.78, 0.25], [0.86, 2.3, 0.74, 0]], 2), // prettier-ignore
     vine([[0.87, 0, -0.76, 0.1], [0.92, 0.5, -0.8, 0.18], [0.87, 0.95, -0.78, 0.13], [0.91, 1.5, -0.8, 0.2], [0.87, 2.3, -0.74, 0]], 3), // prettier-ignore
     vine([[-0.94, 2.32, 1.12, 0], [-0.96, 2.36, 0.84, 0.27], [-0.9, 2.4, 0.42, 0.19], [-0.96, 2.4, 0.02, 0.26], [-0.9, 2.4, -0.42, 0.17], [-0.95, 2.38, -0.76, 0.22], [-0.92, 2.34, -1.08, 0]], 4), // prettier-ignore
     vine([[0.94, 2.32, 1.1, 0], [0.97, 2.36, 0.8, 0.26], [0.91, 2.4, 0.38, 0.18], [0.97, 2.4, -0.08, 0.27], [0.92, 2.4, -0.5, 0.18], [0.95, 2.38, -0.82, 0.23], [0.92, 2.34, -1.1, 0]], 5), // prettier-ignore
@@ -105,6 +108,14 @@ export function make(): Structure<'wood' | 'roses'> {
     [
       [0.9, 1.94, 0.78],
       [0.5, 0.1, 1],
+    ],
+    [
+      [0.9, 0.42, 0.8],
+      [-0.4, 0.1, 1],
+    ],
+    [
+      [0.89, 0.92, 0.79],
+      [0.6, 0.1, 1],
     ],
     [
       [0.92, 0.55, -0.8],
@@ -160,6 +171,6 @@ export function make(): Structure<'wood' | 'roses'> {
   return {
     wood: { shape: wood, material: { roughness: 0.8 } },
     // (the frame makes the shadow: the leaves lie along it)
-    roses: { shape: merge(leaves, ...roses), material: LEAVES, castShadow: false },
+    roses: { shape: merge(leaves, ...roses), material: FINE_LEAVES, castShadow: false },
   }
 }

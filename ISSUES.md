@@ -336,9 +336,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
-- 23.12: the oven's mouth from 15 m stood pure black in the haze: at the edge of a thin triangle the smoothed picture
-  reads its colour a little outside it, where a dark one is below zero, and that is no number once written for the
-  screen. The kit's colours stop at zero (`COLOR_FRAGMENT`), and so does what the grade gives (`createGradeGuard`).
+- 23.12: the oven's mouth stood pure black, by day and from afar: the solid engine was told the normals' place wrongly
+  and turned the cut faces' colours below zero (`toShape`, `src/lib/sculpt/solid.ts`). The dome's clay is as it is
+  painted now, too. `checks.test.ts` holds that a cut keeps the colours.
+- 23.12: black patches on dark red, brown and orange goods (a pepper's foot, a jug's neck, their pictures on the shelves'
+  signs): the grade took a channel below zero and the film grain takes its root (`createGradeGuard`).
 - 23.12: the album said "Buy it in the edit shop" of pieces that are never sold (the season's banner, and the villagers'
   gifts); a villager's wish waiting for a good the farm cannot make yet said only "soon".
 - 23.12: the farm's sun pass was half a thousand triangles under its budget (D8) and its heaviest view a thousand (D5):

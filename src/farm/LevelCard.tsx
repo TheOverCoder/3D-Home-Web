@@ -109,7 +109,7 @@ export function LevelCard({
       {v.arrived && <Reached level={v.level} came={v.arrived} />}
       <m.section className={`lf-hero${share >= 0.75 && !v.top ? ' warm' : ''}`} variants={ITEM} aria-label="How far into the level">
         <div className="lf-count">
-          <b className="lf-pct">{v.top ? '100%' : <Count from={still ? share * 100 : before * 100} to={share * 100} delay={0.3} duration={0.9} format={(n) => `${Math.round(n)}%`} />}</b>
+          <b className="lf-pct">{v.top ? '100%' : <Count from={still ? share * 100 : before * 100} to={share * 100} delay={0.3} duration={0.9} format={(n) => `${Math.floor(n + 1e-6)}%`} />}</b>
           <span className="lf-say">
             {v.top ? (
               'Every level reached'

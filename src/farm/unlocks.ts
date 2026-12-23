@@ -295,7 +295,12 @@ export const machineOpensAt = (machine: MachineId) => Math.min(...MACHINES[machi
 
 /** A good's id as a name: "wheat" → "Wheat", "lemon_cake" → "Lemon cake" (shorter than a sale's words for it, "sheaf
  *  of wheat", "bag of flour"). */
-const named = (good: string) => good[0].toUpperCase() + good.slice(1).replace(/_/g, ' ')
+const named = (good: string) => {
+  const name = OWN_NAMES.get(good) ?? good.replace(/_/g, ' ')
+  return name[0].toUpperCase() + name.slice(1)
+}
+/** What has a folder of its own (src/content) goes by its row's name everywhere: "sweet pepper", never "pepper". */
+const OWN_NAMES = new Map<string, string>([...CONTENT_CROPS, ...CONTENT_GOODS].map((r) => [r.id, r.name]))
 
 /** A thing's name, for the "Unlocked!" card, a lock's words and screen readers: "Wheat", "Flour" (the mill's wheat
  *  recipe: what it makes), "Another cow", "Stone path", "North meadow", "A new bed", "The race". */

@@ -85,7 +85,9 @@ function toManifold(m: ManifoldToplevel, s: Shape): Manifold {
 }
 
 function toShape(solid: Manifold): Shape {
-  const mesh = solid.getMesh(NORMAL)
+  // (no `normalIdx`: the engine counts it from after the position and would turn and scale the three numbers there as a
+  // normal — with NORMAL given it took the base colour, and the oven's cut mouth came out in colours below zero)
+  const mesh = solid.getMesh()
   const out = new Shape()
   const v = mesh.vertProperties
   const np = mesh.numProp
