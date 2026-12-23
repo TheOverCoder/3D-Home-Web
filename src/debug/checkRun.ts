@@ -400,7 +400,13 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   }
   // (what the loading was: the files, building the farm, the graphics' warm-up; and how much of the files was here already)
   const l = useLoader.getState()
-  const phases = { files: Math.round(l.downloadedAt), build: Math.round(l.compileAt - l.downloadedAt), warm: Math.round(l.readyAt - l.compileAt), kb: Math.round(l.total / 1024), kbHere: Math.round(l.fromDevice / 1024) }
+  const phases = {
+    files: Math.round(l.downloadedAt),
+    build: Math.round(l.compileAt - l.downloadedAt),
+    warm: Math.round(l.readyAt - l.compileAt),
+    kb: Math.round(l.total / 1024),
+    kbHere: Math.round(l.fromDevice / 1024),
+  }
   result.load = { intro, play: Math.round(performance.now() - pressed), phases }
   const h = home()!
   const f = h.farm!

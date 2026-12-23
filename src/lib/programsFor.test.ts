@@ -98,7 +98,7 @@ describe('how fast this device draws', () => {
     let i = 0
     return { gap: async () => ms[Math.min(i++, ms.length - 1)], asked: () => i }
   }
-  it('one long frame, the change\'s own, does not make a strong phone a slow one', async () => {
+  it("one long frame, the change's own, does not make a strong phone a slow one", async () => {
     expect(await frameNow(gaps(260, 17).gap)).toBe(17)
     expect(await frameNow(gaps(1200, 140, 22).gap)).toBe(22)
   })
