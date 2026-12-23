@@ -418,6 +418,9 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     // (the kinds of src/content stand first, one of each, where second and third benches, bushes, planters, flowers and
     // stones stood: as many pieces as ever, every kind among them)
     const decor: [string, number, number, number][] = [
+      // (two that need much room, before the rest takes it)
+      ['festoon', 3.5, 5.5, 0],
+      ['cherry-tree', 6, -8, 0],
       ...[-5, -3, -1, 1, 3, 5].map((x): [string, number, number, number] => ['fence', x, -6, 0]),
       ...[-5, -3, -1].flatMap((z): [string, number, number, number][] => [
         ['fence', -6, z, 1],
@@ -436,7 +439,6 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
         [-1, 1],
       ].map(([x, z]): [string, number, number, number] => ['lamp', x, z, 0]),
       // the other lights, where two more lamps and two more lanterns stood (as many pieces, a little heavier)
-      ['festoon', 3.5, 5.5, 0],
       ['firepit', -3.5, 5.5, 0],
       ...[-4, -2, 2, 4].map((x): [string, number, number, number] => ['lantern', x, -3, 0]),
       ['lantern', -4, -0.5, 0],
@@ -465,7 +467,6 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
       ['apple-tree', -6, -8, 0],
       ['orange-tree', 3, -8, 0],
       ['orange-tree', -8, 4, 0],
-      ['cherry-tree', 6, -8, 0],
       ['cherry-tree', 2, 7, 0],
       ['blueberry-bush', -5, 9, 0],
       ['blueberry-bush', 6.5, 9, 0],
