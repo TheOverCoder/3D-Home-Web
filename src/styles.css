@@ -1091,7 +1091,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-card-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
 .farm-key { position: absolute; top: 0.5rem; inset-inline-start: 0.5rem; font-size: 0.8125rem; opacity: 0.6; }
 /* how many of a crop are in the silo: a small chip in the card's right corner */
-.farm-stock { position: absolute; top: 0.375rem; inset-inline-end: 0.375rem; gap: 0.125rem; padding: 0.0625rem 0.4375rem 0.0625rem 0.1875rem; font-size: 0.8125rem; box-shadow: 0 0.0625rem 0 var(--paper-3); }
+.farm-stock { position: absolute; z-index: 1; top: 0.375rem; inset-inline-end: 0.375rem; gap: 0.125rem; padding: 0.0625rem 0.4375rem 0.0625rem 0.1875rem; font-size: 0.8125rem; box-shadow: 0 0.0625rem 0 var(--paper-3); }
 .farm-stock img { width: 1rem; height: 1rem; }
 .farm-stock.none { opacity: 0.6; }
 
@@ -1323,6 +1323,8 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .edit-card .fit-ok { color: var(--leaf); }
 .edit-card .fit-bad { color: var(--berry); }
 .edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.625rem; }
+.edit-steps { display: flex; gap: 0.25rem; }
+.edit-steps .btn { width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
 .edit-actions .btn kbd { font-size: 0.8125rem; opacity: 0.65; }
 .edit-coin { width: 1.5rem; height: 1.5rem; }
 .edit-short { font-size: 0.875rem; color: var(--berry); }
@@ -1482,7 +1484,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .deco-floor.stone { background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 0.0625rem, transparent 0.0625rem), linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 0.0625rem, transparent 0.0625rem); background-size: 1.1875rem 0.8125rem; }
 /* the four rooms on one row */
 .deco-rooms { flex-wrap: nowrap; gap: 0.375rem; }
-.deco-rooms .btn { flex: 1 1 0; min-width: 0; padding-inline: 0.375rem; }
+.deco-rooms .btn { flex: 1 1 auto; min-width: 0; padding-inline: 0.1875rem; }
 @media (orientation: landscape) and (max-height: 560px) {
   .deco-head .item-pic .art { width: 2.75rem; height: 2.75rem; }
   .deco-shop { padding-inline: 0.75rem; }

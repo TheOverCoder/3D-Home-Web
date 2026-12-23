@@ -64,7 +64,7 @@ const ROWS: Omit<GoalDef, 'measure'>[] = [
   { id: 'sell', pic: { art: 'shopping-bags' }, say: (n) => `Sell ${n} goods`, count: { stat: 'sold' }, steps: [20, 60, 150, 400], coinsPer: 0.25, go: { id: 'farm-queue' } },
   { id: 'earn', pic: { art: 'coin' }, say: (n) => `Earn ${coinSum(n)} coins`, count: { stat: 'earned' }, steps: [100, 300, 1000, 3000], coinsPer: 0.05 },
   { id: 'orders', pic: { art: 'tractor' }, say: (n) => `Send ${n} ${n === 1 ? 'order' : 'orders'}`, count: { stat: 'sent' }, steps: [1, 3, 8, 20], coinsPer: 8, go: { id: 'farm-office' } },
-  { id: 'surprises', pic: { art: 'wrapped-gift' }, say: (n) => `Find ${n} surprises`, count: { got: 'materials' }, steps: [3, 10, 25, 60], coinsPer: 2 },
+  { id: 'surprises', pic: { art: 'wrapped-gift' }, say: (n) => `Find ${n} surprises`, count: { got: 'materials' }, steps: [3, 10, 25, 60], coinsPer: 2, go: { id: 'farm-queue' } },
   // the fruit of the trees and bushes bought from the edit mode's shop (the lemons have their own)
   { id: 'fruit', pic: { item: 'apple' }, say: (n) => `Pick ${n} fruit`, count: { got: 'fruit' }, steps: [10, 30, 75, 150, 300], coinsPer: 0.5 },
   // driving (src/farm/special.ts): the special orders you deliver yourself, counted at the orders board where they are

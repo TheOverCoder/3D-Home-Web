@@ -2,7 +2,27 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ITEMS, ORDERS, SELLABLE, TRACTOR, orderSlots, orderWait, produceById, type ProduceId } from './data'
 import { QUICK_KINDS, canGoNow, cratesFor, isComplete, makeOrder, makeQuick, mostAsked, orderKinds, orderPay, type Order } from './orders'
-import { buyOffice, canFill, declineOrder, farm, fillOrder, gateX, officeLevel, officeMaxed, officePrice, orderAt, orderPlaces, resetFarm, sendOrder, setRandom, tick, used } from './state'
+import {
+  UNDO_SECONDS,
+  buyOffice,
+  canFill,
+  canUndoDecline,
+  declineOrder,
+  farm,
+  fillOrder,
+  gateX,
+  officeLevel,
+  officeMaxed,
+  officePrice,
+  orderAt,
+  orderPlaces,
+  resetFarm,
+  sendOrder,
+  setRandom,
+  tick,
+  undoDecline,
+  used,
+} from './state'
 import { AWAY_SECONDS, loadingSeconds, tractorPose, tripSeconds } from './tractorRoute'
 import { levelOf } from './xp'
 import { levelPay } from './testSaves'
@@ -177,6 +197,34 @@ describe('the order board', () => {
     expect(declineOrder(0)).toBe(true)
     for (const [good, n] of back) expect(farm.inv[good]).toBe(before[good] + n)
     expect(used('silo') + used('barn')).toBeGreaterThan(100)
+  })
+
+  it('declined by a slip, it can be had back for a few seconds, with what was in it as far as it is still in store', () => {
+    const o = orderAt(0)!
+    stockFor(0)
+    fillOrder(0)
+    const had = o.lines.map((l) => l.have)
+    const inStore = o.lines.map((l) => farm.inv[l.good])
+    declineOrder(0)
+    expect([canUndoDecline(0), canUndoDecline(1)]).toEqual([true, false])
+    tick(UNDO_SECONDS - 1)
+    expect(undoDecline(0)).toBe(true)
+    expect(orderAt(0)).toBe(o)
+    expect(o.lines.map((l) => l.have)).toEqual(had)
+    expect(o.lines.map((l) => farm.inv[l.good])).toEqual(inStore)
+    // once only; what was sold meanwhile does not come back with it
+    expect(undoDecline(0)).toBe(false)
+    declineOrder(0)
+    o.lines.forEach((l) => (farm.inv[l.good] = 0))
+    expect(undoDecline(0)).toBe(true)
+    expect(o.lines.every((l) => l.have === 0 && farm.inv[l.good] === 0)).toBe(true)
+    // the seconds gone, or another declined after it: it is gone
+    declineOrder(0)
+    tick(UNDO_SECONDS + 1)
+    expect(undoDecline(0)).toBe(false)
+    declineOrder(1)
+    declineOrder(2)
+    expect([undoDecline(1), undoDecline(2)]).toEqual([false, true])
   })
 
   it('sent, it is paid at once, its crates go to the pallet, and a new order takes its place straight away', () => {

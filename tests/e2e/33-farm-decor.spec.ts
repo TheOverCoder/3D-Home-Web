@@ -93,7 +93,17 @@ test.describe("the farm's decoration", () => {
       const d = (window as any).__home.farm.state.layout.decor[0]
       return Math.abs(d.x - 3) <= 0.5 && Math.abs(d.z + 2) <= 0.5
     })
+    const dragged = (await layout(game)).decor[0]
+    // moved without dragging: an arrow on its card, and the arrow key, half a metre each (or over what is in the way)
+    await page.evaluate((id) => (window as any).__home.farm.edit.useEdit.getState().pick({ kind: 'decor', id }), dragged.id)
+    await page.locator('.edit-card').getByRole('button', { name: 'Move it left' }).click()
+    await expect.poll(async () => (await layout(game)).decor[0].x).toBeLessThanOrEqual(dragged.x - 0.5)
+    const left = (await layout(game)).decor[0]
+    expect(left.z).toBe(dragged.z)
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(async () => (await layout(game)).decor[0].z).toBeLessThanOrEqual(left.z - 0.5)
     const moved = (await layout(game)).decor[0]
+    expect(moved.x).toBe(left.x)
     await drag(game, [moved.x, moved.z], [-1.2, 9.6])
     expect((await layout(game)).decor[0]).toMatchObject({ x: moved.x, z: moved.z })
 

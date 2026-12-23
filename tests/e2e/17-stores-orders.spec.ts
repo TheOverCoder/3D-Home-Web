@@ -242,6 +242,12 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await press(page.locator('.farm-order').nth(1).getByRole('button', { name: 'Decline this order' }))
     await until(game, () => (window as any).__home.farm.orderAt(1) === null)
     expect((await state(game)).inv[second.lines[0].good]).toBe(1)
+    // a slip: its place offers Undo for a few seconds, and it is back as it was; then declined for good
+    await press(page.locator('.farm-order.waiting').getByRole('button', { name: 'Undo' }))
+    await until(game, () => (window as any).__home.farm.orderAt(1)?.lines[0].have === 1)
+    expect((await state(game)).inv[second.lines[0].good]).toBe(0)
+    await press(page.locator('.farm-order').nth(1).getByRole('button', { name: 'Decline this order' }))
+    await until(game, () => (window as any).__home.farm.orderAt(1) === null)
     // its place counts down from the office's wait, written as the game's clock writes it: what the board shows and the
     // farm's own wait read in one call (the farm ticks every frame), until the board has drawn the second it is on
     const board = () =>

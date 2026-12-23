@@ -11,6 +11,7 @@ import { TopSlot } from '../ui/TopStack'
 import { useGameFree } from '../ui/useGameFree'
 import { followOf, orderOf, type LinkDo } from './followOrder'
 import { followTo, unfollow, useFollowing } from './following'
+import { GAME_WAYS } from './goods/ways'
 import { farm, machineOwned, stepsBusy, useFarm } from './state'
 import { walkTarget } from './walkTargets'
 import './FollowChip.css'
@@ -43,7 +44,11 @@ export function FollowChip() {
   if (!f) return null
   const { link } = f
   const going = to !== null && walking === to
+  // (a remote owned opens its machine or its tool from here, as the board's own way does)
+  const go = link.good && link.do !== 'send' ? GAME_WAYS.go(link.good) : null
+  const remote = go?.kind === 'open' ? go : null
   const walk = () => {
+    if (remote) return remote.run()
     const there = walkTarget(link.target)
     if (!there) return void nope(chip.current)
     uiClick()
@@ -59,7 +64,7 @@ export function FollowChip() {
           {...SINK}
           onClick={walk}
           aria-pressed={going}
-          aria-label={`The order you follow: ${count}${link.say} — ${going ? 'walking there, tap to stop' : 'walk there'}`}
+          aria-label={`The order you follow: ${count}${link.say} — ${remote ? remote.words : going ? 'walking there, tap to stop' : 'walk there'}`}
           data-do={link.do}
         >
           {f.good ? (

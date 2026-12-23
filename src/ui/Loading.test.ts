@@ -23,7 +23,8 @@ describe("the loading screen's slips", () => {
   // A slip shows two lines of a tip; a third was lost under its edge ("…are away" on a 360 px phone, and every tip with
   // Settings → Interface size at Larger). A unit test has no fonts, so this is a rough ruler: a letter counts 1, a thin
   // one under a half, a wide one one and a half, and a line holds 19¼ of them. Set against the browser on 08.12, at the
-  // 350 px of design a phone at Larger is left with: it tells the six tips that took three lines there from the four
+  // 350 px of design a phone at Larger was left with (320 now, its slip made roomier: every tip measured on two lines
+  // again on 23.12): it tells the six tips that took three lines there from the four
   // that took two. A tip near the line is measured in a browser before it is kept.
   it('fit a slip’s two lines on the smallest phone', () => {
     const wide = (ch: string) => (/[iljI.,'!:;]/.test(ch) ? 0.45 : /[ ftr]/.test(ch) ? 0.6 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.7 : /[A-Z]/.test(ch) ? 1.2 : 1)

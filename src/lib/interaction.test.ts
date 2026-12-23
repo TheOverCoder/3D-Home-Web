@@ -496,7 +496,7 @@ describe('the compass with nothing ready (findFar, idle)', () => {
     expect(findFar(at(0, 0))).toEqual([])
   })
 
-  it('never beside something ready to take, in reach or out of it, nor a full building; a place that only calls does not hold them back', () => {
+  it('never beside something ready to take, in reach or out of it; a place that only calls, or a store with no room (its goods are for making and sending), does not hold them back', () => {
     put('bed', 4, 0, { idle: idle('sow', 'empty-beds', 'Beds to sow') })
     expect(marks().map((m) => m.id)).toEqual(['bed'])
     let ready: { item: string; count: number; alert?: boolean; name?: string } | null = { item: 'egg', count: 6 }
@@ -505,7 +505,7 @@ describe('the compass with nothing ready (findFar, idle)', () => {
     expect(marks()).toEqual([])
     expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest'])
     ready = { item: 'barn', count: 3, alert: true }
-    expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest'])
+    expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest', 'bed'])
     ready = { item: 'gates', count: 1, name: 'The caravan has a new challenge' }
     expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest', 'bed'])
     ready = null

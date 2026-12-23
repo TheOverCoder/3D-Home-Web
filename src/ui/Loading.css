@@ -150,6 +150,13 @@
   .loading-screen .lc-pic { width: 3.5rem; }
   .loading-screen .lc-pic img { width: 2.75rem; height: 2.75rem; }
 }
+/* (the narrowest: a phone's Larger, where the words are a fifth larger than drawn already) */
+@container (max-width: 18rem) {
+  .loading-screen:not(.wide) .lc-paper { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.5rem; padding-right: 1.75rem; }
+  .loading-screen:not(.wide) .lc-pic { width: 2.75rem; }
+  .loading-screen:not(.wide) .lc-pic img { width: 2.375rem; height: 2.375rem; }
+  .loading-screen:not(.wide) .lc-text { font-size: 0.875rem; }
+}
 .loading-screen .lc-stack-under { position: absolute; inset: 0.5rem 0.125rem 0; border-radius: 0 0 0.75rem 0.75rem; background: var(--paper-2); box-shadow: 0 0.25rem 0 -0.0625rem var(--paper-3), 0 0.5rem 0 -0.125rem var(--paper-2), 0 0.5625rem 0 -0.125rem var(--paper-3); }
 /* the scroller: three slips' width of room, resting in the middle, with space round the slip for one torn off to fly
    into (across the page: a swipe anywhere on its row turns it); where it comes to rest is the page's (./Loading.tsx:

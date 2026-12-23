@@ -14,13 +14,14 @@ describe('the interface size', () => {
   })
 
   it('grows on a phone only as far as leaves MIN_SIDE px on its short side, upright or sideways', () => {
-    // a 390 px phone: 390 / 350 = 1.114
+    // a 390 px phone: 390 / 320 = 1.219
     expect(uiScale('larger', 390, 844)).toBeCloseTo(390 / MIN_SIDE, 3)
     expect(uiScale('larger', 844, 390)).toBeCloseTo(390 / MIN_SIDE, 3)
-    expect(uiScale('large', 390, 844)).toBeCloseTo(390 / MIN_SIDE, 3)
+    // (Large as it says, and Larger more than it: two sizes, not one)
+    expect(uiScale('large', 390, 844)).toBe(UI_SIZES.large)
     // a 360 px phone: medium and larger alike stay at least the game as drawn
     expect(uiScale('medium', 360, 780)).toBe(1)
-    expect(uiScale('larger', 340, 700)).toBe(1)
+    expect(uiScale('larger', 320, 700)).toBe(1)
     // smaller always fits
     expect(uiScale('small', 360, 780)).toBe(UI_SIZES.small)
   })

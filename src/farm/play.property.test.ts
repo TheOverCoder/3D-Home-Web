@@ -102,6 +102,7 @@ const MOVES: Move[] = [
   move('fillOrder', fc.tuple(index), (k) => S.fillOrder(k)),
   move('sendOrder', fc.tuple(index), (k) => S.sendOrder(k)),
   move('declineOrder', fc.tuple(index), (k) => S.declineOrder(k)),
+  move('undoDecline', fc.tuple(index), (k) => S.undoDecline(k)),
   move('fillRequest', fc.tuple(index), (k) => S.fillRequest(k)),
   move('sendRequest', fc.tuple(index), (k) => S.sendRequest(k)),
   move('buyOffice', fc.tuple(pick(Object.keys(OFFICE_UPGRADES) as (keyof typeof OFFICE_UPGRADES)[])), (id) => S.buyOffice(id)),
@@ -137,6 +138,7 @@ const MOVES: Move[] = [
   // driving: the special order filled, declined, delivered (in any time, with any knocks) or failed; a race finished
   move('fillSpecial', fc.tuple(), () => S.fillSpecial()),
   move('declineSpecial', fc.tuple(), () => S.declineSpecial()),
+  move('undoSpecial', fc.tuple(), () => S.undoSpecial()),
   move('deliverSpecial', fc.tuple(fc.double({ min: -5, max: 900, noNaN: true }), fc.integer({ min: 0, max: 6 })), (t, knocks) => S.deliverSpecial(t, knocks)),
   move('failSpecial', fc.tuple(), () => S.failSpecial()),
   move('finishRace', fc.tuple(fc.double({ min: 0, max: 400_000, noNaN: true })), (ms) => S.finishRace(ms)),
@@ -235,7 +237,7 @@ const NOT_MOVES = {
     machineSecondsLeft machineProgress machineLevelOf machineDone machineToDo machinePoint canAddJob machineCollectable machineTakes slotPrice machineProblem
     machineShopView machineView managerPays marketForSale ladderOpen placesNow holdsNow freePlaces stockShort spareOf freePlan wanted ordersWant shelvesEmpty
     tillReady shoppersNow managerNow clerkNow neighboursQuiet
-    neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canFill officeLevel
+    neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canUndoDecline canUndoSpecial takeAgain canFill officeLevel
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned
     woolliness waitingFor readyOnFarm seasonDay seasonNow seasonPlaying seasonNews seasonArrival weatherNow seasonOn seasonRoadOn roadNow
     levelOpen upgradeLevel upgradePrice upgradeLock landFirst owned placesInLine arrivalSeconds quarter stepNow stepsBusy shows takePassed stepsResumable

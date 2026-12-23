@@ -188,13 +188,50 @@ export function sendOrder(k: number) {
   return true
 }
 
+/** How long a declined order can be had back, on the farm's time (the board's Undo): enough for a finger that slipped. */
+export const UNDO_SECONDS = 10
+
+/** The order declined last, while it can be had back: which place it left (the very wait that stands there now), and how
+ *  long that wait was. Not saved: a page loaded again has nothing to undo. */
+let declined: { slot: OrderSlot; wait: number; order: Order } | null = null
+
+/** Goods put back in store go into an order again: what is still there of what it held. */
+export function takeAgain(o: Order) {
+  for (const l of o.lines) {
+    l.have = Math.min(l.have, farm.inv[l.good])
+    farm.inv[l.good] -= l.have
+  }
+}
+
+/** The order declined in this place can still be had back. */
+export function canUndoDecline(k: number) {
+  const slot = farm.orders[k]
+  return !!slot && 'wait' in slot && slot === declined?.slot && declined.wait - slot.wait < UNDO_SECONDS
+}
+
+/** Puts the order just declined back in its place, with what was in it (as much as is still in store). */
+export function undoDecline(k: number) {
+  if (!canUndoDecline(k)) return false
+  const { order } = declined!
+  declined = null
+  takeAgain(order)
+  farm.orders[k] = { order }
+  toast('Order back on the board')
+  bump()
+  save()
+  return true
+}
+
 /** Declines an order (or cancels one half filled): what was put into it goes back to the silo and the barn (even past
- *  full: it was the farm's already), and a new order comes after the wait. */
+ *  full: it was the farm's already), and a new order comes after the wait; for a few seconds it can be had back. */
 export function declineOrder(k: number) {
   const o = orderAt(k)
   if (!o) return false
   for (const l of o.lines) if (l.have) putBack(l.good, l.have)
-  farm.orders[k] = { wait: orderWaitSeconds() }
+  const wait = orderWaitSeconds()
+  const slot: OrderSlot = { wait }
+  farm.orders[k] = slot
+  declined = { slot, wait, order: o }
   const back = o.lines.reduce((n, l) => n + l.have, 0)
   toast(back ? `Order declined · ${back} back in store` : 'Order declined', back ? o.lines.find((l) => l.have)!.good : undefined)
   farmSound('decline')

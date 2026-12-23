@@ -217,7 +217,7 @@
 .daily-card .dg-peek.big { background: var(--sun); }
 .daily-card .dg-day { margin-top: -0.125rem; font: 800 0.8125rem/1.25 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .daily-card .past .dg-day { color: var(--leaf-lip); }
-.daily-card .today .dg-day { padding: 0 0.4375rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 600 0.8125rem/1.4 var(--font-display); }
+.daily-card .today .dg-day { padding: 0 0.25rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 600 0.8125rem/1.4 var(--font-display); }
 /* a stop touched: its words in a bubble over it (kept inside the road at its two ends) */
 .daily-card .dg-bubble {
   position: absolute;

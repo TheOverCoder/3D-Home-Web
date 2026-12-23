@@ -6,11 +6,12 @@ import { art } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { LockTag } from '../ui/LockTag'
 import { PriceButton } from '../ui/PriceButton'
+import { CaretDown, CaretLeft, CaretRight, CaretUp } from '../ui/glyphs'
 import { DECOR_PAINTS, SHOP, type ShopKind } from './decor'
 import { putDown } from './DecorShop'
-import { turn, useEdit } from './edit'
+import { step, thingOf, turn, useEdit } from './edit'
 import { shopArtUrl } from './icons'
-import { PARCELS, PLACES, bedHome, canBuyParcel, isPlant, samePlacement, type ParcelId, type PlaceId } from './layout'
+import { PARCELS, PLACES, bedHome, canBuyParcel, isPlant, samePlacement, type ParcelId, type PlaceId, type Thing } from './layout'
 import { buyLand, farm, lockOf, paintDecor, plantOf, sendBedHome, sendHome, stockOf, storeDecor, useFarm } from './state'
 
 // The edit mode's controls on the screen (it opens from the top corner's menu, src/ui/HudMode.tsx, or B): while it is open a
@@ -25,7 +26,7 @@ function PlaceCard({ id }: { id: PlaceId }) {
   const note = useEdit((s) => s.note)
   const def = PLACES[id]
   const atHome = samePlacement(farm.layout.places[id], def.home)
-  let status = <p>Drag it to a free spot: its outline turns green where it fits.</p>
+  let status = <p>Drag it to a free spot, or move it with the arrows.</p>
   if (drag) status = drag.fit.ok ? <p className="fit-ok">It fits here — let go to put it down.</p> : <p className="fit-bad">{drag.fit.reason}</p>
   else if (note) status = <p className="fit-bad">{note}</p>
   return (
@@ -33,15 +34,8 @@ function PlaceCard({ id }: { id: PlaceId }) {
       <h3>{def.name}</h3>
       {status}
       <div className="edit-actions">
-        <button
-          className="btn soft small"
-          onClick={() => {
-            uiClick()
-            turn(id)
-          }}
-        >
-          ↻ Turn{!coarsePointer && <kbd>R</kbd>}
-        </button>
+        <TurnButton onTurn={() => turn(id)} />
+        <Steps thing={{ kind: 'place', id }} />
         {!atHome && (
           <button
             className="btn soft small"
@@ -68,6 +62,32 @@ function useFitLine(key: string, idle: string) {
   return <p>{idle}</p>
 }
 
+/** The four ways a step goes: the arrow, the key, and which way that is on the ground (the view's top is −z). */
+const STEPS = [
+  { Glyph: CaretLeft, key: 'ArrowLeft', say: 'left', dx: -1, dz: 0 },
+  { Glyph: CaretUp, key: 'ArrowUp', say: 'up', dx: 0, dz: -1 },
+  { Glyph: CaretDown, key: 'ArrowDown', say: 'down', dx: 0, dz: 1 },
+  { Glyph: CaretRight, key: 'ArrowRight', say: 'right', dx: 1, dz: 0 },
+] as const
+
+/** Moves what is picked without dragging: an arrow a step (src/farm/edit.ts, `step`; the arrow keys do the same). */
+const Steps = ({ thing }: { thing: Thing }) => (
+  <div className="edit-steps" role="group" aria-label="Move it a step">
+    {STEPS.map(({ Glyph, say, dx, dz }) => (
+      <button
+        key={say}
+        className="btn soft small"
+        aria-label={`Move it ${say}`}
+        onClick={() => {
+          if (step(thing, dx, dz).ok) uiClick()
+        }}
+      >
+        <Glyph weight="bold" />
+      </button>
+    ))}
+  </div>
+)
+
 const TurnButton = ({ onTurn }: { onTurn: () => void }) => (
   <button
     className="btn soft small"
@@ -90,6 +110,7 @@ function BedCard({ index }: { index: number }) {
       {status}
       <div className="edit-actions">
         <TurnButton onTurn={() => turn({ kind: 'bed', index })} />
+        <Steps thing={{ kind: 'bed', index }} />
         {!atHome && (
           <button
             className="btn soft small"
@@ -166,6 +187,7 @@ function DecorCard({ id }: { id: number }) {
       </div>
       <div className="edit-actions">
         <TurnButton onTurn={() => turn({ kind: 'decor', id })} />
+        <Steps thing={{ kind: 'decor', id }} />
         <button className="btn soft small" onClick={() => putAway(id)}>
           Put away{isPlant(d.kind) && fruit > 0 ? ' · picks its fruit' : ''}
           {!coarsePointer && <kbd>Del</kbd>}
@@ -283,13 +305,18 @@ export function EditPanel() {
   const editing = useHome((s) => s.editing)
   const picked = useEdit((s) => s.picked)
   const note = useEdit((s) => s.note)
-  // R turns what is picked; Delete puts a piece of decoration away
+  // R turns what is picked, the arrows move it a step; Delete puts a piece of decoration away
   useEffect(() => {
     if (!editing) return
     const onKey = (e: KeyboardEvent) => {
       const p = useEdit.getState().picked
       if (e.repeat || !p || useHome.getState().panel) return
-      if (e.code === 'KeyR' && p.kind !== 'parcel') {
+      const way = STEPS.find((s) => s.key === e.code)
+      const thing = thingOf(p)
+      if (way && thing) {
+        e.preventDefault()
+        if (step(thing, way.dx, way.dz).ok) uiClick()
+      } else if (e.code === 'KeyR' && p.kind !== 'parcel') {
         uiClick()
         turn(p.kind === 'place' ? p.id : p.kind === 'bed' ? { kind: 'bed', index: p.index } : { kind: 'decor', id: p.id })
       } else if ((e.code === 'Delete' || e.code === 'Backspace') && p.kind === 'decor') putAway(p.id)

@@ -252,6 +252,7 @@
 .ob-ring::before { content: ''; position: absolute; inset: 0.25rem; border-radius: 50%; background: var(--board); }
 .ob-ring img { position: relative; width: 1.5rem; height: 1.5rem; }
 .ob-wait-words { text-shadow: 0 -0.0625rem 0 rgba(0, 0, 0, 0.4); }
+.ob-undo { margin-left: auto; }
 .ob-wait-words b { display: block; font-variant-numeric: tabular-nums; color: #fff; font-size: 1.0625rem; }
 
 /* the office tab: what you have, then each upgrade as the farm shop shows its own */
@@ -353,6 +354,7 @@
 .ob-right .ob-send { gap: 0.25rem; }
 .ob-right .ob-foot { flex: none; }
 .ob-right .ob-wait { flex-direction: column; justify-content: center; text-align: center; }
+.ob-right .ob-undo { margin-left: 0; }
 /* a long order (four goods or more) is a wider plank with its goods two to a row */
 .ob-right .ob-plank:has(> .ob-lines > li:nth-child(4)) { flex-basis: calc((100% - 0.5rem) * 2 / 3); }
 .ob-right .ob-plank:has(> .ob-lines > li:nth-child(4)) .ob-lines { grid-template-columns: repeat(2, minmax(0, 1fr)); }

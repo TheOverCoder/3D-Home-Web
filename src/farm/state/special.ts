@@ -16,6 +16,7 @@ import { bump, calendarDay, eventSpeed, farm, levelOpen, putBack, random, save, 
 import { orderShares, sold } from './ledger'
 import { gainXp } from './levels'
 import { foundPrizes, give, rewarded } from './rewards'
+import { UNDO_SECONDS, takeAgain } from './orders'
 import { gainItems } from './stores'
 
 // Driving, in the save (src/farm/special.ts has the numbers, src/drive the driving): the special order — one on the
@@ -190,6 +191,25 @@ export function fillSpecial(): number {
   return n
 }
 
+/** The special order declined last, while it can be had back (as an order of the board: ./orders.ts). */
+let declined: { state: SpecialState; next: number; tips: number; order: Order } | null = null
+
+export const canUndoSpecial = () => !!declined && declined.state === farm.special && !farm.special.order && declined.next - farm.special.next < UNDO_SECONDS
+
+/** Puts the special order just declined back on the board, with its tip and what was in it. */
+export function undoSpecial(): boolean {
+  if (!canUndoSpecial()) return false
+  const { order, tips } = declined!
+  declined = null
+  takeAgain(order)
+  farm.special.order = order
+  farm.special.tips = tips
+  toast('Special order back on the board')
+  bump()
+  save()
+  return true
+}
+
 /** Declines the special order: what was put into it goes back to the silo and the barn (even past full), and the next
  *  comes when its clock says. */
 export function declineSpecial(): boolean {
@@ -197,6 +217,7 @@ export function declineSpecial(): boolean {
   if (!o) return false
   const back = o.lines.reduce((n, l) => n + l.have, 0)
   for (const l of o.lines) if (l.have) putBack(l.good, l.have)
+  declined = { state: farm.special, next: farm.special.next, tips: farm.special.tips, order: o }
   farm.special.order = null
   farm.special.tips = 1
   toast(back ? `Special order declined · ${back} back in store` : 'Special order declined', back ? o.lines.find((l) => l.have)!.good : undefined)

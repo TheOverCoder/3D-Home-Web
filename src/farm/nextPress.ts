@@ -1,6 +1,7 @@
 import { findFar } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
 import { useWalk, walkTo } from '../lib/route/walking'
+import { travel } from '../scene/travel'
 import { useHome } from '../store'
 import { art } from '../ui/art'
 import { iconUrl, type PictureId } from './icons'
@@ -43,8 +44,11 @@ export function collectPress(): NextPress | null {
   return { label: near.item === 'mailbox' ? 'Read' : 'Collect', pic: iconUrl(near.item as PictureId | 'coin' | 'mailbox'), run: () => walk(near.id, near.item) }
 }
 
-/** The welcome back's button: a new farm's step first, else what is ready to take, else what is next. */
+/** The welcome back's button: a new farm's step first, else what is ready to take, else what is next; in the house, the
+ *  drive home. */
 export function awayPress(next: { id: NextSourceId | null; item: NextItem }): NextPress | null {
+  // (in the house none of the farm's places are here: the drive home to them)
+  if (useHome.getState().map === 'home') return { label: 'Drive to the farm', pic: art('automobile'), run: () => void travel('farm') }
   const there = nextPress(next.item)
   return next.id === 'step' && there ? there : (collectPress() ?? there)
 }

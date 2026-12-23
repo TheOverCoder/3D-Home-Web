@@ -148,6 +148,20 @@ describe('the cards the game registers', () => {
     expect(letter.opened).toBe(1)
   })
 
+  it('the day’s gift and a letter wait for a pause in play; the welcome back and what a level opened do not', () => {
+    const daily = take(card('daily'))
+    expect(cardTurn(true, false)).toBeNull()
+    expect(visitNow().passed).toEqual([])
+    const reveal = take(card('unlocked'))
+    expect(cardTurn(true, false)).toBe('unlocked')
+    reveal.close()
+    const away = take(card('away'))
+    expect(cardTurn(true, false)).toBe('away')
+    away.close()
+    expect(cardTurn(true, true)).toBe('daily')
+    expect(daily.opened).toBe(1)
+  })
+
   it('once the first steps end in a visit, opens only the welcome back in it', () => {
     take(card('daily'))
     stepsEndedThisVisit()

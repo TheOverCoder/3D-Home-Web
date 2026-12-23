@@ -15,6 +15,7 @@
 /* (on a narrow sheet its words keep their room and Go there takes a line of its own: beside them, the tag ran under the button) */
 .contractor-link { margin-top: 0.75rem; flex-wrap: wrap; }
 .contractor-link .farm-shop-text { flex: 1 1 9.5rem; }
+.contractor-link .tag { white-space: normal; }
 .contractor-link .btn { flex: none; margin-left: auto; }
 /* a button that waits a moment before it may be pressed (useArmed): the press that opened the panel lands on nothing */
 .market-sell-all.arming, .contractor-piece.arming { opacity: 0.55; }

@@ -13,6 +13,7 @@ import { LADDERS, LEVELS, produceById, type ProduceId } from './data'
 import { untilOpen } from './day'
 import { currentStep, lineFor, type Pic } from './firstSteps'
 import { goalNear, goalsNow, type GoalDef } from './goals'
+import { isPlant } from './layout'
 import { GOODS, madeBy, type Count } from './measure'
 import { canGoNow, isComplete } from './orders'
 import { SPECIAL } from './special'
@@ -46,6 +47,8 @@ const FIRST: readonly NextSourceId[] = ['step', 'request', 'order', 'claim']
  *  helped a few orders, a race its time. */
 function unitCoins(c: Count): number {
   const mean = (ids: readonly ProduceId[]) => ids.reduce((n, id) => n + produceById(id).price, 0) / Math.max(1, ids.length)
+  // (a surprise has no price of its own: it comes with a few sales or orders)
+  if ('got' in c && c.got === 'materials') return SURPRISE_COINS
   if ('got' in c) return Math.max(1, mean(typeof c.got === 'string' ? GOODS[c.got] : c.got))
   if ('made' in c) return Math.max(1, mean(madeBy(c.made)))
   if ('stat' in c) return c.stat === 'earned' ? 1 : c.stat === 'sent' ? ORDER_COINS : SALE_COINS
@@ -58,6 +61,8 @@ function unitCoins(c: Count): number {
 /** About what one sale brings, and one order sent (for a goal's minutes only: never a price). */
 const SALE_COINS = 3
 const ORDER_COINS = 30
+/** About the sales it takes for one of them to bring a surprise, in coins (one buyer in a few brings one). */
+const SURPRISE_COINS = 24
 /** About what the time of one race is worth in coins (for a goal's minutes only: a race pays no such thing). */
 const RACE_COINS = 45
 /** About how many minutes the way behind an old gate and back takes (what waits there, ranked as a next thing). */
@@ -75,6 +80,10 @@ const xpPerMinute = (level: number) => incomeAt(level) / 2.5
 
 /** Minutes of play to earn `coins` at the farm's level. */
 const minutesFor = (f: FarmData, coins: number) => Math.max(0, coins) / Math.max(1, incomeAt(levelOf(f.xp.points)))
+
+/** Whether a goal can be got on with on this farm: not the bought trees' fruit with none standing, nor what a machine
+ *  makes while it is not the farm's (both still stand on the goals board). */
+const canStart = (f: FarmData, { count: c }: GoalDef) => ('made' in c ? f.machines[c.made].owned : !('got' in c && c.got === 'fruit') || f.layout.decor.some((d) => isPlant(d.kind)))
 
 /** A goal as a Next row: its picture and words, how far along, and its way there. */
 const goalItem = (def: GoalDef & { go?: Target }, have: number, of: number, minutes: number, go?: NextItem['go']): NextItem => ({
@@ -127,7 +136,7 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
       const level = levelOf(f.xp.points)
       for (const g of goalsNow(f)) {
         // (never one whose thing has not opened yet: a special order before its level would be a dead end)
-        if (!goalNear(g) || (g.def.from ?? 1) > level) continue
+        if (!goalNear(g) || (g.def.from ?? 1) > level || !canStart(f, g.def)) continue
         const minutes = minutesFor(f, (g.target - g.have) * unitCoins(g.def.count))
         if (!best || minutes < best.minutes) best = goalItem(g.def, g.have, g.target, minutes)
       }

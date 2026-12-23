@@ -6,7 +6,7 @@ import { reaction } from '../fx/react'
 import { playerState } from '../lib/playerState'
 import { canPlaceThing, placementOf, snap, thingDoor, thingRect, type Placement, type Thing } from './layout'
 import { buyDecor, farm, freeDecorSpot, placeDecor, resetFarm } from './state'
-import { dragTo, drop, keepPlayerClear, keyOf, moveThing, shownAt, shownPlacement, thingOf, turn, useEdit, usePlacement, useShownPlacement } from './edit'
+import { dragTo, drop, keepPlayerClear, keyOf, moveThing, shownAt, shownPlacement, step, thingOf, turn, useEdit, usePlacement, useShownPlacement } from './edit'
 
 // The edit mode's state (./edit.ts; src/farm/EditMode.tsx and the decor shop drive it): what is picked, where a thing
 // being dragged is shown, and putting it down — only where it fits, else it goes back and says why; a thing put down
@@ -176,5 +176,50 @@ describe('keeping you clear', () => {
     playerState.position = { x: at.x, y: 1, z: at.z }
     keepPlayerClear({ kind: 'decor', id: path })
     expect(playerState.moveTo).toBeNull()
+  })
+})
+
+describe('a step with the arrows', () => {
+  /** A bench bought and put down near the middle of the farm. */
+  const benchDown = (): Thing => {
+    farm.coins = 1e6
+    expect(buyDecor('bench')).toBe(true)
+    return { kind: 'decor', id: placeDecor('bench', freeDecorSpot('bench', 0, 0)!).id! }
+  }
+  it('moves a thing half a metre, over what is in its way to the first free spot, and says when there is none', () => {
+    const bench = benchDown()
+    const was = placementOf(farm.layout, bench)!
+    const ways = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const
+    for (const [dx, dz] of ways) {
+      moveThing(bench, was)
+      useEdit.getState().setNote('old')
+      const went = step(bench, dx, dz)
+      const now = placementOf(farm.layout, bench)!
+      if (!went.ok) {
+        expect(now).toMatchObject({ x: was.x, z: was.z })
+        expect(useEdit.getState().note).toBe('No free spot that way')
+        continue
+      }
+      // on its own line, that way, the nearest that fits
+      const far = (now.x - was.x) * dx + (now.z - was.z) * dz
+      expect(far).toBeGreaterThanOrEqual(0.5)
+      expect(dx ? now.z : now.x).toBe(dx ? was.z : was.x)
+      expect(useEdit.getState().note).toBeNull()
+      for (let d = 0.5; d < far; d += 0.5) expect(canPlaceThing(farm.layout, bench, { x: snap(was.x + dx * d), z: snap(was.z + dz * d), rot: was.rot }).ok).toBe(false)
+    }
+  })
+
+  it('a thing with nowhere to go stays, and one not on the farm is refused', () => {
+    // (the farm's edge, a step at a time)
+    const bench = benchDown()
+    let n = 0
+    while (step(bench, 0, 1).ok) expect(++n).toBeLessThan(200)
+    expect(useEdit.getState().note).toBe('No free spot that way')
+    expect(step({ kind: 'decor', id: 987 }, 1, 0).ok).toBe(false)
   })
 })

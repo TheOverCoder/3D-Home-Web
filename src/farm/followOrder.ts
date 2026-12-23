@@ -96,6 +96,8 @@ export function linkFor(f: FarmData, good: ProduceId, n: number): Link | null {
     if (!enough && ready && hasPlace(m)) return link('make', good, target)
     // a queue full of other things done: they are taken out first
     if (!enough && ready && m.done > 0) return { ...link('collect', good, target), say: `Empty the ${MACHINES[maker.id].name.toLowerCase()} for ${produceById(good).plural}` }
+    // (none of it in the queue, and the queue full of others being made)
+    if (!enough && ready) return { ...link('work', good, target, false), word: 'Machine busy', say: `${MACHINES[maker.id].name} busy with other things` }
     return link('work', good, target, false)
   }
   const from = PRODUCER_IDS.find((id) => PRODUCERS[id].good === good)

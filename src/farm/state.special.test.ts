@@ -33,6 +33,7 @@ import {
   specialTip,
   tractorHome,
   unlockAll,
+  undoSpecial,
 } from './state'
 import { savedNow, seeded, startFrom } from './testSaves'
 import { farmProblems } from './rules.check'
@@ -127,8 +128,16 @@ describe('the special order’s clock', () => {
     const second = farm.special.order!
     expect(second).not.toBe(first)
     expect(farm.special.next).toBe(SPECIAL.every)
+    // (a slip of the finger is had back for a few seconds, its tip with it)
+    farm.special.tips = 2
     declineSpecial()
-    grow(SPECIAL.every - 1)
+    grow(5)
+    expect(undoSpecial()).toBe(true)
+    expect([farm.special.order, farm.special.tips, undoSpecial()]).toEqual([second, 2, false])
+    declineSpecial()
+    grow(11)
+    expect(undoSpecial()).toBe(false)
+    grow(SPECIAL.every - 17)
     expect(farm.special.order).toBeNull()
   })
 })

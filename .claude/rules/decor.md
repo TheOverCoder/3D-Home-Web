@@ -18,7 +18,8 @@ paths:
   machines (once each, a `price` on its MACHINES row: `machineShopView`, its card `BuyMachine`; above): a kind is a row
   each in `decor.ts` (name, first price; `nextPrice`: each one dearer than the last, counted from what the farm owns,
   standing and in its store). Its card asks before anything is spent; bought, it stands at the nearest free spot in
-  view, picked, to be dragged, turned or put away into the farm's store (`layout.stored`, put down again for nothing).
+  view, picked, to be dragged, moved by the card's arrows (`step`, `src/farm/edit.ts`: half a metre, over what is in the
+  way; the keyboard's arrows too), turned or put away into the farm's store (`layout.stored`, put down again for nothing).
 - What stands is `layout.decor` (kind, middle, quarter turn, id); each kind's ground is `DECOR_FEET` (fence and hedge
   sections whose ends meet, path tiles that join edge to edge). Places, beds and pieces share one set of rules
   (`canPlaceThing`). A new kind (a light too) is a folder in `src/content`, its row and its model, by the

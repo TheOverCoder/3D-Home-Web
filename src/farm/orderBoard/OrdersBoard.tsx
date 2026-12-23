@@ -9,7 +9,7 @@ import { coinSum } from '../../ui/coinSum'
 import { PriceButton } from '../../ui/PriceButton'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
-import { ArrowRight, CarProfile, Check, NavigationArrow, X } from '../../ui/glyphs'
+import { ArrowRight, ArrowUUpLeft, CarProfile, Check, NavigationArrow, X } from '../../ui/glyphs'
 import { GoodPic, GoodWaysContext, OpenButton, type GoodWays } from '../../ui/GoodPic'
 import { EASE, MotionRoot, PRESS, SINK, SPRING } from '../../ui/motion'
 import { PanelSheet } from '../../ui/PanelSheet'
@@ -97,6 +97,8 @@ let flightId = 0
 function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
   const mode = useSheetMode()
   const still = useLessMotion()
+  // (the order just declined in a place, had back)
+  const undoOf = (k: number) => (act.undo && v.undo?.includes(k) ? () => void act.undo!(k) : undefined)
   const [tab, setTabNow] = useState(asking ? 'office' : 'orders')
   const board = useRef<HTMLDivElement>(null)
   const office = useRef<HTMLDivElement>(null)
@@ -322,12 +324,14 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                       follow={act.follow}
                     />
                   ) : (
-                    <Waiting key={`wait-${k}`} left={slot.wait} full={v.wait} delay={opening ? 0.14 + k * 0.07 : 0} />
+                    <Waiting key={`wait-${k}`} left={slot.wait} full={v.wait} delay={opening ? 0.14 + k * 0.07 : 0} onUndo={undoOf(k)} />
                   ),
                 )}
                 {/* (the wait for the next special order, or the level they open at, comes after the places: only an
                     order itself stands first) */}
-                {special?.kind === 'wait' && <Waiting key="wait-special" left={special.left} full={special.every} delay={opening ? 0.14 + v.slots.length * 0.07 : 0} special />}
+                {special?.kind === 'wait' && (
+                  <Waiting key="wait-special" left={special.left} full={special.every} delay={opening ? 0.14 + v.slots.length * 0.07 : 0} onUndo={undoOf(SPECIAL_KEY)} special />
+                )}
                 {special?.kind === 'locked' && (
                   <m.div
                     key="locked-special"
@@ -679,8 +683,9 @@ function Line({
   )
 }
 
-/** A place waiting for its next order: a ring that runs down with the time. */
-function Waiting({ ref, left, full, delay, special }: { ref?: Ref<HTMLDivElement>; left: number; full: number; delay: number; special?: boolean }) {
+/** A place waiting for its next order: a ring that runs down with the time; the order just declined there can be had back
+ *  for a few seconds (`onUndo`). */
+function Waiting({ ref, left, full, delay, special, onUndo }: { ref?: Ref<HTMLDivElement>; left: number; full: number; delay: number; special?: boolean; onUndo?: () => void }) {
   const present = useIsPresent()
   const share = full > 0 ? Math.max(0, Math.min(1, left / full)) : 0
   return (
@@ -702,6 +707,11 @@ function Waiting({ ref, left, full, delay, special }: { ref?: Ref<HTMLDivElement
       <span className="ob-wait-words">
         {special ? 'Special order in' : 'New order in'} <b>{clock(left)}</b>
       </span>
+      {onUndo && (
+        <button className="btn soft small ob-undo" onClick={onUndo} aria-label="Undo: put the order back on the board">
+          <ArrowUUpLeft weight="bold" /> Undo
+        </button>
+      )}
     </m.div>
   )
 }

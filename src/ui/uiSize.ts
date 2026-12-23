@@ -7,9 +7,9 @@ import { useSettings, type UiSize } from '../settings'
 
 /** Each size's scale of the interface as it was drawn. */
 export const UI_SIZES: Readonly<Record<UiSize, number>> = { small: 0.9, medium: 1, large: 1.12, larger: 1.25 }
-/** The fewest css px the interface is given on a screen's short side (it is laid out for a 360 px phone, and holds a
- *  little less). */
-export const MIN_SIDE = 350
+/** The fewest css px the interface is given on a screen's short side: it is laid out for a 360 px phone and holds this
+ *  much less (tests/e2e/39-panels reads every panel at it), so a phone's Larger is larger than its Large. */
+export const MIN_SIDE = 320
 
 /** The scale for a size picked, on a screen w × h (css px): what it says, unless that would leave the short side under
  *  MIN_SIDE; never under the default size for it (a small screen still gets medium). */

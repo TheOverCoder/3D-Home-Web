@@ -12,7 +12,25 @@ import { iconUrl } from './icons'
 import { OrdersBoard } from './orderBoard/OrdersBoard'
 import { SPECIAL_KEY, officeRows, requestOf, specialPlank, type OrderWay, type OrdersActions, type OrdersView } from './orderBoard/view'
 import type { Order } from './orders'
-import { buyOffice, declineOrder, declineSpecial, farm, fillOrder, fillRequest, fillSpecial, machineOwned, orderWaitSeconds, sendOrder, sendRequest, specialNow, useFarm } from './state'
+import {
+  buyOffice,
+  canUndoDecline,
+  canUndoSpecial,
+  declineOrder,
+  declineSpecial,
+  farm,
+  fillOrder,
+  fillRequest,
+  fillSpecial,
+  machineOwned,
+  orderWaitSeconds,
+  sendOrder,
+  sendRequest,
+  specialNow,
+  undoDecline,
+  undoSpecial,
+  useFarm,
+} from './state'
 import { DRIVE_OPENS, SPECIAL } from './special'
 import { toTrack } from '../drive/session'
 import { walkTarget } from './walkTargets'
@@ -45,6 +63,7 @@ export const ordersView = (): OrdersView => ({
   // a chapter's request, pinned above the places (src/farm/people)
   requests: farm.requests.map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l })) })),
   // the special order, which you deliver yourself (src/farm/special.ts)
+  undo: [...farm.orders.keys(), SPECIAL_KEY].filter((k) => (k === SPECIAL_KEY ? canUndoSpecial() : canUndoDecline(k))),
   special: specialPlank(specialNow(), DRIVE_OPENS.special, SPECIAL.every),
 })
 
@@ -104,6 +123,11 @@ const actions: OrdersActions = {
     return ok
   },
   decline: (k) => (k === SPECIAL_KEY ? declineSpecial() : declineOrder(k)),
+  undo: (k) => {
+    const ok = k === SPECIAL_KEY ? undoSpecial() : undoDecline(k)
+    if (ok) uiClick()
+    return ok
+  },
   buy: (id) => {
     const ok = buyOffice(id)
     if (ok) {

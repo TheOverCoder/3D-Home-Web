@@ -166,9 +166,9 @@ test.describe('settings', () => {
       await expect.poll(root, { timeout: 10_000 }).toEqual({ px: 20, size: 'larger' })
       expect(await words()).toBeCloseTo(before * 1.25, 1)
       await expect(page.locator('.settings-panel, .farm-panel').getByText('125%')).toBeVisible()
-      // a phone's 390 px: it grows only as far as leaves 350 px on its short side
+      // a phone's 390 px: it grows only as far as leaves 320 px on its short side
       await page.setViewportSize({ width: 390, height: 844 })
-      await expect.poll(async () => (await root()).px, { timeout: 10_000 }).toBeCloseTo((16 * 390) / 350, 1)
+      await expect.poll(async () => (await root()).px, { timeout: 10_000 }).toBeCloseTo((16 * 390) / 320, 1)
       await page.setViewportSize({ width: 1280, height: 800 })
       await pick('Small')
       await expect.poll(root, { timeout: 10_000 }).toEqual({ px: 14.4, size: 'small' })

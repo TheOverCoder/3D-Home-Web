@@ -106,6 +106,8 @@ describe('the next thing to do for an order', () => {
     farm.inv.wheat = 1
     farm.machines.mill.jobs = ['sugarcane', 'sugarcane', 'sugarcane']
     expect(says('flour', 1)).toMatchObject({ do: 'work', now: false })
+    // (none of it is in there: never "Being made")
+    expect(linkFor(farm, 'flour', 1)!.word).toBe('Machine busy')
     farm.machines.mill.done = 1
     expect(says('flour', 1)).toMatchObject({ do: 'collect', now: true })
     expect(linkFor(farm, 'flour', 1)!.say).toBe('Empty the mill for bags of flour')

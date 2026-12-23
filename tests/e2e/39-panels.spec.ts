@@ -16,16 +16,16 @@ import { CHECKS, counts, readable, type Check, type Finding, type Measure } from
 // it has today, at either size, so they only go down; a debt paid (none left) leaves the list. Mission 07's later
 // changes pay them (WHY), and the last one empties the list. `PANELS_MEASURE=1` prints the table and the list as it
 // measures now, without the checks; `PANELS_SHOTS=1` saves a still of each panel at each size (test-results/panels);
-// `PANELS_ONLY=queue,manager` measures only those places, `PANELS_SIZES=350` only the sizes whose name has it.
+// `PANELS_ONLY=queue,manager` measures only those places, `PANELS_SIZES=320` only the sizes whose name has it.
 //
 // The third size is the least room the game gives its interface: a 390 px phone with Settings → Interface size at
-// Larger, which the screen caps so that 350 px of the design are left (src/ui/uiSize.ts, MIN_SIDE). What fits there
+// Larger, which the screen caps so that 320 px of the design are left (src/ui/uiSize.ts, MIN_SIDE). What fits there
 // fits a 360 px phone; the fit checks (covered, cut, wrapped, wide) are what it is for.
 
 const SIZES: { name: string; width: number; height: number; ui?: 'larger' }[] = [
   { name: '390×844', width: 390, height: 844 },
   { name: '844×390', width: 844, height: 390 },
-  { name: '350 wide', width: 390, height: 844, ui: 'larger' },
+  { name: '320 wide', width: 390, height: 844, ui: 'larger' },
 ]
 
 /** What pays each check's debts (07's changes). */
@@ -262,6 +262,13 @@ async function measureMode(page: Page, mode: 'edit mode' | 'decorating', size: s
   await page.waitForFunction(() => Array.from(document.querySelectorAll('.edit-card')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
   await settle(page, '.edit-card, .edit-done')
   const found = await readable(page, { roots: [...TOP, '.edit-card', '.edit-done'], inside: '.edit-card' })
+  // the farm's card with a place picked too: Turn, the arrows and its way back to its first spot
+  if (mode === 'edit mode') {
+    await page.evaluate(() => (window as any).__home.farm.edit.useEdit.getState().pick({ kind: 'place', id: 'hens' }))
+    await settle(page, '.edit-card')
+    found.push(...(await readable(page, { roots: ['.edit-card'], inside: '.edit-card' })))
+    if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-edit-picked.png` })
+  }
   if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${mode.replace(' ', '-')}.png` })
   await page.evaluate(() => {
     const s = (window as any).__home.useHome.getState()

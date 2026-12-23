@@ -20,6 +20,8 @@ export interface OrdersView {
   coins: number
   /** a chapter's request (src/farm/people/chapters.ts), pinned above the places: no clock, no ×; none: none */
   requests?: Order[]
+  /** the places whose order was just declined and can still be had back (SPECIAL_KEY: the special order) */
+  undo?: readonly number[]
   /** the special order's plank, above the places (src/farm/special.ts); none: the board has none (the design lab's) */
   special?: SpecialPlank
 }
@@ -50,6 +52,8 @@ export interface OrdersActions {
   put: (k: number) => number
   send: (k: number) => boolean
   decline: (k: number) => boolean
+  /** has a declined order back (`OrdersView.undo`) */
+  undo?: (k: number) => boolean
   buy: (id: OfficeUpgradeId) => boolean
   /** the way on for an order with nothing in store to put in (none given: the design lab's, where nothing leads out) */
   way?: (o: Order) => OrderWay

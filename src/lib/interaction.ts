@@ -378,7 +378,7 @@ export interface FarMark {
  *
  * `idle`: with nothing at all ready to take, in reach or out of it, what could be started instead (findIdle), so a
  * farm all collected does not look finished. A place that only calls (its mark has a `name`: an old gate) is nothing to
- * take, and does not hold these back.
+ * take, nor is what a full store has no room for (`alert`): neither holds these back.
  */
 export function findFar(from: Point3, { idle = false } = {}): FarMark[] {
   const here = spaceHere(from.x, from.z)
@@ -388,7 +388,7 @@ export function findFar(from: Point3, { idle = false } = {}): FarMark[] {
     if (!def.ready || (def.enabled && !def.enabled())) continue
     const r = def.ready()
     if (!r || r.count <= 0) continue
-    if (!r.name) taking = true
+    if (!r.name && !r.alert) taking = true
     const d = reachOf(def, from)
     if (d <= def.radius && sameSpace(def, here)) continue
     const m = byItem.get(r.item)
@@ -445,12 +445,17 @@ export function aimPointOf(id: string): Point3 | null {
   return def ? (def.aim ?? def.position) : null
 }
 
+/** When the action button (or E) was last pressed, performance.now(): a card that opens by itself waits for a pause
+ *  (src/ui/useGameFree.ts). */
+export const lastPress = { at: -Infinity }
+
 /**
  * Runs an offered action — the first one, or the one with `id` (a touch screen's smaller buttons). Something
  * offered because it is within reach turns the view towards it as it runs. With nothing to run, E puts down
  * what you carry. While a confirm card is open, any press only closes it.
  */
 export function triggerInteraction(id?: string) {
+  lastPress.at = performance.now()
   const state = useHome.getState()
   const { nearby, actions, carrying, drop } = state
   if (busy(state)) return

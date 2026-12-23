@@ -123,12 +123,17 @@ export function cardShowing(): CardId | null {
 /** Whether a card can still open by itself in this visit. */
 export const mayOpen = (id: CardId) => !spent(id, { opened: visit.opened, stepsEndedThisVisit: visit.stepsEnded })
 
-/** A beat with the game free (`free`: nothing over it, a toast counted): each card due that this visit can no longer
+/** The cards that wait for a pause in play too: one that opened over the first press of a morning's round took the
+ *  player from it. The welcome back comes first of all, and the ANSWERS as soon as they may. */
+export const waitsForPause = (id: CardId) => id !== 'away' && !ANSWERS.includes(id)
+
+/** A beat with the game free (`free`: nothing over it, a toast counted; `pause`: you stand still and pressed nothing for
+ *  a moment, for those that wait for it): each card due that this visit can no longer
  *  open is noted as passed, then the next in order opens, noted in the visit. The card opened, or null. */
-export function cardTurn(free: boolean): CardId | null {
+export function cardTurn(free: boolean, pause = true): CardId | null {
   const due = CARD_ORDER.filter((id) => cards.get(id)?.due() ?? false)
   for (const id of due) if (!mayOpen(id) && !visit.passed.includes(id)) visit = { ...visit, passed: [...visit.passed, id] }
-  const id = nextCard({ due, opened: visit.opened, free, showing: cardShowing(), stepsEndedThisVisit: visit.stepsEnded })
+  const id = nextCard({ due: pause ? due : due.filter((d) => !waitsForPause(d)), opened: visit.opened, free, showing: cardShowing(), stepsEndedThisVisit: visit.stepsEnded })
   if (!id) return null
   visit = { ...visit, opened: [...visit.opened, id] }
   cards.get(id)?.open()

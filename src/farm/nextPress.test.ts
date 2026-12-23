@@ -64,5 +64,8 @@ describe('the welcome back’s button', () => {
     offs = []
     expect(awayPress({ id: 'claim', item: item('goals') })?.label).toBe('Open goals')
     expect(awayPress({ id: 'unlock', item: item() })).toBeNull()
+    // in the house none of the farm is there: the drive to it
+    useHome.setState({ map: 'home' })
+    expect(awayPress({ id: 'unlock', item: item() })?.label).toBe('Drive to the farm')
   })
 })

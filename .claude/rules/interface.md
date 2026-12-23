@@ -90,7 +90,7 @@ paths:
   `closePanel()` in `tests/e2e/helpers.ts` closes one as a player does and waits for it to go). A
   new panel's kind is one line in `PANEL_KINDS` (`src/store.ts`): `39-panels` opens it on a phone and measures what
   can be read and pressed (`tests/e2e/readable.ts`), and that it fits: no words under another thing, cut short or
-  on two lines of a button, nothing past the sheet's edge, upright, sideways and on the 350 px of design a phone at
+  on two lines of a button, nothing past the sheet's edge, upright, sideways and on the 320 px of design a phone at
   Larger is left with (a button meant for two lines says `data-two-lines`). What may move at the top to call asks `useCalling(id)`
   (`src/ui/calls.ts`): one at a time.
 - A price in a panel is a `PriceButton` (`src/ui/PriceButton.tsx`): short of coins, or refused for another reason

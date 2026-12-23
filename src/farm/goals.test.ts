@@ -276,8 +276,8 @@ describe('the way to each goal', () => {
       put('gate-village')
       const ways = GOALS.filter((g) => g.go).map((g) => [g.id, walkTarget(g.go!)] as const)
       expect(ways.filter(([, at]) => at === null).map(([id]) => id)).toEqual([])
-      // only the goals with no one place have none: coins, surprises, the bought trees' fruit, the goods of many machines
-      expect(GOALS.filter((g) => !g.go).map((g) => g.id)).toEqual(['earn', 'surprises', 'fruit', 'late'])
+      // only the goals with no one place have none: coins, the bought trees' fruit, the goods of many machines
+      expect(GOALS.filter((g) => !g.go).map((g) => g.id)).toEqual(['earn', 'fruit', 'late'])
     } finally {
       off.forEach((f) => f())
     }

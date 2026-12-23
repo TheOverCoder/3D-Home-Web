@@ -69,6 +69,30 @@ describe('nextUp', () => {
     expect(item).toMatchObject({ words: eggs.say(goalTarget(eggs, 0)), have: goalTarget(eggs, 0) - 1, of: goalTarget(eggs, 0), go: { good: 'egg' } })
   })
 
+  it('names only what can be got on with here: no fruit with no fruit tree, no mill or oven not bought, no surprise before what is nearer', () => {
+    skipSteps()
+    const goal = NEXT_SOURCES.find((x) => x.id === 'goal')!
+    // a farm just past its steps: something with a way there
+    expect(goal.next(farm)!.words).not.toMatch(/surprises|fruit|Mill|Bake/)
+    expect(goal.next(farm)!.go).toBeTruthy()
+    // every other ladder far up: these are the nearest, and are named once they can be
+    for (const g of GOALS) farm.goals[g.id] = 12
+    for (const id of ['fruit', 'mill', 'cakes'] as const) farm.goals[id] = 0
+    farm.got.apple = 9
+    for (const id of ['mill', 'oven'] as const) farm.machines[id].owned = false
+    expect(goal.next(farm)!.words).not.toMatch(/fruit|Mill|Bake/)
+    farm.machines.mill.owned = true
+    expect(goal.next(farm)!.words).toMatch(/^Mill/)
+    farm.machines.mill.owned = false
+    farm.layout.decor = [{ id: 1, kind: 'apple-tree', x: 3, z: -2, rot: 0 }]
+    expect(goal.next(farm)!.words).toMatch(/fruit$/)
+    // a surprise is a few sales' worth, and its way is the line at the gate
+    farm.goals.surprises = 0
+    expect(goal.next(farm)!.words).toMatch(/fruit$/)
+    farm.layout.decor = []
+    expect(goal.next(farm)).toMatchObject({ words: 'Find 3 surprises', go: { id: 'farm-queue' } })
+  })
+
   it('a driving goal is named only from the level driving opens at, with its way: the car, then the orders board', () => {
     skipSteps()
     const goal = NEXT_SOURCES.find((x) => x.id === 'goal')!

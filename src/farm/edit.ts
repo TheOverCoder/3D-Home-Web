@@ -148,6 +148,33 @@ export function turn(thing: Thing | PlaceId): Fit {
   return fit
 }
 
+/** The farthest a step carries a thing over what is in its way, metres. */
+const STEP_OVER = 8
+
+/** Moves a thing a step (half a metre, the grid's) to a side, the arrows' way to move without dragging: where it does not
+ *  fit it goes on over what is in the way, to the first free spot beyond. `dx`, `dz`: −1, 0 or 1 (the view from above has
+ *  −z at its top). */
+export function step(t: Thing, dx: number, dz: number): Fit {
+  const p = placementOf(farm.layout, t)
+  if (!p) return { ok: false, reason: 'Not on the farm' }
+  const e = useEdit.getState()
+  for (let d = 0.5; d <= STEP_OVER; d += 0.5) {
+    const at = { x: snap(p.x + dx * d), z: snap(p.z + dz * d), rot: p.rot }
+    if (!canPlaceThing(farm.layout, t, at).ok) continue
+    const fit = moveThing(t, at)
+    const now = placementOf(farm.layout, t)
+    // (a fence joined to the end it stands by comes back to where it was: a step farther)
+    if (!fit.ok || !now || (now.x === p.x && now.z === p.z)) continue
+    e.setNote(null)
+    keepPlayerClear(t)
+    settle(t)
+    return fit
+  }
+  const no = { ok: false, reason: 'No free spot that way' }
+  e.setNote(no.reason)
+  return no
+}
+
 /** Something just went up where you stand: step out of it (to its way in, or just beside it). Flat things (a path) are
  *  walked on. */
 export function keepPlayerClear(t: Thing) {

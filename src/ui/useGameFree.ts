@@ -3,6 +3,8 @@ import { useStory } from '../film/films'
 import { useFilm } from '../film/state'
 import { AWAY_TELLS, awaySummary, currentSlot, farm, stepsBusy, useFarm } from '../farm/state'
 import { useCalendarDay } from '../farm/useDaily'
+import { lastPress } from '../lib/interaction'
+import { playerState } from '../lib/playerState'
 import { useWalk } from '../lib/route/walking'
 import { useHome } from '../store'
 import { cardShowing, cardTurn, mayOpen, newVisit, stepsEndedThisVisit, subscribeCards } from './cardQueue'
@@ -114,6 +116,10 @@ function useVisits() {
  *  as the walk ends. */
 export const cardMayOpen = () => nothingOver(true) && noCard() && useWalk.getState().id === null
 
+/** A pause in play: you stand still and have pressed nothing for a moment. */
+const PAUSE_MS = 3000
+export const pauseNow = () => playerState.speed < 0.3 && performance.now() - lastPress.at > PAUSE_MS
+
 /** Opens the cards that open by themselves (./cardQueue.ts), one at a time: once one has been able to open for a beat
  *  (`cardMayOpen`), the next due in order, within the visit's budget. */
 export function CardWatcher() {
@@ -126,7 +132,7 @@ export function CardWatcher() {
     if (!free) return
     // (looked at again each beat while free: a card comes due as the farm changes, the day turns, a level is reached)
     const t = window.setInterval(() => {
-      if (cardMayOpen()) cardTurn(true)
+      if (cardMayOpen()) cardTurn(true, pauseNow())
     }, BEAT_MS)
     return () => window.clearInterval(t)
   }, [free])

@@ -180,11 +180,11 @@ triangles fewer) in the sun's pass.
 
 What `39-panels` finds today (`DEBTS` in `39`, by place: a kind of panel, the top at rest, the top with a toast, the
 edit mode, decorating, Settings, the house's screens (every section of each, a screenful at a time); each the most found at any of its three sizes: 390×844, 844×390, and a 390 px phone with the
-interface at Larger, 350 px of design, the least room the game leaves). A place may have no more of a check than it
+interface at Larger, 320 px of design, the least room the game leaves). A place may have no more of a check than it
 has today, so a debt only goes down; one with nothing left is paid, and must leave the list (and this table). Mission
 07's later changes pay them, and its last one empties the list and makes the checks hard. `PANELS_MEASURE=1` prints
 the table and the list as they measure now; `PANELS_SHOTS=1` saves a still of each place at each size
-(`test-results/panels`), `PANELS_ONLY=queue,manager` and `PANELS_SIZES=350` measure a part.
+(`test-results/panels`), `PANELS_ONLY=queue,manager` and `PANELS_SIZES=320` measure a part.
 
 The four fit checks (since 08.12) have no debt, so they are hard: words under another thing (`covered`), words cut
 short by an ellipsis or their box (`cut`), a button's words on two lines (`wrapped`; one meant so says
