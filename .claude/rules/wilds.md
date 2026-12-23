@@ -5,8 +5,10 @@ paths:
   - "src/farm/Gates.tsx"
   - "src/farm/wilds*.ts"
   - "src/farm/wildscards/**/*"
+  - "src/farm/village/**/*"
   - "src/farm/state/wilds.ts"
-  - "src/models/{desert,desertDecor,gate,wildwood,wildsKit,wildsWeights,villageHouse,cottageRoom,camel,callMark}*.ts"
+  - "src/models/{desert,desertDecor,gate,wildwood,wildsKit,wildsWeights,villageHouse,camel,callMark}*.ts"
+  - "src/models/rooms/**/*"
   - "src/scene/{skyHere.ts,Lighting.tsx}"
   - "src/lib/route/walker.ts"
   - "update-v1/WILDS-PLAN.md"
@@ -42,6 +44,12 @@ paths:
 - The village's houses share one room (`COTTAGE`, `enterCottage`): going in is a change of place behind the curtain on
   the same map, not a walk-in building. Its walls stand only while you are inside: the ground there is
   open country otherwise. What stands in the square is `src/wilds/village.ts`, held by its test.
+- A villager is two files of their own, by their id: one in `src/farm/village` (the goods they like, their lines, their **wishes**)
+  and one in `src/models/rooms` (their room, from the pieces of `kit.ts`, with its solids and its weight). A wish comes
+  after `WILDS.wishEvery` favours, once the farm knows its goods; it pays `WILDS.wishPay` and gives its own thing (a
+  piece of decoration only as a `given` row, one villager's alone); passed, it comes again after one more favour. The
+  farm remembers only how many were granted (`farm.wilds.ties`): **never reorder a villager's wishes, add at the end**.
+  Table, chair and door stand in the same place in every room, and the way from the door to the table stays clear.
 - Walking to a mark goes in legs there (`legTo`, `src/lib/route/walker.ts`): the way is found over the ground there is.
 - `__home.wild` (the scene: `stand`, `sites`, `enter`, `leave`) and `__home.wilds` (the farm's side) for the specs:
   `50-wilds`.

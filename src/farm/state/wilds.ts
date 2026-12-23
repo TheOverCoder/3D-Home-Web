@@ -17,7 +17,7 @@ import {
   housesOpen,
   isRipe,
   LANDMARK_NAMES,
-  makeAsk,
+  askOf,
   nextRun,
   noRoomWords,
   placesSown,
@@ -79,8 +79,8 @@ function hook() {
   debugSet('wilds', { now: () => farm.wilds, status: wildsStatus, house: houseNow, spot: wildSpotNow, quiet: quietWilds, start: startRun, find: findInRun, end: endRun })
 }
 
-/** What a house asks for now. */
-const newAsk = (): Ask => makeAsk(chestFarm(), knownGoods(), farm.inv, random)
+/** What house `k` asks for now. */
+const newAsk = (k: number): Ask => askOf(k, farm.wilds.ties[k], chestFarm(), knownGoods(), farm.inv, random)
 
 /** The wilds go on for `dt` seconds (the farm's time: in play and while away): the glades grow (the harvest festival's
  *  too), what was picked comes back, the caravan rests; the village's houses ask, and stop asking; and at home the bag
@@ -104,7 +104,7 @@ export function growWilds(dt: number) {
     // a request's time is over, or a quiet while is: mostly it asks then (a farm that has helped nobody yet: always,
     // or its first look at the village could find no one at the door)
     if (h.ask || (w.done.helped > 0 && random() >= N.asks)) w.houses[k] = { ask: null, left: quietFor(random()) }
-    else w.houses[k] = { ask: newAsk(), left: standsFor(farm.ladders) }
+    else w.houses[k] = { ask: newAsk(k), left: standsFor(farm.ladders) }
     bump()
   }
 }
@@ -262,6 +262,10 @@ export function giveAsk(k: number): boolean {
   if (!ask || !canGive) return false
   for (const l of ask.lines) farm.inv[l.good] -= l.want
   hush(k)
+  // (a wish granted: the way to the next begins)
+  const tie = farm.wilds.ties[k]
+  if (ask.wish !== undefined) farm.wilds.ties[k] = { favours: 0, wishes: tie.wishes + 1 }
+  else tie.favours += 1
   farm.wilds.done.helped += 1
   farm.stats.sold += ask.lines.reduce((n, l) => n + l.want, 0)
   farm.stats.earned += ask.coins
@@ -282,9 +286,12 @@ export function giveAsk(k: number): boolean {
   return true
 }
 
-/** Asks a villager for something else: the request goes, and the house is quiet for a while; whether it asked. */
+/** Asks a villager for something else: the request goes, and the house is quiet for a while; whether it asked. A wish
+ *  is never lost: it comes again after one more favour. */
 export function passAsk(k: number): boolean {
-  if (!houseNow(k).ask) return false
+  const { ask } = houseNow(k)
+  if (!ask) return false
+  if (ask.wish !== undefined) farm.wilds.ties[k].favours = N.wishEvery - 1
   hush(k)
   farmSound('decline')
   bump()
@@ -294,7 +301,8 @@ export function passAsk(k: number): boolean {
 
 /** The village's next house has just been bought: it asks at once. */
 export function houseBought() {
-  farm.wilds.houses[housesOpen(farm.ladders) - 1] = { ask: newAsk(), left: standsFor(farm.ladders) }
+  const k = housesOpen(farm.ladders) - 1
+  farm.wilds.houses[k] = { ask: newAsk(k), left: standsFor(farm.ladders) }
 }
 
 /** A step of patience has just been bought: what is asked for already stands longer too. */

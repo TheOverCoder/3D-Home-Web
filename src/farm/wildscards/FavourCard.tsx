@@ -12,8 +12,8 @@ import { GoodPic } from '../../ui/GoodPic'
 import { Portrait } from '../../ui/Portrait'
 import { Shell } from '../../ui/Sheet'
 import type { Prize } from '../prize'
-import { giveAsk, houseNow, passAsk, useFarm } from '../state'
-import { favourXp } from './view'
+import { farm, giveAsk, houseNow, passAsk, useFarm } from '../state'
+import { favourXp, wishSoon, wishWords } from './view'
 import { Prizes } from './Prizes'
 import './Wilds.css'
 
@@ -25,6 +25,8 @@ import './Wilds.css'
 interface Given {
   prizes: Prize[]
   xp: number
+  /** the villager's own words for a wish granted; a favour's come from their lines */
+  thanks: string | null
 }
 
 export function FavourCard({ house }: { house: number }) {
@@ -35,41 +37,49 @@ export function FavourCard({ house }: { house: number }) {
   const ask = h.ask
   const [given, setGiven] = useState<Given | null>(null)
   const [roll] = useState(() => Math.random())
-  const line: Line = lineAt(given ? `${who}-gift` : ask ? `${who}-asks` : `${who}-quiet`, roll)
+  const wish = wishWords(house, ask)
+  const own = given ? given.thanks : (wish?.say ?? null)
+  const said: Line = lineAt(given ? `${who}-gift` : ask ? `${who}-asks` : `${who}-quiet`, roll)
+  const { mood } = said
+  const say = own ?? said.say
   useEffect(() => {
-    sayLine(line)
-  }, [line])
+    sayLine({ who, say, mood })
+  }, [who, say, mood])
   const says = (
     <div className="wc-says">
-      <Portrait who={who} mood={line.mood} size={64} beat={line.say} />
-      <p>{line.say}</p>
+      <Portrait who={who} mood={mood} size={64} beat={say} />
+      <p>{say}</p>
     </div>
   )
   const name = personById(who).name
+  const soon = wishSoon(house, farm.wilds.ties[house])
+  const next = soon && <p className="wc-soon">{soon}</p>
   if (given)
     return (
       <Shell title="Thank you!" art={art('red-heart')} sub={<span className="tag">{name}</span>} foot={{ action: { label: 'Lovely', onPress: close } }} onClose={close}>
         {says}
         <Prizes prizes={given.prizes} xp={given.xp} />
+        {next}
       </Shell>
     )
   if (!ask)
     return (
       <Shell title={name} art={art('house')} sub={<span className="tag">Nothing needed now</span>} foot={{ cancel: { label: 'Close', onPress: close } }} onClose={close}>
         {says}
+        {next}
       </Shell>
     )
   const prizes: Prize[] = [{ coins: ask.coins }, ask.thing]
   const xp = favourXp(ask)
   const give = () => {
-    if (giveAsk(house)) setGiven({ prizes, xp })
+    if (giveAsk(house)) setGiven({ prizes, xp, thanks: wish?.thanks ?? null })
   }
   const pass = () => {
     if (passAsk(house)) close()
   }
   return (
     <Shell
-      title={name}
+      title={wish ? wish.title : name}
       art={art('house')}
       sub={
         <span className="tag" title="How long they will still want it">

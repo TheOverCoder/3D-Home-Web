@@ -48,11 +48,12 @@ const WEIGHT: Record<string, [most: number, now: number]> = {
   pottedPalm: [520, 418],
   tentCanopy: [640, 590],
   camelStatue: [640, 616],
-  cottageRoom: [3000, 2899],
 }
 
 const triangles = (s: Structure<string>) => Object.values(s).reduce((n, p) => n + p.shape.triangles(), 0)
-const models: WildModel[] = Object.values(WILD_SETS).flat()
+// (the village's rooms are held by ./rooms/rooms.test.ts, each to its own file)
+const { room: _rooms, ...HELD } = WILD_SETS
+const models: WildModel[] = Object.values(HELD).flat()
 
 describe('the models of the wilds', () => {
   it.each(models.map((m) => [m.name, m] as const))('%s draws what its row says, within its weight', (name, m) => {

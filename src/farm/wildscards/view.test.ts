@@ -4,7 +4,7 @@ import { WORLD_IDS } from '../../wilds/worlds'
 import { cropById } from '../data'
 import { resetPrices, setPrice } from '../priceBook'
 import { freshWilds, WILDS, type Run } from '../wilds'
-import { bagChip, bagView, endWords, farWords, favourXp, fitsWords, gateChips, GATES, hintOf, leaveWords, restWords, runWords, spotChoices, spotFull, startWords } from './view'
+import { bagChip, bagView, endWords, farWords, favourXp, fitsWords, gateChips, GATES, hintOf, leaveWords, restWords, runWords, spotChoices, spotFull, startWords, wishSoon, wishWords } from './view'
 
 // What the wilds' cards and the chip at the top say (./view.ts).
 
@@ -85,6 +85,15 @@ describe('the gates and the village', () => {
 
   it('a request is worth its coins as a sale and a kindness more', () => {
     expect(favourXp({ lines: [{ good: 'corn', want: 2 }], coins: 100, thing: { coins: 1 } })).toBe(40)
+  })
+})
+
+describe('a wish', () => {
+  it('has its own name and words, and the card says how far the next is', () => {
+    expect([wishWords(0, null), wishWords(0, {})]).toEqual([null, null])
+    expect(wishWords(0, { wish: 0 })?.title).toBe('The big kiln')
+    expect([0, 2, 5].map((favours) => wishSoon(0, { favours, wishes: 0 }))).toEqual(['3 more favours and Yosef has a wish', '1 more favour and Yosef has a wish', 'Yosef has a wish for you soon'])
+    expect(wishSoon(0, { favours: 0, wishes: 99 })).toBeNull()
   })
 })
 

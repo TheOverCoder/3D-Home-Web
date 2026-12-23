@@ -14,7 +14,8 @@ import { callMark } from '../models/callMark'
 import { plaza } from '../models/gate'
 import { PersonRig, personParts, sitAtDesk } from '../models/person'
 import { partGeometry, structureParts, type Structure } from '../models/structures'
-import { COTTAGE_TINTS, cottage, cottageRoom, noticeBoard, olive } from '../models/villageHouse'
+import { ROOMS } from '../models/rooms'
+import { COTTAGE_TINTS, cottage, noticeBoard, olive } from '../models/villageHouse'
 import { useHome } from '../store'
 import { coinSum } from '../ui/coinSum'
 import { enterCottage, leaveCottage } from './enter'
@@ -202,10 +203,13 @@ function Board() {
 function Room() {
   useWildsRev((s) => s.rev)
   const k = wilds.inside
-  const room = useMemo(() => structureParts(cottageRoom() as Structure, 'cottage-room'), [])
-  useEffect(() => () => room.dispose(), [room])
+  // (made as you go in, behind the curtain; out of doors none is kept)
+  const def = k === null ? null : ROOMS[COTTAGES[k].who]
+  const room = useMemo(() => def && structureParts(def.make() as Structure, 'cottage-room'), [def])
+  useEffect(() => () => room?.dispose(), [room])
   useEffect(() => {
-    const tint = k === null ? WALLS[0] : WALLS[COTTAGES[k].tint]
+    if (!room || k === null) return
+    const tint = WALLS[COTTAGES[k].tint]
     room.begin()
     room.at(0, 0, 0)
     for (const part of Object.keys(room.meshes)) room.put(part, 0, 0, 0, 0, 0, 0, 1, part === 'walls' ? tint : undefined)
@@ -214,9 +218,7 @@ function Room() {
   const mid = { x: (COTTAGE.maxX - COTTAGE.minX) / 2, z: (COTTAGE.maxZ - COTTAGE.minZ) / 2 }
   return (
     <group visible={k !== null} name="cottage-inside">
-      <group position={[ROOM.x, 0, ROOM.z]}>
-        <primitive object={room.group} />
-      </group>
+      <group position={[ROOM.x, 0, ROOM.z]}>{room && <primitive object={room.group} />}</group>
       {/* (its walls only while you are in it: out of doors the same ground is open country) */}
       {k !== null && (
         <RigidBody type="fixed" colliders={false} position={[ROOM.x, 0, ROOM.z]}>
@@ -228,11 +230,10 @@ function Room() {
           ))}
           <CuboidCollider args={[ROOM.table.hx, 0.4, ROOM.table.hz]} position={[0, 0.4, ROOM.table.z - ROOM.z]} />
           <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, ROOM.chair.z - ROOM.z]} />
-          {/* the chair at the side, the hearth, the cupboard and the chest (src/models/cottageRoom.ts) */}
-          <CuboidCollider args={[0.25, 0.5, 0.25]} position={[-1.08, 0.5, -0.42]} />
-          <CuboidCollider args={[0.45, 1.4, 0.74]} position={[2.45, 1.4, -0.2]} />
-          <CuboidCollider args={[0.66, 1, 0.26]} position={[1.3, 1, -2.18]} />
-          <CuboidCollider args={[0.28, 0.4, 0.54]} position={[-2.62, 0.4, 0.75]} />
+          {/* what this room has of its own (src/models/rooms) */}
+          {def?.solids.map(([x, y, z, hx, hy, hz]) => (
+            <CuboidCollider key={`${x},${y},${z}`} args={[hx, hy, hz]} position={[x, y, z]} />
+          ))}
         </RigidBody>
       )}
       {k !== null && <Villager key={k} k={k} />}

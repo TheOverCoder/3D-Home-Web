@@ -4,6 +4,7 @@ import { DECOR_KINDS } from './decor'
 import { orderPay } from './orders'
 import { sized, type Prize } from './prize'
 import { seeded } from './testSaves'
+import { VILLAGERS } from './village'
 import { CAMELS, LANDMARKS, forageAt, gladeAt, type CellId } from '../wilds/places'
 import * as places from '../wilds/places'
 import {
@@ -18,7 +19,10 @@ import {
   gathered,
   housesOpen,
   isRipe,
+  askOf,
   makeAsk,
+  wishOf,
+  type Tie,
   nextRun,
   quietFor,
   runPrizes,
@@ -103,6 +107,48 @@ describe('what a villager asks for', () => {
   })
 })
 
+describe("a villager's wishes", () => {
+  const YOSEF = 0
+  const [first] = VILLAGERS.yosef.wishes
+  const knows: ProduceId[] = [...first.lines.map((l) => l.good), 'corn']
+  const ask = (tie: Tie, known = knows, seed = 1) => askOf(YOSEF, tie, farm, known, {}, seeded(seed))
+
+  it('one is asked for once enough favours are done, for more than a favour pays, with its own thing', () => {
+    expect(ask({ favours: WILDS.wishEvery - 1, wishes: 0 }).wish).toBeUndefined()
+    const due = ask({ favours: WILDS.wishEvery, wishes: 0 })
+    expect(due).toEqual({ lines: first.lines, coins: orderPay(first.lines) * WILDS.wishPay, thing: first.thing, wish: 0 })
+    expect(WILDS.wishPay).toBeGreaterThan(WILDS.pay)
+  })
+
+  it('never for a good the farm does not know, and none after the last', () => {
+    expect(ask({ favours: 9, wishes: 0 }, ['corn']).wish).toBeUndefined()
+    const all = VILLAGERS.yosef.wishes.length
+    expect([wishOf(YOSEF, { favours: 9, wishes: all }), ask({ favours: 9, wishes: all }).wish]).toEqual([null, undefined])
+  })
+
+  it('a favour is mostly of what they like, where the farm has it', () => {
+    const likes = VILLAGERS.yosef.likes
+    const asks = Array.from({ length: 300 }, (_, k) => ask({ favours: 0, wishes: 0 }, [...likes, 'corn', 'lemon', 'pumpkin', 'cloth'], k))
+    expect(asks.filter((a) => a.lines.every((l) => likes.includes(l.good))).length).toBeGreaterThan(200)
+  })
+
+  it('is read back as it was; one the farm has not come to is a favour', () => {
+    const w = freshWilds()
+    w.ties[YOSEF] = { favours: WILDS.wishEvery, wishes: 0 }
+    w.houses[YOSEF] = { ask: ask(w.ties[YOSEF]), left: 100 }
+    const raw = JSON.parse(JSON.stringify(w))
+    expect(sanitizeWilds(raw, none)).toEqual(w)
+    raw.houses[YOSEF].ask.wish = 1
+    raw.ties[YOSEF] = { favours: -4, wishes: 99 }
+    const back = sanitizeWilds(raw, none)
+    expect(back.ties[YOSEF]).toEqual({ favours: 0, wishes: VILLAGERS.yosef.wishes.length })
+    expect(back.houses[YOSEF].ask?.wish).toBeUndefined()
+    // (a farm from before the wishes)
+    delete raw.ties
+    expect(sanitizeWilds(raw, none).ties).toEqual(freshWilds().ties)
+  })
+})
+
 describe("the desert's prizes", () => {
   const run = (kind: Run['kind'], n: number): Run => ({ kind, seed: 1, found: Array.from({ length: n }, (_, k) => k), left: 0 })
   const coins = (p: Prize[]) => p.reduce((n, x) => n + ('coins' in x ? x.coins : 0), 0)
@@ -156,6 +202,7 @@ describe('the save, made safe', () => {
     spots: [{ at: glades[0], crop: 'melon', n: 3, t: 100 }],
     picked: [{ at: forage[0], left: 50 }],
     houses: [{ ask: { lines: [{ good: 'egg', want: 2 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 60 }, ...Array.from({ length: 5 }, () => ({ ask: null, left: 0 }))],
+    ties: [{ favours: 2, wishes: 0 }, ...freshWilds().ties.slice(1)],
     desert: { wait: 10, last: 'train', run: { kind: 'map', seed: 9, found: [0, 2], left: 0 } },
     seen: ['oasis', 'grove'],
     done: { planted: 1, foraged: 2, helped: 3, train: 4, map: 5 },

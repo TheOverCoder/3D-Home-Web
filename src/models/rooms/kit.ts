@@ -1,16 +1,18 @@
-import { ellipsoid, loft, merge, noise3, rgb, Shape, smoothstep, spin, tube, type V3 } from '../lib/sculpt'
-import { around, box, cuboid } from './boxes'
-import { mix, type Structure } from './structures'
-import { planks, tone } from './wildsKit'
+import { ellipsoid, loft, merge, noise3, rgb, Shape, smoothstep, spin, tube, type V3 } from '../../lib/sculpt'
+import { around, box, cuboid } from '../boxes'
+import { mix, type Structure } from '../structures'
+import { planks, tone } from '../wildsKit'
 
-// The inside of a village cottage, seen from within: 5.8 × 4.8 m of floor round the origin, 2.7 m high, the door in the
-// middle of the +z wall, somebody's chair behind the table facing it. No shadow falls in here, so the soft dark of the
+// The insides of the village's cottages, seen from within, and the pieces they are built from. A villager's own room is
+// ./<their id>.ts (one file each, listed in ./index.ts); what every room shares is here: 5.8 × 4.8 m of floor round the
+// origin, 2.7 m high, the door in the middle of the +z wall, the window, the table with the villager's chair behind it
+// facing the door (where you talk to them: src/wilds/Village.tsx). No shadow falls in here, so the soft dark of the
 // corners, under the beams and under the furniture is painted into the vertices. The walls are a part of their own,
 // white with that shading: an instance's colour is the plaster's.
 
-const HX = 2.9
-const HZ = 2.4
-const HIGH = 2.7
+export const HX = 2.9
+export const HZ = 2.4
+export const HIGH = 2.7
 
 /** Where things are in the room (m, from its middle): the chair somebody sits on (its seat's height; it faces +z), the
  *  table (its middle, halves and top) and the chair at its side. */
@@ -24,23 +26,23 @@ export const COTTAGE_ROOM = {
   side: { x: -1.08, z: -0.42 },
 } as const
 /** The window, in the back wall to the left of whoever comes in. */
-const WINDOW = { x0: -2.1, x1: -1.2, y0: 1.0, y1: 1.9 }
+export const WINDOW = { x0: -2.1, x1: -1.2, y0: 1.0, y1: 1.9 }
 /** The hearth, against the +x wall: its breast's place along z, and how far out it stands. */
-const HEARTH = { z: -0.2, half: 0.72, x: 2.3 }
+export const HEARTH = { z: -0.2, half: 0.72, x: 2.3 }
 
-const OAK = rgb(0x8a603b)
-const OAK_DARK = rgb(0x5e3f27)
-const OAK_LIGHT = rgb(0xb58a58)
-const FLOOR = rgb(0xb98a5c)
-const STONE = rgb(0xb5a78f)
-const SOOT = rgb(0x2a221d)
-const BLUE = rgb(0x4f7f96)
-const WHITE = rgb(0xf1ead9)
-const RED = rgb(0xa9443a)
-const CREAM = rgb(0xe9d9b4)
+export const OAK = rgb(0x8a603b)
+export const OAK_DARK = rgb(0x5e3f27)
+export const OAK_LIGHT = rgb(0xb58a58)
+export const FLOOR = rgb(0xb98a5c)
+export const STONE = rgb(0xb5a78f)
+export const SOOT = rgb(0x2a221d)
+export const BLUE = rgb(0x4f7f96)
+export const WHITE = rgb(0xf1ead9)
+export const RED = rgb(0xa9443a)
+export const CREAM = rgb(0xe9d9b4)
 
 /** How much of the room's light comes to a point near the planes round it (`own`: the plane it lies on is not counted). */
-function corners(x: number, y: number, z: number, own: '' | 'x' | 'y' | 'z'): number {
+export function corners(x: number, y: number, z: number, own: '' | 'x' | 'y' | 'z'): number {
   const near = (d: number, much: number, reach: number) => 1 - much * Math.exp(-Math.max(0, d) / reach)
   let k = 1
   if (own !== 'x') k *= near(HX - Math.abs(x), 0.4, 0.36)
@@ -48,21 +50,23 @@ function corners(x: number, y: number, z: number, own: '' | 'x' | 'y' | 'z'): nu
   if (own !== 'y') k *= near(y, 0.3, 0.3) * near(HIGH - y, 0.34, 0.35)
   return k
 }
-/** What stands on the floor, as boxes, and how dark it is under and round each. */
-const STANDS: [x: number, z: number, hx: number, hz: number, much: number][] = [
+/** Something standing on the floor, as a box round `x`, `z`: `much` how dark it is under and round it (0 to 1). */
+export type Stand = [x: number, z: number, hx: number, hz: number, much: number]
+/** The table and the villager's chair (in every room), and the standard room's other furniture. */
+export const TABLE_STANDS: Stand[] = [
   [0, -0.5, 0.6, 0.36, 0.34],
   [0, -1.35, 0.2, 0.2, 0.3],
-  [-1.08, -0.42, 0.2, 0.2, 0.3],
-  [2.6, HEARTH.z, 0.32, 0.74, 0.35],
-  [1.3, -2.18, 0.6, 0.22, 0.4],
-  [-2.62, 0.75, 0.24, 0.5, 0.4],
 ]
-const underfoot = (x: number, z: number) =>
-  STANDS.reduce((k, [sx, sz, hx, hz, much]) => k * (1 - much * Math.exp(-Math.hypot(Math.max(0, Math.abs(x - sx) - hx), Math.max(0, Math.abs(z - sz) - hz)) / 0.14)), 1)
+export const SIDE_STAND: Stand = [-1.08, -0.42, 0.2, 0.2, 0.3]
+export const HEARTH_STAND: Stand = [2.6, HEARTH.z, 0.32, 0.74, 0.35]
+export const CUPBOARD_STAND: Stand = [1.3, -2.18, 0.6, 0.22, 0.4]
+export const CHEST_STAND: Stand = [-2.62, 0.75, 0.24, 0.5, 0.4]
+const underfoot = (stands: Stand[], x: number, z: number) =>
+  stands.reduce((k, [sx, sz, hx, hz, much]) => k * (1 - much * Math.exp(-Math.hypot(Math.max(0, Math.abs(x - sx) - hx), Math.max(0, Math.abs(z - sz) - hz)) / 0.14)), 1)
 
 /** A flat grid over `us` × `vs`, each point put by `at` in its colour, the cells `hole` names left out. `flip` turns
  *  its face. */
-function sheet(us: number[], vs: number[], at: (u: number, v: number) => V3, color: (p: V3) => V3, tint: number, flip: boolean, hole?: (u: number, v: number) => boolean): Shape {
+export function sheet(us: number[], vs: number[], at: (u: number, v: number) => V3, color: (p: V3) => V3, tint: number, flip: boolean, hole?: (u: number, v: number) => boolean): Shape {
   const s = new Shape()
   const row = (v: number) =>
     us.map((u) => {
@@ -107,7 +111,7 @@ function walls(): Shape {
   )
 }
 
-function floor(): Shape {
+function floor(stands: Stand[], fire: boolean, boards: V3): Shape {
   const line = (half: number, n: number) => Array.from({ length: n + 1 }, (_, k) => -half + (2 * half * k) / n)
   return sheet(
     line(HX, 14),
@@ -118,8 +122,8 @@ function floor(): Shape {
       const [u, v] = [x - (-1.45 + (z + HZ) * 0.2), z + 1.1]
       const sun = (1 - smoothstep(0.3, 0.65, Math.abs(u))) * (1 - smoothstep(0.35, 0.75, Math.abs(v)))
       // (and the hearth's glow before it)
-      const warm = Math.exp(-Math.hypot(x - 1.9, z - HEARTH.z) / 0.5)
-      const c = tone(FLOOR, corners(x, 0, z, 'y') * underfoot(x, z) * (1 + 0.55 * sun))
+      const warm = !fire ? 0 : Math.exp(-Math.hypot(x - 1.9, z - HEARTH.z) / 0.5)
+      const c = tone(boards, corners(x, 0, z, 'y') * underfoot(stands, x, z) * (1 + 0.55 * sun))
       return mix(c, [c[0] * 1.2, c[1] * 0.98, c[2] * 0.8], warm * 0.7)
     },
     0,
@@ -128,8 +132,7 @@ function floor(): Shape {
 }
 
 /** The rug under the table: stripes across it, in the shade of what stands on it (a sheet a finger over the boards). */
-function rug(): Shape {
-  const stripes = [CREAM, RED, CREAM, BLUE, RED, BLUE, CREAM, RED, CREAM]
+function rug(stands: Stand[], stripes: V3[]): Shape {
   const w = 3 / stripes.length
   return merge(
     ...stripes.map((color, k) =>
@@ -137,7 +140,7 @@ function rug(): Shape {
         [-1.5 + k * w, -1.5 + (k + 1) * w],
         [-1.45, -1.05, -0.7, -0.3, 0.05, 0.45],
         (x, z) => [x, 0.014, z],
-        ([x, , z]) => tone(color, corners(x, 0.3, z, 'y') * underfoot(x, z)),
+        ([x, , z]) => tone(color, corners(x, 0.3, z, 'y') * underfoot(stands, x, z)),
         0,
         true,
       ),
@@ -145,10 +148,10 @@ function rug(): Shape {
   ).surface(0)
 }
 
-const plain = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: V3) => cuboid(box(x0, x1, y0, y1, z0, z1), { color })
+export const plain = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: V3) => cuboid(box(x0, x1, y0, y1, z0, z1), { color })
 
 /** A chair facing +z, its seat's top at 0.46 m: a rush seat, four legs, a ladder back. */
-function chair(): Shape {
+export function chair(): Shape {
   const out: Shape[] = [plain(-0.22, 0.22, 0.41, 0.46, -0.21, 0.21, rgb(0xd9b878))]
   for (const x of [-0.19, 0.19]) {
     out.push(plain(x - 0.024, x + 0.024, 0, 0.42, 0.15, 0.198, OAK), plain(x - 0.024, x + 0.024, 0, 0.98, -0.21, -0.162, OAK))
@@ -158,29 +161,44 @@ function chair(): Shape {
 }
 
 /** A plate standing against the wall behind it, its face to +z. */
-const plate = (x: number, y: number, z: number, r: number, color: V3) =>
+export const plate = (x: number, y: number, z: number, r: number, color: V3) =>
   spin([[0, 0.012], [r * 0.6, 0.012], [r, 0.03], [0, -0.008]], 8, { paint: (i) => (i < 2 ? WHITE : color) }) // prettier-ignore
     .place([x, y + r, z], [Math.PI / 2 - 0.16, 0, 0])
 
-const cup = (x: number, y: number, z: number, r: number, color: V3) => spin([[r * 0.7, y - 0.002], [r, y + r * 1.8], [0, y + r * 0.9]], 5, { paint: (i) => (i < 2 ? color : tone(color, 0.5)) }).place([x, 0, z]) // prettier-ignore
+export const cup = (x: number, y: number, z: number, r: number, color: V3) => spin([[r * 0.7, y - 0.002], [r, y + r * 1.8], [0, y + r * 0.9]], 5, { paint: (i) => (i < 2 ? color : tone(color, 0.5)) }).place([x, 0, z]) // prettier-ignore
 
 /** A jug or a jar, `tall` high: a belly, a neck, dark in its mouth. */
-const jug = (tall: number, color: V3, neck = color) =>
+export const jug = (tall: number, color: V3, neck = color) =>
   spin([[0.27, -0.01], [0.4, 0.38], [0.2, 0.78], [0.28, 1], [0, 0.8]].map(([r, y]): [number, number] => [r * tall, y * tall]), 6, { paint: (i) => (i < 2 ? color : i < 4 ? neck : tone(color, 0.35)) }) // prettier-ignore
 
-/** Everything that stands in the room, each thing in its place. */
-function things(): Shape {
+// ───────────────────────────── the pieces ─────────────────────────────
+
+/** The ceiling's beams. */
+export function beams(): Shape[] {
   const out: Shape[] = []
-  const { door, table: t, chair: c, side } = COTTAGE_ROOM
   // the ceiling's beams, and the long one they lie on
   for (const x of [-2.15, -0.75, 0.75, 2.15]) out.push(plain(x - 0.08, x + 0.08, HIGH - 0.17, HIGH + 0.01, -HZ - 0.01, HZ + 0.01, OAK_DARK))
   out.push(plain(-HX - 0.01, HX + 0.01, HIGH - 0.32, HIGH - 0.16, -0.09, 0.09, tone(OAK_DARK, 0.9)))
+  return out
+}
+
+/** A skirting round the foot of the walls. */
+export function skirting(): Shape[] {
+  const out: Shape[] = []
+  const { door } = COTTAGE_ROOM
   // a skirting round the foot of the walls
   for (const s of [-1, 1]) {
     out.push(plain(s < 0 ? -HX - 0.01 : HX - 0.025, s < 0 ? -HX + 0.025 : HX + 0.01, 0, 0.11, -HZ, HZ, OAK))
     out.push(plain(s < 0 ? -HX : door.half + 0.08, s < 0 ? -door.half - 0.08 : HX, 0, 0.11, HZ - 0.025, HZ + 0.01, OAK))
   }
   out.push(plain(-HX, HX, 0, 0.11, -HZ - 0.01, -HZ + 0.025, OAK))
+  return out
+}
+
+/** The door out, in its frame. */
+export function frontDoor(): Shape[] {
+  const out: Shape[] = []
+  const { door } = COTTAGE_ROOM
   // the door in its frame: planks, two iron bands, a latch
   out.push(planks(-door.half, door.half, 0, door.high, HZ + 0.02, HZ + 0.06, 5, OAK_LIGHT))
   for (const s of [-1, 1]) out.push(plain(s < 0 ? -door.half - 0.09 : door.half - 0.015, s < 0 ? -door.half + 0.015 : door.half + 0.09, 0, door.high + 0.015, HZ - 0.05, HZ + 0.07, OAK_DARK))
@@ -188,6 +206,12 @@ function things(): Shape {
   out.push(plain(-door.half, door.half, 0, 0.022, HZ - 0.05, HZ + 0.05, OAK_DARK))
   for (const y of [0.4, 1.65]) out.push(plain(-door.half, door.half - 0.12, y - 0.03, y + 0.03, HZ + 0.005, HZ + 0.035, rgb(0x35322f)))
   out.push(plain(0.33, 0.4, 1.0, 1.05, HZ - 0.03, HZ + 0.03, rgb(0x35322f)))
+  return out
+}
+
+/** The window's frame, sill and curtains. */
+export function windowFrame(curtain: V3 = rgb(0xd9694f)): Shape[] {
+  const out: Shape[] = []
   // the window's frame and cross, its sill with a pot on it, a curtain at either side from a rod
   const w = WINDOW
   const wx = (w.x0 + w.x1) / 2
@@ -200,10 +224,24 @@ function things(): Shape {
     // (a curtain: a slab in folds, drawn in at its middle)
     const at = s < 0 ? w.x0 - 0.12 : w.x1 + 0.12
     const folds = loft([[w.y0 - 0.12, 0.15], [w.y0 + 0.3, 0.09], [w.y1 + 0.16, 0.17]].map(([y, r]) => ({ c: [at + s * (0.17 - r) * 0.6, y, -HZ + 0.085] as V3, rx: r, ry: 0.045 })), { seg: 8, steps: 1, up: [0, 0, 1], shape: (a) => 1 + 0.16 * Math.cos(a * 4), caps: [true, true] }) // prettier-ignore
-    out.push(folds.paint((x) => tone(rgb(0xd9694f), 0.86 + 0.14 * Math.cos((x - at) * 60)), 0))
+    out.push(folds.paint((x) => tone(curtain, 0.86 + 0.14 * Math.cos((x - at) * 60)), 0))
   }
+  return out
+}
+
+/** A pot of flowers on its sill. */
+export function windowPot(): Shape[] {
+  const out: Shape[] = []
+  const w = WINDOW
+  const wx = (w.x0 + w.x1) / 2
   out.push(jug(0.17, rgb(0xb9683f)).place([wx + 0.24, w.y0 + 0.013, -HZ + 0.04]))
   for (let k = 0; k < 3; k++) out.push(ellipsoid(0.05, 0.05, 0.05, 5, 3).place([wx + 0.2 + k * 0.04, w.y0 + 0.2 + (k % 2) * 0.05, -HZ + 0.04 + (k % 2) * 0.03]).fill(k === 1 ? rgb(0xf0c040) : rgb(0x5d8a45), 0)) // prettier-ignore
+  return out
+}
+
+/** The hearth against the +x wall, its logs, and what stands on its mantel (its fire is `hearthFire`). */
+export function hearth(): Shape[] {
+  const out: Shape[] = []
   // the hearth: a stone breast up to the ceiling over a black mouth, an oak mantel, a slab before it
   const h = HEARTH
   const stone = (x0: number, y0: number, y1: number, z0: number, z1: number, k = 1) => plain(x0, HX + 0.01, y0, y1, h.z + z0, h.z + z1, tone(STONE, k))
@@ -225,6 +263,12 @@ function things(): Shape {
   for (const [z, y, turn] of [[-0.1, 0.1, 0.25], [0.12, 0.1, -0.2], [0.0, 0.2, 0.05]]) out.push(tube([[-0.02, 0, -0.26], [0.02, 0, 0.26]], 0.058, { seg: 6, steps: 1, caps: [true, true] }).fill(rgb(0x4a3022), 0).place([2.55 + z * 0.8, y, h.z], [0, turn, 0])) // prettier-ignore
   out.push(jug(0.3, rgb(0x4f7f8a)).place([h.x + 0.05, 1.125, h.z - 0.62]), jug(0.22, rgb(0xc98a4a)).place([h.x + 0.04, 1.125, h.z - 0.36]))
   out.push(cup(h.x, 1.13, h.z + 0.6, 0.05, BLUE), cup(h.x + 0.02, 1.13, h.z + 0.44, 0.045, WHITE))
+  return out
+}
+
+/** The cupboard in the back corner with its loaf, and the shelves of crockery over it. */
+export function cupboard(): Shape[] {
+  const out: Shape[] = []
   // the cupboard in the back corner: two doors, a loaf and a bowl on it; two shelves of crockery over it
   out.push(plain(0.7, 1.9, 0.06, 0.84, -HZ, -1.97, tone(OAK, 0.92)), plain(0.66, 1.94, 0.83, 0.88, -HZ, -1.93, OAK_LIGHT), plain(0.74, 1.86, 0, 0.07, -HZ, -2.02, OAK_DARK))
   for (const s of [0, 1]) {
@@ -242,41 +286,127 @@ function things(): Shape {
   out.push(jug(0.24, rgb(0xd7b98a), BLUE).place([1.73, 1.36, -2.28]))
   ;[0.82, 0.98, 1.14].forEach((x, k) => out.push(cup(x, 1.8, -2.28, 0.052, [BLUE, WHITE, RED][k])))
   out.push(plate(1.42, 1.795, -2.335, 0.12, BLUE), jug(0.2, rgb(0x9a5638)).place([1.72, 1.8, -2.28]))
-  // the table, a cloth's runner on it with a bowl of fruit and a jug, and the two chairs
+  return out
+}
+
+/** The table, bare, and the villager's chair behind it: in every room, where they are. */
+export function tableAndChair(): Shape[] {
+  const out: Shape[] = []
+  const { table: t, chair: c } = COTTAGE_ROOM
+  // the table, and the villager's chair behind it
   out.push(plain(t.x - t.hx, t.x + t.hx, t.top - 0.05, t.top, t.z - t.hz, t.z + t.hz, OAK_LIGHT))
   for (const sz of [-1, 1]) out.push(plain(t.x - t.hx + 0.09, t.x + t.hx - 0.09, t.top - 0.14, t.top - 0.04, t.z + sz * (t.hz - 0.08) - 0.015, t.z + sz * (t.hz - 0.08) + 0.015, OAK))
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(cuboid(around(t.x + sx * (t.hx - 0.08), 0.355, t.z + sz * (t.hz - 0.08), 0.038, 0.355, 0.038), { color: OAK }))
+  out.push(chair().place([c.x, 0, c.z]))
+  return out
+}
+
+/** On the table: a runner with a bowl of fruit, a jug and a cup. */
+export function tableFare(): Shape[] {
+  const out: Shape[] = []
+  const { table: t } = COTTAGE_ROOM
   out.push(plain(0.3, 0.56, t.top - 0.002, t.top + 0.006, t.z - 0.24, t.z + 0.24, WHITE))
   out.push(spin([[0.06, t.top + 0.002], [0.15, t.top + 0.08], [0.13, t.top + 0.08], [0, t.top + 0.035]], 8, { paint: (i) => (i < 2 ? BLUE : tone(BLUE, 0.6)) }).place([0.43, 0, t.z])) // prettier-ignore
   for (const [x, z, y, fruit] of [[0.38, 0.03, 0.09, 0xd4432f], [0.48, 0.04, 0.09, 0xe9a03a], [0.43, -0.05, 0.095, 0xb9c24a], [0.43, 0.01, 0.15, 0xd4432f]]) out.push(ellipsoid(0.045, 0.043, 0.045, 6, 3).place([x, t.top + y, t.z + z]).fill(rgb(fruit), 0)) // prettier-ignore
   out.push(jug(0.24, rgb(0xb9683f), CREAM).place([-0.44, t.top + 0.003, t.z - 0.13]), cup(-0.3, t.top, t.z + 0.12, 0.042, WHITE))
-  out.push(chair().place([c.x, 0, c.z]), chair().place([side.x, 0, side.z], [0, Math.PI / 2 - 0.25, 0]))
+  return out
+}
+
+/** A second chair, at the table's side. */
+export const sideChair = (): Shape[] => [chair().place([COTTAGE_ROOM.side.x, 0, COTTAGE_ROOM.side.z], [0, Math.PI / 2 - 0.25, 0])]
+
+/** A chest with its blanket against the -x wall, and a picture over it. */
+export function chestAndPicture(): Shape[] {
+  const out: Shape[] = []
   // a chest under the coats' pegs, its blanket folded on it, and a picture over it
   out.push(plain(-HX + 0.02, -2.4, 0.05, 0.46, 0.25, 1.25, OAK), plain(-HX + 0.02, -2.37, 0.45, 0.51, 0.22, 1.28, OAK_LIGHT))
   for (const z of [0.42, 1.08]) out.push(plain(-HX + 0.02, -2.385, 0, 0.5, z - 0.03, z + 0.03, rgb(0x4a4038)))
   out.push(plain(-2.82, -2.46, 0.505, 0.57, 0.42, 1.0, BLUE), plain(-2.8, -2.48, 0.565, 0.62, 0.46, 0.96, CREAM))
   out.push(plain(-HX - 0.01, -HX + 0.03, 1.25, 1.8, 0.4, 1.1, OAK_DARK), plain(-HX, -HX + 0.036, 1.3, 1.75, 0.45, 1.05, rgb(0xa9cfe0)))
   out.push(plain(-HX, -HX + 0.042, 1.3, 1.47, 0.45, 1.05, rgb(0x8fae5c)), plain(-HX, -HX + 0.046, 1.42, 1.56, 0.62, 0.8, rgb(0xf0e2c4)), plain(-HX, -HX + 0.05, 1.55, 1.61, 0.59, 0.83, rgb(0xc56f45)))
-  // the soft dark of the room over it all: by its corners, and low down
-  return merge(...out).shade((x, y, z) => 0.35 + 0.65 * corners(x, y, z, '') * (0.86 + 0.14 * smoothstep(0, 0.5, y)))
+  return out
 }
 
-/** What gives light: the day in the window's panes, the fire on the hearth. */
-function light(): Shape {
+/** The day in the window's panes. */
+const daylight = () => {
   const w = WINDOW
-  const day = cuboid(box(w.x0 - 0.02, w.x1 + 0.02, w.y0 - 0.02, w.y1 + 0.02, -HZ - 0.13, -HZ - 0.1), { color: rgb(0xd9ecf5) })
+  return cuboid(box(w.x0 - 0.02, w.x1 + 0.02, w.y0 - 0.02, w.y1 + 0.02, -HZ - 0.13, -HZ - 0.1), { color: rgb(0xd9ecf5) })
+}
+/** The fire on the hearth. */
+export function hearthFire(): Shape[] {
   const flame = (z: number, r: number, tall: number, color: V3) => spin([[0, 0.12], [r, 0.12 + tall * 0.28], [r * 0.55, 0.12 + tall * 0.65], [0, 0.12 + tall]], 5).fill(color, 0).place([2.55, 0, HEARTH.z + z]) // prettier-ignore
-  return merge(day, flame(0, 0.13, 0.46, rgb(0xf58a24)), flame(-0.14, 0.09, 0.3, rgb(0xf06a1c)), flame(0.15, 0.09, 0.34, rgb(0xf06a1c)), flame(0.02, 0.08, 0.3, rgb(0xffd257)).place([-0.09, 0, 0]))
+  return [flame(0, 0.13, 0.46, rgb(0xf58a24)), flame(-0.14, 0.09, 0.3, rgb(0xf06a1c)), flame(0.15, 0.09, 0.34, rgb(0xf06a1c)), flame(0.02, 0.08, 0.3, rgb(0xffd257)).place([-0.09, 0, 0])]
 }
 
-/** The inside of a cottage: its walls and ceiling (an instance's colour is their plaster), its boards, what stands in
- *  it, and what gives light. */
-export function cottageRoom(): Structure<'walls' | 'floor' | 'things' | 'light'> {
+// ───────────────────────────── a room ─────────────────────────────
+
+export type RoomModel = Structure<'walls' | 'floor' | 'things' | 'light'>
+
+/** What a room is made of, beside its walls, floor, beams, skirting, door, table and chair (every room's). */
+export interface RoomPlan {
+  /** everything that stands in it, painted at its full brightness: the room's soft dark is laid over it */
+  things: Shape[]
+  /** what gives light (glows): the window's day is there already */
+  light?: Shape[]
+  /** the ground each piece of furniture covers, for the soft dark under it (the table's is there already) */
+  stands: Stand[]
+  /** the rug's stripes from left to right, or none */
+  rug: V3[] | null
+  curtain?: V3
+  boards?: V3
+  /** a fire burns on the hearth: its glow lies on the boards before it */
+  fire?: boolean
+}
+
+/** Something solid in a room (a box: its middle and its halves, m, from the room's middle). */
+export type RoomSolid = [x: number, y: number, z: number, hx: number, hy: number, hz: number]
+
+/** A villager's room (./<their id>.ts). */
+export interface RoomDef {
+  make: () => RoomModel
+  /** what you cannot walk through, beside the walls, the table and the villager's chair */
+  solids: RoomSolid[]
+  /** the triangles it draws, and may never pass ROOM_MOST (./rooms.test.ts) */
+  weight: number
+}
+/** The most triangles a room may draw. */
+export const ROOM_MOST = 6000
+
+/** The solid boxes of the standard furniture. */
+export const SIDE_SOLID: RoomSolid = [-1.08, 0.5, -0.42, 0.25, 0.5, 0.25]
+export const HEARTH_SOLID: RoomSolid = [2.45, 1.4, -0.2, 0.45, 1.4, 0.74]
+export const CUPBOARD_SOLID: RoomSolid = [1.3, 1, -2.18, 0.66, 1, 0.26]
+export const CHEST_SOLID: RoomSolid = [-2.62, 0.4, 0.75, 0.28, 0.4, 0.54]
+
+/** A room from its plan: its walls and ceiling (an instance's colour is their plaster), its boards, what stands in it,
+ *  and what gives light. */
+export function roomOf(plan: RoomPlan): RoomModel {
   const still = { castShadow: false, receiveShadow: false }
+  const stands = [...TABLE_STANDS, ...plan.stands]
+  // the soft dark of the room over it all: by its corners, and low down
+  const things = merge(...beams(), ...skirting(), ...frontDoor(), ...windowFrame(plan.curtain), ...tableAndChair(), ...plan.things).shade(
+    (x, y, z) => 0.35 + 0.65 * corners(x, y, z, '') * (0.86 + 0.14 * smoothstep(0, 0.5, y)),
+  )
+  const boards = floor(stands, !!plan.fire, plan.boards ?? FLOOR)
   return {
     walls: { shape: walls(), material: { roughness: 0.95, detail: { scale: 9, bump: 0.007, shade: 0.07 } }, ...still },
-    floor: { shape: merge(floor(), rug()), material: { roughness: 0.85, surface: { kind: 'boards', size: 0.6, tone: 0.35 } }, ...still },
-    things: { shape: things(), material: { roughness: 0.85 }, ...still },
-    light: { shape: light(), material: { roughness: 0.6, glow: 1.3 }, ...still },
+    floor: { shape: plan.rug ? merge(boards, rug(stands, plan.rug)) : boards, material: { roughness: 0.85, surface: { kind: 'boards', size: 0.6, tone: 0.35 } }, ...still },
+    things: { shape: things, material: { roughness: 0.85 }, ...still },
+    light: { shape: merge(daylight(), ...(plan.light ?? [])), material: { roughness: 0.6, glow: 1.3 }, ...still },
   }
+}
+
+/** The room as every cottage had it at first: a hearth, a cupboard, a chest, a second chair. A villager's room starts
+ *  from it and becomes their own. */
+export const STANDARD_ROOM: RoomDef = {
+  make: () =>
+    roomOf({
+      things: [...windowPot(), ...hearth(), ...cupboard(), ...tableFare(), ...sideChair(), ...chestAndPicture()],
+      light: hearthFire(),
+      stands: [SIDE_STAND, HEARTH_STAND, CUPBOARD_STAND, CHEST_STAND],
+      rug: [CREAM, RED, CREAM, BLUE, RED, BLUE, CREAM, RED, CREAM],
+      fire: true,
+    }),
+  solids: [SIDE_SOLID, HEARTH_SOLID, CUPBOARD_SOLID, CHEST_SOLID],
+  weight: 2899,
 }

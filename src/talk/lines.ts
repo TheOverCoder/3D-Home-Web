@@ -1,5 +1,6 @@
 import type { NeighbourId, PersonId, VillagerId } from '../data/people'
 import type { FarmerMood } from '../farm/firstSteps'
+import { VILLAGERS } from '../farm/village'
 import type { Mood } from '../film/format'
 
 // What the game's characters say out loud, as data: who says it, at which moment, how likely, how near you must be,
@@ -59,7 +60,8 @@ function neighbour<W extends NeighbourId>(who: W, hello: Said, thanks: Said): Re
   } as unknown as Record<`${W}-arrive` | `${W}-thanks`, TalkRow>
 }
 
-/** What every villager says at their door (src/farm/wildscards/FavourCard.tsx), beside each one's own lines. */
+/** What every villager says at their door (src/farm/wildscards/FavourCard.tsx), beside each one's own lines
+ *  (src/farm/village). */
 const VILLAGE = {
   asks: ['Could your farm spare these?', 'Just the thing I need, if you have it.'],
   quiet: ['All good here today. Sit a while!', 'My shelves are full, thanks to you.'],
@@ -67,12 +69,13 @@ const VILLAGE = {
 } as const
 
 /** A villager's three moments, each answering you at their door: what they ask for, nothing just now, and thanks. */
-function villager<W extends VillagerId>(who: W, asks: string, quiet: string, thanks: string): Record<`${W}-asks` | `${W}-quiet` | `${W}-gift`, TalkRow> {
+function villager<W extends VillagerId>(who: W): Record<`${W}-asks` | `${W}-quiet` | `${W}-gift`, TalkRow> {
+  const v = VILLAGERS[who]
   const row = (mood: FarmerMood, lines: readonly string[]): TalkRow => ({ who, answer: true, chance: 1, again: 8, near: 6, lines: says(who, mood, lines) })
   return {
-    [`${who}-asks`]: row('cheerful', [...VILLAGE.asks, asks]),
-    [`${who}-quiet`]: row('winking', [...VILLAGE.quiet, quiet]),
-    [`${who}-gift`]: row('laughing', [...VILLAGE.thanks, thanks]),
+    [`${who}-asks`]: row('cheerful', [...VILLAGE.asks, ...v.asks]),
+    [`${who}-quiet`]: row('winking', [...VILLAGE.quiet, ...v.quiet]),
+    [`${who}-gift`]: row('laughing', [...VILLAGE.thanks, ...v.thanks]),
   } as unknown as Record<`${W}-asks` | `${W}-quiet` | `${W}-gift`, TalkRow>
 }
 
@@ -182,12 +185,12 @@ export const TALK = {
     },
   ),
   // the village behind the old gate, each at their own door (src/data/people.ts, `trait`)
-  ...villager('yosef', 'I am all clay. Could you bring these?', 'The kiln is warm. So is the bench!', 'Ha! Worth more than my best jar.'),
-  ...villager('esther', 'My pot needs these. All of them!', 'Soup is on. Smell that?', 'Oh, these are perfect! I tasted one.'),
-  ...villager('shimon', 'I measured twice. I need these.', 'Nothing today. My shelf is straight!', 'Exactly right. To the millimetre.'),
-  ...villager('carmela', 'I want to paint these. Then eat them!', 'Look at that sky. Pure lemon!', 'What a colour! Thank you!'),
-  ...villager('amnon', 'A song for a basket of these?', 'Tap your foot. That is all I need.', 'I will play you a tune for that!'),
-  ...villager('naomi', 'These would do the village good.', 'The mint is happy today. So am I.', 'Good things grow around you.'),
+  ...villager('yosef'),
+  ...villager('esther'),
+  ...villager('shimon'),
+  ...villager('carmela'),
+  ...villager('amnon'),
+  ...villager('naomi'),
 } as const satisfies Record<string, TalkRow>
 
 export type TalkMoment = keyof typeof TALK

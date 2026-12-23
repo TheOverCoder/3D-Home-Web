@@ -1,5 +1,5 @@
 import type { Spot } from '../data/maps'
-import type { PersonId } from '../data/people'
+import { VILLAGER_IDS, type VillagerId } from '../data/people'
 import { COTTAGE } from './here'
 
 // The village: six cottages round a paved square with a well in its middle, each the home of one of its people. Its
@@ -8,7 +8,7 @@ import { COTTAGE } from './here'
 export interface CottageSpot {
   /** its number: they open in this order (the `village` ladder) */
   k: number
-  who: PersonId
+  who: VillagerId
   x: number
   z: number
   /** the way its door faces: the square's middle */
@@ -25,7 +25,6 @@ const RADIUS = 15
 export const COTTAGE_HALF = { x: 2.7, z: 2.2 } as const
 /** Round the square, the south left open for the way in; the first two face you as you come. */
 const ANGLES = [155, -155, 105, -105, 55, -55]
-const WHO = ['yosef', 'esther', 'shimon', 'carmela', 'amnon', 'naomi'] as const
 
 export const COTTAGES: readonly CottageSpot[] = ANGLES.map((deg, k) => {
   const a = (deg * Math.PI) / 180
@@ -33,7 +32,7 @@ export const COTTAGES: readonly CottageSpot[] = ANGLES.map((deg, k) => {
   const z = Math.cos(a) * RADIUS
   const front = { x: -Math.sin(a), z: -Math.cos(a) }
   const at = (d: number) => ({ x: x + front.x * (COTTAGE_HALF.z + d), z: z + front.z * (COTTAGE_HALF.z + d) })
-  return { k, who: WHO[k], x, z, turn: Math.atan2(front.x, front.z), tint: (k % 3) as 0 | 1 | 2, door: at(0.1), out: { ...at(1.5), heading: Math.atan2(-front.x, -front.z) } }
+  return { k, who: VILLAGER_IDS[k], x, z, turn: Math.atan2(front.x, front.z), tint: (k % 3) as 0 | 1 | 2, door: at(0.1), out: { ...at(1.5), heading: Math.atan2(-front.x, -front.z) } }
 })
 
 /** What else stands round the square (the decoration's models), and the board by the way in. */

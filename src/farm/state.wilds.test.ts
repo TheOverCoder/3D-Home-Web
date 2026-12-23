@@ -44,7 +44,7 @@ import {
   wildsStatus,
 } from './state'
 import { savedNow, seeded, startFrom } from './testSaves'
-import { WILDS } from './wilds'
+import { WILDS, wishAsk, wishOf } from './wilds'
 import { forageAt, gladeAt, type CellId } from '../wilds/places'
 import { levelOf, xpAt } from './xp'
 import { useHome } from '../store'
@@ -76,6 +76,13 @@ afterEach(() => {
   quietWilds(true)
   setEventClock(null)
 })
+
+/** Yosef's door with his next wish at it. */
+function houseWish() {
+  const { wish, at } = wishOf(0, farm.wilds.ties[0])!
+  farm.wilds.houses[0] = { ask: wishAsk(wish, at), left: 5000 }
+  return houseNow(0)
+}
 
 describe('the old gates', () => {
   it('open at their level, and nothing is done behind them before it', () => {
@@ -290,6 +297,21 @@ describe('the village', () => {
     grow(7200)
     expect(houseNow(0).ask).toBeNull()
     expect(farm.stats.declined).toBe(0)
+  })
+
+  it('favours lead to a wish: granted, the next begins; asked for something else, it comes after one more', () => {
+    const tie = () => farm.wilds.ties[0]
+    asked()
+    expect(giveAsk(0)).toBe(true)
+    expect(tie()).toEqual({ favours: 1, wishes: 0 })
+    const { ask } = houseWish()
+    expect(ask?.wish).toBe(0)
+    expect(passAsk(0)).toBe(true)
+    expect(tie()).toEqual({ favours: WILDS.wishEvery - 1, wishes: 0 })
+    const again = houseWish()
+    for (const l of again.ask!.lines) farm.inv[l.good] = l.want
+    expect(giveAsk(0)).toBe(true)
+    expect(tie()).toEqual({ favours: 0, wishes: 1 })
   })
 
   it('closed doors and houses that are not there answer nothing', () => {

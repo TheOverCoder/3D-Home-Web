@@ -54,7 +54,7 @@ import { isPage, isTile } from './album'
 import { SEASON_ROAD, roadEnd, roadOf } from './seasonRoad'
 import { reached as stopsReached } from './road'
 import { sanitizeLook } from '../models/look'
-import { isNeighbour, personById } from '../data/people'
+import { VILLAGER_IDS, isNeighbour, personById } from '../data/people'
 import { heartsOf } from './people/friends'
 import { CHAPTER_IDS, chapterById } from './people/chapters'
 import { MAIL_KEPT, MAIL_WAITING, letterOf } from './people/mail'
@@ -66,6 +66,7 @@ import { RACE, SPECIAL } from './special'
 import { TIMES_MOST } from './week'
 import { CHEST_SPOTS } from '../data/chestSpots'
 import { CHEST } from './chests'
+import { VILLAGERS } from './village'
 import { WILDS } from './wildsNumbers'
 import { LANDMARKS, cellFrom, forageAt, gladeAt } from '../wilds/places'
 
@@ -489,7 +490,7 @@ export function placeProblems(): string[] {
   // open and never longer than a request stands; the caravan's rest and its run within their numbers, a run only while
   // you are there; the landmarks known ones
   const w = farm.wilds
-  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'houses', 'desert', 'seen', 'done']))
+  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'houses', 'ties', 'desert', 'seen', 'done']))
   const l = farm.ladders
   const holds = WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
   const bagged = Object.entries(w.bag)
@@ -508,17 +509,27 @@ export function placeProblems(): string[] {
     w.picked.length <= WILDS.pickedKept && unique(w.picked.map((p) => p.at)) && w.picked.every((p) => cellOk(p.at) && !!forageAt(p.at) && isWithin(p.left, 0, WILDS.regrow) && p.left > 0),
   )
   bad('wilds.houses', w.houses.length === WILDS.houses)
+  bad('wilds.ties', w.ties.length === WILDS.houses && w.ties.every((t, k) => sameKeys(t, ['favours', 'wishes']) && isCount(t.favours) && isCount(t.wishes, VILLAGERS[VILLAGER_IDS[k]].wishes.length)))
   w.houses.forEach((h, k) => {
     const open = k <= l.village
     bad(`wilds.houses.${k}: closed, it asks for nothing`, open || (h.ask === null && h.left === 0))
     bad(`wilds.houses.${k}.left`, isWithin(h.left, 0, h.ask ? WILDS.stands[l.patience] : WILDS.quiet[1]))
     if (!h.ask) return
     const goods = h.ask.lines.map((x) => x.good)
-    bad(`wilds.houses.${k}.ask`, sameKeys(h.ask, ['lines', 'coins', 'thing']) && goods.length >= 1 && goods.length <= 3 && unique(goods) && isCount(h.ask.coins, WILDS.payMost) && h.ask.coins >= 1)
+    bad(
+      `wilds.houses.${k}.ask`,
+      sameKeys(h.ask, h.ask.wish === undefined ? ['lines', 'coins', 'thing'] : ['lines', 'coins', 'thing', 'wish']) &&
+        goods.length >= 1 &&
+        goods.length <= 3 &&
+        unique(goods) &&
+        isCount(h.ask.coins, WILDS.payMost) &&
+        h.ask.coins >= 1,
+    )
     bad(
       `wilds.houses.${k}.lines`,
       h.ask.lines.every((x) => sellable.includes(x.good) && isCount(x.want, 99) && x.want >= 1),
     )
+    bad(`wilds.houses.${k}.wish`, h.ask.wish === undefined || h.ask.wish === w.ties[k].wishes)
     bad(`wilds.houses.${k}.thing`, json(savedPrize(h.ask.thing)) === json(h.ask.thing))
   })
   const d = w.desert

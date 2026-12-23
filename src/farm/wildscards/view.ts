@@ -1,8 +1,28 @@
+import { VILLAGER_IDS, personById } from '../../data/people'
 import { span } from '../../lib/time'
 import { gladeAt, type CellId } from '../../wilds/places'
 import type { WorldId } from '../../wilds/worlds'
 import { CROPS, PRODUCE, XP_FOR, type CropDef, type CropId, type LadderId, type ProduceId } from '../data'
-import { bagCount, bagHolds, housesOpen, isRipe, nextRun, placesSown, runSize, runWhole, WILDS, wildSeconds, type Ask, type Run, type RunKind, type Wilds, type WildsStatus } from '../wilds'
+import {
+  bagCount,
+  bagHolds,
+  housesOpen,
+  isRipe,
+  nextRun,
+  placesSown,
+  runSize,
+  runWhole,
+  WILDS,
+  wishOf,
+  wildSeconds,
+  type Ask,
+  type Run,
+  type RunKind,
+  type Tie,
+  type Wilds,
+  type WildsStatus,
+} from '../wilds'
+import { VILLAGERS } from '../village'
 import { xpForSale } from '../xp'
 
 // What the wilds' cards and their chip at the top say (./Cards.tsx, ./WildsHud.tsx draw them), worked out from the farm
@@ -16,6 +36,21 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 export function farWords(m: number): string {
   if (m >= 995) return `${(m / 1000).toFixed(1)} km`
   return `${Math.max(10, Math.round(m / 10) * 10)} m`
+}
+
+// ───────────────────────────── a villager at their table ─────────────────────────────
+
+/** A villager's wish as their card says it: its name, their words as they ask and as they get it; null for a favour. */
+export function wishWords(house: number, ask: Pick<Ask, 'wish'> | null): { title: string; say: string; thanks: string } | null {
+  return ask?.wish === undefined ? null : (VILLAGERS[VILLAGER_IDS[house]]?.wishes[ask.wish] ?? null)
+}
+
+/** How far a villager's next wish is, for the card that asks for nothing or says thanks; null: there is none left. */
+export function wishSoon(house: number, tie: Tie): string | null {
+  const next = wishOf(house, tie)
+  if (!next) return null
+  const name = personById(VILLAGER_IDS[house]).name
+  return next.favours ? `${many(next.favours, 'more favour', 'more favours')} and ${name} has a wish` : `${name} has a wish for you soon`
 }
 
 // ───────────────────────────── the bag ─────────────────────────────

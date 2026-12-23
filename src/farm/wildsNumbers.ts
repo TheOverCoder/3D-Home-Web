@@ -29,6 +29,10 @@ export const WILDS = {
   /** a villager pays this many times what an order would, never more than `payMost` */
   pay: 2,
   payMost: 99_999,
+  /** a villager's next wish comes after this many favours done them (src/farm/village), and pays this many times what
+   *  an order would */
+  wishEvery: 3,
+  wishPay: 3,
   /** the desert: the seconds between two challenges, the camel train's clock, its camels, and the digs that bring the
    *  buried chest up */
   wait: 18_000,

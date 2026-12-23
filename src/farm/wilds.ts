@@ -7,12 +7,14 @@
 import { span } from '../lib/time'
 import { floorCount, int, intIn, isObject, isRecord, list, seconds } from '../lib/saved'
 import { LANDMARKS, cellFrom, forageAt, gladeAt, type CellId, type LandmarkId } from '../wilds/places'
+import { VILLAGER_IDS } from '../data/people'
 import { chestDecor, chestGoods, rollChest, type ChestFarm } from './chests'
 import { CROPS, LADDERS, PRODUCE, SELLABLE, cropById, type CropId, type LadderId, type ProduceId } from './data'
 import type { ShopKind } from './decor'
-import { makeOrder, makeQuick } from './orders'
+import { makeOrder, makeQuick, orderPay } from './orders'
 import { savedPrize, sized, type Prize } from './prize'
 import { randomItem } from './storage'
+import { VILLAGERS, type Wish } from './village'
 import { WILDS } from './wildsNumbers'
 
 export { WILDS }
@@ -35,6 +37,14 @@ export interface Ask {
   lines: { good: ProduceId; want: number }[]
   coins: number
   thing: Prize
+  /** it is one of the villager's wishes: which (src/farm/village); a plain favour has none */
+  wish?: number
+}
+
+/** What stands between the farm and a villager: the favours done them since their last wish, and the wishes granted. */
+export interface Tie {
+  favours: number
+  wishes: number
 }
 
 /** A house of the village: what it asks for (null: nothing now), and the seconds that stands, or it stays quiet. */
@@ -60,6 +70,8 @@ export interface Wilds {
   picked: { at: CellId; left: number }[]
   /** always WILDS.houses of them; those not bought are empty */
   houses: House[]
+  /** always WILDS.houses of them too: the people of those houses */
+  ties: Tie[]
   /** the desert: the seconds until the caravan has another challenge, the last one it had, the one under way */
   desert: { wait: number; last: RunKind | null; run: Run | null }
   /** the landmarks seen, for the album */
@@ -70,11 +82,14 @@ export interface Wilds {
 
 const emptyHouses = (): House[] => Array.from({ length: WILDS.houses }, () => ({ ask: null, left: 0 }))
 
+const emptyTies = (): Tie[] => Array.from({ length: WILDS.houses }, () => ({ favours: 0, wishes: 0 }))
+
 export const freshWilds = (): Wilds => ({
   bag: {},
   spots: [],
   picked: [],
   houses: emptyHouses(),
+  ties: emptyTies(),
   desert: { wait: 0, last: null, run: null },
   seen: [],
   done: { planted: 0, foraged: 0, helped: 0, train: 0, map: 0 },
@@ -138,10 +153,33 @@ function askThing(f: ChestFarm, asked: readonly ProduceId[], random: () => numbe
   return { item: randomItem(random), n: 2 }
 }
 
-/** What a villager asks for: half the time what the stores could give now, else anything the farm knows (three kinds at
- *  most), for WILDS.pay times what an order would pay. */
-export function makeAsk(f: ChestFarm, known: ProduceId[], inv: Partial<Record<ProduceId, number>>, random: () => number): Ask {
-  const order = (random() < 0.5 ? makeQuick(inv, random) : null) ?? makeOrder(known, random, 1)
+/** What house `k`'s villager wishes for next, and how many favours it still takes to be told of it; null: every wish of
+ *  theirs is granted. */
+export function wishOf(k: number, tie: Tie): { wish: Wish; at: number; favours: number } | null {
+  const wish = VILLAGERS[VILLAGER_IDS[k]]?.wishes[tie.wishes]
+  return wish ? { wish, at: tie.wishes, favours: Math.max(0, WILDS.wishEvery - tie.favours) } : null
+}
+
+/** A villager's wish as they ask it. */
+export const wishAsk = (wish: Wish, at: number): Ask => ({
+  lines: wish.lines.map((l) => ({ ...l })),
+  coins: Math.min(WILDS.payMost, orderPay(wish.lines) * WILDS.wishPay),
+  thing: wish.thing,
+  wish: at,
+})
+
+/** What house `k` asks for now: their wish, once it is due and the farm knows all its goods; else a favour. */
+export function askOf(k: number, tie: Tie, f: ChestFarm, known: ProduceId[], inv: Partial<Record<ProduceId, number>>, random: () => number): Ask {
+  const next = wishOf(k, tie)
+  if (next && next.favours === 0 && next.wish.lines.every((l) => known.includes(l.good))) return wishAsk(next.wish, next.at)
+  return makeAsk(f, known, inv, random, VILLAGERS[VILLAGER_IDS[k]]?.likes)
+}
+
+/** A favour a villager asks for: half the time what the stores could give now, else what the farm knows (three kinds at
+ *  most; of what they like, `likes`, three times in four), for WILDS.pay times what an order would pay. */
+export function makeAsk(f: ChestFarm, known: ProduceId[], inv: Partial<Record<ProduceId, number>>, random: () => number, likes: readonly ProduceId[] = []): Ask {
+  const liked = known.filter((g) => likes.includes(g))
+  const order = (random() < 0.5 ? makeQuick(inv, random) : null) ?? makeOrder(liked.length && random() < 0.75 ? liked : known, random, 1)
   const lines = order.lines.map((l) => ({ good: l.good, want: l.want }))
   return {
     lines,
@@ -239,7 +277,7 @@ function hasForage(at: CellId): boolean {
   return has
 }
 
-function savedAsk(raw: unknown): Ask | null {
+function savedAsk(raw: unknown, k: number, tie: Tie): Ask | null {
   if (!isObject(raw)) return null
   const lines: Ask['lines'] = []
   for (const l of list(raw.lines)) {
@@ -248,7 +286,9 @@ function savedAsk(raw: unknown): Ask | null {
     lines.push({ good: l.good as ProduceId, want: l.want })
   }
   const thing = savedPrize(raw.thing)
-  return lines.length && thing && intIn(raw.coins, 1, WILDS.payMost) ? { lines, coins: raw.coins, thing } : null
+  if (!lines.length || !thing || !intIn(raw.coins, 1, WILDS.payMost)) return null
+  // (a wish the farm has not come to, or has had, is a plain favour)
+  return raw.wish === tie.wishes && wishOf(k, tie) ? { lines, coins: raw.coins, thing, wish: tie.wishes } : { lines, coins: raw.coins, thing }
 }
 
 function savedRun(raw: unknown): Run | null {
@@ -288,11 +328,16 @@ export function sanitizeWilds(raw: unknown, ladders: Levels): Wilds {
     const wait = seconds(p.left, WILDS.regrow)
     if (at !== null && wait > 0 && hasForage(at) && !out.picked.some((x) => x.at === at)) out.picked.push({ at, left: wait })
   }
+  const ties = list(raw.ties)
+  out.ties = emptyTies().map((none, k): Tie => {
+    const t = ties[k]
+    return isObject(t) ? { favours: floorCount(t.favours), wishes: int(t.wishes, 0, 0, VILLAGERS[VILLAGER_IDS[k]].wishes.length) } : none
+  })
   const houses = list(raw.houses)
   out.houses = emptyHouses().map((none, k): House => {
     const h = houses[k]
     if (k >= housesOpen(ladders) || !isObject(h)) return none
-    const ask = savedAsk(h.ask)
+    const ask = savedAsk(h.ask, k, out.ties[k])
     return { ask, left: seconds(h.left, ask ? standsFor(ladders) : WILDS.quiet[1]) }
   })
   if (isRecord(raw.desert)) {

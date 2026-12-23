@@ -4,11 +4,9 @@ import { mix, type Structure } from './structures'
 import { cluster, CROWN_MATERIAL, leaves, WOOD_MATERIAL } from './trees'
 import { block, grassBlade, houseShell, planks, tone, type Hole } from './wildsKit'
 
-export { cottageRoom } from './cottageRoom'
-
 // The village behind the third gate, in the south's look: what grows round it (an olive, a cypress, lavender), its
 // stone cottages with tiled roofs, and what stands between them (the notice board, dry-stone walls). The inside of a
-// cottage is ./cottageRoom.ts.
+// cottage is ./rooms/kit.ts.
 
 // ───────────────────────────── what grows ─────────────────────────────
 

@@ -1,10 +1,12 @@
+import { VILLAGER_IDS } from '../data/people'
 import { callMark } from './callMark'
 import { stillCamel } from './camel'
 import { acacia, datePalm, dune, jar, MUD_KINDS, mudHouse, nomadTent, tuft } from './desert'
 import { camelStatue, clayJarDecor, pottedPalm, tentCanopy } from './desertDecor'
 import { gateVeil, oldGate, plaza } from './gate'
+import { ROOMS } from './rooms'
 import type { Structure } from './structures'
-import { cottage, cottageRoom, cypress, lavender, lowWall, noticeBoard, olive } from './villageHouse'
+import { cottage, cypress, lavender, lowWall, noticeBoard, olive } from './villageHouse'
 import { boulder, fallenLog, fern, flatStone, pool, soilPatch, standingStone, wildMushrooms } from './wildwood'
 
 // The still models of the wilds (src/wilds), by the gallery's entry that shows them: the gallery stands each set in a
@@ -70,6 +72,7 @@ export const WILD_SETS = {
     { name: 'tentCanopy', make: tentCanopy, wide: 3.2 },
     { name: 'camelStatue', make: camelStatue, wide: 1.7 },
   ],
-  room: [{ name: 'cottageRoom', make: cottageRoom, wide: 6.4, parts: 4, open: ['walls', 'floor'] }],
+  // (what each draws is held beside them: ./rooms/rooms.test.ts)
+  room: VILLAGER_IDS.map((who) => ({ name: `room ${who}`, make: ROOMS[who].make, wide: 6.4, parts: 4, open: ['walls', 'floor'] })),
 } satisfies Record<string, WildModel[]>
 export type WildSet = keyof typeof WILD_SETS
