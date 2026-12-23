@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 import type { MachineId } from '../farm/data'
-import { Shape, ellipsoid, lathe, merge, noise3, rgb, type V3 } from '../lib/sculpt'
+import { Shape, ellipsoid, lathe, merge, noise3, rgb, spin, type V3 } from '../lib/sculpt'
 import { grain, mix, type Structure } from './structures'
 
 // The stations of the kitchen lane (the salad bar and what follows it): a station is a small bench under a striped
@@ -118,6 +118,16 @@ const turned = (x: number, z: number, profile: [number, number][], seg: number, 
   lathe(
     profile.map(([r, y]): [number, number] => [r, BENCH.top + y]),
     { seg, steps: 1 },
+  )
+    .paint((px, py, pz) => paint(py - BENCH.top, Math.hypot(px, pz)), 0)
+    .place([x, 0, z])
+
+/** A round thing whose top is flat or sinks (a full bowl, a pot of soup, a pizza): as `turned`, for a profile that comes
+ *  back in level or lower than it went out (a lathe turns each ring to its spine, and there is none across a flat top). */
+const dish = (x: number, z: number, profile: [number, number][], seg: number, paint: (y: number, r: number) => V3) =>
+  spin(
+    profile.map(([r, y]): [number, number] => [r, BENCH.top + y]),
+    seg,
   )
     .paint((px, py, pz) => paint(py - BENCH.top, Math.hypot(px, pz)), 0)
     .place([x, 0, z])
@@ -546,6 +556,157 @@ function breadKnife(): Shape {
   return merge(board(0, 0.016, 0.03, 0.004, 0.018, 0.12, STEEL), board(0, 0.018, -0.14, 0.009, 0.013, 0.05, BOWL_DARK))
 }
 
+// ───────────────────────────── the soup pot ─────────────────────────────
+
+const EMBER = rgb(0xf07a24)
+const COPPER = rgb(0xc8763c)
+const COPPER_LIGHT = rgb(0xe6a468)
+const TOMATO_SOUP = rgb(0xd8432a)
+const PUMPKIN = rgb(0xf08a24)
+const MUSHROOM = rgb(0xb0703f)
+
+/** Where the soup pot stands on its bench: its middle, its rim, how high its foot and its soup are. */
+const POT = { x: -0.34, z: -0.05, r: 0.19, foot: 0.06, soup: 0.28, rim: 0.31 } as const
+
+/** A bowl of soup set out on the bench at (x, z). 24 triangles. */
+const soupAt = (x: number, z: number, soup: V3) =>
+  dish(
+    x,
+    z,
+    [
+      [0.04, 0],
+      [0.09, 0.055],
+      [0, 0.045],
+    ],
+    8,
+    (y, r) => (y > 0.04 && r < 0.05 ? soup : WHITE),
+  )
+
+/** The soup pot: a copper pot of tomato soup over a pan of embers, two bowls served, a pumpkin, a tomato and a mushroom
+ *  waiting, under a blue awning. */
+function soupPot(): Structure<StationPart> {
+  const p = POT
+  return still(
+    bench(rgb(0x4a78b4), 170),
+    merge(
+      // the pan of embers, glowing round the pot's foot
+      dish(
+        p.x,
+        p.z,
+        [
+          [0.2, 0],
+          [0.235, 0.05],
+          [0.21, 0.07],
+          [0, 0.07],
+        ],
+        8,
+        (y) => (y > 0.06 ? EMBER : HOOP),
+      ),
+      dish(
+        p.x,
+        p.z,
+        [
+          [p.r * 0.75, p.foot],
+          [p.r, p.foot + 0.07],
+          [p.r * 0.97, p.rim],
+          [p.r * 0.88, p.rim],
+          [p.r * 0.86, p.soup],
+          [0, p.soup],
+        ],
+        10,
+        (y, r) => (r < p.r * 0.87 && y > p.soup - 0.01 ? TOMATO_SOUP : mix(COPPER, COPPER_LIGHT, y / p.rim)),
+      ),
+      // its two handles
+      ...[-1, 1].map((sx) => board(p.x + sx * (p.r + 0.02), BENCH.top + 0.24, p.z, 0.035, 0.012, 0.05, HOOP)),
+      soupAt(0.12, 0.12, TOMATO_SOUP),
+      soupAt(0.36, 0.14, PUMPKIN),
+      lying(0.28, -0.17, 0.12, 0.09, 0, PUMPKIN, 7),
+      lying(0.52, -0.12, 0.05, 0.043, 0, TOMATO, 5),
+      lying(0.64, 0.02, 0.045, 0.035, 0, MUSHROOM, 5),
+    ),
+  )
+}
+
+/** The ladle, built round where it goes into the soup: it leans on the pot's rim, and stirs. */
+function soupLadle(): Shape {
+  const grip = board(0, 0.17, 0, 0.012, 0.2, 0.008, grain(1, 172))
+  const hook = board(0.024, 0.37, 0, 0.03, 0.012, 0.008, grain(1, 173))
+  return merge(grip, hook).place([0, 0, 0], [0, 0, -0.42])
+}
+
+// ───────────────────────────── the pizza oven ─────────────────────────────
+
+const CLAY = rgb(0xd9a679)
+const CLAY_DARK = rgb(0xa8704a)
+const BRICK = rgb(0xb4553a)
+const SOOT = rgb(0x2a1c16)
+const CHEESE = rgb(0xf5c04a)
+
+/** Where the pizza oven's dome stands on its bench, how big it is, and which way its mouth looks (a turn from the front
+ *  towards the bench's middle: the peel goes in along it). */
+const DOME = { x: -0.42, z: -0.09, r: 0.26, h: 0.31, turn: 0.72 } as const
+
+/** A pizza lying at (x, z), `up` over the bench's top. 24 triangles. */
+const pizzaAt = (x: number, z: number, up: number, r: number) =>
+  dish(
+    x,
+    z,
+    [
+      [r, up],
+      [r * 0.86, up + 0.022],
+      [0, up + 0.016],
+    ],
+    8,
+    (y) => (y > up + 0.018 ? CRUST : y > up + 0.01 ? CHEESE : CRUST),
+  )
+
+/** The pizza oven: a clay dome with a brick mouth, a fire in it, and a short chimney; a baked pizza on a board, two balls
+ *  of dough and a tomato, under a brown awning. */
+function pizzaOven(): Structure<StationPart> {
+  const d = DOME
+  // the mouth, built facing the front and turned with the oven: two jambs and a lintel round the dark, embers in it
+  const mouth = merge(
+    ...[-1, 1].map((sx) => board(sx * 0.125, 0.075, 0, 0.03, 0.077, 0.045, BRICK)),
+    board(0, 0.175, 0, 0.155, 0.027, 0.045, BRICK),
+    board(0, 0.075, -0.012, 0.1, 0.077, 0.02, (_x, y) => (y < 0.02 ? EMBER : SOOT)),
+  )
+    .place([0, BENCH.top - 0.002, d.r - 0.015])
+    .place([d.x, 0, d.z], [0, d.turn, 0])
+  return still(
+    bench(rgb(0x8a5a3a), 180),
+    merge(
+      dish(
+        d.x,
+        d.z,
+        [
+          [d.r, 0],
+          [d.r * 0.97, d.h * 0.4],
+          [d.r * 0.7, d.h * 0.8],
+          [0, d.h],
+        ],
+        10,
+        (y) => mix(CLAY_DARK, CLAY, Math.min(1, 0.25 + y / 0.2)),
+      ),
+      mouth,
+      board(d.x, BENCH.top + d.h + 0.03, d.z - 0.05, 0.045, 0.07, 0.045, BRICK),
+      board(0.5, BENCH.top + 0.01, 0.0, 0.17, 0.01, 0.17, grain(0, 181)),
+      pizzaAt(0.5, 0.0, 0.02, 0.145),
+      lying(0.12, -0.24, 0.06, 0.045, 0, CRUMB, 6),
+      lying(0.27, -0.26, 0.06, 0.045, 0, CRUMB, 6),
+      lying(0.7, -0.27, 0.05, 0.043, 0, TOMATO, 5),
+    ),
+  )
+}
+
+/** The peel with a pizza on it, built round the pizza's middle with the oven's mouth towards -z: it lies on the bench
+ *  before the mouth, its handle towards you, and slides the pizza in. */
+function pizzaPeel(): Shape {
+  const pie = pizzaAt(0, 0, 0.012, 0.095).place([0, -BENCH.top, 0])
+  return merge(board(0, 0.006, 0, 0.1, 0.008, 0.1, grain(2, 182)), board(0, 0.006, 0.2, 0.014, 0.008, 0.12, grain(2, 183)), pie).place([0, 0, 0], [0, DOME.turn, 0])
+}
+/** How far from the dome's middle the peel's pizza lies at rest. */
+const PEEL = 0.41
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -614,6 +775,29 @@ export const STATIONS: Record<StationId, StationLook> = {
       part.position.x = -0.13 * k
       part.position.y = 0.1 * k - 0.012 * k * (0.5 + 0.5 * Math.sin(t * 3.5))
       part.position.z = 0.05 * k * Math.sin(t * 7)
+    },
+    body: BENCH_BODY,
+  },
+  soups: {
+    still: soupPot,
+    pivot: [POT.x, BENCH.top + POT.soup - 0.01, POT.z],
+    mover: soupLadle,
+    // the ladle goes slowly round the pot, leaning on its rim all the way
+    move(part, k, t) {
+      part.rotation.y = t * 1.6
+      part.position.y = 0.01 * k * Math.sin(t * 3.2)
+    },
+    body: BENCH_BODY,
+  },
+  pizzas: {
+    still: pizzaOven,
+    pivot: [DOME.x + Math.sin(DOME.turn) * PEEL, BENCH.top, DOME.z + Math.cos(DOME.turn) * PEEL],
+    mover: pizzaPeel,
+    // the peel slides in at the mouth, waits there, and comes out again
+    move(part, k, t) {
+      const into = 0.13 * k * Math.min(1, Math.max(0, 0.5 + 0.9 * Math.sin(t * 1.3)))
+      part.position.x = -Math.sin(DOME.turn) * into
+      part.position.z = -Math.cos(DOME.turn) * into
     },
     body: BENCH_BODY,
   },

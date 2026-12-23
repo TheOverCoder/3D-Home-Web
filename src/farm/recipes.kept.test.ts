@@ -69,6 +69,9 @@ const KEPT: Record<MachineId, Record<string, Partial<Record<ProduceId, number>>>
   sandwiches: {
     egg_sandwich: { bread: 1, egg_salad: 1 },
   },
+  // (all their recipes are the content's: each folder's kept.json, below)
+  soups: {},
+  pizzas: {},
 }
 
 // the content's recipes (src/content), each as its folder's kept.json has it: written once, by scripts/content-index.mjs

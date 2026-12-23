@@ -2,6 +2,7 @@
 import { row as appleJuiceRow } from './apple_juice/row'
 import { row as bloomingGramophoneRow } from './blooming-gramophone/row'
 import { row as brassLanternRow } from './brass-lantern/row'
+import { row as cheesePizzaRow } from './cheese_pizza/row'
 import { row as cheesecakeRow } from './cheesecake/row'
 import { row as clayRoosterRow } from './clay-rooster/row'
 import { row as clubSandwichRow } from './club_sandwich/row'
@@ -16,6 +17,7 @@ import { row as goldenHenRow } from './golden-hen/row'
 import { row as hammockRow } from './hammock/row'
 import { row as harvestCakeRow } from './harvest_cake/row'
 import { row as hayWagonRow } from './hay-wagon/row'
+import { row as harvestPizzaRow } from './harvest_pizza/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as lavenderRow } from './lavender/row'
 import { row as melonRow } from './melon/row'
@@ -27,6 +29,10 @@ import { row as scarfRow } from './scarf/row'
 import { row as sundialRow } from './sundial/row'
 import { row as tapestryRow } from './tapestry/row'
 import { row as topiaryRow } from './topiary/row'
+import { row as mushroomPizzaRow } from './mushroom_pizza/row'
+import { row as mushroomSoupRow } from './mushroom_soup/row'
+import { row as pumpkinSoupRow } from './pumpkin_soup/row'
+import { row as tomatoSoupRow } from './tomato_soup/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
 import { row as windChimeRow } from './wind-chime/row'
@@ -43,6 +49,13 @@ export const GOOD_ROWS = {
   pepper_relish: pepperRelishRow,
   scarf: scarfRow,
   tapestry: tapestryRow,
+  cheese_pizza: cheesePizzaRow,
+  cheesecake: cheesecakeRow,
+  harvest_pizza: harvestPizzaRow,
+  mushroom_pizza: mushroomPizzaRow,
+  mushroom_soup: mushroomSoupRow,
+  pumpkin_soup: pumpkinSoupRow,
+  tomato_soup: tomatoSoupRow,
 }
 
 /** The crops. */
