@@ -15,10 +15,10 @@ import { row as hammockRow } from './hammock/row'
 import { row as hayWagonRow } from './hay-wagon/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as melonRow } from './melon/row'
-import { row as scarfRow } from './scarf/row'
-import { row as topiaryRow } from './topiary/row'
 import { row as orangeJuiceRow } from './orange_juice/row'
+import { row as scarfRow } from './scarf/row'
 import { row as sundialRow } from './sundial/row'
+import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
 
@@ -28,9 +28,9 @@ export const GOOD_ROWS = {
   cheesecake: cheesecakeRow,
   club_sandwich: clubSandwichRow,
   corn_bread: cornBreadRow,
-  scarf: scarfRow,
   fruit_salad: fruitSaladRow,
   orange_juice: orangeJuiceRow,
+  scarf: scarfRow,
 }
 
 /** The crops. */
@@ -50,8 +50,8 @@ export const DECOR_ROWS = {
   hammock: hammockRow,
   'hay-wagon': hayWagonRow,
   'herb-spiral': herbSpiralRow,
-  topiary: topiaryRow,
   sundial: sundialRow,
+  topiary: topiaryRow,
   torch: torchRow,
   'weather-vane': weatherVaneRow,
 }
