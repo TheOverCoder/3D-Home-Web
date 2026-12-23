@@ -7,11 +7,11 @@ import { clock } from '../lib/time'
 import { fullReturns, holes, type VisitNews } from './journey'
 import { WILDS } from '../farm/wildsNumbers'
 import { incomeOver, toolBoughtAt, type SimRun } from './play'
-import { WILD } from './policy'
+import { TRIPS } from './trips'
 import { JOURNEY, PACE } from './targets'
 
 /** The trips behind the old gates, and the names of what is bought for them, as a run keeps them. */
-const WILD_RULES = WILD.map((r) => r.name)
+const WILD_RULES = TRIPS.map((r) => r.name)
 const WILD_NAMES = LADDER_IDS.filter((id) => LADDERS[id].at === 'wilds').map((id) => LADDERS[id].name.toLowerCase())
 
 /** Minutes of play as the game's clock writes them (src/lib/time.ts): 4:05, 1:02:10. */
@@ -165,7 +165,7 @@ export function paceReport(runs: readonly SimRun[], journeys: readonly { seed: n
 
 /** The wilds' comparison (npm run sim with SIM_WILDS=on): each seed played with a player who goes through the old gates
  *  and one who does not, from the level they open at to the last reached: the minutes, the coins a minute, and what each
- *  kind of trip brought in coins and XP. */
+ *  kind of trip took and brought (goods at their price, less what the village was given). */
 export function wildsReport(pairs: readonly (readonly SimRun[])[]): string {
   const out = [`The wilds, from level ${WILDS.opens} (with and without them):`]
   for (const pair of pairs)
@@ -181,7 +181,11 @@ export function wildsReport(pairs: readonly (readonly SimRun[])[]): string {
       if (i) continue
       for (const k of WILD_RULES) {
         const m = r.moves[k]
-        if (m) out.push(`    ${k.padEnd(17)} ${String(m.n).padStart(3)} trips, ${Math.round(m.coins / m.n)} coins and ${Math.round(m.xp / m.n)} XP each`)
+        const t = r.trips[k]
+        if (m && t)
+          out.push(
+            `    ${k.padEnd(17)} ${String(m.n).padStart(3)} trips of ${mmss(t.seconds / t.n / 60)}, worth ${Math.round(t.worth / t.n)} coins and ${Math.round(m.xp / m.n)} XP each, ${Math.round((t.worth / t.seconds) * 60)} coins a minute`,
+          )
       }
       const ladders = r.bought.filter((b) => WILD_NAMES.some((n) => b.what === `buy ${n}`))
       out.push(`    bought: ${ladders.map((b) => `${b.what.slice(4)} ${mmss(b.minute - from)}`).join(', ') || 'nothing'}`)

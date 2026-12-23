@@ -41,11 +41,13 @@ export const PACE = {
     // 26–30's latest measured again by the same rule on 14.12, when Make room stopped paying XP and a store's level
     // began to cost coins (update-v1/DECISIONS.md, *Difficulty*): seed 2 came to 26, 27 and 29 after their bounds (483,
     // 533, 641), and 28 and 30 within two minutes of theirs (591, 706)
-    26: [234, 592],
-    27: [259, 641],
-    28: [284, 710],
-    29: [309, 781],
-    30: [338, 846],
+    // and again on 23.12 by the same rule, when the player began to plan from level 25 (src/sim/planner.ts): sooner
+    // there, so their latest came down from 592, 641, 710, 781 and 846; their soonest stays (the rule would lower it)
+    26: [234, 510],
+    27: [259, 543],
+    28: [284, 576],
+    29: [309, 621],
+    30: [338, 662],
   } as Record<number, readonly [number, number]>,
   /** in the first `within` minutes, no stretch with nothing useful to do longer than `most` minutes */
   idle: { within: 60, most: 5 },

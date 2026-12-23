@@ -1,4 +1,4 @@
-// The pace simulation: a new farm played by the good player of ./policy.ts, with no screen — the farm's own `tick` at
+// The pace simulation: a new farm played by the good player of ./policy.ts (from level 25, ./planner.ts), with no screen — the farm's own `tick` at
 // a fixed step, the game's own functions for every press, its dice and the buyers' on a fixed seed. Walking from one
 // place to another takes time (as far as a player runs, round what stands in the way), and so does each press. What it
 // keeps: the minute each level is reached, the coins as play goes on, what was bought and when, and every stretch with
@@ -9,11 +9,31 @@
 // and the two remotes are for sale as in play (plans/animal-tools.md; `tools: false` plays without them, to compare).
 // Run it under happy-dom (the farm keeps its save).
 
-import { LADDERS, LADDER_IDS, LEVELS, TOOL_KINDS, fullHerd, toolLadder, type LadderId, type ToolKind } from '../farm/data'
+import { CONTRACTOR, ITEMS, LADDERS, LADDER_IDS, LEVELS, MACHINE_IDS, SELLABLE, TOOL_KINDS, fullHerd, toolLadder, type LadderId, type MachineId, type ProduceId, type ToolKind } from '../farm/data'
+import type { LedgerDay } from '../farm/ledger'
+import { priceOf } from '../farm/prices'
 import { TIERS, type Tier } from '../lib/tier'
-import { animals, farm, quietNeighbours, quietSteps, quietWilds, resetFarm, resetRewardCounts, rewardCounts, setDailyClock, setEventClock, setRandom, tick, unlockAll } from '../farm/state'
+import {
+  animals,
+  farm,
+  machineOwned,
+  quietNeighbours,
+  quietSteps,
+  quietWilds,
+  resetFarm,
+  resetRewardCounts,
+  rewardCounts,
+  setDailyClock,
+  setEventClock,
+  setRandom,
+  tick,
+  unlockAll,
+  wildsOpen,
+} from '../farm/state'
 import { levelOf } from '../farm/xp'
-import { nextMove, onTheWay, planJam, planShop, planWilds, sellTools, type Spot } from './policy'
+import { PLANS_FROM, nextMove, perSecond, planFrom, savingFor } from './planner'
+import { TRIPS } from './trips'
+import { onTheWay, planJam, planShop, planWilds, sellTools, type Spot, type Wish } from './policy'
 
 /** The farm's clock moves on in steps this long (a buyer walks at most a quarter of a second a step). */
 export const STEP = 0.25
@@ -62,6 +82,47 @@ export interface SimRun {
   /** each level of the farm (index): the seconds played at it, the coins held over them (coin-seconds: their mean is
    *  what lay idle), and the most held at once */
   held: ({ seconds: number; coinSeconds: number; most: number } | undefined)[]
+  /** the farm as each level was reached (index: the level; ./late.ts reads what each level brought between two) */
+  marks: (Mark | undefined)[]
+  /** with the old gates (`wilds`): what each trip made took (the way to the gate too) and brought, by its gate */
+  trips: Record<string, Tally>
+  /** and what each gate had on offer, looked at once a minute whether the player went or not (`n`: the minutes with
+   *  something to go for, `better`: those when it would have paid more a second than staying) */
+  offers: Record<string, Tally & { better: number }>
+  /** what the coins were kept for as each level's minutes passed: how many of them for each kind of thing (`none`: with
+   *  nothing left to buy) */
+  saving: (Partial<Record<Wish | 'none', number>> | undefined)[]
+}
+
+/** How many times, the seconds they took in all, and what they brought (coins, and goods at their price). */
+export interface Tally {
+  n: number
+  seconds: number
+  worth: number
+}
+
+/** The farm's coins and all its stores hold, at the farm's own price (a building material at the contractor's): what a
+ *  trip brought is the difference, so what the village takes counts for what it would fetch at home. */
+const wealth = () => farm.coins + SELLABLE.reduce((s, g) => s + farm.inv[g] * priceOf(g), 0) + ITEMS.reduce((s, g) => s + farm.inv[g] * CONTRACTOR.buys, 0)
+
+/** The farm's running totals at a moment of play: what a level brought is the difference between two of them. */
+export interface Mark {
+  /** the minute of play */
+  minute: number
+  coins: number
+  /** the coins earned by sales and orders, and the XP */
+  earned: number
+  xp: number
+  /** what was sold so far, by good and by where (the farm's sales book) */
+  sold: LedgerDay['sold']
+  /** how many of each good came in so far (a crop, an animal's, a machine's) */
+  got: Partial<Record<ProduceId, number>>
+  /** the seconds each machine worked so far, and which of them the farm has */
+  worked: Record<MachineId, number>
+  owned: MachineId[]
+  /** the seconds the player spent on each kind of move (`idle`: with nothing useful to do), and the coins each gave */
+  spent: Record<string, number>
+  gave: Record<string, number>
 }
 
 /** The farm shop's ladders: each animal's tool and its two upgrades, and the two remotes. */
@@ -96,6 +157,8 @@ export function simulate(opts: {
   jam?: boolean
   shop?: boolean
   wilds?: boolean
+  /** the level the player plans from (./planner.ts, PLANS_FROM unless given; Infinity: the list alone, to compare) */
+  plans?: number
 }): SimRun {
   const seed = opts.seed ?? 1
   const every = opts.every ?? 10
@@ -115,6 +178,7 @@ export function simulate(opts: {
   planShop(opts.shop ?? false)
   // (with the wilds: the village asks by itself, as in the game)
   planWilds(opts.wilds ?? false)
+  planFrom(opts.plans ?? null)
   quietWilds(!opts.wilds)
   try {
     resetFarm()
@@ -134,8 +198,25 @@ export function simulate(opts: {
       herdFull: {},
       shop: {},
       held: [],
+      marks: [],
+      trips: {},
+      offers: {},
+      saving: [],
     }
     let t = 0
+    const spent: Record<string, number> = {}
+    const mark = (): Mark => ({
+      minute: t / 60,
+      coins: farm.coins,
+      earned: farm.stats.earned,
+      xp: farm.xp.points,
+      sold: farm.ledger.days[0]?.sold ?? {},
+      got: { ...farm.got },
+      worked: Object.fromEntries(MACHINE_IDS.map((id) => [id, farm.machines[id].worked])) as Record<MachineId, number>,
+      owned: MACHINE_IDS.filter(machineOwned),
+      spent: { ...spent },
+      gave: Object.fromEntries(Object.entries(run.moves).map(([k, m]) => [k, m.coins])),
+    })
     // the player starts on the path among the first beds
     let at: Spot = { x: -1.2, z: 8 }
     let idle: { from: number; waiting: string } | null = null
@@ -146,6 +227,30 @@ export function simulate(opts: {
     const sample = () => {
       while (t >= run.samples.length * every * 60) run.samples.push({ minute: run.samples.length * every, coins: farm.coins, level: levelOf(farm.xp.points), xp: farm.xp.points, rewards: tiers() })
     }
+    // once a minute from the level the player plans from: what it saves for, and what waits behind the old gates
+    let looked = 0
+    const look = () => {
+      if (t < looked) return
+      looked = t + 60
+      const level = levelOf(farm.xp.points)
+      if (level < (opts.plans ?? PLANS_FROM)) return
+      const kept = (run.saving[level] ??= {})
+      const wish = savingFor()?.wish ?? 'none'
+      kept[wish] = (kept[wish] ?? 0) + 1
+      if (!opts.wilds || !wildsOpen()) return
+      const rate = perSecond()
+      for (const { name, gate, trip } of TRIPS) {
+        const o = trip(rate)
+        if (!o) continue
+        const seconds = wayTo(gate) + o.seconds
+        const all = (run.offers[name] ??= { n: 0, seconds: 0, worth: 0, better: 0 })
+        all.n++
+        all.seconds += seconds
+        all.worth += o.worth
+        if (o.worth >= rate * seconds) all.better++
+      }
+    }
+    const wayTo = (spot: Spot) => (Math.hypot(spot.x - at.x, spot.z - at.z) * WALK.detour) / WALK.speed
     const advance = (seconds: number) => {
       for (let left = seconds; left > 1e-9; left -= STEP) {
         const dt = Math.min(STEP, left)
@@ -173,6 +278,7 @@ export function simulate(opts: {
       for (let l = 2; l <= Math.min(level, LEVELS.max); l++) {
         run.levelAt[l] ??= t / 60
         run.earnedAt[l] ??= farm.stats.earned
+        run.marks[l] ??= mark()
       }
       // a herd full, a step of the farm shop's ladders bought
       for (const kind of TOOL_KINDS) if (animals(kind) >= fullHerd(kind)) run.herdFull[kind] ??= t / 60
@@ -183,15 +289,19 @@ export function simulate(opts: {
     }
     const done = () => t >= end || (opts.until !== undefined && t >= opts.minutes * 60 && levelOf(farm.xp.points) >= opts.until)
     while (!done()) {
-      const move = nextMove()
+      look()
+      const move = nextMove(at, WALK)
       if (!move) {
         idle ??= { from: t, waiting: onTheWay() }
         advance(1)
+        spent.idle = (spent.idle ?? 0) + 1
         continue
       }
       waited(move.what)
       const xp = farm.xp.points
       const coins = farm.coins
+      const trip = opts.wilds && TRIPS.some((x) => x.name === move.rule)
+      const before = trip ? wealth() : 0
       move.run()
       const m = (run.moves[move.rule] ??= { n: 0, xp: 0, coins: 0 })
       m.n++
@@ -201,9 +311,17 @@ export function simulate(opts: {
       reached()
       // it is done as it is chosen, and then the time it took passes: the way there from the last move, the press (an
       // animal's tool: the press opens its panel), and each tap on that panel
-      const walk = move.at ? (Math.hypot(move.at.x - at.x, move.at.z - at.z) * WALK.detour) / WALK.speed : 0
+      const walk = move.at ? wayTo(move.at) : 0
       if (move.at) at = move.at
-      advance(walk + WALK.press + (move.taps?.() ?? 0) * WALK.tap)
+      const took = walk + WALK.press + (move.taps?.() ?? 0) * WALK.tap
+      spent[move.rule] = (spent[move.rule] ?? 0) + took
+      if (trip) {
+        const all = (run.trips[move.rule] ??= { n: 0, seconds: 0, worth: 0 })
+        all.n++
+        all.seconds += took
+        all.worth += wealth() - before
+      }
+      advance(took)
       reached()
     }
     waited('(the end)')
@@ -221,6 +339,7 @@ export function simulate(opts: {
     planJam(false)
     planShop(false)
     planWilds(false)
+    planFrom(null)
     quietWilds(true)
   }
 }
