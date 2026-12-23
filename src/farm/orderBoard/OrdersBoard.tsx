@@ -6,6 +6,7 @@ import { flyCoins } from '../../fx/coins'
 import { coinsToFly } from '../../fx/fx'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
+import { PriceButton } from '../../ui/PriceButton'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
 import { ArrowRight, CarProfile, Check, NavigationArrow, X } from '../../ui/glyphs'
@@ -733,12 +734,8 @@ function OfficeUpgrade({ r, coins, onAsk }: { r: OfficeRow; coins: number; onAsk
         <span className="ob-up-done" aria-label={`${r.name}: done`}>
           <Check weight="bold" />
         </span>
-      ) : coins < r.price ? (
-        <NotNow className="btn small ob-up-buy" words={<Coins n={r.price} />} name={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`} why={`Needs ${coinSum(r.price - coins)} more`} />
       ) : (
-        <m.button className="btn small ob-up-buy" {...PRESS} onClick={onAsk} aria-label={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`}>
-          <Coins n={r.price} />
-        </m.button>
+        <PriceButton className="btn small ob-up-buy" price={r.price} coins={coins} name={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`} onPress={onAsk} />
       )}
     </div>
   )

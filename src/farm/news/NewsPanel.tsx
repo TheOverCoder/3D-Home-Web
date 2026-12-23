@@ -85,7 +85,7 @@ export function NewsWatcher() {
         if (told.has(o.key) || farm.events.seen.includes(o.key)) continue
         told.add(o.key)
         const e = EVENTS[o.id]
-        useHome.getState().showToast(`${e.name} is on · see the farm news`, e.art)
+        useHome.getState().showToast(`${e.name} is on · see the farm news`, e.art, { news: true, key: 'event' })
       }
     }
     look()

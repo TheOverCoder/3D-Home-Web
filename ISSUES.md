@@ -29,6 +29,8 @@
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
 | W8 | נמדד טלפון חזק אחד שלוש פעמים (22 ו-23.12): 45 עד 60 פריימים בכל איכות. במדידה השלישית חזרו שתי תקיעות של שנייה. הסיבה נמצאה ותוקנה, ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
+| I16 | אין ביטול (Undo) אחרי ✕ על קונה או על הזמנה; ובמצב העריכה דבר זז רק בגרירה, בלי דרך של נגיעות | נגיעה בטעות מוותרת על קונה; מי שקשה לו לגרור לא מסדר את החווה | פתוח: לתכנן |
+| I17 | "גודל ממשק" כמעט לא מגדיל בטלפון: Large ו-Larger יוצאים אותו דבר, כ-111%, ברוחב 390 | מי שרואה פחות טוב לא מקבל אותיות גדולות באמת | פתוח: להגדיל את האותיות בלי הסידור |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -128,6 +130,21 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **To see it:** stand on the square at (−40, 15) at eight or at four and look east.
 - **Fix's idea:** his ways (`agentComes`, `agentLeaves`) by the east end while you are there, as `endUnseen` does for the
   others; his hours are counted from the way's length (`AGENT_COMES`), so that would follow the end too.
+
+### I16. No Undo, and moving only by dragging
+
+- ✕ on a buyer or an order lets it go at once, with no way back; in the edit mode a picked thing moves only under a
+  dragging finger (a tap on the ground lets go of it, so a tap cannot also mean "move here" without accidents).
+- **Fix's idea:** a few seconds of *Undo* on the toast that says who was let go (the slot kept until it goes); four
+  arrow buttons on the edit bar for what is picked, a step each.
+- Check: a unit test of the slot given back; the edit spec moves a piece with the arrows alone.
+
+### I17. Interface size does little on a phone
+
+- `src/ui/uiSize.ts` holds the scale so the screen's short side never counts as under `MIN_SIDE`: at 390 wide *Large* and
+  *Larger* both come to about 111%.
+- **Fix's idea:** past that, grow the words alone (a second token over the text sizes), with the panels scrolling.
+- Check: `39-panels` at 390 with *Larger*: every word at least 1.3 of its size, nothing cut.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -342,6 +359,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: two stalls of a second on a strong phone (the check `MCJARC`, W8): one long frame no longer hands it every
+  shader at once (`compileGently`, `src/lib/programsFor.ts`).
+- 23.12: from the interface's research: a word that came by itself (a bean stop, a new machine level) cut off one you had
+  just asked for: it waits its turn (`src/ui/toasts.ts`); "Unlocked!" was dropped once two cards had opened in a visit;
+  a price you could not pay was a grey button that said nothing (`src/ui/PriceButton.tsx`).
 - 23.12: in the old gates' worlds an error on every frame for a moment (the shadows of what stands still asked a crowd
   still being made for its shape): such a crowd is left alone until it has one (`src/lib/sculpt/still.ts`).
 - 23.12: the oven's mouth stood pure black, by day and from afar: the solid engine was told the normals' place wrongly

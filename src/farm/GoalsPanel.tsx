@@ -27,7 +27,7 @@ export function useGoalsReady() {
     const now = goalsNow(farm).filter((g) => g.done)
     const g = now.find((x) => !told.current.includes(reachedKey(x)))
     // (more wait than did: a claim whose goal's next step is reached already is no news)
-    if (g && now.length > told.current.length) useHome.getState().showToast(`Goal reached: ${g.def.say(g.target)} — claim it on the board`, 'trophy')
+    if (g && now.length > told.current.length) useHome.getState().showToast(`Goal reached: ${g.def.say(g.target)} — claim it on the board`, 'trophy', { news: true })
     told.current = now.map(reachedKey)
   }, [ready])
   return ready

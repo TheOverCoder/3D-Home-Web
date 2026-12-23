@@ -35,6 +35,8 @@ describe('every machine, by its row', () => {
           id,
         ).toContain(pic.item)
       expect(machineArtUrl(id), id).toBeTruthy()
+      // (and its quiet mark on the compass, src/farm/useMachine.ts)
+      expect(iconUrl(`work-${id}`), id).toBe(machineArtUrl(id))
       expect(machineArtUrl(id), id).not.toBe(art('basket'))
     }
   })

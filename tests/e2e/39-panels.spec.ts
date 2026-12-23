@@ -58,7 +58,6 @@ const DEBTS: Record<string, Partial<Record<Check, number>>> = {
   'the top with a toast': { target: 1 },
   queue: { words: 5 },
   shop: { words: 2 },
-  away: { words: 1 },
   daily: { words: 1 },
   goals: { words: 1, goodpic: 1 },
   level: { words: 3, goodpic: 1 },

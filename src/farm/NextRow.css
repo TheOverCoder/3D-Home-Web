@@ -3,7 +3,7 @@
 .away-next > .art { flex: none; width: 2.5rem; height: 2.5rem; }
 .away-next > .tag { flex: none; }
 .away-next-words { flex: 1 1 auto; min-width: 0; font: 600 1rem/1.2 var(--font-display); }
-.away-next-words b { display: block; font: 800 0.8125rem/1.2 var(--font-text); color: var(--ink-2); }
+.away-next-words b { display: block; font: 800 0.9375rem/1.2 var(--font-text); color: var(--ink-2); }
 /* under the welcome back's pictures */
 .farm-away + .away-next { margin-top: 0.75rem; }
 /* the picture on the button beside it: as tall as the words let it, the button no taller */

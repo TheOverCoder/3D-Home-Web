@@ -169,29 +169,33 @@ test.describe('welcome back', () => {
       await expect(card.locator('.away-next .tag')).toContainText('/')
       await card.getByRole('button', { name: 'Close', exact: true }).click()
       await expect.poll(() => panel(page), { timeout: 10_000 }).toBe(null)
-      // a ripe bed to collect, the day's gift due too: it used to open a second into the walk, and a panel stops a walk
-      const bed = await page.evaluate(() => {
+      // eggs to collect across the yard, the day's gift due too (a farm that has planted): it used to open a second into
+      // the walk, and a panel stops a walk
+      await page.evaluate(() => {
         const f = (window as any).__home.farm
-        const i = f.state.beds.findIndex((b: any) => b.built && !b.crop)
-        f.plant(i, 'lettuce')
-        f.state.beds[i].growth = 1e6
+        f.plant(
+          f.state.beds.findIndex((b: any) => b.built && !b.crop),
+          'lettuce',
+        )
         f.daily.quiet(false)
-        return `farm-bed-${i}`
       })
-      await game.teleport(8, 1.4, 11.5)
+      await game.teleport(-1.2, 1.4, 8.5)
       await awayHalfAnHour()
       await expect(card).toBeVisible({ timeout: 30_000 })
-      // every card open while the walk runs, watched in the page
+      // where the walk goes, and every card open while it runs, watched in the page
       await page.evaluate(() => {
         const w = window as any
         w.__over = []
+        w.__went = []
         w.__walked = window.setInterval(() => {
           const kind = w.__home.useHome.getState().panel?.kind
-          if (w.__home.walk.state().id && kind) w.__over.push(kind)
+          const { id } = w.__home.walk.state()
+          if (id && !w.__went.includes(id)) w.__went.push(id)
+          if (id && kind) w.__over.push(kind)
         }, 30)
       })
       await card.getByRole('button', { name: 'Collect' }).click()
-      await expect.poll(() => page.evaluate(() => (window as any).__home.walk.state().id), { timeout: 10_000 }).toBe(bed)
+      await expect.poll(() => page.evaluate(() => (window as any).__went), { timeout: 10_000 }).toEqual(['farm-nest'])
       await expect.poll(() => page.evaluate(() => (window as any).__home.walk.state().ended), { timeout: 60_000 }).toBe('arrived')
       await expect.poll(() => panel(page), { timeout: 30_000 }).toBe('daily')
       expect(await page.evaluate(() => (window as any).__over)).toEqual([])
