@@ -1319,7 +1319,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 }
 .edit-card h3 { margin: 0 0 0.1875rem; font: 600 1.25rem/1.15 var(--font-display); }
 .edit-card p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
-.edit-card p.edit-how { margin-top: 0.375rem; font-size: 0.84375rem; }
+.edit-card p.edit-how { margin-top: 0.375rem; }
 .edit-card .fit-ok { color: var(--leaf); }
 .edit-card .fit-bad { color: var(--berry); }
 .edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.625rem; }
@@ -1356,7 +1356,6 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 @media (orientation: landscape) and (max-height: 560px) {
   .edit-card { left: calc(0.75rem + env(safe-area-inset-left)); transform: none; width: min(22.5rem, 46vw); padding: 0.625rem 0.75rem 0.75rem; }
   .edit-card h3 { font-size: 0.9375rem; }
-  .edit-card p { font-size: 0.78125rem; }
 }
 .edit-open:hover { transform: none; }
 /* the edit mode's shop (src/farm/DecorShop.tsx): its two tabs, and a picked piece's picture on the card */

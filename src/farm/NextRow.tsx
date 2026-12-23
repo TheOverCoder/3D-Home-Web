@@ -11,7 +11,8 @@ export function NextRow({ next }: { next: NextItem }) {
   const pic = 'item' in next.pic ? iconUrl(next.pic.item) : art(next.pic.art)
   return (
     <div className="away-next" role="group" aria-label={`Next: ${next.words}${next.of !== undefined ? `, ${next.have ?? 0} of ${next.of}` : ''}`}>
-      <img className="art" src={pic} alt="" draggable={false} />
+      {/* (what the words beside it name, with a button of its own: no place where a good is made) */}
+      <img className="art" src={pic} alt="" draggable={false} data-face="" />
       <span className="away-next-words">
         <b>Next</b>
         {next.words}
