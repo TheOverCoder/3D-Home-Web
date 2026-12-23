@@ -124,7 +124,7 @@ test.describe('what each level opens', () => {
     await expect(machines.locator('.farm-card-name')).toHaveText(SOLD.map((m) => MACHINES[m].name))
     await expect(machines.locator('.lock-tag')).toHaveText(SOLD.map((m) => `Level ${machineOpensAt(m)}`))
     // the oven's card shakes (a card not open yet says so to the browser: the tap is forced), and nothing is bought
-    await machines.filter({ hasText: /^Oven/ }).click({ force: true })
+    await page.locator('.farm-panel .machine-card[aria-label^="Oven"]').click({ force: true })
     expect(await panelKind(page)).toBe('decor-shop')
     expect(await page.evaluate(() => (window as any).__home.farm.buyMachine('oven'))).toBe(false)
     expect(await onFarm(page)).toMatchObject({ oven: false })
