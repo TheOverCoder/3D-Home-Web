@@ -363,7 +363,7 @@ phone).
   being wanted for too much else. The pizza oven stands back to back with the salad bar (the lawn's middle stays free).
 - **The harvest cake (50) stays a rare treat:** what it needs (cherry jam, vinegar) buyers want too, so it is made about
   once in a run. Made easier it was no longer the dearest good.
-- **The village has six rooms, six people and their wishes:** favours build a tie, and after every five comes a wish;
+- **The village has six rooms, six people and their wishes:** favours build a tie, and after every three comes a wish;
   the fourth, last wish gives a piece that is never sold. The album shows those on the wilds' page.
 - **The village's pay** is set so that a favour is worth the walk and no more (`WILDS.favour`).
 - **The desert's third challenge is the caravan's lamps,** one after another against a clock that each lamp fills again;
