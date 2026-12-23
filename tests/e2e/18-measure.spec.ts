@@ -172,7 +172,9 @@ test('the phone check: plays by itself, measures each preset by day and at night
   expect(r.shadows.off).toBeGreaterThan(0)
   expect(r.shadows.on).toBeGreaterThan(0)
   // the visit's other findings: the loading, the first step read again, what is held
-  expect(r.v).toBe(2)
+  expect(r.v).toBe(3)
+  // (each step's shaders made before its frames are read, and how long that took)
+  for (const s of r.steps) expect(s.making.ms, `${s.tier} ${s.light}: making`).toBeGreaterThanOrEqual(0)
   expect(r.load.intro).toBeGreaterThan(0)
   expect(r.load.play).toBeGreaterThan(0)
   expect(r.warm.fps).toBeGreaterThan(0)
