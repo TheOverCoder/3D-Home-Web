@@ -10,7 +10,7 @@ import { MathUtils, Matrix4, Quaternion, Vector3, type Group, type PerspectiveCa
 import { footstep, jumpSound, land } from '../audio/sound'
 import { GARDEN_DOOR, HOUSE, insideHouse } from '../data/layout'
 import { gardenDoorOf } from '../home/shell'
-import { farm } from '../farm/state'
+import { farm, stepsBusy } from '../farm/state'
 import { WALK_INS, bounds, type Box, type Rect, type WalkIn } from '../data/buildings'
 import { screenById, type ScreenDef } from '../data/screens'
 import { debugSet } from '../lib/debug'
@@ -84,7 +84,7 @@ const DOOR_HALF = GARDEN_DOOR.width / 2 - 0.1 // the garden door's opening, less
 // the prompt draws an action's numbers (how many, coins, how long), not only its label: a change in one is a change
 const iconKey = (i: ActionIcon | undefined) => (i ? `${i.verb}|${i.item}|${i.art}|${i.count}|${i.of}|${i.coins}|${i.seconds}|${i.also?.map((g) => `${g.item}${g.count}`).join(',')}` : '')
 const actionsKey = (list: Nearby[]) => list.map((a) => `${a.id}|${a.label}|${iconKey(a.icon)}|${a.reach}|${a.side}|${a.hint}|${a.needs?.map((n) => `${n.item}${n.count}`).join(',')}`).join('\n')
-const marksKey = (list: CompassMark[]) => list.map((m) => `${m.id}|${m.item}|${m.count}|${m.alert ? 1 : 0}`).join('\n')
+const marksKey = (list: CompassMark[]) => list.map((m) => `${m.id}|${m.item}|${m.count}|${m.alert ? 1 : m.idle ? 2 : 0}`).join('\n')
 
 // A walk-in building (src/data/buildings.ts): the eyes keep this far from its walls' faces, and a doorway's opening
 // reaches this far either side of its wall (stepping through, the eyes go a little ahead of the body)
@@ -1039,8 +1039,9 @@ export function Player() {
     // with nothing to do here, what is on its way (shown, not pressed)
     const status = next.length || state.carrying ? null : findStatus(from, view)
     // what is ready to take farther off is on the compass at the top, not on the button (in reach, it is the
-    // button's, and it leaves the compass); indoors too, what is ready outside (tap it to walk there)
-    const marks = findFar(from)
+    // button's, and it leaves the compass); indoors too, what is ready outside (tap it to walk there); with nothing
+    // ready, what could be started (not while a new farm's first steps say what is next)
+    const marks = findFar(from, { idle: !stepsBusy() })
     if (marksKey(marks) !== marksKey(state.compass)) state.setCompass(marks)
     // a mark tapped is reached: its arrow in the world goes (or after a while, unless you are still walking to it; read
     // afresh: a walk stopped this frame has just set it again)

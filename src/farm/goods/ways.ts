@@ -19,11 +19,12 @@ const samePanel = (a: Panel, b: Panel | null) =>
   !!b && a.kind === b.kind && (a.kind === 'machine' ? b.kind === 'machine' && a.id === b.id : a.kind === 'tool' && b.kind === 'tool' && a.tool === b.tool)
 
 /** The walk there: the panel closes (a panel open would stop the walk at once) and you go, as from the compass; a walk
- *  there already (to that place, or to that good's mark) goes on. */
-function walkThere(id: string, good: ProduceId) {
+ *  there already (to that place, or to that good's mark) goes on. The order board's Show me walks by it too
+ *  (../OrdersPanel.tsx). */
+export function walkThere(id: string, good: ProduceId | null) {
   useHome.getState().closePanel()
   const w = useWalk.getState()
-  if (w.id && (w.id === id || w.item === good)) return
+  if (w.id && (w.id === id || (good !== null && w.item === good))) return
   walkTo(id, good)
 }
 

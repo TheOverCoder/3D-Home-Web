@@ -4,7 +4,7 @@ import { busy, useHome, type Nearby } from '../store'
 import type { ArtId } from '../ui/art'
 import { look, turnTowards } from './look'
 import { playerState, type Point3 } from './playerState'
-import { stopWalk } from './route/walking'
+import { stopWalk, walkingTo } from './route/walking'
 import { useStick } from './stick'
 import { debugSet } from './debug'
 import { clearOfWalls, inHouse, roomHere, spaceHere } from './world'
@@ -66,6 +66,10 @@ export interface InteractableDef {
    *  building that needs you (the barn full while goods wait for room). `name`: what it is, where it is no good to take
    *  (the way home from the wilds: its picture is src/farm/icons.ts's, and one of it shows no number) */
   ready?: () => { item: string; count: number; alert?: boolean; name?: string } | null
+  /** what could be started here now, for the compass when nothing on the farm is ready to take (a dry bed, a bed to sow,
+   *  a machine with a job's ingredients in store, an order packed to go): its kind — the compass shows the nearest of
+   *  each — its picture (src/farm/icons.ts) and its words. Null while there is none. */
+  idle?: () => Idle | null
   /** for a status: what is still missing, shown as pictures with how many (the oven's ingredients for a cake, what
    *  the line at the gate wants) */
   needs?: () => { item: string; count: number }[] | null
@@ -83,6 +87,13 @@ export interface InteractableDef {
    *  from the garden (`out`); the kitchen's door, in its doorway, from both rooms it joins (src/scene/Door.tsx) */
   spaces?: string[]
   run: () => void
+}
+
+/** Something to start, not to take (InteractableDef's `idle`): its kind, its picture and its words ("Dry beds"). */
+export interface Idle {
+  kind: 'water' | 'sow' | 'work' | 'send'
+  item: string
+  name: string
 }
 
 /**
@@ -357,19 +368,27 @@ export interface FarMark {
   alert?: boolean
   /** what it is, where it is no good to take */
   name?: string
+  /** something to start, not to take (`idle`): the quiet mark */
+  idle?: boolean
 }
 
 /**
  * What is ready to take on the farm and out of reach, nearest first. What is within reach is the action button's
  * (it is left off the compass until you walk away from it again, still not taken).
+ *
+ * `idle`: with nothing at all ready to take, in reach or out of it, what could be started instead (findIdle), so a
+ * farm all collected does not look finished. A place that only calls (its mark has a `name`: an old gate) is nothing to
+ * take, and does not hold these back.
  */
-export function findFar(from: Point3): FarMark[] {
+export function findFar(from: Point3, { idle = false } = {}): FarMark[] {
   const here = spaceHere(from.x, from.z)
+  let taking = false
   const byItem = new Map<string, FarMark>()
   for (const def of registry.values()) {
     if (!def.ready || (def.enabled && !def.enabled())) continue
     const r = def.ready()
     if (!r || r.count <= 0) continue
+    if (!r.name) taking = true
     const d = reachOf(def, from)
     if (d <= def.radius && sameSpace(def, here)) continue
     const m = byItem.get(r.item)
@@ -379,7 +398,25 @@ export function findFar(from: Point3): FarMark[] {
       if (d < m.d) Object.assign(m, { id: def.id, d })
     }
   }
-  return [...byItem.values()].sort((a, b) => a.d - b.d)
+  const marks = [...byItem.values()]
+  if (idle && !taking) marks.push(...findIdle(from, here))
+  return marks.sort((a, b) => a.d - b.d)
+}
+
+/** What could be started now, out of reach: the nearest of each kind (the one you are walking to keeps its mark
+ *  until you get there, whatever you pass on the way). */
+function findIdle(from: Point3, here: string): FarMark[] {
+  const byKind = new Map<Idle['kind'], FarMark>()
+  for (const def of registry.values()) {
+    if (!def.idle || (def.enabled && !def.enabled())) continue
+    const is = def.idle()
+    if (!is) continue
+    const d = reachOf(def, from)
+    if (d <= def.radius && sameSpace(def, here)) continue
+    const was = byKind.get(is.kind)
+    if (!was || walkingTo(def.id) || (d < was.d && !walkingTo(was.id))) byKind.set(is.kind, { id: def.id, item: is.item, count: 1, d, name: is.name, idle: true })
+  }
+  return [...byKind.values()]
 }
 
 /** Turns you to face a thing and marks it in the world until you get there: a compass mark tapped when there is no way
@@ -452,6 +489,7 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
   const bz = def.box?.z
   const hasIcon = def.icon !== undefined
   const hasReady = def.ready !== undefined
+  const hasIdle = def.idle !== undefined
   const hasTag = def.tag !== undefined
   const hasFront = def.front !== undefined
   const spaces = def.spaces?.join(',')
@@ -475,6 +513,7 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
       enabled: () => latest.current.enabled?.() ?? true,
       hint: () => latest.current.hint?.(),
       ready: hasReady ? () => latest.current.ready?.() ?? null : undefined,
+      idle: hasIdle ? () => latest.current.idle?.() ?? null : undefined,
       needs: () => latest.current.needs?.() ?? null,
       tag: hasTag ? () => latest.current.tag?.() ?? null : undefined,
       front: hasFront ? () => latest.current.front?.() ?? true : undefined,
@@ -483,5 +522,5 @@ export function useInteractable(def: Omit<InteractableDef, 'position' | 'aim'> &
       run: () => latest.current.run(),
     }
     return registerInteractable(entry)
-  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasTag, hasFront, spaces])
+  }, [def.id, def.radius, x, y, z, ax, ay, az, bx, bz, hasIcon, hasReady, hasIdle, hasTag, hasFront, spaces])
 }

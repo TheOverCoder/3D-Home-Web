@@ -94,6 +94,9 @@
 .compass-mark.alert .compass-pin .item-pic .qty { background: var(--berry); color: #fff; }
 .compass-pin .item-pic .art { width: 1.4375rem; height: 1.4375rem; filter: none; }
 .compass-pin .item-pic .qty { min-width: 1.1875rem; height: 1.1875rem; padding: 0 0.25rem; font: 900 0.8125rem/1.1875rem var(--font-text); inset-inline-end: -0.75rem; bottom: -0.625rem; box-shadow: 0 0 0 0.0625rem rgba(255, 255, 255, 0.6); }
+/* nothing ready to take: what could be started instead, quieter — see-through paper with a thin rim, no count */
+.compass-mark.idle .compass-pin { background: color-mix(in srgb, var(--paper) 55%, transparent); box-shadow: 0 0 0 0.0625rem rgba(255, 255, 255, 0.55); }
+.compass-mark.idle .compass-pin .art { opacity: 0.85; }
 /* walking there by yourself (the mark tapped, or its "+N"): a sun-yellow ring that breathes until you get there */
 .compass-mark.going .compass-pin { box-shadow: 0 0 0 0.15625rem var(--sun), 0 0 0 0.375rem color-mix(in srgb, var(--sun) 35%, transparent), 0 0.125rem 0.375rem rgba(20, 12, 6, 0.4); animation: compass-going 1.4s ease-in-out infinite; }
 @keyframes compass-going { 50% { scale: 1.12; } }

@@ -374,6 +374,9 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .prompt kbd { opacity: 1; color: var(--sun); }
 .prompt-hint { font: 700 0.8125rem var(--font-text); color: rgba(255, 255, 255, 0.72); padding-inline-start: 0.5rem; border-inline-start: 0.09375rem solid var(--night-line); }
 .prompt.status { pointer-events: none; min-height: 2.5rem; background: rgba(48, 34, 24, 0.72); color: rgba(255, 255, 255, 0.86); font: 700 0.9375rem var(--font-text); }
+/* the silo or the barn full: the one status that can be pressed (it opens the building's panel: its ›) */
+.prompt.to-store { pointer-events: auto; min-height: 2.75rem; padding-inline-end: 0.75rem; background: var(--night); color: #fff; }
+.prompt-go { flex: none; width: 1.25rem; height: 1.25rem; color: var(--sun); }
 /* an action as pictures instead of a sentence (src/ui/Hud.tsx): the good with how many beside it (Nunito), a coin chip
    where coins change hands; a status says how long. On a computer the picture carries the verb's coloured mark. */
 .prompt:has(.prompt-goods) { gap: 0.625rem; padding: 0.25rem 1.125rem 0.25rem 0.625rem; }

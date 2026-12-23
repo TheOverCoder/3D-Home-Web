@@ -89,6 +89,14 @@ test.describe('the silo, the barn, surprises and orders', () => {
     // the silo needs you: a red mark on the compass, with how many wait (the lettuces, and any lemon grown meanwhile)
     await until(game, () => (window as any).__home.useHome.getState().compass.some((m: any) => m.item === 'silo' && m.alert && m.count >= 4))
     await expect(page.locator('.compass-mark.alert')).toHaveCount(1)
+    // the status itself is the way to make room: a finger's size, it opens the silo's panel (the only status that can
+    // be pressed), and nothing is harvested by it
+    const pill = page.getByRole('button', { name: /^No room in the silo .* Open the silo$/ })
+    expect((await pill.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await press(pill)
+    await until(game, () => (window as any).__home.useHome.getState().panel?.store === 'silo')
+    expect((await state(game)).inv.lettuce).toBe(0)
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     // room again: the harvest is on the button
     await page.evaluate(() => ((window as any).__home.farm.state.inv.wheat = 40))
     await nearbyIs(game, 'farm-bed-0')
@@ -278,6 +286,78 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await until(game, () => ((window as any).__home.walk.state().id ?? '').startsWith('farm-cow'))
     // it gets there: the walk ends as arrived, a cow in reach
     await until(game, () => (window as any).__home.walk.state().ended === 'arrived', 120_000)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('"Show me" goes down to the first thing that can be done, and the order is followed at the top until it is sent', async ({ game }) => {
+    await game.ready('farm')
+    const { page } = game
+    await reset(game, {}, 100)
+    // flour, with no wheat for the mill and none growing: the wheat is planted first
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.state.orders[0] = { order: { id: 9003, lines: [{ good: 'flour', want: 2, have: 0 }], coins: 30, surprise: false } }
+      f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+    })
+    const chip = page.locator('.follow-chip')
+    const go = page.locator('.follow-go')
+    const bump = (inv: Record<string, number>) =>
+      page.evaluate((goods) => {
+        const f = (window as any).__home.farm
+        Object.assign(f.state.inv, goods)
+        f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      }, inv)
+    await game.teleport(-8.0, 1.4, 6.3, Math.PI / 2, -0.1)
+    await expect(chip).toHaveCount(0)
+    await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'orders' }))
+    const show = page.locator('.farm-order').nth(0).locator('.ob-show-me')
+    await expect(show).toHaveAttribute('aria-label', /^Show me: Plant .*wheat$/)
+    await press(show)
+    await until(game, () => (window as any).__home.useHome.getState().panel === null)
+    await until(game, () => ((window as any).__home.walk.state().id ?? '').startsWith('farm-bed-'))
+    // its chip: the flour, none of two, and the wheat to plant
+    await expect(chip).toBeVisible()
+    await expect(page.locator('.follow-count')).toHaveText('0/2')
+    await expect(go).toHaveAttribute('data-do', 'plant')
+    await expect(go).toHaveAttribute('aria-pressed', 'true')
+    // both of it a finger's size, the chip inside the screen
+    for (const el of ['.follow-go', '.follow-x']) {
+      await expect.poll(async () => (await page.locator(el).boundingBox())!.height, { timeout: 15_000 }).toBeGreaterThanOrEqual(43.9)
+    }
+    // it moves on as the farm does: the wheat in, the mill; the flour in, sending it, a walk to the office
+    await bump({ wheat: 9 })
+    await expect(go).toHaveAttribute('data-do', 'make')
+    await press(go)
+    await until(game, () => (window as any).__home.walk.state().id === 'farm-mill')
+    await bump({ flour: 2 })
+    await expect(chip).toContainText('Send it')
+    // (from the garden path: beside the office the walk would be over as it starts)
+    await game.teleport(-1.2, 1.4, 9.0, Math.PI / 2, -0.1)
+    await press(go)
+    await until(game, () => (window as any).__home.walk.state().id === 'farm-office')
+    // away in the edit mode; sent, it goes with its order
+    await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(true))
+    await expect(chip).toHaveCount(0)
+    await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(false))
+    await expect(chip).toBeVisible()
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.farm.fillOrder(0)
+      h.farm.sendOrder(0)
+    })
+    await expect(chip).toHaveCount(0)
+    expect(await page.evaluate(() => (window as any).__home.follow.now())).toBe(null)
+    // another followed, and dropped by its cross: the order stays
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.farm.state.orders[1] = { order: { id: 9004, lines: [{ good: 'egg', want: 3, have: 0 }], coins: 12, surprise: false } }
+      h.farm.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      h.follow.start(9004)
+    })
+    await expect(chip).toBeVisible()
+    await press(page.getByRole('button', { name: 'Stop following this order' }))
+    await expect(chip).toHaveCount(0)
+    expect((await state(game)).orders[1].order.id).toBe(9004)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 

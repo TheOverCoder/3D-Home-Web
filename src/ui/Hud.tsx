@@ -13,7 +13,7 @@ import { art, type ArtId } from './art'
 import { coinSum } from './coinSum'
 import { Compass } from './Compass'
 import { TopSlot } from './TopStack'
-import { ArrowRight, Clock } from './glyphs'
+import { ArrowRight, CaretRight, Clock } from './glyphs'
 import { ItemPic } from './ItemPic'
 import { LockTag } from './LockTag'
 import { wildsNow } from '../wilds/here'
@@ -263,7 +263,20 @@ export function Hud() {
             {(turn === 'right' || turn === 'back') && <TurnHint side={turn} className="prompt-turn" />}
           </button>
         )}
-        {shown && (
+        {shown?.icon?.full && (
+          // what waits here has no room: the way to its building's panel, where Make room and Upgrade are (this pill
+          // only: the round action button and E never open it)
+          <button
+            className="prompt status to-store"
+            data-verb="wait"
+            onClick={() => useHome.getState().openPanel({ kind: 'store', store: shown.icon!.full! })}
+            aria-label={`${shown.label}. Open the ${shown.icon.full}`}
+          >
+            {statusPics}
+            <CaretRight weight="bold" className="prompt-go" />
+          </button>
+        )}
+        {shown && !shown.icon?.full && (
           // nothing to do here: what is on its way (not a button: there is nothing to press)
           <div className="prompt status" data-verb="wait">
             {statusPics || <ActionFace icon={shown.icon} className="small" />}

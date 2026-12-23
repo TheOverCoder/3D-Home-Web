@@ -165,6 +165,9 @@ const labelOf = (def: InteractableDef) => (typeof def.label === 'function' ? def
 /** What one press did, for the tally. */
 type Outcome = 'off' | 'status' | 'took' | 'panel'
 
+/** The quiet marks met on the way (the compass's pictures: `work-mill`). */
+const started = new Set<string>()
+
 /** Presses one offer on a fresh copy of the farm, as the button does; what broke the contract, in words. */
 function press(f: Farm, k: number): { what: string; outcome: Outcome; problems: string[] } {
   restore(f)
@@ -198,6 +201,11 @@ function press(f: Farm, k: number): { what: string; outcome: Outcome; problems: 
   const ready = def.ready?.()
   if (ready && (!enabled || icon?.verb === 'wait')) say(`is on the compass (${ready.item}) but offers no action`)
   if (ready && icon?.item !== ready.item) say(`is on the compass with ${ready.item} but its prompt shows ${icon?.item}`)
+  // and what it says could be started here (its quiet mark), a press here starts
+  const idle = def.idle?.()
+  if (idle && (!enabled || icon?.verb === 'wait')) say(`is on the compass (${idle.name}) but offers no action`)
+  if (idle && ready) say('is on the compass both to take and to start')
+  if (idle) started.add(idle.item)
   // the button never presses what is switched off
   if (!enabled) return { what, outcome: 'off', problems }
   const before = { farm: JSON.stringify(farm), coins: farm.coins, paid: farm.xp.paid, inv: { ...farm.inv } }
@@ -266,6 +274,8 @@ describe('every offer on the farm’s button keeps the button’s contract', () 
     // fruit plants, every machine
     const ids = ['farm-lemon-tree', 'farm-nest', 'farm-cow', 'farm-cow-0', 'farm-sheep', 'farm-sheep-0', 'farm-apple-tree-0', 'farm-raspberry-bush-0', ...MACHINE_IDS.map((m) => `farm-${m}`)]
     expect(ids.filter((id) => !pressedIds.has(id))).toEqual([])
+    // every machine stood still somewhere with a job's ingredients in store, and said so to the compass
+    expect(MACHINE_IDS.filter((id) => !started.has(`work-${id}`))).toEqual([])
   })
 
   it('a producer with no room takes nothing and says so: its building full, what waits there; off the compass', () => {

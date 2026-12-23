@@ -185,6 +185,8 @@ export interface CompassMark {
   alert?: boolean
   /** what it is, where it is no good to take (the way home from the wilds) */
   name?: string
+  /** something to start, not to take, shown when nothing is ready (a dry bed): drawn paler, with no count */
+  idle?: boolean
 }
 
 interface HomeState {

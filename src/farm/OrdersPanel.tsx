@@ -2,12 +2,20 @@ import { useEffect, useState } from 'react'
 import { farmSound, uiClick } from '../audio/sound'
 import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
+import { art } from '../ui/art'
 import type { OfficeUpgradeId } from './data'
+import { followOf } from './followOrder'
+import { follow, followTo } from './following'
+import { sourceOf } from './goods/sources'
+import { GAME_WAYS, walkThere } from './goods/ways'
+import { iconUrl } from './icons'
 import { OrdersBoard } from './orderBoard/OrdersBoard'
-import { SPECIAL_KEY, officeRows, requestOf, specialPlank, type OrdersActions, type OrdersView } from './orderBoard/view'
+import { SPECIAL_KEY, officeRows, requestOf, specialPlank, type OrderWay, type OrdersActions, type OrdersView } from './orderBoard/view'
+import type { Order } from './orders'
 import { buyOffice, declineOrder, declineSpecial, farm, fillOrder, fillRequest, fillSpecial, orderWaitSeconds, sendOrder, sendRequest, specialNow, useFarm } from './state'
 import { DRIVE_OPENS, SPECIAL } from './special'
 import { toTrack } from '../drive/session'
+import { walkTarget } from './walkTargets'
 
 // The order board on the office's computer (the action button at the office opens it): the designed board
 // (./orderBoard/OrdersBoard.tsx, which draws an OrdersView and calls OrdersActions) fed with the farm's, with the game's
@@ -40,6 +48,39 @@ export const ordersView = (): OrdersView => ({
   special: specialPlank(specialNow(), DRIVE_OPENS.special, SPECIAL.every),
 })
 
+/** The way on for an order with nothing in store to put in: the first thing that can be done for it now, down to what a
+ *  good is made from (./followOrder.ts) — a remote owned opens its machine or its tool, else a walk there — and the order
+ *  is followed from then on (its chip at the top: ./FollowChip.tsx). */
+export function orderWay(o: Order): OrderWay {
+  const next = followOf(farm, o)
+  // (nothing on the farm gives it: where it does come from, as its picture's bubble says)
+  const why = sourceOf((o.lines.find((l) => l.want - l.have > farm.inv[l.good]) ?? o.lines[0]).good).words
+  if (!next) return { kind: 'none', why }
+  const { link } = next
+  const remote = link.good && GAME_WAYS.go(link.good)
+  if (remote && remote.kind === 'open') {
+    return {
+      ...remote,
+      run: () => {
+        follow(o.id)
+        remote.run()
+      },
+    }
+  }
+  const to = useHome.getState().map === 'farm' ? walkTarget(link.target) : null
+  if (!to) return { kind: 'none', why }
+  return {
+    kind: 'walk',
+    pic: link.good ? iconUrl(link.good) : art('basket'),
+    say: link.say,
+    run: () => {
+      follow(o.id)
+      followTo(to)
+      walkThere(to, link.good)
+    },
+  }
+}
+
 /** The farm's order actions, each with its sound when it did something. */
 const actions: OrdersActions = {
   put: (k) => {
@@ -71,6 +112,8 @@ const actions: OrdersActions = {
     }
     return ok
   },
+  way: orderWay,
+  follow: (o) => follow(o.id),
 }
 
 export function OrdersPanel({ asking = null }: { asking?: OfficeUpgradeId | null }) {

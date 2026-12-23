@@ -110,6 +110,8 @@ export function main(id: MachineId): InteractableDef {
       const n = machineCollectable(id)
       return n ? { item: machineTakes(id)[0].item, count: n } : null
     },
+    // nothing ready anywhere: it stands still, and a job's ingredients are in store
+    idle: () => (machineStage(id) === 'idle' && addable(id) ? { kind: 'work', item: `work-${id}`, name: `The ${def.name.toLowerCase()} can work` } : null),
     run: () => {
       if (machineCollectable(id)) {
         if (collectMachine(id, { fly: true })) playGesture('interact')

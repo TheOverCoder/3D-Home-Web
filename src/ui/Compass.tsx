@@ -24,7 +24,9 @@ import './Compass.css'
 // the garden door, an arrow over the thing until you get there, and the mark ringed in sun-yellow while you go; the
 // stick, a key, a jump or the mark again takes over. Within reach a thing leaves the compass — the button takes it —
 // and if you walk off without it, it comes back. The silo or the barn full while goods wait for room is a mark too,
-// ringed in red: its picture and how many wait. Outdoors, and indoors while something outside is ready; not when the
+// ringed in red: its picture and how many wait. With nothing ready to take anywhere, what could be started is marked
+// instead, paler and with no count: dry beds, beds to sow, a machine that can work, an order to send (`idle`, the nearest
+// of each). Outdoors, and indoors while something outside is ready; not when the
 // top of the screen is set clear (HudMode). With everything shown outdoors it stands in the dashboard, between its
 // wings (src/farm/TopDash.tsx keeps the hole and the hour under it); alone at the top, it shows the hour itself. While
 // a new farm's step runs (src/farm/FirstSteps.tsx), the mark of what it asks for is ringed and the others step back:
@@ -61,6 +63,7 @@ function place(yaw: number, half: number) {
 interface Laid {
   id: string
   item: string
+  idle?: boolean
   pin: HTMLButtonElement
   x: number
   rel: number
@@ -155,7 +158,7 @@ export function Compass() {
         const at = aimPointOf(m.id)
         if (!pin || !at) continue
         const p = place(Math.atan2(-(at.x - from.x), -(at.z - from.z)), pinHalf)
-        laid.push({ id: m.id, item: m.item, pin, x: p.x, rel: p.rel, behind: p.behind })
+        laid.push({ id: m.id, item: m.item, idle: m.idle, pin, x: p.x, rel: p.rel, behind: p.behind })
       }
       const { shown: visible, folded } = fold(laid, Math.floor((2 * pinHalf) / GAP) + 1)
       const row: { el: HTMLButtonElement; x: number; behind: string }[] = visible.map((l) => ({ el: l.pin, x: l.x, behind: l.behind }))
@@ -168,14 +171,20 @@ export function Compass() {
         if (!group.length) continue
         // the mark walked to folded in here: the "+N" is ringed instead
         chip.classList.toggle(
+          'idle',
+          group.every((l) => l.idle),
+        )
+        chip.classList.toggle(
           'going',
           group.some((l) => l.item === going),
         )
         const text = `+${group.length}`
-        if (chip.dataset.n !== text) {
+        const todo = group.some((l) => l.idle)
+        if (chip.dataset.n !== text || chip.dataset.todo !== `${todo}`) {
           chip.dataset.n = text
+          chip.dataset.todo = `${todo}`
           chip.firstElementChild!.textContent = text
-          chip.setAttribute('aria-label', `${group.length} more ready ${s === 'left' ? 'to your left' : 'to your right'} — walk to the nearest`)
+          chip.setAttribute('aria-label', `${group.length} more ${todo ? 'to do' : 'ready'} ${s === 'left' ? 'to your left' : 'to your right'} — walk to the nearest`)
         }
         row.push({ el: chip, x: s === 'left' ? -pinHalf : pinHalf, behind: s })
       }
@@ -207,7 +216,7 @@ export function Compass() {
           {marks.map((m) => (
             <button
               key={m.item}
-              className={`compass-mark${m.alert ? ' alert' : ''}${going === m.item ? ' going' : ''}${stepMark(m)}`}
+              className={`compass-mark${m.alert ? ' alert' : m.idle ? ' idle' : ''}${going === m.item ? ' going' : ''}${stepMark(m)}`}
               ref={(el) => {
                 if (el) pins.current.set(m.id, el)
                 else pins.current.delete(m.id)

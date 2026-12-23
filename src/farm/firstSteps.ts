@@ -107,9 +107,9 @@ const anyBed = (f: FarmData, stage: BedStage) => f.beds.some((_, i) => stageOf(f
 /** Something grows in some bed (ripe, thirsty or growing). */
 const anyCrop = (f: FarmData) => anyBed(f, 'ripe') || anyBed(f, 'thirsty') || anyBed(f, 'growing')
 
-const isCrop = (good: ProduceId) => CROPS.some((c) => c.id === good)
+export const isCrop = (good: ProduceId): good is CropId => CROPS.some((c) => c.id === good)
 /** The machine that makes a good, and its recipe for it (none: grown, or given by an animal or a tree). */
-function makerOf(good: ProduceId) {
+export function makerOf(good: ProduceId) {
   for (const id of MACHINE_IDS) {
     const recipe = MACHINES[id].recipes.find((r) => r.makes === good)
     if (recipe) return { id, recipe }
@@ -122,13 +122,22 @@ function makerOf(good: ProduceId) {
  * none of it done or on its way and its ingredients are short, the first ingredient short (and so on down: flour
  * short of wheat is the wheat). A tap then walks to where it is made, ready or growing.
  */
-export function sourceOf(f: FarmData, good: ProduceId, depth = 0): ProduceId {
+export const sourceOf = (f: FarmData, good: ProduceId): ProduceId => sourcesOf(f, good)[0].good
+
+/**
+ * Every good to go and fetch for `n` of one, down the same chain (sourceOf is the first of them): the good itself while
+ * the machine has all `n` done or on their way, or everything for one more; else each ingredient short, and how many of
+ * it (before them the good itself, where some of it is done or on its way). What an order followed looks through for
+ * something that can be done now (./followOrder.ts).
+ */
+export function sourcesOf(f: FarmData, good: ProduceId, n = 1, depth = 0): { good: ProduceId; n: number }[] {
   const maker = makerOf(good)
-  if (!maker || depth > 4) return good
-  const m = f.machines[maker.id]
-  if (m.jobs.some((job) => recipeOf(maker.id, job)?.makes === good)) return good
-  const short = (Object.entries(maker.recipe.needs) as [ProduceId, number][]).find(([g, n]) => f.inv[g] < n)
-  return short ? sourceOf(f, short[0], depth + 1) : good
+  if (!maker || depth > 4) return [{ good, n }]
+  const made = f.machines[maker.id].jobs.filter((job) => recipeOf(maker.id, job)?.makes === good).length
+  if (made >= n) return [{ good, n }]
+  const short = (Object.entries(maker.recipe.needs) as [ProduceId, number][]).filter(([g, per]) => f.inv[g] < per)
+  const below = short.flatMap(([g, per]) => sourcesOf(f, g, per - f.inv[g], depth + 1))
+  return made > 0 || !below.length ? [{ good, n }, ...below] : below
 }
 
 /** Where a tap walks to fetch a good: where it is made (a bed growing it, or one to plant it in; its animal, its tree,
@@ -143,7 +152,7 @@ export function fetchTarget(f: FarmData, good: ProduceId): Target {
 const plural = (good: ProduceId) => produceById(good).plural
 
 /** What an order still lacks after what is in store: each good short, and how many. */
-const missing = (f: FarmData, o: Order) => o.lines.flatMap((l) => (l.want - l.have > f.inv[l.good] ? [{ good: l.good, n: l.want - l.have - f.inv[l.good] }] : []))
+export const missing = (f: FarmData, o: Order) => o.lines.flatMap((l) => (l.want - l.have > f.inv[l.good] ? [{ good: l.good, n: l.want - l.have - f.inv[l.good] }] : []))
 
 /** The starter order, by what it asks for (ORDERS.first: in the board's first place on a new farm). */
 export const isFirstOrder = (o: Order) => o.lines.length === ORDERS.first.length && ORDERS.first.every((l, k) => o.lines[k].good === l.good && o.lines[k].want === l.want)
