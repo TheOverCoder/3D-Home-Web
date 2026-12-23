@@ -6,7 +6,7 @@ import { GoodPic } from '../ui/GoodPic'
 import { PriceButton } from '../ui/PriceButton'
 import { Coins, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { ArrowRight, Check, X } from '../ui/glyphs'
 import { MAKE_ROOM, STORES, count, produceById, type StoreId } from './data'
 import { CLEARS_WORDS, STORE_GOODS, makeRoomWords } from './storage'
@@ -157,7 +157,7 @@ export function StorePanel({ store }: { store: StoreId }) {
           price={next.coins}
           coins={farm.coins}
           why={short.length ? `Needs ${count(short[0].item, short[0].count - farm.inv[short[0].item])}` : null}
-          name={`Upgrade the ${def.name.toLowerCase()} for ${coinSum(next.coins)} coins and its materials`}
+          name={`Upgrade the ${def.name.toLowerCase()} for ${coinWords(next.coins)} and its materials`}
           onPress={() => openPanel({ kind: 'store-upgrade', store })}
         />
       </div>

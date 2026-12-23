@@ -247,7 +247,7 @@
     {
       "name": "the farm's decoration and the edit mode",
       "specs": ["33-farm-decor", "13-layout", "16-view"],
-      "paths": ["src/farm/{decor,edit,layout}.ts", "src/farm/{decorScene,DecorShop,EditMode,EditPanel,Places}.tsx"]
+      "paths": ["src/farm/{decor,edit,layout}.ts", "src/ui/underTop.ts", "src/farm/{decorScene,DecorShop,EditMode,EditPanel,Places}.tsx"]
     },
     {
       "name": "the farm's rules (after state.ts is split, each module of src/farm/state/ gets the row of its area)",

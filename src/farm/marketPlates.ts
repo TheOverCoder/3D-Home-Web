@@ -27,6 +27,10 @@ export function plateOf(shelf: Shelf, holds: number, have: number): Plate {
   return { kind, good: shelf.good, units: shelf.good ? shelf.units : 0, holds, have: shelf.good ? have : 0 }
 }
 
+/** How much of a place's plate shows from `far` metres (its place on the floor to yours): whole from a step away, gone
+ *  up close, where it would fill the top of the screen over the very shelf you look at (its card says the same). */
+export const plateShows = (far: number) => Math.min(1, Math.max(0, (far - 0.85) / 0.3))
+
 /** The plates of the open places, in their order (none for a shop not yours). */
 export function shopPlates(m: { owned: boolean; shelves: readonly Shelf[] }, open: number, holds: number, inv: Partial<Record<ProduceId, number>>): Plate[] {
   if (!m.owned) return []

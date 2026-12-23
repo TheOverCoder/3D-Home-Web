@@ -2,7 +2,7 @@ import { m, useAnimate } from 'motion/react'
 import { useLessMotion } from '../../ui/still'
 import { useEffect, useRef, useState } from 'react'
 import { art } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { ArrowRight, Check, Clock, Crown, LockSimple, Users } from '../../ui/glyphs'
 import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
 import { DEAL, FLIP, SHIMMER, SINK, did } from '../../ui/motion'
@@ -147,7 +147,7 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
             words="+1 · "
             price={herd.price}
             coins={coins}
-            name={`Buy ${herd.name}, for ${coinSum(herd.price)} coins`}
+            name={`Buy ${herd.name}, for ${coinWords(herd.price)}`}
             onPress={(el) => void (act.buy(herd.upgrade) && did(el))}
           />
         )}
@@ -169,7 +169,7 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
         </div>
       </div>
       {tool.state === 'sale' && (
-        <m.button className="btn shop-tool-buy" onClick={() => act.ask(tool.id)} aria-label={`${tool.name}, for ${coinSum(tool.price)} coins`} {...SINK}>
+        <m.button className="btn shop-tool-buy" onClick={() => act.ask(tool.id)} aria-label={`${tool.name}, for ${coinWords(tool.price)}`} {...SINK}>
           <img src={art(tool.pic)} alt="" />
           {tool.name} · <Coins n={tool.price} />
         </m.button>
@@ -227,7 +227,7 @@ function Row({ r, coins, act }: { r: FarmRow; coins: number; act: ShopActions })
         <PriceButton
           price={r.price}
           coins={coins}
-          name={`Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${coinSum(r.price)} coins`}
+          name={`Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${coinWords(r.price)}`}
           onPress={() => void (act.buy(r.id) && did(row.current))}
         />
       )}
@@ -281,7 +281,7 @@ function Remote({ t, i, act }: { t: RemoteTile; i: number; act: ShopActions }) {
           Needs a tool
         </span>
       ) : (
-        <m.button className="btn small velvet shop-tile-buy" onClick={() => act.ask(t.id)} aria-label={`${t.name}, for ${coinSum(t.price)} coins`} {...SINK}>
+        <m.button className="btn small velvet shop-tile-buy" onClick={() => act.ask(t.id)} aria-label={`${t.name}, for ${coinWords(t.price)}`} {...SINK}>
           <Crown weight="fill" className="crown" />
           <Coins n={t.price} />
           <m.i className="shine" aria-hidden="true" {...SHIMMER(0.4 + i * 0.5)} />

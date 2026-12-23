@@ -2,7 +2,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { guideTo, interactable } from '../lib/interaction'
 import { useHome } from '../store'
 import { art, type ArtId } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { LockCorner, opensWords, useNope } from '../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { Check } from '../ui/glyphs'
@@ -88,7 +88,7 @@ function ShopCard({ item }: { item: ShopItemView }) {
   return (
     <button
       className="farm-card decor-card"
-      aria-label={`${item.name}: ${item.owned ? `you have ${item.owned}, ` : ''}the next costs ${coinSum(item.price)} coins`}
+      aria-label={`${item.name}: ${item.owned ? `you have ${item.owned}, ` : ''}the next costs ${coinWords(item.price)}`}
       onClick={() => {
         uiClick()
         open({ kind: 'decor-buy', item: item.kind })

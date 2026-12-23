@@ -5,7 +5,7 @@ import { playerState } from '../../lib/playerState'
 import { span } from '../../lib/time'
 import { useHome } from '../../store'
 import { art } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { Clock, MapPin } from '../../ui/glyphs'
 import { GoodPic } from '../../ui/GoodPic'
 import { PanelSheet } from '../../ui/PanelSheet'
@@ -56,7 +56,7 @@ export function BagCard() {
       // (alone at its foot: with Close beside it a price of five figures ran past the button)
       foot={
         more
-          ? { action: { label: 'Bigger bag', name: `A bigger bag for ${coinSum(price)} coins`, price, onPress: () => openPanel({ kind: 'ladder', id: next, from: { kind: 'bag' } }) } }
+          ? { action: { label: 'Bigger bag', name: `A bigger bag for ${coinWords(price)}`, price, onPress: () => openPanel({ kind: 'ladder', id: next, from: { kind: 'bag' } }) } }
           : { cancel: { label: 'Close', onPress: close } }
       }
       onClose={close}

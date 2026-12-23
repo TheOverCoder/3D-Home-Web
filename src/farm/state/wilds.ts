@@ -2,7 +2,7 @@ import { farmSound } from '../../audio/sound'
 import { rewardSound } from '../../audio/rewardSound'
 import { debugSet } from '../../lib/debug'
 import { onHere } from '../../lib/quiet'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 import { forageAt, gladeAt, type CellId, type LandmarkId } from '../../wilds/places'
 import { SIGHTS, sightAt } from '../../wilds/sights'
 import type { ChestFarm } from '../chests'
@@ -316,7 +316,7 @@ export function giveAsk(k: number): boolean {
   const tier = give([{ coins: ask.coins }, ask.thing], 'favour')
   gainXp('favour')
   gainXp('sale', ask.coins)
-  toast(`+ ${coinSum(ask.coins)} coins · ${prizeWords(ask.thing)}`, 'coin')
+  toast(`+ ${coinWords(ask.coins)} · ${prizeWords(ask.thing)}`, 'coin')
   rewardSound('favour', tier)
   bump()
   save()

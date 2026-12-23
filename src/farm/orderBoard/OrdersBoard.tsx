@@ -5,7 +5,7 @@ import { useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, 
 import { flyCoins } from '../../fx/coins'
 import { coinsToFly } from '../../fx/fx'
 import { art } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { PriceButton } from '../../ui/PriceButton'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
@@ -18,6 +18,7 @@ import { CardFoot } from '../../ui/Foot'
 import { Coins } from '../../ui/Shell'
 import type { OfficeUpgradeId, ProduceId } from '../data'
 import { iconUrl } from '../icons'
+import { cap } from '../panels/crops'
 import { cratesFor, isComplete, type Order } from '../orders'
 import { tipWords } from '../special'
 import { SPECIAL_KEY, canPut, clock, goingIn, nameOf, requestKey, requestOf, type OfficeRow, type OrdersActions, type OrdersView } from './view'
@@ -476,7 +477,7 @@ function Plank({
       initial="hidden"
       animate="show"
       exit={falling ? { opacity: 0, y: 160, rotate: -16, transition: { duration: 0.4, ease: 'easeIn' } } : { opacity: 0, x: 140, y: 24, rotate: 16, transition: { duration: 0.36, ease: 'easeIn' } }}
-      aria-label={`${special ? 'Special order' : o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${coinSum(o.coins)} coins`}
+      aria-label={`${special ? 'Special order' : o.from ? `${personById(o.from).name}'s ${pinned ? 'request' : 'order'}` : 'Order'} for ${coinWords(o.coins)}`}
     >
       <i className="ob-nail tl" />
       <i className="ob-nail tr" />
@@ -560,7 +561,7 @@ function Plank({
               transition={{ ...SPRING.soft, delay: 0.3 }}
               whileTap={SINK.whileTap}
               onClick={(e) => onSend(k, e.currentTarget)}
-              aria-label={special.out ? 'The tractor is out: wait for it to come home' : `Drive this order yourself for ${coinSum(o.coins)} coins and a tip`}
+              aria-label={special.out ? 'The tractor is out: wait for it to come home' : `Drive this order yourself for ${coinWords(o.coins)} and a tip`}
             >
               {special.out ? (
                 'The tractor is out'
@@ -579,7 +580,7 @@ function Plank({
               transition={{ ...SPRING.soft, delay: 0.3 }}
               whileTap={SINK.whileTap}
               onClick={(e) => onSend(k, e.currentTarget)}
-              aria-label={`Send this order for ${coinSum(o.coins)} coins`}
+              aria-label={`Send this order for ${coinWords(o.coins)}`}
             >
               Send <Coins n={o.coins} />
             </m.button>
@@ -647,7 +648,7 @@ function Line({
         good={good}
         count={left > 0 ? left : undefined}
         className="ob-good"
-        label={`${nameOf(good, want)}: ${have} of ${want} in`}
+        label={`${cap(nameOf(good, want))}: ${have} of ${want} in`}
         open={pop === id}
         onOpenChange={(o) => setPop(o ? id : null)}
         walk={left > store}
@@ -667,7 +668,7 @@ function Line({
           )}
         </AnimatePresence>
       </GoodPic>
-      <span className="ob-name">{nameOf(good, want)}</span>
+      <span className="ob-name">{cap(nameOf(good, want))}</span>
       <m.span
         className="ob-pegs"
         aria-hidden="true"
@@ -745,7 +746,7 @@ function OfficeUpgrade({ r, coins, onAsk }: { r: OfficeRow; coins: number; onAsk
           <Check weight="bold" />
         </span>
       ) : (
-        <PriceButton className="btn small ob-up-buy" price={r.price} coins={coins} name={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`} onPress={onAsk} />
+        <PriceButton className="btn small ob-up-buy" price={r.price} coins={coins} name={`${r.name}, level ${r.level + 1}, for ${coinWords(r.price)}`} onPress={onAsk} />
       )}
     </div>
   )
@@ -818,7 +819,7 @@ function OfficeCard({ r, coins, onCancel, onBuy }: { r: OfficeRow; coins: number
             ...(afford ? { label: 'Buy', price: r.price } : { label: `Needs ${coinSum(r.price - coins)} more` }),
             disabled: !afford,
             armed,
-            name: afford ? `Buy ${r.name} for ${coinSum(r.price)} coins` : `${r.name}: needs ${r.price - coins} more coins`,
+            name: afford ? `Buy ${r.name} for ${coinWords(r.price)}` : `${r.name}: needs ${r.price - coins} more coins`,
             onPress: () => armed && onBuy(),
           }}
         />

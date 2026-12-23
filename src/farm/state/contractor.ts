@@ -7,12 +7,12 @@ import { dayOf, hourOf, isOpen, phaseOf, sinceTurned, untilOpen, untilPhase } fr
 import { personLook } from '../../data/people'
 import { AGENT_SEAT } from '../../data/estate'
 import { CONTRACTOR_SPOT } from '../../data/market'
-import { agentComes, agentLeaves, contractorComes, contractorLeaves, scriptSeconds, stepScript, walker } from '../script'
+import { agentComes, agentLeaves, contractorComes, contractorLeaves, endUnseen, scriptSeconds, stepScript, walker } from '../script'
 import { bump, farm, putBack, random, save, toast, type At, type Person, type Walking } from './core'
 import { gainXp } from './levels'
 import { rewarded } from './rewards'
 import { sold } from './ledger'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 
 // The contractor behind the market (his hours, his pieces, his walk) and the estate agent in his office (his hours,
 // his walk, the house he sells).
@@ -76,7 +76,7 @@ export function sellToContractor(item: ItemId): number {
   const tier = rewarded('sale', [{ coins }], AT_CONTRACTOR)
   sold('contractor', item, n, coins)
   coinsFx(AT_CONTRACTOR.x, AT_CONTRACTOR.z, coins)
-  toast(`+ ${coinSum(coins)} coins · ${count(item, n)}`, item)
+  toast(`+ ${coinWords(coins)} · ${count(item, n)}`, item)
   rewardSound('sale', tier)
   bump()
   save()
@@ -95,7 +95,7 @@ export function buyFromContractor(k: number): boolean {
   offer.sold = true
   putBack(offer.item, 1)
   itemFx(AT_CONTRACTOR.x, AT_CONTRACTOR.y, AT_CONTRACTOR.z, offer.item)
-  toast(`+ ${count(offer.item, 1)} · ${coinSum(price)} coins`, offer.item)
+  toast(`+ ${count(offer.item, 1)} · ${coinWords(price)}`, offer.item)
   farmSound('pay')
   bump()
   save()
@@ -144,9 +144,15 @@ export function contractorNow(): Walking | null {
 const AGENT_ID = -3
 const AGENT_DRESS = personLook('agent')!
 const sittingAgent: Person = { id: AGENT_ID, ...walker(AGENT_SEAT.x, AGENT_SEAT.z, AGENT_SEAT.heading, []), pose: 'sit', look: AGENT_DRESS }
-/** How long his walk in takes in the morning (from the lane's west end to his chair), and out at four. */
-const AGENT_COMES = scriptSeconds(LANE_ENDS[0], WALK_Z, agentComes(), VISITOR.speed)
-const AGENT_GOES = scriptSeconds(AGENT_SEAT.x, AGENT_SEAT.z, agentLeaves(), VISITOR.speed)
+/** How long his walk in takes in the morning, from either end of the lane to his chair, and out at four. */
+const AGENT_COMES = ([0, 1] as const).map((side) => scriptSeconds(LANE_ENDS[side], WALK_Z, agentComes(), VISITOR.speed))
+const AGENT_GOES = ([0, 1] as const).map((side) => scriptSeconds(AGENT_SEAT.x, AGENT_SEAT.z, agentLeaves(side), VISITOR.speed))
+/** The walk of the day the clock is in (his way in, or out), and the end he takes on it: the west one, or the east where
+ *  you stood by the west as he set off and would have seen him appear or vanish on the sidewalk by the park. Chosen as
+ *  the walk begins (`estateAgentNow`) and kept for the whole of it. */
+const agentKey = (t: number) => `${dayOf(t)} ${isOpen('estate', t) ? 'in' : 'out'}`
+let agentWay: { key: string; side: 0 | 1 } | null = null
+const agentSide = (t: number) => (agentWay?.key === agentKey(t) ? agentWay.side : 0)
 /** Where the crystals fly up from when the house is bought: his desk. */
 const AT_AGENT: At = { x: AGENT_SEAT.x, y: 1.2, z: AGENT_SEAT.z - 0.4 }
 
@@ -157,14 +163,15 @@ export const estateOpensIn = () => untilOpen('estate', farm.day.t)
 /** The estate agent is at his desk: in the office's hours, once he has walked in from the lane. */
 export function agentHere(): boolean {
   const t = farm.day.t
-  return isOpen('estate', t) && sinceTurned('estate', t) >= AGENT_COMES
+  return isOpen('estate', t) && sinceTurned('estate', t) >= AGENT_COMES[agentSide(t)]
 }
 /** The seconds until he is at his desk again (0 while he is): walking in now, or away until the office opens and then
  *  the walk. */
 export function agentBackIn(): number {
   if (agentHere()) return 0
   const t = farm.day.t
-  return isOpen('estate', t) ? AGENT_COMES - sinceTurned('estate', t) : untilOpen('estate', t) + AGENT_COMES
+  // (tomorrow's walk is by the west end unless you stand there as it begins)
+  return isOpen('estate', t) ? AGENT_COMES[agentSide(t)] - sinceTurned('estate', t) : untilOpen('estate', t) + AGENT_COMES[0]
 }
 
 /** The estate agent as the day's clock has him, a function of the clock alone: walking in from the lane as the
@@ -174,16 +181,18 @@ export function estateAgentNow(): Walking | null {
   const t = farm.day.t
   const open = isOpen('estate', t)
   const since = sinceTurned('estate', t)
-  const coming = open && since < AGENT_COMES
-  const going = !open && since < AGENT_GOES
+  const key = agentKey(t)
+  if (agentWay?.key !== key && since < (open ? AGENT_COMES : AGENT_GOES)[0]) agentWay = { key, side: endUnseen(0) }
+  const side = agentSide(t)
+  const coming = open && since < AGENT_COMES[side]
+  const going = !open && since < AGENT_GOES[side]
   if (!coming && !going) {
     agentWalk = null
     return open ? sittingAgent : null
   }
-  const key = `${dayOf(t)} ${open ? 'in' : 'out'}`
   if (agentWalk?.key !== key || since < agentWalk.at) {
-    const start = coming ? { x: LANE_ENDS[0], z: WALK_Z, heading: Math.PI / 2 } : AGENT_SEAT
-    agentWalk = { key, at: 0, who: { id: AGENT_ID, ...walker(start.x, start.z, start.heading, coming ? agentComes() : agentLeaves()), look: AGENT_DRESS } }
+    const start = coming ? { x: LANE_ENDS[side], z: WALK_Z, heading: side ? -Math.PI / 2 : Math.PI / 2 } : AGENT_SEAT
+    agentWalk = { key, at: 0, who: { id: AGENT_ID, ...walker(start.x, start.z, start.heading, coming ? agentComes() : agentLeaves(side)), look: AGENT_DRESS } }
     if (!coming) agentWalk.who.pose = 'sit'
   }
   const done = stepScript(agentWalk.who, since - agentWalk.at, VISITOR.speed)

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flyCoins, flyItem } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import { Check, Medal as MedalGlyph } from '../ui/glyphs'
@@ -244,7 +244,7 @@ function Info({ goal, fresh, onClaim }: { goal: GoalView; fresh: boolean; onClai
       <span className="gc-say">{fresh ? `${Math.round(goal.part * 100)}% there already!` : howFar(goal)}</span>
       <div className="gc-act">
         {goal.done ? (
-          <m.button className="btn leaf gc-claim" onClick={(e) => here && onClaim(e.currentTarget)} aria-label={`Claim ${coinSum(goal.reward.coins)} coins`} {...SINK}>
+          <m.button className="btn leaf gc-claim" onClick={(e) => here && onClaim(e.currentTarget)} aria-label={`Claim ${coinWords(goal.reward.coins)}`} {...SINK}>
             <Check weight="bold" /> Claim
           </m.button>
         ) : (
@@ -332,7 +332,7 @@ function Steps({ step }: { step: number }) {
 
 /** What a goal gives, at the end of its bar: its coins and its material with how many. */
 const Gives = ({ goal }: { goal: GoalView }) => (
-  <span className="gc-gives" aria-label={`Gives ${coinSum(goal.reward.coins)} coins and ${goal.reward.count} ${goal.reward.item}`}>
+  <span className="gc-gives" aria-label={`Gives ${coinWords(goal.reward.coins)} and ${goal.reward.count} ${goal.reward.item}`}>
     <span className="farm-coins">
       <img src={art('coin')} alt="" />
       {coinSum(goal.reward.coins)}

@@ -2,7 +2,7 @@ import { m } from 'motion/react'
 import { Tabs } from 'radix-ui'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { art, type ArtId } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { CaretLeft, Clock } from '../../ui/glyphs'
 import { GoodPic } from '../../ui/GoodPic'
 import { ITEM, MotionRoot, PRESS, REVEAL, SQUISH } from '../../ui/motion'
@@ -79,7 +79,7 @@ function Desk({ v, onClose, closing, start }: { v: DeskView; onClose: () => void
       onClose={onClose}
       sub={
         <>
-          <span className="tag" aria-label={`${coinSum(v.coins)} coins`}>
+          <span className="tag" aria-label={`${coinWords(v.coins)}`}>
             <img src={art('coin')} alt="" />
             {coinSum(v.coins)}
           </span>

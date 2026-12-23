@@ -5,7 +5,7 @@ import { flyCoins, flyItem, holdCoins } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { haptic } from '../lib/device'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import type { Tier } from '../lib/tier'
@@ -254,10 +254,10 @@ function lineOf(v: DailyView, done: boolean): string {
 
 /** What a day holds, in words: its coins, or its kind. */
 function peekWords(p: Peek): string {
-  if (p.kind === 'coins') return `${coinSum(p.coins)} coins`
+  if (p.kind === 'coins') return `${coinWords(p.coins)}`
   if (p.kind === 'material') return 'A building material'
   if (p.kind === 'goods') return 'Goods from your farm'
-  return `${coinSum(p.coins)} coins, a material and goods`
+  return `${coinWords(p.coins)}, a material and goods`
 }
 
 /** The days played: a sun and the farm's day ("Day 23 on the farm"). It only counts the days that were played, so it
@@ -471,7 +471,7 @@ function BackGift({ coins }: { coins: number }) {
     <m.span
       className="dg-back"
       role="img"
-      aria-label={`Welcome back: ${coinSum(coins)} coins come with today’s gift`}
+      aria-label={`Welcome back: ${coinWords(coins)} come with today’s gift`}
       initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ ...SPRING.pop, delay: 0.5 }}
@@ -545,7 +545,7 @@ function Tomorrow({ v }: { v: DailyView }) {
 function PeekBadge({ peek }: { peek: Peek }) {
   if (peek.kind === 'coins')
     return (
-      <i className="dg-peek coins" aria-label={`${coinSum(peek.coins)} coins`}>
+      <i className="dg-peek coins" aria-label={`${coinWords(peek.coins)}`}>
         <img src={art('coin')} alt="" />
       </i>
     )

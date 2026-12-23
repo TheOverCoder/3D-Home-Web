@@ -329,9 +329,9 @@ test.describe('what each level opens', () => {
       for (const { level, drive, cards, width, height } of [
         { level: DRIVE_OPENS.track, drive: 'The race', cards: 7, width: 390, height: 844 },
         { level: DRIVE_OPENS.track, drive: 'The race', cards: 7, width: 844, height: 390 },
-        { level: DRIVE_OPENS.special, drive: 'Special orders', cards: 7, width: 390, height: 844 },
+        { level: DRIVE_OPENS.special, drive: 'Special orders, garage', cards: 7, width: 390, height: 844 },
         // a small phone sideways: the row of seven at its narrowest
-        { level: DRIVE_OPENS.special, drive: 'Special orders', cards: 7, width: 640, height: 360 },
+        { level: DRIVE_OPENS.special, drive: 'Special orders, garage', cards: 7, width: 640, height: 360 },
         // the pickling bench and its pickles ("Pickling bench" is the longest tag) on a small phone
         { level: machineOpensAt('pickler'), drive: 'Pickles', cards: 3, width: 360, height: 640 },
       ]) {

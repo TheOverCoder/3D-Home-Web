@@ -32,7 +32,8 @@ export const STEPS: readonly Step[] = CHECK_TIERS.flatMap((tier) => (['day', 'ni
 /** How long each part of a step takes (ms), and the fewest frames it reads whatever the time (a device drawing a frame
  *  a second still gives a reading): `settle` after a preset or the light changed (the time its own stall takes is
  *  read apart), `first` the first look all the way round after it, `free` the steady frames as they come, `room` each
- *  rung of the scene drawn several times over. `quick` is the tests'. */
+ *  rung of the scene drawn several times over — one whole sweep each of them, so all read the same views (a rung of a
+ *  quarter of it looked past the farm at a third of its draws, and read faster than the frame drawn once). `quick` is the tests'. */
 export interface Pace {
   settle: number
   first: number
@@ -40,7 +41,7 @@ export interface Pace {
   room: number
   frames: number
 }
-export const PACE: Pace = { settle: 1500, first: 4000, free: 4000, room: 1000, frames: 8 }
+export const PACE: Pace = { settle: 1500, first: 4000, free: 4000, room: 4000, frames: 8 }
 export const QUICK: Pace = { settle: 50, first: 50, free: 50, room: 30, frames: 3 }
 
 /** How many times over the scene is drawn in a frame to find the room left, lightest first: the reading stops at the
@@ -109,6 +110,9 @@ export async function readWhole<T>(read: () => Promise<T>, begin: () => Promise<
 
 /** What one step found. */
 export interface StepResult extends Step, Frames {
+  /** the game's own work in a steady frame, ms (the usual and the slow ones'): from the frame's start until its last call
+   *  to draw. Near the frame's own time, the processor holds the rate; well under it, the graphics card or its clock */
+  work: { p50: number; p95: number }
   /** the longest frame as the preset or the light changed, ms (a stall a player would feel) */
   stall: number
   /** the shaders the change set going in play: how long they took to be made (ms; the steady frames are read after
@@ -181,7 +185,7 @@ export interface Device {
 /** A whole result: what is shown, copied and sent. `code` names it (six letters: said on the screen, so a result can
  *  be found again). */
 export interface CheckResult {
-  v: 3
+  v: 4
   code: string
   at: string
   seconds: number
@@ -216,7 +220,7 @@ export function lines(r: CheckResult): string[] {
     const of = (light: Light) => r.steps.find((s) => s.tier === tier && s.light === light)
     const say = (s: StepResult | undefined) => (s ? `${Math.round(s.fps)} fps` : '–')
     const day = of('day')
-    return `${TIER_NAME[tier]}: day ${say(day)} · night ${say(of('night'))}${day ? ` · room ×${day.room}` : ''}`
+    return `${TIER_NAME[tier]}: day ${say(day)} · night ${say(of('night'))}${day ? ` · room ×${day.room} · work ${Math.round(day.work.p50)} ms` : ''}`
   })
   const stall = Math.max(0, ...r.steps.flatMap((s) => [s.stall, s.making.worst]), r.shadows?.off ?? 0, r.shadows?.on ?? 0)
   const more = [

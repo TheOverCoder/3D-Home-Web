@@ -9,7 +9,7 @@ import { useWalk, walkTo } from '../lib/route/walking'
 import { tierRank, type Tier } from '../lib/tier'
 import { useHome } from '../store'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { Check, PersonSimpleWalk, X } from '../ui/glyphs'
 import { nope, POP, SINK, SPRING } from '../ui/motion'
 import { Reveal } from '../ui/Reveal'
@@ -95,7 +95,7 @@ function Finale() {
         items={FIRST_STEPS.map((d) => ({ pic: picOf(d), done: true }))}
         cols={FIRST_STEPS.length}
         small
-        label={`All set: every first step done, ${coinSum(ALL_COINS)} coins in all`}
+        label={`All set: every first step done, ${coinWords(ALL_COINS)} in all`}
       />
     </m.div>
   )

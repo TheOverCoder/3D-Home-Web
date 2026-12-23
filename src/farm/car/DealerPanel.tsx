@@ -5,7 +5,7 @@ import { CardFoot } from '../../ui/Foot'
 import { LockTag } from '../../ui/LockTag'
 import { Purse, Shell, useArmed } from '../../ui/Sheet'
 import { art } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { Check } from '../../ui/glyphs'
 import { CAR_PAINTS, PAINT_IDS, type PaintId } from '../carPaints'
 import { buyPaint, farm, lockOf, paintProblem, useFarm, wearPaint } from '../state'
@@ -47,7 +47,7 @@ function PaintRow({ id, onPick }: { id: PaintId; onPick: (id: PaintId) => void }
           Wear
         </button>
       ) : lock === null ? (
-        <button className="btn small" onClick={() => onPick(id)} aria-label={`${p.name}: ${coinSum(p.price)} coins`}>
+        <button className="btn small" onClick={() => onPick(id)} aria-label={`${p.name}: ${coinWords(p.price)}`}>
           <img className="tag-coin" src={art('coin')} alt="" />
           {coinSum(p.price)}
         </button>

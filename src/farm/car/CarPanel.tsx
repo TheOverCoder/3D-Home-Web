@@ -4,7 +4,7 @@ import { travel } from '../../scene/travel'
 import { useHome } from '../../store'
 import { Shell } from '../../ui/Sheet'
 import { art, type ArtId } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinSum, coinWords } from '../../ui/coinSum'
 import { CarProfile, Check, LockSimple, NavigationArrow } from '../../ui/glyphs'
 import { ESTATE } from '../data'
 import { PLACE_NAMES } from '../../data/maps'
@@ -45,7 +45,7 @@ function Destination({ to }: { to: Exclude<Place, 'wilds'> }) {
     walkTo(AGENT_ID)
   }
   return (
-    <div className={`farm-shop-item${here ? ' owned' : ''}${level ? ' locked' : ''}`}>
+    <div className={`farm-shop-item${here ? ' owned' : ''}${level ? ' locked' : ''}${locked ? ' to-house-row' : ''}`}>
       <img className="art" src={art(p.art)} alt="" />
       <div className="farm-shop-text">
         <strong>{p.name}</strong>
@@ -69,7 +69,7 @@ function Destination({ to }: { to: Exclude<Place, 'wilds'> }) {
                 <LockSimple weight="bold" />
                 Estate office
               </span>
-              <span className="tag" title={`It costs ${coinSum(ESTATE.price)} coins`}>
+              <span className="tag" title={`It costs ${coinWords(ESTATE.price)}`}>
                 <img src={art('coin')} alt="" />
                 {coinSum(ESTATE.price)}
               </span>

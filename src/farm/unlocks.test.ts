@@ -135,7 +135,7 @@ describe('what each level opens', () => {
     expect(opensAt(DRIVE_OPENS.special)).toContain('drive:special')
     expect(lockedAt('drive:special', DRIVE_OPENS.special - 1)).toBe(DRIVE_OPENS.special)
     expect(lockedAt('drive:special', DRIVE_OPENS.special)).toBeNull()
-    expect([unlockName('drive:track'), unlockName('drive:special')]).toEqual(['The race', 'Special orders'])
+    expect([unlockName('drive:track'), unlockName('drive:special')]).toEqual(['The race', 'Special orders, garage'])
   })
 
   it('names each thing in a few words', () => {

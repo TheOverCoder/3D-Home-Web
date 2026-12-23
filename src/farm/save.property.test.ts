@@ -307,6 +307,10 @@ describe('a save with one value turned into anything (fast-check)', () => {
     check('played', ['played', 'days'], [])
   })
 
+  it('the value it once found: a bedroom window saved where the wall screen hangs', () => {
+    check('played', ['home', 'shell', 'openings', 'win-bedroom-east', 'centre'], 2.6)
+  })
+
   it('the values it once found: a save from the first moments of the clock, its shop selling while away', () => {
     check('played', ['time'], 1)
     check('played', ['time'], -5e-324)

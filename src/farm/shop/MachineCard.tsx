@@ -1,5 +1,5 @@
 import { uiClick } from '../../audio/sound'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 import { Coins } from '../../ui/Coins'
 import { Check } from '../../ui/glyphs'
 import { LockCorner, opensWords, useNope } from '../../ui/LockTag'
@@ -42,7 +42,7 @@ export function MachineCard({ item, onOpen }: { item: MachineItemView; onOpen: (
   return (
     <button
       className="farm-card decor-card machine-card"
-      aria-label={`${item.name}: ${coinSum(item.price)} coins`}
+      aria-label={`${item.name}: ${coinWords(item.price)}`}
       onClick={() => {
         uiClick()
         onOpen(item.id)

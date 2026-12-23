@@ -6,7 +6,7 @@ import { ItemPic } from '../ui/ItemPic'
 import { registerCard } from '../ui/cardQueue'
 import { Coins, Shell } from '../ui/Sheet'
 import { Clock } from '../ui/glyphs'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { MAKE_ROOM, STORES, STORE_IDS, count, produceById, type StoreId } from './data'
 import { returnWorth } from './economy'
 import { iconUrl } from './icons'
@@ -161,7 +161,7 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
     )
   if (kind === 'shop')
     return (
-      <div className="farm-basket-item" title={`${r.shop!.goods} sold in your shop; ${coinSum(r.shop!.coins)} coins in the till`}>
+      <div className="farm-basket-item" title={`${r.shop!.goods} sold in your shop; ${coinWords(r.shop!.coins)} in the till`}>
         <ArtPic id="convenience-store" count={r.shop!.goods} />
         <span>
           <Coins n={r.shop!.coins} /> in the till
@@ -172,7 +172,7 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
   // you can send, by driving it; its picture the board's own
   if (kind === 'special')
     return (
-      <div className="farm-basket-item" title={`A special order waits on the board: ${coinSum(Number(id))} coins, and a tip for a fast drive`}>
+      <div className="farm-basket-item" title={`A special order waits on the board: ${coinWords(Number(id))}, and a tip for a fast drive`}>
         <img className="art" src={art('tractor')} alt="" />
         <span>Special order</span>
       </div>

@@ -6,3 +6,6 @@
 
 /** A sum of coins as the interface writes it: 99112 → "99,112". */
 export const coinSum = (n: number) => Math.round(n).toLocaleString('en-US')
+
+/** The same in words: "1 coin", "4,000 coins". */
+export const coinWords = (n: number) => `${coinSum(n)} ${Math.round(n) === 1 ? 'coin' : 'coins'}`

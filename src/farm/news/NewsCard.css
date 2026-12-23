@@ -20,7 +20,7 @@
 /* the longest dates ("Wednesday 30 September") are wider than a narrow phone's head: they go on two lines, never cut */
 .news-card .nw-date { min-width: 0; font: 800 0.8125rem/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 
-.news-card .nw-body { display: flex; flex-direction: column; gap: 1rem; padding-top: 0.75rem; border-top: 0.3125rem double color-mix(in srgb, var(--ink) 45%, transparent); }
+.news-card .nw-body { container-type: inline-size; display: flex; flex-direction: column; gap: 1rem; padding-top: 0.75rem; border-top: 0.3125rem double color-mix(in srgb, var(--ink) 45%, transparent); }
 
 /* a section's kicker: small capitals, a rule running on after it */
 .news-card .nw-kicker { display: flex; align-items: center; gap: 0.4375rem; margin: 0 0 0.5625rem; font: 800 0.8125rem/1 var(--font-text); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
@@ -156,8 +156,8 @@
 .news-card .nw-row-words span { grid-area: when; font: 700 0.875rem/1.25 var(--font-text); color: var(--ink-2); }
 .news-card .nw-row .nw-effect { grid-area: chip; justify-self: end; }
 
-/* a small phone: the reels a little narrower, the effect under the name */
-@media (max-width: 370px) {
+/* a small phone, or one with a large interface size: the reels a little narrower, the effect under the name */
+@container (max-width: 20.75rem) {
   .news-card .nw-window { width: 5.875rem; }
   .news-card .nw-won-names b { width: 6.625rem; }
   .news-card .nw-row { grid-template-columns: 2.875rem minmax(0, 1fr) auto; grid-template-areas: 'leaf name chip' 'leaf when when'; }

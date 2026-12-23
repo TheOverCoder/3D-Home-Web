@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AGENT_SEAT } from '../data/estate'
+import { playerState } from '../lib/playerState'
 import { useHome } from '../store'
 import { DAY, ESTATE, LANE_ENDS, VISITOR, WALK_Z, XP_FOR } from './data'
 import { agentBackIn, agentHere, buyApartment, driveTo, estateAgentNow, estateOpen, estateOpensIn, farm, freezeDay, resetFarm, setHour } from './state'
@@ -65,6 +66,45 @@ describe('the estate agent keeps the office’s hours', () => {
     expect(agentBackIn()).toBeCloseTo(16 * HOUR - GOES - 0.01 + COMES, 4)
     setHour(20)
     expect(estateOpensIn()).toBeCloseTo(12 * HOUR, 5)
+  })
+})
+
+describe('nobody sees the agent appear or vanish', () => {
+  const was = { ...playerState.position }
+  const COMES_EAST = scriptSeconds(LANE_ENDS[1], WALK_Z, agentComes(), VISITOR.speed)
+  /** You on the park's square, by the lane's west end. */
+  const inThePark = () => Object.assign(playerState.position, { x: -40, y: 1, z: 15 })
+  afterEach(() => void Object.assign(playerState.position, was))
+
+  it('from the park he comes by the lane’s east end, his wait as long as that walk, and is at his desk after it', () => {
+    inThePark()
+    setHour(24 + 8)
+    expect(estateAgentNow()).toMatchObject({ x: LANE_ENDS[1], z: WALK_Z })
+    expect(agentBackIn()).toBeCloseTo(COMES_EAST, 5)
+    // (you walk off meanwhile: he goes on as he set out)
+    Object.assign(playerState.position, was)
+    setHour(8 + 2 / HOUR)
+    expect(estateAgentNow()!.x).toBeLessThan(LANE_ENDS[1])
+    expect(agentHere()).toBe(false)
+    // there, and there he stays (the way from the east is the shorter: he does not set out again)
+    for (const s of [COMES_EAST + 0.01, COMES_EAST + 1, COMES + 1]) {
+      setHour(8 + s / HOUR)
+      expect([estateAgentNow()?.pose, agentHere(), agentBackIn()], `${s}`).toEqual(['sit', true, 0])
+    }
+  })
+
+  it('and goes by it at four', () => {
+    setHour(12)
+    inThePark()
+    setHour(16)
+    expect(estateAgentNow()?.pose).toBe('wave')
+    const goes = scriptSeconds(AGENT_SEAT.x, AGENT_SEAT.z, agentLeaves(1), VISITOR.speed)
+    setHour(16 + (goes - 0.5) / HOUR)
+    expect(estateAgentNow()!.x).toBeGreaterThan(LANE_ENDS[1] - 1)
+    for (const s of [goes + 0.01, goes + 1, GOES + 1]) {
+      setHour(16 + s / HOUR)
+      expect(estateAgentNow(), `${s}`).toBeNull()
+    }
   })
 })
 

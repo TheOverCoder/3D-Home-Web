@@ -19,6 +19,10 @@
   .manager-list .farm-buyer-body strong { font-size: 0.875rem; }
   .manager-list .farm-want .art { width: 2.75rem; height: 2.75rem; }
 }
+/* the car's row to a house not bought yet: the same, its two tags beside the button only where they fit */
+.to-house-row { flex-wrap: wrap; }
+.to-house-row .farm-shop-text { flex: 1 1 8.5rem; }
+.to-house-row .btn { margin-left: auto; }
 /* the estate agent's row to the car: the button under the words where they have no room beside it */
 .to-car-row { flex-wrap: wrap; }
 .to-car-row .farm-shop-text { flex: 1 1 5rem; }

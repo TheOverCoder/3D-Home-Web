@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { flyCoins, flyItem } from '../fx/coins'
 import { coinsToFly } from '../fx/fx'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import type { Tier } from '../lib/tier'
@@ -310,7 +310,7 @@ function GiftBox({ b, next, onOpen }: { b: BoxView; next: boolean; onOpen: (el: 
 /** The next big thing the coins are saved for (src/farm/economy.ts, nextSaving): its picture, its name, and the coins
  *  towards it, "Shop 640 / 4000". */
 const Saving = ({ s }: { s: NonNullable<LevelView['saving']> }) => (
-  <span className="tag lf-saving" aria-label={`Saving for the ${s.name.toLowerCase()}: ${s.have} of ${coinSum(s.of)} coins`}>
+  <span className="tag lf-saving" aria-label={`Saving for the ${s.name.toLowerCase()}: ${s.have} of ${coinWords(s.of)}`}>
     <img src={art(s.art)} alt="" />
     {s.name} <img src={art('coin')} alt="" />
     {coinSum(s.have)} / {coinSum(s.of)}
@@ -374,7 +374,7 @@ function Reached({ level, came }: { level: number; came: NonNullable<LevelView['
       initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ ...SPRING.pop, delay: 0.15 }}
-      aria-label={`Level ${level} reached: ${coinSum(came.coins)} coins and ${prizeWords(came.prize)} came in`}
+      aria-label={`Level ${level} reached: ${coinWords(came.coins)} and ${prizeWords(came.prize)} came in`}
     >
       <span className="lf-reached-badge">
         <Check weight="bold" />

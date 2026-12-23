@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
-import { BufferAttribute, BufferGeometry, FogExp2, MathUtils, Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three'
+import { BufferAttribute, BufferGeometry, FogExp2, MathUtils, Matrix4, Quaternion, Vector3, type Camera, type Object3D, type PerspectiveCamera } from 'three'
 import { farmSound } from '../audio/sound'
 import { useHome } from '../store'
 import { dragTo, drop, editCamera, editView, keyOf, shownAt, shownPlacement, thingOf, useEdit, type Pick } from './edit'
@@ -24,7 +24,8 @@ import {
 } from './layout'
 import { farm, lockOf, useFarm } from './state'
 import { LockTag } from '../ui/LockTag'
-import { coinSum } from '../ui/coinSum'
+import { coinWords } from '../ui/coinSum'
+import { underTop, type Rect as Box } from '../ui/underTop'
 
 // The farm's edit mode, in the scene: the view from above, and the hand that moves things. The camera flies up
 // from wherever you are to look down on the farm (north at the top of the screen); drag the ground to look round,
@@ -449,8 +450,29 @@ function IdleOutlines() {
   )
 }
 
+/** What lies at the top of the screen, read twice a second at the most (it moves only as the screen turns). */
+let top: { at: number; boxes: Box[] } = { at: -1e9, boxes: [] }
+function topBoxes() {
+  if (performance.now() - top.at > 500)
+    top = {
+      at: performance.now(),
+      boxes: [...document.querySelectorAll('.top-dash > .farm-chip-item, .top-wing > *, .top-hole > *, .top-menu')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0),
+    }
+  return top.boxes
+}
+const middle = new Vector3()
+/** A meadow's label over its middle, clear of what lies at the top (src/ui/underTop.ts). */
+const placeSale = (el: { current: HTMLElement | null }) => (obj: Object3D, camera: Camera, size: { width: number; height: number }) => {
+  middle.setFromMatrixPosition(obj.matrixWorld).project(camera)
+  const x = ((middle.x + 1) * size.width) / 2
+  const y = ((1 - middle.y) * size.height) / 2
+  return [x, underTop(x, y, (el.current?.offsetWidth || 120) / 2, (el.current?.offsetHeight || 48) / 2, topBoxes())]
+}
+
 function ParcelOverlay({ id }: { id: ParcelId }) {
   useFarm((s) => s.rev)
+  const label = useRef<HTMLButtonElement>(null)
+  const place = useMemo(() => placeSale(label), [])
   const picked = useEdit((s) => s.picked?.kind === 'parcel' && s.picked.id === id)
   const def = PARCELS[id]
   if (farm.layout.land.includes(id)) return null
@@ -461,10 +483,15 @@ function ParcelOverlay({ id }: { id: ParcelId }) {
   return (
     <>
       <Outline r={r} color={picked ? COLOURS.picked : open ? COLOURS.sale : COLOURS.locked} fill={picked ? 0.26 : open ? 0.14 : 0.07} edge={0.22} />
-      <Html position={[(r.minX + r.maxX) / 2, 0.2, (r.minZ + r.maxZ) / 2]} center zIndexRange={[12, 11]}>
-        <button className={`edit-sale${open ? '' : ' locked'}${picked ? ' on' : ''}`} onClick={() => useEdit.getState().pick({ kind: 'parcel', id })} onPointerDown={(e) => e.stopPropagation()}>
+      <Html position={[(r.minX + r.maxX) / 2, 0.2, (r.minZ + r.maxZ) / 2]} center calculatePosition={place} zIndexRange={[12, 11]}>
+        <button
+          ref={label}
+          className={`edit-sale${open ? '' : ' locked'}${picked ? ' on' : ''}`}
+          onClick={() => useEdit.getState().pick({ kind: 'parcel', id })}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           <strong>{def.name}</strong>
-          {lock !== null ? <LockTag level={lock} /> : <span>{open ? `${coinSum(def.price)} coins` : 'not yet'}</span>}
+          {lock !== null ? <LockTag level={lock} /> : <span>{open ? `${coinWords(def.price)}` : 'not yet'}</span>}
         </button>
       </Html>
     </>

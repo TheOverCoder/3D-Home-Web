@@ -8,7 +8,8 @@
 // slice: draws and triangles as 05-budget counts them. Copy puts the result on the clipboard as JSON (and in the
 // console). Soak runs ten minutes as it is, work per minute (does the phone slow down as it warms up?).
 
-import { WebGLRenderTarget, type Camera, type DirectionalLight, type Scene, type WebGLRenderer } from 'three'
+import { type Camera, type DirectionalLight, type Scene, type WebGLRenderer } from 'three'
+import { countingTarget } from './countingTarget'
 import { PRODUCER_IDS } from '../farm/data'
 import { buy, buyPiece, currentSlot, driveTo, farm, inLine, placeStored, placesInLine, plant, spawnVisitor, type Place } from '../farm/state'
 import { PIECES, type PieceType } from '../home/catalogue'
@@ -248,14 +249,15 @@ export function createMeter(gl: WebGLRenderer, scene: Scene, camera: Camera): Me
   }
 
   /** draws and triangles of the camera pass as 05-budget counts them (shadow maps frozen, no effects) */
-  // (into a tiny target of its own: the frame on the screen, already drawn, stays)
-  const countTarget = new WebGLRenderTarget(4, 4)
+  // (into a target of its own, ./countingTarget.ts: the frame on the screen, already drawn, stays)
+  const countTarget = countingTarget()
   const count = () => {
     const prevAuto = gl.info.autoReset
     const prevNeeds = gl.shadowMap.needsUpdate
     const prevTarget = gl.getRenderTarget()
     gl.info.autoReset = false
     gl.shadowMap.needsUpdate = false
+    countTarget.setSize(1, gl.getContext().drawingBufferHeight)
     gl.setRenderTarget(countTarget)
     gl.info.reset()
     gl.render(scene, camera)

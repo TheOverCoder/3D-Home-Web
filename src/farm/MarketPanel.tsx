@@ -9,7 +9,7 @@ import { PriceButton } from '../ui/PriceButton'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { PanelSheet } from '../ui/PanelSheet'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { Check, Clock, Minus, Plus, Users } from '../ui/glyphs'
 import { ITEMS, LADDERS, MANAGER, SELLABLE, SHOP, count, produceById, type ProduceId } from './data'
 import { SELLING, buyChance, ladderPrice, managerPay, managerPct, placesOpen, sellingAt, shoppersAtOnce, snapPct, unitPrice } from './market'
@@ -74,7 +74,7 @@ function ManagerRow({ id, pct }: { id: ProduceId; pct: number }) {
           onClick={() => {
             if (sellToManager(id)) playGesture('interact')
           }}
-          aria-label={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
+          aria-label={`Sell ${count(id, have)} for ${coinWords(pay)}`}
         >
           Sell <Coins n={pay} />
         </button>
@@ -107,7 +107,7 @@ function ShopRow() {
             {top && <Check weight="bold" />}
             {LADDERS.rate.say(LADDERS.rate.levels)}
           </span>
-          <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinSum(price)} coins`} />
+          <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinWords(price)}`} />
         </div>
       )}
       {owned ? (
@@ -120,7 +120,7 @@ function ShopRow() {
           className="btn small farm-upgrade-go"
           price={price}
           why={top ? null : 'His best rate first'}
-          name={`Buy the shop for ${coinSum(price)} coins`}
+          name={`Buy the shop for ${coinWords(price)}`}
           onPress={() => openPanel({ kind: 'market-buy' })}
         />
       )}
@@ -293,7 +293,7 @@ function ClosedPlace() {
       className="market-place closed"
       disabled={!ladderOpen('places')}
       onClick={() => openPanel({ kind: 'ladder', id: 'places', from: { kind: 'market' } })}
-      aria-label={`Open place ${placesOpen(k) + 1} for ${coinSum(price)} coins`}
+      aria-label={`Open place ${placesOpen(k) + 1} for ${coinWords(price)}`}
     >
       <span className="market-slot" aria-hidden="true" />
       <span className="market-place-text">

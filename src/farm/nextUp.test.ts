@@ -129,7 +129,7 @@ describe('nextUp', () => {
       return unlock.next(farm)?.words
     }
     expect(told(DRIVE_OPENS.track)).toBe(`Level ${DRIVE_OPENS.track}: The race`)
-    expect(told(DRIVE_OPENS.special)).toBe(`Level ${DRIVE_OPENS.special}: Special orders`)
+    expect(told(DRIVE_OPENS.special)).toBe(`Level ${DRIVE_OPENS.special}: Special orders, garage`)
     for (const level of [2, 3, 4, 6, 7]) expect(told(level), `level ${level}`).toBe(`Level ${level}: ${unlockName(opensAt(level)[0])}`)
   })
 

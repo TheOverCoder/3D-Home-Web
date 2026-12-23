@@ -7,7 +7,7 @@ import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
 import { PriceButton } from '../../ui/PriceButton'
 import { Purse, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 import { Clock } from '../../ui/glyphs'
 import { readyAt, span } from '../../lib/time'
 import { CROPS, type CropDef, type CropId } from '../data'
@@ -92,7 +92,7 @@ function SeedCard({ c, k, perBed, onChoose }: { c: CropDef; k: number | null; pe
       coins={farm.coins}
       unit={perBed ? '/bed' : undefined}
       name={[
-        `${cap(c.plural)}, ${coinSum(c.seedCost)} coins${perBed ? ' a bed' : ''}`,
+        `${cap(c.plural)}, ${coinWords(c.seedCost)}${perBed ? ' a bed' : ''}`,
         timeWords(c),
         `${farm.inv[c.id]} in the silo`,
         ...(want > 0 ? [wantWords] : []),

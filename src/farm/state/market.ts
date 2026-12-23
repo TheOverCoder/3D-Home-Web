@@ -41,7 +41,7 @@ import { endRun, houseBought, patienceBought } from './wilds'
 import { setLastPhase } from './day'
 import { shelfSales, sold } from './ledger'
 import { fillPark } from '../parkFill'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 
 // The supermarket: selling to the manager, buying his shop, the ladders, your shelves and till, and its people (the
 // shoppers, the manager walking out).
@@ -82,7 +82,7 @@ export function sellToManager(item: ProduceId): number {
   if (!coins) return 0
   const tier = rewarded('sale', [{ coins }], AT_MANAGER)
   coinsFx(AT_MANAGER.x, AT_MANAGER.z, coins)
-  toast(`+ ${coinSum(coins)} coins · ${count(item, qty)}`, item)
+  toast(`+ ${coinWords(coins)} · ${count(item, qty)}`, item)
   rewardSound('sale', tier)
   bump()
   save()
@@ -102,7 +102,7 @@ export function sellAllToManager(): number {
   if (!coins) return 0
   const tier = rewarded('sale', [{ coins }], AT_MANAGER)
   coinsFx(AT_MANAGER.x, AT_MANAGER.z, coins)
-  toast(`+ ${coinSum(coins)} coins · ${goods} ${goods === 1 ? 'good' : 'goods'} to the manager`, 'coin')
+  toast(`+ ${coinWords(coins)} · ${goods} ${goods === 1 ? 'good' : 'goods'} to the manager`, 'coin')
   rewardSound('sale', tier)
   bump()
   save()
@@ -355,7 +355,7 @@ export function takeTill(): number {
   gainXp('sale', coins, AT_TILL)
   rewarded('till', [{ coins }], AT_TILL)
   coinsFx(AT_TILL.x, AT_TILL.z, coins)
-  toast(`+ ${coinSum(coins)} coins from the till`, 'coin')
+  toast(`+ ${coinWords(coins)} from the till`, 'coin')
   farmSound('till')
   bump()
   save()

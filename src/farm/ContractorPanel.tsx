@@ -5,7 +5,7 @@ import { ItemPic } from '../ui/ItemPic'
 import { PriceButton } from '../ui/PriceButton'
 import { Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { Check, NavigationArrow } from '../ui/glyphs'
 import { CONTRACTOR, ITEMS, STORES, STORE_IDS, count, produceById, type ItemId, type ProduceId, type StoreId } from './data'
 import { hasToday, hasTodayWords, piecePrice } from './contractor'
@@ -79,7 +79,7 @@ function MaterialRow({ id, here }: { id: ItemId; here: boolean }) {
           words="Sell "
           price={pay}
           why={here ? null : BACK_WORDS}
-          name={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
+          name={`Sell ${count(id, have)} for ${coinWords(pay)}`}
           onPress={() => {
             if (sellToContractor(id)) playGesture('interact')
           }}
@@ -136,7 +136,7 @@ export function ContractorPanel() {
               coins={farm.coins}
               why={here ? null : BACK_WORDS}
               armed={armed}
-              name={`Buy ${count(o.item, 1)} for ${coinSum(price)} coins${lacks ? ` (the ${STORES[next.store].name.toLowerCase()} needs it)` : ''}`}
+              name={`Buy ${count(o.item, 1)} for ${coinWords(price)}${lacks ? ` (the ${STORES[next.store].name.toLowerCase()} needs it)` : ''}`}
               onPress={() => {
                 if (buyFromContractor(k)) playGesture('interact')
               }}

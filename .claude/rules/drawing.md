@@ -35,7 +35,8 @@ paths:
   debt listed in 05 (and `tests/README.md`) with its reason and what it measured as its ceiling: a ceiling is never
   raised silently, a new feature may add a debt when paying it now would cost more than it is worth, and a paid one
   leaves the list. `BUDGET_MEASURE=1` prints the table without the checks; `?debug&stress=10` is ten times the farm,
-  reported there. The market is measured at its fullest that play can reach in its own views (`marketFill`: shelves
+  reported there. What counts draws into a picture of its own gives it the real picture's height
+  (`src/debug/countingTarget.ts`): the far copies are chosen by it. The market is measured at its fullest that play can reach in its own views (`marketFill`: shelves
   full of the heaviest good, its most shoppers inside); elsewhere it stands quiet, so no view depends on when a
   shopper walks through its door.
 

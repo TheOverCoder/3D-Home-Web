@@ -17,7 +17,7 @@ import { partGeometry, structureParts, type Structure } from '../models/structur
 import { ROOMS } from '../models/rooms'
 import { COTTAGE_TINTS, cottage, noticeBoard, olive } from '../models/villageHouse'
 import { useHome } from '../store'
-import { coinSum } from '../ui/coinSum'
+import { coinWords } from '../ui/coinSum'
 import { enterCottage, leaveCottage } from './enter'
 import { COTTAGE, toScene, wilds } from './here'
 import { useWildsRev } from './live'
@@ -171,7 +171,7 @@ function Door({ at }: { at: CottageSpot }) {
     tag: () => {
       if (now().open || !next()) return null
       const price = ladderNextPrice('village')
-      return { kind: 'price', label: `${LADDERS.village.name} · ${coinSum(price)} coins`, price, at: { x: p.x, y: 1.5, z: p.z }, open: () => openPanel({ kind: 'ladder', id: 'village' }) }
+      return { kind: 'price', label: `${LADDERS.village.name} · ${coinWords(price)}`, price, at: { x: p.x, y: 1.5, z: p.z }, open: () => openPanel({ kind: 'ladder', id: 'village' }) }
     },
     run: () => enterCottage(at.k),
   })

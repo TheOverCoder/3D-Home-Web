@@ -14,7 +14,7 @@ import { iconUrl } from '../icons'
 import { Bump, Ring } from '../machine/parts'
 import type { ToolActions, ToolView } from '../toolView'
 import './ToolPanel.css'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 
 // An animal's tool, its panel (the design lab's animal-tools board, A, "the place itself", built further as the user
 // asked: more of a farm, smarter to read): the design layer — it draws a ToolView and calls ToolActions, nothing of
@@ -390,7 +390,7 @@ function Upgrade({ l, coins, onOpen }: { l: ToolView['ladders'][number]; coins: 
       data-ladder={l.id}
       onClick={max ? undefined : onOpen}
       aria-disabled={max || undefined}
-      aria-label={max ? `${l.name}: ${l.now}, the most` : `${l.name}: ${l.now} to ${l.next}, ${coinSum(l.price)} coins`}
+      aria-label={max ? `${l.name}: ${l.now}, the most` : `${l.name}: ${l.now} to ${l.next}, ${coinWords(l.price)}`}
       {...(max ? {} : PRESS)}
     >
       <span className="tp-up-name">{l.name}</span>

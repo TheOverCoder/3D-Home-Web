@@ -1,4 +1,4 @@
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { ITEMS, ITEM_ODDS, MAKE_ROOM, PRODUCE, STORES, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ItemId, type ProduceId, type StoreId } from './data'
 
 // The silo and the barn as numbers: what each holds, how much room is left, what its next level costs, and the
@@ -52,4 +52,4 @@ export const CLEARS_WORDS = 'Clears space'
 
 /** What *Make room* does, for a screen reader: what it sells for and what that is worth, or only that it clears. */
 export const makeRoomWords = ({ coins, worth }: { coins: number; worth: number }) =>
-  coins > 0 ? `sell what nobody wants for ${coinSum(coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(worth)} it is worth` : 'clear what nobody wants, for no coins'
+  coins > 0 ? `sell what nobody wants for ${coinWords(coins)}, ${MAKE_ROOM.pct}% of the ${coinSum(worth)} it is worth` : 'clear what nobody wants, for no coins'

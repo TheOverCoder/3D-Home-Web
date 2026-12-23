@@ -15,6 +15,7 @@ import { profile } from '../lib/profile'
 import { useLoader } from '../lib/loader'
 import { gfxNow } from '../scene/useGfx'
 import type { Quality } from '../store'
+import { countingTarget } from './countingTarget'
 import {
   HOUR,
   PACE,
@@ -220,9 +221,12 @@ function fill(f: NonNullable<Hooks['farm']>) {
 function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => Camera | undefined, turning: () => void, starting: () => void) {
   let last = 0
   let intervals: number[] | null = null
+  /** the game's own work in each frame read: its start to its last call to draw (before `over` adds to it) */
+  let work: number[] = []
   let times = 1
   let buffer: WebGLRenderTarget | null = null
   const over = () => {
+    if (intervals && last) work.push(performance.now() - last)
     const s = scene()
     const c = camera()
     if (times < 2 || !s || !c) return
@@ -260,6 +264,7 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
     const got: number[] = []
     starting()
     last = 0
+    work = []
     times = heavy
     intervals = got
     const end = performance.now() + ms
@@ -270,6 +275,8 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
   }
   return {
     read,
+    /** the work of the frames last read */
+    worked: () => work,
     stop: () => {
       stop.forEach((off) => off())
       buffer?.dispose()
@@ -278,10 +285,11 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
 }
 
 /** What the camera draws now, counted as the budget counts it (tests/e2e/05-budget: no shadow map, no effects), into a
- *  tiny target of its own. */
+ *  target of its own (`countingTarget`). */
 function counter(gl: WebGLRenderer) {
-  const target = new WebGLRenderTarget(4, 4)
+  const target = countingTarget()
   return (scene: Scene, camera: Camera) => {
+    target.setSize(1, gl.getContext().drawingBufferHeight)
     const auto = gl.info.autoReset
     const shadows = gl.shadowMap.autoUpdate
     const needs = gl.shadowMap.needsUpdate
@@ -353,7 +361,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   let hid = false
   document.addEventListener('visibilitychange', () => void (document.hidden && (hid = true)))
   const result: CheckResult = {
-    v: 3,
+    v: 4,
     code: codeFrom(Math.random),
     at: new Date().toISOString(),
     seconds: 0,
@@ -507,6 +515,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     const after = await making()
     const compiled = made()
     const free = readFrames(await frames.read(pace.free, pace.frames))
+    const { p50, p95 } = readFrames(frames.worked())
     // the room left: the scene drawn again and again in a frame, until the rate is no longer smooth
     const rungs: StepResult['rungs'] = []
     for (const times of ROOM_RUNGS) {
@@ -524,6 +533,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     return {
       ...step,
       ...free,
+      work: { p50, p95 },
       stall: stalled,
       making: after,
       first: { long: first.long, worst: first.worst, made: compiled },

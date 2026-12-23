@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { coinSum } from './coinSum'
+import { coinSum, coinWords } from './coinSum'
 
 // A sum of coins is written one way ("99112" stood in the seeds, the furniture and the car dealer, "99,112" at the top
 // and in the shop; in words, "Buy the house · 4000 coins"): ./coinSum.ts decides the form, and the sources are read so
@@ -22,6 +22,16 @@ describe('a sum of coins', () => {
       [-2500, '-2,500'],
     ]
     for (const [n, text] of rows) expect(coinSum(n), String(n)).toBe(text)
+  })
+
+  it('in words, one is a coin and any other number coins', () => {
+    expect([0, 1, 2, 4000].map(coinWords)).toEqual(['0 coins', '1 coin', '2 coins', '4,000 coins'])
+    expect(coinWords(0.6)).toBe('1 coin')
+    const every = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.endsWith('coinSum.ts'))
+    expect(
+      every.filter((f) => /\$\{coinSum\([^`]*?\)\} coins\b/.test(read(f))),
+      'write "… coins" with coinWords (src/ui/coinSum.ts)',
+    ).toEqual([])
   })
 
   const src = fileURLToPath(new URL('..', import.meta.url))

@@ -6,6 +6,7 @@
 // changes): one draw, two triangles a plate. Unlit, like the balloons (./balloon.ts): they are the interface's words in
 // the world, and read the same at noon and at night. Nothing until the shop is yours.
 
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BufferAttribute, BufferGeometry, CanvasTexture, MeshBasicMaterial, SRGBColorSpace } from 'three'
 import { BAYS, BAY_WIDTH, COUNTERS, SHELF_TOP, TILL } from '../data/market'
@@ -14,7 +15,7 @@ import { INK, INK_2, PAPER, SUN, facesFonts } from './balloon'
 import type { ProduceId } from './data'
 import { iconImages } from './icons'
 import { unitPrice } from './market'
-import { PLATE_WORDS, shopPlates, type Plate } from './marketPlates'
+import { PLATE_WORDS, plateShows, shopPlates, type Plate } from './marketPlates'
 import { priceOf } from './prices'
 import { farm, holdsNow, placesNow, useFarm } from './state'
 
@@ -28,6 +29,8 @@ const ROWS = Math.ceil((BAYS.length + 1) / COLS)
 /** Hung from the canopy's front edge, just in front of it. */
 const PLATE_Y = SHELF_TOP - 0.04 - H / 2
 const OUT = 0.026
+/** The canopy's edge it hangs from. */
+const TOP_Y = PLATE_Y + H / 2
 /** The till's plate, on the front of the first counter under the till. */
 const TILL_PLATE = { x: TILL.x, y: 0.74, z: COUNTERS[0].z1 + 0.012, w: 0.5, h: (0.5 * H) / W }
 const BERRY = '#d2452f'
@@ -175,10 +178,14 @@ export function MarketPlates() {
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
     texture.anisotropy = 4
+    const geometry = platesGeometry()
     return {
       ctx: canvas.getContext('2d')!,
       texture,
-      geometry: platesGeometry(),
+      geometry,
+      /** every corner where it is with its plate whole, and how much of each place's plate shows now */
+      whole: Float32Array.from(geometry.attributes.position.array),
+      shows: BAYS.map(() => 1),
       material: new MeshBasicMaterial({ map: texture, alphaTest: 0.5, fog: false, toneMapped: false }),
       key: '',
       pics: new Map() as Pictures,
@@ -219,5 +226,19 @@ export function MarketPlates() {
         paint()
       })
   }, [rev, rig])
+  // the plate you stand right under draws in to its canopy (plateShows): its four corners moved, only as that changes
+  useFrame(({ camera }) => {
+    if (!farm.market.owned) return
+    const pos = rig.geometry.attributes.position as BufferAttribute
+    BAYS.forEach((b, k) => {
+      const share = plateShows(Math.hypot(camera.position.x - b.x, camera.position.z - b.z))
+      if (share === rig.shows[k]) return
+      rig.shows[k] = share
+      const x = b.x + Math.sin(b.heading) * OUT
+      const z = b.z + Math.cos(b.heading) * OUT
+      for (let c = k * 4; c < k * 4 + 4; c++) pos.setXYZ(c, x + (rig.whole[c * 3] - x) * share, TOP_Y + (rig.whole[c * 3 + 1] - TOP_Y) * share, z + (rig.whole[c * 3 + 2] - z) * share)
+      pos.needsUpdate = true
+    })
+  })
   return <mesh name="market-plates" geometry={rig.geometry} material={rig.material} visible={owned} />
 }

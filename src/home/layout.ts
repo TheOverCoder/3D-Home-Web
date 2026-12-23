@@ -647,6 +647,13 @@ export function sanitizeHome(raw: unknown): HomeLayout {
     const standing = { ...out, pieces: out.pieces.filter(stays) }
     return pieceRoom(p) !== pieceRoom(d) || shellProblem(shell, p) || !canPlacePiece(standing, p).ok ? d : p
   })
+  // a screen with no room even there: an opening was saved where it hangs (in play that move is refused, only a damaged
+  // save has it), and the opening goes back where it was built, not the screen
+  if (out.pieces.some((p) => PIECES[p.type].keep && !canPlacePiece({ ...out, pieces: out.pieces.filter(stays) }, p).ok)) {
+    const built = defaultShell().openings
+    const moved = Object.keys(built).filter((id) => JSON.stringify(shell.openings[id]) !== JSON.stringify(built[id]))
+    if (moved.length) return sanitizeHome({ ...r, shell: { ...shell, openings: { ...shell.openings, [moved[0]]: built[moved[0]] } } })
+  }
   // what stands through a wall (saved far off) is put away first: it can never stay, and while the rest are checked it
   // would stand in their way (a desk at the wall before the screen made the sofa block the way to it)
   const through = new Set(out.pieces.filter((p) => !stays(p) && (!pieceRoom(p) || shellProblem(shell, p))))

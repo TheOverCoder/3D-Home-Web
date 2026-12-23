@@ -13,7 +13,7 @@ import { useHome } from '../store'
 import { PIECES } from './catalogue'
 import type { HomePiece } from './layout'
 import { deskOf, hasComputer } from '../farm/computer/place'
-import { coinSum } from '../ui/coinSum'
+import { coinWords } from '../ui/coinSum'
 
 // The house's computer (update-v1 mission 09; its desktop and apps: src/farm/computer): a piece of furniture
 // (./catalogue.ts; its model is src/scene/Furnishings.tsx's, its screen this file's) that the action button uses —
@@ -199,7 +199,7 @@ function DeskTag({ desk }: { desk: HomePiece }) {
     enabled: () => false,
     tag: () => ({
       kind: 'price',
-      label: `Buy a computer · ${coinSum(price)} coins`,
+      label: `Buy a computer · ${coinWords(price)}`,
       price,
       at: { x: desk.x, y: top + 0.35, z: desk.z },
       open: () => useHome.getState().openPanel({ kind: 'computer', piece: desk.id, buy: true }),

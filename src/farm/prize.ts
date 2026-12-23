@@ -11,7 +11,7 @@ import { SELLABLE, count, isItem, type ProduceId } from './data'
 import { SHOP, type ShopDef, type ShopKind } from './decor'
 import { garmentById, type Garment } from './outfit'
 import { levelReward } from './xp'
-import { coinSum } from '../ui/coinSum'
+import { coinWords } from '../ui/coinSum'
 
 export type Prize =
   /** coins, into the purse */
@@ -63,7 +63,7 @@ const one = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toL
 
 /** A prize in words: "12 coins", "2 planks", "a yard lamp", "a teal shirt". */
 export function prizeWords(p: Prize): string {
-  if ('coins' in p) return `${coinSum(p.coins)} coins`
+  if ('coins' in p) return `${coinWords(p.coins)}`
   if ('item' in p) return count(p.item, p.n)
   if ('decor' in p) return one(SHOP[p.decor].name)
   if ('piece' in p) return one(PIECES[p.piece].name)

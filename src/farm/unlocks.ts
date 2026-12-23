@@ -65,7 +65,7 @@ const GATE_NAMES: Record<GateId, string> = { desert: 'The desert gate', nature: 
 export type DriveId = keyof typeof DRIVE_OPENS
 export const DRIVE_IDS = Object.keys(DRIVE_OPENS) as DriveId[]
 /** Each one's name on its card. */
-const DRIVE_NAMES: Record<DriveId, string> = { track: 'The race', special: 'Special orders' }
+const DRIVE_NAMES: Record<DriveId, string> = { track: 'The race', special: 'Special orders, garage' }
 
 /** The content's rows of the table (src/content), each folder's by its kind. */
 const CONTENT = Object.fromEntries([

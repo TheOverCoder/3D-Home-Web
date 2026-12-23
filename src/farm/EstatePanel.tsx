@@ -4,7 +4,7 @@ import { walkTo } from '../lib/route/walking'
 import { useHome } from '../store'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { Check, Clock, NavigationArrow } from '../ui/glyphs'
 import { LockTag, opensWords } from '../ui/LockTag'
 import { AGENT, talk } from '../talk/speech'
@@ -116,9 +116,9 @@ export function EstatePanel() {
               <strong>The house</strong>
             </div>
             <div className="farm-needs">
-              <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinSum(price)} coins`} />
+              <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinWords(price)}`} />
             </div>
-            <button className="btn small farm-upgrade-go" onClick={() => openPanel({ kind: 'house-buy' })} aria-label={`Buy the house for ${coinSum(price)} coins`}>
+            <button className="btn small farm-upgrade-go" onClick={() => openPanel({ kind: 'house-buy' })} aria-label={`Buy the house for ${coinWords(price)}`}>
               <Coins n={price} />
             </button>
           </div>

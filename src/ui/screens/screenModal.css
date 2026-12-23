@@ -430,9 +430,13 @@
   }
   .sm-panel .sm-close { top: 1.375rem; right: 1rem; }
 }
-@media (max-width: 420px) {
-  .sm-panel ul.sm-cards,
-  .sm-panel ul.sm-cards.n3 { grid-template-columns: 1fr; }
+/* (a small phone, or one with a large interface size: a card a line, by the section's own width) */
+@media (max-width: 760px) {
+  .sm-section { container-type: inline-size; }
+  @container (max-width: 23.75rem) {
+    .sm-panel ul.sm-cards,
+    .sm-panel ul.sm-cards.n3 { grid-template-columns: 1fr; }
+  }
 }
 /* under a finger: every button of the sheet 48 px tall, and the round ✕ (44 px to the eye) with 48 px to press, grown
    round it (an ::after is placed from inside its border, so it reaches past that too) */

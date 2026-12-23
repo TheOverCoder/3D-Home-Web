@@ -10,7 +10,7 @@ import type { Prize } from '../prize'
 import { bump, farm, random, save, toast, type At } from './core'
 import { give, rewarded } from './rewards'
 import { feedRoad } from './seasonRoad'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 
 // Levels: the XP every action gives, what a level reached brings by itself, the gift boxes on its bar, the goals board
 // and the wardrobe.
@@ -118,7 +118,7 @@ export function claimLevel(upTo?: number): number {
   if (!(coins > 0)) return 0
   const tier = give([{ coins }], 'level')
   farm.xp.paid = level
-  toast(`Level ${level} · + ${coinSum(coins)} coins`, 'coin')
+  toast(`Level ${level} · + ${coinWords(coins)}`, 'coin')
   rewardSound('level', tier)
   bump()
   save()
@@ -135,7 +135,7 @@ export function claimGoal(id: GoalId) {
   farm.goals[id] = step + 1
   const tier = give([{ coins: reward.coins }, { item: reward.item, n: reward.count }], 'goal')
   gainXp('goal')
-  toast(`${def.say(goalTarget(def, step))} · + ${coinSum(reward.coins)} coins, + ${count(reward.item, reward.count)}`, reward.item)
+  toast(`${def.say(goalTarget(def, step))} · + ${coinWords(reward.coins)}, + ${count(reward.item, reward.count)}`, reward.item)
   rewardSound('goal', tier)
   bump()
   save()

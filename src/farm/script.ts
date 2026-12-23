@@ -227,16 +227,16 @@ const [ESTATE_LANE, ESTATE_OUTSIDE, ESTATE_INSIDE] = ESTATE_PATH
 const DESK_EAST: Point = { x: ESTATE_DESK.x1 + 0.25, z: ESTATE_DESK.z0 - 0.2 }
 const BEHIND_DESK: Point = { x: ESTATE_DESK.x1 + 0.25, z: AGENT_SEAT.z }
 
-/** The estate agent in the morning: from the lane's west end along the lane to his office, in at its door, round his
+/** The estate agent in the morning: from the lane's end (the west one, `endUnseen`) along the lane to his office, in at its door, round his
  *  desk, and down into his chair. */
 export function agentComes(): Step[] {
   return [to({ x: ESTATE_LANE.x, z: WALK_Z }), to(ESTATE_OUTSIDE), to(ESTATE_INSIDE), to(DESK_EAST), to(BEHIND_DESK), to(AGENT_SEAT), { wait: 0.6, face: AGENT_SEAT.heading, pose: 'sit' }]
 }
 
 /** The estate agent at four: up from his chair with a wave, round his desk, out of the door and off to the lane's west
- *  end. */
-export function agentLeaves(): Step[] {
-  return [{ wait: 2, face: AGENT_SEAT.heading, pose: 'wave' }, to(BEHIND_DESK), to(DESK_EAST), to(ESTATE_INSIDE), to(ESTATE_OUTSIDE), to(ESTATE_LANE), to(laneEnd(0))]
+ *  end (the east one while you stand by the west and would see him vanish: `endUnseen`). */
+export function agentLeaves(side: 0 | 1 = 0): Step[] {
+  return [{ wait: 2, face: AGENT_SEAT.heading, pose: 'wave' }, to(BEHIND_DESK), to(DESK_EAST), to(ESTATE_INSIDE), to(ESTATE_OUTSIDE), to(ESTATE_LANE), to(laneEnd(side))]
 }
 
 /** The seconds a whole script takes at `speed`, from (x, z). */

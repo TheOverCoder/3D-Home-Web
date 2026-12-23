@@ -9,7 +9,7 @@ import { gainXp } from './levels'
 import { sold } from './ledger'
 import { rewarded } from './rewards'
 import { waitingFor } from './ready'
-import { coinSum } from '../../ui/coinSum'
+import { coinWords } from '../../ui/coinSum'
 
 // The silo and the barn: how full each is, goods going in while there is room, surprises (always taken in), and
 // making a building bigger.
@@ -157,7 +157,7 @@ export function makeRoom(id: StoreId, at?: At): number {
   const tier = coins > 0 ? rewarded('sale', [{ coins }], at) : null
   for (const g of goods) sold('room', g.item, g.count, g.coins)
   const went = goods.map((g) => count(g.item, g.count)).join(', ')
-  toast(`${STORES[id].name}: cleared ${went}${coins > 0 ? ` at ${MAKE_ROOM.pct}% · +${coinSum(coins)} coins` : ''}`, goods[0].item)
+  toast(`${STORES[id].name}: cleared ${went}${coins > 0 ? ` at ${MAKE_ROOM.pct}% · +${coinWords(coins)}` : ''}`, goods[0].item)
   if (tier) rewardSound('sale', tier)
   bump()
   save()

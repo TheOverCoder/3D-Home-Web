@@ -4,7 +4,7 @@ import { useHome, type Panel } from '../store'
 import { PriceButton } from '../ui/PriceButton'
 import { Purse, Shell, useArmed } from '../ui/Sheet'
 import { art, type ArtId } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { ArrowRight, Check, Crown } from '../ui/glyphs'
 import { LADDERS, TOOLS, type LadderId } from './data'
 import { ladderPrice } from './market'
@@ -75,7 +75,7 @@ export function LadderPrice({ id, from }: { id: LadderId; from?: Panel }) {
       </button>
     )
   const price = ladderPrice(id, k)
-  return <PriceButton price={price} coins={farm.coins} why={ladderWhy(id)} name={`${def.name}, level ${k + 1}, for ${coinSum(price)} coins`} onPress={() => openPanel({ kind: 'ladder', id, from })} />
+  return <PriceButton price={price} coins={farm.coins} why={ladderWhy(id)} name={`${def.name}, level ${k + 1}, for ${coinWords(price)}`} onPress={() => openPanel({ kind: 'ladder', id, from })} />
 }
 
 /** A ladder as a row: its picture, name, level, now → next, and its price on the button (which opens its card). */

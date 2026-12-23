@@ -3,7 +3,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { Check, PaintRoller } from '../ui/glyphs'
 import { ITEM, POP, SINK, SPRING, STAGGER } from '../ui/motion'
 import { Coins, Shell } from '../ui/Shell'
@@ -66,7 +66,7 @@ function SkinButton({ v, s, onWear, onAsk }: { v: SkinsView; s: SkinCard; onWear
       </m.button>
     )
   return (
-    <m.button className={`btn small skin-act${s.can ? '' : ' short'}`} {...SINK} disabled={!v.has} onClick={() => onAsk(s.style)} aria-label={`${s.name}, for ${coinSum(s.price)} coins`}>
+    <m.button className={`btn small skin-act${s.can ? '' : ' short'}`} {...SINK} disabled={!v.has} onClick={() => onAsk(s.style)} aria-label={`${s.name}, for ${coinWords(s.price)}`}>
       <Coins n={s.price} short={!s.can} />
     </m.button>
   )

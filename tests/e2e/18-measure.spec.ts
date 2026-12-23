@@ -172,7 +172,7 @@ test('the phone check: plays by itself, measures each preset by day and at night
   expect(r.shadows.off).toBeGreaterThan(0)
   expect(r.shadows.on).toBeGreaterThan(0)
   // the visit's other findings: the loading, the first step read again, what is held
-  expect(r.v).toBe(3)
+  expect(r.v).toBe(4)
   // (each step's shaders made before its frames are read, and how long that took)
   for (const s of r.steps) expect(s.making.ms, `${s.tier} ${s.light}: making`).toBeGreaterThanOrEqual(0)
   expect(r.load.intro).toBeGreaterThan(0)
@@ -186,7 +186,7 @@ test('the phone check: plays by itself, measures each preset by day and at night
   const card = page.locator('.check-card.done')
   await expect(card.locator('h2')).toHaveText('Phone check: done')
   await expect(card.locator('.check-lines li')).toHaveCount(4)
-  await expect(card.locator('.check-lines li').first()).toContainText(/^Best: day \d+ fps · night \d+ fps · room ×\d$/)
+  await expect(card.locator('.check-lines li').first()).toContainText(/^Best: day \d+ fps · night \d+ fps · room ×\d · work \d+ ms$/)
   await expect(card.locator('.check-lines li').last()).toContainText(/^Loaded in \d+ s · longest stall \d+ ms · warmed up: \d+% of its first rate$/)
   await expect(card.locator('.check-note')).toHaveText(`Result ${r.code} · sent`)
   expect(told).toBe('sent')

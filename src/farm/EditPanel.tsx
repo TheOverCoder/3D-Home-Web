@@ -3,7 +3,7 @@ import { farmSound, uiClick } from '../audio/sound'
 import { coarsePointer } from '../lib/device'
 import { useHome } from '../store'
 import { art } from '../ui/art'
-import { coinSum } from '../ui/coinSum'
+import { coinSum, coinWords } from '../ui/coinSum'
 import { LockTag } from '../ui/LockTag'
 import { PriceButton } from '../ui/PriceButton'
 import { CaretDown, CaretLeft, CaretRight, CaretUp } from '../ui/glyphs'
@@ -285,7 +285,7 @@ function ParcelCard({ id }: { id: ParcelId }) {
             words="Buy · "
             price={def.price}
             coins={farm.coins}
-            name={`Buy the ${def.name.toLowerCase()} for ${coinSum(def.price)} coins`}
+            name={`Buy the ${def.name.toLowerCase()} for ${coinWords(def.price)}`}
             onPress={() => {
               if (buyLand(id)) {
                 farmSound('build', 0, 1)

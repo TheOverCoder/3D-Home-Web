@@ -5,11 +5,8 @@
 | # | מה | מה השחקן רואה | מצב |
 |---|---|---|---|
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
-| I9 | מסך בבית עדיין כותב "Placeholder…"; שמות סחורה באותיות קטנות בלוח ההזמנות | טקסט זמני | פתוח: מילים |
-| I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, למוסך אין כרטיס משלו | פרטים קטנים | פתוח: דקות כל אחד |
-| I5 | "‎+1 coins": אחד נכתב כרבים; ל-*Sell* ו-*Send* אין נקודה לפני המטבע | הודעות ותוויות | פתוח: קטן |
-| I14 | בסופר, מקרוב (פחות ממטר) השלט שמעל המדף ממלא את ראש המסך ונכנס מתחת לכפתורים שלמעלה | שלט חתוך כשעומדים צמוד למדף בטלפון לאורך | פתוח: קטן |
-| I15 | קונים, אנשי המכולת, הקבלן וסוכן הנדל"ן מופיעים ונעלמים על המדרכה שליד מעבר החצייה, מול הכיכר של הפארק | אדם שצץ פתאום כשעומדים בכיכר ומסתכלים לרחוב | פתוח: שיגיעו מהרחוב, מתוך הערפל |
+| I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
+| I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף); שני האחרים שולמו | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | D10 | בשנייה-שתיים הראשונות אחרי שמגיעים למפה כל דבר עוד מטיל צל לבד (כ-141 אלף משולשים מתוך 150 אלף), ובדיקת התקציב מודדת רק אחרי שהמפה נרגעה | כלום | פתוח: לאסוף את מה שעומד מאחורי הווילון, ולמדוד גם את הרגע הזה |
 | W10 | הגוף "קופץ" על מדרגה של 9 ס"מ כשהמשחק רץ לאט מאוד (לגשר ולמזח נוספה רמפה); מצלמת העריכה יכולה לזוז מעל הפארק ולא נמדדה | אולי קפיצה קטנה על מדרגה נמוכה בטלפון איטי | לשים לב |
@@ -17,18 +14,15 @@
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
-| I11 | שמירה פגומה (חלון חדר השינה במקום לא חוקי) נטענת עם מסך הקיר במקום שלא מתאים לו | רק בשמירה פגומה: מסך תלוי לא במקום | פתוח: להעביר לאחסון בטעינה |
 | B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | פתוח: התחנות החדשות נפתחות מרמה 16 ולא סוגרות; נמדד שגם ברמות 11 עד 13 דלפק הסלטים לא סוגר |
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
 | B4 | השחקן המדומה חוסך ומתכנן עכשיו, ומכין את השרשראות העמוקות. נשאר: עוגת הקציר וכמה עבודות של שעה כמעט לא נעשות אצלו | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | להוסיף לילות לטבלה של הרמות הגבוהות |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור (נוסה שוב ב-15.12 עם נוסחת התמחור: שוב מתחת לגבול) |
 | W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
-| I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
-| W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
-| W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W8 | נמדד טלפון חזק אחד שלוש פעמים (22 ו-23.12): 45 עד 60 פריימים בכל איכות. במדידה השלישית חזרו שתי תקיעות של שנייה. הסיבה נמצאה ותוקנה, ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
+| W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | כלום | לא לתקן: עצירת קונה בדלת תיראה גרוע יותר |
+| W8 | נמדד טלפון חזק אחד ארבע פעמים (22 ו-23.12): 43 עד 60 פריימים בכל איכות, בלי תקיעות של שנייה. הבדיקה עצמה טעתה בשני דברים ותוקנה (גרסה 4). לא ידוע: מה עוצר אותו מ-60 קבוע, וטלפונים חלשים | לפעמים פחות מ-60 כשמביטים על כל החווה | פתוח: מדידה אחת עם `?check` בגרסה 4 (עד שלוש דקות) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -47,14 +41,6 @@
 All are from the interface's review of 07.12 (its rows 11 to 19; rows 1 to 10, the breakages, are fixed): nothing
 here is broken, each is a place where the interface is not of one piece. Its stills were taken at 360×740.
 
-### I5. One counted as many, and two buttons without their dot
-
-- About 150 places write a number before a plural word by hand, 75 of them coins: "+1 coins" (as "1 goods" and
-  "1 recipes" did). *Sell* and *Send* carry their coin with no dot before it (they pay, the buying buttons cost:
-  "Buy · 80"). The design lab's boards still write the foot and the comma by hand (the tests read `src/` only).
-- **Fix:** a `coins(n)` that writes "1 coin"; the dot is the user's to decide. A player sees "1 coin".
-- Check: `src/ui/coinSum.test.ts`, which reads the sources.
-
 ### I7. Tabs, corners and ticks each drawn several ways
 
 - Tabs about seven ways (order board, news, decoration shop, wardrobe, computer, saves, Settings' 38 px segments, the
@@ -63,79 +49,25 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   `DailyCard.css`, `FirstSteps.css`, `LevelCard.css`, `news/NewsCard.css`, `src/ui/Film.css`). A tile's two-line
   name ("Sheaves of wheat") pushes its chips out of line with its neighbours'; the silo's names are Nunito, the seeds'
   Fredoka.
+- The shop's place card's head picture is not a `GoodPic` (39-panels' listed debt `market-place`): `src/ui/Shell.tsx`
+  takes `art` as a string.
 - **Fix:** a `Tabs` piece, one `.check` class, one tile (its name's two lines reserved, one font for a good's name),
   a board at a time. A player sees panels of one family; nothing works differently.
 - Check: by eye at phone size (stills from `PANELS_SHOTS=1`), then `39-panels`.
 
 ### I9. Words left to write
 
-- A house screen still says "Placeholder. Introduce yourself or your studio…"; the order board writes goods lowercase
-  ("cheesecake", "lettuce"), elsewhere they are capitalised ("Lettuces").
-- **Fix:** words. The screen's text is the user's to give.
+- A house screen still says "Placeholder. Introduce yourself or your studio…". The screen's text is the user's to give.
 
 ### I10. Small one-offs
 
-- The car card's "Estate office" tag touches its button; the daily gift sideways puts "Today" on the sheet's bottom
-  edge; the wardrobe's *Hats* tab has no picture; grids of 3 leave a blank strip on the right (360 and sideways).
-  Two rules for a small phone are still asked in px, so they do not follow Settings → Interface size
-  (`src/farm/news/NewsCard.css` at 370 px, `src/ui/screens/screenModal.css` at 420 px; `39-panels` finds nothing wrong
-  in the news at 350 today): as the order board's now is, ask the thing's own width in rem (`@container`).
-  In the edit mode a meadow's label near the screen's edge is cut by it, and one at the top lies under the dashboard
-  (`350 wide-edit-mode.png`, `844×390-edit-mode.png` of `PANELS_SHOTS=1`).
-  A phone held sideways gets a house screen's computer layout (its phone rule asks `max-width: 760px`,
+- Grids of 3 leave a blank strip on the right (360 and sideways).
+- A phone held sideways gets a house screen's computer layout (its phone rule asks `max-width: 760px`,
   `src/ui/screens/screenModal.css`), so a section reads through a window about 190 px tall: nothing is cut or covered,
   and changing it is a layout decision.
-  The garage opens at level 8 with special orders and has no card of its own: the "Special orders" card stands for
-  both (an eighth card does not fit a phone sideways); name it in the card's words (`unlocks.test.ts`).
-  The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
-  An order may still ask for two of a third-stage good (`mostAsked`, half as many again as a buyer), and the lucky
-  draw picks its two goods alike whatever their stage (`src/farm/events.ts`): by `drawWanted` if it matters in play.
-- **Fix:** minutes each, by eye at phone size.
-
-### I11. A damaged save's bedroom window leaves its wall screen misplaced
-
-- A save with `home.shell.openings.win-bedroom-east.centre = 2.6` loads with the rule "home.pieces.screen-bedroom
-  fits" broken: the opening is mended on load, and what hangs on that wall is left where it was. Only a damaged save
-  gets there (found by `src/farm/save.property.test.ts`, seed 468891457, path 127; it was so before the kitchen lane).
-- **To see it:** `check('played', ['home','shell','openings','win-bedroom-east','centre'], 2.6)` in that file's
-  "values it once found" test.
-- **Fix's idea:** when an opening is mended on load, refit what hangs on that wall, or put it away: a damaged save's
-  screen goes to storage and the player hangs it again. Check: the value joins that test.
-
-### I12. Where everything is open, a machine works without being the farm's
-
-- On a page with every lock off (`?debug`, the tests) every machine stands and takes jobs (`machineOwned`), but
-  `farm.machines[id].owned` stays false for one never bought: the random player found `addJob(["starter", 0])` on a
-  played save. The rule (`src/farm/rules.check.ts`) now asks `machineOwned(id)`, so it holds there; no player's farm
-  is touched (a locked farm cannot queue on a machine it does not own).
-- **Fix's idea:** `addJob` marks the machine owned, as `load()` does for one that holds jobs. Check `36-unlocks`
-  first: the shared page keeps its farm between tests and that spec buys the oven.
-
-### I14. The shop's plate from very near
-
-- From about 0.8 m the plate over the place you face fills the top of the screen, and on a phone held upright
-  "Sold out" sits partly under the dashboard's barn and trophy buttons (`src/farm/MarketPlates.tsx`: hung at
-  y ≈ 1.675 under the canopy). Its card and its gear say the same, so nothing is lost.
-- The place card's head picture is not a `GoodPic` (39-panels' listed debt `market-place`): `src/ui/Shell.tsx` takes
-  `art` as a string.
-- **Fix's idea:** fade or lower the faced place's plate when the eye is within about a metre; let `Shell` take a
-  picture node. Check: a still at 390×844 from 0.8 m with the plate clear of `.top-dash`; the debt leaves 39's list.
-
-### I15. The estate agent appears on the sidewalk in plain sight of the park
-
-- He comes and goes, once a day each, at x −34 on the lane's axis (`LANE_ENDS[0]`, `src/farm/data.ts`), which is the
-  crossing's west sidewalk, seen from the park's square. (Buyers and shoppers no longer do: *Fixed recently*.)
-- **To see it:** stand on the square at (−40, 15) at eight or at four and look east.
-- **Fix's idea:** his ways (`agentComes`, `agentLeaves`) by the east end while you are there, as `endUnseen` does for the
-  others; his hours are counted from the way's length (`AGENT_COMES`), so that would follow the end too.
-
-### I16. No Undo, and moving only by dragging
-
-- ✕ on a buyer or an order lets it go at once, with no way back; in the edit mode a picked thing moves only under a
-  dragging finger (a tap on the ground lets go of it, so a tap cannot also mean "move here" without accidents).
-- **Fix's idea:** a few seconds of *Undo* on the toast that says who was let go (the slot kept until it goes); four
-  arrow buttons on the edit bar for what is picked, a step each.
-- Check: a unit test of the slot given back; the edit spec moves a piece with the arrows alone.
+- In the edit mode on a phone held upright a side meadow's label is cut by the screen's edge, as the meadow is: moved in
+  from both sides, the three northern ones lay over one another (tried 23.12). Panning shows it whole.
+- The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
 
 ### I17. Interface size does little on a phone
 
@@ -178,12 +110,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - If it matters (an eighth shopper drawn): the door counts the one leaving until they are out; a unit test on those
   seeds.
 
-### W5. The car's sheet at 350 px, measured alone
-
-- On 14.12 `39-panels` run for the car's panel alone found "Estate office" under "Go there" on the house's row at
-  350 px (the row of I10); the whole run does not find it. If it shows: the row wraps as the contractor's does
-  (`.contractor-link` in `src/farm/MarketPanel.css`).
-
 ### W8. The graphics' speed on real phones: one strong phone read, the weak ones not
 
 - **Read on 22.12, one phone, twice** (a 2025 flagship: Adreno 830, 384×693 at 2.81, Chrome). The first (`8YFDW5`):
@@ -196,14 +122,24 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   one frame, the change's own long one, took the phone for a slow one and handed it the whole set at once; it now
   judges by the shortest of a few and rests between long ones (`frameNow`, `compileGently`), and the check waits until
   the shaders ahead are made before it reads (its version 3, which also says the loading's parts and each step's making).
-  Not yet read on a phone.
-- **What limits that phone is the draws, not the pixels:** it held sixty frames at about 570 draws and 138,000
-  triangles, and 48 at 860 and 207,000. So no sharper picture and no lower tier: views are kept to fewer draws
-  (the wilds' to 250 and 120,000, `50-wilds`).
+- **The fourth (23.12, `4EHCWG`), after that:** the stalls of a second are gone (326 ms at the longest, to Best; 180 to
+  Fast; the switch of the shadows 232). Steady: 60 and 47 frames on Best by day and at night, 45 and 49 on Balanced, 54
+  and 43 on Fast; warmed up, 46 on Best by day (77 % of its first). Fast is no quicker than Best, so what is drawn a
+  pixel is not what holds it.
+- **The check read two things wrong until its version 4** (so the room and the triangles of the first four are not to be
+  used, nor the "570 draws at sixty frames" once written here from them): each rung of the room left was read for one
+  second, a quarter of the sweep, which looks past the farm (about 90 draws there, 280 over the farm), so the scene
+  drawn twice came out *faster* than once; and the triangles were counted into a picture four pixels tall, where
+  everything is drawn as if it were far off (61,000 said, about 150,000 drawn: `src/debug/countingTarget.ts`; the
+  budget, `05`, counts at the real size and was right).
+- **Not known: what holds that phone under sixty.** The game's own work in a frame did not grow between the second check's
+  build and the fourth's (measured on one computer on the drawing-free context: about 6 ms a frame in both). Version 4
+  says it: `work`, the game's own time in a frame, beside the frame's. Near the frame's time: fewer draws and less
+  script; well under it: the graphics card or its clock (a phone lowers it when warm or lightly loaded).
 - **Still not known:** any mid or weak phone. Auto sheds sharpness first, then a tier
   (`QualityGovernor`, `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says
   (`src/lib/gpuProbe.ts`).
-- **To see:** on a phone, open the game with `?check` and wait about two minutes (`src/debug/checkRun.ts`, its second
+- **To see:** on a phone, open the game with `?check` and wait up to three minutes (`src/debug/checkRun.ts`, its fourth
   version: each preset by day and at night, the stall and the shaders each change compiled, the steady frames, the
   room left (the scene drawn two to four times over a frame), the loading, the screen's rate, the device warming,
   the memory; a hidden page waits and reads again; *Copy result*, or sent by itself with `&send=`). If Balanced holds
@@ -213,8 +149,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ### W9. The chests and the shop's late upgrades, where the tests do not reach yet
 
-- `49-chests` is not on the `fast` list: three of its tests read no pixel but live in one file with the phone test;
-  it joins after three green runs there, or by splitting the phone test out.
+- `49-chests` is not on the `fast` list: three of its tests read no pixel but live in one file with the phone test, which
+  can take pictures (`src/ci.test.ts` keeps such a file off the list; `46-drive` the same): split the pictures out first.
 - The simulated player never buys the treasure map (2,500 is never its cheapest buy) nor the shop's late upgrades,
   so `PACE` does not cover a farm with two to four chests or a shop with them. Measured once each: four chests from
   level 1 (54 chests in 655 minutes, inside the dice's noise), and `SIM_SHOP=on` (a player who saves for the shop:
@@ -357,6 +293,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: small things: "+1 coins" (I5; `coinWords`, `src/ui/coinSum.ts`; *Sell* and *Send* stay without the dot, which marks
+  a cost); the car card's "Estate office" under *Go there* (W5); the goods' names on the order board with a capital; the
+  meadows' labels under the dashboard in the edit mode (`src/ui/underTop.ts`); the plate over a shelf you stand right at
+  (I14; `plateShows`); the estate agent appearing before you by the park (I15; he comes and goes by the east end then);
+  the garage named on its level's card; two small-phone rules that did not follow the interface size; a damaged save's
+  window over the wall screen (I11; the window goes back where it was built); a machine that works where everything is
+  open is the farm's (I12).
 - 23.12: from the second research (polish): *Next* named "Find 3 surprises" for hours, with no way to it, and could name the
   fruit of trees not bought (`canStart`, `src/farm/nextUp.ts`); an order given up by mistake can be taken back for ten
   seconds (I16; a buyer cannot: the next comes in eight); a thing in the edit mode moves by arrows too, not by a drag

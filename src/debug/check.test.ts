@@ -33,6 +33,7 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
   p50: 1000 / fps,
   p95: 1200 / fps,
   worst: 40,
+  work: { p50: 6, p95: 9 },
   long: 1,
   stall: 30,
   making: { ms: 0, worst: 0 },
@@ -50,7 +51,7 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
 })
 const all = (fps: Record<string, [number, number]>) => CHECK_TIERS.flatMap((t) => [step(t, 'day', fps[t][0]), step(t, 'night', fps[t][1])])
 const result = (steps: StepResult[]): CheckResult => ({
-  v: 3,
+  v: 4,
   code: 'ABC234',
   at: '2026-12-21T10:00:00.000Z',
   seconds: 60,
@@ -80,12 +81,14 @@ describe('what the check measures', () => {
     expect(SPOT.every * 1000).toBe(PACE.free)
   })
 
-  it('takes about a minute and a half of measuring, and the tests’ pace a moment', () => {
+  it('takes under three minutes of measuring at the most, and the tests’ pace a moment', () => {
     expect(lasts(PACE)).toBeGreaterThan(60)
-    expect(lasts(PACE)).toBeLessThan(100)
+    expect(lasts(PACE)).toBeLessThan(180)
     expect(lasts(QUICK)).toBeLessThan(3)
     // (the first look after a change is one whole sweep too, so it sees what the steady frames will)
     expect(SPOT.every * 1000).toBe(PACE.first)
+    // (and each rung of the room left, so it reads the same views as the frame drawn once)
+    expect(SPOT.every * 1000).toBe(PACE.room)
   })
 
   it('the room left is the most times over the scene was drawn with the rate still smooth', () => {
@@ -192,9 +195,9 @@ describe('what it says of a device', () => {
   it('a line a preset, and Copy’s text ends with the whole result', () => {
     const r = result(all({ high: [41.4, 33], medium: [60, 57.6], low: [60, 60] }))
     expect(lines(r)).toEqual([
-      'Best: day 41 fps · night 33 fps · room ×1',
-      'Balanced: day 60 fps · night 58 fps · room ×2',
-      'Fast: day 60 fps · night 60 fps · room ×2',
+      'Best: day 41 fps · night 33 fps · room ×1 · work 6 ms',
+      'Balanced: day 60 fps · night 58 fps · room ×2 · work 6 ms',
+      'Fast: day 60 fps · night 60 fps · room ×2 · work 6 ms',
       'Loaded in 12 s · longest stall 55 ms · warmed up: 92% of its first rate',
     ])
     const text = copyText(r)

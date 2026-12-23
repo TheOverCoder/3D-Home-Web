@@ -96,6 +96,9 @@ export const canAddJob = (id: MachineId, r: Recipe) => machineLock(id) === null 
 export function addJob(id: MachineId, recipe: string, at?: number): boolean {
   const r = recipeOf(id, recipe)
   if (!r || machineLock(id) !== null || !recipeOpen(id, r.id) || !hasNeeds(r) || !insertJob(farm.machines[id], r.id, at)) return false
+  // (where everything is open, `?debug` and the tests, a machine never bought works too: one that holds jobs is the
+  // farm's, as it is once such a save loads)
+  farm.machines[id].owned = true
   for (const [k, per] of Object.entries(r.needs)) farm.inv[k as ProduceId] -= per ?? 0
   machineSound(id, MACHINES[id].sounds.load)
   bump()
