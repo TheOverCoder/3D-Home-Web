@@ -19,6 +19,8 @@ import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as lavenderRow } from './lavender/row'
 import { row as melonRow } from './melon/row'
 import { row as orangeJuiceRow } from './orange_juice/row'
+import { row as pepperRow } from './pepper/row'
+import { row as pepperRelishRow } from './pepper_relish/row'
 import { row as rosePergolaRow } from './rose-pergola/row'
 import { row as scarfRow } from './scarf/row'
 import { row as sundialRow } from './sundial/row'
@@ -26,9 +28,6 @@ import { row as tapestryRow } from './tapestry/row'
 import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
-import { row as pepperRow } from './pepper/row'
-import { row as pepperRelishRow } from './pepper_relish/row'
-import { row as torchRow } from './torch/row'
 import { row as windChimeRow } from './wind-chime/row'
 
 /** The goods with a recipe. */
@@ -40,9 +39,9 @@ export const GOOD_ROWS = {
   fruit_salad: fruitSaladRow,
   harvest_cake: harvestCakeRow,
   orange_juice: orangeJuiceRow,
+  pepper_relish: pepperRelishRow,
   scarf: scarfRow,
   tapestry: tapestryRow,
-  pepper_relish: pepperRelishRow,
 }
 
 /** The crops. */
