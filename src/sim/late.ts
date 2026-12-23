@@ -159,6 +159,8 @@ export function lateReport(runs: readonly SimRun[], span: LateSpan = LATE, row?:
     )
     for (const o of opens.slice(1)) out.push(`${' '.repeat(59)}${o}`)
   }
+  // (what one roll of the dice differs from another by: a row that moves the mean by less has not shown anything)
+  out.push(`all of it, seed by seed: ${runs.map((r) => `${r1(between([r], span.from, reached, (m) => m.earned) / between([r], span.from, reached, (m) => m.minute))}`).join(', ')} coins a minute`)
   const short = runs.filter((r) => !r.marks[span.to])
   if (short.length) out.push(`(level ${span.to} not reached in ${LATE.most} minutes on seeds ${short.map((r) => r.seed).join(', ')})`)
 

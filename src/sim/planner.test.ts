@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MACHINES, MACHINE_IDS } from '../farm/data'
+import { MACHINES, MACHINE_IDS, type ProduceId } from '../farm/data'
 import { WILDS } from '../farm/wilds'
 import { farm, houseNow, machineOwned, quietWilds, resetFarm, setRandom, unlockAll } from '../farm/state'
 import { xpAt } from '../farm/xp'
 import { GATE_SPOTS } from '../data/gates'
-import { WISHES, makePlan, nextMove, planFrom, savingFor, toSow, worthIt } from './planner'
+import { WISHES, makePlan, nextMove, planFrom, queueOf, savingFor, toSow, worthIt } from './planner'
 import { WALK, seeded, simulate } from './play'
 import { forSale, planWilds, type Purchase } from './policy'
 import { OUT, TRIPS, villageTrip } from './trips'
@@ -69,6 +69,56 @@ describe('saving for the next big thing', () => {
       move = nextMove({ x: 0, z: 0 }, WALK)!
     }
     expect(move.what).toBe(`buy ${goal.what} (${goal.price})`)
+  })
+})
+
+describe('machines that want the same goods', () => {
+  // a late farm with all its machines and everything made before, but for what a test says
+  const late = (news: ProduceId[] = []) => {
+    farm.xp.points = xpAt(50)
+    ownAll()
+    farm.storage = { silo: 24, barn: 24 }
+    for (const id of ['apple-tree', 'blueberry-bush', 'beehive'] as const) farm.producers[id].animals = 1
+    farm.made = MACHINE_IDS.flatMap((id) => MACHINES[id].recipes.map((r) => r.makes)).filter((g) => !news.includes(g))
+  }
+  const seconds = (rs: readonly { seconds: number }[]) => rs.reduce((s, r) => s + r.seconds, 0)
+
+  it('one of two takes what is enough for one: neither keeps it back from the other for good', () => {
+    late(['apple_juice', 'apple_butter'])
+    Object.assign(farm.inv, { apple: 8, honey: 1, juice: 1, sugar: 5 })
+    const p = makePlan()
+    // (both want the apples, and first of all)
+    expect([p.jobs.get('juicer')![0].makes, p.jobs.get('kettle')![0].makes]).toEqual(['apple_juice', 'apple_butter'])
+    const takes = () => (['juicer', 'kettle'] as const).filter((id) => queueOf(p, id).some((r) => r.needs.apple))
+    expect(takes()).toHaveLength(1)
+    // the kettle has other work: its hour of apple butter waits for the night, and the apples do not wait for it
+    farm.machines.kettle.jobs = ['strawberry_jam']
+    expect(takes()).toEqual(['juicer'])
+  })
+
+  it('what a machine’s dearest job lacks is wanted, and that job goes in as soon as it is all there', () => {
+    late()
+    const p = makePlan()
+    // (cloth takes seconds and is the loom's best a minute: the tapestry is seen to beside it)
+    expect(p.jobs.get('loom')![0].makes).toBe('cloth')
+    expect(p.want.cloth).toBeGreaterThanOrEqual(6)
+    Object.assign(farm.inv, { wool: 60, cloth: 6, blueberry: 40 })
+    const line = queueOf(makePlan(), 'loom').map((r) => r.makes)
+    expect(line[0]).toBe('tapestry')
+    expect(line.slice(1)).toContain('cloth')
+  })
+
+  it('a machine with many places is not filled for hours with one good, whatever is in store', () => {
+    late()
+    farm.machines.dairy.capacity = farm.machines.kettle.capacity = 12
+    Object.assign(farm.inv, { milk: 200, strawberry: 80, cherry: 80, sugar: 60 })
+    for (const id of ['dairy', 'kettle'] as const) {
+      const line = queueOf(makePlan(), id)
+      expect(line.length, id).toBeGreaterThan(0)
+      expect(line.length, id).toBeLessThan(12)
+      // (a quarter of an hour of quick ones, and of slow ones, and the last of each past it)
+      expect(seconds(line), id).toBeLessThanOrEqual(2 * 900 + 300 + 1800)
+    }
   })
 })
 
