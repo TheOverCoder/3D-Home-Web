@@ -837,7 +837,8 @@ function blueTit(): Shape {
 }
 
 function birdbath(): Structure<'stone' | 'water'> {
-  const bowl = lathe(
+  // (turned with `spin`: its profile turns back down into the bowl, where `lathe` flips the rings and covers the water)
+  const bowl = spin(
     [
       [0.2, 0],
       [0.2, 0.05],
@@ -853,21 +854,21 @@ function birdbath(): Structure<'stone' | 'water'> {
       [0.31, 0.805],
       [0, 0.78],
     ],
-    { seg: 16, steps: 1 },
+    16,
   )
     .paint((x, y, z) => mix(rgb(0xbab3a6), rgb(0x8f877b), 0.5 * smoothstep(0.35, 0.8, fbm3(x * 5, y * 5, z * 5, 91))), 1)
     // weathered darker and mossy low down
     .blend(rgb(0x5f6e43), (_x, y) => 0.5 * smoothstep(0.2, 0.0, y))
     .shade((_x, y) => 0.85 + 0.15 * smoothstep(0.1, 0.6, y))
   const bird = blueTit().place([0, 0, 0], [0, -1.2, 0]).place([0.33, 0.836, 0.06])
-  const water = lathe(
+  const water = spin(
     [
       [0, 0.79],
       [0.318, 0.79],
       [0.318, 0.806],
       [0, 0.806],
     ],
-    { seg: 16, steps: 1 },
+    16,
   ).paint((x, _y, z) => mix(rgb(0x5d8fa6), WATER, smoothstep(0.0, 0.3, Math.hypot(x, z))), 0)
   return {
     stone: { shape: merge(bowl, bird), material: { roughness: 0.9, detail: { scale: 14, bump: 0.15, shade: 0.07 } } },
