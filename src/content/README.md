@@ -187,7 +187,8 @@ export const grow: Grower = (p, x, y, z, g, seed) => {
 `set` is where the shop shows it: `lights`, `paths`, `yard`, `plants`, `straw`, `harvest`, `ribbons` or `year` (with a
 `season`: sold only in it). `feet` is its ground, `body` what you bump into (leave it out for what is walked over or
 under), both half sizes in metres. A tree says `tree: true`; a path tile, a fence or a flat piece says so in its `feet`
-(`src/farm/layout.ts`, `DecorFoot`). Prices are 20 to 400.
+(`src/farm/layout.ts`, `DecorFoot`). Prices are 20 to 400. One that is given and never sold (a villager's last wish) says
+`given: true` and `level: 1`.
 
 `src/content/garden-bell/row.ts`
 
@@ -304,7 +305,7 @@ export function make(): Structure<'stone' | 'glass'> {
 
 ## What a folder cannot do
 
-A new machine, an animal, a fruit tree, a piece that bears a good or is given and never sold, a new season or set: these
+A new machine, an animal, a fruit tree, a piece that bears a good, a new season or set: these
 are still rows of the tables (`.claude/rules/farm.md`, `.claude/rules/decor.md`). A recipe that players already have
 does not just change its needs: `src/farm/recipes.kept.test.ts` says how (before its first merge, delete its
 `kept.json` and run step 3 again).

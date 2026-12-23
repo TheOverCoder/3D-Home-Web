@@ -52,7 +52,7 @@ function levelHasRoom(id: UnlockId, level: number) {
   expect(Number.isInteger(level) && level >= 2, `level: ${level} is not a whole level from 2 up`).toBe(true)
   expect(UNLOCKS[id], `${id} is not in the table of unlocks at its level`).toBe(level)
   const cards = opensAt(level)
-  const free = Array.from({ length: 44 }, (_, k) => k + 2).filter((l) => opensAt(l).length < CARDS)
+  const free = Array.from({ length: 49 }, (_, k) => k + 2).filter((l) => opensAt(l).length < CARDS)
   // (the two levels driving opens at deal seven, driving's own card the seventh)
   const most = CARDS + (cards.some((c) => c.startsWith('drive:')) ? 1 : 0)
   expect(cards.length, `level: ${level} would deal ${cards.length} cards (${cards.join(', ')}), ${most} at most: choose one with room (${free.join(', ')})`).toBeLessThanOrEqual(most)
@@ -136,7 +136,7 @@ describe('the folders and their lists', () => {
     for (const i of imports('model.ts')) {
       if (i.type) continue
       expect(i.from, `model.ts imports ${i.from}: only ../../lib/sculpt, ../../models/kit/…, ../../models/structures or another folder's model`).toMatch(
-        /^(\.\.\/\.\.\/(lib\/sculpt|models\/structures|models\/kit\/\w+)|\.\.\/[\w-]+\/model|three)$/,
+        /^(\.\.\/\.\.\/(lib\/sculpt|models\/village\/[a-z]+|models\/structures|models\/kit\/\w+)|\.\.\/[\w-]+\/model|three)$/,
       )
     }
     expect(
@@ -240,7 +240,9 @@ describe.each(CONTENT_CROPS)('the crop $id', (c) => {
 
 describe.each(CONTENT_DECOR)('the decoration $id', (d) => {
   it('opens at a level with room, at a whole price', () => {
-    levelHasRoom(`decor:${d.id}`, d.level)
+    // (one that is given opens nothing: it is there from the start, as the season banner is)
+    if (d.given) expect(d.level, 'row.ts: a given piece has level: 1').toBe(1)
+    else levelHasRoom(`decor:${d.id}`, d.level)
     expect(Number.isInteger(d.price) && d.price >= 20, 'row.ts: price is a whole number, 20 or more').toBe(true)
   })
 

@@ -84,6 +84,8 @@ export interface DecorationRow extends Row {
   paint?: string
   /** sold only in this season */
   season?: SeasonId
+  /** never sold: it is given (a villager's last wish, src/farm/village); its level is then 1, and it deals no card */
+  given?: true
   /** its ground: half its size across (x) and along (z), and how it lies (src/farm/layout.ts) */
   feet: DecorFoot
   /** what is solid of it (none: you walk through it, or over it) */

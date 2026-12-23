@@ -186,7 +186,16 @@ const DECOR_HERE: Record<Exclude<DecorKind, ContentDecorId>, ShopDef> = {
 export const DECOR = Object.fromEntries(
   placed(Object.values<ShopDef>(DECOR_HERE), CONTENT_DECOR, (id): ShopDef => {
     const d = CONTENT_DECOR.find((x) => x.id === id)!
-    return { id: d.id, tab: 'decor', set: d.set, name: d.name, price: d.price, ...(d.season && { season: d.season }), ...(d.paint && { paint: d.paint, tints: PAINT_IDS }) }
+    return {
+      id: d.id,
+      tab: 'decor',
+      set: d.set,
+      name: d.name,
+      price: d.price,
+      ...(d.season && { season: d.season }),
+      ...(d.given && { given: d.given }),
+      ...(d.paint && { paint: d.paint, tints: PAINT_IDS }),
+    }
   }).map((d) => [d.id, d]),
 ) as Record<DecorKind, ShopDef>
 

@@ -49,8 +49,7 @@ export const villager: VillagerRow = {
         { good: 'ice_cream', want: 3 },
         { good: 'juice', want: 4 },
       ],
-      // becomes { decor: 'garden-swing' }
-      thing: { item: 'plank', n: 8 },
+      thing: { decor: 'garden-swing' },
     },
   ],
 }

@@ -23,7 +23,7 @@ paths:
   sections whose ends meet, path tiles that join edge to edge). Places, beds and pieces share one set of rules
   (`canPlaceThing`). A new kind (a light too) is a folder in `src/content`, its row and its model, by the
   steps of its `README.md`; the tables here (`DECOR`, `DECOR_FEET`, `SOLID`, `LAMP_LIGHT`) take it in by themselves.
-  A piece that is given, bears a good or is a fruit plant is still a row of each table, its model in `src/models/decor.ts`.
+  A piece given and never sold is a folder too (`given`); one that bears a good or is a fruit plant is still a row of each table, its model in `src/models/decor.ts`.
 - Each kind is one crowd and casts into the sun's map (all but the flat ones), from its copies for the sun; a piece
   the sun's map does not reach (`inSunShadow`) has a soft shadow on the ground instead. The lamps' glass glows from the evening (`setSculptGlow`).
 - What gives light gives real light from the evening (`src/farm/lampLight.ts`, `Lights` in `decorScene.tsx`): the

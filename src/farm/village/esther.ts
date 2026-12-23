@@ -50,8 +50,7 @@ export const villager: VillagerRow = {
         { good: 'cheese', want: 4 },
         { good: 'yogurt', want: 4 },
       ],
-      // becomes { decor: 'feast-table' } (src/models/village/esther.ts)
-      thing: { item: 'plank', n: 8 },
+      thing: { decor: 'feast-table' },
     },
   ],
 }

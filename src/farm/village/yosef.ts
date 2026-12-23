@@ -51,8 +51,7 @@ export const villager: VillagerRow = {
         { good: 'cheesecake', want: 3 },
         { good: 'juice', want: 5 },
       ],
-      // becomes { decor: 'clay-rooster' }
-      thing: { item: 'plank', n: 8 },
+      thing: { decor: 'clay-rooster' },
     },
   ],
 }
