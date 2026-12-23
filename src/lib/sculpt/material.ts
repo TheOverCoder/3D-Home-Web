@@ -322,7 +322,9 @@ vColor2 *= mix( vec3( 1.0 ), instanceColor2, tint2 );
 const COLOR_FRAGMENT = `
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 	float sculptEdge = fwidth( vPattern ) * 0.75 + 1e-4;
-	diffuseColor *= vec4( mix( vColor.rgb, vColor2, smoothstep( 0.5 - sculptEdge, 0.5 + sculptEdge, vPattern ) ), vColor.a );
+	// (never below zero: at the edge of a thin triangle the smoothed picture reads its colour a little outside it, where
+	// a dark one goes negative — the oven's mouth from afar stood pure black in the haze)
+	diffuseColor *= vec4( max( mix( vColor.rgb, vColor2, smoothstep( 0.5 - sculptEdge, 0.5 + sculptEdge, vPattern ) ), vec3( 0.0 ) ), vColor.a );
 #endif
 #if defined( SCULPT_DETAIL ) || defined( SCULPT_SURFACE )
 	float sculptBump = 0.0; // the relief, in metres, for the normal below

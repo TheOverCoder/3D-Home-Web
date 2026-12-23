@@ -579,7 +579,10 @@ export function mouthGlowShape(): Shape {
 export function mouthGlowMaterial(intensity = 0): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ color: 0x1a0805, emissive: 0xffffff, emissiveIntensity: intensity, roughness: 1, vertexColors: true, side: DoubleSide })
   m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif')
+    // (never below zero, as the kit's own colours: COLOR_FRAGMENT, src/lib/sculpt/material.ts)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = max( diffuseColor.rgb, vec3( 0.0 ) );')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= max( vColor.rgb, vec3( 0.0 ) );\n#endif')
   }
   m.customProgramCacheKey = () => 'oven-glow'
   return m
