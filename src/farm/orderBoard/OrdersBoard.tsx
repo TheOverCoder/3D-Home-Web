@@ -1,7 +1,7 @@
 import { AnimatePresence, m, useIsPresent, type Variants } from 'motion/react'
 import { useLessMotion } from '../../ui/still'
 import { Tabs } from 'radix-ui'
-import { useContext, useEffect, useRef, useState, type Ref } from 'react'
+import { useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { flyCoins } from '../../fx/coins'
 import { coinsToFly } from '../../fx/fx'
 import { art } from '../../ui/art'
@@ -9,8 +9,7 @@ import { coinSum } from '../../ui/coinSum'
 import { paying } from '../../fx/paid'
 import { celebrate } from '../../fx/reward'
 import { ArrowRight, CarProfile, Check, NavigationArrow, X } from '../../ui/glyphs'
-import { GoodPic, GoodWaysContext, OpenButton } from '../../ui/GoodPic'
-import { ItemPic } from '../../ui/ItemPic'
+import { GoodPic, GoodWaysContext, OpenButton, type GoodWays } from '../../ui/GoodPic'
 import { EASE, MotionRoot, PRESS, SINK, SPRING } from '../../ui/motion'
 import { PanelSheet } from '../../ui/PanelSheet'
 import { useSheetMode } from '../../ui/sheetMode'
@@ -21,7 +20,7 @@ import { iconUrl } from '../icons'
 import { cratesFor, isComplete, type Order } from '../orders'
 import { tipWords } from '../special'
 import { SPECIAL_KEY, canPut, clock, goingIn, nameOf, requestKey, requestOf, type OfficeRow, type OrdersActions, type OrdersView } from './view'
-import { LockTag } from '../../ui/LockTag'
+import { LockTag, useNope } from '../../ui/LockTag'
 import { personById } from '../../data/people'
 import { Portrait } from '../../ui/Portrait'
 import './OrdersBoard.css'
@@ -39,7 +38,9 @@ import './OrdersBoardPeople.css'
 // swinging onto its nail. A touch on a good says its name, how many are in, what the store holds and where it comes
 // from; with too few in store, its way there (src/ui/GoodPic.tsx: "Show me" walks you there on the farm, a remote opens
 // the machine or the tool from afar), and each such good wears the walker. With nothing in store to put in, the foot's
-// press is that way itself: Show me, with the first good short (or the remote's Open). A place whose order was declined counts down on a ring. The office's two upgrades are a tab of their own, each
+// press is that way itself: Show me, to the first thing that can be done for the order (its picture: the wheat, where the
+// cake is short of flour; src/farm/followOrder.ts) — or the remote's Open; either way the order is followed from then on, a
+// chip at the top (src/farm/FollowChip.tsx). A place whose order was declined counts down on a ring. The office's two upgrades are a tab of their own, each
 // bought through a card that asks first.
 //
 // Its moments: Put in — the goods fly from the press into their lines on an arc, one after another, the pegs fill
@@ -275,6 +276,8 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onPut={put}
                     onSend={send}
                     onDecline={() => {}}
+                    way={act.way}
+                    follow={act.follow}
                   />
                 ))}
                 {/* the special order, which you deliver yourself, first on the board */}
@@ -293,6 +296,8 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                     onPut={put}
                     onSend={(k) => act.send(k)}
                     onDecline={(k) => act.decline(k)}
+                    way={act.way}
+                    follow={act.follow}
                     special={{ tip: special.tip, tips: special.tips, out: special.drive === 'tractor' }}
                   />
                 )}
@@ -312,6 +317,8 @@ function Board({ v, act, asking, onAsk, onClose }: OrdersBoardProps) {
                       onPut={put}
                       onSend={send}
                       onDecline={(k) => act.decline(k)}
+                      way={act.way}
+                      follow={act.follow}
                     />
                   ) : (
                     <Waiting key={`wait-${k}`} left={slot.wait} full={v.wait} delay={opening ? 0.14 + k * 0.07 : 0} />
@@ -397,6 +404,8 @@ function Plank({
   onPut,
   onSend,
   onDecline,
+  way: wayOf,
+  follow,
   special,
 }: {
   ref?: Ref<HTMLElement>
@@ -417,6 +426,9 @@ function Plank({
   onPut: (k: number, el: HTMLElement) => void
   onSend: (k: number, el: HTMLElement) => void
   onDecline: (k: number) => void
+  /** the way on with nothing in store to put in, and following the order (OrdersActions) */
+  way: OrdersActions['way']
+  follow: OrdersActions['follow']
 }) {
   const still = useLessMotion()
   // on its way out (sent, declined) it is no longer one of the board's orders
@@ -425,10 +437,27 @@ function Plank({
   const done = isComplete(o)
   const fills = can > 0 && o.lines.every((l) => l.have + (soon.get(l.good) ?? 0) >= l.want)
   const crates = cratesFor(o)
-  // nothing to put in: the first good the store is short of, and its way there (a walk, or a remote's Open)
+  // nothing to put in: the way on (a walk to the first thing that can be done for it, or a remote's Open)
+  const way = !done && !can ? (wayOf?.(o) ?? null) : null
+  // a good's own Show me, in its bubble, is where that good is made; the order is followed from there too
   const ways = useContext(GoodWaysContext)
-  const short = !done && !can ? o.lines.find((l) => l.want - l.have > (inv[l.good] ?? 0))?.good : undefined
-  const way = short ? ways.go(short) : null
+  const following = useMemo<GoodWays>(
+    () => ({
+      ...ways,
+      go: (good) => {
+        const go = ways.go(good)
+        if (go.kind !== 'walk') return go
+        return {
+          ...go,
+          run: () => {
+            follow?.(o)
+            go.run()
+          },
+        }
+      },
+    }),
+    [ways, follow, o],
+  )
   // a chapter's request: pinned, never declined (src/farm/people)
   const pinned = !!o.chapter
   return (
@@ -507,11 +536,13 @@ function Plank({
           </m.button>
         )}
       </div>
-      <ul className="ob-lines">
-        {o.lines.map((l) => (
-          <Line key={l.good} id={`${o.id}:${l.good}`} good={l.good} want={l.want} have={l.have} soon={soon.get(l.good) ?? 0} store={inv[l.good] ?? 0} pop={pop} setPop={setPop} still={!!still} />
-        ))}
-      </ul>
+      <GoodWaysContext.Provider value={following}>
+        <ul className="ob-lines">
+          {o.lines.map((l) => (
+            <Line key={l.good} id={`${o.id}:${l.good}`} good={l.good} want={l.want} have={l.have} soon={soon.get(l.good) ?? 0} store={inv[l.good] ?? 0} pop={pop} setPop={setPop} still={!!still} />
+          ))}
+        </ul>
+      </GoodWaysContext.Provider>
       <div className="ob-foot">
         <AnimatePresence mode="popLayout" initial={false}>
           {done && special ? (
@@ -547,16 +578,20 @@ function Plank({
             >
               Send <Coins n={o.coins} />
             </m.button>
-          ) : short && way?.kind === 'walk' ? (
-            // nothing in store to put in: Show me walks you to where the first good short is made
-            <m.button key="show" className="btn soft ob-put ob-show-me" {...PRESS} onClick={way.run} exit={{ opacity: 0, scale: 0.9 }} aria-label={`Show me where ${nameOf(short, 2)} are made`}>
-              <ItemPic id={short} />
+          ) : way?.kind === 'walk' ? (
+            // nothing in store to put in: Show me walks you to the first thing that can be done for it, in its picture
+            <m.button key="show" className="btn soft ob-put ob-show-me" {...PRESS} onClick={way.run} exit={{ opacity: 0, scale: 0.9 }} aria-label={`Show me: ${way.say}`}>
+              <span className="item-pic">
+                <img className="art" src={way.pic} alt="" draggable={false} />
+              </span>
               <NavigationArrow weight="fill" /> Show me
             </m.button>
-          ) : short && way?.kind === 'open' ? (
+          ) : way?.kind === 'open' ? (
             <m.span key="open" className="ob-put ob-show-me" style={{ display: 'flex' }} exit={{ opacity: 0, scale: 0.9 }}>
               <OpenButton words={way.words} pic={way.pic} run={way.run} />
             </m.span>
+          ) : way ? (
+            <NotNow key="none" className="btn soft ob-put" words="None in store yet" why={way.why} />
           ) : (
             <m.button
               key="put"
@@ -698,12 +733,44 @@ function OfficeUpgrade({ r, coins, onAsk }: { r: OfficeRow; coins: number; onAsk
         <span className="ob-up-done" aria-label={`${r.name}: done`}>
           <Check weight="bold" />
         </span>
+      ) : coins < r.price ? (
+        <NotNow className="btn small ob-up-buy" words={<Coins n={r.price} />} name={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`} why={`Needs ${coinSum(r.price - coins)} more`} />
       ) : (
-        <m.button className="btn small ob-up-buy" disabled={coins < r.price} {...PRESS} onClick={onAsk} aria-label={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`}>
+        <m.button className="btn small ob-up-buy" {...PRESS} onClick={onAsk} aria-label={`${r.name}, level ${r.level + 1}, for ${coinSum(r.price)} coins`}>
           <Coins n={r.price} />
         </m.button>
       )}
     </div>
+  )
+}
+
+/** How long a press that cannot be done says why (ms). */
+const WHY_MS = 2400
+
+/** A press that cannot be done now, grey: a tap shakes it and says why in its place for a moment; it never does anything
+ *  else. */
+function NotNow({ ref, className, words, name, why }: { ref?: Ref<HTMLButtonElement>; className: string; words: ReactNode; name?: string; why: string }) {
+  const [scope, nope] = useNope<HTMLButtonElement>()
+  const [told, setTold] = useState(0)
+  useImperativeHandle(ref, () => scope.current)
+  useEffect(() => {
+    if (!told) return
+    const t = window.setTimeout(() => setTold(0), WHY_MS)
+    return () => window.clearTimeout(t)
+  }, [told])
+  return (
+    <button
+      ref={scope}
+      className={`${className} ob-not-now`}
+      aria-disabled="true"
+      aria-label={`${name ?? (typeof words === 'string' ? words : '')}: ${why}`}
+      onClick={() => {
+        nope()
+        setTold((n) => n + 1)
+      }}
+    >
+      {told ? why : words}
+    </button>
   )
 }
 

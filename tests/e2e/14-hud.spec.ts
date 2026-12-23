@@ -159,6 +159,37 @@ test.describe('the top of the screen', () => {
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
+  test('with nothing ready to take, the compass quietly marks what could be started; something ready takes their place', async ({ game }) => {
+    await game.ready('farm')
+    const { page } = game
+    // every animal and tree emptied, one bed dry and the others growing, wheat in store for the mill
+    await page.evaluate(() => {
+      const f = (window as any).__home.farm
+      f.reset()
+      for (const p of Object.values(f.state.producers) as any[]) p.stock.fill(0)
+      f.state.beds.forEach((b: any, i: number) => b.built && Object.assign(b, { crop: 'tomato', growth: 1, water: i === 1 ? 0 : 1000 }))
+      for (const g of Object.keys(f.state.inv)) f.state.inv[g] = 0
+      f.state.inv.wheat = 4
+    })
+    await game.teleport(-1.2, 1.4, 14, Math.PI, 0)
+    const marks = () =>
+      page.evaluate(() =>
+        (window as any).__home.useHome
+          .getState()
+          .compass.map((m: any) => `${m.item}${m.idle ? '' : '!'}`)
+          .sort(),
+      )
+    await expect.poll(marks, { timeout: 30_000 }).toEqual(['dry-beds', 'work-mill'])
+    const dry = page.locator('.compass-mark.idle[aria-label^="Dry beds"]')
+    await expect(dry).toHaveCount(1)
+    await expect(dry.locator('.qty')).toHaveCount(0)
+    // eggs in the nest: something to take, so only that
+    await page.evaluate(() => (window as any).__home.farm.state.producers.hens.stock.fill(6))
+    await expect.poll(marks, { timeout: 30_000 }).toEqual(['egg!'])
+    await expect(page.locator('.compass-mark.idle:visible')).toHaveCount(0)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test('at the house: in its garden the chips and the day’s clock, the compass with nothing of the farm on it, and no edit mode; inside, decorating', async ({ game }) => {
     // a ripe bed on the farm: on the farm it would be on the compass
     await game.ready('farm')

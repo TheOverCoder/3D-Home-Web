@@ -37,10 +37,12 @@ export function placesOf(good: ProduceId, beds: readonly BedState[], ids: readon
   return []
 }
 
-/** Of the places a good comes from, the one to go to: the nearest of those with it ready to take, else the nearest. */
-export function nearestPlace(places: readonly { id: string; ready: boolean; d: number }[]): string | null {
+/** Of the places a good comes from, the one to go to: the nearest of those with it ready to take, else of those with
+ *  something of it (`some`: a cow with one bottle in her, before an empty one), else the nearest. */
+export function nearestPlace(places: readonly { id: string; ready: boolean; some?: boolean; d: number }[]): string | null {
   const ready = places.filter((p) => p.ready)
-  const pool = ready.length ? ready : places
+  const some = places.filter((p) => p.some)
+  const pool = ready.length ? ready : some.length ? some : places
   let best: { id: string; d: number } | null = null
   for (const p of pool) if (!best || p.d < best.d) best = p
   return best?.id ?? null

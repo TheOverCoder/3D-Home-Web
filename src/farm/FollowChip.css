@@ -1,0 +1,13 @@
+/* The order you follow (./FollowChip.tsx), in its slot of the top column: a paper pill — the good it is short of and how
+   many there are, the next thing to do on a darker paper, and its ✕. The clear view leaves it out. */
+.follow-chip { display: flex; align-items: center; max-width: 100%; border: 0.125rem solid #fff; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); box-shadow: 0 0.1875rem 0 var(--edge-soft), 0 0.5rem 1.25rem rgba(40, 24, 10, 0.28); pointer-events: auto; }
+:root[data-hud='clean'] .follow-chip { display: none; }
+.follow-go { display: flex; align-items: center; gap: 0.375rem; min-width: 0; min-height: 2.75rem; padding: 0 0 0 0.5rem; border: 0; border-radius: var(--r-pill); background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+.follow-go .art { width: 1.875rem; height: 1.875rem; }
+.follow-count { font: 800 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.follow-next { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.75rem; border-radius: var(--r-pill); background: var(--paper-2); font: 600 1.0625rem/1 var(--font-display); white-space: nowrap; }
+.follow-next .art { width: 1.625rem; height: 1.625rem; margin-inline-start: -0.375rem; }
+/* walking there: its rim in sun, still (one thing loops at a time up here: the arrow in the world does) */
+.follow-chip.going { border-color: var(--sun); box-shadow: 0 0.1875rem 0 var(--sun-lip), 0 0 0 0.1875rem color-mix(in srgb, var(--sun) 30%, transparent), 0 0.5rem 1.25rem rgba(40, 24, 10, 0.28); }
+.follow-x { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); -webkit-tap-highlight-color: transparent; }
+.follow-x svg { width: 1rem; height: 1rem; }

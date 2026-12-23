@@ -17,14 +17,28 @@ const skins = import.meta.glob('../assets/skins/*.webp', { eager: true, query: '
 export type PictureId = ProduceId | 'silo' | 'barn'
 
 /** What the compass marks that is no good: the interface's own pictures (the mailbox; the wilds' way home, a house whose
- *  people ask, a camel gone astray, the old map's cross, the next of the caravan's lamps, the old gates: src/wilds, ./Gates.tsx). */
-const MARKS = { mailbox: 'mailbox', 'way-home': 'house-with-garden', call: 'waving-hand', stray: 'triangular-flag', cross: 'key', 'trail-lamp': 'fire', gates: 'glowing-star' } as const
-export type MarkId = keyof typeof MARKS
+ *  people ask, a camel gone astray, the old map's cross, the next of the caravan's lamps, the old gates: src/wilds, ./Gates.tsx; what
+ *  could be started: beds to water, beds to sow, an order to send). */
+const MARKS = {
+  mailbox: 'mailbox',
+  'way-home': 'house-with-garden',
+  call: 'waving-hand',
+  stray: 'triangular-flag',
+  cross: 'key',
+  'trail-lamp': 'fire',
+  gates: 'glowing-star',
+  'dry-beds': 'droplet',
+  'empty-beds': 'seedling',
+  'to-send': 'clipboard',
+} as const
+/** (`work-…`: a machine that could start a job, by its own picture) */
+export type MarkId = keyof typeof MARKS | `work-${MachineId}`
 
 /** The picture of a good, a farm building (or of coins), as an image URL. (One whose picture is not drawn yet shows the
  *  basket rather than a broken image.) */
 export function iconUrl(id: PictureId | 'coin' | MarkId): string {
-  if (id in MARKS) return art(MARKS[id as MarkId])
+  if (id in MARKS) return art(MARKS[id as keyof typeof MARKS])
+  if (id.startsWith('work-')) return machineArtUrl(id.slice(5) as MachineId)
   return id === 'coin' ? art('coin') : (files[`../assets/items/${id}.webp`] ?? art('basket'))
 }
 

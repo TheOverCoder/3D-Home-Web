@@ -209,7 +209,7 @@
     {
       "name": "the silo, the barn and orders",
       "specs": ["17-stores-orders"],
-      "paths": ["src/farm/{storage,orders,orderPlace,tractorRoute}.ts", "src/farm/{StorePanel,OrdersPanel,OrderYard}.tsx", "src/farm/orderBoard/**"]
+      "paths": ["src/farm/{storage,orders,orderPlace,tractorRoute,followOrder,following}.ts", "src/farm/{StorePanel,OrdersPanel,OrderYard}.tsx", "src/farm/FollowChip.{tsx,css}", "src/farm/orderBoard/**"]
     },
     { "name": "where a good is made", "specs": ["38-animal-tools", "17-stores-orders"], "paths": ["src/farm/goods/**"] },
     {

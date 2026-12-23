@@ -14,7 +14,7 @@ import { useHome } from '../store'
 import { GARDEN } from '../data/layout'
 import { OFFICE, OFFICE_SCREEN, OFFICE_STAND, TRACTOR } from './data'
 import { isComplete } from './orders'
-import { farm, gateX, specialOpen, useFarm } from './state'
+import { farm, gateX, specialNow, specialOpen, useFarm } from './state'
 import { CRATE_SECONDS, tractorPose } from './tractorRoute'
 import { crowdGuests } from './Visitors'
 
@@ -87,6 +87,9 @@ function drawScreen(c: HTMLCanvasElement) {
   })
 }
 
+/** An order with everything in it: on the board, a chapter's request, or the special one with the tractor free for it. */
+const packed = () => farm.orders.some((s) => 'order' in s && isComplete(s.order)) || farm.requests.some(isComplete) || specialNow().drive === 'go'
+
 /** The office, its desk and computer, and the computer on the action button. */
 function Office() {
   const office = useMemo(() => structureParts(officeModel(), 'office'), [])
@@ -123,6 +126,8 @@ function Office() {
       return ready ? `Orders · ${ready} ready to send` : 'Orders'
     },
     icon: { verb: 'watch', art: 'clipboard' },
+    // nothing ready anywhere: an order all packed waits to be sent (never one that only could be filled)
+    idle: () => (packed() ? { kind: 'send', item: 'to-send', name: 'An order to send' } : null),
     run: () => openPanel({ kind: 'orders' }),
   })
   const deskX = -OFFICE.half.x + 0.08 + 0.33

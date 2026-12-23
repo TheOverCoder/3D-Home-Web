@@ -87,6 +87,13 @@ describe('where a good of an order is made', () => {
         { id: 'farm-cow-1', ready: false, d: 3 },
       ]),
     ).toBe('farm-cow-1')
+    // none full, one with something in it: that one before a nearer empty one
+    expect(
+      nearestPlace([
+        { id: 'farm-cow-0', ready: false, some: true, d: 7 },
+        { id: 'farm-cow-1', ready: false, some: false, d: 3 },
+      ]),
+    ).toBe('farm-cow-0')
     expect(nearestPlace([])).toBeNull()
   })
 })

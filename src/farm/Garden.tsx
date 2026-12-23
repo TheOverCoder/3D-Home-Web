@@ -444,6 +444,12 @@ function Bed({ index }: { index: number }) {
     },
     // ripe, and the silo has room for it (a harvest cannot half stay in its bed: one that does not fit waits)
     ready: () => (harvestFits(index) ? { item: farm.beds[index].crop!, count: bedYield(index) } : null),
+    // nothing ready anywhere: a dry bed, or an empty one there are coins to sow
+    idle: () => {
+      const stage = bedStage(index)
+      if (stage === 'thirsty') return { kind: 'water', item: 'dry-beds', name: 'Dry beds' }
+      return stage === 'empty' && !noSeeds(index) ? { kind: 'sow', item: 'empty-beds', name: 'Beds to sow' } : null
+    },
     label: () => {
       const b = farm.beds[index]
       const stage = bedStage(index)

@@ -25,12 +25,13 @@ import {
   tagOf,
   triggerInteraction,
   useInteractable,
+  type Idle,
   type InteractableDef,
   type ViewRay,
 } from './interaction'
 import { look, stepTurn, stopTurn, turning } from './look'
 import { playerState, type Point3 } from './playerState'
-import { useWalk, walkTo } from './route/walking'
+import { stopWalk, useWalk, walkTo } from './route/walking'
 import { useStick } from './stick'
 
 // The action button's engine (src/lib/interaction.ts; CLAUDE.md, "Farm actions"), on plain things registered as the
@@ -474,6 +475,54 @@ describe('the compass (findFar)', () => {
       { id: 'stall', item: 'cloth', count: 2, d: expect.closeTo(0.8) },
       { id: 'barn', item: 'barn', count: 1, d: expect.closeTo(Math.hypot(3, 9.6)), alert: true },
     ])
+  })
+})
+
+describe('the compass with nothing ready (findFar, idle)', () => {
+  const idle = (kind: Idle['kind'], item: string, name: string) => () => ({ kind, item, name })
+  const marks = (x = 0, z = 0) => findFar(at(x, z), { idle: true })
+
+  it('what could be started: the nearest of each kind, with its words and no count of its own, the nearest first', () => {
+    put('bed-0', 9, 0, { idle: idle('water', 'dry-beds', 'Dry beds') })
+    put('bed-1', 4, 0, { idle: idle('water', 'dry-beds', 'Dry beds') })
+    put('mill', 6, 0, { idle: idle('work', 'work-mill', 'The mill can work') })
+    put('loom', 0, 7, { idle: idle('work', 'work-loom', 'The loom can work') })
+    put('office', 0, 3, { idle: () => null })
+    expect(marks()).toEqual([
+      { id: 'bed-1', item: 'dry-beds', count: 1, d: 4, name: 'Dry beds', idle: true },
+      { id: 'mill', item: 'work-mill', count: 1, d: 6, name: 'The mill can work', idle: true },
+    ])
+    // only where it is asked for (the player's compass; never the welcome back's "Go there")
+    expect(findFar(at(0, 0))).toEqual([])
+  })
+
+  it('never beside something ready to take, in reach or out of it, nor a full building; a place that only calls does not hold them back', () => {
+    put('bed', 4, 0, { idle: idle('sow', 'empty-beds', 'Beds to sow') })
+    expect(marks().map((m) => m.id)).toEqual(['bed'])
+    let ready: { item: string; count: number; alert?: boolean; name?: string } | null = { item: 'egg', count: 6 }
+    put('nest', 0, 0.5, { radius: 1, ready: () => ready })
+    // (the nest is in reach: the button's, no mark of its own, yet something to take)
+    expect(marks()).toEqual([])
+    expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest'])
+    ready = { item: 'barn', count: 3, alert: true }
+    expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest'])
+    ready = { item: 'gates', count: 1, name: 'The caravan has a new challenge' }
+    expect(marks(-5, 0).map((m) => m.id)).toEqual(['nest', 'bed'])
+    ready = null
+    expect(marks(-5, 0).map((m) => m.id)).toEqual(['bed'])
+  })
+
+  it('not one in reach (the button offers it) nor switched off; the one walked to keeps its mark past a nearer one', () => {
+    put('near', 1, 0, { radius: 2, idle: idle('water', 'dry-beds', 'Dry beds') })
+    put('off', 5, 0, { enabled: () => false, idle: idle('water', 'dry-beds', 'Dry beds') })
+    expect(marks()).toEqual([])
+    put('mill', 9, 0, { idle: idle('work', 'work-mill', 'The mill can work') })
+    put('loom', 6, 0, { idle: idle('work', 'work-loom', 'The loom can work') })
+    expect(marks().map((m) => m.id)).toEqual(['loom'])
+    walkTo('mill')
+    expect(marks().map((m) => m.id)).toEqual(['mill'])
+    stopWalk('again')
+    expect(marks().map((m) => m.id)).toEqual(['loom'])
   })
 })
 

@@ -51,7 +51,15 @@ export interface OrdersActions {
   send: (k: number) => boolean
   decline: (k: number) => boolean
   buy: (id: OfficeUpgradeId) => boolean
+  /** the way on for an order with nothing in store to put in (none given: the design lab's, where nothing leads out) */
+  way?: (o: Order) => OrderWay
+  /** follow this order (its chip at the top of the screen: src/farm/FollowChip.tsx) */
+  follow?: (o: Order) => void
 }
+
+/** The way on for an order with nothing in store to put in: a walk to the first thing that can be done for it (its
+ *  picture, and in words what it is), a remote's panel opened from afar, or none, and why. */
+export type OrderWay = { kind: 'walk'; pic: string; say: string; run: () => void } | { kind: 'open'; words: string; pic: string; run: () => void } | { kind: 'none'; why: string }
 
 /** An office upgrade as its row shows it: its level, what it changes now → after the next step, its price. */
 export interface OfficeRow {

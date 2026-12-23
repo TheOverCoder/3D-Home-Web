@@ -4,6 +4,7 @@ import { AwayPanel, AwayWatcher } from './AwayPanel'
 import { SeasonPanel, SeasonWatcher } from './SeasonCard'
 import { DailyPanel, DailyWatcher } from './DailyPanel'
 import { StepHint } from './FirstSteps'
+import { FollowChip } from './FollowChip'
 import { LevelUp } from './XpChip'
 import { LevelPanel } from './LevelPanel'
 import { WardrobePanel } from '../home/WardrobePanel'
@@ -169,6 +170,10 @@ export function FarmUI() {
       </PanelGuard>
       <PanelGuard name="first-steps" layer>
         <StepHint />
+      </PanelGuard>
+      {/* the order you follow from the board, its next thing to do */}
+      <PanelGuard name="follow" layer>
+        <FollowChip />
       </PanelGuard>
     </GoodWaysContext.Provider>
   )

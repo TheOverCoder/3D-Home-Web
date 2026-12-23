@@ -51,6 +51,25 @@ describe("a step's tap walks to", () => {
     expect(walkTarget(step('water'))).toBe(`farm-bed-${b}`)
   })
 
+  it('a bed for a crop: one growing it; an empty one set to it, then one set to nothing, then any', () => {
+    putBeds()
+    const [a, b] = farm.beds.flatMap((bed, i) => (bed.built ? [i] : []))
+    playerState.position.x = bedSpot(a).x
+    playerState.position.z = bedSpot(a).z
+    Object.assign(farm.beds[a], { crop: 'lettuce', growth: 1, water: 20 })
+    Object.assign(farm.beds[b], { crop: 'wheat', growth: 1, water: 20 })
+    expect(walkTarget({ bed: ['growing'], crop: 'wheat' })).toBe(`farm-bed-${b}`)
+    expect(walkTarget({ bed: ['growing'], crop: 'corn' })).toBe(null)
+    // both empty, the near one always grows lettuce
+    Object.assign(farm.beds[a], { crop: null, fixed: 'lettuce' })
+    Object.assign(farm.beds[b], { crop: null, fixed: null })
+    for (let i = 0; i < farm.beds.length; i++) if (i !== a && i !== b) farm.beds[i].built = false
+    expect(walkTarget({ bed: ['empty'], crop: 'wheat' })).toBe(`farm-bed-${b}`)
+    expect(walkTarget({ bed: ['empty'], crop: 'lettuce' })).toBe(`farm-bed-${a}`)
+    farm.beds[b].fixed = 'carrot'
+    expect(walkTarget({ bed: ['empty'], crop: 'wheat' })).toBe(`farm-bed-${a}`)
+  })
+
   it('a bed not on the map is never a target (another map, or not drawn yet)', () => {
     expect(walkTarget(step('plant'))).toBe(null)
   })
