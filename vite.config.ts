@@ -61,8 +61,9 @@ const PHYSICS = /node_modules[\\/]@dimforge[\\/]/
 const THREE = /node_modules[\\/]three[\\/]/
 const R3F =
   /node_modules[\\/](@react-three|three-stdlib|troika-[^\\/]+|camera-controls|postprocessing|n8ao|maath|ecctrl|three-mesh-bvh|@monogrid|meshline|stats-gl|suspend-react|its-fine|hls\.js)[\\/]/
-// (the content's models with what they share: src/content/<id>/model.ts and their list; its rows are the rules', plain data)
-const MODELS = /src[\\/](models[\\/](cow|sheep|chicken|person|crops|plants|structures|kit[\\/])|content[\\/]([\w-]+[\\/]model|models)\.ts|lib[\\/]sculpt[\\/])/
+// (the content's models with what they share: src/content/<id>/model.ts and their list, the villagers' pieces among them;
+// its rows are the rules', plain data. `modelsStandAlone` below fails the build when one of them imports a model left out)
+const MODELS = /src[\\/](models[\\/](cow|sheep|chicken|person|crops|plants|structures|boxes\.|wildsKit|village[\\/]|kit[\\/])|content[\\/]([\w-]+[\\/]model|models)\.ts|lib[\\/]sculpt[\\/])/
 const THREE_SIDE = [PHYSICS, THREE, R3F, MODELS, /src[\\/]scene[\\/]Experience\./]
 
 /** Everything reached from `start` along `next`, breadth first, each with the one it was first reached from. */
@@ -135,6 +136,31 @@ function lightShell(): Plugin {
     },
   }
 }
+
+/**
+ * Keeps the models' chunk from importing a chunk that imports it back. Such a circle runs one of the two before the
+ * other's own values are there, and the game stops at the loading screen ("The house could not start"), in the built
+ * site only: the dev server and the unit tests have no chunks. It comes from a model the group takes in (MODELS) that
+ * imports one it does not: the build fails, naming the circle; add that module to MODELS.
+ */
+const modelsStandAlone = (): Plugin => ({
+  name: 'models-stand-alone',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    const chunk = (f: string) => {
+      const o = bundle[f]
+      return o?.type === 'chunk' ? o : undefined
+    }
+    const models = Object.values(bundle).find((o) => o.type === 'chunk' && o.name === 'models')
+    if (models?.type !== 'chunk') return
+    const from = reach(models.fileName, (f) => chunk(f)?.imports ?? [])
+    const back = [...from.keys()].find((f) => chunk(f)?.imports.includes(models.fileName))
+    if (!back) return
+    const base = (id: string) => id.split('/').pop()
+    const own = models.moduleIds.flatMap((id) => (this.getModuleInfo(id)?.importedIds ?? []).filter((to) => chunk(back)!.moduleIds.includes(to)).map((to) => `${base(id)} → ${base(to)}`))
+    this.error(`The models' chunk and ${back} import each other: the built game would not start. Add to MODELS (vite.config.ts) what these reach: ${own.join(', ') || [...from.keys()].join(' → ')}`)
+  },
+})
 
 /**
  * Keeps the page shell's weight (the entry, every chunk it imports statically, and their styles: what index.html loads
@@ -328,7 +354,7 @@ self.addEventListener('fetch', (event) => {
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react(), rapierWasmAsFile(), lightShell(), shellWeight(), offlineAndProgress()],
+  plugins: [react(), rapierWasmAsFile(), lightShell(), modelsStandAlone(), shellWeight(), offlineAndProgress()],
   assetsInclude: ['**/*.glb', '**/*.gltf', '**/*.hdr', '**/*.exr', '**/*.ktx2'],
   build: {
     target: 'es2022',
