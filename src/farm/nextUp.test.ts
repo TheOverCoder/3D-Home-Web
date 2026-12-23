@@ -6,6 +6,7 @@ import { NEXT_SOURCES, nextUp, pickNext } from './nextUp'
 import { DRIVE_OPENS } from './special'
 import { farm, freezeDay, resetFarm, setDailyClock, setRandom, skipSteps } from './state'
 import { opensAt, unlockName } from './unlocks'
+import { WILDS } from './wilds'
 import { xpAt } from './xp'
 
 // What is next for a farm (src/farm/nextUp.ts): the step a new farm is on first (as the farmer says it now), then a goal
@@ -80,6 +81,18 @@ describe('nextUp', () => {
     expect(goal.next(farm)?.words).not.toBe('Deliver 1 special order')
     farm.xp.points = xpAt(DRIVE_OPENS.special)
     expect(goal.next(farm)).toMatchObject({ words: 'Deliver 1 special order', go: { id: 'farm-office' } })
+  })
+
+  it('the late game’s goals are named from their levels, a villager helped worth a few orders and not a sale', () => {
+    skipSteps()
+    const goal = NEXT_SOURCES.find((x) => x.id === 'goal')!
+    for (const g of GOALS) if (g.id !== 'favours') farm.goals[g.id] = 12
+    farm.xp.points = xpAt(WILDS.opens - 1)
+    expect(goal.next(farm)?.words).not.toBe('Help 3 villagers')
+    farm.xp.points = xpAt(WILDS.opens)
+    const next = goal.next(farm)!
+    expect(next).toMatchObject({ words: 'Help 3 villagers', have: 0, of: 3, go: { id: 'gate-village' } })
+    expect(next.minutes).toBeGreaterThan(1)
   })
 
   it('the level driving opens at is named for it: the race, special orders; any other level for the first thing it opens', () => {

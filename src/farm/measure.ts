@@ -4,16 +4,21 @@
 // `countOf`. A new ladder or tile is a row, never a closure. Pure: it reads the farm, never changes it.
 
 import type { PieceType } from '../home/catalogue'
-import { CROPS, MACHINES, PLANT_PRODUCERS, PRODUCE, PRODUCERS, type MachineId, type ProduceId, type ProducerId, type ToolKind } from './data'
+import { CROPS, MACHINES, MACHINE_IDS, PLANT_PRODUCERS, PRODUCE, PRODUCERS, type MachineId, type ProduceId, type ProducerId, type ToolKind } from './data'
 import type { ShopKind } from './decor'
 import { garmentById } from './outfit'
 import type { SkinStyle } from './skins'
 import type { FarmData } from './state'
+import { recipeUnlock, unlockLevel } from './unlocks'
 import { wildCount, type WildCount } from './wilds'
 import { levelOf } from './xp'
 
-/** Goods counted together by name: what the beds grow, the fruit of the trees and bushes, the building materials. */
-export type GoodsGroup = 'crops' | 'fruit' | 'materials'
+/** Goods counted together by name: what the beds grow, the fruit of the trees and bushes, the building materials, what
+ *  the late game's recipes make (LATE_LEVEL). */
+export type GoodsGroup = 'crops' | 'fruit' | 'materials' | 'late'
+
+/** The late game's goods are those whose recipe opens at this level or later. */
+export const LATE_LEVEL = 40
 
 /** Something the farm can count. */
 export type Count =
@@ -52,6 +57,7 @@ export const GOODS: Record<GoodsGroup, readonly ProduceId[]> = {
   crops: CROPS.map((c) => c.id),
   fruit: PLANT_PRODUCERS.map((id) => PRODUCERS[id].good),
   materials: PRODUCE.filter((p) => p.material).map((p) => p.id),
+  late: [...new Set(MACHINE_IDS.flatMap((id) => MACHINES[id].recipes.filter((r) => unlockLevel(recipeUnlock(id, r.id)) >= LATE_LEVEL).map((r) => r.makes)))],
 }
 
 /** What a machine makes: each good once, whatever recipe makes it. */

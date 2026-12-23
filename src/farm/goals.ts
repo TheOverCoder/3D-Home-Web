@@ -1,21 +1,22 @@
 // The goals board (src/farm/GoalsPanel.tsx): a row for each thing the farm does — harvest, collect from each animal
-// and the trees, make at each machine, sell, earn, send orders, find surprises, deliver special orders, race — each a
-// ladder of counts to reach. A count reached is claimed for its reward: coins, and the building material the next level
+// and the trees, make at each machine, sell, earn, send orders, find surprises, deliver special orders, race, help the
+// villagers, make the late game's goods — each a ladder of counts to reach. A count reached is claimed for its reward: coins, and the building material the next level
 // of the silo or the barn is shortest of (so a reward is always a step on). Past its last listed count, each next count
 // is twice the one before: the ladders never end. Each row says what it counts as data (src/farm/measure.ts), so a new
 // ladder is a row. Pure: everything here reads the farm's numbers, nothing changes them (state.ts claims).
 
 import type { ArtId } from '../ui/art'
 import { PRODUCERS, STORE_IDS, type ProduceId } from './data'
-import { countOf, GOODS, type Count } from './measure'
+import { countOf, GOODS, LATE_LEVEL, type Count } from './measure'
 import { nearest, stops, type Nearest, type Road } from './road'
 import { DRIVE_OPENS } from './special'
 import { nextLevel } from './storage'
 import type { FarmData } from './state'
 import type { Target } from './walkTargets'
+import { WILDS } from './wildsNumbers'
 import { coinSum } from '../ui/coinSum'
 
-export type GoalId = 'harvest' | 'lemons' | 'eggs' | 'milk' | 'wool' | 'mill' | 'cloth' | 'cakes' | 'sell' | 'earn' | 'orders' | 'surprises' | 'fruit' | 'special' | 'races'
+export type GoalId = 'harvest' | 'lemons' | 'eggs' | 'milk' | 'wool' | 'mill' | 'cloth' | 'cakes' | 'sell' | 'earn' | 'orders' | 'surprises' | 'fruit' | 'special' | 'races' | 'favours' | 'late'
 
 export interface GoalDef {
   id: GoalId
@@ -32,7 +33,7 @@ export interface GoalDef {
   /** coins for each one counted (rounded; at least 1) */
   coinsPer: number
   /** where a tap walks you to count more (src/farm/walkTargets.ts; the welcome back's Go there): none where there is no
-   *  one place for it (coins, surprises) */
+   *  one place for it (coins, surprises, goods of many machines) */
   go?: Target
   /** the level what it counts opens at (none: from the start): until then it is never named as what is next
    *  (src/farm/nextUp.ts) — it still stands on the board with the rest, at nothing */
@@ -91,6 +92,21 @@ const ROWS: Omit<GoalDef, 'measure'>[] = [
     go: { id: CAR_ID },
     from: DRIVE_OPENS.track,
   },
+  // the late game: the villagers helped behind the old gate (a favour or a wish given, counted since the gates came),
+  // and what the recipes of level 40 and later make, whichever machine makes it. Both come slowly (a house is quiet for
+  // an hour or so after a favour; a late good is minutes of a machine and other machines' goods), so their ladders are
+  // short; their coins stand beside the others'
+  {
+    id: 'favours',
+    pic: { art: 'red-heart' },
+    say: (n) => `Help ${n} ${n === 1 ? 'villager' : 'villagers'}`,
+    count: { wilds: 'helped' },
+    steps: [3, 10, 25, 50],
+    coinsPer: 3,
+    go: { id: 'gate-village' },
+    from: WILDS.opens,
+  },
+  { id: 'late', pic: { item: 'harvest_cake' }, say: (n) => `Make ${n} goods of level ${LATE_LEVEL}+`, count: { got: 'late' }, steps: [3, 8, 20, 50], coinsPer: 3, from: LATE_LEVEL },
 ]
 export const GOALS: GoalDef[] = ROWS.map((row) => ({ ...row, measure: (f: FarmData) => countOf(f, row.count) }))
 export const GOAL_IDS = GOALS.map((g) => g.id)

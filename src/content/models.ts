@@ -19,6 +19,12 @@ import * as orangeJuiceModel from './orange_juice/model'
 import * as scarfModel from './scarf/model'
 import * as sundialModel from './sundial/model'
 import * as topiaryModel from './topiary/model'
+import * as goldenHenModel from './golden-hen/model'
+import * as harvestCakeModel from './harvest_cake/model'
+import * as herbSpiralModel from './herb-spiral/model'
+import * as melonModel from './melon/model'
+import * as rosePergolaModel from './rose-pergola/model'
+import * as tapestryModel from './tapestry/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
 
@@ -31,6 +37,8 @@ export const GOOD_MODELS = {
   fruit_salad: fruitSaladModel,
   orange_juice: orangeJuiceModel,
   scarf: scarfModel,
+  harvest_cake: harvestCakeModel,
+  tapestry: tapestryModel,
 }
 
 /** The crops’: the good each harvest is, its plant’s own parts and how it grows. */
@@ -52,6 +60,9 @@ export const DECOR_MODELS = {
   'herb-spiral': herbSpiralModel,
   sundial: sundialModel,
   topiary: topiaryModel,
+  'golden-hen': goldenHenModel,
+  'herb-spiral': herbSpiralModel,
+  'rose-pergola': rosePergolaModel,
   torch: torchModel,
   'weather-vane': weatherVaneModel,
 }

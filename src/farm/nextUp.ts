@@ -38,7 +38,8 @@ export type NextSourceId = 'step' | 'request' | 'claim' | 'goal' | 'road' | 'alb
 const FIRST: readonly NextSourceId[] = ['step', 'request', 'claim']
 
 /** A goal's unit in coins, to tell its minutes of play: a good counted is worth its price (a group, their mean), a sale
- *  a few coins, an order sent a few dozen, a coin itself, a special order delivered a few orders, a race its time. */
+ *  a few coins, an order sent a few dozen, a coin itself, a special order delivered or a villager
+ *  helped a few orders, a race its time. */
 function unitCoins(c: Count): number {
   const mean = (ids: readonly ProduceId[]) => ids.reduce((n, id) => n + produceById(id).price, 0) / Math.max(1, ids.length)
   if ('got' in c) return Math.max(1, mean(typeof c.got === 'string' ? GOODS[c.got] : c.got))
@@ -46,6 +47,8 @@ function unitCoins(c: Count): number {
   if ('stat' in c) return c.stat === 'earned' ? 1 : c.stat === 'sent' ? ORDER_COINS : SALE_COINS
   // (a special order pays as many orders' worth as its row says; a race is a drive of about a minute and a half)
   if ('drove' in c) return c.drove === 'orders' ? ORDER_COINS * SPECIAL.pay : RACE_COINS
+  // (a villager pays this many times what an order would)
+  if ('wilds' in c && c.wilds === 'helped') return ORDER_COINS * WILDS.pay
   return SALE_COINS
 }
 /** About what one sale brings, and one order sent (for a goal's minutes only: never a price). */
