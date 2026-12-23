@@ -4,14 +4,18 @@ import { row as cheesecakeRow } from './cheesecake/row'
 import { row as clayRoosterRow } from './clay-rooster/row'
 import { row as farmPaintingRow } from './farm-painting/row'
 import { row as feastTableRow } from './feast-table/row'
+import { row as fountainRow } from './fountain/row'
 import { row as gardenSwingRow } from './garden-swing/row'
+import { row as hammockRow } from './hammock/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as melonRow } from './melon/row'
+import { row as scarfRow } from './scarf/row'
 import { row as torchRow } from './torch/row'
 
 /** The goods with a recipe. */
 export const GOOD_ROWS = {
   cheesecake: cheesecakeRow,
+  scarf: scarfRow,
 }
 
 /** The crops. */
@@ -25,7 +29,9 @@ export const DECOR_ROWS = {
   'clay-rooster': clayRoosterRow,
   'farm-painting': farmPaintingRow,
   'feast-table': feastTableRow,
+  fountain: fountainRow,
   'garden-swing': gardenSwingRow,
+  hammock: hammockRow,
   'herb-spiral': herbSpiralRow,
   torch: torchRow,
 }
