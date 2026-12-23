@@ -184,7 +184,7 @@
     {
       "name": "the old gates and the worlds behind them",
       "specs": ["50-wilds", "39-panels", "05-budget-and-fallback", "16-view"],
-      "paths": ["src/wilds/**", "src/data/gates.ts", "src/farm/Gates.tsx", "src/farm/{wilds,wildsNumbers}.ts", "src/farm/wildscards/**", "src/farm/village/**", "src/farm/state/wilds.ts", "src/scene/skyHere.ts", "src/models/rooms/**", "src/models/{desert,desertDecor,camel,gate,wildwood,wildsKit,wildsList,villageHouse,callMark}.ts"]
+      "paths": ["src/wilds/**", "src/data/gates.ts", "src/farm/Gates.tsx", "src/farm/{wilds,wildsNumbers}.ts", "src/farm/wildscards/**", "src/farm/village/**", "src/farm/state/wilds.ts", "src/scene/skyHere.ts", "src/models/rooms/**", "src/models/{desert,desertDecor,camel,gate,wildwood,wildsKit,wildsList,villageHouse,callMark,trailLamp}.ts"]
     },
     { "name": "the garden's gate", "specs": ["08-garden", "23-market"], "paths": ["src/farm/GardenGate.tsx"] },
     { "name": "the contractor and the day", "specs": ["24-day"], "paths": ["src/farm/{contractor,day}.ts", "src/farm/ContractorPanel.tsx"] },

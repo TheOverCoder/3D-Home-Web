@@ -21,12 +21,14 @@ import { partGeometry, structureParts, type Structure } from '../models/structur
 import { busy, useHome } from '../store'
 import { toScene, wilds } from './here'
 import { useWildsRev } from './live'
-import { desertSites } from './places'
+import { Lamps } from './Lamps'
+import { desertSites, trailLamps } from './places'
 import { trail, warmth } from './chase'
 
-// The desert's camp by the gate and what is asked there once in a while: five camels gone astray to walk home, or an
-// old map with a cross on it (src/farm/state/wilds.ts keeps the run, its clock and its prizes; ./chase.ts what the
-// scene works out). The camp is the world's, east of the gate, on the ground ./worlds.ts keeps clear.
+// The desert's camp by the gate and what is asked there once in a while: five camels gone astray to walk home, an
+// old map with a cross on it, or the lamps of the caravan's trail to light (./Lamps.tsx; src/farm/state/wilds.ts keeps
+// the run, its clock and its prizes; ./chase.ts what the scene works out). The camp is the world's, east of the gate, on
+// the ground ./worlds.ts keeps clear.
 
 const CAMP = {
   tent: { x: 7.4, z: -1.6, turn: -1.9 },
@@ -50,6 +52,8 @@ const CAMP = {
 const startsIn = () => farm.wilds.desert.wait
 /** This near the leader, a whole train is home (m). */
 const HOME = 9
+/** The last lamp of the trail lit, this long to see it before the card (seconds). */
+const SEEN = 1.6
 /** The most camels drawn at once: the camp's, and the five astray. */
 const MOST = 7
 
@@ -76,6 +80,7 @@ export function Desert() {
       </RigidBody>
       <Leader />
       <Camels />
+      <Lamps />
       <Search />
     </>
   )
@@ -170,7 +175,12 @@ function Leader() {
     position: [at.x, 1, at.z],
     aim: [at.x, 1.4, at.z],
     radius: 1.9,
-    label: () => (run() ? (run()!.kind === 'map' ? 'Look at the map again' : 'Bring the camels home') : startsIn() > 0 ? `The caravan rests · ${clock(startsIn())}` : 'Talk to the caravan leader'),
+    label: () =>
+      run()
+        ? { map: 'Look at the map again', train: 'Bring the camels home', lamps: 'Light the lamps on the trail' }[run()!.kind]
+        : startsIn() > 0
+          ? `The caravan rests · ${clock(startsIn())}`
+          : 'Talk to the caravan leader',
     icon: () => {
       if (run()?.kind === 'map') return { verb: 'watch', word: 'Map', art: 'open-book' }
       return run()
@@ -272,8 +282,9 @@ function Search() {
   const spot = useMemo(() => (map ? desertSites(map.seed).chest : null), [map])
   const said = useRef(0)
   const digs = map?.found.length ?? 0
-  /** the seconds of the search so far */
+  /** the seconds of the search so far, and since the trail's last lamp was lit */
   const sought = useRef(0)
+  const lit = useRef(0)
   useEffect(() => {
     sought.current = 0
     said.current = 0
@@ -291,10 +302,14 @@ function Search() {
     if (now && s.phase === 'playing' && !busy(s) && !s.curtain) {
       tickRun(Math.min(dt, 0.25))
       sought.current += Math.min(dt, 0.25)
-      // over: the chest up, the train home by the leader's fire, or its time up — paid for what was found
+      const whole = runWhole(now)
+      lit.current = whole && now.kind === 'lamps' ? lit.current + Math.min(dt, 0.25) : 0
+      // over: the chest up, the train home by the leader's fire, the trail lit (it ends at the camp), or its time up —
+      // paid for what was found
       const leader = toScene(CAMP.leader.x, CAMP.leader.z)
       const home = Math.hypot(playerState.position.x - leader.x, playerState.position.z - leader.z) < HOME
-      if (now.kind === 'map' ? runWhole(now) : now.left <= 0 || (runWhole(now) && home)) openPanel({ kind: 'desert-end', run: now.kind, found: now.found.length, prizes: endRun() })
+      const over = { map: whole, train: now.left <= 0 || (whole && home), lamps: whole ? lit.current > SEEN : now.left <= 0 }[now.kind]
+      if (over) openPanel({ kind: 'desert-end', run: now.kind, found: now.found.length, prizes: endRun() })
     }
     chest.begin()
     if (spot && digs > 0) {
@@ -324,13 +339,13 @@ function Search() {
     },
   })
   useEffect(() => {
-    // tests: where the run's camels and its chest are, in the scene's metres
+    // tests: where the run's camels, its chest and its lamps are, in the scene's metres
     debugSet('desert', {
       sites: () => {
         const r = farm.wilds.desert.run
         if (!r) return null
         const s = desertSites(r.seed)
-        return { camels: s.camels.map((c) => toScene(c.x, c.z)), chest: toScene(s.chest.x, s.chest.z) }
+        return { camels: s.camels.map((c) => toScene(c.x, c.z)), chest: toScene(s.chest.x, s.chest.z), lamps: trailLamps(r.seed).map((l) => toScene(l.x, l.z)) }
       },
     })
   }, [])

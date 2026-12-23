@@ -238,7 +238,7 @@ const TABLE = {
   'chests:2': 14,
   'chests:3': 20,
   'chests:4': 26,
-  // the old gates, all three at one level (./wildsNumbers.ts keeps it); the desert's four pieces of decoration, given by
+  // the old gates, all three at one level (./wildsNumbers.ts keeps it); the desert's first four pieces of decoration, given by
   // its challenges and never sold: open from the start, as the banner is
   'gate:nature': WILDS.opens,
   'gate:village': WILDS.opens,

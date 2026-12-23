@@ -23,7 +23,11 @@ import {
   makeAsk,
   wishOf,
   type Tie,
+  lampGives,
   nextRun,
+  RUN_KINDS,
+  runClock,
+  runMost,
   quietFor,
   runPrizes,
   runSize,
@@ -70,9 +74,16 @@ describe('the numbers', () => {
     expect(isRipe({ at: '0,0', crop: 'corn', n: 4, t: 7200 })).toBe(true)
   })
 
-  it('the caravan begins with the camel train and then takes turns', () => {
-    expect([nextRun(null), nextRun('train'), nextRun('map')]).toEqual(['train', 'map', 'train'])
-    expect([runSize('train'), runSize('map')]).toEqual([CAMELS, 3])
+  it('the caravan begins with the camel train and then goes round all three', () => {
+    expect([nextRun(null), nextRun('train'), nextRun('map'), nextRun('lamps')]).toEqual(['train', 'map', 'lamps', 'train'])
+    expect([runSize('train'), runSize('map'), runSize('lamps')]).toEqual([CAMELS, 3, 7])
+    // (the lamps' clock: a minute, and what every lamp but the last gives back)
+    expect(RUN_KINDS.map((k) => [runClock(k), runMost(k)])).toEqual([
+      [240, 240],
+      [0, 0],
+      [60, 150],
+    ])
+    expect([lampGives(0), lampGives(5), lampGives(6)]).toEqual([15, 15, 0])
   })
 })
 
@@ -160,11 +171,26 @@ describe("the desert's prizes", () => {
     expect(coins(runPrizes(run('map', 3), farm, [], seeded(3)))).toBeGreaterThanOrEqual(sized(3, 30))
   })
 
-  it("finished whole it brings the desert's next piece not owned, and coins once all four are", () => {
+  it('a purse for each lamp lit and a treasure for every second: all seven are worth about what the others are', () => {
+    expect(runPrizes(run('lamps', 0), farm, [], seeded(1))).toEqual([])
+    const mean = (kind: Run['kind'], n: number) => Array.from({ length: 300 }, (_, k) => coins(runPrizes(run(kind, n), farm, [], seeded(k)))).reduce((a, b) => a + b, 0) / 300
+    const pays = Array.from({ length: 7 }, (_, k) => mean('lamps', k + 1))
+    pays.forEach((p, k) => expect(p).toBeGreaterThanOrEqual((k + 1) * sized(0.4, 30)))
+    for (let k = 1; k < 7; k++) expect(pays[k]).toBeGreaterThan(pays[k - 1])
+    for (const other of [mean('train', 5), mean('map', 3)]) {
+      expect(pays[6] / other).toBeGreaterThan(0.8)
+      expect(pays[6] / other).toBeLessThan(1.25)
+    }
+  })
+
+  it("finished whole it brings the desert's next piece not owned, and coins once all of them are", () => {
     const pieces = (p: Prize[]) => p.flatMap((x) => ('decor' in x && (DESERT_PIECES as readonly string[]).includes(x.decor) ? [x.decor] : []))
     expect(pieces(runPrizes(run('train', 4), farm, [], seeded(2)))).toEqual([])
     expect(pieces(runPrizes(run('train', 5), farm, [], seeded(2)))).toEqual(['clay-jar'])
     expect(pieces(runPrizes(run('map', 3), farm, ['clay-jar', 'tent-canopy'], seeded(2)))).toEqual(['potted-palm'])
+    const old = ['clay-jar', 'potted-palm', 'tent-canopy', 'camel-statue'] as const
+    expect(pieces(runPrizes(run('lamps', 7), farm, old, seeded(2)))).toEqual(['brass-lantern'])
+    expect(pieces(runPrizes(run('lamps', 6), farm, old, seeded(2)))).toEqual([])
     const all = runPrizes(run('map', 3), farm, [...DESERT_PIECES], seeded(2))
     expect(pieces(all)).toEqual([])
     expect(coins(all)).toBe(coins(runPrizes(run('map', 3), farm, [], seeded(2))) + sized(1, 30))
@@ -177,7 +203,7 @@ describe("the desert's prizes", () => {
 
 describe('what waits, counted and said', () => {
   it('counts what was done and the landmarks seen', () => {
-    const w = { ...freshWilds(), seen: ['pond' as const], done: { planted: 3, foraged: 0, helped: 2, train: 1, map: 0 } }
+    const w = { ...freshWilds(), seen: ['pond' as const], done: { planted: 3, foraged: 0, helped: 2, train: 1, map: 0, lamps: 0 } }
     expect([wildCount(w, 'planted'), wildCount(w, 'helped'), wildCount(w, 'pond'), wildCount(w, 'camp')]).toEqual([3, 2, 1, 0])
     expect(Object.keys(LANDMARK_NAMES).sort()).toEqual([...LANDMARKS].sort())
   })
@@ -205,7 +231,7 @@ describe('the save, made safe', () => {
     ties: [{ favours: 2, wishes: 0 }, ...freshWilds().ties.slice(1)],
     desert: { wait: 10, last: 'train', run: { kind: 'map', seed: 9, found: [0, 2], left: 0 } },
     seen: ['oasis', 'grove'],
-    done: { planted: 1, foraged: 2, helped: 3, train: 4, map: 5 },
+    done: { planted: 1, foraged: 2, helped: 3, train: 4, map: 5, lamps: 6 },
   }
 
   it('a good one comes back as it was; none, or one that is not one, is nothing yet', () => {
@@ -270,6 +296,9 @@ describe('the save, made safe', () => {
     const run = (r: unknown) => sanitizeWilds({ desert: { wait: 9e9, last: 'boat', run: r } }, none).desert
     expect(run({ kind: 'train', seed: 5, found: [0, 0, 4, 5, -1, 'x'], left: 9e9 })).toEqual({ wait: WILDS.wait, last: null, run: { kind: 'train', seed: 5, found: [0, 4], left: WILDS.train } })
     expect(run({ kind: 'map', seed: 5, found: [0, 1, 2, 3], left: 50 }).run).toEqual({ kind: 'map', seed: 5, found: [0, 1, 2], left: 0 })
+    // (the lamps are lit in their order: past one that is not, none is)
+    expect(run({ kind: 'lamps', seed: 5, found: [1, 0, 3, 4, 7], left: 9e9 }).run).toEqual({ kind: 'lamps', seed: 5, found: [0, 1], left: 150 })
+    expect(sanitizeWilds({ desert: { wait: 0, last: 'lamps', run: null }, done: { train: 2, map: 1 } }, none)).toMatchObject({ desert: { last: 'lamps' }, done: { train: 2, map: 1, lamps: 0 } })
     for (const r of [{ kind: 'boat', seed: 1, found: [], left: 1 }, { kind: 'train', seed: 0.5, found: [], left: 1 }, 'x']) expect(run(r).run).toBeNull()
     expect(runWhole({ kind: 'map', seed: 5, found: [0, 1, 2], left: 0 })).toBe(true)
   })

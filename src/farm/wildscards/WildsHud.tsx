@@ -9,12 +9,12 @@ import { useWildsRev } from '../../wilds/live'
 import { bagUsed, farm, useFarm } from '../state'
 import { bagHolds } from '../wilds'
 import { headHome } from './Cards'
-import { bagChip, hintOf, runWords } from './view'
+import { bagChip, hintOf, runTimed, runWords } from './view'
 import '../drive/Run.css'
 import './Wilds.css'
 
 // The top of the screen behind the old gates, in the run's own slot of the column: Home, always; in the wild country the
-// bag (12/20, a press opens it); in the desert's camel train its count and its clock, with the map what to do. A world
+// bag (12/20, a press opens it); in the desert the camels' or the lamps' count and clock, with the map what to do. A world
 // you have done nothing in yet says where to begin under it. On the farm only the bag, while something waits in it for
 // room. The clock is written straight into the page once a frame (no render a tick), as a drive's is.
 
@@ -47,7 +47,7 @@ export function WildsHud() {
   const time = useRef<HTMLSpanElement>(null)
   const { world } = wildsNow()
   const run = world === 'desert' ? farm.wilds.desert.run : null
-  const timed = run?.kind === 'train'
+  const timed = runTimed(run)
   // (in a cottage the hint is behind you)
   const inside = useWildsRev(() => wilds.inside !== null)
   const hint = inside ? null : hintOf(world, farm.wilds)
@@ -75,7 +75,7 @@ export function WildsHud() {
           ) : (
             run && <b className="wc-count">{runWords(run)}</b>
           )}
-          {timed && (
+          {run && timed && (
             <span className="run-clock" ref={time} aria-label="Time left">
               {clock(run.left)}
             </span>

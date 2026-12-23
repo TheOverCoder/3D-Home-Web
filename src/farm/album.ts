@@ -193,6 +193,7 @@ export const ALBUM: readonly PageDef[] = [
       wild('favours', 'Good neighbour', 'trophy', 'helped', 25, 'Help the village 25 times'),
       wild('train', 'Five camels home', 'stopwatch', 'train', 1, 'Bring the whole camel train home'),
       wild('map', 'X marks the spot', 'triangular-flag', 'map', 1, 'Dig up the buried chest'),
+      wild('lamps', 'The trail is lit', 'crescent-moon', 'lamps', 1, "Light all of the caravan's lamps"),
       ...DESERT_PIECES.map((k) => piece('wilds', k, 'Finish a desert challenge')),
     ],
   },

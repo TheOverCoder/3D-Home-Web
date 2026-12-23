@@ -818,7 +818,7 @@ export const GALLERY: GalleryEntry[] = [
   {
     id: 'wilds-desert',
     label: 'Desert',
-    name: "The wilds' desert: two dunes, an acacia, a date palm, dry grass, a clay jar, the nomads' tent, three mud houses",
+    name: "The wilds' desert: two dunes, an acacia, a date palm, dry grass, a clay jar, the nomads' tent, three mud houses, a lamp of the caravan's trail",
     make: () => wildRow('desert'),
   },
   {

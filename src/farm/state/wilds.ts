@@ -16,12 +16,14 @@ import {
   DESERT_PIECES,
   housesOpen,
   isRipe,
+  lampGives,
   LANDMARK_NAMES,
   askOf,
   nextRun,
   noRoomWords,
   placesSown,
   quietFor,
+  runClock,
   runPrizes,
   runSize,
   runWhole,
@@ -313,37 +315,41 @@ export function patienceBought() {
 
 // ───────────────────────────── the desert ─────────────────────────────
 
-/** Takes the caravan's challenge: the camel train first, then in turns; null while it rests, while one is under way, or
+/** Takes the caravan's challenge: the camel train first, then all in turns; null while it rests, while one is under way, or
  *  anywhere but behind the gates. */
 export function startRun(): Run | null {
   const d = farm.wilds.desert
   if (!wildsOpen() || farm.place !== 'wilds' || d.run || d.wait > 0) return null
   const kind = nextRun(d.last)
-  d.run = { kind, seed: Math.floor(random() * 2 ** 31), found: [], left: kind === 'train' ? N.train : 0 }
+  d.run = { kind, seed: Math.floor(random() * 2 ** 31), found: [], left: runClock(kind) }
   bump()
   save()
   return d.run
 }
 
-/** Something of the challenge found: camel `k` walks with you, or dig `k` over the chest is done; whether it was new.
- *  The caravan's rest begins as there is something to be paid for (the first camel; the chest up): leaving with
- *  nothing uses nothing up. */
+/** Something of the challenge found: camel `k` walks with you, dig `k` over the chest is done, or lamp `k` is lit (only
+ *  the next in their order, and it gives back some of the clock); whether it was new. The caravan's rest begins as there
+ *  is something to be paid for (the first camel or lamp; the chest up): leaving with nothing uses nothing up. */
 export function findInRun(k: number): boolean {
   const d = farm.wilds.desert
   const run = d.run
-  if (!run || !Number.isInteger(k) || k < 0 || k >= runSize(run.kind) || run.found.includes(k) || (run.kind === 'train' && run.left <= 0)) return false
+  if (!run || !Number.isInteger(k) || k < 0 || k >= runSize(run.kind) || run.found.includes(k) || (runClock(run.kind) > 0 && run.left <= 0)) return false
+  if (run.kind === 'lamps') {
+    if (k !== run.found.length) return false
+    run.left += lampGives(k)
+  }
   run.found.push(k)
-  if (d.wait <= 0 && (run.kind === 'train' || runWhole(run))) d.wait = N.wait
+  if (d.wait <= 0 && (run.kind !== 'map' || runWhole(run))) d.wait = N.wait
   bump()
   save()
   return true
 }
 
-/** The camel train's clock, on the scene's time (the scene stops it under a card and while the page is hidden). At 0 the
- *  scene ends the run (`endRun`). */
+/** A challenge's clock (the map has none), on the scene's time (the scene stops it under a card and while the page is
+ *  hidden); with the whole trail lit it stands. At 0 the scene ends the run (`endRun`). */
 export function tickRun(dt: number) {
   const run = farm.wilds.desert.run
-  if (run?.kind === 'train' && dt > 0) run.left = Math.max(0, run.left - dt)
+  if (run && runClock(run.kind) > 0 && dt > 0 && !(run.kind === 'lamps' && runWhole(run))) run.left = Math.max(0, run.left - dt)
 }
 
 /** The challenge is over — all found, its time up, or you left: what was found is paid at once. What it paid. */

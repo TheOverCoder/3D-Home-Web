@@ -533,14 +533,18 @@ export function placeProblems(): string[] {
     bad(`wilds.houses.${k}.thing`, json(savedPrize(h.ask.thing)) === json(h.ask.thing))
   })
   const d = w.desert
-  bad('wilds.desert', sameKeys(d, ['wait', 'last', 'run']) && isWithin(d.wait, 0, WILDS.wait) && [null, 'train', 'map'].includes(d.last))
+  bad('wilds.desert', sameKeys(d, ['wait', 'last', 'run']) && isWithin(d.wait, 0, WILDS.wait) && [null, 'train', 'map', 'lamps'].includes(d.last))
   if (d.run) {
-    const size = d.run.kind === 'train' ? WILDS.camels : WILDS.digs
-    bad('wilds.run', farm.place === 'wilds' && ['train', 'map'].includes(d.run.kind) && isCount(d.run.seed) && isWithin(d.run.left, 0, d.run.kind === 'train' ? WILDS.train : 0))
+    const { kind, found } = d.run
+    const size = { train: WILDS.camels, map: WILDS.digs, lamps: WILDS.lamps }[kind]
+    // (the lamps' clock: what it began with, and what each lamp lit has given back)
+    const most = { train: WILDS.train, map: 0, lamps: WILDS.lampsClock + WILDS.lampGives * Math.min(found.length, WILDS.lamps - 1) }[kind]
+    bad('wilds.run', farm.place === 'wilds' && ['train', 'map', 'lamps'].includes(kind) && isCount(d.run.seed) && isWithin(d.run.left, 0, most))
+    bad('wilds.run: the lamps lit in their order', kind !== 'lamps' || found.every((k, i) => k === i))
     bad('wilds.run.found', unique(d.run.found.map(String)) && d.run.found.every((k) => isCount(k, size - 1)))
   }
   bad('wilds.seen', unique(w.seen) && w.seen.every((id) => LANDMARKS.includes(id)))
-  bad('wilds.done', sameKeys(w.done, ['planted', 'foraged', 'helped', 'train', 'map']) && Object.values(w.done).every((n) => isCount(n)))
+  bad('wilds.done', sameKeys(w.done, ['planted', 'foraged', 'helped', 'train', 'map', 'lamps']) && Object.values(w.done).every((n) => isCount(n)))
   // you are on a map there is, in the house only once it is yours
   bad('place', farm.place === 'farm' || farm.place === 'track' || farm.place === 'wilds' || (farm.place === 'home' && farm.apartment.owned))
   return out

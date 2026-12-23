@@ -4,13 +4,34 @@ import { WORLD_IDS } from '../../wilds/worlds'
 import { cropById } from '../data'
 import { resetPrices, setPrice } from '../priceBook'
 import { freshWilds, WILDS, type Run } from '../wilds'
-import { bagChip, bagView, endWords, farWords, favourXp, fitsWords, gateChips, GATES, hintOf, leaveWords, restWords, runWords, spotChoices, spotFull, startWords, wishSoon, wishWords } from './view'
+import {
+  bagChip,
+  bagView,
+  endWords,
+  farWords,
+  favourXp,
+  fitsWords,
+  gateChips,
+  GATES,
+  hintOf,
+  LEAVE_LINE,
+  leaveWords,
+  restWords,
+  runTimed,
+  runWords,
+  spotChoices,
+  spotFull,
+  startWords,
+  wishSoon,
+  wishWords,
+} from './view'
 
 // What the wilds' cards and the chip at the top say (./view.ts).
 
 const none = { bag: 0, 'bag-big': 0, village: 0, patience: 0 }
 const glades = gladesNear(0, 0, 500)
 const train = (found: number[], left = 100): Run => ({ kind: 'train', seed: 1, found, left })
+const lamps = (n: number): Run => ({ kind: 'lamps', seed: 1, found: Array.from({ length: n }, (_, k) => k), left: 40 })
 const map = (found: number[]): Run => ({ kind: 'map', seed: 1, found, left: 0 })
 const calm = { ripe: 0, asks: 0, canGive: 0, wait: 0, run: null }
 
@@ -98,14 +119,24 @@ describe('a wish', () => {
 })
 
 describe('the desert', () => {
-  it('the leader has the camels first, then the map, and rests a minute at least in words', () => {
-    expect([startWords(null).title, startWords('train').title, startWords('map').title]).toEqual(['The camel train', 'The old map', 'The camel train'])
+  it('the leader has the camels first, then the map, then the lamps, and rests a minute at least in words', () => {
+    expect([startWords(null).title, startWords('train').title, startWords('map').title, startWords('lamps').title]).toEqual([
+      'The camel train',
+      'The old map',
+      "The caravan's lamps",
+      'The camel train',
+    ])
+    expect(startWords('map').chips[0]).toBe('7 lamps')
     expect(startWords(null).chips).toEqual(['5 camels', '4 minutes'])
     expect(restWords(3)).toBe('The caravan rests · 1 min')
   })
 
-  it('counts the camels, and says how it ended', () => {
-    expect([runWords(train([0, 3, 4])), runWords(map([0]))]).toEqual(['3 of 5', 'The map'])
+  it('counts the camels and the lamps, and says how it ended', () => {
+    expect([runWords(train([0, 3, 4])), runWords(map([0])), runWords(lamps(2))]).toEqual(['3 of 5', 'The map', '2 of 7'])
+    expect([train([]), map([]), lamps(0), null].map(runTimed)).toEqual([true, false, true, false])
+    expect([1, 5, 7].map((n) => endWords('lamps', n, 3).title)).toEqual(['1 lamp lit', '5 lamps lit', 'The whole trail is lit!'])
+    // (out of time it is a thank-you, never a loss)
+    expect(endWords('lamps', 5, 3).line).toMatch(/thanks you/)
     expect([endWords('train', 4, 3).title, endWords('train', 5, 3).title, endWords('map', 3, 3).title]).toEqual(['Home with 4 of 5', 'All five are home!', 'X marked the spot!'])
     expect(endWords('train', 0, 0)).toEqual({ title: 'Nothing this time', line: 'The caravan will wait for you.' })
   })
@@ -113,6 +144,8 @@ describe('the desert', () => {
   it('Home asks only with something found and more to find', () => {
     expect([null, train([]), train([0, 1, 2, 3, 4]), map([])].map(leaveWords)).toEqual([null, null, null, null])
     expect([train([2]), train([0, 1, 2]), map([1])].map(leaveWords)).toEqual(['Head home with 1 camel?', 'Head home with 3 camels?', 'Head home without the chest?'])
+    expect([lamps(0), lamps(1), lamps(3), lamps(7)].map(leaveWords)).toEqual([null, 'Head home with 1 lamp lit?', 'Head home with 3 lamps lit?', null])
+    expect(Object.values(LEAVE_LINE).every((l) => l.endsWith('.'))).toBe(true)
   })
 })
 

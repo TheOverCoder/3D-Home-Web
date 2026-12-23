@@ -2,6 +2,7 @@ import { VILLAGER_IDS } from '../data/people'
 import { callMark } from './callMark'
 import { stillCamel } from './camel'
 import { acacia, datePalm, dune, jar, MUD_KINDS, mudHouse, nomadTent, tuft } from './desert'
+import { trailLamp } from './trailLamp'
 import { camelStatue, clayJarDecor, pottedPalm, tentCanopy } from './desertDecor'
 import { gateVeil, oldGate, plaza } from './gate'
 import { ROOMS } from './rooms'
@@ -37,6 +38,7 @@ export const WILD_SETS = {
     ...MUD_KINDS.map((kind) => ({ name: `mudHouse ${kind}`, make: () => mudHouse(kind), wide: 7 })),
     { name: 'stillCamel', make: () => stillCamel(), wide: 2.4 },
     { name: 'stillCamel couched', make: () => stillCamel({ coat: 1, loaded: true, couched: true }), wide: 2.4 },
+    { name: 'trailLamp', make: trailLamp, wide: 1.6 },
   ],
   gates: [
     { name: 'oldGate desert', make: () => oldGate('desert'), wide: 4.4 },

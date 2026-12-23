@@ -22,6 +22,7 @@ const WEIGHT: Record<string, [most: number, now: number]> = {
   'mudHouse two': [950, 941],
   stillCamel: [900, 664],
   'stillCamel couched': [900, 856],
+  trailLamp: [300, 228],
   'oldGate desert': [1250, 1196],
   'oldGate nature': [1250, 1176],
   'oldGate village': [1250, 1240],

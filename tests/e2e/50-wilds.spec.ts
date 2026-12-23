@@ -10,8 +10,8 @@ import { WORLDS, WORLD_IDS, type WorldId } from '../../src/wilds/worlds'
 // The old gates and what is behind them (src/wilds), played as a player does: a gate's card on the farm, through it,
 // and home again before the same gate. In the wild country a glade planted, found ripe, gathered into the bag, and the
 // bag put away at home. In the village a house that asks, its room, the goods given out of the silo and the barn. In
-// the desert the five camels walked home, and the buried chest dug up by the old map. The rules themselves are unit
-// tests' (src/farm/wilds.test.ts). `WILDS_STILLS=<folder>` saves a phone's pictures there, upright and sideways.
+// the desert the five camels walked home, the buried chest dug up by the old map, and the caravan's lamps lit. The rules
+// themselves are unit tests' (src/farm/wilds.test.ts). `WILDS_STILLS=<folder>` saves a phone's pictures there, upright and sideways.
 
 const H = (page: Page, f: string, ...a: unknown[]) =>
   page.evaluate(([f, a]) => (f as string).split('.').reduce((o: any, k) => (typeof o[k] === 'function' ? o[k].bind(o) : o[k]), (window as any).__home)(...(a as unknown[])), [f, a] as const)
@@ -308,6 +308,74 @@ test.describe('the old gates', () => {
     for (let k = 0; k < 3; k++) await act(page, 'buried-chest')
     await page.waitForFunction(() => (window as any).__home.useHome.getState().panel?.kind === 'desert-end', null, { timeout: 60_000 })
     expect(await page.evaluate(() => (window as any).__home.useHome.getState().panel.prizes.length)).toBeGreaterThan(0)
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+    await home(page)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test("the desert: the caravan's lamps lit one after another round the trail, each showing the next; out of time, those lit are paid", async ({ game }) => {
+    test.setTimeout(420_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await page.evaluate(() => ((window as any).__home.farm.state.wilds.desert.last = 'map'))
+    await through(page, 'desert')
+    const start = async () => {
+      await stand(page, 2.9, -0.2, 3.4, -1.5)
+      await act(page, 'caravan-leader')
+      await press(page.locator('.farm-panel').getByRole('button', { name: /go/i }))
+      await expect.poll(() => page.evaluate(() => (window as any).__home.farm.state.wilds.desert.run?.kind ?? null)).toBe('lamps')
+      await page.evaluate(() => {
+        const s = (window as any).__home.useHome.getState()
+        if (s.panel) s.closePanel()
+      })
+      return page.evaluate(() => (window as any).__home.desert.sites().lamps as { x: number; z: number }[])
+    }
+    /** Lights lamp `k`, its clock wound up first (a page drawn in software takes longer over a frame than a player over
+     *  a leg: the clock itself is the unit tests'); then the lamps left to see: the next alone is offered. */
+    const light = async (at: { x: number; z: number }, k: number) => {
+      await page.evaluate(() => ((window as any).__home.farm.state.wilds.desert.run.left = 60))
+      await stand(page, at.x + 1.3, at.z, at.x, at.z)
+      expect(
+        await page.evaluate(() =>
+          (window as any).__home
+            .interactables()
+            .map((d: any) => d.id)
+            .filter((id: string) => id.startsWith('trail-lamp-')),
+        ),
+      ).toEqual([`trail-lamp-${k}`])
+      await act(page, `trail-lamp-${k}`)
+      await expect.poll(() => page.evaluate(() => (window as any).__home.farm.state.wilds.desert.run?.found.length)).toBe(k + 1)
+    }
+    const lamps = await start()
+    expect(lamps.length).toBe(7)
+    for (const [k, at] of lamps.entries()) {
+      await light(at, k)
+      // (the farthest look back along the trail, with every lamp but the last lit)
+      if (k === 5) {
+        await stand(page, at.x, at.z + 3, lamps[6].x, lamps[6].z)
+        await frames(page, 3)
+        const c = await counted(page)
+        expect(c.camera.draws, 'draws').toBeLessThan(MOST.draws)
+        expect(c.camera.triangles, 'triangles').toBeLessThan(MOST.triangles)
+      }
+    }
+    const end = () => page.waitForFunction(() => (window as any).__home.useHome.getState().panel?.kind === 'desert-end', null, { timeout: 60_000 })
+    const panel = () => page.evaluate(() => (window as any).__home.useHome.getState().panel)
+    await end()
+    expect(await panel()).toMatchObject({ kind: 'desert-end', run: 'lamps', found: 7 })
+    expect((await panel()).prizes.length).toBeGreaterThan(0)
+    // again, and the clock runs out after two
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      h.useHome.getState().closePanel()
+      h.farm.state.wilds.desert = { wait: 0, run: null, last: 'map' }
+    })
+    const again = await start()
+    for (const k of [0, 1]) await light(again[k], k)
+    await page.evaluate(() => ((window as any).__home.farm.state.wilds.desert.run.left = 0.1))
+    await end()
+    expect(await panel()).toMatchObject({ kind: 'desert-end', run: 'lamps', found: 2 })
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     await home(page)
     expect(game.errors, game.errors.join('\n')).toEqual([])

@@ -1,5 +1,6 @@
 // Written by scripts/content-index.mjs from the folders here: never by hand (run it again instead, after a merge too).
 import * as bloomingGramophoneModel from './blooming-gramophone/model'
+import * as brassLanternModel from './brass-lantern/model'
 import * as cheesecakeModel from './cheesecake/model'
 import * as clayRoosterModel from './clay-rooster/model'
 import * as farmPaintingModel from './farm-painting/model'
@@ -26,6 +27,7 @@ export const CROP_MODELS = {
 /** The decoration’s. */
 export const DECOR_MODELS = {
   'blooming-gramophone': bloomingGramophoneModel,
+  'brass-lantern': brassLanternModel,
   'clay-rooster': clayRoosterModel,
   'farm-painting': farmPaintingModel,
   'feast-table': feastTableModel,

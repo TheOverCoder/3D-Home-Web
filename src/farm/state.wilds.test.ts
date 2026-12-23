@@ -352,6 +352,43 @@ describe('the desert', () => {
     expect([farm.wilds.desert.last, farm.wilds.done.map]).toEqual(['map', 1])
   })
 
+  /** Out there, with the caravan's lamps to light. */
+  const lamps = () => {
+    driveTo('wilds')
+    farm.wilds.desert.last = 'map'
+    return startRun()
+  }
+
+  it('the lamps are lit in their order, each giving back some of the clock, the last none; whole, it is paid like the others', () => {
+    expect(lamps()).toMatchObject({ kind: 'lamps', found: [], left: 60 })
+    expect([findInRun(1), findInRun(6), farm.wilds.desert.wait]).toEqual([false, false, 0])
+    tickRun(20)
+    expect([findInRun(0), findInRun(0), farm.wilds.desert.run!.left, farm.wilds.desert.wait]).toEqual([true, false, 55, WILDS.wait])
+    for (const k of [1, 2, 3, 4, 5]) expect(findInRun(k)).toBe(true)
+    tickRun(100)
+    expect([farm.wilds.desert.run!.left, findInRun(6), farm.wilds.desert.run!.left]).toEqual([30, true, 30])
+    // (the trail lit, its clock stands)
+    tickRun(100)
+    expect(farm.wilds.desert.run!.left).toBe(30)
+    const coins = farm.coins
+    expect(endRun()).toContainEqual({ decor: 'clay-jar' })
+    expect(farm.coins - coins).toBeGreaterThanOrEqual(7 * sized(0.4, 30))
+    expect([farm.wilds.desert.last, farm.wilds.done.lamps]).toEqual(['lamps', 1])
+    grow(WILDS.wait)
+    expect(startRun()).toMatchObject({ kind: 'train' })
+  })
+
+  it('out of time, no more lamps: those lit are paid, and the trail is not counted as done', () => {
+    lamps()
+    for (const k of [0, 1, 2]) findInRun(k)
+    tickRun(1000)
+    expect([findInRun(3), farm.wilds.desert.run!.left]).toEqual([false, 0])
+    const coins = farm.coins
+    expect(endRun().some((p) => 'decor' in p && p.decor === 'clay-jar')).toBe(false)
+    expect(farm.coins - coins).toBeGreaterThanOrEqual(3 * sized(0.4, 30))
+    expect([farm.wilds.desert.last, farm.wilds.done.lamps]).toEqual(['lamps', 0])
+  })
+
   it('its clock runs out, and nothing more is found; the farm’s own time does not run it', () => {
     driveTo('wilds')
     startRun()

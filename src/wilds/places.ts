@@ -109,3 +109,38 @@ export function desertSites(seed: number): { camels: { x: number; z: number }[];
   const camels = Array.from({ length: CAMELS }, (_, k) => out(from + ((k + d() * 0.5) / CAMELS) * Math.PI * 1.5, STRAY.from + ((k * 2) % CAMELS) * ((STRAY.to - STRAY.from) / CAMELS) + d() * 24, 1.6))
   return { camels, chest: out(d() * Math.PI * 2, BURIED.from + d() * (BURIED.to - BURIED.from), 1.4) }
 }
+
+/** Where the last of the caravan's lamps stands: by the camp's fire, clear of all that is there (./Desert.tsx, CAMP). */
+export const CAMP_LAMP = { x: -1.6, z: 2.8 } as const
+/** Each leg of the trail as an angle of its ring: the first lamp stands in sight of the camp, each next one a little
+ *  farther and round a bend, the last back at the camp: a leg for each of WILDS.lamps, a whole turn in all. */
+const LEGS = [22, 40, 47, 53, 59, 66, 73].map((a) => (a * Math.PI) / 180)
+/** The ring's radius (m: from, to), the ground kept clear about a lamp, and how much longer each leg is at least. */
+export const RING = { from: 62, to: 68, clear: 1.6, more: 1 } as const
+
+/** Where the caravan's lamps stand, in the order they are lit, from the run's seed: a ring laid any way round out of the
+ *  camp and back to it. Each on open ground; laid again (a few times at most) where a site in the way has pushed one so
+ *  far that a leg would be no longer than the one before. */
+export function trailLamps(seed: number): { x: number; z: number }[] {
+  const d = dice(seed, 0, 0, 402)
+  let best: { x: number; z: number }[] = []
+  let least = -Infinity
+  for (let k = 0; k < 24 && least < RING.more; k++) {
+    const r = RING.from + d() * (RING.to - RING.from)
+    const out = d() * Math.PI * 2
+    const way = d() < 0.5 ? 1 : -1
+    const middle = { x: CAMP_LAMP.x + Math.sin(out) * r, z: CAMP_LAMP.z + Math.cos(out) * r }
+    let a = out + Math.PI
+    const lamps = LEGS.map((leg, i) => {
+      a += leg * way
+      return i === LEGS.length - 1 ? { ...CAMP_LAMP } : openNear('desert', middle.x + Math.sin(a) * r, middle.z + Math.cos(a) * r, RING.clear)
+    })
+    const legs = lamps.map((l, i) => Math.hypot(l.x - (lamps[i - 1] ?? CAMP_LAMP).x, l.z - (lamps[i - 1] ?? CAMP_LAMP).z))
+    const grows = Math.min(...legs.slice(1).map((m, i) => m - legs[i]))
+    if (grows > least) {
+      best = lamps
+      least = grows
+    }
+  }
+  return best
+}

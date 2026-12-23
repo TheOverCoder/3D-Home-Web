@@ -19,9 +19,10 @@ import { WILDS } from './wildsNumbers'
 
 export { WILDS }
 
-/** The two challenges of the desert: the camel train that strayed, and the old map's buried chest. */
-export type RunKind = 'train' | 'map'
-export const RUN_KINDS: readonly RunKind[] = ['train', 'map']
+/** The three challenges of the desert, in the order they come round: the camel train that strayed, the old map's buried
+ *  chest, the caravan's lamps to light one after another. */
+export type RunKind = 'train' | 'map' | 'lamps'
+export const RUN_KINDS: readonly RunKind[] = ['train', 'map', 'lamps']
 
 /** A glade planted: where, its crop, how many of its places still hold it, and the seconds it has grown. */
 export interface WildSpot {
@@ -54,7 +55,7 @@ export interface House {
 }
 
 /** A challenge under way: which, the seed its places come from (src/wilds/places.ts, `desertSites`), what was found (a
- *  camel's number; a dig's), and the seconds left (the camel train's; the map has no clock: 0). */
+ *  camel's number; a dig's; a lamp's, always in their order), and the seconds left (the map has no clock: 0). */
 export interface Run {
   kind: RunKind
   seed: number
@@ -77,7 +78,7 @@ export interface Wilds {
   /** the landmarks seen, for the album */
   seen: LandmarkId[]
   /** what was done, for the album: glades planted, goods picked, villagers helped, each challenge finished whole */
-  done: { planted: number; foraged: number; helped: number; train: number; map: number }
+  done: { planted: number; foraged: number; helped: number; train: number; map: number; lamps: number }
 }
 
 const emptyHouses = (): House[] => Array.from({ length: WILDS.houses }, () => ({ ask: null, left: 0 }))
@@ -92,7 +93,7 @@ export const freshWilds = (): Wilds => ({
   ties: emptyTies(),
   desert: { wait: 0, last: null, run: null },
   seen: [],
-  done: { planted: 0, foraged: 0, helped: 0, train: 0, map: 0 },
+  done: { planted: 0, foraged: 0, helped: 0, train: 0, map: 0, lamps: 0 },
 })
 
 // ───────────────────────────── numbers ─────────────────────────────
@@ -119,12 +120,17 @@ export const quietFor = (roll: number) => Math.round(WILDS.quiet[0] + (WILDS.qui
 export const isRipe = (s: WildSpot) => s.t >= wildSeconds(s.crop)
 /** The bag's ladder whose step comes next: the first bag's, then the big one's (what the player sees as one bag). */
 export const bagLadder = (l: Levels): 'bag' | 'bag-big' => (l.bag < LADDERS.bag.levels ? 'bag' : 'bag-big')
-/** How many there are to find in a challenge: its camels, or the digs over the chest. */
-export const runSize = (kind: RunKind): number => (kind === 'train' ? WILDS.camels : WILDS.digs)
+/** How many there are to find in a challenge: its camels, the digs over the chest, or its lamps. */
+export const runSize = (kind: RunKind): number => ({ train: WILDS.camels, map: WILDS.digs, lamps: WILDS.lamps })[kind]
+/** The clock a challenge sets out with (seconds; 0: it has none), and the most its clock can ever show. */
+export const runClock = (kind: RunKind): number => ({ train: WILDS.train, map: 0, lamps: WILDS.lampsClock })[kind]
+export const runMost = (kind: RunKind): number => runClock(kind) + (kind === 'lamps' ? WILDS.lampGives * (WILDS.lamps - 1) : 0)
+/** What lighting the lamp after `lit` others gives back of the clock (seconds): the last one nothing, the trail is lit. */
+export const lampGives = (lit: number): number => (lit < WILDS.lamps - 1 ? WILDS.lampGives : 0)
 /** Everything of a challenge found. */
 export const runWhole = (run: Run) => run.found.length >= runSize(run.kind)
-/** The challenge the caravan has next: the camel train first, then in turns. */
-export const nextRun = (last: RunKind | null): RunKind => (last === 'train' ? 'map' : 'train')
+/** The challenge the caravan has next: the camel train first, then all of them in turns. */
+export const nextRun = (last: RunKind | null): RunKind => RUN_KINDS[last === null ? 0 : (RUN_KINDS.indexOf(last) + 1) % RUN_KINDS.length]
 
 /** Every line of a request is in these stores. */
 export const canFillAsk = (ask: Ask, inv: Partial<Record<ProduceId, number>>) => ask.lines.every((l) => (inv[l.good] ?? 0) >= l.want)
@@ -195,7 +201,7 @@ export function makeAsk(f: ChestFarm, known: ProduceId[], inv: Partial<Record<Pr
 // ───────────────────────────── the desert's prizes ─────────────────────────────
 
 /** The desert's own decoration, in the order its challenges give it: each finished whole brings the next not owned. */
-export const DESERT_PIECES = ['clay-jar', 'potted-palm', 'tent-canopy', 'camel-statue'] as const satisfies readonly ShopKind[]
+export const DESERT_PIECES = ['clay-jar', 'potted-palm', 'tent-canopy', 'camel-statue', 'brass-lantern'] as const satisfies readonly ShopKind[]
 
 /** Prizes with their coins as one sum and each good once, in the order they came (a card shows few pictures). */
 export function gathered(prizes: readonly Prize[]): Prize[] {
@@ -206,11 +212,13 @@ export function gathered(prizes: readonly Prize[]): Prize[] {
 }
 
 /** What a challenge pays for what was found: a purse and a small treasure for each camel home; for the buried chest
- *  (its last dig), a fat purse and four treasures. Finished whole, the desert's next piece the farm does not own as
- *  well (`owned`), or, with all four, coins. Nothing found: nothing. */
+ *  (its last dig), a fat purse and four treasures; for each lamp lit a smaller purse, and a treasure for every second one
+ *  and for the last. Finished whole, the desert's next piece the farm does not own as well (`owned`), or, with all of
+ *  them, coins. Nothing found: nothing. */
 export function runPrizes(run: Run, f: ChestFarm, owned: readonly ShopKind[], random: () => number): Prize[] {
   const out: Prize[] = []
   if (run.kind === 'train') for (let k = 0; k < run.found.length; k++) out.push({ coins: sized(0.5, f.level) }, rollChest(f, random))
+  else if (run.kind === 'lamps') for (let k = 1; k <= run.found.length; k++) out.push({ coins: sized(0.4, f.level) }, ...(k % 2 === 0 || k === WILDS.lamps ? [rollChest(f, random)] : []))
   else if (runWhole(run)) out.push({ coins: sized(3, f.level) }, ...Array.from({ length: 4 }, () => rollChest(f, random)))
   if (runWhole(run)) {
     const piece = DESERT_PIECES.find((k) => !owned.includes(k))
@@ -296,7 +304,9 @@ function savedRun(raw: unknown): Run | null {
   const kind = RUN_KINDS.find((k) => k === raw.kind)
   if (!kind || !intIn(raw.seed, 0, 2 ** 31)) return null
   const found = [...new Set(list(raw.found).filter((k): k is number => intIn(k, 0, runSize(kind) - 1)))]
-  return { kind, seed: raw.seed, found, left: kind === 'train' ? seconds(raw.left, WILDS.train) : 0 }
+  // (the lamps are lit in their order: those past a gap were not)
+  const lit = kind === 'lamps' ? found.sort((a, b) => a - b).filter((k, i) => k === i) : found
+  return { kind, seed: raw.seed, found: lit, left: seconds(raw.left, runMost(kind)) }
 }
 
 /** The wilds as saved, made safe, on a farm with these ladders (a farm from before them: nothing yet). The bag holds

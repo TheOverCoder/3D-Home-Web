@@ -10,6 +10,7 @@ import {
   isRipe,
   nextRun,
   placesSown,
+  runClock,
   runSize,
   runWhole,
   WILDS,
@@ -142,31 +143,52 @@ export function gateChips(world: WorldId, s: WildsStatus, w: Pick<Wilds, 'spots'
 export const restWords = (wait: number) => `The caravan rests · ${span(Math.max(60, wait))}`
 
 /** What the caravan's leader says of the challenge it has next. */
-export const RUN_START: Record<RunKind, { title: string; line: string; chips: string[]; go: string }> = {
+export const RUN_START: Record<RunKind, { title: string; art: 'sun' | 'crescent-moon'; line: string; chips: string[]; go: string }> = {
   train: {
     title: 'The camel train',
+    art: 'sun',
     line: 'Five camels wandered off. Walk them home, and keep what they carry.',
     chips: [`${WILDS.camels} camels`, `${WILDS.train / 60} minutes`],
     go: 'Go find them',
   },
-  map: { title: 'The old map', line: 'I have an old map. X marks something nice.', chips: ['One chest', 'No clock'], go: 'Go find it' },
+  map: { title: 'The old map', art: 'sun', line: 'I have an old map. X marks something nice.', chips: ['One chest', 'No clock'], go: 'Go find it' },
+  lamps: {
+    title: "The caravan's lamps",
+    art: 'crescent-moon',
+    line: 'We come home after dark, and the lamps on the trail are out. Light one, and you will see the next!',
+    chips: [`${WILDS.lamps} lamps`, 'Each one adds time'],
+    go: 'Go light them',
+  },
 }
 export const startWords = (last: RunKind | null) => RUN_START[nextRun(last)]
 
-/** A challenge's count at the top: the camels walking with you, or what to do with the map. */
-export const runWords = (run: Run) => (run.kind === 'train' ? `${run.found.length} of ${runSize('train')}` : 'The map')
+/** A challenge's count at the top: the camels walking with you, the lamps lit, or what to do with the map. */
+export const runWords = (run: Run) => (run.kind === 'map' ? 'The map' : `${run.found.length} of ${runSize(run.kind)}`)
+/** A challenge with a clock to show beside its count. */
+export const runTimed = (run: Run | null) => !!run && runClock(run.kind) > 0
 
-/** How a challenge ended, as its card's title and line (`found`: camels home, or digs done). */
+/** How a challenge ended, as its card's title and line (`found`: camels home, digs done, or lamps lit). */
 export function endWords(kind: RunKind, found: number, prizes: number): { title: string; line: string | null } {
   if (!prizes) return { title: 'Nothing this time', line: 'The caravan will wait for you.' }
   if (kind === 'map') return { title: 'X marked the spot!', line: null }
+  if (kind === 'lamps')
+    return found >= runSize('lamps')
+      ? { title: 'The whole trail is lit!', line: 'The caravan is home, lamp by lamp. Thank you!' }
+      : { title: `${many(found, 'lamp', 'lamps')} lit`, line: 'The caravan thanks you for every one of them.' }
   return { title: found >= runSize('train') ? 'All five are home!' : `Home with ${found} of ${runSize('train')}`, line: null }
 }
 
 /** What Home asks during a challenge (once, on a card), or null: nothing was found yet, or all of it, so it just goes. */
 export function leaveWords(run: Run | null): string | null {
   if (!run || !run.found.length || runWhole(run)) return null
+  if (run.kind === 'lamps') return `Head home with ${many(run.found.length, 'lamp', 'lamps')} lit?`
   return run.kind === 'train' ? `Head home with ${many(run.found.length, 'camel', 'camels')}?` : 'Head home without the chest?'
+}
+/** And the line under it: what becomes of the challenge. */
+export const LEAVE_LINE: Record<RunKind, string> = {
+  train: 'What they carry is yours, and the caravan takes a rest.',
+  map: 'The caravan keeps the map for next time.',
+  lamps: 'The caravan thanks you for those, and takes a rest.',
 }
 
 // ───────────────────────────── the chip at the top ─────────────────────────────

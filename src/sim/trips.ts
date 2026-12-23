@@ -6,10 +6,10 @@ import { GATE_SPOTS } from '../data/gates'
 import { CONTRACTOR, CROPS, cropById, isItem, type ProduceId } from '../farm/data'
 import { priceOf } from '../farm/prices'
 import { sized } from '../farm/prize'
-import { isRipe, nextRun, wildSeconds, WILDS } from '../farm/wilds'
+import { isRipe, lampGives, nextRun, wildSeconds, WILDS } from '../farm/wilds'
 import { levelOf } from '../farm/xp'
 import { bagHome, bagRoom, bagUsed, driveTo, endRun, farm, findInRun, giveAsk, harvestWild, houseNow, isUnlocked, pickWild, plantWild, room, startRun, wildSpotNow } from '../farm/state'
-import { desertSites, forageAt, gladeAt, gladesNear, cellId, type CellId } from '../wilds/places'
+import { desertSites, forageAt, gladeAt, gladesNear, cellId, trailLamps, type CellId } from '../wilds/places'
 import { COTTAGES } from '../wilds/village'
 import { WORLDS } from '../wilds/worlds'
 import type { Spot } from './policy'
@@ -134,19 +134,39 @@ const TRIP_SECONDS = 160
 /** The search for the buried chest: a sketch and a warm hint after a minute, a mark after three. */
 const SEARCH = 150
 
-/** The desert: the caravan's challenge, once it has one: the nearest camels first, as many as the clock allows; or the
- *  buried chest found and dug up. */
+/** How many of the caravan's lamps a player lights before their clock runs out, and the seconds left then: each next one
+ *  walked to from the last, `detour` times as far as it is, `press` seconds at it (finding the next one too). */
+export function lampsLit(seed: number, detour: number = OUT.detour, press: number = OUT.press): { lit: number; left: number } {
+  let left: number = WILDS.lampsClock
+  let at: Spot = WORLDS.desert.start
+  let lit = 0
+  for (const l of trailLamps(seed)) {
+    left -= (way([at, l]) * detour) / OUT.speed + press
+    if (left <= 0) return { lit, left: 0 }
+    left += lampGives(lit)
+    lit++
+    at = l
+  }
+  return { lit, left }
+}
+/** About what the whole trail takes (its ring is some 390 m round). */
+const TRAIL = 115
+
+/** The desert: the caravan's challenge, once it has one: the nearest camels first, as many as the clock allows; the
+ *  buried chest found and dug up; or the lamps of the trail lit in their order while the clock lasts. */
 export function desertTrip(): Trip | null {
   if (farm.wilds.desert.wait > 0) return null
   const kind = nextRun(farm.wilds.desert.last)
   const level = levelOf(farm.xp.points)
   // about what it pays (src/farm/wilds.ts, runPrizes: a purse and a chest's roll each, about a minute's coins)
   const roll = sized(0.5, level) * 0.6
-  const worth = kind === 'train' ? WILDS.camels * (sized(0.5, level) + roll) : sized(3, level) + 4 * roll
-  return trip(`the desert's ${kind}`, worth, 2 * OUT.card + (kind === 'train' ? WILDS.train * 0.9 : SEARCH + WILDS.digs * OUT.press), () => {
+  const worth = { train: WILDS.camels * (sized(0.5, level) + roll), map: sized(3, level) + 4 * roll, lamps: WILDS.lamps * sized(0.4, level) + 4 * roll }[kind]
+  const takes = { train: WILDS.train * 0.9, map: SEARCH + WILDS.digs * OUT.press, lamps: TRAIL }[kind]
+  return trip(`the desert's ${kind}`, worth, 2 * OUT.card + takes, () => {
     const run = startRun()
     if (!run) return
     if (kind === 'map') for (let k = 0; k < WILDS.digs; k++) findInRun(k)
+    else if (kind === 'lamps') for (let k = 0, n = lampsLit(run.seed).lit; k < n; k++) findInRun(k)
     else {
       const camels = desertSites(run.seed).camels.map((c, k) => ({ ...c, k }))
       let at: Spot = WORLDS.desert.start

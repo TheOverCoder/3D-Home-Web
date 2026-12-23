@@ -7,7 +7,7 @@ paths:
   - "src/farm/{Chests,Dealer,Estate,Garden,Gates,Herd,Mailbox,Market,OrderYard,Places,Visitors,decorScene}.tsx"
   - "src/farm/{useMachine,useProducer,useTool,walkTargets,offers.test}.ts"
   - "src/farm/car/Car.tsx"
-  - "src/wilds/{Desert,Gate,Glades,Village}.tsx"
+  - "src/wilds/{Desert,Gate,Glades,Lamps,Village}.tsx"
   - "src/home/{Computer,Wardrobe}.tsx"
   - "src/scene/{Door,Lamps,Pickups,Screens}.tsx"
   - "tests/e2e/{02-interactions,10-smart-farm,19-walk-to,25-button}.spec.ts"

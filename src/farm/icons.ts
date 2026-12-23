@@ -17,8 +17,8 @@ const skins = import.meta.glob('../assets/skins/*.webp', { eager: true, query: '
 export type PictureId = ProduceId | 'silo' | 'barn'
 
 /** What the compass marks that is no good: the interface's own pictures (the mailbox; the wilds' way home, a house whose
- *  people ask, a camel gone astray, the old map's cross, the old gates: src/wilds, ./Gates.tsx). */
-const MARKS = { mailbox: 'mailbox', 'way-home': 'house-with-garden', call: 'waving-hand', stray: 'triangular-flag', cross: 'key', gates: 'glowing-star' } as const
+ *  people ask, a camel gone astray, the old map's cross, the next of the caravan's lamps, the old gates: src/wilds, ./Gates.tsx). */
+const MARKS = { mailbox: 'mailbox', 'way-home': 'house-with-garden', call: 'waving-hand', stray: 'triangular-flag', cross: 'key', 'trail-lamp': 'fire', gates: 'glowing-star' } as const
 export type MarkId = keyof typeof MARKS
 
 /** The picture of a good, a farm building (or of coins), as an image URL. (One whose picture is not drawn yet shows the
