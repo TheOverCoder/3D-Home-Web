@@ -5,6 +5,7 @@ paths:
   - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,programsFor,realTextures,profile,textureBudget,world}.ts"
   - "src/scene/**/*"
   - "src/models/**/*"
+  - "src/content/**/*"
   - "src/fx/**/*"
   - "src/film/**/*"
   - "src/debug/**/*"

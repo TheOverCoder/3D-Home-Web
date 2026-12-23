@@ -1,0 +1,23 @@
+// Written by scripts/content-index.mjs from the folders here: never by hand (run it again instead, after a merge too).
+import { row as cheesecakeRow } from './cheesecake/row'
+import { row as melonRow } from './melon/row'
+import { row as torchRow } from './torch/row'
+
+/** The goods with a recipe. */
+export const GOOD_ROWS = {
+  cheesecake: cheesecakeRow,
+}
+
+/** The crops. */
+export const CROP_ROWS = {
+  melon: melonRow,
+}
+
+/** The decoration. */
+export const DECOR_ROWS = {
+  torch: torchRow,
+}
+
+export type ContentGoodId = keyof typeof GOOD_ROWS
+export type ContentCropId = keyof typeof CROP_ROWS
+export type ContentDecorId = keyof typeof DECOR_ROWS

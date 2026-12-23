@@ -1,5 +1,7 @@
 import type { BufferGeometry } from 'three'
 import { blade, blob, lathe, loft, merge, Parts, random, rgb, smoothstep, tube, type PartDef, type Shape, type SculptMaterialOptions, type V3 } from '../lib/sculpt'
+import { CONTENT_CROP_PARTS } from '../content/models'
+import { GREEN, CALYX, STEM_BROWN, leafShade, around, checker, leaflet, STALK_END, LEAF, FRUIT } from './kit/crops'
 
 // The garden's parts: leaves, stalks and fruit, each built once at a unit size and drawn by the hundred, scaled
 // and coloured per plant. Leaves are painted pale (a lighter midrib, darker edges) and take their green from the
@@ -10,45 +12,7 @@ import { blade, blob, lathe, loft, merge, Parts, random, rgb, smoothstep, tube, 
 //   stems      from the origin up +y, 1 tall and 1 wide: scale (radius, height, radius)
 //   fruit      round about the origin, about 1 across (a strawberry hangs from the origin down −y)
 
-const GREEN = rgb(0x5d8f3c)
-const CALYX = rgb(0x4f8a34)
-const STEM_BROWN = rgb(0x6b5a32)
 const SILK = rgb(0x9a6a3a)
-
-/** Pale in the middle, darker to the edges, a light midrib: a leaf's own shading under the plant's green. */
-function leafShade(shape: Shape, width: number) {
-  return shape.paint((x, _y, z) => {
-    const v = Math.min(1, Math.abs(x) / Math.max(0.0001, width))
-    const k = 1.1 - 0.28 * v + 0.18 * smoothstep(0.08, 0.0, v) - 0.08 * smoothstep(0.2, 0, z)
-    return [k, k, k]
-  }, 1)
-}
-
-/** Tilts a part (rx, about its own x) and then turns it about the vertical (ry), at a point: a ring of sepals,
- *  husks round a cob. */
-export const around = (shape: Shape, tilt: number, turn: number, at: V3 = [0, 0, 0]) => shape.place([0, 0, 0], [tilt, 0, 0]).place(at, [0, turn, 0])
-
-/** A checker over a lathe's or loft's vertices (`seg` round each ring): seeds on a berry, kernels on a cob. */
-const checker = (seg: number) => {
-  let k = 0
-  return () => {
-    const v = (Math.floor(k / seg) + k) % 2
-    k++
-    return v
-  }
-}
-
-/** A small closed leaf (a thin lens), for parts on fruit and flowers that are seen from both sides. */
-export function leaflet(length: number, width: number, droop = 0, seg = 3): Shape {
-  return loft(
-    [
-      { c: [0, 0, 0], rx: width * 0.25, ry: width * 0.06 },
-      { c: [0, droop * 0.3, length * 0.45], rx: width * 0.5, ry: width * 0.07 },
-      { c: [0, droop, length], rx: 0.002, ry: 0.002 },
-    ],
-    { seg, steps: 1 },
-  )
-}
 
 function lettuceLeaf(): Shape {
   const b = blade({ length: 1, width: 0.95, outline: (u) => Math.sin(Math.PI * Math.pow(u, 0.65)) * (1 - 0.15 * u), fold: 0.4, bend: 1.0, frill: 0.14, waves: 6, segL: 5, segW: 2 })
@@ -154,15 +118,6 @@ function pumpkinLeaf(): Shape {
     parts.push(leafShade(l, len * 0.4).place([0, 0.32, 0.45], [-0.35, a, 0]))
   }
   return merge(...parts)
-}
-
-/** Where each fruit's own stalk ends, in the fruit's units: a grower hangs the fruit so this point is on the plant's
- *  stem (see `hang` in plants.ts), so fruit always grows on the plant, never beside it in the air. */
-export const STALK_END = {
-  tomato: [0, 0.78, -0.62] as V3,
-  strawberry: [0, 0.3, -1.7] as V3,
-  cob: [0, -0.1, -0.22] as V3,
-  lemon: [0.04, 1.22, 0] as V3,
 }
 
 /** A tomato: round, a little flat, faintly ribbed, with a green star of a calyx on top and its stalk up to the
@@ -487,34 +442,6 @@ function potato(): Shape {
     }, 1)
 }
 
-/** A melon: round, a little long, with pale stripes from end to end, and the stub of its stalk on top. */
-function melon(): Shape {
-  const body = lathe(
-    [
-      [0, -0.5],
-      [0.3, -0.45],
-      [0.47, -0.24],
-      [0.52, 0.0],
-      [0.47, 0.24],
-      [0.3, 0.45],
-      [0, 0.5],
-    ],
-    { seg: 14, steps: 1 },
-  ).paint((x, _y, z) => {
-    const k = 0.86 + 0.16 * Math.pow(Math.abs(Math.cos(Math.atan2(z, x) * 5)), 6)
-    return [k, k, k]
-  }, 1)
-  const stub = tube(
-    [
-      [0, 0.44, 0],
-      [0.01, 0.56, 0.01],
-    ],
-    [0.05, 0.035],
-    { seg: 5, steps: 1, caps: [false, true] },
-  ).fill(STEM_BROWN, 0)
-  return merge(body, stub)
-}
-
 /** A cotton boll, about 1 across: a lumpy ball (green while closed; the plant's colour turns it to the white of its
  *  fluff as it opens) sitting in four brown sepals. */
 function boll(): Shape {
@@ -552,9 +479,6 @@ function cucumber(): Shape {
   return merge(body, stub)
 }
 
-const LEAF: SculptMaterialOptions = { roughness: 0.62, doubleSided: true, leaf: true }
-const FRUIT: SculptMaterialOptions = { roughness: 0.36 }
-
 /** Every kind of garden part, its material and how many can be drawn at once (the long crops' parts, and the leaves
  *  and stems they share, for 25 beds of any one of them: crops.test.ts). */
 const KINDS = {
@@ -578,10 +502,17 @@ const KINDS = {
   egg: { make: egg, max: 12, material: { roughness: 0.5 } },
   sunflowerHead: { make: sunflowerHead, max: 80, material: { roughness: 0.7 } },
   potato: { make: potato, max: 600, material: { roughness: 0.85 } },
-  melon: { make: melon, max: 60, material: { roughness: 0.55 } },
+  ...CONTENT_CROP_PARTS,
   boll: { make: boll, max: 800, material: { roughness: 0.9 } },
   cucumber: { make: cucumber, max: 150, material: FRUIT },
-} satisfies Record<string, { make: () => Shape; max: number; material: SculptMaterialOptions }>
+} satisfies Record<string, CropPartDef>
+
+/** A part of the garden: its shape, the most drawn at once, its material. */
+export interface CropPartDef {
+  make: () => Shape
+  max: number
+  material: SculptMaterialOptions
+}
 
 export type CropPart = keyof typeof KINDS
 

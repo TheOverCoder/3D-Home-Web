@@ -2,7 +2,7 @@ import { Group, Mesh } from 'three'
 import { loft, merge, noise3, rgb, Shape, smoothstep, sculptMaterial, spin, subtract, tube, type SculptMaterialOptions, type V3 } from '../lib/sculpt'
 import { FOLD, NEST, PASTURE, RUN } from '../farm/data'
 import type { PlaceId } from '../farm/layout'
-import { lump } from './decor'
+import { lump } from './kit/decor'
 import { mix, partGeometry, type Structure, type StructurePart } from './structures'
 
 // The animals' tools (plans/animal-tools.md), each at its place at its animal's fence: the coop (a nest for each hen,

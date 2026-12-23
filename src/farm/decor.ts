@@ -12,12 +12,15 @@ import { Color } from 'three'
 import type { ArtId } from '../ui/art'
 import type { MachineId } from './data'
 import type { SeasonId } from './season'
+import { CONTENT_DECOR, placed } from '../content/lists'
+import type { ContentDecorId } from '../content/rows'
 
+/** The decoration's kinds: these, and those with a folder of their own (src/content, where a new one goes: its README.md). */
 export type DecorKind =
+  | ContentDecorId
   | 'lamp'
   | 'lantern'
   | 'festoon'
-  | 'torch'
   | 'firepit'
   | 'paper-lantern'
   | 'fence'
@@ -130,13 +133,12 @@ export const BANNER_PARTS = ['clothA', 'clothB'] as const
 
 /** Decoration: light, fences and paths, seats, trees, bushes and flowers, and nine scarecrows for the beds in three
  *  styles (src/models/scarecrows.ts): straw and patches, the harvest, ribbons and shine. */
-export const DECOR: Record<DecorKind, ShopDef> = {
+const DECOR_HERE: Record<Exclude<DecorKind, ContentDecorId>, ShopDef> = {
   lamp: { id: 'lamp', tab: 'decor', set: 'lights', name: 'Yard lamp', price: 200, paint: 'iron', tints: PAINT_IDS },
   lantern: { id: 'lantern', tab: 'decor', set: 'lights', name: 'Path lantern', price: 90 },
   // more lights for the evening: string lights between two posts (sections in a row share a post), a bamboo torch, a
   // fire pit, and a paper lantern whose paper wears the paint (its glowing part: it glows in its colour)
   festoon: { id: 'festoon', tab: 'decor', set: 'lights', name: 'String lights', price: 260 },
-  torch: { id: 'torch', tab: 'decor', set: 'lights', name: 'Garden torch', price: 140 },
   firepit: { id: 'firepit', tab: 'decor', set: 'lights', name: 'Fire pit', price: 380 },
   'paper-lantern': { id: 'paper-lantern', tab: 'decor', set: 'lights', name: 'Paper lantern', price: 160, paint: 'glass', tints: PAINT_IDS },
   fence: { id: 'fence', tab: 'decor', set: 'paths', name: 'Picket fence', price: 40, paint: 'paint', tints: PAINT_IDS },
@@ -179,6 +181,14 @@ export const DECOR: Record<DecorKind, ShopDef> = {
   'tent-canopy': { id: 'tent-canopy', tab: 'decor', set: 'yard', name: 'Tent canopy', price: 700, given: true },
   'camel-statue': { id: 'camel-statue', tab: 'decor', set: 'yard', name: 'Camel statue', price: 900, given: true },
 }
+
+/** Every kind of decoration: these, and the content's folders' (src/content), each in its place. */
+export const DECOR = Object.fromEntries(
+  placed(Object.values<ShopDef>(DECOR_HERE), CONTENT_DECOR, (id): ShopDef => {
+    const d = CONTENT_DECOR.find((x) => x.id === id)!
+    return { id: d.id, tab: 'decor', set: d.set, name: d.name, price: d.price, ...(d.season && { season: d.season }), ...(d.paint && { paint: d.paint, tints: PAINT_IDS }) }
+  }).map((d) => [d.id, d]),
+) as Record<DecorKind, ShopDef>
 
 /** Fruit trees and bushes: each bears its fruit (a producer of the farm, as the lemon tree is). */
 export const FRUIT: Record<FruitKind, ShopDef & { fruit: FruitId }> = {

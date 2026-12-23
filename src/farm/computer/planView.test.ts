@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CONTENT_CROPS, CONTENT_GOODS } from '../../content/lists'
 import { PRODUCE, type ProduceId } from '../data'
 import { planView, type PlanRow } from './planView'
 import { FRIDAY_EVENING, WEDNESDAY, buyer, farmOf, nowAt, order } from './testFarms'
@@ -13,7 +14,10 @@ describe('a new farm, the events off', () => {
   const v = planView(farmOf(), OFF)
 
   it('ranks the beds by coins a minute of growing, each a harvest less its seeds', () => {
-    expect(rounded(v.beds, 'perMinute')).toEqual([
+    // (the crops named here: a content folder's comes among them by the same rule, src/content)
+    const named = v.beds.filter((r) => r.id === 'melon' || !CONTENT_CROPS.some((c) => c.id === r.id))
+    expect(v.beds.map((r) => r.perMinute)).toEqual(v.beds.map((r) => r.perMinute).sort((a, b) => b - a))
+    expect(rounded(named, 'perMinute')).toEqual([
       ['lettuce', 13.33],
       ['tomato', 9.5],
       ['carrot', 8.57],
@@ -28,11 +32,14 @@ describe('a new farm, the events off', () => {
       ['melon', 0.42],
       ['cotton', 0.28],
     ])
-    expect(rounded(v.beds, 'perPress').map(([, n]) => n)).toEqual([10, 19, 10, 14, 12, 19, 24, 8, 8, 37, 58, 101, 134])
+    expect(rounded(named, 'perPress').map(([, n]) => n)).toEqual([10, 19, 10, 14, 12, 19, 24, 8, 8, 37, 58, 101, 134])
   })
 
   it("ranks the jobs by what they add to their ingredients a minute of the machine's work", () => {
-    expect(rounded(v.jobs, 'perMinute').slice(0, 7)).toEqual([
+    // (a content folder's recipe comes among them by the same rule, its price the formula's: src/content)
+    const jobs = v.jobs.filter((r) => r.id === 'oven:cheesecake' || !CONTENT_GOODS.some((g) => r.id === `${g.machine}:${g.id}`))
+    expect(v.jobs.map((r) => r.perMinute)).toEqual(v.jobs.map((r) => r.perMinute).sort((a, b) => b - a))
+    expect(rounded(jobs, 'perMinute').slice(0, 7)).toEqual([
       ['loom:wool', 100],
       ['mill:sugarcane', 45],
       ['oven:lemon_cake', 42],
@@ -42,13 +49,13 @@ describe('a new farm, the events off', () => {
       ['mill:wheat', 30],
     ])
     expect(
-      rounded(v.jobs, 'perPress')
+      rounded(jobs, 'perPress')
         .slice(0, 7)
         .map(([, n]) => n),
     ).toEqual([10, 3, 21, 22, 22, 24, 2])
     // update v1's long jobs after them (src/farm/data.ts, its waves): for while you are away, more a press and less a
     // minute, each what it adds to its ingredients
-    const rest = v.jobs.slice(7)
+    const rest = jobs.slice(7)
     expect(rest.length).toBeGreaterThan(0)
     for (const r of rest) {
       // (the kitchen lane's stations have jobs of a few minutes too: by the same law, so less a press and more a minute;

@@ -1,3 +1,6 @@
 # Every text file is checked out with LF endings on every system (a Windows checkout with CRLF fails the format check
 # and two of the specs' line-anchored searches); git tells binaries apart by itself
 * text=auto eol=lf
+# the content's lists: two branches' lines are both kept, and scripts/content-index.mjs writes them right again
+src/content/rows.ts merge=union
+src/content/models.ts merge=union

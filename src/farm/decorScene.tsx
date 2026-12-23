@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MeshBasicMaterial, Vector3, type PointLight } from 'three'
+import { CONTENT_DECOR, tableOf } from '../content/lists'
+import type { Body } from '../content/types'
 import { inSunShadow } from '../data/layout'
 import { registerInteractable } from '../lib/interaction'
 import { Parts, setSculptGlow, shadowPart, smoothstep, type PartDef } from '../lib/sculpt'
@@ -433,14 +435,13 @@ function FruitOffers() {
 
 // ───────────────────────────── what is solid ─────────────────────────────
 
-type Solid = { box: [number, number, number] } | { post: [number, number] }
 /** Each kind's body, in its own frame round its middle (half sizes: a box's, or a post's half height and radius); the
  *  flat ones and the flowers are walked over. */
-const SOLID: Partial<Record<ShopKind, Solid>> = {
+const SOLID: Partial<Record<ShopKind, Body>> = {
+  ...tableOf(CONTENT_DECOR, (d) => d.body),
   lamp: { post: [1.25, 0.1] },
   lantern: { post: [0.6, 0.06] },
   // (the string lights are walked under, as the flower arch is: its two slim posts have no body)
-  torch: { post: [0.75, 0.06] },
   // the fire pit: low, to your knee, but not walked through
   firepit: { post: [0.175, 0.52] },
   'paper-lantern': { post: [0.95, 0.05] },

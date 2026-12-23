@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { cropShown, reacting, reaction, slotsShown } from '../fx/react'
+import { CONTENT_CROPS, tableOf } from '../content/lists'
 import { cropParts } from '../models/crops'
 import { GROWERS, hash, putEgg, putLemon } from '../models/plants'
 import { lemonSpots } from '../models/structures'
@@ -35,7 +36,7 @@ const LAYOUT: Record<CropId, [number, number][]> = {
   sugarcane: grid(3, 2, 0.5, 0.34),
   sunflower: grid(3, 1, 0.5, 0),
   potato: grid(4, 2, 0.38, 0.36),
-  melon: grid(2, 1, 0.78, 0),
+  ...tableOf(CONTENT_CROPS, (c) => grid(c.bed.cols, c.bed.rows, c.bed.dx, c.bed.dz)),
   cotton: grid(3, 2, 0.5, 0.3),
   cucumber: grid(3, 1, 0.5, 0),
 }

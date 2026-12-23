@@ -1,7 +1,43 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
 import { camelStatue, clayJarDecor, pottedPalm, tentCanopy } from './desertDecor'
-import { blob, ellipsoid, fbm3, lathe, loft, merge, noise3, random, rgb, Shape, smoothstep, spin, squircle, tube, type Ring, type SculptMaterialOptions, type V3 } from '../lib/sculpt'
+import { ellipsoid, fbm3, lathe, loft, merge, noise3, random, rgb, Shape, smoothstep, spin, squircle, tube, type Ring, type V3 } from '../lib/sculpt'
 import type { DecorKind } from '../farm/decor'
+import { CONTENT_DECOR, tableOf } from '../content/lists'
+import { DECOR_MODELS } from '../content/models'
+import {
+  WOOD,
+  WOOD_DARK,
+  BARK,
+  STONE,
+  STONE_DARK,
+  MORTAR,
+  SHINGLE,
+  IRON,
+  IRON_LIGHT,
+  GLASS,
+  PAINT,
+  ROPE,
+  SOIL,
+  WATER,
+  LEAVES,
+  IRON_MAT,
+  GLASS_MAT,
+  FIRE_MAT,
+  PAPER_MAT,
+  PAPER_WHITE,
+  BARK_MAT,
+  WATER_MAT,
+  lump,
+  leafy,
+  barked,
+  limb,
+  facing,
+  settle,
+  onSurface,
+  beam,
+  pyramid,
+  headsOn,
+  flame,
+} from './kit/decor'
 import { scarecrowModel } from './scarecrows'
 import { grain, mix, slab, type Structure } from './structures'
 
@@ -16,7 +52,6 @@ import { grain, mix, slab, type Structure } from './structures'
 //   festoon   string lights: two slim wooden posts 2.4 m apart (x = ±1.2, FESTOON_HALF) and a wire sagging between
 //             them with seven round bulbs (FESTOON_BULBS); sections end to end share one post, drawn twice in one
 //             place (round, its colours by height alone: the same however a section is turned)
-//   torch     a garden torch: a bamboo cane with a bowl on top and a flame in it
 //   firepit   a fire pit: a low ring of stones round a bed of ash, three crossed logs, embers and low flames
 //   paper-lantern
 //             a round ribbed paper lantern hanging from a wooden shepherd's crook, a red tassel under it
@@ -46,136 +81,19 @@ import { grain, mix, slab, type Structure } from './structures'
 //             nine scarecrows in three styles of three — straw and patches, the harvest, ribbons and shine — 1.55 to
 //             about 2 m tall (src/models/scarecrows.ts)
 //
+// A new kind has a folder of its own (src/content/README.md), as the torch has. What they share is in ./kit/decor.ts.
+//
 // What gives light is a part of its own, `glass` (DECOR_GLOW), on a glowing material — the lamp's and the lantern's
-// glass, the string lights' bulbs, the torch's flame, the fire pit's flames and embers, the paper lantern's paper: it
+// glass, the string lights' bulbs, the fire pit's flames and embers, the paper lantern's paper: it
 // shows its painted colour by day and glows it at the level `setSculptGlow` (src/lib/sculpt) sets for every glowing
 // part at once — 0 by day, 1 at night. No light of its own.
 
 // ───────────────────────────── colours and materials ─────────────────────────────
 
-const WOOD = rgb(0x8a6440)
-const WOOD_DARK = rgb(0x5e4630)
-const BARK = rgb(0x5a4434)
-const BARK_LIGHT = rgb(0x7a6450)
-const STONE = rgb(0x9c958a)
-const STONE_DARK = rgb(0x77716a)
-const MORTAR = rgb(0xd9cbb4)
-const SHINGLE = rgb(0x46494c)
-const IRON = rgb(0x26332c)
-const IRON_LIGHT = rgb(0x3b4a41)
-const GLASS = rgb(0xffc56a)
-const PAINT = rgb(0xf2ede2)
-const ROPE = rgb(0xb89a68)
-const SOIL = rgb(0x4a3526)
-const WATER = rgb(0x3d6f8a)
-
-/** Leaves: fine bumps finer than any vertex (the lemon tree's crown wears the same). */
-export const LEAVES: SculptMaterialOptions = { roughness: 0.85, detail: { scale: 9, bump: 0.3, shade: 0.1 } }
-const IRON_MAT: SculptMaterialOptions = { roughness: 0.45, metalness: 0.35 }
-/** The lamps' glass: the warm glow it gives at night, this many times its own colour (see setSculptGlow). */
-const GLASS_MAT: SculptMaterialOptions = { roughness: 0.3, glow: 2.2 }
-/** A flame and its embers: not shiny, and glowing less than the glass, so a flame stays orange at night. */
-const FIRE_MAT: SculptMaterialOptions = { roughness: 0.6, glow: 1.3 }
-/** A paper lantern's paper: matt, glowing softly, so a painted one glows in its paint's colour and not white. */
-const PAPER_MAT: SculptMaterialOptions = { roughness: 0.9, glow: 1.4 }
-/** The paper as it is sold: a warm cream. */
-const PAPER_WHITE = rgb(0xf5dba6)
-const BARK_MAT: SculptMaterialOptions = { roughness: 0.95, surface: { kind: 'bark', size: 0.45 } }
-const WATER_MAT: SculptMaterialOptions = { roughness: 0.06, metalness: 0.1 }
-
 /** The decorations whose part `glass` gives light. */
-export const DECOR_GLOW: DecorKind[] = ['lamp', 'lantern', 'festoon', 'torch', 'firepit', 'paper-lantern']
+export const DECOR_GLOW: DecorKind[] = ['lamp', 'lantern', 'festoon', 'firepit', 'paper-lantern', ...CONTENT_DECOR.filter((d) => d.light).map((d) => d.id)]
 
 // ───────────────────────────── helpers ─────────────────────────────
-
-/** A lump of leaves: a ball pushed about by noise, squashed a little (crowns, bushes, hedges of lumps). */
-export function lump(r: number, at: V3, seed: number, squash: V3 = [1, 0.86, 1], detail = 2): Shape {
-  return blob(r, detail, (x, y, z) => 0.13 * (fbm3(x * 1.8 + seed, y * 1.8, z * 1.8, seed) - 0.5) + 0.03 * Math.sin(x * 6 + y * 5 + seed)).place(at, [0, seed, 0], squash)
-}
-
-/** Leaves painted in two greens by noise, darker deep underneath (from `low` up to `high`), lighter on top. */
-export function leafy(s: Shape, dark: V3, light: V3, low: number, high: number, seed: number): Shape {
-  return s.paint((x, y, z) => mix(dark, light, smoothstep(0.3, 0.75, fbm3(x * 2.5, y * 2.5, z * 2.5, seed))), 0).shade((_x, y) => 0.82 + 0.26 * smoothstep(low, high, y))
-}
-
-/** Bark: dark brown, streaked lighter. */
-export const barked = (s: Shape, seed: number, light: V3 = BARK_LIGHT, dark: V3 = BARK) => s.paint((x, y, z) => mix(dark, light, 0.3 + 0.35 * noise3(x * 20, y * 6, z * 20, seed)), 0)
-
-/** A limb from a fork up into the crown, thinning, its end rounded (buried in the leaves). */
-export const limb = (from: V3, mid: V3, to: V3, r: number) => tube([from, mid, to], [r, r * 0.8, r * 0.6], { seg: 6, steps: 2, round: [0, 0.03] })
-
-const UP = new Vector3(0, 1, 0)
-/** Turns a shape built facing up (+y) to face along `normal`, spun about its own axis first, and moves it to `at`. */
-export function facing(s: Shape, at: V3, normal: V3, spin = 0): Shape {
-  const q = new Quaternion().setFromUnitVectors(UP, new Vector3(...normal).normalize()).multiply(new Quaternion().setFromAxisAngle(UP, spin))
-  return s.transform(new Matrix4().compose(new Vector3(...at), q, new Vector3(1, 1, 1)))
-}
-
-/** Sets a structure down: its lowest point `sink` under the ground (a bush's leaves touch the soil). */
-export function settle<K extends string>(s: Structure<K>, sink = 0.01): Structure<K> {
-  const parts = Object.values(s) as Structure[string][]
-  let low = Infinity
-  for (const p of parts) for (let k = 1; k < p.shape.p.length; k += 3) low = Math.min(low, p.shape.p[k])
-  for (const p of parts) p.shape.place([0, -low - sink, 0])
-  return s
-}
-
-/** Where a ray from outside, aimed at `centre` from `dir` (out from it), meets a shape: the point and its outward normal. */
-export function onSurface(s: Shape, centre: V3, dir: V3, far = 4): { point: V3; normal: V3 } | null {
-  const l = Math.hypot(dir[0], dir[1], dir[2]) || 1
-  const origin: V3 = [centre[0] + (dir[0] / l) * far, centre[1] + (dir[1] / l) * far, centre[2] + (dir[2] / l) * far]
-  const hit = s.raycast(origin, [-dir[0], -dir[1], -dir[2]])
-  return hit ? { point: hit.point, normal: hit.normal } : null
-}
-
-/** A box along x, from x0 to x1: half-sizes hz (across, z) and hy (up), soft edges, closed ends. */
-function beam(x0: number, x1: number, y: number, z: number, hz: number, hy: number, soft = 6, seg = 8): Shape {
-  return loft(
-    [
-      { c: [x0, y, z], rx: hz, ry: hy },
-      { c: [x1, y, z], rx: hz, ry: hy },
-    ],
-    { seg, steps: 1, up: [0, 1, 0], shape: (a) => squircle(a, soft), caps: [true, true] },
-  )
-}
-
-/** A soft square pyramid (a lamp's roof, a post's cap): its base half-width `half` at y0, its tip at y1 (`seg` 8 for a
- *  small one: its corners on the diagonals all the same). */
-function pyramid(half: number, y0: number, y1: number, rim = 0.02, seg = 16): Shape {
-  return lathe(
-    [
-      [0, y0],
-      [half, y0],
-      [half, y0 + rim],
-      [half * 0.12, y1 - (y1 - y0) * 0.08],
-      [0, y1],
-    ],
-    { seg, steps: 1, shape: (a) => squircle(a, 6) },
-  )
-}
-
-/** A flower's head: a shallow dome of petals (`petal`) round a centre (`eye`), facing up, its foot a centimetre under. */
-function flowerHead(r: number, petal: V3, eye: V3): Shape {
-  return lathe(
-    [
-      [0, -0.012],
-      [r, 0.004],
-      [r * 0.72, 0.016],
-      [0, 0.02],
-    ],
-    { seg: 6, steps: 1 },
-  )
-    .paint(() => petal, 0)
-    .pattern((x, _y, z) => smoothstep(r * 0.62, r * 0.4, Math.hypot(x, z)), eye)
-}
-
-const FLOWER_COLOURS: [V3, V3][] = [
-  [rgb(0xf3c53a), rgb(0x9a5a1e)], // yellow, a brown eye
-  [rgb(0x8c5cc8), rgb(0xf0d060)], // violet
-  [rgb(0xf5f1e6), rgb(0xf0c030)], // white, a yellow eye
-  [rgb(0xee7aa6), rgb(0xf6e08a)], // pink
-  [rgb(0xf08a3a), rgb(0x7a3a18)], // orange
-]
 
 // ───────────────────────────── light ─────────────────────────────
 
@@ -353,76 +271,6 @@ function festoon(): Structure<'post' | 'glass'> {
     post: { shape: merge(post(-FESTOON_HALF), post(FESTOON_HALF), wire), material: { roughness: 0.75 } },
     glass: { shape: merge(...bulbs, ...sockets), material: GLASS_MAT, castShadow: false },
   }
-}
-
-const FLAME_CORE = rgb(0xffd25e)
-const FLAME = rgb(0xff8a1e)
-const FLAME_TIP = rgb(0xe8431a)
-
-/** A flame, `h` tall and `r` at its widest, its foot at the origin: a teardrop with three soft lobes that turn as it
- *  rises, its tip leaning over; pale yellow at its foot, orange, red at its tip. Closed at both ends. */
-function flame(h: number, r: number, seed: number, seg = 6, steps = 1): Shape {
-  return lathe(
-    [
-      [0, 0],
-      [r * 0.72, h * 0.07],
-      [r, h * 0.24],
-      [r * 0.86, h * 0.44],
-      [r * 0.5, h * 0.66],
-      [r * 0.2, h * 0.87],
-      [0, h],
-    ],
-    { seg, steps, shape: (a, t) => 1 + 0.12 * Math.sin(a * 3 + seed + t * 4) },
-  )
-    .paint((_x, y) => {
-      const t = y / h
-      return t < 0.4 ? mix(FLAME_CORE, FLAME, smoothstep(0.05, 0.4, t)) : mix(FLAME, FLAME_TIP, smoothstep(0.4, 0.95, t))
-    }, 0)
-    .warp((x, y, z) => {
-      const t = y / h
-      const lean = 0.5 * r * t * t
-      return [x + lean * Math.cos(seed * 2.3) + 0.12 * r * Math.sin(t * 6 + seed), y, z + lean * Math.sin(seed * 2.3)]
-    })
-}
-
-function torch(): Structure<'pole' | 'glass'> {
-  // a bamboo cane, sharpened into the ground, a ring at each node; its top inside the bowl
-  const nodes = [0.4, 0.78, 1.13]
-  const cane: [number, number][] = [
-    [0.016, -0.02],
-    [0.031, 0.05],
-  ]
-  for (const n of nodes) cane.push([0.031, n - 0.03], [0.039, n], [0.031, n + 0.03])
-  cane.push([0.032, 1.37])
-  const pole = lathe(cane, { seg: 6, steps: 1 })
-    .paint((_x, y) => (nodes.some((n) => Math.abs(y - n) < 0.01) ? rgb(0x8a6a34) : mix(rgb(0xd2b46c), rgb(0xb89a52), noise3(0.4, y * 5, 0.2, 71))), 0)
-    .shade((_x, y) => 0.82 + 0.18 * smoothstep(0, 0.5, y))
-  // a binding of rope under the bowl
-  const binding = tube(
-    [
-      [0, 1.24, 0],
-      [0, 1.34, 0],
-    ],
-    0.043,
-    { seg: 6, steps: 1, caps: [true, true] },
-  ).paint(() => ROPE, 0)
-  // the bowl: dark metal, sooty inside, its rim a little lighter (up its outside, over the rim and down to its floor)
-  const bowl = spin(
-    [
-      [0, 1.32],
-      [0.06, 1.332],
-      [0.115, 1.4],
-      [0.132, 1.48],
-      [0.132, 1.5],
-      [0.113, 1.5],
-      [0.096, 1.435],
-      [0, 1.415],
-    ],
-    10,
-  ).paint((x, y, z) => (Math.hypot(x, z) < 0.1 && y > 1.41 && y < 1.44 ? rgb(0x1a1613) : mix(rgb(0x3a322b), rgb(0x6e5c48), smoothstep(1.4, 1.5, y))), 0)
-  // the flame in it, and a smaller tongue beside it
-  const fire = merge(flame(0.4, 0.086, 1, 8, 2).place([0, 1.405, 0]), flame(0.24, 0.05, 3.4).place([-0.04, 1.41, 0.035]))
-  return { pole: { shape: merge(pole, binding, bowl), material: { roughness: 0.7 } }, glass: { shape: fire, material: FIRE_MAT, castShadow: false } }
 }
 
 /** A log of the fire, lying along z: dark bark, burnt black along its middle, its cut ends paler. */
@@ -879,19 +727,6 @@ function roses(): Structure<'leaves' | 'blooms'> {
     blooms.push(facing(rose(), at, [n[0], n[1] + 0.6, n[2]], k))
   }
   return settle({ leaves: { shape: leaves, material: LEAVES }, blooms: { shape: merge(...blooms), material: { roughness: 0.6 } } })
-}
-
-/** Flower heads over a mound of leaves: each looked for straight down onto it and set a centimetre in. */
-function headsOn(mound: Shape, spots: [number, number][], size: number, seed: number): Shape {
-  const r = random(seed)
-  const heads: Shape[] = []
-  spots.forEach(([x, z], k) => {
-    const hit = mound.raycast([x, 3, z], [0, -1, 0])
-    if (!hit) return
-    const [petal, eye] = FLOWER_COLOURS[k % FLOWER_COLOURS.length]
-    heads.push(facing(flowerHead(size * (0.85 + 0.3 * r()), petal, eye), [hit.point[0], hit.point[1] + 0.004, hit.point[2]], [hit.normal[0] * 0.5, 1, hit.normal[2] * 0.5], r() * 6))
-  })
-  return merge(...heads)
 }
 
 function flowers(): Structure<'leaves' | 'petals'> {
@@ -1403,10 +1238,11 @@ function banner(): Structure<'pole' | 'clothA' | 'clothB'> {
 // ───────────────────────────── the catalogue's models ─────────────────────────────
 
 const MAKERS: Record<DecorKind, () => Structure> = {
+  // the content's folders' (src/content)
+  ...tableOf(CONTENT_DECOR, (d) => DECOR_MODELS[d.id].make),
   lamp,
   lantern,
   festoon,
-  torch,
   firepit,
   'paper-lantern': paperLantern,
   fence,

@@ -1,7 +1,7 @@
 import { Color } from 'three'
 import { lathe, merge, Parts, rgb, smoothstep, tube, type PartDef, type SculptMaterialOptions, type Shape, type V3 } from '../lib/sculpt'
 import type { FruitId, FruitKind } from '../farm/decor'
-import { barked, LEAVES, leafy, limb, lump, onSurface } from './decor'
+import { barked, LEAVES, leafy, limb, lump, onSurface } from './kit/decor'
 import { grain, mix, slab, type Structure } from './structures'
 
 // The farm's fruit trees and bushes (src/farm/decor.ts: FRUIT), sculpted as the lemon tree is, and the fruit that

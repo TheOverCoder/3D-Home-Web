@@ -6,6 +6,7 @@
 // row with room left. Pure: the farm's side feeds it its layout (src/farm/state/charm.ts).
 
 import type { ArtId } from '../ui/art'
+import { CONTENT_DECOR } from '../content/lists'
 import { DECOR_FEET, type DecorPiece } from './layout'
 import { SHOP, SOLD_KINDS, type SetId, type ShopKind } from './decor'
 
@@ -38,8 +39,8 @@ export const RANKS: readonly { from: number; name: string; stars: number; art: A
   { from: 130, name: 'Enchanting', stars: 5, art: 'glowing-star' },
 ]
 
-const LIGHTS: readonly ShopKind[] = ['lamp', 'lantern', 'festoon', 'torch', 'firepit', 'paper-lantern']
-const TREES: readonly ShopKind[] = ['tree', 'pine', 'apple-tree', 'orange-tree', 'cherry-tree']
+const LIGHTS: readonly ShopKind[] = ['lamp', 'lantern', 'festoon', 'firepit', 'paper-lantern', ...CONTENT_DECOR.filter((d) => d.light).map((d) => d.id)]
+const TREES: readonly ShopKind[] = ['tree', 'pine', 'apple-tree', 'orange-tree', 'cherry-tree', ...CONTENT_DECOR.filter((d) => d.tree).map((d) => d.id)]
 
 /** Path tiles that lie edge to edge with another (each counted once). */
 function joinedTiles(decor: readonly DecorPiece[]): number {

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SHOP, SOLD_KINDS } from '../../src/farm/decor'
 import { test, expect, bootApp, onMap, type Game } from './helpers'
 
 // The farm's decoration (src/farm/decor.ts, the edit mode's shop: src/farm/DecorShop.tsx): from above, the bag on the
@@ -60,9 +61,11 @@ test.describe("the farm's decoration", () => {
     const shop = page.locator('.farm-panel[aria-label="Decoration"]')
     await expect(shop).toBeVisible()
     await expect(shop.locator('[role="tab"]')).toHaveText(['Decoration', 'Fruit trees', 'Machines'])
-    // every kind of decoration sold (the beehive and the seasons' four among them; the season banner is given, not
-    // sold), in their sets
-    await expect(shop.locator('.decor-card')).toHaveCount(33)
+    // every kind of decoration sold (the beehive and the seasons' four among them; the season banner and the desert's are given, not
+    // sold), in their sets: 33 of the game's own, and what src/content adds
+    const sold = SOLD_KINDS.filter((k) => SHOP[k].tab === 'decor').length
+    expect(sold).toBeGreaterThanOrEqual(33)
+    await expect(shop.locator('.decor-card')).toHaveCount(sold)
     await expect(shop.locator('.decor-set')).toHaveCount(8)
     await shop.locator('.decor-card', { hasText: 'Yard lamp' }).click()
     const card = page.locator('.farm-panel[aria-label="Yard lamp"]')

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/farm/**/*"
+  - "src/content/**/*"
   - "src/admin/**/*"
   - "src/sim/**/*"
   - "vitest.sim.config.ts"
@@ -17,6 +18,8 @@ paths:
 
 ## Animals and machines (src/farm/data.ts)
 
+- A new good with a recipe on a machine that is there, or a new crop, is a folder in `src/content` (a row and a model:
+  its `README.md` has the steps), never a row of `data.ts`, `unlocks.ts` or the models' tables, which take it in.
 - What fills up and is collected (the lemon tree, the nest, the cows, the sheep, the beehives) is a row in `PRODUCERS`, a
   machine (the mill, the loom, the oven, the dairy, the jam kettle) a row in `MACHINES`: its numbers, goods, words, sounds
   (`load`, `done`, `collect`: a row and a synth in `src/audio` each) and place (`PLACES`). `state.ts` runs every row
@@ -116,9 +119,8 @@ paths:
 ## The silo and the barn (src/farm/storage.ts, STORES in src/farm/data.ts)
 
 - `farm.inv` is the one record of goods; each good is kept in the silo (what grows: every crop, the lemons) or the barn
-  (what the animals and the machines give, and the building materials) by `storeOf`. A new good gets its building
-  there; a building material is a `PRODUCE` row with `material: true` (buyers and orders never ask for it; only the
-  contractor buys it).
+  (what the animals and the machines give, and the building materials) by `storeOf`; a building material is a
+  `PRODUCE` row with `material: true` (buyers and orders never ask for it; only the contractor buys it).
 - What is collected goes in only while there is room (`store` in `state.ts`), and nothing is lost: what does not fit
   stays where it was (on the animal, in the bed, in the machine) and its offer turns into a status (`full` on the icon);
   goods coming back from an order and surprises always go in, past full. A new source of goods follows the same rule.
@@ -163,16 +165,15 @@ paths:
   reader, its line where the game starts, and a tab of the dashboard (which works on the tables themselves,
   `src/admin/desk.ts`, and keeps what differs). `47-admin` opens it on a phone: 44 px targets, words of 15 px.
 - A made good's price is the making formula's (`src/farm/economy.ts`), never set by hand: what goes into it at each
-  thing's own price, what its time is worth (the job's law, `jobWorth`), raised by its stage's share (`STAGES`: a
-  first making 0 %, a second 10, a third 20, a fourth 30). `stages(good)` counts the makings from the recipes alone:
-  a raw good 0, one more than the deepest thing that goes in, and a quick turn of one good into another (`isTurn`:
-  the mill's flour and sugar, the loom's cloth) none, its good priced by hand like a raw one. `economy.test.ts`
-  holds every made row of `PRODUCE` to `madePrice` and prints the number a row should have: a new good is priced by
-  writing its recipe and reading its price there. The same table says how wanted a stage is (`wanted`: 100, 70, 40,
-  25): buyers and orders draw what they ask for by it (`drawWanted`), so a deep good is a rare ask and what is on
-  the way to it stays wanted; a made good's `maxAsk` is `madeAsk`'s (two, or one when dear or of many things). The
-  table's numbers are the price book's `making` group: set on a device, every made good that was the formula's
-  follows (`follow`: an ingredient's price too), and one set by hand stays as set.
+  thing's own price, what its time is worth (the job's law, `jobWorth`), raised by its stage's share (`STAGES`: a first
+  making 0 %, a second 10, a third 20, a fourth 30). `stages(good)` counts the makings from the recipes alone: a raw
+  good 0, one more than the deepest thing that goes in, and a quick turn of one good into another (`isTurn`: the mill's
+  flour and sugar, the loom's cloth) none, its good priced by hand like a raw one. `economy.test.ts` holds every made
+  row of `PRODUCE` to `madePrice` and prints the number a row should have. The same table says how wanted a stage is
+  (`wanted`: 100, 70, 40, 25): buyers and orders draw what they ask for by it (`drawWanted`), so a deep good is a rare
+  ask and what is on the way to it stays wanted; a made good's `maxAsk` is `madeAsk`'s (two, or one when dear or of many
+  things). The table's numbers are the price book's `making` group: set on a device, every made good that was the
+  formula's follows (`follow`: an ingredient's price too), and one set by hand stays as set.
 - The day's factor is the one `priceEvents` setter, `dayFactor` (`state/day.ts`): the lucky draw's ×2 times the town's
   market mood (`mood.ts`: ±10 %, half a shared wave of 13 days and half each good's own of 7 to 11, by the date alone,
   the same on every farm, never because you sold; never a building material), judged on the events' day (a time away's

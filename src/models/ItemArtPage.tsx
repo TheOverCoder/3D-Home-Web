@@ -9,7 +9,8 @@ import { ITEM_IDS, SHOP_ART_KINDS, SKIN_ART, renderGarmentArt, renderItemArt, re
 
 // The item pictures drawn from the models (open the site with ?items): each at the size the panels show it, on
 // the paper, on the dark chip, and small, as in a chip — the sizes a picture has to read at.
-// `scripts/render-item-art.mjs` saves them from here (`window.__itemArt`).
+// `scripts/render-item-art.mjs` saves them from here (`window.__itemArt`). `?items=plum_cake,garden-bell` draws only
+// those named (goods and the shop's kinds; no garment, no skin).
 
 const page: CSSProperties = { position: 'fixed', inset: 0, overflow: 'auto', padding: 16, background: 'var(--paper)', color: 'var(--ink)', font: '500 15px var(--font-text)' }
 const grid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }
@@ -23,19 +24,21 @@ export function ItemArtPage() {
   const [skins, setSkins] = useState<[string, string][]>([])
   useEffect(() => {
     const size = Number(new URLSearchParams(location.search).get('size')) || 256
+    const only = (new URLSearchParams(location.search).get('items') ?? '').split(',').filter(Boolean)
+    const wanted = (id: string) => !only.length || only.includes(id)
     const out = {} as Record<PictureId, string>
-    for (const id of ITEM_IDS) out[id] = renderItemArt(id, size)
+    for (const id of ITEM_IDS.filter(wanted)) out[id] = renderItemArt(id, size)
     // the wardrobe's garments, smaller (a tile in its sheet)
     const worn: Record<string, string> = {}
-    for (const g of GARMENTS) worn[g.id] = renderGarmentArt(g)
+    for (const g of only.length ? [] : GARMENTS) worn[g.id] = renderGarmentArt(g)
     // the farm shop's decoration and fruit plants (the edit mode's shop)
     const sold: Record<string, string> = {}
-    for (const k of SHOP_ART_KINDS) sold[k] = renderShopArt(k)
+    for (const k of SHOP_ART_KINDS.filter(wanted)) sold[k] = renderShopArt(k)
     // the animals' tools' skins (the coops are cut with the solid engine: once it has loaded); the pictures are handed
     // to the script all together, last
     void loadSolids().then(() => {
       const skin: Record<string, string> = {}
-      for (const [k, s] of SKIN_ART) skin[`${k}-${s}`] = renderSkinArt(k, s)
+      for (const [k, s] of only.length ? [] : SKIN_ART) skin[`${k}-${s}`] = renderSkinArt(k, s)
       const w = window as unknown as { __itemArt: Record<string, string>; __garmentArt: Record<string, string>; __shopArt: Record<string, string>; __skinArt: Record<string, string> }
       w.__garmentArt = worn
       w.__shopArt = sold

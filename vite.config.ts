@@ -61,7 +61,8 @@ const PHYSICS = /node_modules[\\/]@dimforge[\\/]/
 const THREE = /node_modules[\\/]three[\\/]/
 const R3F =
   /node_modules[\\/](@react-three|three-stdlib|troika-[^\\/]+|camera-controls|postprocessing|n8ao|maath|ecctrl|three-mesh-bvh|@monogrid|meshline|stats-gl|suspend-react|its-fine|hls\.js)[\\/]/
-const MODELS = /src[\\/](models[\\/](cow|sheep|chicken|person|crops|plants)|lib[\\/]sculpt[\\/])/
+// (the content's models with what they share: src/content/<id>/model.ts and their list; its rows are the rules', plain data)
+const MODELS = /src[\\/](models[\\/](cow|sheep|chicken|person|crops|plants|structures|kit[\\/])|content[\\/]([\w-]+[\\/]model|models)\.ts|lib[\\/]sculpt[\\/])/
 const THREE_SIDE = [PHYSICS, THREE, R3F, MODELS, /src[\\/]scene[\\/]Experience\./]
 
 /** Everything reached from `start` along `next`, breadth first, each with the one it was first reached from. */
