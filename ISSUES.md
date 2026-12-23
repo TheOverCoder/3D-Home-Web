@@ -20,7 +20,7 @@
 | I11 | שמירה פגומה (חלון חדר השינה במקום לא חוקי) נטענת עם מסך הקיר במקום שלא מתאים לו | רק בשמירה פגומה: מסך תלוי לא במקום | פתוח: להעביר לאחסון בטעינה |
 | B1 | השחקן היומי עולה רמות לאט יותר בימים 2 עד 4 (רמה 12 ביום 4, קודם 14), כי *Make room* כבר לא נותן XP | בוקר וצהריים בלי דבר חדש לפתוח | פתוח: התחנות החדשות נפתחות מרמה 16 ולא סוגרות; נמדד שגם ברמות 11 עד 13 דלפק הסלטים לא סוגר |
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
-| B4 | השחקן המדומה לא חוסך: את ספסל החמוצים ואת דלפק הכריכים הוא קונה מאוחר או בכלל לא, והשוק נקנה אצלו שעתיים מאוחר יותר. הוא גם לא אופה לחם ולא מכין כריך באף זרע | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים, ואחוזי השלבים של נוסחת התמחור לא נמדדו) | ללמד אותו לחסוך ולהכין את השרשראות העמוקות; לקרוא את ההכנסה ברמות 25 עד 30 על יותר זרעים |
+| B4 | השחקן המדומה חוסך ומתכנן עכשיו, ומכין את השרשראות העמוקות. נשאר: עוגת הקציר וכמה עבודות של שעה כמעט לא נעשות אצלו | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | להוסיף לילות לטבלה של הרמות הגבוהות |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור (נוסה שוב ב-15.12 עם נוסחת התמחור: שוב מתחת לגבול) |
 | W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
 | I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
@@ -241,22 +241,17 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   the kitchen lane seeds 2 and 3 read 0 % and 3 %, and no test holds them.
 - **Fix's idea:** the policy plants for what is wanted; then the nights measured on three seeds and held.
 
-### B4. The simulated player does not save, and its list starves what is low in it
+### B4. What the simulated player still does not make
 
-- `src/sim/policy.ts` buys whatever its coins run to, in the order of its list. With the kitchen lane it buys the
-  salad bar, the juicer, the yeast shelf and the cask as they open, the market two hours of play later than before
-  (level 26, 7:56; before level 23, 5:55; five days later on the daily journey), and the pickling bench and the
-  sandwich bar late or never (the bench on 2 of 8 seeds by level 30). It never buys fruit plants. A long round also
-  starves what is low in the list (the line at the gate, the shelves, the till): a first planning of the stations
-  left fifteen buyers unsold from day 6 to 30, which is why the stations are one `kitchen round` with no saving.
-- The income bound of levels 28 to 30 is noise on three seeds (71 to 171 a minute by seed).
-- It also bakes no bread and makes no sandwich on any of 8 seeds (2 jars of pickles in all), so the making formula's
-  stage percentages (`STAGES`, `src/farm/economy.ts`) are not measured by the simulation: they stand on reasoning.
-  One stage-2 price moved 10 % swings the 28 to 30 income by about 20 a minute on a seed (8 seeds: 155.3 before the
-  formula, 143.0 after, 132.1 with the prices alone and no demand rule).
-- **Fix's idea:** a saving goal in the policy (the next machine's price kept aside once its inputs are in store),
-  and the bound read over levels 25 to 30 or on more seeds. Check: `npm run sim` buys the first six stations by level 30
-  on most seeds, and `pace.test.ts` holds the wider bound.
+- Since 23.12 it saves for the next machine and plans each machine's queue by what the others want (`src/sim/planner.ts`,
+  from level 25): it owns every station a level after it opens, and makes corn bread, club sandwiches and the rest.
+- Still made at most once a run: the harvest cake (cherry jam and vinegar are bought from under it), the egg sandwich
+  (an hour's bread), and the hour-long jobs that pay at night, as the late table (`SIM_LATE=on npm run sim`) plays no
+  nights. The lavender's worth and the tapestry's rest on few jobs each.
+- The late table on eight seeds passes the 300 s limit of `vitest.sim.config.ts` and is marked failed though whole: four
+  seeds a run (`SIM_SEEDS=1,2,3,4`).
+- `shopperSeq` is not set back with the farm, so a seed's numbers move a little by what ran before it in one process.
+- **Fix's idea:** nights in the late table. A player notices nothing.
 
 ### B5. The kitchen lane has no goals yet
 
@@ -341,6 +336,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: a dark, strong colour (the oven's mouth from afar in the morning's haze, brass in the shade) could turn pure
+  black: the grade took a channel below zero, which is no number once written for the screen. `createGradeGuard`.
+- 23.12: the album said "Buy it in the edit shop" of pieces that are never sold (the season's banner, and the villagers'
+  gifts); a villager's wish waiting for a good the farm cannot make yet said only "soon".
 - 23.12: the farm's sun pass was half a thousand triangles under its budget (D8) and its heaviest view a thousand (D5):
   what stands still casts as one mesh (228 draws → 55, 149.5k → 64k), the hedge and the farm's boards have lighter copies.
 - 23.12: the bird bath's bowl was closed over with stone, its water hidden inside (`birdbath`, `src/models/decor.ts`).

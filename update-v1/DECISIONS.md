@@ -346,3 +346,29 @@ people ask, in their houses, for something from the farm. The plan and its numbe
   about 87 coins, a thing and 38 XP, about 160 a minute; two glades of sunflowers about 500 coins, an estimated 130 to
   170 a minute with the real walk between them. The prices of the bag, the houses and the patience are not tuned by
   it: the simulated player always found something cheaper to buy first.
+
+
+## 23.12: the large wave: levels 31 to 50, the village's people, two stations, more behind the gates
+
+The user's words: build it all in one run, up to twenty agents where they are really needed, take the decisions
+yourself, go over all of it at the end. Reviewed at its end by two agents who built none of it (faults; the look on a
+phone).
+
+- **A new good, crop or piece is a folder** (`src/content/<id>`, its `README.md`): many can be added side by side, and
+  only the two lists written by `scripts/content-index.mjs` are shared.
+- **Every level from 31 to 50 opens something**; the farm's new goods are priced by the one formula, and each was played
+  by the simulated player on its own and with the rest. About 390 coins a minute over levels 30 to 49 with all of it.
+- **Two stations in the lane: the soup pot (36) and the pizza oven (44).** Their mushroom dishes need the wild country,
+  so that its mushrooms have a use at home. The pizza takes milk, not cheese: with cheese nothing was made, the dairy
+  being wanted for too much else. The pizza oven stands back to back with the salad bar (the lawn's middle stays free).
+- **The harvest cake (50) stays a rare treat:** what it needs (cherry jam, vinegar) buyers want too, so it is made about
+  once in a run. Made easier it was no longer the dearest good.
+- **The village has six rooms, six people and their wishes:** favours build a tie, and after every five comes a wish;
+  the fourth, last wish gives a piece that is never sold. The album shows those on the wilds' page.
+- **The village's pay** is set so that a favour is worth the walk and no more (`WILDS.favour`).
+- **The desert's third challenge is the caravan's lamps,** one after another against a clock that each lamp fills again;
+  whoever walks up to half as far again as they must still lights all seven.
+- **The farm's shadows are drawn as one mesh:** what stands still casts together, so there is room for all of the above
+  under the same budget.
+- **A test branch (`claude/wave-test`) is allowed by the user** for a large wave: CI runs whole there and publishes
+  nothing.
