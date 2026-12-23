@@ -82,16 +82,17 @@ describe('the wild country', () => {
   it('the first trip is worth what it sows, the next one what is ripe, less the seeds of the one after', () => {
     const first = natureTrip(HOME / 60)!
     const sown = plantedRound('cotton', WILDS.bag)
-    // (and the two small things picked by the way)
+    // (and the two small things picked by the way, and two finds of the sights round the gate, about a hundred coins each)
+    const byTheWay = 270
     expect(first.worth - sown.worth).toBeGreaterThan(0)
-    expect(first.worth - sown.worth).toBeLessThan(60)
+    expect(first.worth - sown.worth).toBeLessThan(byTheWay)
     first.run()
     expect(farm.wilds.spots.map((s) => s.crop)).toEqual(Array(sown.glades).fill('cotton'))
     expect(natureTrip(HOME / 60)).toBeNull()
     for (const s of farm.wilds.spots) s.t = wildSeconds(s.crop)
     const coins = farm.coins
     const next = natureTrip(HOME / 60)!
-    expect(Math.abs(next.worth - sown.worth)).toBeLessThan(60)
+    expect(Math.abs(next.worth - sown.worth)).toBeLessThan(byTheWay)
     next.run()
     expect(farm.inv.cotton).toBe(sown.glades * WILDS.places * 2)
     expect(farm.coins).toBeLessThan(coins)
