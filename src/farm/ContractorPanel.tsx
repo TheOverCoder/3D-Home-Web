@@ -192,7 +192,8 @@ export function ContractorLink({ lacks }: { lacks?: readonly ProduceId[] }) {
           ) : lacks ? (
             <span className={`tag${has.length ? ' ok' : ''}`}>
               {has.map((id) => (
-                <img key={id} src={iconUrl(id)} alt="" />
+                // (the words beside it name it, and its own picture among the needs says where it comes from)
+                <img key={id} src={iconUrl(id)} alt="" data-face="" />
               ))}
               {hasTodayWords(has)}
             </span>

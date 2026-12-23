@@ -15,7 +15,8 @@ export function MachineCard({ item, onOpen }: { item: MachineItemView; onOpen: (
   const [scope, nope] = useNope<HTMLButtonElement>()
   const face = (
     <>
-      <img className="art" src={machineArtUrl(item.id)} alt="" />
+      {/* (a machine with no picture of its own shows what it makes: its face, not a good to look up) */}
+      <img className="art" src={machineArtUrl(item.id)} alt="" data-face="" />
       <span className="farm-card-name">{item.name}</span>
     </>
   )

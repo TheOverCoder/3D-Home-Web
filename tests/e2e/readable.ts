@@ -10,7 +10,8 @@ import type { Page } from '@playwright/test'
 //   contrast  words on a solid surface under 4.5:1 (3:1 for large text: 24 px, or 18.7 px bold), opacity counted (a
 //             disabled button's words are not held to it, as in WCAG; something only not open yet is)
 //   outside   the panel not wholly inside the screen
-//   goodpic   a good's picture outside a button that is not a GoodPic (it says where the good is made)
+//   goodpic   a good's picture outside a button that is not a GoodPic (it says where the good is made); one marked
+//             `data-face` stands for something else, or is named by the words beside it: a machine's face, a chip's
 //   loops     animations that never end, at rest, where more than one runs (the top asks for one thing at a time)
 // and whether it fits (a narrow phone, a long name, the interface at its largest: `SMALLEST` in 39-panels):
 //   covered   words that lie under another thing: at the start, the middle or the end of a line of them, what a finger
@@ -161,7 +162,7 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
       if (m.goods?.length) {
         const good = new RegExp(`/(${m.goods.join('|')})(-[\\w-]{8})?\\.webp$`)
         for (const e of all)
-          if (e instanceof HTMLImageElement && good.test(new URL(e.src, location.href).pathname) && shown(e) && !e.closest('button, .good-pic'))
+          if (e instanceof HTMLImageElement && good.test(new URL(e.src, location.href).pathname) && shown(e) && !e.closest('button, .good-pic, [data-face]'))
             out.push({ check: 'goodpic', what: name(e.parentElement ?? e), got: e.src.split('/').pop()! })
       }
 
