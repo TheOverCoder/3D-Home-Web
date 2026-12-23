@@ -1,15 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import { SphereGeometry, TorusKnotGeometry, type BufferGeometry } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { SUN_SHADOW } from '../../data/layout'
 import { FINEST_SHADOW_MAP } from '../profile'
 import { A_DRAW, HALF_PIXEL, SHADE, SUN_TEXEL, copiesMade, copyTime, farEnough, lodReady, lodsLater, lodsOf, makeCopiesNow, sunEnough, sunLodsOf, within, worthDrawing, type Lod } from './lod'
+import { defaultLayout } from '../../farm/layout'
+import { build } from '../../farm/landGeometry'
 import { loadSolids } from './solid'
 import { GOODS } from '../../models/goods'
 import { barnModel } from '../../models/buildings'
 import { decorModel } from '../../models/decor'
 import { fruitPlantModel, hangingFruit } from '../../models/fruit'
 import { personParts } from '../../models/person'
+import { carParts } from '../../models/car'
 import { cropParts } from '../../models/crops'
 
 // The lighter copies of parts (lod.ts): what each copy promises — no surface moved by more than its `error` — measured
@@ -347,5 +351,33 @@ describe('a model built again', () => {
     expect(copyTime.pending).toBe(0)
     expect(got!.length).toBeGreaterThan(0)
     expect(what(got!)).toEqual(what(lodsOf(knot())))
+  })
+})
+
+describe('what a copy is worth keeping for', () => {
+  it("a softly rounded box's bevel is let go of in the sun's map: its faces meet to a float's last digits, and are one there", async () => {
+    await lodReady()
+    // (as merged with others: each face's corners its own, src/lib/batch.ts)
+    const g = new RoundedBoxGeometry(0.09, 1.1, 0.09, 2, 0.01)
+    g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i))
+    expect(g.index!.count / 3).toBe(300)
+    const copies = sunLodsOf(g)
+    expect(copies.at(-1)!.triangles).toBeLessThan(80)
+    for (const c of copies) expect(within(g.getAttribute('position').array, g.index!.array, c.geometry.index!.array, c.error)).toBe(true)
+  })
+
+  it('each copy for the camera saves a fifth of its triangles, or as many as a draw is worth on a single one', async () => {
+    await lodReady()
+    let few = 0
+    // (the car, heavy: its first copy saves a sixth, and 600 triangles; a piece of the farm's hedge)
+    for (const g of [carParts().meshes.car.geometry, build(defaultLayout()).hedge[0]]) {
+      let last = g.index!.count / 3
+      for (const c of lodsOf(g)) {
+        expect(c.triangles <= last * 0.8 || last - c.triangles >= A_DRAW, `${last} → ${c.triangles}`).toBe(true)
+        if (c.triangles > last * 0.8) few++
+        last = c.triangles
+      }
+    }
+    expect(few).toBeGreaterThan(0)
   })
 })

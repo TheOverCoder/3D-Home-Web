@@ -105,14 +105,17 @@ const BACK =
 // its meshes cast from its own) and drawn by the camera from its far copies (farFromCopies): the sun's triangles in third
 // person and decorating 177.5k-180.2k → 139.6k-142.3k (under the budget), its draws 306-313 → 248-255; the camera's
 // triangles decorating 158.7k-230.1k → 119.0k-123.5k, the garden back at the house 115.4k-125.6k → 60.0k-75.9k.
+// paid with the budget round of 23.12 (the hedge drawn from lighter copies far off, and hiding what is wholly behind it;
+// the farm's merged boards and boxes from their plain twins, looks that differ only in colour as one mesh; a copy kept
+// where it saves a fifth), each measured on the same day before and after: at 640×360 the yard over the farm 248.0k →
+// 232.9k and the street back along the lane 277.0k → 236.1k; sideways the meadow back at the farm 260.3k → 221.7k. And
+// what stands still is drawn into the farm's sun map as one mesh of the triangles that can show there
+// (src/lib/sculpt/still.ts): 228 draws / 149.5k → 54 / 62.4k.
 const DEBTS: Debt[] = [
   ...SIZES.flatMap((s): Debt[] => [
     { view: 'third person, the living room', size: s.name, pass: 'shadow', draws: 268, why: SHADOWS, pays: [BATCHES] },
     { view: 'decorating the living room', size: s.name, pass: 'shadow', draws: 263, why: SHADOWS, pays: [BATCHES] },
   ]),
-  // (with the car park's five cars: 247.7k–253.4k at 640×360 and 275.5k–281.4k sideways as what wanders comes in and out
-  // of the view; the most, and 5 % more. Before it: under the budget at 640×360, 247.1k–254.3k sideways)
-  { view: 'yard, over the farm', size: '640×360', pass: 'camera', triangles: 266_100, why: `${YARD}; ${PARKED}`, pays: [LIGHTER, FINER] },
   // (the car's finer copy, its masks' slopes softened: sideways 275.5k–281.4k → 270.1k; with the cards over the beds
   // near you, each crop's own model turning on its card, 275.4k on 01.12, under the ceiling it always had)
   // (16.12, the four more lights of the shop standing where two lamps and two lanterns stood, so that every kind is
@@ -120,17 +123,15 @@ const DEBTS: Debt[] = [
   // the view had grown to its ceiling. The lamps they stand for are drawn there from a copy of 446 triangles; the new
   // ones are lean already, their first copy 3 to 7 cm off, so they are drawn whole: about 2.5k more. The most, and
   // 1.5 % more: raised, and said here)
-  { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 291_000, why: `${YARD}; ${PARKED}; ${LIGHTS}`, pays: [LIGHTER, FINER] },
+  // (23.12, the budget round above: 280.4k → 264.1k, and 497 draws → 464. What it measured, and 5 % more)
+  { view: 'yard, over the farm', size: '1055×487', pass: 'camera', triangles: 277_300, why: `${YARD}; ${PARKED}; ${LIGHTS}`, pays: [LIGHTER, FINER] },
   // (21.12, the street and the brook's park: two new places to stand that look back over the whole of the fullest farm
   // from outside it, as no view could before — the map ended at the hedge. Measured over three walks: back along the
   // lane 270.7k–273.0k at 640×360 and 302.7k–310.2k sideways (upright 200.2k–204.3k: under the budget); from the meadow
   // 280.5k–283.7k, 291.3k–294.5k upright and 310.5k–314.2k sideways. The most, and 3 % more for what wanders.)
-  { view: 'the street, back along the lane', size: '640×360', pass: 'camera', triangles: 281_200, why: BACK, pays: [LIGHTER] },
-  { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 319_500, why: BACK, pays: [LIGHTER] },
-  // (22.12, what the haze hides is no longer drawn, src/lib/sculpt/parts.ts `cull`: from the meadow 281k → 237.9k at
-  // 640×360 and 300k–305k → 231.8k upright, both under the budget and off this list; sideways 309k–317k → 261.8k, its
-  // ceiling lowered to that and 3.5 % more. What is left is near, or stands against the sky.)
-  { view: 'the meadow, back at the farm', size: '1055×487', pass: 'camera', triangles: 271_000, why: BACK, pays: [LIGHTER, FINER] },
+  // (23.12, the budget round above: 305.4k → 263.3k sideways, 534 draws → 483. What it measured, and 5 % more. At
+  // 640×360, and from the meadow, it is paid)
+  { view: 'the street, back along the lane', size: '1055×487', pass: 'camera', triangles: 276_500, why: BACK, pays: [LIGHTER] },
 ]
 
 /** `BUDGET_MEASURE=1`: the table without the checks, to measure the debts again (after a change that pays one). */

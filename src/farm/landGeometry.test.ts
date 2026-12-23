@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { BufferGeometry } from 'three'
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3, type BufferGeometry } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { WALK_INS, bounds, type Rect as Area } from '../data/buildings'
 import { GARDEN, GATE } from '../data/layout'
 import { CABIN, LOT } from '../data/market'
 import { PARKING } from '../data/estate'
+import { mulberry } from '../scene/flora'
 import { WOODS_CLEAR, build, buildWhole, treeSpots } from './landGeometry'
 import { PARCEL_IDS, defaultLayout, lotEdges, ownedRects, reachRects, type FarmLayout, type ParcelId } from './layout'
 
@@ -67,9 +69,9 @@ describe('the land in pieces', () => {
     it(`${name}: the pieces are the one mesh, in its order, a few metres each`, () => {
       const pieces = build(layout)
       const whole = buildWhole(layout)
-      // the hedge: its pieces one after another are the single mesh, number for number (triangles one by one)
+      // the hedge: its pieces one after another are the single mesh, number for number
       expect(pieces.hedge.length).toBeGreaterThan(4)
-      for (const g of pieces.hedge) expect(g.index, 'triangles one by one, without an index').toBeNull()
+      for (const g of pieces.hedge) expect(g.index, 'its corners shared, for its lighter copies').not.toBeNull()
       same(joined(pieces.hedge), joined([whole.hedge!]))
       // the crowns: the trees in turn are the one mesh, their vertices and their triangles
       expect(pieces.crowns.length).toBe(14)
@@ -78,6 +80,31 @@ describe('the land in pieces', () => {
       for (const g of pieces.hedge) expect(across(g)).toBeLessThan(7.5)
       for (const g of pieces.crowns) expect(across(g)).toBeLessThan(9)
     })
+
+  it('nothing is seen through its middle: every line through it meets the leaves, whichever way', () => {
+    const { hedge, solid } = build({ ...defaultLayout(), land: [...PARCEL_IDS] })
+    const all = new Mesh(mergeGeometries(hedge)!, new MeshBasicMaterial())
+    all.geometry.computeBoundingSphere()
+    const ray = new Raycaster()
+    expect(solid.length).toBeGreaterThan(2)
+    const r = mulberry(4)
+    for (const p of solid) {
+      expect(p.b - p.a).toBeGreaterThan(1)
+      for (let i = 0; i < 40; i++) {
+        // a point of the rectangle — its edges and corners first, where the leaves are nearest — seen from 6 m off, from
+        // low down to high above, on either side
+        const u = i < 8 ? (i & 1 ? p.a : p.b) : p.a + (p.b - p.a) * r()
+        const y = i < 16 ? (i & 2 ? p.y0 : p.y1) : p.y0 + (p.y1 - p.y0) * r()
+        const at = p.axis === 'x' ? new Vector3(u, y, p.at) : new Vector3(p.at, y, u)
+        const along = (r() - 0.5) * 8
+        const out = (i & 4 ? 1 : -1) * 6
+        const from = new Vector3(at.x + (p.axis === 'x' ? along : out), r() * 5, at.z + (p.axis === 'x' ? out : along))
+        ray.set(from, at.clone().sub(from).normalize())
+        ray.far = from.distanceTo(at)
+        expect(ray.intersectObject(all).length, `${p.axis} ${p.at}: (${u.toFixed(2)}, ${y.toFixed(2)})`).toBeGreaterThan(0)
+      }
+    }
+  })
 
   it('made the same every time (from their seeds)', () => {
     const a = build(defaultLayout())

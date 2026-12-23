@@ -7,7 +7,8 @@ import { LOT } from '../data/lot'
 import { CABIN } from '../data/market'
 import type { SculptMaterialOptions } from '../lib/sculpt'
 import { placeBigTree, trunksByBark, type PlacedTree } from '../models/trees'
-import { fenceRun, hedgeRun, mulberry } from '../scene/flora'
+import type { WallPiece } from '../lib/visibility/walls'
+import { fenceRun, HEDGE, hedgeRun, mulberry } from '../scene/flora'
 import { TRACTOR } from './data'
 import { boundary, ownedRects, type Edge, type FarmLayout, type Rect } from './layout'
 
@@ -33,6 +34,7 @@ export const HEDGE_PIECE = 2
 interface Sections {
   /** each hedge's sections, in the order of the boundary's edges */
   hedges: BufferGeometry[][]
+  solid: WallPiece[]
   fence: BufferGeometry[]
   trees: PlacedTree[]
   edges: Edge[]
@@ -41,6 +43,8 @@ interface Sections {
 export interface Built {
   /** the hedge in pieces: a few whole sections of one hedge each */
   hedge: BufferGeometry[]
+  /** the inside of each run of hedge nothing is seen through (`core`) */
+  solid: WallPiece[]
   fence: BufferGeometry | null
   /** the woods' trunks, one mesh for each bark (the birches' white one last; none when no tree has it) */
   wood: { geometry: BufferGeometry; material: SculptMaterialOptions }[]
@@ -96,6 +100,17 @@ export function treeSpots(layout: FarmLayout): { x: number; z: number; height: n
 /** The woods round the farm (where `treeSpots` puts them): the `index`th tree is its kind in WOODS_KINDS's turn. */
 const woods = (layout: FarmLayout): PlacedTree[] => treeSpots(layout).map((t, index) => placeBigTree({ height: t.height, seed: t.seed, index, corner: false }, t.x, t.z))
 
+/** A run of hedge as an occluder (src/lib/visibility/walls.ts): the rectangle down its middle, inside its leaves
+ *  wherever they are pushed in (HEDGE, src/scene/flora.ts: a closed mass 0.95 m deep, no section lower than 1.45 m, the
+ *  sections grown into each other), and the box it all stands in. */
+export function core(axis: 'x' | 'z', at: number, from: number, to: number): WallPiece {
+  const { low, high, depth, pushed, over } = HEDGE
+  const across = depth / 2 + pushed
+  const [a, b] = [from - over - pushed, to + over + pushed]
+  const box = axis === 'x' ? [a, -pushed, at - across, b, high + pushed, at + across] : [at - across, -pushed, a, at + across, high + pushed, b]
+  return { axis, at, a: from, b: to, y0: pushed, y1: low - pushed, box }
+}
+
 function sections(layout: FarmLayout): Sections {
   const edges = boundary(layout)
   const hedgeEdges = edges.filter((e) => e.out === 'north' || e.out === 'west')
@@ -103,6 +118,7 @@ function sections(layout: FarmLayout): Sections {
   const onHedge = (x: number, z: number) =>
     hedgeEdges.some((h) => (h.axis === 'x' ? Math.abs(z - h.at) < 0.01 && x > h.from - 0.01 && x < h.to + 0.01 : Math.abs(x - h.at) < 0.01 && z > h.from - 0.01 && z < h.to + 0.01))
   const hedges: BufferGeometry[][] = []
+  const solid: WallPiece[] = []
   const fence: BufferGeometry[] = []
   const runs = { north: 0, west: 0 }
   edges.forEach((e) => {
@@ -113,10 +129,12 @@ function sections(layout: FarmLayout): Sections {
       // the west hedge the tractor's track crosses: a gap there for its gate (src/farm/OrderYard.tsx)
       if (e.axis === 'z' && e.out === 'west' && e.from < TRACTOR.z && e.to > TRACTOR.z) {
         const half = TRACTOR.gate / 2 + 0.14
-        hedges.push(flat([...hedgeRun('z', e.at, from, TRACTOR.z - half, seed), ...hedgeRun('z', e.at, TRACTOR.z + half, e.to, seed + 2)]))
+        hedges.push([...hedgeRun('z', e.at, from, TRACTOR.z - half, seed), ...hedgeRun('z', e.at, TRACTOR.z + half, e.to, seed + 2)])
+        solid.push(core('z', e.at, from, TRACTOR.z - half), core('z', e.at, TRACTOR.z + half, e.to))
         return
       }
-      hedges.push(flat(hedgeRun(e.axis, e.at, from, e.to, seed)))
+      hedges.push(hedgeRun(e.axis, e.at, from, e.to, seed))
+      solid.push(core(e.axis, e.at, from, e.to))
       return
     }
     const start = e.axis === 'x' ? onHedge(e.from, e.at) : onHedge(e.at, e.from)
@@ -130,15 +148,16 @@ function sections(layout: FarmLayout): Sections {
       fence.push(...fenceRun('x', e.at, from, gateL), ...fenceRun('x', e.at, gateR, to))
     } else if (to - from > 0.3) fence.push(...fenceRun(e.axis, e.at, from, to))
   })
-  return { hedges, fence, trees: woods(layout), edges }
+  return { hedges, solid, fence, trees: woods(layout), edges }
 }
 
 export function build(layout: FarmLayout): Built {
-  const { hedges, fence, trees, edges } = sections(layout)
+  const { hedges, solid, fence, trees, edges } = sections(layout)
   const hedge: BufferGeometry[] = []
   for (const run of hedges) for (let i = 0; i < run.length; i += HEDGE_PIECE) hedge.push(mergeGeometries(run.slice(i, i + HEDGE_PIECE))!)
   return {
     hedge,
+    solid,
     fence: fence.length ? mergeGeometries(flat(fence))! : null,
     wood: trunksByBark(trees),
     crowns: trees.map((t) => t.crown),

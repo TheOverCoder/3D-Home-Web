@@ -39,9 +39,9 @@ export function StaticBatch({ children, rev, off = false, exclude }: { children:
     handle.batch?.exclude(exclude)
   }, [exclude, handle])
   useEffect(() => {
-    // `off`: nothing merged; on the farm, what casts drawn into the sun's map as one a quarter and side (the house's
-    // map leaves what casts out of it room by room: there each look keeps its own)
-    const b = group.current && !off ? batchStatic(group.current, { sunAsOne: !houseHere() }) : null
+    // `off`: nothing merged; on the farm, what casts drawn into the sun's map as one a side, and looks merged whatever
+    // their colour (the house's map leaves what casts out of it room by room: there each look keeps its own)
+    const b = group.current && !off ? batchStatic(group.current, { sunAsOne: !houseHere(), coloursAsOne: !houseHere() }) : null
     handle.batch = b
     b?.exclude(handle.exclude)
     return () => {

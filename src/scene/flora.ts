@@ -43,14 +43,18 @@ export function foliage(base: BufferGeometry, seed: number, amount: number, tile
   return boxProject(g, tile, seed * 0.37)
 }
 
+/** A clipped hedge's section (m): its height from `low` to `high`, its depth, how far it reaches into the next one at each
+ *  end, and the most its leaves are pushed in or out (0.07 by a noise of at most 1.05). */
+export const HEDGE = { low: 1.45, high: 1.65, depth: 0.95, over: 0.125, pushed: 0.0735 }
+
 export function hedgeRun(axis: 'x' | 'z', at: number, from: number, to: number, seed: number): BufferGeometry[] {
   const out: BufferGeometry[] = []
   const r = mulberry(seed)
   // in sections, so the top line wanders a little like a real clipped hedge
   for (let a = from; a < to - 0.01;) {
     const len = Math.min(to - a, 2.4 + r() * 1.2)
-    const h = 1.45 + r() * 0.2
-    const depth = 0.95
+    const h = HEDGE.low + r() * (HEDGE.high - HEDGE.low)
+    const depth = HEDGE.depth
     const g = new BoxGeometry(axis === 'x' ? len + 0.25 : depth, h, axis === 'x' ? depth : len + 0.25, Math.ceil(len * 5), 8, axis === 'x' ? 5 : Math.ceil(len * 5))
     const f = foliage(g, seed * 31 + Math.round(a * 10), 0.07, 0.9)
     const mid = a + len / 2

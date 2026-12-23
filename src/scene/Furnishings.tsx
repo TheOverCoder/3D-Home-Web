@@ -7,6 +7,7 @@ import { boxProject } from '../lib/boxProject'
 import { material, surface, type MaterialKind } from '../lib/proceduralTextures'
 import { assets } from '../assets/registry'
 import { fitModelTextures } from '../lib/textureBudget'
+import { giveTwin, twinOf } from '../lib/sculpt/lod'
 import { castAsOne, farFromCopies } from '../lib/sculpt/sun'
 import { farm, useFarm } from '../farm/state'
 import { PIECES, type PieceType } from '../home/catalogue'
@@ -37,17 +38,11 @@ interface BProps {
 
 const boxCache = new Map<string, BufferGeometry>()
 
-/** What a softly rounded box was made from: how to make its plain twin. */
-const plainOf = new WeakMap<BufferGeometry, { size: V3; radius: number; tile?: number; offset: number }>()
-
 /** The plain box of a softly rounded one (a box `B` drew): the same size with the same surface laid on it, twelve
  *  triangles for three hundred, and how far it is from the rounded one at most (the bevel's radius: its corners stand
  *  out by less, and the band its light turns in is as wide). What the rounded box may be drawn from where that is under
  *  half a pixel (src/lib/sculpt/lod.ts, `giveLods`). None for a box that is plain already. */
-export function plainBox(rounded: BufferGeometry): { geometry: BufferGeometry; error: number } | null {
-  const made = plainOf.get(rounded)
-  return made ? { geometry: boxGeometry(made.size, 0, made.tile, made.offset), error: made.radius } : null
-}
+export const plainBox = twinOf
 
 /** Shared box geometry: plain for small or sharp pieces, softly rounded otherwise (kept light on triangles). */
 function boxGeometry(size: V3, radius: number, tile?: number, offset = 0): BufferGeometry {
@@ -58,7 +53,7 @@ function boxGeometry(size: V3, radius: number, tile?: number, offset = 0): Buffe
     g = r < 0.008 ? new BoxGeometry(size[0], size[1], size[2]) : new RoundedBoxGeometry(size[0], size[1], size[2], 2, r)
     if (tile) boxProject(g, tile, offset)
     boxCache.set(key, g)
-    if (r >= 0.008) plainOf.set(g, { size, radius: r, tile, offset })
+    if (r >= 0.008) giveTwin(g, () => ({ geometry: boxGeometry(size, 0, tile, offset), error: r }))
   }
   return g
 }

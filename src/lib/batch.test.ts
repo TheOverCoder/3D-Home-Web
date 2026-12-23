@@ -1,11 +1,32 @@
-import { BoxGeometry, DirectionalLight, DoubleSide, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Vector3, type BufferGeometry, type Object3D } from 'three'
+import {
+  BoxGeometry,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  Frustum,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Vector3,
+  type BufferAttribute,
+  type BufferGeometry,
+  type Object3D,
+} from 'three'
 import { describe, expect, it } from 'vitest'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { batchStatic } from './batch'
+import { farEye, giveTwin, lodReady, makeCopiesNow } from './sculpt/lod'
 
 // The static batch (src/lib/batch.ts): what never moves merged by look and quarter, and with `sunAsOne` (the farm) what
-// casts drawn into the sun's map merged further — one mesh for each quarter and side drawn, whatever its looks, drawn
+// casts drawn into the sun's map merged further — one mesh for each side drawn, whatever its looks, drawn
 // only into shadow maps — with the same triangles; a part taken out of the merge (a gate swinging) taken out of the sun's
 // mesh too; the originals back, the sun's meshes gone. Without it (the house) each look casts on its own, as it was.
+// With `coloursAsOne` (the farm too) looks that differ only in colour are one mesh, each vertex with its colour; a light
+// look's quarters are one; softly rounded boxes are drawn from their plain twins far off, and cast from a copy within
+// half a texel.
 
 /** A shed of many colours in one quarter (each colour a merged mesh of its own), a two-sided sign beside it, and a post
  *  in the next quarter; the shed's door a part of its own. */
@@ -62,15 +83,15 @@ function shape(meshes: Mesh[]) {
 }
 
 describe('the static batch in the sun', () => {
-  it("draws what casts into the sun's map from one mesh a quarter and side, with the same triangles, and the merged meshes cast nothing", () => {
+  it("draws what casts into the sun's map from one mesh a side, with the same triangles, and the merged meshes cast nothing", () => {
     const root = yard()
     const b = batchStatic(root, { sunAsOne: true })
     const merged = root.children.filter((o) => o.name === 'static-batch') as Mesh[]
     const suns = root.children.filter((o) => o.name === 'static-batch-sun') as Mesh[]
     // five colours and a door in the shed's quarter, a sign, a post in the next: as many merged meshes as looks in each
     expect(merged.filter((m) => m.visible).length).toBe(8)
-    // in the sun: the shed's quarter one-sided, its sign two-sided, and the post's quarter
-    expect(suns.length).toBe(3)
+    // in the sun: the shed and the post one-sided, the sign two-sided
+    expect(suns.length).toBe(2)
     expect(casters(root).every((m) => m.userData.shadowOnly)).toBe(true)
     const casting = merged.filter((m) => (m.material as MeshStandardMaterial).color.getHexString() !== 'ffffff')
     expect(shape(suns)).toEqual(shape(casting))
@@ -129,6 +150,109 @@ describe('the static batch in the sun', () => {
     for (const o of root.children) if (o.name.startsWith('static-batch')) expect(o.visible).toBe(false)
     b.setMerged(true)
     for (const o of root.children) if (o.name === 'static-batch-sun') expect(o.visible).toBe(true)
+    b.dispose()
+  })
+
+  /** Rounded posts and rails with a gate's leaf, in two colours of one look, as the pasture's fence. */
+  function fence() {
+    const root = new Group()
+    const post = new RoundedBoxGeometry(0.09, 1.1, 0.09, 2, 0.01)
+    giveTwin(post, () => ({ geometry: new BoxGeometry(0.09, 1.1, 0.09), error: 0.01 }))
+    const wood = new MeshStandardMaterial({ color: '#5e4630' })
+    const pale = new MeshStandardMaterial({ color: '#8a6440' })
+    const put = (g: BufferGeometry, m: MeshStandardMaterial, x: number, z: number, cast = true, parent: Object3D = root) => {
+      const mesh = new Mesh(g, m)
+      mesh.position.set(x, 0.55, z)
+      mesh.castShadow = cast
+      parent.add(mesh)
+    }
+    for (let i = 0; i < 6; i++) put(post, wood, 1 + i, 2)
+    put(new BoxGeometry(6, 0.08, 0.04), pale, 3.5, 2)
+    // a light one in another quarter, casting nothing
+    put(new BoxGeometry(0.2, 0.2, 0.2), pale, -4, 2, false)
+    const leaf = new Group()
+    leaf.userData.part = 'leaf'
+    root.add(leaf)
+    put(post, pale, 8, 2, true, leaf)
+    root.updateMatrixWorld(true)
+    return root
+  }
+
+  it('looks that differ only in colour are one mesh, every vertex in its own colour, and nothing is lost', () => {
+    const root = fence()
+    const b = batchStatic(root, { sunAsOne: true, coloursAsOne: true })
+    const merged = root.children.filter((o) => o.name === 'static-batch') as Mesh[]
+    // (seven rounded posts are heavy: they keep their quarter; the light box in the west one of its own)
+    expect(merged.length).toBe(2)
+    const east = merged.find((m) => m.geometry.index!.count > 100)!
+    const mat = east.material as MeshStandardMaterial
+    expect([mat.vertexColors, mat.color.getHexString()]).toEqual([true, 'ffffff'])
+    expect(east.geometry.index!.count / 3).toBe(7 * 300 + 12)
+    const colours = new Set<string>()
+    const c = east.geometry.getAttribute('color')
+    for (let i = 0; i < c.count; i++) colours.add(new Color().fromBufferAttribute(c as BufferAttribute, i).getHexString())
+    expect([...colours].sort()).toEqual(['5e4630', '8a6440'])
+    b.dispose()
+  })
+
+  it("a light look's quarters are one mesh", () => {
+    const root = yard()
+    const b = batchStatic(root, { sunAsOne: true, coloursAsOne: true })
+    // seven boxes of six colours in three quarters and the white one, all twelve triangles each; the sign (two-sided)
+    expect(root.children.filter((o) => o.name === 'static-batch').length).toBe(2)
+    b.dispose()
+  })
+
+  it('drawn from the plain twins of its boxes where their bevel is under half a pixel, whole near by', async () => {
+    await lodReady()
+    const root = fence()
+    const b = batchStatic(root, { sunAsOne: true, coloursAsOne: true })
+    const m = (root.children.filter((o) => o.name === 'static-batch') as Mesh[]).find((x) => x.geometry.index!.count > 100)!
+    const camera = new PerspectiveCamera(60, 1, 0.1, 100)
+    const drawnFrom = (z: number) => {
+      camera.position.set(4, 1.6, z)
+      camera.lookAt(4, 0.5, 2)
+      camera.updateMatrixWorld(true)
+      farEye.view = { x: 4, y: 1.6, z, pixels: 400 }
+      try {
+        expect(m.intersectsFrustum(new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)))).toBe(true)
+        return m.geometry.index!.count / 3
+      } finally {
+        farEye.view = null
+      }
+    }
+    expect(drawnFrom(5)).toBe(7 * 300 + 12)
+    // a centimetre under half a pixel past 8 m from the nearest of it (it reaches 4 m round its middle)
+    expect(drawnFrom(16)).toBe(8 * 12)
+    // the leaf taken out of both
+    b.exclude(new Set(['leaf']))
+    const p = m.geometry.getAttribute('position')
+    let folded = 0
+    for (let i = 0; i < p.count; i++) if (p.getX(i) === 0 && p.getY(i) === 0 && p.getZ(i) === 0) folded++
+    expect(folded).toBe(24)
+    b.dispose()
+  })
+
+  it('casts from a copy within half a texel, a part of it still folded away whole', async () => {
+    await lodReady()
+    const root = fence()
+    const b = batchStatic(root, { sunAsOne: true, coloursAsOne: true })
+    await Promise.resolve()
+    makeCopiesNow()
+    const suns = root.children.filter((o) => o.name === 'static-batch-sun') as Mesh[]
+    expect(suns.length).toBe(1)
+    const n = suns[0].geometry.index!.count / 3
+    expect(n).toBeLessThan(400)
+    expect(n).toBeGreaterThan(7 * 12)
+    b.exclude(new Set(['leaf']))
+    const p = suns[0].geometry.getAttribute('position')
+    const ix = suns[0].geometry.index!
+    // nothing stands where the leaf did, and nothing is stretched to where it is folded
+    for (let i = 0; i < ix.count; i += 3) {
+      const xs = [0, 1, 2].map((k) => p.getX(ix.getX(i + k)))
+      expect(Math.max(...xs)).toBeLessThan(7)
+      if (xs.some((x) => x === 0)) expect(xs).toEqual([0, 0, 0])
+    }
     b.dispose()
   })
 })

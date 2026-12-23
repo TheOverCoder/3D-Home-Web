@@ -7,6 +7,10 @@ import { surface } from '../lib/proceduralTextures'
 import { ownSculptMaterial, sculptMaterial } from '../lib/sculpt'
 import { seasonal } from '../lib/sculpt/material'
 import { PLACED_CROWN_MATERIAL } from '../models/trees'
+import { disposeCopies } from '../lib/sculpt/lod'
+import { castAsOne, farFromCopies } from '../lib/sculpt/sun'
+import { addWalls } from '../lib/visibility/walls'
+import { shownInScene } from '../scene/WalkIn'
 import { build, buildWhole } from './landGeometry'
 import { lotEdges, type Edge, type FarmLayout, type ParcelId } from './layout'
 import { farm, useFarm } from './state'
@@ -65,10 +69,22 @@ function Boundary({ layout }: { layout: FarmLayout }) {
   const root = useRef<Group>(null)
   const pieces = useRef<Group>(null)
   useEffect(() => {
+    // the hedge drawn far off from its lighter copies, and cast into the sun's map as one mesh (src/lib/sculpt/sun.ts);
+    // and nothing is seen through it: what lies wholly behind a run of it is not drawn (src/lib/visibility/walls.ts)
+    const group = pieces.current
+    const sun = group && castAsOne(group)
+    if (group) farFromCopies(group)
+    const clear = addWalls({ pieces: built.solid, opaque: () => true, drawn: () => shownInScene(group) })
     // ?debug: `window.__home.land.whole(true)` draws the hedge and the crowns as one mesh each instead of the pieces
     let whole: Group | null = null
+    const each = () => (group?.children ?? []).filter((m) => m.name === 'hedge' || m.name === 'crown') as Mesh[]
     debugSet('land', {
-      pieces: () => pieces.current?.children ?? [],
+      // (each with its own shape, whatever copy it was last drawn from)
+      pieces: () => {
+        const all = each()
+        all.forEach((m, i) => (m.geometry = i < built.hedge.length ? built.hedge[i] : built.crowns[i - built.hedge.length]))
+        return all
+      },
       whole: (on: boolean) => {
         if (on && !whole) {
           const w = buildWhole(layout)
@@ -88,6 +104,9 @@ function Boundary({ layout }: { layout: FarmLayout }) {
       },
     })
     return () => {
+      clear()
+      sun?.release()
+      for (const g of [...built.hedge, ...built.crowns]) disposeCopies(g)
       for (const g of [...built.hedge, built.fence, ...built.wood.map((w) => w.geometry), ...built.crowns]) g?.dispose()
       if (whole) {
         whole.removeFromParent()
