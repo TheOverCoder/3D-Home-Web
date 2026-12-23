@@ -34,6 +34,7 @@ import { BEARER_KINDS, SHOP as DECOR_SHOP } from '../farm/decor'
 import { incomeAt } from '../farm/economy'
 import { priceOf } from '../farm/prices'
 import { WILDS } from '../farm/wildsNumbers'
+import { recipeOf } from '../farm/machines'
 import { levelOf } from '../farm/xp'
 import {
   addJob,
@@ -67,6 +68,7 @@ import {
   machineCollectable,
   machineLock,
   machineOwned,
+  machineSecondsLeft,
   machineTakes,
   makeRoom,
   makeRoomPreview,
@@ -240,6 +242,12 @@ export interface Plan {
 }
 
 const KEPT = 0.5
+/** An hour's job is a night's making: while the player is there it goes in only where nothing quicker can. */
+const LONG = 3600
+/** Of a machine's jobs made before, the one that adds the most (an hour's aside): one of it goes in as soon as what it
+ *  takes is there, and that is seen to, whatever quicker job fills the rest of the line. */
+const dearest = (can: readonly Recipe[], asked: Counts) =>
+  can.filter((r) => farm.made.includes(r.makes) && r.seconds < LONG).reduce<Recipe | undefined>((a, r) => (a && adds(a, asked) >= adds(r, asked) ? a : r), undefined)
 /** The seconds of a machine's work the player keeps the ingredients for. */
 const AHEAD = 900
 /** The goods from the deepest made to what is grown, so what a good takes is counted before the good it takes is. */
@@ -283,7 +291,9 @@ export function makePlan(): Plan {
   for (const id of DEEP_MACHINES) {
     const owned = machineLock(id) === null
     if (!owned && !(isUnlocked(`machine:${id}`) && !machineOwned(id))) continue
-    const can = openRecipes(id).filter((r) => (worthIt(id, r) || fresh(id, r, rate)) && needsOf(r).every(([g]) => canGet(g, id)))
+    // (a slow job whose good goes into something better is worth the machine's time for its share of that)
+    const parts = (r: Recipe) => !worthIt(id, r) && adds(r, asked) + (helps[r.makes] ?? 0) >= r.seconds * (quickest.get(id) ?? 0) * BUSY
+    const can = openRecipes(id).filter((r) => (worthIt(id, r) || fresh(id, r, rate) || parts(r)) && needsOf(r).every(([g]) => canGet(g, id)))
     const score = (r: Recipe) => (farm.made.includes(r.makes) ? 0 : 1e6) + adds(r, asked) / r.seconds
     can.sort((a, b) => score(b) - score(a))
     // a machine still for sale: what its first job takes, so it has work as it comes
@@ -296,8 +306,10 @@ export function makePlan(): Plan {
     if (MACHINES[id].converter) continue
     const news = can.filter((r) => !farm.made.includes(r.makes))
     const best = can.find((r) => farm.made.includes(r.makes))
-    for (const r of best ? [...news, best] : news) help(r)
-    for (const r of news) for (const [g, n] of needsOf(r)) more(g, n)
+    const dear = dearest(can, asked)
+    const once = dear && dear !== best ? [...news, dear] : news
+    for (const r of best ? [...once, best] : once) help(r)
+    for (const r of once) for (const [g, n] of needsOf(r)) more(g, n)
     if (best) for (const [g, n] of needsOf(best)) more(g, n * Math.max(1, Math.min(farm.machines[id].capacity, Math.ceil(AHEAD / best.seconds))))
   }
   // what is wanted of a made good and is not in store or on its way asks for what goes into it
@@ -342,27 +354,54 @@ const waitsToSell = (p: Plan, g: ProduceId) => (p.waits[g] ??= SELLABLE.reduce((
 /** Of what a good is worth, the share that getting it in is, and the share that selling it is. */
 const GET = 0.5
 
+/** What a job brings: what it adds, and the first of its good made (FIRST). */
+const gains = (p: Plan, r: Recipe) => adds(r, p.asked) + (farm.made.includes(r.makes) ? 0 : FIRST * 60 * p.rate)
+/** Machines that want the same good keep it for the job that adds the most, never each for its own: two that both kept
+ *  the apples back from the other made neither thing. (A machine with no free place keeps nothing, nor for
+ *  an hour's job while it has others: it would not set it.) */
+const freePlaces = (id: MachineId) => farm.machines[id].capacity - farm.machines[id].jobs.length + machineCollectable(id)
+const nextJob = (p: Plan, id: MachineId) => p.jobs.get(id)!.find((r) => r.seconds < LONG || !farm.machines[id].jobs.length)
+const goesFirst = (p: Plan, a: MachineId, ra: Recipe, b: MachineId, rb: Recipe) => gains(p, ra) - gains(p, rb) || MACHINE_IDS.indexOf(b) - MACHINE_IDS.indexOf(a)
+
+/** While the player is there, nothing is queued behind more work than this (seconds): what it takes would lie in line
+ *  while something quicker, or a part someone waits for, wants it or the place. (What is left for a time away is queued
+ *  as the visit ends: ./policy.ts, LEAVING.) A quick job (QUICK, seconds) waits only for as
+ *  many seconds of other quick ones: behind an hour's marmalade the player still sets a few four-minute jams. */
+const IN_LINE = 900
+const QUICK = 300
+const isQuick = (r: Recipe | undefined) => !!r && r.seconds <= QUICK
+
 /** The jobs to queue at a machine now, best first, with what is in store and not kept for something better: those of
- *  what is short, no more than that; then its best, as many as it has places. */
-function queueOf(p: Plan, id: MachineId): Recipe[] {
+ *  what is short, no more than that; then its best, and while that waits for what goes into it, the next best, one place
+ *  left free for it. Never a long line (IN_LINE). */
+export function queueOf(p: Plan, id: MachineId): Recipe[] {
   const m = farm.machines[id]
-  const free = m.capacity - m.jobs.length + machineCollectable(id)
+  const free = freePlaces(id)
   const out: Recipe[] = []
   const can = p.jobs.get(id)
   if (!can?.length || free <= 0) return out
   const left: Counts = {}
   const has = (g: ProduceId) => left[g] ?? farm.inv[g]
-  // what another machine's next job takes is left for it, and what is asked for as it is
+  // what another machine's next job takes is left for it, and what is asked for as it is, where that pays more than the job
   const kept = (g: ProduceId, r: Recipe) => {
-    let n = p.asked[r.makes] ? 0 : (p.asked[g] ?? 0)
-    for (const [other, rs] of p.jobs) if (other !== id && !MACHINES[other].converter && rs[0]) n += rs[0].needs[g] ?? 0
+    const more = (r.needs[g] ?? 0) * priceOf(g) * (village.has(g) ? VILLAGE_MORE : ASKED_MORE)
+    let n = p.asked[r.makes] || more < gains(p, r) ? 0 : (p.asked[g] ?? 0)
+    for (const other of p.jobs.keys()) {
+      const next = other === id || MACHINES[other].converter || freePlaces(other) <= 0 ? undefined : nextJob(p, other)
+      if (next?.needs[g] && goesFirst(p, other, next, id, r) > 0) n += next.needs[g]
+    }
     return n
   }
-  const go = (r: Recipe, most: number) => {
+  let line = machineSecondsLeft(id)
+  let quicks = m.jobs.slice(m.done).reduce((s, j) => s + ((r) => (isQuick(r) ? r!.seconds : 0))(recipeOf(id, j)), 0)
+  let quick = true
+  const go = (r: Recipe, most: number, places = free) => {
     let n = 0
-    while (n < most && out.length < free && needsOf(r).every(([g, k]) => has(g) - k >= kept(g, r))) {
+    while (n < most && out.length < places && (isQuick(r) ? quicks : line) <= IN_LINE && (r.seconds < LONG || !quick) && needsOf(r).every(([g, k]) => has(g) - k >= kept(g, r))) {
       for (const [g, k] of needsOf(r)) left[g] = has(g) - k
       out.push(r)
+      line += r.seconds
+      if (isQuick(r)) quicks += r.seconds
       n++
     }
   }
@@ -372,16 +411,21 @@ function queueOf(p: Plan, id: MachineId): Recipe[] {
     return out
   }
   const best = can.find((r) => farm.made.includes(r.makes))
+  const dear = dearest(can, p.asked)
+  if (dear && dear !== best) go(dear, machineMaking(id, dear.makes) ? 0 : 1)
   for (const r of can) {
     if (r === best) continue
     if (!farm.made.includes(r.makes)) go(r, machineMaking(id, r.makes) ? 0 : 1)
     else go(r, short(r))
   }
   if (best) go(best, free)
-  // (without what the best takes, one of the next best keeps the machine going)
+  for (const r of can) if (r !== best && farm.made.includes(r.makes)) go(r, free, free - 1)
+  // (whatever it is, one job keeps the machine going)
+  quick = false
   for (const r of can) if (!m.jobs.length && !out.length) go(r, 1)
   return out
 }
+
 // ───────────────────────────── what goes into the beds ─────────────────────────────
 
 /** The time a bed waits for its player once it is ripe, and what a bed takes of them (its share of two presses and the
@@ -424,27 +468,35 @@ export function toSow(p: Plan, empty: number): { crop: CropId; beds: number } | 
 // ───────────────────────────── what to buy ─────────────────────────────
 
 /** The machines still for sale, and a plant for each fruit (a hive for the honey) an open recipe of the farm's machines
- *  takes and the farm has none of yet, put down at the nearest free spot. */
+ *  takes, put down at the nearest free spot: the first of a kind as soon as it can be, more (PLANTS) with the late things. */
 function morePurchases(): Purchase[] {
   const out: Purchase[] = []
   for (const id of BOUGHT_MACHINES)
     if (!machineOwned(id) && isUnlocked(`machine:${id}`) && openRecipes(id).some((r) => needsOf(r).every(([g]) => canGet(g, id))))
       out.push({ what: `the ${id}`, at: null, price: MACHINES[id].price!, buy: () => buyMachine(id), wish: 'machine' })
   const taken = new Set(MACHINE_IDS.filter((id) => machineLock(id) === null).flatMap((id) => openRecipes(id).flatMap((r) => needsOf(r).map(([g]) => g))))
-  for (const kind of BEARER_KINDS)
-    if (taken.has(PRODUCERS[kind].good) && !decorOwned(kind) && decorForSale(kind))
-      out.push({
-        what: DECOR_SHOP[kind].name.toLowerCase(),
-        at: null,
-        price: decorPrice(kind),
-        buy: () => {
-          const spot = freeDecorSpot(kind, ORCHARD.x, ORCHARD.z)
-          return !!spot && buyDecor(kind) && placeDecor(kind, spot).ok
-        },
-        wish: 'plant',
-      })
+  for (const kind of BEARER_KINDS) {
+    if (!taken.has(PRODUCERS[kind].good)) continue
+    // (one a chest gave lies in the store until it is put out: nothing to pay)
+    const stored = farm.layout.stored[kind] > 0
+    const standing = decorOwned(kind) - farm.layout.stored[kind]
+    if (standing >= PLANTS || !(stored || decorForSale(kind))) continue
+    out.push({
+      what: DECOR_SHOP[kind].name.toLowerCase(),
+      at: null,
+      price: stored ? 0 : decorPrice(kind),
+      buy: () => {
+        const spot = freeDecorSpot(kind, ORCHARD.x, ORCHARD.z)
+        return !!spot && (stored || buyDecor(kind)) && placeDecor(kind, spot).ok
+      },
+      wish: stored || !standing ? 'plant' : 'late',
+    })
+  }
   return out
 }
+/** How many of a fruit's plants (or hives) the player has in the end: one bush is a jar of jam in four minutes, and by
+ *  the late levels the jams, the juices, the salads and the village all want the same few berries. */
+const PLANTS = 3
 /** Where the plants go: the free ground nearest this. */
 const ORCHARD: Spot = { x: 3, z: 0 }
 
