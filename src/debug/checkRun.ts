@@ -12,6 +12,7 @@ import { WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from '
 import { checkAlone } from '../lib/checkMode'
 import { probed } from '../lib/gpuProbe'
 import { profile } from '../lib/profile'
+import { useLoader } from '../lib/loader'
 import { gfxNow } from '../scene/useGfx'
 import type { Quality } from '../store'
 import {
@@ -352,12 +353,13 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   let hid = false
   document.addEventListener('visibilitychange', () => void (document.hidden && (hid = true)))
   const result: CheckResult = {
-    v: 2,
+    v: 3,
     code: codeFrom(Math.random),
     at: new Date().toISOString(),
     seconds: 0,
     device: null as unknown as Device,
     load: null,
+    fill: null,
     steps: [],
     warm: null,
     shadows: null,
@@ -396,7 +398,10 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     fail('the game did not start')
     return close()
   }
-  result.load = { intro, play: Math.round(performance.now() - pressed) }
+  // (what the loading was: the files, building the farm, the graphics' warm-up; and how much of the files was here already)
+  const l = useLoader.getState()
+  const phases = { files: Math.round(l.downloadedAt), build: Math.round(l.compileAt - l.downloadedAt), warm: Math.round(l.readyAt - l.compileAt), kb: Math.round(l.total / 1024), kbHere: Math.round(l.fromDevice / 1024) }
+  result.load = { intro, play: Math.round(performance.now() - pressed), phases }
   const h = home()!
   const f = h.farm!
   const gl = h.gl!
@@ -455,6 +460,13 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     while ((home()?.warming?.() ?? 0) > 0 && performance.now() < end)
     return Math.max(worst, await stall(pace.settle))
   }
+  /** Until no shaders are being made in play (within a minute): how long that took, and the longest frame meanwhile. */
+  const making = async () => {
+    const from = performance.now()
+    let worst = 0
+    while ((home()?.warming?.() ?? 0) > 0 && performance.now() - from < 60_000) worst = Math.max(worst, await stall(250))
+    return { ms: worst ? Math.round(performance.now() - from) : 0, worst }
+  }
   /** The shaders compiled since this was last asked. */
   const known = new Set<number>()
   const made = () => {
@@ -474,6 +486,8 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     show.say(say)
   }
   await frames.read(pace.settle, 2)
+  // everything bought at once, as no player does: its shaders are made before anything is read
+  result.fill = await making()
   made()
 
   /** One preset in one light, read from its change to the room left. */
@@ -483,8 +497,9 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     const stalled = await stall(pace.settle)
     // the first look all the way round: what is first seen in this preset and light
     const first = readFrames(await frames.read(pace.first, pace.frames))
+    // then the steady frames, once what the change set going is made
+    const after = await making()
     const compiled = made()
-    // then the steady frames
     const free = readFrames(await frames.read(pace.free, pace.frames))
     // the room left: the scene drawn again and again in a frame, until the rate is no longer smooth
     const rungs: StepResult['rungs'] = []
@@ -504,6 +519,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
       ...step,
       ...free,
       stall: stalled,
+      making: after,
       first: { long: first.long, worst: first.worst, made: compiled },
       rungs,
       room: gradeOf(free.fps) === 'smooth' ? roomOf(rungs) : 1,

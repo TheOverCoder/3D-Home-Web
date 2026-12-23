@@ -35,6 +35,7 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
   worst: 40,
   long: 1,
   stall: 30,
+  making: { ms: 0, worst: 0 },
   first: { long: 2, worst: 60, made: 0 },
   rungs: [
     { times: 2, fps },
@@ -49,12 +50,13 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
 })
 const all = (fps: Record<string, [number, number]>) => CHECK_TIERS.flatMap((t) => [step(t, 'day', fps[t][0]), step(t, 'night', fps[t][1])])
 const result = (steps: StepResult[]): CheckResult => ({
-  v: 2,
+  v: 3,
   code: 'ABC234',
   at: '2026-12-21T10:00:00.000Z',
   seconds: 60,
   device: { gpu: 'Some GPU', webgpu: 'strong', browser: 'a browser', kind: 'phone', cores: 8, memory: 8, screen: '844×390', dpr: 3, hz: 60, start: 'medium', parallel: true, maxTexture: 4096 },
   load: { intro: 6400, play: 5200 },
+  fill: { ms: 3000, worst: 120 },
   steps,
   warm: { fps: 55, p95: 20, against: 0.92 },
   shadows: { off: 40, on: 55, made: 0 },

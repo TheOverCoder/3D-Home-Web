@@ -51,14 +51,32 @@ function drawnAs(o: Object3D, material: Material): string {
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-/** How long a frame takes now (ms): the time between two of the page's frames; a page that draws none (hidden) reads
- *  as very slow, and where there are no frames to wait for (a unit test) as a 60 Hz screen's. */
-async function frameNow(): Promise<number> {
+/** A device under ten frames a second (ms a frame). */
+const SLOW = 100
+/** How many frames are looked at before a device is taken for a slow one. */
+const LOOKS = 5
+
+/** The time from one of the page's frames to the next (ms): a page that draws none (hidden) reads as very slow, and
+ *  where there are no frames to wait for (a unit test) as a 60 Hz screen's. */
+async function frameGap(): Promise<number> {
   if (typeof requestAnimationFrame !== 'function') return 16
   const next = () => Promise.race([new Promise<number>((resolve) => requestAnimationFrame(() => resolve(performance.now()))), pause(1000).then(() => Infinity)])
   const first = await next()
-  return Math.max(16, (await next()) - first)
+  return first === Infinity ? Infinity : (await next()) - first
 }
+
+/** How long a frame takes this device now (ms): the first of a few that is not slow. One frame says little: a set is
+ *  asked for just as something changed (the graphics, a piece bought), and the frame of the change is itself a long
+ *  one; read alone it made a strong phone pass for a slow one, which was then handed the whole set at once and stood
+ *  still for a second (`?check`: ISSUES.md, W8). */
+export async function frameNow(gap: () => Promise<number> = frameGap): Promise<number> {
+  let best = Infinity
+  for (let i = 0; i < LOOKS && best > SLOW; i++) best = Math.min(best, await gap())
+  return Math.max(16, best)
+}
+
+/** The longest rest between two programs (ms). */
+const REST = 400
 
 /**
  * In play: the programs of everything in the scene, for the lights `flip` puts there for a moment (it returns what puts
@@ -88,7 +106,7 @@ export async function compileGently(gl: Gentle, scene: Object3D, camera: Camera,
   // one under ten frames a second all of it at once: spreading only makes the wait longer there (a test's software
   // drawing too), as it would on a page that is hidden
   const pace = await frameNow()
-  const slow = pace > 100
+  const slow = pace > SLOW
   let at = 0
   while (at < things.length) {
     if (stop() || gl.getContext().isContextLost()) return
@@ -120,6 +138,12 @@ export async function compileGently(gl: Gentle, scene: Object3D, camera: Camera,
       const made = programs.slice(before)
       do await pause(16)
       while (made.some((p) => !(p as unknown as { isReady: () => boolean }).isReady()) && !gl.getContext().isContextLost())
+      // a browser that cannot say when a program is made (no KHR_parallel_shader_compile) holds the frame for it: as
+      // long again is left to the game before the next, so a set is a slow frame now and then, never a row of them
+      if (!slow && at < things.length) {
+        const held = await frameGap()
+        if (held > pace * 2) await pause(Math.min(REST, held))
+      }
     } else await pause(0)
   }
 }

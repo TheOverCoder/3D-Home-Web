@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AgXToneMapping, BoxGeometry, Mesh, MeshBasicMaterial, NoToneMapping, Object3D, PerspectiveCamera, Scene, WebGLRenderTarget, type Material, type ToneMapping } from 'three'
-import { compileGently, forFilm, forPlay } from './programsFor'
+import { compileGently, forFilm, forPlay, frameNow } from './programsFor'
 
 // Shaders compiled ahead are compiled with the renderer as the frame that will use them has it (./programsFor.ts):
 // into a buffer for the game's frames, to the screen and tone-mapped for a film's; and the renderer is left as it was,
@@ -92,6 +92,24 @@ const things = (n: number) => {
   return { scene, meshes, box }
 }
 const camera = new PerspectiveCamera()
+
+describe('how fast this device draws', () => {
+  const gaps = (...ms: number[]) => {
+    let i = 0
+    return { gap: async () => ms[Math.min(i++, ms.length - 1)], asked: () => i }
+  }
+  it('one long frame, the change\'s own, does not make a strong phone a slow one', async () => {
+    expect(await frameNow(gaps(260, 17).gap)).toBe(17)
+    expect(await frameNow(gaps(1200, 140, 22).gap)).toBe(22)
+  })
+  it('a fast frame settles it at once; a device slow in every frame is slow; a hidden page too', async () => {
+    const fast = gaps(8, 500)
+    expect(await frameNow(fast.gap)).toBe(16)
+    expect(fast.asked()).toBe(1)
+    expect(await frameNow(gaps(240, 180, 210).gap)).toBe(180)
+    expect(await frameNow(gaps(Infinity).gap)).toBe(Infinity)
+  })
+})
 
 describe('a set of programs made in play', () => {
   it('a program at a time, each call with the other lights there and into a buffer, the scene put back after it', async () => {

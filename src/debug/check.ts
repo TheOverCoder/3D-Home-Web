@@ -111,6 +111,9 @@ export async function readWhole<T>(read: () => Promise<T>, begin: () => Promise<
 export interface StepResult extends Step, Frames {
   /** the longest frame as the preset or the light changed, ms (a stall a player would feel) */
   stall: number
+  /** the shaders the change set going in play: how long they took to be made (ms; the steady frames are read after
+   *  them), and the longest frame meanwhile */
+  making: { ms: number; worst: number }
   /** the first look all the way round after the change: its slow frames, its worst (ms), and the shaders compiled
    *  from the change to its end (none, where everything was made ahead) */
   first: { long: number; worst: number; made: number }
@@ -178,13 +181,15 @@ export interface Device {
 /** A whole result: what is shown, copied and sent. `code` names it (six letters: said on the screen, so a result can
  *  be found again). */
 export interface CheckResult {
-  v: 2
+  v: 3
   code: string
   at: string
   seconds: number
   device: Device
   /** how long the game took: until it could be entered, and from the press until it played (ms) */
-  load: { intro: number; play: number } | null
+  load: { intro: number; play: number; phases?: Record<string, number> } | null
+  /** the busy farm just made: how long its shaders took in play (ms), and the longest frame meanwhile */
+  fill: { ms: number; worst: number } | null
   steps: StepResult[]
   /** the first step read again at the end, and its rate against the first reading (under 1: the device slowed as it
    *  warmed) */
@@ -213,7 +218,7 @@ export function lines(r: CheckResult): string[] {
     const day = of('day')
     return `${TIER_NAME[tier]}: day ${say(day)} · night ${say(of('night'))}${day ? ` · room ×${day.room}` : ''}`
   })
-  const stall = Math.max(0, ...r.steps.map((s) => s.stall), r.shadows?.off ?? 0, r.shadows?.on ?? 0)
+  const stall = Math.max(0, ...r.steps.flatMap((s) => [s.stall, s.making.worst]), r.shadows?.off ?? 0, r.shadows?.on ?? 0)
   const more = [
     r.load ? `Loaded in ${Math.round((r.load.intro + r.load.play) / 1000)} s` : null,
     r.steps.length ? `longest stall ${stall} ms` : null,
