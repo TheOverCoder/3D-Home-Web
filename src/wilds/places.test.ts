@@ -1,7 +1,8 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { CHUNK, cellOf } from './cells'
-import { BURIED, CAMELS, STRAY, cellFrom, cellId, desertSites, forageAt, gladeAt, gladesNear, landmarkAt, openGround } from './places'
+import { WILDS } from '../farm/wildsNumbers'
+import { BURIED, CAMELS, CAMP_LAMP, RING, STRAY, cellFrom, cellId, desertSites, forageAt, gladeAt, gladesNear, landmarkAt, openGround, trailLamps } from './places'
 import { sitesNear } from './generate'
 
 // What a farm remembers of the wilds by its place: the glades it planted. They may never move.
@@ -84,6 +85,33 @@ describe("the desert's challenges", () => {
         expect(Math.hypot(s.chest.x, s.chest.z)).toBeLessThan(BURIED.to + 40)
       }),
       { numRuns: 60 },
+    )
+  })
+
+  it("the caravan's lamps make a ring out of the camp and back, each a little farther than the last and round a bend, none in anything solid", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 2 ** 31 }), (seed) => {
+        const lamps = trailLamps(seed)
+        expect(trailLamps(seed)).toEqual(lamps)
+        expect(lamps.length).toBe(WILDS.lamps)
+        expect(lamps[WILDS.lamps - 1]).toEqual(CAMP_LAMP)
+        for (const l of lamps.slice(0, -1)) expect(openGround('desert', l.x, l.z, RING.clear)).toBe(true)
+        const at = [CAMP_LAMP, ...lamps]
+        const legs = lamps.map((l, k) => Math.hypot(l.x - at[k].x, l.z - at[k].z))
+        // (the first in sight of the camp; the haze leaves nothing of a lamp past a hundred metres, its light it does not hide)
+        expect(legs[0]).toBeLessThan(35)
+        for (let k = 1; k < legs.length; k++) expect(legs[k]).toBeGreaterThan(legs[k - 1])
+        expect(legs[6]).toBeLessThan(90)
+        // round a bend at every lamp, always the same way
+        const bends = legs.slice(1).map((_, k) => {
+          const [a, b, c] = [at[k], at[k + 1], at[k + 2]]
+          return Math.atan2((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z))
+        })
+        expect(new Set(bends.map(Math.sign)).size).toBe(1)
+        for (const b of bends) expect(Math.abs(b)).toBeGreaterThan(0.2)
+        for (const [i, a] of lamps.entries()) for (const b of lamps.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(18)
+      }),
+      { numRuns: 200 },
     )
   })
 

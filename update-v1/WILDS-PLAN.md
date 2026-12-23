@@ -16,12 +16,15 @@ from level 30; whatever was missing, an agent was to add.
   farms have crops in those glades. No package: none met the bar of `REUSE.md`.
 - **No weather or seasons there in v1**, the sun's shadows over the gate and the village's square only (the farm's box),
   soft shadows elsewhere, no real lamp lights.
-- **The desert.** Free walking; a challenge once in 5 hours of the farm's clock (away too), the camel train and the
-  buried map by turns. Nothing can be lost: time up, leaving or closing the page pays what was found; the wait starts at
-  the first find. About ten minutes of a level-30 income, no XP. Finishing whole gives the next of four desert
-  decorations (clay jar, potted palm, tent canopy, camel statue).
+- **The desert.** Free walking; a challenge once in 5 hours of the farm's clock (away too), the camel train, the
+  buried map and the caravan's lamps by turns. Nothing can be lost: time up, leaving or closing the page pays what was found; the wait starts at
+  the first find. About ten minutes of a level-30 income, no XP. Finishing whole gives the next of five desert
+  decorations (clay jar, potted palm, tent canopy, camel statue, brass lantern).
   - *Camel train:* five camels 60–200 m out, 4 minutes (the clock stops under a card). `sized(0.5)` and a chest's roll each.
   - *Buried map:* a sketch map, no mark; a warm hint after 60 s, a mark after 3 minutes; `sized(3)` and four rolls.
+  - *The caravan's lamps:* seven lamps on a ring of some 390 m out of the camp and back, each a little farther than the
+    last (about 26 to 77 m); only the next one shows, by a glow and a tall beam the haze does not hide. 60 seconds and 15
+    more for each lit (150 in all; a runner needs about 115); `sized(0.4)` each, a chest's roll for every second and the last.
 - **The wild country.** Glades (about 40% of the cells, one always straight out of the gate) with four places to plant:
   one press plants one crop in all four at the farm's seed price; it grows `max(2 h, growSeconds)`, no watering, stays
   ripe for ever; at most 12 glades planted at once. Small things to pick in one chunk of five (mushrooms, a new good at

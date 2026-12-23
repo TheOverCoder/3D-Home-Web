@@ -5,7 +5,7 @@ import { clayJar, palmFronds, palmTrunk } from './desert'
 import { mix, type Structure } from './structures'
 import { tone } from './wildsKit'
 
-// The desert's four pieces of the farm's decoration, won in the wilds and stood on the farm (src/farm/decor.ts has their
+// The desert's first four pieces of the farm's decoration, won in the wilds and stood on the farm (src/farm/decor.ts has their
 // rows): painted jars, a palm in a pot, a striped shade with cushions under it, a camel in sandstone.
 
 const RED = rgb(0xb5482f)

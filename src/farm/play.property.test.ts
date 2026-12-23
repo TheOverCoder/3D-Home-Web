@@ -14,6 +14,8 @@ import { GARMENTS } from './outfit'
 import { farmProblems, placeProblems } from './rules.check'
 import { SKIN_STYLES } from './skins'
 import * as S from './state'
+import { RUN_KINDS, WILDS, type RunKind } from './wilds'
+import { xpAt } from './xp'
 import { forageAt, gladeAt, LANDMARKS, type CellId } from '../wilds/places'
 import { sightAt } from '../wilds/sights'
 import { playedSave, savedNow, seeded, startFrom } from './testSaves'
@@ -153,8 +155,13 @@ const MOVES: Move[] = [
   move('bagHome', none, () => S.bagHome()),
   move('giveAsk', fc.tuple(house), (k) => S.giveAsk(k)),
   move('passAsk', fc.tuple(house), (k) => S.passAsk(k)),
-  move('startRun', none, () => S.startRun()),
-  move('findInRun', fc.tuple(fc.integer({ min: -1, max: 5 })), (k) => S.findInRun(k)),
+  // (the caravan having had any of its challenges last, or none: each of them is met)
+  move('startRun', fc.tuple(fc.constantFrom<RunKind | null>(null, ...RUN_KINDS)), (last) => {
+    if (!S.farm.wilds.desert.run) S.farm.wilds.desert.last = last
+    S.startRun()
+  }),
+  // (any of them, there or not; or the next, as the lamps are lit)
+  move('findInRun', fc.tuple(fc.option(fc.integer({ min: -1, max: 7 }))), (k) => S.findInRun(k ?? S.farm.wilds.desert.run?.found.length ?? 0)),
   move('tickRun', fc.tuple(pick([1 / 60, 30, 400])), (dt) => S.tickRun(dt)),
   move('endRun', none, () => S.endRun()),
   move('sawLandmark', fc.tuple(pick(LANDMARKS)), (id) => S.sawLandmark(id)),
@@ -303,37 +310,65 @@ function broken(xp: number): string[] {
   return out
 }
 
+/** Plays random moves, drawn from `moves`, `runs` times over: every rule kept after each, nothing thrown. `begin` puts the
+ *  farm where they start from; `least` moves at least. */
+function plays(moves: typeof MOVES, runs: number, begin: (seed: number) => void = () => {}, least = 1) {
+  const step = fc.oneof(...moves.map((m) => m.args.map((args) => ({ name: m.name, args }))))
+  fc.assert(
+    fc.property(fc.integer(), fc.array(step, { minLength: least, maxLength: 30 }), (seed, steps) => {
+      random.mockImplementation(seeded(seed))
+      startFrom(base)
+      begin(seed)
+      let xp = S.farm.xp.points
+      for (const { name, args } of steps) {
+        const m = MOVES.find((x) => x.name === name)!
+        let threw: unknown = null
+        const ended = endsWithin(LIMIT, () => {
+          try {
+            m.play(...(args as never[]))
+          } catch (e) {
+            threw = e
+          }
+        })
+        expect(threw, `${name}(${JSON.stringify(args)}) threw`).toBeNull()
+        expect(ended, `${name} ended`).toBe(true)
+        expect(broken(xp), `after ${name}(${JSON.stringify(args)})`).toEqual([])
+        xp = S.farm.xp.points
+      }
+    }),
+    { numRuns: runs, seed: 20261130 },
+  )
+}
+
 describe('the random player (fast-check)', () => {
   it(
     'any moves in any order, on a farm played a while: every rule kept after each, nothing thrown',
     () => {
-      const step = fc.oneof(...MOVES.map((m) => m.args.map((args) => ({ name: m.name, args }))))
-      fc.assert(
-        fc.property(fc.integer(), fc.array(step, { minLength: 1, maxLength: 30 }), (seed, steps) => {
-          random.mockImplementation(seeded(seed))
-          startFrom(base)
-          let xp = S.farm.xp.points
-          for (const { name, args } of steps) {
-            const m = MOVES.find((x) => x.name === name)!
-            let threw: unknown = null
-            const ended = endsWithin(LIMIT, () => {
-              try {
-                m.play(...(args as never[]))
-              } catch (e) {
-                threw = e
-              }
-            })
-            expect(threw, `${name}(${JSON.stringify(args)}) threw`).toBeNull()
-            expect(ended, `${name} ended`).toBe(true)
-            expect(broken(xp), `after ${name}(${JSON.stringify(args)})`).toEqual([])
-            xp = S.farm.xp.points
-          }
-        }),
-        { numRuns: RUNS, seed: 20261130 },
-      )
+      plays(MOVES, RUNS)
     },
     // (about 0.2 s a run alone; a busy runner, or Node's coverage over every file at once, several times that: a hang
     // within a move is caught by that move's own limit, this only bounds the whole)
+    60_000 + RUNS * 1_500,
+  )
+
+  // (among all the farm's moves the caravan is hardly ever met: out there with nothing else to do, every challenge is)
+  it(
+    "the caravan's challenges, any moves in any order: every rule kept after each",
+    () => {
+      // (a find more often than the rest: seven lamps are a long way)
+      const caravan = ['findInRun', 'findInRun', 'findInRun', 'tickRun', 'startRun', 'endRun']
+      plays(
+        caravan.map((name) => MOVES.find((m) => m.name === name)!),
+        Math.ceil(RUNS / 4),
+        (seed) => {
+          S.farm.xp = { points: xpAt(WILDS.opens), paid: WILDS.opens }
+          expect(S.driveTo('wilds')).toBe(true)
+          S.farm.wilds.desert = { wait: 0, run: null, last: RUN_KINDS[Math.abs(seed) % RUN_KINDS.length] }
+          expect(S.startRun()).not.toBeNull()
+        },
+        10,
+      )
+    },
     60_000 + RUNS * 1_500,
   )
 

@@ -24,7 +24,7 @@ import type { Prize } from '../prize'
 import { cropOpen, endRun, eventSpeed, farm, ladderLevel, ladderMaxed, plantWild, startRun, useFarm, wildsOpen, wildsStatus } from '../state'
 import { GATE_ART } from '../unlockArt'
 import { bagHolds, bagLadder, WILDS, type RunKind } from '../wilds'
-import { bagView, endWords, farWords, fitsWords, GATES, gateChips, leaveWords, restWords, spotChoices, spotFull, startWords } from './view'
+import { bagView, endWords, farWords, fitsWords, GATES, gateChips, LEAVE_LINE, leaveWords, restWords, spotChoices, spotFull, startWords } from './view'
 import { Prizes } from './Prizes'
 import './Wilds.css'
 
@@ -223,7 +223,7 @@ export function DesertStartCard() {
   return (
     <Shell
       title={rests ? 'The caravan' : v.title}
-      art={art('sun')}
+      art={art(rests ? 'sun' : v.art)}
       sub={
         rests ? (
           <span className="tag">{restWords(wait)}</span>
@@ -269,7 +269,7 @@ export function WildLeaveCard() {
   const [words] = useState(() => leaveWords(farm.wilds.desert.run) ?? 'Head home?')
   return (
     <Shell title={words} art={art('waving-hand')} foot={{ cancel: { label: 'Cancel', onPress: close }, action: { label: 'Head home', onPress: goHome } }} onClose={close}>
-      <p className="farm-line">{farm.wilds.desert.run?.kind === 'map' ? 'The caravan keeps the map for next time.' : 'What they carry is yours, and the caravan takes a rest.'}</p>
+      <p className="farm-line">{LEAVE_LINE[farm.wilds.desert.run?.kind ?? 'train']}</p>
     </Shell>
   )
 }

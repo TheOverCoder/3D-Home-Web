@@ -1,6 +1,7 @@
 // Written by scripts/content-index.mjs from the folders here: never by hand (run it again instead, after a merge too).
 import { row as appleJuiceRow } from './apple_juice/row'
 import { row as bloomingGramophoneRow } from './blooming-gramophone/row'
+import { row as brassLanternRow } from './brass-lantern/row'
 import { row as cheesecakeRow } from './cheesecake/row'
 import { row as clayRoosterRow } from './clay-rooster/row'
 import { row as clubSandwichRow } from './club_sandwich/row'
@@ -54,6 +55,7 @@ export const CROP_ROWS = {
 /** The decoration. */
 export const DECOR_ROWS = {
   'blooming-gramophone': bloomingGramophoneRow,
+  'brass-lantern': brassLanternRow,
   'clay-rooster': clayRoosterRow,
   'farm-painting': farmPaintingRow,
   'feast-table': feastTableRow,

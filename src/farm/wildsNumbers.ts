@@ -50,6 +50,11 @@ export const WILDS = {
   train: 240,
   camels: 5,
   digs: 3,
+  /** the caravan's lamps: how many, the clock you set out with, and what each one lit gives back (the last gives none:
+   *  the trail is lit) */
+  lamps: 7,
+  lampsClock: 60,
+  lampGives: 15,
   /** a saved glade is within this many cells of the gate */
   far: 1_000_000,
 } as const

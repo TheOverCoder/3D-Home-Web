@@ -1,5 +1,6 @@
 // What the desert's challenges work out in the scene, pure (./Desert.tsx draws it): the camels following you in a line
-// along the way you walked, and how warm you are on the search for the old map's cross.
+// along the way you walked, how warm you are on the search for the old map's cross, and how the caravan's next lamp
+// calls you.
 
 /** The first camel walks this far behind you, each next one this far behind the last (m). */
 const FIRST = 3.2
@@ -63,4 +64,17 @@ export function trail() {
 export function warmth(d: number, gone: number): { level: 0 | 1 | 2 | 3; say: string; marked: boolean } {
   const level = gone < 60 ? 0 : d < 18 ? 3 : d < 40 ? 2 : d < 70 ? 1 : 0
   return { level, say: ['', 'Getting warm…', 'Warmer!', 'So warm! It is right here.'][level], marked: gone >= 180 }
+}
+
+/** How near a lamp of the caravan's trail you light it (m). */
+export const LAMP_REACH = 1.9
+
+/** The next lamp's light, `d` metres from your eye, `called` seconds after it began to call, at `t` seconds: how solid
+ *  its beam is, how wide (a share of itself) and how far risen (0…1), and its glow's radius (m). Far off both grow, so a
+ *  phone shows them past the haze; by the lamp the beam thins away before it fills the view; its glow breathes. */
+export function beamLook(d: number, called: number, t: number): { solid: number; wide: number; rise: number; glow: number } {
+  const near = Math.min(1, Math.max(0, (d - 3) / 12))
+  const far = Math.min(1, Math.max(0, (d - 15) / 65))
+  const up = Math.min(1, called / 1.2)
+  return { solid: 0.12 + 0.8 * near, wide: 0.5 + 1.3 * far, rise: 0.02 + 0.98 * (1 - (1 - up) ** 3), glow: (0.7 + 1.5 * far) * (1 + 0.12 * Math.sin(t * 2.6)) }
 }

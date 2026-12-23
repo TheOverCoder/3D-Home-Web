@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trail, warmth } from './chase'
+import { beamLook, trail, warmth } from './chase'
 
 describe('the camels that follow', () => {
   it('come up from where they were found, walk behind you in a line, and stop when you do', () => {
@@ -44,5 +44,19 @@ describe('the search', () => {
     expect([90, 69, 39, 17].map((d) => warmth(d, 61).level)).toEqual([0, 1, 2, 3])
     expect(warmth(200, 179).marked).toBe(false)
     expect(warmth(200, 180).marked).toBe(true)
+  })
+})
+
+describe("the caravan's next lamp", () => {
+  it('calls the wider the farther it is, rises as it begins, and thins away as you come up to it', () => {
+    const at = [1, 10, 30, 80].map((d) => beamLook(d, 5, 0))
+    for (let k = 1; k < at.length; k++) {
+      expect(at[k].solid).toBeGreaterThanOrEqual(at[k - 1].solid)
+      expect(at[k].wide).toBeGreaterThanOrEqual(at[k - 1].wide)
+      expect(at[k].glow).toBeGreaterThanOrEqual(at[k - 1].glow)
+    }
+    expect(at[0].solid).toBeLessThan(0.2)
+    expect(at[3].solid).toBeGreaterThan(0.7)
+    expect([0, 0.6, 5].map((s) => beamLook(50, s, 0).rise > 0.5)).toEqual([false, true, true])
   })
 })

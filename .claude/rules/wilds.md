@@ -21,6 +21,9 @@ paths:
   (`WILDS.opens`): the desert (a caravan's challenge once in five hours), the wild country (endless, no mission: glades
   to plant and small things to pick, carried in a bag), the village (villagers ask for goods and pay well, straight
   from the silo and the barn). The design and its reasons: `update-v1/WILDS-PLAN.md`.
+- The caravan's challenges go round in turns (`RUN_KINDS`: the camels, the map, the lamps): a new one is a kind there
+  with its size, clock and prizes, its places from the run's seed (`src/wilds/places.ts`, a salt of its own), its words
+  (`src/farm/wildscards/view.ts`) and its trip for the simulated player (`desertTrip`). `DESERT_PIECES` only grows at its end.
 - One engine, a row a world (`src/wilds/worlds.ts`: its moods, what is scattered in each, its sites, its ground, its
   haze). A world is worked out from its row and its place alone (`generate.ts`: a chunk of 32 m, a site to a cell of
   96), so it is the same for every player and every visit and nothing of it is saved. **What a place holds may never
