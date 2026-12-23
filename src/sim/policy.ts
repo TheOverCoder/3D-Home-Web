@@ -1,13 +1,15 @@
 // The "good player" of the pace simulation (./play.ts): each time it is free, it does the first thing on a list of
 // priorities that it can do now, with the game's own functions (the ones the action button and the panels call). A
 // trip costs time (./play.ts walks it): what fills up slowly is fetched once there is a good share of it, as a player
-// would, not one egg at a time. Nothing here is a rule of the game: change the list to play another way.
+// would, not one egg at a time. From level 25 the player plans instead (./planner.ts), with the places, the purchases
+// and the leaving told here. Nothing here is a rule of the game: change the list to play another way.
 
 import {
   BEDS,
   BOUGHT_MACHINES,
   CROPS,
   ESTATE,
+  EXPANSIONS,
   EXPANSION_IDS,
   GATE_SPOT,
   LADDERS,
@@ -129,23 +131,7 @@ import {
   bedYield,
   chestsStanding,
   openChest,
-  bagHome,
-  bagRoom,
-  bagUsed,
-  driveTo,
-  endRun,
-  findInRun,
-  giveAsk,
-  harvestWild,
-  houseNow,
-  pickWild,
-  plantWild,
-  startRun,
-  wildsOpen,
-  wildSpotNow,
 } from '../farm/state'
-import { isRipe, nextRun, WILDS } from '../farm/wilds'
-import { cellId, forageAt, gladesNear } from '../wilds/places'
 
 /** A place on the farm, to walk to. */
 export interface Spot {
@@ -195,45 +181,47 @@ let shopPlanned = false
 export function planShop(on: boolean) {
   shopPlanned = on
 }
-/** Whether the player goes through the old gates once they open (`npm run sim` with SIM_WILDS=on): helps the village,
- *  plants and gathers glades, takes the caravan's challenges, and buys the wilds' ladders with everything else. Off by
- *  default, as PACE was tuned: its last level is the one the gates open at. */
-let wildsPlanned = false
+/** Whether the player goes through the old gates once they open (`npm run sim` with SIM_WILDS=on, SIM_LATE=on), when a
+ *  trip pays more than staying (./trips.ts), and buys the wilds' ladders with everything else. Off by default, as PACE
+ *  was tuned: its last level is the one the gates open at. */
+export let wildsPlanned = false
 export function planWilds(on: boolean) {
   wildsPlanned = on
 }
+/** What is sold behind the old gates: the bag, the village's houses and its patience. */
+const WILD_LADDERS = LADDER_IDS.filter((id) => LADDERS[id].at === 'wilds')
 /** The shop's late upgrades (LADDERS rows with a level). */
 const LATE_SHOP = SHOP_LADDERS.filter((id) => LADDERS[id].level)
 
 // ───────────────────────────── where things are ─────────────────────────────
 
-const GATE: Spot = { x: GATE_SPOT.x, z: GATE_SPOT.z - 1.5 }
-const SHOP: Spot = { x: SHED.x + 1.15, z: SHED.z }
+export const GATE: Spot = { x: GATE_SPOT.x, z: GATE_SPOT.z - 1.5 }
+export const SHOP: Spot = { x: SHED.x + 1.15, z: SHED.z }
 /** Where you stand to talk to the manager (and to buy his shop): in front of his desk. */
-const MARKET: Spot = { x: MANAGER_STAND.x, z: MANAGER_STAND.z }
+export const MARKET: Spot = { x: MANAGER_STAND.x, z: MANAGER_STAND.z }
 
 /** The beds in patches a press reaches together: the first six, and each field of beds (EXPANSIONS). */
-const PATCHES = (['main', ...EXPANSION_IDS] as const).map((name) => ({ name, beds: BEDS.filter((b) => (b.expansion ?? 'main') === name).map((b) => b.index) }))
-const middleOf = (beds: number[]): Spot => ({ x: beds.reduce((s, i) => s + bedSpot(i).x, 0) / beds.length, z: beds.reduce((s, i) => s + bedSpot(i).z, 0) / beds.length })
+export const PATCHES = (['main', ...EXPANSION_IDS] as const).map((name) => ({ name, beds: BEDS.filter((b) => (b.expansion ?? 'main') === name).map((b) => b.index) }))
+export const middleOf = (beds: number[]): Spot => ({ x: beds.reduce((s, i) => s + bedSpot(i).x, 0) / beds.length, z: beds.reduce((s, i) => s + bedSpot(i).z, 0) / beds.length })
 /** Where a producer is collected from: its place, or a fruit plant's (a hive's) the first of its kind standing. */
-const producerAt = (id: (typeof PRODUCER_IDS)[number]): Spot => {
+export const producerAt = (id: (typeof PRODUCER_IDS)[number]): Spot => {
   const plant = PRODUCERS[id].plant
   return plant ? (farm.layout.decor.find((d) => d.kind === plant) ?? farm.layout.places.lemon) : farm.layout.places[PRODUCERS[id].place!]
 }
 
 /** Where an animal's tool is used: its place at the fence, where its pen stands now. */
-function toolAt(id: ProducerId): Spot {
+export function toolAt(id: ProducerId): Spot {
   const [x, , z] = TOOLS[toolOwned(id)!].stand
   const [wx, wz] = toWorld(farm.layout.places[PRODUCERS[id].place!], x, z)
   return { x: wx, z: wz }
 }
-const machineAt = (id: MachineId): Spot => machinePoint(id, MACHINES[id].stand)
+export const machineAt = (id: MachineId): Spot => machinePoint(id, MACHINES[id].stand)
 
 // ───────────────────────────── what is worth doing ─────────────────────────────
 
-const stageIn = (beds: number[], stage: ReturnType<typeof bedStage>) => beds.filter((i) => bedStage(i) === stage)
+export const stageIn = (beds: number[], stage: ReturnType<typeof bedStage>) => beds.filter((i) => bedStage(i) === stage)
 /** Of each crop, what is in the beds now. */
-const growing = (crop: CropId) => farm.beds.reduce((n, b, i) => n + (b.crop === crop ? bedYield(i) : 0), 0)
+export const growing = (crop: CropId) => farm.beds.reduce((n, b, i) => n + (b.crop === crop ? bedYield(i) : 0), 0)
 /** What the line and the orders ask for that the silo and the beds will not cover: the crop most short first. */
 function shortCrop(): CropId | null {
   const asked = new Map<ProduceId, number>()
@@ -271,8 +259,8 @@ function jamCrop(): { crop: CropId; per: number } | null {
 // the coins run to it with work for it in store. Before the first of them opens (level 16) the player is as it was.
 const FIRST_FIVE = new Set<MachineId>(['mill', 'loom', 'oven', 'dairy', 'kettle'])
 /** The way from one station of the lane to the next and the press there, counted in taps (about 2.5 m and a press). */
-const STATION_STEP = 8
-const STATIONS = MACHINE_IDS.filter((id) => !FIRST_FIVE.has(id))
+export const STATION_STEP = 8
+export const STATIONS = MACHINE_IDS.filter((id) => !FIRST_FIVE.has(id))
 /** The stations open at the farm's level, each with its recipes open there. */
 const stationJobs = () =>
   STATIONS.filter((id) => isUnlocked(`machine:${id}`)).flatMap((id) =>
@@ -352,7 +340,7 @@ function wanted(good: ProduceId, depth = 0): number {
 // the yeast shelf for its jar)
 const lacks = (good: ProduceId, depth = 0) => Math.max(0, wanted(good, depth) + (depth === 0 ? jamKeeps(good) : 0) + stationKeeps(good) - farm.inv[good])
 /** (how many of a good a machine has queued or done and not taken out yet) */
-const machineMaking = (id: MachineId, good: ProduceId) => farm.machines[id].jobs.filter((j) => MACHINES[id].recipes.find((r) => r.id === j)?.makes === good).length
+export const machineMaking = (id: MachineId, good: ProduceId) => farm.machines[id].jobs.filter((j) => MACHINES[id].recipes.find((r) => r.id === j)?.makes === good).length
 /** What they ask for of a good, still to go in. */
 const asked = (good: ProduceId) => farm.requests.reduce((sum, o) => sum + o.lines.reduce((m, l) => m + (l.good === good ? l.want - l.have : 0), 0), 0)
 /** and a job takes none of what they ask for (nor, at another machine, what the jam kettle keeps for its next jam or a
@@ -369,7 +357,7 @@ function jamKeeps(good: ProduceId): number {
 }
 
 /** An order whose every line the silo and the barn can fill now. */
-function orderToSend(): number {
+export function orderToSend(): number {
   return farm.orders.findIndex((_, k) => {
     const o = orderAt(k)
     return !!o && o.lines.every((l) => farm.inv[l.good] >= l.want - l.have)
@@ -378,55 +366,71 @@ function orderToSend(): number {
 
 // ───────────────────────────── what to buy ─────────────────────────────
 
-interface Purchase {
+export interface Purchase {
   what: string
   at: Spot | null
   price: number
   buy: () => boolean
+  /** how soon a player who saves wants it (./planner.ts, WISHES), the first first */
+  wish: Wish
 }
+
+/** The land a field of beds lies on. */
+const PARCEL_BEDS = new Set(EXPANSION_IDS.map((id) => EXPANSIONS[id].land))
+
+/** What a thing for sale is to a player who saves for the next (./planner.ts keeps the order): a machine, your shop and its
+ *  first ladders, what the farm grows on (beds, land with beds, animals and their tools, the office), a plant an open
+ *  recipe takes the fruit of, a machine's queue, the late ladders, and what only looks nice or saves a tap. */
+export type Wish = 'machine' | 'shop' | 'farm' | 'plant' | 'queue' | 'late' | 'nice'
 
 /** Everything there is to buy, each with its price now: the beds to build, the farm shop's upgrades and animals (and,
  *  once their herds are full, the animals' tools, their upgrades and their skins, and the two remotes), the order
  *  office's upgrades,
  *  the machines' queues, land, the manager's better price. Only what is open at the farm's level (src/farm/unlocks.ts)
  *  and what a ladder waits for is there (ladderOpen): the player sees the rest locked, and does not try it. */
-function forSale(): Purchase[] {
+export function forSale(): Purchase[] {
   const out: Purchase[] = []
   BEDS.forEach((b, i) => {
-    if (b.price > 0 && !b.expansion && !farm.beds[i].built && isUnlocked('bed')) out.push({ what: `build bed ${i}`, at: bedSpot(i), price: b.price, buy: () => buildBed(i) })
+    if (b.price > 0 && !b.expansion && !farm.beds[i].built && isUnlocked('bed')) out.push({ what: `build bed ${i}`, at: bedSpot(i), price: b.price, buy: () => buildBed(i), wish: 'farm' })
   })
-  for (const u of UPGRADES) if (!owned(u.id) && upgradeLock(u.id) === null && !landFirst(u.id)) out.push({ what: u.name.toLowerCase(), at: SHOP, price: upgradePrice(u.id), buy: () => buy(u.id) })
-  for (const id of ['slots', 'wait'] as const) if (!officeMaxed(id)) out.push({ what: `office: ${id}`, at: OFFICE_STAND, price: officePrice(id), buy: () => buyOffice(id) })
+  for (const u of UPGRADES)
+    if (!owned(u.id) && upgradeLock(u.id) === null && !landFirst(u.id)) out.push({ what: u.name.toLowerCase(), at: SHOP, price: upgradePrice(u.id), buy: () => buy(u.id), wish: 'farm' })
+  for (const id of ['slots', 'wait'] as const) if (!officeMaxed(id)) out.push({ what: `office: ${id}`, at: OFFICE_STAND, price: officePrice(id), buy: () => buyOffice(id), wish: 'farm' })
   for (const id of MACHINE_IDS) {
     const price = slotPrice(id)
     // (a station's next place only once its queue stands full: six more machines' ladders bought whether used or not
     // took the coins of everything else, the market's first)
     if (price !== null && machineLock(id) === null && (FIRST_FIVE.has(id) || farm.machines[id].jobs.length >= farm.machines[id].capacity))
-      out.push({ what: `${id}: a place in its queue`, at: machineAt(id), price, buy: () => buySlot(id) })
+      out.push({ what: `${id}: a place in its queue`, at: machineAt(id), price, buy: () => buySlot(id), wish: 'queue' })
   }
   // land is bought in the edit mode, from wherever the player stands
   for (const id of PARCEL_IDS)
-    if (canBuyParcel(farm.layout, id) && isUnlocked(`parcel:${id}`)) out.push({ what: PARCELS[id].name.toLowerCase(), at: null, price: PARCELS[id].price, buy: () => buyLand(id) })
-  if (ladderOpen('rate')) out.push({ what: 'a better price from the manager', at: MARKET, price: ladderNextPrice('rate'), buy: () => buyLadder('rate') })
+    if (canBuyParcel(farm.layout, id) && isUnlocked(`parcel:${id}`))
+      out.push({ what: PARCELS[id].name.toLowerCase(), at: null, price: PARCELS[id].price, buy: () => buyLand(id), wish: PARCEL_BEDS.has(id) ? 'farm' : 'late' })
+  if (ladderOpen('rate')) out.push({ what: 'a better price from the manager', at: MARKET, price: ladderNextPrice('rate'), buy: () => buyLadder('rate'), wish: 'shop' })
   // the big things saved for (src/farm/economy.ts, SAVINGS): the shop, once the manager's rate is at its top; the house,
   // from the estate agent in his hours
-  if (marketForSale()) out.push({ what: 'the market', at: MARKET, price: MANAGER.shopPrice, buy: () => buyMarket() })
-  if (!farm.apartment.owned && agentHere()) out.push({ what: 'the house', at: AGENT_STAND, price: ESTATE.price, buy: () => buyApartment() })
+  if (marketForSale()) out.push({ what: 'the market', at: MARKET, price: MANAGER.shopPrice, buy: () => buyMarket(), wish: 'shop' })
+  if (!farm.apartment.owned && agentHere()) out.push({ what: 'the house', at: AGENT_STAND, price: ESTATE.price, buy: () => buyApartment(), wish: 'late' })
   // the agent's treasure map (one more treasure chest on the farm a step: src/farm/chests.ts), in his hours
-  if (ladderOpen('chests')) out.push({ what: 'the treasure map', at: AGENT_STAND, price: ladderNextPrice('chests'), buy: () => buyLadder('chests') })
+  if (ladderOpen('chests')) out.push({ what: 'the treasure map', at: AGENT_STAND, price: ladderNextPrice('chests'), buy: () => buyLadder('chests'), wish: 'late' })
   // your shop's own ladders, at its computer, once it is yours: more places, more shoppers, shoppers more often
-  for (const id of SHOP_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: MARKET, price: ladderNextPrice(id), buy: () => buyLadder(id) })
-  if (wildsPlanned) for (const id of WILD_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: null, price: ladderNextPrice(id), buy: () => buyLadder(id) })
+  for (const id of SHOP_LADDERS)
+    if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: MARKET, price: ladderNextPrice(id), buy: () => buyLadder(id), wish: LADDERS[id].level ? 'late' : 'shop' })
+  if (wildsPlanned) for (const id of WILD_LADDERS) if (ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: null, price: ladderNextPrice(id), buy: () => buyLadder(id), wish: 'late' })
   // the farm shop's ladders: the tools, their upgrades, the remotes
   if (toolsForSale)
-    for (const id of LADDER_IDS) if (LADDERS[id].at === 'shop' && ladderOpen(id)) out.push({ what: LADDERS[id].name.toLowerCase(), at: SHOP, price: ladderNextPrice(id), buy: () => buyLadder(id) })
+    for (const id of LADDER_IDS)
+      if (LADDERS[id].at === 'shop' && ladderOpen(id))
+        out.push({ what: LADDERS[id].name.toLowerCase(), at: SHOP, price: ladderNextPrice(id), buy: () => buyLadder(id), wish: LADDERS[id].tool ? 'farm' : 'nice' })
   // a tool's skins (src/farm/skins.ts), in its skins shop at its place: the player who buys whatever is cheapest buys
   // them too, so their prices are held to the pace as everything else's
   if (toolsForSale)
     for (const kind of TOOL_KINDS)
       if (toolOwned(kind))
         for (const style of SKIN_STYLES)
-          if (!skinOwned(kind, style)) out.push({ what: `skin ${SKINS[kind][style].name.toLowerCase()}`, at: toolAt(kind), price: skinPrice(kind, style), buy: () => buySkin(kind, style) })
+          if (!skinOwned(kind, style))
+            out.push({ what: `skin ${SKINS[kind][style].name.toLowerCase()}`, at: toolAt(kind), price: skinPrice(kind, style), buy: () => buySkin(kind, style), wish: 'nice' })
   return out
 }
 
@@ -468,7 +472,7 @@ function inDemand(good: ProduceId): number {
 /** A good of the silo or the barn your shop may sell (not a building material), with how many are spare (what the
  *  line, the orders and the neighbours' requests want kept back, and what a station's next job takes). */
 const spareOf = (g: ProduceId) => (produceById(g).material ? 0 : Math.max(0, farm.inv[g] - inDemand(g) - stationKeeps(g)))
-const SELLS = (['silo', 'barn'] as const).flatMap((st) => STORE_GOODS[st])
+export const SELLS = (['silo', 'barn'] as const).flatMap((st) => STORE_GOODS[st])
 
 /** The shelves of your shop, kept stocked: each place not full topped up with its own good, an empty one given the
  *  dearest good the silo and the barn have to spare (a good may stand on several places); once at least half the
@@ -524,7 +528,7 @@ const machineToBuy = (): MachineId | null => {
 }
 
 /** An order that can go, sent from the board. */
-function sendAnOrder(): Move | null {
+export function sendAnOrder(): Move | null {
   const k = orderToSend()
   return k >= 0 ? { what: 'send an order', at: OFFICE_STAND, run: () => fillOrder(k) + Number(sendOrder(k)) } : null
 }
@@ -773,86 +777,6 @@ export const PRIORITIES: { name: string; move: () => Move | null }[] = [
   },
 ]
 
-// ───────────────────────────── the wilds ─────────────────────────────
-
-/** What a trip behind the old gates takes (seconds): through the gate and back, a stop (a door knocked on, a glade
- *  gathered and sown, a small thing picked), and a challenge of the desert played. */
-export const WILD_TIME = { gates: 20, stop: 12, train: 240, map: 150 } as const
-const WILD_LADDERS = LADDER_IDS.filter((id) => LADDERS[id].at === 'wilds')
-/** The glades nearest the gate, and the small things to pick on the way to them. */
-const wildPlaces = lazy(() => ({
-  glades: gladesNear(0, 0, 900)
-    .slice(0, WILDS.spots)
-    .map((g) => g.id),
-  forage: Array.from({ length: 81 }, (_, i) => cellId((i % 9) - 4, Math.floor(i / 9) - 4)).filter((id) => forageAt(id)),
-}))
-function lazy<T>(make: () => T): () => T {
-  let made: T | undefined
-  return () => (made ??= make())
-}
-/** A trip behind the gates: out, what is done there, home (its bag into the stores); how long it took, as taps. */
-function trip(what: string, seconds: number, act: () => void): Move {
-  return {
-    what,
-    at: WILD_GATE,
-    run: () => {
-      driveTo('wilds')
-      act()
-      driveTo('farm')
-      bagHome()
-    },
-    taps: () => seconds / 0.3,
-  }
-}
-const WILD_GATE: Spot = { x: 0, z: -20 }
-
-/** What the player does behind the gates, first first (`planWilds`): each trip once there is something to do there. */
-export const WILD: { name: string; move: () => Move | null }[] = [
-  {
-    name: 'the village',
-    move: () => {
-      const doors = farm.wilds.houses.flatMap((_, k) => (houseNow(k).canGive ? [k] : []))
-      return doors.length ? trip(`help ${doors.length} villagers`, WILD_TIME.gates + WILD_TIME.stop * doors.length, () => doors.forEach(giveAsk)) : null
-    },
-  },
-  {
-    name: 'the wild country',
-    move: () => {
-      // once all that was planted is ripe: the dearest crop a glade grows in its shortest time, in as many glades as one
-      // bag brings home
-      if (bagUsed() > 0 || room('silo') < 1 || farm.wilds.spots.some((s) => !isRipe(s))) return null
-      const crop = CROPS.filter((c) => isUnlocked(`crop:${c.id}`) && c.growSeconds <= WILDS.growLeast).sort((a, b) => b.price - a.price)[0]
-      const glades = Math.max(1, Math.min(WILDS.spots, Math.floor(bagRoom() / (WILDS.places * crop.yield))))
-      if (farm.coins < glades * WILDS.places * crop.seedCost + RESERVE) return null
-      const ripe = farm.wilds.spots.map((s) => s.at)
-      const { glades: all, forage } = wildPlaces()
-      return trip(`gather ${ripe.length} glades and sow ${glades}`, WILD_TIME.gates + WILD_TIME.stop * (Math.max(ripe.length, glades) + 2), () => {
-        ripe.forEach(harvestWild)
-        all
-          .filter((at) => wildSpotNow(at).stage === 'empty')
-          .slice(0, glades)
-          .forEach((at) => plantWild(at, crop.id))
-        // two small things on the way, while the bag has room for them
-        let picked = 0
-        for (const at of forage) if (picked < 2 && bagRoom() >= 3 && pickWild(at) > 0) picked++
-      })
-    },
-  },
-  {
-    name: 'the desert',
-    move: () => {
-      if (!wildsOpen() || farm.wilds.desert.wait > 0) return null
-      const kind = nextRun(farm.wilds.desert.last)
-      // (four camels of the five: a good player's train; the chest up)
-      return trip(`the desert's ${kind}`, WILD_TIME.gates + WILD_TIME[kind], () => {
-        startRun()
-        for (let k = 0; k < (kind === 'train' ? 4 : WILDS.digs); k++) findInRun(k)
-        endRun()
-      })
-    },
-  },
-]
-
 // ───────────────────────────── before leaving ─────────────────────────────
 
 /** When the visit ends (ms, on the calendar's clock: src/farm/state.ts, calendarTime) and the seconds until the next
@@ -872,7 +796,7 @@ const MAKE_ROOM_LEAST = 5
 const LEAVE_SHARE = 0.1
 /** The last seconds of a visit, when what is left to do before leaving comes first. */
 export const LEAVE_BEFORE = 180
-const leaving = () => leave !== null && calendarTime() >= leave.at - LEAVE_BEFORE * 1000
+export const leaving = () => leave !== null && calendarTime() >= leave.at - LEAVE_BEFORE * 1000
 
 /** How long a crop takes to ripen now (the week's events), and whether it ripens with no watering after its seeds'
  *  soak (sprinklers, or a crop whose soak lasts its whole growing). */
@@ -880,11 +804,11 @@ const ripensIn = (crop: CropId) => cropById(crop).growSeconds / eventSpeed('crop
 const ripensAlone = (crop: CropId) => farm.sprinkler || fullWater(crop) >= cropById(crop).growSeconds
 
 /** The seconds until the visit ends, and then until the next one begins (Infinity: the player never leaves). */
-const untilLeaving = () => (leave ? Math.max(0, (leave.at - calendarTime()) / 1000) : Infinity)
+export const untilLeaving = () => (leave ? Math.max(0, (leave.at - calendarTime()) / 1000) : Infinity)
 const untilBack = () => (leave ? untilLeaving() + leave.gap : Infinity)
 
 /** The longest open crop the player can pay for that ripens by itself before the player is back (null: none). */
-function longCrop(): CropId | null {
+export function longCrop(): CropId | null {
   const fits = CROPS.filter((c) => isUnlocked(`crop:${c.id}`) && farm.coins >= c.seedCost && ripensIn(c.id) <= untilBack() && ripensAlone(c.id))
   return fits.sort((a, b) => b.growSeconds - a.growSeconds)[0]?.id ?? null
 }
@@ -899,7 +823,7 @@ function plantNow(): CropId | null {
 
 /** The next job to queue at a machine before leaving: the dearest per press (what it adds) that is done before the
  *  player is back, with its ingredients in store. */
-function jobForGap(id: MachineId) {
+export function jobForGap(id: MachineId) {
   const left = machineSecondsLeft(id)
   return [...MACHINES[id].recipes].sort((a, b) => jobAdds(b) - jobAdds(a)).find((r) => canAddJob(id, r) && left + r.seconds / eventSpeed('machines') <= untilBack())
 }
@@ -952,9 +876,8 @@ export const LEAVING: { name: string; move: () => Move | null }[] = [
 
 /** The move to make now: the first priority that has one (null: nothing useful to do); in a visit's last moments,
  *  what is left to do before leaving first. */
-export function nextMove(): (Move & { rule: string }) | null {
-  const list = wildsPlanned && wildsOpen() ? [...WILD, ...PRIORITIES] : PRIORITIES
-  for (const p of leaving() ? [...LEAVING, ...list] : list) {
+export function listMove(): (Move & { rule: string }) | null {
+  for (const p of leaving() ? [...LEAVING, ...PRIORITIES] : PRIORITIES) {
     const m = p.move()
     if (m) return { ...m, rule: m.kind ?? p.name }
   }

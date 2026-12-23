@@ -11,7 +11,8 @@
 
 import { cameBack, quietNeighbours, quietSteps, resetFarm, setDailyClock, setEventClock, setRandom, tick, unlockAll, type AwayReport } from '../farm/state'
 import { STEP, WALK, seeded } from './play'
-import { nextMove, sellTools, type Spot } from './policy'
+import { nextMove } from './planner'
+import { sellTools, type Spot } from './policy'
 import { SESSIONS, type VisitRow } from './targets'
 
 /** How a player gets about: the good player's pace (./play.ts), and a real player's, slower on the way and at each
@@ -106,7 +107,7 @@ export function playVisits(opts: { profile: ProfileId; days: number; pace?: Pace
         clock(start + t * 1000)
       }
       while (t < visit.minutes * 60) {
-        const move = nextMove()
+        const move = nextMove(at, walk)
         if (!move) {
           pass(1)
           continue

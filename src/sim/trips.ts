@@ -1,0 +1,173 @@
+// A trip behind the old gates as the good player makes it (./planner.ts): what it is worth, and what it really takes —
+// through the gate and back, the way between the doors, the glades or the camels at a player's run, a card read and a
+// press at each. The farm goes on meanwhile (./play.ts passes the same seconds at home).
+
+import { GATE_SPOTS } from '../data/gates'
+import { CONTRACTOR, CROPS, cropById, isItem, type ProduceId } from '../farm/data'
+import { priceOf } from '../farm/prices'
+import { sized } from '../farm/prize'
+import { isRipe, nextRun, wildSeconds, WILDS } from '../farm/wilds'
+import { levelOf } from '../farm/xp'
+import { bagHome, bagRoom, bagUsed, driveTo, endRun, farm, findInRun, giveAsk, harvestWild, houseNow, isUnlocked, pickWild, plantWild, room, startRun, wildSpotNow } from '../farm/state'
+import { desertSites, forageAt, gladeAt, gladesNear, cellId, type CellId } from '../wilds/places'
+import { COTTAGES } from '../wilds/village'
+import { WORLDS } from '../wilds/worlds'
+import type { Spot } from './policy'
+
+/** How a player gets about out there: running (walking to a mark runs too: src/lib/route/walker.ts, RUN_SPEED), a little
+ *  round what stands in the way; the curtain at a gate or a door, with the map coming in behind it on a phone; a card
+ *  read and pressed; a press on something underfoot. Metres, seconds. */
+export const OUT = { speed: 4.6, detour: 1.15, gate: 4, door: 1.5, card: 6, press: 2 } as const
+const way = (points: readonly Spot[]) => points.slice(1).reduce((s, p, k) => s + Math.hypot(p.x - points[k].x, p.z - points[k].z), 0)
+const walked = (points: readonly Spot[]) => (way(points) * OUT.detour) / OUT.speed
+
+/** The nearest first from where one stands, and so on, back to where one began. */
+function round(start: Spot, stops: readonly Spot[]): Spot[] {
+  const left = [...stops]
+  const out: Spot[] = [start]
+  while (left.length) {
+    const at = out[out.length - 1]
+    left.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))
+    out.push(left.shift()!)
+  }
+  return [...out, start]
+}
+
+export interface Trip {
+  what: string
+  /** what it brings, in coins, over what the same goods would fetch at home */
+  worth: number
+  /** what it takes from the gate and back to it */
+  seconds: number
+  run: () => void
+}
+
+/** Out, what is done there, home (the bag into the stores). */
+const trip = (what: string, worth: number, seconds: number, act: () => void): Trip => ({
+  what,
+  worth,
+  seconds: 2 * OUT.gate + seconds,
+  run: () => {
+    driveTo('wilds')
+    act()
+    driveTo('farm')
+    bagHome()
+  },
+})
+
+/** What a building material is worth: what the contractor gives. */
+const MATERIAL = CONTRACTOR.buys
+
+/** What a door brings the player: the village's coins and its thing, less what the goods fetch at home. */
+function doorWorth(k: number): number {
+  const { ask, canGive } = houseNow(k)
+  if (!ask || !canGive) return 0
+  const thing = 'item' in ask.thing ? ask.thing.n * (isItem(ask.thing.item) ? MATERIAL : priceOf(ask.thing.item)) : 0
+  return ask.coins + thing - ask.lines.reduce((s, l) => s + l.want * priceOf(l.good), 0)
+}
+
+/** The village: every door that asks for what the stores have. The gate says so on the farm (src/farm/Gates.tsx). */
+export function villageTrip(): Trip | null {
+  const doors = farm.wilds.houses.flatMap((_, k) => (doorWorth(k) > 0 ? [k] : []))
+  if (!doors.length) return null
+  const seconds = walked(
+    round(
+      WORLDS.village.start,
+      doors.map((k) => COTTAGES[k].door),
+    ),
+  )
+  return trip(
+    `help ${doors.length} villagers`,
+    doors.reduce((s, k) => s + doorWorth(k), 0),
+    seconds + doors.length * (2 * OUT.door + OUT.card),
+    () => doors.forEach(giveAsk),
+  )
+}
+
+/** The glades nearest the gate (their middles), and the small things to pick near it. */
+const places = lazy(() => ({
+  glades: gladesNear(0, 0, 900).slice(0, WILDS.spots),
+  forage: Array.from({ length: 81 }, (_, i) => forageAt(cellId((i % 9) - 4, Math.floor(i / 9) - 4)))
+    .filter((f) => f !== null)
+    .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)),
+}))
+function lazy<T>(make: () => T): () => T {
+  let made: T | undefined
+  return () => (made ??= make())
+}
+
+/** The wild country: the ripe glades gathered as far as the bag goes, as many sown again with the crop that pays best a
+ *  trip, and the small things by the way picked into what room is left. */
+export function natureTrip(rate: number): Trip | null {
+  const { spots } = farm.wilds
+  // (what is planted waits for ever once ripe: one trip for all of it)
+  if (bagUsed() > 0 || spots.some((s) => !isRipe(s))) return null
+  const each = Math.floor(bagRoom() / WILDS.places)
+  // sown now, and gathered by the trip after: this many glades fill the bag
+  const glades = (crop: (typeof CROPS)[number]) => Math.max(1, Math.min(WILDS.spots, Math.floor(each / crop.yield)))
+  const net = (c: (typeof CROPS)[number]) => glades(c) * WILDS.places * (c.yield * priceOf(c.id) - c.seedCost)
+  const pays = (c: (typeof CROPS)[number]) => (net(c) - rate * TRIP_SECONDS) / wildSeconds(c.id)
+  const crop = CROPS.filter((c) => isUnlocked(`crop:${c.id}`)).sort((a, b) => pays(b) - pays(a))[0]
+  const n = glades(crop)
+  if (farm.coins < n * WILDS.places * crop.seedCost) return null
+  const ripe = spots.map((s) => s.at)
+  const gathered: { good: ProduceId; n: number }[] = spots.map((s) => ({ good: s.crop, n: s.n * cropById(s.crop).yield }))
+  const { glades: all, forage } = places()
+  const ripeSites = ripe.map((at) => gladeAt(at)!)
+  const sown = [...ripeSites, ...all.filter((g) => !ripe.includes(g.id) && wildSpotNow(g.id).stage === 'empty')].slice(0, n)
+  const picks = forage.filter((f) => !farm.wilds.picked.some((p) => p.at === f.id)).slice(0, 2)
+  const stops = [...new Map([...ripeSites, ...sown, ...picks].map((s) => [s.id, s])).values()]
+  const goods = gathered.reduce((s, g) => s + g.n, 0)
+  if (room('silo') < goods) return null
+  const seconds = walked(round(WORLDS.nature.start, stops)) + ripe.length * OUT.press + sown.length * (OUT.press + OUT.card / 2) + picks.length * OUT.press
+  // what was sown the last time was paid for then: what it is worth now, and half of what is sown for the next
+  const worth = gathered.reduce((s, g) => s + g.n * priceOf(g.good), 0) + (ripe.length ? 0 : net(crop) / 2) + picks.reduce((s, f) => s + f.n * (isItem(f.good) ? MATERIAL : priceOf(f.good)), 0)
+  return trip(`gather ${ripe.length} glades and sow ${sown.length}`, worth, seconds, () => {
+    ripe.forEach(harvestWild)
+    sown.forEach((g) => plantWild(g.id as CellId, crop.id))
+    picks.forEach((f) => bagRoom() >= f.n && pickWild(f.id))
+  })
+}
+/** About what a round of three glades takes (to weigh a long crop against a short one). */
+const TRIP_SECONDS = 160
+
+/** The search for the buried chest: a sketch and a warm hint after a minute, a mark after three. */
+const SEARCH = 150
+
+/** The desert: the caravan's challenge, once it has one: the nearest camels first, as many as the clock allows; or the
+ *  buried chest found and dug up. */
+export function desertTrip(): Trip | null {
+  if (farm.wilds.desert.wait > 0) return null
+  const kind = nextRun(farm.wilds.desert.last)
+  const level = levelOf(farm.xp.points)
+  // about what it pays (src/farm/wilds.ts, runPrizes: a purse and a chest's roll each, about a minute's coins)
+  const roll = sized(0.5, level) * 0.6
+  const worth = kind === 'train' ? WILDS.camels * (sized(0.5, level) + roll) : sized(3, level) + 4 * roll
+  return trip(`the desert's ${kind}`, worth, 2 * OUT.card + (kind === 'train' ? WILDS.train * 0.9 : SEARCH + WILDS.digs * OUT.press), () => {
+    const run = startRun()
+    if (!run) return
+    if (kind === 'map') for (let k = 0; k < WILDS.digs; k++) findInRun(k)
+    else {
+      const camels = desertSites(run.seed).camels.map((c, k) => ({ ...c, k }))
+      let at: Spot = WORLDS.desert.start
+      let t = 0
+      while (camels.length) {
+        camels.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))
+        const c = camels.shift()!
+        t += walked([at, c]) + OUT.press
+        // (the train is walked home to the fire within its clock)
+        if (t + walked([c, WORLDS.desert.start]) > WILDS.train) break
+        findInRun(c.k)
+        at = c
+      }
+    }
+    endRun()
+  })
+}
+
+/** The trips there are, each with its gate on the farm's plaza. */
+export const TRIPS: { name: string; gate: Spot; trip: (rate: number) => Trip | null }[] = [
+  { name: 'the village', gate: GATE_SPOTS.village.arrive, trip: villageTrip },
+  { name: 'the wild country', gate: GATE_SPOTS.nature.arrive, trip: natureTrip },
+  { name: 'the desert', gate: GATE_SPOTS.desert.arrive, trip: desertTrip },
+]

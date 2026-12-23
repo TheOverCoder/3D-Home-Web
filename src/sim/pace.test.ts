@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vitest'
-import { TOOL_KINDS } from '../farm/data'
+import { BOUGHT_MACHINES, TOOL_KINDS } from '../farm/data'
 import { incomeAt } from '../farm/economy'
 import { journey, type VisitNews } from './journey'
 import { incomeOver, simulate, toolBoughtAt, type SimRun } from './play'
@@ -66,6 +66,14 @@ describe('the pace of a new farm', () => {
       expect(at, `seed ${run.seed}: the ${kind}' tool not bought (herd full at ${mmss(full!)})`).toBeDefined()
       expect(after, `seed ${run.seed}: the ${kind}' tool at ${mmss(at!)}, ${mmss(after!)} after the herd`).toBeLessThanOrEqual(PACE.tools.within)
     }
+  })
+
+  it("every machine for sale is the farm's by the last level: the player saves for what is next (./planner.ts)", () => {
+    for (const run of runs)
+      expect(
+        BOUGHT_MACHINES.filter((id) => !run.marks[TOP]?.owned.includes(id)),
+        `seed ${run.seed}`,
+      ).toEqual([])
   })
 
   it("the first hour's rewards are mostly small, and now and then big or huge", () => {
