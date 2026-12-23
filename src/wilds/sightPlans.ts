@@ -25,17 +25,19 @@ export const MILL = {
     [-1.52, -1.78, -5.78, -1.78],
     [-5.78, -1.78, -5.78, 1.78],
   ] as readonly (readonly [number, number, number, number])[],
+  /** its chimney, in the far wall: still up, and what shows of the mill over the hills from afar */
+  chimney: { x0: -6.08, x1: -5.12, z0: -0.5, z1: 0.5, top: 8.6 },
   wheel: { x: -0.45, y: 1.35, z: 0.1, r: 2.15 },
   pond: { x: 2.35, z: 0.1, scale: 0.95 },
 } as const
 
 /** The stone ring's stones: how tall each stands (m; 0: it fell, and lies outward along its way), how broad, which way it leans. */
 export const RING_OUT = 4.7
-export const RING_STONES: readonly (At & { a: number; tall: number; broad: number; lean: number })[] = [3.5, 4.3, 3.1, 0, 3.7, 4.5, 3.3, 4, 3.4].map((tall, k) => {
+export const RING_STONES: readonly (At & { a: number; tall: number; broad: number; lean: number })[] = [4.9, 6.1, 4.4, 0, 5.3, 6.6, 4.7, 5.8, 5].map((tall, k) => {
   // (a gap on the side you come from, half a step either way of +z)
   const a = ((k + 0.5) / 9) * Math.PI * 2
   const out = RING_OUT + [0.1, -0.15, 0.05, 0, -0.1, 0.12, 0, -0.08, 0.1][k]
-  return { a, x: Math.sin(a) * out, z: Math.cos(a) * out, tall, broad: [0.62, 0.7, 0.55, 0.68, 0.6, 0.74, 0.58, 0.66, 0.56][k], lean: [0.05, -0.04, 0.09, 0, -0.06, 0.03, -0.1, 0.04, 0.07][k] }
+  return { a, x: Math.sin(a) * out, z: Math.cos(a) * out, tall, broad: [0.68, 0.8, 0.62, 0.7, 0.68, 0.86, 0.64, 0.76, 0.64][k], lean: [0.04, -0.03, 0.07, 0, -0.05, 0.02, -0.07, 0.03, 0.05][k] }
 })
 /** The one that fell: from its foot to its head, along the ground. */
 const FELL = RING_STONES.find((s) => s.tall === 0)!

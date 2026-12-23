@@ -101,7 +101,7 @@ export const KINDS: Record<KindId, KindRow> = {
   pool: { blocks: [[0, 0, 3.1]], room: 3.6, shows: 'bench' },
   // (where their walls and stones stand: ./sightPlans.ts; the way into the hollow oak, along +z, is open)
   'hollow-oak': { blocks: ring(OAK.wall, 0.42, OAK.gap, Math.PI * 2 - OAK.gap), shade: 5, room: 3, shows: 'tall' },
-  'old-mill': { blocks: [...MILL.walls.flatMap((w) => wall(...w, 0.26)), [MILL.pond.x, MILL.pond.z, 3.1 * MILL.pond.scale]], shade: 4.6, room: 6.5, shows: 'tall' },
+  'old-mill': { blocks: [...MILL.walls.flatMap((w) => wall(...w, 0.26)), [-5.5, 0, 0.5], [MILL.pond.x, MILL.pond.z, 3.1 * MILL.pond.scale]], shade: 4.6, room: 6.5, shows: 'tall' },
   'stone-ring': { blocks: [...RING_STONES.filter((s) => s.tall > 0).map((s): [number, number, number] => [s.x, s.z, s.broad * 0.8]), ...LYING], room: 8.4, shows: 'tall' },
   'bee-tree': { blocks: [[0, 0, BEES.trunk]], shade: 3.4, room: 1.4, shows: 'tall' },
 }

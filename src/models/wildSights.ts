@@ -199,7 +199,7 @@ function halfWheel(R: number): Shape {
 /** The fallen mill (MILL, in the plans): its house on the left, the doorway in front, a gable still up at its far end, the
  *  wheel at its other side and the pond the wheel stood in. */
 export function oldMill(): Structure<'stone'> {
-  const { house: h, thick: t, door, wheel, pond } = MILL
+  const { house: h, thick: t, door, wheel, pond, chimney: c } = MILL
   const walls = [
     // the front, either side of the doorway; the back
     brokenWall(h.x0, door.x0, h.z1 - t, h.z1, [2.9, 2.6, 2.75]),
@@ -211,6 +211,8 @@ export function oldMill(): Structure<'stone'> {
       .place([0, 0, 0], [0, -Math.PI / 2, 0])
       .place([h.x1, 0, 0]),
   ]
+  // the chimney up the gable, broken at its head
+  walls.push(brokenWall(c.x0, c.x1, c.z0, c.z1, [c.top, c.top - 0.75, c.top - 0.35]))
   // the doorway's lintel, still up; the stones that came down; the millstone against the front
   const lintel = cuboid(box(door.x0 - 0.3, door.x1 + 0.3, 2.28, 2.62, h.z1 - t - 0.03, h.z1 + 0.05), { color: tone(STONE, 0.95), surface: 0 })
   const r = random(41)
@@ -364,7 +366,7 @@ function jar(at: V3, size: number): Shape {
   for (let k = 0; k < s.count; k++) s.t[k] = 0
   return s.place(at, [0, at[0] * 9, 0], size)
 }
-/** A sunflower in full flower, as tall as you. */
+/** A sunflower in full flower, its head a little under your eyes. */
 function wildSunflower(at: V3, tall: number, turn: number, seed: number): Shape {
   const green = rgb(0x5f8a35)
   const stem = tube([[0, -0.02, 0], [0, tall * 0.55, 0], [0, tall, 0]], [0.03, 0.024, 0.02], { seg: 5, steps: 1 }).fill(green, 0) // prettier-ignore
@@ -379,9 +381,11 @@ function wildSunflower(at: V3, tall: number, turn: number, seed: number): Shape 
     s.tri(mid, seeds[j], seeds[k])
     s.tri(back, seeds[k], seeds[j])
     const a = ((k + 0.5) / n) * TAU
-    const out = 0.27 + 0.03 * noise3(k, seed, 0, 2)
-    const p = [(k / n) * TAU, ((k + 1) / n) * TAU].map((b) => s.vertex(Math.sin(b) * 0.1, Math.cos(b) * 0.1, 0.028, rgb(0xe59a12), 0))
+    const out = 0.29 + 0.03 * noise3(k, seed, 0, 2)
+    const p = [a - 0.27, a + 0.27].map((b) => s.vertex(Math.sin(b) * 0.2, Math.cos(b) * 0.2, 0.045, rgb(0xf7b51c), 0))
+    const root = s.vertex(Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0.028, rgb(0xd98a10), 0)
     const tip = s.vertex(Math.sin(a) * out, Math.cos(a) * out, 0.05, rgb(0xffd22e), 0)
+    s.tri(root, p[0], p[1])
     s.tri(p[0], tip, p[1])
   }
   const leaf = (y: number, a: number) => {
@@ -421,7 +425,7 @@ export const SIGHT_FINDS: Record<SightId, () => Structure<string>> = {
   }),
   'stone-ring': () => ({
     flowers: {
-      shape: merge(wildSunflower([0, 0, 0.1], 1.75, 0.1, 1), wildSunflower([-0.38, 0, -0.18], 1.45, -0.5, 2), wildSunflower([0.4, 0, -0.14], 1.55, 0.6, 3)),
+      shape: merge(wildSunflower([0, 0, 0.1], 1.4, 0.1, 1), wildSunflower([-0.38, 0, -0.18], 1.15, -0.5, 2), wildSunflower([0.4, 0, -0.14], 1.25, 0.6, 3)),
       material: { roughness: 0.75, doubleSided: true, leaf: true },
       castShadow: false,
     },
