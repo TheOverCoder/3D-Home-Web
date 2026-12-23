@@ -123,7 +123,10 @@ paths:
   plain box is given by hand (`giveLods`, `plainBox`: the bevel's radius its error; the mill's frame and the oven's
   table, `StillBoxes`). `27` bounds what they change (`__home.view.sunLod`). Something new that stands still casts through one such mesh for all its parts and looks
   (`castAsOne`: the same triangles from the same sides, one draw), as the farm's merged static meshes do (`batchStatic`'s
-  `sunAsOne`: one a quarter and side; the house keeps its looks apart, as its sun leaves them out room by room).
+  `sunAsOne`: one a side; the house keeps its looks apart, as its sun leaves them out room by room).
+- On every map but the house's, whatever has stood still for a second casts through **one mesh by itself**
+  (`src/lib/sculpt/still.ts`): nothing to register; what moves leaves it at once. Still, a new thing casts from few triangles:
+  until it is taken in it casts on its own (`ISSUES.md`, D10).
 - The sun's shadow box is the map's (`src/data/sunBox.ts`): the house's ±12 m, the farm's 16⅛ m to the south-west and
   south-east over the lot, its map's texels as many more (`texelsFor`), so a texel is the same size on both. Outside it
   nothing casts there (`inSunShadow`: a soft shadow instead).

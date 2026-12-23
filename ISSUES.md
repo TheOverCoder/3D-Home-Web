@@ -9,9 +9,9 @@
 | I10 | קטנות: תווית נוגעת בכפתור בכרטיס הרכב, "Today" על שפת החלון לרוחב, לשונית כובעים בלי תמונה; למוסך אין כרטיס משלו | פרטים קטנים | פתוח: דקות כל אחד |
 | I5 | "‎+1 coins": אחד נכתב כרבים; ל-*Sell* ו-*Send* אין נקודה לפני המטבע | הודעות ותוויות | פתוח: קטן |
 | I14 | בסופר, מקרוב (פחות ממטר) השלט שמעל המדף ממלא את ראש המסך ונכנס מתחת לכפתורים שלמעלה | שלט חתוך כשעומדים צמוד למדף בטלפון לאורך | פתוח: קטן |
-| D8 | מעבר הצל של השמש בחווה עומד על 149.5 אלף משולשים מתוך 150 אלף, עם ארבע תיבות אוצר | כלום (עוד לא עבר) | פתוח: תיבה מטילה צל מקופסה פשוטה |
 | I15 | קונים, אנשי המכולת, הקבלן וסוכן הנדל"ן מופיעים ונעלמים על המדרכה שליד מעבר החצייה, מול הכיכר של הפארק | אדם שצץ פתאום כשעומדים בכיכר ומסתכלים לרחוב | פתוח: שיגיעו מהרחוב, מתוך הערפל |
-| D9 | שני מבטים חדשים מהפארק חזרה על החווה המלאה עוברים את תקציב המשולשים (עד 310 אלף מתוך 250 אלף), והמבט מהחווה לפארק גדל ב-20 אלף | כלום בינתיים (חוב רשום) | פתוח: לא לצייר את מה שהערפל מסתיר גם בחווה עצמה |
+| D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף); שני האחרים שולמו | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
+| D10 | בשנייה-שתיים הראשונות אחרי שמגיעים למפה כל דבר עוד מטיל צל לבד (כ-141 אלף משולשים מתוך 150 אלף), ובדיקת התקציב מודדת רק אחרי שהמפה נרגעה | כלום | פתוח: לאסוף את מה שעומד מאחורי הווילון, ולמדוד גם את הרגע הזה |
 | W10 | הגוף "קופץ" על מדרגה של 9 ס"מ כשהמשחק רץ לאט מאוד (לגשר ולמזח נוספה רמפה); מצלמת העריכה יכולה לזוז מעל הפארק ולא נמדדה | אולי קפיצה קטנה על מדרגה נמוכה בטלפון איטי | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
@@ -26,7 +26,6 @@
 | I12 | במצב הבדיקה (הכול פתוח) מכונה שלא נקנתה מקבלת עבודה בלי להיות "של החווה" בשמירה | כלום (רק בדף הבדיקה) | פתוח: `addJob` יסמן אותה כקנויה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
-| D5 | המבט הכבד של החווה ("Yard, over the farm" לרוחב) נשאר כ-1,000 משולשים מתחת לתקרה (קודם 1,900) | כלום | גדר המרעה של הפרות: עותק רחוק פשוט, כ-5,200 משולשים פחות |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
 | W8 | נמדד טלפון חזק אחד פעמיים (22.12): 52 עד 59 פריימים בכל איכות, והתקיעות ירדו משניות לעשיריות. התקיעה האחרונה (כיבוי צללים) תוקנה ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
@@ -272,25 +271,24 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Open: debts of the tests and CI (no player meets them)
 
-### D9. Two views from the park back over the fullest farm are over the budget
+### D9. The street's view back over the fullest farm is over the budget, held sideways
 
-- "the street, back along the lane" (277.0k at 640×360, 313.2k sideways) and, sideways only, "the meadow, back at the
-  farm" (261.8k) are over 250,000 triangles: three rows of `DEBTS` in `tests/e2e/05-budget-and-fallback.spec.ts` (and
-  `tests/README.md`). Paid on 22.12 in the meadow's two other sizes: what the haze hides is no longer drawn.
+- "the street, back along the lane" at 1055×487 draws 261k to 263k triangles of 250,000 (one row of `DEBTS` in
+  `tests/e2e/05-budget-and-fallback.spec.ts`, and `tests/README.md`), and "yard, over the farm" about 266k. The others
+  were paid on 23.12: the hedge hides what is behind it and has lighter copies, the farm's boards are merged by look.
 - **To see it:** `BUDGET_MEASURE=1` on 05's walk (`-g "the walk at"`).
-- **Fix's idea:** from the street the farm is nearer than the haze's end (59 m), so lighter copies; the farm's hedge as
-  an occluder would pay the view from inside. For a player: nothing seen changes. Check: the rows fall under 237.5k and
-  leave the list.
+- **Fix's idea:** from the street the farm is nearer than the haze's end (59 m), so lighter copies still. For a player:
+  nothing seen changes. Check: the row falls under 237.5k and leaves the list.
 - What a walk measures moves by a few thousand with the buyers' looks (hats, hair) and the cars parked, both on the dice:
   a ceiling closer than 3 % to its measure fails now and then with nothing changed.
 
-### D8. The farm's sun pass is half a thousand triangles under its budget
+### D10. The first second on a map is measured by no budget test
 
-- With four treasure chests casting, the sun's shadow pass on the farm reads 149.5k of 150k triangles and 228 of 250
-  draws (147.5k before them): the next thing that casts on the farm crosses it (`src/farm/Chests.tsx`, `castAsOne`).
-- **To see it:** `BUDGET_MEASURE=1` on 05's walk, the shadow column of any farm row.
-- **Fix's idea:** each chest casts from a plain box and lid given by hand (about 24 triangles): its shadow on the map
-  is the same to half a texel, and a player sees nothing. Check: 05's walk, and 16 and 27 for the shadow map.
+- What stands still casts as one mesh a second or two after it is there (`src/lib/sculpt/still.ts`); until then every
+  caster draws on its own: 141.0k triangles of 150k on the fullest farm (`27` caught it once). 05 measures only the
+  settled farm (about 64k), so something heavy that casts could cross the budget in that second and no test would say.
+- **Fix's idea:** take the casters in while the curtain is still down, and have 05 measure an unsettled frame too
+  (`__home.stillCast.reset()`). A player notices nothing, or a smoother first second. Check: 05, 27.
 
 ### D6. Rapier's stop at a change of map is held off, not fixed
 
@@ -309,17 +307,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   tractor with the bales 21 / 13.9k), not as a view of 05's walk nor a pose of 16; and `46-drive` (340 s) is off
   the `fast` list until it has three green runs there.
 - **Fix:** a view and a pose for the track; the spec on the list after its three runs.
-
-### D5. The farm's heaviest view is a thousand triangles under its ceiling
-
-- "Yard, over the farm" at 1055×487 has two modes between runs, by what wanders into it: about 487 draws, or 510 to
-  526 with 3 to 5 thousand triangles more. With the six stations its heavy mode is about 282.6k of the 283.6k
-  ceiling (1.9k of room before them). One run of `05` failed at 526 / 284.1k before the mill's frame and the oven's
-  table were given plain far copies; not seen again since.
-- **Fix's idea:** the cows' pasture fence: 18 posts of 300 triangles each inside a merged batch (5,672 triangles in
-  the view; the hens' and the sheep's pens already have plain posts). A plain far copy for merged batches
-  (`batchStatic`, with `plainBox` of `src/scene/Furnishings.tsx`, respecting the batch's `exclude`) takes about 5.2k
-  off the view, the garden shed's boards more. Nothing a player sees changes. Check: `05` "the walk at", `27`.
 
 ### D2. Browser tests that only check what a panel shows
 
@@ -354,6 +341,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: the farm's sun pass was half a thousand triangles under its budget (D8) and its heaviest view a thousand (D5):
+  what stands still casts as one mesh (228 draws → 55, 149.5k → 64k), the hedge and the farm's boards have lighter copies.
 - 23.12: the bird bath's bowl was closed over with stone, its water hidden inside (`birdbath`, `src/models/decor.ts`).
 - 22.12: the wilds' rules, save and cards gone over: "full" said of a bag with room for three; a request that took an
   old one's place not told on the welcome back; the mushroom open in the computer's Market from the start; the village's
