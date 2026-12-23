@@ -15,6 +15,7 @@ import { farmProblems, placeProblems } from './rules.check'
 import { SKIN_STYLES } from './skins'
 import * as S from './state'
 import { forageAt, gladeAt, LANDMARKS, type CellId } from '../wilds/places'
+import { sightAt } from '../wilds/sights'
 import { playedSave, savedNow, seeded, startFrom } from './testSaves'
 
 // The random player: thousands of moves on a farm, in any order a finger could make them — every action the game has
@@ -55,6 +56,7 @@ const cells = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${
 const glades = cells.filter((c) => gladeAt(c)).slice(0, 14)
 const glade = pick([...glades, cells.find((c) => !gladeAt(c))!])
 const forage = pick([...cells.filter((c) => forageAt(c)).slice(0, 14), cells.find((c) => !forageAt(c))!])
+const sight = pick([...cells.filter((c) => sightAt(c)).slice(0, 14), '9999999,0'])
 const house = fc.integer({ min: -1, max: 6 })
 
 const MOVES: Move[] = [
@@ -147,6 +149,7 @@ const MOVES: Move[] = [
   move('plantWild', fc.tuple(glade, crop), (c, id) => S.plantWild(c, id)),
   move('harvestWild', fc.tuple(glade), (c) => S.harvestWild(c)),
   move('pickWild', fc.tuple(forage), (c) => S.pickWild(c)),
+  move('takeFind', fc.tuple(sight), (c) => S.takeFind(c)),
   move('bagHome', none, () => S.bagHome()),
   move('giveAsk', fc.tuple(house), (k) => S.giveAsk(k)),
   move('passAsk', fc.tuple(house), (k) => S.passAsk(k)),
@@ -247,7 +250,7 @@ const NOT_MOVES = {
   "the treasure chests' own (src/farm/state.chests.test.ts): what only reads, what the farm runs by itself, a save's part": `chestsStanding chestsOpened
     chestsGround chestStepUnlock chestStepLock chestStepOpen chestHint growChests chestAdded chestsFresh savedChests`,
   "the wilds' own (src/farm/state.wilds.test.ts): what only reads, what the farm runs by itself, the test's switch": `wildsOpen wildsStatus bagUsed
-    bagRoom bagWaits wildSpotNow houseNow growWilds houseBought patienceBought quietWilds`,
+    bagRoom bagWaits wildSpotNow findThere houseNow growWilds houseBought patienceBought quietWilds`,
 }
 
 const random = vi.spyOn(Math, 'random')

@@ -14,6 +14,8 @@ import { FarGlades, ForageRound, Glades, Landmarks } from './Glades'
 import { toScene, toWorld, wilds } from './here'
 import { Horizon } from './Horizon'
 import { bumpWilds, closeWorld, followWorld, live, openWorld } from './live'
+import { findOf, sightsNear } from './sights'
+import { SightFinds } from './Finds'
 import { Village } from './Village'
 import { WildGround } from './WildGround'
 import { WORLDS } from './worlds'
@@ -37,6 +39,9 @@ export default function Wilds() {
       leaveCottage,
       /** the sites round a point of the world, nearest first */
       sites: (x: number, z: number, reach: number) => sitesNear(wilds.world, x, z, reach).map((s) => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, r: s.r })),
+      /** the wild country's sights round a point, nearest first, and where each one's find lies */
+      sights: (x: number, z: number, reach: number) =>
+        (wilds.world === 'nature' ? sightsNear(x, z, reach) : []).map((s) => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, r: s.r, turn: s.turn, find: findOf(s) })),
       toScene,
       toWorld,
       /** you at a point of the world (metres), everything round it made at once; where that is in the scene */
@@ -69,6 +74,7 @@ export default function Wilds() {
           <Glades />
           <FarGlades />
           <ForageRound />
+          <SightFinds />
         </>
       )}
       {world === 'village' && <Village />}

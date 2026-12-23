@@ -1,4 +1,4 @@
-import { Color } from 'three'
+import { Color, type BufferGeometry } from 'three'
 import { decorModel } from '../farm/decorModels'
 import { acacia, datePalm, dune, jar, mudHouse, nomadTent, tuft } from '../models/desert'
 import { stillCamel } from '../models/camel'
@@ -6,7 +6,8 @@ import { bigTreeModel, type TreeKind } from '../models/trees'
 import { bankRock, reedModel, wildflower } from '../models/stroll'
 import type { Structure } from '../models/structures'
 import { cypress, lavender, olive } from '../models/villageHouse'
-import { boulder, fallenLog, fern, pool, wildMushrooms } from '../models/wildwood'
+import { beeTree, hollowOak, millWater, oldMill, stoneRing } from '../models/wildSights'
+import { boulder, fallenLog, fern, pool, poolWater, wildMushrooms } from '../models/wildwood'
 import type { KindId } from './worlds'
 
 // Each kind's model (src/models), and how many of it there may ever be round a player: its crowd is made for that many.
@@ -18,6 +19,8 @@ export interface KindModel {
   most: number
   /** the parts that take a colour of these by the thing's `hue`; none: the model's own */
   tint?: { part: string; colours: readonly Color[] }
+  /** the water in it, drawn with the park's water material */
+  water?: () => BufferGeometry
 }
 
 const tree = (kind: TreeKind, height: number, seed: number) => () => bigTreeModel({ height, seed, index: 0, corner: false }, kind)
@@ -52,5 +55,9 @@ export const KIND_MODELS: Record<KindId, KindModel> = {
   olive: { model: olive, most: 235 },
   cypress: { model: cypress, most: 83 },
   lavender: { model: lavender, most: 318 },
-  pool: { model: pool, most: 7 },
+  pool: { model: pool, most: 7, water: poolWater },
+  'hollow-oak': { model: hollowOak, most: 3 },
+  'old-mill': { model: oldMill, most: 3, water: millWater },
+  'stone-ring': { model: stoneRing, most: 3 },
+  'bee-tree': { model: beeTree, most: 3 },
 }

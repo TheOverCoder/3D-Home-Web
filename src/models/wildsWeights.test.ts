@@ -4,6 +4,7 @@ import { gateVeil, GATE_OPENING, plaza } from './gate'
 import type { Structure } from './structures'
 import { waterGeometry } from './stroll'
 import { WILD_SETS, type WildModel } from './wildsList'
+import { beeTree, hollowOak, millWater, oldMill, SIGHT_FINDS, stoneRing } from './wildSights'
 import { pool, poolWater, SOIL_PLACES, soilPatch } from './wildwood'
 
 // What each model of the wilds draws, and the most it may: the wilds put dozens of each in one view, so one grown past
@@ -36,6 +37,15 @@ const WEIGHT: Record<string, [most: number, now: number]> = {
   flatStone: [60, 32],
   pool: [700, 624],
   soilPatch: [340, 333],
+  // (each of the four with its find: 2,500 at most, below)
+  hollowOak: [2100, 1914],
+  oldMill: [2100, 1674],
+  stoneRing: [1100, 824],
+  beeTree: [2100, 1854],
+  'find mushrooms': [400, 352],
+  'find planks': [80, 48],
+  'find sunflowers': [260, 213],
+  'find honey': [400, 324],
   olive: [560, 451],
   cypress: [220, 152],
   lavender: [90, 90],
@@ -63,6 +73,20 @@ describe('the models of the wilds', () => {
     expect(now).toBeLessThanOrEqual(most)
     // (every part of it is a draw)
     expect(Object.keys(s).length).toBeLessThanOrEqual(m.parts ?? 2)
+  })
+
+  it('a sight of the wild country is two draws at most, and with its find 2,500 triangles, and casts nothing', () => {
+    for (const [make, find, water] of [
+      [hollowOak, 'hollow-oak', 0],
+      [oldMill, 'old-mill', millWater().getIndex()!.count / 3],
+      [stoneRing, 'stone-ring', 0],
+      [beeTree, 'bee-tree', 0],
+    ] as const) {
+      const s = make() as Structure<string>
+      expect(Object.keys(s).length + (water ? 1 : 0), find).toBeLessThanOrEqual(2)
+      expect(triangles(s) + water + triangles(SIGHT_FINDS[find]()), find).toBeLessThanOrEqual(2500)
+      for (const p of Object.values(s)) expect(p.castShadow, find).toBe(false)
+    }
   })
 
   it('every row is of a model, and every model has a row', () => {

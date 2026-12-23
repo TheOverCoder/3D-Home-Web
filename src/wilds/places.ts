@@ -81,8 +81,9 @@ const FORAGE: readonly { good: Forage['good']; n: number; share: number }[] = [
 /** The share of the wild country's chunks that hold a small thing to pick. */
 const FORAGE_SHARE = 0.22
 
-/** The small thing to pick in a chunk of the wild country, or null. */
-export function forageAt(id: CellId): Forage | null {
+/** Where a chunk of the wild country would have its small thing to pick, whether or not the ground there is open, or
+ *  null: what comes into the country later keeps clear of all of these (./sights.ts). */
+export function forageSpot(id: CellId): Forage | null {
   const c = cellFrom(id)
   if (!c) return null
   const { seed } = WORLDS.nature
@@ -91,8 +92,14 @@ export function forageAt(id: CellId): Forage | null {
   const row = FORAGE.find((f) => (v -= f.share) < 0) ?? FORAGE[0]
   const x = (c.x + 0.15 + roll(seed, c.x, c.z, 303) * 0.7) * CHUNK
   const z = (c.z + 0.15 + roll(seed, c.x, c.z, 304) * 0.7) * CHUNK
+  return { id, x, z, good: row.good, n: row.n }
+}
+
+/** The small thing to pick in a chunk of the wild country, or null. */
+export function forageAt(id: CellId): Forage | null {
+  const f = forageSpot(id)
   // (never moved to open ground: a chunk whose spot is taken has none, so it stays in its own chunk)
-  return openGround('nature', x, z, 0.7) ? { id, x, z, good: row.good, n: row.n } : null
+  return f && openGround('nature', f.x, f.z, 0.7) ? f : null
 }
 
 /** How many camels stray, and how far from the gate the desert's challenges are laid (m). */

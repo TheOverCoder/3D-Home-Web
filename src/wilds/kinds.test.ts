@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { chunkOf, type Thing } from './generate'
+import type { Thing } from './generate'
 import { KIND_MODELS } from './kindModels'
 import { kindsOf, reachOfKind } from './kinds'
 import { CHUNK } from './cells'
+import { chunkWithSights } from './sights'
 import { RING } from './stream'
 import { WORLDS, WORLD_IDS, type KindId, type WorldId } from './worlds'
 
@@ -17,7 +18,7 @@ function most(world: WorldId, places: { x: number; z: number }[]): Partial<Recor
   const things = (cx: number, cz: number) => {
     const id = `${cx},${cz}`
     let t = chunks.get(id)
-    if (!t) chunks.set(id, (t = chunkOf(world, cx, cz).things))
+    if (!t) chunks.set(id, (t = chunkWithSights(world, cx, cz).things))
     return t
   }
   const density = DENSITY * WORLDS[world].haze

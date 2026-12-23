@@ -7,6 +7,7 @@ import { gateVeil, oldGate, plaza } from './gate'
 import { ROOMS } from './rooms'
 import type { Structure } from './structures'
 import { cottage, cypress, lavender, lowWall, noticeBoard, olive } from './villageHouse'
+import { beeTree, hollowOak, oldMill, SIGHT_FINDS, stoneRing } from './wildSights'
 import { boulder, fallenLog, fern, flatStone, pool, soilPatch, standingStone, wildMushrooms } from './wildwood'
 
 // The still models of the wilds (src/wilds), by the gallery's entry that shows them: the gallery stands each set in a
@@ -55,6 +56,16 @@ export const WILD_SETS = {
     { name: 'flatStone', make: flatStone, wide: 1 },
     { name: 'pool', make: pool, wide: 7.2 },
     { name: 'soilPatch', make: soilPatch, wide: 3.4 },
+  ],
+  sights: [
+    { name: 'hollowOak', make: hollowOak, wide: 13 },
+    { name: 'oldMill', make: oldMill, wide: 14 },
+    { name: 'stoneRing', make: stoneRing, wide: 14 },
+    { name: 'beeTree', make: beeTree, wide: 9.5 },
+    { name: 'find mushrooms', make: SIGHT_FINDS['hollow-oak'], wide: 1.6 },
+    { name: 'find planks', make: SIGHT_FINDS['old-mill'], wide: 1.6 },
+    { name: 'find sunflowers', make: SIGHT_FINDS['stone-ring'], wide: 1.8 },
+    { name: 'find honey', make: SIGHT_FINDS['bee-tree'], wide: 1.4 },
   ],
   village: [
     { name: 'olive', make: olive, wide: 3.6 },

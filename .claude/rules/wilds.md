@@ -7,7 +7,7 @@ paths:
   - "src/farm/wildscards/**/*"
   - "src/farm/village/**/*"
   - "src/farm/state/wilds.ts"
-  - "src/models/{desert,desertDecor,gate,wildwood,wildsKit,wildsWeights,villageHouse,camel,callMark}*.ts"
+  - "src/models/{desert,desertDecor,gate,wildwood,wildSights,wildsKit,wildsWeights,villageHouse,camel,callMark}*.ts"
   - "src/models/rooms/**/*"
   - "src/scene/{skyHere.ts,Lighting.tsx}"
   - "src/lib/route/walker.ts"
@@ -26,6 +26,11 @@ paths:
   96), so it is the same for every player and every visit and nothing of it is saved. **What a place holds may never
   change once players have planted there**: `places.test.ts` holds the glades, the forage and the landmarks as they are;
   a new kind or layer takes a new `SALT`, never the dice of an old one.
+- The wild country's **sights** (`sights.ts`: the hollow oak, the fallen mill, the stone ring, the bee tree; one in each
+  cell of 160 m, all four kinds in every block of four cells) came into the finished world: `chunkOf` knows nothing of
+  them, the scene's chunks are `chunkWithSights`, and `today.test.ts` holds what stood before. They too may never move
+  now (`sights.test.ts`). Plans in `sightPlans.ts` (the walls, what you bump into, the find), models in
+  `src/models/wildSights.ts`; a find is taken once in `WILDS.refind` (`farm.wilds.taken`, by the sight's cell).
 - Only what is round you is made (`stream.ts`: 7 × 7 chunks, one a frame) and only what the haze shows is put
   (`kinds.ts`, by `SHOWS`), a crowd a kind (`Crowds.tsx`). A new kind is a row of `KINDS`, one of `KIND_MODELS` (its
   model, and `most`: how many can be put at once, held by `kinds.test.ts`), and a place in a world's layers. A view

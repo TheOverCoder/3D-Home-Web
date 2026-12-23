@@ -5,7 +5,6 @@ import { waterMaterial } from '../farm/Stroll'
 import { hazeReach, SHOWS } from '../farm/strollReach'
 import { Parts, shadowPart, type PartDef } from '../lib/sculpt'
 import { partGeometry } from '../models/structures'
-import { poolWater } from '../models/wildwood'
 import type { Thing } from './generate'
 import { wilds } from './here'
 import { KIND_MODELS } from './kindModels'
@@ -36,9 +35,9 @@ export function Crowds({ world }: { world: WorldId }) {
       const keys = Object.keys(model)
       const defs: Record<string, PartDef> = {}
       for (const k of keys) defs[k] = { geometry: partGeometry(model[k]), max: row.most, material: model[k].material, castShadow: false, receiveShadow: true }
-      if (kind === 'pool') {
+      if (row.water) {
         keys.push('water')
-        defs.water = { geometry: poolWater(), max: row.most, material: water.material, castShadow: false, receiveShadow: true }
+        defs.water = { geometry: row.water(), max: row.most, material: water.material, castShadow: false, receiveShadow: true }
       }
       const parts = new Parts(defs, `wilds-${kind}`)
       crowds[kind] = { parts, keys }

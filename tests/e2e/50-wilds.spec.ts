@@ -9,7 +9,7 @@ import { WORLDS, WORLD_IDS, type WorldId } from '../../src/wilds/worlds'
 
 // The old gates and what is behind them (src/wilds), played as a player does: a gate's card on the farm, through it,
 // and home again before the same gate. In the wild country a glade planted, found ripe, gathered into the bag, and the
-// bag put away at home. In the village a house that asks, its room, the goods given out of the silo and the barn. In
+// bag put away at home; the hollow oak walked into and its find taken. In the village a house that asks, its room, the goods given out of the silo and the barn. In
 // the desert the five camels walked home, and the buried chest dug up by the old map. The rules themselves are unit
 // tests' (src/farm/wilds.test.ts). `WILDS_STILLS=<folder>` saves a phone's pictures there, upright and sideways.
 
@@ -39,6 +39,7 @@ const ready = (page: Page) =>
     w.bag = {}
     w.spots = []
     w.picked = []
+    w.taken = []
     w.desert = { wait: 0, run: null, last: null }
     for (let k = 0; k < w.houses.length; k++) w.houses[k] = { ask: null, left: 3600 }
   })
@@ -167,6 +168,44 @@ test.describe('the old gates', () => {
     const had = await page.evaluate((crop) => (window as any).__home.farm.state.inv[crop], crop)
     await home(page)
     await expect.poll(() => page.evaluate((crop) => [(window as any).__home.farm.state.inv[crop], (window as any).__home.farm.state.wilds.bag[crop] ?? 0], crop)).toEqual([had + got, 0])
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the wild country: into the hollow oak on foot, what is found there taken into the bag, once', async ({ game }) => {
+    test.setTimeout(300_000)
+    await game.ready('farm')
+    const { page } = game
+    await ready(page)
+    await through(page, 'nature')
+    const oak = (await H(page, 'wild.sights', 0, 0, 330)).find((s: any) => s.kind === 'hollow-oak')
+    expect(oak).toBeTruthy()
+    const id = `sight-${oak.id}`
+    const offered = (id: string) => (window as any).__home.useHome.getState().actions.some((a: any) => a.id === id)
+    // from before its open side, walking straight on: in through the cleft, to the mushrooms at the back of the hollow
+    const out = 6
+    await stand(page, oak.x + Math.sin(oak.turn) * out, oak.z + Math.cos(oak.turn) * out, oak.x, oak.z)
+    expect(await page.evaluate(offered, id)).toBe(false)
+    await page.keyboard.down('KeyW')
+    try {
+      await page.waitForFunction(
+        ([x, z]) => {
+          const h = (window as any).__home
+          const at = h.wild.toWorld(h.playerState.position.x, h.playerState.position.z)
+          return Math.hypot(at.x - x, at.z - z) < 1
+        },
+        [oak.x, oak.z] as const,
+        { timeout: 60_000, polling: 50 },
+      )
+    } finally {
+      await page.keyboard.up('KeyW')
+    }
+    await act(page, id)
+    const { good, n } = oak.find
+    expect(await page.evaluate((good) => (window as any).__home.farm.state.wilds.bag[good], good)).toBe(n)
+    // it is gone: nothing to press where you stand, and nothing more in the bag
+    await page.waitForFunction((id) => !(window as any).__home.interactables().some((d: any) => d.id === id), id, { timeout: 30_000 })
+    expect(await H(page, 'wilds.take', oak.id)).toBe(0)
+    await home(page)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
@@ -327,7 +366,16 @@ test.describe('the old gates', () => {
       const sites = await page.evaluate(([x, z]) => (window as any).__home.wild.sites(x, z, 400), [start.x, start.z] as const)
       const kinds = new Map<string, any>()
       for (const s of sites) if (!kinds.has(s.kind)) kinds.set(s.kind, s)
-      const views = [{ name: 'gate', x: start.x, z: start.z }, { name: 'open', x: 230, z: -170 }, ...[...kinds.values()].map((s) => ({ name: s.kind as string, x: s.x, z: s.z + (s.r ?? 4) + 5 }))]
+      // (and the wild country's sights round the gate: the first ten)
+      const sights = (await H(page, 'wild.sights', start.x, start.z, 330))
+        .slice(0, 10)
+        .map((s: any) => ({ name: `${s.kind} at ${s.id}`, x: s.x + Math.sin(s.turn) * (s.r + 5), z: s.z + Math.cos(s.turn) * (s.r + 5) }))
+      const views = [
+        { name: 'gate', x: start.x, z: start.z },
+        { name: 'open', x: 230, z: -170 },
+        ...[...kinds.values()].map((s) => ({ name: s.kind as string, x: s.x, z: s.z + (s.r ?? 4) + 5 })),
+        ...sights,
+      ]
       for (const v of views)
         for (let turn = 0; turn < 4; turn++) {
           const yaw = turn * (Math.PI / 2)
