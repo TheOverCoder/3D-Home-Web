@@ -18,9 +18,9 @@ import { row as torchRow } from './torch/row'
 /** The goods with a recipe. */
 export const GOOD_ROWS = {
   cheesecake: cheesecakeRow,
-  scarf: scarfRow,
   club_sandwich: clubSandwichRow,
   corn_bread: cornBreadRow,
+  scarf: scarfRow,
 }
 
 /** The crops. */

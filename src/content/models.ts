@@ -18,9 +18,9 @@ import * as torchModel from './torch/model'
 /** The goods’ models. */
 export const GOOD_MODELS = {
   cheesecake: cheesecakeModel,
-  scarf: scarfModel,
   club_sandwich: clubSandwichModel,
   corn_bread: cornBreadModel,
+  scarf: scarfModel,
 }
 
 /** The crops’: the good each harvest is, its plant’s own parts and how it grows. */
