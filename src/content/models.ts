@@ -8,6 +8,7 @@ import * as cornBreadModel from './corn_bread/model'
 import * as farmPaintingModel from './farm-painting/model'
 import * as feastTableModel from './feast-table/model'
 import * as fountainModel from './fountain/model'
+import * as fruitSaladModel from './fruit_salad/model'
 import * as gardenSwingModel from './garden-swing/model'
 import * as gazeboModel from './gazebo/model'
 import * as hammockModel from './hammock/model'
@@ -16,6 +17,8 @@ import * as herbSpiralModel from './herb-spiral/model'
 import * as melonModel from './melon/model'
 import * as scarfModel from './scarf/model'
 import * as topiaryModel from './topiary/model'
+import * as orangeJuiceModel from './orange_juice/model'
+import * as sundialModel from './sundial/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
 
@@ -26,6 +29,8 @@ export const GOOD_MODELS = {
   club_sandwich: clubSandwichModel,
   corn_bread: cornBreadModel,
   scarf: scarfModel,
+  fruit_salad: fruitSaladModel,
+  orange_juice: orangeJuiceModel,
 }
 
 /** The crops’: the good each harvest is, its plant’s own parts and how it grows. */
@@ -46,6 +51,7 @@ export const DECOR_MODELS = {
   'hay-wagon': hayWagonModel,
   'herb-spiral': herbSpiralModel,
   topiary: topiaryModel,
+  sundial: sundialModel,
   torch: torchModel,
   'weather-vane': weatherVaneModel,
 }
