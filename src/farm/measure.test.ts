@@ -25,6 +25,12 @@ describe('the farm’s counts', () => {
     expect(GOODS.crops).toEqual(CROPS.map((c) => c.id))
     expect([...GOODS.fruit].sort()).toEqual(['apple', 'blueberry', 'cherry', 'orange', 'raspberry'])
     expect(GOODS.materials).toEqual(PRODUCE.filter((p) => p.material).map((p) => p.id))
+    // and what the late game's recipes make, each once: from the blanket (level 41), never the cheesecake (32) or a crop
+    expect(GOODS.late).toEqual(expect.arrayContaining(['blanket', 'apple_butter', 'tapestry', 'harvest_cake']))
+    expect(GOODS.late).not.toContain('cheesecake')
+    expect(new Set(GOODS.late).size).toBe(GOODS.late.length)
+    farm.got.tapestry = 2
+    expect(countOf(farm, { got: 'late' })).toBe(2)
   })
 
   it('a stat, what a machine made, a herd', () => {

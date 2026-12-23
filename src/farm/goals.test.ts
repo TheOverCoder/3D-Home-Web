@@ -3,9 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { registerInteractable } from '../lib/interaction'
 import { BEDS, MACHINES, MACHINE_IDS, PRODUCE, PRODUCERS, PRODUCER_IDS, STORES, type ProduceId, type ProducerId } from './data'
 import { CAR_ID, GOALS, GOAL_IDS, MOST_STEPS, boardGoals, goalById, goalNear, goalReward, goalTarget, goalsNow, goalsReady, nearestGoal, startStep, type GoalId } from './goals'
+import { GOODS, LATE_LEVEL } from './measure'
 import { DRIVE_OPENS, RACE } from './special'
 import { bedSpot, capacity, claimGoal, collect, farm, finishRace, resetFarm, room, type FarmData } from './state'
 import { walkTarget } from './walkTargets'
+import { recipeUnlock, UNLOCKS } from './unlocks'
+import { WILDS } from './wilds'
 import { OLD_SAVE, OLD_SAVE_2, playedSave, savedNow, seeded, startFrom } from './testSaves'
 
 // The goals board (src/farm/goals.ts, GoalsPanel.tsx): ladders of counts that never end, each count reached claimed
@@ -105,7 +108,7 @@ const MATERIALS = PRODUCE.filter((p) => p.material).map((p) => p.id)
 const madeBy = (machine: keyof typeof MACHINES) => [...new Set(MACHINES[machine].recipes.map((r) => r.makes))]
 const sum = (f: FarmData, ids: readonly ProduceId[]) => ids.reduce((n, id) => n + (f.got[id] ?? 0), 0)
 const fromAnimal = (id: ProducerId) => (f: FarmData) => f.got[PRODUCERS[id].good] ?? 0
-const BEFORE: Record<Exclude<GoalId, 'fruit' | 'special' | 'races'>, (f: FarmData) => number> = {
+const BEFORE: Record<Exclude<GoalId, 'fruit' | 'special' | 'races' | 'favours' | 'late'>, (f: FarmData) => number> = {
   harvest: (f) => sum(f, CROP_IDS),
   eggs: fromAnimal('hens'),
   milk: fromAnimal('cows'),
@@ -154,17 +157,18 @@ describe('the goals as rows', () => {
     expect(farm.goals.fruit).toBe(1)
   })
 
-  it('a new farm’s board shows what it can do first: the fruit and the driving come last of the rows', () => {
-    expect(GOAL_IDS.slice(-3)).toEqual(['fruit', 'special', 'races'])
+  it('a new farm’s board shows what it can do first: the fruit, the driving and the late game come last of the rows', () => {
+    const last = ['fruit', 'special', 'races', 'favours', 'late']
+    expect(GOAL_IDS.slice(-last.length)).toEqual(last)
     const board = boardGoals(farm).map((g) => g.def.id)
-    for (const id of ['fruit', 'special', 'races']) expect(board).not.toContain(id)
+    for (const id of last) expect(board).not.toContain(id)
   })
 
   it('driving: special orders delivered and races finished are counted from the save’s own record, at the levels they open', () => {
     const [special, races] = [goalById('special'), goalById('races')]
     expect([special.from, races.from]).toEqual([DRIVE_OPENS.special, DRIVE_OPENS.track])
-    // every other ladder is open from the start
-    expect(GOALS.filter((g) => g.from !== undefined).map((g) => g.id)).toEqual(['special', 'races'])
+    // every other ladder but the late game's two is open from the start
+    expect(GOALS.filter((g) => g.from !== undefined).map((g) => g.id)).toEqual(['special', 'races', 'favours', 'late'])
     expect([special.measure(farm), races.measure(farm)]).toEqual([0, 0])
     expect(claimGoal('races'), 'no race yet').toBeNull()
     // a race finished, whatever its time, is one more; the first is a count reached
@@ -181,14 +185,40 @@ describe('the goals as rows', () => {
     expect(races.say(3)).toBe('Finish 3 races')
   })
 
-  it('driving pays as the other ladders do: its counts’ coins stand among theirs', () => {
+  it('the late game: the villagers helped and the goods of the late recipes are counted from the save’s own record, at the levels they open', () => {
+    const [favours, late] = [goalById('favours'), goalById('late')]
+    expect([favours.from, late.from]).toEqual([WILDS.opens, LATE_LEVEL])
+    expect([favours.measure(farm), late.measure(farm)]).toEqual([0, 0])
+    expect([claimGoal('favours'), claimGoal('late')]).toEqual([null, null])
+    farm.wilds.done.helped = 3
+    expect(claimGoal('favours')).toMatchObject({ coins: 9 })
+    expect(farm.goals.favours).toBe(1)
+    // every good of a late recipe counts, whichever machine makes it; one of an earlier level does not
+    Object.assign(farm.got, { tapestry: 1, harvest_cake: 1, raspberry_jam: 1, cheesecake: 30, quilt: 30 })
+    expect(late.measure(farm)).toBe(3)
+    expect(claimGoal('late')).toMatchObject({ coins: 9 })
+    for (const id of MACHINE_IDS) for (const r of MACHINES[id].recipes) if (UNLOCKS[recipeUnlock(id, r.id)] >= LATE_LEVEL) expect(GOODS.late, r.id).toContain(r.makes)
+    expect([favours.say(1), favours.say(10), late.say(8)]).toEqual(['Help 1 villager', 'Help 10 villagers', 'Make 8 goods of level 40+'])
+  })
+
+  it('a farm that helped the village before the goal knew of it starts it where its count is', () => {
+    farm.wilds.done.helped = 12
+    const { favours: _f, ...before } = farm.goals
+    startFrom({ ...savedNow(), goals: before, time: Date.now() })
+    expect(farm.wilds.done.helped).toBe(12)
+    // past 3 and 10, on the way to 25
+    expect(farm.goals.favours).toBe(2)
+    expect(goalsReady(farm)).toBe(0)
+  })
+
+  it('driving and the late game pay as the other ladders do: their counts’ coins stand among theirs', () => {
     const coins = (id: GoalId) => goalById(id).steps.map((_, k) => goalReward(goalById(id), k, farm).coins)
     expect(coins('special')).toEqual([12, 36, 72, 144])
     expect(coins('races')).toEqual([5, 15, 40, 100])
     const others = GOALS.filter((g) => g.from === undefined).map((g) => coins(g.id))
     const firsts = others.map((c) => c[0])
     const lasts = others.map((c) => c[c.length - 1])
-    for (const id of ['special', 'races'] as const) {
+    for (const id of ['special', 'races', 'favours', 'late'] as const) {
       const c = coins(id)
       // a first count: no less than the least of the others, no more than half as much again as the most
       expect(c[0], id).toBeGreaterThanOrEqual(Math.min(...firsts))
@@ -243,10 +273,11 @@ describe('the way to each goal', () => {
       put('farm-queue')
       put('farm-office')
       put(CAR_ID)
+      put('gate-village')
       const ways = GOALS.filter((g) => g.go).map((g) => [g.id, walkTarget(g.go!)] as const)
       expect(ways.filter(([, at]) => at === null).map(([id]) => id)).toEqual([])
-      // only the goals with no one place have none: coins, surprises, the bought trees' fruit
-      expect(GOALS.filter((g) => !g.go).map((g) => g.id)).toEqual(['earn', 'surprises', 'fruit'])
+      // only the goals with no one place have none: coins, surprises, the bought trees' fruit, the goods of many machines
+      expect(GOALS.filter((g) => !g.go).map((g) => g.id)).toEqual(['earn', 'surprises', 'fruit', 'late'])
     } finally {
       off.forEach((f) => f())
     }
