@@ -141,7 +141,8 @@ function useWordsThatFit(way: RefObject<HTMLElement | null>, words: string, numb
     if (!el || typeof ResizeObserver === 'undefined') return
     const sizers = Array.from(el.querySelectorAll<HTMLElement>('.top-road-sizer'))
     const measure = () => {
-      const room = el.getBoundingClientRect().width + 0.5
+      // (half a pixel short already cuts the last letters)
+      const room = el.getBoundingClientRect().width + 0.05
       const [all, short] = sizers.map((s) => s.getBoundingClientRect().width)
       setFit(all <= room ? 'all' : short <= room ? 'number' : 'none')
     }

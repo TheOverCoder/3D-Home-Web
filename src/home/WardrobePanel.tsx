@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { uiClick } from '../audio/sound'
-import { garmentById, garmentsAt, nextGarment, type Garment, type GarmentSlot } from '../farm/outfit'
+import { GARMENTS, garmentById, garmentsAt, nextGarment, type Garment, type GarmentSlot } from '../farm/outfit'
 import { farm, sawWardrobe, useFarm, wearGarment } from '../farm/state'
 import { levelOf } from '../farm/xp'
 import { useHome } from '../store'
@@ -91,10 +91,12 @@ export function WardrobePanel() {
         <div className="wardrobe-tabs" role="tablist">
           {TABS.map((t) => {
             const on = owned.find((g) => g.id === worn(t.slot))
+            // (no hat on: one there is to wear, pale)
+            const face = on ?? owned.find((g) => g.slot === t.slot) ?? GARMENTS.find((g) => g.slot === t.slot)
             const fresh = owned.some((g) => g.slot === t.slot && isNew(g))
             return (
               <button key={t.slot} role="tab" aria-selected={tab === t.slot} className={`wardrobe-tab${tab === t.slot ? ' on' : ''}`} onClick={() => setTab(t.slot)}>
-                {on ? <GarmentPic g={on} /> : <span className="item-pic garment-pic none" />}
+                {face ? <GarmentPic g={face} className={on ? undefined : 'off'} /> : <span className="item-pic garment-pic none" />}
                 {t.word}
                 {fresh && <i className="wardrobe-new-dot" aria-label="new" />}
               </button>

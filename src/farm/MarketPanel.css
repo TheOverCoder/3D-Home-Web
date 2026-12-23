@@ -13,6 +13,16 @@
 .market-ladders { margin-top: 0.75rem; }
 .market-sell-all { margin-top: 0.75rem; }
 /* (on a narrow sheet its words keep their room and Go there takes a line of its own: beside them, the tag ran under the button) */
+/* the manager's goods at the largest interface size: "Strawberries" was cut in the middle of the word */
+.manager-list { container-type: inline-size; }
+@container (max-width: 18.5rem) {
+  .manager-list .farm-buyer-body strong { font-size: 0.875rem; }
+  .manager-list .farm-want .art { width: 2.75rem; height: 2.75rem; }
+}
+/* the estate agent's row to the car: the button under the words where they have no room beside it */
+.to-car-row { flex-wrap: wrap; }
+.to-car-row .farm-shop-text { flex: 1 1 5rem; }
+.to-car-row .btn { margin-left: auto; }
 .contractor-link { margin-top: 0.75rem; flex-wrap: wrap; }
 .contractor-link .farm-shop-text { flex: 1 1 9.5rem; }
 .contractor-link .tag { white-space: normal; }

@@ -24,6 +24,7 @@
 .wardrobe-tab.on { border-color: var(--sun); background: #fff; color: var(--ink); }
 .wardrobe-tab .garment-pic .art,
 .wardrobe-tab .garment-pic.none { width: 1.875rem; height: 1.875rem; }
+.wardrobe-tab .garment-pic.off { opacity: 0.45; }
 .wardrobe-new-dot { position: absolute; top: 0.1875rem; right: 0.4375rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--berry); box-shadow: 0 0 0 0.125rem #fff; }
 
 .wardrobe-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); align-content: start; gap: 0.5625rem; padding: 0.4375rem 0.25rem 0.25rem; }

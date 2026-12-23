@@ -154,7 +154,7 @@ export function ManagerPanel() {
       onClose={close}
     >
       <div className="market-body">
-        <div className="farm-list">
+        <div className="farm-list manager-list">
           {goods.map((id) => (
             <ManagerRow key={id} id={id} pct={pct} />
           ))}

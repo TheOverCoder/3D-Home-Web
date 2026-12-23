@@ -90,7 +90,7 @@ export function EstatePanel() {
       {owned ? (
         <>
           <p className="farm-line">The house is yours.</p>
-          <div className="farm-shop-item">
+          <div className="farm-shop-item to-car-row">
             <img className="art" src={art('house')} alt="" />
             <div className="farm-shop-text">
               <strong>The house</strong>

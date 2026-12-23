@@ -32,13 +32,15 @@
 .top-coins-shine { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 240, 190, 0.75), transparent); opacity: 0; pointer-events: none; }
 
 /* the level: a short road from your star to the next level, its prize at the end */
-/* (beside the edit mode's Done at the largest interface size the road has room for its star alone) */
+/* (short of room at the largest interface size: its star and its gifts, and beside the edit mode's Done its star alone) */
 .top-dash .xp-line { order: 2; flex: 1 1 0; min-width: 0; display: flex; container-type: inline-size; }
 @container (max-width: 7rem) {
   .top-dash .top-road.farm-chip-item { justify-content: center; padding: 0; }
-  .top-road-way,
-  .top-road-next,
-  .top-road-gifts { display: none; }
+  .top-dash .top-road .top-road-way { display: none; }
+}
+@container (max-width: 6rem) {
+  .top-dash .top-road .top-road-next,
+  .top-dash .top-road .top-road-gifts { display: none; }
 }
 .top-dash .top-road.farm-chip-item {
   flex: 1;
