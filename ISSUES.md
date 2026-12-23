@@ -354,6 +354,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: the bird bath's bowl was closed over with stone, its water hidden inside (`birdbath`, `src/models/decor.ts`).
 - 22.12: the wilds' rules, save and cards gone over: "full" said of a bag with room for three; a request that took an
   old one's place not told on the welcome back; the mushroom open in the computer's Market from the start; the village's
   hint with nobody asking; a glade drawn half grown on a harvest festival's day; and three smaller. `state.wilds.test.ts`.
