@@ -8,6 +8,7 @@
 // the goals' medals, the days played — rather than pages that never end. Pure: the farm keeps what was shown and which
 // pages gave their garment (`farm.album`, src/farm/state/album.ts).
 
+import { VILLAGER_IDS, personById } from '../data/people'
 import type { ArtId } from '../ui/art'
 import { CROPS, ITEMS, MACHINE_IDS, MACHINES, PLANT_PRODUCERS, PRODUCERS, TOOL_KINDS, produceById, type ProduceId, type ProducerId, type ToolKind } from './data'
 import { DECOR_KINDS, FRUIT, FRUIT_KINDS, SHOP, type ShopKind } from './decor'
@@ -18,6 +19,7 @@ import { SEASON_IDS, SEASONS, seasonAt } from './season'
 import { SKIN_STYLES, SKINS, type SkinStyle } from './skins'
 import { MEDAL_NAMES, medalTime, raceClock, type Medal } from './special'
 import type { FarmData } from './state'
+import { VILLAGERS } from './village'
 import { DESERT_PIECES, LANDMARK_NAMES, type WildCount } from './wilds'
 import { levelOf } from './xp'
 
@@ -88,6 +90,10 @@ const MEDAL_TILES: readonly { medal: Exclude<Medal, 0>; drove: Drove; art: ArtId
 /** The desert's pieces of decoration: on the wilds' page, never the garden's (they are not sold). */
 const fromDesert = (k: ShopKind) => (DESERT_PIECES as readonly ShopKind[]).includes(k)
 
+/** The pieces a villager gives with their last wish (src/farm/village), never sold: on the wilds' page too. */
+const VILLAGE_PIECES = VILLAGER_IDS.flatMap((who) => VILLAGERS[who].wishes.flatMap((w) => ('decor' in w.thing ? [{ kind: w.thing.decor, who }] : [])))
+const fromVillage = (k: ShopKind) => VILLAGE_PIECES.some((g) => g.kind === k)
+
 /** Something done behind the old gates, counted. */
 const wild = (id: string, name: string, art: ArtId, wilds: WildCount, need: number, how: string): TileDef => ({ id: `wilds:${id}`, name, pic: { art }, count: { wilds }, need, how })
 
@@ -110,7 +116,9 @@ export const ALBUM: readonly PageDef[] = [
     id: 'garden',
     name: 'The garden',
     art: 'house-with-garden',
-    tiles: DECOR_KINDS.filter((k) => !k.startsWith('scarecrow') && !SHOP[k].season && !fromDesert(k)).map((k) => piece('garden', k, 'Buy it in the edit shop')),
+    tiles: DECOR_KINDS.filter((k) => !k.startsWith('scarecrow') && !SHOP[k].season && !fromDesert(k) && !fromVillage(k)).map((k) =>
+      piece('garden', k, SHOP[k].given ? 'Comes from the season road' : 'Buy it in the edit shop'),
+    ),
   },
   { id: 'scarecrows', name: 'Scarecrows', art: 'sheaf-of-rice', tiles: DECOR_KINDS.filter((k) => k.startsWith('scarecrow')).map((k) => piece('scarecrows', k, 'Buy it in the edit shop')) },
   { id: 'orchard', name: 'The orchard', art: 'basket', tiles: FRUIT_KINDS.map((k) => piece('orchard', k, 'Buy it in the shop’s trees')) },
@@ -195,6 +203,7 @@ export const ALBUM: readonly PageDef[] = [
       wild('map', 'X marks the spot', 'triangular-flag', 'map', 1, 'Dig up the buried chest'),
       wild('lamps', 'The trail is lit', 'crescent-moon', 'lamps', 1, "Light all of the caravan's lamps"),
       ...DESERT_PIECES.map((k) => piece('wilds', k, 'Finish a desert challenge')),
+      ...VILLAGE_PIECES.map((g) => piece('wilds', g.kind, `Grant ${personById(g.who).name}'s last wish`)),
     ],
   },
 ]

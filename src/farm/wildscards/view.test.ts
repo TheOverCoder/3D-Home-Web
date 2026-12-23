@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gladeAt, gladesNear } from '../../wilds/places'
 import { WORLD_IDS } from '../../wilds/worlds'
-import { cropById } from '../data'
+import { PRODUCE, cropById } from '../data'
 import { resetPrices, setPrice } from '../priceBook'
 import { freshWilds, WILDS, type Run } from '../wilds'
 import {
@@ -111,10 +111,19 @@ describe('the gates and the village', () => {
 
 describe('a wish', () => {
   it('has its own name and words, and the card says how far the next is', () => {
+    const all = PRODUCE.map((p) => p.id)
     expect([wishWords(0, null), wishWords(0, {})]).toEqual([null, null])
     expect(wishWords(0, { wish: 0 })?.title).toBe('The big kiln')
-    expect([0, 2, 5].map((favours) => wishSoon(0, { favours, wishes: 0 }))).toEqual(['3 more favours and Yosef has a wish', '1 more favour and Yosef has a wish', 'Yosef has a wish for you soon'])
-    expect(wishSoon(0, { favours: 0, wishes: 99 })).toBeNull()
+    expect([0, 2, 5].map((favours) => wishSoon(0, { favours, wishes: 0 }, all))).toEqual(['3 more favours and Yosef has a wish', '1 more favour and Yosef has a wish', 'Yosef has a wish for you soon'])
+    expect(wishSoon(0, { favours: 0, wishes: 99 }, all)).toBeNull()
+    // due, and the farm cannot make what it asks yet: the card says what it waits for
+    expect(
+      wishSoon(
+        3,
+        { favours: 5, wishes: 3 },
+        all.filter((g) => g !== 'blanket'),
+      ),
+    ).toBe('Carmela has a wish, once you can make woollen blankets')
   })
 })
 

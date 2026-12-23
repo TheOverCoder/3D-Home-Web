@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ALBUM, ALBUM_TILES, PAGE_IDS, TILE_IDS, albumView, freshAlbum, isPage, isTile, pagesDone, sanitizeAlbum, seasonsLived, tileCount, tilesEarned } from './album'
 import { CROPS, ITEMS, PRODUCE } from './data'
-import { DECOR_KINDS, FRUIT_KINDS } from './decor'
+import { DECOR_KINDS, FRUIT_KINDS, SHOP } from './decor'
 import { GARMENTS, albumGarment } from './outfit'
 import { ALMOST } from './road'
 import { SEASON_DAYS } from './season'
@@ -39,10 +39,17 @@ describe('the pages and their tiles', () => {
     expect(got('materials')).toEqual(ITEMS)
     const barn = PRODUCE.filter((p) => !p.material && ![...got('grown'), ...got('wilds')].includes(p.id)).map((p) => p.id)
     expect(got('barn').sort()).toEqual(barn.sort())
-    expect([...got('garden'), ...got('scarecrows'), ...got('year'), ...DESERT_PIECES].sort()).toEqual([...DECOR_KINDS].sort())
+    const wilds = got('wilds').filter((id) => (DECOR_KINDS as string[]).includes(id))
+    expect([...got('garden'), ...got('scarecrows'), ...got('year'), ...wilds].sort()).toEqual([...DECOR_KINDS].sort())
     // the wild country's mushroom and the desert's pieces on the wilds' own page, and nowhere else
     expect(got('wilds')).toEqual(expect.arrayContaining(['mushroom', ...DESERT_PIECES]))
     expect(got('orchard')).toEqual(FRUIT_KINDS)
+  })
+
+  it('says "buy it" of nothing that is never sold: a villager’s gift, the desert’s pieces and the season’s banner say where they come from', () => {
+    const how = (kind: string) => ALBUM_TILES.find((t) => t.id.endsWith(`:${kind}`))!.how
+    for (const kind of DECOR_KINDS.filter((k) => SHOP[k].given)) expect(how(kind), kind).not.toMatch(/buy/i)
+    expect(how('feast-table')).toBe("Grant Esther's last wish")
   })
 
   it('no tile is time-limited or random: each counts a deed of play (a good got, a herd, a piece, a skin, the seasons lived, a drive, the wilds), each reachable', () => {

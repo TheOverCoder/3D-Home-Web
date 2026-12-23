@@ -12,7 +12,7 @@ import { GoodPic } from '../../ui/GoodPic'
 import { Portrait } from '../../ui/Portrait'
 import { Shell } from '../../ui/Sheet'
 import type { Prize } from '../prize'
-import { farm, giveAsk, houseNow, passAsk, useFarm } from '../state'
+import { farm, giveAsk, houseNow, knownGoods, passAsk, useFarm } from '../state'
 import { favourXp, wishSoon, wishWords } from './view'
 import { Prizes } from './Prizes'
 import './Wilds.css'
@@ -52,7 +52,7 @@ export function FavourCard({ house }: { house: number }) {
     </div>
   )
   const name = personById(who).name
-  const soon = wishSoon(house, farm.wilds.ties[house])
+  const soon = wishSoon(house, farm.wilds.ties[house], knownGoods())
   const next = soon && <p className="wc-soon">{soon}</p>
   if (given)
     return (

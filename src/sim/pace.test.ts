@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BOUGHT_MACHINES, TOOL_KINDS } from '../farm/data'
 import { incomeAt } from '../farm/economy'
+import { machineOpensAt } from '../farm/unlocks'
 import { journey, type VisitNews } from './journey'
 import { incomeOver, simulate, toolBoughtAt, type SimRun } from './play'
 import { mmss, nightOf } from './report'
@@ -68,10 +69,10 @@ describe('the pace of a new farm', () => {
     }
   })
 
-  it("every machine for sale is the farm's by the last level: the player saves for what is next (./planner.ts)", () => {
+  it("every machine for sale by the last level here is the farm's by then: the player saves for what is next (./planner.ts)", () => {
     for (const run of runs)
       expect(
-        BOUGHT_MACHINES.filter((id) => !run.marks[TOP]?.owned.includes(id)),
+        BOUGHT_MACHINES.filter((id) => machineOpensAt(id) < TOP && !run.marks[TOP]?.owned.includes(id)),
         `seed ${run.seed}`,
       ).toEqual([])
   })

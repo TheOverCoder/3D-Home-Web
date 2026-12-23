@@ -2,7 +2,7 @@ import { VILLAGER_IDS, personById } from '../../data/people'
 import { span } from '../../lib/time'
 import { gladeAt, type CellId } from '../../wilds/places'
 import type { WorldId } from '../../wilds/worlds'
-import { CROPS, PRODUCE, XP_FOR, type CropDef, type CropId, type LadderId, type ProduceId } from '../data'
+import { CROPS, PRODUCE, XP_FOR, produceById, type CropDef, type CropId, type LadderId, type ProduceId } from '../data'
 import {
   bagCount,
   bagHolds,
@@ -46,12 +46,16 @@ export function wishWords(house: number, ask: Pick<Ask, 'wish'> | null): { title
   return ask?.wish === undefined ? null : (VILLAGERS[VILLAGER_IDS[house]]?.wishes[ask.wish] ?? null)
 }
 
-/** How far a villager's next wish is, for the card that asks for nothing or says thanks; null: there is none left. */
-export function wishSoon(house: number, tie: Tie): string | null {
+/** How far a villager's next wish is, for the card that asks for nothing or says thanks; null: there is none left. A wish
+ *  that is due waits until the farm knows all its goods (`askOf`): the card names what it waits for. */
+export function wishSoon(house: number, tie: Tie, known: readonly ProduceId[]): string | null {
   const next = wishOf(house, tie)
   if (!next) return null
   const name = personById(VILLAGER_IDS[house]).name
-  return next.favours ? `${many(next.favours, 'more favour', 'more favours')} and ${name} has a wish` : `${name} has a wish for you soon`
+  if (next.favours) return `${many(next.favours, 'more favour', 'more favours')} and ${name} has a wish`
+  const lacks = next.wish.lines.find((l) => !known.includes(l.good))?.good
+  if (!lacks) return `${name} has a wish for you soon`
+  return `${name} has a wish, once you can ${CROPS.some((c) => c.id === lacks) ? 'grow' : 'make'} ${produceById(lacks).plural}`
 }
 
 // ───────────────────────────── the bag ─────────────────────────────
