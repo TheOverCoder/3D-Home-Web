@@ -20,14 +20,16 @@ import { SUN, SUN_SHADOW } from '../data/layout'
 import { SUN_BOXES, texelsFor } from '../data/sunBox'
 import { ErrorBoundary } from '../lib/ErrorBoundary'
 import { profile } from '../lib/profile'
-import { setShadowCheck, sunLeftOut, view } from '../lib/visibility/pass'
+import { StillCast } from '../lib/sculpt/still'
+import { debugSet } from '../lib/debug'
+import { setShadowCheck, setStillCast, sunLeftOut, view } from '../lib/visibility/pass'
 import { useHome } from '../store'
 import { warmAllNow } from './Warmup'
 import { moodAt, phaseDef } from '../farm/day'
 import { DAY } from '../farm/data'
 import { dayIsFrozen, farm } from '../farm/state'
 import { setSculptSeason, setSculptShelters } from '../lib/sculpt/material'
-import { hazeShare, mapNow, shelters, wildsHere } from '../lib/world'
+import { hazeShare, houseHere, mapNow, shelters, wildsHere } from '../lib/world'
 import { wildsAir } from '../wilds/here'
 import { seasonHere, weatherHere } from './skyHere'
 import { CLEAR_FOG, lookOf, moodWith } from './weatherLook'
@@ -145,6 +147,11 @@ function ShadowDirector() {
   useEffect(() => {
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
+    // what stands still, cast as one mesh: on every map but the house's (there the rooms' casters are left out one by one)
+    const still = new StillCast(scene)
+    setStillCast(still)
+    // ?debug: how many casters it holds and draws, and `reset()`
+    debugSet('stillCast', still)
     // once a frame, in its first render by the game's camera (not in one made to measure, or by a test): what changed
     // since the last check. What is not in the map, before or now, leaves it as it is: a caster hidden both times, or
     // one the sun's pass leaves out (`culling`: this render leaves out what no sunlight reaches)
@@ -154,11 +161,17 @@ function ShadowDirector() {
       state.unchecked = 0
       const { casters: list, owners: own, snap: s } = state
       const keeping = view.on && view.keep
+      if (still.on === houseHere()) {
+        still.on = !still.on
+        still.reset()
+        renderer.shadowMap.needsUpdate = true
+      }
+      const light = sunLight.current
       // moved: more than EPS since the map was drawn; a caster in the map more than DRIFT from where it was drawn has the
       // map drawn again (a body easing to a stop after a turn, a door settling: under a millimetre, but the map is to be
       // exactly a full redraw's); one out of the map, before and now, leaves it as it is
       let moved = false
-      let dirty = false
+      let dirty = !!light?.castShadow && still.look(list, light.shadow.camera)
       if (state.shown.length < list.length) state.shown = new Uint8Array(list.length)
       for (let i = 0; i < list.length; i++) {
         const o = list[i]
@@ -202,6 +215,8 @@ function ShadowDirector() {
     const stop = setShadowCheck(check)
     return () => {
       stop()
+      setStillCast(null)
+      still.dispose()
       state.check = null
       gl.shadowMap.autoUpdate = true
     }

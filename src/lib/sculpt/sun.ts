@@ -136,7 +136,7 @@ export function byShape(mat: Material): boolean {
 
 /** Whether a mesh is drawn into a shadow map by its shape and its materials' sides alone, whole: what castAsOne can take
  *  in. (A skinned body, a shape morphed or cut out, a depth material of its own, part of its shape drawn: no.) */
-function takeable(m: Mesh): boolean {
+export function takeable(m: Mesh): boolean {
   const g = m.geometry
   if ((m as SkinnedMesh).isSkinnedMesh || (m as unknown as BatchedMesh).isBatchedMesh || g.morphAttributes.position || m.customDepthMaterial) return false
   if (!(m.layers.mask & 1) || g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false

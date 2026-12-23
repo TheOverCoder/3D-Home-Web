@@ -27,6 +27,9 @@
 //             that moved, but was left out of the map's last drawing and is left out now (out of the sun's view, or
 //             under the ceilings where no window lets sunlight in), changes nothing in it, so the map is kept —
 //             walking and turning indoors, the sun costs nothing (sunLeftOut).
+//   still   — on every map but the house's, the casters that stand still are drawn into the sun's map as one mesh, with
+//             only the triangles that can show in it (src/lib/sculpt/still.ts): the same map, one draw. Not the pass's
+//             own: the same with it on or off (switched with the casters' copies: `sunLod`).
 //
 // A thing drawn without the depth test (the aim marker, the compass's arrow) shows through every wall: neither the
 // portals nor the walls leave it out, only the view itself (three's own test).
@@ -56,6 +59,7 @@ import { HOUSE } from '../../data/layout'
 import { profile } from '../profile'
 import { farEye, hazeEnd } from '../sculpt/lod'
 import { liveParts, type LodView, type Parts } from '../sculpt/parts'
+import type { StillCast } from '../sculpt/still'
 import { sunCopies } from '../sculpt/sun'
 import { CELLS, MOST_PORTALS, OUTER_PORTALS, OUTSIDE, Portals, portalBox, type Cell } from './portals'
 import { updateWalls, wallHides } from './walls'
@@ -319,6 +323,8 @@ for (const proto of [Mesh.prototype, Sprite.prototype, Line.prototype, Points.pr
       sunPasses++
       stats.casters = stats.castersCulled = 0
     }
+    // (a caster that stands still is drawn there through one mesh with the others that do, not on its own)
+    if (still?.holds(this as Mesh)) return false
     const seen = own.call(this, f) && judge(this, f)
     if (!seen) leftOut.set(this, sunPasses)
     return seen
@@ -326,6 +332,12 @@ for (const proto of [Mesh.prototype, Sprite.prototype, Line.prototype, Points.pr
 }
 
 // ── the sun ──
+
+/** What stands still and casts as one mesh (src/lib/sculpt/still.ts), while the shadow director keeps one. */
+let still: StillCast | null = null
+export function setStillCast(s: StillCast | null) {
+  still = s
+}
 
 const H = HOUSE.wallHeight
 const HALF = HOUSE.wallThickness / 2
