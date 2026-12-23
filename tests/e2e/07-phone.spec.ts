@@ -280,6 +280,7 @@ test.describe('phone', { tag: '@boot' }, () => {
     await touch('touchEnd', [])
     expect(Math.hypot(baseR.x + baseR.width / 2 - thumbR.x, baseR.y + baseR.height / 2 - thumbR.y), 'the stick came to the right thumb').toBeLessThan(4)
     await page.evaluate(() => (window as any).__home.settings.getState().update({ stickSide: 'left' }))
+    await expect.poll(async () => (await page.locator('.stick-zone').boundingBox())?.x, { message: 'the stick back on the left edge' }).toBe(0)
 
     // the buttons over the stick, out on the lawn by the gate, facing the lane (put there, and the eyes there: where
     // you are and where you look are then read from that spot)

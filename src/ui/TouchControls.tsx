@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { m } from 'motion/react'
 import { VirtualButton, useJoystickStore } from 'ecctrl/input'
 import { useSeat } from '../drive/seat'
@@ -33,7 +33,6 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * other edge (`edge`, `edgeLeft`).
  */
 function measure() {
-  const mirrored = useSettings.getState().stickSide === 'right'
   const w = window.innerWidth
   const h = window.innerHeight
   const short = Math.min(w, h)
@@ -42,9 +41,9 @@ function measure() {
   const main = Math.round(clamp(short * 0.22, 70, 92))
   const sat = Math.round(clamp(short * 0.15, 50, 62))
   const ring = main / 2 + 16 + sat / 2 // centre to centre
-  return { w, stick, main, sat, ring, landscape, mirrored }
+  return { w, stick, main, sat, ring, landscape }
 }
-type Size = ReturnType<typeof measure>
+type Size = ReturnType<typeof measure> & { mirrored: boolean }
 
 const SLOTS = { up: Math.PI / 2, upLeft: (Math.PI * 3) / 4, left: Math.PI } as const
 type Slot = keyof typeof SLOTS
@@ -334,8 +333,10 @@ export function TouchControls() {
   // in the driver's seat (src/drive/seat.ts): the stick steers and is the pedal, the big button is the brake, and the
   // small one puts you back on the road
   const seated = useSeat((s) => s.on)
-  const [size, setSize] = useState(measure)
-  const stickSide = useSettings((s) => s.stickSide)
+  // (the stick's side as it is now, so a change of it is drawn at once and never a frame late)
+  const mirrored = useSettings((s) => s.stickSide) === 'right'
+  const [measured, setSize] = useState(measure)
+  const size = useMemo(() => ({ ...measured, mirrored }), [measured, mirrored])
   // the controls taught in context, once on this device (src/settings.ts, learnt): after a new farm's first step (the
   // first thing taught is the farmer's tap, which walks you), the stick until it has walked, then the drag to look; the
   // three buttons over the stick come in once it has walked (their place kept), or with the steps' end
@@ -359,7 +360,7 @@ export function TouchControls() {
       portrait.removeEventListener?.('change', update)
       window.visualViewport?.removeEventListener('resize', update)
     }
-  }, [stickSide])
+  }, [])
 
   // the HUD keeps clear of the controls (styles.css reads these): upright, the action label goes above all the
   // controls; on its side, it sits between the stick and the action buttons. The tag on a thing keeps clear too.
