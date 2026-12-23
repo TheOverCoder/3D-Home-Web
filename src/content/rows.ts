@@ -1,4 +1,5 @@
 // Written by scripts/content-index.mjs from the folders here: never by hand (run it again instead, after a merge too).
+import { row as appleJuiceRow } from './apple_juice/row'
 import { row as bloomingGramophoneRow } from './blooming-gramophone/row'
 import { row as cheesecakeRow } from './cheesecake/row'
 import { row as clayRoosterRow } from './clay-rooster/row'
@@ -13,10 +14,16 @@ import { row as hayWagonRow } from './hay-wagon/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as melonRow } from './melon/row'
 import { row as scarfRow } from './scarf/row'
+import { row as gazeboRow } from './gazebo/row'
+import { row as herbSpiralRow } from './herb-spiral/row'
+import { row as melonRow } from './melon/row'
+import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
+import { row as weatherVaneRow } from './weather-vane/row'
 
 /** The goods with a recipe. */
 export const GOOD_ROWS = {
+  apple_juice: appleJuiceRow,
   cheesecake: cheesecakeRow,
   club_sandwich: clubSandwichRow,
   corn_bread: cornBreadRow,
@@ -38,8 +45,11 @@ export const DECOR_ROWS = {
   'garden-swing': gardenSwingRow,
   hammock: hammockRow,
   'hay-wagon': hayWagonRow,
+  gazebo: gazeboRow,
   'herb-spiral': herbSpiralRow,
+  topiary: topiaryRow,
   torch: torchRow,
+  'weather-vane': weatherVaneRow,
 }
 
 export type ContentGoodId = keyof typeof GOOD_ROWS
