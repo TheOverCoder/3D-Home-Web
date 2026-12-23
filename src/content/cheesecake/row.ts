@@ -1,6 +1,7 @@
 import type { GoodRow } from '../types'
 
-// The dairy's cheese and butter into the oven: forty minutes, a second making.
+// The dairy's cheese and butter into the oven: forty minutes, a second making. A night's making: no queue of twelve brings
+// more by the morning.
 export const row: GoodRow = {
   kind: 'good',
   name: 'cheesecake',

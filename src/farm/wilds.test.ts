@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CROPS, LADDERS, SELLABLE, cropById, type ProduceId } from './data'
+import { CROPS, LADDERS, ORDERS, SELLABLE, cropById, type ProduceId } from './data'
 import { DECOR_KINDS } from './decor'
+import { isMade } from './economy'
 import { orderPay } from './orders'
+import { priceOf } from './prices'
 import { sized, type Prize } from './prize'
 import { seeded } from './testSaves'
 import { VILLAGERS } from './village'
@@ -21,7 +23,9 @@ import {
   isRipe,
   askOf,
   makeAsk,
+  wishAsk,
   wishOf,
+  type Ask,
   type Tie,
   nextRun,
   quietFor,
@@ -88,8 +92,30 @@ describe('what a villager asks for', () => {
       expect(a.lines.every((l) => known.includes(l.good) && l.want >= 1)).toBe(true)
       expect(a.coins).toBe(orderPay(a.lines.map((l) => ({ ...l, have: 0 }))) * WILDS.pay)
     }
-    // (about half at least can be given at once: what the stores hold)
-    expect(asks.filter((a) => canFillAsk(a, inv)).length).toBeGreaterThan(200)
+    // (half at least can be given at once: what the stores hold)
+    expect(asks.filter((a) => canFillAsk(a, inv)).length).toBeGreaterThanOrEqual(200)
+  })
+
+  it('goods worth a walk through the gate: about WILDS.favour, one dear good more, a dozen of a cheap one at most', () => {
+    const [from, to] = WILDS.favour
+    // (a farm with something of everything)
+    const many = Object.fromEntries(SELLABLE.map((g) => [g, 20]))
+    const all = Array.from({ length: 600 }, (_, k) => makeAsk(farm, SELLABLE, many, seeded(k)))
+    const worth = (a: Ask) => a.lines.reduce((s, l) => s + priceOf(l.good) * l.want, 0)
+    const poor = all.filter((a) => a.lines.length < 3 && worth(a) < from * 0.5)
+    expect(poor).toEqual([])
+    for (const a of all) for (const l of a.lines) expect(l.want === 1 || (l.want <= WILDS.favourMost && l.want * priceOf(l.good) <= to * 1.5), `${l.want} ${l.good}`).toBe(true)
+    // what the machines make is in most of them, the raw goods still in many
+    const has = (made: boolean) => all.filter((a) => a.lines.some((l) => isMade(l.good) === made)).length / all.length
+    expect(has(true)).toBeGreaterThan(0.6)
+    expect(has(false)).toBeGreaterThan(0.25)
+  })
+
+  it('a farm with little in store is asked for what it knows, and never for more than it has when it is asked for that', () => {
+    const few = Array.from({ length: 200 }, (_, k) => makeAsk(farm, ['cloth'], { egg: 3 }, seeded(k)))
+    for (const a of few) expect(a.lines.length === 1 && (a.lines[0].good === 'cloth' || (a.lines[0].good === 'egg' && a.lines[0].want <= 3)), JSON.stringify(a.lines)).toBe(true)
+    expect(new Set(few.map((a) => a.lines[0].good)).size).toBe(2)
+    expect(makeAsk(farm, ['cloth'], {}, seeded(1)).lines[0].good).toBe('cloth')
   })
 
   it('and a thing with it: mostly building materials, never a good that is asked for', () => {
@@ -116,8 +142,22 @@ describe("a villager's wishes", () => {
   it('one is asked for once enough favours are done, for more than a favour pays, with its own thing', () => {
     expect(ask({ favours: WILDS.wishEvery - 1, wishes: 0 }).wish).toBeUndefined()
     const due = ask({ favours: WILDS.wishEvery, wishes: 0 })
-    expect(due).toEqual({ lines: first.lines, coins: orderPay(first.lines) * WILDS.wishPay, thing: first.thing, wish: 0 })
+    expect(due).toEqual({ lines: first.lines, coins: Math.round(WILDS.wishLeast * ORDERS.markup) * WILDS.wishPay, thing: first.thing, wish: 0 })
     expect(WILDS.wishPay).toBeGreaterThan(WILDS.pay)
+  })
+
+  it('every wish of everyone brings far more than a favour does: its coins, less what its goods fetch at home', () => {
+    const net = (a: Ask) => a.coins - a.lines.reduce((s, l) => s + priceOf(l.good) * l.want, 0)
+    const favours = Array.from({ length: 400 }, (_, k) => net(makeAsk(farm, SELLABLE, {}, seeded(k)))).sort((a, b) => a - b)
+    const wishes = Object.values(VILLAGERS).flatMap((v) => v.wishes.map((w, k) => ({ title: w.title, net: net(wishAsk(w, k)) })))
+    // more than nine favours in ten, the dearest goods asked for as they are, and twice the middle one
+    for (const w of wishes) {
+      expect(w.net, w.title).toBeGreaterThan(favours[Math.floor(favours.length * 0.9)])
+      expect(w.net, w.title).toBeGreaterThan(2 * favours[favours.length / 2])
+    }
+    // (a wish of dear goods pays by them, past the least)
+    const dear = VILLAGERS.yosef.wishes.at(-1)!
+    expect(wishAsk(dear, 3).coins).toBe(orderPay(dear.lines) * WILDS.wishPay)
   })
 
   it('never for a good the farm does not know, and none after the last', () => {

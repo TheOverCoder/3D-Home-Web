@@ -26,13 +26,20 @@ export const WILDS = {
    *  it is quiet for another such while) */
   quiet: [2700, 7200],
   asks: 0.75,
+  /** what a favour's goods are worth at home (coins, from and to; one dear good may be worth more): so much that a
+   *  walk through the gate brings about what a minute at home does with one door asking, and a little more with
+   *  several (src/sim/late.ts says it); and how many of one good a favour asks for at most */
+  favour: [80, 160],
+  favourMost: 12,
   /** a villager pays this many times what an order would, never more than `payMost` */
   pay: 2,
   payMost: 99_999,
   /** a villager's next wish comes after this many favours done them (src/farm/village), and pays this many times what
-   *  an order would */
+   *  an order would, its goods counted as worth `wishLeast` at least: a wish of eggs and milk is a big day too, always
+   *  clearly better than a favour */
   wishEvery: 3,
   wishPay: 3,
+  wishLeast: 300,
   /** the desert: the seconds between two challenges, the camel train's clock, its camels, and the digs that bring the
    *  buried chest up */
   wait: 18_000,

@@ -6,12 +6,13 @@
 // player's plans by being a row, and its line here says whether it is worth anything. The levels before `from` are
 // played too, each run (a farm of level 28 made by hand would be a guess at what a player has by then).
 
-import { MACHINES, MACHINE_IDS, PRODUCERS, SELLABLE, cropById, type CropId, type MachineId, type ProduceId, type ProducerId, type Recipe } from '../farm/data'
+import { CROPS, LADDERS, MACHINES, MACHINE_IDS, PRODUCERS, SELLABLE, cropById, type CropId, type MachineId, type ProduceId, type ProducerId, type Recipe } from '../farm/data'
 import { jobAdds } from '../farm/economy'
 import { FRUIT_KINDS } from '../farm/decor'
 import { UNLOCKS, opensAt, recipeUnlock, unlockLevel, unlockName, type UnlockId } from '../farm/unlocks'
-import { WILDS } from '../farm/wilds'
+import { WILDS, wildSeconds } from '../farm/wilds'
 import { simulate, type Mark, type SimRun, type Tally } from './play'
+import { plantedRound } from './trips'
 
 export interface LateSpan {
   from: number
@@ -188,7 +189,10 @@ export function lateReport(runs: readonly SimRun[], span: LateSpan = LATE, row?:
       .join(', ')} coins a minute`,
   )
 
-  out.push('', `The old gates, from level ${WILDS.opens} (worth: coins and goods, over what what is given fetches at home):`)
+  out.push(
+    '',
+    `The old gates, from level ${WILDS.opens} (worth: coins and goods, over what what is given fetches at home;\n  on offer counts every minute it waits, so mostly what was not worth going for: the good ones are gone to):`,
+  )
   const home = between(runs, Math.max(WILDS.opens, span.from), reached, (m) => m.earned) / between(runs, Math.max(WILDS.opens, span.from), reached, (m) => m.minute)
   out.push(`  a minute at home and out together earned ${r0(home)} coins`)
   for (const name of new Set(runs.flatMap((r) => Object.keys(r.offers)))) {
@@ -198,6 +202,17 @@ export function lateReport(runs: readonly SimRun[], span: LateSpan = LATE, row?:
     out.push(
       `  ${name.padEnd(17)} ${went.n ? `${r1(went.n / runs.length)} trips a run of ${r0(went.seconds / went.n)} s, ${r0((went.worth / went.seconds) * 60)} coins a trip minute` : 'never gone to'}; on offer ${r0(had.n / runs.length)} minutes a run: ${r0(had.worth / had.n)} coins for ${r0(had.seconds / had.n)} s, ${r0((had.worth / had.seconds) * 60)} a minute, better than staying in ${r0((better / had.n) * 100)} %`,
     )
+  }
+  // (a long crop is ripe once or twice in a run played through: what a round is once planted is told by itself)
+  const long = CROPS.filter((c) => c.growSeconds >= 3600).sort((x, y) => x.growSeconds - y.growSeconds)
+  const bags = [WILDS.bag, WILDS.bag + WILDS.bagStep * LADDERS.bag.levels, WILDS.bag + WILDS.bagStep * LADDERS.bag.levels + WILDS.bagBigStep * LADDERS['bag-big'].levels]
+  out.push('  a round of planted glades, coins a minute:')
+  for (const bag of bags) {
+    const said = long.map((c) => {
+      const x = plantedRound(c.id, bag)
+      return `${c.id} (${seconds(wildSeconds(c.id))}) ${r0((x.worth / x.seconds) * 60)} (${r0(x.worth)} in ${r0(x.seconds)} s)`
+    })
+    out.push(`    a bag of ${String(bag).padEnd(4)} ${said.join(', ')}`)
   }
   const none = levels.find((l) => runs.some((r) => (r.saving[l.level]?.none ?? 0) + (r.saving[l.level]?.nice ?? 0) > 0))
   out.push(

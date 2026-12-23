@@ -9,9 +9,10 @@ import { floorCount, int, intIn, isObject, isRecord, list, seconds } from '../li
 import { LANDMARKS, cellFrom, forageAt, gladeAt, type CellId, type LandmarkId } from '../wilds/places'
 import { VILLAGER_IDS } from '../data/people'
 import { chestDecor, chestGoods, rollChest, type ChestFarm } from './chests'
-import { CROPS, LADDERS, PRODUCE, SELLABLE, cropById, type CropId, type LadderId, type ProduceId } from './data'
+import { CROPS, LADDERS, ORDERS, PRODUCE, SELLABLE, cropById, type CropId, type LadderId, type ProduceId } from './data'
 import type { ShopKind } from './decor'
-import { makeOrder, makeQuick, orderPay } from './orders'
+import { orderPay } from './orders'
+import { priceOf } from './prices'
 import { savedPrize, sized, type Prize } from './prize'
 import { randomItem } from './storage'
 import { VILLAGERS, type Wish } from './village'
@@ -160,10 +161,10 @@ export function wishOf(k: number, tie: Tie): { wish: Wish; at: number; favours: 
   return wish ? { wish, at: tie.wishes, favours: Math.max(0, WILDS.wishEvery - tie.favours) } : null
 }
 
-/** A villager's wish as they ask it. */
+/** A villager's wish as they ask it: its goods counted as worth WILDS.wishLeast at least. */
 export const wishAsk = (wish: Wish, at: number): Ask => ({
   lines: wish.lines.map((l) => ({ ...l })),
-  coins: Math.min(WILDS.payMost, orderPay(wish.lines) * WILDS.wishPay),
+  coins: Math.min(WILDS.payMost, Math.max(orderPay(wish.lines), Math.round(WILDS.wishLeast * ORDERS.markup)) * WILDS.wishPay),
   thing: wish.thing,
   wish: at,
 })
@@ -175,15 +176,38 @@ export function askOf(k: number, tie: Tie, f: ChestFarm, known: ProduceId[], inv
   return makeAsk(f, known, inv, random, VILLAGERS[VILLAGER_IDS[k]]?.likes)
 }
 
-/** A favour a villager asks for: half the time what the stores could give now, else what the farm knows (three kinds at
- *  most; of what they like, `likes`, three times in four), for WILDS.pay times what an order would pay. */
+/** The goods of a favour, out of `pool` (how many of each it may ask for: `most`): one to three kinds, one after another
+ *  until they are worth what a favour is (WILDS.favour). Each is drawn by how much of that it could fill, so what the
+ *  machines make is asked for more than a few eggs, and what is cheap by the dozen. */
+function favourLines(pool: readonly ProduceId[], most: (good: ProduceId) => number, random: () => number): Ask['lines'] {
+  const [from, to] = WILDS.favour
+  const worth = from + (to - from) * random()
+  const left = pool.filter((g) => most(g) > 0)
+  const lines: Ask['lines'] = []
+  let short = worth
+  while (left.length && lines.length < 3 && short > worth * FAVOUR_NEAR) {
+    const fills = left.map((g) => Math.min(worth, priceOf(g) * most(g)))
+    let r = random() * fills.reduce((s, w) => s + w, 0)
+    const k = fills.findIndex((w) => (r -= w) < 0)
+    const good = left.splice(k < 0 ? left.length - 1 : k, 1)[0]
+    const want = Math.max(1, Math.min(most(good), Math.round((short * (0.5 + 0.5 * random())) / priceOf(good))))
+    lines.push({ good, want })
+    short -= want * priceOf(good)
+  }
+  return lines
+}
+/** A favour is worth what it should be with no more than this share of it missing. */
+const FAVOUR_NEAR = 0.25
+
+/** A favour a villager asks for: half the time what the stores could give now, else what the farm knows (of what they
+ *  like, `likes`, three times in four), for WILDS.pay times what an order would pay. */
 export function makeAsk(f: ChestFarm, known: ProduceId[], inv: Partial<Record<ProduceId, number>>, random: () => number, likes: readonly ProduceId[] = []): Ask {
   const liked = known.filter((g) => likes.includes(g))
-  const order = (random() < 0.5 ? makeQuick(inv, random) : null) ?? makeOrder(liked.length && random() < 0.75 ? liked : known, random, 1)
-  const lines = order.lines.map((l) => ({ good: l.good, want: l.want }))
+  const stored = random() < 0.5 ? favourLines(SELLABLE, (g) => Math.min(WILDS.favourMost, inv[g] ?? 0), random) : []
+  const lines = stored.length ? stored : favourLines(liked.length && random() < 0.75 ? liked : known, () => WILDS.favourMost, random)
   return {
     lines,
-    coins: Math.min(WILDS.payMost, order.coins * WILDS.pay),
+    coins: Math.min(WILDS.payMost, orderPay(lines) * WILDS.pay),
     thing: askThing(
       f,
       lines.map((l) => l.good),

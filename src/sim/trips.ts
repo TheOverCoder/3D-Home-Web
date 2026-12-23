@@ -3,7 +3,8 @@
 // press at each. The farm goes on meanwhile (./play.ts passes the same seconds at home).
 
 import { GATE_SPOTS } from '../data/gates'
-import { CONTRACTOR, CROPS, cropById, isItem, type ProduceId } from '../farm/data'
+import { CONTRACTOR, CROPS, cropById, isItem, type CropId, type ProduceId } from '../farm/data'
+import { cropNet } from '../farm/economy'
 import { priceOf } from '../farm/prices'
 import { sized } from '../farm/prize'
 import { isRipe, nextRun, wildSeconds, WILDS } from '../farm/wilds'
@@ -96,6 +97,17 @@ function lazy<T>(make: () => T): () => T {
   return () => (made ??= make())
 }
 
+/** What a round of the `n` nearest glades takes: the way, and at each the ripe crop gathered and the next one sown. */
+const roundSeconds = (n: number) => 2 * OUT.gate + walked(round(WORLDS.nature.start, places().glades.slice(0, n))) + n * (2 * OUT.press + OUT.card / 2)
+
+/** A round of planted glades, for the table (./late.ts): as many as fill a bag of `bag` places, all of one crop,
+ *  gathered and sown again. What they bring less their seeds, at fair price, and the time from the gate and back to it. */
+export function plantedRound(crop: CropId, bag: number): { glades: number; worth: number; seconds: number } {
+  const c = cropById(crop)
+  const glades = Math.min(WILDS.spots, Math.floor(bag / (WILDS.places * c.yield)))
+  return { glades, worth: glades * WILDS.places * cropNet(c), seconds: roundSeconds(glades) }
+}
+
 /** The wild country: the ripe glades gathered as far as the bag goes, as many sown again with the crop that pays best a
  *  trip, and the small things by the way picked into what room is left. */
 export function natureTrip(rate: number): Trip | null {
@@ -106,7 +118,7 @@ export function natureTrip(rate: number): Trip | null {
   // sown now, and gathered by the trip after: this many glades fill the bag
   const glades = (crop: (typeof CROPS)[number]) => Math.max(1, Math.min(WILDS.spots, Math.floor(each / crop.yield)))
   const net = (c: (typeof CROPS)[number]) => glades(c) * WILDS.places * (c.yield * priceOf(c.id) - c.seedCost)
-  const pays = (c: (typeof CROPS)[number]) => (net(c) - rate * TRIP_SECONDS) / wildSeconds(c.id)
+  const pays = (c: (typeof CROPS)[number]) => (net(c) - rate * roundSeconds(glades(c))) / wildSeconds(c.id)
   const crop = CROPS.filter((c) => isUnlocked(`crop:${c.id}`)).sort((a, b) => pays(b) - pays(a))[0]
   const n = glades(crop)
   if (farm.coins < n * WILDS.places * crop.seedCost) return null
@@ -120,16 +132,17 @@ export function natureTrip(rate: number): Trip | null {
   const goods = gathered.reduce((s, g) => s + g.n, 0)
   if (room('silo') < goods) return null
   const seconds = walked(round(WORLDS.nature.start, stops)) + ripe.length * OUT.press + sown.length * (OUT.press + OUT.card / 2) + picks.length * OUT.press
-  // what was sown the last time was paid for then: what it is worth now, and half of what is sown for the next
-  const worth = gathered.reduce((s, g) => s + g.n * priceOf(g.good), 0) + (ripe.length ? 0 : net(crop) / 2) + picks.reduce((s, f) => s + f.n * (isItem(f.good) ? MATERIAL : priceOf(f.good)), 0)
+  // a round is worth what it gathers, less the seeds of the next one. A glade sown that gathered nothing (the first
+  // trip's, or one more for a bigger bag) is worth what it sows: every round after it gathers and sows on one walk
+  // (counted for half, no first trip was ever made, and the table said nothing of a planted glade)
+  const more = Math.max(0, n - ripe.length) * WILDS.places * crop.yield * priceOf(crop.id)
+  const worth = gathered.reduce((s, g) => s + g.n * priceOf(g.good), 0) + more - n * WILDS.places * crop.seedCost + picks.reduce((s, f) => s + f.n * (isItem(f.good) ? MATERIAL : priceOf(f.good)), 0)
   return trip(`gather ${ripe.length} glades and sow ${sown.length}`, worth, seconds, () => {
     ripe.forEach(harvestWild)
     sown.forEach((g) => plantWild(g.id as CellId, crop.id))
     picks.forEach((f) => bagRoom() >= f.n && pickWild(f.id))
   })
 }
-/** About what a round of three glades takes (to weigh a long crop against a short one). */
-const TRIP_SECONDS = 160
 
 /** The search for the buried chest: a sketch and a warm hint after a minute, a mark after three. */
 const SEARCH = 150
