@@ -23,6 +23,10 @@ paths:
   never spends coins (building and buying are a price tag, below); at a machine it collects what is done, else opens
   the machine's panel, where jobs are queued (their ingredients go in then). One press does every like thing in reach
   (things whose press does the same share a `same()` key, and only one of them is offered).
+- With nothing at all ready to take, the compass marks what could be started instead, paler and with no count: the nearest
+  of each kind of `idle()` on an interactable (a dry bed, a bed to sow, a machine whose ingredients are in store, a packed
+  order); its picture is a row of the icons. Never while a new farm's steps run. A status about a store with no
+  room is the one status that can be pressed: it opens that store's panel.
 - Reach is measured on the ground, from the edge of a thing's footprint (`box`, half its size each way) or from its
   `position`, within its `radius` (`groundDistance`): a bed is in reach 1.5 m from its frame (`BED_REACH`), and the
   "every like bed" batch uses the same measure. Offered, a thing you look at wins over one only within reach.

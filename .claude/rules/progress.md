@@ -1,6 +1,7 @@
 ---
 paths:
-  - "src/farm/{daily,useDaily,calendar,album,seasonRoad,firstSteps,reveal,nextUp,gifts,outfit,levelView,prize,road,xp,walkTargets}.ts"
+  - "src/ui/cardQueue.ts"
+  - "src/farm/{daily,useDaily,calendar,album,seasonRoad,firstSteps,reveal,nextUp,gifts,outfit,levelView,prize,road,xp,walkTargets,nextPress,followOrder}.ts"
   - "src/farm/{daily,album,seasonRoad,firstSteps,gifts,outfit,levelView,prize,road,xp,nextUp,reveal}*.test.ts"
   - "src/farm/state/{daily,album,seasonRoad,steps,levels,rewards}.ts"
   - "src/farm/{DailyCard,DailyPanel,AlbumCard,AlbumPanel,FirstSteps,FarmerFace,LevelCard,LevelPanel,XpChip,Unlocked}.tsx"
@@ -48,6 +49,11 @@ paths:
   keeps them quiet (`&steps=on`, or `__home.farm.steps.quiet(false)`, runs them), and with them everything shows;
   specs not about them keep them quiet (`ready()`); `37-first-steps` tests them. What is next for a farm (the welcome
   back's *Next*) is `nextUp` (`src/farm/nextUp.ts`): a new kind of next thing is a row of `NEXT_SOURCES`.
+  The trophy's bubble at the top says the same, and where either's button goes is one answer (`nextPress`,
+  `src/farm/nextPress.ts`). An order followed from the board (*Show me*) is a chip in the top column with its next step
+  (`src/farm/followOrder.ts`), never beside a new farm's step and never in the save.
+- What a level opened (*Unlocked!*) answers what the player did: it always comes, outside the visit's budget of cards
+  (`ANSWERS`, `src/ui/cardQueue.ts`), and the level's card says it again under *Opened* until seen.
 
 ## The wardrobe and the levels' rewards (src/farm/outfit.ts, src/home/Wardrobe.tsx, src/farm/LevelPanel.tsx)
 
