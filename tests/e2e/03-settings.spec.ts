@@ -225,7 +225,8 @@ test.describe('settings', () => {
       await group('Shadows').getByRole('radio', { name: 'Off' }).click()
       await page.locator('#gfx-smooth').click()
       expect(await picks()).toEqual({ shadows: 'off', smooth: true })
-      await expect.poll(scene, { timeout: 30_000 }).toEqual({ casts: false, smooth: true, quality: 'low' })
+      // (the shaders without shadows are compiled before they are switched to: long, on the software renderer)
+      await expect.poll(scene, { timeout: 90_000 }).toEqual({ casts: false, smooth: true, quality: 'low' })
       await expect(page.locator('.settings-sheet')).toContainText('2 switches set by you')
       await expect(page.locator('.settings-sheet .row', { hasText: 'Shadows' })).toContainText('set by you')
       // put back to what the quality gives: no longer set by hand

@@ -1115,6 +1115,7 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-basket-item { gap: 0.25rem; }
 .farm-basket-item .art { width: 3.25rem; height: 3.25rem; }
 .farm-basket-item > span { color: var(--ink-2); font-size: 0.9375rem; }
+.farm-basket-item > .btn.small { padding: 0 0.5rem; white-space: nowrap; }
 /* welcome back: what needs you (beds gone dry, a building too full) in the short tag's colours */
 .farm-basket-item.needs { background: #fde1da; }
 .farm-basket-item.needs > span { color: #9a2c1c; }

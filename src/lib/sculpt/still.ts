@@ -135,7 +135,8 @@ interface Held {
   from: number
 }
 
-const versionOf = (g: BufferGeometry) => ((g.attributes.position as BufferAttribute).version ?? 0) + (g.index?.version ?? 0) * 1e6
+/** (-1: nothing in it yet, or no more: a crowd whose shape is still being made) */
+const versionOf = (g: BufferGeometry) => (g.attributes.position ? ((g.attributes.position as BufferAttribute).version ?? 0) + (g.index?.version ?? 0) * 1e6 : -1)
 
 /** A caster as it stands now, to tell later whether it has changed. */
 type Seen = Omit<Held, 'soup' | 'from'>
@@ -281,7 +282,7 @@ export class StillCast {
       const m = o as Mesh
       if (!m.isMesh || m === this.mesh || this.held.has(m) || !shown(m, this.scene) || !m.frustumCulled || !takeable(m) || own(m)) continue
       const im = m as InstancedMesh
-      if (im.isInstancedMesh && im.count === 0) continue
+      if ((im.isInstancedMesh && im.count === 0) || !m.geometry.attributes.position) continue
       here.add(m)
       const w = this.waiting.get(m)
       if (!w || !same(w.seen)) this.waiting.set(m, { seen: see(m), since: now })

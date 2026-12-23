@@ -124,7 +124,7 @@ test.describe('what each level opens', () => {
     await expect(machines.locator('.farm-card-name')).toHaveText(SOLD.map((m) => MACHINES[m].name))
     await expect(machines.locator('.lock-tag')).toHaveText(SOLD.map((m) => `Level ${machineOpensAt(m)}`))
     // the oven's card shakes (a card not open yet says so to the browser: the tap is forced), and nothing is bought
-    await machines.filter({ hasText: 'Oven' }).click({ force: true })
+    await machines.filter({ hasText: /^Oven/ }).click({ force: true })
     expect(await panelKind(page)).toBe('decor-shop')
     expect(await page.evaluate(() => (window as any).__home.farm.buyMachine('oven'))).toBe(false)
     expect(await onFarm(page)).toMatchObject({ oven: false })
@@ -235,7 +235,7 @@ test.describe('what each level opens', () => {
     }, xpAt(5))
     expect(await onFarm(page)).toMatchObject({ oven: false })
     await openPanel(page, { kind: 'decor-shop', tab: 'machines' })
-    const oven = page.locator('.farm-panel .machine-card', { hasText: 'Oven' })
+    const oven = page.locator('.farm-panel .machine-card', { hasText: /^Oven/ })
     await expect(oven).not.toHaveClass(/locked/)
     await expect(oven.locator('.tag')).toHaveText(MACHINES.oven.price!.toLocaleString('en-US'))
     // its card asks first: Cancel, or Buy with its price
@@ -253,7 +253,7 @@ test.describe('what each level opens', () => {
     expect(bought.at).toEqual(bought.home)
     // the Machines tab says it is on the farm, with nothing to buy
     await openPanel(page, { kind: 'decor-shop', tab: 'machines' })
-    await expect(page.locator('.farm-panel .machine-card', { hasText: 'Oven' })).toContainText('On the farm')
+    await expect(page.locator('.farm-panel .machine-card', { hasText: /^Oven/ })).toContainText('On the farm')
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     // where you stand to use it: the action button opens its queue
     const stand = await page.evaluate(() => (window as any).__home.interactables().find((d: any) => d.id === 'farm-oven').position)

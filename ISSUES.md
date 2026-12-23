@@ -336,6 +336,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 23.12: in the old gates' worlds an error on every frame for a moment (the shadows of what stands still asked a crowd
+  still being made for its shape): such a crowd is left alone until it has one (`src/lib/sculpt/still.ts`).
 - 23.12: the oven's mouth stood pure black, by day and from afar: the solid engine was told the normals' place wrongly
   and turned the cut faces' colours below zero (`toShape`, `src/lib/sculpt/solid.ts`). The dome's clay is as it is
   painted now, too. `checks.test.ts` holds that a cut keeps the colours.

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { orderWait } from '../../src/farm/data'
+import { CROPS, orderWait } from '../../src/farm/data'
 import { clock } from '../../src/lib/time'
 import { test, expect, press, type Game } from './helpers'
 
@@ -308,13 +308,16 @@ test.describe('the silo, the barn, surprises and orders', () => {
     // a few seconds on: loaded, and on its way west along the track (still in sight: on the software renderer a few
     // seconds more can pass before the next frame is drawn)
     await page.evaluate(() => (window as any).__home.farm.tick(4.5))
-    // (waited for and read in the same call: it drives on between two calls, and out of sight it is not drawn)
+    // (held at that second of its trip, waited for and read in the same call: on a slow runner it drove on out of sight,
+    // where it is not drawn)
     const out = await (
       await page.waitForFunction(
         () => {
+          const trip = (window as any).__home.farm.state.dispatch
+          trip.trip = Math.min(trip.trip, 5)
           const m = (window as any).__home.scene.getObjectByName('tractor-body')
           const a = m.instanceMatrix.array
-          return a[12] < -13 ? { x: a[12], z: a[14], drawn: m.count } : null
+          return a[12] < -13 && m.count === 1 ? { x: a[12], z: a[14], drawn: m.count } : null
         },
         null,
         { timeout: 30_000, polling: 100 },
@@ -376,8 +379,8 @@ test.describe('the silo, the barn, surprises and orders', () => {
     const { page } = game
     await reset(game, { lettuce: 7, tomato: 2 })
     await page.evaluate(() => (window as any).__home.useHome.getState().openPanel({ kind: 'seeds', bed: 0 }))
-    // every crop's packet, the long crops' four too (src/farm/data.ts, CROPS)
-    await expect(page.locator('.farm-card .farm-stock')).toHaveText(['7', '0', '0', '2', '0', '0', '0', '0', '0', '0', '0', '0', '0'])
+    // every crop's packet, the long crops' and the content folders' too (src/farm/data.ts, CROPS)
+    await expect(page.locator('.farm-card .farm-stock')).toHaveText(CROPS.map((c) => (c.id === 'lettuce' ? '7' : c.id === 'tomato' ? '2' : '0')))
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     expect(game.errors).toEqual([])
   })

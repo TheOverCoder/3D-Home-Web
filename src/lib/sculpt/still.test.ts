@@ -207,6 +207,21 @@ describe('what stands still', () => {
     expect([still.holds(a), still.holds(b)]).toEqual([false, false])
   })
 
+  it('one with no shape yet (a crowd still being made), or emptied while it was held: left alone, and no error', () => {
+    const { a, b, still, step } = farm()
+    const shape = b.geometry
+    b.geometry = new BufferGeometry() as BoxGeometry
+    step(STILL_FOR * 3)
+    expect([still.holds(a), still.holds(b)]).toEqual([true, false])
+    b.geometry = shape
+    step(STILL_FOR * 5)
+    expect(still.holds(b)).toBe(true)
+    b.geometry = new BufferGeometry() as BoxGeometry
+    expect(step(16)).toBe(true)
+    step(STILL_FOR * 9)
+    expect(still.holds(b)).toBe(false)
+  })
+
   it('your own body, and what is never tested against the view, cast on their own', () => {
     const { a, b, c, still, step, scene } = farm()
     const body = new Group()
