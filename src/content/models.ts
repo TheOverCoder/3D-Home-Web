@@ -11,20 +11,18 @@ import * as fountainModel from './fountain/model'
 import * as fruitSaladModel from './fruit_salad/model'
 import * as gardenSwingModel from './garden-swing/model'
 import * as gazeboModel from './gazebo/model'
+import * as goldenHenModel from './golden-hen/model'
 import * as hammockModel from './hammock/model'
+import * as harvestCakeModel from './harvest_cake/model'
 import * as hayWagonModel from './hay-wagon/model'
 import * as herbSpiralModel from './herb-spiral/model'
 import * as melonModel from './melon/model'
 import * as orangeJuiceModel from './orange_juice/model'
+import * as rosePergolaModel from './rose-pergola/model'
 import * as scarfModel from './scarf/model'
 import * as sundialModel from './sundial/model'
-import * as topiaryModel from './topiary/model'
-import * as goldenHenModel from './golden-hen/model'
-import * as harvestCakeModel from './harvest_cake/model'
-import * as herbSpiralModel from './herb-spiral/model'
-import * as melonModel from './melon/model'
-import * as rosePergolaModel from './rose-pergola/model'
 import * as tapestryModel from './tapestry/model'
+import * as topiaryModel from './topiary/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
 
@@ -35,9 +33,9 @@ export const GOOD_MODELS = {
   club_sandwich: clubSandwichModel,
   corn_bread: cornBreadModel,
   fruit_salad: fruitSaladModel,
+  harvest_cake: harvestCakeModel,
   orange_juice: orangeJuiceModel,
   scarf: scarfModel,
-  harvest_cake: harvestCakeModel,
   tapestry: tapestryModel,
 }
 
@@ -55,14 +53,13 @@ export const DECOR_MODELS = {
   fountain: fountainModel,
   'garden-swing': gardenSwingModel,
   gazebo: gazeboModel,
+  'golden-hen': goldenHenModel,
   hammock: hammockModel,
   'hay-wagon': hayWagonModel,
   'herb-spiral': herbSpiralModel,
+  'rose-pergola': rosePergolaModel,
   sundial: sundialModel,
   topiary: topiaryModel,
-  'golden-hen': goldenHenModel,
-  'herb-spiral': herbSpiralModel,
-  'rose-pergola': rosePergolaModel,
   torch: torchModel,
   'weather-vane': weatherVaneModel,
 }

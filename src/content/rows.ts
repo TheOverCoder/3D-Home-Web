@@ -11,20 +11,18 @@ import { row as fountainRow } from './fountain/row'
 import { row as fruitSaladRow } from './fruit_salad/row'
 import { row as gardenSwingRow } from './garden-swing/row'
 import { row as gazeboRow } from './gazebo/row'
+import { row as goldenHenRow } from './golden-hen/row'
 import { row as hammockRow } from './hammock/row'
+import { row as harvestCakeRow } from './harvest_cake/row'
 import { row as hayWagonRow } from './hay-wagon/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as melonRow } from './melon/row'
 import { row as orangeJuiceRow } from './orange_juice/row'
+import { row as rosePergolaRow } from './rose-pergola/row'
 import { row as scarfRow } from './scarf/row'
 import { row as sundialRow } from './sundial/row'
-import { row as topiaryRow } from './topiary/row'
-import { row as goldenHenRow } from './golden-hen/row'
-import { row as harvestCakeRow } from './harvest_cake/row'
-import { row as herbSpiralRow } from './herb-spiral/row'
-import { row as melonRow } from './melon/row'
-import { row as rosePergolaRow } from './rose-pergola/row'
 import { row as tapestryRow } from './tapestry/row'
+import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
 
@@ -35,9 +33,9 @@ export const GOOD_ROWS = {
   club_sandwich: clubSandwichRow,
   corn_bread: cornBreadRow,
   fruit_salad: fruitSaladRow,
+  harvest_cake: harvestCakeRow,
   orange_juice: orangeJuiceRow,
   scarf: scarfRow,
-  harvest_cake: harvestCakeRow,
   tapestry: tapestryRow,
 }
 
@@ -55,14 +53,13 @@ export const DECOR_ROWS = {
   fountain: fountainRow,
   'garden-swing': gardenSwingRow,
   gazebo: gazeboRow,
+  'golden-hen': goldenHenRow,
   hammock: hammockRow,
   'hay-wagon': hayWagonRow,
   'herb-spiral': herbSpiralRow,
+  'rose-pergola': rosePergolaRow,
   sundial: sundialRow,
   topiary: topiaryRow,
-  'golden-hen': goldenHenRow,
-  'herb-spiral': herbSpiralRow,
-  'rose-pergola': rosePergolaRow,
   torch: torchRow,
   'weather-vane': weatherVaneRow,
 }
