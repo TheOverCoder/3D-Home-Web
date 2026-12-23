@@ -7,13 +7,17 @@
 // tools and the remotes for sale (the farm before them, plans/animal-tools.md), to compare; SIM_JAM=on with a player who
 // plans for the jam kettle (./policy.ts, planJam); SIM_SHOP=on with a player who saves for the shop's late upgrades
 // first (planShop); SIM_WILDS=on plays on past the old gates' level twice, with a player who goes through them and one
-// who does not (six seeds from SIM_SEED), and prints what the wilds brought (planWilds). SIM_JOURNEY=daily or light
+// who does not (six seeds from SIM_SEED), and prints what the wilds brought (planWilds).
+// SIM_LATE=on prints the late game instead, in about a minute (./late.ts): levels 28 to 50 on seeds 1 and 2, each with
+// its minutes, its coins a minute and what became of what it opened (SIM_SEEDS=1,2,3, SIM_FROM and SIM_TO for more or
+// less; SIM_ROW=recipe:dairy:yogurt tells one row of UNLOCKS first). SIM_JOURNEY=daily or light
 // prints the journey instead (./journey.ts, update-v1/JOURNEY.md): that player's visits for SIM_DAYS days (30), at a
 // real player's pace (SIM_PACE=good: the good player's), with what each brought and the bounds of JOURNEY it breaks.
 // Last, the game's health (./health.ts): the daily player's first 30 days, as a table.
 import { it } from 'vitest'
 import { health, healthReport } from './health'
 import { journey, journeyReport } from './journey'
+import { LATE, lateReport, playLate } from './late'
 import { simulate } from './play'
 import { paceReport, report, wildsReport } from './report'
 import { PACES, type PaceId, type ProfileId, type Weekday } from './sessions'
@@ -39,6 +43,13 @@ it('plays a new farm for three hours', () => {
   }
   if (process.env.SIM_WILDS === 'on') {
     console.log(`\n${wildsReport([0, 1, 2, 3, 4, 5].map((k) => seed + k).map((s) => [true, false].map((wilds) => simulate({ minutes: 60, until: WILDS_TOP, most: 1400, seed: s, wilds }))))}\n`)
+    return
+  }
+  if (process.env.SIM_LATE === 'on') {
+    const seeds = (process.env.SIM_SEEDS ?? LATE.seeds.join(',')).split(',').map(Number)
+    const span = { from: Number(process.env.SIM_FROM ?? LATE.from), to: Number(process.env.SIM_TO ?? LATE.to) }
+    const t0 = performance.now()
+    console.log(`\n${lateReport(playLate(seeds, span.to), span, process.env.SIM_ROW)}\n(played in ${((performance.now() - t0) / 1000).toFixed(0)} s)\n`)
     return
   }
   const open = process.env.SIM_LOCKS === 'off'
