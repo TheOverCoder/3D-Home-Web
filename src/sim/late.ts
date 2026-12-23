@@ -19,7 +19,9 @@ export interface LateSpan {
 }
 export const LATE: LateSpan & { seeds: readonly number[]; most: number } = { from: 28, to: 50, seeds: [1, 2], most: 2400 }
 
-/** The runs the table is read from. */
+/** The runs the table is read from. The same seeds in the same order give the same table: a shopper's number, which
+ *  says who sits in the café (src/farm/state/market.ts, moveShoppers), runs on from one farm to the next, so a seed
+ *  played second is not quite the seed played first. */
 export const playLate = (seeds: readonly number[] = LATE.seeds, to = LATE.to): SimRun[] => seeds.map((seed) => simulate({ minutes: 0, until: to, most: LATE.most, seed, wilds: true }))
 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
