@@ -13,6 +13,7 @@ import {
   makeRoomPay,
   makeRoomPreview,
   nextStoreLevel,
+  ordersWant,
   plant,
   resetFarm,
   room,
@@ -21,6 +22,7 @@ import {
   upgradeStore,
   used,
   waitingFor,
+  wanted,
 } from './state'
 
 // Make room (src/farm/state/stores.ts; update-v1/JOURNEY.md fix 5): one press sells the surplus of a full silo or barn
@@ -42,6 +44,19 @@ beforeEach(() => {
   resetFarm()
   farm.visitors.length = 0
   farm.orders = farm.orders.map(() => ({ wait: 600 }))
+})
+
+describe('what the open orders want of a good', () => {
+  it('what is not in yet, of every open order and the special one; no buyer in line counts', () => {
+    expect(ordersWant('carrot')).toBe(0)
+    farm.orders[0] = { order: { id: 1, lines: [{ good: 'carrot', want: 5, have: 2 }], coins: 9, surprise: false } }
+    farm.orders[1] = { order: { id: 2, lines: [{ good: 'carrot', want: 4, have: 4 }], coins: 9, surprise: false } }
+    spawnVisitor({ want: 'carrot', qty: 7, offer: 99, queued: true })
+    expect(ordersWant('carrot')).toBe(3)
+    // (what Make room and the seed packets keep in mind: the buyer's too)
+    expect(wanted('carrot')).toBe(10)
+    expect(ordersWant('wheat')).toBe(0)
+  })
 })
 
 describe('make room', () => {

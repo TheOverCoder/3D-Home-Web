@@ -252,7 +252,11 @@ test.describe('the supermarket', () => {
     // the shop's row: its price, shut, and what it waits for (his rate at 40 %)
     const buy = panel.getByRole('button', { name: /Buy the shop/ })
     await expect(buy).toBeVisible()
-    await expect(buy).toBeDisabled()
+    await expect(buy).toHaveAttribute('aria-disabled', 'true')
+    // (pressed all the same, it says why, and opens nothing)
+    await buy.click({ force: true })
+    await expect(buy.locator('.price-says')).toHaveText('His best rate first')
+    await panelIs(game, 'manager')
     await expect(panel).toContainText(MANAGER.shopPrice.toLocaleString('en-US'))
     await expect(panel).toContainText(`${managerPct(LADDERS.rate.levels)}%`)
     // a building material in the barn: the way to the contractor, who buys them

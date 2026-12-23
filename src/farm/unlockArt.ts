@@ -61,17 +61,17 @@ export function unlockPic(id: UnlockId): string {
   return art('four-leaf-clover')
 }
 
-/** Where a thing is found once it is open: the seed packets, its machine, the farm shop, the edit mode's shop (its
- *  decoration, its fruit trees or its machines), the edit mode itself (a field), a staked plot's tag (a bed), the car
+/** Where a thing is found once it is open: the seed packets, its machine, the farm shop (an upgrade, an animal, a
+ *  machine), the edit mode's shop (its decoration or its fruit trees), the edit mode itself (a field), a staked plot's tag (a bed), the car
  *  (the race), the orders board (the special orders). */
 export function whereOf(id: UnlockId): string {
   const { kind, rest } = parts(id)
   if (kind === 'bed') return 'Build'
   if (kind === 'crop') return 'Seeds'
   if (kind === 'recipe') return MACHINES[rest as MachineId].name
-  if (kind === 'upgrade' || kind === 'herd') return 'Shop'
+  // (the machines too: the farm shop sells them beside the animals)
+  if (kind === 'upgrade' || kind === 'herd' || kind === 'machine') return 'Shop'
   if (kind === 'decor') return SHOP[rest as ShopKind].tab === 'fruit' ? 'Fruit trees' : 'Decor'
-  if (kind === 'machine') return 'Machines'
   if (kind === 'person') return 'Neighbours'
   if (kind === 'paint') return 'Car dealer'
   if (kind === 'drive') return DRIVE_WHERE[rest as DriveId]

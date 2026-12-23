@@ -5,7 +5,9 @@ import { GoodPic } from '../../ui/GoodPic'
 import { Coins, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
 import { Check, Clock, Users, X } from '../../ui/glyphs'
-import { acceptOffer, canSell, clockText, declineOffer, fairPrice, farm, inLine, placesInLine, sellAll, sellAllPreview, useFarm, waiting, type Visitor } from '../state'
+import { acceptOffer, canSell, clockText, declineOffer, fairPrice, farm, inLine, ordersWant, placesInLine, sellAll, sellAllPreview, useFarm, waiting, type Visitor } from '../state'
+import { KeepTag } from '../ContractorPanel'
+import { count } from '../data'
 import { Portrait } from '../../ui/Portrait'
 import { Hearts } from '../people/Hearts'
 import { heartsOf } from '../people/friends'
@@ -85,6 +87,7 @@ export function QueuePanel() {
         {line.map((v, i) => {
           const have = farm.inv[v.want]
           const ok = canSell(v)
+          const want = ordersWant(v.want)
           return (
             <div key={v.id} className={`farm-buyer in-line${ok ? ' ok' : ''}`}>
               {/* a neighbour: their portrait (the face at the gate) in place of the shirt's colour, as big; their hearts a chip,
@@ -106,6 +109,8 @@ export function QueuePanel() {
                     {Math.min(have, v.qty)}/{v.qty}
                   </span>
                   <Tag v={v} />
+                  {/* an open order needs it too: the sign the manager's rows carry */}
+                  {want > 0 && <KeepTag pic={art('clipboard')} have={have} need={want} title={`The orders still want ${count(v.want, want)}`} />}
                   {v.gift && <img className="farm-surprise small" src={art('wrapped-gift')} alt="and a surprise" title="Brings a surprise: a building material" />}
                 </span>
               </div>

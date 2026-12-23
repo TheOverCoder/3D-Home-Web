@@ -5,6 +5,7 @@ import { useHome } from '../store'
 import { art } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { LockTag } from '../ui/LockTag'
+import { PriceButton } from '../ui/PriceButton'
 import { DECOR_PAINTS, SHOP, type ShopKind } from './decor'
 import { putDown } from './DecorShop'
 import { turn, useEdit } from './edit'
@@ -17,8 +18,6 @@ import { buyLand, farm, lockOf, paintDecor, plantOf, sendBedHome, sendHome, stoc
 // send it back to where it started or put a piece away into the farm's store, buy a field — with the shop (the bag:
 // decoration and fruit plants, src/farm/DecorShop.tsx) and what waits in the store to be put down; and a Done button
 // where the settings were.
-
-const Coin = () => <img className="edit-coin" src={art('coin')} alt="" />
 
 function PlaceCard({ id }: { id: PlaceId }) {
   useFarm(() => farm.layout.places[id])
@@ -219,17 +218,18 @@ function Stored() {
   )
 }
 
-/** The bag that opens the shop (decoration and fruit plants). */
+/** The bag that opens the shop (decoration, fruit plants, the machines). */
 const ShopButton = () => (
   <button
     className="btn soft deco-shop"
-    aria-label="Shop: decoration and fruit trees"
+    aria-label="Shop: decoration, fruit trees and machines"
     onClick={() => {
       uiClick()
       useHome.getState().openPanel({ kind: 'decor-shop', tab: 'decor' })
     }}
   >
     <img className="edit-coin" src={art('shopping-bags')} alt="" />
+    Shop
   </button>
 )
 
@@ -258,18 +258,19 @@ function ParcelCard({ id }: { id: ParcelId }) {
       )}
       {!owned && open && (
         <div className="edit-actions">
-          <button
+          <PriceButton
             className="btn small edit-buy"
-            disabled={!afford}
-            onClick={() => {
+            words="Buy · "
+            price={def.price}
+            coins={farm.coins}
+            name={`Buy the ${def.name.toLowerCase()} for ${coinSum(def.price)} coins`}
+            onPress={() => {
               if (buyLand(id)) {
                 farmSound('build', 0, 1)
                 useEdit.getState().pick(null)
               }
             }}
-          >
-            Buy · <Coin /> {coinSum(def.price)}
-          </button>
+          />
           {!afford && <span className="edit-short">You have {coinSum(farm.coins)}</span>}
         </div>
       )}

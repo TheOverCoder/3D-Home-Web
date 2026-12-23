@@ -22,7 +22,8 @@ describe('how an unlock is shown', () => {
     expect(whereOf('upgrade:hen')).toBe('Shop')
     expect(whereOf('decor:path')).toBe('Decor')
     expect(whereOf('decor:apple-tree')).toBe('Fruit trees')
-    expect(whereOf('machine:oven')).toBe('Machines')
+    // (no place of the game is called "Machines": the farm shop in the shed sells them)
+    expect(whereOf('machine:oven')).toBe('Shop')
     expect(whereOf('parcel:north')).toBe('Edit')
     expect(whereOf('bed')).toBe('Build')
     // driving: the race from the car, the special orders on the orders board — each by the picture it has there

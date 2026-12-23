@@ -1028,6 +1028,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-panel .close:active { transform: translateY(0.125rem); box-shadow: 0 0.0625rem 0 var(--paper-3); transition-duration: var(--t-press); }
 .farm-coins { display: inline-flex; align-items: center; gap: 0.1875rem; font: 800 1em/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .farm-coins img { width: 1.35em; height: 1.35em; margin-block: -0.2em; }
+/* a price the coins do not reach: the short colour, and a cross on the coin's corner that takes no room of its own */
+.farm-coins.short { position: relative; color: #9a2c1c; }
+.farm-coins .coin-short { position: absolute; left: 0.7em; bottom: -0.35em; width: 0.85em; height: 0.85em; margin: 0; border-radius: 50%; background: #fff; }
 .farm-line { margin: 0 0 0.25rem; font-size: 1rem; color: var(--ink-2); }
 .farm-keys { margin: 0.75rem 0 0; font-size: 0.84375rem; color: var(--ink-2); text-align: center; }
 .farm-empty { margin: 0.625rem 0; color: var(--ink-2); font-size: 1rem; text-align: center; }
@@ -1062,6 +1065,21 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-card.locked .farm-card-name,
 .farm-shop-item.locked .farm-shop-text strong { color: var(--ink-2); }
 .farm-shop-item.locked { position: relative; overflow: hidden; background: color-mix(in srgb, var(--paper-2) 60%, var(--paper-3)); }
+/* a price button that cannot buy yet (src/ui/PriceButton.tsx): it keeps its words and its price readable, a tap shakes
+   it and says why. A pill is greyed as a disabled one is; on a tile only the picture fades */
+.btn.refuses { --b: #e4d8c4; --b-ink: var(--ink-2); --b-lip: #cdbea6; cursor: default; }
+.btn.refuses:active { transform: none; }
+.farm-card.refuses, .farm-card.refuses:hover, .contractor-piece.refuses, .contractor-piece.refuses:hover { background: var(--paper-2); cursor: default; }
+.farm-card.refuses:active, .contractor-piece.refuses:active { transform: none; }
+.farm-card.refuses > .art, .contractor-piece.refuses .item-pic .art { opacity: 0.55; }
+.price-face { display: inline-grid; align-items: center; justify-items: center; }
+.price-face > * { grid-area: 1 / 1; }
+.price-is { display: inline-flex; align-items: center; white-space: pre; }
+.price-face.told .price-is { visibility: hidden; }
+.tag .price-is .farm-coins, .tag .price-says { line-height: inherit; }
+.price-says { color: #9a2c1c; white-space: nowrap; }
+/* (a reason is longer than a price: on two short lines, still no taller than the button) */
+.price-says.why { max-width: 6rem; font-size: 0.9375rem; line-height: 1.1; white-space: normal; text-wrap: balance; }
 /* the one chosen (what a bed always grows): a sun-yellow ring */
 .farm-card[aria-pressed='true'] { background: #fff1c9; box-shadow: 0 0 0 0.1875rem var(--sun), 0 0.25rem 0 var(--sun-lip); animation: chosen 0.3s var(--ease-pop); }
 /* a choice of many small pictures (what a bed grows): four across, three on a phone, so all fit without scrolling */

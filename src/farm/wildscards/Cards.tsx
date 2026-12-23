@@ -128,7 +128,10 @@ export function WildSpotCard({ at }: { at: CellId }) {
           <span className={`tag${on.brings <= holds ? ' ok' : ' short'}`}>{fitsWords(on.brings, holds)}</span>
         </>
       }
-      foot={{ cancel: { label: 'Cancel', onPress: close }, action: { label: 'Plant', price: on.price, disabled: on.places === 0, onPress: plant } }}
+      foot={{
+        cancel: { label: 'Cancel', onPress: close },
+        action: on.places > 0 ? { label: 'Plant', price: on.price, onPress: plant } : { label: `Needs ${coinSum(on.crop.seedCost - farm.coins)} more`, disabled: true, onPress: plant },
+      }}
       onClose={close}
     >
       <div className="farm-grid compact">

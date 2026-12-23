@@ -53,7 +53,13 @@ const sweep = (page: Page, farmName: string) =>
       const pressable = (root: Element | null, sell: boolean) =>
         !!root &&
         Array.from(root.querySelectorAll('button')).some(
-          (b) => !(b as HTMLButtonElement).disabled && !b.classList.contains('close') && !/^(cancel|close|back)$/i.test(b.textContent?.trim() ?? '') && (!sell || /sell/i.test(b.textContent ?? '')),
+          // (a price that cannot be paid answers a tap, but is nothing to press: src/ui/PriceButton.tsx)
+          (b) =>
+            !(b as HTMLButtonElement).disabled &&
+            b.getAttribute('aria-disabled') !== 'true' &&
+            !b.classList.contains('close') &&
+            !/^(cancel|close|back)$/i.test(b.textContent?.trim() ?? '') &&
+            (!sell || /sell/i.test(b.textContent ?? '')),
         )
       const p = h.playerState.position
       const at = { x: p.x, y: p.y, z: p.z }

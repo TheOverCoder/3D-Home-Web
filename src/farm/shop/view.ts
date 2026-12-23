@@ -1,14 +1,15 @@
 import type { ArtId } from '../../ui/art'
 import { BEDS, LADDERS, PACE_LEVELS, QUEUE_LEVELS, TOOLS, TOOL_KINDS, UPGRADES, arrivalEvery, mostAnimals, queuePlaces, toolLadder, type LadderId, type ToolKind, type UpgradeId } from '../data'
 import { fullHerd, type Expansion } from '../data'
+import type { MachineItemView } from '../decor'
 import { ladderPrice } from '../market'
-import { animals, arrivalSeconds, clockText, farm, ladderMaxed, ladderOpen, lockOf, owned, placesInLine, upgradeLevel, upgradeLock, upgradePrice } from '../state'
+import { animals, arrivalSeconds, clockText, farm, ladderMaxed, ladderOpen, lockOf, machineShopView, owned, placesInLine, upgradeLevel, upgradeLock, upgradePrice } from '../state'
 import { openFirst, UPGRADE_ART } from '../unlockArt'
 
 // What the farm shop shows (./ShopCard.tsx draws it; ./ShopPanel.tsx feeds it the farm's; the design lab's
 // shop-animals board, C): a card for each animal — its herd (another animal, at its price, until it is full), and its
 // tool, locked until the herd is full ("4/6 hens"), then for sale, then yours (it opens the tool's panel, where its two
-// upgrades are) —; the farm's own upgrades, as rows; and the two premium remotes, as tiles.
+// upgrades are) —; the machines, as tiles; the farm's own upgrades, as rows; and the two premium remotes, as tiles.
 
 /** What one of the farm's upgrades changes, as its row's chip shows it: a picture or glyph, now → after its next step. */
 export interface FarmRow {
@@ -71,6 +72,8 @@ export interface RemoteTile {
 export interface UpgradesView {
   coins: number
   animals: AnimalCard[]
+  /** the machines, as the shop lines them up (shopMachines) */
+  machines: MachineItemView[]
   farm: FarmRow[]
   remotes: RemoteTile[]
 }
@@ -109,6 +112,16 @@ function farmRow(id: UpgradeId): FarmRow {
 /** A ladder bought once (a tool, a remote): locked (what it waits for is not there), for sale, or yours. */
 const onceState = (id: LadderId): 'locked' | 'sale' | 'owned' => (ladderMaxed(id) ? 'owned' : ladderOpen(id) ? 'sale' : 'locked')
 
+/** The machines in the farm shop's order: those open to buy, then the next one a
+ *  level opens (only that one: the rest are on the edit mode shop's Machines tab), then what the farm has. */
+export function shopMachines(all: readonly MachineItemView[]): MachineItemView[] {
+  const next = openFirst(
+    all.filter((m) => m.locked !== undefined && !m.owned),
+    (m) => m.locked!,
+  )
+  return [...all.filter((m) => m.locked === undefined && !m.owned), ...next.slice(0, 1), ...all.filter((m) => m.owned)]
+}
+
 /** The shop as the farm has it now. */
 export function upgradesView(): UpgradesView {
   return {
@@ -138,6 +151,7 @@ export function upgradesView(): UpgradesView {
         },
       }
     }),
+    machines: shopMachines(machineShopView()),
     farm: openFirst(
       UPGRADES.filter((u) => !u.herd),
       (u) => lockOf(`upgrade:${u.id}`),

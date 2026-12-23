@@ -3,14 +3,15 @@ import { farmFx } from '../fx/fx'
 import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { GoodPic } from '../ui/GoodPic'
+import { PriceButton } from '../ui/PriceButton'
 import { Coins, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { ArrowRight, Check, X } from '../ui/glyphs'
 import { MAKE_ROOM, STORES, count, produceById, type StoreId } from './data'
+import { CLEARS_WORDS, STORE_GOODS, makeRoomWords } from './storage'
 import { iconUrl } from './icons'
 import { footprint } from './layout'
-import { STORE_GOODS } from './storage'
 import { ContractorLink } from './ContractorPanel'
 import { canUpgradeStore, capacity, farm, makeRoom, makeRoomPreview, nextStoreLevel, storeLevel, upgradeStore, useFarm, used } from './state'
 
@@ -84,6 +85,8 @@ export function StorePanel({ store }: { store: StoreId }) {
   const def = STORES[store]
   const goods = STORE_GOODS[store].filter((id) => farm.inv[id] > 0)
   const next = nextStoreLevel(store)
+  // the materials its next level is short of
+  const short = next.needs.filter((n) => farm.inv[n.item] < n.count)
   const sell = makeRoomPreview(store)
   return (
     <Shell
@@ -107,8 +110,9 @@ export function StorePanel({ store }: { store: StoreId }) {
             <strong>{def.name} full</strong>
             <div className="farm-shop-tags">
               <span className="tag short">Things wait for room</span>
+              {/* (a few cheap goods come to nothing: it only clears space then, and never offers a zero) */}
               <span className="tag" title={`Worth ${coinSum(sell.worth)} at a fair price`}>
-                Pays {MAKE_ROOM.pct}%
+                {sell.coins > 0 ? `Pays ${MAKE_ROOM.pct}%` : CLEARS_WORDS}
               </span>
             </div>
           </div>
@@ -117,9 +121,15 @@ export function StorePanel({ store }: { store: StoreId }) {
             onClick={() => {
               if (makeRoom(store)) uiClick()
             }}
-            aria-label={`Make room in the ${def.name.toLowerCase()}: sell what nobody wants for ${coinSum(sell.coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}
+            aria-label={`Make room in the ${def.name.toLowerCase()}: ${makeRoomWords(sell)}`}
           >
-            Make room · <Coins n={sell.coins} />
+            Make room
+            {sell.coins > 0 && (
+              <>
+                {' · '}
+                <Coins n={sell.coins} />
+              </>
+            )}
           </button>
         </div>
       )}
@@ -141,17 +151,18 @@ export function StorePanel({ store }: { store: StoreId }) {
           <RoomTag from={capacity(store)} to={next.capacity} />
         </div>
         <Needs store={store} />
-        <button
+        <PriceButton
           className="btn small farm-upgrade-go"
-          disabled={!canUpgradeStore(store)}
-          onClick={() => openPanel({ kind: 'store-upgrade', store })}
-          aria-label={`Upgrade the ${def.name.toLowerCase()} for ${coinSum(next.coins)} coins and its materials`}
-        >
-          Upgrade · <Coins n={next.coins} />
-        </button>
+          words="Upgrade · "
+          price={next.coins}
+          coins={farm.coins}
+          why={short.length ? `Needs ${count(short[0].item, short[0].count - farm.inv[short[0].item])}` : null}
+          name={`Upgrade the ${def.name.toLowerCase()} for ${coinSum(next.coins)} coins and its materials`}
+          onPress={() => openPanel({ kind: 'store-upgrade', store })}
+        />
       </div>
       {/* short of a material: the contractor behind the market sells a few pieces a day */}
-      {next.needs.some((n) => farm.inv[n.item] < n.count) && <ContractorLink />}
+      {short.length > 0 && <ContractorLink lacks={short.map((n) => n.item)} />}
     </Shell>
   )
 }

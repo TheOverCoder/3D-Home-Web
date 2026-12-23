@@ -5,6 +5,7 @@ import { playGesture } from '../lib/gestures'
 import { useHome } from '../store'
 import { GoodPic } from '../ui/GoodPic'
 import { ItemPic } from '../ui/ItemPic'
+import { PriceButton } from '../ui/PriceButton'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { PanelSheet } from '../ui/PanelSheet'
 import { art } from '../ui/art'
@@ -27,7 +28,7 @@ import {
   ladderLevel,
   ladderMaxed,
   ladderOpen,
-  orderAt,
+  ordersWant,
   sellAllToManager,
   sellToManager,
   setPlaceGood,
@@ -49,14 +50,6 @@ import {
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 /** A chance as a whole percent. */
 const percent = (p: number) => `${Math.round(p * 100)}%`
-
-/** How many of a good the open orders (the special one too) still want (what is not in yet). */
-function ordersWant(good: ProduceId) {
-  let n = 0
-  for (let k = 0; k < farm.orders.length; k++) for (const l of orderAt(k)?.lines ?? []) if (l.good === good) n += Math.max(0, l.want - l.have)
-  for (const l of farm.special.order?.lines ?? []) if (l.good === good) n += Math.max(0, l.want - l.have)
-  return n
-}
 
 /** One good the manager buys: how many you have, what the orders still want of it, and Sell (the whole stack). */
 function ManagerRow({ id, pct }: { id: ProduceId; pct: number }) {
@@ -117,14 +110,20 @@ function ShopRow() {
           <KeepTag pic={art('coin')} have={farm.coins} need={price} title={`It costs ${coinSum(price)} coins`} />
         </div>
       )}
-      <button
-        className="btn small farm-upgrade-go"
-        disabled={owned || !top}
-        onClick={() => openPanel({ kind: 'market-buy' })}
-        aria-label={owned ? 'The shop is yours' : `Buy the shop for ${coinSum(price)} coins`}
-      >
-        {owned ? <Check weight="bold" /> : <Coins n={price} />}
-      </button>
+      {owned ? (
+        <button className="btn small farm-upgrade-go" disabled aria-label="The shop is yours">
+          <Check weight="bold" />
+        </button>
+      ) : (
+        // (short of coins only, it opens its card, which says how many more)
+        <PriceButton
+          className="btn small farm-upgrade-go"
+          price={price}
+          why={top ? null : 'His best rate first'}
+          name={`Buy the shop for ${coinSum(price)} coins`}
+          onPress={() => openPanel({ kind: 'market-buy' })}
+        />
+      )}
     </div>
   )
 }

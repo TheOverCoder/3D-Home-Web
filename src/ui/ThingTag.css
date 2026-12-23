@@ -35,6 +35,8 @@
 .thing-price.calling img { animation: thing-coin-rock 3.2s 0.4s ease-in-out infinite; }
 .thing-price b { font: 800 1.1875rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .thing-price.short b { color: var(--berry); }
+/* (and never by its colour alone: a cross on the coin's corner) */
+.thing-price .thing-short { position: absolute; left: 1.375rem; bottom: 0.3125rem; width: 0.9375rem; height: 0.9375rem; border-radius: 50%; background: #fff; color: var(--berry); }
 .thing-tag kbd {
   position: absolute;
   inset-inline-end: -0.625rem;

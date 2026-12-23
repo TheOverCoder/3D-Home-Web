@@ -1,4 +1,5 @@
 import { farmSound, uiClick } from '../audio/sound'
+import { guideTo, interactable } from '../lib/interaction'
 import { useHome } from '../store'
 import { art, type ArtId } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
@@ -6,10 +7,11 @@ import { LockCorner, opensWords, useNope } from '../ui/LockTag'
 import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
 import { Check } from '../ui/glyphs'
 import { MACHINES, MACHINE_IDS, type MachineId } from './data'
-import { SHOP, setsOf, type MachineItemView, type ShopItemView, type ShopKind, type ShopTab } from './decor'
+import { SHOP, setsOf, type ShopItemView, type ShopKind, type ShopTab } from './decor'
 import { editView, keepPlayerClear, settle, useEdit } from './edit'
 import { iconUrl, machineArtUrl, shopArtUrl } from './icons'
 import { isShopKind } from './layout'
+import { MachineCard } from './shop/MachineCard'
 import { buyDecor, buyMachine, decorOwned, decorPrice, farm, freeDecorSpot, lockOf, machineOwned, machineShopView, placeDecor, shopView, useFarm } from './state'
 import { openFirst } from './unlockArt'
 
@@ -22,9 +24,11 @@ import { openFirst } from './unlockArt'
 // with the level it opens at across its corner (a tap shakes it); its card has no Buy. The kinds stand in their sets
 // (src/farm/decor.ts, SETS: "Harvest scarecrows 2/3", how many of the set the farm has), the year's first.
 //
-// The third tab sells the machines (MACHINES' `price` in src/farm/data.ts): each once, locked till its level like a
-// kind, then bought on the same card; it comes onto the farm at its own place in the yard (or the free spot nearest
-// it), picked, so a drag moves it on. One the farm has is marked as on the farm, with nothing to buy.
+// The third tab sells the machines (MACHINES' `price` in src/farm/data.ts), as the farm shop in the shed does
+// (src/farm/shop/ShopCard.tsx: the same tiles, the same card, which goes back to where it was opened): each once, locked
+// till its level like a kind, then bought on the same card; it comes onto the farm at its own place in the yard (or the
+// free spot nearest it), picked, so a drag moves it on — or, bought from the shed, marked with the compass's arrow. One
+// the farm has is marked as on the farm, with nothing to buy.
 
 const TABS: { id: ShopTab; name: string }[] = [
   { id: 'decor', name: 'Decoration' },
@@ -108,55 +112,7 @@ function ShopCard({ item }: { item: ShopItemView }) {
           </span>
         )}
         <span className={`tag${item.can ? '' : ' short'}`}>
-          <img src={art('coin')} alt="" />
-          {coinSum(item.price)}
-        </span>
-      </span>
-    </button>
-  )
-}
-
-/** A machine on the Machines tab: its picture, its name and its price; one not open yet faded with its level, one the
- *  farm has marked as on the farm (nothing to buy). */
-function MachineCard({ item }: { item: MachineItemView }) {
-  const open = useHome((s) => s.openPanel)
-  const [scope, nope] = useNope<HTMLButtonElement>()
-  if (item.locked !== undefined)
-    return (
-      <button ref={scope} className="farm-card decor-card machine-card locked" aria-disabled="true" aria-label={`${item.name}: ${opensWords(item.locked)}`} onClick={nope}>
-        <LockCorner level={item.locked} />
-        <img className="art" src={machineArtUrl(item.id)} alt="" />
-        <span className="farm-card-name">{item.name}</span>
-      </button>
-    )
-  if (item.owned)
-    return (
-      <div className="farm-card decor-card machine-card" role="group" aria-label={`${item.name}: on your farm`}>
-        <img className="art" src={machineArtUrl(item.id)} alt="" />
-        <span className="farm-card-name">{item.name}</span>
-        <span className="farm-card-tags">
-          <span className="tag ok">
-            <Check weight="bold" />
-            On the farm
-          </span>
-        </span>
-      </div>
-    )
-  return (
-    <button
-      className="farm-card decor-card machine-card"
-      aria-label={`${item.name}: ${coinSum(item.price)} coins`}
-      onClick={() => {
-        uiClick()
-        open({ kind: 'machine-buy', id: item.id })
-      }}
-    >
-      <img className="art" src={machineArtUrl(item.id)} alt="" />
-      <span className="farm-card-name">{item.name}</span>
-      <span className="farm-card-tags">
-        <span className={`tag${item.can ? '' : ' short'}`}>
-          <img src={art('coin')} alt="" />
-          {coinSum(item.price)}
+          <Coins n={item.price} short={!item.can} />
         </span>
       </span>
     </button>
@@ -197,7 +153,7 @@ export function DecorShop({ tab }: { tab: ShopTab }) {
         {machines.length > 0 && (
           <div className="farm-grid compact decor-grid">
             {machines.map((m) => (
-              <MachineCard key={m.id} item={m} />
+              <MachineCard key={m.id} item={m} onOpen={(id) => open({ kind: 'machine-buy', id })} />
             ))}
           </div>
         )}
@@ -267,21 +223,33 @@ export function BuyDecor({ item }: { item: string }) {
   )
 }
 
-/** Where a machine just bought stands up: it settles with a puff of dust, you step out of it if it went up where you
- *  stand, and it is picked, so a drag moves it on (as a piece put down is). */
+/** Where a machine just bought stands up: it settles with a puff of dust, and you step out of it if it went up where you
+ *  stand. In the edit mode it is picked, so a drag moves it on (as a piece put down is); bought from the shed, you turn
+ *  to it and the compass's arrow stands over it (no walk starts by itself). */
 function standUp(id: MachineId) {
   const t = { kind: 'place', id } as const
   settle(t)
   keepPlayerClear(t)
-  useEdit.getState().pick(t)
+  if (useHome.getState().editing) useEdit.getState().pick(t)
+  else markSoon(`farm-${id}`)
+}
+
+/** Marks a thing that is only now being put on the farm: as soon as it is there to be looked at (a frame or two; given
+ *  up after a few seconds). */
+function markSoon(id: string, tries = 180) {
+  if (interactable(id)) guideTo(id)
+  else if (tries > 0) requestAnimationFrame(() => markSoon(id, tries - 1))
 }
 
 /** Buying a machine asks first, as a piece of decoration does: its picture, how many things it makes, what it costs and
- *  what you have, Cancel or Buy. One not open yet shows its level instead; one the farm has, that it is there. */
+ *  what you have, Cancel or Buy. One not open yet shows its level instead; one the farm has, that it is there. Cancel
+ *  goes back to the shop it was opened from: the shed's (`from`), else the edit mode's Machines tab. */
 export function BuyMachine({ id }: { id: MachineId }) {
   useFarm((s) => s.rev)
   const close = useHome((s) => s.closePanel)
   const open = useHome((s) => s.openPanel)
+  const from = useHome((s) => (s.panel?.kind === 'machine-buy' ? s.panel.from : undefined))
+  const editing = useHome((s) => s.editing)
   const armed = useArmed()
   if (!MACHINE_IDS.includes(id) || MACHINES[id].price === undefined) return null
   const def = MACHINES[id]
@@ -289,7 +257,7 @@ export function BuyMachine({ id }: { id: MachineId }) {
   const owned = machineOwned(id)
   const afford = farm.coins >= price
   const lock = lockOf(`machine:${id}`)
-  const back = () => open({ kind: 'decor-shop', tab: 'machines' })
+  const back = () => open(from ?? { kind: 'decor-shop', tab: 'machines' })
   const buy = () => {
     if (!armed || !afford || lock !== null || owned) return
     close()
@@ -325,7 +293,9 @@ export function BuyMachine({ id }: { id: MachineId }) {
           <span className="tag">{def.recipes.length === 1 ? '1 recipe' : `${def.recipes.length} recipes`}</span>
         )}
       </div>
-      <p className="farm-line">{owned ? 'It stands on your land.' : 'It goes to its own place on your land, ready to drag.'}</p>
+      <p className="farm-line">
+        {owned ? 'It stands on your land.' : editing ? 'It goes to its own place on your land, ready to drag.' : 'It goes to its own place on your land. An arrow shows you where.'}
+      </p>
     </Shell>
   )
 }

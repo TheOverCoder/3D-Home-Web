@@ -53,9 +53,33 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await expect(page.locator('.farm-panel .farm-need')).toHaveCount(4)
     await expect(page.locator('.farm-panel .farm-need .tag.ok')).toHaveCount(1)
     await expect(page.locator('.farm-panel .farm-need .tag.short svg')).toHaveCount(3)
-    await expect(page.locator('.farm-panel .farm-upgrade-go')).toBeDisabled()
-    await expect(page.locator('.farm-panel .farm-upgrade-go .farm-coins')).toHaveCount(1)
-    await expect(page.locator('.farm-panel .contractor-link')).toHaveCount(1)
+    // pressed all the same (a price button that cannot buy is never simply grey: src/ui/PriceButton.tsx), it says what
+    // is missing, opens no card and spends nothing
+    const go = page.locator('.farm-panel .farm-upgrade-go')
+    await expect(go).toHaveAttribute('aria-disabled', 'true')
+    await expect(go.locator('.farm-coins')).toHaveCount(1)
+    const coins = await page.evaluate(() => (window as any).__home.farm.state.coins)
+    await go.click({ force: true })
+    await expect(go.locator('.price-says')).toHaveText(/^Needs 1 (iron bar|bolt|log)$/)
+    expect(await page.evaluate(() => ({ panel: (window as any).__home.useHome.getState().panel.kind, coins: (window as any).__home.farm.state.coins }))).toEqual({ panel: 'store', coins })
+    await expect(go.locator('.price-says')).toHaveCount(0, { timeout: 10_000 })
+    // the contractor's row answers on the spot: whether he has a piece it lacks among today's
+    const link = page.locator('.farm-panel .contractor-link')
+    const today = (offers: { item: string; sold: boolean }[]) =>
+      page.evaluate((offers) => {
+        const f = (window as any).__home.farm
+        f.contractorOffers()
+        f.state.contractor.offers = offers
+        f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      }, offers)
+    await today([{ item: 'bolt', sold: false }])
+    await expect(link).toContainText('Has bolts today')
+    await today([
+      { item: 'bolt', sold: true },
+      { item: 'nail', sold: false },
+    ])
+    await expect(link).toContainText('Not today')
+    await expect(link.getByRole('button', { name: 'Go there' })).toHaveCount(1)
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
   })
 

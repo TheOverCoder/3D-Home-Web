@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BEDS, LADDERS, PACE_LEVELS, QUEUE_LEVELS, REMOTE_PRICE, TOOL, TOOL_KINDS, UPGRADES, fullHerd, mostAnimals, type UpgradeId } from '../data'
-import { animals, arrivalSeconds, buy, buyLadder, buyLand, clockText, farm, placesInLine, resetFarm, unlockAll } from '../state'
-import { herdUnlock, unlockLevel } from '../unlocks'
+import { BEDS, BOUGHT_MACHINES, LADDERS, PACE_LEVELS, QUEUE_LEVELS, REMOTE_PRICE, TOOL, TOOL_KINDS, UPGRADES, fullHerd, mostAnimals, type UpgradeId } from '../data'
+import { animals, arrivalSeconds, buy, buyLadder, buyLand, buyMachine, clockText, farm, placesInLine, resetFarm, unlockAll } from '../state'
+import { herdUnlock, machineOpensAt, unlockLevel } from '../unlocks'
 import { levelPay, playedSave, startFrom } from '../testSaves'
 import { xpAt } from '../xp'
 import { upgradesView, type FarmRow } from './view'
@@ -163,6 +163,37 @@ describe("the farm's upgrades", () => {
     reach(unlockLevel('upgrade:queue'))
     expect(row('queue').lock).toBeNull()
     expect(upgradesView().farm[0].id).toBe('queue')
+  })
+})
+
+describe('the machines', () => {
+  const ids = () => upgradesView().machines.map((m) => m.id)
+
+  it('a new farm: the next one a level opens, and only that one; at its level it can be bought, then the next is shown', () => {
+    unlockAll(false)
+    const sold = [...BOUGHT_MACHINES].sort((a, b) => machineOpensAt(a) - machineOpensAt(b))
+    expect(upgradesView().machines).toMatchObject([{ id: sold[0], locked: machineOpensAt(sold[0]), owned: false }])
+    reach(machineOpensAt(sold[0]))
+    const v = upgradesView().machines
+    const open = sold.filter((id) => machineOpensAt(id) <= machineOpensAt(sold[0]))
+    expect(v.slice(0, open.length).map((m) => m.locked)).toEqual(open.map(() => undefined))
+    expect(v).toHaveLength(open.length + 1)
+    expect(v.at(-1)!.locked).toBe(machineOpensAt(sold[open.length]))
+    // short of its coins it is still there, and says it cannot be bought yet
+    farm.coins = 0
+    expect(upgradesView().machines[0]).toMatchObject({ id: v[0].id, can: false })
+  })
+
+  it('one bought costs its price and goes last, as on the farm; with every one bought, all of them are', () => {
+    unlockAll(false)
+    reach(Math.max(...BOUGHT_MACHINES.map(machineOpensAt)))
+    farm.coins = 1_000_000
+    expect(ids()).toEqual([...BOUGHT_MACHINES])
+    const first = upgradesView().machines[0]
+    expect(spent(() => buyMachine(first.id))).toBe(first.price)
+    expect(upgradesView().machines.at(-1)).toMatchObject({ id: first.id, owned: true })
+    for (const id of BOUGHT_MACHINES) farm.machines[id].owned = true
+    expect(upgradesView().machines.map((m) => m.owned)).toEqual(BOUGHT_MACHINES.map(() => true))
   })
 })
 
