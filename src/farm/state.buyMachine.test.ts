@@ -143,6 +143,39 @@ describe('buying one', () => {
     // where it fits: clear of the bush, its way in open
     expect(movePlace('oven', at).ok).toBe(true)
   })
+
+  it('the lane’s two late stations, bought on a farm that decorated that ground: every piece stays, each station by its place', () => {
+    const late = ['soups', 'pizzas'] as const
+    reach(Math.max(...late.map(machineOpensAt)))
+    farm.coins = 50_000
+    // a farm from before the two: a lamp and a tree where they stand on a new farm, saved and read back
+    for (const [kind, id] of [
+      ['lamp', 'soups'],
+      ['tree', 'pizzas'],
+    ] as const) {
+      expect(buyDecor(kind)).toBe(true)
+      expect(placeDecor(kind, { x: PLACES[id].home.x, z: PLACES[id].home.z, rot: 0 }).ok, kind).toBe(true)
+    }
+    const save = savedNow()
+    for (const id of late) {
+      delete (save.machines as Record<string, unknown>)[id]
+      delete (save.layout as { places: Record<string, unknown> }).places[id]
+    }
+    startFrom(save)
+    const decor = farm.layout.decor
+    expect(decor.map((d) => [d.kind, d.x, d.z])).toEqual([
+      ['lamp', PLACES.soups.home.x, PLACES.soups.home.z],
+      ['tree', PLACES.pizzas.home.x, PLACES.pizzas.home.z],
+    ])
+    for (const id of late) {
+      expect(buyMachine(id), id).toBe(true)
+      const at = farm.layout.places[id]
+      expect(samePlacement(at, PLACES[id].home), id).toBe(false)
+      expect(Math.hypot(at.x - PLACES[id].home.x, at.z - PLACES[id].home.z), id).toBeLessThan(5)
+      expect(movePlace(id, at).ok, id).toBe(true)
+    }
+    expect(farm.layout.decor).toEqual(decor)
+  })
 })
 
 describe('the save', () => {

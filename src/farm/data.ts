@@ -275,7 +275,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches' | 'soups' | 'pizzas'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -583,6 +583,30 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 3500,
     words: stationWords('Sandwich bar', 'Make', 'Making'),
     sounds: { load: 'chop', done: 'G7', collect: 'plate', work: { sound: 'chop', every: 2.2, spread: 1.1 } },
+  },
+  // the lane's two for the late game: their dishes are folders of src/content (taken in just below), each a
+  // few minutes' work of the older machines' goods. The soup pot: tomatoes, the wild country's mushrooms, pumpkins
+  soups: {
+    name: 'Soup pot',
+    ...station(0.5, -4.5, 0),
+    pic: { item: 'tomato_soup' },
+    verb: 'Simmered in',
+    recipes: [],
+    price: 4500,
+    words: stationWords('Soup pot', 'Simmer', 'Simmering'),
+    sounds: { load: 'bubble', done: 'E5', collect: 'plate', work: { sound: 'bubble', every: 2.8, spread: 1.4 } },
+  },
+  // The pizza oven: a small clay oven on its bench, dough risen with the yeast shelf's jar, tomato and melted milk on it
+  pizzas: {
+    name: 'Pizza oven',
+    // (back to back with the salad bar, its front to the beds: the open lawn east of the lane stays the player's)
+    ...station(-4.5, 1, 0),
+    pic: { item: 'cheese_pizza' },
+    verb: 'Baked in',
+    recipes: [],
+    price: 7500,
+    words: stationWords('Pizza oven', 'Bake', 'Baking'),
+    sounds: { load: 'oven', done: 'A7', collect: 'tray' },
   },
 }
 // the content's recipes (src/content), each on its machine after the machine's own

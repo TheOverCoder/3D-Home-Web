@@ -59,12 +59,20 @@ describe('the stations', () => {
           241,
           48,
         ],
+        "pizzas": [
+          214,
+          48,
+        ],
         "salads": [
           254,
           24,
         ],
         "sandwiches": [
           234,
+          24,
+        ],
+        "soups": [
+          270,
           24,
         ],
         "starter": [
