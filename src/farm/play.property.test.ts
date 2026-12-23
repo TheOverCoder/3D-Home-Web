@@ -233,7 +233,7 @@ const NOT_MOVES = {
     dailyDue dayNow dayIsFrozen eventsNow dayFactor luckyPool newsBadge decorOwned decorPrice decorForSale inItsSeason shopView freeDecorSpot
     plantOf freeSpotFor ladderLevel ladderMaxed ladderNextPrice orderShares shelfSales xpEventCount xpNow giftsWaiting machineStage machineRecipe
     machineSecondsLeft machineProgress machineLevelOf machineDone machineToDo machinePoint canAddJob machineCollectable machineTakes slotPrice machineProblem
-    machineShopView machineView managerPays marketForSale ladderOpen placesNow holdsNow freePlaces stockShort spareOf freePlan wanted shelvesEmpty
+    machineShopView machineView managerPays marketForSale ladderOpen placesNow holdsNow freePlaces stockShort spareOf freePlan wanted ordersWant shelvesEmpty
     tillReady shoppersNow managerNow clerkNow neighboursQuiet
     neighboursOn firstLetterDue requestSent orderFrom nextChapterNow gateX starterOrderIn orderPlaces orderWaitSeconds canFill officeLevel
     officePrice officeMaxed stocksFor animals stockOf animalName collectable maxOf perTap toolBought eggsShown toolView skinWorn skinOwned

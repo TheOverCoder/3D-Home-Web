@@ -103,6 +103,15 @@ export function wanted(good: ProduceId): number {
   return n
 }
 
+/** How many of a good the open orders (the special one too) still want, what is not in yet: the sign on whatever sells
+ *  that good to someone else (the manager's rows, a place of your shop, a buyer at the gate). */
+export function ordersWant(good: ProduceId): number {
+  let n = 0
+  for (const slot of farm.orders) if ('order' in slot) for (const l of slot.order.lines) if (l.good === good) n += Math.max(0, l.want - l.have)
+  for (const l of farm.special.order?.lines ?? []) if (l.good === good) n += Math.max(0, l.want - l.have)
+  return n
+}
+
 /** What Make room pays for `k` of a good worth `price` each: MAKE_ROOM.pct of it, rounded down to whole coins (as the
  *  manager rounds). */
 export const makeRoomPay = (price: number, k: number) => Math.floor((price * k * MAKE_ROOM.pct) / 100)
@@ -148,7 +157,7 @@ export function makeRoom(id: StoreId, at?: At): number {
   const tier = coins > 0 ? rewarded('sale', [{ coins }], at) : null
   for (const g of goods) sold('room', g.item, g.count, g.coins)
   const went = goods.map((g) => count(g.item, g.count)).join(', ')
-  toast(`${STORES[id].name}: cleared ${went} at ${MAKE_ROOM.pct}% · +${coinSum(coins)} coins`, goods[0].item)
+  toast(`${STORES[id].name}: cleared ${went}${coins > 0 ? ` at ${MAKE_ROOM.pct}% · +${coinSum(coins)} coins` : ''}`, goods[0].item)
   if (tier) rewardSound('sale', tier)
   bump()
   save()

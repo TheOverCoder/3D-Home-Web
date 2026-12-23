@@ -95,7 +95,7 @@
       "name": "the panels' base",
       "specs": ["17-stores-orders", "21-goals", "22-xp", "23-market", "25-button", "32-machine-queue", "38-animal-tools", "39-panels"],
       "paths": [
-        "src/ui/{PanelSheet,Shell,Foot,Coins,coinSum,Sheet,SwipeSheet,ScreenModal,ItemPic,GoodPic,GarmentPic,motion,motionFeatures,burst,fly,art,glyphs,still,calls,sheetMode,useGameFree}.{ts,tsx,css}",
+        "src/ui/{PanelSheet,Shell,Foot,Coins,coinSum,Sheet,SwipeSheet,ScreenModal,PriceButton,ItemPic,GoodPic,GarmentPic,motion,motionFeatures,burst,fly,art,glyphs,still,calls,sheetMode,useGameFree}.{ts,tsx,css}",
         "src/ui/screens/**",
         "src/styles.css",
         "src/farm/FarmUI.tsx",
@@ -233,7 +233,7 @@
       "specs": ["38-animal-tools"],
       "paths": ["src/farm/{tools,toolView,useTool,skins,skinsView}.ts", "src/farm/{ToolPanel,ToolStands,SkinShop}.{tsx,css}", "src/farm/tool/**"]
     },
-    { "name": "the farm shop and the ladders", "specs": ["38-animal-tools", "36-unlocks", "25-button"], "paths": ["src/farm/shop/**", "src/farm/Ladder.tsx"] },
+    { "name": "the farm shop and the ladders", "specs": ["38-animal-tools", "36-unlocks", "25-button"], "paths": ["src/farm/shop/**", "src/farm/Ladder.tsx", "src/farm/ladderWhy.ts"] },
     {
       "name": "treasure chests",
       "specs": ["49-chests", "25-button", "05-budget-and-fallback", "16-view"],

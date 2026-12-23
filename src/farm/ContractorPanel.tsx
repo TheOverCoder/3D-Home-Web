@@ -2,17 +2,20 @@ import { playGesture } from '../lib/gestures'
 import { walkTo } from '../lib/route/walking'
 import { useHome } from '../store'
 import { ItemPic } from '../ui/ItemPic'
-import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
+import { PriceButton } from '../ui/PriceButton'
+import { Purse, Shell, useArmed } from '../ui/Sheet'
 import { art } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { Check, NavigationArrow } from '../ui/glyphs'
-import { CONTRACTOR, HOURS, ITEMS, STORES, STORE_IDS, count, produceById, type ItemId } from './data'
-import { piecePrice } from './contractor'
+import { CONTRACTOR, ITEMS, STORES, STORE_IDS, count, produceById, type ItemId, type ProduceId, type StoreId } from './data'
+import { hasToday, hasTodayWords, piecePrice } from './contractor'
 import { iconUrl } from './icons'
 import { LadderRow } from './Ladder'
+import { BACK_WORDS } from './ladderWhy'
 import { buyFromContractor, contractorHere, farm, nextStoreLevel, sellToContractor, useFarm } from './state'
 
-// The contractor's panel (his window behind the market): today's pieces, each with its price (a sold one greyed out);
+// The contractor's panel (his window behind the market): today's pieces, each with its price (a sold one greyed out; one the
+// silo's or the barn's next level lacks marked with how many of how many it has);
 // what he pays for the building materials you have, each with what the silo's or the barn's next level takes of it;
 // his two ladders. And ContractorLink, a way to walk to him from where materials matter.
 
@@ -23,7 +26,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 export function KeepTag({ pic, have, need, title }: { pic: string; have: number; need: number; title: string }) {
   const ok = have >= need
   return (
-    <span className={`tag keep ${ok ? 'ok' : 'short'}`} title={title}>
+    <span className={`tag keep ${ok ? 'ok' : 'short'}`} title={title} aria-label={`${title}: ${coinSum(have)} of ${coinSum(need)}`}>
       <img src={pic} alt="" />
       {ok && <Check weight="bold" />}
       {coinSum(Math.min(have, need))}/{coinSum(need)}
@@ -35,16 +38,27 @@ export function KeepTag({ pic, have, need, title }: { pic: string; have: number;
 const AwayTag = () => (
   <span className="tag short">
     <img src={art('sunrise')} alt="" />
-    Back in the {HOURS.contractor[0]}
+    {BACK_WORDS}
   </span>
+)
+
+/** The building a material is for (the silo or the barn), and how many of it that building's next level takes. */
+function nextNeed(id: ItemId): { store: StoreId; need: number } | null {
+  const store = STORE_IDS.find((s) => STORES[s].materials.includes(id))
+  const need = store ? (nextStoreLevel(store).needs.find((n) => n.item === id)?.count ?? 0) : 0
+  return store && need > 0 ? { store, need } : null
+}
+
+/** A material kept for its building's next level, as its picture and how many of how many. */
+const NextTag = ({ id, store, need }: { id: ItemId; store: StoreId; need: number }) => (
+  <KeepTag pic={iconUrl(store)} have={farm.inv[id]} need={need} title={`The ${STORES[store].name.toLowerCase()}'s next level takes ${count(id, need)}`} />
 )
 
 /** One building material you have: how many, what he pays each, what the next level of its building takes, and Sell
  *  (the whole stack). */
 function MaterialRow({ id, here }: { id: ItemId; here: boolean }) {
   const have = farm.inv[id]
-  const store = STORE_IDS.find((s) => STORES[s].materials.includes(id))
-  const need = store ? (nextStoreLevel(store).needs.find((n) => n.item === id)?.count ?? 0) : 0
+  const next = nextNeed(id)
   const pay = have * CONTRACTOR.buys
   return (
     <div className="farm-buyer">
@@ -56,20 +70,20 @@ function MaterialRow({ id, here }: { id: ItemId; here: boolean }) {
             <img src={art('coin')} alt="" />
             {coinSum(CONTRACTOR.buys)} each
           </span>
-          {store && need > 0 && <KeepTag pic={iconUrl(store)} have={have} need={need} title={`The ${STORES[store].name.toLowerCase()}'s next level takes ${count(id, need)}`} />}
+          {next && <NextTag id={id} {...next} />}
         </span>
       </div>
       <div className="farm-buyer-actions">
-        <button
+        <PriceButton
           className="btn leaf small"
-          disabled={!here || pay <= 0}
-          onClick={() => {
+          words="Sell "
+          price={pay}
+          why={here ? null : BACK_WORDS}
+          name={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
+          onPress={() => {
             if (sellToContractor(id)) playGesture('interact')
           }}
-          aria-label={`Sell ${count(id, have)} for ${coinSum(pay)} coins`}
-        >
-          Sell <Coins n={pay} />
-        </button>
+        />
       </div>
     </div>
   )
@@ -100,31 +114,43 @@ export function ContractorPanel() {
     >
       <h3 className="market-head">Today</h3>
       <div className="contractor-today">
-        {offers.map((o, k) => (
-          <button
-            key={k}
-            className={`contractor-piece${o.sold ? ' sold' : ''}${armed ? '' : ' arming'}`}
-            disabled={o.sold || !here || farm.coins < price}
-            aria-disabled={!armed}
-            onClick={() => {
-              if (armed && buyFromContractor(k)) playGesture('interact')
-            }}
-            aria-label={o.sold ? `${cap(produceById(o.item).name)}: sold` : `Buy ${count(o.item, 1)} for ${coinSum(price)} coins`}
-          >
-            <ItemPic id={o.item} count={1} />
-            {o.sold ? (
-              <span className="tag ok">
-                <Check weight="bold" />
-                Sold
-              </span>
-            ) : (
-              <span className="tag">
-                <img src={art('coin')} alt="" />
-                {coinSum(price)}
-              </span>
-            )}
-          </button>
-        ))}
+        {offers.map((o, k) => {
+          if (o.sold)
+            return (
+              <button key={k} className="contractor-piece sold" disabled aria-label={`${cap(produceById(o.item).name)}: sold`}>
+                <ItemPic id={o.item} count={1} />
+                <span className="tag ok">
+                  <Check weight="bold" />
+                  Sold
+                </span>
+              </button>
+            )
+          // a piece the silo's or the barn's next level still lacks says so, as the goods you should keep do
+          const next = nextNeed(o.item)
+          const lacks = next !== null && farm.inv[o.item] < next.need
+          return (
+            <PriceButton
+              key={k}
+              className="contractor-piece"
+              price={price}
+              coins={farm.coins}
+              why={here ? null : BACK_WORDS}
+              armed={armed}
+              name={`Buy ${count(o.item, 1)} for ${coinSum(price)} coins${lacks ? ` (the ${STORES[next.store].name.toLowerCase()} needs it)` : ''}`}
+              onPress={() => {
+                if (buyFromContractor(k)) playGesture('interact')
+              }}
+            >
+              {(face) => (
+                <>
+                  <ItemPic id={o.item} count={1} />
+                  <span className={`tag${farm.coins < price ? ' short' : ''}`}>{face}</span>
+                  {lacks && <NextTag id={o.item} {...next} />}
+                </>
+              )}
+            </PriceButton>
+          )
+        })}
         {!offers.length && <p className="farm-empty">Nothing yet today.</p>}
       </div>
       <h3 className="market-head">He buys</h3>
@@ -143,25 +169,44 @@ export function ContractorPanel() {
 }
 
 /** A row that walks you to the contractor (the manager's panel, the silo's and the barn's needs): his picture, and Go
- *  there, which closes the panel and walks you to his window, as tapping his mark on the compass does. */
-export function ContractorLink() {
+ *  there, which closes the panel and walks you to his window, as tapping his mark on the compass does — while he is
+ *  there; away, only when he is back. `lacks`: the materials the panel is short of: whether he has any of them today,
+ *  so nobody walks there to find out. */
+export function ContractorLink({ lacks }: { lacks?: readonly ProduceId[] }) {
   useFarm((s) => s.rev)
   const close = useHome((s) => s.closePanel)
   const go = () => {
     close()
     walkTo('farm-contractor')
   }
+  const here = contractorHere()
+  const has = lacks ? hasToday(farm.contractor.offers, lacks) : []
   return (
     <div className="farm-shop-item contractor-link">
       <img className="art" src={art('construction-worker')} alt="" />
       <div className="farm-shop-text">
         <strong>The contractor</strong>
-        <div className="farm-shop-tags">{contractorHere() ? <span className="tag">Building materials</span> : <AwayTag />}</div>
+        <div className="farm-shop-tags">
+          {!here ? (
+            <AwayTag />
+          ) : lacks ? (
+            <span className={`tag${has.length ? ' ok' : ''}`}>
+              {has.map((id) => (
+                <img key={id} src={iconUrl(id)} alt="" />
+              ))}
+              {hasTodayWords(has)}
+            </span>
+          ) : (
+            <span className="tag">Building materials</span>
+          )}
+        </div>
       </div>
-      <button className="btn small" onClick={go}>
-        <NavigationArrow weight="fill" />
-        Go there
-      </button>
+      {here && (
+        <button className="btn small" onClick={go}>
+          <NavigationArrow weight="fill" />
+          Go there
+        </button>
+      )}
     </div>
   )
 }

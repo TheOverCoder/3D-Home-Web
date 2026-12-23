@@ -271,7 +271,7 @@ function BuyPlace({
         <Popover.Trigger asChild>
           <m.button ref={scope} className={`mp-place-btn${short ? ' short' : ''}`} aria-label={`One more place (${upgrade.capacity} of 12) for ${coinSum(upgrade.price)} coins`} {...PRESS}>
             <LockSimple weight="fill" />
-            <Coins n={upgrade.price} />
+            <Coins n={upgrade.price} short={short} />
           </m.button>
         </Popover.Trigger>
         <Popover.Portal>

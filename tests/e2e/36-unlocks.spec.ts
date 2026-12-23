@@ -11,8 +11,8 @@ import { expect, test } from './helpers'
 // shows the rest locked with the level it opens at — the berry ribbon where the price was (src/ui/LockTag.tsx) — and
 // buys none of it; a level reached plays its show, then "Unlocked!" (src/farm/Unlocked.tsx): a card for each thing it
 // opened, which a tap takes away; and what it opened is then bought, planted and put into its machine. A machine is
-// bought in the edit mode shop's Machines tab (src/farm/DecorShop.tsx) once its level opens it, and until then is not on
-// the farm. Levels 5 and 8 deal seven cards, the race's and special orders' among them (src/farm/special.ts): they
+// bought in the farm shop or on the edit mode shop's Machines tab (src/farm/shop/MachineCard.tsx) once its level opens
+// it, and until then is not on the farm. Levels 5 and 8 deal seven cards, the race's and special orders' among them (src/farm/special.ts): they
 // stand whole on a phone, upright and sideways.
 
 /** A new farm at level 1 with its locks on, and coins for anything; once the interface has seen it at level 1 (the
@@ -111,6 +111,10 @@ test.describe('what each level opens', () => {
     await expect(cows.locator('.shop-tool.locked')).toContainText('1/3 cows')
     // a field of the farm's own rows: locked, its level across its corner where the price was
     await expect(page.locator('.farm-shop-item.locked', { hasText: 'East beds' }).locator('.lock-tag')).toHaveText('Level 5')
+    // its machines: only the next one a level opens, with that level
+    const nextUp = [...SOLD].sort((a, b) => machineOpensAt(a) - machineOpensAt(b))[0]
+    await expect(page.locator('.shop-machines .machine-card .farm-card-name')).toHaveText([MACHINES[nextUp].name])
+    await expect(page.locator('.shop-machines .machine-card .lock-tag')).toHaveText(`Level ${machineOpensAt(nextUp)}`)
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
 
     // the machines: the loom, a new farm's, stands on it; every machine with a price (the mill, the oven, the dairy, the
@@ -261,6 +265,52 @@ test.describe('what each level opens', () => {
     await expect.poll(() => page.evaluate(() => (window as any).__home.useHome.getState().nearby?.id ?? null), { timeout: 60_000 }).toBe('farm-oven')
     await page.keyboard.press('KeyE')
     await expect.poll(() => page.evaluate(() => (window as any).__home.useHome.getState().panel), { timeout: 30_000 }).toEqual({ kind: 'machine', id: 'oven' })
+    await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
+  test('the mill, bought from the shop in the shed: its card comes back there; short of coins it says how many more; bought, it stands on the farm, not picked, marked with the arrow and nobody walking', async ({
+    game,
+  }) => {
+    const { page } = game
+    await game.ready('farm')
+    await newFarm(page)
+    const price = MACHINES.mill.price!
+    const coins = (n: number) =>
+      page.evaluate((n) => {
+        const f = (window as any).__home.farm
+        f.state.coins = n
+        f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      }, n)
+    await page.evaluate((points) => ((window as any).__home.farm.state.xp = { points, paid: 2 }), xpAt(2))
+    await coins(1)
+    await openPanel(page, { kind: 'shop' })
+    // the cross on its coin; a row the coins do not reach says how many more it takes, and takes nothing
+    const mill = page.locator('.shop-machines .machine-card', { hasText: /^Mill/ })
+    await expect(mill.locator('.tag.short .coin-short')).toHaveCount(1)
+    const row = page.locator('.shop .btn.refuses').first()
+    await row.click({ force: true })
+    await expect(row.locator('.price-says')).toHaveText(/^[\d,]+ more$/)
+    expect(await page.evaluate(() => (window as any).__home.farm.state.coins)).toBe(1)
+    // its card, and Cancel: back in the shed's shop
+    await coins(price + 100)
+    await mill.click()
+    const card = page.locator('.farm-panel[aria-label="Mill"]')
+    await card.getByRole('button', { name: 'Cancel' }).click()
+    await expect.poll(() => panelKind(page), { timeout: 30_000 }).toBe('shop')
+    await mill.click()
+    await card.locator('.farm-buy:not(.arming)').click()
+    await expect.poll(() => page.evaluate(() => (window as any).__home.useHome.getState().guide?.id ?? null), { timeout: 30_000 }).toBe('farm-mill')
+    expect(
+      await page.evaluate(() => {
+        const h = (window as any).__home
+        return { coins: h.farm.state.coins, owned: h.farm.state.machines.mill.owned, panel: h.useHome.getState().panel, editing: h.useHome.getState().editing, walking: h.walk.state().id }
+      }),
+    ).toEqual({ coins: 100, owned: true, panel: null, editing: false, walking: null })
+    expect(await onFarm(page)).toMatchObject({ mill: true })
+    // in the shed's shop it is on the farm now, after the next one to come
+    await openPanel(page, { kind: 'shop' })
+    await expect(page.locator('.shop-machines .machine-card').last()).toContainText('On the farm')
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })

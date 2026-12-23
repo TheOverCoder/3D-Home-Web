@@ -11,7 +11,7 @@ import { PanelSheet } from './PanelSheet'
  * bottom on the right sideways, as tall as what it holds; swiped from its head, it goes out the way it came on ✕, the
  * shade or Esc, then `onClose`. Being a card it is over any sheet under it (Esc goes to it first). What it holds keeps
  * its own flow (its margins), and its first button takes the keyboard's focus, as a panel's always has (Enter presses
- * it). `foot`: its buttons, Cancel first and the action last with its price (./Foot.tsx), at the end of what it
+ * it; never on one that would only refuse). `foot`: its buttons, Cancel first and the action last with its price (./Foot.tsx), at the end of what it
  * holds.
  */
 export function Shell({
@@ -33,7 +33,7 @@ export function Shell({
 }) {
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    body.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+    body.current?.querySelector<HTMLButtonElement>('button:not(:disabled):not(.refuses)')?.focus({ preventScroll: true })
   }, [])
   return (
     <PanelSheet label={title} title={title} pic={pic} sub={sub} size="card" className={`shell${className ? ` ${className}` : ''}`} onClose={onClose}>

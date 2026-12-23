@@ -5,9 +5,11 @@ import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
 import { ArrowRight, Check, Clock, Crown, LockSimple, Users } from '../../ui/glyphs'
 import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
-import { DEAL, FLIP, SHIMMER, SINK, did, nope as shake } from '../../ui/motion'
+import { DEAL, FLIP, SHIMMER, SINK, did } from '../../ui/motion'
+import { PriceButton } from '../../ui/PriceButton'
 import { Coins, Shell } from '../../ui/Shell'
-import type { LadderId, ToolKind, UpgradeId } from '../data'
+import type { LadderId, MachineId, ToolKind, UpgradeId } from '../data'
+import { MachineCard } from './MachineCard'
 import type { AnimalCard, FarmRow, RemoteTile, UpgradesView } from './view'
 import './Shop.css'
 
@@ -18,15 +20,18 @@ import './Shop.css'
 // which, and the shelf opens on a tool for sale), each the whole story of a kind: the animal and her herd as dots with
 // "+1" and its price (or the level it opens at, on the berry ribbon), then her tool, big — locked, a bar of how full
 // the herd is ("4/6 hens"); for sale, one sun button with its price, the card glowing; yours, a button that opens its
-// panel. Then the farm's own upgrades, as rows (as the shop always had them), and the two premium remotes as two
-// tiles of night velvet. A tool and a remote are bought through their card (it asks first); an animal or a farm
-// upgrade at once, as before.
+// panel. Then the machines, a shelf of the edit mode shop's own tiles (./MachineCard.tsx): what can be bought now, the
+// next one a level opens, then what stands on the farm. Then the farm's own upgrades, as rows (as the shop always had
+// them), and the two premium remotes as two tiles of night velvet. A tool, a machine and a remote are bought through
+// their card (it asks first); an animal or a farm upgrade at once, as before.
 
 export interface ShopActions {
   /** one of the farm's upgrades, or another animal, bought at once (as ever): whether it was */
   buy: (id: UpgradeId) => boolean
   /** a tool's or a remote's card, which asks before it buys */
   ask: (id: LadderId) => void
+  /** a machine's card, which asks before it is bought */
+  machine: (id: MachineId) => void
   /** an owned tool's panel */
   open: (kind: ToolKind) => void
 }
@@ -72,6 +77,12 @@ export function ShopCard({ v, act, onClose }: { v: UpgradesView; act: ShopAction
             </button>
           ))}
         </div>
+        <h3 className="sheet-heading">Machines</h3>
+        <div className="shop-machines">
+          {v.machines.map((item) => (
+            <MachineCard key={item.id} item={item} onOpen={act.machine} />
+          ))}
+        </div>
         <h3 className="sheet-heading">Farm</h3>
         <div className="farm-shop">{v.farm.map((r) => (r.lock !== null ? <LockedRow key={r.id} r={r} lock={r.lock} /> : <Row key={r.id} r={r} coins={v.coins} act={act} />))}</div>
         <h3 className="sheet-heading">
@@ -109,10 +120,6 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
     if (was.current !== tool.state && toolEl.current) void flip(toolEl.current, FLIP.keyframes, FLIP.options)
     was.current = tool.state
   }, [tool.state, flip, toolEl])
-  const more = (el: HTMLElement) => {
-    if (coins < herd.price || !act.buy(herd.upgrade)) return void shake(el)
-    void did(el)
-  }
   return (
     <m.article ref={scope} className={`shop-animal${tool.state === 'sale' ? ' ready' : ''}`} data-kind={a.kind} aria-label={a.title} variants={DEAL} custom={i} initial="hidden" animate="show">
       <header className="shop-animal-head">
@@ -135,9 +142,14 @@ function Animal({ a, i, coins, act }: { a: AnimalCard; i: number; coins: number;
             <LockTag level={herd.lock} />
           </button>
         ) : (
-          <button className="btn small shop-more" disabled={coins < herd.price} onClick={(e) => more(e.currentTarget)} aria-label={`Buy ${herd.name}, for ${coinSum(herd.price)} coins`}>
-            +1 · <Coins n={herd.price} />
-          </button>
+          <PriceButton
+            className="btn small shop-more"
+            words="+1 · "
+            price={herd.price}
+            coins={coins}
+            name={`Buy ${herd.name}, for ${coinSum(herd.price)} coins`}
+            onPress={(el) => void (act.buy(herd.upgrade) && did(el))}
+          />
         )}
       </header>
       <div ref={toolEl} className={`shop-tool ${tool.state}`}>
@@ -207,14 +219,18 @@ function Row({ r, coins, act }: { r: FarmRow; coins: number; act: ShopActions })
         </div>
         <small className="farm-shop-blurb">{r.blurb}</small>
       </div>
-      <button
-        className={`btn small${r.owned ? ' soft' : ''}`}
-        disabled={r.owned || coins < r.price}
-        onClick={() => act.buy(r.id) && void did(row.current)}
-        aria-label={r.owned ? `${r.name}: done` : `Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${coinSum(r.price)} coins`}
-      >
-        {r.owned ? <Check weight="bold" /> : <Coins n={r.price} />}
-      </button>
+      {r.owned ? (
+        <button className="btn small soft" disabled aria-label={`${r.name}: done`}>
+          <Check weight="bold" />
+        </button>
+      ) : (
+        <PriceButton
+          price={r.price}
+          coins={coins}
+          name={`Buy ${r.name}${repeat ? `, level ${r.level + 1}` : ''}, for ${coinSum(r.price)} coins`}
+          onPress={() => void (act.buy(r.id) && did(row.current))}
+        />
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { returnWorth } from './economy'
 import { iconUrl } from './icons'
 import { pickNext, type NextItem } from './nextUp'
 import { awaySummary, clearAwaySummary, farm, lettersWaiting, makeRoom, makeRoomPreview, room, specialNow, stepNow, useFarm, waitingFor, type AwayReport } from './state'
+import { CLEARS_WORDS, makeRoomWords } from './storage'
 import { walkTarget } from './walkTargets'
 
 // Welcome back: after a time away (the page closed, or hidden while you were in another app or the phone was locked),
@@ -122,14 +123,14 @@ function Row({ row, r }: { row: AwayRow; r: AwayReport }): ReactNode {
         <span>{made ? 'Room made' : `${STORES[store].name} full`}</span>
         {!made && sell.goods.length > 0 && (
           <>
-            <span title={`${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}>
-              Pays <Coins n={sell.coins} />
-            </span>
-            <button
-              className="btn small leaf make-room"
-              onClick={() => makeRoom(store)}
-              aria-label={`Make room in the ${STORES[store].name.toLowerCase()}: sell what nobody wants for ${coinSum(sell.coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}
-            >
+            {sell.coins > 0 ? (
+              <span title={`${MAKE_ROOM.pct}% of the ${coinSum(sell.worth)} it is worth`}>
+                Pays <Coins n={sell.coins} />
+              </span>
+            ) : (
+              <span>{CLEARS_WORDS}</span>
+            )}
+            <button className="btn small leaf make-room" onClick={() => makeRoom(store)} aria-label={`Make room in the ${STORES[store].name.toLowerCase()}: ${makeRoomWords(sell)}`}>
               Make room
             </button>
           </>

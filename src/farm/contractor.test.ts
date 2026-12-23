@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { CONTRACTOR, ITEMS, LADDERS, PRODUCE, STORES, isItem, type ItemId, type ProduceId, type StoreId } from './data'
-import { dailyOffers, offersPerDay, piecePrice, sanitizeContractor, shortMaterials, type Contractor } from './contractor'
+import { dailyOffers, offersPerDay, piecePrice, sanitizeContractor, shortMaterials, type Contractor, hasToday, hasTodayWords } from './contractor'
 import { GOALS, goalReward } from './goals'
 import type { FarmData } from './state'
 
@@ -153,5 +153,28 @@ describe('his saved day read back', () => {
       fc.property(raw, perDay, (r, n) => valid(sanitizeContractor(r, n), Number.isFinite(n) ? n : n > 0 ? Infinity : 0)),
       { numRuns: RUNS },
     )
+  })
+})
+
+describe('what he has today of what you lack', () => {
+  const offers = [
+    { item: 'nail', sold: false },
+    { item: 'bolt', sold: true },
+    { item: 'nail', sold: false },
+    { item: 'plank', sold: false },
+  ] as const
+
+  it('each material once, none that is sold, none you do not lack', () => {
+    expect(hasToday([...offers], ['nail', 'bolt', 'iron'])).toEqual(['nail'])
+    expect(new Set(hasToday([...offers], ['plank', 'nail']))).toEqual(new Set(['nail', 'plank']))
+    expect(hasToday([...offers], ['iron'])).toEqual([])
+    expect(hasToday([], ['nail'])).toEqual([])
+  })
+
+  it('in words', () => {
+    expect(hasTodayWords(['nail'])).toBe('Has nails today')
+    expect(hasTodayWords(['nail', 'iron'])).toBe('Has nails and iron bars today')
+    expect(hasTodayWords(['brick', 'plank', 'nail'])).toBe('Has all you need today')
+    expect(hasTodayWords([])).toBe('Not today')
   })
 })

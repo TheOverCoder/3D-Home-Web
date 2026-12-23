@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CROPS, ITEMS, ITEM_ODDS, PRODUCE, STORES, STORE_COINS, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ProduceId } from './data'
-import { STORE_GOODS, bringsSurprise, canUpgrade, hasMaterials, nextLevel, randomItem, rollItems, roomIn, usedIn } from './storage'
+import { CROPS, ITEMS, ITEM_ODDS, MAKE_ROOM, PRODUCE, STORES, STORE_COINS, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ProduceId } from './data'
+import { CLEARS_WORDS, STORE_GOODS, bringsSurprise, canUpgrade, hasMaterials, makeRoomWords, nextLevel, randomItem, rollItems, roomIn, usedIn } from './storage'
 
 /** Math.random from a seed (mulberry32), as src/farm/testSaves.ts has it (this file needs no farm). */
 function seeded(seed: number) {
@@ -165,5 +165,13 @@ describe('surprises (a seeded dice)', () => {
     ).toEqual(['iron'])
     expect(rollItems(1, 0.05, () => 0.05)).toEqual([])
     expect(rollItems(0, 0.05, () => 0)).toEqual([])
+  })
+})
+
+describe('Make room in words', () => {
+  it('says what it pays and what that is worth; a few cheap goods that come to nothing only clear space, never a zero', () => {
+    expect(makeRoomWords({ coins: 1200, worth: 12_000 })).toBe(`sell what nobody wants for 1,200 coins, ${MAKE_ROOM.pct}% of the 12,000 it is worth`)
+    expect(makeRoomWords({ coins: 0, worth: 6 })).not.toMatch(/\d/)
+    expect(CLEARS_WORDS).not.toMatch(/\d/)
   })
 })

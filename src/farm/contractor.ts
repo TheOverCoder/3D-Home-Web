@@ -3,7 +3,7 @@
 // of the silo or the barn is shortest of, so what he has is what you need. Pure.
 
 import { isObject, num } from '../lib/saved'
-import { CONTRACTOR, ITEMS, LADDERS, STORE_IDS, type ItemId, type ProduceId, type StoreId } from './data'
+import { CONTRACTOR, ITEMS, LADDERS, STORE_IDS, produceById, type ItemId, type ProduceId, type StoreId } from './data'
 import { nextLevel, randomItem } from './storage'
 
 /** The contractor in the save: the day his offers are for, and each offer (a material, and whether you bought it). */
@@ -26,6 +26,15 @@ export function shortMaterials(f: { inv: Record<ProduceId, number>; storage: Rec
       if (s > 0) short.set(need.item as ItemId, Math.max(short.get(need.item as ItemId) ?? 0, s))
     }
   return [...short.entries()].sort((a, b) => b[1] - a[1]).map(([item]) => item)
+}
+
+/** Which of the materials `lacks` he still has among today's pieces, in their order. */
+export const hasToday = (offers: Contractor['offers'], lacks: readonly ProduceId[]): ItemId[] => ITEMS.filter((id) => lacks.includes(id) && offers.some((o) => o.item === id && !o.sold))
+
+/** That in words: "Has nails today", "Has nails and bolts today", "Has all you need today"; none, "Not today". */
+export function hasTodayWords(has: readonly ItemId[]): string {
+  if (!has.length) return 'Not today'
+  return has.length > 2 ? 'Has all you need today' : `Has ${has.map((id) => produceById(id).plural).join(' and ')} today`
 }
 
 /** A count read back: a whole number, at least 0 (not a number: 0). */

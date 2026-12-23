@@ -11,10 +11,10 @@ import { AGENT, talk } from '../talk/speech'
 import { KeepTag } from './ContractorPanel'
 import { ESTATE, LADDERS } from './data'
 import { CAR_ID } from './goals'
-import { clockOf, hoursText, opensAt } from './day'
-import { Say } from './Ladder'
-import { ladderPrice } from './market'
-import { agentHere, buyApartment, chestHint, chestStepLock, estateOpen, farm, ladderLevel, ladderMaxed, ladderOpen, useFarm } from './state'
+import { hoursText } from './day'
+import { LadderPrice, Say } from './Ladder'
+import { agentWords } from './ladderWhy'
+import { agentHere, buyApartment, chestHint, chestStepLock, farm, ladderLevel, ladderMaxed, useFarm } from './state'
 
 // The estate office's panels (src/farm/Estate.tsx opens them): the agent's — the house for sale, its picture and its
 // price, whose price opens the card; once it is yours, that it is, and the way to the car — and the card that asks
@@ -34,12 +34,10 @@ const HoursTag = () => (
  *  farm's level yet wears the level it opens at where its price would be, its picture faded. Under it the agent's
  *  hint: where a chest hides now, or about when the next one comes. */
 function TreasureMap() {
-  const openPanel = useHome((s) => s.openPanel)
   const from = useHome((s) => s.panel) ?? undefined
   const def = LADDERS.chests
   const k = ladderLevel('chests')
   const max = ladderMaxed('chests')
-  const price = ladderPrice('chests', k)
   const lock = chestStepLock()
   return (
     <>
@@ -57,14 +55,7 @@ function TreasureMap() {
             <LockTag level={lock} />
           </span>
         ) : (
-          <button
-            className={`btn small${max ? ' soft' : ''}`}
-            disabled={max || !ladderOpen('chests') || farm.coins < price}
-            onClick={() => openPanel({ kind: 'ladder', id: 'chests', from })}
-            aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${coinSum(price)} coins`}
-          >
-            {max ? <Check weight="bold" /> : <Coins n={price} />}
-          </button>
+          <LadderPrice id="chests" from={from} />
         )}
       </div>
       <p className="farm-line treasure-hint">{chestHint()}</p>
@@ -164,13 +155,7 @@ export function HouseBuyPanel() {
       foot={{
         cancel: { label: 'Cancel', onPress: close },
         action: {
-          ...(owned
-            ? { label: 'Yours' }
-            : !here
-              ? { label: estateOpen() ? 'On his way in' : `Opens at ${clockOf(opensAt('estate'))}` }
-              : afford
-                ? { label: 'Buy', price }
-                : { label: `Needs ${coinSum(price - farm.coins)} more` }),
+          ...(owned ? { label: 'Yours' } : !here ? { label: agentWords() } : afford ? { label: 'Buy', price } : { label: `Needs ${coinSum(price - farm.coins)} more` }),
           disabled: owned || !here || !afford,
           armed,
           onPress: confirm,

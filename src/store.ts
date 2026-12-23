@@ -78,7 +78,7 @@ export type Panel =
   | { kind: 'computer'; piece: string; buy?: true } // the house's computer: its desktop and apps (src/farm/computer; buy: the card that asks before one is bought, from the desk's price tag)
   | { kind: 'letter'; id?: string; again?: boolean } // a neighbour's letter: the oldest waiting in the mailbox, or one read again (src/farm/people)
   | { kind: 'neighbours' } // the neighbours: everyone met, the story's road, the letters to read again (src/farm/people)
-  | { kind: 'machine-buy'; id: MachineId } // buying a machine for the farm (the edit mode's shop, its Machines tab): what it is and its price, Cancel or Buy
+  | { kind: 'machine-buy'; id: MachineId; from?: Panel } // buying a machine for the farm: what it is and its price, Cancel or Buy (from: the farm shop it was opened from; else the edit mode shop's Machines tab)
   | { kind: 'garage' } // the garage at the tractor's yard: the tractor you drive, made faster and stronger (src/farm/drive/GaragePanel.tsx)
   | { kind: 'drive'; what: 'race' | 'delivery' } // the card before a drive on the track: the race's medals, or the special order aboard; Leave or Start (src/farm/drive)
   | { kind: 'sketch' } // the desert's old map, a cross on it (src/wilds/Sketch.tsx)

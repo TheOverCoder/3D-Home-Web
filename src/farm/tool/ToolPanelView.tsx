@@ -410,7 +410,7 @@ function Upgrade({ l, coins, onOpen }: { l: ToolView['ladders'][number]; coins: 
         </span>
       ) : (
         <span className="tp-up-price">
-          <Coins n={l.price} />
+          <Coins n={l.price} short={coins < l.price} />
         </span>
       )}
       <span className="tp-up-steps" aria-hidden="true">

@@ -1,6 +1,8 @@
 // Interface glyphs: Phosphor Icons (MIT — see CREDITS), one module per icon so only these are bundled. Bold or
 // fill weights only (a duotone's second tone washes out on a coloured button).
 export { X } from '@phosphor-icons/react/dist/csr/X'
+// a price the coins do not reach (src/ui/Coins.tsx): a cross on its coin
+export { XCircle } from '@phosphor-icons/react/dist/csr/XCircle'
 export { Check } from '@phosphor-icons/react/dist/csr/Check'
 export { Clock } from '@phosphor-icons/react/dist/csr/Clock'
 export { ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'

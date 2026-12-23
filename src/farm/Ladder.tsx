@@ -1,12 +1,14 @@
 import { farmSound } from '../audio/sound'
 import { playGesture } from '../lib/gestures'
-import { useHome } from '../store'
-import { Coins, Purse, Shell, useArmed } from '../ui/Sheet'
+import { useHome, type Panel } from '../store'
+import { PriceButton } from '../ui/PriceButton'
+import { Purse, Shell, useArmed } from '../ui/Sheet'
 import { art, type ArtId } from '../ui/art'
 import { coinSum } from '../ui/coinSum'
 import { ArrowRight, Check, Crown } from '../ui/glyphs'
 import { LADDERS, TOOLS, type LadderId } from './data'
 import { ladderPrice } from './market'
+import { ladderWhy } from './ladderWhy'
 import { buyWithFilm } from '../film/films'
 import { LockTag, opensWords } from '../ui/LockTag'
 import { farm, ladderLevel, ladderMaxed, ladderOpen, levelOpen, useFarm } from './state'
@@ -60,16 +62,30 @@ export function Say({ id }: { id: LadderId }) {
   )
 }
 
+/** A ladder's price on its row's button, which opens the card that asks (at its top, a tick). Short of coins, or shut
+ *  for a reason of its own (the contractor away: ./ladderWhy.ts), a tap says so on the button. */
+export function LadderPrice({ id, from }: { id: LadderId; from?: Panel }) {
+  const openPanel = useHome((s) => s.openPanel)
+  const def = LADDERS[id]
+  const k = ladderLevel(id)
+  if (ladderMaxed(id))
+    return (
+      <button className="btn small soft" disabled aria-label={`${def.name}: done`}>
+        <Check weight="bold" />
+      </button>
+    )
+  const price = ladderPrice(id, k)
+  return <PriceButton price={price} coins={farm.coins} why={ladderWhy(id)} name={`${def.name}, level ${k + 1}, for ${coinSum(price)} coins`} onPress={() => openPanel({ kind: 'ladder', id, from })} />
+}
+
 /** A ladder as a row: its picture, name, level, now → next, and its price on the button (which opens its card). */
 export function LadderRow({ id }: { id: LadderId }) {
   useFarm((s) => s.rev)
-  const openPanel = useHome((s) => s.openPanel)
   // the panel this row is on (the manager's, the computer, the contractor's), for its card to go back to
   const from = useHome((s) => s.panel) ?? undefined
   const def = LADDERS[id]
   const k = ladderLevel(id)
   const max = ladderMaxed(id)
-  const price = ladderPrice(id, k)
   // one of the shop's late upgrades before its level: its row shows the level it opens at where its price would be
   const lock = def.level && !levelOpen(def.level) ? def.level : null
   if (lock !== null)
@@ -97,14 +113,7 @@ export function LadderRow({ id }: { id: LadderId }) {
           <Say id={id} />
         </div>
       </div>
-      <button
-        className={`btn small${max ? ' soft' : ''}`}
-        disabled={max || !ladderOpen(id) || farm.coins < price}
-        onClick={() => openPanel({ kind: 'ladder', id, from })}
-        aria-label={max ? `${def.name}: done` : `${def.name}, level ${k + 1}, for ${coinSum(price)} coins`}
-      >
-        {max ? <Check weight="bold" /> : <Coins n={price} />}
-      </button>
+      <LadderPrice id={id} from={from} />
     </div>
   )
 }

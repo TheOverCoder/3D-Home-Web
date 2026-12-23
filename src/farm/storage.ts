@@ -1,4 +1,5 @@
-import { ITEMS, ITEM_ODDS, PRODUCE, STORES, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ItemId, type ProduceId, type StoreId } from './data'
+import { coinSum } from '../ui/coinSum'
+import { ITEMS, ITEM_ODDS, MAKE_ROOM, PRODUCE, STORES, storeCapacity, storeOf, upgradeCoins, upgradeCost, type ItemId, type ProduceId, type StoreId } from './data'
 
 // The silo and the barn as numbers: what each holds, how much room is left, what its next level costs, and the
 // surprises (a building material) a harvest, an animal, a buyer or an order brings. Plain arithmetic on the farm's
@@ -44,3 +45,11 @@ export function rollItems(chances: number, odds: number, random: () => number): 
 
 /** Does a buyer (or an order) come with a surprise: one in two. */
 export const bringsSurprise = (random: () => number, odds: number = ITEM_ODDS.buyer) => random() < odds
+
+/** What *Make room* says where its price would be when what it clears comes to nothing (a few cheap goods at
+ *  MAKE_ROOM.pct): never a zero. */
+export const CLEARS_WORDS = 'Clears space'
+
+/** What *Make room* does, for a screen reader: what it sells for and what that is worth, or only that it clears. */
+export const makeRoomWords = ({ coins, worth }: { coins: number; worth: number }) =>
+  coins > 0 ? `sell what nobody wants for ${coinSum(coins)} coins, ${MAKE_ROOM.pct}% of the ${coinSum(worth)} it is worth` : 'clear what nobody wants, for no coins'

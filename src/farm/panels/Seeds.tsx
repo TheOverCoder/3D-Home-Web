@@ -4,6 +4,7 @@ import { playGesture } from '../../lib/gestures'
 import { playerState } from '../../lib/playerState'
 import { useHome } from '../../store'
 import { LockCorner, LockTag, opensWords, useNope } from '../../ui/LockTag'
+import { PriceButton } from '../../ui/PriceButton'
 import { Purse, Shell } from '../../ui/Sheet'
 import { art } from '../../ui/art'
 import { coinSum } from '../../ui/coinSum'
@@ -11,8 +12,9 @@ import { Clock } from '../../ui/glyphs'
 import { readyAt, span } from '../../lib/time'
 import { CROPS, type CropDef, type CropId } from '../data'
 import { iconUrl } from '../icons'
-import { bedSpot, bedsForSeeds, bedsNear, eventSpeed, farm, plantBeds, seasonPlaying, sownInSeason, useFarm, yieldNow } from '../state'
+import { bedSpot, bedsForSeeds, bedsNear, eventSpeed, farm, plantBeds, seasonPlaying, sownInSeason, useFarm, wanted, yieldNow } from '../state'
 import { SEASONS } from '../season'
+import { KeepTag } from '../ContractorPanel'
 import { openFirst } from '../unlockArt'
 import { cap, cropLock } from './crops'
 
@@ -40,11 +42,21 @@ export function packetTime(c: CropDef, now = Date.now()): { text: string; night:
 /** How readyAt (src/lib/time.ts) begins a time of tomorrow. */
 const TOMORROW = 'tomorrow '
 
-/** A seed packet: its picture, its name, how long it grows and what its seeds cost (a key on a computer) — or, not open
+/** The same in words, for a screen reader: "grows 45 s", "ready tomorrow 07:10". */
+function timeWords(c: CropDef) {
+  const when = packetTime(c)
+  return c.growSeconds >= LONG_CROP ? `ready ${when.night ? 'tomorrow ' : ''}${when.text}` : `grows ${when.text}`
+}
+
+/** A seed packet: its picture, its name, how long it grows and what its seeds cost (a key on a computer), and
+ *  how many of it the buyers and the orders want — or, not open
  *  yet at the farm's level, faded with the level it opens at across its corner (a tap shakes it). */
 function SeedCard({ c, k, perBed, onChoose }: { c: CropDef; k: number | null; perBed: boolean; onChoose: (crop: CropId) => void }) {
   const lock = cropLock(c)
   const playing = seasonPlaying()
+  const inSeason = playing !== null && sownInSeason(c.id)
+  const want = wanted(c.id)
+  const wantWords = `buyers and orders want ${want}`
   const [scope, nope] = useNope<HTMLButtonElement>()
   const stock = (
     <span className={`tag farm-stock${farm.inv[c.id] ? '' : ' none'}`} title={`${farm.inv[c.id]} in the silo`} aria-label={`${farm.inv[c.id]} in the silo`}>
@@ -74,26 +86,41 @@ function SeedCard({ c, k, perBed, onChoose }: { c: CropDef; k: number | null; pe
       </button>
     )
   return (
-    <button className="farm-card" disabled={farm.coins < c.seedCost} onClick={() => onChoose(c.id)}>
-      {k !== null && <kbd className="farm-key">{k}</kbd>}
-      {stock}
-      <img className="art" src={iconUrl(c.id)} alt="" />
-      <span className="farm-card-name">{cap(c.plural)}</span>
-      <span className="farm-card-tags">
-        {time}
-        <span className="tag">
-          <img src={art('coin')} alt="" />
-          {coinSum(c.seedCost)}
-          {perBed ? '/bed' : ''}
-        </span>
-        {playing !== null && sownInSeason(c.id) && (
-          // in its season (mission 10 c6): the season's picture and what a bed sown now gives, a quarter more
-          <span className="tag seed-in-season" title={`In season: ${yieldNow(c.id)} a bed`} aria-label={`In season: ${yieldNow(c.id)} a bed`}>
-            <img src={art(SEASONS[playing].pic)} alt="" />×{yieldNow(c.id)}
+    <PriceButton
+      className="farm-card"
+      price={c.seedCost}
+      coins={farm.coins}
+      unit={perBed ? '/bed' : undefined}
+      name={[
+        `${cap(c.plural)}, ${coinSum(c.seedCost)} coins${perBed ? ' a bed' : ''}`,
+        timeWords(c),
+        `${farm.inv[c.id]} in the silo`,
+        ...(want > 0 ? [wantWords] : []),
+        ...(inSeason ? [`in season: ${yieldNow(c.id)} a bed`] : []),
+      ].join(', ')}
+      onPress={() => onChoose(c.id)}
+    >
+      {(price) => (
+        <>
+          {k !== null && <kbd className="farm-key">{k}</kbd>}
+          {stock}
+          <img className="art" src={iconUrl(c.id)} alt="" />
+          <span className="farm-card-name">{cap(c.plural)}</span>
+          <span className="farm-card-tags">
+            {time}
+            <span className={`tag${farm.coins < c.seedCost ? ' short' : ''}`}>{price}</span>
+            {/* what the buyers in line and the open orders ask for: worth planting now */}
+            {want > 0 && <KeepTag pic={art('clipboard')} have={farm.inv[c.id]} need={want} title={wantWords} />}
+            {inSeason && (
+              // in its season (mission 10 c6): the season's picture and what a bed sown now gives, a quarter more
+              <span className="tag seed-in-season" title={`In season: ${yieldNow(c.id)} a bed`} aria-label={`In season: ${yieldNow(c.id)} a bed`}>
+                <img src={art(SEASONS[playing].pic)} alt="" />×{yieldNow(c.id)}
+              </span>
+            )}
           </span>
-        )}
-      </span>
-    </button>
+        </>
+      )}
+    </PriceButton>
   )
 }
 

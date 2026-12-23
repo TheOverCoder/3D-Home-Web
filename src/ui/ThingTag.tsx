@@ -9,6 +9,7 @@ import { tagOf } from '../lib/interaction'
 import { touchLayout } from '../lib/stick'
 import { busy, useHome } from '../store'
 import { art } from './art'
+import { XCircle } from './glyphs'
 import { LockTag, useNope } from './LockTag'
 import './ThingTag.css'
 
@@ -110,6 +111,7 @@ export function ThingTag() {
         title={coarsePointer ? undefined : `${live.label} (G)`}
       >
         <img src={art(price ? 'coin' : 'gear')} alt="" draggable={false} />
+        {short && <XCircle weight="fill" className="thing-short" />}
         {price && <b>{live.price}</b>}
         {!coarsePointer && <kbd>G</kbd>}
       </button>

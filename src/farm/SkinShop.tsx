@@ -67,7 +67,7 @@ function SkinButton({ v, s, onWear, onAsk }: { v: SkinsView; s: SkinCard; onWear
     )
   return (
     <m.button className={`btn small skin-act${s.can ? '' : ' short'}`} {...SINK} disabled={!v.has} onClick={() => onAsk(s.style)} aria-label={`${s.name}, for ${coinSum(s.price)} coins`}>
-      <Coins n={s.price} />
+      <Coins n={s.price} short={!s.can} />
     </m.button>
   )
 }
