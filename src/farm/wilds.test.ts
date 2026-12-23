@@ -9,6 +9,7 @@ import { seeded } from './testSaves'
 import { VILLAGERS } from './village'
 import { CAMELS, LANDMARKS, forageAt, gladeAt, type CellId } from '../wilds/places'
 import * as places from '../wilds/places'
+import { sightAt } from '../wilds/sights'
 import {
   DESERT_PIECES,
   LANDMARK_NAMES,
@@ -54,6 +55,7 @@ const farm = { level: 30, made: ['egg', 'flour', 'cloth'] as ProduceId[], decorO
 const cells = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${Math.floor(k / 21) - 10}`)
 const glades = cells.filter((c) => gladeAt(c))
 const forage = cells.filter((c) => forageAt(c))
+const sights = cells.filter((c) => sightAt(c))
 
 describe('the numbers', () => {
   it('the bag, the houses and the patience grow with their ladders, as the ladders say', () => {
@@ -241,6 +243,7 @@ describe('the save, made safe', () => {
     bag: { corn: 12, mushroom: 3 },
     spots: [{ at: glades[0], crop: 'melon', n: 3, t: 100 }],
     picked: [{ at: forage[0], left: 50 }],
+    taken: [{ at: sights[3], left: 70 }],
     houses: [{ ask: { lines: [{ good: 'egg', want: 2 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 60 }, ...Array.from({ length: 5 }, () => ({ ask: null, left: 0 }))],
     ties: [{ favours: 2, wishes: 0 }, ...freshWilds().ties.slice(1)],
     desert: { wait: 10, last: 'train', run: { kind: 'map', seed: 9, found: [0, 2], left: 0 } },
@@ -280,6 +283,15 @@ describe('the save, made safe', () => {
       none,
     ).picked
     expect(p).toEqual([{ at: forage[0], left: WILDS.regrow }])
+  })
+
+  it('the finds taken: of real sights, once each, no longer gone than they are, the newest kept; a farm from before them has none', () => {
+    const read = (taken: unknown) => sanitizeWilds({ ...good, taken }, none).taken
+    const all = sights.slice(0, WILDS.takenKept + 10).map((at) => ({ at, left: 100 }))
+    expect(read(all)).toEqual(all.slice(-WILDS.takenKept))
+    expect(read([{ at: sights[0], left: 9e9 }, { at: sights[0], left: 5 }, { at: sights[1], left: 0 }, { at: sights[2], left: 'x' }])).toEqual([{ at: sights[0], left: WILDS.refind }]) // prettier-ignore
+    expect(read([{ at: '9999999,0', left: 5 }, { at: '0.5,1', left: 5 }, { at: 3, left: 5 }, null, 'x'])).toEqual([]) // prettier-ignore
+    for (const raw of [undefined, null, 'x', { at: sights[0] }]) expect(read(raw)).toEqual([])
   })
 
   it('the world is asked once for each picked cell, however often a save is read (the list of farms reads each again as it is drawn)', () => {

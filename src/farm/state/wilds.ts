@@ -4,6 +4,7 @@ import { debugSet } from '../../lib/debug'
 import { onHere } from '../../lib/quiet'
 import { coinSum } from '../../ui/coinSum'
 import { forageAt, gladeAt, type CellId, type LandmarkId } from '../../wilds/places'
+import { SIGHTS, sightAt } from '../../wilds/sights'
 import type { ChestFarm } from '../chests'
 import { count, cropById, isItem, STORE_IDS, storeOf, STORES, type CropId, type ProduceId, type StoreId } from '../data'
 import { shareOut } from '../ledger'
@@ -76,14 +77,14 @@ let hooked = false
 function hook() {
   if (hooked || typeof window === 'undefined' || !('__home' in window)) return
   hooked = true
-  debugSet('wilds', { now: () => farm.wilds, status: wildsStatus, house: houseNow, spot: wildSpotNow, quiet: quietWilds, start: startRun, find: findInRun, end: endRun })
+  debugSet('wilds', { now: () => farm.wilds, status: wildsStatus, house: houseNow, spot: wildSpotNow, quiet: quietWilds, start: startRun, find: findInRun, take: takeFind, end: endRun })
 }
 
 /** What house `k` asks for now. */
 const newAsk = (k: number): Ask => askOf(k, farm.wilds.ties[k], chestFarm(), knownGoods(), farm.inv, random)
 
 /** The wilds go on for `dt` seconds (the farm's time: in play and while away): the glades grow (the harvest festival's
- *  too), what was picked comes back, the caravan rests; the village's houses ask, and stop asking; and at home the bag
+ *  too), what was picked or found comes back, the caravan rests; the village's houses ask, and stop asking; and at home the bag
  *  is put away as room comes. */
 export function growWilds(dt: number) {
   hook()
@@ -93,6 +94,13 @@ export function growWilds(dt: number) {
   if (w.picked.length) {
     for (const p of w.picked) p.left -= dt
     if (w.picked.some((p) => p.left <= 0)) w.picked = w.picked.filter((p) => p.left > 0)
+  }
+  if (w.taken.length) {
+    for (const p of w.taken) p.left -= dt
+    if (w.taken.some((p) => p.left <= 0)) {
+      w.taken = w.taken.filter((p) => p.left > 0)
+      bump()
+    }
   }
   w.desert.wait = Math.max(0, w.desert.wait - dt)
   bagHome()
@@ -228,6 +236,33 @@ export function pickWild(at: CellId): number {
   bump()
   save()
   return f.n
+}
+
+/** Whether a sight of the wild country has its find: there is a sight in that cell, and what was in it was not taken of late. */
+export const findThere = (at: CellId) => !!sightAt(at) && !farm.wilds.taken.some((p) => p.at === at)
+
+/** Takes a sight's find, whole into the bag; there is another after WILDS.refind: how many goods (0: no sight there,
+ *  or its find taken already, or the bag has no room for it). */
+export function takeFind(at: CellId): number {
+  const w = farm.wilds
+  const s = wildsOpen() ? sightAt(at) : null
+  if (!s || !findThere(at)) return 0
+  const { good, n } = SIGHTS[s.kind].find
+  if (bagRoom() < n) {
+    toast(noRoomWords(bagRoom()), good)
+    return 0
+  }
+  intoBag(good, n)
+  // (the oldest forgotten past WILDS.takenKept)
+  w.taken = [...w.taken, { at, left: N.refind }].slice(-N.takenKept)
+  w.done.foraged += n
+  farm.got[good] += n
+  gainXp('collect', n)
+  rewarded('collect', [{ item: good, n }])
+  toast(`+ ${count(good, n)} from ${SIGHTS[s.kind].name}`, good)
+  bump()
+  save()
+  return n
 }
 
 /** A landmark come upon: remembered for the album, said the first time; whether it was new. */

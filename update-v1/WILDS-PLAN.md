@@ -26,6 +26,10 @@ from level 30; whatever was missing, an agent was to add.
   one press plants one crop in all four at the farm's seed price; it grows `max(2 h, growSeconds)`, no watering, stays
   ripe for ever; at most 12 glades planted at once. Small things to pick in one chunk of five (mushrooms, a new good at
   12 coins; blueberries, raspberries, a log), back after 8 hours.
+  - *The sights* (23.12): four places worth walking to, one in each cell of 160 m (one about every 230 m of a walk, all
+    four kinds round the gate): the hollow oak you walk into (8 mushrooms), the fallen mill by its pond (4 planks), the
+    stone ring with flowers in its middle (3 sunflowers), the bee tree with its hives and ladder (3 jars of honey). Each
+    find is one press, whole into the bag, there again after 5 hours. They stand only where the world had clear ground.
   - *The bag:* one good a place; 20 to 50 in six steps of 5 (2,500 · 4,000 · 5,500 · 7,000 · 8,500 · 10,000), 50 to 100
     in five of 10 (20,000 · 30,000 · 40,000 · 50,000 · 60,000). Back on the farm it empties into the silo and the barn by
     itself as room comes; what does not fit stays in it.

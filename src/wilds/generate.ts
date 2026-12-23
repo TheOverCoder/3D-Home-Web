@@ -1,4 +1,5 @@
 import { CHUNK, SITE, cellOf, dice, field, hash, roll } from './cells'
+import type { Sight } from './sights'
 import { CHUNK_MOST, KINDS, WORLDS, type KindId, type SiteId, type WorldId, type WorldRow } from './worlds'
 
 // A chunk of a world, worked out from its place alone (pure: the same chunk whenever, in whatever order, on whatever
@@ -33,6 +34,8 @@ export interface Chunk {
   things: Thing[]
   /** the site whose middle is in this chunk */
   site: Site | null
+  /** the sight whose middle is in this chunk, in a chunk the scene has (./sights.ts: `chunkOf` knows of none) */
+  sight?: Sight | null
 }
 
 const SALT = { mood: 11, site: 23, siteKind: 29, layer: 101, ground: 71 }

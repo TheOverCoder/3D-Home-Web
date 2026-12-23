@@ -1,5 +1,6 @@
 import { CHUNK, cellOf } from './cells'
-import { chunkOf, type Chunk } from './generate'
+import type { Chunk } from './generate'
+import { chunkWithSights } from './sights'
 import type { WorldId } from './worlds'
 
 // The chunks round you: seven by seven of them, made nearest first, one a frame at most, and kept a while after you leave
@@ -25,7 +26,7 @@ export class Stream {
 
   constructor(
     readonly world: WorldId,
-    private readonly make: typeof chunkOf = chunkOf,
+    private readonly make: typeof chunkWithSights = chunkWithSights,
   ) {}
 
   /** Brings what is alive up to date with you at a point of the world (metres); at most `most` chunks are made now.

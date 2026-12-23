@@ -17,6 +17,7 @@ import {
   endRun,
   farm,
   findInRun,
+  findThere,
   gainXp,
   giveAsk,
   grow,
@@ -34,6 +35,7 @@ import {
   setEventClock,
   setRandom,
   startRun,
+  takeFind,
   tick,
   tickRun,
   unlockAll,
@@ -46,6 +48,7 @@ import {
 import { savedNow, seeded, startFrom } from './testSaves'
 import { WILDS, wishAsk, wishOf } from './wilds'
 import { forageAt, gladeAt, type CellId } from '../wilds/places'
+import { SIGHTS, sightAt } from '../wilds/sights'
 import { levelOf, xpAt } from './xp'
 import { useHome } from '../store'
 
@@ -89,7 +92,7 @@ describe('the old gates', () => {
     expect(wildsOpen()).toBe(true)
     resetFarm()
     expect(wildsOpen()).toBe(false)
-    expect([plantWild(glades[0], 'corn'), pickWild(forage[0]), startRun(), ladderOpen('bag')]).toEqual([0, 0, null, false])
+    expect([plantWild(glades[0], 'corn'), pickWild(forage[0]), takeFind('0,0'), startRun(), ladderOpen('bag')]).toEqual([0, 0, 0, null, false])
   })
 })
 
@@ -183,6 +186,40 @@ describe('the wild country', () => {
       pickWild(c)
     }
     expect(farm.wilds.picked.length).toBe(Math.min(64, all.length))
+  })
+
+  it('a sight’s find is taken whole, is there again after five hours, and is remembered in the save; the oldest is forgotten past forty', () => {
+    const of = (kind: string) => cells.filter((c) => sightAt(c)?.kind === kind)
+    const [bees] = of('bee-tree')
+    driveTo('wilds')
+    expect(findThere(bees)).toBe(true)
+    expect(takeFind(bees)).toBe(3)
+    expect([farm.wilds.bag.honey, farm.got.honey, farm.wilds.done.foraged, findThere(bees), takeFind(bees)]).toEqual([3, 3, 3, false, 0])
+    expect(useHome.getState().toast?.text).toBe('+ 3 jars of honey from the bee tree')
+    // (a load keeps what is gone, and for how long)
+    expect((savedNow().wilds as typeof farm.wilds).taken).toEqual([{ at: bees, left: WILDS.refind }])
+    grow(WILDS.refind - 1)
+    expect(findThere(bees)).toBe(false)
+    grow(1)
+    expect(findThere(bees)).toBe(true)
+    // no room for all of it: it stays
+    farm.wilds.bag = { corn: bagRoom() + bagUsed() - 2 }
+    expect(takeFind(bees)).toBe(0)
+    expect([findThere(bees), useHome.getState().toast?.text]).toEqual([true, 'Your bag has room for only 2. This stays right here.'])
+    // each kind has its own find; where there is no sight, nothing
+    for (const kind of Object.keys(SIGHTS) as (keyof typeof SIGHTS)[]) {
+      farm.wilds.bag = {}
+      expect(takeFind(of(kind)[2])).toBe(SIGHTS[kind].find.n)
+      expect(farm.wilds.bag).toEqual({ [SIGHTS[kind].find.good]: SIGHTS[kind].find.n })
+    }
+    expect(takeFind('9999999,0')).toBe(0)
+    farm.wilds.taken = []
+    const all = cells.filter((c) => sightAt(c)).slice(0, WILDS.takenKept + 5)
+    for (const c of all) {
+      farm.wilds.bag = {}
+      expect(takeFind(c)).toBeGreaterThan(0)
+    }
+    expect([farm.wilds.taken.length, findThere(all[4]), findThere(all[5])]).toEqual([WILDS.takenKept, true, false])
   })
 
   it('a landmark is found once', () => {

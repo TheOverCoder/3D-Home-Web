@@ -69,6 +69,7 @@ import { CHEST } from './chests'
 import { VILLAGERS } from './village'
 import { WILDS } from './wildsNumbers'
 import { LANDMARKS, cellFrom, forageAt, gladeAt } from '../wilds/places'
+import { sightAt } from '../wilds/sights'
 
 export const produceIds: string[] = PRODUCE.map((p) => p.id)
 /** What buyers and orders ask for (no building material). */
@@ -486,11 +487,11 @@ export function placeProblems(): string[] {
   bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
   bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
   // the wilds: the bag's goods known, no more than it has places; twelve glades at most, each one the wild country has,
-  // once each, no riper than ripe; what was picked each once, on its way back; six houses, asking only where the door is
+  // once each, no riper than ripe; what was picked, and each sight's find taken, once each, on its way back; six houses, asking only where the door is
   // open and never longer than a request stands; the caravan's rest and its run within their numbers, a run only while
   // you are there; the landmarks known ones
   const w = farm.wilds
-  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'houses', 'ties', 'desert', 'seen', 'done']))
+  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'taken', 'houses', 'ties', 'desert', 'seen', 'done']))
   const l = farm.ladders
   const holds = WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
   const bagged = Object.entries(w.bag)
@@ -508,6 +509,7 @@ export function placeProblems(): string[] {
     'wilds.picked',
     w.picked.length <= WILDS.pickedKept && unique(w.picked.map((p) => p.at)) && w.picked.every((p) => cellOk(p.at) && !!forageAt(p.at) && isWithin(p.left, 0, WILDS.regrow) && p.left > 0),
   )
+  bad('wilds.taken', w.taken.length <= WILDS.takenKept && unique(w.taken.map((p) => p.at)) && w.taken.every((p) => cellOk(p.at) && !!sightAt(p.at) && isWithin(p.left, 0, WILDS.refind) && p.left > 0))
   bad('wilds.houses', w.houses.length === WILDS.houses)
   bad('wilds.ties', w.ties.length === WILDS.houses && w.ties.every((t, k) => sameKeys(t, ['favours', 'wishes']) && isCount(t.favours) && isCount(t.wishes, VILLAGERS[VILLAGER_IDS[k]].wishes.length)))
   w.houses.forEach((h, k) => {

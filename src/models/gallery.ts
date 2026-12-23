@@ -40,6 +40,7 @@ import { fruitParts, fruitPlantModel, fruitSpots, putFruit } from './fruit'
 import { SCARECROW_KINDS, scarecrowModel } from './scarecrows'
 import { birchTree, oakTree, pineTree, poplarTree, type TreePart } from './trees'
 import type { Structure } from './structures'
+import { millWater } from './wildSights'
 import { poolWater } from './wildwood'
 import { camelParts, putCamel } from './camel'
 import { WILD_SETS, type WildModel, type WildSet } from './wildsList'
@@ -86,9 +87,10 @@ function wildRow(set: WildSet): GalleryModel {
     x += m.wide
     object.add(p.group)
     if (m.name === 'pool') p.group.add(new Mesh(poolWater(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })))
+    if (m.name === 'oldMill') p.group.add(new Mesh(millWater(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.3 })))
     return p
   })
-  const height = set === 'nature' ? 2.2 : set === 'room' || set === 'decor' ? 2.7 : 5.6
+  const height = set === 'nature' ? 2.2 : set === 'sights' ? 12 : set === 'room' || set === 'decor' ? 2.7 : 5.6
   return { object, width, height, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0), update() {} }
 }
 
@@ -832,6 +834,12 @@ export const GALLERY: GalleryEntry[] = [
     label: 'Wild wood',
     name: "The wild country's undergrowth: a fern, mushrooms, a fallen log, a standing stone, a boulder, a flat stone, the pool with its water, a glade's four dug rounds",
     make: () => wildRow('nature'),
+  },
+  {
+    id: 'wilds-sights',
+    label: 'Wild sights',
+    name: "The wild country's sights: the hollow oak, the fallen mill by its pond, the stone ring, the bee tree; and what is found in each",
+    make: () => wildRow('sights'),
   },
   {
     id: 'wilds-village',

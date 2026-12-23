@@ -18,6 +18,10 @@ export const WILDS = {
   /** a small thing picked is there again after this (seconds), and how many picked ones the farm remembers */
   regrow: 28_800,
   pickedKept: 64,
+  /** the find of a sight of the wild country (src/wilds/sights.ts) is there again after this (seconds), and how many
+   *  taken ones the farm remembers */
+  refind: 18_000,
+  takenKept: 40,
   /** the village's houses */
   houses: 6,
   /** how long a villager's request stands (seconds), at each step of the `patience` ladder */

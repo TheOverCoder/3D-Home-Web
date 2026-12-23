@@ -1,4 +1,5 @@
 import type { Spot } from '../data/maps'
+import { BEES, LYING, MILL, OAK, RING_STONES } from './sightPlans'
 
 // The worlds behind the old gates (update-v1/WILDS-PLAN.md): one engine for all of them (./generate.ts makes a chunk,
 // ./stream.ts keeps those round you, ./Wilds.tsx draws them), so a world is a row here — what grows in it, what sites
@@ -39,6 +40,10 @@ export type KindId =
   | 'cypress'
   | 'lavender'
   | 'pool'
+  | SightId
+
+/** The wild country's places worth walking to (./sights.ts), each one model. */
+export type SightId = 'hollow-oak' | 'old-mill' | 'stone-ring' | 'bee-tree'
 
 /** What a kind takes up on the ground. */
 export interface KindRow {
@@ -50,6 +55,18 @@ export interface KindRow {
   room: number
   /** the row of the haze's table it is drawn by (src/farm/strollReach.ts, SHOWS) */
   shows: 'small' | 'bench' | 'tall'
+}
+
+/** Circles of radius `r` round a ring of radius `out`, from angle `from` to `to` (0 along +z), no wider apart than they
+ *  overlap: a wall that bends. */
+const ring = (out: number, r: number, from: number, to: number): [number, number, number][] => {
+  const n = Math.ceil(((to - from) * out) / (r * 1.6))
+  return Array.from({ length: n + 1 }, (_, k) => [Math.sin(from + ((to - from) * k) / n) * out, Math.cos(from + ((to - from) * k) / n) * out, r])
+}
+/** The same along a straight wall. */
+const wall = (x0: number, z0: number, x1: number, z1: number, r: number): [number, number, number][] => {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (r * 1.6)))
+  return Array.from({ length: n + 1 }, (_, k) => [x0 + ((x1 - x0) * k) / n, z0 + ((z1 - z0) * k) / n, r])
 }
 
 export const KINDS: Record<KindId, KindRow> = {
@@ -82,6 +99,11 @@ export const KINDS: Record<KindId, KindRow> = {
   cypress: { blocks: [[0, 0, 0.3]], shade: 0.8, room: 1.1, shows: 'tall' },
   lavender: { room: 0.3, shows: 'small' },
   pool: { blocks: [[0, 0, 3.1]], room: 3.6, shows: 'bench' },
+  // (where their walls and stones stand: ./sightPlans.ts; the way into the hollow oak, along +z, is open)
+  'hollow-oak': { blocks: ring(OAK.wall, 0.42, OAK.gap, Math.PI * 2 - OAK.gap), shade: 5, room: 3, shows: 'tall' },
+  'old-mill': { blocks: [...MILL.walls.flatMap((w) => wall(...w, 0.26)), [-5.5, 0, 0.5], [MILL.pond.x, MILL.pond.z, 3.1 * MILL.pond.scale]], shade: 4.6, room: 6.5, shows: 'tall' },
+  'stone-ring': { blocks: [...RING_STONES.filter((s) => s.tall > 0).map((s): [number, number, number] => [s.x, s.z, s.broad * 0.8]), ...LYING], room: 8.4, shows: 'tall' },
+  'bee-tree': { blocks: [[0, 0, BEES.trunk]], shade: 3.4, room: 1.4, shows: 'tall' },
 }
 
 /** One thrown over a grid: in each cell of `every` metres at most one, of one of `of` (its share of the cells, 0…1, by

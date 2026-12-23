@@ -9,8 +9,28 @@ import { priceOf } from '../farm/prices'
 import { sized } from '../farm/prize'
 import { isRipe, nextRun, wildSeconds, WILDS } from '../farm/wilds'
 import { levelOf } from '../farm/xp'
-import { bagHome, bagRoom, bagUsed, driveTo, endRun, farm, findInRun, giveAsk, harvestWild, houseNow, isUnlocked, pickWild, plantWild, room, startRun, wildSpotNow } from '../farm/state'
+import {
+  bagHome,
+  bagRoom,
+  bagUsed,
+  driveTo,
+  endRun,
+  farm,
+  findInRun,
+  findThere,
+  giveAsk,
+  harvestWild,
+  houseNow,
+  isUnlocked,
+  pickWild,
+  plantWild,
+  room,
+  startRun,
+  takeFind,
+  wildSpotNow,
+} from '../farm/state'
 import { desertSites, forageAt, gladeAt, gladesNear, cellId, type CellId } from '../wilds/places'
+import { findOf, sightsNear } from '../wilds/sights'
 import { COTTAGES } from '../wilds/village'
 import { WORLDS } from '../wilds/worlds'
 import type { Spot } from './policy'
@@ -85,12 +105,14 @@ export function villageTrip(): Trip | null {
   )
 }
 
-/** The glades nearest the gate (their middles), and the small things to pick near it. */
+/** The glades nearest the gate (their middles), the small things to pick near it, and the four sights round it (where
+ *  each one's find lies). */
 const places = lazy(() => ({
   glades: gladesNear(0, 0, 900).slice(0, WILDS.spots),
   forage: Array.from({ length: 81 }, (_, i) => forageAt(cellId((i % 9) - 4, Math.floor(i / 9) - 4)))
     .filter((f) => f !== null)
     .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)),
+  finds: sightsNear(0, 0, 200).map((s) => ({ ...findOf(s), id: s.id })),
 }))
 function lazy<T>(make: () => T): () => T {
   let made: T | undefined
@@ -109,7 +131,7 @@ export function plantedRound(crop: CropId, bag: number): { glades: number; worth
 }
 
 /** The wild country: the ripe glades gathered as far as the bag goes, as many sown again with the crop that pays best a
- *  trip, and the small things by the way picked into what room is left. */
+ *  trip, and the finds of the nearest sights and the small things by the way taken into what room is left. */
 export function natureTrip(rate: number): Trip | null {
   const { spots } = farm.wilds
   // (what is planted waits for ever once ripe: one trip for all of it)
@@ -124,22 +146,29 @@ export function natureTrip(rate: number): Trip | null {
   if (farm.coins < n * WILDS.places * crop.seedCost) return null
   const ripe = spots.map((s) => s.at)
   const gathered: { good: ProduceId; n: number }[] = spots.map((s) => ({ good: s.crop, n: s.n * cropById(s.crop).yield }))
-  const { glades: all, forage } = places()
+  const { glades: all, forage, finds } = places()
   const ripeSites = ripe.map((at) => gladeAt(at)!)
   const sown = [...ripeSites, ...all.filter((g) => !ripe.includes(g.id) && wildSpotNow(g.id).stage === 'empty')].slice(0, n)
   const picks = forage.filter((f) => !farm.wilds.picked.some((p) => p.at === f.id)).slice(0, 2)
-  const stops = [...new Map([...ripeSites, ...sown, ...picks].map((s) => [s.id, s])).values()]
   const goods = gathered.reduce((s, g) => s + g.n, 0)
+  let left = bagRoom() - goods
+  const taken = finds.filter((f) => findThere(f.id) && f.n <= left && (left -= f.n) >= 0).slice(0, 2)
+  const stops = [...new Map([...ripeSites, ...sown, ...picks].map((s) => [s.id, s])).values(), ...taken]
   if (room('silo') < goods) return null
-  const seconds = walked(round(WORLDS.nature.start, stops)) + ripe.length * OUT.press + sown.length * (OUT.press + OUT.card / 2) + picks.length * OUT.press
+  const seconds = walked(round(WORLDS.nature.start, stops)) + ripe.length * OUT.press + sown.length * (OUT.press + OUT.card / 2) + (picks.length + taken.length) * OUT.press
   // a round is worth what it gathers, less the seeds of the next one. A glade sown that gathered nothing (the first
   // trip's, or one more for a bigger bag) is worth what it sows: every round after it gathers and sows on one walk
   // (counted for half, no first trip was ever made, and the table said nothing of a planted glade)
   const more = Math.max(0, n - ripe.length) * WILDS.places * crop.yield * priceOf(crop.id)
-  const worth = gathered.reduce((s, g) => s + g.n * priceOf(g.good), 0) + more - n * WILDS.places * crop.seedCost + picks.reduce((s, f) => s + f.n * (isItem(f.good) ? MATERIAL : priceOf(f.good)), 0)
+  const worth =
+    gathered.reduce((s, g) => s + g.n * priceOf(g.good), 0) +
+    more -
+    n * WILDS.places * crop.seedCost +
+    [...picks, ...taken].reduce((s, f) => s + f.n * (isItem(f.good) ? MATERIAL : priceOf(f.good)), 0)
   return trip(`gather ${ripe.length} glades and sow ${sown.length}`, worth, seconds, () => {
     ripe.forEach(harvestWild)
     sown.forEach((g) => plantWild(g.id as CellId, crop.id))
+    taken.forEach((f) => takeFind(f.id))
     picks.forEach((f) => bagRoom() >= f.n && pickWild(f.id))
   })
 }

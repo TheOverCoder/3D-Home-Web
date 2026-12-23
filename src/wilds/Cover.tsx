@@ -41,6 +41,7 @@ export function Cover({ world }: { world: WorldId }) {
     const wx = eye.x + wilds.origin.x
     const wz = eye.z + wilds.origin.z
     const sites = (live.stream?.alive ?? []).flatMap((c) => (c.site ? [c.site] : []))
+    const sights = (live.stream?.alive ?? []).flatMap((c) => (c.sight ? [c.sight] : []))
     const n = Math.ceil(REACH / CELL)
     const [cx, cz] = [Math.floor(wx / CELL), Math.floor(wz / CELL)]
     parts.begin()
@@ -50,7 +51,7 @@ export function Cover({ world }: { world: WorldId }) {
         const x = (cx + i + (h & 255) / 255) * CELL
         const z = (cz + j + ((h >>> 8) & 255) / 255) * CELL
         const d = Math.hypot(x - wx, z - wz)
-        if (d > REACH || ((h >>> 16) & 255) / 255 > row.cover || bare(world, x, z, sites)) continue
+        if (d > REACH || ((h >>> 16) & 255) / 255 > row.cover || bare(world, x, z, sites, sights)) continue
         const g = groundAt(world, x, z)
         const of = (mood: number, out: Color) => out.copy(moods[mood][0]).lerp(moods[mood][1], g.k)
         const c = of(g.from, TINT).lerp(of(g.to, OTHER), g.m)

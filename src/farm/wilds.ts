@@ -7,6 +7,7 @@
 import { span } from '../lib/time'
 import { floorCount, int, intIn, isObject, isRecord, list, seconds } from '../lib/saved'
 import { LANDMARKS, cellFrom, forageAt, gladeAt, type CellId, type LandmarkId } from '../wilds/places'
+import { sightAt } from '../wilds/sights'
 import { VILLAGER_IDS } from '../data/people'
 import { chestDecor, chestGoods, rollChest, type ChestFarm } from './chests'
 import { CROPS, LADDERS, ORDERS, PRODUCE, SELLABLE, cropById, type CropId, type LadderId, type ProduceId } from './data'
@@ -69,6 +70,8 @@ export interface Wilds {
   spots: WildSpot[]
   /** the small things picked, each with the seconds until it is there again; the oldest first */
   picked: { at: CellId; left: number }[]
+  /** the finds of the wild country's sights taken (each by the sight's own cell), kept the same way */
+  taken: { at: CellId; left: number }[]
   /** always WILDS.houses of them; those not bought are empty */
   houses: House[]
   /** always WILDS.houses of them too: the people of those houses */
@@ -89,6 +92,7 @@ export const freshWilds = (): Wilds => ({
   bag: {},
   spots: [],
   picked: [],
+  taken: [],
   houses: emptyHouses(),
   ties: emptyTies(),
   desert: { wait: 0, last: null, run: null },
@@ -351,6 +355,12 @@ export function sanitizeWilds(raw: unknown, ladders: Levels): Wilds {
     const at = savedCell(p.at)
     const wait = seconds(p.left, WILDS.regrow)
     if (at !== null && wait > 0 && hasForage(at) && !out.picked.some((x) => x.at === at)) out.picked.push({ at, left: wait })
+  }
+  for (const p of list(raw.taken).slice(-WILDS.takenKept)) {
+    if (!isObject(p)) continue
+    const at = savedCell(p.at)
+    const wait = seconds(p.left, WILDS.refind)
+    if (at !== null && wait > 0 && sightAt(at) && !out.taken.some((x) => x.at === at)) out.taken.push({ at, left: wait })
   }
   const ties = list(raw.ties)
   out.ties = emptyTies().map((none, k): Tie => {
