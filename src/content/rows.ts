@@ -16,6 +16,7 @@ import { row as hammockRow } from './hammock/row'
 import { row as harvestCakeRow } from './harvest_cake/row'
 import { row as hayWagonRow } from './hay-wagon/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
+import { row as lavenderRow } from './lavender/row'
 import { row as melonRow } from './melon/row'
 import { row as orangeJuiceRow } from './orange_juice/row'
 import { row as rosePergolaRow } from './rose-pergola/row'
@@ -25,6 +26,10 @@ import { row as tapestryRow } from './tapestry/row'
 import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
+import { row as pepperRow } from './pepper/row'
+import { row as pepperRelishRow } from './pepper_relish/row'
+import { row as torchRow } from './torch/row'
+import { row as windChimeRow } from './wind-chime/row'
 
 /** The goods with a recipe. */
 export const GOOD_ROWS = {
@@ -37,11 +42,14 @@ export const GOOD_ROWS = {
   orange_juice: orangeJuiceRow,
   scarf: scarfRow,
   tapestry: tapestryRow,
+  pepper_relish: pepperRelishRow,
 }
 
 /** The crops. */
 export const CROP_ROWS = {
+  lavender: lavenderRow,
   melon: melonRow,
+  pepper: pepperRow,
 }
 
 /** The decoration. */
@@ -62,6 +70,7 @@ export const DECOR_ROWS = {
   topiary: topiaryRow,
   torch: torchRow,
   'weather-vane': weatherVaneRow,
+  'wind-chime': windChimeRow,
 }
 
 export type ContentGoodId = keyof typeof GOOD_ROWS

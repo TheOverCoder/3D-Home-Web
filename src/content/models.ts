@@ -16,6 +16,7 @@ import * as hammockModel from './hammock/model'
 import * as harvestCakeModel from './harvest_cake/model'
 import * as hayWagonModel from './hay-wagon/model'
 import * as herbSpiralModel from './herb-spiral/model'
+import * as lavenderModel from './lavender/model'
 import * as melonModel from './melon/model'
 import * as orangeJuiceModel from './orange_juice/model'
 import * as rosePergolaModel from './rose-pergola/model'
@@ -25,6 +26,10 @@ import * as tapestryModel from './tapestry/model'
 import * as topiaryModel from './topiary/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
+import * as pepperModel from './pepper/model'
+import * as pepperRelishModel from './pepper_relish/model'
+import * as torchModel from './torch/model'
+import * as windChimeModel from './wind-chime/model'
 
 /** The goods’ models. */
 export const GOOD_MODELS = {
@@ -37,11 +42,14 @@ export const GOOD_MODELS = {
   orange_juice: orangeJuiceModel,
   scarf: scarfModel,
   tapestry: tapestryModel,
+  pepper_relish: pepperRelishModel,
 }
 
 /** The crops’: the good each harvest is, its plant’s own parts and how it grows. */
 export const CROP_MODELS = {
+  lavender: lavenderModel,
   melon: melonModel,
+  pepper: pepperModel,
 }
 
 /** The decoration’s. */
@@ -62,9 +70,12 @@ export const DECOR_MODELS = {
   topiary: topiaryModel,
   torch: torchModel,
   'weather-vane': weatherVaneModel,
+  'wind-chime': windChimeModel,
 }
 
 /** The crops’ own parts, together: the garden’s (src/models/crops.ts). */
 export const CONTENT_CROP_PARTS = {
+  ...lavenderModel.parts,
   ...melonModel.parts,
+  ...pepperModel.parts,
 }
