@@ -193,8 +193,8 @@
     { "name": "events and news", "specs": ["34-events", "14-hud", "47-admin"], "paths": ["src/farm/events.ts", "src/farm/week.ts", "src/farm/news/**", "src/farm/charm.ts", "src/farm/state/charm.ts"] },
     { "name": "prices", "specs": ["34-events", "17-stores-orders", "23-market", "25-button", "47-admin"], "paths": ["src/farm/{prices,worth,priceBook}.ts", "src/farm/PricesPage.{tsx,css}"] },
     { "name": "the daily gift", "specs": ["35-daily"], "paths": ["src/farm/{daily,useDaily,calendar}.ts", "src/farm/{DailyCard,DailyPanel}.{tsx,css}"] },
-    { "name": "unlocks", "specs": ["36-unlocks"], "paths": ["src/farm/unlocks.ts", "src/farm/Unlocked.{tsx,css}", "src/ui/LockTag.tsx"] },
-    { "name": "goals", "specs": ["21-goals"], "paths": ["src/farm/{goals,goalsView}.ts", "src/farm/{GoalsCard,GoalsPanel}.{tsx,css}"] },
+    { "name": "unlocks", "specs": ["36-unlocks"], "paths": ["src/farm/unlocks.ts", "src/farm/Unlocked.{tsx,css}", "src/farm/levelView.ts", "src/ui/LockTag.tsx"] },
+    { "name": "goals", "specs": ["21-goals"], "paths": ["src/farm/{goals,goalsView}.ts", "src/farm/{GoalsCard,GoalsPanel,NextRow,TopDash}.{tsx,css}", "src/farm/{nextUp,nextPress}.ts"] },
     { "name": "what a goal, an album tile and a garment count", "specs": ["21-goals", "43-album"], "paths": ["src/farm/measure.ts"] },
     { "name": "the farm album", "specs": ["43-album", "28-wardrobe"], "paths": ["src/farm/album.ts", "src/farm/state/album.ts", "src/farm/{AlbumCard,AlbumPanel}.{tsx,css}"] },
     { "name": "the season road", "specs": ["44-season-road", "34-events"], "paths": ["src/farm/seasonRoad.ts", "src/farm/state/seasonRoad.ts"] },
@@ -204,7 +204,7 @@
       "specs": ["22-xp"],
       "paths": ["src/farm/{xp,gifts,levelView,prize,road,economy,nextUp}.ts", "src/farm/{LevelCard,LevelPanel}.{tsx,css}", "src/fx/{xp,coins,fx}.ts", "src/lib/tier.ts"]
     },
-    { "name": "time away", "specs": ["20-away", "39-panels", "40-safety"], "paths": ["src/farm/AwayPanel.tsx"] },
+    { "name": "time away", "specs": ["20-away", "39-panels", "40-safety"], "paths": ["src/farm/AwayPanel.tsx", "src/farm/NextRow.{tsx,css}", "src/farm/nextPress.ts"] },
     { "name": "a new farm's first steps", "specs": ["37-first-steps", "14-hud"], "paths": ["src/farm/firstSteps.ts", "src/farm/{FirstSteps,FarmerFace}.{tsx,css}"] },
     {
       "name": "the silo, the barn and orders",

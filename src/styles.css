@@ -958,7 +958,6 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
 .farm-chip-item.coins { color: #ffe08a; }
 .farm-chip-item.coins img { width: 2.25rem; height: 2.25rem; margin-inline-start: -0.5rem; }
 .farm-chip-item.line svg { width: 1.25rem; height: 1.25rem; margin-inline-start: 0.375rem; color: #fff; }
-.farm-chip-item.line.full { border-color: rgba(120, 220, 120, 0.6); color: #c9f0b8; }
 .farm-chip-item.more { padding: 0.125rem 0.75rem; }
 .farm-chip-item .of { font-size: 0.84375rem; opacity: 0.72; }
 .farm-chip-item.goals { padding-inline: 0.625rem; }
@@ -1116,9 +1115,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .farm-basket-item .art { width: 3.25rem; height: 3.25rem; }
 .farm-basket-item > span { color: var(--ink-2); font-size: 0.9375rem; }
 .farm-basket-item > .btn.small { padding: 0 0.5rem; white-space: nowrap; }
-/* welcome back: what needs you (beds gone dry, a building too full) in the short tag's colours */
-.farm-basket-item.needs { background: #fde1da; }
-.farm-basket-item.needs > span { color: #9a2c1c; }
+/* welcome back: what needs you (beds gone dry, a building too full) in amber: worth a look, nothing is lost */
+.farm-basket-item.needs { background: color-mix(in srgb, var(--sun) 32%, #fff); }
+.farm-basket-item.needs > span { color: var(--amber-ink); }
 .away-line { margin: 0.75rem 0 0; }
 
 /* the silo and the barn: what is inside (as the basket showed it), how full, and the next level — its three materials,

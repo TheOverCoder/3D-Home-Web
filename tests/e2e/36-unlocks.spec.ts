@@ -164,8 +164,10 @@ test.describe('what each level opens', () => {
     await page.locator('.unlocked').click({ position: { x: 20, y: 200 } })
     await expect(page.locator('.unlocked')).toHaveCount(0, { timeout: 10_000 })
 
-    // the level card tells what level 3 opens, a card each
+    // the level card tells what level 2 opened (once: whatever became of the reveal), and what level 3 opens, a card each
     await openPanel(page, { kind: 'level' })
+    await expect(page.locator('.level-card .lf-opened .unlock-card')).toHaveCount(opensAt(2).length)
+    await expect(page.locator('.level-card .lf-opened .unlock-row')).toHaveAttribute('aria-label', `Opened: ${opensAt(2).map(unlockName).join(', ')}`)
     await expect(page.locator('.level-card .lf-next .unlock-row .unlock-card')).toHaveCount(opensAt(3).length)
     await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
 

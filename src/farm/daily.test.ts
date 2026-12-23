@@ -11,7 +11,6 @@ import {
   cameBackTo,
   chanceWords,
   claimed,
-  countdown,
   dailyDay,
   dailyFresh,
   dailyStatus,
@@ -350,26 +349,6 @@ describe('what the card shows', () => {
     expect(dailyView(dailyFresh(), on(1), 1)).toMatchObject({ ready: true, day: 1, first: true, tomorrow: 2, days: 1 })
   })
 
-  it('how long until the next gift opens: to the next midnight (today’s waiting or taken), after the last day claimed when the clock went back; none without the moment', () => {
-    // 15:30:20 on day played 3 (the calendar day DAY + 3): 8 h 29 min 40 s to midnight
-    const at = (day: number, h: number, m = 0, s = 0) => {
-      const d = new Date(dayStart(day))
-      return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, s).getTime()
-    }
-    const now = at(DAY + 3, 15, 30, 20)
-    expect(dayNumber(now)).toBe(DAY + 3)
-    const left = 8 * 3600 + 29 * 60 + 40
-    expect(dailyView(claimRun(2), on(3), 4, [], now).opensIn).toBeCloseTo(left, 6)
-    expect(dailyView(claimRun(3), on(3), 4, [], now).opensIn).toBeCloseTo(left, 6)
-    expect(dailyView(dailyFresh(), on(3), 4, [], now).opensIn).toBeCloseTo(left, 6)
-    // half a second before midnight: half a second
-    expect(dailyView(claimRun(3), on(3), 4, [], dayStart(DAY + 4) - 500).opensIn).toBeCloseTo(0.5, 6)
-    // the clock moved back two days before the last day claimed: until the day after it
-    const back = at(DAY + 1, 15, 30, 20)
-    expect(dailyView(claimRun(3), on(3, DAY + 1), 4, [], back).opensIn).toBeCloseTo((dayStart(DAY + 4) - back) / 1000, 6)
-    expect(dailyView(claimRun(3), on(3), 4).opensIn).toBeNull()
-  })
-
   it('a day begins at its own midnight, where the clocks move too (a day of 23 or 25 hours)', () => {
     const tz = process.env.TZ
     try {
@@ -385,16 +364,6 @@ describe('what the card shows', () => {
     } finally {
       process.env.TZ = tz
     }
-  })
-
-  it('the countdown as a digital clock: hours, minutes, seconds; days past a day; a part of a second is a whole one', () => {
-    expect(countdown(8 * 3600 + 29 * 60 + 40)).toBe('08:29:40')
-    expect(countdown(59.2)).toBe('00:01:00')
-    expect(countdown(0.4)).toBe('00:00:01')
-    expect(countdown(0)).toBe('00:00:00')
-    expect(countdown(-3)).toBe('00:00:00')
-    expect(countdown(86_399)).toBe('23:59:59')
-    expect(countdown(2 * 86_400 + 3 * 3600)).toBe('2d 03:00:00')
   })
 })
 

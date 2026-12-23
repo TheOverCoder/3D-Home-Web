@@ -1,17 +1,17 @@
 import { readyAt } from '../lib/time'
-import { BEDS, MACHINE_IDS, PRODUCERS, PRODUCER_IDS, cropById, type MachineId } from './data'
+import { BEDS, MACHINES, MACHINE_IDS, PRODUCERS, PRODUCER_IDS, cropById, type MachineId, type ProduceId } from './data'
 import { returnWorth } from './economy'
 import type { Pic } from './firstSteps'
 import { boostOf, isWorking, jobSeconds, recipeOf } from './machines'
 import type { FarmData } from './state/core'
 import { mostAt, ownsEach } from './tools'
-import { machineOpensAt } from './unlocks'
+import { machineOpensAt, recipeUnlock, unlockLevel, type UnlockId } from './unlocks'
 import { levelOf } from './xp'
 
 // What the farm has on its way, and when (update-v1/missions/01-loop-economy.md, Foundation 3; CONTRACTS §1.17): each
 // bed growing, each animal and plant filling up, each job in a machine's queue, each new order coming to the board —
-// the soonest first. And whether the farm is busy: every built bed sown and every open machine at work, so a player
-// leaving now leaves nothing idle (the busy card says "Busy till 07:40", never "All set": that is the first steps'
+// the soonest first. And whether the farm is busy: every built bed growing and no machine idle that could start a job
+// with what is in store, so a player leaving now leaves nothing undone (the busy card says "Busy till 07:40", never "All set": that is the first steps'
 // end). Pure: it reads a farm and the speeds the week's events give, and changes nothing.
 
 /** Something on its way: its picture, the seconds until it is ready, how many goods it brings and what they are worth
@@ -86,11 +86,18 @@ export function worthWithin(f: FarmData, seconds: number, speed: Speeds = STILL)
   return sum
 }
 
-/** The farm is busy: every bed it owns is sown, and every machine open at its level has a job under way. `open`: a
- *  machine is open (the farm's own answer; by the level unless given). */
-export function farmBusy(f: FarmData, open: (id: MachineId) => boolean = openByLevel(f)): boolean {
-  if (f.beds.some((b, i) => bedOwned(f, i) && !b.crop)) return false
-  return MACHINE_IDS.every((id) => !open(id) || isWorking(f.machines[id]))
+/** A machine could start a job now: a recipe that is open has all it takes in store. (Its places do not count: one
+ *  full of jobs done is emptied on the way.) */
+const couldStart = (f: FarmData, id: MachineId, recipeOpen: (id: UnlockId) => boolean) =>
+  MACHINES[id].recipes.some((r) => recipeOpen(recipeUnlock(id, r.id)) && Object.entries(r.needs).every(([k, per]) => f.inv[k as ProduceId] >= (per ?? 0)))
+
+/** The farm is busy: a crop grows in every bed it owns (none empty, none ripe), and every machine open at its level has
+ *  a job under way or nothing in store to start one with: an idle machine counts only while the player could do
+ *  something about it. `open`, `recipeOpen`: a machine, a recipe is open (the farm's own answer; by the level unless
+ *  given). */
+export function farmBusy(f: FarmData, open: (id: MachineId) => boolean = openByLevel(f), recipeOpen: (id: UnlockId) => boolean = (id) => unlockLevel(id) <= levelOf(f.xp.points)): boolean {
+  if (f.beds.some((b, i) => bedOwned(f, i) && (!b.crop || b.growth >= cropById(b.crop).growSeconds))) return false
+  return MACHINE_IDS.every((id) => !open(id) || isWorking(f.machines[id]) || !couldStart(f, id, recipeOpen))
 }
 
 /** How readyAt (src/lib/time.ts) begins a time of tomorrow. */

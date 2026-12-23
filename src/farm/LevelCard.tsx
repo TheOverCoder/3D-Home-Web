@@ -32,7 +32,7 @@ import './LevelCard.css'
 // and a striped ghost of what is ready on the farm. At its end the next level's star; under it what that level brings:
 // its coins, its garment every fifth level (else when the next one comes), and a gift that comes by itself. At the foot
 // one press when boxes wait (this level's or any before): "Open 3 gifts", which opens them all. A level reached says so
-// at the top, with the gift it brought and its coins to claim.
+// at the top, with the gift it brought and its coins, and under it what the levels reached since the card was last open opened.
 //
 // Opening is one clear moment in the middle of the card: the box flies there from where it stood and grows; it shakes
 // as light gathers behind it; it bursts open (the rays, a little confetti) and the prize comes up out of it, big, with
@@ -107,6 +107,7 @@ export function LevelCard({
     // so in a row of its own at the top of the sheet
     <PanelSheet label={`Level ${v.level}`} title={`Level ${v.level}`} pic={<Star level={v.level} />} className="level-card" onClose={onClose}>
       {v.arrived && <Reached level={v.level} came={v.arrived} />}
+      {v.opened.length > 0 && <OpenedNow ids={v.opened} />}
       <m.section className={`lf-hero${share >= 0.75 && !v.top ? ' warm' : ''}`} variants={ITEM} aria-label="How far into the level">
         <div className="lf-count">
           <b className="lf-pct">{v.top ? '100%' : <Count from={still ? share * 100 : before * 100} to={share * 100} delay={0.3} duration={0.9} format={(n) => `${Math.floor(n + 1e-6)}%`} />}</b>
@@ -307,7 +308,7 @@ function GiftBox({ b, next, onOpen }: { b: BoxView; next: boolean; onOpen: (el: 
 }
 
 /** The next big thing the coins are saved for (src/farm/economy.ts, nextSaving): its picture, its name, and the coins
- *  towards it, "Market 640 / 1500". */
+ *  towards it, "Shop 640 / 4000". */
 const Saving = ({ s }: { s: NonNullable<LevelView['saving']> }) => (
   <span className="tag lf-saving" aria-label={`Saving for the ${s.name.toLowerCase()}: ${s.have} of ${coinSum(s.of)} coins`}>
     <img src={art(s.art)} alt="" />
@@ -391,6 +392,18 @@ function Reached({ level, came }: { level: number; came: NonNullable<LevelView['
     </m.section>
   )
 }
+
+/** The most things the card shows as opened: two rows of a phone upright, one sideways (the rest a count). */
+const OPENED_MOST = 8
+
+/** What the levels reached since the card was last open opened, a small card each: whatever became of "Unlocked!"
+ *  (tapped away, the page closed before it came), here it is told. */
+const OpenedNow = ({ ids }: { ids: LevelView['opened'] }) => (
+  <m.section className="lf-opened" variants={ITEM} aria-label="Opened">
+    <h3>Opened</h3>
+    <UnlockRow ids={ids} says="Opened" most={OPENED_MOST} />
+  </m.section>
+)
 
 /**
  * Opening: in the middle of the card the box (or the boxes) grow from where they stood, shake as the light gathers,

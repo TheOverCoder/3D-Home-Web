@@ -180,6 +180,9 @@ export function boardGoals(f: FarmData, most = 6): GoalNow[] {
 /** How many goals are reached and wait to be claimed. */
 export const goalsReady = (f: FarmData) => goalsNow(f).filter((g) => g.done).length
 
+/** What names a goal reached at the step it is on (the next step of the same goal is another). */
+export const reachedKey = (g: GoalNow) => `${g.def.id}:${g.step}`
+
 /** A goal's counts as a road (src/farm/road.ts), from its first up to the one it is on: how near that one is. */
 export const goalRoad = (def: GoalDef, step: number): Road => stops(step + 1, (k) => goalTarget(def, k - 1))
 

@@ -3,7 +3,9 @@ import { test, expect, bootApp, openGame, watchErrors, BASE } from './helpers'
 
 // Welcome back (src/farm/AwayPanel.tsx): after a time away the farm has gone on for it, and a card says what happened —
 // the page hidden for over two minutes (no frames while it is: the next comes that much later), or closed an hour and
-// opened again. "Go there" goes to the nearest thing ready to take, as tapping it on the compass does.
+// opened again. Its button says where it really goes: "Collect", with the picture of the nearest thing ready to take, as
+// tapping it on the compass does; "Go there" for what is next (src/farm/nextPress.ts). No card opens by itself while
+// that walk runs.
 //
 // Both on pages of their own. The page hidden is played by moving the page's clock (`performance.now`) on, and that
 // can never be put back: the game would see time go backwards. Motion gives a WAAPI animation its start on that clock
@@ -47,8 +49,10 @@ test.describe('welcome back', () => {
       await expect(card).toBeVisible()
       await expect(card.locator('.farm-basket-item', { hasText: 'Eggs' }).locator('.qty')).toHaveText(String(eggs))
       await expect(card.locator('.mp-sub .tag')).toContainText('min away')
-      // go there: the card closes, and the nest is marked, as the compass marks it
-      await card.getByRole('button', { name: /Go there/ }).click()
+      // collect: the card closes, and the nearest thing ready is marked, as the compass marks it
+      const collect = card.getByRole('button', { name: 'Collect' })
+      await expect(collect.locator('img')).toBeVisible()
+      await collect.click()
       await expect.poll(() => panel(page), { timeout: 10_000 }).toBe(null)
       expect(await away(page)).toBe(null)
       const guide = await page.evaluate(() => (window as any).__home.useHome.getState().guide?.id ?? null)
@@ -118,7 +122,7 @@ test.describe('welcome back', () => {
     }
   })
 
-  test('what is next: the step while a new farm is on its steps, a goal after them; Go there walks there', async ({ game }) => {
+  test('what is next: the step while a new farm is on its steps, a goal after them; the walk there goes on to its end, the day’s gift waiting for it', async ({ game }) => {
     const { page } = game
     await game.ready('farm')
     const card = page.locator('.farm-panel[aria-label="Welcome back"]')
@@ -165,10 +169,39 @@ test.describe('welcome back', () => {
       await expect(card.locator('.away-next .tag')).toContainText('/')
       await card.getByRole('button', { name: 'Close', exact: true }).click()
       await expect.poll(() => panel(page), { timeout: 10_000 }).toBe(null)
+      // a ripe bed to collect, the day's gift due too: it used to open a second into the walk, and a panel stops a walk
+      const bed = await page.evaluate(() => {
+        const f = (window as any).__home.farm
+        const i = f.state.beds.findIndex((b: any) => b.built && !b.crop)
+        f.plant(i, 'lettuce')
+        f.state.beds[i].growth = 1e6
+        f.daily.quiet(false)
+        return `farm-bed-${i}`
+      })
+      await game.teleport(8, 1.4, 11.5)
+      await awayHalfAnHour()
+      await expect(card).toBeVisible({ timeout: 30_000 })
+      // every card open while the walk runs, watched in the page
+      await page.evaluate(() => {
+        const w = window as any
+        w.__over = []
+        w.__walked = window.setInterval(() => {
+          const kind = w.__home.useHome.getState().panel?.kind
+          if (w.__home.walk.state().id && kind) w.__over.push(kind)
+        }, 30)
+      })
+      await card.getByRole('button', { name: 'Collect' }).click()
+      await expect.poll(() => page.evaluate(() => (window as any).__home.walk.state().id), { timeout: 10_000 }).toBe(bed)
+      await expect.poll(() => page.evaluate(() => (window as any).__home.walk.state().ended), { timeout: 60_000 }).toBe('arrived')
+      await expect.poll(() => panel(page), { timeout: 30_000 }).toBe('daily')
+      expect(await page.evaluate(() => (window as any).__over)).toEqual([])
+      await page.evaluate(() => (window as any).__home.useHome.getState().closePanel())
       expect(game.errors, game.errors.join('\n')).toEqual([])
     } finally {
       await page.evaluate(() => {
         const h = (window as any).__home
+        window.clearInterval((window as any).__walked)
+        h.farm.daily.quiet(true)
         h.farm.steps.quiet(true)
         h.useHome.getState().setGuide(null)
       })

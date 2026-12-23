@@ -1,0 +1,10 @@
+/* what is next, in one row (NextRow.tsx): on the welcome back and in the trophy's bubble */
+.away-next { display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem; border-radius: var(--r-card); background: var(--paper-2); }
+.away-next > .art { flex: none; width: 2.5rem; height: 2.5rem; }
+.away-next > .tag { flex: none; }
+.away-next-words { flex: 1 1 auto; min-width: 0; font: 600 1rem/1.2 var(--font-display); }
+.away-next-words b { display: block; font: 800 0.8125rem/1.2 var(--font-text); color: var(--ink-2); }
+/* under the welcome back's pictures */
+.farm-away + .away-next { margin-top: 0.75rem; }
+/* the picture on the button beside it: as tall as the words let it, the button no taller */
+.btn .next-press-pic { width: 1.75rem; height: 1.75rem; margin-block: -0.25rem; }

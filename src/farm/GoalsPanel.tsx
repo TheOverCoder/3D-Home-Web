@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useHome } from '../store'
 import { GoalsCard } from './GoalsCard'
-import { boardGoals, goalsReady } from './goals'
+import { goalsNow, reachedKey } from './goals'
 import { goalsView } from './goalsView'
 import { claimGoal, farm, useFarm } from './state'
 
@@ -16,17 +16,19 @@ export function GoalsPanel() {
   return <GoalsCard v={goalsView(farm)} onClaim={claimGoal} onClose={close} />
 }
 
-/** The trophy in the chips at the top: how many goals wait to be claimed; it tells you, once, when one is reached. */
+/** How many goals wait to be claimed, for the trophy at the top; it tells you, once, when one is reached: the one just
+ *  reached, by its own name, whatever else waits on the board already. */
 export function useGoalsReady() {
   useFarm((s) => s.rev)
-  const ready = goalsReady(farm)
-  const told = useRef(ready)
+  const reached = goalsNow(farm).filter((g) => g.done)
+  const ready = reached.length
+  const told = useRef(reached.map(reachedKey))
   useEffect(() => {
-    if (ready > told.current) {
-      const g = boardGoals(farm, 1)[0]
-      if (g?.done) useHome.getState().showToast(`Goal reached: ${g.def.say(g.target)} — claim it on the board`, 'trophy')
-    }
-    told.current = ready
+    const now = goalsNow(farm).filter((g) => g.done)
+    const g = now.find((x) => !told.current.includes(reachedKey(x)))
+    // (more wait than did: a claim whose goal's next step is reached already is no news)
+    if (g && now.length > told.current.length) useHome.getState().showToast(`Goal reached: ${g.def.say(g.target)} — claim it on the board`, 'trophy')
+    told.current = now.map(reachedKey)
   }, [ready])
   return ready
 }

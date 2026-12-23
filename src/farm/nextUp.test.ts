@@ -1,17 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ESTATE, LADDERS, MANAGER, type ProduceId } from './data'
 import { FIRST_STEPS, lineFor } from './firstSteps'
 import { CAR_ID, goalTarget, GOALS, goalById } from './goals'
 import { NEXT_SOURCES, nextUp, pickNext } from './nextUp'
 import { DRIVE_OPENS } from './special'
-import { farm, freezeDay, resetFarm, setDailyClock, setRandom, skipSteps } from './state'
+import { farm, freezeDay, resetFarm, setDailyClock, setHour, setRandom, skipSteps } from './state'
 import { opensAt, unlockName } from './unlocks'
 import { WILDS } from './wilds'
 import { xpAt } from './xp'
 
-// What is next for a farm (src/farm/nextUp.ts): the step a new farm is on first (as the farmer says it now), then a goal
+// What is next for a farm (src/farm/nextUp.ts): the step a new farm is on first (as the farmer says it now), then a
+// request that can go, an order packed and ready to send, a goal
 // reached and waiting to be claimed (the board opens), else the nearest of the rest in minutes of play — the goal
-// nearest its count, the next level that opens something, the next big thing to save for. Never empty.
+// nearest its count, the next level that opens something, the next big thing to save for, or to buy. Never empty.
 
 const NOON = new Date(2026, 10, 2, 12).getTime()
 
@@ -105,6 +107,54 @@ describe('nextUp', () => {
     expect(told(DRIVE_OPENS.track)).toBe(`Level ${DRIVE_OPENS.track}: The race`)
     expect(told(DRIVE_OPENS.special)).toBe(`Level ${DRIVE_OPENS.special}: Special orders`)
     for (const level of [2, 3, 4, 6, 7]) expect(told(level), `level ${level}`).toBe(`Level ${level}: ${unlockName(opensAt(level)[0])}`)
+  })
+
+  it('a request that can go now, then an order packed and ready to send, before a goal to claim; each at the orders board', () => {
+    skipSteps()
+    const eggs = goalById('eggs')
+    farm.got.egg = goalTarget(eggs, 0)
+    farm.orders = []
+    const line = (good: ProduceId, want: number, have: number) => ({ good, want, have })
+    // packed in part: not yet, though the stores hold the rest (filling it is the board's own offer)
+    farm.orders = [{ order: { id: 1, lines: [line('egg', 3, 3), line('milk', 2, 1)], coins: 40, big: false } }] as unknown as typeof farm.orders
+    expect(pickNext(farm).id).toBe('claim')
+    farm.orders = [{ order: { id: 1, lines: [line('egg', 3, 3), line('milk', 2, 2)], coins: 40, big: false } }] as unknown as typeof farm.orders
+    expect(pickNext(farm)).toMatchObject({ id: 'order', item: { words: 'Send the order you packed', go: { id: 'farm-office' }, minutes: 0 } })
+    // a neighbour's request: once the stores hold what is still missing from it
+    farm.requests = [{ id: 2, lines: [line('egg', 4, 1)], coins: 60, big: false, from: 'baker', chapter: 'x' }] as unknown as typeof farm.requests
+    farm.inv.egg = 2
+    expect(pickNext(farm).id).toBe('order')
+    farm.inv.egg = 3
+    const { id, item } = pickNext(farm)
+    expect(id).toBe('request')
+    expect(item).toMatchObject({ go: { id: 'farm-office' }, minutes: 0 })
+    expect(item.words).toMatch(/^\S.*’s request can go now$/)
+  })
+
+  it('the coins there: buy it, where it is sold; the shop only once the manager pays his best rate', () => {
+    skipSteps()
+    const saving = NEXT_SOURCES.find((x) => x.id === 'saving')!
+    farm.coins = MANAGER.shopPrice - 100
+    expect(saving.next(farm)).toMatchObject({ words: 'Save for the shop', have: MANAGER.shopPrice - 100, of: MANAGER.shopPrice })
+    expect(saving.next(farm)!.go).toBeUndefined()
+    farm.coins = MANAGER.shopPrice
+    farm.ladders.rate = 1
+    expect(saving.next(farm)).toMatchObject({ words: 'Get the manager’s best rate', have: 1, of: LADDERS.rate.levels, go: { id: 'farm-market-manager' } })
+    farm.ladders.rate = LADDERS.rate.levels
+    const shop = saving.next(farm)!
+    expect(shop).toMatchObject({ words: 'Buy the shop', go: { id: 'farm-market-manager' } })
+    expect(shop.of).toBeUndefined()
+    // it does not beat everything: a goal a moment away comes first
+    expect(shop.minutes).toBeGreaterThan(0)
+    // the house: from the estate agent; at night, once the agent is back
+    farm.market.owned = true
+    farm.apartment.owned = false
+    farm.coins = ESTATE.price
+    setHour(12)
+    const day = saving.next(farm)!
+    expect(day).toMatchObject({ words: 'Buy the house', go: { id: 'farm-estate-agent' } })
+    setHour(22)
+    expect(saving.next(farm)!.minutes).toBeGreaterThan(day.minutes)
   })
 
   it('is never empty: past every goal, level and saving there is still something', () => {

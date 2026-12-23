@@ -13,7 +13,6 @@
 import { field, intIn, isObject, list, MOST } from '../lib/saved'
 import { coinSum } from '../ui/coinSum'
 import { ITEMS, SELLABLE, produceById, type ProduceId } from './data'
-import { dayStart } from './calendar'
 import { GIFT_ODDS, savedPrize, type Prize } from './gifts'
 import { sized } from './prize'
 import { SEASON_DAYS, seasonAt } from './season'
@@ -74,15 +73,6 @@ export interface WeekClock {
 export const dailyDay = (played: number, from: number): { day: number; ordinal: number; left: number } => {
   const s = seasonAt(played, from)
   return { day: s.day, ordinal: s.ordinal, left: s.left }
-}
-
-/** A wait as a digital clock shows it, counting down: hours, minutes and seconds, two digits each ("07:42:05"), and
- *  the whole days before them past a day ("2d 03:00:00"). A part of a second counts as a whole one (it is not over). */
-export function countdown(seconds: number): string {
-  const s = Math.max(0, Math.ceil(seconds - 1e-9))
-  const days = Math.floor(s / 86_400)
-  const hms = [Math.floor((s % 86_400) / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':')
-  return days ? `${days}d ${hms}` : hms
 }
 
 /** The day played of the last claim is known: a farm from before the season's week has none, and one naming a day not
@@ -303,15 +293,10 @@ export interface DailyView {
   tomorrow: number
   /** what today's gift holds and how likely (the "?" on the card) */
   odds: Chance[]
-  /** the seconds (with their fraction) until the next gift opens: the start of the calendar day after today (today's
-   *  waiting or taken) or, the clock moved back, after the last day claimed. Null: the view was made without the
-   *  moment. */
-  opensIn: number | null
 }
 
-/** The card's view of a record on today's clock, at the farm's level, for a farm that has made `made`; `now` (the
- *  device's clock at that moment, whose calendar day is `c.today`) gives how long until the next gift opens. */
-export function dailyView(d: Daily, c: WeekClock, level: number, made: readonly ProduceId[] = [], now?: number): DailyView {
+/** The card's view of a record on today's clock, at the farm's level, for a farm that has made `made`. */
+export function dailyView(d: Daily, c: WeekClock, level: number, made: readonly ProduceId[] = []): DailyView {
   const s = dailyStatus(d, c)
   const { day, left } = dailyDay(c.played, c.from)
   const owed = s.ready ? s.owed : []
@@ -337,7 +322,6 @@ export function dailyView(d: Daily, c: WeekClock, level: number, made: readonly 
     week,
     tomorrow: (day % WEEK) + 1,
     odds: dayOdds(day, level, made),
-    opensIn: now === undefined ? null : Math.max(0, (dayStart(Math.max(c.today, d.last) + 1) - now) / 1000),
   }
 }
 

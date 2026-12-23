@@ -9,11 +9,11 @@ import { useGameFree } from '../ui/useGameFree'
 import { appointments, busyWords, farmBusy, type Appointment } from './appointments'
 import { produceById } from './data'
 import { iconUrl } from './icons'
-import { eventSpeed, farm, machineLock, stepsBusy, useFarm } from './state'
+import { eventSpeed, farm, isUnlocked, machineLock, stepsBusy, useFarm } from './state'
 import './Busy.css'
 
 // The busy card (update-v1/missions/01-loop-economy.md, change 6; JOURNEY.md fix 9; CONTRACTS §1.17): the moment the
-// farm becomes busy — every bed sown, every open machine at work — a small card at the top says until when ("Busy till
+// farm becomes busy — every bed growing, no machine idle that could start a job with what is in store — a small card at the top says until when ("Busy till
 // 07:40"), with the soonest thing and the longest: a clean end to a visit, the time away shown as rest, never "All set"
 // (that is the first steps' end). Once a visit, only with no card up, never counted among the cards that open by
 // themselves (its own top slot, `busy`), no confetti; while it shows, nothing at the top calls (src/ui/calls.ts). The
@@ -25,8 +25,8 @@ export const BUSY_SHOWS = 4000
 /** The speeds the week's events give now (a festival's crops, a rush's machines). */
 const speeds = () => ({ crops: eventSpeed('crops'), machines: eventSpeed('machines') })
 
-/** The farm is busy now: every bed it owns sown, every machine open at its level at work. */
-export const busyNow = () => farmBusy(farm, (id) => machineLock(id) === null)
+/** The farm is busy now: every bed it owns growing, every machine open at its level at work or with nothing to start. */
+export const busyNow = () => farmBusy(farm, (id) => machineLock(id) === null, isUnlocked)
 
 /** When something ready will be: a countdown under an hour (0:40), the device's clock past it (21:40). */
 export const whenReady = (seconds: number, now = Date.now()) => (seconds < 3600 ? clock(seconds) : readyAt(seconds, now))
@@ -37,9 +37,9 @@ export const busyCardWords = (now = Date.now()) => busyWords(farm, now, speeds()
 /** The soonest thing on its way that is a good (the corner menu's line), or null. */
 export const nextReady = (): Appointment | null => appointments(farm, speeds()).find((a) => 'item' in a.what) ?? null
 
-/** Busy at the last look (kept beyond the card: the corner menu, its home, comes and goes as panels open); a turn to
+/** Busy at the last look (null before the first: a farm busy as the visit starts did not turn busy in it; kept beyond the card: the corner menu, its home, comes and goes as panels open); a turn to
  *  busy waits to be shown until the game is free; the visit it last showed in (src/ui/cardQueue.ts's: once a visit). */
-let lastBusy = false
+let lastBusy: boolean | null = null
 let pending = false
 let shownIn: object | null = null
 /** ?debug: show it now (22-xp measures it in the column), whatever the farm; or let it show again in this visit (a
@@ -75,7 +75,7 @@ export function BusyCard() {
 
   // the farm turned busy (since the last look, here or before the menu was last on the screen): it waits to be shown
   useEffect(() => {
-    if (busy && !lastBusy) pending = true
+    if (busy && lastBusy === false) pending = true
     if (!busy) pending = false
     lastBusy = busy
   }, [busy])

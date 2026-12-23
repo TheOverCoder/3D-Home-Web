@@ -1,7 +1,8 @@
 // The cards that open by themselves (update-v1/CONTRACTS.md §1.6): what came while you were away, the day's gift, what a
-// level opened, the first letter. They come one at a time, each only when nothing is over the game, in one order, and
-// only a few a visit: the rest wait where they live (the gift in the corner menu, an unlock on the level chip, a letter
-// on the mailbox's flag), never lost. Here with no React and no DOM, so the sim's journey (src/sim/journey.ts) reads the
+// level opened, the first letter. They come one at a time, each only when nothing is over the game and you are not on
+// your way to a mark, in one order, and only a few a visit: the rest wait where they live (the gift in the corner menu,
+// a letter on the mailbox's flag), never lost. What a level opened is outside that budget (ANSWERS): it answers what the
+// player just did, so it always comes, as soon as it may. Here with no React and no DOM, so the sim's journey (src/sim/journey.ts) reads the
 // same order and budget: the pure core first, then the runtime — the cards the game registered and this visit — which
 // CardWatcher (./useGameFree.ts) turns, a beat after the game is free.
 
@@ -19,16 +20,18 @@ export const VISIT_MOST = 2
  *  the steps' own card): the rest wait for the next visit, so the end of the steps lands over three visits. */
 export const AFTER_STEPS: readonly CardId[] = ['away']
 
-/** The cards that may open more than once in a visit: each level's reveal is its own (still within VISIT_MOST). The
- *  rest open once a visit at most: one closed and still due (the day's gift, unclaimed) waits where it lives. */
-export const AGAIN: readonly CardId[] = ['unlocked']
+/** The cards that answer something the player just did (a level reached: what it opened). They are news nothing else
+ *  tells as it happens, so no visit spends them: they open however many cards came before, as often as they are due, in
+ *  the visit the first steps end in too, and take nothing from VISIT_MOST. They still wait for their turn, one card at a
+ *  time. The rest open once a visit at most: one closed and still due (the day's gift, unclaimed) waits where it lives. */
+export const ANSWERS: readonly CardId[] = ['unlocked']
 
 export interface QueueNow {
   /** the cards that want to open now */
   due: readonly CardId[]
   /** the cards opened by themselves this visit */
   opened: readonly CardId[]
-  /** nothing is over the game (no panel, film, drive, curtain or toast) */
+  /** nothing is over the game (no panel, film, drive, curtain or toast), and you are not walking to a mark */
   free: boolean
   /** the card open now, if one is */
   showing: CardId | null
@@ -36,15 +39,17 @@ export interface QueueNow {
   stepsEndedThisVisit: boolean
 }
 
-/** Whether a card can no longer open by itself in this visit: the visit's budget is spent, it opened already (and comes
- *  once a visit), or the first steps ended in this visit and it is not one that may come then. It waits where it lives. */
+/** Whether a card can no longer open by itself in this visit: the visit's budget is spent, it opened already, or the
+ *  first steps ended in this visit and it is not one that may come then. It waits where it lives. Never one of ANSWERS. */
 export function spent(id: CardId, q: Pick<QueueNow, 'opened' | 'stepsEndedThisVisit'>): boolean {
-  return q.opened.length >= VISIT_MOST || (q.opened.includes(id) && !AGAIN.includes(id)) || (q.stepsEndedThisVisit && !AFTER_STEPS.includes(id))
+  if (ANSWERS.includes(id)) return false
+  const budget = q.opened.filter((o) => !ANSWERS.includes(o))
+  return budget.length >= VISIT_MOST || budget.includes(id) || (q.stepsEndedThisVisit && !AFTER_STEPS.includes(id))
 }
 
 /** The card to open now, or null: none while one shows or the game is not free; else the first due, in order, that is
- *  not spent (none past the visit's budget, none twice a visit but AGAIN, only those AFTER_STEPS in the visit the steps
- *  ended in). */
+ *  not spent (none past the visit's budget, none twice a visit, only those AFTER_STEPS in the visit the steps ended in;
+ *  the ANSWERS always). */
 export function nextCard(q: QueueNow): CardId | null {
   if (q.showing !== null || !q.free) return null
   return CARD_ORDER.find((id) => q.due.includes(id) && !spent(id, q)) ?? null
@@ -61,9 +66,6 @@ export interface CardDef {
   open(): void
   /** it is open now (by itself or not) */
   showing(): boolean
-  /** this visit can no longer open it by itself: it waits where it lives (a level's reveal is let go: the level card
-   *  and the tags keep what it opened) */
-  pass?(): void
 }
 
 const cards = new Map<CardId, CardDef>()
@@ -92,7 +94,8 @@ export function registerCard(id: CardId, def: CardDef): () => void {
   }
 }
 
-/** This visit: the cards opened by themselves in it, the ones it let pass (each once), and whether a new farm's first
+/** This visit: the cards opened by themselves in it, the ones it can no longer open (each once: they wait where they
+ *  live), and whether a new farm's first
  *  steps ended in it. */
 let visit: { opened: readonly CardId[]; passed: readonly CardId[]; stepsEnded: boolean } = { opened: [], passed: [], stepsEnded: false }
 
@@ -121,14 +124,10 @@ export function cardShowing(): CardId | null {
 export const mayOpen = (id: CardId) => !spent(id, { opened: visit.opened, stepsEndedThisVisit: visit.stepsEnded })
 
 /** A beat with the game free (`free`: nothing over it, a toast counted): each card due that this visit can no longer
- *  open is let pass, then the next in order opens, counted in the visit. The card opened, or null. */
+ *  open is noted as passed, then the next in order opens, noted in the visit. The card opened, or null. */
 export function cardTurn(free: boolean): CardId | null {
   const due = CARD_ORDER.filter((id) => cards.get(id)?.due() ?? false)
-  for (const id of due) {
-    if (mayOpen(id)) continue
-    cards.get(id)?.pass?.()
-    if (!visit.passed.includes(id)) visit = { ...visit, passed: [...visit.passed, id] }
-  }
+  for (const id of due) if (!mayOpen(id) && !visit.passed.includes(id)) visit = { ...visit, passed: [...visit.passed, id] }
   const id = nextCard({ due, opened: visit.opened, free, showing: cardShowing(), stepsEndedThisVisit: visit.stepsEnded })
   if (!id) return null
   visit = { ...visit, opened: [...visit.opened, id] }

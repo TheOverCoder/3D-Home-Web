@@ -9,13 +9,13 @@ import { coinSum } from '../ui/coinSum'
 import { paying } from '../fx/paid'
 import { celebrate } from '../fx/reward'
 import type { Tier } from '../lib/tier'
-import { Check, Clock } from '../ui/glyphs'
+import { Check } from '../ui/glyphs'
 import { ItemPic } from '../ui/ItemPic'
 import { CountUp, EASE, ITEM, POP, SINK, SPRING } from '../ui/motion'
 import { Road } from '../ui/Road'
 import { PanelSheet } from '../ui/PanelSheet'
 import { storeOf } from './data'
-import { chanceWords, countdown, merged, WEEK, type Chance, type DailyView, type DayView, type Peek } from './daily'
+import { chanceWords, merged, WEEK, type Chance, type DailyView, type DayView, type Peek } from './daily'
 import { prizeWords, type Prize } from './gifts'
 import { iconUrl } from './icons'
 import { stops } from './road'
@@ -38,9 +38,9 @@ import './DailyCard.css'
 // up out of the box and the gift rises out of it, big, with its name, as the empty box sinks away. A moment later it
 // flies to where it lives (coins to the coin chip, which counts them in as they land; goods to their building's chip),
 // and only then does the road take it: today's stop is stamped with what it gave and the line runs on to it. The stage
-// turns to tomorrow: its box, what it will bring and a digital clock counting down to
-// the moment it opens (the device's midnight), so the visit ends looking forward. Done closes it. If the clock runs
-// out with the card open, the new day's box drops in. What the gift gives is the farm's at the press (onClaim):
+// turns to tomorrow: its box and what it will bring, under the plain word "Tomorrow" (no clock counts down to it: nothing here is to be
+// waited for with the game open), so the visit ends looking forward. Done closes it. If the day changes with the card
+// open, the new day's box drops in. What the gift gives is the farm's at the press (onClaim):
 // closing the card at any moment loses nothing (what is still on the stage flies as it goes).
 
 /** The rattle before it opens (ms): anticipation, short. */
@@ -131,7 +131,7 @@ export function DailyCard({
       }, SHAKE_MS)
       return () => window.clearTimeout(t)
     }
-    // (with less motion too: nothing flies, but the stage still turns to tomorrow and its clock)
+    // (with less motion too: nothing flies, but the stage still turns to tomorrow)
     if (phase === 'open') {
       const t = window.setTimeout(() => {
         fly()
@@ -143,7 +143,7 @@ export function DailyCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, still])
 
-  // the day changed with the card open (its clock ran out): the new day's gift, ready to claim
+  // the day changed with the card open (midnight): the new day's gift, ready to claim
   useEffect(() => {
     if (!moment || !v.ready || moment.phase === 'shake') return
     fly()
@@ -260,8 +260,8 @@ function peekWords(p: Peek): string {
   return `${coinSum(p.coins)} coins, a material and goods`
 }
 
-/** The days played: a flame (it flickers) and the farm's day ("Day 23 on the farm"). It never falls; a new day counts
- *  up. */
+/** The days played: a sun and the farm's day ("Day 23 on the farm"). It only counts the days that were played, so it
+ *  never falls and a day away breaks nothing: no flame, which says a streak to keep alive. A new day counts up. */
 function DaysPlayed({ n }: { n: number }) {
   // the number it counts from: the one before the last change (kept across the card's other changes)
   const seen = useRef({ n, from: n })
@@ -274,7 +274,7 @@ function DaysPlayed({ n }: { n: number }) {
           <m.img
             key={n}
             className="art"
-            src={art('fire')}
+            src={art('sun')}
             alt=""
             initial={from < n ? { scale: 0.5, rotate: -16 } : false}
             animate={{ scale: 1, rotate: 0 }}
@@ -514,44 +514,13 @@ function Prizes({ got, still }: { got: Prize[]; still: boolean }) {
   )
 }
 
-/** Seconds left of a countdown that was `secs` when it was given, ticking on by the device's clock (null: none). A
- *  new value from the farm sets it again; the same one again (a clock held still) does not. */
-function useLeft(secs: number | null): number | null {
-  const [left, setLeft] = useState(secs)
-  const from = useRef({ secs: Number.NaN, at: 0 })
-  useEffect(() => {
-    if (secs === null) {
-      setLeft(null)
-      return
-    }
-    if (from.current.secs !== secs) from.current = { secs, at: Date.now() }
-    const read = () => setLeft(Math.max(0, from.current.secs - (Date.now() - from.current.at) / 1000))
-    read()
-    const id = window.setInterval(read, 250)
-    return () => window.clearInterval(id)
-  }, [secs])
-  return left
-}
-
-/** How long, in words (for a screen reader). */
-function waitWords(s: number): string {
-  const h = Math.floor(s / 3600)
-  const min = Math.floor((s % 3600) / 60)
-  const hours = `${h} hour${h === 1 ? '' : 's'}`
-  const mins = `${min} minute${min === 1 ? '' : 's'}`
-  return h ? (min ? `${hours} ${mins}` : hours) : min ? mins : 'less than a minute'
-}
-
-/** Tomorrow on the stage once today's is home (or taken): its box, what it will be (a peek), its day, and a digital
- *  clock counting down to the moment it opens. In its last minute the box can hardly wait. */
+/** Tomorrow on the stage once today's is home (or taken): its box, what it will be (a peek) and its day. */
 function Tomorrow({ v }: { v: DailyView }) {
   const day = v.week[v.tomorrow - 1]
   const big = v.tomorrow === WEEK
-  const left = useLeft(v.opensIn)
-  const soon = left !== null && left <= 60
   return (
     <m.div
-      className={`dg-tomorrow${big ? ' big' : ''}${soon ? ' soon' : ''}`}
+      className={`dg-tomorrow${big ? ' big' : ''}`}
       initial={{ opacity: 0, y: 14, scale: 0.92 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.15 } }}
@@ -566,35 +535,8 @@ function Tomorrow({ v }: { v: DailyView }) {
           <b>Tomorrow</b>
           <small>{big ? 'Day 7 · Big gift' : `Day ${v.tomorrow}`}</small>
         </span>
-        {left !== null && <Countdown left={left} />}
       </span>
     </m.div>
-  )
-}
-
-/** The wait as a small digital clock: each digit rolls over as it changes, the colons blink with the seconds. */
-function Countdown({ left }: { left: number }) {
-  const text = countdown(left)
-  return (
-    <span className="dg-clock" role="timer" aria-label={`Opens in ${waitWords(Math.ceil(left))}`}>
-      <small aria-hidden="true">Opens in</small>
-      <span className="dg-clock-face" aria-hidden="true">
-        <Clock weight="fill" />
-        {text.split('').map((c, i) => (/\d/.test(c) ? <Digit key={`${text.length}-${i}`} c={c} /> : <i key={`${text.length}-${i}`}>{c}</i>))}
-      </span>
-    </span>
-  )
-}
-
-function Digit({ c }: { c: string }) {
-  return (
-    <span className="dg-digit">
-      <AnimatePresence initial={false} mode="popLayout">
-        <m.span key={c} initial={{ y: '-75%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '75%', opacity: 0 }} transition={{ duration: 0.26, ease: EASE.out }}>
-          {c}
-        </m.span>
-      </AnimatePresence>
-    </span>
   )
 }
 

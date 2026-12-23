@@ -131,10 +131,11 @@ test.describe('the daily gift', { tag: '@boot' }, () => {
       expect(first.after.coins - levelPay(first.before.paid, first.after.paid)).toBe(first.before.coins + dayCoins(1, first.before.level))
       expect(first.after.daily).toMatchObject({ last: first.before.today, week: [[{ coins: dayCoins(1, first.before.level) }]] })
       await expect(card(page).locator('.dg-prize-name')).toHaveText(`${dayCoins(1, first.before.level)} coins`)
-      // the days played in the title (they never fall); once it is home the stage turns to tomorrow with its clock
+      // the days played in the title (they never fall); once it is home the stage turns to tomorrow: the plain word,
+      // no clock to wait for
       await expect(card(page).locator('.dg-streak')).toHaveAttribute('aria-label', /^Day \d+ on the farm$/)
-      await expect(card(page).getByRole('timer')).toHaveAttribute('aria-label', /^Opens in (\d+ hours?( \d+ minutes?)?|\d+ minutes?|less than a minute)$/)
-      await expect(card(page).locator('.dg-clock-face')).toHaveText(/^\d\d:\d\d:\d\d$/)
+      await expect(card(page).locator('.dg-tomorrow-title')).toHaveText(/^Tomorrow\s*Day 2$/)
+      await expect(card(page).getByRole('timer')).toHaveCount(0)
       await expect
         .poll(() => page.evaluate(() => [document.querySelector('.farm-chip-item.coins b')?.textContent, (window as any).__home.farm.state.coins.toLocaleString('en-US')]), { timeout: 20_000 })
         .toEqual([first.after.coins.toLocaleString('en-US'), first.after.coins.toLocaleString('en-US')])

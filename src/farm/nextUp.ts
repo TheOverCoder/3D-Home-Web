@@ -1,16 +1,20 @@
 // What is next for this farm, in one line (update-v1/missions/04-first-session.md, Foundation 4; JOURNEY.md fix 7): the
-// welcome back's Next row and its Go there, and whatever else asks "what now?" (the goals' nearest reward reads it too).
+// welcome back's Next row and its button, and the trophy's bubble at the top (./NextRow.tsx, ./nextPress.ts).
 // Never empty. Each kind of thing that can be next is a row of NEXT_SOURCES (a mission's new kind is a row): the step a
-// new farm is on comes first, then a request that can be filled now, then a goal reached and waiting to be claimed;
+// new farm is on comes first, then a request that can be filled now, an order packed and ready to send, a goal reached
+// and waiting to be claimed;
 // else, of the rest, the nearest in minutes of play left (src/farm/economy.ts, incomeAt: coins a minute at the farm's
 // level): the goal nearest its count, the next level that opens something, the next big thing to save for. Pure: it
 // reads the farm it is given.
 
 import { incomeAt, nextSaving } from './economy'
-import { LEVELS, produceById, type ProduceId } from './data'
+import { personById } from '../data/people'
+import { LADDERS, LEVELS, produceById, type ProduceId } from './data'
+import { untilOpen } from './day'
 import { currentStep, lineFor, type Pic } from './firstSteps'
 import { goalNear, goalsNow, type GoalDef } from './goals'
 import { GOODS, madeBy, type Count } from './measure'
+import { canGoNow, isComplete } from './orders'
 import { SPECIAL } from './special'
 import type { FarmData } from './state'
 import { opensAt, unlockName } from './unlocks'
@@ -31,11 +35,11 @@ export interface NextItem {
   minutes: number
 }
 
-export type NextSourceId = 'step' | 'request' | 'claim' | 'goal' | 'road' | 'album' | 'unlock' | 'saving' | 'wilds'
+export type NextSourceId = 'step' | 'request' | 'order' | 'claim' | 'goal' | 'road' | 'album' | 'unlock' | 'saving' | 'wilds'
 
-/** The kinds that come first whenever they have something, in this order (the step, a request to fill, a goal to
- *  claim); the rest are ranked by their minutes. */
-const FIRST: readonly NextSourceId[] = ['step', 'request', 'claim']
+/** The kinds that come first whenever they have something, in this order (the step, a request to fill, an order to send, a
+ *  goal to claim: each a press away); the rest are ranked by their minutes. */
+const FIRST: readonly NextSourceId[] = ['step', 'request', 'order', 'claim']
 
 /** A goal's unit in coins, to tell its minutes of play: a good counted is worth its price (a group, their mean), a sale
  *  a few coins, an order sent a few dozen, a coin itself, a special order delivered or a villager
@@ -58,6 +62,13 @@ const ORDER_COINS = 30
 const RACE_COINS = 45
 /** About how many minutes the way behind an old gate and back takes (what waits there, ranked as a next thing). */
 const GATE_MINUTES = 4
+/** About how many minutes the walk to what is sold and the card that asks take, once the coins are there: something you
+ *  can do now, but not before a goal a moment away. */
+const BUY_MINUTES = 1
+/** Who sells each of the big things (src/farm/Market.tsx, src/farm/Estate.tsx: their interactables), where the walk goes. */
+const SELLER: Record<string, Target> = { market: { id: 'farm-market-manager' }, house: { id: 'farm-estate-agent' } }
+/** The orders board (the office's computer): where an order and a request are filled and sent. */
+const BOARD: Target = { id: 'farm-office' }
 /** XP a minute of play at a level, about (a sale's XP is a fifth of its coins, and the work round it as much again):
  *  for the next level's minutes only. */
 const xpPerMinute = (level: number) => incomeAt(level) / 2.5
@@ -86,6 +97,19 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
       const line = lineFor(step, f)
       return { pic: line.pic, words: line.say, go: line.target, minutes: 0 }
     },
+  },
+  {
+    // a neighbour's request pinned above the orders board that can go now: all of it in, or in the stores
+    id: 'request',
+    next: (f) => {
+      const o = f.requests.find((r) => canGoNow(r, f.inv))
+      return o ? { pic: { art: 'clipboard' }, words: `${o.from ? `${personById(o.from).name}’s` : 'A neighbour’s'} request can go now`, go: BOARD, minutes: 0 } : null
+    },
+  },
+  {
+    // an order whose goods are all packed: only Send is left
+    id: 'order',
+    next: (f) => (f.orders.some((s) => 'order' in s && isComplete(s.order)) ? { pic: { art: 'tractor' }, words: 'Send the order you packed', go: BOARD, minutes: 0 } : null),
   },
   {
     // a goal reached and waiting: the board opens to claim it
@@ -141,10 +165,17 @@ export const NEXT_SOURCES: readonly { id: NextSourceId; next: (f: FarmData) => N
     },
   },
   {
-    // the next big thing the coins are saved for (the market, the house)
+    // the next big thing the coins are saved for (the shop, the house); the coins there, buying it, where it is sold: the
+    // shop once the manager pays his best rate (its card says the same), the house once the agent is at his desk
     id: 'saving',
     next: (f) => {
       const s = nextSaving(f)
+      if (s && s.have >= s.of) {
+        const buy = { go: SELLER[s.id], minutes: BUY_MINUTES + (s.id === 'house' ? untilOpen('estate', f.day.t) / 60 : 0) }
+        if (s.id === 'market' && f.ladders.rate < LADDERS.rate.levels)
+          return { pic: { art: 'office-worker' }, words: 'Get the manager’s best rate', have: f.ladders.rate, of: LADDERS.rate.levels, ...buy }
+        return { pic: { art: s.art }, words: `Buy the ${s.name.toLowerCase()}`, ...buy }
+      }
       return s ? { pic: { art: s.art }, words: `Save for the ${s.name.toLowerCase()}`, have: s.have, of: s.of, minutes: minutesFor(f, s.of - s.have) } : null
     },
   },

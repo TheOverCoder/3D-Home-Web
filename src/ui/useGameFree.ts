@@ -3,6 +3,7 @@ import { useStory } from '../film/films'
 import { useFilm } from '../film/state'
 import { AWAY_TELLS, awaySummary, currentSlot, farm, stepsBusy, useFarm } from '../farm/state'
 import { useCalendarDay } from '../farm/useDaily'
+import { useWalk } from '../lib/route/walking'
 import { useHome } from '../store'
 import { cardShowing, cardTurn, mayOpen, newVisit, stepsEndedThisVisit, subscribeCards } from './cardQueue'
 
@@ -107,19 +108,25 @@ function useVisits() {
   }, [])
 }
 
-/** Opens the cards that open by themselves (./cardQueue.ts), one at a time: once the game has been free a beat with no
- *  card showing (a toast counted, the welcome back waiting not: it is the first of them), the next due in order, within
- *  the visit's budget. */
+/** Whether a card may open by itself now: nothing over the game (a toast counted, the welcome back waiting not: it is
+ *  the first of them), no card showing, and you are not walking by yourself to a mark (src/lib/route): a panel opening
+ *  stops the walk, so the welcome back's own "Go there" was cancelled a second later by the day's gift. The card comes
+ *  as the walk ends. */
+export const cardMayOpen = () => nothingOver(true) && noCard() && useWalk.getState().id === null
+
+/** Opens the cards that open by themselves (./cardQueue.ts), one at a time: once one has been able to open for a beat
+ *  (`cardMayOpen`), the next due in order, within the visit's budget. */
 export function CardWatcher() {
   const clear = useNothingOver(true)
   const none = useSyncExternalStore(followCards, noCard)
-  const free = clear && none
+  const walking = useWalk((s) => s.id !== null)
+  const free = clear && none && !walking
   useVisits()
   useEffect(() => {
     if (!free) return
     // (looked at again each beat while free: a card comes due as the farm changes, the day turns, a level is reached)
     const t = window.setInterval(() => {
-      if (nothingOver(true) && noCard()) cardTurn(true)
+      if (cardMayOpen()) cardTurn(true)
     }, BEAT_MS)
     return () => window.clearInterval(t)
   }, [free])

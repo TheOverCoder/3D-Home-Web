@@ -234,8 +234,8 @@ describe('the making formula', () => {
 describe('the next thing to save for', () => {
   const farm = (coins: number, market: boolean, house: boolean) => ({ coins, market: { owned: market }, apartment: { owned: house } }) as unknown as FarmData
 
-  it('is the market, then the house, then nothing; the coins towards it never past its price', () => {
-    expect(nextSaving(farm(640, false, false))).toEqual({ id: 'market', name: 'Market', art: 'convenience-store', have: 640, of: MANAGER.shopPrice })
+  it('is the shop, then the house, then nothing; the coins towards it never past its price', () => {
+    expect(nextSaving(farm(640, false, false))).toEqual({ id: 'market', name: 'Shop', art: 'convenience-store', have: 640, of: MANAGER.shopPrice })
     expect(nextSaving(farm(9000, false, false))?.have).toBe(MANAGER.shopPrice)
     expect(nextSaving(farm(1200, true, false))).toMatchObject({ id: 'house', have: 1200, of: ESTATE.price })
     expect(nextSaving(farm(1200, true, true))).toBeNull()

@@ -1,20 +1,25 @@
 import { animate, m, useAnimate, useMotionValue, useTransform } from 'motion/react'
 import { useLessMotion } from '../ui/still'
 import { Popover } from 'radix-ui'
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { coinsHeld, onCoinsHeld } from '../fx/coins'
 import { goodsHeld, onGoodsHeld } from '../ui/fly'
 import { coarsePointer } from '../lib/device'
 import { useHome } from '../store'
 import { art } from '../ui/art'
+import { useCalling } from '../ui/calls'
 import { coinSum } from '../ui/coinSum'
 import { ARRIVE, EASE, MotionRoot, SPRING, SQUISH } from '../ui/motion'
 import { STORES, STORE_IDS, type StoreId } from './data'
 import { DayChip } from './DayChip'
 import { useGoalsReady } from './GoalsPanel'
+import { goalNear, nearestGoal } from './goals'
 import { iconUrl } from './icons'
+import { nextPress } from './nextPress'
+import { NextRow, PressPic } from './NextRow'
+import { pickNext } from './nextUp'
 import { arriveDelay, type RevealPart } from './reveal'
-import { capacity, farm, inLine, placesInLine, shows, useFarm, used } from './state'
+import { capacity, farm, inLine, placesInLine, shows, stepNow, useFarm, used } from './state'
 import { GIFT_FLY_MS, XpChip, useLevelCoinsInAir } from './XpChip'
 import './TopDash.css'
 
@@ -22,8 +27,9 @@ import './TopDash.css'
 // hidden, but everything is a small picture that shows its state: the coins (the hero) and the level as a short road
 // from your star to the next level and its prize; under them the compass in the middle with two wings of gauges — on
 // the left the silo and the barn, each a tank that fills (green, then sun, then red and shaking once when full), on the
-// right the line at the gate and the goals with their counts. A gauge tapped tells its exact number in a bubble, with a
-// way to open it. Upright: the coins, the road and the menu in one row, the compass and its wings under it; sideways,
+// right the line at the gate and the goals, whose trophy fills towards the nearest one. A gauge tapped tells its exact
+// number in a bubble, with a way to open it; the trophy's bubble says what is next, with the way there (a goal reached
+// opens the board at once). Upright: the coins, the road and the menu in one row, the compass and its wings under it; sideways,
 // all of it in one row. The menu in the corner is ./../ui/HudMode.tsx.
 //
 // The compass is a slot of the top column (src/ui/TopStack.tsx): the dashboard keeps a hole for it between the wings
@@ -196,8 +202,10 @@ function Coins() {
 
 /**
  * A gauge: a tank its picture stands in, filled as far as it is full (from empty as it comes in, rising with a little
- * spring as goods come in); full, it turns red and shakes once. A count where it has one. A tap tells its number in a
- * bubble, with Open where it has a panel to open.
+ * spring as goods come in). One that can be too full (`full` given: a store) warms as it nears it, turns red once full
+ * and shakes once; any other is leaf however full: a full line is good news. A count where it has one. A tap tells its
+ * number in a bubble, with Open where it has a panel to open; `bubble` says something else in it, and `direct` leaves
+ * it out: the tap opens the panel. `calling`: it may move now (src/ui/calls.ts).
  */
 function Gauge({
   className,
@@ -212,6 +220,9 @@ function Gauge({
   full,
   good,
   quiet,
+  calling,
+  direct,
+  bubble,
   onOpen,
 }: {
   className: string
@@ -226,14 +237,18 @@ function Gauge({
   full?: boolean
   good?: boolean
   quiet?: boolean
+  calling?: boolean
+  direct?: boolean
+  bubble?: ReactNode
   onOpen?: () => void
 }) {
-  const tone = full ? ' full' : good ? ' good' : (k ?? 0) >= 0.8 ? ' high' : ''
+  const [open, setOpen] = useState(false)
+  const tone = full ? ' full' : good ? ' good' : full !== undefined && (k ?? 0) >= 0.8 ? ' high' : ''
   return (
-    <Popover.Root>
+    <Popover.Root open={open && !direct} onOpenChange={(on) => (direct ? on && onOpen?.() : setOpen(on))}>
       <Popover.Trigger asChild>
         <m.button
-          className={`farm-chip-item top-gauge ${className}${tone}${quiet ? ' quiet' : ''}`}
+          className={`farm-chip-item top-gauge ${className}${tone}${quiet ? ' quiet' : ''}${calling ? ' calling' : ''}`}
           aria-label={label}
           title={title}
           whileTap={SQUISH.whileTap}
@@ -252,18 +267,22 @@ function Gauge({
         </m.button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className="top-pop" side="bottom" sideOffset={8} collisionPadding={12}>
-          <span className="top-pop-name">{name}</span>
-          <b className="top-pop-num">
-            {n}
-            {of ? <small> / {of}</small> : null}
-          </b>
-          {onOpen && (
-            <Popover.Close asChild>
-              <button className="btn soft small top-pop-open" onClick={onOpen}>
-                Open
-              </button>
-            </Popover.Close>
+        <Popover.Content className={`top-pop${bubble ? ' next' : ''}`} aria-label={name} side="bottom" sideOffset={8} collisionPadding={12}>
+          {bubble ?? (
+            <>
+              <span className="top-pop-name">{name}</span>
+              <b className="top-pop-num">
+                {n}
+                {of ? <small> / {of}</small> : null}
+              </b>
+              {onOpen && (
+                <Popover.Close asChild>
+                  <button className="btn soft small top-pop-open" onClick={onOpen}>
+                    Open
+                  </button>
+                </Popover.Close>
+              )}
+            </>
           )}
           <Popover.Arrow className="top-pop-arrow" width={14} height={7} />
         </Popover.Content>
@@ -304,7 +323,7 @@ function LineGauge() {
   const of = placesInLine()
   return (
     <Gauge
-      className={`line${n >= of ? ' full' : ''}`}
+      className="line"
       pic={<img className="art" src={art('people-queue')} alt="" />}
       name="Line at the gate"
       label={`Buyers in line at the gate: ${n} of ${of}`}
@@ -318,21 +337,62 @@ function LineGauge() {
   )
 }
 
-/** The goals board's trophy: how many goals wait to be claimed (green then), and its bubble opens the board. */
+const openGoals = () => !useHome.getState().panel && useHome.getState().openPanel({ kind: 'goals' })
+
+/** The trophy: the way to what is next. Its tank fills with the share of the goal nearest to done, and a tap says what is
+ *  next with the way there and the whole board (NextBubble). Goals reached wait on it as a green count, and a tap then
+ *  opens the board at once, where they are claimed. It moves only while it is the top's one call: a goal to claim, or
+ *  the nearest in its last stretch. */
 function GoalsGauge() {
   const ready = useGoalsReady()
+  const nearest = nearestGoal(farm)
+  const near = nearest && goalNear(nearest)
+  const claims = useCalling('goal', ready > 0)
+  const almost = useCalling('almost', !ready && !!near?.almost)
+  const words = nearest ? `, the nearest: ${nearest.def.say(nearest.target)}, ${nearest.have} of ${nearest.target}` : ''
   return (
     <Gauge
       className={`goals${ready ? ' ready' : ''}`}
       pic={<img className="art" src={art('trophy')} alt="" />}
-      name="Goals reached"
-      label={ready ? `Goals: ${ready} reached, to claim — open the board` : 'Goals — open the board'}
-      title={ready ? `Goals: ${ready} to claim` : 'Goals'}
+      name="What is next"
+      label={ready ? `Goals: ${ready} reached, to claim — open the board` : `Goals${words} — what is next`}
+      title={ready ? `Goals: ${ready} to claim` : 'What is next'}
       n={ready}
+      k={ready ? 1 : (near?.share ?? 0)}
       count={ready || undefined}
       good={ready > 0}
       quiet={!ready}
-      onOpen={() => !useHome.getState().panel && useHome.getState().openPanel({ kind: 'goals' })}
+      calling={claims || almost}
+      direct={ready > 0}
+      bubble={<NextBubble />}
+      onOpen={openGoals}
     />
+  )
+}
+
+/** What is next for the farm (src/farm/nextUp.ts, as the welcome back says it), the way there where it has one, and the
+ *  whole goals board. */
+function NextBubble() {
+  const next = pickNext(farm, { steps: stepNow() !== null }).item
+  const press = nextPress(next)
+  return (
+    <>
+      <NextRow next={next} />
+      <div className="top-pop-ways">
+        <Popover.Close asChild>
+          <button className="btn soft small top-pop-open" onClick={openGoals}>
+            All goals
+          </button>
+        </Popover.Close>
+        {press && (
+          <Popover.Close asChild>
+            <button className="btn small top-pop-go" onClick={press.run}>
+              <PressPic press={press} />
+              {press.label}
+            </button>
+          </Popover.Close>
+        )}
+      </div>
+    </>
   )
 }
