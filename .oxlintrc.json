@@ -31,6 +31,19 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/content/*/row.ts", "src/content/rows.ts", "src/content/lists.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "group": ["three", "three/*", "react", "react-dom", "motion/*", "@react-three/*", "**/models/*", "./models", "**/model", "**/lib/sculpt"], "message": "a row is plain data the rules, the simulation and the page's first chunk read: its model goes in the folder's model.ts (src/content/README.md)" }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

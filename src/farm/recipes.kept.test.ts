@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MACHINES, MACHINE_IDS, PRODUCE, RECIPES_BEFORE, XP_FOR, storeOf, type MachineId, type ProduceId } from './data'
+import { CONTENT_GOODS } from '../content/lists'
 import { farmProblems } from './rules.check'
 import { buyMachine, collectMachine, farm, gainXp, growMachine, machineView, removeJob, resetFarm, unlockAll } from './state'
 import { savedNow, startFrom } from './testSaves'
@@ -33,7 +34,6 @@ const KEPT: Record<MachineId, Record<string, Partial<Record<ProduceId, number>>>
     cherry_tart: { cherry: 6, flour: 1, sugar: 1, egg: 1 },
     bread: { flour: 3, yeast: 1, egg: 1 },
     honey_cake: { honey: 2, flour: 1, egg: 2, butter: 1 },
-    cheesecake: { cheese: 1, butter: 1, egg: 2, sugar: 1 },
   },
   dairy: {
     butter: { milk: 2 },
@@ -71,13 +71,17 @@ const KEPT: Record<MachineId, Record<string, Partial<Record<ProduceId, number>>>
   },
 }
 
+// the content's recipes (src/content), each as its folder's kept.json has it: written once, by scripts/content-index.mjs
+const KEPT_THERE = import.meta.glob<Partial<Record<ProduceId, number>>>('../content/*/kept.json', { eager: true, import: 'default' })
+for (const g of CONTENT_GOODS) if (KEPT_THERE[`../content/${g.id}/kept.json`]) KEPT[g.machine][g.id] = KEPT_THERE[`../content/${g.id}/kept.json`]
+
 describe('a recipe’s needs, which jobs waiting in players’ queues have paid', () => {
   it('are as they were, or the recipe as it was is a row of RECIPES_BEFORE', () => {
     const how = 'jobs of it are in players’ queues: add the recipe as it was to RECIPES_BEFORE (src/farm/data.ts), with the save’s mark, then change this list'
     for (const id of MACHINE_IDS) {
       const now = Object.fromEntries(MACHINES[id].recipes.map((r) => [r.id, r.needs]))
       // (a new recipe is a new line here: nobody has queued it yet)
-      expect(Object.keys(now).sort(), `${id}: a recipe is new (add its line here), or gone (${how})`).toEqual(Object.keys(KEPT[id]).sort())
+      expect(Object.keys(now).sort(), `${id}: a recipe is new (add its line here; a content folder's: run node scripts/content-index.mjs), or gone (${how})`).toEqual(Object.keys(KEPT[id]).sort())
       for (const [recipe, needs] of Object.entries(KEPT[id])) expect(now[recipe], `${id}.${recipe}: its needs changed; ${how}`).toEqual(needs)
     }
   })

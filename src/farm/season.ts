@@ -8,6 +8,7 @@
 // Pure: the farm keeps the record (`farm.season`) and asks what season it is in src/farm/state/season.ts.
 
 import { isObject } from '../lib/saved'
+import { CONTENT_CROPS } from '../content/lists'
 import { CROPS, type CropId } from './data'
 import { EVENTS, type EventId } from './events'
 
@@ -30,12 +31,15 @@ export interface SeasonDef {
   decor: string
 }
 
+/** The content's crops of a season (src/content). */
+const contentOf = (season: SeasonId): readonly CropId[] => CONTENT_CROPS.filter((c) => c.season === season).map((c) => c.id)
+
 /** The year, in its order. Spring is the farm as it always was: every number its identity. */
 export const SEASONS = {
   spring: {
     name: 'Spring',
     pic: 'cherry-blossom',
-    crops: ['lettuce', 'strawberry', 'cucumber'],
+    crops: ['lettuce', 'strawberry', 'cucumber', ...contentOf('spring')],
     look: { grass: '#ffffff', foliage: '#ffffff', turn: 0, cover: 0 },
     light: { sun: 1, warm: 0, sky: 1 },
     events: { harvest: { name: 'Blossom festival', pic: 'cherry-blossom' } },
@@ -44,7 +48,7 @@ export const SEASONS = {
   summer: {
     name: 'Summer',
     pic: 'sun',
-    crops: ['tomato', 'sunflower', 'melon'],
+    crops: ['tomato', 'sunflower', ...contentOf('summer')],
     look: { grass: '#f4efd2', foliage: '#3f6b2a', turn: 0.25, cover: 0 },
     light: { sun: 1.05, warm: 0.08, sky: 1 },
     events: { market: { name: 'Summer fair', pic: 'sun' } },
@@ -53,7 +57,7 @@ export const SEASONS = {
   autumn: {
     name: 'Autumn',
     pic: 'fallen-leaf',
-    crops: ['pumpkin', 'corn', 'cotton'],
+    crops: ['pumpkin', 'corn', 'cotton', ...contentOf('autumn')],
     look: { grass: '#e6d29a', foliage: '#d9822b', turn: 0.7, cover: 0 },
     light: { sun: 0.92, warm: 0.15, sky: 0.95 },
     events: { harvest: { name: 'Harvest fair', pic: 'fallen-leaf' } },
@@ -62,7 +66,7 @@ export const SEASONS = {
   winter: {
     name: 'Winter',
     pic: 'snowflake',
-    crops: ['carrot', 'wheat', 'sugarcane', 'potato'],
+    crops: ['carrot', 'wheat', 'sugarcane', 'potato', ...contentOf('winter')],
     look: { grass: '#f2f5fa', foliage: '#4f5d4c', turn: 0.35, cover: 0.85 },
     light: { sun: 0.85, warm: -0.1, sky: 1.05 },
     events: { market: { name: 'Winter market', pic: 'snowflake' } },

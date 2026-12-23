@@ -7,15 +7,18 @@ import { GATE, GARDEN, LANE } from '../data/layout'
 import { DECOR, FRUIT, FRUIT_KINDS, type BearerKind, type FruitId, type FruitKind } from './decor'
 import type { ParcelId, PlaceId } from './layout'
 import { coinSum } from '../ui/coinSum'
+import { CONTENT_CROPS, CONTENT_GOODS, placed } from '../content/lists'
+import type { ContentCropId, ContentGoodId } from '../content/rows'
 import { WILDS } from './wildsNumbers'
 
-export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'melon' | 'cotton' | 'cucumber'
+/** The crops: these, and those with a folder of their own (src/content, where a new one goes: its README.md). */
+export type CropId = 'lettuce' | 'carrot' | 'strawberry' | 'tomato' | 'corn' | 'pumpkin' | 'wheat' | 'sugarcane' | 'sunflower' | 'potato' | 'cotton' | 'cucumber' | ContentCropId
 export type CakeId = 'lemon_cake' | 'strawberry_cake' | 'carrot_cake' | 'pumpkin_pie'
 /** What the oven bakes from the fruit trees and bushes, and more (update-v1/missions/01-loop-economy.md c7, c8): longer
  *  jobs, worth more a press and less a minute (src/farm/economy.ts, jobWorth). */
-export type BakeId = 'apple_pie' | 'blueberry_muffins' | 'cherry_tart' | 'bread' | 'honey_cake' | 'cheesecake'
-/** Whatever comes out of the oven, a cake or a bake. */
-export type OvenId = CakeId | BakeId
+export type BakeId = 'apple_pie' | 'blueberry_muffins' | 'cherry_tart' | 'bread' | 'honey_cake'
+/** Whatever comes out of the oven, a cake or a bake (the content's folders' too: src/content). */
+export type OvenId = CakeId | BakeId | ContentGoodId
 /** What the dairy makes from the cows' milk (update v1, wave 2). */
 export type DairyId = 'butter' | 'cheese' | 'ice_cream' | 'yogurt'
 /** What the jam kettle cooks from the fruit (update v1, wave 2): a jar each. */
@@ -28,7 +31,26 @@ export type StationGoodId = 'egg_salad' | 'garden_salad' | 'juice' | 'yeast' | '
 export type WildGoodId = 'mushroom'
 export type ItemId = 'brick' | 'plank' | 'nail' | 'iron' | 'bolt' | 'log'
 export type ProduceId =
-  CropId | 'lemon' | FruitId | 'egg' | 'milk' | 'wool' | 'sugar' | 'flour' | 'cloth' | CakeId | ItemId | BakeId | 'quilt' | DairyId | 'honey' | JamId | 'blanket' | StationGoodId | WildGoodId
+  | CropId
+  | 'lemon'
+  | FruitId
+  | 'egg'
+  | 'milk'
+  | 'wool'
+  | 'sugar'
+  | 'flour'
+  | 'cloth'
+  | CakeId
+  | ItemId
+  | BakeId
+  | 'quilt'
+  | DairyId
+  | 'honey'
+  | JamId
+  | 'blanket'
+  | StationGoodId
+  | WildGoodId
+  | ContentGoodId
 
 export interface CropDef {
   id: CropId
@@ -42,7 +64,7 @@ export interface CropDef {
   water?: number
 }
 
-export const CROPS: CropDef[] = [
+const CROPS_HERE: CropDef[] = [
   { id: 'lettuce', name: 'lettuce', plural: 'lettuces', seedCost: 2, growSeconds: 45, yield: 4, price: 3 },
   { id: 'carrot', name: 'carrot', plural: 'carrots', seedCost: 2, growSeconds: 70, yield: 6, price: 2 },
   { id: 'strawberry', name: 'strawberry', plural: 'strawberries', seedCost: 4, growSeconds: 90, yield: 8, price: 2 },
@@ -56,11 +78,15 @@ export const CROPS: CropDef[] = [
   // 5); one soak of their seeds lasts their whole growing
   { id: 'sunflower', name: 'sunflower', plural: 'sunflowers', seedCost: 10, growSeconds: 3600, yield: 2, price: 34, water: 1 },
   { id: 'potato', name: 'potato', plural: 'potatoes', seedCost: 5, growSeconds: 1200, yield: 3, price: 14, water: 1 },
-  { id: 'melon', name: 'melon', plural: 'melons', seedCost: 15, growSeconds: 4 * 3600, yield: 2, price: 58, water: 1 },
   { id: 'cotton', name: 'cotton boll', plural: 'cotton bolls', seedCost: 16, growSeconds: 8 * 3600, yield: 2, price: 75, water: 1 },
   // for the pickling bench (the kitchen lane): a quick crop of the beds, six to a jar
   { id: 'cucumber', name: 'cucumber', plural: 'cucumbers', seedCost: 4, growSeconds: 100, yield: 6, price: 3 },
 ]
+/** Every crop: these, and the content's folders' (src/content), each in its place. */
+export const CROPS: CropDef[] = placed(CROPS_HERE, CONTENT_CROPS, (id) => {
+  const c = CONTENT_CROPS.find((x) => x.id === id)!
+  return { id: c.id, name: c.name, plural: c.plural, seedCost: c.seedCost, growSeconds: c.growSeconds, yield: c.yield, price: c.price, ...(c.water === undefined ? {} : { water: c.water }) }
+})
 export const cropById = (id: CropId) => CROPS.find((c) => c.id === id)!
 
 export interface ProduceDef {
@@ -78,7 +104,7 @@ export interface ProduceDef {
   material?: true
 }
 
-export const PRODUCE: ProduceDef[] = [
+const PRODUCE_HERE: ProduceDef[] = [
   ...CROPS.map((c) => ({ id: c.id, name: c.name, plural: c.plural, price: c.price, maxAsk: Math.max(2, Math.min(6, c.yield)) })),
   { id: 'lemon', name: 'lemon', plural: 'lemons', price: 2, maxAsk: 6 },
   // the fruit of the trees and bushes bought in the edit mode (src/farm/decor.ts): each plant pays for itself in about
@@ -130,7 +156,6 @@ export const PRODUCE: ProduceDef[] = [
   { id: 'blanket', name: 'woollen blanket', plural: 'woollen blankets', price: 224, maxAsk: 1 },
   { id: 'apple_butter', name: 'apple butter', plural: 'apple butters', price: 172, maxAsk: 1 },
   { id: 'raspberry_jam', name: 'raspberry jam', plural: 'raspberry jams', price: 166, maxAsk: 1 },
-  { id: 'cheesecake', name: 'cheesecake', plural: 'cheesecakes', price: 404, maxAsk: 1 },
   // the kitchen lane's stations (each priced by the making formula: src/farm/economy.ts): the salad bar's bowls
   { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
   { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
@@ -146,6 +171,11 @@ export const PRODUCE: ProduceDef[] = [
   // the sandwich bar's sandwich
   { id: 'egg_sandwich', name: 'egg sandwich', plural: 'egg sandwiches', price: 479, maxAsk: 1 },
 ]
+/** Every good: these, and the content's folders' (src/content), each in its place. */
+export const PRODUCE: ProduceDef[] = placed(PRODUCE_HERE, CONTENT_GOODS, (id) => {
+  const g = CONTENT_GOODS.find((x) => x.id === id)!
+  return { id: g.id, name: g.name, plural: g.plural, price: g.price, maxAsk: g.maxAsk }
+})
 export const produceById = (id: ProduceId) => PRODUCE.find((p) => p.id === id)!
 /** The six building materials, in the order the silo and the barn list them. */
 export const ITEMS: ItemId[] = ['brick', 'plank', 'nail', 'iron', 'bolt', 'log']
@@ -241,8 +271,6 @@ export const RECIPES: Recipe[] = [
   { id: 'bread', needs: { flour: 3, yeast: 1, egg: 1 }, makes: 'bread', seconds: 3600 },
   // the hive's honey and the dairy's butter: forty minutes
   { id: 'honey_cake', needs: { honey: 2, flour: 1, egg: 2, butter: 1 }, makes: 'honey_cake', seconds: 40 * 60 },
-  // the dairy's cheese and butter: forty minutes
-  { id: 'cheesecake', needs: { cheese: 1, butter: 1, egg: 2, sugar: 1 }, makes: 'cheesecake', seconds: 40 * 60 },
 ]
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
@@ -557,6 +585,8 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     sounds: { load: 'chop', done: 'G7', collect: 'plate', work: { sound: 'chop', every: 2.2, spread: 1.1 } },
   },
 }
+// the content's recipes (src/content), each on its machine after the machine's own
+for (const g of CONTENT_GOODS) MACHINES[g.machine].recipes.push({ id: g.id, needs: g.needs, makes: g.id, seconds: g.seconds })
 export const MACHINE_IDS = Object.keys(MACHINES) as MachineId[]
 
 /** A recipe as it was before its needs changed (`now`: the recipe it is today). A job queued then is in players'

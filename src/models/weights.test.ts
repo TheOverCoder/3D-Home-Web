@@ -6,6 +6,7 @@ import { bankRocks, flowerSpots, pondPlants, STREET, STROLL_BENCHES, STROLL_LAMP
 import { DECOR_KINDS, FRUIT_KINDS, type ShopKind } from '../farm/decor'
 import { treeSpots } from '../farm/landGeometry'
 import { defaultLayout } from '../farm/layout'
+import { CONTENT_CROPS, CONTENT_DECOR, CONTENT_GOODS, tableOf } from '../content/lists'
 import { loadSolids } from '../lib/sculpt'
 import { decorModel } from './decor'
 import { fruitPlantModel } from './fruit'
@@ -22,6 +23,8 @@ import { chestModel, glintGeometry } from './chest'
 // measured again: lower it when a model gets lighter. The heaviest good is the one the budget fills the shelves with.
 
 const WEIGHT: Record<GoodsId, number> = {
+  // the content's folders' (src/content): each says its own
+  ...tableOf([...CONTENT_GOODS, ...CONTENT_CROPS], (r) => r.weight),
   lettuce: 3040,
   carrot: 1592,
   strawberry: 1328,
@@ -55,7 +58,6 @@ const WEIGHT: Record<GoodsId, number> = {
   raspberry: 1572,
   sunflower: 1664,
   potato: 1024,
-  melon: 1204,
   cotton: 2330,
   apple_pie: 1568,
   blueberry_muffins: 1584,
@@ -75,7 +77,6 @@ const WEIGHT: Record<GoodsId, number> = {
   blanket: 1680,
   apple_butter: 720,
   raspberry_jam: 720,
-  cheesecake: 1532,
   cucumber: 1224,
   egg_salad: 1816,
   garden_salad: 1824,
@@ -115,11 +116,11 @@ describe("the goods' weights", () => {
 // crowd of its model, and the budget walk (tests/e2e/05) measures the farm decorated with every kind. The same guard: a
 // model grown past its weight fails here first.
 const DECOR_WEIGHT: Record<ShopKind, number> = {
+  ...tableOf(CONTENT_DECOR, (r) => r.weight),
   lamp: 706,
   lantern: 566,
-  // four more lights: string lights (two posts, a wire, seven bulbs), a torch, a fire pit, a paper lantern
+  // three more lights: string lights (two posts, a wire, seven bulbs), a fire pit, a paper lantern
   festoon: 888,
-  torch: 512,
   firepit: 948,
   'paper-lantern': 570,
   fence: 512,

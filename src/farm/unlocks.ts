@@ -17,6 +17,8 @@ import { personById, type NeighbourId } from '../data/people'
 import { MACHINES, PRODUCERS, UPGRADES, fullHerd, type CropId, type MachineId, type ProducerId, type UpgradeId } from './data'
 import { SHOP, type ShopKind } from './decor'
 import { PARCELS, type ParcelId } from './layout'
+import { CONTENT_CROPS, CONTENT_DECOR, CONTENT_GOODS } from '../content/lists'
+import type { ContentCropId, ContentDecorId, ContentGoodId } from '../content/rows'
 import { CAR_PAINTS, type PaintId } from './carPaints'
 import { DRIVE_OPENS } from './special'
 import { WILDS } from './wildsNumbers'
@@ -64,6 +66,13 @@ export type DriveId = keyof typeof DRIVE_OPENS
 export const DRIVE_IDS = Object.keys(DRIVE_OPENS) as DriveId[]
 /** Each one's name on its card. */
 const DRIVE_NAMES: Record<DriveId, string> = { track: 'The race', special: 'Special orders' }
+
+/** The content's rows of the table (src/content), each folder's by its kind. */
+const CONTENT = Object.fromEntries([
+  ...CONTENT_CROPS.map((c) => [`crop:${c.id}`, c.level]),
+  ...CONTENT_GOODS.map((g) => [`recipe:${g.machine}:${g.id}`, g.level]),
+  ...CONTENT_DECOR.map((d) => [`decor:${d.id}`, d.level]),
+]) as Record<`crop:${ContentCropId}` | `decor:${ContentDecorId}` | `recipe:${MachineId}:${ContentGoodId}`, number>
 
 /** The level each opens at (1: from the start). By theme, something every level from 2 to 13, and held to the pace a
  *  new farm is held to: the pace simulation plays with these locks on (src/sim/pace.test.ts, `npm run sim`; a number
@@ -125,7 +134,6 @@ const TABLE = {
   'decor:scarecrow-haymaker': 9,
   'decor:scarecrow-pumpkin': 9,
   'decor:raspberry-bush': 9,
-  'crop:melon': 9,
   'crop:pumpkin': 10,
   'recipe:oven:pumpkin_pie': 10,
   'decor:tree': 10,
@@ -135,8 +143,6 @@ const TABLE = {
   'decor:scarecrow-witch': 11,
   'decor:scarecrow-ribbons': 11,
   'decor:lamp': 11,
-  // four more lights, one a level where a level has room for a card (8 to 10 and 12 deal their most already)
-  'decor:torch': 11,
   'decor:orange-tree': 12,
   'parcel:northEast': 12,
   'parcel:northWest': 12,
@@ -184,6 +190,8 @@ const TABLE = {
   // (the sandwich bar: the oven's bread and the salad bar's egg salad)
   'machine:sandwiches': 28,
   'recipe:sandwiches:egg_sandwich': 28,
+  // what has a folder of its own (src/content): each at its row's level
+  ...CONTENT,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,
   // and a level's cards are six at most, one row on a phone held sideways)
   'decor:flower-arch': 3,
@@ -208,7 +216,6 @@ const TABLE = {
   'herd:cows:5': 30,
   // past 30, a row every two levels to 45 (update-v1/JOURNEY.md fix 8; the neighbours' and the sets' rows come between)
   'recipe:dairy:ice_cream': 31,
-  'recipe:oven:cheesecake': 32,
   'recipe:kettle:marmalade': 33,
   'recipe:dairy:yogurt': 35,
   'upgrade:far': 37,

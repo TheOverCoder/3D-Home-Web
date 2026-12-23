@@ -23,6 +23,8 @@ import { TOOLS, TOOL_KINDS, type ToolKind } from '../farm/data'
 import { SKIN_STYLES, type SkinStyle } from '../farm/skins'
 import type { PictureId } from '../farm/icons'
 import { DECOR_KINDS, FRUIT, FRUIT_KINDS, type FruitKind, type ShopKind } from '../farm/decor'
+import { CROP_MODELS, DECOR_MODELS, GOOD_MODELS } from '../content/models'
+import type { ContentModel, PictureView } from '../content/types'
 import { decorModel, fruitParts, fruitPlantModel, fruitSpots, putFruit } from '../farm/decorModels'
 import { sculptMaterial, type SculptMaterialOptions } from '../lib/sculpt'
 import { barnModel, siloModel } from './buildings'
@@ -40,14 +42,11 @@ import { structureParts, type Structure } from './structures'
 // (open the site with ?items to see them) and saves them as WebP files in src/assets/items, which
 // src/farm/icons.ts serves. The silo and the barn are drawn the same way (their chips at the top, their panels).
 
-interface Item {
-  /** where it is seen from: degrees round from the front (negative: from the left) and up */
-  az?: number
-  el?: number
-}
+/** The content's folders' own views (src/content), those that say one. */
+const viewsOf = (models: Record<string, ContentModel>) => Object.fromEntries(Object.entries(models).flatMap(([id, m]) => (m.view ? [[id, m.view]] : []))) as Record<string, PictureView>
 
 /** How each good is seen (from the front left and a little above, unless said here). */
-const VIEWS: Partial<Record<PictureId, Item>> = {
+const VIEWS: Partial<Record<PictureId, PictureView>> = {
   lettuce: { el: 30 },
   tomato: { el: 22 },
   wheat: { el: 10 },
@@ -68,6 +67,8 @@ const VIEWS: Partial<Record<PictureId, Item>> = {
   log: { el: 22 },
   silo: { el: 12 },
   barn: { az: -38, el: 14 },
+  ...viewsOf(GOOD_MODELS),
+  ...viewsOf(CROP_MODELS),
 }
 
 /** Every picture drawn from a model: the goods (src/models/goods.ts), the silo and the barn. */
@@ -111,7 +112,7 @@ export function renderItemArt(id: PictureId, size = 256): string {
 
 /** How each kind of the farm's shop is seen (src/farm/decor.ts): from the front left, a little above; the flat ones
  *  from higher up, a fence, a hedge and the string lights more from the front. */
-const SHOP_VIEWS: Partial<Record<ShopKind, Item>> = {
+const SHOP_VIEWS: Partial<Record<ShopKind, PictureView>> = {
   path: { el: 55 },
   stones: { el: 55 },
   flowers: { el: 40 },
@@ -119,6 +120,7 @@ const SHOP_VIEWS: Partial<Record<ShopKind, Item>> = {
   festoon: { az: -20, el: 12 },
   hedge: { az: -22, el: 18 },
   bench: { az: -30, el: 18 },
+  ...viewsOf(DECOR_MODELS),
 }
 
 /** The kinds of the farm's shop with a picture of their own (drawn from their models). */
@@ -176,7 +178,7 @@ export function renderSkinArt(kind: ToolKind, style: SkinStyle, size = 192): str
 
 /** One thing in the studio, from where `def` says, as a picture `size` pixels square (drawn at three times the size,
  *  cropped to the thing and scaled down into the square). */
-function shoot(object: Object3D, def: Item, size: number): string {
+function shoot(object: Object3D, def: PictureView, size: number): string {
   const S = size * 3
   const { renderer, scene, camera } = getStudio(S)
   scene.add(object)

@@ -5,6 +5,7 @@ import { chickenParts, putChicken } from './chicken'
 import { PersonRig, personParts, type PersonLook } from './person'
 import { CONTRACTOR_LOOK, MANAGER_LOOK, rollLook } from './look'
 import { random } from '../lib/sculpt'
+import { CONTENT_CROPS, CONTENT_DECOR } from '../content/lists'
 import { cropParts } from './crops'
 import { GROWERS, putEgg, putLemon } from './plants'
 import type { CropId } from '../farm/data'
@@ -224,7 +225,7 @@ export const GALLERY: GalleryEntry[] = [
     name: 'Crops: every crop half grown, nearly ripe and ripe (front to back), the long crops last; eggs',
     make() {
       const parts = cropParts(0.3)
-      const crops: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton', 'cucumber']
+      const crops: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'cotton', 'cucumber', ...CONTENT_CROPS.map((c) => c.id)]
       return {
         object: parts.group,
         width: 7.6,
@@ -234,7 +235,7 @@ export const GALLERY: GalleryEntry[] = [
           parts.begin()
           parts.at(0, 0, 0)
           crops.forEach((crop, i) => {
-            ;[1, 0.8, 0.45].forEach((g, j) => GROWERS[crop](parts, -3.3 + i * 0.55, 0, 0.6 - j * 0.6, g, 0.13 + i * 0.07 + j * 0.31))
+            ;[1, 0.8, 0.45].forEach((g, j) => GROWERS[crop](parts, -3.3 + (i * 6.6) / (crops.length - 1), 0, 0.6 - j * 0.6, g, 0.13 + i * 0.07 + j * 0.31))
           })
           for (let k = 0; k < 3; k++) putEgg(parts, 3.7 + k * 0.08, 0, 0.4, k)
           parts.end()
@@ -534,7 +535,7 @@ export const GALLERY: GalleryEntry[] = [
   {
     id: 'decor',
     label: 'Decoration',
-    name: "The farm's decoration (its glass lit): a fence and a hedge each three sections round a corner, four path tiles, stepping stones, flowers, a planter, a bush, roses, a bird bath; a bench, a yard lamp, a path lantern, a wishing well; string lights over a fire pit, a garden torch, a paper lantern; a shade tree and a pine",
+    name: "The farm's decoration (its glass lit): a fence and a hedge each three sections round a corner, four path tiles, stepping stones, flowers, a planter, a bush, roses, a bird bath; a bench, a yard lamp, a path lantern, a wishing well; string lights over a fire pit, a paper lantern; a shade tree and a pine; the pieces with a folder of their own in a row in front",
     make() {
       // the lamps' glass glowing, as at night (the gallery's own page: nothing else glows)
       setSculptGlow(1)
@@ -573,7 +574,8 @@ export const GALLERY: GalleryEntry[] = [
       put('lantern', 2.6, -0.2)
       put('festoon', 1.7, -2.5)
       put('firepit', 1.7, -1.7)
-      put('torch', 0.1, -1.9)
+      // the content's folders' (src/content): in a row in front
+      CONTENT_DECOR.forEach((d, k) => put(d.id, -5 + ((k * 1.4) % 11.2), 3.4 + Math.floor(k / 8) * 1.4))
       put('paper-lantern', 3.3, -1.6)
       put('well', 4.0, -0.4, -0.3)
       put('tree', -2.4, -3.6)

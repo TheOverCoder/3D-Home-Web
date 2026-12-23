@@ -34,7 +34,7 @@
       "paths": [
         "scripts/{css-tokens,fetch-art,fetch-assets,fetch-polyhaven,hdr-to-gainmap,optimize-models,px-to-rem,render-farmer-faces,render-furniture-art,render-item-art,unit-coverage}.mjs",
         "scripts/assets.manifest.json",
-        "scripts/{affected-specs,ci-shards,v1-scope}.{mjs,d.mts}",
+        "scripts/{affected-specs,ci-shards,v1-scope,content-index}.{mjs,d.mts}",
         "scripts/v1-merge.sh",
         "tests/e2e/{areas,times}.json",
         "tests/e2e/fileTimes.ts",
@@ -135,6 +135,11 @@
       "name": "models",
       "specs": ["12-models", "27-far-copies", "05-budget-and-fallback", "16-view"],
       "paths": ["src/models/**", "src/assets/models/**", "src/farm/decorModels.ts"]
+    },
+    {
+      "name": "the content's folders: goods with a recipe, crops, decoration (a row and a model each)",
+      "specs": ["12-models", "09-farm-kitchen", "10-smart-farm", "33-farm-decor", "36-unlocks", "43-album", "27-far-copies", "05-budget-and-fallback", "16-view-farm"],
+      "paths": ["src/content/**"]
     },
     {
       "name": "the house's furniture",

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { BEDS, BOUGHT_MACHINES, MACHINES, MACHINE_IDS } from '../../src/farm/data'
+import { BEDS, BOUGHT_MACHINES, CROPS, MACHINES, MACHINE_IDS } from '../../src/farm/data'
 import { DRIVE_OPENS } from '../../src/farm/special'
 import { machineOpensAt, opensAt, unlockName } from '../../src/farm/unlocks'
 import { xpAt } from '../../src/farm/xp'
@@ -93,8 +93,8 @@ test.describe('what each level opens', () => {
     await expect(seeds.locator('.farm-card:not(.locked)').first()).toContainText('Lettuces')
     await expect(seeds.locator('.farm-card.locked')).toHaveCount(0)
     const fold = page.locator('.farm-panel .seed-fold')
-    // every crop the level has not opened is in the row (the thirteen but lettuce and carrot), with its level
-    await expect(fold.locator('.seed-folded')).toHaveCount(11)
+    // every crop the level has not opened is in the row (all but lettuce and carrot), with its level
+    await expect(fold.locator('.seed-folded')).toHaveCount(CROPS.length - 2)
     for (const el of await fold.locator('.seed-folded').all()) await expect(el.locator('.lock-tag')).toHaveText(/^Lv \d+$/)
     const wheat = fold.locator('.seed-folded[aria-label="Sheaves of wheat: opens at level 2"]')
     await expect(wheat.locator('.lock-tag')).toHaveText('Lv 2')

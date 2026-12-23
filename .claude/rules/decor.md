@@ -4,6 +4,7 @@ paths:
   - "src/farm/{decor,layout,edit,charm,lampLight}*.test.ts"
   - "src/farm/{decorScene,DecorShop,EditMode,EditPanel,Places}.tsx"
   - "src/farm/state/{decor,charm}.ts"
+  - "src/content/**/*"
   - "src/models/decor{,.test}.ts"
   - "src/assets/decor/**/*"
   - "tests/e2e/{13-layout,33-farm-decor}.spec.ts"
@@ -20,8 +21,9 @@ paths:
   view, picked, to be dragged, turned or put away into the farm's store (`layout.stored`, put down again for nothing).
 - What stands is `layout.decor` (kind, middle, quarter turn, id); each kind's ground is `DECOR_FEET` (fence and hedge
   sections whose ends meet, path tiles that join edge to edge). Places, beds and pieces share one set of rules
-  (`canPlaceThing`). A new kind: its row, its model (`src/models/decor.ts`, taken through `src/farm/decorModels.ts`),
-  its ground, its body (`SOLID` in `decorScene.tsx`) and its picture (`node scripts/render-item-art.mjs`).
+  (`canPlaceThing`). A new kind (a light too) is a folder in `src/content`, its row and its model, by the
+  steps of its `README.md`; the tables here (`DECOR`, `DECOR_FEET`, `SOLID`, `LAMP_LIGHT`) take it in by themselves.
+  A piece that is given, bears a good or is a fruit plant is still a row of each table, its model in `src/models/decor.ts`.
 - Each kind is one crowd and casts into the sun's map (all but the flat ones), from its copies for the sun; a piece
   the sun's map does not reach (`inSunShadow`) has a soft shadow on the ground instead. The lamps' glass glows from the evening (`setSculptGlow`).
 - What gives light gives real light from the evening (`src/farm/lampLight.ts`, `Lights` in `decorScene.tsx`): the
@@ -31,7 +33,7 @@ paths:
   a second onto the lights nearest the eye and faded in and out; hidden by day, so the day's programs and pictures
   are as they were. Each kind's light is its row of `LAMP_LIGHT` (height, how far along the piece its glass hangs,
   strength, reach, colour, a flame's `flicker`, its painted `pool`), a piece's kind its row of `DECOR_LIGHT`: a new
-  lamp of the shop is a row in each (its unit test fails until then), its glowing part named `glass` in its model, the
+  lamp of the shop says both in its folder's row (`light`), its glowing part named `glass` in its model, the
   row's height and offset the glass's (`src/models/decor.test.ts`). A paper lantern's light is its paint's
   (`lightTint`). A light stands most of a metre from anything pale (over the fire pit, before the oven's mouth): nearer,
   it bleaches it; what glows takes almost none of the light that falls on it (the kit's glow). A light with no real light of its own keeps the pool painted on the ground (an additive disc, in its

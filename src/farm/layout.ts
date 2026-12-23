@@ -5,6 +5,7 @@ import { WALK_INS, bounds } from '../data/buildings'
 import { LOT } from '../data/lot'
 import { CABIN } from '../data/market'
 import { BED, BEDS, MACHINES, MACHINE_IDS, MOST_PLANTS, OFFICE, PATH_X, SHED, STAND, TRACTOR, type MachineId } from './data'
+import { CONTENT_DECOR, tableOf } from '../content/lists'
 import { FRUIT, isLookOf, SHOP, type BearerKind, type ShopKind } from './decor'
 
 // Where the farm's movable things stand, and the land they may stand on. A "place" is a whole thing moved in one
@@ -185,13 +186,14 @@ export interface DecorFoot {
 }
 
 export const DECOR_FEET: Record<ShopKind, DecorFoot> = {
+  // the content's folders' (src/content)
+  ...tableOf(CONTENT_DECOR, (d) => d.feet),
   lamp: { hx: 0.3, hz: 0.3 },
   lantern: { hx: 0.32, hz: 0.15 },
   // the string lights: long and thin, a post at each end (x = ±1.2: FESTOON_HALF in src/models/decor.ts), so sections
   // end to end or round a corner share one; the torch's cane; the fire pit's ring of stones; the paper lantern on its
   // crook, as the path lantern
   festoon: { hx: 1.2, hz: 0.1, run: true, ends: 0.06 },
-  torch: { hx: 0.2, hz: 0.2 },
   firepit: { hx: 0.56, hz: 0.56 },
   'paper-lantern': { hx: 0.5, hz: 0.2 },
   fence: { hx: 1.0, hz: 0.1, run: true, ends: 0.06 },

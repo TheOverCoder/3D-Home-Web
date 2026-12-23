@@ -3,6 +3,7 @@ import { test as base, expect, type Browser, type Locator, type Page } from '@pl
 import { fileURLToPath } from 'node:url'
 import type { Rect, WalkIn, WalkInRoom } from '../../src/data/buildings'
 import { unpaidCoins, xpAt } from '../../src/farm/xp'
+import { folders } from '../../scripts/content-index.mjs'
 
 /** Library warnings that are known and harmless (they are warnings, but we ignore them explicitly anyway). */
 const IGNORED = [/THREE\.Clock: This module has been deprecated/, /using deprecated parameters for the initialization function/]
@@ -361,7 +362,9 @@ export interface FullFarm {
  */
 export async function fillFarm(page: Page): Promise<FullFarm> {
   await fillShelves(page)
-  const done: FullFarm = await page.evaluate(() => {
+  // the decoration with a folder of its own (src/content): each kind the list below does not name, one of it
+  const own = folders().flatMap((f) => (f.kind === 'decoration' ? [f.id] : []))
+  const done: FullFarm = await page.evaluate((own) => {
     const h = (window as any).__home
     if (h.__fullFarm) return { ...h.__fullFarm, fresh: false }
     h.farm.state.coins = 1_000_000
@@ -479,6 +482,7 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
       ['scarecrow-pinwheel', -1.5, -7.5, 0],
       ['scarecrow-jingle', 1.5, -7.5, 0],
     ]
+    for (const kind of own) if (!decor.some(([k]) => k === kind)) decor.push([kind, 0, 8.5, 0])
     const placed: Record<string, number> = {}
     for (const [kind, x, z, rot] of decor) {
       if (!f.buyDecor(kind)) continue
@@ -499,7 +503,7 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
     const animals = Object.fromEntries(['cows', 'sheep', 'hens'].map((k) => [k, f.state.producers[k].animals]))
     h.__fullFarm = { heaviest, rooms, line: f.inLine().length, animals, decor: placed }
     return { ...h.__fullFarm, fresh: true }
-  })
+  }, own)
   // the furniture merged again, the animals and the buyers in their places
   if (done.fresh) await page.waitForTimeout(6000)
   await copiesMade(page)

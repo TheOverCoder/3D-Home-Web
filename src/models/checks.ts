@@ -6,6 +6,7 @@ import { FACES, putSheep, sheepParts, type SheepPose } from './sheep'
 import { chickenParts, putChicken, type ChickenPose } from './chicken'
 import { HAIR_PARTS, PersonRig, personParts, type HatKind, type PersonLook } from './person'
 import { CONTRACTOR_LOOK, MANAGER_LOOK, rollLook } from './look'
+import { CONTENT_CROPS } from '../content/lists'
 import { cropParts } from './crops'
 import { GROWERS, putEgg, putLemon } from './plants'
 import { coopModel, lemonSpots, lemonTreeModel, ovenModel, structurePieces, troughModel, type Structure } from './structures'
@@ -50,6 +51,9 @@ const openParts = (parts: Parts) => Object.entries(parts.meshes).flatMap(([k, m]
 const openStructure = (s: Structure) => Object.entries(s).flatMap(([k, p]) => (p.material?.doubleSided ? [k] : []))
 /** A structure's pieces and its options for checkPieces. */
 const structure = (s: Structure) => [structurePieces(s), { ground: 0, open: openStructure(s) }] as const
+
+/** What is wrong with one model standing on its ground: its loose pieces, its holes, where it floats or sinks. */
+export const structureIssues = (name: string, s: Structure) => checkPieces(name, ...structure(s))
 
 export interface ModelCheck {
   id: string
@@ -136,8 +140,18 @@ const personPoses: [string, PersonPose, boolean][] = [
   ],
 ]
 
-const CROPS: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'melon', 'cotton', 'cucumber']
+const CROPS: CropId[] = ['lettuce', 'carrot', 'strawberry', 'tomato', 'corn', 'sugarcane', 'wheat', 'pumpkin', 'sunflower', 'potato', 'cotton', 'cucumber', ...CONTENT_CROPS.map((c) => c.id)]
 const STAGES = [0.2, 0.45, 0.7, 0.9, 1]
+
+/** What is wrong with some crops' plants, each at every stage of its growth. */
+export function cropIssues(crops: readonly CropId[], parts = cropParts(0.1)) {
+  const open = openParts(parts)
+  return crops.flatMap((crop) =>
+    STAGES.flatMap((g) =>
+      [0.17, 0.71].flatMap((seed) => checkPose(`${crop} at ${Math.round(g * 100)}% (seed ${seed})`, parts, (pp) => GROWERS[crop](pp, 0, 0, 0, g, seed), { ground: 0, sink: 0.06, open })),
+    ),
+  )
+}
 
 export const MODEL_CHECKS: ModelCheck[] = [
   {
@@ -206,11 +220,7 @@ export const MODEL_CHECKS: ModelCheck[] = [
     run() {
       const parts = cropParts(0.1)
       const open = openParts(parts)
-      const issues = CROPS.flatMap((crop) =>
-        STAGES.flatMap((g) =>
-          [0.17, 0.71].flatMap((seed) => checkPose(`${crop} at ${Math.round(g * 100)}% (seed ${seed})`, parts, (pp) => GROWERS[crop](pp, 0, 0, 0, g, seed), { ground: 0, sink: 0.06, open })),
-        ),
-      )
+      const issues = cropIssues(CROPS, parts)
       // an egg rests on the floor of the nest
       for (let k = 0; k < 3; k++) issues.push(...checkPose(`egg ${k + 1}`, parts, (pp) => putEgg(pp, 0, 0, 0, k), { ground: 0, sink: 0.004, open }))
       return issues

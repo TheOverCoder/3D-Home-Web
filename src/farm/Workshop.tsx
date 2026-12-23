@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, DoubleSide, SRGBColorSpace, type BufferGeometry, type Group, type Mesh, type Sprite } from 'three'
+import { CONTENT_GOODS, tableOf } from '../content/lists'
 import { loadSolids, solidsReady } from '../lib/sculpt'
 import { DAIRY_CHURN, KETTLE, dairyDasher, dairyModel, kettleEmbers, kettleModel, kettlePaddle } from '../models/buildings'
 import { STATIONS, type StationId } from '../models/stations'
@@ -117,7 +118,7 @@ const CAKE_LOOK: Record<OvenId, { top: string; dots: string; pie?: boolean }> = 
   cherry_tart: { top: '#6e0a1c', dots: '#b8122c', pie: true },
   bread: { top: '#c98a43', dots: '#e9c890' },
   honey_cake: { top: '#f0c35a', dots: '#d58a1c' },
-  cheesecake: { top: '#fbf1dc', dots: '#d8213a' },
+  ...tableOf(CONTENT_GOODS, (g) => g.cake),
 }
 
 /** A cake (or pie) on a plate, decorated for its recipe. */

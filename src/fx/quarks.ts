@@ -48,6 +48,7 @@ import {
   Vector4,
   type EmitterShape,
 } from 'three.quarks'
+import { CONTENT_CROPS, CONTENT_GOODS, tableOf } from '../content/lists'
 import { SUN } from '../data/layout'
 import { forPlay } from '../lib/programsFor'
 import { MOST_SHELTERS, shelterUniforms } from '../lib/sculpt/material'
@@ -148,6 +149,7 @@ const GOOD_TINT: Record<string, string> = {
   strawberry_cake: '#ff9cb4',
   carrot_cake: '#ffb366',
   pumpkin_pie: '#ffad45',
+  ...tableOf([...CONTENT_CROPS, ...CONTENT_GOODS], (g) => g.colour),
 }
 
 export interface FxEngine {

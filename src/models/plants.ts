@@ -1,56 +1,22 @@
-import { Color, Vector3 } from 'three'
 import type { Parts } from '../lib/sculpt'
 import type { CropId } from '../farm/data'
-import { STALK_END, type CropPart } from './crops'
+import { size, mixHex, easeOut, smooth, hash, hang, LEAF, LEAF_DARK, c } from './kit/growers'
+import { CONTENT_CROPS, tableOf } from '../content/lists'
+import { CROP_MODELS } from '../content/models'
+import type { CropPart } from './crops'
+import { STALK_END } from './kit/crops'
 
 // How each crop looks as it grows: a grower puts one plant's parts (see crops.ts) at a spot on the soil, for a
 // growth from 0 (just sown) to 1 (ripe), and a seed (0..1) that keeps each plant its own shape from frame to
 // frame. Used by the garden (src/farm/Plants.tsx) and the model gallery.
 
+export { hash }
+
 export type Grower = (p: Parts<CropPart>, x: number, y: number, z: number, g: number, seed: number) => void
 
-const color = new Color()
-const size = new Vector3()
-
-const mixHex = (a: number, b: number, t: number) => {
-  const k = Math.max(0, Math.min(1, t))
-  const ar = (a >> 16) & 255
-  const ag = (a >> 8) & 255
-  const ab = a & 255
-  const br = (b >> 16) & 255
-  const bg = (b >> 8) & 255
-  const bb = b & 255
-  return (Math.round(ar + (br - ar) * k) << 16) | (Math.round(ag + (bg - ag) * k) << 8) | Math.round(ab + (bb - ab) * k)
-}
-const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3)
-const smooth = (a: number, b: number, t: number) => {
-  const k = Math.max(0, Math.min(1, (t - a) / (b - a)))
-  return k * k * (3 - 2 * k)
-}
-/** Deterministic 0..1 per plant and part, so plants keep their shape from one frame to the next. */
-export const hash = (a: number, b: number) => {
-  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
-
-/** Where to put a fruit so the end of its own stalk (`end`, in its units) is at `at` on the plant, the fruit
- *  turned by rx and then ry (as Parts.put turns it) and scaled by `size`. */
-function hang(at: [number, number, number], end: readonly number[], rx: number, ry: number, size: number): [number, number, number] {
-  const vx = end[0] * size
-  const vy = end[1] * size
-  const vz = end[2] * size
-  const uy = vy * Math.cos(rx) - vz * Math.sin(rx)
-  const uz = vy * Math.sin(rx) + vz * Math.cos(rx)
-  const wx = vx * Math.cos(ry) + uz * Math.sin(ry)
-  const wz = -vx * Math.sin(ry) + uz * Math.cos(ry)
-  return [at[0] - wx, at[1] - uy, at[2] - wz]
-}
-
-const LEAF = 0x5f9a45
-const LEAF_DARK = 0x4a7d36
-const c = (hex: number) => color.setHex(hex)
-
 export const GROWERS: Record<CropId, Grower> = {
+  // the content's folders' (src/content)
+  ...tableOf(CONTENT_CROPS, (c) => CROP_MODELS[c.id].grow),
   lettuce(p, x, y, z, g, seed) {
     const s = 0.2 + 0.8 * easeOut(g)
     // a rosette: broad, frilly outer leaves lying open, the inner ones standing up round the heart
@@ -199,19 +165,6 @@ export const GROWERS: Record<CropId, Grower> = {
       const d = 0.065 * f * (0.85 + hash(k, seed) * 0.3)
       p.put('potato', x + Math.sin(a) * 0.05, y + d * 0.05, z + Math.cos(a) * 0.05, 0, a, 0.2, d, c(0xc9a064))
     }
-  },
-  melon(p, x, y, z, g, seed) {
-    const s = 0.2 + 0.8 * easeOut(g)
-    // a vine of round leaves along the soil, the melon in the middle of them
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + seed * 3
-      const r = (0.05 + hash(seed, k) * 0.05) * s
-      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.05, a, 0, 0.26 * s, c(k % 2 ? LEAF : LEAF_DARK))
-    }
-    const f = smooth(0.35, 1, g)
-    if (f <= 0) return
-    const r = 0.21 * f
-    p.put('melon', x, y + r * 0.47, z, Math.PI / 2, seed * 6, 0, r, c(mixHex(0x6f9a3a, 0xe0be6a, smooth(0.75, 1, g))))
   },
   cucumber(p, x, y, z, g, seed) {
     const s = 0.2 + 0.8 * easeOut(g)

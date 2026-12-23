@@ -8,13 +8,20 @@
 // It opens the site with ?items in Playwright's Chromium (PW_CHROMIUM_PATH if set), waits for every picture and
 // writes them; --shot also saves a screenshot of the page, to look at them side by side.
 //
+//   node scripts/render-item-art.mjs --serve --only plum_cake,garden-bell [--shot page.png]
+//
+// draws and saves only those (goods and the farm shop's kinds, by id) and leaves every other picture alone: what a new
+// folder of src/content needs. `--serve` (with any of these) starts a dev server of its own on a free port and stops it
+// at the end, so nothing has to be up. An id with no model fails before anything is saved.
+//
 //   node scripts/render-item-art.mjs [http://localhost:5173/] --people [--shot page.png]
 //
 // draws only the people's portraits instead (src/ui/Portrait.tsx): each person of the table with a body
 // (src/data/people.ts) from their own model, head and shoulders, in the items' studio light, saved in
 // src/assets/people/<id>.webp. The dev server's own modules draw them in the page (the people engine, and three.js as
 // the dev server hands it to them: one copy), so they are the faces the game draws.
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -22,14 +29,35 @@ import { chromium } from '@playwright/test'
 const args = process.argv.slice(2)
 const shotAt = args.indexOf('--shot')
 const shot = shotAt >= 0 ? args.splice(shotAt, 2)[1] : null
+const onlyAt = args.indexOf('--only')
+const only = onlyAt >= 0 ? (args.splice(onlyAt, 2)[1] ?? '').split(',').filter(Boolean) : null
+if (only && !only.length) throw new Error('--only takes ids: --only plum_cake,garden-bell')
 const peopleAt = args.indexOf('--people')
 const peopleOnly = peopleAt >= 0 && !!args.splice(peopleAt, 1).length
-const base = args[0] ?? 'http://localhost:5173/'
+const serveAt = args.indexOf('--serve')
+const server = serveAt >= 0 && !!args.splice(serveAt, 1).length ? await serve() : null
+const base = server?.url ?? args[0] ?? 'http://localhost:5173/'
 const out = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/items')
 const clothes = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/garments')
 const decor = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/decor')
 const skins = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/skins')
 const portraits = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/people')
+
+/** A dev server of this script's own: a free port, and a cache of its own (the one in node_modules may be another
+ *  worktree's too). */
+async function serve() {
+  const { createServer } = await import('vite')
+  const cacheDir = await mkdtemp(join(tmpdir(), 'item-art-'))
+  const vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), cacheDir, logLevel: 'error', server: { port: 0, host: 'localhost', hmr: false, fs: { strict: false } } })
+  await vite.listen()
+  return {
+    url: vite.resolvedUrls.local[0],
+    async close() {
+      await vite.close()
+      await rm(cacheDir, { recursive: true, force: true })
+    },
+  }
+}
 
 /** How big a portrait is saved (px square: three times the round portrait's 56 px, and room for a bigger one). */
 const PORTRAIT = 192
@@ -139,15 +167,18 @@ if (peopleOnly) {
     await savePortraits(page)
   } finally {
     await browser.close()
+    await server?.close()
   }
   process.exit(0)
 }
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 1100 } })
   page.on('pageerror', (e) => console.error('[page]', e.message))
-  await page.goto(new URL('?items', base).href)
+  await page.goto(new URL(only ? `?items=${only.join(',')}` : '?items', base).href)
   await page.waitForFunction(() => window.__itemArt, null, { timeout: 120_000 })
   const { items, garments, shop, skin } = await page.evaluate(() => ({ items: window.__itemArt, garments: window.__garmentArt, shop: window.__shopArt, skin: window.__skinArt }))
+  const missing = (only ?? []).filter((id) => !items[id] && !shop[id])
+  if (missing.length) throw new Error(`no model by the name of ${missing.join(', ')}: is its folder in the index? (node scripts/content-index.mjs)`)
   for (const [dir, pictures] of [
     [out, items],
     [clothes, garments],
@@ -162,7 +193,7 @@ try {
       const bytes = Buffer.from(data, 'base64')
       total += bytes.length
       await writeFile(join(dir, `${id}.webp`), bytes)
-      if (dir === out) console.log(`${id}.webp  ${(bytes.length / 1024).toFixed(1)} KB`)
+      if (dir === out || only) console.log(`${id}.webp  ${(bytes.length / 1024).toFixed(1)} KB`)
     }
     if (dir === clothes) console.log(`${Object.keys(pictures).length} garments, ${(total / 1024).toFixed(0)} KB`)
     if (dir === decor) console.log(`${Object.keys(pictures).length} kinds of the farm shop, ${(total / 1024).toFixed(0)} KB`)
@@ -174,4 +205,5 @@ try {
   }
 } finally {
   await browser.close()
+  await server?.close()
 }

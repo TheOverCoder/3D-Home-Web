@@ -6,6 +6,7 @@ import { noRoomWords, wildSeconds } from '../farm/wilds'
 import { useInteractable } from '../lib/interaction'
 import { playerState } from '../lib/playerState'
 import { Parts, type PartDef } from '../lib/sculpt'
+import { CONTENT_CROPS } from '../content/lists'
 import { cropParts } from '../models/crops'
 import { GROWERS, hash } from '../models/plants'
 import { fruitPlantModel, fruitSpots, fruitParts, putFruit } from '../models/fruit'
@@ -21,8 +22,9 @@ import { forageAt, gladeAt, landmarkAt, type CellId, type Forage } from './place
 // and the small things it picks. Where they are is the world's (./places.ts); what is planted and picked is the save's
 // (src/farm/state/wilds.ts).
 
-/** The plants of a crop in one dug place: the big ones alone, the small ones three together. */
-const BIG = new Set<CropId>(['tomato', 'pumpkin', 'sunflower', 'melon', 'cucumber'])
+/** The plants of a crop in one dug place: the big ones alone, the small ones three together (a content folder's
+ *  crop by its bed: three or fewer in it are big ones). */
+const BIG = new Set<CropId>(['tomato', 'pumpkin', 'sunflower', 'cucumber', ...CONTENT_CROPS.filter((c) => c.bed.cols * c.bed.rows <= 3).map((c) => c.id)])
 const TRIO = [0, 1, 2].map((k) => ({ x: Math.sin((k / 3) * Math.PI * 2) * 0.17, z: Math.cos((k / 3) * Math.PI * 2) * 0.17 }))
 const ONE = [{ x: 0, z: 0 }]
 

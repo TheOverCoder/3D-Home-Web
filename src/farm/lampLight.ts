@@ -5,6 +5,9 @@
 // glowing glass over a pool of light painted on the ground, which from that far looks the same. As you walk a light
 // leaves one lamp and goes to a nearer one, faded out and in. Here: which lamps are lit, and the fade. Pure.
 
+import { CONTENT_DECOR, tableOf } from '../content/lists'
+import type { ContentDecorId } from '../content/rows'
+
 /** A light standing on the farm: its piece's id (a machine's fire: a number under zero), where, and which kind; `y`
  *  and `colour` where they are its own and not its kind's (a fire in a machine; a paper lantern's paint). */
 export interface LampSpot {
@@ -16,8 +19,9 @@ export interface LampSpot {
   colour?: number
 }
 /** What gives light: the lamps and lanterns of the shop, the pumpkin scarecrow's carved face, and a fire at work (the
- *  oven's hearth, the embers under the jam kettle). */
-export type LampKind = 'lamp' | 'lantern' | 'festoon' | 'torch' | 'firepit' | 'paper-lantern' | 'pumpkin' | 'hearth'
+ *  oven's hearth, the embers under the jam kettle); and a content folder's piece that gives light (src/content: its row's
+ *  `light`; one without never comes here, DECOR_LIGHT names none for it). */
+export type LampKind = ContentDecorId | 'lamp' | 'lantern' | 'festoon' | 'firepit' | 'paper-lantern' | 'pumpkin' | 'hearth'
 
 /** The lamps' own colour: warm glass. */
 export const LAMP_COLOUR = 0xffb86a
@@ -39,11 +43,11 @@ export interface LightDef {
   pool?: number
 }
 export const LAMP_LIGHT: Record<LampKind, LightDef> = {
+  ...tableOf(CONTENT_DECOR, (d) => d.light),
   lamp: { y: 2.2, intensity: 30, distance: 12, weight: 1, colour: LAMP_COLOUR, pool: 2.6 },
   lantern: { y: 0.86, at: 0.22, intensity: 5, distance: 5, weight: 0.5, colour: LAMP_COLOUR, pool: 1.1 },
   // a string of bulbs between two posts: one light at its middle, as wide as a yard lamp's and a little softer
   festoon: { y: 1.97, intensity: 18, distance: 10, weight: 0.9, colour: 0xffd9a0, pool: 2.4 },
-  torch: { y: 1.6, intensity: 10, distance: 7, weight: 0.7, colour: 0xff9a45, flicker: 0.22, pool: 1.6 },
   // a fire on the ground: its light a metre up, over the flames (from among them the stones a hand away were bleached
   // white and the ground beside them lit edge on)
   firepit: { y: 1, intensity: 18, distance: 11, weight: 1, colour: 0xff8a3a, flicker: 0.28, pool: 2.6 },
@@ -54,10 +58,10 @@ export const LAMP_LIGHT: Record<LampKind, LightDef> = {
 /** The light a kind of decoration gives (a kind not here gives none): a new lamp of the shop is a row here and in
  *  `LAMP_LIGHT` (`lampLight.test.ts` holds every kind of the shop's lights to one). */
 export const DECOR_LIGHT: Readonly<Record<string, LampKind | undefined>> = {
+  ...tableOf(CONTENT_DECOR, (d) => (d.light ? d.id : undefined)),
   lamp: 'lamp',
   lantern: 'lantern',
   festoon: 'festoon',
-  torch: 'torch',
   firepit: 'firepit',
   'paper-lantern': 'paper-lantern',
   'scarecrow-pumpkin': 'pumpkin',

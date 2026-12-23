@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CHARM, charmCounts, charmPoints, charmView, RANKS, rankOf, type CharmInput } from './charm'
-import type { ShopKind } from './decor'
+import { DECOR, DECOR_KINDS, type ShopKind } from './decor'
 import type { DecorPiece } from './layout'
 import { farm, quietCharm, resetFarm, savedCharm, tellCharm } from './state'
 
@@ -30,11 +30,12 @@ describe('the charm, scored', () => {
     expect(charmCounts(farmOf(apart)).paths).toBe(0)
     expect(charmCounts(farmOf(joined)).paths).toBe(2)
     expect(charmCounts(farmOf([piece('bench', 0, 0, 'sky'), piece('bush', 3, 0, 'sky')])).paints).toBe(1)
-    // the lights' set: every one of its six kinds standing, and not one short of them
-    const lights = (['lamp', 'lantern', 'festoon', 'torch', 'firepit', 'paper-lantern'] as const).map((k, n) => piece(k, n * 3))
+    // the lights' set: every one of its kinds standing, and not one short of them
+    const lights = DECOR_KINDS.filter((k) => DECOR[k].set === 'lights' && !DECOR[k].given).map((k, n) => piece(k, n * 3))
+    expect(lights.length).toBeGreaterThanOrEqual(6)
     expect(charmCounts(farmOf(lights)).sets).toBe(1)
     expect(charmCounts(farmOf(lights.slice(1))).sets).toBe(0)
-    expect(charmCounts(farmOf(lights)).lights).toBe(6)
+    expect(charmCounts(farmOf(lights)).lights).toBe(lights.length)
   })
 
   it('ranks from plain to enchanting, each a star more', () => {
