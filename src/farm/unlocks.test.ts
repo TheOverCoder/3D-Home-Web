@@ -39,6 +39,8 @@ function goodOpensAt(good: ProduceId): number {
   // a fruit tree's or bush's (or the hive's): as its kind opens in the edit mode's shop
   const plants = Object.values(PRODUCERS).filter((p) => p.good === good && p.plant)
   if (plants.length) return Math.min(...plants.map((p) => unlockLevel(`decor:${p.plant!}`)))
+  // what only grows wild: as the gate to its country opens
+  if (good === 'mushroom') return unlockLevel('gate:nature')
   throw new Error(`${good}: nowhere to get it`)
 }
 

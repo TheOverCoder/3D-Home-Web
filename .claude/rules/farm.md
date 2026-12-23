@@ -37,7 +37,7 @@ paths:
   `stationWords`, and a row of `STATIONS` (`src/models/stations.ts`: a `frame` from `bench`, the `things` on it, one
   `mover` and how it moves) which `<Station>` (`src/farm/Workshop.tsx`) draws; its goods (`PRODUCE`, a model in
   `src/models/goods.ts` and its weight, a picture), its `UNLOCKS` rows and a `price`. Its weight is held in
-  `src/models/stations.test.ts` (six stand in the farm's heaviest view), a name is at most 15 characters, and it is
+  `src/models/stations.test.ts` (all stand in the farm's heaviest view), a name is at most 15 characters, and it is
   bought, never given: a save from before it owns it only by buying it (`ONCE_EVERY_FARMS`, `state/save.ts`). The
   simulated player plans for every station by itself (`src/sim/policy.ts`, `stationJobs`): it grows and keeps what
   the open stations' next jobs take, buys one like any machine, and takes out and queues them all in one round of

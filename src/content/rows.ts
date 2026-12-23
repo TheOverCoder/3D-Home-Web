@@ -16,23 +16,23 @@ import { row as gazeboRow } from './gazebo/row'
 import { row as goldenHenRow } from './golden-hen/row'
 import { row as hammockRow } from './hammock/row'
 import { row as harvestCakeRow } from './harvest_cake/row'
-import { row as hayWagonRow } from './hay-wagon/row'
 import { row as harvestPizzaRow } from './harvest_pizza/row'
+import { row as hayWagonRow } from './hay-wagon/row'
 import { row as herbSpiralRow } from './herb-spiral/row'
 import { row as lavenderRow } from './lavender/row'
 import { row as melonRow } from './melon/row'
+import { row as mushroomPizzaRow } from './mushroom_pizza/row'
+import { row as mushroomSoupRow } from './mushroom_soup/row'
 import { row as orangeJuiceRow } from './orange_juice/row'
 import { row as pepperRow } from './pepper/row'
 import { row as pepperRelishRow } from './pepper_relish/row'
+import { row as pumpkinSoupRow } from './pumpkin_soup/row'
 import { row as rosePergolaRow } from './rose-pergola/row'
 import { row as scarfRow } from './scarf/row'
 import { row as sundialRow } from './sundial/row'
 import { row as tapestryRow } from './tapestry/row'
-import { row as topiaryRow } from './topiary/row'
-import { row as mushroomPizzaRow } from './mushroom_pizza/row'
-import { row as mushroomSoupRow } from './mushroom_soup/row'
-import { row as pumpkinSoupRow } from './pumpkin_soup/row'
 import { row as tomatoSoupRow } from './tomato_soup/row'
+import { row as topiaryRow } from './topiary/row'
 import { row as torchRow } from './torch/row'
 import { row as weatherVaneRow } from './weather-vane/row'
 import { row as windChimeRow } from './wind-chime/row'
@@ -40,21 +40,20 @@ import { row as windChimeRow } from './wind-chime/row'
 /** The goods with a recipe. */
 export const GOOD_ROWS = {
   apple_juice: appleJuiceRow,
+  cheese_pizza: cheesePizzaRow,
   cheesecake: cheesecakeRow,
   club_sandwich: clubSandwichRow,
   corn_bread: cornBreadRow,
   fruit_salad: fruitSaladRow,
   harvest_cake: harvestCakeRow,
-  orange_juice: orangeJuiceRow,
-  pepper_relish: pepperRelishRow,
-  scarf: scarfRow,
-  tapestry: tapestryRow,
-  cheese_pizza: cheesePizzaRow,
-  cheesecake: cheesecakeRow,
   harvest_pizza: harvestPizzaRow,
   mushroom_pizza: mushroomPizzaRow,
   mushroom_soup: mushroomSoupRow,
+  orange_juice: orangeJuiceRow,
+  pepper_relish: pepperRelishRow,
   pumpkin_soup: pumpkinSoupRow,
+  scarf: scarfRow,
+  tapestry: tapestryRow,
   tomato_soup: tomatoSoupRow,
 }
 

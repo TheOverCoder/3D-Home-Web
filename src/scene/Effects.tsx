@@ -6,7 +6,7 @@ import { Vector2 } from 'three'
 import { create } from 'zustand'
 import { debugSet } from '../lib/debug'
 import { focus } from '../lib/focus'
-import { createHdrSanitizePass } from '../lib/hdrGuard'
+import { createGradeGuard, createHdrSanitizePass } from '../lib/hdrGuard'
 import { profile } from '../lib/profile'
 import { useSettings } from '../settings'
 import { useHome } from '../store'
@@ -51,6 +51,7 @@ export function Effects() {
   const fringe = useMemo(() => new Vector2(0.0005, 0.0007), [])
   // cleans the frame right before anything blurs it (see lib/hdrGuard: one bad pixel became a black rectangle)
   const sanitize = useMemo(() => createHdrSanitizePass(), [])
+  const graded = useMemo(() => createGradeGuard(), [])
   // N8AO turns "transparency aware" on by itself as soon as it sees a transparent material (window glass,
   // fading walls). That costs two extra full-scene renders, two full-resolution copies and three walks over the
   // whole scene graph (with a fresh Map of every object — garbage-collector stutter) every frame, all to keep AO
@@ -90,6 +91,7 @@ export function Effects() {
   fx.push(<ToneMapping key="tm" mode={ToneMappingMode.AGX} />)
   fx.push(<BrightnessContrast key="bc" brightness={grade.brightness} contrast={grade.contrast} />)
   fx.push(<HueSaturation key="hs" saturation={grade.saturation} />)
+  fx.push(<primitive key="graded" object={graded} />)
   const last = [<Vignette key="vig" offset={vignette.offset} darkness={vignette.darkness} />]
   if (filmGrain) last.push(<Noise key="grain" blendFunction={BlendFunction.SOFT_LIGHT} opacity={LOOK.grain} />)
   // the smoothing reads the picture as the eye will see it (tone-mapped, graded): a pass of its own, with the vignette

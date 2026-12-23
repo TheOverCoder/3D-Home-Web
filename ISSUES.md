@@ -255,7 +255,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   One stage-2 price moved 10 % swings the 28 to 30 income by about 20 a minute on a seed (8 seeds: 155.3 before the
   formula, 143.0 after, 132.1 with the prices alone and no demand rule).
 - **Fix's idea:** a saving goal in the policy (the next machine's price kept aside once its inputs are in store),
-  and the bound read over levels 25 to 30 or on more seeds. Check: `npm run sim` buys all six stations by level 30
+  and the bound read over levels 25 to 30 or on more seeds. Check: `npm run sim` buys the first six stations by level 30
   on most seeds, and `pace.test.ts` holds the wider bound.
 
 ### B5. The kitchen lane has no goals yet

@@ -514,7 +514,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     },
     sounds: { load: 'bubble', done: 'D7', collect: 'jar', work: { sound: 'bubble', every: 2.6, spread: 1.4 } },
   },
-  // the kitchen lane, on the lawn where the house stood: six stations in two rows that face each other across a walk,
+  // the kitchen lane, on the lawn where the house stood: stations in two rows that face each other across a walk,
   // each a bench under a striped awning (src/models/stations.ts), bought one by one as its level comes. Small dishes
   // from what the farm already grows and makes, and a chain of their own: juice into vinegar into pickles.
   // The salad bar: eggs and what grows in the beds tossed into a bowl, a few minutes each

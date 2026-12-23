@@ -16,23 +16,23 @@ import * as gazeboModel from './gazebo/model'
 import * as goldenHenModel from './golden-hen/model'
 import * as hammockModel from './hammock/model'
 import * as harvestCakeModel from './harvest_cake/model'
-import * as hayWagonModel from './hay-wagon/model'
 import * as harvestPizzaModel from './harvest_pizza/model'
+import * as hayWagonModel from './hay-wagon/model'
 import * as herbSpiralModel from './herb-spiral/model'
 import * as lavenderModel from './lavender/model'
 import * as melonModel from './melon/model'
+import * as mushroomPizzaModel from './mushroom_pizza/model'
+import * as mushroomSoupModel from './mushroom_soup/model'
 import * as orangeJuiceModel from './orange_juice/model'
 import * as pepperModel from './pepper/model'
 import * as pepperRelishModel from './pepper_relish/model'
+import * as pumpkinSoupModel from './pumpkin_soup/model'
 import * as rosePergolaModel from './rose-pergola/model'
 import * as scarfModel from './scarf/model'
 import * as sundialModel from './sundial/model'
 import * as tapestryModel from './tapestry/model'
-import * as topiaryModel from './topiary/model'
-import * as mushroomPizzaModel from './mushroom_pizza/model'
-import * as mushroomSoupModel from './mushroom_soup/model'
-import * as pumpkinSoupModel from './pumpkin_soup/model'
 import * as tomatoSoupModel from './tomato_soup/model'
+import * as topiaryModel from './topiary/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
 import * as windChimeModel from './wind-chime/model'
@@ -40,21 +40,20 @@ import * as windChimeModel from './wind-chime/model'
 /** The goods’ models. */
 export const GOOD_MODELS = {
   apple_juice: appleJuiceModel,
+  cheese_pizza: cheesePizzaModel,
   cheesecake: cheesecakeModel,
   club_sandwich: clubSandwichModel,
   corn_bread: cornBreadModel,
   fruit_salad: fruitSaladModel,
   harvest_cake: harvestCakeModel,
-  orange_juice: orangeJuiceModel,
-  pepper_relish: pepperRelishModel,
-  scarf: scarfModel,
-  tapestry: tapestryModel,
-  cheese_pizza: cheesePizzaModel,
-  cheesecake: cheesecakeModel,
   harvest_pizza: harvestPizzaModel,
   mushroom_pizza: mushroomPizzaModel,
   mushroom_soup: mushroomSoupModel,
+  orange_juice: orangeJuiceModel,
+  pepper_relish: pepperRelishModel,
   pumpkin_soup: pumpkinSoupModel,
+  scarf: scarfModel,
+  tapestry: tapestryModel,
   tomato_soup: tomatoSoupModel,
 }
 

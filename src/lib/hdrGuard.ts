@@ -1,5 +1,5 @@
 import { ShaderChunk, ShaderMaterial, Uniform } from 'three'
-import { ShaderPass } from 'postprocessing'
+import { Effect, ShaderPass } from 'postprocessing'
 
 /*
  * Why this exists — the "black rectangle" seen on phones.
@@ -69,3 +69,9 @@ export function createHdrSanitizePass() {
   pass.name = 'HdrSanitizePass'
   return pass
 }
+
+/** The grade's own guard, right after it: its contrast and its saturation can take a channel of a dark, strong colour
+ *  below zero (a fire's glow seen from afar, a brass lamp in the shade), and a colour below zero written for the screen
+ *  (sRGB: a power of a negative number) is not a number: a pure black pixel in the picture. */
+export const createGradeGuard = () =>
+  new Effect('GradeGuard', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(max(inputColor.rgb, vec3(0.0)), inputColor.a); }')
