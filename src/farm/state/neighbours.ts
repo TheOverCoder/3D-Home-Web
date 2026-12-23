@@ -11,7 +11,7 @@ import { birthdayLetter, birthdayYear, chapterLetter, deliver, has, heartLetter,
 import { begin, finish, metOf, nextBeat, sentOn, type Story } from '../people/story'
 import { whoComes } from '../people/visits'
 import { levelOf } from '../xp'
-import { bump, calendarDay, calendarTime, farm, random, save, toast, type At } from './core'
+import { bump, calendarDay, calendarTime, farm, news, random, save, type At } from './core'
 import { give } from './rewards'
 import { stepsBusy } from './steps'
 import { newVisit } from '../../ui/cardQueue'
@@ -113,7 +113,7 @@ export function newNeighbourVisit() {
 function post(letter: Letter, words: string, pic: string) {
   if (has(farm.mail, letter.id)) return
   farm.mail = deliver(farm.mail, letter)
-  toast(words, pic)
+  news(words, pic)
 }
 
 /** The chapter on is finished (its thank-you letter, with its gift), or the next begins (its letter and its request,

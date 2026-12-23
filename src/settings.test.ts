@@ -162,3 +162,14 @@ describe('the frame rate', () => {
     expect(s.useSettings.getState().frameRate).toBe(60)
   })
 })
+
+describe('the side the stick stands on', () => {
+  it('is the left until it is moved, kept, and anything else kept is the left', async () => {
+    expect((await loaded()).useSettings.getState().stickSide).toBe('left')
+    const { useSettings } = await loaded({ stickSide: 'right' })
+    expect(useSettings.getState().stickSide).toBe('right')
+    useSettings.getState().update({ fov: 80 })
+    expect(JSON.parse(localStorage.getItem(KEY)!).stickSide).toBe('right')
+    expect((await loaded({ stickSide: 'up' })).useSettings.getState().stickSide).toBe('left')
+  })
+})

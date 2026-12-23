@@ -260,6 +260,27 @@ test.describe('phone', { tag: '@boot' }, () => {
       { timeout: 30_000, polling: 250 },
     )
 
+    // the stick on the right (Settings → Stick side): the whole layout is its mirror image, and the stick still comes to
+    // the thumb there
+    await page.evaluate(() => (window as any).__home.settings.getState().update({ stickSide: 'right' }))
+    const { zoneR, jumpR, toolsR } = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number }
+      return {
+        zoneR: box(document.querySelector('.stick-zone')!),
+        jumpR: box(document.querySelector('#ecctrl-virtual-button')!),
+        toolsR: Array.from(document.querySelectorAll('.stick-tool'), box),
+      }
+    })
+    expect(zoneR.x + zoneR.width, 'the stick on the right edge').toBeCloseTo(800, 0)
+    expect(jumpR.x, 'the jump button mirrored').toBeCloseTo(800 - jumpL.x - jumpL.width, 0)
+    for (const [k, b] of toolsR.entries()) expect(b.x > 400 && b.x + b.width <= 800 && !overlaps(b, jumpR), `stick button ${k} over the stick`).toBe(true)
+    const thumbR = { x: zoneR.x + zoneR.width * 0.4, y: zoneR.y + zoneR.height * 0.7 }
+    await touch('touchStart', [{ ...thumbR, id: 1 }])
+    const baseR = (await page.locator('.stick-base').boundingBox())!
+    await touch('touchEnd', [])
+    expect(Math.hypot(baseR.x + baseR.width / 2 - thumbR.x, baseR.y + baseR.height / 2 - thumbR.y), 'the stick came to the right thumb').toBeLessThan(4)
+    await page.evaluate(() => (window as any).__home.settings.getState().update({ stickSide: 'left' }))
+
     // the buttons over the stick, out on the lawn by the gate, facing the lane (put there, and the eyes there: where
     // you are and where you look are then read from that spot)
     const stand = async () => {

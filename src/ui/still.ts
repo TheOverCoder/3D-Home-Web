@@ -80,3 +80,6 @@ if (typeof document !== 'undefined') {
   mark(lessMotion())
   onLessMotion(mark)
 }
+
+/** What Less motion says under its name: that it follows the device while it does, what it stills once chosen. */
+export const MOTION_HINT: Record<MotionPref, string | undefined> = { device: 'Follows your device', less: 'No flights, confetti or walking sway', full: undefined }

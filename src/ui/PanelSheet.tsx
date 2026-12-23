@@ -21,6 +21,28 @@ import { useSheetMode } from './sheetMode'
  *  named here until it carries the attribute itself. */
 const above = (self: Element | null) => Array.from(document.querySelectorAll('[data-over-sheet]')).some((e) => e !== self)
 
+/** What in the sheet the Tab key stops at, in order. */
+const STOPS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+/** Where Tab goes from `from` when it would leave the sheet: its first stop from the last, the last from the first (with
+ *  Shift), the first from anywhere outside; null where the browser's own next one is still on the sheet. So the keyboard
+ *  and a screen reader stay on the sheet that covers the game (`aria-modal` says it, the keys hold to it). */
+export function tabTo(sheet: Element, from: Element | null, shift: boolean): HTMLElement | null {
+  const stops = Array.from(sheet.querySelectorAll<HTMLElement>(STOPS)).filter((e) => e.tabIndex >= 0 && !e.closest('[inert], [aria-hidden="true"]'))
+  if (!stops.length) return null
+  const [first, last] = [stops[0], stops[stops.length - 1]]
+  if (!from || !sheet.contains(from)) return shift ? last : first
+  if (shift && (from === first || !stops.includes(from as HTMLElement))) return last
+  return !shift && from === last ? first : null
+}
+
+/** What the keyboard stood on when the sheet opened (null when it was opened by a touch or the mouse: a button given the
+ *  keyboard back then would be pressed by the next jump). */
+function keyboardOn(): HTMLElement | null {
+  const el = document.activeElement
+  return el instanceof HTMLElement && el !== document.body && el.matches(':focus-visible') ? el : null
+}
+
 // (a button at the foot, its words and the price on it: ./Foot.tsx, which a card's row of buttons is drawn by too)
 export type { FootButton }
 
@@ -102,15 +124,29 @@ export function PanelSheet({
   const outNow = useRef(out)
   outNow.current = out
   useEffect(() => {
+    const opener = keyboardOn()
     sheet.current?.focus({ preventScroll: true })
     const key = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && root.current && !outNow.current && !above(root.current)) {
+        const to = tabTo(root.current, document.activeElement, e.shiftKey)
+        if (to) {
+          e.preventDefault()
+          to.focus()
+        }
+        return
+      }
       if (e.key !== 'Escape' || outNow.current || above(root.current)) return
       e.stopPropagation()
       if (backNow.current) backNow.current()
       else leave()
     }
     window.addEventListener('keydown', key, true)
-    return () => window.removeEventListener('keydown', key, true)
+    return () => {
+      window.removeEventListener('keydown', key, true)
+      // back to where the keyboard was, unless something else has taken it since
+      const now = document.activeElement
+      if (opener?.isConnected && (!now || now === document.body)) opener.focus({ preventScroll: true })
+    }
   }, [])
   // how far a finger has pulled the sheet towards its way out: the shade lifts with it
   const pull = useMotionValue(0)

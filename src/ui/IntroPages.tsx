@@ -14,6 +14,8 @@ import { useHome } from '../store'
 import { art } from './art'
 import { Clock, Pause, Play, SkipBack, SkipForward } from './glyphs'
 import { PRESS, SPRING } from './motion'
+import { MOTION_HINT, useLessMotion } from './still'
+import { sizeHint } from './uiSize'
 
 // Three of the opening menu's pages (./Intro.tsx): Settings, in three tabs, Music and Credits. Not part of the page
 // shell (update-v1 decision 18): the menu loads them, with Radix's switches, sliders and tabs, a moment after it paints,
@@ -68,6 +70,7 @@ export function SettingsPage() {
   const setView = useHome((st) => st.setView)
   const [storage, setStorage] = useState<StorageInfo | null>(null)
   const [cleared, setCleared] = useState(false)
+  const still = useLessMotion()
   useEffect(() => {
     void storageInfo().then(setStorage)
   }, [cleared])
@@ -98,6 +101,19 @@ export function SettingsPage() {
               }}
               label="Graphics quality"
               options={[{ v: 'auto', word: 'Auto' }, ...PRESETS.map((p) => ({ v: p.value, word: p.label }))]}
+            />
+          </Row>
+          <Row label="Interface size" hint={sizeHint(s.uiSize)}>
+            <Segs
+              value={s.uiSize}
+              set={(uiSize) => update({ uiSize })}
+              label="Interface size"
+              options={[
+                { v: 'small', word: 'Small' },
+                { v: 'medium', word: 'Medium' },
+                { v: 'large', word: 'Large' },
+                { v: 'larger', word: 'Larger' },
+              ]}
             />
           </Row>
           <Row label="Light graphics" hint="For older phones">
@@ -204,6 +220,22 @@ export function SettingsPage() {
               <Toggle on={s.followMove} set={(followMove) => update({ followMove })} label="Look where you walk" />
             </Row>
           )}
+          {coarsePointer && (
+            <Row label="Stick side" hint="The action button takes the other side">
+              <Segs
+                value={s.stickSide}
+                set={(stickSide) => update({ stickSide })}
+                label="Stick side"
+                options={[
+                  { v: 'left', word: 'Left' },
+                  { v: 'right', word: 'Right' },
+                ]}
+              />
+            </Row>
+          )}
+          <Row label="Less motion" hint={MOTION_HINT[s.motion]}>
+            <Toggle on={still} set={(less) => update({ motion: less ? 'less' : 'full' })} label="Less motion" />
+          </Row>
         </Tabs.Content>
       </Tabs.Root>
       <div className="intro-keep">

@@ -6,7 +6,7 @@ import { machineLevel, QUEUE, queuePrice, type MachineActions, type MachineView,
 import { boostOf, hasPlace, insertJob, isWorking, jobSeconds, moveWaiting, secondsLeft as queueSecondsLeft, recipeNow, recipeOf, runQueue, takeDone, takeWaiting } from '../machines'
 import { freePlaceSpot, toWorld } from '../layout'
 import { recipeUnlock } from '../unlocks'
-import { bump, eventSpeed, farm, isUnlocked, lockField, lockOf, machineLock, machineOwned, putBack, save, toast } from './core'
+import { bump, eventSpeed, farm, isUnlocked, lockField, lockOf, machineLock, machineOwned, news, putBack, save, toast } from './core'
 import { gainXp } from './levels'
 import { rewarded } from './rewards'
 import { room, store } from './stores'
@@ -256,7 +256,7 @@ export function growMachine(id: MachineId, dt: number) {
   const before = machineLevel(m.worked).n
   runQueue(id, m, dt)
   const level = machineLevel(m.worked)
-  if (level.n > before) toast(levelWords(id, level), MACHINES[id].picture ?? MACHINES[id].recipes[0].makes)
+  if (level.n > before) news(levelWords(id, level), MACHINES[id].picture ?? MACHINES[id].recipes[0].makes)
 }
 
 /** What a machine's panel shows (src/farm/machineView.ts): its level, its queue as places, what it can make and whether

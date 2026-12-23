@@ -9,7 +9,7 @@ import { endUnseen } from '../script'
 import { rollLook } from '../../models/look'
 import { bringsSurprise } from '../storage'
 import { FRUIT, FRUIT_KINDS } from '../decor'
-import { asLook, bump, eventSpeed, farm, isSellable, random, save, toast, type Look, type Visitor } from './core'
+import { asLook, bump, eventSpeed, farm, isSellable, news, random, save, toast, type Look, type Visitor } from './core'
 import { gainXp } from './levels'
 import { foundPrizes, rewarded } from './rewards'
 import { gainItems, rollGifts, surpriseWords } from './stores'
@@ -287,7 +287,7 @@ export function walkLine(dt: number) {
         v.phase = 'queued'
         v.moodAt = farm.clock
         const n = line.filter((w) => w.phase === 'queued').length
-        toast(k === 0 ? `${v.name} is at the garden gate` : `${v.name} joined the line · ${n} waiting`)
+        news(k === 0 ? `${v.name} is at the garden gate` : `${v.name} joined the line · ${n} waiting`, undefined, 'line')
         const { pan, near } = placeSound(GATE_SPOT.x, GATE_SPOT.z)
         farmSound('bell', pan, Math.max(0.5, near))
         bump()

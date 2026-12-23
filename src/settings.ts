@@ -23,6 +23,7 @@ export interface Settings {
   vibration: boolean // a touch as an action is done (phones that can: Android; src/lib/device.ts, haptic)
   hudMode: 'all' | 'compass' | 'clean' // the top of the screen: everything, only the compass, or nothing (the button in the corner, or H)
   followMove: boolean // touch: the view turns towards where you walk with the stick (the button beside it)
+  stickSide: StickSide // touch: which thumb walks; the action buttons take the other side (src/ui/TouchControls.tsx)
   motion: MotionPref // less motion: left to the device, less whatever it says, or full (src/ui/still.ts reads it)
   learnt: Learnt // what this player has done once with the controls on this device: each is taught until then
   frameRate: 60 | 30 // frames a second: the screen's own pace, or a steady 30 that saves the battery (src/scene/frameRate.ts)
@@ -33,6 +34,10 @@ export interface Settings {
 /** The interface's sizes to pick from (src/ui/uiSize.ts gives each its scale). */
 export type UiSize = 'small' | 'medium' | 'large' | 'larger'
 export const uiSizeOf = (x: unknown): UiSize => (x === 'small' || x === 'large' || x === 'larger' ? x : 'medium')
+
+/** The side of the screen the stick stands on. */
+export type StickSide = 'left' | 'right'
+export const stickSideOf = (x: unknown): StickSide => (x === 'right' ? 'right' : 'left')
 
 /** What a player has done once with the controls, on this device (taught in context until then, src/ui/TouchControls.tsx
  *  and src/ui/Hud.tsx): walked with the stick (or the keys), and turned the view with a drag (or the mouse). A record of
@@ -65,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   hudMode: 'all',
   followMove: false,
+  stickSide: 'left',
   motion: 'device',
   learnt: { stick: false, look: false },
   frameRate: 60,
@@ -97,7 +103,16 @@ function load(): Settings {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULT_SETTINGS
     const s = { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) }
-    return { ...s, motion: motionOf(s.motion), musicTrack: trackOf(s.musicTrack), learnt: learntOf(s.learnt), frameRate: s.frameRate === 30 ? 30 : 60, uiSize: uiSizeOf(s.uiSize), gfx: gfxOf(s.gfx) }
+    return {
+      ...s,
+      stickSide: stickSideOf(s.stickSide),
+      motion: motionOf(s.motion),
+      musicTrack: trackOf(s.musicTrack),
+      learnt: learntOf(s.learnt),
+      frameRate: s.frameRate === 30 ? 30 : 60,
+      uiSize: uiSizeOf(s.uiSize),
+      gfx: gfxOf(s.gfx),
+    }
   } catch {
     return DEFAULT_SETTINGS
   }
@@ -138,6 +153,7 @@ const pick = (s: Settings): Settings => ({
   vibration: s.vibration,
   hudMode: s.hudMode === 'compass' || s.hudMode === 'clean' ? s.hudMode : 'all',
   followMove: s.followMove === true,
+  stickSide: stickSideOf(s.stickSide),
   motion: motionOf(s.motion),
   learnt: learntOf(s.learnt),
   frameRate: s.frameRate === 30 ? 30 : 60,

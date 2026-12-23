@@ -21,6 +21,13 @@ export function uiScale(pick: UiSize, w: number, h: number): number {
 /** The scale this screen gives the size picked now. */
 export const uiScaleNow = () => uiScale(useSettings.getState().uiSize, innerWidth, innerHeight)
 
+/** The setting's line: what the size picked is on this screen, and when the screen holds it back. */
+export function sizeHint(pick: UiSize): string {
+  const now = uiScale(pick, innerWidth, innerHeight)
+  const pct = `${Math.round(now * 100)}%`
+  return now < UI_SIZES[pick] ? `${pct}: as large as this screen allows` : pick === 'medium' ? `${pct}: as the game was drawn` : pct
+}
+
 function apply() {
   document.documentElement.style.setProperty('--ui', String(uiScaleNow()))
 }

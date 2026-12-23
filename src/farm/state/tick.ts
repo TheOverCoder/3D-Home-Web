@@ -1,6 +1,6 @@
 import { CROPS, MACHINE_IDS, PRODUCER_IDS, SELLABLE } from '../data'
 import { dayOf, phaseOf } from '../day'
-import { bump, eventSpeed, farm, save, toast } from './core'
+import { bump, eventSpeed, farm, news, save } from './core'
 import { bedStage, growBeds } from './beds'
 import { growProducer } from './producers'
 import { growMachine } from './machines'
@@ -79,7 +79,7 @@ function neverStuck() {
   if (broke && nothing && !gifted) {
     gifted = true
     farm.coins += 6
-    toast('A neighbour left 6 coins at the gate for seeds')
+    news('A neighbour left 6 coins at the gate for seeds')
     bump()
     save()
   }

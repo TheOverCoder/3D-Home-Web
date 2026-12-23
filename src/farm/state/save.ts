@@ -57,7 +57,7 @@ import { isNeighbour, personById, personLook, type NeighbourId } from '../../dat
 import { sanitizeFriends } from '../people/friends'
 import { freshMail, sanitizeMail } from '../people/mail'
 import { freshStory, metOf, sanitizeStory } from '../people/story'
-import { asLook, bump, calendarDay, farm, isSellable, placesAway, saveNow, toast, type FarmData, type Look, type ProducerState } from './core'
+import { asLook, bump, calendarDay, farm, isSellable, news, placesAway, saveNow, type FarmData, type Look, type ProducerState } from './core'
 import { fullWater } from './beds'
 import { stocksFor } from './producers'
 import { fitPlants } from './decor'
@@ -757,7 +757,7 @@ export function resumeFrom(l: Loaded) {
   // a challenge of the desert left by closing the page: what was found is paid (nothing of it is lost, none goes on)
   if (farm.wilds.desert.run) {
     const n = endRun().length
-    if (n) toast('The caravan sent what you found in the desert', 'wrapped-gift')
+    if (n) news('The caravan sent what you found in the desert', 'wrapped-gift')
   }
   for (const b of l.queue) {
     const v = newVisitor(b.want, b.qty, b.offer, 1, b.gift, b.look, b.name, b.who)
@@ -773,6 +773,7 @@ export function resetFarm() {
   held = false
   const f = fresh()
   Object.assign(farm, f)
+  useHome.setState({ toast: null, toasts: [] })
   forgetWalkers()
   // (the steps passed on the farm before are not this one's to show)
   takePassed()
@@ -845,7 +846,8 @@ function enter(l: Loaded) {
   forgetWalkers()
   const panel = useHome.getState().panel
   if (panel) useHome.getState().closePanel()
-  // what happened on the farm left behind is not this one's
+  // what happened on the farm left behind is not this one's, nor the news it still had to say
+  useHome.setState({ toast: null, toasts: [] })
   forgetAway()
   takePassed()
   resumeFrom(l)

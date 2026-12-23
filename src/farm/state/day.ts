@@ -7,7 +7,7 @@ import { dayNumber } from '../calendar'
 import { moodOf, moodOn } from '../mood'
 import { shortMaterials } from '../contractor'
 import { dayOf, hourOf, phaseOf } from '../day'
-import { bump, calendarTime, eventTime, farm, random, save, toast } from './core'
+import { bump, calendarTime, eventTime, farm, news, random, save } from './core'
 import { inLine, knownGoods } from './buyers'
 import { contractorDay } from './contractor'
 
@@ -63,7 +63,7 @@ export function runDay(dt: number) {
     const short = shortMaterials(farm)
     const piece = farm.contractor.offers.find((o) => !o.sold && short.includes(o.item))
     if (piece) {
-      toast(`The contractor has ${produceById(piece.item).plural} today`, piece.item)
+      news(`The contractor has ${produceById(piece.item).plural} today`, piece.item)
       farmSound('chime')
     }
   }

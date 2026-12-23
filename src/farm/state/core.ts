@@ -191,7 +191,10 @@ export const save = () => {
   if (saveTimer === undefined) saveTimer = window.setTimeout(saveNow, 1200)
 }
 
+/** A few words at the top about what the player just did. */
 export const toast = (text: string, item?: string) => useHome.getState().showToast(text, item)
+/** Words about what came by itself: they wait their turn (src/ui/toasts.ts); of one `key`, only the newest waits. */
+export const news = (text: string, item?: string, key?: string) => useHome.getState().showToast(text, item, { news: true, key })
 
 /** The farm's dice for its surprises (and new orders): Math.random, unless a test sets its own. */
 let dice: () => number = () => Math.random()

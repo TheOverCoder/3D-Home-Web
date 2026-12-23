@@ -28,7 +28,7 @@
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
 | W5 | בכרטיס הרכב ברוחב 350, "Estate office" נכנס מתחת ל-"Go there" כשמודדים את החלון לבד | תווית מכוסה בטלפון צר (חלק מ-I10) | לשים לב: לא בריצה המלאה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | אולי קונה אחד יותר לרגע | לשים לב: אף בדיקה לא נכשלת |
-| W8 | נמדד טלפון חזק אחד פעמיים (22.12): 52 עד 59 פריימים בכל איכות, והתקיעות ירדו משניות לעשיריות. התקיעה האחרונה (כיבוי צללים) תוקנה ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
+| W8 | נמדד טלפון חזק אחד שלוש פעמים (22 ו-23.12): 45 עד 60 פריימים בכל איכות. במדידה השלישית חזרו שתי תקיעות של שנייה. הסיבה נמצאה ותוקנה, ועוד לא נמדדה. לא ידוע: טלפונים חלשים | אולי האטה בטלפון חלש | לשים לב: למדוד טלפון חלש עם `?check` (כשתי דקות) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
 | D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
@@ -175,7 +175,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   the usual frame a 60 Hz screen's own on every preset, but stalls of 1.5 to 4.5 s as the light or a switch changed. The
   second (`KELJKN`), after the shaders ahead were compiled as their frames draw them: 52 to 59 frames a second
   everywhere, night falling 97 ms (1452 before), to Fast 213 ms (2049), shadows off 1099 ms (4535), on 71 ms. The
-  last of them is fixed since (*Fixed recently*: the switch waits for its shaders), not yet read on a phone.
+  last of them is fixed since (*Fixed recently*: the switch waits for its shaders): 773 ms in the third.
+- **The third (23.12, `MCJARC`), after more came into the farm:** more room (×3 at 51 to 55 frames), but two stalls of a
+  second again, 1279 ms as the farm was filled and 1028 ms to Fast (62 shaders). The gentle compile judged the device by
+  one frame, the change's own long one, took the phone for a slow one and handed it the whole set at once; it now
+  judges by the shortest of a few and rests between long ones (`frameNow`, `compileGently`), and the check waits until
+  the shaders ahead are made before it reads (its version 3, which also says the loading's parts and each step's making).
+  Not yet read on a phone.
 - **What limits that phone is the draws, not the pixels:** it held sixty frames at about 570 draws and 138,000
   triangles, and 48 at 860 and 207,000. So no sharper picture and no lower tier: views are kept to fewer draws
   (the wilds' to 250 and 120,000, `50-wilds`).

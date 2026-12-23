@@ -2,7 +2,7 @@ import { ROOM_IDS } from '../../home/shell'
 import { onHere } from '../../lib/quiet'
 import { intIn, isObject } from '../../lib/saved'
 import { charmPoints, charmView, rankOf, RANKS, type CharmInput, type CharmView } from '../charm'
-import { bump, farm, save, toast, type FarmData } from './core'
+import { bump, farm, news, save, type FarmData } from './core'
 
 // The farm's charm on the farm (src/farm/charm.ts): words and stars only. The news shows it (`charmNow`), and a rank
 // reached for the first time is told once with a toast (`tellCharm`, asked as the farm changes: src/farm/FarmUI.tsx);
@@ -47,7 +47,7 @@ export function tellCharm(): boolean {
   const v = charmNow()
   if (v.rank <= farm.charm.told) return false
   farm.charm = { told: v.rank }
-  if (tells) toast(`Your farm is ${v.name.toLowerCase()} now · ${'★'.repeat(v.stars)}`, v.art)
+  if (tells) news(`Your farm is ${v.name.toLowerCase()} now · ${'★'.repeat(v.stars)}`, v.art)
   bump()
   save()
   return true

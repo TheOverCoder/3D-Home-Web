@@ -8,8 +8,9 @@ import { GOODS } from '../models/goods'
 import { useSettings } from '../settings'
 import { useHome } from '../store'
 import { lessMotion } from '../ui/still'
-import { balloonParts, facesFonts, FACE_OUT, INK, INK_2, LEAF, PAPER, roundedPath, WATER } from './balloon'
-import { bedCards, cardScale, CARD_MOST, liftApart, type BedCard } from './bedCards'
+import { uiScaleNow } from '../ui/uiSize'
+import { balloonParts, facesFonts, FACE_OUT, LEAF, roundedPath, WATER } from './balloon'
+import { bedCards, cardScale, CARD_FACE, CARD_MOST, liftApart, SCREEN_SHARE, type BedCard } from './bedCards'
 import type { CropId } from './data'
 
 // A card over each bed near you that has something in it (./bedCards.ts says which, and what each says): the crop
@@ -20,12 +21,9 @@ import type { CropId } from './data'
 // on the screen a little as the camera draws away. None in the edit mode, nor with the top cleared (the photo's view).
 // The crops are a crowd each (one draw a part, however many cards), the cards' slabs one more: a handful of draws.
 
-/** The face's pixels, and its size in the world (m): the ring's square on the left, the words on the right. */
-const FACE_W = 384
-const FACE_H = 176
-const PX_M = FACE_W / 1.05
-/** How tall a card stands on the screen, as a share of the screen's short side (it grows as the camera draws away). */
-const SCREEN_SHARE = 0.14
+const { w: FACE_W, h: FACE_H, left: WORDS_X, room: WORDS_W, name: NAME_PX, words: WORDS_PX, least: LEAST_PX } = CARD_FACE
+/** The face's pixels a metre of the world. */
+const PX_M = 384 / 1.05
 /** How high over a bed its card floats (its middle, m): over the tallest crop's leaves. */
 const CARD_Y = 1.45
 /** The crop's model on the card: how big (m across its largest side), and where (in front of the ring's middle). */
@@ -69,11 +67,17 @@ function cropCrowd(id: CropId): Crop {
 function fit(c: CanvasRenderingContext2D, text: string, weight: number, family: string, size: number, width: number) {
   let px = size
   c.font = `${weight} ${px}px ${family}`
-  while (px > 28 && c.measureText(text).width > width) {
+  while (px > LEAST_PX && c.measureText(text).width > width) {
     px -= 2
     c.font = `${weight} ${px}px ${family}`
   }
 }
+
+// The words' colours on the card: the interface's, darker. The game's picture is graded after the card is drawn (the
+// tone curve takes the white of its paper down and lifts its darks), so what is ink on a panel is a pale brown out here.
+const WORDS_INK = '#1f130b'
+const LEAF_INK = '#155224'
+const WATER_INK = '#124a85'
 
 const NUNITO = '"Nunito Variable", Nunito, system-ui, sans-serif'
 const FREDOKA = '"Fredoka Variable", Fredoka, "Nunito Variable", system-ui, sans-serif'
@@ -86,7 +90,7 @@ const keyOf = (c: BedCard) => `${c.name}|${c.stage}|${c.words}|${Math.round(c.sh
 function drawFace(ctx: CanvasRenderingContext2D, card: BedCard) {
   const c = ctx
   c.clearRect(0, 0, FACE_W, FACE_H)
-  c.fillStyle = PAPER
+  c.fillStyle = '#fffdf7' // (the paper, lighter: as the words' colours above)
   roundedPath(c, FACE_W, FACE_H)
   c.fill()
   const cx = FACE_H / 2
@@ -105,16 +109,14 @@ function drawFace(ctx: CanvasRenderingContext2D, card: BedCard) {
     c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * share)
     c.stroke()
   }
-  const left = FACE_H + 4
-  const room = FACE_W - left - 30
   c.textBaseline = 'middle'
   c.textAlign = 'left'
-  c.fillStyle = INK_2
-  fit(c, card.name, 600, FREDOKA, 46, room)
-  c.fillText(card.name, left, 54)
-  c.fillStyle = card.stage === 'ripe' ? LEAF : card.stage === 'thirsty' ? WATER : INK
-  fit(c, card.words, 900, NUNITO, 62, room)
-  c.fillText(card.words, left, 114)
+  c.fillStyle = WORDS_INK
+  fit(c, card.name, 600, FREDOKA, NAME_PX, WORDS_W)
+  c.fillText(card.name, WORDS_X, 54)
+  c.fillStyle = card.stage === 'ripe' ? LEAF_INK : card.stage === 'thirsty' ? WATER_INK : WORDS_INK
+  fit(c, card.words, 900, NUNITO, WORDS_PX, WORDS_W)
+  c.fillText(card.words, WORDS_X, 116)
 }
 
 interface CardRig {
@@ -241,6 +243,8 @@ export function BedCards() {
     upward.setFromMatrixColumn(camera.matrixWorld, 1)
     ahead.setFromMatrixColumn(camera.matrixWorld, 2).negate()
     const short = Math.min(state.size.width, state.size.height)
+    // (as big as the interface is: Settings → Interface size)
+    const share = SCREEN_SHARE * uiScaleNow()
     const laid: { i: number; rig: CardRig; far: number; perM: number; k: number; box: { x: number; y: number; w: number; h: number } | null }[] = []
     for (const [i, rig] of rigs.current) {
       const show = rig.wanted && !rig.crowded
@@ -259,7 +263,7 @@ export function BedCards() {
       const depth = seen.dot(ahead)
       const behind = depth < 0.2
       const perM = state.size.height / (2 * Math.max(0.2, depth) * tan)
-      const k = cardScale(FACE_H / PX_M, perM, short, SCREEN_SHARE)
+      const k = cardScale(FACE_H / PX_M, perM, short, share)
       // (where it is drawn: a card grown for its distance floats a little higher over its bed)
       seen.y += Math.max(0, k - 1) * 0.25
       const sx = state.size.width / 2 + seen.dot(right) * perM

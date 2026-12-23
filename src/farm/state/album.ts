@@ -2,7 +2,7 @@ import { farmSound } from '../../audio/sound'
 import { debugSet } from '../../lib/debug'
 import { albumView, pageById, pagesDone, tilesEarned, type AlbumRecord, type AlbumView } from '../album'
 import { albumGarment } from '../outfit'
-import { bump, farm, save, toast, useFarm } from './core'
+import { bump, farm, news, save, useFarm } from './core'
 import { give } from './rewards'
 import { stepsBusy } from './steps'
 
@@ -44,7 +44,7 @@ export function albumOn() {
   gave = { at: farm.clock, into: farm.album }
   if (garment) {
     give([{ garment: garment.id }], 'page')
-    toast(`Album: ${pageById(page)?.name ?? 'a page'} done · a ${garment.name.toLowerCase()} for your wardrobe`, 'open-book')
+    news(`Album: ${pageById(page)?.name ?? 'a page'} done · a ${garment.name.toLowerCase()} for your wardrobe`, 'open-book')
     farmSound('garment')
   }
   bump()

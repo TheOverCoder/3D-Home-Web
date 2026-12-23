@@ -185,7 +185,7 @@ describe('the contractor', () => {
   it('the morning he has what the silo or the barn is short of, a word as it turns; not for a morning that came while away', () => {
     setHour(24 + 4.9) // the small hours, just before five
     tick(0.1)
-    useHome.getState().showToast('-')
+    useHome.setState({ toast: null, toasts: [] })
     tick(10)
     expect(dayNow().phase).toBe('morning')
     const piece = farm.contractor.offers[0].item
@@ -194,10 +194,10 @@ describe('the contractor', () => {
     // from the small hours, away across the morning: no word as you come back
     setHour(24 + 24 + 4.9)
     tick(0.1)
-    useHome.getState().showToast('-')
+    useHome.setState({ toast: null, toasts: [] })
     const r = cameBack(30)!
     tick(0.1)
-    expect(useHome.getState().toast?.text).toBe('-')
+    expect(useHome.getState().toast).toBeNull()
     // and the card knows a new day began: new pieces
     expect(r.pieces).toBe(true)
     expect(cameBack(30)!.pieces).toBe(false)

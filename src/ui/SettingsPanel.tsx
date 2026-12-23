@@ -4,15 +4,15 @@ import { AnimatePresence } from 'motion/react'
 import { art } from './art'
 import { PanelSheet } from './PanelSheet'
 import { collectDiagnostics } from '../lib/diagnostics'
-import { DEFAULT_SETTINGS, uiSizeOf, useSettings, type Settings, type UiSize } from '../settings'
+import { DEFAULT_SETTINGS, stickSideOf, uiSizeOf, useSettings, type Settings } from '../settings'
 import { useHome } from '../store'
 import { MusicPlayer } from './MusicPlayer'
 import { COST_WORD, GFX_ROWS, PRESETS, presetName, shownPicks, type Cost, type GfxKey, type GfxPicks } from '../lib/graphics'
 import { deviceLabel, profile, setLightMode } from '../lib/profile'
 import { useFps } from '../scene/frameRate'
 import { restartGraphics } from '../lib/startup'
-import { useLessMotion } from './still'
-import { UI_SIZES, uiScale } from './uiSize'
+import { MOTION_HINT, useLessMotion } from './still'
+import { sizeHint } from './uiSize'
 import { resumeSteps, stepsResumable, useFarm } from '../farm/state'
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
@@ -81,16 +81,6 @@ const TOUCH: { action: string; how: string }[] = [
   { action: 'The next things near you', how: 'Small round buttons' },
   { action: 'Jump', how: 'Jump button' },
 ]
-
-/** What Less motion says under its name: that it follows the device while it does, what it stills once chosen. */
-/** The interface size's line: what it is on this screen, and when the screen holds it back. */
-function sizeHint(pick: UiSize): string {
-  const now = uiScale(pick, innerWidth, innerHeight)
-  const pct = `${Math.round(now * 100)}%`
-  return now < UI_SIZES[pick] ? `${pct}: as large as this screen allows` : pick === 'medium' ? `${pct}: as the game was drawn` : pct
-}
-
-const MOTION_HINT: Record<Settings['motion'], string | undefined> = { device: 'Follows your device', less: 'No flights, confetti or walking sway', full: undefined }
 
 /** The settings (opened from the top corner's menu, src/ui/HudMode.tsx, or Esc): every control, shortcut and visual
  *  option in one place. */
@@ -182,7 +172,7 @@ export function SettingsPanel() {
                       </li>
                     ))}
                   </ul>
-                  <p className="muted">On a touch screen, use the left joystick to walk and drag the scene to look.</p>
+                  <p className="muted">On a touch screen, use the stick to walk and drag the scene to look.</p>
                 </>
               )}
               {tips && (
@@ -228,6 +218,19 @@ export function SettingsPanel() {
               {coarsePointer && (
                 <Row label="Look where you walk" hint="The view turns with the stick (the arrow over it)">
                   <Toggle id="set-follow" label="Look where you walk" checked={settings.followMove} onChange={(followMove) => update({ followMove })} />
+                </Row>
+              )}
+              {coarsePointer && (
+                <Row label="Stick side" hint="The action button takes the other side">
+                  <Segmented
+                    label="Stick side"
+                    value={settings.stickSide}
+                    onChange={(v) => update({ stickSide: stickSideOf(v) })}
+                    options={[
+                      { value: 'left', label: 'Left' },
+                      { value: 'right', label: 'Right' },
+                    ]}
+                  />
                 </Row>
               )}
               <Row label="Less motion" hint={MOTION_HINT[settings.motion]}>

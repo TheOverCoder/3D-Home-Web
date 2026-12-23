@@ -8,7 +8,7 @@ import { fed, freshRoad, roadView, sanitizeSeasonRoad, SEASON_ROAD, seasonName, 
 import { seasonAt, type SeasonRecord } from '../season'
 import { nextLevel } from '../storage'
 import { levelOf } from '../xp'
-import { bump, calendarDay, farm, save, toast } from './core'
+import { bump, calendarDay, farm, news, save } from './core'
 import { give } from './rewards'
 import { seasonDay } from './season'
 
@@ -94,7 +94,7 @@ export function feedRoad(xp: number) {
   const last = reached[reached.length - 1]
   const words = all.map(prizeWords).join(', ')
   const done = last.stop >= SEASON_ROAD.length
-  toast(done ? `${seasonName(last.on).name}’s road done · ${words}` : `Season road, stop ${last.stop} · ${words}`, 'triangular-flag')
+  news(done ? `${seasonName(last.on).name}’s road done · ${words}` : `Season road, stop ${last.stop} · ${words}`, 'triangular-flag', 'road')
   farmSound(done ? 'garment' : 'chime')
   bump()
 }

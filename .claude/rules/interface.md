@@ -80,7 +80,8 @@ paths:
   `NOPE`, `ARRIVE`, `REVEAL`, `DEAL`, `FLIP`, `SHIMMER`, `SHEET`), surfaces and tokens in `src/styles.css` ("the base":
   `.wood`, `.velvet` and its premium tokens, `.ribbon`, `.chip`, `.count`, `.stars`, `.shine`, `.sheet-heading`), and the
   shared pieces: `PanelSheet` (the one sheet every panel is drawn on, from the edge; `size: 'card'` for a question,
-  `foot` its two buttons, `back` for pages, `onLeave` as it starts out; what opens over it carries `data-over-sheet`;
+  `foot` its two buttons, `back` for pages, `onLeave` as it starts out; what opens over it carries `data-over-sheet`; Tab goes round the
+  sheet (`tabTo`), and a keyboard that opened it gets its place back;
   a panel's CSS is only what is on it), the foot (`src/ui/Foot.tsx`: a card's two buttons are `Shell`'s `foot`, or
   `CardFoot` on a page of a card, never a row written by hand; a price on a button is its `price`, written "Buy · "
   then the coin and the sum, `cardFoot.test.ts`), `coinSum` (`src/ui/coinSum.ts`: every sum of coins the interface
@@ -105,17 +106,24 @@ paths:
   is a slot in its place in the order, never an offset from another element. The corner has one menu (`HudMode.tsx`:
   edit or decorate, the top's view, settings) in every view, and the photo button only in the clear one. `22-xp`
   checks every box up there, with a toast and the hint, upright and sideways.
+- A toast (`src/ui/toasts.ts`, drawn in `Hud.tsx`) is one of two things. `toast(…)`: about what the player just did, shown
+  at once over the last. `news(…)`: it came by itself (a goal, a letter, a level of a machine), waits its turn, is said
+  again when a press cut it short, and a `key` keeps only the newest of its kind. Each stays as long as its words take to
+  read, its time stands still under a panel, a tap sends it away, and one live region always on the page says it.
 - What floats in the world to read is a balloon (`src/farm/balloon.ts`): a slab with a tail down at what it is about,
   one crowd for all of them (unlit, its sides darker so it reads as 3D in any light), its face a canvas drawn in the
   interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
   A bed's card (`BedCards.tsx`, `bedCards.ts`: the beds within `CARD_NEAR`, the nearest `CARD_MOST`; the crop's own
   model turning before a ring that fills, the time left, *Ready!*, *Water me*), drawn a share of the screen's short
   side tall wherever the camera is (`cardScale`) and never over another: the nearest keeps its place, one behind it is
-  raised over it, and one that would be raised into the dashboard is left out meanwhile (`liftApart`); a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
+  raised over it, and one that would be raised into the dashboard is left out meanwhile (`liftApart`); its words are
+  never under 13 px on a 360 px phone (`CARD_FACE`, held by `bedCards.test.ts`: a crop with a longer name gets a short one in
+  `PLANT`), in inks darker than the panels' (the picture is graded after them); a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
   whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedCards.now()` and
   `__home.talk.say(id, text)` for the specs (`08-garden`).
-- Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`): the stick comes to the thumb in the bottom-left
-  area, with three buttons over it (look where you walk, walk on, turn round); the action buttons and jump are
+- Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`; as written here with the stick on the left: Settings →
+  *Stick side* mirrors it all, so a place is always given through `edge`/`edgeLeft` and read from `touchLayout`): the stick
+  comes to the thumb in the bottom-left area, with three buttons over it (look where you walk, walk on, turn round); the action buttons and jump are
   bottom right. Anything new there is placed by `measure`/`place`/`leftSide` in both orientations, clear of the
   others, and whatever floats over the scene keeps clear of them (`touchLayout`). The controls are taught where they
   are, once a device (`learnt` in `src/settings.ts`): a ring round the stick until it has walked, then a hand until a

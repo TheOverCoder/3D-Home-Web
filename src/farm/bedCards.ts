@@ -12,6 +12,13 @@ export const CARD_NEAR = 7
 /** The most cards at once, the nearest. */
 export const CARD_MOST = 8
 
+/** A card's face in pixels of its canvas: its size (the ring's square on the left), where its words start and how wide
+ *  they may be, and how big they are written: the crop's name, what it says under it, and the least either is shrunk to.
+ *  On the screen a pixel of it is SCREEN_SHARE of the short side over `h`: on a phone 360 wide the least is 13 px. */
+export const CARD_FACE = { w: 440, h: 176, left: 168, room: 254, name: 46, words: 60, least: 44 } as const
+/** How tall a card stands on the screen, as a share of the screen's short side (it grows as the camera draws away). */
+export const SCREEN_SHARE = 0.148
+
 export type CardStage = 'growing' | 'thirsty' | 'ripe'
 
 export interface BedCard {
@@ -34,6 +41,9 @@ export interface BedCard {
   d: number
 }
 
+/** The crops whose one piece has a longer name than the plant on the bed. */
+const PLANT: Partial<Record<CropId, string>> = { wheat: 'Wheat', corn: 'Corn', cotton: 'Cotton', pepper: 'Pepper', lavender: 'Lavender' }
+
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** The card of bed `i` as it is now (null: nothing grows in it). */
@@ -46,7 +56,7 @@ export function cardOf(i: number, from: { x: number; z: number }): BedCard | nul
   const left = stage === 'ripe' ? 0 : Math.max(0, (crop.growSeconds - b.growth) / eventSpeed('crops'))
   const share = Math.min(1, Math.max(0, b.growth / crop.growSeconds))
   const words = stage === 'ripe' ? 'Ready!' : stage === 'thirsty' ? 'Water me' : clock(left)
-  return { i, crop: crop.id, stage, left, share, name: title(crop.name), words, x: at.x, z: at.z, d: Math.hypot(at.x - from.x, at.z - from.z) }
+  return { i, crop: crop.id, stage, left, share, name: PLANT[crop.id] ?? title(crop.name), words, x: at.x, z: at.z, d: Math.hypot(at.x - from.x, at.z - from.z) }
 }
 
 /** The cards to show from where you stand: the beds with something in them within CARD_NEAR, the nearest first, at

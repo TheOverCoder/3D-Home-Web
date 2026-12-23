@@ -439,6 +439,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   box-shadow: 0 0.1875rem 0 var(--edge-soft), 0 0.75rem 1.875rem rgba(40, 24, 10, 0.3);
   transform-origin: 50% 0;
   animation: toast-in 0.32s var(--ease-pop);
+  pointer-events: auto; /* a tap sends it away */
 }
 .toast:not(:has(.toast-item)) { padding-inline-start: 1.25rem; }
 .toast-item { width: 2.5rem; height: 2.5rem; flex: none; }

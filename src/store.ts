@@ -9,6 +9,7 @@ import type { Prize } from './farm/prize'
 import type { RunKind } from './farm/wilds'
 import type { CellId } from './wilds/places'
 import type { WorldId } from './wilds/worlds'
+import { said, type Toast } from './ui/toasts'
 
 /** Picture quality tier: high = full film look, medium = the look without the costliest passes, low = plain and fast. */
 export type Quality = 'high' | 'medium' | 'low'
@@ -221,7 +222,8 @@ interface HomeState {
   carrying: string | null
   quality: Quality
   qualityAuto: boolean // true while the frame-rate monitor may move `quality` up or down
-  toast: { text: string; id: number; item?: string } | null // a few words, with a picture of the thing (farm icon id)
+  toast: Toast | null // a few words, with a picture of the thing (src/ui/toasts.ts)
+  toasts: readonly Toast[] // the news waiting its turn after it
   graphics: 'ok' | 'lost' | 'restored' | 'restarting' // the browser can reset the GPU context (driver crash, sleep, too many tabs)
 
   setPhase: (phase: HomeState['phase']) => void
@@ -249,7 +251,8 @@ interface HomeState {
   /** Puts a thing to pick up somewhere else (it goes with the furniture it stands on). */
   placeItem: (id: string, pos: Vec3) => void
   setQuality: (quality: Quality, auto?: boolean) => void // a pick without `auto` pins it
-  showToast: (text: string, item?: string) => void
+  /** A few words at the top: at once, about what you did; `news` came by itself and waits its turn (src/ui/toasts.ts). */
+  showToast: (text: string, item?: string, how?: Pick<Toast, 'news' | 'key'>) => void
 }
 
 let toastId = 0
@@ -286,6 +289,7 @@ export const useHome = create<HomeState>()((set, get) => ({
   quality: 'high',
   qualityAuto: true,
   toast: null,
+  toasts: [],
 
   setPhase: (phase) => set({ phase }),
   markReady: (key) => set((s) => (s.ready[key] ? s : { ready: { ...s.ready, [key]: true } })),
@@ -319,7 +323,7 @@ export const useHome = create<HomeState>()((set, get) => ({
   },
   placeItem: (id, pos) => set((s) => (s.items[id] ? { items: { ...s.items, [id]: { pos, rev: s.items[id].rev + 1 } } } : {})),
   setQuality: (quality, auto = false) => set({ quality, qualityAuto: auto }),
-  showToast: (text, item) => set({ toast: { text, id: ++toastId, item } }),
+  showToast: (text, item, how) => set((s) => said(s, { text, id: ++toastId, item, ...how })),
 }))
 
 /** Something has the player's attention (a screen, the settings, a garden panel, the edit mode): no walking,

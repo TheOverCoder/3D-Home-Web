@@ -68,7 +68,8 @@ paths:
 - All of a set compiled at once belongs behind the loading screen or a curtain (`compileScene`). In play a set is made
   a program at a time, the next begun when the last is made, one set after another (`warmVariantNow`, by
   `compileGently` in `src/lib/programsFor.ts`): a phone works through whatever it is handed before it draws the next
-  frame. (A device under ten frames a second, a test's software drawing too, is handed the rest at once.)
+  frame. (A device under ten frames a second, a test's software drawing too, is handed the rest at once: judged by the
+  shortest of a few frames, `frameNow`, never by the change's own long one.)
 
 ## What is drawn (src/lib/visibility)
 

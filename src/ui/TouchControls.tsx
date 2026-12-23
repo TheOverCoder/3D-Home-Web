@@ -10,7 +10,7 @@ import { triggerInteraction } from '../lib/interaction'
 import { lookedAt } from '../lib/look'
 import { DEAD, RUN_AT, touchLayout, turnRound, useStick } from '../lib/stick'
 import { stopWalk, useWalk } from '../lib/route/walking'
-import { learn, useSettings } from '../settings'
+import { learn, useSettings, type StickSide } from '../settings'
 import { busy, useHome, type Nearby } from '../store'
 import { ActionFace, TurnHint, actionWord } from './ActionGlyph'
 import { ArrowULeftDown, HandSwipeRight, NavigationArrow, PersonSimpleRun, PersonSimpleWalk } from './glyphs'
@@ -28,9 +28,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * to its left and the smaller actions go above, where an upright screen has room; on its side, the jump
  * button goes above and the smaller actions to the left, where a wide screen has room. The stick rests in the
  * bottom-left corner with a row of three round buttons over it (look where you walk, walk on, turn round), and comes
- * to wherever the thumb lands in the area round them.
+ * to wherever the thumb lands in the area round them. With the stick on the right (Settings → Stick side, for whoever
+ * works with the left thumb) the whole layout is its mirror image: the numbers below are the same, measured from the
+ * other edge (`edge`, `edgeLeft`).
  */
 function measure() {
+  const mirrored = useSettings.getState().stickSide === 'right'
   const w = window.innerWidth
   const h = window.innerHeight
   const short = Math.min(w, h)
@@ -39,7 +42,7 @@ function measure() {
   const main = Math.round(clamp(short * 0.22, 70, 92))
   const sat = Math.round(clamp(short * 0.15, 50, 62))
   const ring = main / 2 + 16 + sat / 2 // centre to centre
-  return { w, stick, main, sat, ring, landscape }
+  return { w, stick, main, sat, ring, landscape, mirrored }
 }
 type Size = ReturnType<typeof measure>
 
@@ -55,7 +58,7 @@ function place(s: Size, slot: Slot, size: number) {
 }
 
 /**
- * The left thumb's side: the stick's place at rest, the row of buttons over it, and the area where a thumb landing
+ * The walking thumb's side (the left, unless mirrored): the stick's place at rest, the row of buttons over it, and the area where a thumb landing
  * brings the stick (from the corner, up to the row's top and across to the jump button upright — on its side, to
  * where the prompt starts). Also how far the action buttons reach, for what keeps clear of them.
  */
@@ -72,16 +75,16 @@ function leftSide(s: Size) {
   return { toolsLeft, toolsBottom, top, zoneW, zoneH: Math.round(top + 6), actionsLeft, actionsTop }
 }
 
-const edge = (right: number, bottom: number): CSSProperties => ({
-  right: `calc(${right}px + env(safe-area-inset-right))`,
+const from = (side: StickSide, px: number, bottom: number): CSSProperties => ({
+  [side]: `calc(${px}px + env(safe-area-inset-${side}))`,
   bottom: `calc(${bottom}px + env(safe-area-inset-bottom))`,
 })
-const edgeLeft = (left: number, bottom: number): CSSProperties => ({
-  left: `calc(${left}px + env(safe-area-inset-left))`,
-  bottom: `calc(${bottom}px + env(safe-area-inset-bottom))`,
-})
+/** On the action buttons' side: `right` px from the screen's right edge (mirrored: from its left). */
+const edge = (s: Size, right: number, bottom: number) => from(s.mirrored ? 'left' : 'right', right, bottom)
+/** On the stick's side: `left` px from the left edge (mirrored: from the right). */
+const edgeLeft = (s: Size, left: number, bottom: number) => from(s.mirrored ? 'right' : 'left', left, bottom)
 
-function ActionButton({ action, main, size, at }: { action: Nearby; main?: boolean; size: number; at: { right: number; bottom: number } }) {
+function ActionButton({ action, main, size, at }: { action: Nearby; main?: boolean; size: number; at: CSSProperties }) {
   // a ring goes out from it as a finger presses it (two class names, so a press right after another starts it again)
   const [rings, setRings] = useState(0)
   return (
@@ -89,7 +92,7 @@ function ActionButton({ action, main, size, at }: { action: Nearby; main?: boole
       className={`act-btn${main ? ' main' : ''}${rings ? (rings % 2 ? ' ring-a' : ' ring-b') : ''}`}
       onPointerDown={() => setRings((n) => n + 1)}
       data-verb={action.icon?.verb ?? 'pick'}
-      style={{ ...edge(at.right, at.bottom), width: size, height: size }}
+      style={{ ...at, width: size, height: size }}
       aria-label={action.label}
       onClick={() => (main ? triggerInteraction() : triggerInteraction(action.id))}
       onContextMenu={(e) => e.preventDefault()}
@@ -114,7 +117,7 @@ function Stick({ size, teach }: { size: Size; teach: boolean }) {
   const base = Math.round(size.stick * 0.62)
   const r = base / 2 // how far the knob goes
   const knob = Math.round(base * 0.48)
-  const home = { x: PAD + size.stick / 2, y: side.zoneH - PAD - size.stick / 2 } // the middle at rest, in the area
+  const home = { x: size.mirrored ? side.zoneW - PAD - size.stick / 2 : PAD + size.stick / 2, y: side.zoneH - PAD - size.stick / 2 } // the middle at rest, in the area
   const zone = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
   const knobEl = useRef<HTMLDivElement>(null)
@@ -165,14 +168,14 @@ function Stick({ size, teach }: { size: Size; teach: boolean }) {
     <div
       ref={zone}
       className="stick-zone"
-      style={{ ...edgeLeft(0, 0), width: side.zoneW, height: side.zoneH }}
+      style={{ ...edgeLeft(size, 0, 0), width: side.zoneW, height: side.zoneH }}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         e.preventDefault()
         if (held.current) return // a second finger: the first one keeps it
         const box = zone.current!.getBoundingClientRect()
         // where the thumb landed, kept far enough in that the whole base is on the screen
-        const x = Math.max(r + 4, e.clientX - box.left)
+        const x = size.mirrored ? Math.min(side.zoneW - r - 4, e.clientX - box.left) : Math.max(r + 4, e.clientX - box.left)
         const y = Math.min(side.zoneH - r - 4, e.clientY - box.top)
         held.current = { id: e.pointerId, x, y, left: box.left, top: box.top }
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -228,7 +231,7 @@ function StickTools({ size }: { size: Size }) {
   const follow = useSettings((s) => s.followMove)
   const cruise = useStick((s) => s.cruise)
   const walking = useWalk((s) => s.id !== null)
-  const at = (i: number) => ({ ...edgeLeft(side.toolsLeft + i * (TOOL + TOOL_GAP), side.toolsBottom), width: TOOL, height: TOOL })
+  const at = (i: number) => ({ ...edgeLeft(size, side.toolsLeft + (size.mirrored ? 2 - i : i) * (TOOL + TOOL_GAP), side.toolsBottom), width: TOOL, height: TOOL })
   return (
     <>
       <button
@@ -311,8 +314,8 @@ const CAP: CSSProperties = {
   border: '1.5px solid rgba(255, 255, 255, 0.5)',
   boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
   color: '#fff',
-  fontSize: 11,
-  letterSpacing: '0.1em',
+  fontSize: 14,
+  letterSpacing: '0.04em',
   fontFamily: "'Fredoka Variable', ui-rounded, system-ui, sans-serif",
   fontWeight: 600,
 }
@@ -332,6 +335,7 @@ export function TouchControls() {
   // small one puts you back on the road
   const seated = useSeat((s) => s.on)
   const [size, setSize] = useState(measure)
+  const stickSide = useSettings((s) => s.stickSide)
   // the controls taught in context, once on this device (src/settings.ts, learnt): after a new farm's first step (the
   // first thing taught is the farmer's tap, which walks you), the stick until it has walked, then the drag to look; the
   // three buttons over the stick come in once it has walked (their place kept), or with the steps' end
@@ -343,6 +347,7 @@ export function TouchControls() {
   useEffect(() => {
     if (!coarsePointer) return
     const update = () => setSize(measure())
+    update()
     const portrait = matchMedia('(orientation: portrait)')
     window.addEventListener('resize', update)
     window.addEventListener('orientationchange', update)
@@ -354,7 +359,7 @@ export function TouchControls() {
       portrait.removeEventListener?.('change', update)
       window.visualViewport?.removeEventListener('resize', update)
     }
-  }, [])
+  }, [stickSide])
 
   // the HUD keeps clear of the controls (styles.css reads these): upright, the action label goes above all the
   // controls; on its side, it sits between the stick and the action buttons. The tag on a thing keeps clear too.
@@ -368,11 +373,12 @@ export function TouchControls() {
     css.setProperty('--touch-main', `${size.main}px`)
     css.setProperty('--touch-pad', `${PAD}px`)
     css.setProperty('--prompt-bottom', `${bottom}px`)
-    css.setProperty('--prompt-left', `${size.landscape ? side.zoneW + 6 : PAD}px`)
-    css.setProperty('--prompt-right', `${size.landscape ? side.actionsLeft + PAD : PAD}px`)
+    const [stick, actions] = size.mirrored ? ['right', 'left'] : ['left', 'right']
+    css.setProperty(`--prompt-${stick}`, `${size.landscape ? side.zoneW + 6 : PAD}px`)
+    css.setProperty(`--prompt-${actions}`, `${size.landscape ? side.actionsLeft + PAD : PAD}px`)
     root.dataset.orient = size.landscape ? 'landscape' : 'portrait'
-    touchLayout.left = { w: side.zoneW, h: side.top }
-    touchLayout.right = { w: side.actionsLeft, h: side.actionsTop }
+    touchLayout[size.mirrored ? 'right' : 'left'] = { w: side.zoneW, h: side.top }
+    touchLayout[size.mirrored ? 'left' : 'right'] = { w: side.actionsLeft, h: side.actionsTop }
     touchLayout.prompt = bottom + 52
   }, [size])
 
@@ -393,7 +399,7 @@ export function TouchControls() {
         <VirtualButton
           id="brake"
           label="BRAKE"
-          buttonWrapperStyle={{ ...edge(PAD, PAD), width: size.main, height: size.main, background: 'transparent' }}
+          buttonWrapperStyle={{ ...edge(size, PAD, PAD), width: size.main, height: size.main, background: 'transparent' }}
           buttonCapStyle={{ ...CAP, width: size.main - 10, height: size.main - 10, fontSize: 15 }}
         />
       )}
@@ -401,16 +407,20 @@ export function TouchControls() {
         id="jump"
         label={seated ? 'ROAD' : 'JUMP'}
         buttonWrapperStyle={{
-          ...edge(jumpAt.right, jumpAt.bottom),
+          ...edge(size, jumpAt.right, jumpAt.bottom),
           width: size.sat + 14,
           height: size.sat + 14,
           background: 'transparent',
         }}
         buttonCapStyle={{ ...CAP, width: size.sat, height: size.sat }}
       />
-      {first && !seated && <ActionButton key="main" action={first} main size={size.main} at={{ right: PAD, bottom: PAD }} />}
+      {first && !seated && <ActionButton key="main" action={first} main size={size.main} at={edge(size, PAD, PAD)} />}
       {/* while a machine asks (its card sits over the button), only the button itself, which closes the card */}
-      {!asking && actions.slice(1, 3).map((a, i) => <ActionButton key={others[i]} action={a} size={size.sat} at={place(size, others[i], size.sat)} />)}
+      {!asking &&
+        actions.slice(1, 3).map((a, i) => {
+          const at = place(size, others[i], size.sat)
+          return <ActionButton key={others[i]} action={a} size={size.sat} at={edge(size, at.right, at.bottom)} />
+        })}
     </>
   )
 }

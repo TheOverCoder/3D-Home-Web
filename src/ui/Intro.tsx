@@ -2,6 +2,7 @@ import { AnimatePresence, m, type Variants } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import { assetStatus, usingPlaceholders } from '../assets/registry'
 import { pauseMusic, playMusic, useMusic } from '../audio/music'
+import { asksDebug } from '../lib/checkMode'
 import { coarsePointer } from '../lib/device'
 import { collectDiagnostics } from '../lib/diagnostics'
 import { deviceLabel, lightModeAutomatic, profile, setLightMode } from '../lib/profile'
@@ -406,7 +407,9 @@ function Menu({ v, onIn }: { v: LoadView; onIn: () => void }) {
         </m.div>
         <m.p className="intro-foot intro-device" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.5, duration: 0.3 }}>
           {deviceLabel()} · graphics {qualityAuto ? 'auto' : quality}
-          {usingPlaceholders && ` · placeholders: ${[!assetStatus.house && 'house', !assetStatus.character && 'character', !assetStatus.hdri && 'HDRI'].filter(Boolean).join(', ')}`}
+          {asksDebug(location.search) &&
+            usingPlaceholders &&
+            ` · placeholders: ${[!assetStatus.house && 'house', !assetStatus.character && 'character', !assetStatus.hdri && 'HDRI'].filter(Boolean).join(', ')}`}
         </m.p>
       </div>
     </m.div>

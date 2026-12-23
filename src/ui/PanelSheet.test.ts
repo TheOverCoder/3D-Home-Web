@@ -3,7 +3,7 @@ import { act, createElement as h, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AnimatePresence, MotionGlobalConfig, usePresence } from 'motion/react'
 import { describe, expect, it } from 'vitest'
-import { PanelSheet } from './PanelSheet'
+import { PanelSheet, tabTo } from './PanelSheet'
 
 // The panel sheet (./PanelSheet.tsx) brought back before it had gone: the settings closed by Esc, and opened again by
 // the next Esc while the sheet was still on its way out (AnimatePresence keeps the same sheet for the same key). It
@@ -87,5 +87,32 @@ describe('a sheet brought back before it had gone', () => {
     expect(t.button()).toBe(true)
     expect(t.closes()).toBe(0)
     t.done()
+  })
+})
+
+// The keyboard on a sheet: Tab goes round its own buttons and never out to the game under it.
+describe('Tab stays on the sheet', () => {
+  const page = () => {
+    document.body.innerHTML = '<button id="game">Menu</button><div id="sheet" tabindex="-1"><button id="a">Close</button><button disabled>Off</button><input id="b"><button id="c">Buy</button></div>'
+    const id = (i: string) => document.getElementById(i)!
+    return { id, sheet: id('sheet') }
+  }
+  it('from its last stop to its first, and back with Shift; between them the browser goes on by itself', () => {
+    const { id, sheet } = page()
+    expect(tabTo(sheet, id('c'), false)).toBe(id('a'))
+    expect(tabTo(sheet, id('a'), true)).toBe(id('c'))
+    expect(tabTo(sheet, id('a'), false)).toBeNull()
+    expect(tabTo(sheet, id('c'), true)).toBeNull()
+  })
+  it('from the game, or from the sheet itself as it opens, onto it', () => {
+    const { id, sheet } = page()
+    expect(tabTo(sheet, id('game'), false)).toBe(id('a'))
+    expect(tabTo(sheet, document.body, true)).toBe(id('c'))
+    expect(tabTo(sheet, sheet, false)).toBeNull()
+    expect(tabTo(sheet, sheet, true)).toBe(id('c'))
+  })
+  it('a sheet with nothing to stop at asks for nothing', () => {
+    document.body.innerHTML = '<div id="sheet"></div>'
+    expect(tabTo(document.getElementById('sheet')!, null, false)).toBeNull()
   })
 })

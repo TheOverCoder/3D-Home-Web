@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clock } from '../lib/time'
-import { bedCards, CARD_MOST, CARD_NEAR, cardOf, cardScale, liftApart, type ScreenBox } from './bedCards'
-import { BEDS, cropById } from './data'
+import { bedCards, CARD_FACE, CARD_MOST, CARD_NEAR, cardOf, cardScale, liftApart, SCREEN_SHARE, type ScreenBox } from './bedCards'
+import { BEDS, cropById, CROPS } from './data'
 import { bedSpot, farm, freezeDay, resetFarm, setEventClock, unlockAll } from './state'
 
 // The cards over the beds near you (./bedCards.ts): only beds with something in them, within CARD_NEAR, the nearest
@@ -101,6 +101,18 @@ describe('the cards on the screen', () => {
     expect(cardScale(tall, 10, 390, 0.14)).toBe(2.4)
     // a bigger screen, a bigger card
     expect(cardScale(tall, 300, 800, 0.14)).toBeGreaterThan(cardScale(tall, 300, 390, 0.14))
+  })
+
+  it('its words are read on the smallest phone: never under 13 px at 360 wide, and every crop’s name fits its line', () => {
+    const px = (SCREEN_SHARE * 360) / CARD_FACE.h
+    expect(CARD_FACE.least * px).toBeGreaterThanOrEqual(13)
+    expect(CARD_FACE.left + CARD_FACE.room).toBeLessThan(CARD_FACE.w)
+    // (Fredoka at 600 takes at most 0.52 of its size a letter on these names, Nunito at 900 at most 0.6: "Water me")
+    for (const c of CROPS) {
+      sow(0, c.id as 'lettuce')
+      expect(cardOf(0, at(0))!.name.length * 0.52 * CARD_FACE.least, c.id).toBeLessThanOrEqual(CARD_FACE.room)
+    }
+    for (const words of ['Water me', 'Ready!', '23:59:59']) expect(words.length * 0.6 * CARD_FACE.least, words).toBeLessThanOrEqual(CARD_FACE.room)
   })
 
   it('cards apart on the screen stay where they are', () => {

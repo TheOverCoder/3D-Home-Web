@@ -12,6 +12,7 @@ import { ActionFace, TurnHint, VerbMark } from './ActionGlyph'
 import { art, type ArtId } from './art'
 import { coinSum } from './coinSum'
 import { Compass } from './Compass'
+import { after, readTime } from './toasts'
 import { TopSlot } from './TopStack'
 import { ArrowRight, Clock } from './glyphs'
 import { ItemPic } from './ItemPic'
@@ -218,20 +219,44 @@ function statusPictures(status: Nearby): ReactNode {
   return null
 }
 
+/** The toast at the top (./toasts.ts: what it says and what waits after it). It stays as long as its words take to read,
+ *  and its time stands still while a panel lies over it; a tap sends it away. A screen reader hears it from a region that
+ *  is always on the page (one made together with its words is often not read out). */
+function Toast() {
+  const toast = useHome((s) => s.toast)
+  const covered = useHome((s) => !!(s.panel || s.settingsOpen || s.screen))
+  const id = toast?.id
+  const text = toast?.text
+  const gone = (id: number) => useHome.setState((s) => (s.toast?.id === id ? after(s) : s))
+  useEffect(() => {
+    if (id === undefined || covered) return
+    const t = setTimeout(() => gone(id), readTime(text ?? ''))
+    return () => clearTimeout(t)
+  }, [id, text, covered])
+  return (
+    <>
+      <div className="prompt-sr" role="status">
+        {toast && <span key={toast.id}>{toast.text}</span>}
+      </div>
+      {toast && (
+        <TopSlot name="toast">
+          <div className="toast" aria-hidden="true" key={toast.id} onClick={() => gone(toast.id)}>
+            {toast.item && <img className="toast-item" src={art(toast.item as ArtId) ?? iconUrl(toast.item as ProduceId)} alt="" draggable={false} />}
+            <span>{toast.text}</span>
+          </div>
+        </TopSlot>
+      )}
+    </>
+  )
+}
+
 export function Hud() {
   const phase = useHome((s) => s.phase)
   const nearby = useHome((s) => s.nearby)
   const status = useHome((s) => s.status)
   const carrying = useHome((s) => s.carrying)
   const occupied = useHome(busy)
-  const toast = useHome((s) => s.toast)
   const cinema = useSettings((s) => s.cinema)
-
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => useHome.setState((s) => (s.toast?.id === toast.id ? { toast: null } : s)), 2200)
-    return () => clearTimeout(t)
-  }, [toast])
 
   if (phase !== 'playing') return null
 
@@ -274,14 +299,7 @@ export function Hud() {
 
       <Compass />
 
-      {toast && (
-        <TopSlot name="toast">
-          <div className="toast" role="status" key={toast.id}>
-            {toast.item && <img className="toast-item" src={art(toast.item as ArtId) ?? iconUrl(toast.item as ProduceId)} alt="" draggable={false} />}
-            <span>{toast.text}</span>
-          </div>
-        </TopSlot>
-      )}
+      <Toast />
     </>
   )
 }

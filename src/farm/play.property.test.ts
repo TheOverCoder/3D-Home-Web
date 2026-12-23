@@ -246,7 +246,7 @@ const NOT_MOVES = {
     specialOpen specialNow specialTip tractorHome raceNow specialFresh raceFresh`,
   'the farm by itself (a tick, a time away, a sale or a load runs them)': `growBeds walkLine runDay growMachine runShop shopAway growOrders
     growDispatch growSpecial growProducer grow markPlayed newNeighbourVisit neighbourComes firstOrder newOrder spawnVisitor newVisitor standInLine
-    postLetter feedRoad gainXp give rewarded store gainItems rollGifts befriend befriendNow sold addAnimal putBack toast bump writeWith
+    postLetter feedRoad gainXp give rewarded store gainItems rollGifts befriend befriendNow sold addAnimal putBack toast news bump writeWith
     saveNow save saveFarm fitPlants lookAgain writeSlot resumeFrom load startSlot`,
   'the store the interface reads': `useFarm`,
   "a test's or the page's switch, or reading a save's part": `setRandom setCalendarStep setDailyClock setStepAt setEventClock switchesByPage
