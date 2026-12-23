@@ -38,8 +38,11 @@ export const A_DRAW = 400
  *  a cob): every part gets the whole range whatever its units. Each copy is made from the whole part, never from the
  *  copy before. */
 export const STEPS = [0.002, 0.005, 0.012, 0.03, 0.08, 0.13, 0.2, 0.32, 0.5]
-/** A copy must save at least this share of the triangles of the copy before it to be kept (a draw of its own). */
-const WORTH = 0.3
+/** A copy must save at least this share of the triangles of the copy before it to be kept (a draw of its own), or as
+ *  many as a draw is worth on each one drawn from it (a car: `A_DRAW`). */
+const WORTH = 0.2
+/** The same for the sun's copies: a caster is drawn from one of them, not one more, so a tenth less is a tenth less. */
+const SUN_WORTH = 0.1
 /** Under this many pixels on the screen, a surface moved is not seen. */
 export const HALF_PIXEL = 0.5
 /**
@@ -122,6 +125,22 @@ export function lodsOf(g: BufferGeometry): Lod[] {
 export function giveLods(g: BufferGeometry, copies: Lod[]) {
   cache.far.set(g, copies)
 }
+
+/** Frees what a geometry's own copies hold on the graphics card, as the geometry itself is let go of (`dispose`). */
+export function disposeCopies(g: BufferGeometry) {
+  for (const kind of ['far', 'sun'] as const) for (const c of cache[kind].get(g) ?? []) c.geometry.dispose()
+}
+
+/** A shape's plain twin, for those who know one (a softly rounded box's plain box: src/scene/Furnishings.tsx): the same
+ *  thing a few triangles light, and how far it is from it at most, its light too. Made when it is first asked for: for a
+ *  copy given by hand (`giveLods`), or merged with others' for the far copy of what is merged (src/lib/batch.ts). */
+export interface Twin {
+  geometry: BufferGeometry
+  error: number
+}
+const twins = new WeakMap<BufferGeometry, () => Twin>()
+export const giveTwin = (g: BufferGeometry, make: () => Twin) => void twins.set(g, make)
+export const twinOf = (g: BufferGeometry): Twin | null => twins.get(g)?.() ?? null
 
 /** The same, made a step at a time in idle time (`later`); `then` gets them once made (at once if they are known). */
 export function lodsLater(g: BufferGeometry, then: (lods: Lod[]) => void) {
@@ -225,7 +244,7 @@ function* make(c: Content): Generator<void, Found[]> {
       ? MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, attributes, stride, weights, null, 0, share * radius, ['ErrorAbsolute', 'LockBorder'])
       : MeshoptSimplifier.simplify(indices, positions, 3, 0, share * radius, ['ErrorAbsolute', 'LockBorder'])
     const n = kept.length / 3
-    if (n > last * (1 - WORTH) || n === 0) continue
+    if (n === 0 || (n > last * (1 - WORTH) && last - n < A_DRAW)) continue
     // the simplifier's estimate can run short of how far the shape really moved (a barn's flat walls: thirty times):
     // measured, the copy's error is the least of a few times the estimate that it keeps to both ways (none: not kept),
     // and never less than a finer copy's (a copy is drawn wherever a coarser one may be)
@@ -353,18 +372,40 @@ export function sunLodsLater(g: BufferGeometry, then: (lods: Lod[]) => void) {
   else later(g, 'sun', then)
 }
 
+/** Two vertices nearer than this (in the part's own units) are one for the sun. */
+const SAME_PLACE = 1e-5
+
 function* makeSun(c: Content): Generator<void, Found[]> {
   const out: Found[] = []
   const { positions, triangles } = c
-  const remap = MeshoptSimplifier.generatePositionRemap(positions, 3)
-  const indices = c.indices.map((v) => remap[v])
+  // (sharing a place to a hundredth of a millimetre: a softly rounded box's faces meet to a float's last digits, and read
+  // as open edges it would keep every triangle of its bevel)
+  const remap = MeshoptSimplifier.generatePositionRemap(
+    positions.map((p) => Math.round(p / SAME_PLACE) * SAME_PLACE + 0),
+    3,
+  )
+  // (the simplifier is given only the places used: it holds a place shared with an unused vertex where it is)
+  const places = new Map<number, number>()
+  const from: number[] = []
+  const indices = c.indices.map((v) => {
+    const at = remap[v]
+    let n = places.get(at)
+    if (n === undefined) {
+      places.set(at, (n = from.length))
+      from.push(at)
+    }
+    return n
+  })
+  const used = new Float32Array(from.length * 3)
+  from.forEach((v, i) => used.set(positions.subarray(v * 3, v * 3 + 3), i * 3))
   let last = triangles
   for (const step of SUN_STEPS) {
     // the coarsest the simplifier makes that holds to the step, measured: asked for the step, then for less
     let found: Uint32Array | null = null
     for (const ask of [1, 0.5, 0.25]) {
-      const [kept] = MeshoptSimplifier.simplify(indices, positions, 3, 0, step * ask, ['ErrorAbsolute', 'LockBorder'])
-      if (kept.length / 3 > last * (1 - WORTH)) break
+      const [few] = MeshoptSimplifier.simplify(indices, used, 3, 0, step * ask, ['ErrorAbsolute', 'LockBorder'])
+      if (few.length / 3 > last * (1 - SUN_WORTH)) break
+      const kept = few.map((v) => from[v])
       const holds = within(positions, c.indices, kept, step)
       yield
       if (holds) {

@@ -288,6 +288,9 @@ function installProbe() {
     cam.rotation.set(pose[4], pose[3], 0)
     cam.updateMatrixWorld(true)
     const s = sunLight()
+    // (each drawn whole: a lighter copy for the camera or the sun is 27's to hold)
+    const copies = { lod: h.view.lod, sunLod: h.view.sunLod }
+    h.view.lod = h.view.sunLod = false
     gl.info.autoReset = false
     const draw = (whole: boolean) => {
       h.land.whole(whole)
@@ -315,6 +318,7 @@ function installProbe() {
       }
     } finally {
       h.land.whole(false)
+      Object.assign(h.view, copies)
       gl.info.autoReset = true
       gl.shadowMap.needsUpdate = true
     }
