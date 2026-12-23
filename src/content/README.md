@@ -297,10 +297,10 @@ export function make(): Structure<'stone' | 'glass'> {
 - Every piece sinks a little into the next (a loose piece fails), every open end is closed (`caps: [true, true]`) or
   buried, and the lowest point is on the ground.
 - Triangles are counted: about 1,500 for a good, 600 for a decoration; the test's limits are 3,000 and 1,750.
-- What a decoration casts into the sun's shadow map is counted apart, over the whole farm, and that budget is nearly
-  spent (`ISSUES.md`, D8; the walk in `tests/e2e/05-budget-and-fallback.spec.ts` puts one of each kind down): only the
-  part that makes its shape casts, every other part has `castShadow: false`. If that walk goes over, say so with its
-  numbers in your report: never raise a ceiling and never leave your piece out of the walk.
+- What a decoration draws is counted over the whole farm (`tests/e2e/05-budget-and-fallback.spec.ts` puts one of each
+  kind down). The sun's map has room (what stands still casts as one mesh), the camera's view less: two parts, three at
+  most. Only the part that makes its shape casts, every other part has `castShadow: false`. If that walk goes over, say
+  so with its numbers in your report: never raise a ceiling and never leave your piece out of the walk.
 - It must read as what it is at 24 pixels on a phone: one clear shape, two or three colours.
 
 ## What a folder cannot do
