@@ -148,14 +148,14 @@ const PRODUCE_HERE: ProduceDef[] = [
   { id: 'honey', name: 'jar of honey', plural: 'jars of honey', price: 32, maxAsk: 3 },
   { id: 'strawberry_jam', name: 'strawberry jam', plural: 'strawberry jams', price: 125, maxAsk: 1 },
   { id: 'cherry_jam', name: 'cherry jam', plural: 'cherry jams', price: 131, maxAsk: 1 },
-  { id: 'honey_cake', name: 'honey cake', plural: 'honey cakes', price: 299, maxAsk: 1 },
-  { id: 'blueberry_jam', name: 'blueberry jam', plural: 'blueberry jams', price: 150, maxAsk: 1 },
+  { id: 'honey_cake', name: 'honey cake', plural: 'honey cakes', price: 235, maxAsk: 1 },
+  { id: 'blueberry_jam', name: 'blueberry jam', plural: 'blueberry jams', price: 76, maxAsk: 2 },
   { id: 'ice_cream', name: 'ice cream', plural: 'ice creams', price: 260, maxAsk: 1 },
   { id: 'marmalade', name: 'marmalade', plural: 'marmalades', price: 178, maxAsk: 1 },
-  { id: 'yogurt', name: 'yogurt', plural: 'yogurts', price: 133, maxAsk: 1 },
+  { id: 'yogurt', name: 'yogurt', plural: 'yogurts', price: 65, maxAsk: 2 },
   { id: 'blanket', name: 'woollen blanket', plural: 'woollen blankets', price: 224, maxAsk: 1 },
   { id: 'apple_butter', name: 'apple butter', plural: 'apple butters', price: 172, maxAsk: 1 },
-  { id: 'raspberry_jam', name: 'raspberry jam', plural: 'raspberry jams', price: 166, maxAsk: 1 },
+  { id: 'raspberry_jam', name: 'raspberry jam', plural: 'raspberry jams', price: 71, maxAsk: 2 },
   // the kitchen lane's stations (each priced by the making formula: src/farm/economy.ts): the salad bar's bowls
   { id: 'egg_salad', name: 'egg salad', plural: 'egg salads', price: 65, maxAsk: 2 },
   { id: 'garden_salad', name: 'garden salad', plural: 'garden salads', price: 72, maxAsk: 2 },
@@ -269,8 +269,8 @@ export const RECIPES: Recipe[] = [
   // bread, an hour: it rises with the yeast shelf's jar (it took the dairy's butter before the kitchen lane; a loaf
   // already in the oven's queue then is baked as it was queued, and gives its butter back: RECIPES_BEFORE)
   { id: 'bread', needs: { flour: 3, yeast: 1, egg: 1 }, makes: 'bread', seconds: 3600 },
-  // the hive's honey and the dairy's butter: forty minutes
-  { id: 'honey_cake', needs: { honey: 2, flour: 1, egg: 2, butter: 1 }, makes: 'honey_cake', seconds: 40 * 60 },
+  // the hive's honey and the dairy's butter: eight minutes, for while you play (10 coins and more a minute of the oven)
+  { id: 'honey_cake', needs: { honey: 2, flour: 1, egg: 2, butter: 1 }, makes: 'honey_cake', seconds: 8 * 60 },
 ]
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
@@ -412,7 +412,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
       { id: 'wool', needs: { wool: 1 }, makes: 'cloth', seconds: 6 },
       // the cotton bolls and the cloth into a quilt: two hours on the loom (update v1, wave 1)
       { id: 'quilt', needs: { cloth: 2, cotton: 2 }, makes: 'quilt', seconds: 2 * 3600 },
-      // a blanket of fleeces and a roll of cloth: two hours (update v1, wave 2)
+      // a blanket of fleeces and a roll of cloth: two hours, a night's making (update v1, wave 2)
       { id: 'blanket', needs: { wool: 4, cloth: 1 }, makes: 'blanket', seconds: 2 * 3600 },
     ],
     picture: 'cloth',
@@ -465,8 +465,10 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     recipes: [
       { id: 'butter', needs: { milk: 2 }, makes: 'butter', seconds: 10 * 60 },
       { id: 'cheese', needs: { milk: 4 }, makes: 'cheese', seconds: 3600 },
+      // two hours: a night's making
       { id: 'ice_cream', needs: { milk: 2, sugar: 1, melon: 1 }, makes: 'ice_cream', seconds: 2 * 3600 },
-      { id: 'yogurt', needs: { milk: 3 }, makes: 'yogurt', seconds: 40 * 60 },
+      // five minutes: for while you play
+      { id: 'yogurt', needs: { milk: 3 }, makes: 'yogurt', seconds: 5 * 60 },
     ],
     price: 1200,
     words: {
@@ -478,7 +480,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     sounds: { load: 'churn', done: 'C7', collect: 'crock', work: { sound: 'churn', every: 2.2, spread: 1.2 } },
   },
   // the jam kettle, by the farm's kitchen between the east beds and the oven: fruit and sugar cooked into jam over a
-  // fire, a jar a job (half an hour and more: for while you are away); you stand on its west side, the table of jars to
+  // fire, a jar a job (some in minutes, for while you play; some in half an hour and more, for while you are away); you stand on its west side, the table of jars to
   // the north
   kettle: {
     name: 'Jam kettle',
@@ -495,10 +497,13 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     recipes: [
       { id: 'strawberry_jam', needs: { strawberry: 6, sugar: 1 }, makes: 'strawberry_jam', seconds: 30 * 60 },
       { id: 'cherry_jam', needs: { cherry: 6, sugar: 1 }, makes: 'cherry_jam', seconds: 30 * 60 },
-      { id: 'blueberry_jam', needs: { blueberry: 6, sugar: 1 }, makes: 'blueberry_jam', seconds: 45 * 60 },
+      // five minutes: for while you play
+      { id: 'blueberry_jam', needs: { blueberry: 6, sugar: 1 }, makes: 'blueberry_jam', seconds: 5 * 60 },
+      // an hour each: a night's making
       { id: 'marmalade', needs: { orange: 6, sugar: 1 }, makes: 'marmalade', seconds: 3600 },
       { id: 'apple_butter', needs: { apple: 6, sugar: 1 }, makes: 'apple_butter', seconds: 3600 },
-      { id: 'raspberry_jam', needs: { raspberry: 6, sugar: 1 }, makes: 'raspberry_jam', seconds: 3600 },
+      // the kettle's quickest, four minutes: for while you play
+      { id: 'raspberry_jam', needs: { raspberry: 6, sugar: 1 }, makes: 'raspberry_jam', seconds: 4 * 60 },
     ],
     price: 2500,
     words: {

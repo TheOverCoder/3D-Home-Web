@@ -159,3 +159,30 @@ describe('bread, which took butter before the kitchen lane’s yeast', () => {
     expect(back()).toEqual({ flour: 3, egg: 1, butter: 0, yeast: 1 })
   })
 })
+
+describe('a job queued before its recipe’s time was made shorter (honey cake: forty minutes, now eight)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    unlockAll(true)
+    resetFarm()
+  })
+
+  it('half baked then, it is ready now; the ones behind it wait as they were, and give back what they took', () => {
+    const save = savedNow()
+    const machines = save.machines as Record<string, Record<string, unknown>>
+    machines.oven = { ...machines.oven, owned: true, jobs: ['honey_cake', 'honey_cake', 'honey_cake'], done: 0, progress: 30 * 60 }
+    Object.assign(save.inv as Record<string, number>, { honey: 0, flour: 0, egg: 0, butter: 0, honey_cake: 0 })
+    startFrom(save)
+    expect(farmProblems()).toEqual([])
+    expect(farm.machines.oven.jobs).toEqual(['honey_cake', 'honey_cake', 'honey_cake'])
+    growMachine('oven', 1)
+    expect(farm.machines.oven.done).toBe(1)
+    // (no more than its own time: the next has only begun, a moment or two of real time in)
+    expect(farm.machines.oven.progress).toBeLessThan(60)
+    expect(removeJob('oven', 2)).toBe(true)
+    expect({ honey: farm.inv.honey, flour: farm.inv.flour, egg: farm.inv.egg, butter: farm.inv.butter }).toEqual(MACHINES.oven.recipes.find((r) => r.id === 'honey_cake')!.needs)
+    expect(collectMachine('oven')).toBe(1)
+    expect(farm.inv.honey_cake).toBe(1)
+    expect(farmProblems()).toEqual([])
+  })
+})
