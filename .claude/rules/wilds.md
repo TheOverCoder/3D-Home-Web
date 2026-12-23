@@ -46,7 +46,8 @@ paths:
   open country otherwise. What stands in the square is `src/wilds/village.ts`, held by its test.
 - A villager is two files of their own, by their id: one in `src/farm/village` (the goods they like, their lines, their **wishes**)
   and one in `src/models/rooms` (their room, from the pieces of `kit.ts`, with its solids and its weight). A wish comes
-  after `WILDS.wishEvery` favours, once the farm knows its goods; it pays `WILDS.wishPay` and gives its own thing (a
+  after `WILDS.wishEvery` favours, once the farm knows its goods; it pays `WILDS.wishPay` (its goods
+  counted as worth `WILDS.wishLeast` at least; a favour's are worth `WILDS.favour`) and gives its own thing (a
   piece of decoration only as a `given` row, one villager's alone); passed, it comes again after one more favour. The
   farm remembers only how many were granted (`farm.wilds.ties`): **never reorder a villager's wishes, add at the end**.
   Table, chair and door stand in the same place in every room, and the way from the door to the table stays clear.
