@@ -93,6 +93,9 @@ paths:
   on two lines of a button, nothing past the sheet's edge, upright, sideways and on the 350 px of design a phone at
   Larger is left with (a button meant for two lines says `data-two-lines`). What may move at the top to call asks `useCalling(id)`
   (`src/ui/calls.ts`): one at a time.
+- A price in a panel is a `PriceButton` (`src/ui/PriceButton.tsx`): short of coins, or refused for another reason
+  (`why`), it stays pressable, says why on itself and calls nothing (specs check `aria-disabled`, and tap with `force`);
+  only what is finished (*Yours*, *Max*) is `disabled`. A short price is `<Coins short>`: a cross, never colour alone.
 - A panel: picture, a few-word title, chips, at most one line of text, at most two buttons (*Cancel* first — one
   word, on every card that asks —, the action last with its price). 44 px targets (48 px hit areas on touch, grown
   round them), text ≥ 15 px (never < 13); words in amber use `--amber-ink`, a thing not open yet fades only its

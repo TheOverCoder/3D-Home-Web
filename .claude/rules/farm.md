@@ -42,7 +42,8 @@ paths:
   simulated player plans for every station by itself (`src/sim/policy.ts`, `stationJobs`): it grows and keeps what
   the open stations' next jobs take, buys one like any machine, and takes out and queues them all in one round of
   the lane (`kitchen round`), after the other machines and before the selling, which it must not starve.
-- A machine with a `price` on its row is bought once, in the edit mode shop's Machines tab (`buyMachine` in
+- A machine with a `price` on its row is bought once, in the shed's Shop or on the edit mode shop's Machines tab (one tile and one card, `MachineCard` and
+  `BuyMachine`; the card's `from` says where Cancel goes; bought from the shed it is marked, not picked up) (`buyMachine` in
   `src/farm/state/machines.ts`; its `machine:` row in `UNLOCKS`, at its first recipe's level), the price a good share of
   what a player has as that level comes, measured with `npm run sim` (whose player buys it first thing once the coins run
   to it and it has work: the mill with wheat or cane in store; `SIM_JAM=on`, a player who plans for the jam kettle). Until then it is not on the farm (`machineOwned`, `farm.machines[id].owned`): not drawn, no body, nothing to press,
