@@ -11,7 +11,7 @@ import { TopSlot } from '../ui/TopStack'
 import { useGameFree } from '../ui/useGameFree'
 import { followOf, orderOf, type LinkDo } from './followOrder'
 import { followTo, unfollow, useFollowing } from './following'
-import { farm, stepsBusy, useFarm } from './state'
+import { farm, machineOwned, stepsBusy, useFarm } from './state'
 import { walkTarget } from './walkTargets'
 import './FollowChip.css'
 
@@ -39,7 +39,7 @@ export function FollowChip() {
   useEffect(() => {
     if (gone) unfollow()
   }, [gone])
-  const f = order && free && !stepsBusy() ? followOf(farm, order) : null
+  const f = order && free && !stepsBusy() ? followOf(farm, order, machineOwned) : null
   if (!f) return null
   const { link } = f
   const going = to !== null && walking === to

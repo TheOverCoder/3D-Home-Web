@@ -285,7 +285,8 @@ test.describe('what each level opens', () => {
         f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
       }, n)
     await page.evaluate((points) => ((window as any).__home.farm.state.xp = { points, paid: 2 }), xpAt(2))
-    await coins(1)
+    // (short of every row, and more than the few a neighbour leaves at the gate of a farm with none)
+    await coins(12)
     await openPanel(page, { kind: 'shop' })
     // the cross on its coin; a row the coins do not reach says how many more it takes, and takes nothing
     const mill = page.locator('.shop-machines .machine-card', { hasText: /^Mill/ })
@@ -293,7 +294,7 @@ test.describe('what each level opens', () => {
     const row = page.locator('.shop .btn.refuses').first()
     await row.click({ force: true })
     await expect(row.locator('.price-says')).toHaveText(/^[\d,]+ more$/)
-    expect(await page.evaluate(() => (window as any).__home.farm.state.coins)).toBe(1)
+    expect(await page.evaluate(() => (window as any).__home.farm.state.coins)).toBe(12)
     // its card, and Cancel: back in the shed's shop
     await coins(price + 100)
     await mill.click()

@@ -39,6 +39,8 @@ beforeEach(() => {
   resetFarm()
   none()
   farm.coins = 100
+  // (every machine bought, but where a test is about one that is not)
+  for (const m of Object.values(farm.machines)) m.owned = true
   unfollow()
   useWalk.setState({ id: null, item: null, seq: 0, ended: null })
 })
@@ -48,6 +50,17 @@ afterEach(() => {
 })
 
 describe('the next thing to do for an order', () => {
+  it('a good whose machine is not bought, or is made of one, is passed over for the others; alone, there is no way', () => {
+    farm.machines.mill.owned = false
+    expect(says('flour', 2)).toBe(null)
+    // (the cake waits for flour there is no mill for)
+    expect(says('lemon_cake', 1)).toBe(null)
+    expect(saysOf(['lemon_cake', 1], ['carrot', 4])).toEqual({ of: 'carrot 0/4', do: 'plant', good: 'carrot', now: true })
+    // what the mill makes in store, the cake can be got on with
+    Object.assign(farm.inv, { flour: 5, sugar: 5 })
+    expect(says('lemon_cake', 1)).toMatchObject({ of: 'lemon_cake 0/1' })
+  })
+
   it('a crop: plant it, wait for it, water it, harvest it; with every bed taken, free one', () => {
     expect(says('carrot', 4)).toEqual({ of: 'carrot 0/4', do: 'plant', good: 'carrot', now: true })
     // (six carrots a bed: enough on their way)

@@ -5,7 +5,7 @@
 // it waits for. Worked out again each time it is asked, so it moves on as the farm does; nothing is kept but which order
 // (./following.ts). Pure: tested beside it.
 
-import { MACHINES, PRODUCERS, PRODUCER_IDS, cropById, produceById, type CropId, type ProduceId } from './data'
+import { MACHINES, PRODUCERS, PRODUCER_IDS, cropById, produceById, type CropId, type MachineId, type ProduceId } from './data'
 import { isCrop, makerOf, missing, sourcesOf, stageOf } from './firstSteps'
 import { hasPlace, recipeOf } from './machines'
 import type { Order } from './orders'
@@ -110,13 +110,23 @@ export function orderOf(f: FarmData, id: number): Order | null {
   return f.requests.find((o) => o.id === id) ?? (f.special.order?.id === id ? f.special.order : null)
 }
 
+/** A good that cannot be had while a machine is not on the farm (`owned`): its own, or one that makes what it lacks. */
+function noMachine(f: FarmData, good: ProduceId, owned: (id: MachineId) => boolean, depth = 0): boolean {
+  const maker = makerOf(good)
+  if (!maker || depth > 4) return false
+  if (!owned(maker.id)) return true
+  return (Object.entries(maker.recipe.needs) as [ProduceId, number][]).some(([g, per]) => f.inv[g] < per && noMachine(f, g, owned, depth + 1))
+}
+
 /** An order as the chip says it now: once its goods are all in, or in store, sending it; else the first thing that can be
- *  done for it, or, with nothing to do, the first it waits for. Null: nothing on the farm gives what it lacks. */
-export function followOf(f: FarmData, o: Order): Follow | null {
+ *  done for it, or, with nothing to do, the first it waits for. A good whose machine is not bought (`owned`) is passed over
+ *  for the others. Null: nothing on the farm gives what it lacks. */
+export function followOf(f: FarmData, o: Order, owned: (id: MachineId) => boolean = (id) => f.machines[id].owned): Follow | null {
   const short = missing(f, o)
   if (!short.length) return { good: null, have: 0, want: 0, link: link(o === f.special.order ? 'drive' : 'send', null, OFFICE) }
   let waits: Follow | null = null
   for (const { good, n } of short) {
+    if (noMachine(f, good, owned)) continue
     const { want } = o.lines.find((l) => l.good === good)!
     for (const s of sourcesOf(f, good, n)) {
       const next = linkFor(f, s.good, s.n)

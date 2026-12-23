@@ -12,7 +12,7 @@ import { iconUrl } from './icons'
 import { OrdersBoard } from './orderBoard/OrdersBoard'
 import { SPECIAL_KEY, officeRows, requestOf, specialPlank, type OrderWay, type OrdersActions, type OrdersView } from './orderBoard/view'
 import type { Order } from './orders'
-import { buyOffice, declineOrder, declineSpecial, farm, fillOrder, fillRequest, fillSpecial, orderWaitSeconds, sendOrder, sendRequest, specialNow, useFarm } from './state'
+import { buyOffice, declineOrder, declineSpecial, farm, fillOrder, fillRequest, fillSpecial, machineOwned, orderWaitSeconds, sendOrder, sendRequest, specialNow, useFarm } from './state'
 import { DRIVE_OPENS, SPECIAL } from './special'
 import { toTrack } from '../drive/session'
 import { walkTarget } from './walkTargets'
@@ -52,7 +52,7 @@ export const ordersView = (): OrdersView => ({
  *  good is made from (./followOrder.ts) — a remote owned opens its machine or its tool, else a walk there — and the order
  *  is followed from then on (its chip at the top: ./FollowChip.tsx). */
 export function orderWay(o: Order): OrderWay {
-  const next = followOf(farm, o)
+  const next = followOf(farm, o, machineOwned)
   // (nothing on the farm gives it: where it does come from, as its picture's bubble says)
   const why = sourceOf((o.lines.find((l) => l.want - l.have > farm.inv[l.good]) ?? o.lines[0]).good).words
   if (!next) return { kind: 'none', why }

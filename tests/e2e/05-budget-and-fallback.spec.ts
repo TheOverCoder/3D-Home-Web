@@ -274,6 +274,12 @@ function count([pose, asWhole]: [number[] | null, boolean]) {
   }
   const v = h.view
   const keep = { auto: gl.info.autoReset, shadows: gl.shadowMap.autoUpdate }
+  // the camera set by hand stands up to a metre off the body it left behind (45 meshes, 7.5k triangles), which then
+  // stood in front of it in some views and not in others, by how the player had come to rest; in the game the body is
+  // behind the eyes, and none of it is seen by one who looks level
+  const body = pose ? h.scene.getObjectByName('player-body') : null
+  const shown = body?.visible
+  if (body) body.visible = false
   gl.info.autoReset = false
   gl.shadowMap.autoUpdate = false
   // the camera's pass on its own (the sun's map left as it is), then once more with the map redrawn: the difference
@@ -306,6 +312,7 @@ function count([pose, asWhole]: [number[] | null, boolean]) {
     }
     return { size: [gl.domElement.width, gl.domElement.height], on, off, whole, ...used }
   } finally {
+    if (body) body.visible = shown
     v.on = true
     gl.info.autoReset = keep.auto
     gl.shadowMap.autoUpdate = keep.shadows
