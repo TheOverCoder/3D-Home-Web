@@ -9,14 +9,12 @@ import * as farmPaintingModel from './farm-painting/model'
 import * as feastTableModel from './feast-table/model'
 import * as fountainModel from './fountain/model'
 import * as gardenSwingModel from './garden-swing/model'
+import * as gazeboModel from './gazebo/model'
 import * as hammockModel from './hammock/model'
 import * as hayWagonModel from './hay-wagon/model'
 import * as herbSpiralModel from './herb-spiral/model'
 import * as melonModel from './melon/model'
 import * as scarfModel from './scarf/model'
-import * as gazeboModel from './gazebo/model'
-import * as herbSpiralModel from './herb-spiral/model'
-import * as melonModel from './melon/model'
 import * as topiaryModel from './topiary/model'
 import * as torchModel from './torch/model'
 import * as weatherVaneModel from './weather-vane/model'
@@ -43,9 +41,9 @@ export const DECOR_MODELS = {
   'feast-table': feastTableModel,
   fountain: fountainModel,
   'garden-swing': gardenSwingModel,
+  gazebo: gazeboModel,
   hammock: hammockModel,
   'hay-wagon': hayWagonModel,
-  gazebo: gazeboModel,
   'herb-spiral': herbSpiralModel,
   topiary: topiaryModel,
   torch: torchModel,
