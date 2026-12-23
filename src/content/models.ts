@@ -2,9 +2,12 @@
 import * as bloomingGramophoneModel from './blooming-gramophone/model'
 import * as cheesecakeModel from './cheesecake/model'
 import * as clayRoosterModel from './clay-rooster/model'
+import * as clubSandwichModel from './club_sandwich/model'
+import * as cornBreadModel from './corn_bread/model'
 import * as farmPaintingModel from './farm-painting/model'
 import * as feastTableModel from './feast-table/model'
 import * as gardenSwingModel from './garden-swing/model'
+import * as hayWagonModel from './hay-wagon/model'
 import * as herbSpiralModel from './herb-spiral/model'
 import * as melonModel from './melon/model'
 import * as torchModel from './torch/model'
@@ -12,6 +15,8 @@ import * as torchModel from './torch/model'
 /** The goods’ models. */
 export const GOOD_MODELS = {
   cheesecake: cheesecakeModel,
+  club_sandwich: clubSandwichModel,
+  corn_bread: cornBreadModel,
 }
 
 /** The crops’: the good each harvest is, its plant’s own parts and how it grows. */
@@ -26,6 +31,7 @@ export const DECOR_MODELS = {
   'farm-painting': farmPaintingModel,
   'feast-table': feastTableModel,
   'garden-swing': gardenSwingModel,
+  'hay-wagon': hayWagonModel,
   'herb-spiral': herbSpiralModel,
   torch: torchModel,
 }
