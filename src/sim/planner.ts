@@ -14,6 +14,7 @@ import {
   MACHINES,
   MACHINE_IDS,
   OFFICE_STAND,
+  ORDERS,
   PRODUCERS,
   PRODUCER_IDS,
   SELLABLE,
@@ -32,6 +33,7 @@ import { CONTRACTOR_STAND } from '../data/market'
 import { BEARER_KINDS, SHOP as DECOR_SHOP } from '../farm/decor'
 import { incomeAt } from '../farm/economy'
 import { priceOf } from '../farm/prices'
+import { WILDS } from '../farm/wildsNumbers'
 import { levelOf } from '../farm/xp'
 import {
   addJob,
@@ -188,7 +190,10 @@ function canGet(g: ProduceId, also?: MachineId): boolean {
 /** What a job adds: what it makes at the farm's price less what goes in, a little more for what someone waits for. */
 const costOf = (r: Recipe) => needsOf(r).reduce((sum, [g, n]) => sum + priceOf(g) * n, 0)
 const ASKED_MORE = 0.25
-const adds = (r: Recipe, asked: Counts) => priceOf(r.makes) * (asked[r.makes] ? 1 + ASKED_MORE : 1) - costOf(r)
+/** What the village asks for now, and how much more than the price it gives for it (src/farm/wilds.ts, makeAsk). */
+let village = new Set<ProduceId>()
+const VILLAGE_MORE = ORDERS.markup * WILDS.pay - 1
+const adds = (r: Recipe, asked: Counts) => priceOf(r.makes) * (asked[r.makes] ? 1 + (village.has(r.makes) ? VILLAGE_MORE : ASKED_MORE) : 1) - costOf(r)
 
 /** A job is worth its machine's time while the farm is played, beside the machine's quickest earner: hands keep a quick
  *  job going about BUSY of the time, so an hour-long job that adds less than that share of the hour would earn waits
@@ -255,6 +260,7 @@ export const WISHES: readonly Wish[] = ['shop', 'machine', 'farm', 'plant', 'que
 /** What the farm is after now. */
 export function makePlan(): Plan {
   judged.clear()
+  village = new Set(wildsPlanned && wildsOpen() ? farm.wilds.houses.flatMap((h) => h.ask?.lines.map((l) => l.good) ?? []) : [])
   const rate = perSecond()
   const asked: Counts = {}
   const ask = (g: ProduceId, n: number) => n > 0 && (asked[g] = (asked[g] ?? 0) + n)
