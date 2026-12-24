@@ -307,6 +307,22 @@ describe('a farm saved by a newer game', () => {
     expect(JSON.parse(stored(2)[0]!)).toMatchObject({ v: SAVE_SHAPE, coins: START_COINS })
   })
 
+  it('saved by another tab while this one plays it: this one stops, and shown again it holds the farm, not its own old one', async () => {
+    startFrom({ ...OLD_SAVE, time: NOW })
+    saveFarm()
+    const n = currentSlot()
+    localStorage.setItem(keyOf(n), newerSave())
+    localStorage.setItem(keyOf(n) + ':stamp', JSON.stringify({ by: 'a newer tab', n: 99, t: NOW }))
+    const as = stored(n)
+    farm.coins = 5
+    saveFarm()
+    lookAgain()
+    await vi.waitFor(() => expect(saveState()).toMatchObject({ held: true, behind: false }))
+    lookAgain()
+    saveFarm()
+    expect(stored(n)).toEqual(as)
+  })
+
   it('as a file is refused, the place it was meant for left as it is', () => {
     startFrom({ ...OLD_SAVE, time: NOW })
     saveFarm()
