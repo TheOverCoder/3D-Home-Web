@@ -27,7 +27,16 @@ async function drag(game: Game, from: [number, number], to: [number, number]) {
   await page.mouse.move(a[0], a[1])
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8)
-  await dragShown(page, to)
+  // (once in five on a slow night nothing was dragged, ISSUES.md: what was under the press says why, should it again)
+  await dragShown(page, to).catch(async (e) => {
+    const seen = await page.evaluate(([x, y]) => {
+      const { edit } = (window as any).__home.farm
+      const { drag, picked, note } = edit.useEdit.getState()
+      const under = document.elementFromPoint(x, y)
+      return JSON.stringify({ drag, picked, note, blend: edit.camera.blend, under: under && `${under.tagName}.${under.getAttribute('class')}` })
+    }, a)
+    throw new Error(`nothing dragged from ${from.join()} (${a.map(Math.round).join()}) to ${to.join()}: ${seen}`, { cause: e })
+  })
   const shown = await page.evaluate(() => JSON.parse(JSON.stringify((window as any).__home.farm.edit.useEdit.getState().drag)))
   await page.mouse.up()
   return shown as { id: string; at: { x: number; z: number; rot: number }; fit: { ok: boolean; reason?: string } } | null

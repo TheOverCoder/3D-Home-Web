@@ -132,7 +132,8 @@ async function settle(page: Page, sel: string) {
     let was = ''
     const arming = () => !!document.querySelector(`:is(${sel}) .arming`)
     for (let i = 0; i < 150 && (same < 3 || moving() || arming()); i++) {
-      await new Promise((r) => setTimeout(r, 150))
+      // (a frame too, not the clock alone: a sheet's spring moves with the frames, and one drawn in software takes longer)
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 150)))
       const now = boxes()
       same = now === was && now !== '' ? same + 1 : 0
       was = now

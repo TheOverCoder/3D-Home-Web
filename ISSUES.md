@@ -12,6 +12,7 @@
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
+| W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -108,6 +109,16 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   run that failed.
 - If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
   still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
+
+### W13. 13-layout's third drag, once, took hold of nothing
+
+- Seen once on 24.12, in the night's run on GitHub (51637571940: each test five times, drawn in software): the hen run,
+  dragged twice already, was pressed where it stood ([2, 0]) and drawn to the east meadow, and nothing was dragged for
+  30 s, with its card still open (*Drag it to a free spot*). Not seen in 6 runs here with every frame made to take half
+  a second more, nor in the next push's run (51652444691).
+- Not known whether a player can meet it: the press fell on something else (`thingAt`, `src/farm/EditMode.tsx`), or was
+  taken for the ground's.
+- If it shows again: the test's error names what lay under the press, what was picked and the camera's blend.
 
 ### W6. More shoppers inside the market than its most, for half a second
 
@@ -212,6 +223,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   seeds a run (`SIM_SEEDS=1,2,3,4`).
 - `shopperSeq` is not set back with the farm, so a seed's numbers move a little by what ran before it in one process.
 - **Fix's idea:** nights in the late table. A player notices nothing.
+- In none of the 12 late farms (levels 28 to 30, seeds of the night of 24.12) are raspberry jam, marmalade, ice cream,
+  the blanket or apple butter ever made.
 
 ### B5. The kitchen lane has no goals yet
 
