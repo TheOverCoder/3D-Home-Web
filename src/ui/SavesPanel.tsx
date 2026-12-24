@@ -23,7 +23,8 @@ import './SavesPanel.css'
 // that farm; Play — the house hops and the screen goes on into that farm; a full hold — the card turns to an empty place.
 // A farm whose save could not be read says so, kept as it was (src/farm/state/save.ts: never written over until you
 // choose): its big press loads the copy kept as its last visit began (its chip says when), or saves it as a file (the
-// text as it was stored) when there is no copy; it can also be started afresh, or loaded from a file. A storage that is
+// text as it was stored) when there is no copy; it can also be started afresh, or loaded from a file. One a newer game
+// saved says that instead, and its big press reloads the page, which brings that game. A storage that is
 // full says so, with a press that frees up space. The opening screen's "Load farm" page (./Intro.tsx).
 //
 // Here too the opening menu's other two pieces that read the farm: a returning player's farm card (`FarmCard`) and the
@@ -147,8 +148,8 @@ export function SavesPanel({ onPlay }: { onPlay: () => void }) {
             </m.span>
             {f.broken ? (
               <div className="saves-empty">
-                <b>This farm could not be read</b>
-                <span className="tag">{f.copy?.savedAt ? `A copy from ${when(f.copy.savedAt)}` : 'Kept as it was'}</span>
+                <b>{f.newer ? 'Saved by a newer game' : 'This farm could not be read'}</b>
+                <span className="tag">{f.newer ? 'Safe: reload to play it' : f.copy?.savedAt ? `A copy from ${when(f.copy.savedAt)}` : 'Kept as it was'}</span>
               </div>
             ) : f.exists ? (
               <>
@@ -195,7 +196,12 @@ export function SavesPanel({ onPlay }: { onPlay: () => void }) {
           </m.section>
         </AnimatePresence>
         <div className="saves-acts">
-          {f.broken ? (
+          {f.newer ? (
+            <m.button className="btn primary saves-go" {...SINK} onClick={() => location.reload()}>
+              Reload the game
+              <ArrowRight weight="bold" />
+            </m.button>
+          ) : f.broken ? (
             <m.button className="btn primary saves-go" {...SINK} onClick={f.copy ? loadCopy : saveFile}>
               {f.copy ? 'Load the copy' : 'Save as file'}
               {f.copy ? <ArrowRight weight="bold" /> : <DownloadSimple weight="bold" />}

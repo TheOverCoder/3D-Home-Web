@@ -26,7 +26,8 @@ in through two lists a script writes. So many agents can each add things at the 
    sheet: does it read at 24 pixels, is it seen from its best side?
    `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/render-item-art.mjs --serve --only <id> --shot /tmp/sheet.png`
 6. `npx tsc --noEmit && npx oxlint && npx prettier --write src/content/<id>/*.ts` and
-   `npx vitest run src/content src/models src/farm`. Commit the folder, the two lists and the picture.
+   `npx vitest run src/content src/models src/farm` (its `save.kept.test.ts` names what is new in the
+   save: raise `SAVE_SHAPE`, list it there). Commit the folder, the two lists and the picture.
 
 After a merge, or a conflict in `rows.ts` or `models.ts`: take either side and run step 3 again. If two agents took the
 last room of one level, or one's good goes into another's, step 4 says so.

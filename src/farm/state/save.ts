@@ -90,10 +90,17 @@ import { endRun } from './wilds'
 //   can be moved back). A tab writes only over the stamp it last saw: once another tab has saved or taken the farm,
 //   this one has been left behind and stops saving; looked at again, it loads the newest farm, as switching to it would.
 // A storage that is full (or blocked) is told once a visit, and the saves list offers to free up space.
+// A save says the shape it was written in (`v`: SAVE_SHAPE). One from a newer game than this (an installed game not
+// loaded again since, beside a tab on today's) holds what this one would drop as it reads and lose as it saves: it is
+// held like one that cannot be read, and left exactly as it is for the newer game, which a reload brings.
 
 // Three save slots ("farms"). The first keeps the original key, so saves from before slots load unchanged.
 export const SLOTS = [1, 2, 3] as const
 export type Slot = (typeof SLOTS)[number]
+/** The shape saves are written in: raised by one whenever a save can hold something an older game would drop (a new
+ *  good, crop, piece or field: src/farm/save.kept.test.ts lists them and fails until it is), and never lowered: the
+ *  game put back to an older one would hold every farm saved since. A save with none is from before it. */
+export const SAVE_SHAPE = 1
 const brokenKey = (n: number) => `${keyFor(n)}:broken`
 const prevKey = (n: number) => `${keyFor(n)}:prev`
 const stampKey = (n: number) => `${keyFor(n)}:stamp`
@@ -117,6 +124,8 @@ export function startSlot() {
 
 /** The slot being played could not be read: it is kept as it was and not written, until the player chooses. */
 let held = false
+/** It is held because a newer game saved it: nothing is wrong with it, so nothing beside it is touched either. */
+let newer = false
 /** The last write did not go in (the storage full, or blocked). */
 let full = false
 /** What the player has been told this visit (`saveWords`): the slots that could not be read, the storage full. */
@@ -200,7 +209,7 @@ export function lookAgain() {
   if (reopening) return
   if (mayWrite(readStamp(slot), seen)) {
     behind = false
-    stamp(slot)
+    if (!newer) stamp(slot)
     return
   }
   behind = true
@@ -240,6 +249,7 @@ export const saveState = () => ({ held, full, behind })
 export function saveWords(): string | null {
   if (held && !told.has(`held:${slot}`)) {
     told.add(`held:${slot}`)
+    if (newer) return `Farm ${slot} was saved by a newer game: it is kept, reload to get it`
     return `Farm ${slot} could not be read: it is kept as it was`
   }
   if (full && !told.has('full')) {
@@ -504,6 +514,8 @@ export interface Loaded {
   savedAt: number | null
   queue: SavedBuyer[]
   broken: boolean
+  /** broken, because a newer game than this one saved it */
+  newer?: boolean
 }
 
 /** The farm a slot's text holds (`load`, the reader): made safe; a text that is not a save at all is `broken`. */
@@ -514,6 +526,7 @@ function read(text: string | null): Loaded {
   try {
     const raw = JSON.parse(text ?? 'null') as Partial<FarmData> & { time?: number; queue?: unknown[] }
     if (!raw || typeof raw !== 'object') return { data, savedAt: null, queue: [], broken }
+    if (num(field(raw, 'v'), 0) > SAVE_SHAPE) return { data, savedAt: null, queue: [], broken: true, newer: true }
     data.coins = amount(raw.coins, START_COINS)
     // the neighbours met (the story's: src/farm/people/story.ts), whom a saved friendship, order or buyer may name
     const met = metOf(sanitizeStory(raw.story))
@@ -685,13 +698,19 @@ function read(text: string | null): Loaded {
  * The saved farm, made safe (a hand-edited or old save can never break the game), plus the time it was saved. With no
  * text: the slot being played, opened by this tab — a save that cannot be read is kept (`:broken`) and the slot is
  * held, never written over by the new farm played meanwhile; a good one is kept as the visit began (`:prev`); and the
- * tab takes the farm (`:stamp`) if it is the one shown.
+ * tab takes the farm (`:stamp`) if it is the one shown. A newer game's is only held: a tab of that game plays it on.
  */
 export function load(text?: string | null): Loaded {
   if (text !== undefined) return read(text)
   const raw = readRaw(KEY)
   const l = read(raw)
   held = l.broken
+  newer = !!l.newer
+  if (newer) {
+    seen = readStamp(slot)
+    behind = false
+    return l
+  }
   if (l.broken) {
     if (readRaw(brokenKey(slot)) === null) keep(brokenKey(slot), raw!)
   } else if (raw !== null) keep(prevKey(slot), raw)
@@ -730,7 +749,7 @@ export function writeSlot() {
     // the curve of the game that loads it)
     // (and the chapter's request, as an order is)
     const requests = asked.map(({ id: _id, ...o }) => o)
-    text = JSON.stringify({ ...rest, xp: { ...xp, curve: CURVE }, orders, requests, queue, time: Date.now() })
+    text = JSON.stringify({ v: SAVE_SHAPE, ...rest, xp: { ...xp, curve: CURVE }, orders, requests, queue, time: Date.now() })
   } catch (e) {
     console.error('[3d-home] the farm could not be written as a save', e)
     return
@@ -770,7 +789,7 @@ export function resumeFrom(l: Loaded) {
 /** Starts again from scratch (settings, tests): a choice, so a slot held as it could not be read is written again (its
  *  text stays kept aside, `:broken`). */
 export function resetFarm() {
-  held = false
+  held = newer = false
   const f = fresh()
   Object.assign(farm, f)
   useHome.setState({ toast: null, toasts: [] })
@@ -798,6 +817,8 @@ export interface SlotSummary {
   savedAt: number | null
   /** its save could not be read: kept as it was, never written over until the player chooses (missing: it could) */
   broken?: boolean
+  /** broken, because a newer game than this one saved it (a reload brings that game) */
+  newer?: boolean
   /** the copy kept as the last visit to it began, when that copy can be read (offered for a farm that cannot): when
    *  it was saved (null: a save from before saves kept their time) */
   copy?: { savedAt: number | null } | null
@@ -818,6 +839,7 @@ export function slotSummary(n: Slot): SlotSummary {
   const empty: SlotSummary = { slot: n, exists: false, played: false, coins: START_COINS, earned: 0, sold: 0, growing: 0, animals: 0, level: 1, savedAt: null, broken: false, copy: null }
   if (!text) return empty
   const l = read(text)
+  if (l.newer) return { ...empty, exists: true, broken: true, newer: true }
   if (l.broken) {
     const copy = copyOf(n)
     return { ...empty, exists: true, broken: true, copy: copy && { savedAt: copy.savedAt } }
@@ -880,6 +902,7 @@ export function deleteSlot(n: Slot) {
  *  player's choice, so the save that could not be read goes; Save as file keeps it first). */
 export function restoreCopy(n: Slot): { ok: true } | { ok: false; error: string } {
   const text = readRaw(prevKey(n))
+  if (read(readRaw(keyFor(n))).newer) return { ok: false, error: 'This farm was saved by a newer game. Reload to get it.' }
   if (text === null || read(text).broken) return { ok: false, error: 'There is no copy of this farm to load.' }
   try {
     localStorage.setItem(keyFor(n), text)
@@ -931,6 +954,7 @@ export function importSlot(n: Slot, text: string): { ok: true } | { ok: false; e
   if (!file || file.kind !== FILE_KIND || !file.save || typeof file.save !== 'object') return { ok: false, error: 'That file is not a 3D Home farm save.' }
   const save = JSON.stringify(file.save)
   const check = load(save)
+  if (check.newer) return { ok: false, error: 'That farm was saved by a newer game. Reload to get it, then load the file again.' }
   if (!check.savedAt && !('coins' in (file.save as object))) return { ok: false, error: 'That save is empty.' }
   try {
     localStorage.setItem(keyFor(n), save)
