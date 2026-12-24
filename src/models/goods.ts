@@ -626,8 +626,8 @@ function sugar(): Structure<'bowl' | 'sugar'> {
   return { bowl: { shape: bowl, material: { roughness: 0.3 } }, sugar: { shape: merge(heap, cubes), material: { roughness: 0.8, detail: { scale: 260, bump: 0.002, shade: 0.12 } } } }
 }
 
-/** A sack of flour: burlap, slumped and wide, gathered and tied at the neck, open on the flour at the top. */
-function flour(): Structure<'sack' | 'flour' | 'string'> {
+/** A sack of flour (`fill`: its colour, `band`: the one printed round the sack): burlap, slumped and wide, gathered and tied at the neck, open on the flour at the top. */
+function flourSack(fill: V3, band: V3): Structure<'sack' | 'flour' | 'string'> {
   const sack = lathe(
     [
       [0, 0],
@@ -659,11 +659,10 @@ function flour(): Structure<'sack' | 'flour' | 'string'> {
     .warp((x, y, z) => (y > 0.262 ? [x, y + 0.012 * Math.sin(Math.atan2(z, x) * 3 + 0.5) * smoothstep(0.262, 0.29, y), z] : [x, y, z]))
     .displace((x, y, z) => 0.003 * (fbm3(x * 30, y * 30, z * 30, 2) - 0.5))
     .paint((x, y, z) => mix(BURLAP, BURLAP_DARK, 0.55 * smoothstep(0.3, 0.7, fbm3(x * 12, y * 12, z * 12, 4)) + 0.25 * smoothstep(0.06, 0.0, y)), 0)
-    // a pale band printed round it
-    .pattern((_x, y) => 0.5 + (0.024 - Math.abs(y - 0.12)) * 40, rgb(0xf6eed8))
+    .pattern((_x, y) => 0.5 + (0.024 - Math.abs(y - 0.12)) * 40, band)
   const top = blob(0.07, 2, (x, y, z) => 0.08 * (noise3(x * 5, y * 5, z * 5, 9) - 0.5))
     .place([0, 0.284, 0], [0, 0, 0], [1.25, 0.4, 1.1])
-    .fill(rgb(0xfbf8f0), 0)
+    .fill(fill, 0)
   const ring: V3[] = []
   for (let j = 0; j <= 24; j++) {
     const t = (j / 24) * Math.PI * 2
@@ -1695,7 +1694,8 @@ export const GOODS: Record<GoodsId, () => Structure> = {
   milk,
   wool,
   sugar,
-  flour,
+  flour: () => flourSack(rgb(0xfbf8f0), rgb(0xf6eed8)),
+  cornmeal: () => flourSack(rgb(0xf6cf4e), rgb(0xf2b824)),
   cloth,
   lemon_cake: () => cake(rgb(0xf3c14d), ICING, merge(lemonSlice([0.05, 0.132, 0.0], 0), lemonSlice([-0.03, 0.132, 0.048], 2.1), lemonSlice([-0.028, 0.132, -0.048], 4.2))),
   strawberry_cake: () => cake(rgb(0xf7e3c4), rgb(0xf6a0bd), merge(berry([0.048, 0.132, 0.0], 0), berry([-0.026, 0.132, 0.044], 2), berry([-0.026, 0.132, -0.044], 4), berry([0, 0.14, 0], 1))),

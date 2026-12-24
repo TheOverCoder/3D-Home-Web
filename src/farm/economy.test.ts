@@ -75,7 +75,7 @@ describe('the making formula', () => {
     for (const id of PRODUCER_IDS) expect(stages(PRODUCERS[id].good), id).toBe(0)
     // a quick turn of one good into another is no stage: the mill's flour and sugar, the loom's cloth
     const turns = MACHINE_IDS.flatMap((id) => MACHINES[id].recipes.filter(isTurn).map((r) => r.makes))
-    expect([...turns].sort()).toEqual(['cloth', 'flour', 'sugar'])
+    expect([...turns].sort()).toEqual(['cloth', 'cornmeal', 'flour', 'sugar'])
     for (const id of turns) expect(stages(id), id).toBe(0)
     // (every recipe of a machine that only converts is one: the mill's)
     for (const id of MACHINE_IDS) if (MACHINES[id].converter) for (const r of MACHINES[id].recipes) expect(isTurn(r), r.id).toBe(true)

@@ -170,6 +170,30 @@ const KEPT: Record<number, Record<string, string>> = {
       apple-tree:99 orange-tree:99 cherry-tree:99 blueberry-bush:99 raspberry-bush:99 beehive:3 beds:25 queue:12 line:10 pace-of-the-lane:6 slots:6 wait:5
     `,
   },
+  // cornmeal, peanuts, the nut roaster and the snack maker, a baked potato, eight pieces for the yard
+  2: {
+    album: `
+      grown:peanut barn:cornmeal barn:baked_potato barn:roasted_seeds barn:roasted_peanuts barn:roasted_corn barn:nut_mix barn:corn_puffs barn:peanut_puffs
+      barn:cheese_rings garden:snack-cart garden:flower-barrow garden:bird-house garden:picnic-table garden:garden-gnome garden:lily-pond garden:garden-windmill
+      garden:jar-lights
+    `,
+    crops: `
+      peanut
+    `,
+    decor: `
+      snack-cart flower-barrow bird-house picnic-table garden-gnome lily-pond garden-windmill jar-lights
+    `,
+    goods: `
+      peanut cornmeal baked_potato roasted_seeds corn_puffs peanut_puffs roasted_peanuts roasted_corn cheese_rings nut_mix
+    `,
+    jobs: `
+      mill:corn oven:baked_potato roaster:roasted_seeds roaster:roasted_peanuts roaster:roasted_corn roaster:nut_mix snacks:corn_puffs snacks:peanut_puffs
+      snacks:cheese_rings
+    `,
+    places: `
+      roaster snacks
+    `,
+  },
 }
 
 const words = (text = '') => text.split(/\s+/).filter(Boolean)

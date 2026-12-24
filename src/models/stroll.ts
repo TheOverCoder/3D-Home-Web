@@ -482,8 +482,10 @@ export function lilyPad(flower: boolean): Structure<'pad'> {
 // ───────────────────────────── the water ─────────────────────────────
 
 /** What a point of the water's mesh is, for its material (the third number of its `flow`): the wet stones of the
- *  shore, still water (the pool, the pond), running water (the brook), falling water, and the foam under the fall. */
+ *  shore, still water (the pool, the pond), running water (the brook), falling water, and the foam under the fall. Still
+ *  water says how near its bank it is as well: up to STILL_BANK more, there. */
 export const WATER = { shore: 0, still: 1, brook: 2, fall: 3, foam: 4 } as const
+export const STILL_BANK = 0.4
 
 const DEEP = rgb(0x2f6f86)
 const SHALLOW = rgb(0x5fa3ad)
@@ -527,6 +529,7 @@ export function waterGeometry(): BufferGeometry {
   }
   /** a round (or oval) sheet in rings from its middle out: `rings` as [share of the radius, colour] */
   const round = (x: number, z: number, rx: number, rz: number, y: number, rings: [number, V3][], kind: number, seg: number, from = 0, to = Math.PI * 2) => {
+    const bank = kind === WATER.still ? STILL_BANK : 0
     const mid = vertex(x, y, z, rings[0][1], x, z, kind)
     let inner: number[] = []
     rings.forEach(([share, colour], k) => {
@@ -536,7 +539,7 @@ export function waterGeometry(): BufferGeometry {
         const a = from + ((to - from) * i) / seg
         const px = x + Math.cos(a) * rx * share
         const pz = z + Math.sin(a) * rz * share
-        ring.push(vertex(px, y, pz, colour, px, pz, kind))
+        ring.push(vertex(px, y, pz, colour, px, pz, kind + bank * share))
       }
       for (let i = 0; i < seg; i++) {
         if (k === 1) idx.push(mid, ring[i + 1], ring[i])

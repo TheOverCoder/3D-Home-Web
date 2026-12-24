@@ -252,7 +252,7 @@ describe("a machine's level", () => {
     farm.inv.wheat = 1
     addJob('mill', 'wheat')
     expect(machineSecondsLeft('mill')).toBeCloseTo(4 * 0.95, 9)
-    expect(machineView('mill').recipes.map((r) => r.seconds)).toEqual([4 * 0.95, 4 * 0.95])
+    expect(machineView('mill').recipes.map((r) => r.seconds)).toEqual([4 * 0.95, 4 * 0.95, 4 * 0.95])
   })
 
   it('what it makes sells for a fifth more at level 2 wherever it is sold — buyers, orders, the manager, the shelves — and nothing else does', () => {

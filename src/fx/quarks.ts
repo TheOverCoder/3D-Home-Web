@@ -143,6 +143,7 @@ const GOOD_TINT: Record<string, string> = {
   sugarcane: '#b4dc6e',
   lemon: '#ffe14a',
   flour: '#fff4dc',
+  cornmeal: '#f6cf4e',
   sugar: '#ffffff',
   cloth: '#ffe2b8',
   lemon_cake: '#ffe680',

@@ -20,7 +20,7 @@
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
 | B4 | השחקן המדומה חוסך ומתכנן עכשיו, ומכין את השרשראות העמוקות. נשאר: עוגת הקציר וכמה עבודות של שעה כמעט לא נעשות אצלו | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | להוסיף לילות לטבלה של הרמות הגבוהות |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור (נוסה שוב ב-15.12 עם נוסחת התמחור: שוב מתחת לגבול) |
-| B6 | לחמניות (פרח), תפוח אדמה ולבנדר אין אף מתכון; תירס, מלון, פטל ותפוז מחכים למתכון הראשון 19 עד 26 רמות | מגדלים ואפשר רק למכור | פתוח: מתכון מוקדם אחד לכל אחד |
+| B6 | ללבנדר אין אף מתכון; מלון, פטל ותפוז מחכים למתכון הראשון 19 עד 22 רמות | מגדלים ואפשר רק למכור | פתוח בחלקו: חמנייה, תפוח אדמה ותירס קיבלו מתכונים (24.12); נשאר מתכון מוקדם אחד לכל אחד מהארבעה |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | כלום | לא לתקן: עצירת קונה בדלת תיראה גרוע יותר |
@@ -239,15 +239,15 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ### B6. Crops with nothing to be made into
 
-- Sunflowers (level 4), potatoes (12) and lavender (47) are in no recipe: they are only sold. Four more wait long for
-  their first: corn (opens at 8, corn bread at 34), melon (9, ice cream at 31), raspberry (9, fruit salad at 31) and
-  orange (12, fruit salad at 31). The rest have one within 15 levels. A player who plants them early finds no machine
-  that takes them.
+- Lavender (level 47) is in no recipe: it is only sold. Three more wait long for their first: melon (opens at 9, ice
+  cream at 31), raspberry (9, fruit salad at 31) and orange (12, fruit salad at 31). The rest have one within 15 levels.
+  A player who plants them early finds no machine that takes them. (Sunflowers, potatoes and corn were here too: the
+  nut roaster, the baked potato and the snack maker's cornmeal took them, 24.12.)
 - **Where:** `needs` in `MACHINES` (`src/farm/data.ts`) and in `src/content/*/row.ts`, the levels in `src/farm/unlocks.ts`.
-  `DEAD_ENDS` (`src/farm/unlocks.test.ts`) lists the seven; a new crop with no recipe fails the test there.
-- **Fix's idea:** one early recipe for each, as new content (sunflower oil, a baked potato, a lavender soap; popcorn for
-  the corn), at levels with room for one more card; an existing recipe's needs never change (`recipes.kept.test.ts`).
-  A player gets a use for what they already grow. Check: the row leaves `DEAD_ENDS`, `pace.test.ts`, `npm run sim`.
+  `DEAD_ENDS` (`src/farm/unlocks.test.ts`) lists the four; a new crop with no recipe fails the test there.
+- **Fix's idea:** one early recipe for each, as new content (a lavender soap, a fruit ice), at levels with room for one
+  more card; an existing recipe's needs never change (`recipes.kept.test.ts`). A player gets a use for what they already
+  grow. Check: the row leaves `DEAD_ENDS`, `pace.test.ts`, `npm run sim`.
 
 ## Open: debts of the tests and CI (no player meets them)
 

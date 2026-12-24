@@ -155,12 +155,112 @@ function flowerCrowd(season: SeasonId): Reached {
   })
 }
 
-/** The water's material: the mesh's own colours (deep and shallow), glossy, with what moves painted over them from a
- *  clock — ripples drifting on the pond and the pool, streaks running down the brook, white water down the fall and
- *  foam where it lands. `ice` (0…1) freezes the still water over: pale, matt, nothing moving on it. */
+/** The water's shader: what is asked of a point's `flow` before its colour, its roughness and its normal are worked out. */
+const WATER_HEAD = `#include <common>
+varying vec3 vFlow;
+uniform float waterTime;
+uniform float waterIce;
+/** which way the water's face leans here (across, along), its height from -1 to 1, and how far from its bank it is: 1 on it */
+vec3 waterFace = vec3( 0.0 );
+float waterBank = 0.0;
+/** 1 where the bank's wet stones show instead of water */
+float waterDry = 0.0;
+float waterHash( vec2 p ) {
+	vec3 q = fract( vec3( p.xyx ) * 0.1031 );
+	q += dot( q, q.yzx + 33.33 );
+	return fract( ( q.x + q.y ) * q.z );
+}
+/** Smooth noise: its slope each way, and its height (0 to 1). */
+vec3 waterWave( vec2 p ) {
+	vec2 i = floor( p );
+	vec2 f = p - i;
+	vec2 u = f * f * ( 3.0 - 2.0 * f );
+	vec2 du = 6.0 * f * ( 1.0 - f );
+	float a = waterHash( i );
+	float b = waterHash( i + vec2( 1.0, 0.0 ) );
+	float c = waterHash( i + vec2( 0.0, 1.0 ) );
+	float d = waterHash( i + vec2( 1.0, 1.0 ) );
+	float k = a - b - c + d;
+	return vec3( du * ( vec2( b - a, c - a ) + k * u.yx ), a + ( b - a ) * u.x + ( c - a ) * u.y + k * u.x * u.y );
+}`
+
+/** Its colour. Every layer of waves is carried down the water whole, all of it at one speed: a layer quicker in the middle
+ *  than at its banks is drawn out by the second, and after a minute of play the brook was all thin lines. */
+const WATER_COLOUR = `#include <color_fragment>
+	{
+		float kind = vFlow.z;
+		vec3 white = vec3( 0.86, 0.93, 0.95 );
+		if ( kind > 3.5 ) {
+			// foam: churning white
+			float n = waterWave( vFlow.xy * 5.0 + vec2( 0.0, waterTime * 1.7 ) ).z * 0.6 + waterWave( vFlow.xy * 11.0 - vec2( waterTime * 2.3, 0.0 ) ).z * 0.4;
+			diffuseColor.rgb = mix( diffuseColor.rgb, white, smoothstep( 0.25, 0.7, n ) );
+		} else if ( kind > 2.5 ) {
+			// the fall: white water in uneven ropes, broken up as they drop
+			vec2 at = vec2( vFlow.y * 2.6, vFlow.x * 1.1 - waterTime * 2.6 );
+			vec3 big = waterWave( at );
+			float n = big.z * 0.55 + waterWave( vec2( vFlow.y * 7.0 + big.x * 0.5, vFlow.x * 2.3 - waterTime * 3.3 ) ).z * 0.45;
+			waterFace = vec3( big.xy * vec2( 0.3, 0.1 ), 0.0 );
+			diffuseColor.rgb = mix( diffuseColor.rgb * 0.9, white, smoothstep( 0.24, 0.72, n + smoothstep( 1.6, 2.7, vFlow.x ) * 0.16 ) );
+		} else if ( kind > 0.5 ) {
+			bool runs = kind > 1.5;
+			// (metres both ways: across the brook, or over the ground of still water)
+			vec2 at = runs ? vec2( vFlow.y * 0.65, vFlow.x ) : vFlow.xy;
+			waterBank = runs ? abs( vFlow.y ) : ( kind - 1.0 ) * 2.5;
+			// waves of two sizes that cross each other, and drift down the brook
+			vec3 broad = runs ? waterWave( at * 2.3 + vec2( waterTime * 0.13, - waterTime * 1.05 ) ) : waterWave( at * 1.25 + vec2( waterTime * 0.16, waterTime * 0.1 ) );
+			vec3 fine = runs ? waterWave( vec2( at.x * 5.6 + at.y * 1.3, at.y * 4.4 - at.x ) + vec2( - waterTime * 0.3, - waterTime * 2.5 ) ) : waterWave( vec2( at.x + at.y * 0.4, at.y - at.x * 0.4 ) * 3.6 - vec2( waterTime * 0.24, waterTime * 0.15 ) );
+			// (finer than a pixel, far off, they are gone)
+			float near = 1.0 - smoothstep( 0.25, 0.9, max( length( dFdx( at ) ), length( dFdy( at ) ) ) * 4.0 );
+			waterFace = vec3( ( broad.xy * 0.5 + fine.xy * 0.5 * near ) * ( runs ? 0.26 : 0.05 ), broad.z * 1.2 + fine.z * 0.8 * near + 0.4 * ( 1.0 - near ) - 1.0 );
+			waterFace *= 1.0 - waterIce * float( ! runs );
+			// the bed shows through where it is shallow: pebbles, bent a little by the waves over them
+			vec2 bed = at * 7.0 + waterFace.xy * 2.0;
+			float pebble = waterWave( bed ).z;
+			float shallow = smoothstep( 0.35, 0.98, waterBank + ( pebble - 0.5 ) * 0.25 );
+			vec3 stones = mix( vec3( 0.2, 0.19, 0.13 ), vec3( 0.42, 0.39, 0.28 ), smoothstep( 0.25, 0.8, pebble ) );
+			diffuseColor.rgb = mix( diffuseColor.rgb * mix( 0.62, 1.0, shallow ), stones, shallow * 0.7 );
+			// light and shade on the waves
+			diffuseColor.rgb *= 1.0 + waterFace.z * 0.26;
+			// the water's edge wanders in and out over its stones, a thread of foam along it, and here and there a fleck
+			// carried down the brook
+			float lap = waterWave( at * 3.1 + vec2( 0.0, runs ? - waterTime * 0.25 : waterTime * 0.12 ) ).z;
+			float edge = waterBank + lap * 0.13;
+			waterDry = smoothstep( 1.035, 1.06, edge );
+			float foam = smoothstep( 0.95, 1.02, edge ) * ( 0.35 + 0.4 * fine.z );
+			if ( runs && near > 0.0 ) foam += smoothstep( 0.6, 0.78, waterWave( at * vec2( 15.0, 9.0 ) + broad.xy - vec2( 0.0, waterTime * 6.0 ) ).z ) * smoothstep( 0.62, 0.85, broad.z ) * 0.5 * near;
+			diffuseColor.rgb = mix( diffuseColor.rgb, white, clamp( foam, 0.0, 0.8 ) * ( runs ? 1.0 : 0.55 * ( 1.0 - waterIce ) ) );
+			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.157, 0.133, 0.089 ) * ( 0.8 + 0.4 * pebble ), waterDry );
+			if ( ! runs && waterIce > 0.0 ) {
+				// frozen over in winter
+				float frost = waterWave( vFlow.xy * 2.3 ).z * 0.5 + waterWave( vFlow.xy * 9.0 ).z * 0.5;
+				diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.74, 0.84, 0.9 ) + frost * 0.12, waterIce * ( 1.0 - waterDry ) );
+			}
+		}
+	}`
+
+const WATER_ROUGHNESS = `#include <roughnessmap_fragment>
+	// the shore's stones are matt, ice nearly so
+	if ( vFlow.z < 0.5 ) roughnessFactor = 0.9;
+	else if ( vFlow.z < 1.5 ) roughnessFactor = mix( roughnessFactor, 0.6, waterIce );
+	roughnessFactor = mix( roughnessFactor, 0.9, waterDry );`
+
+/** Its normal leans with the waves (so the sky and the sun break up on them), and at a low look the sky covers the bed. */
+const WATER_NORMAL = `#include <normal_fragment_maps>
+	if ( vFlow.z > 0.5 && vFlow.z < 3.5 ) {
+		vec3 lean = vFlow.z > 2.5 ? vec3( - waterFace.x, 0.0, 0.0 ) : vec3( - waterFace.x, 0.0, - waterFace.y );
+		normal = normalize( normal + ( viewMatrix * vec4( lean * ( 1.0 - waterDry ), 0.0 ) ).xyz );
+		if ( vFlow.z < 2.5 ) {
+			float low = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 4.0 );
+			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5, 0.66, 0.76 ), low * 0.35 * ( 1.0 - waterDry ) * ( 1.0 - waterIce * float( vFlow.z < 1.5 ) ) );
+		}
+	}`
+
+/** The water's material: the mesh's own colours (deep and shallow) with the bed showing through by the banks, waves that
+ *  lean its face so that the sky and the sun break up on them, foam along its edge, white water down the fall: all of it
+ *  from a clock. `ice` (0…1) freezes the still water over: pale, matt, nothing moving on it. */
 export function waterMaterial() {
   const uniforms = { waterTime: { value: 0 }, waterIce: { value: 0 } }
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0 })
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0 })
   m.onBeforeCompile = (shader) => {
     shader.uniforms.waterTime = uniforms.waterTime
     shader.uniforms.waterIce = uniforms.waterIce
@@ -168,56 +268,12 @@ export function waterMaterial() {
       .replace('#include <common>', '#include <common>\nattribute vec3 flow;\nvarying vec3 vFlow;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = flow;')
     shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-varying vec3 vFlow;
-uniform float waterTime;
-uniform float waterIce;
-float waterHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-float waterNoise( vec2 p ) {
-	vec2 i = floor( p );
-	vec2 f = fract( p );
-	f = f * f * ( 3.0 - 2.0 * f );
-	return mix( mix( waterHash( i ), waterHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( waterHash( i + vec2( 0.0, 1.0 ) ), waterHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
-}`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-	{
-		float kind = vFlow.z;
-		vec3 white = vec3( 0.86, 0.93, 0.95 );
-		if ( kind > 3.5 ) {
-			// foam: churning white
-			float n = waterNoise( vFlow.xy * 5.0 + vec2( 0.0, waterTime * 1.7 ) ) * 0.6 + waterNoise( vFlow.xy * 11.0 - vec2( waterTime * 2.3, 0.0 ) ) * 0.4;
-			diffuseColor.rgb = mix( diffuseColor.rgb, white, smoothstep( 0.25, 0.7, n ) );
-		} else if ( kind > 2.5 ) {
-			// the fall: long white streaks running down
-			float n = waterNoise( vec2( vFlow.y * 7.0, vFlow.x * 1.3 - waterTime * 2.6 ) ) * 0.65 + waterNoise( vec2( vFlow.y * 17.0, vFlow.x * 2.1 - waterTime * 3.4 ) ) * 0.35;
-			diffuseColor.rgb = mix( diffuseColor.rgb, white, smoothstep( 0.3, 0.75, n ) );
-		} else if ( kind > 1.5 ) {
-			// the brook: glints carried downstream, quicker in the middle
-			float n = waterNoise( vec2( vFlow.y * 5.0, vFlow.x * 1.6 - waterTime * ( 1.3 - 0.5 * abs( vFlow.y ) ) ) );
-			diffuseColor.rgb = mix( diffuseColor.rgb, white, smoothstep( 0.62, 0.9, n ) * 0.55 );
-		} else if ( kind > 0.5 ) {
-			// still water: slow ripples; frozen over in winter
-			float n = waterNoise( vFlow.xy * 1.7 + vec2( waterTime * 0.12, waterTime * 0.07 ) ) * 0.6 + waterNoise( vFlow.xy * 4.1 - vec2( waterTime * 0.09, 0.0 ) ) * 0.4;
-			diffuseColor.rgb = mix( diffuseColor.rgb, white, smoothstep( 0.6, 0.95, n ) * 0.3 * ( 1.0 - waterIce ) );
-			float frost = waterNoise( vFlow.xy * 2.3 ) * 0.5 + waterNoise( vFlow.xy * 9.0 ) * 0.5;
-			diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.74, 0.84, 0.9 ) + frost * 0.12, waterIce );
-		}
-	}`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-	// the shore's stones are matt, ice nearly so
-	if ( vFlow.z < 0.5 ) roughnessFactor = 0.9;
-	else if ( vFlow.z < 1.5 ) roughnessFactor = mix( roughnessFactor, 0.6, waterIce );`,
-      )
+      .replace('#include <common>', WATER_HEAD)
+      .replace('#include <color_fragment>', WATER_COLOUR)
+      .replace('#include <roughnessmap_fragment>', WATER_ROUGHNESS)
+      .replace('#include <normal_fragment_maps>', WATER_NORMAL)
   }
-  m.customProgramCacheKey = () => 'stroll-water-v1'
+  m.customProgramCacheKey = () => 'stroll-water-v2'
   return { material: m, uniforms }
 }
 

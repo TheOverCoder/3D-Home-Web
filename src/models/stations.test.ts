@@ -63,6 +63,10 @@ describe('the stations', () => {
           214,
           48,
         ],
+        "roaster": [
+          160,
+          60,
+        ],
         "salads": [
           254,
           24,
@@ -70,6 +74,10 @@ describe('the stations', () => {
         "sandwiches": [
           234,
           24,
+        ],
+        "snacks": [
+          298,
+          36,
         ],
         "soups": [
           270,

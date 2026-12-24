@@ -39,6 +39,7 @@ export type ProduceId =
   | 'wool'
   | 'sugar'
   | 'flour'
+  | 'cornmeal'
   | 'cloth'
   | CakeId
   | ItemId
@@ -121,6 +122,8 @@ const PRODUCE_HERE: ProduceDef[] = [
   { id: 'wool', name: 'fleece', plural: 'fleeces', price: 5, maxAsk: 3 },
   { id: 'sugar', name: 'bag of sugar', plural: 'bags of sugar', price: 5, maxAsk: 4 },
   { id: 'flour', name: 'bag of flour', plural: 'bags of flour', price: 4, maxAsk: 4 },
+  // corn flour, the mill's third: what the snack maker puffs
+  { id: 'cornmeal', name: 'bag of cornmeal', plural: 'bags of cornmeal', price: 8, maxAsk: 3 },
   { id: 'cloth', name: 'roll of cloth', plural: 'rolls of cloth', price: 15, maxAsk: 2 },
   { id: 'lemon_cake', name: 'lemon cake', plural: 'lemon cakes', price: 42, maxAsk: 1 },
   { id: 'strawberry_cake', name: 'strawberry cake', plural: 'strawberry cakes', price: 47, maxAsk: 1 },
@@ -275,7 +278,7 @@ export const RECIPES: Recipe[] = [
 /** What a recipe takes, when it takes one good (the mill's wheat, the loom's fleece). */
 export const inputOf = (r: Recipe) => Object.keys(r.needs)[0] as ProduceId
 
-export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches' | 'soups' | 'pizzas'
+export type MachineId = 'mill' | 'loom' | 'oven' | 'dairy' | 'kettle' | 'salads' | 'juicer' | 'starter' | 'cask' | 'pickler' | 'sandwiches' | 'soups' | 'pizzas' | 'roaster' | 'snacks'
 /** A rectangle of ground in a thing's own frame: [minX, maxX, minZ, maxZ]. */
 export type Span = readonly [number, number, number, number]
 /** A machine's picture: one of the interface's (src/ui/art.ts), or the picture of a good it makes. */
@@ -384,6 +387,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     recipes: [
       { id: 'sugarcane', needs: { sugarcane: 1 }, makes: 'sugar', seconds: 4 },
       { id: 'wheat', needs: { wheat: 1 }, makes: 'flour', seconds: 4 },
+      { id: 'corn', needs: { corn: 1 }, makes: 'cornmeal', seconds: 4 },
     ],
     picture: 'flour',
     price: 50,
@@ -391,7 +395,7 @@ export const MACHINES: Record<MachineId, MachineDef> = {
       word: 'Mill',
       working: (r, n, left) => `Milling ${count(inputOf(r), n)} · ${left}`,
       done: (r, n) => `Collect ${count(r.makes, n)}`,
-      idle: () => 'Mill · bring wheat for flour or sugar cane for sugar',
+      idle: () => 'Mill · bring wheat or corn for flour, sugar cane for sugar',
     },
     sounds: { load: 'creak', done: 'E6', collect: 'sack', work: { sound: 'creak', every: 1.1, spread: 0.6 } },
   },
@@ -612,6 +616,30 @@ export const MACHINES: Record<MachineId, MachineDef> = {
     price: 7500,
     words: stationWords('Pizza oven', 'Bake', 'Baking'),
     sounds: { load: 'oven', done: 'A7', collect: 'tray' },
+  },
+  // the lane's two of the middle game, what they make folders of src/content as well. The nut roaster: a drum turning
+  // over its embers, for what the beds gave with nowhere to go: sunflower seeds, corn, peanuts
+  roaster: {
+    name: 'Nut roaster',
+    ...station(-2, 1, 0),
+    pic: { item: 'roasted_seeds' },
+    verb: 'Roasted in',
+    recipes: [],
+    price: 240,
+    words: stationWords('Nut roaster', 'Roast', 'Roasting'),
+    sounds: { load: 'pick', done: 'D5', collect: 'sack', work: { sound: 'pick', every: 1.9, spread: 0.9 } },
+  },
+  // The snack maker: an extruder. The mill's cornmeal is heated and pressed out of a narrow mouth, where it puffs up; the
+  // plate on the mouth gives it its shape (a ball, a stick, a ring)
+  snacks: {
+    name: 'Snack maker',
+    ...station(-7, 1, 0),
+    pic: { item: 'corn_puffs' },
+    verb: 'Puffed in',
+    recipes: [],
+    price: 320,
+    words: stationWords('Snack maker', 'Puff', 'Puffing'),
+    sounds: { load: 'chug', done: 'C5', collect: 'sack', work: { sound: 'chug', every: 2.4, spread: 1.0 } },
   },
 }
 // the content's recipes (src/content), each on its machine after the machine's own

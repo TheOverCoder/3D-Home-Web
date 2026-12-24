@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three'
 import { fbm3, loft, merge, noise3, random, rgb, Shape, smoothstep, spin, tube, type V3 } from '../lib/sculpt'
 import { mix, type Structure } from './structures'
-import { boulder as rounded, faceted, ROCK_MATERIAL, WATER } from './stroll'
+import { boulder as rounded, faceted, ROCK_MATERIAL, STILL_BANK, WATER } from './stroll'
 import { feather, grassBlade, tone } from './wildsKit'
 
 // The undergrowth of the wild country (src/wilds/worlds.ts), beside the big trees (./trees.ts), the flowers and reeds
@@ -180,21 +180,21 @@ export function poolWater(): BufferGeometry {
   const c: number[] = []
   const f: number[] = []
   const idx: number[] = []
-  const vertex = (x: number, z: number, colour: V3) => {
+  const vertex = (x: number, z: number, colour: V3, bank = 0) => {
     p.push(x, POOL.y, z)
     c.push(...colour)
-    f.push(x, z, WATER.still)
+    f.push(x, z, WATER.still + STILL_BANK * bank)
     return p.length / 3 - 1
   }
   const seg = 28
   const mid = vertex(0, 0, deep)
-  const ring = (r: number, colour: V3) =>
+  const ring = (r: number, colour: V3, bank: number) =>
     Array.from({ length: seg }, (_, k) => {
       const a = (k / seg) * Math.PI * 2
-      return vertex(Math.sin(a) * r * shoreAt(a), Math.cos(a) * r * shoreAt(a), colour)
+      return vertex(Math.sin(a) * r * shoreAt(a), Math.cos(a) * r * shoreAt(a), colour, bank)
     })
-  const inner = ring(POOL.water * 0.55, deep)
-  const outer = ring(POOL.water * 0.98, shallow)
+  const inner = ring(POOL.water * 0.55, deep, 0.55)
+  const outer = ring(POOL.water * 0.98, shallow, 0.9)
   for (let k = 0; k < seg; k++) {
     const j = (k + 1) % seg
     idx.push(mid, inner[k], inner[j], inner[k], outer[k], inner[j], inner[j], outer[k], outer[j])

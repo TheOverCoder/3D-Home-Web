@@ -100,7 +100,7 @@ export type Slot = (typeof SLOTS)[number]
 /** The shape saves are written in: raised by one whenever a save can hold something an older game would drop (a new
  *  good, crop, piece or field: src/farm/save.kept.test.ts lists them and fails until it is), and never lowered: the
  *  game put back to an older one would hold every farm saved since. A save with none is from before it. */
-export const SAVE_SHAPE = 1
+export const SAVE_SHAPE = 2
 const brokenKey = (n: number) => `${keyFor(n)}:broken`
 const prevKey = (n: number) => `${keyFor(n)}:prev`
 const stampKey = (n: number) => `${keyFor(n)}:stamp`

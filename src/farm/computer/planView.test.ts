@@ -39,7 +39,7 @@ describe('a new farm, the events off', () => {
     // (a content folder's recipe comes among them by the same rule, its price the formula's: src/content)
     const jobs = v.jobs.filter((r) => r.id === 'oven:cheesecake' || !CONTENT_GOODS.some((g) => r.id === `${g.machine}:${g.id}`))
     expect(v.jobs.map((r) => r.perMinute)).toEqual(v.jobs.map((r) => r.perMinute).sort((a, b) => b - a))
-    expect(rounded(jobs, 'perMinute').slice(0, 7)).toEqual([
+    expect(rounded(jobs, 'perMinute').slice(0, 8)).toEqual([
       ['loom:wool', 100],
       ['mill:sugarcane', 45],
       ['oven:lemon_cake', 42],
@@ -47,15 +47,16 @@ describe('a new farm, the events off', () => {
       ['oven:carrot_cake', 37.71],
       ['oven:pumpkin_pie', 36],
       ['mill:wheat', 30],
+      ['mill:corn', 30],
     ])
     expect(
       rounded(jobs, 'perPress')
-        .slice(0, 7)
+        .slice(0, 8)
         .map(([, n]) => n),
-    ).toEqual([10, 3, 21, 22, 22, 24, 2])
+    ).toEqual([10, 3, 21, 22, 22, 24, 2, 2])
     // update v1's long jobs after them (src/farm/data.ts, its waves): for while you are away, more a press and less a
     // minute, each what it adds to its ingredients
-    const rest = jobs.slice(7)
+    const rest = jobs.slice(8)
     expect(rest.length).toBeGreaterThan(0)
     for (const r of rest) {
       // (the kitchen lane's stations have jobs of a few minutes too: by the same law, so less a press and more a minute;

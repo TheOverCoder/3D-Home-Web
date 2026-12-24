@@ -1,6 +1,7 @@
 import type { Object3D } from 'three'
 import type { MachineId } from '../farm/data'
 import { Shape, ellipsoid, lathe, merge, noise3, rgb, spin, type V3 } from '../lib/sculpt'
+import { board, face } from './kit/board'
 import { grain, mix, type Structure } from './structures'
 
 // The stations of the kitchen lane (the salad bar and what follows it): a station is a small bench under a striped
@@ -31,33 +32,6 @@ export interface StationLook {
   move: (part: Object3D, k: number, t: number) => void
   /** its solid parts: boxes by half-size and middle, in its frame */
   body: { half: V3; at: V3 }[]
-}
-
-type Paint = V3 | ((x: number, y: number, z: number) => V3)
-const colourAt = (paint: Paint, p: V3) => (typeof paint === 'function' ? paint(p[0], p[1], p[2]) : paint)
-
-/** A flat face of four corners, anticlockwise seen from outside, with corners of its own (its edges stay crisp). */
-function face(s: Shape, a: V3, b: V3, c: V3, d: V3, paint: Paint) {
-  const [i, j, k, l] = [a, b, c, d].map((p) => s.vertex(p[0], p[1], p[2], colourAt(paint, p), 0))
-  s.tri(i, j, k)
-  s.tri(i, k, l)
-}
-
-/** A board: a box with crisp edges round (x, y, z), by half-sizes. Twelve triangles: what a station is built from. */
-export function board(x: number, y: number, z: number, hx: number, hy: number, hz: number, paint: Paint): Shape {
-  const s = new Shape()
-  const at = (sx: number, sy: number, sz: number): V3 => [x + sx * hx, y + sy * hy, z + sz * hz]
-  // the four corners round the bottom and round the top, the same way round
-  const ring = (sy: number) => [at(-1, sy, -1), at(1, sy, -1), at(1, sy, 1), at(-1, sy, 1)]
-  const b = ring(-1)
-  const t = ring(1)
-  face(s, t[0], t[3], t[2], t[1], paint)
-  face(s, b[0], b[1], b[2], b[3], paint)
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4
-    face(s, b[i], t[i], t[j], b[j], paint)
-  }
-  return s
 }
 
 /** An awning: a thin cloth roof `half` wide each way along x, from `back` down to `front` (each [z, y] of its
@@ -707,6 +681,152 @@ function pizzaPeel(): Shape {
 /** How far from the dome's middle the peel's pizza lies at rest. */
 const PEEL = 0.41
 
+// ───────────────────────────── the nut roaster ─────────────────────────────
+
+const IRON = rgb(0x3d4246)
+const IRON_LIGHT = rgb(0x6b7278)
+const KRAFT = rgb(0xd2a56c)
+const PEANUT = rgb(0xd9ab66)
+const KERNEL = rgb(0xf5c038)
+const SEEDS = rgb(0x3a322b)
+
+/** Where the roaster's drum turns: its middle, how high its axle is over the bench, its radius, and half its length. */
+const DRUM = { x: -0.32, z: -0.05, up: 0.27, r: 0.135, half: 0.2 } as const
+
+/** A small paper cone's worth of a roasted thing, in a cup of brown paper on the bench at (x, z). 24 triangles. */
+const cupOf = (x: number, z: number, band: V3, fill: V3) =>
+  dish(
+    x,
+    z,
+    [
+      [0.045, 0],
+      [0.07, 0.12],
+      [0, 0.135],
+    ],
+    8,
+    (y, r) => (r < 0.03 && y > 0.1 ? fill : y > 0.1 ? band : KRAFT),
+  )
+
+/** The nut roaster: a pan of embers on the bench, two iron stands that hold the drum over it, three paper cups of what it
+ *  roasted and two nuts dropped beside them, under a green awning. */
+function nutRoaster(): Structure<StationPart> {
+  const d = DRUM
+  return still(
+    bench(rgb(0x5f8f4a), 190),
+    merge(
+      // the pan, and the embers heaped in it
+      board(d.x, BENCH.top + 0.03, d.z, 0.21, 0.032, 0.12, IRON),
+      board(d.x, BENCH.top + 0.066, d.z, 0.185, 0.012, 0.095, (x, _y, z) => (Math.sin(x * 90) * Math.sin(z * 90) > 0 ? EMBER : TOMATO)),
+      ...[-1, 1].map((sx) => board(d.x + sx * (d.half + 0.035), BENCH.top + d.up / 2, d.z, 0.012, d.up / 2 + 0.022, 0.035, IRON_LIGHT)),
+      cupOf(0.2, 0.1, rgb(0xf0b429), SEEDS),
+      cupOf(0.39, 0.02, rgb(0x4f9a4a), KERNEL),
+      cupOf(0.58, 0.1, rgb(0xc8402f), PEANUT),
+      lying(0.33, 0.2, 0.017, 0.015, 0, PEANUT, 5, 0.032),
+      lying(0.47, 0.22, 0.017, 0.015, 0, PEANUT, 5, 0.032),
+    ),
+  )
+}
+
+/** The drum on its axle, built round its middle: a copper barrel, its lid, and the crank that turns it. */
+function roasterDrum(): Shape {
+  const d = DRUM
+  const barrel = spin(
+    [
+      [0, -d.half],
+      [d.r, -d.half],
+      [d.r, d.half],
+      [0, d.half],
+    ],
+    6,
+  )
+    .paint((x, _y, z) => (Math.hypot(x, z) < d.r * 0.5 ? IRON : COPPER), 0)
+    .place([0, 0, 0], [0, 0, Math.PI / 2])
+  return merge(
+    barrel,
+    // its lid, that shows it turn
+    board(0, d.r * 0.88, 0, 0.075, 0.014, 0.05, IRON_LIGHT),
+    board(0.02, 0, 0, d.half + 0.09, 0.01, 0.01, IRON_LIGHT),
+    board(d.half + 0.105, 0.05, 0, 0.01, 0.07, 0.014, OAK),
+  )
+}
+
+// ───────────────────────────── the snack maker ─────────────────────────────
+
+const PUFF = rgb(0xf8d050)
+const PUFF_LIGHT = rgb(0xfbe08a)
+const STEEL_DARK = rgb(0x7f8890)
+const RED = rgb(0xcf3f2f)
+
+/** Where the snack maker's barrel lies on its bench: its middle, how high its axis is, its radius, half its length (its
+ *  narrow mouth towards the bench's middle), and the crate the puffs fall into. */
+const EXTRUDER = { x: -0.34, z: -0.05, up: 0.2, r: 0.075, half: 0.25, crate: 0.24 } as const
+
+/** The snack maker: a steel barrel on two feet with a red heater round it, a funnel of cornmeal on its back, the crate
+ *  before its mouth heaped with golden puffs, and two bags filled, under a yellow awning. */
+function snackMaker(): Structure<StationPart> {
+  const e = EXTRUDER
+  const barrel = lathe(
+    [
+      [0, -e.half],
+      [e.r, -e.half],
+      [e.r, e.half * 0.55],
+      [e.r * 0.45, e.half * 0.8],
+      [e.r * 0.45, e.half],
+      [0, e.half],
+    ],
+    { seg: 6, steps: 1 },
+  )
+    .paint((_x, y) => (y > e.half * 0.6 ? COPPER : Math.abs(y) < e.half * 0.4 ? STEEL_DARK : STEEL), 0)
+    // (its mouth, the last ring, looks along +x)
+    .place([0, 0, 0], [0, 0, -Math.PI / 2])
+    .place([e.x, BENCH.top + e.up, e.z])
+  const at = (dx: number, dz: number, up: number, r: number) => lying(e.crate + dx, e.z + dz, r, r, up, up > 0.085 ? PUFF_LIGHT : PUFF, 5)
+  const bagAt = (x: number, z: number, stripe: V3) =>
+    merge(
+      board(x, BENCH.top + 0.07, z, 0.05, 0.072, 0.035, (_x, y) => (y > BENCH.top + 0.1 ? WHITE : stripe)),
+      board(x, BENCH.top + 0.15, z, 0.036, 0.012, 0.024, PUFF),
+    )
+  return still(
+    bench(rgb(0xe0a92e), 200),
+    merge(
+      barrel,
+      // the heater round it, its two feet, the motor behind it
+      board(e.x, BENCH.top + e.up, e.z, 0.075, e.r + 0.012, e.r + 0.012, RED),
+      ...[-0.17, 0.09].map((dx) => board(e.x + dx, BENCH.top + 0.065, e.z, 0.02, 0.07, 0.055, STEEL_DARK)),
+      board(e.x - e.half - 0.05, BENCH.top + 0.14, e.z, 0.055, 0.142, 0.09, RED),
+      // the funnel, full of cornmeal
+      dish(
+        e.x - 0.15,
+        e.z,
+        [
+          [0.03, e.up + 0.05],
+          [0.03, e.up + 0.1],
+          [0.11, e.up + 0.2],
+          [0.095, e.up + 0.2],
+          [0, e.up + 0.215],
+        ],
+        6,
+        (y, r) => (r < 0.1 && y > e.up + 0.19 ? PUFF_LIGHT : STEEL),
+      ),
+      // the crate, and the puffs in it
+      board(e.crate, BENCH.top + 0.04, e.z, 0.12, 0.042, 0.14, grain(0, 201)),
+      at(-0.05, 0.06, 0.08, 0.035),
+      at(0.045, 0.07, 0.08, 0.036),
+      at(0.05, -0.03, 0.08, 0.034),
+      at(-0.045, -0.04, 0.08, 0.036),
+      at(0.0, 0.015, 0.088, 0.046),
+      bagAt(0.5, 0.06, RED),
+      bagAt(0.65, -0.02, BLUE),
+    ),
+  )
+}
+
+/** The cutter before the barrel's mouth, built round its axle: a wheel of four blades that cuts what comes out. */
+function snackCutter(): Shape {
+  const blades = [0, 1].map((k) => board(0, 0, 0, 0.006, 0.085, 0.014, STEEL).place([0, 0, 0], [(k * Math.PI) / 2, 0, 0]))
+  return merge(board(0, 0, 0, 0.014, 0.02, 0.02, RED), ...blades)
+}
+
 // ───────────────────────────── the stations ─────────────────────────────
 
 export const STATIONS: Record<StationId, StationLook> = {
@@ -798,6 +918,26 @@ export const STATIONS: Record<StationId, StationLook> = {
       const into = 0.13 * k * Math.min(1, Math.max(0, 0.5 + 0.9 * Math.sin(t * 1.3)))
       part.position.x = -Math.sin(DOME.turn) * into
       part.position.z = -Math.cos(DOME.turn) * into
+    },
+    body: BENCH_BODY,
+  },
+  roaster: {
+    still: nutRoaster,
+    pivot: [DRUM.x, BENCH.top + DRUM.up, DRUM.z],
+    mover: roasterDrum,
+    // the drum goes round over the embers
+    move(part, _k, t) {
+      part.rotation.x = t * 2.4
+    },
+    body: BENCH_BODY,
+  },
+  snacks: {
+    still: snackMaker,
+    pivot: [EXTRUDER.x + EXTRUDER.half + 0.012, BENCH.top + EXTRUDER.up, EXTRUDER.z],
+    mover: snackCutter,
+    // the cutter spins before the mouth
+    move(part, _k, t) {
+      part.rotation.x = t * 6
     },
     body: BENCH_BODY,
   },

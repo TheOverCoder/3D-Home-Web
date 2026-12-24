@@ -40,6 +40,7 @@ const WEIGHT: Record<GoodsId, number> = {
   wool: 2444,
   sugar: 1416,
   flour: 2358,
+  cornmeal: 2358,
   cloth: 144,
   lemon_cake: 1208,
   strawberry_cake: 1760,

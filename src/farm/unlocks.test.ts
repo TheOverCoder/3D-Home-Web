@@ -48,10 +48,7 @@ function goodOpensAt(good: ProduceId): number {
 const USED_WITHIN = 15
 /** The ones that do not, each with what is missing (ISSUES.md, B6): a debt of the balance. One that is mended leaves. */
 const DEAD_ENDS: Partial<Record<ProduceId, string>> = {
-  sunflower: 'nothing is made of it',
-  potato: 'nothing is made of it',
   lavender: 'nothing is made of it',
-  corn: 'opens at 8, its first recipe (corn bread) at 34',
   melon: 'opens at 9, its first recipe (ice cream) at 31',
   raspberry: 'opens at 9, its first recipe (fruit salad) at 31',
   orange: 'opens at 12, its first recipe (fruit salad) at 31',

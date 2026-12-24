@@ -51,6 +51,7 @@ export const TOP: Record<CropId, number> = {
   sugarcane: 2.1,
   pepper: 0.59,
   melon: 0.22,
+  peanut: 0.43,
   lavender: 0.55,
 }
 /** The height its plants stand at when grown `share` of the way (never under what they are: they shoot up early,

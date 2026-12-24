@@ -35,7 +35,7 @@ last room of one level, or one's good goes into another's, step 4 says so.
 ## A good with a recipe
 
 `machine` is one that is there: `oven`, `dairy`, `kettle`, `salads`, `juicer`, `pickler`, `loom`, `sandwiches`, `cask`,
-`starter`, `soups`, `pizzas` (not the `mill`: it only turns one good into another). `needs` takes any good's id, on **one line**. The price is
+`starter`, `soups`, `pizzas`, `roaster`, `snacks` (not the `mill`: it only turns one good into another). `needs` takes any good's id, on **one line**. The price is
 never yours to choose: it follows from what goes in and the time (`src/farm/economy.ts`), the test prints it.
 
 `src/content/plum_tart/row.ts`

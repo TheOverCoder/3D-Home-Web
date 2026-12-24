@@ -193,6 +193,10 @@ const TABLE = {
   // (the soup pot and the pizza oven: their dishes are the content's, just below)
   'machine:soups': 36,
   'machine:pizzas': 44,
+  // (the nut roaster, and a level on the snack maker with the mill's corn flour it puffs)
+  'machine:roaster': 14,
+  'machine:snacks': 15,
+  'recipe:mill:corn': 15,
   // what has a folder of its own (src/content): each at its row's level
   ...CONTENT,
   // the seasons' pieces (mission 10 c8: levels 6–14), each sold in its season (the arch at 3: level 5 opens the oven,

@@ -54,6 +54,7 @@ const VIEWS: Partial<Record<PictureId, PictureView>> = {
   milk: { el: 16 },
   sugar: { el: 34 },
   flour: { el: 22 },
+  cornmeal: { el: 22 },
   cloth: { el: 30 },
   lemon_cake: { el: 30 },
   strawberry_cake: { el: 30 },
