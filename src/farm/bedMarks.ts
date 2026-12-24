@@ -4,7 +4,7 @@ import { BED, BEDS, cropById, type CropId } from './data'
 import { bedSpot, bedStage, eventSpeed, farm } from './state'
 
 // What floats over a bed with something in it (./BedMarks.tsx draws it, a solid thing in the world): the crop itself
-// once it is ripe, a drop of water while it is dry — both seen from anywhere, smaller the further off, as any thing is —
+// once it is ripe, a drop of water while it is dry — both seen across the garden, smaller the further off, as any thing is, and gone past it —
 // and, over the beds near you, the crop inside a ring that fills as it grows. The words under it (the time left, *Ready!*,
 // *Water me*; the crop's name on the bed you are at) are written only where they can be read: near you, and never one
 // over another. Times are real seconds, as every time shown is (divided by the day's speed: the harvest festival halves
@@ -12,6 +12,10 @@ import { bedSpot, bedStage, eventSpeed, farm } from './state'
 
 /** How near a bed's middle you are for its ring and its words to show (m): the beds round where you stand. */
 export const MARK_NEAR = 7
+/** How far off the ripe and the dry are still marked (m): from MARK_FAR.whole on a mark shrinks, and at MARK_FAR.gone,
+ *  where it would be a few pixels nobody can tell a carrot from a drop in, there is none (the compass still says it). */
+export const MARK_FAR = { whole: 21, gone: 27 } as const
+export const farShare = (d: number) => Math.min(1, Math.max(0, (MARK_FAR.gone - d) / (MARK_FAR.gone - MARK_FAR.whole)))
 /** The most marks with words at once, the nearest. */
 export const WORDS_MOST = 8
 
@@ -110,13 +114,13 @@ export function markOf(i: number, from: { x: number; z: number }): BedMark | nul
   }
 }
 
-/** The marks to show from where you stand, the nearest first: every ripe or dry bed's, and the growing ones' within
- *  MARK_NEAR. */
+/** The marks to show from where you stand, the nearest first: every ripe or dry bed's up to MARK_FAR, and the
+ *  growing ones' within MARK_NEAR. */
 export function bedMarks(from: { x: number; z: number }): BedMark[] {
   const out: BedMark[] = []
   for (let i = 0; i < BEDS.length; i++) {
     const mark = markOf(i, from)
-    if (mark && (mark.stage !== 'growing' || mark.d <= MARK_NEAR)) out.push(mark)
+    if (mark && mark.d <= (mark.stage === 'growing' ? MARK_NEAR : MARK_FAR.gone)) out.push(mark)
   }
   return out.sort((a, b) => a.d - b.d || a.i - b.i)
 }

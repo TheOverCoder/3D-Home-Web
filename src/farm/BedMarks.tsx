@@ -12,7 +12,7 @@ import { useHome } from '../store'
 import { lessMotion } from '../ui/still'
 import { uiScaleNow } from '../ui/uiSize'
 import { facesFonts } from './balloon'
-import { bedMarks, ceiling, MARK, MARK_MOST_PX, MARK_NEAR, roomForWords, WORDS_MOST, wordsPx, type BedMark, type ScreenBox } from './bedMarks'
+import { bedMarks, ceiling, farShare, MARK, MARK_MOST_PX, MARK_NEAR, roomForWords, WORDS_MOST, wordsPx, type BedMark, type ScreenBox } from './bedMarks'
 import { BEDS, type CropId } from './data'
 
 // What floats over each bed with something in it (./bedMarks.ts says what): solid things of the world, exactly over the
@@ -230,7 +230,7 @@ export function BedMarks() {
       const depth = seen.dot(ahead)
       const perM = state.size.height / (2 * Math.max(0.3, depth) * tan)
       const fit = Math.min(1, (MARK_MOST_PX * ui) / (MARK.ring * perM))
-      const k = fit * (still ? p : Math.max(0, 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)))
+      const k = fit * farShare(m.d) * (still ? p : Math.max(0, 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2)))
       if (m.stage === 'thirsty') {
         solids.at(m.x, y, m.z, still ? yaw : t * 0.9 + i, k * (near ? 0.8 : 1))
         solids.put('drop', 0, 0, 0, 0, 0, 0, MARK.drop)

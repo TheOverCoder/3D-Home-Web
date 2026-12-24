@@ -4,11 +4,11 @@ import { clock } from '../lib/time'
 import { loadSolids, posedPieces } from '../lib/sculpt'
 import { cropParts } from '../models/crops'
 import { GROWERS } from '../models/plants'
-import { bedMarks, ceiling, MARK, MARK_NEAR, markHeight, markOf, plantTop, roomForWords, wordsPx, WORDS_PX, type ScreenBox } from './bedMarks'
+import { bedMarks, ceiling, farShare, MARK, MARK_FAR, MARK_NEAR, markHeight, markOf, plantTop, roomForWords, wordsPx, WORDS_PX, type ScreenBox } from './bedMarks'
 import { BED, BEDS, cropById, CROPS } from './data'
 import { bedSpot, farm, freezeDay, resetFarm, setEventClock, unlockAll } from './state'
 
-// What floats over the beds (./bedMarks.ts): over a bed with something in it — a ripe or a dry one from anywhere, a
+// What floats over the beds (./bedMarks.ts): over a bed with something in it — a ripe or a dry one across the garden, a
 // growing one within MARK_NEAR, the nearest first; each with its crop, the real seconds still to go (the harvest
 // festival halves them), how far it has grown, and its words: the time, *Ready!* once ripe, *Water me* while dry. It
 // floats clear of its plants, and its words never cover another's.
@@ -69,7 +69,7 @@ describe('the marks over the beds', () => {
     expect(marks.find((c) => c.i === 1)!.left).toBeCloseTo(cropById('carrot').growSeconds - 5, 9)
   })
 
-  it('growing, only within MARK_NEAR of you; ripe or dry, from anywhere; the nearest first', () => {
+  it('growing, only within MARK_NEAR of you; ripe or dry, across the garden and gone past it; the nearest first', () => {
     for (const k of Object.keys(farm.expansions)) farm.expansions[k as keyof typeof farm.expansions] = true
     BEDS.forEach((_, i) => sow(i))
     const from = at(0)
@@ -79,8 +79,9 @@ describe('the marks over the beds', () => {
     expect(marks.map((m) => m.i).sort((a, b) => a - b)).toEqual(near)
     expect(marks[0].i).toBe(0)
     for (let k = 1; k < marks.length; k++) expect(marks[k].d).toBeGreaterThanOrEqual(marks[k - 1].d)
-    // far from every bed: none that only grows, but the one that is ripe and the one that is dry
-    const far = { x: from.x + 500, z: from.z }
+    // off from every bed: none that only grows, but the one that is ripe and the one that is dry
+    const off = Math.max(MARK_NEAR, ...BEDS.map((_, i) => bedSpot(i).x - from.x)) + 0.5
+    const far = { x: from.x + off + MARK_NEAR, z: from.z }
     expect(bedMarks(far)).toEqual([])
     farm.sprinkler = false
     sow(2, 'lettuce', cropById('lettuce').growSeconds)
@@ -90,6 +91,11 @@ describe('the marks over the beds', () => {
         .map((m) => m.i)
         .sort((a, b) => a - b),
     ).toEqual([2, 3])
+    // and past the garden, shrunk to nothing before it goes, none
+    expect(bedMarks({ x: from.x + 500, z: from.z })).toEqual([])
+    expect(farShare(MARK_FAR.whole)).toBe(1)
+    expect(farShare((MARK_FAR.whole + MARK_FAR.gone) / 2)).toBeCloseTo(0.5)
+    expect(farShare(MARK_FAR.gone)).toBe(0)
   })
 })
 

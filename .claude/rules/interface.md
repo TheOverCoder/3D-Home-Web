@@ -118,7 +118,7 @@ paths:
   interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
   Over a bed there is no slab: a solid thing in a studio's light (`src/lib/studio.ts`, `src/models/marks.ts`), a real
   size in the world, exactly over the bed's middle (`BedMarks.tsx`, `bedMarks.ts`): the crop's own model once ripe and a drop
-  while dry, from anywhere; the crop in a ring that fills, within `MARK_NEAR`; none over a ripe bed you stand at (the button
+  while dry, up to `MARK_FAR`; the crop in a ring that fills, within `MARK_NEAR`; none over a ripe bed you stand at (the button
   says it). Outlined words under it with nothing behind them, only where they clear the nearer marks and the dashboard
   (`roomForWords`), never under 13 px; a mark never moves for another. A buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
   whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedMarks.now()` and
