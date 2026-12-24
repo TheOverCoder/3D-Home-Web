@@ -275,8 +275,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
-- 24.12, `e550d6f`, `8bba134`, `af5b973`: the leaves of the strawberry, corn and pumpkin stood inside their fruit (their
-  places were read from another shape than the one drawn); the marks over a ripe bed were large flat cards however far
+- 24.12, `e550d6f`, `8bba134`, `af5b973`: the leaves of the strawberry, corn and pumpkin grew from inside their fruit, so
+  most of each was under its skin (`src/models/leaves.test.ts` holds them outside now); the marks over a ripe bed were large flat cards however far
   you stood, and its gear a picture glued to the screen: both are solid things now, lit as the world is, a size that
   fits their distance, gone past 27 m; the counts at the top and in the panels stand outlined, with no dark plate.
 - 24.12, `35fb844`: you from outside were a placeholder of boxes beside people of the engine; you are one of them.
