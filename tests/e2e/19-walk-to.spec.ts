@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test, expect, bootApp, press, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, press, watchErrors, BASE, undrawn } from './helpers'
 import type { Page } from '@playwright/test'
 import { FRONT_DOOR, HALL } from '../../src/data/market'
 
@@ -245,6 +245,7 @@ test.describe('take me there on a phone', { tag: ['@boot', '@full'] }, () => {
     // a phone boot under software rendering (CI) takes four to five minutes on its own
     test.setTimeout(900_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 720 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

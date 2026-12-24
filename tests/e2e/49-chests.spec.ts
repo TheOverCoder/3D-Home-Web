@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, BASE, bootApp, closePanel, onMap, watchErrors, yawTo, type Game } from './helpers'
+import { test, expect, BASE, bootApp, closePanel, onMap, watchErrors, yawTo, type Game, undrawn } from './helpers'
 import { CHEST_FOOT, CHEST_SPOTS, chestStand, type ChestSpot } from '../../src/data/chestSpots'
 import { CHEST, chestCoins } from '../../src/farm/chests'
 import { LADDERS } from '../../src/farm/data'
@@ -245,13 +245,14 @@ test.describe('treasure chests', () => {
   test('a phone: beside a chest the round button says Open, a tap opens it, upright and sideways, the toast on the screen', { tag: '@boot' }, async ({ browser }) => {
     test.setTimeout(900_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+    const pics = process.env.CHEST_PICS
+    if (!pics) await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)
     await bootApp(page)
     await onMap(page, 'farm')
     await reset(page, 50)
-    const pics = process.env.CHEST_PICS
     const shot = async (name: string) => {
       if (pics) await page.screenshot({ path: `${pics}/${name}.png` })
     }

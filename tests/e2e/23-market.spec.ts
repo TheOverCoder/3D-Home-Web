@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, bootApp, fillShelves, levelPay, watchErrors, BASE, type Game } from './helpers'
+import { test, expect, bootApp, fillShelves, levelPay, watchErrors, BASE, type Game, undrawn } from './helpers'
 import { bounds, WALK_INS, type Rect } from '../../src/data/buildings'
 import { BAYS, CONTRACTOR_STAND, DESK_STAND, HALL, LOT, MANAGER_SPOT, MANAGER_STAND, SCREEN, TILL } from '../../src/data/market'
 import { LADDERS, MANAGER, SHOP, XP_FOR, produceById } from '../../src/farm/data'
@@ -725,6 +725,7 @@ test.describe('the supermarket while the farm is closed', { tag: '@boot' }, () =
   test('closed an hour with the shelves stocked: after Play the card says what the shoppers left in the till, and that the contractor has new pieces', async ({ browser }) => {
     test.setTimeout(900_000)
     const context = await browser.newContext({ viewport: { width: 640, height: 360 }, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

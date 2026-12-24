@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, bootApp, closePanel, watchErrors, BASE, type Game } from './helpers'
+import { test, expect, bootApp, closePanel, watchErrors, BASE, type Game, undrawn } from './helpers'
 import { XP_FOR } from '../../src/farm/data'
 import { levelReward, xpAt } from '../../src/farm/xp'
 import { boxAt, boxCoins, boxXp } from '../../src/farm/gifts'
@@ -624,6 +624,7 @@ test.describe('levels on a phone', { tag: '@boot' }, () => {
     // two phone boots under software rendering (CI): four to five minutes each
     test.setTimeout(1_500_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

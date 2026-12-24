@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test as base, expect, type Browser, type Locator, type Page } from '@playwright/test'
+import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import type { Rect, WalkIn, WalkInRoom } from '../../src/data/buildings'
 import { unpaidCoins, xpAt } from '../../src/farm/xp'
@@ -124,6 +124,15 @@ async function isPlaying(page: Page) {
 /** The drawing-free WebGL context (nullgl.js): what a frame draws is counted as by a real one (tests/e2e/26-counting
  *  checks it, side by side), at full speed instead of software rendering's few frames a second. */
 export const NULL_GL = fileURLToPath(new URL('./nullgl.js', import.meta.url))
+
+/** Every night, and with `E2E_DRAW=real`, every page draws. */
+export const REAL = process.env.E2E_DRAW === 'real'
+
+/** A page of a test's own (a phone's), that reads only the interface or the farm's state and no pixel of the game's: on
+ *  the drawing-free context, as the `fast` project's shared page, but at night. Before its page is opened. */
+export async function undrawn(context: BrowserContext) {
+  if (!REAL) await context.addInitScript({ path: NULL_GL })
+}
 
 /** `PW_GPU=1` asks for the graphics card: a run that would quietly draw in software instead (a headless shell, a
  *  blocklisted driver, Windows' own software renderer) stops at once and says what it got. */

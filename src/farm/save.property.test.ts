@@ -24,6 +24,7 @@ import {
   plantWild,
   quietSpecial,
   quietWilds,
+  saveState,
   sawLandmark,
   startRun,
   takeFind,
@@ -162,6 +163,7 @@ const OLD_PARTS: Record<string, string> = {
  *    shop's visits (its shelves, its till, the countdown), the day's clock and the contractor's new day; the treasure
  *    chests on their way, and what goes on behind the old gates
  *  - the time it was saved also → the sales book: what the shop sold while away
+ *  - and the wild country's bag, put away while you were gone: its goods (testSaves' rich farm: three) in the stores
  *  - the ladders → the market (how many places are open, the longest wait for a visit) and the contractor (how many
  *    pieces a day); the market (whether the shop is yours) → the ladders (the shop's own are 0 until it is); the
  *    animals' tools among the ladders → their herds' counts and clocks (a nest a hen with the coop; each up to the
@@ -179,7 +181,8 @@ function alsoChanges(part: string): RegExp | null {
   if (herd) return new RegExp(`^producers\\.${herd[1]}\\.(stock|timer)$`)
   if (part === 'queueLevel' || part === 'nextVisitorIn') return /^queue$/
   if (part === 'paceLevel') return /^nextVisitorIn$/
-  if (part === 'time') return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger|special|chests)$|^wilds\.(spots|picked|taken|houses|desert)$/
+  if (part === 'time')
+    return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger|special|chests)$|^wilds\.(spots|picked|taken|houses|desert)$|^wilds\.bag$|^made$|^inv\.(raspberry|mushroom|plank)$/
   if (part === 'home.pieces') return /^home\.(stored|next)$/
   if (part === 'home.shell' || part.startsWith('home.shell.')) return /^home\.(pieces|stored|next)$/
   // the farm's year is read against its days played (src/farm/season.ts, sanitizeSeason), and its season road against
@@ -249,7 +252,13 @@ function loadedParts(text: string): Map<string, unknown> {
 /** One value of a save put in, loaded, played on: every rule kept, every other part as the save had it. */
 function check(name: string, path: Key[], value: unknown) {
   const base = baseNamed(name)
-  const parts = loadedParts(toJson(put(base.save, path, value)))
+  const save = toJson(put(base.save, path, value))
+  const parts = loadedParts(save)
+  // a newer game's is held, never loaded nor written over (src/farm/state/save.ts, SAVE_SHAPE): its text as it was
+  if (path[0] === 'v' && saveState().held) {
+    expect(savedNow()).toEqual(JSON.parse(save))
+    return
+  }
   expect(farmProblems(), 'as loaded').toEqual([])
   // where things stand is checked again where it differs from the save as it was (which keeps the rules: the first test)
   if (['layout', 'home.pieces', 'home.stored', 'home.next', 'home.shell'].some((n) => json(parts.get(n)) !== json(base.parts.get(n)))) expect(placeProblems(), 'as loaded').toEqual([])
@@ -377,11 +386,22 @@ describe('a save with one value turned into anything (fast-check)', () => {
   it('the values it once found: a save from the first moments of the clock, its shop selling while away', () => {
     check('played', ['time'], 1)
     check('played', ['time'], -5e-324)
+    // (and a bag from the wild country, put away meanwhile)
+    check('rich', ['time'], 2.6)
   })
 
   // (the layout decides about the hive's producer as about a tree's: the check's own list of couples had only the name)
   it('the value it once found: a decoration saved as a beehive, whose producer then has its counts', () => {
     check('played', ['layout', 'decor', 1, 'kind'], 'beehive')
+  })
+
+  it('the value it once found: a save of a newer game, held as it is', () => {
+    check('played', ['v'], 1e308)
+    check('rich', ['v'], Number.MAX_SAFE_INTEGER)
+  })
+
+  it('the value it once found: no chest opened yet, and one just emptied', () => {
+    check('rich', ['chests', 'opened'], 0)
   })
 
   it('as saved, each loads as it is and keeps every rule', () => {

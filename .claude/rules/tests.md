@@ -21,6 +21,8 @@ paths:
   runs there before it joins). On the fast page frames come at full rate, so a test that passed only because a slow
   page had not drawn its next frame fails there: it reads in the same call as it acts, and dries, grows or pays
   through a frame of the farm's own (`tick`), as the rule on real time below.
+- A test's own page (a phone's) that reads no pixel of the game's calls `undrawn(context)` (`tests/e2e/helpers.ts`)
+  before it opens the page: drawn in software for nothing, the panels' check took 11 minutes, and 2.5 so.
 - Tests must not read a value that runs on in real time across separate `page.evaluate` calls (the farm ticks
   every frame): advance and read in the same call. Nor may one pass on a single random draw: it sets the farm's dice
   (`setRandom`), fixed seeds (the phone mix's `DRAWS`), or makes what it needs (17's second order wants two).

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { expect, test, type Game } from './helpers'
+import { expect, test, type Game, undrawn } from './helpers'
 import { BASE, watchErrors } from './helpers'
 
 // A part of the interface that throws never takes the game down (src/ui/PanelGuard.tsx, update-v1 mission 08 c6): a
@@ -277,6 +277,7 @@ test.describe('saves', () => {
     async ({ browser }) => {
       test.setTimeout(600_000)
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE })
+      await undrawn(context)
       const page = await context.newPage()
       const errors: string[] = []
       watchErrors(page, errors)

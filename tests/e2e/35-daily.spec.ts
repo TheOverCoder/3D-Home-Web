@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ITEMS } from '../../src/farm/data'
 import { backCoins, dayCoins, dayMaterials } from '../../src/farm/daily'
 import { levelOf } from '../../src/farm/xp'
-import { BASE, levelPay, watchErrors } from './helpers'
+import { BASE, levelPay, watchErrors, undrawn } from './helpers'
 
 // The daily gift (src/farm/daily.ts, DailyCard.tsx, DailyPanel.tsx): once a day played, the first time the farm is in
 // view that day, its card opens by itself — after the welcome-back card, never over it — its "?" says what it holds and
@@ -69,6 +69,7 @@ test.describe('the daily gift', { tag: '@boot' }, () => {
   }) => {
     test.setTimeout(1_500_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

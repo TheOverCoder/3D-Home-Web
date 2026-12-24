@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { test, expect, bootApp, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, watchErrors, BASE, undrawn } from './helpers'
 import { ARRIVE } from '../../src/data/maps'
 import { BALES, GRID } from '../../src/drive/circuit'
 import { OFFICE_STAND, tractorKnocks } from '../../src/farm/data'
@@ -395,10 +395,12 @@ test.describe('driving on a phone', { tag: '@boot' }, () => {
   test('the seat on a touch screen: the stick, BRAKE and ROAD, upright and sideways, with the run chip clear of them', async ({ browser }) => {
     test.setTimeout(1_500_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+    // (where the boxes stand is read, and no pixel of the game's: nothing is drawn, but for a still)
+    const stills = process.env.DRIVE_STILLS
+    if (!stills) await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)
-    const stills = process.env.DRIVE_STILLS
     if (stills) mkdirSync(stills, { recursive: true })
     const SIZES = [
       { name: 'upright', width: 390, height: 844 },
@@ -435,6 +437,15 @@ test.describe('driving on a phone', { tag: '@boot' }, () => {
       const plankFits = (pays: string, press: string) => async (size: string) => {
         const plank = page.locator('.farm-special')
         await plank.scrollIntoViewIfNeeded()
+        // (as it stays: READY is stamped on large and comes down to its place)
+        await plank.evaluate((p) =>
+          Promise.allSettled(
+            p
+              .getAnimations({ subtree: true })
+              .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+              .map((a) => a.finished),
+          ).then(() => {}),
+        )
         const box = (await plank.boundingBox())!
         const parts: Record<string, { x: number; y: number; width: number; height: number }> = {}
         for (const [name, css] of Object.entries({ name: '.ob-sender b', pays, no: '.ob-no', press })) {

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test, expect, bootApp, onMap, watchErrors, BASE, type Game } from './helpers'
+import { test, expect, bootApp, onMap, watchErrors, BASE, type Game, undrawn } from './helpers'
 import { XP_FOR } from '../../src/farm/data'
 
 // The animals' tools (plans/animal-tools.md): the shop's card for each animal sells its tool once the herd is full
@@ -259,6 +259,7 @@ test.describe('the animals’ tools', () => {
   test('a phone: the coop’s panel on the screen upright and sideways, each nest and upgrade a finger’s size, the touch controls away under it', { tag: '@boot' }, async ({ browser }) => {
     test.setTimeout(720_000)
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

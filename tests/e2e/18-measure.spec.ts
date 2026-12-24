@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test, expect, bootApp, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, watchErrors, BASE, undrawn } from './helpers'
 
 // The measuring tool for real phones (?tune, the Measure folder: src/debug/measure.ts), in a page of its own: the
 // folder is there with what the device is; Go to puts you in the kitchen with its door shut (driving to the house: a
@@ -222,6 +222,8 @@ test('the phone check: plays by itself, measures each preset by day and at night
 test('the phone check without an address to send to: nothing leaves the page', { tag: '@boot' }, async ({ browser }) => {
   test.setTimeout(900_000)
   const context = await browser.newContext({ viewport: { width: 640, height: 360 }, baseURL: BASE })
+  // (the test above measures as a player's page does; here only what leaves the page is read, so nothing is drawn)
+  await undrawn(context)
   const page = await context.newPage()
   const errors: string[] = []
   watchErrors(page, errors)

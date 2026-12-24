@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test, expect, bootApp, openGame, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, openGame, watchErrors, BASE, REAL, undrawn } from './helpers'
 
 // Welcome back (src/farm/AwayPanel.tsx): after a time away the farm has gone on for it, and a card says what happened —
 // the page hidden for over two minutes (no frames while it is: the next comes that much later), or closed an hour and
@@ -19,7 +19,7 @@ const panel = (page: any) => page.evaluate(() => (window as any).__home.useHome.
 test.describe('welcome back', () => {
   test('the page hidden for two minutes: the hens laid, the card says how many, and takes you there @boot', { tag: '@boot' }, async ({ browser }) => {
     test.setTimeout(600_000)
-    const { game, close } = await openGame(browser)
+    const { game, close } = await openGame(browser, !REAL)
     const { page } = game
     try {
       await game.ready('farm')
@@ -81,6 +81,7 @@ test.describe('welcome back', () => {
   test('the page closed an hour: the lettuce grew on, and the card says how many to harvest after Play @boot', { tag: '@full' }, async ({ browser }) => {
     test.setTimeout(900_000)
     const context = await browser.newContext({ viewport: { width: 640, height: 360 }, baseURL: BASE })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

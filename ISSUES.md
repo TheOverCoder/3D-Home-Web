@@ -304,6 +304,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12: a broken save that said no chest was ever opened, and which was emptied last, loaded as it was; it says one
+  now (`sanitizeChests`). Only by a save broken by hand. Found by the night's save test, seed 44044.
 - 24.12: a doorway or a window moved to a place finer than a millimetre was held so and moved a hair as the save was read;
   it is held as its save holds it (`heldAlong`, `src/home/shell.ts`). No player could do it by hand. Found by the night's
   random player, seed 51051.

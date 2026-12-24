@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
-import { test, expect, bootApp, onMap, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, onMap, watchErrors, BASE, undrawn } from './helpers'
 
 /** Until the first-person camera is over (x, z): a teleport moves the body at once, and the eyes follow on a frame
  *  (from then on the game's own numbers — where you are, what is offered — are that place's). */
@@ -61,6 +61,7 @@ test.describe('phone', { tag: '@boot' }, () => {
       hasTouch: true,
       baseURL: BASE,
     })
+    await undrawn(context)
     const page = await context.newPage()
     const errors: string[] = []
     watchErrors(page, errors)

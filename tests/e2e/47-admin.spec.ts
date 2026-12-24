@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { BrowserContext, Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { test, expect, bootApp, watchErrors, BASE } from './helpers'
+import { test, expect, bootApp, watchErrors, BASE, undrawn } from './helpers'
 
 // The admin dashboard (`?admin`, src/admin/AdminPage.tsx; `?prices` opens its Prices as it always did): one page for
 // whoever sets the game's numbers, on a phone held upright — Prices, Events, Document and Tools as tabs. What it sets
@@ -55,6 +55,7 @@ const trips = (page: Page) =>
 /** A phone of its own, its errors watched. */
 async function phone(browser: { newContext: (o: object) => Promise<BrowserContext> }) {
   const context = await browser.newContext(PHONE)
+  if (!stills) await undrawn(context)
   const page = await context.newPage()
   const errors: string[] = []
   watchErrors(page, errors)

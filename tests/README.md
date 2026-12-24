@@ -26,7 +26,8 @@ Three layers, cheapest first:
    push ran them this way, every red push since 13.11 was checked to have its failing spec chosen (`src/ci.test.ts`
    keeps the ones chosen by their area). A spec waits on what it waits for, never on a clock (`waitForTimeout` only
    falls: `src/ci.test.ts`). A test that opens a page of its own holds the shared page still meanwhile (`ownPages`,
-   `tests/e2e/helpers.ts`: left drawing in software it took 350 % of a core, and the other page ran out of time).
+   `tests/e2e/helpers.ts`: left drawing in software it took 350 % of a core, and the other page ran out of time); one
+   that reads no pixel of the game's asks for the drawing-free context too (`undrawn`, at night a real one as the rest).
 3. **The night** (`full.yml`): every spec, the `@full` ones too, and the property tests far deeper. What a push did not
    run, the night does; a red night is the next thing to fix, and a miss is a new row of the map.
 

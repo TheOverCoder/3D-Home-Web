@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Browser, Page } from '@playwright/test'
-import { expect, bootApp, onMap, watchErrors, BASE } from './helpers'
+import { expect, bootApp, onMap, watchErrors, BASE, undrawn } from './helpers'
 import { PANEL_KINDS, type Panel } from '../../src/store'
 import { PRODUCE } from '../../src/farm/data'
 import { SCREENS } from '../../src/data/screens'
@@ -403,9 +403,12 @@ export async function measurePart(browser: Browser, part: Part) {
   // (none of `PANELS_ONLY` is in this part)
   if (!places.length) return
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+  // (it reads the interface and no pixel of the game's: nothing is drawn, and the page is free for what is measured — but for a still)
+  if (!SHOTS) await undrawn(context)
   const page = await context.newPage()
   const errors: string[] = []
   watchErrors(page, errors)
+  const took = new Map<string, number>()
   try {
     await bootApp(page)
     await plenty(page)
@@ -415,12 +418,16 @@ export async function measurePart(browser: Browser, part: Part) {
       await page.setViewportSize({ width: s.width, height: s.height })
       await page.evaluate((ui) => (window as any).__home.settings.getState().update({ uiSize: ui }), s.ui ?? 'medium')
       await page.waitForTimeout(1000)
-      for (const place of places) rows.push(...(await measure(page, place, s.name)))
+      for (const place of places) {
+        const from = Date.now()
+        rows.push(...(await measure(page, place, s.name)))
+        took.set(place, (took.get(place) ?? 0) + (Date.now() - from) / 1000)
+      }
     }
     await page.evaluate(() => (window as any).__home.settings.getState().update({ uiSize: 'medium' }))
     await closeAll(page)
     const now = measured(rows)
-    console.log(`${report(rows)}\n\nmeasured (the most at either size):\n${JSON.stringify(now, null, 2)}`)
+    console.log(`${report(rows)}\n\nmeasured (the most at either size):\n${JSON.stringify(now, null, 2)}\n\nseconds a place: ${[...took].map(([p, t]) => `${p} ${t.toFixed(0)}`).join(', ')}`)
     if (MEASURE_ONLY || ONLY || process.env.PANELS_SIZES) return
     // every place at most its debt; a debt with nothing left is paid, and leaves the list
     const owed = Object.keys(DEBTS).filter((row) => (places as string[]).includes(placeOf(row)))

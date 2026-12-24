@@ -72,7 +72,8 @@ export function sanitizeChests(raw: unknown, ladder: number, free: (s: ChestSpot
     .map((w) => Math.min(CHEST.wait, Math.max(0, num(w, 0))))
   while (at.length + wait.length < most) wait.push(0)
   const last = typeof raw.last === 'string' && chestSpot(raw.last) && !at.includes(raw.last) ? raw.last : null
-  return { at, wait, last, opened: floorCount(raw.opened) }
+  // (a chest just emptied was opened)
+  return { at, wait, last, opened: Math.max(last === null ? 0 : 1, floorCount(raw.opened)) }
 }
 
 /** The spots a new chest may appear at: no chest there, not the one just emptied, its ground free. */

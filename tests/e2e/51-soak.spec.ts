@@ -89,15 +89,16 @@ const line = (k: number, h: Held) => `round ${String(k).padStart(3)}: ${COUNTS.m
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length
 
 /** Why a count goes on rising over the rounds held (null: it does not): higher after each of them, or, over a long run
- *  (nine rounds held at least), the last third of them over the first; by more than its `swing` in all, and half of one a
- *  round. */
+ *  (nine rounds held at least), the last third of them over the middle one; by more than its `swing` in all, and half of
+ *  one a round. (Not over the first: what is made once and kept, the house's lighter copies among it, fills up as it is
+ *  met and then stays: 600 geometries over the first ten rounds of sixty, 680 from the thirties on.) */
 function rising(of: number[], swing = 0): string | null {
   const up = of[of.length - 1] - of[0]
   if (of.length > 2 && up > swing && of.every((n, i) => i === 0 || n > of[i - 1])) return `up in every round: ${of.join(', ')}`
   const third = Math.floor((of.length - 1) / 3)
   if (third < 3) return null
-  const more = mean(of.slice(-third)) - mean(of.slice(1, third + 1))
-  const rate = more / (of.length - 1 - third)
+  const more = mean(of.slice(-third)) - mean(of.slice(-2 * third, -third))
+  const rate = more / third
   return more > swing && rate >= 0.5 ? `up by ${rate.toFixed(1)} a round: ${of.join(', ')}` : null
 }
 
