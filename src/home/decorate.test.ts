@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LAMPS, ROOMS, roomAt, type RoomId } from '../data/layout'
-import { farm, movePiece, resetFarm } from '../farm/state'
+import { farm, moveOpening, movePiece, resetFarm } from '../farm/state'
 import { takeFx } from '../fx/fx'
 import { BODY, playerState } from '../lib/playerState'
 import { useHome } from '../store'
@@ -31,7 +31,7 @@ import {
   useDecorate,
 } from './decorate'
 import { HOSTED, canPlacePiece, findFreeSpot, footprint, onHost, pieceRoom, type HomeLayout } from './layout'
-import { openingById, openingRange, runById, shellSolids } from './shell'
+import { openingById, openingRange, runById, sanitizeShell, shellSolids } from './shell'
 
 // Decorating the house (src/home/decorate.ts), without a browser: what is picked and dragged, what the card says, and
 // what a drop, a turn, a put-away, a placing, a purchase, paint, a floor or an opening does to the farm's save. A piece
@@ -470,6 +470,13 @@ describe('paint, floors and the openings', () => {
     expect(toggleOpening('officeKitchen')).toEqual({ ok: true, warn: 'Shuts the way to the studio' })
     expect(farm.home.shell.openings.officeKitchen.closed).toBe(true)
     expect(deco()).toMatchObject({ note: 'Shuts the way to the studio', warn: true })
+  })
+
+  it('an opening is held to the millimetre, as its save holds it: the house loaded is the house left', () => {
+    // (the random player's, seed 51051: a hair off the grid, which moved as the save was read)
+    expect(moveOpening('officeKitchen', { run: 'mid-n', centre: -0.9999990000000001, closed: false }).ok).toBe(true)
+    expect(farm.home.shell.openings.officeKitchen.centre).toBe(-1)
+    expect(sanitizeShell(JSON.parse(JSON.stringify(farm.home.shell)))).toEqual(farm.home.shell)
   })
 
   it('the card’s arrows slide a doorway a step to the nearest place that fits, never onto the light switch', () => {

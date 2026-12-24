@@ -304,6 +304,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12: a doorway or a window moved to a place finer than a millimetre was held so and moved a hair as the save was read;
+  it is held as its save holds it (`heldAlong`, `src/home/shell.ts`). No player could do it by hand. Found by the night's
+  random player, seed 51051.
 - 24.12: every arrival on the farm (and in a world behind the gates) left the last visit's models on the graphics card,
   about 190 shapes and 14 textures an arrival (once I19). A map going lets go of them now (`src/scene/letGo.ts`), and the
   house's garden door, wall clock and alarm clock of theirs: 772 more shapes a round of every map before, none after

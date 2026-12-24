@@ -289,6 +289,8 @@ export function openingRange(id: string, run: WallRun): [number, number] {
 
 /** Snapping along a wall: 0.1 m. */
 export const snapAlong = (v: number) => Math.round(v * 10) / 10
+/** An opening's middle as it is held, in play and in the save alike: to the millimetre. */
+export const heldAlong = (v: number) => Math.round(v * 1000) / 1000 + 0
 
 /** The point on a run nearest a point on the floor, for an opening slid there: its middle along the run, snapped and kept
  *  in the run's range; and how far the point is from the run. */
@@ -298,7 +300,7 @@ export function slideOnRun(id: string, run: WallRun, x: number, z: number) {
   const across = run.axis === 'x' ? z : x
   const c = Math.min(Math.max(snapAlong(along), Math.ceil(lo * 10 - 1e-6) / 10), Math.floor(hi * 10 + 1e-6) / 10)
   const dAlong = Math.max(0, run.from - along, along - run.to)
-  return { centre: Math.round(c * 1000) / 1000, distance: Math.hypot(dAlong, across - run.at) }
+  return { centre: heldAlong(c), distance: Math.hypot(dAlong, across - run.at) }
 }
 
 /** A saved shell, checked: an opening saved on a wall it may not be on, off its wall, over another or as garbage stands
@@ -321,7 +323,7 @@ export function sanitizeShell(raw: unknown): HomeShell {
   const wanted: Record<string, OpeningAt> = {}
   for (const o of OPENINGS) {
     const s = Object.hasOwn(saved, o.id) ? rec(saved[o.id]) : {}
-    const centre = typeof s.centre === 'number' && Number.isFinite(s.centre) ? Math.round(s.centre * 1000) / 1000 : NaN
+    const centre = typeof s.centre === 'number' && Number.isFinite(s.centre) ? heldAlong(s.centre) : NaN
     if (isRunId(s.run) && o.runs.includes(s.run) && Number.isFinite(centre)) wanted[o.id] = { run: s.run, centre, closed: s.closed === true && o.kind !== 'garden' }
   }
   // all of them as saved; then, while one does not fit, a moved one that does not goes back where it was built (or, when

@@ -3,7 +3,7 @@ import { bears, canPlaceNew, canPlaceThing, decorRect, freeSpot, isPlant, joinRu
 import { SHOP as FARM_SHOP, BEARER_KINDS, FRUIT, isLookOf, nextPrice, SOLD_KINDS, type BearerKind, type FruitKind, type ShopItemView, type ShopKind } from '../decor'
 import { PIECES, type PieceType } from '../../home/catalogue'
 import { canMoveOpening, canPlacePiece, findFreeSpot, type HomeFit, type HomeLayout, type HomePiece } from '../../home/layout'
-import { floorById, paintById, type OpeningAt } from '../../home/shell'
+import { floorById, heldAlong, paintById, type OpeningAt } from '../../home/shell'
 import type { RoomId } from '../../data/layout'
 import { bump, farm, isUnlocked, lockField, lockOf, save, type FarmData } from './core'
 import { gainXp } from './levels'
@@ -263,9 +263,10 @@ export function buyPiece(type: PieceType) {
 /** Slides a doorway, a window or the garden door along its wall, or closes or opens one, where it fits (the house's
  *  shell: src/home/shell.ts); if it does not, nothing changes and the reason comes back. */
 export function moveOpening(id: string, at: OpeningAt): HomeFit {
-  const fit = canMoveOpening(farm.home, id, at)
+  const centre = heldAlong(at.centre)
+  const fit = canMoveOpening(farm.home, id, { ...at, centre })
   if (!fit.ok) return fit
-  farm.home = { ...farm.home, shell: { ...farm.home.shell, openings: { ...farm.home.shell.openings, [id]: { run: at.run, centre: at.centre, closed: at.closed } } } }
+  farm.home = { ...farm.home, shell: { ...farm.home.shell, openings: { ...farm.home.shell.openings, [id]: { run: at.run, centre, closed: at.closed } } } }
   bump()
   save()
   return fit
