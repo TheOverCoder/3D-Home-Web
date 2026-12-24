@@ -7,8 +7,9 @@
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
-| D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף); שני האחרים שולמו | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
-| W10 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
+| D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
+| W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
+| W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
@@ -17,7 +18,6 @@
 | B2 | בסימולציה: לילות קצרים מדי בשני זרעים (12 ו-19 דקות, היעד 20 עד 40), והשחקן המדומה שותל יותר מדי חסה | כלום ישירות (כיוון מספרים) | לכוון עם הסימולציה אחרי המכונות |
 | B4 | השחקן המדומה חוסך ומתכנן עכשיו, ומכין את השרשראות העמוקות. נשאר: עוגת הקציר וכמה עבודות של שעה כמעט לא נעשות אצלו | כלום ישירות (המספרים של הרמות הגבוהות פחות אמינים) | להוסיף לילות לטבלה של הרמות הגבוהות |
 | B5 | שתי המטרות החדשות (סלטים, חמוצים) נבנו ולא נכנסו: הן הורידו את ההכנסה ברמות 28 עד 30 מתחת לגבול | אין מטרות לתחנות החדשות | אחרי B4: להחזיר מהטלאי השמור (נוסה שוב ב-15.12 עם נוסחת התמחור: שוב מתחת לגבול) |
-| W7 | נהיגה, לא הוכח: החלפת חווה באמצע ריצה, BRAKE בשתי אצבעות עם Leave, מסלול בלי רשת בפעם הראשונה | אולי כלום | לשים לב |
 | D6 | מנוע הפיזיקה נעצר לתמיד אם מפה יוצאת והבאה נכנסת צעד אחריה; מוחזק בשני "עוגנים" שנשארים תמיד | כלום (הוחזק) | לנסות גרסה חדשה של המנוע ולהוציא את העוגנים |
 | D7 | מפת המסלול לא נספרת בבדיקת התקציב (05) ולא בבדיקת המבטים (16), רק בבדיקת הנהיגה; והבדיקה עוד לא ברשימה המהירה | כלום | להוסיף מבט ותנוחה; שלוש ריצות ירוקות לרשימה המהירה |
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | כלום | לא לתקן: עצירת קונה בדלת תיראה גרוע יותר |
@@ -33,7 +33,8 @@
 - Each entry says: what is wrong (what a player sees, or what a test does), where (files and lines), how to see it,
   the cause where known, the fix's idea and what it changes for a player, and how to check the fix.
 - Fixed: delete the entry (and its row in the table above), and add one line under *Fixed recently* with the commit.
-  That list is cleared once a week of nights has stayed green after the fix.
+  That list keeps about the last two weeks; older lines go (git keeps them).
+- A number is used once: never give a fixed entry's number to a new one.
 
 ## Open: bugs a player can meet
 
@@ -156,7 +157,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - Building materials won in the desert are not counted in `farm.got` (the treasure chests' are not either; the
   village's are): no goal counts them today.
 
-### W10. The edit mode's camera over the park
+### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
 
@@ -396,42 +397,3 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   into a bale (moved; `circuit.test.ts` holds every put-back clear); a time a step over a medal's read as the medal's
   own (the clock rounds up); "1 goods back in store"; a race of over an hour; a page closed on the track fetched the
   house's models first.
-- `df0594d` and `0b01d68`, I8: Settings had 34 words at 13.5 px and switches 30 px tall, a house screen 99 words
-  under 15 px; every word is 15 px, what is pressed 44 px (48 under a finger), and `39-panels` measures both places
-  (every section of every screen, a screenful at a time) with no debt.
-- `9c3f446`, I5: coins were written two ways ("99112" in Seeds, Furniture, Decoration, the manager, the dealer;
-  "99,112" at the top and in the Shop): one formatter, `coinSum`, and `coinSum.test.ts` reads the sources (what is
-  left, sums in words, is I5 above).
-- `9ade87e` and `ef673ff`, I6: the price button was spelled three ways and the foot's row written by hand in 11
-  panels: "Buy · " then the coin and the sum everywhere, the season card's *Lovely* at the foot like every card's,
-  and one foot (`src/ui/Foot.tsx`, `cardFoot.test.ts`).
-- `4ef6c9b`, D5: 23-market's shop film read the page's `data-film` a frame of React's before it was set; it waits for
-  it with the film's step. 08 and 23 passed three runs on the drawing-free page and are on the `fast` list (08's one
-  time-out there is W2).
-- `4ef6c9b`, the bed cards: standing at a bed its card was wider than a phone's screen, and the cards of beds in a
-  row covered each other; a card is now the same height on the screen near and far (`cardScale`), and one behind
-  another is raised over it, or left out where that would be in the dashboard (`liftApart`; since then solid marks, `src/farm/bedMarks.ts`).
-- `b1a005c`, I4: in the house, first person, a thing behind a wall was taken as the one you look at
-  (the living room's lamp from the studio); the line from the eye to it must now be clear of the house's walls
-  (`clearOfWalls`, `src/lib/world.ts`): through a doorway or a window it is offered, through a wall it is not.
-- `ce76237`: the bed cards' debug handle took the name `cards`, the card queue's (42-busy failed, and the specs' new
-  visit silently did nothing); it became `bedCards` (now `bedMarks`), and `src/lib/debug.test.ts` holds each name to one place.
-- `ed8c8d4`, I1: in the house, third person offered a thing behind a wall (the living room's floor lamp from the
-  studio); now third person offers, and tags, only what is in your room, and the kitchen's door lists the two rooms its
-  doorway joins (`spaces`).
-- `ed8c8d4`, I2: the shop's locked tool bar filled by the herd's most; now by the herd its words name (`need`).
-- `ed8c8d4`, I3: a move of exactly ±0.5 % read "▲ 1%" beside a flat arrow; one constant (`STILL_PCT`), *Same* at
-  the edge.
-- `ed8c8d4`, D1: 23-market's *closed an hour* stood on random shoppers; a test puts the farm's dice on the page
-  before it starts (`window.__homeDice`, read on a `?debug` page only).
-- `ed8c8d4`, D3: `tests/e2e/times.json` was behind the trims; refreshed from push runs 46410233305 and 46418466478
-  and night 46412329188.
-- `07626e0`: a bed that is not there (`sendBedHome(-1)`) threw instead of being refused; two rules of the checker were
-  behind the game. Found by the random player's first night, 1500 runs deep.
-- `d99b24f`: a machine with goods of two kinds done and room for some said it would collect them all (its prompt now
-  says what one press takes: `machineTakes`). *Back to its first spot* never put a place exactly back, and two trees
-  could not go back at all.
-- `9df017f`: a graphics context lost while the scene started restarted it twice, and the old canvas's loss counted as
-  a new one (the night red five nights: 11-startup). A test with a page of its own ran beside a shared page taking
-  350 % of a core. A click that landed as its target went made `press` wait with no limit (45-neighbours, 4 minutes).
-  11-startup looked for the old loading screen's class.

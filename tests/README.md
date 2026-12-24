@@ -62,15 +62,12 @@ PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e
 ```
 
 If something is already serving the build on port 4185 it is reused (outside CI). Software rendering is slow
-(1-5 fps), so timeouts are generous; the whole run takes roughly 45 minutes (`05` alone: its three walks 10-20, ten times
-the farm as long again). One worker, one browser: don't parallelise.
+(1-5 fps), so timeouts are generous: by CI's own times (`tests/e2e/times.json`) the core is about 85 minutes on one
+machine and everything about two hours. One worker, one browser: don't parallelise.
 
-Sixteen tests start a page of their own (fresh boots on High and Medium, the lost context, the phone, the loader and its
-second visit, the graphics lost while starting, ten times the farm in `05`, the measuring tool and the phone check's two in `18`, the phone walking to a
-compass mark in `19`, the farm opened again an hour later in `20`, the phone with a level claimed and opened again in
-`22`, the farm closed an hour with the shop stocked in `23`, the daily gift's days in `35`, the week as the admin
-dashboard set it and reset it in `47`) and take most of that time; they are tagged `@boot`.
-While iterating, `npm run test:e2e:quick` runs everything else (about 20 minutes).
+Tests that start a page of their own (a fresh boot, the lost context, a phone, a farm closed and opened again, the
+measuring tool) take much of that time; they are tagged `@boot` (`npx playwright test --list --grep @boot` lists them).
+While iterating, `npm run test:e2e:quick` runs everything else.
 
 Eleven tests are tagged `@full` as well: stable ones that boot a page of their own (High and Medium in `06`, the lost
 context, the loader and the graphics lost while starting in `11`, the phone walking to a mark in `19`, the farm closed
@@ -144,37 +141,21 @@ on the farm). Each piece of furniture loaded from a file already casts as one me
 |---|---|---|---|---|---|---|
 | Third person, the living room | every size | shadow | 254–255 draws (142.0k–142.3k triangles: under the budget) | 268 draws | The ceilings go, so the sun reaches every room: the house's merged looks (114 draws, one a look and a quarter), each piece from a file (one each) and the rest are drawn into its map (first person: 57k, 83 draws) | batches |
 | Decorating the living room | every size | shadow | 248–250 draws (139.6k) | 263 draws | the same | batches |
-| Yard, over the farm | 1055×487 | camera | 264.1k triangles on 23.12 (the hedge and the merged boards from lighter copies far off, looks that differ only in colour as one mesh, a copy kept where it saves a fifth; 280.4k just before); 283.2k–286.6k triangles on 16.12 with the shop's four more lights standing where two lamps and two lanterns stood (279.2k–283.4k without them: the view had grown to its ceiling; what wanders moves it); 275.4k triangles with the cards over the beds near you (01.12: each crop's own model turning on its card); 270.1k with the car's finer copy (275.5k–281.4k before it; 247.1k–254.3k before the car park) | 277.3k (291k before 23.12) | Update v1's farm in view: the dairy, the jam kettle, three beehives, the west meadow's beds and the mailbox, with the herds at their most; and the car park's cars (the line's buyers who came by car, five in their bays 30 m off), each drawn from its first far copy under half a pixel (2608 of its 3976 triangles, 2.2 cm off, past 15 m; a finer one nearer; the next, 1796 at 5.7 cm, only past 38 m, the cars standing 30 m off). What holds the car is the light-and-colour rule on its curved panels, not its paint's edges (measured 02.12: no flag of meshoptimizer 1.3.0's simplifier gives a lighter copy at the same error) | update v1's new models drawn lighter under half a pixel (P3-budget); a finer far copy of the car (its windows and arches without the rings that make their edges crisp) |
-| The street, back along the lane | 1055×487 | camera | 263.3k on 23.12 (305.4k just before) | 276.5k (319.5k before 23.12) | The street and the brook's park (`src/farm/Stroll.tsx`) gave two places to stand that look back over the whole of the fullest farm from outside it, as no view could while the map ended at the hedge: what stands nearer than the haze's end is drawn (upright, at 640×360 and from the meadow it is under the budget) | far copies of the crops' leaves (the corn's stalk, the grass: they have none), a lighter fence |
+| Yard, over the farm | 1055×487 | camera | 264.1k triangles on 23.12 (the hedge and the merged boards from lighter copies far off, looks that differ only in colour as one mesh, a copy kept where it saves a fifth; 280.4k just before) | 277.3k | Update v1's farm in view: the dairy, the jam kettle, three beehives, the west meadow's beds and the mailbox, with the herds at their most; and the car park's cars (the line's buyers who came by car, five in their bays 30 m off), each drawn from its first far copy under half a pixel (2608 of its 3976 triangles, 2.2 cm off, past 15 m; a finer one nearer; the next, 1796 at 5.7 cm, only past 38 m, the cars standing 30 m off). What holds the car is the light-and-colour rule on its curved panels, not its paint's edges (measured 02.12: no flag of meshoptimizer 1.3.0's simplifier gives a lighter copy at the same error) | update v1's new models drawn lighter under half a pixel (P3-budget); a finer far copy of the car (its windows and arches without the rings that make their edges crisp) |
+| The street, back along the lane | 1055×487 | camera | 263.3k on 23.12 (305.4k just before) | 276.5k | The street and the brook's park (`src/farm/Stroll.tsx`) gave two places to stand that look back over the whole of the fullest farm from outside it, as no view could while the map ended at the hedge: what stands nearer than the haze's end is drawn (upright, at 640×360 and from the meadow it is under the budget) | far copies of the crops' leaves (the corn's stalk, the grass: they have none), a lighter fence |
 
-The furniture loaded from files (`src/scene/Furnishings.tsx`: each piece cast as one mesh from its copy for the sun,
-and drawn by the camera from its far copies under half a pixel, `src/lib/sculpt/sun.ts`) paid both debts' triangles and
-some of their draws: the sun's pass in third person and decorating 177.5k–180.2k → 139.6k–142.3k, 306–313 → 248–255
-draws; in first person 63.8k → 56.6k, 94 → 83. The camera's pass came down with it where the rooms are full: decorating
-158.7k–230.1k → 119.0k–123.5k, the garden back at the house 115.4k–125.6k → 60.0k–75.9k.
+What paid the debts that are gone, and holds them paid:
 
-The lighter copies (`src/lib/sculpt/lod.ts`, `sun.ts`) paid two: the yard over the farm decorated at 640×360 and
-sideways (314.5k–318.0k → 225.0k–237.2k, the same draws within ten; upright 194.7k → 156.9k). Every crowd's parts get
-copies from nearly whole to a few triangles, each measured, drawn where its error is under half a pixel and where it
-saves a draw's worth across the crowd — the hanging fruit, the crops and the people above all; the leafy crowns are
-too coarse already to give any. The market's shelves came down with them (202.6k–204.8k → 106.4k–131.0k). What casts
-is drawn into the sun's map from copies within half a texel, so a casting crowd is left out of a view like any other,
-and the farm's decoration and fruit plants cast real shadows (the farm's sun pass 174 draws, 66.2k → 206, 112.4k).
-
-The two maps (the house and the farm each a map of its own, `src/scene/Maps.tsx`) paid four: the yard over the farm at
-640×360 and sideways (238k–252k, the house's rooms seen through its windows → 231k–241k), decorating the living room at
-640×360 (286k, the farm round the house → 230k), and the sun's draws outdoors and in a window's sunlight (261–262 →
-141–172: the farm's casters are not in the house's map, nor the house's in the farm's); in the house's first-person
-views the sun's pass went from 216 draws and 128k triangles to 95 and 82k, on the farm from 262 and 138k to 172 and 62k.
-
-The house's walls (`src/lib/visibility/walls.ts`: what lies wholly behind one opaque piece of them is not drawn, in
-every view but first person in the house) paid five before: the yard over the farm upright (279k–280k → 158k), the yard
-back at the house (242k–255k → 213k; sideways 249k–263k → 222k), third person in the living room sideways (275k–287k →
-222k) and decorating sideways (251k → 187k).
-
-The hedge and the woods in pieces paid what they could: 35k–44k triangles in every view that looked out of the house
-when it stood on the farm (the yard over the farm 9k at 640×360), for up to 15 more draws outdoors and 6 more (5.6k
-triangles fewer) in the sun's pass.
+- **The lighter copies** (`src/lib/sculpt/lod.ts`, `sun.ts`): every crowd's parts get copies from nearly whole to a few
+  triangles, each measured, drawn where its error is under half a pixel (in the sun's map, half a texel) and where it
+  saves a draw's worth across the crowd. The leafy crowns are too coarse already to give any.
+- **The furniture loaded from files** (`src/scene/Furnishings.tsx`): each piece cast as one mesh from its copy for the
+  sun, and drawn by the camera from its far copies.
+- **The two maps** (`src/scene/Maps.tsx`): the farm's casters are not in the house's map, nor the house's in the farm's.
+- **The house's walls** (`src/lib/visibility/walls.ts`): what lies wholly behind one opaque piece of them is not drawn,
+  in every view but first person in the house.
+- **The hedge and the woods in pieces**: fewer triangles in every view that looks out, for up to 15 more draws outdoors
+  and 6 more in the sun's pass.
 
 ### The panels' debts
 
