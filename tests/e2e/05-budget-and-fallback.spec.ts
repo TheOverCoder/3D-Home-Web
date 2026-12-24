@@ -5,6 +5,7 @@ import {
   expect,
   bootApp,
   changeHouse,
+  copiesMade,
   emptyFarm,
   fillFarm,
   marketDoorStill,
@@ -574,6 +575,39 @@ test.describe('performance budget', () => {
     console.log(`decoration: ${JSON.stringify(full.decor)}`)
     expect(full.missing, 'kinds with no room on the fullest farm: they are not measured').toEqual([])
     expect(Object.values(full.decor).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(90)
+  })
+
+  // What stands still casts as one mesh once it has stood a second (src/lib/sculpt/still.ts): on a map just driven to it is
+  // taken in behind the curtain, or every caster would draw on its own for the first second (163k triangles, over the
+  // budget). Read frame by frame from the moment the map is there, as no view of the walk is.
+  test('the first second on the fullest farm: the sun’s pass under the budget from its first frame', async ({ game }) => {
+    const { page } = game
+    await game.ready()
+    await fillFarm(page)
+    await copiesMade(page)
+    await onMap(page, 'home')
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      const seen = ((window as any).__sunPasses = { frames: 0, draws: 0, triangles: 0 })
+      const { info, shadowMap } = h.gl
+      const render = shadowMap.render
+      shadowMap.render = function (...a: unknown[]) {
+        const [draws, triangles] = [info.render.calls, info.render.triangles]
+        render.apply(shadowMap, a)
+        const s = h.useHome.getState()
+        if (s.map !== 'farm' || !s.mapReady) return
+        seen.draws = Math.max(seen.draws, info.render.calls - draws)
+        seen.triangles = Math.max(seen.triangles, info.render.triangles - triangles)
+        if (++seen.frames === 60) shadowMap.render = render
+      }
+    })
+    await onMap(page, 'farm')
+    await page.waitForFunction(() => (window as any).__sunPasses.frames >= 60, null, { timeout: 120_000, polling: 100 })
+    const most = await page.evaluate(() => (window as any).__sunPasses as { draws: number; triangles: number })
+    console.log(`the first second on the fullest farm, the sun's pass at its most: ${most.draws} / ${most.triangles}`)
+    expect(most.triangles).toBeGreaterThan(10_000)
+    expect(most.triangles).toBeLessThan(150_000)
+    expect(most.draws).toBeLessThan(250)
   })
 
   for (const size of SIZES)

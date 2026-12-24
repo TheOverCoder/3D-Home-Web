@@ -1260,6 +1260,8 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .ps-leaving { pointer-events: none; }
 /* a picture drawn at its top (the level's star with its number), in the picture's place */
 .ps-head-pic { display: grid; place-items: center; flex: none; }
+.head-good { width: 100%; height: 100%; }
+.head-good .item-pic, .head-good .item-pic .art { width: 100%; height: 100%; }
 /* its foot: Cancel first, the action last with its price, under the body (which scrolls); clear of the home bar */
 .ps-foot { display: flex; gap: 0.625rem; justify-content: flex-end; flex: none; padding: 0.625rem 1rem calc(0.875rem + env(safe-area-inset-bottom)); }
 .ps-foot .btn { min-width: 0; }

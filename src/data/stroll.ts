@@ -158,9 +158,8 @@ export const DECK_TOP = 0.09
 export const RAMP_LONG = 1
 
 /** A deck's ends that are on land (the bridge's two, the jetty's one): where its planks end (`x`), which way the land
- *  lies from there (`out`: +1 east, −1 west) and the deck's width. The step up is nine centimetres: taken in one
- *  stride it throws the walking body, which floats on a spring, into the air at a low frame rate — so each has a ramp
- *  to walk up, unseen (src/farm/Stroll.tsx). */
+ *  lies from there (`out`: +1 east, −1 west) and the deck's width. The step up is nine centimetres: each has a ramp to
+ *  walk up, unseen (src/farm/Stroll.tsx), so the eye rises with the bank and not all at once. */
 export function deckRamps(): { x: number; z: number; out: 1 | -1; half: number }[] {
   const out: { x: number; z: number; out: 1 | -1; half: number }[] = []
   for (const d of DECKS) {

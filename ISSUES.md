@@ -8,8 +8,7 @@
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף); שני האחרים שולמו | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
-| D10 | בשנייה-שתיים הראשונות אחרי שמגיעים למפה כל דבר עוד מטיל צל לבד (כ-141 אלף משולשים מתוך 150 אלף), ובדיקת התקציב מודדת רק אחרי שהמפה נרגעה | כלום | פתוח: לאסוף את מה שעומד מאחורי הווילון, ולמדוד גם את הרגע הזה |
-| W10 | הגוף "קופץ" על מדרגה של 9 ס"מ כשהמשחק רץ לאט מאוד (לגשר ולמזח נוספה רמפה); מצלמת העריכה יכולה לזוז מעל הפארק ולא נמדדה | אולי קפיצה קטנה על מדרגה נמוכה בטלפון איטי | לשים לב |
+| W10 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
@@ -49,8 +48,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   `DailyCard.css`, `FirstSteps.css`, `LevelCard.css`, `news/NewsCard.css`, `src/ui/Film.css`). A tile's two-line
   name ("Sheaves of wheat") pushes its chips out of line with its neighbours'; the silo's names are Nunito, the seeds'
   Fredoka.
-- The shop's place card's head picture is not a `GoodPic` (39-panels' listed debt `market-place`): `src/ui/Shell.tsx`
-  takes `art` as a string.
 - **Fix:** a `Tabs` piece, one `.check` class, one tile (its name's two lines reserved, one font for a good's name),
   a board at a time. A player sees panels of one family; nothing works differently.
 - Check: by eye at phone size (stills from `PANELS_SHOTS=1`), then `39-panels`.
@@ -68,13 +65,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - In the edit mode on a phone held upright a side meadow's label is cut by the screen's edge, as the meadow is: moved in
   from both sides, the three northern ones lay over one another (tried 23.12). Panning shows it whole.
 - The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
-
-### I17. Interface size does little on a phone
-
-- `src/ui/uiSize.ts` holds the scale so the screen's short side never counts as under `MIN_SIDE`: at 390 wide *Large* and
-  *Larger* both come to about 111%.
-- **Fix's idea:** past that, grow the words alone (a second token over the text sizes), with the panels scrolling.
-- Check: `39-panels` at 390 with *Larger*: every word at least 1.3 of its size, nothing cut.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -166,12 +156,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - Building materials won in the desert are not counted in `farm.got` (the treasure chests' are not either; the
   village's are): no goal counts them today.
 
-### W10. A low step throws the body at a very low frame rate; the edit mode over the park
+### W10. The edit mode's camera over the park
 
-- The walking body's float spring throws it on any sudden step of about 9 cm at a low frame rate (seen at 12 frames a
-  second: 0.45 m up at the footbridge). The park's decks have unseen ramps (`deckRamps`, `src/data/stroll.ts`); other
-  low steps in the game may do the same. Where: `src/scene/Player.tsx`, the float spring. Fix's idea: damp it per
-  physics step. Check: a trace like `48-stroll`'s footbridge walk under a CPU throttle.
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
 
 ## Open: the farm's balance (the simulation)
@@ -231,16 +217,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **To see it:** `BUDGET_MEASURE=1` on 05's walk (`-g "the walk at"`).
 - **Fix's idea:** from the street the farm is nearer than the haze's end (59 m), so lighter copies still. For a player:
   nothing seen changes. Check: the row falls under 237.5k and leaves the list.
+- 24.12: the crops' stalks and grass are drawn whole there (their instances are scaled unevenly): copies for them save
+  about 12k, so they alone do not surely pay it.
 - What a walk measures moves by a few thousand with the buyers' looks (hats, hair) and the cars parked, both on the dice:
   a ceiling closer than 3 % to its measure fails now and then with nothing changed.
-
-### D10. The first second on a map is measured by no budget test
-
-- What stands still casts as one mesh a second or two after it is there (`src/lib/sculpt/still.ts`); until then every
-  caster draws on its own: 141.0k triangles of 150k on the fullest farm (`27` caught it once). 05 measures only the
-  settled farm (about 64k), so something heavy that casts could cross the budget in that second and no test would say.
-- **Fix's idea:** take the casters in while the curtain is still down, and have 05 measure an unsettled frame too
-  (`__home.stillCast.reset()`). A player notices nothing, or a smoother first second. Check: 05, 27.
 
 ### D6. Rapier's stop at a change of map is held off, not fixed
 
@@ -250,6 +230,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   failed `07-phone` once in six runs. `WORLD_ANCHORS` (`src/data/maps.ts`, mounted in `src/scene/Maps.tsx`) keeps
   two sensors far under every map, so the tree never has one leaf.
 - **To see it:** take the anchors out of the world of `src/data/maps.anchors.test.ts` (red).
+- 24.12: 0.20 and 0.21 are out, but `@react-three/rapier` 2.2.0 pins 0.19.2: wait for the wrapper.
 - **Fix's idea:** a later Rapier; when that test is green without the anchors, they go. A player notices nothing
   either way.
 
@@ -293,6 +274,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12: the first second after a change of map: what stands still is taken in as one shadow behind the curtain (D10; `settle`,
+  `src/lib/sculpt/still.ts`: 163k triangles in the sun's pass → 71k from the first frame, held in `05`), and the lighter
+  copies are made in a worker (`src/lib/sculpt/lodWorker.ts`): single steps of 30 to 120 ms on the page's thread for
+  the three or four seconds after, gone.
+- 24.12: a low step run onto threw you up half a metre, at any frame rate (W10; the float spring let go of every rise, not
+  only a jump's: `src/scene/Player.tsx`, held in `48-stroll`).
+- 24.12: the picture on the shop's place card says where its good is made, as every other one does (`Shell`'s `art`).
 - 23.12: small things: "+1 coins" (I5; `coinWords`, `src/ui/coinSum.ts`; *Sell* and *Send* stay without the dot, which marks
   a cost); the car card's "Estate office" under *Go there* (W5); the goods' names on the order board with a capital; the
   meadows' labels under the dashboard in the edit mode (`src/ui/underTop.ts`); the plate over a shelf you stand right at

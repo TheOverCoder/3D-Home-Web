@@ -48,6 +48,8 @@ test.describe('boot', () => {
     expect(ids.some((id) => id.startsWith('farm-bed-'))).toBe(true)
     expect(ids.filter((id) => /^(lamp-|screen-|item-|door-|wardrobe-)/.test(id))).toEqual([])
     expect(await page.evaluate(() => !!(window as any).__home.scene.getObjectByName('home-map'))).toBe(false)
+    // the far things' lighter copies are made in a worker of the built site, off the page's own thread (src/lib/sculpt/lod.ts)
+    await page.waitForFunction(() => (window as any).__home.copies.away > 0, null, { timeout: 60_000, polling: 250 })
     // let the first frames run, then nothing should have gone wrong
     await page.waitForTimeout(3000)
     expect(game.errors, game.errors.join('\n')).toEqual([])

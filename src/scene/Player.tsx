@@ -736,6 +736,7 @@ export function Player() {
   const blocked = useRef(0) // how long walking on by itself has been held up
   const blockedFrames = useRef(0) // and for how many frames
   const air = useRef({ airborne: false, minVy: 0 })
+  const jumping = useRef(false) // a jump on its way up (the float spring leaves it alone)
   // frame-rate meter for the acceleration rescaling: re-renders only when the rate really changes
   const [fps, setFps] = useState(60)
   const meter = useRef({ t: 0, n: 0, fps: 60 })
@@ -763,8 +764,12 @@ export function Player() {
     if (!hit) return
     const vy = body.linvel().y
     const accel = FLOAT_OMEGA * FLOAT_OMEGA * (FEET - hit.timeOfImpact) - 2 * FLOAT_OMEGA * vy
-    // never pull a jump back down
-    if (accel < 0 && (h.jumpActive || vy > 0.6)) return
+    // never pull a jump back down — a jump only, until it stops rising: whatever else sends the body up near the floor (the
+    // edge of a deck run onto) is braked like any other move. On the ground ecctrl takes gravity away, so a rise left
+    // alone here went on by itself: a nine centimetre step threw you up half a metre
+    if (h.jumpActive) jumping.current = true
+    else if (vy <= 0.6) jumping.current = false
+    if (accel < 0 && jumping.current) return
     impulse.y = body.mass() * (accel + 9.81 * body.gravityScale()) * w.timestep
     body.applyImpulse(impulse, false)
   })

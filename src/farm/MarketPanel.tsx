@@ -14,7 +14,6 @@ import { Check, Clock, Minus, Plus, Users } from '../ui/glyphs'
 import { ITEMS, LADDERS, MANAGER, SELLABLE, SHOP, count, produceById, type ProduceId } from './data'
 import { SELLING, buyChance, ladderPrice, managerPay, managerPct, placesOpen, sellingAt, shoppersAtOnce, snapPct, unitPrice } from './market'
 import { PLATE_WORDS, plateOf, type Plate } from './marketPlates'
-import { iconUrl } from './icons'
 import { priceOf } from './prices'
 import { ContractorLink, KeepTag } from './ContractorPanel'
 import { LadderRow } from './Ladder'
@@ -448,7 +447,7 @@ export function MarketPlacePanel({ place }: { place: number }) {
   return (
     <Shell
       title={good ? cap(produceById(good).plural) : PLATE_WORDS.free}
-      art={good ? iconUrl(good) : art('convenience-store')}
+      art={good ? <GoodPic good={good} className="head-good" /> : art('convenience-store')}
       className="market-place-card"
       sub={
         <>

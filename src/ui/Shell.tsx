@@ -24,7 +24,8 @@ export function Shell({
   onClose,
 }: {
   title: string
-  art?: string
+  /** its picture: an image's URL, or something drawn (a good's `GoodPic`) */
+  art?: string | ReactNode
   sub?: ReactNode
   className?: string
   foot?: CardFootProps

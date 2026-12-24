@@ -106,7 +106,8 @@ paths:
   across n pixels only where Δ·n < ½). A copy is drawn only where its error is under half a pixel for the game's camera
   (`farEnough`), and only where it saves a draw's worth (`A_DRAW`) across the crowd's instances in view
   (`worthDrawing`). Each copy is measured against the whole part (the simplifier's estimate can run short), and they
-  are made a step at a time in idle time once a map has loaded (until then a part is drawn whole), once per model:
+  are made in a worker (`src/lib/sculpt/lodWorker.ts`; with none to be had, a step at a time in the page's idle time: the same makings,
+  `lodMake.ts`) once a map has loaded (until then a part is drawn whole), once per model:
   what was found is kept by the content it was made from, so a crowd built again (a map gone to again, the market's
   goods) has the same copies at once. Tests make what is pending now (`copiesMade`: a page drawn in software has
   little idle time). Not the pass's: the
@@ -127,8 +128,9 @@ paths:
   (`castAsOne`: the same triangles from the same sides, one draw), as the farm's merged static meshes do (`batchStatic`'s
   `sunAsOne`: one a side; the house keeps its looks apart, as its sun leaves them out room by room).
 - On every map but the house's, whatever has stood still for a second casts through **one mesh by itself**
-  (`src/lib/sculpt/still.ts`): nothing to register; what moves leaves it at once. Still, a new thing casts from few triangles:
-  until it is taken in it casts on its own (`ISSUES.md`, D10).
+  (`src/lib/sculpt/still.ts`): nothing to register; what moves leaves it at once. A change of
+  map takes in what stands there behind the curtain (`settle`; `05` reads the first second); what is put down in play
+  casts on its own until it has stood, so a new thing still casts from few triangles.
 - The sun's shadow box is the map's (`src/data/sunBox.ts`): the house's ±12 m, the farm's 16⅛ m to the south-west and
   south-east over the lot, its map's texels as many more (`texelsFor`), so a texel is the same size on both. Outside it
   nothing casts there (`inSunShadow`: a soft shadow instead).

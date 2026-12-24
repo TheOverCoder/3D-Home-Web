@@ -222,6 +222,36 @@ describe('what stands still', () => {
     expect(still.holds(b)).toBe(false)
   })
 
+  it('behind a curtain all that stands still is taken in by the second look, what moves is not, and then it goes on as ever', () => {
+    const { a, b, c, still, step } = farm()
+    // (the first look only finds which way the sun shines)
+    step(16)
+    still.settle()
+    const moving = () => (a.position.x += 0.01)
+    step(16, moving)
+    expect([still.settling, still.holds(b)]).toEqual([true, false])
+    step(16, moving)
+    expect(still.settling).toBe(false)
+    expect([a, b, c].map((m) => still.holds(m))).toEqual([false, true, true])
+    // it stops: waited for as any other is
+    step(STILL_FOR / 2)
+    expect(still.holds(a)).toBe(false)
+    step(STILL_FOR * 2.5)
+    expect(still.holds(a)).toBe(true)
+  })
+
+  it('asked to where nothing is taken in, or nothing stands still: over at once, nothing left to do', () => {
+    const { a, b, c, still, step } = farm()
+    step(16)
+    still.settle()
+    step(32, () => [a, b, c].forEach((m) => (m.position.x += 0.01)))
+    expect([still.settling, still.stats().casters]).toEqual([false, 0])
+    still.on = false
+    still.settle()
+    step(16)
+    expect(still.settling).toBe(false)
+  })
+
   it('your own body, and what is never tested against the view, cast on their own', () => {
     const { a, b, c, still, step, scene } = farm()
     const body = new Group()

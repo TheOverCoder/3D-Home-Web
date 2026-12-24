@@ -9,10 +9,12 @@ import { Chests } from '../farm/Chests'
 import { Mailbox } from '../farm/Mailbox'
 import { driveTo, farm, type Place } from '../farm/state'
 import { debugSet } from '../lib/debug'
+import { stillCast } from '../lib/visibility/pass'
 import { spaceHere } from '../lib/world'
 import { WORLD_ANCHORS } from '../data/maps'
 import { useHome } from '../store'
 import { House } from './House'
+import { sunLight } from './Lighting'
 import { LightShafts } from './LightShafts'
 import { Pickups } from './Pickups'
 import { Screens } from './Screens'
@@ -25,6 +27,9 @@ import { runFrames } from './frameRate'
 // ./maps.ts): the farm, and the house on its own plot. What either has is mounted with it — its ground, its colliders,
 // what you can do there (the action button offers only what is registered), the walls that hide things — and goes with
 // it; the farm's clock, the player and the modes are beside them, on both (src/scene/Experience.tsx).
+
+/** The most frames a change of map waits for what stands still to be taken in as one shadow (three or four do). */
+const SETTLE_FRAMES = 12
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
@@ -77,6 +82,13 @@ function Arrived({ map }: { map: Place }) {
       // one frame drawn, you standing where you get out
       await frame()
       await frame()
+      // what stands still there cast as one mesh before the curtain rises (src/lib/sculpt/still.ts): on its own until
+      // then, it is over the budget for the first second, and taken in piece by piece as you start to walk. A few frames;
+      // none where the sun casts nothing
+      const still = warm() && sunLight.current?.castShadow ? stillCast() : null
+      still?.settle()
+      for (let n = 0; n < SETTLE_FRAMES && still?.settling && !cancelled; n++) await frame()
+      mapStep('settled')
       if (!cancelled) mapArrived(map)
     })()
     return () => {

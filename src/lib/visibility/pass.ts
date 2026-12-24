@@ -338,6 +338,8 @@ let still: StillCast | null = null
 export function setStillCast(s: StillCast | null) {
   still = s
 }
+/** That one, for a change of map to have it made behind its curtain (src/scene/Maps.tsx). */
+export const stillCast = () => still
 
 const H = HOUSE.wallHeight
 const HALF = HOUSE.wallThickness / 2

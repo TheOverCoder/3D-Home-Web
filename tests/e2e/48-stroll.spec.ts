@@ -225,6 +225,53 @@ test.describe('the street and the brook’s park', () => {
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
+  test('a low step walked and run onto lifts you its own height, never into the air; a jump still jumps', async ({ game }) => {
+    await game.ready('farm')
+    const { page } = game
+    // the footbridge's nine centimetres with its unseen ramps out of the way: the step itself
+    const ramps = (on: boolean) =>
+      page.evaluate((on) => {
+        let n = 0
+        ;(window as any).__home.physics.world.forEachCollider((c: any) => {
+          const t = c.translation()
+          const r = c.rotation()
+          if (Math.abs(r.x) + Math.abs(r.z) < 0.005 || t.x > -40 || t.y > 0.3) return
+          c.setEnabled(on)
+          n++
+        })
+        return n
+      }, on)
+    const z = (BRIDGE.z0 + BRIDGE.z1) / 2
+    expect(await ramps(false)).toBeGreaterThanOrEqual(2)
+    try {
+      for (const run of [false, true]) {
+        await game.teleport(BRIDGE.x1 + 1.2, 1.4, z, yawTo(BRIDGE.x1 + 1.2, z, -70, z), -0.05)
+        if (run) await page.keyboard.down('ShiftLeft')
+        const up = await walkOn(page, { x: BRIDGE.x1 - 2.5, past: 'below' }).finally(() => page.keyboard.up('ShiftLeft'))
+        expect(up.arrived, JSON.stringify(up)).toBe(true)
+        // (0.11 m; it threw the body 0.44 m up at any frame rate)
+        expect(up.high - up.low, `${run ? 'run' : 'walked'}: ${JSON.stringify(up)}`).toBeLessThan(0.2)
+      }
+    } finally {
+      await ramps(true)
+    }
+    const jump = await page.evaluate(async () => {
+      const h = (window as any).__home
+      const key = (type: string) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true }))
+      const from = h.playerState.position.y
+      let high = 0
+      key('keydown')
+      for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
+        await new Promise(requestAnimationFrame)
+        high = Math.max(high, h.playerState.position.y - from)
+      }
+      key('keyup')
+      return high
+    })
+    expect(jump).toBeGreaterThan(1.1)
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test('from the far side of the brook a mark on the compass walks you home: a way over the water, across the street, through the gate', async ({ game }) => {
     test.setTimeout(420_000)
     await game.ready('farm')

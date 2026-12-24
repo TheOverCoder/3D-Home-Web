@@ -12,7 +12,8 @@ import { shadowOnly, shadowSideOf, sunCopies, takeable } from './sun'
 //
 // A caster that moves, changes or goes leaves the one mesh the moment it does (its triangles there folded away before
 // the map is drawn again) and casts on its own until it has stood still again — longer each time, so one that comes and
-// goes is not taken in over and over. Taking in is done a little a frame. Not on the house's map in first person: there
+// goes is not taken in over and over. Taking in is done a little a frame — but behind the curtain of a change of map all
+// at once (`settle`), so the first frame you see there draws the one mesh and not two hundred. Not on the house's map in first person: there
 // the sun's pass leaves out the casters no window lets sunlight reach, one by one (src/lib/visibility/pass.ts), and is
 // kept between frames.
 
@@ -200,6 +201,9 @@ export class StillCast {
   /** folded indices in the one mesh */
   private folded = 0
   private stale = false
+  /** asked to take in at once all that stands still (`settle`): the looks still to come for it (one that sees what is
+   *  there, one that takes in what stands as it did) */
+  private hurry = 0
 
   constructor(private scene: { add(o: Mesh): unknown }) {
     this.mesh = shadowOnly(new Mesh(new BufferGeometry(), new MeshBasicMaterial()))
@@ -236,6 +240,17 @@ export class StillCast {
     this.stale = false
   }
 
+  /** Behind a curtain, where a long frame is not seen: everything that stands as it stood a frame before is taken in at
+   *  once, with nothing waited for, by the second look from now (`settling` until then). */
+  settle() {
+    this.hurry = 2
+  }
+
+  /** Whether it is still taking in what `settle` asked for. */
+  get settling() {
+    return this.hurry > 0
+  }
+
   dispose() {
     this.reset()
     ;(this.mesh.material as Material).dispose()
@@ -247,7 +262,10 @@ export class StillCast {
    * camera. Returns whether the map must be drawn again (something let go of: it may cast otherwise now).
    */
   look(casters: readonly object[], camera: OrthographicCamera, now = performance.now()): boolean {
-    if (!this.on || !sunCopies.on) return false
+    if (!this.on || !sunCopies.on) {
+      this.hurry = 0
+      return false
+    }
     this.lightNow.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     if (!this.lightNow.equals(this.light)) {
       // another map's box: everything is taken in again for it
@@ -268,7 +286,7 @@ export class StillCast {
         gone = true
       }
     }
-    if (now - this.looked >= LOOK_EVERY) {
+    if (this.hurry || now - this.looked >= LOOK_EVERY) {
       this.looked = now
       this.lookAtTheRest(casters, now)
     }
@@ -292,11 +310,13 @@ export class StillCast {
 
   /** Takes in the ones that have stood still long enough, a few thousand vertices a frame, then makes the one mesh. */
   private takeIn(now: number) {
+    const all = this.hurry > 0
     let work = 0
     let more = false
     for (const [m, w] of this.waiting) {
-      if (now - w.since < (this.patience.get(m) ?? STILL_FOR)) continue
-      if (work >= A_FRAME) {
+      // (in a hurry: whatever stood as it does now a frame ago)
+      if (all ? now <= w.since : now - w.since < (this.patience.get(m) ?? STILL_FOR)) continue
+      if (!all && work >= A_FRAME) {
         more = true
         break
       }
@@ -309,6 +329,10 @@ export class StillCast {
       this.held.set(m, { ...w.seen, soup: soupOf(m, this.light), from: -1 })
       this.stale = true
       work += (m.geometry.index?.count ?? m.geometry.attributes.position.count) * w.seen.count
+    }
+    if (all) {
+      if (--this.hurry === 0 && this.stale) this.join(now)
+      return
     }
     if (more || work > 0 || now - this.joined < JOIN_EVERY) return
     if (this.stale || this.folded > 0.05 * (this.mesh.geometry.index?.count ?? 0)) this.join(now)
