@@ -123,7 +123,7 @@ const PRODUCE_HERE: ProduceDef[] = [
   { id: 'sugar', name: 'bag of sugar', plural: 'bags of sugar', price: 5, maxAsk: 4 },
   { id: 'flour', name: 'bag of flour', plural: 'bags of flour', price: 4, maxAsk: 4 },
   // corn flour, the mill's third: what the snack maker puffs
-  { id: 'cornmeal', name: 'bag of cornmeal', plural: 'bags of cornmeal', price: 8, maxAsk: 3 },
+  { id: 'cornmeal', name: 'cornmeal bag', plural: 'cornmeal bags', price: 8, maxAsk: 3 },
   { id: 'cloth', name: 'roll of cloth', plural: 'rolls of cloth', price: 15, maxAsk: 2 },
   { id: 'lemon_cake', name: 'lemon cake', plural: 'lemon cakes', price: 42, maxAsk: 1 },
   { id: 'strawberry_cake', name: 'strawberry cake', plural: 'strawberry cakes', price: 47, maxAsk: 1 },

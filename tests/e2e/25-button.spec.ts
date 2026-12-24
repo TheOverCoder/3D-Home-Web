@@ -135,8 +135,8 @@ async function plenty(page: Page) {
     // own offers and opens the tool's panel, src/farm/useTool.ts, whose Skins opens its skins shop)
     for (let i = 0; i < 10; i++) for (const id of ['hen', 'cow', 'sheep']) f.buy(id)
     for (const kind of ['hens', 'cows', 'sheep']) f.buyLadder(`${kind}-tool`)
-    f.state.storage.silo = 30
-    f.state.storage.barn = 30
+    f.state.storage.silo = 50
+    f.state.storage.barn = 50
     for (const id of Object.keys(f.state.inv)) f.state.inv[id] = 25
     f.state.beds.forEach((b: any, i: number) => {
       if (b.built && !b.crop) f.plant(i, 'lettuce')

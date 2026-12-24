@@ -333,7 +333,7 @@ test.describe('what each level opens', () => {
         // a small phone sideways: the row of seven at its narrowest
         { level: DRIVE_OPENS.special, drive: 'Special orders, garage', cards: 7, width: 640, height: 360 },
         // the pickling bench and its pickles ("Pickling bench" is the longest tag) on a small phone
-        { level: machineOpensAt('pickler'), drive: 'Pickles', cards: 3, width: 360, height: 640 },
+        { level: machineOpensAt('pickler'), drive: 'Pickles', cards: 4, width: 360, height: 640 },
       ]) {
         const where = `level ${level} at ${width}×${height}`
         await page.setViewportSize({ width, height })
