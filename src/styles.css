@@ -295,9 +295,9 @@ button:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.12
 .chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.1875rem 0.75rem 0.1875rem 0.1875rem; border: 0; border-radius: var(--r-pill); background: #fff; color: var(--ink); font: 700 0.9375rem/1 var(--font-text); box-shadow: 0 0.1875rem 0 var(--paper-3), 0 0 0 0.09375rem var(--edge-soft); }
 .chip.on { box-shadow: 0 0.1875rem 0 var(--sun-lip), 0 0 0 0.15625rem var(--sun); }
 .chip[aria-disabled='true'] { background: var(--paper-2); box-shadow: none; cursor: default; }
-/* how many, on a picture's corner or after a name: the dark round badge (.item-pic's, bolder) */
-.count { min-width: 1.5rem; height: 1.5rem; padding: 0 0.375rem; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: rgba(59, 42, 30, 0.82); color: #fff; font: 800 0.875rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
-.count.none { background: var(--paper-3); color: var(--ink-2); }
+/* how many, on a picture's corner or after a name: the number outlined, nothing behind it (.item-pic's, bigger) */
+.count { min-width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; color: #fff; font: 900 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; text-shadow: var(--outline); }
+.count.none { color: var(--ink-2); text-shadow: none; }
 /* a heading inside a sheet: its picture and a few words */
 .sheet-heading { display: flex; align-items: center; gap: 0.375rem; margin: 0.375rem 0.125rem -0.125rem; font: 600 1.125rem/1 var(--font-display); color: var(--ink); }
 .sheet-heading svg { width: 1.125rem; height: 1.125rem; }
@@ -541,12 +541,9 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   transform: translateX(-50%);
   z-index: var(--z-place);
   max-width: calc(100vw - 2rem);
-  padding: 0.5rem 1rem;
-  border-radius: var(--r-pill);
-  background: rgba(10, 12, 16, 0.5);
-  backdrop-filter: blur(0.5rem);
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 0.8125rem;
+  color: #fff;
+  font: 800 0.9375rem/1.3 var(--font-text);
+  text-shadow: var(--outline);
   text-align: center;
   pointer-events: none;
   animation: hint 7s ease both;
@@ -797,7 +794,7 @@ a:focus-visible { outline: 0.1875rem solid var(--sun); outline-offset: 0.1875rem
   color: #2a1a04;
   box-shadow: 0 0.375rem 1.375rem rgba(0, 0, 0, 0.38), 0 0 0 0.25rem color-mix(in srgb, var(--accent) 28%, transparent);
 }
-.act-btn.main[data-verb='wait'] { background: rgba(12, 15, 21, 0.62); color: #fff; border-color: rgba(255, 255, 255, 0.55); box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.3); }
+.act-btn.main[data-verb='wait'] { background: rgba(12, 15, 21, 0.18); color: #fff; border-color: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 0.0625rem rgba(20, 12, 6, 0.3); }
 .act-turn { position: absolute; width: 32%; height: 32%; padding: 3%; color: #fff; filter: var(--line-pic); }
 /* which way to turn for it: on the side away from the verb's mark (top left) */
 .act-turn.left { left: -10%; top: 46%; }
@@ -1185,6 +1182,10 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
 .tag.effect .effect-arrow { width: 0.875rem; height: 0.875rem; opacity: 0.55; }
 .tag.effect b { font-weight: 800; }
 .farm-shop-item .btn { min-width: 5.25rem; }
+/* (its words are never under the button: with a big sum on it the button goes to a line of its own) */
+.store-make-room { flex-wrap: wrap; }
+.store-make-room .farm-shop-text { min-width: 11rem; }
+.store-make-room .btn { margin-inline-start: auto; }
 
 .farm-confirm { display: flex; gap: 0.625rem; justify-content: flex-end; margin-top: 1rem; }
 /* (its words and its price on one line: a 360 px phone gives the button 9.75rem, and the base's padding left the price no room) */
@@ -1385,7 +1386,9 @@ button.farm-chip-item:focus-visible { outline: 0.1875rem solid var(--sun); outli
   position: absolute;
   inset-inline-end: -0.3125rem;
   bottom: -0.25rem;
+  min-width: 1.375rem;
   height: 1.375rem;
+  padding: 0 0.3125rem;
   display: grid;
   place-items: center;
   color: #fff;

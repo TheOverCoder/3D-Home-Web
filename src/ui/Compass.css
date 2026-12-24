@@ -81,7 +81,7 @@
 .compass-mark.alert .compass-pin { background: color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: 0 0 0 0.15625rem var(--berry), 0 0.125rem 0.375rem rgba(20, 12, 6, 0.4); }
 .compass-mark.alert .compass-pin .item-pic .qty { color: #ffb3a6; }
 .compass-pin .item-pic .art { width: 1.8125rem; height: 1.8125rem; filter: var(--lift); }
-.compass-pin .item-pic .qty { height: 1.1875rem; font: 900 0.9375rem/1.1875rem var(--font-text); inset-inline-end: -0.375rem; bottom: -0.625rem; }
+.compass-pin .item-pic .qty { min-width: 0; height: 1.1875rem; padding: 0; font: 900 0.9375rem/1.1875rem var(--font-text); inset-inline-end: -0.375rem; bottom: -0.625rem; }
 /* nothing ready to take: what could be started instead, quieter — smaller, a little see-through, no count */
 .compass-mark.idle .compass-pin .art { opacity: 0.75; scale: 0.82; }
 /* walking there by yourself (the mark tapped, or its "+N"): a sun-yellow ring that breathes until you get there */
