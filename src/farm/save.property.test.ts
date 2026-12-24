@@ -174,7 +174,7 @@ function alsoChanges(part: string): RegExp | null {
   if (part.startsWith('beds.')) return /^layout$/
   if (part === 'office') return /^orders$/
   // the fruit trees and bushes standing are their producers' plants (one count and clock each)
-  if (part === 'layout') return /^dispatch$|^producers\.([a-z]+-(tree|bush)|beehive)$/
+  if (part === 'layout') return /^dispatch$|^producers\.([a-z]+-(tree|bush)|beehive)(\.|$)/
   const herd = /^producers\.(\w+)\.animals$/.exec(part)
   if (herd) return new RegExp(`^producers\\.${herd[1]}\\.(stock|timer)$`)
   if (part === 'queueLevel' || part === 'nextVisitorIn') return /^queue$/
@@ -377,6 +377,11 @@ describe('a save with one value turned into anything (fast-check)', () => {
   it('the values it once found: a save from the first moments of the clock, its shop selling while away', () => {
     check('played', ['time'], 1)
     check('played', ['time'], -5e-324)
+  })
+
+  // (the layout decides about the hive's producer as about a tree's: the check's own list of couples had only the name)
+  it('the value it once found: a decoration saved as a beehive, whose producer then has its counts', () => {
+    check('played', ['layout', 'decor', 1, 'kind'], 'beehive')
   })
 
   it('as saved, each loads as it is and keeps every rule', () => {
