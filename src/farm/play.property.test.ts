@@ -6,28 +6,36 @@ import { FLOORS, OPENINGS, PAINTS } from '../home/shell'
 import { ROOMS, type RoomId } from '../data/layout'
 import { endsWithin } from '../lib/endsWithin'
 import { CAR_PAINTS, type PaintId } from './carPaints'
-import { BEDS, CROPS, ITEMS, LADDER_IDS, MACHINES, MACHINE_IDS, OFFICE_UPGRADES, PRODUCE, PRODUCER_IDS, STORE_IDS, TOOL_KINDS, UPGRADES } from './data'
+import { BEDS, CROPS, ITEMS, LADDER_IDS, LEVELS, MACHINES, MACHINE_IDS, OFFICE_UPGRADES, PRODUCE, PRODUCER_IDS, STORE_IDS, TOOL_KINDS, UPGRADES } from './data'
 import { SHOP, type ShopKind } from './decor'
 import { GOAL_IDS } from './goals'
 import { PARCEL_IDS, PLACE_IDS } from './layout'
 import { GARMENTS } from './outfit'
-import { farmProblems, placeProblems } from './rules.check'
+import { changedByReload, farmProblems, marksNow, movedBack, placeProblems, type Marks } from './rules.check'
 import { SKIN_STYLES } from './skins'
 import * as S from './state'
 import { RUN_KINDS, WILDS, type RunKind } from './wilds'
-import { xpAt } from './xp'
-import { forageAt, gladeAt, LANDMARKS, type CellId } from '../wilds/places'
+import { setMood } from './mood'
+import { CURVE, xpAt } from './xp'
+import { forageAt, gladeAt, LANDMARKS } from '../wilds/places'
 import { sightAt } from '../wilds/sights'
-import { playedSave, savedNow, seeded, startFrom } from './testSaves'
+import { GLADES, WILD_CELLS, richSave, savedNow, seeded, startFrom } from './testSaves'
 
 // The random player: thousands of moves on a farm, in any order a finger could make them — every action the game has
 // (the very functions the action button and the panels call), with whatever it is given, between ticks of the clock and
 // times away and saves loaded again — and after every move each rule a farm keeps still holds (./rules.check.ts: the
 // save's own rules, number by number, and where things stand), the coins whole and never below nothing, the XP never
-// falling, nothing thrown. Seeded: the same moves every run; `FC_RUNS=2000 npx vitest run play.property` plays more. A
-// failure prints the shortest list of moves that breaks it. A new action fails the last test here until it is played.
+// falling, nothing thrown. Seeded: the same moves every run; `FC_RUNS=2000 npx vitest run play.property` plays more,
+// `FC_SEED=7` other moves, `FC_STEPS=120` longer games. A failure prints the shortest list of moves that breaks it (and
+// its seed). A new action fails the last test here until it is played.
 
 const RUNS = Number(process.env.FC_RUNS) || 60
+const SEED = Number(process.env.FC_SEED) || 20261130
+/** The most moves a game has. */
+const STEPS = Number(process.env.FC_STEPS) || 30
+/** Time for a test's runs: about 0.2 s a game of thirty moves alone; a busy runner, or Node's coverage over every file
+ *  at once, several times that. A hang within a move is caught by that move's own limit: this only bounds the whole. */
+const TIME = 60_000 + RUNS * 1_500 * Math.max(1, STEPS / 30)
 const NOW = Date.UTC(2026, 10, 10, 12)
 /** Long enough for any move (an hour's tick is the longest), short enough that one that never ends fails the run. */
 const LIMIT = 4000
@@ -54,9 +62,8 @@ const move = <A extends unknown[]>(name: string, args: fc.Arbitrary<A>, play: (.
 const none = fc.constant([] as [])
 
 // (places of the wild country near its gate, that have a glade or a small thing, and one that has neither)
-const cells = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${Math.floor(k / 21) - 10}`)
-const glades = cells.filter((c) => gladeAt(c)).slice(0, 14)
-const glade = pick([...glades, cells.find((c) => !gladeAt(c))!])
+const cells = WILD_CELLS
+const glade = pick([...GLADES, cells.find((c) => !gladeAt(c))!])
 const forage = pick([...cells.filter((c) => forageAt(c)).slice(0, 14), cells.find((c) => !forageAt(c))!])
 const sight = pick([...cells.filter((c) => sightAt(c)).slice(0, 14), '9999999,0'])
 const house = fc.integer({ min: -1, max: 6 })
@@ -268,32 +275,9 @@ let base = ''
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
-  // (a special order on the board, loaded and ready to drive: the moves that deliver it, fail it or decline it have
-  // one to meet from the first; the next ones come by themselves as the farm goes on)
-  const special = {
-    next: 0,
-    sent: 0,
-    order: {
-      coins: 90,
-      surprise: false,
-      lines: [
-        { good: 'lettuce', want: 2, have: 2 },
-        { good: 'wheat', want: 1, have: 1 },
-      ],
-    },
-  }
-  // (and the treasure map at its top with all four chests a few seconds away: any time that passes makes them appear,
-  // each at a spot of its own, so the moves that open one have several to meet and the rules on where they stand bite)
-  const played = playedSave()
-  const chests = { at: [], wait: [1, 2, 3, 4], last: null, opened: 0 }
-  // (and behind the old gates: a ripe glade, a bag partly full, a villager asking for what the farm has, the caravan
-  // ready)
-  const wilds = {
-    bag: { carrot: 6, mushroom: 2 },
-    spots: [{ at: glades[0], crop: 'tomato', n: 4, t: 7200 }],
-    houses: [{ ask: { lines: [{ good: 'lettuce', want: 1 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 5000 }],
-  }
-  base = JSON.stringify({ ...played, special, chests, ladders: { ...(played.ladders as object), chests: 3, village: 2 }, wilds, time: NOW })
+  // (a special order to deliver, chests about to appear, a glade ripe, a villager asking: the moves about them have one to
+  // meet from the first, and the rules on where they stand bite)
+  base = JSON.stringify({ ...richSave(), time: NOW })
   S.quietSpecial(false)
   S.quietWilds(false)
 })
@@ -304,26 +288,27 @@ afterAll(() => {
   vi.useRealTimers()
 })
 
-/** What breaks after a move: a rule the save keeps, where things stand, the coins, the XP. */
-function broken(xp: number): string[] {
-  const out = [...farmProblems(), ...placeProblems()]
+/** What breaks after a move: a rule the save keeps, where things stand, the coins; what went back since before it (the
+ *  XP, a count, a best time: `movedBack`). */
+function broken(was: Marks): string[] {
+  const out = [...farmProblems(), ...placeProblems(), ...movedBack(was)]
   if (!Number.isInteger(S.farm.coins) || S.farm.coins < 0) out.push(`coins ${S.farm.coins}`)
-  if (S.farm.xp.points < xp) out.push(`XP fell from ${xp} to ${S.farm.xp.points}`)
   return out
 }
 
 /** Plays random moves, drawn from `moves`, `runs` times over: every rule kept after each, nothing thrown. `begin` puts the
  *  farm where they start from; `least` moves at least. */
 function plays(moves: typeof MOVES, runs: number, begin: (seed: number) => void = () => {}, least = 1) {
+  const most = Math.max(least, STEPS)
   const step = fc.oneof(...moves.map((m) => m.args.map((args) => ({ name: m.name, args }))))
   fc.assert(
-    fc.property(fc.integer(), fc.array(step, { minLength: least, maxLength: 30 }), (seed, steps) => {
+    fc.property(fc.integer(), fc.array(step, { minLength: least, maxLength: most }), (seed, steps) => {
       random.mockImplementation(seeded(seed))
       startFrom(base)
       begin(seed)
-      let xp = S.farm.xp.points
       for (const { name, args } of steps) {
-        const m = MOVES.find((x) => x.name === name)!
+        const was = marksNow()
+        const m = moves.find((x) => x.name === name)!
         let threw: unknown = null
         const ended = endsWithin(LIMIT, () => {
           try {
@@ -334,13 +319,49 @@ function plays(moves: typeof MOVES, runs: number, begin: (seed: number) => void 
         })
         expect(threw, `${name}(${JSON.stringify(args)}) threw`).toBeNull()
         expect(ended, `${name} ended`).toBe(true)
-        expect(broken(xp), `after ${name}(${JSON.stringify(args)})`).toEqual([])
-        xp = S.farm.xp.points
+        expect(broken(was), `after ${name}(${JSON.stringify(args)})`).toEqual([])
       }
+      // and the farm it ends as, saved and loaded again at the same moment, is the same farm
+      const kept = savedNow()
+      startFrom(kept)
+      expect(changedByReload(kept, savedNow()), 'the farm saved and loaded again').toEqual([])
     }),
-    { numRuns: runs, seed: 20261130 },
+    { numRuns: runs, seed: SEED },
   )
 }
+
+/** Everything a player's page has on and a test's has quiet (src/lib/quiet.ts), or all of it as the tests have it. */
+function asInPlay(on: boolean) {
+  S.unlockAll(!on)
+  S.quietNeighbours(!on)
+  S.quietSeasons(!on)
+  S.quietRoad(!on)
+  S.quietSteps(!on)
+  S.quietCharm(!on)
+  S.setEventClock(on ? 'device' : null)
+  setMood(on)
+}
+
+/** The clock on the wall goes on with the farm's. */
+const wallOn = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000)
+/** The moves of a player's page: the same, but time passes on the wall too, and the page may stay closed for days. */
+const PAGE_MOVES: Move[] = [
+  ...MOVES.filter((m) => m.name !== 'tick' && m.name !== 'cameBack'),
+  move('tick', fc.tuple(pick([1 / 60, 0.25, 1, 5, 60, 600, 3600])), (dt) => {
+    wallOn(dt)
+    S.tick(dt)
+  }),
+  move('cameBack', fc.tuple(pick([30, 600, 3600, 6 * 3600, 30 * 3600])), (s) => {
+    wallOn(s)
+    S.cameBack(s)
+  }),
+  // closed, and opened again days later (a few, a week, a month, half a year)
+  move('daysLater', fc.tuple(pick([1, 2, 3, 8, 31, 180])), (days) => {
+    const kept = savedNow()
+    wallOn(days * 86_400)
+    startFrom(kept)
+  }),
+]
 
 describe('the random player (fast-check)', () => {
   it(
@@ -348,9 +369,7 @@ describe('the random player (fast-check)', () => {
     () => {
       plays(MOVES, RUNS)
     },
-    // (about 0.2 s a run alone; a busy runner, or Node's coverage over every file at once, several times that: a hang
-    // within a move is caught by that move's own limit, this only bounds the whole)
-    60_000 + RUNS * 1_500,
+    TIME,
   )
 
   // (among all the farm's moves the caravan is hardly ever met: out there with nothing else to do, every challenge is)
@@ -371,7 +390,30 @@ describe('the random player (fast-check)', () => {
         10,
       )
     },
-    60_000 + RUNS * 1_500,
+    TIME,
+  )
+
+  // Under Vitest the game is quiet and everything is open (src/lib/quiet.ts): the farm the tests above play on is one no
+  // player has. Here it is a player's: the levels lock, the first steps, the neighbours, the seasons and the weather, the
+  // season road, the week's events, the charm's word and the prices' mood run, and the clock on the wall goes on with the
+  // farm's (a day away is a day later). Half the games on a new farm, half on the played one at a level of its own.
+  it(
+    "as a player's page has it: the levels' locks and everything that runs by itself, on a new farm or a played one",
+    () => {
+      asInPlay(true)
+      try {
+        plays(PAGE_MOVES, RUNS, (seed) => {
+          vi.setSystemTime(NOW)
+          if (seed % 2) return S.resetFarm()
+          const level = 1 + (Math.abs(seed >> 1) % LEVELS.max)
+          startFrom({ ...(JSON.parse(base) as object), xp: { points: xpAt(level), paid: level, curve: CURVE } })
+        })
+      } finally {
+        asInPlay(false)
+        vi.setSystemTime(NOW)
+      }
+    },
+    TIME,
   )
 
   it('plays every action the farm has: a new one is played here, or named above as not a move', () => {

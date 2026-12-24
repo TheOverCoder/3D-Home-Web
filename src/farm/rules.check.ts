@@ -60,13 +60,15 @@ import { CHAPTER_IDS, chapterById } from './people/chapters'
 import { MAIL_KEPT, MAIL_WAITING, letterOf } from './people/mail'
 import { metOf } from './people/story'
 import { savedPrize } from './prize'
-import { MOST_OFFER, arrivalSeconds, calendarDay, farm, gateX, inLine, machineOwned, placesInLine } from './state'
+import { MOST_OFFER, arrivalSeconds, calendarDay, farm, gateX, inLine, machineOwned, placesAway, placesInLine } from './state'
 import { tripSeconds } from './tractorRoute'
 import { RACE, SPECIAL } from './special'
 import { TIMES_MOST } from './week'
 import { CHEST_SPOTS } from '../data/chestSpots'
 import { CHEST } from './chests'
 import { VILLAGERS } from './village'
+import { CAR_PAINTS } from './carPaints'
+import { RANKS } from './charm'
 import { WILDS } from './wildsNumbers'
 import { LANDMARKS, cellFrom, forageAt, gladeAt } from '../wilds/places'
 import { sightAt } from '../wilds/sights'
@@ -393,6 +395,90 @@ export function farmProblems(): string[] {
   )
   bad('chests.last', chests.last === null || (spots.includes(chests.last) && !chests.at.includes(chests.last)))
   bad('chests.opened', isCount(chests.opened) && (chests.opened > 0 || chests.last === null))
+  // driving: the special order (none, or one as the board's are, with no sender and no surprise) and its clock, never
+  // longer than the wait between two; the race's record, its medal what its best time earns
+  const sp = farm.special
+  bad('special', sameKeys(sp, ['next', 'order', 'sent', 'tips']) && isWithin(sp.next, 0, SPECIAL.every) && isCount(sp.sent))
+  // (its tip paid once over, or as many times as an event can be worth; once with no order)
+  bad('special.tips', isWithin(sp.tips, 1, TIMES_MOST) && (sp.order !== null || sp.tips === 1))
+  if (sp.order) {
+    const o = sp.order
+    bad('special.order', sameKeys(o, ['id', 'lines', 'coins', 'surprise']) && isCount(o.coins, 99_999) && o.coins >= 1 && o.surprise === false)
+    bad('special.order: one to nine goods, each once', o.lines.length >= 1 && o.lines.length <= 9 && unique(o.lines.map((l) => l.good)))
+    for (const l of o.lines) bad(`special.order.${l.good}`, sellable.includes(l.good) && isCount(l.want) && l.want >= 1 && isCount(l.have, l.want))
+  } else bad('special.order: none', sp.order === null)
+  const rc = farm.race
+  bad('race', sameKeys(rc, ['best', 'medal', 'runs', 'paidDay', 'paidN']) && isCount(rc.runs) && isCount(rc.paidDay) && isCount(rc.paidN, RACE.paid))
+  bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
+  bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
+  // the wilds: the bag's goods known, no more than it has places; twelve glades at most, each one the wild country has,
+  // once each, no riper than ripe; what was picked, and each sight's find taken, once each, on its way back; six houses, asking only where the door is
+  // open and never longer than a request stands; the caravan's rest and its run within their numbers, a run only while
+  // you are there; the landmarks known ones
+  const w = farm.wilds
+  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'taken', 'houses', 'ties', 'desert', 'seen', 'done']))
+  const holds = WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
+  const bagged = Object.entries(w.bag)
+  bad('wilds.bag', bagged.every(([id, n]) => produceIds.includes(id) && isCount(n) && n! > 0) && bagged.reduce((n, [, k]) => n + k!, 0) <= holds)
+  const cellOk = (at: string) => {
+    const c = cellFrom(at)
+    return !!c && Math.abs(c.x) <= WILDS.far && Math.abs(c.z) <= WILDS.far
+  }
+  bad('wilds.spots', w.spots.length <= WILDS.spots && unique(w.spots.map((s) => s.at)))
+  for (const s of w.spots) {
+    bad(`wilds.spots.${s.at}`, sameKeys(s, ['at', 'crop', 'n', 't']) && cellOk(s.at) && !!gladeAt(s.at) && isCrop(s.crop) && isCount(s.n, WILDS.places) && s.n >= 1)
+    bad(`wilds.spots.${s.at}.t`, isCrop(s.crop) && isWithin(s.t, 0, Math.max(WILDS.growLeast, cropById(s.crop).growSeconds)))
+  }
+  bad(
+    'wilds.picked',
+    w.picked.length <= WILDS.pickedKept && unique(w.picked.map((p) => p.at)) && w.picked.every((p) => cellOk(p.at) && !!forageAt(p.at) && isWithin(p.left, 0, WILDS.regrow) && p.left > 0),
+  )
+  bad('wilds.taken', w.taken.length <= WILDS.takenKept && unique(w.taken.map((p) => p.at)) && w.taken.every((p) => cellOk(p.at) && !!sightAt(p.at) && isWithin(p.left, 0, WILDS.refind) && p.left > 0))
+  bad('wilds.houses', w.houses.length === WILDS.houses)
+  bad('wilds.ties', w.ties.length === WILDS.houses && w.ties.every((t, k) => sameKeys(t, ['favours', 'wishes']) && isCount(t.favours) && isCount(t.wishes, VILLAGERS[VILLAGER_IDS[k]].wishes.length)))
+  w.houses.forEach((h, k) => {
+    const open = k <= l.village
+    bad(`wilds.houses.${k}: closed, it asks for nothing`, open || (h.ask === null && h.left === 0))
+    bad(`wilds.houses.${k}.left`, isWithin(h.left, 0, h.ask ? WILDS.stands[l.patience] : WILDS.quiet[1]))
+    if (!h.ask) return
+    const goods = h.ask.lines.map((x) => x.good)
+    bad(
+      `wilds.houses.${k}.ask`,
+      sameKeys(h.ask, h.ask.wish === undefined ? ['lines', 'coins', 'thing'] : ['lines', 'coins', 'thing', 'wish']) &&
+        goods.length >= 1 &&
+        goods.length <= 3 &&
+        unique(goods) &&
+        isCount(h.ask.coins, WILDS.payMost) &&
+        h.ask.coins >= 1,
+    )
+    bad(
+      `wilds.houses.${k}.lines`,
+      h.ask.lines.every((x) => sellable.includes(x.good) && isCount(x.want, 99) && x.want >= 1),
+    )
+    bad(`wilds.houses.${k}.wish`, h.ask.wish === undefined || h.ask.wish === w.ties[k].wishes)
+    bad(`wilds.houses.${k}.thing`, json(savedPrize(h.ask.thing)) === json(h.ask.thing))
+  })
+  const desert = w.desert
+  bad('wilds.desert', sameKeys(desert, ['wait', 'last', 'run']) && isWithin(desert.wait, 0, WILDS.wait) && [null, 'train', 'map', 'lamps'].includes(desert.last))
+  if (desert.run) {
+    const { kind, found } = desert.run
+    const size = { train: WILDS.camels, map: WILDS.digs, lamps: WILDS.lamps }[kind]
+    // (the lamps' clock: what it began with, and what each lamp lit has given back)
+    const most = { train: WILDS.train, map: 0, lamps: WILDS.lampsClock + WILDS.lampGives * Math.min(found.length, WILDS.lamps - 1) }[kind]
+    bad('wilds.run', farm.place === 'wilds' && ['train', 'map', 'lamps'].includes(kind) && isCount(desert.run.seed) && isWithin(desert.run.left, 0, most))
+    bad('wilds.run: the lamps lit in their order', kind !== 'lamps' || found.every((k, i) => k === i))
+    bad('wilds.run.found', unique(desert.run.found.map(String)) && desert.run.found.every((k) => isCount(k, size - 1)))
+  }
+  bad('wilds.seen', unique(w.seen) && w.seen.every((id) => LANDMARKS.includes(id)))
+  bad('wilds.done', sameKeys(w.done, ['planted', 'foraged', 'helped', 'train', 'map', 'lamps']) && Object.values(w.done).every((n) => isCount(n)))
+  // you are on a map there is, in the house only once it is yours
+  bad('place', farm.place === 'farm' || farm.place === 'track' || farm.place === 'wilds' || (farm.place === 'home' && farm.apartment.owned))
+  // your car: the paints it owns the dealer's own, each once, red always among them; the one it wears one it owns
+  const { owned: paints, worn } = farm.car
+  bad('car', sameKeys(farm.car, ['owned', 'worn']) && unique(paints) && paints.every((id) => Object.hasOwn(CAR_PAINTS, id)) && paints.includes('red'))
+  bad('car.worn: a paint it owns', paints.includes(worn))
+  // the farm's charm: the highest rank told, one there is
+  bad('charm', sameKeys(farm.charm, ['told']) && isCount(farm.charm.told, RANKS.length - 1))
   return out
 }
 
@@ -404,7 +490,9 @@ export function placeProblems(): string[] {
   }
   const { places, land, beds, decor } = farm.layout
   bad('layout: every place', sameKeys(places, PLACE_IDS))
-  for (const id of PLACE_IDS) bad(`layout.places.${id} fits`, [0, 1, 2, 3].includes(places[id].rot) && canPlace(farm.layout, id, places[id]).ok)
+  // (a machine not bought is not on the farm: its spot is free, and it finds one as it is bought)
+  const away = placesAway()
+  for (const id of PLACE_IDS) bad(`layout.places.${id} fits`, [0, 1, 2, 3].includes(places[id].rot) && (away.includes(id) || canPlace(farm.layout, id, places[id]).ok))
   // every built bed where it fits; one not built where it was staked out (a field's plot on a meadow not bought yet lies
   // off the land)
   bad('layout.beds: one for each bed', beds.length === BEDS.length)
@@ -470,84 +558,101 @@ export function placeProblems(): string[] {
   // the next piece taken out of storage gets an id of its own
   const taken = PIECE_TYPES.some((t) => ids.includes(`${t}-${next}`))
   bad('home.next: a new id', !taken)
-  // driving: the special order (none, or one as the board's are, with no sender and no surprise) and its clock, never
-  // longer than the wait between two; the race's record, its medal what its best time earns
-  const sp = farm.special
-  bad('special', sameKeys(sp, ['next', 'order', 'sent', 'tips']) && isWithin(sp.next, 0, SPECIAL.every) && isCount(sp.sent))
-  // (its tip paid once over, or as many times as an event can be worth; once with no order)
-  bad('special.tips', isWithin(sp.tips, 1, TIMES_MOST) && (sp.order !== null || sp.tips === 1))
-  if (sp.order) {
-    const o = sp.order
-    bad('special.order', sameKeys(o, ['id', 'lines', 'coins', 'surprise']) && isCount(o.coins, 99_999) && o.coins >= 1 && o.surprise === false)
-    bad('special.order: one to nine goods, each once', o.lines.length >= 1 && o.lines.length <= 9 && unique(o.lines.map((l) => l.good)))
-    for (const l of o.lines) bad(`special.order.${l.good}`, sellable.includes(l.good) && isCount(l.want) && l.want >= 1 && isCount(l.have, l.want))
-  } else bad('special.order: none', sp.order === null)
-  const rc = farm.race
-  bad('race', sameKeys(rc, ['best', 'medal', 'runs', 'paidDay', 'paidN']) && isCount(rc.runs) && isCount(rc.paidDay) && isCount(rc.paidN, RACE.paid))
-  bad('race.best: none, or a time a race can take', rc.best === 0 || (isCount(rc.best, 3_600_000) && rc.best >= RACE.floor))
-  bad('race.medal: what the best time earns', rc.medal === (rc.best ? RACE.times.filter((t) => rc.best <= t).length : 0))
-  // the wilds: the bag's goods known, no more than it has places; twelve glades at most, each one the wild country has,
-  // once each, no riper than ripe; what was picked, and each sight's find taken, once each, on its way back; six houses, asking only where the door is
-  // open and never longer than a request stands; the caravan's rest and its run within their numbers, a run only while
-  // you are there; the landmarks known ones
-  const w = farm.wilds
-  bad('wilds', sameKeys(w, ['bag', 'spots', 'picked', 'taken', 'houses', 'ties', 'desert', 'seen', 'done']))
-  const l = farm.ladders
-  const holds = WILDS.bag + WILDS.bagStep * l.bag + WILDS.bagBigStep * l['bag-big']
-  const bagged = Object.entries(w.bag)
-  bad('wilds.bag', bagged.every(([id, n]) => produceIds.includes(id) && isCount(n) && n! > 0) && bagged.reduce((n, [, k]) => n + k!, 0) <= holds)
-  const cellOk = (at: string) => {
-    const c = cellFrom(at)
-    return !!c && Math.abs(c.x) <= WILDS.far && Math.abs(c.z) <= WILDS.far
-  }
-  bad('wilds.spots', w.spots.length <= WILDS.spots && unique(w.spots.map((s) => s.at)))
-  for (const s of w.spots) {
-    bad(`wilds.spots.${s.at}`, sameKeys(s, ['at', 'crop', 'n', 't']) && cellOk(s.at) && !!gladeAt(s.at) && isCrop(s.crop) && isCount(s.n, WILDS.places) && s.n >= 1)
-    bad(`wilds.spots.${s.at}.t`, isCrop(s.crop) && isWithin(s.t, 0, Math.max(WILDS.growLeast, cropById(s.crop).growSeconds)))
-  }
-  bad(
-    'wilds.picked',
-    w.picked.length <= WILDS.pickedKept && unique(w.picked.map((p) => p.at)) && w.picked.every((p) => cellOk(p.at) && !!forageAt(p.at) && isWithin(p.left, 0, WILDS.regrow) && p.left > 0),
-  )
-  bad('wilds.taken', w.taken.length <= WILDS.takenKept && unique(w.taken.map((p) => p.at)) && w.taken.every((p) => cellOk(p.at) && !!sightAt(p.at) && isWithin(p.left, 0, WILDS.refind) && p.left > 0))
-  bad('wilds.houses', w.houses.length === WILDS.houses)
-  bad('wilds.ties', w.ties.length === WILDS.houses && w.ties.every((t, k) => sameKeys(t, ['favours', 'wishes']) && isCount(t.favours) && isCount(t.wishes, VILLAGERS[VILLAGER_IDS[k]].wishes.length)))
-  w.houses.forEach((h, k) => {
-    const open = k <= l.village
-    bad(`wilds.houses.${k}: closed, it asks for nothing`, open || (h.ask === null && h.left === 0))
-    bad(`wilds.houses.${k}.left`, isWithin(h.left, 0, h.ask ? WILDS.stands[l.patience] : WILDS.quiet[1]))
-    if (!h.ask) return
-    const goods = h.ask.lines.map((x) => x.good)
-    bad(
-      `wilds.houses.${k}.ask`,
-      sameKeys(h.ask, h.ask.wish === undefined ? ['lines', 'coins', 'thing'] : ['lines', 'coins', 'thing', 'wish']) &&
-        goods.length >= 1 &&
-        goods.length <= 3 &&
-        unique(goods) &&
-        isCount(h.ask.coins, WILDS.payMost) &&
-        h.ask.coins >= 1,
-    )
-    bad(
-      `wilds.houses.${k}.lines`,
-      h.ask.lines.every((x) => sellable.includes(x.good) && isCount(x.want, 99) && x.want >= 1),
-    )
-    bad(`wilds.houses.${k}.wish`, h.ask.wish === undefined || h.ask.wish === w.ties[k].wishes)
-    bad(`wilds.houses.${k}.thing`, json(savedPrize(h.ask.thing)) === json(h.ask.thing))
-  })
-  const d = w.desert
-  bad('wilds.desert', sameKeys(d, ['wait', 'last', 'run']) && isWithin(d.wait, 0, WILDS.wait) && [null, 'train', 'map', 'lamps'].includes(d.last))
-  if (d.run) {
-    const { kind, found } = d.run
-    const size = { train: WILDS.camels, map: WILDS.digs, lamps: WILDS.lamps }[kind]
-    // (the lamps' clock: what it began with, and what each lamp lit has given back)
-    const most = { train: WILDS.train, map: 0, lamps: WILDS.lampsClock + WILDS.lampGives * Math.min(found.length, WILDS.lamps - 1) }[kind]
-    bad('wilds.run', farm.place === 'wilds' && ['train', 'map', 'lamps'].includes(kind) && isCount(d.run.seed) && isWithin(d.run.left, 0, most))
-    bad('wilds.run: the lamps lit in their order', kind !== 'lamps' || found.every((k, i) => k === i))
-    bad('wilds.run.found', unique(d.run.found.map(String)) && d.run.found.every((k) => isCount(k, size - 1)))
-  }
-  bad('wilds.seen', unique(w.seen) && w.seen.every((id) => LANDMARKS.includes(id)))
-  bad('wilds.done', sameKeys(w.done, ['planted', 'foraged', 'helped', 'train', 'map', 'lamps']) && Object.values(w.done).every((n) => isCount(n)))
-  // you are on a map there is, in the house only once it is yours
-  bad('place', farm.place === 'farm' || farm.place === 'track' || farm.place === 'wilds' || (farm.place === 'home' && farm.apartment.owned))
   return out
+}
+
+// ───────────────────────────── the rules between two moments ─────────────────────────────
+
+/** What a farm has done, bought and been told, as counts: none of them ever falls, whatever is played (a farm is only
+ *  started over by choice). Read before a move, held after it: `movedBack`. (Left out on purpose: `ties.favours`, set
+ *  back as a wish is passed on.) */
+export interface Marks {
+  counts: Record<string, number>
+  /** the race's best time (ms; 0: none yet) */
+  best: number
+}
+
+export function marksNow(): Marks {
+  const counts: Record<string, number> = {
+    'xp.points': farm.xp.points,
+    'xp.paid': farm.xp.paid,
+    'gifts.open': farm.gifts.open,
+    'chests.opened': farm.chests.opened,
+    'race.runs': farm.race.runs,
+    'race.medal': farm.race.medal,
+    'special.sent': farm.special.sent,
+    'played.days': farm.played.days,
+    'story.done': farm.story.done.length,
+    'charm.told': farm.charm.told,
+    'outfit.owned': farm.outfit.owned.length,
+    'car.owned': farm.car.owned.length,
+    'wilds.seen': farm.wilds.seen.length,
+    queueLevel: farm.queueLevel,
+    paceLevel: farm.paceLevel,
+    land: farm.layout.land.length,
+    planted: farm.planted.length,
+    made: farm.made.length,
+  }
+  const each = (at: string, of: object) => {
+    for (const [k, n] of Object.entries(of)) counts[`${at}.${k}`] = Number(n)
+  }
+  each('stats', farm.stats)
+  each('got', farm.got)
+  each('goals', farm.goals)
+  each('wilds.done', farm.wilds.done)
+  each('ladders', farm.ladders)
+  each('storage', farm.storage)
+  each('office', farm.office)
+  each('expansions', farm.expansions)
+  farm.wilds.ties.forEach((t, k) => (counts[`wilds.ties.${k}.wishes`] = t.wishes))
+  for (const id of MACHINE_IDS) {
+    counts[`machines.${id}.owned`] = Number(farm.machines[id].owned)
+    counts[`machines.${id}.capacity`] = farm.machines[id].capacity
+    counts[`machines.${id}.worked`] = farm.machines[id].worked
+  }
+  // (an animal is never sold; a fruit tree or bush put into the store takes its producer's count down with it)
+  for (const id of PRODUCER_IDS) if (PRODUCERS[id].herd && !(BEARER_KINDS as string[]).includes(id)) counts[`producers.${id}.animals`] = farm.producers[id].animals
+  for (const kind of TOOL_KINDS) counts[`skins.${kind}`] = farm.skins[kind].owned.length
+  return { counts, best: farm.race.best }
+}
+
+/** What went back since `was`: a count that fell, a best time that got worse or was lost (nothing: an empty list). */
+export function movedBack(was: Marks): string[] {
+  const now = marksNow()
+  const out = Object.entries(was.counts)
+    .filter(([k, n]) => !(now.counts[k] >= n))
+    .map(([k, n]) => `${k} fell from ${n} to ${now.counts[k]}`)
+  if (was.best > 0 && !(now.best > 0 && now.best <= was.best)) out.push(`race.best got worse: ${was.best} to ${now.best}`)
+  return out
+}
+
+/** Where two values of a save differ, by path (an object's keys in any order). */
+function differences(was: unknown, now: unknown, at: string): string[] {
+  if (Object.is(was, now)) return []
+  if (!was || !now || typeof was !== 'object' || typeof now !== 'object') return [`${at}: ${json(was)} became ${json(now)}`]
+  const [a, b] = [was as Record<string, unknown>, now as Record<string, unknown>]
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) => differences(a[k], b[k], `${at}.${k}`))
+}
+
+/** What a farm saved (`was`) and loaded again at the same moment has different when it is saved again (`now`): nothing,
+ *  but the moment, the special order's key (a new one each load, as every order's), the order the fields were bought in
+ *  (a save is read in the table's: nothing asks which came first), and what a load is meant to end — a
+ *  challenge of the desert left by it is over and paid (so nothing is compared), the track and the wilds are left for
+ *  the farm (the bag put away there on its next step). A new farm still on its first steps that has sent no order finds
+ *  the starter order on its board again (src/farm/state/orders.ts, starterOrderIn): its board is not compared. */
+export function changedByReload(was: Record<string, unknown>, now: Record<string, unknown>): string[] {
+  if ((was.wilds as typeof farm.wilds).desert.run) return []
+  const as = (save: Record<string, unknown>) => {
+    const special = save.special as typeof farm.special
+    const layout = save.layout as typeof farm.layout
+    return {
+      ...save,
+      layout: { ...layout, land: [...layout.land].sort() },
+      time: 0,
+      place: save.place === 'home' ? 'home' : 'farm',
+      special: { ...special, order: special.order && { ...special.order, id: 0 } },
+    }
+  }
+  const starter = !(was.firstSteps as typeof farm.firstSteps).over && (was.stats as typeof farm.stats).sent === 0
+  return differences(as(was), as(now), 'save').filter((d) => !starter || !d.startsWith('save.orders'))
 }

@@ -63,8 +63,8 @@ function problems(m: Market, levels: Record<LadderId, number>): string[] {
   })
   for (const v of [m.till.coins, m.till.goods]) if (!Number.isSafeInteger(v) || v < 0) out.push(`till ${v}`)
   if (!m.owned && (m.till.coins !== 0 || m.till.goods !== 0)) out.push('a till in a shop not yours')
-  if (!Number.isInteger(m.nextIn) || m.nextIn < 0 || m.nextIn > shopperEvery(levels.pace)) out.push(`nextIn ${m.nextIn}`)
-  if (!Number.isInteger(m.clerkIn) || m.clerkIn < 0 || m.clerkIn > (m.owned ? clerkEvery(levels.clerk) : 0)) out.push(`clerkIn ${m.clerkIn}`)
+  if (!Number.isFinite(m.nextIn) || m.nextIn < 0 || m.nextIn > shopperEvery(levels.pace)) out.push(`nextIn ${m.nextIn}`)
+  if (!Number.isFinite(m.clerkIn) || m.clerkIn < 0 || m.clerkIn > (m.owned ? clerkEvery(levels.clerk) : 0)) out.push(`clerkIn ${m.clerkIn}`)
   return out
 }
 
@@ -368,7 +368,7 @@ describe('the saved market read back', () => {
     expect(sanitizeMarket(owned([], { nextIn: 1e9 }), { ...NONE, pace: 4 }).nextIn).toBe(30)
     expect(sanitizeMarket(owned([], { nextIn: -3 }), NONE).nextIn).toBe(SHOP.every)
     expect(sanitizeMarket(owned([], { nextIn: NaN }), NONE).nextIn).toBe(SHOP.every)
-    expect(sanitizeMarket(owned([], { nextIn: 12.8 }), NONE).nextIn).toBe(12)
+    expect(sanitizeMarket(owned([], { nextIn: 12.8 }), NONE).nextIn).toBe(12.8)
     expect(sanitizeMarket(owned([], { till: { coins: -5, goods: 'many' } }), NONE).till).toEqual({ coins: 0, goods: 0 })
     expect(sanitizeMarket(owned([], { till: { coins: 1e300, goods: 3.5 } }), NONE).till).toEqual({ coins: Number.MAX_SAFE_INTEGER, goods: 3 })
     expect(sanitizeMarket(owned([], { till: 'full' }), NONE).till).toEqual({ coins: 0, goods: 0 })
@@ -388,7 +388,7 @@ describe('the saved market read back', () => {
     ).toEqual([6, 6])
     expect(sanitizeMarket(owned([], { clerkIn: 500 }), NONE).clerkIn).toBe(0)
     expect(sanitizeMarket(owned([], { clerkIn: 500 }), { ...NONE, clerk: 2 }).clerkIn).toBe(80)
-    expect(sanitizeMarket(owned([], { clerkIn: 33.7 }), { ...NONE, clerk: 1 }).clerkIn).toBe(33)
+    expect(sanitizeMarket(owned([], { clerkIn: 33.7 }), { ...NONE, clerk: 1 }).clerkIn).toBe(33.7)
     // a save from before him
     expect(sanitizeMarket(owned([]), { ...NONE, clerk: 1 }).clerkIn).toBe(0)
     expect(sanitizeMarket({ owned: false, clerkIn: 50 }, { ...NONE, clerk: 1 }).clerkIn).toBe(0)

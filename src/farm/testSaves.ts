@@ -56,6 +56,7 @@ import {
   wearSkin,
 } from './state'
 import { unpaidCoins, xpAt } from './xp'
+import { gladeAt, type CellId } from '../wilds/places'
 
 /** The coins the levels reached since the level `paid` brought by themselves (src/farm/state.ts, arrive): what a count
  *  of coins leaves out to show what an action itself cost or paid (the XP it gave can reach a level). */
@@ -333,5 +334,40 @@ export function playedSave(): Record<string, unknown> {
   } finally {
     random.mockRestore()
     setDailyClock(null)
+  }
+}
+
+/** The places of the wild country near its gate. */
+export const WILD_CELLS = Array.from({ length: 441 }, (_, k): CellId => `${(k % 21) - 10},${Math.floor(k / 21) - 10}`)
+/** The first of them that have a glade. */
+export const GLADES = WILD_CELLS.filter((c) => gladeAt(c)).slice(0, 14)
+
+/** The played farm (`playedSave`) with what came after it: a special order on the board, loaded and ready to drive; the
+ *  treasure map at its top, all four chests a few seconds away (any time that passes makes them appear, each at a spot
+ *  of its own); behind the old gates a ripe glade, a bag partly full, a villager asking for what the farm has, the
+ *  caravan ready. */
+export function richSave(): Record<string, unknown> {
+  const played = playedSave()
+  return {
+    ...played,
+    special: {
+      next: 0,
+      sent: 0,
+      order: {
+        coins: 90,
+        surprise: false,
+        lines: [
+          { good: 'lettuce', want: 2, have: 2 },
+          { good: 'wheat', want: 1, have: 1 },
+        ],
+      },
+    },
+    chests: { at: [], wait: [1, 2, 3, 4], last: null, opened: 0 },
+    ladders: { ...(played.ladders as object), chests: 3, village: 2 },
+    wilds: {
+      bag: { carrot: 6, mushroom: 2 },
+      spots: [{ at: GLADES[0], crop: 'tomato', n: 4, t: 7200 }],
+      houses: [{ ask: { lines: [{ good: 'lettuce', want: 1 }], coins: 30, thing: { item: 'brick', n: 2 } }, left: 5000 }],
+    },
   }
 }

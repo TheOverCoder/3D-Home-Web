@@ -122,7 +122,8 @@ export function rollShopper(shelves: readonly Shelf[], open: number, rand: () =>
 const emptyShelf = (): Shelf => ({ good: null, units: 0, pct: SHOP.pct.start })
 export const freshMarket = (): Market => ({ owned: false, shelves: Array.from({ length: MAX_PLACES }, emptyShelf), till: { coins: 0, goods: 0 }, nextIn: SHOP.every, clerkIn: 0 })
 
-/** The saved market read back: every number whole and in range; every shelf there can be; a closed place holds
+/** The saved market read back: every count whole and every number in range (the two waits as they stood, to the
+ *  fraction: cut to whole seconds, each load took up to a second off them); every shelf there can be; a closed place holds
  *  nothing; a shop not yours has empty shelves and an empty till; only goods that sell go on a shelf, no more than a
  *  place holds now; an open place keeps its good and price when sold out; the assistant's wait is no longer than his
  *  round (a save from before him: 0). */
@@ -130,6 +131,8 @@ export function sanitizeMarket(raw: unknown, ladders: Record<LadderId, number>):
   const r = (isObject(raw) ? raw : {}) as Partial<Market>
   // a count from 0, its whole part (not a number, or below 0: `d`)
   const int = (v: unknown, d = 0) => (num(v, -1) >= 0 ? Math.min(Math.floor(v as number), MOST) : d)
+  // a wait's seconds from 0 (not a number, or below 0: `d`)
+  const wait = (v: unknown, d = 0) => (num(v, -1) >= 0 ? (v as number) : d)
   const owned = r.owned === true
   const levels = clampLevels(ladders)
   const open = owned ? placesOpen(levels.places) : 0
@@ -142,5 +145,5 @@ export function sanitizeMarket(raw: unknown, ladders: Record<LadderId, number>):
   })
   const till = owned ? { coins: int(r.till?.coins), goods: int(r.till?.goods) } : { coins: 0, goods: 0 }
   const every = shopperEvery(levels.pace)
-  return { owned, shelves, till, nextIn: Math.min(every, int(r.nextIn, every)), clerkIn: owned ? Math.min(clerkEvery(levels.clerk), int(r.clerkIn)) : 0 }
+  return { owned, shelves, till, nextIn: Math.min(every, wait(r.nextIn, every)), clerkIn: owned ? Math.min(clerkEvery(levels.clerk), wait(r.clerkIn)) : 0 }
 }

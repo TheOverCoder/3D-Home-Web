@@ -5,21 +5,43 @@ import { PIECE_TYPES } from '../home/catalogue'
 import { endsWithin } from '../lib/endsWithin'
 import { LEVELS, MACHINES, MACHINE_IDS, NAMES, PRODUCER_IDS } from './data'
 import { PARCEL_IDS, PLACE_IDS } from './layout'
-import { FIRST_STEP, levelProgress } from './xp'
+import { FIRST_STEP, levelProgress, xpAt } from './xp'
 import { BOX_COUNT, PER_LEVEL, boxAt } from './gifts'
 import { garmentsAt } from './outfit'
 import { NEIGHBOUR_IDS, personLook } from '../data/people'
 import { CHAPTER_IDS } from './people/chapters'
-import { claimDaily, farm, giftsWaiting, tick } from './state'
+import {
+  buyPaint,
+  claimDaily,
+  driveTo,
+  endRun,
+  farm,
+  findInRun,
+  finishRace,
+  giftsWaiting,
+  openChest,
+  pickWild,
+  plantWild,
+  quietSpecial,
+  quietWilds,
+  sawLandmark,
+  startRun,
+  takeFind,
+  tellCharm,
+  tick,
+} from './state'
 import { farmProblems, json, placeProblems, produceIds } from './rules.check'
-import { OLD_SAVE, OLD_SAVE_2, playedSave, savedNow, seeded, startFrom } from './testSaves'
+import { GLADES, OLD_SAVE, OLD_SAVE_2, WILD_CELLS, playedSave, richSave, savedNow, seeded, startFrom } from './testSaves'
+import { forageAt, LANDMARKS } from '../wilds/places'
+import { sightAt } from '../wilds/sights'
 
 // The farm's save against anything (fast-check): one value of a real save, anywhere in it, turned into anything at all
 // (a hand-edited save, a file from somewhere else). Loaded the way the game starts, the farm must load, play on, keep
-// every rule a farm keeps, and keep every other part of the save as it was. `FC_RUNS=5000 npx vitest run save.property`
-// tries more; a failure prints its seed and the smallest save that breaks.
+// every rule a farm keeps, and keep every other part of the save as it was. Seeded: the same saves every run; `FC_RUNS=5000 npx vitest run
+// save.property` tries more, `FC_SEED=7` others; a failure prints its seed and the smallest save that breaks.
 
 const RUNS = Number(process.env.FC_RUNS) || 200
+const SEED = Number(process.env.FC_SEED) || 20261130
 /** Long enough for any load (a few milliseconds), short enough that a loop that never ends fails the test instead. */
 const LIMIT = 1500
 const NOW = Date.UTC(2026, 10, 10, 12)
@@ -97,7 +119,7 @@ function put(save: Save, path: Key[], value: unknown): unknown {
 /** A save cut into the parts a value belongs to, each named by its path: each good, bed, stat and machine, each
  *  producer's animals, counts and clocks; the layout, the furniture, storage and the line each as one. */
 function partsOf(v: unknown, at = ''): [string, unknown][] {
-  const split = /^(|inv|beds|producers|producers\.\w+|machines|expansions|stats|home)$/.test(at)
+  const split = /^(|inv|beds|producers|producers\.\w+|machines|expansions|stats|home|wilds)$/.test(at)
   if (!split || !v || typeof v !== 'object') return [[at, v]]
   return Object.entries(v).flatMap(([k, x]) => partsOf(x, at ? `${at}.${k}` : k))
 }
@@ -137,7 +159,8 @@ const OLD_PARTS: Record<string, string> = {
  *  - the beds (built or not) → the layout: a bed not built stands where it was staked out
  *  - the office's upgrades → the order board: as many places, and no wait longer than the office's
  *  - the time it was saved also → the orders on their way (they come in) and the tractor's trip (it goes on); the
- *    shop's visits (its shelves, its till, the countdown), the day's clock and the contractor's new day
+ *    shop's visits (its shelves, its till, the countdown), the day's clock and the contractor's new day; the treasure
+ *    chests on their way, and what goes on behind the old gates
  *  - the time it was saved also → the sales book: what the shop sold while away
  *  - the ladders → the market (how many places are open, the longest wait for a visit) and the contractor (how many
  *    pieces a day); the market (whether the shop is yours) → the ladders (the shop's own are 0 until it is); the
@@ -156,7 +179,7 @@ function alsoChanges(part: string): RegExp | null {
   if (herd) return new RegExp(`^producers\\.${herd[1]}\\.(stock|timer)$`)
   if (part === 'queueLevel' || part === 'nextVisitorIn') return /^queue$/
   if (part === 'paceLevel') return /^nextVisitorIn$/
-  if (part === 'time') return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger|special)$/
+  if (part === 'time') return /^(beds|producers|machines)\.|^nextVisitorIn$|^queue$|^orders$|^dispatch$|^(market|contractor|day|ledger|special|chests)$|^wilds\.(spots|picked|taken|houses|desert)$/
   if (part === 'home.pieces') return /^home\.(stored|next)$/
   if (part === 'home.shell' || part.startsWith('home.shell.')) return /^home\.(pieces|stored|next)$/
   // the farm's year is read against its days played (src/farm/season.ts, sanitizeSeason), and its season road against
@@ -169,9 +192,10 @@ function alsoChanges(part: string): RegExp | null {
   // you are in the house only while it is yours (src/farm/state.ts, load)
   if (part === 'apartment' || part.startsWith('apartment.')) return /^place$/
   // the ladders decide how many places the shop has and how often shoppers come, how many pieces the contractor brings
-  // and how many treasure chests the farm holds; the animals' tools among them, how a herd's counts and clocks are kept
+  // and how many treasure chests the farm holds; how much the bag of the wilds holds, and which of the village's houses
+  // ask and for how long; the animals' tools among them, how a herd's counts and clocks are kept
   // and how much each holds
-  if (part === 'ladders' || part.startsWith('ladders.')) return /^(market|contractor|skins|chests)(\.|$)|^producers\.(hens|cows|sheep)\.(stock|timer)$/
+  if (part === 'ladders' || part.startsWith('ladders.')) return /^(market|contractor|skins|chests)(\.|$)|^wilds\.(bag|houses)$|^producers\.(hens|cows|sheep)\.(stock|timer)$/
   // the shop's own ladders count only once the shop is yours (src/farm/market.ts, clampLevels)
   if (part === 'market' || part.startsWith('market.')) return /^ladders(\.|$)/
   // the level decides which garments the wardrobe has, so what can be worn (src/farm/outfit.ts), and the boxes it
@@ -207,12 +231,19 @@ let bases: Base[] = []
 const baseNamed = (name: string) => bases.find((b) => b.name === name)!
 const random = vi.spyOn(Math, 'random')
 
+/** A save without the special order's key: the page's own, a new one each load (it alone is written into the save). */
+function keyless(save: Save): Save {
+  const { order, ...special } = save.special as { order: Save | null }
+  if (order) delete order.id
+  return { ...save, special: { ...special, order } }
+}
+
 /** Loads a save's text the way the game starts: what it loads to, part by part. */
 function loadedParts(text: string): Map<string, unknown> {
   random.mockImplementation(seeded(1))
   const ended = endsWithin(LIMIT, () => startFrom(text))
   expect(ended, 'it loads').toBe(true)
-  return new Map(partsOf(savedNow()))
+  return new Map(partsOf(keyless(savedNow())))
 }
 
 /** One value of a save put in, loaded, played on: every rule kept, every other part as the save had it. */
@@ -276,20 +307,52 @@ function neighboursSave(save: Save): Save {
   }
 }
 
+/** The random player's farm (richSave) a little later, with something in every part that came after the played one: two
+ *  chests standing, one opened and one on its way; two glades, one ripe; things picked and found in the wild country,
+ *  the bag partly full; two houses of the village asking; a race won, a paint bought, a landmark seen, the caravan
+ *  resting after a challenge won; the special order loaded. */
+function richerSave(): Save {
+  random.mockImplementation(seeded(3))
+  startFrom({ ...richSave(), time: NOW })
+  farm.xp = { points: xpAt(30), paid: 30 }
+  farm.coins = 50_000
+  finishRace(70_000)
+  buyPaint('mint')
+  tellCharm()
+  tick(10)
+  openChest(farm.chests.at[0])
+  driveTo('wilds')
+  plantWild(GLADES[1], 'corn')
+  for (const at of WILD_CELLS.filter((c) => forageAt(c)).slice(0, 2)) pickWild(at)
+  for (const at of WILD_CELLS.filter((c) => sightAt(c)).slice(0, 2)) takeFind(at)
+  sawLandmark(LANDMARKS[0])
+  startRun()
+  for (let k = 0; k < 7; k++) findInRun(k)
+  endRun()
+  // (saved out there, it opens on the farm with the bag as it was)
+  return { ...keyless(savedNow()), place: 'farm' }
+}
+
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
+  // (the special orders come and the village asks by itself, as in play)
+  quietSpecial(false)
+  quietWilds(false)
   const saves: [string, Save, boolean][] = [
     ['played', playedSave(), false],
     ['old', OLD_SAVE, true],
     ['old 2', OLD_SAVE_2, true],
     ['neighbours', neighboursSave(playedSave()), false],
+    ['rich', richerSave(), false],
   ]
   // saved just now: nothing grows on while away (unless the time is what changed)
   bases = saves.map(([name, save, old]) => ({ name, save: { ...save, time: NOW }, old, parts: new Map() }))
   for (const b of bases) b.parts = loadedParts(toJson(b.save))
 })
 afterAll(() => {
+  quietSpecial(true)
+  quietWilds(true)
   random.mockRestore()
   vi.useRealTimers()
 })
@@ -321,8 +384,7 @@ describe('a save with one value turned into anything (fast-check)', () => {
       loadedParts(toJson(b.save))
       expect([...farmProblems(), ...placeProblems()], b.name).toEqual([])
     }
-    const played = bases[0]
-    expect(Object.fromEntries(played.parts)).toEqual(Object.fromEntries(partsOf(played.save)))
+    for (const b of [bases[0], baseNamed('rich')]) expect(Object.fromEntries(b.parts), b.name).toEqual(Object.fromEntries(partsOf(b.save)))
   })
 
   it(
@@ -334,7 +396,7 @@ describe('a save with one value turned into anything (fast-check)', () => {
       })
       fc.assert(
         fc.property(corruption, ({ base, path, value }) => check(base, path, value)),
-        { numRuns: RUNS },
+        { numRuns: RUNS, seed: SEED },
       )
     },
     TIME,
@@ -351,7 +413,7 @@ describe('a save with one value turned into anything (fast-check)', () => {
       fc.assert(
         fc.property(fc.constantFrom(...where), someString, ({ base, path }, value) => check(base, path, value)),
         // half as many: the first property puts these strings in too
-        { numRuns: Math.ceil(RUNS / 2) },
+        { numRuns: Math.ceil(RUNS / 2), seed: SEED },
       )
     },
     TIME,
@@ -388,7 +450,7 @@ describe('a save with one value turned into anything (fast-check)', () => {
           if (!top) expect(now.into / now.need).toBeGreaterThanOrEqual(into / need)
           expect([farm.xp.paid, farm.coins, farm.gifts.open, giftsWaiting(), farm.outfit]).toEqual([level, base.coins, open, [], outfit])
         }),
-        { numRuns: Math.ceil(RUNS / 4) },
+        { numRuns: Math.ceil(RUNS / 4), seed: SEED },
       )
     },
     TIME,

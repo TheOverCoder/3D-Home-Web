@@ -6,6 +6,7 @@
 |---|---|---|---|
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
+| I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
@@ -67,6 +68,19 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - In the edit mode on a phone held upright a side meadow's label is cut by the screen's edge, as the meadow is: moved in
   from both sides, the three northern ones lay over one another (tried 23.12). Panning shows it whole.
 - The design lab's sample news (`lab/boards/news/data.ts`) has no delivery day row: the lab only.
+
+### I18. A new farm's starter order comes back at every load, declined or not
+
+- `starterOrderIn` (`src/farm/state/orders.ts`, called for every load in `src/farm/state/save.ts`) is meant to give the
+  starter order *once*, to a save from before it. It asks only whether the farm is on its first steps, has sent no
+  order and does not have it: so a player who declines it finds it again after each reload, in the first place, in
+  place of the wait or of an order with nothing put in.
+- See it: a new farm, decline the first order, reload. Found by the random player's reload
+  (`FC_SEED=1 FC_RUNS=250 npx vitest run src/farm/play.property.test.ts`: `orders.0.wait 600` became the starter order);
+  `changedByReload` (`src/farm/rules.check.ts`) leaves such a farm's board out since.
+- **Fix:** a mark in the save that it was given (a new farm starts with it), and only a save without the mark gets it.
+  A player's declined order then stays declined. Whether the first steps want it back is a choice of the game's.
+- Check: take the exception out of `changedByReload`, then the line above.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -294,6 +308,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   you stood, and its gear a picture glued to the screen: both are solid things now, lit as the world is, a size that
   fits their distance, gone past 27 m; the counts at the top and in the panels stand outlined, with no dark plate.
 - 24.12, `35fb844`: you from outside were a placeholder of boxes beside people of the engine; you are one of them.
+- 24.12: each load cut the supermarket's two waits (the shop's next visit, its assistant's next round) to whole
+  seconds, up to a second gone at every reload (`sanitizeMarket`, `src/farm/market.ts`; found by the random player's
+  reload, `src/farm/play.property.test.ts`).
 - 24.12: the night of 23.12 was red on three tests that passed on a retry, each waiting on a clock where a page drawn in
   software was slower: a drag read 150 ms after its last move (`dragShown`, 13 and 33), the tractor looked
   for in its whole model once its lighter copy draws it, or gone out of sight in one slow frame (17), and the lamps' new set of shaders not made in thirty seconds (24).
