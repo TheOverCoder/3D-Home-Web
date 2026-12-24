@@ -103,7 +103,8 @@ test.describe('sculpted models', () => {
     // the seated ones, his right hand has no basket); and the market's people (the estate agent's legs seated too)
     const people = 4 + drawn.guests.all + drawn.strollers.all
     expect(drawn.people?.torso).toBe(people)
-    expect(drawn.people?.head).toBe(people)
+    // (a head is one of two: a softer face for women)
+    expect((drawn.people?.head ?? 0) + (drawn.people?.headF ?? 0)).toBe(people)
     expect(['hairShort', 'hairLong', 'hairBun', 'hairCurly', 'hairPony'].reduce((n, part) => n + (drawn.people?.[part] ?? 0), 0)).toBe(people)
     expect(drawn.guests.seated, 'the estate agent at his desk at noon').toBe(1)
     expect(drawn.people?.thighSeated).toBe(2 + 2 * drawn.guests.seated + 2 * drawn.strollers.seated)
