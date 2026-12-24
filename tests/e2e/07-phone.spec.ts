@@ -253,8 +253,9 @@ test.describe('phone', { tag: '@boot' }, () => {
     const onStick = { x: ringL.x + ringL.width / 2, y: ringL.y + ringL.height / 2, id: 1 }
     const main = (await action.boundingBox())!
     await touch('touchStart', [onStick])
-    await touch('touchStart', [onStick, { x: main.x + main.width / 2, y: main.y + main.height / 2, id: 2 }])
-    await touch('touchEnd', [onStick])
+    const press = { x: main.x + main.width / 2, y: main.y + main.height / 2, id: 2 }
+    await touch('touchStart', [onStick, press])
+    await touch('touchEnd', [press]) // (the finger that lifts; the thumb stays down)
     await page.waitForFunction(() => (window as any).__home.farm.state.inv.lettuce === 4, null, { timeout: 30_000, polling: 250 })
     await page.waitForFunction(
       () => {
