@@ -37,11 +37,11 @@ The README has the overview; `tests/README.md` how the tests run and what they o
   (the workflows, the specs' helpers, the packages) or a path is in no area. The quick checks always. The site is
   published only from a commit CI passed on (`deploy.yml` waits for it): a red push never reaches players. Every night
   (`full.yml`, and Run workflow by hand) runs every spec whatever changed, the `@full` tests too (stable ones that boot
-  a page of their own, the budget walk at ten times the farm, the counting check (26), two of 16's groups), and the
-  property tests far deeper (`FC_RUNS=1500`). A red CI, or a red night, is the next thing to fix; a night's failure the
-  push did not run is also a row of the map (`src/ci.test.ts` keeps the specs that once failed reached from what broke
-  them). A test that opens a page of its own holds the shared page still meanwhile (`ownPages` in `tests/e2e/helpers.ts`):
-  left drawing in software it took the runner's CPU.
+  a page of their own, the budget walk at ten times the farm, the counting check (26), the long visit (51), two of 16's
+  groups), and the property tests far deeper (`FC_RUNS=1500`, each night its own `FC_SEED`). A red CI, or a red night,
+  is the next thing to fix; a night's failure the push did not run is also a row of the map (`src/ci.test.ts` keeps the
+  specs that once failed reached from what broke them). A test that opens a page of its own holds the shared page still
+  meanwhile (`ownPages` in `tests/e2e/helpers.ts`): left drawing in software it took the runner's CPU.
 - Code style: Prettier (`.prettierrc.json`: width 200, no semicolons, single quotes; `npm run format`; the CSS keeps
   its compact one-line rules by hand). Comments say what and why, in plain words.
 - Quality first. A fix for speed or the budget may not make the game hold less (fewer buyers, animals or pieces,

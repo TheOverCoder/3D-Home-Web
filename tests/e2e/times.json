@@ -43,7 +43,9 @@
     "36-unlocks.spec.ts": 48,
     "37-first-steps.spec.ts": 40,
     "38-animal-tools.spec.ts": 76,
-    "39-panels.spec.ts": 600,
+    "39-panels-a.spec.ts": 230,
+    "39-panels-b.spec.ts": 230,
+    "39-panels-c.spec.ts": 230,
     "40-safety.spec.ts": 110,
     "41-computer.spec.ts": 166,
     "42-busy.spec.ts": 19,
@@ -54,7 +56,8 @@
     "47-admin.spec.ts": 120,
     "48-stroll.spec.ts": 150,
     "49-chests.spec.ts": 100,
-    "50-wilds.spec.ts": 150
+    "50-wilds.spec.ts": 150,
+    "51-soak.spec.ts": 0
   },
   "full": {
     "01-boot.spec.ts": 36,
@@ -98,7 +101,9 @@
     "36-unlocks.spec.ts": 70,
     "37-first-steps.spec.ts": 91,
     "38-animal-tools.spec.ts": 73,
-    "39-panels.spec.ts": 450,
+    "39-panels-a.spec.ts": 180,
+    "39-panels-b.spec.ts": 180,
+    "39-panels-c.spec.ts": 180,
     "40-safety.spec.ts": 103,
     "41-computer.spec.ts": 71,
     "42-busy.spec.ts": 26,
@@ -109,6 +114,7 @@
     "47-admin.spec.ts": 120,
     "48-stroll.spec.ts": 150,
     "49-chests.spec.ts": 100,
-    "50-wilds.spec.ts": 150
+    "50-wilds.spec.ts": 150,
+    "51-soak.spec.ts": 280
   }
 }

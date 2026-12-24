@@ -8,8 +8,11 @@ Three layers, cheapest first:
    button and the panels call) in any order with whatever it is given, between ticks, times away and reloads, on a farm
    played a while, and after each move every rule a farm keeps must hold (`src/farm/rules.check.ts`: the save's rules
    number by number, where things stand), the coins whole and never below nothing, the XP never falling, nothing
-   thrown; seeded, 60 runs on a push and 1500 at night (`FC_RUNS`), a failure printed as the shortest list of moves that
-   breaks it; a new action of `src/farm/state` fails its last test until it is one of its moves (or named as no move,
+   thrown; what only grows never falls, and at the game's end the farm saved and loaded is the same farm. It plays with
+   everything open and nothing coming by itself, and once more as a player's page has it (the levels' locks, the
+   neighbours, the season, the road, the mood, the week by the clock), on new farms and on played ones. Seeded, 60 runs on
+   a push and 1500 at night (`FC_RUNS`; `FC_STEPS` the longest game, 30 moves; `FC_SEED` other games, the night's its run
+   number, printed in its log), a failure printed as the shortest list of moves that breaks it; a new action of `src/farm/state` fails its last test until it is one of its moves (or named as no move,
    with why). Checked by breaking a sale's pay by half a coin: caught and shrunk to two moves. `scripts/unit-coverage.mjs`
    (CI's coverage job, Node's own V8 coverage) fails when an exported function of the rules, the action button's engine,
    the offers or the panels' views runs in no unit test, and prints what every file of `src` runs.
@@ -36,7 +39,9 @@ What a test guards is said by the test itself: the comment over its first `descr
 (`npx vitest list src/farm/prices.test.ts` prints a file's). A new test file needs no row anywhere.
 
 The farm's save tests start from `src/farm/testSaves.ts` (the saves written before the tables, a farm played to, and
-the way the page starts from a save); a test that guards against a loop that never ends runs the code through
+the way the page starts from a save, a rich one). `src/farm/save.versions.test.ts` loads saves that older versions of the
+game wrote (`src/farm/oldSaves`, named by their day and commit) and holds that nothing in them is lost; a new version's is
+added by running `playedSave()` at its commit. A test that guards against a loop that never ends runs the code through
 `src/lib/endsWithin.ts`, which stops it after a time limit, so the test fails instead of hanging the run. Neither is
 part of the game.
 
@@ -69,10 +74,10 @@ Tests that start a page of their own (a fresh boot, the lost context, a phone, a
 measuring tool) take much of that time; they are tagged `@boot` (`npx playwright test --list --grep @boot` lists them).
 While iterating, `npm run test:e2e:quick` runs everything else.
 
-Eleven tests are tagged `@full` as well: stable ones that boot a page of their own (High and Medium in `06`, the lost
+Twelve tests are tagged `@full` as well: stable ones that boot a page of their own (High and Medium in `06`, the lost
 context, the loader and the graphics lost while starting in `11`, the phone walking to a mark in `19`, the farm closed
-an hour in `20`), the budget walk at ten times the farm in `05`, the counting check `26`, and in `16` the phone held
-upright and the sun's map kept. `05` runs on the drawing-free WebGL
+an hour in `20`), the budget walk at ten times the farm in `05`, the counting check `26`, in `16` the phone held
+upright and the sun's map kept, and the long visit `51`. `05` runs on the drawing-free WebGL
 context (`nullgl.js`, `countingTest` in `helpers.ts`): the counts are three.js's own, on the CPU, and `26` checks them
 against a real context view by view; the frames come at full speed, so its three walks take about a minute. A push runs on GitHub
 the core specs its changes reach, without them (`ci.yml`: its plan job reads the files changed since the last commit CI
@@ -87,7 +92,7 @@ failed attempt saw (Playwright's error context) is printed into the job's log; e
 files' seconds and any flaky test in its summary (`tests/e2e/fileTimes.ts`), the times to copy into `times.json`, and
 names a file that ran well over the table's time (refresh it then). A push
 that changes only words (`.md` files: `update-v1/`'s notes, `plans/`) runs no CI. The `@full` tests run every night and by hand
-(`full.yml`, Run workflow, with `--fail-on-flaky-tests`: a test that passes only on its retry turns the night red; eight
+(`full.yml`, Run workflow, which asks how many times to run each test and for the property tests' seed; with `--fail-on-flaky-tests`: a test that passes only on its retry turns the night red; eight
 shards dealt by the night's own times, `times.json`'s `full`: `ci-shards.mjs --full`), and
 a red night is the next thing to fix. Locally, run only the file of the area a change touches; `E2E_FRESH=1` never
 reuses a server already answering on the port (a run killed half way can leave an old build's there).
@@ -158,15 +163,26 @@ What paid the debts that are gone, and holds them paid:
 - **The hedge and the woods in pieces**: fewer triangles in every view that looks out, for up to 15 more draws outdoors
   and 6 more in the sun's pass.
 
+### The long visit
+
+`51-soak` goes round one page again and again: every panel opened and closed, the house, the track, the three worlds
+behind the old gates, the farm. After each round it collects the garbage and prints what the page holds (three.js's
+geometries, textures and programs, the document's nodes, its listeners, the script's memory). Past the first rounds none
+may go on rising, nor the memory by more than 1 MB a round; what rises today is a debt (`DEBTS` there, `ISSUES.md` I19). A few rounds every night; a long one by hand:
+`SOAK_CYCLES=100 PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off tests/e2e/51-soak.spec.ts`.
+It runs on the drawing-free context, so it counts what the page's own code keeps, not what a graphics card does.
+
 ### The panels' debts
 
-What `39-panels` finds today (`DEBTS` in `39`, by place: a kind of panel, the top at rest, the top with a toast, the
+What `39-panels` finds today (`DEBTS` in `tests/e2e/39-places.ts`, by place: a kind of panel, the top at rest, the top with a toast, the
 edit mode, decorating, Settings, the house's screens (every section of each, a screenful at a time); each the most found at any of its three sizes: 390×844, 844×390, and a 390 px phone with the
 interface at Larger, 320 px of design, the least room the game leaves). A place may have no more of a check than it
 has today, so a debt only goes down; one with nothing left is paid, and must leave the list (and this table). Mission
 07's later changes pay them, and its last one empties the list and makes the checks hard. `PANELS_MEASURE=1` prints
 the table and the list as they measure now; `PANELS_SHOTS=1` saves a still of each place at each size
 (`test-results/panels`), `PANELS_ONLY=queue,manager` and `PANELS_SIZES=320` measure a part.
+It is three files, `39-panels-a`, `-b` and `-c`, each a third of the places dealt in turn (`placesOf`;
+`src/panelPlaces.test.ts` holds that every place is in one), so that a push runs them side by side.
 
 The four fit checks (since 08.12) have no debt, so they are hard: words under another thing (`covered`), words cut
 short by an ellipsis or their box (`cut`), a button's words on two lines (`wrapped`; one meant so says

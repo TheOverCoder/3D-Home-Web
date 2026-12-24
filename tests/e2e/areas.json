@@ -7,7 +7,7 @@
     "05-budget-and-fallback": "-g \"the walk at\"",
     "16-view": "-g \"<the test of what changed>\""
   },
-  "nightly": ["26-counting"],
+  "nightly": ["26-counting", "51-soak"],
   "areas": [
     { "name": "documents", "final": true, "specs": [], "paths": ["**/*.md", "docs/**", "plans/**", "tips/**", ".claude/**", "update-v1/**"] },
     {
@@ -62,7 +62,8 @@
     },
     { "name": "a spec itself", "self": true, "specs": [], "paths": ["tests/e2e/*.spec.ts"] },
     { "name": "16's probe, poses and comparisons, shared by its parts", "specs": ["16-view"], "paths": ["tests/e2e/16-view.ts"] },
-    { "name": "the drawing-free context", "specs": ["05-budget-and-fallback", "26-counting"], "paths": ["tests/e2e/nullgl.js"] },
+    { "name": "39's places and how each is measured, shared by its parts", "specs": ["39-panels", "51-soak"], "paths": ["tests/e2e/39-{panels,places}.ts"] },
+    { "name": "the drawing-free context", "specs": ["05-budget-and-fallback", "26-counting", "51-soak"], "paths": ["tests/e2e/nullgl.js"] },
     {
       "name": "booting and loading",
       "specs": ["01-boot", "06-quality-and-resilience", "11-startup"],

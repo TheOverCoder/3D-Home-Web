@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 // the missions), so no two may share one. Four missions of update v1 each planned a new spec 39; this fails in seconds
 // when two land with the same number, instead of in a confusing review. (The specs are only listed, never loaded.)
 // One spec may come in parts, each a file of its own (so each can run on a shard of its own): its number and its name,
-// then the part (16-view-rooms, 16-view-openings, 16-view-farm, 16-view-buildings). Files that share a number must be
+// then the part (16-view-rooms, 16-view-openings, 16-view-farm, 16-view-buildings; 39-panels-a, -b, -c). Files that share a number must be
 // one spec's parts.
 
 /** A spec's file name as its number, its name and its part (no part: a spec in one file). */
@@ -29,6 +29,7 @@ describe('the e2e specs', () => {
 
   it('tells a spec in parts from two specs with one number', () => {
     expect(oneSpec(['16-view-rooms.spec.ts', '16-view-openings.spec.ts', '16-view-farm.spec.ts', '16-view-buildings.spec.ts'])).toBe(true)
+    expect(oneSpec(['39-panels-a.spec.ts', '39-panels-b.spec.ts', '39-panels-c.spec.ts'])).toBe(true)
     expect(oneSpec(['39-panels.spec.ts', '39-album.spec.ts'])).toBe(false)
     expect(oneSpec(['39-panels.spec.ts', '39-panels-big.spec.ts'])).toBe(false)
     expect(oneSpec(['16-view-rooms.spec.ts', '16-walk-farm.spec.ts'])).toBe(false)

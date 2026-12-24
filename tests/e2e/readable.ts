@@ -272,11 +272,14 @@ export function readable(page: Page, m: Measure): Promise<Finding[]> {
         const mids: number[] = []
         let past = false
         for (let n = walker.nextNode(); n; n = walker.nextNode())
-          if ((n.textContent ?? '').trim() && n.parentElement && shown(n.parentElement))
+          if ((n.textContent ?? '').trim() && n.parentElement && shown(n.parentElement)) {
+            // (how many, on a picture's lower corner, stands a little out of it by design: src/ui/ItemPic.tsx)
+            const out_ = n.parentElement.closest('.item-pic .qty') ? parseFloat(getComputedStyle(document.documentElement).fontSize) / 2 : 1.5
             for (const r of linesOf(n)) {
               mids.push(r.top + r.height / 2)
-              if (r.left < box.left - 1.5 || r.right > box.right + 1.5) past = true
+              if (r.left < box.left - out_ || r.right > box.right + out_) past = true
             }
+          }
         // its words reach past its own edge (they stand on the scene, or under the next button)
         if (past) out.push({ check: 'cut', what: name(e), got: `words past their button, ${Math.round(box.width)} px wide` })
         // (a count or a coin beside the words sits a little higher or lower on the same line; a button made of two

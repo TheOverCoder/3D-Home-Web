@@ -1,22 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Page } from '@playwright/test'
-import { test, expect, bootApp, onMap, watchErrors, BASE } from './helpers'
+import type { Browser, Page } from '@playwright/test'
+import { expect, bootApp, onMap, watchErrors, BASE } from './helpers'
 import { PANEL_KINDS, type Panel } from '../../src/store'
 import { PRODUCE } from '../../src/farm/data'
 import { SCREENS } from '../../src/data/screens'
 import { CHECKS, counts, readable, type Check, type Finding, type Measure } from './readable'
+import { DEBTS, MODES, SHEETS, placeOf, placesOf, type Part } from './39-places'
 
 // Everything read and pressed on a phone (update-v1/missions/07-interface.md, change 1; ./readable.ts says what each
 // check measures): a phone of its own (touch, two pixels to the point), upright and sideways, on a farm with plenty of
 // everything. It opens every kind of panel there is (`PANEL_KINDS`, src/store.ts: a new panel is measured by being
 // there), and looks at the top of the screen at rest and with a toast, at the farm's edit mode and the house's
-// decorating, and at the two sheets that are no kind of panel: Settings and the house's wall screens (PLACES).
+// decorating, and at the two sheets that are no kind of panel: Settings and the house's wall screens (./39-places.ts
+// lists them all: PLACES).
 //
-// Today's problems are debts (DEBTS), as 05 keeps the budget's: each place may have no more of a check's findings than
-// it has today, at either size, so they only go down; a debt paid (none left) leaves the list. Mission 07's later
-// changes pay them (WHY), and the last one empties the list. `PANELS_MEASURE=1` prints the table and the list as it
-// measures now, without the checks; `PANELS_SHOTS=1` saves a still of each panel at each size (test-results/panels);
-// `PANELS_ONLY=queue,manager` measures only those places, `PANELS_SIZES=320` only the sizes whose name has it.
+// The spec comes in three parts, each a shard of its own on a push: 39-panels-a, -b and -c, the places dealt between
+// them in turn (`placesOf`). This file is what they share: how a place is opened, measured and held to its debts.
+//
+// Today's problems are debts (DEBTS, ./39-places.ts), as 05 keeps the budget's: each place may have no more of a
+// check's findings than it has today, at either size, so they only go down; a debt paid (none left) leaves the list.
+// Mission 07's later changes pay them (WHY), and the last one empties the list. `PANELS_MEASURE=1` prints the table and
+// the list as it measures now, without the checks; `PANELS_SHOTS=1` saves a still of each panel at each size
+// (test-results/panels); `PANELS_ONLY=queue,manager` measures only those places (each in the part that has it),
+// `PANELS_SIZES=320` only the sizes whose name has it.
 //
 // The third size is the least room the game gives its interface: a 390 px phone with Settings → Interface size at
 // Larger, which the screen caps so that 320 px of the design are left (src/ui/uiSize.ts, MIN_SIDE). What fits there
@@ -43,39 +49,9 @@ const WHY: Record<Check, string> = {
   wide: 'a thing past its sheet’s edge: a grid track that may shrink (minmax(0, 1fr)), or min-width: 0',
 }
 
-/** Each place's findings today, the most of either size (a panel by its kind; the top at rest, and with a toast). */
-const DEBTS: Record<string, Partial<Record<Check, number>>> = {
-  // (the sheet's ✕ and the plain rows' faded words were paid in v1's last step: a 48 px hit area on every round button of
-  // the sheet, an owned row's picture faded and not its words, the baskets' names at 15 px; then the order board's and
-  // the wardrobe's tabs, the order card's ✕, every panel's ✕, the coop's good and the machine's level grown to 48 px; the
-  // buyers' moods in the line at 13 px, words now and no longer tiny. Then every hit area that had not grown: an ::after
-  // is placed from inside its box's border, so a bordered one (the tanks, the wardrobe's tabs, the swatches) reached only
-  // its own edge; the goods' pictures, the shop's dots, the order board's Put in and the compass's marks had none; the
-  // decoration shop's tabs lost their top margin to the house's tabs' rule, and the sheet's body clipped them; the
-  // machine's level and the tool's good were under the queue's well and the coop's roof)
-  // two compass marks side by side on the strip: the one drawn over its neighbour covers that one's edge
-  'the top at rest': { target: 1 },
-  'the top with a toast': { target: 1 },
-  queue: { words: 5 },
-  shop: { words: 2 },
-  daily: { words: 1 },
-  goals: { words: 1, goodpic: 1 },
-  level: { words: 3, goodpic: 1 },
-  contractor: { goodpic: 6 },
-  machine: { words: 1 },
-  tool: { words: 9, goodpic: 1 },
-  'machine-slot': { words: 1 },
-  news: { words: 2 },
-  // the edit mode's shop's button 44 px tall under a finger
-  'edit mode': { target: 1 },
-  // decorating: the rooms' tabs at 14 px, the same shop button
-  decorating: { words: 4, target: 1 },
-}
-
 const MEASURE_ONLY = !!process.env.PANELS_MEASURE
 const SHOTS = !!process.env.PANELS_SHOTS
 const ONLY = process.env.PANELS_ONLY?.split(',')
-const wanted = (place: string) => !ONLY || ONLY.includes(place)
 
 /** The panels that open in the house (the wardrobe films you there); the rest open on the farm. */
 const IN_HOUSE: Panel['kind'][] = ['wardrobe']
@@ -84,7 +60,7 @@ const TOP = ['.top-dash', '.top-stack', '.top-menu']
 
 /** A farm with plenty of everything (as 25-button's): coins, every good, ripe beds, every animal and its tool, the shop
  *  yours and stocked, the line at the gate full (the welcome back's hour away comes as its panel opens). */
-async function plenty(page: Page) {
+export async function plenty(page: Page) {
   await page.evaluate(() => {
     const h = (window as any).__home
     const f = h.farm
@@ -121,7 +97,7 @@ async function plenty(page: Page) {
 
 /** Nothing open, and no panel left on the screen: each closed by its own ✕ as a player would (the welcome back is
  *  told only then, or it opens again), then by the store. */
-async function closeAll(page: Page) {
+export async function closeAll(page: Page) {
   await page.evaluate(async () => {
     for (const x of Array.from(document.querySelectorAll<HTMLElement>('.farm-panel [aria-label="Close (Esc)"]'))) x.click()
     // a sheet leaving is let finish, so its own close runs (the welcome back tells its report then, or it opens again);
@@ -137,7 +113,7 @@ async function closeAll(page: Page) {
 }
 
 /** Waits for the shows a level brings (the level-up, its garment, what it opened) to be over. */
-async function showsOver(page: Page) {
+export async function showsOver(page: Page) {
   await page.waitForFunction(() => !document.querySelector('.level-up-show, .garment-show, .unlocked'), null, { timeout: 60_000, polling: 250 })
 }
 
@@ -170,7 +146,9 @@ interface Row {
   found: Finding[]
 }
 
-async function measurePanel(page: Page, kind: Panel['kind'], size: string): Promise<Row> {
+/** Opens a kind of panel as a farm would have it, on its map, and waits until it is on the screen (51-soak opens them
+ *  so too). `putBack` after it. */
+export async function openPanel(page: Page, kind: Panel['kind']) {
   await onMap(page, IN_HOUSE.includes(kind) ? 'home' : 'farm')
   await closeAll(page)
   await page.evaluate((p) => {
@@ -192,9 +170,10 @@ async function measurePanel(page: Page, kind: Panel['kind'], size: string): Prom
     h.useHome.getState().openPanel(p)
   }, PANEL_KINDS[kind] as Panel)
   await page.waitForFunction(() => Array.from(document.querySelectorAll('.farm-panel')).some((e) => e.getClientRects().length > 0), null, { timeout: 30_000, polling: 100 })
-  await settle(page, '.farm-panel')
-  const found = await readable(page, { roots: ['.farm-panel'], inside: '.farm-panel', body: '.ps-body', goods: GOODS })
-  if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${kind}.png` })
+}
+
+/** The farm back as it was before a panel that needed one of its own (`openPanel`). */
+export async function putBack(page: Page, kind: Panel['kind']) {
   if (kind === 'bag')
     await page.evaluate(() => {
       const f = (window as any).__home.farm
@@ -207,6 +186,14 @@ async function measurePanel(page: Page, kind: Panel['kind'], size: string): Prom
       h.farm.state.season = h.__season39
       h.season.quiet(true)
     })
+}
+
+async function measurePanel(page: Page, kind: Panel['kind'], size: string): Promise<Row> {
+  await openPanel(page, kind)
+  await settle(page, '.farm-panel')
+  const found = await readable(page, { roots: ['.farm-panel'], inside: '.farm-panel', body: '.ps-body', goods: GOODS })
+  if (SHOTS) await page.screenshot({ path: `test-results/panels/${size}-${kind}.png` })
+  await putBack(page, kind)
   return { place: kind, size, found }
 }
 
@@ -250,7 +237,7 @@ async function measureTop(page: Page, size: string): Promise<Row[]> {
 }
 
 /** The farm's edit mode and the house's decorating: their card, their Done and the top beside them. */
-async function measureMode(page: Page, mode: 'edit mode' | 'decorating', size: string): Promise<Row> {
+async function measureMode(page: Page, mode: (typeof MODES)[number], size: string): Promise<Row> {
   await onMap(page, mode === 'edit mode' ? 'farm' : 'home')
   await closeAll(page)
   await page.evaluate((edit) => {
@@ -277,10 +264,6 @@ async function measureMode(page: Page, mode: 'edit mode' | 'decorating', size: s
   await page.waitForFunction(() => !document.querySelector('.edit-card'), null, { timeout: 30_000, polling: 100 })
   return { place: mode, size, found }
 }
-
-/** The two sheets that are no kind of panel (`PANEL_KINDS`), each a place of its own: Settings, and the house's wall
- *  screens (every screen of `SCREENS`, every section of it: a new one is measured by being there). */
-const PLACES = ['settings', 'house screen'] as const
 
 /** Reads a sheet all the way down: as it opened, then each list in it that scrolls a screenful at a time to its end
  *  (a switch out of sight is no target yet, and nothing can be seen to cover its words), each finding counted once.
@@ -342,7 +325,7 @@ async function readDown(page: Page, m: Measure, { stays, shot }: { stays?: strin
 
 /** Settings, and the house's wall screens: opened as a player opens them (Esc, as 03-settings does; a wall screen's
  *  sheet, as 06 opens it, and each of its sections by its tab), read all the way down. */
-async function measurePlace(page: Page, place: (typeof PLACES)[number], size: string): Promise<Row> {
+async function measurePlace(page: Page, place: (typeof SHEETS)[number], size: string): Promise<Row> {
   // (both are the same on either map; the house's screens hang in the house, and decorating has left us there)
   await onMap(page, 'home')
   await closeAll(page)
@@ -404,51 +387,60 @@ function measured(rows: Row[]) {
   return most
 }
 
-test.describe('panels on a phone', { tag: '@boot' }, () => {
-  test('every panel and the top: read and pressed on a phone, upright and sideways (today’s problems are listed debts)', async ({ browser }) => {
-    test.setTimeout(2_400_000)
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
-    const page = await context.newPage()
-    const errors: string[] = []
-    watchErrors(page, errors)
-    try {
-      await bootApp(page)
-      await plenty(page)
-      await showsOver(page)
-      const rows: Row[] = []
-      for (const s of SIZES.filter((s) => !process.env.PANELS_SIZES || s.name.includes(process.env.PANELS_SIZES))) {
-        await page.setViewportSize({ width: s.width, height: s.height })
-        await page.evaluate((ui) => (window as any).__home.settings.getState().update({ uiSize: ui }), s.ui ?? 'medium')
-        await page.waitForTimeout(1000)
-        if (wanted('top')) rows.push(...(await measureTop(page, s.name)))
-        for (const kind of Object.keys(PANEL_KINDS) as Panel['kind'][]) if (wanted(kind)) rows.push(await measurePanel(page, kind, s.name))
-        for (const mode of ['edit mode', 'decorating'] as const) if (wanted(mode)) rows.push(await measureMode(page, mode, s.name))
-        for (const place of PLACES) if (wanted(place)) rows.push(await measurePlace(page, place, s.name))
-      }
-      await page.evaluate(() => (window as any).__home.settings.getState().update({ uiSize: 'medium' }))
-      await closeAll(page)
-      const now = measured(rows)
-      console.log(`${report(rows)}\n\nmeasured (the most at either size):\n${JSON.stringify(now, null, 2)}`)
-      if (MEASURE_ONLY || ONLY || process.env.PANELS_SIZES) return
-      // every place at most its debt; a debt with nothing left is paid, and leaves the list
-      for (const place of new Set([...rows.map((r) => r.place), ...Object.keys(DEBTS)])) {
-        for (const c of CHECKS) {
-          const got = now[place]?.[c] ?? 0
-          const debt = DEBTS[place]?.[c]
-          const seen = rows
-            .filter((r) => r.place === place)
-            .flatMap((r) => r.found.filter((f) => f.check === c).map((f) => `${r.size}: ${f.what} — ${f.got}`))
-            .slice(0, 6)
-          if (debt === undefined) expect.soft(got, `${place}: ${c} (${WHY[c]})\n${seen.join('\n')}`).toBe(0)
-          else {
-            expect.soft(got, `${place}: ${c}, a debt: no more than ${debt}\n${seen.join('\n')}`).toBeLessThanOrEqual(debt)
-            expect.soft(got, `${place}: ${c}, the debt is paid: take it off DEBTS (and tests/README.md)`).toBeGreaterThan(0)
-          }
+const isOf = <T extends string>(list: readonly T[], place: string): place is T => (list as readonly string[]).includes(place)
+
+/** Measures one place (its row of the table; the top's two). */
+async function measure(page: Page, place: ReturnType<typeof placesOf>[number], size: string): Promise<Row[]> {
+  if (place === 'top') return measureTop(page, size)
+  if (isOf(MODES, place)) return [await measureMode(page, place, size)]
+  if (isOf(SHEETS, place)) return [await measurePlace(page, place, size)]
+  return [await measurePanel(page, place, size)]
+}
+
+/** One part of the spec: its places on a phone of its own, at every size, each held to its debts. */
+export async function measurePart(browser: Browser, part: Part) {
+  const places = placesOf(part).filter((place) => !ONLY || ONLY.includes(place))
+  // (none of `PANELS_ONLY` is in this part)
+  if (!places.length) return
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: BASE })
+  const page = await context.newPage()
+  const errors: string[] = []
+  watchErrors(page, errors)
+  try {
+    await bootApp(page)
+    await plenty(page)
+    await showsOver(page)
+    const rows: Row[] = []
+    for (const s of SIZES.filter((s) => !process.env.PANELS_SIZES || s.name.includes(process.env.PANELS_SIZES))) {
+      await page.setViewportSize({ width: s.width, height: s.height })
+      await page.evaluate((ui) => (window as any).__home.settings.getState().update({ uiSize: ui }), s.ui ?? 'medium')
+      await page.waitForTimeout(1000)
+      for (const place of places) rows.push(...(await measure(page, place, s.name)))
+    }
+    await page.evaluate(() => (window as any).__home.settings.getState().update({ uiSize: 'medium' }))
+    await closeAll(page)
+    const now = measured(rows)
+    console.log(`${report(rows)}\n\nmeasured (the most at either size):\n${JSON.stringify(now, null, 2)}`)
+    if (MEASURE_ONLY || ONLY || process.env.PANELS_SIZES) return
+    // every place at most its debt; a debt with nothing left is paid, and leaves the list
+    const owed = Object.keys(DEBTS).filter((row) => (places as string[]).includes(placeOf(row)))
+    for (const place of new Set([...rows.map((r) => r.place), ...owed])) {
+      for (const c of CHECKS) {
+        const got = now[place]?.[c] ?? 0
+        const debt = DEBTS[place]?.[c]
+        const seen = rows
+          .filter((r) => r.place === place)
+          .flatMap((r) => r.found.filter((f) => f.check === c).map((f) => `${r.size}: ${f.what} — ${f.got}`))
+          .slice(0, 6)
+        if (debt === undefined) expect.soft(got, `${place}: ${c} (${WHY[c]})\n${seen.join('\n')}`).toBe(0)
+        else {
+          expect.soft(got, `${place}: ${c}, a debt: no more than ${debt}\n${seen.join('\n')}`).toBeLessThanOrEqual(debt)
+          expect.soft(got, `${place}: ${c}, the debt is paid: take it off DEBTS (and tests/README.md)`).toBeGreaterThan(0)
         }
       }
-      expect(errors, errors.join('\n')).toEqual([])
-    } finally {
-      await context.close()
     }
-  })
-})
+    expect(errors, errors.join('\n')).toEqual([])
+  } finally {
+    await context.close()
+  }
+}

@@ -17,7 +17,8 @@ paths:
   - ".claude/agents/*.md"
   - "scripts/{css-tokens,px-to-rem}.mjs"
   - "scripts/lab-*.mjs"
-  - "tests/e2e/{07-phone,14-hud,22-xp,39-panels,40-safety,42-busy}.spec.ts"
+  - "tests/e2e/{07-phone,14-hud,22-xp,40-safety,42-busy}.spec.ts"
+  - "tests/e2e/39-*.ts"
   - "tests/e2e/readable.ts"
 ---
 

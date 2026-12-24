@@ -86,8 +86,9 @@ describe('which specs a change reaches (tests/e2e/areas.json)', () => {
   // reaches, 30.11): nine by changes that reach everything, these by their area. They must stay chosen.
   it('reaches the specs that once failed from the files that broke them', () => {
     const reach = (path: string) => ciPlan([path], map, specs).specs
-    expect(reach('src/ui/TopStack.tsx')).toContain('39-panels.spec.ts')
-    expect(reach('src/farm/AwayPanel.tsx')).toContain('39-panels.spec.ts')
+    const panels = ['39-panels-a.spec.ts', '39-panels-b.spec.ts', '39-panels-c.spec.ts']
+    expect(reach('src/ui/TopStack.tsx')).toEqual(expect.arrayContaining(panels))
+    expect(reach('src/farm/AwayPanel.tsx')).toEqual(expect.arrayContaining(panels))
     expect(reach('src/lib/saved.ts')).toContain('17-stores-orders.spec.ts')
     expect(reach('src/models/checks.ts')).toContain('12-models.spec.ts')
     // (08.12: the reading checks gained four, and the computer's screens, read by the same checks, were not run)
