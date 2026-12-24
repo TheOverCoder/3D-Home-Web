@@ -19,14 +19,20 @@ import {
   findTag,
   groundDistance,
   guideTo,
+  holdOffer,
   inReach,
   interactable,
+  keepOffer,
+  KEPT_MS,
+  PUT_DOWN,
+  REACH_GRACE,
   registerInteractable,
   tagOf,
   triggerInteraction,
   useInteractable,
   type Idle,
   type InteractableDef,
+  type Verb,
   type ViewRay,
 } from './interaction'
 import { look, stepTurn, stopTurn, turning } from './look'
@@ -92,6 +98,7 @@ beforeEach(() => {
 afterEach(() => {
   off.splice(0).forEach((f) => f())
   quiet()
+  holdOffer(null)
 })
 
 describe('reach is measured on the ground (groundDistance, inReach)', () => {
@@ -612,6 +619,126 @@ describe('pressing (triggerInteraction)', () => {
     useHome.setState({ carrying: item, nearby: { id: 'gone', label: 'gone' } })
     triggerInteraction()
     expect(useHome.getState().carrying).toBeNull()
+  })
+})
+
+describe('a finger on the touch screen’s buttons (holdOffer, keepOffer)', () => {
+  /** You stand at (x, 0) and the offers are worked out again, as the frame does on a touch screen: what the buttons show. */
+  const step = (x: number, now = 0) => {
+    playerState.position.x = x
+    const { carrying, setActions } = useHome.getState()
+    setActions(keepOffer(findActions(at(x, 0), undefined, { reach: !carrying }), at(x, 0), undefined, now))
+    return ids(useHome.getState().actions)
+  }
+  const shown = (n = 0) => useHome.getState().actions[n]
+
+  it('the big button does what the finger went down on, though another thing is nearer as it lifts', () => {
+    put('nest', 0, 0, { icon: { verb: 'pick' } })
+    put('shop', 1.5, 0, { icon: { verb: 'shop' } })
+    expect(step(0.6)).toEqual(['nest', 'shop'])
+    const down = shown()
+    holdOffer(down)
+    // walked on: the shop alone is in reach now; the button still shows the nest, and does it
+    expect(step(1.4)).toEqual(['nest', 'shop'])
+    holdOffer(null)
+    triggerInteraction(down)
+    expect(pressed).toEqual(['nest'])
+    // (the finger up, the button moves on to what is here)
+    expect(step(1.4, 1000)).toEqual(['nest', 'shop'])
+    expect(step(1.4, 1000 + KEPT_MS)).toEqual(['shop'])
+  })
+
+  it('it lasts while the thing is a step out of reach at the most, on offer, and offers the same thing to do; then the press does nothing', () => {
+    let on = true
+    let verb: Verb = 'pick'
+    put('nest', 0, 0, { icon: () => ({ verb }), enabled: () => on })
+    put('shop', 2.9, 0, { icon: { verb: 'shop' } })
+    step(0.5)
+    const down = shown()
+    holdOffer(down)
+    expect(step(1 + REACH_GRACE - 0.05)).toEqual(['nest', 'shop'])
+    // too far
+    expect(step(1 + REACH_GRACE + 0.1)).toEqual(['shop'])
+    triggerInteraction(down)
+    // harvested meanwhile: a bed to sow now, which is not what was pressed
+    playerState.position.x = 0.5
+    verb = 'plant'
+    expect(step(0.5)).toEqual(['nest'])
+    triggerInteraction(down)
+    verb = 'pick'
+    on = false
+    expect(step(0.5)).toEqual([])
+    triggerInteraction(down)
+    expect(pressed).toEqual([])
+    on = true
+    step(0.5)
+    triggerInteraction(down)
+    expect(pressed).toEqual(['nest'])
+  })
+
+  it('a smaller button keeps its place under the finger too', () => {
+    put('nest', 0, 0, { icon: { verb: 'pick' } })
+    put('mill', 0.4, 0, { icon: { verb: 'make' } })
+    expect(step(0)).toEqual(['nest', 'mill'])
+    holdOffer(shown(1), 1)
+    put('cow', 0.1, 0, { icon: { verb: 'shear' } })
+    put('hive', 0.2, 0, { icon: { verb: 'pick', item: 'honey' } })
+    expect(step(0)).toEqual(['nest', 'mill', 'cow'])
+  })
+
+  it('what you have just walked away from stays a moment, so a tap on its way finds it; not once it is done, nor where the next one looks the same', () => {
+    let on = true
+    put('nest', 0, 0, { icon: { verb: 'pick', item: 'egg' }, enabled: () => on })
+    step(0.9)
+    expect(step(1.1, 1000)).toEqual(['nest'])
+    expect(step(1.2, 1000 + KEPT_MS - 1)).toEqual(['nest'])
+    triggerInteraction(shown())
+    expect(pressed).toEqual(['nest'])
+    expect(step(1.2, 1000 + KEPT_MS)).toEqual([])
+    // back, and away again: a moment again
+    step(0.9, 2000)
+    expect(step(1.1, 2100)).toEqual(['nest'])
+    on = false
+    expect(step(1.1, 2110)).toEqual([])
+    on = true
+    // carried far off at once: nothing stays
+    step(0.9, 3000)
+    expect(step(9, 3010)).toEqual([])
+    // another nest beside it: the button looks the same, and is that one's at once
+    put('nest-2', 1.5, 0, { icon: { verb: 'pick', item: 'egg' } })
+    step(0.4, 4000)
+    expect(step(1.1, 4010)).toEqual(['nest-2'])
+  })
+
+  it('Put down puts down, whatever comes into view under the finger; and a thing pressed never puts down', () => {
+    const item = Object.keys(useHome.getState().items)[0]
+    put('shop', 1.5, 0, { icon: { verb: 'shop' } })
+    useHome.setState({ carrying: item })
+    expect(step(0)).toEqual([])
+    const down = { id: PUT_DOWN, label: 'Put down' }
+    holdOffer(down)
+    // (the shop is offered now, but the button under the finger still says Put down)
+    expect(step(1.5)).toEqual([])
+    triggerInteraction(down)
+    expect(useHome.getState().carrying).toBeNull()
+    expect(step(1.5)).toEqual(['shop'])
+    holdOffer(null)
+    useHome.setState({ carrying: item })
+    step(1.5)
+    const shop = shown()
+    step(9)
+    triggerInteraction(shop)
+    expect(useHome.getState().carrying).toBe(item)
+    expect(pressed).toEqual([])
+  })
+
+  it('a card asking first is only closed by the press, as ever', () => {
+    put('oven', 0.5, 0, { icon: { verb: 'make' } })
+    step(0)
+    useHome.getState().setConfirm({ id: 'oven' } as Confirm)
+    triggerInteraction(shown())
+    expect(pressed).toEqual([])
+    expect(useHome.getState().confirm).toBeNull()
   })
 })
 

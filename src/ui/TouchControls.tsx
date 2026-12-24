@@ -6,7 +6,7 @@ import { PICKUPS } from '../data/layout'
 import { uiClick } from '../audio/sound'
 import { farm, shows, stepsBusy, useFarm } from '../farm/state'
 import { coarsePointer } from '../lib/device'
-import { triggerInteraction } from '../lib/interaction'
+import { PUT_DOWN, holdOffer, triggerInteraction } from '../lib/interaction'
 import { lookedAt } from '../lib/look'
 import { DEAD, RUN_AT, touchLayout, turnRound, useStick } from '../lib/stick'
 import { stopWalk, useWalk } from '../lib/route/walking'
@@ -83,17 +83,54 @@ const edge = (s: Size, right: number, bottom: number) => from(s.mirrored ? 'left
 /** On the stick's side: `left` px from the left edge (mirrored: from the right). */
 const edgeLeft = (s: Size, left: number, bottom: number) => from(s.mirrored ? 'right' : 'left', left, bottom)
 
-function ActionButton({ action, main, size, at }: { action: Nearby; main?: boolean; size: number; at: CSSProperties }) {
+/** How far past the button's edge a finger may lift and still press it (px): a thumb rolls as it lifts. */
+const SLOP = 12
+
+/**
+ * One of the action buttons (`n`: 0 the big one, then the smaller ones). It does what the finger went down on: the
+ * offers are worked out again ten times a second as you walk, so what stands there as the finger lifts may be another
+ * (src/lib/interaction.ts keeps it under the finger while it lasts). The finger lifting is the press, not the browser's
+ * click: with another finger down (the thumb on the stick) a browser makes no click. A click alone (a mouse, a
+ * screen reader) presses as before.
+ */
+function ActionButton({ action, n, size, at }: { action: Nearby; n: number; size: number; at: CSSProperties }) {
   // a ring goes out from it as a finger presses it (two class names, so a press right after another starts it again)
   const [rings, setRings] = useState(0)
+  const down = useRef<Nearby | null>(null)
+  const press = () => {
+    triggerInteraction(down.current ?? (n ? action.id : undefined))
+    down.current = null
+  }
+  // gone from under the finger (a panel opened): nothing is held
+  useEffect(() => () => holdOffer(null), [])
   return (
     <button
-      className={`act-btn${main ? ' main' : ''}${rings ? (rings % 2 ? ' ring-a' : ' ring-b') : ''}`}
-      onPointerDown={() => setRings((n) => n + 1)}
+      className={`act-btn${n ? '' : ' main'}${rings ? (rings % 2 ? ' ring-a' : ' ring-b') : ''}`}
+      onPointerDown={() => {
+        setRings((k) => k + 1)
+        down.current = action
+        holdOffer(action, n)
+      }}
+      onPointerUp={() => holdOffer(null)}
+      onPointerCancel={() => {
+        holdOffer(null)
+        down.current = null
+      }}
+      onTouchEnd={(e) => {
+        e.preventDefault() // (no click after it)
+        const t = e.changedTouches[0]
+        const r = e.currentTarget.getBoundingClientRect()
+        if (t.clientX > r.left - SLOP && t.clientX < r.right + SLOP && t.clientY > r.top - SLOP && t.clientY < r.bottom + SLOP) press()
+        down.current = null
+      }}
       data-verb={action.icon?.verb ?? 'pick'}
-      style={{ ...at, width: size, height: size }}
+      // (a thumb that slides a little is never taken for a drag of the page, which would call the press off)
+      style={{ ...at, width: size, height: size, touchAction: 'none' }}
       aria-label={action.label}
-      onClick={() => (main ? triggerInteraction() : triggerInteraction(action.id))}
+      onClick={(e) => {
+        if (!e.detail) down.current = null // a key's or a screen reader's: what is on the button now
+        press()
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <ActionFace icon={action.icon} />
@@ -390,7 +427,7 @@ export function TouchControls() {
   const others: Slot[] = size.landscape ? ['left', 'upLeft'] : ['up', 'upLeft']
   const jumpAt = place(size, jumpSlot, size.sat + 14)
   const carried = PICKUPS.find((p) => p.id === carrying)
-  const first: Nearby | null = actions[0] ?? (carried ? { id: 'drop', label: `Put down the ${carried.name}`, icon: { verb: 'drop' } } : null)
+  const first: Nearby | null = actions[0] ?? (carried ? { id: PUT_DOWN, label: `Put down the ${carried.name}`, icon: { verb: 'drop' } } : null)
 
   return (
     <>
@@ -416,12 +453,12 @@ export function TouchControls() {
         }}
         buttonCapStyle={{ ...CAP, width: size.sat, height: size.sat }}
       />
-      {first && !seated && <ActionButton key="main" action={first} main size={size.main} at={edge(size, PAD, PAD)} />}
+      {first && !seated && <ActionButton key="main" action={first} n={0} size={size.main} at={edge(size, PAD, PAD)} />}
       {/* while a machine asks (its card sits over the button), only the button itself, which closes the card */}
       {!asking &&
         actions.slice(1, 3).map((a, i) => {
           const at = place(size, others[i], size.sat)
-          return <ActionButton key={others[i]} action={a} size={size.sat} at={edge(size, at.right, at.bottom)} />
+          return <ActionButton key={others[i]} action={a} n={i + 1} size={size.sat} at={edge(size, at.right, at.bottom)} />
         })}
     </>
   )

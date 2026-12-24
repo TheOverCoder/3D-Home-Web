@@ -36,6 +36,10 @@ paths:
   Something new with a fixed collider needs nothing (any change to one makes the cells again); something that blocks
   the way but moves only when you work it (a door that shuts, like the kitchen's) is put into the cells as it stands
   (`physics.ts`).
+- On a touch screen a button does what the finger went down on (`holdOffer`, `keepOffer`): its offer stays under the
+  finger, up to `REACH_GRACE` past its reach, and the big button's a moment (`KEPT_MS`) after you leave its reach; one
+  that no longer stands runs nothing. The press is the finger lifting (`touchend`): a browser makes no click of a tap
+  while the other thumb is on the stick, so a new button pressed while walking needs the same.
 - The prompt over the button is pictures, not a sentence (`src/ui/Hud.tsx`): an action about a good gives its icon
   `count` (how many one press takes, makes or sells), `coins` where coins change hands, a status `seconds`; one about
   no good its `art` (the gate: the line's picture, `count` of `of` — the 4 of 7 waiting you can serve). The `label`

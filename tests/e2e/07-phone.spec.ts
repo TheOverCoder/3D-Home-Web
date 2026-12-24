@@ -249,7 +249,12 @@ test.describe('phone', { tag: '@boot' }, () => {
       }
       for (const [j, other] of buttons.entries()) if (j !== i) expect(overlaps(box, other), `action buttons ${i} and ${j} apart`).toBe(false)
     }
-    await action.tap()
+    // (pressed with the other thumb on the stick, as you walk: a browser makes no click of a second finger's tap)
+    const onStick = { x: ringL.x + ringL.width / 2, y: ringL.y + ringL.height / 2, id: 1 }
+    const main = (await action.boundingBox())!
+    await touch('touchStart', [onStick])
+    await touch('touchStart', [onStick, { x: main.x + main.width / 2, y: main.y + main.height / 2, id: 2 }])
+    await touch('touchEnd', [onStick])
     await page.waitForFunction(() => (window as any).__home.farm.state.inv.lettuce === 4, null, { timeout: 30_000, polling: 250 })
     await page.waitForFunction(
       () => {
@@ -259,6 +264,7 @@ test.describe('phone', { tag: '@boot' }, () => {
       null,
       { timeout: 30_000, polling: 250 },
     )
+    await touch('touchEnd', [])
 
     // the stick on the right (Settings → Stick side): the whole layout is its mirror image, and the stick still comes to
     // the thumb there

@@ -19,7 +19,7 @@ import { coarsePointer } from '../lib/device'
 import { focus } from '../lib/focus'
 import { playGesture } from '../lib/gestures'
 import { lessMotion } from '../ui/still'
-import { findActions, findFar, findStatus, findTag, interactable, triggerInteraction, type ActionIcon, type ViewRay } from '../lib/interaction'
+import { findActions, findFar, findStatus, findTag, interactable, keepOffer, triggerInteraction, type ActionIcon, type ViewRay } from '../lib/interaction'
 import { addLook, look, look as lookState, stepTurn, stopTurn } from '../lib/look'
 import { resume } from '../lib/startup'
 import { RUN_AT, followTurn, orbit, useStick } from '../lib/stick'
@@ -1040,7 +1040,9 @@ export function Player() {
     }
     // what you look at first; then (touch buttons, or when you look at nothing) whatever is within reach
     const from = { x: pos.x, y: pos.y + 0.1, z: pos.z }
-    const next = findActions(from, view, { reach: !state.carrying })
+    const found = findActions(from, view, { reach: !state.carrying })
+    // (on a touch screen, what a finger is down on stays under it, and what you just walked away from a moment longer)
+    const next = coarsePointer ? keepOffer(found, from, view) : found
     // with nothing to do here, what is on its way (shown, not pressed)
     const status = next.length || state.carrying ? null : findStatus(from, view)
     // what is ready to take farther off is on the compass at the top, not on the button (in reach, it is the
@@ -1056,8 +1058,8 @@ export function Player() {
     if (state.confirm && !next.some((a) => a.id === state.confirm!.id)) state.setConfirm(null)
     if (actionsKey(next) !== actionsKey(state.actions) || actionsKey(status ? [status] : []) !== actionsKey(state.status ? [state.status] : [])) state.setActions(next, status)
     // the thing looked at, when it carries a tag: a gear on it for what can be set, a price tag when it is for sale
-    const found = findTag(from, view)
-    const tag = found ? { id: found.id, kind: found.tag.kind, label: found.tag.label, price: found.tag.price } : null
+    const seen = findTag(from, view)
+    const tag = seen ? { id: seen.id, kind: seen.tag.kind, label: seen.tag.label, price: seen.tag.price } : null
     if (tag?.id !== state.tag?.id || tag?.kind !== state.tag?.kind || tag?.label !== state.tag?.label || tag?.price !== state.tag?.price) state.setTag(tag)
   })
 

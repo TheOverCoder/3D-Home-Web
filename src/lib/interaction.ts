@@ -448,16 +448,67 @@ export function aimPointOf(id: string): Point3 | null {
   return def ? (def.aim ?? def.position) : null
 }
 
+/** How much farther than its reach a thing may be when the finger that went down on its button lifts (m), and for how
+ *  long an offer you have just walked away from stays on the button (ms): what a tap takes, at a run. */
+export const REACH_GRACE = 1
+export const KEPT_MS = 150
+/** The touch screen's *Put down*: an offer of no thing (carrying something, with nothing else to do here). */
+export const PUT_DOWN = 'drop'
+
+/** What a finger is down on (an action button of the touch screen): the offer as it was then, and which button. */
+let finger: { offer: Nearby; place: number } | null = null
+/** The offer you have just walked away from, and until when it stays (performance.now()). */
+const leaving = { id: '', until: 0 }
+
+/** A finger went down on an action button (0: the big one, then the smaller ones), or it is up again (null). */
+export function holdOffer(offer: Nearby | null, place = 0) {
+  finger = offer && { offer, place }
+}
+
+/** An offer made a moment ago, as it stands now: still on offer (`offers`), or no more than a step out of reach
+ *  (REACH_GRACE), and still the same thing to do there (a bed harvested meanwhile is one to sow). Null: not any more. */
+function standing(was: Nearby, offers: readonly Nearby[], from: { x: number; z: number }, view?: ViewRay): Nearby | null {
+  const def = registry.get(was.id)
+  if (!def || (def.enabled && !def.enabled())) return null
+  const icon = iconOf(def)
+  if (icon?.verb !== was.icon?.verb) return null
+  return offers.find((a) => a.id === was.id) ?? (inReach(def, from, -REACH_GRACE) ? describe({ def, d: 0, icon }, !!was.reach, view) : null)
+}
+
+/**
+ * What the touch screen's buttons show, from what is on offer now (`next`): a button a finger is down on keeps its
+ * offer, on the same button, for as long as lifting the finger would do it; and the big button's stays a moment after
+ * you walk away from it, so a tap already on its way still finds it — unless the next one looks the same there.
+ */
+export function keepOffer(next: Nearby[], from: { x: number; z: number }, view?: ViewRay, now = performance.now()): Nearby[] {
+  const { actions, carrying } = useHome.getState()
+  let kept: Nearby | null = null
+  if (finger?.offer.id === PUT_DOWN) return carrying ? [] : next
+  if (finger) kept = standing(finger.offer, next, from, view)
+  const was = actions[0]
+  if (!kept && was && !next.some((a) => a.id === was.id || (a.icon?.verb === was.icon?.verb && a.icon?.item === was.icon?.item))) {
+    if (leaving.id !== was.id) Object.assign(leaving, { id: was.id, until: now + KEPT_MS })
+    if (now < leaving.until) kept = standing(was, next, from, view)
+    if (kept) return [kept, ...next].slice(0, 3)
+  }
+  leaving.id = ''
+  if (!kept) return next
+  const others = next.filter((a) => a.id !== kept.id)
+  others.splice(finger!.place, 0, kept)
+  return others.slice(0, 3)
+}
+
 /** When the action button (or E) was last pressed, performance.now(): a card that opens by itself waits for a pause
  *  (src/ui/useGameFree.ts). */
 export const lastPress = { at: -Infinity }
 
 /**
- * Runs an offered action — the first one, or the one with `id` (a touch screen's smaller buttons). Something
- * offered because it is within reach turns the view towards it as it runs. With nothing to run, E puts down
- * what you carry. While a confirm card is open, any press only closes it.
+ * Runs an offered action — the first one, the one with this id, or the one a finger went down on (the offer as it was
+ * then: it runs that one or, if it no longer stands, nothing — never what took its place meanwhile). Something
+ * offered because it is within reach turns the view towards it as it runs. With nothing to run, E puts down what you
+ * carry, and so does *Put down*. While a confirm card is open, any press only closes it.
  */
-export function triggerInteraction(id?: string) {
+export function triggerInteraction(pressed?: string | Nearby) {
   lastPress.at = performance.now()
   const state = useHome.getState()
   const { nearby, actions, carrying, drop } = state
@@ -470,7 +521,7 @@ export function triggerInteraction(id?: string) {
     state.setConfirm(null)
     return
   }
-  const offer = id === undefined ? nearby : actions.find((a) => a.id === id)
+  const offer = pressed === undefined ? nearby : typeof pressed === 'string' ? actions.find((a) => a.id === pressed) : standing(pressed, actions, playerState.position)
   const def = offer ? registry.get(offer.id) : undefined
   if (offer && def && (!def.enabled || def.enabled())) {
     // you came for it: walking on by itself stops here, as does walking to a mark
@@ -482,7 +533,7 @@ export function triggerInteraction(id?: string) {
     def.run()
     return
   }
-  if (id === undefined && carrying) drop(dropPosition())
+  if (carrying && (pressed === undefined || (typeof pressed === 'object' && pressed.id === PUT_DOWN))) drop(dropPosition())
 }
 
 /** Registers an interactable for the lifetime of the component; `run`/`label`/`icon` may close over fresh state. */
