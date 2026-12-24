@@ -25,8 +25,8 @@ paths:
 
 ## Interface (src/styles.css tokens, src/ui/art.ts, src/ui/glyphs.ts)
 
-- The corner menu reads, top to bottom: the daily gift (while it waits), the farm news, edit, the top's view,
-  settings. Its button shows both on its right-hand corners in that order: the waiting gift on the top one, the news's
+- The corner menu reads, top to bottom: the daily gift (while it waits), the farm news, the album, edit, the
+  top's view, settings. Its button shows both on its right-hand corners in that order: the waiting gift on the top one, the news's
   sun badge on the top one alone and on the bottom one beside the gift (the left side is the dashboard's).
 - A designer's round is **one proposal a board**: "today" beside one design, never A, B, C,
   with only the few states needed to judge it, moving and working under a finger on touch-screen frames (phones upright
