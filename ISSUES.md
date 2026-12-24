@@ -275,6 +275,11 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12, `e550d6f`, `8bba134`, `af5b973`: the leaves of the strawberry, corn and pumpkin stood inside their fruit (their
+  places were read from another shape than the one drawn); the marks over a ripe bed were large flat cards however far
+  you stood, and its gear a picture glued to the screen: both are solid things now, lit as the world is, a size that
+  fits their distance, gone past 27 m; the counts at the top and in the panels stand outlined, with no dark plate.
+- 24.12, `35fb844`: you from outside were a placeholder of boxes beside people of the engine; you are one of them.
 - 24.12: the night of 23.12 was red on three tests that passed on a retry, each waiting on a clock where a page drawn in
   software was slower: a drag read 150 ms after its last move (`dragShown`, 13 and 33), the tractor looked
   for in its whole model once its lighter copy draws it, or gone out of sight in one slow frame (17), and the lamps' new set of shaders not made in thirty seconds (24).
