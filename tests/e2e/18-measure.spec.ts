@@ -137,7 +137,7 @@ test('the phone check: plays by itself, measures each preset by day and at night
       verdict: r.verdict,
       steps: r.steps.map(
         (s: any) =>
-          `${s.tier} ${s.light} ${s.fps} fps ${s.frames}f stall ${s.stall} first ${JSON.stringify(s.first)} room ${s.room} ${JSON.stringify(s.rungs)} ${s.draws}d ${s.triangles}t lamps ${s.lamps}`,
+          `${s.tier} ${s.light} ${s.fps} fps ${s.frames}f work ${s.work.p50} ${JSON.stringify(s.spent)} stall ${s.stall} first ${JSON.stringify(s.first)} room ${s.room} ${JSON.stringify(s.rungs)} ${s.draws}d ${s.triangles}t lamps ${s.lamps}`,
       ),
       shadows: r.shadows,
       load: r.load,
@@ -160,6 +160,12 @@ test('the phone check: plays by itself, measures each preset by day and at night
     // the room left: at least one rung of the scene drawn again was read, and the most that stayed smooth is one of them
     expect(s.rungs.length, `${at}: the rungs read`).toBeGreaterThanOrEqual(1)
     expect([1, 2, 3, 4], `${at}: room`).toContain(s.room)
+    // who spends the frame: five named, the render among them, all of it inside the frame's own work
+    expect(
+      s.spent.map((x: any) => x.name),
+      `${at}: who spends the frame`,
+    ).toContain('render')
+    expect(s.spent, `${at}: who spends the frame`).toHaveLength(5)
     expect(s.first.made, `${at}: shaders compiled`).toBeGreaterThanOrEqual(0)
     expect(Object.keys(s.gfx), `${at}: the switches`).toContain('lamps')
     // the busy farm is in view: more than a new farm ever draws
@@ -172,7 +178,7 @@ test('the phone check: plays by itself, measures each preset by day and at night
   expect(r.shadows.off).toBeGreaterThan(0)
   expect(r.shadows.on).toBeGreaterThan(0)
   // the visit's other findings: the loading, the first step read again, what is held
-  expect(r.v).toBe(4)
+  expect(r.v).toBe(5)
   // (each step's shaders made before its frames are read, and how long that took)
   for (const s of r.steps) expect(s.making.ms, `${s.tier} ${s.light}: making`).toBeGreaterThanOrEqual(0)
   expect(r.load.intro).toBeGreaterThan(0)
@@ -185,8 +191,9 @@ test('the phone check: plays by itself, measures each preset by day and at night
   // the card: done, a line a preset, Copy; and the result went where the address asked, once, as an event of no person
   const card = page.locator('.check-card.done')
   await expect(card.locator('h2')).toHaveText('Phone check: done')
-  await expect(card.locator('.check-lines li')).toHaveCount(4)
+  await expect(card.locator('.check-lines li')).toHaveCount(5)
   await expect(card.locator('.check-lines li').first()).toContainText(/^Best: day \d+ fps · night \d+ fps · room ×\d · work \d+ ms$/)
+  await expect(card.locator('.check-lines li').nth(3)).toContainText(/^Heaviest \((Best|Balanced|Fast), (day|night)\): (.+ \d+\.\d ms( · )?){5}$/)
   await expect(card.locator('.check-lines li').last()).toContainText(/^Loaded in \d+ s · longest stall \d+ ms · warmed up: \d+% of its first rate$/)
   await expect(card.locator('.check-note')).toHaveText(`Result ${r.code} · sent`)
   expect(told).toBe('sent')

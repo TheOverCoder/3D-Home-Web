@@ -7,12 +7,14 @@
 // address the result is also sent there (a PostHog project's public token: `sinkOf`), so whoever gave the link reads
 // it without a word from the phone's owner. It drives the game as a test does, through `window.__home`.
 
+import { World } from '@dimforge/rapier3d-compat'
 import { addAfterEffect, addEffect } from '@react-three/fiber'
 import { WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three'
 import { checkAlone } from '../lib/checkMode'
 import { probed } from '../lib/gpuProbe'
 import { profile } from '../lib/profile'
 import { useLoader } from '../lib/loader'
+import { Parts } from '../lib/sculpt/parts'
 import { gfxNow } from '../scene/useGfx'
 import type { Quality } from '../store'
 import { countingTarget } from './countingTarget'
@@ -34,6 +36,7 @@ import {
   requestFor,
   roomOf,
   sinkOf,
+  spending,
   verdict,
   yawAt,
   type CheckResult,
@@ -215,6 +218,43 @@ function fill(f: NonNullable<Hooks['farm']>) {
 
 // ───────────────────────────── the frames ─────────────────────────────
 
+/** Times who spends the frame while `on` says a frame is read: every crowd from its `begin` to its `end`, the physics'
+ *  step and the render (the shadow map and the effects with it). They are wrapped here, by the check, so the game itself
+ *  carries nothing of it and a player's page runs them as they are. */
+function timeSpenders(gl: WebGLRenderer, on: () => boolean) {
+  const spent = spending()
+  // (each is called on its own object below)
+  // oxlint-disable-next-line typescript/unbound-method
+  const [begin, end, step, render] = [Parts.prototype.begin, Parts.prototype.end, World.prototype.step, gl.render]
+  const timed = (name: string, run: () => void) => {
+    if (!on()) return run()
+    spent.begin(name, performance.now())
+    run()
+    spent.end(name, performance.now())
+  }
+  Parts.prototype.begin = function () {
+    if (on()) spent.begin(this.group.name, performance.now())
+    return begin.call(this)
+  }
+  Parts.prototype.end = function () {
+    end.call(this)
+    if (on()) spent.end(this.group.name, performance.now())
+    return this
+  }
+  World.prototype.step = function (...args) {
+    timed('physics', () => step.apply(this, args))
+  }
+  gl.render = (...args) => timed('render', () => render.apply(gl, args))
+  return {
+    ...spent,
+    stop() {
+      Object.assign(Parts.prototype, { begin, end })
+      World.prototype.step = step
+      gl.render = render
+    },
+  }
+}
+
 /** Reads the game's frames as they come (the time from one's start to the next's), and can make each heavier: the
  *  scene drawn `times` over (the frame itself, then the rest into a buffer of the picture's size, as the camera draws
  *  it: no shadow map, no effects), which is how the room left is found where the screen caps the rate. */
@@ -224,8 +264,12 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
   /** the game's own work in each frame read: its start to its last call to draw (before `over` adds to it) */
   let work: number[] = []
   let times = 1
+  /** a frame read is being worked out: from its start to its last call to draw */
+  let working = false
+  const spenders = timeSpenders(gl, () => working)
   let buffer: WebGLRenderTarget | null = null
   const over = () => {
+    working = false
     if (intervals && last) work.push(performance.now() - last)
     const s = scene()
     const c = camera()
@@ -255,6 +299,7 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
       const start = performance.now()
       if (last && intervals) intervals.push(start - last)
       last = start
+      working = !!intervals
       turning()
     }),
     addAfterEffect(over),
@@ -265,6 +310,7 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
     starting()
     last = 0
     work = []
+    spenders.clear()
     times = heavy
     intervals = got
     const end = performance.now() + ms
@@ -277,8 +323,11 @@ function meter(gl: WebGLRenderer, scene: () => Scene | undefined, camera: () => 
     read,
     /** the work of the frames last read */
     worked: () => work,
+    /** who spent most of it */
+    spent: () => spenders.heaviest(work.length),
     stop: () => {
       stop.forEach((off) => off())
+      spenders.stop()
       buffer?.dispose()
     },
   }
@@ -361,7 +410,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
   let hid = false
   document.addEventListener('visibilitychange', () => void (document.hidden && (hid = true)))
   const result: CheckResult = {
-    v: 4,
+    v: 5,
     code: codeFrom(Math.random),
     at: new Date().toISOString(),
     seconds: 0,
@@ -516,6 +565,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
     const compiled = made()
     const free = readFrames(await frames.read(pace.free, pace.frames))
     const { p50, p95 } = readFrames(frames.worked())
+    const spent = frames.spent()
     // the room left: the scene drawn again and again in a frame, until the rate is no longer smooth
     const rungs: StepResult['rungs'] = []
     for (const times of ROOM_RUNGS) {
@@ -534,6 +584,7 @@ async function run(pace: Pace, show: Card): Promise<CheckResult> {
       ...step,
       ...free,
       work: { p50, p95 },
+      spent,
       stall: stalled,
       making: after,
       first: { long: first.long, worst: first.worst, made: compiled },

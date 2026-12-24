@@ -84,6 +84,46 @@ export function readFrames(intervals: readonly number[]): Frames {
   return { frames: ok.length, fps: r1((ok.length * 1000) / sum), p50: r1(q(sorted, 0.5)), p95: r1(q(sorted, 0.95)), worst: r1(sorted[sorted.length - 1]), long: ok.filter((v) => v > LONG).length }
 }
 
+/** One of those who spend the frame: a crowd by its name (src/lib/sculpt/parts.ts), the physics' step or the render,
+ *  and its share of the usual frame's work (ms). */
+export interface Spender {
+  name: string
+  ms: number
+}
+/** How many of them a result names. */
+export const HEAVIEST = 5
+
+/** Adds up who spends the frames, by name. Every moment is counted once, for the one that ends: crowds begun together
+ *  and ended together (the goods on the market's shelves) share the time between them, or each would say the whole of
+ *  it. What began and never ended counts for nothing. */
+export function spending() {
+  const total = new Map<string, number>()
+  const began = new Map<string, number>()
+  let counted = -Infinity
+  return {
+    begin: (name: string, at: number) => void began.set(name, at),
+    end(name: string, at: number) {
+      const from = began.get(name)
+      if (from === undefined) return
+      began.delete(name)
+      total.set(name, (total.get(name) ?? 0) + at - Math.max(from, counted))
+      counted = at
+    },
+    clear() {
+      total.clear()
+      began.clear()
+    },
+    /** The heaviest over so many frames, heaviest first (a hundredth of a millisecond a frame and more). Summed over
+     *  many frames, so a browser whose clock ticks in tenths of a millisecond, or whole ones, still tells them apart. */
+    heaviest: (frames: number): Spender[] =>
+      [...total]
+        .map(([name, ms]) => ({ name, ms: frames > 0 ? Math.round((ms / frames) * 100) / 100 : 0 }))
+        .filter((s) => s.ms > 0)
+        .sort((a, b) => b.ms - a.ms)
+        .slice(0, HEAVIEST),
+  }
+}
+
 /** The room left at a step: the most times over the scene was drawn in a frame with the rate still smooth (1: none
  *  was; the rungs are read lightest first and stop at the first that is not). */
 export function roomOf(rungs: readonly { times: number; fps: number }[]): number {
@@ -113,6 +153,8 @@ export interface StepResult extends Step, Frames {
   /** the game's own work in a steady frame, ms (the usual and the slow ones'): from the frame's start until its last call
    *  to draw. Near the frame's own time, the processor holds the rate; well under it, the graphics card or its clock */
   work: { p50: number; p95: number }
+  /** who spends most of that work */
+  spent: Spender[]
   /** the longest frame as the preset or the light changed, ms (a stall a player would feel) */
   stall: number
   /** the shaders the change set going in play: how long they took to be made (ms; the steady frames are read after
@@ -185,7 +227,7 @@ export interface Device {
 /** A whole result: what is shown, copied and sent. `code` names it (six letters: said on the screen, so a result can
  *  be found again). */
 export interface CheckResult {
-  v: 4
+  v: 5
   code: string
   at: string
   seconds: number
@@ -214,7 +256,7 @@ export function codeFrom(rand: () => number): string {
 }
 
 /** The result as the lines the card shows and Copy puts first: one a preset (its rates, and the room left by day),
- *  then what the visit found besides. */
+ *  then who spends the frame where the game's own work is heaviest, and what the visit found besides. */
 export function lines(r: CheckResult): string[] {
   const tiers = CHECK_TIERS.map((tier) => {
     const of = (light: Light) => r.steps.find((s) => s.tier === tier && s.light === light)
@@ -222,13 +264,15 @@ export function lines(r: CheckResult): string[] {
     const day = of('day')
     return `${TIER_NAME[tier]}: day ${say(day)} · night ${say(of('night'))}${day ? ` · room ×${day.room} · work ${Math.round(day.work.p50)} ms` : ''}`
   })
+  const heavy = r.steps.filter((s) => s.spent.length).sort((a, b) => b.work.p50 - a.work.p50)[0]
+  const who = heavy ? [`Heaviest (${TIER_NAME[heavy.tier]}, ${heavy.light}): ${heavy.spent.map((s) => `${s.name} ${s.ms.toFixed(1)} ms`).join(' · ')}`] : []
   const stall = Math.max(0, ...r.steps.flatMap((s) => [s.stall, s.making.worst]), r.shadows?.off ?? 0, r.shadows?.on ?? 0)
   const more = [
     r.load ? `Loaded in ${Math.round((r.load.intro + r.load.play) / 1000)} s` : null,
     r.steps.length ? `longest stall ${stall} ms` : null,
     r.warm ? `warmed up: ${Math.round(r.warm.against * 100)}% of its first rate` : null,
   ].filter((x): x is string => !!x)
-  return more.length ? [...tiers, more.join(' · ')] : tiers
+  return [...tiers, ...who, ...(more.length ? [more.join(' · ')] : [])]
 }
 
 /** What Copy puts on the clipboard: the lines a person reads, then the whole result as JSON. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CHECK_TIERS,
   EVENT,
+  HEAVIEST,
   PACE,
   QUICK,
   ROOM_RUNGS,
@@ -17,6 +18,7 @@ import {
   requestFor,
   roomOf,
   sinkOf,
+  spending,
   verdict,
   yawAt,
   type CheckResult,
@@ -33,7 +35,11 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
   p50: 1000 / fps,
   p95: 1200 / fps,
   worst: 40,
-  work: { p50: 6, p95: 9 },
+  work: { p50: light === 'night' ? 7 : 6, p95: 9 },
+  spent: [
+    { name: 'render', ms: 3.14 },
+    { name: 'people', ms: 0.9 },
+  ],
   long: 1,
   stall: 30,
   making: { ms: 0, worst: 0 },
@@ -51,7 +57,7 @@ const step = (tier: StepResult['tier'], light: StepResult['light'], fps: number)
 })
 const all = (fps: Record<string, [number, number]>) => CHECK_TIERS.flatMap((t) => [step(t, 'day', fps[t][0]), step(t, 'night', fps[t][1])])
 const result = (steps: StepResult[]): CheckResult => ({
-  v: 4,
+  v: 5,
   code: 'ABC234',
   at: '2026-12-21T10:00:00.000Z',
   seconds: 60,
@@ -136,6 +142,56 @@ describe('frames read', () => {
   })
 })
 
+describe('who spends the frame', () => {
+  it('the five heaviest, in milliseconds a frame, heaviest first', () => {
+    const s = spending()
+    // two frames, each: the render 3 ms, the physics 1 and six crowds from 0.9 down to 0.4
+    let t = 0
+    const spend = (name: string, ms: number) => {
+      s.begin(name, t)
+      s.end(name, (t += ms))
+      t += 5 // (what is nobody's is not counted)
+    }
+    for (let frame = 0; frame < 2; frame++) {
+      for (let k = 6; k > 0; k--) spend(`crowd-${k}`, 0.3 + k / 10)
+      spend('physics', 1)
+      spend('render', 3)
+    }
+    expect(s.heaviest(2)).toEqual([
+      { name: 'render', ms: 3 },
+      { name: 'physics', ms: 1 },
+      { name: 'crowd-6', ms: 0.9 },
+      { name: 'crowd-5', ms: 0.8 },
+      { name: 'crowd-4', ms: 0.7 },
+    ])
+    expect(s.heaviest(2)).toHaveLength(HEAVIEST)
+    s.clear()
+    expect(s.heaviest(2)).toEqual([])
+  })
+
+  it('crowds begun together share the time, each moment counted once', () => {
+    const s = spending()
+    s.begin('shelves', 10)
+    s.begin('balloons', 10)
+    s.end('shelves', 14)
+    s.end('balloons', 15)
+    expect(s.heaviest(1)).toEqual([
+      { name: 'shelves', ms: 4 },
+      { name: 'balloons', ms: 1 },
+    ])
+  })
+
+  it('what never ended, or never began, counts for nothing; no frame read is nothing', () => {
+    const s = spending()
+    s.end('hens', 3)
+    s.begin('cows', 4)
+    expect(s.heaviest(1)).toEqual([])
+    s.end('cows', 9)
+    expect(s.heaviest(0)).toEqual([])
+    expect(s.heaviest(1)).toEqual([{ name: 'cows', ms: 5 }])
+  })
+})
+
 describe('a page hidden while a step is read', () => {
   /** A reading that the page hides `hides` times before it is left alone. */
   const page = (hides: number) => {
@@ -198,6 +254,8 @@ describe('what it says of a device', () => {
       'Best: day 41 fps · night 33 fps · room ×1 · work 6 ms',
       'Balanced: day 60 fps · night 58 fps · room ×2 · work 6 ms',
       'Fast: day 60 fps · night 60 fps · room ×2 · work 6 ms',
+      // (the step whose own work is heaviest: the first of the nights)
+      'Heaviest (Best, night): render 3.1 ms · people 0.9 ms',
       'Loaded in 12 s · longest stall 55 ms · warmed up: 92% of its first rate',
     ])
     const text = copyText(r)

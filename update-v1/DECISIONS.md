@@ -270,7 +270,7 @@ The orchestrator runs the plan to the end without asking:
 - **The phone check is a page of the game, `?check`:** a phone's frames cannot be read from a computer (emulation has
   no phone's graphics card), so the game measures itself where it is played: it plays by itself on a busy farm, looks
   about from the yard's corner on each preset by day and at night, and says the frames really drawn, the work of a
-  frame and the stall of the shadows' switch (`src/debug/check.ts`, `checkRun.ts`). It took no library: the game's own
+  frame, who spends most of it, and the stall of the shadows' switch (`src/debug/check.ts`, `checkRun.ts`). It took no library: the game's own
   hooks and frame counters.
 - **It never touches a player's farm:** before anything reads the device's storage, the page's `localStorage` is put
   aside for one in memory (`src/lib/checkMode.ts`); a browser that refuses is told the check was not run. `18-measure`

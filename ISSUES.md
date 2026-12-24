@@ -126,11 +126,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Not known: what holds that phone under sixty.** The game's own work in a frame did not grow between the second check's
   build and the fourth's (measured on one computer on the drawing-free context: about 6 ms a frame in both). Version 4
   says it: `work`, the game's own time in a frame, beside the frame's. Near the frame's time: fewer draws and less
-  script; well under it: the graphics card or its clock (a phone lowers it when warm or lightly loaded).
+  script; well under it: the graphics card or its clock (a phone lowers it when warm or lightly loaded). Version 5
+  names who spends that time (`Heaviest`: the five heaviest of the crowds by name, the physics' step and the render).
 - **Still not known:** any mid or weak phone. Auto sheds sharpness first, then a tier
   (`QualityGovernor`, `src/scene/Experience.tsx`), and a first visit starts where the WebGPU adapter says
   (`src/lib/gpuProbe.ts`).
-- **To see:** on a phone, open the game with `?check` and wait up to three minutes (`src/debug/checkRun.ts`, its fourth
+- **To see:** on a phone, open the game with `?check` and wait up to three minutes (`src/debug/checkRun.ts`, its fifth
   version: each preset by day and at night, the stall and the shaders each change compiled, the steady frames, the
   room left (the scene drawn two to four times over a frame), the loading, the screen's rate, the device warming,
   the memory; a hidden page waits and reads again; *Copy result*, or sent by itself with `&send=`). If Balanced holds
