@@ -309,6 +309,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   fits their distance, gone past 27 m; the counts at the top and in the panels stand outlined, with no dark plate.
 - 24.12, `35fb844`: you from outside were a placeholder of boxes beside people of the engine; you are one of them.
 - 24.12: each load cut the supermarket's two waits (the shop's next visit, its assistant's next round) to whole
+- 24.12, `93f70d4`: each load cut the supermarket's two waits (the shop's next visit, its assistant's next round) to whole
   seconds, up to a second gone at every reload (`sanitizeMarket`, `src/farm/market.ts`; found by the random player's
   reload, `src/farm/play.property.test.ts`).
 - 24.12: the night of 23.12 was red on three tests that passed on a retry, each waiting on a clock where a page drawn in

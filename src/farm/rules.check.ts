@@ -635,8 +635,9 @@ function differences(was: unknown, now: unknown, at: string): string[] {
 }
 
 /** What a farm saved (`was`) and loaded again at the same moment has different when it is saved again (`now`): nothing,
- *  but the moment, the special order's key (a new one each load, as every order's), the order the fields were bought in
- *  (a save is read in the table's: nothing asks which came first), and what a load is meant to end — a
+ *  but the moment, the special order's key (a new one each load, as every order's), the order the fields were
+ *  bought in, the sights were seen in and the album's tiles were found in (a save is read in the tables' own: nothing
+ *  asks which came first), and what a load is meant to end — a
  *  challenge of the desert left by it is over and paid (so nothing is compared), the track and the wilds are left for
  *  the farm (the bag put away there on its next step). A new farm still on its first steps that has sent no order finds
  *  the starter order on its board again (src/farm/state/orders.ts, starterOrderIn): its board is not compared. */
@@ -645,9 +646,13 @@ export function changedByReload(was: Record<string, unknown>, now: Record<string
   const as = (save: Record<string, unknown>) => {
     const special = save.special as typeof farm.special
     const layout = save.layout as typeof farm.layout
+    const wilds = save.wilds as typeof farm.wilds
+    const album = save.album as typeof farm.album
     return {
       ...save,
       layout: { ...layout, land: [...layout.land].sort() },
+      wilds: { ...wilds, seen: [...wilds.seen].sort() },
+      album: { ...album, seen: [...album.seen].sort(), done: [...album.done].sort() },
       time: 0,
       place: save.place === 'home' ? 'home' : 'farm',
       special: { ...special, order: special.order && { ...special.order, id: 0 } },
