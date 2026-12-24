@@ -257,8 +257,29 @@ const REST = 0.95
 /** Where the basket's handle runs through the hand that holds it, and the basket under it. */
 const HANDLE = { y: WRIST - PALM - 0.016, z: -0.024 }
 
-/** A wicker basket hanging from the hand: woven sides, a rim and a handle through the hand. */
-function wicker(fine: boolean): Shape {
+/** The basket as it is told by across the yard: its sides, its floor and its handle. */
+function plainWicker(): Shape {
+  const top = HANDLE.y - 0.09
+  const body = lathe(
+    [
+      [0.0, top - 0.133],
+      [0.095, top - 0.133],
+      [0.139, top + 0.002],
+      [0.0, top - 0.11],
+    ],
+    { seg: 8, steps: 1 },
+  ).paint((_x, y) => (y > top - 0.03 ? WICKER_DARK : WICKER), 0)
+  const handle = tube(
+    [0, 0.25, 0.75, 1].map((k) => [Math.cos(k * Math.PI) * 0.127, top + Math.min(1, Math.sin(k * Math.PI) * 1.3) * 0.09, 0] as V3),
+    0.01,
+    { seg: 3, steps: 1 },
+  ).fill(WICKER, 0)
+  return merge(body, handle)
+}
+
+/** A wicker basket hanging from the hand: woven sides, a rim and a handle through the hand; in as many lines
+ *  as whoever stands beside it (0), two or three steps off (1) or down the line (2) can tell. */
+function wicker(far: 0 | 1 | 2): Shape {
   const top = HANDLE.y - 0.09
   const body = lathe(
     [
@@ -273,26 +294,28 @@ function wicker(fine: boolean): Shape {
       [0.09, top - 0.12],
       [0.0, top - 0.12],
     ],
-    { seg: fine ? 12 : 8, steps: fine ? 2 : 1, caps: [true, false] },
+    { seg: far < 2 ? 12 : 8, steps: far ? 1 : 2, caps: [true, false] },
   )
   // woven bands round the sides
   body.paint(() => WICKER, 0).pattern((_x, y) => 0.5 + 0.6 * Math.sin(y * 130), WICKER_DARK)
+  const round = [16, 12, 8][far]
   const rim = tube(
-    Array.from({ length: fine ? 17 : 9 }, (_, k) => {
-      const a = (k / (fine ? 16 : 8)) * Math.PI * 2
+    Array.from({ length: round + 1 }, (_, k) => {
+      const a = (k / round) * Math.PI * 2
       return [Math.cos(a) * 0.13, top, Math.sin(a) * 0.13] as V3
     }),
     0.012,
     // round on itself: its two ends meet, each closed
-    { seg: fine ? 4 : 3, steps: 1, caps: [true, true] },
+    { seg: far ? 3 : 4, steps: 1, caps: [true, true] },
   ).fill(WICKER_DARK, 0)
+  const bow = [8, 7, 4][far]
   const handle = tube(
-    Array.from({ length: fine ? 9 : 5 }, (_, k) => {
-      const a = (k / (fine ? 8 : 4)) * Math.PI
+    Array.from({ length: bow + 1 }, (_, k) => {
+      const a = (k / bow) * Math.PI
       return [Math.cos(a) * 0.125, top + Math.min(1, Math.sin(a) * 1.12) * 0.09, 0] as V3
     }),
     0.009,
-    { seg: fine ? 5 : 3, steps: 1 },
+    { seg: [5, 4, 3][far], steps: 1 },
   ).fill(WICKER, 0)
   return merge(body, rim, handle)
 }
@@ -311,7 +334,7 @@ function forearm(side: 1 | -1, basket: boolean, fine: boolean): Shape {
   ).shade((_x, y) => 0.92 + 0.08 * smoothstep(-0.25, 0, y))
   const parts: Shape[] = [arm, hand(side, basket ? 1.35 : 0.3, fine).place([0, WRIST, 0], [0, basket ? 0 : side * REST, 0])]
   if (basket) {
-    parts.push(wicker(true).place([0, 0, HANDLE.z]))
+    parts.push(wicker(fine ? 0 : 1).place([0, 0, HANDLE.z]))
   }
   return merge(...parts)
 }
@@ -963,7 +986,7 @@ function plainForearm(side: 1 | -1, basket: boolean): Shape {
   )
     .shade(() => 0.94)
     .place([0, WRIST, 0], [0, basket ? 0 : side * REST, 0])
-  return merge(arm, palm, ...(basket ? [wicker(false).place([0, 0, HANDLE.z])] : []))
+  return merge(arm, palm, ...(basket ? [plainWicker().place([0, 0, HANDLE.z])] : []))
 }
 
 function plainShin(closed = false): Shape {
@@ -975,9 +998,9 @@ function plainShin(closed = false): Shape {
       [-0.345, 0.05, 0.054, -0.004],
       [-0.4, 0.056, 0.062, 0],
       // (its end is in the shoe)
-      [-0.432, 0.036, 0.038, 0],
+      [-0.412, 0.035, 0.038, -0.008],
     ],
-    { seg: 7, steps: 1, caps: [closed, true] },
+    { seg: 7, steps: 1, caps: [closed, false] },
   ).shade((_x, y) => 0.8 + 0.1 * smoothstep(-0.4, -0.1, y))
   const foot = loft(
     [
@@ -991,17 +1014,155 @@ function plainShin(closed = false): Shape {
   return merge(leg, foot)
 }
 
-/** The head with its nose, and its eyes as two dark points in the face; no ears, brows or lips of their own. */
-function plainHeadShape(soft: boolean): { shape: Shape; eyes: number[] } {
-  const around = [0.2, 0.55, 1.05, 1.65, 2.35]
-  const rows = [-0.119, -0.09, -0.05, -0.0245, 0.012, 0.06, 0.11, 0.145]
+// …and between the two, a few steps off, where a hand is a dozen pixels: its fingers one shape, a face with its brows,
+// eyes and mouth in a few lines each
+
+const spareTorso = () => {
+  const body = column(
+    // (its top is closed inside the neck, its hem turned under)
+    [[-0.062, 0.17, 0.116, -0.002] as (typeof BODY)[number], ...BODY.filter((_, i) => i !== 1 && i !== 9), [0.622, 0.03, 0.028, -0.007] as (typeof BODY)[number]],
+    { seg: 12, steps: 1, caps: [true, true], shape: (a, t) => squircle(a, 2.3 + 0.5 * t) * (1 + 0.05 * Math.max(0, Math.sin(a)) * Math.sin(Math.PI * t) - 0.04 * Math.max(0, -Math.sin(a))) },
+  ).shade((_x, y) => 0.82 + 0.17 * smoothstep(0.0, 0.3, y))
+  const collar = loft(
+    Array.from({ length: 7 }, (_, i) => {
+      const a = 0.3 + (i / 6) * (Math.PI * 2 - 0.6)
+      const ends = Math.abs(i / 3 - 1) ** 3
+      return { c: [Math.sin(a) * (0.072 + 0.006 * ends), 0.606 - 0.03 * ends, -0.006 + Math.cos(a) * (0.068 + 0.012 * ends)] as V3, rx: 0.007, ry: 0.02 + 0.008 * ends }
+    }),
+    { seg: 3, steps: 1, caps: [true, true] },
+  ).shade((_x, y) => 0.88 + 0.12 * smoothstep(0.575, 0.615, y))
+  return merge(body, collar)
+}
+
+function spareForearm(side: 1 | -1, basket: boolean): Shape {
+  const arm = column(
+    [
+      [0.02, 0.04, 0.04],
+      [-0.06, 0.0445, 0.046, 0.001],
+      [-0.14, 0.037, 0.038],
+      [-0.2, 0.0285, 0.028],
+      // (its end is in the hand)
+      [-0.236, 0.018, 0.018],
+    ],
+    { seg: 6, steps: 1, caps: [false, true] },
+  ).shade((_x, y) => 0.92 + 0.08 * smoothstep(-0.25, 0, y))
+  const palm = loft(
+    [
+      { c: [0, 0.03, 0], rx: 0.024, ry: 0.022 },
+      { c: [-side * 0.001, -0.016, 0], rx: 0.034, ry: 0.0215 },
+      { c: [0, -PALM + 0.004, 0.002], rx: 0.042, ry: 0.0165 },
+    ],
+    { seg: 6, steps: 1, up: [0, 0, 1] },
+  ).shade(() => 0.96)
+  // the four fingers as one: along the middle of them, as each closes
+  const curl = basket ? 1.35 : 0.3
+  const line: V3[] = [[0, -PALM + 0.006, 0.002]]
+  let turn = 0
+  for (const [bone, more] of [
+    [0.042, 0.75],
+    [0.02, 1.05],
+    [basket ? 0.024 : 0.015, 0.8],
+  ]) {
+    turn += curl * 1.05 * more
+    const [, y, z] = line[line.length - 1]
+    line.push([side * 0.0005, y - Math.cos(turn) * bone, z - Math.sin(turn) * bone])
+  }
+  const fingers = loft(
+    line.map((c, k) => ({ c, rx: [0.0425, 0.042, 0.0425, 0.0405][k], ry: [0.013, 0.0125, 0.0115, 0.0095][k] })),
+    { seg: 6, steps: 1, up: [0, 0, 1], caps: [false, true] },
+  ).shade(() => 0.9)
+  const t = Math.min(1, curl)
+  const thumb = tube(
+    [
+      [-side * 0.02, -0.014, -0.004],
+      [-side * 0.041, -0.037, -0.008 - 0.006 * t],
+      [-side * (0.05 - 0.026 * t), -0.09, -0.018 - 0.02 * t],
+    ],
+    [0.016, 0.0145, 0.0095],
+    { seg: 4, steps: 1, caps: [false, true] },
+  )
+  const held = merge(palm, fingers, thumb).place([0, WRIST, 0], [0, basket ? 0 : side * REST, 0])
+  return merge(arm, held, ...(basket ? [wicker(2).place([0, 0, HANDLE.z])] : []))
+}
+
+/** The straw hat across the yard: its brim, its crown and the band's colour round the foot of it. */
+const plainHat = () => {
+  const straw = lathe(
+    [
+      [0.1, 0.09],
+      [0.21, 0.083],
+      [0.1125, 0.095],
+    ],
+    { seg: 12, steps: 1 },
+  ).fill(STRAW, 0)
+  const band = lathe(
+    [
+      [0.1135, 0.094],
+      [0.1155, 0.126],
+    ],
+    { seg: 10, steps: 1 },
+  ).fill([1, 1, 1], 1)
+  const crown = lathe(
+    [
+      [0.1155, 0.126],
+      [0.105, 0.185],
+      [0.0, 0.2105],
+    ],
+    { seg: 10, steps: 1 },
+  ).fill(STRAW, 0)
+  return merge(straw, band, crown)
+}
+
+function spareShin(closed = false): Shape {
+  const leg = column(
+    [
+      [closed ? 0.074 : 0.03, closed ? 0.03 : 0.049, closed ? 0.032 : 0.052],
+      [-0.015, 0.0585, 0.0615],
+      [-0.12, 0.057, 0.066, -0.008],
+      [-0.345, 0.0505, 0.0535, -0.004],
+      [-0.4, 0.057, 0.063, 0],
+      // (its end is in the shoe)
+      [-0.41, 0.034, 0.038, -0.01],
+    ],
+    { seg: 8, steps: 1, caps: [closed, false] },
+  ).shade((_x, y) => 0.8 + 0.1 * smoothstep(-0.4, -0.1, y))
+  const upper = loft(
+    [
+      { c: [0, -0.424, -0.071], rx: 0.031, ry: 0.03 },
+      { c: [0, -0.4135, -0.038], rx: 0.041, ry: 0.0445 },
+      { c: [0, -0.4125, 0.006], rx: 0.0425, ry: 0.047 },
+      { c: [0, -0.431, 0.075], rx: 0.0465, ry: 0.0305 },
+      { c: [0, -0.4415, 0.168], rx: 0.03, ry: 0.0175 },
+    ],
+    { seg: 7, steps: 1, caps: [true, true] },
+  )
+    .warp((x, y, z) => [x, Math.max(y, -0.4535), z])
+    .paint(() => SHOE, 0)
+    .shade((_x, y, z) => 0.85 + 0.35 * smoothstep(-0.45, -0.4, y) * smoothstep(0.0, 0.1, z))
+  const sole = loft(
+    [
+      { c: [0, -0.4575, -0.076], rx: 0.026, ry: 0.0078 },
+      { c: [0, -0.4575, -0.036], rx: 0.0425, ry: 0.0078 },
+      { c: [0, -0.4575, 0.1], rx: 0.0515, ry: 0.0078 },
+      { c: [0, -0.4575, 0.172], rx: 0.03, ry: 0.0078 },
+    ],
+    { seg: 6, steps: 1, caps: [true, true], shape: (a) => squircle(a, 5) },
+  ).fill(SOLE, 0)
+  return merge(leg, upper, sole)
+}
+
+/** The head with its nose, and its eyes as two dark points in the face; no ears, brows or lips of their own. `spare`: with
+ *  those too, in as few lines as they can be told by. */
+function plainHeadShape(soft: boolean, spare = false): { shape: Shape; eyes: number[] } {
+  const around = spare ? [0.13, 0.31, 0.55, 0.9, 1.35, 1.85, 2.45] : [0.2, 0.55, 1.05, 1.65, 2.35]
+  const rows = spare ? [-0.119, -0.102, -0.076, -0.0445, -0.0245, 0.008, 0.04, 0.08, 0.118, 0.148] : [-0.119, -0.09, -0.05, -0.0245, 0.012, 0.06, 0.11, 0.145]
   const neck = column(
     [
-      [-0.23, 0.05, 0.047, -0.006],
-      [-0.19, soft ? 0.054 : 0.059, soft ? 0.053 : 0.057, -0.006],
+      spare ? [-0.222, 0.06, 0.056, -0.006] : [-0.23, 0.05, 0.047, -0.006],
+      spare ? [-0.18, soft ? 0.051 : 0.056, soft ? 0.052 : 0.056, -0.006] : [-0.19, soft ? 0.054 : 0.059, soft ? 0.053 : 0.057, -0.006],
       [-0.045, soft ? 0.047 : 0.052, soft ? 0.05 : 0.054, -0.008],
     ],
-    { seg: 6, steps: 1, caps: [true, false] },
+    { seg: spare ? 8 : 6, steps: 1, caps: [true, false] },
   ).shade(() => 0.85)
   const skull = skin(
     [0, ...around, Math.PI, ...around.map((a) => Math.PI * 2 - a).reverse()],
@@ -1019,49 +1180,85 @@ function plainHeadShape(soft: boolean): { shape: Shape; eyes: number[] } {
       .place([sx * 0.034, 0.0125, 0.0865], [0, sx * 0.25, 0])
       .paint(() => rgb(0x6e625a), 0),
   )
-  const parts = [neck, skull, ...eyes]
-  return { shape: merge(...parts), eyes: parts.flatMap((p) => Array<number>(p.count).fill(0)) }
+  if (!spare) {
+    const parts = [neck, skull, ...eyes]
+    return { shape: merge(...parts), eyes: parts.flatMap((p) => Array<number>(p.count).fill(0)) }
+  }
+  const onFace = (x: number, y: number, into: number): V3 => {
+    const hit = skull.raycast([x, y, 0.4], [0, 0, -1])
+    return [x, y, (hit ? hit.point[2] : 0.1) - into]
+  }
+  const parts = [neck, skull]
+  const irises: Shape[] = []
+  for (const sx of [-1, 1]) {
+    const [, , z] = onFace(sx * 0.034, 0.012, 0)
+    const eye = (s: Shape, out: number) => s.place([sx * 0.034, 0.012, z + out], [0, sx * 0.2, 0])
+    parts.push(eye(ellipsoid(0.0165, 0.011, 0.008, 6, 4), -0.002).paint((_x, y) => (y > 0.016 ? LASHES : WHITE), 0))
+    const iris = eye(ellipsoid(0.0085, 0.0088, 0.003, 5, 2), 0.0053).fill([0.6, 0.6, 0.6], 0)
+    irises.push(iris)
+    parts.push(iris)
+    parts.push(
+      loft(
+        [0.0145, 0.036, 0.057].map((x, k) => ({ c: onFace(sx * x, (soft ? 0.039 : 0.037) + [0, 0.0042, -0.0015][k], 0), rx: [0.0032, 0.0036, 0.0015][k] * (soft ? 0.7 : 1), ry: 0.0022 })),
+        { seg: 3, steps: 1, up: [0, 0, 1], caps: [true, true] },
+      ).fill(BROW, 1),
+      ellipsoid(0.0105, 0.031, 0.0195, 5, 4)
+        .warp((x, y, z0) => [x, y, z0 * (y < 0 ? 1 - 0.45 * Math.min(1, -y / 0.03) : 1)])
+        .place([sx * 0.092, 0.002, -0.012], [0, sx * -0.45, sx * -0.12])
+        .shade(() => 0.88)
+        .blend([1, 0.82, 0.78], () => 0.35),
+    )
+  }
+  parts.push(
+    loft(
+      [-0.0225, 0, 0.0225].map((x, k) => ({ c: onFace(x, k === 1 ? -0.0588 : -0.054, -0.0004), rx: k === 1 ? 0.0085 : 0.0015, ry: 0.0035 })),
+      { seg: 4, steps: 1, up: [0, 0, 1], caps: [true, true] },
+    ).fill(soft ? LIP_ROSY : LIP_LOW, 1),
+  )
+  return { shape: merge(...parts), eyes: parts.flatMap((p) => Array<number>(p.count).fill(irises.includes(p) ? 1 : 0)) }
 }
 
 /** Every part of a person (built once, then shared by the crowd). */
 export function personGeometries(): Record<PersonPart, BufferGeometry> {
   if (made) return made
-  /** …and its plainer ones */
-  const headOf = (soft: boolean) => and(withEyes(head(true, soft)), and(withEyes(head(false, soft)), withEyes(plainHeadShape(soft)), 0.02), 0.0055)
+  const headOf = (soft: boolean) => line(withEyes(head(true, soft)), [withEyes(head(false, soft)), 0.0055], [withEyes(plainHeadShape(soft, true)), 0.0113], [withEyes(plainHeadShape(soft)), 0.022])
   const withEyes = (h: { shape: Shape; eyes: number[] }) => {
     const g = h.shape.geometry()
     // where the head's second colour (the eyes') applies
     g.setAttribute('tint2', new BufferAttribute(new Float32Array(h.eyes), 1))
     return g
   }
-  /** A part with a plainer one for whoever stands far off, `error` the most they differ by (m; far copies: lod.ts). */
-  const and = (g: BufferGeometry, plainer: BufferGeometry, error: number) => {
-    giveSimpler(g, { geometry: plainer, error })
+  /** A part with plainer ones for whoever stands further off, each with the most it differs from the part (m; far
+   *  copies: lod.ts). */
+  const line = (g: BufferGeometry, ...plainer: [BufferGeometry, number][]) => {
+    giveSimpler(g, ...plainer.map(([geometry, error]) => ({ geometry, error })))
     return g
   }
-  /** A part, the same with less in it for whoever stands a few steps off, and a plain one for across the yard. */
-  const both = (make: (fine: boolean) => BufferGeometry, error: number, plain: Shape, further: number) => and(make(true), and(make(false), plain.geometry(), further), error)
+  /** A part, the same with less in it for whoever stands two or three steps off, a spare one for those in the line, and a
+   *  plain one for across the yard. */
+  const all = (make: (fine: boolean) => Shape, few: number, spare: Shape, middle: number, plain: Shape, further: number) =>
+    line(make(true).geometry(), [make(false).geometry(), few], [spare.geometry(), middle], [plain.geometry(), further])
   made = {
     pelvis: pelvis().geometry(),
-    torso: both((fine) => torso(fine).geometry(), 0.007, plainTorso(), 0.026),
-    upperArm: and(upperArm().geometry(), plainUpperArm().geometry(), 0.014),
-    forearmL: both((fine) => forearm(1, false, fine).geometry(), 0.0055, plainForearm(1, false), 0.022),
-    forearmR: both((fine) => forearm(-1, true, fine).geometry(), 0.006, plainForearm(-1, true), 0.022),
+    torso: all((fine) => torso(fine), 0.007, spareTorso(), 0.0112, plainTorso(), 0.024),
+    upperArm: line(upperArm().geometry(), [plainUpperArm().geometry(), 0.014]),
+    forearmL: all((fine) => forearm(1, false, fine), 0.0055, spareForearm(1, false), 0.0125, plainForearm(1, false), 0.0223),
+    forearmR: all((fine) => forearm(-1, true, fine), 0.0068, spareForearm(-1, true), 0.014, plainForearm(-1, true), 0.024),
     // the right hand with no basket (the tractor's driver: both hands on the wheel)
-    forearmRBare: both((fine) => forearm(-1, false, fine).geometry(), 0.0055, plainForearm(-1, false), 0.022),
+    forearmRBare: all((fine) => forearm(-1, false, fine), 0.0055, spareForearm(-1, false), 0.0125, plainForearm(-1, false), 0.0223),
     thigh: thigh().geometry(),
-    shin: both((fine) => shin(false, fine).geometry(), 0.006, plainShin(), 0.0185),
+    shin: all((fine) => shin(false, fine), 0.006, spareShin(), 0.012, plainShin(), 0.0165),
     // a seated person's legs (the tractor's driver), their ends rounded off
     thighSeated: thigh(true).geometry(),
-    shinSeated: both((fine) => shin(true, fine).geometry(), 0.006, plainShin(true), 0.0185),
+    shinSeated: all((fine) => shin(true, fine), 0.006, spareShin(true), 0.012, plainShin(true), 0.0165),
     head: headOf(false),
     headF: headOf(true),
-    hairShort: and(hairShort().geometry(), hairShort(true).geometry(), 0.012),
-    hairLong: and(hairLong().geometry(), hairLong(true).geometry(), 0.015),
-    hairBun: and(hairBun().geometry(), hairBun(true).geometry(), 0.012),
-    hairCurly: and(hairCurly().geometry(), hairCurly(true).geometry(), 0.024),
-    hairPony: and(hairPony().geometry(), hairPony(true).geometry(), 0.0145),
-    hat: hat().geometry(),
+    hairShort: line(hairShort().geometry(), [hairShort(true).geometry(), 0.012]),
+    hairLong: line(hairLong().geometry(), [hairLong(true).geometry(), 0.015]),
+    hairBun: line(hairBun().geometry(), [hairBun(true).geometry(), 0.012]),
+    hairCurly: line(hairCurly().geometry(), [hairCurly(true).geometry(), 0.0165]),
+    hairPony: line(hairPony().geometry(), [hairPony(true).geometry(), 0.0145]),
+    hat: line(hat().geometry(), [plainHat().geometry(), 0.012]),
     cap: cap().geometry(),
     beanie: beanie().geometry(),
     tie: tie().geometry(),

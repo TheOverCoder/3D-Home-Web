@@ -427,14 +427,11 @@ describe('a simpler one given by hand', () => {
   it("every person's part with one: no further from it than it says, both ways, and its copies after it", () => {
     let given = 0
     for (const [name, whole] of Object.entries(personGeometries())) {
-      // the part, its simpler one, that one's own simpler one…
-      const line = [whole]
-      for (let s = simplerOf(whole); s; s = simplerOf(s.geometry)) {
+      const line = [whole, ...simplerOf(whole).map((s) => s.geometry)]
+      for (const [i, s] of simplerOf(whole).entries()) {
         given++
-        const g = line[line.length - 1]
-        const [there, back] = [apart(g, s.geometry), apart(s.geometry, g)]
-        expect(Math.max(there, back), `${name}: ${(there * 1000).toFixed(1)} and ${(back * 1000).toFixed(1)} mm off`).toBeLessThanOrEqual(s.error)
-        line.push(s.geometry)
+        const [there, back] = [apart(whole, s.geometry), apart(s.geometry, whole)]
+        expect(Math.max(there, back), `${name}, ${i + 1}: ${(there * 1000).toFixed(1)} and ${(back * 1000).toFixed(1)} mm off`).toBeLessThanOrEqual(s.error)
       }
       if (line.length === 1) continue
       const copies = lodsOf(whole)

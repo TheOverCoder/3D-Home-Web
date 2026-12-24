@@ -118,7 +118,7 @@ paths:
   behind it (against the sky a shape still shows). It goes with the far copies: the same with the pass on or off, their
   switch, their spec (`27`). A crowd with a part the fog does not touch (`fog: false`) is always drawn.
 - Where the simplifier's copies stay heavy (many small pieces: a person's fingers, ears, lids), a part gets a simpler
-  one made by hand (`giveSimpler`, `lod.ts`, with the most the two differ by; it may have a simpler one of its own): its
+  one made by hand (`giveSimpler`, `lod.ts`, with the most the two differ by; several in a line, each measured against the part itself): its
   copies join the far ones by the same rule. `lod.test.ts` measures every person's both ways against what it says.
 - You from outside are one of the people (`wearRig` in `src/models/person.ts`, a mesh a part on the rig's joints:
   `src/scene/Avatar.tsx`); first person draws only the arms and hands its camera sees.

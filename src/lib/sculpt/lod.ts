@@ -94,23 +94,30 @@ export const copyTime = { ms: 0, geometries: 0, reused: 0, away: 0, pending: 0, 
 export function lodsOf(g: BufferGeometry): Lod[] {
   const known = cache.far.get(g)
   if (known) return known
-  const s = simpler.get(g)
-  return s ? withSimpler(g, s, finish(g, 'far'), lodsOf(s.geometry)) : finish(g, 'far')
+  const line = simplerOf(g)
+  return line.length ? withSimpler(g, line, [finish(g, 'far'), ...line.map((s) => lodsOf(s.geometry))]) : finish(g, 'far')
 }
 
 /** The same thing made again with less in it, by whoever makes it (a head without its lashes, a shoe without its laces),
- *  and how far it is from it at most, its light too: from where that is under half a pixel it is drawn, and copies made
- *  from it further off. The simplifier only moves what is there: it cannot leave a button out. */
-const simpler = new WeakMap<BufferGeometry, Twin>()
-export const giveSimpler = (g: BufferGeometry, s: Twin) => void simpler.set(g, s)
-export const simplerOf = (g: BufferGeometry): Twin | null => simpler.get(g) ?? null
+ *  one or several, each with less than the one before: `error` is how far each is from the whole thing at most. From
+ *  where that is under half a pixel it is drawn, and copies made from it further off. The simplifier only moves what is
+ *  there: it cannot leave a button out. */
+const simpler = new WeakMap<BufferGeometry, Twin[]>()
+export const giveSimpler = (g: BufferGeometry, ...line: Twin[]) => void simpler.set(g, line)
+export const simplerOf = (g: BufferGeometry): Twin[] => simpler.get(g) ?? []
 
-/** A geometry's copies with a simpler one's between them: its own while they are nearer to it than that, then the simpler
- *  one and its copies, each as far off as both together, and only where it is lighter. */
-function withSimpler(g: BufferGeometry, s: Twin, own: Lod[], more: Lod[]): Lod[] {
-  const out = own.filter((c) => c.error < s.error)
-  const lighter = [{ geometry: s.geometry, error: s.error, triangles: s.geometry.index!.count / 3 }, ...more.map((c) => ({ ...c, error: c.error + s.error }))]
-  for (const c of lighter) if (c.triangles < (out.at(-1)?.triangles ?? g.index!.count / 3)) out.push(c)
+/** A geometry's copies with its simpler ones between them (`copies`: its own, then each simpler one's): its own while
+ *  they are nearer to it than the first simpler one, then that one and its copies, each as far off as both together,
+ *  until the next; and only where it is lighter. */
+function withSimpler(g: BufferGeometry, line: Twin[], copies: Lod[][]): Lod[] {
+  const out: Lod[] = []
+  copies.forEach((own, i) => {
+    const from = i ? line[i - 1] : null
+    const at = from?.error ?? 0
+    const until = line[i]?.error ?? Infinity
+    const all = [...(from ? [{ geometry: from.geometry, error: 0, triangles: from.geometry.index!.count / 3 }] : []), ...own]
+    for (const c of all) if (c.error + at < until && c.triangles < (out.at(-1)?.triangles ?? g.index!.count / 3)) out.push({ ...c, error: c.error + at })
+  })
   cache.far.set(g, out)
   return out
 }
@@ -142,10 +149,17 @@ export const twinOf = (g: BufferGeometry): Twin | null => twins.get(g)?.() ?? nu
 /** The same, made a step at a time in idle time (`later`); `then` gets them once made (at once if they are known). */
 export function lodsLater(g: BufferGeometry, then: (lods: Lod[]) => void) {
   const known = cache.far.get(g)
-  const s = simpler.get(g)
-  if (known) then(known)
-  else if (s) later(g, 'far', (own) => lodsLater(s.geometry, (more) => then(withSimpler(g, s, own, more))))
-  else later(g, 'far', then)
+  const line = simplerOf(g)
+  if (known) return then(known)
+  if (!line.length) return later(g, 'far', then)
+  // the copies of each, one after another, then all of them as one line
+  const got: Lod[][] = []
+  const next = (own: Lod[]) => {
+    got.push(own)
+    if (got.length > line.length) then(withSimpler(g, line, got))
+    else lodsLater(line[got.length - 1].geometry, next)
+  }
+  later(g, 'far', next)
 }
 
 /** What a making reads of a geometry (`read`), and the key of what it finds (`contentOf`). */
