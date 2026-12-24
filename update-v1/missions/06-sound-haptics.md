@@ -1,5 +1,8 @@
 # 06 · Sound and haptics
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** one sound palette and one set of touches: rewards honest in size and in one key with the music, varied, and
 a game complete without them (muted, on silent, or with less motion).
 

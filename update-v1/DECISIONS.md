@@ -1,5 +1,8 @@
 # Update v1: the decisions, taken
 
+> **In force:** what was decided and why, newest at the end. Where two entries differ, the later one holds. A number may
+> have moved since: the code has today's.
+
 The user handed these choices to the orchestrator (2026-11-18): "choices you make for the game's goal, run to the
 end". Each choice serves the goal: intuitive from the first minute, a game players want to come back to every day
 for good reasons, never under pressure, on strong engines with no needless upkeep. Every choice that may change
@@ -312,7 +315,7 @@ The orchestrator runs the plan to the end without asking:
 - **The street's lamp posts give real light only while you are out among them** (west of x −25), so farms keep their
   night programs and `24-day` its lit lamps.
 - **`LANE_ENDS` and the lane east of the car park are unchanged:** the supermarket's rules and every timing stay as
-  they were (so people still appear at the crossing: `ISSUES.md` I15).
+  they were (buyers who appeared at the crossing were mended on 22.12).
 - **What the haze hides in the street and the park is not put** (`SHOWS`, `src/farm/strollReach.ts`); with the
   player's haze off everything is drawn.
 - **Two outside views of the fullest farm are accepted as budget debts** (`ISSUES.md` D9) instead of leaving those

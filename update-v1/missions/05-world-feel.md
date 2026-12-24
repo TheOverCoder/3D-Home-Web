@@ -1,5 +1,8 @@
 # 05 — World feel: the farm answers your hand
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** every result in the 3D world shows where it came from, where it went and how big it was. This uses only the DOM and instance scale: no new draws, and no change to `16-view`.
 
 **How a player will feel it:** a harvest leaps out of the bed as its picture and lands in the silo, and the silo steps up as each picture arrives. Plants stretch and pop when picked and perk up when watered.

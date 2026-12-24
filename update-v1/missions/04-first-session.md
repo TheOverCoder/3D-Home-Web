@@ -1,5 +1,8 @@
 # Mission 04: the first session
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal.** A new farm reaches its first harvest, sale and order with no dead end, on a calm screen, and a returning
 player knows within 30 seconds what changed and what to do next.
 

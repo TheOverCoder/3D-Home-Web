@@ -1,5 +1,8 @@
 # The first hour: pace, unlocks, first steps
 
+> **History:** built (`src/sim`, `src/farm/unlocks.ts`, `src/farm/firstSteps.ts`). The rules in force are
+> `.claude/rules/farm.md` and `.claude/rules/progress.md`. Kept because comments in the code point here.
+
 > **בעברית, בקצרה:** שלושה חלקים, לפי הסדר הזה.
 > 1. **איזון הקצב (חלק A):** סימולציה שמשחקת לבד ובודקת שתמיד יש מה לעשות.
 > 2. **מפת "מה נפתח" (חלק B):** טבלה אחת של מה כל רמה פותחת (גידולים, שדרוגים, מתכונים, קישוטים, שטחים). מה שעוד

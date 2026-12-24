@@ -1,5 +1,8 @@
 # Why players come back: the psychology, and what it means for 3D HOME
 
+> **Research of November 2026**, still good for its principles and sources. What it says of the game is the game of
+> then: `.claude/rules/` and the code say how it is now.
+
 Research for the polish round (November 2026). Goal: a game people *want* to come back to, never one that makes them
 feel they *have* to. There is no real money in 3D HOME, so the risk to watch is not spending but time and pressure.
 

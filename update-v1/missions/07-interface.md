@@ -1,5 +1,8 @@
 # Mission 07: the interface
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal.** Every panel is drawn by one shared base, every line on the screen can be read on a phone, and the top of the
 screen asks for one thing at a time.
 

@@ -1,5 +1,8 @@
 # Game feel, sound and haptics: research for the 3D HOME polish round
 
+> **Research of November 2026**, still good for its principles and sources. What it says of the game is the game of
+> then: `.claude/rules/` and the code say how it is now.
+
 Scope: what makes each action feel satisfying ("juice") through motion, sound, haptics and the way a reward is shown,
 checked against what 3D HOME does today (code read on 2026-11-18). Priorities: **P1** do in this round, **P2** next,
 **P3** only if cheap. Sources marked *(search summary)* were blocked for direct reading in this session (gamedeveloper.com,

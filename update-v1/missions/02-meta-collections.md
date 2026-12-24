@@ -1,5 +1,8 @@
 # Mission 02: what keeps a player for weeks (`02-meta-collections`)
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** give the farm a kind long game: a week that waits, goals and an album that fill, a free monthly road, and
 decoration that is noticed, each one a table of rows on one engine.
 

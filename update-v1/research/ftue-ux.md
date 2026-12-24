@@ -1,5 +1,8 @@
 # What makes a mobile game easy to pick up: research for 3D HOME's polish round
 
+> **Research of November 2026**, still good for its principles and sources. What it says of the game is the game of
+> then: `.claude/rules/` and the code say how it is now.
+
 What this covers: a new player's first session (the first 30 s, 5 min and day) and a returning player's return. Method:
 web research (2026-11-18), then the first ~9 minutes of a new farm played on a local build at 390×844, touch, dpr 1,
 with no debug hooks, so the farmer's steps, locks and events were all on. Screenshots are in

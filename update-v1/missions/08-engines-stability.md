@@ -1,5 +1,8 @@
 # Mission 08: engines and stability
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 ## 1. Goal
 
 **Goal:** a beta that never loses a farm, never goes blank and opens fast on a phone, with green, quick CI and numbers

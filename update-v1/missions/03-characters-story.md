@@ -1,5 +1,8 @@
 # Mission 03: neighbours, their requests and a light story (`03-characters-story`)
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** five named neighbours the player comes to know, who ask for the farm's goods, write letters and tell a
 light story in chapters, built on one engine where people, lines, requests, letters and chapters are rows.
 

@@ -1,5 +1,7 @@
 # Update v1: how the build is run
 
+> **History:** how the agents of update v1 worked side by side (November 2026). The run is over.
+
 How the build agents share one machine without colliding, and how their work flows into
 `claude/tender-albattani-7rxfvz` in order. Read with `PLAN.md`, `DECISIONS.md` (every choice taken), `CONTRACTS.md`
 (owners, files, save fields, the order of shared files), `JOURNEY.md` (its fixes are folded into the agents below), the
@@ -10,7 +12,7 @@ waiting. Each owns its files and touches a hot file only as §2 says. Every comm
 merge a prefix of a branch early (`[early]`) when another agent waits on it. Within a phase an agent starts the moment
 its waits are merged and a slot is free; a phase starts when the gate before it is green (DECISIONS.md, CHECKS.md).
 
-> **2026-11-23:** the run is over; this section is its record as of 2026-11-19. What comes next: `NEXT.md`.
+> **2026-11-23:** this section is the record as of 2026-11-19. What comes next: `NEXT.md`.
 
 ## Now: what is left (2026-11-19)
 

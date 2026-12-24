@@ -1,8 +1,6 @@
 # Update v1: the beta
 
-**Where it stands (2026-11-23):** the beta is built and live (all four missions, the clean-up, the play and budget
-checks). This file and `RUN.md` are the record of how it was planned and run; what comes next, and the checklist of
-what always helps, is `NEXT.md`.
+> **History:** the plan of update v1; the beta is built and live since 2026-11-23. What comes next is `NEXT.md`.
 
 > **בעברית, בקצרה: איך המשחק ירגיש אחרי, ומה יהיה אחרת**
 >
@@ -33,14 +31,24 @@ and it needs no upkeep beyond what it must have.
 
 ## What this folder holds
 
-- `research/`: four studies, each with its sources.
+In force:
+
+- `DECISIONS.md`: what was decided and why, to today.
+- `NEXT.md`: what waits for a decision, the open ideas, what was looked at and turned down.
+- `REUSE.md`: the vetting of every package.
+- `owners.json`: who owned which file in the run; `scripts/v1-scope.mjs` and `src/v1Scope.test.ts` still read it.
+
+History, kept because comments in the code point to them:
+
+- `CONTRACTS.md` (the shared engines), `JOURNEY.md` (the player's days), `CHECKS.md` (how it was checked), `RUN.md` (how
+  the agents worked), `WILDS-PLAN.md` (the old gates' design).
+- `research/`: five studies, each with its sources.
   - `psychology.md`: why players come back, and the line not to cross.
-  - `farm-games.md`: what Hay Day, Township, Stardew and Animal Crossing do, and what we lack.
+  - `farm-games.md`: what Hay Day, Township, Stardew and Animal Crossing do, and what we lacked.
   - `ftue-ux.md`: the first minutes, played on a phone.
   - `feel-sound.md`: juice, sound and haptics, with a table of every action's feedback.
-- `missions/`: eight missions. Each was written by an agent that read the research and its area's code, to
-  `missions/BRIEF.md`. Each holds its goal, the principles it applies, its foundation, its changes (files, tests,
-  size, risk), the order of its commits, its overlaps, and what is missing.
+  - `activities.md`: open-source work for big activities (driving and the like).
+- `missions/`: eleven missions, each written from the research and its area's code, to `missions/BRIEF.md`.
 
 | # | Mission | In one line |
 |---|---|---|
@@ -52,6 +60,9 @@ and it needs no upkeep beyond what it must have.
 | 06 | `06-sound-haptics` | One table of sounds in one key, pitch variation, climbing streaks, a haptics map, volumes, less motion |
 | 07 | `07-interface` | Every panel on one `PanelSheet`, `GoodPic` everywhere, an attention budget, `39-panels` for readability |
 | 08 | `08-engines-stability` | One clock, `state.ts` split, a crash guard, safe saves, a faster CI, a lighter shell, a session runner |
+| 09 | `09-house-computer` | The house's computer: what each good is worth now, where, why, and where it is heading |
+| 10 | `10-seasons-weather` | Four seasons of a week's play each, and weather that comes and goes |
+| 11 | `11-buildings` | The market and the estate office grow; a car dealer and a car park beside them |
 
 ## What was missing, and what was done about it
 

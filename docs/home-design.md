@@ -1,5 +1,8 @@
 # Home design mode for 3D HOME — research, design and plan
 
+> **History:** the research and plan for the house's design mode (2026-11-10), built since (`src/home`). The rules in force
+> are `.claude/rules/house.md`. Kept for its reasons and its survey of libraries.
+
 Repository read: `/home/user/3D-Home-Web`. Nothing in it was modified; nothing was installed, cloned or run.
 Date of the research: 2026-11-10.
 

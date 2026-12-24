@@ -1,5 +1,8 @@
 # Big activities for the game: what open-source work exists to build them on
 
+> **Research of December 2026**, history: the driving it looked for is built (`src/drive`, `.claude/rules/drive.md`), with
+> no new package.
+
 Research of 2026-12-14. Read-only: nothing installed, cloned or run; no change in the repository.
 
 ## How to read this

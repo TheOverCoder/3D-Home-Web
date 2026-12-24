@@ -1,5 +1,8 @@
 # Update v1: how it is checked
 
+> **History:** how update v1 was checked while many agents built it (November 2026); its times and its lock script
+> (`scripts/e2e-lock.mjs`, never added) are of then. In force now: CLAUDE.md, "Before pushing", and `tests/README.md`.
+
 How update v1 is tested while many agents build it on one machine: what each agent runs, how many may run browsers at
 once, what must be green between phases, and how CI stays near 15 minutes. **Order, owners and briefs are in
 `RUN.md`**; this file is only about checks. "Measured" means taken on 2026-11-18, on this machine or from CI runs 131

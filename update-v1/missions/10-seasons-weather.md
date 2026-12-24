@@ -1,5 +1,8 @@
 # Mission 10: seasons and weather (`10-seasons-weather`)
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** the farm has a year of its own, four seasons of a week's play each, and weather that comes and goes, each a
 row on one engine, kind to play and inside the budget.
 

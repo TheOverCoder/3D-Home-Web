@@ -1,7 +1,9 @@
 # Plan: the portals and the endless world ("The wilds")
 
 Written on 22.12.2026 by a planning agent; **approved by the user the same day, with the three gates
-as in the next section**; being built since. Plan only: no file changed, nothing installed, nothing run. **Verified** means I read it in the code or on the npm registry / Context7. **Estimate** means my judgement. Every hour figure is an estimate.
+as in the next section**, and built on 22 and 23.12 (`src/wilds`).
+**The rules in force are `.claude/rules/wilds.md`**; this file is the design and its reasons. From "1. The player's side"
+on it is the plan as first written, and the build differs in places. **Verified** means I read it in the code or on the npm registry / Context7. **Estimate** means my judgement. Every hour figure is an estimate.
 
 ## The three gates as built (the user's decisions of 22.12, completed by a design agent)
 
@@ -11,7 +13,7 @@ places, to 50; past 50 very costly, to 100); the third a village whose people as
 from level 30; whatever was missing, an agent was to add.
 
 - **One engine** (`src/wilds`: `cells`, `worlds`, `generate`, `stream`): a gate is a row of `WORLDS`, with its own seed.
-  Chunks of 32 m, five by five round you; sites (at most one in a cell of 96 m) wholly inside their cell; moods blend by
+  Chunks of 32 m, seven by seven round you; sites (at most one in a cell of 96 m) wholly inside their cell; moods blend by
   dice. The same world for every player, never saved. What is found by name (`places.ts`) is held by a frozen test:
   farms have crops in those glades. No package: none met the bar of `REUSE.md`.
 - **No weather or seasons there in v1**, the sun's shadows over the gate and the village's square only (the farm's box),

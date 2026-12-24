@@ -1,5 +1,8 @@
 # Mission 11: the buildings on the lane
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** the supermarket and the estate office grow, each with more to do inside. A car dealer joins them (the user
 decides, since none exists today). A car park beside them grows as the farm gets busier.
 

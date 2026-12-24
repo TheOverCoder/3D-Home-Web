@@ -1,5 +1,8 @@
 # Mission 09: the house's computer
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** a computer in the house that shows, for every good, what it is worth now at each place it can be sold, why,
 and where it is heading, so the house becomes the place you go to plan.
 

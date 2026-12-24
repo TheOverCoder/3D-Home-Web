@@ -1,5 +1,8 @@
 # What keeps players for months in farm and casual management games
 
+> **Research of November 2026**, still good for its principles and sources. What it says of the game is the game of
+> then: `.claude/rules/` and the code say how it is now.
+
 Research for the 3D HOME polish round (November 2026), read through search excerpts only: deconstructoroffun.com,
 pocketgamer.biz and mobilegamer.biz could not be fetched here, and the GDC videos were not watched. *(secondary)* marks
 a third party's summary or a fan wiki, not the studio.

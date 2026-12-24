@@ -1,5 +1,7 @@
 # Update v1: how each mission is written
 
+> **History:** how the missions of update v1 were written (November 2026). Not in force.
+
 The goal of update v1: a full **beta** of 3D HOME. It should be intuitive from the first minute, and it should be a
 game people want to come back to every day. The pull must come from proven principles, not from pressure. It must
 stand on strong, stable engines, so that future content is rows of data and not new code. And it must need no

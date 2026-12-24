@@ -1,5 +1,9 @@
 # Update v1: the contracts
 
+> **History:** the engines, names and save fields agreed before update v1 was built (November 2026). Code comments cite
+> its sections (§, A, B…). Where it and the code differ the code is right: some files named here were built under other
+> names or not at all. The rules in force are `.claude/rules/`.
+
 Every engine that two or more missions share, defined once, before the eight agents of phases 1 and 2 build on them in
 parallel. Each engine has one owner, one file, one signature and its callers. The conflicts the eleven missions left
 between them are settled in §2, the save fields are checked against each other in §3, what opens by itself and what

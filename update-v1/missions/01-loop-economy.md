@@ -1,5 +1,8 @@
 # Mission 01: the loop and the economy
 
+> **History:** the plan of a mission of update v1 (November 2026), built since. What holds today is the code and
+> `.claude/rules/`. Kept because comments in the code point here.
+
 **Goal:** every session ends by setting something long, time away pays, and something new opens every level or two
 to level 45, all held by the sim.
 

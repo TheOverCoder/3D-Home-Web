@@ -1,5 +1,8 @@
 # Update v1: the player's journey, and its holes
 
+> **History:** the player's journey as planned in November 2026. Its fixes are built, and its bounds live in
+> `src/sim/journey.test.ts`: the numbers there are the ones in force.
+
 The eleven missions, checked against the goal: a game that is easy from the first minute, and that people come back
 to every day because coming back is good, never because they are pressed. The journey below is what the missions
 would make. The holes are where it breaks, and the fixes are changes to the missions, ranked.

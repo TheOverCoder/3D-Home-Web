@@ -1,14 +1,16 @@
 # Update v1: what to reuse
 
+> **In force:** the vetting of every package (CLAUDE.md, "Before pushing"), and what was looked at and turned down. A new
+> package needs its row here. The versions and dates are of the day each row was written.
+
 **In short:** no new package pays for itself. Every mission's hand-made part is either already covered by an engine
 the game has (Motion, Radix, canvas-confetti, three.quarks, meshoptimizer, fast-check, Phosphor) or by a browser
 API, or it is a few dozen lines that a package would turn into upkeep. What saves real work is in sections 1 and 3:
 the installed engines' parts nobody uses yet, 17 checked pictures, and seven snippets. **Code added to the bundle: 0
 KB.** Pictures: about 4 KB each, loaded with the panel that shows them, never in the page shell.
 
-**Read:** `PLAN.md`, the eight missions and `BRIEF.md`, `package.json`. Missions 09 and 10 are not written yet (no
-file on any branch on 2026-11-18). Mission 09 is covered from its one line, "the house computer's charts", and should be
-read against this file once it lands. Mission 10 (seasons and weather) is left alone.
+**Read:** `PLAN.md`, the eight missions and `BRIEF.md`, `package.json`. Missions 09 to 11 were
+written after this file: 09 is covered from its one line ("the house computer's charts"), 10 and 11 not at all.
 
 **How each candidate was vetted (2026-11-18), with nothing installed and no downloaded code run:**
 - **Registry data:** for 58 packages (a 59th name, `@yarnspinnertool/core`, does not exist), a script of my own read

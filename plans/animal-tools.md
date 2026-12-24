@@ -1,5 +1,8 @@
 # Animal tools, "where is it made", two premium remotes
 
+> **History:** built (`TOOL`, `TOOLS` and the remotes in `src/farm/data.ts`). The rules in force are
+> `.claude/rules/farm.md`. Kept because comments in the code point here.
+
 > **בעברית, בקצרה:**
 > 1. **כלים לבעלי החיים.** בחנות יהיה אזור נפרד לחיות. כשקונים את כל השדרוגים של סוג חיה (6 תרנגולות, 3 פרות, 4 כבשים),
 >    נפתח לו כלי: **לול** עם קן לכל תרנגולת, **דלי חלב** לפרות, **מספריים וסל צמר** לכבשים. עומדים ליד הגדר, לוחצים על
