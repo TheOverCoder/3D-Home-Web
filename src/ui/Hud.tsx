@@ -15,6 +15,7 @@ import { Compass } from './Compass'
 import { after, readTime } from './toasts'
 import { TopSlot } from './TopStack'
 import { ArrowRight, CaretRight, Clock } from './glyphs'
+import { liftedOn } from './lifted'
 import { ItemPic } from './ItemPic'
 import { LockTag } from './LockTag'
 import { wildsNow } from '../wilds/here'
@@ -278,7 +279,14 @@ export function Hud() {
         {prompt && (
           // on a touch screen the round action button carries the picture and the verb; this line above it says how
           // many (the bottle of milk ×3), and is a second way to tap it
-          <button className={`prompt${turn && turn !== 'ahead' ? ` turn-${turn}` : ''}`} onClick={() => triggerInteraction()} data-verb={prompt.icon?.verb ?? 'pick'}>
+          <button
+            className={`prompt${turn && turn !== 'ahead' ? ` turn-${turn}` : ''}`}
+            onClick={() => triggerInteraction()}
+            onTouchEnd={(e) => {
+              if (liftedOn(e)) triggerInteraction()
+            }}
+            data-verb={prompt.icon?.verb ?? 'pick'}
+          >
             {!coarsePointer && <kbd>E</kbd>}
             {!coarsePointer && !pictures && <ActionFace icon={prompt.icon} className="small" />}
             {turn === 'left' && <TurnHint side="left" className="prompt-turn" />}

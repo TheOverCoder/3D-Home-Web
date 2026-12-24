@@ -13,6 +13,7 @@ import { stopWalk, useWalk } from '../lib/route/walking'
 import { learn, useSettings, type StickSide } from '../settings'
 import { busy, useHome, type Nearby } from '../store'
 import { ActionFace, TurnHint, actionWord } from './ActionGlyph'
+import { liftedOn } from './lifted'
 import { ArrowULeftDown, HandSwipeRight, NavigationArrow, PersonSimpleRun, PersonSimpleWalk } from './glyphs'
 import { useLessMotion } from './still'
 
@@ -83,9 +84,6 @@ const edge = (s: Size, right: number, bottom: number) => from(s.mirrored ? 'left
 /** On the stick's side: `left` px from the left edge (mirrored: from the right). */
 const edgeLeft = (s: Size, left: number, bottom: number) => from(s.mirrored ? 'right' : 'left', left, bottom)
 
-/** How far past the button's edge a finger may lift and still press it (px): a thumb rolls as it lifts. */
-const SLOP = 12
-
 /**
  * One of the action buttons (`n`: 0 the big one, then the smaller ones). It does what the finger went down on: the
  * offers are worked out again ten times a second as you walk, so what stands there as the finger lifts may be another
@@ -117,10 +115,7 @@ function ActionButton({ action, n, size, at }: { action: Nearby; n: number; size
         down.current = null
       }}
       onTouchEnd={(e) => {
-        e.preventDefault() // (no click after it)
-        const t = e.changedTouches[0]
-        const r = e.currentTarget.getBoundingClientRect()
-        if (t.clientX > r.left - SLOP && t.clientX < r.right + SLOP && t.clientY > r.top - SLOP && t.clientY < r.bottom + SLOP) press()
+        if (liftedOn(e)) press()
         down.current = null
       }}
       data-verb={action.icon?.verb ?? 'pick'}
