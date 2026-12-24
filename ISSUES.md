@@ -7,7 +7,6 @@
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
-| I19 | כל הגעה לחווה בונה את הדגמים שלה מחדש, ומה שההגעה הקודמת שמה בכרטיס המסך לא משתחרר | כנראה כלום בביקור רגיל; אחרי עשרות מעברים בין המפות הטלפון מחזיק יותר ויותר זיכרון | פתוח: תיקון אחד במקום אחד, אחרי מדידה בטלפון |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
@@ -82,27 +81,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix:** a mark in the save that it was given (a new farm starts with it), and only a save without the mark gets it.
   A player's declined order then stays declined. Whether the first steps want it back is a choice of the game's.
 - Check: take the exception out of `changedByReload`, then the line above.
-
-### I19. Every arrival on the farm leaves the last one's models on the graphics card
-
-- The farm's models are built anew each time its map comes in, and what the last visit put on the graphics card is not
-  let go of: about 190 geometries and 14 textures an arrival, for as long as the page is open. The geometries are held
-  for good (three.js keeps each one's vertex array by its number, `WebGLBindingStates`, until `dispose`); the textures
-  only until the browser collects them. By their size about 2 MB of shapes an arrival (reckoned, not measured).
-  The script's memory, the document's nodes and the listeners stay level.
-- See it: `tests/e2e/51-soak.spec.ts` (24.12, seven rounds of four arrivals each: 1993, 2765, 3537, 4305, 5075, 5852
-  geometries; 243, 301, 359, 417, 475, 533 textures), a debt there (`DEBTS`). Opening panels, the house, the track and
-  the worlds behind the gates leave next to nothing.
-- What stays: the parts of what `Parts` draws (`src/lib/sculpt/parts.ts`: its `dispose` frees the instances' own
-  buffers, not the parts' shapes nor their `-lod` and `-sun` copies) — the coop, the troughs, the tools, the barn, the
-  silo, every machine, the office, the pallet, the farm's gate, the mailbox — and the drawn signs: a bed's price board
-  (512×256), the mill's, the loom's, the office's and its screen. In the house the wall clock's face and one more.
-- **Fix's idea:** one place, as a map goes (`src/scene/Maps.tsx`, before its group is taken out): `dispose` every
-  geometry and every material's maps in it. Shapes kept for the next visit may be let go of too: three.js puts them
-  back when they are next drawn. That is its one cost, a little more sent to the card behind the curtain on the way
-  in: to be measured on a phone (the check's map changes) before it is kept, since the first second after a change of
-  map was only just made smooth. Or shape by shape: keep the farm's models between visits. A player sees no change.
-- Check: `SOAK_CYCLES=7` on 51; the two debts say they are paid, and leave its `DEBTS`.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -326,6 +304,10 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12: every arrival on the farm (and in a world behind the gates) left the last visit's models on the graphics card,
+  about 190 shapes and 14 textures an arrival (once I19). A map going lets go of them now (`src/scene/letGo.ts`), and the
+  house's garden door, wall clock and alarm clock of theirs: 772 more shapes a round of every map before, none after
+  (`tests/e2e/51-soak.spec.ts`, whose two debts are paid).
 - 24.12, `e550d6f`, `8bba134`, `af5b973`: the leaves of the strawberry, corn and pumpkin grew from inside their fruit, so
   most of each was under its skin (`src/models/leaves.test.ts` holds them outside now); the marks over a ripe bed were large flat cards however far
   you stood, and its gear a picture glued to the screen: both are solid things now, lit as the world is, a size that

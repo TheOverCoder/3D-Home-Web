@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { BoxGeometry, DoubleSide, MathUtils, Vector3 } from 'three'
@@ -56,6 +56,7 @@ function Leaves({ D }: { D: ReturnType<typeof gardenDoorOf> }) {
     ]
     return mergeGeometries(parts.map((g) => g.toNonIndexed()))!
   }, [])
+  useEffect(() => () => frame.dispose(), [frame])
 
   useFrame((_, dt) => {
     const p = playerState.position

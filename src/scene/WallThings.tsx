@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { B } from './Furnishings'
 
@@ -56,6 +56,7 @@ export function WallClock() {
     t.anisotropy = 8
     return t
   }, [])
+  useEffect(() => () => face.dispose(), [face])
   return (
     <group position={[0, 0.2, 0.02]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>

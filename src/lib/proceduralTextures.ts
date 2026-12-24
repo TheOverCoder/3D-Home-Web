@@ -111,6 +111,7 @@ function make(paint: Painter, normalStrength: number, seedless = true): Surface 
     const t = new CanvasTexture(canvas)
     t.wrapS = t.wrapT = RepeatWrapping
     t.anisotropy = 8
+    t.userData.kept = true // (made once: a map going leaves it on the card, src/scene/letGo.ts)
     if (srgb) t.colorSpace = SRGBColorSpace
     return t
   }

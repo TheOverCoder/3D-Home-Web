@@ -168,7 +168,8 @@ What paid the debts that are gone, and holds them paid:
 `51-soak` goes round one page again and again: every panel opened and closed, the house, the track, the three worlds
 behind the old gates, the farm. After each round it collects the garbage and prints what the page holds (three.js's
 geometries, textures and programs, the document's nodes, its listeners, the script's memory). Past the first rounds none
-may go on rising, nor the memory by more than 1 MB a round; what rises today is a debt (`DEBTS` there, `ISSUES.md` I19). A few rounds every night; a long one by hand:
+may go on rising, nor the memory by more than 1 MB a round.
+A few rounds every night; a long one by hand:
 `SOAK_CYCLES=100 PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off tests/e2e/51-soak.spec.ts`.
 It runs on the drawing-free context, so it counts what the page's own code keeps, not what a graphics card does.
 

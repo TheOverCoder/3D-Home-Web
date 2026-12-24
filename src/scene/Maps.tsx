@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
 import { BallCollider } from '@react-three/rapier'
+import type { Group } from 'three'
 import { Car } from '../farm/car/Car'
 import { Garden } from '../farm/Garden'
 import { FarmGround } from '../farm/Ground'
@@ -16,6 +17,7 @@ import { useHome } from '../store'
 import { House } from './House'
 import { sunLight } from './Lighting'
 import { LightShafts } from './LightShafts'
+import { letGo } from './letGo'
 import { Pickups } from './Pickups'
 import { Screens } from './Screens'
 import { START, changeMap, changingMap, expecting, holdFramesWith, mapArrived, mapCode, mapStep, mapTiming } from './maps'
@@ -114,11 +116,24 @@ function HomeMap() {
   )
 }
 
+/** For a map whose models are built at every arrival: what it put on the graphics card is let go of as it goes
+ *  (./letGo.ts). (The house's furniture is loaded once and kept.) */
+function useLetGo() {
+  const root = useRef<Group>(null)
+  // (its cleanup runs before those of what is in it, which take their own things out: everything is still there)
+  useLayoutEffect(() => {
+    const map = root.current!
+    return () => letGo(map)
+  }, [])
+  return root
+}
+
 /** The farm: its ground, and everything it has (the land, the beds, the animals, the machines, the buyers, the lane, the
  *  market, the contractor, the tractor, the woods, the mailbox by the gate, the treasure chests). All of it outdoors, for the drawing pass. */
 function FarmMap() {
+  const root = useLetGo()
   return (
-    <group name="farm-map" userData={{ cell: 'outside' }}>
+    <group ref={root} name="farm-map" userData={{ cell: 'outside' }}>
       <FarmGround />
       <Garden />
       <Mailbox />
@@ -130,8 +145,9 @@ function FarmMap() {
 
 /** The track (src/drive/Track.tsx): its ground, its road and the vehicle you sit in. All of it outdoors. */
 function TrackMap() {
+  const root = useLetGo()
   return (
-    <group name="track-map" userData={{ cell: 'outside' }}>
+    <group ref={root} name="track-map" userData={{ cell: 'outside' }}>
       <Track />
       <Arrived map="track" />
     </group>
@@ -140,8 +156,9 @@ function TrackMap() {
 
 /** The world of the gate you went through (src/wilds/Wilds.tsx). All of it outdoors. */
 function WildsMap() {
+  const root = useLetGo()
   return (
-    <group name="wilds-map" userData={{ cell: 'outside' }}>
+    <group ref={root} name="wilds-map" userData={{ cell: 'outside' }}>
       <Wilds />
       <Arrived map="wilds" />
     </group>

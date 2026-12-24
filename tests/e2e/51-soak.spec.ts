@@ -22,10 +22,9 @@ const WARM = Math.min(3, Math.max(1, CYCLES - 2))
 const HEAP_MB = 1
 /** What may not go on rising. */
 const COUNTS = ['geometries', 'textures', 'programs', 'nodes', 'listeners'] as const
-/** Debts: what still rises, and the most it may a round (four arrivals on the farm). Every arrival builds the farm's
- *  models anew, and what the last one put on the graphics card is not let go of (ISSUES.md, I19): 772 geometries and 58
- *  textures a round on 24.12. They only go down; one paid leaves the list. */
-const DEBTS: Partial<Record<(typeof COUNTS)[number], number>> = { geometries: 800, textures: 60 }
+/** How far a count swings with nothing kept: which lighter copies are drawn as a round is measured goes by who stands
+ *  where (geometries: 595 to 620 over the rounds of 24.12). It rises only when it has gone up by more. */
+const SWING: Partial<Record<(typeof COUNTS)[number], number>> = { geometries: 40 }
 type Held = Record<(typeof COUNTS)[number] | 'heap', number>
 
 /** What the page holds once its garbage is collected (`heap` in MB). */
@@ -89,14 +88,17 @@ async function round(page: Page) {
 const line = (k: number, h: Held) => `round ${String(k).padStart(3)}: ${COUNTS.map((c) => `${c} ${h[c]}`).join(' · ')} · heap ${h.heap.toFixed(1)} MB`
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length
 
-/** Why a count goes on rising over the rounds held (null: it does not): higher after each of them; or, over a long run
- *  (nine rounds held at least), half of one a round and more, the last third of them against the first. */
-function rising(of: number[]): string | null {
-  if (of.length > 2 && of.every((n, i) => i === 0 || n > of[i - 1])) return `up in every round: ${of.join(', ')}`
+/** Why a count goes on rising over the rounds held (null: it does not): higher after each of them, or, over a long run
+ *  (nine rounds held at least), the last third of them over the first; by more than its `swing` in all, and half of one a
+ *  round. */
+function rising(of: number[], swing = 0): string | null {
+  const up = of[of.length - 1] - of[0]
+  if (of.length > 2 && up > swing && of.every((n, i) => i === 0 || n > of[i - 1])) return `up in every round: ${of.join(', ')}`
   const third = Math.floor((of.length - 1) / 3)
   if (third < 3) return null
-  const rate = (mean(of.slice(-third)) - mean(of.slice(1, third + 1))) / (of.length - 1 - third)
-  return rate >= 0.5 ? `up by ${rate.toFixed(1)} a round: ${of.join(', ')}` : null
+  const more = mean(of.slice(-third)) - mean(of.slice(1, third + 1))
+  const rate = more / (of.length - 1 - third)
+  return more > swing && rate >= 0.5 ? `up by ${rate.toFixed(1)} a round: ${of.join(', ')}` : null
 }
 
 test.describe('a long visit', { tag: '@full' }, () => {
@@ -117,16 +119,16 @@ test.describe('a long visit', { tag: '@full' }, () => {
     }
     // (from the last round of the warm-up on)
     const kept = seen.slice(WARM - 1)
-    for (const c of COUNTS) {
-      const of = kept.map((h) => h[c])
-      const debt = DEBTS[c]
-      if (debt === undefined) expect.soft(rising(of), `${c} go on rising`).toBeNull()
-      else {
-        const rate = (of[of.length - 1] - of[0]) / (of.length - 1)
-        expect.soft(rate, `${c}, a debt: no more than ${debt} a round: ${of.join(', ')}`).toBeLessThanOrEqual(debt)
-        expect.soft(rising(of), `${c}, the debt is paid: take it off DEBTS (and ISSUES.md)`).not.toBeNull()
-      }
-    }
+    for (const c of COUNTS)
+      expect
+        .soft(
+          rising(
+            kept.map((h) => h[c]),
+            SWING[c],
+          ),
+          `${c} go on rising`,
+        )
+        .toBeNull()
     const heap = (kept[kept.length - 1].heap - kept[0].heap) / (kept.length - 1)
     expect.soft(heap, `the script's memory grows by ${heap.toFixed(2)} MB a round: ${kept.map((h) => h.heap.toFixed(1)).join(', ')}`).toBeLessThanOrEqual(HEAP_MB)
     expect(game.errors, game.errors.join('\n')).toEqual([])

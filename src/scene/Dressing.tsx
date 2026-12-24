@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { CanvasTexture, DoubleSide, LatheGeometry, SRGBColorSpace, Vector2 } from 'three'
 import { HOUSE } from '../data/layout'
 import { surface } from '../lib/proceduralTextures'
@@ -388,6 +388,7 @@ function BedsideClock() {
     t.colorSpace = SRGBColorSpace
     return t
   }, [])
+  useEffect(() => () => face.dispose(), [face])
   return (
     <group rotation={[0, 0.5, 0]}>
       <B size={[0.12, 0.06, 0.07]} position={[0, 0.03, 0]} color="#2a2b2e" roughness={0.5} radius={0.012} />
