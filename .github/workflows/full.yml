@@ -1,27 +1,41 @@
 name: Full suite
 
 # Every test, the `@full` ones included (ci.yml leaves them out of a push): stable tests that boot a page of their own,
-# the budget walk at ten times the farm, the counting check (26), and two of 16's groups. Every night, and by hand
+# the budget walk at ten times the farm, the counting check (26), the long visit (51), and two of 16's groups. Every night, and by hand
 # (Run workflow). It publishes nothing; a red night is the next thing to fix (GitHub mails the repository's owner).
+# By hand it can run every browser test a few times over (`repeat`: what fails one time in five shows) and the property
+# tests on a seed of one's own (`seed`: a red night's again, or new ones).
 on:
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:
+    inputs:
+      repeat:
+        description: 'How many times each browser test runs (1 to 5: at 5 the longest shard takes about an hour and a half)'
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+        default: '1'
+      seed:
+        description: "The property tests' seed, a whole number (none: this run's own number)"
+        type: string
+        required: false
 
 permissions:
   contents: read
 
+# (by what started it: the night's run never cancels one started by hand, nor the other way round)
 concurrency:
-  group: full-${{ github.ref }}
+  group: full-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # the property tests played far deeper than a push plays them (src/farm/play.property.test.ts, the random player, and
   # save.property.test.ts, the save against anything: 1500 runs each where a push plays tens): what a push's runs never
-  # reached. Seeded, so a red night is the same red on a computer (FC_RUNS=1500 npx vitest run <the file>)
+  # reached. Every night other moves and other saves: the seed is the run's number (or the one given by hand), printed
+  # here and in a failure, so a red night is the same red on a computer (FC_SEED=<it> FC_RUNS=1500 npx vitest run <the file>)
   properties:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,14 +43,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: FC_RUNS=1500 npx vitest run src/farm/play.property.test.ts src/farm/save.property.test.ts
+      - env:
+          FC_RUNS: '1500'
+          FC_SEED: ${{ inputs.seed || github.run_number }}
+        run: |
+          echo "FC_SEED=$FC_SEED FC_RUNS=$FC_RUNS"
+          npx vitest run src/farm/play.property.test.ts src/farm/save.property.test.ts
 
   test:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --user 1001 --ipc=host
-    timeout-minutes: 50
+    # (a night takes about 25 minutes; by hand, every test five times over)
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -51,11 +71,13 @@ jobs:
       # eight shards dealt by each file's own time at night (scripts/ci-shards.mjs --full, tests/e2e/times.json's `full`),
       # not Playwright's --shard, which deals by the number of tests (all of 16 went into one shard of thirty minutes);
       # a test that passes only on its retry fails the night: a flake is seen the next morning, not hidden
-      - run: |
+      - env:
+          REPEAT: ${{ inputs.repeat || '1' }}
+        run: |
           specs=$(node scripts/ci-shards.mjs --full ${{ matrix.shard }} 8)
           echo "$specs"
           # (every spec on a real context: on a push those that read no pixel run on the drawing-free one, `fastTest`)
-          E2E_DRAW=real TIMES_TABLE=full npx playwright test --fail-on-flaky-tests $specs
+          E2E_DRAW=real TIMES_TABLE=full npx playwright test --fail-on-flaky-tests --repeat-each="$REPEAT" $specs
       # what each failed attempt saw (Playwright's error context: the page as an accessibility tree, the step it waited on),
       # in the log: the reports below are kept on a storage host a session mending the suite may not reach. Flaky
       # attempts too (a push passes them on the retry)
