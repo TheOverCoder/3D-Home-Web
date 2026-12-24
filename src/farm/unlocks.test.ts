@@ -44,6 +44,19 @@ function goodOpensAt(good: ProduceId): number {
   throw new Error(`${good}: nowhere to get it`)
 }
 
+/** A crop or a fruit has something to be made into within this many levels of opening; until then it is only sold. */
+const USED_WITHIN = 15
+/** The ones that do not, each with what is missing (ISSUES.md, B6): a debt of the balance. One that is mended leaves. */
+const DEAD_ENDS: Partial<Record<ProduceId, string>> = {
+  sunflower: 'nothing is made of it',
+  potato: 'nothing is made of it',
+  lavender: 'nothing is made of it',
+  corn: 'opens at 8, its first recipe (corn bread) at 34',
+  melon: 'opens at 9, its first recipe (ice cream) at 31',
+  raspberry: 'opens at 9, its first recipe (fruit salad) at 31',
+  orange: 'opens at 12, its first recipe (fruit salad) at 31',
+}
+
 describe('what each level opens', () => {
   it('the treasure map has a row for each of its steps, a later chest never before an earlier one', () => {
     // (step k of the ladder buys chest k + 2: src/farm/state/chests.ts, chestStepUnlock)
@@ -79,6 +92,17 @@ describe('what each level opens', () => {
       }
       expect(herdSteps(p).length, p).toBe(PRODUCERS[p].herd ? PRODUCERS[p].herd!.max - fullHerd(p) : 0)
     }
+  })
+
+  it('every crop and fruit is of use at a machine soon after it opens, or is a listed debt', () => {
+    // (what grows: the crops, and what stands planted — the lemon tree, the shop's trees and bushes, its hive)
+    const grown = [...CROPS.map((c) => c.id), ...PRODUCER_IDS.filter((p) => p === 'tree' || PRODUCERS[p].plant).map((p) => PRODUCERS[p].good)]
+    const waits = (good: ProduceId) => {
+      const used = MACHINE_IDS.flatMap((m) => MACHINES[m].recipes.filter((r) => good in r.needs).map((r) => unlockLevel(recipeUnlock(m, r.id))))
+      return Math.min(...used) - goodOpensAt(good)
+    }
+    const dead = grown.filter((good) => waits(good) > USED_WITHIN)
+    expect(dead.sort(), `a recipe within ${USED_WITHIN} levels, or a row of DEAD_ENDS (one that is mended leaves it)`).toEqual(Object.keys(DEAD_ENDS).sort())
   })
 
   it('a new farm can start: seeds it can pay for and a bed to build open at level 1', () => {
