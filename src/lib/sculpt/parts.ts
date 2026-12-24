@@ -35,7 +35,7 @@ const isMaterial = (m: SculptMaterialOptions | Material | undefined): m is Mater
 /** The part's geometry with a second instance colour of this mesh's own (a material with `tint2`: the eyes on a head).
  *  The geometry is shared by every crowd made with it, so the instanced colour goes on a geometry of the mesh's own
  *  that shares the shape's attributes (nothing is copied). */
-function withColor2(g: BufferGeometry, max: number) {
+export function withColor2(g: BufferGeometry, max: number) {
   const own = new BufferGeometry()
   for (const [name, a] of Object.entries(g.attributes)) own.setAttribute(name, a)
   own.setIndex(g.index)

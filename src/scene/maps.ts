@@ -8,7 +8,7 @@ import { playerState } from '../lib/playerState'
 import { stopWalk } from '../lib/route/walking'
 import { useHome } from '../store'
 
-// The two maps in the scene, one at a time (src/data/maps.ts; Maps.tsx mounts the one `useHome.map` names). Which one
+// The maps in the scene, one at a time (src/data/maps.ts; Maps.tsx mounts the one `useHome.map` names). Which one
 // follows the save's `place`, and a change of map happens behind a curtain: the screen goes dark, the old map leaves the
 // scene and the new one comes in, you are put where you get out, its shaders are compiled (nothing stalls the first
 // time you look round there), and the screen comes back. A drive (./travel.ts) is that with the drive in between; a

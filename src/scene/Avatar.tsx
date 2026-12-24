@@ -1,8 +1,8 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { createPortal, useFrame } from '@react-three/fiber'
 import { useAnimations, useGLTF } from '@react-three/drei'
 import { useEcctrlAnimationStore } from 'ecctrl/animation'
-import { AnimationAction, Box3, Color, InstancedMesh, LoopOnce, LoopRepeat, MathUtils, Matrix4, Mesh, Object3D, Vector2, Vector3, type Group } from 'three'
+import { AnimationAction, Box3, LoopOnce, LoopRepeat, MathUtils, Mesh, Object3D, Vector2, Vector3, type Group } from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { assets } from '../assets/registry'
 import { PICKUPS } from '../data/layout'
@@ -13,10 +13,9 @@ import { useRig } from '../lib/rig'
 import { surface } from '../lib/proceduralTextures'
 import { useHome } from '../store'
 import { farm, useFarm } from '../farm/state'
-import { outfitLook } from '../farm/outfit'
+import { playerLook } from '../farm/outfit'
 import { dressView } from '../home/dress'
-import { sculptMaterial } from '../lib/sculpt'
-import { CLOTH, HAT, personGeometries, type HatKind } from '../models/person'
+import { PersonRig, wearRig, WRIST } from '../models/person'
 import { Hand, SkinMaterial, type HandPose } from './Hand'
 import { PickupMesh } from './Pickups'
 
@@ -39,38 +38,14 @@ export function HeldItem() {
   )
 }
 
-// ─────────────────────── placeholder person ───────────────────────
+// ─────────────────────── your body ───────────────────────
 
 let fabricTex: ReturnType<typeof surface> | undefined
 const fabricNormal = () => (fabricTex ??= surface('fabric', 7, 5)).normalMap
 
 const SHOE = '#1d1b1a'
-const HAIR = '#2b2017'
 
 type Limb = { current: Group | null }
-
-/** The people engine's hats fitted to this head (src/models/person.ts builds them for its own, a little narrower):
- *  where the hat's joint sits in the head's group, and its size each way. */
-const HAT_FIT = { position: [0, -0.008, -0.008] as [number, number, number], scale: [1.1, 1, 1] as [number, number, number] }
-
-/** The hat you wear from the wardrobe (src/farm/outfit.ts): the people engine's own model, in its colour (a straw
- *  hat's band, all of a cap or a beanie). */
-function AvatarHat({ kind, colour }: { kind: HatKind; colour: string }) {
-  const mesh = useMemo(() => {
-    const g = personGeometries()
-    const m = new InstancedMesh(kind === 'cap' || kind === 'beanie' ? g[kind] : g.hat, sculptMaterial(kind === 'beanie' ? CLOTH : HAT), 1)
-    m.setMatrixAt(0, new Matrix4())
-    m.castShadow = true
-    return m
-  }, [kind])
-  useLayoutEffect(() => {
-    mesh.setColorAt(0, new Color(colour))
-    mesh.instanceColor!.needsUpdate = true
-    mesh.computeBoundingSphere()
-  }, [mesh, colour])
-  useEffect(() => () => mesh.dispose(), [mesh])
-  return <primitive object={mesh} position={HAT_FIT.position} scale={HAT_FIT.scale} />
-}
 
 // radius / height pairs, swept around the vertical axis and then squashed front-to-back
 const TORSO_LOW = [
@@ -83,31 +58,33 @@ const TORSO_LOW = [
   [0.157, 0.35],
   [0.163, 0.42],
 ].map(([r, y]) => new Vector2(r, y))
-const TORSO_HIGH = [
-  [0.163, 0.42],
-  [0.172, 0.47],
-  [0.168, 0.52],
-  [0.135, 0.555],
-  [0.08, 0.575],
-  [0.06, 0.585],
-  [0.001, 0.585],
-].map(([r, y]) => new Vector2(r, y))
-const TORSO_CAP = 0.42 // height where the lower and upper parts meet
+const TORSO_CAP = 0.42 // where the torso ends, seen from your eyes
+
+/** You as others see you (third person, the wardrobe's camera): the people engine's own body, in what you wear, its
+ *  hand's anchor for what you carry. */
+function useOutside() {
+  const outfit = useFarm(() => farm.outfit)
+  const body = useMemo(() => {
+    const rig = new PersonRig(playerLook(outfit))
+    // what you carry lies on the palm: the anchor's −x is the palm's own way (the hand hangs half turned to the front)
+    const hand = new Object3D()
+    hand.position.set(0, WRIST, 0)
+    hand.rotation.y = -2.52
+    rig.elbowR.add(hand)
+    return { rig, hand }
+  }, [outfit])
+  useEffect(() => wearRig(body.rig), [body])
+  return body
+}
 
 /**
- * A jointed stand-in for the real character: hips, spine, shoulders, elbows, hips, knees, hands with
- * fingers and a face. Looking down in first person you see its torso, arms and feet; the head is hidden.
+ * Your own body, two ways. From your eyes, looking down: a torso to the chest, arms, hands whose fingers close, legs and
+ * feet (what would sit against the camera is left out). From outside: the same person everyone else is drawn as.
  */
-function PlaceholderAvatar() {
+function PersonAvatar() {
   const root = useRef<Group>(null)
-  const head = useRef<Group>(null)
   const spine = useRef<Group>(null)
-  const torsoHigh = useRef<Mesh>(null)
-  const torsoCap = useRef<Mesh>(null)
-  const upperArmL = useRef<Mesh>(null)
   const upperArmR = useRef<Mesh>(null)
-  const capL = useRef<Mesh>(null)
-  const capR = useRef<Mesh>(null)
   const thighL = useRef<Group>(null)
   const thighR = useRef<Group>(null)
   const kneeL = useRef<Group>(null)
@@ -125,17 +102,22 @@ function PlaceholderAvatar() {
   const poseR = useRef<HandPose>({ curl: 0.3, point: 0 })
   const setRightHand = useRig((s) => s.setRightHand)
   const fabric = fabricNormal()
+  const inside = useRef<Group>(null)
+  const outside = useOutside()
   // what you wear, from the wardrobe
   const outfit = useFarm(() => farm.outfit)
-  const look = useMemo(() => outfitLook(outfit), [outfit])
-  const SHIRT = look.shirt
-  const TROUSERS = look.trousers
+  const { shirt: SHIRT, trousers: TROUSERS } = useMemo(() => playerLook(outfit) as { shirt: string; trousers: string }, [outfit])
 
   useEffect(() => onGesture(() => (gesture.current = 1.0)), [])
-  useEffect(() => {
-    setRightHand(wristR.current)
-    return () => setRightHand(null)
-  }, [setRightHand])
+  // the hand that carries: that of the body drawn
+  const handOf = useRef<Object3D | null>(null)
+  useEffect(
+    () => () => {
+      handOf.current = null
+      setRightHand(null)
+    },
+    [setRightHand],
+  )
 
   useFrame((_, dt) => {
     const state = useEcctrlAnimationStore.getState().animationState
@@ -147,43 +129,53 @@ function PlaceholderAvatar() {
     // first person, but for the wardrobe's camera that has left your eyes to film you
     const fp = view === 'first' && dressView.blend < 0.12
     const reachNow = gesture.current > 0
-    // Seen from inside, parts that would sit right under or against the camera are left out: the head and
-    // neck, the shoulders, and the right upper arm while it is raised (only the forearm and hand show).
-    if (head.current) head.current.visible = !fp
-    if (torsoHigh.current) torsoHigh.current.visible = !fp
-    if (torsoCap.current) torsoCap.current.visible = fp
-    if (capL.current) capL.current.visible = !fp
-    if (capR.current) capR.current.visible = !fp
-    if (upperArmR.current) upperArmR.current.visible = !(fp && (reachNow || hold))
+    const { rig } = outside
+    if (inside.current) inside.current.visible = fp
+    rig.root.visible = !fp
+    const holds = fp ? wristR.current : outside.hand
+    if (holds !== handOf.current) setRightHand((handOf.current = holds))
+    // (the right upper arm is left out while it is raised: only the forearm and the hand show)
+    if (upperArmR.current) upperArmR.current.visible = !(reachNow || hold)
 
     phase.current += dt * (run ? 11 : 7.2) * (moving ? 1 : 0)
     const amp = run ? 0.95 : moving ? 0.58 : 0
     const f = phase.current
     gesture.current = Math.max(0, gesture.current - dt)
 
-    const damp = (g: Limb, axis: 'x' | 'y' | 'z', target: number, k = 14) => {
+    // a joint of the body from inside, and the same one of the body from outside
+    const damp = (g: Limb, axis: 'x' | 'y' | 'z', target: number, k = 14, other?: Object3D) => {
       if (g.current) g.current.rotation[axis] = MathUtils.damp(g.current.rotation[axis], target, k, dt)
+      if (other) other.rotation[axis] = MathUtils.damp(other.rotation[axis], target, k, dt)
     }
+    // (running, the whole body leans forward and the legs are turned back by as much)
+    const lean = run ? 0.1 : 0
 
     // legs: opposite phases, the knee folds while the leg swings forward
     const swingL = Math.sin(f) * amp
     const swingR = -swingL
     damp(thighL, 'x', air ? -0.35 : -swingL * 0.9)
+    rig.thighL.rotation.x = MathUtils.damp(rig.thighL.rotation.x, (air ? -0.35 : -swingL * 0.9) - lean, 14, dt)
     damp(thighR, 'x', air ? 0.15 : -swingR * 0.9)
-    damp(kneeL, 'x', air ? 0.9 : Math.max(0, Math.cos(f)) * 1.05 * amp + (moving ? 0.06 : 0.02))
-    damp(kneeR, 'x', air ? 0.25 : Math.max(0, -Math.cos(f)) * 1.05 * amp + (moving ? 0.06 : 0.02))
+    rig.thighR.rotation.x = MathUtils.damp(rig.thighR.rotation.x, (air ? 0.15 : -swingR * 0.9) - lean, 14, dt)
+    damp(kneeL, 'x', air ? 0.9 : Math.max(0, Math.cos(f)) * 1.05 * amp + (moving ? 0.06 : 0.02), 14, rig.kneeL)
+    damp(kneeR, 'x', air ? 0.25 : Math.max(0, -Math.cos(f)) * 1.05 * amp + (moving ? 0.06 : 0.02), 14, rig.kneeR)
     damp(ankleL, 'x', air ? 0.4 : swingL * 0.25)
     damp(ankleR, 'x', air ? 0.0 : swingR * 0.25)
 
     // arms: counter-swing, the right arm lifts to carry or reach
     const reach = gesture.current > 0
-    damp(shoulderL, 'x', air ? -2.4 : swingR * 0.8 - 0.05)
-    damp(shoulderL, 'z', 0.05 + (moving ? 0.03 : 0))
-    damp(elbowL, 'x', air ? -0.5 : -0.2 - Math.max(0, -swingR) * (run ? 1.1 : 0.4))
+    damp(shoulderL, 'x', air ? -2.4 : swingR * 0.8 - 0.05, 14, rig.armL)
+    damp(shoulderL, 'z', 0.05 + (moving ? 0.03 : 0), 14, rig.armL)
+    damp(elbowL, 'x', air ? -0.5 : -0.2 - Math.max(0, -swingR) * (run ? 1.1 : 0.4), 14, rig.elbowL)
     damp(shoulderR, 'x', reach ? -1.5 : hold ? -1.2 : air ? -2.4 : swingL * 0.8 - 0.05)
-    damp(shoulderR, 'z', reach ? -0.05 : -0.05 - (moving ? 0.03 : 0))
+    damp(shoulderR, 'z', reach ? -0.05 : -0.05 - (moving ? 0.03 : 0), 14, rig.armR)
     damp(elbowR, 'x', reach ? -0.2 : hold ? -0.85 : air ? -0.5 : -0.2 - Math.max(0, -swingL) * (run ? 1.1 : 0.4))
     damp(wristR, 'y', reach ? 0.5 : hold ? 1.45 : 0, 10) // turn the palm up to carry
+    // (from outside the elbow stays by the side and the forearm is held level, turned for the palm to face up)
+    const lift = (o: Object3D, target: number) => (o.rotation.x = MathUtils.damp(o.rotation.x, target, 14, dt))
+    lift(rig.armR, reach ? -1.5 : hold ? -0.3 : air ? -2.4 : swingL * 0.8 - 0.05)
+    lift(rig.elbowR, reach ? -0.2 : hold ? -1.27 : air ? -0.5 : -0.2 - Math.max(0, -swingL) * (run ? 1.1 : 0.4))
+    rig.elbowR.rotation.y = MathUtils.damp(rig.elbowR.rotation.y, hold && !reach ? -2 : 0, 10, dt)
     poseR.current.curl = reach ? 0.85 : hold ? 0.6 : 0.32
     poseR.current.point = reach ? 1 : 0
     poseL.current.curl = air ? 0.6 : moving && run ? 0.8 : 0.32
@@ -193,6 +185,9 @@ function PlaceholderAvatar() {
       spine.current.rotation.y = MathUtils.damp(spine.current.rotation.y, moving ? -Math.sin(f) * 0.08 * amp : 0, 10, dt)
       spine.current.rotation.x = MathUtils.damp(spine.current.rotation.x, run ? -0.12 : 0, 8, dt)
     }
+    rig.hips.rotation.y = MathUtils.damp(rig.hips.rotation.y, moving ? -Math.sin(f) * 0.08 * amp : 0, 10, dt)
+    rig.hips.rotation.x = MathUtils.damp(rig.hips.rotation.x, lean, 8, dt)
+    rig.head.rotation.x = -rig.hips.rotation.x
     if (root.current) root.current.position.y = moving ? Math.abs(Math.cos(f)) * 0.03 * amp : 0
   })
 
@@ -223,12 +218,8 @@ function PlaceholderAvatar() {
     </group>
   )
 
-  const arm = (side: 1 | -1, shoulder: Limb, elbow: Limb, pose: React.RefObject<HandPose>, upper: React.RefObject<Mesh | null>, cap: React.RefObject<Mesh | null>, wrist?: Limb) => (
+  const arm = (side: 1 | -1, shoulder: Limb, elbow: Limb, pose: React.RefObject<HandPose>, upper?: React.RefObject<Mesh | null>, wrist?: Limb) => (
     <group ref={shoulder as never} position={[side * 0.205, 0.47, 0]}>
-      <mesh ref={cap} position={[0, -0.01, 0]} castShadow>
-        <sphereGeometry args={[0.058, 14, 12]} />
-        <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
-      </mesh>
       <mesh ref={upper} position={[0, -0.14, 0]} castShadow>
         <capsuleGeometry args={[0.047, 0.17, 6, 14]} />
         <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
@@ -247,83 +238,36 @@ function PlaceholderAvatar() {
 
   return (
     <group ref={root}>
-      {leg(-1, thighL, kneeL, ankleL)}
-      {leg(1, thighR, kneeR, ankleR)}
-      {/* hips and waistband */}
-      <mesh position={[0, 0.975, 0]} scale={[1.0, 0.62, 0.66]} castShadow>
-        <sphereGeometry args={[0.165, 24, 16]} />
-        <meshStandardMaterial color={TROUSERS} roughness={0.85} {...clothMaps} />
-      </mesh>
-      <mesh position={[0, 1.035, 0]} rotation-x={Math.PI / 2} scale={[1, 0.66, 1]}>
-        <torusGeometry args={[0.152, 0.012, 8, 36]} />
-        <meshStandardMaterial color="#3a2a1f" roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 1.035, 0.1]}>
-        <boxGeometry args={[0.035, 0.026, 0.01]} />
-        <meshStandardMaterial color="#b9b4a8" roughness={0.3} metalness={0.8} />
-      </mesh>
+      <primitive object={outside.rig.root} />
+      <group ref={inside}>
+        {leg(-1, thighL, kneeL, ankleL)}
+        {leg(1, thighR, kneeR, ankleR)}
+        {/* hips and waistband */}
+        <mesh position={[0, 0.975, 0]} scale={[1.0, 0.62, 0.66]} castShadow>
+          <sphereGeometry args={[0.165, 24, 16]} />
+          <meshStandardMaterial color={TROUSERS} roughness={0.85} {...clothMaps} />
+        </mesh>
+        <mesh position={[0, 1.035, 0]} rotation-x={Math.PI / 2} scale={[1, 0.66, 1]}>
+          <torusGeometry args={[0.152, 0.012, 8, 36]} />
+          <meshStandardMaterial color="#3a2a1f" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.035, 0.1]}>
+          <boxGeometry args={[0.035, 0.026, 0.01]} />
+          <meshStandardMaterial color="#b9b4a8" roughness={0.3} metalness={0.8} />
+        </mesh>
 
-      <group ref={spine} position={[0, 1.02, 0]}>
-        {/* torso: a waist, a chest and sloping shoulders; the upper part is hidden in first person */}
-        <mesh scale={[1.1, 1, 0.66]} castShadow>
-          <latheGeometry args={[TORSO_LOW, 32]} />
-          <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
-        </mesh>
-        <mesh ref={torsoCap} position={[0, TORSO_CAP, 0]} rotation-x={-Math.PI / 2} scale={[1.1, 0.66, 1]} visible={false}>
-          <circleGeometry args={[0.163, 32]} />
-          <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
-        </mesh>
-        <mesh ref={torsoHigh} scale={[1.1, 1, 0.66]} castShadow>
-          <latheGeometry args={[TORSO_HIGH, 32]} />
-          <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
-        </mesh>
-        {arm(1, shoulderL, elbowL, poseL, upperArmL, capL)}
-        {arm(-1, shoulderR, elbowR, poseR, upperArmR, capR, wristR)}
-
-        <group ref={head} position={[0, 0.54, 0]}>
-          <mesh position={[0, 0.02, 0]} castShadow>
-            <cylinderGeometry args={[0.048, 0.056, 0.1, 14]} />
-            <SkinMaterial />
+        <group ref={spine} position={[0, 1.02, 0]}>
+          {/* a waist and a chest, closed where your eyes look down on it */}
+          <mesh scale={[1.1, 1, 0.66]} castShadow>
+            <latheGeometry args={[TORSO_LOW, 32]} />
+            <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
           </mesh>
-          <group position={[0, 0.13, 0.005]}>
-            <mesh scale={[0.92, 1.1, 1]} castShadow>
-              <sphereGeometry args={[0.105, 24, 18]} />
-              <SkinMaterial />
-            </mesh>
-            <mesh position={[0, 0.035, -0.012]} castShadow>
-              <sphereGeometry args={[0.112, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
-              <meshStandardMaterial color={HAIR} roughness={0.9} />
-            </mesh>
-            {look.hat && <AvatarHat kind={look.hat.kind} colour={look.hat.colour} />}
-            {([-1, 1] as const).map((s) => (
-              <group key={s}>
-                <mesh position={[s * 0.04, 0.012, 0.092]}>
-                  <sphereGeometry args={[0.0135, 12, 10]} />
-                  <meshStandardMaterial color="#f4f0ea" roughness={0.25} />
-                </mesh>
-                <mesh position={[s * 0.04, 0.012, 0.104]}>
-                  <sphereGeometry args={[0.0075, 10, 8]} />
-                  <meshStandardMaterial color="#3a2a1d" roughness={0.2} />
-                </mesh>
-                <mesh position={[s * 0.04, 0.04, 0.097]} rotation={[0, 0, -s * 0.12]}>
-                  <boxGeometry args={[0.04, 0.007, 0.012]} />
-                  <meshStandardMaterial color={HAIR} roughness={0.9} />
-                </mesh>
-                <mesh position={[s * 0.1, -0.005, 0]} scale={[0.4, 1, 0.8]}>
-                  <sphereGeometry args={[0.024, 10, 8]} />
-                  <SkinMaterial />
-                </mesh>
-              </group>
-            ))}
-            <mesh position={[0, -0.012, 0.102]} scale={[0.9, 1.2, 1]}>
-              <sphereGeometry args={[0.016, 10, 8]} />
-              <SkinMaterial />
-            </mesh>
-            <mesh position={[0, -0.056, 0.093]}>
-              <boxGeometry args={[0.04, 0.005, 0.01]} />
-              <meshStandardMaterial color="#8a4e48" roughness={0.5} />
-            </mesh>
-          </group>
+          <mesh position={[0, TORSO_CAP, 0]} rotation-x={-Math.PI / 2} scale={[1.1, 0.66, 1]}>
+            <circleGeometry args={[0.163, 32]} />
+            <meshStandardMaterial color={SHIRT} roughness={0.85} {...clothMaps} />
+          </mesh>
+          {arm(1, shoulderL, elbowL, poseL)}
+          {arm(-1, shoulderR, elbowR, poseR, upperArmR, wristR)}
         </group>
       </group>
     </group>
@@ -435,9 +379,9 @@ function GltfAvatar({ characterUrl, animationsUrl }: { characterUrl: string; ani
 }
 
 export function Avatar() {
-  if (!assets.character) return <PlaceholderAvatar />
+  if (!assets.character) return <PersonAvatar />
   return (
-    <Suspense fallback={<PlaceholderAvatar />}>
+    <Suspense fallback={<PersonAvatar />}>
       <GltfAvatar characterUrl={assets.character} animationsUrl={assets.animations} />
     </Suspense>
   )

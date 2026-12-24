@@ -4,7 +4,25 @@ import { SphereGeometry, TorusKnotGeometry, type BufferGeometry } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { SUN_SHADOW } from '../../data/layout'
 import { FINEST_SHADOW_MAP } from '../profile'
-import { A_DRAW, HALF_PIXEL, SHADE, SUN_TEXEL, copiesMade, copyTime, farEnough, lodReady, lodsLater, lodsOf, makeCopiesNow, sunEnough, sunLodsOf, within, worthDrawing, type Lod } from './lod'
+import {
+  A_DRAW,
+  HALF_PIXEL,
+  SHADE,
+  SUN_TEXEL,
+  copiesMade,
+  copyTime,
+  farEnough,
+  lodReady,
+  lodsLater,
+  lodsOf,
+  makeCopiesNow,
+  simplerOf,
+  sunEnough,
+  sunLodsOf,
+  within,
+  worthDrawing,
+  type Lod,
+} from './lod'
 import { defaultLayout } from '../../farm/layout'
 import { build } from '../../farm/landGeometry'
 import { loadSolids } from './solid'
@@ -12,7 +30,7 @@ import { GOODS } from '../../models/goods'
 import { barnModel } from '../../models/buildings'
 import { decorModel } from '../../models/decor'
 import { fruitPlantModel, hangingFruit } from '../../models/fruit'
-import { personParts } from '../../models/person'
+import { personGeometries, personParts } from '../../models/person'
 import { carParts } from '../../models/car'
 import { cropParts } from '../../models/crops'
 
@@ -379,5 +397,58 @@ describe('what a copy is worth keeping for', () => {
       }
     }
     expect(few).toBeGreaterThan(0)
+  })
+})
+
+/** How far `from`'s vertices are at most from `to`'s surface. */
+function apart(from: BufferGeometry, to: BufferGeometry): number {
+  const p = from.getAttribute('position')
+  const q = to.getAttribute('position')
+  const at = (a: typeof p, v: number) => [a.getX(v), a.getY(v), a.getZ(v)]
+  const idx = to.index!.array
+  const tris: number[][][] = []
+  for (let t = 0; t < idx.length; t += 3) tris.push([at(q, idx[t]), at(q, idx[t + 1]), at(q, idx[t + 2])])
+  let most = 0
+  for (const v of new Set(Array.from(from.index!.array))) {
+    const o = at(p, v)
+    let best = Infinity
+    for (const [a, b, c] of tris) {
+      const [wa, wb, wc] = closest(o, a, b, c)
+      const d = Math.hypot(...[0, 1, 2].map((k) => wa * a[k] + wb * b[k] + wc * c[k] - o[k]))
+      // (a triangle with no area, a cap's middle, has no nearest point: its neighbours hold its corners)
+      if (d < best) best = d
+    }
+    most = Math.max(most, best)
+  }
+  return most
+}
+
+describe('a simpler one given by hand', () => {
+  it("every person's part with one: no further from it than it says, both ways, and its copies after it", () => {
+    let given = 0
+    for (const [name, whole] of Object.entries(personGeometries())) {
+      // the part, its simpler one, that one's own simpler one…
+      const line = [whole]
+      for (let s = simplerOf(whole); s; s = simplerOf(s.geometry)) {
+        given++
+        const g = line[line.length - 1]
+        const [there, back] = [apart(g, s.geometry), apart(s.geometry, g)]
+        expect(Math.max(there, back), `${name}: ${(there * 1000).toFixed(1)} and ${(back * 1000).toFixed(1)} mm off`).toBeLessThanOrEqual(s.error)
+        line.push(s.geometry)
+      }
+      if (line.length === 1) continue
+      const copies = lodsOf(whole)
+      let from = 0
+      for (let i = 0; i < copies.length; i++) {
+        expect(copies[i].triangles, name).toBeLessThan(i ? copies[i - 1].triangles : whole.index!.count / 3)
+        expect(copies[i].error, name).toBeGreaterThanOrEqual(i ? copies[i - 1].error : 0)
+        // each of the part or of a simpler one, never back to a finer
+        const k = line.findIndex((g) => g.getAttribute('position') === copies[i].geometry.getAttribute('position'))
+        expect(k, name).toBeGreaterThanOrEqual(from)
+        from = k
+      }
+      expect(from, `${name}: the plainest is drawn far off`).toBe(line.length - 1)
+    }
+    expect(given).toBeGreaterThan(9)
   })
 })

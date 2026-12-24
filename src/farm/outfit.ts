@@ -6,7 +6,7 @@
 // finished (./album.ts), a season road's last stop (./seasonRoad.ts); those the farm has are `outfit.owned`, in the
 // order they came. Pure: what is worn is in the farm's save (`outfit`), changed by state.ts.
 
-import type { HatKind } from '../models/person'
+import type { HatKind, PersonLook } from '../models/person'
 import { isObject } from '../lib/saved'
 import { LEVELS } from './data'
 
@@ -322,4 +322,23 @@ export function outfitLook(o: Outfit): { shirt: string; trousers: string; hat: {
   const trousers = BY_ID.get(o.trousers) ?? BY_ID.get(DEFAULT_OUTFIT.trousers)!
   const hat = o.hat ? BY_ID.get(o.hat) : undefined
   return { shirt: shirt.colour, trousers: trousers.colour, hat: hat?.hat ? { kind: hat.hat, colour: hat.colour } : null }
+}
+
+/** The player as the people engine draws them, in play (src/scene/Avatar.tsx) and in a film (src/film/cast.ts): what
+ *  they wear, their own hair, skin and eyes. */
+export function playerLook(outfit: Outfit): PersonLook {
+  const o = outfitLook(outfit)
+  return {
+    sex: 'm',
+    shirt: o.shirt,
+    trousers: o.trousers,
+    skin: '#e0ac87',
+    hair: '#2b2017',
+    hairStyle: 0,
+    hat: o.hat?.kind ?? false,
+    hatBand: o.hat?.colour,
+    height: 1,
+    basket: false,
+    eyes: '#4a2f1e',
+  }
 }

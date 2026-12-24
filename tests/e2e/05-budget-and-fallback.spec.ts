@@ -112,11 +112,10 @@ const BACK =
 // 232.9k and the street back along the lane 277.0k → 236.1k; sideways the meadow back at the farm 260.3k → 221.7k. And
 // what stands still is drawn into the farm's sun map as one mesh of the triangles that can show there
 // (src/lib/sculpt/still.ts): 228 draws / 149.5k → 54 / 62.4k.
+// paid with your body drawn by the people engine, a mesh a part (24.12, wearRig in src/models/person.ts): third person in
+// the living room 255 of the sun's draws → 215.
 const DEBTS: Debt[] = [
-  ...SIZES.flatMap((s): Debt[] => [
-    { view: 'third person, the living room', size: s.name, pass: 'shadow', draws: 268, why: SHADOWS, pays: [BATCHES] },
-    { view: 'decorating the living room', size: s.name, pass: 'shadow', draws: 263, why: SHADOWS, pays: [BATCHES] },
-  ]),
+  ...SIZES.flatMap((s): Debt[] => [{ view: 'decorating the living room', size: s.name, pass: 'shadow', draws: 263, why: SHADOWS, pays: [BATCHES] }]),
   // (the car's finer copy, its masks' slopes softened: sideways 275.5k–281.4k → 270.1k; with the cards over the beds
   // near you, each crop's own model turning on its card, 275.4k on 01.12, under the ceiling it always had)
   // (16.12, the four more lights of the shop standing where two lamps and two lanterns stood, so that every kind is

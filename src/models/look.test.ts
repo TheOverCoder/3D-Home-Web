@@ -94,7 +94,7 @@ describe('looks', () => {
     near((parts.meshes.hat.instanceColor!.array as Float32Array).slice(0, 3), '#2f4a6b')
     near((parts.meshes.hat.instanceColor!.array as Float32Array).slice(3, 6), HAT_BAND)
     // only the head has a second colour
-    expect(Object.entries(parts.meshes).flatMap(([k, m]) => (m.geometry.getAttribute('instanceColor2') ? [k] : []))).toEqual(['head'])
+    expect(Object.entries(parts.meshes).flatMap(([k, m]) => (m.geometry.getAttribute('instanceColor2') ? [k] : []))).toEqual(['head', 'headF'])
     // the first person out of view: the second's eyes are drawn first
     let k = 0
     parts.cull(() => k++ > 0)
@@ -106,7 +106,7 @@ describe('looks', () => {
     // where the rig draws its head's part (through the crowd's own way of drawing it)
     const headOf = (rig: PersonRig) => {
       const m = new Matrix4()
-      rig.write({ at: () => {}, putMatrix: (part: string, local: Matrix4) => void (part === 'head' && m.copy(local)) } as unknown as Parts)
+      rig.write({ at: () => {}, putMatrix: (part: string, local: Matrix4) => void (part.startsWith('head') && m.copy(local)) } as unknown as Parts)
       return m
     }
     // the joint is at the neck's foot: a few centimetres over the bottom of the neck, buried in the shoulders

@@ -1,5 +1,5 @@
 import { personById, personLook } from '../data/people'
-import { DEFAULT_OUTFIT, outfitLook, type Outfit } from '../farm/outfit'
+import { DEFAULT_OUTFIT, playerLook, type Outfit } from '../farm/outfit'
 import { random } from '../lib/sculpt'
 import { rollLook } from '../models/look'
 import type { PersonLook } from '../models/person'
@@ -10,25 +10,6 @@ import { voiceOfLook, type Voice } from './voice'
 // save's outfit; the lab the one every farm starts in), the game's fixed characters as the people table has them
 // (src/data/people.ts: their looks and voices), and anyone else a roll of its dice. Never colours of its own: when the
 // engine changes, the film follows.
-
-/** The player as the people engine draws them: what they wear (src/farm/outfit.ts), their own hair and skin (as
- *  src/scene/Avatar.tsx has them). */
-function playerLook(outfit: Outfit): PersonLook {
-  const o = outfitLook(outfit)
-  return {
-    sex: 'm',
-    shirt: o.shirt,
-    trousers: o.trousers,
-    skin: '#e0ac87',
-    hair: '#2b2017',
-    hairStyle: 0,
-    hat: o.hat?.kind ?? false,
-    hatBand: o.hat?.colour,
-    height: 1,
-    basket: false,
-    eyes: '#4a2f1e',
-  }
-}
 
 /** Whether a cast member is one of the film's herd (an animal, drawn by the stage from the herd's own crowd). */
 export const isAnimal = (look: Look): look is { herd: number } => typeof look === 'object' && 'herd' in look

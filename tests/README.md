@@ -139,8 +139,7 @@ on the farm). Each piece of furniture loaded from a file already casts as one me
 
 | View | Size | Pass | Measured | Ceiling | Why | Paid by |
 |---|---|---|---|---|---|---|
-| Third person, the living room | every size | shadow | 254–255 draws (142.0k–142.3k triangles: under the budget) | 268 draws | The ceilings go, so the sun reaches every room: the house's merged looks (114 draws, one a look and a quarter), each piece from a file (one each) and the rest are drawn into its map (first person: 57k, 83 draws) | batches |
-| Decorating the living room | every size | shadow | 248–250 draws (139.6k) | 263 draws | the same | batches |
+| Decorating the living room | every size | shadow | 248–250 draws (139.6k) | 263 draws | The ceilings go, so the sun reaches every room: the house's merged looks (114 draws, one a look and a quarter), each piece from a file (one each) and the rest are drawn into its map (first person: 57k, 83 draws) | batches |
 | Yard, over the farm | 1055×487 | camera | 264.1k triangles on 23.12 (the hedge and the merged boards from lighter copies far off, looks that differ only in colour as one mesh, a copy kept where it saves a fifth; 280.4k just before) | 277.3k | Update v1's farm in view: the dairy, the jam kettle, three beehives, the west meadow's beds and the mailbox, with the herds at their most; and the car park's cars (the line's buyers who came by car, five in their bays 30 m off), each drawn from its first far copy under half a pixel (2608 of its 3976 triangles, 2.2 cm off, past 15 m; a finer one nearer; the next, 1796 at 5.7 cm, only past 38 m, the cars standing 30 m off). What holds the car is the light-and-colour rule on its curved panels, not its paint's edges (measured 02.12: no flag of meshoptimizer 1.3.0's simplifier gives a lighter copy at the same error) | update v1's new models drawn lighter under half a pixel (P3-budget); a finer far copy of the car (its windows and arches without the rings that make their edges crisp) |
 | The street, back along the lane | 1055×487 | camera | 263.3k on 23.12 (305.4k just before) | 276.5k | The street and the brook's park (`src/farm/Stroll.tsx`) gave two places to stand that look back over the whole of the fullest farm from outside it, as no view could while the map ended at the hedge: what stands nearer than the haze's end is drawn (upright, at 640×360 and from the meadow it is under the budget) | far copies of the crops' leaves (the corn's stalk, the grass: they have none), a lighter fence |
 
@@ -151,6 +150,8 @@ What paid the debts that are gone, and holds them paid:
   saves a draw's worth across the crowd. The leafy crowns are too coarse already to give any.
 - **The furniture loaded from files** (`src/scene/Furnishings.tsx`): each piece cast as one mesh from its copy for the
   sun, and drawn by the camera from its far copies.
+- **You as one of the people** (`wearRig`, `src/models/person.ts`): from outside your body is a mesh a part, where it was
+  dozens of small ones: third person in the living room 255 → 215 of the sun's draws.
 - **The two maps** (`src/scene/Maps.tsx`): the farm's casters are not in the house's map, nor the house's in the farm's.
 - **The house's walls** (`src/lib/visibility/walls.ts`): what lies wholly behind one opaque piece of them is not drawn,
   in every view but first person in the house.
@@ -175,17 +176,16 @@ short by an ellipsis or their box (`cut`), a button's words on two lines (`wrapp
 
 | Check | Found | Where | Paid by |
 |---|---|---|---|
-| Words under 15 px | 31 | the coop's *Full* 9, the buyers' moods in the line (`.farm-tag`, 13 px) 5, decorating's room tabs 4 (14 px), the level's lines 3, the shop 2, the news 2, the welcome back's *Next*, the daily gift, the goals, the machine and its slot, the edit mode's line of help (13.5 px) | 07 change 10 (the designed cards' words: a design's call) |
+| Words under 15 px | 29 | the coop's *Full* 9, the buyers' moods in the line (`.farm-tag`, 13 px) 5, decorating's room tabs 4 (14 px), the level's lines 3, the shop 2, the news 2, the welcome back's *Next*, the daily gift, the goals, the machine and its slot, the edit mode's line of help (13.5 px) | 07 change 10 (the designed cards' words: a design's call) |
 | Hit area under 48 px (touch) | 4 | one compass mark covered by its neighbour on the strip, at rest and with a toast; the shop's button of the edit mode and of decorating (44 px tall) | 07 change 10 (an `::after` to 48 px, from outside the border) |
-| Words under 13 px | 2 | the edit mode's and decorating's hint on a phone held sideways (12.5 px) | `ISSUES.md` I8 |
-| A good's picture not a `GoodPic` | 10 | the contractor's 6 (`ItemPic` outside a button), the place's head 1, the goals' and the level's prizes, the coop's line | 07 change 7 |
+| A good's picture not a `GoodPic` | 9 | the contractor's 6 (`ItemPic` outside a button), the place's head 1, the goals' and the level's prizes, the coop's line | 07 change 7 |
 
 Paid on 23.11 (34 hit areas): an `::after` is placed from inside its box's border, so the bordered ones (the top's tanks,
 the wardrobe's tabs, the paint swatches) grow by their border's width more; the goods' pictures, the shop's dots, the
 order board's *Put in* and the compass's marks got one; the decoration shop's tabs got their top margin back; the
 machine's level and the tool's good came above what lay over them.
 
-Paid in v1's last steps (the panel-debts' fixes, and NEXT.md's stage 4: the order board's and the wardrobe's tabs, the
+Paid in v1's last steps (the panel-debts' fixes: the order board's and the wardrobe's tabs, the
 order card's ✕, every panel's ✕, the coop's good and the machine's level grown to 48 px; the buyers' moods at 13 px,
 no longer under 13): every sheet's ✕ and back (`.mp-round`, a 48 px hit area under a
 finger like `.btn.small`), an owned row's words (its picture faded, not the row: the car's *You are here* and the

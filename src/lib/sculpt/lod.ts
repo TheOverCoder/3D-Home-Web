@@ -92,7 +92,27 @@ export const copyTime = { ms: 0, geometries: 0, reused: 0, away: 0, pending: 0, 
 /** The lighter copies of a geometry for the camera, finest first (none for a light one), made now: once, then kept.
  *  Call after `lodReady()` has resolved. */
 export function lodsOf(g: BufferGeometry): Lod[] {
-  return cache.far.get(g) ?? finish(g, 'far')
+  const known = cache.far.get(g)
+  if (known) return known
+  const s = simpler.get(g)
+  return s ? withSimpler(g, s, finish(g, 'far'), lodsOf(s.geometry)) : finish(g, 'far')
+}
+
+/** The same thing made again with less in it, by whoever makes it (a head without its lashes, a shoe without its laces),
+ *  and how far it is from it at most, its light too: from where that is under half a pixel it is drawn, and copies made
+ *  from it further off. The simplifier only moves what is there: it cannot leave a button out. */
+const simpler = new WeakMap<BufferGeometry, Twin>()
+export const giveSimpler = (g: BufferGeometry, s: Twin) => void simpler.set(g, s)
+export const simplerOf = (g: BufferGeometry): Twin | null => simpler.get(g) ?? null
+
+/** A geometry's copies with a simpler one's between them: its own while they are nearer to it than that, then the simpler
+ *  one and its copies, each as far off as both together, and only where it is lighter. */
+function withSimpler(g: BufferGeometry, s: Twin, own: Lod[], more: Lod[]): Lod[] {
+  const out = own.filter((c) => c.error < s.error)
+  const lighter = [{ geometry: s.geometry, error: s.error, triangles: s.geometry.index!.count / 3 }, ...more.map((c) => ({ ...c, error: c.error + s.error }))]
+  for (const c of lighter) if (c.triangles < (out.at(-1)?.triangles ?? g.index!.count / 3)) out.push(c)
+  cache.far.set(g, out)
+  return out
 }
 
 /** A geometry's copies for the camera given by hand, where its maker knows a lighter shape the simplifier does not find
@@ -122,7 +142,9 @@ export const twinOf = (g: BufferGeometry): Twin | null => twins.get(g)?.() ?? nu
 /** The same, made a step at a time in idle time (`later`); `then` gets them once made (at once if they are known). */
 export function lodsLater(g: BufferGeometry, then: (lods: Lod[]) => void) {
   const known = cache.far.get(g)
+  const s = simpler.get(g)
   if (known) then(known)
+  else if (s) later(g, 'far', (own) => lodsLater(s.geometry, (more) => then(withSimpler(g, s, own, more))))
   else later(g, 'far', then)
 }
 

@@ -23,6 +23,6 @@
 export { Shape, merge, rgb, mixRgb, noise3, fbm3, random, smoothstep, type V3 } from './core'
 export { loft, lathe, spin, tube, ellipsoid, blade, blob, squircle, type Ring, type LoftOptions, type BladeOptions } from './shapes'
 export { sculptMaterial, ownSculptMaterial, setSculptDetail, setSculptGlow, sculptGlow, type SculptMaterialOptions, type SculptSurface } from './material'
-export { Parts, shadowPart, type PartDef } from './parts'
+export { Parts, shadowPart, withColor2, type PartDef } from './parts'
 export { loadSolids, solidsReady, subtract, union, intersect } from './solid'
 export { buriedShare, checkPieces, checkPose, posedPieces, piecesOf, describeIssue, type Issue, type CheckOptions, type Piece } from './check'

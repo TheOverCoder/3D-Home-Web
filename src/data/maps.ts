@@ -1,8 +1,8 @@
 import type { Place } from '../farm/state'
 import { BAYS } from './estate'
 
-// The two maps: the farm (the land, the beds, the animals, the lane and the market) and the house you buy, each a
-// world of its own round the origin; only the one you are on is in the scene. The car takes you from one to the other:
+// The farm (the land, the beds, the animals, the lane and the market) and the house you buy, two of the game's maps (the
+// track and the wilds are the others), each a world of its own round the origin; only the one you are on is in the scene. The car takes you from one to the other:
 // it is parked at its spot on each map, and you get out where `ARRIVE` says (heading in radians, as the player's yaw:
 // 0 looks along −z, north). The car's spot on the farm is in the market's parking lot, past the fence.
 

@@ -21,7 +21,8 @@ paths:
 - A new character is a row of `PEOPLE` (`src/data/people.ts`: a name, a look — a roll of the people engine,
   `rollLook` in `src/models/look.ts`, over overrides on dice of their own —, a voice, a portrait drawn from their own
   model by `node scripts/render-item-art.mjs --people`) and a movement script (`src/farm/script.ts`); whatever draws
-  or voices them reads the row. A look is saved as its traits, never as the roll. Anyone's face in the interface is a
+  or voices them reads the row. A look is saved as its traits, never as the roll. A change to the model (`src/models/person.ts`) needs their
+  portraits and the garments' pictures drawn again (the same script; `--serve` starts its own server). Anyone's face in the interface is a
   `Portrait` (`src/ui/Portrait.tsx`; the farmer's are his moods' faces). Characters speak with the device's own
   voices (`src/talk`: their lines as data, each a `Line` — who, the words, the face, the hearts it opens at —,
   `rules.ts` for when — never muted, near, rare, never over a film or the drive — and never a word of guilt or hurry,
