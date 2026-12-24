@@ -3,7 +3,7 @@ import type { CropId } from '../farm/data'
 import { size, mixHex, easeOut, smooth, hash, hang, LEAF, LEAF_DARK, c } from './kit/growers'
 import { CONTENT_CROPS, tableOf } from '../content/lists'
 import { CROP_MODELS } from '../content/models'
-import type { CropPart } from './crops'
+import { STALK_R, type CropPart } from './crops'
 import { STALK_END } from './kit/crops'
 
 // How each crop looks as it grows: a grower puts one plant's parts (see crops.ts) at a spot on the soil, for a
@@ -58,7 +58,7 @@ export const GROWERS: Record<CropId, Grower> = {
   },
   tomato(p, x, y, z, g, seed) {
     const s = 0.2 + 0.8 * easeOut(g)
-    p.put('stalk', x + 0.035, y, z, 0, 0, 0, size.set(0.008, 0.95, 0.008), c(0x9a7a50)) // the cane it is tied to
+    p.put('stalk', x + 0.035, y, z, 0, 0, 0, size.set(0.008 / STALK_R, 0.95, 0.008 / STALK_R), c(0x9a7a50)) // the cane it is tied to
     p.put('stem', x, y, z, 0, 0, 0, size.set(0.011, 0.8 * s, 0.011), c(0x4f7a32))
     for (let k = 0; k < 8; k++) {
       const h = (0.1 + (k / 8) * 0.66) * s
@@ -80,7 +80,7 @@ export const GROWERS: Record<CropId, Grower> = {
   corn(p, x, y, z, g, seed) {
     const s = 0.15 + 0.85 * easeOut(g)
     const h = 1.35 * s
-    p.put('stalk', x, y, z, 0, 0, 0, size.set(0.022, h, 0.022), c(0x6f9a3a))
+    p.put('stalk', x, y, z, 0, 0, 0, size.set(0.022 / STALK_R, h, 0.022 / STALK_R), c(0x6f9a3a))
     // long blades, arching up and out from the stalk, alternating sides, the last out of its very top
     for (let k = 0; k < 8; k++) {
       const a = (k % 2 ? Math.PI : 0) + seed * 4 + k * 0.35
@@ -108,7 +108,7 @@ export const GROWERS: Record<CropId, Grower> = {
       const oz = Math.cos(a) * 0.05
       const h = (1.75 + hash(seed, k) * 0.35) * s
       const lean = (hash(k, seed) - 0.5) * 0.12
-      p.put('stalk', x + ox, y, z + oz, lean, a, 0, size.set(0.02, h, 0.02), c(mixHex(0x7fae3e, 0xc2a04f, ripe * (0.8 + hash(seed, k + 3) * 0.2))))
+      p.put('stalk', x + ox, y, z + oz, lean, a, 0, size.set(0.02 / STALK_R, h, 0.02 / STALK_R), c(mixHex(0x7fae3e, 0xc2a04f, ripe * (0.8 + hash(seed, k + 3) * 0.2))))
       const tx = x + ox + Math.sin(a) * Math.sin(lean) * h
       const tz = z + oz + Math.cos(a) * Math.sin(lean) * h
       for (let j = 0; j < 4; j++) p.put('grassBlade', tx, y + h * (0.88 + j * 0.03), tz, -0.55 + j * 0.15, a + j * 1.6, 0, 0.55 * s, c(j % 2 ? 0x6fa040 : 0x5f9035))

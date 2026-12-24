@@ -118,8 +118,11 @@ paths:
   behind it (against the sky a shape still shows). It goes with the far copies: the same with the pass on or off, their
   switch, their spec (`27`). A crowd with a part the fog does not touch (`fog: false`) is always drawn.
 - Where the simplifier's copies stay heavy (many small pieces: a person's fingers, ears, lids), a part gets a simpler
-  one made by hand (`giveSimpler`, `lod.ts`, with the most the two differ by; several in a line, each measured against the part itself): its
-  copies join the far ones by the same rule. `lod.test.ts` measures every person's both ways against what it says.
+  one made by hand (`giveSimpler`, `lod.ts`, with the most the two differ by; several in a line, each measured against
+  the part itself; a good's or a structure's: `plain`): its copies join the far ones by the same rule. `lod.test.ts`
+  measures them both ways against what they say (the people's, the shelves' corn, the beds' stalk and grass blade).
+- A part is built near the size it is drawn at: made 1 wide and put at a hundredth of that, it is never far enough
+  for a copy (the crops' stalk was).
 - You from outside are one of the people (`wearRig` in `src/models/person.ts`, a mesh a part on the rig's joints:
   `src/scene/Avatar.tsx`); first person draws only the arms and hands its camera sees.
 - Shadow copies: what casts is drawn into the sun's map by a mesh no camera draws (`src/lib/sculpt/sun.ts`), from a

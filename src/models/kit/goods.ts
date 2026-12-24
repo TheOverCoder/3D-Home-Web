@@ -19,18 +19,21 @@ export const LEMON = rgb(0xffd21f)
 
 export const leafy = { roughness: 0.6, doubleSided: true, leaf: true }
 
+/** A part's shape and its plainer ones: they move together. */
+const makes = (p: StructurePart) => [p.shape, ...(p.plain ?? []).map((s) => s.shape)]
+
 /** Sets a structure down: its lowest point on the ground (y = 0). */
 export function grounded<K extends string>(s: Structure<K>): Structure<K> {
   const parts = Object.values(s) as StructurePart[]
   let low = Infinity
   for (const p of parts) for (let k = 1; k < p.shape.p.length; k += 3) low = Math.min(low, p.shape.p[k])
-  for (const p of parts) p.shape.place([0, -low, 0])
+  for (const p of parts) for (const m of makes(p)) m.place([0, -low, 0])
   return s
 }
 
 /** Turns every part of a structure together (the pose its picture shows), then sets it down. */
 export function posed<K extends string>(s: Structure<K>, rot: V3): Structure<K> {
-  for (const p of Object.values(s) as StructurePart[]) p.shape.place([0, 0, 0], rot)
+  for (const p of Object.values(s) as StructurePart[]) for (const m of makes(p)) m.place([0, 0, 0], rot)
   return grounded(s)
 }
 

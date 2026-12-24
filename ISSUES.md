@@ -9,7 +9,7 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I19 | כל הגעה לחווה בונה את הדגמים שלה מחדש, ומה שההגעה הקודמת שמה בכרטיס המסך לא משתחרר | כנראה כלום בביקור רגיל; אחרי עשרות מעברים בין המפות הטלפון מחזיק יותר ויותר זיכרון | פתוח: תיקון אחד במקום אחד, אחרי מדידה בטלפון |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
-| D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-262 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
+| D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
@@ -268,8 +268,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **To see it:** `BUDGET_MEASURE=1` on 05's walk (`-g "the walk at"`).
 - **Fix's idea:** from the street the farm is nearer than the haze's end (59 m), so lighter copies still. For a player:
   nothing seen changes. Check: the row falls under 237.5k and leaves the list.
-- 24.12: the crops' stalks and grass are drawn whole there (their instances are scaled unevenly): copies for them save
-  about 12k, so they alone do not surely pay it.
+- 24.12: lighter makes of the people, the crops' stalk and the grass blade: about 264k (it had risen to 285k with the new
+  people). What is left there: the crops 48k, nine cars 32k (a hand-made plainer car saves little: its copies are close to
+  what its look needs), the people 28k.
 - What a walk measures moves by a few thousand with the buyers' looks (hats, hair) and the cars parked, both on the dice:
   a ceiling closer than 3 % to its measure fails now and then with nothing changed.
 

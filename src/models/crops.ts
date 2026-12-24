@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three'
 import { blade, blob, lathe, loft, merge, Parts, random, rgb, smoothstep, tube, type PartDef, type Shape, type SculptMaterialOptions, type V3 } from '../lib/sculpt'
+import { giveSimpler } from '../lib/sculpt/lod'
 import { CONTENT_CROP_PARTS } from '../content/models'
 import { GREEN, CALYX, STEM_BROWN, leafShade, around, checker, leaflet, STALK_END, LEAF, FRUIT } from './kit/crops'
 
@@ -27,9 +28,12 @@ function lettuceHeart(): Shape {
   }, 1)
 }
 
-/** A long blade of a grass (corn, cane, wheat): narrow, drooping towards the tip. */
-function grassBlade(): Shape {
-  const b = blade({ length: 1, width: 0.075, outline: (u) => Math.min(1, u * 8) * Math.pow(1 - u, 0.7), fold: 0.45, bend: -1.1, segL: 6, segW: 1 })
+/** A long blade of a grass (corn, cane, wheat): narrow, drooping towards the tip; `segL`: in how many
+ *  lengths it bends. */
+function grassBlade(segL = 6): Shape {
+  // (in few lengths its first is long: not from a point, or it would be thin for a third of the way)
+  const foot = segL < 6 ? 0.5 : 0
+  const b = blade({ length: 1, width: 0.075, outline: (u) => Math.min(1, Math.max(u * 8, foot)) * Math.pow(1 - u, 0.7), fold: 0.45, bend: -1.1, segL, segW: 1 })
   return leafShade(b, 0.035)
 }
 
@@ -316,7 +320,12 @@ function stem(): Shape {
   ).fill([1, 1, 1], 1)
 }
 
-/** A jointed stalk (corn, cane, a bamboo stake), 1 tall and 1 wide: swollen, darker nodes every sixth. */
+/** How thick the stalk is made (its radius; put it at so many times this). Close to what it is drawn at, not 1 as the
+ *  stem: a lighter copy is chosen by how far it is from the whole at its largest scale (src/lib/sculpt/parts.ts), and one
+ *  made 1 wide and drawn a hundredth of that was never far enough for any. */
+export const STALK_R = 0.02
+
+/** A jointed stalk (corn, cane, a bamboo stake), 1 tall and `STALK_R` round: swollen, darker nodes every sixth. */
 function stalk(): Shape {
   const node = (t: number) => {
     const f = (t * 6) % 1
@@ -327,11 +336,23 @@ function stalk(): Shape {
       [0, 0, 0],
       [0, 1, 0],
     ],
-    1,
+    STALK_R,
     { seg: 6, steps: 12, caps: [false, true], shape: (_a, t) => 1 + 0.14 * Math.exp(-(node(t) ** 2) / 0.002) },
   )
   return s.paint(() => [1, 1, 1], 1).pattern((_x, y) => 0.5 + (0.06 - node(y)) * 14, [0.72, 0.68, 0.55])
 }
+
+/** The stalk across the beds: no nodes, a little thicker and darker for them (each is a band 2 cm high, a quarter darker:
+ *  under half a pixel's worth of light from where this is drawn). */
+const plainStalk = () =>
+  tube(
+    [
+      [0, 0, 0],
+      [0, 1, 0],
+    ],
+    STALK_R * 1.02,
+    { seg: 6, steps: 1, caps: [false, true] },
+  ).fill([0.97, 0.96, 0.945], 1)
 
 /** A pumpkin: ten deep ribs, flat on top round a dimple, and a short, twisted stem. */
 function pumpkin(): Shape {
@@ -486,7 +507,7 @@ function cucumber(): Shape {
 const KINDS = {
   lettuceLeaf: { make: lettuceLeaf, max: 900, material: LEAF },
   lettuceHeart: { make: lettuceHeart, max: 160, material: { roughness: 0.55 } },
-  grassBlade: { make: grassBlade, max: 900, material: LEAF },
+  grassBlade: { make: () => grassBlade(), plain: { make: () => grassBlade(3), error: 0.0225 }, max: 900, material: LEAF },
   frond: { make: frond, max: 400, material: LEAF },
   trefoil: { make: trefoil, max: 600, material: LEAF },
   tomatoLeaf: { make: tomatoLeaf, max: 800, material: LEAF },
@@ -498,7 +519,7 @@ const KINDS = {
   tassel: { make: tassel, max: 80, material: { roughness: 0.7 } },
   wheatEar: { make: wheatEar, max: 400, material: { roughness: 0.65 } },
   stem: { make: stem, max: 750, material: { roughness: 0.7 } },
-  stalk: { make: stalk, max: 400, material: { roughness: 0.6 } },
+  stalk: { make: stalk, plain: { make: plainStalk, error: 0.006 }, max: 400, material: { roughness: 0.6 } },
   pumpkin: { make: pumpkin, max: 40, material: { roughness: 0.5 } },
   lemon: { make: lemon, max: 16, material: { roughness: 0.42 } },
   egg: { make: egg, max: 12, material: { roughness: 0.5 } },
@@ -512,6 +533,8 @@ const KINDS = {
 /** A part of the garden: its shape, the most drawn at once, its material. */
 export interface CropPartDef {
   make: () => Shape
+  /** the same with less in it for whoever stands further off, and the most the two differ by (`giveSimpler`, lod.ts) */
+  plain?: { make: () => Shape; error: number }
   max: number
   material: SculptMaterialOptions
 }
@@ -526,7 +549,11 @@ let made: Record<CropPart, BufferGeometry> | null = null
 export function cropGeometries(): Record<CropPart, BufferGeometry> {
   if (!made) {
     const out = {} as Record<CropPart, BufferGeometry>
-    for (const k of Object.keys(KINDS) as CropPart[]) out[k] = KINDS[k].make().geometry()
+    for (const k of Object.keys(KINDS) as CropPart[]) {
+      const { make, plain }: CropPartDef = KINDS[k]
+      out[k] = make().geometry()
+      if (plain) giveSimpler(out[k], { geometry: plain.make().geometry(), error: plain.error })
+    }
     made = out
   }
   return made

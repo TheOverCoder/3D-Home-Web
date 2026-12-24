@@ -424,6 +424,29 @@ function apart(from: BufferGeometry, to: BufferGeometry): number {
 }
 
 describe('a simpler one given by hand', () => {
+  it('the corn on the shelves, its kernels and then none: no further from it than they say, both ways', () => {
+    const { cob } = GOODS.corn()
+    const whole = cob.shape.geometry()
+    expect(cob.plain).toHaveLength(2)
+    for (const s of cob.plain!) {
+      const g = s.shape.geometry()
+      const off = [apart(whole, g), apart(g, whole)].map((d) => d * 1000)
+      expect(Math.max(...off), `${g.index!.count / 3} triangles: ${off.map((d) => d.toFixed(2)).join(' and ')} mm off`).toBeLessThanOrEqual(s.error * 1000)
+    }
+  })
+
+  it('the parts in the beds with one (the stalk with no nodes, a grass blade in fewer lengths): no further from it than it says, both ways', () => {
+    const meshes = cropParts(0.01).meshes
+    const given = Object.entries(meshes).filter(([, m]) => simplerOf(m.geometry).length)
+    expect(given.map(([k]) => k)).toEqual(expect.arrayContaining(['stalk', 'grassBlade']))
+    for (const [k, { geometry: whole }] of given)
+      for (const s of simplerOf(whole)) {
+        const [there, back] = [apart(whole, s.geometry), apart(s.geometry, whole)].map((d) => d * 1000)
+        expect(Math.max(there, back), `${k}: ${there.toFixed(1)} and ${back.toFixed(1)} mm off`).toBeLessThanOrEqual(s.error * 1000)
+        expect(s.geometry.index!.count * 2, k).toBeLessThanOrEqual(whole.index!.count)
+      }
+  })
+
   it("every person's part with one: no further from it than it says, both ways, and its copies after it", () => {
     let given = 0
     for (const [name, whole] of Object.entries(personGeometries())) {

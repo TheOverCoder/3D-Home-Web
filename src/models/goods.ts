@@ -207,6 +207,9 @@ function corn(): Structure<'cob' | 'husk'> {
     const row = Math.floor((a / (Math.PI * 2)) * ROWS)
     return Math.pow(Math.abs(Math.sin((a * ROWS) / 2)), 0.6) * Math.pow(Math.abs(Math.sin(Math.PI * (t * 18 + (row % 2) * 0.5))), 0.6)
   }
+  /** how light a kernel is over the whole of it, and what stands for it at a corner between two of them */
+  const MEAN = 0.53
+  const told = (k: number) => 0.37 + 0.63 * k
   const ends = (t: number) => smoothstep(0, 0.08, t) * smoothstep(1, 0.86, t)
   const cob = lathe(profile, { seg, steps, shape: (a, t) => 1 + 0.1 * kernel(a, t) * ends(t) }).paint((_x, _y, _z, k) => {
     if (k === 0 || k >= 1 + (rings - 2) * seg) return KERNEL_DARK
@@ -214,6 +217,16 @@ function corn(): Structure<'cob' | 'husk'> {
     const a = (((k - 1) % seg) / seg) * Math.PI * 2
     return mix(KERNEL_DARK, KERNEL, kernel(a, t) * ends(t) + (1 - ends(t)) * 0.5)
   }, 0)
+  // a few steps off: a corner at each kernel's top and one between two, those between as light as all that lies round a
+  // top is on the whole (`MEAN`); across the shop: no kernels, their colour
+  const spare = lathe(profile, { seg: ROWS * 2, steps: 6, shape: (a, t) => 1 + 0.1 * told(kernel(a, t)) * ends(t) }).paint((_x, _y, _z, k) => {
+    const n = ROWS * 2
+    if (k === 0 || k >= 1 + 35 * n) return KERNEL_DARK
+    const t = (1 + Math.floor((k - 1) / n)) / 36
+    const a = (((k - 1) % n) / n) * Math.PI * 2
+    return mix(KERNEL_DARK, KERNEL, told(kernel(a, t)) * ends(t) + (1 - ends(t)) * 0.5)
+  }, 0)
+  const plain = lathe(profile, { seg: 10, steps: 2, shape: () => 1 + 0.1 * MEAN }).fill(mix(KERNEL_DARK, KERNEL, MEAN), 0)
   // the husk: a cup of leaves round the foot of the cob, outside its kernels, its rim in points, and three of the leaves
   // peeled back from it (grown from inside the cob, as they were, the kernels bulged out under them)
   const husk: Shape[] = [
@@ -249,7 +262,20 @@ function corn(): Structure<'cob' | 'husk'> {
       { seg: 8, steps: 2, caps: [true, true] },
     ).fill(rgb(0x8aa857), 0),
   )
-  return posed({ cob: { shape: cob, material: { roughness: 0.42 } }, husk: { shape: merge(...husk), material: leafy } }, [0, 0, -0.95])
+  return posed(
+    {
+      cob: {
+        shape: cob,
+        plain: [
+          { shape: spare, error: 0.0015 },
+          { shape: plain, error: 0.006 },
+        ],
+        material: { roughness: 0.42 },
+      },
+      husk: { shape: merge(...husk), material: leafy },
+    },
+    [0, 0, -0.95],
+  )
 }
 
 /** Three wild mushrooms standing together: pale stems, brown caps lighter at the rim. */

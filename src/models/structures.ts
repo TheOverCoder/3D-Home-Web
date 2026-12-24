@@ -1,4 +1,5 @@
 import { BufferAttribute, DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three'
+import { giveSimpler } from '../lib/sculpt/lod'
 import {
   blob,
   ellipsoid,
@@ -43,6 +44,9 @@ export interface StructurePart {
   /** its normals bent towards an ellipsoid's round `centre` with these `radii`, by `k` (0 none, 1 all): a crown of
    *  leafy lumps lit as one soft mass, not as many small balls (the big trees: src/models/trees.ts) */
   soft?: { centre: V3; radii: V3; k: number }
+  /** the same made again with less in it for whoever stands further off, plainer and plainer, each with the most it is
+   *  from `shape` (m; `giveSimpler`, src/lib/sculpt/lod.ts) */
+  plain?: { shape: Shape; error: number }[]
 }
 export type Structure<K extends string = string> = Record<K, StructurePart>
 
@@ -73,10 +77,11 @@ function soften(g: BufferGeometry, soft: NonNullable<StructurePart['soft']>) {
   g.setAttribute('normal', new BufferAttribute(out, 3))
 }
 
-/** A part's geometry as it is drawn (its normals softened where it asks). */
+/** A part's geometry as it is drawn (its normals softened where it asks), with its plainer ones. */
 export function partGeometry(part: StructurePart): BufferGeometry {
   const g = part.shape.geometry()
   if (part.soft) soften(g, part.soft)
+  if (part.plain) giveSimpler(g, ...part.plain.map((s) => ({ geometry: s.shape.geometry(), error: s.error })))
   return g
 }
 

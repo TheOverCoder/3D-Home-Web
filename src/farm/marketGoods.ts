@@ -10,6 +10,7 @@ import { BAYS, SHELF_YS } from '../data/market'
 import { Parts, type PartDef } from '../lib/sculpt'
 import { GOODS } from '../models/goods'
 import { BAY_DEPTH } from '../models/market'
+import { partGeometry } from '../models/structures'
 import type { ProduceId } from './data'
 import type { Shelf } from './market'
 
@@ -43,7 +44,7 @@ function build(id: ProduceId, castShadow: boolean): Good {
   const defs: Record<string, PartDef> = {}
   let triangles = 0
   for (const k of keys) {
-    const geometry = model[k].shape.geometry()
+    const geometry = partGeometry(model[k])
     box.union(geometry.boundingBox!)
     triangles += geometry.index!.count / 3
     defs[k] = { geometry, max: MOST, material: model[k].material, castShadow }
