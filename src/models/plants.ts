@@ -23,8 +23,8 @@ export const GROWERS: Record<CropId, Grower> = {
     for (let k = 0; k < 9; k++) {
       const inner = k >= 5
       const a = (inner ? (k - 5) / 4 + 0.12 : k / 5) * Math.PI * 2 + seed * 6
-      const len = (inner ? 0.085 : 0.12) * s * (0.9 + hash(seed, k) * 0.2)
-      p.put('lettuceLeaf', x, y + 0.004, z, inner ? -0.75 : 0.12, a, 0, len, c(inner ? 0x9ccc65 : 0x6ea64a))
+      const len = (inner ? 0.115 : 0.12) * s * (0.9 + hash(seed, k) * 0.2)
+      p.put('lettuceLeaf', x, y + 0.004, z, inner ? -0.62 : 0.12, a, 0, len, c(inner ? 0x9ccc65 : 0x6ea64a))
     }
     // the heart sits on the soil in the middle of the rosette (its squashed ball is 0.41 of its size high)
     const heart = 0.1 * s * smooth(0.35, 0.8, g)
@@ -69,7 +69,8 @@ export const GROWERS: Record<CropId, Grower> = {
     if (f <= 0) return
     // tomatoes hang in trusses from the stem, each on its own stalk
     for (let k = 0; k < 6; k++) {
-      const h = (0.28 + hash(seed, k) * 0.36) * s
+      // (one above another round the stem, each at a height of its own: thrown at random two could share one place)
+      const h = (0.28 + ((k + hash(seed, k) * 0.5) / 6) * 0.38) * s
       const a = k * 2.1 + seed * 2
       const d = 0.062 * f * (0.85 + hash(seed, k + 9) * 0.3)
       const [tx, ty, tz] = hang([x, y + h, z], STALK_END.tomato, 0, a, d)
@@ -80,12 +81,13 @@ export const GROWERS: Record<CropId, Grower> = {
     const s = 0.15 + 0.85 * easeOut(g)
     const h = 1.35 * s
     p.put('stalk', x, y, z, 0, 0, 0, size.set(0.022, h, 0.022), c(0x6f9a3a))
-    // long blades, arching up and out from the stalk, alternating sides
+    // long blades, arching up and out from the stalk, alternating sides, the last out of its very top
     for (let k = 0; k < 8; k++) {
       const a = (k % 2 ? Math.PI : 0) + seed * 4 + k * 0.35
-      p.put('grassBlade', x, y + (0.1 + k * 0.14) * s, z, -0.8 + k * 0.06, a, 0, 0.5 * s, c(k % 2 ? 0x6fa040 : 0x5f9035))
+      p.put('grassBlade', x, y + (0.1 + k * 0.176) * s, z, -0.85 + k * 0.07, a, 0, 0.5 * s, c(k % 2 ? 0x6fa040 : 0x5f9035))
     }
-    if (g > 0.7) p.put('tassel', x, y + h - 0.02, z, 0, seed * 6, 0, 0.17 * smooth(0.7, 1, g), c(0xd8c27a))
+    // (a green bud closes its top until the tassel opens)
+    p.put('tassel', x, y + h - 0.02, z, 0, seed * 6, 0, 0.17 * Math.max(0.5 * s, smooth(0.7, 1, g)), c(mixHex(0x86a848, 0xd8c27a, smooth(0.7, 1, g))))
     const f = smooth(0.55, 1, g)
     if (f <= 0) return
     // cobs grow on their shanks from the stalk, leaning out
@@ -130,12 +132,13 @@ export const GROWERS: Record<CropId, Grower> = {
   },
   pumpkin(p, x, y, z, g, seed) {
     const s = 0.2 + 0.8 * easeOut(g)
+    const f = smooth(0.35, 1, g)
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2 + seed * 3
-      const r = (0.04 + hash(seed, k) * 0.05) * s
-      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.05, a, 0, 0.32 * s, c(k % 2 ? LEAF : LEAF_DARK))
+      // (pushed out as the pumpkin swells, so it lies among its leaves and none runs through it)
+      const r = (0.04 + hash(seed, k) * 0.03) * s + 0.1 * f
+      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.22 * f, a, 0, (0.32 - 0.03 * f) * s, c(k % 2 ? LEAF : LEAF_DARK))
     }
-    const f = smooth(0.35, 1, g)
     if (f <= 0) return
     const r = 0.17 * f
     p.put('pumpkin', x, y + r * 0.64, z, 0, seed * 6, 0, r, c(mixHex(0x6f8f3a, 0xe2741e, smooth(0.75, 1, g))))
@@ -172,14 +175,15 @@ export const GROWERS: Record<CropId, Grower> = {
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + seed * 3
       const r = (0.04 + hash(seed, k) * 0.05) * s
-      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.12, a, 0, 0.24 * s, c(k % 2 ? LEAF : LEAF_DARK))
+      p.put('pumpkinLeaf', x + Math.sin(a) * r, y, z + Math.cos(a) * r, -0.3, a, 0, 0.24 * s, c(k % 2 ? LEAF : LEAF_DARK))
     }
     const f = smooth(0.45, 1, g)
     if (f <= 0) return
     for (let k = 0; k < 2; k++) {
-      const a = seed * 5 + k * Math.PI + 0.6
+      // (each in the gap between two leaves)
+      const a = seed * 3 + Math.PI / 4 + k * Math.PI - 1.5
       const d = 0.19 * f * (0.9 + hash(seed, k + 4) * 0.2)
-      p.put('cucumber', x + Math.sin(a + 1.2) * 0.07, y + d * 0.15, z + Math.cos(a + 1.2) * 0.07, 0, a, 0, d, c(mixHex(0xa9cf6a, 0x3f7f35, smooth(0.6, 1, g))))
+      p.put('cucumber', x + Math.sin(a + 1.5) * 0.1, y + d * 0.15, z + Math.cos(a + 1.5) * 0.1, 0, a, 0, d, c(mixHex(0xa9cf6a, 0x3f7f35, smooth(0.6, 1, g))))
     }
   },
   cotton(p, x, y, z, g, seed) {

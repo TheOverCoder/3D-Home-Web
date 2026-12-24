@@ -139,7 +139,7 @@ function tomato(): Shape {
     return [k, k, k]
   }, 1)
   const parts: Shape[] = [fruit]
-  for (let k = 0; k < 5; k++) parts.push(around(leaflet(0.28, 0.11, -0.04).fill(CALYX, 0), 0.25, (k / 5) * Math.PI * 2, [0, 0.35, 0]))
+  for (let k = 0; k < 5; k++) parts.push(around(leaflet(0.34, 0.14, -0.05).fill(CALYX, 0), -0.08, (k / 5) * Math.PI * 2, [0, 0.4, 0]))
   parts.push(tube([[0, 0.33, 0], [0, 0.52, -0.06], [0, 0.7, -0.3], STALK_END.tomato], [0.04, 0.035, 0.03, 0.03], { seg: 4, steps: 2 }).fill(CALYX, 0))
   return merge(...parts)
 }
@@ -213,13 +213,15 @@ function cob(): Shape {
   for (let h = 0; h < 3; h++)
     parts.push(
       around(
-        leaflet(0.3, 0.16, -0.03)
+        // (from the husk's side, each at its own: from the cob's middle they stood inside it)
+        leaflet(0.34, 0.2, -0.03)
           .fill(rgb(0x86ad55), 0)
-          .place([0, 0, 0], [-Math.PI / 2 + 0.35, 0, 0]),
+          .place([0, 0, 0], [-Math.PI / 2 + 0.5, 0, 0])
+          .place([0, 0, 0.17]),
         0,
         (h / 3) * Math.PI * 2 + 0.3,
-        [0, 0.62, 0],
-      ).place([0, 0, 0]),
+        [0, 0.56, 0],
+      ),
     )
   for (let s = 0; s < 4; s++)
     parts.push(

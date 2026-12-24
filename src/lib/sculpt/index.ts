@@ -25,4 +25,4 @@ export { loft, lathe, spin, tube, ellipsoid, blade, blob, squircle, type Ring, t
 export { sculptMaterial, ownSculptMaterial, setSculptDetail, setSculptGlow, sculptGlow, type SculptMaterialOptions, type SculptSurface } from './material'
 export { Parts, shadowPart, type PartDef } from './parts'
 export { loadSolids, solidsReady, subtract, union, intersect } from './solid'
-export { checkPieces, checkPose, posedPieces, piecesOf, describeIssue, type Issue, type CheckOptions, type Piece } from './check'
+export { buriedShare, checkPieces, checkPose, posedPieces, piecesOf, describeIssue, type Issue, type CheckOptions, type Piece } from './check'

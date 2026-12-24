@@ -7,11 +7,11 @@ paths:
   - "src/fx/{reward,react}*"
   - "src/talk/FarmTalk.tsx"
   - "src/{store,settings}.ts"
-  - "src/farm/{balloon,bedCards,week,icons}.ts"
-  - "src/models/{goods,itemArt}.ts"
+  - "src/farm/{balloon,bedMarks,week,icons}.ts"
+  - "src/models/{goods,itemArt,marks}.ts"
   - "src/data/credits.ts"
   - "src/talk/words.ts"
-  - "src/lib/{stick,gestures}.ts"
+  - "src/lib/{stick,gestures,studio}.ts"
   - "src/styles*.test.ts"
   - "lab/**/*"
   - ".claude/agents/*.md"
@@ -116,13 +116,12 @@ paths:
 - What floats in the world to read is a balloon (`src/farm/balloon.ts`): a slab with a tail down at what it is about,
   one crowd for all of them (unlit, its sides darker so it reads as 3D in any light), its face a canvas drawn in the
   interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
-  A bed's card (`BedCards.tsx`, `bedCards.ts`: the beds within `CARD_NEAR`, the nearest `CARD_MOST`; the crop's own
-  model turning before a ring that fills, the time left, *Ready!*, *Water me*), drawn a share of the screen's short
-  side tall wherever the camera is (`cardScale`) and never over another: the nearest keeps its place, one behind it is
-  raised over it, and one that would be raised into the dashboard is left out meanwhile (`liftApart`); its words are
-  never under 13 px on a 360 px phone (`CARD_FACE`, held by `bedCards.test.ts`: a crop with a longer name gets a short one in
-  `PLANT`), in inks darker than the panels' (the picture is graded after them); a buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
-  whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedCards.now()` and
+  Over a bed there is no slab: a solid thing in a studio's light (`src/lib/studio.ts`, `src/models/marks.ts`), a real
+  size in the world, exactly over the bed's middle (`BedMarks.tsx`, `bedMarks.ts`): the crop's own model once ripe and a drop
+  while dry, from anywhere; the crop in a ring that fills, within `MARK_NEAR`; none over a ripe bed you stand at (the button
+  says it). Outlined words under it with nothing behind them, only where they clear the nearer marks and the dashboard
+  (`roomForWords`), never under 13 px; a mark never moves for another. A buyer's balloon (`Visitors.tsx`: their order, and for a few seconds what they say, `src/talk/words.ts`, shown
+  whether or not it was said out loud). None in the edit mode or with the top cleared. `__home.bedMarks.now()` and
   `__home.talk.say(id, text)` for the specs (`08-garden`).
 - Touch controls (`src/ui/TouchControls.tsx`, `src/lib/stick.ts`; as written here with the stick on the left: Settings →
   *Stick side* mirrors it all, so a place is always given through `edge`/`edgeLeft` and read from `touchLayout`): the stick

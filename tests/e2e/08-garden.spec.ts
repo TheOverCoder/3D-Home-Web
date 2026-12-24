@@ -133,7 +133,7 @@ test.describe('garden', () => {
     await until(game, () => (window as any).__home.farm.state.beds[0].crop === 'carrot')
   })
 
-  test('a card over each bed near you: its crop, the time left, Ready! or Water me; none over another; none far away, in the edit mode or with the top cleared; a buyer says a word in their balloon', async ({
+  test('a mark over each bed: its crop, the time left, Ready! or Water me, no words over others; ripe seen from afar, growing not; none in the edit mode or with the top cleared; a buyer says a word in their balloon', async ({
     game,
   }) => {
     await game.ready('farm')
@@ -148,24 +148,24 @@ test.describe('garden', () => {
       const s = f.state.layout.beds[0]
       return { x: s.x, z: s.z }
     })
-    const cards = () => page.evaluate(() => (window as any).__home.bedCards.now() as { i: number; crop: string; stage: string; words: string; crowded: boolean; lift: number }[])
+    const marks = () => page.evaluate(() => (window as any).__home.bedMarks.now() as { i: number; crop: string; stage: string; words: string; said: boolean }[])
     const drawn = (name: string) => page.evaluate((name) => !!(window as any).__home.scene.getObjectByName(name)?.visible, name)
     await game.teleport(spot.x - 2, 1.4, spot.z + 2, -Math.PI / 4, -0.2)
     await expect
-      .poll(cards, { timeout: 30_000 })
+      .poll(marks, { timeout: 30_000 })
       .toEqual(expect.arrayContaining([expect.objectContaining({ i: 0, crop: 'lettuce', stage: 'growing' }), expect.objectContaining({ i: 1, crop: 'carrot', stage: 'ripe', words: 'Ready!' })]))
-    expect((await cards()).find((c) => c.i === 0)!.words).toMatch(/^\d+:\d\d$/)
-    await expect.poll(() => drawn('bed-card-0')).toBe(true)
+    expect((await marks()).find((c) => c.i === 0)!.words).toMatch(/^\d+:\d\d$/)
+    await expect.poll(() => drawn('bed-words-0')).toBe(true)
     // the top cleared (the photo's view), and the edit mode: none
     await page.evaluate(() => (window as any).__home.settings.getState().update({ hudMode: 'clean' }))
-    await expect.poll(cards).toEqual([])
+    await expect.poll(marks).toEqual([])
     await page.evaluate(() => (window as any).__home.settings.getState().update({ hudMode: 'all' }))
-    await expect.poll(async () => (await cards()).length).toBe(2)
+    await expect.poll(async () => (await marks()).length).toBe(2)
     await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(true))
-    await expect.poll(cards).toEqual([])
+    await expect.poll(marks).toEqual([])
     await page.evaluate(() => (window as any).__home.useHome.getState().setEditing(false))
-    // two beds one behind the other, seen along their line: their cards would stand in the same place on the screen, so
-    // the nearer keeps it and the one behind is raised over it, or left out where that would be in the dashboard
+    // two beds one behind the other, seen along their line: their words would stand in the same place on the screen, so
+    // only the nearer has its own; both marks stay over their beds
     const row = await page.evaluate(() => {
       const f = (window as any).__home.farm
       f.plant(2, 'lettuce')
@@ -176,15 +176,13 @@ test.describe('garden', () => {
     await game.teleport(row.x, 1.4, row.z, row.yaw, -0.15)
     await expect
       .poll(async () => {
-        const now = await cards()
-        const near = now.find((c) => c.i === 0)
-        const behind = now.find((c) => c.i === 2)
-        return !!near && !!behind && !near.crowded && near.lift === 0 && (behind.crowded || behind.lift > 0)
+        const now = await marks()
+        return [0, 2].map((i) => now.find((c) => c.i === i)?.said)
       })
-      .toBe(true)
-    // far from the beds: none
+      .toEqual([true, false])
+    // far from the beds: only the ripe one's, with no words
     await game.teleport(spot.x + 30, 1.4, spot.z + 2, 0, 0)
-    await expect.poll(cards).toEqual([])
+    await expect.poll(marks).toEqual([expect.objectContaining({ i: 1, stage: 'ripe', said: false })])
     // a buyer in line: their balloon, and their words in it for a while (src/talk/words.ts)
     const id = await page.evaluate(() => (window as any).__home.farm.spawnVisitor({ want: 'tomato', qty: 2, offer: 9, queued: true, gift: false }).id as number)
     await expect.poll(() => drawn(`balloon-${id}`)).toBe(true)

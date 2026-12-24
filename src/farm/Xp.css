@@ -11,18 +11,11 @@
   color: #fff;
   text-shadow: 0.0625rem 0 0 var(--xp-lip), -0.0625rem 0 0 var(--xp-lip), 0 0.0625rem 0 var(--xp-lip), 0 -0.0625rem 0 var(--xp-lip), 0.0625rem 0.0625rem 0 var(--xp-lip), -0.0625rem 0.0625rem 0 var(--xp-lip), 0.0625rem -0.0625rem 0 var(--xp-lip), -0.0625rem -0.0625rem 0 var(--xp-lip), 0 0.125rem 0.125rem rgba(40, 24, 10, 0.4);
 }
-/* gift boxes on the level's bar waiting to be opened: the chip glows with how many until the card opens them */
-.farm-chip-item.level.ready {
-  padding-inline-end: 0.75rem;
-  border-color: var(--sun);
-  color: #ffe08a;
-  box-shadow: 0 0.1875rem 0.625rem rgba(20, 12, 6, 0.25), 0 0 0.875rem 0.125rem color-mix(in srgb, var(--sun) 55%, transparent);
-}
+/* gift boxes on the level's bar waiting to be opened: how many, a sun's glow behind the gift until the card opens them.
+   The glow breathes (an opacity on a layer of its own: nothing is painted again while it waits) */
 .farm-chip-item.level .xp-gift { width: 1.75rem; height: 1.75rem; margin-inline-start: 0; }
-/* its glow breathes (an opacity on a layer of its own: nothing is painted again while it waits) */
-.farm-chip-item.level.ready::before { content: ''; position: absolute; inset: -0.125rem; border-radius: inherit; box-shadow: 0 0 1.375rem 0.3125rem color-mix(in srgb, var(--sun) 70%, transparent); opacity: 0; pointer-events: none; }
 :where(:root:not([data-motion='less'])) {
-  .farm-chip-item.level.ready.calling::before { animation: xp-ready 1.6s ease-in-out infinite; }
+  .farm-chip-item.level.ready.calling .top-road-gifts::before { animation: xp-ready 1.6s ease-in-out infinite; }
 }
 @keyframes xp-ready { 50% { opacity: 1; } }
 

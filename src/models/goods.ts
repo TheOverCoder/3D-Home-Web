@@ -140,7 +140,7 @@ function strawberry(): Structure<'berry' | 'leaves'> {
     .paint((_x, y) => mix(BERRY_DARK, BERRY, smoothstep(0.0, 0.08, y)), 0)
     .pattern(seeds(seg), SEED)
   const leaves: Shape[] = []
-  for (let s = 0; s < 7; s++) leaves.push(around(leaflet(0.05, 0.022, 0.004, 5).fill(CALYX, 0), 0.22 + 0.1 * (s % 2), (s / 7) * Math.PI * 2 + 0.2, [0, 0.112, 0]))
+  for (let s = 0; s < 7; s++) leaves.push(around(leaflet(0.056, 0.026, -0.006, 5).fill(CALYX, 0), -0.06 - 0.16 * (s % 2), (s / 7) * Math.PI * 2 + 0.2, [0, 0.1165, 0]))
   leaves.push(
     tube(
       [
@@ -214,12 +214,27 @@ function corn(): Structure<'cob' | 'husk'> {
     const a = (((k - 1) % seg) / seg) * Math.PI * 2
     return mix(KERNEL_DARK, KERNEL, kernel(a, t) * ends(t) + (1 - ends(t)) * 0.5)
   }, 0)
-  const husk: Shape[] = []
+  // the husk: a cup of leaves round the foot of the cob, outside its kernels, its rim in points, and three of the leaves
+  // peeled back from it (grown from inside the cob, as they were, the kernels bulged out under them)
+  const husk: Shape[] = [
+    lathe(
+      [
+        [0.012, -0.012],
+        [0.033, -0.004],
+        [0.0435, 0.02],
+        [0.0445, 0.048],
+        [0.0425, 0.07],
+      ],
+      { seg: 16, steps: 1, shape: (a) => 1 + 0.03 * Math.abs(Math.sin(a * 3)) },
+    )
+      .warp((x, y, z) => [x, y > 0 ? y * (0.78 + 0.42 * Math.abs(Math.cos(Math.atan2(z, x) * 3))) : y, z])
+      .paint((_x, y) => mix(HUSK, HUSK_LIGHT, smoothstep(0.0, 0.08, y)), 0),
+  ]
   for (let h = 0; h < 3; h++) {
     husk.push(
-      blade({ length: 0.15 - 0.02 * h, width: 0.075, fold: 0.5, bend: -0.8, segL: 9, segW: 3 })
+      blade({ length: 0.145 - 0.015 * h, width: 0.08, fold: 0.5, bend: -0.95, segL: 6, segW: 3 })
         .paint((_x, _y, z) => mix(HUSK, HUSK_LIGHT, smoothstep(0.02, 0.14, z)), 0)
-        .place([0, 0.012, 0.03], [-Math.PI / 2 + 0.25, 0, 0])
+        .place([0, 0.012, 0.043], [-Math.PI / 2 + 0.3, 0, 0])
         .place([0, 0, 0], [0, (h / 3) * Math.PI * 2 + 0.5, 0]),
     )
   }
@@ -231,7 +246,7 @@ function corn(): Structure<'cob' | 'husk'> {
         [0.002, -0.03, 0.01],
       ],
       [0.015, 0.013, 0.012],
-      { seg: 10, steps: 2, caps: [true, true] },
+      { seg: 8, steps: 2, caps: [true, true] },
     ).fill(rgb(0x8aa857), 0),
   )
   return posed({ cob: { shape: cob, material: { roughness: 0.42 } }, husk: { shape: merge(...husk), material: leafy } }, [0, 0, -0.95])
@@ -361,7 +376,7 @@ function pumpkin(): Structure<'body' | 'stem' | 'leaf'> {
   const curl: V3[] = []
   for (let j = 0; j <= 24; j++) {
     const t = j / 24
-    curl.push([0.012 + 0.07 * t + 0.012 * Math.cos(t * Math.PI * 5), 0.062 + 0.012 * Math.sin(t * Math.PI * 5), 0.02 + 0.012 * Math.sin(t * Math.PI * 5)])
+    curl.push([0.012 + 0.07 * t + 0.012 * Math.cos(t * Math.PI * 5), 0.086 + 0.012 * Math.sin(t * Math.PI * 5), 0.02 + 0.012 * Math.sin(t * Math.PI * 5)])
   }
   const leaf = merge(
     tube(curl, 0.0022, { seg: 5, steps: 1, caps: [true, false], round: [0, 0.002] }).fill(rgb(0x6f9f45), 0),
@@ -1145,7 +1160,7 @@ function cottonBoll(): Structure<'fluff' | 'husk'> {
   }
   locks.push(blob(0.022, 2).place([0, 0.072, 0]).fill(rgb(0xfbf9f3), 0))
   const husk: Shape[] = []
-  for (let k = 0; k < 5; k++) husk.push(around(leaflet(0.042, 0.028, -0.012, 5).fill(rgb(0x7a5530), 0), -0.35, (k / 5) * Math.PI * 2, [0, 0.03, 0]))
+  for (let k = 0; k < 5; k++) husk.push(around(leaflet(0.056, 0.042, 0.012, 5).fill(rgb(0x7a5530), 0), -0.16, (k / 5) * Math.PI * 2 + 0.3, [0, 0.021, 0]))
   husk.push(
     tube(
       [
@@ -1154,7 +1169,7 @@ function cottonBoll(): Structure<'fluff' | 'husk'> {
         [0.006, 0.0, 0.004],
       ],
       [0.006, 0.005, 0.0045],
-      { seg: 6, steps: 2, caps: [false, true] },
+      { seg: 5, steps: 2, caps: [true, true] },
     ).fill(rgb(0x6b4a2a), 0),
   )
   return grounded({ fluff: { shape: merge(...locks), material: { roughness: 1 } }, husk: { shape: merge(...husk), material: { roughness: 0.85 } } })

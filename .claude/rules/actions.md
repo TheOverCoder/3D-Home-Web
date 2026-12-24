@@ -41,7 +41,7 @@ paths:
   no good its `art` (the gate: the line's picture, `count` of `of` — the 4 of 7 waiting you can serve). The `label`
   stays the words: tests and screen readers read it.
 - What can be set about a thing (what a bed always grows) is a gear on the thing you look at, and what it costs to
-  build or buy (a staked-out bed, a field) a price tag on it — a coin and the price (`tag()` on its interactable,
+  build or buy (a staked-out bed, a field) a price tag on it — a coin and the price; both solid things floating over it (`tag()` on its interactable,
   kind `gear` or `price`; `src/ui/ThingTag.tsx`, `G`) — never the button. A price tag opens a confirmation card
   (picture, price, an armed *Build*); a thing for sale offers nothing else (`enabled` false; its tag still shows).
   A bed set to one crop is the one place the button buys without a card: its seeds, with the price on the prompt.

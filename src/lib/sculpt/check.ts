@@ -395,6 +395,27 @@ function inside(piece: Piece, px: number, py: number, pz: number) {
   return hits % 2 === 1
 }
 
+/** How much of a piece's surface (0 to 1, by area) lies inside the bigger closed pieces of its model: a leaf or a sepal
+ *  mostly inside its fruit is not seen, or shows as a sliver through the skin. */
+export function buriedShare(piece: Piece, among: Piece[]): number {
+  const size = (b: Piece) => Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2])
+  const bigger = among.filter((b) => b !== piece && size(b) > size(piece) * 0.8 && overlap(piece, b, 0))
+  if (!bigger.length) return 0
+  const { p, t } = piece
+  let all = 0
+  let under = 0
+  for (let k = 0; k < t.length; k += 3) {
+    const [a, b, c] = [t[k] * 3, t[k + 1] * 3, t[k + 2] * 3]
+    const e = [0, 1, 2].map((j) => p[b + j] - p[a + j])
+    const f = [0, 1, 2].map((j) => p[c + j] - p[a + j])
+    const area = Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0])
+    const m = [0, 1, 2].map((j) => (p[a + j] + p[b + j] + p[c + j]) / 3)
+    all += area
+    if (bigger.some((o) => inside(o, m[0], m[1], m[2]))) under += area
+  }
+  return all > 0 ? under / all : 0
+}
+
 const overlap = (a: Piece, b: Piece, pad: number) =>
   a.min[0] - pad <= b.max[0] && a.max[0] + pad >= b.min[0] && a.min[1] - pad <= b.max[1] && a.max[1] + pad >= b.min[1] && a.min[2] - pad <= b.max[2] && a.max[2] + pad >= b.min[2]
 

@@ -1,8 +1,9 @@
-import { BedCards } from './BedCards'
+import { BedMarks } from './BedMarks'
+import { markOf } from './bedMarks'
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
-import { BoxGeometry, CanvasTexture, Color, SRGBColorSpace, type BufferGeometry, type Group, type MeshStandardMaterial, type Sprite } from 'three'
+import { BoxGeometry, CanvasTexture, Color, SRGBColorSpace, type BufferGeometry, type Group, type MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { farmSound, placeSound } from '../audio/sound'
 import { GARDEN, GATE } from '../data/layout'
@@ -206,45 +207,6 @@ function signTexture(lines: string[], w = 512, h = 256, bg = '#f3ead8', fg = '#3
   return t
 }
 
-function iconTexture(kind: 'water' | 'ripe'): CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const c = canvas.getContext('2d')!
-  c.fillStyle = 'rgba(255,255,255,0.92)'
-  c.beginPath()
-  c.arc(64, 64, 56, 0, Math.PI * 2)
-  c.fill()
-  if (kind === 'water') {
-    c.fillStyle = '#3b8fd9'
-    c.beginPath()
-    c.moveTo(64, 22)
-    c.bezierCurveTo(80, 48, 94, 62, 94, 78)
-    c.arc(64, 78, 30, 0, Math.PI)
-    c.bezierCurveTo(34, 62, 48, 48, 64, 22)
-    c.fill()
-    c.fillStyle = 'rgba(255,255,255,0.6)'
-    c.beginPath()
-    c.ellipse(52, 80, 7, 12, 0.3, 0, Math.PI * 2)
-    c.fill()
-  } else {
-    c.fillStyle = '#e9b93c'
-    c.beginPath()
-    for (let i = 0; i < 8; i++) {
-      const r = i % 2 === 0 ? 44 : 14
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-      c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r)
-    }
-    c.closePath()
-    c.fill()
-  }
-  const t = new CanvasTexture(canvas)
-  t.colorSpace = SRGBColorSpace
-  return t
-}
-
-let icons: { water: CanvasTexture; ripe: CanvasTexture } | undefined
-const bedIcons = () => (icons ??= { water: iconTexture('water'), ripe: iconTexture('ripe') })
-
 // ───────────────────────────── beds ─────────────────────────────
 
 /** A raised bed's timber frame (four boards, four corner posts) as one mesh, UVs in wood-grain tiles. */
@@ -373,7 +335,6 @@ function Bed({ index }: { index: number }) {
   const shown = dragged ?? spot
   const soilTex = useMemo(() => surface('soil', BED.w / 0.55, BED.d / 0.55), [])
   const soil = useRef<MeshStandardMaterial>(null)
-  const icon = useRef<Sprite>(null)
   const frame = useRef<Group>(null)
   // a staked plot carries a price board; a piece of land to buy has one board, on its first plot
   const lead = def.expansion ? BEDS.find((b) => b.expansion === def.expansion)!.index === index : true
@@ -389,7 +350,7 @@ function Bed({ index }: { index: number }) {
   const geo = bedGeometries()
   const wood = material('veneer')
 
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
     // put down (dropped, turned): it settles into the ground with a small bounce (src/fx/react.ts)
     const g = frame.current
     if (g) {
@@ -404,20 +365,6 @@ function Bed({ index }: { index: number }) {
       m.userData.wet = (m.userData.wet ?? 0) + (wet - (m.userData.wet ?? 0)) * k
       m.color.copy(DRY).lerp(WET, m.userData.wet)
       m.roughness = 1 - m.userData.wet * 0.3
-    }
-    const s = icon.current
-    if (s) {
-      const stage = bedStage(index)
-      const show = stage === 'thirsty' || stage === 'ripe'
-      s.visible = show
-      if (show) {
-        const tex = bedIcons()[stage === 'thirsty' ? 'water' : 'ripe']
-        if (s.material.map !== tex) {
-          s.material.map = tex
-          s.material.needsUpdate = true
-        }
-        s.position.y = 1.05 + Math.sin(state.clock.elapsedTime * 2.4 + index) * 0.04
-      }
     }
   })
 
@@ -519,13 +466,19 @@ function Bed({ index }: { index: number }) {
     // looked at: a plot to build or a field to buy carries its price tag (it opens a card that asks, with the price
     // and a Build button), a built bed a gear for what it always grows
     tag: () => {
-      const at = { x: spot.x, y: BED.h + 0.25, z: spot.z }
+      // (it floats over the bed's middle, over what floats there already, or under it before plants as tall as you)
+      const mark = markOf(index, spot)
+      const over = !mark ? BED.h + 0.55 : mark.stage === 'ripe' ? mark.y : mark.y + 0.42
+      const tall = over > 1.75
+      const at = { x: spot.x, y: tall ? 0.85 : over, z: spot.z }
       const open = () => openPanel({ kind: forSale(index) ? 'build' : 'bed', bed: index })
       // (the gear waits for a new farm's first steps to end: src/farm/reveal.ts)
-      if (!forSale(index)) return shows('gear') ? { kind: 'gear', label: 'What this bed grows', at, open } : null
+      if (!forSale(index)) return shows('gear') ? { kind: 'gear', label: 'What this bed grows', at, floats: !tall, open } : null
       // not open yet at the farm's level: the level it opens at instead of its price (the card says so too)
       const lock = plotLock(index)
-      return lock !== null ? { kind: 'price', label: priceLabel(index), locked: lock, at, open } : { kind: 'price', label: priceLabel(index), price: priceOf(index), at, open }
+      return lock !== null
+        ? { kind: 'price', label: priceLabel(index), locked: lock, at, floats: true, open }
+        : { kind: 'price', label: priceLabel(index), price: priceOf(index), at, floats: true, open }
     },
   })
 
@@ -566,9 +519,6 @@ function Bed({ index }: { index: number }) {
             )}
           </>
         )}
-        <sprite ref={icon} position={[0, 1.05, 0]} scale={[0.26, 0.26, 1]} visible={false}>
-          <spriteMaterial transparent depthWrite={false} />
-        </sprite>
         {bed.built && bed.fixed && (
           <group position={[-def.side * (w / 2 - 0.25), 0, -d / 2 - 0.08]}>
             <B size={[0.035, 0.5, 0.035]} position={[0, 0.25, 0]} color={WOOD_DARK} radius={0.005} />
@@ -982,7 +932,7 @@ export function Garden() {
       <ShopDoor />
       <Plants />
       {/* a card over each bed near you: the crop, its time and how far it has grown */}
-      <BedCards />
+      <BedMarks />
       <Decor />
       <Chickens />
       <Cows />

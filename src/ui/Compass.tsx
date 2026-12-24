@@ -142,13 +142,6 @@ export function Compass() {
       // the scale runs to the strip's faded ends; a mark and its count stay inside it
       const half = el.clientWidth / 2 - 14
       const pinHalf = el.clientWidth / 2 - 22
-      SCALE.forEach((m, k) => {
-        const t = scale.current[k]
-        if (!t) return
-        const p = place(yawOf(m.deg), half)
-        t.style.transform = `translateX(${p.x}px)`
-        t.style.opacity = p.behind ? '0' : String(Math.min(1, 1.25 * (1 - Math.abs(p.rel) / SPAN)))
-      })
       // each mark where it lies; behind you (or beyond what the strip holds) folded into one "+N" at an edge; then
       // spread so that none covers another (in the same order, within the strip)
       const from = playerState.position
@@ -197,6 +190,15 @@ export function Compass() {
         l.el.style.transform = `translateX(${l.x}px)`
         if (l.el.dataset.side !== l.behind) l.el.dataset.side = l.behind
       }
+      // (a letter under a mark's picture is not drawn: the picture has nothing behind it to cover it with)
+      SCALE.forEach((m, k) => {
+        const t = scale.current[k]
+        if (!t) return
+        const p = place(yawOf(m.deg), half)
+        const covered = row.some((l) => Math.abs(l.x - p.x) < (m.kind === 'tick' ? 20 : 27))
+        t.style.transform = `translateX(${p.x}px)`
+        t.style.opacity = p.behind || covered ? '0' : String(Math.min(1, 1.25 * (1 - Math.abs(p.rel) / SPAN)))
+      })
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)

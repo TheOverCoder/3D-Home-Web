@@ -302,16 +302,17 @@ function LookHint() {
       >
         <HandSwipeRight weight="fill" size={44} />
       </m.span>
-      <span style={{ padding: '6px 14px', borderRadius: 999, background: 'rgba(10, 12, 16, 0.55)', color: '#fff', font: '700 15px/1.2 var(--font-text)' }}>Drag to look</span>
+      <span style={{ color: '#fff', textShadow: 'var(--outline)', font: '800 16px/1.2 var(--font-text)' }}>Drag to look</span>
     </div>
   )
 }
 
-/** A dark glass button's face (jump; in the driver's seat the brake and back-on-the-road). */
+/** A clear glass button's face, as the stick's tools (jump; in the driver's seat the brake and back-on-the-road). */
 const CAP: CSSProperties = {
-  background: 'rgba(12, 15, 21, 0.5)',
-  border: '1.5px solid rgba(255, 255, 255, 0.5)',
-  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+  background: 'rgba(12, 15, 21, 0.18)',
+  border: '1.5px solid rgba(255, 255, 255, 0.8)',
+  boxShadow: '0 0 0 1px rgba(20, 12, 6, 0.3)',
+  textShadow: 'var(--outline)',
   color: '#fff',
   fontSize: 14,
   letterSpacing: '0.04em',

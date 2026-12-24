@@ -20,16 +20,14 @@
   position: relative;
   gap: 0.25rem;
   height: 2.875rem;
-  padding: 0 0.875rem 0 0.125rem;
-  border: 0.125rem solid color-mix(in srgb, var(--sun) 60%, transparent);
+  padding: 0 0.25rem 0 0.125rem;
   color: #ffe08a;
-  font: 900 1.375rem/1 var(--font-text);
+  font: 900 1.4375rem/1 var(--font-text);
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0.1875rem 0.75rem rgba(20, 12, 6, 0.32);
-  overflow: hidden;
 }
-.top-dash .farm-chip-item.coins img { width: 2.5rem; height: 2.5rem; margin: 0 0 0 -0.25rem; filter: drop-shadow(0 0.125rem 0.0625rem rgba(0, 0, 0, 0.3)); }
-.top-coins-shine { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 240, 190, 0.75), transparent); opacity: 0; pointer-events: none; }
+.top-dash .farm-chip-item.coins img { width: 2.5rem; height: 2.5rem; margin: 0; }
+/* a light over the coin as the coins come in (scripted: TopDash.tsx) */
+.top-coins-shine { position: absolute; left: 0.125rem; top: 50%; width: 2.5rem; height: 2.5rem; margin-top: -1.25rem; border-radius: 50%; background: radial-gradient(circle, #fff 0 20%, rgba(255, 240, 190, 0.7) 45%, transparent 70%); opacity: 0; pointer-events: none; }
 
 /* the level: a short road from your star to the next level, its prize at the end */
 /* (short of room at the largest interface size: its star and its gifts, and beside the edit mode's Done its star alone) */
@@ -47,10 +45,8 @@
   min-width: 0;
   gap: 0.375rem;
   height: 2.875rem;
-  padding: 0 0.375rem 0 0;
-  border: 0.125rem solid var(--night-line);
+  padding: 0;
   color: #fff;
-  box-shadow: 0 0.1875rem 0.75rem rgba(20, 12, 6, 0.32);
 }
 .top-road .xp-star { width: 2.5rem; height: 2.5rem; margin: 0; }
 .top-road .xp-star b { top: 0.125rem; }
@@ -86,14 +82,14 @@
 .top-road.near .xp-bar-fill { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.35), transparent 50%), linear-gradient(90deg, var(--xp) 0 40%, color-mix(in oklab, var(--xp) 45%, var(--berry)) 78%, color-mix(in oklab, var(--berry) 35%, var(--sun)) 100%); }
 .top-road.near .top-road-togo { color: var(--sun); }
 .top-road-next { position: relative; display: flex; align-items: center; flex: none; }
-.top-road-next i { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 0.125rem dashed rgba(255, 255, 255, 0.55); color: #fff; font: 800 0.8125rem/1 var(--font-text); font-style: normal; }
+.top-road-next i { display: grid; place-items: center; min-width: 1.25rem; height: 1.5rem; color: #fff; font: 800 0.8125rem/1 var(--font-text); font-style: normal; }
 .top-road-prize { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; margin-left: 0.125rem; }
 .top-dash .top-road-prize img { width: 1.75rem; height: 1.75rem; margin: 0; }
-/* gift boxes reached and not opened (src/farm/gifts.ts): the road glows, and how many in a sun pill at its end */
-.top-dash .top-road.ready.farm-chip-item { padding-inline-end: 0.375rem; border-color: var(--sun); color: #fff; box-shadow: 0 0.1875rem 0.75rem rgba(20, 12, 6, 0.32), 0 0 0.875rem 0.0625rem color-mix(in srgb, var(--sun) 55%, transparent); }
+/* gift boxes reached and not opened (src/farm/gifts.ts): the gift and how many at the road's end, a sun's glow behind it */
 .top-road.ready .top-road-togo { color: #ffe08a; }
-.top-road-gifts { display: inline-flex; align-items: center; gap: 0.0625rem; flex: none; height: 2rem; padding: 0 0.5625rem 0 0.125rem; border-radius: var(--r-pill); background: var(--sun); color: var(--ink); font: 900 0.9375rem/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: inset 0 -0.125rem 0 var(--sun-lip); }
-.top-dash .top-road .top-road-gifts .xp-gift { width: 1.75rem; height: 1.75rem; margin: 0; }
+.top-road-gifts { position: relative; display: inline-flex; align-items: center; gap: 0.0625rem; flex: none; height: 2.25rem; padding-inline-end: 0.125rem; color: var(--sun); font: 900 1.0625rem/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.top-road-gifts::before { content: ''; position: absolute; left: -0.375rem; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1.375rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sun) 85%, transparent), transparent 68%); opacity: 0.6; pointer-events: none; }
+.top-dash .top-road .top-road-gifts .xp-gift { position: relative; width: 2rem; height: 2rem; margin: 0; }
 
 /* the band under it: the compass's hole between two wings of gauges */
 .top-band { order: 4; flex: 1 0 100%; display: flex; align-items: flex-start; justify-content: center; gap: 0.375rem; pointer-events: none !important; }
@@ -108,13 +104,8 @@
   translate: -50% 0;
   min-height: 0;
   gap: 0.1875rem;
-  /* (its own dark plate, as the compass has: white words on a pale sky or on snow are lost) */
-  padding: 0 0.5rem 0 0.25rem;
-  border: 0;
-  background: rgba(20, 14, 9, 0.5);
-  box-shadow: none;
-  font: 800 0.8125rem/1 var(--font-text);
-  text-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.7);
+  padding: 0;
+  font: 800 0.875rem/1 var(--font-text);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -122,7 +113,7 @@
 .top-hole .farm-chip-item.day b { display: inline; }
 .top-gauge-slot { width: 2.75rem; height: 2.75rem; }
 
-/* a gauge: a tank its picture stands in */
+/* a gauge: its picture, and a slim tube beside it that fills */
 .top-dash .top-gauge.farm-chip-item {
   position: relative;
   display: grid;
@@ -131,30 +122,29 @@
   height: 2.75rem;
   min-height: 0;
   padding: 0;
-  border-radius: 0.875rem;
-  border: 0.125rem solid var(--night-line);
   overflow: visible;
-  box-shadow: 0 0.1875rem 0.625rem rgba(20, 12, 6, 0.3);
   /* Motion presses and shakes it: no CSS transition fighting it over its transform (src/styles.css gives chips one) */
   transition: filter var(--t-fast);
 }
 .top-dash .top-gauge.farm-chip-item:active { transform: none; }
-.top-dash .top-gauge.farm-chip-item > img { position: relative; width: 1.875rem; height: 1.875rem; margin: 0; filter: drop-shadow(0 0.0625rem 0.0625rem rgba(0, 0, 0, 0.35)); }
-.top-tank { position: absolute; inset: 0.125rem; border-radius: 0.625rem; transform-origin: 50% 100%; background: linear-gradient(to top, color-mix(in srgb, var(--leaf) 85%, #000), color-mix(in srgb, var(--leaf) 70%, #fff)); opacity: 0.9; }
-.top-gauge.high .top-tank { background: linear-gradient(to top, var(--sun-lip), var(--sun)); }
-.top-dash .top-gauge.farm-chip-item.full { border-color: var(--berry); }
-.top-gauge.full .top-tank { background: linear-gradient(to top, var(--berry-lip), var(--berry)); }
-.top-dash .top-gauge.farm-chip-item.good { border-color: color-mix(in srgb, var(--leaf) 80%, #fff); }
-.top-gauge.quiet { opacity: 0.72; }
+.top-dash .top-gauge.farm-chip-item > img { position: relative; width: 2.25rem; height: 2.25rem; margin: 0; }
+.top-gauge.store::before,
+.top-gauge.goals::before { content: ''; position: absolute; left: -0.0625rem; top: 0.375rem; bottom: 0.375rem; width: 0.375rem; border-radius: var(--r-pill); background: rgba(20, 12, 6, 0.45); box-shadow: 0 0 0 0.0625rem rgba(255, 255, 255, 0.85), 0 0 0 0.125rem rgba(20, 12, 6, 0.35); }
+.top-tank { position: absolute; left: -0.0625rem; top: 0.375rem; bottom: 0.375rem; width: 0.375rem; border-radius: var(--r-pill); transform-origin: 50% 100%; background: color-mix(in srgb, var(--leaf) 62%, #b6ff8f); }
+/* (the line says its count: no tube) */
+.top-gauge.line .top-tank { display: none; }
+.top-gauge.high .top-tank { background: var(--sun); }
+.top-gauge.full .top-tank { background: color-mix(in srgb, var(--berry) 82%, #fff); }
+.top-gauge.quiet > img { opacity: 0.85; }
 /* the trophy, while it is the top's one call: a goal to claim, or the nearest one almost there (src/ui/calls.ts) */
 .top-gauge.goals > img { transform-origin: 50% 90%; }
 :where(:root:not([data-motion='less'])) {
   .top-gauge.goals.calling > img { animation: top-trophy 4s 1s ease-in-out infinite; }
 }
 @keyframes top-trophy { 0%, 84%, 100% { rotate: 0deg; } 88% { rotate: -9deg; } 92% { rotate: 7deg; } 96% { rotate: -3deg; } }
-.top-count { position: absolute; right: -0.4375rem; bottom: -0.4375rem; min-width: 1.3125rem; height: 1.3125rem; padding: 0 0.3125rem; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font: 900 0.8125rem/1.3125rem var(--font-text); text-align: center; box-shadow: 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.35); }
-.top-gauge.good .top-count { background: var(--leaf); color: #fff; }
-.top-flag { position: absolute; left: 50%; bottom: -0.5625rem; translate: -50% 0; padding: 0 0.3125rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 900 0.8125rem/1.0625rem var(--font-text); box-shadow: 0 0 0 0.09375rem #fff; }
+.top-count { position: absolute; right: 0; bottom: -0.1875rem; min-width: 1rem; font: 900 1.0625rem/1 var(--font-text); text-align: end; }
+.top-gauge.good .top-count { color: #c2f5a6; }
+.top-flag { position: absolute; left: 50%; bottom: -0.5625rem; translate: -50% 0; padding: 0 0.3125rem; border-radius: var(--r-pill); background: var(--berry); color: #fff; font: 900 0.8125rem/1.0625rem var(--font-text); text-shadow: none; box-shadow: 0 0 0 0.09375rem #fff; }
 
 /* sideways and on a computer (TopDash.tsx sets data-lay): one row — the coins, the road, the band, the menu's place —
    where the compass keeps room enough between the wings; on a narrower screen two rows, the wings lying down */
@@ -163,7 +153,7 @@
 .top-dash[data-lay='row'] .top-band { order: 3; flex: 1 1 0; min-width: 0; }
 .top-dash[data-lay='row'] .top-dash-menu-spot { order: 4; }
 .top-dash[data-lay='row'] .top-wing,
-.top-dash[data-lay='two'] .top-wing { flex-direction: row; gap: 0.3125rem; }
+.top-dash[data-lay='two'] .top-wing { flex-direction: row; gap: 0.5rem; }
 
 /* the bubble a gauge tells its number in */
 .top-pop {

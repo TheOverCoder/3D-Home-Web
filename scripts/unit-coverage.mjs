@@ -26,7 +26,7 @@ export const GUARDED = [
   /^src\/farm\/panels\/crops\.ts$/,
   /^src\/farm\/goods\/ways\.ts$/,
   /^src\/farm\/computer\/(now|words)\.ts$/,
-  /^src\/farm\/bedCards\.ts$/,
+  /^src\/farm\/bedMarks\.ts$/,
   /^src\/talk\/words\.ts$/,
 ]
 

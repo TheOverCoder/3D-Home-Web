@@ -2,7 +2,7 @@
 paths:
   - "src/lib/visibility/**/*"
   - "src/lib/sculpt/**/*"
-  - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,programsFor,realTextures,profile,textureBudget,world}.ts"
+  - "src/lib/{batch,boxProject,graphics,gpuProbe,lightLevels,proceduralTextures,programsFor,realTextures,profile,studio,textureBudget,world}.ts"
   - "src/scene/**/*"
   - "src/models/**/*"
   - "src/content/**/*"
@@ -12,7 +12,7 @@ paths:
   - "src/drive/**/*"
   - "src/wilds/**/*"
   - "src/data/{sunBox,sunCheck,layout,buildings,lot}.ts"
-  - "src/farm/{BedCards,Chests,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Gates,Ground,Herd,Land,Mailbox,Market,MarketPlates,OrderYard,Park,Places,Plants,Sheep,Stroll,ToolStands,Visitors,Workshop,decorScene}.tsx"
+  - "src/farm/{BedMarks,Chests,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Gates,Ground,Herd,Land,Mailbox,Market,MarketPlates,OrderYard,Park,Places,Plants,Sheep,Stroll,ToolStands,Visitors,Workshop,decorScene}.tsx"
   - "src/farm/{balloon,decor,decorModels,landGeometry,marketGoods,marketPeople,strollPeople,strollReach,useMachine,wander}.ts"
   - "src/farm/car/Car.tsx"
   - "src/home/**/*.tsx"

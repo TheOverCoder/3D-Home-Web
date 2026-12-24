@@ -105,8 +105,11 @@ export interface Tag {
   kind: 'gear' | 'price'
   /** its words, for screen readers and the key hint ("Build a bed · 30 coins") */
   label: string
-  /** where it sits */
+  /** where it floats */
   at: Point3
+  /** that is free air over the thing (a bed): it is drawn right there. Left out: its place may be inside the thing (a
+   *  machine's body), so it is drawn nearer the eye on the same line */
+  floats?: boolean
   /** a price tag's coins */
   price?: number
   /** a price tag of a thing not open yet: the level it opens at, shown instead of the price (it has none) */

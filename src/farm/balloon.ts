@@ -2,8 +2,7 @@ import { BufferAttribute, Color, ExtrudeGeometry, MeshBasicMaterial, Shape, type
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Parts } from '../lib/sculpt'
 
-// The balloons over the farm's world: a buyer's words and order over their head (./Visitors.tsx), a bed's card over
-// what grows in it (./BedCards.tsx). Each is a slab with a little thickness and a tail pointing down at what it belongs
+// The balloons over the farm's world: a buyer's words and order over their head (./Visitors.tsx). Each is a slab with a little thickness and a tail pointing down at what it belongs
 // to, drawn as a crowd (one draw for every slab and one for every tail, however many: src/lib/sculpt/parts.ts), with its
 // face a picture of its own in front. Unlit: what it says reads the same at noon and at night, like the interface it
 // is. Its sides and back are the paper's darker tones, so it reads as a thing with depth under any light. The colours

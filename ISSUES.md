@@ -410,12 +410,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   time-out there is W2).
 - `4ef6c9b`, the bed cards: standing at a bed its card was wider than a phone's screen, and the cards of beds in a
   row covered each other; a card is now the same height on the screen near and far (`cardScale`), and one behind
-  another is raised over it, or left out where that would be in the dashboard (`liftApart`, `src/farm/bedCards.ts`).
+  another is raised over it, or left out where that would be in the dashboard (`liftApart`; since then solid marks, `src/farm/bedMarks.ts`).
 - `b1a005c`, I4: in the house, first person, a thing behind a wall was taken as the one you look at
   (the living room's lamp from the studio); the line from the eye to it must now be clear of the house's walls
   (`clearOfWalls`, `src/lib/world.ts`): through a doorway or a window it is offered, through a wall it is not.
 - `ce76237`: the bed cards' debug handle took the name `cards`, the card queue's (42-busy failed, and the specs' new
-  visit silently did nothing); it is `bedCards`, and `src/lib/debug.test.ts` holds each name to one place.
+  visit silently did nothing); it became `bedCards` (now `bedMarks`), and `src/lib/debug.test.ts` holds each name to one place.
 - `ed8c8d4`, I1: in the house, third person offered a thing behind a wall (the living room's floor lamp from the
   studio); now third person offers, and tags, only what is in your room, and the kitchen's door lists the two rooms its
   doorway joins (`spaces`).

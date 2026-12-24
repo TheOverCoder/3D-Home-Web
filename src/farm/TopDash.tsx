@@ -153,7 +153,7 @@ function StoreSlot({ id }: { id: StoreId }) {
 const LAND_S = 0.62
 
 /** The coins: the hero of the row. A rise counts in as the flying coins land, and the chip pops once with a light
- *  crossing it; a fall shows at once, the chip dipping for a moment (where the coins went from: the shared chips' dip,
+ *  over the coin; a fall shows at once, the chip dipping for a moment (where the coins went from: the shared chips' dip,
  *  src/styles.css). A level's coins, come in by themselves, are held back until its crystals land on the bar, then
  *  counted in as the level-up show's coins reach the chip (./XpChip.tsx: LevelUp flies them GIFT_FLY_MS after). */
 function Coins() {
@@ -185,7 +185,7 @@ function Coins() {
       onComplete: () => {
         if (!chip.current) return
         void play(chip.current, { scale: [1, 1.12, 1] }, { duration: 0.35, ease: EASE.pop })
-        void play('.top-coins-shine', { x: ['-120%', '260%'], opacity: [0, 1, 0] }, { duration: 0.6, ease: 'easeOut' })
+        void play('.top-coins-shine', { scale: [0.7, 1.5], opacity: [0, 0.9, 0] }, { duration: 0.6, ease: 'easeOut' })
         void play('img', { y: [0, 3, 0], scaleY: [1, 0.8, 1] }, { duration: 0.2, ease: EASE.out })
       },
     })
