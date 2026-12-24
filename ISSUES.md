@@ -23,7 +23,7 @@
 | W6 | בשוק נכנס לחצי שנייה קונה שמיני, מעל המקסימום של שבעה (בשלושה זרעים בבדיקה) | כלום | לא לתקן: עצירת קונה בדלת תיראה גרוע יותר |
 | W8 | נמדד טלפון חזק אחד ארבע פעמים (22 ו-23.12): 43 עד 60 פריימים בכל איכות, בלי תקיעות של שנייה. הבדיקה עצמה טעתה בשני דברים ותוקנה (גרסה 4). לא ידוע: מה עוצר אותו מ-60 קבוע, וטלפונים חלשים | לפעמים פחות מ-60 כשמביטים על כל החווה | פתוח: מדידה אחת עם `?check` בגרסה 4 (עד שלוש דקות) |
 | D2 | כ-8 בדיקות דפדפן שבודקות רק מה חלון מציג | כלום | חוב בדיקות: אפשר להעביר לבדיקות מהירות |
-| D4 | 84 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
+| D4 | 82 המתנות קבועות בבדיקות הדפדפן | כלום | רק יורד: להחליף בהדרגה |
 
 ## How to use this file
 
@@ -253,7 +253,7 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   - 22-xp: the level card's *Next*.
 - **Gain:** a few minutes off those areas' pushes and the night, and fewer places a slow page can time out.
 
-### D4. 84 fixed waits in the browser specs
+### D4. 82 fixed waits in the browser specs
 
 - A fixed wait (`waitForTimeout`) is too short on a slow runner and too long on a fast one: the first cause of
   flaky runs. `src/ci.test.ts` holds the count, which may only fall.
@@ -274,6 +274,9 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 
 ## Fixed recently
 
+- 24.12: the night of 23.12 was red on three tests that passed on a retry, each waiting on a clock where a page drawn in
+  software was slower: a drag read 150 ms after its last move (`dragShown`, 13 and 33), the tractor driven on out of sight
+  by one slow frame (17), and the lamps' new set of shaders not made in thirty seconds (24).
 - 24.12: the first second after a change of map: what stands still is taken in as one shadow behind the curtain (D10; `settle`,
   `src/lib/sculpt/still.ts`: 163k triangles in the sun's pass → 71k from the first frame, held in `05`), and the lighter
   copies are made in a worker (`src/lib/sculpt/lodWorker.ts`): single steps of 30 to 120 ms on the page's thread for

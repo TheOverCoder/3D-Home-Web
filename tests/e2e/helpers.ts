@@ -512,6 +512,18 @@ export async function fillFarm(page: Page): Promise<FullFarm> {
   return done
 }
 
+/** Until what a finger or the mouse drags in the edit mode is shown at `to`, the drag's end: a browser hands a page its
+ *  pointer's moves with the next frame, which one drawn in software may take a second to come to. */
+export const dragShown = (page: Page, to: [number, number]) =>
+  page.waitForFunction(
+    ([x, z]) => {
+      const at = (window as any).__home.farm.edit.useEdit.getState().drag?.at
+      return !!at && Math.hypot(at.x - x, at.z - z) < 1.5
+    },
+    to,
+    { timeout: 30_000, polling: 50 },
+  )
+
 /** Until every lighter copy asked for is made (src/lib/sculpt/lod.ts: made in idle time once a map can be played). They
  *  are made now (`copiesNow`): a page drawn in software has little idle time, and waiting for it took longer than the
  *  making itself (the same copies; a map still loading is waited for). */

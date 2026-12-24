@@ -291,7 +291,9 @@ test.describe('the day', () => {
       expect(await lights()).toEqual({ count: 2, shown: false, lit: [] })
       // the night's shaders are made now, by day, as the frames will draw them (src/scene/Warmup.tsx's `warmVariantNow`
       // through src/lib/programsFor.ts, a program at a time): the programs there are once no set is being made and
-      // their number has stood still for ten frames
+      // their number has stood still for ten frames. (The sun's map has two small ones of its own, depth only: three makes
+      // them as the map is next drawn with both kinds of casters in it, by day or at dusk as it falls. Ten milliseconds the
+      // two, once, drawn in software: no stall, and not counted)
       const programs = () =>
         page.evaluate(async () => {
           const h = (window as any).__home
@@ -301,7 +303,7 @@ test.describe('the day', () => {
             still = now === n && h.warming() === 0 ? still + 1 : 0
             n = now
           }
-          return h.gl.info.programs.map((p: any) => p.id as number)
+          return h.gl.info.programs.filter((p: any) => p.type !== 'MeshDepthMaterial').map((p: any) => p.id as number)
         })
       const byDay = await programs()
       // night, the clock running: the two nearest lamps are lit, each light in its lamp's glass
@@ -326,7 +328,9 @@ test.describe('the day', () => {
         'shaders compiled as night fell',
       ).toEqual([])
       // asked for more: every lamp there is, the lantern's light lower and in its own glass, off its crook
+      // (dark until their shaders are made, on a slow runner more than half a minute: waited for first)
       await pin({ lamps: 'many' })
+      await programs()
       await expect
         .poll(async () => (await lights()).lit, { timeout: 30_000 })
         .toEqual([

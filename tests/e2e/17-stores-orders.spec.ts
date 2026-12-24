@@ -418,13 +418,18 @@ test.describe('the silo, the barn, surprises and orders', () => {
     // a few seconds on: loaded, and on its way west along the track (still in sight: on the software renderer a few
     // seconds more can pass before the next frame is drawn)
     await page.evaluate(() => (window as any).__home.farm.tick(4.5))
-    // (held at that second of its trip, waited for and read in the same call: on a slow runner it drove on out of sight,
-    // where it is not drawn)
+    // (held at the fifth second of its trip until it is drawn there: the farm ticks a slow frame's whole time before it is
+    // drawn, so on a slow runner every frame found it further on, out of sight, where it is not drawn)
+    const hold = (on: boolean) =>
+      page.evaluate((on) => {
+        const trip = (window as any).__home.farm.state.dispatch
+        const how = on ? { get: () => 5, set: () => {} } : { value: 5, writable: true }
+        Object.defineProperty(trip, 'trip', { ...how, configurable: true, enumerable: true })
+      }, on)
+    await hold(true)
     const out = await (
       await page.waitForFunction(
         () => {
-          const trip = (window as any).__home.farm.state.dispatch
-          trip.trip = Math.min(trip.trip, 5)
           const m = (window as any).__home.scene.getObjectByName('tractor-body')
           const a = m.instanceMatrix.array
           return a[12] < -13 && m.count === 1 ? { x: a[12], z: a[14], drawn: m.count } : null
@@ -433,6 +438,7 @@ test.describe('the silo, the barn, surprises and orders', () => {
         { timeout: 30_000, polling: 100 },
       )
     ).jsonValue()
+    await hold(false)
     expect(out!.drawn).toBe(1)
     expect(out!.z).toBeCloseTo(7.9, 1)
     // the trip done, it stands in its yard again

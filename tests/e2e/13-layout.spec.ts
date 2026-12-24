@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { test, expect, type Game } from './helpers'
+import { test, expect, dragShown, type Game } from './helpers'
 
 // The farm's layout and the edit mode: B flies the camera up over the farm; a meadow beyond the hedge is bought
 // and the hedge moves out round it; the hen run is dragged onto it with the mouse (its hens and its nest come
@@ -27,7 +27,7 @@ async function drag(game: Game, from: [number, number], to: [number, number]) {
   await page.mouse.move(a[0], a[1])
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8)
-  await page.waitForTimeout(150)
+  await dragShown(page, to)
   const shown = await page.evaluate(() => JSON.parse(JSON.stringify((window as any).__home.farm.edit.useEdit.getState().drag)))
   await page.mouse.up()
   return shown as { id: string; at: { x: number; z: number; rot: number }; fit: { ok: boolean; reason?: string } } | null

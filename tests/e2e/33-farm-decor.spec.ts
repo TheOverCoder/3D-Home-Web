@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { SHOP, SOLD_KINDS } from '../../src/farm/decor'
-import { test, expect, bootApp, onMap, type Game } from './helpers'
+import { test, expect, bootApp, dragShown, onMap, type Game } from './helpers'
 
 // The farm's decoration (src/farm/decor.ts, the edit mode's shop: src/farm/DecorShop.tsx): from above, the bag on the
 // edit mode's card opens the shop; a yard lamp is bought on its card (Cancel or Buy, its price), stands in view picked,
@@ -32,7 +32,7 @@ async function drag(game: Game, from: [number, number], to: [number, number]) {
   await page.mouse.move(a[0], a[1])
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8)
-  await page.waitForTimeout(150)
+  await dragShown(page, to)
   await page.mouse.up()
 }
 

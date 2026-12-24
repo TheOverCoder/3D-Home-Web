@@ -65,7 +65,7 @@ paths:
   Whatever compiles ahead does it as its frames will draw: `forPlay` for the game's (into the effects' buffer),
   `forFilm` for a film's (to the screen, tone-mapped) — `src/lib/programsFor.ts`; a bare `compile` makes programs no
   frame uses, and the real ones stall the first frame that draws them (seconds on a phone). `24-day` holds that
-  nothing is compiled as night falls; the phone check (`?check`) counts the shaders each change compiled.
+  nothing lit is compiled as night falls; the phone check (`?check`) counts the shaders each change compiled.
 - All of a set compiled at once belongs behind the loading screen or a curtain (`compileScene`). In play a set is made
   a program at a time, the next begun when the last is made, one set after another (`warmVariantNow`, by
   `compileGently` in `src/lib/programsFor.ts`): a phone works through whatever it is handed before it draws the next
