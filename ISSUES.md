@@ -275,8 +275,8 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 ## Fixed recently
 
 - 24.12: the night of 23.12 was red on three tests that passed on a retry, each waiting on a clock where a page drawn in
-  software was slower: a drag read 150 ms after its last move (`dragShown`, 13 and 33), the tractor driven on out of sight
-  by one slow frame (17), and the lamps' new set of shaders not made in thirty seconds (24).
+  software was slower: a drag read 150 ms after its last move (`dragShown`, 13 and 33), the tractor looked
+  for in its whole model once its lighter copy draws it, or gone out of sight in one slow frame (17), and the lamps' new set of shaders not made in thirty seconds (24).
 - 24.12: the first second after a change of map: what stands still is taken in as one shadow behind the curtain (D10; `settle`,
   `src/lib/sculpt/still.ts`: 163k triangles in the sun's pass → 71k from the first frame, held in `05`), and the lighter
   copies are made in a worker (`src/lib/sculpt/lodWorker.ts`): single steps of 30 to 120 ms on the page's thread for

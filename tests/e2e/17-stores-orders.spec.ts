@@ -396,30 +396,37 @@ test.describe('the silo, the barn, surprises and orders', () => {
     const { page } = game
     await reset(game)
     await game.teleport(-7.6, 1.4, 9.3, 1.18, 0.02)
-    const tractorX = () =>
-      page.evaluate(() => {
-        const m = (window as any).__home.scene.getObjectByName('tractor-body')
-        const a = new Float32Array(16)
-        m.instanceMatrix.array.slice(0, 16).forEach((v: number, i: number) => (a[i] = v))
-        return { x: a[12], z: a[14], drawn: m.count }
-      })
+    // where its body is drawn: by the part's own mesh, or by one of its lighter copies once it has driven a little way off
+    // (src/lib/sculpt/lod.ts: the part's own mesh then draws none); null while it is not drawn
+    await page.evaluate(() => {
+      ;(window as any).__tractor = () => {
+        let at: { x: number; z: number; drawn: number } | null = null
+        ;(window as any).__home.scene.traverse((o: any) => {
+          if (/^tractor-body(-lod\d+)?$/.test(o.name) && o.count > 0) at = { x: o.instanceMatrix.array[12], z: o.instanceMatrix.array[14], drawn: o.count + (at?.drawn ?? 0) }
+        })
+        return at
+      }
+    })
+    const drawnAt = async (x: number, west: boolean) =>
+      (
+        await page.waitForFunction(
+          ([x, west]) => {
+            const t = (window as any).__tractor()
+            return t && (west ? t.x < x : Math.abs(t.x - x) < 0.05) ? (t as { x: number; z: number; drawn: number }) : null
+          },
+          [x, west] as const,
+          { timeout: 30_000, polling: 100 },
+        )
+      ).jsonValue()
     // (drawn at home again on the next frames after the reset)
-    await page.waitForFunction(
-      () => {
-        const m = (window as any).__home.scene.getObjectByName('tractor-body')
-        return m.count === 1 && Math.abs(m.instanceMatrix.array[12] - -11.95) < 0.05
-      },
-      null,
-      { timeout: 30_000, polling: 200 },
-    )
-    const home = await tractorX()
+    const home = (await drawnAt(-11.95, false))!
     await page.evaluate(() => ((window as any).__home.farm.state.dispatch.waiting = 2))
     await until(game, () => (window as any).__home.farm.state.dispatch.aboard === 2)
     // a few seconds on: loaded, and on its way west along the track (still in sight: on the software renderer a few
     // seconds more can pass before the next frame is drawn)
     await page.evaluate(() => (window as any).__home.farm.tick(4.5))
     // (held at the fifth second of its trip until it is drawn there: the farm ticks a slow frame's whole time before it is
-    // drawn, so on a slow runner every frame found it further on, out of sight, where it is not drawn)
+    // drawn, so on a slow runner every frame found it further on, out of sight)
     const hold = (on: boolean) =>
       page.evaluate((on) => {
         const trip = (window as any).__home.farm.state.dispatch
@@ -427,17 +434,7 @@ test.describe('the silo, the barn, surprises and orders', () => {
         Object.defineProperty(trip, 'trip', { ...how, configurable: true, enumerable: true })
       }, on)
     await hold(true)
-    const out = await (
-      await page.waitForFunction(
-        () => {
-          const m = (window as any).__home.scene.getObjectByName('tractor-body')
-          const a = m.instanceMatrix.array
-          return a[12] < -13 && m.count === 1 ? { x: a[12], z: a[14], drawn: m.count } : null
-        },
-        null,
-        { timeout: 30_000, polling: 100 },
-      )
-    ).jsonValue()
+    const out = await drawnAt(-13, true)
     await hold(false)
     expect(out!.drawn).toBe(1)
     expect(out!.z).toBeCloseTo(7.9, 1)
@@ -445,17 +442,7 @@ test.describe('the silo, the barn, surprises and orders', () => {
     await page.evaluate(() => (window as any).__home.farm.tick(120))
     await until(game, () => (window as any).__home.farm.state.dispatch.trip === -1)
     // (drawn there on the next frame: on the software renderer one can take more than a second)
-    const back = await (
-      await page.waitForFunction(
-        (x) => {
-          const m = (window as any).__home.scene.getObjectByName('tractor-body')
-          const a = m.instanceMatrix.array
-          return Math.abs(a[12] - x) < 0.05 ? { x: a[12], z: a[14], drawn: m.count } : null
-        },
-        home.x,
-        { timeout: 30_000, polling: 100 },
-      )
-    ).jsonValue()
+    const back = await drawnAt(home.x, false)
     expect(back!.x).toBeCloseTo(home.x, 1)
     expect(back!.drawn).toBe(1)
   })
