@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דמויות לבדיקה</title>
+<meta name="claude:search" content="A Hebrew page showing twelve sample 3D game characters. The viewer turns each one with a finger, picks a pose, tries one character's hairstyle on another, changes hair and skin colour, and sees all twelve together. Below, a short list of what works and what is still hard. A character viewer or character creator demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--back:#bcd3c1;--bg:light-dark(#fffdf8,#1d2320);--ink:light-dark(#20302a,#f1efe6);--line:light-dark(#20302a2e,#f1efe633);--on:light-dark(#20302a,#f1efe6);--off:light-dark(#fffdf8,#1d2320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+#stage{display:flex;flex-direction:column;padding:14px 0 8px;background:radial-gradient(ellipse at 50% 35%,#ffffff8c,transparent 65%),var(--back);height:min(68svh,720px);color:#20302a;transition:background-color .3s}
+#stage{position:relative}#view{width:100%;flex:1;height:0;display:block;touch-action:none;cursor:grab}
+#tag{padding:0 16px;width:100%;max-width:1240px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:700}
+#tag p{margin:0;font-size:15px;line-height:1.35}
+#count{font-size:13px;padding:0 16px;width:100%;max-width:1240px;margin:0 auto;min-height:20px}
+#wait,#fail{position:absolute;inset:auto 0 40%;text-align:center;font-weight:500}
+main{max-width:1240px;margin:auto;padding:0 16px 40px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.wrap{flex-wrap:wrap;overflow:visible}
+button{font:500 15px/1.2 Rubik,Arial,sans-serif;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:0 16px;flex:none;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--off);border-color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #d2691e;outline-offset:2px}
+#people button{border-radius:14px;padding:4px 4px 7px;width:84px;display:grid;justify-items:center;gap:4px;font-size:13px}
+#people img{border-radius:10px;width:74px;height:86px;object-fit:cover}
+.dot{width:44px;padding:0;background:var(--c);background-clip:padding-box;border:4px solid transparent}
+.dot[aria-pressed=true]{background:var(--c);background-clip:padding-box;border-color:var(--on)}
+h2{font-size:22px;line-height:1.2;margin:26px 0 4px}h3{font-size:16px;margin:12px 0 0;font-weight:500}
+#mix[inert]{opacity:.4}#poses,#looks{gap:6px}#poses button,#looks button{padding:0 12px}@media(max-width:480px){#poses button,#looks button{flex:1 1 auto}#dyes,#skins{gap:0;justify-content:space-between}.dot{width:42px;min-height:42px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 48px}
+ul{margin:6px 0;padding-inline-start:20px}li{margin:7px 0;max-width:62ch}
+@media(prefers-reduced-motion:reduce){#stage{transition:none}}
+</style></head><body>
+<section id="stage" aria-label="הדמות"><div id="tag"><h1 id="name">החקלאית</h1><p id="what"></p></div>
+<canvas id="view"></canvas>
+<div id="wait">טוען את הדמות…</div><div id="fail" hidden>הדמות לא נטענה. <button id="again" type="button">לנסות שוב</button></div>
+<div id="count"></div></section>
+<main>
+<div class="row" id="people" role="group" aria-label="בחירת דמות"></div>
+<div class="row wrap" id="poses" role="group" aria-label="תנוחה"></div>
+<div class="row wrap" id="looks" role="group" aria-label="מבט"></div>
+<section id="mix"><h2>לערבב</h2>
+<h3>השיער של מי?</h3><div class="row wrap" id="hairs" role="group" aria-label="שיער"></div>
+<div class="two"><div><h3>צבע שיער</h3><div class="row wrap" id="dyes" role="group" aria-label="צבע שיער"></div></div>
+<div><h3>גוון עור</h3><div class="row wrap" id="skins" role="group" aria-label="גוון עור"></div></div></div></section>
+<div class="two"><section><h2>מה עובד טוב</h2><ul>
+<li>בגדים: חליפה, מעיל, סרבל, סריג, שמלה. כל בגד נתפר לפי מידות הגוף.</li>
+<li>שיער: כל תסרוקת מתאימה לכל ראש, ואפשר לצבוע אותה.</li>
+<li>גילאים, מבני גוף וגווני עור שונים מאוד מאותו כלי.</li>
+<li>מרפקים, ברכיים וכתפיים מתכופפים בלי חיבורים גלויים.</li></ul></section>
+<section><h2>מה עדיין קשה</h2><ul>
+<li>הפנים לא זזות: אין מצמוץ, דיבור או חיוך משתנה.</li>
+<li>חצאית ומעיל ארוך לא נופלים נכון בישיבה, ולכן ״יושב״ כבוי שם.</li>
+<li>שיער ארוך לא מתנופף, ועלול לחדור לצווארון של דמות אחרת.</li>
+<li>מקרוב מאוד רואים קצוות לא ישרים בזקן, בצווארון ובשולי הבגד.</li></ul></section></div>
+</main><script type="module" src="app.js"></script></body></html>
