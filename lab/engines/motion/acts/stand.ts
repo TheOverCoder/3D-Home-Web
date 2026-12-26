@@ -1,0 +1,170 @@
+import { act, type Act } from '../act'
+import { TAU } from '../math'
+
+// Standing about: what people do with themselves when nothing is asked of them. All of these go over any rest (standing,
+// sitting), and most over a walk. How to write a key: ../pose.ts.
+
+const both = { arms: 'both', back: 0.7 } as const
+const right = { arms: 'R', back: 0.6 } as const
+
+export const STAND: Act[] = [
+  act('hips', 'ידיים על המותניים', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', 1.3, 0.2, 0.012], R: ['body', 1.3, 0.17, 0.012], Lsw: 0.5, Rsw: 0.5, Lwt: 1.1, Rwt: 1.1, Lwf: 0.75, Rwf: 0.75, Lfi: 0.9, Rfi: 0.9, bx: -0.03 },
+  }),
+  act('hip', 'יד על המותן', 'stand', 4, { upper: { arms: 'L', back: 0.6 }, base: { L: ['body', 1.3, 0.2, 0.012], Lsw: 0.5, Lwt: 1.1, Lwf: 0.75, Lfi: 0.9, hx: -0.02, pz: -0.04, bz: 0.06 } }),
+  act('fold', 'שילוב ידיים', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', -0.55, 0.66, 0.05], R: ['body', -0.75, 0.56, 0.03], Ltip: 1.2, Rtip: 1, Lsw: -0.05, Rsw: -0.05, Lwt: 0.7, Rwt: 0.5, Lfi: 0.35, Rfi: 0.5, bx: -0.03, nx: 0.03 },
+  }),
+  act('behind', 'ידיים מאחורי הגב', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', 2.75, 0.1, 0.03], R: ['body', 2.75, 0.13, 0.05], Lwt: 0.9, Rwt: 0.9, Lsw: 0.1, Rsw: 0.1, Lfi: 0.7, Rfi: 0.9, bx: -0.05 },
+  }),
+  act('clasp', 'ידיים שלובות לפנים', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', 0.12, 0.05, 0.05], R: ['body', 0.1, 0.09, 0.065], Lwt: 0.7, Rwt: 0.7, Lfi: 0.8, Rfi: 0.9, nx: 0.05 },
+  }),
+  act('pockets', 'ידיים כמו בכיסים', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', 0.95, 0.02, 0.018], R: ['body', 0.95, 0.02, 0.018], Lwt: 0.5, Rwt: 0.5, Lsw: 0.35, Rsw: 0.35, Lfi: 0.3, Rfi: 0.3, bx: 0.03 },
+  }),
+  act('scratch', 'מגרדים בראש', 'stand', 3.4, {
+    loop: false,
+    upper: right,
+    keys: [
+      [0, { R: 0, Rtip: 1, nx: 0, nz: 0, Rfi: 0.35, Rsw: 0 }],
+      [0.24, { R: ['head', 0.085, 0.2, -0.02], Rtip: 1.8, nz: 0.1, nx: 0.1, ny: 0.12, Rfi: 0.7, Rsw: 0.5, bz: 0.02 }],
+      [0.34, { R: ['head', 0.07, 0.225, -0.02], Rfi: 1.0 }],
+      [0.42, { R: ['head', 0.085, 0.2, -0.02], Rfi: 0.6 }],
+      [0.5, { R: ['head', 0.07, 0.225, -0.02], Rfi: 1.0 }],
+      [0.58, { R: ['head', 0.085, 0.2, -0.02], Rfi: 0.6 }],
+      [0.68, { R: ['head', 0.07, 0.22, -0.02], Rfi: 0.8, nz: 0.1, nx: 0.08, ny: 0.12, Rsw: 0.5, Rtip: 1.8 }],
+      [1, { R: 0, Rtip: 1, nx: 0, nz: 0, ny: 0, Rfi: 0.35, Rsw: 0, bz: 0 }],
+    ],
+  }),
+  act('stretch', 'מתמתחים', 'stand', 4.2, {
+    loop: false,
+    rest: 'stand',
+    mood: 'tired',
+    keys: [
+      [0, { bx: 0, nx: 0, hy: 0, Lfw: 0, Rfw: 0, Lout: 0.1, Rout: 0.1, Lel: 0.22, Rel: 0.2, FLp: 0, FRp: 0, Lfi: 0.4, Rfi: 0.4, bz: 0 }],
+      [0.14, { bx: 0.14, nx: 0.16, hy: -0.03, Lfw: 0.6, Rfw: 0.6, Lel: 1.7, Rel: 1.7, Lout: 0.2, Rout: 0.2, Lfi: 1.4, Rfi: 1.4 }],
+      [0.4, { bx: -0.2, nx: -0.3, hy: 0.012, Lfw: 2.5, Rfw: 2.65, Lout: 0.35, Rout: 0.25, Lel: 0.5, Rel: 0.25, Lfi: 1.2, Rfi: 1.2, FLp: 0.12, FRp: 0.12, bz: 0.05 }],
+      [0.58, { bx: -0.24, nx: -0.34, Lfw: 2.7, Rfw: 2.55, Lout: 0.3, Rout: 0.4, Lel: 0.2, Rel: 0.45, FLp: 0.2, FRp: 0.2, bz: -0.08 }],
+      [0.7, { bx: -0.14, nx: -0.2, Lfw: 2.0, Rfw: 2.0, Lout: 0.95, Rout: 0.95, Lel: 0.3, Rel: 0.3, bz: 0 }],
+      [0.86, { bx: 0.06, nx: 0.08, hy: -0.012, Lfw: 0.3, Rfw: 0.3, Lout: 0.5, Rout: 0.5, FLp: 0, FRp: 0 }],
+      [1, { bx: 0, nx: 0, hy: 0, Lfw: 0.02, Rfw: 0.02, Lout: 0.1, Rout: 0.1, Lel: 0.22, Rel: 0.2, Lfi: 0.4, Rfi: 0.4 }],
+    ],
+  }),
+  act('yawn', 'מפהקים', 'stand', 3.6, {
+    loop: false,
+    upper: right,
+    mood: 'tired',
+    keys: [
+      [0, { R: 0, nx: 0, bx: 0, Rfi: 0.35, Rtip: 1, Rwt: 0.25 }],
+      [0.25, { R: ['head', -0.005, 0.04, 0.135], Rtip: 1.45, nx: -0.12, bx: -0.05, Rfi: 0.25, Rwt: 1.2, Rsw: 0.35 }],
+      [0.55, { R: ['head', -0.005, 0.045, 0.135], Rtip: 1.45, nx: -0.24, bx: -0.09, nz: 0.06, Rfi: 0.2, Rwt: 1.2, Rsw: 0.45 }],
+      [0.72, { R: ['head', -0.005, 0.03, 0.145], nx: 0.06, bx: 0.03, nz: 0, Rtip: 1.45, Rwt: 1.2 }],
+      [1, { R: 0, nx: 0, bx: 0, Rfi: 0.35, Rtip: 1, Rwt: 0.25, Rsw: 0 }],
+    ],
+  }),
+  act('brow', 'מנגבים מצח', 'stand', 2.8, {
+    loop: false,
+    upper: right,
+    keys: [
+      [0, { R: 0, nx: 0, bx: 0, Rsw: 0, Rtip: 1, Rfi: 0.35 }],
+      [0.26, { R: ['head', -0.06, 0.15, 0.12], Rtip: 0.1, nx: 0.1, bx: 0.05, Rsw: 1.1, Rfi: 0.7, Rwt: 1.1 }],
+      [0.55, { R: ['head', 0.1, 0.16, 0.06], Rtip: 0.1, nx: 0.05, ny: 0.15, Rsw: 1.15, Rwt: 1.1 }],
+      [0.68, { R: ['head', 0.3, 0.02, 0.14], Rtip: 0.6, nx: 0, ny: 0.05, Rsw: 0.6, Rwf: -0.3 }],
+      [1, { R: 0, nx: 0, bx: 0, ny: 0, Rsw: 0, Rtip: 1, Rfi: 0.35, Rwt: 0.25, Rwf: 0 }],
+    ],
+  }),
+  act('shade', 'מביטים למרחק', 'stand', 5, {
+    upper: right,
+    base: { R: ['head', 0.045, 0.155, 0.115], Rtip: 1.7, Rsw: 0.55, Rfi: 0.12, Rpalm: [0, -1, 0], Rdw: 0.8, bx: 0.05, nx: -0.05 },
+    play: (p, c) => {
+      p.ny += 0.4 * Math.sin((c.t * TAU) / 5 + c.own[3] * 6)
+      p.by += 0.12 * Math.sin((c.t * TAU) / 5 + c.own[3] * 6 - 0.3)
+    },
+  }),
+  act('sleeve', 'מסדרים שרוול', 'stand', 3.2, {
+    loop: false,
+    upper: both,
+    keys: [
+      [0, { L: 0, R: 0, nx: 0, ny: 0, Rtip: 1, Lfi: 0.35, Rfi: 0.35 }],
+      [0.22, { L: ['chest', -0.05, -0.55, 0.5], R: ['chest', -0.42, -0.5, 0.48], Rtip: 1.6, nx: 0.26, ny: 0.2, Rfi: 0.8, Lwt: 0.8, bx: 0.03 }],
+      [0.4, { L: ['chest', -0.05, -0.53, 0.52], R: ['chest', -0.55, -0.5, 0.36], Rfi: 1.0 }],
+      [0.54, { L: ['chest', -0.05, -0.55, 0.5], R: ['chest', -0.42, -0.5, 0.48], Rfi: 0.7 }],
+      [0.72, { L: ['chest', -0.03, -0.52, 0.53], R: ['chest', -0.55, -0.49, 0.36], Rtip: 1.6, nx: 0.24, ny: 0.18, Rfi: 1.0, bx: 0.03 }],
+      [1, { L: 0, R: 0, nx: 0, ny: 0, Rtip: 1, Lfi: 0.35, Rfi: 0.35, Lwt: 0.25, bx: 0 }],
+    ],
+  }),
+  act('dust', 'מנקים את הידיים', 'stand', 2, {
+    loop: false,
+    upper: both,
+    base: { L: ['body', 0.05, 0.5, 0.2], R: ['body', 0.05, 0.5, 0.2], nx: 0.18, Lfi: 0.1, Rfi: 0.1, Lwf: 0.1, Rwf: 0.1 },
+    play: (p, c) => {
+      const on = Math.min(1, c.u * 5, (1 - c.u) * 5)
+      const s = Math.sin(c.t * 15)
+      p.Lw = p.Rw = on
+      p.Ly += 0.075 * s
+      p.Ry -= 0.075 * s
+      p.Lz += 0.02 * s
+      p.Lx = 0.06 + 0.03 * Math.abs(Math.cos(c.t * 15))
+      p.Rx = p.Lx
+      p.nx *= on
+    },
+  }),
+  act('heels', 'מתנדנדים על העקבים', 'stand', 2.6, {
+    base: { L: ['body', 2.75, 0.1, 0.03], R: ['body', 2.75, 0.13, 0.05], Lwt: 0.9, Rwt: 0.9, Lfi: 0.7, Rfi: 0.9, bx: -0.04 },
+    play: (p, c) => {
+      const s = Math.sin(c.u * TAU)
+      p.hz += 0.03 * s
+      p.FLp = p.FRp = s > 0 ? 0.3 * s * s : 0.16 * s
+      p.hy += s > 0 ? 0.045 * s * s : 0.004
+      p.px = -0.03 * s
+      p.nx += 0.03 * s
+    },
+  }),
+  act('tap', 'מתופפים ברגל', 'stand', 0.62, {
+    base: {
+      L: ['body', -0.55, 0.66, 0.05],
+      R: ['body', -0.75, 0.56, 0.03],
+      Ltip: 1.2,
+      Lwt: 0.7,
+      Rwt: 0.5,
+      Lfi: 0.35,
+      Rfi: 0.5,
+      bx: -0.05,
+      hx: 0.03,
+      pz: 0.05,
+      bz: -0.06,
+      FRz: 0.1,
+      FRt: 0.4,
+      FRkn: 0.1,
+      nx: 0.05,
+      nz: -0.05,
+    },
+    vary: 0,
+    play: (p, c) => {
+      p.FRp = -0.32 * Math.sin(Math.min(1, c.u * 1.5) * Math.PI) ** 2
+      p.nx += 0.015 * Math.sin(c.u * TAU)
+      p.ny = 0.3 * Math.sin(c.t * 0.7)
+    },
+  }),
+  act('kick', 'בועטים באדמה', 'stand', 3, {
+    loop: false,
+    steps: true,
+    base: { L: ['body', 2.75, 0.1, 0.03], R: ['body', 2.75, 0.13, 0.05], Lwt: 0.9, Rwt: 0.9, Lfi: 0.7, Rfi: 0.9, nx: 0.32, bx: 0.06 },
+    keys: [
+      [0, { hx: 0, pz: 0, bz: 0, FRz: 0, FRy: 0, FRp: 0, nx: 0.3 }],
+      [0.2, { hx: 0.05, pz: 0.05, bz: -0.06, FRz: -0.12, FRy: 0.03, FRp: 0.35 }],
+      [0.36, { hx: 0.05, FRz: 0.2, FRy: 0.01, FRp: 0.1 }],
+      [0.5, { hx: 0.05, FRz: -0.08, FRy: 0.03, FRp: 0.3 }],
+      [0.66, { hx: 0.05, pz: 0.05, bz: -0.06, FRz: 0.24, FRy: 0.02, FRp: 0 }],
+      [0.86, { hx: 0.01, FRz: 0.02, FRy: 0, FRp: 0 }],
+      [1, { hx: 0, pz: 0, bz: 0, FRz: 0, FRy: 0, FRp: 0, nx: 0.3 }],
+    ],
+  }),
+]

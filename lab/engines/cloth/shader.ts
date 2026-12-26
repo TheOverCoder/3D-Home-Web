@@ -1,6 +1,7 @@
-import { DataArrayTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three'
+import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three'
 import { SIDE } from './motifs'
-import { EDGE_FROM, EDGE_ROW, HIGH, pictures, STEPS, WIDE } from './patterns'
+import { EDGE_FROM, EDGE_ROW, HIGH, pictures, PRINT_ROW, PRINTS_A_ROW, STEPS, WIDE } from './patterns'
+import { LAYERS, PLACE_NAMES, PLACES, PRINT_NAMES, PRINT_SIDE, SIZES, want, type PrintName } from './prints'
 
 // How cloth is drawn: from where a place is on its garment (metres, `uv`) and the cloth's own row (patterns.ts). A few
 // ways only: bands, a drawing without an end, a chart of stitches, drawings in rows, patches of chance, patchwork; then
@@ -8,29 +9,65 @@ import { EDGE_FROM, EDGE_ROW, HIGH, pictures, STEPS, WIDE } from './patterns'
 // pixel it falls on (bands by their running sums, stitches by smaller pictures, drawings by their share), so nothing
 // shimmers from afar. Used by the people's material; anything else of cloth may use the same words.
 
-/** What the shader reads: the rows and the drawings. One pair for everybody. */
-export function clothUniforms(): { uCloth: { value: DataTexture }; uMotif: { value: DataArrayTexture } } {
+/** What the shader reads: the rows, the drawings, and the prints (large, and drawn only once somebody wears one). One of
+ *  each for everybody. */
+type Uniforms = { uCloth: { value: DataTexture }; uMotif: { value: DataArrayTexture }; uPrint: { value: DataArrayTexture } }
+const layers = (data: Uint8Array<ArrayBuffer>, side: number, n: number, wrap: typeof RepeatWrapping | typeof ClampToEdgeWrapping) => {
+  const t = new DataArrayTexture(data, side, side, n)
+  t.format = RGBAFormat
+  t.type = UnsignedByteType
+  t.wrapS = t.wrapT = wrap
+  t.minFilter = LinearMipmapLinearFilter
+  t.magFilter = LinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  return t
+}
+export function clothUniforms(): Uniforms {
   if (uniforms) return uniforms
   const q = pictures()
   const rows = new DataTexture(q.rows, WIDE, HIGH, RGBAFormat, FloatType)
   rows.minFilter = rows.magFilter = NearestFilter
   rows.needsUpdate = true
-  const motifs = new DataArrayTexture(q.motifs, SIDE, SIDE, q.layers)
-  motifs.format = RGBAFormat
-  motifs.type = UnsignedByteType
-  motifs.wrapS = motifs.wrapT = RepeatWrapping
-  motifs.minFilter = LinearMipmapLinearFilter
-  motifs.magFilter = LinearFilter
-  motifs.generateMipmaps = true
-  motifs.needsUpdate = true
-  uniforms = { uCloth: { value: rows }, uMotif: { value: motifs } }
+  uniforms = { uCloth: { value: rows }, uMotif: { value: layers(q.motifs, SIDE, q.layers, RepeatWrapping) }, uPrint: { value: prints ?? layers(new Uint8Array(4), 1, 1, ClampToEdgeWrapping) } }
   return uniforms
 }
-let uniforms: ReturnType<typeof clothUniforms> | null = null
+let uniforms: Uniforms | null = null
+let prints: DataArrayTexture | null = null
+const had = new Set<number>()
+/** Somebody wears this print: its picture is made if it is not there yet (the first one makes room for all). */
+export function wantPrint(n: PrintName) {
+  prints ??= layers(new Uint8Array(PRINT_SIDE * PRINT_SIDE * 4 * LAYERS), PRINT_SIDE, LAYERS, RepeatWrapping)
+  if (want(prints.image.data as Uint8Array, had, PRINT_NAMES.indexOf(n))) prints.needsUpdate = true
+  if (uniforms) uniforms.uPrint.value = prints
+}
 
+/** Which place each corner's print is at, and how far sideways from its middle the corner is (metres): for the vertex
+ *  shader. Sets `at` and `off`; `off` is right only where `off` tells nothing of the far side (`far` above 0 there). */
 const f = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`)
+const place = (n: keyof typeof PLACES) => f(PLACE_NAMES.indexOf(n))
+export const PRINT_VERT = /* glsl */ `
+float key = aUv.z < 0.0 ? aUv.z + 65536.0 : aUv.z, print = floor( key / 128.0 ), side = 0.0, far = 0.0; key -= print * 128.0;
+if ( print > 0.5 ) {
+  float at = mod( print - 1.0, ${f(PLACE_NAMES.length)} ), x = aUv.x * 0.00025, way = position.x < 0.0 ? -1.0 : 1.0; bool behind = position.z < 0.0;
+  #ifndef USE_SKINNING
+    way = 1.0; behind = at == ${place('back')};
+  #endif
+  if ( at == ${place('back')} ) {
+    #ifdef USE_SKINNING
+      side = - atan( position.x, abs( position.z ) ) * 0.17;
+    #else
+      side = x;
+    #endif
+    far = behind ? 0.0 : 0.25;
+  } else if ( at == ${place('sleeve')} ) { side = x - ${f(PLACES.sleeve.x)}; far = way < 0.0 || abs( side ) > 0.1 ? 0.25 : 0.0; }
+  else if ( at == ${place('elbows')} ) { side = x > 0.0 ? 0.1875 - x : - 0.1875 - x; far = abs( x ) < 0.08 ? 0.25 : 0.0; }
+  else if ( at == ${place('knee')} || at == ${place('knees')} || at == ${place('shin')} ) { side = x * way - ( at == ${place('shin')} ? ${f(PLACES.shin.x)} : 0.0 ); far = abs( side ) > 0.15 || ( at != ${place('knees')} && way < 0.0 ) ? 0.25 : 0.0; }
+  else { side = x - ( ${(['heart', 'neck', 'pocket', 'skirt', 'low'] as const).map((n) => `at == ${place(n)} ? ${f(PLACES[n].x)} : `).join('')}0.0 ); far = behind ? 0.25 : 0.0; }
+}
+`
 export const CLOTH_HEAD = /* glsl */ `
-uniform highp sampler2D uCloth; uniform highp sampler2DArray uMotif;
+uniform highp sampler2D uCloth; uniform highp sampler2DArray uMotif; uniform highp sampler2DArray uPrint;
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
@@ -181,9 +218,41 @@ vec3 sewn( float k, vec3 col, vec4 s, vec4 f, vec3 thread, vec3 third, vec3 seco
   vec3 tone = mix( thread, thread * vec3( 0.5, 0.46, 0.42 ), a.z ) * ( 0.7 + 0.42 * a.y / max( a.x, 0.05 ) ) * ( 1.0 - 0.25 * worn ); gBump += 0.0009 * a.y * near; return mix( col, tone, clamp( a.x, 0.0, 1.0 ) );
 }
 
+// ── one drawing at one place ──
+// n: which print and where; how: its size, how it is made and in what colours; q: metres from the place's middle; raw: the garment's own
+const vec2 AT[ ${PLACE_NAMES.length} ] = vec2[]( ${PLACE_NAMES.map((n) => `vec2( ${f(PLACES[n].y)}, ${f(PLACES[n].size)} )`).join(', ')} );
+const float SIZES[ 4 ] = float[]( ${SIZES.map(f).join(', ')} );
+float gPatch; // (how much of the place is a piece of its own cloth)
+vec3 placed( float n, float how, vec3 col, float side, vec2 raw, vec2 fr, float knit, vec3 c2, vec3 c3, vec3 line ) {
+  int what = int( n ) / ${PLACE_NAMES.length}, at = int( n ) - what * ${PLACE_NAMES.length}, row = ${PRINT_ROW} + what / ${PRINTS_A_ROW}, k = ( what - what / ${PRINTS_A_ROW} * ${PRINTS_A_ROW} ) * 4; vec4 a = word( k, row ), b = word( k + 1, row ), d = word( k + 2, row );
+  float made = mod( floor( how / 4.0 ), 4.0 ), ink = floor( how / 16.0 ), size = AT[ at ].y * SIZES[ int( mod( how, 4.0 ) ) ]; bool round = a.w > 0.5 && a.w < 1.5, plain = a.w > 1.5; if ( round ) size = size > 0.22 ? 0.25 : size > 0.12 ? 0.125 : 0.0625; if ( plain ) made = 2.0;
+  vec2 m = vec2( side, raw.y - AT[ at ].x ); if ( abs( m.y ) > size * 0.52 || ( ! round && abs( m.x ) > size * 0.52 ) ) return col;
+  if ( round ) m.x = raw.x;
+  if ( made > 2.5 ) { // knitted in: a whole stitch of one colour each
+    vec2 grid = knit > 0.5 ? vec2( 128.0, 140.0 ) : vec2( 96.0, 110.0 ), g = m * grid; float near = 1.0 - smoothstep( 0.3, 0.8, max( fr.x, fr.y ) * 110.0 ); g.y += near * abs( fract( g.x ) - 0.5 ) * 1.3; m = mix( m, ( floor( g ) + 0.5 ) / grid, near ); }
+  vec2 p = m / size; float fp = max( fr.x, fr.y ) / size, r = length( p ); vec3 ground = d.a < - 0.5 ? c2 : word( k + 3, row ).rgb;
+  if ( made > 1.5 && made < 2.5 && ! plain ) p /= 0.74, fp /= 0.74;
+  vec4 s = textureLod( uPrint, vec3( p + 0.5, float( what ) ), log2( max( fp * ${f(PRINT_SIDE * 0.55)}, 1.0 ) ) ); vec4 c = clamp( ( s - 0.5 ) * 0.25 / max( fp, 0.004 ) + 0.5, 0.0, 1.0 ); if ( max( abs( p.x ), abs( p.y ) ) > 0.5 && ! round ) c = vec4( 0.0 );
+  vec3 one = a.rgb, two = b.rgb, three = d.rgb;
+  if ( ink > 3.5 ) { one = ink < 4.5 ? vec3( 0.88, 0.8, 0.66 ) : ink < 5.5 ? vec3( 0.03, 0.035, 0.05 ) : ink < 6.5 ? c2 : c3; three = one; two = made > 1.5 ? ground : col; }
+  else if ( ink > 0.5 ) { one = ink < 1.5 ? c2 : ink < 2.5 ? c3 : line; two = ink < 1.5 ? c3 : c2; three = ink < 2.5 ? line : c3; }
+  vec3 w = layered( c ); float all = w.x + w.y + w.z, near = 1.0 - smoothstep( 0.0008, 0.0024, max( fr.x, fr.y ) );
+  if ( made > 1.5 && made < 2.5 ) { // a piece of cloth of its own, sewn on by hand
+    float deep = plain ? ( s.r - 0.5 ) * 0.25 * size : ( 0.47 - r ) * size, fd = max( fr.x, fr.y ), in1 = clamp( deep / fd + 0.5, 0.0, 1.0 ); if ( plain ) { ground = one; all = 0.0; c.a = 0.0; w = vec3( 0.0 ); }
+    float n = floor( size * 2.9 / 0.0085 + 0.5 ), run = on( atan( p.y, p.x ) / 6.2831853 * n, 0.62, fd / 0.0085 ) * cut( deep - 0.0045, 0.0009, fd ); vec3 thread = dot( ground, vec3( 0.33 ) ) > 0.22 ? ground * 0.28 : ground * 0.4 + vec3( 0.5, 0.43, 0.32 ); if ( plain && ink < 0.5 ) thread = b.rgb;
+    col *= 1.0 - 0.4 * exp( - pow( min( deep, 0.0 ) / 0.0025, 2.0 ) ) * near; ground *= 1.0 - 0.3 * near * cut( deep - 0.0015, 0.0008, fd ); vec3 on1 = ground * ( 1.0 - all ) + one * w.x + two * w.y + three * w.z; on1 *= 1.0 - 0.74 * c.a; on1 = mix( on1, thread, run );
+    gPatch = in1; gBump += in1 * ( 0.0012 * smoothstep( 0.0, 0.0025, deep ) * ( 1.0 - 0.45 * exp( - pow( ( deep - 0.0045 ) / 0.0018, 2.0 ) ) ) + 0.0004 * run + 0.0004 * all ); return mix( col, on1, in1 );
+  }
+  if ( made > 0.5 && made < 1.5 ) { // sewn: threads side by side, each colour lying its own way, and a little shade round them
+    float f2 = fr.x + fr.y; one *= 1.0 + 0.2 * wave( ( raw.x + raw.y * 0.6 ) * 620.0, f2 * 620.0 ); two *= 1.0 + 0.2 * wave( ( raw.x * 0.5 - raw.y ) * 620.0, f2 * 620.0 ); three *= 1.0 + 0.2 * wave( ( raw.y - raw.x * 0.9 ) * 620.0, f2 * 620.0 );
+    float rim = max( max( s.r, s.g ), s.b ); col *= 1.0 - 0.35 * near * smoothstep( 0.5 - 0.012 / size, 0.5, rim ); gBump += 0.0009 * smoothstep( 0.5, 0.5 + 0.01 / size, rim ) * near; gPatch = 0.0;
+  } else if ( made < 0.5 ) all *= 0.96, w *= 0.96;
+  return ( col * ( 1.0 - all ) + one * w.x + two * w.y + three * w.z ) * ( 1.0 - 0.74 * c.a );
+}
+
 // ── cloth as a whole ──
-// t: the pattern's size (64ths), its turn, the stitch, how worn; more: the third colour, shine; th: the thread, and whether it is meant for the pattern
-vec3 clothed( float kind, vec3 c1, vec3 c2, float two, vec2 uv, vec4 seam, vec4 t, vec4 more, vec4 th ) {
+// side: from the middle of where its print is; t: the pattern's size (64ths), its turn, the stitch (and 64 times its print), how worn; more: the third colour, shine; th: the thread, and whether it is meant for the pattern
+vec3 clothed( float kind, vec3 c1, vec3 c2, float two, vec2 uv, vec4 seam, vec4 t, vec4 more, vec4 th, float side ) {
   vec4 fs = fwidth( seam ); float turn = t.y / 255.0 * 3.14159265, size = t.x < 0.5 ? 1.0 : t.x / 64.0; vec2 raw = uv, fr = fwidth( uv ); uv = spin( uv, turn ) / size; vec2 fu = max( fwidth( uv ), 1e-6 );
   int row = int( kind + 0.5 ); vec4 a = word( 0, row ); vec3 c3 = more.rgb * more.rgb, line = th.rgb * th.rgb; vec3 g1 = c1, g2 = c2; float gap = 0.0;
   if ( a.x > 5.5 ) { // patchwork: each patch a cloth and colours of its own
@@ -198,9 +267,10 @@ vec3 clothed( float kind, vec3 c1, vec3 c2, float two, vec2 uv, vec4 seam, vec4 
     col = g1 * max( 0.0, 1.0 - w.x - w.y - w.z ) + g2 * w.x + c3 * w.y + c4 * w.z; col *= 1.0 - 0.74 * w.w;
     if ( a.x > 2.5 && a.x < 3.5 && a.z > 18.5 ) { vec2 x = fract( uv / a.y * 64.0 ) - 0.5; float k = 1.0 - smoothstep( 0.2, 0.7, max( fu.x, fu.y ) / a.y * 64.0 ), all = clamp( w.x + w.y + w.z, 0.0, 1.0 ), cr = 1.0 - smoothstep( 0.1, 0.34, min( abs( x.x - x.y ), abs( x.x + x.y ) ) ); col *= 1.0 + all * mix( - 0.14, - 0.42 + 0.5 * cr, k ); gBump += 0.0005 * all * cr * k; }
     col = mix( col, c1, two ); }
-  bool chartKnit = a.x > 2.5 && a.x < 3.5 && a.z < 2.5 && a.z > 1.5;
+  gPatch = 0.0; float print = floor( t.z / 64.0 ), how = a.z; t.z -= print * 64.0; bool chartKnit = a.x > 2.5 && a.x < 3.5 && a.z < 2.5 && a.z > 1.5;
+  if ( print > 0.5 ) { col = placed( print - 1.0, mod( floor( th.a * 255.0 + 0.5 ), 128.0 ), col, side, raw, max( fr, 1e-6 ), step( 2.5, how ), c2, c3, line ); if ( gPatch > 0.5 ) { how = 17.0; chartKnit = false; } }
   if ( chartKnit ) { vec2 q = uv / a.y * 64.0; float k = 1.0 - smoothstep( 0.16, 0.6, max( fu.x, fu.y ) / a.y * 64.0 ), side = abs( fract( q.x ) - 0.5 ), v = fract( q.y + side * 1.1 - 0.3 ), sh = smoothstep( 0.0, 0.3, v ) * smoothstep( 1.0, 0.65, v ) * smoothstep( 0.5, 0.32, abs( side - 0.25 ) * 2.0 ); gBump += 0.0005 * sh * k; gGloss = 0.95; gSheen = col * 0.4; col *= mix( 0.86, 0.64 + 0.48 * sh, k ); }
-  else col = made( a.z, col, raw, max( fr, 1e-6 ) );
+  else col = made( how, col, raw, max( fr, 1e-6 ) );
   col = mix( col * ( 1.0 - gap ), line, st * 0.85 );
   float worn = t.w / 255.0;
   if ( worn > 0.004 ) { // washed and worn: paler in soft patches, on folds and along its edges, and greyer

@@ -1,7 +1,9 @@
 import { BufferAttribute, Mesh, PlaneGeometry, SphereGeometry, type BufferGeometry } from 'three'
-import { material, STITCHES, type Stitch } from '../../people/draw'
+import { material } from '../../people/draw'
 import type { Cloth } from '../../people/engine/recipe'
-import { hex, KIND, type Kind } from '../../people/piece'
+import { KIND, type Kind } from '../../people/piece'
+import { bytesOf, rgbOf } from './bytes'
+import { PLACES } from './prints'
 
 // A piece of cloth to look at by itself: hung in folds, flat, or over a ball. What the page shows of a cloth, and what its
 // pictures are taken of. Drawn with the very material people wear.
@@ -10,21 +12,20 @@ import { hex, KIND, type Kind } from '../../people/piece'
 export type Fabric = { kind: Kind; colors: string[]; cloth: Cloth }
 export type Hung = 'drape' | 'flat' | 'ball'
 
-const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-const rgb = (s: string) => hex(s).map((v) => byte(Math.sqrt(v) * 255))
 /** What the material reads of a cloth, on each corner of a geometry that has `uv` in metres. `seam`: how far from an edge
- *  and along it (metres). */
+ *  and along it (metres). A print is put round uv 0, 0. */
 export function paint(g: BufferGeometry, q: Fabric, uv: (k: number) => [number, number], seam: (k: number) => [number, number, number, number]) {
   const n = g.getAttribute('position').count
-  const c = q.cloth
-  const [one, two] = [rgb(q.colors[0]), rgb(q.colors[1] ?? q.colors[0])]
-  const turn = (((c.turn ?? 0) % Math.PI) + Math.PI) % Math.PI
+  const print = q.cloth.print && { ...q.cloth.print, at: 'chest' as const }
+  const b = bytesOf({ ...q.cloth, print })
+  // (a print knows its place by how high it is on a garment)
+  const up = print ? PLACES.chest.y : 0
   const same: [string, number[], boolean][] = [
-    ['aA', [...one, 255], true],
-    ['aB', [...two, 0], true],
-    ['aT', [byte((c.scale ?? 1) * 64), byte((turn / Math.PI) * 255), STITCHES[(c.stitch ?? 'none') as Stitch] ?? 0, byte((c.wear ?? 0) * 255)], false],
-    ['aC', [...rgb(c.third ?? '#ebdbb8'), byte((c.shine ?? 0) * 255)], true],
-    ['aE', [...rgb(c.thread ?? '#e0a040'), c.thread ? 255 : 0], true],
+    ['aA', [...rgbOf(q.colors[0]), 255], true],
+    ['aB', [...rgbOf(q.colors[1] ?? q.colors[0]), 0], true],
+    ['aT', b.aT, false],
+    ['aC', b.aC, true],
+    ['aE', b.aE, true],
   ]
   for (const [name, v, part] of same) {
     const a = new Uint8Array(n * 4)
@@ -35,7 +36,7 @@ export function paint(g: BufferGeometry, q: Fabric, uv: (k: number) => [number, 
   const s = new Int16Array(n * 4)
   for (let k = 0; k < n; k++) {
     const [x, y] = uv(k)
-    u.set([Math.round(x * 4000), Math.round(y * 4000), KIND[q.kind]], k * 3)
+    u.set([Math.round(x * 4000), Math.round((y + up) * 4000), KIND[q.kind] + b.add], k * 3)
     s.set(
       seam(k).map((v) => Math.max(-32767, Math.min(32767, Math.round(v * 16000)))),
       k * 4,

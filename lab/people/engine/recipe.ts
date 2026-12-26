@@ -1,3 +1,4 @@
+import type { Print } from '../../engines/cloth/prints'
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
 import { MIDDLE, type Shape } from './shape'
@@ -17,6 +18,8 @@ export type Cloth = {
   /** faded and worn (0 to 1), and how much it shines (0 to 1) */
   wear?: number
   shine?: number
+  /** one drawing at one place on it (a hen on the chest, a patch on a knee) */
+  print?: Print
 }
 /** What is on a face's skin: freckles (0 to 1), a beauty spot (where on the face, metres from between the eyes), colour on
  *  the eyelids. */

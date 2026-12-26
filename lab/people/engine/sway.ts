@@ -194,7 +194,10 @@ export class Sway {
       const drag = 2 * Math.sqrt(own) * (r.kind === 'hair' ? 0.24 : 0.42)
       // the way into the body: there it may hardly go
       const mid = m.multiplyMatrices(s.bones[r.from].matrixWorld, s.boneInverses[r.from])
-      const inward = w.set(0, r.at.y, r.kind === 'hair' ? -0.02 : 0).applyMatrix4(mid).sub(r.home)
+      const inward = w
+        .set(0, r.at.y, r.kind === 'hair' ? -0.02 : 0)
+        .applyMatrix4(mid)
+        .sub(r.home)
       inward.y *= 0.3
       inward.normalize()
       for (let k = 0; k < steps; k++) {

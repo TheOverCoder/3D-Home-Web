@@ -93,7 +93,9 @@ let store: Store
         at(t)
         d.sway.step(d.mesh.skeleton, 1 / 60)
       }
-      notes.push(`swing ${((performance.now() - t0) / (q.swing * 60)).toFixed(3)}ms a frame; ${d.sway.bones.map((b) => Math.round(Math.hypot(b.matrixWorld.elements[12], b.matrixWorld.elements[13], b.matrixWorld.elements[14]) * 1000)).join(' ')}`)
+      notes.push(
+        `swing ${((performance.now() - t0) / (q.swing * 60)).toFixed(3)}ms a frame; ${d.sway.bones.map((b) => Math.round(Math.hypot(b.matrixWorld.elements[12], b.matrixWorld.elements[13], b.matrixWorld.elements[14]) * 1000)).join(' ')}`,
+      )
     }
     if (q.light !== undefined) {
       const t0 = performance.now()

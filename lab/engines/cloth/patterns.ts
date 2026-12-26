@@ -1,6 +1,7 @@
-import { KIND, type Kind } from '../../people/piece'
+import { hex, KIND, type Kind } from '../../people/piece'
 import { CHARTS, charted, type ChartName } from './charts'
 import { covers, drawn, MOTIFS, SIDE, type MotifName } from './motifs'
+import { drawingOf, PRINT_NAMES } from './prints'
 
 // Every cloth there is: a row each. A row says how its colours lie (bands, drawings in rows, a chart of stitches, patches
 // of chance) and how it is made (its weave or its knit). The shader (shader.ts) knows only these few ways: a new cloth is
@@ -288,6 +289,9 @@ const CHANCES = ['camo', 'water', 'tie', 'marble', 'cow', 'flecks'] as const
 export const STEPS = 128
 export const WIDE = STEPS + 5
 export const HIGH = 192
+/** where the prints' own colours stand: four places each */
+export const PRINT_ROW = 188
+export const PRINTS_A_ROW = 32
 const motifAt = (n: MotifName) => Object.keys(MOTIFS).indexOf(n)
 const chartAt = (n: ChartName) => Object.keys(MOTIFS).length + Object.keys(CHARTS).indexOf(n)
 
@@ -381,6 +385,10 @@ export function pictures(): Pictures {
     put(row, 1, e.lines ?? 0, e.strip ? 1 : 0, (e.raised ?? 0.3) / 1000, e.from ?? 0.004)
     put(row, 2, (e.rows?.[0] ?? 0) / 64, (e.rows?.[1] ?? 64) / 64)
     put(row, 3, ...(e.of ? share.get(e.of)! : [0, 0, 0]))
+  }
+  for (const [k, n] of PRINT_NAMES.entries()) {
+    const q = drawingOf(n)
+    for (const [i, c] of q.own.entries()) put(PRINT_ROW + Math.floor(k / PRINTS_A_ROW), (k % PRINTS_A_ROW) * 4 + i, ...hex(c), i ? 0 : q.round ? 1 : q.patch ? 2 : 0)
   }
   made = { rows, motifs, layers: names.length + charts.length }
   return made

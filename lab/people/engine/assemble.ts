@@ -1,6 +1,7 @@
 import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import { BONES, PARENT, type Bone as BoneName } from '../bones'
-import { material, STITCHES, type Drawn, type Stitch } from '../draw'
+import { bytesOf } from '../../engines/cloth/bytes'
+import { material, type Drawn } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
 import { smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
@@ -368,17 +369,6 @@ function paletteOf(slot: Slot, card: Card, r: Recipe, colors: (string | null)[])
   return [c(0), c(1), c(2)]
 }
 
-/** A cloth's own words as the shader takes them: size, turn, stitch, wear; the third colour and shine; the thread. */
-function clothOf(c: Cloth = {}): [number[], number[], number[]] {
-  const rgb = (s: string | undefined, or: string) => hex(s ?? or).map((v) => byte(Math.sqrt(v) * 255))
-  const turn = (((c.turn ?? 0) % Math.PI) + Math.PI) % Math.PI
-  return [
-    [byte((c.scale ?? 1) * 64), byte((turn / Math.PI) * 255), STITCHES[(c.stitch ?? 'none') as Stitch] ?? 0, byte((c.wear ?? 0) * 255)],
-    [...rgb(c.third, '#ebdbb8'), byte((c.shine ?? 0) * 255)],
-    [...rgb(c.thread, '#e0a040'), c.thread ? 255 : 0],
-  ]
-}
-
 /** What is on a face, as the shader takes it: freckles and the spot; the lids' colour and how much of it. */
 function marksOf(m: Marks): [number[], number[], number[]] {
   const at = (v: number) => byte(128 + v * 1270)
@@ -451,7 +441,9 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
     const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
     const skin = q.card.slot === 'head'
-    const cloth = skin ? marksOf(r.skin) : clothOf(list[j].cloth)
+    const sewn = skin ? null : bytesOf(list[j].cloth)
+    const cloth = sewn ? [sewn.aT, sewn.aC, sewn.aE] : marksOf(r.skin)
+    const print = sewn && q.card.cloth ? sewn.add : 0
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
@@ -483,7 +475,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
       U[o * 3] = q.uv[v * 2]
       U[o * 3 + 1] = q.uv[v * 2 + 1]
       // (another pattern: only on the part's own cloth, not on its leather or its buttons)
-      U[o * 3 + 2] = kind >= 0 && q.kind[v] === base ? kind : q.kind[v]
+      U[o * 3 + 2] = q.kind[v] === base ? (kind >= 0 ? kind : q.kind[v]) + print : q.kind[v]
       for (let a = 0; a < 4; a++) {
         // (a face: where on it this is, for its freckles)
         S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : q.seam[v * 4 + a]

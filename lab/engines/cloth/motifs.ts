@@ -7,12 +7,12 @@ export type Draw = (x: number, y: number) => number
 export type Motif = { leaf?: Draw; main?: Draw; detail?: Draw; dark?: Draw }
 
 const { abs, atan2, cos, hypot, max, min, PI, sin } = Math
-const disc =
+export const disc =
   (cx: number, cy: number, r: number): Draw =>
   (x, y) =>
     r - hypot(x - cx, y - cy)
 /** An oval, turned by `t`. */
-const oval = (cx: number, cy: number, rx: number, ry: number, t = 0): Draw => {
+export const oval = (cx: number, cy: number, rx: number, ry: number, t = 0): Draw => {
   const [c, s] = [cos(t), sin(t)]
   return (x, y) => {
     const [dx, dy] = [x - cx, y - cy]
@@ -23,7 +23,7 @@ const oval = (cx: number, cy: number, rx: number, ry: number, t = 0): Draw => {
   }
 }
 /** A stroke from one place to another, `w` half as wide at its start and `w2` at its end. */
-const line = (x0: number, y0: number, x1: number, y1: number, w: number, w2 = w): Draw => {
+export const line = (x0: number, y0: number, x1: number, y1: number, w: number, w2 = w): Draw => {
   const [ux, uy] = [x1 - x0, y1 - y0]
   const l = ux * ux + uy * uy || 1e-9
   return (x, y) => {
@@ -31,32 +31,32 @@ const line = (x0: number, y0: number, x1: number, y1: number, w: number, w2 = w)
     return w + (w2 - w) * t - hypot(x - x0 - ux * t, y - y0 - uy * t)
   }
 }
-const any =
+export const any =
   (...l: Draw[]): Draw =>
   (x, y) => {
     let d = -9
     for (const f of l) d = max(d, f(x, y))
     return d
   }
-const both =
+export const both =
   (...l: Draw[]): Draw =>
   (x, y) => {
     let d = 9
     for (const f of l) d = min(d, f(x, y))
     return d
   }
-const less =
+export const less =
   (a: Draw, ...b: Draw[]): Draw =>
   (x, y) => {
     let d = a(x, y)
     for (const f of b) d = min(d, -f(x, y))
     return d
   }
-const fat =
+export const fat =
   (a: Draw, by: number): Draw =>
   (x, y) =>
     a(x, y) + by
-const at =
+export const at =
   (a: Draw, dx: number, dy: number, size = 1, turn = 0): Draw =>
   (x, y) => {
     const [c, s] = [cos(turn), sin(turn)]
@@ -64,12 +64,12 @@ const at =
     return a(u * c + v * s, v * c - u * s) * size
   }
 /** the same on both sides */
-const twin =
+export const twin =
   (a: Draw): Draw =>
   (x, y) =>
     a(abs(x), y)
 /** `n` of the same round the middle; `a` is drawn to the right of it */
-const round = (n: number, a: Draw, turn = 0): Draw => {
+export const round = (n: number, a: Draw, turn = 0): Draw => {
   const step = (PI * 2) / n
   return (x, y) => {
     const r = hypot(x, y)
@@ -78,9 +78,9 @@ const round = (n: number, a: Draw, turn = 0): Draw => {
     return a(r * cos(t), r * sin(t))
   }
 }
-const petals = (n: number, from: number, long: number, wide: number, turn = PI / 2) => round(n, oval(from, 0, long, wide), turn)
+export const petals = (n: number, from: number, long: number, wide: number, turn = PI / 2) => round(n, oval(from, 0, long, wide), turn)
 /** A closed shape through its corners. */
-const poly = (...p: number[]): Draw => {
+export const poly = (...p: number[]): Draw => {
   const n = p.length / 2
   return (x, y) => {
     let d = 9
@@ -96,7 +96,7 @@ const poly = (...p: number[]): Draw => {
   }
 }
 /** A smooth way through places, as strokes. */
-const way = (w: number, w2: number, ...p: number[]): Draw => {
+export const way = (w: number, w2: number, ...p: number[]): Draw => {
   const n = p.length / 2
   const q: number[] = []
   const get = (i: number, a: number) => p[max(0, min(n - 1, i)) * 2 + a]
@@ -116,7 +116,7 @@ const way = (w: number, w2: number, ...p: number[]): Draw => {
   return any(...l)
 }
 /** A pointed leaf from its foot to its tip. */
-const leaf = (x0: number, y0: number, x1: number, y1: number, wide: number): Draw => {
+export const leaf = (x0: number, y0: number, x1: number, y1: number, wide: number): Draw => {
   const l = hypot(x1 - x0, y1 - y0) / 2
   const [cx, cy, ux, uy] = [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / (2 * l), (y1 - y0) / (2 * l)]
   // (two circles crossing)
@@ -127,15 +127,15 @@ const leaf = (x0: number, y0: number, x1: number, y1: number, wide: number): Dra
     return abs(u) > l && v * l < o * (abs(u) - l) ? -hypot(abs(u) - l, v) : r - hypot(u, v + o)
   }
 }
-const star = (n: number, r: number, inner: number, turn = PI / 2): Draw => {
+export const star = (n: number, r: number, inner: number, turn = PI / 2): Draw => {
   const p: number[] = []
   for (let k = 0; k < n * 2; k++) p.push(cos(turn + (k * PI) / n) * (k % 2 ? inner : r), sin(turn + (k * PI) / n) * (k % 2 ? inner : r))
   return poly(...p)
 }
-const heart = (cx: number, cy: number, s: number): Draw =>
+export const heart = (cx: number, cy: number, s: number): Draw =>
   any(line(cx, cy - 0.55 * s, cx + 0.235 * s, cy + 0.19 * s, 0.03 * s, 0.27 * s), line(cx, cy - 0.55 * s, cx - 0.235 * s, cy + 0.19 * s, 0.03 * s, 0.27 * s))
 /** the same again and again, sideways or both ways (for what goes on without an end) */
-const again =
+export const again =
   (a: Draw, up = true): Draw =>
   (x, y) => {
     let d = -9
@@ -147,11 +147,11 @@ const half =
   (a: Draw): Draw =>
   (x, y) =>
     max(a(x, y), a(x - (x < 0 ? -0.5 : 0.5), y - (y < 0 ? -0.5 : 0.5)))
-const ring = (cx: number, cy: number, r: number, w: number): Draw => {
+export const ring = (cx: number, cy: number, r: number, w: number): Draw => {
   const a = disc(cx, cy, r)
   return (x, y) => w - abs(a(x, y))
 }
-const spiral = (r0: number, r1: number, turns: number, w: number, from = 0): Draw => {
+export const spiral = (r0: number, r1: number, turns: number, w: number, from = 0): Draw => {
   const p: number[] = []
   const n = Math.ceil(turns * 7)
   for (let k = 0; k <= n; k++) p.push(cos(from + (k / n) * turns * PI * 2) * (r0 + ((r1 - r0) * k) / n), sin(from + (k / n) * turns * PI * 2) * (r0 + ((r1 - r0) * k) / n))
@@ -605,21 +605,21 @@ export type MotifName = keyof typeof MOTIFS
 export const SIDE = 64
 export const REACH = 0.125
 /** One drawing's four layers as bytes (red main, green detail, blue leaf, alpha dark), its first row the lowest. */
-export function drawn(m: Motif, out: Uint8Array, from = 0) {
+export function drawn(m: Motif, out: Uint8Array, from = 0, side = SIDE) {
   const l = [m.main, m.detail, m.leaf, m.dark]
   // (first every eighth place: where an edge is too far to tell, all round it is the same)
   const B = 8
-  const far = REACH + (B / SIDE) * 0.75
+  const far = REACH + (B / side) * 0.75
   for (let a = 0; a < 4; a++) {
     const f = l[a]
     if (!f) continue
-    for (let bj = 0; bj < SIDE; bj += B)
-      for (let bi = 0; bi < SIDE; bi += B) {
-        const c = f((bi + B / 2) / SIDE - 0.5, (bj + B / 2) / SIDE - 0.5)
+    for (let bj = 0; bj < side; bj += B)
+      for (let bi = 0; bi < side; bi += B) {
+        const c = f((bi + B / 2) / side - 0.5, (bj + B / 2) / side - 0.5)
         if (c < -far) continue
         for (let j = bj; j < bj + B; j++)
           for (let i = bi; i < bi + B; i++)
-            out[from + (j * SIDE + i) * 4 + a] = c > far ? 255 : max(0, min(255, Math.round((0.5 + (f((i + 0.5) / SIDE - 0.5, (j + 0.5) / SIDE - 0.5) / REACH) * 0.5) * 255)))
+            out[from + (j * side + i) * 4 + a] = c > far ? 255 : max(0, min(255, Math.round((0.5 + (f((i + 0.5) / side - 0.5, (j + 0.5) / side - 0.5) / REACH) * 0.5) * 255)))
       }
   }
 }

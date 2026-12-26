@@ -1,7 +1,7 @@
 import { Bone, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import type { Head } from './pack'
 import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
-import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH } from '../engines/cloth/shader'
+import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH, PRINT_VERT } from '../engines/cloth/shader'
 import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 
 // Drawing a made person: one mesh, one material, one draw. The weave of a shirt, the stitches of a knit, the strands of
@@ -10,11 +10,11 @@ import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 
 const VERT_HEAD = /* glsl */ `
 attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE; attribute vec4 aW;
-varying vec4 vA; varying vec4 vB; varying vec3 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
+varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 `
 // (aS: from two seams and along them; aT: the pattern's size, its turn, the stitch, wear; aC: the third colour, shine; aE: the thread)
 const FRAG_HEAD = /* glsl */ `
-varying vec4 vA; varying vec4 vB; varying vec3 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
+varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 ${CLOTH_HEAD}
 `
 const FRAG_COLOR = /* glsl */ `
@@ -38,13 +38,15 @@ if ( gKind < 0.5 ) { // skin
       col *= mix( vec3( 1.0 ), vec3( 0.55, 0.33, 0.24 ), some * smoothstep( 0.05, 0.5, where ) * vT.x / 255.0 ); }
     if ( vT.y > 0.5 ) { float d = length( f - ( vT.yz - 128.0 ) / 1270.0 ); float e = fwidth( f.x ); col *= mix( vec3( 1.0 ), vec3( 0.2, 0.12, 0.1 ), 1.0 - smoothstep( 0.0014 - e, 0.0014 + e, d ) ); }
   }
-} else if ( gCloth ) { col = clothed( gKind, c1, c2, two, uv, vS, vT, vC, vE );
+} else if ( gCloth ) { col = clothed( gKind, c1, c2, two, uv, vS, vT, vC, vE, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w );
 } else if ( gKind < 6.5 ) { // hair: strands along it
   float s = vnoise( vec2( uv.x * 900.0, uv.y * 9.0 ) ) * 0.55 + vnoise( vec2( uv.x * 2600.0, uv.y * 16.0 ) ) * 0.45; float k = 1.0 - smoothstep( 0.4, 1.4, fwidth( uv.x * 900.0 ) );
   col *= mix( 1.0, 0.66 + 0.68 * s, k ); gGloss = 0.46; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 );
 } else if ( gKind < 7.5 ) { // leather
   col *= 0.9 + 0.2 * vnoise( uv * 220.0 ); gGloss = 0.42;
-  if ( vT.z > 0.5 && vT.z < 31.5 ) col = sewn( vT.z, col, vS, fwidth( vS ), vE.rgb * vE.rgb, c2, c2, 0.0 );
+  float kSewn = mod( vT.z, 64.0 ); vec4 sewnAt = fwidth( vS ); vec2 leatherAt = fwidth( uv );
+  if ( vT.z > 63.5 ) col = placed( floor( vT.z / 64.0 ) - 1.0, mod( floor( vE.a * 255.0 + 0.5 ), 128.0 ), col, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w, uv, leatherAt, 0.0, c2, vC.rgb * vC.rgb, vE.rgb * vE.rgb );
+  if ( kSewn > 0.5 && kSewn < 31.5 ) col = sewn( kSewn, col, vS, sewnAt, vE.rgb * vE.rgb, c2, c2, 0.0 );
 } else if ( gKind < 8.5 ) { gGloss = 0.5; // rubber
 } else if ( gKind < 9.5 ) { gGloss = 0.28; // metal
 } else if ( gKind < 10.5 ) { // an eye: uv is where it is from the pupil's middle, in balls' radii
@@ -78,7 +80,10 @@ export function material(): MeshStandardMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, clothUniforms())
     s.vertexShader =
-      VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;').replace('#include <skinning_vertex>', SWAY)
+      VERT_HEAD +
+      s.vertexShader
+        .replace('#include <begin_vertex>', `#include <begin_vertex>${PRINT_VERT}vA = aA; vB = aB; vUvK = vec4( aUv.xy * 0.00025, key + far, side ); vS = aS / 16000.0; vT = vec4( aT.xy, aT.z + 64.0 * print, aT.w ); vC = aC; vE = aE;`)
+        .replace('#include <skinning_vertex>', SWAY)
     s.fragmentShader =
       FRAG_HEAD +
       s.fragmentShader
