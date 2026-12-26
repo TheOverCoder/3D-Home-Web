@@ -1,0 +1,629 @@
+import type { V3 } from '../../../src/lib/sculpt'
+import { dice, type Dice } from '../base/dice'
+import { surprise, type Engine, type Recipe } from '../base/engine'
+import type { Row, Style, Values } from '../base/rows'
+import { thingTris, type Mark, type Thing } from '../base/thing'
+import buildings from '../buildings/engine'
+import { lines } from '../buildings/line'
+import furniture from '../furniture/engine'
+import { room } from '../furniture/room'
+import { ACTS } from '../motion/acts'
+import nature from '../nature/engine'
+import { THEMES, themeOf, type Doing, type Theme } from './themes'
+
+// A whole place out of one number: houses round a yard, what grows about them, paths, a pond, what stands outside, and
+// people with something to do. All of it is made by the other engines; here is only where each stands and what goes with
+// what. The plan is plain data (tested); stage.ts draws it.
+
+export type Spot = { at: [number, number]; y?: number; yaw: number; scale?: number }
+export type Item = { what: string; recipe: Recipe; thing: Thing; spots: Spot[] }
+export type Someone = Spot & {
+  seed: number
+  dress: string
+  /** what they do; `rest` over a mark: they sit or lie there, `seat` high */
+  act: string | null
+  rest?: 'chair' | 'lie'
+  seat?: number
+  /** they go round these places */
+  way?: [number, number][]
+  kid?: boolean
+  /** who they stand with */
+  with?: number
+}
+export type Ground = {
+  /** how far it goes, round which place */
+  r: number
+  mid: [number, number]
+  a: string
+  b: string
+  path: string
+  /** paths: a line, how wide */
+  paths: { line: [number, number][]; wide: number; kind: string }[]
+  /** dug earth: middle, half sides, turn */
+  beds: { at: [number, number]; half: [number, number]; yaw: number }[]
+  water: { at: [number, number]; r: [number, number]; yaw: number } | null
+  /** a paved middle */
+  square: number
+}
+export type Place = { theme: Theme; hour: string; items: Item[]; people: Someone[]; ground: Ground | null; tris: number }
+
+const WHERE = [...THEMES.map((t): [string, string] => [t.id, t.label]), ['inside', 'בתוך הבית']] as [string, string][]
+const out = (v: Values) => v.where !== 'inside'
+export const ROWS: readonly Row[] = [
+  { kind: 'choice', key: 'where', label: 'איזה מקום', group: 'המקום', options: WHERE, usual: 'farm' },
+  { kind: 'choice', key: 'hour', label: 'שעה', group: 'המקום', options: [['day', 'יום'], ['morning', 'בוקר'], ['dusk', 'ערב']], usual: 'day' }, // prettier-ignore
+  { kind: 'range', key: 'houses', label: 'כמה בתים', group: 'המקום', min: 1, max: 5, step: 1, usual: 3, as: 'n', when: out },
+  { kind: 'range', key: 'people', label: 'כמה אנשים', group: 'אנשים', min: 0, max: 7, step: 1, usual: 4, as: 'n' },
+  { kind: 'toggle', key: 'walk', label: 'חלקם מטיילים', group: 'אנשים', usual: true, odds: 0.8, when: (v) => out(v) && (v.people as number) > 0 },
+  { kind: 'range', key: 'trees', label: 'עצים ושיחים', group: 'טבע', min: 0, max: 1, usual: 0.6, as: '%', when: out },
+  { kind: 'range', key: 'flowers', label: 'פרחים ועשב', group: 'טבע', min: 0, max: 1, usual: 0.6, as: '%', when: out },
+  { kind: 'toggle', key: 'water', label: 'מים', group: 'טבע', usual: false, odds: 0.35, when: out },
+  { kind: 'toggle', key: 'beds', label: 'ערוגות', group: 'טבע', usual: false, odds: 0.3, when: out },
+  { kind: 'toggle', key: 'fence', label: 'גדר', group: 'מסביב', usual: true, odds: 0.75, when: out },
+  { kind: 'toggle', key: 'square', label: 'רחבה מרוצפת', group: 'מסביב', usual: false, odds: 0.3, when: out },
+  { kind: 'range', key: 'seats', label: 'מקומות לשבת', group: 'מסביב', min: 0, max: 4, step: 1, usual: 2, as: 'n', when: out },
+]
+export const STYLES: readonly Style[] = [
+  ...THEMES.map((t): Style => ({
+    id: t.id,
+    label: t.label,
+    set: { ...(t.set as Style['set']), where: t.id, seats: { any: [1, 2, 2, 3] }, hour: (t.set.hour ?? { any: ['day', 'day', 'morning', 'dusk'] }) as Style['set'][string] },
+  })),
+  { id: 'inside', label: 'בתוך הבית', weight: 1.6, set: { where: 'inside', people: { from: 1, to: 3 }, hour: { any: ['day', 'dusk'] } } },
+]
+
+type Disc = { x: number; z: number; r: number }
+const turned = (x: number, z: number, yaw: number): [number, number] => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)]
+/** A place of the thing, where it stands. */
+export const markAt = (s: Spot, m: Mark): V3 => {
+  const [x, z] = turned(m.at[0] * (s.scale ?? 1), m.at[2] * (s.scale ?? 1), s.yaw)
+  return [s.at[0] + x, (s.y ?? 0) + m.at[1] * (s.scale ?? 1), s.at[1] + z]
+}
+
+/** What is made, one thing after another (whoever draws it may rest between two). */
+class Yard {
+  readonly items: Item[] = []
+  readonly people: Someone[] = []
+  readonly full: Disc[] = []
+  readonly paths: Ground['paths'] = []
+  tris = 0
+  constructor(
+    readonly d: Dice,
+    readonly theme: Theme,
+  ) {}
+  free(x: number, z: number, r: number, path = 0): boolean {
+    for (const f of this.full) if (Math.hypot(f.x - x, f.z - z) < f.r + r) return false
+    if (path) for (const p of this.paths) for (let k = 1; k < p.line.length; k++) if (off(x, z, p.line[k - 1], p.line[k]) < p.wide / 2 + path) return false
+    return true
+  }
+  take(x: number, z: number, r: number) {
+    this.full.push({ x, z, r })
+  }
+  /** A box on the ground as a few discs. */
+  box(at: [number, number], half: [number, number], yaw: number, more = 0.25) {
+    const [a, b] = half
+    const r = Math.min(a, b)
+    const n = Math.max(1, Math.round((Math.max(a, b) / r - 1) * 1.4) + 1)
+    for (let k = 0; k < n; k++) {
+      const t = n > 1 ? (k / (n - 1)) * 2 - 1 : 0
+      const [x, z] = turned(a > b ? t * (a - r) : 0, a > b ? 0 : t * (b - r), yaw)
+      this.take(at[0] + x, at[1] + z, r * (n > 1 ? 1.12 : 1) + more)
+    }
+  }
+  make(what: string, e: Engine<Thing>, seed: number, style: string, set: Values = {}): Item {
+    const r = surprise(e, seed, { style })
+    const values = Object.keys(set).length ? e.settle!({ ...r.values, ...set }) : r.values
+    const thing = e.make(values, r.seed)
+    return { what, recipe: { ...r, values }, thing, spots: [] }
+  }
+  add(i: Item, s: Spot) {
+    if (!i.spots.length) this.items.push(i)
+    i.spots.push(s)
+    this.tris += thingTris(i.thing)
+  }
+}
+/** From a place to a stretch of a line. */
+function off(x: number, z: number, a: [number, number], b: [number, number]) {
+  const [ex, ez] = [b[0] - a[0], b[1] - a[1]]
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)))
+  return Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t)
+}
+type Box = { at: [number, number]; half: [number, number]; yaw: number }
+/** Whether two boxes on the ground stand clear of each other (some side of one has all of the other beyond it). */
+export function apart(p: Box, q: Box, gap = -0.1): boolean {
+  const sides = [p, q].map((b) => ({ x: [Math.cos(b.yaw), -Math.sin(b.yaw)], z: [Math.sin(b.yaw), Math.cos(b.yaw)], half: b.half }))
+  const [dx, dz] = [p.at[0] - q.at[0], p.at[1] - q.at[1]]
+  return sides.some((b) =>
+    [b.x, b.z].some((w) => {
+      const reach = sides.reduce((s, o) => s + Math.abs(o.x[0] * w[0] + o.x[1] * w[1]) * o.half[0] + Math.abs(o.z[0] * w[0] + o.z[1] * w[1]) * o.half[1], 0)
+      return Math.abs(dx * w[0] + dz * w[1]) > reach + gap
+    }),
+  )
+}
+/** the most triangles things may come to, without the people */
+export const MOST = 230000
+
+export function* raise(v: Values, seed: number): Generator<Item, Place> {
+  const d = dice(seed)
+  if (v.where === 'inside') return yield* inside(v, d)
+  const t = themeOf(v.where)
+  const y = new Yard(d, t)
+  const n = v.houses as number
+
+  // ── the houses: the main one at the back, the others on an arc beside it, all looking at the yard ──
+  const h = d.of('houses')
+  const homes: Item[] = []
+  const style = h.pick(t.houses)
+  for (let k = 0; k < n; k++) {
+    // (most of one village are of one look, and no two next to each other are the same kind twice)
+    const kind = t.kinds && (k === 0 ? t.kinds[0] : h.pick(t.kinds.slice(1)))
+    const i = y.make('house', buildings, h.of(k)() * 1e9, h.yes(0.75) ? style : h.pick(t.houses), kind ? { kind } : {})
+    homes.push(i)
+    yield i
+  }
+  homes.sort((a, b) => b.thing.size[1] * b.thing.size[0] - a.thing.size[1] * a.thing.size[0])
+  const wide = homes.map((i) => i.thing.size[0] + 0.9)
+  // left and right in turn, from the middle outwards
+  const order = homes.map((_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2))
+  let R = 5.6 + n * 0.6
+  const angles: number[] = []
+  for (let round = 0; round < 40; round++) {
+    angles.length = 0
+    let [l, r] = [0, 0]
+    for (const [k, w] of wide.entries()) {
+      const a = Math.asin(Math.min(0.99, w / (R + homes[k].thing.size[2])))
+      if (k === 0) [l, r] = [-a, a]
+      else if (order[k] < 0) ((angles[k] = l - a), (l -= 2 * a))
+      else ((angles[k] = r + a), (r += 2 * a))
+      if (k === 0) angles[k] = 0
+    }
+    if (r - l < 3.5) break
+    R *= 1.07
+  }
+  const turn0 = angles.length > 1 ? -(Math.max(...angles) + Math.min(...angles)) / 2 : h.in(-0.25, 0.25)
+  const loose = homes.map(() => [h.in(0, 0.9), h.in(-0.05, 0.05)])
+  let stand: Spot[] = []
+  for (let round = 0; round < 12; round++) {
+    stand = homes.map((i, k) => {
+      const a = angles[k] + turn0 * 0.7
+      const far = R + i.thing.size[2] + loose[k][0]
+      const at: [number, number] = [Math.sin(a) * far, -Math.cos(a) * far]
+      return { at, yaw: Math.atan2(-at[0], -at[1]) * 0.92 + loose[k][1] }
+    })
+    const boxes = stand.map((s, k): Box => ({ at: s.at, yaw: s.yaw, half: [homes[k].thing.size[0], homes[k].thing.size[2]] }))
+    if (boxes.every((p, k) => boxes.slice(k + 1).every((q) => apart(p, q, 0.5)))) break
+    R *= 1.06
+  }
+  for (const [k, i] of homes.entries()) {
+    y.add(i, stand[k])
+    y.box(stand[k].at, [i.thing.size[0], i.thing.size[2]], stand[k].yaw, 0.35)
+  }
+  const deep = Math.max(...homes.map((i, k) => Math.hypot(...stand[k].at) + i.thing.size[2]))
+  // the land: a round piece with the yard before its middle, so that little of it lies empty in front
+  const back = deep * 0.3
+  const edge = Math.max(deep * 0.86 + 1.2, R * 0.72 + back + 2.2, 7.5)
+  const mid: [number, number] = [0, -back]
+  const land = (x: number, z: number, in_ = 0) => Math.hypot(x - mid[0], z - mid[1]) < edge - in_
+  // (nothing tall before a house's front)
+  const before = (x: number, z: number, wide = 0.4) =>
+    homes.some((i, k) => {
+      const [dx, dz] = [x - stand[k].at[0], z - stand[k].at[1]]
+      const [u, v2] = [dx * Math.cos(stand[k].yaw) - dz * Math.sin(stand[k].yaw), dx * Math.sin(stand[k].yaw) + dz * Math.cos(stand[k].yaw)]
+      return v2 > 0 && Math.abs(u) < i.thing.size[0] + wide
+    })
+
+  // ── water: a pond before the houses to one side ──
+  let water: Ground['water'] = null
+  if (v.water) {
+    const w = d.of('water')
+    const side = w.yes() ? 1 : -1
+    const r: [number, number] = [w.in(2.4, 3.4), w.in(1.7, 2.3)]
+    water = { at: [side * w.in(R * 0.5, R * 0.62), w.in(R * 0.3, R * 0.55)], r, yaw: w.in(-0.5, 0.5) }
+    y.box(water.at, r, water.yaw, 0.25)
+  }
+
+  // ── paths: from the yard's middle to every door, and out of the place in front ──
+  const p = d.of('paths')
+  const kind = p.pick(t.paths)
+  const width = p.in(1.1, 1.6)
+  const bent = (a: [number, number], b: [number, number], k: number): [number, number][] => {
+    const m: [number, number] = [(a[0] + b[0]) / 2 + (b[1] - a[1]) * k, (a[1] + b[1]) / 2 - (b[0] - a[0]) * k]
+    return Array.from({ length: 9 }, (_, i) => {
+      const u = i / 8
+      return [0, 1].map((c) => a[c] * (1 - u) ** 2 + 2 * m[c] * u * (1 - u) + b[c] * u * u) as [number, number]
+    })
+  }
+  const square = v.square ? (t.id === 'town' ? R * 0.74 : p.in(2.2, 3)) : 0
+  for (const i of homes) {
+    const door = i.thing.marks?.find((m) => m.kind === 'door' && m.at[1] < 0.6)
+    const to = door ? markAt(i.spots[0], door) : null
+    if (to) y.paths.push({ line: bent([0, 0], [to[0], to[2]], p.in(-0.14, 0.14)), wide: width, kind })
+  }
+  const away = water ? -Math.sign(water.at[0]) * p.in(0.15, 0.5) : p.in(-0.4, 0.4)
+  y.paths.push({ line: bent([0, 0], [Math.sin(away) * (edge - back + 1.5), Math.cos(away) * (edge - back + 1.5)], p.in(-0.15, 0.15)), wide: width * 1.15, kind })
+
+  // ── beds of earth with what grows in them ──
+  const beds: Ground['beds'] = []
+  if (v.beds) {
+    const b = d.of('beds')
+    const plants = [0, 1, 2].map((k) => y.make('plant', nature, b.of(k)() * 1e9, b.of(k).pick([...t.flowers, ...t.flowers, 'sunflowers', 'wheat', 'lavender-bush'])))
+    for (const q of plants) yield q
+    let made = 0
+    for (let k = 0; k < 40 && made < 3; k++) {
+      const half: [number, number] = [b.in(1.1, 1.7), b.in(0.45, 0.7)]
+      const [a, r] = [b.in(-2.3, 2.3), b.in(2.9, R * 0.95)]
+      const at: [number, number] = [Math.sin(a) * r, Math.cos(a) * r]
+      const yaw = b.pick([0, 0, Math.PI / 2, 0.5, -0.5])
+      const far = Math.hypot(...half)
+      if (!y.free(at[0], at[1], far + 0.25, far * 0.8) || !land(at[0], at[1], far + 0.8)) continue
+      beds.push({ at, half, yaw })
+      y.box(at, half, yaw, 0.2)
+      const q = plants[made++ % plants.length]
+      const step = Math.max(0.34, Math.max(q.thing.size[0], q.thing.size[2]) * 1.5)
+      const [nx, nz] = [Math.max(1, Math.floor((half[0] * 2) / step)), Math.max(1, Math.floor((half[1] * 2) / step))]
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < nz; j++) {
+          const [x, z] = turned(((i + 0.5) / nx - 0.5) * half[0] * 1.8 + b.in(-0.05, 0.05), ((j + 0.5) / nz - 0.5) * half[1] * 1.7, yaw)
+          if (thingTris(q.thing) * q.spots.length < 9000) y.add(q, { at: [at[0] + x, at[1] + z], y: 0.05, yaw: b.in(0, 6.28), scale: b.in(0.8, 1.05) })
+        }
+    }
+  }
+
+  // ── what one sits on, and what stands about ──
+  const s = d.of('seats')
+  const seats: { i: Item; spot: Spot; marks: Mark[] }[] = []
+  for (let k = 0; k < (v.seats as number); k++) {
+    const q = s.of(k)
+    const what = q.pick(t.seats)
+    const i = y.make('seat', furniture, q() * 1e9, q.pick(t.look), { kind: what, ...(what === 'round' ? { seats: 2 } : {}) })
+    yield i
+    const spot = place(y, q, i, [2.4, R * 0.85], 0.35)
+    if (!spot) continue
+    y.add(i, spot)
+    let marks = i.thing.marks?.filter((m) => m.kind === 'sit') ?? []
+    if (what === 'round' && !marks.length) {
+      // (a table by itself: two chairs of its look)
+      const c = y.make('chair', furniture, q.of('chair')() * 1e9, i.recipe.style!, { kind: 'chair', plan: i.recipe.values.plan })
+      yield c
+      const far = i.thing.size[0] + c.thing.size[2] * 0.75
+      for (const a of [q.in(0.3, 1), q.in(2.2, 3.4)]) {
+        const at: [number, number] = [spot.at[0] + Math.sin(a) * far, spot.at[1] + Math.cos(a) * far]
+        const cs = { at, yaw: a + Math.PI }
+        y.add(c, cs)
+        y.take(at[0], at[1], 0.4)
+        const m = c.thing.marks?.filter((o) => o.kind === 'sit') ?? []
+        if (m.length) seats.push({ i: c, spot: cs, marks: m.slice(0, 1) })
+      }
+      marks = []
+    }
+    if (marks.length) seats.push({ i, spot, marks })
+  }
+  const g = d.of('things')
+  for (let k = 0; k < 3; k++) {
+    const q = g.of(k)
+    const i = y.make('thing', furniture, q() * 1e9, q.pick(t.look), { kind: q.pick(t.things) })
+    yield i
+    // by a house's wall, its back to it
+    const home = homes[k % homes.length]
+    const hs = home.spots[0]
+    const door = home.thing.marks?.find((m) => m.kind === 'door')
+    for (let tries = 0; tries < 12; tries++) {
+      const x = q.in(-1, 1) * (home.thing.size[0] - 0.4)
+      if (door && Math.abs(x - door.at[0]) < 1 + i.thing.size[0]) continue
+      const [ax, az] = turned(x, home.thing.size[2] + i.thing.size[2] + 0.45, hs.yaw)
+      const at: [number, number] = [hs.at[0] + ax, hs.at[1] + az]
+      if (!y.free(at[0], at[1], Math.min(0.25, i.thing.size[0]), i.thing.size[0] * 0.8)) continue
+      y.add(i, { at, yaw: hs.yaw })
+      y.take(at[0], at[1], Math.max(i.thing.size[0], i.thing.size[2]))
+      break
+    }
+  }
+
+  // ── trees behind and beside, bushes nearer, small things along the paths and by the walls ──
+  const w = d.of('wild')
+  const many = v.trees as number
+  const kinds = Math.round(2 + many * 3)
+  for (let k = 0; k < kinds; k++) {
+    const q = w.of(`tree ${k}`)
+    const i = y.make('tree', nature, q() * 1e9, t.trees[(k + Math.floor(w.of('from')() * t.trees.length)) % t.trees.length])
+    yield i
+    const copies = Math.round(1 + many * 3.4)
+    for (let c = 0; c < copies; c++) {
+      if (y.tris + thingTris(i.thing) > MOST * 0.8) break
+      const r = Math.min(3.2, Math.max(i.thing.size[0], i.thing.size[2]))
+      for (let tries = 0; tries < 24; tries++) {
+        // (in front only at the sides: whoever looks sees the yard)
+        const a = Math.PI + q.bell() * 2.5
+        const far = Math.sqrt(q()) * (edge - 0.9)
+        const at: [number, number] = [mid[0] + Math.sin(a) * far, mid[1] + Math.cos(a) * far]
+        if (Math.hypot(...at) < R * 0.62 || !y.free(at[0], at[1], r * 0.75, 0.6)) continue
+        if (at[1] > 1.5 && Math.abs(at[0]) < edge * 0.55) continue
+        if (before(at[0], at[1], i.thing.size[1] > 2.6 ? r * 0.6 : 0)) continue
+        y.add(i, { at, yaw: q.in(0, 6.28), scale: q.in(0.85, 1.12) })
+        y.take(at[0], at[1], r * 0.62)
+        break
+      }
+    }
+  }
+  /** Small things in groups: a few of one kind near each other, by a path, along a wall, or out on the grass. */
+  const strew = function* (list: string[], label: string, sorts: number, groups: number, many2: [number, number], o: { gap: number; by: number; near?: number }): Generator<Item> {
+    for (let k = 0; k < sorts; k++) {
+      const q = w.of(`${label} ${k}`)
+      const i = y.make(label, nature, q() * 1e9, list[(k + Math.floor(w.of(label)() * list.length)) % list.length])
+      yield i
+      const own = thingTris(i.thing)
+      const r = Math.min(1.5, Math.max(i.thing.size[0], i.thing.size[2]))
+      for (let c = 0; c < groups; c++) {
+        let heart: [number, number] | null = null
+        for (let tries = 0; tries < 16 && !heart; tries++) {
+          let at: [number, number]
+          const how = q()
+          if (how < o.by) {
+            // beside a path
+            const path = q.pick(y.paths)
+            const m = q.pick(path.line.slice(2, -1))
+            const e = q.in(0, 6.28)
+            at = [m[0] + Math.sin(e) * (path.wide / 2 + r + 0.25), m[1] + Math.cos(e) * (path.wide / 2 + r + 0.25)]
+          } else if (how < o.by + (1 - o.by) * 0.45) {
+            // along a house's wall
+            const h2 = Math.floor(q() * homes.length)
+            const t2 = homes[h2].thing.size
+            const side = q.pick([0, 0, 1, -1])
+            const [x, z] = side ? turned(side * (t2[0] + r + 0.1), q.in(-1, 1) * t2[2], stand[h2].yaw) : turned(q.in(-1, 1) * t2[0], t2[2] + r + 0.15, stand[h2].yaw)
+            at = [stand[h2].at[0] + x, stand[h2].at[1] + z]
+          } else {
+            const a = q.in(0, 6.28)
+            const far = Math.sqrt(q()) * (edge - 0.6)
+            at = [mid[0] + Math.sin(a) * far, mid[1] + Math.cos(a) * far]
+          }
+          if (y.free(at[0], at[1], r * o.gap, r * 0.8) && land(at[0], at[1], r + 0.2) && Math.hypot(...at) > (o.near ?? 0) + square + r) heart = at
+        }
+        if (!heart) continue
+        const n2 = Math.round(q.in(...many2))
+        for (let j = 0; j < n2; j++) {
+          if (y.tris + own > MOST || (own * i.spots.length > 26000 && i.spots.length > 2)) break
+          const [a, far] = [q.in(0, 6.28), j ? r * q.in(1.4, 1.2 + n2 * 0.5) : 0]
+          const at: [number, number] = [heart[0] + Math.sin(a) * far, heart[1] + Math.cos(a) * far]
+          if (!y.free(at[0], at[1], r * o.gap, r * 0.7) || !land(at[0], at[1], r)) continue
+          y.add(i, { at, yaw: q.in(0, 6.28), scale: q.in(0.78, 1.15) })
+          y.take(at[0], at[1], r * o.gap)
+        }
+      }
+    }
+  }
+  const lush = v.flowers as number
+  const crowdFirst = d.of('people')
+  yield* strew(t.bushes, 'bush', Math.round(1 + many * 2), Math.round(2 + many * 3), [1, 2.4], { gap: 0.9, by: 0.15, near: 1.6 })
+  yield* strew(t.stones, 'stone', 2, 2, [1, 2], { gap: 0.9, by: 0.1, near: 2.4 })
+  // ── people come before the small things, which then grow round them ──
+  crowd(v, y, crowdFirst, { R, beds, water, homes, seats, square })
+  yield* strew(t.flowers, 'flower', Math.round(lush * 3), Math.round(2 + lush * 4), [3, 7], { gap: 0.8, by: 0.4 })
+  yield* strew(t.low, 'low', Math.round(1 + lush * 2), Math.round(5 + lush * 9), [2, 5], { gap: 0.7, by: 0.2 })
+  if (water) {
+    // reeds and stones round it, lilies on it
+    const q = d.of('shore')
+    const rim = [y.make('shore', nature, q() * 1e9, q.pick(['reeds', 'cattails', 'papyrus', 'fern'])), y.make('shore', nature, q.of(1)() * 1e9, q.pick(['round-stone', 'pebbles', 'rock-group']))]
+    for (const [k, i] of rim.entries()) {
+      yield i
+      for (let c = 0; c < 5; c++) {
+        const a = q.in(0, 6.28)
+        const r = 1.02 + (k ? 0.1 : 0)
+        const [x, z] = turned(Math.sin(a) * water.r[0] * r, Math.cos(a) * water.r[1] * r, water.yaw)
+        // (its front stays open)
+        if (z > water.r[1] * 0.55 && k === 0) continue
+        y.add(i, { at: [water.at[0] + x, water.at[1] + z], yaw: q.in(0, 6.28), scale: Math.min(1, 0.9 / Math.max(i.thing.size[0], i.thing.size[2])) * q.in(0.8, 1.1) })
+      }
+    }
+    if (t.id !== 'sea') {
+      const i = y.make('pads', nature, q.of(2)() * 1e9, q.pick(['lilypads', 'lilypads', 'lotus']))
+      yield i
+      const k = Math.min(1, (water.r[1] * 0.75) / Math.max(i.thing.size[0], i.thing.size[2]))
+      y.add(i, { at: [water.at[0] - water.r[0] * 0.3, water.at[1]], y: 0.015, yaw: q.in(0, 6), scale: k })
+    }
+  }
+  if (v.fence) {
+    // at the sides, between the houses and the front
+    const q = d.of('fence')
+    const i = y.make('fence', lines, q() * 1e9, q.pick(t.lines))
+    const walls = ['picket', 'rails', 'ranch', 'wattle', 'rope', 'iron', 'dry', 'plaster', 'hedge']
+    const fence = walls.includes(i.recipe.values.kind as string) ? i : y.make('fence', lines, q.of(1)() * 1e9, q.pick(t.lines), { kind: q.pick(walls.slice(0, 5)), long: 5 })
+    yield fence
+    const half = fence.thing.size[0]
+    for (const side of [-1, 1])
+      for (const k of [0, 1]) {
+        const far = edge - 0.8
+        const a = side * (1.75 - (k * (half * 2 + 0.05)) / far)
+        const at: [number, number] = [mid[0] + Math.sin(a) * far, mid[1] + Math.cos(a) * far]
+        if (y.full.some((f) => f.r > 1.4 && Math.hypot(f.x - at[0], f.z - at[1]) < f.r + half * 0.8)) continue
+        if (y.paths.some((o) => o.line.some((m) => Math.hypot(m[0] - at[0], m[1] - at[1]) < half + 0.8))) continue
+        y.add(fence, { at, yaw: a })
+      }
+  }
+
+  return {
+    theme: t,
+    hour: v.hour as string,
+    items: y.items,
+    people: y.people,
+    ground: { r: edge, mid, a: t.ground[0], b: t.ground[1], path: t.path, paths: y.paths, beds, water, square },
+    tris: y.tris,
+  }
+}
+/** A free place for a thing, its front to the yard's middle. */
+function place(y: Yard, d: Dice, i: Item, ring: [number, number], path: number): Spot | null {
+  const r = Math.max(i.thing.size[0], i.thing.size[2])
+  for (let k = 0; k < 40; k++) {
+    const a = d.in(-Math.PI, Math.PI)
+    const far = d.in(...ring)
+    const at: [number, number] = [Math.sin(a) * far, Math.cos(a) * far]
+    if (!y.free(at[0], at[1], r + 0.55, r * 0.8 + path)) continue
+    const yaw = Math.atan2(-at[0], -at[1]) * (Math.cos(a) > 0 ? 0.35 : 1) + d.in(-0.3, 0.3)
+    y.take(at[0], at[1], r + 0.35)
+    return { at, yaw }
+  }
+  return null
+}
+
+function crowd(v: Values, y: Yard, d: Dice, o: { R: number; beds: Ground['beds']; water: Ground['water']; homes: Item[]; seats: { i: Item; spot: Spot; marks: Mark[] }[]; square: number }) {
+  const t = y.theme
+  const n = v.people as number
+  const style = d.pick(t.dress)
+  const one = (k: number, s: Omit<Someone, 'seed' | 'dress'>) => y.people.push({ seed: Math.floor(d.of(`who ${k}`)() * 1e9), dress: d.yes(0.7) ? style : d.pick(t.dress), ...s })
+  const stands = (x: number, z: number, r = 0.42) => y.free(x, z, r)
+  const seats = o.seats.flatMap((s) => s.marks.slice(0, 2).map((m) => ({ s, m })))
+  const doing = t.doing.filter((q) => ACTS.has(q.act) && (!q.by || q.by === 'wood' || q.by === 'easel' || (q.by === 'bed' ? o.beds.length : q.by === 'water' ? o.water : true)))
+  const done = new Set<string>()
+  let walkers = 0
+  for (let k = 0; y.people.length < n && k < n * 4; k++) {
+    const q = d.of(k)
+    // someone sits
+    if (seats.length && q.yes(0.4)) {
+      const { s, m } = seats.splice(Math.floor(q() * seats.length), 1)[0]
+      const at = markAt(s.spot, m)
+      one(k, { at: [at[0], at[2]], yaw: s.spot.yaw + (m.turn ?? 0), act: q.pick(['sit', 'sit-back', 'sit-talk', 'read', 'drink', 'sit-crossed', 'eat']), rest: 'chair', seat: at[1] })
+      continue
+    }
+    // two who talk
+    if (n - y.people.length >= 2 && q.yes(0.3) && !done.has('talk')) {
+      const at = open(y, q, [1.2, o.R * 0.7], 0.95)
+      if (at) {
+        done.add('talk')
+        const a = q.in(0.3, 1.2) * (q.yes() ? 1 : -1)
+        const [dx, dz] = [Math.cos(a) * 0.48, Math.sin(a) * 0.48]
+        const first = y.people.length
+        one(k, { at: [at[0] - dx, at[1] - dz], yaw: Math.atan2(dx, dz), act: q.pick(['talk', 'explain', 'laugh', 'count']), with: first + 1 })
+        one(k + 50, { at: [at[0] + dx, at[1] + dz], yaw: Math.atan2(-dx, -dz), act: q.pick(['listen', 'nod', 'laugh', 'shrug', 'surprise']), with: first })
+        y.take(at[0], at[1], 0.95)
+        continue
+      }
+    }
+    // someone goes about: along a path to a door, round the yard and back
+    if (v.walk && walkers < 2 && q.yes(0.45)) {
+      const turn = q.yes() ? 1 : -1
+      const r = q.in(1.5, 2.3)
+      const way = Array.from({ length: 10 }, (_, i): [number, number] => {
+        const a = turn * (i / 10) * Math.PI * 2 + walkers * 2.4
+        // (as far out as is free there)
+        let far = r
+        while (far > 0.7 && !stands(Math.sin(a) * far, Math.cos(a) * far, 0.5)) far -= 0.25
+        return [Math.sin(a) * far, Math.cos(a) * far]
+      })
+      if (way.every((m) => stands(m[0], m[1], 0.4))) {
+        const act = q.pick([null, null, 'carry', 'carry-flowers', 'wave', 'carry-crate'])
+        one(k, { at: way[0], yaw: 0, act, way })
+        walkers++
+        continue
+      }
+    }
+    const job: Doing | undefined = doing.length ? q.pick(doing, doing.map((e) => (done.has(e.act) ? 0.03 : (e.odds ?? 1)))) : undefined // prettier-ignore
+    if (!job) continue
+    let at: [number, number] | null = null
+    let yaw = 0
+    if (job.by === 'bed') {
+      // beside the bed's long side, looking at it
+      const b = q.pick(o.beds)
+      const side = q.yes(0.7) ? -1 : 1
+      const [x, z] = turned(q.in(-0.7, 0.7) * b.half[0], side * (b.half[1] + 0.5), b.yaw)
+      at = [b.at[0] + x, b.at[1] + z]
+      yaw = b.yaw + (side > 0 ? Math.PI : 0)
+      if (y.people.some((o2) => Math.hypot(o2.at[0] - at![0], o2.at[1] - at![1]) < 1)) at = null
+    } else if (job.by === 'water' && o.water) {
+      const a = Math.PI + q.in(-0.9, 0.9)
+      const [x, z] = turned(Math.sin(a) * (o.water.r[0] + 0.45), Math.cos(a) * (o.water.r[1] + 0.45), o.water.yaw)
+      at = [o.water.at[0] + x, o.water.at[1] + z]
+      yaw = Math.atan2(-x, -z)
+      if (y.people.some((o2) => Math.hypot(o2.at[0] - at![0], o2.at[1] - at![1]) < 1.2)) at = null
+    } else {
+      at = open(y, q, [1.4, o.R * 0.72], 0.75)
+      if (at) {
+        yaw = q.in(-0.9, 0.9)
+        y.take(at[0], at[1], 0.75)
+      }
+    }
+    if (!at) continue
+    done.add(job.act)
+    one(k, { at, yaw, act: job.act, kid: job.who === 'kid' ? true : job.who === 'grown' ? false : undefined })
+  }
+}
+function open(y: Yard, d: Dice, ring: [number, number], r: number): [number, number] | null {
+  for (let k = 0; k < 40; k++) {
+    // (more of them before the houses, where they are seen)
+    const a = d.bell() * Math.PI
+    const far = d.in(...ring)
+    const at: [number, number] = [Math.sin(a) * far, Math.cos(a) * far]
+    if (y.free(at[0], at[1], r)) return at
+  }
+  return null
+}
+
+/** A room, and who is in it. */
+function* inside(v: Values, d: Dice): Generator<Item, Place> {
+  const t = THEMES[0]
+  const y = new Yard(d, t)
+  const r = surprise(room as Engine<Thing>, Math.floor(d.of('room')() * 1e9))
+  const thing = room.make(r.values, r.seed)
+  const i: Item = { what: 'room', recipe: r, thing, spots: [] }
+  yield i
+  y.add(i, { at: [0, 0], yaw: 0 })
+  for (const s of thing.solids ?? []) if (s.at[1] + s.half[1] > 0.25) y.box([s.at[0], s.at[2]], [s.half[0], s.half[2]], 0, 0)
+  const q = d.of('people')
+  const floor = 0.1
+  const marks = (thing.marks ?? []).filter((m) => m.kind === 'sit' && m.at[1] > 0.3 && m.at[1] < 0.75)
+  const beds = (thing.marks ?? []).filter((m) => m.kind === 'lie')
+  const acts: Record<string, string[]> = {
+    kitchen: ['stir', 'taste', 'fry', 'wash'],
+    farm: ['stir', 'knead', 'roll'],
+    living: ['sweep', 'dance', 'groove', 'stretch'],
+    bedroom: ['yawn', 'stretch', 'sweep'],
+    study: ['think', 'read'],
+    child: ['jump', 'silly', 'cheer', 'hop'],
+    shop: ['wave', 'present', 'carry-crate'],
+    cafe: ['wave', 'carry', 'present'],
+    bathroom: ['stretch', 'yawn'],
+    dining: ['carry', 'present', 'wipe-table'],
+  }
+  const [hx, hz] = [((r.values.wide as number) ?? 4) / 2 - 0.5, ((r.values.deep as number) ?? 4) / 2 - 0.5]
+  for (let k = 0; y.people.length < (v.people as number) && k < 20; k++) {
+    const e = q.of(k)
+    const seed = Math.floor(e.of('who')() * 1e9)
+    const dress = r.values.room === 'bedroom' && e.yes(0.7) ? 'sleep' : e.pick(['city', 'city', 'school', 'work'])
+    if (beds.length && e.yes(0.4)) {
+      const m = beds.splice(0, 1)[0]
+      y.people.push({ seed, dress: 'sleep', at: [m.at[0], m.at[2]], y: m.at[1], yaw: m.turn ?? 0, act: 'sleep', rest: 'lie' })
+    } else if (marks.length && e.yes(0.6)) {
+      const m = marks.splice(Math.floor(e() * marks.length), 1)[0]
+      y.people.push({
+        seed,
+        dress,
+        at: [m.at[0], m.at[2]],
+        y: floor,
+        yaw: m.turn ?? 0,
+        act: e.pick(['sit', 'sit-back', 'sit-talk', 'read', 'drink', 'sit-crossed']),
+        rest: 'chair',
+        seat: m.at[1] - floor,
+      })
+    } else {
+      const at: [number, number] = [e.in(-hx, hx), e.in(-hz, hz)]
+      if (!y.free(at[0], at[1], 0.34)) continue
+      y.take(at[0], at[1], 0.4)
+      y.people.push({ seed, dress, at, y: floor, yaw: e.in(-1.2, 0.4), act: e.pick(acts[r.values.room as string] ?? ['think']) })
+    }
+  }
+  return { theme: t, hour: v.hour as string, items: y.items, people: y.people, ground: null, tris: y.tris }
+}
+const engine: Engine<Place> = {
+  id: 'place',
+  title: 'מקום שלם',
+  v: 1,
+  rows: ROWS,
+  styles: STYLES,
+  most: MOST,
+  make(v, seed) {
+    const g = raise(v, seed)
+    for (;;) {
+      const r = g.next()
+      if (r.done) return r.value
+    }
+  },
+}
+export default engine

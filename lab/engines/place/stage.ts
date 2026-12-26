@@ -1,0 +1,421 @@
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { sculptMaterial } from '../../../src/lib/sculpt'
+import { partGeometry } from '../../../src/models/structures'
+import type { Card } from '../../people/engine/rules'
+import { assemble, type Person, type Store } from '../../people/engine/assemble'
+import { Alive } from '../../people/engine/alive'
+import { anyone } from '../../people/engine/dress'
+import { levels } from '../../people/engine/light'
+import { Holding } from '../../people/engine/hold'
+import { person } from '../../people/engine/people'
+import { MOODS } from '../../people/engine/recipe'
+import { dice } from '../base/dice'
+import { surprise } from '../base/engine'
+import { build, discard } from '../base/thing'
+import motion, { ACTS, FACES, idles, inHand, type Mover } from '../motion/engine'
+import { TOOL_NAMES, toolOf } from '../tools/engine'
+import type { Ground, Item, Place, Someone } from './engine'
+
+// A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
+// painted picture; the people are dressed, move, hold what they work with, and are lighter the further they are.
+
+/** Everything that stands, one mesh a material. */
+export function still(items: readonly Item[]): THREE.Group {
+  const by = new Map<THREE.Material, { list: THREE.BufferGeometry[]; cast: boolean }>()
+  const m = new THREE.Matrix4()
+  const q = new THREE.Quaternion()
+  const up = new THREE.Vector3(0, 1, 0)
+  for (const i of items)
+    for (const p of Object.values(i.thing.parts)) {
+      const g = partGeometry(p)
+      if (!g.getAttribute('position')?.count) continue
+      const mat = sculptMaterial(p.material)
+      const own = by.get(mat) ?? { list: [], cast: false }
+      own.cast ||= p.castShadow ?? true
+      by.set(mat, own)
+      for (const s of i.spots) {
+        const c = g.clone()
+        c.userData = {}
+        const k = s.scale ?? 1
+        c.applyMatrix4(m.compose(new THREE.Vector3(s.at[0], s.y ?? 0, s.at[1]), q.setFromAxisAngle(up, s.yaw), new THREE.Vector3(k, k, k)))
+        own.list.push(c)
+      }
+      g.dispose()
+    }
+  const root = new THREE.Group()
+  for (const [mat, { list, cast }] of by) {
+    // (some have a colour more than others, some have no index: only those alike go together)
+    const alike = new Map<string, THREE.BufferGeometry[]>()
+    for (const g of list) {
+      const key = `${!!g.index}|${Object.entries(g.attributes).map(([n, a]) => `${n}${a.itemSize}${(a as THREE.BufferAttribute).array.constructor.name}${a.normalized}`).sort().join()}` // prettier-ignore
+      alike.set(key, [...(alike.get(key) ?? []), g])
+    }
+    for (const l of alike.values()) {
+      const g = l.length > 1 ? mergeGeometries(l) : l[0]
+      if (l.length > 1) for (const o of l) o.dispose()
+      const mesh = new THREE.Mesh(g, mat)
+      mesh.castShadow = cast
+      mesh.receiveShadow = true
+      root.add(mesh)
+    }
+  }
+  return root
+}
+
+const css = (c: THREE.Color, k = 1) => `rgb(${[c.r, c.g, c.b].map((v) => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) * k) * 255)).join()})`
+/** The ground as one picture: two greens in clouds, blades, paths with worn edges, stones laid in them, dug earth. */
+function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = c.height = px
+  const g = c.getContext('2d')!
+  const d = dice(seed).of('ground')
+  const k = px / (o.r * 2)
+  const at = (x: number, z: number): [number, number] => [(x - o.mid[0] + o.r) * k, (z - o.mid[1] + o.r) * k]
+  const [a, b, path] = [o.a, o.b, o.path].map((q) => new THREE.Color(q))
+  g.fillStyle = css(a)
+  g.fillRect(0, 0, px, px)
+  for (let i = 0; i < 260; i++) {
+    const [x, y, r] = [d() * px, d() * px, d.in(0.6, 2.8) * k]
+    const s = g.createRadialGradient(x, y, 0, x, y, r)
+    const q = d.yes(0.6) ? b : a.clone().multiplyScalar(0.82)
+    s.addColorStop(0, css(q).replace('rgb', 'rgba').replace(')', ',0.42)'))
+    s.addColorStop(1, css(q).replace('rgb', 'rgba').replace(')', ',0)'))
+    g.fillStyle = s
+    g.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  g.lineWidth = Math.max(1, 0.016 * k)
+  for (let i = 0; i < 15000; i++) {
+    const [x, y] = [d() * px, d() * px]
+    g.strokeStyle = css(d.yes() ? b : a, d.in(0.86, 1.1))
+      .replace('rgb', 'rgba')
+      .replace(')', ',0.55)')
+    g.beginPath()
+    g.moveTo(x, y)
+    g.lineTo(x + d.in(-0.05, 0.05) * k, y - d.in(0.03, 0.12) * k)
+    g.stroke()
+  }
+  // paths: worn at the edge, lighter in the middle
+  const blot = (x: number, z: number, r: number, c2: string) => {
+    const [u, v] = at(x, z)
+    g.fillStyle = c2
+    g.beginPath()
+    g.ellipse(u, v, r * k, r * k * d.in(0.7, 1), d.in(0, 3), 0, 7)
+    g.fill()
+  }
+  const along = (line: [number, number][], f: (x: number, z: number, nx: number, nz: number) => void, step: number) => {
+    for (let i = 1; i < line.length; i++) {
+      const [p, q] = [line[i - 1], line[i]]
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1])
+      for (let t = 0; t < l; t += step) f(p[0] + ((q[0] - p[0]) * t) / l, p[1] + ((q[1] - p[1]) * t) / l, -(q[1] - p[1]) / l, (q[0] - p[0]) / l)
+    }
+  }
+  for (const [shade, grow] of [
+    [0.84, 0.1],
+    [1, 0],
+  ])
+    for (const w of o.paths) if (w.kind !== 'stones' || shade < 1) along(w.line, (x, z, nx, nz) => {
+        for (const e of [-1, 0, 1]) blot(x + nx * e * w.wide * 0.26 + d.in(-0.05, 0.05), z + nz * e * w.wide * 0.26 + d.in(-0.05, 0.05), w.wide * 0.25 + grow + d.in(-0.05, 0.05), css(w.kind === 'stones' ? a.clone().lerp(path, 0.35) : path, shade)) // prettier-ignore
+      }, 0.16) // prettier-ignore
+  // what a path is laid with
+  const slab = (x: number, z: number, r: number, turn: number, tone: number) => {
+    const [u, v] = at(x, z)
+    const n = 5 + Math.floor(d() * 3)
+    const pts = Array.from({ length: n }, (_, i) => [turn + (i / n) * 6.283 + d.in(-0.16, 0.16), r * d.in(0.84, 1.08)])
+    for (const [off, fill] of [
+      [0.022, css(path, tone * 0.72)],
+      [0, css(path, tone)],
+    ] as const) {
+      g.fillStyle = fill
+      g.beginPath()
+      for (const [q, s] of pts) g.lineTo(u + Math.cos(q) * s * k, v + Math.sin(q) * s * k + off * k)
+      g.fill()
+    }
+  }
+  const laid: [number, number, number][] = []
+  const lay = (x: number, z: number, r: number, tone: [number, number]) => {
+    if (laid.some((q) => Math.hypot(q[0] - x, q[1] - z) < (q[2] + r) * 0.93)) return
+    laid.push([x, z, r])
+    slab(x, z, r, d.in(0, 6), d.in(...tone))
+  }
+  for (const w of o.paths) {
+    if (w.kind === 'paved') along(w.line, (x, z, nx, nz) => { const e = d.in(-0.5, 0.5) * w.wide * 0.86; lay(x + nx * e, z + nz * e, d.in(0.14, 0.24), [0.94, 1.1]) }, 0.035) // prettier-ignore
+    if (w.kind === 'stones') along(w.line, (x, z, nx, nz) => { const e = d.in(-0.12, 0.12); lay(x + nx * e, z + nz * e, d.in(0.25, 0.32), [0.96, 1.12]) }, 0.08) // prettier-ignore
+    if (w.kind === 'gravel' || w.kind === 'earth') along(w.line, (x, z, nx, nz) => { for (let i = 0; i < 5; i++) { const e = d.in(-0.5, 0.5) * w.wide; blot(x + nx * e, z + nz * e, d.in(0.012, w.kind === 'earth' ? 0.022 : 0.034), css(path, d.in(0.76, 1.2))) } }, 0.05) // prettier-ignore
+    if (w.kind === 'walk')
+      along(w.line, (x, z, nx, nz) => {
+        const [u, v] = at(x, z)
+        g.save()
+        g.translate(u, v)
+        g.rotate(Math.atan2(nz, nx))
+        const t = d.in(0.78, 1.02)
+        g.fillStyle = css(path, t * 0.6)
+        g.fillRect((-w.wide / 2) * k, -0.1 * k, w.wide * k, 0.2 * k)
+        g.fillStyle = css(path, t)
+        g.fillRect((-w.wide / 2 + d.in(-0.03, 0.03)) * k, -0.086 * k, w.wide * k, 0.165 * k)
+        g.restore()
+      }, 0.19) // prettier-ignore
+  }
+  if (o.square) {
+    for (let i = 0; i < 5; i++) blot(0, 0, o.square + 0.06 * i - 0.1, css(path, 0.8))
+    for (let ring = 0; ring * 0.4 < o.square; ring++) {
+      const n = Math.max(1, Math.round((ring * 0.4 * 6.283) / 0.42))
+      for (let i = 0; i < n; i++) slab(Math.sin((i / n) * 6.283) * ring * 0.4, Math.cos((i / n) * 6.283) * ring * 0.4, 0.19, d.in(0, 6), d.in(0.93, 1.12))
+    }
+  }
+  for (const q of o.beds) {
+    const [u, v] = at(...q.at)
+    g.save()
+    g.translate(u, v)
+    g.rotate(-q.yaw)
+    for (const [m, col] of [
+      [0.1, '#6b4a30'],
+      [0, '#54381f'],
+    ] as const) {
+      g.fillStyle = col
+      g.beginPath()
+      g.roundRect((-q.half[0] - m) * k, (-q.half[1] - m) * k, (q.half[0] + m) * 2 * k, (q.half[1] + m) * 2 * k, 0.16 * k)
+      g.fill()
+    }
+    g.strokeStyle = '#7a5637'
+    g.lineWidth = 0.05 * k
+    for (let z = -q.half[1] + 0.12; z < q.half[1]; z += 0.24) {
+      g.beginPath()
+      g.moveTo((-q.half[0] + 0.1) * k, z * k)
+      g.lineTo((q.half[0] - 0.1) * k, (z + d.in(-0.03, 0.03)) * k)
+      g.stroke()
+    }
+    g.restore()
+  }
+  if (o.water) {
+    // a wet rim
+    const [u, v] = at(...o.water.at)
+    for (const [m, col] of [
+      [0.42, css(path, 0.95)],
+      [0.2, css(path, 0.72)],
+    ] as const) {
+      g.fillStyle = col
+      g.beginPath()
+      g.ellipse(u, v, (o.water.r[0] + m) * k, (o.water.r[1] + m) * k, -o.water.yaw, 0, 7)
+      g.fill()
+    }
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+const HOURS: Record<string, { sun: number; much: number; sky: number; ground: number; fill: number; room: number; at: [number, number, number]; tint: string; dim: number }> = {
+  day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 1 },
+  morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe9cc', dim: 1 },
+  dusk: { sun: 0xffa768, much: 2.5, sky: 0xb9b6e6, ground: 0x7a5c60, fill: 1.15, room: 0.24, at: [0.8, 0.28, 0.42], tint: '#e9a9a0', dim: 0.8 },
+}
+type Actor = {
+  p: Person
+  mover: Mover
+  alive: Alive
+  at: (far: number) => void
+  who: Someone
+  hold: Holding | null
+  what: string
+  next: number
+  k: number
+  values: Parameters<typeof idles>[0]
+  swung: number
+}
+
+/** The parts of a scene a place needs, whoever's it is (the page's, a picture's). */
+export type Where = { scene: THREE.Scene; cam: THREE.Camera; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight }
+export class PlaceStage {
+  readonly root = new THREE.Group()
+  readonly actors: Actor[] = []
+  private readonly own: { dispose: () => void }[] = []
+  gone = false
+  tris = 0
+  constructor(
+    readonly plan: Place,
+    readonly w: Where,
+    readonly seed: number,
+    px = 2048,
+  ) {
+    const s = still(plan.items)
+    this.root.add(s)
+    for (const m of s.children) this.own.push((m as THREE.Mesh).geometry)
+    this.tris = plan.tris
+    const g = plan.ground
+    if (g) {
+      const map = painted(g, seed, px)
+      const geo = new THREE.CircleGeometry(g.r, 72).rotateX(-Math.PI / 2)
+      // (the picture's own north is −z)
+      const [p, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')]
+      for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / g.r / 2 + 0.5, 0.5 - p.getZ(k) / g.r / 2)
+      const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.95 })
+      const floor = new THREE.Mesh(geo, mat)
+      floor.receiveShadow = true
+      // a rim of earth under it: the place is a piece of land on a table
+      const rim = new THREE.CylinderGeometry(g.r, g.r * 0.985, 0.55, 72, 1, true).translate(0, -0.275, 0)
+      const rimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(g.path).multiplyScalar(0.55), roughness: 1 })
+      const under = new THREE.Mesh(rim, rimMat)
+      for (const m of [floor, under]) m.position.set(g.mid[0], 0, g.mid[1])
+      this.root.add(floor, under)
+      this.own.push(map, geo, mat, rim, rimMat)
+      if (g.water) {
+        const q = g.water
+        const pond = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)
+        const wm = new THREE.MeshStandardMaterial({ color: 0x2f8fa6, roughness: 0.12, metalness: 0.05, envMapIntensity: 2.4, transparent: true, opacity: 0.93 })
+        wm.onBeforeCompile = (sh) => {
+          sh.uniforms.uT = this.time
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xz;')
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uT;')
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+              float rr = length( vP );
+              diffuseColor.rgb = mix( diffuseColor.rgb * 0.62, vec3( 0.32, 0.62, 0.58 ), smoothstep( 0.35, 1.0, rr ) );
+              diffuseColor.rgb += 0.1 * smoothstep( 0.035, 0.0, abs( rr - 0.955 - 0.012 * sin( atan( vP.y, vP.x ) * 9.0 + uT ) ) );`,
+            )
+            .replace(
+              '#include <normal_fragment_maps>',
+              `#include <normal_fragment_maps>
+              vec2 wv = vP * 9.0;
+              normal = normalize( normal + 0.07 * vec3( sin( wv.x * 1.7 + uT * 1.1 + sin( wv.y ) ), 0.0, cos( wv.y * 2.3 - uT * 0.9 + sin( wv.x * 1.3 ) ) ) );`,
+            )
+        }
+        const mesh = new THREE.Mesh(pond, wm)
+        mesh.scale.set(q.r[0], 1, q.r[1])
+        mesh.rotation.y = q.yaw
+        mesh.position.set(q.at[0], 0.012, q.at[1])
+        mesh.receiveShadow = true
+        this.root.add(mesh)
+        this.own.push(pond, wm)
+      }
+    }
+    w.scene.add(this.root)
+    this.light()
+  }
+  private readonly time = { value: 0 }
+  private light() {
+    const h = HOURS[this.plan.hour] ?? HOURS.day
+    const { scene, sun, hemi } = this.w
+    sun.color.set(h.sun)
+    sun.intensity = h.much
+    const far = sun.position.length()
+    sun.position.set(...h.at).setLength(far)
+    hemi.color.set(h.sky)
+    hemi.groundColor.set(h.ground)
+    hemi.intensity = h.fill
+    scene.environmentIntensity = h.room
+  }
+  /** The sky behind it, for the page's own colours. */
+  sky(): [string, string] {
+    const h = HOURS[this.plan.hour] ?? HOURS.day
+    const t = new THREE.Color(h.tint)
+    return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).multiply(t).multiplyScalar(h.dim).getHexString()}`) as [string, string]
+  }
+  /** The people, one after another (`each`: after every one, so a page can breathe). */
+  async people(store: Store, each: () => Promise<void> = async () => {}, light = true) {
+    const cards = new Map(store.cards.map((c) => [c.id, c])) as Map<string, Card>
+    for (const [k, who] of this.plan.people.entries()) {
+      if (this.gone) return
+      // (someone of the age that is asked: the dice are thrown again until they are)
+      let wish = anyone(cards, who.seed, undefined, {}, { style: who.dress })
+      for (let n = 1; who.kid !== undefined && who.kid !== wish.figure.age < 14 && n < 30; n++) wish = anyone(cards, who.seed + n * 7919, undefined, {}, { style: who.dress })
+      const act = who.act
+      const holds = act ? motionHolds(act) : []
+      // (whoever works with their hands has them free)
+      delete (wish as { hold?: unknown }).hold
+      const p = await assemble(store, person(`place ${k}`, wish))
+      if (this.gone) return
+      const l = light ? await levels(p) : null
+      const r = surprise(motion, who.seed, {
+        style: wish.figure.age < 12 ? 'kid' : wish.figure.age > 66 ? dice(who.seed).pick(['granny', 'farmer']) : dice(who.seed).pick(['easy', 'easy', 'busy', 'lady', 'cowboy']),
+      })
+      const values = { ...r.values, age: Math.min(85, wish.figure.age), act: 'none', rest: 'stand', speed: 0, turn: 0, limp: 'no' }
+      const mover = motion.make(values, who.seed)
+      const seat = who.seat ?? 0
+      let [x, z] = who.at
+      if (who.rest === 'chair') {
+        // (their feet stand before the seat, and the hips go back to it)
+        mover.rest('chair', seat)
+        mover.step(p, 0, 0)
+        const b = mover.sitBack()
+        x += Math.sin(who.yaw) * b
+        z += Math.cos(who.yaw) * b
+      } else if (who.rest === 'lie') mover.rest('lie')
+      mover.put(x, z, who.yaw, who.y ?? 0)
+      const a: Actor = { p, mover, alive: new Alive(p.face), at: (far) => l?.at(far), who, hold: null, what: '', next: 2 + dice(who.seed).in(0, 5), k: 0, values, swung: 0 }
+      if (act) mover.do(act, { again: true })
+      const h = holds.find((q) => TOOL_NAMES.includes(q))
+      if (h) {
+        const held = toolOf(h, who.seed)
+        a.hold = new Holding(p, held, build(held))
+        a.what = h
+        mover.has(held, h)
+      }
+      // (so that ten people never move as one)
+      mover.step(p, 0, 0)
+      for (let q = dice(who.seed).in(0, 40); q > 0; q--) this.move(a, 0, 1 / 20)
+      this.actors.push(a)
+      this.root.add(p.root)
+      this.tris += p.tris
+      await each()
+    }
+    for (const a of this.actors)
+      if (a.who.with !== undefined) {
+        const o = this.actors[a.who.with]
+        if (o) a.mover.look([o.who.at[0], o.p.info.joints.head[1] * o.p.info.tall + (o.who.y ?? 0) + 0.06, o.who.at[1]])
+      }
+  }
+  private move(a: Actor, t: number, dt: number) {
+    const { mover, who } = a
+    if (who.way) {
+      const { x, z, yaw } = mover.place
+      let to = who.way[a.k % who.way.length]
+      if (Math.hypot(to[0] - x, to[1] - z) < 0.45) to = who.way[++a.k % who.way.length]
+      let turn = Math.atan2(to[0] - x, to[1] - z) - yaw
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+      mover.go(Math.abs(turn) > 1.2 ? 0.55 : 1.05, Math.max(-1.6, Math.min(1.6, turn * 2.2)))
+    } else if (!who.act && !who.rest && t > a.next) {
+      mover.do(idles(a.values, who.seed, a.k++))
+      a.next = t + 5 + ((who.seed >> (a.k % 8)) & 7)
+    }
+    mover.step(a.p, t, dt)
+  }
+  /** One frame of everyone. */
+  step(t: number, dt: number, still = false) {
+    this.time.value = still ? 0 : t
+    const eye = this.w.cam.position
+    for (const a of this.actors) {
+      const at = a.p.root.position
+      const far = Math.hypot(eye.x - at.x, eye.y - at.y - 1, eye.z - at.z)
+      a.at(far)
+      if (!still) this.move(a, t, dt)
+      a.p.root.updateWorldMatrix(true, true)
+      if (a.hold) {
+        a.hold.step()
+        inHand(a.hold, a.mover, a.what)
+      }
+      if (far < 14 && !still) a.p.sway.step(a.p.mesh.skeleton, dt, a.mover.posture === 'chair' ? 1 : 0)
+      const act = a.mover.act
+      const mood = { ...(MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? {}) }
+      // (a face is moved only where it is seen)
+      if (far < 9) {
+        if (still) a.p.face.set(mood)
+        else a.alive.step(t, mood, !!act?.talks)
+      }
+    }
+  }
+  drop() {
+    this.gone = true
+    this.w.scene.remove(this.root)
+    for (const o of this.own) o.dispose()
+    for (const a of this.actors) {
+      a.p.mesh.geometry.dispose()
+      a.p.mesh.skeleton.dispose()
+      if (a.hold) discard(a.hold.built)
+    }
+    this.actors.length = 0
+  }
+}
+const motionHolds = (id: string): string[] => ACTS.get(id)?.holds?.map((h) => h.what) ?? []
