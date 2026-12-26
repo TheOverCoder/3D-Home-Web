@@ -724,7 +724,10 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
   for (const s of thing.solids ?? []) if (s.at[1] + s.half[1] > 0.25) y.box([s.at[0], s.at[2]], [s.half[0], s.half[2]], 0, 0)
   const q = d.of('people')
   const floor = 0.1
-  const marks = (thing.marks ?? []).filter((m) => m.kind === 'sit' && m.at[1] > 0.3 && m.at[1] < 0.75)
+  // (a bathroom is one person's, on their feet)
+  const alone = r.values.room === 'bathroom'
+  const most = alone ? 1 : Math.max(1, Math.round((((r.values.wide as number) ?? 4) * ((r.values.deep as number) ?? 4)) / 5))
+  const marks = (alone ? [] : (thing.marks ?? [])).filter((m) => m.kind === 'sit' && m.at[1] > 0.3 && m.at[1] < 0.75)
   const beds = (thing.marks ?? []).filter((m) => m.kind === 'lie')
   const acts: Record<string, string[]> = {
     kitchen: ['stir', 'taste', 'fry', 'wash'],
@@ -739,7 +742,7 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
     dining: ['carry', 'present', 'wipe-table'],
   }
   const [hx, hz] = [((r.values.wide as number) ?? 4) / 2 - 0.5, ((r.values.deep as number) ?? 4) / 2 - 0.5]
-  for (let k = 0; y.people.length < (v.people as number) && k < 20; k++) {
+  for (let k = 0; y.people.length < Math.min(most, v.people as number) && k < 20; k++) {
     const e = q.of(k)
     const seed = Math.floor(e.of('who')() * 1e9)
     const dress = r.values.room === 'bedroom' && e.yes(0.7) ? 'sleep' : e.pick(['city', 'city', 'school', 'work'])
