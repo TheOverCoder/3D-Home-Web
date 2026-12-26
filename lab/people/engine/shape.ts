@@ -119,11 +119,18 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
   const ch = hill(ty, 1.17, 1.36, 0.1)
   const chS = 0.16 * reach(S[0] / 0.15)
   add(F('chest'), r * ch * 0.16 * ux + a * sx * chS, 0, r * ch * 0.06 * uz)
+  // (arms hang outside a broad waist and broad hips, not through them)
+  const aside = a * sx * smooth(0.05, 0.55, t)
   const wa = hill(ty, 1.03, 1.08, 0.13)
-  add(F('waist'), r * wa * 0.135 * ux, 0, r * wa * 0.055 * uz)
+  add(F('waist'), r * wa * 0.135 * ux + aside * 0.055, 0, r * wa * 0.055 * uz)
   const hi = hill(ty, 0.84, 0.95, 0.12)
   const below = o.hang ? 0 : smooth(0.9, 0.7, y)
-  add(F('hip'), r * (hi * (o.hang ? mix(0.155, 0.06, smooth(0.9, 0.74, y)) : 0.155) * ux + (1 - hi) * below * 0.045 * side(x)), 0, r * hi * 0.075 * uz * mix(1.25, 0.55, smooth(-0.06, 0.06, z)))
+  add(
+    F('hip'),
+    r * (hi * (o.hang ? mix(0.155, 0.06, smooth(0.9, 0.74, y)) : 0.155) * ux + (1 - hi) * below * 0.045 * side(x)) + aside * 0.12,
+    0,
+    r * hi * 0.075 * uz * mix(1.25, 0.55, smooth(-0.06, 0.06, z)),
+  )
   // two hills on the chest; cloth further off spans them
   const bw = 0.042 + off * 0.9
   const sep = 0.064 - Math.min(0.03, off)

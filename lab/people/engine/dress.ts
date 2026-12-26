@@ -1,11 +1,12 @@
 import { readCloth } from '../../engines/cloth/engine'
 import { CLOTH_KINDS } from '../../engines/cloth/patterns'
 import { outfit } from '../../engines/cloth/outfit'
-import { GROWN_HAIR, HERS, HIS, TIGHT, YOUNG_HAIR } from './hairs'
+import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
-import { heights, TWEAKS, type Figure, type Tweak, type Wish } from './people'
+import { TWEAKS, type Tweak, type Wish } from './people'
 import type { Marks, Worn } from './recipe'
 import { clash, type Card } from './rules'
+import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, rootsOf, SKINS } from './looks'
 
 // Getting dressed: what goes on takes off what it cannot be worn with, and nobody is ever left without clothes. And a
 // person out of nothing but a number.
@@ -49,21 +50,7 @@ export function dressed(cards: Map<string, Card>, parts: Parts): Parts {
 }
 
 // ── a person out of a number ──
-export const SKINS = ['#f6d3b5', '#f0c09c', '#e3ad88', '#cf9670', '#b57e5b', '#95644a', '#774c36', '#583829', '#412a20']
-/** hair colours of nature, [colour, tips]; the grey ones come with the years */
-export const HAIRS: [string, string][] = [
-  ['#17131a', '#2c2632'],
-  ['#241712', '#4a2f1e'],
-  ['#4a2c1a', '#7a4d2c'],
-  ['#6b4128', '#96643c'],
-  ['#8a3d1c', '#c06a34'],
-  ['#b07a3c', '#dcae68'],
-  ['#d9b878', '#f0dca8'],
-  ['#8f8a84', '#b9b4ac'],
-  ['#d8d3ca', '#efeae2'],
-]
-export const EYES = ['#3a2212', '#6b4423', '#8a6a35', '#5b7a3a', '#4f8a78', '#3f86a8', '#4a6f9a', '#7a8790']
-
+export { EYES, HAIRS, SKINS }
 export const LIDS = ['#8a5a4a', '#a8763a', '#6a7f8f', '#7a5a86', '#4f7a6a', '#b05a6a', '#3a3038']
 /** where a beauty spot sits well */
 export const SPOTS: [number, number][] = [
@@ -76,66 +63,26 @@ export const SPOTS: [number, number][] = [
 export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. */
 export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[] } = {}): Wish {
-  let s = seed | 0
-  const r = () => {
-    s = (s + 0x6d2b79f5) | 0
-    let t = Math.imul(s ^ (s >>> 15), 1 | s)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  const bell = (w = 1) => ((r() + r() + r()) / 1.5 - 1) * w
-  const pick = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]
+  const d = diceOf(seed)
+  const { r, bell, pick } = d
   const woman = r() < 0.5
-  const age = pick([7, 9, 12, 16, 20, 25, 30, 35, 42, 50, 58, 66, 74])
+  const roots = rootsOf(d)
+  const figure = figureBy(d, roots, woman)
+  const { age } = figure
   const kid = age < 14
-  const frame = Math.max(0, Math.min(1, (woman ? 0.06 : 0.94) + bell(0.12)))
-  const [lo, mid, hi] = heights(age, frame)
-  const figure: Figure = { height: mid + bell(1) * (hi - lo) * 0.42, age, frame, weight: bell(0.95), muscle: bell(0.8) + (woman ? 0 : 0.12), head: 1 + bell(0.03) }
   const all = [...cards.values()]
-  const skinAt = Math.floor(r() * SKINS.length)
-  const skin = SKINS[skinAt]
-  const grey = age > 45 && r() < (age - 42) / 28
-  // (light hair goes with the lighter skins)
-  const hair = grey ? pick(HAIRS.slice(7)) : HAIRS[Math.floor(r() * (skinAt < 3 ? 7 : skinAt < 5 ? 4 : 2))]
-  const face: Wish['face'] = {
-    wide: bell(0.05),
-    jaw: bell(0.07),
-    chin: bell(0.6),
-    cheek: bell(0.6),
-    eyeSize: bell(0.07),
-    eyeApart: bell(0.03),
-    eyeTilt: bell(0.45),
-    noseWide: bell(0.13) + skinAt * 0.018,
-    noseLong: bell(0.1),
-    noseOut: bell(0.32) - skinAt * 0.03,
-    noseUp: bell(0.5),
-    lipsFull: bell(0.16) + skinAt * 0.03,
-    lipsWide: bell(0.06),
-    browHigh: bell(0.25),
-    browTilt: bell(0.35),
-    browThick: bell(0.3),
-    ears: bell(0.1),
-  }
-  const eye = skinAt < 4 ? pick(EYES) : pick(EYES.slice(0, 3))
+  const { skin, depth, hair, tips, tone, eye, grows } = coloursBy(d, roots, age)
+  const face = faceBy(d, roots, age)
   const rest = 0.14 + r() * 0.34
-  const styles = (woman ? HERS : HIS).filter(
-    (h) =>
-      cards.has(h) &&
-      !(kid && GROWN_HAIR.includes(h)) &&
-      !(age > 40 && YOUNG_HAIR.includes(h)) &&
-      (skinAt < 6 || TIGHT.includes(h)) &&
-      (skinAt > 3 || !['afro', 'locs', 'puffs', 'rows', 'thin-plaits'].includes(h)),
-  )
-  const bald = !woman && age > 48 && r() < 0.4
   const parts: Parts = {}
-  parts.hair = { id: bald ? 'ring' : pick(styles) }
-  parts.brows = { id: woman || kid ? 'brows-soft' : r() < 0.3 ? 'brows-bushy' : 'brows-full' }
-  if (!woman && age > 19 && r() < 0.42) parts.beard = { id: pick(['moustache', 'beard-short', 'beard-short', 'beard-full']) }
-  if (r() < (age > 60 ? 0.6 : 0.16)) parts.glasses = { id: pick(all.filter((c) => c.slot === 'glasses')).id }
-  if (woman && !kid && r() < 0.4) parts.ears = { id: 'hoops' }
+  parts.hair = { id: hairBy(d, { woman, age, grows }, (id) => cards.has(id)) }
+  parts.brows = { id: kid ? 'brows-soft' : woman ? d.of([['brows-soft', 4], ['brows-full', 1]]) : d.of([['brows-full', 4], ['brows-bushy', age > 50 ? 3 : 1.2], ['brows-soft', 1]]) } // prettier-ignore
+  if (!woman && age > 19 && r() < 0.45) parts.beard = { id: beardBy(d, age, (id) => cards.has(id)) }
+  if (r() < (age > 60 ? 0.45 : kid ? 0.12 : 0.17)) parts.glasses = { id: pick(all.filter((c) => c.slot === 'glasses')).id }
+  if (woman && !kid && r() < 0.4) parts.ears = { id: pick(all.filter((c) => c.slot === 'ears')).id }
 
   // ── clothes: a whole outfit for one place to go (lab/engines/cloth/outfit.ts) ──
-  const on = dressed(cards, outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair[0], style: more.style, recent: more.recent }))
+  const on = dressed(cards, outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair, style: more.style, recent: more.recent }))
   const keepFace = lock.face && was
   const keepClothes = lock.clothes && was
   const kept = Object.fromEntries(CLOTHES.filter((c) => c !== 'glasses' && c !== 'ears' && was?.parts[c]).map((c) => [c, was!.parts[c]]))
@@ -145,23 +92,25 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
     : {
         figure,
         skin,
-        red: (0.3 + r() * 0.5) * (1 - skinAt * 0.08),
+        red: (0.35 + r() * 0.5) * (1 - depth * 0.07),
         paint: woman && !kid ? r() * 0.7 : 0.15,
         stubble: !woman && age > 18 && !parts.beard ? r() * 0.5 : 0,
         eye,
-        hair: hair[0],
-        tips: hair[1],
+        hair,
+        tips,
         face,
         rest: { smileL: rest, smileR: rest * (0.8 + r() * 0.2) },
         parts: {},
       }
   if (keepClothes) me.figure = keepFace ? was.figure : figure
+  // (many go bareheaded: a face and its hair are seen; a broad straw hat on every fourth head made them one family)
+  if (!keepClothes && on.hat && diceOf(seed ^ 0x51ab).r() > (/straw/.test(on.hat.id) ? (more.style ? 0.55 : 0.22) : more.style ? 0.85 : 0.6)) delete on.hat
   me.parts = { ...looks, ...(keepClothes ? kept : on) }
   if (!keepFace) {
     // (freckles come with light skins, most of all with red hair)
-    const red = hair[0] === '#8a3d1c'
+    const red = tone === 4
     const marks: Marks = {}
-    if (skinAt < 5 && r() < (red ? 0.75 : kid ? 0.3 : 0.14)) marks.freckles = 0.35 + r() * 0.65
+    if (depth < 5 && r() < (red ? 0.75 : kid ? 0.3 : 0.14)) marks.freckles = 0.35 + r() * 0.65
     if (!kid && r() < 0.16) marks.spot = pick(SPOTS).map((v, k) => v * (k ? 1 : r() < 0.5 ? 1 : -1)) as [number, number]
     if (woman && age > 15 && r() < 0.4) marks.lids = { color: pick(LIDS), much: 0.3 + r() * 0.5 }
     me.marks = marks

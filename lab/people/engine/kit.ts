@@ -74,9 +74,9 @@ const NECK_CUT = CHIN_Y - 0.03
 const blob = (x: number, y: number, cx: number, cy: number, w: number, h: number) => Math.exp(-(((x - cx) / w) ** 2) - ((y - cy) / h) ** 2)
 
 /** The middle body and the head, as the clothes' and the hair's makers know a person. */
-export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked[] } {
+export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked[] } {
   const body = baseBody
-  const head = makeHead(age)
+  const head = makeHead(age, kid)
   const H = body.b.head
   const headSkin = onNeck(body, head.skin)
   const rigid = (b: Bone) => {
@@ -103,8 +103,8 @@ export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked
         const [x, y, z] = toHead(body, [px, py, pz])
         const ax = Math.abs(x)
         let red = 0
-        if (z > 0.01) red = 0.75 * blob(ax, y, 0.045, -0.029, 0.021, 0.016) + 0.5 * blob(ax, y, 0.003, -0.031, 0.013, 0.01) + 0.2 * blob(ax, y, 0, -0.095, 0.02, 0.01)
-        if (ax > 0.066 && z < 0.02) red = Math.max(red, 0.45)
+        if (z > 0.01) red = 0.85 * blob(ax, y, 0.045, -0.029, 0.021, 0.016) + 0.7 * blob(ax, y, 0.003, -0.031, 0.013, 0.01) + 0.2 * blob(ax, y, 0, -0.095, 0.02, 0.01)
+        if (ax > 0.066 && z < 0.02) red = Math.max(red, 0.62)
         // (the wet edge of the lids, and the corner by the nose)
         const inLid = Math.hypot(ax - 0.0325, y, z - 0.0655) < 0.0222 && z > 0.05
         if (inLid) red = 0.75
@@ -122,7 +122,13 @@ export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked
       care: (px, py, pz) => {
         const [x, y, z] = toHead(body, [px, py, pz])
         if (z < 0.03) return z < -0.03 ? 0.3 : 0.7
-        return 1.05 + 2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) + 2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) + 0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
+        return (
+          1.05 +
+          1.2 * age * smooth(0.036, 0.044, y) * smooth(0.066, 0.058, y) +
+          2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) +
+          2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) +
+          0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
+        )
       },
       uv: (x, y) => [x, y],
       bones: headBones,
@@ -170,7 +176,7 @@ export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked
       tris: 1700,
       kind: 'skin',
       look: (x, y, z) => {
-        const k = 0.24 * smooth(1.22, 1.36, body.armT(x, y, z))
+        const k = 0.32 * smooth(1.22, 1.36, body.armT(x, y, z))
         return { c: [1 - k, 0, k] }
       },
       uv: (x, y) => [x, y],

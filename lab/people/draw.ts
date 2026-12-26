@@ -16,12 +16,13 @@ varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varyi
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 ${CLOTH_HEAD}
+float gStrand; float gLock; vec3 gAlong;
 `
 const FRAG_COLOR = /* glsl */ `
 vec3 c1 = vA.rgb * vA.rgb; vec3 c2 = vB.rgb * vB.rgb;
 float mE = fwidth( vB.a ) * 0.75 + ( vUvK.z < 0.5 ? 0.16 : 1e-4 ); // (lips melt a little into the skin)
 float two = smoothstep( 0.5 - mE, 0.5 + mE, vB.a );
-gKind = floor( vUvK.z + 0.5 ); gBump = 0.0; gGloss = 0.8; gMetal = 0.0; gSheen = vec3( 0.0 ); gTilt = vec2( 0.0 );
+gKind = floor( vUvK.z + 0.5 ); gBump = 0.0; gGloss = 0.8; gMetal = 0.0; gSheen = vec3( 0.0 ); gTilt = vec2( 0.0 ); gStrand = 0.0; gLock = 0.0; gAlong = vec3( 0.0 );
 vec2 uv = vUvK.xy;
 gCloth = ${IS_CLOTH};
 vec3 col = mix( c1, c2, two );
@@ -39,9 +40,13 @@ if ( gKind < 0.5 ) { // skin
     if ( vT.y > 0.5 ) { float d = length( f - ( vT.yz - 128.0 ) / 1270.0 ); float e = fwidth( f.x ); col *= mix( vec3( 1.0 ), vec3( 0.2, 0.12, 0.1 ), 1.0 - smoothstep( 0.0014 - e, 0.0014 + e, d ) ); }
   }
 } else if ( gCloth ) { col = clothed( gKind, c1, c2, two, uv, vS, vT, vC, vE, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w );
-} else if ( gKind < 6.5 ) { // hair: strands along it
+} else if ( gKind < 6.5 ) { // hair: strands along it, each leaning its own way (HAIR_NORMAL), and a band of light across them
   float s = vnoise( vec2( uv.x * 900.0, uv.y * 9.0 ) ) * 0.55 + vnoise( vec2( uv.x * 2600.0, uv.y * 16.0 ) ) * 0.45; float k = 1.0 - smoothstep( 0.4, 1.4, fwidth( uv.x * 900.0 ) );
-  col *= mix( 1.0, 0.66 + 0.68 * s, k ); gGloss = 0.46; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 );
+  col *= mix( 1.0, 0.72 + 0.56 * s, k ); gGloss = 0.5; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 ); gStrand = mix( 0.0, vnoise( vec2( uv.x * 620.0, uv.y * 7.0 ) ) - 0.5, k );
+  if ( uv.x > 4.0 ) { // big locks (hairs.ts): each round, a shade of its own, dark where two meet
+    float q = ( uv.x - 6.0 ) * 50.0, id = floor( q ), c = 2.0 * ( q - id ) - 1.0; float l = 1.0 - smoothstep( 0.3, 0.9, fwidth( q ) );
+    float meet = c * c; meet *= meet; meet *= meet; gLock = c * ( 0.45 + 0.75 * c * c ) * l;
+    col *= mix( 1.0, ( 0.84 + 0.3 * h21( vec2( id, 3.7 ) ) ) * ( 1.0 - 0.45 * meet ), l ); ao *= 1.0 - 0.5 * meet * l; }
 } else if ( gKind < 7.5 ) { // leather
   col *= 0.9 + 0.2 * vnoise( uv * 220.0 ); gGloss = 0.42;
   float kSewn = mod( vT.z, 64.0 ); vec4 sewnAt = fwidth( vS ); vec2 leatherAt = fwidth( uv );
@@ -53,7 +58,7 @@ if ( gKind < 0.5 ) { // skin
   float r = length( uv ); float e = fwidth( r ) * 0.8 + 0.004; float a = atan( uv.y, uv.x );
   vec3 white = vec3( 0.66, 0.61, 0.57 ); white = mix( white, vec3( 0.6, 0.34, 0.29 ), smoothstep( 0.72, 1.1, r ) * 0.5 );
   float iris = 1.0 - smoothstep( 0.6 - 0.035 - e, 0.6 + 0.02 + e, r ); float fib = 0.8 + 0.4 * vnoise( vec2( a * 9.0, r * 5.0 ) );
-  vec3 ic = c1 * fib * mix( 0.8, 1.9, smoothstep( 0.35, -0.45, uv.y ) ); ic = mix( ic, c1 * 0.25, smoothstep( 0.44, 0.58, r ) );
+  vec3 ic = c1 * fib * mix( 0.7, 1.55, smoothstep( 0.35, -0.45, uv.y ) ); ic = mix( ic, c1 * 0.2, smoothstep( 0.43, 0.58, r ) );
   col = mix( white, ic, iris ); col = mix( col, vec3( 0.008 ), 1.0 - smoothstep( 0.27 - e, 0.27 + e, r ) );
   // the lid's own shade over the top of the ball
   col *= mix( 1.0, 0.5, smoothstep( 0.02, 0.46, uv.y ) ); gGloss = 0.12; ao = mix( ao, 1.0, 0.55 );
@@ -61,6 +66,14 @@ if ( gKind < 0.5 ) { // skin
   vec2 fu = fwidth( uv ); float w = wave( uv.y * 150.0, fu.y * 150.0 ), s = wave( uv.x * 120.0 + step( 0.0, w ) * 0.5, fu.x * 120.0 ); col = mix( c1 * ( 0.88 + 0.14 * w + 0.1 * s ), c2, two ); gGloss = 0.7;
 } else { col *= 0.72 + 0.56 * vnoise( uv * 420.0 ); gGloss = 0.96; gSheen = col * 0.5; } // fur
 diffuseColor.rgb = col;
+`
+/** Hair's own normal: each strand leans a little to one side of the way it lies, which is found from where it is drawn. */
+const HAIR_NORMAL = /* glsl */ `
+if ( gKind > 5.5 && gKind < 6.5 ) {
+  vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ); vec2 ux = dFdx( vUvK.xy ), uy = dFdy( vUvK.xy );
+  float way = ux.x * uy.y - uy.x * ux.y; vec3 across = ( px * uy.y - py * ux.y ) * sign( way ), down = ( py * ux.x - px * uy.x ) * sign( way );
+  if ( abs( way ) > 0.03 * length( ux ) * length( uy ) + 1e-16 ) { gAlong = normalize( down - normal * dot( down, normal ) + 1e-9 ); across -= normal * dot( across, normal ); normal = normalize( normal + normalize( across + 1e-9 ) * ( gStrand * 0.6 + gLock ) ); }
+}
 `
 /** How cloth is sewn: the shader's own numbers. */
 const EDGE_IDS = Object.fromEntries(Object.keys(EDGES).map((k, i) => [k, EDGE_FROM + i])) as Record<EdgeName, number>
@@ -82,7 +95,10 @@ export function material(): MeshStandardMaterial {
     s.vertexShader =
       VERT_HEAD +
       s.vertexShader
-        .replace('#include <begin_vertex>', `#include <begin_vertex>${PRINT_VERT}vA = aA; vB = aB; vUvK = vec4( aUv.xy * 0.00025, key + far, side ); vS = aS / 16000.0; vT = vec4( aT.xy, aT.z + 64.0 * print, aT.w ); vC = aC; vE = aE;`)
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>${PRINT_VERT}vA = aA; vB = aB; vUvK = vec4( aUv.xy * 0.00025, key + far, side ); vS = aS / 16000.0; vT = vec4( aT.xy, aT.z + 64.0 * print, aT.w ); vC = aC; vE = aE;`,
+        )
         .replace('#include <skinning_vertex>', SWAY)
     s.fragmentShader =
       FRAG_HEAD +
@@ -90,7 +106,7 @@ export function material(): MeshStandardMaterial {
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gGloss;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gKind > 8.5 && gKind < 9.5 ? 0.9 : gMetal;')
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLOTH_NORMAL}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLOTH_NORMAL}${HAIR_NORMAL}`)
         .replace(
           '#include <aomap_fragment>',
           /* glsl */ `
@@ -103,6 +119,12 @@ export function material(): MeshStandardMaterial {
             float nl = dot( normal, directionalLights[ 0 ].direction );
             reflectedLight.directDiffuse += diffuseColor.rgb * vec3( 0.5, 0.17, 0.1 ) * exp( - nl * nl * 9.0 ) * 0.17 * shut * directionalLights[ 0 ].color * RECIPROCAL_PI;
             reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.5, 0.2, 0.12 ) * pow( 1.0 - nv, 2.5 ) * 0.35 * ao;
+          }
+          #endif
+          #if NUM_DIR_LIGHTS > 0
+          if ( gKind > 5.5 && gKind < 6.5 && dot( gAlong, gAlong ) > 0.5 ) { // light on hair lies across its strands
+            vec3 l = directionalLights[ 0 ].direction; float th = dot( normalize( gAlong + normal * ( 0.12 + 0.35 * gStrand ) ), normalize( l + normalize( vViewPosition ) ) );
+            reflectedLight.directSpecular += ( diffuseColor.rgb * 0.75 + 0.02 ) * pow( max( 0.0, 1.0 - th * th ), 20.0 ) * smoothstep( -0.05, 0.5, dot( normal, l ) ) * 0.13 * ao * directionalLights[ 0 ].color;
           }
           #endif
           if ( gKind > 9.5 && gKind < 10.5 ) { totalEmissiveRadiance += vec3( 0.9 ) * smoothstep( 0.984, 0.991, dot( normal, normalize( vec3( -0.24, 0.26, 1.0 ) ) ) ); }

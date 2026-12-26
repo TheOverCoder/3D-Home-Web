@@ -13,9 +13,11 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
   `faceFields.ts`: the face's sliders and its movements. `head.ts`: the head itself.
 - `rules.ts`: what goes over what and what does not go together; `dress.ts`: putting on and taking off (nobody is ever left
   undressed), a random person from a number, and reading a person from text (junk is refused or mended).
+- `looks.ts`: the dice of a random person: which features, skin, hair, build and age go together. Children under 14 have a head
+  of their own (`head-child`) and narrower limits (`CHILD` in `people.ts`).
 - `bake.ts`: makes the parts' files (Node); `assemble.ts`: a person out of them (browser); `alive.ts`: blinks, glances, talk.
 - `extras.ts`: gloves, watches, necklaces, bags; `hairs.ts`: most heads of hair. `hold.ts`: a tool of `lab/engines/tools` in the
-  hand (`Holding.step()` after every pose); `light.ts`: lighter versions of a person by distance (`levels(person).at(metres)`).
+  hand (`Holding.step()` after every pose), `hands.ts`: all that an act asks for, in both hands and under them; `light.ts`: lighter versions of a person by distance (`levels(person).at(metres)`).
 - A part's name is for good: `engine.test.ts` keeps the list. One that must change goes into `RENAMED` (`dress.ts`).
 - `creator/`: the people's panels on the engines' page (`lab/engines/page`), where all is set by hand. `window.creator` drives it from a script (`get`, `set`, `anyone`, `portrait`).
 

@@ -11,6 +11,7 @@ import {
   fit,
   hard,
   knob,
+  bar,
   hemUp,
   hidden,
   lay,
@@ -340,7 +341,7 @@ export function top(s: Self, o: TopWish): Worn {
   const trunk: Sdf = long ? (x, y, z) => (y > 1.24 ? trunk1(x, y, z) : smin(trunk1(x, y, z) + 0.06 * smooth(1.0, 0.9, y), smax(long(x, y, z), y - 1.17, 0.03), 0.035)) : trunk1
   const t1 = o.sleeve
   const sleeve = t1 > 0 ? sleeveOf(body, t1, o.wide ?? [0.008, 0.012], o.puff, o.gather) : null
-  const fold = creases(body, { arms: t1 > 0.4 && !o.puff ? 0.0032 * (o.fold ?? 1) : 0, trunk: 0.0042 * (o.fold ?? 1), seed: o.seed })
+  const fold = creases(body, { arms: t1 > 0.4 && !o.puff ? 0.0042 * (o.fold ?? 1) : 0, trunk: 0.005 * (o.fold ?? 1), seed: o.seed })
   const kind = o.neck ?? 'crew'
   const bare: Sdf = sleeve ? (x, y, z) => smin(trunk(x, y, z), sleeve(Math.abs(x), y, z), 0.035) : trunk
   const neckT = kind === 'high' ? body.neck : null
@@ -377,7 +378,7 @@ export function top(s: Self, o: TopWish): Worn {
       lo,
       hi,
       h: 0.0072,
-      tris: o.tris ? o.tris * 0.6 : (sleeve ? 1500 : 1000) * (o.less ?? 1) + (T ? 750 : 0),
+      tris: o.tris ? o.tris * 0.6 : (sleeve ? 1650 : 1000) * (o.less ?? 1) + (T ? 750 : 0),
       cloth,
       look: line ? blocked(cloth, line) : undefined,
       cuts,
@@ -394,7 +395,18 @@ export function top(s: Self, o: TopWish): Worn {
   const rib = o.rib
   if (rib && kind !== 'shirt' && kind !== 'high' && necks[0] && !o.collar)
     pieces.push(
-      lay({ name: 'trim', cloth: { color: rib, kind: 'knit' }, on: bare, out: 0.0024, lo: [-0.2, 1.24, -0.16], hi: [0.2, 1.52, 0.22], h: 0.0052, tris: 300, cuts: along(necks[0], 0.0155), ...side }),
+      lay({
+        name: 'trim',
+        cloth: { color: rib, kind: 'knit' },
+        on: (x, y, z) => Math.min(bare(x, y, z), f(x, y, z)),
+        out: 0.0036,
+        lo: [-0.2, 1.24, -0.16],
+        hi: [0.2, 1.52, 0.22],
+        h: 0.0052,
+        tris: 360,
+        cuts: along(necks[0], 0.0155),
+        ...side,
+      }),
     )
   if (rib && kind !== 'scoop' && !o.tuck && !T && !o.swing && (o.hemShape ?? 'flat') === 'flat')
     pieces.push(
@@ -415,7 +427,9 @@ export function top(s: Self, o: TopWish): Worn {
   const cuff = o.cuff ?? (rib && t1 > 0.8 ? rib : undefined)
   if (cuff && sleeve) {
     const wide = o.cuffWide ?? (t1 > 0.8 ? 0.034 : 0.022)
-    pieces.push(cuffOf(body, sleeve, t1, wide, { color: cuff, kind: rib ? 'knit' : (o.kind ?? 'cloth'), color2: o.color2 }, side))
+    // (over the gathers it holds)
+    const held: Sdf = o.gather ? (x, y, z) => sleeve(x, y, z) - o.gather! * 1.2 : sleeve
+    pieces.push(cuffOf(body, held, t1, wide, { color: cuff, kind: rib ? 'knit' : (o.kind ?? 'cloth'), color2: o.color2 }, side))
   }
   // ── how it opens ──
   if (op)
@@ -431,15 +445,20 @@ export function top(s: Self, o: TopWish): Worn {
   const c = o.collar ?? (kind === 'shirt' ? { kind: 'shirt' as const, color: o.color, color2: o.color2, big: o.big ?? 0.9, open: o.open } : undefined)
   if (c) {
     const of: Cloth = { color: c.color, color2: c.color2 ?? o.color2, kind: o.kind }
-    pieces.push(c.kind === 'sailor' ? sailorCollar(bare, necks[0], of, c) : collarOf(body, bare, c.kind, of, { big: c.big, open: c.open, under: o.under }))
+    if (c.kind === 'sailor') {
+      pieces.push(...sailorCollar(bare, necks[0], { ...of, color2: undefined }, { big: c.big, tape: c.color2 }))
+      if (c.color2)
+        pieces.push(...bowOf((x, y, z) => f(x, y, z) - 0.006, 0, topOfFront(f, necks) - 0.012, { color: c.color2 }, 0.95, 0.075).map((q) => ({ ...q, bones: () => [[boneOf('chest'), 1]] }) as Piece))
+    } else pieces.push(collarOf(body, bare, c.kind, of, { big: c.big, open: c.open, under: o.under }))
   }
   pieces.push(...frills(body, o.frill, { f: bare, sleeve, necks, bottom, arms, t1, hem: low, up, r: T ? 0.16 * T.flare * 1.2 : 0.17 + ease + swing }, side))
   // (a tail's folds are coarse: what lies on them lies a little off)
   const outer: Sdf = T ? (x, y, z) => f(x, y, z) - 0.0035 : f
   for (const p of o.pockets ?? []) pieces.push(...pocketAt(p, outer, { hem: low, kind: o.kind, color2: o.color2, under: o.under }).map((q) => (bones ? { ...q, bones } : q)))
   if (o.elbows && t1 > 0.75) pieces.push(elbowsOf(body, (x, y, z) => f(x, y, z), o.elbows, side))
-  // (of a skirt only its top surely hides the legs)
-  const shown = Math.max(low + 0.14 + (o.hemBy ?? 0) + (slit ? slit.high : 0), 0.8)
+  // (of a skirt only its top surely hides the legs; the hips of trousers are hidden all the same, and what is sewn on them)
+  const more = (o.hemBy ?? 0) + (slit ? slit.high : 0)
+  const shown = Math.min(legsFrom(low, more), Math.max(low + more + 0.05, 0.84))
   const over = hidden((x, y, z) => bare(x, y, z) - SLACK.by, T ? [...necks, arms, { c: (_x, y) => shown - y }] : cuts, 0.021)
   return { pieces, cover: [over], surface: f, round: trunk }
 }
@@ -486,7 +505,7 @@ const elbowsOf = (body: Body, on: Sdf, color: string, side: Side): Piece => {
     name: 'pockets',
     cloth: { color, kind: 'leather' },
     on,
-    out: 0.0028,
+    out: 0.0052,
     lo: [0.24, 1.03, -0.13],
     hi: [0.43, 1.26, 0.0],
     h: 0.006,
@@ -511,7 +530,7 @@ const pocketAt = (p: PocketWish, on: Sdf, o: { hem: number; kind?: Kind; color2?
 function openingOf(on: Sdf, o: Opening, cloth: Cloth, at: { lo: number; hi: number; up?: (x: number, z: number) => number; under?: Sdf[]; big?: number; bones?: Piece['bones'] }): Piece[] {
   const { lo, hi } = at
   const y0 = lo + (at.up?.(0, 0.12) ?? 0)
-  const strip = (w: number, a: number, b: number, c: Cloth, out = at.bones ? 0.0042 : 0.0022, x = 0) =>
+  const strip = (w: number, a: number, b: number, c: Cloth, out: number | Sdf = at.bones ? 0.005 : 0.0022, x = 0) =>
     ribbon(
       'trim',
       c,
@@ -530,15 +549,26 @@ function openingOf(on: Sdf, o: Opening, cloth: Cloth, at: { lo: number; hi: numb
     const a = o.kind === 'half' ? Math.max(y0, hi - 0.15) : y0 + 0.001
     const n = o.count ?? (o.kind === 'half' ? 3 : 6)
     const out = [strip(0.0145, a, hi, own)]
-    if (n)
+    if (n) {
+      // (a few of them are up where it is closed, never one alone at the hem)
+      const ys = down(n, Math.max(a + (o.kind === 'half' ? 0.022 : 0.045), hi - 0.02 - (n - 1) * 0.12), hi - 0.02)
       out.push(
         buttonsAt(
           (x, y, z) => on(x, y, z) - 0.0024,
-          down(n, a + (o.kind === 'half' ? 0.022 : 0.045), hi - 0.02).map((y): [number, number] => [0, y]),
+          ys.map((y): [number, number] => [0, y]),
           o.color,
           { r, under: at.under },
         ),
       )
+      // (each in its hole: the thread round it is seen over and under the button)
+      const m = nothing()
+      const rise = at.bones ? 0.0045 : 0.0025
+      for (const y of ys) {
+        const [p, q] = [y - r * 1.9, y + r * 1.9]
+        bar(m, [0, p, front(on, 0, p) + rise], [0, q, front(on, 0, q) + rise], [0, 0, 1], 0.0011, 0.0004)
+      }
+      out.push(hard('cords', m, 'cloth', o.color, { under: at.under }))
+    }
     return out
   }
   if (o.kind === 'double') {
@@ -569,9 +599,14 @@ function openingOf(on: Sdf, o: Opening, cloth: Cloth, at: { lo: number; hi: numb
       0.0034,
       4,
     )
+    // (it goes straight over the hollow of the chest, as the cloth under it does)
+    const over =
+      (d: number): Sdf =>
+      (_x, y) =>
+        d + 0.0065 * Math.exp(-(((y - 1.235) / 0.05) ** 2))
     return [
-      strip(0.0115, y0 + 0.001, hi, { color: o.strip ?? o.color }, 0.0012),
-      { ...strip(0.0042, y0 + 0.002, hi, { color: o.color, kind: 'metal' }, 0.0034), seam: undefined },
+      strip(0.0115, y0 + 0.001, hi, { color: o.strip ?? o.color }, over(0.003)),
+      { ...strip(0.0042, y0 + 0.002, hi, { color: o.color, kind: 'metal' }, over(0.005)), seam: undefined },
       hard('buttons', m, 'metal', o.color),
     ]
   }
@@ -644,8 +679,8 @@ function frills(body: Body, o: Frill | undefined, on: FrillOn, side: Side): Piec
         out: wavy(turn, 15, down, 0.0065),
         lo: [-0.36, 1.12, -0.2],
         hi: [0.36, 1.52, 0.27],
-        h: 0.006,
-        tris: 620,
+        h: 0.0056,
+        tris: 900,
         cuts: [edge, { c: (x, y, z) => down(x, y, z) - long + 0.004 * Math.sin(turn(x, y, z) * 15), t: edge.t }],
         fill: 0.004,
         ...side,
@@ -998,7 +1033,8 @@ export function trousers(s: Self, o: LegWish): Worn {
         })
   }
   if (o.belt) pieces.push(...belt(s, bare, waist - 0.016, o.belt, o.under))
-  return { pieces, cover: [hidden((x, y, z) => bare(x, y, z) - SLACK.by, cuts, 0.019)], surface: f }
+  // (laces and buckles stand out of a shoe: over them the cloth hides a little more)
+  return { pieces, cover: [hidden((x, y, z) => bare(x, y, z) - SLACK.by - 0.009 * smooth(0.26, 0.14, y), cuts, 0.012)], surface: f }
 }
 const waistband = (body: Body, on: Sdf, waist: number, wide: number, cloth: Cloth, side: Side & { deep?: number }): Piece => ({
   ...bandOf({
@@ -1121,7 +1157,7 @@ export function bowOf(on: Sdf, x0: number, y0: number, c: Cloth, size = 1, ends 
 }
 
 /** What a skirt is: how it falls. */
-export type Fall = 'folds' | 'pleats' | 'pencil' | 'tiers' | 'wrap' | 'godets' | 'bubble' | 'panels'
+export type Fall = 'folds' | 'pleats' | 'pencil' | 'tiers' | 'wrap' | 'godets' | 'bubble' | 'panels' | 'tulle'
 export type SkirtWish = Cloth & {
   waist?: number
   hem: number
@@ -1233,6 +1269,9 @@ function skirtSide(body: Body, o: SkirtWish): Sdf {
     return (side - fold) * 0.82
   }
 }
+/** From what height a skirt surely hides the legs: the thighs' tops, and of a long one the knees too (they would come through
+ *  when sitting). */
+const legsFrom = (hem: number, more: number) => (hem + more < 0.42 ? Math.max(hem + more + 0.25, 0.47) : Math.max(hem + more + 0.14, 0.8))
 export const skirtBones = (body: Body, hem: number) => (x: number, y: number, z: number) => body.move(x, y, z, { skirt: smooth(0.96, 0.8, y) * (hem < 0.8 ? 1 : 0.5) })
 const slitCut = (o: { x: number; high: number }, hem: number): Cut => ({
   c: (x, y, z) => {
@@ -1250,7 +1289,7 @@ export function skirt(s: Self, o: SkirtWish): Worn {
   const bones = skirtBones(body, o.hem)
   const big = 0.2 * Math.max(1, o.flare) * body.b.hip + 0.1 + (o.deep ?? 0.02)
   const rHem = 0.155 * o.flare * 1.1
-  const shape = hemUp(o.hemShape ?? 'flat', o.hemBy ?? 0)
+  const shape = hemUp(o.hemShape ?? 'flat', o.hemBy ?? 0, o.fall === 'panels' ? (o.folds ?? 8) : undefined)
   const slit = o.slit
   const up = (x: number, z: number) => shape(x, z)
   const t = round(RS, rHem)
@@ -1258,45 +1297,54 @@ export function skirt(s: Self, o: SkirtWish): Worn {
   // (no hem up here: a border woven along the hem has nothing to do at the waist)
   const waistC: Cut = { c: (_x, y) => y - waist, plain: true }
   // (a sewn-on edge takes the cloth's place, it does not lie over it: two coarse sheets a hair apart show through each other)
-  const ring = o.trim && (o.fall ?? 'folds') !== 'tiers' ? 0.027 : 0
+  const ring = o.trim && !['tiers', 'tulle'].includes(o.fall ?? 'folds') ? 0.027 : 0
   const cuts: Cut[] = [ring ? { c: (x, y, z) => hemC.c(x, y, z) + ring - 0.0015, t, bare: true } : hemC, waistC]
   if (slit) cuts.push(slitCut(slit, o.hem))
   // (only the trunk and the thighs' tops are surely under it: the legs may step out)
-  const shown = Math.max(o.hem + 0.14 + (o.hemBy ?? 0) + (slit ? slit.high : 0), 0.8)
+  const shown = legsFrom(o.hem, (o.hemBy ?? 0) + (slit ? slit.high : 0))
   const cloth: Cloth = { color: o.color, color2: o.color2, kind: o.kind }
   const seams: Join = (_x, y, z) => [z - 0.009, y]
   // (an inner face as far up as an eye sees under it)
   const lining: Sdf = (_x, y) => y - (o.hem + 0.15 + (o.hemBy ?? 0) + (slit ? slit.high : 0))
   const long = clamp((waist - o.hem) / 0.45, 0.8, 1.7)
   const tris = o.tris ? o.tris * 0.7 : Math.round((o.fall === 'pleats' ? 1500 : 1000) * long * (o.less ?? 1))
-  const side = { uv, bones, under: o.under }
-  const pieces: Piece[] = []
   const fall = o.fall ?? 'folds'
-  if (fall === 'tiers') {
-    // each tier is gathered on under the one over it, and wider
+  // (of layers of net, all move as the outer one does: none comes through another on one who sits)
+  const asOne = (x: number, y: number, z: number) => {
+    const k = 0.17 / Math.max(0.02, Math.hypot(x, z))
+    return bones(x * k, y, z * k)
+  }
+  const side = { uv, bones: fall === 'tulle' || fall === 'tiers' ? asOne : bones, under: o.under }
+  const pieces: Piece[] = []
+  if (fall === 'tiers' || fall === 'tulle') {
+    // each tier is gathered on under the one over it, and wider (of tulle: one skirt, and under its edge the edges of
+    // others, all in the same close waves, so that none comes through another)
+    const net = fall === 'tulle'
     const n = o.tiers ?? 3
-    const high = (waist - o.hem) / n
+    const rows = net ? [waist, ...Array.from({ length: n }, (_, k) => mix(waist, o.hem, mix(0.62, 1, k / (n - 1))))] : Array.from({ length: n + 1 }, (_, k) => mix(waist, o.hem, k / n))
     for (let k = 0; k < n; k++) {
-      const [y1, y0] = [waist - high * k, waist - high * (k + 1)]
+      const [y1, y0] = [rows[k], rows[k + 1]]
+      const high = net && k ? 0.06 : y1 - y0
       const g: Sdf = (x, y, z) => {
         const d = f(x, y, z)
         if (d > 0.08) return d
         const v = clamp((y1 - y) / high)
         const a = Math.atan2(x, z)
-        // (gathered at its top, full at its foot; the next one starts under its edge)
-        return d - 0.013 * v ** 0.7 + (k ? 0.006 : 0) - 0.0042 * (k ? 1 : v) * Math.sin(a * (17 + 5 * k) + k)
+        // (gathered at its top, full at its foot; the next one starts under its edge, and goes further in there: it may not
+        // come through on one who sits)
+        return d - 0.013 * v ** 0.7 + (k ? (net ? 0.012 : 0.009) + 0.4 * Math.max(0, y - y1) : 0) - (net ? 0.0055 * v : 0.0042 * (k ? 1 : v)) * Math.sin(net ? a * 16 : a * (17 + 5 * k) + k)
       }
-      const c: Cut[] = [{ c: (x, y, z) => y0 + (k === n - 1 ? up(x, z) : 0) - y, t }, k ? { c: (_x, y) => y - y1 - 0.012, bare: true } : waistC]
+      const c: Cut[] = [{ c: (x, y, z) => y0 + (k === n - 1 ? up(x, z) : 0) - y, t }, k ? { c: (_x, y) => y - y1 - 0.05, bare: true } : waistC]
       const alt: Cloth = o.border && k % 2 ? { ...cloth, color: o.color2 ?? o.color, color2: o.color } : cloth
-      pieces.push(
-        sew({
+      pieces.push({
+        ...sew({
           name: 'skirt',
           cloth: alt,
           f: g,
           lo: [-big, y0 - 0.02, -big],
-          hi: [big, y1 + 0.03, big + 0.07],
+          hi: [big, y1 + 0.09, big + 0.07],
           h: 0.0085,
-          tris: Math.round(tris * (0.9 / n + 0.1 * (k - 1))),
+          tris: Math.round(tris * (net ? (k ? 0.4 : 0.6) : 0.9 / n + 0.1 * (k - 1))),
           cuts: c,
           join: seams,
           thick: 0.004,
@@ -1304,7 +1352,15 @@ export function skirt(s: Self, o: SkirtWish): Worn {
           lining: k === n - 1 ? lining : undefined,
           ...side,
         }),
-      )
+        // (in two colours: under the one over it, it is of that one's)
+        ...(k && o.border && o.color2
+          ? { look: (_x: number, y: number) => ({ c: hex(k % 2 ? o.color2! : o.color), c2: hex(k % 2 ? o.color : o.color2!), m: clamp(0.5 + (y - y1 - 0.002) * 150) }) }
+          : {}),
+        // (where two lie one over the other, both follow the bend of one who sits: finer there; and what is under is as light
+        // as what is over it, if a corner shows all the same)
+        care: (_x, y) => (Math.abs(y - y0 - 0.02) < 0.045 || (k && y > y1 - 0.01) ? 2.6 : 1),
+        air: (_x, y) => (k ? 0.9 * smooth(y1 - 0.012, y1 + 0.008, y) : 0),
+      })
     }
   } else {
     const panels = fall === 'panels' || (o.border && o.border < 0)
@@ -1884,7 +1940,7 @@ export function apron(s: Self, o: ApronWish): Worn {
   const [t0, l0] = [body.trunk(0.6, 0.0205), body.leg((t) => body.LEG(Math.min(1, t)) + 0.034, -0.02, 0.6)]
   const legsOn: Sdf = (x, y, z) => smin(t0(x, y, z), l0(Math.abs(x), y, z) + 0.06 * smooth(0.95, 1.05, y), 0.09)
   // (it is worn over skirts too: from the waist it falls as they do)
-  const over = skirtSide(body, { color: '', waist: 1.09, hem: 0.47, flare: 1.46, folds: 8, deep: 0.014, ease: 0.024 })
+  const over = skirtSide(body, { color: '', waist: 1.09, hem: 0.47, flare: 1.56, folds: 8, deep: 0.014, ease: 0.024 })
   const on: Sdf = (x, y, z) => (y > 1.12 ? legsOn(x, y, z) : smin(legsOn(x, y, z), over(x, y, z) + 0.04 * smooth(1.06, 1.12, y), 0.03))
   const y0 = 0.62 + 0.22 * (1 - (o.long ?? 1))
   const bibOn = o.form !== 'waist'
@@ -1961,7 +2017,14 @@ export function apron(s: Self, o: ApronWish): Worn {
   // (it hangs as one sheet when the legs walk under it)
   const bones = skirtBones(body, y0)
   for (const [k, p] of pieces.entries()) if (['apron', 'pocket', 'pockets', 'trim', 'buttons'].includes(p.name)) pieces[k] = { ...p, bones }
-  return { pieces, cover: [(x, y, z) => Math.max(on(x, y, z), 0.022 + poly(pts)(x, y), 0.02 - z, 0.9 - y)], surface: on }
+  // (a wide skirt would stand out through it: what is a little before it, within its outline, is hidden too. What is well
+  // behind it stays: it stands off the chest and the knees, and is seen from the side)
+  const inside = poly(pts)
+  const cover: Sdf = (x, y, z) => {
+    const d = on(x, y, z)
+    return Math.max(d - 0.11 * smooth(1.02, 0.86, y), -0.022 - d, mix(0.004, 0.022, smooth(1.0, 1.12, y)) + inside(x, y), 0.02 - z)
+  }
+  return { pieces, cover: [cover], surface: on }
 }
 
 /** Dungarees' bib and straps, over a top. `form`: a heart's top, or a high round one. */
@@ -2132,7 +2195,7 @@ export function tie(_s: Self, on: Sdf, c: Cloth & { long?: number; bow?: boolean
 }
 
 /** A hood lying on the back, and its cords. */
-export function hood(s: Self, c: Cloth, cords?: string): Piece[] {
+export function hood(s: Self, c: Cloth, cords?: string, o: { /** how far off the body the cloth under it is */ off?: number; ears?: string } = {}): Piece[] {
   const { body } = s
   const z0 = NECK_Z
   const roll = path(
@@ -2152,7 +2215,7 @@ export function hood(s: Self, c: Cloth, cords?: string): Piece[] {
     { name: 'hood', f, lo: [-0.15, 1.3, -0.2], hi: [0.15, 1.53, 0.11], h: 0.0055, tris: 1000, ...lookOf(c), uv: (x, y, z) => [Math.atan2(x, z - z0) * 0.1, y], bones: () => [[boneOf('chest'), 1]] },
   ]
   if (cords) {
-    const on = body.trunk(0.8, 0.022)
+    const on = body.trunk(0.8, o.off ?? 0.022)
     const cy = [1.425, 1.385, 1.34, 1.3]
     const g = tube(
       cy.map((y, k) => [0.032 + 0.003 * k, y, front(on, 0.032 + 0.003 * k, y) + 0.003] as V3),
@@ -2160,6 +2223,22 @@ export function hood(s: Self, c: Cloth, cords?: string): Piece[] {
       { steps: 3 },
     )
     out.push({ name: 'cords', f: (x, y, z) => g(Math.abs(x), y, z), lo: [0.015, 1.28, 0], hi: [0.06, 1.45, 0.24], h: 0.0026, tris: 160, kind: 'cloth', look: hex(cords), mirror: true, light: true })
+  }
+  // (a beast's ears on its back, seen when the hood is down)
+  if (o.ears) {
+    const e = egg([0.07, 1.372, -0.166], [0.027, 0.034, 0.015], [0.3, 0.3, -0.7])
+    out.push({
+      name: 'hood',
+      f: (x, y, z) => e(Math.abs(x), y, z),
+      lo: [0.02, 1.32, -0.21],
+      hi: [0.12, 1.43, -0.12],
+      h: 0.005,
+      tris: 150,
+      ...lookOf({ ...c, color: o.ears }),
+      mirror: true,
+      uv: (x, y) => [x, y],
+      bones: () => [[boneOf('chest'), 1]],
+    })
   }
   return out
 }
@@ -2356,8 +2435,9 @@ export function socks(s: Self, c: Cloth, high: number, o: { top?: 'rib' | 'turne
   const { body } = s
   const out = 0.0045 + (o.thick ?? 0)
   const leg = body.leg((t) => body.LEG(Math.min(1, t)) + out, 0, 1.05)
-  const on: Sdf = (x, y, z) => leg(Math.abs(x), y, z)
-  const solid: Sdf = (x, y, z) => smax(on(x, y, z), Math.max(y - high, 0.06 - y), 0.004)
+  // (the foot too: it shows in a sandal and in a low shoe)
+  const on: Sdf = (x, y, z) => (y > 0.13 ? leg(Math.abs(x), y, z) : smin(leg(Math.abs(x), y, z), body.footIn(Math.abs(x), y, z) - 0.0056 - (o.thick ?? 0) / 2, 0.006))
+  const solid: Sdf = (x, y, z) => smax(on(x, y, z), y - high, 0.004)
   const { uv, part } = partsOf(body, { legs: true, arms: false })
   const end: Cut = { c: (_x, y) => y - high, t: round(RL, 0.05) }
   const pieces: Piece[] = [
@@ -2365,11 +2445,11 @@ export function socks(s: Self, c: Cloth, high: number, o: { top?: 'rib' | 'turne
       name: 'socks',
       cloth: c,
       f: on,
-      lo: [0.004, 0.05, -0.13],
-      hi: [0.2, high + 0.02, 0.12],
+      lo: [0.004, -0.01, -0.13],
+      hi: [0.2, high + 0.02, 0.2],
       h: 0.0062,
-      tris: Math.round(300 + 700 * high),
-      cuts: [end, { c: (_x, y) => 0.06 - y, bare: true }],
+      tris: Math.round(560 + 700 * high),
+      cuts: [end],
       join: (_x, y, _z, _p, q) => [y - 0.1, q[0]],
       fill: 0.005,
       part,

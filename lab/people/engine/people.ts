@@ -80,7 +80,8 @@ export function shapeOf(f: Figure): Shape {
   const young = f.age < 14
   const w = within(f.weight, -1, 1) * (young ? 0.6 : 1)
   const m = within(f.muscle, -1, 1) * (young ? 0.3 : 1)
-  const up = Math.max(0, w)
+  // (the last of the way does most: from well built it goes on to really big)
+  const up = Math.max(0, w) * (0.5 + 0.5 * Math.max(0, w))
   const down = Math.max(0, -w)
   const she = 1 - f.frame
   const s: Shape = {
@@ -90,14 +91,14 @@ export function shapeOf(f: Figure): Shape {
     trunk: within(r.trunk + 0.1 * d, 0.92, 1.05),
     arms: within(r.arms + 0.3 * d, 0.88, 1.08),
     shoulder: r.shoulder + 0.02 * w + 0.08 * m,
-    chest: r.chest + 0.08 * up - 0.05 * down + 0.07 * m,
-    waist: r.waist + 0.2 * up - 0.08 * down - 0.02 * m,
-    hip: r.hip + 0.13 * up - 0.07 * down,
-    bust: young ? r.bust : Math.max(0, r.bust + 0.2 * w * she),
-    belly: within(r.belly * (1 - down) + up * mix(0.42, 0.62, f.frame) - 0.12 * Math.max(0, m), 0, 1),
-    limb: r.limb + 0.15 * up - 0.11 * down + 0.07 * m,
+    chest: r.chest + 0.23 * up - 0.07 * down + 0.07 * m,
+    waist: r.waist + 0.38 * up - 0.1 * down - 0.02 * m,
+    hip: r.hip + 0.2 * up - 0.09 * down,
+    bust: young ? r.bust : Math.max(0, r.bust + (0.15 * w + 0.3 * up) * she),
+    belly: within(r.belly * (1 - down) + up * mix(0.6, 0.85, f.frame) - 0.12 * Math.max(0, m), 0, 1.2),
+    limb: r.limb + 0.33 * up - 0.13 * down + 0.07 * m,
     muscle: within(r.muscle + 0.5 * m, 0, 1),
-    neck: r.neck + 0.13 * up - 0.07 * down + 0.1 * m,
+    neck: r.neck + 0.26 * up - 0.07 * down + 0.1 * m,
     hands: r.hands,
     feet: r.feet,
     stoop: r.stoop,
@@ -105,46 +106,72 @@ export function shapeOf(f: Figure): Shape {
   for (const [k, far] of Object.entries(TWEAKS) as [Tweak, number][]) s[k] += far * within(f.by?.[k] ?? 0, -1, 1)
   s.legs = within(s.legs, 0.82, 1.15)
   s.arms = within(s.arms, 0.85, 1.12)
-  s.bust = young ? r.bust : within(s.bust, 0, 1.25)
-  s.belly = within(s.belly, 0, 1)
+  s.bust = young ? r.bust : within(s.bust, 0, 1.45)
+  s.belly = within(s.belly, 0, 1.3)
   s.shoulder = within(s.shoulder, 0.78, 1.12)
-  s.chest = within(s.chest, 0.8, 1.14)
+  s.chest = within(s.chest, 0.77, 1.3)
   // (the shoulders' own field is over the chest's, which carries the arms out too)
   s.shoulder -= 0.5 * (s.chest - BASE.chest)
-  s.hip = within(s.hip, 0.84, 1.2)
-  s.waist = within(Math.max(s.waist, 0.74 * s.hip), 0.76, 1.22)
-  s.limb = within(s.limb, 0.79, 1.2)
-  s.neck = within(s.neck, 0.72, 1.2)
+  s.hip = within(s.hip, 0.81, 1.38)
+  s.waist = within(Math.max(s.waist, 0.74 * s.hip), 0.75, 1.48)
+  s.limb = within(s.limb, 0.76, 1.36)
+  s.neck = within(s.neck, 0.7, 1.32)
   s.tall = height / (1.749 + 0.271 * (s.head - 1) + 0.75 * (s.legs - 1) + 0.42 * (s.trunk - 1))
   return s
 }
-/** What an age does to a face, before its own features. */
-export function faceOf(age: number, frame: number): Partial<Record<Feature, number>> {
+/** What an age, a frame and a weight do to a face, before its own features. */
+export function faceOf(age: number, frame: number, weight = 0): Partial<Record<Feature, number>> {
   const kid = within((15 - age) / 8, 0, 1)
   const old = within((age - 45) / 30, 0, 1)
   const man = frame * within((age - 11) / 8, 0, 1)
   const she = (1 - frame) * within((age - 9) / 9, 0, 1)
+  const fat = Math.max(0, weight)
+  const thin = Math.max(0, -weight) * (1 - kid)
   return {
-    jaw: mix(-0.1, 0.05, frame) * (1 - kid) - 0.13 * kid,
-    chin: 0.75 * man - 0.15 * she - 0.7 * kid,
-    cheek: 0.75 * kid + 0.3 * she - 0.15 * man + 0.1 * old,
-    wide: 0.03 * kid,
-    ridge: 0.95 * man - 0.55 * she - 0.8 * kid,
-    eyeSize: 0.08 + 0.11 * kid + 0.06 * she - 0.06 * man - 0.05 * old,
-    eyeApart: 0.02 + 0.06 * kid + 0.02 * she,
-    eyeTilt: 0.12 * she - 0.25 * old,
-    noseWide: 0.12 * man - 0.09 * she - 0.1 * kid + 0.08 * old,
-    noseLong: 0.06 * man - 0.24 * kid - 0.03 * she + 0.06 * old,
-    noseOut: 0.2 * man - 0.08 * she - 0.42 * kid + 0.12 * old,
-    noseUp: 0.7 * kid + 0.35 * she - 0.1 * old,
-    lipsFull: 0.14 * she - 0.14 * man - 0.05 * kid - 0.16 * old,
-    lipsWide: -0.15 * kid - 0.02 * she + 0.03 * man,
-    browThick: 0.25 * she + 0.1 * man,
+    jaw: mix(-0.06, 0.05, frame) * (1 - kid),
+    chin: 0.62 * man + 0.1 * she,
+    // (from the child's own head on, there is little to do: under fourteen it is `head-child`)
+    faceLong: -0.055 * kid + 0.02 * man + 0.02 * old,
+    full: 0.1 * kid + 0.9 * fat - 0.35 * thin + 0.08 * she,
+    bones: 0.25 * she + 0.1 * man + 0.7 * thin - 0.3 * fat + 0.25 * old,
+    forehead: 0.5 * kid + 0.2 * she - 0.15 * man,
+    chinWide: 0.07 + 0.09 * man - 0.05 * she + 0.17 * fat,
+    sag: 0.85 * old + 0.2 * fat * within((age - 25) / 30, 0, 1),
+    hood: 0.7 * old + 0.15 * man,
+    noseRoot: -0.1 * she + 0.1 * man,
+    noseHump: -0.15 * she + 0.12 * man + 0.2 * old,
+    noseTip: -0.08 * she + 0.04 * man + 0.1 * old,
+    muzzle: -0.22 * (1 - kid) - 0.1 * old,
+    mouthHigh: 0.3 * kid - 0.1 * old,
+    lipTop: -0.1 * old,
+    eyeOpen: 0.04 + 0.05 * kid - 0.09 * old,
+    earsOut: 0.2 * kid,
+    cheek: 0.05 * kid + 0.25 * she - 0.15 * man - 0.1 * old + 0.35 * fat - 0.3 * thin,
+    wide: 0.02 * fat,
+    ridge: 0.75 * man - 0.55 * she - 0.7 * kid,
+    eyeSize: 0.08 + 0.08 * kid + 0.06 * she - 0.05 * man - 0.05 * old,
+    eyeApart: 0.02 + 0.025 * kid + 0.02 * she,
+    eyeTilt: 0.12 * she - 0.3 * old,
+    noseWide: 0.12 * man - 0.09 * she + 0.1 * old,
+    noseLong: 0.06 * man - 0.03 * she + 0.12 * old,
+    noseOut: 0.2 * man - 0.08 * she + 0.14 * old,
+    noseUp: 0.45 * kid + 0.35 * she - 0.25 * old,
+    lipsFull: 0.14 * she - 0.1 * man + 0.1 * kid - 0.2 * old,
+    lipsWide: -0.13 * kid - 0.02 * she + 0.03 * man,
+    // (brows a little open at the middle: at rest a face is friendly)
+    browTilt: -0.2 - 0.12 * kid - 0.1 * old,
+    browThick: 0.25 * she + 0.1 * man - 0.1 * kid,
     browHigh: 0.15 * she - 0.1 * man + 0.2 * kid,
-    ears: 0.05 * kid + 0.12 * old,
+    ears: 0.05 * kid + 0.24 * old,
   }
 }
 
+/** A child's face keeps to these whatever is asked: past them the mouth's bone comes out before the nose, and the face stops
+ *  being a child's. */
+const CHILD: Partial<Record<Feature, [number, number]>> = {
+  muzzle: [-0.7, 0.1], noseOut: [-0.3, 0.3], noseLong: [-0.12, 0.08], noseRoot: [-0.6, 0.5], noseHump: [-0.4, 0.3], noseWide: [-0.2, 0.26], noseTip: [-0.2, 0.3],
+  chin: [-0.5, 0.5], full: [-0.2, 0.42], cheek: [-0.3, 0.45], wide: [-0.07, 0.06], chinWide: [-0.08, 0.3], bones: [-0.5, 0.5], sag: [0, 0], hood: [-0.4, 0.7], ridge: [-1, 0], jaw: [-0.08, 0.08], lipsFull: [-0.12, 0.34], browThick: [-0.4, 0.2], browTilt: [-0.9, 0.05], browArch: [-0.5, 0.7],
+} // prettier-ignore
 const P = (id: string, ...colors: (string | null)[]): Worn => (colors.length ? { id, colors } : { id })
 /** A person as a player makes them: this is what is kept, copied and sent. `face`: how much each feature differs from
  *  what the age and the frame give. */
@@ -178,8 +205,8 @@ export function tintOf(skin: string): { lips: string; blush: string } {
 }
 /** High hair cannot stand up in a hat: what it looks like combed down under one (the words keep the real one). */
 const UNDER_HAT: Record<string, string> = {
-  'top-curls': 'crop', spiky: 'crop', crest: 'crop', quiff: 'short', bun: 'low-bun', 'man-bun': 'low-bun', 'crown-plait': 'low-bun',
-  'high-pony': 'low-pony', ponytail: 'low-pony', 'half-up': 'long', 'space-buns': 'plaits', pigtails: 'plaits', puffs: 'plaits',
+  'top-curls': 'crop', 'fade-curls': 'crop', 'flat-top': 'crop', spiky: 'crop', crest: 'crop', quiff: 'short', undercut: 'short', messy: 'short', bun: 'low-bun', 'top-knot': 'low-bun', 'man-bun': 'low-bun',
+  'crown-plait': 'low-bun', 'high-pony': 'low-pony', ponytail: 'low-pony', 'half-up': 'long', 'space-buns': 'plaits', pigtails: 'plaits', puffs: 'plaits', afro: 'curls', 'back-plait': 'low-pony',
 } // prettier-ignore
 /** hats that leave the top of the head free */
 const OPEN = /band|crown|wreath|tiara|visor|bow/
@@ -190,10 +217,13 @@ export const hairUnder = (parts: Wish['parts']): Wish['parts'] => {
 /** A whole recipe from a figure and what they wear: head, body, eyes, brows and lashes are filled in. */
 export function person(name: string, o: Wish): Recipe {
   const { figure: f } = o
-  const own = faceOf(f.age, f.frame)
+  const own = faceOf(f.age, f.frame, f.weight)
   const face = { ...own }
   for (const [k, v] of Object.entries(o.face ?? {})) face[k as Feature] = (own[k as Feature] ?? 0) + v
-  for (const k of Object.keys(face) as Feature[]) face[k] = within(face[k]!, LIMIT[k][0], LIMIT[k][1])
+  for (const k of Object.keys(face) as Feature[]) {
+    const [a, b] = (f.age < 14 && CHILD[k]) || LIMIT[k]
+    face[k] = within(face[k]!, a, b)
+  }
   const tint = tintOf(o.skin)
   return {
     v: 1,
@@ -207,7 +237,7 @@ export function person(name: string, o: Wish): Recipe {
     comb: o.comb,
     rest: { smileL: 0.32, smileR: 0.27, ...o.rest },
     parts: {
-      head: P(f.age > 58 ? 'head-old' : 'head'),
+      head: P(f.age > 58 ? 'head-old' : f.age < 14 ? 'head-child' : 'head'),
       body: P('body'),
       eyes: P('eyes'),
       brows: P(f.frame > 0.5 && f.age > 14 ? 'brows-full' : 'brows-soft'),

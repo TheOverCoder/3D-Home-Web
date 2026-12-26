@@ -1,15 +1,15 @@
 import { EXTRAS } from './extras'
-import { falling, MORE_HAIR } from './hairs'
+import { BEARDS, HAIRS_MADE } from './hairs'
 import type { Self } from '../person'
-import { beard, bob, cap, curls, flowTo, hairPiece, hairline, moustache, plait, shortLocks, sleek, tail } from '../hair'
 import { fromHead, onNeck, skull, toHead } from '../head'
 import { boneOf } from '../bones'
 import { blend } from '../person'
 import type { Piece } from '../piece'
-import { egg, lumps, mix, norm, ring, smax, smin, smooth, stack, tube, type Sdf, type V3 } from '../sdf'
+import { egg, lumps, mix, smax, smin, smooth, stack, tube, type Sdf, type V3 } from '../sdf'
 import { apron, belt, bib, braces, earrings, glasses, hood, jacket, layer, poly, scarf, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
 import { pocket } from '../cut'
 import { front } from '../body'
+import { light } from '../../engines/clothes/engine'
 import { LIBRARY } from '../../engines/clothes/library'
 import { browLine, EYE } from './faceFields'
 import type { EngineHead } from './head'
@@ -31,6 +31,7 @@ const headOf = (s: Self) => s.head as unknown as EngineHead
 const person: Spec[] = [
   { id: 'head', slot: 'head', name: 'ראש', colors: ['#eebd9a', '#c4655c', '#d9604a'], make: () => ({ pieces: middle(0).skinPieces, cover: [] }) },
   { id: 'head-old', slot: 'head', name: 'ראש עם קמטים', colors: ['#eebd9a', '#c4655c', '#d9604a'], make: () => ({ pieces: middle(1).skinPieces, cover: [] }) },
+  { id: 'head-child', slot: 'head', name: 'ראש של ילד', colors: ['#eebd9a', '#c4655c', '#d9604a'], make: () => ({ pieces: middle(0, 1).skinPieces, cover: [] }) },
   { id: 'body', slot: 'body', name: 'גוף', colors: ['#eebd9a', '#c4655c', '#d9604a'], make: () => ({ pieces: middle(0).bodyPieces, cover: [] }) },
   {
     id: 'eyes',
@@ -438,6 +439,7 @@ const J = (id: string, name: string, colors: string[], o: Omit<Parameters<typeof
     slot: 'over',
     name,
     colors,
+    cloth: true,
     takes: 2,
     ...more,
     make: (s) => {
@@ -703,7 +705,8 @@ const sock: Spec[] = [
       worn(
         trousers(s, {
           color: ONE,
-          waist: 0.99,
+          // (no higher: under a dress they would come through at the hips)
+          waist: 0.905,
           band: false,
           to: 1.02,
           wide: [
@@ -716,269 +719,6 @@ const sock: Spec[] = [
         }),
       ),
   },
-]
-
-// ── hair ──
-const H = (id: string, name: string, make: (s: Self) => Piece | Piece[], colors = ['#6b4128', '#8f5e3a'], more: Partial<Spec> = {}): Spec => ({
-  id,
-  slot: 'hair',
-  name,
-  colors,
-  ...more,
-  make: (s) => {
-    const q = make(s)
-    const list = Array.isArray(q) ? q : [q]
-    const m = worn(list, { of: 'hair' })
-    // (the skin well under it is not drawn)
-    return { pieces: m.pieces, cover: list.filter((p) => p.name === 'hair').map((p) => (x, y, z) => p.f(x, y, z) + 0.002) }
-  },
-})
-const hair: Spec[] = [
-  H('long', 'שיער ארוך גלי', falling({ long: 0.29, wide: 1.03, wave: 0.0065, part: 0.026, layers: 0.02, tris: 5000 })),
-  H('bob', 'קארה עם פוני', (s) => bob(s, { long: 0.082, fringe: 0.037, tips: TWO }), ['#17131a', '#2c2632']),
-  H('bob-open', 'קארה פתוח', (s) => bob(s, { long: 0.075, wave: 0.004, tips: TWO })),
-  H(
-    'plaits',
-    'שתי צמות',
-    (s) => {
-      const at: V3 = [0.079, -0.048, -0.032]
-      const [fl, fr] = [flowTo(at), flowTo([-at[0], at[1], at[2]])]
-      const pulled = sleek({
-        flow: (x, y, z) => (x > 0 ? fl(x, y, z) : fr(x, y, z)),
-        thick: (x, y) => 0.0078 - 0.0065 * Math.exp(-((x / 0.0022) ** 2)) * smooth(-0.02, 0.03, y),
-        line: hairline({ high: 0.002, temple: 0.004 }),
-        deep: 0.0022,
-        every: 0.009,
-      })
-      const plaits = [1, -1].flatMap((k) =>
-        plait(
-          [
-            [at[0] * k, at[1], at[2]],
-            [0.098 * k, -0.085, -0.008],
-            [0.1 * k, -0.135, 0.034],
-            [0.092 * k, -0.19, 0.06],
-          ],
-          0.0165,
-          3.2,
-        ),
-      )
-      const bow = (k: number): Sdf => ring([0.092 * k, -0.205, 0.0625], 0.0085, 0.0052, [0.5, 0, 0])
-      return [
-        hairPiece(s, { ...pulled, locks: plaits, tris: 3600, lo: [-0.14, -0.23, -0.13], hi: [0.14, 0.15, 0.12], h: 0.0034, tips: TWO, melt: 0.003 }),
-        {
-          name: 'bows',
-          f: onNeck(s.body, (x, y, z) => Math.min(bow(1)(x, y, z), bow(-1)(x, y, z))),
-          lo: fromHead(s.body, [-0.12, -0.23, 0.03]),
-          hi: fromHead(s.body, [0.12, -0.18, 0.1]),
-          h: 0.003,
-          tris: 240,
-          kind: 'cloth',
-          look: [0, 0, 1],
-          bones: s.rigid('head'),
-        },
-      ]
-    },
-    ['#7a4520', '#a0642f', '#d23f36'],
-  ),
-  H(
-    'bun',
-    'גולגול',
-    (s) => {
-      const to: V3 = [0, 0.085, -0.098]
-      const pulled = sleek({ flow: flowTo(to), thick: () => 0.0085, line: hairline({ high: 0, temple: 0.003 }), deep: 0.0026, every: 0.0095 })
-      const c: V3 = [0, 0.112, -0.112]
-      const n = norm([0, 0.62, -0.78])
-      const bun: Sdf = (x, y, z) => {
-        const p: V3 = [x - c[0], y - c[1], z - c[2]]
-        const up = p[0] * n[0] + p[1] * n[1] + p[2] * n[2]
-        const [u, v] = [p[0], p[1] * 0.78 + p[2] * 0.62]
-        const rho = Math.hypot(u, v)
-        const coil = Math.abs(Math.sin(Math.atan2(v, u) * 0.5 + rho * 150 + up * 40))
-        return Math.hypot(rho / 0.047, up / 0.035) * 0.04 - 0.04 - 0.0034 * (coil - 0.5)
-      }
-      return hairPiece(s, { ...pulled, more: [bun], tris: 3600, lo: [-0.12, -0.12, -0.18], hi: [0.12, 0.18, 0.12], h: 0.0034, melt: 0.003, tips: TWO })
-    },
-    ['#cfcac2', '#e6e2da'],
-  ),
-  H(
-    'ponytail',
-    'קוקו',
-    (s) => {
-      const to: V3 = [0, 0.06, -0.112]
-      const pulled = sleek({ flow: flowTo(to), thick: () => 0.0085, line: hairline({ high: 0.001, temple: 0.004, burn: 0.004 }), deep: 0.0026, every: 0.0095 })
-      const locks = tail(s, to, { long: 0.21, count: 9, w: 0.0165, out: [0, 0.75, -1], spread: 0.34, wave: 0.004, worn: s.body.trunk(0.3, 0.02), seed: 6 })
-      return [
-        hairPiece(s, { ...pulled, locks, tris: 4200, lo: [-0.12, -0.24, -0.24], hi: [0.12, 0.17, 0.12], h: 0.0036, melt: 0.0035, tips: TWO, hang: true }),
-        {
-          name: 'bows',
-          f: onNeck(s.body, ring([0, 0.0665, -0.121], 0.0165, 0.0052, [Math.PI / 2 - 0.6, 0, 0])),
-          lo: fromHead(s.body, [-0.03, 0.03, -0.15]),
-          hi: fromHead(s.body, [0.03, 0.1, -0.09]),
-          h: 0.0028,
-          tris: 200,
-          kind: 'cloth',
-          look: [0, 0, 1],
-          bones: s.rigid('head'),
-        },
-      ]
-    },
-    ['#8a3d1c', '#c06a34', '#e0a63a'],
-  ),
-  H(
-    'swept',
-    'סרוק לאחור',
-    (s) => {
-      const swept = sleek({
-        flow: (x, y, z) => [x + 0.12 * Math.max(0, 0.03 - y) * Math.sign(x) + 0.1 * z * x, -z + y * 0.3],
-        line: hairline({ high: 0.001, temple: 0.008, burn: 0.012 }),
-        thick: (x, y, z) =>
-          0.0055 + 0.0165 * smooth(0.045, 0.1, y) * smooth(-0.07, 0.06, z) * (1 - 0.35 * smooth(0.02, 0.07, Math.abs(x))) - 0.005 * Math.exp(-(((x - 0.043) / 0.0035) ** 2)) * smooth(0.05, 0.08, y),
-        deep: 0.0034,
-        every: 0.0125,
-      })
-      return hairPiece(s, { ...swept, tris: 3000, h: 0.003, tips: TWO })
-    },
-    ['#2a1c14', '#4a3220'],
-  ),
-  H('short', 'קצר', (s) => {
-    const line = hairline({ burn: 0.014, nape: 0.006, temple: 0.004 })
-    const locks = shortLocks({
-      rows: [
-        [1.3, 7, 0.05],
-        [1.02, 14, 0.055],
-        [0.76, 17, 0.055],
-        [0.5, 17, 0.045],
-      ],
-      way: (a, b) => [Math.sin(a) * 0.5 + 0.35, -0.2 - 0.6 * (1.2 - b), Math.cos(a) * 0.5 + 0.55],
-      w: 0.0135,
-      lift: 0.011,
-      fall: 0.7,
-      seed: 14,
-    }).filter((l) => l.p[2] < 0.045 || l.p[1] > 0.076)
-    const sides = shortLocks({
-      rows: [
-        [0.24, 16, 0.04],
-        [0.0, 14, 0.036],
-        [-0.28, 11, 0.034],
-      ],
-      arc: [1.36, Math.PI * 2 - 1.36],
-      way: (a) => [Math.sin(a) * 0.35, -1, Math.cos(a) * 0.35 - 0.35],
-      w: 0.0105,
-      lift: 0.0085,
-      seed: 3,
-    })
-    return hairPiece(s, { cap: cap(() => 0.0085, line), locks: [...locks, ...sides], tris: 3600, h: 0.0032, tips: TWO, melt: 0.004 })
-  }),
-  H(
-    'crop',
-    'קצוץ',
-    (s) =>
-      hairPiece(s, { cap: cap((x, y, z) => 0.0052 + 0.001 * lumps(x * 180, y * 180, z * 180, 3), hairline({ burn: 0.012, temple: 0.003, nape: 0.004 }), 0.004), kind: 'fur', tris: 1500, h: 0.0032 }),
-    ['#1b1411', '#3a2a22'],
-  ),
-  H(
-    'curls',
-    'תלתלים',
-    (s) => {
-      const line = hairline({ high: 0.002 })
-      return hairPiece(s, {
-        cap: cap(() => 0.012, line),
-        more: curls({ count: 210, r: 0.0165, off: 0.017, seed: 7, down: line, more: (a, b) => 0.014 * smooth(0.2, 1.1, b) + 0.004 * Math.cos(a) }),
-        tris: 5200,
-        h: 0.0036,
-        melt: 0.004,
-        hi: [0.14, 0.2, 0.16],
-        tips: TWO,
-      })
-    },
-    ['#5a3418', '#8a5a2e'],
-  ),
-  H(
-    'afro',
-    'אפרו',
-    (s) => {
-      const cloud: Sdf = (x, y, z) => egg([0, 0.072, -0.032], [0.142, 0.128, 0.132])(x, y, z) - 0.0065 * lumps(x * 75, y * 75, z * 75, 2) - 0.0035 * lumps(x * 150, y * 150, z * 150, 5)
-      const face: Sdf = egg([0, -0.06, 0.11], [0.0725, 0.12, 0.1])
-      const afro: Sdf = (x, y, z) => smax(Math.min(cloud(x, y, z), skull(x, y, z) - 0.016), -face(x, y, z), 0.005)
-      return hairPiece(s, {
-        clear: face,
-        cap: afro,
-        more: curls({ count: 150, r: 0.02, off: 0.052, seed: 5 }),
-        kind: 'fur',
-        tris: 5200,
-        lo: [-0.2, -0.1, -0.22],
-        hi: [0.2, 0.25, 0.19],
-        h: 0.0046,
-        melt: 0.008,
-      })
-    },
-    ['#241712', '#3a2a22'],
-  ),
-  H(
-    'locs',
-    'ראסטות קצרות',
-    (s) => {
-      const locks = [
-        ...shortLocks({
-          rows: [
-            [1.35, 8, 0.075],
-            [1.0, 15, 0.085],
-            [0.68, 19, 0.085],
-            [0.38, 17, 0.07],
-          ],
-          arc: [0, Math.PI * 2],
-          way: (a, b) => [Math.sin(a), 0.55 - 0.9 * (1.2 - b), Math.cos(a)],
-          w: 0.0098,
-          lift: 0.024,
-          fall: 0.62,
-          tip: 0.72,
-          seed: 12,
-        }).filter((l) => l.p[1] > 0.05 || l.p[2] < 0.03),
-        ...shortLocks({
-          rows: [
-            [0.12, 11, 0.07],
-            [-0.14, 10, 0.06],
-            [-0.4, 8, 0.05],
-          ],
-          arc: [1.75, Math.PI * 2 - 1.75],
-          way: (a) => [Math.sin(a), -0.35, Math.cos(a)],
-          w: 0.0098,
-          lift: 0.018,
-          fall: 0.8,
-          tip: 0.72,
-          seed: 17,
-        }),
-      ]
-      return hairPiece(s, { cap: cap(() => 0.004, hairline({ high: 0.004 }), 0.003), locks, tris: 4200, h: 0.0034, melt: 0.0015, tips: TWO })
-    },
-    ['#1b1411', '#4a2f1e'],
-  ),
-  H(
-    'ring',
-    'קירח עם שיער בצדדים',
-    (s) => {
-      const ringOf = cap((x, y, z) => 0.012 + 0.006 * lumps(x * 90, y * 50, z * 90, 3), hairline({ ears: 0 }), 0.008)
-      const bald: Sdf = (x, y, z) => smax(ringOf(x, y, z), y - 0.052 + 0.35 * Math.max(0, z), 0.012)
-      const tufts = shortLocks({
-        rows: [
-          [0.12, 14, 0.036],
-          [-0.1, 12, 0.034],
-        ],
-        arc: [1.35, Math.PI * 2 - 1.35],
-        way: (a) => [Math.sin(a) * 0.9, -0.45, Math.cos(a) * 0.9 - 0.4],
-        w: 0.0095,
-        lift: 0.014,
-        seed: 8,
-      })
-      return hairPiece(s, { cap: bald, locks: tufts, tris: 1700, melt: 0.006 })
-    },
-    ['#eeeae2', '#ffffff'],
-  ),
-]
-const beards: Spec[] = [
-  { id: 'moustache', slot: 'beard', name: 'שפם', colors: ['#6b4128', '#8f5e3a'], make: (s) => worn(moustache(s, { big: 1.1, curl: 0.25 }), { of: 'skin' }) },
-  { id: 'beard-short', slot: 'beard', name: 'זקן קצר', colors: ['#6b4128', '#8f5e3a'], make: (s) => worn(beard(s, { full: 0.3, tris: 1500 }), { of: 'skin' }) },
-  { id: 'beard-full', slot: 'beard', name: 'זקן מלא', colors: ['#6b4128', '#8f5e3a'], make: (s) => worn(beard(s, { full: 0.75, long: 0.042, tris: 2200 }), { of: 'skin' }) },
 ]
 
 // ── on the head ──
@@ -1199,6 +939,8 @@ const extras: Spec[] = [
   { id: 'hoops', slot: 'ears', name: 'עגילי חישוק', colors: ['#e8b84a'], make: (s) => worn(earrings(s, { color: ONE, r: 0.0145 }), { of: 'hair' }) },
 ]
 
+/** the big ones: their cloth cut with fewer triangles, as the engine's own (the files a phone fetches stay near 110 KB) */
+const BIG = ['hoodie', 'sundress', 'shirtdress', 'varsity', 'coat']
 export const PARTS: Spec[] = [
   ...person,
   ...brows,
@@ -1211,13 +953,12 @@ export const PARTS: Spec[] = [
   ...over,
   ...neck,
   ...feet,
-  ...hair,
-  ...MORE_HAIR.map(([id, name, make, colors]) => H(id, name, make, colors)),
-  ...beards,
+  ...HAIRS_MADE,
+  ...BEARDS,
   ...hats,
   ...extras,
   ...EXTRAS,
   ...LIBRARY,
-]
+].map((q) => (BIG.includes(q.id) ? { ...q, make: (s) => light(q.make(s)) } : q))
 export const inSlot = (s: Slot) => PARTS.filter((p) => p.slot === s)
 export { browLine, front }

@@ -1,6 +1,6 @@
 import { assemble, Store, type Person } from '../engine/assemble'
 import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
-import type { Feature } from '../engine/faceFields'
+import { FEATURE_NAMES } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
 import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
 import { LIMIT, type Worn } from '../engine/recipe'
@@ -301,51 +301,6 @@ const SLOTS: [Slot, string, string | null][] = [
   ['jewel', 'שרשרת', 'בלי'],
   ['back', 'תיק', 'בלי'],
 ]
-const FACE: [string, [Feature, string][]][] = [
-  [
-    'צורת הפנים',
-    [
-      ['wide', 'רוחב'],
-      ['jaw', 'לסת'],
-      ['chin', 'סנטר'],
-      ['cheek', 'לחיים'],
-      ['ears', 'אוזניים'],
-    ],
-  ],
-  [
-    'עיניים',
-    [
-      ['eyeSize', 'גודל'],
-      ['eyeApart', 'מרחק'],
-      ['eyeTilt', 'הטיה'],
-    ],
-  ],
-  [
-    'אף',
-    [
-      ['noseWide', 'רוחב'],
-      ['noseLong', 'אורך'],
-      ['noseOut', 'בליטה'],
-      ['noseUp', 'קצה למעלה'],
-    ],
-  ],
-  [
-    'פה',
-    [
-      ['lipsFull', 'עובי השפתיים'],
-      ['lipsWide', 'רוחב'],
-    ],
-  ],
-  [
-    'גבות',
-    [
-      ['browHigh', 'גובה'],
-      ['browTilt', 'הטיה'],
-      ['browThick', 'עובי'],
-      ['ridge', 'עצם הגבה'],
-    ],
-  ],
-]
 const TWEAK: [Tweak, string][] = [
   ['shoulder', 'כתפיים'],
   ['bust', 'חזה'],
@@ -499,12 +454,12 @@ const VIEWS: Record<string, () => Node[]> = {
     ]
   },
   face: () => {
-    const own = faceOf(me.figure.age, me.figure.frame)
+    const own = faceOf(me.figure.age, me.figure.frame, me.figure.weight)
     const rest = me.rest?.smileL ?? 0.32
     return [
       h('צבע עיניים'),
       dots(EYES, me.eye, 'צבע עיניים', (c, live) => change({ eye: c }, live)),
-      ...FACE.flatMap(([t, l]) => [
+      ...FEATURE_NAMES.flatMap(([t, l]) => [
         h(t),
         ...l.map(([f, n]) => {
           const base = own[f] ?? 0
@@ -515,7 +470,7 @@ const VIEWS: Record<string, () => Node[]> = {
             Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))),
             [a, b],
             (v) => percent((v - (a + b) / 2) / half),
-            (v) => change({ face: { ...me.face, [f]: v - (faceOf(me.figure.age, me.figure.frame)[f] ?? 0) } }, true),
+            (v) => change({ face: { ...me.face, [f]: v - (faceOf(me.figure.age, me.figure.frame, me.figure.weight)[f] ?? 0) } }, true),
           )
         }),
         ...(t === 'פה'

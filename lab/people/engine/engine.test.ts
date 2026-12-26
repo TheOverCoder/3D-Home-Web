@@ -8,6 +8,11 @@ import { heights, person, shapeOf, TWEAKS, WISHES, type Figure } from './people'
 import { LIMIT } from './recipe'
 import { clash, type Card } from './rules'
 import { amounts, baseBody, bend, fieldsAt, FIELDS } from './shape'
+import { FEATURES, featuresAt, MOVES, movesAt } from './faceFields'
+import { makeHead } from './head'
+import { front } from '../headKit'
+import { diceOf } from './looks'
+import { hairBy, HAIR_KINDS } from './hairs'
 
 const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
 const figure = (r: () => number): Figure => {
@@ -69,6 +74,138 @@ describe('a shape', () => {
       expect(v, k).toBeGreaterThanOrEqual(a)
       expect(v, k).toBeLessThanOrEqual(b)
     }
+  })
+})
+
+const anyHair = (k: number) => {
+  const d = diceOf(k * 7)
+  return hairBy(d, { woman: k % 2 === 0, age: 7 + (k % 74), grows: d.pick(['straight', 'wavy', 'curly', 'tight'] as const) }, (id) => cards.has(id))
+}
+/** The face of a head with its features on and its mouth shut: how far forward (metres) it is at a place on it. */
+type Spot = { p: [number, number, number]; f: Float32Array; shut: number[] }
+const featureOf = (x: number, y: number, z: number) => {
+  const f = new Float32Array(FEATURES.length * 3)
+  featuresAt(x, y, z, 'skin', f)
+  return f
+}
+const spotsOf = (kid: number, at: [number, number][]): Spot[] => {
+  const head = makeHead(0, kid)
+  return at.map(([x, y]) => {
+    const p: Spot['p'] = [x, y, front(head.skin, x, y, 1, 0.16)]
+    const f = featureOf(...p)
+    const m = new Float32Array(MOVES.length * 3)
+    movesAt(...p, 'skin', m)
+    const k = MOVES.indexOf('shut') * 3
+    return { p, f, shut: Array.from(m.subarray(k, k + 3)) }
+  })
+}
+const placed = (s: Spot, face: Partial<Record<string, number>>) => [0, 1, 2].map((a) => s.p[a] + s.shut[a] * 1.07 + FEATURES.reduce((sum, k, j) => sum + (face[k] ?? 0) * s.f[j * 3 + a], 0))
+/** What makes a muzzle of a face, in millimetres: how far the nose's tip is before the mouth, and the mouth before the chin
+ *  and before the cheeks beside it. */
+const NOSE_AT: [number, number][] = [-0.024, -0.027, -0.03, -0.033, -0.036].map((y) => [0, y])
+const MOUTH_AT: [number, number][] = [-0.046, -0.05, -0.053, -0.056, -0.063, -0.067, -0.071].map((y) => [0.004, y])
+const CHIN_AT: [number, number][] = [-0.084, -0.088, -0.092, -0.096].map((y) => [0, y])
+const CHEEK_AT: [number, number][] = [[0.034, -0.044]]
+const profile = (kid: number) => {
+  const [nose, mouth, chin, cheek] = [NOSE_AT, MOUTH_AT, CHIN_AT, CHEEK_AT].map((l) => spotsOf(kid, l))
+  return (face: Partial<Record<string, number>>) => {
+    const far = (l: Spot[]) => Math.max(...l.map((q) => placed(q, face)[2]))
+    return { nose: (far(nose) - far(mouth)) * 1000, chin: (far(mouth) - far(chin)) * 1000, cheek: (far(mouth) - far(cheek)) * 1000 }
+  }
+}
+describe('a child', () => {
+  const children = Array.from({ length: 1500 }, (_, k) => anyone(cards, k * 31 + 5)).filter((w) => w.figure.age < 14)
+  it('has a face, not a muzzle, whoever they are and whatever is asked of their features', () => {
+    const at = profile(1)
+    const r = dice(21)
+    const asked = Array.from({ length: 300 }, (_, k) => {
+      const f = figure(r)
+      const age = 7 + (k % 7)
+      return { ...children[k % children.length], figure: { ...f, age, height: heights(age, f.frame)[1] }, face: Object.fromEntries(FEATURES.map((q) => [q, LIMIT[q][r() < 0.5 ? 0 : 1] * r()])) }
+    })
+    const [mine, any] = [children, asked].map((l) => {
+      const all = l.map((w) => {
+        const p = person('x', w)
+        expect(p.parts.head?.id).toBe('head-child')
+        return at(p.face)
+      })
+      return { nose: Math.min(...all.map((q) => q.nose)), chin: Math.max(...all.map((q) => q.chin)), cheek: Math.max(...all.map((q) => q.cheek)) }
+    })
+    expect(mine.nose).toBeGreaterThan(10.5)
+    expect(mine.chin).toBeLessThan(18)
+    expect(mine.cheek).toBeLessThan(14.5)
+    expect(any.nose).toBeGreaterThan(6)
+    expect(any.chin).toBeLessThan(21.5)
+    expect(any.cheek).toBeLessThan(17)
+  })
+})
+describe('a face', () => {
+  it('never folds, whatever mixture of features it has', () => {
+    const e = 0.0006
+    for (const [age, kid] of [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+    ]) {
+      const head = makeHead(age, kid)
+      const at: [number, number, number][] = []
+      for (let x = 0.002; x < 0.06; x += 0.0065) for (let y = -0.1; y < 0.06; y += 0.0065) if (Math.hypot(x - 0.0325, y) > 0.02) at.push([x, y, front(head.skin, x, y, 1, 0.16)])
+      const f = at.map((p) => [0, 1, 2].map((a) => featureOf(p[0] + (a === 0 ? e : 0), p[1] + (a === 1 ? e : 0), p[2])))
+      const base = at.map((p) => featureOf(...p))
+      let folded = 0
+      for (let k = 0; k < 150; k++) {
+        const w = anyone(cards, k * 97 + 3)
+        const face = person('x', { ...w, figure: { ...w.figure, age: kid ? 9 : age ? 72 : 30, height: heights(kid ? 9 : age ? 72 : 30, w.figure.frame)[1] } }).face
+        const live = FEATURES.map((q, j) => [face[q] ?? 0, j] as const).filter((q) => q[0])
+        for (let i = 0; i < at.length; i++) {
+          const move = (g: Float32Array, a: number) => live.reduce((sum, [v, j]) => sum + v * (g[j * 3 + a] - base[i][j * 3 + a]), 0) / e
+          const [xx, xy, yx, yy] = [1 + move(f[i][0], 0), move(f[i][0], 1), move(f[i][1], 0), 1 + move(f[i][1], 1)]
+          if (xx * yy - xy * yx < 0.08) folded++
+        }
+      }
+      expect(folded / (150 * at.length), `${age} ${kid}`).toBeLessThan(0.0005)
+    }
+  })
+})
+describe('who the dice make', () => {
+  const crowd = Array.from({ length: 600 }, (_, k) => anyone(cards, k * 53 + 1))
+  const share = (f: (w: (typeof crowd)[number]) => unknown) => crowd.filter(f).length / crowd.length
+  it('is every kind of people: old and young, all skins, heavy and slight, most of them bareheaded', () => {
+    expect(share((w) => w.figure.age < 14)).toBeGreaterThan(0.1)
+    expect(share((w) => w.figure.age > 60)).toBeGreaterThan(0.12)
+    expect(share((w) => w.figure.weight > 0.6)).toBeGreaterThan(0.08)
+    expect(share((w) => w.figure.weight < -0.4)).toBeGreaterThan(0.08)
+    const light = (w: (typeof crowd)[number]) => parseInt(w.skin.slice(3, 5), 16)
+    expect(share((w) => light(w) < 90)).toBeGreaterThan(0.15)
+    expect(share((w) => light(w) > 170)).toBeGreaterThan(0.25)
+    expect(share((w) => w.parts.hat)).toBeLessThan(0.45)
+    expect(share((w) => w.parts.hat?.id.includes('straw'))).toBeLessThan(0.08)
+  })
+  it('wears hair of its age: no bald child, no grey one, and no style on every tenth head', () => {
+    const count = new Map<string, number>()
+    for (const w of crowd) {
+      const id = w.parts.hair?.id ?? ''
+      count.set(id, (count.get(id) ?? 0) + 1)
+      if (w.figure.age < 14) expect(['ring', 'receding', 'thin-top', 'buzz', 'soft-set'], id).not.toContain(id)
+      if (w.figure.age < 18) expect(w.parts.beard).toBeUndefined()
+    }
+    expect(Math.max(...count.values()) / crowd.length).toBeLessThan(0.1)
+    expect(count.size).toBeGreaterThan(40)
+  })
+  it('has no two faces alike among forty', () => {
+    // (how far apart two faces are: over the features, each in shares of its own range)
+    const faces = crowd.slice(0, 200).map((w) => person('x', w).face)
+    const far = (a: (typeof faces)[number], b: (typeof faces)[number]) => Math.sqrt(FEATURES.reduce((s, k) => s + (((a[k] ?? 0) - (b[k] ?? 0)) / (LIMIT[k][1] - LIMIT[k][0])) ** 2, 0))
+    let near = 9
+    for (let j = 0; j < 200; j += 40) for (let a = j; a < j + 40; a++) for (let b = j; b < a; b++) near = Math.min(near, far(faces[a], faces[b]))
+    expect(near).toBeGreaterThan(0.35)
+  })
+  it('every head of hair is in a drawer of the creator, and somebody may have it', () => {
+    const ids = PARTS.filter((p) => p.slot === 'hair').map((p) => p.id)
+    expect(ids.filter((id) => !HAIR_KINDS.some(([, l]) => l.includes(id)))).toEqual([])
+    const had = new Set<string>()
+    for (let k = 0; k < 20000; k++) had.add(anyHair(k))
+    expect(ids.filter((id) => !had.has(id))).toEqual([])
   })
 })
 
@@ -144,7 +281,7 @@ describe('a person as text', () => {
 
 // People are kept as names of parts: a name that was once given is never taken away (it is renamed in RENAMED).
 const GIVEN =
-  'afro apron backpack bangles beads beanie beard-full beard-short beret blazer blouse bob bob-open body boots bow braces brows-bushy brows-full brows-soft bun cap cardigan chain chinos coat crop curls denim-jacket dungarees eyes felt-hat flats glasses-gold glasses-round glasses-square gloves gloves-wool head head-old hijab hoodie hoops jeans jersey kerchief lash-long lash-thin leather leggings locs long long-in moustache pinafore plaits polo ponytail raincoat ring rollneck sandals satchel scarf shirt shirt-rolled shirtdress short shorts skirt-knee skirt-long skirt-short slim socks socks-low straw-hat suit-trousers sundress swept tall-boots tank tee tee-in tie tights trainers varsity waistcoat watch wellies wide'
+  'afro apron back-plait backpack bangles beads beanie beard-boxed beard-forked beard-full beard-long beard-short beret blazer blouse bob bob-open body boots bow bowl braces brows-bushy brows-full brows-soft bun bunches buzz cap cardigan chain chinos circle coat crest crop crown-plait curls curly-bob curtains denim-jacket dungarees eyes fade-curls felt-hat flat-top flats fringe-long glasses-gold glasses-round glasses-square gloves gloves-wool goatee half-up handlebar head head-child head-old high-pony hijab hoodie hoops jeans jersey kerchief lash-long lash-thin leather leggings lob locs long long-curls long-in long-locs low-bun low-pony man-bun messy moustache pigtails pinafore pixie plaits polo ponytail puffs quiff raincoat receding ring rollneck rows sandals satchel scarf shirt shirt-rolled shirtdress short shorts shoulder side-part side-plait side-waves sideburns skirt-knee skirt-long skirt-short slim socks socks-low soft-set space-buns spiky straight straw-hat suit-trousers sundress swept swept-behind tall-boots tank tee tee-in thin-plaits thin-top tie tights top-curls top-knot trainers tucked undercut varsity waistcoat watch waves wavy-back wellies wide'
 it('still knows every part people were ever saved with', () => {
   expect(GIVEN.split(' ').filter((id) => !cards.has(RENAMED[id] ?? id))).toEqual([])
 })

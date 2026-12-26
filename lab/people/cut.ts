@@ -886,8 +886,8 @@ export const along = (edge: Cut, wide: number | ((x: number, y: number, z: numbe
 
 // ── hems ──
 export type Hem = 'flat' | 'tail' | 'highlow' | 'slant' | 'points' | 'scallop' | 'curve'
-/** How much a hem is raised at each place round it. */
-export function hemUp(kind: Hem, by: number): (x: number, z: number) => number {
+/** How much a hem is raised at each place round it. `n`: how many points it has. */
+export function hemUp(kind: Hem, by: number, n = 6): (x: number, z: number) => number {
   if (kind === 'flat' || !by) return () => 0
   return (x, z) => {
     const a = Math.atan2(x, (z + 0.004) * 1.25)
@@ -895,7 +895,8 @@ export function hemUp(kind: Hem, by: number): (x: number, z: number) => number {
     if (kind === 'curve') return by * 0.5 * (1 - Math.cos(2 * a))
     if (kind === 'highlow') return by * (0.5 + 0.5 * Math.cos(a)) ** 0.8
     if (kind === 'slant') return by * (0.5 + 0.5 * Math.sin(a + 0.35))
-    if (kind === 'points') return by * Math.abs(Math.sin(2 * a)) ** 0.8 * -1 + by
+    // (straight from point to point, as a row of flags; on strips of cloth each second strip ends in one)
+    if (kind === 'points') return by * 2 * Math.abs(((((Math.atan2(x, z) * n) / (Math.PI * 2) + 0.25) % 1) + 1) % 1 - 0.5)
     return by * (1 - Math.abs(Math.sin(a * 9)) ** 0.6)
   }
 }
@@ -965,32 +966,38 @@ export function collarOf(body: Body, on: Sdf, kind: CollarKind, c: Cloth, o: Col
   return lay({ ...common, on: base, out, h: 0.0048, tris: o.tris ?? 420, cuts, fill: 0.0065 })
 }
 /** A sailor's collar: a square on the back, its two ends running down a V. */
-export function sailorCollar(on: Sdf, neck: Cut, c: Cloth, o: { big?: number } = {}): Piece {
+export function sailorCollar(on: Sdf, neck: Cut, c: Cloth, o: { big?: number; tape?: string } = {}): Piece[] {
   const w = 0.13 * (o.big ?? 1)
-  return lay({
-    name: 'collar',
-    cloth: c,
-    on,
-    out: 0.005,
-    lo: [-0.18, 1.2, -0.2],
-    hi: [0.18, 1.53, 0.24],
-    h: 0.0055,
-    tris: 520,
-    cuts: [
-      neck,
-      {
-        c: (x, y, z) => {
-          const u = Math.abs(x)
-          const behind = Math.max(u - w, 1.262 - y)
-          // (in front it is as wide as on the shoulder, and runs out where the V ends)
-          const ahead = Math.max(u - w * smooth(1.27, 1.44, y) - 0.012, 1.285 - y)
-          return z < NECK_Z ? behind : mix(behind, ahead, smooth(NECK_Z, 0.02, z))
-        },
-        t: (x, y) => x + y,
-      },
-    ],
-    uv: (x, y) => [x, y],
-  })
+  const edge: Cut = {
+    c: (x, y, z) => {
+      const u = Math.abs(x)
+      const behind = Math.max(u - w, 1.262 - y)
+      // (in front it is as wide as on the shoulder, and runs out where the V ends)
+      const ahead = Math.max(u - w * smooth(1.27, 1.44, y) - 0.012, 1.285 - y)
+      return z < NECK_Z ? behind : mix(behind, ahead, smooth(NECK_Z, 0.02, z))
+    },
+    t: (x, y) => x + y,
+  }
+  const box = { on, lo: [-0.18, 1.2, -0.2] as V3, hi: [0.18, 1.53, 0.24] as V3, h: 0.0055, uv: (x: number, y: number) => [x, y] as Uv }
+  const out = [lay({ name: 'collar', cloth: c, out: 0.005, tris: 520, cuts: [neck, edge], ...box })]
+  // (the tape along its edge)
+  if (o.tape)
+    out.push(
+      lay({
+        name: 'trim',
+        cloth: { color: o.tape },
+        out: 0.0066,
+        tris: 240,
+        cuts: [
+          { c: (x, y, z) => edge.c(x, y, z) + 0.0125, t: edge.t, plain: true },
+          { c: (x, y, z) => -edge.c(x, y, z) - 0.0215, plain: true },
+          { c: (x, y, z) => neck.c(x, y, z) + 0.002, bare: true },
+        ],
+        ...box,
+        h: 0.0046,
+      }),
+    )
+  return out
 }
 
 // ── pockets ──

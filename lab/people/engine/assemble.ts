@@ -100,7 +100,8 @@ function learn(q: Part) {
   for (const w of q.info.pieces) {
     const how = follow(w.way)
     for (let v = w.v0; v < w.v1; v++) fieldsAt(q.p[v * 3], q.p[v * 3 + 1], q.p[v * 3 + 2], how, q.fields, v * K)
-    if (w.way.of && q.features) for (let v = w.v0; v < w.v1; v++) featuresAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H, beard ? 'beard' : w.way.of, q.features, v * KF)
+    if (w.way.of && q.features)
+      for (let v = w.v0; v < w.v1; v++) featuresAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H, beard ? 'beard' : w.way.of, q.features, v * KF)
     if (w.way.whole) {
       // things that move whole: found by what their triangles join
       const up = new Map<number, number>()
@@ -212,7 +213,7 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
     }
   }
   // what is worn over all gives a little more room to a belly and hips than what is under it
-  const room = q.card.slot === 'over' ? 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1) : 0
+  const room = q.card.slot === 'over' ? Math.min(0.026, 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1)) : 0
   if (room)
     for (let c = 0; c < n; c++) {
       if (q.bi[c * 4] >= 5 && q.bi[c * 4] <= 12) continue
@@ -458,6 +459,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
+    // (white stubble on a dark skin is a few points of light, no mask)
+    const pale = Math.max(0, hairC[1] - hex(r.skin.base)[1])
     const teeth = q.info.pieces.find((w) => w.way.of === 'teeth')
     for (let v = 0; v < to.length; v++) {
       const t = to[v]
@@ -469,7 +472,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         const ax = Math.abs(x)
         const low = smooth(-0.022 - 0.35 * Math.max(0, ax - 0.03), -0.045, y) * smooth(-0.012, 0.012, z) * smooth(-0.135, -0.105, y)
         const lip = Math.exp(-((x / 0.026) ** 2) - ((y + 0.047) / 0.0055) ** 2) * smooth(0.05, 0.07, z)
-        grow = stub * 0.42 * Math.max(low, lip)
+        grow = (stub * 0.42 * Math.max(low, lip)) / (1 + 9 * pale)
       }
       for (let a = 0; a < 3; a++) {
         P[o * 3 + a] = p[v * 3 + a]

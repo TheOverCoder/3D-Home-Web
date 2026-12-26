@@ -56,68 +56,148 @@ export const FEATURES = [
   'browThick',
   'ridge',
   'ears',
+  'faceLong',
+  'full',
+  'bones',
+  'forehead',
+  'chinWide',
+  'sag',
+  'eyeOpen',
+  'hood',
+  'noseRoot',
+  'noseHump',
+  'noseTip',
+  'muzzle',
+  'mouthHigh',
+  'lipTop',
+  'browArch',
+  'browApart',
+  'earsOut',
 ] as const
 export type Feature = (typeof FEATURES)[number]
+/** The features as a player finds them: under which heading, and each one's name. */
+export const FEATURE_NAMES: [string, [Feature, string][]][] = [
+  ['צורת הפנים', [['faceLong', 'אורך'], ['wide', 'רוחב'], ['full', 'מלאות'], ['forehead', 'מצח'], ['bones', 'עצמות לחיים'], ['cheek', 'לחיים'], ['jaw', 'לסת'], ['chin', 'סנטר'], ['chinWide', 'רוחב הסנטר'], ['sag', 'עור רפוי']]],
+  ['עיניים', [['eyeSize', 'גודל'], ['eyeOpen', 'פתיחה'], ['eyeApart', 'מרחק'], ['eyeTilt', 'הטיה'], ['hood', 'קפל העפעף']]],
+  ['אף', [['noseLong', 'אורך'], ['noseWide', 'רוחב'], ['noseOut', 'בליטה'], ['noseRoot', 'שורש'], ['noseHump', 'גשר'], ['noseTip', 'קצה'], ['noseUp', 'סולד']]],
+  ['פה', [['lipsFull', 'שפתיים'], ['lipTop', 'שפה עליונה'], ['lipsWide', 'רוחב'], ['mouthHigh', 'גובה'], ['muzzle', 'בליטה']]],
+  ['גבות', [['browThick', 'עובי'], ['browHigh', 'גובה'], ['browTilt', 'הטיה'], ['browArch', 'קשת'], ['browApart', 'מרחק'], ['ridge', 'עצם הגבה']]],
+  ['אוזניים', [['ears', 'גודל'], ['earsOut', 'בולטות']]],
+] // prettier-ignore
 /** what a part of the head is, for the fields that treat it apart */
-export type HeadPart = 'skin' | 'eye' | 'lash' | 'brow' | 'teeth' | 'worn' | 'hair' | 'hat'
-const HAIR: Feature[] = ['wide', 'jaw', 'cheek', 'ears']
+export type HeadPart = 'skin' | 'eye' | 'lash' | 'brow' | 'teeth' | 'worn' | 'hair' | 'hat' | 'beard'
+const HAIR: Feature[] = ['wide', 'jaw', 'cheek', 'ears', 'full', 'bones']
+/** glasses sit on the nose and on the ears */
+const WORN: Feature[] = ['wide', 'noseOut', 'cheek', 'noseRoot', 'noseHump']
 
-export function featuresAt(x: number, y: number, z: number, part: HeadPart, out: Float32Array, at = 0) {
+/** How far a place moves for one unit of each feature, into `out` (FEATURES × 3) from `at`. */
+export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out: Float32Array, at = 0) {
   out.fill(0, at, at + FEATURES.length * 3)
   if (part === 'hat') return
+  // (what hangs under the chin goes with the chin; the lips are measured closed, so nothing draws one from the other)
+  const y = part === 'beard' ? Math.max(-0.1, y0) : part === 'skin' ? y0 + shutAt(x, y0, z) : y0
   const ax = Math.abs(x)
   const sx = Math.sign(x) || 1
   // (across the middle nothing jumps)
   const mid = sx * smooth(0, 0.006, ax)
   const put = (f: Feature, dx: number, dy: number, dz: number) => {
-    if ((part === 'hair' && !HAIR.includes(f)) || (part === 'worn' && f !== 'wide' && f !== 'noseOut' && f !== 'cheek')) return
+    if ((part === 'hair' && !HAIR.includes(f)) || (part === 'worn' && !WORN.includes(f))) return
     const k = at + FEATURES.indexOf(f) * 3
     out[k] = dx
     out[k + 1] = dy
     out[k + 2] = dz
   }
   const front = smooth(-0.045, 0.03, z)
+  // (the neck is the body's: at its edge the face moves nothing)
+  const chinUp = smooth(-0.134, -0.116, y)
   const ex = ax - EYE[0]
   const de = Math.hypot(ex, y - EYE[1], (z - EYE[2]) * 0.8)
   const eye = part === 'eye' ? 1 : smooth(0.05, 0.02, de)
   put('eyeSize', sx * ex * eye, y * eye, (z - EYE[2]) * eye)
   const far = part === 'eye' ? 1 : smooth(0.055, 0.02, Math.hypot(ex, y * 0.8)) * front
   put('eyeApart', mid * 0.0325 * far * (part === 'eye' ? 1 : smooth(0.008, 0.02, ax)), 0, 0)
-  if (part === 'eye' || part === 'teeth') return
+  if (part === 'eye') return
+  // the mouth goes up or down whole, in or out with the bone under it: its teeth too
+  const lipsAt = smooth(-0.04, -0.047, y) * smooth(-0.094, -0.073, y) * smooth(0.048, 0.026, ax) * smooth(0.02, 0.05, z)
+  const teeth = part === 'teeth'
+  put('mouthHigh', 0, 0.005 * (teeth ? 1 : lipsAt), 0)
+  const bone = spot(ax, y, 0, -0.0585, 0.036, 0.0215) * smooth(0.02, 0.055, z)
+  put('muzzle', 0, 0, 0.0085 * (teeth ? 1 : bone))
+  // (longer or shorter from the eyes down: the nose, the mouth and the chin all have their share)
+  const down0 = Math.min(0, y + 0.012)
+  put('faceLong', 0, down0 * (teeth ? 1 : smooth(-0.03, 0.03, z) * chinUp), 0)
+  if (teeth) return
   if (part === 'worn') {
     put('wide', x * 0.55, 0, 0)
     put('noseOut', 0, 0, 0.0035)
     put('cheek', 0, 0.0012, 0.0045)
+    put('noseRoot', 0, 0, 0.0022)
+    put('noseHump', 0, 0, 0.0014)
     return
   }
   put('eyeTilt', mid * -y * eye * 0.12, ex * eye * 0.3, 0)
-  const lower = smooth(0.03, -0.035, y)
+  const lower = smooth(0.03, -0.035, y) * chinUp
   put('wide', x * lower * front, 0, 0)
-  put('jaw', x * smooth(-0.025, -0.06, y) * front, 0, 0)
+  put('jaw', x * smooth(-0.025, -0.06, y) * front * chinUp, 0, 0)
   const c = Math.exp(-(((ax / 0.026) ** 2 + ((y + 0.098) / 0.024) ** 2) as number)) * smooth(0, 0.045, z)
   put('chin', 0, -0.012 * c, 0.02 * c)
+  put('chinWide', x * smooth(-0.066, -0.09, y) * smooth(0, 0.035, z) * chinUp, 0, 0)
   const ch = spot(ax, y, 0.041, -0.035, 0.027, 0.027) * front
   put('cheek', mid * 0.009 * ch, 0, 0.012 * ch)
+  // the bones of the cheeks, and the hollow under them
+  const zy = spot(ax, y, 0.052, -0.017, 0.017, 0.013) * front
+  const hollow = spot(ax, y, 0.05, -0.052, 0.018, 0.018) * front
+  put('bones', mid * (0.0042 * zy - 0.0052 * hollow), 0.0006 * zy, 0.0036 * zy - 0.0036 * hollow)
+  // full: the lower cheeks round out and the chin has a second under it
+  const low = bell(y, -0.056, 0.03) * smooth(0.018, 0.05, ax) * smooth(-0.055, 0.0, z) * chinUp
+  const under = bell(y, -0.113, 0.016) * smooth(0.055, 0.015, ax) * smooth(-0.015, 0.02, z) * chinUp
+  put('full', mid * 0.0098 * low, -0.0075 * under, 0.005 * low * smooth(0.0, 0.05, z) + 0.004 * under)
+  // the years: cheeks come down, and gather beside the chin
+  const jowl = spot(ax, y, 0.039, -0.084, 0.0135, 0.012) * front
+  const fallen = spot(ax, y, 0.04, -0.045, 0.02, 0.018) * front
+  put('sag', mid * (0.0042 * jowl - 0.0016 * fallen), -0.0066 * jowl - 0.0034 * fallen, 0.0034 * jowl - 0.0008 * fallen)
+  put('forehead', 0, 0, 0.0065 * spot(ax, y, 0, 0.0475, 0.052, 0.018) * smooth(0.071, 0.057, y) * front)
   const nose = smooth(0.026, 0.012, ax) * smooth(0.068, 0.082, z)
   put('noseWide', x * nose * smooth(0.012, -0.018, y) * smooth(-0.052, -0.041, y), 0, 0)
   const down = smooth(0.006, -0.03, y) * smooth(-0.058, -0.04, y) * smooth(0.034, 0.012, ax) * smooth(0.05, 0.075, z)
-  put('noseLong', 0, -0.031 * down, 0)
+  // (the mouth goes some of the way with it: a short nose leaves no long lip)
+  put('noseLong', 0, -0.031 * down - 0.014 * lipsAt * (1 - down), 0)
   put('noseOut', 0, 0, 0.0145 * nose * smooth(0.016, -0.024, y) * smooth(-0.049, -0.038, y))
   const tip = spot(ax, y, 0, -0.031, 0.014, 0.011) * smooth(0.075, 0.095, z)
   put('noseUp', 0, 0.0045 * tip, -0.0006 * tip)
+  const ball = spot(ax, y, 0, -0.031, 0.0135, 0.0125) * smooth(0.082, 0.1, z)
+  put('noseTip', x * ball, (y + 0.031) * ball, (z - 0.103) * ball * 0.8)
+  put('noseRoot', 0, 0, 0.0052 * spot(ax, y, 0, 0.007, 0.0125, 0.0165) * smooth(0.06, 0.085, z))
+  put('noseHump', 0, 0, 0.0034 * spot(ax, y, 0, -0.0105, 0.0095, 0.0105) * smooth(0.075, 0.09, z))
   const m = lipLine(ax)
   const lips = spot(ax, y, 0, m, 0.03, 0.0125) * smooth(0.04, 0.07, z)
-  put('lipsFull', 0, (y - m) * lips * 1.1, 0.0032 * lips * smooth(0.03, 0.01, ax))
+  const off = y - m
+  put('lipsFull', 0, off * lips * 1.1, 0.0032 * lips * smooth(0.03, 0.01, ax))
+  const over = smooth(m, m + 0.003, y)
+  put('lipTop', 0, off * lips * 1.1 * over, 0.0026 * lips * over * smooth(0.03, 0.01, ax))
   put('lipsWide', x * smooth(0.046, 0.026, ax) * spot(0, y, 0, m, 1, 0.022) * smooth(0.03, 0.06, z), 0, 0)
+  // the skin over the upper lid, down on it
+  const fold = spot(ax, y, 0.036, 0.0148, 0.0195, 0.0058) * front
+  put('hood', 0, -0.0036 * fold, 0.0024 * fold)
   const isBrow = part === 'brow'
   const br = isBrow ? 1 : 0.55 * spot(ax, y, 0.034, 0.0255, 0.03, 0.013) * front
   put('browHigh', 0, 0.005 * br, 0)
   put('browTilt', 0, br * 0.16 * (ax - 0.033), 0)
-  if (isBrow) put('browThick', 0, y - browLine(ax), 0)
+  // (a bow, whose inner ends stay where they are: lowered, they look cross)
+  put('browArch', 0, br * (0.0034 * bell(ax, 0.037, 0.013) - 0.0012 * smooth(0.05, 0.057, ax)), 0)
+  if (isBrow) {
+    put('browThick', 0, y - browLine(ax), 0)
+    put('browApart', mid * 0.0045 * smooth(0.036, 0.014, ax), 0, 0)
+  }
   const rg = spot(ax, y, 0.03, 0.0225, 0.028, 0.0095) * front
   put('ridge', 0, -0.0008 * rg, 0.0042 * rg)
   const ear = smooth(0.0665, 0.078, ax) * smooth(0.045, 0.02, z) * bell(y, -0.01, 0.045)
   put('ears', mid * 0.35 * Math.max(0, ax - 0.066) * ear, (y + 0.008) * ear, (z + 0.012) * ear)
+  if (part === 'skin') {
+    // (turned out from where they join the head)
+    const back = Math.max(0, 0.002 - z) * smooth(0.066, 0.074, ax) * bell(y, -0.006, 0.05)
+    put('earsOut', mid * 0.42 * back, 0, 0.1 * back)
+  }
 }
 /** the brow's own middle line */
 export const browLine = curve([

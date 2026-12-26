@@ -5,6 +5,8 @@ import { browLine, EYE, EYE_R, LID, lidLow, lidTop, lipGap, lipLine, MOUTH } fro
 
 // The one head all faces come from, sculpted with its eyes open and its lips a little apart (a field closes them: see
 // faceFields.ts). Neither a man's nor a woman's: the sliders take it both ways. `age` 1 carves the lines of the years.
+// `kid` 1 is a child's: the eyes, the brow and the lips are where they were (so brows, lashes and the mouth's movements
+// fit it), but the nose is a button, the bone under the mouth is small, the cheeks are round and the chin is little.
 
 /** the lips: how far their red goes over and under the line between them (closed), at `t` of the way to the corner */
 const redUp = (t: number) => 0.0066 * Math.max(0, 1 - t ** 2.6) ** 0.8 * (1 - 0.2 * Math.exp(-((t / 0.13) ** 2)) + 0.12 * Math.exp(-(((t - 0.3) / 0.16) ** 2)))
@@ -21,11 +23,12 @@ export function lipRed(x: number, y: number): number {
   return Math.min(hi - y, y - lo, (MOUTH.w * 1.01 - ax) * 0.8)
 }
 
-export function makeHead(age = 0) {
-  const base = union(0.036, skull, egg([0, -0.028, 0.02], [0.0572, 0.066, 0.06]), egg([0, -0.06, 0.018], [0.0455, 0.035, 0.052]))
-  const chinBall = egg([0, -0.0905, 0.0608], [0.0192, 0.0158, 0.0165])
-  const jawCorner = egg([0.0405, -0.058, -0.004], [0.0108, 0.017, 0.02], [0.5, 0, 0])
-  const cheeks = egg([0.037, -0.0335, 0.0505], [0.0225, 0.021, 0.0195])
+export function makeHead(age = 0, kid = 0) {
+  const k = (grown: number, child: number) => mix(grown, child, kid)
+  const base = union(0.036, skull, egg([0, k(-0.028, -0.024), 0.02], [k(0.0572, 0.0605), 0.066, 0.06]), egg([0, k(-0.06, -0.053), 0.018], [k(0.0455, 0.0495), k(0.035, 0.036), k(0.052, 0.054)]))
+  const chinBall = egg([0, k(-0.0905, -0.0855), k(0.0608, 0.0615)], [k(0.0192, 0.0165), k(0.0158, 0.0135), k(0.0165, 0.0145)])
+  const jawCorner = egg([k(0.0405, 0.039), k(-0.058, -0.052), -0.004], [k(0.0108, 0.013), 0.017, 0.02], [0.5, 0, 0])
+  const cheeks = egg([k(0.037, 0.0375), k(-0.0335, -0.037), k(0.0505, 0.0485)], [k(0.0225, 0.0245), k(0.021, 0.0235), k(0.0195, 0.0205)])
   const ridge = tube(
     [
       [0.011, 0.0215, 0.0792],
@@ -44,24 +47,24 @@ export function makeHead(age = 0) {
     return smin(d, cheeks(ax, y, z), 0.04)
   }
   const f0 = (y: number) => front(under, 0, y, 1, 0.16)
-  const ty = -0.031
-  const tip: V3 = [0, ty, f0(ty) + 0.0128]
+  const ty = k(-0.031, -0.0295)
+  const tip: V3 = [0, ty, f0(ty) + k(0.0128, 0.0108)]
   const bridge = tube(
     [
-      [0, 0.0145, f0(0.0145) - 0.0022],
-      [0, ty * 0.35, f0(ty * 0.35) + 0.0036],
-      [0, ty + 0.0055, tip[2] - 0.0032],
+      [0, 0.0145, f0(0.0145) - k(0.0022, 0.0062)],
+      [0, ty * 0.35, f0(ty * 0.35) + k(0.0036, -0.0012)],
+      [0, ty + 0.0055, tip[2] - k(0.0032, 0.0052)],
     ],
-    [0.0049, 0.0052, 0.0067],
+    [k(0.0049, 0.0056), k(0.0052, 0.0054), k(0.0067, 0.0058)],
   )
-  const noseTip = egg(tip, [0.0088, 0.0078, 0.0084], [-0.08, 0, 0])
-  const wing = egg([0.0106, ty - 0.0022, tip[2] - 0.0118], [0.0054, 0.0053, 0.0082], [0, 0.35, 0])
-  const nostril = egg([0.0053, ty - 0.0082, tip[2] - 0.0058], [0.0027, 0.0024, 0.0042], [0, 0.35, 0])
+  const noseTip = egg(tip, [k(0.0088, 0.0083), k(0.0078, 0.0076), k(0.0084, 0.0082)], [k(-0.08, 0.1), 0, 0])
+  const wing = egg([k(0.0106, 0.0088), ty - k(0.0022, 0.0016), tip[2] - k(0.0118, 0.0102)], [k(0.0054, 0.0044), k(0.0053, 0.0042), k(0.0082, 0.0062)], [0, 0.35, 0])
+  const nostril = egg([k(0.0053, 0.0043), ty - k(0.0082, 0.0074), tip[2] - k(0.0058, 0.0054)], [k(0.0027, 0.002), k(0.0024, 0.0018), k(0.0042, 0.0034)], [0, 0.35, 0])
 
   // the mouth: a mound the lips lie on, and the lips, already apart
   const my = MOUTH.y
   const mw = MOUTH.w
-  const mound = egg([0, my - 0.003, f0(my) - 0.0148], [0.0275, 0.0225, 0.0166])
+  const mound = egg([0, my - 0.002, f0(my) - k(0.0148, 0.0162)], [k(0.0275, 0.026), k(0.0225, 0.019), 0.0166])
   const mouthOn: Sdf = (x, y, z) => smin(under(x, y, z), mound(x, y, z), 0.024)
   const hi = (x: number) => lipLine(x) + lipGap(x) * (1 - MOUTH.share)
   const lo = (x: number) => lipLine(x) - lipGap(x) * MOUTH.share
@@ -124,7 +127,7 @@ export function makeHead(age = 0) {
   const lineOf = (pts: [number, number][], r: number) =>
     age
       ? tube(
-          pts.map(([x, y]) => [x, y, front(plain, x, y, 1, 0.16) + 0.0002] as V3),
+          pts.map(([x, y]) => [x, y, front(plain, x, y, 1, 0.16) + r * 0.45] as V3),
           r,
         )
       : null
@@ -134,7 +137,7 @@ export function makeHead(age = 0) {
       [EYE[0] + 0.001, -0.0236],
       [EYE[0] + 0.0165, -0.0188],
     ],
-    0.0015,
+    0.0019,
   )
   const fold = lineOf(
     [
@@ -143,7 +146,7 @@ export function makeHead(age = 0) {
       [0.0305, -0.0585],
       [0.0315, -0.068],
     ],
-    0.0018,
+    0.0025,
   )
   const brow1 = lineOf(
     [
@@ -152,7 +155,7 @@ export function makeHead(age = 0) {
       [0.028, 0.057],
       [0.04, 0.053],
     ],
-    0.0012,
+    0.0023,
   )
   const brow2 = lineOf(
     [
@@ -161,7 +164,7 @@ export function makeHead(age = 0) {
       [0.026, 0.0462],
       [0.036, 0.0432],
     ],
-    0.001,
+    0.002,
   )
   const crow = lineOf(
     [
@@ -180,9 +183,9 @@ export function makeHead(age = 0) {
       d = smin(d, Math.min(upper(ax, y, z), lower(ax, y, z)), 0.0036)
       d = smax(d, -corner(ax, y, z), 0.0055)
       if (bag) d = smax(d, -bag(ax, y, z), 0.0075)
-      if (fold) d = smax(d, -fold(ax, y, z), 0.008)
-      if (brow1) d = smax(d, -brow1(ax, y, z), 0.005)
-      if (brow2) d = smax(d, -brow2(ax, y, z), 0.005)
+      if (fold) d = smax(d, -fold(ax, y, z), 0.0095)
+      if (brow1) d = smax(d, -brow1(ax, y, z), 0.0085)
+      if (brow2) d = smax(d, -brow2(ax, y, z), 0.0085)
       if (crow) d = smax(d, -crow(ax, y, z), 0.004)
       d = smax(d, -slot(x, y, z), 0.0014)
       d = smax(d, -pocket(x, y, z), 0.001)
