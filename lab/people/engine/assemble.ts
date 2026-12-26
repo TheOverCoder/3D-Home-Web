@@ -1,0 +1,552 @@
+import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
+import { BONES, PARENT, type Bone as BoneName } from '../bones'
+import { material, type Drawn } from '../draw'
+import { hex, KIND, type Kind } from '../piece'
+import { smooth, type V3 } from '../sdf'
+import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
+import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
+import { follow, type Slot } from './kit'
+import { shapeFrom, type Recipe } from './recipe'
+import { goesOver, type Card } from './rules'
+import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
+
+// A person from a recipe, in the browser: the parts are fetched once, bent to the person's shape, what is covered is left
+// out, and all of it becomes one mesh with one material: one draw a person, whatever they wear. The face's movements are
+// written into that same mesh, only where they reach.
+
+const H = baseBody.b.head
+const HEAD = baseBody.headAt
+
+/** A part as it was read, and what follows from it alone: how each corner follows a shape and a face. */
+export type Part = PartData & {
+  card: Card
+  over: Over
+  fields?: Float32Array
+  features?: Float32Array
+  moves?: { at: Uint32Array; by: Float32Array }
+  /** corners in the same place share a number: for the light across a seam */
+  weld?: Uint32Array
+  bits?: { v: number[]; c: V3 }[]
+}
+type Fetch = (path: string) => Promise<ArrayBuffer>
+
+export class Store {
+  parts = new Map<string, Promise<Part>>()
+  constructor(
+    readonly cards: Card[],
+    readonly get: Fetch,
+  ) {}
+  card(id: string): Card {
+    const c = this.cards.find((q) => q.id === id)
+    if (!c) throw new Error(`no part ${id}`)
+    return c
+  }
+  part(id: string): Promise<Part> {
+    let p = this.parts.get(id)
+    if (!p) {
+      const card = this.card(id)
+      const covers = this.cards.some((c) => c !== card && goesOver(card, c))
+      p = Promise.all([this.get(`${id}.bin`), covers ? this.get(`${id}.over.bin`) : null]).then(([a, b]) => ({ ...readPart(a), card, over: b ? readOver(b) : {} }))
+      p.catch(() => this.parts.delete(id))
+      this.parts.set(id, p)
+    }
+    return p
+  }
+}
+
+const K = FIELDS.length * 3
+const KF = FEATURES.length * 3
+function weldOf(p: Float32Array): Uint32Array {
+  const seen = new Map<string, number>()
+  const out = new Uint32Array(p.length / 3)
+  for (let k = 0; k < out.length; k++) {
+    const key = `${Math.round(p[k * 3] * 2e4)},${Math.round(p[k * 3 + 1] * 2e4)},${Math.round(p[k * 3 + 2] * 2e4)}`
+    const at = seen.get(key)
+    if (at === undefined) seen.set(key, (out[k] = k))
+    else out[k] = at
+  }
+  return out
+}
+const pieceOf = (q: PartData, v: number): PieceInfo => q.info.pieces.find((w) => v >= w.v0 && v < w.v1)!
+/** Works out how a part's corners follow (once; it stays with the part). */
+function learn(q: Part) {
+  if (q.fields) return
+  const n = q.info.count
+  q.weld = weldOf(q.p)
+  q.fields = new Float32Array(n * K)
+  const isHead = q.info.pieces.some((w) => w.way.of)
+  if (isHead) q.features = new Float32Array(n * KF)
+  q.bits = []
+  for (const w of q.info.pieces) {
+    const how = follow(w.way)
+    for (let v = w.v0; v < w.v1; v++) fieldsAt(q.p[v * 3], q.p[v * 3 + 1], q.p[v * 3 + 2], how, q.fields, v * K)
+    if (w.way.of && q.features) for (let v = w.v0; v < w.v1; v++) featuresAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H, w.way.of, q.features, v * KF)
+    if (w.way.whole) {
+      // things that move whole: found by what their triangles join
+      const up = new Map<number, number>()
+      const root = (a: number): number => {
+        let r = a
+        while (up.get(r)! !== r) r = up.get(r)!
+        up.set(a, r)
+        return r
+      }
+      for (let v = w.v0; v < w.v1; v++) up.set(q.weld[v], q.weld[v])
+      for (let k = 0; k < q.i.length; k += 3)
+        if (q.i[k] >= w.v0 && q.i[k] < w.v1) {
+          const a = root(q.weld[q.i[k]])
+          up.set(root(q.weld[q.i[k + 1]]), a)
+          up.set(root(q.weld[q.i[k + 2]]), a)
+        }
+      const all = new Map<number, number[]>()
+      for (let v = w.v0; v < w.v1; v++) {
+        const r = root(q.weld[v])
+        const l = all.get(r)
+        if (l) l.push(v)
+        else all.set(r, [v])
+      }
+      for (const v of all.values()) {
+        const c: V3 = [0, 0, 0]
+        for (const k of v) for (let a = 0; a < 3; a++) c[a] += q.p[k * 3 + a] / v.length
+        q.bits.push({ v, c })
+      }
+    }
+  }
+}
+/** Which corners a movement of the face reaches, and by how much (MOVES × 3 a corner). */
+function learnMoves(q: Part) {
+  if (q.moves) return
+  const at: number[] = []
+  const by: number[] = []
+  const one = new Float32Array(MOVES.length * 3)
+  for (const w of q.info.pieces) {
+    if (w.way.of !== 'skin' && w.way.of !== 'lash' && w.way.of !== 'brow') continue
+    for (let v = w.v0; v < w.v1; v++) {
+      const z = (q.p[v * 3 + 2] - HEAD[2]) / H
+      if (z < 0) continue
+      movesAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, z, w.way.of, one)
+      if (!one.some((d) => Math.abs(d) > 2e-5)) continue
+      at.push(v)
+      by.push(...one)
+    }
+  }
+  q.moves = { at: Uint32Array.from(at), by: Float32Array.from(by) }
+}
+/** The triangles' own normals, gathered at each corner. */
+function normalsOf(p: Float32Array, i: ArrayLike<number>, weld: Uint32Array, out: Float32Array) {
+  out.fill(0)
+  for (let k = 0; k < i.length; k += 3) {
+    const [a, b, c] = [i[k] * 3, i[k + 1] * 3, i[k + 2] * 3]
+    const [ux, uy, uz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]]
+    const [vx, vy, vz] = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]]
+    const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+    for (const v of [i[k], i[k + 1], i[k + 2]]) {
+      const w = weld[v] * 3
+      out[w] += x
+      out[w + 1] += y
+      out[w + 2] += z
+    }
+  }
+  for (let v = 0; v < weld.length; v++) {
+    const w = weld[v] * 3
+    if (w === v * 3) {
+      const l = Math.hypot(out[w], out[w + 1], out[w + 2]) || 1
+      out[w] /= l
+      out[w + 1] /= l
+      out[w + 2] /= l
+    }
+  }
+  for (let v = 0; v < weld.length; v++) {
+    const w = weld[v] * 3
+    if (w !== v * 3) {
+      out[v * 3] = out[w]
+      out[v * 3 + 1] = out[w + 1]
+      out[v * 3 + 2] = out[w + 2]
+    }
+  }
+}
+
+const place = new Float32Array(K * 4)
+/** A part in a person's shape: its corners' places and normals. */
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null): { p: Float32Array; n: Float32Array } {
+  learn(q)
+  const k = amounts(shape)
+  const n = q.info.count
+  const p = new Float32Array(n * 3)
+  bend(q.p, q.fields!, k, p)
+  const hs = H * (1 + k[0])
+  if (q.features) {
+    const live = FEATURES.map((f, i) => [i, r.face[f] ?? 0] as const).filter((v) => v[1])
+    const eye = r.face.eyeSize ?? 0
+    for (const [i, v] of live) {
+      // (the eye's opening is measured in its own size)
+      void eye
+      for (let c = 0; c < n; c++) for (let a = 0; a < 3; a++) p[c * 3 + a] += q.features[c * KF + i * 3 + a] * v * hs
+    }
+  }
+  if (press && q.card.slot === 'hair') pressed(p, press, hs, k)
+  const old = new Float32Array(n * 3)
+  const now = new Float32Array(n * 3)
+  normalsOf(q.p, q.i, q.weld!, old)
+  normalsOf(p, q.i, q.weld!, now)
+  const out = new Float32Array(n * 3)
+  for (let c = 0; c < n * 3; c += 3) {
+    const [x, y, z] = [q.n[c] + now[c] - old[c], q.n[c + 1] + now[c + 1] - old[c + 1], q.n[c + 2] + now[c + 2] - old[c + 2]]
+    const l = Math.hypot(x, y, z) || 1
+    out[c] = x / l
+    out[c + 1] = y / l
+    out[c + 2] = z / l
+  }
+  for (const b of q.bits!) {
+    // whole things: where their middle goes, turned as the cloth under them turns
+    const how = follow(pieceOf(q, b.v[0]).way)
+    const e = 0.004
+    const spots = [b.c, [b.c[0] + e, b.c[1], b.c[2]], [b.c[0], b.c[1] + e, b.c[2]]] as V3[]
+    const to = spots.map((s, j) => {
+      fieldsAt(s[0], s[1], s[2], how, place, j * K)
+      const t = [...s] as V3
+      for (let f = 0; f < k.length; f++) if (k[f]) for (let a = 0; a < 3; a++) t[a] += place[j * K + f * 3 + a] * k[f]
+      return t
+    })
+    const X = new Vector3(...to[1]).sub(new Vector3(...to[0])).normalize()
+    const Y = new Vector3(...to[2]).sub(new Vector3(...to[0]))
+    Y.addScaledVector(X, -Y.dot(X)).normalize()
+    const Z = new Vector3().crossVectors(X, Y)
+    for (const v of b.v) {
+      const d = [q.p[v * 3] - b.c[0], q.p[v * 3 + 1] - b.c[1], q.p[v * 3 + 2] - b.c[2]]
+      const m = [q.n[v * 3], q.n[v * 3 + 1], q.n[v * 3 + 2]]
+      for (const [a, key] of (['x', 'y', 'z'] as const).entries()) {
+        p[v * 3 + a] = to[0][a] + X[key] * d[0] + Y[key] * d[1] + Z[key] * d[2]
+        out[v * 3 + a] = X[key] * m[0] + Y[key] * m[1] + Z[key] * m[2]
+      }
+    }
+  }
+  return { p, n: out }
+}
+/** Hair goes in under a hat: over the hat's edge it is no wider than the hat. In the head's space. */
+type Press = { y: number; fw: number; side: number; w: number; d: number; z: number }
+export const PRESS: Record<string, Press> = {
+  'felt-hat': { y: 0.062, fw: 0, side: 0, w: 0.088, d: 0.106, z: -0.012 },
+  'straw-hat': { y: 0.062, fw: 0, side: 0, w: 0.088, d: 0.106, z: -0.012 },
+  cap: { y: 0.052, fw: -0.05, side: 0, w: 0.092, d: 0.107, z: -0.012 },
+  beanie: { y: 0.036, fw: 0.13, side: 0, w: 0.093, d: 0.108, z: -0.012 },
+  beret: { y: 0.082, fw: -0.12, side: -0.2, w: 0.09, d: 0.105, z: -0.018 },
+}
+function pressed(p: Float32Array, o: Press, hs: number, k: Float32Array) {
+  void k
+  const at: V3 = [HEAD[0], HEAD[1], HEAD[2]]
+  // (where the head's middle has gone: it grows from the chin)
+  const one = new Float32Array(K)
+  fieldsAt(...at, { head: true }, one)
+  const c = [...at]
+  for (let f = 0; f < k.length; f++) for (let a = 0; a < 3; a++) c[a] += one[f * 3 + a] * k[f]
+  for (let v = 0; v < p.length; v += 3) {
+    const [x, y, z] = [(p[v] - c[0]) / hs, (p[v + 1] - c[1]) / hs, (p[v + 2] - c[2]) / hs]
+    const up = y - (o.y + o.fw * z + o.side * x)
+    const w = smooth(-0.03, 0.002, up)
+    if (w <= 0) continue
+    const rho = Math.hypot(x / o.w, (z - o.z) / o.d)
+    if (rho <= 1) continue
+    const s = 1 + (1 / rho - 1) * w
+    p[v] = c[0] + x * s * hs
+    p[v + 2] = c[2] + (o.z + (z - o.z) * s) * hs
+  }
+}
+
+export type Person = Drawn & {
+  recipe: Recipe
+  face: Face
+  tris: number
+  corners: number
+  /** how far out the arms must hang to clear what is worn (radians): a pose adds it */
+  clear: number
+}
+const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
+const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over']
+
+/** The ids a recipe draws. */
+export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string }[] {
+  const out: { slot: Slot; id: string; colors: (string | null)[]; kind?: string }[] = []
+  for (const slot of ORDER) {
+    const w = r.parts[slot]
+    if (w) out.push({ slot, id: w.id, colors: w.colors ?? [], kind: w.kind })
+  }
+  return out
+}
+function paletteOf(slot: Slot, card: Card, r: Recipe, colors: (string | null)[]): V3[] {
+  const c = (k: number) => hex(colors[k] ?? card.colors[k] ?? card.colors[0] ?? '#808080')
+  if (slot === 'head' || slot === 'body') {
+    const base = hex(r.skin.base)
+    const lips = hex(r.skin.lips)
+    const blush = hex(r.skin.blush)
+    const mixIn = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    return [base, mixIn(base, lips, 0.35 + 0.65 * r.skin.paint), mixIn(base, blush, 0.75 * r.skin.red)]
+  }
+  if (slot === 'eyes') return [hex(r.eye), c(1), c(2)]
+  if (slot === 'hair' || slot === 'beard') {
+    const base = hex(colors[0] ?? r.hair)
+    const tips = r.tips && slot === 'hair' ? hex(r.tips) : (base.map((v) => Math.min(1, v * 1.35 + 0.004)) as V3)
+    return [base, tips, c(2)]
+  }
+  if (slot === 'brows') {
+    // (a little nearer to the skin than the hair is)
+    const [a, b] = [hex(colors[0] ?? r.hair), hex(r.skin.base)]
+    return [a.map((v, k) => v * 0.72 * 0.82 + b[k] * 0.18) as V3, c(1), c(2)]
+  }
+  return [c(0), c(1), c(2)]
+}
+
+/** Makes the person a recipe tells of. */
+export async function assemble(store: Store, r: Recipe): Promise<Person> {
+  const list = idsOf(r)
+  const parts = await Promise.all(list.map((q) => store.part(q.id)))
+  const shape = shapeFrom(r.shape)
+  const hat = r.parts.hat ? PRESS[r.parts.hat.id] : null
+  // ── how many corners and triangles there will be: what is covered is left out ──
+  const keep = parts.map((q) => {
+    const n = q.info.count
+    const light = new Uint8Array(n).fill(15)
+    for (const o of parts) {
+      if (o === q || !goesOver(o.card, q.card)) continue
+      const v = o.over[q.info.id]
+      if (v) for (let k = 0; k < n; k++) light[k] = v[k] && light[k] ? Math.max(1, Math.round((light[k] * v[k]) / 15)) : 0
+    }
+    const to = new Int32Array(n).fill(-1)
+    const tri: number[] = []
+    let count = 0
+    for (let k = 0; k < q.i.length; k += 3) {
+      const [a, b, c] = [q.i[k], q.i[k + 1], q.i[k + 2]]
+      if (!light[a] && !light[b] && !light[c]) continue
+      for (const v of [a, b, c]) {
+        if (to[v] < 0) to[v] = count++
+        tri.push(to[v])
+      }
+    }
+    return { light, to, tri, count }
+  })
+  const total = keep.reduce((s, q) => s + q.count, 0)
+  const P = new Float32Array(total * 3)
+  const N = new Float32Array(total * 3)
+  const A = new Uint8Array(total * 4)
+  const B = new Uint8Array(total * 4)
+  const U = new Int16Array(total * 3)
+  const BI = new Uint8Array(total * 4)
+  const BW = new Uint8Array(total * 4)
+  const I = new (total > 65535 ? Uint32Array : Uint16Array)(keep.reduce((s, q) => s + q.tri.length, 0))
+  const face = new Face(r)
+  let [v0, i0] = [0, 0]
+  const joints = jointsOf(shape)
+  // (where the hands hang: from the wrist's height down to the finger tips')
+  const arm = Math.hypot(joints.wristL[0] - joints.armL[0], joints.wristL[1] - joints.armL[1])
+  const [yHi, yLo] = [joints.armL[1] - arm * 0.9, joints.armL[1] - arm - 0.17]
+  let widest = 0
+  for (const [j, q] of parts.entries()) {
+    const { light, to, tri, count } = keep[j]
+    const { p, n } = shaped(q, r, shape, hat ?? null)
+    if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
+      for (let v = 0; v < to.length; v++) if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
+      else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
+    const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
+    const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
+    const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
+    const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
+    const hairC = hex(r.hair)
+    for (let v = 0; v < to.length; v++) {
+      const t = to[v]
+      if (t < 0) continue
+      const o = v0 + t
+      let grow = 0
+      if (stub) {
+        const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
+        const ax = Math.abs(x)
+        const low = smooth(-0.022 - 0.35 * Math.max(0, ax - 0.03), -0.045, y) * smooth(-0.012, 0.012, z) * smooth(-0.135, -0.105, y)
+        const lip = Math.exp(-((x / 0.026) ** 2) - ((y + 0.047) / 0.0055) ** 2) * smooth(0.05, 0.07, z)
+        grow = stub * 0.42 * Math.max(low, lip)
+      }
+      for (let a = 0; a < 3; a++) {
+        P[o * 3 + a] = p[v * 3 + a]
+        N[o * 3 + a] = n[v * 3 + a]
+        let c1 = (q.c[v * 3] * pal[0][a] + q.c[v * 3 + 1] * pal[1][a] + q.c[v * 3 + 2] * pal[2][a]) / 255
+        const c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
+        if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
+        A[o * 4 + a] = byte(Math.sqrt(c1) * 255)
+        B[o * 4 + a] = byte(Math.sqrt(c2) * 255)
+      }
+      A[o * 4 + 3] = byte((q.ao[v] * (light[v] || 4)) / 15)
+      B[o * 4 + 3] = q.m[v]
+      U[o * 3] = q.uv[v * 2]
+      U[o * 3 + 1] = q.uv[v * 2 + 1]
+      // (another pattern: only on the part's own cloth, not on its leather or its buttons)
+      U[o * 3 + 2] = kind >= 0 && q.kind[v] === base ? kind : q.kind[v]
+      for (let a = 0; a < 4; a++) {
+        BI[o * 4 + a] = q.bi[v * 4 + a]
+        BW[o * 4 + a] = q.bw[v * 4 + a]
+      }
+    }
+    for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
+    if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard') {
+      learnMoves(q)
+      face.add(q, to, v0, (1 + amounts(shape)[0]) * H)
+    }
+    if (q.card.slot === 'eyes') face.eyes = { from: v0, uv: U.slice(v0 * 3, (v0 + count) * 3) }
+    v0 += count
+    i0 += tri.length
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(P, 3))
+  g.setAttribute('normal', new BufferAttribute(N, 3))
+  g.setAttribute('aA', new BufferAttribute(A, 4, true))
+  g.setAttribute('aB', new BufferAttribute(B, 4, true))
+  g.setAttribute('aUv', new BufferAttribute(U, 3))
+  g.setAttribute('skinIndex', new BufferAttribute(BI, 4))
+  g.setAttribute('skinWeight', new BufferAttribute(BW, 4, true))
+  g.setIndex(new BufferAttribute(I, 1))
+  // ── the skeleton in the same shape ──
+  const bones = {} as Record<BoneName, Bone>
+  for (const b of BONES) {
+    const bone = new Bone()
+    bone.name = b
+    bones[b] = bone
+    const at = new Vector3(...joints[b])
+    const up = PARENT[b]
+    if (up) {
+      at.sub(new Vector3(...joints[up]))
+      bones[up].add(bone)
+    }
+    bone.position.copy(at)
+  }
+  const mesh = new SkinnedMesh(g, material())
+  mesh.frustumCulled = false
+  mesh.castShadow = mesh.receiveShadow = true
+  mesh.add(bones.hips)
+  mesh.updateMatrixWorld(true)
+  mesh.bind(new Skeleton(BONES.map((b) => bones[b])), new Matrix4())
+  const root = new Group()
+  root.add(mesh)
+  mesh.scale.setScalar(shape.tall)
+  face.start(g)
+  const info = { name: r.name ?? '', count: total, tris: I.length / 3, parts: {}, tall: shape.tall, joints, lo: [0, 0, 0] as V3, size: [1, 1, 1] as V3, headAt: HEAD, head: H * (1 + amounts(shape)[0]) }
+  const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
+  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear }
+}
+
+/** A face that moves: the wanted movements are written into the mesh, only where they reach. */
+export class Face {
+  private at: number[] = []
+  private by: number[] = []
+  private from: Float32Array | null = null
+  private n0: Float32Array | null = null
+  private tri: number[] = []
+  private near: number[] = []
+  private old: Float32Array | null = null
+  private range: [number, number] = [0, 0]
+  private g: BufferGeometry | null = null
+  private last = ''
+  eyes: { from: number; uv: Int16Array } | null = null
+  constructor(readonly r: Recipe) {}
+  add(q: Part, to: Int32Array, v0: number, size: number) {
+    const m = q.moves!
+    const f = this.r.face
+    // (an eye made larger shuts over a longer way; a wider mouth smiles wider)
+    const eye = 1 + (f.eyeSize ?? 0)
+    const n = MOVES.length * 3
+    for (let k = 0; k < m.at.length; k++) {
+      const v = m.at[k]
+      if (to[v] < 0) continue
+      this.at.push(v0 + to[v])
+      const x = Math.abs((q.p[v * 3] - HEAD[0]) / H)
+      const y = (q.p[v * 3 + 1] - HEAD[1]) / H
+      const s = Math.hypot(x - EYE[0], y) < LID.w * 1.7 ? eye : 1
+      for (let j = 0; j < n; j++) this.by.push(m.by[k * n + j] * size * (j >= 3 && j < 15 ? s : 1))
+    }
+  }
+  start(g: BufferGeometry) {
+    this.g = g
+    const P = g.attributes.position.array as Float32Array
+    const N = g.attributes.normal.array as Float32Array
+    this.from = new Float32Array(this.at.length * 3)
+    this.n0 = new Float32Array(this.at.length * 3)
+    const slot = new Map<number, number>()
+    for (const [k, v] of this.at.entries()) {
+      slot.set(v, k)
+      for (let a = 0; a < 3; a++) {
+        this.from[k * 3 + a] = P[v * 3 + a]
+        this.n0[k * 3 + a] = N[v * 3 + a]
+      }
+    }
+    const I = g.index!.array
+    const weld = new Map<string, number>()
+    this.near = this.at.map((_v, k) => {
+      const key = [0, 1, 2].map((a) => Math.round(this.from![k * 3 + a] * 2e4)).join()
+      const w = weld.get(key)
+      if (w === undefined) weld.set(key, k)
+      return w ?? k
+    })
+    for (let k = 0; k < I.length; k += 3) {
+      const t = [slot.get(I[k]), slot.get(I[k + 1]), slot.get(I[k + 2])]
+      if (t.every((v) => v !== undefined)) this.tri.push(...(t as number[]))
+    }
+    this.old = this.normals(this.from)
+    this.range = this.at.length ? [Math.min(...this.at), Math.max(...this.at) + 1] : [0, 0]
+    this.set({})
+  }
+  private normals(p: Float32Array): Float32Array {
+    const out = new Float32Array(p.length)
+    normalsOf(p, this.tri, Uint32Array.from(this.near), out)
+    return out
+  }
+  /** Each movement from 0 to 1 (over the face at rest, which is its recipe's). */
+  set(want: Partial<Record<Move, number>>) {
+    const rest = this.r.rest ?? {}
+    const w = MOVES.map((m) => {
+      const v = (want[m] ?? 0) + (rest[m] ?? 0)
+      return m === 'shut' ? 1 : m === 'arcL' || m === 'arcR' ? 0 : Math.max(-0.3, Math.min(1, v))
+    })
+    // (a lid goes round the ball: half way it is further out than the straight way)
+    for (const [b, a] of [
+      ['blinkL', 'arcL'],
+      ['blinkR', 'arcR'],
+    ] as const) {
+      const t = w[MOVES.indexOf(b)]
+      w[MOVES.indexOf(a)] = 4 * t * (1 - t) * (t > 0 ? 1 : 0)
+    }
+    const key = w.map((v) => v.toFixed(3)).join()
+    if (key === this.last || !this.g || !this.from) return
+    this.last = key
+    const P = this.g.attributes.position.array as Float32Array
+    const N = this.g.attributes.normal.array as Float32Array
+    const n = MOVES.length
+    const live = w.map((v, i) => [i, v] as const).filter((q) => q[1])
+    const p = this.from.slice()
+    for (let k = 0; k < this.at.length; k++) for (const [i, v] of live) for (let a = 0; a < 3; a++) p[k * 3 + a] += this.by[k * n * 3 + i * 3 + a] * v
+    const now = this.normals(p)
+    for (let k = 0; k < this.at.length; k++) {
+      const v = this.at[k] * 3
+      const m = [0, 1, 2].map((a) => this.n0![k * 3 + a] + now[k * 3 + a] - this.old![k * 3 + a])
+      const l = Math.hypot(m[0], m[1], m[2]) || 1
+      for (let a = 0; a < 3; a++) {
+        P[v + a] = p[k * 3 + a]
+        N[v + a] = m[a] / l
+      }
+    }
+    for (const q of [this.g.attributes.position, this.g.attributes.normal] as BufferAttribute[]) {
+      q.clearUpdateRanges()
+      q.addUpdateRange(this.range[0] * 3, (this.range[1] - this.range[0]) * 3)
+      q.needsUpdate = true
+    }
+  }
+  /** Where the eyes look: sideways and up, in balls' radii (0.35 is far). */
+  look(x: number, y: number) {
+    if (!this.g || !this.eyes) return
+    const a = this.g.attributes.aUv as BufferAttribute
+    const U = a.array as Int16Array
+    const { from, uv } = this.eyes
+    for (let k = 0; k < uv.length; k += 3) {
+      U[from * 3 + k] = uv[k] - Math.round(x * 4000)
+      U[from * 3 + k + 1] = uv[k + 1] - Math.round(y * 4000)
+    }
+    a.clearUpdateRanges()
+    a.addUpdateRange(from * 3, uv.length)
+    a.needsUpdate = true
+  }
+}
+export { MOUTH, type Feature }

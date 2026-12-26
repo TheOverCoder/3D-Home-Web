@@ -616,7 +616,7 @@ export function beard(s: Self, o: { full: number; long?: number; color?: string;
     const soul = o.chinOnly ? (ax - 0.026) * 0.9 : -1
     return Math.max((y - top) * 0.8, z > 0.045 ? lips * 0.013 : -1, -z - 0.018, soul)
   }
-  const th = (x: number, y: number, z: number) => (0.0045 + 0.0085 * o.full * smooth(0.02, -0.1, y)) * (1 + 0.32 * lumps(x * 110, y * 45, z * 110, 4))
+  const th = (x: number, y: number, z: number) => (0.0036 + 0.0095 * o.full * smooth(-0.035, -0.1, y)) * (1 + 0.32 * lumps(x * 110, y * 45, z * 110, 4))
   const shell: Sdf = (x, y, z) => {
     const e = edge(x, y, z)
     return smax(g(x, y, z) - th(x, y, z) * mix(0.18, 1, smooth(0, -0.02, e)) - 0.0012 * Math.sin(x * 330 + 3 * lumps(x * 40, y * 40, z * 40, 9)), e, 0.004)

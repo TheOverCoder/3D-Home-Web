@@ -12,7 +12,6 @@ varying vec4 vA; varying vec4 vB; varying vec3 vUvK;
 `
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vA; varying vec4 vB; varying vec3 vUvK;
-uniform vec3 uGaze;
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
@@ -23,7 +22,7 @@ float gKind; float gBump; float gGloss; vec3 gSheen;
 `
 const FRAG_COLOR = /* glsl */ `
 vec3 c1 = vA.rgb * vA.rgb; vec3 c2 = vB.rgb * vB.rgb;
-float mE = fwidth( vB.a ) * 0.75 + 1e-4;
+float mE = fwidth( vB.a ) * 0.75 + ( vUvK.z < 0.5 ? 0.16 : 1e-4 ); // (lips melt a little into the skin)
 float two = smoothstep( 0.5 - mE, 0.5 + mE, vB.a );
 gKind = floor( vUvK.z + 0.5 ); gBump = 0.0; gGloss = 0.8; gSheen = vec3( 0.0 );
 vec2 uv = vUvK.xy;
@@ -34,7 +33,7 @@ if ( gKind < 0.5 ) { // skin
 } else if ( gKind < 1.5 ) { // cloth
   float w = wave( uv.x * 420.0 ) * wave( uv.y * 420.0 ); col *= 1.0 + 0.05 * w; col *= 0.97 + 0.06 * vnoise( uv * 60.0 ); gGloss = 0.86; gSheen = col * 0.22;
 } else if ( gKind < 2.5 ) { // plaid
-  vec2 q = uv / 0.062;
+  vec2 q = uv / 0.0625;
   float a = band( q.x, 0.42 ), b = band( q.y, 0.42 );
   vec3 p = mix( c1, c2, 0.5 * a + 0.5 * b );
   p *= 1.0 - 0.38 * a * b;
@@ -46,7 +45,7 @@ if ( gKind < 0.5 ) { // skin
   float tw = wave( ( uv.x + uv.y * 0.6 ) * 480.0 ); float worn = vnoise( uv * vec2( 90.0, 14.0 ) ) * 0.6 + vnoise( uv * vec2( 400.0, 40.0 ) ) * 0.4;
   col = c1 * ( 0.86 + 0.3 * worn + 0.09 * tw ); col = mix( col, c2, two ); gGloss = 0.88; gSheen = col * 0.12;
 } else if ( gKind < 5.5 ) { // knit: columns of little v's
-  vec2 q = uv * vec2( 95.0, 110.0 ); float side = abs( fract( q.x ) - 0.5 ); float d = max( fwidth( q.x ), fwidth( q.y ) ); float k = 1.0 - smoothstep( 0.2, 0.6, d );
+  vec2 q = uv * vec2( 95.0, 110.0 ); float side = abs( fract( q.x ) - 0.5 ); float d = max( fwidth( q.x ), fwidth( q.y ) ); float k = 1.0 - smoothstep( 0.14, 0.4, d );
   float v = fract( q.y + side * 1.3 ); float st = smoothstep( 0.0, 0.3, v ) * smoothstep( 1.0, 0.65, v ) * smoothstep( 0.5, 0.32, abs( side - 0.25 ) * 2.0 );
   col *= mix( 0.86, 0.62 + 0.5 * st, k ); gGloss = 0.95; gSheen = col * 0.4;
 } else if ( gKind < 6.5 ) { // hair: strands along it
@@ -58,20 +57,20 @@ if ( gKind < 0.5 ) { // skin
 } else if ( gKind < 9.5 ) { gGloss = 0.28; // metal
 } else if ( gKind < 10.5 ) { // an eye: uv is where it is from the pupil's middle, in balls' radii
   float r = length( uv ); float e = fwidth( r ) * 0.8 + 0.004; float a = atan( uv.y, uv.x );
-  vec3 white = vec3( 0.86, 0.83, 0.8 ); white = mix( white, vec3( 0.72, 0.42, 0.36 ), smoothstep( 0.75, 1.15, r ) * 0.45 );
-  float iris = 1.0 - smoothstep( 0.6 - e, 0.6 + e, r ); float fib = 0.8 + 0.4 * vnoise( vec2( a * 9.0, r * 5.0 ) );
-  vec3 ic = c1 * fib * mix( 0.75, 1.7, smoothstep( 0.35, -0.45, uv.y ) ); ic = mix( ic, c1 * 0.18, smoothstep( 0.46, 0.6, r ) );
+  vec3 white = vec3( 0.66, 0.61, 0.57 ); white = mix( white, vec3( 0.6, 0.34, 0.29 ), smoothstep( 0.72, 1.1, r ) * 0.5 );
+  float iris = 1.0 - smoothstep( 0.6 - 0.035 - e, 0.6 + 0.02 + e, r ); float fib = 0.8 + 0.4 * vnoise( vec2( a * 9.0, r * 5.0 ) );
+  vec3 ic = c1 * fib * mix( 0.8, 1.9, smoothstep( 0.35, -0.45, uv.y ) ); ic = mix( ic, c1 * 0.25, smoothstep( 0.44, 0.58, r ) );
   col = mix( white, ic, iris ); col = mix( col, vec3( 0.008 ), 1.0 - smoothstep( 0.27 - e, 0.27 + e, r ) );
   // the lid's own shade over the top of the ball
-  col *= mix( 1.0, 0.52, smoothstep( 0.12, 0.62, uv.y ) ); gGloss = 0.12; ao = mix( ao, 1.0, 0.55 );
+  col *= mix( 1.0, 0.5, smoothstep( 0.02, 0.46, uv.y ) ); gGloss = 0.12; ao = mix( ao, 1.0, 0.55 );
 } else if ( gKind < 11.5 ) { // flowers
-  vec2 q = uv / 0.05; vec2 i = floor( q ); q = fract( q ) - 0.5; vec2 o = vec2( h21( i ), h21( i + 7.3 ) ) - 0.5; q -= o * 0.42;
-  float r = length( q ), a = atan( q.y, q.x ) + h21( i + 3.1 ) * 6.28; float e = ( fwidth( uv.x ) + fwidth( uv.y ) ) / 0.05 + 0.01; float big = 0.6 + 0.4 * h21( i + 1.7 );
+  vec2 q = uv / 0.0625; vec2 i = floor( q ); q = fract( q ) - 0.5; vec2 o = vec2( h21( i ), h21( i + 7.3 ) ) - 0.5; q -= o * 0.42;
+  float r = length( q ), a = atan( q.y, q.x ) + h21( i + 3.1 ) * 6.28; float e = ( fwidth( uv.x ) + fwidth( uv.y ) ) / 0.0625 + 0.01; float big = 0.6 + 0.4 * h21( i + 1.7 );
   float pet = ( 0.2 + 0.07 * cos( a * 5.0 ) ) * big; float f = 1.0 - smoothstep( pet - e, pet + e, r );
   col = mix( c1, c2, f * step( 0.22, h21( i + 9.9 ) ) ); col = mix( col, vec3( 0.85, 0.52, 0.06 ), ( 1.0 - smoothstep( 0.065 * big - e, 0.065 * big + e, r ) ) * step( 0.22, h21( i + 9.9 ) ) );
   col = mix( col, c1, two ); gGloss = 0.84; gSheen = col * 0.18;
 } else if ( gKind < 12.5 ) { // dots
-  vec2 q = uv / 0.034; q.x += 0.5 * mod( floor( q.y ), 2.0 ); q = fract( q ) - 0.5; float r = length( q ); float e = ( fwidth( uv.x ) + fwidth( uv.y ) ) / 0.034 + 0.01;
+  vec2 q = uv / 0.03125; q.x += 0.5 * mod( floor( q.y ), 2.0 ); q = fract( q ) - 0.5; float r = length( q ); float e = ( fwidth( uv.x ) + fwidth( uv.y ) ) / 0.03125 + 0.01;
   col = mix( mix( c1, c2, 1.0 - smoothstep( 0.2 - e, 0.2 + e, r ) ), c1, two ); gGloss = 0.84; gSheen = col * 0.18;
 } else if ( gKind < 13.5 ) { // corduroy
   float w = wave( uv.x * 190.0 ); col *= 0.92 + 0.16 * w; gGloss = 0.92; gSheen = col * 0.45;
@@ -87,7 +86,6 @@ export function material(): MeshStandardMaterial {
   if (shared) return shared
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.onBeforeCompile = (s) => {
-    s.uniforms.uGaze = { value: new Vector3() }
     s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z );')
     s.fragmentShader =
       FRAG_HEAD +
@@ -109,7 +107,7 @@ export function material(): MeshStandardMaterial {
             reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.5, 0.2, 0.12 ) * pow( 1.0 - nv, 2.5 ) * 0.35 * ao;
           }
           #endif
-          if ( gKind > 9.5 && gKind < 10.5 ) { vec3 q = normalize( vec3( -0.36, 0.5, 1.0 ) ); totalEmissiveRadiance += vec3( 0.95 ) * smoothstep( 0.972, 0.982, dot( normal, q ) ); }
+          if ( gKind > 9.5 && gKind < 10.5 ) { totalEmissiveRadiance += vec3( 0.9 ) * smoothstep( 0.984, 0.991, dot( normal, normalize( vec3( -0.24, 0.26, 1.0 ) ) ) ); }
           `,
         )
   }

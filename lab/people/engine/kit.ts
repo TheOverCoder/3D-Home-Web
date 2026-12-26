@@ -1,0 +1,167 @@
+import { boneOf, type Bone } from '../bones'
+import { front } from '../body'
+import { fromHead, onNeck, toHead } from '../head'
+import { KIND, type Kind, type Piece } from '../piece'
+import { blend, type Self } from '../person'
+import { CHIN_Y } from '../body'
+import { mix, smin, smooth, type Sdf, type V3 } from '../sdf'
+import type { HeadPart } from './faceFields'
+import { MOUTH } from './faceFields'
+import { lipIn, lipRed, makeHead } from './head'
+import { baseBody, type Follow } from './shape'
+
+// What the parts are made on and of: the middle body with the one head, colours that are only marks, and the catalogue's
+// own words.
+
+/** The three colours a part may have, as marks: what is baked is how much of each a place is, never the colour itself. */
+export const [ONE, TWO, THREE] = ['#ff0000', '#00ff00', '#0000ff']
+
+export const SLOTS = ['head', 'eyes', 'brows', 'lashes', 'body', 'socks', 'top', 'bottom', 'over', 'neck', 'shoes', 'hair', 'beard', 'hat', 'glasses', 'ears'] as const
+export type Slot = (typeof SLOTS)[number]
+export type Way = { of?: HeadPart; hang?: boolean; off?: number; /** each thing in it moves whole: a button, a buckle */ whole?: boolean; /** from the head down over the shoulders */ drape?: boolean }
+export type Baked = Piece & { way?: Way }
+/** One thing of the catalogue. `colors`: what it wears unless told otherwise. */
+export type Spec = {
+  id: string
+  slot: Slot
+  name: string
+  colors: string[]
+  /** the cloth may be given another pattern */
+  cloth?: boolean
+  /** tucked in: what is worn on the legs goes over it */
+  tuck?: boolean
+  /** legs so narrow that a boot goes over them */
+  slim?: boolean
+  /** how thick it is, and the thickest it goes over */
+  bulk?: 1 | 2 | 3
+  takes?: 1 | 2 | 3
+  /** other slots it takes the place of */
+  instead?: Slot[]
+  tags?: string[]
+  make: (s: Self) => { pieces: Baked[]; cover: Sdf[] }
+}
+export const follow = (w: Way): Follow => ({ head: w.of !== undefined && w.of !== 'skin' && w.of !== 'hair', drape: w.drape || w.of === 'hair', hang: w.hang, off: w.off ?? (w.of === 'hair' ? 0.03 : 0) })
+
+const NECK_CUT = CHIN_Y - 0.03
+const blob = (x: number, y: number, cx: number, cy: number, w: number, h: number) => Math.exp(-(((x - cx) / w) ** 2) - ((y - cy) / h) ** 2)
+
+/** The middle body and the head, as the clothes' and the hair's makers know a person. */
+export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked[] } {
+  const body = baseBody
+  const head = makeHead(age)
+  const H = body.b.head
+  const headSkin = onNeck(body, head.skin)
+  const rigid = (b: Bone) => {
+    const w: [number, number][] = [[boneOf(b), 1]]
+    return () => w
+  }
+  const whole: Sdf = (x, y, z) => (y > 1.36 ? smin(body.bare(x, y, z), headSkin(x, y, z), 0.014) : body.bare(x, y, z))
+  const headBones = (x: number, y: number, z: number): [number, number][] => {
+    const k = smooth(CHIN_Y - 0.03, CHIN_Y + 0.012, y + (z - body.headAt[2]) * 0.35)
+    return k > 0.98 ? [[boneOf('head'), 1]] : blend(body.move(x, y, z), [[boneOf('head'), 1]], k)
+  }
+  const skinPieces: Baked[] = [
+    {
+      name: 'head',
+      f: whole,
+      lo: fromHead(body, [-0.1, -0.2, -0.125]).map((v, k) => (k === 1 ? NECK_CUT - 0.003 : v)) as V3,
+      hi: fromHead(body, [0.1, 0.135, 0.125]),
+      h: 0.0017 * H,
+      tris: 6400,
+      error: 0.006,
+      kind: 'skin',
+      // the skin, warmed by the blood near it; the lips are the second colour, with a clean edge
+      look: (px, py, pz) => {
+        const [x, y, z] = toHead(body, [px, py, pz])
+        const ax = Math.abs(x)
+        let red = 0
+        if (z > 0.01) red = 0.75 * blob(ax, y, 0.045, -0.029, 0.021, 0.016) + 0.5 * blob(ax, y, 0.003, -0.031, 0.013, 0.01) + 0.2 * blob(ax, y, 0, -0.095, 0.02, 0.01)
+        if (ax > 0.066 && z < 0.02) red = Math.max(red, 0.45)
+        // (the wet edge of the lids, and the corner by the nose)
+        const inLid = Math.hypot(ax - 0.0325, y, z - 0.0655) < 0.0222 && z > 0.05
+        if (inLid) red = 0.75
+        const k = red * 0.6
+        const dim = 1 - 0.06 * blob(ax, y, 0.031, 0.006, 0.022, 0.012) - 0.05 * age * blob(ax, y, 0.032, -0.018, 0.018, 0.006)
+        const edge = z > 0.04 ? lipRed(x, y) : -1
+        const deep = z > 0.04 && z < head.faceZ - 0.0045 - 11 * x * x && Math.abs(y - MOUTH.y) < 0.012 && ax < MOUTH.w
+        const low = y < MOUTH.y - 0.002
+        return { c: [dim * (1 - k), 0, dim * k], c2: [0, deep ? 0.1 : (low ? 1 : 0.86) * mix(1, 0.16, smooth(-0.0009, 0.0007, lipIn(x, y))), 0], m: Math.max(0, Math.min(1, 0.5 + edge / 0.006)) }
+      },
+      air: (px, py, pz) => {
+        const [x, y, z] = toHead(body, [px, py, pz])
+        return z > 0.03 ? mix(0.3, 0.8, Math.max(blob(Math.abs(x), y, 0.032, 0.002, 0.026, 0.02), 0.9 * blob(x, y, 0, MOUTH.y, 0.03, 0.015))) : 0.3
+      },
+      care: (px, py, pz) => {
+        const [x, y, z] = toHead(body, [px, py, pz])
+        if (z < 0.03) return z < -0.03 ? 0.3 : 0.7
+        return 0.8 + 2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) + 2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) + 0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
+      },
+      uv: (x, y) => [x, y],
+      bones: headBones,
+      mirror: true,
+      way: { of: 'skin' },
+    },
+    {
+      name: 'teeth',
+      f: onNeck(body, head.teeth),
+      lo: fromHead(body, [-0.022, -0.07, 0.04]),
+      hi: fromHead(body, [0.022, -0.048, 0.11]),
+      h: 0.0014 * H,
+      tris: 120,
+      kind: 'rubber',
+      look: [0.62, 0.62, 0.62],
+      bones: rigid('head'),
+      light: true,
+      mirror: true,
+      way: { of: 'teeth' },
+    },
+  ]
+  const at = body.armLine(1)
+  const bodyPieces: Baked[] = [
+    {
+      name: 'body',
+      f: whole,
+      lo: [-0.6, 0.05, -0.2],
+      hi: [0.6, NECK_CUT + 0.003, 0.26],
+      h: 0.0072,
+      tris: 3000,
+      deep: -0.008,
+      air: 0.3,
+      under: [(_x, y) => (NECK_CUT + 0.002 - y) * 3 + 0.008, (x, y, z) => (Math.abs(x) > 0.3 ? 0.97 - body.armT(x, y, z) + 0.008 : 1)],
+      kind: 'skin',
+      look: [1, 0, 0],
+      uv: (x, y) => [x, y],
+      mirror: true,
+    },
+    {
+      name: 'hands',
+      f: (x, y, z) => body.handIn(Math.abs(x), y, z),
+      lo: [at[0] - 0.05, at[1] - 0.2, at[2] - 0.07],
+      hi: [at[0] + 0.19, at[1] + 0.05, at[2] + 0.09],
+      h: 0.0031,
+      tris: 1700,
+      kind: 'skin',
+      look: (x, y, z) => {
+        const k = 0.24 * smooth(1.22, 1.36, body.armT(x, y, z))
+        return { c: [1 - k, 0, k] }
+      },
+      uv: (x, y) => [x, y],
+      mirror: true,
+    },
+    {
+      name: 'feet',
+      f: (x, y, z) => body.footIn(Math.abs(x), y, z),
+      lo: [0.03, -0.005, -0.09],
+      hi: [0.17, 0.12, 0.17],
+      h: 0.004,
+      tris: 1000,
+      kind: 'skin',
+      look: [1, 0, 0],
+      uv: (x, y) => [x, y],
+      mirror: true,
+    },
+  ]
+  const onFace = (x: number, y: number, out = 0): V3 => fromHead(body, [x, y, front(head.plain, x, y, 1, 0.16) + out])
+  return { body, head, headSkin, skin: { base: ONE }, rigid, hairColor: ONE, pieces: [...skinPieces, ...bodyPieces], skinPieces, bodyPieces, onFace }
+}
+export { KIND, type Kind }

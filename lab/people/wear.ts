@@ -13,15 +13,15 @@ export type Cloth = { color: string; color2?: string; kind?: Kind }
 export type Worn = { pieces: Piece[]; cover: Sdf[]; surface?: Sdf }
 
 const NECK_Z = -0.014
+/** What a garment covers may reach a little over its own surface: a thicker thing under it is hidden too, not half out.
+ *  (The engine sets it while it works out what covers what.) */
+export const SLACK = { by: 0 }
 
-/** A way round that a whole number of the pattern goes into: no torn flower at the back. */
-const fit = (r: number, kind?: Kind) => {
-  const p = kind === 'plaid' ? 0.124 : kind === 'flowers' ? 0.1 : kind === 'dots' ? 0.068 : 0
-  return p ? (Math.max(1, Math.round((r * Math.PI * 2) / p)) * p) / (Math.PI * 2) : r
-}
+/** A way round that a whole number of every pattern goes into (they all repeat in 0.0625): no torn flower at the back. */
+const fit = (r: number) => (Math.max(1, Math.round((r * Math.PI * 2) / 0.0625)) * 0.0625) / (Math.PI * 2)
 /** On which part of a garment a place is: 0 the trunk, 1 and 2 the arms, 3 and 4 the legs. */
 export function partsOf(body: Body, o: { legs?: boolean; arms?: boolean; kind?: Kind } = {}) {
-  const [rt, ra, rl] = [fit(0.155, o.kind), fit(0.058, o.kind), fit(0.075, o.kind)]
+  const [rt, ra, rl] = [fit(0.155), fit(0.058), fit(0.075)]
   const arm = body.arm((t) => body.ARM(t))
   const part = (x: number, y: number, z: number) => {
     if (o.arms !== false && body.armT(x, y, z) > 0.03 && y > 0.9) {
@@ -104,11 +104,13 @@ export const layer =
   (base: Sdf, out: number, thick: number, shape: (x: number, y: number, z: number) => number, way: 1 | -1 | 0 = 1): Sdf =>
   (x, y, z) =>
     smax(smax(slab(base(x, y, z), out + thick), shape(x, y, z), 0.0025), way ? -z * way : -1, 0.002)
-/** A band round a shape, where `plane` is under `half` (a cuff, a hem, a belt). */
-export const band =
-  (base: Sdf, out: number, thick: number, plane: Sdf, half: number): Sdf =>
-  (x, y, z) =>
-    smax(slab(base(x, y, z), out + thick), Math.abs(plane(x, y, z)) - half, 0.003)
+/** A band round a shape, where `plane` is under `half` (a cuff, a hem, a belt): a flat roll with soft edges, not a cut. */
+export const band = (base: Sdf, out: number, thick: number, plane: Sdf, half: number): Sdf => {
+  const [c, a] = [(out + thick - 0.006) / 2, (out + thick + 0.006) / 2]
+  return (x, y, z) => roll((base(x, y, z) - c) / a, plane(x, y, z) / half) * Math.min(a, half)
+}
+/** a square with round corners, −1 in its middle and 0 at its edge */
+const roll = (u: number, v: number) => (Math.abs(u) ** 3.2 + Math.abs(v) ** 3.2) ** (1 / 3.2) - 1
 
 const lookOf = (c: Cloth): Pick<Piece, 'kind' | 'look' | 'look2'> => ({ kind: c.kind ?? 'cloth', look: hex(c.color), look2: hex(c.color2 ?? c.color) })
 const BOX: { lo: V3; hi: V3 } = { lo: [-0.42, 0.7, -0.24], hi: [0.42, 1.52, 0.3] }
@@ -183,7 +185,7 @@ export function top(s: Self, o: TopWish): Worn {
   const pieces: Piece[] = [{ name: 'top', f: f0, ...BOX, lo: [-0.56, hem - 0.03, -0.25], hi: [0.56, 1.53, 0.31], h: 0.0062, tris: o.tris ?? 2600, ...lookOf(o), part, uv, under: o.under }]
   const trim = (name: string, f: Sdf, c: Cloth, lo: V3, hi: V3, tris: number, h = 0.004) => pieces.push({ name, f, lo, hi, h, tris, ...lookOf(c), part, uv, under: o.under })
   const rib = o.rib
-  if ((kind === 'crew' || kind === 'scoop') && rib) trim('trim', band(bare, 0.0005, 0.0035, hole, 0.0075), { color: rib, kind: 'knit' }, [-0.16, 1.33, -0.12], [0.16, 1.49, 0.15], 420, 0.0035)
+  if ((kind === 'crew' || kind === 'scoop') && rib) trim('trim', band(bare, 0.0012, 0.004, hole, 0.0095), { color: rib, kind: 'knit' }, [-0.16, 1.33, -0.12], [0.16, 1.49, 0.15], 620, 0.003)
   if (kind === 'v' && rib)
     trim(
       'trim',
@@ -213,7 +215,7 @@ export function top(s: Self, o: TopWish): Worn {
   const cuff = o.cuff ?? (rib && t1 > 0.8 ? rib : undefined)
   if (cuff && sleeve) {
     const wide = t1 > 0.8 ? 0.02 : 0.014
-    const f: Sdf = (x, y, z) => smax(slab(sleeve(Math.abs(x), y, z), 0.0068), Math.abs((body.armT(x, y, z) - t1) * 0.51 + wide * 0.7) - wide, 0.004)
+    const f = band((x, y, z) => sleeve(Math.abs(x), y, z), 0.002, 0.0045, (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + wide * 0.7, wide)
     const c = body.armLine(clamp(t1))
     pieces.push({
       name: 'trim',
@@ -256,8 +258,8 @@ export function top(s: Self, o: TopWish): Worn {
     cover: [
       (x, y, z) =>
         Math.max(
-          bare(x, y, z),
-          hem + 0.022 - y,
+          bare(x, y, z) - SLACK.by,
+          hem + (o.tuck ? 0.022 : 0.012) - y,
           0.022 - Math.min(hole(x, y, z), vee(x, y, z)),
           t1 > 0 ? (body.armT(x, y, z) - t1) * 0.51 + 0.022 : 0.022 - 0.9 * (Math.hypot(Math.abs(x) - body.S[0] - 0.034, (y - 1.36) * 0.62) - 0.07),
         ),
@@ -366,7 +368,7 @@ export function trousers(s: Self, o: LegWish): Worn {
     const l = smax(leg(Math.abs(x), y, z), yEnd - y, 0.006)
     return smax(smin(hips(x, y, z), l, 0.03), y - waist, 0.005)
   }
-  const f: Sdf = (x, y, z) => bare(x, y, z) - (y < 0.95 ? fold(x, y, z) : 0)
+  const f: Sdf = (x, y, z) => bare(x, y, z) - (y < 0.95 ? fold(x, y, z) * smooth(yEnd - 0.01, yEnd + 0.07, y) : 0)
   const { part, uv } = partsOf(body, { legs: true, arms: false, kind: o.kind })
   const thread = o.kind === 'denim' ? hex(o.color2 ?? '#d8a45a') : undefined
   const pieces: Piece[] = [{ name: 'trousers', f, lo: [-0.29, yEnd - 0.03, -0.22], hi: [0.29, waist + 0.03, 0.26], h: 0.0066, tris: o.tris ?? 2300, ...lookOf(o), part, uv, under: o.under }]
@@ -405,7 +407,7 @@ export function trousers(s: Self, o: LegWish): Worn {
     )
   }
   if (o.cuff) {
-    const g: Sdf = (x, y, z) => smax(slab(leg(Math.abs(x), y, z), 0.0095), Math.abs(y - yEnd - 0.016) - 0.02, 0.004)
+    const g = band((x, y, z) => leg(Math.abs(x), y, z), 0.003, 0.0055, (_x, y) => y - yEnd - 0.016, 0.02)
     on(g, 'cuffs', { color: o.cuff, kind: o.kind }, yEnd - 0.02, yEnd + 0.05, 520, 0.0048, true)
   }
   // the waistband, and the fly's edge
@@ -436,7 +438,7 @@ export function trousers(s: Self, o: LegWish): Worn {
     )
   }
   if (o.belt) pieces.push(...belt(s, bare, waist - 0.018, o.belt, o.under))
-  return { pieces, cover: [(x, y, z) => Math.max(bare(x, y, z), y - waist + 0.022, yEnd + 0.022 - y)], surface: bare }
+  return { pieces, cover: [(x, y, z) => Math.max(bare(x, y, z) - SLACK.by, y - waist + 0.016, yEnd + 0.022 - y)], surface: bare }
 }
 export function belt(s: Self, on: Sdf, y: number, o: { color: string; buckle?: string; half?: number; out?: number }, under?: Sdf[]): Piece[] {
   const h = o.half ?? 0.016
@@ -534,7 +536,7 @@ export const skirtBones = (body: Body, hem: number) => (x: number, y: number, z:
 export function skirt(s: Self, o: SkirtWish): Worn {
   const { body } = s
   const f = skirtShape(body, o)
-  const r = fit(0.2, o.kind)
+  const r = fit(0.2)
   const uv = (x: number, y: number, z: number) => [Math.atan2(x, z) * r, y, r * Math.PI * 2] as unknown as [number, number]
   const bones = skirtBones(body, o.hem)
   const big = 0.2 * o.flare * body.b.hip + 0.08
@@ -543,7 +545,13 @@ export function skirt(s: Self, o: SkirtWish): Worn {
   if (o.trim)
     pieces.push({
       name: 'trim',
-      f: (x, y, z) => smax(Math.abs(f(x, Math.max(y, o.hem + 0.012), z) - 0.002) - 0.0035, Math.abs(y - o.hem - 0.012) - 0.011, 0.003),
+      f: band(
+        (x, y, z) => f(x, Math.max(y, o.hem + 0.014), z),
+        0.001,
+        0.004,
+        (_x, y) => y - o.hem - 0.012,
+        0.013,
+      ),
       ...box,
       hi: [big, o.hem + 0.05, big + 0.06],
       h: 0.0062,
@@ -555,7 +563,7 @@ export function skirt(s: Self, o: SkirtWish): Worn {
       under: o.under,
     })
   // (only the trunk and the thighs' tops are surely under it: the legs may step out)
-  return { pieces, cover: [(x, y, z) => Math.max(f(x, y, z), Math.max(o.hem + 0.14, 0.8) - y, y - (o.waist ?? 1.06) + 0.022)], surface: f }
+  return { pieces, cover: [(x, y, z) => Math.max(f(x, y, z) - SLACK.by, Math.max(o.hem + 0.14, 0.8) - y, y - (o.waist ?? 1.06) + 0.016)], surface: f }
 }
 
 export type JacketWish = Cloth & {
@@ -615,7 +623,7 @@ export function jacket(s: Self, o: JacketWish): Worn {
   const neck: Sdf = (_x, y, z) => (1.462 - y - 0.2 * (z - NECK_Z)) * 0.95
   const end = body.armLine(clamp(t1))
   // (whole inside, but where it is open: there it is cut down to the body, and what is worn under it shows)
-  const under = body.trunk(0, 0.001)
+  const under = body.trunk(0, -0.012)
   const inner: Sdf = (x, y, z) => smax(under(x, y, z), y - 1.392, 0.004)
   const f: Sdf = (x, y, z) => {
     let d = outer(x, y, z) - fold(x, y, z)
@@ -669,7 +677,7 @@ export function jacket(s: Self, o: JacketWish): Worn {
     if (sleeve)
       trim(
         'rib',
-        (x, y, z) => smax(slab(sleeve(Math.abs(x), y, z), 0.006), Math.abs((body.armT(x, y, z) - t1) * 0.51 + 0.012) - 0.026, 0.005),
+        band((x, y, z) => sleeve(Math.abs(x), y, z), 0.002, 0.005, (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + 0.012, 0.026),
         { color: o.rib, kind: 'knit' },
         [end[0] - 0.1, end[1] - 0.1, end[2] - 0.09],
         [end[0] + 0.1, end[1] + 0.1, end[2] + 0.09],
@@ -677,7 +685,7 @@ export function jacket(s: Self, o: JacketWish): Worn {
         0.0045,
         true,
       )
-    trim('rib', (x, y, z) => smax(band(outer, 0.001, 0.007, neck, 0.016)(x, y, z), -wedge(x, y, z), 0.004), { color: o.rib, kind: 'knit' }, [-0.16, 1.4, -0.14], [0.16, 1.52, 0.16], 460, 0.004)
+    trim('rib', (x, y, z) => smax(band(outer, 0.001, 0.0065, neck, 0.0115)(x, y, z), -wedge(x, y, z), 0.004), { color: o.rib, kind: 'knit' }, [-0.16, 1.4, -0.14], [0.16, 1.52, 0.16], 460, 0.004)
   }
   if (o.lapel) {
     const w = o.lapel.wide ?? 1
@@ -729,7 +737,7 @@ export function jacket(s: Self, o: JacketWish): Worn {
   }
   if (o.buttons) pieces.push(buttons(s, outer, o.buttons.at, o.buttons.color, { x: o.buttons.x, pair: o.buttons.pair, r: 0.0085, out: 0.004, under: o.under }))
   const cover: Sdf = (x, y, z) => {
-    let d = Math.max(outer(x, y, z), 0.016 - wedge(x, y, z), 0.022 - neck(x, y, z), (tail ? Math.max(low + 0.14, 0.8) : low + 0.022) - y)
+    let d = Math.max(outer(x, y, z) - SLACK.by, 0.016 - wedge(x, y, z), 0.022 - neck(x, y, z), (tail ? Math.max(low + 0.14, 0.8) : low + 0.022) - y)
     if (sleeve) d = Math.max(d, (body.armT(x, y, z) - t1) * 0.51 + 0.022)
     else d = Math.max(d, 0.02 - armhole(x, y, z))
     return d
@@ -1030,7 +1038,7 @@ export function shoes(s: Self, o: ShoeWish): Worn {
     }
     out.push({ name: 'laces', f, ...box, hi: [0.19, shaft + 0.02, 0.19], h: 0.0027, tris: 380, kind: 'cloth', look: hex(o.lace), uv, bones, mirror: true })
   }
-  return { pieces: out, cover: shaft > 0.15 ? [(x, y, z) => Math.max(tubeOn(x, y, z), y - shaft + 0.03, 0.03 - y)] : [] }
+  return { pieces: out, cover: shaft > 0.15 ? [(x, y, z) => Math.max(tubeOn(x, y, z) - SLACK.by, y - shaft + 0.03, 0.03 - y)] : [] }
 }
 /** Socks between a shoe and a hem. */
 export function socks(s: Self, c: Cloth, high: number): Worn {
