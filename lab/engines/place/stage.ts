@@ -15,7 +15,7 @@ import { surprise } from '../base/engine'
 import { build, discard } from '../base/thing'
 import motion, { ACTS, FACES, idles, inHand, type Mover } from '../motion/engine'
 import { TOOL_NAMES, toolOf } from '../tools/engine'
-import type { Ground, Item, Place, Someone } from './engine'
+import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
 
 // A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
 // painted picture; the people are dressed, move, hold what they work with, and are lighter the further they are.
@@ -115,7 +115,10 @@ function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
     [1, 0],
   ])
     for (const w of o.paths) if (w.kind !== 'stones' || shade < 1) along(w.line, (x, z, nx, nz) => {
-        for (const e of [-1, 0, 1]) blot(x + nx * e * w.wide * 0.26 + d.in(-0.05, 0.05), z + nz * e * w.wide * 0.26 + d.in(-0.05, 0.05), w.wide * 0.25 + grow + d.in(-0.05, 0.05), css(w.kind === 'stones' ? a.clone().lerp(path, 0.35) : path, shade)) // prettier-ignore
+        {
+          const wide = w.kind === 'stones' ? w.wide * 0.42 : w.wide
+          for (const e of [-1, 0, 1]) blot(x + nx * e * wide * 0.26 + d.in(-0.05, 0.05), z + nz * e * wide * 0.26 + d.in(-0.05, 0.05), wide * 0.25 + grow + d.in(-0.05, 0.05), css(w.kind === 'stones' ? a.clone().lerp(b, 0.3) : path, shade))
+        }
       }, 0.16) // prettier-ignore
   // what a path is laid with
   const slab = (x: number, z: number, r: number, turn: number, tone: number) => {
@@ -196,7 +199,12 @@ function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
     ] as const) {
       g.fillStyle = col
       g.beginPath()
-      g.ellipse(u, v, (o.water.r[0] + m) * k, (o.water.r[1] + m) * k, -o.water.yaw, 0, 7)
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2
+        const f = edgeOf(a, o.water.bends)
+        const [x, z] = [Math.cos(a) * (o.water.r[0] * f + m), Math.sin(a) * (o.water.r[1] * f + m)]
+        g.lineTo(u + (x * Math.cos(o.water.yaw) + z * Math.sin(o.water.yaw)) * k, v + (-x * Math.sin(o.water.yaw) + z * Math.cos(o.water.yaw)) * k)
+      }
       g.fill()
     }
   }
@@ -206,9 +214,9 @@ function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
   return t
 }
 const HOURS: Record<string, { sun: number; much: number; sky: number; ground: number; fill: number; room: number; at: [number, number, number]; tint: string; dim: number }> = {
-  day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 1 },
-  morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe9cc', dim: 1 },
-  dusk: { sun: 0xffa768, much: 2.5, sky: 0xb9b6e6, ground: 0x7a5c60, fill: 1.15, room: 0.24, at: [0.8, 0.28, 0.42], tint: '#e9a9a0', dim: 0.8 },
+  day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 0 },
+  morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe3c0', dim: 0.45 },
+  dusk: { sun: 0xffa768, much: 2.5, sky: 0xb9b6e6, ground: 0x7a5c60, fill: 1.15, room: 0.24, at: [0.8, 0.28, 0.42], tint: '#f0a98c', dim: 0.72 },
 }
 type Actor = {
   p: Person
@@ -261,11 +269,16 @@ export class PlaceStage {
       this.own.push(map, geo, mat, rim, rimMat)
       if (g.water) {
         const q = g.water
-        const pond = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)
+        const pond = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2)
+        const at = pond.getAttribute('position')
+        for (let i = 1; i < at.count; i++) {
+          const f = edgeOf(Math.atan2(at.getZ(i), at.getX(i)), q.bends)
+          at.setXYZ(i, at.getX(i) * f, 0, at.getZ(i) * f)
+        }
         const wm = new THREE.MeshStandardMaterial({ color: 0x2f8fa6, roughness: 0.12, metalness: 0.05, envMapIntensity: 2.4, transparent: true, opacity: 0.93 })
         wm.onBeforeCompile = (sh) => {
           sh.uniforms.uT = this.time
-          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position.xz;')
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = uv * 2.0 - 1.0;')
           sh.fragmentShader = sh.fragmentShader
             .replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uT;')
             .replace(
@@ -311,7 +324,7 @@ export class PlaceStage {
   sky(): [string, string] {
     const h = HOURS[this.plan.hour] ?? HOURS.day
     const t = new THREE.Color(h.tint)
-    return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).multiply(t).multiplyScalar(h.dim).getHexString()}`) as [string, string]
+    return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).lerp(t, h.dim).getHexString()}`) as [string, string]
   }
   /** The people, one after another (`each`: after every one, so a page can breathe). */
   async people(store: Store, each: () => Promise<void> = async () => {}, light = true) {

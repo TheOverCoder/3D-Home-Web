@@ -41,17 +41,27 @@ export type Ground = {
   paths: { line: [number, number][]; wide: number; kind: string }[]
   /** dug earth: middle, half sides, turn */
   beds: { at: [number, number]; half: [number, number]; yaw: number }[]
-  water: { at: [number, number]; r: [number, number]; yaw: number } | null
+  water: { at: [number, number]; r: [number, number]; yaw: number; bends: [number, number, number] } | null
   /** a paved middle */
   square: number
 }
 export type Place = { theme: Theme; hour: string; items: Item[]; people: Someone[]; ground: Ground | null; tris: number }
 
+/** How far a pond's edge is that way, against an even one (1). */
+export const edgeOf = (a: number, b: readonly number[]) => 1 + 0.1 * Math.sin(2 * a + b[0]) + 0.07 * Math.sin(3 * a + b[1]) + 0.035 * Math.sin(5 * a + b[2])
+
+const PLANS: [string, string][] = [
+  ['yard', 'סביב חצר'],
+  ['lane', 'לאורך שביל'],
+  ['court', 'משלושה צדדים'],
+  ['row', 'בשורה'],
+]
 const WHERE = [...THEMES.map((t): [string, string] => [t.id, t.label]), ['inside', 'בתוך הבית']] as [string, string][]
 const out = (v: Values) => v.where !== 'inside'
 export const ROWS: readonly Row[] = [
   { kind: 'choice', key: 'where', label: 'איזה מקום', group: 'המקום', options: WHERE, usual: 'farm' },
   { kind: 'choice', key: 'hour', label: 'שעה', group: 'המקום', options: [['day', 'יום'], ['morning', 'בוקר'], ['dusk', 'ערב']], usual: 'day' }, // prettier-ignore
+  { kind: 'choice', key: 'plan', label: 'איך זה מסודר', group: 'המקום', options: PLANS, usual: 'yard', when: (v) => out(v) && (v.houses as number) > 1 },
   { kind: 'range', key: 'houses', label: 'כמה בתים', group: 'המקום', min: 1, max: 5, step: 1, usual: 3, as: 'n', when: out },
   { kind: 'range', key: 'people', label: 'כמה אנשים', group: 'אנשים', min: 0, max: 7, step: 1, usual: 4, as: 'n' },
   { kind: 'toggle', key: 'walk', label: 'חלקם מטיילים', group: 'אנשים', usual: true, odds: 0.8, when: (v) => out(v) && (v.people as number) > 0 },
@@ -67,7 +77,13 @@ export const STYLES: readonly Style[] = [
   ...THEMES.map((t): Style => ({
     id: t.id,
     label: t.label,
-    set: { ...(t.set as Style['set']), where: t.id, seats: { any: [1, 2, 2, 3] }, hour: (t.set.hour ?? { any: ['day', 'day', 'morning', 'dusk'] }) as Style['set'][string] },
+    set: {
+      plan: { any: t.id === 'town' ? ['yard', 'court', 'court', 'row'] : ['yard', 'yard', 'lane', 'court', 'row'] },
+      ...(t.set as Style['set']),
+      where: t.id,
+      seats: { any: [1, 2, 2, 3] },
+      hour: (t.set.hour ?? { any: ['day', 'day', 'morning', 'dusk'] }) as Style['set'][string],
+    },
   })),
   { id: 'inside', label: 'בתוך הבית', weight: 1.6, set: { where: 'inside', people: { from: 1, to: 3 }, hour: { any: ['day', 'dusk'] } } },
 ]
@@ -143,6 +159,132 @@ export function apart(p: Box, q: Box, gap = -0.1): boolean {
 /** the most triangles things may come to, without the people */
 export const MOST = 230000
 
+type Laid = { stand: Spot[]; /** the way they stand along, if there is one */ main?: [number, number][] }
+const boxOf = (i: Item, s: Spot): Box => ({ at: s.at, yaw: s.yaw, half: [i.thing.size[0], i.thing.size[2]] })
+const clear = (homes: Item[], stand: Spot[], gap = 0.5) => stand.every((p, k) => stand.slice(k + 1).every((q, j) => apart(boxOf(homes[k], p), boxOf(homes[k + 1 + j], q), gap)))
+/** How houses stand together. The yard's middle, or a place on the way, is 0, 0; whoever looks is at +z. */
+const PLAN: Record<string, (homes: Item[], h: Dice) => Laid> = {
+  /** the main one at the back, the others on an arc beside it, all looking at the yard */
+  yard(homes, h) {
+    const wide = homes.map((i) => i.thing.size[0] + 0.9)
+    // left and right in turn, from the middle outwards
+    const order = homes.map((_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2))
+    let R = 5.6 + homes.length * 0.6
+    const angles: number[] = []
+    for (let round = 0; round < 40; round++) {
+      angles.length = 0
+      let [l, r] = [0, 0]
+      for (const [k, w] of wide.entries()) {
+        const a = Math.asin(Math.min(0.99, w / (R + homes[k].thing.size[2])))
+        if (k === 0) [l, r] = [-a, a]
+        else if (order[k] < 0) ((angles[k] = l - a), (l -= 2 * a))
+        else ((angles[k] = r + a), (r += 2 * a))
+        if (k === 0) angles[k] = 0
+      }
+      if (r - l < 3.5) break
+      R *= 1.07
+    }
+    const turn0 = angles.length > 1 ? -(Math.max(...angles) + Math.min(...angles)) / 2 : h.in(-0.25, 0.25)
+    const loose = homes.map(() => [h.in(0, 0.9), h.in(-0.05, 0.05)])
+    let stand: Spot[] = []
+    for (let round = 0; round < 12; round++) {
+      stand = homes.map((i, k) => {
+        const a = angles[k] + turn0 * 0.7
+        const far = R + i.thing.size[2] + loose[k][0]
+        const at: [number, number] = [Math.sin(a) * far, -Math.cos(a) * far]
+        return { at, yaw: Math.atan2(-at[0], -at[1]) * 0.92 + loose[k][1] }
+      })
+      if (clear(homes, stand)) break
+      R *= 1.06
+    }
+    return { stand }
+  },
+  /** on both sides of a winding way that comes from the front and goes on behind them */
+  lane(homes, h) {
+    const side0 = h.yes() ? 1 : -1
+    const bend = h.in(1.1, 2) * (h.yes() ? 1 : -1)
+    const phase = h.in(-0.6, 0.6)
+    const stand: Spot[] = []
+    // (each side goes back from where its last house ended)
+    const back = [2.5 + h.in(0, 1), -1.5]
+    const wave = (z: number) => bend * Math.sin(z * 0.24 + phase) - bend * Math.sin(phase)
+    for (const [k, i] of homes.entries()) {
+      const s = k % 2 ? 1 : 0
+      const side = s ? -side0 : side0
+      // turned to the way, and a little to whoever comes along it
+      const yaw = -side * h.in(0.75, 1.1)
+      const [a, b] = [i.thing.size[0], i.thing.size[2]]
+      const long = Math.abs(Math.sin(yaw)) * a + Math.abs(Math.cos(yaw)) * b
+      const deep = Math.abs(Math.cos(yaw)) * a + Math.abs(Math.sin(yaw)) * b
+      let z = back[s] - long
+      for (let tries = 0; tries < 30; tries++, z -= 0.6) {
+        const near = Math.max(...[-1, -0.5, 0, 0.5, 1].map((e) => side * wave(z + e * long)))
+        stand[k] = { at: [side * (near + deep + 1.7 + h.of(k)() * 0.8), z], yaw }
+        if (clear(homes.slice(0, k + 1), stand)) break
+      }
+      back[s] = z - long - 0.8
+    }
+    const end = Math.min(...stand.map((q) => q.at[1]))
+    const main = Array.from({ length: 17 }, (_, k): [number, number] => {
+      const z = 7.5 + ((end - 1.5 - 7.5) * k) / 16
+      return [wave(z), z]
+    })
+    return { stand, main }
+  },
+  /** one behind and the others at the two sides, square to each other */
+  court(homes, h) {
+    const [first, ...rest] = homes
+    let R = 4.6
+    let stand: Spot[] = []
+    for (let round = 0; round < 40; round++) {
+      stand = [{ at: [0, -R - first.thing.size[2]], yaw: h.of('turn').in(-0.04, 0.04) }]
+      const next = [0, 1].map((e) => -R + 0.9 + 0.18 * (rest[e]?.thing.size[2] ?? 0))
+      for (const [k, i] of rest.entries()) {
+        const s = k % 2
+        const side = s ? 1 : -1
+        const z = next[s] + i.thing.size[0]
+        next[s] = z + i.thing.size[0] + 1
+        stand.push({ at: [side * (R + i.thing.size[2] + 0.4), z], yaw: -side * (Math.PI / 2 - 0.16) })
+      }
+      if (clear(homes, stand)) return { stand }
+      R *= 1.05
+      if (R > 11) break
+    }
+    return PLAN.yard(homes, h)
+  },
+  /** side by side behind a way that goes past them */
+  row(homes, h) {
+    const order = homes.map((_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2)).map((o, k) => [o, k])
+    order.sort((a, b) => a[0] - b[0])
+    const stand: Spot[] = []
+    const all = homes.reduce((s, i) => s + i.thing.size[0] * 2 + 1.1, 0)
+    let x = -all / 2
+    const curve = h.in(0.012, 0.03)
+    for (const [, k] of order) {
+      const a = homes[k].thing.size[0] + 0.55
+      const at = x + a
+      stand[k] = { at: [at, -2.3 - homes[k].thing.size[2] - h.of(k).in(0, 0.8) + at * at * curve], yaw: -at * curve * 1.6 }
+      x += a * 2
+    }
+    for (let round = 0; round < 20 && !clear(homes, stand, 0.2); round++) for (const q of stand) q.at[0] *= 1.05
+    const far = all / 2 + 1
+    return { stand, main: Array.from({ length: 17 }, (_, k): [number, number] => [-far + (far * k) / 8, (-far + (far * k) / 8) ** 2 * curve * 0.9]) }
+  },
+}
+/** A small circle that has all of these places in it. */
+function around(points: [number, number][]): [[number, number], number] {
+  const m: [number, number] = [0, 0]
+  let step = 0.5
+  // (towards the farthest, less and less)
+  for (let k = 0; k < 200; k++, step *= 0.965) {
+    let [best, far] = [points[0], -1]
+    for (const p of points) if (Math.hypot(p[0] - m[0], p[1] - m[1]) > far) [best, far] = [p, Math.hypot(p[0] - m[0], p[1] - m[1])]
+    m[0] += (best[0] - m[0]) * step * 0.3
+    m[1] += (best[1] - m[1]) * step * 0.3
+  }
+  return [m, Math.max(...points.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1])))]
+}
+
 export function* raise(v: Values, seed: number): Generator<Item, Place> {
   const d = dice(seed)
   if (v.where === 'inside') return yield* inside(v, d)
@@ -150,7 +292,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   const y = new Yard(d, t)
   const n = v.houses as number
 
-  // ── the houses: the main one at the back, the others on an arc beside it, all looking at the yard ──
+  // ── the houses, the biggest first ──
   const h = d.of('houses')
   const homes: Item[] = []
   const style = h.pick(t.houses)
@@ -162,48 +304,30 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
     yield i
   }
   homes.sort((a, b) => b.thing.size[1] * b.thing.size[0] - a.thing.size[1] * a.thing.size[0])
-  const wide = homes.map((i) => i.thing.size[0] + 0.9)
-  // left and right in turn, from the middle outwards
-  const order = homes.map((_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2))
-  let R = 5.6 + n * 0.6
-  const angles: number[] = []
-  for (let round = 0; round < 40; round++) {
-    angles.length = 0
-    let [l, r] = [0, 0]
-    for (const [k, w] of wide.entries()) {
-      const a = Math.asin(Math.min(0.99, w / (R + homes[k].thing.size[2])))
-      if (k === 0) [l, r] = [-a, a]
-      else if (order[k] < 0) ((angles[k] = l - a), (l -= 2 * a))
-      else ((angles[k] = r + a), (r += 2 * a))
-      if (k === 0) angles[k] = 0
-    }
-    if (r - l < 3.5) break
-    R *= 1.07
-  }
-  const turn0 = angles.length > 1 ? -(Math.max(...angles) + Math.min(...angles)) / 2 : h.in(-0.25, 0.25)
-  const loose = homes.map(() => [h.in(0, 0.9), h.in(-0.05, 0.05)])
-  let stand: Spot[] = []
-  for (let round = 0; round < 12; round++) {
-    stand = homes.map((i, k) => {
-      const a = angles[k] + turn0 * 0.7
-      const far = R + i.thing.size[2] + loose[k][0]
-      const at: [number, number] = [Math.sin(a) * far, -Math.cos(a) * far]
-      return { at, yaw: Math.atan2(-at[0], -at[1]) * 0.92 + loose[k][1] }
-    })
-    const boxes = stand.map((s, k): Box => ({ at: s.at, yaw: s.yaw, half: [homes[k].thing.size[0], homes[k].thing.size[2]] }))
-    if (boxes.every((p, k) => boxes.slice(k + 1).every((q) => apart(p, q, 0.5)))) break
-    R *= 1.06
-  }
+  const plan = n > 1 ? (v.plan as string) : 'yard'
+  const { stand, main } = PLAN[plan]?.(homes, h) ?? PLAN.yard(homes, h)
   for (const [k, i] of homes.entries()) {
     y.add(i, stand[k])
     y.box(stand[k].at, [i.thing.size[0], i.thing.size[2]], stand[k].yaw, 0.35)
   }
-  const deep = Math.max(...homes.map((i, k) => Math.hypot(...stand[k].at) + i.thing.size[2]))
-  // the land: a round piece with the yard before its middle, so that little of it lies empty in front
-  const back = deep * 0.3
-  const edge = Math.max(deep * 0.86 + 1.2, R * 0.72 + back + 2.2, 7.5)
-  const mid: [number, number] = [0, -back]
+  // the land: the smallest round piece that has them all and the yard before them
+  const corners = homes.flatMap((i, k) =>
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]): [number, number] => {
+      const [x, z] = turned(a * i.thing.size[0], b * i.thing.size[2], stand[k].yaw)
+      return [stand[k].at[0] + x, stand[k].at[1] + z]
+    }),
+  )
+  const front = Math.max(4.2, Math.min(7, Math.max(...corners.map((c) => Math.abs(c[0]))) * 0.55))
+  const [mid, round] = around([...corners, [0, front], [-3.5, front * 0.7], [3.5, front * 0.7], ...(main ?? [])])
+  const edge = Math.max(7, round + 0.9)
   const land = (x: number, z: number, in_ = 0) => Math.hypot(x - mid[0], z - mid[1]) < edge - in_
+  /** how big the yard is: things of it stand up to here from its middle, where it is free */
+  const R = Math.min(edge * 0.8, main ? edge * 0.7 : Math.min(...stand.map((q, k) => Math.hypot(...q.at) - homes[k].thing.size[2])))
   // (nothing tall before a house's front)
   const before = (x: number, z: number, wide = 0.4) =>
     homes.some((i, k) => {
@@ -211,16 +335,6 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       const [u, v2] = [dx * Math.cos(stand[k].yaw) - dz * Math.sin(stand[k].yaw), dx * Math.sin(stand[k].yaw) + dz * Math.cos(stand[k].yaw)]
       return v2 > 0 && Math.abs(u) < i.thing.size[0] + wide
     })
-
-  // ── water: a pond before the houses to one side ──
-  let water: Ground['water'] = null
-  if (v.water) {
-    const w = d.of('water')
-    const side = w.yes() ? 1 : -1
-    const r: [number, number] = [w.in(2.4, 3.4), w.in(1.7, 2.3)]
-    water = { at: [side * w.in(R * 0.5, R * 0.62), w.in(R * 0.3, R * 0.55)], r, yaw: w.in(-0.5, 0.5) }
-    y.box(water.at, r, water.yaw, 0.25)
-  }
 
   // ── paths: from the yard's middle to every door, and out of the place in front ──
   const p = d.of('paths')
@@ -233,14 +347,35 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       return [0, 1].map((c) => a[c] * (1 - u) ** 2 + 2 * m[c] * u * (1 - u) + b[c] * u * u) as [number, number]
     })
   }
-  const square = v.square ? (t.id === 'town' ? R * 0.74 : p.in(2.2, 3)) : 0
+  const square = v.square ? (t.id === 'town' && !main ? R * 0.74 : p.in(2, 2.8)) : 0
+  if (main) y.paths.push({ line: main, wide: width * 1.2, kind })
+
+  // ── water: a pond before the houses to one side ──
+  let water: Ground['water'] = null
+  if (v.water) {
+    const w = d.of('water')
+    const r: [number, number] = [w.in(2.2, 3.4), w.in(1.6, 2.4)]
+    for (let k = 0; k < 60 && !water; k++) {
+      const at: [number, number] = [mid[0] + w.in(-0.8, 0.8) * edge, mid[1] + w.in(-0.1, 0.8) * edge]
+      const less = k > 40 ? 0.75 : 1
+      const big = r[0] * less
+      if (at[1] < -1 || Math.hypot(...at) < big + square + 1.2 || !land(at[0], at[1], big + 0.7) || !y.free(at[0], at[1], big * 0.95 + 0.3, big * 0.9)) continue
+      water = { at, r: [big, r[1] * less], yaw: w.in(-0.5, 0.5), bends: [w.in(0, 6.28), w.in(0, 6.28), w.in(0, 6.28)] }
+      y.box(at, water.r, water.yaw, 0.3)
+    }
+  }
+  /** the nearest place of the way, or the yard's middle */
+  const from = (to: [number, number]): [number, number] => (main ? main.reduce((a, b) => (Math.hypot(b[0] - to[0], b[1] - to[1]) < Math.hypot(a[0] - to[0], a[1] - to[1]) ? b : a)) : [0, 0])
   for (const i of homes) {
     const door = i.thing.marks?.find((m) => m.kind === 'door' && m.at[1] < 0.6)
     const to = door ? markAt(i.spots[0], door) : null
-    if (to) y.paths.push({ line: bent([0, 0], [to[0], to[2]], p.in(-0.14, 0.14)), wide: width, kind })
+    if (to) y.paths.push({ line: bent(from([to[0], to[2]]), [to[0], to[2]], p.in(-0.14, 0.14) * (main ? 0.5 : 1)), wide: width * (main ? 0.85 : 1), kind })
   }
-  const away = water ? -Math.sign(water.at[0]) * p.in(0.15, 0.5) : p.in(-0.4, 0.4)
-  y.paths.push({ line: bent([0, 0], [Math.sin(away) * (edge - back + 1.5), Math.cos(away) * (edge - back + 1.5)], p.in(-0.15, 0.15)), wide: width * 1.15, kind })
+  if (!main) {
+    const away = water && water.at[1] > 0 ? -Math.sign(water.at[0]) * p.in(0.1, 0.45) : p.in(-0.4, 0.4)
+    const out2 = mid[1] + Math.sqrt(Math.max(1, edge * edge - (Math.sin(away) * edge * 0.7 - mid[0]) ** 2)) + 0.6
+    y.paths.push({ line: bent([0, 0], [Math.sin(away) * edge * 0.7, out2], p.in(-0.15, 0.15)), wide: width * 1.15, kind })
+  }
 
   // ── beds of earth with what grows in them ──
   const beds: Ground['beds'] = []
@@ -337,7 +472,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
         const far = Math.sqrt(q()) * (edge - 0.9)
         const at: [number, number] = [mid[0] + Math.sin(a) * far, mid[1] + Math.cos(a) * far]
         if (Math.hypot(...at) < R * 0.62 || !y.free(at[0], at[1], r * 0.75, 0.6)) continue
-        if (at[1] > 1.5 && Math.abs(at[0]) < edge * 0.55) continue
+        if (at[1] > 1.5 && Math.abs(at[0]) < edge * (main ? 0.38 : 0.55)) continue
         if (before(at[0], at[1], i.thing.size[1] > 2.6 ? r * 0.6 : 0)) continue
         y.add(i, { at, yaw: q.in(0, 6.28), scale: q.in(0.85, 1.12) })
         y.take(at[0], at[1], r * 0.62)
@@ -346,7 +481,9 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
     }
   }
   /** Small things in groups: a few of one kind near each other, by a path, along a wall, or out on the grass. */
-  const strew = function* (list: string[], label: string, sorts: number, groups: number, many2: [number, number], o: { gap: number; by: number; near?: number }): Generator<Item> {
+  const strew = function* (list: string[], label: string, sorts: number, usual: number, many2: [number, number], o: { gap: number; by: number; near?: number }): Generator<Item> {
+    // (as many on a big land as on a small one)
+    const groups = Math.round(usual * Math.min(2, Math.max(0.8, (edge * edge) / 130)))
     for (let k = 0; k < sorts; k++) {
       const q = w.of(`${label} ${k}`)
       const i = y.make(label, nature, q() * 1e9, list[(k + Math.floor(w.of(label)() * list.length)) % list.length])
@@ -385,7 +522,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
           const [a, far] = [q.in(0, 6.28), j ? r * q.in(1.4, 1.2 + n2 * 0.5) : 0]
           const at: [number, number] = [heart[0] + Math.sin(a) * far, heart[1] + Math.cos(a) * far]
           if (!y.free(at[0], at[1], r * o.gap, r * 0.7) || !land(at[0], at[1], r)) continue
-          y.add(i, { at, yaw: q.in(0, 6.28), scale: q.in(0.78, 1.15) })
+          y.add(i, { at, yaw: q.in(0, 6.28), scale: Math.min(label === 'stone' ? 0.7 / r : 9, 1) * q.in(0.78, 1.15) })
           y.take(at[0], at[1], r * o.gap)
         }
       }
@@ -396,7 +533,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   yield* strew(t.bushes, 'bush', Math.round(1 + many * 2), Math.round(2 + many * 3), [1, 2.4], { gap: 0.9, by: 0.15, near: 1.6 })
   yield* strew(t.stones, 'stone', 2, 2, [1, 2], { gap: 0.9, by: 0.1, near: 2.4 })
   // ── people come before the small things, which then grow round them ──
-  crowd(v, y, crowdFirst, { R, beds, water, homes, seats, square })
+  crowd(v, y, crowdFirst, { R, beds, water, homes, seats, square, main })
   yield* strew(t.flowers, 'flower', Math.round(lush * 3), Math.round(2 + lush * 4), [3, 7], { gap: 0.8, by: 0.4 })
   yield* strew(t.low, 'low', Math.round(1 + lush * 2), Math.round(5 + lush * 9), [2, 5], { gap: 0.7, by: 0.2 })
   if (water) {
@@ -408,7 +545,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       for (let c = 0; c < 5; c++) {
         const a = q.in(0, 6.28)
         const r = 1.02 + (k ? 0.1 : 0)
-        const [x, z] = turned(Math.sin(a) * water.r[0] * r, Math.cos(a) * water.r[1] * r, water.yaw)
+        const [x, z] = turned(Math.cos(a) * water.r[0] * r * edgeOf(a, water.bends), Math.sin(a) * water.r[1] * r * edgeOf(a, water.bends), water.yaw)
         // (its front stays open)
         if (z > water.r[1] * 0.55 && k === 0) continue
         y.add(i, { at: [water.at[0] + x, water.at[1] + z], yaw: q.in(0, 6.28), scale: Math.min(1, 0.9 / Math.max(i.thing.size[0], i.thing.size[2])) * q.in(0.8, 1.1) })
@@ -464,7 +601,12 @@ function place(y: Yard, d: Dice, i: Item, ring: [number, number], path: number):
   return null
 }
 
-function crowd(v: Values, y: Yard, d: Dice, o: { R: number; beds: Ground['beds']; water: Ground['water']; homes: Item[]; seats: { i: Item; spot: Spot; marks: Mark[] }[]; square: number }) {
+function crowd(
+  v: Values,
+  y: Yard,
+  d: Dice,
+  o: { R: number; beds: Ground['beds']; water: Ground['water']; homes: Item[]; seats: { i: Item; spot: Spot; marks: Mark[] }[]; square: number; main?: [number, number][] },
+) {
   const t = y.theme
   const n = v.people as number
   const style = d.pick(t.dress)
@@ -501,6 +643,20 @@ function crowd(v: Values, y: Yard, d: Dice, o: { R: number; beds: Ground['beds']
     if (v.walk && walkers < 2 && q.yes(0.45)) {
       const turn = q.yes() ? 1 : -1
       const r = q.in(1.5, 2.3)
+      if (o.main) {
+        // there and back on the way, on its right hand
+        const go = o.main.slice(2, -2)
+        const at2 = (i: number, e: number): [number, number] => {
+          const [a, b] = [go[Math.max(0, i - 1)], go[Math.min(go.length - 1, i + 1)]]
+          const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+          return [go[i][0] + ((a[1] - b[1]) / l) * e, go[i][1] + ((b[0] - a[0]) / l) * e]
+        }
+        const way = [...go.map((_, i) => at2(i, 0.32)), ...go.map((_, i) => at2(go.length - 1 - i, -0.32))]
+        const start = Math.floor(q() * way.length)
+        one(k, { at: way[start], yaw: 0, act: q.pick([null, null, 'carry', 'carry-flowers', 'wave', 'carry-crate']), way: [...way.slice(start), ...way.slice(0, start)] })
+        walkers++
+        continue
+      }
       const way = Array.from({ length: 10 }, (_, i): [number, number] => {
         const a = turn * (i / 10) * Math.PI * 2 + walkers * 2.4
         // (as far out as is free there)
