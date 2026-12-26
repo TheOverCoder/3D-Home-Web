@@ -59,9 +59,39 @@ const isStill = (v: Values) => {
   const a = ACTS.get(v.act as string)
   return !!a && !a.upper
 }
+/** What is done only on one's feet: carried, pushed, led, watered; a stick may be leaned on from a chair too. */
+const LIGHT = ['carry-cup', 'carry-flowers', 'carry-small', 'carry-plate', 'carry-balloon', 'carry-two', 'carry-tray', 'carry-umbrella', 'carry-light']
+const ON_FEET = new Set(
+  [...ACTS.values()]
+    .filter((a) => (['carry', 'field', 'go'].includes(a.group) && a.id !== 'cane' && !LIGHT.includes(a.id)) || ['hold-child', 'hold-adult', 'swing-arms', 'pockets'].includes(a.id))
+    .map((a) => a.id),
+)
+/** and what may be done lying down */
+const LYING = new Set([
+  'none',
+  'clasp',
+  'yawn',
+  'sigh',
+  'sky',
+  'hug-self',
+  'talk',
+  'listen',
+  'nod',
+  'no',
+  'think',
+  'phone-call',
+  'laugh',
+  'cry',
+  'wipe',
+  'sad',
+  'heart',
+  'read',
+  'read-letter',
+  'phone',
+])
 export const ROWS: readonly Row[] = [
   { kind: 'choice', key: 'act', label: 'פעולה', group: NOW, options: ACT_OPTIONS, usual: 'none' },
-  { kind: 'choice', key: 'rest', label: 'תנוחה', group: NOW, options: RESTS, usual: 'stand', when: (v) => !isStill(v) },
+  { kind: 'choice', key: 'rest', label: 'תנוחה', group: NOW, options: RESTS, usual: 'stand', when: (v) => !isStill(v) && !ON_FEET.has(v.act as string) },
   range('speed', 'מהירות', NOW, 0, 4, 1.25, { as: 'n', when: (v) => !isStill(v) && v.rest === 'stand' }),
   range('turn', 'פנייה', NOW, -1, 1, 0, { still: true, when: (v) => !isStill(v) && v.rest === 'stand' && (v.speed as number) > 0 }),
   { kind: 'toggle', key: 'left', label: 'ביד שמאל', group: NOW, usual: false, odds: 0.12 },
@@ -328,6 +358,9 @@ const engine: Engine<Mover> = {
     const a = ACTS.get(o.act as string)
     // (what rests in its own way does so; whoever sits does not walk)
     if (a && !a.upper) o.rest = RESTS.some(([id]) => id === a.rest) ? a.rest : 'chair'
+    if (ON_FEET.has(o.act as string)) o.rest = 'stand'
+    if (a?.upper && o.rest === 'lie' && !LYING.has(o.act as string)) o.rest = 'floor'
+    if (o.act === 'cane' && o.rest !== 'stand') o.rest = 'chair'
     if ((a && !a.upper) || o.rest !== 'stand') o.speed = 0
     if ((o.speed as number) < 0.25) o.speed = 0
     if (o.speed === 0) o.turn = 0
