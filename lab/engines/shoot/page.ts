@@ -12,8 +12,8 @@ export type Shot = {
   W: number
   H: number
   cols: number
-  /** each: a seed for the dice (with a style or not), a whole recipe as text, or values over the usual ones */
-  things: { seed?: number; style?: string; recipe?: string; set?: Values; turn?: number }[]
+  /** each: a seed for the dice (with a style or not), a whole recipe as text, values over the usual ones, or `keep`: these stay, the dice choose the rest */
+  things: { seed?: number; style?: string; recipe?: string; set?: Values; keep?: Values; turn?: number }[]
   /** the camera's height over the ground (0.35: a little over it) and how much of the picture a thing fills */
   up?: number
   near?: number
@@ -40,7 +40,7 @@ export function sheet(engines: Record<string, Engine<Thing>>) {
         ? read(e, q.recipe)
         : q.set
           ? { seed: q.seed ?? 1, style: '', values: settled(e, fitAll(e.rows, { ...usual(e.rows), ...q.set })) }
-          : surprise(e, q.seed ?? k + 1, { style: q.style })
+          : surprise(e, q.seed ?? k + 1, { style: q.style, ...(q.keep ? { was: { ...usual(e.rows), ...q.keep }, lock: new Set(Object.keys(q.keep)) } : {}) })
       if (!c) throw new Error('not a recipe')
       const t0 = performance.now()
       const t = e.make(c.values, c.seed)

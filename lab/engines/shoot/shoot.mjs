@@ -1,4 +1,4 @@
-// `node lab/engines/shoot/shoot.mjs <engine> <picture.png> [n|a-b|seed,seed…] [style=id] [cols=6] [cell=260] [up=.35] [turn=.6] [scale=m] [night=1] [job=file.json]`
+// `node lab/engines/shoot/shoot.mjs <engine> <picture.png> [n|a-b|seed,seed…] [style=id] [cols=6] [cell=260] [up=.35] [turn=.6] [scale=m] [night=1] [keep=key:word,…] [job=file.json]`
 // Pictures of what an engine's dice make, on one sheet: the seed, the style, the triangles, the draws and the time under
 // each. `job`: a list of things as shoot/page.ts knows them (a seed, a recipe, or `set` values over the usual ones).
 // The engine is lab/engines/<engine>/engine.ts, its default export; `buildings/line:lines` is the one named lines in
@@ -20,7 +20,8 @@ const seeds = which.includes('-')
   : which.includes(',')
     ? which.split(',').map(Number)
     : Array.from({ length: +which }, (_, k) => k + 1)
-const things = (opt.job ? JSON.parse(readFileSync(opt.job, 'utf8')) : seeds.map((seed) => ({ seed, style: opt.style }))).map((t) => ({ turn: opt.turn ? +opt.turn : undefined, ...t }))
+const keep = opt.keep && Object.fromEntries(opt.keep.split(',').map((a) => a.split(':')))
+const things = (opt.job ? JSON.parse(readFileSync(opt.job, 'utf8')) : seeds.map((seed) => ({ seed, style: opt.style, keep }))).map((t) => ({ turn: opt.turn ? +opt.turn : undefined, ...t }))
 const cols = Math.min(+(opt.cols ?? 6), things.length)
 const cell = +(opt.cell ?? 260)
 const [W, H] = [cols * cell, Math.ceil(things.length / cols) * cell]
