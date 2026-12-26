@@ -717,6 +717,11 @@ function open(y: Yard, d: Dice, ring: [number, number], r: number): [number, num
   return null
 }
 
+/** Can it be done on a chair: a seated one, or one of the arms alone. */
+const seated = (id: string) => {
+  const a = ACTS.get(id)
+  return !!a && (a.rest === 'chair' || !!a.upper)
+}
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]
@@ -731,9 +736,11 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const floor = 0.1
   // (a bathroom is one person's, on their feet)
   const alone = r.values.room === 'bathroom'
-  const most = alone ? 1 : Math.max(1, Math.round((((r.values.wide as number) ?? 4) * ((r.values.deep as number) ?? 4)) / 5))
+  const most = alone ? 1 : Math.max(1, Math.round((thing.size[0] * thing.size[2] * 4) / 5))
   const marks = (alone ? [] : (thing.marks ?? [])).filter((m) => m.kind === 'sit' && m.at[1] > 0.3 && m.at[1] < 0.75)
   const beds = (thing.marks ?? []).filter((m) => m.kind === 'lie')
+  // (at the stove, the sink, a window, behind a counter: only what the motion engine knows how to do)
+  const posts = (thing.marks ?? []).filter((m) => m.kind === 'stand' && (!m.act || ACTS.has(m.act)))
   const acts: Record<string, string[]> = {
     kitchen: ['stir', 'taste', 'fry', 'wash'],
     farm: ['stir', 'knead', 'roll'],
@@ -746,7 +753,7 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
     bathroom: ['stretch', 'yawn'],
     dining: ['carry', 'present', 'wipe-table'],
   }
-  const [hx, hz] = [((r.values.wide as number) ?? 4) / 2 - 0.5, ((r.values.deep as number) ?? 4) / 2 - 0.5]
+  const [hx, hz] = [thing.size[0] - 0.6, thing.size[2] - 0.6]
   for (let k = 0; y.people.length < Math.min(most, v.people as number) && k < 20; k++) {
     const e = q.of(k)
     const seed = Math.floor(e.of('who')() * 1e9)
@@ -762,10 +769,16 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
         at: [m.at[0], m.at[2]],
         y: floor,
         yaw: m.turn ?? 0,
-        act: e.pick(['sit', 'sit-back', 'sit-talk', 'read', 'drink', 'sit-crossed']),
+        act: m.act && seated(m.act) && e.yes(0.75) ? m.act : e.pick(['sit', 'sit-back', 'sit-talk', 'read', 'drink', 'sit-crossed']),
         rest: 'chair',
         seat: m.at[1] - floor,
       })
+    } else if (posts.length && e.yes(0.75)) {
+      const m = posts.splice(Math.floor(e() * posts.length), 1)[0]
+      const at: [number, number] = [m.at[0], m.at[2]]
+      if (y.people.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 0.6)) continue
+      y.take(at[0], at[1], 0.4)
+      y.people.push({ seed, dress, at, y: floor, yaw: m.turn ?? 0, act: m.act ?? 'think' })
     } else {
       const at: [number, number] = [e.in(-hx, hx), e.in(-hz, hz)]
       if (!y.free(at[0], at[1], 0.34)) continue

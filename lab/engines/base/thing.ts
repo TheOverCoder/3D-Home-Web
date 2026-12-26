@@ -5,8 +5,17 @@ import { partGeometry, type Structure } from '../../../src/models/structures'
 // What the engines of places make (a house, a tree, a chair): the game's own parts and materials, so it goes into the
 // game as it is, and is checked as every model there is.
 
-/** A place on a thing that something else uses: where one sits, where a lamp stands, a door's step. Turned about y. */
-export type Mark = { kind: 'sit' | 'lie' | 'top' | 'door' | 'hang' | 'wall' | 'light'; at: V3; turn?: number; /** how far round it is free (half its sides) */ room?: [number, number] }
+/** A place on a thing that something else uses: where one sits or stands to use it, where a lamp stands, a door's step.
+ *  Turned about y: the way who is there looks (0: +z). */
+export type Mark = {
+  kind: 'sit' | 'lie' | 'stand' | 'top' | 'door' | 'hang' | 'wall' | 'light'
+  at: V3
+  turn?: number
+  /** how far round it is free (half its sides) */
+  room?: [number, number]
+  /** what is done there: an action's name in motion/acts.ts */
+  act?: string
+}
 export type Thing = {
   parts: Structure
   /** half its width and depth, and its height, for what stands beside it */

@@ -56,3 +56,15 @@ for (const t of [...THEMES, { id: 'inside' }])
       }
     }
   })
+
+test('a room asked for three people holds more than one, all of them inside it', () => {
+  let most = 0
+  for (let seed = 1; seed <= 12; seed++) {
+    const r = surprise(place, seed * 53, { style: 'inside' })
+    const p = place.make({ ...r.values, people: 3 }, r.seed)
+    const [hx, , hz] = p.items[0].thing.size
+    for (const w of p.people) expect(Math.abs(w.at[0]) < hx && Math.abs(w.at[1]) < hz, `room ${seed}: someone outside`).toBe(true)
+    if (p.people.length > 1) most++
+  }
+  expect(most).toBeGreaterThan(7)
+})
