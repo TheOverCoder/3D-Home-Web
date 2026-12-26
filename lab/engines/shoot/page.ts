@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { build, type Thing } from '../base/thing'
 import { light, tone } from '../base/light'
+import { setSculptGlow } from '../../../src/lib/sculpt'
 import { read, settled, surprise, type Engine } from '../base/engine'
 import { fitAll, usual, type Values } from '../base/rows'
 
@@ -19,6 +20,8 @@ export type Shot = {
   /** all at one scale, so their sizes are seen */
   scale?: number
   bare?: boolean
+  /** at night: what glows is lit */
+  night?: boolean
 }
 export function sheet(engines: Record<string, Engine<Thing>>) {
   ;(window as unknown as { shoot: unknown }).shoot = (o: Shot) => {
@@ -61,11 +64,21 @@ export function sheet(engines: Record<string, Engine<Thing>>) {
       const [x, y] = [(k % o.cols) * w, o.H - (Math.floor(k / o.cols) + 1) * h]
       r.setViewport(x, y, w, h)
       r.setScissor(x, y, w, h)
+      if (o.night) {
+        s.traverse((l) => {
+          if (!(l instanceof THREE.Light)) return
+          l.intensity *= l instanceof THREE.DirectionalLight ? 0.06 : 0.22
+          l.color.set('#8fa6d8')
+        })
+        s.background = new THREE.Color('#1c2740')
+        s.environmentIntensity = 0.15
+      }
+      setSculptGlow(o.night ? 1 : 0)
       r.render(s, cam)
       if (!o.bare) {
         const d = document.createElement('div')
         d.textContent = `${q.seed ?? k + 1} ${c.style ?? ''} · ${b.tris} · ${b.draws} · ${ms.toFixed(0)}ms`
-        d.style.cssText = `position:absolute;left:${x + 6}px;top:${Math.floor(k / o.cols) * h + 4}px;font:12px sans-serif;color:#234`
+        d.style.cssText = `position:absolute;left:${x + 6}px;top:${Math.floor(k / o.cols) * h + 4}px;font:12px sans-serif;color:${o.night ? '#cde' : '#234'}`
         document.body.append(d)
       }
       notes.push(`${b.tris}`)

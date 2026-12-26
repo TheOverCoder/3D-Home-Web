@@ -6,13 +6,14 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | Folder | What it makes |
 |---|---|
 | `../people` | people: body, face, hair, how all of it is put together (its own README) |
-| `clothes/` | garments no one made before, baked in the page |
+| `clothes/` | garments no one made before, sewn in the page (`tailor.ts`: in a Worker, so the picture never stops), and the kept ones (`library.ts`) |
 | `cloth/` | cloth, stitches, colours that go together, whole outfits |
 | `motion/` | how people move |
-| `buildings/` | houses, sheds, shops, towers, and what stands round them (walls, fences, bridges) |
+| `buildings/` | houses, sheds, shops, towers, and what stands round them (`line.ts`: walls, fences, paths, bridges) |
 | `nature/` | trees, bushes, flowers, grasses, rocks, water's edge, and a patch of land with them on it |
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
+| `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |
@@ -40,5 +41,8 @@ no hole, nothing floating: the game's own model checks), under its ceiling, the 
 
 ## Looking at it
 
-`node lab/engines/shoot/shoot.mjs <engine> <picture.png> 24` (its options are at its head); people with
-`shoot/people.mjs`. Pictures decide, not the code.
+`node lab/engines/shoot/shoot.mjs <engine> <picture.png> 24` (its options are at its head; `night=1` lights what glows);
+people with `shoot/people.mjs`, whole places with the same tool and `shoot/place.ts`. Pictures decide, not the code.
+
+The page: `node lab/people/build.mjs <folder>` builds it, with all it needs beside it. On it `window.engines` goes from a
+script to any tab.

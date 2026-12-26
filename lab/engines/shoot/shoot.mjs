@@ -1,4 +1,4 @@
-// `node lab/engines/shoot/shoot.mjs <engine> <picture.png> [n|a-b|seed,seed…] [style=id] [cols=6] [cell=260] [up=.35] [turn=.6] [scale=m] [job=file.json]`
+// `node lab/engines/shoot/shoot.mjs <engine> <picture.png> [n|a-b|seed,seed…] [style=id] [cols=6] [cell=260] [up=.35] [turn=.6] [scale=m] [night=1] [job=file.json]`
 // Pictures of what an engine's dice make, on one sheet: the seed, the style, the triangles, the draws and the time under
 // each. `job`: a list of things as shoot/page.ts knows them (a seed, a recipe, or `set` values over the usual ones).
 // The engine is lab/engines/<engine>/engine.ts, its default export; `buildings/line:lines` is the one named lines in
@@ -44,7 +44,17 @@ try {
   await p.goto('http://x.test/')
   await p.waitForFunction(() => window.shoot, null, { timeout: 15000 })
   console.log(
-    await p.evaluate((o) => window.shoot(o), { engine: 'it', W, H, cols, things, up: opt.up ? +opt.up : undefined, scale: opt.scale ? +opt.scale : undefined, near: opt.near ? +opt.near : undefined }),
+    await p.evaluate((o) => window.shoot(o), {
+      engine: 'it',
+      W,
+      H,
+      cols,
+      things,
+      up: opt.up ? +opt.up : undefined,
+      scale: opt.scale ? +opt.scale : undefined,
+      near: opt.near ? +opt.near : undefined,
+      night: !!opt.night,
+    }),
   )
   await p.screenshot({ path: out })
   await b.close()
