@@ -411,7 +411,7 @@ export class PlaceStage {
       }
       if (far < 14 && !still) a.p.sway.step(a.p.mesh.skeleton, dt, a.mover.posture === 'chair' ? 1 : 0)
       const act = a.mover.act
-      const mood = { ...(MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? {}) }
+      const mood = MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm
       // (a face is moved only where it is seen)
       if (far < 9) {
         if (still) a.p.face.set(mood)

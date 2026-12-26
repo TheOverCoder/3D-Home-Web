@@ -177,8 +177,13 @@ const PLAN: Record<string, (homes: Item[], h: Dice) => Laid> = {
       for (const [k, w] of wide.entries()) {
         const a = Math.asin(Math.min(0.99, w / (R + homes[k].thing.size[2])))
         if (k === 0) [l, r] = [-a, a]
-        else if (order[k] < 0) ((angles[k] = l - a), (l -= 2 * a))
-        else ((angles[k] = r + a), (r += 2 * a))
+        else if (order[k] < 0) {
+          angles[k] = l - a
+          l -= 2 * a
+        } else {
+          angles[k] = r + a
+          r += 2 * a
+        }
         if (k === 0) angles[k] = 0
       }
       if (r - l < 3.5) break

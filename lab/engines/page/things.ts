@@ -20,6 +20,7 @@ export class Things {
   /** the light as it is for one thing by itself */
   private readonly usual: () => void
   private spin = 0
+  private fine = 2
   private was = 0
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -53,6 +54,8 @@ export class Things {
         this.fps = Math.round((frames * 1000) / (performance.now() - since))
         frames = 0
         since = performance.now()
+        // (a phone that cannot keep up draws fewer points, a little at a time)
+        if (this.step && !document.hidden && this.fps < 26 && this.fine > 1) this.fine = Math.max(1, this.fine - 0.25)
       }
     })
   }
@@ -106,15 +109,17 @@ export class Things {
   private draw(now: number) {
     const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]
     if (!w || !h) return
-    const d = Math.min(devicePixelRatio, 2)
+    const d = Math.min(devicePixelRatio, this.fine)
     const size = `${w} ${h} ${d}`
     if (size !== this.size) {
       this.size = size
       this.r.setPixelRatio(d)
       this.r.setSize(w, h, false)
-      this.cam.aspect = w / h
-      this.cam.updateProjectionMatrix()
-      this.framed()
+      if (this.cam.aspect !== w / h) {
+        this.cam.aspect = w / h
+        this.cam.updateProjectionMatrix()
+        this.framed()
+      }
     }
     this.step?.(now, Math.min(0.1, now - this.was))
     this.was = now
