@@ -9,7 +9,7 @@ import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 // and not a picture to download.
 
 const VERT_HEAD = /* glsl */ `
-attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE;
+attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE; attribute vec4 aW;
 varying vec4 vA; varying vec4 vB; varying vec3 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 `
 // (aS: from two seams and along them; aT: the pattern's size, its turn, the stitch, wear; aC: the third colour, shine; aE: the thread)
@@ -66,6 +66,11 @@ export const STITCHES = { none: 0, run: 1, double: 2, zigzag: 3, blanket: 4, cro
 export type Stitch = keyof typeof STITCHES
 export type Drawn = { root: Group; mesh: SkinnedMesh; bones: Record<BoneName, Bone>; info: Head }
 
+/** What hangs swings: a corner goes with the two strands beside it (engine/sway.ts). */
+const SWAY = /* glsl */ `#include <skinning_vertex>
+#ifdef USE_SKINNING
+  if ( aW.x + aW.y > 0.0 ) transformed += mat3( bindMatrixInverse ) * ( getBoneMatrix( aW.z )[ 3 ].xyz * aW.x + getBoneMatrix( aW.w )[ 3 ].xyz * aW.y ) / 255.0;
+#endif`
 let shared: MeshStandardMaterial | null = null
 export function material(): MeshStandardMaterial {
   if (shared) return shared
@@ -73,7 +78,7 @@ export function material(): MeshStandardMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, clothUniforms())
     s.vertexShader =
-      VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;')
+      VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;').replace('#include <skinning_vertex>', SWAY)
     s.fragmentShader =
       FRAG_HEAD +
       s.fragmentShader

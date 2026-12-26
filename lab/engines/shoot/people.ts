@@ -28,6 +28,8 @@ export type Someone = {
   /** a tool of lab/engines/tools in the hand (`right`: which) */
   hold?: string
   hand?: 'L' | 'R'
+  /** swinging: walked for this long (seconds) in this many steps a second before the picture, `walk` its poses */
+  swing?: number
   /** how light a version of them: 0 whole, to 3 (engine/light.ts) */
   light?: number
 }
@@ -78,6 +80,20 @@ let store: Store
     if (q.hold) {
       const t = toolOf(q.hold, k + 1)
       new Holding(d, t, build(t), q.hand)
+    }
+    if (q.swing) {
+      const at = (t: number) => {
+        const a = Math.sin(t * 5.2)
+        strike(d, { ...p, hips: [0.02, -0.12 * a, 0.03 * Math.cos(t * 5.2)], chest: [0.03, 0.2 * a, 0], thighL: [0.48 * a, 0.02], thighR: [-0.48 * a, 0.02], head: p.head })
+        d.root.position.z = 0
+        d.root.updateWorldMatrix(true, true)
+      }
+      const t0 = performance.now()
+      for (let t = 0; t <= q.swing; t += 1 / 60) {
+        at(t)
+        d.sway.step(d.mesh.skeleton, 1 / 60)
+      }
+      notes.push(`swing ${((performance.now() - t0) / (q.swing * 60)).toFixed(3)}ms a frame; ${d.sway.bones.map((b) => Math.round(Math.hypot(b.matrixWorld.elements[12], b.matrixWorld.elements[13], b.matrixWorld.elements[14]) * 1000)).join(' ')}`)
     }
     if (q.light !== undefined) {
       const t0 = performance.now()

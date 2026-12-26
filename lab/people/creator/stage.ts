@@ -92,6 +92,7 @@ export class Stage {
       this.orbit.target.y = y
     }
   }
+  private swung = 0
   private held: Held | null = null
   private holding: Holding | null = null
   /** What is in their hand from now on (null: nothing). */
@@ -157,8 +158,12 @@ export class Stage {
       }
       if (this.held) Object.assign(q, armsFor(this.held))
       strike(this.person, q)
+      this.person.root.updateWorldMatrix(true, true)
       this.holding?.step()
       this.person.seat(((q.thighL?.[0] ?? 0) + (q.thighR?.[0] ?? 0)) / 2.6)
+      const dt = Math.min(0.1, Math.max(0, now - this.swung))
+      this.swung = now
+      if (!this.still) this.person.sway.step(this.person.mesh.skeleton, dt, Math.min(1, (q.thighL?.[0] ?? 0) / 1.4))
       if (this.still) this.person.face.set(MOODS[this.mood])
       else this.alive?.step(now, MOODS[this.mood], this.act === 'talk')
     }

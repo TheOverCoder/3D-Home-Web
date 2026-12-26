@@ -8,6 +8,7 @@ import { readOver, readPart, type Over, type PartData, type PieceInfo } from './
 import { follow, type Slot } from './kit'
 import { shapeFrom, type Cloth, type Marks, type Recipe } from './recipe'
 import { goesOver, type Card } from './rules'
+import { Sway } from './sway'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
 // A person from a recipe, in the browser: the parts are fetched once, bent to the person's shape, what is covered is left
@@ -329,6 +330,8 @@ export type Person = Drawn & {
   clear: number
   /** how far they are into sitting (0 to 1): a skirt or a coat's tail comes to lie along the thighs */
   seat: (k: number) => void
+  /** what hangs swings: `sway.step(person.mesh.skeleton, seconds)` after each pose */
+  sway: Sway
 }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
 const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over', 'hands', 'wrist', 'jewel', 'back']
@@ -437,6 +440,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const hung: number[] = []
   const hungAt: number[] = []
   const legs: number[] = []
+  const locks: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
     const { p, n } = shaped(q, r, shape, hat ?? null, light, q.card.slot === 'back' && r.parts.over ? 0.016 : 0)
@@ -500,6 +504,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
             hung.push(v0 + to[v])
             hungAt.push(q.p[v * 3], q.p[v * 3 + 1], q.p[v * 3 + 2])
           }
+    if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
     for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
     if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard') {
       learnMoves(q)
@@ -509,6 +514,15 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     v0 += count
     i0 += tri.length
   }
+  // ── what swings ──
+  const sway = new Sway(new Uint8Array(total * 4))
+  const hs = H * (1 + amounts(shape)[0])
+  const hc = headIn(amounts(shape))
+  sway.add('hair', locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], (x, y, z) => {
+    const [a, b, c] = [(x - hc[0]) / hs, (y - hc[1]) / hs, (z - hc[2]) / hs]
+    return Math.max(smooth(-0.07, -0.11, b), smooth(1.25, 1.5, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
+  })
+  sway.add('cloth', hung, P, BI, BW, [0, 0, joints.hips[2]], (_x, y) => smooth(joints.hips[1] + 0.02, joints.hips[1] - 0.1, y))
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(P, 3))
   g.setAttribute('normal', new BufferAttribute(N, 3))
@@ -519,6 +533,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   g.setAttribute('aT', new BufferAttribute(T, 4))
   g.setAttribute('aC', new BufferAttribute(C, 4, true))
   g.setAttribute('aE', new BufferAttribute(E, 4, true))
+  g.setAttribute('aW', new BufferAttribute(sway.share, 4))
   g.setAttribute('skinIndex', new BufferAttribute(BI, 4))
   g.setAttribute('skinWeight', new BufferAttribute(BW, 4, true))
   g.setIndex(new BufferAttribute(I, 1))
@@ -541,7 +556,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   mesh.castShadow = mesh.receiveShadow = true
   mesh.add(bones.hips)
   mesh.updateMatrixWorld(true)
-  mesh.bind(new Skeleton(BONES.map((b) => bones[b])), new Matrix4())
+  const own = BONES.map((b) => bones[b])
+  mesh.bind(new Skeleton([...own, ...sway.bonesNow()], [...own.map((b) => b.matrixWorld.clone().invert()), ...sway.bones.map(() => new Matrix4())]), new Matrix4())
   const root = new Group()
   root.add(mesh)
   mesh.scale.setScalar(shape.tall)
@@ -559,7 +575,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     head: H * (1 + amounts(shape)[0]),
   }
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
-  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, seat: seatOf(g, hung, hungAt, legs) }
+  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, seat: seatOf(g, hung, hungAt, legs), sway }
 }
 /** What hangs is moved by the hips behind and the legs in front; seated, by the thighs and the shins all round, and it
  *  settles on the legs that are really under it (`legs`: every corner of them, x y z). */
