@@ -193,24 +193,40 @@ export class Panel<T> {
           this.show()
         }),
       )
+    // (a long list of styles: first the kind, then the styles of that kind)
+    const sorts = e.sort ? [...new Set(e.styles.map(e.sort))] : []
+    const mine = e.styles.find((s) => s.id === this.style)
+    const sort = this.kind['*'] ?? (mine && e.sort?.(mine)) ?? ''
+    const line1 = el('div', { className: 'row line' })
+    line1.append(
+      ...sorts.map((k) =>
+        chip(k, k === sort, () => {
+          this.kind['*'] = k === sort ? '' : k
+          this.show()
+        }),
+      ),
+    )
     const styles = el('div', { className: 'row line' })
     styles.append(
       chip('כל הסגנונות', !this.style, () => {
         this.style = undefined
+        this.kind = {}
         this.show()
       }),
-      ...e.styles.map((s) =>
-        chip(s.label, this.style === s.id, () => {
-          this.style = s.id
-          this.surprise()
-        }),
-      ),
+      ...e.styles
+        .filter((s) => !sort || e.sort!(s) === sort)
+        .map((s) =>
+          chip(s.label, this.style === s.id, () => {
+            this.style = s.id
+            this.surprise()
+          }),
+        ),
     )
     const old = [...this.into.querySelectorAll('.line')].map((l) => l.scrollLeft)
     const y = scrollY
     this.into.replaceChildren(
       ...(this.head?.() ?? []),
-      ...(e.styles.length ? [h('סגנון'), styles] : []),
+      ...(e.styles.length ? [h('סגנון'), ...(sorts.length > 1 ? [line1] : []), styles] : []),
       line,
       ...(this.group === '*'
         ? this.keeping()

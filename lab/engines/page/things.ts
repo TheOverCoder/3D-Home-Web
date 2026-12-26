@@ -94,7 +94,7 @@ export class Things {
     const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)
     const round = Math.hypot(size.x, size.z)
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
-    const far = Math.max(size.y * 0.62 + round * 0.12, (round * 0.66) / aspect) / t + round * 0.35
+    const far = Math.max(size.y * 0.62 + round * 0.12, (round * 0.53) / aspect) / t + round * 0.35
     this.orbit.minDistance = Math.max(0.25, round * 0.35)
     this.orbit.maxDistance = far * 2.2
     this.orbit.target.copy(mid)

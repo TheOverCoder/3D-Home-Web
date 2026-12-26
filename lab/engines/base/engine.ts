@@ -12,6 +12,8 @@ export interface Engine<T> {
   v: number
   rows: readonly Row[]
   styles: readonly Style[]
+  /** the Hebrew name of the kind a style belongs to, where they are too many for one line */
+  sort?: (s: Style) => string
   /** the most triangles whatever is asked */
   most: number
   /** what does not go together is settled here, for a hand and the dice alike (a flat roof has no attic) */

@@ -7,6 +7,8 @@ import { lines } from '../buildings/line'
 import furniture from '../furniture/engine'
 import { room } from '../furniture/room'
 import nature from '../nature/engine'
+import { land } from '../nature/land'
+import { KINDS, kindOf } from '../nature/rows'
 import place, { raise, type Place } from '../place/engine'
 import { PlaceStage } from '../place/stage'
 import toolbox from '../tools/engine'
@@ -66,7 +68,7 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
       stage ??= new Things($<HTMLCanvasElement>('world'))
       settle()
       stage.from = from
-      panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, 7)
+      panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, e === plants ? 24 : 7)
       live = panel
       $('name2').textContent = e.title
       panel.show()
@@ -168,7 +170,8 @@ setInterval(() => {
 }, 700)
 
 tabs.unshift(placeTab())
-for (const e of [buildings, lines, nature, room, furniture, toolbox]) tabs.push(thing(e, e === room ? -0.42 : null))
+const plants: Engine<Thing> = { ...nature, sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1] }
+for (const e of [buildings, lines, plants, land, room, furniture, toolbox]) tabs.push(thing(e, e === room ? -0.42 : null))
 
 // ── which one ──
 let now = ''
