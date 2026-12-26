@@ -32,7 +32,9 @@ button[aria-pressed=true]{background:var(--on);color:var(--off);border-color:var
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h2{font-size:17px;margin:16px 0 4px;font-weight:700}h3{font-size:15px;margin:12px 0 2px;font-weight:500}
 .yes{grid-template-columns:104px 1fr}
+.busy{position:absolute;bottom:68px;inset-inline-start:12px;background:#fffc;color:#22322b;border-radius:16px;padding:4px 12px;font-size:14px;pointer-events:none}
 #numbers{position:absolute;top:44px;inset-inline-start:12px;font-size:12px;pointer-events:none;color:#22322bb3}
+hr{border:0;border-top:1.5px solid var(--line);margin:4px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0}
 .line{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;padding:4px 0}
@@ -59,13 +61,14 @@ textarea{height:84px;direction:ltr;font-size:16px}
 <button id="redo" type="button" aria-label="לחזור על זה"><svg viewBox="0 0 24 24"><path d="M15 7H8.5a5 5 0 0 0 0 10H16M15 7l-4-4M15 7l-4 4"/></svg></button></div></div>
 <button id="dice" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
 <button id="zoom" type="button">פנים</button>
+<div class="busy" id="sewing" role="status" hidden>תופר…</div>
 <div id="wait">טוען את הדמות…</div><div id="fail" hidden>הדמות לא נטענה. <button id="again" type="button">לנסות שוב</button></div></div>
 <div id="tabs" role="tablist"></div><main id="panel" role="tabpanel"></main></section>
 <section class="engine" id="e-things" hidden><div class="stage" id="stage2" aria-label="מה שנוצר"><canvas id="world"></canvas>
 <div id="top2"><div><h1 id="name2"></h1></div><div id="tools2">
 <button id="undo2" type="button" aria-label="לבטל"><svg viewBox="0 0 24 24"><path d="M9 7H15.5a5 5 0 0 1 0 10H8M9 7l4-4M9 7l4 4"/></svg></button>
 <button id="redo2" type="button" aria-label="לחזור על זה"><svg viewBox="0 0 24 24"><path d="M15 7H8.5a5 5 0 0 0 0 10H16M15 7l-4-4M15 7l-4 4"/></svg></button></div></div>
-<div id="numbers"></div>
+<div id="numbers"></div><div class="busy" id="sewing2" role="status" hidden>בונה…</div>
 <button id="dice2" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
 <div id="fail2" hidden>זה לא נוצר. נסו „לבטל”.</div></div>
 <main id="panel2"></main></section>

@@ -7,17 +7,27 @@ import { LIMIT, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
 import type { Row } from '../../engines/base/rows'
-import tools3d, { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
+import tools3d, { TOOL_NAMES } from '../../engines/tools/engine'
 import { OCCASIONS, outfit } from '../../engines/cloth/outfit'
 import { HAIR_KINDS } from '../engine/hairs'
-import { Stage, type Act } from './stage'
+import { fitAll, type Values } from '../../engines/base/rows'
+import { settled } from '../../engines/base/engine'
+import clothes, { specOf } from '../../engines/clothes/engine'
+import { Tailor } from '../../engines/clothes/tailor'
+import { loadClips } from '../../engines/motion/engine'
+import { actFor, HOW, Stage } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
 
-type Me = Wish & { name: string }
+/** A garment that was sewn for them and is in no catalogue: the clothes engine's values. */
+export type Sewn = { values: Values; style?: string }
+type Me = Wish & { name: string; made?: Partial<Record<Slot, Sewn>> }
 const stage = new Stage($<HTMLCanvasElement>('view'))
 let cards = new Map<string, Card>()
 let store: Store
+let tailor: Tailor
+let stock: (s: Store) => void
+const stocked = new Promise<Store>((ok) => (stock = ok))
 let me: Me = structuredClone(WISHES.farmer)
 let tab = 'who'
 let slot: Slot = 'top'
@@ -85,9 +95,13 @@ async function make() {
   try {
     do {
       again = false
-      const skirt = Object.values(me.parts).some((w) => w && LONG.has(w.id))
-      const p = await assemble(store, person(me.name, me))
-      stage.put(p, skirt)
+      const who = me
+      if (!(await sewn(who))) {
+        again = true
+        continue
+      }
+      const p = await assemble(store, person(who.name, who))
+      stage.put(p)
       hand()
       $('wait').hidden = true
       $('fail').hidden = true
@@ -100,19 +114,68 @@ async function make() {
   }
   busy = false
 }
+/** The clothes that were made for them, sewn if they are not yet, and how all they wear goes together. False: they were
+ *  changed meanwhile. */
+const ready = new Map<string, string>()
+async function sewn(who: Me): Promise<boolean> {
+  let some = false
+  for (const s of CLOTHES) {
+    const id = who.parts[s]?.id
+    const o = who.made?.[s]
+    if (!id?.startsWith('made-') || !o) continue
+    some = true
+    const key = JSON.stringify(o)
+    if (ready.get(id) === key) continue
+    ready.delete(id)
+    $('sewing').hidden = false
+    const card = await tailor.make(o, who.parts, (c) => {
+      // (a quick one first, so that there is something to see)
+      if (me === who) void assemble(store, person(who.name, { ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
+    })
+    $('sewing').hidden = true
+    if (!card) return false
+    cards.set(card.id, card)
+    ready.set(id, key)
+  }
+  if (some) await tailor.fit(who.parts)
+  return true
+}
+/** A garment by its values, as a card the rules know. */
+function cardOf(o: Sewn): Card {
+  const { make: _, ...card } = specOf(settled(clothes, fitAll(clothes.rows, o.values)), { style: o.style })
+  card.id = `made-${card.slot}`
+  cards.set(card.id, card)
+  return card
+}
+/** A person from a text, with what was sewn for them. */
+function open(text: string): (Wish & { name?: string; made?: Me['made'] }) | null {
+  const made: Me['made'] = {}
+  try {
+    const o = (JSON.parse(text) as { made?: Record<string, Sewn> }).made
+    for (const q of Object.values(o ?? {})) {
+      if (!q?.values || typeof q.values !== 'object') continue
+      const values = settled(clothes, fitAll(clothes.rows, q.values))
+      const style = typeof q.style === 'string' ? q.style.slice(0, 24) : undefined
+      made[cardOf({ values, style }).slot] = { values, style }
+    }
+  } catch {
+    return null
+  }
+  const w = read(cards, text)
+  return w && { ...w, made }
+}
 let inHand = ''
 /** what they hold, made only when it is another */
 function hand() {
   const key = me.hold && TOOL_NAMES.includes(me.hold.what) ? `${me.hold.what} ${me.hold.seed}` : ''
   if (key === inHand) return
   inHand = key
-  stage.carry(key ? toolOf(me.hold!.what, me.hold!.seed) : null)
+  stage.carry(key ? me.hold! : null)
 }
 $('again').onclick = () => {
   $('fail').hidden = true
   void start()
 }
-const LONG = new Set(['sundress', 'shirtdress', 'skirt-short', 'skirt-knee', 'skirt-long', 'pinafore', 'coat', 'raincoat', 'apron'])
 
 // ── controls ──
 const panel = $('panel')
@@ -156,7 +219,7 @@ const percent = (v: number) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : ''}
 const BARE: string[] = ['head', 'body', 'eyes']
 /** A part's picture, or a person's, on the one sheet of them (build.mjs lays it: ten in a row, the parts and then the people). */
 function pic(id: string, who = false) {
-  const parts = [...cards.values()].filter((c) => !BARE.includes(c.slot))
+  const parts = [...cards.values()].filter((c) => !BARE.includes(c.slot) && !c.id.startsWith('made-'))
   const people = Object.keys(WISHES)
   const k = who ? parts.length + people.indexOf(id) : parts.findIndex((c) => c.id === id)
   const rows = Math.ceil((parts.length + people.length) / 10)
@@ -176,7 +239,7 @@ function pics(s: Slot, none: string | null, only?: string[]) {
     box.append(b)
   }
   for (const c of cards.values()) {
-    if (c.slot !== s || (only && !only.includes(c.id))) continue
+    if (c.slot !== s || c.id.startsWith('made-') || (only && !only.includes(c.id))) continue
     const b = chip('', now === c.id, () => dress(s, { id: c.id }))
     b.append(pic(c.id), c.name)
     box.append(b)
@@ -343,7 +406,7 @@ const VIEWS: Record<string, () => Node[]> = {
             'span',
             { className: 'saved' },
             chip(q.name || `דמות ${i + 1}`, false, () => {
-              const w = read(cards, JSON.stringify(q))
+              const w = open(JSON.stringify(q))
               if (w) change({ ...w, name: q.name })
               show()
             }),
@@ -368,7 +431,7 @@ const VIEWS: Record<string, () => Node[]> = {
           copy(box, note)
         }),
         chip('לטעון מהטקסט', false, () => {
-          const w = read(cards, box.value)
+          const w = open(box.value)
           if (!w) {
             note.textContent = 'זה לא טקסט של דמות.'
             return
@@ -576,6 +639,9 @@ const VIEWS: Record<string, () => Node[]> = {
       line,
       ...(hint ? [el('p', { className: 'note', textContent: hint })] : []),
       ...(by ? [el('p', { className: 'note', textContent: `עכשיו לובשים ${cards.get(by.id)!.name}. בחירה כאן תחליף אותה.` })] : []),
+      ...(['top', 'bottom', 'over', 'neck', 'socks'].includes(slot)
+        ? [row(chip(me.made?.[slot] && me.parts[slot]?.id.startsWith('made-') ? 'לשנות את התפירה' : 'לתפור בגד חדש', false, () => creator.toClothes(slot)))]
+        : []),
       pics(slot, none),
       ...colorsOf(slot),
     ]
@@ -585,19 +651,22 @@ const VIEWS: Record<string, () => Node[]> = {
     row(
       ...(
         [
-          ['stand', 'עומד'],
-          ['walk', 'הולך'],
-          ['wave', 'מנופף'],
-          ['talk', 'מדבר'],
-          ['sit', 'יושב'],
-        ] as [Act, string][]
-      ).map(([k, t]) => {
-        const b = chip(t, stage.act === k, () => {
-          stage.act = k
+          ['עומד', {}],
+          ['הולך', { speed: 1.2 }],
+          ['רץ', { speed: 3.2, energy: 0.8 }],
+          ['מנופף', { act: 'wave' }],
+          ['מדבר', { act: 'explain' }],
+          ['רוקד', { act: 'groove' }],
+          ['יושב', { rest: 'chair' }],
+        ] as [string, Values][]
+      ).map(([t, v]) => {
+        const to = { ...HOW, age: Math.max(5, Math.min(85, me.figure.age)), ...v }
+        return chip(t, JSON.stringify(stage.how) === JSON.stringify(to), () => {
+          stage.move(to)
           show()
         })
-        return b
       }),
+      chip('כל התנועות…', false, () => creator.toMotion()),
     ),
     h('ביד'),
     row(
@@ -620,6 +689,9 @@ const VIEWS: Record<string, () => Node[]> = {
 const TOOL_ROW = tools3d.rows[0] as Extract<Row, { kind: 'choice' }>
 const take = (what: string | null) => {
   change({ hold: what ? { what, seed: (Math.random() * 1e6) | 0 } : undefined })
+  // (what they took, they use)
+  const v = stage.how
+  stage.move({ ...v, act: (what && actFor(what, (v.speed as number) > 0 || v.rest !== 'stand')) || 'none' })
   show()
 }
 const TABS: [string, string][] = [
@@ -664,8 +736,7 @@ $('dice').onclick = () => {
     guest.surprise()
     return
   }
-  change({ ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה' })
-  if (stage.act === 'sit') stage.act = 'stand'
+  change({ ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה', made: lock.clothes ? me.made : undefined })
   show()
 }
 setInterval(() => {
@@ -697,9 +768,13 @@ async function start() {
       const cut = 4 + new DataView(all).getUint32(0, true)
       return p.endsWith('.over.bin') ? all.slice(cut) : all.slice(4, cut)
     })
+    stock(store)
+    tailor = new Tailor(store, 'tailor.js')
+    void loadClips('library.bin').catch(() => {})
     const last = kept<Me>('now')
-    const w = last && read(cards, JSON.stringify(last))
+    const w = last && open(JSON.stringify(last))
     if (w) me = { ...w, name: last.name }
+    stage.move({ ...HOW, age: me.figure.age })
     tools()
     show()
     await make()
@@ -736,11 +811,23 @@ export const creator = {
   set: (w: Me) => change(w),
   cards: () => cards,
   store: () => store,
+  /** the store of parts, when it is there */
+  ready: () => stocked,
   anyone: (seed: number) => anyone(cards, seed),
   people: () => Object.keys(WISHES),
   wait,
   /** opens the cloth engine on a garment (the page gives it) */
   toCloth: (_s: Slot) => {},
+  /** opens the clothes engine on a kind of garment, and the motion engine (the page gives them) */
+  toClothes: (_s: Slot) => {},
+  toMotion: () => {},
+  /** Puts on a garment of the clothes engine. `live`: a finger still moves. */
+  sew(o: Sewn) {
+    const card = cardOf(o)
+    const parts = wear(cards, me.parts, card.slot, { id: card.id })
+    change({ parts, made: { ...me.made, [card.slot]: o } })
+    return card
+  },
   async pose(part: { id: string; slot: Slot }, view: [number, number, number]) {
     me = { ...PLAIN, parts: wear(cards, PLAIN.parts, part.slot, { id: part.id }) }
     if (part.slot === 'beard') me.figure = { ...me.figure, frame: 1 }

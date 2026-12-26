@@ -1,10 +1,13 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { strike, type Pose } from '../draw'
-import { build, discard } from '../../engines/base/thing'
-import type { Held } from '../../engines/tools/engine'
-import { armsFor, Holding } from '../engine/hold'
+import { settled } from '../../engines/base/engine'
+import { fitAll, usual, type Values } from '../../engines/base/rows'
+import { build, discard, type Built } from '../../engines/base/thing'
+import furniture from '../../engines/furniture/engine'
+import motion, { ACTS, FACES, inHand, mannerOf, type Mover, type Rest } from '../../engines/motion/engine'
+import { toolOf } from '../../engines/tools/engine'
+import { Holding } from '../engine/hold'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
 import { MOODS } from '../engine/recipe'
@@ -15,21 +18,27 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); vec3 s = pow( max( color, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ); float l = dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ); s = mix( vec3( l ), s, 1.3 ); s = ( s - 0.5 ) * 1.14 + 0.5; s = clamp( s, 0.0, 1.0 ); return pow( s, vec3( 2.2 ) ); }',
 )
-export type Act = 'stand' | 'walk' | 'wave' | 'talk' | 'sit'
+/** What a tool is worked with: the act for it; over a walk or a seat, the one that only carries it. */
+export function actFor(what: string, going: boolean): string | null {
+  const all = [...ACTS.values()].filter((a) => a.holds?.some((h) => h.what === what))
+  const over = all.find((a) => a.upper)
+  return ((going ? over : null) ?? all.find((a) => !a.upper) ?? over)?.id ?? null
+}
+export const HOW: Values = settled(motion, fitAll(motion.rows, { ...usual(motion.rows), act: 'none', rest: 'stand', speed: 0 }))
 export class Stage {
-  act: Act = 'stand'
+  /** how they move and what they do: the motion engine's values */
+  how: Values = HOW
   mood = 'calm'
   near = false
   fps = 0
   person: Person | null = null
-  /** a skirt: shorter steps */
-  skirt = false
+  private mover: Mover = motion.make(HOW, 1)
+  private chair: Built | null = null
   private alive: Alive | null = null
   private r: THREE.WebGLRenderer
   private scene = new THREE.Scene()
   private cam = new THREE.PerspectiveCamera(24, 1, 0.05, 60)
   private orbit: OrbitControls
-  private pose: Pose = {}
   still = matchMedia('(prefers-reduced-motion: reduce)').matches
   constructor(readonly canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -72,7 +81,41 @@ export class Stage {
       }
     })
   }
-  put(p: Person, skirt: boolean) {
+  /** Moves another way from now on; whoever is there goes over to it. */
+  move(v: Values, seed = 1) {
+    const was = this.how
+    this.how = v
+    const m = this.mover
+    Object.assign(m.manner, mannerOf(v))
+    m.go(v.speed as number, (v.turn as number) * 0.9)
+    if (was.act !== v.act || was.rest !== v.rest || was.arms !== v.arms || was.left !== v.left || seed !== this.seed) {
+      this.seed = seed
+      m.rest(v.rest as Rest, this.seatOf(v))
+      m.do(v.act === 'none' ? (['behind', 'hips', 'pockets'].find((a) => a === v.arms) ?? null) : (v.act as string), { left: v.left as boolean, again: true })
+    }
+    this.carry(this.own)
+  }
+  private seed = 1
+  private seat = 0
+  /** A chair stands behind whoever sits, as high as it is. */
+  private seatOf(v: Values) {
+    const sits = v.rest === 'chair' || ACTS.get(v.act as string)?.rest === 'chair'
+    if (sits && !this.chair) {
+      const t = furniture.make(settled(furniture, fitAll(furniture.rows, { ...usual(furniture.rows), kind: 'chair' })), 7)
+      this.chair = build(t)
+      const sit = t.marks?.find((q) => q.kind === 'sit')
+      this.seat = sit?.at[1] ?? 0.45
+      this.back = sit?.at[2] ?? 0
+      this.scene.add(this.chair.root)
+    } else if (!sits && this.chair) {
+      this.scene.remove(this.chair.root)
+      discard(this.chair)
+      this.chair = null
+    }
+    return this.chair ? this.seat : 0
+  }
+  private back = 0
+  put(p: Person) {
     const was = this.person
     if (was) {
       this.scene.remove(was.root)
@@ -80,10 +123,9 @@ export class Stage {
       was.mesh.skeleton.dispose()
     }
     this.person = p
-    this.skirt = skirt
     this.alive = new Alive(p.face)
     this.scene.add(p.root)
-    this.carry(this.held)
+    this.carry(this.own)
     if (!was) this.frame(false)
     else {
       // (another height: the eye stays on the same place of them)
@@ -93,17 +135,26 @@ export class Stage {
     }
   }
   private swung = 0
-  private held: Held | null = null
+  private own: { what: string; seed: number } | null = null
+  private what = ''
   private holding: Holding | null = null
-  /** What is in their hand from now on (null: nothing). */
-  carry(h: Held | null) {
+  /** What they have of their own from now on (null: nothing). What they do now may ask for another meanwhile. */
+  carry(own: { what: string; seed: number } | null) {
+    this.own = own
     if (this.holding) {
       this.holding.drop()
       discard(this.holding.built)
       this.holding = null
     }
-    this.held = h
-    if (h && this.person) this.holding = new Holding(this.person, h, build(h))
+    const asks = ACTS.get(this.how.act as string)?.holds?.map((h) => h.what) ?? []
+    this.what = asks.length ? (own && asks.includes(own.what) ? own.what : asks[0]) : ''
+    if (!this.what || !this.person) {
+      this.mover.has(null)
+      return
+    }
+    const held = toolOf(this.what, own?.what === this.what ? own.seed : this.seed)
+    this.holding = new Holding(this.person, held, build(held))
+    this.mover.has(held, this.what)
   }
   private lookY() {
     const p = this.person!
@@ -144,104 +195,25 @@ export class Stage {
       this.cam.updateProjectionMatrix()
       this.frame(this.near)
     }
-    const t = this.still ? 0.6 : now
     if (this.person) {
-      const p = poseAt(this.act, t, this.skirt)
-      const calm = !this.pose.armL
-      this.pose = calm ? p : glide(this.pose, p, this.act === 'walk' ? 0.35 : 0.16)
-      const q = { ...this.pose }
-      for (const a of ['armL', 'armR'] as const) {
-        const v = q[a]!
-        // (arms that hang, hang clear of what is worn)
-        const down = Math.max(0, 1 - Math.abs(v[0]) / 0.7)
-        q[a] = [v[0], Math.max(v[1], this.person.clear * down), v[2]]
-      }
-      if (this.held) Object.assign(q, armsFor(this.held))
-      strike(this.person, q)
-      this.person.root.updateWorldMatrix(true, true)
-      this.holding?.step()
-      this.person.seat(((q.thighL?.[0] ?? 0) + (q.thighR?.[0] ?? 0)) / 2.6)
-      const dt = Math.min(0.1, Math.max(0, now - this.swung))
+      const p = this.person
+      const dt = this.still ? 0 : Math.min(0.1, Math.max(0, now - this.swung))
       this.swung = now
-      if (!this.still) this.person.sway.step(this.person.mesh.skeleton, dt, Math.min(1, (q.thighL?.[0] ?? 0) / 1.4))
-      if (this.still) this.person.face.set(MOODS[this.mood])
-      else this.alive?.step(now, MOODS[this.mood], this.act === 'talk')
+      this.mover.ground = 'stays'
+      this.mover.step(p, this.still ? 0.6 : now, dt)
+      if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.back
+      p.root.updateWorldMatrix(true, true)
+      if (this.holding) {
+        this.holding.step()
+        inHand(this.holding, this.mover, this.what)
+      }
+      const act = this.mover.act
+      if (!this.still) p.sway.step(p.mesh.skeleton, dt, this.mover.posture === 'chair' ? 1 : 0)
+      const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]
+      if (this.still) p.face.set(mood)
+      else this.alive?.step(now, mood, !!act?.talks)
     }
     this.orbit.update()
     this.r.render(this.scene, this.cam)
   }
-}
-/** from one pose towards another */
-function glide(a: Pose, b: Pose, k: number): Pose {
-  const out: Record<string, unknown> = {}
-  for (const n of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Pose>) {
-    const [x, y] = [a[n], b[n]]
-    if (Array.isArray(x) || Array.isArray(y)) out[n] = [0, 1, 2].map((i) => ((x as number[])?.[i] ?? 0) + (((y as number[])?.[i] ?? 0) - ((x as number[])?.[i] ?? 0)) * k)
-    else out[n] = ((x as number) ?? 0) + (((y as number) ?? 0) - ((x as number) ?? 0)) * k
-  }
-  return out as Pose
-}
-export function poseAt(kind: Act, t: number, skirt?: boolean): Pose {
-  const b = Math.sin(t * 1.7)
-  const calm: Pose = {
-    armL: [0.05, 0.13 + 0.01 * b, 0],
-    armR: [-0.02, 0.12 + 0.01 * b, 0],
-    elbowL: 0.3,
-    elbowR: 0.26,
-    thighL: [0.05, 0.05],
-    thighR: [-0.03, 0.04],
-    kneeL: 0.09,
-    kneeR: 0.02,
-    hips: [0, 0.05, 0.015],
-    chest: [-0.012 * b, -0.04, -0.015],
-    head: [0.02 + 0.015 * b, 0.1 * Math.sin(t * 0.5), 0.03],
-  }
-  if (kind === 'walk') {
-    const s = Math.sin(t * 5.2)
-    const c = Math.cos(t * 5.2)
-    const big = skirt ? 0.32 : 0.48
-    return {
-      thighL: [big * s, 0.02],
-      thighR: [-big * s, 0.02],
-      kneeL: 0.12 + 0.62 * Math.max(0, c) ** 1.4,
-      kneeR: 0.12 + 0.62 * Math.max(0, -c) ** 1.4,
-      ankleL: 0.1 * -s,
-      ankleR: 0.1 * s,
-      armL: [-0.42 * s, 0.1, 0],
-      armR: [0.42 * s, 0.1, 0],
-      elbowL: 0.42 + 0.18 * -s,
-      elbowR: 0.42 + 0.18 * s,
-      hips: [0.02, -0.07 * s, 0.025 * c],
-      chest: [0.03, 0.12 * s, -0.02 * c],
-      head: [0, -0.04 * s, 0],
-      rise: -0.012 + 0.014 * Math.abs(c),
-    }
-  }
-  if (kind === 'wave') return { ...calm, armR: [0.5, 1.0, 0], elbowR: 1.75, wristR: [0.35 * Math.sin(t * 7), 0], fingersR: 0, head: [0, 0.06, 0.08], spine: [0, 0, 0.03] }
-  if (kind === 'talk') {
-    const s = Math.sin(t * 2.6)
-    return {
-      ...calm,
-      armL: [0.5 + 0.12 * s, 0.12, 0.5],
-      elbowL: 1.35 + 0.2 * s,
-      armR: [0.35 - 0.1 * s, 0.1, 0.4],
-      elbowR: 1.2 - 0.25 * Math.sin(t * 2.1),
-      head: [0.05 * Math.sin(t * 3.1), 0.1 * Math.sin(t * 0.9), 0.04],
-    }
-  }
-  if (kind === 'sit')
-    return {
-      armL: [0.5, 0.08, 0],
-      armR: [0.5, 0.08, 0],
-      elbowL: 0.75,
-      elbowR: 0.75,
-      thighL: [1.45, 0.08],
-      thighR: [1.45, 0.08],
-      kneeL: 1.45,
-      kneeR: 1.45,
-      chest: [0.03 - 0.012 * b, 0, 0],
-      head: [0.02, 0.12 * Math.sin(t * 0.6), 0],
-      rise: -0.42,
-    }
-  return calm
 }

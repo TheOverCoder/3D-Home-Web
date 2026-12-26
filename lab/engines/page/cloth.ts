@@ -1,4 +1,4 @@
-import { creator, lodge, tools, type Guest } from '../../people/creator/app'
+import { creator, lodge, tools } from '../../people/creator/app'
 import { CLOTHES } from '../../people/engine/dress'
 import type { Slot } from '../../people/engine/kit'
 import type { Worn } from '../../people/engine/recipe'
@@ -7,6 +7,7 @@ import { CLOTH_KINDS, clothOf, type ClothKind } from '../cloth/patterns'
 import type { Fabric } from '../cloth/swatch'
 import { settled } from '../base/engine'
 import { fitAll, usual, type Values } from '../base/rows'
+import { guestOf } from './guests'
 import { Panel } from './panel'
 import { $, chip, h, row } from './ui'
 
@@ -87,17 +88,5 @@ export function clothTab(on?: Slot) {
   const p = panel
   if (!worn().includes(slot)) slot = worn()[0] ?? 'top'
   take(slot)
-  const guest: Guest = {
-    show: () => p.show(),
-    surprise: () => p.surprise(),
-    undo: () => p.undo(),
-    redo: () => p.redo(),
-    get back() {
-      return p.back
-    },
-    get ahead() {
-      return p.ahead
-    },
-  }
-  lodge(guest)
+  lodge(guestOf(p))
 }

@@ -1,0 +1,57 @@
+import { creator, lodge, tools, type Guest, type Sewn } from '../../people/creator/app'
+import type { Slot } from '../../people/engine/kit'
+import clothes from '../clothes/engine'
+import motion from '../motion/engine'
+import { usual } from '../base/rows'
+import { settled } from '../base/engine'
+import { Panel } from './panel'
+import { $ } from './ui'
+
+// Engines whose work is on the person who stands there: a garment sewn for them, and how they move.
+
+/** A panel as the people's page takes it: the dice, the undo and the controls are its own. */
+export const guestOf = <T>(p: Panel<T>): Guest => ({
+  show: () => p.show(),
+  surprise: () => p.surprise(),
+  undo: () => p.undo(),
+  redo: () => p.redo(),
+  get back() {
+    return p.back
+  },
+  get ahead() {
+    return p.ahead
+  },
+})
+
+let sewing: Panel<unknown> | null = null
+let due = 0
+/** the kind of garment each slot begins with */
+const FIRST: Partial<Record<Slot, string>> = { top: 'top', bottom: 'trousers', over: 'jacket', neck: 'scarf', socks: 'socks' }
+export function clothesTab(on?: Slot) {
+  sewing ??= new Panel(
+    clothes,
+    $('panel'),
+    (r, live) => {
+      // (a finger moves faster than anyone sews: while it moves, only now and then)
+      clearTimeout(due)
+      due = window.setTimeout(() => creator.sew({ values: r.values, style: r.style }), live ? 260 : 0)
+    },
+    tools,
+    undefined,
+    11,
+  )
+  const p = sewing
+  const was = on && (creator.get().made?.[on] as Sewn | undefined)
+  if (was) p.start({ v: clothes.v, engine: clothes.id, seed: 1, style: was.style, values: was.values })
+  else if (on && FIRST[on]) p.start({ v: clothes.v, engine: clothes.id, seed: 1, values: settled(clothes, { ...usual(clothes.rows), kind: FIRST[on]! }) })
+  lodge(guestOf(p))
+  if (!was) creator.sew({ values: p.now.values, style: p.now.style })
+}
+
+let moving: Panel<unknown> | null = null
+export function motionTab() {
+  const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => creator.stage.move(r.values, r.seed)
+  moving ??= new Panel(motion, $('panel'), go, tools, undefined, 5)
+  lodge(guestOf(moving))
+  go(moving.now)
+}

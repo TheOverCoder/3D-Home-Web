@@ -20,6 +20,8 @@ export class Panel<T> {
   private recent: Values[] = []
   private locked = new Set<string>()
   private style: string | undefined
+  /** which kind of a long list is open */
+  private kind: Record<string, string> = {}
   constructor(
     readonly e: Engine<T>,
     readonly into: HTMLElement,
@@ -90,6 +92,7 @@ export class Panel<T> {
   surprise(seed = (Math.random() * 2 ** 31) | 0) {
     const lock = new Set(this.e.rows.filter((r) => this.locked.has(r.group)).map((r) => r.key))
     const r = surprise(this.e, seed, { style: this.style, was: this.now.values, lock, recent: this.recent })
+    this.kind = {}
     this.recent = [...this.recent, r.values].slice(-6)
     this.change(r)
     this.show()
@@ -129,18 +132,37 @@ export class Panel<T> {
           ),
         ),
       ]
-    if (r.kind === 'choice')
+    if (r.kind === 'choice') {
+      // (many of them have kinds, as `kind: name`: first the kind)
+      const kinds = [...new Set(r.options.flatMap(([, t]) => (t.includes(': ') ? [t.split(': ')[0]] : [])))]
+      const kind = this.kind[r.key] ?? r.options.find(([id]) => id === v)?.[1].match(/^(.*): /)?.[1] ?? kinds[0]
       return [
         el('h3', { textContent: r.label }),
+        ...(kinds.length > 1
+          ? [
+              row(
+                ...kinds.map((k) =>
+                  chip(k, k === kind, () => {
+                    this.kind[r.key] = k
+                    again()
+                  }),
+                ),
+              ),
+              el('hr'),
+            ]
+          : []),
         row(
-          ...r.options.map(([id, t]) =>
-            chip(t, v === id, () => {
-              this.set(r, id)
-              again()
-            }),
-          ),
+          ...r.options
+            .filter(([, t]) => kinds.length < 2 || !t.includes(': ') || t.startsWith(`${kind}: `))
+            .map(([id, t]) =>
+              chip(t.slice(t.indexOf(': ') + 1 && t.indexOf(': ') + 2), v === id, () => {
+                this.set(r, id)
+                again()
+              }),
+            ),
         ),
       ]
+    }
     return [
       el('h3', { textContent: r.label }),
       dots(

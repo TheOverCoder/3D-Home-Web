@@ -5,7 +5,7 @@ import { rolldown } from 'rolldown'
 // Bundling an engine for a page or for Node, without Vite: the solid engine's WebAssembly is asked for by a URL only Vite
 // knows, so it is left out (the kit then builds without cuts: no engine may lean on them).
 const three = path.resolve(path.dirname(createRequire(import.meta.url).resolve('three')), '..')
-export async function bundle(input, file, platform = 'browser') {
+export async function bundle(input, file, platform = 'browser', minify = false) {
   const r = await rolldown({
     input,
     platform,
@@ -19,6 +19,6 @@ export async function bundle(input, file, platform = 'browser') {
       },
     ],
   })
-  await r.write(typeof file === 'string' ? { file, format: 'esm', codeSplitting: false } : file)
+  await r.write(typeof file === 'string' ? { file, format: 'esm', codeSplitting: false, minify } : file)
   await r.close()
 }

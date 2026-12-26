@@ -15,7 +15,10 @@ export class Things {
   readonly r: THREE.WebGLRenderer
   /** more to do each frame (the place's people) */
   step: ((s: number, dt: number) => void) | null = null
-  private sun: THREE.DirectionalLight
+  readonly sun: THREE.DirectionalLight
+  readonly hemi: THREE.HemisphereLight
+  /** the light as it is for one thing by itself */
+  private readonly usual: () => void
   private spin = 0
   private was = 0
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -23,6 +26,17 @@ export class Things {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     tone(this.r)
     this.sun = light(this.scene, this.r, 6)
+    this.hemi = this.scene.children.find((c) => (c as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight
+    const [sun, hemi, room] = [this.sun.clone(), this.hemi.clone(), this.scene.environmentIntensity]
+    this.usual = () => {
+      this.sun.color.copy(sun.color)
+      this.sun.intensity = sun.intensity
+      this.sun.position.copy(sun.position)
+      this.hemi.copy(hemi)
+      this.scene.environmentIntensity = room
+      this.scene.getObjectByName('floor')!.visible = true
+      this.orbit.enablePan = false
+    }
     this.orbit = new OrbitControls(this.cam, canvas)
     this.orbit.enablePan = false
     this.orbit.enableDamping = true
@@ -55,17 +69,23 @@ export class Things {
     if (anew) this.frame()
   }
   clear() {
+    this.usual()
+    this.step = null
     if (!this.built) return
     this.scene.remove(this.built.root)
     discard(this.built)
     this.built = this.thing = null
   }
-  frame(side = 0.6) {
+  /** shows all of what stands here again (another size of screen) */
+  framed: () => void = () => this.frame()
+  /** from which side it is seen first; null: it turns by itself too */
+  from: number | null = null
+  frame(side = this.from ?? 0.6) {
     if (!this.built) return
     const box = new THREE.Box3().setFromObject(this.built.root)
     const size = box.getSize(new THREE.Vector3())
     this.look(box.getCenter(new THREE.Vector3()), size, side)
-    this.spin = this.still ? 0 : 1
+    this.spin = this.still || this.from !== null ? 0 : 1
   }
   look(mid: THREE.Vector3, size: THREE.Vector3, side = 0.6, up = 0.32) {
     const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)
@@ -78,7 +98,7 @@ export class Things {
     this.cam.near = Math.max(0.03, far / 200)
     this.cam.far = far * 8 + 50
     this.cam.updateProjectionMatrix()
-    this.cam.position.set(Math.sin(side) * Math.cos(up) * far, mid.y + Math.sin(up) * far, Math.cos(side) * Math.cos(up) * far)
+    this.cam.position.set(mid.x + Math.sin(side) * Math.cos(up) * far, mid.y + Math.sin(up) * far, mid.z + Math.cos(side) * Math.cos(up) * far)
     reach(this.sun, Math.max(2.4, Math.max(round, size.y) * 1.5))
     this.orbit.update()
   }
@@ -94,11 +114,11 @@ export class Things {
       this.r.setSize(w, h, false)
       this.cam.aspect = w / h
       this.cam.updateProjectionMatrix()
-      if (!this.step) this.frame()
+      this.framed()
     }
     this.step?.(now, Math.min(0.1, now - this.was))
     this.was = now
-    this.orbit.autoRotate = this.spin > 0
+    this.orbit.autoRotate = this.spin > 0 && !this.step
     this.orbit.update()
     this.r.render(this.scene, this.cam)
   }

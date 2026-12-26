@@ -1,9 +1,17 @@
 import { creator, lodge } from '../../people/creator/app'
 import type { Engine } from '../base/engine'
 import type { Thing } from '../base/thing'
+import * as THREE from 'three'
+import buildings from '../buildings/engine'
+import { lines } from '../buildings/line'
 import furniture from '../furniture/engine'
+import { room } from '../furniture/room'
+import nature from '../nature/engine'
+import place, { raise, type Place } from '../place/engine'
+import { PlaceStage } from '../place/stage'
 import toolbox from '../tools/engine'
 import { clothTab } from './cloth'
+import { clothesTab, motionTab } from './guests'
 import { Panel } from './panel'
 import { Things } from './things'
 import { $, chip, keep, kept } from './ui'
@@ -13,7 +21,9 @@ import { $, chip, keep, kept } from './ui'
 type Tab = { id: string; title: string; open: () => void }
 const tabs: Tab[] = [
   { id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) },
+  { id: 'clothes', title: 'בגדים', open: () => (people(), clothesTab()) },
   { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), clothTab()) },
+  { id: 'motion', title: 'תנועה', open: () => (people(), motionTab()) },
 ]
 
 const people = () => {
@@ -23,8 +33,9 @@ const people = () => {
 
 // ── what stands by itself ──
 let stage: Things | null = null
-let live: Panel<Thing> | null = null
-function thing(e: Engine<Thing>): Tab {
+let live: Panel<unknown> | null = null
+/** `from`: from which side it is looked at (a room has walls on two sides) */
+function thing(e: Engine<Thing>, from: number | null = null): Tab {
   let panel: Panel<Thing> | null = null
   let due = 0
   let wide = 0
@@ -53,13 +64,92 @@ function thing(e: Engine<Thing>): Tab {
       $('e-people').hidden = true
       $('e-things').hidden = false
       stage ??= new Things($<HTMLCanvasElement>('world'))
-      stage.clear()
+      settle()
+      stage.from = from
       panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, 7)
       live = panel
       $('name2').textContent = e.title
       panel.show()
       tools()
       make(false)
+    },
+  }
+}
+// ── a whole place ──
+let standing: PlaceStage | null = null
+/** the stage empty and its light the usual one */
+function settle() {
+  standing?.drop()
+  standing = null
+  $('stage2').style.removeProperty('--sky')
+  stage!.framed = () => stage!.frame()
+  stage!.clear()
+}
+const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()))
+let placing = 0
+const placeTab = (): Tab => {
+  let panel: Panel<Place> | null = null
+  const make = async () => {
+    const n = ++placing
+    const mine = () => n === placing && live === panel
+    // (a finger may still move)
+    await new Promise((ok) => setTimeout(ok, 120))
+    if (!mine() || !panel) return
+    const { values, seed } = panel.now
+    $('sewing2').hidden = false
+    try {
+      // a few things a frame, so that the page goes on
+      const g = raise(values, seed)
+      let plan: Place | null = null
+      while (!plan) {
+        const t0 = performance.now()
+        while (performance.now() - t0 < 14) {
+          const q = g.next()
+          if (q.done) {
+            plan = q.value
+            break
+          }
+        }
+        await breath()
+        if (!mine()) return
+      }
+      const s = stage!
+      const old = standing
+      old?.drop()
+      s.scene.getObjectByName('floor')!.visible = false
+      const now = (standing = new PlaceStage(plan, { scene: s.scene, cam: s.cam, sun: s.sun, hemi: s.hemi }, seed))
+      $('stage2').style.setProperty('--sky', now.sky()[0])
+      s.orbit.enablePan = true
+      s.framed = () => {
+        const q = plan!.ground
+        if (q) s.look(new THREE.Vector3(q.mid[0], 1, q.mid[1]), new THREE.Vector3(q.r * 0.96, 3, q.r * 0.96), 0.16, 0.4)
+        else s.look(new THREE.Vector3(0, 1.1, 0), new THREE.Vector3(3.6, 2.6, 3.2), -0.42, 0.42)
+      }
+      s.framed()
+      s.step = (t, dt) => now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('fail2').hidden = true
+      const store = await creator.ready()
+      await now.people(store, breath)
+    } catch (x) {
+      console.error(x)
+      if (mine()) $('fail2').hidden = false
+    }
+    if (mine()) $('sewing2').hidden = true
+  }
+  return {
+    id: 'place',
+    title: place.title,
+    open() {
+      $('e-people').hidden = true
+      $('e-things').hidden = false
+      stage ??= new Things($<HTMLCanvasElement>('world'))
+      settle()
+      panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, undefined, 3)
+      live = panel
+      $('name2').textContent = place.title
+      panel.show()
+      tools()
+      void make()
     },
   }
 }
@@ -72,17 +162,22 @@ $('redo2').onclick = () => live?.redo()
 $('dice2').onclick = () => live?.surprise()
 setInterval(() => {
   const b = stage?.built
-  if (b && !$('e-things').hidden) $('numbers').textContent = `${b.tris.toLocaleString('he')} משולשים · ${b.draws} ציורים · ${stage!.fps} תמונות בשנייה`
+  if ($('e-things').hidden || !stage) return
+  const [tris, draws] = standing ? [stage.r.info.render.triangles, stage.r.info.render.calls] : [b?.tris ?? 0, b?.draws ?? 0]
+  $('numbers').textContent = tris ? `${tris.toLocaleString('he')} משולשים · ${draws} ציורים · ${stage.fps} תמונות בשנייה` : ''
 }, 700)
 
-for (const e of [furniture, toolbox]) tabs.push(thing(e))
+tabs.unshift(placeTab())
+for (const e of [buildings, lines, nature, room, furniture, toolbox]) tabs.push(thing(e, e === room ? -0.42 : null))
 
 // ── which one ──
 let now = ''
 function go(id: string) {
-  const t = tabs.find((q) => q.id === id) ?? tabs[0]
+  const t = tabs.find((q) => q.id === id) ?? tabs.find((q) => q.id === 'people')!
   if (t.id === now) return
   now = t.id
+  placing++
+  $('sewing2').hidden = true
   keep('engines:now', now)
   if (location.hash !== `#${now}`) history.replaceState(null, '', `#${now}`)
   $('engines').replaceChildren(...tabs.map((q) => chip(q.title, q.id === now, () => go(q.id))))
@@ -90,10 +185,15 @@ function go(id: string) {
   scrollTo({ top: 0 })
   t.open()
 }
+creator.toClothes = (s) => {
+  go('clothes')
+  clothesTab(s)
+}
+creator.toMotion = () => go('motion')
 creator.toCloth = (s) => {
   go('cloth')
   clothTab(s)
 }
 addEventListener('hashchange', () => go(location.hash.slice(1)))
 go(location.hash.slice(1) || kept<string>('engines:now') || 'people')
-;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id) }
+;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing }
