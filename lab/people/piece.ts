@@ -26,6 +26,9 @@ export type Piece = {
   /** the pattern's own directions: which part of the piece a place belongs to, and where it is on it (metres) */
   part?: (x: number, y: number, z: number) => number
   uv?: (x: number, y: number, z: number, part: number) => [number, number]
+  /** where it is sewn: how far a place is from two of its seams and how far along each it is, [d, t, d, t] in metres (9: no
+   *  seam near). What the thread looks like is the wearer's choice (recipe.ts, Cloth). */
+  seam?: (x: number, y: number, z: number, part: number) => [number, number, number, number]
   /** what moves it: by place (none given), or one bone */
   bones?: (x: number, y: number, z: number) => [number, number][]
   /** not drawn where it is this deep under one of these */
@@ -51,10 +54,13 @@ export type Made = {
   ao: number[]
   bi: number[]
   bw: number[]
+  /** four a corner (Piece.seam) */
+  seam: number[]
   i: number[]
   tris: Record<string, number>
 }
 
+const NO_SEAM = [9, 0, 9, 0]
 const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 /** '#rrggbb' as the light it is. */
 export const hex = (s: string): V3 => {
@@ -66,7 +72,7 @@ export const wash = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], clamp(t)),
 
 /** The pieces as one mesh; `round` them is what throws shade on them. */
 export function make(pieces: Piece[], body: Body, round = pieces): Made {
-  const out: Made = { p: [], n: [], c: [], c2: [], m: [], uv: [], kind: [], ao: [], bi: [], bw: [], i: [], tris: {} }
+  const out: Made = { p: [], n: [], c: [], c2: [], m: [], uv: [], kind: [], ao: [], bi: [], bw: [], seam: [], i: [], tris: {} }
   const shade = round.filter((q) => !q.light)
   // (each only where it is: far from its box it throws no shade)
   const boxed = shade.map<Sdf>((q) => (x, y, z) => {
@@ -148,6 +154,7 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
           out.m.push(l.m ?? 0)
           out.uv.push(uv[0], uv[1])
           out.kind.push(kind)
+          out.seam.push(...(q.seam ? q.seam(x, y, z, part) : NO_SEAM))
           // how open the place is: what is near it along its own way out
           let shut = 0
           let weight = 0.55

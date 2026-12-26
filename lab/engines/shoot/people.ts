@@ -1,0 +1,92 @@
+import * as THREE from 'three'
+import { strike, type Pose } from '../../people/draw'
+import { assemble, Store } from '../../people/engine/assemble'
+import { anyone } from '../../people/engine/dress'
+import { person, WISHES, type Figure, type Wish } from '../../people/engine/people'
+import type { Move } from '../../people/engine/faceFields'
+import type { Card } from '../../people/engine/rules'
+import { light, tone } from '../base/light'
+
+// The page people's pictures are taken on (people.mjs).
+
+export type Someone = {
+  /** who: one of WISHES by name, a number for the dice, or the middle person */
+  who?: string
+  seed?: number
+  /** changes over them: parts by slot (null: none), and anything else of a wish */
+  wish?: Partial<Omit<Wish, 'parts'>> & { figure?: Partial<Figure>; parts?: Record<string, unknown> }
+  pose?: Pose
+  turn?: number
+  mood?: Partial<Record<Move, number>>
+  /** the camera on their face */
+  face?: boolean
+  note?: string
+}
+export type PeopleShot = {
+  W: number
+  H: number
+  cols?: number
+  people: Someone[]
+  /** what the camera looks at, from where, and how wide it sees */ look?: [number, number, number]
+  from?: [number, number, number]
+  fov?: number
+}
+let store: Store
+;(window as unknown as { shoot: unknown }).shoot = async (o: PeopleShot) => {
+  const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
+  store ??= new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
+  const cards = new Map(store.cards.map((c) => [c.id, c]))
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  r.setSize(o.W, o.H)
+  document.body.replaceChildren(r.domElement)
+  r.setScissorTest(true)
+  tone(r)
+  const cols = o.cols ?? o.people.length
+  const rows = Math.ceil(o.people.length / cols)
+  const [w, h] = [o.W / cols, o.H / rows]
+  const notes: string[] = []
+  for (const [k, q] of o.people.entries()) {
+    const s = new THREE.Scene()
+    s.background = new THREE.Color('#b9c7cf')
+    light(s, r)
+    const was: Wish = structuredClone(q.seed !== undefined ? anyone(cards, q.seed) : WISHES[q.who ?? 'farmer'])
+    const parts = { ...was.parts, ...q.wish?.parts } as Record<string, unknown>
+    for (const [a, v] of Object.entries(parts)) if (!v) delete parts[a]
+    const wish = { ...was, ...q.wish, figure: { ...was.figure, ...q.wish?.figure }, parts } as Wish
+    const t = performance.now()
+    const d = await assemble(store, person('x', wish))
+    notes.push(`${d.tris}t ${(performance.now() - t).toFixed(0)}ms`)
+    const p = { ...q.pose }
+    for (const a of ['armL', 'armR'] as const) {
+      const v = p[a] ?? [0, 0.1]
+      p[a] = [v[0], Math.max(v[1], Math.abs(v[0]) < 0.6 ? d.clear : 0), v[2]]
+    }
+    strike(d, p)
+    d.seat(((p.thighL?.[0] ?? 0) + (p.thighR?.[0] ?? 0)) / 2.6)
+    if (q.mood) d.face.set(q.mood)
+    d.root.rotation.y = q.turn ?? 0
+    s.add(d.root)
+    const c = new THREE.PerspectiveCamera(o.fov ?? 24, w / h, 0.05, 50)
+    if (q.face) {
+      d.root.updateMatrixWorld(true)
+      const size = (d.info.head / 1.18) * d.info.tall
+      const at = new THREE.Vector3().setFromMatrixPosition(d.bones.head.matrixWorld).add(new THREE.Vector3(0, 0.06 * size, 0))
+      c.position.copy(at).add(new THREE.Vector3(0, 0.02, 0.95 * size))
+      c.lookAt(at)
+    } else {
+      c.position.set(...(o.from ?? [0, 1.05, 5.2]))
+      c.lookAt(new THREE.Vector3(...(o.look ?? [0, 0.9, 0])))
+    }
+    const [x, y] = [(k % cols) * w, o.H - (Math.floor(k / cols) + 1) * h]
+    r.setViewport(x, y, w, h)
+    r.setScissor(x, y, w, h)
+    r.render(s, c)
+    if (q.note) {
+      const e = document.createElement('div')
+      e.textContent = q.note
+      e.style.cssText = `position:absolute;left:${x + 6}px;top:${Math.floor(k / cols) * h + 4}px;font:12px sans-serif;color:#234`
+      document.body.append(e)
+    }
+  }
+  return notes.join(' | ')
+}

@@ -16,11 +16,16 @@ export type PartData = {
   c2: Uint8Array
   m: Uint8Array
   uv: Int16Array
+  /** how far from two seams, and how far along each (1/16000 m) */
+  seam: Int16Array
   kind: Uint8Array
   bi: Uint8Array
   bw: Uint8Array
   i: Uint32Array
 }
+/** corners' bytes in a file, and how fine a seam's distances are */
+export const CORNER = 40
+export const SEAM = 16000
 export const pad = (n: number) => (n + 3) & ~3
 /** text first, then the bytes, everything on fours */
 export function wrap(head: object, bytes: number): { out: Uint8Array; at: number } {
@@ -55,6 +60,8 @@ export function readPart(buf: ArrayBuffer): PartData {
   o += n * 4
   const bw = new Uint8Array(buf, o, n * 4)
   o += n * 4
+  const seam = new Int16Array(buf, o, n * 4)
+  o += n * 8
   const i = Uint32Array.from(new Uint16Array(buf, o, info.tris * 3))
   const out: PartData = {
     info,
@@ -65,6 +72,7 @@ export function readPart(buf: ArrayBuffer): PartData {
     c2: new Uint8Array(n * 3),
     m: new Uint8Array(n),
     uv,
+    seam,
     kind: new Uint8Array(n),
     bi,
     bw,

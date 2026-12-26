@@ -7,17 +7,28 @@ import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 // and not a picture to download.
 
 const VERT_HEAD = /* glsl */ `
-attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv;
-varying vec4 vA; varying vec4 vB; varying vec3 vUvK;
+attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE;
+varying vec4 vA; varying vec4 vB; varying vec3 vUvK; varying vec4 vS; varying vec4 vT; varying vec4 vC; varying vec4 vE;
 `
+// (aS: from two seams and along them; aT: the pattern's size, its turn, the stitch, wear; aC: the third colour, shine; aE: the thread)
 const FRAG_HEAD = /* glsl */ `
-varying vec4 vA; varying vec4 vB; varying vec3 vUvK;
+varying vec4 vA; varying vec4 vB; varying vec3 vUvK; varying vec4 vS; varying vec4 vT; varying vec4 vC; varying vec4 vE;
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
 // a band 'w' wide (of 1) round each whole number, its edges as sharp as the screen can show and gone to grey far away
 float band( float x, float w ) { float d = fwidth( x ); float f = abs( fract( x - 0.5 ) - 0.5 ); float b = 1.0 - smoothstep( w * 0.5 - d * 0.7, w * 0.5 + d * 0.7, f ); return mix( b, w, smoothstep( 0.35, 0.9, d ) ); }
 float wave( float x ) { float d = fwidth( x ); return sin( x * 6.2831853 ) * ( 1.0 - smoothstep( 0.25, 0.7, d ) ); }
+float ln( float d, float w ) { float e = fwidth( d ) * 0.8; return 1.0 - smoothstep( w - e, w + e, abs( d ) ); }
+float dash( float t, float len, float on ) { float q = t / len; float e = fwidth( q ); return mix( smoothstep( on * 0.5 + e, on * 0.5 - e, abs( fract( q ) - 0.5 ) ), on, smoothstep( 0.4, 1.0, e ) ); }
+// a seam's thread: s how far from it and how far along (metres)
+float stitchOf( float kind, vec2 s ) { float d = s.x, t = s.y;
+  if ( abs( d ) > 0.03 || kind < 0.5 ) return 0.0;
+  if ( kind < 1.5 ) return ln( d, 0.0011 ) * dash( t, 0.009, 0.68 );
+  if ( kind < 2.5 ) return ( ln( d - 0.0035, 0.0010 ) + ln( d + 0.0035, 0.0010 ) ) * dash( t, 0.009, 0.68 );
+  if ( kind < 3.5 ) { float z = abs( fract( t / 0.012 ) - 0.5 ) * 4.0 - 1.0; return ln( ( d - z * 0.0045 ) * 0.62, 0.0009 ); }
+  if ( kind < 4.5 ) return max( ln( d + 0.005, 0.0011 ), ln( d, 0.005 ) * dash( t, 0.012, 0.18 ) );
+  float a = ( fract( t / 0.012 ) - 0.5 ) * 0.012; return ln( d, 0.0048 ) * max( ln( ( d - a ) * 0.71, 0.0009 ), ln( ( d + a ) * 0.71, 0.0009 ) ); }
 float gKind; float gBump; float gGloss; vec3 gSheen;
 `
 const FRAG_COLOR = /* glsl */ `
@@ -26,6 +37,8 @@ float mE = fwidth( vB.a ) * 0.75 + ( vUvK.z < 0.5 ? 0.16 : 1e-4 ); // (lips melt
 float two = smoothstep( 0.5 - mE, 0.5 + mE, vB.a );
 gKind = floor( vUvK.z + 0.5 ); gBump = 0.0; gGloss = 0.8; gSheen = vec3( 0.0 );
 vec2 uv = vUvK.xy;
+bool isCloth = ( gKind > 0.5 && gKind < 5.5 ) || ( gKind > 10.5 && gKind < 13.5 ) || gKind > 15.5;
+if ( isCloth ) { float ta = vT.y / 255.0 * 3.14159265; float tc = cos( ta ), ts = sin( ta ); uv = mat2( tc, -ts, ts, tc ) * uv / ( vT.x < 0.5 ? 1.0 : vT.x / 64.0 ); }
 vec3 col = mix( c1, c2, two );
 float ao = vA.a;
 if ( gKind < 0.5 ) { // skin
@@ -77,8 +90,14 @@ if ( gKind < 0.5 ) { // skin
 } else if ( gKind < 14.5 ) { // straw
   float w = wave( uv.y * 150.0 ), s = wave( uv.x * 120.0 + step( 0.0, w ) * 0.5 ); col = mix( c1 * ( 0.88 + 0.14 * w + 0.1 * s ), c2, two ); gGloss = 0.7;
 } else { col *= 0.72 + 0.56 * vnoise( uv * 420.0 ); gGloss = 0.96; gSheen = col * 0.5; } // fur
+{ float sk = floor( vT.z + 0.5 ); if ( sk > 0.5 && gKind > 0.5 ) {
+  float groove = max( ln( vS.x + 0.009, 0.0012 ), ln( vS.z + 0.009, 0.0012 ) ); float th = max( stitchOf( sk, vS.xy ), stitchOf( sk, vS.zw ) );
+  col *= 1.0 - 0.5 * groove; col = mix( col, vE.rgb * vE.rgb, clamp( th, 0.0, 1.0 ) ); } }
 diffuseColor.rgb = col;
 `
+/** How cloth is sewn: the shader's own numbers. */
+export const STITCHES = { none: 0, run: 1, double: 2, zigzag: 3, blanket: 4, cross: 5 } as const
+export type Stitch = keyof typeof STITCHES
 export type Drawn = { root: Group; mesh: SkinnedMesh; bones: Record<BoneName, Bone>; info: Head }
 
 let shared: MeshStandardMaterial | null = null
@@ -86,7 +105,7 @@ export function material(): MeshStandardMaterial {
   if (shared) return shared
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.onBeforeCompile = (s) => {
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z );')
+    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;')
     s.fragmentShader =
       FRAG_HEAD +
       s.fragmentShader

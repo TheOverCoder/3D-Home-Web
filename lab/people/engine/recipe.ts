@@ -4,7 +4,21 @@ import { MIDDLE, type Shape } from './shape'
 
 // A person as a few words: numbers, names of parts, colours. This is all that is kept or sent; the rest is worked out.
 
-export type Worn = { id: string; colors?: (string | null)[]; /** another pattern on its cloth (KIND's name) */ kind?: string }
+/** What a garment's cloth is like, beside its colours. */
+export type Cloth = {
+  /** how large its pattern is (1 as drawn, 0.25 to 3.9), and turned by how much (radians, 0 to π) */
+  scale?: number
+  turn?: number
+  /** a third colour in the pattern */
+  third?: string
+  /** how it is sewn (STITCHES' name), and the thread */
+  stitch?: string
+  thread?: string
+  /** faded and worn (0 to 1), and how much it shines (0 to 1) */
+  wear?: number
+  shine?: number
+}
+export type Worn = { id: string; colors?: (string | null)[]; /** another pattern on its cloth (KIND's name) */ kind?: string; cloth?: Cloth }
 export type Recipe = {
   v: 1
   name?: string

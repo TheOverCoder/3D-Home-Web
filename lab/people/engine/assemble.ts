@@ -1,12 +1,12 @@
 import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import { BONES, PARENT, type Bone as BoneName } from '../bones'
-import { material, type Drawn } from '../draw'
+import { material, STITCHES, type Drawn, type Stitch } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
 import { smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
-import { shapeFrom, type Recipe } from './recipe'
+import { shapeFrom, type Cloth, type Recipe } from './recipe'
 import { goesOver, type Card } from './rules'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -40,6 +40,21 @@ export class Store {
     const c = this.cards.find((q) => q.id === id)
     if (!c) throw new Error(`no part ${id}`)
     return c
+  }
+  /** A garment made just now (making.ts): it is worn as any other is. */
+  add(card: Card, part: ArrayBuffer, over: Over = {}) {
+    this.drop(card.id)
+    this.cards.push(card)
+    this.parts.set(card.id, Promise.resolve({ ...readPart(part), card, over }))
+  }
+  /** What a part of the catalogue does to one that was made just now. */
+  async covers(id: string, on: Over) {
+    Object.assign((await this.part(id)).over, on)
+  }
+  drop(id: string) {
+    const k = this.cards.findIndex((c) => c.id === id)
+    if (k >= 0) this.cards.splice(k, 1)
+    this.parts.delete(id)
   }
   part(id: string): Promise<Part> {
     let p = this.parts.get(id)
@@ -280,11 +295,11 @@ const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
 const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over']
 
 /** The ids a recipe draws. */
-export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string }[] {
-  const out: { slot: Slot; id: string; colors: (string | null)[]; kind?: string }[] = []
+export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string; cloth?: Cloth }[] {
+  const out: ReturnType<typeof idsOf> = []
   for (const slot of ORDER) {
     const w = r.parts[slot]
-    if (w) out.push({ slot, id: w.id, colors: w.colors ?? [], kind: w.kind })
+    if (w) out.push({ slot, id: w.id, colors: w.colors ?? [], kind: w.kind, cloth: w.cloth })
   }
   return out
 }
@@ -309,6 +324,17 @@ function paletteOf(slot: Slot, card: Card, r: Recipe, colors: (string | null)[])
     return [a.map((v, k) => v * 0.72 * 0.82 + b[k] * 0.18) as V3, c(1), c(2)]
   }
   return [c(0), c(1), c(2)]
+}
+
+/** A cloth's own words as the shader takes them: size, turn, stitch, wear; the third colour and shine; the thread. */
+function clothOf(c: Cloth = {}): [number[], number[], number[]] {
+  const rgb = (s: string | undefined, or: string) => hex(s ?? or).map((v) => byte(Math.sqrt(v) * 255))
+  const turn = (((c.turn ?? 0) % Math.PI) + Math.PI) % Math.PI
+  return [
+    [byte((c.scale ?? 1) * 64), byte((turn / Math.PI) * 255), STITCHES[(c.stitch ?? 'none') as Stitch] ?? 0, byte((c.wear ?? 0) * 255)],
+    [...rgb(c.third, '#ebdbb8'), byte((c.shine ?? 0) * 255)],
+    [...rgb(c.thread, '#e0a040'), 0],
+  ]
 }
 
 /** Makes the person a recipe tells of. */
@@ -345,6 +371,10 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const A = new Uint8Array(total * 4)
   const B = new Uint8Array(total * 4)
   const U = new Int16Array(total * 3)
+  const S = new Int16Array(total * 4)
+  const T = new Uint8Array(total * 4)
+  const C = new Uint8Array(total * 4)
+  const E = new Uint8Array(total * 4)
   const BI = new Uint8Array(total * 4)
   const BW = new Uint8Array(total * 4)
   const I = new (total > 65535 ? Uint32Array : Uint16Array)(keep.reduce((s, q) => s + q.tri.length, 0))
@@ -367,6 +397,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
     const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
     const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
+    const cloth = clothOf(list[j].cloth)
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
@@ -400,6 +431,10 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
       // (another pattern: only on the part's own cloth, not on its leather or its buttons)
       U[o * 3 + 2] = kind >= 0 && q.kind[v] === base ? kind : q.kind[v]
       for (let a = 0; a < 4; a++) {
+        S[o * 4 + a] = q.seam[v * 4 + a]
+        T[o * 4 + a] = cloth[0][a]
+        C[o * 4 + a] = cloth[1][a]
+        E[o * 4 + a] = cloth[2][a]
         BI[o * 4 + a] = q.bi[v * 4 + a]
         BW[o * 4 + a] = q.bw[v * 4 + a]
       }
@@ -429,6 +464,10 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   g.setAttribute('aA', new BufferAttribute(A, 4, true))
   g.setAttribute('aB', new BufferAttribute(B, 4, true))
   g.setAttribute('aUv', new BufferAttribute(U, 3))
+  g.setAttribute('aS', new BufferAttribute(S, 4))
+  g.setAttribute('aT', new BufferAttribute(T, 4))
+  g.setAttribute('aC', new BufferAttribute(C, 4, true))
+  g.setAttribute('aE', new BufferAttribute(E, 4, true))
   g.setAttribute('skinIndex', new BufferAttribute(BI, 4))
   g.setAttribute('skinWeight', new BufferAttribute(BW, 4, true))
   g.setIndex(new BufferAttribute(I, 1))
