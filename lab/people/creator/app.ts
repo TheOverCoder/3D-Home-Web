@@ -1,5 +1,5 @@
 import { assemble, Store } from '../engine/assemble'
-import { anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
+import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
 import type { Feature } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
 import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
@@ -8,6 +8,8 @@ import type { Card } from '../engine/rules'
 import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
 import type { Row } from '../../engines/base/rows'
 import tools3d, { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
+import { OCCASIONS, outfit } from '../../engines/cloth/outfit'
+import { HAIR_KINDS } from '../engine/hairs'
 import { Stage, type Act } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
@@ -149,17 +151,6 @@ const COLORS = [
   '#4a2e1e',
   '#2a2a2e',
 ]
-const PATTERN: [string, string][] = [
-  ['cloth', 'חלק'],
-  ['stripes', 'פסים'],
-  ['plaid', 'משבצות'],
-  ['dots', 'נקודות'],
-  ['flowers', 'פרחים'],
-  ['knit', 'סריג'],
-  ['cord', 'קורדרוי'],
-  ['denim', 'ג׳ינס'],
-  ['leather', 'עור'],
-]
 const percent = (v: number) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}`)
 /** what has no picture of its own */
 const BARE: string[] = ['head', 'body', 'eyes']
@@ -175,7 +166,8 @@ function pic(id: string, who = false) {
   return box
 }
 /** the pictures of a slot's parts */
-function pics(s: Slot, none: string | null) {
+let drawer = ''
+function pics(s: Slot, none: string | null, only?: string[]) {
   const box = el('div', { className: 'pics' })
   const now = me.parts[s]?.id
   if (none) {
@@ -184,7 +176,7 @@ function pics(s: Slot, none: string | null) {
     box.append(b)
   }
   for (const c of cards.values()) {
-    if (c.slot !== s) continue
+    if (c.slot !== s || (only && !only.includes(c.id))) continue
     const b = chip('', now === c.id, () => dress(s, { id: c.id }))
     b.append(pic(c.id), c.name)
     box.append(b)
@@ -221,19 +213,8 @@ function colorsOf(s: Slot) {
       }),
     )
   }
-  if (c.cloth)
-    out.push(
-      h('בד'),
-      row(
-        chip('המקורי', !w.kind, () => kind(s, undefined)),
-        ...PATTERN.map(([k, t]) => chip(t, w.kind === k, () => kind(s, k))),
-      ),
-    )
+  if (c.cloth) out.push(h('בד'), row(chip(`לבחור בד ודוגמה ל${c.name}`, false, () => creator.toCloth(s))))
   return out
-}
-const kind = (s: Slot, k?: string) => {
-  change({ parts: { ...me.parts, [s]: { ...me.parts[s]!, kind: k } } })
-  show()
 }
 
 const spot = (s: [number, number] | null) => {
@@ -538,7 +519,15 @@ const VIEWS: Record<string, () => Node[]> = {
     ]
   },
   hair: () => [
-    pics('hair', 'קירח'),
+    row(
+      ...[['הכול', []] as [string, string[]], ...HAIR_KINDS].map(([t]) =>
+        chip(t, (drawer || 'הכול') === t, () => {
+          drawer = t === 'הכול' ? '' : t
+          show()
+        }),
+      ),
+    ),
+    pics('hair', 'קירח', HAIR_KINDS.find(([t]) => t === drawer)?.[1]),
     h('צבע'),
     dots([...HAIRS.map((q) => q[0]), '#c2527a', '#3f7fa8'], me.hair, 'שיער', (c, live) => change({ hair: c, tips: HAIRS.find((q) => q[0] === c)?.[1] }, live)),
     h('קצוות'),
@@ -573,6 +562,17 @@ const VIEWS: Record<string, () => Node[]> = {
     // (a dress takes the place of trousers: say so)
     const by = slot === 'bottom' && !me.parts.bottom ? Object.values(me.parts).find((w) => w && cards.get(w.id)?.instead?.includes('bottom')) : null
     return [
+      h('להתלבש לכבוד'),
+      el(
+        'div',
+        { className: 'row line' },
+        ...OCCASIONS.map((o) =>
+          chip(o.label, false, () => {
+            change({ parts: dressed(cards, outfit(cards, (Math.random() * 2 ** 31) | 0, { figure: me.figure, skin: me.skin, hair: me.hair, style: o.id, was: me.parts, recent: [me.parts] })) })
+            show()
+          }),
+        ),
+      ),
       line,
       ...(hint ? [el('p', { className: 'note', textContent: hint })] : []),
       ...(by ? [el('p', { className: 'note', textContent: `עכשיו לובשים ${cards.get(by.id)!.name}. בחירה כאן תחליף אותה.` })] : []),
@@ -739,6 +739,8 @@ export const creator = {
   anyone: (seed: number) => anyone(cards, seed),
   people: () => Object.keys(WISHES),
   wait,
+  /** opens the cloth engine on a garment (the page gives it) */
+  toCloth: (_s: Slot) => {},
   async pose(part: { id: string; slot: Slot }, view: [number, number, number]) {
     me = { ...PLAIN, parts: wear(cards, PLAIN.parts, part.slot, { id: part.id }) }
     if (part.slot === 'beard') me.figure = { ...me.figure, frame: 1 }

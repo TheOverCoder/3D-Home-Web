@@ -7,7 +7,8 @@ import { boneOf } from '../bones'
 import { blend } from '../person'
 import type { Piece } from '../piece'
 import { egg, lumps, mix, norm, ring, smax, smin, smooth, stack, tube, type Sdf, type V3 } from '../sdf'
-import { belt, bib, braces, earrings, glasses, hood, jacket, layer, poly, scarf, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
+import { apron, belt, bib, braces, earrings, glasses, hood, jacket, layer, poly, scarf, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
+import { pocket } from '../cut'
 import { front } from '../body'
 import { browLine, EYE } from './faceFields'
 import type { EngineHead } from './head'
@@ -228,31 +229,7 @@ T(
   { bulk: 3, tags: ['out', 'hood'] },
   (s, w) => {
     const h = worn(hood(s, { color: ONE, kind: 'knit' }, TWO), { off: 0.02 })
-    const on = w.surface as Sdf
-    const shape = poly([
-      [-0.085, 0.965],
-      [0.085, 0.965],
-      [0.085, 1.0],
-      [0.052, 1.062],
-      [-0.052, 1.062],
-      [-0.085, 1.0],
-    ])
-    return join(h, {
-      cover: [],
-      pieces: [
-        {
-          name: 'pocket',
-          f: layer(on, 0.0035, 0.0045, (x, y) => shape(x, y)),
-          lo: [-0.11, 0.94, 0],
-          hi: [0.11, 1.09, 0.28],
-          h: 0.0045,
-          tris: 300,
-          kind: 'knit',
-          look: [0, 0, 1],
-          uv: (x, y) => [x, y],
-        },
-      ],
-    })
+    return join(h, worn(pocket('kangaroo', { color: THREE, kind: 'knit' }, w.surface as Sdf, 0, 1.013, {})))
   },
 )
 const dress = (id: string, name: string, colors: string[], t: Omit<TopWish, 'color'>, k: Parameters<typeof skirt>[1], sash: boolean): Spec => ({
@@ -277,7 +254,7 @@ const dresses: Spec[] = [
     'שמלת קיץ',
     ['#1f7a78', '#ffd9c2', '#e0a94a'],
     { kind: 'flowers', sleeve: 0, loose: 0, ease: 0.0065, neck: 'scoop', rib: ONE, fold: 0.25 },
-    { color: ONE, color2: TWO, kind: 'flowers', waist: 1.1, hem: 0.56, flare: 1.6, folds: 8, deep: 0.02, tris: 2600, ease: 0.009 },
+    { color: ONE, color2: TWO, kind: 'flowers', waist: 1.1, hem: 0.56, flare: 1.6, folds: 8, deep: 0.02, ease: 0.009 },
     true,
   ),
   dress(
@@ -285,7 +262,7 @@ const dresses: Spec[] = [
     'שמלת חולצה',
     ['#6b8cae', '#f3ead8', '#6e4528'],
     { sleeve: 0.5, loose: 0, ease: 0.0075, neck: 'shirt', buttons: TWO, cuff: ONE, wide: [0.011, 0.018], fold: 0.6, big: 0.8 },
-    { color: ONE, color2: TWO, waist: 1.1, hem: 0.5, flare: 1.4, folds: 10, deep: 0.014, tris: 2600, ease: 0.0095 },
+    { color: ONE, color2: TWO, waist: 1.1, hem: 0.5, flare: 1.4, folds: 10, deep: 0.014, ease: 0.0095 },
     true,
   ),
 ]
@@ -433,7 +410,7 @@ const K = (id: string, name: string, colors: string[], o: Omit<Parameters<typeof
   bulk: 1,
   ...more,
   make: (s) => {
-    const m = worn(skirt(s, { color: ONE, color2: TWO, ...o }), { hang: true })
+    const m = worn(skirt(s, { color: ONE, color2: TWO, band: ONE, ...o }), { hang: true })
     return extra ? join(m, extra(s)) : m
   },
 })
@@ -600,80 +577,8 @@ over.push({
   colors: ['#5f6f52', '#eadbc0', '#7b4b2e'],
   cloth: true,
   takes: 2,
-  tags: ['bib'],
-  make: (s) => {
-    const { body } = s
-    const on: Sdf = (x, y, z) => smin(body.trunk(0.6, 0.0205)(x, y, z), body.leg((t) => body.LEG(Math.min(1, t)) + 0.034, -0.02, 0.6)(Math.abs(x), y, z), 0.09)
-    const shape = poly([
-      [-0.17, 0.62],
-      [0.17, 0.62],
-      [0.178, 0.95],
-      [0.15, 1.06],
-      [0.098, 1.11],
-      [0.085, 1.3],
-      [-0.085, 1.3],
-      [-0.098, 1.11],
-      [-0.15, 1.06],
-      [-0.178, 0.95],
-    ])
-    const pocket = poly([
-      [-0.09, 0.8],
-      [0.09, 0.8],
-      [0.09, 0.915],
-      [-0.09, 0.915],
-    ])
-    const strap = (x: number, y: number, z: number) => Math.max(Math.abs(Math.abs(x) - mix(0.074, 0.05, smooth(0.02, -0.06, z))) - 0.0125, 1.28 - y)
-    const uv = (x: number, y: number): [number, number] => [x, y]
-    return join(
-      {
-        cover: [(x, y, z) => Math.max(on(x, y, z), 0.022 + shape(x, y), 0.02 - z)],
-        pieces: [
-          {
-            name: 'apron',
-            f: layer(on, 0.003, 0.0045, (x, y) => shape(x, y)),
-            lo: [-0.21, 0.6, 0],
-            hi: [0.21, 1.33, 0.32],
-            h: 0.0058,
-            tris: 1700,
-            kind: 'cloth',
-            look: [1, 0, 0],
-            look2: [0, 1, 0],
-            uv,
-            way: { off: 0.022, hang: true },
-          },
-          {
-            name: 'pocket',
-            f: layer(on, 0.0068, 0.004, (x, y) => pocket(x, y)),
-            lo: [-0.11, 0.78, 0],
-            hi: [0.11, 0.94, 0.32],
-            h: 0.0046,
-            tris: 260,
-            kind: 'cloth',
-            look: [0, 1, 0],
-            uv,
-            way: { off: 0.022, hang: true },
-          },
-          {
-            name: 'straps',
-            f: layer(on, 0.0048, 0.0036, strap, 0),
-            lo: [0, 1.26, -0.2],
-            hi: [0.15, 1.5, 0.3],
-            h: 0.0042,
-            tris: 520,
-            kind: 'cloth',
-            look: [0, 1, 0],
-            uv,
-            mirror: true,
-            way: { off: 0.022 },
-          },
-        ],
-      },
-      worn(
-        belt(s, (x, y, z) => on(x, y, z), 1.055, { color: TWO, half: 0.0125, out: 0.0055 }),
-        { off: 0.022 },
-      ),
-    )
-  },
+  tags: ['bib', 'work'],
+  make: (s) => worn(apron(s, { color: ONE, color2: TWO }), { off: 0.022, hang: true }),
 })
 
 // ── round the neck ──

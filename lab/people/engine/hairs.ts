@@ -498,3 +498,10 @@ export const HIS = 'swept short crop curls afro locs ponytail quiff side-part sp
 export const GROWN_HAIR = 'bun swept low-bun man-bun crest quiff'.split(' ')
 export const YOUNG_HAIR = 'pigtails space-buns plaits crest spiky'.split(' ')
 export const TIGHT = 'afro locs curls plaits crop bun puffs rows thin-plaits top-curls long-curls low-bun high-pony'.split(' ')
+/** the drawers a player looks for a style in */
+export const HAIR_KINDS: [string, string[]][] = [
+  ['ארוך', 'long straight waves fringe-long shoulder swept-behind half-up long-curls thin-plaits tucked'.split(' ')],
+  ['אסוף', 'ponytail high-pony low-pony side-plait plaits pigtails space-buns puffs crown-plait bun low-bun man-bun rows'.split(' ')],
+  ['קצר', 'bob bob-open pixie short swept crop quiff side-part spiky crest ring'.split(' ')],
+  ['מתולתל', 'curls afro locs top-curls long-curls puffs thin-plaits rows'.split(' ')],
+]

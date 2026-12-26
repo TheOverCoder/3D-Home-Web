@@ -12,6 +12,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `buildings/` | houses, sheds, shops, towers, and what stands round them (walls, fences, bridges) |
 | `nature/` | trees, bushes, flowers, grasses, rocks, water's edge, and a patch of land with them on it |
 | `furniture/` | what stands in rooms, and a room set with it |
+| `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |

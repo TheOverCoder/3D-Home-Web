@@ -14,18 +14,19 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
 - `rules.ts`: what goes over what and what does not go together; `dress.ts`: putting on and taking off (nobody is ever left
   undressed), a random person from a number, and reading a person from text (junk is refused or mended).
 - `bake.ts`: makes the parts' files (Node); `assemble.ts`: a person out of them (browser); `alive.ts`: blinks, glances, talk.
-- `creator/`: the page that sets it all by hand. `window.creator` drives it from a script (`get`, `set`, `anyone`, `portrait`).
+- `extras.ts`: gloves, watches, necklaces, bags; `hairs.ts`: most heads of hair. `hold.ts`: a tool of `lab/engines/tools` in the
+  hand (`Holding.step()` after every pose); `light.ts`: lighter versions of a person by distance (`levels(person).at(metres)`).
+- A part's name is for good: `engine.test.ts` keeps the list. One that must change goes into `RENAMED` (`dress.ts`).
+- `creator/`: the people's panels on the engines' page (`lab/engines/page`), where all is set by hand. `window.creator` drives it from a script (`get`, `set`, `anyone`, `portrait`).
 
-`node lab/people/build.mjs <folder> [bake] [app] [pictures]` builds the whole page into `<folder>/page` (about two minutes; name a step to run
+`node lab/people/build.mjs <folder> [bake] [join] [app] [pictures]` builds the engines' page into `<folder>/page` (a few minutes; name a step to run
 it alone). The tests: `npx vitest run lab/people`.
 
 Seated, a skirt or a coat's tail is drawn in to the legs under it (`Person.seat`, 0 to 1: whoever poses a person calls it).
 
 What is missing and the engines proposed beside it: `update-v1/ENGINES-PLAN.md`.
 
-Not solved yet: long hair and skirts do not swing; very near, collars and beards have
-rough edges; no light version of a person for a crowd; attachment points for tools. Before a save holds a recipe, the
-parts' names must be fixed for good and the recipe given a version.
+Not solved yet: very near, collars and beards have rough edges; nothing here was measured on a real phone.
 
 ## The first sample
 

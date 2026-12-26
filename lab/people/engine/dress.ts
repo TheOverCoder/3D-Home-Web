@@ -1,3 +1,6 @@
+import { readCloth } from '../../engines/cloth/engine'
+import { CLOTH_KINDS } from '../../engines/cloth/patterns'
+import { outfit } from '../../engines/cloth/outfit'
 import { GROWN_HAIR, HERS, HIS, TIGHT, YOUNG_HAIR } from './hairs'
 import type { Slot } from './kit'
 import { heights, TWEAKS, type Figure, type Tweak, type Wish } from './people'
@@ -46,21 +49,6 @@ export function dressed(cards: Map<string, Card>, parts: Parts): Parts {
 }
 
 // ── a person out of a number ──
-/** [top, bottom, over, shoes, accent] */
-const PALETTES = [
-  ['#f3e6cc', '#47678c', '#b5483a', '#6e4528', '#e0a63a'],
-  ['#f6efdc', '#7a6a45', '#6f8f4e', '#5a3c28', '#e8c24a'],
-  ['#b5402f', '#3f5878', '#7a5232', '#4a2e1e', '#ead9b5'],
-  ['#e3a73b', '#4b5b45', '#8a5a34', '#5b3b26', '#f5ead0'],
-  ['#ede3ec', '#6b5a80', '#a78db5', '#5e4038', '#e2b25c'],
-  ['#c96f4a', '#eadbc0', '#5f6f52', '#7b4b2e', '#2f5d62'],
-  ['#2f7f7b', '#d9c39a', '#f1e7d2', '#8a5a36', '#e88b62'],
-  ['#d98c86', '#5b4a52', '#f2e4d0', '#7a4a40', '#7f9a66'],
-  ['#dce3df', '#3d5673', '#f0b429', '#c9402f', '#ffffff'],
-  ['#f0dfb4', '#8b6b42', '#3e5e57', '#523522', '#c6533b'],
-  ['#8c3548', '#38465c', '#d8be95', '#3f2a26', '#efd9c4'],
-  ['#f4f0e4', '#2f4a5f', '#d9734e', '#a86e3e', '#5e8c61'],
-]
 export const SKINS = ['#f6d3b5', '#f0c09c', '#e3ad88', '#cf9670', '#b57e5b', '#95644a', '#774c36', '#583829', '#412a20']
 /** hair colours of nature, [colour, tips]; the grey ones come with the years */
 export const HAIRS: [string, string][] = [
@@ -87,7 +75,7 @@ export const SPOTS: [number, number][] = [
 ]
 export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. */
-export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}): Wish {
+export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[] } = {}): Wish {
   let s = seed | 0
   const r = () => {
     s = (s + 0x6d2b79f5) | 0
@@ -146,56 +134,8 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
   if (r() < (age > 60 ? 0.6 : 0.16)) parts.glasses = { id: pick(all.filter((c) => c.slot === 'glasses')).id }
   if (woman && !kid && r() < 0.4) parts.ears = { id: 'hoops' }
 
-  // ── clothes: one set of colours, one pattern at most ──
-  const [cTop, cBottom, cOver, cShoes, cMore] = pick(PALETTES)
-  let on: Parts = {}
-  const coat = r()
-  const choose = (slot: Slot, ok: (c: Card) => boolean) => {
-    const l = all.filter((c) => c.slot === slot && ok(c) && (Object.values(on) as Worn[]).every((w) => !clash(c, cards.get(w.id)!)))
-    return l.length ? pick(l) : null
-  }
-  const lady = new Set(['blouse', 'sundress', 'shirtdress', 'skirt-short', 'skirt-knee', 'skirt-long', 'pinafore', 'leggings', 'flats'])
-  const grown = new Set(['suit-trousers', 'blazer', 'waistcoat', 'leather', 'tie', 'braces', 'tall-boots'])
-  const fine = (c: Card) => (woman || !lady.has(c.id)) && (!kid || !grown.has(c.id)) && (age < 60 || !['tank', 'shorts', 'varsity', 'hoodie', 'skirt-short'].includes(c.id))
-  const plain = r() < 0.45
-  const paint = (c: Card, a: string, b: string, k: string): Worn => ({ id: c.id, colors: c.colors.map((_v, i) => [a, b, k][i]) })
-  const top = choose('top', fine)!
-  on.top = paint(top, cTop, cMore, cMore)
-  if (!top.instead?.includes('bottom')) {
-    const b = choose('bottom', fine)!
-    on.bottom = paint(b, cBottom, cMore, cShoes)
-    if (!plain && top.cloth && r() < 0.5) on.top.kind = pick(['stripes', 'plaid', 'dots', 'flowers'])
-  }
-  if (coat < 0.45) {
-    const c = choose('over', (q) => fine(q) && q.id !== 'apron')
-    if (c) on.over = paint(c, cOver, cMore, cShoes)
-  }
-  const s0 = choose('shoes', fine)!
-  on.shoes = paint(s0, cShoes, '#f3efe6', '#2a1c18')
-  if (r() < 0.6) {
-    const c = choose('socks', (q) => (q.id === 'tights') === (woman && !on.bottom))
-    if (c) on.socks = paint(c, '#f3efe6', cMore, cMore)
-  }
-  if (r() < 0.22) {
-    const c = choose('neck', fine)
-    if (c) on.neck = paint(c, cMore, cTop, cShoes)
-  }
-  if (!bald && r() < 0.18) {
-    const c = choose('hat', (q) => q.id !== 'hijab')
-    if (c) on.hat = paint(c, cOver, cShoes, cMore)
-  }
-  // (small things: now and then, and never all together)
-  for (const [slot, odds] of [
-    ['wrist', kid ? 0.06 : 0.22],
-    ['jewel', woman ? 0.22 : 0.03],
-    ['back', kid ? 0.25 : 0.12],
-    ['hands', coat < 0.45 ? 0.14 : 0.03],
-  ] as const) {
-    if (r() > odds) continue
-    const c = choose(slot, () => true)
-    if (c) on[slot] = c.slot === 'back' ? paint(c, cOver, cShoes, '#d9b04a') : slot === 'hands' ? paint(c, cMore, cShoes, cTop) : { id: c.id }
-  }
-  on = dressed(cards, on)
+  // ── clothes: a whole outfit for one place to go (lab/engines/cloth/outfit.ts) ──
+  const on = dressed(cards, outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair[0], style: more.style, recent: more.recent }))
   const keepFace = lock.face && was
   const keepClothes = lock.clothes && was
   const kept = Object.fromEntries(CLOTHES.filter((c) => c !== 'glasses' && c !== 'ears' && was?.parts[c]).map((c) => [c, was!.parts[c]]))
@@ -253,7 +193,9 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     if (!c || c.slot !== k) continue
     parts[c.slot] = { id: c.id }
     if (Array.isArray(w.colors)) parts[c.slot]!.colors = w.colors.slice(0, 3).map(color)
-    if (c.cloth && typeof w.kind === 'string' && PATTERNS.includes(w.kind)) parts[c.slot]!.kind = w.kind
+    if (c.cloth && typeof w.kind === 'string' && (w.kind === 'leather' || (CLOTH_KINDS as string[]).includes(w.kind))) parts[c.slot]!.kind = w.kind
+    const cloth = readCloth(w.cloth)
+    if (cloth) parts[c.slot]!.cloth = cloth
   }
   const nums = (x: unknown): Record<string, number> =>
     Object.fromEntries(
@@ -303,4 +245,3 @@ function marksOf(m: unknown, num: (x: unknown, a: number, b: number, or: number)
   if (l && color(l.color)) out.lids = { color: color(l.color)!, much: num(l.much, 0, 1, 0.5) }
   return out
 }
-export const PATTERNS = ['cloth', 'stripes', 'plaid', 'dots', 'flowers', 'knit', 'cord', 'denim', 'leather']

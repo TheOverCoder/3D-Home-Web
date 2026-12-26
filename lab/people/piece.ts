@@ -1,11 +1,127 @@
 import type { Body } from './body'
 import { clamp, lighter, mix, nearest, skinOf, slope, type Sdf, type V3 } from './sdf'
+import { follow, trim, turnIn, type Net, type Sheet } from './sheet'
 
 // A piece: one shape with what it is made of. Pieces are turned to triangles one by one and joined into the one mesh a
 // person is drawn with.
 
 /** What a surface is made of (the shader draws the weave, the strands, the stitches: no pictures). */
-export const KIND = { skin: 0, cloth: 1, plaid: 2, stripes: 3, denim: 4, knit: 5, hair: 6, leather: 7, rubber: 8, metal: 9, eye: 10, flowers: 11, dots: 12, cord: 13, straw: 14, fur: 15 } as const
+export const KIND = {
+  skin: 0,
+  cloth: 1,
+  plaid: 2,
+  stripes: 3,
+  denim: 4,
+  knit: 5,
+  hair: 6,
+  leather: 7,
+  rubber: 8,
+  metal: 9,
+  eye: 10,
+  flowers: 11,
+  dots: 12,
+  cord: 13,
+  straw: 14,
+  fur: 15,
+  // (cloths, a row each in lab/engines/cloth/patterns.ts: a new one takes the next number, and none ever changes)
+  twill: 16,
+  linen: 17,
+  satin: 18,
+  velvet: 19,
+  rib: 20,
+  cable: 21,
+  moss: 22,
+  waffle: 23,
+  quilted: 24,
+  puffer: 25,
+  fleece: 26,
+  canvas: 27,
+  pleated: 28,
+  tweed: 29,
+  sequins: 30,
+  breton: 31,
+  bandsWide: 32,
+  retro: 33,
+  serape: 34,
+  upright: 35,
+  candy: 36,
+  ticking: 37,
+  pinstripe: 38,
+  deck: 39,
+  gingham: 40,
+  tartan: 41,
+  tartanDark: 42,
+  tattersall: 43,
+  windowpane: 44,
+  madras: 45,
+  chevron: 46,
+  missoni: 47,
+  herringbone: 48,
+  slant: 49,
+  hound: 50,
+  glen: 51,
+  checker: 52,
+  argyle: 53,
+  harlequin: 54,
+  scales: 55,
+  damask: 56,
+  trellis: 57,
+  meander: 58,
+  lace: 59,
+  eyelet: 60,
+  zebra: 61,
+  pinDots: 62,
+  confetti: 63,
+  rings: 64,
+  triangles: 65,
+  plus: 66,
+  stars: 67,
+  hearts: 68,
+  moons: 69,
+  snow: 70,
+  leopard: 71,
+  terrazzo: 72,
+  daisies: 73,
+  roses: 74,
+  tulips: 75,
+  blossom: 76,
+  ditsy: 77,
+  sprigs: 78,
+  sunflowers: 79,
+  hibiscus: 80,
+  leaves: 81,
+  ferns: 82,
+  monstera: 83,
+  wheat: 84,
+  paisley: 85,
+  lemons: 86,
+  cherries: 87,
+  strawberries: 88,
+  carrots: 89,
+  mushrooms: 90,
+  birds: 91,
+  fish: 92,
+  cats: 93,
+  hens: 94,
+  butterflies: 95,
+  bees: 96,
+  boats: 97,
+  sheep: 98,
+  ginger: 99,
+  fairisle: 100,
+  nordic: 101,
+  lice: 102,
+  deer: 103,
+  heartKnit: 104,
+  folk: 105,
+  kilim: 106,
+  camo: 107,
+  water: 108,
+  tieDye: 109,
+  marble: 110,
+  cow: 111,
+  patchwork: 112,
+} as const
 export type Kind = keyof typeof KIND
 
 export type Look = { c: V3; c2?: V3; m?: number }
@@ -28,9 +144,13 @@ export type Piece = {
   uv?: (x: number, y: number, z: number, part: number) => [number, number]
   /** where it is sewn: how far a place is from two of its seams and how far along each it is, [d, t, d, t] in metres (9: no
    *  seam near). What the thread looks like is the wearer's choice (recipe.ts, Cloth). */
-  seam?: (x: number, y: number, z: number, part: number) => [number, number, number, number]
+  seam?: (x: number, y: number, z: number, part: number, uv: [number, number]) => [number, number, number, number]
   /** what moves it: by place (none given), or one bone */
   bones?: (x: number, y: number, z: number) => [number, number][]
+  /** cloth: `f` is only its outer face (and what is under it, inside), cut along lines (sheet.ts) */
+  sheet?: Sheet
+  /** made already, of plain triangles (a button): no shape is followed. `f` is still what throws shade */
+  ready?: { p: number[]; n: number[]; i: number[] }
   /** not drawn where it is this deep under one of these */
   under?: Sdf[]
   deep?: number
@@ -70,23 +190,43 @@ export const hex = (s: string): V3 => {
 export const tone = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k]
 export const wash = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], clamp(t)), mix(a[1], b[1], clamp(t)), mix(a[2], b[2], clamp(t))]
 
+/** A piece of cloth, cut (one side of it when the other is its mirror: the middle line is no edge). */
+function sheetOf(q: Piece): Net {
+  const { cuts = [], bare = [] } = q.sheet!
+  const half: Sdf[] = q.mirror && q.lo[0] <= 0 ? [(x) => -x] : []
+  const lo: V3 = half.length ? [-q.h * 2.5, q.lo[1], q.lo[2]] : q.lo
+  const m = follow(q.f, lo, q.hi, q.h, [...cuts, ...bare, ...half])
+  for (const c of half) trim(m, q.f, c, 0, q.h)
+  if (half.length) for (let k = 0; k < m.p.length; k += 3) if (Math.abs(m.p[k]) < q.h * 0.05) m.p[k] = 0
+  for (const c of bare) trim(m, q.f, c, 0, q.h)
+  for (const [b, c] of cuts.entries()) trim(m, q.f, c, 1 << b, q.h)
+  return m
+}
 /** The pieces as one mesh; `round` them is what throws shade on them. */
-export function make(pieces: Piece[], body: Body, round = pieces): Made {
+/** A piece as what stands in the light's way: only as far as its cloth goes, and only near its box. */
+export function solidOf(q: Piece): Sdf {
+  const cuts = [...(q.sheet?.cuts ?? []), ...(q.sheet?.bare ?? [])]
+  return (x, y, z) => {
+    const mx = q.mirror && q.lo[0] >= 0 ? Math.abs(x) : x
+    const far = Math.hypot(Math.max(q.lo[0] - mx, 0, mx - q.hi[0]), Math.max(q.lo[1] - y, 0, y - q.hi[1]), Math.max(q.lo[2] - z, 0, z - q.hi[2]))
+    if (far > 0.07) return far
+    let d = q.f(x, y, z)
+    if (d < 0.07) for (const c of cuts) d = Math.max(d, c(x, y, z))
+    return d
+  }
+}
+/** `coarse` over 1: at a wider grid with fewer triangles, for a quick first look. */
+export function make(made: Piece[], body: Body, round = made, coarse = 1): Made {
+  const pieces = coarse === 1 ? made : made.map((q) => (q.ready ? q : { ...q, h: q.h * coarse, tris: q.tris / coarse }))
   const out: Made = { p: [], n: [], c: [], c2: [], m: [], uv: [], kind: [], ao: [], bi: [], bw: [], seam: [], i: [], tris: {} }
   const shade = round.filter((q) => !q.light)
-  // (each only where it is: far from its box it throws no shade)
-  const boxed = shade.map<Sdf>((q) => (x, y, z) => {
-    const dx = Math.max(q.lo[0] - x, 0, x - q.hi[0])
-    const dy = Math.max(q.lo[1] - y, 0, y - q.hi[1])
-    const dz = Math.max(q.lo[2] - z, 0, z - q.hi[2])
-    const far = Math.hypot(dx, dy, dz)
-    return far > 0.07 ? far : q.f(x, y, z)
-  })
+  const boxed = shade.map((q) => solidOf(q))
   const all = nearest(...boxed)
   for (const q of pieces) {
-    const raw = q.mirror ? skinOf(q.f, [q.lo[0] > 0 ? q.lo[0] : -q.h * 0.5, q.lo[1], q.lo[2]], q.hi, q.h) : skinOf(q.f, q.lo, q.hi, q.h)
+    const net: Net | null = q.ready ? { ...q.ready, edge: [] } : q.sheet ? sheetOf(q) : null
+    const raw = net ?? (q.mirror ? skinOf(q.f, [q.lo[0] > 0 ? q.lo[0] : -q.h * 0.5, q.lo[1], q.lo[2]], q.hi, q.h) : skinOf(q.f, q.lo, q.hi, q.h))
     let tri = raw.i
-    if (q.mirror) for (let k = 0; k < raw.p.length; k += 3) if (q.lo[0] <= 0 && raw.p[k] < q.h * 0.42) raw.p[k] = 0
+    if (q.mirror && !net) for (let k = 0; k < raw.p.length; k += 3) if (q.lo[0] <= 0 && raw.p[k] < q.h * 0.42) raw.p[k] = 0
     if (q.under?.length) {
       const cover = nearest(...q.under)
       const deep = q.deep ?? 0.004
@@ -98,10 +238,12 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
     }
     if (!tri.length) continue
     const count = raw.p.length / 3
-    const p = Float32Array.from(raw.p)
-    const n = new Float32Array(p.length)
+    let p = Float32Array.from(raw.p)
+    let n = net ? Float32Array.from(net.n) : new Float32Array(p.length)
     const looks: Look[] = []
-    const marks = new Float32Array(count * 4)
+    // (a sheet's seams weigh too: a line of thread stays a line)
+    const wide = net && q.seam ? 6 : 4
+    const marks = new Float32Array(count * wide)
     const used = new Uint8Array(count)
     for (const k of tri) used[k] = 1
     for (let k = 0; k < count; k++) {
@@ -110,11 +252,15 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
         looks.push({ c: [0, 0, 0] })
         continue
       }
-      const g = slope(q.f, x, y, z, Math.max(0.0007, q.h * 0.45))
-      n.set(g, k * 3)
+      if (!net) n.set(slope(q.f, x, y, z, Math.max(0.0007, q.h * 0.45)), k * 3)
       const l: Look = typeof q.look === 'function' ? q.look(x, y, z) : { c: q.look, c2: q.look2 }
       looks.push(l)
-      marks.set([Math.sqrt(l.c[0]), Math.sqrt(l.c[1]), Math.sqrt(l.c[2]), clamp((l.m ?? 0) * 2 - 0.5) * 1.4], k * 4)
+      marks.set([Math.sqrt(l.c[0]), Math.sqrt(l.c[1]), Math.sqrt(l.c[2]), clamp((l.m ?? 0) * 2 - 0.5) * 1.4], k * wide)
+      if (net && q.seam) {
+        const part = q.part ? q.part(x, y, z) : 0
+        const s = q.seam(x, y, z, part, q.uv ? q.uv(x, y, z, part) : [0, 0])
+        marks.set([clamp(s[0], -0.03, 0.03) * 60, clamp(s[2], -0.03, 0.03) * 60], k * wide + 4)
+      }
     }
     const felt = n.slice()
     if (q.care)
@@ -122,7 +268,17 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
         const v = q.care(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])
         for (let a = 0; a < 3; a++) felt[k * 3 + a] *= v
       }
-    const tris = lighter(p, felt, Uint32Array.from(tri), marks, 4, q.mirror ? q.tris / 2 : q.tris, q.error ?? 0.02)
+    let tris: ArrayLike<number> = q.ready ? tri : lighter(p, felt, Uint32Array.from(tri), marks, wide, q.mirror ? q.tris / 2 : q.tris, q.error ?? 0.02)
+    let dim: number[] | null = null
+    if (net && q.sheet) {
+      for (const k of new Set(Array.from(tris))) n.set(slope(q.f, p[k * 3], p[k * 3 + 1], p[k * 3 + 2], Math.max(0.0007, q.h * 0.45)), k * 3)
+      const more = turnIn(p, n, tris, net.edge, q.sheet, q.h)
+      p = Float32Array.from([...p, ...more.p])
+      n = Float32Array.from([...n, ...more.n])
+      dim = more.shade
+      for (const k of more.from) looks.push(looks[k])
+      tris = [...Array.from(tris), ...more.i]
+    }
     // its corners, each once for every part of the pattern it lies on
     const seen = new Map<string, number>()
     const kind = KIND[q.kind]
@@ -154,7 +310,7 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
           out.m.push(l.m ?? 0)
           out.uv.push(uv[0], uv[1])
           out.kind.push(kind)
-          out.seam.push(...(q.seam ? q.seam(x, y, z, part) : NO_SEAM))
+          out.seam.push(...(q.seam ? q.seam(x, y, z, part, uv) : NO_SEAM))
           // how open the place is: what is near it along its own way out
           let shut = 0
           let weight = 0.55
@@ -162,7 +318,9 @@ export function make(pieces: Piece[], body: Body, round = pieces): Made {
             shut += weight * clamp((h - all(x + g[0] * h, y + g[1] * h, z + g[2] * h)) / h)
             weight *= 0.62
           }
-          out.ao.push(clamp(1 - shut * 0.85 * (1 - (typeof q.air === 'function' ? q.air(x, y, z) : (q.air ?? 0))), 0.12, 1))
+          const open = clamp(1 - shut * 0.85 * (1 - (typeof q.air === 'function' ? q.air(x, y, z) : (q.air ?? 0))), 0.12, 1)
+          // (a turned edge is lit as the face it belongs to; what is inside is dark)
+          out.ao.push(dim && v >= count ? Math.max(0.1, dim[v - count] * (dim[v - count] > 0.7 ? 1 : 0.8)) : open)
           const b = q.bones ? q.bones(x, y, z) : body.move(x, y, z)
           for (let j = 0; j < 4; j++) {
             out.bi.push(b[j]?.[0] ?? 0)

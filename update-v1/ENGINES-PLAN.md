@@ -1,7 +1,7 @@
 # Plan: the engines (people, clothes, cloth, motion, buildings, nature)
 
-Written on 26.12.2026, after four research agents and three trials of our own. **Waiting for the user's word**: only the
-character engine is built (`lab/people`). An engine makes models from numbers, in the lab, ahead of time; the game downloads
+Written on 26.12.2026, after four research agents and three trials of our own. **Approved the same day, with a furniture
+engine added**; built in `lab/engines` (its README says what each one is) beside the character engine (`lab/people`). An engine makes models from numbers, in the lab, ahead of time; the game downloads
 what was chosen, so an engine adds nothing to a phone's work by itself.
 
 ## Is a clothes engine the right way?
@@ -18,9 +18,9 @@ Yes, as a layer over the garment makers we have, not as a foreign engine.
   off a stitch melts into a thin coloured line, so its kind is seen only near: the wardrobe, a talk, a film.
 - **Trial 3, sitting in a skirt:** solved and in the engine (`Person.seat`).
 
-## What the character engine surely lacks
+## What the character engine lacked
 
-Done now: sitting in a skirt or a coat; cloth between the legs of wide trousers; ten sliders of the body's own proportions.
+All of it is built now but the last point. Done first: sitting in a skirt or a coat; cloth between the legs of wide trousers; ten sliders of the body's own proportions.
 
 1. **Movements**: only standing, walking, waving, talking, sitting. Work, carrying, dancing: the motion engine.
 2. **Holding things**: no fixed place for a tool, a basket, a bag.
@@ -48,7 +48,7 @@ By the lead meanwhile: points 2-7 above, and the joining.
 **Together:** one number makes a place: 4 and 5 build and plant it, the character engine peoples it, 1 and 2 dress everyone in
 colours that belong there, 3 gives each their work.
 
-**Later, not now:** animals (the game's own are good), furniture (after 2 and 4), terrain (small gain on small maps).
+**Later, not now:** animals (the game's own are good), terrain (small gain on small maps).
 
 ## What every engine owes
 

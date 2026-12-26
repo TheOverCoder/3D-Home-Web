@@ -29,6 +29,8 @@ export class Panel<T> {
     /** more under the panel (what only this engine has) */
     readonly more?: () => Node[],
     seed?: number,
+    /** what stands over the panel */
+    readonly head?: () => Node[],
   ) {
     const last = kept<string>(`${e.id}:now`)
     this.now = (last && read(e, last)) || (seed === undefined ? { v: e.v, engine: e.id, seed: 1, values: settled(e, usual(e.rows)) } : surprise(e, seed))
@@ -38,6 +40,13 @@ export class Panel<T> {
   }
   get ahead() {
     return this.future.length > 0
+  }
+  /** Something else to begin with: nothing before it to go back to. */
+  start(r: Recipe) {
+    this.now = r
+    this.past = []
+    this.future = []
+    this.held = ''
   }
   /** Changes it. `live`: one step to undo for the whole of a finger's way. */
   change(next: Partial<Recipe>, live = false) {
@@ -178,6 +187,7 @@ export class Panel<T> {
     const old = [...this.into.querySelectorAll('.line')].map((l) => l.scrollLeft)
     const y = scrollY
     this.into.replaceChildren(
+      ...(this.head?.() ?? []),
       ...(e.styles.length ? [h('סגנון'), styles] : []),
       line,
       ...(this.group === '*'

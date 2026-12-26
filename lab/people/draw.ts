@@ -72,7 +72,8 @@ export function material(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 })
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, clothUniforms())
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;')
+    s.vertexShader =
+      VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA; vB = aB; vUvK = vec3( aUv.xy * 0.00025, aUv.z ); vS = aS / 16000.0; vT = aT; vC = aC; vE = aE;')
     s.fragmentShader =
       FRAG_HEAD +
       s.fragmentShader

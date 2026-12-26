@@ -1,6 +1,6 @@
 import { BONES } from '../bones'
-import { make } from '../piece'
-import { clamp, nearest, type Sdf } from '../sdf'
+import { make, solidOf } from '../piece'
+import { clamp, nearest } from '../sdf'
 import { SLACK } from '../wear'
 import { CORNER, SEAM, wrap, type OverInfo, type PartData, type PartInfo } from './file'
 import type { Baked, middle, Slot, Spec } from './kit'
@@ -12,14 +12,15 @@ import { baseBody } from './shape'
 type Self = ReturnType<typeof middle>
 export type MadeOf = ReturnType<Spec['make']>
 
-/** A part's file (file.ts). `made`: what `spec.make` gave, when it is there already. Ask for `ready` (sdf.ts) first. */
-export function partFile(id: string, slot: Slot, made: MadeOf, s: Self): Uint8Array {
+/** A part's file (file.ts). `made`: what `spec.make` gave, when it is there already. Ask for `ready` (sdf.ts) first.
+ *  `coarse` over 1: a quicker, plainer one, to look at while the real one is made. */
+export function partFile(id: string, slot: Slot, made: MadeOf, s: Self, coarse = 1): Uint8Array {
   const { pieces } = made
   // (its own shade, and the body's; what is worn over or under it adds its own when it is worn)
   const round: Baked[] = [...pieces, ...(slot === 'head' || slot === 'body' ? [] : s.pieces.filter((p) => p.name !== 'feet' && p.name !== 'teeth'))]
   const info: PartInfo = { id, count: 0, tris: 0, lo: [Infinity, Infinity, Infinity], size: [0, 0, 0], pieces: [] }
   const all = pieces.map((q) => {
-    const m = make([q], baseBody, round.includes(q) ? round : [q, ...round])
+    const m = make([q], baseBody, round.includes(q) ? round : [q, ...round], coarse)
     const n = m.p.length / 3
     if (n) info.pieces.push({ name: q.name, v0: info.count, v1: info.count + n, way: q.way ?? {} })
     info.count += n
@@ -72,16 +73,7 @@ export function partFile(id: string, slot: Slot, made: MadeOf, s: Self): Uint8Ar
 }
 
 const ARMS = new Set(BONES.map((b, k) => (/^(arm|elbow|fore|wrist|hand|shoulder)/i.test(b) ? k : -1)))
-const boxed = (ps: Baked[]) =>
-  nearest(
-    ...ps
-      .filter((q) => !q.light)
-      .map<Sdf>((q) => (x, y, z) => {
-        const mx = q.mirror && q.lo[0] >= 0 ? Math.abs(x) : x
-        const far = Math.hypot(Math.max(q.lo[0] - mx, 0, mx - q.hi[0]), Math.max(q.lo[1] - y, 0, y - q.hi[1]), Math.max(q.lo[2] - z, 0, z - q.hi[2]))
-        return far > 0.07 ? far : q.f(x, y, z)
-      }),
-  )
+const boxed = (ps: Baked[]) => nearest(...ps.filter((q) => !q.light).map((q) => solidOf(q)))
 /** What one garment does to a part under it, for each of its corners: 0 not seen, else how light (1 to 15). Null: nothing. */
 export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) => Uint8Array | null {
   const near = boxed(made.pieces)

@@ -1,8 +1,9 @@
-import { lodge } from '../../people/creator/app'
+import { creator, lodge } from '../../people/creator/app'
 import type { Engine } from '../base/engine'
 import type { Thing } from '../base/thing'
 import furniture from '../furniture/engine'
 import toolbox from '../tools/engine'
+import { clothTab } from './cloth'
 import { Panel } from './panel'
 import { Things } from './things'
 import { $, chip, keep, kept } from './ui'
@@ -10,7 +11,10 @@ import { $, chip, keep, kept } from './ui'
 // The one page: a row of engines at the top; people and what is on them share one stage, all that stands by itself another.
 
 type Tab = { id: string; title: string; open: () => void }
-const tabs: Tab[] = [{ id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) }]
+const tabs: Tab[] = [
+  { id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) },
+  { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), clothTab()) },
+]
 
 const people = () => {
   $('e-people').hidden = false
@@ -85,6 +89,10 @@ function go(id: string) {
   $('engines').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   scrollTo({ top: 0 })
   t.open()
+}
+creator.toCloth = (s) => {
+  go('cloth')
+  clothTab(s)
 }
 addEventListener('hashchange', () => go(location.hash.slice(1)))
 go(location.hash.slice(1) || kept<string>('engines:now') || 'people')

@@ -41,7 +41,7 @@ In force:
 History, kept because comments in the code point to them:
 
 - `CONTRACTS.md` (the shared engines), `JOURNEY.md` (the player's days), `CHECKS.md` (how it was checked), `RUN.md` (how
-  the agents worked), `WILDS-PLAN.md` (the old gates' design), `ENGINES-PLAN.md` (the engines, not decided yet).
+  the agents worked), `WILDS-PLAN.md` (the old gates' design), `ENGINES-PLAN.md` (the engines of `lab/engines`).
 - `research/`: five studies, each with its sources.
   - `psychology.md`: why players come back, and the line not to cross.
   - `farm-games.md`: what Hay Day, Township, Stardew and Animal Crossing do, and what we lacked.
