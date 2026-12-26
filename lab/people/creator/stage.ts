@@ -5,9 +5,9 @@ import { settled } from '../../engines/base/engine'
 import { fitAll, usual, type Values } from '../../engines/base/rows'
 import { build, discard, type Built } from '../../engines/base/thing'
 import furniture from '../../engines/furniture/engine'
-import motion, { ACTS, FACES, inHand, mannerOf, type Mover, type Rest } from '../../engines/motion/engine'
+import motion, { ACTS, FACES, mannerOf, pair, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
 import { toolOf } from '../../engines/tools/engine'
-import { Holding } from '../engine/hold'
+import { InHands } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
 import { MOODS } from '../engine/recipe'
@@ -18,12 +18,6 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); vec3 s = pow( max( color, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ); float l = dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ); s = mix( vec3( l ), s, 1.3 ); s = ( s - 0.5 ) * 1.14 + 0.5; s = clamp( s, 0.0, 1.0 ); return pow( s, vec3( 2.2 ) ); }',
 )
-/** What a tool is worked with: the act for it; over a walk or a seat, the one that only carries it. */
-export function actFor(what: string, going: boolean): string | null {
-  const all = [...ACTS.values()].filter((a) => a.holds?.some((h) => h.what === what))
-  const over = all.find((a) => a.upper)
-  return ((going ? over : null) ?? all.find((a) => !a.upper) ?? over)?.id ?? null
-}
 export const HOW: Values = settled(motion, fitAll(motion.rows, { ...usual(motion.rows), act: 'none', rest: 'stand', speed: 0 }))
 export class Stage {
   /** how they move and what they do: the motion engine's values */
@@ -85,15 +79,17 @@ export class Stage {
   move(v: Values, seed = 1) {
     const was = this.how
     this.how = v
+    // (while there are two, what one does alone waits)
+    if (this.two) return
     const m = this.mover
     Object.assign(m.manner, mannerOf(v))
     m.go(v.speed as number, (v.turn as number) * 0.9)
     if (was.act !== v.act || was.rest !== v.rest || was.arms !== v.arms || was.left !== v.left || seed !== this.seed) {
       this.seed = seed
       m.rest(v.rest as Rest, this.seatOf(v))
-      m.do(v.act === 'none' ? (['behind', 'hips', 'pockets'].find((a) => a === v.arms) ?? null) : (v.act as string), { left: v.left as boolean, again: true })
+      m.do(v.act === 'none' ? (['behind', 'hips', 'pockets'].find((a) => a === v.arms) ?? null) : (v.act as string), { left: (v.left as boolean) || undefined, again: true })
+      this.carry(this.own)
     }
-    this.carry(this.own)
   }
   private seed = 1
   private seat = 0
@@ -125,6 +121,7 @@ export class Stage {
     this.person = p
     this.alive = new Alive(p.face)
     this.scene.add(p.root)
+    this.begin()
     this.carry(this.own)
     if (!was) this.frame(false)
     else {
@@ -136,25 +133,95 @@ export class Stage {
   }
   private swung = 0
   private own: { what: string; seed: number } | null = null
-  private what = ''
-  private holding: Holding | null = null
+  private hands: InHands | null = null
   /** What they have of their own from now on (null: nothing). What they do now may ask for another meanwhile. */
   carry(own: { what: string; seed: number } | null) {
     this.own = own
-    if (this.holding) {
-      this.holding.drop()
-      discard(this.holding.built)
-      this.holding = null
+    if (this.hands && this.hands.person !== this.person) {
+      this.hands.drop()
+      this.hands = null
     }
-    const asks = ACTS.get(this.how.act as string)?.holds?.map((h) => h.what) ?? []
-    this.what = asks.length ? (own && asks.includes(own.what) ? own.what : asks[0]) : ''
-    if (!this.what || !this.person) {
-      this.mover.has(null)
-      return
+    if (!this.person) return
+    this.hands ??= new InHands(this.person, this.mover)
+    this.hands.ask(this.two ? null : (this.how.act as string), this.seed, own)
+  }
+
+  /** what the two do, whoever else is there, and the one thing itself */
+  doing: What | null = null
+  private guest: { person: Person; mover: Mover; alive: Alive } | null = null
+  private two: Together | null = null
+  private wait = 0
+  private gift: { built: Built; mid: THREE.Vector3; half: number } | null = null
+  /** Someone else comes, and the two do one thing, over and over. */
+  with(guest: Person, age: number, what: What, gift = 'bread', seed = 1) {
+    if (this.guest?.person !== guest) {
+      this.leave()
+      this.guest = { person: guest, mover: motion.make({ ...HOW, age }, seed), alive: new Alive(guest.face) }
+      this.scene.add(guest.root)
     }
-    const held = toolOf(this.what, own?.what === this.what ? own.seed : this.seed)
-    this.holding = new Holding(this.person, held, build(held))
-    this.mover.has(held, this.what)
+    this.doing = what
+    this.seatOf(HOW)
+    this.mover.rest('stand', 0)
+    this.drop()
+    if (what === 'give') {
+      const built = build(toolOf(gift, seed))
+      const box = new THREE.Box3().setFromObject(built.root)
+      this.gift = { built, mid: box.getCenter(new THREE.Vector3()), half: (box.max.x - box.min.x) / 2 }
+      this.scene.add(built.root)
+    }
+    this.begin()
+    this.carry(this.own)
+    this.frame(this.near)
+  }
+  private begin() {
+    const { person, guest, doing } = this
+    if (!person || !guest || !doing) return
+    this.wait = 0
+    this.two = pair({ mover: this.mover, person }, guest, doing, { x: 0, z: 0, yaw: Math.PI / 2 }, this.gift?.half)
+    // (hand in hand they come towards us)
+    if (doing === 'walk') {
+      this.two = pair({ mover: this.mover, person }, guest, doing, { x: -0.3, z: 0, yaw: 0 })
+      this.mover.go(1)
+    } else this.mover.go(0)
+  }
+  /** Where one of the two is: before the camera, though they walk on and on. */
+  private stands(p: Person, m: Mover) {
+    const { x, z } = this.mover.place
+    const walks = this.doing === 'walk'
+    p.root.position.set(m.place.x - (walks ? x + 0.3 : 0), 0, m.place.z - (walks ? z : 0))
+    p.root.rotation.y = m.place.yaw
+  }
+  /** What is given is where the hands have it. */
+  private present() {
+    if (!this.gift || !this.two || this.two.done) return
+    const [x, y, z] = this.two.meet
+    this.gift.built.root.position.set(x, y, z).sub(this.gift.mid)
+  }
+  private drop() {
+    if (!this.gift) return
+    this.scene.remove(this.gift.built.root)
+    discard(this.gift.built)
+    this.gift = null
+  }
+  /** The other one goes, and the first is alone again. */
+  leave() {
+    this.drop()
+    if (!this.guest) return
+    const { person } = this.guest
+    this.scene.remove(person.root)
+    person.mesh.geometry.dispose()
+    person.mesh.skeleton.dispose()
+    this.guest = null
+    this.doing = null
+    this.two = null
+    this.mover.join(null)
+    this.mover.meets[0] = this.mover.meets[1] = null
+    this.mover.look(null)
+    this.mover.put(0, 0, 0)
+    this.person?.root.position.set(0, 0, 0)
+    this.person?.root.rotation.set(0, 0, 0)
+    this.move(this.how, -1)
+    this.frame(this.near)
   }
   private lookY() {
     const p = this.person!
@@ -165,7 +232,7 @@ export class Stage {
     if (!this.person) return
     const w = this.canvas.clientWidth / this.canvas.clientHeight
     const tall = this.person.info.tall
-    const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.34 * Math.max(tall, 0.8), 1.2]
+    const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.34 * Math.max(tall, 0.8, this.guest?.person.info.tall ?? 0), this.guest ? 1.75 : 1.2]
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
     const far = Math.max(high / 2 / t, wide / 2 / t / w)
     const y = this.lookY()
@@ -200,13 +267,22 @@ export class Stage {
       const dt = this.still ? 0 : Math.min(0.1, Math.max(0, now - this.swung))
       this.swung = now
       this.mover.ground = 'stays'
-      this.mover.step(p, this.still ? 0.6 : now, dt)
+      if (this.two && this.guest) {
+        this.guest.mover.ground = 'stays'
+        this.two.step(this.still ? 0.6 : now, dt)
+        // (what is done once is done again after a breath)
+        if (this.two.done && (this.wait += dt) > 1.4) this.begin()
+        this.stands(p, this.mover)
+        this.stands(this.guest.person, this.guest.mover)
+        this.present()
+        this.guest.person.root.updateWorldMatrix(true, true)
+        if (!this.still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt, 0)
+        const g = this.guest.mover.act
+        this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
+      } else this.mover.step(p, this.still ? 0.6 : now, dt)
       if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.back
       p.root.updateWorldMatrix(true, true)
-      if (this.holding) {
-        this.holding.step()
-        inHand(this.holding, this.mover, this.what)
-      }
+      this.hands?.step()
       const act = this.mover.act
       if (!this.still) p.sway.step(p.mesh.skeleton, dt, this.mover.posture === 'chair' ? 1 : 0)
       const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]

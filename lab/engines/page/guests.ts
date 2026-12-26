@@ -50,7 +50,10 @@ export function clothesTab(on?: Slot) {
 
 let moving: Panel<unknown> | null = null
 export function motionTab() {
-  const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => creator.stage.move(r.values, r.seed)
+  const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => {
+    creator.stage.leave()
+    creator.stage.move(r.values, r.seed)
+  }
   moving ??= new Panel(motion, $('panel'), go, tools, undefined, 5)
   lodge(guestOf(moving))
   go(moving.now)

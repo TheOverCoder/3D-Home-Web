@@ -7,7 +7,7 @@ import { shapeOf } from '../../people/engine/people'
 import { forHand } from '../../people/engine/hold'
 import { ACTS } from './acts'
 import { readClips } from './clips'
-import engine, { carryOf, mannerOf, pair, PAIRS, useOf, type What } from './engine'
+import engine, { carryOf, mannerOf, pair, PAIRS, workOf, type What } from './engine'
 import { B, mannequin, type Mannequin } from './figure'
 import { Mover } from './mover'
 
@@ -33,13 +33,13 @@ test('every tool is carried, and what works with it is an act', () => {
     const c = ACTS.get(carryOf(what))
     expect(c?.upper, `${what} is carried by ${carryOf(what)}`).toBeTruthy()
     expect(c?.stays, what).toBeFalsy()
-    const u = useOf(what)
+    const u = workOf(what)
     if (u) expect(ACTS.has(u), `${what} is used by ${u}`).toBe(true)
     // (its two hands are as far apart as it is wide, and one hand is not asked for two)
     const held = toolOf(what, 2)
     if (held.both) expect(c?.holds?.[0].hand, what).toBe('both')
   }
-  expect(TOOL_NAMES.filter((w) => useOf(w) === null).length).toBeLessThan(10)
+  expect(TOOL_NAMES.filter((w) => workOf(w) === null).length).toBeLessThan(10)
 })
 
 test.each(['man', 'child', 'big'] as const)('hands are where the work is: %s', (s) => {

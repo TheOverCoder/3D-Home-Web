@@ -7,14 +7,14 @@ import { assemble, type Person, type Store } from '../../people/engine/assemble'
 import { Alive } from '../../people/engine/alive'
 import { anyone } from '../../people/engine/dress'
 import { levels } from '../../people/engine/light'
-import { Holding } from '../../people/engine/hold'
+import { InHands } from '../../people/engine/hands'
 import { person } from '../../people/engine/people'
 import { MOODS } from '../../people/engine/recipe'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
-import { build, discard } from '../base/thing'
-import motion, { ACTS, FACES, idles, inHand, type Mover } from '../motion/engine'
-import { TOOL_NAMES, toolOf } from '../tools/engine'
+import { build, discard, type Built } from '../base/thing'
+import motion, { FACES, idles, pair, type Mover, type Together, type What } from '../motion/engine'
+import { toolOf } from '../tools/engine'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
 
 // A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
@@ -224,8 +224,11 @@ type Actor = {
   alive: Alive
   at: (far: number) => void
   who: Someone
-  hold: Holding | null
-  what: string
+  hands: InHands
+  /** the one thing that this one and another do, and when it is over: what it is, and when they do it again */
+  two: { what: What; other: Actor; now: Together; again: number; gift: Built | null; half: number; mid: THREE.Vector3 } | null
+  /** another one moves this one now */
+  led: boolean
   next: number
   k: number
   values: Parameters<typeof idles>[0]
@@ -335,7 +338,6 @@ export class PlaceStage {
       let wish = anyone(cards, who.seed, undefined, {}, { style: who.dress })
       for (let n = 1; who.kid !== undefined && who.kid !== wish.figure.age < 14 && n < 30; n++) wish = anyone(cards, who.seed + n * 7919, undefined, {}, { style: who.dress })
       const act = who.act
-      const holds = act ? motionHolds(act) : []
       // (whoever works with their hands has them free)
       delete (wish as { hold?: unknown }).hold
       const p = await assemble(store, person(`place ${k}`, wish))
@@ -357,15 +359,22 @@ export class PlaceStage {
         z += Math.cos(who.yaw) * b
       } else if (who.rest === 'lie') mover.rest('lie')
       mover.put(x, z, who.yaw, who.y ?? 0)
-      const a: Actor = { p, mover, alive: new Alive(p.face), at: (far) => l?.at(far), who, hold: null, what: '', next: 2 + dice(who.seed).in(0, 5), k: 0, values, swung: 0 }
-      if (act) mover.do(act, { again: true })
-      const h = holds.find((q) => TOOL_NAMES.includes(q))
-      if (h) {
-        const held = toolOf(h, who.seed)
-        a.hold = new Holding(p, held, build(held))
-        a.what = h
-        mover.has(held, h)
+      const a: Actor = {
+        p,
+        mover,
+        alive: new Alive(p.face),
+        at: (far) => l?.at(far),
+        who,
+        hands: new InHands(p, mover),
+        two: null,
+        led: false,
+        next: 2 + dice(who.seed).in(0, 5),
+        k: 0,
+        values,
+        swung: 0,
       }
+      if (act) mover.do(act, { again: true })
+      a.hands.ask(act, who.seed)
       // (so that ten people never move as one)
       mover.step(p, 0, 0)
       for (let q = dice(who.seed).in(0, 40); q > 0; q--) this.move(a, 0, 1 / 20)
@@ -374,14 +383,72 @@ export class PlaceStage {
       this.tris += p.tris
       await each()
     }
+    for (const a of this.actors) if (a.who.pair) this.join(a, this.actors[a.who.pair.with], a.who.pair.what)
     for (const a of this.actors)
-      if (a.who.with !== undefined) {
+      if (a.who.with !== undefined && !a.two && !a.led) {
         const o = this.actors[a.who.with]
         if (o) a.mover.look([o.who.at[0], o.p.info.joints.head[1] * o.p.info.tall + (o.who.y ?? 0) + 0.06, o.who.at[1]])
       }
   }
+  /** Two do one thing: hand in hand all along, or a greeting before they talk. */
+  private join(a: Actor, other: Actor | undefined, what: What) {
+    if (!other || this.gone) return
+    let [gift, half]: [Built | null, number] = [null, 0.1]
+    const mid = new THREE.Vector3()
+    if (what === 'give') {
+      gift = build(toolOf(dice(a.who.seed).pick(['bread', 'flowers', 'apple', 'book']), a.who.seed))
+      const box = new THREE.Box3().setFromObject(gift.root)
+      box.getCenter(mid)
+      half = (box.max.x - box.min.x) / 2
+      this.root.add(gift.root)
+    }
+    const [x, z] = [(a.who.at[0] + other.who.at[0]) / 2, (a.who.at[1] + other.who.at[1]) / 2]
+    const yaw = Math.atan2(other.who.at[0] - a.who.at[0], other.who.at[1] - a.who.at[1])
+    const one = { mover: a.mover, person: a.p }
+    const two = { mover: other.mover, person: other.p }
+    a.two = { what, other, now: pair(one, two, what, what === 'walk' ? null : { x, z, yaw }, half), again: 0, gift, half, mid }
+    other.led = true
+    a.hands.ask(null)
+    other.hands.ask(null)
+  }
+  /** One frame of the two; true while it goes on. */
+  private both(a: Actor, t: number, dt: number): boolean {
+    const w = a.two!
+    if (w.now.done) {
+      // (it is over: they talk, and after a while it comes again)
+      if (!w.again) {
+        w.again = t + 16 + (a.who.seed % 12)
+        if (w.gift) w.gift.root.visible = false
+        const high = (o: Actor) => o.p.info.joints.head[1] * o.p.info.tall + (o.who.y ?? 0) + 0.06
+        for (const [one, o] of [
+          [a, w.other],
+          [w.other, a],
+        ] as const) {
+          // prettier-ignore
+          one.mover.do(one.who.act, { again: true })
+          one.hands.ask(one.who.act, one.who.seed)
+          one.mover.look([o.mover.place.x, high(o), o.mover.place.z])
+        }
+      } else if (t > w.again) {
+        const [p, q] = [a.mover.place, w.other.mover.place]
+        w.now = pair({ mover: a.mover, person: a.p }, { mover: w.other.mover, person: w.other.p }, w.what, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, yaw: Math.atan2(q.x - p.x, q.z - p.z) }, w.half) // prettier-ignore
+        w.again = 0
+        a.hands.ask(null)
+        w.other.hands.ask(null)
+      }
+      return false
+    }
+    w.now.step(t, dt)
+    if (w.gift) {
+      w.gift.root.visible = true
+      w.gift.root.position.set(...w.now.meet).sub(w.mid)
+    }
+    return true
+  }
   private move(a: Actor, t: number, dt: number) {
     const { mover, who } = a
+    // (who is led is moved by the other one, as long as they are at it)
+    if (a.led && this.actors.some((o) => o.two?.other === a && !o.two.now.done)) return
     if (who.way) {
       const { x, z, yaw } = mover.place
       let to = who.way[a.k % who.way.length]
@@ -393,6 +460,7 @@ export class PlaceStage {
       mover.do(idles(a.values, who.seed, a.k++))
       a.next = t + 5 + ((who.seed >> (a.k % 8)) & 7)
     }
+    if (a.two && this.both(a, t, dt)) return
     mover.step(a.p, t, dt)
   }
   /** One frame of everyone. */
@@ -405,10 +473,7 @@ export class PlaceStage {
       a.at(far)
       if (!still) this.move(a, t, dt)
       a.p.root.updateWorldMatrix(true, true)
-      if (a.hold) {
-        a.hold.step()
-        inHand(a.hold, a.mover, a.what)
-      }
+      a.hands.step()
       if (far < 14 && !still) a.p.sway.step(a.p.mesh.skeleton, dt, a.mover.posture === 'chair' ? 1 : 0)
       const act = a.mover.act
       const mood = MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm
@@ -426,9 +491,9 @@ export class PlaceStage {
     for (const a of this.actors) {
       a.p.mesh.geometry.dispose()
       a.p.mesh.skeleton.dispose()
-      if (a.hold) discard(a.hold.built)
+      a.hands.drop()
+      if (a.two?.gift) discard(a.two.gift)
     }
     this.actors.length = 0
   }
 }
-const motionHolds = (id: string): string[] => ACTS.get(id)?.holds?.map((h) => h.what) ?? []

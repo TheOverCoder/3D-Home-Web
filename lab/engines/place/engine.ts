@@ -8,6 +8,7 @@ import { lines } from '../buildings/line'
 import furniture from '../furniture/engine'
 import { room } from '../furniture/room'
 import { ACTS } from '../motion/acts'
+import type { What } from '../motion/pair'
 import nature from '../nature/engine'
 import { THEMES, themeOf, type Doing, type Theme } from './themes'
 
@@ -29,6 +30,8 @@ export type Someone = Spot & {
   kid?: boolean
   /** who they stand with */
   with?: number
+  /** what the two of them do together: all along (hand in hand, a dance), or now and then between their words */
+  pair?: { with: number; what: What }
 }
 export type Ground = {
   /** how far it goes, round which place */
@@ -621,6 +624,22 @@ function crowd(
   const doing = t.doing.filter((q) => ACTS.has(q.act) && (!q.by || q.by === 'wood' || q.by === 'easel' || (q.by === 'bed' ? o.beds.length : q.by === 'water' ? o.water : true)))
   const done = new Set<string>()
   let walkers = 0
+  /** One goes this way, or two hand in hand: a child and who minds it, or two of an age. */
+  const stroll = (way: [number, number][], k: number, q: Dice) => {
+    walkers++
+    const yaw = Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1])
+    const side = (i: number): [number, number] => {
+      const [a, b] = [way[i], way[(i + 1) % way.length]]
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      return [a[0] + ((b[1] - a[1]) / l) * 0.6, a[1] - ((b[0] - a[0]) / l) * 0.6]
+    }
+    if (n - y.people.length >= 2 && q.yes(0.45) && way.every((_, i) => stands(...side(i), 0.35))) {
+      const kid = q.yes(0.55)
+      const first = y.people.length
+      one(k, { at: way[0], yaw, act: null, way, kid: false, pair: { with: first + 1, what: 'walk' } })
+      one(k + 50, { at: side(0), yaw, act: null, kid })
+    } else one(k, { at: way[0], yaw, act: q.pick([null, null, 'carry', 'carry-flowers', 'wave', 'carry-crate']), way })
+  }
   for (let k = 0; y.people.length < n && k < n * 4; k++) {
     const q = d.of(k)
     // someone sits
@@ -638,9 +657,28 @@ function crowd(
         const a = q.in(0.3, 1.2) * (q.yes() ? 1 : -1)
         const [dx, dz] = [Math.cos(a) * 0.48, Math.sin(a) * 0.48]
         const first = y.people.length
-        one(k, { at: [at[0] - dx, at[1] - dz], yaw: Math.atan2(dx, dz), act: q.pick(['talk', 'explain', 'laugh', 'count']), with: first + 1 })
+        one(k, {
+          at: [at[0] - dx, at[1] - dz],
+          yaw: Math.atan2(dx, dz),
+          act: q.pick(['talk', 'explain', 'laugh', 'count']),
+          with: first + 1,
+          pair: q.yes(0.7) ? { with: first + 1, what: q.pick<What>(['shake', 'five', 'give'], [1, 1, 0.8]) } : undefined,
+        })
         one(k + 50, { at: [at[0] + dx, at[1] + dz], yaw: Math.atan2(-dx, -dz), act: q.pick(['listen', 'nod', 'laugh', 'shrug', 'surprise']), with: first })
         y.take(at[0], at[1], 0.95)
+        continue
+      }
+    }
+    // two who dance, where there is dancing
+    if (n - y.people.length >= 2 && !done.has('pair-dance') && doing.some((e) => ['groove', 'dance', 'show'].includes(e.act)) && q.yes(0.3)) {
+      const at = open(y, q, [1, o.R * 0.65], 1)
+      if (at) {
+        done.add('pair-dance')
+        const first = y.people.length
+        const kid = q.yes(0.3)
+        one(k, { at: [at[0] - 0.3, at[1]], yaw: Math.PI / 2, act: 'groove', kid, pair: { with: first + 1, what: 'dance' } })
+        one(k + 50, { at: [at[0] + 0.3, at[1]], yaw: -Math.PI / 2, act: 'groove', kid })
+        y.take(at[0], at[1], 1)
         continue
       }
     }
@@ -658,8 +696,7 @@ function crowd(
         }
         const way = [...go.map((_, i) => at2(i, 0.32)), ...go.map((_, i) => at2(go.length - 1 - i, -0.32))]
         const start = Math.floor(q() * way.length)
-        one(k, { at: way[start], yaw: 0, act: q.pick([null, null, 'carry', 'carry-flowers', 'wave', 'carry-crate']), way: [...way.slice(start), ...way.slice(0, start)] })
-        walkers++
+        stroll([...way.slice(start), ...way.slice(0, start)], k, q)
         continue
       }
       const way = Array.from({ length: 10 }, (_, i): [number, number] => {
@@ -670,9 +707,7 @@ function crowd(
         return [Math.sin(a) * far, Math.cos(a) * far]
       })
       if (way.every((m) => stands(m[0], m[1], 0.4))) {
-        const act = q.pick([null, null, 'carry', 'carry-flowers', 'wave', 'carry-crate'])
-        one(k, { at: way[0], yaw: 0, act, way })
-        walkers++
+        stroll(way, k, q)
         continue
       }
     }

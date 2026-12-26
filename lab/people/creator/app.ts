@@ -1,4 +1,4 @@
-import { assemble, Store } from '../engine/assemble'
+import { assemble, Store, type Person } from '../engine/assemble'
 import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
 import type { Feature } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
@@ -14,8 +14,9 @@ import { fitAll, type Values } from '../../engines/base/rows'
 import { settled } from '../../engines/base/engine'
 import clothes, { specOf } from '../../engines/clothes/engine'
 import { Tailor } from '../../engines/clothes/tailor'
-import { loadClips } from '../../engines/motion/engine'
-import { actFor, HOW, Stage } from './stage'
+import { loadClips, PAIRS, type What } from '../../engines/motion/engine'
+import { actFor } from '../engine/hands'
+import { HOW, Stage } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
 
@@ -661,12 +662,22 @@ const VIEWS: Record<string, () => Node[]> = {
         ] as [string, Values][]
       ).map(([t, v]) => {
         const to = { ...HOW, age: Math.max(5, Math.min(85, me.figure.age)), ...v }
-        return chip(t, JSON.stringify(stage.how) === JSON.stringify(to), () => {
+        return chip(t, !stage.doing && JSON.stringify(stage.how) === JSON.stringify(to), () => {
+          stage.leave()
           stage.move(to)
           show()
         })
       }),
       chip('כל התנועות…', false, () => creator.toMotion()),
+    ),
+    h('עם עוד מישהו'),
+    row(
+      chip('לבד', !stage.doing, () => {
+        stage.leave()
+        show()
+      }),
+      ...(Object.entries(PAIRS) as [What, string][]).map(([k, t]) => chip(t, stage.doing === k, () => void meet(k))),
+      ...(stage.doing ? [chip('מישהו אחר', false, () => void meet(stage.doing!, true))] : []),
     ),
     h('ביד'),
     row(
@@ -686,10 +697,25 @@ const VIEWS: Record<string, () => Node[]> = {
     el('p', { className: 'note', id: 'say' }),
   ],
 }
+/** The other one of two: out of the dice, and the same one until another is asked for. */
+let other: { person: Person; age: number } | null = null
+let others = 0
+async function meet(what: What, another = false) {
+  if (!other || another || !stage.doing) {
+    const wish = anyone(cards, (Math.random() * 1e9) | 0)
+    const n = ++others
+    const p = await assemble(store, person('other', wish))
+    if (n !== others) return
+    other = { person: p, age: wish.figure.age }
+  }
+  stage.with(other.person, other.age, what, ['bread', 'flowers', 'apple', 'book'][others % 4], others)
+  show()
+}
 const TOOL_ROW = tools3d.rows[0] as Extract<Row, { kind: 'choice' }>
 const take = (what: string | null) => {
   change({ hold: what ? { what, seed: (Math.random() * 1e6) | 0 } : undefined })
   // (what they took, they use)
+  stage.leave()
   const v = stage.how
   stage.move({ ...v, act: (what && actFor(what, (v.speed as number) > 0 || v.rest !== 'stand')) || 'none' })
   show()

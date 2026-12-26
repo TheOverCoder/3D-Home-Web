@@ -68,7 +68,7 @@ const USED: Record<string, string | null> = {
 /** The act that simply carries a thing of ../tools: over a walk, a seat, or standing. */
 export const carryOf = (what: string): string => CARRIED[what] ?? 'carry-low'
 /** The act that works with it, or null for what is only carried. */
-export function useOf(what: string): string | null {
+export function workOf(what: string): string | null {
   if (what in USED) return USED[what]
   let a: Act | undefined
   for (const b of ACTS.values()) if (!a && b.group !== 'carry' && b.holds?.[0]?.what === what) a = b
