@@ -16,7 +16,28 @@ import { baseBody, type Follow } from './shape'
 /** The three colours a part may have, as marks: what is baked is how much of each a place is, never the colour itself. */
 export const [ONE, TWO, THREE] = ['#ff0000', '#00ff00', '#0000ff']
 
-export const SLOTS = ['head', 'eyes', 'brows', 'lashes', 'body', 'socks', 'top', 'bottom', 'over', 'neck', 'shoes', 'hair', 'beard', 'hat', 'glasses', 'ears'] as const
+export const SLOTS = [
+  'head',
+  'eyes',
+  'brows',
+  'lashes',
+  'body',
+  'socks',
+  'top',
+  'bottom',
+  'over',
+  'neck',
+  'shoes',
+  'hair',
+  'beard',
+  'hat',
+  'glasses',
+  'ears',
+  'hands',
+  'wrist',
+  'jewel',
+  'back',
+] as const
 export type Slot = (typeof SLOTS)[number]
 export type Way = { of?: HeadPart; hang?: boolean; off?: number; /** each thing in it moves whole: a button, a buckle */ whole?: boolean; /** from the head down over the shoulders */ drape?: boolean }
 export type Baked = Piece & { way?: Way }

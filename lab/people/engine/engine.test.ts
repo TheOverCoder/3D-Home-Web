@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dice } from '../sdf'
-import { anyone, CLOTHES, dressed, read, wear } from './dress'
+import { anyone, CLOTHES, dressed, read, RENAMED, wear } from './dress'
 import type { Slot } from './kit'
 import { PARTS } from './parts'
 import { lieOn } from './assemble'
@@ -140,4 +140,11 @@ describe('a person as text', () => {
     expect(wrong(w.parts)).toEqual([])
     expect([w.parts.hat, w.parts.shoes]).toEqual([undefined, { id: 'boots', colors: [null, '#112233'] }])
   })
+})
+
+// People are kept as names of parts: a name that was once given is never taken away (it is renamed in RENAMED).
+const GIVEN =
+  'afro apron backpack bangles beads beanie beard-full beard-short beret blazer blouse bob bob-open body boots bow braces brows-bushy brows-full brows-soft bun cap cardigan chain chinos coat crop curls denim-jacket dungarees eyes felt-hat flats glasses-gold glasses-round glasses-square gloves gloves-wool head head-old hijab hoodie hoops jeans jersey kerchief lash-long lash-thin leather leggings locs long long-in moustache pinafore plaits polo ponytail raincoat ring rollneck sandals satchel scarf shirt shirt-rolled shirtdress short shorts skirt-knee skirt-long skirt-short slim socks socks-low straw-hat suit-trousers sundress swept tall-boots tank tee tee-in tie tights trainers varsity waistcoat watch wellies wide'
+it('still knows every part people were ever saved with', () => {
+  expect(GIVEN.split(' ').filter((id) => !cards.has(RENAMED[id] ?? id))).toEqual([])
 })

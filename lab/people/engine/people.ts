@@ -1,6 +1,6 @@
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
-import { LIMIT, type Recipe, type Worn } from './recipe'
+import { LIMIT, type Marks, type Recipe, type Worn } from './recipe'
 import { BASE, type Field, type Shape } from './shape'
 
 // People from few words. A player moves six things (how tall, how old, a woman's or a man's frame, weight, muscle, the
@@ -160,6 +160,8 @@ export type Wish = {
   tips?: string
   face?: Partial<Record<Feature, number>>
   rest?: Partial<Record<Move, number>>
+  marks?: Marks
+  comb?: Recipe['comb']
   parts: Partial<Record<Slot, Worn>>
 }
 /** A redder, darker colour of a skin: for its lips and cheeks. */
@@ -185,10 +187,11 @@ export function person(name: string, o: Wish): Recipe {
     name,
     shape: shapeOf(f),
     face,
-    skin: { base: o.skin, lips: o.lips ?? tint.lips, blush: tint.blush, red: o.red ?? 0.5, paint: o.paint ?? 0.3, stubble: o.stubble },
+    skin: { base: o.skin, lips: o.lips ?? tint.lips, blush: tint.blush, red: o.red ?? 0.5, paint: o.paint ?? 0.3, stubble: o.stubble, ...o.marks },
     eye: o.eye,
     hair: o.hair,
     tips: o.tips,
+    comb: o.comb,
     rest: { smileL: 0.32, smileR: 0.27, ...o.rest },
     parts: {
       head: P(f.age > 58 ? 'head-old' : 'head'),

@@ -1,7 +1,8 @@
 // `node lab/engines/shoot/shoot.mjs <engine> <picture.png> [n|a-b|seed,seed…] [style=id] [cols=6] [cell=260] [up=.35] [turn=.6] [scale=m] [job=file.json]`
 // Pictures of what an engine's dice make, on one sheet: the seed, the style, the triangles, the draws and the time under
 // each. `job`: a list of things as shoot/page.ts knows them (a seed, a recipe, or `set` values over the usual ones).
-// The engine is lab/engines/<engine>/engine.ts, its default export.
+// The engine is lab/engines/<engine>/engine.ts, its default export; `buildings/line:lines` is the one named lines in
+// lab/engines/buildings/line.ts.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -11,6 +12,7 @@ import { bundle } from '../base/kit.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const [engine, out, ...rest] = process.argv.slice(2)
+const [file, name] = engine.includes(':') ? engine.split(':') : [`${engine}/engine`, 'default']
 const opt = Object.fromEntries(rest.filter((a) => a.includes('=')).map((a) => a.split(/=(.*)/s)))
 const which = rest.find((a) => !a.includes('=')) ?? '12'
 const seeds = which.includes('-')
@@ -27,7 +29,7 @@ let bad = false
 try {
   writeFileSync(
     path.join(dir, 'in.ts'),
-    `import e from ${JSON.stringify(path.join(here, '..', engine, 'engine.ts'))}\nimport { sheet } from ${JSON.stringify(path.join(here, 'page.ts'))}\nsheet({ [e.id]: e })\n`,
+    `import { ${name} as e } from ${JSON.stringify(path.join(here, '..', `${file}.ts`))}\nimport { sheet } from ${JSON.stringify(path.join(here, 'page.ts'))}\nsheet({ it: e })\n`,
   )
   await bundle(path.join(dir, 'in.ts'), path.join(dir, 'page.js'))
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -42,7 +44,7 @@ try {
   await p.goto('http://x.test/')
   await p.waitForFunction(() => window.shoot, null, { timeout: 15000 })
   console.log(
-    await p.evaluate((o) => window.shoot(o), { engine, W, H, cols, things, up: opt.up ? +opt.up : undefined, scale: opt.scale ? +opt.scale : undefined, near: opt.near ? +opt.near : undefined }),
+    await p.evaluate((o) => window.shoot(o), { engine: 'it', W, H, cols, things, up: opt.up ? +opt.up : undefined, scale: opt.scale ? +opt.scale : undefined, near: opt.near ? +opt.near : undefined }),
   )
   await p.screenshot({ path: out })
   await b.close()

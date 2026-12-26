@@ -11,11 +11,11 @@ export function goesOver(o: Card, i: Card): boolean {
     case 'head':
       return s === 'hair' || s === 'hat' || s === 'top' || s === 'over' || s === 'neck'
     case 'body':
-      return s === 'hair' || s === 'hat' || s === 'neck' || s === 'socks' || s === 'top' || s === 'bottom' || s === 'over' || s === 'shoes'
+      return s === 'hair' || s === 'hat' || s === 'neck' || s === 'socks' || s === 'top' || s === 'bottom' || s === 'over' || s === 'shoes' || s === 'hands' || s === 'wrist' || s === 'jewel'
     case 'socks':
       return s === 'bottom' || s === 'shoes'
     case 'top':
-      return s === 'over' || (s === 'bottom' && !!i.tuck)
+      return s === 'over' || s === 'back' || (s === 'bottom' && !!i.tuck)
     case 'bottom':
       return s === 'over' || (s === 'top' && !o.tuck) || (s === 'shoes' && !!i.slim)
     case 'shoes':
@@ -24,6 +24,14 @@ export function goesOver(o: Card, i: Card): boolean {
       return s === 'over' && !!i.tuck
     case 'hair':
       return s === 'hat'
+    // (a cuff over the glove or the watch, a collar over the chain)
+    case 'hands':
+    case 'wrist':
+      return s === 'top' || s === 'over'
+    case 'jewel':
+      return s === 'top' || s === 'over' || s === 'neck'
+    case 'over':
+      return s === 'back'
     default:
       return false
   }

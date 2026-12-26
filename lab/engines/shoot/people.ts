@@ -5,7 +5,11 @@ import { anyone } from '../../people/engine/dress'
 import { person, WISHES, type Figure, type Wish } from '../../people/engine/people'
 import type { Move } from '../../people/engine/faceFields'
 import type { Card } from '../../people/engine/rules'
+import { levels } from '../../people/engine/light'
+import { Holding } from '../../people/engine/hold'
 import { light, tone } from '../base/light'
+import { build } from '../base/thing'
+import { toolOf } from '../tools/engine'
 
 // The page people's pictures are taken on (people.mjs).
 
@@ -21,6 +25,11 @@ export type Someone = {
   /** the camera on their face */
   face?: boolean
   note?: string
+  /** a tool of lab/engines/tools in the hand (`right`: which) */
+  hold?: string
+  hand?: 'L' | 'R'
+  /** how light a version of them: 0 whole, to 3 (engine/light.ts) */
+  light?: number
 }
 export type PeopleShot = {
   W: number
@@ -66,6 +75,16 @@ let store: Store
     if (q.mood) d.face.set(q.mood)
     d.root.rotation.y = q.turn ?? 0
     s.add(d.root)
+    if (q.hold) {
+      const t = toolOf(q.hold, k + 1)
+      new Holding(d, t, build(t), q.hand)
+    }
+    if (q.light !== undefined) {
+      const t0 = performance.now()
+      const l = await levels(d)
+      l.set(q.light)
+      notes.push(`${l.tris.join(',')} ${(performance.now() - t0).toFixed(0)}ms`)
+    }
     const c = new THREE.PerspectiveCamera(o.fov ?? 24, w / h, 0.05, 50)
     if (q.face) {
       d.root.updateMatrixWorld(true)

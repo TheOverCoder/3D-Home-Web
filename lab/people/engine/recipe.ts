@@ -18,6 +18,9 @@ export type Cloth = {
   wear?: number
   shine?: number
 }
+/** What is on a face's skin: freckles (0 to 1), a beauty spot (where on the face, metres from between the eyes), colour on
+ *  the eyelids. */
+export type Marks = { freckles?: number; spot?: [number, number] | null; lids?: { color: string; much: number } }
 export type Worn = { id: string; colors?: (string | null)[]; /** another pattern on its cloth (KIND's name) */ kind?: string; cloth?: Cloth }
 export type Recipe = {
   v: 1
@@ -25,11 +28,13 @@ export type Recipe = {
   shape: Partial<Shape>
   /** each feature: 0 as sculpted (see RANGE) */
   face: Partial<Record<Feature, number>>
-  skin: { base: string; lips: string; blush: string; /** how red the cheeks, how full the lips' colour */ red: number; paint: number; stubble?: number }
+  skin: { base: string; lips: string; blush: string; /** how red the cheeks, how full the lips' colour */ red: number; paint: number; stubble?: number } & Marks
   eye: string
   hair: string
   /** its tips (nothing: a little lighter) */
   tips?: string
+  /** how long it hangs and how full it is, against the style as made (−1 to 1) */
+  comb?: { long?: number; full?: number }
   /** how the face is at rest */
   rest?: Partial<Record<Move, number>>
   parts: Partial<Record<Slot, Worn>>

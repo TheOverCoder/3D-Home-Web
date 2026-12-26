@@ -6,7 +6,7 @@ import { smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
-import { shapeFrom, type Cloth, type Recipe } from './recipe'
+import { shapeFrom, type Cloth, type Marks, type Recipe } from './recipe'
 import { goesOver, type Card } from './rules'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -182,7 +182,7 @@ function normalsOf(p: Float32Array, i: ArrayLike<number>, weld: Uint32Array, out
 
 const place = new Float32Array(K * 4)
 /** A part in a person's shape: its corners' places and normals. */
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array): { p: Float32Array; n: Float32Array } {
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -209,6 +209,18 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
       p[c * 3] += (x / l) * w * 0.6
       p[c * 3 + 2] += (z / l) * w
     }
+  // (a strap goes over a jacket as over a shirt: as much further out as the jacket is thick)
+  if (thick)
+    for (const w of q.info.pieces) {
+      const straps = w.name === 'strap' || w.name === 'straps'
+      const behind = q.card.id === 'backpack'
+      for (let c = w.v0; c < w.v1; c++) {
+        if (straps) for (let a = 0; a < 3; a++) p[c * 3 + a] += q.n[c * 3 + a] * thick
+        else if (behind) p[c * 3 + 2] -= thick
+        else p[c * 3] += thick
+      }
+    }
+  if (q.card.slot === 'hair' && r.comb) combed(p, r.comb, hs, k)
   if (press && q.card.slot === 'hair') pressed(p, press, hs, k)
   // (a corner that is covered but holds a triangle that is not: it goes in under what covers it, so no edge is torn)
   const under = q.card.slot === 'bottom' ? 0.016 : 0.009
@@ -260,14 +272,41 @@ export const PRESS: Record<string, Press> = {
   beanie: { y: 0.036, fw: 0.13, side: 0, w: 0.093, d: 0.108, z: -0.012 },
   beret: { y: 0.082, fw: -0.12, side: -0.2, w: 0.09, d: 0.105, z: -0.018 },
 }
-function pressed(p: Float32Array, o: Press, hs: number, k: Float32Array) {
-  void k
-  const at: V3 = [HEAD[0], HEAD[1], HEAD[2]]
-  // (where the head's middle has gone: it grows from the chin)
+/** Where the head's middle has gone in a shape (it grows from the chin). */
+function headIn(k: Float32Array): V3 {
   const one = new Float32Array(K)
-  fieldsAt(...at, { head: true }, one)
-  const c = [...at]
+  fieldsAt(HEAD[0], HEAD[1], HEAD[2], { head: true }, one)
+  const c: V3 = [HEAD[0], HEAD[1], HEAD[2]]
   for (let f = 0; f < k.length; f++) for (let a = 0; a < 3; a++) c[a] += one[f * 3 + a] * k[f]
+  return c
+}
+/** Hair longer or shorter than it was made (what hangs under the ears), and fuller or flatter (how far it is off the skull). */
+function combed(p: Float32Array, o: { long?: number; full?: number }, hs: number, k: Float32Array) {
+  const [long, full] = [o.long ?? 0, o.full ?? 0]
+  if (!long && !full) return
+  const c = headIn(k)
+  const by = long * (long > 0 ? 0.32 : 0.45)
+  for (let v = 0; v < p.length; v += 3) {
+    let [x, y, z] = [(p[v] - c[0]) / hs, (p[v + 1] - c[1]) / hs, (p[v + 2] - c[2]) / hs]
+    if (full) {
+      // (from the skull out; hair far down on the shoulders lies as it lies)
+      const [dy, dz] = [y - 0.03, z + 0.012]
+      const l = Math.hypot(x / 0.079, dy / 0.087, dz / 0.095)
+      const out = Math.max(0, l - 1.04) * full * (full > 0 ? 0.42 : 0.34) * smooth(-0.16, -0.05, y)
+      const s = 1 + out / l
+      x *= s
+      y = 0.03 + dy * s
+      z = -0.012 + dz * s
+    }
+    const under = -0.03 - y
+    if (under > 0) y -= under * by * smooth(0, 0.05, under)
+    p[v] = c[0] + x * hs
+    p[v + 1] = c[1] + y * hs
+    p[v + 2] = c[2] + z * hs
+  }
+}
+function pressed(p: Float32Array, o: Press, hs: number, k: Float32Array) {
+  const c = headIn(k)
   for (let v = 0; v < p.length; v += 3) {
     const [x, y, z] = [(p[v] - c[0]) / hs, (p[v + 1] - c[1]) / hs, (p[v + 2] - c[2]) / hs]
     const up = y - (o.y + o.fw * z + o.side * x)
@@ -292,7 +331,7 @@ export type Person = Drawn & {
   seat: (k: number) => void
 }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over']
+const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over', 'hands', 'wrist', 'jewel', 'back']
 
 /** The ids a recipe draws. */
 export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string; cloth?: Cloth }[] {
@@ -334,6 +373,16 @@ function clothOf(c: Cloth = {}): [number[], number[], number[]] {
     [byte((c.scale ?? 1) * 64), byte((turn / Math.PI) * 255), STITCHES[(c.stitch ?? 'none') as Stitch] ?? 0, byte((c.wear ?? 0) * 255)],
     [...rgb(c.third, '#ebdbb8'), byte((c.shine ?? 0) * 255)],
     [...rgb(c.thread, '#e0a040'), 0],
+  ]
+}
+
+/** What is on a face, as the shader takes it: freckles and the spot; the lids' colour and how much of it. */
+function marksOf(m: Marks): [number[], number[], number[]] {
+  const at = (v: number) => byte(128 + v * 1270)
+  return [
+    [byte((m.freckles ?? 0) * 255), m.spot ? at(m.spot[0]) : 0, m.spot ? at(m.spot[1]) : 0, 0],
+    [...hex(m.lids?.color ?? '#000000').map((v) => byte(Math.sqrt(v) * 255)), byte((m.lids?.much ?? 0) * 255)],
+    [0, 0, 0, 0],
   ]
 }
 
@@ -390,14 +439,15 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const legs: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null, light)
+    const { p, n } = shaped(q, r, shape, hat ?? null, light, q.card.slot === 'back' && r.parts.over ? 0.016 : 0)
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
         else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
     const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
     const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
-    const cloth = clothOf(list[j].cloth)
+    const skin = q.card.slot === 'head'
+    const cloth = skin ? marksOf(r.skin) : clothOf(list[j].cloth)
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
@@ -431,7 +481,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
       // (another pattern: only on the part's own cloth, not on its leather or its buttons)
       U[o * 3 + 2] = kind >= 0 && q.kind[v] === base ? kind : q.kind[v]
       for (let a = 0; a < 4; a++) {
-        S[o * 4 + a] = q.seam[v * 4 + a]
+        // (a face: where on it this is, for its freckles)
+        S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : q.seam[v * 4 + a]
         T[o * 4 + a] = cloth[0][a]
         C[o * 4 + a] = cloth[1][a]
         E[o * 4 + a] = cloth[2][a]

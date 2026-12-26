@@ -1,5 +1,5 @@
 import { assemble, Store } from '../engine/assemble'
-import { anyone, CLOTHES, EYES, HAIRS, read, SKINS, wear, type Locks } from '../engine/dress'
+import { anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
 import type { Feature } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
 import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
@@ -225,6 +225,11 @@ const kind = (s: Slot, k?: string) => {
   show()
 }
 
+const spot = (s: [number, number] | null) => {
+  change({ marks: { ...me.marks, spot: s } })
+  show()
+}
+
 const SLOTS: [Slot, string, string | null][] = [
   ['top', 'למעלה', null],
   ['bottom', 'למטה', null],
@@ -235,6 +240,10 @@ const SLOTS: [Slot, string, string | null][] = [
   ['neck', 'צוואר', 'בלי'],
   ['glasses', 'משקפיים', 'בלי'],
   ['ears', 'עגילים', 'בלי'],
+  ['hands', 'כפפות', 'בלי'],
+  ['wrist', 'פרק היד', 'בלי'],
+  ['jewel', 'שרשרת', 'בלי'],
+  ['back', 'תיק', 'בלי'],
 ]
 const FACE: [string, [Feature, string][]][] = [
   [
@@ -484,6 +493,31 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => `${Math.round(v * 100)}`,
         (v) => change({ red: v }, true),
       ),
+      slider(
+        'נמשים',
+        me.marks?.freckles ?? 0,
+        [0, 1],
+        (v) => `${Math.round(v * 100)}`,
+        (v) => change({ marks: { ...me.marks, freckles: v } }, true),
+      ),
+      h('נקודת חן'),
+      row(
+        chip('בלי', !me.marks?.spot, () => spot(null)),
+        ...SPOTS.flatMap((s, k) => [s, [-s[0], s[1]] as [number, number]].slice(0, k < 3 ? 2 : 1)).map((s, k) => chip(String(k + 1), String(me.marks?.spot) === String(s), () => spot(s))),
+      ),
+      h('צבע על העפעפיים'),
+      dots(LIDS, me.marks?.lids?.color ?? null, 'עפעפיים', (c, live) => change({ marks: { ...me.marks, lids: { color: c, much: me.marks?.lids?.much || 0.6 } } }, live)),
+      ...(me.marks?.lids
+        ? [
+            slider(
+              'כמה',
+              me.marks.lids.much,
+              [0, 1],
+              (v) => `${Math.round(v * 100)}`,
+              (v) => change({ marks: { ...me.marks, lids: { ...me.marks!.lids!, much: v } } }, true),
+            ),
+          ]
+        : []),
       row(
         chip('לאפס את הפנים', false, () => {
           change({ face: {} })
@@ -503,6 +537,8 @@ const VIEWS: Record<string, () => Node[]> = {
       'קצוות',
       (c, live) => change({ tips: c }, live),
     ),
+    slider('אורך', me.comb?.long ?? 0, [-1, 1], percent, (v) => change({ comb: { ...me.comb, long: v } }, true)),
+    slider('נפח', me.comb?.full ?? 0, [-1, 1], percent, (v) => change({ comb: { ...me.comb, full: v } }, true)),
     h('זקן'),
     pics('beard', 'בלי'),
     slider(

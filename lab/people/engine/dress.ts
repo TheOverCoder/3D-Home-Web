@@ -1,6 +1,6 @@
 import type { Slot } from './kit'
 import { heights, TWEAKS, type Figure, type Tweak, type Wish } from './people'
-import type { Worn } from './recipe'
+import type { Marks, Worn } from './recipe'
 import { clash, type Card } from './rules'
 
 // Getting dressed: what goes on takes off what it cannot be worn with, and nobody is ever left without clothes. And a
@@ -8,7 +8,7 @@ import { clash, type Card } from './rules'
 
 type Parts = Wish['parts']
 /** the clothes, in the order they are looked at */
-export const CLOTHES: Slot[] = ['top', 'bottom', 'over', 'neck', 'socks', 'shoes', 'hat', 'glasses', 'ears']
+export const CLOTHES: Slot[] = ['top', 'bottom', 'over', 'neck', 'socks', 'shoes', 'hat', 'glasses', 'ears', 'hands', 'wrist', 'jewel', 'back']
 
 /** Puts a part on (or takes a slot's off), and settles the rest. Returns what is worn then. */
 export function wear(cards: Map<string, Card>, was: Parts, slot: Slot, put: Worn | null): Parts {
@@ -75,6 +75,15 @@ export const HAIRS: [string, string][] = [
 ]
 export const EYES = ['#3a2212', '#6b4423', '#8a6a35', '#5b7a3a', '#4f8a78', '#3f86a8', '#4a6f9a', '#7a8790']
 
+export const LIDS = ['#8a5a4a', '#a8763a', '#6a7f8f', '#7a5a86', '#4f7a6a', '#b05a6a', '#3a3038']
+/** where a beauty spot sits well */
+export const SPOTS: [number, number][] = [
+  [0.021, -0.045],
+  [0.041, -0.034],
+  [0.028, -0.077],
+  [0.045, -0.012],
+  [0.052, -0.058],
+]
 export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. */
 export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}): Wish {
@@ -170,6 +179,17 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
     const c = choose('hat', (q) => q.id !== 'hijab')
     if (c) on.hat = paint(c, cOver, cShoes, cMore)
   }
+  // (small things: now and then, and never all together)
+  for (const [slot, odds] of [
+    ['wrist', kid ? 0.06 : 0.22],
+    ['jewel', woman ? 0.22 : 0.03],
+    ['back', kid ? 0.25 : 0.12],
+    ['hands', coat < 0.45 ? 0.14 : 0.03],
+  ] as const) {
+    if (r() > odds) continue
+    const c = choose(slot, () => true)
+    if (c) on[slot] = c.slot === 'back' ? paint(c, cOver, cShoes, '#d9b04a') : slot === 'hands' ? paint(c, cMore, cShoes, cTop) : { id: c.id }
+  }
   on = dressed(cards, on)
   const keepFace = lock.face && was
   const keepClothes = lock.clothes && was
@@ -192,6 +212,16 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
       }
   if (keepClothes) me.figure = keepFace ? was.figure : figure
   me.parts = { ...looks, ...(keepClothes ? kept : on) }
+  if (!keepFace) {
+    // (freckles come with light skins, most of all with red hair)
+    const red = hair[0] === '#8a3d1c'
+    const marks: Marks = {}
+    if (skinAt < 5 && r() < (red ? 0.75 : kid ? 0.3 : 0.14)) marks.freckles = 0.35 + r() * 0.65
+    if (!kid && r() < 0.16) marks.spot = pick(SPOTS).map((v, k) => v * (k ? 1 : r() < 0.5 ? 1 : -1)) as [number, number]
+    if (woman && age > 15 && r() < 0.4) marks.lids = { color: pick(LIDS), much: 0.3 + r() * 0.5 }
+    me.marks = marks
+    me.comb = { long: bell(0.9), full: bell(0.8) }
+  }
   // (a scarf over the hair hides it: what cannot be worn with it goes)
   const hat = me.parts.hat && cards.get(me.parts.hat.id)
   if (hat?.instead) for (const x of hat.instead) delete me.parts[x]
@@ -214,7 +244,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
   if (typeof o.figure !== 'object' || !o.figure || !color(o.skin)) return null
   const parts: Parts = {}
   for (const [k, w] of Object.entries((o.parts ?? {}) as Record<string, Partial<Worn>>)) {
-    const c = w && cards.get(String(w.id))
+    const c = w && cards.get(RENAMED[String(w.id)] ?? String(w.id))
     if (!c || c.slot !== k) continue
     parts[c.slot] = { id: c.id }
     if (Array.isArray(w.colors)) parts[c.slot]!.colors = w.colors.slice(0, 3).map(color)
@@ -247,7 +277,20 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     tips: color(o.tips) ?? undefined,
     face: nums(o.face),
     rest: nums(o.rest),
+    marks: o.marks ? marksOf(o.marks, num, color) : undefined,
+    comb: o.comb ? { long: num((o.comb as Record<string, unknown>).long, -1, 1, 0), full: num((o.comb as Record<string, unknown>).full, -1, 1, 0) } : undefined,
     parts: dressed(cards, parts),
   }
+}
+/** A part whose name was changed or that another took the place of: old people still find it. */
+export const RENAMED: Record<string, string> = {}
+function marksOf(m: unknown, num: (x: unknown, a: number, b: number, or: number) => number, color: (x: unknown) => string | null): Marks {
+  const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>
+  const out: Marks = {}
+  if (o.freckles) out.freckles = num(o.freckles, 0, 1, 0)
+  if (Array.isArray(o.spot)) out.spot = [num(o.spot[0], -0.07, 0.07, 0.03), num(o.spot[1], -0.1, 0.07, -0.05)]
+  const l = o.lids as Record<string, unknown> | undefined
+  if (l && color(l.color)) out.lids = { color: color(l.color)!, much: num(l.much, 0, 1, 0.5) }
+  return out
 }
 export const PATTERNS = ['cloth', 'stripes', 'plaid', 'dots', 'flowers', 'knit', 'cord', 'denim', 'leather']

@@ -1,3 +1,4 @@
+import { EXTRAS } from './extras'
 import type { Self } from '../person'
 import { beard, bob, cap, curls, flowTo, hairPiece, hairline, longHair, moustache, plait, shortLocks, sleek, tail } from '../hair'
 import { fromHead, onNeck, skull, toHead } from '../head'
@@ -1291,6 +1292,6 @@ const extras: Spec[] = [
   { id: 'hoops', slot: 'ears', name: 'עגילי חישוק', colors: ['#e8b84a'], make: (s) => worn(earrings(s, { color: ONE, r: 0.0145 }), { of: 'hair' }) },
 ]
 
-export const PARTS: Spec[] = [...person, ...brows, ...lashes, ...sock, ...tops, ...dresses, ...legs, ...skirts, ...over, ...neck, ...feet, ...hair, ...beards, ...hats, ...extras]
+export const PARTS: Spec[] = [...person, ...brows, ...lashes, ...sock, ...tops, ...dresses, ...legs, ...skirts, ...over, ...neck, ...feet, ...hair, ...beards, ...hats, ...extras, ...EXTRAS]
 export const inSlot = (s: Slot) => PARTS.filter((p) => p.slot === s)
 export { browLine, front }
