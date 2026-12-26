@@ -1,8 +1,9 @@
 // `node lab/people/build.mjs <folder> [bake] [app] [pictures]`: makes the creator into a folder that any server can give.
 // `bake`: every part and what it covers (about a minute and a half); `app`: the page; `pictures`: one of each part and
-// each person, taken from the page itself. With none named, all three.
+// each person, taken from the page itself, on one sheet. With none named, all three. The page is `<folder>/page`; the parts
+// as they are baked stay beside it.
 import { execFile } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { cpus } from 'node:os'
 import path from 'node:path'
@@ -12,17 +13,18 @@ import { rolldown } from 'rolldown'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const run = promisify(execFile)
-const [out, ...want] = process.argv.slice(2)
-if (!out) throw new Error('where to?')
+const [to, ...want] = process.argv.slice(2)
+if (!to) throw new Error('where to?')
 const does = (k) => !want.length || want.includes(k)
-const b = path.join(out, 'b')
-for (const d of [b, path.join(out, 't')]) mkdirSync(d, { recursive: true })
+const out = path.join(to, 'page')
+const b = path.join(to, 'baked')
+for (const d of [b, path.join(out, 'p')]) mkdirSync(d, { recursive: true })
 const bundle = async (input, file, platform) => {
   const r = await rolldown({ input, platform, logLevel: 'silent' })
   await r.write({ file, format: 'esm' })
 }
 if (does('bake')) {
-  const maker = path.join(out, '..', 'people-bake.mjs')
+  const maker = path.join(to, 'bake.mjs')
   await bundle(path.join(here, 'engine/bake.ts'), maker, 'node')
   const ask = async (...a) => (await run(process.execPath, [maker, b, ...a])).stdout
   const each = async (what, ids) => {
@@ -34,8 +36,18 @@ if (does('bake')) {
     )
   }
   await ask('list')
-  await each('part', (await ask('ids')).trim().split('\n'))
+  const ids = (await ask('ids')).trim().split('\n')
+  await each('part', ids)
   await each('over', (await ask('covers')).trim().split('\n'))
+  // a part and what it covers go in one file: how long the first is, then the two
+  for (const id of ids) {
+    const part = readFileSync(path.join(b, `${id}.bin`))
+    const over = path.join(b, `${id}.over.bin`)
+    const head = Buffer.alloc(4)
+    head.writeUInt32LE(part.length)
+    writeFileSync(path.join(out, 'p', `${id}.bin`), Buffer.concat([head, part, existsSync(over) ? readFileSync(over) : Buffer.alloc(0)]))
+  }
+  cpSync(path.join(b, 'parts.json'), path.join(out, 'p/parts.json'))
   console.log('baked')
 }
 if (does('app')) {
@@ -83,20 +95,36 @@ if (does('pictures')) {
   const jobs = await page.evaluate(() => {
     const c = window.creator
     c.stage.still = true
-    return { parts: [...c.cards().values()].filter((q) => !['head', 'body', 'eyes'].includes(q.slot)).map((q) => ({ id: q.id, slot: q.slot, bare: q.instead ?? [] })), people: c.people() }
+    return { parts: [...c.cards().values()].filter((q) => !window.creator.BARE.includes(q.slot)).map((q) => ({ id: q.id, slot: q.slot, bare: q.instead ?? [] })), people: c.people() }
   })
-  const shoot = async (name) => {
+  const shots = []
+  const shoot = async () => {
     await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
-    await page.screenshot({ path: path.join(out, 't', `${name}.jpg`), type: 'jpeg', quality: 82, clip: { x: 0, y: 0, width: 210, height: 240 } })
+    shots.push((await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: 210, height: 240 } })).toString('base64'))
   }
   for (const j of jobs.parts) {
     await page.evaluate(async ([part, view]) => window.creator.pose(part, view), [j, ['dungarees', 'pinafore'].includes(j.id) ? [0.35, 0.72, 1.5] : VIEW[j.slot]])
-    await shoot(j.id)
+    await shoot()
   }
   for (const k of jobs.people) {
     await page.evaluate(async (who) => window.creator.portrait(who), k)
-    await shoot(`_${k}`)
+    await shoot()
   }
+  // (all on one sheet, ten in a row, in the order the page knows: the parts, then the people)
+  const sheet = await page.evaluate(async (all) => {
+    const c = document.createElement('canvas')
+    c.width = 1680
+    c.height = Math.ceil(all.length / 10) * 192
+    const g = c.getContext('2d')
+    for (const [k, d] of all.entries()) {
+      const i = new Image()
+      i.src = `data:image/jpeg;base64,${d}`
+      await i.decode()
+      g.drawImage(i, (k % 10) * 168, Math.floor(k / 10) * 192, 168, 192)
+    }
+    return c.toDataURL('image/jpeg', 0.84).split(',')[1]
+  }, shots)
+  writeFileSync(path.join(out, 'pictures.jpg'), Buffer.from(sheet, 'base64'))
   await browser.close()
   server.close()
   console.log('pictures', jobs.parts.length + jobs.people.length)

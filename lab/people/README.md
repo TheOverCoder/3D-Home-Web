@@ -16,7 +16,7 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
 - `bake.ts`: makes the parts' files (Node); `assemble.ts`: a person out of them (browser); `alive.ts`: blinks, glances, talk.
 - `creator/`: the page that sets it all by hand. `window.creator` drives it from a script (`get`, `set`, `anyone`, `portrait`).
 
-`node lab/people/build.mjs <folder> [bake] [app] [pictures]` builds the whole page there (about two minutes; name a step to run
+`node lab/people/build.mjs <folder> [bake] [app] [pictures]` builds the whole page into `<folder>/page` (about two minutes; name a step to run
 it alone). The tests: `npx vitest run lab/people`.
 
 Not solved yet: skirts and long coats are not right when seated; long hair does not swing; very near, collars and beards have

@@ -184,6 +184,19 @@ const PATTERN: [string, string][] = [
   ['leather', 'עור'],
 ]
 const percent = (v: number) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}`)
+/** what has no picture of its own */
+const BARE: string[] = ['head', 'body', 'eyes']
+/** A part's picture, or a person's, on the one sheet of them (build.mjs lays it: ten in a row, the parts and then the people). */
+function pic(id: string, who = false) {
+  const parts = [...cards.values()].filter((c) => !BARE.includes(c.slot))
+  const people = Object.keys(WISHES)
+  const k = who ? parts.length + people.indexOf(id) : parts.findIndex((c) => c.id === id)
+  const rows = Math.ceil((parts.length + people.length) / 10)
+  const box = el('span', { className: 'pic' })
+  box.style.backgroundSize = `1000% ${rows * 100}%`
+  box.style.backgroundPosition = `${((k % 10) / 9) * 100}% ${(Math.floor(k / 10) / (rows - 1)) * 100}%`
+  return box
+}
 /** the pictures of a slot's parts */
 function pics(s: Slot, none: string | null) {
   const box = el('div', { className: 'pics' })
@@ -196,7 +209,7 @@ function pics(s: Slot, none: string | null) {
   for (const c of cards.values()) {
     if (c.slot !== s) continue
     const b = chip('', now === c.id, () => dress(s, { id: c.id }))
-    b.append(el('img', { src: `t/${c.id}.jpg`, alt: '', loading: 'lazy' }), c.name)
+    b.append(pic(c.id), c.name)
     box.append(b)
   }
   return box
@@ -322,7 +335,7 @@ const VIEWS: Record<string, () => Node[]> = {
         change(structuredClone(w))
         show()
       })
-      b.append(el('img', { src: `t/_${k}.jpg`, alt: '', loading: 'lazy' }), w.name)
+      b.append(pic(k, true), w.name)
       people.append(b)
     }
     return [
@@ -622,14 +635,26 @@ setInterval(() => {
 
 async function start() {
   try {
-    const q = await fetch('b/parts.json')
+    const q = await fetch('p/parts.json')
     if (!q.ok) throw new Error(String(q.status))
     const list = (await q.json()) as Card[]
     cards = new Map(list.map((c) => [c.id, c]))
-    store = new Store(list, async (p) => {
-      const f = await fetch(`b/${p}`)
-      if (!f.ok) throw new Error(`${p}: ${f.status}`)
+    // (a part's file holds what it covers too: asked for twice, brought once)
+    const files = new Map<string, Promise<ArrayBuffer>>()
+    const bring = async (id: string) => {
+      const f = await fetch(`p/${id}.bin`)
+      if (!f.ok) throw new Error(`${id}: ${f.status}`)
       return f.arrayBuffer()
+    }
+    store = new Store(list, async (p) => {
+      const id = p.split('.')[0]
+      const file = files.get(id) ?? bring(id)
+      files.set(id, file)
+      const done = () => void files.delete(id)
+      file.then(done, done)
+      const all = await file
+      const cut = 4 + new DataView(all).getUint32(0, true)
+      return p.endsWith('.over.bin') ? all.slice(cut) : all.slice(4, cut)
     })
     const last = kept<Me>('now')
     const w = last && read(cards, JSON.stringify(last))
@@ -664,6 +689,7 @@ const PLAIN: Me = {
   },
 }
 ;(window as unknown as { creator: unknown }).creator = {
+  BARE,
   stage,
   get: () => me,
   set: (w: Me) => change(w),
