@@ -26,7 +26,7 @@ export const guestOf = <T>(p: Panel<T>): Guest => ({
 let sewing: Panel<unknown> | null = null
 let due = 0
 /** the kind of garment each slot begins with */
-const FIRST: Partial<Record<Slot, string>> = { top: 'top', bottom: 'trousers', over: 'jacket', neck: 'scarf', socks: 'socks' }
+const FIRST: Partial<Record<Slot, string>> = { top: 'top', bottom: 'trousers', over: 'jacket', neck: 'scarf', socks: 'socks', hat: 'hat', shoes: 'shoes' }
 export function clothesTab(on?: Slot) {
   sewing ??= new Panel(
     clothes,

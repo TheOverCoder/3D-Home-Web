@@ -597,8 +597,16 @@ const VIEWS: Record<string, () => Node[]> = {
       line,
       ...(hint ? [el('p', { className: 'note', textContent: hint })] : []),
       ...(by ? [el('p', { className: 'note', textContent: `עכשיו לובשים ${cards.get(by.id)!.name}. בחירה כאן תחליף אותה.` })] : []),
-      ...(['top', 'bottom', 'over', 'neck', 'socks'].includes(slot)
-        ? [row(chip(me.made?.[slot] && me.parts[slot]?.id.startsWith('made-') ? 'לשנות את התפירה' : 'לתפור בגד חדש', false, () => creator.toClothes(slot)))]
+      ...(['top', 'bottom', 'over', 'neck', 'socks', 'hat', 'shoes'].includes(slot)
+        ? [
+            row(
+              chip(
+                me.made?.[slot] && me.parts[slot]?.id.startsWith('made-') ? 'לשנות את התפירה' : slot === 'hat' ? 'לתפור כובע חדש' : slot === 'shoes' ? 'לתפור נעליים חדשות' : 'לתפור בגד חדש',
+                false,
+                () => creator.toClothes(slot),
+              ),
+            ),
+          ]
         : []),
       pics(slot, none),
       ...colorsOf(slot),

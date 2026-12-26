@@ -769,7 +769,8 @@ function trays(b: Bench, D: Design, a: Ask) {
     b.put(plank(-hx + 0.01, hx - 0.01, y, y + 0.016, -hz + 0.01, hz - 0.01, 0.003), k % 2 ? D.metal : f)
     const kind = d.of(k).pick([0, 1, 2, 3, 0])
     if (d.of(`${k} full`).yes(0.12)) continue
-    const m = kind === 2 ? 5 : kind === 0 ? 4 : 3
+    // (a row less on each, where all of them full are too much)
+    const m = (kind === 2 ? 5 : kind === 0 ? 4 : 3) - (a.dressed ? 0 : 1)
     for (let i = 0; i < m; i++) {
       const x = -hx + 0.07 + ((a.w - 0.14) * (i + 0.5)) / m
       if (kind === 0 || kind === 2) loaf(b, [x, y + 0.0152, 0.0], kind, kind === 2 ? 0.95 : 1, d.of(i).bell() * 0.08)
