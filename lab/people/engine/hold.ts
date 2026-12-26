@@ -1,6 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Built } from '../../engines/base/thing'
 import type { Grip, Held } from '../../engines/tools/engine'
+import type { Pose } from '../draw'
 import { ARM_OUT } from '../bones'
 import type { Person } from './assemble'
 import { shapeFrom } from './recipe'
@@ -39,6 +40,18 @@ const UP = new Vector3(0, 1, 0)
 
 /** How far fingers are closed round what they hold (Pose.fingersL and R). */
 export const CLOSED = 1.25
+
+/** How arms stand round what is held, over whatever else they do: a pose's arms. */
+export function armsFor(h: Held, side: Side = 'R'): Pose {
+  if (h.both) {
+    // (hands as far apart as the thing is wide)
+    const out = Math.max(-0.12, Math.min(0.5, (h.both - 0.36) * 1.1))
+    return { armL: [0.55, out], armR: [0.55, out], elbowL: 1.1, elbowR: 1.1, fingersL: 0.5, fingersR: 0.5 }
+  }
+  const heavy = h.hangs && h.size[2] > 0.15
+  const arm = (heavy ? [0.06, 0.16] : [0.5, 0.14]) as [number, number]
+  return { [`arm${side}`]: arm, [`elbow${side}`]: heavy ? 0.12 : 1.35, [`fingers${side}`]: CLOSED }
+}
 
 /** One thing held by one person. Call `step` after every pose. */
 export class Holding {

@@ -277,6 +277,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     tips: color(o.tips) ?? undefined,
     face: nums(o.face),
     rest: nums(o.rest),
+    hold: holdOf(o.hold),
     marks: o.marks ? marksOf(o.marks, num, color) : undefined,
     comb: o.comb ? { long: num((o.comb as Record<string, unknown>).long, -1, 1, 0), full: num((o.comb as Record<string, unknown>).full, -1, 1, 0) } : undefined,
     parts: dressed(cards, parts),
@@ -284,6 +285,10 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
 }
 /** A part whose name was changed or that another took the place of: old people still find it. */
 export const RENAMED: Record<string, string> = {}
+function holdOf(h: unknown): Wish['hold'] {
+  const o = h as Record<string, unknown> | undefined
+  return o && typeof o.what === 'string' && /^[a-z]{2,20}$/.test(o.what) ? { what: o.what, seed: Number.isFinite(o.seed) ? Number(o.seed) | 0 : 1 } : undefined
+}
 function marksOf(m: unknown, num: (x: unknown, a: number, b: number, or: number) => number, color: (x: unknown) => string | null): Marks {
   const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>
   const out: Marks = {}

@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { strike, type Pose } from '../draw'
+import { build, discard } from '../../engines/base/thing'
+import type { Held } from '../../engines/tools/engine'
+import { armsFor, Holding } from '../engine/hold'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
 import { MOODS } from '../engine/recipe'
@@ -80,6 +83,7 @@ export class Stage {
     this.skirt = skirt
     this.alive = new Alive(p.face)
     this.scene.add(p.root)
+    this.carry(this.held)
     if (!was) this.frame(false)
     else {
       // (another height: the eye stays on the same place of them)
@@ -88,16 +92,28 @@ export class Stage {
       this.orbit.target.y = y
     }
   }
+  private held: Held | null = null
+  private holding: Holding | null = null
+  /** What is in their hand from now on (null: nothing). */
+  carry(h: Held | null) {
+    if (this.holding) {
+      this.holding.drop()
+      discard(this.holding.built)
+      this.holding = null
+    }
+    this.held = h
+    if (h && this.person) this.holding = new Holding(this.person, h, build(h))
+  }
   private lookY() {
     const p = this.person!
-    return (this.near ? p.info.joints.head[1] + 0.055 : 0.93) * p.info.tall
+    return (this.near ? p.info.joints.head[1] + 0.055 : 0.84) * p.info.tall
   }
   frame(near: boolean) {
     this.near = near
     if (!this.person) return
     const w = this.canvas.clientWidth / this.canvas.clientHeight
     const tall = this.person.info.tall
-    const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.16 * Math.max(tall, 0.8), 1.2]
+    const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.34 * Math.max(tall, 0.8), 1.2]
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
     const far = Math.max(high / 2 / t, wide / 2 / t / w)
     const y = this.lookY()
@@ -139,7 +155,9 @@ export class Stage {
         const down = Math.max(0, 1 - Math.abs(v[0]) / 0.7)
         q[a] = [v[0], Math.max(v[1], this.person.clear * down), v[2]]
       }
+      if (this.held) Object.assign(q, armsFor(this.held))
       strike(this.person, q)
+      this.holding?.step()
       this.person.seat(((q.thighL?.[0] ?? 0) + (q.thighR?.[0] ?? 0)) / 2.6)
       if (this.still) this.person.face.set(MOODS[this.mood])
       else this.alive?.step(now, MOODS[this.mood], this.act === 'talk')

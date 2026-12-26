@@ -2,6 +2,7 @@ import { lodge } from '../../people/creator/app'
 import type { Engine } from '../base/engine'
 import type { Thing } from '../base/thing'
 import furniture from '../furniture/engine'
+import toolbox from '../tools/engine'
 import { Panel } from './panel'
 import { Things } from './things'
 import { $, chip, keep, kept } from './ui'
@@ -70,7 +71,7 @@ setInterval(() => {
   if (b && !$('e-things').hidden) $('numbers').textContent = `${b.tris.toLocaleString('he')} משולשים · ${b.draws} ציורים · ${stage!.fps} תמונות בשנייה`
 }, 700)
 
-for (const e of [furniture]) tabs.push(thing(e))
+for (const e of [furniture, toolbox]) tabs.push(thing(e))
 
 // ── which one ──
 let now = ''

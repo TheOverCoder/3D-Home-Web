@@ -162,6 +162,8 @@ export type Wish = {
   rest?: Partial<Record<Move, number>>
   marks?: Marks
   comb?: Recipe['comb']
+  /** what is in their hand: a tool's name (lab/engines/tools), and the number it is made of */
+  hold?: { what: string; seed: number }
   parts: Partial<Record<Slot, Worn>>
 }
 /** A redder, darker colour of a skin: for its lips and cheeks. */

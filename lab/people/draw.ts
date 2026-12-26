@@ -1,7 +1,7 @@
 import { Bone, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import type { Head } from './pack'
-import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH } from '../engines/cloth/shader'
 import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
+import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH } from '../engines/cloth/shader'
 import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 
 // Drawing a made person: one mesh, one material, one draw. The weave of a shirt, the stitches of a knit, the strands of
@@ -44,6 +44,7 @@ if ( gKind < 0.5 ) { // skin
   col *= mix( 1.0, 0.66 + 0.68 * s, k ); gGloss = 0.46; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 );
 } else if ( gKind < 7.5 ) { // leather
   col *= 0.9 + 0.2 * vnoise( uv * 220.0 ); gGloss = 0.42;
+  if ( vT.z > 0.5 && vT.z < 31.5 ) col = sewn( vT.z, col, vS, fwidth( vS ), vE.rgb * vE.rgb, c2, c2, 0.0 );
 } else if ( gKind < 8.5 ) { gGloss = 0.5; // rubber
 } else if ( gKind < 9.5 ) { gGloss = 0.28; // metal
 } else if ( gKind < 10.5 ) { // an eye: uv is where it is from the pupil's middle, in balls' radii
@@ -55,7 +56,7 @@ if ( gKind < 0.5 ) { // skin
   // the lid's own shade over the top of the ball
   col *= mix( 1.0, 0.5, smoothstep( 0.02, 0.46, uv.y ) ); gGloss = 0.12; ao = mix( ao, 1.0, 0.55 );
 } else if ( gKind < 14.5 ) { // straw
-  float w = wave( uv.y * 150.0 ), s = wave( uv.x * 120.0 + step( 0.0, w ) * 0.5 ); col = mix( c1 * ( 0.88 + 0.14 * w + 0.1 * s ), c2, two ); gGloss = 0.7;
+  vec2 fu = fwidth( uv ); float w = wave( uv.y * 150.0, fu.y * 150.0 ), s = wave( uv.x * 120.0 + step( 0.0, w ) * 0.5, fu.x * 120.0 ); col = mix( c1 * ( 0.88 + 0.14 * w + 0.1 * s ), c2, two ); gGloss = 0.7;
 } else { col *= 0.72 + 0.56 * vnoise( uv * 420.0 ); gGloss = 0.96; gSheen = col * 0.5; } // fur
 diffuseColor.rgb = col;
 `

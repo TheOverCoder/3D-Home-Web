@@ -6,6 +6,8 @@ import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type 
 import { LIMIT, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
+import type { Row } from '../../engines/base/rows'
+import tools3d, { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
 import { Stage, type Act } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
@@ -84,6 +86,7 @@ async function make() {
       const skirt = Object.values(me.parts).some((w) => w && LONG.has(w.id))
       const p = await assemble(store, person(me.name, me))
       stage.put(p, skirt)
+      hand()
       $('wait').hidden = true
       $('fail').hidden = true
       $('name').textContent = me.name || 'דמות חדשה'
@@ -94,6 +97,14 @@ async function make() {
     $('fail').hidden = false
   }
   busy = false
+}
+let inHand = ''
+/** what they hold, made only when it is another */
+function hand() {
+  const key = me.hold && TOOL_NAMES.includes(me.hold.what) ? `${me.hold.what} ${me.hold.seed}` : ''
+  if (key === inHand) return
+  inHand = key
+  stage.carry(key ? toolOf(me.hold!.what, me.hold!.seed) : null)
 }
 $('again').onclick = () => {
   $('fail').hidden = true
@@ -588,6 +599,11 @@ const VIEWS: Record<string, () => Node[]> = {
         return b
       }),
     ),
+    h('ביד'),
+    row(
+      chip('כלום', !me.hold, () => take(null)),
+      ...TOOL_ROW.options.map(([k, t]) => chip(t, me.hold?.what === k, () => take(k))),
+    ),
     h('מצב רוח'),
     row(
       ...Object.entries({ calm: 'רגוע', happy: 'שמח', laugh: 'צוחק', sad: 'עצוב', surprise: 'מופתע', angry: 'כועס', think: 'חושב' }).map(([k, t]) =>
@@ -600,6 +616,11 @@ const VIEWS: Record<string, () => Node[]> = {
     ),
     el('p', { className: 'note', id: 'say' }),
   ],
+}
+const TOOL_ROW = tools3d.rows[0] as Extract<Row, { kind: 'choice' }>
+const take = (what: string | null) => {
+  change({ hold: what ? { what, seed: (Math.random() * 1e6) | 0 } : undefined })
+  show()
 }
 const TABS: [string, string][] = [
   ['who', 'דמות'],
@@ -629,7 +650,8 @@ function show() {
   const y = scrollY
   const line = panel.querySelector('.line')?.scrollLeft
   panel.replaceChildren(...VIEWS[tab]())
-  if (line) panel.querySelector('.line')!.scrollLeft = line
+  const row = panel.querySelector('.line')
+  if (line && row) row.scrollLeft = line
   scrollTo({ top: y })
 }
 function zoom(near: boolean) {

@@ -1,5 +1,5 @@
-// `node lab/people/build.mjs <folder> [bake] [app] [pictures]`: makes the engines' page into a folder that any server can give.
-// `bake`: every part and what it covers (about a minute and a half); `app`: the page; `pictures`: one of each part and
+// `node lab/people/build.mjs <folder> [bake] [join] [app] [pictures]`: makes the engines' page into a folder that any server can give.
+// `bake`: every part and what it covers (about a minute and a half; `join`: only put into the page again); `app`: the page; `pictures`: one of each part and
 // each person, taken from the page itself, on one sheet. With none named, all three. The page is `<folder>/page`; the parts
 // as they are baked stay beside it.
 import { execFile } from 'node:child_process'
@@ -35,6 +35,10 @@ if (does('bake')) {
   const ids = (await ask('ids')).trim().split('\n')
   await each('part', ids)
   await each('over', (await ask('covers')).trim().split('\n'))
+  console.log('baked')
+}
+if (does('bake') || want.includes('join')) {
+  const ids = JSON.parse(readFileSync(path.join(b, 'parts.json'), 'utf8')).map((c) => c.id)
   // a part and what it covers go in one file: how long the first is, then the two
   for (const id of ids) {
     const part = readFileSync(path.join(b, `${id}.bin`))
@@ -44,7 +48,6 @@ if (does('bake')) {
     writeFileSync(path.join(out, 'p', `${id}.bin`), Buffer.concat([head, part, existsSync(over) ? readFileSync(over) : Buffer.alloc(0)]))
   }
   cpSync(path.join(b, 'parts.json'), path.join(out, 'p/parts.json'))
-  console.log('baked')
 }
 if (does('app')) {
   await bundle(path.join(here, '../engines/page/main.ts'), path.join(out, 'app.js'), 'browser')
@@ -81,6 +84,10 @@ if (does('pictures')) {
     ears: [0.8, 1.57, 0.3],
     brows: [0, 1.645, 0.2],
     lashes: [0.15, 1.63, 0.2],
+    hands: [0.9, 0.82, 0.4, 0.2],
+    wrist: [0.9, 0.88, 0.34, 0.2],
+    jewel: [0.2, 1.36, 0.42],
+    back: [2.4, 1.15, 0.9],
   }
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } })
   await page.goto(at)
