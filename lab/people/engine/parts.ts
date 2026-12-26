@@ -1,6 +1,7 @@
 import { EXTRAS } from './extras'
+import { falling, MORE_HAIR } from './hairs'
 import type { Self } from '../person'
-import { beard, bob, cap, curls, flowTo, hairPiece, hairline, longHair, moustache, plait, shortLocks, sleek, tail } from '../hair'
+import { beard, bob, cap, curls, flowTo, hairPiece, hairline, moustache, plait, shortLocks, sleek, tail } from '../hair'
 import { fromHead, onNeck, skull, toHead } from '../head'
 import { boneOf } from '../bones'
 import { blend } from '../person'
@@ -827,7 +828,7 @@ const H = (id: string, name: string, make: (s: Self) => Piece | Piece[], colors 
   },
 })
 const hair: Spec[] = [
-  H('long', 'שיער ארוך גלי', (s) => longHair(s, { long: 0.3, wave: 0.0085, part: 0.3, tips: TWO, seed: 4, worn: s.body.trunk(0.3, 0.02) })),
+  H('long', 'שיער ארוך גלי', falling({ long: 0.29, wide: 1.03, wave: 0.0065, part: 0.026, layers: 0.02, tris: 5000 })),
   H('bob', 'קארה עם פוני', (s) => bob(s, { long: 0.082, fringe: 0.037, tips: TWO }), ['#17131a', '#2c2632']),
   H('bob-open', 'קארה פתוח', (s) => bob(s, { long: 0.075, wave: 0.004, tips: TWO })),
   H(
@@ -1292,6 +1293,24 @@ const extras: Spec[] = [
   { id: 'hoops', slot: 'ears', name: 'עגילי חישוק', colors: ['#e8b84a'], make: (s) => worn(earrings(s, { color: ONE, r: 0.0145 }), { of: 'hair' }) },
 ]
 
-export const PARTS: Spec[] = [...person, ...brows, ...lashes, ...sock, ...tops, ...dresses, ...legs, ...skirts, ...over, ...neck, ...feet, ...hair, ...beards, ...hats, ...extras, ...EXTRAS]
+export const PARTS: Spec[] = [
+  ...person,
+  ...brows,
+  ...lashes,
+  ...sock,
+  ...tops,
+  ...dresses,
+  ...legs,
+  ...skirts,
+  ...over,
+  ...neck,
+  ...feet,
+  ...hair,
+  ...MORE_HAIR.map(([id, name, make, colors]) => H(id, name, make, colors)),
+  ...beards,
+  ...hats,
+  ...extras,
+  ...EXTRAS,
+]
 export const inSlot = (s: Slot) => PARTS.filter((p) => p.slot === s)
 export { browLine, front }

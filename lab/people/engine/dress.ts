@@ -1,3 +1,4 @@
+import { GROWN_HAIR, HERS, HIS, TIGHT, YOUNG_HAIR } from './hairs'
 import type { Slot } from './kit'
 import { heights, TWEAKS, type Figure, type Tweak, type Wish } from './people'
 import type { Marks, Worn } from './recipe'
@@ -129,10 +130,14 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
   }
   const eye = skinAt < 4 ? pick(EYES) : pick(EYES.slice(0, 3))
   const rest = 0.14 + r() * 0.34
-  const her = ['long', 'bob', 'bob-open', 'plaits', 'bun', 'ponytail', 'curls', 'afro', 'short']
-  const his = ['swept', 'short', 'crop', 'curls', 'afro', 'locs', 'ponytail']
-  const curly = ['afro', 'locs', 'curls', 'plaits', 'crop', 'bun']
-  const styles = (woman ? her : his).filter((h) => cards.has(h) && (kid ? h !== 'bun' && h !== 'swept' : woman || true) && (skinAt < 6 || curly.includes(h)) && (skinAt > 3 || h !== 'afro'))
+  const styles = (woman ? HERS : HIS).filter(
+    (h) =>
+      cards.has(h) &&
+      !(kid && GROWN_HAIR.includes(h)) &&
+      !(age > 40 && YOUNG_HAIR.includes(h)) &&
+      (skinAt < 6 || TIGHT.includes(h)) &&
+      (skinAt > 3 || !['afro', 'locs', 'puffs', 'rows', 'thin-plaits'].includes(h)),
+  )
   const bald = !woman && age > 48 && r() < 0.4
   const parts: Parts = {}
   parts.hair = { id: bald ? 'ring' : pick(styles) }

@@ -372,7 +372,7 @@ function clothOf(c: Cloth = {}): [number[], number[], number[]] {
   return [
     [byte((c.scale ?? 1) * 64), byte((turn / Math.PI) * 255), STITCHES[(c.stitch ?? 'none') as Stitch] ?? 0, byte((c.wear ?? 0) * 255)],
     [...rgb(c.third, '#ebdbb8'), byte((c.shine ?? 0) * 255)],
-    [...rgb(c.thread, '#e0a040'), 0],
+    [...rgb(c.thread, '#e0a040'), c.thread ? 255 : 0],
   ]
 }
 

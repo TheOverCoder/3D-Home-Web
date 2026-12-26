@@ -176,6 +176,17 @@ export function tintOf(skin: string): { lips: string; blush: string } {
       .padStart(2, '0')
   return { lips: `#${h(r * 0.83)}${h(g * 0.5)}${h(b * 0.52)}`, blush: `#${h(r * 0.93)}${h(g * 0.48)}${h(b * 0.42)}` }
 }
+/** High hair cannot stand up in a hat: what it looks like combed down under one (the words keep the real one). */
+const UNDER_HAT: Record<string, string> = {
+  'top-curls': 'crop', spiky: 'crop', crest: 'crop', quiff: 'short', bun: 'low-bun', 'man-bun': 'low-bun', 'crown-plait': 'low-bun',
+  'high-pony': 'low-pony', ponytail: 'low-pony', 'half-up': 'long', 'space-buns': 'plaits', pigtails: 'plaits', puffs: 'plaits',
+} // prettier-ignore
+/** hats that leave the top of the head free */
+const OPEN = /band|crown|wreath|tiara|visor|bow/
+export const hairUnder = (parts: Wish['parts']): Wish['parts'] => {
+  const to = parts.hat && !OPEN.test(parts.hat.id) && parts.hair && UNDER_HAT[parts.hair.id]
+  return to ? { ...parts, hair: { ...parts.hair, id: to } } : parts
+}
 /** A whole recipe from a figure and what they wear: head, body, eyes, brows and lashes are filled in. */
 export function person(name: string, o: Wish): Recipe {
   const { figure: f } = o
@@ -201,7 +212,7 @@ export function person(name: string, o: Wish): Recipe {
       eyes: P('eyes'),
       brows: P(f.frame > 0.5 && f.age > 14 ? 'brows-full' : 'brows-soft'),
       lashes: P(f.frame < 0.5 ? 'lash-long' : 'lash-thin'),
-      ...o.parts,
+      ...hairUnder(o.parts),
     },
   }
 }
