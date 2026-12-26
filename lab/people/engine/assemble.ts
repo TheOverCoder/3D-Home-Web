@@ -25,6 +25,8 @@ export type Part = PartData & {
   over: Over
   fields?: Float32Array
   features?: Float32Array
+  /** which of them move anything of it */
+  felt?: number[]
   moves?: { at: Uint32Array; by: Float32Array }
   /** corners in the same place share a number: for the light across a seam */
   weld?: Uint32Array
@@ -93,11 +95,12 @@ function learn(q: Part) {
   q.fields = new Float32Array(n * K)
   const isHead = q.info.pieces.some((w) => w.way.of)
   if (isHead) q.features = new Float32Array(n * KF)
+  const beard = q.card.slot === 'beard'
   q.bits = []
   for (const w of q.info.pieces) {
     const how = follow(w.way)
     for (let v = w.v0; v < w.v1; v++) fieldsAt(q.p[v * 3], q.p[v * 3 + 1], q.p[v * 3 + 2], how, q.fields, v * K)
-    if (w.way.of && q.features) for (let v = w.v0; v < w.v1; v++) featuresAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H, w.way.of, q.features, v * KF)
+    if (w.way.of && q.features) for (let v = w.v0; v < w.v1; v++) featuresAt((q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H, beard ? 'beard' : w.way.of, q.features, v * KF)
     if (w.way.whole) {
       // things that move whole: found by what their triangles join
       const up = new Map<number, number>()
@@ -182,6 +185,10 @@ function normalsOf(p: Float32Array, i: ArrayLike<number>, weld: Uint32Array, out
   }
 }
 
+const reaches = (g: Float32Array, i: number) => {
+  for (let k = i * 3; k < g.length; k += KF) if (g[k] || g[k + 1] || g[k + 2]) return true
+  return false
+}
 const place = new Float32Array(K * 4)
 /** A part in a person's shape: its corners' places and normals. */
 function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0): { p: Float32Array; n: Float32Array } {
@@ -192,12 +199,16 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
   bend(q.p, q.fields!, k, p)
   const hs = H * (1 + k[0])
   if (q.features) {
-    const live = FEATURES.map((f, i) => [i, r.face[f] ?? 0] as const).filter((v) => v[1])
-    const eye = r.face.eyeSize ?? 0
-    for (const [i, v] of live) {
-      // (the eye's opening is measured in its own size)
-      void eye
-      for (let c = 0; c < n; c++) for (let a = 0; a < 3; a++) p[c * 3 + a] += q.features[c * KF + i * 3 + a] * v * hs
+    const g = q.features
+    // (only the features that reach this part at all)
+    for (const i of (q.felt ??= FEATURES.map((_f, j) => j).filter((j) => reaches(g, j)))) {
+      const v = (r.face[FEATURES[i]] ?? 0) * hs
+      if (v)
+        for (let c = 0, j = i * 3; c < n * 3; c += 3, j += KF) {
+          p[c] += g[j] * v
+          p[c + 1] += g[j + 1] * v
+          p[c + 2] += g[j + 2] * v
+        }
     }
   }
   // what is worn over all gives a little more room to a belly and hips than what is under it
@@ -384,7 +395,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const list = idsOf(r)
   const parts = await Promise.all(list.map((q) => store.part(q.id)))
   const shape = shapeFrom(r.shape)
-  const hat = r.parts.hat ? PRESS[r.parts.hat.id] : null
+  const hat = r.parts.hat ? (store.card(r.parts.hat.id).press ?? PRESS[r.parts.hat.id]) : null
   // ── how many corners and triangles there will be: what is covered is left out ──
   const keep = parts.map((q) => {
     const n = q.info.count
@@ -745,8 +756,11 @@ export class Face {
   /** Each movement from 0 to 1 (over the face at rest, which is its recipe's). */
   set(want: Partial<Record<Move, number>>) {
     const rest = this.r.rest ?? {}
+    // (eyes made narrower or wider: their lids start from there, and still shut)
+    const lids = -(this.r.face.eyeOpen ?? 0)
     const w = MOVES.map((m) => {
-      const v = (want[m] ?? 0) + (rest[m] ?? 0)
+      let v = (want[m] ?? 0) + (rest[m] ?? 0)
+      if (m === 'blinkL' || m === 'blinkR') v = lids + v * (1 - lids)
       return m === 'shut' ? 1.07 : m === 'arcL' || m === 'arcR' ? 0 : Math.max(-0.3, Math.min(1, v))
     })
     // (a lid goes round the ball: half way it is further out than the straight way)

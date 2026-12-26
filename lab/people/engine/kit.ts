@@ -58,6 +58,8 @@ export type Spec = {
   takes?: 1 | 2 | 3
   /** other slots it takes the place of */
   instead?: Slot[]
+  /** a hat: where hair goes in under it, in the head's space (its edge at y + fw·z + side·x; there it is w wide and d deep, half, round z) */
+  press?: { y: number; fw: number; side: number; w: number; d: number; z: number }
   tags?: string[]
   make: (s: Self) => { pieces: Baked[]; cover: Sdf[] }
 }
