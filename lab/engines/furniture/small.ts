@@ -1,4 +1,5 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
+import { bit, BITS, bitSize, type BitKind } from './bits'
 import type { Dice } from '../base/dice'
 import { hex, lit, mixed, type Bench, type Finish } from './bench'
 import { circle, pillow, pipe, plank, plankAt, rod, steps, sweep, turned } from './form'
@@ -91,7 +92,7 @@ function book(x0: number, x1: number, y: number, tall: number, z0: number, z1: n
   return s
 }
 /** Books along a shelf from x0 to x1, their backs at z0: runs of them, a leaning one, a pile, a thing between. */
-export function bookRow(b: Bench, D: Design, d: Dice, x0: number, x1: number, y: number, z0: number, z1: number, high: number, full = 0.85) {
+export function bookRow(b: Bench, D: Design, d: Dice, x0: number, x1: number, y: number, z0: number, z1: number, high: number, full = 0.85, thick = 1) {
   const deep = z1 - z0
   let x = x0 + 0.004
   const most = Math.min(0.32, high - 0.03)
@@ -102,14 +103,22 @@ export function bookRow(b: Bench, D: Design, d: Dice, x0: number, x1: number, y:
     if (d() > full) {
       const w = Math.min(left, d.in(0.1, 0.24))
       if (w > 0.12 && high > 0.16 && d.yes(0.75))
-        thing(b, D, d.of(`thing ${Math.round(x * 999)}`), d.pick(['vase', 'box', 'jug', 'frame', 'plant', 'stack', 'bowl']), [x + w / 2, y, (z0 + z1) / 2 + 0.01], w * 0.46, high - 0.02)
+        thing(
+          b,
+          D,
+          d.of(`thing ${Math.round(x * 999)}`),
+          d.pick(['vase', 'box', 'jug', 'frame', 'plant', 'stack', 'bowl', 'boat', 'camera', 'hourglass', 'bird', 'shell', 'cactus', 'teapot', 'globe', 'candle']),
+          [x + w / 2, y, (z0 + z1) / 2 + 0.01],
+          w * 0.46,
+          high - 0.02,
+        )
       x += w
       continue
     }
-    const n = 3 + Math.floor(d() * 5)
+    const n = Math.round((3 + Math.floor(d() * 5)) / thick)
     const run = d.pick(tones)
     for (let k = 0; k < n && x < x1 - 0.03; k++) {
-      const w = d.in(0.018, 0.042)
+      const w = d.in(0.018, 0.042) * thick
       if (x + w > x1 - 0.002) break
       const h = most * d.in(0.68, 1)
       const back = z0 + d.in(0.004, deep * 0.2)
@@ -149,10 +158,12 @@ export type SmallKind =
   | 'towels'
   | 'radio'
   | 'bust'
+  | BitKind
 /** Puts one small thing with its foot at `at`, no wider than `r` round it nor taller than `high`. */
 export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: number, high = 0.5) {
   const [x, y0, z] = at
   const y = y0 - 0.0008
+  if ((BITS as string[]).includes(kind)) return bit(b, D, d, kind as BitKind, [x, y, z], r, high)
   const tones = [D.plan.accent, D.plan.cloth, D.plan.second, '#f0e9da', '#b96a42', '#3f6470', '#d8a24a']
   const f: Finish = { is: 'glaze', c: hex(d.pick(tones)) }
   const pale = hex('#f4eee2')
@@ -224,7 +235,7 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
     const s = Math.min(1, r / 0.09, high / 0.2)
     b.put(plankAt(x, y + 0.011 * s, z, 0.085 * s, 0.011 * s, 0.04 * s, 0.003), D.wood)
     b.put(sweep([[x, y + 0.1 * s, z - 0.03 * s], [x, y + 0.1 * s, z + 0.03 * s]], () => circle(0.08 * s, 14), { round: true }), D.wood, { up: true }) // prettier-ignore
-    face(b, D, [x, y + 0.1 * s, z + 0.0305 * s], 0.066 * s)
+    face(b, D, [x, y + 0.1 * s, z + 0.0305 * s], 0.066 * s, d.of('face'))
   } else if (kind === 'cup' || kind === 'tea') {
     const c: Finish = { is: 'glaze', c: hex(d.pick([D.plan.accent, D.plan.cloth, '#f4eee2'])) }
     const cup = (cx: number, cz: number, q: number) => {
@@ -265,7 +276,7 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
     }
   } else if (kind === 'globe') {
     const q = Math.min(0.1, r * 0.8, high * 0.36)
-    b.put(turned([[q * 0.65, 0], [q * 0.65, q * 0.12], [q * 0.16, q * 0.24], [q * 0.12, q * 0.6]], 10).place([x, y, z]), D.wood) // prettier-ignore
+    b.put(turned([[q * 0.65, 0], [q * 0.65, q * 0.12], [q * 0.16, q * 0.24], [q * 0.12, q * 0.72]], 10).place([x, y, z]), D.wood) // prettier-ignore
     const ball = turned(steps(-1, 1, b.fine ? 9 : 7).map((t): P2 => [q * Math.sqrt(Math.max(0, 1 - t * t)), q * t]), b.seg(12)) // prettier-ignore
     for (let k = 0; k < ball.count; k++) ball.m[k] = d() < 0.42 ? 1 : 0
     b.put(ball.place([0, 0, 0], [0, 0, 0.4]), { is: 'glaze', c: hex('#5f9db0'), c2: hex('#a9b56a') }, { at: [x, y + q * 1.62, z] })
@@ -312,18 +323,32 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
 export function bowl(b: Bench, f: Finish, at: V3, w: number) {
   b.put(turned([[w * 0.42, 0], [w * 0.5, w * 0.06], [w * 0.92, w * 0.42], [w, w * 0.62], [w * 0.9, w * 0.6], [w * 0.45, w * 0.22], [0, w * 0.18]], b.seg(12)).place(at), f) // prettier-ignore
 }
-/** A clock's face, its hands at ten past ten. */
-export function face(b: Bench, D: Design, at: V3, r: number, dark = '#33302c') {
-  b.put(turned([[r, -0.003], [r, 0.003], [r * 0.96, 0.005], [0, 0.005]], b.seg(18)).place([0, 0, 0], [Math.PI / 2, 0, 0]), { is: 'glaze', c: hex('#f6f0e2') }, { at }) // prettier-ignore
-  const ink: Finish = { is: 'glaze', c: hex(dark) }
+export type Dial = { /** only its hours and hands, on what is behind it */ bare?: boolean; /** a ring round it */ rim?: boolean; /** broad bars for the hours */ bars?: boolean }
+/** A clock's face: its hours marked one way or another, its hands at an hour of its own. */
+export function face(b: Bench, D: Design, at: V3, r: number, d: Dice, o: Dial = {}) {
+  const night = !o.bare && !o.bars && d.of('dark').yes(0.2)
+  const back = hex(night ? '#3a4048' : d.of('back').pick(['#f6f0e2', '#f6f0e2', '#fbf8f0', '#efe2c0', mixHex(D.plan.second)]))
+  if (!o.bare) b.put(turned([[r, -0.003], [r, 0.003], [r * 0.96, 0.005], [0, 0.005]], b.seg(18)).place([0, 0, 0], [Math.PI / 2, 0, 0]), { is: 'glaze', c: back }, { at }) // prettier-ignore
+  const ink: Finish = { is: 'glaze', c: hex(night ? '#f4ecd8' : '#33302c') }
+  const way = o.bars ? 'bars' : d.of('hours').pick(['ticks', 'dots', 'four', 'ticks', 'bars'])
   for (let k = 0; k < 12; k++) {
+    if (way === 'four' && k % 3) continue
     const a = (k / 12) * Math.PI * 2
-    const l = k % 3 ? 0.05 : 0.11
-    b.put(plankAt(0, r * (0.86 - l / 2), 0.0055, r * (k % 3 ? 0.018 : 0.028), (r * l) / 2, 0.0012, 0), ink, { at, turn: [0, 0, a] })
+    if (way === 'dots') {
+      b.put(turned([[r * (k % 3 ? 0.035 : 0.055), 0], [0, 0.002]], 6), ink, { at: [at[0] + Math.sin(a) * r * 0.82, at[1] + Math.cos(a) * r * 0.82, at[2] + 0.0045], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
+      continue
+    }
+    const l = way === 'bars' ? (k % 3 ? 0.12 : 0.22) : k % 3 ? 0.05 : way === 'four' ? 0.2 : 0.11
+    const w = way === 'bars' ? 0.036 : k % 3 ? 0.018 : 0.028
+    b.put(plankAt(0, r * (0.9 - l / 2), 0.0055, r * w, (r * l) / 2, 0.0012, 0), ink, { at, turn: [0, 0, -a] })
   }
-  for (const [a, l, w] of [[1.03, 0.5, 0.036], [-1.05, 0.72, 0.024]] as const) b.put(plankAt(0, r * (l / 2 - 0.06), 0.0075, r * w, (r * l) / 2 + r * 0.06, 0.0015, 0), ink, { at, turn: [0, 0, a] }) // prettier-ignore
-  b.put(turned([[r * 0.06, 0], [r * 0.05, 0.005], [0, 0.006]], 7).place([0, 0, 0.005], [Math.PI / 2, 0, 0]), D.metal, { at }) // prettier-ignore
+  const time = d.of('time').in(0, 12)
+  const hand: Finish = D.look.id === 'play' ? { is: 'glaze', c: hex('#d8452f') } : ink
+  for (const [a, l, w] of [[time / 12, 0.5, 0.036], [time % 1, 0.74, 0.024]] as const) b.put(plankAt(0, r * (l / 2 - 0.06), 0.0075 + (w < 0.03 ? 0.0012 : 0), r * w, (r * l) / 2 + r * 0.06, 0.0015, 0), hand, { at, turn: [0, 0, -a * Math.PI * 2] }) // prettier-ignore
+  b.put(turned([[r * 0.06, 0], [r * 0.05, 0.005], [0, 0.006]], 7).place([0, 0, 0.0055], [Math.PI / 2, 0, 0]), D.metal, { at }) // prettier-ignore
+  if (o.rim) b.put(turned([[r * 1.06, -0.003], [r * 1.05, 0.007], [r * 0.98, 0.0075], [r * 0.975, 0.004]], b.seg(18)).place([0, 0, 0], [Math.PI / 2, 0, 0]), D.metal, { at }) // prettier-ignore
 }
+const mixHex = (h: string) => '#' + mixed(hex(h), [1, 1, 1], 0.6).map((v) => Math.round(255 * v ** (1 / 2.2)).toString(16).padStart(2, '0')).join('') // prettier-ignore
 export function lanternAt(b: Bench, D: Design, [x, y, z]: V3, s: number) {
   b.put(turned([[0.07 * s, 0], [0.07 * s, 0.012 * s], [0.055 * s, 0.022 * s], [0, 0.022 * s]], 8).place([x, y, z]), D.metal) // prettier-ignore
   b.put(turned([[0.046 * s, 0.018 * s], [0.052 * s, 0.09 * s], [0.04 * s, 0.17 * s]], 8).place([x, y, z]), { is: 'glow', c: hex('#ffdf9a') }) // prettier-ignore
@@ -358,13 +383,35 @@ export function pot(b: Bench, d: Dice, D: Design, at: V3, r: number, h: number, 
 }
 export type Set = 'living' | 'kitchen' | 'bed' | 'desk' | 'bath' | 'table' | 'cafe'
 const SETS: Record<Set, SmallKind[]> = {
-  living: ['flowers', 'stack', 'vase', 'candle', 'frame', 'plant', 'bowl', 'clock', 'box', 'jug', 'bust', 'radio'],
-  kitchen: ['jug', 'loaf', 'fruit', 'jar', 'jar', 'bottle', 'tea', 'plant', 'bowl', 'stack'],
-  bed: ['stack', 'candle', 'flowers', 'cup', 'clock', 'frame', 'plant'],
-  desk: ['stack', 'globe', 'lantern', 'plant', 'jar', 'cup', 'frame', 'clock'],
-  bath: ['soap', 'towels', 'plant', 'candle', 'jar', 'vase'],
-  table: ['flowers', 'fruit', 'jug', 'candle', 'tea', 'loaf', 'bowl'],
-  cafe: ['flowers', 'cup', 'tea', 'candle', 'jar'],
+  living: [
+    'flowers',
+    'stack',
+    'vase',
+    'candle',
+    'frame',
+    'plant',
+    'bowl',
+    'clock',
+    'box',
+    'jug',
+    'bust',
+    'radio',
+    'openbook',
+    'cactus',
+    'hourglass',
+    'boat',
+    'bird',
+    'shell',
+    'camera',
+    'gramophone',
+    'letters',
+  ],
+  kitchen: ['jug', 'loaf', 'fruit', 'jar', 'jar', 'bottle', 'tea', 'plant', 'bowl', 'stack', 'teapot', 'scales', 'slice', 'cactus'],
+  bed: ['stack', 'candle', 'flowers', 'cup', 'clock', 'frame', 'plant', 'openbook', 'glasses', 'shell', 'letters'],
+  desk: ['stack', 'globe', 'lantern', 'plant', 'jar', 'cup', 'frame', 'clock', 'pencils', 'letters', 'openbook', 'phone', 'typewriter', 'camera', 'cactus', 'glasses', 'hourglass'],
+  bath: ['soap', 'towels', 'plant', 'candle', 'jar', 'vase', 'shell', 'bottle', 'cactus'],
+  table: ['flowers', 'fruit', 'jug', 'candle', 'tea', 'loaf', 'bowl', 'teapot', 'slice', 'openbook', 'letters'],
+  cafe: ['flowers', 'cup', 'tea', 'candle', 'jar', 'slice', 'teapot', 'cactus'],
 }
 /** How much room each asks (m round its middle), at its ease. */
 const WIDE: Partial<Record<SmallKind, number>> = {
@@ -392,7 +439,7 @@ export function dress(b: Bench, D: Design, d: Dice, set: Set, at: { x0: number; 
   for (let k = 0; k < n && kinds.length; k++) {
     const kind = kinds.splice(Math.floor(d() * kinds.length), 1)[0]
     for (let i = kinds.length - 1; i >= 0; i--) if (kinds[i] === kind) kinds.splice(i, 1)
-    const r = Math.min(WIDE[kind] ?? 0.1, w / 2, h / 2)
+    const r = Math.min((BITS as string[]).includes(kind) ? bitSize(kind as BitKind)[0] : (WIDE[kind] ?? 0.1), w / 2, h / 2)
     if (r < 0.035) return
     for (let t = 0; t < 8; t++) {
       // (tall things to the back, as a hand puts them)

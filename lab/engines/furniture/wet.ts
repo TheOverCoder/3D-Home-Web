@@ -68,6 +68,7 @@ export function counter(b: Bench, D: Design, a: Ask) {
   units.forEach((u, k) => {
     const [x0, x1] = [-hx + k * w, -hx + (k + 1) * w]
     const m = (x0 + x1) / 2
+    if (u === 'stove' || u === 'sink') b.mark('stand', [m, 0, hz + 0.35], { turn: Math.PI, act: u === 'sink' ? 'wash' : d.of('cooks').pick(['stir', 'fry', 'taste']), room: [0.3, 0.3] })
     if (u === 'stove') {
       // an oven under four rings
       const c = D.look.id === 'cottage' || D.look.id === 'play' || D.look.id === 'mediterranean' ? WHITE : D.look.id === 'modern' || D.look.id === 'scandi' ? steel : black
@@ -166,9 +167,9 @@ function pan(b: Bench, D: Design, at: V3, pot: boolean) {
   const h = pot ? 0.1 : 0.04
   b.put(turned([[r * 0.9, 0], [r, 0.01], [r * 1.02, h], [r * 0.96, h], [r * 0.94, 0.014], [0, 0.012]], b.seg(12)), f, { at }) // prettier-ignore
   if (pot) {
-    b.put(turned([[r * 1.03, h - 0.002], [r * 1.02, h + 0.008], [r * 0.5, h + 0.028], [0.012, h + 0.032], [0.016, h + 0.046], [0, h + 0.05]], b.seg(12)), f, { at, tone: 0.92 }) // prettier-ignore
-    for (const s of [-1, 1]) b.put(pipe([[s * r * 0.92, h * 0.75, -0.03], [s * (r + 0.032), h * 0.78, 0], [s * r * 0.92, h * 0.75, 0.03]], 0.007, 5), f, { at }) // prettier-ignore
-  } else b.put(rod([r * 0.7, 0.032, r * 0.7], [r * 1.75, 0.055, r * 1.75], 0.008, { seg: 5, to: 0.011 }), D.dark, { at })
+    b.put(turned([[r * 0.99, h - 0.003], [r * 1.05, h + 0.002], [r * 1.02, h + 0.008], [r * 0.5, h + 0.028], [0.012, h + 0.032], [0.016, h + 0.046], [0, h + 0.05]], b.seg(12)), f, { at, tone: 0.92 }) // prettier-ignore
+    for (const s of [-1, 1]) b.put(pipe([[s * r * 0.84, h * 0.75, -0.03], [s * (r + 0.032), h * 0.78, 0], [s * r * 0.84, h * 0.75, 0.03]], 0.007, 5), f, { at }) // prettier-ignore
+  } else b.put(rod([r * 0.52, 0.026, r * 0.52], [r * 1.75, 0.055, r * 1.75], 0.008, { seg: 5, to: 0.011 }), D.dark, { at })
 }
 function kettle(b: Bench, D: Design, at: V3) {
   const f: Finish = { is: 'glaze', c: hex(D.plan.cloth) }
@@ -186,7 +187,7 @@ function kettle(b: Bench, D: Design, at: V3) {
     f,
     { at },
   )
-  b.put(pipe(curve([[-0.06, 0.1, 0], [-0.055, 0.19, 0], [0.03, 0.205, 0], [0.06, 0.11, 0]], 2), 0.0065, 5), D.metal, { at }) // prettier-ignore
+  b.put(pipe(curve([[-0.045, 0.1, 0], [-0.055, 0.19, 0], [0.03, 0.205, 0], [0.042, 0.108, 0]], 2), 0.0065, 5), D.metal, { at }) // prettier-ignore
 }
 /** A run of cupboards on the wall, or a shelf and hooks. */
 function wallCupboards(b: Bench, D: Design, a: Ask) {
@@ -255,11 +256,11 @@ function island(b: Bench, D: Design, a: Ask) {
 
 // ───────────────────────────── fire ─────────────────────────────
 
-const flame = (b: Bench, at: V3, s: number) => {
+export const flame = (b: Bench, at: V3, s: number) => {
   for (const [k, [x, z, h]] of [[0, 0, 1], [-0.07, 0.02, 0.62], [0.075, 0.01, 0.7], [0.03, 0.04, 0.45]].entries())
     b.put(turned([[0, -0.02], [0.042, 0.03], [0.05, 0.08], [0.026, 0.16], [0, 0.24]].map(([r, y]): [number, number] => [r * s * (0.6 + 0.4 * h), y * s * h]), 6).place([at[0] + x * s, at[1], at[2] + z * s], [0, 0, x * 1.6]), { is: 'glow', c: hex(k === 0 ? '#ff9a3c' : k === 3 ? '#ffe07a' : '#ffb84a') }) // prettier-ignore
 }
-const logs = (b: Bench, at: V3, w: number) => {
+export const logs = (b: Bench, at: V3, w: number) => {
   const bark: Finish = { is: 'wood', c: hex('#5a3d2a') }
   for (const [x, y, z, t] of [[-0.02, 0.035, 0.045, 0.12], [0.02, 0.035, -0.045, -0.1], [0, 0.092, 0, 0.3]]) b.put(rod([-w, 0, 0], [w, 0, 0], 0.036, { seg: 7 }), bark, { at: [at[0] + x, at[1] + y, at[2] + z], turn: [0, t, 0], plain: true }) // prettier-ignore
 }
@@ -477,7 +478,7 @@ function basin(b: Bench, D: Design, a: Ask) {
 }
 function toilet(b: Bench, D: Design, a: Ask) {
   const [hx, hz] = [a.w / 2, a.d / 2]
-  const old = D.look.cornice > 0.4
+  const old = D.look.cornice > 0.4 && a.h > 1.2
   const seat = 0.42
   const zc = hz - 0.255
   const egg = (k: number): [number, number][] => Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * Math.PI * 2; return [Math.cos(t) * (0.185 - k), zc + Math.sin(t) * (Math.sin(t) > 0 ? 0.25 - k : 0.21 - k)] }) // prettier-ignore
@@ -500,9 +501,11 @@ function toilet(b: Bench, D: Design, a: Ask) {
 function towels(b: Bench, D: Design, a: Ask) {
   const hx = a.w / 2
   const f = D.frame.is === 'metal' ? D.metal : D.frame
-  const lean = a.d - 0.04
-  const at = (y: number) => a.d / 2 - 0.02 - lean * (y / a.h)
-  for (const s of [-1, 1]) b.put(rod([s * (hx - 0.016), 0, at(0)], [s * (hx - 0.016), a.h, at(a.h)], 0.0155, { seg: b.seg(7) }), f, { up: true })
+  // (against a wall; or on its own feet, where there is none)
+  const lean = a.extra ? 0 : a.d - 0.04
+  const at = (y: number) => (a.extra ? 0 : a.d / 2 - 0.02 - lean * (y / a.h))
+  if (a.extra) for (const s of [-1, 1]) b.put(rod([s * (hx - 0.016), 0.014, -a.d / 2 + 0.02], [s * (hx - 0.016), 0.014, a.d / 2 - 0.02], 0.014, { seg: b.seg(7) }), f)
+  for (const s of [-1, 1]) b.put(rod([s * (hx - 0.016), a.extra ? 0.01 : 0, at(0)], [s * (hx - 0.016), a.h, at(a.h)], 0.0155, { seg: b.seg(7) }), f, { up: true })
   const n = 5
   const ys = steps(0.24, a.h - 0.12, n - 1)
   for (const y of ys) b.put(rod([-hx + 0.014, y, at(y)], [hx - 0.014, y, at(y)], 0.0115, { seg: 6 }), f)
@@ -526,5 +529,5 @@ export const WET: Kind[] = [
   { id: 'bath', label: 'אמבטיה', group: 'bath', layer: 'floor', w: [1.45, 1.65, 1.8], d: [0.7, 0.76, 0.84], h: [0.52, 0.57, 0.62], rows: ['dressed', 'cloth', 'metal'], weight: 1.1, make: bath }, // prettier-ignore
   { id: 'basin', label: 'כיור', group: 'bath', layer: 'floor', w: [0.5, 0.75, 1.15], d: [0.42, 0.46, 0.52], h: [0.82, 0.86, 0.9], rows: ['legs', 'door', 'handle', 'dressed', 'wood', 'paint', 'metal'], weight: 1.1, make: basin }, // prettier-ignore
   { id: 'toilet', label: 'אסלה', group: 'bath', layer: 'floor', w: [0.38, 0.4, 0.44], d: [0.66, 0.7, 0.74], h: [1.5, 1.7, 1.9], rows: ['wood', 'metal'], weight: 0.6, make: toilet }, // prettier-ignore
-  { id: 'towels', label: 'סולם מגבות', group: 'bath', layer: 'floor', w: [0.45, 0.52, 0.62], d: [0.2, 0.26, 0.32], h: [1.35, 1.55, 1.75], rows: ['dressed', 'wood', 'paint', 'cloth'], weight: 0.6, make: towels }, // prettier-ignore
+  { id: 'towels', label: 'סולם מגבות', group: 'bath', layer: 'floor', w: [0.45, 0.52, 0.62], d: [0.2, 0.26, 0.32], h: [1.35, 1.55, 1.75], rows: ['extra', 'dressed', 'wood', 'paint', 'cloth'], weight: 0.6, make: towels }, // prettier-ignore
 ]

@@ -249,7 +249,7 @@ export function cake(b: Bench, at: V3, d: Dice) {
     const t = Math.atan2(z, x)
     for (const [p, q, c] of [[0.002, 0.034, crumb], [0.034, 0.04, '#fbf4e4'], [0.04, 0.07, crumb]] as const) b.put(plank(0.002, r - 0.007, y0 + p, y0 + q, -0.002, 0.0025, 0), { is: 'glaze', c: hex(c) }, { at, turn: [0, -t, 0] }) // prettier-ignore
   }
-  for (let k = 0; k < 6; k++) b.put(turned([[0, -0.01], [0.012, 0], [0, 0.014]], 6), { is: 'glaze', c: hex('#c8323a') }, { at: [at[0] + ring(k * 2 + 1)[0] * 0.72, at[1] + y1 + 0.01, at[2] + ring(k * 2 + 1)[1] * 0.72] }) // prettier-ignore
+  for (let k = 0; k * 2 + 1 < n - gone; k++) b.put(turned([[0, -0.012], [0.012, 0], [0, 0.014]], 6), { is: 'glaze', c: hex('#c8323a') }, { at: [at[0] + ring(k * 2 + 1)[0] * 0.72, at[1] + y1 + 0.01, at[2] + ring(k * 2 + 1)[1] * 0.72] }) // prettier-ignore
 }
 /** Tall shelves of goods in rows: jars, tins, boxes, loaves. */
 function goods(b: Bench, D: Design, a: Ask) {

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { anyMix, trial } from '../base/trial'
 import { surprise } from '../base/engine'
+import { thingTris } from '../base/thing'
 import type { Bench } from './bench'
 import furniture, { KINDS, piece, setOf } from './engine'
-import type { Item } from './layout'
+import type { Item, Layout } from './layout'
 import { LOOKS } from './looks'
 import { NEEDS, ROOMS } from './plan'
 import { furnish, room } from './room'
+import { ACTS } from '../motion/acts'
+import { WORDS } from './acts'
+import { clothsOf } from './cloths'
 
 /** The heights at which something flat lies under a point: every face of the piece over or under it. */
 function levels(b: Bench, x: number, z: number): number[] {
@@ -24,6 +28,8 @@ function levels(b: Bench, x: number, z: number): number[] {
     }
   return out
 }
+/** In the niche or the bay of the back wall. */
+const inNook = (L: Layout, p: Item) => L.keep.some((k) => k.of === 'niche' && p.x0 > k.x0 - 0.008 && p.x1 < k.x1 + 0.008 && p.z0 > -L.hz - 0.66)
 const make = (kind: string, look: string, seed: number, ask = {}) =>
   piece(
     KINDS.find((k) => k.id === kind)!,
@@ -82,7 +88,7 @@ describe('a room', () => {
     expect(trial(room, 7)).toEqual([])
   }, 30000)
   it('holds what it is for', () => {
-    const bad = rooms.flatMap((r) => NEEDS[r.id].must.filter((l) => !r.L.items.some((i) => l.includes(i.kind))).map((l) => `${r.name}: no ${l.join(' or ')}`))
+    const bad = rooms.flatMap((r) => (NEEDS[r.id]?.must ?? []).filter((l) => !r.L.items.some((i) => l.includes(i.kind))).map((l) => `${r.name}: no ${l.join(' or ')}`))
     expect(bad).toEqual([])
   })
   it('has nothing in anything else, and all of it within the walls', () => {
@@ -90,7 +96,7 @@ describe('a room', () => {
     const hit = (p: Item, q: Item) => Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 0.006 && Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0) > 0.006 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 0.006
     for (const { name, L } of rooms)
       for (const [k, p] of L.items.entries()) {
-        if (p.x0 < -L.hx - 0.001 || p.x1 > L.hx + 0.02 || p.z0 < -L.hz - 0.02 || p.z1 > L.hz + 0.001) bad.push(`${name}: ${p.kind} out of the room`)
+        if (p.x0 < -L.hx - 0.001 || p.x1 > L.hx + 0.02 || (p.z0 < -L.hz - 0.02 && !inNook(L, p)) || p.z1 > L.hz + 0.001) bad.push(`${name}: ${p.kind} out of the room`)
         if (p.kind === 'rug') continue
         // (a chair goes under its own table, a lamp stands on it)
         for (const q of L.items.slice(k + 1)) if (q.kind !== 'rug' && q.group !== p.group && hit(p, q)) bad.push(`${name}: ${p.kind} in ${q.kind}`)
@@ -101,7 +107,23 @@ describe('a room', () => {
     const bad: string[] = []
     for (const { name, L } of rooms) {
       if (!L.walkable()) bad.push(`${name}: no way`)
-      for (const k of L.keep) for (const p of L.items) if (!p.soft && p.x0 < k.x1 && p.x1 > k.x0 && p.z0 < k.z1 && p.z1 > k.z0) bad.push(`${name}: ${p.kind} before the door`)
+      for (const k of L.keep.filter((q) => !q.of)) for (const p of L.items) if (!p.soft && p.x0 < k.x1 && p.x1 > k.x0 && p.z0 < k.z1 && p.z1 > k.z0) bad.push(`${name}: ${p.kind} before the door`)
+    }
+    expect(bad).toEqual([])
+  })
+  it('says what is done at each mark, in words there are, and stands nobody in a thing', () => {
+    const ids = ACTS
+    expect(WORDS.filter((w) => !ids.has(w))).toEqual([])
+    const bad: string[] = []
+    for (const { name, L, b } of rooms) {
+      const marks = b.marks.filter((m) => m.kind === 'stand' || m.kind === 'sit' || m.kind === 'lie')
+      if (!marks.some((m) => m.act)) bad.push(`${name}: nothing to do`)
+      for (const m of marks) if (m.act && !ids.has(m.act)) bad.push(`${name}: ${m.act}`)
+      for (const m of marks.filter((q) => q.kind === 'stand')) {
+        const [x, y, z] = m.at
+        const i = L.items.find((p) => p.kind !== 'rug' && p.kind !== 'mat' && p.x0 < x + 0.2 && p.x1 > x - 0.2 && p.z0 < z + 0.2 && p.z1 > z - 0.2 && p.y0 < y + 1.7)
+        if (i) bad.push(`${name}: ${m.act} in ${i.kind}`)
+      }
     }
     expect(bad).toEqual([])
   })
@@ -111,5 +133,27 @@ describe('a room', () => {
       for (const p of L.items.filter((i) => i.kind === 'tablelamp'))
         if (!L.items.some((q) => q !== p && q.marks.some((m) => m.kind === 'top' && Math.abs(m.at[1] - p.y0) < 0.004 && Math.hypot(m.at[0] - p.x, m.at[2] - p.z) < 1))) bad.push(name)
     expect(bad).toEqual([])
+  })
+  it('keeps the biggest and fullest of every kind under 3000 triangles', () => {
+    const full = { wide: 1, deep: 1, tall: 1, seats: 3, sleeps: 2, n: 5, corner: true, extra: true, dressed: true, cosy: true }
+    const bad = KINDS.map((k, i) => {
+      const v = { ...surprise(furniture, 3, { style: LOOKS[i % LOOKS.length].id }).values, kind: k.id, ...full }
+      return [k.id, thingTris(furniture.make(v, 3))] as const
+    }).filter(([, n]) => n > 3000)
+    expect(bad).toEqual([])
+  })
+  it('lays its woven rugs on the rugs the room has, light and inside the room', () => {
+    let some = 0
+    for (const s of [1, 2, 3, 4]) {
+      const r = furnish(surprise(room, s, { style: LOOKS[s].id }).values, s)
+      const g = clothsOf(r, s)
+      if (!g) continue
+      some++
+      g.computeBoundingBox()
+      expect(g.index!.count / 3).toBeLessThan(600)
+      expect(Math.max(g.boundingBox!.max.x, -g.boundingBox!.min.x)).toBeLessThan(r.L.hx + 0.1)
+      expect(g.boundingBox!.max.y).toBeLessThan(0.35)
+    }
+    expect(some).toBeGreaterThan(0)
   })
 })

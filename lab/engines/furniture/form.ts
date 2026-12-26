@@ -7,6 +7,17 @@ import { Shape, spin, tube, type V3 } from '../../../src/lib/sculpt'
 // where paint has worn away, and takes the mark off.
 
 type P2 = [number, number]
+/** How fine what is being made is (bench.ts: 1 near, 0.3 seen small): far off no edge is taken off, for nobody sees it. */
+let level = 1
+export function made<T>(fine: number, make: () => T): T {
+  const was = level
+  level = fine
+  try {
+    return make()
+  } finally {
+    level = was
+  }
+}
 
 /** Turns a shape's triangles outwards (by its volume, its open ends as if closed by `lids`), so nobody has to think which
  *  way round a ring goes. */
@@ -97,7 +108,7 @@ export type Way = 'x' | 'y' | 'z'
  *  face's (its back is against something). 28 triangles, 20 with a flat back. */
 export function plank(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, e = 0.005, way: Way = 'y', flat = false): Shape {
   const [a, b, lo, hi] = way === 'y' ? [[x0, x1], [z0, z1], y0, y1] : way === 'z' ? [[x0, x1], [y0, y1], z0, z1] : ([[z0, z1], [y0, y1], x0, x1] as const) // prettier-ignore
-  const k = Math.min(e, (hi - lo) * 0.45, (a[1] - a[0]) * 0.45, (b[1] - b[0]) * 0.45)
+  const k = level < 0.5 && e < 0.03 ? 0 : Math.min(e, (hi - lo) * 0.45, (a[1] - a[0]) * 0.45, (b[1] - b[0]) * 0.45)
   const put = (u: number, v: number, w: number): V3 => (way === 'y' ? [u, w, v] : way === 'z' ? [u, v, w] : [w, v, u])
   const ring = (i: number, w: number) => [put(a[0] + i, b[0] + i, w), put(a[1] - i, b[0] + i, w), put(a[1] - i, b[1] - i, w), put(a[0] + i, b[1] - i, w)]
   if (k < 0.0008) return skin([ring(0, lo), ring(0, hi)], { along: 'crease', around: 'crease' })
@@ -121,6 +132,7 @@ export function post(x: number, z: number, y0: number, y1: number, hx: number, h
   const e = o.e ?? Math.min(hx, hz) * 0.28
   const [tx, tz] = o.top ?? [hx, hz]
   const [lx, lz] = o.lean ?? [0, 0]
+  if (level < 0.5) return skin([[x, z, hx, hz, y0], [x + lx, z + lz, tx, tz, y1]].map(([u, v, w, d, y]): V3[] => [[u + w, y, v - d], [u + w, y, v + d], [u - w, y, v + d], [u - w, y, v - d]]), { along: 'crease', around: 'crease', caps: [o.foot ?? y0 > 0.001, o.cap ?? true] }) // prettier-ignore
   const ring = (w: number, d: number, y: number, dx: number, dz: number) => cutRect(w, d, e).map(([u, v]): V3 => [x + dx + u, y, z + dz + v])
   return skin([ring(hx, hz, y0, 0, 0), ring(tx, tz, y1, lx, lz)], { around: 'crease', caps: [o.foot ?? y0 > 0.001, o.cap ?? true], edge: (_, k) => k % 2 === 0 })
 }
@@ -459,4 +471,41 @@ export function inlay(points: P2[], y: number): Shape {
   const [a, b, c] = [points[0], points[1], points[2]]
   if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0) for (let k = 0; k < s.i.length; k += 3) [s.i[k + 1], s.i[k + 2]] = [s.i[k + 2], s.i[k + 1]]
   return s
+}
+/** What of a shape lies on one side of a plane that stands along z: where nx·x + ny·y is no more than `most`. Its cut is left
+ *  open, for something laid against it. */
+export function cutOff(s: Shape, nx: number, ny: number, most: number): Shape {
+  const out = new Shape()
+  const over = (k: number) => nx * s.p[k * 3] + ny * s.p[k * 3 + 1] - most
+  const kept = new Map<number, number>()
+  const KEYS = ['c', 'c2'] as const
+  const copy = (k: number) => {
+    let v = kept.get(k)
+    if (v === undefined) {
+      kept.set(k, (v = out.vertex(s.p[k * 3], s.p[k * 3 + 1], s.p[k * 3 + 2], undefined, s.t[k])))
+      for (const q of KEYS) for (let j = 0; j < 3; j++) out[q][v * 3 + j] = s[q][k * 3 + j]
+      out.m[v] = s.m[k]
+      out.s[v] = s.s[k]
+    }
+    return v
+  }
+  const between = (a: number, b: number) => {
+    const t = over(a) / (over(a) - over(b))
+    const mix = (l: number[], n: number, j: number) => l[a * n + j] + (l[b * n + j] - l[a * n + j]) * t
+    const v = out.vertex(mix(s.p, 3, 0), mix(s.p, 3, 1), mix(s.p, 3, 2), undefined, mix(s.t, 1, 0))
+    for (const q of KEYS) for (let j = 0; j < 3; j++) out[q][v * 3 + j] = mix(s[q], 3, j)
+    out.m[v] = mix(s.m, 1, 0)
+    out.s[v] = mix(s.s, 1, 0)
+    return v
+  }
+  for (let t = 0; t < s.i.length; t += 3) {
+    const l: number[] = []
+    for (let j = 0; j < 3; j++) {
+      const [a, b] = [s.i[t + j], s.i[t + ((j + 1) % 3)]]
+      if (over(a) <= 0) l.push(copy(a))
+      if (over(a) <= 0 !== over(b) <= 0) l.push(between(a, b))
+    }
+    for (let j = 1; j + 1 < l.length; j++) out.i.push(l[0], l[j], l[j + 1])
+  }
+  return out
 }

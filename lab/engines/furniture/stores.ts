@@ -179,10 +179,12 @@ function bookcase(b: Bench, D: Design, a: Ask) {
     if (D.crest !== 'flat' && D.look.cornice > 0.8) crestBoard(b, D, hx * 0.8, top + over - 0.006, hz - 0.05, 0.09, D.frame)
   }
   const wide = a.w > 1.05 && !metal && !airy
+  // (books as many as the case has triangles left for: many shelves have fatter ones)
+  const thick = Math.max(b.fine ? 1.05 : 1.15, (a.w * shelfAt.length * 0.75 * 26) / 0.031 / Math.max(300, 2700 - b.tris()))
   if (a.dressed)
     for (const [k, [y, h]] of shelfAt.entries()) {
       const parts: [number, number][] = wide ? [[-hx + 0.022, -0.012], [0.012, hx - 0.022]] : [[-hx + 0.026, hx - 0.026]] // prettier-ignore
-      for (const [q, [x0, x1]] of parts.entries()) bookRow(b, D, d.of(`${k} ${q}`), x0, x1, y, -hz + 0.02, hz - 0.03, h, b.fine ? 0.78 : 0.7)
+      for (const [q, [x0, x1]] of parts.entries()) bookRow(b, D, d.of(`${k} ${q}`), x0, x1, y, -hz + 0.02, hz - 0.03, h, b.fine ? 0.78 : 0.7, thick)
     }
   for (const [y, h] of shelfAt) b.mark('top', [0, y, 0], { room: [hx - 0.03, Math.min(hz - 0.03, h)] })
   b.solid(-hx, hx, 0, a.h, -hz, hz)

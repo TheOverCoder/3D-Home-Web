@@ -1,34 +1,18 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
-import type { Dice } from '../base/dice'
 import { hex, lit, mixed, type Bench, type Finish } from './bench'
 import { board, circle, curve, cutRect, hanging, oval, pillow, pipe, plank, plankAt, post, rail, rod, skin, squared, steps, sweep, thrown, turned } from './form'
 import { crestAt, crestBoard, crestXs, legs, marksOf, weave } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design } from './looks'
+import { sheet, type Patch } from './pictures'
 import { face, leaf, pot, sprig, thing, vessel } from './small'
 
-// What finishes a room: rugs, curtains, what hangs on its walls, plants, baskets, a piano, a child's things.
+// What finishes a room: rugs, curtains, a tall clock, plants, baskets, a piano, a child's things.
 
 type P2 = [number, number]
-type Patch = { p: P2[]; c: V3 }
 
 // ───────────────────────────── rugs ─────────────────────────────
 
-/** Pieces of colour laid side by side, one sheet: seen from above (x, z). */
-function sheet(list: Patch[], y: number): Shape {
-  const s = new Shape()
-  for (const { p, c } of list) {
-    let area = 0
-    p.forEach(([x, z], k) => (area += x * p[(k + 1) % p.length][1] - p[(k + 1) % p.length][0] * z))
-    const v = p.map(([x, z]) => s.vertex(x, y, z, c, 0))
-    v.forEach((k) => [0, 1, 2].forEach((j) => (s.c2[k * 3 + j] = c[j])))
-    for (let k = 1; k + 1 < v.length; k++) {
-      if (area > 0) s.i.push(v[0], v[k + 1], v[k])
-      else s.i.push(v[0], v[k], v[k + 1])
-    }
-  }
-  return s
-}
 const box = (x0: number, x1: number, z0: number, z1: number, c: V3): Patch => ({ p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], c }) // prettier-ignore
 /** A border `w` wide round a rectangle, mitred. */
 const round = (hx: number, hz: number, w: number, c: V3): Patch[] => {
@@ -252,171 +236,6 @@ function curtains(b: Bench, D: Design, a: Ask) {
   }
   b.mark('wall', [0, 0, 0], { turn: 0 })
 }
-/** A frame round something flat against a wall: its half sides, its middle's height. Returns the sight's half sides. */
-function frame(b: Bench, D: Design, hx: number, hy: number, cy: number, f: Finish, w: number, how: 'oval' | 'arch' | 'square', deep = 0.024): (i: number) => P2[] {
-  const arch = (i: number): P2[] => {
-    const [x, y] = [hx - i, hy - i]
-    const r = x
-    const top: P2[] = steps(0, Math.PI, 10).map((t) => [Math.cos(t) * r, -(y - r) - Math.sin(t) * r])
-    return [[-x, y], [x, y], ...top] // prettier-ignore
-  }
-  const out = how === 'oval' ? oval(hx, hy, b.seg(26)) : how === 'arch' ? arch : squared(hx, hy, 0)
-  const carved = D.look.cornice > 0.4
-  const profile: P2[] = carved
-    ? [[0.003, 0], [0, 0.004], [0, deep * 0.6], [w * 0.25, deep], [w * 0.45, deep * 0.8], [w * 0.75, deep * 0.8], [w, deep * 0.5]]
-    : [[0.002, 0], [0, 0.004], [0, deep - 0.003], [0.003, deep], [w - 0.002, deep], [w, deep * 0.5]] // prettier-ignore
-  b.put(board(out, profile, { edges: carved ? [2, 4] : [3] }).place([0, cy, 0], [Math.PI / 2, 0, 0]), f)
-  return (i) => out(w + i)
-}
-function mirror(b: Bench, D: Design, a: Ask) {
-  const id = D.look.id
-  const f = id === 'royal' || id === 'deco' || (id === 'classic' && b.d.of('gilt').yes(0.5)) ? D.metal : D.frame
-  const crest = D.look.cornice > 0.5 && D.crest !== 'flat' ? 0.09 : 0
-  const [hx, hy] = [a.w / 2, (a.h - crest) / 2]
-  const sun = (id === 'sixties' || id === 'deco' || id === 'bamboo') && b.d.of('sun').yes(0.6)
-  const glass: Finish = { is: 'glass', c: hex('#cfe2e4') }
-  if (sun) {
-    // rays round a small glass
-    const R = Math.min(hx, hy)
-    const n = 24
-    for (let k = 0; k < n; k++) {
-      const t = (k / n) * Math.PI * 2
-      const l = k % 2 ? R * 0.8 : R
-      b.put(
-        rod([Math.sin(t) * R * 0.44, R + Math.cos(t) * R * 0.44, 0.008], [Math.sin(t) * l, R + Math.cos(t) * l, 0.008], 0.0058, { seg: 4, to: k % 2 ? 0.002 : 0.006 }),
-        k % 2 ? D.metal : id === 'bamboo' ? D.wood : D.metal,
-      )
-    }
-    b.put(board(circleOut(R * 0.52, b.seg(22)), [[0.003, 0], [0, 0.004], [0, 0.017], [0.014, 0.024], [0.026, 0.015]]).place([0, R, 0], [Math.PI / 2, 0, 0]), id === 'bamboo' ? D.wood : D.metal) // prettier-ignore
-    b.put(board(circleOut(R * 0.52 - 0.024, b.seg(22)), [[0, 0.004], [0, 0.0165]]).place([0, R, 0], [Math.PI / 2, 0, 0]), glass) // prettier-ignore
-    b.mark('wall', [0, 0, 0], { turn: 0 })
-    return
-  }
-  const how = D.soft > 0.65 ? b.d.of('how').pick(['oval', 'oval', 'arch'] as const) : D.look.cornice > 0.4 ? b.d.of('how').pick(['oval', 'arch', 'square'] as const) : D.soft > 0.4 ? 'arch' : 'square'
-  const w = 0.028 + 0.028 * D.look.cornice
-  // (an oval of few sides ends a hair over its measure)
-  const cy = how === 'oval' ? hy * Math.cos(Math.PI / (2 * b.seg(26))) - 0.0015 : hy
-  const inner = frame(b, D, hx, hy, cy, f, w, how, 0.022 + 0.012 * D.look.cornice)
-  b.put(board((i) => inner(i - 0.003), [[0, 0.002], [0, 0.0145 + 0.004 * D.look.cornice]]).place([0, cy, 0], [Math.PI / 2, 0, 0]), glass) // prettier-ignore
-  // a slant of light over it
-  const g = lit(glass.c, 1.12)
-  const s = Math.min(hx, hy) * 0.5
-  const streak = (x: number, k: number) => b.put(sheet([{ p: [[x - s * 0.5, s * 0.8], [x - s * 0.5 + k, s * 0.8], [x + s * 0.5 + k, -s * 0.8], [x + s * 0.5, -s * 0.8]], c: g }], 0.0158 + 0.004 * D.look.cornice).place([0, cy, 0], [Math.PI / 2, 0, 0]), glass, { color: g }) // prettier-ignore
-  streak(-s * 0.2, s * 0.24)
-  streak(s * 0.2, s * 0.08)
-  if (crest) crestBoard(b, D, hx * 0.62, hy * 2 - (how === 'square' ? 0.004 : 0.014), 0.014, crest - 0.02, f)
-  b.mark('wall', [0, 0, 0], { turn: 0 })
-}
-const circleOut = (r: number, n: number) => (i: number) => circle(r - i, n)
-/** What is painted: laid out in −1..1 both ways, y up. */
-function painting(d: Dice, D: Design): Patch[] {
-  const p = D.plan
-  const c = (h: string, k = 0) => mixed(hex(h), hex('#f2e6cf'), k)
-  const kind = d.pick(['hills', 'sea', 'shapes', 'flower', 'arches', 'field'])
-  const disc = (x: number, y: number, r: number, k: V3, n = 10, ry = r): Patch => ({ p: circle(r, n, ry).map(([u, v]): P2 => [x + u, y + v]), c: k })
-  const flat = (y0: number, y1: number, k: V3): Patch => box(-1, 1, y0, y1, k)
-  const hill = (y: number, r: number, at: number, k: V3): Patch => ({ p: [[-1, -1], [1, -1], ...steps(1, -1, 8).map((x): P2 => [x, y + r * Math.cos((x - at) * 1.8)])], c: k }) // prettier-ignore
-  if (kind === 'hills')
-    return [
-      flat(-1, 1, c(p.wall, 0.2)),
-      disc(d.in(-0.4, 0.5), 0.45, 0.2, c(p.accent)),
-      hill(0, 0.24, -0.5, c(p.cloth, 0.45)),
-      hill(-0.28, 0.2, 0.5, c(p.cloth, 0.15)),
-      hill(-0.62, 0.16, -0.3, c(p.paint, 0)),
-    ]
-  if (kind === 'sea') return [flat(-1, 0, c('#5f9db0', 0.1)), flat(0, 1, c('#f1dfc0')), disc(0.4, 0.42, 0.19, c(p.accent)), { p: [[-0.5, -0.2], [0.1, -0.2], [0, -0.38], [-0.4, -0.38]], c: c('#7a4a34') }, { p: [[-0.2, -0.17], [-0.2, 0.62], [0.14, -0.12]], c: c('#fbf4e4') }, { p: [[-0.24, -0.14], [-0.24, 0.42], [-0.52, -0.14]], c: c(p.accent, 0.35) }, box(-0.9, -0.55, -0.62, -0.58, c('#a7cdd2')), box(0.25, 0.8, -0.55, -0.51, c('#a7cdd2'))] // prettier-ignore
-  if (kind === 'shapes') return [flat(-1, 1, c('#f2e8d4')), disc(-0.2, 0.32, 0.42, c(p.accent)), { p: [[-0.75, -0.75], [0.2, -0.75], [0.2, 0.12], [-0.75, 0.12]], c: c(p.cloth) }, disc(0.36, -0.2, 0.3, c(p.second, 0)), { p: [[0.12, -0.8], [0.8, -0.8], [0.8, -0.45]], c: c('#3f4a4c') }] // prettier-ignore
-  if (kind === 'flower') {
-    const l: Patch[] = [flat(-1, 1, c(p.wall, 0.35)), box(-0.03, 0.03, -0.55, 0.3, c('#5f7f45'))]
-    for (const s of [-1, 1])
-      l.push({
-        p: [
-          [0, -0.3],
-          [s * 0.42, 0],
-          [s * 0.18, -0.34],
-        ],
-        c: c('#6f8f4c'),
-      })
-    for (let k = 0; k < 6; k++) l.push(disc(Math.cos(k * 1.047) * 0.27, 0.36 + Math.sin(k * 1.047) * 0.3, 0.2, c(k % 2 ? p.accent : p.cloth, k % 2 ? 0 : 0.1), 8))
-    l.push(disc(0, 0.36, 0.14, c('#f0c04a')), { p: [[-0.24, -0.5], [0.24, -0.5], [0.17, -0.92], [-0.17, -0.92]], c: c(p.second) }) // prettier-ignore
-    return l
-  }
-  if (kind === 'arches') {
-    const l: Patch[] = [flat(-1, 1, c('#f3e9d6'))]
-    ;[p.accent, '#f3e9d6', p.cloth, '#f3e9d6', p.paint].forEach((k, i) => {
-      const r = 0.72 - i * 0.14
-      l.push({ p: [[-r, -0.8], [r, -0.8], ...steps(0, Math.PI, 10).map((t): P2 => [Math.cos(t) * r, Math.sin(t) * r])], c: c(k) }) // prettier-ignore
-    })
-    return l
-  }
-  // a field, a tree and a house far off
-  return [
-    flat(-1, 1, c('#cfe0dc')),
-    hill(-0.2, 0.12, 0.2, c('#c9b25a')),
-    hill(-0.5, 0.14, -0.6, c('#8fa05a')),
-    box(0.36, 0.42, -0.1, 0.12, c('#6b4a34')),
-    disc(0.39, 0.32, 0.24, c('#5f8048')),
-    box(-0.55, -0.2, -0.12, 0.12, c('#f2e6d0')),
-    {
-      p: [
-        [-0.62, 0.12],
-        [-0.13, 0.12],
-        [-0.375, 0.34],
-      ],
-      c: c('#b5563c'),
-    },
-  ]
-}
-function picture(b: Bench, D: Design, a: Ask) {
-  const one = (x: number, y0: number, hx: number, hy: number, d: Dice) => {
-    const f = D.look.id === 'royal' || D.look.id === 'classic' ? (d.yes(0.7) ? D.metal : D.wood) : d.yes(0.25) ? D.metal : D.frame.is === 'metal' ? D.dark : D.wood
-    const w = 0.014 + 0.026 * D.look.cornice
-    const B = b.side(`frame ${x}`)
-    const inner = frame(B, D, hx, hy, y0 + hy, f, w, 'square', 0.02 + 0.01 * D.look.cornice)
-    const top = 0.013 + 0.005 * D.look.cornice
-    const [sx, sy] = [hx - w, hy - w]
-    B.put(board((i) => inner(i - 0.002), [[0, 0.001], [0, top]]).place([0, y0 + hy, 0], [Math.PI / 2, 0, 0]), { is: 'glaze', c: hex('#f6f0e2') }) // prettier-ignore
-    const m = d.yes(0.6) ? Math.min(0.05, sx * 0.24) : 0.002
-    // (each colour a hair over the one before it)
-    painting(d.of('art'), D).forEach((q, k) => {
-      const cut = q.p.map(([u, v]): P2 => [Math.max(-1, Math.min(1, u)) * (sx - m), -Math.max(-1, Math.min(1, v)) * (sy - m)])
-      B.own(sheet([{ p: cut, c: q.c }], top + 0.0004 + k * 0.00022).place([0, y0 + hy, 0], [Math.PI / 2, 0, 0]), 'hard')
-    })
-    b.take(B, [x, 0, 0])
-  }
-  const [hx, hy] = [a.w / 2, a.h / 2]
-  const d = b.d.of('art')
-  if (a.extra) {
-    // three side by side
-    const w = hx / 3 - 0.01
-    for (const k of [-1, 0, 1]) one(k * (w * 2 + 0.03), 0, w, Math.min(hy, w * 1.5), d.of(k))
-  } else one(0, 0, hx, hy, d)
-  b.mark('wall', [0, 0, 0], { turn: 0 })
-}
-function wallClock(b: Bench, D: Design, a: Ask) {
-  const r = a.w / 2
-  const old = D.look.cornice > 0.5 || D.look.id === 'rustic'
-  if (old && a.h > a.w * 1.25) {
-    // a case with its pendulum
-    const [w, h] = [r * 0.8, a.h]
-    const f = D.frame
-    b.put(plank(-w, w, 0.05, h - 0.06, 0, 0.075, 0.006, 'z', true), f, { up: true })
-    b.put(plank(-w * 0.62, w * 0.62, 0.11, h * 0.52, 0.06, 0.0765, 0), D.dark)
-    b.put(board(squared(w + 0.016, 0.046), [[0.012, 0], [0, 0.016], [0, 0.024], [0.004, 0.028]]), f, { at: [0, h - 0.066, 0.046] }) // prettier-ignore
-    crestBoard(b, D, w * 0.9, h - 0.042, 0.05, 0.04, f, 0.01, D.crest === 'flat' ? 'arch' : D.crest)
-    b.put(board(squared(w + 0.012, 0.044), [[0.03, 0], [0.004, 0.03], [0, 0.036], [0, 0.05], [0.006, 0.056]]), f, { at: [0, 0, 0.044] }) // prettier-ignore
-    const cy = h - 0.075 - w * 0.86
-    b.put(turned([[w * 0.84, 0], [w * 0.84, 0.01], [w * 0.74, 0.013], [0, 0.0128]], b.seg(20)), D.metal, { at: [0, cy, 0.074], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
-    face(b, D, [0, cy, 0.0885], w * 0.72)
-    b.put(rod([0, cy - w * 0.8, 0.078], [0.012, 0.18, 0.078], 0.003, { seg: 4 }), D.metal)
-    b.put(turned([[0.026, 0], [0.024, 0.005], [0, 0.007]], b.seg(12)), D.metal, { at: [0.013, 0.17, 0.076], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
-  } else {
-    const f = D.look.id === 'play' ? { is: 'paint' as const, c: hex(D.plan.accent) } : D.look.id === 'royal' || D.look.id === 'deco' ? D.metal : D.frame.is === 'metal' ? D.dark : D.wood
-    b.put(turned([[r, 0], [r, 0.022], [r * 0.95, 0.032], [r * 0.88, 0.026], [0, 0.0255]], b.seg(26)), f, { at: [0, r, 0], turn: [Math.PI / 2, 0, 0], up: true }) // prettier-ignore
-    face(b, D, [0, r, 0.0275], r * 0.87)
-  }
-  b.mark('wall', [0, 0, 0], { turn: 0 })
-}
 /** A clock as high as a man, its weights behind a door. */
 function tallClock(b: Bench, D: Design, a: Ask) {
   const f = D.frame.is === 'metal' ? D.wood : D.frame
@@ -445,7 +264,7 @@ function tallClock(b: Bench, D: Design, a: Ask) {
   const r = Math.min(w - 0.035, (y3 - y2) / 2 - 0.035)
   const cy = (y2 + y3) / 2 + 0.014
   b.put(turned([[r + 0.016, 0], [r + 0.014, 0.01], [r, 0.012], [0, 0.0118]], b.seg(22)), D.metal, { at: [0, cy, z - 0.0095], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
-  face(b, D, [0, cy, z + 0.0045], r)
+  face(b, D, [0, cy, z + 0.0045], r, b.d.of('face'))
   b.put(board(squared(w + 0.02, z + 0.014), [[0.026, 0], [0.02, 0.012], [0.004, 0.026], [0, 0.03], [0, 0.038], [0.004, 0.042]]), f, { at: [0, y3 - 0.004, 0.004] }) // prettier-ignore
   crestBoard(b, D, w - 0.004, y3 + 0.034, z - 0.02, h - y3 - 0.05, f, 0.011, D.crest === 'flat' || D.crest === 'step' ? (D.crest === 'step' ? 'step' : 'arch') : D.crest)
   b.solid(-w, w, 0, h, -z, z)
@@ -570,7 +389,7 @@ function basket(b: Bench, D: Design, a: Ask) {
   for (let k = n; k < s.count; k++) s.m[k] = (Math.floor(k / n) + (k % n)) % 2 ? 0.88 : 0
   b.put(s, D.straw, { plain: true })
   if (d.yes(0.5)) b.put(turned([[r * 0.985, h * 0.6], [r * 1.004, h * 0.62], [r * 0.985, h * 0.8], [r * 0.95, h * 0.82]], n), D.accent, { plain: true }) // prettier-ignore
-  for (const g of [-1, 1]) b.put(pipe(curve([[g * r * 0.91, h * 0.93, -0.05], [g * r * 0.99, h + 0.055, -0.03], [g * r * 0.99, h + 0.055, 0.03], [g * r * 0.91, h * 0.93, 0.05]], 2), 0.0085, 6), D.straw, { tone: 0.86, plain: true }) // prettier-ignore
+  for (const g of [-1, 1]) b.put(pipe(curve([[g * r * 0.88, h * 0.91, -0.05], [g * r * 0.99, h + 0.055, -0.03], [g * r * 0.99, h + 0.055, 0.03], [g * r * 0.88, h * 0.91, 0.05]], 2), 0.0085, 6), D.straw, { tone: 0.86, plain: true }) // prettier-ignore
   const what = d.pick(D.look.id === 'rustic' || D.look.id === 'cottage' ? ['logs', 'wool', 'cloth'] : ['cloth', 'wool', 'cushion'])
   if (what === 'logs')
     for (let k = 0; k < 6; k++) {
@@ -622,10 +441,10 @@ function teddy(b: Bench, D: Design, at: V3, s: number, turn: number, c = hex('#b
   ball(0, 0.1 * s, 0.028 * s, 0.066 * s, pale, 1.1)
   ball(0, 0.235 * s, 0.01 * s, 0.07 * s)
   ball(0, 0.218 * s, 0.064 * s, 0.03 * s, pale)
-  ball(0, 0.23 * s, 0.092 * s, 0.0095 * s, D.dark)
+  ball(0, 0.23 * s, 0.0885 * s, 0.0095 * s, D.dark)
   for (const g of [-1, 1]) {
     ball(g * 0.055 * s, 0.293 * s, 0, 0.027 * s)
-    ball(g * 0.027 * s, 0.25 * s, 0.07 * s, 0.0085 * s, D.dark)
+    ball(g * 0.027 * s, 0.25 * s, 0.0635 * s, 0.0115 * s, D.dark)
     ball(g * 0.06 * s, 0.035 * s, 0.09 * s, 0.036 * s)
     ball(g * 0.094 * s, 0.13 * s, 0.035 * s, 0.031 * s, f, 1.3)
   }
@@ -808,9 +627,6 @@ function easel(b: Bench, D: Design, a: Ask) {
 export const REST: Kind[] = [
   { id: 'rug', label: 'שטיח', group: 'small', layer: 'rug', w: [1.3, 2.1, 3.0], d: [0.9, 1.45, 2.1], h: [0.013, 0.013, 0.013], rows: ['cloth'], weight: 1.8, make: rug }, // prettier-ignore
   { id: 'curtains', label: 'וילונות', group: 'walls', layer: 'wall', hang: 0.02, w: [1.2, 1.7, 2.4], d: [0.1, 0.12, 0.15], h: [1.5, 2.15, 2.4], rows: ['cloth', 'metal'], make: curtains }, // prettier-ignore
-  { id: 'mirror', label: 'מראה', group: 'walls', layer: 'wall', hang: 1.15, w: [0.45, 0.62, 0.9], d: [0.03, 0.03, 0.03], h: [0.6, 0.85, 1.2], rows: ['wood', 'paint', 'metal'], make: mirror }, // prettier-ignore
-  { id: 'picture', label: 'תמונה', group: 'walls', layer: 'wall', hang: 1.3, w: [0.35, 0.62, 1.15], d: [0.03, 0.03, 0.03], h: [0.35, 0.52, 0.8], rows: ['extra', 'wood', 'metal'], weight: 1.2, make: picture }, // prettier-ignore
-  { id: 'clock', label: 'שעון קיר', group: 'walls', layer: 'wall', hang: 1.5, w: [0.24, 0.32, 0.42], d: [0.09, 0.09, 0.09], h: [0.24, 0.4, 0.75], rows: ['wood', 'paint', 'metal'], weight: 0.8, make: wallClock }, // prettier-ignore
   { id: 'tallclock', label: 'שעון עומד', group: 'walls', layer: 'floor', w: [0.4, 0.45, 0.52], d: [0.24, 0.27, 0.31], h: [1.75, 1.95, 2.15], rows: ['wood', 'paint', 'metal'], weight: 0.6, make: tallClock }, // prettier-ignore
   { id: 'plant', label: 'עציץ', group: 'small', layer: 'floor', w: [0.4, 0.5, 0.7], d: [0.4, 0.5, 0.7], h: [0.55, 0.95, 1.6], rows: [], weight: 1.4, make: plant }, // prettier-ignore
   { id: 'urn', label: 'אגרטל גדול', group: 'small', layer: 'floor', w: [0.3, 0.36, 0.45], d: [0.3, 0.36, 0.45], h: [0.8, 1.05, 1.35], rows: [], weight: 0.7, make: urn }, // prettier-ignore

@@ -47,8 +47,26 @@ const spot = (x: number, y: number, z: number) => {
 }
 
 /** The floor's own dark comes up a hand's width on what stands on it. */
-export function grounded(b: Bench) {
-  for (const [k, q] of Object.entries(b.s) as [Slot, Shape][]) if (k !== 'glow') q.shade((_x, y) => 1 - 0.22 * Math.exp(-Math.max(0, y) / 0.07))
+const dusk = (y: number) => (y > 0.5 ? 1 : 1 - 0.22 * Math.exp(-Math.max(0, y) / 0.07))
+
+/** The material's grain lies along the room's own x on whatever faces up: on a piece turned to the side wall that is across
+ *  its boards, so there it is let go to a breath, and only the boards themselves tell which way they run. */
+function lieQuiet(s: Shape, to: number[], base: number) {
+  const { p, i } = s
+  const up = new Uint8Array(s.count)
+  for (let t = 0; t < i.length; t += 3) {
+    const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3]
+    const [ux, uy, uz, vx, vy, vz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2], p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]]
+    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+    const is = Math.abs(ny) > 0.9 * Math.hypot(nx, ny, nz) ? 1 : 2
+    for (let j = 0; j < 3; j++) up[i[t + j]] |= is
+  }
+  for (let v = 0; v < up.length; v++) if (up[v] === 1) to[base + v] *= 0.12
+}
+/** Marks of something turned about y and moved. */
+export const marksAt = (l: readonly Mark[], at: V3, turn: number): Mark[] => {
+  const [c, n] = [Math.cos(turn), Math.sin(turn)]
+  return l.map((m) => ({ ...m, at: [at[0] + m.at[0] * c + m.at[2] * n, at[1] + m.at[1], at[2] - m.at[0] * n + m.at[2] * c], turn: (m.turn ?? 0) + turn }))
 }
 
 export class Bench {
@@ -59,16 +77,19 @@ export class Bench {
     readonly d: Dice,
     /** the wood's own colour, for its grain's seams */
     readonly grain: V3,
-    /** 1: made to be looked at; 0: one of many in a room (fewer sides on what is round) */
-    readonly fine = 1,
+    /** 1: made to be looked at; about 0.7: one of many in a room (fewer sides on what is round); 0.3: seen small */
+    readonly level = 1,
   ) {}
-  /** sides for something round: this many near, fewer in a room */
+  get fine() {
+    return this.level > 0.85
+  }
+  /** sides for something round: this many near, fewer in a room, half as many far off */
   seg(n: number) {
-    return this.fine ? n : Math.max(5, Math.round(n * 0.75))
+    return this.fine ? n : Math.max(this.level > 0.5 ? 5 : 4, Math.round(n * (0.3 + 0.64 * this.level)))
   }
   /** Another bench by this one, for a part made apart. */
   side(name: string) {
-    return new Bench(this.d.of(name), this.grain, this.fine)
+    return new Bench(this.d.of(name), this.grain, this.level)
   }
   slot(f: Finish, up?: boolean): Slot {
     if (f.is === 'wood' || f.is === 'paint') return up ? 'post' : 'wood'
@@ -89,11 +110,12 @@ export class Bench {
     const seam = f.pipe ?? lit(c, 0.78)
     const edge = f.is === 'wood' ? mixed(lit(c, 1.18), WHITE, 0.05) : f.is === 'metal' ? lit(c, 1.3) : mixed(c, WHITE, 0.22)
     const marked = soft && s.m.some((m) => m > 0)
+    const edged = mixed(c, edge, 1)
     for (let k = 0; k < s.count; k++) {
       const e = s.t[k]
       let v = c
       if (e > 0 && !o.plain) {
-        v = mixed(c, edge, e)
+        v = e === 1 ? edged : mixed(c, edge, e)
         if (f.worn && f.c2 && wooden && spot(s.p[k * 3], s.p[k * 3 + 1], s.p[k * 3 + 2]) < f.worn) v = c2
       }
       let w = soft && !marked ? seam : c2
@@ -134,22 +156,36 @@ export class Bench {
     this.solids.push({ at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], half: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2] })
     return this
   }
-  /** Everything made elsewhere, put here: turned about y, moved. */
-  take(o: Bench, at: V3 = [0, 0, 0], turn = 0): this {
+  /** Everything made elsewhere, put here: turned about y, moved. The other is left as it is, for the next one like it.
+   *  `stands`: on the floor, so its foot is in the floor's own dark. */
+  take(o: Bench, at: V3 = [0, 0, 0], turn = 0, stands = false, marks?: Mark[]): this {
     const [c, n] = [Math.cos(turn), Math.sin(turn)]
-    const go = ([x, y, z]: V3): V3 => [at[0] + x * c + z * n, at[1] + y, at[2] - x * n + z * c]
+    const across = Math.abs(n) > 0.7
     for (const [k, s] of Object.entries(o.s) as [Slot, Shape][]) {
-      for (let i = 0; i < s.p.length; i += 3) {
-        const [x, y, z] = go([s.p[i], s.p[i + 1], s.p[i + 2]])
-        s.p[i] = x
-        s.p[i + 1] = y
-        s.p[i + 2] = z
+      const to = (this.s[k] ??= new Shape())
+      const base = to.count
+      const { p, i } = s
+      const dark = stands && k !== 'glow'
+      for (let v = 0; v < p.length; v += 3) {
+        const [x, y, z] = [p[v], p[v + 1], p[v + 2]]
+        to.p.push(at[0] + x * c + z * n, at[1] + y, at[2] - x * n + z * c)
+        const q = dark ? dusk(y) : 1
+        to.c.push(s.c[v] * q, s.c[v + 1] * q, s.c[v + 2] * q)
+        to.c2.push(s.c2[v] * q, s.c2[v + 1] * q, s.c2[v + 2] * q)
       }
-      ;(this.s[k] ??= new Shape()).add(s)
+      for (const v of s.m) to.m.push(v)
+      for (const v of s.t) to.t.push(v)
+      for (const v of s.s) to.s.push(v)
+      for (const v of i) to.i.push(v + base)
+      if (across && (k === 'wood' || k === 'post')) lieQuiet(s, to.s, base)
     }
-    for (const m of o.marks) this.marks.push({ ...m, at: go(m.at), turn: (m.turn ?? 0) + turn })
+    this.marks.push(...(marks ?? marksAt(o.marks, at, turn)))
     const [ac, an] = [Math.abs(c), Math.abs(n)]
-    for (const q of o.solids) this.solids.push({ at: go(q.at), half: [q.half[0] * ac + q.half[2] * an, q.half[1], q.half[0] * an + q.half[2] * ac] })
+    for (const q of o.solids)
+      this.solids.push({
+        at: [at[0] + q.at[0] * c + q.at[2] * n, at[1] + q.at[1], at[2] - q.at[0] * n + q.at[2] * c],
+        half: [q.half[0] * ac + q.half[2] * an, q.half[1], q.half[0] * an + q.half[2] * ac],
+      })
     return this
   }
   box(): { min: V3; max: V3 } {
@@ -162,6 +198,11 @@ export class Bench {
           max[j] = Math.max(max[j], s.p[k + j])
         }
     return { min, max }
+  }
+  /** Down (or up) until its lowest point is at 0. */
+  sink() {
+    const y = this.box().min[1]
+    for (const s of Object.values(this.s)) for (let k = 1; k < s.p.length; k += 3) s.p[k] -= y
   }
   tris() {
     return Object.values(this.s).reduce((n, s) => n + s.i.length / 3, 0)
@@ -183,7 +224,7 @@ export class Bench {
       delete s[from]
     }
     const { min, max } = this.box()
-    if (ground) grounded(this)
+    if (ground) for (const [k, q] of Object.entries(s) as [Slot, Shape][]) if (k !== 'glow') q.shade((_x, y) => dusk(y))
     const parts: Structure = {}
     for (const k of Object.keys(LOOKS) as Slot[]) if (s[k]?.count) parts[k] = { shape: s[k]!, material: material(k, this.grain) }
     return { parts, size: [(max[0] - min[0]) / 2, max[1], (max[2] - min[2]) / 2], solids: this.solids, marks: this.marks }

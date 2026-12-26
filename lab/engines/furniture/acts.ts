@@ -1,0 +1,161 @@
+import type { Dice } from '../base/dice'
+import type { V3 } from '../../../src/lib/sculpt'
+import type { Mark } from '../base/thing'
+import type { Layout } from './layout'
+
+// What is done where, for whoever is put into a room: a word on each mark, the name of an action of motion/acts. One sits
+// at a table to eat, at a desk to write, on a sofa to talk; one stands at the stove, the sink, behind a counter.
+
+/** Sitting or lying, by what one is on; for a plain seat, by what it stands at (the first of these found in its group). */
+const AT: [string[], string[]][] = [
+  [
+    ['desk', 'schooldesk'],
+    ['write', 'read-letter', 'write'],
+  ],
+  [['computer', 'piano'], ['type']],
+  [['sewing'], ['type']],
+  [
+    ['dining', 'round', 'clothed', 'cafebar', 'island'],
+    ['eat', 'drink', 'sit-talk', 'tea', 'eat'],
+  ],
+  [['vanity'], ['sit-crossed']],
+]
+const ON: Record<string, string[]> = {
+  sofa: ['sit-talk', 'read', 'sit-back', 'phone', 'sit-crossed'],
+  armchair: ['read', 'sit-back', 'cat-lap', 'drink', 'sit-crossed'],
+  rocker: ['read', 'cat-lap', 'sit-back'],
+  windowseat: ['read', 'sit-crossed', 'guitar'],
+  daybed: ['sit-back', 'read'],
+  nest: ['read', 'swing-legs'],
+  pouf: ['sit-knees', 'sit-talk'],
+  bed: ['sleep', 'sleep-side', 'sleep'],
+  childbed: ['sleep-side', 'sleep'],
+  bunk: ['sleep', 'sleep-side'],
+  couch: ['lie'],
+  cushions: ['floor', 'meditate'],
+  horse: ['swing-legs'],
+  bench: ['sit-talk', 'sit'],
+  shoes: ['sit'],
+}
+const SEAT = ['sit', 'sit-crossed', 'sit-knees', 'drink']
+/** Standing: what is done at a thing, where along it (−1 to 1), on which side of it (1: before it). What matters first. */
+const STAND: [string, string[], number, number][] = [
+  ['till', ['greet', 'count', 'present'], 0, -1],
+  ['cakes', ['present', 'greet'], 0, -1],
+  ['cafebar', ['pour', 'greet'], 0, -1],
+  ['basin', ['wash'], 0, 1],
+  ['stove', ['taste', 'fry'], 0, 1],
+  ['workbench', ['saw', 'hammer', 'fix'], -0.3, 1],
+  ['airer', ['hang'], 0, 1],
+  ['ironing', ['wipe-table'], 0.1, 1],
+  ['blackboard', ['explain'], 0.5, 1],
+  ['island', ['knead', 'roll'], 0, -1],
+  ['scale', [], 0, 1],
+  ['toykitchen', ['stir'], 0, 1],
+  ['easel', ['paint'], 0, 1],
+  ['fridge', ['open'], 0, 1],
+  ['bookcase', ['reach'], 0, 1],
+  ['goods', ['reach', 'count'], 0, 1],
+  ['hooks', ['reach'], 0, 1],
+  ['washer', ['pick-low'], 0, 1],
+  ['tank', ['point'], 0, 1],
+  ['plantstand', ['water'], 0, 1],
+  ['plant', ['water'], 0, 1],
+  ['urn', ['water'], 0, 1],
+  ['crates', ['pick-table'], 0, 1],
+  ['dresser', ['dust'], 0, 1],
+  ['trolley', ['pour'], 0, 1],
+]
+/** All the words there are here: a test holds them to the actions that there are. */
+export const WORDS = [
+  ...new Set([
+    ...AT.flatMap(([, l]) => l),
+    ...Object.values(ON).flat(),
+    ...SEAT,
+    ...STAND.flatMap(([, l]) => l),
+    'stir',
+    'wash',
+    'paint',
+    'plant',
+    'pet-low',
+    'shade',
+    'hips',
+    'floor',
+    'sit-knees',
+    'read',
+    'hands-behind',
+    'lie',
+    'write',
+    'sit',
+    'sit-back',
+    'sleep-side',
+  ]),
+]
+/** Nobody is shown there. */
+const PRIVATE = new Set(['toilet', 'bath'])
+
+/** What is done on a piece by itself. */
+export function actOf(kind: string, m: Mark, d: Dice): string | undefined {
+  if (m.act || (m.kind !== 'sit' && m.kind !== 'lie')) return m.act
+  const l = ON[kind] ?? SEAT
+  return d.pick(m.kind === 'sit' && l[0].startsWith('sleep') ? ['sit', 'sit-back'] : l)
+}
+/** The marks of one piece: what is done on it, and before it (or behind). */
+export function marksOf(kind: string, b: { marks: Mark[]; box(): { min: V3; max: V3 } }, d: Dice): Mark[] {
+  const l = b.marks.map((m, k) => ({ ...m, act: actOf(kind, m, d.of(k)) })).map(({ act, ...m }) => (act ? { ...m, act } : m))
+  const s = STAND.find(([k, words]) => k === kind && words.length)
+  if (!s || l.some((m) => m.kind === 'stand')) return l
+  const { min, max } = b.box()
+  const side = s[3]
+  l.push({
+    kind: 'stand',
+    at: [(min[0] + max[0]) / 2 + (s[2] * (max[0] - min[0])) / 2, 0, side > 0 ? max[2] + 0.34 : min[2] - 0.34],
+    turn: kind === 'blackboard' || side < 0 ? 0 : Math.PI,
+    act: d.of('stands').pick(s[1]),
+    room: [0.3, 0.3],
+  })
+  return l
+}
+const HALF = 0.27
+/** Words for all the marks of a room, and the places to stand in it, where one has room to: at most `most`. */
+export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
+  const out: Mark[] = []
+  const can = (x: number, z: number) => {
+    const up = L.under({ x0: x, x1: x, z0: z, z1: z }) ?? 0
+    const q = { x0: x - HALF, x1: x + HALF, z0: z - HALF, z1: z + HALF, y0: fy, y1: fy + up + 1.75 }
+    return L.free(q, { gap: 0 }) && !out.some((m) => Math.hypot(m.at[0] - x, m.at[2] - z) < 0.62)
+  }
+  const stand = (x: number, z: number, turn: number, act: string) => {
+    if (out.length >= most || !can(x, z)) return
+    const up = L.under({ x0: x, x1: x, z0: z, z1: z }) ?? 0
+    out.push({ kind: 'stand', at: [x, fy + up, z], turn, act, room: [0.3, 0.3] })
+  }
+  for (const [k, i] of L.items.entries()) {
+    const mates = L.items.filter((q) => q.group === i.group).map((q) => q.kind)
+    const at = AT.find(([l]) => l.some((q) => mates.includes(q)))?.[1]
+    // (what a piece says itself of standing is kept only where one can stand)
+    for (const m of i.marks) if (m.kind === 'stand' && m.act) stand(m.at[0], m.at[2], m.turn ?? 0, m.act)
+    i.marks = PRIVATE.has(i.kind)
+      ? i.marks.filter((m) => m.kind !== 'sit' && m.kind !== 'lie')
+      : i.marks
+          .filter((m) => m.kind !== 'stand')
+          .map((m, j) => (m.kind !== 'sit' && m.kind !== 'lie' ? m : { ...m, act: m.act ?? (ON[i.kind] || !at ? actOf(i.kind, m, d.of(`${k} ${j}`)) : d.of(`${k} ${j}`).pick(at)) }))
+  }
+  for (const [kind, words, u, side] of STAND)
+    for (const [k, i] of L.items.filter((q) => q.kind === kind).entries()) {
+      if (!words.length || k > 1) continue
+      const [c, n] = [Math.cos(i.turn), Math.sin(i.turn)]
+      const quarter = Math.abs(n) > 0.7
+      const [hw, hd] = quarter ? [(i.z1 - i.z0) / 2, (i.x1 - i.x0) / 2] : [(i.x1 - i.x0) / 2, (i.z1 - i.z0) / 2]
+      const [cx, cz] = [(i.x0 + i.x1) / 2, (i.z0 + i.z1) / 2]
+      const off = (hd + 0.34) * side
+      for (const v of [u, u + 0.45, u - 0.45]) {
+        const p = v * hw
+        const [x, z] = [cx + p * c + off * n, cz - p * n + off * c]
+        if (!can(x, z)) continue
+        stand(x, z, kind === 'blackboard' ? i.turn : i.turn + (side > 0 ? Math.PI : 0), d.of(`${kind} ${k}`).pick(words))
+        break
+      }
+    }
+  return out
+}

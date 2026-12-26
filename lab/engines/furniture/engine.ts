@@ -3,6 +3,7 @@ import type { Thing } from '../base/thing'
 import { dice } from '../base/dice'
 import type { Row as BaseRow, Style, Values } from '../base/rows'
 import { Bench } from './bench'
+import { made } from './form'
 import { spanAt, type Ask, type Kind, type Row } from './kinds'
 import { design, lookOf, LOOKS, type Design, type MetalId } from './looks'
 import { SEATS } from './seats'
@@ -11,26 +12,35 @@ import { STORES } from './stores'
 import { WET } from './wet'
 import { LIGHTS } from './lights'
 import { REST } from './rest'
+import { HUNG_KINDS } from './hung'
 import { SHOP } from './shop'
+import { WORK } from './work'
+import { LIFE } from './life'
 import { TABLES } from './tables'
+import { marksOf } from './acts'
 
-export const KINDS: Kind[] = [...SEATS, ...TABLES, ...BEDS, ...STORES, ...WET, ...LIGHTS, ...REST, ...SHOP]
+export const KINDS: Kind[] = [...SEATS, ...TABLES, ...BEDS, ...STORES, ...WET, ...LIGHTS, ...REST, ...HUNG_KINDS, ...SHOP, ...WORK, ...LIFE]
 export const kindOf = (id: unknown) => KINDS.find((k) => k.id === id) ?? KINDS[0]
 
 const MOST = 3000
+/** How fine a piece is made for a room. */
+export const ROOM = 0.7
 /** One piece of a set, by its measures: what the engine and the rooms both call. */
 export function piece(kind: Kind, D: Design, a: Partial<Ask>, seed: number, fine = 1): Bench {
   const d = dice(seed)
-  const go = (q: number, more: Partial<Ask> = {}, S = D) => {
-    const b = new Bench(d.of('piece'), D.wood.c, q)
-    kind.make(b, S, { w: kind.w[1], d: kind.d[1], h: kind.h[1], seats: 2, sleeps: 2, n: 3, corner: false, dressed: true, cosy: true, extra: false, ...a, ...more })
-    return b
-  }
+  const go = (q: number, more: Partial<Ask> = {}, S = D) =>
+    made(q, () => {
+      const b = new Bench(d.of('piece'), D.wood.c, q)
+      kind.make(b, S, { w: kind.w[1], d: kind.d[1], h: kind.h[1], seats: 2, sleeps: 2, n: 3, corner: false, dressed: true, cosy: true, extra: false, ...a, ...more })
+      return b
+    })
   // (a big rich one is made of rounder things with fewer sides; if it is still too much, with less on it)
   let b = go(fine)
-  if (b.tris() > MOST && fine) b = go(0)
-  if (b.tris() > MOST) b = go(0, { dressed: false, cosy: false })
-  if (b.tris() > MOST) b = go(0, { dressed: false, cosy: false, extra: false, corner: false }, { ...D, door: 'flat', handle: 'groove', buttons: false, back: D.back === 'buttoned' ? 'soft' : D.back })
+  const low = Math.min(fine, ROOM)
+  if (b.tris() > MOST && fine > ROOM) b = go(low)
+  if (b.tris() > MOST) b = go(low, { dressed: false, cosy: false })
+  if (b.tris() > MOST)
+    b = go(low, { dressed: false, cosy: false, extra: false, corner: false }, { ...D, door: 'flat', handle: 'groove', buttons: false, back: D.back === 'buttoned' ? 'soft' : D.back })
   return b
 }
 
@@ -77,6 +87,7 @@ const rows: BaseRow[] = [
   { key: 'extra', label: 'גרסה מיוחדת', group: 'צורה', kind: 'toggle', usual: false, odds: 0.35, when: has('extra') },
   { key: 'dressed', label: 'חפצים עליו', group: 'עוד', kind: 'toggle', usual: true, odds: 0.75, when: has('dressed') },
   { key: 'cosy', label: 'כריות ושמיכה', group: 'עוד', kind: 'toggle', usual: true, odds: 0.6, when: has('cosy') },
+  { key: 'fine', label: 'פירוט', group: 'עוד', kind: 'range', min: 0.3, max: 1, usual: 1, as: '%', still: true },
   { key: 'plan', label: 'צירוף צבעים', group: 'צבע', kind: 'range', min: 1, max: 6, step: 1, usual: 1, as: 'n' },
   { key: 'finish', label: 'גימור', group: 'צבע', kind: 'choice', options: [AUTO, ['wood', 'עץ'], ['paint', 'צבוע']], usual: 'auto', when: has('paint') },
   {
@@ -159,7 +170,9 @@ const engine: Engine<Thing> = {
     const k = kindOf(v.kind)
     const a: Partial<Ask> = { w: spanAt(k.w, v.wide as number), d: spanAt(k.d, v.deep as number), h: spanAt(k.h, v.tall as number) }
     for (const r of ['seats', 'sleeps', 'n', 'corner', 'dressed', 'cosy', 'extra'] as const) if (k.rows.includes(r)) Object.assign(a, { [r]: v[r] })
-    return piece(k, setOf(v, seed), a, seed).done()
+    const b = piece(k, setOf(v, seed), a, seed, (v.fine as number | undefined) ?? 1)
+    b.marks = marksOf(k.id, b, dice(seed).of('acts'))
+    return b.done()
   },
 }
 export default engine

@@ -22,6 +22,9 @@ export type Ask = {
   extra: boolean
   /** paper over it, for a room: nothing hangs under its foot */
   inRoom?: boolean
+  /** which kind of room it is for (what a picture shows), and a picture asked for by name */
+  of?: string
+  art?: string
 }
 export type Span = [min: number, usual: number, max: number]
 export type Row =
@@ -47,7 +50,7 @@ export type Row =
   | 'cloth'
   | 'metal'
   | 'pattern'
-export type Group = 'seats' | 'tables' | 'beds' | 'stores' | 'kitchen' | 'bath' | 'lights' | 'walls' | 'small' | 'shop'
+export type Group = 'seats' | 'tables' | 'beds' | 'stores' | 'kitchen' | 'bath' | 'lights' | 'walls' | 'small' | 'shop' | 'work' | 'life'
 export type Kind = {
   id: string
   /** Hebrew */

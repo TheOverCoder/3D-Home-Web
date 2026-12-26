@@ -1,9 +1,10 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
-import { hex, lit, mixed, type Bench, type Finish, type Slot } from './bench'
-import { plank, plankAt, rail, rod, steps, turned } from './form'
+import { Bench, hex, lit, mixed, type Finish, type Slot } from './bench'
+import { cutOff, plank, plankAt, rail, rod, steps, turned } from './form'
 import { front } from './joinery'
 import type { Design, LookId } from './looks'
+import { seen, sheet, type ViewId } from './pictures'
 
 // A room's floor and walls. Two walls stand whole (behind and to the right); the two one looks in over are cut away. A
 // wall is built lying on its own measures (x along it, y up, z out into the room), then stood in its place. All that is
@@ -12,7 +13,8 @@ import type { Design, LookId } from './looks'
 export type FloorId = 'boards' | 'wide' | 'herringbone' | 'checker' | 'tiles' | 'terracotta' | 'mats' | 'stone'
 export type WallId = 'plain' | 'panels' | 'beads' | 'stripes' | 'cladding' | 'tiles' | 'brick' | 'frame' | 'paper'
 export type PaneId = 'cross' | 'grid' | 'plain' | 'arch' | 'tall'
-export type Hole = { x0: number; x1: number; y0: number; y1: number; door?: boolean }
+/** `open`: the way into a niche. */
+export type Hole = { x0: number; x1: number; y0: number; y1: number; door?: boolean; open?: boolean }
 export type Rect = { x0: number; x1: number; y0: number; y1: number; c: V3 }
 /** How dark it is there (1: not at all). */
 export type Dim = (x: number, y: number) => number
@@ -251,6 +253,10 @@ export type WallAsk = {
   ends: boolean
   /** over a sink or a bath tiles go higher */
   wet?: boolean
+  /** what one sees out of its windows */
+  view: ViewId
+  /** no moulding under the ceiling (it is cut off aslant) */
+  bare?: boolean
 }
 const cream = hex('#f1e9d9')
 /** The wood and paint of what frames the walls. */
@@ -289,6 +295,22 @@ function body(x0: number, x1: number, y0: number, y1: number, z0: number, z1: nu
       if (!full(i, j + 1)) quad([a, e, z1], [c, e, z1], [c, e, z0], [a, e, z0])
     }
   return s
+}
+/** The posts of a wall that has them: their middles between its two ends, each from where it begins (over a door or a
+ *  window, or none where there is no height for it), half as wide, and how far they come out. */
+export function postsOf(kind: WallId, x0: number, x1: number, y0: number, y1: number, holes: readonly Hole[]) {
+  if (kind !== 'frame' && kind !== 'paper') return null
+  const w = kind === 'paper' ? 0.032 : 0.06
+  const n = Math.max(2, Math.round((x1 - x0) / (kind === 'paper' ? 0.95 : 1.35)))
+  const at: { x: number; y0: number }[] = []
+  for (let k = 0; k <= n; k++) {
+    const x = Math.min(x1 - w, Math.max(x0 + w, x0 + ((x1 - x0) * k) / n))
+    const over = holes.filter((h) => x + w > h.x0 - 0.07 && x - w < h.x1 + 0.07)
+    const top = Math.max(...over.map((h) => h.y1))
+    if (!over.length) at.push({ x, y0 })
+    else if (y1 - top > 0.3) at.push({ x, y0: top + 0.07 })
+  }
+  return { w, out: kind === 'paper' ? 0.014 : 0.026, at }
 }
 export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
   const { x0, x1, y0, y1, t, holes, dim } = a
@@ -436,55 +458,78 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
     )
     skirt = false
   }
-  if (a.kind === 'frame' || a.kind === 'paper') {
+  const posts = postsOf(a.kind, x0, x1, y0, y1, holes)
+  if (posts) {
     face(all, a.kind === 'paper' ? mixed(own, cream, 0.5) : own)
     const f = D.wood
-    const w = a.kind === 'paper' ? 0.032 : 0.06
-    const out = a.kind === 'paper' ? 0.014 : 0.026
-    const post_ = (x: number, h0 = y0, h1 = y1 - 0.004) => b.put(plank(x - w, x + w, h0, h1, -0.004, out, 0.005, 'z'), f, { up: true })
-    const hits = (x: number) => holes.some((h) => x + w > h.x0 - 0.07 && x - w < h.x1 + 0.07)
-    const n = Math.max(2, Math.round((x1 - x0) / (a.kind === 'paper' ? 0.95 : 1.35)))
-    for (let k = 0; k <= n; k++) {
-      const x = Math.min(x1 - w, Math.max(x0 + w, x0 + ((x1 - x0) * k) / n))
-      if (!hits(x)) post_(x)
-      else {
-        const top = Math.max(...holes.filter((h) => x + w > h.x0 - 0.07 && x - w < h.x1 + 0.07).map((h) => h.y1))
-        if (y1 - top > 0.3) post_(x, top + 0.07)
-      }
-    }
-    strip(y1 - (a.kind === 'paper' ? 0.07 : 0.13), y1 - 0.004, out + 0.004, f)
-    if (a.kind === 'paper') strip(y0 + 1.96, y0 + 2.02, out + 0.003, f)
+    const { w, out } = posts
+    for (const p of posts.at) b.put(plank(p.x - w, p.x + w, p.y0, y1 - 0.004, -0.004, out, 0.005, 'z'), f, { up: true })
+    if (!a.bare) strip(y1 - (a.kind === 'paper' ? 0.07 : 0.13), y1 - 0.004, out + 0.004, f)
+    if (a.kind === 'paper' && y1 > y0 + 2.1) strip(y0 + 1.96, y0 + 2.02, out + 0.003, f)
   }
   if (skirt) strip(y0, y0 + (D.look.cornice > 0.5 ? 0.14 : 0.085), 0.013, a.kind === 'cladding' && D.look.id === 'rustic' ? D.wood : D.look.id === 'classic' ? D.wood : trim)
-  if (D.look.cornice > 0.55 && a.kind !== 'frame') strip(y1 - 0.075, y1 - 0.004, 0.034, D.look.id === 'classic' ? D.wood : paint(cream), 0.02)
+  if (D.look.cornice > 0.55 && a.kind !== 'frame' && !a.bare) strip(y1 - 0.075, y1 - 0.004, 0.034, D.look.id === 'classic' ? D.wood : paint(cream), 0.02)
   for (const h of holes) {
-    if (h.door) door(b, D, h, t, trim, !!a.glazed)
-    else pane(b, D, h, t, trim, a.panes)
+    if (h.open) opening(b, D, h, t, trim)
+    else if (h.door) door(b, D, h, t, trim, !!a.glazed, a.view)
+    else pane(b, D, h, t, trim, a.panes, a.view)
   }
 }
-const SKY: V3[] = [hex('#8fbf8a'), hex('#d8ecdc'), hex('#d4ecf2'), hex('#a9d6ea')]
-/** What one sees through glass: hills low down, sky over them. */
-function view(b: Bench, x0: number, x1: number, y0: number, y1: number, z: number) {
-  const s = new Shape()
-  const l = [0, 0.3, 0.42, 1]
-  const n = 6
-  const rows = l.map((k, j) =>
-    steps(0, 1, n).map((u) => {
-      const up = j === 1 || j === 2 ? 0.09 * Math.sin(u * 4.4 + x0 * 3) * (j === 1 ? 1 : 0.5) : 0
-      return s.vertex(x0 + (x1 - x0) * u, y0 + (y1 - y0) * (k + up), z, SKY[j], 0)
-    }),
+/** What one sees through glass: a picture just behind it. */
+function view(b: Bench, kind: ViewId, x0: number, x1: number, y0: number, y1: number, z: number) {
+  const h = (y1 - y0) / 2
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2]
+  const l = seen(kind, (x1 - x0) / 2 / h, x, b.d.of('view'))
+  b.own(
+    sheet(
+      l.map(({ p, c }) => ({ p: p.map(([u, v]): [number, number] => [u * h, -v * h]), c })),
+      0,
+      0.0002,
+    ).place([x, y, z - 0.0016], [Math.PI / 2, 0, 0]),
+    'glow',
   )
-  for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) s.i.push(rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j][i], rows[j + 1][i + 1], rows[j + 1][i])
-  for (let k = 0; k < s.count * 3; k++) s.c2[k] = s.c[k]
-  b.own(s, 'glow')
-  b.put(plank(x0, x1, y0, y1, z - 0.012, z - 0.001, 0), { is: 'glow', c: SKY[2] })
+  b.put(plank(x0, x1, y0, y1, z - 0.014, z - 0.0022, 0), { is: 'glow', c: hex('#a9c8d0') })
 }
-function pane(b: Bench, D: Design, h: Hole, t: number, f: Finish, kind: PaneId) {
+/** The way into a niche: boards round it, as round a door. */
+function opening(b: Bench, D: Design, { x0, x1, y0, y1 }: Hole, t: number, f: Finish) {
+  const c = 0.06
+  for (const s of [x0, x1]) b.put(plank(s === x0 ? s : s - 0.02, s === x0 ? s + 0.02 : s, y0, y1, -t - 0.004, 0.0, 0), f, { up: true })
+  b.put(plank(x0, x1, y1 - 0.02, y1, -t - 0.004, 0.0, 0), f)
+  for (const g of [x0, x1]) b.put(plank(g === x0 ? g - c : g - 0.004, g === x0 ? g + 0.004 : g + c, y0, y1, -0.003, 0.022, 0.004), f, { up: true })
+  const over = D.look.cornice > 0.5 ? 0.02 : 0
+  b.put(plank(x0 - c - over, x1 + c + over, y1 - 0.004, y1 + c + over, -0.003, 0.026 + over, 0.005), f)
+}
+export type NicheAsk = { x0: number; x1: number; y0: number; y1: number; t: number; deep: number; /** windows round it */ bay: boolean; panes: PaneId; view: ViewId; kind: WallId }
+/** What lies behind a niche's opening, on its wall's own measures: a floor, a back, two sides, a ceiling. */
+export function niche(b: Bench, D: Design, d: Dice, a: NicheAsk) {
+  const { x0, x1, y0, y1, t, deep } = a
+  const w = 0.07
+  const shut = (_: number, y: number) => Math.max(0.6, (a.bay ? 1 : 0.92) - 0.3 * Math.exp(-(y - y0) / 0.25) - (a.bay ? 0 : 0.18 * Math.exp(-(y1 - y) / 0.3)))
+  const base = { y0, y1: y1 + 0.02, t: w, panes: a.panes, dim: shut, ends: false, kind: a.kind, view: a.view, bare: true }
+  const win = (p: number, q: number): Hole[] => (a.bay && q - p > 0.36 ? [{ x0: p, x1: q, y0: y0 + 0.62, y1: y1 - 0.14 }] : [])
+  const long = x1 - x0
+  const n = long > 1.5 ? 2 : 1
+  const wide = (long - 0.16 * (n + 1)) / n
+  const back = b.side('niche back')
+  wall(back, D, d.of('back'), { ...base, x0: x0 - w, x1: x1 + w, holes: Array.from({ length: n }, (_, k) => win(x0 + 0.16 + k * (wide + 0.16), x0 + 0.16 + k * (wide + 0.16) + wide)).flat() })
+  b.take(back, [0, 0, -deep])
+  for (const s of [-1, 1]) {
+    const side = b.side(`niche ${s}`)
+    // (it runs from the back of the wall to the niche's own back)
+    const [p, q] = s < 0 ? [t - 0.002, deep - 0.002] : [-deep + 0.002, -t + 0.002]
+    wall(side, D, d.of(`side ${s}`), { ...base, x0: p, x1: q, holes: win(p + 0.1, q - 0.1) })
+    b.take(side, [s < 0 ? x0 : x1, 0, 0], (-s * Math.PI) / 2)
+  }
+  b.put(plank(x0 - w, x1 + w, y1 + 0.016, y1 + 0.07, -deep - w, -t + 0.002, 0), { is: 'paint', c: mixed(D.wall, cream, 0.5) })
+  b.put(plank(x0 - w, x1 + w, 0.001, y0 - 0.002, -deep - w, -t + 0.02, 0), { is: 'paint', c: mixed(lit(D.wall, 0.8), hex('#b9a88c'), 0.5) })
+  b.put(plank(x0, x1, y0 - 0.012, y0 + 0.004, -deep, 0.012, 0.002), D.wood)
+}
+function pane(b: Bench, D: Design, h: Hole, t: number, f: Finish, kind: PaneId, out_: ViewId) {
   const up = { up: true }
   const w = 0.026
   const z = -t * 0.55
   const { x0, x1, y0, y1 } = h
-  view(b, x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z - 0.012)
+  view(b, out_, x0 - 0.004, x1 + 0.004, y0 - 0.004, y1 + 0.004, z - 0.012)
   const arch = kind === 'arch'
   const [hx, m] = [(x1 - x0) / 2, (x0 + x1) / 2]
   const rise = Math.min(hx, (y1 - y0) * 0.42)
@@ -536,7 +581,7 @@ function pane(b: Bench, D: Design, h: Hole, t: number, f: Finish, kind: PaneId) 
   }
   b.put(plank(x0 - c - 0.02, x1 + c + 0.02, y0 - 0.034, y0 + 0.004, -t * 0.6, 0.062, 0.006), f)
 }
-function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolean) {
+function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolean, out_: ViewId) {
   const { x0, x1, y0, y1 } = h
   const z = -t * 0.5
   const c = 0.065
@@ -551,7 +596,7 @@ function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolea
   b.put(plank(x0 + 0.02, x1 - 0.02, y0 + 0.004, y1 - 0.02, z - 0.03, z, 0.003, 'z', true), leaf, { up: true })
   if (glazed || D.look.id === 'japanese') {
     const g = 0.1
-    if (glazed) view(b, x0 + g, x1 - g, y0 + 0.85, y1 - 0.14, z + 0.0015)
+    if (glazed) view(b, out_, x0 + g, x1 - g, y0 + 0.85, y1 - 0.14, z + 0.0015)
     else b.put(plank(x0 + g, x1 - g, y0 + 0.5, y1 - 0.1, z - 0.004, z + 0.002, 0), { is: 'glaze', c: hex('#f3ead4') })
     const low = glazed ? y0 + 0.85 : y0 + 0.5
     const hi = glazed ? y1 - 0.14 : y1 - 0.1
@@ -575,4 +620,46 @@ function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolea
   const over = D.look.cornice > 0.5 ? 0.02 : 0
   b.put(plank(x0 - c - over, x1 + c + over, y1 - 0.004, y1 + c + over, -0.003, 0.026 + over, 0.005), f)
   b.put(plank(x0, x1, y0 - 0.004, y0 + 0.006, -t, 0.01, 0.002), f, { tone: 0.8 })
+}
+/** How far a sloping ceiling comes into the room for every metre it rises. */
+export const LEAN = 0.6
+export type RoofAsk = { hx: number; hz: number; y0: number; knee: number; high: number; t: number; windows: number; panes: PaneId; view: ViewId; kind: WallId }
+/** The ceiling that comes down to the right wall, with windows in it: a wall laid aslant. */
+export function roof(b: Bench, D: Design, d: Dice, a: RoofAsk) {
+  const { hx, hz, y0, knee, high, t, windows } = a
+  const lean = Math.atan(LEAN)
+  const long = (high - knee) / Math.cos(lean)
+  const side = b.side('roof')
+  const holes = Array.from({ length: windows }, (_, k): Hole => {
+    const x = -hz + (2 * hz * (k + 0.5)) / windows
+    return { x0: x - 0.36, x1: x + 0.36, y0: 0.32, y1: Math.min(long - 0.25, 1.3) }
+  })
+  const dim = (x: number, y: number) => 1 - 0.16 * Math.exp(-y / 0.3) - 0.17 * Math.exp(-(x + hz) / 0.24)
+  wall(side, D, d, {
+    x0: -hz - t,
+    x1: hz,
+    y0: 0,
+    y1: long,
+    t,
+    ends: false,
+    kind: a.kind,
+    holes,
+    panes: a.panes === 'arch' ? 'cross' : a.panes,
+    dim: (x, y) => Math.max(0.5, dim(x, y)),
+    view: a.view,
+    bare: true,
+  })
+  // rafters between the windows
+  const n = Math.max(2, Math.round((2 * hz) / 1.1))
+  for (let k = 0; k <= n; k++) {
+    const x = Math.min(hz - 0.04, Math.max(-hz + 0.05, -hz + (2 * hz * k) / n))
+    if (!holes.some((h) => x + 0.05 > h.x0 - 0.1 && x - 0.05 < h.x1 + 0.1)) side.put(plank(x - 0.038, x + 0.038, 0.001, long, -0.004, 0.075, 0.006, 'z', true), trimOf(D), { up: true })
+  }
+  const at = new Bench(d, b.grain, b.level).take(side, [0, 0, 0], -Math.PI / 2)
+  for (const s of Object.values(at.s)) s.place([hx, y0 + knee, 0], [0, 0, lean])
+  b.take(at)
+}
+/** Cuts a back wall off under that ceiling. */
+export function underRoof(b: Bench, hx: number, y0: number, knee: number) {
+  for (const [k, s] of Object.entries(b.s) as [Slot, Shape][]) b.s[k] = cutOff(s, 1, LEAN, hx + LEAN * (y0 + knee) + 0.06)
 }
