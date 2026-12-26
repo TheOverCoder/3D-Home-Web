@@ -116,7 +116,8 @@ export async function sew(o: Order, give: (p: Parcel) => void, breathe: () => Pr
         bytes = b.buffer as ArrayBuffer
         if (await stale()) return
       }
-      const u = await under(mine.part!)
+      // (a neighbour over it that was never met takes a second or two to measure: the draft does not wait for that)
+      const u = coarse > 1 && o.outer.some((id) => !covers.has(id)) ? {} : await under(mine.part!)
       if (!u) return
       give({ n: o.n, id: o.id, done: coarse <= 1, bytes, over, under: u, ms: ms() })
       if (await stale()) return

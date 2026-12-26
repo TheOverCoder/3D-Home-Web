@@ -210,12 +210,13 @@ const UNDER_HAT: Record<string, string> = {
 } // prettier-ignore
 /** hats that leave the top of the head free */
 const OPEN = /band|crown|wreath|tiara|visor|bow/
-export const hairUnder = (parts: Wish['parts']): Wish['parts'] => {
-  const to = parts.hat && !OPEN.test(parts.hat.id) && parts.hair && UNDER_HAT[parts.hair.id]
+export const hairUnder = (parts: Wish['parts'], open = OPEN.test(parts.hat?.id ?? '')): Wish['parts'] => {
+  const to = parts.hat && !open && parts.hair && UNDER_HAT[parts.hair.id]
   return to ? { ...parts, hair: { ...parts.hair, id: to } } : parts
 }
-/** A whole recipe from a figure and what they wear: head, body, eyes, brows and lashes are filled in. */
-export function person(name: string, o: Wish): Recipe {
+/** A whole recipe from a figure and what they wear: head, body, eyes, brows and lashes are filled in. `open`: their hat
+ *  leaves the top of the head free (one sewn just now has no name that tells). */
+export function person(name: string, o: Wish, open?: boolean): Recipe {
   const { figure: f } = o
   const own = faceOf(f.age, f.frame, f.weight)
   const face = { ...own }
@@ -242,7 +243,7 @@ export function person(name: string, o: Wish): Recipe {
       eyes: P('eyes'),
       brows: P(f.frame > 0.5 && f.age > 14 ? 'brows-full' : 'brows-soft'),
       lashes: P(f.frame < 0.5 ? 'lash-long' : 'lash-thin'),
-      ...hairUnder(o.parts),
+      ...hairUnder(o.parts, open),
     },
   }
 }

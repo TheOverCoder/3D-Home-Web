@@ -1,4 +1,5 @@
-import type { Row, Style, Value, Values, Wish } from '../base/rows'
+import type { Row, Style, Values, Wish } from '../base/rows'
+import { any, ENDS, HAT_ROWS, pct, pick, SHOE_ROWS, some, to, yes } from './ends'
 
 // What a garment can be told. The cut comes first (what it is, how long, how wide), then where its colours change, its
 // neck, how it opens, its edges, and only then its pockets: in that order two garments are told apart from far off.
@@ -9,9 +10,12 @@ const is =
     kinds.includes(v.kind as string)
 const TOPS = ['top', 'dress'] as const
 const OUTER = ['jacket', 'coat', 'vest'] as const
+/** hats and shoes have rows of their own (ends.ts) */
+const sewn = (v: Values) => !is('hat', 'shoes')(v)
 /** has a neck of its own */
 const necked = (v: Values) => is(...TOPS)(v) || (v.kind === 'overalls' && v.bib === 'suit')
 const sleeved = (v: Values) => necked(v) || is('jacket', 'coat')(v)
+const hooded = (v: Values) => v.collar === 'hood' && (necked(v) || is(...OUTER, 'cape')(v))
 const skirted = (v: Values) => is('skirt', 'dress')(v) || (v.kind === 'overalls' && v.below === 'skirt')
 const legged = (v: Values) => v.kind === 'trousers' || (v.kind === 'overalls' && v.below !== 'skirt')
 
@@ -28,6 +32,8 @@ export const KINDS: [string, string][] = [
   ['apron', 'סינר'],
   ['scarf', 'לצוואר'],
   ['socks', 'גרביים'],
+  ['hat', 'כובע'],
+  ['shoes', 'נעליים'],
 ]
 /** the weaves a garment is made of; any pattern may take their place when it is worn */
 export const WEAVES: [string, string][] = [
@@ -85,14 +91,10 @@ const MAIN = [
 ]
 const SIDE = ['#f4ecda', '#ffffff', '#2f4a6f', '#c8473f', '#e0a63a', '#3f7d5a', '#27324a', '#d9a9c0', '#a9cbe2', '#8a5a36', '#34363c', '#f2cf6b']
 
-const pct = (key: string, label: string, group: string, usual: number, when?: Row['when']): Row => ({ key, label, group, kind: 'range', min: 0, max: 1, usual, as: '%', when })
-const pick = (key: string, label: string, group: string, options: [string, string][], usual: string, when?: Row['when']): Row => ({ key, label, group, kind: 'choice', options, usual, when })
-const yes = (key: string, label: string, group: string, odds: number, when?: Row['when']): Row => ({ key, label, group, kind: 'toggle', usual: false, odds, when })
-
 export const ROWS: readonly Row[] = [
   { key: 'kind', label: 'מה', group: 'הבגד', kind: 'choice', options: KINDS, usual: 'top' },
-  pct('long', 'אורך', 'גזרה', 0.35, (v) => v.kind !== 'scarf'),
-  pct('wide', 'רוחב', 'גזרה', 0.4, (v) => !is('socks', 'scarf', 'apron')(v) && !(v.kind === 'cape' && v.cape === 'cloak')),
+  pct('long', 'אורך', 'גזרה', 0.35, (v) => sewn(v) && v.kind !== 'scarf'),
+  pct('wide', 'רוחב', 'גזרה', 0.4, (v) => sewn(v) && !is('socks', 'scarf', 'apron')(v) && !(v.kind === 'cape' && v.cape === 'cloak')),
   pct('flare', 'מתרחב למטה', 'גזרה', 0.25, (v) => skirted(v) || is('top', 'coat')(v)),
   yes('tuck', 'בתוך המכנסיים', 'גזרה', 0.45, is('top')),
   pick(
@@ -242,6 +244,18 @@ export const ROWS: readonly Row[] = [
     'none',
     (v) => necked(v) || is(...OUTER, 'cape')(v),
   ),
+  pick(
+    'hoodEars',
+    'אוזניים בקפוצ׳ון',
+    'צוואר',
+    [
+      ['none', 'בלי'],
+      ['two', 'עם אוזניים'],
+    ],
+    'none',
+    hooded,
+  ),
+  yes('cords', 'שרוכים בקפוצ׳ון', 'צוואר', 0.6, (v) => hooded(v) && !is('cape')(v)),
   pct('collarBig', 'גודל הצווארון', 'צוואר', 0.4, (v) => v.collar !== 'none' && v.collar !== 'hood'),
   pick(
     'lapel',
@@ -331,12 +345,13 @@ export const ROWS: readonly Row[] = [
       ['godets', 'משולשים'],
       ['bubble', 'בועה'],
       ['panels', 'פסי בד'],
+      ['tulle', 'טול'],
     ],
     'folds',
     skirted,
   ),
   { key: 'folds', label: 'כמה קפלים', group: 'קצוות', kind: 'range', min: 6, max: 24, step: 1, usual: 9, as: 'n', when: skirted },
-  { key: 'tiers', label: 'כמה קומות', group: 'קצוות', kind: 'range', min: 2, max: 4, step: 1, usual: 3, as: 'n', when: (v) => skirted(v) && v.fall === 'tiers' },
+  { key: 'tiers', label: 'כמה קומות', group: 'קצוות', kind: 'range', min: 2, max: 4, step: 1, usual: 3, as: 'n', when: (v) => skirted(v) && (v.fall === 'tiers' || v.fall === 'tulle') },
   yes('slit', 'שסע', 'קצוות', 0.1, (v) => is('skirt', 'dress')(v)),
   pick(
     'turn',
@@ -362,7 +377,7 @@ export const ROWS: readonly Row[] = [
       ['fur', 'פרווה'],
     ],
     'none',
-    (v) => v.kind !== 'socks' && v.kind !== 'scarf' && v.kind !== 'trousers',
+    (v) => sewn(v) && !is('socks', 'scarf', 'trousers')(v),
   ),
   pick(
     'frill',
@@ -430,6 +445,7 @@ export const ROWS: readonly Row[] = [
       ['belt', 'עם אבזם'],
       ['sash', 'סרט'],
       ['bow', 'סרט עם פפיון'],
+      ['obi', 'רחבה'],
       ['string', 'שרוך'],
     ],
     'none',
@@ -451,7 +467,7 @@ export const ROWS: readonly Row[] = [
       ['heart', 'לב'],
     ],
     'none',
-    (v) => !is('cape', 'scarf', 'socks')(v),
+    (v) => sewn(v) && !is('cape', 'scarf', 'socks')(v),
   ),
   yes('chest', 'כיס על החזה', 'כיסים', 0.2, (v) => is('top', ...OUTER)(v)),
 
@@ -474,32 +490,53 @@ export const ROWS: readonly Row[] = [
     'none',
     (v) => necked(v) || skirted(v) || is(...OUTER, 'cape')(v),
   ),
+  pick(
+    'two',
+    'צבע שני',
+    'קישוט',
+    [
+      ['none', 'בלי'],
+      ['band', 'פס למטה'],
+      ['dip', 'כל החלק התחתון'],
+      ['top', 'החלק העליון'],
+    ],
+    'none',
+    is('trousers', 'overalls', 'apron'),
+  ),
   yes('tucks', 'קפלים על החזה', 'קישוט', 0.1, is('top', 'dress')),
   yes('elbows', 'טלאים במרפקים', 'קישוט', 0.12, (v) => is('top', 'jacket')(v) && v.sleeve === 'long'),
   yes('shoulders', 'כתפיות עם כפתור', 'קישוט', 0.12, is('jacket', 'coat', 'top')),
-  yes('stripe', 'פס לאורך הרגל', 'קישוט', 0.1, is('trousers')),
+  yes('stripe', 'פס לאורך הרגל', 'קישוט', 0.22, is('trousers')),
   yes('knees', 'טלאים בברכיים', 'קישוט', 0.12, legged),
   yes('pleats', 'קפל מגוהץ', 'קישוט', 0.25, is('trousers')),
   pct('quilt', 'מרופד', 'קישוט', 0, is(...OUTER)),
   pct('pads', 'כתפיים מודגשות', 'קישוט', 0, is('jacket', 'coat')),
 
-  { key: 'cloth', label: 'הבד', group: 'צבע', kind: 'choice', options: WEAVES, usual: 'cloth' },
-  { key: 'main', label: 'צבע', group: 'צבע', kind: 'colour', from: MAIN, usual: '#6b9ac0' },
-  { key: 'second', label: 'צבע שני', group: 'צבע', kind: 'colour', from: SIDE, usual: '#f4ecda' },
-  { key: 'third', label: 'כפתורים וקישוט', group: 'צבע', kind: 'colour', from: SIDE, usual: '#8a5a36' },
+  { key: 'cloth', label: 'הבד', group: 'צבע', kind: 'choice', options: WEAVES, usual: 'cloth', when: sewn },
+  { key: 'main', label: 'צבע', group: 'צבע', kind: 'colour', from: MAIN, usual: '#6b9ac0', when: sewn },
+  { key: 'second', label: 'צבע שני', group: 'צבע', kind: 'colour', from: SIDE, usual: '#f4ecda', when: sewn },
+  { key: 'third', label: 'כפתורים וקישוט', group: 'צבע', kind: 'colour', from: SIDE, usual: '#8a5a36', when: sewn },
+  ...HAT_ROWS,
+  ...SHOE_ROWS,
 ]
 
-const any = (...a: Value[]): Wish => ({ any: a })
-const some = (o: Record<string, number>): Wish => ({ any: Object.keys(o), odds: Object.values(o) })
-const to = (from: number, up: number): Wish => ({ from, to: up })
 /** What a style is silent about stays quiet: the usual value most of the time, so what it does say is seen. */
 const QUIET: Record<string, Wish> = Object.fromEntries(
-  ROWS.filter((r) => r.kind === 'choice' && !['kind', 'neck', 'sleeve', 'cloth', 'cape', 'apron', 'scarf', 'sock', 'waist'].includes(r.key)).map((r) => {
-    const o = (r as { options: [string, string][] }).options.map(([id]) => id)
-    return [r.key, { any: o, odds: o.map((id) => (id === r.usual ? 3 * o.length : 0.5)) }]
-  }),
+  ROWS.filter((r) => r.kind === 'choice' && !['kind', 'neck', 'sleeve', 'cloth', 'cape', 'apron', 'scarf', 'sock', 'waist', 'hat', 'hatOf', 'shoe', 'shoeOf', 'shell', 'tie'].includes(r.key)).map(
+    (r) => {
+      const o = (r as { options: [string, string][] }).options.map(([id]) => id)
+      return [r.key, { any: o, odds: o.map((id) => (id === r.usual ? 3 * o.length : 0.5)) }]
+    },
+  ),
 )
-const S = (id: string, label: string, weight: number, set: Record<string, Wish>): Style => ({ id, label, weight, set: { ...QUIET, quilt: 0, pads: 0, flare: to(0.05, 0.5), ...set } })
+const S = (id: string, label: string, weight: number, set: Record<string, Wish>): Style => {
+  const kinds = set.kind as { any: string[]; odds: number[] }
+  const { hat = 0, shoes = 0, set: ends } = ENDS[id] ?? { set: {} }
+  const all = kinds.odds.reduce((a, b) => a + b, 0) / 14
+  // (of fifteen garments or so one is a hat and one a pair of shoes, more where the look is known by them)
+  const kind = { any: [...kinds.any, 'hat', 'shoes'], odds: [...kinds.odds, hat * all, shoes * all] }
+  return { id, label, weight, set: { ...QUIET, quilt: 0, pads: 0, flare: to(0.05, 0.5), two: some({ none: 4, band: 2, dip: 1, top: 1.4 }), ...ends, ...set, kind } }
+}
 
 /** Named looks: the garment, its cloth and its colours are chosen together. */
 export const STYLES: readonly Style[] = [
@@ -862,5 +899,160 @@ export const STYLES: readonly Style[] = [
     main: any('#2f7f7b', '#e0a63a', '#c96f4a', '#f4ecda', '#7a5a96', '#6b9ac0', '#34363c', '#a7b98a'),
     second: any('#f4ecda', '#e0a63a', '#c8473f', '#2f4a6f', '#e79aae'),
     third: any('#c8473f', '#34363c', '#e0a63a', '#ffffff'),
+  }),
+  S('sleep', 'לילה טוב', 0.7, {
+    kind: some({ top: 5, trousers: 4, dress: 2, overalls: 1.4, coat: 1 }),
+    cloth: some({ cloth: 4, satin: 1.4, stripes: 2, dots: 2, plaid: 1.4, fleece: 1.4, flowers: 1 }),
+    long: to(0.4, 0.95),
+    wide: to(0.5, 0.95),
+    flare: to(0.05, 0.3),
+    leg: some({ straight: 4, tapered: 1, wide: 1 }),
+    tuck: false,
+    waist: 'none',
+    neck: some({ crew: 4, v: 1 }),
+    collar: some({ camp: 4, none: 3, round: 1 }),
+    collarBig: to(0.2, 0.5),
+    sleeve: some({ long: 4, short: 1.4, three: 1 }),
+    form: 'straight',
+    full: to(0.2, 0.6),
+    cuff: some({ none: 1, turned: 1, rib: 1 }),
+    opening: some({ buttons: 4, none: 2, half: 1 }),
+    count: to(4, 6),
+    trim: some({ band: 2, none: 2 }),
+    pockets: some({ patch: 3, none: 2 }),
+    chest: any(true, false),
+    belt: some({ string: 5, sash: 1 }),
+    turn: some({ none: 3, rib: 1 }),
+    bib: 'suit',
+    below: 'legs',
+    frill: some({ none: 5, hem: 1, cuff: 1 }),
+    fall: 'folds',
+    pleats: false,
+    main: any('#a9cbe2', '#d9c4d0', '#f4ecda', '#2f4a6f', '#a7b98a', '#e79aae', '#b89ac8', '#8b8f94'),
+    second: any('#ffffff', '#f4ecda', '#27324a', '#e0a63a'),
+    third: any('#ffffff', '#f4ecda', '#27324a'),
+  }),
+  S('trade', 'בעלי מקצוע', 1, {
+    kind: some({ top: 3, coat: 2, overalls: 4, jacket: 3, apron: 3, trousers: 2, vest: 1 }),
+    cloth: some({ cloth: 4, canvas: 2, twill: 3, denim: 1, rubber: 1, stripes: 0.8 }),
+    long: to(0.4, 0.8),
+    wide: to(0.4, 0.75),
+    tuck: any(true, false),
+    leg: some({ straight: 4, tapered: 1 }),
+    neck: 'crew',
+    collar: some({ shirt: 4, stand: 2, camp: 1 }),
+    lapel: some({ none: 3, notch: 1.4 }),
+    sleeve: some({ long: 4, elbow: 1, short: 1 }),
+    form: 'straight',
+    cuff: some({ turned: 1, cuff: 3, none: 1 }),
+    opening: some({ double: 3, zip: 3, buttons: 3 }),
+    count: to(6, 9),
+    pockets: some({ patch: 4, flap: 3, cargo: 1, kangaroo: 1 }),
+    chest: true,
+    bib: some({ suit: 3, square: 3 }),
+    below: 'legs',
+    straps: any('back', 'cross', 'wide'),
+    apron: some({ bib: 3, cross: 3, waist: 1 }),
+    belt: some({ none: 3, belt: 1 }),
+    shoulders: any(true, false, false),
+    knees: any(true, false),
+    elbows: any(true, false, false),
+    block: some({ none: 4, yoke: 1.4, front: 1, chest: 1 }),
+    turn: some({ none: 3, cuff: 1 }),
+    main: any('#ffffff', '#2f4a6f', '#3f7d5a', '#c8473f', '#e2683c', '#34363c', '#f2cf6b', '#6b9ac0', '#a7b98a', '#8a5a36'),
+    second: any('#ffffff', '#e0a63a', '#27324a', '#f4ecda'),
+    third: any('#ffffff', '#c9a24a', '#27324a', '#c8473f'),
+  }),
+  S('feast', 'חתונה', 0.6, {
+    kind: some({ dress: 6, jacket: 2, vest: 2, trousers: 2, top: 2, cape: 1 }),
+    cloth: some({ satin: 5, velvet: 1.4, cloth: 2, linen: 1 }),
+    long: to(0.6, 1),
+    wide: to(0.05, 0.3),
+    waist: some({ seam: 4, high: 2 }),
+    tuck: true,
+    leg: some({ straight: 3, tapered: 1 }),
+    pleats: true,
+    neck: some({ heart: 2, square: 2, boat: 3, high: 1, off: 1 }),
+    collar: some({ none: 4, stand: 1.4, wing: 1 }),
+    lapel: some({ shawl: 2, peak: 2 }),
+    sleeve: some({ long: 3, cap: 2, three: 2, none: 1 }),
+    form: some({ straight: 3, lantern: 2, puff: 1, bell: 1 }),
+    cuff: some({ cuff: 2, none: 2 }),
+    opening: some({ none: 3, buttons: 2 }),
+    count: to(8, 12),
+    fall: some({ folds: 3, pleats: 2, tiers: 1.4, tulle: 2 }),
+    flare: to(0.55, 1),
+    hem: some({ flat: 5, scallop: 1, highlow: 1 }),
+    belt: some({ sash: 3, bow: 3, none: 1 }),
+    frill: some({ none: 4, neck: 1, cuff: 1 }),
+    trim: some({ none: 3, band: 1 }),
+    tucks: any(true, false),
+    cape: 'capelet',
+    pockets: some({ none: 3, welt: 1 }),
+    chest: any(true, false),
+    main: any('#ffffff', '#f4ecda', '#fbf3e6', '#d9c4d0', '#34363c', '#27324a', '#d2b48a'),
+    second: any('#ffffff', '#f4ecda', '#e0a63a'),
+    third: any('#ffffff', '#e0a63a', '#d9a9c0', '#a9cbe2'),
+  }),
+  S('lands', 'ארצות רחוקות', 1, {
+    kind: some({ dress: 4, top: 3, skirt: 2, trousers: 1.4, coat: 2, cape: 1, vest: 1.4 }),
+    cloth: some({ cloth: 3, linen: 2, satin: 2, folk: 2, plaid: 1.4, stripes: 1.4, flowers: 1.4, velvet: 1 }),
+    long: to(0.55, 1),
+    wide: to(0.4, 1),
+    waist: some({ none: 4, high: 2, seam: 1 }),
+    tuck: false,
+    leg: some({ harem: 4, wide: 2 }),
+    neck: some({ keyhole: 3, v: 1, crew: 1, boat: 1 }),
+    collar: some({ stand: 4, none: 4 }),
+    collarBig: to(0.1, 0.5),
+    sleeve: some({ long: 3, three: 3, elbow: 1, short: 0.6 }),
+    form: some({ wide: 5, straight: 2, bell: 1.4 }),
+    full: to(0.4, 1),
+    cuff: 'none',
+    opening: some({ wrap: 3, half: 2, none: 3, toggles: 1.4 }),
+    fall: some({ folds: 3, wrap: 1.4, panels: 1, pleats: 1.4 }),
+    flare: to(0.05, 0.5),
+    trim: some({ band: 5, none: 1 }),
+    belt: some({ obi: 3, sash: 2, none: 2 }),
+    block: some({ none: 2, front: 3, hem: 2, yoke: 1.4, cuffs: 1.4 }),
+    slit: any(true, false, false),
+    cape: some({ poncho: 3, shawl: 1 }),
+    pockets: 'none',
+    lapel: 'none',
+    main: any('#c8473f', '#e0a63a', '#2f7f7b', '#27324a', '#7a5a96', '#e2683c', '#f4ecda', '#3f7d5a', '#a0567a', '#ffffff'),
+    second: any('#e0a63a', '#f4ecda', '#c8473f', '#27324a', '#2f7f7b'),
+    third: any('#e0a63a', '#c8473f', '#27324a', '#f2cf6b', '#ffffff'),
+  }),
+  S('play', 'משחקים', 0.8, {
+    kind: some({ top: 4, skirt: 2, overalls: 4, coat: 2, jacket: 1.4, dress: 2, cape: 2, trousers: 1.4 }),
+    cloth: some({ cloth: 4, denim: 1.4, cord: 1.4, rubber: 1, dots: 1.4, stripes: 1.4, fleece: 1, gingham: 1 }),
+    long: to(0.1, 0.5),
+    wide: to(0.4, 0.8),
+    tuck: any(true, false),
+    leg: some({ straight: 3, balloon: 1.4, tapered: 1 }),
+    neck: 'crew',
+    collar: some({ none: 3, round: 2, sailor: 2, hood: 3 }),
+    hoodEars: any('two', 'two', 'none'),
+    sleeve: some({ short: 3, long: 3 }),
+    form: some({ straight: 3, puff: 1.4 }),
+    cuff: some({ none: 1, rib: 2, cuff: 1 }),
+    trim: some({ none: 1, rib: 2, band: 1 }),
+    opening: some({ none: 3, buttons: 2, zip: 1, toggles: 1 }),
+    count: to(3, 6),
+    bib: some({ round: 3, square: 2, heart: 2 }),
+    below: some({ legs: 3, skirt: 1.4 }),
+    turn: some({ cuff: 3, none: 1 }),
+    fall: some({ tulle: 4, folds: 1.4, bubble: 1 }),
+    flare: to(0.5, 1),
+    pockets: some({ heart: 2, round: 3, kangaroo: 2, patch: 1 }),
+    block: some({ none: 1, raglan: 2, chest: 2, half: 1.4, sides: 1, yoke: 1 }),
+    knees: any(true, false),
+    elbows: any(true, false),
+    cape: some({ cloak: 3, capelet: 1 }),
+    belt: some({ none: 3, bow: 1 }),
+    slit: false,
+    main: any('#c8473f', '#f2cf6b', '#6b9ac0', '#3f7d5a', '#e2683c', '#e79aae', '#2f4a6f', '#b89ac8', '#2f7f7b'),
+    second: any('#ffffff', '#f2cf6b', '#27324a', '#e79aae', '#a9cbe2'),
+    third: any('#ffffff', '#e0a63a', '#27324a'),
   }),
 ]

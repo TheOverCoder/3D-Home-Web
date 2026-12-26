@@ -4,6 +4,9 @@ import type { Slot, Spec } from './kit'
 // person being dressed.
 
 export type Card = Omit<Spec, 'make'>
+const tag = (c: Card, t: string) => !!c.tags?.includes(t)
+/** Wound round the neck over the collar (a scarf, a kerchief; a tie goes under it): what is under it does not come through. */
+export const wound = (c: Card) => c.slot === 'neck' && tag(c, 'round') && !tag(c, 'tie')
 /** Does `o` cover `i` when both are worn? */
 export function goesOver(o: Card, i: Card): boolean {
   const s: Slot = o.slot
@@ -15,9 +18,9 @@ export function goesOver(o: Card, i: Card): boolean {
     case 'socks':
       return s === 'bottom' || s === 'shoes'
     case 'top':
-      return s === 'over' || s === 'back' || (s === 'bottom' && !!i.tuck)
+      return s === 'over' || s === 'back' || (s === 'bottom' && !!i.tuck) || wound(o)
     case 'bottom':
-      return s === 'over' || (s === 'top' && !o.tuck) || (s === 'shoes' && !!i.slim)
+      return s === 'over' || (s === 'top' && !o.tuck) || (s === 'shoes' && !!i.slim) || (wound(o) && tag(i, 'bib'))
     case 'shoes':
       return s === 'bottom' && !o.slim
     case 'neck':
@@ -31,7 +34,7 @@ export function goesOver(o: Card, i: Card): boolean {
     case 'jewel':
       return s === 'top' || s === 'over' || s === 'neck'
     case 'over':
-      return s === 'back'
+      return s === 'back' || (wound(o) && !o.tuck)
     default:
       return false
   }
@@ -41,8 +44,13 @@ export function clash(a: Card, b: Card): 'instead' | 'bulk' | 'collar' | null {
   if (a.instead?.includes(b.slot) || b.instead?.includes(a.slot)) return 'instead'
   const [o, i] = goesOver(a, b) ? [a, b] : [b, a]
   if (goesOver(o, i) && o.takes && (i.bulk ?? 1) > o.takes) return 'bulk'
-  const tag = (c: Card, t: string) => !!c.tags?.includes(t)
   const pair = (x: string, y: string) => (tag(a, x) && tag(b, y)) || (tag(a, y) && tag(b, x))
-  if (pair('hood', 'collar') || pair('hood', 'round') || pair('tie', 'plain') || pair('bib', 'out') || pair('bib', 'suit') || pair('tall', 'wide')) return 'collar'
+  // (braces lie on a shirt tucked into trousers, and on nothing thicker or looser)
+  const [n, t] = a.slot === 'neck' ? [a, b] : [b, a]
+  if (tag(n, 'braces') && ((t.slot === 'top' && !t.tuck) || (t.slot === 'bottom' && (tag(t, 'bib') || tag(t, 'skirt'))))) return 'bulk'
+  // (a wide collar lies over what is worn, never under a jacket)
+  if (tag(i, 'leaf') && i.slot === 'top' && ((o.slot === 'over' && !tag(o, 'bib')) || tag(n, 'braces'))) return 'collar'
+  if (pair('hood', 'collar') || pair('hood', 'round') || pair('tie', 'plain') || pair('bib', 'out') || pair('bib', 'suit') || pair('bib', 'vest') || pair('bib', 'full') || pair('tall', 'wide'))
+    return 'collar'
   return null
 }

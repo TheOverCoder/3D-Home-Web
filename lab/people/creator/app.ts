@@ -87,6 +87,8 @@ const kept = <T>(k: string) => keptAs<T>(`people:${k}`)
 // ── the person, made again: one at a time, the newest wins ──
 let busy = false
 let again = false
+/** Their recipe. (A hat sewn just now tells by itself whether it is open at the top: only a closed one presses hair.) */
+const whole = (who: Me) => person(who.name, who, who.parts.hat?.id === 'made-hat' ? !store.card('made-hat').press : undefined)
 async function make() {
   if (busy) {
     again = true
@@ -101,7 +103,7 @@ async function make() {
         again = true
         continue
       }
-      const p = await assemble(store, person(who.name, who))
+      const p = await assemble(store, whole(who))
       stage.put(p)
       hand()
       $('wait').hidden = true
@@ -131,7 +133,7 @@ async function sewn(who: Me): Promise<boolean> {
     $('sewing').hidden = false
     const card = await tailor.make(o, who.parts, (c) => {
       // (a quick one first, so that there is something to see)
-      if (me === who) void assemble(store, person(who.name, { ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
+      if (me === who) void assemble(store, whole({ ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
     })
     $('sewing').hidden = true
     if (!card) return false

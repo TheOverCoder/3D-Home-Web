@@ -8,7 +8,7 @@ import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, ty
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
 import { shapeFrom, type Cloth, type Marks, type Recipe } from './recipe'
-import { goesOver, type Card } from './rules'
+import { goesOver, wound, type Card } from './rules'
 import { Sway } from './sway'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -192,7 +192,7 @@ const reaches = (g: Float32Array, i: number) => {
 }
 const place = new Float32Array(K * 4)
 /** A part in a person's shape: its corners' places and normals. */
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0): { p: Float32Array; n: Float32Array } {
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -214,17 +214,28 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
   }
   // what is worn over all gives a little more room to a belly and hips than what is under it
   const room = q.card.slot === 'over' ? Math.min(0.026, 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1)) : 0
+  const given = (x: number, y: number, z: number) => {
+    const w = room * smooth(1.22, 1.04, y)
+    const l = Math.hypot(x, z) || 1
+    return [(x / l) * w * 0.6, (z / l) * w]
+  }
   if (room)
     for (let c = 0; c < n; c++) {
       if (q.bi[c * 4] >= 5 && q.bi[c * 4] <= 12) continue
-      const [x, y, z] = [q.p[c * 3], q.p[c * 3 + 1], q.p[c * 3 + 2]]
-      const w = room * smooth(1.22, 1.04, y)
-      const l = Math.hypot(x, z) || 1
-      p[c * 3] += (x / l) * w * 0.6
-      p[c * 3 + 2] += (z / l) * w
+      const [dx, dz] = given(q.p[c * 3], q.p[c * 3 + 1], q.p[c * 3 + 2])
+      p[c * 3] += dx
+      p[c * 3 + 2] += dz
     }
   // (a strap goes over a jacket as over a shirt: as much further out as the jacket is thick)
-  if (thick)
+  if (thick && q.card.slot === 'neck')
+    // (a scarf over a coat: further out all round the neck)
+    for (let c = 0; c < n; c++) {
+      const [x, z] = [q.p[c * 3], q.p[c * 3 + 2] + 0.014]
+      const l = Math.hypot(x, z) || 1
+      p[c * 3] += (x / l) * thick
+      p[c * 3 + 2] += (z / l) * thick
+    }
+  else if (thick)
     for (const w of q.info.pieces) {
       const straps = w.name === 'strap' || w.name === 'straps'
       const behind = q.card.id === 'backpack'
@@ -236,9 +247,24 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
     }
   if (q.card.slot === 'hair' && r.comb) combed(p, r.comb, hs, k)
   if (press && q.card.slot === 'hair') pressed(p, press, hs, k)
+  if (hood && q.card.slot === 'hair')
+    // (long hair falls outside a hood that lies on the back: further out behind it, and round its roll at the sides)
+    for (let c = 0; c < n; c++) {
+      const [x, y, z] = [q.p[c * 3], q.p[c * 3 + 1], q.p[c * 3 + 2]]
+      if (y > 1.58 || z > 0.07) continue
+      const low = smooth(1.575, 1.475, y)
+      const behind = smooth(-0.02, -0.085, z) * low
+      p[c * 3 + 2] -= 0.056 * behind * smooth(0.17, 0.1, Math.abs(x))
+      p[c * 3] += Math.sign(x) * 0.026 * smooth(0.03, 0.08, Math.abs(x)) * low * smooth(0.07, 0.02, z)
+    }
   // (a corner that is covered but holds a triangle that is not: it goes in under what covers it, so no edge is torn)
-  const under = q.card.slot === 'bottom' ? 0.016 : 0.009
-  if (!q.info.pieces.some((w) => w.way.whole)) for (let c = 0; c < n; c++) if (!hidden[c]) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * under
+  // (a collar's leaves stand out from the cloth: they go in further)
+  const under = (name: string) => (q.card.slot === 'bottom' ? 0.016 : name === 'collar' ? 0.02 : 0.009)
+  if (!q.info.pieces.some((w) => w.way.whole))
+    for (const w of q.info.pieces) {
+      const by = under(w.name)
+      for (let c = w.v0; c < w.v1; c++) if (!hidden[c]) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * by
+    }
   const old = new Float32Array(n * 3)
   const now = new Float32Array(n * 3)
   normalsOf(q.p, q.i, q.weld!, old)
@@ -260,6 +286,11 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
       fieldsAt(s[0], s[1], s[2], how, place, j * K)
       const t = [...s] as V3
       for (let f = 0; f < k.length; f++) if (k[f]) for (let a = 0; a < 3; a++) t[a] += place[j * K + f * 3 + a] * k[f]
+      if (room && !(q.bi[b.v[0] * 4] >= 5 && q.bi[b.v[0] * 4] <= 12)) {
+        const [dx, dz] = given(s[0], s[1], s[2])
+        t[0] += dx
+        t[2] += dz
+      }
       return t
     })
     const X = new Vector3(...to[1]).sub(new Vector3(...to[0])).normalize()
@@ -433,6 +464,12 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const BW = new Uint8Array(total * 4)
   const I = new (total > 65535 ? Uint32Array : Uint16Array)(keep.reduce((s, q) => s + q.tri.length, 0))
   const face = new Face(r)
+  /** how much further out than over a shirt a strap, a scarf lies */
+  const cards = parts.map((q) => q.card)
+  const over = cards.some((c) => c.slot === 'over')
+  const hooded = cards.some((c) => c.tags?.includes('hood') && c.slot !== 'hat')
+  const bulk = cards.find((c) => c.slot === 'top')?.bulk ?? 1
+  const off = (c: Card) => (c.slot === 'back' ? (over ? 0.016 : 0) : wound(c) ? (bulk - 1) * 0.004 + (over && !c.tuck ? 0.014 : 0) : 0)
   let [v0, i0] = [0, 0]
   const joints = jointsOf(shape)
   // (where the hands hang: from the wrist's height down to the finger tips')
@@ -445,7 +482,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const locks: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null, light, q.card.slot === 'back' && r.parts.over ? 0.016 : 0)
+    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded)
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))

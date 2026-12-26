@@ -1,4 +1,4 @@
-import { clamp, mix, type Sdf } from '../../people/sdf'
+import { clamp, mix, type Sdf, type V3 } from '../../people/sdf'
 import {
   apron,
   belt,
@@ -7,6 +7,7 @@ import {
   hood,
   jacket,
   scarf,
+  scarfCover,
   skirt,
   socks,
   tie,
@@ -21,12 +22,15 @@ import {
   type TopWish,
   type Worn,
 } from '../../people/wear'
-import type { Kind, Piece } from '../../people/piece'
+import { hex, type Kind, type Piece } from '../../people/piece'
 import type { Self } from '../../people/person'
 import { ONE, THREE, TWO, type Baked, type Slot, type Spec, type Way } from '../../people/engine/kit'
 import type { Engine } from '../base/engine'
 import type { Values } from '../base/rows'
+import { HAT_OF, SHOE_OF } from './ends'
+import { hat, pressOf, type HatWish } from './hats'
 import { KINDS, PLAIN, ROWS, STYLES } from './rows'
+import { shaftOf, shoes, type ShoeWish } from './shoes'
 
 // Garments nobody sewed before: the rows say a cut, this turns it into the same words the wardrobe's own garments are made
 // of (lab/people/wear.ts), and what comes out is one more part of the catalogue: baked, worn and coloured like any other.
@@ -63,6 +67,8 @@ function settle(was: Values): Values {
 function once(was: Values): Values {
   const v = { ...was }
   const kind = s(v, 'kind')
+  if (kind === 'hat') return hatted(v)
+  if (kind === 'shoes') return shod(v)
   const not = (key: string, ...bad: string[]) => bad.includes(s(v, key))
   // ── necks and collars: one thing round a neck ──
   if (necked(v)) {
@@ -83,7 +89,7 @@ function once(was: Values): Values {
     if (v.neck === 'high' && not('frill', 'neck', 'all')) v.frill = 'cuff'
     if (v.collar === 'camp' && v.opening === 'zip') v.opening = 'buttons'
     // a wrapped front is a V by itself; what is laced or buttoned begins at a neck that is there
-    if (v.opening === 'zip' && kind !== 'top' && !(kind === 'dress' && v.waist === 'none')) v.opening = 'buttons'
+    if (v.opening === 'zip' && kind !== 'top' && kind !== 'overalls' && !(kind === 'dress' && v.waist === 'none')) v.opening = 'buttons'
     if (v.opening === 'wrap') [v.neck, v.collar] = ['v', 'none']
     if (v.opening !== 'none' && v.opening !== 'wrap' && (BARE.has(s(v, 'neck')) || not('neck', 'keyhole', 'high', 'boat'))) v.opening = 'none'
     if (v.frill === 'front' && v.opening !== 'buttons') v.opening = 'buttons'
@@ -116,7 +122,7 @@ function once(was: Values): Values {
     if (v.lapel !== 'none') {
       v.collar = 'none'
       if (not('opening', 'zip', 'half', 'laces', 'wrap', 'toggles')) v.opening = 'buttons'
-      if (v.trim === 'fur') v.trim = 'none'
+      if (v.trim === 'fur' || v.trim === 'band') v.trim = 'none'
       v.quilt = 0
       if (v.block === 'front') v.block = 'none'
     }
@@ -144,19 +150,32 @@ function once(was: Values): Values {
     if (fall === 'pleats') v.folds = Math.max(12, n(v, 'folds'))
     if (fall === 'panels') v.folds = Math.min(12, n(v, 'folds'))
     else if (fall !== 'pleats') v.folds = Math.min(14, n(v, 'folds'))
-    if (fall === 'panels' || fall === 'tiers' || fall === 'wrap') v.slit = false
+    if (fall === 'panels' || fall === 'tiers' || fall === 'wrap' || fall === 'tulle') v.slit = false
+    // (net stands out by itself: wide, even, and of nothing heavy)
+    if (fall === 'tulle')
+      [v.flare, v.hem, v.frill, v.pockets, v.trim, v.block, v.long] = [
+        Math.max(0.75, n(v, 'flare')),
+        'flat',
+        v.frill === 'hem' ? 'none' : v.frill,
+        'none',
+        'none',
+        'none',
+        Math.min(n(v, 'long'), 0.55),
+      ]
     if (fall === 'tiers' && v.block === 'hem') v.block = 'none'
+    // (its last tier is a frill already)
+    if (fall === 'tiers' && v.frill === 'hem') v.frill = 'none'
     if (fall === 'tiers' && not('trim', 'band', 'fur')) v.trim = 'none'
     if (fall === 'wrap' && kind === 'skirt') v.opening = 'none'
     if (b(v, 'slit') && (n(v, 'long') < 0.35 || v.opening === 'buttons')) v.slit = false
     // (strips of cloth are sewn side by side: nothing is laid over them)
     if (v.fall === 'panels') [v.pockets, v.opening] = ['none', v.opening === 'buttons' ? 'none' : v.opening]
-    if (v.waist === 'none' && kind === 'dress' && not('fall', 'tiers', 'bubble', 'wrap', 'panels')) v.fall = 'folds'
+    if (v.waist === 'none' && kind === 'dress' && not('fall', 'tiers', 'bubble', 'wrap', 'panels', 'tulle')) v.fall = 'folds'
     if (kind === 'skirt') {
       if (!['none', 'buttons'].includes(s(v, 'opening'))) v.opening = 'none'
       if (!['none', 'hem', 'half', 'front'].includes(s(v, 'block'))) v.block = 'hem'
       if (v.frill !== 'none') v.frill = 'hem'
-      if (v.opening === 'buttons' && fall === 'bubble') v.fall = 'folds'
+      if (v.opening === 'buttons' && (fall === 'bubble' || fall === 'tulle')) v.fall = 'folds'
     }
     if (kind === 'overalls' && v.block !== 'hem') v.block = 'none'
     if (v.hem === 'points' && n(v, 'long') < 0.25) v.hem = 'flat'
@@ -165,7 +184,7 @@ function once(was: Values): Values {
   if (not('pockets', 'cargo') && !['trousers', 'jacket', 'coat', 'vest'].includes(kind)) v.pockets = 'flap'
   if (kind === 'trousers' && not('pockets', 'round', 'heart', 'kangaroo')) v.pockets = 'patch'
   if (kind === 'dress' && v.belt === 'string') v.belt = 'sash'
-  if (kind === 'coat' && v.belt !== 'none' && v.belt !== 'belt') v.belt = 'sash'
+  if (kind === 'coat' && !['none', 'belt', 'obi'].includes(s(v, 'belt'))) v.belt = 'sash'
   // ── legs ──
   if (v.turn !== undefined && (v.kind === 'trousers' || v.kind === 'overalls')) {
     if (v.leg === 'balloon' || v.leg === 'harem') v.turn = 'rib'
@@ -174,6 +193,7 @@ function once(was: Values): Values {
     if (n(v, 'long') < 0.75) v.knees = false
     if (v.leg === 'skinny' && v.pockets === 'cargo') v.pockets = 'patch'
   }
+  if (kind === 'trousers' || kind === 'skirt') v.belt = v.belt === 'obi' ? 'sash' : v.belt
   // a second colour in blocks is for a cloth of one colour (a pattern has its own)
   if (!PLAIN.has(s(v, 'cloth')) && !['none', 'half'].includes(s(v, 'block'))) v.block = 'none'
   if (!PLAIN.has(s(v, 'cloth')) && v.fall === 'panels') v.fall = 'folds'
@@ -183,9 +203,139 @@ function once(was: Values): Values {
     if (v.frill !== 'none') v.frill = 'none'
     if (v.kind === 'socks' || v.kind === 'scarf') v.cloth = 'knit'
   }
+  if (v.two !== undefined && v.two !== 'none') {
+    if (!PLAIN.has(s(v, 'cloth')) || v.cloth === 'denim' || (kind === 'overalls' && (v.bib === 'suit' || v.below === 'skirt'))) v.two = 'none'
+    else v.stripe = false
+  }
   if (v.main === v.second) v.second = v.main === '#f4ecda' ? '#2f4a6f' : '#f4ecda'
   return v
 }
+
+/** Of these stuffs: what was asked, or one of the form's own, always the same one for the same colour. */
+const stuff = (v: Values, key: string, of: readonly string[], by: string) => {
+  if (!of.includes(s(v, key))) v[key] = of[parseInt(s(v, by).slice(1), 16) % Math.min(3, of.length)]
+}
+/** the leaves of a wreath */
+const GREENS = ['#3f7d5a', '#2f7f7b', '#6f7f56']
+function hatted(v: Values): Values {
+  const form = s(v, 'hat')
+  stuff(v, 'hatOf', HAT_OF[form], 'hat1')
+  const stiff = ['straw', 'gingham', 'denim', 'canvas'].includes(s(v, 'hatOf'))
+  if (form === 'brim') {
+    if (v.crown === 'cow') v.brim = 'sides'
+    if (v.crown === 'bowler') v.brim = 'round'
+    if (v.crown === 'top') v.brim = 'none'
+    if (v.crown === 'cone' && !['none', 'wavy', 'round', 'side'].includes(s(v, 'brim'))) v.brim = 'none'
+    // (straw is not bent up in corners, and a tall hat is of felt)
+    if (v.hatOf === 'straw' && ['three', 'side'].includes(s(v, 'brim'))) v.brim = 'none'
+    if (v.crown === 'top' && stiff) v.hatOf = 'fur'
+    if (['front', 'parts'].includes(s(v, 'hatTwo'))) v.hatTwo = 'edge'
+    if (v.hatTwo === 'stripes' && v.hatOf !== 'straw' && v.hatOf !== 'cloth') v.hatTwo = 'none'
+  }
+  if (form === 'band') {
+    if (!['flowers', 'bow'].includes(s(v, 'wrap'))) v.wrap = 'none'
+    if (v.wrap === 'flowers' && !GREENS.includes(s(v, 'hat2'))) v.hat2 = GREENS[0]
+    if (v.wrap !== 'none' || v.tie === 'chin') [v.tie, v.hatEars] = ['nape', 'none']
+  }
+  if (form === 'turban') {
+    if (v.wrap !== 'feather') v.wrap = 'none'
+    else v.badge = true
+  }
+  if (form === 'beret') {
+    if (v.tip === 'tail') v.tip = 'none'
+    if (v.tip !== 'none') v.badge = false
+  }
+  if (form === 'knit') {
+    if (v.tip === 'tail') [v.hatEars, v.flaps] = ['none', false]
+    if (v.hatEars !== 'none') v.tip = 'none'
+  }
+  if (form === 'cap') {
+    if (v.hatEars === 'bunny') v.hatEars = 'cat'
+    if (v.hatTwo === 'stripes') v.hatTwo = 'parts'
+  }
+  if (form === 'helmet') {
+    if (v.shell === 'ride') v.hatOf = 'velvet'
+    else if (v.hatOf === 'velvet' || (v.hatOf === 'metal' && v.shell !== 'round')) v.hatOf = 'rubber'
+  }
+  if (!PLAIN.has(s(v, 'hatOf')) && !['straw', 'fur', 'metal'].includes(s(v, 'hatOf')) && v.hatTwo !== 'edge') v.hatTwo = 'none'
+  if (v.hat1 === v.hat2) v.hat2 = v.hat1 === '#f4ecda' ? '#2f4a6f' : '#f4ecda'
+  return v
+}
+/** how each shoe may be closed; the first ones are its usual ways */
+const HOLDS: Record<string, readonly string[]> = {
+  trainer: ['laces', 'velcro'],
+  canvas: ['laces', 'velcro'],
+  leather: ['laces'],
+  mary: ['strap', 'buckle', 'cross'],
+  ballet: ['none', 'cross'],
+  sandal: ['buckle', 'cross', 'none'],
+  clog: ['none', 'strap'],
+  boot: ['laces', 'buckle', 'zip'],
+  ankle: ['none', 'zip', 'buckle'],
+  rubber: ['none', 'buckle'],
+  snow: ['laces', 'none', 'buckle'],
+  slide: ['none', 'cross'],
+}
+function shod(v: Values): Values {
+  const form = s(v, 'shoe')
+  const of = (...forms: string[]) => forms.includes(form)
+  const high = of('boot', 'cowboy', 'ankle', 'rubber', 'snow')
+  stuff(v, 'shoeOf', SHOE_OF[form], 'shoe1')
+  stuff(v, 'fasten', HOLDS[form] ?? ['none'], 'shoe3')
+  if (form === 'cowboy') v.toe = 'point'
+  else if (v.toe === 'open' || of('trainer', 'canvas', 'rubber', 'snow', 'clog', 'slipper') || (v.toe === 'point' && !of('leather', 'pump', 'ankle', 'loafer', 'ballet'))) v.toe = 'round'
+  // (a thin town shoe has no teeth; a working one has a sole)
+  if (of('ballet', 'slipper', 'loafer', 'leather', 'cowboy', 'slide') && ['lug', 'wedge'].includes(s(v, 'sole'))) v.sole = 'thin'
+  if (of('ballet', 'slipper') || (of('mary', 'pump') && v.sole === 'lug')) v.sole = 'thin'
+  if (of('boot', 'snow', 'rubber') && ['thin', 'wedge'].includes(s(v, 'sole'))) v.sole = 'lug'
+  if ((form === 'clog' && v.sole === 'lug') || (of('trainer', 'canvas') && v.sole === 'wedge')) v.sole = 'thick'
+  if (v.shoeEdge === 'rib' && !high && !of('slipper', 'trainer', 'canvas')) v.shoeEdge = 'none'
+  if (v.shoeEdge === 'fur' && !of('snow', 'boot', 'ankle', 'slipper', 'loafer', 'clog')) v.shoeEdge = 'none'
+  if (['bunny', 'bear'].includes(s(v, 'shoeOn')) && form !== 'slipper') v.shoeOn = 'none'
+  if (form === 'loafer' ? !['none', 'tassel'].includes(s(v, 'shoeOn')) : v.shoeOn === 'tassel') v.shoeOn = 'none'
+  if (form === 'mary' && v.fasten === 'cross') v.shoeOn = 'none'
+  if (!PLAIN.has(s(v, 'shoeOf')) && v.shoeOf !== 'fur' && v.shoeTwo !== 'toe') v.shoeTwo = 'none'
+  if (of('ballet', 'pump', 'slipper') && v.shoeTwo !== 'none') v.shoeTwo = 'toe'
+  if (high && v.shoeTwo === 'sides') v.shoeTwo = 'none'
+  if (v.shoeTwo === 'stripes' && !of('trainer', 'canvas', 'rubber')) v.shoeTwo = 'none'
+  if (of('trainer', 'canvas') && n(v, 'shaft') > 0.6) [v.fasten, v.shoeEdge] = ['laces', 'none']
+  // (eyes and a nose are dark)
+  if (['bunny', 'bear'].includes(s(v, 'shoeOn'))) v.shoe3 = '#2a211d'
+  // (cloth that gives at the sides is dark)
+  if (form === 'ankle' && v.fasten === 'none') v.shoe3 = v.shoe1 === '#2a211d' || v.shoe1 === '#2c211d' ? '#4a3426' : '#2a211d'
+  if (v.shoe1 === v.shoe3) v.shoe3 = v.shoe1 === '#f1ead9' ? '#2f4a6f' : '#f1ead9'
+  return v
+}
+const hatOf = (v: Values): HatWish => ({
+  form: s(v, 'hat') as HatWish['form'],
+  kind: s(v, 'hatOf') as Kind,
+  tall: n(v, 'hatTall'),
+  wide: n(v, 'hatWide'),
+  crown: s(v, 'crown') as HatWish['crown'],
+  up: s(v, 'brim') as HatWish['up'],
+  wrap: s(v, 'wrap') as HatWish['wrap'],
+  split: s(v, 'hatTwo') as HatWish['split'],
+  tip: s(v, 'tip') as HatWish['tip'],
+  tie: s(v, 'tie') as HatWish['tie'],
+  shell: s(v, 'shell') as HatWish['shell'],
+  ears: s(v, 'hatEars') as HatWish['ears'],
+  fold: b(v, 'fold'),
+  flaps: b(v, 'flaps'),
+  badge: b(v, 'badge'),
+  frill: b(v, 'ruff'),
+})
+const shoeOf = (v: Values): ShoeWish => ({
+  form: s(v, 'shoe') as ShoeWish['form'],
+  kind: s(v, 'shoeOf') as Kind,
+  shaft: n(v, 'shaft'),
+  heel: n(v, 'heel'),
+  toe: s(v, 'toe') as ShoeWish['toe'],
+  sole: s(v, 'sole') as ShoeWish['sole'],
+  fasten: s(v, 'fasten') as ShoeWish['fasten'],
+  edge: s(v, 'shoeEdge') as ShoeWish['edge'],
+  two: s(v, 'shoeTwo') as ShoeWish['two'],
+  on: s(v, 'shoeOn') as ShoeWish['on'],
+})
 
 const kindOf = (v: Values) => s(v, 'cloth') as Kind
 const SLEEVES: Record<string, number> = { none: 0, cap: 0.14, short: 0.28, elbow: 0.46, three: 0.74, long: 1.0 }
@@ -309,6 +459,7 @@ function topOf(v: Values, o: Partial<TopWish>): TopWish {
           color: v.block === 'yoke' || collar === 'round' || collar === 'sailor' || collar === 'ruffle' ? TWO : ONE,
           big: mix(0.75, 1.25, n(v, 'collarBig')),
           open: collar === 'camp' ? 1.2 : 0.2,
+          color2: collar === 'sailor' ? THREE : undefined,
         }
       : undefined,
     rib: trim === 'rib' || trim === 'band' ? THREE : undefined,
@@ -401,7 +552,7 @@ function legsOf(v: Values, waist: number, o: Partial<LegWish> = {}): LegWish {
   const long = n(v, 'long')
   const leg = s(v, 'leg')
   // (a full leg is gathered in under the knee or at the ankle, never halfway down the thigh)
-  const to = leg === 'balloon' ? mix(0.6, 0.72, long) : leg === 'harem' ? mix(0.75, 0.97, long) : long < 0.45 ? mix(0.2, 0.44, long / 0.45) : mix(0.62, 0.99, (long - 0.45) / 0.55)
+  const to = leg === 'balloon' ? mix(0.6, 0.72, long) : leg === 'harem' ? mix(0.75, 0.97, long) : long < 0.45 ? mix(0.2, 0.44, long / 0.45) : mix(0.62, 0.99, ((long - 0.45) / 0.55) ** 0.7)
   const short = to < 0.5
   const turn = s(v, 'turn')
   const k = s(v, 'pockets')
@@ -433,7 +584,8 @@ function legsOf(v: Values, waist: number, o: Partial<LegWish> = {}): LegWish {
     stripe: b(v, 'stripe') ? TWO : undefined,
     knees: b(v, 'knees') ? TWO : undefined,
     belt: v.belt === 'belt' ? { color: THREE, buckle: TWO } : undefined,
-    loops: v.belt === 'none' && denim,
+    // (loops for a belt, there or not: never on a band that gives)
+    loops: v.belt !== 'string' && leg !== 'skinny' && ['denim', 'twill', 'canvas', 'cord', 'cloth', 'linen', 'tweed'].includes(s(v, 'cloth')) && leg !== 'harem' && leg !== 'balloon',
     tie: v.belt === 'string' ? TWO : undefined,
     ...o,
   }
@@ -443,8 +595,13 @@ const girdle = (q: Self, v: Values, on: Sdf, y: number): Piece[] => {
   const k = s(v, 'belt')
   if (k === 'none' || k === 'string') return []
   if (k === 'belt') return belt(q, on, y, { color: THREE, buckle: TWO, half: 0.0145, out: 0.0035 })
+  if (k === 'obi') return belt(q, on, y + 0.02, { color: THREE, half: 0.052, out: 0.0045, kind: 'cloth' })
   return belt(q, on, y, { color: THREE, half: k === 'bow' ? 0.018 : 0.024, out: 0.0035, kind: 'cloth', bow: k === 'bow' })
 }
+
+/** a hood's ears, if it has them */
+const earsOf = (v: Values) => (v.hoodEars === 'two' ? ONE : undefined)
+const thick = (v: Values) => 0.4 * mix(0, 0.0145, n(v, 'quilt'))
 
 function makeTop(q: Self, v: Values): Made {
   const long = n(v, 'long')
@@ -464,7 +621,7 @@ function makeTop(q: Self, v: Values): Made {
   }
   const w = top(q, topOf(v, more))
   const parts = [worn(w, { hang: tunic(v) })]
-  if (v.collar === 'hood') parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }, TWO), { off: 0.02 }))
+  if (v.collar === 'hood') parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }, b(v, 'cords') ? TWO : undefined, { ears: earsOf(v) }), { off: 0.02 }))
   return join(...parts)
 }
 function makeDress(q: Self, v: Values): Made {
@@ -520,6 +677,33 @@ function makeSkirt(q: Self, v: Values): Made {
   const w = skirt(q, o)
   return join(worn(w, { hang: true }), worn(girdle(q, v, w.surface as Sdf, waist - 0.018)))
 }
+/** Part of a garment for the legs, or of an apron, in the second colour. */
+function twoTone(made: Made, v: Values): Made {
+  const how = s(v, 'two')
+  if (how === 'none') return made
+  const main = made.pieces.find((p) => ['trousers', 'apron'].includes(p.name))
+  if (!main) return made
+  const [low, high] = [main.lo[1] + 0.03, main.name === 'apron' ? 1.08 : main.hi[1] - 0.03]
+  const long = high - low
+  const on: Record<string, Sdf> = {
+    band: (_x, y) => 0.03 - Math.abs(y - low - (long > 0.6 ? 0.11 : 0.055)),
+    dip: (_x, y) => low + long * 0.36 - y,
+    top: (_x, y) => (main.name === 'apron' ? y - 1.075 : v.kind === 'overalls' ? -1 : y - high + 0.105),
+  }
+  return {
+    ...made,
+    pieces: made.pieces.map((p) => {
+      if (p.name !== main.name && !(how === 'top' && p.name === 'bib')) return p
+      const was = p.look
+      return {
+        ...p,
+        // (finer where the colours meet: a clean line)
+        care: p.name === 'bib' ? undefined : (x, y, z) => (Math.abs(on[how](x, y, z)) < 0.022 ? 3 : 1),
+        look: (x, y, z) => ({ c: (typeof was === 'function' ? was(x, y, z).c : was) as V3, c2: hex(TWO), m: clamp(0.5 + (p.name === 'bib' ? 1 : on[how](x, y, z)) * 14) }),
+      }
+    }),
+  }
+}
 function makeOveralls(q: Self, v: Values): Made {
   const { body } = q
   if (v.bib === 'suit') {
@@ -556,7 +740,7 @@ function makeOveralls(q: Self, v: Values): Made {
       frill: v.frill === 'none' ? undefined : ONE,
     },
   )
-  return join(worn(l, { hang: v.below === 'skirt' }), worn(c, { off: 0.014 }))
+  return twoTone(join(worn(l, { hang: v.below === 'skirt' }), worn(c, { off: 0.014 })), v)
 }
 function makeOuter(q: Self, v: Values): Made {
   const kind = s(v, 'kind')
@@ -643,7 +827,8 @@ function makeOuter(q: Self, v: Values): Made {
   const j = jacket(q, wish)
   const way = { off: 0.024, hang: coat }
   const parts = [worn(j, way)]
-  if (collar === 'hood') parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }), { off: 0.028 }))
+  if (collar === 'hood')
+    parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }, b(v, 'cords') && open !== 'none' ? TWO : undefined, { off: ease + 0.004 + thick(v), ears: earsOf(v) }), { off: 0.028 }))
   if (coat && v.belt !== 'none') parts.push(worn(girdle(q, v, j.round as Sdf, 1.065), way))
   return join(...parts)
 }
@@ -667,7 +852,7 @@ function makeCape(q: Self, v: Values): Made {
     border: v.block === 'none' ? undefined : 0.075,
   })
   const parts = [worn(w, { off: 0.024, hang: form === 'cloak' })]
-  if (collar === 'hood') parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }), { off: 0.028 }))
+  if (collar === 'hood') parts.push(worn(hood(q, { color: ONE, kind: kindOf(v) }, undefined, { ears: earsOf(v) }), { off: 0.028 }))
   return join(...parts)
 }
 function makeScarf(q: Self, v: Values): Made {
@@ -680,8 +865,10 @@ function makeScarf(q: Self, v: Values): Made {
       return worn(tie(q, body.trunk(0.3, 0.0125), { ...c, bow: true, big: 1.25 }), { off: 0.01, whole: true })
     case 'ribbon':
       return worn(tie(q, body.trunk(0.3, 0.0125), { ...c, bow: true, big: 1.3, ends: 0.12 }), { off: 0.01, whole: true })
-    default:
-      return worn(scarf(q, c, body.trunk(0.6, 0.021), v.scarf as 'scarf'), { off: 0.024 })
+    default: {
+      const on = body.trunk(0.6, 0.021)
+      return worn({ pieces: scarf(q, c, on, v.scarf as 'scarf'), cover: scarfCover(q, on, v.scarf as 'scarf') }, { off: 0.024 })
+    }
   }
 }
 
@@ -689,25 +876,28 @@ const make: Record<string, (q: Self, v: Values) => Made> = {
   top: makeTop,
   dress: makeDress,
   skirt: makeSkirt,
-  trousers: (q, v) => worn(trousers(q, legsOf(v, mix(1.0, 1.075, n(v, 'rise'))))),
+  trousers: (q, v) => twoTone(worn(trousers(q, legsOf(v, mix(1.0, 1.075, n(v, 'rise'))))), v),
   overalls: makeOveralls,
   jacket: makeOuter,
   coat: makeOuter,
   vest: makeOuter,
   cape: makeCape,
   apron: (q, v) =>
-    worn(
-      apron(q, {
-        color: ONE,
-        color2: TWO,
-        kind: kindOf(v),
-        form: s(v, 'apron') as 'bib',
-        long: n(v, 'long'),
-        round: v.hem === 'curve' || v.pockets === 'round' ? 0.05 : 0.012,
-        pocket: v.pockets === 'none' || v.pockets === 'welt' ? undefined : (s(v, 'pockets') as PocketWish['kind']),
-        frill: v.frill === 'none' ? undefined : TWO,
-      }),
-      { off: 0.022, hang: true },
+    twoTone(
+      worn(
+        apron(q, {
+          color: ONE,
+          color2: TWO,
+          kind: kindOf(v),
+          form: s(v, 'apron') as 'bib',
+          long: n(v, 'long'),
+          round: v.hem === 'curve' || v.pockets === 'round' ? 0.05 : 0.012,
+          pocket: v.pockets === 'none' || v.pockets === 'welt' ? undefined : (s(v, 'pockets') as PocketWish['kind']),
+          frill: v.frill === 'none' ? undefined : TWO,
+        }),
+        { off: 0.022, hang: true },
+      ),
+      v,
     ),
   scarf: makeScarf,
   socks: (q, v) =>
@@ -718,6 +908,8 @@ const make: Record<string, (q: Self, v: Values) => Made> = {
         thick: ['knit', 'cable', 'fleece'].includes(s(v, 'cloth')) ? 0.002 : 0,
       }),
     ),
+  hat: (q, v) => hat(q, hatOf(v)),
+  shoes: (q, v) => shoes(q, shoeOf(v)),
 }
 const SLOT: Record<string, Slot> = {
   top: 'top',
@@ -732,6 +924,8 @@ const SLOT: Record<string, Slot> = {
   apron: 'over',
   scarf: 'neck',
   socks: 'socks',
+  hat: 'hat',
+  shoes: 'shoes',
 }
 
 /** What it is called: the garment, and what is seen of it first. */
@@ -743,6 +937,14 @@ export function nameOf(v: Values): string {
   }
   const base = KINDS.find(([id]) => id === kind)![1]
   if (kind === 'scarf') return he('scarf')
+  if (kind === 'shoes') return v.shoe === 'slide' && v.fasten === 'cross' ? 'כפכפים מוצלבים' : ['trainer', 'canvas'].includes(s(v, 'shoe')) && n(v, 'shaft') > 0.6 ? `${he('shoe')} גבוהות` : he('shoe')
+  if (kind === 'hat') {
+    if (v.hat === 'helmet') return `קסדה ${he('shell')}`
+    if (v.hat === 'band') return v.wrap === 'flowers' ? 'זר פרחים' : v.hatEars !== 'none' ? 'קשת עם אוזניים' : he('hat')
+    if (v.hat !== 'brim') return he('hat')
+    const crown: Record<string, string> = { cow: 'כובע בוקרים', top: 'צילינדר', cone: 'כובע מחודד', bowler: 'כובע מעוגל' }
+    return crown[s(v, 'crown')] ?? (v.brim === 'three' ? 'כובע שלוש פינות' : v.hatOf === 'straw' ? 'כובע קש' : v.brim === 'down' ? 'כובע דייגים' : 'כובע רחב שוליים')
+  }
   if (kind === 'cape') return { capelet: 'שכמייה', poncho: 'פונצ׳ו', cloak: 'גלימה', shawl: 'צעיף כתפיים' }[s(v, 'cape')]!
   if (kind === 'trousers')
     return n(v, 'long') < 0.45 && !['harem', 'balloon'].includes(s(v, 'leg'))
@@ -753,7 +955,17 @@ export function nameOf(v: Values): string {
         )
   if (kind === 'overalls') return v.bib === 'suit' ? (v.below === 'skirt' ? 'שמלת סרבל' : 'סרבל') : v.below === 'skirt' ? 'סרפן' : 'אוברול'
   if (kind === 'skirt')
-    return { folds: 'חצאית', pleats: 'חצאית קפלים', pencil: 'חצאית צרה', tiers: 'חצאית קומות', wrap: 'חצאית מעטפת', godets: 'חצאית מתנפנפת', bubble: 'חצאית בועה', panels: 'חצאית פסים' }[s(v, 'fall')]!
+    return {
+      folds: 'חצאית',
+      pleats: 'חצאית קפלים',
+      pencil: 'חצאית צרה',
+      tiers: 'חצאית קומות',
+      wrap: 'חצאית מעטפת',
+      godets: 'חצאית מתנפנפת',
+      bubble: 'חצאית בועה',
+      panels: 'חצאית פסים',
+      tulle: 'חצאית טול',
+    }[s(v, 'fall')]!
   if (n(v, 'quilt') && tailored(v)) return `${base} מרופד`
   if (tunic(v)) return 'טוניקה'
   if (['bell', 'puff', 'lantern'].includes(s(v, 'form')) && v.sleeve !== 'none' && (necked(v) || tailored(v)))
@@ -762,9 +974,76 @@ export function nameOf(v: Values): string {
   if (kind === 'top' && v.sleeve === 'none') return 'גופייה'
   return base
 }
+/** where what a look makes is worn */
+const WHERE: Record<string, string> = {
+  work: 'work',
+  sunday: 'sunday',
+  beach: 'beach',
+  school: 'school',
+  fairy: 'fantasy',
+  royal: 'fantasy',
+  winter: 'winter',
+  sport: 'sport',
+  city: 'city',
+  folk: 'folk',
+  vintage: 'old',
+  artist: 'city',
+  explorer: 'work',
+  sleep: 'sleep',
+  trade: 'work',
+  feast: 'party',
+  lands: 'folk',
+  play: 'school',
+}
+/** Who wears such a hat or such shoes, and where. */
+const SHOE_TAGS: Record<string, string> = {
+  trainer: 'sport city school',
+  canvas: 'city school summer',
+  leather: 'sunday city old',
+  loafer: 'city old sunday',
+  mary: 'her school sunday old',
+  ballet: 'her party sunday city',
+  pump: 'her party sunday grown',
+  sandal: 'beach summer folk',
+  slide: 'beach summer',
+  clog: 'folk work',
+  slipper: 'sleep',
+  boot: 'work winter',
+  cowboy: 'work folk',
+  ankle: 'city winter',
+  rubber: 'work winter',
+  snow: 'winter',
+}
+const HAT_TAGS: Record<string, string> = {
+  cap: 'sport school city',
+  flat: 'old city',
+  beret: 'city old',
+  peaked: 'work',
+  knit: 'winter knit',
+  ushanka: 'winter',
+  turban: 'city folk',
+  kippah: 'sunday school his',
+  bonnet: 'old folk her',
+  chef: 'work',
+  party: 'party',
+  hood: 'fantasy winter round',
+}
+function endTags(v: Values): string[] {
+  if (v.kind === 'shoes') return [...SHOE_TAGS[s(v, 'shoe')].split(' '), ...(shaftOf(shoeOf(v)) > 0.27 ? ['tall'] : []), ...(['bunny', 'bear'].includes(s(v, 'shoeOn')) ? ['young'] : [])]
+  const form = s(v, 'hat')
+  const by: Record<string, string> = {
+    brim: v.crown === 'cone' && v.hatOf !== 'straw' ? 'fantasy' : v.brim === 'three' ? 'fantasy old' : v.hatOf === 'straw' ? 'work beach summer folk' : 'city old',
+    kerchief: v.tie === 'chin' ? 'folk her old' : 'work folk her summer',
+    crown: v.hatOf === 'metal' ? 'fantasy' : 'party',
+    helmet: v.shell === 'hard' ? 'work' : v.shell === 'round' ? 'fantasy' : 'sport',
+    band: v.wrap === 'flowers' ? 'her folk summer fantasy' : v.wrap === 'bow' || v.tie === 'front' ? 'her school party' : 'sport city',
+  }
+  return [...(HAT_TAGS[form] ?? by[form]).split(' '), ...(['knit', 'band', 'hood', 'cap'].includes(form) && v.hatEars !== 'none' ? ['young'] : [])]
+}
 /** Words for the dressing: what clashes with what (rules.ts), and where such a thing is worn. */
 function tagsOf(v: Values, style?: string): string[] {
   const kind = s(v, 'kind')
+  if (kind === 'hat' || kind === 'shoes') return [...new Set([...endTags(v), ...(style && WHERE[style] ? [WHERE[style]] : [])])]
   const t: string[] = []
   const collar = s(v, 'collar')
   if (kind === 'top' && !b(v, 'tuck')) t.push('out')
@@ -774,9 +1053,13 @@ function tagsOf(v: Values, style?: string): string[] {
     else if (collar !== 'none') t.push('collar')
     else t.push('plain')
     if (v.neck === 'high') t.push('high')
+    // (a collar whose leaves stand far out lies over a jacket or under braces only torn)
+    if (['sailor', 'ruffle'].includes(collar) || (collar === 'round' && (n(v, 'wide') > 0.3 || n(v, 'collarBig') > 0.7)) || v.frill === 'neck') t.push('leaf')
   }
   if (tailored(v)) {
     if (v.lapel !== 'none') t.push('suit')
+    // (too close to the body for a bib's straps to go under)
+    if (kind === 'vest') t.push('vest')
     if (kind === 'coat') t.push('coat')
     if (collar === 'hood') t.push('hood')
   }
@@ -791,27 +1074,43 @@ function tagsOf(v: Values, style?: string): string[] {
   if (['dress', 'skirt'].includes(kind) || (kind === 'top' && (v.frill !== 'none' || ['heart', 'off', 'halter', 'one'].includes(s(v, 'neck')) || ['puff', 'bell'].includes(s(v, 'form')))))
     t.push('her')
   if (necked(v) && (BARE.has(s(v, 'neck')) || (kind === 'top' && !b(v, 'tuck') && n(v, 'long') < 0.12) || (kind === 'dress' && n(v, 'long') < 0.12))) t.push('bare', 'grown')
-  if (skirted(v) && b(v, 'slit')) t.push('grown')
+  // (a robe tied over itself and a gown off the shoulders are not for children)
+  if (necked(v) && v.opening === 'wrap') t.push('grown')
+  if (skirted(v) && (b(v, 'slit') || v.fall === 'pencil')) t.push('grown')
+  if (v.hoodEars === 'two' || (kind === 'skirt' && v.fall === 'tulle' && n(v, 'long') < 0.4)) t.push('child', 'kid')
+  // (it stands out further than an apron can lie on it)
+  if (skirted(v) && n(v, 'flare') > 0.8 && !['pencil', 'wrap'].includes(s(v, 'fall'))) t.push('full')
+  // (a front with nothing on it: a drawing may lie across the chest)
+  if (
+    necked(v) &&
+    v.opening === 'none' &&
+    !DEEP.has(s(v, 'neck')) &&
+    ['none', 'hood', 'round', 'roll', 'wing', 'stand'].includes(collar) &&
+    !b(v, 'tucks') &&
+    !(kind === 'top' && b(v, 'chest')) &&
+    v.frill !== 'all' &&
+    ['none', 'raglan', 'sides', 'cuffs', 'hem', 'yoke'].includes(s(v, 'block'))
+  )
+    t.push('whole')
   if (kind === 'cape' || v.frill === 'all' || (kind === 'dress' && n(v, 'full') > 0.7 && v.form !== 'straight' && v.sleeve !== 'none')) t.push('loud')
   if (['fleece', 'cable'].includes(s(v, 'cloth')) || n(v, 'quilt') || v.trim === 'fur' || (kind === 'scarf' && ['scarf', 'loop'].includes(s(v, 'scarf')))) t.push('winter')
   if (necked(v) && v.sleeve === 'none') t.push('summer')
-  const where: Record<string, string> = {
-    work: 'work',
-    sunday: 'sunday',
-    beach: 'beach',
-    school: 'school',
-    fairy: 'fantasy',
-    royal: 'fantasy',
-    winter: 'winter',
-    sport: 'sport',
-    city: 'city',
-    folk: 'folk',
-    vintage: 'old',
-    artist: 'city',
-    explorer: 'work',
-  }
-  if (style && where[style]) t.push(where[style])
-  return [...new Set(t)]
+  if (style && WHERE[style]) t.push(WHERE[style])
+  const all = new Set(t)
+  if (all.has('grown')) for (const w of ['child', 'kid']) all.delete(w)
+  return [...all]
+}
+const COLOURS: Record<string, string[]> = { hat: ['hat1', 'hat2', 'hat3'], shoes: ['shoe1', 'shoe2', 'shoe3'] }
+/** The triangles a garment may have before its cloth is cut with fewer: its file stays near 110 KB. */
+const HEAVY = 2650
+/** A big garment with a lot sewn on it, its cloth cut with fewer triangles (what is sewn on is as it is). */
+export function light(made: Made): Made {
+  // (a strip, a rib, a pocket are as light as they can be; a skirt is seen from within too, so it comes out near twice as heavy)
+  const big = (p: Baked) => !p.ready && p.tris > 260
+  const count = (on: boolean) => made.pieces.reduce((a, p) => a + (big(p) === on ? (p.ready ? p.ready.i.length / 3 : p.tris) * (p.name === 'skirt' ? 1.6 : 1) : 0), 0)
+  const [hard, cloth] = [count(false), count(true)]
+  const k = Math.max(0.4, (HEAVY - hard) / cloth)
+  return k < 1 ? { ...made, pieces: made.pieces.map((p) => (big(p) ? { ...p, tris: Math.round(p.tris * k) } : p)) } : made
 }
 /** A garment of these values as a part of the catalogue. */
 export function specOf(was: Values, o: { id?: string; name?: string; style?: string; tags?: string[]; colors?: string[] } = {}): Spec {
@@ -829,11 +1128,13 @@ export function specOf(was: Values, o: { id?: string; name?: string; style?: str
     id: o.id ?? 'made',
     slot: SLOT[kind],
     name: o.name ?? nameOf(v),
-    colors: o.colors ?? [s(v, 'main'), s(v, 'second'), s(v, 'third')],
-    cloth: true,
+    colors: o.colors ?? (COLOURS[kind] ?? ['main', 'second', 'third']).map((k) => s(v, k)),
+    // (another cloth only where any would do: a scarf on the head, and not a straw hat)
+    cloth: kind === 'shoes' || (kind === 'hat' && !['kerchief', 'turban', 'bonnet'].includes(s(v, 'hat'))) ? undefined : true,
     tags: [...new Set([...tagsOf(v, o.style), ...(o.tags ?? [])])],
-    make: (q) => make[kind](q, v),
+    make: (q) => light(make[kind](q, v)),
   }
+  if (kind === 'hat') spec.press = pressOf(hatOf(v))
   if (necked(v)) spec.bulk = b(v, 'tuck') && kind === 'top' && thick === 2 ? 1 : (thick as 1 | 2 | 3)
   if (kind === 'top' && b(v, 'tuck')) spec.tuck = true
   if (kind === 'dress') spec.instead = ['bottom']

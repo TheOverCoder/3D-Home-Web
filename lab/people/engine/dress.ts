@@ -103,8 +103,6 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
         parts: {},
       }
   if (keepClothes) me.figure = keepFace ? was.figure : figure
-  // (many go bareheaded: a face and its hair are seen; a broad straw hat on every fourth head made them one family)
-  if (!keepClothes && on.hat && diceOf(seed ^ 0x51ab).r() > (/straw/.test(on.hat.id) ? (more.style ? 0.55 : 0.22) : more.style ? 0.85 : 0.6)) delete on.hat
   me.parts = { ...looks, ...(keepClothes ? kept : on) }
   if (!keepFace) {
     // (freckles come with light skins, most of all with red hair)

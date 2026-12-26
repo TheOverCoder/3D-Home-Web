@@ -1635,7 +1635,7 @@ export function jacket(s: Self, o: JacketWish): Worn {
         name: 'lapel',
         cloth: { color: e.color, kind: e.kind ?? 'fur' },
         on: outer,
-        out: (x, y, z) => 0.003 + (e.kind === 'fur' || !e.kind ? 0.011 : 0.0015) * Math.sin(clamp(-cut.c(x, y, z) / w) * Math.PI) ** 0.6,
+        out: (x, y, z) => (e.kind === 'fur' || !e.kind ? 0.003 : 0.0055) + (e.kind === 'fur' || !e.kind ? 0.011 : 0.0015) * Math.sin(clamp(-cut.c(x, y, z) / w) * Math.PI) ** 0.6,
         lo: [-0.2, low - 0.02, -0.2],
         hi: [0.2, 1.53, big + 0.08],
         h: 0.0066,
@@ -2142,7 +2142,7 @@ export function bib(
 export function braces(s: Self, on: Sdf, color: string, waist: number): Piece[] {
   const { body } = s
   const w = body.b.chest
-  const xs = (y: number, z: number) => (z > 0 ? mix(0.09 * w, 0.096, smooth(waist, 1.4, y)) : mix(0.096, 0.02, smooth(1.42, 1.18, y)) + 0.055 * smooth(1.18, waist, y))
+  const xs = (y: number, z: number) => (z > 0 ? mix(0.09 * w, 0.096, smooth(waist, 1.4, y)) + 0.01 * smooth(1.38, 1.44, y) : mix(0.106, 0.02, smooth(1.42, 1.18, y)) + 0.055 * smooth(1.18, waist, y))
   return [strapOf('braces', { color }, on, xs, waist - 0.005, waist - 0.005, 0.0125, { out: 0.0055, sides: 24, uv: (x, y) => [x, y] })]
 }
 
@@ -2243,21 +2243,111 @@ export function hood(s: Self, c: Cloth, cords?: string, o: { /** how far off the
   return out
 }
 
+type ScarfForm = 'scarf' | 'loop' | 'kerchief'
+/** The rolls of what is wound round the neck: how high each lies, how thick it is (up, and out), how it climbs to a side. */
+const ROLLS: Record<ScarfForm, { at: number; r: number; out: number; up: (a: number) => number }[]> = {
+  scarf: [
+    { at: 1.4335, r: 0.0255, out: 0.0235, up: (a) => -0.004 * Math.sin(a + 0.5) },
+    { at: 1.4625, r: 0.0215, out: 0.0185, up: (a) => 0.005 * Math.sin(a + 0.5) - 0.007 * Math.cos(a) },
+  ],
+  loop: [
+    { at: 1.413, r: 0.027, out: 0.0285, up: (a) => 0.005 * Math.sin(a * 2) - 0.008 * Math.cos(a) },
+    { at: 1.44, r: 0.0255, out: 0.0255, up: (a) => 0.005 * Math.sin(a * 2 + 2.4) - 0.01 * Math.cos(a) },
+    { at: 1.463, r: 0.022, out: 0.0205, up: (a) => 0.005 * Math.sin(a * 2 + 4.8) - 0.012 * Math.cos(a) },
+  ],
+  kerchief: [{ at: 1.451, r: 0.0125, out: 0.0105, up: () => 0 }],
+}
+type Roll = { r: number; out: number; /** its middle at an angle: how far from the neck's middle, and how high */ mid: (a: number) => [number, number] }
+/** Each roll laid on what is under it: out to the cloth in front and behind, up on the shoulders at the sides. */
+function rollsOf(s: Self, on: Sdf, form: ScarfForm): Roll[] {
+  const { body } = s
+  const base: Sdf = (x, y, z) => smin(on(x, y, z), body.neck(x, y, z) - 0.006, 0.03)
+  const n = 64
+  return ROLLS[form].map(({ at, r, out, up }) => {
+    let R = Array.from({ length: n }, () => 0)
+    let Y = Array.from({ length: n }, () => 0)
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2
+      const [sn, cs] = [Math.sin(a), Math.cos(a)]
+      const most = mix(0.082, 0.2, smooth(0.45, 0.9, Math.abs(cs)))
+      let d = 0.03
+      const high = () => at + up(a) - 0.32 * d * cs
+      while (d < most && base(d * sn, high(), NECK_Z + d * cs) < 0) d += 0.002
+      let y = high()
+      while (y < 1.5 && base(d * sn, y, NECK_Z + d * cs) < 0) y += 0.002
+      R[k] = d + out * 0.3
+      Y[k] = y > high() ? Math.max(high(), y - 0.008) : y
+    }
+    // (no corners where it goes from the chest up on the shoulder)
+    for (let t = 0; t < 5; t++) [R, Y] = [R, Y].map((q) => q.map((v, k) => v * 0.5 + (q[(k + 1) % n] + q[(k + n - 1) % n]) * 0.25))
+    return {
+      r,
+      out,
+      mid: (a) => {
+        const q = ((a / (Math.PI * 2) + 1) % 1) * n
+        const k = Math.floor(q) % n
+        const t = q - Math.floor(q)
+        return [mix(R[k], R[(k + 1) % n], t), mix(Y[k], Y[(k + 1) % n], t)]
+      },
+    }
+  })
+}
+/** What a scarf, a loop or a kerchief hides of what is worn under it: collars, straps, a jacket's edge. */
+export function scarfCover(s: Self, on: Sdf, form: ScarfForm = 'scarf'): Sdf[] {
+  const rolls = rollsOf(s, on, form)
+  // (a little further out than it is itself: over a coat it goes out with it)
+  const wound: Sdf = (x, y, z) => {
+    const a = Math.atan2(x, z - NECK_Z)
+    const d = Math.hypot(x, z - NECK_Z)
+    let q = 1
+    for (const o of rolls) {
+      const [R, Y] = o.mid(a)
+      q = Math.min(q, Math.max(Math.abs(y - Y) - o.r * 0.72, d - R - o.out * 0.6))
+    }
+    return q
+  }
+  const front = (pts: [number, number][], by: number): Sdf => {
+    const d = poly(pts)
+    return (x, y, z) => Math.max(d(x, y) + by, 0.02 - z, on(x, y, z) - 0.03)
+  }
+  if (form === 'kerchief') return [wound, front(KERCHIEF, 0.004)]
+  return form === 'scarf' ? [wound, front(SCARF_END, 0.004)] : [wound]
+}
+/** the triangle in front, and a scarf's hanging end */
+const KERCHIEF: [number, number][] = [
+  [-0.088, 1.452],
+  [0.088, 1.452],
+  [0.066, 1.398],
+  [0, 1.318],
+  [-0.066, 1.398],
+]
+const SCARF_END: [number, number][] = [
+  [0.012, 1.43],
+  [0.064, 1.43],
+  [0.074, 1.16],
+  [0.018, 1.16],
+]
+
 /** A scarf round the neck with one end down the front; a loop with no ends; a kerchief: a triangle and its knot. */
-export function scarf(s: Self, c: Cloth, on: Sdf, form: 'scarf' | 'loop' | 'kerchief' = 'scarf'): Piece[] {
+export function scarf(s: Self, c: Cloth, on: Sdf, form: ScarfForm = 'scarf'): Piece[] {
   const { body } = s
   const thin = form === 'kerchief'
   const base: Sdf = (x, y, z) => smin(on(x, y, z), body.neck(x, y, z) - (thin ? 0.004 : 0.008), 0.03)
   const bones: Piece['bones'] = (x, y, z) => blend(s.body.move(x, y, z), [[boneOf('chest'), 1]], 0.75)
-  // wound twice: a thick band round the neck, with the folds of its windings
-  const [thick, half, low] = form === 'loop' ? [0.026, 0.042, 1.44] : thin ? [0.0095, 0.0135, 1.45] : [0.019, 0.031, 1.452]
+  // wound twice (a loop: three soft rolls): one winding lies on the other, each a round roll with its own small folds
+  const rolls = rollsOf(s, on, form)
   const f: Sdf = (x, y, z) => {
     const a = Math.atan2(x, z - NECK_Z)
-    const v = y + 0.32 * (z - NECK_Z) - low + (form === 'loop' ? 0.012 * Math.cos(a) : 0)
-    const d = base(x, y, z)
-    if (d > 0.06 || Math.abs(v) > 0.08) return Math.max(d - thick, Math.abs(v) - half)
-    const ridge = thin ? 0.0018 * Math.sin(v * 380 + a * 3) : 0.0055 * Math.sin(v * 190 + 1.6 * Math.sin(a + 0.6)) + 0.002 * Math.sin(a * 13 + v * 120)
-    return smax(Math.max(d - thick - ridge, -d - 0.006), Math.abs(v) - half, thin ? 0.006 : 0.014)
+    const d = Math.hypot(x, z - NECK_Z)
+    let q = 1
+    for (const [k, o] of rolls.entries()) {
+      const [R, Y] = o.mid(a)
+      const w = y - Y
+      const e = (Math.hypot(w / o.r, (d - R) / o.out) - 1) * Math.min(o.r, o.out)
+      const folds = thin ? 0.0014 * Math.sin(w * 420 + a * 3) : 0.0026 * Math.sin(w * 260 + a * (k % 2 ? 3 : -2) + 1.6 * Math.sin(a * 2 + k)) + 0.0014 * Math.sin(a * 11 + w * 90)
+      q = smin(q, e - folds, 0.003)
+    }
+    return q
   }
   const out: Piece[] = [
     {
@@ -2274,13 +2364,7 @@ export function scarf(s: Self, c: Cloth, on: Sdf, form: 'scarf' | 'loop' | 'kerc
     },
   ]
   if (form === 'scarf') {
-    const end: [number, number][] = [
-      [0.012, 1.43],
-      [0.064, 1.43],
-      [0.074, 1.16],
-      [0.018, 1.16],
-    ]
-    out.push({ ...patch('scarf', c, on, end, { tris: 151, h: 0.0072, out: (x, y) => 0.0145 + 0.0025 * Math.sin(x * 210 + y * 8), fill: 0.007 }), bones, tris: 220 })
+    out.push({ ...patch('scarf', c, on, SCARF_END, { tris: 151, h: 0.0072, out: (x, y) => 0.0145 + 0.0025 * Math.sin(x * 210 + y * 8), fill: 0.007 }), bones, tris: 220 })
     // (its fringe)
     const m = nothing()
     for (let k = 0; k < 9; k++) {
@@ -2291,14 +2375,7 @@ export function scarf(s: Self, c: Cloth, on: Sdf, form: 'scarf' | 'loop' | 'kerc
     out.push(hard('scarf', m, c.kind ?? 'cloth', c.color, { bones, light: true }))
   }
   if (thin) {
-    const tri: [number, number][] = [
-      [-0.088, 1.452],
-      [0.088, 1.452],
-      [0.066, 1.398],
-      [0, 1.318],
-      [-0.066, 1.398],
-    ]
-    out.unshift({ ...patch('scarf', c, base, tri, { tris: 151, h: 0.0066, out: (x, y) => 0.0075 + 0.001 * Math.sin(x * 160 + y * 60), fill: 0.004 }), bones, tris: 170 })
+    out.unshift({ ...patch('scarf', c, base, KERCHIEF, { tris: 151, h: 0.0066, out: (x, y) => 0.0075 + 0.001 * Math.sin(x * 160 + y * 60), fill: 0.004 }), bones, tris: 170 })
   }
   return out
 }

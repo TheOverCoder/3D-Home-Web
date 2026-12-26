@@ -91,7 +91,11 @@ export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) =>
         // (arms hang beside the trousers, never in them)
         const arm = ARMS.has(q.bi[k * 4])
         let v: number
-        if (hides && !(arm && slot === 'bottom') && (inner !== 'body' || w.name !== 'feet' || slot === 'shoes') && hides(x, y, z) < -deepOf[j]) v = 0
+        // (a shirt's collar goes under a scarf, only its stand is seen above it; of a coat's, nothing stands up behind it)
+        const way = inner === 'over' ? -1 : 1
+        const tucked = (t: number) => hides!(x * (1 - t * 0.7 * way), y + 0.045 * t * way, (z + 0.014) * (1 - t * 0.7 * way) - 0.014) < -0.002
+        if (slot === 'neck' && hides && (w.name === 'collar' || (w.name === 'lapel' && y > 1.42)) && [0.25, 0.5, 0.75].some(tucked)) v = 0
+        else if (hides && !(arm && slot === 'bottom') && (inner !== 'body' || w.name !== 'feet' || slot === 'shoes') && hides(x, y, z) < -deepOf[j]) v = 0
         else {
           let shut = 0
           let weight = 0.55

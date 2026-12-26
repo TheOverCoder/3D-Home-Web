@@ -2,11 +2,10 @@ import { EXTRAS } from './extras'
 import { BEARDS, HAIRS_MADE } from './hairs'
 import type { Self } from '../person'
 import { fromHead, onNeck, skull, toHead } from '../head'
-import { boneOf } from '../bones'
 import { blend } from '../person'
 import type { Piece } from '../piece'
 import { egg, lumps, mix, smax, smin, smooth, stack, tube, type Sdf, type V3 } from '../sdf'
-import { apron, belt, bib, braces, earrings, glasses, hood, jacket, layer, poly, scarf, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
+import { apron, belt, bib, braces, earrings, glasses, hood, jacket, scarf, scarfCover, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
 import { pocket } from '../cut'
 import { front } from '../body'
 import { light } from '../../engines/clothes/engine'
@@ -459,13 +458,13 @@ J(
     open: [0.05, 0.05],
     ease: 0.0205,
     loose: 0.6,
-    lapel: { color: TWO, low: 1.17, wide: 0.7 },
+    lapel: { color: TWO, low: 1.17, wide: 0.62, form: 'shawl' },
     pockets: TWO,
     buttons: { color: THREE, at: [1.05, 1.12], x: 0.062 },
     fold: 0.4,
     tris: 2600,
   },
-  { tags: ['suit'] },
+  { takes: 1, tags: ['suit'] },
 )
 J('cardigan', 'קרדיגן', ['#d98a7a', '#c47364', '#f3e6d0'], {
   kind: 'knit',
@@ -593,7 +592,7 @@ const neck: Spec[] = [
     colors: ['#d9a233', '#c6533b'],
     cloth: true,
     tags: ['round'],
-    make: (s) => worn(scarf(s, { color: ONE, color2: TWO, kind: 'knit' }, s.body.trunk(0.6, 0.021)), { off: 0.024 }),
+    make: (s) => worn({ pieces: scarf(s, { color: ONE, color2: TWO, kind: 'knit' }, s.body.trunk(0.6, 0.021)), cover: scarfCover(s, s.body.trunk(0.6, 0.021)) }, { off: 0.024 }),
   },
   {
     id: 'tie',
@@ -620,6 +619,7 @@ const neck: Spec[] = [
     name: 'שלייקס',
     colors: ['#3b2a20'],
     tuck: true,
+    tags: ['braces'],
     make: (s) => worn(braces(s, s.body.trunk(0.3, 0.0125), ONE, 1.05), { off: 0.012 }),
   },
   {
@@ -630,40 +630,8 @@ const neck: Spec[] = [
     cloth: true,
     tags: ['round'],
     make: (s) => {
-      const { body } = s
-      const on: Sdf = (x, y, z) => smin(body.trunk(0.3, 0.0165)(x, y, z), body.neck(x, y, z) - 0.009, 0.03)
-      const tri = poly([
-        [-0.088, 1.455],
-        [0.088, 1.455],
-        [0.07, 1.4],
-        [0, 1.325],
-        [-0.07, 1.4],
-      ])
-      const roll: Sdf = (x, y, z) => {
-        const v = y + 0.34 * (z + 0.014) - 1.452
-        const d = on(x, y, z)
-        return smax(Math.max(d - 0.0115 - 0.0022 * Math.sin(v * 330 + Math.atan2(x, z) * 3), -d - 0.006), Math.abs(v) - 0.014, 0.007)
-      }
-      const f: Sdf = (x, y, z) => smin(roll(x, y, z), layer(on, 0.0045, 0.0042, (p, q) => tri(p, q))(x, y, z) - 0.0008 * Math.sin(x * 160 + y * 60), 0.006)
-      return {
-        cover: [],
-        pieces: [
-          {
-            name: 'kerchief',
-            f,
-            lo: [-0.12, 1.3, -0.13],
-            hi: [0.12, 1.5, 0.24],
-            h: 0.0045,
-            tris: 1100,
-            kind: 'dots',
-            look: [1, 0, 0],
-            look2: [0, 1, 0],
-            uv: (x, y) => [x, y],
-            bones: (x, y, z) => blend(body.move(x, y, z), [[boneOf('chest'), 1]], 0.75),
-            way: { off: 0.018 },
-          },
-        ],
-      }
+      const on = s.body.trunk(0.3, 0.0165)
+      return worn({ pieces: scarf(s, { color: ONE, color2: TWO, kind: 'dots' }, on, 'kerchief'), cover: scarfCover(s, on, 'kerchief') }, { off: 0.018 })
     },
   },
 ]

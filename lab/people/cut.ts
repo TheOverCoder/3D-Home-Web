@@ -896,7 +896,7 @@ export function hemUp(kind: Hem, by: number, n = 6): (x: number, z: number) => n
     if (kind === 'highlow') return by * (0.5 + 0.5 * Math.cos(a)) ** 0.8
     if (kind === 'slant') return by * (0.5 + 0.5 * Math.sin(a + 0.35))
     // (straight from point to point, as a row of flags; on strips of cloth each second strip ends in one)
-    if (kind === 'points') return by * 2 * Math.abs(((((Math.atan2(x, z) * n) / (Math.PI * 2) + 0.25) % 1) + 1) % 1 - 0.5)
+    if (kind === 'points') return by * 2 * Math.abs((((((Math.atan2(x, z) * n) / (Math.PI * 2) + 0.25) % 1) + 1) % 1) - 0.5)
     return by * (1 - Math.abs(Math.sin(a * 9)) ** 0.6)
   }
 }

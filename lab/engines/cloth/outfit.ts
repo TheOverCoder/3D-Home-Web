@@ -135,7 +135,7 @@ const WORDS: Record<string, string> = {
   gloves: 'work', 'gloves-wool': 'winter knit', watch: 'city sunday sport grown', bangles: 'her party folk beach', chain: 'her party sunday city', beads: 'her folk party old beach', backpack: 'school sport', satchel: 'city school old',
   // (of the wardrobe's own: what their cards leave out)
   'cargo-shorts': 'summer beach young', bloomers: 'summer', 'swing-dress': 'sunday summer party', 'candy-dress': 'party summer', 'tier-dress': 'summer party', 'bubble-dress': 'party', 'wrap-dress': 'sunday old', 'toggle-dress': 'winter school', 'gala-blouse': 'sunday party', 'white-blouse': 'sunday school old', 'laced-blouse': 'folk sunday',
-  'off-top': 'party summer', 'village-top': 'summer work', henley: 'work city', 'zip-shirt': 'city', 'frill-skirt': 'summer', 'gala-skirt': 'sunday party', 'tier-skirt': 'folk', 'meadow-skirt': 'summer', 'stripe-pinafore': 'summer', 'check-pinafore': 'old', 'suit-vest': 'sunday party', 'hood-coat': 'winter',
+  'off-top': 'party summer', 'village-top': 'summer work', henley: 'work city', 'zip-shirt': 'city', 'frill-skirt': 'summer', 'gala-skirt': 'sunday party', 'tier-skirt': 'folk', 'meadow-skirt': 'summer', 'stripe-pinafore': 'summer', 'check-pinafore': 'old', 'suit-vest': 'sunday party', 'hood-coat': 'winter', cloak: 'fantasy', 'point-dress': 'party', 'gold-crown': 'party', 'wedding-dress': 'party', 'white-coat': 'work',
 } // prettier-ignore
 // (one name, two things: a jacket and a pair of shoes)
 const SHOES = 'sunday city old school'
@@ -174,8 +174,9 @@ function suits(c: Card, o: Occasion, f: Figure): number {
   if (f.age < 14 && (has('grown') || has('sheer') || has('bare'))) return 0
   if (f.age >= 14 && has('child')) return 0
   if (f.age >= 60 && has('young')) return 0
-  if (f.frame > 0.5 && (has('her') || has('skirt'))) return 0
-  const who = f.frame <= 0.5 && has('his') ? 0.05 : 1
+  // (a kilt, a robe: both words, so for anyone)
+  if (f.frame > 0.5 && (has('her') || has('skirt')) && !has('his')) return 0
+  const who = f.frame <= 0.5 && has('his') && !has('her') ? 0.05 : 1
   if (o.never?.some(has)) {
     // (what is also made for here may come all the same)
     if (!o.wants.some(has) || ['tie', 'suit', 'bare', 'sheer', 'grown', 'child', 'denim', 'bib', 'tall'].some((s) => o.never!.includes(s) && has(s))) return 0
@@ -247,7 +248,7 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
   if (!on.top) pick('top')
   pick('bottom', (c) => (c.tags?.includes('skirt') ? 1.3 : 1) * (o.id === 'sport' && c.tags?.includes('skirt') ? 0 : 1))
   // (a cloak is for tales: elsewhere hardly ever; an apron does not lie on a skirt that stands out)
-  if (layer) pick('over', (c) => (c.id === 'cloak' && o.id !== 'fantasy' ? 0.04 : c.tags?.includes('bib') && on.bottom?.id === 'frill-skirt' ? 0 : 1))
+  if (layer) pick('over', (c) => (c.id === 'cloak' && o.id !== 'fantasy' ? 0.04 : c.tags?.includes('bib') && (on.bottom ?? on.top)?.tags?.includes('full') ? 0 : 1))
   if (d.of('barefoot').yes(o.often.shoes ?? 1)) pick('shoes')
   const legs = on.bottom && !on.bottom.tags?.includes('skirt') && !on.bottom.tags?.includes('bib')
   if (goes('neck')) pick('neck', (c) => (c.id === 'braces' && (!legs || on.over) ? 0 : c.tags?.includes('tie') && (f.frame < 0.4 || !on.top?.tags?.includes('collar')) ? 0.1 : 1))
@@ -255,6 +256,14 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
   if (goes('socks')) pick('socks', (c) => (c.id === 'tights' ? (bare && on.top?.id !== 'sundress' ? 2 : 0) : 1))
   for (const s of ['hat', 'hands', 'wrist', 'jewel', 'back'] as const)
     if (goes(s)) pick(s, (c) => (c.instead?.length ? (Object.values(on).some((q) => wordsOf(q).has('summer') || wordsOf(q).has('beach')) ? 0 : 0.06) : 1))
+  // (many go bareheaded: a face and its hair are seen; a broad straw hat on every fourth head made them one family)
+  if (on.hat && !ask.lock?.has('hat') && !on.hat.instead?.length) {
+    const straw = lch(on.hat.colors[0] ?? '#808080')
+    const broad = straw[2] > 70 && straw[2] < 95 && straw[0] > 0.72
+    // (a crown is what a party is for)
+    const meant = !!ask.style || o.id === 'party' || o.id === 'fantasy'
+    if (!d.of('hat on').yes(broad ? (meant ? 0.55 : 0.22) : meant ? 0.85 : 0.6)) delete on.hat
+  }
   return on
 }
 
@@ -393,6 +402,8 @@ function follow(c: Card, k: number, ground: string, p: Palette, d: Dice): string
   if (unlike(was, c.colors[0] ?? '#808080') < 0.17) return shade(ground, { l: (b[0] - a[0]) * (light(ground) > 0.85 && b[0] > a[0] ? 0 : 1) })
   if (b[2] > 65 && b[2] < 95 && b[1] > 0.09 && b[0] > 0.6 && b[0] < 0.82) return jitter('#cfa044', d.of(`brass ${k}`), 0.5)
   if (b[2] > 30 && b[2] < 85 && b[0] < 0.56 && b[1] > 0.02) return p.leather
+  // (a dark visor, a dark sole stays dark)
+  if (b[0] < 0.4) return shade(p.leather, { l: Math.min(0, 0.33 - light(p.leather)) })
   if (b[0] > 0.86 && b[1] < 0.06) return light(ground) > 0.86 ? shade(p.neutral, { l: -0.05 }) : p.neutral
   return unlike(p.accent, ground) > 0.12 ? p.accent : p.neutral
 }
