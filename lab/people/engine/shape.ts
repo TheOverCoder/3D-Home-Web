@@ -61,7 +61,12 @@ const body = makeBody(BASE)
 const { S, W, dir } = body
 /** the trunk alone, and the arms' and the legs' own lines: which of them a place is nearest to */
 const CORE = stack(body.rings(0, 0), { square: 2.35, end: 0.03 })
-const line17 = (at: (t: number) => V3, r: (t: number) => number) => path(Array.from({ length: 17 }, (_, i) => at(i / 16)), Array.from({ length: 17 }, (_, i) => r(i / 16)), { steps: 1 })
+const line17 = (at: (t: number) => V3, r: (t: number) => number) =>
+  path(
+    Array.from({ length: 17 }, (_, i) => at(i / 16)),
+    Array.from({ length: 17 }, (_, i) => r(i / 16)),
+    { steps: 1 },
+  )
 const ARMP = line17(body.armLine, body.ARM)
 const LEGP = line17(body.legLine, body.LEG)
 const ARMD = (x: number, y: number, z: number) => along(ARMP, x, y, z).d

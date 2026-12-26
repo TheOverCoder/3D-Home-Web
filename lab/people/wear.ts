@@ -104,6 +104,25 @@ export const layer =
   (base: Sdf, out: number, thick: number, shape: (x: number, y: number, z: number) => number, way: 1 | -1 | 0 = 1): Sdf =>
   (x, y, z) =>
     smax(smax(slab(base(x, y, z), out + thick), shape(x, y, z), 0.0025), way ? -z * way : -1, 0.002)
+/** How far a place is from where `plane` cuts `base`, along the surface (over a sloping shoulder that is not how far it is
+ *  from the plane). */
+const along =
+  (plane: Sdf, base: Sdf): Sdf =>
+  (x, y, z) => {
+    const d = plane(x, y, z)
+    if (Math.abs(d) > 0.04) return d
+    const g = slope3(plane, x, y, z)
+    const n = slope3(base, x, y, z)
+    const l = Math.hypot(...n) || 1
+    const k = (g[0] * n[0] + g[1] * n[1] + g[2] * n[2]) / l / l
+    return d / Math.max(0.42, Math.hypot(g[0] - n[0] * k, g[1] - n[1] * k, g[2] - n[2] * k))
+  }
+const slope3 = (f: Sdf, x: number, y: number, z: number, e = 0.003): V3 => [
+  (f(x + e, y, z) - f(x - e, y, z)) / e / 2,
+  (f(x, y + e, z) - f(x, y - e, z)) / e / 2,
+  (f(x, y, z + e) - f(x, y, z - e)) / e / 2,
+]
+
 /** A band round a shape, where `plane` is under `half` (a cuff, a hem, a belt): a flat roll with soft edges, not a cut. */
 export const band = (base: Sdf, out: number, thick: number, plane: Sdf, half: number): Sdf => {
   const [c, a] = [(out + thick - 0.006) / 2, (out + thick + 0.006) / 2]
@@ -145,7 +164,17 @@ export function top(s: Self, o: TopWish): Worn {
   const { body } = s
   const ease = o.ease ?? 0.009
   const [w0, w1] = o.wide ?? [0.008, 0.012]
-  const trunk = body.trunk(o.loose ?? 0.6, ease)
+  const close = body.trunk(o.loose ?? 0.6, ease)
+  // (worn out, it hangs clear of the widest trousers under it: at the hips it is them it goes round, not the body)
+  const legsUnder = o.tuck ? null : body.leg((t) => body.LEG(Math.min(1, t)) + 0.0175, -0.02, 0.4)
+  const hipsUnder = o.tuck ? null : body.trunk(0, 0.0185)
+  const trunk: Sdf =
+    legsUnder && hipsUnder
+      ? (x, y, z) => {
+          const d = close(x, y, z)
+          return y > 1.12 ? d : smin(d, smin(hipsUnder(x, y, z), legsUnder(Math.abs(x), y, z), 0.03) + 0.05 * smooth(1.0, 1.12, y), 0.02)
+        }
+      : close
   const t1 = o.sleeve
   const hem = o.hem ?? 0.93
   const sleeve = t1 > 0 ? body.arm((t) => body.ARM(Math.min(1, t)) + mix(w0, w1, clamp(t / t1)) + 0.002, -0.02, t1 + 0.06) : null
@@ -176,7 +205,8 @@ export function top(s: Self, o: TopWish): Worn {
     let d = bare(x, y, z)
     if (neckT) d = smin(d, neckT(x, y, z) - 0.006, 0.02)
     d -= fold(x, y, z)
-    d = smax(d, hem - y, 0.006)
+    // (the hem cuts the trunk; a long sleeve hangs lower than it)
+    if (!(sleeve && body.armT(x, y, z) > 0.3 && Math.abs(x) > 0.2)) d = smax(d, hem - y, 0.006)
     d = smax(d, -hole(x, y, z), 0.005)
     if (kind === 'v') d = smax(d, -vee(x, y, z), 0.005)
     return d
@@ -185,7 +215,8 @@ export function top(s: Self, o: TopWish): Worn {
   const pieces: Piece[] = [{ name: 'top', f: f0, ...BOX, lo: [-0.56, hem - 0.03, -0.25], hi: [0.56, 1.53, 0.31], h: 0.0062, tris: o.tris ?? 2600, ...lookOf(o), part, uv, under: o.under }]
   const trim = (name: string, f: Sdf, c: Cloth, lo: V3, hi: V3, tris: number, h = 0.004) => pieces.push({ name, f, lo, hi, h, tris, ...lookOf(c), part, uv, under: o.under })
   const rib = o.rib
-  if ((kind === 'crew' || kind === 'scoop') && rib) trim('trim', band(bare, 0.0012, 0.004, hole, 0.0095), { color: rib, kind: 'knit' }, [-0.16, 1.33, -0.12], [0.16, 1.49, 0.15], 620, 0.003)
+  if ((kind === 'crew' || kind === 'scoop') && rib)
+    trim('trim', band(bare, 0.0022, 0.0042, along(hole, bare), 0.0092), { color: rib, kind: 'knit' }, [-0.16, 1.33, -0.12], [0.16, 1.49, 0.15], 1000, 0.0024)
   if (kind === 'v' && rib)
     trim(
       'trim',
@@ -215,7 +246,13 @@ export function top(s: Self, o: TopWish): Worn {
   const cuff = o.cuff ?? (rib && t1 > 0.8 ? rib : undefined)
   if (cuff && sleeve) {
     const wide = t1 > 0.8 ? 0.02 : 0.014
-    const f = band((x, y, z) => sleeve(Math.abs(x), y, z), 0.002, 0.0045, (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + wide * 0.7, wide)
+    const f = band(
+      (x, y, z) => sleeve(Math.abs(x), y, z),
+      0.002,
+      0.0045,
+      (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + wide * 0.7,
+      wide,
+    )
     const c = body.armLine(clamp(t1))
     pieces.push({
       name: 'trim',
@@ -311,9 +348,9 @@ export function collar(s: Self, on: Sdf, c: Cloth, o: { big?: number; under?: Sd
     // how far it falls: longest at its points, by the front
     const long = (0.05 + 0.036 * Math.exp(-(((a - 0.42) / 0.24) ** 2))) * big
     const reach = 0.03 + long + 0.05 * body.b.neck
-    let d = smax(slab(base(x, y, z), 0.0085), Math.max(-drop, (rho - reach) * 0.8, (drop - long * 1.15) * 0.8), 0.004)
+    let d = smax(slab(base(x, y, z), 0.0095), Math.max(-drop, (rho - reach) * 0.8, (drop - long * 1.15) * 0.8), 0.0065)
     // open in front, wider the lower
-    d = smax(d, z > z0 ? (gap + Math.max(0, drop) * 0.75 * (1 + (o.open ?? 0) * 0.35) - Math.abs(x)) * 0.8 : -1, 0.003)
+    d = smax(d, z > z0 ? (gap + Math.max(0, drop) * 0.75 * (1 + (o.open ?? 0) * 0.35) - Math.abs(x)) * 0.8 : -1, 0.0055)
     return d
   }
   return {
@@ -322,7 +359,7 @@ export function collar(s: Self, on: Sdf, c: Cloth, o: { big?: number; under?: Sd
     lo: [-0.19, 1.34, -0.17],
     hi: [0.19, 1.53, 0.19],
     h: 0.0036,
-    tris: 900,
+    tris: 1100,
     ...lookOf(c),
     uv: (x, y, z) => [Math.atan2(x, z - z0) * 0.08, y],
     under: o.under,
@@ -407,7 +444,13 @@ export function trousers(s: Self, o: LegWish): Worn {
     )
   }
   if (o.cuff) {
-    const g = band((x, y, z) => leg(Math.abs(x), y, z), 0.003, 0.0055, (_x, y) => y - yEnd - 0.016, 0.02)
+    const g = band(
+      (x, y, z) => leg(Math.abs(x), y, z),
+      0.003,
+      0.0055,
+      (_x, y) => y - yEnd - 0.016,
+      0.02,
+    )
     on(g, 'cuffs', { color: o.cuff, kind: o.kind }, yEnd - 0.02, yEnd + 0.05, 520, 0.0048, true)
   }
   // the waistband, and the fly's edge
@@ -625,8 +668,10 @@ export function jacket(s: Self, o: JacketWish): Worn {
   // (whole inside, but where it is open: there it is cut down to the body, and what is worn under it shows)
   const under = body.trunk(0, -0.012)
   const inner: Sdf = (x, y, z) => smax(under(x, y, z), y - 1.392, 0.004)
+  // (that cut-down core is inside the body: nobody sees it, so it is not kept)
+  const core: Sdf = (x, y, z) => under(x, y, z) - 0.009
   const f: Sdf = (x, y, z) => {
-    let d = outer(x, y, z) - fold(x, y, z)
+    let d = outer(x, y, z) - fold(x, y, z) * smooth(0.004, 0.035, Math.abs(wedge(x, y, z)))
     if (!tail) d = smax(d, hem - y, 0.006)
     const away = Math.min(smin(wedge(x, y, z), neck(x, y, z), 0.01), sleeve ? 1 : armhole(x, y, z))
     return smax(d, -Math.max(away, -inner(x, y, z)), 0.005)
@@ -642,7 +687,23 @@ export function jacket(s: Self, o: JacketWish): Worn {
   }
   const big = tail ? 0.2 * (o.coat?.flare ?? 1) * body.b.hip + 0.1 : 0.27
   const bones = tail ? skirtBones(body, low) : undefined
-  const pieces: Piece[] = [{ name: 'jacket', f, lo: [-0.58, low - 0.03, -big], hi: [0.58, 1.53, big + 0.08], h: 0.0062, tris: o.tris ?? 3600, ...main, look, part, uv, bones, under: o.under }]
+  const pieces: Piece[] = [
+    {
+      name: 'jacket',
+      f,
+      lo: [-0.58, low - 0.03, -big],
+      hi: [0.58, 1.53, big + 0.08],
+      h: 0.0062,
+      tris: o.tris ?? 3600,
+      care: (x, y, z) => 1 + 1.6 * Math.exp(-((wedge(x, y, z) / 0.012) ** 2)) + 1.2 * Math.exp(-(((y - low) / 0.012) ** 2)),
+      ...main,
+      look,
+      part,
+      uv,
+      bones,
+      under: [...(o.under ?? []), core],
+    },
+  ]
   if (sc) {
     // the sleeves in their own colour: a piece of their own, sewn in where the arm leaves the trunk
     const seam: Sdf = (x, y) => Math.abs(x) - mix(0.166 * body.b.chest + ease * 0.7, body.S[0] - 0.004, smooth(1.25, 1.42, y))
@@ -677,7 +738,13 @@ export function jacket(s: Self, o: JacketWish): Worn {
     if (sleeve)
       trim(
         'rib',
-        band((x, y, z) => sleeve(Math.abs(x), y, z), 0.002, 0.005, (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + 0.012, 0.026),
+        band(
+          (x, y, z) => sleeve(Math.abs(x), y, z),
+          0.002,
+          0.005,
+          (x, y, z) => (body.armT(x, y, z) - t1) * 0.51 + 0.012,
+          0.026,
+        ),
         { color: o.rib, kind: 'knit' },
         [end[0] - 0.1, end[1] - 0.1, end[2] - 0.09],
         [end[0] + 0.1, end[1] + 0.1, end[2] + 0.09],
@@ -1060,18 +1127,18 @@ export function glasses(s: Self, o: { color: string; r?: number; square?: number
   const r = o.r ?? 0.0205
   const e = o.square ?? 2
   const [ex] = head.eyeAt
-  const z0 = 0.0945
+  const z0 = 0.0995
   const f: Sdf = (px, py, pz) => {
     const x = Math.abs(px - body.headAt[0]) / H
     const y = (py - body.headAt[1]) / H
     const z = (pz - body.headAt[2]) / H
-    const bendZ = z0 - 0.9 * Math.max(0, x - 0.01) ** 2 * 7
+    const bendZ = z0 - 4.4 * Math.max(0, x - 0.01) ** 2
     const q = (Math.abs((x - ex - 0.001) / 1.08) ** e + Math.abs(y + 0.002) ** e) ** (1 / e) - r
-    let d = Math.hypot(q, z - bendZ) - 0.0017
+    let d = Math.hypot(q, z - bendZ) - (o.metal ? 0.0014 : 0.0021)
     // the bridge, and the arms to the ears
-    d = Math.min(d, Math.hypot(y - 0.004 - 0.003 * Math.cos(x * 200), z - bendZ, Math.max(0, x - (ex - r))) - 0.0015)
+    d = Math.min(d, Math.hypot(y - 0.004 - 0.003 * Math.cos(x * 200), z - bendZ, Math.max(0, x - (ex - r))) - (o.metal ? 0.0013 : 0.0018))
     const side = mix(ex + r * 1.08, 0.0835, smooth(z0 - 0.012, 0.03, z))
-    d = Math.min(d, Math.hypot(x - side, y - 0.005, Math.max(0, z - bendZ, -0.018 - z)) - 0.0016)
+    d = Math.min(d, Math.hypot(x - side, y - 0.005, Math.max(0, z - bendZ, -0.018 - z)) - (o.metal ? 0.0013 : 0.0017))
     return d * H
   }
   return [
@@ -1080,8 +1147,8 @@ export function glasses(s: Self, o: { color: string; r?: number; square?: number
       f,
       lo: fromHead(body, [-0.1, -0.035, -0.03]),
       hi: fromHead(body, [0.1, 0.035, 0.11]),
-      h: 0.0021 * H,
-      tris: 900,
+      h: 0.0013 * H,
+      tris: 1300,
       kind: o.metal ? 'metal' : 'rubber',
       look: hex(o.color),
       bones: s.rigid('head'),

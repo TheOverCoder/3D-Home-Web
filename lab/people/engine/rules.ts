@@ -35,6 +35,6 @@ export function clash(a: Card, b: Card): 'instead' | 'bulk' | 'collar' | null {
   if (goesOver(o, i) && o.takes && (i.bulk ?? 1) > o.takes) return 'bulk'
   const tag = (c: Card, t: string) => !!c.tags?.includes(t)
   const pair = (x: string, y: string) => (tag(a, x) && tag(b, y)) || (tag(a, y) && tag(b, x))
-  if (pair('hood', 'collar') || pair('hood', 'round') || pair('tie', 'plain') || pair('bib', 'out') || pair('bib', 'suit') || pair('high', 'wide')) return 'collar'
+  if (pair('hood', 'collar') || pair('hood', 'round') || pair('tie', 'plain') || pair('bib', 'out') || pair('bib', 'suit') || pair('tall', 'wide')) return 'collar'
   return null
 }

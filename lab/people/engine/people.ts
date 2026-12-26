@@ -1,7 +1,6 @@
-import { dice } from '../sdf'
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
-import type { Recipe, Worn } from './recipe'
+import { LIMIT, type Recipe, type Worn } from './recipe'
 import { BASE, type Shape } from './shape'
 
 // People from few words. A player moves six things (how tall, how old, a woman's or a man's frame, weight, muscle, the
@@ -17,11 +16,27 @@ const row = (m: number, ...v: number[]): Row => {
 //                        m    head  legs trunk arms  shou  chest waist hip  bust belly limb musc neck hands feet stoop
 const ROWS: [age: number, woman: Row, man: Row][] = [
   [7, row(1.24, 1.28, 0.88, 0.95, 0.92, 0.8, 0.84, 0.92, 0.86, 0, 0.2, 0.88, 0, 0.74, 1.06, 1.06, 0), row(1.25, 1.28, 0.88, 0.95, 0.92, 0.81, 0.85, 0.92, 0.86, 0, 0.18, 0.89, 0, 0.75, 1.06, 1.06, 0)],
-  [12, row(1.51, 1.13, 0.99, 0.95, 0.98, 0.83, 0.84, 0.85, 0.89, 0.08, 0.06, 0.85, 0.02, 0.76, 1.05, 1.06, 0), row(1.5, 1.14, 0.98, 0.96, 0.98, 0.85, 0.85, 0.88, 0.87, 0, 0.08, 0.87, 0.05, 0.78, 1.07, 1.08, 0)],
-  [16, row(1.64, 1.06, 1.03, 0.96, 1, 0.85, 0.86, 0.82, 0.98, 0.5, 0.02, 0.86, 0.05, 0.79, 1.03, 1.02, 0.05), row(1.73, 1.04, 1.04, 0.97, 1.02, 0.91, 0.89, 0.85, 0.91, 0, 0, 0.88, 0.2, 0.86, 1.09, 1.08, 0.1)],
-  [28, row(1.67, 1.03, 1.02, 0.97, 0.98, 0.86, 0.87, 0.82, 1.05, 0.85, 0.05, 0.87, 0.05, 0.79, 1.02, 1, 0), row(1.78, 0.99, 1.01, 1.01, 1.01, 0.98, 0.97, 0.94, 0.97, 0, 0.05, 1, 0.45, 1, 1.09, 1.05, 0)],
+  [
+    12,
+    row(1.51, 1.13, 0.99, 0.95, 0.98, 0.83, 0.84, 0.85, 0.89, 0.08, 0.06, 0.85, 0.02, 0.76, 1.05, 1.06, 0),
+    row(1.5, 1.14, 0.98, 0.96, 0.98, 0.85, 0.85, 0.88, 0.87, 0, 0.08, 0.87, 0.05, 0.78, 1.07, 1.08, 0),
+  ],
+  [
+    16,
+    row(1.64, 1.06, 1.03, 0.96, 1, 0.85, 0.86, 0.82, 0.98, 0.5, 0.02, 0.86, 0.05, 0.79, 1.03, 1.02, 0.05),
+    row(1.73, 1.04, 1.04, 0.97, 1.02, 0.91, 0.89, 0.85, 0.91, 0, 0, 0.88, 0.2, 0.86, 1.09, 1.08, 0.1),
+  ],
+  [
+    28,
+    row(1.67, 1.03, 1.02, 0.97, 0.98, 0.86, 0.87, 0.82, 1.05, 0.85, 0.05, 0.87, 0.05, 0.79, 1.02, 1, 0),
+    row(1.78, 0.99, 1.01, 1.01, 1.01, 0.98, 0.97, 0.94, 0.97, 0, 0.05, 1, 0.45, 1, 1.09, 1.05, 0),
+  ],
   [50, row(1.65, 1.03, 1.0, 0.97, 0.98, 0.86, 0.9, 0.9, 1.08, 0.95, 0.2, 0.9, 0.02, 0.83, 1.02, 1, 0.1), row(1.77, 1, 1, 1.01, 1.01, 0.98, 1, 1.02, 1, 0, 0.25, 1.01, 0.35, 1.04, 1.09, 1.05, 0.1)],
-  [75, row(1.57, 1.05, 0.95, 0.97, 0.96, 0.83, 0.9, 0.98, 1.08, 0.9, 0.3, 0.88, 0, 0.84, 1.03, 1, 0.6), row(1.69, 1.03, 0.96, 0.99, 0.99, 0.93, 0.97, 1.04, 0.99, 0, 0.35, 0.94, 0.1, 0.95, 1.1, 1.05, 0.55)],
+  [
+    75,
+    row(1.57, 1.05, 0.95, 0.97, 0.96, 0.83, 0.9, 0.98, 1.08, 0.9, 0.3, 0.88, 0, 0.84, 1.03, 1, 0.6),
+    row(1.69, 1.03, 0.96, 0.99, 0.99, 0.93, 0.97, 1.04, 0.99, 0, 0.35, 0.94, 0.1, 0.95, 1.1, 1.05, 0.55),
+  ],
 ]
 const KEYS = ['m', 'head', 'legs', 'trunk', 'arms', 'shoulder', 'chest', 'waist', 'hip', 'bust', 'belly', 'limb', 'muscle', 'neck', 'hands', 'feet', 'stoop'] as const
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -35,7 +50,10 @@ export function heights(age: number, frame: number): [number, number, number] {
 }
 function rowOf(age: number, frame: number): Row {
   const a = within(age, ROWS[0][0], ROWS[ROWS.length - 1][0])
-  const j = Math.max(1, ROWS.findIndex((r) => r[0] >= a))
+  const j = Math.max(
+    1,
+    ROWS.findIndex((r) => r[0] >= a),
+  )
   const [p, q] = [ROWS[j - 1], ROWS[j]]
   const t = (a - p[0]) / (q[0] - p[0])
   const out = {} as Row
@@ -96,29 +114,46 @@ export function faceOf(age: number, frame: number): Partial<Record<Feature, numb
     cheek: 0.75 * kid + 0.3 * she - 0.15 * man + 0.1 * old,
     wide: 0.03 * kid,
     ridge: 0.95 * man - 0.55 * she - 0.8 * kid,
-    eyeSize: 0.08 + 0.15 * kid + 0.06 * she - 0.06 * man - 0.05 * old,
+    eyeSize: 0.08 + 0.11 * kid + 0.06 * she - 0.06 * man - 0.05 * old,
     eyeApart: 0.02 + 0.06 * kid + 0.02 * she,
     eyeTilt: 0.12 * she - 0.25 * old,
     noseWide: 0.12 * man - 0.09 * she - 0.1 * kid + 0.08 * old,
     noseLong: 0.06 * man - 0.24 * kid - 0.03 * she + 0.06 * old,
-    noseOut: 0.2 * man - 0.08 * she - 0.55 * kid + 0.12 * old,
+    noseOut: 0.2 * man - 0.08 * she - 0.42 * kid + 0.12 * old,
     noseUp: 0.7 * kid + 0.35 * she - 0.1 * old,
     lipsFull: 0.14 * she - 0.14 * man - 0.05 * kid - 0.16 * old,
     lipsWide: -0.15 * kid - 0.02 * she + 0.03 * man,
+    browThick: 0.25 * she + 0.1 * man,
     browHigh: 0.15 * she - 0.1 * man + 0.2 * kid,
     ears: 0.05 * kid + 0.12 * old,
   }
 }
 
-const P = (id: string, ...colors: string[]): Worn => (colors.length ? { id, colors } : { id })
-type Wish = { figure: Figure; skin: string; lips?: string; red?: number; paint?: number; stubble?: number; eye: string; hair: string; tips?: string; face?: Partial<Record<Feature, number>>; rest?: Partial<Record<Move, number>>; parts: Partial<Record<Slot, Worn>> }
-const lin = (n: number) => parseInt(n.toString(), 10)
-void lin
+const P = (id: string, ...colors: (string | null)[]): Worn => (colors.length ? { id, colors } : { id })
+/** A person as a player makes them: this is what is kept, copied and sent. `face`: how much each feature differs from
+ *  what the age and the frame give. */
+export type Wish = {
+  figure: Figure
+  skin: string
+  lips?: string
+  red?: number
+  paint?: number
+  stubble?: number
+  eye: string
+  hair: string
+  tips?: string
+  face?: Partial<Record<Feature, number>>
+  rest?: Partial<Record<Move, number>>
+  parts: Partial<Record<Slot, Worn>>
+}
 /** A redder, darker colour of a skin: for its lips and cheeks. */
 export function tintOf(skin: string): { lips: string; blush: string } {
   const n = parseInt(skin.slice(1), 16)
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  const h = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
+  const h = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, '0')
   return { lips: `#${h(r * 0.83)}${h(g * 0.5)}${h(b * 0.52)}`, blush: `#${h(r * 0.93)}${h(g * 0.48)}${h(b * 0.42)}` }
 }
 /** A whole recipe from a figure and what they wear: head, body, eyes, brows and lashes are filled in. */
@@ -127,6 +162,7 @@ export function person(name: string, o: Wish): Recipe {
   const own = faceOf(f.age, f.frame)
   const face = { ...own }
   for (const [k, v] of Object.entries(o.face ?? {})) face[k as Feature] = (own[k as Feature] ?? 0) + v
+  for (const k of Object.keys(face) as Feature[]) face[k] = within(face[k]!, LIMIT[k][0], LIMIT[k][1])
   const tint = tintOf(o.skin)
   return {
     v: 1,
@@ -149,8 +185,9 @@ export function person(name: string, o: Wish): Recipe {
   }
 }
 
-export const PEOPLE: Record<string, Recipe> = {
-  farmer: person('החוואית', {
+export const WISHES: Record<string, Wish & { name: string }> = {
+  farmer: {
+    name: 'החוואית',
     figure: { height: 1.67, age: 29, frame: 0.05, weight: 0, muscle: 0.15 },
     skin: '#eebd9a',
     red: 0.75,
@@ -160,8 +197,9 @@ export const PEOPLE: Record<string, Recipe> = {
     tips: '#c06a34',
     face: { eyeTilt: 0.1, noseUp: 0.3 },
     parts: { hair: P('long'), top: P('long-in'), bottom: P('dungarees'), shoes: P('boots') },
-  }),
-  grandpa: person('סבא', {
+  },
+  grandpa: {
+    name: 'סבא',
     figure: { height: 1.68, age: 74, frame: 0.98, weight: 0.45, muscle: 0 },
     skin: '#ecb797',
     red: 0.9,
@@ -169,17 +207,26 @@ export const PEOPLE: Record<string, Recipe> = {
     hair: '#e9e4da',
     face: { noseWide: 0.16, noseOut: 0.3, ears: 0.1, browThick: 0.1 },
     parts: { brows: P('brows-bushy'), hair: P('ring'), beard: P('moustache'), top: P('shirt-rolled'), bottom: P('wide'), neck: P('braces'), glasses: P('glasses-gold'), shoes: P('leather') },
-  }),
-  girl: person('הילדה', {
+  },
+  girl: {
+    name: 'הילדה',
     figure: { height: 1.24, age: 7, frame: 0.2, weight: 0, muscle: 0 },
     skin: '#f2c4a0',
     red: 0.8,
     eye: '#6b4423',
     hair: '#7a4520',
     tips: '#a0642f',
-    parts: { lashes: P('lash-thin'), hair: P('plaits', null as unknown as string, null as unknown as string, '#d23f36'), top: P('tee-in', '#f4ecdc', '#c8473f', '#f4ecdc'), bottom: P('leggings', '#3d5a80'), over: P('raincoat'), shoes: P('wellies') },
-  }),
-  student: person('הסטודנט', {
+    parts: {
+      lashes: P('lash-thin'),
+      hair: P('plaits', null, null, '#d23f36'),
+      top: P('tee-in', '#f4ecdc', '#c8473f', '#f4ecdc'),
+      bottom: P('leggings', '#3d5a80'),
+      over: P('raincoat'),
+      shoes: P('wellies'),
+    },
+  },
+  student: {
+    name: 'הסטודנט',
     figure: { height: 1.81, age: 21, frame: 1, weight: -0.25, muscle: 0.3 },
     skin: '#6f4229',
     red: 0.2,
@@ -190,8 +237,9 @@ export const PEOPLE: Record<string, Recipe> = {
     tips: '#4a2f1e',
     face: { noseWide: 0.2, noseOut: -0.2, lipsFull: 0.35, lipsWide: 0.04 },
     parts: { hair: P('locs'), top: P('tee'), bottom: P('jeans', '#2f3f5c', '#b98a4a', '#5a3820'), over: P('varsity'), shoes: P('trainers') },
-  }),
-  dancer: person('הרקדנית', {
+  },
+  dancer: {
+    name: 'הרקדנית',
     figure: { height: 1.7, age: 27, frame: 0, weight: 0.1, muscle: 0.1 },
     skin: '#8f5a38',
     lips: '#b03a45',
@@ -201,8 +249,9 @@ export const PEOPLE: Record<string, Recipe> = {
     hair: '#241712',
     face: { noseWide: 0.16, noseOut: -0.15, lipsFull: 0.28, eyeTilt: 0.2, jaw: -0.03 },
     parts: { hair: P('afro'), top: P('sundress'), shoes: P('sandals'), ears: P('hoops') },
-  }),
-  grandma: person('סבתא', {
+  },
+  grandma: {
+    name: 'סבתא',
     figure: { height: 1.55, age: 73, frame: 0, weight: 0.4, muscle: 0 },
     skin: '#efc3a4',
     red: 0.85,
@@ -211,9 +260,18 @@ export const PEOPLE: Record<string, Recipe> = {
     hair: '#cfcac2',
     tips: '#e6e2da',
     face: { cheek: 0.4 },
-    parts: { hair: P('bun'), top: P('blouse', '#f5efe2', '#9bb0c4', '#f5efe2'), bottom: P('skirt-long'), over: P('cardigan'), glasses: P('glasses-round'), socks: P('tights'), shoes: P('leather', '#5a3a34', '#2a1c18', '#2a1c18') },
-  }),
-  boy: person('הילד', {
+    parts: {
+      hair: P('bun'),
+      top: P('blouse', '#f5efe2', '#9bb0c4', '#f5efe2'),
+      bottom: P('skirt-long'),
+      over: P('cardigan'),
+      glasses: P('glasses-round'),
+      socks: P('tights'),
+      shoes: P('leather', '#5a3a34', '#2a1c18', '#2a1c18'),
+    },
+  },
+  boy: {
+    name: 'הילד',
     figure: { height: 1.3, age: 8.5, frame: 0.9, weight: 0.15, muscle: 0 },
     skin: '#e9b48c',
     red: 0.7,
@@ -223,8 +281,9 @@ export const PEOPLE: Record<string, Recipe> = {
     face: { ears: 0.12 },
     rest: { smileL: 0.42, smileR: 0.34 },
     parts: { hair: P('curls'), top: P('hoodie'), bottom: P('shorts'), socks: P('socks'), shoes: P('trainers', '#2f6f8f', '#f6f3ec', '#f6f3ec') },
-  }),
-  banker: person('הבנקאי', {
+  },
+  banker: {
+    name: 'הבנקאי',
     figure: { height: 1.81, age: 41, frame: 1, weight: 0, muscle: 0.1 },
     skin: '#dba37c',
     red: 0.35,
@@ -234,8 +293,9 @@ export const PEOPLE: Record<string, Recipe> = {
     tips: '#4a3220',
     face: { jaw: 0.03, chin: 0.2, noseOut: 0.15 },
     parts: { hair: P('swept'), top: P('shirt'), bottom: P('suit-trousers'), over: P('blazer'), neck: P('tie'), shoes: P('leather', '#2e1c14', '#17100c', '#17100c') },
-  }),
-  teacher: person('המורה', {
+  },
+  teacher: {
+    name: 'המורה',
     figure: { height: 1.69, age: 35, frame: 0.02, weight: 0, muscle: 0 },
     skin: '#d9a27a',
     red: 0.5,
@@ -244,17 +304,28 @@ export const PEOPLE: Record<string, Recipe> = {
     hair: '#2a1c14',
     face: { noseLong: 0.03, lipsFull: 0.1 },
     parts: { hat: P('hijab'), top: P('rollneck', '#f2ebe0', '#b8687a', '#f2ebe0'), bottom: P('wide', '#4a4550', '#6a6472', '#2a2630'), over: P('coat'), shoes: P('flats', '#5a3a40', '#2a1c1e') },
-  }),
-  rancher: person('הבוקר', {
+  },
+  rancher: {
+    name: 'הבוקר',
     figure: { height: 1.84, age: 44, frame: 1, weight: 0.3, muscle: 0.7 },
     skin: '#d1936a',
     red: 0.65,
     eye: '#5a7a90',
     hair: '#6e3f1e',
     face: { jaw: 0.06, noseWide: 0.08, ridge: 0.2 },
-    parts: { brows: P('brows-bushy'), hair: P('short'), beard: P('beard-full'), top: P('shirt-rolled', '#e7dcc4', '#b5672f', '#8a6a45'), bottom: P('slim', '#4a6a94', '#d9b04a', '#5a3820'), over: P('waistcoat'), hat: P('felt-hat'), shoes: P('tall-boots') },
-  }),
-  painter: person('הציירת', {
+    parts: {
+      brows: P('brows-bushy'),
+      hair: P('short'),
+      beard: P('beard-full'),
+      top: P('shirt-rolled', '#e7dcc4', '#b5672f', '#8a6a45'),
+      bottom: P('slim', '#4a6a94', '#d9b04a', '#5a3820'),
+      over: P('waistcoat'),
+      hat: P('felt-hat'),
+      shoes: P('tall-boots'),
+    },
+  },
+  painter: {
+    name: 'הציירת',
     figure: { height: 1.61, age: 25, frame: 0.05, weight: -0.3, muscle: 0 },
     skin: '#f3cfae',
     lips: '#c23a45',
@@ -265,8 +336,9 @@ export const PEOPLE: Record<string, Recipe> = {
     tips: '#2c2632',
     face: { eyeTilt: 0.28, noseOut: -0.25, jaw: -0.04, noseWide: -0.02 },
     parts: { hair: P('bob'), top: P('rollneck'), bottom: P('skirt-short'), socks: P('tights', '#3a3440'), neck: P('scarf'), hat: P('beret'), shoes: P('boots', '#2b2226', '#141013', '#6a5a5e') },
-  }),
-  surfer: person('הגולש', {
+  },
+  surfer: {
+    name: 'הגולש',
     figure: { height: 1.82, age: 28, frame: 1, weight: -0.1, muscle: 0.55 },
     skin: '#d99f73',
     red: 0.6,
@@ -274,7 +346,14 @@ export const PEOPLE: Record<string, Recipe> = {
     eye: '#3f86a8',
     hair: '#c08a42',
     tips: '#ecc67c',
-    parts: { hair: P('ponytail', null as unknown as string, null as unknown as string, '#3a4a5a'), beard: P('beard-short', '#a87636'), top: P('tee'), bottom: P('chinos'), over: P('denim-jacket'), shoes: P('trainers', '#3a4a5a', '#f3efe6', '#f3efe6') },
-  }),
+    parts: {
+      hair: P('ponytail', null, null, '#3a4a5a'),
+      beard: P('beard-short', '#a87636'),
+      top: P('tee'),
+      bottom: P('chinos'),
+      over: P('denim-jacket'),
+      shoes: P('trainers', '#3a4a5a', '#f3efe6', '#f3efe6'),
+    },
+  },
 }
-export { dice }
+export const PEOPLE: Record<string, Recipe> = Object.fromEntries(Object.entries(WISHES).map(([k, w]) => [k, person(w.name, w)]))

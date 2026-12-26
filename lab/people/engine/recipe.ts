@@ -22,6 +22,27 @@ export type Recipe = {
 }
 export const shapeFrom = (s: Partial<Shape>): Shape => ({ ...MIDDLE, ...s })
 
+/** How far each feature may go, all told, before a face stops being one. */
+export const LIMIT: Record<Feature, [number, number]> = {
+  wide: [-0.09, 0.09],
+  jaw: [-0.17, 0.13],
+  chin: [-1.1, 1.3],
+  cheek: [-1, 1.3],
+  eyeSize: [-0.08, 0.27],
+  eyeApart: [-0.06, 0.12],
+  eyeTilt: [-0.8, 1],
+  noseWide: [-0.18, 0.36],
+  noseLong: [-0.26, 0.15],
+  noseOut: [-0.55, 0.6],
+  noseUp: [-0.5, 1.4],
+  lipsFull: [-0.35, 0.5],
+  lipsWide: [-0.17, 0.12],
+  browHigh: [-0.5, 0.7],
+  browTilt: [-0.8, 0.8],
+  browThick: [-0.45, 0.7],
+  ridge: [-1, 1.4],
+  ears: [-0.18, 0.3],
+}
 /** The faces' moods, by name: what a film or a talk asks for. */
 export const MOODS: Record<string, Partial<Record<Move, number>>> = {
   calm: {},
@@ -33,11 +54,4 @@ export const MOODS: Record<string, Partial<Record<Move, number>>> = {
   think: { browIn: 0.25, browOut: 0.5, press: 0.35, smileL: 0.12 },
 }
 /** Six mouths are enough to talk with. */
-export const MOUTHS: Partial<Record<Move, number>>[] = [
-  { open: 0.6 },
-  { open: 0.22, broad: 0.6 },
-  { open: 0.32, broad: 0.25 },
-  { open: 0.42, round: 0.6 },
-  { open: 0.16, round: 0.9 },
-  { press: 0.8 },
-]
+export const MOUTHS: Partial<Record<Move, number>>[] = [{ open: 0.6 }, { open: 0.22, broad: 0.6 }, { open: 0.32, broad: 0.25 }, { open: 0.42, round: 0.6 }, { open: 0.16, round: 0.9 }, { press: 0.8 }]

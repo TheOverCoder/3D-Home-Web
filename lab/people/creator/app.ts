@@ -1,0 +1,692 @@
+import { assemble, Store } from '../engine/assemble'
+import { anyone, CLOTHES, EYES, HAIRS, read, SKINS, wear, type Locks } from '../engine/dress'
+import type { Feature } from '../engine/faceFields'
+import type { Slot } from '../engine/kit'
+import { faceOf, heights, person, tintOf, WISHES, type Figure, type Wish } from '../engine/people'
+import { LIMIT, type Worn } from '../engine/recipe'
+import type { Card } from '../engine/rules'
+import { Stage, type Act } from './stage'
+
+// The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
+
+type Me = Wish & { name: string }
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, more: Record<string, unknown> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag)
+  Object.assign(e, more)
+  e.append(...kids)
+  return e
+}
+const stage = new Stage($<HTMLCanvasElement>('view'))
+let cards = new Map<string, Card>()
+let store: Store
+let me: Me = structuredClone(WISHES.farmer)
+let tab = 'who'
+let slot: Slot = 'top'
+const lock: Locks = {}
+
+// ── what was, for undo ──
+const past: string[] = []
+let future: string[] = []
+let held = ''
+/** Changes the person. `live`: while a finger still moves (one step to undo for the whole of it). */
+function change(next: Partial<Me>, live = false) {
+  if (!held) held = JSON.stringify(me)
+  me = { ...me, ...next }
+  if (!live) settle()
+  void make()
+}
+function settle() {
+  if (held && held !== JSON.stringify(me)) {
+    past.push(held)
+    if (past.length > 60) past.shift()
+    future = []
+  }
+  held = ''
+  keep('now', me)
+  tools()
+}
+const tools = () => {
+  $<HTMLButtonElement>('undo').disabled = !past.length
+  $<HTMLButtonElement>('redo').disabled = !future.length
+}
+function back(from: string[], to: string[]) {
+  const s = from.pop()
+  if (!s) return
+  to.push(JSON.stringify(me))
+  me = JSON.parse(s) as Me
+  keep('now', me)
+  tools()
+  void make()
+  show()
+}
+$('undo').onclick = () => back(past, future)
+$('redo').onclick = () => back(future, past)
+
+const keep = (k: string, v: unknown) => {
+  try {
+    localStorage.setItem(`people:${k}`, JSON.stringify(v))
+  } catch {
+    /* a private window: nothing is kept */
+  }
+}
+const kept = <T>(k: string): T | null => {
+  try {
+    return JSON.parse(localStorage.getItem(`people:${k}`) ?? 'null') as T
+  } catch {
+    return null
+  }
+}
+
+// ── the person, made again: one at a time, the newest wins ──
+let busy = false
+let again = false
+async function make() {
+  if (busy) {
+    again = true
+    return
+  }
+  busy = true
+  try {
+    do {
+      again = false
+      const skirt = Object.values(me.parts).some((w) => w && LONG.has(w.id))
+      const p = await assemble(store, person(me.name, me))
+      stage.put(p, skirt)
+      $('wait').hidden = true
+      $('fail').hidden = true
+      $('name').textContent = me.name || 'דמות חדשה'
+    } while (again)
+  } catch (e) {
+    console.error(e)
+    $('wait').hidden = true
+    $('fail').hidden = false
+  }
+  busy = false
+}
+$('again').onclick = () => {
+  $('fail').hidden = true
+  void start()
+}
+const LONG = new Set(['sundress', 'shirtdress', 'skirt-short', 'skirt-knee', 'skirt-long', 'pinafore', 'coat', 'raincoat', 'apron'])
+
+// ── controls ──
+const panel = $('panel')
+const h = (t: string) => el('h2', { textContent: t })
+const row = (...k: Node[]) => el('div', { className: 'row' }, ...k)
+const chip = (t: string, on: boolean, go: () => void) => {
+  const b = el('button', { type: 'button', textContent: t, onclick: go })
+  b.setAttribute('aria-pressed', String(on))
+  return b
+}
+function slider(name: string, v: number, [a, b]: [number, number], text: (v: number) => string, go: (v: number) => void) {
+  const out = el('output', { textContent: text(v) })
+  const i = el('input', { type: 'range', min: String(a), max: String(b), step: String((b - a) / 100), value: String(v) })
+  i.setAttribute('aria-label', name)
+  i.oninput = () => {
+    out.textContent = text(+i.value)
+    go(+i.value)
+  }
+  i.onchange = settle
+  return el('label', { className: 'sl' }, el('b', { textContent: name }), i, out)
+}
+function dots(list: string[], now: string | null | undefined, name: string, go: (c: string, live: boolean) => void) {
+  const box = row()
+  for (const c of list) {
+    const b = chip('', now?.toLowerCase() === c, () => {
+      go(c, false)
+      show()
+    })
+    b.className = 'dot'
+    b.style.setProperty('--c', c)
+    b.setAttribute('aria-label', `${name} ${c}`)
+    box.append(b)
+  }
+  const any = el('input', { type: 'color', value: now ?? list[0] })
+  any.setAttribute('aria-label', `${name}: כל צבע`)
+  any.oninput = () => go(any.value, true)
+  any.onchange = () => {
+    settle()
+    show()
+  }
+  box.append(el('span', { className: 'any' }, any))
+  return box
+}
+const COLORS = [
+  '#f4efe4',
+  '#e0a63a',
+  '#d9734e',
+  '#c8473f',
+  '#8c3548',
+  '#d98c86',
+  '#a78db5',
+  '#5b4a72',
+  '#3f86a8',
+  '#2f4a6a',
+  '#47678c',
+  '#2f7f7b',
+  '#6f8f4e',
+  '#3f5a40',
+  '#c9ab7c',
+  '#8a5a34',
+  '#4a2e1e',
+  '#2a2a2e',
+]
+const PATTERN: [string, string][] = [
+  ['cloth', 'חלק'],
+  ['stripes', 'פסים'],
+  ['plaid', 'משבצות'],
+  ['dots', 'נקודות'],
+  ['flowers', 'פרחים'],
+  ['knit', 'סריג'],
+  ['cord', 'קורדרוי'],
+  ['denim', 'ג׳ינס'],
+  ['leather', 'עור'],
+]
+const percent = (v: number) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}`)
+/** the pictures of a slot's parts */
+function pics(s: Slot, none: string | null) {
+  const box = el('div', { className: 'pics' })
+  const now = me.parts[s]?.id
+  if (none) {
+    const b = chip(none, !now, () => dress(s, null))
+    b.className = 'none'
+    box.append(b)
+  }
+  for (const c of cards.values()) {
+    if (c.slot !== s) continue
+    const b = chip('', now === c.id, () => dress(s, { id: c.id }))
+    b.append(el('img', { src: `t/${c.id}.jpg`, alt: '', loading: 'lazy' }), c.name)
+    box.append(b)
+  }
+  return box
+}
+function dress(s: Slot, w: Worn | null) {
+  const was = me.parts
+  const parts = wear(cards, was, s, w)
+  // (the same colours stay on what was only changed for another cut)
+  if (w && was[s]?.colors && s !== 'hair') parts[s] = { ...w, colors: was[s]!.colors!.slice(0, cards.get(w.id)!.colors.length) }
+  change({ parts })
+  if (w) {
+    const off = CLOTHES.filter((k) => k !== s && was[k] && !parts[k]).map((k) => cards.get(was[k]!.id)!.name)
+    const other = CLOTHES.filter((k) => k !== s && was[k] && parts[k] && parts[k]!.id !== was[k]!.id).map((k) => cards.get(parts[k]!.id)!.name)
+    hint = [off.length ? `ירד: ${off.join(', ')}` : '', other.length ? `הוחלף ל: ${other.join(', ')}` : ''].filter(Boolean).join(' · ')
+  }
+  show()
+  hint = ''
+}
+let hint = ''
+function colorsOf(s: Slot) {
+  const w = me.parts[s]
+  const c = w && cards.get(w.id)
+  if (!c) return []
+  const out: Node[] = []
+  const n = Math.min(3, c.colors.length)
+  for (let k = 0; k < n; k++) {
+    out.push(
+      h(n > 1 ? ['צבע ראשי', 'צבע שני', 'צבע הפרטים'][k] : 'צבע'),
+      dots(COLORS, w.colors?.[k] ?? c.colors[k], 'צבע', (v, live) => {
+        const colors = [0, 1, 2].slice(0, n).map((q) => (q === k ? v : (me.parts[s]?.colors?.[q] ?? null)))
+        change({ parts: { ...me.parts, [s]: { ...me.parts[s]!, colors } } }, live)
+      }),
+    )
+  }
+  if (c.cloth)
+    out.push(
+      h('בד'),
+      row(
+        chip('המקורי', !w.kind, () => kind(s, undefined)),
+        ...PATTERN.map(([k, t]) => chip(t, w.kind === k, () => kind(s, k))),
+      ),
+    )
+  return out
+}
+const kind = (s: Slot, k?: string) => {
+  change({ parts: { ...me.parts, [s]: { ...me.parts[s]!, kind: k } } })
+  show()
+}
+
+const SLOTS: [Slot, string, string | null][] = [
+  ['top', 'למעלה', null],
+  ['bottom', 'למטה', null],
+  ['over', 'מעל', 'בלי'],
+  ['shoes', 'נעליים', 'יחף'],
+  ['socks', 'גרביים', 'בלי'],
+  ['hat', 'כובע', 'בלי'],
+  ['neck', 'צוואר', 'בלי'],
+  ['glasses', 'משקפיים', 'בלי'],
+  ['ears', 'עגילים', 'בלי'],
+]
+const FACE: [string, [Feature, string][]][] = [
+  [
+    'צורת הפנים',
+    [
+      ['wide', 'רוחב'],
+      ['jaw', 'לסת'],
+      ['chin', 'סנטר'],
+      ['cheek', 'לחיים'],
+      ['ears', 'אוזניים'],
+    ],
+  ],
+  [
+    'עיניים',
+    [
+      ['eyeSize', 'גודל'],
+      ['eyeApart', 'מרחק'],
+      ['eyeTilt', 'הטיה'],
+    ],
+  ],
+  [
+    'אף',
+    [
+      ['noseWide', 'רוחב'],
+      ['noseLong', 'אורך'],
+      ['noseOut', 'בליטה'],
+      ['noseUp', 'קצה למעלה'],
+    ],
+  ],
+  [
+    'פה',
+    [
+      ['lipsFull', 'עובי השפתיים'],
+      ['lipsWide', 'רוחב'],
+    ],
+  ],
+  [
+    'גבות',
+    [
+      ['browHigh', 'גובה'],
+      ['browTilt', 'הטיה'],
+      ['browThick', 'עובי'],
+      ['ridge', 'עצם הגבה'],
+    ],
+  ],
+]
+const VIEWS: Record<string, () => Node[]> = {
+  who: () => {
+    const mine = kept<Me[]>('mine') ?? []
+    const name = el('input', { type: 'text', value: me.name, maxLength: 24, id: 'called' })
+    name.setAttribute('aria-label', 'שם הדמות')
+    name.oninput = () => {
+      me = { ...me, name: name.value }
+      $('name').textContent = me.name || 'דמות חדשה'
+      keep('now', me)
+    }
+    const box = el('textarea', { id: 'text', placeholder: '{ … }' })
+    box.setAttribute('aria-label', 'טקסט של דמות')
+    const note = el('p', { className: 'note' })
+    note.setAttribute('aria-live', 'polite')
+    const people = el('div', { className: 'pics' })
+    for (const [k, w] of Object.entries(WISHES)) {
+      const b = chip('', me.name === w.name, () => {
+        change(structuredClone(w))
+        show()
+      })
+      b.append(el('img', { src: `t/_${k}.jpg`, alt: '', loading: 'lazy' }), w.name)
+      people.append(b)
+    }
+    return [
+      h('להתחיל מדמות'),
+      people,
+      h('מה לשמור כשמפתיעים'),
+      row(
+        chip('את הפנים', !!lock.face, () => {
+          lock.face = !lock.face
+          show()
+        }),
+        chip('את הבגדים', !!lock.clothes, () => {
+          lock.clothes = !lock.clothes
+          show()
+        }),
+      ),
+      h('הדמויות שלי'),
+      name,
+      row(
+        chip('לשמור', false, () => {
+          keep('mine', [...mine.filter((q) => q.name !== me.name), me].slice(-40))
+          show()
+        }),
+        ...mine.map((q, i) =>
+          el(
+            'span',
+            { className: 'saved' },
+            chip(q.name || `דמות ${i + 1}`, false, () => {
+              const w = read(cards, JSON.stringify(q))
+              if (w) change({ ...w, name: q.name })
+              show()
+            }),
+            Object.assign(
+              chip('×', false, () => {
+                keep(
+                  'mine',
+                  mine.filter((_, k) => k !== i),
+                )
+                show()
+              }),
+              { ariaLabel: `למחוק את ${q.name}` },
+            ),
+          ),
+        ),
+      ),
+      h('להעביר דמות כטקסט'),
+      box,
+      row(
+        chip('להעתיק את הדמות', false, () => {
+          box.value = JSON.stringify(me)
+          box.select()
+          const no = () => (note.textContent = 'סמנו את הטקסט והעתיקו.')
+          if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => (note.textContent = 'הועתק. אפשר להדביק בשיחה.'), no)
+          else no()
+        }),
+        chip('לטעון מהטקסט', false, () => {
+          const w = read(cards, box.value)
+          if (!w) {
+            note.textContent = 'זה לא טקסט של דמות.'
+            return
+          }
+          change({ ...w, name: w.name ?? 'דמות' })
+          show()
+        }),
+      ),
+      note,
+    ]
+  },
+  body: () => {
+    const f = me.figure
+    const set = (v: Partial<Figure>) => change({ figure: { ...me.figure, ...v } }, true)
+    const [lo, , hi] = heights(f.age, f.frame)
+    const tall = slider(
+      'גובה',
+      Math.max(lo, Math.min(hi, f.height)),
+      [lo, hi],
+      (v) => `${v.toFixed(2)} m`,
+      (v) => set({ height: v }),
+    )
+    const at = (f.height - lo) / (hi - lo)
+    return [
+      slider(
+        'גיל',
+        f.age,
+        [7, 80],
+        (v) => String(Math.round(v)),
+        (v) => {
+          // (as tall for the new age as they were for the old)
+          const [a, , b] = heights(v, me.figure.frame)
+          set({ age: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
+        },
+      ),
+      tall,
+      slider(
+        'אישה · גבר',
+        f.frame,
+        [0, 1],
+        (v) => `${Math.round(v * 100)}%`,
+        (v) => {
+          const [a, , b] = heights(me.figure.age, v)
+          set({ frame: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
+        },
+      ),
+      slider('משקל', f.weight, [-1, 1], percent, (v) => set({ weight: v })),
+      slider('שרירים', f.muscle, [-1, 1], percent, (v) => set({ muscle: v })),
+      slider(
+        'גודל הראש',
+        f.head ?? 1,
+        [0.94, 1.06],
+        (v) => percent(v - 1),
+        (v) => set({ head: v }),
+      ),
+      el('p', { className: 'note', textContent: 'הבגדים מתאימים את עצמם לכל גוף, לבד.' }),
+      h('גוון עור'),
+      dots(SKINS, me.skin, 'גוון עור', (c, live) => {
+        const lips = me.lips && me.lips !== tintOf(me.skin).lips ? me.lips : undefined
+        change({ skin: c, lips }, live)
+      }),
+    ]
+  },
+  face: () => {
+    const own = faceOf(me.figure.age, me.figure.frame)
+    const rest = me.rest?.smileL ?? 0.32
+    return [
+      h('צבע עיניים'),
+      dots(EYES, me.eye, 'צבע עיניים', (c, live) => change({ eye: c }, live)),
+      ...FACE.flatMap(([t, l]) => [
+        h(t),
+        ...l.map(([f, n]) => {
+          const base = own[f] ?? 0
+          const [a, b] = LIMIT[f]
+          const half = (b - a) / 2
+          return slider(
+            n,
+            Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))),
+            [a, b],
+            (v) => percent((v - (a + b) / 2) / half),
+            (v) => change({ face: { ...me.face, [f]: v - (faceOf(me.figure.age, me.figure.frame)[f] ?? 0) } }, true),
+          )
+        }),
+        ...(t === 'פה'
+          ? [
+              slider(
+                'חיוך קבוע',
+                rest,
+                [0, 0.7],
+                (v) => `${Math.round(v * 100)}`,
+                (v) => change({ rest: { ...me.rest, smileL: v, smileR: v * 0.85 } }, true),
+              ),
+              slider(
+                'צבע השפתיים',
+                me.paint ?? 0.3,
+                [0, 1],
+                (v) => `${Math.round(v * 100)}`,
+                (v) => change({ paint: v }, true),
+              ),
+              dots(['#c23a45', '#b03a45', '#8c3548', '#d9727a', '#c96f4a', tintOf(me.skin).lips], me.lips ?? tintOf(me.skin).lips, 'שפתיים', (c, live) =>
+                change({ lips: c, paint: Math.max(0.6, me.paint ?? 0) }, live),
+              ),
+            ]
+          : []),
+        ...(t === 'גבות' ? [pics('brows', null)] : []),
+        ...(t === 'עיניים' ? [pics('lashes', null)] : []),
+      ]),
+      slider(
+        'סומק',
+        me.red ?? 0.5,
+        [0, 1],
+        (v) => `${Math.round(v * 100)}`,
+        (v) => change({ red: v }, true),
+      ),
+      row(
+        chip('לאפס את הפנים', false, () => {
+          change({ face: {} })
+          show()
+        }),
+      ),
+    ]
+  },
+  hair: () => [
+    pics('hair', 'קירח'),
+    h('צבע'),
+    dots([...HAIRS.map((q) => q[0]), '#c2527a', '#3f7fa8'], me.hair, 'שיער', (c, live) => change({ hair: c, tips: HAIRS.find((q) => q[0] === c)?.[1] }, live)),
+    h('קצוות'),
+    dots(
+      HAIRS.map((q) => q[1]),
+      me.tips ?? null,
+      'קצוות',
+      (c, live) => change({ tips: c }, live),
+    ),
+    h('זקן'),
+    pics('beard', 'בלי'),
+    slider(
+      'זיפים',
+      me.stubble ?? 0,
+      [0, 1],
+      (v) => `${Math.round(v * 100)}`,
+      (v) => change({ stubble: v }, true),
+    ),
+  ],
+  clothes: () => {
+    const line = el('div', { className: 'row line' })
+    for (const [s, t] of SLOTS)
+      line.append(
+        chip(t, slot === s, () => {
+          slot = s
+          show()
+        }),
+      )
+    const [, , none] = SLOTS.find((q) => q[0] === slot)!
+    // (a dress takes the place of trousers: say so)
+    const by = slot === 'bottom' && !me.parts.bottom ? Object.values(me.parts).find((w) => w && cards.get(w.id)?.instead?.includes('bottom')) : null
+    return [
+      line,
+      ...(hint ? [el('p', { className: 'note', textContent: hint })] : []),
+      ...(by ? [el('p', { className: 'note', textContent: `עכשיו לובשים ${cards.get(by.id)!.name}. בחירה כאן תחליף אותה.` })] : []),
+      pics(slot, none),
+      ...colorsOf(slot),
+    ]
+  },
+  move: () => [
+    h('תנועה'),
+    row(
+      ...(
+        [
+          ['stand', 'עומד'],
+          ['walk', 'הולך'],
+          ['wave', 'מנופף'],
+          ['talk', 'מדבר'],
+          ['sit', 'יושב'],
+        ] as [Act, string][]
+      ).map(([k, t]) => {
+        const b = chip(t, stage.act === k, () => {
+          stage.act = k
+          show()
+        })
+        b.disabled = k === 'sit' && stage.skirt
+        return b
+      }),
+    ),
+    h('מצב רוח'),
+    row(
+      ...Object.entries({ calm: 'רגוע', happy: 'שמח', laugh: 'צוחק', sad: 'עצוב', surprise: 'מופתע', angry: 'כועס', think: 'חושב' }).map(([k, t]) =>
+        chip(t, stage.mood === k, () => {
+          stage.mood = k
+          if (!stage.near) zoom(true)
+          show()
+        }),
+      ),
+    ),
+    el('p', { className: 'note', id: 'say' }),
+    ...(stage.skirt ? [el('p', { className: 'note', textContent: 'ישיבה עדיין לא נראית טוב בחצאית או במעיל ארוך, ולכן היא כבויה.' })] : []),
+  ],
+}
+const TABS: [string, string][] = [
+  ['who', 'דמות'],
+  ['body', 'גוף'],
+  ['face', 'פנים'],
+  ['hair', 'שיער'],
+  ['clothes', 'בגדים'],
+  ['move', 'תנועה'],
+]
+for (const [k, t] of TABS) {
+  const b = el('button', { type: 'button', textContent: t, id: `tab-${k}` })
+  b.setAttribute('role', 'tab')
+  b.onclick = () => {
+    tab = k
+    zoom(k === 'face' || k === 'hair')
+    show()
+    if (innerWidth < 900) scrollTo({ top: 0 })
+  }
+  $('tabs').append(b)
+}
+function show() {
+  for (const [k] of TABS) $(`tab-${k}`).setAttribute('aria-selected', String(k === tab))
+  const y = scrollY
+  const line = panel.querySelector('.line')?.scrollLeft
+  panel.replaceChildren(...VIEWS[tab]())
+  if (line) panel.querySelector('.line')!.scrollLeft = line
+  scrollTo({ top: y })
+}
+function zoom(near: boolean) {
+  if (stage.near !== near) stage.frame(near)
+  $('zoom').textContent = near ? 'גוף מלא' : 'פנים'
+}
+$('zoom').onclick = () => zoom(!stage.near)
+$('dice').onclick = () => {
+  change({ ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה' })
+  if (stage.act === 'sit') stage.act = 'stand'
+  show()
+}
+setInterval(() => {
+  const p = stage.person
+  const say = document.getElementById('say')
+  if (p && say) say.textContent = `${Math.round(p.tris / 100) / 10} אלף משולשים · ציור אחד · ${stage.fps} תמונות בשנייה`
+}, 1000)
+
+async function start() {
+  try {
+    const q = await fetch('b/parts.json')
+    if (!q.ok) throw new Error(String(q.status))
+    const list = (await q.json()) as Card[]
+    cards = new Map(list.map((c) => [c.id, c]))
+    store = new Store(list, async (p) => {
+      const f = await fetch(`b/${p}`)
+      if (!f.ok) throw new Error(`${p}: ${f.status}`)
+      return f.arrayBuffer()
+    })
+    const last = kept<Me>('now')
+    const w = last && read(cards, JSON.stringify(last))
+    if (w) me = { ...w, name: last.name }
+    tools()
+    show()
+    await make()
+  } catch (e) {
+    console.error(e)
+    $('wait').hidden = true
+    $('fail').hidden = false
+  }
+}
+void start()
+// ── for the pictures of the parts (build.mjs), and for a check ──
+const wait = async () => {
+  await make()
+  while (busy) await new Promise((ok) => setTimeout(ok, 5))
+}
+const PLAIN: Me = {
+  name: 'plain',
+  figure: { height: 1.74, age: 28, frame: 0.45, weight: 0, muscle: 0 },
+  skin: '#e3b592',
+  eye: '#6b4423',
+  hair: '#6b4128',
+  tips: '#96643c',
+  parts: {
+    top: { id: 'tee-in', colors: ['#cfd8d0', '#cfd8d0', '#bcc7be'] },
+    bottom: { id: 'slim', colors: ['#aab8b0', '#aab8b0', '#93a39a'] },
+    shoes: { id: 'trainers', colors: ['#cfd8d0', '#e6ece6', '#e6ece6'] },
+    hair: { id: 'crop' },
+  },
+}
+;(window as unknown as { creator: unknown }).creator = {
+  stage,
+  get: () => me,
+  set: (w: Me) => change(w),
+  cards: () => cards,
+  anyone: (seed: number) => anyone(cards, seed),
+  people: () => Object.keys(WISHES),
+  wait,
+  async pose(part: { id: string; slot: Slot }, view: [number, number, number]) {
+    me = { ...PLAIN, parts: wear(cards, PLAIN.parts, part.slot, { id: part.id }) }
+    if (part.slot === 'beard') me.figure = { ...me.figure, frame: 1 }
+    if (part.slot === 'socks') {
+      // (socks are seen under shorts, with no shoes on)
+      me.parts.bottom = { id: 'shorts', colors: ['#cfd8d0', '#cfd8d0', '#bcc7be'] }
+      delete me.parts.shoes
+    }
+    if (['hat', 'glasses', 'ears'].includes(part.slot) && me.parts.hair) me.parts.hair = { id: 'crop' }
+    await wait()
+    stage.look(...view)
+  },
+  async portrait(who: string) {
+    me = structuredClone(WISHES[who])
+    await wait()
+    const t = stage.person!.info
+    stage.look(0.3, (t.joints.head[1] + 0.03) * t.tall, 0.62 * (0.4 + 0.6 * t.tall))
+  },
+}

@@ -119,7 +119,7 @@ function learnMoves(q: Part) {
   const by: number[] = []
   const one = new Float32Array(MOVES.length * 3)
   for (const w of q.info.pieces) {
-    if (w.way.of !== 'skin' && w.way.of !== 'lash' && w.way.of !== 'brow') continue
+    if (w.way.of !== 'skin' && w.way.of !== 'lash' && w.way.of !== 'brow' && w.way.of !== 'teeth') continue
     for (let v = w.v0; v < w.v1; v++) {
       const z = (q.p[v * 3 + 2] - HEAD[2]) / H
       if (z < 0) continue
@@ -167,7 +167,7 @@ function normalsOf(p: Float32Array, i: ArrayLike<number>, weld: Uint32Array, out
 
 const place = new Float32Array(K * 4)
 /** A part in a person's shape: its corners' places and normals. */
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null): { p: Float32Array; n: Float32Array } {
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -183,7 +183,21 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null): { p: Flo
       for (let c = 0; c < n; c++) for (let a = 0; a < 3; a++) p[c * 3 + a] += q.features[c * KF + i * 3 + a] * v * hs
     }
   }
+  // what is worn over all gives a little more room to a belly and hips than what is under it
+  const room = q.card.slot === 'over' ? 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1) : 0
+  if (room)
+    for (let c = 0; c < n; c++) {
+      if (q.bi[c * 4] >= 5 && q.bi[c * 4] <= 12) continue
+      const [x, y, z] = [q.p[c * 3], q.p[c * 3 + 1], q.p[c * 3 + 2]]
+      const w = room * smooth(1.22, 1.04, y)
+      const l = Math.hypot(x, z) || 1
+      p[c * 3] += (x / l) * w * 0.6
+      p[c * 3 + 2] += (z / l) * w
+    }
   if (press && q.card.slot === 'hair') pressed(p, press, hs, k)
+  // (a corner that is covered but holds a triangle that is not: it goes in under what covers it, so no edge is torn)
+  const under = q.card.slot === 'bottom' ? 0.016 : 0.009
+  if (!q.info.pieces.some((w) => w.way.whole)) for (let c = 0; c < n; c++) if (!hidden[c]) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * under
   const old = new Float32Array(n * 3)
   const now = new Float32Array(n * 3)
   normalsOf(q.p, q.i, q.weld!, old)
@@ -341,15 +355,17 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   let widest = 0
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null)
+    const { p, n } = shaped(q, r, shape, hat ?? null, light)
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
-      for (let v = 0; v < to.length; v++) if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
-      else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
+      for (let v = 0; v < to.length; v++)
+        if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
+        else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
     const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
     const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
+    const teeth = q.info.pieces.find((w) => w.way.of === 'teeth')
     for (let v = 0; v < to.length; v++) {
       const t = to[v]
       if (t < 0) continue
@@ -367,6 +383,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         N[o * 3 + a] = n[v * 3 + a]
         let c1 = (q.c[v * 3] * pal[0][a] + q.c[v * 3 + 1] * pal[1][a] + q.c[v * 3 + 2] * pal[2][a]) / 255
         const c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
+        if (teeth && v >= teeth.v0 && v < teeth.v1) c1 = [0.8, 0.77, 0.7][a]
         if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
         A[o * 4 + a] = byte(Math.sqrt(c1) * 255)
         B[o * 4 + a] = byte(Math.sqrt(c2) * 255)
@@ -424,7 +441,18 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   root.add(mesh)
   mesh.scale.setScalar(shape.tall)
   face.start(g)
-  const info = { name: r.name ?? '', count: total, tris: I.length / 3, parts: {}, tall: shape.tall, joints, lo: [0, 0, 0] as V3, size: [1, 1, 1] as V3, headAt: HEAD, head: H * (1 + amounts(shape)[0]) }
+  const info = {
+    name: r.name ?? '',
+    count: total,
+    tris: I.length / 3,
+    parts: {},
+    tall: shape.tall,
+    joints,
+    lo: [0, 0, 0] as V3,
+    size: [1, 1, 1] as V3,
+    headAt: HEAD,
+    head: H * (1 + amounts(shape)[0]),
+  }
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
   return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear }
 }
@@ -499,7 +527,7 @@ export class Face {
     const rest = this.r.rest ?? {}
     const w = MOVES.map((m) => {
       const v = (want[m] ?? 0) + (rest[m] ?? 0)
-      return m === 'shut' ? 1 : m === 'arcL' || m === 'arcR' ? 0 : Math.max(-0.3, Math.min(1, v))
+      return m === 'shut' ? 1.07 : m === 'arcL' || m === 'arcR' ? 0 : Math.max(-0.3, Math.min(1, v))
     })
     // (a lid goes round the ball: half way it is further out than the straight way)
     for (const [b, a] of [

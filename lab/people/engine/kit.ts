@@ -40,7 +40,12 @@ export type Spec = {
   tags?: string[]
   make: (s: Self) => { pieces: Baked[]; cover: Sdf[] }
 }
-export const follow = (w: Way): Follow => ({ head: w.of !== undefined && w.of !== 'skin' && w.of !== 'hair', drape: w.drape || w.of === 'hair', hang: w.hang, off: w.off ?? (w.of === 'hair' ? 0.03 : 0) })
+export const follow = (w: Way): Follow => ({
+  head: w.of !== undefined && w.of !== 'skin' && w.of !== 'hair',
+  drape: w.drape || w.of === 'hair',
+  hang: w.hang,
+  off: w.off ?? (w.of === 'hair' ? 0.03 : 0),
+})
 
 const NECK_CUT = CHIN_Y - 0.03
 const blob = (x: number, y: number, cx: number, cy: number, w: number, h: number) => Math.exp(-(((x - cx) / w) ** 2) - ((y - cy) / h) ** 2)
@@ -94,7 +99,7 @@ export function middle(age = 0): Self & { skinPieces: Baked[]; bodyPieces: Baked
       care: (px, py, pz) => {
         const [x, y, z] = toHead(body, [px, py, pz])
         if (z < 0.03) return z < -0.03 ? 0.3 : 0.7
-        return 0.8 + 2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) + 2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) + 0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
+        return 1.05 + 2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) + 2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) + 0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
       },
       uv: (x, y) => [x, y],
       bones: headBones,

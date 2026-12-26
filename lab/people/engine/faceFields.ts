@@ -70,7 +70,7 @@ export function featuresAt(x: number, y: number, z: number, part: HeadPart, out:
   // (across the middle nothing jumps)
   const mid = sx * smooth(0, 0.006, ax)
   const put = (f: Feature, dx: number, dy: number, dz: number) => {
-    if ((part === 'hair' && !HAIR.includes(f)) || (part === 'worn' && f !== 'wide' && f !== 'noseOut')) return
+    if ((part === 'hair' && !HAIR.includes(f)) || (part === 'worn' && f !== 'wide' && f !== 'noseOut' && f !== 'cheek')) return
     const k = at + FEATURES.indexOf(f) * 3
     out[k] = dx
     out[k + 1] = dy
@@ -79,7 +79,7 @@ export function featuresAt(x: number, y: number, z: number, part: HeadPart, out:
   const front = smooth(-0.045, 0.03, z)
   const ex = ax - EYE[0]
   const de = Math.hypot(ex, y - EYE[1], (z - EYE[2]) * 0.8)
-  const eye = part === 'eye' ? 1 : smooth(0.042, 0.022, de)
+  const eye = part === 'eye' ? 1 : smooth(0.05, 0.02, de)
   put('eyeSize', sx * ex * eye, y * eye, (z - EYE[2]) * eye)
   const far = part === 'eye' ? 1 : smooth(0.055, 0.02, Math.hypot(ex, y * 0.8)) * front
   put('eyeApart', mid * 0.0325 * far * (part === 'eye' ? 1 : smooth(0.008, 0.02, ax)), 0, 0)
@@ -87,6 +87,7 @@ export function featuresAt(x: number, y: number, z: number, part: HeadPart, out:
   if (part === 'worn') {
     put('wide', x * 0.55, 0, 0)
     put('noseOut', 0, 0, 0.0035)
+    put('cheek', 0, 0.0012, 0.0045)
     return
   }
   put('eyeTilt', mid * -y * eye * 0.12, ex * eye * 0.3, 0)
@@ -95,8 +96,8 @@ export function featuresAt(x: number, y: number, z: number, part: HeadPart, out:
   put('jaw', x * smooth(-0.025, -0.06, y) * front, 0, 0)
   const c = Math.exp(-(((ax / 0.026) ** 2 + ((y + 0.098) / 0.024) ** 2) as number)) * smooth(0, 0.045, z)
   put('chin', 0, -0.012 * c, 0.02 * c)
-  const ch = spot(ax, y, 0.043, -0.032, 0.022, 0.02) * front
-  put('cheek', mid * 0.012 * ch, 0, 0.012 * ch)
+  const ch = spot(ax, y, 0.041, -0.035, 0.027, 0.027) * front
+  put('cheek', mid * 0.009 * ch, 0, 0.012 * ch)
   const nose = smooth(0.026, 0.012, ax) * smooth(0.068, 0.082, z)
   put('noseWide', x * nose * smooth(0.012, -0.018, y) * smooth(-0.052, -0.041, y), 0, 0)
   const down = smooth(0.006, -0.03, y) * smooth(-0.058, -0.04, y) * smooth(0.034, 0.012, ax) * smooth(0.05, 0.075, z)
@@ -158,6 +159,12 @@ function lidDown(ax: number, y: number, z: number, k: number): [number, number] 
 /** How far a place moves for the whole of each movement (FEATURES' own neighbours: evaluated on the head as sculpted). */
 export function movesAt(x: number, y: number, z: number, part: HeadPart, out: Float32Array, at = 0) {
   out.fill(0, at, at + MOVES.length * 3)
+  if (part === 'teeth') {
+    // (further in while the lips are together: nothing white between them)
+    out[at + MOVES.indexOf('shut') * 3 + 2] = -0.007
+    out[at + MOVES.indexOf('open') * 3 + 2] = 0.011
+    return
+  }
   if (part !== 'skin' && part !== 'lash' && part !== 'brow') return
   const ax = Math.abs(x)
   const sx = Math.sign(x) || 1

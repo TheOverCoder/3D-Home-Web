@@ -619,7 +619,7 @@ export function beard(s: Self, o: { full: number; long?: number; color?: string;
   const th = (x: number, y: number, z: number) => (0.0036 + 0.0095 * o.full * smooth(-0.035, -0.1, y)) * (1 + 0.32 * lumps(x * 110, y * 45, z * 110, 4))
   const shell: Sdf = (x, y, z) => {
     const e = edge(x, y, z)
-    return smax(g(x, y, z) - th(x, y, z) * mix(0.18, 1, smooth(0, -0.02, e)) - 0.0012 * Math.sin(x * 330 + 3 * lumps(x * 40, y * 40, z * 40, 9)), e, 0.004)
+    return smax(g(x, y, z) - th(x, y, z) * mix(0.62, 1, smooth(0, -0.02, e)) - 0.0012 * Math.sin(x * 330 + 3 * lumps(x * 40, y * 40, z * 40, 9)), e, 0.004)
   }
   const out = [
     hairPiece(s, { name: 'beard', cap: shell, locks, color: o.color, lo: [-0.09, -0.12 - long * 1.1, -0.03], hi: [0.09, 0.02, 0.14], h: 0.0026, tris: o.tris ?? 1700, melt: 0.006, mirror: true }),

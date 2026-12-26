@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { BONES } from '../bones'
 import { make, KIND } from '../piece'
 import { clamp, nearest, ready, type Sdf } from '../sdf'
 import { readPart, wrap, type OverInfo, type PartInfo } from './file'
@@ -16,7 +17,12 @@ const [out, what, ...ids] = process.argv.slice(2)
 const t0 = performance.now()
 const s = middle()
 if (what === 'ids') console.log(PARTS.map((p) => p.id).join('\n'))
-if (what === 'covers') console.log(PARTS.filter((p) => PARTS.some((q) => q !== p && goesOver(p, q))).map((p) => p.id).join('\n'))
+if (what === 'covers')
+  console.log(
+    PARTS.filter((p) => PARTS.some((q) => q !== p && goesOver(p, q)))
+      .map((p) => p.id)
+      .join('\n'),
+  )
 if (what === 'list')
   writeFileSync(
     `${out}/parts.json`,
@@ -28,6 +34,7 @@ if (what === 'list')
       }),
     ),
   )
+const ARMS = new Set(BONES.map((b, k) => (/^(arm|elbow|fore|wrist|hand|shoulder)/i.test(b) ? k : -1)))
 const boxed = (ps: Baked[]) =>
   nearest(
     ...ps
@@ -105,7 +112,7 @@ for (const id of ids) {
     const near = boxed(pieces)
     const hides = cover.length ? nearest(...cover) : null
     // (a sleeve under a sleeve may be the thicker one: it is hidden all the same)
-    SLACK.by = 0.015
+    SLACK.by = 0.03
     const info: OverInfo = { id, on: [] }
     const bytes: Uint8Array[] = []
     let at = 0
@@ -113,15 +120,17 @@ for (const id of ids) {
       if (inner === spec || !goesOver(spec, inner)) continue
       const file = readFileSync(`${out}/${inner.id}.bin`)
       const q = readPart(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer)
-      SLACK.by = inner.slot === 'body' || inner.slot === 'head' ? 0 : 0.015
+      SLACK.by = inner.slot === 'body' || inner.slot === 'head' ? 0 : 0.03
       const deepOf = q.info.pieces.map((p) => (inner.slot === 'body' ? -0.008 : ['seams', 'belt', 'waistband', 'cuffs'].includes(p.name) ? -0.007 : inner.slot === 'head' ? 0.003 : 0.003))
       const b = new Uint8Array((q.info.count + 1) >> 1)
       let any = false
       for (const [j, w] of q.info.pieces.entries())
         for (let k = w.v0; k < w.v1; k++) {
           const [x, y, z] = [q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2]]
+          // (arms hang beside the trousers, never in them)
+          const arm = ARMS.has(q.bi[k * 4])
           let v: number
-          if (hides && (inner.slot !== 'body' || w.name !== 'feet' || spec.slot === 'shoes') && hides(x, y, z) < -deepOf[j]) v = 0
+          if (hides && !(arm && spec.slot === 'bottom') && (inner.slot !== 'body' || w.name !== 'feet' || spec.slot === 'shoes') && hides(x, y, z) < -deepOf[j]) v = 0
           else {
             let shut = 0
             let weight = 0.55
@@ -129,7 +138,7 @@ for (const id of ids) {
               shut += weight * clamp((h - near(x + q.n[k * 3] * h, y + q.n[k * 3 + 1] * h, z + q.n[k * 3 + 2] * h)) / h)
               weight *= 0.62
             }
-            v = 1 + Math.round(14 * clamp(1 - shut * (inner.slot === 'head' ? 0.5 : 0.7), 0.1, 1))
+            v = 1 + Math.round(14 * clamp(1 - shut * (inner.slot === 'head' && y > 1.47 ? 0.5 : 0.7), 0.1, 1))
           }
           if (v < 15) any = true
           b[k >> 1] |= v << ((k & 1) * 4)

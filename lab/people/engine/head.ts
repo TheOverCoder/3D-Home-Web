@@ -22,10 +22,10 @@ export function lipRed(x: number, y: number): number {
 }
 
 export function makeHead(age = 0) {
-  const base = union(0.036, skull, egg([0, -0.028, 0.02], [0.0572, 0.066, 0.06]), egg([0, -0.062, 0.02], [0.0405, 0.034, 0.052]))
+  const base = union(0.036, skull, egg([0, -0.028, 0.02], [0.0572, 0.066, 0.06]), egg([0, -0.06, 0.018], [0.0455, 0.035, 0.052]))
   const chinBall = egg([0, -0.0905, 0.0608], [0.0192, 0.0158, 0.0165])
   const jawCorner = egg([0.0405, -0.058, -0.004], [0.0108, 0.017, 0.02], [0.5, 0, 0])
-  const cheeks = egg([0.0395, -0.0335, 0.0515], [0.0235, 0.0195, 0.0195])
+  const cheeks = egg([0.037, -0.0335, 0.0505], [0.0225, 0.021, 0.0195])
   const ridge = tube(
     [
       [0.011, 0.0215, 0.0792],
@@ -41,7 +41,7 @@ export function makeHead(age = 0) {
     d = smin(d, jawCorner(ax, y, z), 0.024)
     d = smin(d, ridge(ax, y, z), 0.02)
     d = smax(d, -socket(ax, y, z), 0.022)
-    return smin(d, cheeks(ax, y, z), 0.034)
+    return smin(d, cheeks(ax, y, z), 0.04)
   }
   const f0 = (y: number) => front(under, 0, y, 1, 0.16)
   const ty = -0.031
@@ -83,7 +83,7 @@ export function makeHead(age = 0) {
     return Math.max(e, faceZ - 0.012 - z + 6 * x * x, g <= 0 ? 0.0004 : -1)
   }
   const pocket = egg([0, my - 0.0016, faceZ - 0.0085], [0.0215, 0.0075, 0.0095])
-  const corner = ball(M(mw + 0.0014, lipLine(mw), 0.0012), 0.0016)
+  const corner = ball(M(mw + 0.0014, lipLine(mw), 0.001), 0.0011)
   const philtrum = tube([M(0, -0.0445, 0.0012), M(0, -0.0515, 0.0012)], [0.0019, 0.0026])
   // (under the lower lip, over the chin)
   const dent = egg([0, -0.0772, f0(-0.0772) + 0.0045], [0.017, 0.0052, 0.0052])
@@ -121,7 +121,13 @@ export function makeHead(age = 0) {
     return smin(d, wing(ax, y, z), 0.0055)
   }
   // the lines of the years, laid on the face as it is there
-  const lineOf = (pts: [number, number][], r: number) => (age ? tube(pts.map(([x, y]) => [x, y, front(plain, x, y, 1, 0.16) + 0.0002] as V3), r) : null)
+  const lineOf = (pts: [number, number][], r: number) =>
+    age
+      ? tube(
+          pts.map(([x, y]) => [x, y, front(plain, x, y, 1, 0.16) + 0.0002] as V3),
+          r,
+        )
+      : null
   const bag = lineOf(
     [
       [EYE[0] - 0.0135, -0.0186],
@@ -172,7 +178,7 @@ export function makeHead(age = 0) {
       d = smax(d, -philtrum(x, y, z), 0.004)
       d = smax(d, -dent(x, y, z), 0.008)
       d = smin(d, Math.min(upper(ax, y, z), lower(ax, y, z)), 0.0036)
-      d = smax(d, -corner(ax, y, z), 0.004)
+      d = smax(d, -corner(ax, y, z), 0.0055)
       if (bag) d = smax(d, -bag(ax, y, z), 0.0075)
       if (fold) d = smax(d, -fold(ax, y, z), 0.008)
       if (brow1) d = smax(d, -brow1(ax, y, z), 0.005)
@@ -205,7 +211,7 @@ export function makeHead(age = 0) {
       const q = clamp(t)
       const k = Math.max(0.0004, h(q))
       const a = Math.abs(y - browLine(clamp(x, 0.0125, 0.0555))) - k
-      return smax(Math.max(plain(x, y, z) - out * mix(0.6, 1, Math.min(1, k / 0.003)), -plain(x, y, z) - 0.004), Math.max(a, -t * 0.043, (t - 1) * 0.043) * 0.85, 0.0012)
+      return smax(Math.max(plain(x, y, z) - out * mix(0.85, 1, Math.min(1, k / 0.003)), -plain(x, y, z) - 0.004), Math.max(a, -t * 0.043, (t - 1) * 0.043) * 0.85, 0.0012)
     })
   /** a line of lashes along the upper lid, `long` out at its outer corner */
   const lash = (thick: number, long: number): Sdf => {
@@ -224,7 +230,7 @@ export function makeHead(age = 0) {
     return both(line)
   }
   const teeth: Sdf = (x, y, z) => {
-    const arc = faceZ - 0.0062 - 14 * x * x
+    const arc = faceZ - 0.0084 - 14 * x * x
     return smax(Math.max(Math.abs(z - arc) - 0.0022, Math.abs(y - (my + 0.0016)) - 0.0034), Math.abs(x) - 0.0165, 0.002)
   }
   return {
