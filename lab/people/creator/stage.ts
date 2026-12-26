@@ -140,6 +140,7 @@ export class Stage {
         q[a] = [v[0], Math.max(v[1], this.person.clear * down), v[2]]
       }
       strike(this.person, q)
+      this.person.seat(((q.thighL?.[0] ?? 0) + (q.thighR?.[0] ?? 0)) / 2.6)
       if (this.still) this.person.face.set(MOODS[this.mood])
       else this.alive?.step(now, MOODS[this.mood], this.act === 'talk')
     }

@@ -280,7 +280,7 @@ export function makeBody(b: Build) {
   // ── which bone moves what: from where a place is, for the skin and every garment alike ──
   const legStand = (x: number, y: number, z: number) => legIn(Math.abs(x), y, z)
   const trunkCore = stack(rings(0, 0), { square: 2.35, end: 0.03 })
-  const move = (x: number, y: number, z: number, o: { skirt?: number } = {}): [number, number][] => {
+  const move = (x: number, y: number, z: number, o: { skirt?: number; seat?: boolean } = {}): [number, number][] => {
     const w = new Map<number, number>()
     const give = (bone: Bone, v: number) => v > 0.002 && w.set(boneOf(bone), (w.get(boneOf(bone)) ?? 0) + v)
     const L = x >= 0
@@ -306,15 +306,17 @@ export function makeBody(b: Build) {
     const top = HIP[1]
     const down = smooth(top + 0.075, top - 0.085, y)
     // (a skirt goes with the legs in front, and hangs from the hips behind)
-    const legs = rest * down * mix(1, mix(0.45, 0.94, smooth(-0.06, 0.06, z)), skirt)
-    const half = mix(0.012, 0.05 + 0.12 * clamp((top - y) / 0.5), skirt)
+    // (seated, all of it lies along the thighs and falls from the knees)
+    const legs = rest * down * (o.seat ? 1 : mix(1, mix(0.45, 0.94, smooth(-0.06, 0.06, z)), skirt))
+    // (below where the legs part, the inside of a wide leg is moved by its own leg alone)
+    const half = mix(mix(0.0004, 0.012, smooth(0.74, 0.82, y)), 0.05 + 0.12 * clamp((top - y) / 0.5), skirt)
     const right = smooth(half, -half, x)
     for (const [share, q] of [
       [1 - right, 'L'],
       [right, 'R'],
     ] as const) {
       if (share <= 0) continue
-      const kn = smooth(KNEE[1] + 0.055, KNEE[1] - 0.055, y) * mix(1, 0.55, skirt)
+      const kn = smooth(KNEE[1] + 0.055, KNEE[1] - 0.055, y) * (o.seat ? 1 : mix(1, 0.55, skirt))
       const an = smooth(ANKLE[1] + 0.035, ANKLE[1] - 0.012, y)
       give(`thigh${q}`, legs * share * (1 - kn))
       give(`knee${q}`, legs * share * kn * (1 - an))

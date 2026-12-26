@@ -1,13 +1,24 @@
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
 import { LIMIT, type Recipe, type Worn } from './recipe'
-import { BASE, type Shape } from './shape'
+import { BASE, type Field, type Shape } from './shape'
 
 // People from few words. A player moves six things (how tall, how old, a woman's or a man's frame, weight, muscle, the
 // head); the fifteen numbers of a shape follow from rows of real proportions, so whoever is made stands right.
 
 /** `age` in years; `frame` 0 a woman's to 1 a man's; `weight` and `muscle` −1 to 1; `height` in metres. */
-export type Figure = { height: number; age: number; frame: number; weight: number; muscle: number; head?: number }
+export type Figure = {
+  height: number
+  age: number
+  frame: number
+  weight: number
+  muscle: number
+  head?: number
+  /** its own proportions, −1 to 1 from what the rest makes of it */ by?: Partial<Record<Tweak, number>>
+}
+/** What may be set by hand over a figure, and how far each way it goes. */
+export const TWEAKS = { shoulder: 0.15, bust: 0.6, belly: 0.55, hip: 0.15, legs: 0.09, arms: 0.075, limb: 0.17, neck: 0.2, hands: 0.15, feet: 0.15 } as const satisfies Partial<Record<Field, number>>
+export type Tweak = keyof typeof TWEAKS
 type Row = Omit<Shape, 'tall'> & { m: number }
 const row = (m: number, ...v: number[]): Row => {
   const [head, legs, trunk, arms, shoulder, chest, waist, hip, bust, belly, limb, muscle, neck, hands, feet, stoop] = v
@@ -91,6 +102,11 @@ export function shapeOf(f: Figure): Shape {
     feet: r.feet,
     stoop: r.stoop,
   }
+  for (const [k, far] of Object.entries(TWEAKS) as [Tweak, number][]) s[k] += far * within(f.by?.[k] ?? 0, -1, 1)
+  s.legs = within(s.legs, 0.82, 1.15)
+  s.arms = within(s.arms, 0.85, 1.12)
+  s.bust = young ? r.bust : within(s.bust, 0, 1.25)
+  s.belly = within(s.belly, 0, 1)
   s.shoulder = within(s.shoulder, 0.78, 1.12)
   s.chest = within(s.chest, 0.8, 1.14)
   // (the shoulders' own field is over the chest's, which carries the arms out too)

@@ -3,7 +3,8 @@ import { dice } from '../sdf'
 import { anyone, CLOTHES, dressed, read, wear } from './dress'
 import type { Slot } from './kit'
 import { PARTS } from './parts'
-import { heights, person, shapeOf, WISHES, type Figure } from './people'
+import { lieOn } from './assemble'
+import { heights, person, shapeOf, TWEAKS, WISHES, type Figure } from './people'
 import { LIMIT } from './recipe'
 import { clash, type Card } from './rules'
 import { amounts, baseBody, bend, fieldsAt, FIELDS } from './shape'
@@ -12,7 +13,7 @@ const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
 const figure = (r: () => number): Figure => {
   const [age, frame] = [7 + r() * 73, r()]
   const [lo, , hi] = heights(age, frame)
-  return { age, frame, height: lo + (hi - lo) * r(), weight: r() * 2 - 1, muscle: r() * 2 - 1, head: 0.94 + r() * 0.12 }
+  return { age, frame, height: lo + (hi - lo) * r(), weight: r() * 2 - 1, muscle: r() * 2 - 1, head: 0.94 + r() * 0.12, by: Object.fromEntries(Object.keys(TWEAKS).map((k) => [k, r() * 2 - 1])) }
 }
 /** what is wrong with what is worn (nothing: they may go out) */
 const wrong = (parts: ReturnType<typeof dressed>) => {
@@ -71,6 +72,24 @@ describe('a shape', () => {
   })
 })
 
+describe('sitting down in a skirt', () => {
+  it('the cloth comes in to the legs and stays outside them', () => {
+    const [legs, cloth]: number[][] = [[], []]
+    for (let y = 0.5; y < 0.95; y += 0.01)
+      for (let a = 0; a < 6.28; a += 0.2) {
+        for (const s of [-1, 1]) legs.push(s * 0.09 + Math.cos(a) * 0.075, y, Math.sin(a) * 0.075)
+        cloth.push(Math.cos(a) * 0.27, y, Math.sin(a) * 0.22)
+      }
+    const out = lieOn(cloth, legs)
+    for (let k = 0; k < out.length; k += 3) {
+      const [x, z] = [Math.abs(out[k]), out[k + 2]]
+      expect(Math.hypot(x - 0.09, z), `${x} ${z}`).toBeGreaterThan(0.075)
+      expect(x).toBeLessThan(0.19)
+      expect(Math.abs(z)).toBeLessThan(0.1)
+    }
+  })
+})
+
 describe('getting dressed', () => {
   it('the twelve wear what goes together', () => {
     for (const [k, w] of Object.entries(WISHES)) expect(wrong(w.parts), k).toEqual([])
@@ -109,6 +128,7 @@ describe('a person as text', () => {
   it('comes back as they were', () => {
     for (let k = 0; k < 50; k++) {
       const w = anyone(cards, k)
+      w.figure.by = { hip: 0.5, legs: -0.25 }
       const p = person('x', read(cards, JSON.stringify(w))!)
       expect(JSON.parse(JSON.stringify(p))).toEqual(JSON.parse(JSON.stringify(person('x', w))))
     }

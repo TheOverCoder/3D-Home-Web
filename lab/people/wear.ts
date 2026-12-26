@@ -402,7 +402,8 @@ export function trousers(s: Self, o: LegWish): Worn {
   const fold = creases(body, { legs: 0.0036 * (o.fold ?? 1), seed: 8 })
   const yEnd = HIP[1] - to * (HIP[1] - ANKLE[1])
   const bare: Sdf = (x, y, z) => {
-    const l = smax(leg(Math.abs(x), y, z), yEnd - y, 0.006)
+    // (two legs, however wide: never one cloth between them)
+    const l = smax(smax(leg(Math.abs(x), y, z), 0.0035 - Math.abs(x) - 3 * Math.max(0, y - 0.76), 0.003), yEnd - y, 0.006)
     return smax(smin(hips(x, y, z), l, 0.03), y - waist, 0.005)
   }
   const f: Sdf = (x, y, z) => bare(x, y, z) - (y < 0.95 ? fold(x, y, z) * smooth(yEnd - 0.01, yEnd + 0.07, y) : 0)

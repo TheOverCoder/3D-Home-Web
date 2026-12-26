@@ -19,7 +19,11 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
 `node lab/people/build.mjs <folder> [bake] [app] [pictures]` builds the whole page into `<folder>/page` (about two minutes; name a step to run
 it alone). The tests: `npx vitest run lab/people`.
 
-Not solved yet: skirts and long coats are not right when seated; long hair does not swing; very near, collars and beards have
+Seated, a skirt or a coat's tail is drawn in to the legs under it (`Person.seat`, 0 to 1: whoever poses a person calls it).
+
+What is missing and the engines proposed beside it: `update-v1/ENGINES-PLAN.md`.
+
+Not solved yet: long hair and skirts do not swing; very near, collars and beards have
 rough edges; no light version of a person for a crowd; attachment points for tools. Before a save holds a recipe, the
 parts' names must be fixed for good and the recipe given a version.
 

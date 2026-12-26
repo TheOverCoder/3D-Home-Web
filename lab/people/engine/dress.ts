@@ -1,5 +1,5 @@
 import type { Slot } from './kit'
-import { heights, type Figure, type Wish } from './people'
+import { heights, TWEAKS, type Figure, type Tweak, type Wish } from './people'
 import type { Worn } from './recipe'
 import { clash, type Card } from './rules'
 
@@ -235,6 +235,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
       weight: num(f.weight, -1, 1, 0),
       muscle: num(f.muscle, -1, 1, 0),
       head: num(f.head, 0.94, 1.06, 1),
+      by: Object.fromEntries((Object.keys(TWEAKS) as Tweak[]).map((k) => [k, num((f.by as Record<string, unknown> | undefined)?.[k], -1, 1, 0)]).filter(([, v]) => v)),
     },
     skin: color(o.skin)!,
     lips: color(o.lips) ?? undefined,

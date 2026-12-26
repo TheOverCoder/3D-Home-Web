@@ -2,7 +2,7 @@ import { assemble, Store } from '../engine/assemble'
 import { anyone, CLOTHES, EYES, HAIRS, read, SKINS, wear, type Locks } from '../engine/dress'
 import type { Feature } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
-import { faceOf, heights, person, tintOf, WISHES, type Figure, type Wish } from '../engine/people'
+import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
 import { LIMIT, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { Stage, type Act } from './stage'
@@ -315,6 +315,18 @@ const FACE: [string, [Feature, string][]][] = [
     ],
   ],
 ]
+const TWEAK: [Tweak, string][] = [
+  ['shoulder', 'כתפיים'],
+  ['bust', 'חזה'],
+  ['belly', 'בטן'],
+  ['hip', 'ירכיים'],
+  ['legs', 'אורך רגליים'],
+  ['arms', 'אורך ידיים'],
+  ['limb', 'עובי גפיים'],
+  ['neck', 'עובי צוואר'],
+  ['hands', 'כפות ידיים'],
+  ['feet', 'כפות רגליים'],
+]
 const VIEWS: Record<string, () => Node[]> = {
   who: () => {
     const mine = kept<Me[]>('mine') ?? []
@@ -448,6 +460,8 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => percent(v - 1),
         (v) => set({ head: v }),
       ),
+      h('פרופורציות'),
+      ...TWEAK.filter(([k]) => k !== 'bust' || (f.age >= 14 && f.frame < 0.6)).map(([k, t]) => slider(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }))),
       el('p', { className: 'note', textContent: 'הבגדים מתאימים את עצמם לכל גוף, לבד.' }),
       h('גוון עור'),
       dots(SKINS, me.skin, 'גוון עור', (c, live) => {
@@ -572,7 +586,6 @@ const VIEWS: Record<string, () => Node[]> = {
           stage.act = k
           show()
         })
-        b.disabled = k === 'sit' && stage.skirt
         return b
       }),
     ),
@@ -587,7 +600,6 @@ const VIEWS: Record<string, () => Node[]> = {
       ),
     ),
     el('p', { className: 'note', id: 'say' }),
-    ...(stage.skirt ? [el('p', { className: 'note', textContent: 'ישיבה עדיין לא נראית טוב בחצאית או במעיל ארוך, ולכן היא כבויה.' })] : []),
   ],
 }
 const TABS: [string, string][] = [
