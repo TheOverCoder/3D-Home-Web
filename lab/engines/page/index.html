@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>המנועים</title>
+<meta name="claude:search" content="Hebrew 3D engines that make a game's things out of settings and dice: people, clothes, cloth and stitches, movement, buildings, fences, trees and land, furniture, rooms, and a whole place at once. In the people engine: The viewer sets height, age, build and weight, shapes the face with sliders, swaps hair and each piece of clothing, changes colours and patterns, rolls a random person, and watches the character blink, talk, walk and wave. A person can be saved in the browser or copied as text.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:#a9d0c4;--bg:light-dark(#fffaf0,#1c2421);--card:light-dark(#fff,#28332f);--ink:light-dark(#22322b,#f3efe4);--soft:light-dark(#5b6a62,#b3beb5);--line:light-dark(#22322b26,#f3efe42e);--on:light-dark(#22322b,#f3efe4);--off:light-dark(#fffaf0,#1c2421);--hot:#d9572f;:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--nav:54px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,Arial,sans-serif;overflow-x:clip}
+#engines{position:sticky;top:0;z-index:4;height:var(--nav);display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;background:var(--bg);padding:5px 12px}
+#engines button{border-color:transparent;background:none;padding:0 12px}
+#engines button[aria-pressed=true]{background:var(--on)}
+.stage{position:sticky;top:var(--nav);z-index:2;height:48svh;min-height:250px;background:radial-gradient(ellipse at 50% 30%,#fff9,transparent 62%),var(--sky);color:#22322b;overflow:hidden}
+#view,#world{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#top,#top2{position:absolute;inset-inline:12px;top:10px;display:flex;justify-content:space-between;align-items:start;gap:8px;pointer-events:none}
+#top>*,#top2>*{pointer-events:auto}
+h1{font-size:clamp(20px,5.4vw,30px);line-height:1.05;margin:4px 0 0;font-weight:700}
+#tools,#tools2{display:flex;flex-direction:column;gap:6px}
+#tools button,#tools2 button{width:44px;padding:0;background:#fffc;border:0;color:#22322b;display:grid;place-items:center}
+#tools button:disabled,#tools2 button:disabled{opacity:.4}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#dice,#dice2{position:absolute;bottom:12px;inset-inline-start:12px;background:var(--hot);color:#fff;border:0;display:flex;align-items:center;gap:8px;font-weight:700;padding-inline:14px 18px}
+#zoom,#zoom2{position:absolute;bottom:12px;inset-inline-end:12px;background:#fffc;border:0;color:#22322b}
+#wait,#fail,#fail2{position:absolute;inset:42% 0 auto;text-align:center;font-weight:500;pointer-events:none}#fail button{pointer-events:auto}
+#tabs{position:sticky;top:calc(var(--nav) + max(48svh,250px));z-index:2;display:flex;background:var(--bg);border-bottom:1.5px solid var(--line);padding:6px 6px 0}
+#tabs button{flex:1;border:0;border-radius:12px 12px 0 0;padding:0 2px;border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
+main{min-height:52svh;padding:6px 16px 48px}
+button{font:500 15px/1.2 Rubik,Arial,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:0 15px;flex:none;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--on);color:var(--off);border-color:var(--on)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h2{font-size:17px;margin:16px 0 4px;font-weight:700}h3{font-size:15px;margin:12px 0 2px;font-weight:500}
+.yes{grid-template-columns:104px 1fr}
+#numbers{position:absolute;top:44px;inset-inline-start:12px;font-size:12px;pointer-events:none;color:#22322bb3}
+.row{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0}
+.line{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;padding:4px 0}
+.pics button{border-radius:14px;padding:4px 4px 7px;display:grid;justify-items:center;align-content:start;gap:4px;font-size:13px;min-height:112px}
+.pic{display:block;width:100%;aspect-ratio:7/8;border-radius:10px;background:#dfe8df url(pictures.jpg)}
+.pics .none{align-content:center}
+.dot{width:44px;padding:0;background:var(--c);background-clip:padding-box;border:4px solid transparent;box-shadow:inset 0 0 0 1px #0002}
+.dot[aria-pressed=true]{background:var(--c);background-clip:padding-box;border-color:var(--on)}
+.any{width:44px;height:44px;padding:0;border:4px solid transparent;border-radius:50%;background:conic-gradient(#e55,#ec5,#5b6,#4bd,#75d,#e55);position:relative;overflow:hidden;flex:none}
+.any input{position:absolute;inset:-10px;width:80px;height:80px;opacity:0;cursor:pointer}
+.sl{display:grid;grid-template-columns:104px 1fr 52px;align-items:center;gap:10px;min-height:46px}
+.sl b{font-weight:500;font-size:15px}.sl output{font-size:13px;color:var(--soft);text-align:end;direction:ltr}
+input[type=range]{width:100%;height:36px;accent-color:var(--hot);touch-action:pan-y;margin:0}
+.note{color:var(--soft);font-size:14px;margin:4px 0;max-width:62ch}
+textarea,input[type=text]{width:100%;font:16px/1.4 Rubik,Arial,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{height:84px;direction:ltr;font-size:16px}
+.saved{display:inline-flex;align-items:center}.saved button+button{margin-inline-start:-1.5px;border-start-start-radius:0;border-end-start-radius:0;padding:0 12px;min-width:44px}.saved button:first-child{border-start-end-radius:0;border-end-end-radius:0}
+@media(min-width:900px){section.engine{display:grid;grid-template-columns:1fr minmax(420px,520px);grid-template-rows:auto 1fr}.stage{grid-row:1/3;height:calc(100svh - var(--nav))}#tabs{top:var(--nav)}main{padding-bottom:80px}#engines{justify-content:center}}
+</style></head><body>
+<nav id="engines" aria-label="המנועים"></nav>
+<section class="engine" id="e-people"><div class="stage" id="stage" aria-label="הדמות"><canvas id="view"></canvas>
+<div id="top"><div><h1 id="name"></h1></div><div id="tools">
+<button id="undo" type="button" aria-label="לבטל"><svg viewBox="0 0 24 24"><path d="M9 7H15.5a5 5 0 0 1 0 10H8M9 7l4-4M9 7l4 4"/></svg></button>
+<button id="redo" type="button" aria-label="לחזור על זה"><svg viewBox="0 0 24 24"><path d="M15 7H8.5a5 5 0 0 0 0 10H16M15 7l-4-4M15 7l-4 4"/></svg></button></div></div>
+<button id="dice" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
+<button id="zoom" type="button">פנים</button>
+<div id="wait">טוען את הדמות…</div><div id="fail" hidden>הדמות לא נטענה. <button id="again" type="button">לנסות שוב</button></div></div>
+<div id="tabs" role="tablist"></div><main id="panel" role="tabpanel"></main></section>
+<section class="engine" id="e-things" hidden><div class="stage" id="stage2" aria-label="מה שנוצר"><canvas id="world"></canvas>
+<div id="top2"><div><h1 id="name2"></h1></div><div id="tools2">
+<button id="undo2" type="button" aria-label="לבטל"><svg viewBox="0 0 24 24"><path d="M9 7H15.5a5 5 0 0 1 0 10H8M9 7l4-4M9 7l4 4"/></svg></button>
+<button id="redo2" type="button" aria-label="לחזור על זה"><svg viewBox="0 0 24 24"><path d="M15 7H8.5a5 5 0 0 0 0 10H16M15 7l-4-4M15 7l-4 4"/></svg></button></div></div>
+<div id="numbers"></div>
+<button id="dice2" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
+<div id="fail2" hidden>זה לא נוצר. נסו „לבטל”.</div></div>
+<main id="panel2"></main></section>
+<script type="module" src="app.js"></script></body></html>

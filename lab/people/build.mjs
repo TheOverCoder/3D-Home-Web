@@ -1,4 +1,4 @@
-// `node lab/people/build.mjs <folder> [bake] [app] [pictures]`: makes the creator into a folder that any server can give.
+// `node lab/people/build.mjs <folder> [bake] [app] [pictures]`: makes the engines' page into a folder that any server can give.
 // `bake`: every part and what it covers (about a minute and a half); `app`: the page; `pictures`: one of each part and
 // each person, taken from the page itself, on one sheet. With none named, all three. The page is `<folder>/page`; the parts
 // as they are baked stay beside it.
@@ -9,7 +9,7 @@ import { cpus } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { rolldown } from 'rolldown'
+import { bundle } from '../engines/base/kit.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const run = promisify(execFile)
@@ -19,10 +19,6 @@ const does = (k) => !want.length || want.includes(k)
 const out = path.join(to, 'page')
 const b = path.join(to, 'baked')
 for (const d of [b, path.join(out, 'p')]) mkdirSync(d, { recursive: true })
-const bundle = async (input, file, platform) => {
-  const r = await rolldown({ input, platform, logLevel: 'silent' })
-  await r.write({ file, format: 'esm' })
-}
 if (does('bake')) {
   const maker = path.join(to, 'bake.mjs')
   await bundle(path.join(here, 'engine/bake.ts'), maker, 'node')
@@ -51,8 +47,8 @@ if (does('bake')) {
   console.log('baked')
 }
 if (does('app')) {
-  await bundle(path.join(here, 'creator/app.ts'), path.join(out, 'app.js'), 'browser')
-  cpSync(path.join(here, 'creator/index.html'), path.join(out, 'index.html'))
+  await bundle(path.join(here, '../engines/page/main.ts'), path.join(out, 'app.js'), 'browser')
+  cpSync(path.join(here, '../engines/page/index.html'), path.join(out, 'index.html'))
   console.log('the page is built')
 }
 if (does('pictures')) {

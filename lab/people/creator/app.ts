@@ -5,18 +5,12 @@ import type { Slot } from '../engine/kit'
 import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
 import { LIMIT, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
+import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
 import { Stage, type Act } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
 
 type Me = Wish & { name: string }
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, more: Record<string, unknown> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag)
-  Object.assign(e, more)
-  e.append(...kids)
-  return e
-}
 const stage = new Stage($<HTMLCanvasElement>('view'))
 let cards = new Map<string, Card>()
 let store: Store
@@ -46,9 +40,18 @@ function settle() {
   keep('now', me)
   tools()
 }
-const tools = () => {
-  $<HTMLButtonElement>('undo').disabled = !past.length
-  $<HTMLButtonElement>('redo').disabled = !future.length
+/** Another engine's panel on this same person (clothes, cloth, movement): it has the dice and the undo meanwhile. */
+export type Guest = { show: () => void; surprise: () => void; undo: () => void; redo: () => void; back: boolean; ahead: boolean }
+let guest: Guest | null = null
+export function lodge(g: Guest | null) {
+  guest = g
+  $('tabs').hidden = !!g
+  tools()
+  show()
+}
+export const tools = () => {
+  $<HTMLButtonElement>('undo').disabled = !(guest ? guest.back : past.length)
+  $<HTMLButtonElement>('redo').disabled = !(guest ? guest.ahead : future.length)
 }
 function back(from: string[], to: string[]) {
   const s = from.pop()
@@ -60,23 +63,11 @@ function back(from: string[], to: string[]) {
   void make()
   show()
 }
-$('undo').onclick = () => back(past, future)
-$('redo').onclick = () => back(future, past)
+$('undo').onclick = () => (guest ? guest.undo() : back(past, future))
+$('redo').onclick = () => (guest ? guest.redo() : back(future, past))
 
-const keep = (k: string, v: unknown) => {
-  try {
-    localStorage.setItem(`people:${k}`, JSON.stringify(v))
-  } catch {
-    /* a private window: nothing is kept */
-  }
-}
-const kept = <T>(k: string): T | null => {
-  try {
-    return JSON.parse(localStorage.getItem(`people:${k}`) ?? 'null') as T
-  } catch {
-    return null
-  }
-}
+const keep = (k: string, v: unknown) => keepAs(`people:${k}`, v)
+const kept = <T>(k: string) => keptAs<T>(`people:${k}`)
 
 // ── the person, made again: one at a time, the newest wins ──
 let busy = false
@@ -112,46 +103,21 @@ const LONG = new Set(['sundress', 'shirtdress', 'skirt-short', 'skirt-knee', 'sk
 
 // ── controls ──
 const panel = $('panel')
-const h = (t: string) => el('h2', { textContent: t })
-const row = (...k: Node[]) => el('div', { className: 'row' }, ...k)
-const chip = (t: string, on: boolean, go: () => void) => {
-  const b = el('button', { type: 'button', textContent: t, onclick: go })
-  b.setAttribute('aria-pressed', String(on))
-  return b
-}
-function slider(name: string, v: number, [a, b]: [number, number], text: (v: number) => string, go: (v: number) => void) {
-  const out = el('output', { textContent: text(v) })
-  const i = el('input', { type: 'range', min: String(a), max: String(b), step: String((b - a) / 100), value: String(v) })
-  i.setAttribute('aria-label', name)
-  i.oninput = () => {
-    out.textContent = text(+i.value)
-    go(+i.value)
-  }
-  i.onchange = settle
-  return el('label', { className: 'sl' }, el('b', { textContent: name }), i, out)
-}
-function dots(list: string[], now: string | null | undefined, name: string, go: (c: string, live: boolean) => void) {
-  const box = row()
-  for (const c of list) {
-    const b = chip('', now?.toLowerCase() === c, () => {
-      go(c, false)
+const slider = (name: string, v: number, ends: [number, number], text: (v: number) => string, go: (v: number) => void) => anySlider(name, v, ends, text, go, settle)
+const dots = (list: string[], now: string | null | undefined, name: string, go: (c: string, live: boolean) => void) =>
+  anyDots(
+    list,
+    now,
+    name,
+    (c, live) => {
+      go(c, live)
+      if (!live) show()
+    },
+    () => {
+      settle()
       show()
-    })
-    b.className = 'dot'
-    b.style.setProperty('--c', c)
-    b.setAttribute('aria-label', `${name} ${c}`)
-    box.append(b)
-  }
-  const any = el('input', { type: 'color', value: now ?? list[0] })
-  any.setAttribute('aria-label', `${name}: כל צבע`)
-  any.oninput = () => go(any.value, true)
-  any.onchange = () => {
-    settle()
-    show()
-  }
-  box.append(el('span', { className: 'any' }, any))
-  return box
-}
+    },
+  )
 const COLORS = [
   '#f4efe4',
   '#e0a63a',
@@ -398,10 +364,7 @@ const VIEWS: Record<string, () => Node[]> = {
       row(
         chip('להעתיק את הדמות', false, () => {
           box.value = JSON.stringify(me)
-          box.select()
-          const no = () => (note.textContent = 'סמנו את הטקסט והעתיקו.')
-          if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => (note.textContent = 'הועתק. אפשר להדביק בשיחה.'), no)
-          else no()
+          copy(box, note)
         }),
         chip('לטעון מהטקסט', false, () => {
           const w = read(cards, box.value)
@@ -622,6 +585,10 @@ for (const [k, t] of TABS) {
   $('tabs').append(b)
 }
 function show() {
+  if (guest) {
+    guest.show()
+    return
+  }
   for (const [k] of TABS) $(`tab-${k}`).setAttribute('aria-selected', String(k === tab))
   const y = scrollY
   const line = panel.querySelector('.line')?.scrollLeft
@@ -635,6 +602,10 @@ function zoom(near: boolean) {
 }
 $('zoom').onclick = () => zoom(!stage.near)
 $('dice').onclick = () => {
+  if (guest) {
+    guest.surprise()
+    return
+  }
   change({ ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה' })
   if (stage.act === 'sit') stage.act = 'stand'
   show()
@@ -700,12 +671,13 @@ const PLAIN: Me = {
     hair: { id: 'crop' },
   },
 }
-;(window as unknown as { creator: unknown }).creator = {
+export const creator = {
   BARE,
   stage,
   get: () => me,
   set: (w: Me) => change(w),
   cards: () => cards,
+  store: () => store,
   anyone: (seed: number) => anyone(cards, seed),
   people: () => Object.keys(WISHES),
   wait,
@@ -728,3 +700,4 @@ const PLAIN: Me = {
     stage.look(0.3, (t.joints.head[1] + 0.03) * t.tall, 0.62 * (0.4 + 0.6 * t.tall))
   },
 }
+;(window as unknown as { creator: unknown }).creator = creator

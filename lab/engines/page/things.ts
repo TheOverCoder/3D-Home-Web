@@ -1,0 +1,105 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { light, reach, tone } from '../base/light'
+import { build, discard, type Built, type Thing } from '../base/thing'
+
+// Where a house, a tree or a chair stands to be looked at: a finger turns it, two bring it nearer.
+
+export class Things {
+  fps = 0
+  built: Built | null = null
+  thing: Thing | null = null
+  readonly scene = new THREE.Scene()
+  readonly cam = new THREE.PerspectiveCamera(26, 1, 0.05, 900)
+  readonly orbit: OrbitControls
+  readonly r: THREE.WebGLRenderer
+  /** more to do each frame (the place's people) */
+  step: ((s: number, dt: number) => void) | null = null
+  private sun: THREE.DirectionalLight
+  private spin = 0
+  private was = 0
+  private still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    tone(this.r)
+    this.sun = light(this.scene, this.r, 6)
+    this.orbit = new OrbitControls(this.cam, canvas)
+    this.orbit.enablePan = false
+    this.orbit.enableDamping = true
+    this.orbit.maxPolarAngle = 1.55
+    this.orbit.minPolarAngle = 0.15
+    this.orbit.autoRotateSpeed = 1.1
+    canvas.addEventListener('pointerdown', () => (this.spin = 0))
+    let frames = 0
+    let since = performance.now()
+    this.r.setAnimationLoop((ms) => {
+      this.draw(ms / 1000)
+      frames++
+      if (performance.now() - since > 1000) {
+        this.fps = Math.round((frames * 1000) / (performance.now() - since))
+        frames = 0
+        since = performance.now()
+      }
+    })
+  }
+  /** Another thing in its place. `anew`: the camera goes round to see all of it. */
+  put(t: Thing, anew: boolean) {
+    const b = build(t)
+    if (this.built) {
+      this.scene.remove(this.built.root)
+      discard(this.built)
+    }
+    this.built = b
+    this.thing = t
+    this.scene.add(b.root)
+    if (anew) this.frame()
+  }
+  clear() {
+    if (!this.built) return
+    this.scene.remove(this.built.root)
+    discard(this.built)
+    this.built = this.thing = null
+  }
+  frame(side = 0.6) {
+    if (!this.built) return
+    const box = new THREE.Box3().setFromObject(this.built.root)
+    const size = box.getSize(new THREE.Vector3())
+    this.look(box.getCenter(new THREE.Vector3()), size, side)
+    this.spin = this.still ? 0 : 1
+  }
+  look(mid: THREE.Vector3, size: THREE.Vector3, side = 0.6, up = 0.32) {
+    const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)
+    const round = Math.hypot(size.x, size.z)
+    const t = Math.tan((this.cam.fov * Math.PI) / 360)
+    const far = Math.max(size.y * 0.62 + round * 0.12, (round * 0.66) / aspect) / t + round * 0.35
+    this.orbit.minDistance = Math.max(0.25, round * 0.35)
+    this.orbit.maxDistance = far * 2.2
+    this.orbit.target.copy(mid)
+    this.cam.near = Math.max(0.03, far / 200)
+    this.cam.far = far * 8 + 50
+    this.cam.updateProjectionMatrix()
+    this.cam.position.set(Math.sin(side) * Math.cos(up) * far, mid.y + Math.sin(up) * far, Math.cos(side) * Math.cos(up) * far)
+    reach(this.sun, Math.max(2.4, Math.max(round, size.y) * 1.5))
+    this.orbit.update()
+  }
+  private size = ''
+  private draw(now: number) {
+    const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]
+    if (!w || !h) return
+    const d = Math.min(devicePixelRatio, 2)
+    const size = `${w} ${h} ${d}`
+    if (size !== this.size) {
+      this.size = size
+      this.r.setPixelRatio(d)
+      this.r.setSize(w, h, false)
+      this.cam.aspect = w / h
+      this.cam.updateProjectionMatrix()
+      if (!this.step) this.frame()
+    }
+    this.step?.(now, Math.min(0.1, now - this.was))
+    this.was = now
+    this.orbit.autoRotate = this.spin > 0
+    this.orbit.update()
+    this.r.render(this.scene, this.cam)
+  }
+}
