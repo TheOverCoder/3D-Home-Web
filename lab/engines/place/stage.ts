@@ -13,6 +13,7 @@ import { MOODS } from '../../people/engine/recipe'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import { build, discard, type Built } from '../base/thing'
+import { clothMesh } from '../cloth/thing'
 import motion, { FACES, idles, pair, type Mover, type Together, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
@@ -217,6 +218,8 @@ const HOURS: Record<string, { sun: number; much: number; sky: number; ground: nu
   day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 0 },
   morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe3c0', dim: 0.45 },
   dusk: { sun: 0xffa768, much: 2.5, sky: 0xb9b6e6, ground: 0x7a5c60, fill: 1.15, room: 0.24, at: [0.8, 0.28, 0.42], tint: '#f0a98c', dim: 0.72 },
+  /** a room in the evening: its lamps, and the dark behind the windows */
+  lamps: { sun: 0xffc98c, much: 2.1, sky: 0xffe0b8, ground: 0x8a6048, fill: 1.25, room: 0.22, at: [0.22, 0.86, 0.46], tint: '#2b3558', dim: 0.94 },
 }
 type Actor = {
   p: Person
@@ -253,6 +256,11 @@ export class PlaceStage {
     this.root.add(s)
     for (const m of s.children) this.own.push((m as THREE.Mesh).geometry)
     this.tris = plan.tris
+    if (plan.woven) {
+      const m = clothMesh(plan.woven)
+      this.root.add(m)
+      this.own.push(plan.woven)
+    }
     const g = plan.ground
     if (g) {
       const map = painted(g, seed, px)
@@ -311,8 +319,11 @@ export class PlaceStage {
     this.light()
   }
   private readonly time = { value: 0 }
+  private hour() {
+    return HOURS[!this.plan.ground && this.plan.hour === 'dusk' ? 'lamps' : this.plan.hour] ?? HOURS.day
+  }
   private light() {
-    const h = HOURS[this.plan.hour] ?? HOURS.day
+    const h = this.hour()
     const { scene, sun, hemi } = this.w
     sun.color.set(h.sun)
     sun.intensity = h.much
@@ -325,7 +336,7 @@ export class PlaceStage {
   }
   /** The sky behind it, for the page's own colours. */
   sky(): [string, string] {
-    const h = HOURS[this.plan.hour] ?? HOURS.day
+    const h = this.hour()
     const t = new THREE.Color(h.tint)
     return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).lerp(t, h.dim).getHexString()}`) as [string, string]
   }
@@ -340,6 +351,8 @@ export class PlaceStage {
       const act = who.act
       // (whoever works with their hands has them free)
       delete (wish as { hold?: unknown }).hold
+      // (in a house a hat, a bag and gloves hang by the door; a school bag stays, and now and then a hat)
+      if (!this.plan.ground) for (const s of ['hat', 'back', 'hands'] as const) if (!(s === 'back' && who.dress === 'school') && who.seed % 9) delete wish.parts[s]
       const p = await assemble(store, person(`place ${k}`, wish))
       if (this.gone) return
       const l = light ? await levels(p) : null

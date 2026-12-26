@@ -4,9 +4,10 @@ import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import { OCCASIONS } from '../cloth/outfit'
 import furniture, { KINDS } from '../furniture/engine'
+import { ROOMS } from '../furniture/groups'
 import { ACTS } from '../motion/acts'
 import nature from '../nature/engine'
-import place, { apart, MOST, type Place } from './engine'
+import place, { apart, IDLE, KIDS, MOST, WEARS, type Place } from './engine'
 import { THEMES } from './themes'
 
 test('a place names only what the other engines have', () => {
@@ -67,4 +68,25 @@ test('a room asked for three people holds more than one, all of them inside it',
     if (p.people.length > 1) most++
   }
   expect(most).toBeGreaterThan(7)
+})
+
+test('what is done, worn and by whom in a room names what there is', () => {
+  const rooms: string[] = ROOMS.map((r) => r.id)
+  for (const id of [...Object.keys(IDLE), ...Object.keys(WEARS), ...Object.keys(KIDS)]) expect(rooms, id).toContain(id)
+  // (on their feet: they stand in the middle of the floor)
+  for (const id of Object.values(IDLE).flat()) expect(ACTS.get(id)?.rest, id).toBe('stand')
+  for (const id of Object.values(WEARS).flat())
+    expect(
+      OCCASIONS.map((o) => o.id),
+      id,
+    ).toContain(id)
+})
+test('every room can be asked for, and a class has its teacher', () => {
+  for (const { id } of ROOMS) {
+    const r = surprise(place, 9, { style: 'inside' })
+    const p = place.make({ ...r.values, room: id, people: 4 }, r.seed)
+    expect(p.items[0].recipe.values.room).toBe(id)
+    expect(p.people.length, id).toBeGreaterThan(0)
+    if (id === 'classroom') expect(p.people[0]).toMatchObject({ act: 'explain', kid: false })
+  }
 })

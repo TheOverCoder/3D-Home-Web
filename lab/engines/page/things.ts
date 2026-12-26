@@ -62,6 +62,7 @@ export class Things {
   /** Another thing in its place. `anew`: the camera goes round to see all of it. */
   put(t: Thing, anew: boolean) {
     const b = build(t)
+    this.lift()
     if (this.built) {
       this.scene.remove(this.built.root)
       discard(this.built)
@@ -71,7 +72,20 @@ export class Things {
     this.scene.add(b.root)
     if (anew) this.frame()
   }
+  private laid: THREE.Mesh | null = null
+  /** One thing more with it, of a make of its own (cloth). It goes when the thing does. */
+  lay(m: THREE.Mesh) {
+    this.laid = m
+    this.scene.add(m)
+  }
+  private lift() {
+    if (!this.laid) return
+    this.scene.remove(this.laid)
+    this.laid.geometry.dispose()
+    this.laid = null
+  }
   clear() {
+    this.lift()
     this.usual()
     this.step = null
     if (!this.built) return

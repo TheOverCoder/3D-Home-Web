@@ -2,16 +2,19 @@ import { creator, lodge } from '../../people/creator/app'
 import type { Engine } from '../base/engine'
 import type { Thing } from '../base/thing'
 import * as THREE from 'three'
+import type { BufferGeometry } from 'three'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import furniture from '../furniture/engine'
-import { room } from '../furniture/room'
+import { clothsOf } from '../furniture/cloths'
+import { furnish, room } from '../furniture/room'
 import nature from '../nature/engine'
 import { land } from '../nature/land'
 import { KINDS, kindOf } from '../nature/rows'
 import place, { raise, type Place } from '../place/engine'
 import { PlaceStage } from '../place/stage'
 import toolbox from '../tools/engine'
+import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
 import { Panel } from './panel'
@@ -52,6 +55,8 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
         // (the camera stays while a slider moves, and goes back only for something of another size)
         stage.put(t, !stage.built || (!moving && Math.abs(Math.log(size / wide)) > 0.2))
         if (!moving) wide = size
+        // (near, a room's rugs are woven)
+        if (e === rooms && woven) stage.lay(clothMesh(woven))
         $('fail2').hidden = true
       } catch (x) {
         console.error(x)
@@ -170,8 +175,17 @@ setInterval(() => {
 }, 700)
 
 tabs.unshift(placeTab())
+let woven: BufferGeometry | null = null
+const rooms: Engine<Thing> = {
+  ...room,
+  make(v, seed) {
+    const r = furnish(v, seed)
+    woven = clothsOf(r, seed)
+    return r.b.done(6, false)
+  },
+}
 const plants: Engine<Thing> = { ...nature, sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1] }
-for (const e of [buildings, lines, plants, land, room, furniture, toolbox]) tabs.push(thing(e, e === room ? -0.42 : null))
+for (const e of [buildings, lines, plants, land, rooms, furniture, toolbox]) tabs.push(thing(e, e === rooms ? -0.42 : null))
 
 // ── which one ──
 let now = ''

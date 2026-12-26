@@ -1,3 +1,4 @@
+import type { BufferGeometry } from 'three'
 import type { V3 } from '../../../src/lib/sculpt'
 import { dice, type Dice } from '../base/dice'
 import { surprise, type Engine, type Recipe } from '../base/engine'
@@ -6,7 +7,9 @@ import { thingTris, type Mark, type Thing } from '../base/thing'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import furniture from '../furniture/engine'
-import { room } from '../furniture/room'
+import { clothsOf } from '../furniture/cloths'
+import { ROOMS } from '../furniture/groups'
+import { furnish, room } from '../furniture/room'
 import { ACTS } from '../motion/acts'
 import type { What } from '../motion/pair'
 import nature from '../nature/engine'
@@ -48,7 +51,15 @@ export type Ground = {
   /** a paved middle */
   square: number
 }
-export type Place = { theme: Theme; hour: string; items: Item[]; people: Someone[]; ground: Ground | null; tris: number }
+export type Place = {
+  theme: Theme
+  hour: string
+  items: Item[]
+  people: Someone[]
+  ground: Ground | null
+  tris: number
+  /** a room's woven rugs, drawn as people's cloths are */ woven?: BufferGeometry | null
+}
 
 /** How far a pond's edge is that way, against an even one (1). */
 export const edgeOf = (a: number, b: readonly number[]) => 1 + 0.1 * Math.sin(2 * a + b[0]) + 0.07 * Math.sin(3 * a + b[1]) + 0.035 * Math.sin(5 * a + b[2])
@@ -63,6 +74,7 @@ const WHERE = [...THEMES.map((t): [string, string] => [t.id, t.label]), ['inside
 const out = (v: Values) => v.where !== 'inside'
 export const ROWS: readonly Row[] = [
   { kind: 'choice', key: 'where', label: 'איזה מקום', group: 'המקום', options: WHERE, usual: 'farm' },
+  { kind: 'choice', key: 'room', label: 'איזה חדר', group: 'המקום', options: [['any', 'הפתעה'], ...ROOMS.map((r): [string, string] => [r.id, r.label])], usual: 'any', when: (v) => !out(v) }, // prettier-ignore
   { kind: 'choice', key: 'hour', label: 'שעה', group: 'המקום', options: [['day', 'יום'], ['morning', 'בוקר'], ['dusk', 'ערב']], usual: 'day' }, // prettier-ignore
   { kind: 'choice', key: 'plan', label: 'איך זה מסודר', group: 'המקום', options: PLANS, usual: 'yard', when: (v) => out(v) && (v.houses as number) > 1 },
   { kind: 'range', key: 'houses', label: 'כמה בתים', group: 'המקום', min: 1, max: 5, step: 1, usual: 3, as: 'n', when: out },
@@ -88,7 +100,7 @@ export const STYLES: readonly Style[] = [
       hour: (t.set.hour ?? { any: ['day', 'day', 'morning', 'dusk'] }) as Style['set'][string],
     },
   })),
-  { id: 'inside', label: 'בתוך הבית', weight: 1.6, set: { where: 'inside', people: { from: 1, to: 3 }, hour: { any: ['day', 'dusk'] } } },
+  { id: 'inside', label: 'בתוך הבית', weight: 1.6, set: { where: 'inside', room: 'any', people: { from: 1, to: 3 }, hour: { any: ['day', 'dusk'] } } },
 ]
 
 type Disc = { x: number; z: number; r: number }
@@ -757,12 +769,53 @@ const seated = (id: string) => {
   const a = ACTS.get(id)
   return !!a && (a.rest === 'chair' || !!a.upper)
 }
+/** What is done in the middle of a room, where nothing of it is at hand. */
+export const IDLE: Record<string, string[]> = {
+  kitchen: ['stir', 'taste', 'carry', 'wipe-table'],
+  farm: ['stir', 'knead', 'carry'],
+  living: ['sweep', 'show', 'groove', 'stretch'],
+  bedroom: ['yawn', 'stretch', 'sweep'],
+  study: ['think', 'read', 'hips'],
+  child: ['jump', 'silly', 'cheer', 'hop'],
+  playroom: ['jump', 'silly', 'cheer', 'hop', 'groove'],
+  shop: ['wave', 'present', 'carry-crate'],
+  cafe: ['wave', 'carry', 'present'],
+  bakery: ['wave', 'carry', 'present'],
+  bathroom: ['stretch', 'yawn'],
+  dining: ['carry', 'present', 'wipe-table'],
+  hall: ['wave', 'greet', 'carry'],
+  laundry: ['fold', 'carry', 'sweep'],
+  studio: ['think', 'paint', 'hips'],
+  workshop: ['think', 'carry-crate', 'sweep'],
+  classroom: ['explain', 'count', 'hips'],
+  library: ['read', 'think', 'hips'],
+  clinic: ['explain', 'nod', 'hips'],
+  sunroom: ['stretch', 'read', 'water'],
+}
+export const WEARS: Record<string, string[]> = {
+  bedroom: ['sleep', 'sleep', 'sleep', 'city'],
+  bathroom: ['sleep', 'city'],
+  classroom: ['school'],
+  child: ['school', 'sleep', 'city'],
+  playroom: ['school', 'city', 'summer'],
+  workshop: ['work'],
+  farm: ['work', 'work', 'city'],
+  bakery: ['work', 'work', 'city'],
+  cabin: ['work', 'winter'],
+  sunroom: ['summer', 'city'],
+}
+/** how many of those in it are children (the others are of any age) */
+export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, playroom: 0.75, workshop: 0, clinic: 0.2, bakery: 0.1, shop: 0.1, cafe: 0.1 }
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]
   const y = new Yard(d, t)
   const r = surprise(room as Engine<Thing>, Math.floor(d.of('room')() * 1e9))
-  const thing = room.make(r.values, r.seed)
+  if (v.room !== 'any') r.values = room.settle!({ ...r.values, room: v.room })
+  // (in the evening it is dark behind the windows too)
+  if (v.hour === 'dusk' && r.values.view === 'auto') r.values = { ...r.values, view: 'night' }
+  const made = furnish(r.values, r.seed)
+  const thing = made.b.done(6, false)
   const i: Item = { what: 'room', recipe: r, thing, spots: [] }
   yield i
   y.add(i, { at: [0, 0], yaw: 0 })
@@ -776,30 +829,28 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const beds = (thing.marks ?? []).filter((m) => m.kind === 'lie')
   // (at the stove, the sink, a window, behind a counter: only what the motion engine knows how to do)
   const posts = (thing.marks ?? []).filter((m) => m.kind === 'stand' && (!m.act || ACTS.has(m.act)))
-  const acts: Record<string, string[]> = {
-    kitchen: ['stir', 'taste', 'fry', 'wash'],
-    farm: ['stir', 'knead', 'roll'],
-    living: ['sweep', 'dance', 'groove', 'stretch'],
-    bedroom: ['yawn', 'stretch', 'sweep'],
-    study: ['think', 'read'],
-    child: ['jump', 'silly', 'cheer', 'hop'],
-    shop: ['wave', 'present', 'carry-crate'],
-    cafe: ['wave', 'carry', 'present'],
-    bathroom: ['stretch', 'yawn'],
-    dining: ['carry', 'present', 'wipe-table'],
-  }
+  const kind = r.values.room as string
   const [hx, hz] = [thing.size[0] - 0.6, thing.size[2] - 0.6]
+  // (a class has somebody at its board)
+  const board = kind === 'classroom' && (v.people as number) > 1 ? posts.findIndex((m) => m.act === 'explain') : -1
+  if (board >= 0) {
+    const m = posts.splice(board, 1)[0]
+    y.take(m.at[0], m.at[2], 0.4)
+    y.people.push({ seed: Math.floor(q.of('teacher')() * 1e9), kid: false, dress: 'city', at: [m.at[0], m.at[2]], y: floor, yaw: (m.turn ?? 0) + 2.6, act: 'explain' })
+  }
   for (let k = 0; y.people.length < Math.min(most, v.people as number) && k < 20; k++) {
     const e = q.of(k)
     const seed = Math.floor(e.of('who')() * 1e9)
-    const dress = r.values.room === 'bedroom' && e.yes(0.7) ? 'sleep' : e.pick(['city', 'city', 'school', 'work'])
+    const dress = e.pick(WEARS[kind] ?? ['city', 'city', 'sunday', 'work'])
+    const kid = KIDS[kind] === undefined ? undefined : e.yes(KIDS[kind])
     if (beds.length && e.yes(0.4)) {
       const m = beds.splice(0, 1)[0]
-      y.people.push({ seed, dress: 'sleep', at: [m.at[0], m.at[2]], y: m.at[1], yaw: m.turn ?? 0, act: 'sleep', rest: 'lie' })
+      y.people.push({ seed, kid, dress: 'sleep', at: [m.at[0], m.at[2]], y: m.at[1], yaw: m.turn ?? 0, act: 'sleep', rest: 'lie' })
     } else if (marks.length && e.yes(0.6)) {
       const m = marks.splice(Math.floor(e() * marks.length), 1)[0]
       y.people.push({
         seed,
+        kid,
         dress,
         at: [m.at[0], m.at[2]],
         y: floor,
@@ -813,15 +864,15 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
       const at: [number, number] = [m.at[0], m.at[2]]
       if (y.people.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 0.6)) continue
       y.take(at[0], at[1], 0.4)
-      y.people.push({ seed, dress, at, y: floor, yaw: m.turn ?? 0, act: m.act ?? 'think' })
+      y.people.push({ seed, kid, dress, at, y: floor, yaw: m.turn ?? 0, act: m.act ?? 'think' })
     } else {
       const at: [number, number] = [e.in(-hx, hx), e.in(-hz, hz)]
       if (!y.free(at[0], at[1], 0.34)) continue
       y.take(at[0], at[1], 0.4)
-      y.people.push({ seed, dress, at, y: floor, yaw: e.in(-1.2, 0.4), act: e.pick(acts[r.values.room as string] ?? ['think']) })
+      y.people.push({ seed, kid, dress, at, y: floor, yaw: e.in(-1.2, 0.4), act: e.pick(IDLE[kind] ?? ['think', 'stretch', 'hips']) })
     }
   }
-  return { theme: t, hour: v.hour as string, items: y.items, people: y.people, ground: null, tris: y.tris }
+  return { theme: t, hour: v.hour as string, items: y.items, people: y.people, ground: null, tris: y.tris, woven: clothsOf(made, r.seed) }
 }
 const engine: Engine<Place> = {
   id: 'place',
