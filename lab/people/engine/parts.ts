@@ -10,6 +10,7 @@ import { egg, lumps, mix, norm, ring, smax, smin, smooth, stack, tube, type Sdf,
 import { apron, belt, bib, braces, earrings, glasses, hood, jacket, layer, poly, scarf, shoes, skirt, socks, tie, top, trousers, type TopWish, type Worn } from '../wear'
 import { pocket } from '../cut'
 import { front } from '../body'
+import { LIBRARY } from '../../engines/clothes/library'
 import { browLine, EYE } from './faceFields'
 import type { EngineHead } from './head'
 import { middle, ONE, THREE, TWO, type Baked, type Slot, type Spec, type Way } from './kit'
@@ -1216,6 +1217,7 @@ export const PARTS: Spec[] = [
   ...hats,
   ...extras,
   ...EXTRAS,
+  ...LIBRARY,
 ]
 export const inSlot = (s: Slot) => PARTS.filter((p) => p.slot === s)
 export { browLine, front }

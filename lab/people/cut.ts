@@ -227,7 +227,9 @@ function closed(name: string, cloth: Cloth, g: Grid, face: number[], ring: numbe
 }
 const outAt = (out: number | Sdf, x: number, y: number, z: number) => (typeof out === 'number' ? out : out(x, y, z))
 const lift = (on: Sdf, x: number, y: number, way: 1 | -1, out: number | Sdf): { p: V3; n: V3 } => {
-  const z = front(on, x, y, way)
+  let z = front(on, x, y, way)
+  // (past the body's side there is nothing to lie on: it stays at the side)
+  for (let k = 0; k < 24 && Math.abs(on(x, y, z)) > 0.004; k++) z = front(on, (x *= 0.96), y, way)
   const n = outOf(on, [x, y, z])
   const h = outAt(out, x, y, z)
   return { p: [x + n[0] * h, y + n[1] * h, z + n[2] * h], n }
@@ -1034,7 +1036,7 @@ export function pocket(kind: PocketKind, c: Cloth, on: Sdf, x: number, y: number
   if (kind === 'heart') {
     const heart = (px: number, py: number) => {
       const [a, b] = [Math.abs(px - x) / s, (py - y) / s]
-      return smin(Math.hypot(a - 0.0155, b - 0.012) - 0.0205, Math.max((a + b * 0.0 + (-b - 0.006) * 0.95 - 0.034) * 0.72, b - 0.012, -a - 0.03), 0.004) * s
+      return smin(Math.hypot(a - 0.0155, b - 0.012) - 0.0205, Math.max((a + (-b - 0.006) * 0.95 - 0.034) * 0.72, b - 0.012, -a - 0.03), 0.004) * s
     }
     return [
       lay({
