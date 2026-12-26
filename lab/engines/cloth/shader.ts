@@ -1,6 +1,6 @@
 import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three'
 import { SIDE } from './motifs'
-import { EDGE_FROM, EDGE_ROW, HIGH, pictures, PRINT_ROW, PRINTS_A_ROW, STEPS, WIDE } from './patterns'
+import { ALL_ROUND, EDGE_FROM, EDGE_ROW, HIGH, pictures, PRINT_ROW, PRINTS_A_ROW, STEPS, WIDE } from './patterns'
 import { LAYERS, PLACE_NAMES, PLACES, PRINT_NAMES, PRINT_SIDE, SIZES, want, type PrintName } from './prints'
 
 // How cloth is drawn: from where a place is on its garment (metres, `uv`) and the cloth's own row (patterns.ts). A few
@@ -87,10 +87,12 @@ vec3 sumTo( float x, int row ) { float n = floor( x ), t = ( x - n ) * ${f(STEPS
   return n * word( ${STEPS + 4}, row ).rgb + mix( word( k, row ).rgb, word( k + 1, row ).rgb, t - i ); }
 vec3 bands( float x, float f, int row ) { f = max( f, 0.004 ); return ( sumTo( x + 0.5 * f, row ) - sumTo( x - 0.5 * f, row ) ) / f; }
 // a drawing: how much of each layer is at p (0 to 1), a pixel being 'f' of it
-vec4 drawing( float layer, vec2 p, float f ) { vec4 s = textureLod( uMotif, vec3( p, layer ), log2( max( f * ${f(SIDE * 0.55)}, 1.0 ) ) ); return clamp( ( s - 0.5 ) * 0.25 / max( f, 0.006 ) + 0.5, 0.0, 1.0 ); }
+// ('bold': thin lines lose themselves in the smaller pictures; this much is given back)
+vec4 drawing( float layer, vec2 p, float f, float bold ) { vec4 s = textureLod( uMotif, vec3( p, layer ), log2( max( f * ${f(SIDE * 0.55)}, 1.0 ) ) ); return clamp( ( s - 0.5 + bold ) * 0.25 / max( f, 0.006 ) + 0.5, 0.0, 1.0 ); }
+vec4 drawing( float layer, vec2 p, float f ) { return drawing( layer, p, f, 0.0 ); }
 vec3 layered( vec4 c ) { return vec3( c.r * ( 1.0 - c.g ), c.g, c.b * ( 1.0 - c.r ) * ( 1.0 - c.g ) ); }
 vec2 spin( vec2 p, float a ) { float c = cos( a ), s = sin( a ); return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
-float gKind; float gBump; float gGloss; float gMetal; vec3 gSheen; vec2 gTilt; bool gCloth;
+float gKind; float gBump; float gGloss; float gMetal; vec3 gSheen; vec2 gTilt; vec2 gSlope; vec2 gAt; bool gCloth;
 
 // ── the colours: how much of the second, the third and the fourth is here, and how much a dark line covers (w) ──
 vec4 pattern( int row, vec4 a, vec2 uv, vec2 fu ) {
@@ -100,11 +102,11 @@ vec4 pattern( int row, vec4 a, vec2 uv, vec2 fu ) {
     if ( b.x < 1.5 ) return vec4( bands( q.x, f.x, row ), 0.0 );
     if ( b.x < 2.5 ) { vec3 u = bands( q.x, f.x, row ), v = bands( q.y, f.y, row ); float t = 0.5 + 0.5 * wave( ( uv.x + uv.y ) * 384.0, ( fu.x + fu.y ) * 384.0 ); return vec4( mix( u, v, 0.5 + 0.34 * ( t - 0.5 ) ), 0.0 ); }
     if ( b.x < 3.5 ) { float z = abs( fract( q.x ) - 0.5 ); return vec4( bands( q.y + z, f.x + f.y, row ), 0.0 ); }
-    if ( b.x < 4.5 ) { vec2 k = uv * 32.0; float side = step( 0.5, fract( k.x ) ); float n = q.y + ( side > 0.5 ? q.x : - q.x + 0.5 ); float e = f.x + f.y; float edge = 1.0 - 0.3 * ( 1.0 - smoothstep( 0.03, 0.06, abs( fract( k.x * 2.0 + 0.5 ) - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.03, 0.1, fu.x * 64.0 ) ); return vec4( bands( n, e, row ), ( 1.0 - edge ) ); }
+    if ( b.x < 4.5 ) { vec2 k = uv * 32.0; float side = step( 0.5, fract( k.x ) ); float n = q.y + ( side > 0.5 ? q.x : - q.x + 0.5 ); float e = f.x + f.y; float edge = mix( 1.0 - smoothstep( 0.03, 0.06, abs( fract( k.x * 2.0 + 0.5 ) - 0.5 ) ), 0.12, smoothstep( 0.05, 0.2, fu.x * 64.0 ) ); return vec4( bands( n, e, row ), 0.34 * edge ); }
     return vec4( bands( q.x + q.y, f.x + f.y, row ), 0.0 );
   }
   float far = smoothstep( 0.3, 0.8, fm );
-  if ( a.x < 2.5 ) { vec4 c = drawing( b.x, q, fm ); return mix( vec4( layered( c ), c.a ), vec4( mean.rgb, 0.0 ), smoothstep( 0.1, 0.42, fm ) ); }
+  if ( a.x < 2.5 ) { vec4 c = drawing( b.x, q, fm, b.y * smoothstep( 0.012, 0.055, fm ) ); return mix( vec4( layered( c ), c.a ), vec4( mean.rgb, 0.0 ), smoothstep( 0.1, 0.42, fm ) ); }
   if ( a.x < 3.5 ) { // a chart: 64 stitches each way
     vec2 t = q * 64.0, ft = max( f * 64.0, 1e-4 ); vec3 c;
     if ( b.y < 0.5 ) { // knitted: each stitch a little v
@@ -161,8 +163,12 @@ vec3 made( float s, vec3 col, vec2 uv, vec2 fu ) {
   if ( s < 5.5 ) { float w = wave( uv.x * 192.0, fu.x * 192.0 ); gBump = 0.0005 * w; gGloss = 0.92; gSheen = col * 0.45; return col * ( 0.92 + 0.16 * w ); } // corduroy
   if ( s < 6.5 ) { vec2 q = abs( fract( uv * 96.0 ) - 0.5 ) * 2.0; float far = smoothstep( 0.25, 0.8, fm * 96.0 ), h = max( q.x, q.y ); gBump = 0.0014 * h * h * ( 1.0 - far ); return col * mix( 0.72 + 0.34 * h * h, 0.9, far ); } // waffle
   if ( s < 7.5 || ( s > 17.5 && s < 18.5 ) ) { // quilted: diamonds, or bands one over the other
-    vec2 q = s < 7.5 ? vec2( uv.x + uv.y, uv.x - uv.y ) * 16.0 : vec2( 0.5, uv.y * 20.0 ); vec2 d = abs( fract( q ) - 0.5 ); float e = 0.5 - max( d.x, d.y ), far = smoothstep( 0.3, 1.0, fs * 16.0 ); float puff = s < 7.5 ? pow( max( cos( d.x * 3.14159 ) * cos( d.y * 3.14159 ), 0.0 ), 0.42 ) : 1.0 - exp( - e * 9.0 );
-    float t = s < 7.5 ? ( d.x > d.y ? q.y : q.x ) * 7.0 : uv.x * 112.0; float line = cut( e, 0.018, fs * 16.0 ) * on( t, 0.66, fs * 112.0 ); gBump = ( s < 7.5 ? 0.007 : 0.009 ) * puff * ( 1.0 - far ); gGloss = s < 7.5 ? 0.78 : 0.5; gSheen = col * 0.25;
+    vec2 q = s < 7.5 ? vec2( uv.x + uv.y, uv.x - uv.y ) * 16.0 : vec2( 0.5, uv.y * 20.0 ); vec2 z = fract( q ) - 0.5, d = abs( z ); float e = 0.5 - max( d.x, d.y ), fq = fs * ( s < 7.5 ? 16.0 : 20.0 ), far = smoothstep( 0.3, 1.0, fq ), puff;
+    // (how it slopes is worked out, not read from the pixels beside it: a valley stays a clean line from near)
+    if ( s < 7.5 ) { vec2 c = cos( d * 3.14159 ), n = sin( d * 3.14159 ); float k = c.x * c.y + 0.03; puff = pow( k, 0.42 ); vec2 g = - 1.32 * pow( k, - 0.58 ) * vec2( n.x * c.y, c.x * n.y ) * sign( z ) * 16.0; gSlope = vec2( g.x + g.y, g.x - g.y ) * 0.007; }
+    else { puff = 1.0 - exp( - e * 9.0 ); gSlope = vec2( 0.0, - sign( z.y ) * 9.0 * exp( - e * 9.0 ) * 20.0 * 0.009 ); }
+    gSlope *= ( 1.0 - far ) * smoothstep( 0.0, max( fq * 1.6, 0.03 ), e );
+    float t = s < 7.5 ? ( d.x > d.y ? q.y : q.x ) * 7.0 : uv.x * 112.0; float line = cut( e, 0.018, fs * 16.0 ) * on( t, 0.66, fs * 112.0 ); gGloss = s < 7.5 ? 0.78 : 0.5; gSheen = col * 0.25;
     if ( s > 7.5 ) { float w = ring( vec2( uv.x * 64.0, floor( q.y ) * 7.0 + d.y * 2.0 ), 64.0 ); gBump += 0.002 * w * ( 1.0 - puff ) * ( 1.0 - far ); }
     return col * mix( 0.62 + 0.42 * puff, 0.95, far ) * ( 1.0 - 0.25 * line ); }
   if ( s < 8.5 ) { float n = vnoise( uv * vec2( 26.0, 9.0 ) ); gGloss = 0.8; gSheen = col * 1.7 + 0.012; return col * ( 0.62 + 0.3 * n ); } // velvet
@@ -199,6 +205,7 @@ vec3 stitchOf( float k, vec2 s, vec2 f ) { // (thread, how high, and how much of
 }
 // all of it: the fold, the pucker, the thread, and what is sewn along an edge (a drawing after a drawing)
 vec3 sewn( float k, vec3 col, vec4 s, vec4 f, vec3 thread, vec3 third, vec3 second, float worn ) {
+  if ( k > ${f(EDGE_FROM + ALL_ROUND)} - 0.5 ) { k -= ${f(ALL_ROUND)}; if ( s.z < s.x ) { s = s.zwxy; f = f.zwxy; } }
   float edge = step( ${f(EDGE_FROM)} - 0.5, k );
   if ( edge > 0.5 && s.x < 0.1 ) {
     int row = ${EDGE_ROW} + int( k + 0.5 ) - ${EDGE_FROM}; vec4 a = word( 0, row ), b = word( 1, row ), r = word( 2, row ), mean = word( 3, row ); float lo = b.w, y = ( s.x - lo ) / a.y; vec2 q = vec2( s.y / a.z, y ), fq = f.xy / a.yz; float fm = max( fq.x, fq.y );
@@ -225,7 +232,7 @@ const float SIZES[ 4 ] = float[]( ${SIZES.map(f).join(', ')} );
 float gPatch; // (how much of the place is a piece of its own cloth)
 vec3 placed( float n, float how, vec3 col, float side, vec2 raw, vec2 fr, float knit, vec3 c2, vec3 c3, vec3 line ) {
   int what = int( n ) / ${PLACE_NAMES.length}, at = int( n ) - what * ${PLACE_NAMES.length}, row = ${PRINT_ROW} + what / ${PRINTS_A_ROW}, k = ( what - what / ${PRINTS_A_ROW} * ${PRINTS_A_ROW} ) * 4; vec4 a = word( k, row ), b = word( k + 1, row ), d = word( k + 2, row );
-  float made = mod( floor( how / 4.0 ), 4.0 ), ink = floor( how / 16.0 ), size = AT[ at ].y * SIZES[ int( mod( how, 4.0 ) ) ]; bool round = a.w > 0.5 && a.w < 1.5, plain = a.w > 1.5; if ( round ) size = size > 0.22 ? 0.25 : size > 0.12 ? 0.125 : 0.0625; if ( plain ) made = 2.0;
+  float made = mod( floor( how / 4.0 ), 4.0 ), ink = floor( how / 16.0 ), size = AT[ at ].y * SIZES[ int( mod( how, 4.0 ) ) ]; bool round = a.w > 0.5 && a.w < 1.5, plain = a.w > 1.5; if ( round ) size = size > 0.22 ? 0.25 : size > 0.12 ? 0.125 : 0.0625; if ( plain ) made = 2.0; else if ( round && made > 1.5 && made < 2.5 ) made = 1.0;
   vec2 m = vec2( side, raw.y - AT[ at ].x ); if ( abs( m.y ) > size * 0.52 || ( ! round && abs( m.x ) > size * 0.52 ) ) return col;
   if ( round ) m.x = raw.x;
   if ( made > 2.5 ) { // knitted in: a whole stitch of one colour each
@@ -244,7 +251,7 @@ vec3 placed( float n, float how, vec3 col, float side, vec2 raw, vec2 fr, float 
     gPatch = in1; gBump += in1 * ( 0.0012 * smoothstep( 0.0, 0.0025, deep ) * ( 1.0 - 0.45 * exp( - pow( ( deep - 0.0045 ) / 0.0018, 2.0 ) ) ) + 0.0004 * run + 0.0004 * all ); return mix( col, on1, in1 );
   }
   if ( made > 0.5 && made < 1.5 ) { // sewn: threads side by side, each colour lying its own way, and a little shade round them
-    float f2 = fr.x + fr.y; one *= 1.0 + 0.2 * wave( ( raw.x + raw.y * 0.6 ) * 620.0, f2 * 620.0 ); two *= 1.0 + 0.2 * wave( ( raw.x * 0.5 - raw.y ) * 620.0, f2 * 620.0 ); three *= 1.0 + 0.2 * wave( ( raw.y - raw.x * 0.9 ) * 620.0, f2 * 620.0 );
+    float f2 = fr.x + fr.y; vec3 lie = vec3( wave( ( raw.x + raw.y * 0.5 ) * 400.0, f2 * 400.0 ), wave( ( raw.x * 0.4 - raw.y ) * 400.0, f2 * 400.0 ), wave( ( raw.y - raw.x * 0.9 ) * 320.0, f2 * 320.0 ) ); one *= 0.94 + 0.26 * lie.x; two *= 0.94 + 0.26 * lie.y; three *= 0.94 + 0.26 * lie.z; gBump += 0.0003 * dot( w, lie );
     float rim = max( max( s.r, s.g ), s.b ); col *= 1.0 - 0.35 * near * smoothstep( 0.5 - 0.012 / size, 0.5, rim ); gBump += 0.0009 * smoothstep( 0.5, 0.5 + 0.01 / size, rim ) * near; gPatch = 0.0;
   } else if ( made < 0.5 ) all *= 0.96, w *= 0.96;
   return ( col * ( 1.0 - all ) + one * w.x + two * w.y + three * w.z ) * ( 1.0 - 0.74 * c.a );
@@ -253,8 +260,11 @@ vec3 placed( float n, float how, vec3 col, float side, vec2 raw, vec2 fr, float 
 // ── cloth as a whole ──
 // side: from the middle of where its print is; t: the pattern's size (64ths), its turn, the stitch (and 64 times its print), how worn; more: the third colour, shine; th: the thread, and whether it is meant for the pattern
 vec3 clothed( float kind, vec3 c1, vec3 c2, float two, vec2 uv, vec4 seam, vec4 t, vec4 more, vec4 th, float side ) {
-  vec4 fs = fwidth( seam ); float turn = t.y / 255.0 * 3.14159265, size = t.x < 0.5 ? 1.0 : t.x / 64.0; vec2 raw = uv, fr = fwidth( uv ); uv = spin( uv, turn ) / size; vec2 fu = max( fwidth( uv ), 1e-6 );
-  int row = int( kind + 0.5 ); vec4 a = word( 0, row ); vec3 c3 = more.rgb * more.rgb, line = th.rgb * th.rgb; vec3 g1 = c1, g2 = c2; float gap = 0.0;
+  gSlope = vec2( 0.0 ); gAt = uv; vec4 fs = fwidth( seam ); float turn = t.y / 255.0 * 4.0, size = t.x < 0.5 ? 1.0 : t.x / 64.0; int row = int( kind + 0.5 ); vec4 a = word( 0, row );
+  // (an eighth of a turn is exactly that; on the slant, the size nearest to the one asked for that closes round a body and a leg)
+  float eighth = floor( turn + 0.5 ); if ( abs( turn - eighth ) < 0.012 ) { turn = eighth; if ( mod( eighth, 2.0 ) > 0.5 ) { float m = max( 1.0, floor( ${f(0.0625 * 2 * Math.SQRT2)} / ( a.y * size ) + 0.5 ) ) * 2.0; size = ${f(0.0625 * 4 * Math.SQRT2)} / ( a.y * m ); } }
+  vec2 raw = uv, fr = fwidth( uv ); uv = spin( uv, turn * 0.785398163 ) / size; vec2 fu = max( fwidth( uv ), 1e-6 );
+  vec3 c3 = more.rgb * more.rgb, line = th.rgb * th.rgb; vec3 g1 = c1, g2 = c2; float gap = 0.0;
   if ( a.x > 5.5 ) { // patchwork: each patch a cloth and colours of its own
     vec2 q = uv / a.y, i = floor( q ), p = fract( q ); float h = h21( i + 2.7 ), g = h21( i + 9.2 ); vec4 of = word( h < 0.5 ? 1 : 2, row ); int n = int( fract( h * 2.0 ) * 4.0 ); row = int( ( n == 0 ? of.x : n == 1 ? of.y : n == 2 ? of.z : of.w ) + 0.5 );
     vec2 e = min( p, 1.0 - p ) * a.y; float d = min( e.x, e.y ), al = e.x < e.y ? uv.y : uv.x, fd = max( fu.x, fu.y ); gap = cut( d, 0.0008, fd ) * 0.45; float st = cut( d - 0.0045, 0.0009, fd ) * on( al / 0.0078125, 0.62, fd / 0.0078125 ); gBump = 0.002 * smoothstep( 0.0, 0.006, d ); 
@@ -283,7 +293,7 @@ vec3 clothed( float kind, vec3 c1, vec3 c2, float two, vec2 uv, vec4 seam, vec4 
 `
 /** After the normal is known: the cloth's own hills and hollows, in true metres, and how each spangle lies. */
 export const CLOTH_NORMAL = /* glsl */ `
-if ( gCloth ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ); vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 ); vec3 gr = sign( det ) * ( dFdx( gBump ) * r1 + dFdy( gBump ) * r2 ); float len = length( gr ), most = 0.7 * abs( det ); if ( len > most ) gr *= most / max( len, 1e-12 );
+if ( gCloth ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ); vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 ); vec3 gr = sign( det ) * ( ( dFdx( gBump ) + dot( gSlope, dFdx( gAt ) ) ) * r1 + ( dFdy( gBump ) + dot( gSlope, dFdy( gAt ) ) ) * r2 ); float len = length( gr ), most = 0.7 * abs( det ); if ( len > most ) gr *= most / max( len, 1e-12 );
   normal = normalize( abs( det ) * normal - gr + abs( det ) * vec3( gTilt, 0.0 ) ); }
 `
 /** Is this number of KIND a cloth that a row tells of? */

@@ -2,7 +2,7 @@ import { creator, lodge, tools } from '../../people/creator/app'
 import { CLOTHES } from '../../people/engine/dress'
 import type { Slot } from '../../people/engine/kit'
 import type { Worn } from '../../people/engine/recipe'
-import cloth, { familyOf } from '../cloth/engine'
+import cloth, { familyOf, printValues } from '../cloth/engine'
 import { CLOTH_KINDS, clothOf, type ClothKind } from '../cloth/patterns'
 import type { Fabric } from '../cloth/swatch'
 import { settled } from '../base/engine'
@@ -40,6 +40,7 @@ function valuesOf(w: Worn): Values {
     lie: String(lie === 135 ? 45 : lie),
     wear: c.wear ?? 0,
     shine: c.shine ?? 0,
+    ...printValues(c.print),
   }
   if (c.third) Object.assign(v, { third: c.third })
   if (c.thread) Object.assign(v, { thread: c.thread, fourth: c.thread })

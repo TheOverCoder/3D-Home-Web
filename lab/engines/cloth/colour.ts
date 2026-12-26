@@ -69,7 +69,8 @@ export function apart(a: string, b: string, gap: number): string {
 // ── the sets ──
 export const ROLES = ['main', 'second', 'neutral', 'accent', 'leather', 'thread'] as const
 export type Role = (typeof ROLES)[number]
-export type Mood = 'work' | 'sunday' | 'city' | 'school' | 'party' | 'sport' | 'beach' | 'winter' | 'folk' | 'old' | 'fantasy' | 'sleep'
+export type Mood =
+  'work' | 'market' | 'garden' | 'rain' | 'wedding' | 'harvest' | 'summer' | 'sunday' | 'city' | 'school' | 'party' | 'sport' | 'beach' | 'winter' | 'folk' | 'old' | 'fantasy' | 'sleep'
 export type Palette = Record<Role, string> & { id: string; tags: readonly Mood[]; /** its number in Wada Sanzo's book of combinations */ wada?: number }
 
 /* The sets with a number are drawn from "A Dictionary of Colour Combinations" by Wada Sanzo (1933), in the data of
@@ -135,7 +136,7 @@ sea 2f7f7b d9c39a f1e7d2 e88b62 8a5a36 f3e9cc | beach city sport
 rose d98c86 5b4a52 f2e4d0 7f9a66 7a4a40 f9e6de | old party sleep
 harbour 3d5673 c8ccc6 f2f1ea c9402f 6a4630 ffffff | city sport beach school
 wine 8c3548 38465c efd9c4 d8be95 3f2a26 efd9c4 | sunday winter city
-ink 2f4a5f 5e6e74 f4f0e4 d9734e 8a5a34 f0c890 | city sunday work
+ink 2f4a5f 5e6e74 f4f0e4 d9734e 8a5a34 f0c890 | city sunday work rain
 snow dfe6ea 4d6278 f7f6f0 b23a48 5a4038 b23a48 | winter sport sleep
 pine 2f5a48 6a5038 f0e8d4 c8473f 5a3820 f0d8a0 | winter folk work
 plum 6a3a5c 6f7488 eee0dc d9a24a 3e2a2c f0d4a4 | sunday party city
@@ -148,7 +149,7 @@ sand d8c4a0 7a6a50 f6f0e0 4f7f8a 8a6440 fbf4e2 | beach city work
 slate 6a7884 3a424c e6e6e0 d9a24a 3a2e2a f0dcae | city sport work
 coal 34363c 5a5e66 e8e4dc c8473f 2a2220 c9b48a | city sunday party
 berry b23a5c 3a4458 f4e2de f0b04a 4a2a2a f8d8b8 | party sport school
-jade 3f8f72 2f4a4a f0ecd6 e8b84a 5a3c28 f4e6b0 | fantasy party folk
+jade 3f8f72 2f4a4a f0ecd6 e8b84a 5a3c28 f4e6b0 | fantasy party folk rain
 gold c99a34 5a2f3a f2e6cc 3f5f5a 5a3422 fbe9b4 | sunday party fantasy
 royal 2f4fa0 7a2f4a f2ead8 e0b040 3a2620 f4d484 | fantasy sunday party
 elf 5f7f4a 6a4f36 e6e2c6 c8a04a 5a3e24 e8d890 | fantasy folk
@@ -157,7 +158,42 @@ poppy d8432f 2f3f5a f6eedc 6f9a5a 3a2620 fbe8c8 | school folk sport
 brick a8503a 4a4e46 ecdcc2 d8b05a 4e3020 f0d8a4 | work old city
 fog c4c8c4 6a7078 f4f3ee 9a6a7a 5a4a44 ffffff | city sleep sunday
 heather 9a86a0 5f6a58 efe8e2 b8504a 5e4238 f2e6f0 | winter old sunday
-corn eebf4c 2f5f86 fbf3dc c8473f 7a4c2a fff2c4 | sport school beach
+corn eebf4c 2f5f86 fbf3dc c8473f 7a4c2a fff2c4 | sport school beach harvest
+awning 2f6f5e 4a4a44 f6efdc c9402f 6a4630 f3e6c0 | market work
+melon c8473f 3f5a4a f7ecd8 8fb05a 6a4028 fbe6c4 | market summer
+spice d08a2f 4a4048 f3e7cc 9a3f2a 5a3824 f4dca4 | market harvest folk
+fishmonger 3f6f94 38404a f0efe6 e0a63a 5e4632 ffffff | market work
+flowerstall 7a8f5a 5a4a58 f6eee0 d86a7a 6a4a34 f8e8d0 | market garden
+trowel 5f7f4a 8a6a48 f5efdc e09a4a 5e4028 f2e6b8 | garden work
+seedling 8fae52 4f6470 f8f3de d8705a 7a5636 fbf4cc | garden summer
+bluebell 6f86b0 5f6a4a f4f0e4 e8b44a 6e4c34 f4ecd8 | garden summer market
+terracotta b8643f 4f6a4c f4e8d2 e6c46a 6a4028 f6e2bc | garden harvest market
+peony c9687a 5a7050 f8eee4 f0c25a 6a4838 fbe9dc | garden wedding summer
+pond 3f7f72 6e5a44 eef0dc e8a04a 5c4430 f0ecc8 | garden rain market
+duckling f2be2c 34506e f2f0e4 d9503a 5a4634 ffffff | rain school
+postbox cf3f35 3a4656 eceae0 f0c040 4a3a32 ffffff | rain school
+puddle 2f7f9a 3c4450 e8ece8 f2b84a 4a4038 ffffff | rain city
+frog 5f9a4a 3f4a5a f0f0de f0b43a 4e4030 f4f4d4 | rain school garden
+gale e07a2c 2f4a5f eeeade 3f8f8a 4a3a30 fff0d8 | rain sport
+violet 7a5a9a 3f4656 ece8ea f0b84a 4a3a3c f4ecf4 | rain fantasy
+vow f0e2d0 34405a fbf6ec c8a24a 5a4636 fff8ea | wedding sunday
+blush e6b4ac 4a5670 fbf4ea b98a4a 7a5a48 fff4ec | wedding summer
+sage a8bc9a 4e5a50 faf5e8 d8a070 6e5844 fdf8ea | wedding sunday garden
+dovecote b4c0cc 3f4a5e f8f6f0 c9a46a 5e5044 ffffff | wedding sunday
+champagne dcc49a 4a4450 fbf6e8 a8606a 6a5240 fff6dc | wedding party
+mauve b79ab8 54506a f8f2f0 d6b060 5e4c4c faf0f6 | wedding party
+pearl dfe0dc 5a6474 faf8f2 d49a96 6a5c50 ffffff | wedding sunday
+sheaf d9a53a 6a4a2e f8efd4 a8432c 5e3c22 fbeab4 | harvest folk
+pumpkin d9742c 5a5234 f6ead0 7a2f2c 5a3822 f8dca8 | harvest work
+vineyard 7a2f45 6a6a3c f2e6cc d8a23a 4e3024 f0d8b0 | harvest folk
+stubble b08a4a 4a5a44 f5ecd2 c8573a 5a4028 f8e8b8 | harvest market
+orchardred b03a30 5f6a38 f5ead0 e2ac3c 5a3622 f8e2ac | harvest folk
+lemonade f6d84a 4f8fae fdf9ea ee7f5a 8a6240 ffffff | summer beach
+watermelon ee6f6a 3f8a6a fdf4ea f6cb4a 8a5a40 ffffff | summer beach
+popsicle f29a78 5aa0a8 fdf5ec e85f6a 8a6248 ffffff | summer beach sport
+clover 5fa870 4a6a90 f8f6e6 f6b84a 7a5a3c ffffff | summer sport
+hydrangea 7f9ed8 5a5f90 f7f5f0 f09aa0 7a5c48 ffffff | summer beach
+apricot f4b05a 5f8078 fdf4e2 d8574a 8a5e3c fff2d0 | summer harvest
 `
 export const PALETTES: Palette[] = SETS.trim()
   .split('\n')

@@ -1,3 +1,4 @@
+import { light, unlike } from './colour'
 import { again, any, at, both, disc, drawn, fat, leaf, less, line, MOTIFS, oval, petals, poly, ring, round, star, twin, way, type Draw, type Motif } from './motifs'
 
 // One drawing at one place on a garment: a big hen on a child's shirt, a number on a back, a star badge on a pocket, a
@@ -23,7 +24,6 @@ const flower = (x: number, y: number, s: number, n = 6) => at(petals(n, 0.25, 0.
 /** a full heart with a soft tip */
 const plump = any(twin(way(0.1, 0.19, 0.0, -0.3, 0.1, -0.12, 0.175, 0.03, 0.185, 0.14)), line(0, -0.36, 0, 0.0, 0.04, 0.2))
 const seven = any(line(-0.22, 0.33, 0.24, 0.33, 0.075), way(0.075, 0.08, 0.24, 0.33, 0.1, 0.08, -0.04, -0.36))
-const three = any(way(0.075, 0.075, -0.22, 0.28, -0.05, 0.37, 0.15, 0.3, 0.15, 0.1, -0.04, 0.03), way(0.075, 0.075, -0.04, 0.03, 0.18, -0.03, 0.22, -0.22, 0.04, -0.37, -0.23, -0.28))
 const ten = at(any(line(-0.3, 0.33, -0.3, -0.36, 0.075), line(-0.3, 0.34, -0.42, 0.24, 0.06), less(oval(0.14, -0.01, 0.265, 0.42), oval(0.14, -0.01, 0.12, 0.27))), 0.02, 0, 0.88)
 const alef = any(line(-0.27, 0.33, 0.27, -0.33, 0.085), way(0.075, 0.09, 0.25, 0.36, 0.26, 0.16, 0.1, -0.09), way(0.09, 0.08, -0.08, 0.1, -0.24, -0.08, -0.25, -0.35))
 const bet = any(way(0.085, 0.085, -0.25, 0.3, 0.02, 0.32, 0.17, 0.22, 0.17, -0.02, 0.17, -0.3), line(-0.3, -0.31, 0.33, -0.31, 0.085))
@@ -156,8 +156,8 @@ export const PRINTS = {
     he: 'ענף פורח',
     own: ['#e8836a', '#f0b93a', '#6d9a4a', '#fbf0dc'],
     leaf: any(way(0.016, 0.01, -0.1, -0.47, 0.06, -0.2, -0.04, 0.08, 0.06, 0.4), leaf(0.04, -0.24, 0.32, -0.2, 0.05), leaf(0, -0.32, -0.25, -0.18, 0.05), leaf(-0.02, -0.02, -0.3, 0.03, 0.05), leaf(0.02, 0.15, 0.24, 0.13, 0.045)),
-    main: any(flower(0.2, -0.05, 0.42, 5), flower(-0.17, 0.2, 0.42, 5), flower(0.09, 0.36, 0.34, 5), disc(-0.3, -0.14, 0.035), disc(0.3, 0.2, 0.035)),
-    detail: any(disc(0.2, -0.05, 0.042), disc(-0.17, 0.2, 0.042), disc(0.09, 0.36, 0.034)),
+    main: any(flower(0.2, -0.05, 0.42, 5), flower(-0.17, 0.2, 0.42, 5), flower(0.08, 0.33, 0.32, 5), disc(-0.3, -0.14, 0.035), disc(0.3, 0.2, 0.035)),
+    detail: any(disc(0.2, -0.05, 0.042), disc(-0.17, 0.2, 0.042), disc(0.08, 0.33, 0.034)),
   },
   wreath: {
     he: 'זר עגול',
@@ -193,7 +193,6 @@ export const PRINTS = {
     dark: any(twin(oval(0.13, 0.1, 0.034, 0.06)), way(0.022, 0.022, -0.2, -0.1, -0.11, -0.21, 0, -0.24, 0.11, -0.21, 0.2, -0.1)),
   },
   seven: sign(seven, 'מספר 7'),
-  three: sign(three, 'מספר 3'),
   ten: sign(ten, 'מספר 10'),
   alef: sign(alef, 'אות א׳'),
   bet: sign(bet, 'אות ב׳'),
@@ -222,9 +221,9 @@ export const PRINTS = {
     main: again(any(flower(-0.25, 0.1, 0.46, 6), leaf(0.25, 0.06, 0.38, 0.4, 0.06), leaf(0.25, 0.06, 0.12, 0.4, 0.06), leaf(0.25, 0.04, 0.25, 0.36, 0.07)), false),
     detail: again(disc(-0.25, 0.1, 0.055), false),
   },
-  square: { he: 'טלאי מרובע', own: ['#c98a4a', '#e0a63a', '#6b3f28', '#c98a4a'], patch: true, main: (x, y) => square(0.42, 0.42, 0.07)(x + 0.03 * y, y - 0.03 * x) },
+  square: { he: 'טלאי מרובע', own: ['#c98a4a', '#fbf0dc', '#6b3f28', '#c98a4a'], patch: true, main: (x, y) => square(0.42, 0.42, 0.07)(x + 0.03 * y, y - 0.03 * x) },
   oval: { he: 'טלאי עגול', own: ['#8a5a36', '#e0a63a', '#6b3f28', '#8a5a36'], patch: true, main: oval(0, 0, 0.32, 0.44) },
-  heartPatch: { he: 'טלאי לב', own: ['#c0453a', '#e0a63a', '#6b3f28', '#c0453a'], patch: true, main: fat(plump, 0.02) },
+  heartPatch: { he: 'טלאי לב', own: ['#c0453a', '#fbf0dc', '#6b3f28', '#c0453a'], patch: true, main: fat(plump, 0.02) },
 } satisfies Record<string, Drawing> // prettier-ignore
 export type PrintName = keyof typeof PRINTS
 export const PRINT_NAMES = Object.keys(PRINTS) as PrintName[]
@@ -234,16 +233,17 @@ export const drawingOf = (n: PrintName): Drawing => PRINTS[n]
 export const PLACES = {
   chest: { he: 'חזה', y: 1.245, size: 0.19, x: 0 },
   heart: { he: 'על הלב', y: 1.3, size: 0.07, x: 0.075 },
+  bib: { he: 'החזה של הסינר והאוברול', y: 1.165, size: 0.125, x: 0 },
   back: { he: 'גב', y: 1.27, size: 0.23, x: 0 },
   neck: { he: 'ליד הצווארון', y: 1.405, size: 0.07, x: 0.085 },
-  sleeve: { he: 'שרוול', y: -0.1, size: 0.075, x: 0.094 },
+  sleeve: { he: 'שרוול', y: -0.088, size: 0.075, x: 0.094 },
   elbows: { he: 'מרפקים', y: -0.265, size: 0.1, x: 0 },
   pocket: { he: 'כיס המכנסיים', y: 0.945, size: 0.065, x: 0.09 },
   skirt: { he: 'חצאית', y: 0.74, size: 0.16, x: 0.06 },
-  low: { he: 'שולי חצאית ארוכה', y: 0.38, size: 0.17, x: 0.08 },
+  low: { he: 'שולי חצאית ארוכה', y: 0.41, size: 0.17, x: 0.08 },
   knee: { he: 'ברך אחת', y: 0.5, size: 0.11, x: 0 },
   knees: { he: 'שתי הברכיים', y: 0.5, size: 0.11, x: 0 },
-  shin: { he: 'למטה במכנס', y: 0.26, size: 0.13, x: 0.06 },
+  shin: { he: 'למטה במכנס', y: 0.27, size: 0.13, x: 0.045 },
 } as const
 export type PlaceName = keyof typeof PLACES
 export const PLACE_NAMES = Object.keys(PLACES) as PlaceName[]
@@ -255,6 +255,21 @@ export const MADE = ['print', 'sewn', 'patch', 'knit'] as const
 export const PAINTS = ['own', 'second', 'third', 'thread', 'light', 'dark', 'oneSecond', 'oneThird'] as const
 export type Print = { of: PrintName; at: PlaceName; size?: 0 | 1 | 2 | 3; as?: (typeof MADE)[number]; in?: (typeof PAINTS)[number] }
 
+/** A print that is seen on this cloth and could be made on it: a pale hen on a pale shirt becomes a badge, and only a
+ *  knitted thing is knitted into. */
+export function seenOn(p: Print, ground: string, knitted: boolean): Print {
+  const q = { ...p }
+  const d = drawingOf(q.of)
+  if (d.patch) q.as = 'patch'
+  else if ((q.as === 'knit' && !knitted) || (d.round && q.as === 'patch')) delete q.as
+  if (q.in === 'light' && light(ground) > 0.72) q.in = 'dark'
+  else if (q.in === 'dark' && light(ground) < 0.45) q.in = 'light'
+  if (q.as !== 'patch' && !q.in && unlike(d.own[0], ground) < 0.13) {
+    if (d.round) q.in = light(ground) > 0.6 ? 'dark' : 'light'
+    else q.as = 'patch'
+  }
+  return q
+}
 /** What the material reads: a number to add to the cloth's own on every corner (whole 128s), and six bits beside the thread. */
 export function printBytes(p: Print | undefined): [number, number] {
   const k = p ? PRINT_NAMES.indexOf(p.of) : -1

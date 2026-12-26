@@ -1,6 +1,6 @@
 import { hex, KIND, type Kind } from '../../people/piece'
 import { CHARTS, charted, type ChartName } from './charts'
-import { covers, drawn, MOTIFS, SIDE, type MotifName } from './motifs'
+import { covers, drawn, MOTIFS, SIDE, type Motif, type MotifName } from './motifs'
 import { drawingOf, PRINT_NAMES } from './prints'
 
 // Every cloth there is: a row each. A row says how its colours lie (bands, drawings in rows, a chart of stitches, patches
@@ -50,7 +50,13 @@ export type Cloth = {
   raised?: number
   /** the sizes that suit it (Cloth.scale) */
   sizes?: readonly number[]
-  look?: Band | Lattice | Chance | { tile: MotifName } | { chart: ChartName; as: 'knit' | 'woven' | 'cross' } | { patches: readonly Kind[] }
+  look?:
+    | Band
+    | Lattice
+    | Chance
+    | { tile: MotifName; /** thin lines: how much is given back to them from afar */ bold?: number }
+    | { chart: ChartName; as: 'knit' | 'woven' | 'cross' }
+    | { patches: readonly Kind[] }
 }
 const P = 0.0625
 const FULL = [1, 0.667] as const
@@ -125,11 +131,11 @@ export const CLOTHS = {
   checker: { he: 'לוח שחמט', loud: 2, uses: 2, tags: ['city', 'kids', 'party', 'sport'], every: P, sizes: [1, 0.667], look: { tile: 'check' } },
   argyle: { he: 'מעוינים עם קווים', loud: 2, uses: 3, tags: ['old', 'winter', 'formal', 'sport'], every: P, sizes: [1, 2], surface: 'knit', look: { tile: 'argyle' } },
   harlequin: { he: 'מעוינים', loud: 2, uses: 2, tags: ['party', 'fantasy', 'kids'], every: P, sizes: [1, 2], look: { tile: 'diamond' } },
-  scales: { he: 'גלי ים', loud: 1, uses: 2, tags: ['party', 'folk', 'fantasy', 'beach'], every: P, look: { tile: 'fan' } },
+  scales: { he: 'גלי ים', loud: 1, uses: 2, tags: ['party', 'folk', 'fantasy', 'beach'], every: P, look: { tile: 'fan', bold: 0.02 } },
   damask: { he: 'דמשק', loud: 1, uses: 2, tags: ['formal', 'party', 'fantasy', 'old'], every: P * 2, sizes: [1, 0.667], surface: 'satin', look: { tile: 'damask' } },
   trellis: { he: 'סבכה', loud: 1, uses: 3, tags: ['city', 'folk', 'old'], every: P, sizes: [1, 0.667], look: { tile: 'trellis' } },
   meander: { he: 'מפתח יווני', loud: 2, uses: 2, tags: ['fantasy', 'party'], every: P / 1, sizes: [1, 0.667], look: { tile: 'key' } },
-  lace: { he: 'תחרה', loud: 1, uses: 2, tags: ['party', 'formal', 'old', 'fantasy', 'summer'], every: P, raised: 0.5, look: { tile: 'lace' } },
+  lace: { he: 'תחרה', loud: 1, uses: 2, tags: ['party', 'formal', 'old', 'fantasy', 'summer'], every: P, raised: 0.5, look: { tile: 'lace', bold: 0.045 } },
   eyelet: { he: 'רקמת חורים', loud: 1, uses: 2, tags: ['summer', 'country', 'folk', 'kids', 'sleep'], every: P / 2, raised: 0.4, look: { tile: 'eyelet' } },
   zebra: { he: 'זברה', loud: 3, uses: 2, tags: ['party', 'city', 'fantasy'], every: P * 2, look: { tile: 'zebra' } },
   // ── dots and signs ──
@@ -280,6 +286,8 @@ export type EdgeName = keyof typeof EDGES
 /** the edges' rows in the picture, and the number of the first of them as a stitch */
 export const EDGE_ROW = 160
 export const EDGE_FROM = 32
+/** Added to a border's number: it goes along all the sides of a sheet (thing.ts), not one hem. */
+export const ALL_ROUND = 16
 
 // ── the two pictures ──
 const WAYS = ['across', 'up', 'check', 'chevron', 'herring', 'slant'] as const
@@ -308,6 +316,13 @@ export function steps(bands: string): string {
     out += c.repeat(Math.max(0, Math.round((sum / all) * STEPS) - out.length))
   }
   return out
+}
+/** How much thin lines cover, from the drawing itself: they fall between the places of its picture. */
+function thin(m: Motif) {
+  const N = 160
+  let s = 0
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) s += Math.max(0, Math.min(1, m.main!((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * N + 0.5))
+  return s / N ** 2
 }
 export type Pictures = { rows: Float32Array<ArrayBuffer>; motifs: Uint8Array<ArrayBuffer>; layers: number }
 let made: Pictures | null = null
@@ -347,8 +362,8 @@ export function pictures(): Pictures {
       mean = sum
     } else if (l && 'tile' in l) {
       family = 2
-      one = [motifAt(l.tile)]
-      mean = share.get(l.tile)!
+      one = [motifAt(l.tile), l.bold ?? 0]
+      mean = l.bold ? [thin(MOTIFS[l.tile]), 0, 0] : share.get(l.tile)!
     } else if (l && 'chart' in l) {
       family = 3
       one = [chartAt(l.chart), ['knit', 'woven', 'cross'].indexOf(l.as)]

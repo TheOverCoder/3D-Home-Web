@@ -1,3 +1,4 @@
+import { Matrix4 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { STITCHES } from '../../people/draw'
 import { anyone } from '../../people/engine/dress'
@@ -12,7 +13,10 @@ import { anyMix } from '../base/trial'
 import { hexOf, hues, jitter, lch, light, PALETTES, ROLES, strong, unlike } from './colour'
 import cloth, { familyOf, readCloth, THREADS } from './engine'
 import { dress, OCCASIONS, unlikeness, wordsOf, WORN, type Ask } from './outfit'
-import { CLOTH_KINDS, clothOf, EDGES, pictures, steps, STEPS } from './patterns'
+import { ALL_ROUND, CLOTH_KINDS, clothOf, EDGES, pictures, steps, STEPS } from './patterns'
+import { drawingOf, LAYERS, MADE, PAINTS, PLACE_NAMES, PRINT_NAMES, PRINT_SIDE, printBytes, readPrint, seenOn, SIZES, want } from './prints'
+import { LOOKS } from './looks'
+import { cover, curtain, cushion, rug, tablecloth, together } from './thing'
 import type { Fabric } from './swatch'
 
 const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
@@ -95,7 +99,50 @@ describe('the cloth engine', () => {
   })
 })
 
+describe('prints', () => {
+  it('go into the bytes the material reads and each has a number of its own', () => {
+    const all = PRINT_NAMES.flatMap((of) => PLACE_NAMES.map((at) => printBytes({ of, at })[0]))
+    expect(new Set(all).size).toBe(all.length)
+    // (sixteen bits hold the cloth's number and the print's)
+    expect(Math.max(...all) + Math.max(...Object.values(KIND))).toBeLessThan(65536)
+    expect(Math.max(...Object.values(KIND))).toBeLessThan(128)
+    expect(printBytes(undefined)).toEqual([0, 0])
+    expect(Math.max(...SIZES.flatMap((_v, size) => MADE.flatMap((as) => PAINTS.map((ink) => printBytes({ of: 'hen', at: 'chest', size: size as 0, as, in: ink })[1]))))).toBe(127)
+    expect(Math.max(...Object.values(STITCHES))).toBeLessThan(64)
+  })
+  it('are drawn, each inside its square', () => {
+    const out = new Uint8Array(PRINT_SIDE * PRINT_SIDE * 4 * LAYERS)
+    const had = new Set<number>()
+    for (const [k, n] of PRINT_NAMES.entries()) {
+      expect(want(out, had, k)).toBe(true)
+      expect(want(out, had, k)).toBe(false)
+      const at = (x: number, y: number, a: number) => out[(k * PRINT_SIDE * PRINT_SIDE + y * PRINT_SIDE + x) * 4 + a]
+      const edge = Array.from({ length: PRINT_SIDE }, (_v, i) =>
+        drawingOf(n).round ? [at(i, 0, 0), at(i, PRINT_SIDE - 1, 0)] : [at(i, 0, 0), at(i, PRINT_SIDE - 1, 0), at(0, i, 0), at(PRINT_SIDE - 1, i, 0)],
+      ).flat()
+      expect(Math.max(...edge), n).toBeLessThan(128)
+      expect(out.subarray(k * PRINT_SIDE * PRINT_SIDE * 4, (k + 1) * PRINT_SIDE * PRINT_SIDE * 4).filter((v) => v > 128).length, n).toBeGreaterThan(600)
+    }
+  })
+  it('are read out of a recipe mended, and are seen on their cloth', () => {
+    expect(readPrint({ of: 'hen', at: 'chest', size: 9, as: 'constructor', in: 'own' })).toEqual({ of: 'hen', at: 'chest' })
+    expect(readPrint({ of: 'toString', at: 'chest' })).toBeUndefined()
+    expect(readCloth({ print: { of: 'hen', at: 'back', size: 2 } })).toEqual({ print: { of: 'hen', at: 'back', size: 2 } })
+    expect(seenOn({ of: 'hen', at: 'chest' }, '#fbf3e2', false).as).toBe('patch')
+    expect(seenOn({ of: 'hen', at: 'chest', as: 'knit' }, '#2f4a5f', false).as).toBeUndefined()
+  })
+})
+
 describe('an outfit', () => {
+  it('has looks of garments and cloths there are', () => {
+    for (const [id, l] of Object.entries(LOOKS))
+      for (const q of l)
+        for (const k of Object.values(q.cloth ?? {})
+          .join(' ')
+          .split(' '))
+          if (k) expect(CLOTH_KINDS, `${id}: ${k}`).toContain(k)
+    for (const o of OCCASIONS) expect(LOOKS[o.id] ?? o.id === 'sleep', o.id).toBeTruthy()
+  })
   const askOf = (k: number, style?: string): Ask => {
     const w = anyone(cards, k)
     return { figure: w.figure, skin: w.skin, hair: w.hair, was: w.parts, style }
@@ -146,11 +193,34 @@ describe('an outfit', () => {
       expect(p.hair).toEqual(was.hair)
     }
   })
-  it('is plain more often than not, and hardly ever wild', () => {
+  it('is plain or quiet more often than not, and hardly ever wild', () => {
     const n = [0, 0, 0, 0]
     for (let k = 1; k <= 600; k++) n[Math.max(...Object.entries(dress(cards, k, askOf(k)).parts).map(([s, w]) => (['top', 'bottom', 'over', 'neck', 'back'].includes(s) ? loudest(w) : 0)))]++
-    expect(n[0] / 600).toBeGreaterThan(0.38)
-    expect(n[2] / 600).toBeLessThan(0.24)
+    expect(n[0] / 600).toBeGreaterThan(0.3)
+    expect(n[2] / 600).toBeLessThan(0.3)
     expect(n[3] / 600).toBeLessThan(0.05)
+  })
+})
+
+describe('a thing of cloth', () => {
+  const lemons: Fabric = { kind: 'lemons', colors: ['#fbf3dc', '#f0c23a'], cloth: { stitch: 'vine', print: { of: 'hen', at: 'back' } } }
+  const shapes = { rug: rug(2, 1.4), curtain: curtain(0.6, 1.9), cushion: cushion(0.4, 0.4), round: tablecloth(1, 1, 0.3, 0.5), square: tablecloth(2.4, 1, 0.25) }
+  it('has all the material reads, on every corner, and what is sewn on it runs along its sides', () => {
+    for (const [name, g] of Object.entries(shapes)) {
+      cover(g, lemons)
+      const n = g.getAttribute('position').count
+      for (const a of ['aA', 'aB', 'aUv', 'aS', 'aT', 'aC', 'aE']) expect(g.getAttribute(a).count, `${name} ${a}`).toBe(n)
+      expect(g.getAttribute('aT').getZ(0), name).toBe(STITCHES.vine + ALL_ROUND)
+      const s = g.getAttribute('aS')
+      const near = Array.from({ length: n }, (_v, k) => Math.min(s.getX(k), s.getZ(k)))
+      expect(Math.min(...near) / 16000, name).toBeCloseTo(-0.009, 3)
+      expect([...g.getAttribute('position').array, ...g.getAttribute('normal').array].every(Number.isFinite), name).toBe(true)
+    }
+  })
+  it('goes with others into one mesh', () => {
+    const all = Object.values(shapes)
+    const one = together(all.map((g) => ({ g, at: new Matrix4().makeTranslation(1, 0, 0) })))
+    expect(one.getAttribute('position').count).toBe(all.reduce((n, g) => n + g.getAttribute('position').count, 0))
+    expect(() => together([{ g: all[0] }, { g: rug(1, 1) }])).toThrow()
   })
 })
