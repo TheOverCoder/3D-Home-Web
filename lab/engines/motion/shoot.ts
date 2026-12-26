@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { assemble, Store } from '../../people/engine/assemble'
 import { anyone } from '../../people/engine/dress'
-import { Holding } from '../../people/engine/hold'
+import { forHand, Holding } from '../../people/engine/hold'
 import { MOODS } from '../../people/engine/recipe'
 import { person, WISHES, type Figure, type Wish } from '../../people/engine/people'
 import type { Card } from '../../people/engine/rules'
@@ -11,10 +11,11 @@ import { surprise } from '../base/engine'
 import { build } from '../base/thing'
 import { toolOf } from '../tools/engine'
 import { readClips } from './clips'
-import engine, { ACTS } from './engine'
+import engine, { ACTS, carryOf } from './engine'
 import { FACES, type Rest } from './act'
-import { measure } from './figure'
 import { inHand } from './hands'
+import type { Mover } from './mover'
+import { pair, type Together, type What } from './pair'
 
 // Strips of movement with whole, dressed people: each row one person, its moments side by side. Taken by
 // `node lab/engines/shoot/people.mjs <baked> job.json out.png lab/engines/motion/shoot.ts` (the baked folder with a copy of
@@ -41,100 +42,177 @@ type Row = {
   look?: [number, number, number]
   reach?: [number, number, number]
   note?: string
+  /** any tool, over whatever they do: carried as people do, unless the act has it */ tool?: string
+  /** the look of the tools */ look2?: number
+  /** two together: what, and who the other one is */ pair?: What
+  other?: { who?: string; seed?: number; wish?: Row['wish']; style?: string }
+  /** ground that goes up and down by so much (metres) */ hills?: number
+  /** so many different people, all in one wide picture, a moment of the same act */ crowd?: number
+  apart?: number
 }
+type Person = Awaited<ReturnType<typeof assemble>>
+type Thing = { h: Holding; what: string; act: string }
+type Player = { d: Person; mv: Mover; things: Thing[] }
 let store: Store
-;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; rows: Row[] }) => {
+let cards: Map<string, Card>
+const hill = (by: number) => (x: number, z: number) => by * (Math.sin(x * 1.9 + 0.4) * 0.5 + Math.sin(z * 1.4 + x * 0.6) * 0.5)
+
+async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
+  const was: Wish = structuredClone(q.seed !== undefined ? anyone(cards, q.seed) : WISHES[q.who ?? 'farmer'])
+  const parts = { ...was.parts, ...q.wish?.parts } as Record<string, unknown>
+  for (const [a, v] of Object.entries(parts)) if (!v) delete parts[a]
+  const d = await assemble(store, person('x', { ...was, ...q.wish, figure: { ...was.figure, ...q.wish?.figure }, parts } as Wish))
+  s.add(d.root)
+  const base = q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }
+  const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, seed)
+  mv.meet(d)
+  if (q.rest) mv.rest(q.rest, q.seat)
+  const id = q.act ?? (q.tool ? carryOf(q.tool) : undefined)
+  if (id) mv.do(id, { left: q.left, again: true })
+  if (q.speed) mv.go(q.speed, q.turn ?? 0)
+  if (q.look) mv.look(q.look)
+  if (q.reach) mv.reach('R', q.reach)
+  if (q.hills) mv.floor = hill(q.hills)
+  const things: Thing[] = []
+  if (id) hold(d, mv, id, things, q)
+  return { d, mv, things }
+}
+/** What an act has in the hands, or the tool that was asked for in its place. */
+function hold(d: Person, mv: Mover, id: string, things: Thing[], q: Row) {
+  const act = ACTS.get(id)
+  for (const [i, a] of (act?.holds ?? []).entries()) {
+    const what = i === 0 && q.tool ? q.tool : a.what
+    const held = forHand(toolOf(what, q.look2 ?? 3), d.info.tall as number)
+    if (i === 0) mv.has(held, what)
+    const side = a.hand === 'both' || i === 0 ? mv.holdsIn : mv.holdsIn === 'R' ? 'L' : 'R'
+    things.push({ h: new Holding(d, held, build(held), side), what, act: id })
+  }
+}
+/** A stool, or a plain box, under whoever sits on something. */
+function seat(s: THREE.Scene, p: Player, q: Row) {
+  const { d, mv } = p
+  const act = ACTS.get(q.act ?? '')
+  if (act?.on) {
+    const t = build(forHand(toolOf(act.on, 1), d.info.tall as number)).root
+    const size = new THREE.Box3().setFromObject(t)
+    t.scale.y = (act.seat ?? 0.3) / size.max.y
+    t.position.set(0, 0, -mv.sitBack())
+    s.add(t)
+  } else if (q.rest === 'chair' || act?.rest === 'chair') {
+    const f = mv.figure
+    const y = q.seat || act?.seat || (f.legs[0][1] + f.ankle - 0.08 * f.k) * f.tall
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.44, y, 0.4), new THREE.MeshStandardMaterial({ color: '#a9794c', roughness: 0.8 }))
+    box.position.set(0, y / 2, -mv.sitBack() - 0.02)
+    box.castShadow = box.receiveShadow = true
+    s.add(box)
+  }
+}
+function dress(p: Player) {
+  const { d, mv, things } = p
+  d.face.set(MOODS[mv.act?.mood ?? ''] ?? FACES[mv.act?.mood ?? ''] ?? {})
+  for (const t of things) {
+    t.h.group.visible = mv.act?.id === t.act
+    t.h.step()
+    if (mv.act?.id === t.act) inHand(t.h, mv, t.what)
+  }
+}
+;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; rows: Row[]; /** a sheet of single pictures, `n` in a line */ cells?: boolean }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
   store ??= new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
   readClips(await file('library.bin'))
-  const cards = new Map(store.cards.map((c) => [c.id, c]))
+  cards = new Map(store.cards.map((c) => [c.id, c]))
   const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   r.setSize(o.W, o.H)
   document.body.replaceChildren(r.domElement)
   r.setScissorTest(true)
   tone(r)
-  const [w, h] = [o.W / o.n, o.H / o.rows.length]
+  const h = o.H / (o.cells ? Math.ceil(o.rows.length / o.n) : o.rows.length)
   const notes: string[] = []
   for (const [j, q] of o.rows.entries()) {
+    const n = q.crowd || o.cells ? 1 : o.n
+    const w = o.W / (o.cells ? o.n : n)
+    const [col, line] = o.cells ? [j % o.n, Math.floor(j / o.n)] : [0, j]
     const s = new THREE.Scene()
     s.background = new THREE.Color('#b9c7cf')
     const sun = light(s, r)
     const way = sun.position.clone()
-    const grid = new THREE.GridHelper(40, 80, 0x7a8a90, 0x9fb0b6)
-    grid.position.y = 0.001
-    s.add(grid)
-    const was: Wish = structuredClone(q.seed !== undefined ? anyone(cards, q.seed) : WISHES[q.who ?? 'farmer'])
-    const parts = { ...was.parts, ...q.wish?.parts } as Record<string, unknown>
-    for (const [a, v] of Object.entries(parts)) if (!v) delete parts[a]
-    const d = await assemble(store, person('x', { ...was, ...q.wish, figure: { ...was.figure, ...q.wish?.figure }, parts } as Wish))
-    s.add(d.root)
-    const base = q.style ? surprise(engine, j + 1, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }
-    const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, j + 1)
-    if (q.rest) mv.rest(q.rest, q.seat)
-    if (q.act) mv.do(q.act, { left: q.left, again: true })
-    if (q.speed) mv.go(q.speed, q.turn ?? 0)
-    if (q.look) mv.look(q.look)
-    if (q.reach) mv.reach('R', q.reach)
-    const body = measure(d)
-    // what they hold, as large as they can manage
-    const hold = ACTS.get(q.act ?? '')?.holds?.[0]
-    const size = Math.min(1.15, Math.max(0.82, d.info.tall * body.k))
-    let held: Holding | null = null
-    if (hold) {
-      const t = toolOf(hold.what, 3)
-      const b = build(t)
-      b.root.scale.setScalar(size)
-      const at = <G extends { at: readonly [number, number, number] }>(g: G) => ({ ...g, at: g.at.map((x) => x * size) as [number, number, number] })
-      const own = { ...t, grip: at(t.grip), second: t.second && !hold.one ? at(t.second) : undefined, both: t.both && t.both * size }
-      mv.has(own, hold.what)
-      held = new Holding(d, own, b, (hold.hand === 'L') !== !!q.left ? 'L' : 'R')
+    if (q.hills) {
+      const g = new THREE.PlaneGeometry(8, 8, 90, 90).rotateX(-Math.PI / 2)
+      const at = g.getAttribute('position') as THREE.BufferAttribute
+      const up = hill(q.hills)
+      for (let i = 0; i < at.count; i++) at.setY(i, up(at.getX(i), at.getZ(i)))
+      g.computeVertexNormals()
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#8fa36c', roughness: 1 }))
+      m.receiveShadow = true
+      s.add(m)
+    } else {
+      const grid = new THREE.GridHelper(40, 80, 0x7a8a90, 0x9fb0b6)
+      grid.position.y = 0.001
+      s.add(grid)
     }
-    const seat = q.seat ?? ACTS.get(q.act ?? '')?.seat
-    if (q.rest === 'chair' || ACTS.get(q.act ?? '')?.rest === 'chair') {
-      const y = seat || (body.legs[0][1] + body.ankle - 0.08 * body.k) * body.tall
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.44, y, 0.4), new THREE.MeshStandardMaterial({ color: '#a9794c', roughness: 0.8 }))
-      box.position.set(0, y / 2, -mv.sitBack() - 0.02)
-      box.castShadow = box.receiveShadow = true
-      s.add(box)
+    const cast: Player[] = []
+    const gap = q.apart ?? 0.95
+    for (let i = 0; i < (q.crowd ?? 1); i++) {
+      const p = await player(s, q.crowd ? { ...q, seed: (q.seed ?? 0) + i } : q, j + 1 + i * 7)
+      if (q.crowd) p.mv.put((i - (q.crowd - 1) / 2) * gap, 0, 0)
+      cast.push(p)
     }
+    let two: Together | null = null
+    if (q.pair) {
+      cast.push(await player(s, { who: 'rancher', ...q.other } as Row, j + 20))
+      const [a, b] = cast
+      if (q.speed) a.mv.go(q.speed, q.turn ?? 0)
+      two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115)
+    }
+    // (what is given: a loaf)
+    const gift = q.pair === 'give' ? build(toolOf('bread', 1)).root : null
+    if (gift) s.add(gift)
+    if (!q.crowd) seat(s, cast[0], q)
     const c = new THREE.PerspectiveCamera(20, w / h, 0.05, 60)
     const [from, every] = [q.from ?? 1.5, q.every ?? 0.15]
     let shot = 0
-    for (let i = 0; shot < o.n; i++) {
+    for (let i = 0; shot < n; i++) {
       const t = i / 60
       for (const e of q.then ?? [])
-        if (Math.abs(t - e.at) < 1 / 120) {
-          if (e.act !== undefined) mv.do(e.act)
-          if (e.speed !== undefined) mv.go(e.speed, e.turn ?? 0)
-          if (e.rest) mv.rest(e.rest, e.seat)
-        }
-      mv.step(d, t, 1 / 60)
-      if (t < from + shot * every - 1e-6) continue
-      d.face.set(MOODS[mv.act?.mood ?? ''] ?? FACES[mv.act?.mood ?? ''] ?? {})
-      if (held && hold) {
-        held.step()
-        inHand(held, mv, hold.what)
+        if (Math.abs(t - e.at) < 1 / 120)
+          for (const { d, mv, things } of cast) {
+            if (e.act !== undefined) {
+              mv.do(e.act)
+              if (e.act) hold(d, mv, e.act, things, { ...q, tool: undefined })
+            }
+            if (e.speed !== undefined) mv.go(e.speed, e.turn ?? 0)
+            if (e.rest) mv.rest(e.rest, e.seat)
+          }
+      if (two) two.step(t, 1 / 60)
+      for (const { d, mv } of cast) {
+        if (!two) mv.step(d, t, 1 / 60)
+        d.sway?.step(d.mesh.skeleton, 1 / 60, mv.posture === 'stand' ? 0 : 1)
       }
-      const { x, z } = mv.place
-      const a = (q.view ?? 0.7) + (q.speed || q.then ? 0 : mv.place.yaw)
+      if (t < from + shot * every - 1e-6) continue
+      for (const p of cast) dress(p)
+      if (gift && two) gift.position.set(...two.meet)
+      const { x, z, yaw } = q.crowd || two ? { x: 0, z: 0, yaw: 0 } : cast[0].mv.place
+      const [cx, cz] = two && q.pair === 'walk' ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
+      const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then ? 0 : yaw)
       const zoom = q.zoom ?? 1
-      const high = q.high ?? 0.92 * (d.info.tall as number)
-      const far = (6.4 * Math.max(1, (0.75 * h) / w)) / zoom
-      c.position.set(x + Math.sin(a) * far, high + 0.18 * far, z + Math.cos(a) * far)
-      c.lookAt(x, high, z)
-      sun.position.copy(way).add(new THREE.Vector3(x, 0, z))
-      sun.target.position.set(x, 0, z)
-      const [px, py] = [shot * w, o.H - (j + 1) * h]
+      const high = q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))
+      const far = q.crowd ? ((q.crowd * gap) / (w / h) / 2 / Math.tan((10 * Math.PI) / 180) + 0.6) / zoom : (6.4 * Math.max(1, (0.75 * h) / w)) / zoom
+      c.position.set(cx + Math.sin(a) * far, high + 0.18 * far, cz + Math.cos(a) * far)
+      c.lookAt(cx, high, cz)
+      sun.position.copy(way).add(new THREE.Vector3(cx, 0, cz))
+      sun.target.position.set(cx, 0, cz)
+      const [px, py] = [(col + shot) * w, o.H - (line + 1) * h]
       r.setViewport(px, py, w, h)
       r.setScissor(px, py, w, h)
       r.render(s, c)
       shot++
     }
     const e = document.createElement('div')
-    e.textContent = q.note ?? q.act ?? q.style ?? ''
-    e.style.cssText = `position:absolute;left:6px;top:${j * h + 4}px;font:12px sans-serif;color:#234`
+    const name = q.note ?? (q.tool ? `${q.tool} ${q.act ?? ''}` : (q.pair ?? q.act ?? q.style ?? ''))
+    e.textContent = name
+    e.style.cssText = `position:absolute;left:${col * w + 6}px;top:${line * h + 4}px;font:12px sans-serif;color:#234`
     document.body.append(e)
-    notes.push(`${q.note ?? q.act ?? q.style} ${d.tris}t`)
+    notes.push(`${name} ${cast[0].d.tris}t`)
   }
   return notes.join(' | ')
 }

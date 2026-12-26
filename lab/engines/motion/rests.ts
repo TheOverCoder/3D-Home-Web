@@ -15,6 +15,8 @@ const hand = (p: Pose, s: 'L' | 'R', from: keyof typeof IN, x: number, y: number
   p[`${s}z`] = z
   p[`${s}tip`] = tip
 }
+/** Where one sits on the ground: so far behind where the feet stood, that they can stay there on the way down. */
+export const GROUND = 0.6
 /** Palms down on the thighs, near the knees: how one sits when the hands have nothing to do. */
 const onLap = (p: Pose, y: number, own: number) => {
   hand(p, 'L', 'thigh', -0.01, y, 0.008)
@@ -24,7 +26,7 @@ const onLap = (p: Pose, y: number, own: number) => {
   p.Lwf = p.Rwf = 0.1
 }
 /** The pose of a rest into `p`; gives back which leg bears more (+ the left). */
-export function resting(r: Rest, p: Pose, f: Figure, m: Manner, seat: number, t: number, k: number): number {
+export function resting(r: Rest | 'gather', p: Pose, f: Figure, m: Manner, seat: number, t: number, k: number, ground = GROUND): number {
   const own = drift(0.5, k + 40) * 0.5 + 0.5
   const own2 = drift(0.5, k + 41) * 0.5 + 0.5
   const [thigh, shin] = f.legs[0]
@@ -76,15 +78,41 @@ export function resting(r: Rest, p: Pose, f: Figure, m: Manner, seat: number, t:
     onLap(p, 0.62, own)
     return 0
   }
+  const back = (-ground * f.leg) / f.k
+  if (r === 'gather') {
+    // on the ground with the knees up and a hand down behind: the way to sitting there, to lying, and up again
+    hips(0.098 * f.k)
+    p.hz = back
+    p.px = -0.3
+    p.bx = 0.42
+    p.nx = -0.05
+    p.by = own < 0.5 ? 0.16 : -0.16
+    p.FLx = p.FRx = 0.01
+    p.FLz = p.FRz = 0.02 + back + (GROUND * f.leg) / f.k
+    p.FLkn = p.FRkn = 0.06
+    for (const s of ['L', 'R'] as const) {
+      if ((s === 'L') === own < 0.5) {
+        hand(p, s, 'room', 0.24, 0.035, back - 0.2, 0.9)
+        p[`${s}wt`] = 1.3
+        p[`${s}wf`] = -0.7
+        p[`${s}fi`] = 0.12
+      } else {
+        hand(p, s, 'thigh', 0.0, 0.9, 0.01)
+        p[`${s}wt`] = 1.2
+        p[`${s}fi`] = 0.3
+      }
+    }
+    return 0
+  }
   if (r === 'floor' && f.skirt > 0.33) {
     // in a skirt: the legs together, out in front and a little to a side
     hips(0.098 * f.k)
-    p.hz = -0.12
+    p.hz = back
     p.px = -0.12
     p.bx = 0.2 + 0.015 * drift(t * 0.3, k + 4)
     p.bz = 0.025 * drift(t * 0.21, k + 3)
     p.by = -0.08
-    p.FLz = p.FRz = (f.leg * 0.86) / f.k - 0.12
+    p.FLz = p.FRz = (f.leg * 0.86) / f.k + back
     p.FRz -= 0.05
     p.FLx = 0.0
     p.FRx = -0.02
@@ -96,19 +124,20 @@ export function resting(r: Rest, p: Pose, f: Figure, m: Manner, seat: number, t:
     return 0
   }
   if (r === 'floor') {
-    // legs crossed
+    // legs crossed, the heels as near as knees fold
+    const near = (Math.sqrt(thigh * thigh + shin * shin + 2 * thigh * shin * Math.cos(2.5)) + 0.01) / f.k
     hips(0.098 * f.k)
-    p.hz = -0.16
+    p.hz = back
     p.px = -0.22
     p.bx = 0.3 + 0.015 * drift(t * 0.3, k + 4)
     p.bz = 0.025 * drift(t * 0.21, k + 3)
     p.FLx = -0.2
-    p.FLz = 0.1
+    p.FLz = back + near + 0.09
     p.FLt = 1.0
     p.FLp = 0.5
     p.FLkn = 0.75
     p.FRx = -0.16
-    p.FRz = -0.02
+    p.FRz = back + near - 0.02
     p.FRt = 1.0
     p.FRp = 0.5
     p.FRkn = 0.75
@@ -148,9 +177,10 @@ export function resting(r: Rest, p: Pose, f: Figure, m: Manner, seat: number, t:
   if (r === 'lie') {
     p.hy = (0.115 * f.k - f.off[1]) / f.k
     p.px = -Math.PI / 2
+    p.hz = back
     p.bx = 0.04
     p.nx = 0.16
-    p.FLz = p.FRz = (f.leg * 0.985 + 0.17 * f.k) / f.k
+    p.FLz = p.FRz = (f.leg * 0.985 + 0.17 * f.k) / f.k + back
     p.FLp = p.FRp = -1.2
     p.FLt = p.FRt = 0.35
     p.FLx = p.FRx = 0.02

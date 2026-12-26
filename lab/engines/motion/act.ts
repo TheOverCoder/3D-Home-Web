@@ -9,7 +9,12 @@ import { keyed, posed, type Key, type Moves, type Pose } from './pose'
 export type Rest = 'stand' | 'chair' | 'floor' | 'lie' | 'kneel' | 'squat' | 'saddle'
 /** Something in the hands: its name as `../tools` has it (TOOL_NAMES), and whose hand has its grip. The hands of a pose are where its grips
  *  are: `GRIPS` knows them, or the thing itself, given to the mover (`has`). */
-export type Hold = { what: string; hand: 'L' | 'R' | 'both'; /** a tool for two hands, in one (over the shoulder) */ one?: true }
+export type Hold = {
+  what: string
+  hand: 'L' | 'R' | 'both'
+  /** a tool for two hands, in one (over the shoulder) */ one?: true
+  /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
+}
 /** From where the main hand has a tool to its working end, and on that same way to the other hand (metres); which way the
  *  thumb looks: 1 to the working end, −1 away from it, 0 across (a spade's top). `apart`: two hands carry it. */
 export type Grips = { end: number; other?: number; thumb: 1 | 0 | -1; apart?: number }
@@ -30,11 +35,28 @@ export const GRIPS: Record<string, Grips> = {
   sack: { end: 0.2, thumb: 1, apart: 0.35 },
   book: { end: 0.1, thumb: 1, apart: 0.217 },
   ball: { end: 0.1, thumb: 1, apart: 0.21 },
+  net: { end: 0.93, other: -0.28, thumb: 1 },
+  trowel: { end: 0.245, thumb: 1 },
+  shears: { end: 0.18, thumb: 1 },
+  cane: { end: 0.87, thumb: 0 },
+  guitar: { end: 0.62, other: 0.402, thumb: 1 },
+  teaspoon: { end: 0.13, thumb: 1 },
+  saw: { end: 0.55, thumb: 0 },
+  barrow: { end: 1, thumb: 1, apart: 0.53 },
+  wheel: { end: 0.1, thumb: 1, apart: 0.36 },
+  reins: { end: 0.1, thumb: 1, apart: 0.23 },
+  tray: { end: 0.1, thumb: 1, apart: 0.444 },
+  pin: { end: 0.1, thumb: 1, apart: 0.365 },
+  dough: { end: 0.1, thumb: 1, apart: 0.17 },
+  camera: { end: 0.1, thumb: 1, apart: 0.135 },
 }
 export type Ctx = {
   /** seconds into it, how far through its round (0 to 1), which round it is */ t: number
   u: number
   n: number
+  /** where the feet are to be (left, right; x to the left, in the person's own metres), and whether they walk */
+  feet: readonly { x: number; y: number; z: number }[]
+  walks: boolean
   f: Figure
   m: Manner
   /** numbers of this person's own (0 to 1), always the same for them */ own: readonly number[]
@@ -76,6 +98,9 @@ export type Act = {
   into?: number
   /** pairs: how far the other one stands (metres) */
   apart?: number
+  /** a tool they sit on, and one that they throw: how high over the hands it is through a round (metres) */
+  on?: string
+  lifts?: (u: number) => number
 }
 export type Group = 'stand' | 'talk' | 'feel' | 'sit' | 'rest' | 'dance' | 'home' | 'field' | 'craft' | 'animals' | 'carry' | 'together' | 'go'
 export const GROUPS: Record<Group, string> = {

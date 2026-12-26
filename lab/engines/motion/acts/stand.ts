@@ -167,4 +167,122 @@ export const STAND: Act[] = [
       [1, { hx: 0, pz: 0, bz: 0, FRz: 0, FRy: 0, FRp: 0, nx: 0.3 }],
     ],
   }),
+  act('sigh', 'נאנחים', 'stand', 3.6, {
+    loop: false,
+    upper: { arms: 'none', back: 1 },
+    mood: 'sad',
+    keys: [
+      [0, { bx: 0, nx: 0, hy: 0 }],
+      [0.34, { bx: -0.13, nx: -0.16, nz: 0.03, hy: 0.006 }],
+      [0.46, { bx: -0.12, nx: -0.14 }],
+      [0.7, { bx: 0.13, nx: 0.22, nz: -0.03, hy: -0.012 }],
+      [1, { bx: 0.02, nx: 0.05, nz: 0, hy: 0 }],
+    ],
+  }),
+  act('sky', 'מביטים לשמים', 'stand', 5, {
+    loop: false,
+    upper: { arms: 'none', back: 1 },
+    keys: [
+      [0, { nx: 0, bx: 0, ny: 0 }],
+      [0.2, { nx: -0.42, bx: -0.08, ny: 0.15 }],
+      [0.5, { nx: -0.5, bx: -0.1, ny: -0.2, nz: 0.05 }],
+      [0.75, { nx: -0.42, bx: -0.08, ny: -0.3 }],
+      [1, { nx: 0, bx: 0, ny: 0, nz: 0 }],
+    ],
+  }),
+  act('hair', 'מסדרים את השיער', 'stand', 3.2, {
+    loop: false,
+    upper: right,
+    keys: [
+      [0, { R: 0, Rtip: 1, nz: 0, Rfi: 0.35, Rsw: 0 }],
+      [0.26, { R: ['head', 0.075, 0.12, 0.085], Rtip: 1.85, Rfi: 0.35, Rsw: 0.35, nz: -0.1, nx: 0.06, ny: -0.1 }],
+      [0.5, { R: ['head', 0.115, 0.07, -0.01], Rtip: 1.85, Rfi: 0.5, Rsw: 0.5, nz: -0.13 }],
+      [0.64, { R: ['head', 0.13, 0.0, 0.0], Rtip: 1.7, nz: -0.06 }],
+      [1, { R: 0, Rtip: 1, nz: 0, nx: 0, ny: 0, Rfi: 0.35, Rsw: 0 }],
+    ],
+  }),
+  act('neck', 'משפשפים את העורף', 'stand', 3.8, {
+    loop: false,
+    upper: right,
+    keys: [
+      [0, { R: 0, Rtip: 1, nx: 0, nz: 0, Rfi: 0.35, Rsw: 0 }],
+      [0.24, { R: ['head', 0.06, -0.01, -0.1], Rtip: 1.4, Rfi: 0.6, Rsw: 1.1, nx: 0.2, nz: 0.12 }],
+      [0.38, { R: ['head', 0.05, -0.04, -0.1], Rfi: 0.9 }],
+      [0.5, { R: ['head', 0.06, 0.0, -0.1], Rfi: 0.6, nz: -0.1 }],
+      [0.62, { R: ['head', 0.05, -0.04, -0.1], Rfi: 0.9 }],
+      [0.74, { R: ['head', 0.06, -0.01, -0.1], Rtip: 1.4, Rfi: 0.6, Rsw: 1.1, nx: 0.08, nz: 0.05 }],
+      [1, { R: 0, Rtip: 1, nx: 0, nz: 0, Rfi: 0.35, Rsw: 0 }],
+    ],
+  }),
+  act('belly', 'טופחים על הבטן', 'stand', 2.6, {
+    loop: false,
+    upper: both,
+    mood: 'happy',
+    base: { L: ['body', 1.3, 0.2, 0.012], Lsw: 0.5, Lwt: 1.1, Lwf: 0.75, Lfi: 0.9 },
+    keys: [
+      [0, { R: 0, bx: 0, Rfi: 0.35, L: 0, Rtip: 1 }],
+      [0.26, { R: ['body', 0.0, 0.34, 0.03], L: ['body', 1.3, 0.2, 0.012], Rtip: 1.3, Rfi: 0.15, Rwt: 0.6, bx: -0.12, nx: 0.08 }],
+      [0.36, { R: ['body', 0.0, 0.34, 0.09] }],
+      [0.44, { R: ['body', 0.0, 0.33, 0.03] }],
+      [0.54, { R: ['body', 0.0, 0.34, 0.09] }],
+      [0.62, { R: ['body', 0.0, 0.33, 0.03] }],
+      [0.76, { R: ['body', 0.0, 0.33, 0.03], L: ['body', 1.3, 0.2, 0.012], Rtip: 1.3, bx: -0.12, nx: 0.04 }],
+      [1, { R: 0, L: 0, bx: 0, nx: 0, Rtip: 1, Rwt: 0.25, Rfi: 0.35 }],
+    ],
+  }),
+  act('swing-arms', 'מנופפים בידיים לשם כלום', 'stand', 1.5, {
+    upper: { arms: 'both', back: 0.7 },
+    base: { Lfi: 0.3, Rfi: 0.3, Lel: 0.18, Rel: 0.18 },
+    play: (p, c) => {
+      // (forward till they meet, and behind the back)
+      const s = Math.sin(c.u * TAU)
+      p.Lfw = p.Rfw = 0.45 * s - 0.05
+      p.Lout = p.Rout = 0.22 - 0.24 * Math.abs(s)
+      p.by = 0.1 * Math.sin(c.t * 1.3)
+      p.hy = -0.008 * Math.abs(s)
+      p.nz = 0.06 * Math.sin(c.t * 0.9)
+    },
+  }),
+  act('hug-self', 'מחבקים את עצמם', 'stand', 4, {
+    upper: both,
+    base: { L: ['body', -0.95, 0.72, 0.02], R: ['body', -0.85, 0.58, 0.02], Ltip: 1.4, Rtip: 1.4, Lwt: 0.7, Rwt: 0.7, Lfi: 0.3, Rfi: 0.3, bx: 0.1, nx: 0.12 },
+    play: (p, c) => {
+      const s = Math.max(0, Math.sin(c.t * 7)) * (Math.sin(c.t * 1.1) > 0.1 ? 1 : 0)
+      p.Ly += 0.05 * s
+      p.Ry -= 0.05 * s
+      p.bz = 0.03 * Math.sin(c.u * TAU)
+    },
+  }),
+  act('wag', 'נוזפים באצבע', 'talk', 2.4, {
+    loop: false,
+    upper: both,
+    mood: 'angry',
+    talks: true,
+    base: { L: ['body', 1.3, 0.2, 0.012], Lsw: 0.5, Lwt: 1.1, Lwf: 0.75, Lfi: 0.9 },
+    keys: [
+      [0, { R: 0, L: 0, Rfi: 0.35, bx: 0, nx: 0 }],
+      [0.2, { R: ['chest', 0.14, -0.05, 0.62], L: ['body', 1.3, 0.2, 0.012], Rpalm: [0.2, 0, 1], Rfi: 0.75, bx: 0.1, nx: 0.06, Rws: 0 }],
+      [0.3, { Rws: 0.3, R: ['chest', 0.18, -0.06, 0.62] }],
+      [0.4, { Rws: -0.25, R: ['chest', 0.1, -0.04, 0.62], nx: 0.1 }],
+      [0.5, { Rws: 0.3, R: ['chest', 0.18, -0.06, 0.62] }],
+      [0.6, { Rws: -0.25, R: ['chest', 0.1, -0.04, 0.62] }],
+      [0.72, { Rws: 0, R: ['chest', 0.14, -0.05, 0.62], L: ['body', 1.3, 0.2, 0.012], Rfi: 0.75, bx: 0.08, nx: 0.12 }],
+      [1, { R: 0, L: 0, Rfi: 0.35, bx: 0, nx: 0 }],
+    ],
+  }),
+  act('shoe', 'מנערים אבן מהנעל', 'stand', 2.6, {
+    loop: false,
+    steps: true,
+    base: { Lout: 0.3, Rout: 0.25, Lel: 0.4, Rel: 0.4, nx: 0.35, bx: 0.1 },
+    keys: [
+      [0, { hx: 0, pz: 0, FRy: 0, FRz: 0, FRp: 0, nx: 0.1 }],
+      [0.24, { hx: 0.075, pz: 0.05, FRy: 0.13, FRz: 0.14, FRp: 0.2, nx: 0.4 }],
+      [0.36, { hx: 0.075, FRy: 0.14, FRz: 0.16, FRp: -0.3 }],
+      [0.46, { FRy: 0.13, FRp: 0.4 }],
+      [0.56, { FRy: 0.14, FRp: -0.3 }],
+      [0.68, { hx: 0.075, pz: 0.05, FRy: 0.12, FRz: 0.13, FRp: 0.3, nx: 0.4 }],
+      [0.9, { hx: 0.02, FRy: 0, FRz: 0, FRp: 0 }],
+      [1, { hx: 0, pz: 0, FRy: 0, FRz: 0, FRp: 0, nx: 0.1 }],
+    ],
+  }),
 ]

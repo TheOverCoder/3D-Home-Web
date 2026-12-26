@@ -14,6 +14,8 @@ export { Mover } from './mover'
 export { ACTS } from './acts'
 export { FACES, GROUPS } from './act'
 export { inHand } from './hands'
+export { carryOf, useOf } from './uses'
+export { pair, PAIRS, Together, type What } from './pair'
 export type { Act, Hold, Rest } from './act'
 export { loadClips, readClips } from './clips'
 
@@ -348,16 +350,17 @@ export function idles(v: Values, seed: number, k: number): string | null {
   const d = dice(seed).of('idle').of(k)
   if (d.yes(0.45)) return null
   const of: Record<string, string[]> = {
-    calm: ['hips', 'hip', 'fold', 'behind', 'scratch', 'stretch', 'brow', 'shade', 'dust', 'heels', 'sleeve'],
-    happy: ['snap', 'heels', 'hips', 'wave', 'stretch', 'clap', 'shade'],
-    sad: ['sad', 'kick', 'wipe', 'fold'],
-    proud: ['proud', 'hips', 'behind', 'fold', 'sleeve'],
-    shy: ['clasp', 'behind', 'kick', 'scratch', 'sleeve'],
-    tired: ['yawn', 'stretch', 'brow', 'worn', 'hip'],
-    sneaky: ['shade', 'think', 'listen', 'fold'],
-    silly: ['silly', 'snap', 'jump', 'scratch', 'twist'],
-    cross: ['tap', 'fold', 'stomp', 'hips', 'angry'],
+    calm: ['hips', 'hip', 'fold', 'behind', 'scratch', 'stretch', 'brow', 'shade', 'dust', 'heels', 'sleeve', 'sky', 'hair', 'neck', 'belly', 'shoe'],
+    happy: ['snap', 'heels', 'hips', 'wave', 'stretch', 'clap', 'shade', 'swing-arms', 'sky', 'belly', 'hair', 'nod'],
+    sad: ['sad', 'kick', 'wipe', 'fold', 'sigh', 'hug-self', 'neck', 'clasp'],
+    proud: ['proud', 'hips', 'behind', 'fold', 'sleeve', 'belly', 'hair', 'shade'],
+    shy: ['clasp', 'behind', 'kick', 'scratch', 'sleeve', 'hug-self', 'hair', 'swing-arms'],
+    tired: ['yawn', 'stretch', 'brow', 'worn', 'hip', 'sigh', 'neck', 'fold'],
+    sneaky: ['shade', 'think', 'listen', 'fold', 'heels', 'neck'],
+    silly: ['silly', 'snap', 'jump', 'scratch', 'twist', 'swing-arms', 'heels', 'shoe'],
+    cross: ['tap', 'fold', 'stomp', 'hips', 'angry', 'wag', 'neck', 'sigh'],
   }
-  const who = num(v, 'age') < 12 ? ['jump', 'kick', 'silly', 'scratch', 'heels', 'shade'] : num(v, 'age') > 66 ? ['behind', 'hip', 'brow', 'clasp', 'shade'] : []
+  const who =
+    num(v, 'age') < 12 ? ['jump', 'kick', 'silly', 'scratch', 'heels', 'shade', 'swing-arms', 'shoe', 'sky'] : num(v, 'age') > 66 ? ['behind', 'hip', 'brow', 'clasp', 'shade', 'neck', 'sigh'] : []
   return d.pick([...(of[v.mood as string] ?? of.calm), ...who])
 }

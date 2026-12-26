@@ -149,7 +149,7 @@ function foot(f: Figure, m: Manner, g: Pace, t: number, vx: number, vz: number, 
   RV[6] = -strike
   o.p = roll(t, RT, RV)
   const a = o.air
-  const bell = a > 0 ? Math.sin(Math.PI * Math.pow(a, 0.85)) ** 2 : 0
+  const bell = a > 0 ? Math.max(0, Math.sin(Math.PI * Math.pow(a, 0.85))) ** 1.4 : 0
   o.y = bell * (mix(0.028, 0.13, g.run * smooth(0.7, 1.4, g.v)) * m.lift * (1 - 0.5 * spare) + 0.012) * mix(0.6, 1, go) * f.k
   o.kn = 0.02
 }

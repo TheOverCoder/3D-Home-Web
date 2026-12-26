@@ -1,5 +1,5 @@
 import { act, type Act } from '../act'
-import { TAU } from '../math'
+import { smooth, TAU } from '../math'
 
 // What hands and heads say. Each goes over standing, sitting and walking.
 
@@ -270,21 +270,26 @@ export const TALK: Act[] = [
 ]
 /** Feelings, with the whole body. */
 export const FEEL: Act[] = [
-  act('laugh', 'צוחקים', 'feel', 2.6, {
+  act('laugh', 'צוחקים', 'feel', 3, {
     upper: both,
     mood: 'laugh',
     talks: true,
-    base: { L: ['body', 0.15, 0.32, 0.03], Lwt: 0.4, Lfi: 0.25, Rel: 0.5, Rfw: 0.2, bx: 0.04, nx: -0.1 },
+    base: { L: ['body', 0.15, 0.32, 0.03], Lwt: 0.4, Lfi: 0.25, Rel: 0.9, Rfw: 0.35, Rout: 0.2, Rfi: 0.2, Rwt: 0.4, FLkn: 0.05, FRkn: 0.05 },
     play: (p, c) => {
-      // short breaths out, one after the other, then one in
-      const up = Math.min(1, c.u / 0.12) * Math.min(1, (1 - c.u) / 0.25)
-      const ha = Math.abs(Math.sin(c.t * 13)) * up
-      p.bx += -0.2 * up + 0.09 * ha
-      p.nx += -0.2 * up + 0.1 * ha
-      p.hy -= 0.014 * ha
-      p.nz = 0.07 * Math.sin(c.t * 1.9)
-      p.Ly += 0.012 * ha
-      p.Rout += 0.1 * up + 0.04 * ha
+      // the head back, short breaths out one after the other that shake them down and forward, then one in
+      const up = smooth(0, 0.12, c.u) * (1 - smooth(0.82, 1, c.u))
+      const down = smooth(0.2, 0.7, c.u) * (1 - smooth(0.78, 0.97, c.u))
+      const ha = Math.abs(Math.sin(c.t * 11.5)) * up
+      p.bx += -0.24 * up + 0.52 * down + 0.13 * ha
+      p.px += 0.12 * down
+      p.hz -= 0.03 * down
+      p.nx += -0.34 * up + 0.3 * down + 0.13 * ha
+      p.hy -= 0.024 * ha + 0.035 * down
+      p.nz = 0.1 * Math.sin(c.t * 1.9)
+      p.bz = 0.05 * Math.sin(c.t * 1.3)
+      p.Ly += 0.02 * ha
+      p.Rout += 0.22 * up + 0.08 * ha
+      p.Rel += 0.12 * ha
     },
   }),
   act('laugh-big', 'מתפוצצים מצחוק', 'feel', 3.4, {

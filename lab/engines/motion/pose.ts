@@ -45,8 +45,9 @@ export const FOOT = ['x', 'z', 'y', 'p', 't', 'kn'] as const
 /** Of the whole: the hips' place and turn, the back's over them, the head's over that (forward, to the left, tipped). */
 export const TRUNK = ['hx', 'hy', 'hz', 'px', 'py', 'pz', 'bx', 'by', 'bz', 'nx', 'ny', 'nz'] as const
 /** A tool with a handle, or a thing between two hands: how much of that, where the main hand has it, where its working end
- *  is, whether that end is on what it touches; and how far a thing that hangs is tipped (a can that pours). */
-export const TOOL = ['tw', 'gx', 'gy', 'gz', 'ax', 'ay', 'az', 'tt', 'tl'] as const
+ *  is, whether that end is on what it touches; how far a thing that hangs is tipped (a can that pours); and whether all
+ *  that is told from the middle of the shoulders (`Tts: 1`: a guitar goes where the chest does) and not from the floor. */
+export const TOOL = ['tw', 'gx', 'gy', 'gz', 'ax', 'ay', 'az', 'tt', 'tl', 'ts'] as const
 
 type HandChan = (typeof HAND)[number]
 type FootChan = (typeof FOOT)[number]

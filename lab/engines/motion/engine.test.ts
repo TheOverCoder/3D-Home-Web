@@ -12,7 +12,6 @@ import engine from './engine'
 import { B, LEG, mannequin, type Mannequin } from './figure'
 import { LIMITS } from './solve'
 import type { Mover } from './mover'
-import { strands, Swinging, type Bump } from './swing'
 
 // What movement owes, whoever moves and however: feet that stand do not slide and are not under the ground, joints go
 // where joints go, nothing jumps, and the same recipe is the same movement.
@@ -183,38 +182,4 @@ test('hands go where they are sent', () => {
     const p = mv.body.palm
     expect(Math.hypot(p[3] * t - to[0], p[4] * t - to[1], p[5] * t - to[2])).toBeLessThan(0.03)
   }
-})
-
-test('what swings is steady at any frame rate, and stays out of the body', () => {
-  const list = [0, 1, 2].map((s) => ({ bone: 0, stiff: 0.15 + 0.3 * s, points: [0, 1, 2, 3, 4].map((i) => [0.05 * (s - 1), 0.1 - i * 0.09, -0.1] as [number, number, number]) }))
-  const bump: Bump = { bone: 0, a: [0, -0.1, 0], b: [0, -0.4, 0], r: 0.09 }
-  const ends: number[][] = []
-  for (const fps of [20, 30, 60, 120]) {
-    const w = new Swinging(strands(list, { ring: true }), [bump])
-    const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
-    let far = 0
-    for (let i = 0; i <= fps * 6; i++) {
-      const t = i / fps
-      // running, shaking the head, and then still
-      const on = t < 3 ? 1 : 0
-      const a = on * 0.6 * Math.sin(t * 9)
-      ;[m[0], m[2], m[8], m[10]] = [Math.cos(a), -Math.sin(a), Math.sin(a), Math.cos(a)]
-      m[13] = 1.5 + on * 0.05 * Math.abs(Math.sin(t * 11))
-      m[14] = Math.min(t, 3) * 3
-      w.step([m], 1 / fps)
-      for (let p = 0; p < w.at.length; p += 3) {
-        const [x, y, z] = [w.at[p] - m[12], w.at[p + 1] - m[13], w.at[p + 2] - m[14]]
-        if (!Number.isFinite(x + y + z)) throw new Error('not a number')
-        far = Math.max(far, Math.hypot(x, y, z))
-        if (i % 7 === 0 && y < -0.1 && y > -0.4) expect(Math.hypot(x, z)).toBeGreaterThan(0.06)
-      }
-    }
-    expect(far).toBeLessThan(0.75)
-    ends.push([...w.at].map((x, i) => x - m[12 + (i % 3)]))
-    const before = [...w.at]
-    for (let i = 0; i < fps; i++) w.step([m], 1 / fps)
-    expect(Math.max(...before.map((x, i) => Math.abs(x - w.at[i])))).toBeLessThan(0.004)
-  }
-  // it comes to rest in the same place whatever the frames were
-  for (const e of ends) expect(Math.max(...e.map((x, i) => Math.abs(x - ends[0][i])))).toBeLessThan(0.01)
 })

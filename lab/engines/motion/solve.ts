@@ -181,7 +181,7 @@ export class Solver {
     for (let i = 0; i < 3; i++) V[o + i] = this.p[w * 3 + i] + V[6 + i]
   }
   /** Where a pose wants a hand, in the person's room, into V at `o`. */
-  private place(p: Pose, s: Side, o: number) {
+  place(p: Pose, s: Side, o: number) {
     const L = s === 0
     this.spotOf(s, L ? p.Ls : p.Rs, L ? p.Lx : p.Rx, L ? p.Ly : p.Ry, L ? p.Lz : p.Rz, o)
     const k = L ? p.Lk : p.Rk
@@ -542,6 +542,70 @@ export class Solver {
     o[4] = this.p[a * 3 + 2] - this.p[HIPS * 3 + 2]
     return d - this.f.arm - 0.05 * this.f.hand * clamp(s ? p.Rtip : p.Ltip)
   }
+  /** An arm as its joints are now, moved until its palm is where the pose wants it: the shoulder turns to it, the elbow
+   *  opens or folds for the rest. */
+  back(p: Pose, s: Side) {
+    const [a, e, w] = ARM[s]
+    const { c, g } = this
+    for (let round = 0; round < 3; round++) {
+      this.place(p, s, 24)
+      let from = 0
+      let to = 0
+      let miss = 0
+      for (let i = 0; i < 3; i++) {
+        V[30 + i] = this.palm[s * 3 + i] - this.p[a * 3 + i]
+        V[33 + i] = V[24 + i] - this.p[a * 3 + i]
+        from += V[30 + i] ** 2
+        to += V[33 + i] ** 2
+        miss += (V[30 + i] - V[33 + i]) ** 2
+      }
+      if (miss < 1e-5) return
+      from = Math.sqrt(from)
+      to = Math.sqrt(to)
+      // (how much further the hand is for a little less of a bend: from the triangle they make)
+      const bend = 2 * Math.atan2(-c[e * 4], c[e * 4 + 3])
+      const [u, l] = this.f.arms[s]
+      const gain = Math.max(0.12, (u * l * Math.sin(Math.max(0.25, bend))) / Math.max(0.1, from))
+      const next = clamp(bend - clamp((to - from) / gain, -0.5, 0.5), 0.05, LIMITS.elbow)
+      qSet(Q, 0, -Math.sin((next - bend) / 2), 0, 0, Math.cos((next - bend) / 2))
+      qMul(c, e * 4, Q, 0, c, e * 4)
+      this.down(e)
+      this.down(w)
+      this.contact(s, 1, 0)
+      const [ax, ay, az] = [V[0] - this.p[a * 3], V[1] - this.p[a * 3 + 1], V[2] - this.p[a * 3 + 2]]
+      this.place(p, s, 24)
+      const [bx, by, bz] = [V[24] - this.p[a * 3], V[25] - this.p[a * 3 + 1], V[26] - this.p[a * 3 + 2]]
+      const [cx, cy, cz] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
+      const sn = Math.hypot(cx, cy, cz)
+      if (sn > 1e-9) {
+        const an = Math.atan2(sn, ax * bx + ay * by + az * bz)
+        qExp(Q, 0, (cx / sn) * an, (cy / sn) * an, (cz / sn) * an)
+        qMul(g, a * 4, Q, 0, g, a * 4)
+        qInvMul(c, a * 4, g, UP[a] * 4, g, a * 4)
+        this.down(e)
+        this.down(w)
+      }
+      this.down(ARM[s][3])
+      this.contact(s, 1, 0)
+      this.palm[s * 3] = V[0]
+      this.palm[s * 3 + 1] = V[1]
+      this.palm[s * 3 + 2] = V[2]
+    }
+  }
+  /** How far short of its place a hand came, along the way from its shoulder there. */
+  short(p: Pose, s: Side): number {
+    this.place(p, s, 24)
+    const a = ARM[s][0] * 3
+    const h = s * 3
+    let to = 0
+    let by = 0
+    for (let i = 0; i < 3; i++) {
+      const way = V[24 + i] - this.p[a + i]
+      to += way * way
+      by += way * (V[24 + i] - this.palm[h + i])
+    }
+    return by / (Math.sqrt(to) || 1)
+  }
   /** How far a hand must be moved to be off the body, in the person's room (into `o`); false: it is off it. */
   off(s: Side, x: number, y: number, z: number, r: number, o: Arr): boolean {
     V[24] = x
@@ -574,6 +638,15 @@ export class Solver {
     const full = this.f.leg * 0.995
     const d2 = (v[o] - this.p[t * 3]) ** 2 + (v[o + 2] - this.p[t * 3 + 2]) ** 2
     return this.p[t * 3 + 1] - v[o + 1] - Math.sqrt(Math.max(0.05, full * full - d2))
+  }
+  /** How much higher the hips have to be for a leg to fold over an ankle at `v`,`o`. */
+  tight(s: Side, v: Arr, o: number): number {
+    const t = LEG[s][0]
+    this.at(t)
+    const [u, l] = this.f.legs[s]
+    const least = u * u + l * l + 2 * u * l * Math.cos(LIMITS.knee - 0.08)
+    const flat = (v[o] - this.p[t * 3]) ** 2 + (v[o + 2] - this.p[t * 3 + 2]) ** 2
+    return flat >= least ? 0 : Math.max(0, Math.sqrt(least - flat) - (this.p[t * 3 + 1] - v[o + 1]))
   }
   /** The whole body down. */
   lower(by: number) {
