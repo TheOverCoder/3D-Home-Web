@@ -30,6 +30,13 @@ All of it is built now but the last point. Done first: sitting in a skirt or a c
 6. **Swing** of long hair and skirts, only for people near the camera.
 7. A measure on a real phone: until now only software drawing was measured.
 
+## Where it stands
+
+All of them are built, each in two rounds, and joined on one page: people, clothes, cloth and colours, motion, buildings (with
+lines and what stands outside), nature (with a patch of land), furniture (with whole rooms), hand tools, and whole places,
+fifteen kinds of them and the inside of a house. Checked in the lab only, drawn in software: what they cost on a real phone
+is not measured, and nothing of them is in the game yet. What to join to the game first is the user's to say.
+
 ## Five engines, built side by side
 
 Each is a folder of its own, so no two agents write the same file. First, by one hand, the shared ground: a setting as a row

@@ -9,8 +9,8 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `clothes/` | garments no one made before, sewn in the page (`tailor.ts`: in a Worker, so the picture never stops), and the kept ones (`library.ts`) |
 | `cloth/` | cloth, stitches, colours that go together, whole outfits |
 | `motion/` | how people move |
-| `buildings/` | houses, sheds, shops, towers, and what stands round them (`line.ts`: walls, fences, paths, bridges) |
-| `nature/` | trees, bushes, flowers, grasses, rocks, water's edge, and a patch of land with them on it |
+| `buildings/` | houses, shops, barns, castles, stations, a house in a mushroom; what stands in lines (`line.ts`: walls, fences, paths, bridges) and what stands outside (`yard.ts`: wells, stalls, carts, swings, boats) |
+| `nature/` | trees, bushes, flowers, grasses, rocks, water's edge, in their seasons and ages (`crown.ts`: leaves), and a patch of land with them on it |
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
@@ -38,6 +38,14 @@ What every engine owes: `trial(engine, n)` in its own test finds nothing: any mi
 no hole, nothing floating: the game's own model checks), under its ceiling, the same recipe the same thing.
 
 `subtract`, `union` and `intersect` need WebAssembly that the page may not have: an opening is built round, not cut out.
+
+**From afar.** Buildings, lines, yard things and nature have `grow(values, seed, fine)`: 1 is the whole thing, 0.3 the same
+one for 40 m and more. A building there has about a third of its triangles; a jetty or a stone wall saves little.
+`stageLand` (`nature/land.ts`) chooses it for each plant by how far it stands from the eye.
+
+**A new kind of place** is a row in `place/themes.ts`: the looks of the other engines that go together there, what may stand in
+its yard's middle (`heart`), who is a guest among its houses (`guest`), what people do. Where a yard thing stands (by a wall,
+beside a way, over it, at the water) is `WHERE_OUT` in `place/engine.ts`; the grass between is `place/cover.ts`.
 
 ## Looking at it
 
