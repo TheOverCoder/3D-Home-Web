@@ -248,7 +248,9 @@ export function makeBody(b: Build) {
       // (fingers beside each other never melt together; each melts into the palm)
       for (const g of fs) f = Math.min(f, g(x, y, z))
       const wrist = smax(armIn(x, y, z), (0.93 - armT(x, y, z)) * 0.51, 0.001)
-      return smin(smin(smin(p, wrist, 0.012), f, 0.007), thumb(x, y, z), 0.009)
+      const d = smin(smin(smin(p, wrist, 0.012), f, 0.007), thumb(x, y, z), 0.009)
+      // (it grows out of the arm: where the two meet it is as thick as the arm, no more)
+      return mix(wrist, d, smooth(0.95, 1.03, armT(x, y, z)))
     }
   }
   const handIn = hand()

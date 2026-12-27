@@ -73,7 +73,7 @@ export class Solver {
     this.down(HEAD)
   }
   /** One bone from its parent. */
-  private down(b: number) {
+  down(b: number) {
     this.at(b)
     qMul(this.g, b * 4, this.g, UP[b] * 4, this.c, b * 4)
   }
@@ -419,9 +419,11 @@ export class Solver {
       this.palm[s * 3 + 2] = V[2]
     }
   }
-  /** Arms out of the body and of what is worn: the elbow first, then the hand; each is moved just as far as it is in. */
-  clear(much = 1) {
+  /** Arms that only hang and swing, out of the body and of what is worn: the whole arm turns about its shoulder, just as far as
+   *  it is in. (One whose hand is sent to a place keeps it: ./apart.ts.) */
+  clear() {
     for (const s of [0, 1] as const) {
+      if (this.held[s] > 0.5) continue
       const [a, e, w, n] = ARM[s]
       let moved = false
       for (const [b, r, t] of [
@@ -434,15 +436,10 @@ export class Solver {
         for (let q = 0; q < tries; q++) {
           for (let i = 0; i < 3; i++) V[24 + i] = q ? mix(this.p[b * 3 + i], this.p[UP[b] * 3 + i], t) : this.p[b * 3 + i]
           if (!this.out(24, r, s, 27)) continue
-          if (this.held[s] > 0.5 && b !== n && (b === e || q)) {
-            this.swivel(s, 24, 27, much)
-            moved = true
-            continue
-          }
           // the arm turned about the shoulder until that place is out
           for (let i = 0; i < 3; i++) {
             V[30 + i] = V[24 + i] - this.p[a * 3 + i]
-            V[33 + i] = V[30 + i] + V[27 + i] * much
+            V[33 + i] = V[30 + i] + V[27 + i]
           }
           const l = Math.hypot(V[30], V[31], V[32]) * Math.hypot(V[33], V[34], V[35])
           if (l < 1e-6) continue
@@ -469,35 +466,9 @@ export class Solver {
       }
     }
   }
-  /** The elbow round the line from the shoulder to the hand, so that the hand stays: a place of the arm (at `o`) moved by `u`. */
-  private swivel(s: Side, o: number, u: number, much: number) {
-    const [a, e, w, n] = ARM[s]
-    const { p, g, c } = this
-    let x = p[w * 3] - p[a * 3]
-    let y = p[w * 3 + 1] - p[a * 3 + 1]
-    let z = p[w * 3 + 2] - p[a * 3 + 2]
-    const l = Math.hypot(x, y, z) || 1
-    x /= l
-    y /= l
-    z /= l
-    const [rx, ry, rz] = [V[o] - p[a * 3], V[o + 1] - p[a * 3 + 1], V[o + 2] - p[a * 3 + 2]]
-    // where turning would take that place, and how much of the way out that is
-    const [tx, ty, tz] = [y * rz - z * ry, z * rx - x * rz, x * ry - y * rx]
-    const r2 = tx * tx + ty * ty + tz * tz
-    if (r2 < 1e-5) return
-    const an = clamp(((tx * V[u] + ty * V[u + 1] + tz * V[u + 2]) / r2) * 1.3, -0.7, 0.7) * much
-    qCopy(Q, 20, g, w * 4)
-    qExp(Q, 0, x * an, y * an, z * an)
-    qMul(g, a * 4, Q, 0, g, a * 4)
-    qInvMul(c, a * 4, g, UP[a] * 4, g, a * 4)
-    this.down(e)
-    this.at(w)
-    qInvMul(c, w * 4, g, e * 4, Q, 20)
-    this.down(w)
-    this.down(n)
-  }
-  /** How a place (V at `at`) with `r` round it must go to be out of the trunk, into V at `o`; false: it is out. */
-  private out(at: number, r: number, s: Side, o: number): boolean {
+  /** How a place (V at `at`) with `r` round it must go to be out of the trunk, into V at `o`; false: it is out. `face`: out
+   *  by the front (1) or the back (−1), where the rest of its arm is; 0: by the nearer one. */
+  private out(at: number, r: number, s: Side, o: number, face = 0): boolean {
     const { f, g, p } = this
     // on the straight body: by the chest's axes high up, by the hips' low down
     vBack(V, 36, g, CHEST * 4, V[at] - p[CHEST * 3], V[at + 1] - p[CHEST * 3 + 1], V[at + 2] - p[CHEST * 3 + 2])
@@ -521,10 +492,10 @@ export class Solver {
     if (d >= 1) return false
     const near = 1 - smooth(0.9, 0.97, h)
     // out by the nearer way: to the side, or forward and back
-    const [sx, sz] = [wide * Math.sqrt(Math.max(0, 1 - (z / deep) ** 2)) - Math.abs(x), deep * Math.sqrt(Math.max(0, 1 - (x / wide) ** 2)) - Math.abs(z)]
+    const [sx, sz] = [wide * Math.sqrt(Math.max(0, 1 - (z / deep) ** 2)) - Math.abs(x), deep * Math.sqrt(Math.max(0, 1 - (x / wide) ** 2)) - (face ? face * z : Math.abs(z))]
     const sum = sx * sx + sz * sz || 1
     const ox = Math.sign(x || k) * ((sx * sz * sz) / sum)
-    const oz = Math.sign(z || 1) * ((sz * sx * sx) / sum)
+    const oz = (face || Math.sign(z || 1)) * ((sz * sx * sx) / sum)
     vTurn(V, o, g, (up > 0.5 ? CHEST : HIPS) * 4, ox * near, 0, oz * near)
     return true
   }
@@ -606,12 +577,76 @@ export class Solver {
     }
     return by / (Math.sqrt(to) || 1)
   }
+  /** The elbow turned by an angle round the line from the shoulder to the wrist; the hand stays as it is, all of it. */
+  elbow(s: Side, an: number) {
+    const [a, e, w, n] = ARM[s]
+    const { p, g, c } = this
+    const x = p[w * 3] - p[a * 3]
+    const y = p[w * 3 + 1] - p[a * 3 + 1]
+    const z = p[w * 3 + 2] - p[a * 3 + 2]
+    const l = an / (Math.hypot(x, y, z) || 1)
+    qCopy(Q, 20, g, w * 4)
+    qExp(Q, 0, x * l, y * l, z * l)
+    qMul(g, a * 4, Q, 0, g, a * 4)
+    qInvMul(c, a * 4, g, UP[a] * 4, g, a * 4)
+    this.down(e)
+    this.at(w)
+    qInvMul(c, w * 4, g, e * 4, Q, 20)
+    this.down(w)
+    this.down(n)
+  }
+  /** The wrist moved by so much, the hand turned as it was: the elbow opens or folds, the shoulder turns to it. */
+  nudge(s: Side, x: number, y: number, z: number) {
+    const [a, e, w, n] = ARM[s]
+    const { p, g, c, f } = this
+    const [ax, ay, az] = [p[a * 3], p[a * 3 + 1], p[a * 3 + 2]]
+    const to = [p[w * 3] + x - ax, p[w * 3 + 1] + y - ay, p[w * 3 + 2] + z - az]
+    const far = Math.hypot(to[0], to[1], to[2]) || 1
+    qCopy(Q, 20, g, w * 4)
+    const [u, l] = f.arms[s]
+    for (let round = 0; round < 2; round++) {
+      const now = Math.hypot(p[w * 3] - ax, p[w * 3 + 1] - ay, p[w * 3 + 2] - az)
+      const bent = (d: number) => Math.acos(clamp((d * d - u * u - l * l) / (2 * u * l), -1, 1))
+      const by = clamp(bent(Math.min(far, 0.99 * (u + l))) - bent(Math.min(now, 0.9999 * (u + l))), -0.6, 0.6)
+      // (an elbow folds about its own axis, forward)
+      qSet(Q, 0, -Math.sin(by / 2), 0, 0, Math.cos(by / 2))
+      qMul(c, e * 4, Q, 0, c, e * 4)
+      this.down(e)
+      this.at(w)
+      const [bx, by2, bz] = [p[w * 3] - ax, p[w * 3 + 1] - ay, p[w * 3 + 2] - az]
+      const [cx, cy, cz] = [by2 * to[2] - bz * to[1], bz * to[0] - bx * to[2], bx * to[1] - by2 * to[0]]
+      const sn = Math.hypot(cx, cy, cz)
+      if (sn > 1e-9) {
+        const an = Math.atan2(sn, bx * to[0] + by2 * to[1] + bz * to[2]) / sn
+        qExp(Q, 0, cx * an, cy * an, cz * an)
+        qMul(g, a * 4, Q, 0, g, a * 4)
+        qInvMul(c, a * 4, g, UP[a] * 4, g, a * 4)
+        this.down(e)
+        this.at(w)
+      }
+    }
+    qInvMul(c, w * 4, g, e * 4, Q, 20)
+    this.down(w)
+    this.down(n)
+  }
+  /** Where each palm is now. */
+  palms() {
+    for (const s of [0, 1] as const) {
+      this.contact(s, 1, 0)
+      this.palm.set(V.subarray(0, 3), s * 3)
+    }
+  }
+  /** Whether a place is before the trunk (1) or behind it (−1). */
+  side(x: number, y: number, z: number): 1 | -1 {
+    vBack(V, 36, this.g, CHEST * 4, x - this.p[CHEST * 3], y - this.p[CHEST * 3 + 1], z - this.p[CHEST * 3 + 2])
+    return V[38] > -0.03 ? 1 : -1
+  }
   /** How far a hand must be moved to be off the body, in the person's room (into `o`); false: it is off it. */
-  off(s: Side, x: number, y: number, z: number, r: number, o: Arr): boolean {
+  off(s: Side, x: number, y: number, z: number, r: number, o: Arr, face = 0): boolean {
     V[24] = x
     V[25] = y
     V[26] = z
-    if (!this.out(24, r, s, 27)) return false
+    if (!this.out(24, r, s, 27, face)) return false
     for (let i = 0; i < 3; i++) o[i] = V[27 + i]
     return true
   }

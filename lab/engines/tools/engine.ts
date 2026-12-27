@@ -60,7 +60,7 @@ const engine: Engine<Held> = {
       }
     const up = <T extends Grip | undefined>(g: T): T => (g ? { ...g, at: [g.at[0], g.at[1] - low, g.at[2]] } : g) as T
     if (low) for (const p of Object.values(parts)) p.shape.place([0, -low, 0])
-    return { parts, size: [w, b, h - low], grip: up(m.grip ?? UP), second: up(m.second), hangs: m.hangs, both: m.both, rolls: m.rolls && [m.rolls[0], m.rolls[1] - low, m.rolls[2]], spins: m.spins }
+    return { parts, size: [w, b, h - low], grip: up(m.grip ?? UP), second: up(m.second), hangs: m.hangs, both: m.both, rolls: m.rolls && [m.rolls[0], m.rolls[1] - low, m.rolls[2]], spins: m.spins, solid: m.solid && { at: [m.solid.at[0], m.solid.at[1] - low, m.solid.at[2]], half: m.solid.half } }
   },
 }
 export default engine

@@ -22,55 +22,94 @@ type Nail = {
   /** the tip's own colour begins this far back from its end */
   french?: number
 }
-/** Each a curved plate, made corner by corner (cut out of a grid it was ragged at its edge): its face, and its underside
- *  where it reaches past the finger. */
+/** Each a plate that lies on the finger itself: every corner of it is brought down on to the skin's own shape, so it is as
+ *  round as the finger is and as high over it all round; past the finger it goes on straight. It has walls that go down
+ *  into the skin: its outline is its own, clean, and never where two surfaces happen to cross. */
 function nails(s: Self, o: Nail): Made {
-  const [across, down] = o.long > 0.002 ? [4, 6] : [3, 3]
+  const [across, down] = [4, o.long > 0.002 ? 6 : 4]
+  const skin = (q: V3) => s.body.handIn(q[0], q[1], q[2])
   const pieces: Baked[] = s.body.tips.map((f, k): Baked => {
     const way = norm(sub(f.at, f.from))
     const side = norm(cross(way, f.back))
-    const wide = f.r * 0.9
-    const root = -f.r * 1.2
-    const end = f.r * 0.75 + o.long
-    /** a place on it: `t` from its root to its end, `v` from side to side (−1 to 1), `up` above it */
+    const go = (c: V3, d: V3, by: number): V3 => [c[0] + d[0] * by, c[1] + d[1] * by, c[2] + d[2] * by]
+    /** how far the skin is from the finger's middle line there, straight up out of the nail */
+    const high = (u: number, x: number) => {
+      const c = go(go(f.at, way, u), side, x)
+      let h = f.r * 2
+      for (let j = 0; j < 40; j++) {
+        const d = skin(go(c, f.back, h))
+        if (d < 1e-5) break
+        h -= d * 0.9
+      }
+      return h
+    }
+    const half = f.r * 0.8
+    const [root, bed] = [-f.r * 1.25, f.r * 0.42]
+    const end = f.r * 0.92 + o.long
+    /** a place on it: `t` from its root to its end, `v` from side to side (-1 to 1), `up` over the skin */
     const at = (t: number, v: number, up: number): V3 => {
-      const half = wide * mix(1, o.end, smooth(0.35, 1, t)) * (o.tip > 1.5 ? 1 - 0.94 * smooth(0.4, 1, t) : 1) * mix(0.72, 1, smooth(0, 0.22, t))
-      // (its end is round, or straight: the sides stop sooner than the middle)
-      const back = Math.min(1, o.tip) * 0.85 * wide * v * v * smooth(0.4, 1, t) * (o.tip > 1.5 ? 0 : 1)
-      const u = mix(root, end, t) - back
-      const past = Math.max(0, u - f.r * 0.45)
-      const a = (v * half) / (f.r * 1.08)
-      const r = f.r * 1.08 + up
-      const [x, n] = [Math.sin(a) * r, Math.cos(a) * r - f.r * 0.02 - 6 * past * past - 0.0006 * smooth(0.12, 0, t)]
-      return [0, 1, 2].map((q) => f.at[q] + way[q] * u + side[q] * x + f.back[q] * n) as V3
+      const u0 = mix(root, end, t)
+      // (half a moon at its root; round or straight at its end, or a point)
+      const past = smooth(bed, end, u0)
+      const w = half * mix(1, o.end, past) * (o.tip > 1.5 ? 1 - 0.93 * past : 1) * Math.sqrt(mix(0.55, 1, smooth(0, 0.3, t)))
+      const x = v * w
+      const u = u0 + 0.42 * half * v * v * smooth(0.35, 0, t) - (o.tip > 1.5 ? 0 : Math.min(1, o.tip) * 0.75 * w * v * v * smooth(0.45, 1, t))
+      // (over the finger as high as it is; from the bed's end straight on, a little down)
+      const on = Math.min(u, bed)
+      const [h, was] = [high(on, x), high(Math.min(u, bed) - 0.001, x)]
+      const slope = Math.max(-0.22, Math.min(0.02, (h - was) / 0.001))
+      const far = Math.max(0, u - bed)
+      return go(go(go(f.at, way, u), side, x), f.back, h + slope * far - 5 * far * far + up)
     }
     const [p, n, i]: [number[], number[], number[]] = [[], [], []]
-    const layer = (up: number, flip: boolean, t0: number) => {
+    const thick = 0.00042
+    const tri = (a: number, b: number, c: number) => {
+      // (each turned the way its corners look)
+      const [A, B, C] = [a, b, c].map((q) => p.slice(q * 3, q * 3 + 3) as V3)
+      const g = cross(sub(B, A), sub(C, A))
+      const m = [0, 1, 2].map((q) => n[a * 3 + q] + n[b * 3 + q] + n[c * 3 + q]) as V3
+      i.push(...(dot(g, m) > 0 ? [a, b, c] : [a, c, b]))
+    }
+    const layer = (up: number, flip: number, t0: number) => {
       const v0 = p.length / 3
       for (let a = 0; a <= down; a++)
         for (let b = 0; b <= across; b++) {
           const [t, v] = [mix(t0, 1, a / down), (b / across) * 2 - 1]
-          const e = 0.02
-          const c = at(t, v, up)
-          p.push(...c)
-          const g = norm(cross(sub(at(t, v + e, up), at(t, v - e, up)), sub(at(t + e, v, up), at(t - e, v, up))))
-          const w = dot(g, f.back) * (flip ? -1 : 1) < 0 ? -1 : 1
+          p.push(...at(t, v, up))
+          const [e, d] = [0.06, 0.04]
+          const g = norm(cross(sub(at(t, Math.min(1, v + e), up), at(t, Math.max(-1, v - e), up)), sub(at(Math.min(1, t + d), v, up), at(Math.max(0, t - d), v, up))))
+          const w = dot(g, f.back) < 0 ? -flip : flip
           n.push(g[0] * w, g[1] * w, g[2] * w)
         }
       for (let a = 0; a < down; a++)
         for (let b = 0; b < across; b++) {
-          const [q0, q1, q2, q3] = [v0 + a * (across + 1) + b, v0 + a * (across + 1) + b + 1, v0 + (a + 1) * (across + 1) + b, v0 + (a + 1) * (across + 1) + b + 1]
-          for (const tri of [[q0, q1, q2], [q1, q3, q2]]) {
-            // (each turned the way its corners look)
-            const [A, B, C] = tri.map((q) => p.slice(q * 3, q * 3 + 3) as V3)
-            const out = dot(cross(sub(B, A), sub(C, A)), n.slice(tri[0] * 3, tri[0] * 3 + 3) as V3) > 0
-            i.push(...(out ? tri : [tri[0], tri[2], tri[1]]))
-          }
-        } // prettier-ignore
+          const q = v0 + a * (across + 1) + b
+          tri(q, q + 1, q + across + 1)
+          tri(q + 1, q + across + 2, q + across + 1)
+        }
     }
-    layer(0.0006, false, 0)
-    if (o.long > 0.002) layer(-0.0001, true, 0.5)
+    layer(thick, 1, 0)
+    // its walls, all round: into the skin at its root and its sides, and as thick as it is where it is free
+    const round: [number, number][] = []
+    for (let b = 0; b <= across; b++) round.push([1, (b / across) * 2 - 1])
+    for (let a = down - 1; a >= 0; a--) round.push([a / down, 1])
+    for (let b = across - 1; b >= 0; b--) round.push([0, (b / across) * 2 - 1])
+    for (let a = 1; a < down; a++) round.push([a / down, -1])
     const mid = at(0.5, 0, 0)
+    const w0 = p.length / 3
+    for (const [t, v] of round) {
+      const c = at(t, v, thick)
+      const out = sub(c, mid)
+      const g = norm(go(out, f.back, -dot(out, f.back) + 0.35 * Math.hypot(...out)))
+      p.push(...c, ...at(t, v, mix(-0.0012, 0, smooth(bed, bed + 0.001, mix(root, end, t)))))
+      n.push(...g, ...g)
+    }
+    for (let q = 0; q < round.length; q++) {
+      const [a, b] = [w0 + q * 2, w0 + ((q + 1) % round.length) * 2]
+      tri(a, b, a + 1)
+      tri(b, b + 1, a + 1)
+    }
+    if (o.long > 0.002) layer(0, -1, 0.5)
     const far = (end - root) * 0.5 + f.r + 0.003
     return {
       name: `nail ${k}`,

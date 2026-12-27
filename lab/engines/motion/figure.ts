@@ -64,6 +64,8 @@ export type Figure = {
   /** a hand against the middle one */
   hand: number
   head: number
+  /** how thick arms and legs are against the middle ones */
+  limb: number
   /** half width, front, back at each of RINGS' heights, with what is worn */
   rings: Arr
   clear: number
@@ -119,6 +121,7 @@ export function measure(m: Mannequin): Figure {
     toe: 0.174 * feet,
     hand: s.hands * (0.6 + 0.4 * s.limb) * 0.98,
     head: (m.info.head ?? 1.18 * s.head) / 1.18,
+    limb: (s.limb + 0.1 * s.mass) / MIDDLE.limb,
     rings,
     clear: m.clear ?? 0.1,
     skirt: Math.max(0, ...ids.map((i) => SKIRTS[i] ?? 0)),

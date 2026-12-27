@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Bone as BoneName } from '../../people/bones'
 import { strike, type Pose } from '../../people/draw'
 import { assemble, Store } from '../../people/engine/assemble'
 import { anyone } from '../../people/engine/dress'
@@ -24,6 +25,8 @@ export type Someone = {
   mood?: Partial<Record<Move, number>>
   /** the camera on their face */
   face?: boolean
+  /** the camera on one joint, from there (metres from it) */
+  near?: { bone: BoneName; from: [number, number, number]; down?: number }
   note?: string
   /** a tool of lab/engines/tools in the hand (`right`: which) */
   hold?: string
@@ -109,6 +112,11 @@ let store: Store
       const size = (d.info.head / 1.18) * d.info.tall
       const at = new THREE.Vector3().setFromMatrixPosition(d.bones.head.matrixWorld).add(new THREE.Vector3(0, 0.06 * size, 0))
       c.position.copy(at).add(new THREE.Vector3(0, 0.02, 0.95 * size))
+      c.lookAt(at)
+    } else if (q.near) {
+      d.root.updateMatrixWorld(true)
+      const at = new THREE.Vector3().setFromMatrixPosition(d.bones[q.near.bone].matrixWorld).add(new THREE.Vector3(0, -(q.near.down ?? 0), 0))
+      c.position.copy(at).add(new THREE.Vector3(...q.near.from))
       c.lookAt(at)
     } else {
       c.position.set(...(o.from ?? [0, 1.05, 5.2]))

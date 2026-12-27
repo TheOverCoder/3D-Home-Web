@@ -422,7 +422,7 @@ export const SIT: Act[] = [
     vary: 0.03,
     holds: [{ what: 'guitar', hand: 'L' }],
     // (its neck in the one hand, up and aside; the other goes over the strings)
-    base: { Ttw: 1, Tts: 1, grip: [0.36, -0.2, 0.27], aim: [-0.2, -0.38, 0.25], Lfi: 1.05, Rfi: 0.55, Rsw: 0.45, Lsw: 0.1, nx: 0.16, ny: 0.22, bx: 0.05 },
+    base: { Ttw: 1, Tts: 1, grip: [0.36, -0.2, 0.27], aim: [-0.2, -0.38, 0.25], Lfi: 1.05, Rfi: 0.4, Rsw: 0.9, Lsw: 0.1, nx: 0.16, ny: 0.22, bx: 0.05 },
     play: (p, c) => {
       const s = Math.sin(c.u * TAU * 2)
       p.Rwf = 0.28 * s

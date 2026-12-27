@@ -1,8 +1,10 @@
 import type { Rest } from './act'
+import { ACTS } from './acts'
 import type { Figure } from './figure'
 import type { Manner } from './gait'
 import { clamp, drift } from './math'
-import { IN, type Pose } from './pose'
+import { copyPose, HAND, IN, mirror, posed, RESTING, type Pose } from './pose'
+import type { Hold } from './ways'
 
 // How a body rests: standing (never quite still: the weight goes from leg to leg), sitting, on the floor, kneeling, lying,
 // astride. Written over a blank pose; whatever is done then goes over it.
@@ -25,8 +27,48 @@ const onLap = (p: Pose, y: number, own: number) => {
   p.Lwt = p.Rwt = 1.25
   p.Lwf = p.Rwf = 0.1
 }
+type Laid = { p: Pose; L: boolean; R: boolean }
+const laid = new Map<string, Laid>()
+/** A way to stand or to sit as a pose: as it is written, and the other way round. */
+function layOf(h: Hold, flip: boolean): Laid {
+  const id = `${h.he}${flip}`
+  const was = laid.get(id)
+  if (was) return was
+  const a = h.as ? ACTS.get(h.as)! : null
+  // (of an act over a stand only its arms; a seat's act is the whole of it)
+  const p = { ...RESTING }
+  if (a && !a.upper) copyPose(p, a.base)
+  const mine = posed(h.key ?? {})
+  for (const c of Object.keys(p) as (keyof Pose)[]) {
+    if (a?.upper && /^[LR]/.test(c)) p[c] = a.base[c]
+    else if (h.key && mine[c] !== RESTING[c]) p[c] = mine[c]
+  }
+  const arms = a ? (a.upper?.arms ?? 'both') : 'none'
+  const o = { p, L: arms === 'both' || arms === 'L' || !!h.key?.L, R: arms === 'both' || arms === 'R' || !!h.key?.R }
+  if (flip) {
+    mirror(p)
+    ;[o.L, o.R] = [o.R, o.L]
+  }
+  laid.set(id, o)
+  return o
+}
+const BODY = ['hx', 'hy', 'hz', 'px', 'py', 'pz', 'bx', 'by', 'bz', 'nx', 'ny', 'nz', 'FLz', 'FLy', 'FLp', 'FRz', 'FRy', 'FRp'] as const
+/** Someone's own way to stand or sit over the plain one. `bears`: which leg does; `side`: which way round, where that does
+ *  not say it; `busy`: the arms that an act has. Gives back which leg bears now. */
+export function over(p: Pose, h: Hold, bears: number, side: boolean, busy: string, skirt: number): number {
+  const { p: a, L, R } = layOf(h, h.on ? bears < 0 : side)
+  for (const c of BODY) p[c] += a[c]
+  // (in a skirt the knees stay together)
+  const wide = 1 - Math.min(1, 1.6 * skirt)
+  for (const c of ['FLx', 'FRx', 'FLkn', 'FRkn'] as const) p[c] += a[c] > 0 ? a[c] * wide : a[c]
+  for (const c of ['FLt', 'FRt'] as const) p[c] += (a[c] - RESTING[c]) * wide
+  // (arms that hold each other let go together)
+  if (h.pair && busy !== 'none') return bears
+  for (const s of ['L', 'R'] as const) if (s === 'L' ? L : R) for (const c of HAND) p[`${s}${c}`] = a[`${s}${c}`]
+  return bears
+}
 /** The pose of a rest into `p`; gives back which leg bears more (+ the left). */
-export function resting(r: Rest | 'gather', p: Pose, f: Figure, m: Manner, seat: number, t: number, k: number, ground = GROUND): number {
+export function resting(r: Rest | 'gather', p: Pose, f: Figure, m: Manner, seat: number, t: number, k: number, ground = GROUND, way?: Hold, floor = 'plain'): number {
   const own = drift(0.5, k + 40) * 0.5 + 0.5
   const own2 = drift(0.5, k + 41) * 0.5 + 0.5
   const [thigh, shin] = f.legs[0]
@@ -35,7 +77,7 @@ export function resting(r: Rest | 'gather', p: Pose, f: Figure, m: Manner, seat:
   const slow = m.restless
   if (r === 'stand') {
     // from one leg to the other every few seconds: the hip goes over the leg that bears and up, the shoulders level it
-    const w = Math.tanh(3 * drift(t * (0.1 + 0.07 * slow), k)) * (0.55 + 0.45 * slow)
+    const w = way?.on ? (own < 0.5 ? 1 : -1) * (0.93 + 0.07 * drift(t * 0.3, k)) : Math.tanh(3 * drift(t * (0.1 + 0.07 * slow), k)) * (0.55 + 0.45 * slow) * (way?.shift ?? 1)
     const on = Math.abs(w)
     p.hx = 0.026 * w + 0.004 * drift(t * 0.6, k + 1)
     p.hz = 0.004 + 0.006 * drift(t * 0.45, k + 2)
@@ -101,6 +143,47 @@ export function resting(r: Rest | 'gather', p: Pose, f: Figure, m: Manner, seat:
         p[`${s}wt`] = 1.2
         p[`${s}fi`] = 0.3
       }
+    }
+    return 0
+  }
+  if (r === 'floor' && floor === 'hug') {
+    // the knees up and both arms round them
+    const near = 0.47 * f.leg
+    hips(0.098 * f.k)
+    p.hz = back
+    p.px = 0.02
+    p.bx = 0.34 + 0.015 * drift(t * 0.3, k + 4)
+    p.nx = 0.06
+    p.bz = 0.02 * drift(t * 0.21, k + 3)
+    p.FLz = near / f.k + back
+    p.FRz = near / f.k + back + 0.015
+    p.FLx = p.FRx = -0.025
+    p.FLt = p.FRt = 0.1
+    // (before the shins, under the knees)
+    const [y, z] = [0.62 * shin, near * 0.93 + 0.07 * f.k]
+    hand(p, 'L', 'room', 0.02, y / f.k, z / f.k + back)
+    hand(p, 'R', 'room', 0.03, y / f.k + 0.045, z / f.k + back + 0.012)
+    p.Lwt = p.Rwt = 0.6
+    p.Lfi = p.Rfi = 0.5
+    p.Lsw = p.Rsw = 0.35
+    return 0
+  }
+  if (r === 'floor' && floor === 'out') {
+    // leaning back on both hands, the legs out in front
+    hips(0.098 * f.k)
+    p.hz = back
+    p.px = -0.34
+    p.bx = 0.06 + 0.012 * drift(t * 0.3, k + 4)
+    p.nx = 0.16
+    p.FLz = p.FRz = (f.leg * 0.93) / f.k + back
+    p.FRz -= 0.03
+    p.FLp = p.FRp = -0.95
+    p.FLt = p.FRt = 0.3 * (1 - f.skirt)
+    for (const s of ['L', 'R'] as const) {
+      hand(p, s, 'room', 0.23, 0.035, back - 0.27, 0.9)
+      p[`${s}wt`] = 1.3
+      p[`${s}wf`] = -0.8
+      p[`${s}fi`] = 0.12
     }
     return 0
   }

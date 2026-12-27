@@ -23,8 +23,11 @@ export type Held = Thing & {
   rolls?: V3
   /** two hands turn it about this line (a steering wheel) */
   spins?: V3
+  /** the round of it that arms go over and not through (a guitar): its middle and its half sizes */
+  solid?: Solid
 }
-export type Make = (o: Told, d: Dice) => { parts: Shape[]; metal?: Shape[]; grip?: Grip; second?: Grip; hangs?: boolean; both?: number; rolls?: V3; spins?: V3 }
+export type Solid = { at: V3; half: V3 }
+export type Make = (o: Told, d: Dice) => { parts: Shape[]; metal?: Shape[]; grip?: Grip; second?: Grip; hangs?: boolean; both?: number; rolls?: V3; spins?: V3; solid?: Solid }
 /** a tool: its name, its two looks' names, how it is made */
 export type Tool = [label: string, looks: [string, string], make: Make]
 export type Told = { long: number; big: number; wood: V3; main: V3; worn: number; style: number }

@@ -72,7 +72,10 @@ export function partFile(id: string, slot: Slot, made: MadeOf, s: Self, coarse =
   return b
 }
 
-const ARMS = new Set(BONES.map((b, k) => (/^(arm|elbow|fore|wrist|hand|shoulder)/i.test(b) ? k : -1)))
+const ARMS = new Set(BONES.map((b, k) => (/^(arm|elbow|wrist|fingers)/i.test(b) ? k : -1)))
+/** what is looked in at, how far in it is there (metres), and the room it must have round it */
+const SEEN_IN = new Set<Slot>(['body', 'top', 'bottom', 'socks'])
+const [IN, ROOM] = [0.045, 0.004]
 const boxed = (ps: Baked[]) => nearest(...ps.filter((q) => !q.light).map((q) => solidOf(q)))
 /** What one garment does to a part under it, for each of its corners: 0 not seen, else how light (1 to 15). Null: nothing. */
 export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) => Uint8Array | null {
@@ -85,6 +88,19 @@ export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) =>
     const deepOf = q.info.pieces.map((p) => (inner === 'body' ? -0.008 : ['seams', 'belt', 'waistband', 'cuffs'].includes(p.name) ? -0.007 : 0.003))
     const out = new Uint8Array(q.info.count)
     let any = false
+    // (what is hidden, but only as deep as someone can look in: an arm goes on up a wide sleeve, a leg up a trouser's)
+    const deep: number[] = []
+    /** how light a corner is under it, 1 to 15 */
+    const lit = (k: number) => {
+      const [x, y, z] = [q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2]]
+      let shut = 0
+      let weight = 0.55
+      for (const h of [0.006, 0.016, 0.035, 0.065]) {
+        shut += weight * clamp((h - near(x + q.n[k * 3] * h, y + q.n[k * 3 + 1] * h, z + q.n[k * 3 + 2] * h)) / h)
+        weight *= 0.62
+      }
+      return 1 + Math.round(14 * clamp(1 - shut * (inner === 'head' && y > 1.47 ? 0.5 : 0.7), 0.1, 1))
+    }
     for (const [j, w] of q.info.pieces.entries())
       for (let k = w.v0; k < w.v1; k++) {
         const [x, y, z] = [q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2]]
@@ -96,18 +112,43 @@ export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) =>
         const tucked = (t: number) => hides!(x * (1 - t * 0.7 * way), y + 0.045 * t * way, (z + 0.014) * (1 - t * 0.7 * way) - 0.014) < -0.002
         if (slot === 'neck' && hides && (w.name === 'collar' || (w.name === 'lapel' && y > 1.42)) && [0.25, 0.5, 0.75].some(tucked)) v = 0
         else if (hides && !(arm && slot === 'bottom') && (inner !== 'body' || w.name !== 'feet' || slot === 'shoes') && hides(x, y, z) < -deepOf[j]) v = 0
-        else {
-          let shut = 0
-          let weight = 0.55
-          for (const h of [0.006, 0.016, 0.035, 0.065]) {
-            shut += weight * clamp((h - near(x + q.n[k * 3] * h, y + q.n[k * 3 + 1] * h, z + q.n[k * 3 + 2] * h)) / h)
-            weight *= 0.62
-          }
-          v = 1 + Math.round(14 * clamp(1 - shut * (inner === 'head' && y > 1.47 ? 0.5 : 0.7), 0.1, 1))
-        }
+        else v = lit(k)
+        // (a thick cuff in a narrower sleeve does not come out through it: the sleeve is over it)
+        if (v && arm && inner === 'top' && slot === 'over' && near(x, y, z) > -0.003 && near(x - q.n[k * 3] * 0.013, y - q.n[k * 3 + 1] * 0.013, z - q.n[k * 3 + 2] * 0.013) < 0) v = 0
+        if (!v && SEEN_IN.has(inner)) deep.push(k)
         if (v < 15) any = true
         out[k] = v
       }
+    if (deep.length && any) {
+      const shown = new Map<string, number[]>()
+      const cell = (x: number, y: number, z: number) => `${Math.floor(x / IN)},${Math.floor(y / IN)},${Math.floor(z / IN)}`
+      for (let k = 0; k < out.length; k++)
+        if (out[k]) {
+          const key = cell(q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2])
+          const l = shown.get(key)
+          if (l) l.push(k)
+          else shown.set(key, [k])
+        }
+      const near2 = (k: number) => {
+        const [x, y, z] = [q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2]]
+        for (let a = -1; a <= 1; a++)
+          for (let b = -1; b <= 1; b++)
+            for (let c = -1; c <= 1; c++)
+              for (const j of shown.get(cell(x + a * IN, y + b * IN, z + c * IN)) ?? [])
+                if (Math.hypot(q.p[j * 3] - x, q.p[j * 3 + 1] - y, q.p[j * 3 + 2] - z) < IN && ARMS.has(q.bi[j * 4]) === ARMS.has(q.bi[k * 4])) return true
+        return false
+      }
+      const more: [number, number][] = []
+      for (const k of deep) {
+        if (!near2(k)) continue
+        // (only with room round it: a tight cuff has nothing to look into, and skin would come through it)
+        const [x, y, z] = [q.p[k * 3], q.p[k * 3 + 1], q.p[k * 3 + 2]]
+        const [a, b, c] = [q.n[k * 3], q.n[k * 3 + 1], q.n[k * 3 + 2]]
+        const room = inner === 'body' ? ROOM : 2 * ROOM
+        if ([0, room / 2, room].every((h) => near(x + a * h, y + b * h, z + c * h) < 0)) more.push([k, Math.min(5, lit(k))])
+      }
+      for (const [k, v] of more) out[k] = v
+    }
     SLACK.by = slack
     return any ? out : null
   }

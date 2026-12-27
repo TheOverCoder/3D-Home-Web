@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { Holding } from '../../people/engine/hold'
+import type { Held } from '../tools/kit'
 import type { Mover } from './mover'
 
 // How a tool lies in the hand while it is used, over where the hand holds it (lab/people/engine/hold.ts): a hoe bites the
@@ -15,6 +16,18 @@ const [X, Y, Z] = [new Vector3(), new Vector3(), new Vector3()]
 const [m, q, g, at] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3()]
 const SIDE = new Vector3(1, 0, 0)
 const UP = new Vector3(0, 1, 0)
+
+/** How a guitar is turned between its two hands (`at` on its neck, `o` over the strings): its strings before them. */
+export function strung(at: Vector3, o: Vector3, held: Pick<Held, 'grip' | 'second'>, to: Quaternion) {
+  const second = held.second!.at
+  Y.copy(at).sub(o).normalize()
+  Z.set(0, 0.12, 1)
+    .addScaledVector(Y, -Y.z - 0.12 * Y.y)
+    .normalize()
+  X.crossVectors(Y, Z)
+  // (the strings are nearer to the front than the neck is: tipped by as much)
+  return to.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(q.setFromAxisAngle(SIDE, Math.atan2(second[2] - held.grip.at[2], held.grip.at[1] - second[1])))
+}
 
 export function inHand(h: Holding, mover: Mover, what: string) {
   const { group, held } = h
@@ -67,15 +80,7 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     group.quaternion.setFromAxisAngle(UP, Math.PI).multiply(q.setFromAxisAngle(SIDE, -0.75))
   } else if (what === 'guitar' && held.second && !one) {
     // along the line between the hands, its strings before them
-    Y.set(held.grip.at[0] - held.second.at[0], held.grip.at[1] - held.second.at[1], 0)
-    const o = h.of(h.side === 'L' ? 'R' : 'L')
-    Y.copy(at).sub(o).normalize()
-    Z.set(0, 0.12, 1)
-      .addScaledVector(Y, -Y.z - 0.12 * Y.y)
-      .normalize()
-    X.crossVectors(Y, Z)
-    // (the strings are nearer to the front than the neck is: tipped by as much)
-    group.quaternion.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(q.setFromAxisAngle(SIDE, Math.atan2(held.second.at[2] - held.grip.at[2], held.grip.at[1] - held.second.at[1])))
+    strung(at, h.of(h.side === 'L' ? 'R' : 'L'), held, group.quaternion)
   } else if (what === 'guitar' && one) {
     // by its neck, the rest of it down behind the leg
     Y.set(0, 0.62, 0.78).normalize()

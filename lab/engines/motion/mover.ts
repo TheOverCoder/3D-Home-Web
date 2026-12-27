@@ -1,14 +1,19 @@
+import { Quaternion, Vector3 } from 'three'
 import { dice } from '../base/dice'
 import { GRIPS, type Act, type Ctx, type Grips, type Hold, type Rest } from './act'
-import { toolSize } from '../tools/kit'
+
+import { toolSize, type Grip, type Solid as Box } from '../tools/kit'
 import { ACTS } from './acts'
+import { Apart, type Solid } from './apart'
 import { clipOf, playClip } from './clips'
 import { ARM, B, LEG, measure, N, type Figure, type Mannequin, type Side, type V3 } from './figure'
-import { paceOf, PLAIN, step0, walk, type Manner, type Pace, type Step } from './gait'
+import { paceOf, PLAIN, second, step0, walk, type Manner, type Pace, type Step } from './gait'
 import { arr, clamp, closing, drift, frac, mix, qExp, qLog, qMul, qMulInv, qUnit, smooth, TAU, wrap, vTurn } from './math'
 import { blank, copyPose, IN, mirror, play, RESTING, type Pose } from './pose'
-import { GROUND, resting } from './rests'
+import { GROUND, over, resting } from './rests'
+import { strung } from './hands'
 import { Solver } from './solve'
+import { HANDS, SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
 
 // Someone who moves. It is told what to do in a few words (go, do, look, reach) and poses a person each frame: it finds
 // the pose of the moment, glides into it from wherever they were, keeps their feet where they stand, and gives back what
@@ -84,6 +89,7 @@ const ALL = [...QUICK, LEG[0][0], LEG[0][1], LEG[1][0], LEG[1][1]]
 const ON_GROUND = new Set<Rest>(['floor', 'lie'])
 /** a turn of this much in one frame is no movement */
 const LEAP = 0.4
+const [AT, ON, TURN] = [new Vector3(), new Vector3(), new Quaternion()]
 const L4 = arr(8)
 const F3 = arr(24)
 const PUSH = arr(3)
@@ -93,6 +99,10 @@ type Arms = 'L' | 'R' | 'both' | 'none'
 
 export class Mover {
   readonly manner: Manner
+  /** the same when they run (none: as they walk) */
+  running: Manner | null = null
+  /** how they stand, sit and do things (./ways.ts) */
+  ways: Ways = {}
   /** the same as it is shown: it comes to what it is told little by little */
   private readonly way: Manner
   ground: Ground = 'leads'
@@ -117,6 +127,7 @@ export class Mover {
   posture: Rest = 'stand'
   walking = false
   body!: Solver
+  private apart!: Apart
   figure!: Figure
 
   private who: Mannequin | null = null
@@ -247,7 +258,9 @@ export class Mover {
     this.body.place(p, s, 24)
     const [x, y, z] = this.body.probe(24)
     const q = this.body.palm
-    return Math.hypot(x - q[s * 3], y - q[s * 3 + 1], z - q[s * 3 + 2]) * this.figure.tall
+    // (what was moved out of the body with what it holds is where it should be)
+    const m = this.apart.move[s]
+    return Math.hypot(x + m[0] - q[s * 3], y + m[1] - q[s * 3 + 1], z + m[2] - q[s * 3 + 2]) * this.figure.tall
   }
   /** Whom they pose, before the first step: their size is known from now on. */
   meet(person: Mannequin) {
@@ -255,6 +268,7 @@ export class Mover {
     this.who = person
     this.figure = measure(person)
     this.body = new Solver(this.figure)
+    this.apart = new Apart(this.body)
     this.fresh = true
   }
   /** Sit, kneel, lie or stand; a seat's height in metres (none: one that fits them). The feet stay where they are and the
@@ -268,7 +282,8 @@ export class Mover {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
   }
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
-  has(held: { grip: { at: V3; along: V3 }; second?: { at: V3 }; both?: number } | null, what?: string) {
+  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box } | null, what?: string) {
+    this.thing = held?.solid && held.second ? held : null
     const usual = what ? GRIPS[what] : undefined
     if (!held) this.grips = null
     else if (held.both) this.grips = { ...(usual ?? { end: 0.1, thumb: 1 }), apart: held.both }
@@ -290,6 +305,10 @@ export class Mover {
     h.to = at ? 1 : 0
     if (at) [h.at, h.tip] = [at, tip]
   }
+  /** They are already as they were told: nothing of it comes little by little. */
+  settled() {
+    Object.assign(this.way, this.manner)
+  }
   /** Straight to a place, with no step on the way. */
   put(x: number, z: number, yaw: number, y = 0) {
     Object.assign(this.place, { x, y, z, yaw })
@@ -303,7 +322,8 @@ export class Mover {
   private warp(u: number) {
     const a = this.act!
     if (a.group === 'together' || a.clip || a.group === 'dance') return u
-    return u + (this.alike ? 0 : 0.16 * (this.own[7] - 0.5)) * Math.sin(u * TAU)
+    const by = this.alike ? 0 : 0.16 * (this.own[7] - 0.5) + (HANDS[this.ways.hand ?? '']?.warp ?? 0)
+    return u + by * Math.sin(u * TAU)
   }
   /** How much the walk's own cycle is on (0 to 1 from one left heel to the next). */
   get beat() {
@@ -316,7 +336,8 @@ export class Mover {
     this.meet(person)
     dt = clamp(dt, 0, 0.1)
     const soon = this.fresh ? 1 : closing(0.13, dt)
-    for (const c of WAYS) this.way[c] += (this.manner[c] - this.way[c]) * soon
+    const run = this.running && this.walking ? this.pace.run : 0
+    for (const c of WAYS) this.way[c] += ((run ? mix(this.manner[c], this.running![c], run) : this.manner[c]) - this.way[c]) * soon
     this.advance(person, dt)
     // to bed and out of it one goes through sitting: until then it is as if that was all that was asked
     const [act, posture] = [this.act, this.posture]
@@ -334,6 +355,7 @@ export class Mover {
     }
     this.settle(dt)
     this.smoothly(dt)
+    this.solid(dt)
     this.fresh = false
     this.act = act
     this.posture = posture
@@ -345,6 +367,36 @@ export class Mover {
     }
   }
 
+  private thing: { grip: Grip; second?: Grip; solid?: Box } | null = null
+  private solidNow: Solid = { at: arr(3), q: arr(4), half: [0, 0, 0] }
+  /** Where the round body of what they hold is, by the two hands (as ./hands.ts puts it). */
+  private box = (): Solid => {
+    const { thing, body, solidNow: o, figure } = this
+    const main = this.holdsIn === 'L' ? 0 : 3
+    const { palm } = body
+    strung(AT.fromArray(palm, main), ON.fromArray(palm, 3 - main), thing!, TURN)
+    const { at, half } = thing!.solid!
+    const g = thing!.grip.at
+    const k = 1 / figure.tall
+    ON.set(at[0] - g[0], at[1] - g[1], at[2] - g[2])
+      .multiplyScalar(k)
+      .applyQuaternion(TURN)
+      .add(AT)
+      .toArray(o.at)
+    TURN.toArray(o.q)
+    o.half = [half[0] * k, half[1] * k, half[2] * k]
+    return o
+  }
+  /** The arms out of all that is solid: the last thing, whatever they were told. */
+  private solid(dt: number) {
+    const { p, act, body } = this
+    const clip = !!act?.clip && !!clipOf(act.clip)
+    const h = act?.holds?.[0]
+    // (two hands on one thing stay on it)
+    const both = !!h && !clip && (p.Ttw > 0.5 || (h.hand === 'both' && !h.one))
+    this.apart.holds = this.thing && h && !h.one && p.Ttw > 0.5 ? this.box : null
+    this.apart.step(dt, this.fresh, both, p.Ttt > 0.3, [!clip && body.held[0] > 0.5, !clip && body.held[1] > 0.5])
+  }
   /** No arm and no foot turns faster than one can: where two ways to reach a place meet, it goes over from one to the
    *  other in a few frames. */
   private smoothly(dt: number) {
@@ -434,7 +486,10 @@ export class Mover {
       const p0 = this.phase
       this.phase += dt / this.pace.cycle
       if (Math.floor(this.phase) > Math.floor(p0)) this.footfall = -1
-      else if (Math.floor(this.phase + 0.5) > Math.floor(p0 + 0.5)) this.footfall = 1
+      else {
+        const by = second(m, this.pace.run)
+        if (Math.floor(this.phase + by) > Math.floor(p0 + by)) this.footfall = 1
+      }
     }
     this.walking = on
     this.hit = false
@@ -499,7 +554,8 @@ export class Mover {
     if (a?.loop && a.group !== 'together') this.round = frac(this.own[5] + this.begun * 0.37)
     if (a && at !== undefined) this.round = at
     this.from = Math.floor(this.round)
-    this.long = long ? long : a ? a.long / (this.way.pace * mix(0.9, 1.1, this.own[0])) : 1
+    const own = a && a.group !== 'dance' ? (HANDS[this.ways.hand ?? '']?.pace ?? 1) : 1
+    this.long = long ? long : a ? a.long / (this.way.pace * mix(0.9, 1.1, this.own[0]) * own) : 1
     // (a jump or a dance begins standing: up first)
     const { hip, leg } = this.figure
     if (a?.clip && a.rest === 'stand' && !this.fresh && hip + this.body.hip[1] < 0.72 * leg) {
@@ -532,20 +588,26 @@ export class Mover {
     const posture: Rest = this.walking ? 'stand' : this.posture
     Object.assign(ctx, { t: this.t, u: this.through, n: Math.floor(this.round) - this.from, f, m, own: this.own, walks: this.walking })
     // another way to stand, another act: the shown pose glides to it
-    const mode = `${this.walking ? 'walk' : posture}/${act?.id ?? ''}/${this.left}/${clip ? 1 : 0}/${this.begun}`
+    const stance: Held | undefined = this.walking || whole ? undefined : posture === 'stand' ? STANDS[this.ways.stand ?? ''] : posture === 'chair' ? SITS[this.ways.sit ?? ''] : undefined
+    const hand: Hand | undefined = act && !this.alike ? HANDS[this.ways.hand ?? ''] : undefined
+    this.lifts = !!stance?.lifts
+    const mode = `${this.walking ? 'walk' : posture}/${stance?.he ?? ''}/${posture === 'floor' ? (this.ways.floor ?? '') : ''}/${act?.id ?? ''}/${this.left}/${clip ? 1 : 0}/${this.begun}`
     const changed = (this.changed = mode !== this.mode)
     this.mode = mode
 
     copyPose(p, RESTING)
     // (a clip has its own way to sit)
-    if (!this.walking && !(whole && (clip || posture === 'stand'))) this.bears = resting(posture, p, f, m, this.seat || (act?.seat ?? 0) * f.k * f.tall, seconds, this.k, this.back)
+    if (!this.walking && !(whole && (clip || posture === 'stand')))
+      this.bears = resting(posture, p, f, m, this.seat || (act?.seat ?? 0) * f.k * f.tall, seconds, this.k, this.back, stance, this.ways.floor)
+    if (stance) this.bears = over(p, stance, this.bears, this.own[4] < 0.5, act?.upper?.arms ?? 'none', this.figure.skirt)
     if (this.walking) walk(f, m, this.pace, this.phase, this.v / f.tall, this.vs / f.tall, this.turn, p, this.want[0], this.want[1])
     if (act) {
       copyPose(a, act.base)
-      const more = clamp(m.size, 0.5, 1.6) * (this.alike ? 1 : mix(0.86, 1.14, this.own[1])) * (1 + (act.vary ?? 0.1) * drift(this.round * 0.9, this.k + 5))
+      const more = clamp(m.size, 0.5, 1.6) * (this.alike ? 1 : mix(0.86, 1.14, this.own[1]) * (hand?.size ?? 1)) * (1 + (act.vary ?? 0.1) * drift(this.round * 0.9, this.k + 5))
       if (act.moves) play(act.moves, this.through, this.long, a, act.base, more)
       act.play?.(a, ctx)
       if (!this.alike) this.habits(a, act)
+      if (hand) this.handles(a, act, hand)
       if (this.breath > 0.001 && act.rest === 'stand') {
         a.bx -= 0.1 * this.breath
         a.nx -= 0.3 * this.breath
@@ -625,13 +687,16 @@ export class Mover {
     }
     if (act.rest === 'chair' && !act.steps) {
       // (feet drawn in or far out, knees together or not; hands farther along the thighs or back)
-      a.FLz += 0.1 * q + 0.07 * r
-      a.FRz += 0.1 * q - 0.07 * r
+      const far = 0.07 * (o[4] - o[0])
+      a.FLz += 0.1 * q + 0.07 * r + far
+      a.FRz += 0.1 * q - 0.07 * r + far
       a.FLx += 0.05 * o[11]
       a.FRx += 0.05 * o[11]
-      a.bx += 0.12 * p
-      if (a.Ls === IN.thigh) a.Ly += 0.16 * s
-      if (a.Rs === IN.thigh) a.Ry += 0.16 * r
+      a.bx += 0.16 * p
+      if (a.Ls === IN.thigh) a.Ly += 0.2 * s + 0.1 * (o[4] - 0.5)
+      if (a.Rs === IN.thigh) a.Ry += 0.2 * r + 0.1 * (o[0] - 0.5)
+      a.Lwt += 0.3 * r
+      a.Rwt += 0.3 * s
     }
     // (both hands go together: what they hold or press stays between them)
     const [x, y, z] = [0.05 * s, 0.05 * r * much, 0.05 * p * much]
@@ -657,6 +722,29 @@ export class Mover {
     a.Tgz += z * 0.6
     a.Taz += z * 1.2
   }
+  /** The way they have of doing things, over any of them (./ways.ts, HANDS). */
+  private handles(a: Pose, act: Act, h: Hand) {
+    const whole = !act.upper
+    const own = act.group === 'dance' || !!act.clip ? 0.4 : 1
+    const k = h.key as Partial<Pose> | undefined
+    if (k) {
+      for (const c of ['bx', 'by', 'bz', 'nx', 'nz'] as const) a[c] += (k[c] ?? 0) * own
+      if (!this.walking && act.rest === 'stand') {
+        a.pz += (k.pz ?? 0) * own
+        a.px += (k.px ?? 0) * own
+        // (feet that have steps of their own keep to them)
+        if (whole && !act.steps) for (const c of ['hy', 'FLx', 'FRx', 'FLz', 'FRz'] as const) a[c] += k[c] ?? 0
+      }
+    }
+    if (h.bob && !this.walking && act.rest === 'stand' && !act.steps) a.hy -= h.bob * (0.5 - 0.5 * Math.cos(TAU * 2 * (act.long > 2.5 ? this.t / 1.4 : this.round)))
+    if (h.round && act.group !== 'talk') a.ny += h.round * Math.tanh(2.5 * drift(this.t * 0.35, this.k + 21)) * (whole ? 0.7 : 1)
+    if (h.free && act.upper?.arms === 'R' && !this.walking && this.posture === 'stand' && !STANDS[this.ways.stand ?? '']?.as) {
+      const b = ACTS.get(h.free)!.base
+      for (const c of ARMS) if (c[0] === 'L') a[c] = b[c]
+      this.frees = true
+    }
+  }
+  private frees = false
   /** An act's pose over how they rest: all of it, or the trunk, the head and the arms it asks for. */
   private merge(a: Pose, act: Act, whole: boolean, posture: Rest) {
     const p = this.p
@@ -690,8 +778,9 @@ export class Mover {
     p.ny += a.ny
     p.nz += a.nz
     const arms = whole ? 'both' : act.upper!.arms
-    const L = this.has2(arms, 0)
-    const R = this.has2(arms, 1)
+    const L = this.has2(arms, 0) || this.frees
+    const R = this.has2(arms, 1) || this.frees
+    this.frees = false
     for (let i = 0; i < ARMS.length; i++) {
       const c = ARMS[i]
       if (c[0] === 'T' || (c[0] === 'L' ? L : R)) p[c] = a[c]
@@ -734,6 +823,7 @@ export class Mover {
       body.trunk(p, lean, bow)
     }
   }
+  private lifts = false
   /** The feet that a standing or a sitting pose wants. */
   private stands(p: Pose) {
     const f = this.figure
@@ -748,7 +838,7 @@ export class Mover {
       w.p = s ? p.FRp : p.FLp
       w.yaw = sd * ((s ? p.FRt : p.FLt) + toes)
       w.kn = s ? p.FRkn : p.FLkn
-      w.down = w.y < 0.004 || !this.act?.steps
+      w.down = w.y < 0.004 || !(this.act?.steps || this.lifts)
       w.air = 0
     }
   }
@@ -943,6 +1033,11 @@ export class Mover {
     this.spots(o, gx + dx * far, gy + dy * far, gz + dz * far, on, 1)
     const th = g.thumb || -1
     this.thumb(o, dx * th, dy * th, dz * th, on)
+    if (!this.thing || h.one) return
+    // (over strings the palm looks at them, and the arm comes round from the front: as ./hands.ts turns a guitar)
+    const k2 = dz + 0.12 * dy
+    this.thumb(o, dx * k2, dy * k2 - 0.12, dz * k2 - 1, on)
+    p[o ? 'Rdk' : 'Ldk'] = 2
   }
   private fromChest(p: Pose, w: 'g' | 'a') {
     const { g, p: at } = this.body
@@ -1167,7 +1262,7 @@ export class Mover {
         if (!o.held) {
           o.held = true
           // (one that is still high up, as from a hop, has a step's way down)
-          if (o.y < 0.03 ? this.walking || this.act?.steps : this.walking && o.y < 0.08) {
+          if (o.y < 0.03 ? this.walking || this.act?.steps || this.lifts : this.walking && o.y < 0.08) {
             this.plant(o, o.x, o.z, o.yaw)
             // (put down from higher than a step ends: it comes down in a few frames)
             o.y0 = o.sy - w.y

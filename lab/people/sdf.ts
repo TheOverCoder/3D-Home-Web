@@ -408,7 +408,7 @@ export function skinOf(f: Sdf, lo: V3, hi: V3, h: number): { p: number[]; i: num
 
 /** Fewer triangles: the surface moves at most `error` (metres), where a turn of the surface or an edge of colour
  *  (`marks`, a few numbers a corner) weighs too. */
-export function lighter(p: Float32Array, n: Float32Array, i: Uint32Array, marks: Float32Array, width: number, want: number, error: number, turnWeight = 0.012): Uint32Array {
+export function lighter(p: Float32Array, n: Float32Array, i: Uint32Array, marks: Float32Array, width: number, want: number, error: number, turnWeight = 0.012, fixed: Uint8Array | null = null): Uint32Array {
   const count = p.length / 3
   const stride = 3 + width
   const a = new Float32Array(count * stride)
@@ -417,7 +417,7 @@ export function lighter(p: Float32Array, n: Float32Array, i: Uint32Array, marks:
     for (let q = 0; q < width; q++) a[k * stride + 3 + q] = marks[k * width + q]
   }
   const w = [turnWeight, turnWeight, turnWeight, ...Array.from({ length: width }, () => turnWeight * 0.8)]
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(i, p, 3, a, stride, w, null, Math.min(i.length, Math.max(12, Math.round(want) * 3)), error, ['ErrorAbsolute', 'Prune', 'Regularize'])
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(i, p, 3, a, stride, w, fixed, Math.min(i.length, Math.max(12, Math.round(want) * 3)), error, ['ErrorAbsolute', 'Prune', 'Regularize'])
   return out
 }
 export const ready = MeshoptSimplifier.ready

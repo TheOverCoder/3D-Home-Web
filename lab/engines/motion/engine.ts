@@ -3,9 +3,10 @@ import type { Engine } from '../base/engine'
 import type { Row, Style, Values } from '../base/rows'
 import { GROUPS } from './act'
 import { ACTS } from './acts'
-import type { Manner } from './gait'
+import { PLAIN, type Manner } from './gait'
 import { Mover } from './mover'
 import type { Rest } from './act'
+import { FLOORS, HANDS, RUNS, SITS, STANDS, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
 
 // The engine of movement: how someone moves (their pace, weight, age, mood, arms) and what they do now. What it makes is
 // a `Mover`: `step(person, seconds, dt)` poses anyone who has our skeleton, of any size and age.
@@ -18,11 +19,13 @@ export { carryOf, workOf } from './uses'
 export { pair, PAIRS, Together, type What } from './pair'
 export type { Act, Hold, Rest } from './act'
 export { loadClips, readClips } from './clips'
+export { ownAct, readWays, WAY_KINDS, WAYS_OF, waysFor, type WayKind, type Ways } from './ways'
 
 const range = (key: string, label: string, group: string, min: number, max: number, usual: number, more: Partial<Row> = {}): Row =>
   ({ kind: 'range', key, label, group, min, max, usual, as: '%', ...more }) as Row
 const HOW = 'איך זזים'
 const WALK = 'הליכה'
+const HOLDS = 'סגנון אישי'
 const NOW = 'מה עושים'
 const MOODS = [
   ['calm', 'רגוע'],
@@ -54,6 +57,7 @@ const RESTS = [
   ['squat', 'בשפיפה'],
   ['lie', 'שוכבים'],
 ] as [string, string][]
+const optionsOf = (l: Record<string, Way>) => Object.entries(l).map(([id, w]) => [id, w.he]) as [string, string][]
 const ACT_OPTIONS = [['none', 'סתם כך'], ...[...ACTS.values()].map((a) => [a.id, `${GROUPS[a.group]}: ${a.label}`])] as [string, string][]
 const isStill = (v: Values) => {
   const a = ACTS.get(v.act as string)
@@ -102,6 +106,12 @@ export const ROWS: readonly Row[] = [
   range('age', 'גיל התנועה', HOW, 5, 85, 32, { step: 1, as: 'n' }),
   range('big', 'תנועות גדולות', HOW, 0, 1, 0.5),
   range('restless', 'חוסר מנוחה', HOW, 0, 1, 0.4),
+  { kind: 'choice', key: 'walk', label: 'סגנון הליכה', group: WALK, options: optionsOf(WALKS), usual: 'plain' },
+  { kind: 'choice', key: 'run', label: 'סגנון ריצה', group: WALK, options: optionsOf(RUNS), usual: 'plain' },
+  { kind: 'choice', key: 'stand', label: 'איך עומדים', group: HOLDS, options: optionsOf(STANDS), usual: 'plain' },
+  { kind: 'choice', key: 'sit', label: 'איך יושבים', group: HOLDS, options: optionsOf(SITS), usual: 'plain' },
+  { kind: 'choice', key: 'floor', label: 'איך יושבים על הרצפה', group: HOLDS, options: optionsOf(FLOORS), usual: 'plain' },
+  { kind: 'choice', key: 'hand', label: 'איך עושים דברים', group: HOLDS, options: optionsOf(HANDS), usual: 'plain' },
   { kind: 'choice', key: 'arms', label: 'הידיים', group: WALK, options: ARMS, usual: 'free' },
   range('stride', 'אורך הצעד', WALK, 0.75, 1.25, 1),
   range('width', 'רוחב הצעד', WALK, 0.2, 2, 1),
@@ -132,16 +142,17 @@ const ARM: Record<string, Partial<Manner>> = {
   bent: { bent: 1.05, swing: 0.1 },
 }
 /** Arms that are a pose of their own, over any walk: the act that has it. */
-const HELD: Record<string, string> = { behind: 'behind', hips: 'hips' }
+const HELD: Record<string, string> = { behind: 'behind', hips: 'hips', pockets: 'pockets' }
 
 const num = (v: Values, k: string) => v[k] as number
-/** The values as a manner: what `Mover` is told of how someone moves. */
-export function mannerOf(v: Values): Manner {
+/** The values as a manner: what `Mover` is told of how someone moves. `runs`: how they do when they run. */
+export function mannerOf(v: Values, runs = false): Manner {
   const [e, w, big, sw] = [num(v, 'energy'), num(v, 'heavy'), num(v, 'big'), num(v, 'swagger')]
   const age = num(v, 'age')
   const old = Math.max(0, (age - 52) / 33)
   const young = Math.max(0, (16 - age) / 11)
   const m: Manner = {
+    ...PLAIN,
     pace: 0.72 + 0.56 * e - 0.12 * w - 0.2 * old + 0.12 * young,
     size: 0.72 + 0.56 * big - 0.15 * old + 0.1 * young,
     stride: num(v, 'stride') * (1 - 0.12 * old) * (0.94 + 0.12 * e),
@@ -172,6 +183,7 @@ export function mannerOf(v: Values): Manner {
   }
   add(MOOD[v.mood as string] ?? {}, num(v, 'much'))
   add(ARM[v.arms as string] ?? {}, 1)
+  add((runs ? RUNS : WALKS)[v[runs ? 'run' : 'walk'] as string]?.add ?? {}, 1)
   // (whatever was asked together, no one moves outside this)
   const keep = (k: keyof Manner, a: number, b: number) => (m[k] = Math.min(b, Math.max(a, m[k])))
   keep('pace', 0.45, 1.6)
@@ -183,7 +195,7 @@ export function mannerOf(v: Values): Manner {
   keep('swing', 0, 2.2)
   keep('late', 0, 2.2)
   keep('armOut', -0.05, 0.35)
-  keep('bent', -0.15, 1.4)
+  keep('bent', runs ? -1 : -0.15, 1.4)
   keep('lean', -0.15, 0.4)
   keep('bow', -0.18, 0.5)
   keep('crouch', 0, 0.14)
@@ -191,6 +203,17 @@ export function mannerOf(v: Values): Manner {
   keep('restless', 0, 1.3)
   return m
 }
+
+/** Tells a mover how this one moves, whatever they do: their walk, their run, and their ways. */
+export function tell(m: Mover, v: Values) {
+  Object.assign(m.manner, mannerOf(v))
+  m.running = Object.assign(m.running ?? {}, mannerOf(v, true))
+  const ways: Ways = {}
+  for (const k of WAY_KINDS) ways[k] = v[k] as string
+  m.ways = ways
+}
+/** What someone of these values does with nothing in particular to do: arms with a pose of their own have an act. */
+export const doingOf = (v: Values): string | null => (v.act !== 'none' ? (v.act as string) : (HELD[v.arms as string] ?? null))
 
 const from = (a: number, b: number) => ({ from: a, to: b })
 export const STYLES: readonly Style[] = [
@@ -367,9 +390,10 @@ const engine: Engine<Mover> = {
     return o
   },
   make(v, seed) {
-    const m = new Mover(mannerOf(v), seed)
-    // over a walk, arms with a pose of their own; an act that needs them has them first
-    const act = v.act === 'none' ? (HELD[v.arms as string] ?? (v.arms === 'pockets' ? 'pockets' : null)) : (v.act as string)
+    const m = new Mover({}, seed)
+    tell(m, v)
+    m.settled()
+    const act = doingOf(v)
     m.rest(v.rest as Rest)
     if (act) m.do(act, { left: v.left as boolean, again: true })
     m.go(num(v, 'speed'), num(v, 'turn') * 0.9)

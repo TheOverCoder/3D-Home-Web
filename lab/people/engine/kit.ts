@@ -180,11 +180,15 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
     },
     {
       name: 'hands',
-      f: (x, y, z) => body.handIn(Math.abs(x), y, z),
+      f: (x, y, z) => body.handIn(Math.abs(x), y, z) + 0.003 * smooth(0.952, 0.936, body.armT(x, y, z)),
+      // (it begins under the arm's own skin, and is lit as if it did not: no edge is seen at the wrist)
+      lit: (x, y, z) => body.handIn(Math.abs(x), y, z),
       lo: [at[0] - 0.05, at[1] - 0.2, at[2] - 0.07],
       hi: [at[0] + 0.19, at[1] + 0.05, at[2] + 0.09],
-      h: 0.0031,
-      tris: 1700,
+      // (fine enough for a finger's end to be round, and for a nail to lie on it)
+      h: 0.0016,
+      tris: 3000,
+      error: 0.0025,
       kind: 'skin',
       look: (x, y, z) => {
         const k = 0.32 * smooth(1.22, 1.36, body.armT(x, y, z))

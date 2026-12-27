@@ -128,6 +128,8 @@ export type Look = { c: V3; c2?: V3; m?: number }
 export type Piece = {
   name: string
   f: Sdf
+  /** the shape it is lit as, where its own goes in under another and is not to be seen doing so */
+  lit?: Sdf
   lo: V3
   hi: V3
   /** the grid it is made at, and the triangles it may keep */
@@ -215,6 +217,20 @@ export function solidOf(q: Piece): Sdf {
     return d
   }
 }
+/** A sleeve's end stays round: every so far along its cut edge a corner is kept, whatever else is left out. */
+function roundEnds(p: ArrayLike<number>, tri: ArrayLike<number>, edge: ArrayLike<number>, body: Body): { at: Uint8Array; more: number } {
+  const at = new Uint8Array(p.length / 3)
+  const kept: V3[] = []
+  for (const k of new Set(Array.from(tri))) {
+    if (!edge[k]) continue
+    const c: V3 = [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]]
+    if (Math.abs(c[0]) < 0.2 || body.armT(...c) < 0.12) continue
+    if (kept.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 0.012)) continue
+    kept.push(c)
+    at[k] = 1
+  }
+  return { at, more: Math.round(kept.length * 1.5) }
+}
 /** `coarse` over 1: at a wider grid with fewer triangles, for a quick first look. */
 export function make(made: Piece[], body: Body, round = made, coarse = 1): Made {
   const pieces = coarse === 1 ? made : made.map((q) => (q.ready ? q : { ...q, h: q.h * coarse, tris: q.tris / coarse }))
@@ -252,7 +268,7 @@ export function make(made: Piece[], body: Body, round = made, coarse = 1): Made 
         looks.push({ c: [0, 0, 0] })
         continue
       }
-      if (!net) n.set(slope(q.f, x, y, z, Math.max(0.0007, q.h * 0.45)), k * 3)
+      if (!net) n.set(slope(q.lit ?? q.f, x, y, z, Math.max(0.0007, q.h * 0.45)), k * 3)
       const l: Look = typeof q.look === 'function' ? q.look(x, y, z) : { c: q.look, c2: q.look2 }
       looks.push(l)
       marks.set([Math.sqrt(l.c[0]), Math.sqrt(l.c[1]), Math.sqrt(l.c[2]), clamp((l.m ?? 0) * 2 - 0.5) * 1.4], k * wide)
@@ -268,7 +284,8 @@ export function make(made: Piece[], body: Body, round = made, coarse = 1): Made 
         const v = q.care(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])
         for (let a = 0; a < 3; a++) felt[k * 3 + a] *= v
       }
-    let tris: ArrayLike<number> = q.ready ? tri : lighter(p, felt, Uint32Array.from(tri), marks, wide, q.mirror ? q.tris / 2 : q.tris, q.error ?? 0.02)
+    const held = net && !q.ready && coarse === 1 ? roundEnds(p, tri, net.edge, body) : null
+    let tris: ArrayLike<number> = q.ready ? tri : lighter(p, felt, Uint32Array.from(tri), marks, wide, (q.mirror ? q.tris / 2 : q.tris) + (held?.more ?? 0), q.error ?? 0.02, 0.012, held?.at)
     let dim: number[] | null = null
     if (net && q.sheet) {
       for (const k of new Set(Array.from(tris))) n.set(slope(q.f, p[k * 3], p[k * 3 + 1], p[k * 3 + 2], Math.max(0.0007, q.h * 0.45)), k * 3)

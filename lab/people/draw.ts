@@ -1,4 +1,4 @@
-import { Bone, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
+import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import type { Head } from './pack'
 import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
 import { PRINT_NAMES, PRINT_SIDE, type PrintName } from '../engines/cloth/prints'
@@ -175,7 +175,8 @@ const SWAY = /* glsl */ `#include <skinning_vertex>
 let shared: MeshStandardMaterial | null = null
 export function material(): MeshStandardMaterial {
   if (shared) return shared
-  const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 })
+  // (both sides: into a wide sleeve, under a skirt or up a coat's tail one sees its inside, dark, and never through it)
+  const m = new MeshStandardMaterial({ roughness: 1, metalness: 0, side: DoubleSide, shadowSide: BackSide })
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, clothUniforms())
     s.vertexShader =
@@ -196,6 +197,7 @@ export function material(): MeshStandardMaterial {
         .replace(
           '#include <aomap_fragment>',
           /* glsl */ `
+          if ( ! gl_FrontFacing ) ao *= 0.3;
           vec3 shut = pow( vec3( ao ), gKind < 0.5 ? vec3( 0.8, 1.15, 1.3 ) : vec3( 1.0 ) );
           reflectedLight.indirectDiffuse *= shut; reflectedLight.indirectSpecular *= ao; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), shut, 0.55 ); reflectedLight.directSpecular *= mix( 0.35, 1.0, ao );
           float nv = saturate( dot( normal, normalize( vViewPosition ) ) );
