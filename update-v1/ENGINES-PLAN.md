@@ -96,6 +96,26 @@ Trials of 27.12 on the build machine, not on a phone; the scripts were thrown aw
 | Marks on made things in those 24 places | 415; 114 already say what is done there (`act`), 101 more are seats | Half of "things that can be used" exists |
 | A place made | 0.17 s | It need not be saved: its number and what changed in it are enough |
 
+## Does it work? A throwaway trial of the idea (27.12)
+
+Four people, 11 places as the engines make them today, two weeks each, nothing drawn. What a thing offers was read off its
+marks; the hours and the needs were a small table by hand.
+
+| How they choose | Asleep at 3 at night | Ate at noon | Different acts a day | Same act twice running |
+|---|---|---|---|---|
+| needs alone | 37% | 67% | 10 | 2% |
+| needs, weighed by the hour, and memory | 75% | 97% | 13 | 1% |
+| **a plan of the day, needs in its free hours, and memory** | **100%** | **100%** | **13** | 6% |
+
+- **Needs alone, as this plan had it first, do not make a day.** A plan of blocks (sleep, meals, work, free) does, and the
+  needs choose inside the free ones. One is late for work only if a need is very strong.
+- It is cheap: 10 ms for a day of four people, ways included.
+- **It found a fault by itself:** in one place of the 11 all four were shut in and could reach nothing (on the trial's
+  coarse grid; to be looked at in step 2). The last row's 100% has that place in it, its people standing where they slept.
+- **What is short is offers, not a mechanism.** In 39 places not one thing answers fun or talk by itself, and in 26 none
+  answers food (the places' own list of doings covers a part). So most of the work is rows, and rows are quick.
+- It is crude: people went through one another, and hunger was not tuned. It shows the way, not the finished thing.
+
 ## What is not built after all
 
 - **A big engine of matter that finds and mends.** In its place a small table (step 1).
@@ -115,7 +135,9 @@ times. So:
 - **A person is a row:** who they are, their needs, their hours, their home and work.
 - **A thing offers:** its mark says what can be done there, what need it answers, how long, what it takes and gives. A new
   bench, stall or well works at once for everyone, with no change to any person.
-- **One chooser:** by need, distance, hour, what one is like, and a little chance. It takes one of the best few, never always
+- **A day is a plan of blocks**, a row for each kind of life (farmer, baker, child, old person), a little different for each
+  one. So where someone far away is at three o'clock is *read from the plan*, not simulated: a whole town costs nearly nothing.
+- **One chooser** for the free hours, by need, distance, what one is like, what was done lately, and a little chance. It takes one of the best few, never always
   the very best, so people do not all do the same.
 - **The world does not know that it is drawn.** Rules in plain data, in a file with no three.js, stepped by a number of
   seconds. So a month runs in a test, the same number gives the same month, and the picture is only a reader.
@@ -131,14 +153,15 @@ times. So:
 - W14 and W16 of `ISSUES.md` are closed here.
 
 **2. A thin slice, whole** (the lead alone)
-- One yard, four people, one day, with everything in it but little of each: a clock, needs, offers, ways, giving way, one event.
+- One yard, four people, one day, with everything in it but little of each: a clock, plans, needs, offers, ways, giving way,
+  one event. A place must answer every need and let everyone reach it: checked when it is made.
 - On the engines' page, with a pace button and a tap on a person that says what they want and why they chose it.
 - **Measured on the user's phone here**, before anything is made wider. What it says decides how many people are near and
   whole, how many are light, and how many are only a row.
 
 **3. Wider, side by side** (three agents, each in a folder of its own)
 - *Getting about:* doors, queues, narrow ways, two at one seat, in and out of houses.
-- *Life:* many more needs, offers and habits; work and rest; friendships; what was yesterday is remembered.
+- *Life:* many more offers first (fun, talk, food), then needs and habits; work and rest; friendships; what was yesterday is remembered.
 - *Events:* a chooser over rows (when it may come, whom it needs, what it changes), over the week's events, the letters and
   the goals that exist; quiet days and lively days in turn.
 
@@ -177,6 +200,18 @@ and the build machine takes one heavy run at a time.
   does not know what is allowed, and nothing of cloth was found in it.
 - **navcat** 0.5.0 (MIT, three days old), **recast-navigation** 0.44: good, not needed at our sizes. Look again for a town of many
   floors.
+- **fast-check** (in the game's tests): plays random moves and, when a rule breaks, shortens the story to the few moves that
+  break it. This is the ready-made part that saves the most in step 4; the farm's rules are already held by it.
+- **A language model writing while we build, never while one plays.** Rows of offers, plans, events and lines are written ahead in
+  numbers, and the simulation throws out what breaks a rule. In play it is no: on a server each word costs money and needs a
+  network (a retelling of the Stanford town was some $18 a day for 25 people); on the phone the smallest models are a
+  download of 250 to 700 MB, and iPhones close a page that takes that much.
+- **AI Town** (MIT): a town of talking agents, but it needs a server and a model for every talk. No.
+- **VirtualHome, BEHAVIOR-1K** (MIT): lists for robots at home: what can be cut, filled, lit, and what is put on what. They
+  do not say which need a thing answers or for how long, know little of a farm, and our marks already say what is done. No.
+- **The American Time Use Survey** (free to use): how people really spend a day. Its site turns programs away and the open copy
+  has no hours in it, so it was not tried; the small table by hand was enough. Only if days feel wrong.
 - **yuka** 0.7.8 (2022): no release for four years. **koota**: the rules already are plain data.
 - **S4R** (research, 2026): shrinks things that overlap and lets them grow apart. An idea for later, if places get crowded.
-- **The Sims' way** (things offer, people choose by need) is the pattern taken here, as others have described it.
+- **The Sims' way** (things offer, people choose by need) for the free hours, and **Skyrim's** (blocks of the day in order) for
+  the rest: the two patterns taken here, as others have described them.
