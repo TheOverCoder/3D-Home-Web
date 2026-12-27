@@ -118,11 +118,13 @@ export function canopy(
     snow?: number
     /** made to be seen from far */ far?: boolean
   },
+  /** how large its hearts are (asked again, larger, where its leaves would have had to be huge to hide them) */
+  big?: number,
 ): Canopy {
   const { d, one, two, mixed } = o
   // (few triangles, for whoever stands far: larger hearts and plain sprigs, so it is as full and as wide as it is near)
   const plain = !!o.far
-  const k = plain ? 0.82 - 0.06 * clamp((o.tris - 300) / 650) : 0.7
+  const k = big ?? (plain ? 0.82 - 0.06 * clamp((o.tris - 300) / 650) : 0.7)
   const heart = skins(
     all.map((m) => ({ ...m, r: [m.r[0] * k, m.r[1] * k * 0.95, m.r[2] * k] as V3 })),
     { cut: all.length > 4 || o.tris < 900 ? 1 : 2, bottom: o.bottom, top: o.top, rough: 0.3 + 0.3 * o.wild, seed: o.seed, flat: o.flat },
@@ -134,7 +136,7 @@ export function canopy(
   const colour = (g: number, h: number) => mixRgb(deep(one, clamp(g)), deep(two, clamp(g)), clamp(h))
   const hueOf = (i: number) => heart.hue[i] * mixed * 2 - (1 - mixed) * 0.3
   for (let i = 0; i < s.count; i++) {
-    let c = colour(0.08 + heart.sun[i] * 0.5, hueOf(i))
+    let c = colour((big ? 0.16 : 0.08) + heart.sun[i] * (big ? 0.62 : 0.5), hueOf(i))
     if (o.snow) c = mixRgb(c, SNOW, o.snow * 0.9 * smoothstep(0.35, 0.75, heart.sun[i]))
     for (let j = 0; j < 3; j++) [s.c[i * 3 + j], s.c2[i * 3 + j]] = [c[j], c[j] * 0.8]
   }
@@ -158,11 +160,11 @@ export function canopy(
   }
   const needles = o.kind === 'needle'
   const many = Math.max(plain ? all.length * 5 : 6, Math.floor((o.tris - s.triangles()) / (plain && !needles ? 2 : sprigTris(o.kind))))
-  const long = clamp(
-    Math.sqrt((o.full * (plain ? 0.8 : 1) * area * 1.6) / (many * (plain && !needles ? 0.34 : COVERS[o.kind]))) * (o.leaf / 0.045) ** 0.3,
-    0.05,
-    Math.max(...all.map((m) => m.r[0])) * (plain ? 0.62 : o.kind === 'long' ? 0.72 : 0.95),
-  )
+  const wish = Math.sqrt((o.full * (plain ? 0.8 : 1) * area * 1.6) / (many * (plain && !needles ? 0.34 : COVERS[o.kind]))) * (o.leaf / 0.045) ** 0.3
+  // (one kite as long as an arm is a leaf no more: past that the heart is seen between them, larger and as light as they are)
+  const most = needles ? 9 : plain ? 0.8 : 1.15
+  if (big === undefined && wish > most * 1.1) return canopy(all, o, k + (0.88 - k) * clamp(wish / most - 1))
+  const long = clamp(wish, 0.05, Math.min(most, Math.max(...all.map((m) => m.r[0])) * (plain ? 0.62 : o.kind === 'long' ? 0.72 : 0.95)))
   const look: SprigLook = { kind: o.kind, long, hang: o.hang, out: 0.6 }
   const leaves = new Shape()
   for (let q = 0; q < many; q++) {
