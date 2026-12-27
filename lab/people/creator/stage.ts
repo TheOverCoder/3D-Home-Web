@@ -5,7 +5,7 @@ import { settled } from '../../engines/base/engine'
 import { fitAll, usual, type Values } from '../../engines/base/rows'
 import { build, discard, type Built } from '../../engines/base/thing'
 import furniture from '../../engines/furniture/engine'
-import motion, { ACTS, FACES, mannerOf, pair, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
+import motion, { ACTS, FACES, pair, tell, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
 import { toolOf } from '../../engines/tools/engine'
 import { InHands } from '../engine/hands'
 import { Alive } from '../engine/alive'
@@ -82,7 +82,7 @@ export class Stage {
     // (while there are two, what one does alone waits)
     if (this.two) return
     const m = this.mover
-    Object.assign(m.manner, mannerOf(v))
+    tell(m, v)
     m.go(v.speed as number, (v.turn as number) * 0.9)
     if (was.act !== v.act || was.rest !== v.rest || was.arms !== v.arms || was.left !== v.left || seed !== this.seed) {
       this.seed = seed
@@ -153,10 +153,10 @@ export class Stage {
   private wait = 0
   private gift: { built: Built; mid: THREE.Vector3; half: number } | null = null
   /** Someone else comes, and the two do one thing, over and over. */
-  with(guest: Person, age: number, what: What, gift = 'bread', seed = 1) {
+  with(guest: Person, how: Values, what: What, gift = 'bread', seed = 1) {
     if (this.guest?.person !== guest) {
       this.leave()
-      this.guest = { person: guest, mover: motion.make({ ...HOW, age }, seed), alive: new Alive(guest.face) }
+      this.guest = { person: guest, mover: motion.make(how, seed), alive: new Alive(guest.face) }
       this.scene.add(guest.root)
     }
     this.doing = what

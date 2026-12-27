@@ -17,7 +17,7 @@ import { fitAll, type Values } from '../../engines/base/rows'
 import { settled } from '../../engines/base/engine'
 import clothes, { specOf } from '../../engines/clothes/engine'
 import { Tailor } from '../../engines/clothes/tailor'
-import { loadClips, PAIRS, type What } from '../../engines/motion/engine'
+import { actOf, loadClips, PAIRS, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
 import { actFor } from '../engine/hands'
 import { HOW, Stage } from './stage'
 
@@ -46,10 +46,30 @@ const NOTHING: Partial<Me> = {
   comb: undefined,
   stubble: undefined,
   tips: undefined,
+  moves: undefined,
 }
 let tab = 'who'
 let slot: Slot = 'top'
 const lock: Locks = {}
+
+// ── how they move ──
+/** what they were asked to do (the motion engine's values), done in this person's own way */
+let does: Values = {}
+const howOf = (who: Wish, v: Values): Values => {
+  const age = Math.max(5, Math.min(85, who.figure.age))
+  return { ...HOW, age, ...waysIn(who.moves), ...v, act: v.act ? actOf(v.act as string, who.moves, age, v.rest as Rest) : 'none' }
+}
+const same = (a: Values, b: Values) => JSON.stringify(a) === JSON.stringify(b)
+const act = (v: Values) => {
+  does = v
+  stage.move(howOf(me, v))
+}
+/** Someone else, or the same one changed: they go on with it in their own way (a movement made by hand stays as it is). */
+function turned(to: () => void) {
+  const theirs = same(stage.how, howOf(me, does))
+  to()
+  if (theirs) act(does)
+}
 
 // ── what was, for undo ──
 const past: string[] = []
@@ -58,7 +78,7 @@ let held = ''
 /** Changes the person. `live`: while a finger still moves (one step to undo for the whole of it). */
 function change(next: Partial<Me>, live = false) {
   if (!held) held = JSON.stringify(me)
-  me = { ...me, ...next }
+  turned(() => (me = { ...me, ...next }))
   if (!live) settle()
   void make()
 }
@@ -89,7 +109,7 @@ function back(from: string[], to: string[]) {
   const s = from.pop()
   if (!s) return
   to.push(JSON.stringify(me))
-  me = JSON.parse(s) as Me
+  turned(() => (me = JSON.parse(s) as Me))
   keep('now', me)
   tools()
   void make()
@@ -797,15 +817,41 @@ const VIEWS: Record<string, () => Node[]> = {
           ['יושב', { rest: 'chair' }],
         ] as [string, Values][]
       ).map(([t, v]) => {
-        const to = { ...HOW, age: Math.max(5, Math.min(85, me.figure.age)), ...v }
-        return chip(t, !stage.doing && JSON.stringify(stage.how) === JSON.stringify(to), () => {
+        return chip(t, !stage.doing && same(stage.how, howOf(me, v)), () => {
           stage.leave()
-          stage.move(to)
+          act(v)
           show()
         })
       }),
       chip('כל התנועות…', false, () => creator.toMotion()),
     ),
+    h('הסגנון שלהם'),
+    row(
+      chip('סגנון אקראי', false, () => {
+        const seed = (Math.random() * 2 ** 31) | 0
+        change({ moves: waysFor(seed, me.figure) })
+        show()
+      }),
+      chip('הכול רגיל', !WAY_KINDS.some((k) => me.moves?.[k] && me.moves[k] !== 'plain') && !me.moves?.seed, () => {
+        change({ moves: undefined })
+        show()
+      }),
+    ),
+    ...WAYS.flatMap(([k, t, v]) => [
+      el('p', { className: 'note', textContent: t }),
+      el(
+        'div',
+        { className: 'row line' },
+        ...Object.entries(WAYS_OF[k]).map(([id, w]) =>
+          chip(w.he, (me.moves?.[k] ?? 'plain') === id, () => {
+            stage.leave()
+            act(v)
+            change({ moves: { ...me.moves, [k]: id } })
+            show()
+          }),
+        ),
+      ),
+    ]),
     h('עם עוד מישהו'),
     row(
       chip('לבד', !stage.doing, () => {
@@ -833,8 +879,17 @@ const VIEWS: Record<string, () => Node[]> = {
     el('p', { className: 'note', id: 'say' }),
   ],
 }
+/** Each kind of way, and what shows it. */
+const WAYS: [WayKind, string, Values][] = [
+  ['walk', 'הולכים', { speed: 1.2 }],
+  ['run', 'רצים', { speed: 3.2 }],
+  ['stand', 'עומדים', {}],
+  ['sit', 'יושבים על כיסא', { rest: 'chair' }],
+  ['floor', 'יושבים על הרצפה', { rest: 'floor' }],
+  ['hand', 'עושים דברים', { act: 'explain' }],
+]
 /** The other one of two: out of the dice, and the same one until another is asked for. */
-let other: { person: Person; age: number } | null = null
+let other: { person: Person; how: Values } | null = null
 let others = 0
 async function meet(what: What, another = false) {
   if (!other || another || !stage.doing) {
@@ -842,9 +897,9 @@ async function meet(what: What, another = false) {
     const n = ++others
     const p = await assemble(store, person('other', wish))
     if (n !== others) return
-    other = { person: p, age: wish.figure.age }
+    other = { person: p, how: howOf(wish, {}) }
   }
-  stage.with(other.person, other.age, what, ['bread', 'flowers', 'apple', 'book'][others % 4], others)
+  stage.with(other.person, other.how, what, ['bread', 'flowers', 'apple', 'book'][others % 4], others)
   show()
 }
 const TOOL_ROW = tools3d.rows[0] as Extract<Row, { kind: 'choice' }>
@@ -876,6 +931,7 @@ for (const [k, t] of TABS) {
   }
   $('tabs').append(b)
 }
+let shown = ''
 function show() {
   if (guest) {
     guest.show()
@@ -883,10 +939,15 @@ function show() {
   }
   for (const [k] of TABS) $(`tab-${k}`).setAttribute('aria-selected', String(k === tab))
   const y = scrollY
-  const line = panel.querySelector('.line')?.scrollLeft
+  // (what was pushed aside stays so; a tab just opened shows what is chosen)
+  const lines = shown === tab ? [...panel.querySelectorAll('.line')].map((l) => l.scrollLeft) : []
+  shown = tab
   panel.replaceChildren(...VIEWS[tab]())
-  const row = panel.querySelector('.line')
-  if (line && row) row.scrollLeft = line
+  for (const [k, l] of panel.querySelectorAll('.line').entries()) {
+    const on = l.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (lines[k] !== undefined) l.scrollLeft = lines[k]
+    else if (on) l.scrollLeft = on.offsetLeft - (l.clientWidth - on.offsetWidth) / 2
+  }
   scrollTo({ top: y })
 }
 function zoom(near: boolean) {
@@ -937,7 +998,7 @@ async function start() {
     const last = kept<Me>('now')
     const w = last && open(JSON.stringify(last))
     if (w) me = { ...w, name: last.name }
-    stage.move({ ...HOW, age: me.figure.age })
+    act({})
     tools()
     show()
     await make()

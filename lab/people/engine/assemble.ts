@@ -11,6 +11,7 @@ import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './re
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
+import type { Tube } from './cuff'
 import { Dressed, Sway } from './sway'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -543,7 +544,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const shorts = hangs < 0 ? null : paletteOf(list[hangs].slot, parts[hangs].card, r, list[hangs].colors)[0].map((v) => v * 0.35 + 0.01)
   const legs: number[] = []
   const locks: number[] = []
-  const tubes: { at: number[] }[] = []
+  const tubes: Tube[] = []
   const limbs: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
@@ -645,7 +646,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         }
     if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
     if (q.card.slot === 'body') limbs.push(...p)
-    if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over') tubes.push({ at: Array.from(to).flatMap((t) => (t >= 0 ? [v0 + t] : [])) })
+    if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
+      tubes.push({ of: q.card.slot === 'bottom' ? 'legs' : 'arms', at: Array.from(to).flatMap((t) => (t >= 0 ? [v0 + t] : [])) })
     for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
     if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard' || q.card.slot === 'pierce') {
       learnMoves(q)

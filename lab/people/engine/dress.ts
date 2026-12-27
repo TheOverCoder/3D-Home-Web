@@ -1,6 +1,7 @@
 import { readCloth } from '../../engines/cloth/engine'
 import { CLOTH_KINDS } from '../../engines/cloth/patterns'
 import { outfit } from '../../engines/cloth/outfit'
+import { readWays, waysFor } from '../../engines/motion/ways'
 import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
 import { MOST, TWEAKS, type Tweak, type Wish } from './people'
@@ -145,6 +146,7 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
     if (woman && age >= GROWN && r() < 0.4) marks.lids = { color: pick(LIDS), much: 0.3 + r() * 0.5 }
     me.marks = { ...marks, ...extra }
     me.comb = { long: bell(0.9), full: bell(0.8) }
+    me.moves = waysFor(seed ^ 0x2f6b1d37, me.figure)
   }
   // (a scarf over the hair hides it: what cannot be worn with it goes)
   const hat = me.parts.hat && cards.get(me.parts.hat.id)
@@ -209,6 +211,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     face: nums(o.face),
     rest: nums(o.rest),
     hold: holdOf(o.hold),
+    ...(o.moves ? { moves: readWays(o.moves) } : {}),
     marks: o.marks ? marksOf(o.marks, num, color) : undefined,
     comb: o.comb ? { long: num((o.comb as Record<string, unknown>).long, -1, 1, 0), full: num((o.comb as Record<string, unknown>).full, -1, 1, 0) } : undefined,
     parts: dressed(cards, parts),

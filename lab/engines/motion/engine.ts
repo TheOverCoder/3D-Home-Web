@@ -6,7 +6,7 @@ import { ACTS } from './acts'
 import { PLAIN, type Manner } from './gait'
 import { Mover } from './mover'
 import type { Rest } from './act'
-import { FLOORS, HANDS, RUNS, SITS, STANDS, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
+import { FLOORS, HANDS, ownAct, RUNS, SITS, STANDS, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
 
 // The engine of movement: how someone moves (their pace, weight, age, mood, arms) and what they do now. What it makes is
 // a `Mover`: `step(person, seconds, dt)` poses anyone who has our skeleton, of any size and age.
@@ -212,6 +212,14 @@ export function tell(m: Mover, v: Values) {
   for (const k of WAY_KINDS) ways[k] = v[k] as string
   m.ways = ways
 }
+/** One's own ways as values of this engine (what they have no way for is the plain one). */
+export const waysIn = (w: Ways = {}): Values => Object.fromEntries(WAY_KINDS.map((k) => [k, w[k] ?? 'plain']))
+/** An act as this one does it (ways.ts, `ALSO`): one that may be done where they are, as the usual one may. */
+export function actOf(id: string, w: Ways = {}, age = 30, rest: Rest = 'stand'): string {
+  const own = ownAct(id, w.seed ?? 0, age)
+  const [a, b] = [ACTS.get(own), ACTS.get(id)]
+  return w.seed && a && b && !!a.upper === !!b.upper && a.rest === b.rest && (rest === 'stand' || !ON_FEET.has(own)) && (rest !== 'lie' || LYING.has(own)) ? own : id
+}
 /** What someone of these values does with nothing in particular to do: arms with a pose of their own have an act. */
 export const doingOf = (v: Values): string | null => (v.act !== 'none' ? (v.act as string) : (HELD[v.arms as string] ?? null))
 
@@ -220,12 +228,25 @@ export const STYLES: readonly Style[] = [
   {
     id: 'easy',
     label: 'נינוח',
-    set: { mood: 'calm', energy: from(0.3, 0.5), heavy: from(0.2, 0.4), age: from(20, 50), swagger: from(0.1, 0.35), arms: 'free', speed: from(0.9, 1.25), restless: from(0.2, 0.4) },
+    set: {
+      walk: { any: ['plain', 'stroll', 'loose', 'onearm', 'long'] },
+      run: { any: ['plain', 'jog', 'low', 'light'] },
+      mood: 'calm',
+      energy: from(0.3, 0.5),
+      heavy: from(0.2, 0.4),
+      age: from(20, 50),
+      swagger: from(0.1, 0.35),
+      arms: 'free',
+      speed: from(0.9, 1.25),
+      restless: from(0.2, 0.4),
+    },
   },
   {
     id: 'kid',
     label: 'ילד נמרץ',
     set: {
+      walk: { any: ['plain', 'bounce', 'tiptoe', 'balance', 'march', 'pigeon', 'small'] },
+      run: { any: ['plain', 'plane', 'gallop', 'flail', 'knees', 'bound', 'kick'] },
       mood: { any: ['happy', 'silly'] },
       much: from(0.5, 0.9),
       energy: from(0.85, 1),
@@ -241,6 +262,8 @@ export const STYLES: readonly Style[] = [
     id: 'farmer',
     label: 'איכר ותיק',
     set: {
+      walk: { any: ['plain', 'roll', 'duck', 'stomp', 'stroll'] },
+      run: { any: ['heavy', 'shuffle', 'plain', 'jog'] },
       mood: 'calm',
       energy: from(0.25, 0.45),
       heavy: from(0.55, 0.8),
@@ -256,6 +279,8 @@ export const STYLES: readonly Style[] = [
     id: 'lady',
     label: 'גברת גאה',
     set: {
+      walk: { any: ['line', 'tall', 'small', 'plain', 'brisk'] },
+      run: { any: ['light', 'jog', 'tight', 'plain'] },
       mood: 'proud',
       much: from(0.7, 1),
       energy: from(0.4, 0.6),
@@ -270,12 +295,25 @@ export const STYLES: readonly Style[] = [
   {
     id: 'shy',
     label: 'ביישן',
-    set: { mood: 'shy', much: from(0.7, 1), energy: from(0.25, 0.45), big: from(0, 0.3), arms: { any: ['still', 'behind', 'free'] }, speed: from(0.7, 1.05), swagger: 0, stride: from(0.8, 0.95) },
+    set: {
+      walk: { any: ['small', 'pigeon', 'plain', 'across'] },
+      run: { any: ['tight', 'shuffle', 'light'] },
+      mood: 'shy',
+      much: from(0.7, 1),
+      energy: from(0.25, 0.45),
+      big: from(0, 0.3),
+      arms: { any: ['still', 'behind', 'free'] },
+      speed: from(0.7, 1.05),
+      swagger: 0,
+      stride: from(0.8, 0.95),
+    },
   },
   {
     id: 'clumsy',
     label: 'מגושם',
     set: {
+      walk: { any: ['stomp', 'duck', 'roll', 'loose', 'onearm'] },
+      run: { any: ['flail', 'heavy', 'low'] },
       mood: { any: ['silly', 'calm'] },
       much: from(0.4, 0.7),
       energy: from(0.5, 0.7),
@@ -292,6 +330,8 @@ export const STYLES: readonly Style[] = [
     id: 'dancer',
     label: 'רקדנית',
     set: {
+      walk: { any: ['line', 'bounce', 'tall', 'duck'] },
+      run: { any: ['light', 'bound', 'kick', 'plain'] },
       mood: { any: ['proud', 'happy'] },
       much: from(0.5, 0.8),
       energy: from(0.6, 0.8),
@@ -309,6 +349,8 @@ export const STYLES: readonly Style[] = [
     id: 'soldier',
     label: 'חייל',
     set: {
+      walk: { any: ['march', 'tall', 'brisk'] },
+      run: { any: ['sprint', 'plain', 'knees', 'jog'] },
       mood: 'proud',
       much: from(0.4, 0.7),
       energy: from(0.75, 0.95),
@@ -325,12 +367,25 @@ export const STYLES: readonly Style[] = [
   {
     id: 'sleepy',
     label: 'מנומנם',
-    set: { mood: 'tired', much: from(0.7, 1), energy: from(0, 0.2), heavy: from(0.4, 0.7), restless: from(0, 0.2), arms: 'free', speed: from(0.55, 0.85), stride: from(0.8, 0.95) },
+    set: {
+      walk: { any: ['drag', 'slouch', 'plain'] },
+      run: { any: ['shuffle', 'low', 'heavy'] },
+      mood: 'tired',
+      much: from(0.7, 1),
+      energy: from(0, 0.2),
+      heavy: from(0.4, 0.7),
+      restless: from(0, 0.2),
+      arms: 'free',
+      speed: from(0.55, 0.85),
+      stride: from(0.8, 0.95),
+    },
   },
   {
     id: 'busy',
     label: 'ממהר',
     set: {
+      walk: { any: ['brisk', 'long', 'small', 'plain'] },
+      run: { any: ['late', 'sprint', 'plain', 'across'] },
       mood: { any: ['calm', 'cross'] },
       much: from(0.2, 0.5),
       energy: from(0.85, 1),
@@ -342,13 +397,57 @@ export const STYLES: readonly Style[] = [
       stride: from(0.95, 1.1),
     },
   },
-  { id: 'sneak', label: 'מתגנב', set: { mood: 'sneaky', much: from(0.7, 1), energy: from(0.3, 0.5), heavy: from(0, 0.2), age: from(12, 45), arms: 'free', speed: from(0.55, 0.9), swagger: 0 } },
-  { id: 'sad', label: 'עצוב', set: { mood: 'sad', much: from(0.7, 1), energy: from(0.15, 0.35), restless: from(0, 0.2), arms: 'free', speed: from(0.6, 0.95), swagger: 0 } },
-  { id: 'cross', label: 'רוגז', set: { mood: 'cross', much: from(0.7, 1), energy: from(0.7, 0.95), heavy: from(0.3, 0.6), arms: { any: ['bent', 'free', 'march'] }, speed: from(1.4, 1.9) } },
+  {
+    id: 'sneak',
+    label: 'מתגנב',
+    set: {
+      walk: { any: ['plain', 'small', 'slouch'] },
+      run: { any: ['light', 'low', 'plain'] },
+      mood: 'sneaky',
+      much: from(0.7, 1),
+      energy: from(0.3, 0.5),
+      heavy: from(0, 0.2),
+      age: from(12, 45),
+      arms: 'free',
+      speed: from(0.55, 0.9),
+      swagger: 0,
+    },
+  },
+  {
+    id: 'sad',
+    label: 'עצוב',
+    set: {
+      walk: { any: ['slouch', 'drag', 'plain'] },
+      run: { any: ['shuffle', 'low'] },
+      mood: 'sad',
+      much: from(0.7, 1),
+      energy: from(0.15, 0.35),
+      restless: from(0, 0.2),
+      arms: 'free',
+      speed: from(0.6, 0.95),
+      swagger: 0,
+    },
+  },
+  {
+    id: 'cross',
+    label: 'רוגז',
+    set: {
+      walk: { any: ['stomp', 'brisk', 'march', 'shoulders'] },
+      run: { any: ['heavy', 'sprint', 'tight', 'plain'] },
+      mood: 'cross',
+      much: from(0.7, 1),
+      energy: from(0.7, 0.95),
+      heavy: from(0.3, 0.6),
+      arms: { any: ['bent', 'free', 'march'] },
+      speed: from(1.4, 1.9),
+    },
+  },
   {
     id: 'cowboy',
     label: 'שוויצר',
     set: {
+      walk: { any: ['shoulders', 'roll', 'long', 'stroll'] },
+      run: { any: ['heavy', 'plain', 'low'] },
       mood: 'proud',
       much: from(0.3, 0.6),
       energy: from(0.4, 0.6),
@@ -364,9 +463,36 @@ export const STYLES: readonly Style[] = [
   {
     id: 'granny',
     label: 'סבתא זריזה',
-    set: { mood: 'happy', much: from(0.3, 0.6), energy: from(0.6, 0.8), heavy: from(0.2, 0.4), age: from(70, 82), arms: { any: ['bent', 'free'] }, stride: from(0.78, 0.88), speed: from(0.8, 1.2) },
+    set: {
+      walk: { any: ['small', 'plain', 'brisk', 'duck'] },
+      run: { any: ['shuffle', 'jog', 'plain'] },
+      mood: 'happy',
+      much: from(0.3, 0.6),
+      energy: from(0.6, 0.8),
+      heavy: from(0.2, 0.4),
+      age: from(70, 82),
+      arms: { any: ['bent', 'free'] },
+      stride: from(0.78, 0.88),
+      speed: from(0.8, 1.2),
+    },
   },
-  { id: 'jogger', label: 'רץ', weight: 0.6, set: { mood: 'calm', energy: from(0.65, 0.9), heavy: from(0, 0.25), age: from(18, 45), arms: 'free', speed: from(2.6, 3.8), act: 'none', rest: 'stand' } },
+  {
+    id: 'jogger',
+    label: 'רץ',
+    weight: 0.6,
+    set: {
+      walk: { any: ['brisk', 'plain', 'long'] },
+      run: { any: ['plain', 'jog', 'light', 'kick', 'across', 'tight', 'late', 'sprint'] },
+      mood: 'calm',
+      energy: from(0.65, 0.9),
+      heavy: from(0, 0.25),
+      age: from(18, 45),
+      arms: 'free',
+      speed: from(2.6, 3.8),
+      act: 'none',
+      rest: 'stand',
+    },
+  },
 ]
 /** Styles are how someone moves; what they do now the dice choose apart, and half the time it is just a walk. */
 const engine: Engine<Mover> = {
@@ -419,5 +545,8 @@ export function idles(v: Values, seed: number, k: number): string | null {
   }
   const who =
     num(v, 'age') < 12 ? ['jump', 'kick', 'silly', 'scratch', 'heels', 'shade', 'swing-arms', 'shoe', 'sky'] : num(v, 'age') > 66 ? ['behind', 'hip', 'brow', 'clasp', 'shade', 'neck', 'sigh'] : []
-  return d.pick([...(of[v.mood as string] ?? of.calm), ...who])
+  const all = [...(of[v.mood as string] ?? of.calm), ...who]
+  // (everyone has three small things they do more than the others)
+  const mine = dice(seed).of('habit')
+  return d.pick(d.yes(0.6) ? [0, 1, 2].map((n) => mine.of(n).pick(all)) : all)
 }

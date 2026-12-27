@@ -22,6 +22,8 @@ const no = (b: BoneName) => BONES.indexOf(b)
 export type Tube = {
   /** the corners of one part, in the whole mesh */
   at: number[]
+  /** round the legs, or round the arms (a jacket's hem goes with the thighs and is no leg of its own) */
+  of: 'legs' | 'arms'
 }
 type Cuff = {
   /** the limb's own bone, its way as sculpted, and two ways across it */
@@ -66,7 +68,8 @@ export class Cuffs {
       }
       const leg = a.startsWith('thigh')
       const [b1, b2] = [no(a), no(b)]
-      for (const { at } of tubes) {
+      for (const { at, of } of tubes) {
+        if ((of === 'legs') !== leg) continue
         const mine: [number, number][] = []
         for (const v of at) {
           let w = 0

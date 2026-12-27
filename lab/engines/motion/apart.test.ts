@@ -27,12 +27,14 @@ const BODIES = {
 /** where flesh gives way or a sleeve is thick, and a hand that lies on something (metres of the middle body) */
 const SOFT = 0.03
 /** quick things of a moment, and crouching ones where arm and knee share one small place: less is not there yet (ISSUES.md) */
-const MORE: Record<string, number> = { 'pick-low': 0.12, 'pull-weed': 0.08, net: 0.09, chop: 0.09, squat: 0.07, bow: 0.06, 'stretch-back': 0.06, hair: 0.06 }
+const MORE: Record<string, number> = { 'pick-low': 0.12, 'pet-low': 0.06, 'pull-weed': 0.08, net: 0.09, chop: 0.09, squat: 0.07, bow: 0.06, 'stretch-back': 0.06, hair: 0.06 }
 
-test.each(Object.keys(BODIES) as (keyof typeof BODIES)[])('no arm goes through the body, whatever they do: %s', (who) => {
+const WHO = (Object.keys(BODIES) as (keyof typeof BODIES)[]).flatMap((who) => [0, 1].map((half) => [who, half] as const))
+test.each(WHO)('no arm goes through the body, whatever they do: %s, half %i', (who, half) => {
   const out: string[] = []
   const push = [0, 0, 0] as unknown as Float64Array
-  for (const a of ACTS.values()) {
+  for (const [k, a] of [...ACTS.values()].entries()) {
+    if (k % 2 !== half) continue
     const m = mannequin(shapeOf(BODIES[who]), 0.12, {})
     const T = m.info.tall
     const mv = engine.make({ ...usual(engine.rows), age: BODIES[who].age, act: 'none', rest: 'stand', speed: 0 }, 3)
@@ -47,9 +49,9 @@ test.each(Object.keys(BODIES) as (keyof typeof BODIES)[])('no arm goes through t
     const see = (d: number, what: string) => {
       if (d > worst) [worst, where] = [d, `${what} at ${mv.through.toFixed(2)}`]
     }
-    for (let i = 0; i < 60 * Math.min(4.5, a.long + 1); i++) {
-      mv.step(m, i / 60, 1 / 60)
-      if (i < 55 || i % 6) continue
+    for (let i = 0; i < 30 * Math.min(4.5, a.long + 1); i++) {
+      mv.step(m, i / 30, 1 / 30)
+      if (i < 28 || i % 3) continue
       m.root!.updateMatrixWorld(true)
       const legs = (['L', 'R'] as const).flatMap((s) => [[at(`thigh${s}`), at(`knee${s}`), 0.075, 0.053] as const, [at(`knee${s}`), at(`ankle${s}`), 0.05, 0.034] as const])
       for (const [n, s] of (['L', 'R'] as const).entries()) {

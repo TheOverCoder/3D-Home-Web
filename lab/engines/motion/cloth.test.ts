@@ -124,7 +124,7 @@ test('a wide trouser leg lies on a raised thigh, and stands clear of an upright 
   const [BI, BW] = [new Uint8Array(n * 4), new Uint8Array(n * 4)]
   for (let v = 0; v < n; v++) [BI[v * 4], BW[v * 4]] = [BONES.indexOf('thighL'), 255]
   const share = new Uint8Array(n * 4)
-  const cuffs = new Cuffs([{ at: Array.from({ length: n }, (_, v) => v) }], tube(0.06), joints, P, BI, BW, share, 40)
+  const cuffs = new Cuffs([{ of: 'legs', at: Array.from({ length: n }, (_, v) => v) }], tube(0.06), joints, P, BI, BW, share, 40)
   expect(cuffs.bones.length).toBe(1)
   expect(Math.max(...share.filter((_, k) => k % 4 === 0))).toBeGreaterThan(200)
   const s = new Skeleton(BONES.map((k) => m.bones[k] as unknown as Bone))

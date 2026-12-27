@@ -14,7 +14,7 @@ import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import { build, discard, type Built } from '../base/thing'
 import { clothMesh } from '../cloth/thing'
-import motion, { FACES, idles, pair, type Mover, type Together, type What } from '../motion/engine'
+import motion, { actOf, FACES, idles, pair, waysIn, type Mover, type Rest, type Together, type Ways, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
 import { covered } from './cover'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
@@ -236,6 +236,7 @@ type Actor = {
   next: number
   k: number
   values: Parameters<typeof idles>[0]
+  moves?: Ways
   swung: number
 }
 
@@ -356,7 +357,6 @@ export class PlaceStage {
       // (someone of the age that is asked: the dice are thrown again until they are)
       let wish = anyone(cards, who.seed, undefined, {}, { style: who.dress })
       for (let n = 1; who.kid !== undefined && who.kid !== wish.figure.age < 14 && n < 30; n++) wish = anyone(cards, who.seed + n * 7919, undefined, {}, { style: who.dress })
-      const act = who.act
       // (whoever works with their hands has them free)
       delete (wish as { hold?: unknown }).hold
       // (in a house a hat, a bag and gloves hang by the door; a school bag stays, and now and then a hat)
@@ -367,7 +367,9 @@ export class PlaceStage {
       const r = surprise(motion, who.seed, {
         style: wish.figure.age < 12 ? 'kid' : wish.figure.age > 66 ? dice(who.seed).pick(['granny', 'farmer']) : dice(who.seed).pick(['easy', 'easy', 'busy', 'lady', 'cowboy']),
       })
-      const values = { ...r.values, age: Math.min(85, wish.figure.age), act: 'none', rest: 'stand', speed: 0, turn: 0, limp: 'no' }
+      const age = Math.min(85, wish.figure.age)
+      const act = who.act && actOf(who.act, wish.moves, age, (who.rest as Rest | undefined) ?? 'stand')
+      const values = { ...r.values, ...waysIn(wish.moves), age, act: 'none', rest: 'stand', speed: 0, turn: 0, limp: 'no' }
       const mover = motion.make(values, who.seed)
       const seat = who.seat ?? 0
       let [x, z] = who.at
@@ -392,6 +394,7 @@ export class PlaceStage {
         next: 2 + dice(who.seed).in(0, 5),
         k: 0,
         values,
+        moves: wish.moves,
         swung: 0,
       }
       if (act) mover.do(act, { again: true })
@@ -478,7 +481,8 @@ export class PlaceStage {
       turn = Math.atan2(Math.sin(turn), Math.cos(turn))
       mover.go(Math.abs(turn) > 1.2 ? 0.55 : 1.05, Math.max(-1.6, Math.min(1.6, turn * 2.2)))
     } else if (!who.act && !who.rest && t > a.next) {
-      mover.do(idles(a.values, who.seed, a.k++))
+      const small = idles(a.values, who.seed, a.k++)
+      mover.do(small && actOf(small, a.moves, a.values.age as number))
       a.next = t + 5 + ((who.seed >> (a.k % 8)) & 7)
     }
     if (a.two && this.both(a, t, dt)) return

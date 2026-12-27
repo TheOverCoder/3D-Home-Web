@@ -1,3 +1,4 @@
+import type { Ways } from '../../engines/motion/ways'
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
 import { LIMIT, type Marks, type Recipe, type Teeth, type Worn } from './recipe'
@@ -218,6 +219,8 @@ export type Wish = {
   comb?: Recipe['comb']
   /** what is in their hand: a tool's name (lab/engines/tools), and the number it is made of */
   hold?: { what: string; seed: number }
+  /** their own way to walk, run, stand, sit and do things (lab/engines/motion/ways.ts) */
+  moves?: Ways
   parts: Partial<Record<Slot, Worn>>
 }
 /** A redder, darker colour of a skin: for its lips and cheeks. */
@@ -333,6 +336,7 @@ export function person(name: string, o: Wish, open?: boolean): Recipe {
 
 export const WISHES: Record<string, Wish & { name: string }> = {
   farmer: {
+    moves: { walk: 'roll', run: 'heavy', stand: 'hips', sit: 'apart', hand: 'low', seed: 3 },
     name: 'החוואית',
     figure: { height: 1.67, age: 29, frame: 0.05, weight: 0, muscle: 0.15 },
     skin: '#eebd9a',
@@ -345,6 +349,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('long'), top: P('long-in'), bottom: P('dungarees'), shoes: P('boots') },
   },
   grandpa: {
+    moves: { walk: 'stroll', run: 'shuffle', stand: 'behind', sit: 'back', hand: 'calm', seed: 8 },
     name: 'סבא',
     figure: { height: 1.68, age: 74, frame: 0.98, weight: 0.45, muscle: 0 },
     skin: '#ecb797',
@@ -355,6 +360,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { brows: P('brows-bushy'), hair: P('ring'), beard: P('moustache'), top: P('shirt-rolled'), bottom: P('wide'), neck: P('braces'), glasses: P('glasses-gold'), shoes: P('leather') },
   },
   girl: {
+    moves: { walk: 'bounce', run: 'gallop', stand: 'toesin', sit: 'tucked', hand: 'springy', seed: 5 },
     name: 'הילדה',
     figure: { height: 1.24, age: 7, frame: 0.2, weight: 0, muscle: 0 },
     skin: '#f2c4a0',
@@ -372,6 +378,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     },
   },
   student: {
+    moves: { walk: 'loose', run: 'low', stand: 'pockets', sit: 'out', floor: 'out', hand: 'loose', seed: 21 },
     name: 'הסטודנט',
     figure: { height: 1.81, age: 21, frame: 1, weight: -0.25, muscle: 0.3 },
     skin: '#6f4229',
@@ -385,6 +392,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('locs'), top: P('tee'), bottom: P('jeans', '#2f3f5c', '#b98a4a', '#5a3820'), over: P('varsity'), shoes: P('trainers') },
   },
   dancer: {
+    moves: { walk: 'line', run: 'light', stand: 'toe', sit: 'crossed', hand: 'big', seed: 14 },
     name: 'הרקדנית',
     figure: { height: 1.7, age: 27, frame: 0, weight: 0.1, muscle: 0.1 },
     skin: '#8f5a38',
@@ -397,6 +405,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('afro'), top: P('sundress'), shoes: P('sandals'), ears: P('hoops') },
   },
   grandma: {
+    moves: { walk: 'small', run: 'jog', stand: 'clasp', sit: 'edge', hand: 'close', seed: 9 },
     name: 'סבתא',
     figure: { height: 1.55, age: 73, frame: 0, weight: 0.4, muscle: 0 },
     skin: '#efc3a4',
@@ -417,6 +426,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     },
   },
   boy: {
+    moves: { walk: 'balance', run: 'plane', stand: 'ahead', sit: 'onefoot', floor: 'hug', hand: 'big', seed: 2 },
     name: 'הילד',
     figure: { height: 1.3, age: 8.5, frame: 0.9, weight: 0.15, muscle: 0 },
     skin: '#e9b48c',
@@ -429,6 +439,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('curls'), top: P('hoodie'), bottom: P('shorts'), socks: P('socks'), shoes: P('trainers', '#2f6f8f', '#f6f3ec', '#f6f3ec') },
   },
   banker: {
+    moves: { walk: 'tall', run: 'late', stand: 'even', sit: 'edge', hand: 'upright', seed: 17 },
     name: 'הבנקאי',
     figure: { height: 1.81, age: 41, frame: 1, weight: 0, muscle: 0.1 },
     skin: '#dba37c',
@@ -441,6 +452,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('swept'), top: P('shirt'), bottom: P('suit-trousers'), over: P('blazer'), neck: P('tie'), shoes: P('leather', '#2e1c14', '#17100c', '#17100c') },
   },
   teacher: {
+    moves: { walk: 'brisk', run: 'across', stand: 'fold', sit: 'crossed', hand: 'snappy', seed: 12 },
     name: 'המורה',
     figure: { height: 1.69, age: 35, frame: 0.02, weight: 0, muscle: 0 },
     skin: '#d9a27a',
@@ -452,6 +464,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hat: P('hijab'), top: P('rollneck', '#f2ebe0', '#b8687a', '#f2ebe0'), bottom: P('wide', '#4a4550', '#6a6472', '#2a2630'), over: P('coat'), shoes: P('flats', '#5a3a40', '#2a1c1e') },
   },
   rancher: {
+    moves: { walk: 'shoulders', run: 'sprint', stand: 'wide', sit: 'elbows', hand: 'low', seed: 30 },
     name: 'הבוקר',
     figure: { height: 1.84, age: 44, frame: 1, weight: 0.3, muscle: 0.7 },
     skin: '#d1936a',
@@ -471,6 +484,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     },
   },
   painter: {
+    moves: { walk: 'stroll', run: 'flail', stand: 'hip', sit: 'crossed', floor: 'hug', hand: 'round', seed: 6 },
     name: 'הציירת',
     figure: { height: 1.61, age: 25, frame: 0.05, weight: -0.3, muscle: 0 },
     skin: '#f3cfae',
@@ -484,6 +498,7 @@ export const WISHES: Record<string, Wish & { name: string }> = {
     parts: { hair: P('bob'), top: P('rollneck'), bottom: P('skirt-short'), socks: P('tights', '#3a3440'), neck: P('scarf'), hat: P('beret'), shoes: P('boots', '#2b2226', '#141013', '#6a5a5e') },
   },
   surfer: {
+    moves: { walk: 'long', run: 'bound', stand: 'hip', sit: 'back', floor: 'out', hand: 'loose', seed: 25 },
     name: 'הגולש',
     figure: { height: 1.82, age: 28, frame: 1, weight: -0.1, muscle: 0.55 },
     skin: '#d99f73',

@@ -8,7 +8,7 @@ import { anyMix } from '../base/trial'
 import { shapeOf } from '../../people/engine/people'
 import { ACTS } from './acts'
 import { readClips } from './clips'
-import engine from './engine'
+import engine, { WAYS_OF } from './engine'
 import { B, LEG, mannequin, type Mannequin } from './figure'
 import { LIMITS } from './solve'
 import type { Mover } from './mover'
@@ -100,6 +100,38 @@ test('anyone, however they walk', () => {
   expect(out).toEqual([])
 })
 
+test.each(['walk', 'run', 'stand', 'sit', 'floor', 'hand'] as const)('every way, by several bodies: %s', (kind) => {
+  const out: string[] = []
+  let k = 0
+  for (const id of Object.keys(WAYS_OF[kind]))
+    for (const n of [1, 2]) {
+      k++
+      const d = dice(k).of(kind)
+      const rest = kind === 'sit' ? 'chair' : kind === 'floor' ? 'floor' : 'stand'
+      const v = {
+        ...anyMix(engine, k * 31 + n),
+        walk: 'plain',
+        run: 'plain',
+        arms: 'free',
+        [kind]: id,
+        act: kind === 'hand' ? d.pick(['explain', 'wave', 'groove', 'hoe']) : 'none',
+        rest,
+        speed: 0,
+        limp: 'no',
+      }
+      const mv = engine.make(engine.settle!(v), k)
+      const fast = kind === 'run' ? d.in(2.6, 4) : d.in(0.7, 1.7)
+      const w = watch(anyBody(k), mv, 4.5, (t) => {
+        if (rest !== 'stand' || kind === 'hand') return
+        // (up from standing, round a bend, and to a stop)
+        if (t === 0.5) mv.go(fast)
+        if (t === 2) mv.go(fast * 0.8, d.in(-1, 1))
+        if (t === 3) mv.go(0)
+      })
+      out.push(...bad(`${kind} ${id} ${n}`, w, kind === 'hand' ? 0.75 : 0.6))
+    }
+  expect(out).toEqual([])
+})
 test('every act, by three bodies', () => {
   const out: string[] = []
   let k = 0

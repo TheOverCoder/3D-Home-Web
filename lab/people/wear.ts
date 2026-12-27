@@ -1563,7 +1563,8 @@ export function jacket(s: Self, o: JacketWish): Worn {
   const face: Sdf = thickOf ? (x, y, z) => outer(x, y, z) - thickOf * 0.75 : f
   if (o.sleeveColor && sleeve) {
     // the sleeves in their own colour: pieces of their own, sewn in where the arm leaves the trunk
-    const seam: Sdf = (x, y) => Math.abs(x) - mix(0.166 * body.b.chest + ease * 0.7, body.S[0] - 0.004, smooth(1.25, 1.42, y))
+    // (under the armpit by which of the two it is on: a trunk is as wide as the place of the seam there)
+    const seam: Sdf = (x, y, z) => mix(trunk(x, y, z) - sleeve(Math.abs(x), y, z), Math.abs(x) - body.S[0] + 0.004, smooth(1.24, 1.36, y))
     pieces.push(
       sew({
         name: 'jacket',
