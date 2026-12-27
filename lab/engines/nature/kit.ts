@@ -45,7 +45,8 @@ export const deep = (g: Greens, k: number): V3 => (k < 0.5 ? mixRgb(g.dark, g.mi
 /** Leaves: masses and single leaves in one part, seen from both sides; `turns`: the season turns them. */
 export const leafMaterial = (turns: boolean): SculptMaterialOptions => ({
   roughness: 0.9,
-  detail: { scale: 5, bump: 0.05, shade: 0.12 },
+  // (its fine relief breaks every large leaf and the heart of a crown into small ones)
+  detail: { scale: 9, bump: 0.07, shade: 0.62 },
   doubleSided: true,
   leaf: true,
   ...(turns ? { foliage: true } : {}),
@@ -186,7 +187,7 @@ export function skins(all: readonly Mass[], o: { cut: number; bottom: number; to
     const s = c.shape
     const at = (i: number): V3 => [s.p[i * 3], s.p[i * 3 + 1], s.p[i * 3 + 2]]
     // (a coarse skin is dropped only where it is well inside the next: the two must still cross)
-    const under = Array.from({ length: s.count }, (_, i) => inAny(all, at(i), o.cut < 2 ? 0.6 : 0.88, m))
+    const under = Array.from({ length: s.count }, (_, i) => inAny(all, at(i), o.cut < 2 ? 0.5 : 0.88, m))
     const to = new Map<number, number>()
     const keep = (i: number) => {
       let j = to.get(i)
@@ -202,11 +203,15 @@ export function skins(all: readonly Mass[], o: { cut: number; bottom: number; to
       }
       return j
     }
-    for (let i = 0; i < s.i.length; i += 3) {
-      const [a, b, e] = [s.i[i], s.i[i + 1], s.i[i + 2]]
-      if (under[a] && under[b] && under[e]) continue
-      shape.tri(keep(a), keep(b), keep(e))
-    }
+    // (what is left of a mass almost swallowed by the next, a scale or two on their own, goes too)
+    const faces: number[] = []
+    for (let i = 0; i < s.i.length; i += 3) if (!(under[s.i[i]] && under[s.i[i + 1]] && under[s.i[i + 2]])) faces.push(i)
+    const root = Array.from({ length: s.count }, (_, i) => i)
+    const top = (i: number): number => (root[i] === i ? i : (root[i] = top(root[i])))
+    for (const i of faces) for (const j of [1, 2]) root[top(s.i[i + j])] = top(s.i[i])
+    const many = new Map<number, number>()
+    for (const i of faces) many.set(top(s.i[i]), (many.get(top(s.i[i])) ?? 0) + 1)
+    for (const i of faces) if (many.get(top(s.i[i]))! > 5) shape.tri(keep(s.i[i]), keep(s.i[i + 1]), keep(s.i[i + 2]))
   }
   return { shape, sun, hue, of }
 }

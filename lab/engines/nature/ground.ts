@@ -535,7 +535,7 @@ export function stump(v: Values, seed: number, fine = 1): Thing {
     const n = round(a, 1)
     if (i % 3 === 2)
       mushroomAt(extra, round(a, r * 1.45, -0.01), r * 0.35, r * 0.16, round(a, 0.2), { cap: 'dome', colour: rgb(0xb8683a), under: rgb(0xead9b8), stem: rgb(0xf0e6d0), spots: 0, ring: false }, 6, d)
-    else shelf(extra, add(round(a, r * 0.94), [0, h * d.in(0.35, 0.8), 0]), n, r * d.in(0.2, 0.34), rgb(0xcb8a4a))
+    else shelf(extra, add(round(a, r * 0.82), [0, h * d.in(0.35, 0.8), 0]), n, r * d.in(0.2, 0.34), rgb(0xcb8a4a))
   }
   extra.surface(0)
   for (const s of out) atGround(s, -0.015)

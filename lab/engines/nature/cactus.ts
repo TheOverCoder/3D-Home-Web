@@ -100,10 +100,10 @@ export function cactus(v: Values, seed: number, fine = 1): Thing {
       for (let i = 0; i < arms; i++) {
         // out of its side, an elbow, and up
         const a = i * GOLDEN + d.bell() * 0.4
-        const y = H * (0.3 + 0.26 * d())
-        const out = r + H * d.in(0.1, 0.17)
-        const up = Math.min(H * 0.92, y + H * d.in(0.16, 0.42))
-        const q = r * 0.66
+        const y = H * (0.2 + 0.42 * d())
+        const out = r + H * d.in(0.09, 0.2)
+        const up = Math.min(H * 0.97, y + H * d.in(0.1, 0.5))
+        const q = r * d.in(0.52, 0.8)
         const x = lean * 0.6
         const at = (o: number, h: number): V3 => add([x, h, 0], round(a, o))
         column(body, thin, [at(r * 0.35, y - H * 0.015), at(r + q * 0.6, y), at(out - q * 0.15, y + q * 0.45), at(out + q * 0.25, y + q * 1.5), at(out + q * 0.2, Math.max(up, y + q * 2.2))], [q * 0.8, q * 0.9, q, q, q * 0.9], fine < 0.6 || arms > 2 ? 5 : 7, g, d, { spines: spiny * 0.6 }) // prettier-ignore
@@ -178,7 +178,7 @@ export function cactus(v: Values, seed: number, fine = 1): Thing {
         const at = add(add(p.c, side, Math.sin(a) * p.r * 0.84), p.up, Math.cos(a) * p.r * 1.17)
         const n = unit(add(add([0, 0, 0], side, Math.sin(a)), p.up, Math.cos(a)))
         body.add(ball(add(at, n, p.r * -0.02), [p.r * 0.12, p.r * 0.19, p.r * 0.12], (i + q) % 3 ? pear : mixRgb(pear, g.light, 0.5), 5, 3))
-        if (blooms > (i * 3 + q) % 7) flower(add(at, n, p.r * 0.06), n, p.r * 0.28, a)
+        if (blooms > (i * 3 + q) % 7) flower(add(at, n, p.r * 0.028), n, p.r * 0.28, a)
       }
     }
     const pale = rgb(0xf0e6c4)

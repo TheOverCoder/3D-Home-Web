@@ -2,6 +2,8 @@ import { merge, mixRgb, noise3, rgb, Shape, smoothstep, type V3 } from '../../..
 import { dice, type Dice } from '../base/dice'
 import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
+import { canopy, SNOW, stalk } from './crown'
+import { inSeason } from './seasons'
 import {
   add,
   atGround,
@@ -115,7 +117,8 @@ export function spike(s: Shape, foot: V3, top: V3, bend: V3, r: number, from: nu
   }
 }
 
-export function bush(v: Values, seed: number, fine = 1): Thing {
+export function bush(given: Values, seed: number, fine = 1): Thing {
+  const { v, snow } = inSeason(given, seed)
   const d = dice(seed).of('bush')
   const form = v.form as string
   const H = num(v, 'bushTall')
@@ -134,15 +137,15 @@ export function bush(v: Values, seed: number, fine = 1): Thing {
   if (form === 'spikes') return cushion(v, d, H, wide, one, two, g, mixed, fine)
   const grown = (c: V3, r: V3, n = 5): Mass => ({ c, r, turn: dm() * 6, lumps: lumps(dm, n, 0.3 + wild * 0.7), hue: dm() })
   let cut = 2
-  let flat = 0.3
+  const flat = form === 'mound' || form === 'open' ? 0.3 : 0
   if (form === 'mound') {
     const n = Math.round(3 + 2.4 * wild + (wide / H > 0.9 ? 1 : 0))
-    masses.push(grown([0, H * 0.5, 0], [wide * 0.62, H * 0.52, wide * 0.62], 6))
+    masses.push(grown([0, H * 0.22, 0], [wide * 0.62, H * 0.9, wide * 0.62], 6))
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + dm.bell() * 0.5
       const r = wide * (0.44 + dm.bell() * 0.14 * wild)
       const high = H * (0.36 + dm.bell() * 0.12 * wild)
-      masses.push(grown(add(round(a, wide - r), [0, high * 0.8, 0]), [r, high, r]))
+      masses.push(grown(add(round(a, wide - r), [0, high * 0.24, 0]), [r, high * 1.3, r]))
     }
   } else if (form === 'open') {
     // stems out of one foot, a mass on each
@@ -171,17 +174,27 @@ export function bush(v: Values, seed: number, fine = 1): Thing {
     }
     wood.push(pipe([[0, -0.015, 0], [0, H * 0.05, 0], [0, y - H * 0.12, 0]], [H * 0.03, H * 0.018, H * 0.014], { seg: 5 }).fill(bark, 0)) // prettier-ignore
     cut = n > 2 ? 3 : 4
-    flat = 0
   } else {
     // clipped: one ball, pressed to its form
     masses.push({ c: [0, H * 0.5, 0], r: [wide, H * 0.52, wide], turn: d() * 6, lumps: [{ c: [0, 0, 0], r: 1 }], hue: 0.3 })
     cut = 4
-    flat = 0
   }
   const clipped = form === 'ball' || form === 'cone' || form === 'block' || form === 'pom'
-  // (an open one hides its masses under its leaves: they may be plain)
-  if (form === 'open' || (form === 'mound' && v.blooms !== 'none')) cut = masses.length > 4 ? 1 : 2
-  const skin = skins(masses, { cut: fine < 0.6 ? Math.min(form === 'cone' || form === 'ball' ? 3 : 2, cut) : cut, bottom: 0, top: H, rough: clipped ? 0.08 : 0.3 + wild * 0.3, seed, flat })
+  const leafyOne = form === 'open' || form === 'mound'
+  const size = clamp(H * (v.bushLeafSize as number), 0.03, 0.4)
+  const bloomKind = v.blooms as string
+  const blooming = bloomKind === 'none' ? 0 : num(v, 'bloomMany')
+  const each = { berries: 21, small: 11, roses: 25, balls: 43, none: 1 }[bloomKind] ?? 11
+  const woodTris = wood.reduce((a, b) => a + b.triangles(), 0)
+  const asked = Math.round(blooming * ({ berries: 26, small: 32, roses: 14, balls: 10 }[bloomKind] ?? 0) * (0.4 + 0.6 * fine))
+  // an open one and a wild mound are sprigs round small hearts, as a tree's crown is; a clipped one is its skin
+  const made = leafyOne
+    ? canopy(masses, {
+        far: fine < 0.5,
+        tris: Math.max(140, (most - woodTris - Math.min(asked * each, bloomKind === 'berries' ? 480 : 380)) * fine * (0.55 + 0.45 * num(v, 'bushFringe'))),
+        kind, leaf: clamp(v.bushLeafSize as number, 0.03, 0.2) * 0.45, hang: kind === 'long' ? 0.4 : 0.1, full: 1.5, plate: 0, bottom: 0, top: H, wild, seed, flat, one, two, mixed, d: d.of('fringe'), snow }) // prettier-ignore
+    : null
+  const skin = made?.heart ?? skins(masses, { cut: fine < 0.6 ? Math.min(form === 'cone' || form === 'ball' ? 3 : 2, cut) : cut, bottom: 0, top: H, rough: 0.08, seed, flat })
   const s = skin.shape
   if (form === 'cone' || form === 'block')
     s.warp((x, y, z) => {
@@ -198,25 +211,40 @@ export function bush(v: Values, seed: number, fine = 1): Thing {
       const big = Math.max(1, Math.hypot(...q) / 1.5)
       return [clamp((q[0] / big) * 1.12, -1, 1) * wide, H * 0.5 + clamp((q[1] / big) * 1.12, -1, 1) * H * 0.5, clamp((q[2] / big) * 1.12, -1, 1) * wide]
     })
-  if (form === 'mound') settleDown(s, H)
-  paintSkin(skin, one, two, mixed)
-  const size = clamp(H * (v.bushLeafSize as number), 0.03, 0.4)
-  const bloomKind = v.blooms as string
-  const blooming = bloomKind === 'none' ? 0 : num(v, 'bloomMany')
-  const each = { berries: 20, small: 10, roses: 24, balls: 42, none: 1 }[bloomKind] ?? 10
-  const woodTris = wood.reduce((a, b) => a + b.triangles(), 0)
-  const want = Math.min(Math.floor((most - s.triangles() - woodTris) / each), Math.round(blooming * ({ berries: 15, small: 32, roses: 15, balls: 10 }[bloomKind] ?? 0) * (0.4 + 0.6 * fine)))
-  const room = most - s.triangles() - woodTris - want * each
-  const many = Math.round(clamp((room / leafTris(kind)) * num(v, 'bushFringe'), 0, 420) * fine)
-  const look = { kind, size: clipped ? size * 0.75 : cut === 1 ? size * 1.15 : size, hang: 0.3, lift: clipped ? 0.18 : 0.42 }
-  const leaves = merge(s, fringe(skin, many, look, one, two, mixed, d.of('fringe'), clipped ? [] : masses))
+  if (!made) paintSkin(skin, one, two, mixed)
+  const taken = made ? made.shape.triangles() : s.triangles()
+  const want = Math.min(Math.floor((most - taken - woodTris) / each), asked)
+  let leaves = made?.shape as Shape
+  if (!made) {
+    const room = most - taken - woodTris - want * each
+    const many = Math.round(clamp((room / leafTris(kind)) * num(v, 'bushFringe'), 0, 420) * fine)
+    leaves = merge(s, fringe(skin, many, { kind, size: size * 0.75, hang: 0.3, lift: 0.18 }, one, two, mixed, d.of('fringe'), []))
+  }
+  if (snow && !made)
+    for (let i = 0; i < leaves.count; i++) {
+      const t = 0.95 * smoothstep(0.5, 0.8, leaves.p[i * 3 + 1] / H)
+      for (let j = 0; j < 3; j++) leaves.c[i * 3 + j] = leaves.c2[i * 3 + j] = leaves.c[i * 3 + j] * (1 - t) + SNOW[j] * t
+    }
   atGround(leaves, -0.015)
   const extra: Shape[] = []
   const db = d.of('blooms')
+  let spot: { p: V3; n: V3 } = { p: [0, 0, 0], n: [0, 1, 0] }
   for (let i = 0; i < want; i++) {
-    const { p, n } = outside(skin, clipped ? [] : masses, db, bloomKind === 'berries' ? -0.4 : -0.05)
-    if (p[1] < 0.04) continue
+    // (berries stand in bunches of four)
+    if (bloomKind !== 'berries' || i % 4 === 0) spot = outside(skin, clipped ? [] : masses, db, bloomKind === 'berries' ? -0.3 : -0.05)
+    const n = spot.n
     const r = num(v, 'bloomSize')
+    let p = spot.p
+    if (made) {
+      // out among the sprigs, on a stalk from the heart
+      const q = i % 4
+      p = add(p, n, made.long * ({ berries: 0.62, small: 0.36 }[bloomKind] ?? 0.5))
+      if (bloomKind === 'berries') p = add(add(p, unit(cross(n, [0.1, 1, 0]), [1, 0, 0]), ((q % 2) - 0.5) * r * 2.1), [0, 1, 0], (0.5 - (q >> 1)) * r * 1.7)
+      const h = new Shape()
+      stalk(h, add(spot.p, n, -0.002), add(p, n, r * 0.12), r * 0.12, one.dark)
+      extra.push(h)
+    }
+    if (p[1] < 0.04) continue
     if (bloomKind === 'berries') extra.push(ball(add(p, n, r * 0.35), r, mixRgb(g.mid, g.light, db() * 0.4), 5, 3, 1.35))
     else if (bloomKind === 'small') {
       const f = new Shape()
@@ -247,14 +275,6 @@ export function bush(v: Values, seed: number, fine = 1): Thing {
     solids: H > 0.6 ? [{ at: [0, H * 0.4, 0], half: [wide * 0.7, H * 0.4, wide * 0.7] }] : [],
     sway: { leaves: clipped ? 0.006 : 0.025, extra: clipped ? 0.006 : 0.025 },
   }
-}
-/** It stands in the ground, however its masses fell: drawn down at its foot where it hung over it. */
-function settleDown(s: Shape, H: number) {
-  let low = Infinity
-  for (let k = 1; k < s.p.length; k += 3) low = Math.min(low, s.p[k])
-  const by = (low + 0.012) / (1 - low / H)
-  if (by > 0 && low < H * 0.4) s.warp((x, y, z) => [x, y - by * clamp(1 - y / H), z])
-  atGround(s, -0.015)
 }
 /** Lavender, rosemary, sage: a cushion of narrow leaves and a cloud of spikes over it. */
 function cushion(v: Values, d: Dice, H: number, wide: number, one: Tones, two: Tones, g: Tones, mixed: number, fine: number): Thing {

@@ -92,6 +92,27 @@ export function strap(s: Shape, foot: V3, a: number, tall: number, out: number, 
     }
   }
 }
+/** A whole flower for whoever stands far: a thin stalk, two leaves, and its colour at its height and as wide. About 10
+ *  triangles. */
+function farFlower(s: Shape, foot: V3, top: V3, r: number, tallHead: number, leaf: V3, c: readonly [V3, V3], heart: V3 | null, a: number) {
+  const w = Math.max(r * 0.09, 0.004)
+  for (const q of [0, Math.PI / 2])
+    s.tri(s.vertex(...add(foot, round(a + q, w)), tone(leaf, 0.7), 0), s.vertex(...add(foot, round(a + q, -w)), tone(leaf, 0.7), 0), s.vertex(...add(top, [0, tallHead * 0.3, 0]), leaf, 0))
+  for (const q of [0.6, 3.5])
+    s.tri(
+      s.vertex(...foot, tone(leaf, 0.75), 0),
+      s.vertex(...add(add(foot, sub(top, foot), 0.35), round(a + q + 0.4, r * 0.7)), leaf, 0),
+      s.vertex(...add(add(foot, sub(top, foot), 0.45), round(a + q - 0.2, r * 0.9)), tone(leaf, 1.15), 0),
+    )
+  const seg = 4
+  const mid = Array.from({ length: seg }, (_, k) => s.vertex(...add(top, round(a + (k / seg) * Math.PI * 2, r, tallHead * 0.45)), k % 2 ? c[0] : c[1], 0))
+  const under = s.vertex(...top, tone(c[0], 0.75), 0)
+  const over = s.vertex(...add(top, [0, tallHead, 0]), heart ?? tone(c[1], 1.1), 0)
+  for (let k = 0; k < seg; k++) {
+    s.tri(under, mid[(k + 1) % seg], mid[k])
+    s.tri(mid[k], mid[(k + 1) % seg], over)
+  }
+}
 const low = (s: Shape) => {
   for (let k = 1; k < s.p.length; k += 3) s.p[k] = Math.max(s.p[k], 0)
   return s
@@ -128,6 +149,25 @@ export function flower(v: Values, seed: number, fine = 1): Thing {
     // a clump leans out from its middle; one alone a little its own way
     const lean = n === 1 ? own.in(0.02, 0.1) : 0.12 + 0.3 * k
     const top = add(foot, round(a, h * lean, h))
+    if (fine < 0.32) {
+      const lots = head === 'spire' || head === 'lavender' || head === 'bells'
+      const see = lots ? 0.28 : 0 // (between the bells and spikelets of a tall head one sees through to green)
+      const c = [mixRgb(deep(g, 0.42 + own.bell() * 0.1), leaf.mid, see), mixRgb(deep(g, 0.7), leaf.mid, see)] as const
+      if (lots) farFlower(s, foot, add(foot, round(a, h * lean * 0.5, h * 0.5)), r * (head === 'bells' ? 0.5 : 0.45), h * (head === 'bells' ? 0.3 : 0.55), leaf.mid, c, null, a)
+      else
+        farFlower(
+          s,
+          foot,
+          add(top, [0, -r * 0.3, 0]),
+          r * (head === 'globe' || head === 'rose' || head === 'tulip' ? 0.75 : 0.95),
+          r * (head === 'globe' || head === 'rose' || head === 'tulip' ? 1.3 : 0.45),
+          leaf.mid,
+          c,
+          head === 'daisy' || head === 'sunflower' ? heart : null,
+          a,
+        )
+      continue
+    }
     const line = head === 'lavender' ? [foot, top] : bent([foot[0], 0, foot[2]], add(foot, round(a, h * lean * 0.2, h * 0.55)), top, budget > 90 ? 3 : 2)
     const over = add(top, round(a, h * 0.3, -h * 0.12))
     const arc = bent([foot[0], 0, foot[2]], add(top, round(a, -h * 0.06, h * 0.16)), over, n > 5 ? 4 : 5)
@@ -311,7 +351,8 @@ export function grass(v: Values, seed: number, fine = 1): Thing {
   const tip = shades(hex(v.leaf2), num(v, 'sun'))
   const mixed = num(v, 'mixed')
   const s = new Shape()
-  const w = clamp(H * num(v, 'bladeWide'), 0.01, 0.07)
+  // (fewer blades are a little wider ones)
+  const w = clamp(H * num(v, 'bladeWide'), 0.01, 0.07) * (fine < 0.5 ? 1.3 : 1)
   for (let i = 0; i < n; i++) {
     const k = Math.sqrt((i + 0.5) / n)
     const a = i * GOLDEN + d.bell() * 0.5
@@ -332,6 +373,7 @@ export function grass(v: Values, seed: number, fine = 1): Thing {
   }
   const head = v.ears as string
   const many = head === 'none' ? 0 : Math.round((v.earMany as number) * (0.3 + 0.7 * fine))
+  const plain = fine < 0.32
   const ear = shades(hex(v.earColour), 0.6)
   for (let i = 0; i < many; i++) {
     const a = i * GOLDEN + 1
@@ -340,9 +382,9 @@ export function grass(v: Values, seed: number, fine = 1): Thing {
     const foot = round(a, wide * 0.2 * k)
     const top = add(foot, round(a, wide * 0.42 * k + H * 0.04, h))
     const line = bent(foot, add(foot, round(a, wide * 0.05, h * 0.6)), top, 2)
-    const stalk = tone(mixRgb(tip.mid, ear.mid, 0.3), 0.85)
+    const stalk = tone(mixRgb(tip.mid, ear.mid, 0.2), 0.62)
     // (a thin strap that turns on its way up, so it is seen from every side, and ends inside the ear)
-    const thin = Math.max(w * 0.18, H * 0.015)
+    const thin = Math.max(w * 0.22, H * 0.021)
     const [e, e2] = [0.4, 1.9].map((q) => [round(a + q, thin), round(a + q, -thin)])
     const [p0, p1, q0, q1] = [
       s.vertex(...add(line[0], e[0]), stalk, 0),
@@ -354,17 +396,21 @@ export function grass(v: Values, seed: number, fine = 1): Thing {
     s.tri(p1, q1, q0)
     const el = H * (head === 'plume' ? 0.46 : head === 'ear' ? 0.17 : 0.24)
     const way = unit(add(sub(line[2], line[1]), round(a, H * 0.1)))
-    s.tri(q0, q1, s.vertex(...(head === 'tail' ? add(line[2], [0, el * 0.5, 0]) : add(line[2], way, el * 0.6)), stalk, 0))
+    // (no point at its top: a stalk that thins to nothing leaves its ear in the air)
+    const into = head === 'tail' ? add(line[2], [0, el * 0.4, 0]) : add(line[2], way, el * 0.4)
+    const [t0, t1] = [s.vertex(...add(into, e2[0], 0.7), stalk, 0), s.vertex(...add(into, e2[1], 0.7), stalk, 0)]
+    s.tri(q0, q1, t0)
+    s.tri(q1, t1, t0)
     const side = unit(cross(way, round(a, 1)), [1, 0, 0])
     const other = cross(way, side)
     const ew = head === 'plume' ? H * 0.07 : head === 'ear' ? H * 0.02 : H * 0.032
     if (head === 'tail') {
-      s.add(ball(add(line[2], [0, el * 0.5, 0]), [ew, el * 0.62, ew], ear.mid, many > 8 ? 4 : 5, many > 8 ? 3 : 4, 1.35))
+      s.add(ball(add(line[2], [0, el * 0.5, 0]), [ew, el * 0.62, ew], ear.mid, plain ? 3 : many > 8 ? 4 : 5, plain ? 2 : many > 8 ? 3 : 4, 1.35))
       continue
     }
     // two leaves crossed (an ear) or feathered out (a plume)
-    const steps = head === 'plume' ? 4 : 3
-    for (const x of head === 'plume' ? [side, other, unit(add(side, other)), unit(add(side, other, -1))] : [side, other]) {
+    const steps = plain ? 2 : head === 'plume' ? 4 : 3
+    for (const x of head === 'plume' && !plain ? [side, other, unit(add(side, other)), unit(add(side, other, -1))] : [side, other]) {
       let [l, r] = [s.vertex(...line[2], ear.dark, 0), -1]
       r = l
       for (let q = 1; q <= steps; q++) {

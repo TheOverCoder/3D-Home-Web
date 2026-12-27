@@ -5,8 +5,8 @@ import { read, surprise } from '../base/engine'
 import { thingTris } from '../base/thing'
 import { anyMix, trial, wrong } from '../base/trial'
 import nature, { grow } from './engine'
-import { fromKeep, land, landGround, planLand, type Keep, type LandPlan } from './land'
-import { LAND_STYLES, LOWS, WOODS } from './land.rows'
+import { fromKeep, HEADROOM, land, landGround, planLand, stageLand, type Keep, type LandPlan } from './land'
+import { HEROES, LAND_STYLES, LOWS, WOODS } from './land.rows'
 import { KINDS, STYLES, kindOf } from './rows'
 
 const CEILING: Record<string, number> = { tree: 3500, bush: 900, flower: 500, rock: 500 }
@@ -45,6 +45,20 @@ describe('one plant or stone', () => {
       expect([w[0] >= l[0], w[1] <= l[1], w[2] <= l[2], w[3] >= l[3], w[4] <= l[4]], `${r.style} ${k}`).toEqual([true, true, true, true, true])
     }
   })
+  it('has a season and an age, and is whole in every one', () => {
+    for (const style of ['oak', 'cherry', 'apple', 'birch']) {
+      const r = surprise(nature, 7, { style })
+      const as = (set: object) => grow({ ...r.values, season: 'usual', life: 'grown', fallen: 0, ...set }, r.seed)
+      const usual = as({})
+      // (no leaves: the wood is most of it)
+      const winter = as({ season: 'bare' })
+      const share = (t: typeof usual) => (t.parts.leaves?.shape.triangles() ?? 0) / thingTris(t)
+      expect(share(winter), style).toBeLessThan(share(usual))
+      expect(as({ life: 'sapling' }).size[1], style).toBeLessThan(usual.size[1] * 0.8)
+      for (const season of ['spring', 'summer', 'autumn', 'bare', 'snow'])
+        for (const life of ['sapling', 'old']) expect(wrong(`${style} ${season} ${life}`, as({ season, life, fallen: 0.6 }), nature.most)).toEqual([])
+    }
+  })
   it('is the same plant with less in it when it is seen from far', () => {
     for (let k = 1; k < 60; k++) {
       const r = surprise(nature, k)
@@ -64,6 +78,7 @@ describe('a piece of land', () => {
     const ids = new Set(STYLES.map((s) => s.id))
     const named = [
       ...Object.values(WOODS).flat(),
+      ...Object.values(HEROES).flatMap((h) => h.trees),
       ...Object.values(LOWS).flatMap((l) => Object.values(l).flatMap((q) => (Array.isArray(q) ? (q as unknown[]).filter((a) => typeof a === 'string') : []))),
     ] as string[]
     expect(named.length).toBeGreaterThan(40)
@@ -81,6 +96,28 @@ describe('a piece of land', () => {
       }
     expect(bad).toEqual([])
     expect(plans.reduce((a, p) => a + everyPlace(p).length, 0)).toBeGreaterThan(plans.length * 40)
+  })
+  it('hangs no bough over a path lower than a head, but for what a keep brings its path to', () => {
+    for (const p of plans)
+      for (const { q, e } of everyPlace(p)) {
+        if (q.layer !== 'tree') continue
+        const gap = p.path(e.at[0], e.at[2])
+        q.low.forEach((h, k) => expect(((k + 1) / 2) * e.size < gap || h * e.size > HEADROOM, `${q.recipe.style} over a path, land ${p.seed}`).toBe(true))
+      }
+  })
+  it('has one thing the eye goes to in nearly every land', () => {
+    const asked = plans.filter((p) => p.values.focus !== 'none')
+    expect(asked.filter((p) => p.focus).length).toBeGreaterThanOrEqual(Math.floor(asked.length * 0.8))
+    for (const p of asked) if (p.focus) expect(p.plants.some((q) => q.hero && q.places.some((e) => Math.hypot(e.at[0] - p.focus!.x, e.at[2] - p.focus!.z) < 0.01))).toBe(true)
+  })
+  it('is drawn to walk in under 90,000 triangles, every plant still there', () => {
+    for (const k of [2, 11, 17]) {
+      const p = planLand(surprise(land, k, { style: LAND_STYLES[k].id }).values, k)
+      const s = stageLand(p, { eye: [0, p.half[1] * 0.8], most: 90000 })
+      expect(s.tris, LAND_STYLES[k].id).toBeLessThanOrEqual(90000)
+      const drawn = s.plants.reduce((a, q) => a + (q.meshes[0]?.count ?? 0), 0)
+      expect(drawn).toBe(everyPlace(p).length)
+    }
   })
   it('stands everything in its ground: at a corner of the mesh and between, `at` is the drawn height', () => {
     for (const p of plans.slice(0, 6)) {

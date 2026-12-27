@@ -3,6 +3,8 @@ import type { Structure } from '../../../src/models/structures'
 import { dice, type Dice } from '../base/dice'
 import type { Values } from '../base/rows'
 import type { Mark, Thing } from '../base/thing'
+import { canopy, SNOW, stalk } from './crown'
+import { inSeason } from './seasons'
 import {
   add,
   atGround,
@@ -12,27 +14,24 @@ import {
   cross,
   deep,
   dot,
-  fringe,
   GOLDEN,
   hex,
   inAny,
   leafMaterial,
   leafOn,
-  leafTris,
   len,
   lumps,
-  paintSkin,
   pipe,
   round,
   shades,
   sizeOf,
-  skins,
   sub,
   thinMaterial,
   tone,
   unit,
   type LeafKind,
   type Mass,
+  type Skin,
 } from './kit'
 
 // A tree grown by rules. First its outline (`crown`: how wide it is at each height), then the masses of leaves that fill
@@ -90,6 +89,7 @@ function barkOf(kind: string, colour: V3, seed: number, H: number): Bark {
     }
   if (kind === 'smooth') return { material: { roughness: 0.75, detail: { scale: 5, bump: 0.02, shade: 0.14 } }, paint: base, extra: 1 }
   if (kind === 'rings') return { material: { roughness: 0.95, detail: { scale: 5, bump: 0.03, shade: 0.1 } }, paint: base, extra: 19 }
+  if (kind === 'stubs') return { material: { roughness: 0.95, detail: { scale: 14, bump: 0.05, shade: 0.4 } }, paint: base, extra: 3 }
   if (kind === 'plates')
     return {
       material: { roughness: 0.95, surface: { kind: 'bark', size: 1.15, tone: 0.9, bump: 2 } },
@@ -99,7 +99,8 @@ function barkOf(kind: string, colour: V3, seed: number, H: number): Bark {
   return { material: { roughness: 0.95, surface: { kind: 'bark', size: 0.6, bump: 1.3 } }, paint: base, extra: 1 }
 }
 
-export function tree(v: Values, seed: number, fine = 1): Thing {
+export function tree(given: Values, seed: number, fine = 1): Thing {
+  const { v, snow } = inSeason(given, seed)
   const d = dice(seed).of('tree')
   const crown = v.crown as Crown
   const age = num(v, 'age')
@@ -163,7 +164,7 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
       for (let i = 0; i < m; i++) {
         const u = (i + 0.5) / m
         const r = wide * Math.max(0.3, out(clamp(u * 0.92 + (i === m - 1 ? 0.03 : 0)))) * (0.92 + dm.bell() * 0.22 * wild)
-        const high = (crownTall / m) * (i === m - 1 ? 0.95 : 0.92)
+        const high = (crownTall / m) * (i === m - 1 ? 1.05 : 1.12)
         const y = clear + crownTall * u - (i === m - 1 ? high - crownTall / m / 2 : 0)
         const off = round(start + i * GOLDEN, wide * 0.2 * wild)
         masses.push({ ...grown(add(axis(y), off), [r, high, r]), lumps: lumps(dL, 7, 0.3 + wild * 0.6) })
@@ -203,7 +204,9 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
     : boughs
       ? H * 0.97
       : clear + (crownTall * (crown === 'cone' || crown === 'column' ? 0.8 : crown === 'egg' ? 0.55 : crown === 'round' ? 0.34 : crown === 'vase' ? 0.12 : 0.22) + (bare ? crownTall * 0.12 : 0))
-  const bark = barkOf(v.bark as string, hex(v.barkColour), seed, H)
+  // (a palm's marks are a palm's only)
+  const barkKind = !palm && (v.bark === 'rings' || v.bark === 'stubs') ? 'plates' : (v.bark as string)
+  const bark = barkOf(barkKind, hex(v.barkColour), seed, H)
   const steps = palm || boughs ? 6 : 5 + (num(v, 'twist') > 0.3 ? 3 : 0) + (gnarl > 0.6 ? 1 : 0)
   for (let s = 0; s < stems; s++) {
     const reach = lead * (stems > 1 ? 0.82 + 0.18 * dice(seed).of(`tall ${s}`)() : 1)
@@ -233,7 +236,7 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
         const p = add(axis(y), round(a, wide * out(u) * (0.35 + 0.65 * Math.sqrt(db()))))
         goals.push({ p: [p[0], y - weep * db() * crownTall * 0.35, p[2]] })
       }
-    } else for (const m of masses) goals.push({ p: add(m.c, [0, spiky ? 0 : -m.r[1] * 0.25, 0]), near: Math.min(...m.r) * 0.2 })
+    } else for (const m of masses) goals.push({ p: add(m.c, [0, spiky ? 0 : -m.r[1] * 0.08, 0]), near: Math.min(...m.r) * 0.16 })
     // dead wood: bare ends that stand out of the crown, and stubs under it
     const dd = d.of('dead')
     const dead = Math.round(num(v, 'dead') * 6)
@@ -281,7 +284,7 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
     // where it bends: out first and then up, or up first and then out
     const k = clamp(0.5 + reachUp * 0.5 + way.bell() * 0.2)
     const mid = add(add(from.p, flatWay, 0.72 - 0.5 * k), [0, to[1] * (0.12 + 0.75 * k) + l * 0.08 * (weep + 0.4), 0])
-    const parts = bare ? (l > H * 0.14 ? 3 : 2) : l > H * 0.18 ? 4 : 3
+    const parts = bare ? (l > H * 0.14 ? 3 : 2) : Math.max(2, (l > H * 0.22 ? 4 : l > H * 0.1 ? 3 : 2) - (fine < 0.45 ? 1 : 0))
     const line = bent(from.p, mid, g.p, parts)
     const w = l * 0.13 * gnarl
     let last = best
@@ -382,7 +385,10 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
     const r0 = rs[0]
     const seg = Math.max(
       3,
-      Math.round((trunk ? (palm ? 8 : 9) : bare ? (r0 > thick * 0.42 ? 6 : r0 > thick * 0.2 ? 4 : 3) : r0 > thick * 0.4 ? 6 : r0 > thick * 0.2 ? 5 : 4) * (fine < 0.6 ? 0.75 : 1)),
+      Math.round(
+        (trunk ? (palm ? 8 : r0 > 0.45 ? 12 : 9) : bare ? (r0 > thick * 0.42 ? 6 : r0 > thick * 0.2 ? 4 : 3) : r0 > thick * 0.4 ? 5 : r0 > thick * 0.22 ? 4 : 3) *
+          (fine < 0.3 ? 0.62 : fine < 0.6 ? 0.75 : 1),
+      ),
     )
     const s = pipe(pts, rs, {
       seg,
@@ -392,19 +398,26 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
       cut: (k) => mixRgb(rgb(0xd8b684), rgb(0x8c6844), k),
     })
     s.paint((x, y, z, k) => (s.s[k] === 0 ? null : bark.paint([x, y, z], 1)))
-    if (v.bark === 'rings' && trunk) {
-      // (the scars of old leaves go round it: every second ring drawn in and dark)
+    if (barkKind === 'rings' && trunk) {
+      // (the scars of old leaves: each a ledge all round, wide at its lip and drawn in right over it)
       for (let k = 0; k < s.count; k++) {
         const i = Math.floor(k / seg)
-        if (i < 1 || i >= pts.length - 1) continue
+        if (i < 2 || i >= pts.length - 1) continue
         const [q, c] = [k * 3, pts[i]]
-        const far = i % 2 ? 1.06 : 0.92
+        const lipped = i % 2 === 0
+        // (a thumb deep on a thin stem and on a stout one alike)
+        const ledge = clamp(0.013 / rs[i], 0.03, 0.09)
+        const far = lipped ? 1 + ledge : 1 - ledge * 1.1
+        // (the drawn in ring sits close over the lip under it)
+        const down = lipped ? 0 : (pts[i - 1][1] - c[1]) * 0.72
+        const dark = lipped ? 1.1 : 0.68
         s.p[q] = c[0] + (s.p[q] - c[0]) * far
+        s.p[q + 1] += down
         s.p[q + 2] = c[2] + (s.p[q + 2] - c[2]) * far
-        s.m[k] = i % 2 ? 0 : 0.68
-        for (let j = 0; j < 3; j++) s.c2[q + j] = s.c[q + j] * 0.5
+        for (let j = 0; j < 3; j++) s.c[q + j] = s.c2[q + j] = s.c[q + j] * dark
       }
     }
+    if (barkKind === 'stubs' && trunk) wood.push(stubs(pts, rs, bark.paint, fine, Math.round(24 / stems)))
     if (bark.marks) {
       const mark = bark.mark!
       s.pattern((x, y, z) => bark.marks!([x, y, z]) * (trunk ? 1 : 0.85), mark)
@@ -415,11 +428,39 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
   }
   for (const f of foots) chain(f, -1)
 
+  if (bare) {
+    // twigs all along the thin limbs, two flat triangles each: without them a tree in winter is a few bare arms
+    const dt = d.of('small twigs')
+    const s = new Shape()
+    const thin = nodes.flatMap((q, i) => (!q.stem && !q.dead && q.from >= 0 && nodes[q.from].kids.includes(i) && rad(i) < thick * 0.4 ? [i] : []))
+    const n = Math.round(Math.min(230, thin.length * 4) * (0.35 + 0.65 * fine))
+    for (let k = 0; k < n && thin.length; k++) {
+      const i = thin[k % thin.length]
+      const [a, b] = [nodes[nodes[i].from].p, nodes[i].p]
+      const way = unit(sub(b, a))
+      const p = add(a, sub(b, a), dt.in(0.25, 1))
+      const any: V3 = [dt() * 2 - 1, dt() * 1.4 - 0.4 - weep, dt() * 2 - 1]
+      const t = unit(add(add(any, way, 0.9), [0, 1, 0], reachUp * 0.5 - weep * 0.8))
+      const e = unit(cross(t, any), [1, 0, 0])
+      const l = H * dt.in(0.05, 0.11) + rad(i) * 1.2
+      const w = Math.max(H * 0.0024, rad(i) * 0.5)
+      const c = tone(bark.paint(p, 1), dt.in(0.75, 1.1))
+      const f = [s.vertex(...add(p, e, -w), c, 0), s.vertex(...add(p, e, w), c, 0)]
+      const m = add(add(p, t, l * 0.55), e, l * 0.1)
+      const q = s.vertex(...m, c, 0)
+      s.tri(f[0], f[1], q)
+      const under = s.vertex(...add(m, t, -w * 3.2), c, 0)
+      s.tri(under, s.vertex(...add(add(p, t, l), e, -l * dt.in(0.05, 0.3)), tone(c, 1.15), 0), q)
+      s.tri(q, s.vertex(...add(add(p, t, l * 0.9), e, l * 0.42), tone(c, 1.15), 0), under)
+    }
+    wood.push(s)
+  }
+
   const trunkShape = () => trunkOne ?? wood[0]
 
   // ─── its roots ───
   const dr = d.of('roots')
-  const rootsN = roots > 0.45 && stems < 3 ? Math.round(3 + roots * 3) : 0
+  const rootsN = roots > 0.45 && stems < 3 && fine > 0.35 ? Math.round(3 + roots * 3) : 0
   const trunkOut = (a: number) => {
     // how far out the first trunk stands near its foot, that way
     const h = Math.min(0.05 * H, thick * 0.7)
@@ -512,41 +553,51 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
   const two = shades(hex(v.leaf2), num(v, 'sun'))
   const mixed = num(v, 'mixed')
   const kind = v.leafKind as LeafKind | 'spikes'
-  const parts: Structure = { wood: { shape: trunkWood, material: bark.material } }
+  const parts: Structure = { wood: { shape: trunkWood, material: bare || barkKind === 'stubs' ? { ...bark.material, doubleSided: true } : bark.material } }
   const extra: Shape[] = []
   let leafShape: Shape | null = null
   const woodTris = trunkWood.triangles()
-  let room = (weep > 0.05 && num(v, 'blossom') > 0.05 ? 2850 : 2500) - woodTris
+  let room = (weep > 0.05 && num(v, 'blossom') > 0.05 ? 2850 : 2800) - woodTris
   const skinned = !palm && !boughs && !bare && !spiky
-  let skin: ReturnType<typeof skins> | null = null
+  let skin: Skin | null = null
+  // how far out of a mass' heart its sprigs reach
+  let crownOut = 0
   if (skinned) {
     const bottom = clear + crownTall * 0.02
-    // (the more masses the plainer each: the leaves on them hide it)
-    const cut = weep > 0.3 || (masses.length > 6 && fine > 0.5) || (fine < 0.25 && masses.length > 4) ? 1 : masses.length > 4 || fine < 0.6 ? 2 : 3
-    skin = skins(masses, { cut, bottom, top: H * 0.98, rough: 0.35 + 0.3 * wild, seed, flat: 0.45 + 0.35 * flat })
-    paintSkin(skin, one, two, mixed)
-    room -= skin.shape.triangles()
-    const look = {
-      kind: kind as LeafKind,
-      size: (H < 4 || kind === 'needle' ? H : 4 * (H / 4) ** 0.84) * num(v, 'leafSize') * (1.7 + 1.1 * (1 - fine)),
-      hang: weep > 0.3 ? 1 : kind === 'long' ? 0.8 : 0.35,
-      lift: kind === 'needle' ? 0.75 : 0.4,
-    }
     // (blossom, fruit and hanging strands want their share too)
-    const left = room - (weep > 0.05 ? 850 : 0) - (num(v, 'blossom') > 0.05 ? 300 : 0) - (v.fruit !== 'none' ? 360 : 0) - num(v, 'ivy') * 240
-    const count = Math.round(clamp((left / leafTris(kind as LeafKind)) * num(v, 'fringe'), 0, weep > 0.05 ? 420 : 820) * fine * clamp(0.5 + H / 10))
-    const single = fringe(skin, count, look, one, two, mixed, d.of('fringe'), masses)
-    leafShape = merge(skin.shape, single)
-    room -= single.triangles()
+    const left = room - (weep > 0.05 ? 850 : 0) - (num(v, 'blossom') > 0.05 ? 180 : 0) - (v.fruit !== 'none' ? 760 + num(v, 'fallen') * 200 : 0) - num(v, 'fallen') * 260 - num(v, 'ivy') * 240
+    const made = canopy(masses, {
+      tris: Math.max(160, left * fine * (young > 0.5 ? 0.55 : 1) * (0.45 + 0.55 * num(v, 'fringe')) * clamp(0.6 + H / 10)),
+      kind: num(v, 'blossom') > 0.05 ? 'petals' : (kind as LeafKind),
+      leaf: num(v, 'leafSize'),
+      full: 1.3,
+      snow,
+      plate: flat,
+      hang: weep > 0.3 ? 0.8 : kind === 'long' ? 0.6 : 0.12,
+      bottom,
+      top: H * 0.98,
+      wild,
+      seed,
+      flat: 0.45 + 0.35 * flat,
+      one,
+      two,
+      mixed,
+      d: d.of('fringe'),
+      far: fine < 0.5,
+    })
+    skin = made.heart
+    crownOut = made.long * 0.72
+    leafShape = made.shape
+    room -= leafShape.triangles()
     if (weep > 0.05) {
-      const s = strands(skin.shape, masses, { d: d.of('weep'), weep, H, clear, one, two, mixed, n: Math.round(clamp(room / 13, 20, 90) * fine), long: num(v, 'leafSize') })
+      const s = strands(skin.shape, masses, { d: d.of('weep'), weep, H, clear, one, two, mixed, n: Math.round(clamp(room / 7.5, 24, 130) * (0.3 + 0.7 * fine)), long: num(v, 'leafSize'), fine })
       leafShape.add(s)
       room -= s.triangles()
     }
-  } else if (boughs) leafShape = firBoughs(v, d, { H, clear, wide, crownTall, one, two, mixed, axis: onTrunk, fine, bare, room })
+  } else if (boughs) leafShape = firBoughs(v, d, { H, clear, wide, crownTall, one, two, mixed, axis: onTrunk, fine, bare, room, snow })
   else if (palm) {
     const heads = foots.map((f) => nodes[f + steps + 1].p)
-    leafShape = merge(...heads.map((h, s) => fronds(v, d.of(`head ${s}`), h, thick * each * 0.72, wide, one, two, stems, fine)))
+    leafShape = merge(...heads.map((h, s) => fronds(v, d.of(`head ${s}`), h, thick * each * 0.72, wide, one, two, stems, fine, s < 2)))
   } else if (spiky) {
     leafShape = merge(
       ...masses.map((m, i) => rosette(m.c, Math.max(m.r[0], wide * 0.36), d.of(`spikes ${i}`), one, two, m.hue * mixed, Math.round(clamp(room / 3 / masses.length, 12, 34) * (0.7 + 0.3 * fine)))),
@@ -559,7 +610,7 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
   if (spots && bloom > 0.05) {
     const g = shades(hex(v.bloom), 0.7)
     const look = { kind: 'round' as const, size: Math.max(0.07, H * 0.018 + 0.04), hang: 0, lift: 0.5 }
-    const k = Math.round(clamp(room / 3 - (v.fruit !== 'none' ? 120 : 0), 50, 260) * bloom * fine)
+    const k = Math.round(clamp(room / 3, 30, 90) * bloom * fine)
     for (let i = 0; i < k; i++) {
       const { p: q, n: nn } = spots.next()
       const any = unit(add(unit([d() - 0.5, d() - 0.5, d() - 0.5]), nn, -0.2))
@@ -572,32 +623,43 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
   if (fruit !== 'none' && !palm && !bare) {
     const c = hex(v.fruitColour)
     const size = num(v, 'fruitSize')
-    const k = Math.round(Math.min(num(v, 'fruits'), fruit === 'pair' ? 13 : 30) * (0.5 + 0.5 * fine))
+    // in twos and threes at the ends of the sprigs, each hanging on a stalk out of the leaves
+    const many = Math.round(clamp(num(v, 'fruits') * 1.8, 4, fruit === 'pair' ? 24 : 36) * (0.55 + 0.45 * fine))
     const df = d.of('fruit')
-    for (let i = 0; i < k; i++) {
-      let at: { p: V3; n: V3 }
-      if (spots) {
-        at = spots.next()
-        for (let q = 0; q < 5 && (at.n[1] > 0.45 || at.n[1] < -0.8); q++) at = spots.next()
-      } else if (boughs) {
-        const u = df.in(0.05, 0.8)
-        const y = clear + u * crownTall
-        const a = df() * 6.3
-        at = { p: add(onTrunk(y), round(a, wide * (1 - u) * 0.18)), n: round(a, 1) }
-        continue
-      } else continue
-      const s = size * df.in(0.85, 1.15)
-      const col = mixRgb(c, tone(c, 1.35), df())
-      if (fruit === 'long') extra.push(ball(add(at.p, [0, -s * 0.7, 0]), [s * 0.72, s * 1.25, s * 0.72], col, 5, 3))
-      else if (fruit === 'pair')
-        // (two hang from one place, each on its stalk)
-        for (const e of [-1, 1]) {
-          const c0 = add(at.p, [e * s * 0.8, -s * (1.5 + 0.2 * e), 0])
-          extra.push(ball(c0, s, col, 5, 3), pipe([add(at.p, at.n, -s * 0.2), add(c0, [0, s * 0.8, 0])], [s * 0.1, s * 0.1], { seg: 3, ends: ['open', 'open'] }).fill(one.dark, 0))
-        }
-      else extra.push(ball(add(at.p, [0, -s * 0.45, 0]), s, col, 6, 4))
+    const big = size * (young > 0.5 ? 0.8 : 1)
+    for (let i = 0; i < many && spots && skin;) {
+      let at = spots.next()
+      for (let q = 0; q < 12 && (at.n[1] > 0.35 || at.n[1] < -0.8 || inAny(masses, add(at.p, at.n, crownOut), 0.85)); q++) at = spots.next()
+      const bunch = Math.min(many - i, fruit === 'pair' ? 2 : df.pick([1, 2, 3]))
+      const side = unit(cross([0, 1, 0], at.n), [1, 0, 0])
+      const end = add(add(at.p, at.n, crownOut * df.in(0.75, 1.05)), [0, -crownOut * 0.12, 0])
+      for (let e = 0; e < bunch; e++, i++) {
+        const s = big * df.in(0.88, 1.15)
+        const col = mixRgb(c, tone(c, 1.35), df())
+        const drop = (fruit === 'pair' ? 1.9 : 0.75) + (e === 2 ? 1.5 : 0.15 * e)
+        const p = add(add(end, side, bunch < 2 ? 0 : (e === 2 ? 0 : e - 0.5) * s * 1.9), [0, -s * drop, 0])
+        if (p[1] < s * 1.5) continue
+        extra.push(ball(p, fruit === 'long' ? [s * 0.72, s * 1.25, s * 0.72] : s, col, fine < 0.5 ? 5 : 7, 3))
+        stalk(extra[extra.length - 1], add(at.p, at.n, -0.002), add(p, [0, s * 0.3, 0]), Math.max(0.007, s * 0.14), deep(one, 0.35))
+      }
     }
   }
+  if (num(v, 'fallen') > 0.05 && !palm)
+    extra.push(
+      litter(d.of('fallen'), {
+        many: num(v, 'fallen') * (0.3 + 0.7 * fine),
+        wide,
+        thick,
+        axis: axis(0),
+        leaf: bloom > 0.05 ? hex(v.bloom) : hex(given.leaf),
+        one,
+        two,
+        petals: bloom > 0.05,
+        fruit: fruit === 'none' || palm ? 0 : num(v, 'fruitSize'),
+        fruitC: hex(v.fruitColour),
+        size: clamp(H * num(v, 'leafSize') * 0.9, 0.05, 0.22),
+      }),
+    )
   const ivy = num(v, 'ivy')
   if (ivy > 0.05 && !palm) {
     const di = d.of('ivy')
@@ -618,6 +680,17 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
       leafOn(s, q, nn, flatT, { kind: 'oval', size, hang: 1, lift: 0.35 }, size, deep(g, c * 0.7), deep(g, c))
     }
     extra.push(s.warp((x, y, z) => [x, Math.max(y, 0.001), z]))
+  }
+  if (snow) {
+    // it lies along the top of every limb, and on the boughs
+    const onTop = (k: Shape, from: number, most: number) => {
+      const q = k.normals()
+      for (let i = 0; i < k.count; i++) {
+        const t = most * smoothstep(from, from + 0.35, q[i * 3 + 1])
+        if (t > 0) for (let j = 0; j < 3; j++) k.c[i * 3 + j] = k.c2[i * 3 + j] = k.c[i * 3 + j] * (1 - t) + SNOW[j] * t
+      }
+    }
+    onTop(trunkWood, 0.15, 0.95)
   }
   if (leafShape) atGround(leafShape, 0.001)
   const mid = axis(clear + crownTall * 0.5)
@@ -655,6 +728,101 @@ export function tree(v: Values, seed: number, fine = 1): Thing {
     marks,
     sway: { leaves: palm ? 0.09 : weep > 0.3 ? 0.08 : 0.035, ...(extra.length ? { extra: 0.035 } : {}) },
   }
+}
+/** What lies under a tree: leaves or petals thickest near its foot, and a few of its fruit. */
+function litter(d: Dice, o: { many: number; wide: number; thick: number; axis: V3; leaf: V3; one: Tones; two: Tones; petals: boolean; fruit: number; fruitC: V3; size: number }): Shape {
+  const s = new Shape()
+  const place = (edge = 1) => {
+    const r = o.thick * 1.6 + (o.wide * edge - o.thick) * Math.sqrt(d()) * d.in(0.55, 1)
+    return add([o.axis[0], 0, o.axis[2]], round(d() * 6.3, Math.max(o.thick * 1.6, r)))
+  }
+  const n = Math.round(o.many * 150)
+  for (let i = 0; i < n; i++) {
+    const p = place()
+    const a = d() * 6.3
+    const l = o.size * d.in(0.7, 1.3)
+    const c = o.petals ? tone(o.leaf, d.in(0.8, 1.1)) : mixRgb(deep(o.one, d.in(0.45, 1)), deep(o.two, d.in(0.45, 1)), d())
+    const [t, e] = [round(a, l), round(a + 1.57, l * (o.petals ? 0.4 : 0.3))]
+    const at = (x: number, z: number, y: number) => s.vertex(p[0] + t[0] * x + e[0] * z, 0.002 + y, p[2] + t[2] * x + e[2] * z, tone(c, 1 + y * 3), 0)
+    const [q, x, y, z] = [at(-0.5, 0, 0), at(0.05, -1, l * 0.14), at(0.5, 0, 0.003), at(0.05, 1, l * 0.1)]
+    s.tri(q, x, y)
+    s.tri(q, y, z)
+  }
+  const m = o.fruit ? Math.round(3 + o.many * 7) : 0
+  for (let i = 0; i < m; i++) s.add(ball(add(place(0.8), [0, o.fruit * 0.9, 0]), o.fruit, tone(o.fruitC, d.in(0.7, 1.15)), 6, 3))
+  return s
+}
+/** The feet of the leaves a palm has dropped, standing round its trunk in a screw: each a wedge, its cut top out. */
+function stubs(pts: readonly V3[], rs: readonly number[], paint: (at: V3, r: number) => V3, fine: number, most: number): Shape {
+  const s = new Shape()
+  const top = pts[pts.length - 1][1]
+  const r = rs[1]
+  const around = 6
+  const step = (r * 1.05) / (fine < 0.6 ? 0.6 : 1)
+  const rows = Math.min(fine < 0.3 ? 5 : fine < 0.6 ? 10 : 24, most, Math.floor((top - r) / step))
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < around; i++) {
+      const h = r * 0.7 + ((j + i / around) * (top - r)) / rows
+      let k = 0
+      while (k + 2 < pts.length && pts[k + 1][1] < h) k++
+      const t = clamp((h - pts[k][1]) / Math.max(0.001, pts[k + 1][1] - pts[k][1]))
+      const c = add(pts[k], sub(pts[k + 1], pts[k]), t)
+      const R = rs[k] + (rs[k + 1] - rs[k]) * t
+      const a = i * ((Math.PI * 2) / around) + j * 0.52
+      const tall = (top - r) / rows
+      const [n, e] = [round(a, 1), round(a + Math.PI / 2, 1)]
+      const at = (side: number, out: number, y: number): V3 => add(add([c[0], h + y, c[2]], n, out), e, side)
+      const w = R * 0.6
+      const col = paint(c, 1)
+      const [foot, tone1, tone2] = [tone(col, 0.55), tone(col, 0.85), tone(col, 1.3)]
+      const f = s.vertex(...at(0, R * 0.86, -tall * 0.35), foot, 0)
+      const l = s.vertex(...at(-w, R * 0.72, tall * 0.4), tone1, 0)
+      const q = s.vertex(...at(w, R * 0.72, tall * 0.4), tone1, 0)
+      const o = s.vertex(...at(0, R * 1.3, tall * 0.62), tone2, 0)
+      const b = s.vertex(...at(0, R * 0.7, tall * 0.75), foot, 0)
+      s.tri(f, o, l)
+      s.tri(f, q, o)
+      s.tri(l, o, b)
+      s.tri(o, q, b)
+    }
+  return s
+}
+/** A bunch of bananas on its stalk: hands of fingers one over another, turned up, and the bud under them. */
+function bananas(from: V3, at: V3, size: number, c: V3): Shape {
+  const s = new Shape()
+  const foot = add(at, [0, -size * 7.2, 0])
+  s.add(
+    pipe(bent(from, add(at, [0, size * 1.5, 0]), add(at, [0, -size * 3, 0]), 3).concat([foot]), [size * 0.4, size * 0.36, size * 0.34, size * 0.3, size * 0.22], {
+      seg: 4,
+      ends: ['open', 'open'],
+    }).fill(rgb(0x7d8a3e), 0),
+  )
+  for (let t = 0; t < 4; t++)
+    for (let i = 0; i < 8; i++) {
+      const a = (i + t * 0.5) * (Math.PI / 4)
+      const o = add(at, [0, -t * size * 1.35, 0])
+      const l = size * (2.5 - t * 0.28)
+      s.add(
+        pipe([add(o, round(a, size * 0.15)), add(o, round(a, l * 0.62, -l * 0.08)), add(o, round(a, l * 0.8, l * 0.62))], [size * 0.3, size * 0.52, size * 0.12], {
+          seg: 4,
+          ends: ['open', 'point'],
+        }).paint((_x, y) => tone(c, 0.8 + (0.35 * (y - o[1] + l * 0.2)) / l)),
+      )
+    }
+  const bud = ball(add(foot, [0, -size * 0.7, 0]), [size * 0.75, size * 1.35, size * 0.75], rgb(0x7a2f4a), 6, 4)
+  return s.add(bud)
+}
+/** A bunch of small fruit hanging in a drop: dates, coconuts' little ones. */
+function drop(from: V3, at: V3, size: number, c: V3, d: Dice): Shape {
+  const s = new Shape()
+  s.add(pipe(bent(from, add(at, [0, size * 4, 0]), at, 3), [size * 0.5, size * 0.45, size * 0.4, size * 0.3], { seg: 3, ends: ['open', 'open'] }).fill(rgb(0xd79a3a), 0))
+  s.add(ball(add(at, [0, -size * 2, 0]), [size * 1.7, size * 3.6, size * 1.7], tone(c, 0.6), 6, 4))
+  for (let i = 0; i < 12; i++) {
+    const u = (i + 0.5) / 12
+    const r = size * 1.75 * Math.sin(Math.PI * (0.18 + 0.72 * u)) ** 0.8
+    s.add(ball(add(at, round(i * GOLDEN, r, size * (1 - 6 * u))), [size * 0.85, size * 1.15, size * 0.85], tone(c, d.in(0.85, 1.35)), 4, 2))
+  }
+  return s
 }
 /** Places on a skin one after another, spread over all of it. */
 class Spots {
@@ -699,47 +867,38 @@ class Spots {
 // ───────────────────────────── what hangs, and heads of their own ─────────────────────────────
 
 type Tones = ReturnType<typeof shades>
-/** Strands of leaves hanging from the crown's outside nearly to the ground (a willow's). */
-function strands(skin: Shape, masses: readonly Mass[], o: { d: Dice; weep: number; H: number; clear: number; one: Tones; two: Tones; mixed: number; n: number; long: number }): Shape {
+/** Strands hanging from the crown's outside nearly to the ground (a willow's): each a thin line of small leaves, a triangle
+ *  a leaf, turned every way, smaller to its end. */
+function strands(skin: Shape, masses: readonly Mass[], o: { d: Dice; weep: number; H: number; clear: number; one: Tones; two: Tones; mixed: number; n: number; long: number; fine: number }): Shape {
   const s = new Shape()
   const spots = new Spots(skin, o.d.of('at'))
-  const w = o.H * (0.013 + o.long * 0.27)
+  const step = o.H * (o.fine < 0.5 ? 0.09 : 0.062)
   for (let i = 0; i < o.n; i++) {
     let at = spots.next()
-    for (let q = 0; q < 8 && (at.n[1] > 0.35 || at.n[1] < -0.75 || inAny(masses, add(at.p, at.n, 0.02), 0.97)); q++) at = spots.next()
+    for (let q = 0; q < 8 && (at.n[1] > 0.45 || inAny(masses, add(at.p, at.n, 0.05 * o.H), 0.9)); q++) at = spots.next()
     const hue = o.d() * o.mixed
-    const foot = Math.max(0.25, at.p[1] - (at.p[1] - 0.12 * o.H) * o.weep * o.d.in(0.55, 1.05))
+    const foot = Math.max(0.3, at.p[1] - (at.p[1] - 0.14 * o.H) * o.weep * o.d.in(0.5, 1.05))
     const long = at.p[1] - foot
     if (long < o.H * 0.05) continue
     const out = unit([at.n[0], 0, at.n[2]], [1, 0, 0])
-    const side = cross(out, [0, 1, 0])
-    const bow = long * 0.1
-    const m = Math.max(3, Math.min(5, Math.round(long / (o.H * 0.1))))
-    // (a ribbon with leaves standing off both its edges)
-    const from = i % 2 ? 0.28 : 0.1
-    const line = (t: number) => add([at.p[0], at.p[1] - long * t, at.p[2]], out, bow * Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.6) - 0.012 * o.H * (1 - t))
-    const col = (t: number) => mixRgb(deep(o.one, 0.36 + 0.34 * t + from), deep(o.two, 0.36 + 0.34 * t + from), hue)
-    let [l, r] = [-1, 1].map((e) => s.vertex(...add(line(0), side, e * w * 0.3), col(0), 0))
-    // (it holds to the skin at one point of its own)
-    s.tri(l, r, s.vertex(...at.p, col(0), 0))
+    const m = Math.round(clamp(long / step, 3, 9))
+    const bow = o.H * 0.045
+    // (out over the crown's edge first, then straight down, a little to one side)
+    const drift = round(o.d() * 6.3, long * 0.05)
+    const line = (t: number) => add(add([at.p[0], at.p[1] - long * t, at.p[2]], out, bow * Math.sin(Math.min(1, t * 2.4) * Math.PI * 0.5) - 0.002 * (1 - t)), drift, t * t)
+    const from = o.d.in(0.2, 0.4)
+    const w = o.H * (0.016 + o.long * 0.24)
+    const col = (t: number) => mixRgb(deep(o.one, clamp(from + 0.42 * t)), deep(o.two, clamp(from + 0.42 * t)), hue)
+    const turn = o.d() * 6.3
+    let last = s.vertex(...line(0), col(0), 0)
     for (let k = 0; k < m; k++) {
       const t = (k + 1) / m
       const q = line(t)
-      const c = col(t)
-      const thin = w * (0.42 - 0.3 * t)
-      const drop = long / m
-      if (k === m - 1) {
-        s.tri(l, s.vertex(...q, tone(c, 1.2), 0), r)
-        break
-      }
-      const [l2, r2] = [-1, 1].map((e) => s.vertex(...add(q, side, e * thin), c, 0))
-      const e = k % 2 ? 1 : -1
-      const tip = s.vertex(...add(add(q, side, e * w * (1.25 - 0.4 * t)), [0, -drop * 0.3, 0]), tone(c, 1.2), 0)
-      s.tri(l, l2, r)
-      s.tri(r, l2, r2)
-      if (e < 0) s.tri(l, tip, l2)
-      else s.tri(r, r2, tip)
-      ;[l, r] = [l2, r2]
+      const next = s.vertex(...q, col(t), 0)
+      const a = turn + k * 2.5
+      const wide = w * (1.1 - 0.7 * t)
+      s.tri(last, next, s.vertex(...add(line(t + 0.15 / m), round(a, wide)), tone(col(t), 1.2), 0))
+      last = next
     }
   }
   return s
@@ -748,7 +907,7 @@ function strands(skin: Shape, masses: readonly Mass[], o: { d: Dice; weep: numbe
 function firBoughs(
   v: Values,
   d: Dice,
-  o: { H: number; clear: number; wide: number; crownTall: number; one: Tones; two: Tones; mixed: number; axis: (h: number) => V3; fine: number; bare: boolean; room: number },
+  o: { H: number; clear: number; wide: number; crownTall: number; one: Tones; two: Tones; mixed: number; axis: (h: number) => V3; fine: number; bare: boolean; room: number; snow: number },
 ): Shape {
   const s = new Shape()
   const droop = 0.55 - (v.rise as number) * 0.7
@@ -786,7 +945,7 @@ function firBoughs(
       const step = (o.crownTall / storeys) * 0.75
       const c = o.axis(Math.min(o.H * 0.93, y + step))
       const hue = db() * o.mixed
-      const col = (g: number) => mixRgb(deep(o.one, clamp(g)), deep(o.two, clamp(g)), hue)
+      const col = (g: number) => mixRgb(mixRgb(deep(o.one, clamp(g)), deep(o.two, clamp(g)), hue), SNOW, o.snow * smoothstep(0.6, 0.85, g))
       const light = 0.34 + 0.28 * uu + db.bell() * 0.1
       // (it sets out over the skirt under it and lies along it, its tip free)
       const turnUp = 0.7 + droop * 0.4
@@ -852,15 +1011,18 @@ function rosette(at: V3, r: number, d: Dice, one: Tones, two: Tones, hue: number
   return s
 }
 /** A palm's head: feathers, fans or great paddles, a skirt of dead ones, and what it bears. */
-function fronds(v: Values, d: Dice, head: V3, r: number, wide: number, one: Tones, two: Tones, stems: number, fine: number): Shape {
+function fronds(v: Values, d: Dice, head: V3, r: number, wide: number, one: Tones, two: Tones, stems: number, fine: number, bears = true): Shape {
   const s = new Shape()
   const kind = v.frond as string
-  const n = Math.min(Math.floor((stems > 2 ? 1800 : 2250) / stems / (kind === 'feather' ? 18 : 24)), Math.round((v.fronds as number) * (stems > 2 ? 0.6 : stems > 1 ? 0.75 : 1)))
+  const n = Math.min(
+    Math.floor((stems > 3 ? 1150 : stems > 2 ? 1500 : 1900) / stems / (kind === 'feather' ? 18 : 24)),
+    Math.round((v.fronds as number) * (stems > 2 ? 0.6 : stems > 1 ? 0.75 : 1) * (0.55 + 0.45 * Math.min(1, fine * 1.4))),
+  )
   const rise = v.rise as number
   const mixed = v.mixed as number
   const long = wide * (stems > 1 ? 0.8 : 1)
   const skirt = Math.round(((v.dead as number) * 9) / Math.max(1, stems - 1))
-  const pairs = Math.max(4, Math.round((n * stems > 30 ? 9 : n * stems > 22 ? 12 : 15) * (0.4 + 0.6 * fine)))
+  const pairs = Math.max(3, Math.round(clamp(700 / (n * stems), 7, 15) * (0.4 + 0.6 * fine)))
   for (let i = 0; i < n + skirt; i++) {
     const dead = i >= n
     const k = dead ? 1 : i / Math.max(1, n - 1)
@@ -872,7 +1034,7 @@ function fronds(v: Values, d: Dice, head: V3, r: number, wide: number, one: Tone
     const brown = shades(rgb(0xa78650), 0.3)
     const col = (g: number): V3 => (dead ? deep(brown, clamp(g * 0.8)) : mixRgb(deep(one, clamp(g)), deep(two, clamp(g)), hue))
     const g = 0.52 + 0.22 * (1 - k) + d.bell() * 0.08
-    const at = add(head, round(a, r * (dead ? 0.5 : 0.3), dead ? -r * 0.45 : r * 0.1))
+    const at = add(head, round(a, r * (dead ? 0.35 : 0.3), dead ? -r * 0.4 : r * 0.1))
     if (kind === 'fan') fan(s, at, a, up, fall, l, dead ? 0.5 : 0.16 + 0.36 * Math.min(1, k * 1.6), col, g, fine)
     else if (kind === 'paddle') paddle(s, at, a, up, fall, l, col, g, d)
     else feathered(s, at, a, up, fall, l, dead ? Math.max(4, Math.round(pairs * 0.6)) : pairs, l * (v.leafSize as number) * 6.5, col, g)
@@ -880,19 +1042,18 @@ function fronds(v: Values, d: Dice, head: V3, r: number, wide: number, one: Tone
   // a knot the leaves come out of
   s.add(ball(add(head, [0, r * 0.15, 0]), [r * 0.95, r * 1.1, r * 0.95], mixRgb(one.dark, rgb(0x6b4b2e), 0.6), 6, 3))
   const fruit = v.fruit as string
-  if (fruit !== 'none') {
+  if (fruit !== 'none' && bears) {
     const c = hex(v.fruitColour)
     const size = v.fruitSize as number
-    const m = Math.ceil(Math.min(8, (v.fruits as number) / 4) / stems)
+    const m = Math.ceil(Math.min(5, (v.fruits as number) / 4) / stems)
     for (let i = 0; i < m; i++) {
       const a = (i / m) * Math.PI * 2 + d.bell() * 0.3
-      if (fruit === 'pair' || fruit === 'long') {
-        // a hanging cluster on its stalk
-        const q = add(head, round(a, r * 2.1, -r * 1.3 - size * 2))
-        s.add(pipe(bent(add(head, [0, r * 0.2, 0]), add(head, round(a, r * 2, r * 0.6)), q, 3), [r * 0.12, r * 0.12, r * 0.1, r * 0.08], { seg: 3, ends: ['open', 'open'] }).fill(rgb(0xc99a4a), 0))
-        const b = ball(q, [size * 1.5, size * 3, size * 1.5], c, 6, 5)
-        for (let e = 0; e < b.count; e++) if (e % 2) for (let j = 0; j < 3; j++) b.c[e * 3 + j] = b.c2[e * 3 + j] = c[j] * 0.7
-        s.add(b.warp((x, y, z) => [x + (y - q[1]) * 0.05, y, z]))
+      const out = add(head, [0, r * 0.2, 0])
+      if (fruit === 'long') {
+        if (i > (stems > 1 ? 0 : 1)) break
+        s.add(bananas(out, add(head, round(a, r * 2.6, -r * 0.8 - size)), size, c))
+      } else if (fruit === 'pair') {
+        s.add(drop(out, add(head, round(a, r * 2.6 + size * 3, -r * 0.9 - size * 3)), size, c, d))
       } else s.add(ball(add(head, round(a, r * 0.8 + size * 0.3, -r * 0.45 - (i % 2) * size * 0.6)), size, c, 6, 4))
     }
   }

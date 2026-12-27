@@ -5,7 +5,7 @@ import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
 import nature, { grow } from './engine'
 import { clamp } from './kit'
-import { LOWS, WOODS, type Low } from './land.rows'
+import { HEROES, LOWS, WOODS, type Low } from './land.rows'
 
 // A piece of land as numbers: how high the ground is everywhere, where its water and its paths run, and a list of plants,
 // each with the places it stands at. Nothing is drawn here: `land.ts` makes one small model of it, and a stage that builds
@@ -46,6 +46,12 @@ export type Planting = {
   tall: number
   /** how far from its middle it still stands in the ground, at size 1 */
   stand: number
+  /** the lowest of its boughs at size 1, at every half metre out from its middle (Infinity: nothing there) */
+  low: number[]
+  /** the one the eye goes to */
+  hero?: boolean
+  /** how much it has dropped on the ground under it (0 to 1) */
+  fallen?: number
   /** what one bumps into at size 1: a radius (0: walk through it) */
   solid: number
   places: Place[]
@@ -77,6 +83,8 @@ export type LandPlan = {
   free: (x: number, z: number, r?: number) => boolean
   paths: Path[]
   crossings: Crossing[]
+  /** the one place the eye goes to: what stands there and how wide round it is its own */
+  focus: { x: number; z: number; r: number; kind: 'tree' | 'stones' } | null
   plants: Planting[]
 }
 
@@ -134,7 +142,7 @@ export function planLand(v: Values, seed: number, keeps: Keep[] = []): LandPlan 
   const half: P2 = [n('landWide') / 2, n('landDeep') / 2]
   const small = Math.min(...half)
   const inside = (x: number, z: number, r = 0) => Math.abs(x) <= half[0] - r && Math.abs(z) <= half[1] - r
-  const cells = half.map((h) => Math.round(clamp((h * 2) / 0.6, 22, 58))) as P2
+  const cells = half.map((h) => Math.round(clamp((h * 2) / 0.52, 24, 66))) as P2
   const cell = Math.max((half[0] * 2) / cells[0], (half[1] * 2) / cells[1])
 
   // ─── the ground as it was before water and people ───
@@ -253,6 +261,15 @@ export function planLand(v: Values, seed: number, keeps: Keep[] = []): LandPlan 
         on = Math.abs(e) < 0.06 && Math.hypot(x - x0, z - z0) < least * 0.47
         if (!on) [x, z] = [x0, z0]
       }
+      if (!on && paths.length && i > 0 && j > 0 && i < nx && j < nz && (!w0 || w0.d > least)) {
+        // onto a path's edge in the same way: its line is then the mesh's own, with no steps in it
+        const e = path(x, z)
+        if (Math.abs(e) < least * 0.4) {
+          const [gx, gz] = [(path(x + 0.04, z) - path(x - 0.04, z)) / 0.08, (path(x, z + 0.04) - path(x, z - 0.04)) / 0.08]
+          const l = gx * gx + gz * gz
+          if (l > 0.5) [x, z] = [x - (e * gx) / l, z - (e * gz) / l]
+        }
+      }
       corners[q * 2] = x
       corners[q * 2 + 1] = z
       high[q] = on ? water(x, z)!.level - 0.025 : shaped(x, z)
@@ -293,7 +310,7 @@ export function planLand(v: Values, seed: number, keeps: Keep[] = []): LandPlan 
   // ─── what grows ───
   const taken: { x: number; z: number; r: number; layer: Layer }[] = []
   const ground: Ground = { v, seed, half, small, cell, inside, at, slope, water, path, keepGap, crossings, taken }
-  const plants = growth(ground, d.of('plants'))
+  const { plants, focus } = growth(ground, d.of('plants'))
 
   const free = (x: number, z: number, r = 0) => {
     const w = water(x, z)
@@ -314,7 +331,7 @@ export function planLand(v: Values, seed: number, keeps: Keep[] = []): LandPlan 
     if (w && w.d < 0.5) return 'shore'
     return slope(x, z) > 0.75 ? 'steep' : 'ground'
   }
-  return { seed, values: v, half, keeps, cells, high, corners, at, water, path, underfoot, free, paths, crossings, plants }
+  return { seed, values: v, half, keeps, cells, high, corners, at, water, path, underfoot, free, paths, crossings, focus, plants }
 }
 
 // ───────────────────────────── water ─────────────────────────────
@@ -686,9 +703,22 @@ const standOf = (t: Thing) => {
   for (const { shape } of Object.values(t.parts)) for (let i = 0; i < shape.p.length; i += 3) if (shape.p[i + 1] < 0.012) r = Math.max(r, Math.hypot(shape.p[i], shape.p[i + 2]))
   return r
 }
-const sizes = (t: Thing) => ({ round: Math.max(t.size[0], t.size[2]), tall: t.size[1], stand: standOf(t) })
+/** How low its boughs hang, at every half metre out from its middle. */
+const lowOf = (t: Thing) => {
+  const low: number[] = []
+  for (const { shape } of Object.values(t.parts))
+    for (let i = 0; i < shape.p.length; i += 3) {
+      if (shape.p[i + 1] < 0.3) continue
+      const k = Math.floor(Math.hypot(shape.p[i], shape.p[i + 2]) * 2)
+      low[k] = Math.min(low[k] ?? Infinity, shape.p[i + 1])
+    }
+  return Array.from(low, (h) => h ?? Infinity)
+}
+/** The headroom over a path: no bough and no strand hangs lower there. */
+export const HEADROOM = 2.15
+const sizes = (t: Thing) => ({ low: lowOf(t), round: Math.max(t.size[0], t.size[2]), tall: t.size[1], stand: standOf(t) })
 
-function growth(g: Ground, d: Dice): Planting[] {
+function growth(g: Ground, d: Dice): { plants: Planting[]; focus: LandPlan['focus'] } {
   const { v, half, small, taken, at, slope, water, path, keepGap, inside } = g
   const n = (k: string) => v[k] as number
   const low: Low = LOWS[v.low as string] ?? LOWS.meadow
@@ -700,9 +730,14 @@ function growth(g: Ground, d: Dice): Planting[] {
   const made = (layer: Layer, style: string, name: string, over: Values = {}): Planting => {
     const r = surprise(nature, (Math.floor(d.of(name)() * 1e6) + 1) | 0, { style })
     const recipe = { ...r, values: { ...r.values, ...over } }
-    const t = grow(recipe.values, recipe.seed, 0.35)
+    // (what a tree has dropped lies on this ground, up and down with it: the land lays it, not the tree)
+    const fallen = layer === 'tree' ? ((recipe.values.fallen as number) ?? 0) : 0
+    if (fallen) recipe.values.fallen = 0
+    // (a clump stands wider when all its flowers are there)
+    const t = grow(recipe.values, recipe.seed, layer === 'flower' ? 1 : 0.35)
     const solid = layer === 'tree' || layer === 'rock' || layer === 'fallen' ? footOf(t) : 0
-    const p: Planting = { layer, recipe, ...sizes(t), solid, places: [] }
+    const p: Planting = { layer, recipe, ...sizes(t), solid, ...(fallen > 0.05 && recipe.values.leafKind !== 'spikes' && recipe.values.crown !== 'palm' ? { fallen } : {}), places: [] }
+    if (layer === 'flower' || layer === 'grass') p.stand *= 1.25
     out.push(p)
     return p
   }
@@ -750,9 +785,96 @@ function growth(g: Ground, d: Dice): Planting[] {
     }
   }
 
+  // (where things stand thick and where hardly at all: a land all alike has nothing to look at)
+  const full = (x: number, z: number) => 0.12 + 1.3 * smoothstep(0.38, 0.62, fbm3(x * 0.13, 11, z * 0.13, g.seed + 21, 2))
+  /** may a tree's boughs hang there: over a path only higher than a head */
+  const overPath = (p: Planting, x: number, z: number, size: number) => {
+    const gap = path(x, z)
+    return p.low.every((h, k) => ((k + 1) / 2) * size < gap || h * size > HEADROOM)
+  }
+  const season = v.season as string
+  const inTime: Values = season === 'usual' ? {} : { season, ...(season === 'autumn' ? { fallen: 0.7 } : season === 'bare' ? { fallen: 0.45 } : {}) }
+
+  // ─── the one thing the eye goes to, and what stands round it: tall, middle and low ───
+  const wood = WOODS[v.wood as string] ?? WOODS.leafy
+  let focus: LandPlan['focus'] = null
+  if (v.focus !== 'none') {
+    const df = d.of('focus')
+    const hero = HEROES[v.wood as string] ?? HEROES.leafy
+    const stones = v.focus === 'stones'
+    const tree = df.pick(hero.trees)
+    const tall = Math.min(small * 1.1, 11)
+    const many = stones ? 1 : (hero.many ?? 1)
+    const main = Array.from({ length: many > 1 ? 2 : 1 }, (_, i) => {
+      if (stones) return made('rock', low.rocks.includes('cliff') ? 'cliff' : 'boulder', 'focus stones', { stone: String(v.stone), rockSize: 1.5, ...(low.dry ? { moss: 0 } : {}) })
+      const p = made('tree', tree, `focus ${i}`, { ...inTime, tall: tall * (i ? 0.72 : 1), age: 0.85, stems: 1, ...(tree === 'winter' ? { bare: true } : {}) })
+      return p
+    })
+    const p = main[0]
+    for (const q of main) q.hero = true
+    // (stones seen from the other end of the land are great ones)
+    const whole = stones ? clamp((small * 0.15) / p.round, 1, 1.9) : Math.min(1, (small * 0.58) / p.round)
+    let big = whole
+    let r = 0
+    let best: { x: number; z: number; good: number } | null = null
+    // (no room for it whole: a smaller one)
+    for (let k = 0; k < 150 && (k % 50 || !best); k++) {
+      if (k % 50 === 0) {
+        big = whole * [1, 0.75, 0.52][k / 50]
+        r = stones ? p.round * big : Math.min(p.round * big, 5)
+      }
+      const [x, z] = [df.in(-0.62, 0.62) * half[0], df.in(-0.62, 0.62) * half[1]]
+      const w = water(x, z)
+      const gap = path(x, z)
+      const foot = Math.max(0.4, p.solid * big) + 0.5
+      if ((w && w.d < foot + 0.8) || gap < foot + 0.4 || keepGap(x, z) < r * 0.9 + 1 || slope(x, z, 1) > 0.4) continue
+      if (!stones && !overPath(p, x, z, big)) continue
+      if (g.crossings.some((c) => Math.hypot((c.a[0] + c.b[0]) / 2 - x, (c.a[2] + c.b[2]) / 2 - z) < r + 1.5)) continue
+      // (by the path but not on it, near the middle but not in it, on a rise)
+      const good = -Math.abs(Math.min(gap, 9) - r * 0.8) * 0.35 - Math.abs(Math.hypot(x, z) / small - 0.3) * 1.6 + at(x, z) * 0.35 + df() * 0.3
+      if (!best || good > best.good) best = { x, z, good }
+    }
+    if (best && put(p, best.x, best.z, big, df() * 6.283)) {
+      const { x, z } = best
+      taken.push({ x, z, r, layer: stones ? 'rock' : 'tree' })
+      focus = { x, z, r, kind: stones ? 'stones' : 'tree' }
+      const side = df() * 6.283
+      const around = (q: Planting, a: number, far: number, size: number, layer: Layer): boolean => {
+        const [e, f] = [x + Math.sin(a) * far, z + Math.cos(a) * far]
+        const s = q.round * size
+        const w = water(e, f)
+        const own = layer === 'tree' ? Math.max(0.3, q.solid) : Math.min(s, 1)
+        if (!inside(e, f, own + 0.1) || (w && w.d < own + 0.3) || path(e, f) < own + 0.15 || keepGap(e, f) < s + 0.4 || slope(e, f) > 0.6) return false
+        if (layer === 'tree' && !overPath(q, e, f, size)) return false
+        if (!taken.every((t) => (t.x === x && t.z === z) || Math.hypot(t.x - e, t.z - f) > (t.r + s) * (layer === 'tree' ? 0.3 : 0.7))) return false
+        if (!put(q, e, f, size, df() * 6.283)) return false
+        taken.push({ x: e, z: f, r: layer === 'tree' ? s : own, layer })
+        return true
+      }
+      if (many > 1) for (const [i, a] of [side + 1.2, side + 3.6].entries()) around(main[1], a, r * df.in(0.4, 0.62), i ? 0.8 : 1, 'tree')
+      if (stones || low.dry) {
+        // in a dry land the tall ones are cacti, and stones lie at its foot
+        const few3 = low.fallen.find((s) => s === 'saguaro' || s === 'sabra' || s === 'giant-caps')
+        if (few3) {
+          const q = made('fallen', few3, 'focus tall')
+          for (let k = 0; k < 3; k++) around(q, side + (k - 1) * 0.55, r * df.in(1.05, 1.5) + q.round * 0.5, [1.15, 0.85, 0.6][k] * Math.min(1.3, 3 / q.tall), 'fallen')
+        }
+      }
+      const rock = made('rock', low.rocks[0], 'focus rocks', { stone: String(v.stone), ...(low.dry ? { moss: 0 } : {}) })
+      for (let k = 0; k < 4; k++) around(rock, side + 2.4 + k * 0.5, (stones ? r * 1.05 : Math.max(0.7, p.solid * 1.8)) + df.in(0.1, 0.8), clamp(df.in(0.35, 0.95) / rock.round, 0.25, 1.4), 'rock')
+      if (low.bushes.length) {
+        const q = made('bush', low.bushes[Math.floor(df() * low.bushes.length)], 'focus bush', inTime)
+        for (let k = 0; k < 4; k++) around(q, side + Math.PI + (k - 1.5) * 0.42, r * df.in(0.75, 1.15), df.in(0.65, 1.05), 'bush')
+      }
+      if (n('flowers') > 0.03 && season !== 'snow') {
+        const q = made('flower', low.flowers[Math.floor(df() * low.flowers.length)], 'focus flowers')
+        for (let k = 0; k < 34; k++) around(q, side + 0.9 + df.bell() * 1.5, r * (0.5 + 0.85 * Math.sqrt(df())), df.in(0.75, 1.15), 'flower')
+      }
+    }
+  }
+
   // ─── trees ───
   const trees = n('trees')
-  const wood = WOODS[v.wood as string] ?? WOODS.leafy
   const how = v.treesHow as string
   if (trees > 0.01 && wood.length) {
     const dt = d.of('trees')
@@ -764,7 +886,7 @@ function growth(g: Ground, d: Dice): Planting[] {
     ]
     const plants = ids.map((id, i) => {
       // (what is green the rest of the year has turned here too)
-      const p = made('tree', id, `tree ${i} ${id}`, v.wood === 'autumn' && id !== 'maple' ? { leaf: turned[i % 3][0], leaf2: turned[i % 3][1], mixed: 0.7 } : {})
+      const p = made('tree', id, `tree ${i} ${id}`, v.wood === 'autumn' && id !== 'maple' ? { leaf: turned[i % 3][0], leaf2: turned[i % 3][1], mixed: 0.7, ...inTime } : inTime)
       // (no tree here is taller than the land bears)
       const most = Math.max(4, Math.min(small * 0.95, 11))
       const over: Values = {}
@@ -784,7 +906,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const foot = Math.max(0.25, p.solid) * size
       if (!inside(x, z, Math.min(r * 0.45, 1.6) + 0.2) || (w && w.d < foot + 0.35) || path(x, z) < foot + 0.35 || keepGap(x, z) < Math.max(foot + 0.6, r * 0.75) || slope(x, z) > 0.75) return
       if (g.crossings.some((c) => Math.hypot((c.a[0] + c.b[0]) / 2 - x, (c.a[2] + c.b[2]) / 2 - z) < Math.hypot(c.a[0] - c.b[0], c.a[2] - c.b[2]) / 2 + 1)) return
-      if (!clear(x, z, r, { tree: how === 'rows' ? 0.78 : 0.62 })) return
+      if (!overPath(p, x, z, size) || !clear(x, z, r, { tree: how === 'rows' ? 0.78 : 0.62, rock: 0.35, fallen: 0.4, bush: 0.3 })) return
       if (put(p, x, z, size, dt() * Math.PI * 2)) taken.push({ x, z, r, layer: 'tree' })
     }
     if (how === 'rows') {
@@ -804,7 +926,7 @@ function growth(g: Ground, d: Dice): Planting[] {
         const { k, i } = groves(x, z)
         // (round the land's edge with a glade in its middle, in groves, or here and there)
         const rim = Math.max(Math.abs(x) / half[0], Math.abs(z) / half[1]) + (noise3(x * 0.2, 9, z * 0.2, g.seed) - 0.5) * 0.35
-        const odds = how === 'edge' ? smoothstep(0.42, 0.72, rim) * (0.35 + trees) : how === 'groves' ? (k > 0.06 ? 0.3 + trees : 0.05 * trees) : trees * 0.62
+        const odds = how === 'edge' ? smoothstep(0.42, 0.72, rim) * (0.35 + trees) : how === 'groves' ? (k > 0.06 ? 0.3 + trees : 0.05 * trees) : trees * 0.62 * full(x, z)
         if (!dt.yes(clamp(odds))) return
         const p = plants[(dt.yes(0.86) ? i : Math.floor(dt() * 97)) % plants.length]
         // smaller to the edge of its grove, now and then a young one
@@ -813,9 +935,13 @@ function growth(g: Ground, d: Dice): Planting[] {
     }
     // by the water one that drinks
     if (v.water !== 'none' && v.water !== 'sea' && low.bank && trees > 0.1) {
-      const p = made('tree', low.bank, 'bank tree', {})
+      const p = made('tree', low.bank, 'bank tree', inTime)
       const db = d.of('bank tree')
-      if ((p.recipe.values.tall as number) > small * 0.8) p.recipe = { ...p.recipe, values: { ...p.recipe.values, tall: Math.max(3, small * 0.8) } }
+      if ((p.recipe.values.tall as number) > small * 0.8) {
+        p.recipe = { ...p.recipe, values: { ...p.recipe.values, tall: Math.max(3, small * 0.8) } }
+        const t = grow(p.recipe.values, p.recipe.seed, 0.35)
+        Object.assign(p, { ...sizes(t), solid: footOf(t) })
+      }
       for (let k = 0; k < 90 && p.places.length < 1 + Math.round(small / 9); k++) {
         const [x, z] = [db.in(-0.9, 0.9) * half[0], db.in(-0.9, 0.9) * half[1]]
         const w = water(x, z)
@@ -841,7 +967,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const w = water(x, z)
       if (w && w.d < 0) return
       const wet = w ? Math.exp(-(((w.d - 0.35) / 0.6) ** 2)) : 0
-      if (!dr.yes(clamp(rocks * (0.04 + 0.6 * smoothstep(0.1, 0.6, k) + 0.9 * smoothstep(0.35, 0.8, steep) + 0.5 * wet)))) return
+      if (!dr.yes(clamp(rocks * (0.04 + 0.6 * smoothstep(0.1, 0.6, k) + 0.9 * smoothstep(0.35, 0.8, steep) + 0.5 * wet) * (0.4 + 0.6 * full(x, z))))) return
       const p = plants[(dr.yes(0.75) ? i : Math.floor(dr() * 97)) % plants.length]
       // big ones in the middle of a group, small ones round them
       const size = clamp((0.3 + 0.95 * smoothstep(0.1, 0.75, k) + 0.3 * steep) * dr.in(0.6, 1.25), 0.22, 1.5) * (p.round > 1.2 ? 1.2 / p.round : 1)
@@ -883,7 +1009,7 @@ function growth(g: Ground, d: Dice): Planting[] {
         if (put(p, x, z, size, ds() * 6.283)) taken.push({ x, z, r, layer: 'shore' })
       })
     }
-    if (low.water.length && v.water !== 'sea') {
+    if (low.water.length && v.water !== 'sea' && season !== 'snow') {
       const p = made('water', ds.pick(low.water), 'lilies')
       const beds = clumps(Math.round(2 + 3 * wetGrown), small * 0.3, ds.of('pads'))
       spread(Math.max(0.9, p.round * 1.5), ds.of('lilies'), (x, z) => {
@@ -906,7 +1032,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const under = shade(x, z)
       const p = plants[Math.floor(noise3(x * 0.35, 4, z * 0.35, g.seed + 1) * 2.2 * plants.length) % plants.length]
       const big = p.recipe.values.kind === 'log' || p.recipe.values.kind === 'stump'
-      if (!df.yes(clamp(fallen * (0.05 + 0.55 * under) * (big ? 0.35 : 1)))) return
+      if (!df.yes(clamp(fallen * (0.05 + 0.55 * under) * (big ? 0.35 : 1) * (0.3 + full(x, z))))) return
       const size = df.in(0.75, 1.15)
       const r = p.round * size
       if (!dryGround(x, z, r) || path(x, z) < r + 0.1 || slope(x, z) > 0.45 || !clear(x, z, r, { tree: 0.2, rock: 0.9, fallen: 0.8, shore: 0.8 })) return
@@ -919,7 +1045,7 @@ function growth(g: Ground, d: Dice): Planting[] {
   const bushes = n('bushes')
   if (bushes > 0.02) {
     const db = d.of('bushes')
-    const plants = few(low.bushes, Math.min(3, kinds, low.bushes.length), db.of('kinds')).map((id, i) => made('bush', id, `bush ${i} ${id}`))
+    const plants = few(low.bushes, Math.min(3, kinds, low.bushes.length), db.of('kinds')).map((id, i) => made('bush', id, `bush ${i} ${id}`, inTime))
     const groups = clumps(Math.round(2 + bushes * 6 + small * 0.12), small * 0.32, db.of('groups'))
     spread(1.15, db.of('spread'), (x, z) => {
       const { k, i } = groups(x, z)
@@ -927,7 +1053,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const edge = s * (1 - s) * 4
       const side = path(x, z)
       const odds = bushes * (0.04 + 0.7 * smoothstep(0.05, 0.4, k) + 0.3 * edge * 0.6 + (low.tidy ? 0.75 * Math.exp(-(((side - 0.7) / 0.35) ** 2)) : 0))
-      if (!db.yes(clamp(odds))) return
+      if (!db.yes(clamp(odds * full(x, z)))) return
       const p = plants[(db.yes(0.88) ? i : Math.floor(db() * 97)) % plants.length]
       const size = (0.62 + 0.45 * smoothstep(0, 0.5, k)) * db.in(0.8, 1.15)
       const r = p.round * size
@@ -939,7 +1065,7 @@ function growth(g: Ground, d: Dice): Planting[] {
 
   // ─── flowers: drifts of one kind, thinning out to their edge ───
   const flowers = n('flowers')
-  if (flowers > 0.02) {
+  if (flowers > 0.02 && season !== 'snow') {
     const dw = d.of('flowers')
     const plants = few(low.flowers, Math.min(4, kinds + 1, low.flowers.length), dw.of('kinds')).map((id, i) => made('flower', id, `flower ${i} ${id}`))
     const drifts = clumps(Math.round(3 + flowers * 7 + small * 0.2), small * (0.2 + 0.2 * flowers), dw.of('drifts'))
@@ -947,7 +1073,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const { k, i } = drifts(x, z)
       const side = path(x, z)
       const odds = smoothstep(0.02, 0.5, k) * (0.25 + 0.6 * flowers) + 0.03 * flowers + (low.tidy ? 0.5 * flowers * Math.exp(-(((side - 0.4) / 0.25) ** 2)) : 0)
-      if (!dw.yes(clamp(odds * (1 - 0.75 * shade(x, z))))) return
+      if (!dw.yes(clamp(odds * (1 - 0.75 * shade(x, z)) * (0.35 + 0.75 * full(x, z))))) return
       const p = plants[(dw.yes(0.9) ? i : Math.floor(dw() * 97)) % plants.length]
       const size = (0.72 + 0.4 * smoothstep(0, 0.5, k)) * dw.in(0.82, 1.15)
       const r = Math.min(0.3, p.round * size * 0.6)
@@ -975,7 +1101,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       const { k, i } = beds(x, z)
       const side = path(x, z)
       const by = Math.exp(-(((side - 0.35) / 0.3) ** 2)) * 0.35
-      if (!dw.yes(clamp(tufts * (0.12 + 0.5 * smoothstep(0, 0.5, k) + by)))) return
+      if (!dw.yes(clamp(tufts * (0.12 + 0.5 * smoothstep(0, 0.5, k) + by) * (0.35 + 0.75 * full(x, z))))) return
       const p = plants[(dw.yes(0.85) ? i : Math.floor(dw() * 97)) % plants.length]
       const size = (0.65 + 0.45 * k) * dw.in(0.75, 1.2)
       const r = Math.min(0.28, p.round * size * 0.5)
@@ -985,7 +1111,7 @@ function growth(g: Ground, d: Dice): Planting[] {
       if (put(p, x, z, size, dw() * 6.283)) taken.push({ x, z, r, layer: 'grass' })
     })
   }
-  return out.filter((p) => p.places.length)
+  return { plants: out.filter((p) => p.places.length), focus }
 }
 /** A `#rrggbb` colour made lighter or darker, still a colour a row holds. */
 function lighter(c: string, k: number): string {

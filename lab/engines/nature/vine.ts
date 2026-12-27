@@ -4,6 +4,7 @@ import { dice } from '../base/dice'
 import type { Values } from '../base/rows'
 import type { Mark, Thing } from '../base/thing'
 import { outside, rose, smallFlower } from './bush'
+import { canopy, stalk } from './crown'
 import {
   add,
   atGround,
@@ -19,15 +20,14 @@ import {
   leafOn,
   len,
   lumps,
-  paintSkin,
   pipe,
   round,
   shades,
   sizeOf,
-  skins,
   sub,
   tone,
   unit,
+  type Skin,
   type LeafKind,
   type Mass,
 } from './kit'
@@ -92,7 +92,8 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
         ways.push({ line: wind(x, z, 0, top, p * 1.5, H * 0.5, d() * 6), from: 0.4 })
       }
       if (arch) {
-        const n = 9
+        // (an even number of steps: a rung lies on every second corner)
+        const n = 10
         const pts = Array.from({ length: n + 1 }, (_, i) => [-Math.cos((i / n) * Math.PI) * W, top + Math.sin((i / n) * Math.PI) * W, z] as V3)
         wood.add(pipe(pts, pts.map(() => p * 1.15), { seg: 4, ends: ['flat', 'flat'], cut: () => c }).fill(tone(c, 1.05), 0)) // prettier-ignore
         ways.push({ line: pts.map((q, i) => add(q, unit(sub(q, [0, top, z])), p * (0.9 + 0.6 * Math.sin(i * 1.3)))), from: 0 })
@@ -104,9 +105,9 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
     if (arch) {
       const rungs = 5
       for (let i = 0; i < rungs; i++) {
-        const a = ((i + 0.5) / rungs) * Math.PI
+        const a = ((i * 2 + 1) / 10) * Math.PI
         const [x, y] = [-Math.cos(a) * W, top + Math.sin(a) * W]
-        bar(x - 0.022, x + 0.022, y - 0.02, y + 0.024, -D, D, 0.92)
+        bar(x - 0.026, x + 0.026, y - 0.03, y + 0.024, -D, D, 0.92)
         ways.push({ line: [0, 1, 2, 3].map((k) => [x * 1.06, y + 0.035 * Math.sin(a) + 0.01, -D + (2 * D * k) / 3] as V3), from: 0 })
       }
       for (const x of [-W, W]) for (let i = 1; i < 4; i++) bar(x - 0.018, x + 0.018, (top * i) / 4, (top * i) / 4 + 0.036, -D, D, 0.92)
@@ -167,17 +168,37 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
   const most = 2550
   const used = wood.triangles() + stems.triangles()
   let leaves = new Shape()
-  const skin = masses.length ? skins(masses, { cut: 1, bottom: 0, top: H * 1.05, rough: 0.6, seed, flat: 0.1 }) : null
+  let skin: Skin | null = null
+  let deepIn = 0
   const bloomKind = v.vineBloom as string
   const many = bloomKind === 'none' ? 0 : Math.round(num(v, 'vineBlooms') * (bloomKind === 'flowers' ? 34 : bloomKind === 'roses' ? 22 : 18) * (0.4 + 0.6 * fine))
   let room = Math.min(most - used, 1750) - many * (bloomKind === 'flowers' ? 18 : bloomKind === 'roses' ? 24 : 26)
   const tris = kind === 'star' ? 4 : 2
-  if (skin) {
-    paintSkin(skin, one, two, mixed)
-    room -= skin.shape.triangles()
-    leaves = merge(skin.shape, fringe(skin, Math.round(clamp((room * 0.72) / tris, 0, 600) * fine), { kind, size: size * 1.2, hang: 0.9, lift: 0.4 }, one, two, mixed, d.of('fringe'), masses))
+  if (masses.length) {
+    const made = canopy(fine < 0.5 ? masses.map((m) => ({ ...m, r: [m.r[0] * 1.3, m.r[1] * 1.3, m.r[2] * 1.15] as V3 })) : masses, {
+      tris: Math.max(180, room * 0.8 * fine),
+      kind,
+      leaf: size * 0.6,
+      hang: 0.5,
+      full: 1.15,
+      plate: on === 'pergola' ? 0.5 : 0,
+      bottom: 0,
+      top: H * 1.05,
+      wild: 0.6,
+      seed,
+      flat: 0.1,
+      one,
+      two,
+      mixed,
+      d: d.of('fringe'),
+      far: fine < 0.5,
+    })
+    skin = made.heart
+    leaves = made.shape
+    deepIn = made.long * 0.5
+    room -= made.shape.triangles()
   }
-  const singles = Math.round(clamp((room * (skin ? 0.28 : 0.8)) / tris, 0, 260) * (0.35 + 0.65 * cover) * fine)
+  const singles = Math.round(clamp((room * 0.8) / tris, 0, 260) * (0.35 + 0.65 * cover) * fine)
   const ds = d.of('single')
   for (let i = 0; i < singles && spots.length; i++) {
     const s = spots[Math.floor(ds() * spots.length)]
@@ -206,12 +227,17 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
   const g = shades(hex(v.bloom), 0.6)
   const db = d.of('blooms')
   // (where it flowers all over, its leaves turn to flowers)
-  if (bloomKind === 'flowers' && skin) extra.push(fringe(skin, many * 4, { kind: 'round', size: size * 1.05, hang: 0.3, lift: 0.75 }, g, g, 0, db, masses))
+  if (bloomKind === 'flowers' && skin) extra.push(fringe(skin, many * 4, { kind: 'round', size: Math.max(size * 1.05, deepIn * 1.05), hang: 0.3, lift: 0.9 }, g, g, 0, db, masses))
   const high = spots.filter((s) => s.p[1] > H * (on === 'pergola' || on === 'arch' ? 0.6 : 0.35))
   for (let i = 0; i < many && high.length; i++) {
     if (bloomKind === 'flowers' || bloomKind === 'roses') {
       const q = skin ? outside(skin, masses, db, -0.6) : { p: high[i % high.length].p, n: unit(add(round(db() * 6, 1), [0, 0.5, 0])) }
       const f = new Shape()
+      if (skin) {
+        const from = add(q.p, q.n, -0.02)
+        q.p = add(q.p, q.n, deepIn)
+        stalk(f, from, add(q.p, q.n, 0.01), 0.008, one.dark)
+      }
       const r = (bloomKind === 'roses' ? 0.085 : 0.06) * db.in(0.8, 1.2)
       if (bloomKind === 'roses') rose(f, add(q.p, q.n, r * 0.1), q.n, r, g, db() * 6)
       else smallFlower(f, add(q.p, q.n, r * 0.05), q.n, r, 5, g, rgb(0xf6d860), db() * 6)

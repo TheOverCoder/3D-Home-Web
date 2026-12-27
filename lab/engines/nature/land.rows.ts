@@ -1,4 +1,5 @@
 import type { Row, Style, Values, Wish } from '../base/rows'
+import { SEASONS } from './seasons'
 
 // What a piece of land can be told: its shape, its water and paths, and what grows on it, as families that belong
 // together (a wood, and what grows low under it) and how much of each.
@@ -8,16 +9,32 @@ export const WOODS: Record<string, readonly string[]> = {
   leafy: ['oak', 'birch', 'sycamore', 'oak', 'poplar'],
   conifer: ['spruce', 'pine', 'cedar', 'spruce'],
   mixed: ['oak', 'pine', 'birch', 'spruce', 'sycamore'],
-  mediterranean: ['olive', 'cypress', 'umbrella', 'almond', 'judas'],
-  fruit: ['apple', 'orange', 'almond', 'cherry'],
+  mediterranean: ['olive', 'cypress', 'umbrella', 'almond', 'judas', 'fig', 'pomegranate'],
+  fruit: ['apple', 'orange', 'almond', 'lemon', 'pomegranate', 'peach', 'plum', 'fig'],
   olives: ['olive'],
   palms: ['date', 'coconut', 'fanpalm', 'banana'],
-  blossom: ['cherry', 'almond', 'jacaranda', 'judas', 'bougain'],
+  blossom: ['cherry', 'almond', 'jacaranda', 'judas', 'bougain', 'magnolia', 'mimosa', 'flame'],
   savanna: ['acacia', 'baobab', 'umbrella', 'acacia'],
   desert: ['joshua', 'yucca', 'acacia'],
-  autumn: ['maple', 'birch', 'oak', 'sycamore'],
+  autumn: ['maple', 'golden-birch', 'autumn-oak', 'sycamore'],
   bare: ['winter', 'dead', 'birch'],
   fairy: ['fairy', 'giant', 'jacaranda', 'willow'],
+}
+/** What stands as the one thing the eye goes to, in each wood: a tree's look, and how many of it stand together. */
+export const HEROES: Record<string, { trees: readonly string[]; many?: number }> = {
+  leafy: { trees: ['oak', 'ancient-oak', 'sycamore'] },
+  conifer: { trees: ['cedar', 'pine'] },
+  mixed: { trees: ['oak', 'sycamore', 'cedar'] },
+  mediterranean: { trees: ['umbrella', 'olive', 'cedar'] },
+  fruit: { trees: ['fig', 'oak', 'cherry'] },
+  olives: { trees: ['olive'] },
+  palms: { trees: ['date', 'coconut'], many: 3 },
+  blossom: { trees: ['jacaranda', 'cherry', 'magnolia', 'flame'] },
+  savanna: { trees: ['baobab', 'acacia'] },
+  desert: { trees: ['acacia', 'baobab'] },
+  autumn: { trees: ['maple', 'autumn-oak'] },
+  bare: { trees: ['winter'] },
+  fairy: { trees: ['fairy', 'giant'] },
 }
 export type Low = {
   bushes: string[]
@@ -36,13 +53,13 @@ export type Low = {
 }
 /** Families of what grows low, by the names of their looks (rows.ts). */
 export const LOWS: Record<string, Low> = {
-  meadow: { bushes: ['wild-bush', 'round-bush', 'blueberry'], flowers: ['daisies', 'poppies', 'lupins', 'anemones', 'bluebells'], grass: ['tuft', 'meadow', 'lawn'], rocks: ['boulder', 'round-stone', 'rock-group'], shore: ['reeds', 'cattails'], water: ['lilypads'], fallen: ['old-stump', 'mossy-log', 'fern'], bank: 'willow' }, // prettier-ignore
-  forest: { bushes: ['blueberry', 'wild-bush', 'juniper'], flowers: ['bluebells', 'anemones', 'daisies'], grass: ['tuft', 'meadow'], rocks: ['boulder', 'rock-group'], shore: ['reeds', 'cattails'], water: ['lilypads'], fallen: ['fern', 'mossy-log', 'forest-caps', 'old-stump', 'flyagaric', 'bracken', 'hollow-log'], bank: 'birch' }, // prettier-ignore
+  meadow: { bushes: ['wild-bush', 'round-bush', 'blueberry', 'holly'], flowers: ['daisies', 'poppies', 'lupins', 'anemones', 'bluebells', 'buttercups', 'cornflowers'], grass: ['tuft', 'meadow', 'lawn'], rocks: ['boulder', 'round-stone', 'rock-group'], shore: ['reeds', 'cattails'], water: ['lilypads'], fallen: ['old-stump', 'mossy-log', 'fern'], bank: 'willow' }, // prettier-ignore
+  forest: { bushes: ['blueberry', 'wild-bush', 'juniper', 'holly'], flowers: ['bluebells', 'anemones', 'daisies', 'crocuses'], grass: ['tuft', 'meadow'], rocks: ['boulder', 'rock-group'], shore: ['reeds', 'cattails'], water: ['lilypads'], fallen: ['fern', 'mossy-log', 'forest-caps', 'old-stump', 'flyagaric', 'bracken', 'hollow-log'], bank: 'birch' }, // prettier-ignore
   mediterranean: { bushes: ['rosemary', 'lavender-bush', 'oleander', 'round-bush'], flowers: ['anemones', 'poppies', 'thistles', 'irises'], grass: ['dry', 'tuft', 'fountain'], rocks: ['boulder', 'rock-group', 'slabs'], shore: ['reeds', 'papyrus'], water: ['lilypads'], fallen: ['old-stump', 'agave', 'sabra'], bank: 'eucalyptus', dry: true }, // prettier-ignore
-  garden: { bushes: ['rose-bush', 'hydrangea', 'box-ball', 'topiary', 'lavender-bush'], flowers: ['tulips', 'roses', 'alliums', 'daisies', 'lilies', 'irises'], grass: ['lawn', 'fountain', 'tuft'], rocks: ['round-stone', 'pebbles'], shore: ['cattails', 'papyrus'], water: ['lotus', 'lilypads'], fallen: ['fern', 'bench-log'], bank: 'willow', tidy: true }, // prettier-ignore
+  garden: { bushes: ['rose-bush', 'hydrangea', 'box-ball', 'topiary', 'lavender-bush', 'azalea'], flowers: ['tulips', 'roses', 'alliums', 'daisies', 'lilies', 'irises'], grass: ['lawn', 'fountain', 'tuft'], rocks: ['round-stone', 'pebbles'], shore: ['cattails', 'papyrus'], water: ['lotus', 'lilypads'], fallen: ['fern', 'bench-log'], bank: 'willow', tidy: true }, // prettier-ignore
   desert: { bushes: ['juniper', 'round-bush'], flowers: ['thistles', 'poppies'], grass: ['dry', 'fountain'], rocks: ['slabs', 'boulder', 'cliff', 'rock-group'], shore: ['papyrus', 'reeds'], water: ['lilypads'], fallen: ['saguaro', 'barrel', 'agave', 'organ', 'aloe', 'sabra'], bank: 'date', dry: true }, // prettier-ignore
   tropical: { bushes: ['oleander', 'hydrangea'], flowers: ['lilies', 'irises'], grass: ['tuft', 'fountain'], rocks: ['boulder', 'round-stone'], shore: ['papyrus', 'bamboo'], water: ['lotus'], fallen: ['treefern', 'fern', 'aloe', 'bamboo'], bank: 'coconut' }, // prettier-ignore
-  autumn: { bushes: ['red-bush', 'juniper', 'blueberry'], flowers: ['thistles', 'daisies'], grass: ['dry', 'pampas', 'tuft'], rocks: ['boulder', 'rock-group'], shore: ['cattails', 'reeds'], water: ['lilypads'], fallen: ['forest-caps', 'mossy-log', 'old-stump', 'bracken', 'chanterelle'], bank: 'willow' }, // prettier-ignore
+  autumn: { bushes: ['red-bush', 'golden-bush', 'blueberry'], flowers: ['thistles', 'daisies'], grass: ['dry', 'pampas', 'tuft'], rocks: ['boulder', 'rock-group'], shore: ['cattails', 'reeds'], water: ['lilypads'], fallen: ['forest-caps', 'mossy-log', 'old-stump', 'bracken', 'chanterelle'], bank: 'willow' }, // prettier-ignore
   fairy: { bushes: ['hydrangea', 'blueberry', 'round-bush'], flowers: ['alliums', 'bluebells', 'lupins', 'anemones'], grass: ['tuft', 'fountain'], rocks: ['crystals', 'boulder', 'standing-stone'], shore: ['cattails', 'papyrus'], water: ['lotus'], fallen: ['giant-caps', 'flyagaric', 'fern', 'hollow-log', 'treefern'], bank: 'willow' }, // prettier-ignore
 }
 
@@ -107,6 +124,8 @@ export const LAND_ROWS: Row[] = [
   range('fallen', 'גזעים, פטריות ושרכים', 'צמחים נמוכים', 0, 1, 0.3, '%'),
   range('rocks', 'סלעים', 'צמחים נמוכים', 0, 1, 0.3, '%'),
   range('kinds', 'כמה מינים מכל סוג', 'צמחים נמוכים', 1, 4, 3, 'n', undefined, 1),
+  { key: 'focus', label: 'מה עומד במרכז', group: 'צמחים נמוכים', kind: 'choice', options: [['tree', 'עץ גדול'], ['stones', 'סלעים גדולים'], ['none', 'שום דבר']], usual: 'tree' }, // prettier-ignore
+  { key: 'season', label: 'עונה', group: 'צבעים', kind: 'choice', options: SEASONS, usual: 'usual' },
   // ─── colours ───
   { key: 'grass', label: 'צבע הקרקע', group: 'צבעים', kind: 'colour', from: GRASSES, usual: '#7fa04a' },
   { key: 'grass2', label: 'צבע שני', group: 'צבעים', kind: 'colour', from: GRASSES, usual: '#8fae4a' },
@@ -119,7 +138,12 @@ export const LAND_ROWS: Row[] = [
 const r = (from: number, to: number): Wish => ({ from, to })
 const of = (...any: (string | number)[]): Wish => ({ any })
 const GREEN = { grass: of('#7fa04a', '#6b9a45', '#8fae4a'), grass2: of('#8fae4a', '#7fa04a', '#a8b05a'), soil: of('#a07a50', '#8a6440'), patches: r(0, 0.35) }
-const S = (id: string, label: string, set: Record<string, Wish>, weight = 1): Style => ({ id, label, weight, set: { landWide: r(18, 30), landDeep: r(18, 30), steps: 0, kinds: r(2, 4), ...set } })
+const S = (id: string, label: string, set: Record<string, Wish>, weight = 1): Style => ({
+  id,
+  label,
+  weight,
+  set: { landWide: r(18, 30), landDeep: r(18, 30), steps: 0, kinds: r(2, 4), focus: { any: ['tree', 'stones'], odds: [5, 1] }, season: 'usual', ...set },
+})
 export const LAND_STYLES: Style[] = [
   S('meadow', 'אחו פורח', {
     ...GREEN,
@@ -168,14 +192,15 @@ export const LAND_STYLES: Style[] = [
     pathBend: r(0, 0.2),
     pathKind: of('earth', 'gravel'),
     wood: 'fruit',
-    trees: r(0.7, 1),
+    trees: r(0.75, 1),
     treesHow: 'rows',
     low: 'meadow',
-    bushes: r(0, 0.15),
-    flowers: r(0.2, 0.5),
-    tufts: r(0.3, 0.6),
-    fallen: 0,
-    rocks: r(0, 0.1),
+    bushes: r(0.2, 0.4),
+    flowers: r(0.5, 0.85),
+    tufts: r(0.6, 0.9),
+    fallen: r(0, 0.1),
+    rocks: r(0.05, 0.2),
+    focus: 'tree',
     kinds: r(1, 3),
   }),
   S('olives', 'טרסות זיתים', {
@@ -214,14 +239,15 @@ export const LAND_STYLES: Style[] = [
     paths: of('none', 'through'),
     pathKind: 'earth',
     wood: 'desert',
-    trees: r(0.08, 0.25),
-    treesHow: 'wild',
+    trees: r(0.2, 0.4),
+    treesHow: 'groves',
     low: 'desert',
-    bushes: r(0, 0.15),
-    flowers: r(0, 0.15),
-    tufts: r(0.15, 0.4),
-    fallen: r(0.6, 1),
-    rocks: r(0.4, 0.8),
+    bushes: r(0.1, 0.25),
+    flowers: r(0.1, 0.35),
+    tufts: r(0.35, 0.6),
+    fallen: r(0.8, 1),
+    rocks: r(0.55, 0.9),
+    focus: { any: ['stones', 'tree'], odds: [3, 1] },
     grass: of('#d8a878', '#dcc48e'),
     grass2: of('#d8a878', '#c9b878'),
     soil: '#b5673e',
