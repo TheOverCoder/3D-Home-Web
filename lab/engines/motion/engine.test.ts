@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { Quaternion, Vector3 } from 'three'
-import { beforeAll, expect, test } from 'vitest'
+import { beforeAll, expect, test, vi } from 'vitest'
 import { TOOL_NAMES } from '../tools/engine'
 import { dice } from '../base/dice'
 import { read, surprise } from '../base/engine'
@@ -15,6 +15,9 @@ import type { Mover } from './mover'
 
 // What movement owes, whoever moves and however: feet that stand do not slide and are not under the ground, joints go
 // where joints go, nothing jumps, and the same recipe is the same movement.
+
+// (whole crowds, frame by frame: some 10 s each alone, 40 s where CI measures what the tests run)
+vi.setConfig({ testTimeout: 120_000 })
 
 beforeAll(() => {
   const f = readFileSync(new URL('./clips/library.bin', import.meta.url))

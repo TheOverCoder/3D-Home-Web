@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { Quaternion } from 'three'
-import { beforeAll, expect, test } from 'vitest'
+import { beforeAll, expect, test, vi } from 'vitest'
 import { TOOL_NAMES, toolOf } from '../tools/engine'
 import { surprise } from '../base/engine'
 import { shapeOf } from '../../people/engine/people'
@@ -13,6 +13,9 @@ import { Mover } from './mover'
 
 // What people do with things and with each other: every tool has a way to be carried, hands are where the work is, two who
 // meet do meet, and ten who do one thing do it each in their own way.
+
+// (whole crowds, frame by frame: some 10 s each alone, 40 s where CI measures what the tests run)
+vi.setConfig({ testTimeout: 120_000 })
 
 beforeAll(() => {
   const f = readFileSync(new URL('./clips/library.bin', import.meta.url))
