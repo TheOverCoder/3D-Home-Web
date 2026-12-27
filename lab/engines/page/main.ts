@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import type { BufferGeometry } from 'three'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
+import { yard } from '../buildings/yard'
 import furniture from '../furniture/engine'
 import { clothsOf } from '../furniture/cloths'
 import { furnish, room } from '../furniture/room'
@@ -185,7 +186,7 @@ const rooms: Engine<Thing> = {
   },
 }
 const plants: Engine<Thing> = { ...nature, sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1] }
-for (const e of [buildings, lines, plants, land, rooms, furniture, toolbox]) tabs.push(thing(e, e === rooms ? -0.42 : null))
+for (const e of [buildings, yard, lines, plants, land, rooms, furniture, toolbox]) tabs.push(thing(e, e === rooms ? -0.42 : null))
 
 // ── which one ──
 let now = ''

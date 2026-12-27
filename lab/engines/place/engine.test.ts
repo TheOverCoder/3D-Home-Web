@@ -3,11 +3,12 @@ import { surprise } from '../base/engine'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import { OCCASIONS } from '../cloth/outfit'
+import { KINDS as OUT, yard } from '../buildings/yard'
 import furniture, { KINDS } from '../furniture/engine'
 import { ROOMS } from '../furniture/groups'
 import { ACTS } from '../motion/acts'
 import nature from '../nature/engine'
-import place, { apart, IDLE, KIDS, MOST, WEARS, type Place } from './engine'
+import place, { apart, IDLE, KIDS, MOST, WEARS, WHERE_OUT, type Place } from './engine'
 import { THEMES } from './themes'
 
 test('a place names only what the other engines have', () => {
@@ -20,6 +21,9 @@ test('a place names only what the other engines have', () => {
   }
   for (const t of THEMES) {
     has(buildings.styles, t.houses, `${t.id}: a house`)
+    has(buildings.styles, [...(t.guest ?? []), ...(t.first ? [t.first] : [])], `${t.id}: a guest`)
+    has(yard.styles, t.yard, `${t.id}: a yard`)
+    for (const k of t.heart ?? []) expect(Object.keys(OUT), `${t.id}: its heart`).toContain(k)
     has(lines.styles, t.lines, `${t.id}: a line`)
     has(nature.styles, [...t.trees, ...t.bushes, ...t.flowers, ...t.low, ...t.stones], `${t.id}: nature`)
     has(furniture.styles, t.look, `${t.id}: a look`)
@@ -28,6 +32,9 @@ test('a place names only what the other engines have', () => {
     has([...ACTS.values()], t.doing.map((q) => q.act), `${t.id}: an act`) // prettier-ignore
   }
 })
+test('a place in the yard is said for kinds there are', () => {
+  for (const k of Object.keys(WHERE_OUT)) expect(Object.keys(OUT)).toContain(k)
+})
 /** What stands stands apart, and nobody stands in anything. */
 function well(p: Place, name: string) {
   expect(p.tris, name).toBeLessThan(MOST * 1.15)
@@ -35,6 +42,11 @@ function well(p: Place, name: string) {
   for (const [k, a] of homes.entries())
     for (const b of homes.slice(k + 1))
       expect(apart({ ...a.s, half: [a.i.thing.size[0], a.i.thing.size[2]] }, { ...b.s, half: [b.i.thing.size[0], b.i.thing.size[2]] }), `${name}: two houses in one another`).toBe(true)
+  const box = (i: Place['items'][number]) => ({ ...i.spots[0], half: [i.thing.size[0], i.thing.size[2]].map((h) => h * (i.spots[0].scale ?? 1)) as [number, number] })
+  const outside = p.items.filter((i) => i.what === 'yard' && i.recipe.values.kind !== 'arch')
+  for (const [k, i] of outside.entries())
+    for (const o of [...p.items.filter((q) => q.what === 'house'), ...outside.slice(k + 1)])
+      expect(apart(box(i), box(o), -0.15), `${name}: a ${i.recipe.values.kind} in a ${o.recipe.values.kind}`).toBe(true)
   for (const w of p.people)
     if (!w.rest)
       for (const { i, s } of homes) {
