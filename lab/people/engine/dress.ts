@@ -3,10 +3,13 @@ import { CLOTH_KINDS } from '../../engines/cloth/patterns'
 import { outfit } from '../../engines/cloth/outfit'
 import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
-import { TWEAKS, type Tweak, type Wish } from './people'
-import type { Marks, Worn } from './recipe'
+import { MOST, TWEAKS, type Tweak, type Wish } from './people'
+import type { Marks, Teeth, Worn } from './recipe'
 import { clash, type Card } from './rules'
-import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, rootsOf, SKINS } from './looks'
+import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, nailsBy, quirksBy, rootsOf, SKINS, touchesBy } from './looks'
+import type { Feature } from './faceFields'
+import { GROWN, TOUCH_NAMES, type Touches } from './touches'
+import { PRINT_NAMES } from '../../engines/cloth/prints'
 
 // Getting dressed: what goes on takes off what it cannot be worn with, and nobody is ever left without clothes. And a
 // person out of nothing but a number.
@@ -32,9 +35,11 @@ export function wear(cards: Map<string, Card>, was: Parts, slot: Slot, put: Worn
     }
   return dressed(cards, out)
 }
+/** no shirt at all: only when it is asked for */
+const BARE = (c: Card) => !!c.tags?.includes('shirtless')
 function fits(cards: Map<string, Card>, parts: Parts, slot: Slot, keep?: Slot): Card | null {
   const on = (Object.entries(parts) as [Slot, Worn][]).filter(([s]) => s !== slot && CLOTHES.includes(s) && (!keep || s === keep)).map(([, w]) => cards.get(w.id)!)
-  for (const c of cards.values()) if (c.slot === slot && !c.instead?.length && on.every((o) => !clash(c, o))) return c
+  for (const c of cards.values()) if (c.slot === slot && !BARE(c) && !c.instead?.length && on.every((o) => !clash(c, o))) return c
   return null
 }
 /** A top and something on the legs, always. */
@@ -43,7 +48,7 @@ export function dressed(cards: Map<string, Card>, parts: Parts): Parts {
   const taken = (s: Slot) => Object.values(out).some((w) => w && cards.get(w.id)?.instead?.includes(s))
   for (const s of ['top', 'bottom'] as const) {
     if (out[s] || taken(s)) continue
-    const c = fits(cards, out, s) ?? [...cards.values()].find((q) => q.slot === s && !q.instead?.length)
+    const c = fits(cards, out, s) ?? [...cards.values()].find((q) => q.slot === s && !BARE(q) && !q.instead?.length)
     if (c) out[s] = { id: c.id }
   }
   return out
@@ -64,6 +69,7 @@ export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. */
 export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[] } = {}): Wish {
   const d = diceOf(seed)
+  let extra: Marks = {}
   const { r, bell, pick } = d
   const woman = r() < 0.5
   const roots = rootsOf(d)
@@ -79,14 +85,14 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
   parts.brows = { id: kid ? 'brows-soft' : woman ? d.of([['brows-soft', 4], ['brows-full', 1]]) : d.of([['brows-full', 4], ['brows-bushy', age > 50 ? 3 : 1.2], ['brows-soft', 1]]) } // prettier-ignore
   if (!woman && age > 19 && r() < 0.45) parts.beard = { id: beardBy(d, age, (id) => cards.has(id)) }
   if (r() < (age > 60 ? 0.45 : kid ? 0.12 : 0.17)) parts.glasses = { id: pick(all.filter((c) => c.slot === 'glasses')).id }
-  if (woman && !kid && r() < 0.4) parts.ears = { id: pick(all.filter((c) => c.slot === 'ears')).id }
+  if (woman && !kid && r() < 0.4) parts.ears = { id: pick(all.filter((c) => c.slot === 'ears' && !['ear-studs', 'hearing-aid'].includes(c.id))).id }
 
   // ── clothes: a whole outfit for one place to go (lab/engines/cloth/outfit.ts) ──
   const on = dressed(cards, outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair, style: more.style, recent: more.recent }))
   const keepFace = lock.face && was
   const keepClothes = lock.clothes && was
   const kept = Object.fromEntries(CLOTHES.filter((c) => c !== 'glasses' && c !== 'ears' && was?.parts[c]).map((c) => [c, was!.parts[c]]))
-  const looks = keepFace ? Object.fromEntries((['hair', 'brows', 'lashes', 'beard', 'glasses', 'ears'] as Slot[]).filter((c) => was.parts[c]).map((c) => [c, was.parts[c]])) : parts
+  const looks = keepFace ? Object.fromEntries((['hair', 'brows', 'lashes', 'beard', 'glasses', 'ears', 'pierce', 'nails'] as Slot[]).filter((c) => was.parts[c]).map((c) => [c, was.parts[c]])) : parts
   const me: Wish = keepFace
     ? { ...was, figure: { ...figure, age: was.figure.age, frame: was.figure.frame, height: was.figure.height } }
     : {
@@ -104,14 +110,40 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
       }
   if (keepClothes) me.figure = keepFace ? was.figure : figure
   me.parts = { ...looks, ...(keepClothes ? kept : on) }
+  // ── what is only theirs, and what they had done: dice of their own, so whoever was made before is still who they were ──
+  const e = diceOf(seed ^ 0x5bd1e995)
+  if (!keepFace) {
+    const own = quirksBy(e, roots, { woman, age, depth })
+    for (const [k, v] of Object.entries(own.face) as [Feature, number][]) me.face![k] = (me.face![k] ?? 0) + v
+    if (own.eye2) me.eye2 = own.eye2
+    if (own.streak) me.streak = own.streak
+    if (own.teeth) me.teeth = own.teeth
+    if (own.open) me.rest = { ...me.rest, open: own.open, broad: own.open * 1.2 }
+    extra = own.marks
+    me.touches = touchesBy(e, { woman, age })
+    if (own.brows) me.parts.brows = { id: own.brows }
+    if (own.pierce) me.parts.pierce = { id: own.pierce }
+    if (own.ear && !me.parts.ears) me.parts.ears = { id: own.ear }
+    const nails = me.touches && Object.keys(me.touches).length > 1
+    if (woman && age >= GROWN && e.r() < (nails ? 0.8 : age < 55 ? 0.24 : 0.12)) me.parts.nails = nailsBy(e, !!nails)
+    if (woman && age >= GROWN && e.r() < (nails ? 0.4 : 0.03)) me.parts.lashes = { id: e.r() < (nails ? 0.5 : 0.25) ? 'lash-huge' : 'lash-full' }
+    if (!woman && age >= GROWN && e.r() < 0.6) extra.fur = e.r() * (depth > 5 ? 0.5 : 0.9)
+  }
+  // (a man out in the sun, or training, without a shirt: now and then)
+  const legs = me.parts.bottom && cards.get(me.parts.bottom.id)
+  const f = me.figure
+  if (!keepClothes && f.frame >= 0.5 && f.age >= GROWN && f.age < 66 && cards.has('bare-torso') && legs && /beach|sport|summer/.test(legs.tags?.join(' ') ?? '') && !me.parts.over && e.r() < 0.3) {
+    const parts = wear(cards, me.parts, 'top', { id: 'bare-torso' })
+    if (parts.bottom?.id === me.parts.bottom!.id) me.parts = parts
+  }
   if (!keepFace) {
     // (freckles come with light skins, most of all with red hair)
     const red = tone === 4
     const marks: Marks = {}
     if (depth < 5 && r() < (red ? 0.75 : kid ? 0.3 : 0.14)) marks.freckles = 0.35 + r() * 0.65
     if (!kid && r() < 0.16) marks.spot = pick(SPOTS).map((v, k) => v * (k ? 1 : r() < 0.5 ? 1 : -1)) as [number, number]
-    if (woman && age > 15 && r() < 0.4) marks.lids = { color: pick(LIDS), much: 0.3 + r() * 0.5 }
-    me.marks = marks
+    if (woman && age >= GROWN && r() < 0.4) marks.lids = { color: pick(LIDS), much: 0.3 + r() * 0.5 }
+    me.marks = { ...marks, ...extra }
     me.comb = { long: bell(0.9), full: bell(0.8) }
   }
   // (a scarf over the hair hides it: what cannot be worn with it goes)
@@ -156,8 +188,9 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
       height: num(f.height, 1, 2.1, 1.7),
       age: num(f.age, 7, 80, 30),
       frame: num(f.frame, 0, 1, 0.5),
-      weight: num(f.weight, -1, 1, 0),
-      muscle: num(f.muscle, -1, 1, 0),
+      weight: num(f.weight, -1, MOST.weight, 0),
+      muscle: num(f.muscle, -1, MOST.muscle, 0),
+      ...(f.cut ? { cut: num(f.cut, 0, 1, 0) } : {}),
       head: num(f.head, 0.94, 1.06, 1),
       by: Object.fromEntries((Object.keys(TWEAKS) as Tweak[]).map((k) => [k, num((f.by as Record<string, unknown> | undefined)?.[k], -1, 1, 0)]).filter(([, v]) => v)),
     },
@@ -167,6 +200,10 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     paint: num(o.paint, 0, 1, 0.3),
     stubble: num(o.stubble, 0, 1, 0),
     eye: color(o.eye) ?? '#5b3a22',
+    ...(color(o.eye2) ? { eye2: color(o.eye2)! } : {}),
+    ...(o.streak ? { streak: num(o.streak, 0, 1, 0) } : {}),
+    ...(o.teeth && typeof o.teeth === 'object' ? { teeth: teethIn(o.teeth as Record<string, unknown>, num) } : {}),
+    ...(o.touches && typeof o.touches === 'object' ? { touches: touchesOf(o.touches as Record<string, unknown>, num) } : {}),
     hair: color(o.hair) ?? '#4a2c1a',
     tips: color(o.tips) ?? undefined,
     face: nums(o.face),
@@ -183,11 +220,28 @@ function holdOf(h: unknown): Wish['hold'] {
   const o = h as Record<string, unknown> | undefined
   return o && typeof o.what === 'string' && /^[a-z]{2,20}$/.test(o.what) ? { what: o.what, seed: Number.isFinite(o.seed) ? Number(o.seed) | 0 : 1 } : undefined
 }
-function marksOf(m: unknown, num: (x: unknown, a: number, b: number, or: number) => number, color: (x: unknown) => string | null): Marks {
+type Num = (x: unknown, a: number, b: number, or: number) => number
+const teethIn = (o: Record<string, unknown>, num: Num): Teeth => ({
+  ...(o.gap ? { gap: num(o.gap, 0, 1, 0) } : {}),
+  ...(o.white !== undefined ? { white: num(o.white, 0, 1, 0.35) } : {}),
+  ...(o.with === 'braces' || o.with === 'gold' || o.with === 'missing' ? { with: o.with } : {}),
+})
+const touchesOf = (o: Record<string, unknown>, num: Num): Touches => Object.fromEntries(TOUCH_NAMES.filter((k) => o[k]).map((k) => [k, num(o[k], 0, 1, 0)]))
+function marksOf(m: unknown, num: Num, color: (x: unknown) => string | null): Marks {
   const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>
   const out: Marks = {}
   if (o.freckles) out.freckles = num(o.freckles, 0, 1, 0)
   if (Array.isArray(o.spot)) out.spot = [num(o.spot[0], -0.07, 0.07, 0.03), num(o.spot[1], -0.1, 0.07, -0.05)]
+  for (const k of ['moles', 'pimples', 'tired', 'vitiligo', 'liner', 'contour', 'fur', 'tan'] as const) if (o[k]) out[k] = num(o[k], 0, 1, 0)
+  if (o.seed) out.seed = Math.round(num(o.seed, 0, 15, 0))
+  if (o.birthmark) out.birthmark = Math.round(num(o.birthmark, 1, 8, 1))
+  const s = o.scar as Record<string, unknown> | undefined
+  if (s && Array.isArray(s.at)) out.scar = { at: [num(s.at[0], -0.08, 0.08, 0.03), num(s.at[1], -0.1, 0.07, 0)], turn: num(s.turn, 0, Math.PI, 0), long: num(s.long, 0.005, 0.035, 0.015) }
+  const ink = o.ink as Record<string, unknown> | undefined
+  if (ink && typeof ink === 'object') {
+    const known = (['left', 'right', 'chest'] as const).filter((k) => (ink[k] === 'sleeve' && k !== 'chest') || (PRINT_NAMES as string[]).includes(String(ink[k])))
+    if (known.length) out.ink = Object.fromEntries(known.map((k) => [k, String(ink[k])]))
+  }
   const l = o.lids as Record<string, unknown> | undefined
   if (l && color(l.color)) out.lids = { color: color(l.color)!, much: num(l.much, 0, 1, 0.5) }
   return out

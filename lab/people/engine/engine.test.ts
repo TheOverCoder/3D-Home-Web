@@ -12,13 +12,23 @@ import { FEATURES, featuresAt, MOVES, movesAt } from './faceFields'
 import { makeHead } from './head'
 import { front } from '../headKit'
 import { diceOf } from './looks'
+import { HERS, HIS, isGrown, isWoman, touched, TOUCHES, touchesFor, TOUCH_NAMES } from './touches'
 import { hairBy, HAIR_KINDS } from './hairs'
 
 const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
 const figure = (r: () => number): Figure => {
   const [age, frame] = [7 + r() * 73, r()]
   const [lo, , hi] = heights(age, frame)
-  return { age, frame, height: lo + (hi - lo) * r(), weight: r() * 2 - 1, muscle: r() * 2 - 1, head: 0.94 + r() * 0.12, by: Object.fromEntries(Object.keys(TWEAKS).map((k) => [k, r() * 2 - 1])) }
+  return {
+    age,
+    frame,
+    height: lo + (hi - lo) * r(),
+    weight: r() * 2.5 - 1,
+    muscle: r() * 2.6 - 1,
+    cut: r(),
+    head: 0.94 + r() * 0.12,
+    by: Object.fromEntries(Object.keys(TWEAKS).map((k) => [k, r() * 2 - 1])),
+  }
 }
 /** what is wrong with what is worn (nothing: they may go out) */
 const wrong = (parts: ReturnType<typeof dressed>) => {
@@ -49,7 +59,10 @@ describe('a shape', () => {
     const out = new Float32Array(pts.length)
     let folded = 0
     for (let j = 0; j < 60; j++) {
-      bend(pts, f, amounts(shapeOf(figure(r))), out)
+      const who = figure(r)
+      // (and with all that a body may have had done to it)
+      const more = touched(who, Object.fromEntries(TOUCH_NAMES.map((q) => [q, r()])))
+      bend(pts, f, amounts(shapeOf(who, more.shape)), out)
       for (let k = 0; k < n; k++) {
         const o = k * 12
         const v = (q: number, a: number) => (out[o + q * 3 + a] - out[o + a]) / e
@@ -281,7 +294,76 @@ describe('a person as text', () => {
 
 // People are kept as names of parts: a name that was once given is never taken away (it is renamed in RENAMED).
 const GIVEN =
-  'afro apron back-plait backpack bangles beads beanie beard-boxed beard-forked beard-full beard-long beard-short beret blazer blouse bob bob-open body boots bow bowl braces brows-bushy brows-full brows-soft bun bunches buzz cap cardigan chain chinos circle coat crest crop crown-plait curls curly-bob curtains denim-jacket dungarees eyes fade-curls felt-hat flat-top flats fringe-long glasses-gold glasses-round glasses-square gloves gloves-wool goatee half-up handlebar head head-child head-old high-pony hijab hoodie hoops jeans jersey kerchief lash-long lash-thin leather leggings lob locs long long-curls long-in long-locs low-bun low-pony man-bun messy moustache pigtails pinafore pixie plaits polo ponytail puffs quiff raincoat receding ring rollneck rows sandals satchel scarf shirt shirt-rolled shirtdress short shorts shoulder side-part side-plait side-waves sideburns skirt-knee skirt-long skirt-short slim socks socks-low soft-set space-buns spiky straight straw-hat suit-trousers sundress swept swept-behind tall-boots tank tee tee-in thin-plaits thin-top tie tights top-curls top-knot trainers tucked undercut varsity waistcoat watch waves wavy-back wellies wide'
+  'afro apron back-plait backpack bangles bare-torso beads beanie beard-boxed beard-forked beard-full beard-long beard-short beret blazer blouse bob bob-open body boots bow bowl braces brow-bar brows-bushy brows-full brows-joined brows-soft bun bunches buzz cap cardigan chain chinos circle coat crest crop crown-plait curls curly-bob curtains denim-jacket dungarees ear-studs eyes fade-curls felt-hat flat-top flats fringe-long glasses-gold glasses-round glasses-square gloves gloves-wool goatee half-up handlebar head head-child head-old hearing-aid high-pony hijab hoodie hoops jeans jersey kerchief lash-full lash-huge lash-long lash-thin leather leggings lip-ring lob locs long long-curls long-in long-locs low-bun low-pony man-bun messy moustache nails-almond nails-bare nails-french nails-point nails-round nails-square nose-ring nose-stud pigtails pinafore pixie plaits polo ponytail puffs quiff raincoat receding ring rollneck rows sandals satchel scarf septum shirt shirt-rolled shirtdress short shorts shoulder side-part side-plait side-waves sideburns skirt-knee skirt-long skirt-short slim socks socks-low soft-set space-buns spiky straight straw-hat suit-trousers sundress swept swept-behind tall-boots tank tee tee-in thin-plaits thin-top tie tights top-curls top-knot trainers tucked undercut varsity waistcoat watch waves wavy-back wellies wide'
 it('still knows every part people were ever saved with', () => {
   expect(GIVEN.split(' ').filter((id) => !cards.has(RENAMED[id] ?? id))).toEqual([])
+})
+
+describe('what people have done to themselves', () => {
+  const all = Object.fromEntries(TOUCH_NAMES.map((n) => [n, 1]))
+  const asked = (age: number, frame: number) => ({
+    ...WISHES.farmer,
+    figure: { ...WISHES.farmer.figure, age, frame },
+    touches: all,
+    paint: 1,
+    lips: '#ff0000',
+    marks: { lids: { color: '#ff00ff', much: 1 }, liner: 1, contour: 1, tan: 1, fur: 1, ink: { left: 'rose' } },
+    parts: { ...WISHES.farmer.parts, top: { id: 'bare-torso' }, nails: { id: 'nails-point' }, lashes: { id: 'lash-huge' } },
+  })
+  it('has a list for women and another for men, and none is in both', () => {
+    const [she, he] = [touchesFor({ age: 40, frame: 0 }), touchesFor({ age: 40, frame: 1 })]
+    expect(she.length).toBeGreaterThan(5)
+    expect(he.length).toBeGreaterThan(5)
+    expect(she.filter((n) => he.includes(n))).toEqual([])
+    for (const n of TOUCH_NAMES) expect(TOUCHES[n].from, n).toBeGreaterThanOrEqual(18)
+  })
+  it('gives nobody what is not theirs, whatever is asked', () => {
+    const ids = (p: ReturnType<typeof person>) => Object.values(p.parts).map((w) => w.id)
+    for (const frame of [0, 1])
+      for (const age of [8, 13, 17]) {
+        const p = person('x', asked(age, frame))
+        const { touches: _t, ...rest } = asked(age, frame)
+        // (a child is the same with all that was asked as with none of it)
+        expect(p.shape).toEqual(person('x', rest).shape)
+        expect(p.face).toEqual(person('x', rest).face)
+        expect(ids(p).filter((id) => HERS.includes(id) || HIS.includes(id))).toEqual([])
+        expect([p.skin.lids, p.skin.liner, p.skin.contour, p.skin.tan, p.skin.ink, p.skin.fur]).toEqual(Array(6).fill(undefined))
+        expect(p.skin.paint).toBeLessThanOrEqual(0.45)
+        expect(p.skin.lips).not.toBe('#ff0000')
+        expect([p.shape.cut, p.shape.round, p.shape.seat, p.shape.mass]).toEqual([0, 0, 0, 0])
+      }
+    const she = person('x', asked(30, 0))
+    expect(ids(she).filter((id) => HIS.includes(id))).toEqual([])
+    expect(she.skin.tan ?? 0).toBe(1)
+    const he = person('x', asked(30, 1))
+    expect(ids(he).filter((id) => HERS.includes(id))).toEqual([])
+    expect([he.skin.lids, he.skin.liner, he.skin.contour, he.shape.round, he.shape.seat]).toEqual([undefined, undefined, undefined, 0, 0])
+  })
+  it('is for some, and most have none: by the dice', () => {
+    const some: Record<string, number> = {}
+    let [women, men, natural] = [0, 0, 0]
+    for (let k = 0; k < 1500; k++) {
+      const w = anyone(cards, k * 7919 + 3)
+      const f = w.figure
+      const on = Object.keys(w.touches ?? {})
+      expect(on.filter((n) => !touchesFor(f).includes(n as never))).toEqual([])
+      const worn = Object.values(w.parts).map((q) => q.id)
+      if (worn.some((id) => HERS.includes(id))) expect(isWoman(f) && isGrown(f)).toBe(true)
+      if (worn.some((id) => HIS.includes(id))) expect(!isWoman(f) && isGrown(f)).toBe(true)
+      if (!isGrown(f)) {
+        expect(w.marks?.lids ?? w.marks?.ink ?? w.parts.pierce).toBeUndefined()
+        continue
+      }
+      if (isWoman(f)) women++
+      else men++
+      if (!on.length) natural++
+      for (const n of on) some[n] = (some[n] ?? 0) + 1
+    }
+    expect(natural / (women + men)).toBeGreaterThan(0.5)
+    for (const n of TOUCH_NAMES) {
+      const part = (some[n] ?? 0) / (TOUCHES[n].who === 'woman' ? women : men)
+      expect(part, n).toBeGreaterThan(0)
+      expect(part, n).toBeLessThan(0.45)
+    }
+  })
 })

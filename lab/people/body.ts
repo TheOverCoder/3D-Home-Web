@@ -191,6 +191,8 @@ export function makeBody(b: Build) {
   const core = trunk()
 
   // ── hands: flat to the thigh, a little closed ──
+  /** each finger's end: its last joint's middle and its tip, the way out of the back of the hand, how thick it is */
+  const tips: { from: V3; at: V3; back: V3; r: number }[] = []
   const hand = (): Sdf => {
     const out = dir // down the arm
     const side: V3 = [0, 0, 1] // to the thumb
@@ -222,7 +224,22 @@ export function makeBody(b: Build) {
         q += Math.sin(bendBy) * (l * part + (k ? 0 : 0.012))
         pts.push(P(a, f * (1 + 0.05 * k), q))
       }
+      // (the back of a bent finger's end: across it, away from the palm)
+      const way = norm(sub(pts[3], pts[2]))
+      const away: V3 = [-palm[0] * face, -palm[1] * face, 0]
+      const lean = dot(away, way)
+      tips.push({ from: pts[2], at: pts[3], back: norm([away[0] - way[0] * lean, away[1] - way[1] * lean, away[2] - way[2] * lean]), r: r * 0.8 * s })
       return tube(pts, [r * 1.04 * s, r * 1.02 * s, r * 0.94 * s, r * 0.8 * s], { steps: 2 })
+    })
+    // (a thumb lies turned: its nail looks half to the side)
+    const thumbWay = norm(sub(P(0.09, 0.05, 0.018), P(0.069, 0.05, 0.014)))
+    const aside: V3 = [-palm[0] * face * 0.55, -palm[1] * face * 0.55, 0.83]
+    const thumbLean = dot(aside, thumbWay)
+    tips.push({
+      from: P(0.069, 0.05, 0.014),
+      at: P(0.09, 0.05, 0.018),
+      back: norm([aside[0] - thumbWay[0] * thumbLean, aside[1] - thumbWay[1] * thumbLean, aside[2] - thumbWay[2] * thumbLean]),
+      r: 0.0083 * s,
     })
     const thumb = tube([P(0.02, 0.022, 0.004), P(0.047, 0.042, 0.009), P(0.069, 0.05, 0.014), P(0.09, 0.05, 0.018)], [0.0125 * s, 0.0112 * s, 0.0102 * s, 0.0083 * s], { steps: 2 })
     return (x, y, z) => {
@@ -358,7 +375,7 @@ export function makeBody(b: Build) {
     kneeR: [-KNEE[0], KNEE[1], KNEE[2]],
     ankleR: [-ANKLE[0], ANKLE[1], ANKLE[2]],
   }
-  return { b, S, E, W, dir, fore, headAt, trunk, core, arm, leg, armLine, legLine, ARM, LEG, armT, legT, neck, handIn, footIn, bare, limbs, move, joints, legStand, bend, rings }
+  return { b, S, E, W, dir, fore, headAt, trunk, core, arm, leg, armLine, legLine, ARM, LEG, armT, legT, neck, tips, handIn, footIn, bare, limbs, move, joints, legStand, bend, rings }
 }
 
 /** How far out front (or behind: `way` −1) a shape's surface is at a place seen from there. */

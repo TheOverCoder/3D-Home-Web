@@ -1,6 +1,7 @@
 import { Bone, BufferAttribute, BufferGeometry, Color, Euler, Group, Matrix4, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import type { Head } from './pack'
 import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
+import { PRINT_NAMES, PRINT_SIDE, type PrintName } from '../engines/cloth/prints'
 import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH, PRINT_VERT } from '../engines/cloth/shader'
 import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
 
@@ -12,11 +13,103 @@ const VERT_HEAD = /* glsl */ `
 attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE; attribute vec4 aW;
 varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 `
+/** what a whole arm of drawings is made of (cloth/prints.ts) */
+export const SLEEVE: PrintName[] = ['rose', 'butterfly', 'moon', 'star', 'anchor', 'sunflower', 'heart', 'sun']
+const num = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`)
+/** Skin by where it is: `faced` a face (vS: metres from between the eyes; what is on it: Marks in engine/recipe.ts, packed by
+ *  marksOf in engine/assemble.ts), `fleshed` a body (vS: metres on the middle body), `toothed` the teeth. */
+const SKIN = /* glsl */ `
+const vec2 PATCH[ 8 ] = vec2[ 8 ]( vec2( 0.044, -0.03 ), vec2( -0.047, 0.012 ), vec2( 0.03, 0.045 ), vec2( -0.03, -0.075 ), vec2( 0.058, -0.06 ), vec2( -0.044, -0.034 ), vec2( 0.012, 0.055 ), vec2( 0.05, 0.02 ) );
+const float SLEEVE[ ${SLEEVE.length} ] = float[ ${SLEEVE.length} ]( ${SLEEVE.map((n) => num(PRINT_NAMES.indexOf(n))).join(', ')} );
+float blob( vec2 p, vec2 c, vec2 r ) { vec2 q = ( p - c ) / r; return exp( - dot( q, q ) ); }
+/** Small round things strewn over a skin: how much of one is here. */
+float strewn( vec2 p, float cell, vec2 off, float where, float r0, float r1, float e ) {
+  vec2 q = p / cell + off; vec2 i = floor( q ); q = fract( q ) - 0.5 - ( vec2( h21( i ), h21( i + 5.7 ) ) - 0.5 ) * 0.6;
+  float big = mix( r0, r1, h21( i + 2.9 ) ); e = e / cell + 0.05; return ( 1.0 - smoothstep( big - e, big + e, length( q ) ) ) * step( h21( i + 8.8 ), where ) * ( 0.55 + 0.45 * h21( i + 1.3 ) ); }
+vec3 faced( vec3 col ) {
+  vec2 f = vS.xy; float ax = abs( f.x ), e = fwidth( f.x ), ca = floor( vC.a * 255.0 + 0.5 ), ea = floor( vE.a * 255.0 + 0.5 ), seed = mod( ea, 16.0 ), patches = floor( ea / 16.0 ); vec2 so = vec2( seed * 3.17, seed * 7.93 );
+  if ( patches > 7.5 ) { // a birthmark: its edge wanders
+    vec2 c = PATCH[ int( patches ) - 8 ]; float r = length( ( f - c ) / vec2( 0.0125, 0.0155 ) ) + ( vnoise( f * 210.0 + so ) - 0.5 ) * 0.9 + ( vnoise( f * 620.0 ) - 0.5 ) * 0.25;
+    col *= mix( vec3( 1.0 ), mod( seed, 2.0 ) < 0.5 ? vec3( 0.8, 0.44, 0.48 ) : vec3( 0.6, 0.45, 0.36 ), ( 1.0 - smoothstep( 0.72, 0.92, r ) ) * 0.85 );
+  } else if ( patches > 0.5 ) { // skin that lost its colour: round the eyes and the mouth first, much alike on both sides
+    float near = blob( vec2( ax, f.y ), vec2( 0.034, 0.002 ), vec2( 0.022, 0.017 ) ) + blob( f, vec2( 0.0, - 0.064 ), vec2( 0.03, 0.02 ) ) + 0.6 * blob( vec2( ax, f.y ), vec2( 0.02, 0.055 ), vec2( 0.02, 0.014 ) );
+    vec2 q = vec2( ax + 0.3 * f.x, f.y + 0.12 * f.x ); float n = vnoise( q * 95.0 + so ) + 0.4 * vnoise( q * 260.0 + so ); float th = 1.62 - 0.13 * patches;
+    col = mix( col, max( col, vec3( 0.82, 0.57, 0.44 ) ), 0.92 * smoothstep( th - 0.05, th + 0.05, n + 0.75 * near ) * smoothstep( - 0.112, - 0.1, f.y ) ); }
+  float lid = floor( ca / 16.0 ) / 15.0 * exp( - pow( ( ax - 0.034 ) / 0.0185, 2.0 ) - pow( ( f.y - 0.0125 ) / 0.0085, 2.0 ) ); col = mix( col, vC.rgb * vC.rgb, min( 0.85, lid * 1.1 ) );
+  if ( vT.x > 0.5 ) { // freckles: over the nose and the cheeks, no two alike
+    float where = max( blob( vec2( ax, f.y ), vec2( 0.034, - 0.02 ), vec2( 0.021, 0.013 ) ), 0.95 * blob( f, vec2( 0.0, - 0.014 ), vec2( 0.014, 0.015 ) ) ); if ( vT.x > 170.0 ) where = max( where, ( vT.x - 170.0 ) / 85.0 * 0.26 * smoothstep( - 0.1, - 0.05, f.y ) );
+    float some = max( strewn( f, 0.0062, so, where * 0.85, 0.1, 0.24, e ), strewn( f, 0.0043, so + 7.31, where * 0.85, 0.1, 0.24, e ) );
+    col *= mix( vec3( 1.0 ), vec3( 0.55, 0.33, 0.24 ), some * smoothstep( 0.05, 0.5, where ) * vT.x / 255.0 ); }
+  float moles = mod( ca, 16.0 ) / 15.0; if ( moles > 0.01 ) col *= mix( vec3( 1.0 ), vec3( 0.26, 0.16, 0.13 ), strewn( f, 0.019, so + 3.1, moles * 0.3, 0.035, 0.075, e * 0.6 ) );
+  float sore = floor( vT.w / 16.0 ) / 15.0; if ( sore > 0.01 ) { // pimples: red, with a paler head; and the brown marks of older ones
+    float where = sore * ( 0.2 + 0.8 * max( max( blob( f, vec2( 0.0, 0.05 ), vec2( 0.045, 0.015 ) ), blob( vec2( ax, f.y ), vec2( 0.042, - 0.045 ), vec2( 0.02, 0.028 ) ) ), blob( f, vec2( 0.0, - 0.09 ), vec2( 0.024, 0.013 ) ) ) );
+    vec2 q = f / 0.0105 + so; vec2 i = floor( q ); q = ( fract( q ) - 0.5 - ( vec2( h21( i ), h21( i + 5.7 ) ) - 0.5 ) * 0.5 ) * 0.0105; float r = length( q ) / mix( 0.7, 1.25, h21( i + 2.9 ) ), on = step( h21( i + 8.8 ), where * 0.62 ), young = step( 0.35, h21( i + 4.4 ) );
+    float red = exp( - r * r / 4.2e-6 ) * on; col *= mix( vec3( 1.0 ), mix( vec3( 0.66, 0.5, 0.46 ), vec3( 0.98, 0.42, 0.4 ), young ), red * 0.85 ); col += vec3( 0.2, 0.15, 0.09 ) * young * on * ( 1.0 - smoothstep( 0.0005, 0.0009 + e, r ) ) * h21( i + 6.1 ); }
+  if ( vT.y > 0.5 ) { float d = length( f - ( vT.yz - 128.0 ) / 1270.0 ); col *= mix( vec3( 1.0 ), vec3( 0.2, 0.12, 0.1 ), 1.0 - smoothstep( 0.0014 - e, 0.0014 + e, d ) ); }
+  float cutn = floor( vE.z * 255.0 + 0.5 ); if ( cutn > 0.5 ) { // a scar: paler than the skin and a little pink, thin at its ends, its edge a shade darker
+    float a = floor( cutn / 8.0 ) * 0.0981748, l = mod( cutn, 8.0 ) * 0.0025; vec2 q = f - ( floor( vE.xy * 255.0 + 0.5 ) - 128.0 ) / 1270.0; q = vec2( cos( a ) * q.x + sin( a ) * q.y, cos( a ) * q.y - sin( a ) * q.x );
+    float t = q.x / l; q.y += 0.0011 * ( t * t - 0.4 ) + 0.0009 * ( vnoise( vec2( q.x * 420.0, seed ) ) - 0.5 ); float w = 0.00145 * sqrt( max( 0.0, 1.0 - t * t ) ), d = abs( q.y );
+    float line = abs( t ) < 1.0 ? 1.0 - smoothstep( w - e * 0.6, w + e * 0.6 + 0.0002, d ) : 0.0, rim = abs( t ) < 1.0 ? exp( - pow( ( d - w - 0.0005 ) / 0.0006, 2.0 ) ) : 0.0;
+    if ( mod( seed, 3.0 ) < 0.5 && abs( t ) < 0.9 ) line = max( line, 0.7 * ( 1.0 - smoothstep( 0.0003, 0.0005 + e, abs( fract( q.x / 0.0042 ) - 0.5 ) * 0.0042 ) ) * ( 1.0 - smoothstep( 0.0022, 0.0028, d ) ) );
+    col *= mix( vec3( 1.0 ), vec3( 0.7, 0.5, 0.48 ), rim * 0.8 ); col = mix( col, col * vec3( 0.98, 0.72, 0.7 ) + vec3( 0.2, 0.12, 0.11 ), line ); gGloss = mix( gGloss, 0.36, line ); }
+  float ink = mod( vT.w, 16.0 ) / 15.0; if ( ink > 0.01 && ax < 0.075 && abs( f.y ) < 0.02 ) { // drawn round the eye: on the lid's edge, thicker outwards, and out of its corner to a wing
+    float u = ( ax - 0.0325 ) / 0.0175, top = 0.0106 * pow( max( 0.0, 1.0 - pow( abs( u + 0.08 ), 2.3 ) ), 0.62 ) - 0.0024, low = - 0.00975 * pow( max( 0.0, 1.0 - pow( abs( u - 0.1 ), 2.4 ) ), 0.7 ) - 0.0024;
+    float th = ( 0.0006 + 0.0021 * ink ) * mix( 0.45, 1.0, smoothstep( - 0.8, 0.7, u ) ), in1 = step( abs( u ), 1.0 );
+    float line = in1 * smoothstep( top - 0.0014, top, f.y ) * ( 1.0 - smoothstep( top + th - e, top + th + e, f.y ) ); line = max( line, in1 * 0.6 * ink * smoothstep( low - 0.0009 - e, low - 0.0009 + e, f.y ) * ( 1.0 - smoothstep( low, low + 0.001, f.y ) ) );
+    vec2 wa = vec2( 0.0485, - 0.0012 ), wd = vec2( 0.0105, 0.0062 ) * ink, q = vec2( ax, f.y ) - wa; float t = clamp( dot( q, wd ) / dot( wd, wd ), 0.0, 1.0 ), w = mix( th, 0.0002, t ); line = max( line, 1.0 - smoothstep( w - e, w + e, length( q - wd * t ) ) );
+    col = mix( col, vec3( 0.012, 0.009, 0.009 ), line * 0.93 ); }
+  return col;
+}
+/** A drawing of the prints as lines in a skin. q from -0.5 to 0.5 on it. */
+float inked( vec2 q, float id, float fp ) {
+  if ( max( abs( q.x ), abs( q.y ) ) > 0.5 ) return 0.0; vec4 s = textureLod( uPrint, vec3( q + 0.5, id ), log2( max( fp * ${num(PRINT_SIDE * 0.55)}, 1.0 ) ) ); vec4 d = ( s - 0.5 ) * 0.25;
+  vec3 l = 1.0 - smoothstep( vec3( 0.011 ), vec3( 0.013 + fp ), abs( d.rgb ) ); float dark = clamp( d.a / max( fp, 0.004 ) + 0.5, 0.0, 1.0 ), in1 = clamp( d.g / max( fp, 0.004 ) + 0.5, 0.0, 1.0 ); return max( max( max( l.r, l.g ), l.b ), max( dark, 0.38 * in1 ) ); }
+vec3 fleshed( vec3 col, inout float ao ) {
+  vec3 p = vS.xyz; float ax = abs( p.x ), e = fwidth( p.y ) + fwidth( p.x ), seed = floor( vE.a * 255.0 + 0.5 ); vec2 so = vec2( seed * 3.17, seed * 7.93 );
+  vec2 arm = vec2( ax - 0.15, p.y - 1.366 ); float along = arm.x * 0.6594 - arm.y * 0.7518, across = arm.x * 0.7518 + arm.y * 0.6594, on = step( 0.02, along ) * step( 0.165, ax );
+  if ( vE.x > 0.004 ) { // patches without colour: the hands, the elbows and the knees first
+    float near = on * ( smoothstep( 0.47, 0.54, along ) + exp( - pow( ( along - 0.27 ) / 0.035, 2.0 ) ) ) + exp( - pow( ( p.y - 0.5 ) / 0.05, 2.0 ) ); vec2 q = vec2( ax + 0.3 * p.x + p.z, p.y - 0.6 * p.z + 0.2 * p.x ); float n = vnoise( q * 38.0 + so ) + 0.4 * vnoise( q * 120.0 + so ), th = 1.6 - 0.8 * vE.x;
+    col = mix( col, max( col, vec3( 0.78, 0.55, 0.45 ) ), 0.92 * smoothstep( th - 0.05, th + 0.05, n + 0.6 * near ) ); }
+  if ( vE.y > 0.15 ) { float where = vE.y * 0.6 * ( 1.0 - smoothstep( 0.0025, 0.006, e ) ) * smoothstep( 1.14, 1.32, p.y ); vec2 q = vec2( p.x + p.z, p.y ); col *= mix( vec3( 1.0 ), vec3( 0.6, 0.4, 0.31 ), max( strewn( q, 0.0125, so, where, 0.08, 0.17, e * 0.5 ), strewn( q, 0.0086, so + 3.3, where, 0.08, 0.17, e * 0.5 ) ) * 0.8 ); }
+  if ( vE.z > 0.002 ) { // a bare trunk: what every one has, and the shade between a trained one's muscles
+    float cut = ( vE.z * 255.0 - 1.0 ) / 200.0, fr = smoothstep( 0.0, 0.05, p.z ), y = p.y;
+    col *= mix( vec3( 1.0 ), vec3( 0.74, 0.5, 0.44 ), fr * ( 1.0 - smoothstep( 0.0085, 0.0115, length( vec2( ax - 0.083, ( y - 1.256 ) * 1.15 ) ) ) ) );
+    ao *= 1.0 - 0.72 * fr * blob( p.xy, vec2( 0.0, 1.034 ), vec2( 0.0042, 0.0062 ) );
+    float line = smoothstep( 1.205, 1.17, y ) * smoothstep( 0.955, 1.0, y ), s = line * ( exp( - pow( ax / 0.0075, 2.0 ) ) + 0.7 * exp( - pow( ( ax - 0.076 ) / 0.01, 2.0 ) ) );
+    s = max( s, 0.85 * exp( - pow( ( y - 1.193 - 0.35 * max( 0.0, ax - 0.075 ) ) / 0.0085, 2.0 ) ) * smoothstep( 0.145, 0.1, ax ) ); s = max( s, 0.7 * exp( - pow( ax / 0.007, 2.0 ) ) * smoothstep( 1.2, 1.23, y ) * smoothstep( 1.37, 1.33, y ) );
+    for ( int k = 0; k < 2; k ++ ) s = max( s, 0.75 * exp( - pow( ( y - 1.126 + float( k ) * 0.053 ) / 0.0065, 2.0 ) ) * smoothstep( 0.066, 0.05, ax ) );
+    s = max( s, 0.85 * exp( - pow( ( ax - 0.062 - ( y - 0.955 ) * 0.75 ) / 0.0095, 2.0 ) ) * smoothstep( 1.03, 0.99, y ) ); s = max( s, 0.35 * exp( - pow( p.x / 0.008, 2.0 ) ) * smoothstep( 0.0, - 0.05, p.z ) );
+    ao *= 1.0 - min( 0.62, 0.62 * cut * s * smoothstep( - 0.02, 0.02, fr - 0.1 ) ); }
+  if ( vC.a > 0.01 ) { // hair on a chest, down the belly, on forearms and shins
+    float where = on * smoothstep( 0.24, 0.32, along ) * smoothstep( 0.52, 0.47, along ) * 0.75 + 0.7 * smoothstep( 0.46, 0.38, p.y ) * smoothstep( 0.09, 0.14, p.y ) * smoothstep( 0.0, 0.03, p.z + 0.03 );
+    if ( vE.z > 0.002 ) where = max( where, smoothstep( 0.02, 0.06, p.z ) * max( blob( vec2( ax, p.y ), vec2( 0.045, 1.28 ), vec2( 0.055, 0.045 ) ), 0.8 * exp( - pow( ax / 0.013, 2.0 ) ) * smoothstep( 0.95, 1.0, p.y ) * smoothstep( 1.27, 1.2, p.y ) ) );
+    float near = 1.0 - smoothstep( 0.0006, 0.0022, e ), n = vnoise( vec2( ( p.x + p.z ) * 640.0 + p.y * 260.0, p.y * 150.0 ) ); col = mix( col, vC.rgb * vC.rgb * 0.8, vC.a * where * mix( 0.32, 0.85 * smoothstep( 0.46, 0.72, n ), near ) ); }
+  float id = p.x > 0.0 ? vT.x : vT.y, ink = 0.0;
+  if ( id > 199.5 && on > 0.5 && along < 0.475 && along > 0.035 ) { // a whole arm of drawings
+    float s = atan( p.z + 0.012, across + 0.001 ) / 6.2831853 * 4.0, r = along / 0.0628; s += 0.5 * mod( floor( r ), 2.0 ); vec2 i = vec2( mod( floor( s ), 4.0 ), floor( r ) ), q = vec2( fract( s ) - 0.5, 0.5 - fract( r ) );
+    float k = SLEEVE[ int( h21( i + so + ( p.x > 0.0 ? 0.0 : 3.0 ) ) * ${num(SLEEVE.length - 0.01)} ) ], fp = e / 0.0628; ink = inked( q * 1.04, k, fp ); float free = smoothstep( 0.36, 0.5, length( q ) ); ink = max( ink, free * 0.5 * smoothstep( 0.42, 0.6, vnoise( vec2( s, r ) * 9.0 ) ) );
+    ink = max( ink, 1.0 - smoothstep( 0.0016, 0.0024 + e, abs( along - 0.466 ) ) ); ink *= smoothstep( 0.035, 0.05, along );
+  } else if ( id > 0.5 && id < 199.5 && on > 0.5 && across > - 0.004 ) { bool up = mod( seed, 2.0 ) < 0.5; float size = up ? 0.082 : 0.068; ink = inked( vec2( p.z + 0.012, ( up ? 0.135 : 0.375 ) - along ) / size, id - 1.0, e / size ); }
+  if ( vT.z > 0.5 && p.z > 0.03 ) ink = max( ink, inked( ( p.xy - vec2( 0.075, 1.315 ) ) / 0.078, vT.z - 1.0, e / 0.078 ) );
+  return mix( col, col * vec3( 0.12, 0.17, 0.2 ) + vec3( 0.002, 0.004, 0.006 ), ink * 0.86 );
+}
+vec3 toothed( vec3 col ) {
+  float x = vS.x, ax = abs( x ), e = fwidth( x ), white = vT.w / 255.0, gap = vT.x / 255.0; col = mix( vec3( 0.78, 0.66, 0.46 ), vec3( 1.25, 1.24, 1.22 ), white );
+  float n = ax < 0.0047 ? 0.0 : ax < 0.0085 ? 1.0 : ax < 0.0122 ? 2.0 : 3.0; if ( vT.y > 2.5 && n < 0.5 && x > 0.0 ) return vec3( 0.03, 0.008, 0.008 );
+  if ( vT.y > 1.5 && vT.y < 2.5 && n > 1.5 && n < 2.5 && x > 0.0 ) { col = vec3( 0.75, 0.48, 0.12 ); gMetal = 0.85; gGloss = 0.22; } else gGloss = 0.25;
+  float d = min( min( abs( ax - 0.0047 ), abs( ax - 0.0085 ) ), abs( ax - 0.0122 ) ); col *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0, 0.00035 + e, d ) ) - 0.4 * ( 1.0 - smoothstep( 0.0, 0.0003 + e, ax ) );
+  col = mix( col, vec3( 0.03, 0.01, 0.01 ), step( 0.02, gap ) * ( 1.0 - smoothstep( gap * 0.00165 - e * 0.5, gap * 0.00165 + e * 0.5, ax ) ) );
+  if ( vT.y > 0.5 && vT.y < 1.5 ) { // braces: a wire and a small square on each
+    float c = n < 0.5 ? 0.0024 : n < 1.5 ? 0.0066 : n < 2.5 ? 0.0103 : 0.0142, y = vS.y + 0.0575; float m = max( 1.0 - smoothstep( 0.0003, 0.0004 + e, abs( y ) ), 1.0 - smoothstep( 0.0009, 0.001 + e, max( abs( ax - c ), abs( y ) ) ) ); col = mix( col, vec3( 0.55, 0.57, 0.6 ), m ); gMetal = 0.8 * m; }
+  return col;
+}
+`
 // (aS: from two seams and along them; aT: the pattern's size, its turn, the stitch, wear; aC: the third colour, shine; aE: the thread)
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 ${CLOTH_HEAD}
 float gStrand; float gLock; vec3 gAlong;
+${SKIN}
 `
 const FRAG_COLOR = /* glsl */ `
 vec3 c1 = vA.rgb * vA.rgb; vec3 c2 = vB.rgb * vB.rgb;
@@ -29,16 +122,8 @@ vec3 col = mix( c1, c2, two );
 float ao = vA.a;
 if ( gKind < 0.5 ) { // skin
   gGloss = 0.52; col *= 0.985 + 0.03 * vnoise( uv * 700.0 );
-  if ( vS.w > 0.5 && vS.z > 0.0 ) { // a face: vS is where on it (metres from between the eyes)
-    vec2 f = vS.xy; float ax = abs( f.x );
-    float lid = vC.a * exp( - pow( ( ax - 0.034 ) / 0.0185, 2.0 ) - pow( ( f.y - 0.0125 ) / 0.0085, 2.0 ) ); col = mix( col, vC.rgb * vC.rgb, min( 0.85, lid * 1.1 ) );
-    if ( vT.x > 0.5 ) { // freckles: over the nose and the cheeks, no two alike
-      float where = max( exp( - pow( ( ax - 0.034 ) / 0.021, 2.0 ) - pow( ( f.y + 0.02 ) / 0.013, 2.0 ) ), 0.95 * exp( - pow( f.x / 0.014, 2.0 ) - pow( ( f.y + 0.014 ) / 0.015, 2.0 ) ) );
-      float some = 0.0; for ( int k = 0; k < 2; k ++ ) { vec2 q = f / ( k == 0 ? 0.0062 : 0.0043 ) + float( k ) * 7.31; vec2 i = floor( q ); q = fract( q ) - 0.5 - ( vec2( h21( i ), h21( i + 5.7 ) ) - 0.5 ) * 0.6;
-        float big = 0.1 + 0.14 * h21( i + 2.9 ); float e = fwidth( f.x ) / 0.0055 + 0.05; some = max( some, ( 1.0 - smoothstep( big - e, big + e, length( q ) ) ) * step( h21( i + 8.8 ), where * 0.85 ) * ( 0.55 + 0.45 * h21( i + 1.3 ) ) ); }
-      col *= mix( vec3( 1.0 ), vec3( 0.55, 0.33, 0.24 ), some * smoothstep( 0.05, 0.5, where ) * vT.x / 255.0 ); }
-    if ( vT.y > 0.5 ) { float d = length( f - ( vT.yz - 128.0 ) / 1270.0 ); float e = fwidth( f.x ); col *= mix( vec3( 1.0 ), vec3( 0.2, 0.12, 0.1 ), 1.0 - smoothstep( 0.0014 - e, 0.0014 + e, d ) ); }
-  }
+  if ( vS.w > 1.25 ) { col = fleshed( col, ao );
+  } else if ( vS.w > 0.5 && vS.z > 0.0 ) { col = faced( col ); }
 } else if ( gCloth ) { col = clothed( gKind, c1, c2, two, uv, vS, vT, vC, vE, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w );
 } else if ( gKind < 6.5 ) { // hair: strands along it, each leaning its own way (HAIR_NORMAL), and a band of light across them
   float s = vnoise( vec2( uv.x * 900.0, uv.y * 9.0 ) ) * 0.55 + vnoise( vec2( uv.x * 2600.0, uv.y * 16.0 ) ) * 0.45; float k = 1.0 - smoothstep( 0.4, 1.4, fwidth( uv.x * 900.0 ) );
@@ -52,7 +137,8 @@ if ( gKind < 0.5 ) { // skin
   float kSewn = mod( vT.z, 64.0 ); vec4 sewnAt = fwidth( vS ); vec2 leatherAt = fwidth( uv );
   if ( vT.z > 63.5 ) col = placed( floor( vT.z / 64.0 ) - 1.0, mod( floor( vE.a * 255.0 + 0.5 ), 128.0 ), col, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w, uv, leatherAt, 0.0, c2, vC.rgb * vC.rgb, vE.rgb * vE.rgb );
   if ( kSewn > 0.5 && kSewn < 31.5 ) col = sewn( kSewn, col, vS, sewnAt, vE.rgb * vE.rgb, c2, c2, 0.0 );
-} else if ( gKind < 8.5 ) { gGloss = 0.5; // rubber
+} else if ( gKind < 8.5 ) { gGloss = mix( 0.5, 0.14, vC.a ); // rubber
+  if ( vT.z > 249.5 && vT.z < 250.5 ) col = toothed( col ); // (teeth)
 } else if ( gKind < 9.5 ) { gGloss = 0.28; // metal
 } else if ( gKind < 10.5 ) { // an eye: uv is where it is from the pupil's middle, in balls' radii
   float r = length( uv ); float e = fwidth( r ) * 0.8 + 0.004; float a = atan( uv.y, uv.x );

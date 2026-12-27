@@ -15,6 +15,14 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
   undressed), a random person from a number, and reading a person from text (junk is refused or mended).
 - `looks.ts`: the dice of a random person: which features, skin, hair, build and age go together. Children under 14 have a head
   of their own (`head-child`) and narrower limits (`CHILD` in `people.ts`).
+- `touches.ts`: what people of today have done to themselves, over the natural: a list for women, another for men, none in both,
+  all from 18 up, and by the dice only some have any. `person()` leaves out whatever is not theirs, wherever it came from (a
+  slider, a text, the dice): a new addition is a row there and needs no other rule.
+- `adorn.ts`: nails, great lashes, piercings, small earrings, and a man without a shirt (`bare-torso`, worn as a shirt is; nothing
+  chooses it by itself but the dice, for some men at the beach or at sport).
+- What is on a skin (freckles, moles, pimples, a scar, a birthmark, vitiligo, make-up, tattoos, hair) and in a mouth is `Marks` and
+  `Teeth` in `recipe.ts`: `assemble.ts` packs it in the corners' spare bytes and `draw.ts` (`SKIN`) draws it, with no picture and
+  no triangle more. Who has what: `quirksBy` in `looks.ts`, with dice of its own.
 - `bake.ts`: makes the parts' files (Node); `assemble.ts`: a person out of them (browser); `alive.ts`: blinks, glances, talk.
 - `extras.ts`: gloves, watches, necklaces, bags; `hairs.ts`: most heads of hair. `hold.ts`: a tool of `lab/engines/tools` in the
   hand (`Holding.step()` after every pose), `hands.ts`: all that an act asks for, in both hands and under them; `light.ts`: lighter versions of a person by distance (`levels(person).at(metres)`).

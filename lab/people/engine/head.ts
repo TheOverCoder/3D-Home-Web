@@ -208,13 +208,14 @@ export function makeHead(age = 0, kid = 0) {
     return [x + g[0] * out, y + g[1] * out, z + g[2] * out]
   }
   /** brows lie flat on the skin, in the shape of `h` (half their height along them) */
-  const brow = (h: (t: number) => number, out = 0.0011): Sdf =>
+  const brow = (h: (t: number) => number, out = 0.0011, joined = false): Sdf =>
     both((x, y, z) => {
       const t = (x - 0.0125) / 0.043
       const q = clamp(t)
-      const k = Math.max(0.0004, h(q))
+      // (brows that meet: thinner between them, over the nose's root)
+      const k = Math.max(0.0004, h(q)) * (joined && t < 0.12 ? mix(0.62, 1, smooth(-0.29, 0.12, t)) : 1)
       const a = Math.abs(y - browLine(clamp(x, 0.0125, 0.0555))) - k
-      return smax(Math.max(plain(x, y, z) - out * mix(0.85, 1, Math.min(1, k / 0.003)), -plain(x, y, z) - 0.004), Math.max(a, -t * 0.043, (t - 1) * 0.043) * 0.85, 0.0012)
+      return smax(Math.max(plain(x, y, z) - out * mix(0.85, 1, Math.min(1, k / 0.003)), -plain(x, y, z) - 0.004), Math.max(a, joined ? -1 : -t * 0.043, (t - 1) * 0.043) * 0.85, 0.0012)
     })
   /** a line of lashes along the upper lid, `long` out at its outer corner */
   const lash = (thick: number, long: number): Sdf => {
@@ -232,6 +233,39 @@ export function makeHead(age = 0, kid = 0) {
     )
     return both(line)
   }
+  /** lashes that were put on: a band on the lid's edge, and each lash out of it, up and outwards */
+  const fan = (o: { long: number; count: number; thick: number; wing: number }): Sdf => {
+    const edge = (u: number, out: number): V3 => {
+      const x = EYE[0] + u * LID.w
+      const y = lidTop(clamp(u, -0.985, 0.985)) + 0.0002
+      const r = LID.r + out
+      return [x, y, EYE[2] + Math.sqrt(Math.max(1e-6, r * r - (x - EYE[0]) ** 2 - y * y))]
+    }
+    const all: Sdf[] = [
+      tube(
+        [-0.93, -0.6, -0.1, 0.4, 0.75, 0.97].map((u) => edge(u, 0.0003)),
+        [0.0004, 0.0009, 0.0012, 0.0013, 0.0013, 0.0009],
+        { steps: 4 },
+      ),
+    ]
+    for (let k = 0; k < o.count; k++) {
+      const t = k / (o.count - 1)
+      const u = mix(-0.8, 0.97, t)
+      const a = edge(u, 0.0002)
+      // (longest over the outer third; every other one a little shorter)
+      const l = o.long * mix(0.45, 1, smooth(0, 0.7, t)) * (k % 2 ? 0.8 : 1)
+      const side = mix(-0.35, 0.55 + o.wing, t)
+      const way = [side, 0.62, 0.9 - 0.5 * t]
+      const n = Math.hypot(...way)
+      const at = (q: number, up: number): V3 => [a[0] + (way[0] / n) * l * q, a[1] + (way[1] / n) * l * q + up * l, a[2] + (way[2] / n) * l * q]
+      all.push(tube([a, at(0.5, -0.06), at(0.92, 0.12)], [0.00062 * o.thick, 0.0005 * o.thick, 0.00022], { steps: 3 }))
+    }
+    return (x, y, z) => {
+      let d = 1
+      for (const q of all) d = Math.min(d, q(x, y, z))
+      return d
+    }
+  }
   const teeth: Sdf = (x, y, z) => {
     const arc = faceZ - 0.0084 - 14 * x * x
     return smax(Math.max(Math.abs(z - arc) - 0.0022, Math.abs(y - (my + 0.0016)) - 0.0034), Math.abs(x) - 0.0165, 0.002)
@@ -243,6 +277,7 @@ export function makeHead(age = 0, kid = 0) {
     on,
     browOf: brow,
     lashOf: lash,
+    fanOf: fan,
     teeth,
     E,
     faceZ,

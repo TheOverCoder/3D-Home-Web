@@ -1,5 +1,7 @@
 import type { Feature } from './faceFields'
-import { heights, type Figure, type Tweak } from './people'
+import { heights, MOST, type Figure, type Tweak } from './people'
+import type { Marks, Teeth, Worn } from './recipe'
+import { TOUCH_NAMES, TOUCHES, type Touch, type Touches } from './touches'
 
 // Who the dice make: a face, a body and colours whose parts belong together. A person has roots (one side of the world, or
 // two), which lean every feature a little one way; a kind of face, of nose, of eyes and of mouth over them; and then what
@@ -301,6 +303,9 @@ const BUILDS: Weighed<Build> = [
   [{ weight: 0.55, muscle: 0.1, by: { hip: 0.5, bust: 0.7, limb: 0.2 }, his: -0.9 }, 1],
   [{ weight: 0.5, muscle: 0.5, tall: -0.7, by: { legs: -0.5, shoulder: 0.4, limb: 0.4 } }, 1],
   [{ weight: -0.3, muscle: 0.2, tall: -0.7, by: { legs: -0.1 } }, 1],
+  // (the few at the ends: really heavy, and really strong)
+  [{ weight: 1.3, muscle: 0.1, by: { belly: 0.3 } }, 0.55],
+  [{ weight: 0, muscle: 1.35, by: { shoulder: 0.5, neck: 0.4 }, his: 0.8 }, 0.5],
 ]
 /** Everyone's age: some children, some old, most between. */
 export const AGES: Weighed<[number, number]> = [[[7, 10], 1.1], [[10, 14], 1], [[14, 20], 1.1], [[20, 30], 1.9], [[30, 42], 1.8], [[42, 56], 1.6], [[56, 68], 1.3], [[68, 80], 1.1]] // prettier-ignore
@@ -315,14 +320,103 @@ export function figureBy(d: Dice, [a, b, k]: [Root, Root, number], woman: boolea
   for (const t of ['shoulder', 'hip', 'legs', 'arms', 'limb', 'neck', 'hands', 'feet', 'bust', 'belly'] as const) by[t] = Math.max(-1, Math.min(1, (q.by?.[t] ?? 0) + d.bell(0.35)))
   // (the middle years put on a little)
   const more = Math.max(0, Math.min(1, (age - 28) / 30)) * 0.12
-  const cut = (v: number) => Math.max(-1, Math.min(1, v))
+  const cut = (v: number, most = 1) => Math.max(-1, Math.min(age >= 18 ? most : 1, v))
   return {
     height: cut(tall) > 0 ? mid + cut(tall) * (hi - mid) : mid + cut(tall) * (mid - lo),
     age,
     frame,
-    weight: cut(q.weight + more + d.bell(0.22)),
-    muscle: cut(q.muscle * (age > 60 ? 0.6 : 1) + d.bell(0.25)),
+    weight: cut(q.weight + more + d.bell(0.22), MOST.weight),
+    muscle: cut(q.muscle * (age > 60 ? 0.6 : 1) + d.bell(0.25), MOST.muscle),
     head: 1 + d.bell(0.035),
     by,
   }
+}
+
+// ── what is only theirs: small things that some have and most have not, all of them ordinary ──
+type Who = { woman: boolean; age: number; /** a skin's place among SKINS */ depth: number }
+export type Quirks = { face: Lean; marks: Marks; eye2?: string; streak?: number; teeth?: Teeth; /** a smile that shows them */ open?: number; pierce?: string; brows?: string; ear?: string }
+/** what is drawn on a skin (cloth/prints.ts) */
+export const INKS = ['rose', 'butterfly', 'moon', 'star', 'anchor', 'sunflower', 'heart', 'sun', 'cat', 'wreath', 'crest', 'boat'] as const
+/** Each with its own chance, for this person's age and roots. */
+export function quirksBy(d: Dice, [a, b, k]: [Root, Root, number], w: Who): Quirks {
+  const { r, bell, pick, of } = d
+  const { age, woman, depth } = w
+  const face: Lean = {}
+  const marks: Marks = { seed: 1 + Math.floor(r() * 15) }
+  const out: Quirks = { face, marks }
+  const some = (often: number) => r() < often
+  const add = (f: Feature, v: number) => (face[f] = (face[f] ?? 0) + v)
+  const grown = age >= 18
+  const kid = age < 14
+  // (eyes with an inner fold and a smooth lid: by their roots)
+  const fold = (ROOT_LIDS.get(a) ?? 0) * (1 - k) + (ROOT_LIDS.get(b) ?? 0) * k
+  if (some(fold)) {
+    add('innerFold', 0.55 + 0.5 * r())
+    add('oneLid', of([[0.95, 5], [0.5, 3], [0.1, 2]])) // prettier-ignore
+  }
+  if (some(0.06)) add('eyeOut', 0.5 + 0.6 * r())
+  if (some(age > 45 ? 0.42 : grown ? 0.14 : 0.03)) {
+    add('bags', 0.35 + 0.6 * r())
+    marks.tired = 0.4 + 0.6 * r()
+  } else if (some(grown ? 0.16 : 0)) marks.tired = 0.3 + 0.6 * r()
+  if (some(0.15)) add('dimples', 0.6 + 0.5 * r())
+  if (some(woman ? 0.05 : 0.13)) add('cleft', 0.6 + 0.5 * r())
+  if (some(grown ? 0.12 : 0.02)) add('noseBent', (some(0.5) ? 1 : -1) * (0.35 + 0.6 * r()))
+  if (some(0.14)) add('mouthBent', (some(0.5) ? 1 : -1) * (0.3 + 0.6 * r()))
+  if (some(0.05)) add('underbite', 0.4 + 0.5 * r())
+  if (some(0.12)) add('temples', 0.4 + 0.6 * r())
+  if (some(0.07)) add('earsOut', 0.7)
+  if (some(age > 60 ? 0.4 : 0.12)) add('lobes', 0.4 + 0.7 * r())
+  add('lipLow', bell(0.14))
+  if (some(age > 12 && age < 20 ? 0.36 : age < 34 && !kid ? 0.13 : 0.02)) marks.pimples = 0.25 + 0.75 * r() ** 1.4
+  if (some(kid ? 0.08 : 0.3)) marks.moles = 0.2 + 0.7 * r()
+  if (some(grown ? 0.1 : 0.04)) {
+    // (anywhere on a face but the eyes and the lips)
+    let at: [number, number] = [0.04, -0.04]
+    for (let n = 0; n < 12; n++) {
+      at = [(r() * 2 - 1) * 0.055, -0.092 + r() * 0.15]
+      if (Math.hypot(Math.abs(at[0]) - 0.0325, at[1] * 1.2) > 0.019 && Math.hypot(at[0], (at[1] + 0.0595) * 1.8) > 0.027 && Math.hypot(at[0], at[1] + 0.02) > 0.016) break
+    }
+    marks.scar = { at, turn: r() * Math.PI, long: 0.008 + 0.022 * r() ** 1.5 }
+  }
+  if (some(woman ? 0.02 : 0.05) && !kid) out.brows = 'brows-joined'
+  if (some(0.012)) marks.vitiligo = 0.35 + 0.6 * r()
+  else if (some(0.025)) marks.birthmark = 1 + Math.floor(r() * 8)
+  if (some(0.012)) out.eye2 = pick(depth > 5 ? [HONEY, BLUE] : [BLUE, GREEN, HONEY, BROWN])
+  if (some(0.012)) out.streak = 1
+  const teeth: Teeth = { white: grown ? Math.max(0.05, 0.5 - age * 0.004 + bell(0.2)) : 0.6 }
+  if (some(0.1)) teeth.gap = 0.4 + 0.6 * r()
+  if (age < 10 && some(0.4)) teeth.with = 'missing'
+  else if (some(age >= 11 && age < 18 ? 0.24 : age < 30 && grown ? 0.04 : 0)) teeth.with = 'braces'
+  else if (some(age > 40 ? 0.05 : 0)) teeth.with = 'gold'
+  out.teeth = teeth
+  if (some(teeth.gap || teeth.with ? 0.5 : 0.13)) out.open = 0.22 + 0.14 * r()
+  if (grown && some(age < 45 ? 0.26 : age < 66 ? 0.12 : 0.04)) {
+    const one = () => pick(INKS)
+    marks.ink = of<() => Marks['ink']>([[() => ({ left: one() }), 3], [() => ({ right: one() }), 3], [() => ({ left: one(), right: one() }), 2], [() => ({ left: 'sleeve' }), 1.2], [() => ({ right: 'sleeve', left: one() }), 0.8], [() => ({ left: 'sleeve', right: 'sleeve' }), 0.4]])() // prettier-ignore
+    if (!woman && some(0.4)) marks.ink = { ...marks.ink, chest: one() }
+  }
+  if (grown && some(age < 45 ? 0.12 : 0.02)) out.pierce = of([['nose-stud', woman ? 5 : 1.5], ['nose-ring', woman ? 3 : 1], ['septum', 1.4], ['brow-bar', woman ? 0.6 : 1.6], ['lip-ring', 1]]) // prettier-ignore
+  if (some(age > 68 ? 0.22 : 0.012)) out.ear = 'hearing-aid'
+  else if (grown && some(woman ? 0.2 : 0.08)) out.ear = 'ear-studs'
+  return out
+}
+const ROOT_LIDS = new Map<Root, number>([[ROOTS.farEast, 0.85], [ROOTS.southAfrica, 0.3], [ROOTS.andes, 0.25], [ROOTS.islands, 0.3], [ROOTS.east, 0.1]]) // prettier-ignore
+/** What they had done: most nothing, some a thing or two, and a few a good deal. */
+export function touchesBy(d: Dice, w: { woman: boolean; age: number }): Touches | undefined {
+  const much = d.r() < (w.age < 50 ? 0.09 : 0.05)
+  const out: Touches = {}
+  for (const n of TOUCH_NAMES) {
+    const q: Touch = TOUCHES[n]
+    const v = [d.r(), d.r()]
+    if ((q.who === 'woman') !== w.woman || w.age < q.from || w.age > (q.to ?? 99) || v[0] >= q.often[much ? 1 : 0]) continue
+    out[n] = much ? 0.6 + 0.4 * v[1] : 0.3 + 0.55 * v[1]
+  }
+  return Object.keys(out).length ? out : undefined
+}
+export const POLISH = ['#c8313e', '#8c1f33', '#e6a3a0', '#d9727a', '#f3e3dc', '#2a1a24', '#7a5a96', '#3f86a8', '#e8836a', '#2f7f7b', '#f2b8c6', '#b98f5a']
+export function nailsBy(d: Dice, much: boolean): Worn {
+  const id = d.of(much ? [['nails-almond', 3], ['nails-square', 3], ['nails-point', 2], ['nails-french', 2]] : [['nails-round', 6], ['nails-french', 1.6], ['nails-almond', 1.6], ['nails-square', 0.5], ['nails-point', 0.3]]) // prettier-ignore
+  const c = d.pick(POLISH)
+  return id === 'nails-french' ? { id } : { id, colors: [c, c] }
 }

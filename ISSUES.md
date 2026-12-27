@@ -14,6 +14,7 @@
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
 | W14 | במנועים (בדף הניסיון, לא במשחק): צירוף נדיר של בית פטרייה משאיר קצה גג פתוח, ובצירוף אחר שמשה רחוקה 4 מ״מ מהמסגרת | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
+| W15 | במנוע הדמויות (בדף הניסיון, לא במשחק): אצל הגבר הכי כבד בלי חולצה המכנסיים עומדים קצת רחוק מהבטן בחגורה | כלום: זה עוד לא במשחק | לתקן לפני שהמנוע נכנס למשחק |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -190,6 +191,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 `lab/engines/buildings`: of 1,500 random mixes that a hand can reach, seed 3260 (a mushroom house) has one open roof edge and
 seed 464 has window panes 4 mm off a sash. The dice of the named styles never gave either. See them with `trial` over those
 seeds (`any mix`). A model checker would refuse them in the game, so mend both before a building of the engine goes in.
+
+### W15. The people engine: the heaviest man without a shirt (the lab, not the game)
+
+`lab/people/engine`: at weight over about 1.3 with `bare-torso`, trousers stand up to some 2 cm off the belly at the belt. See it
+with a man of weight 1.5 in the people's panels. The idea: `bottom` at its waist follows the skin (`off` 0) where nothing is
+tucked in under it. Under any shirt it is not seen.
 
 ### W12. The edit mode's camera over the park
 

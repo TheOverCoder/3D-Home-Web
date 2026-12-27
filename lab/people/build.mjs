@@ -86,11 +86,15 @@ if (does('pictures')) {
     ears: [0.8, 1.57, 0.3],
     brows: [0, 1.645, 0.2],
     lashes: [0.15, 1.63, 0.2],
+    nails: [0.9, 0.745, 0.2, 0.08],
+    pierce: [0.3, 1.6, 0.26],
     hands: [0.9, 0.82, 0.4, 0.2],
     wrist: [0.9, 0.88, 0.34, 0.2],
     jewel: [0.2, 1.36, 0.42],
     back: [2.4, 1.15, 0.9],
   }
+  // (small on an ear; a bib with the trousers)
+  const OWN = { dungarees: [0.35, 0.72, 1.5], pinafore: [0.35, 0.72, 1.5], 'ear-studs': [1.25, 1.57, 0.19, 0.16], 'hearing-aid': [1.25, 1.59, 0.19, 0.16] }
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } })
   await page.goto(at)
   await page.waitForFunction(() => window.creator?.stage.person, null, { timeout: 60000 })
@@ -108,7 +112,7 @@ if (does('pictures')) {
     shots.push((await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: 210, height: 240 } })).toString('base64'))
   }
   for (const j of jobs.parts) {
-    await page.evaluate(async ([part, view]) => window.creator.pose(part, view), [j, ['dungarees', 'pinafore'].includes(j.id) ? [0.35, 0.72, 1.5] : VIEW[j.slot]])
+    await page.evaluate(async ([part, view]) => window.creator.pose(part, view), [j, OWN[j.id] ?? VIEW[j.slot]])
     await shoot()
   }
   for (const k of jobs.people) {

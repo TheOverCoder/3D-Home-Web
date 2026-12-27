@@ -1,25 +1,30 @@
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
-import { LIMIT, type Marks, type Recipe, type Worn } from './recipe'
+import { LIMIT, type Marks, type Recipe, type Teeth, type Worn } from './recipe'
 import { BASE, type Field, type Shape } from './shape'
+import { HERS, HIS, isGrown, isWoman, touched, type Touches } from './touches'
 
 // People from few words. A player moves six things (how tall, how old, a woman's or a man's frame, weight, muscle, the
 // head); the fifteen numbers of a shape follow from rows of real proportions, so whoever is made stands right.
 
-/** `age` in years; `frame` 0 a woman's to 1 a man's; `weight` and `muscle` −1 to 1; `height` in metres. */
+/** How far weight and muscle go past "really" (1): the heaviest and the strongest there are, grown people only. */
+export const MOST = { weight: 1.5, muscle: 1.6 } as const
+/** `age` in years; `frame` 0 a woman's to 1 a man's; `weight` and `muscle` −1 to MOST; `height` in metres. `cut`: how sharply
+ *  the muscles show on a bare trunk (0 to 1), besides what their size gives. */
 export type Figure = {
   height: number
   age: number
   frame: number
   weight: number
   muscle: number
+  cut?: number
   head?: number
   /** its own proportions, −1 to 1 from what the rest makes of it */ by?: Partial<Record<Tweak, number>>
 }
 /** What may be set by hand over a figure, and how far each way it goes. */
 export const TWEAKS = { shoulder: 0.15, bust: 0.6, belly: 0.55, hip: 0.15, legs: 0.09, arms: 0.075, limb: 0.17, neck: 0.2, hands: 0.15, feet: 0.15 } as const satisfies Partial<Record<Field, number>>
 export type Tweak = keyof typeof TWEAKS
-type Row = Omit<Shape, 'tall'> & { m: number }
+type Row = Omit<Shape, 'tall' | 'mass' | 'round' | 'seat' | 'cut' | 'apple' | 'paunch'> & { m: number }
 const row = (m: number, ...v: number[]): Row => {
   const [head, legs, trunk, arms, shoulder, chest, waist, hip, bust, belly, limb, muscle, neck, hands, feet, stoop] = v
   return { m, head, legs, trunk, arms, shoulder, chest, waist, hip, bust, belly, limb, muscle, neck, hands, feet, stoop }
@@ -71,15 +76,19 @@ function rowOf(age: number, frame: number): Row {
   for (const k of KEYS) out[k] = mix(mix(p[1][k], p[2][k], frame), mix(q[1][k], q[2][k], frame), t)
   return out
 }
-/** The fifteen numbers of a figure. */
-export function shapeOf(f: Figure): Shape {
+/** The numbers of a figure. `more`: what was added to it (touches.ts). */
+export function shapeOf(f: Figure, more: Partial<Record<Field, number>> = {}): Shape {
   const r = rowOf(f.age, f.frame)
   const [lo, , hi] = heights(f.age, f.frame)
   const height = within(f.height, lo, hi)
   const d = height - r.m
   const young = f.age < 14
-  const w = within(f.weight, -1, 1) * (young ? 0.6 : 1)
-  const m = within(f.muscle, -1, 1) * (young ? 0.3 : 1)
+  const grown = isGrown(f)
+  const w = within(f.weight, -1, grown ? MOST.weight : 1) * (young ? 0.6 : 1)
+  const strong = within(f.muscle, -1, grown ? MOST.muscle : 1) * (young ? 0.3 : 1)
+  const m = Math.min(1, strong)
+  // (from well trained on, it is the arms, the back and the thighs that grow)
+  const mass = grown ? 0.35 * within((strong - 0.55) / 0.45, 0, 1) + 1.1 * Math.max(0, strong - 1) : 0
   // (the last of the way does most: from well built it goes on to really big)
   const up = Math.max(0, w) * (0.5 + 0.5 * Math.max(0, w))
   const down = Math.max(0, -w)
@@ -95,27 +104,38 @@ export function shapeOf(f: Figure): Shape {
     waist: r.waist + 0.38 * up - 0.1 * down - 0.02 * m,
     hip: r.hip + 0.2 * up - 0.09 * down,
     bust: young ? r.bust : Math.max(0, r.bust + (0.15 * w + 0.3 * up) * she),
-    belly: within(r.belly * (1 - down) + up * mix(0.6, 0.85, f.frame) - 0.12 * Math.max(0, m), 0, 1.2),
+    belly: within(r.belly * (1 - down) + up * mix(0.6, 0.85, f.frame) - 0.12 * Math.max(0, m) - 0.9 * Math.max(0, w - 1), 0, 1.1),
     limb: r.limb + 0.33 * up - 0.13 * down + 0.07 * m,
     muscle: within(r.muscle + 0.5 * m, 0, 1),
     neck: r.neck + 0.26 * up - 0.07 * down + 0.1 * m,
     hands: r.hands,
     feet: r.feet,
+    mass: mass * mix(0.7, 1, f.frame),
+    round: 0,
+    seat: 0,
+    cut: grown ? within(0.75 * Math.max(0, strong) + (f.cut ?? 0), 0, 1.25) * within(1.15 - 1.5 * Math.max(0, w) + 0.4 * down, 0, 1) : 0,
+    // (past really heavy it is the whole middle that grows, not one place of it)
+    paunch: 1.7 * Math.max(0, w - 1),
+    apple: f.frame * within((f.age - 14) / 4, 0, 1) * (1 - 0.7 * Math.max(0, w)),
     stoop: r.stoop,
   }
-  for (const [k, far] of Object.entries(TWEAKS) as [Tweak, number][]) s[k] += far * within(f.by?.[k] ?? 0, -1, 1)
+  // (a girl's chest is her age's: there is nothing to set there before she is grown)
+  for (const [k, far] of Object.entries(TWEAKS) as [Tweak, number][]) if (k !== 'bust' || grown) s[k] += far * within(f.by?.[k] ?? 0, -1, 1)
+  if (grown) for (const [k, v] of Object.entries(more) as [Field, number][]) s[k] += v
   s.legs = within(s.legs, 0.82, 1.15)
   s.arms = within(s.arms, 0.85, 1.12)
-  s.bust = young ? r.bust : within(s.bust, 0, 1.45)
+  s.bust = young ? r.bust : within(s.bust, 0, 1.75)
   s.belly = within(s.belly, 0, 1.3)
-  s.shoulder = within(s.shoulder, 0.78, 1.12)
-  s.chest = within(s.chest, 0.77, 1.3)
+  s.shoulder = within(s.shoulder, 0.78, 1.16)
+  s.chest = within(s.chest, 0.77, 1.42)
   // (the shoulders' own field is over the chest's, which carries the arms out too)
   s.shoulder -= 0.5 * (s.chest - BASE.chest)
-  s.hip = within(s.hip, 0.81, 1.38)
-  s.waist = within(Math.max(s.waist, 0.74 * s.hip), 0.75, 1.48)
-  s.limb = within(s.limb, 0.76, 1.36)
-  s.neck = within(s.neck, 0.7, 1.32)
+  s.hip = within(s.hip, 0.81, 1.38) + 0.24 * Math.max(0, w - 1)
+  s.waist = within(Math.max(s.waist, 0.74 * s.hip), 0.75, 1.48) - 0.1 * Math.max(0, w - 1)
+  s.limb = within(s.limb, 0.76, 1.46)
+  s.neck = within(s.neck, 0.7, 1.44)
+  s.mass = within(s.mass, 0, 1.15)
+  s.cut = within(s.cut, 0, 1.25)
   s.tall = height / (1.749 + 0.271 * (s.head - 1) + 0.75 * (s.legs - 1) + 0.42 * (s.trunk - 1))
   return s
 }
@@ -125,7 +145,8 @@ export function faceOf(age: number, frame: number, weight = 0): Partial<Record<F
   const old = within((age - 45) / 30, 0, 1)
   const man = frame * within((age - 11) / 8, 0, 1)
   const she = (1 - frame) * within((age - 9) / 9, 0, 1)
-  const fat = Math.max(0, weight)
+  // (past really heavy the face hardly follows)
+  const fat = Math.min(1, Math.max(0, weight)) + 0.25 * Math.max(0, weight - 1)
   const thin = Math.max(0, -weight) * (1 - kid)
   return {
     jaw: mix(-0.06, 0.05, frame) * (1 - kid),
@@ -170,7 +191,7 @@ export function faceOf(age: number, frame: number, weight = 0): Partial<Record<F
  *  being a child's. */
 const CHILD: Partial<Record<Feature, [number, number]>> = {
   muzzle: [-0.7, 0.1], noseOut: [-0.3, 0.3], noseLong: [-0.12, 0.08], noseRoot: [-0.6, 0.5], noseHump: [-0.4, 0.3], noseWide: [-0.2, 0.26], noseTip: [-0.2, 0.3],
-  chin: [-0.5, 0.5], full: [-0.2, 0.42], cheek: [-0.3, 0.45], wide: [-0.07, 0.06], chinWide: [-0.08, 0.3], bones: [-0.5, 0.5], sag: [0, 0], hood: [-0.4, 0.7], ridge: [-1, 0], jaw: [-0.08, 0.08], lipsFull: [-0.12, 0.34], browThick: [-0.4, 0.2], browTilt: [-0.9, 0.05], browArch: [-0.5, 0.7],
+  chin: [-0.5, 0.5], full: [-0.2, 0.42], cheek: [-0.3, 0.45], wide: [-0.07, 0.06], chinWide: [-0.08, 0.3], bones: [-0.5, 0.5], sag: [0, 0], hood: [-0.4, 0.7], ridge: [-1, 0], bags: [0, 0.15], cleft: [0, 0.2], temples: [0, 0.3], underbite: [-0.1, 0.05], noseBent: [-0.25, 0.25], eyeOut: [-0.3, 0.6], jaw: [-0.08, 0.08], lipsFull: [-0.12, 0.34], browThick: [-0.4, 0.2], browTilt: [-0.9, 0.05], browArch: [-0.5, 0.7],
 } // prettier-ignore
 const P = (id: string, ...colors: (string | null)[]): Worn => (colors.length ? { id, colors } : { id })
 /** A person as a player makes them: this is what is kept, copied and sent. `face`: how much each feature differs from
@@ -188,6 +209,12 @@ export type Wish = {
   face?: Partial<Record<Feature, number>>
   rest?: Partial<Record<Move, number>>
   marks?: Marks
+  /** the right eye's colour, when it is another; teeth; a white lock over the forehead (0 to 1) */
+  eye2?: string
+  teeth?: Teeth
+  streak?: number
+  /** what they had done, and how much (touches.ts) */
+  touches?: Touches
   comb?: Recipe['comb']
   /** what is in their hand: a tool's name (lab/engines/tools), and the number it is made of */
   hold?: { what: string; seed: number }
@@ -203,6 +230,16 @@ export function tintOf(skin: string): { lips: string; blush: string } {
       .padStart(2, '0')
   return { lips: `#${h(r * 0.83)}${h(g * 0.5)}${h(b * 0.52)}`, blush: `#${h(r * 0.93)}${h(g * 0.48)}${h(b * 0.42)}` }
 }
+/** A bare nail's colour: the skin's, a little paler and pinker. */
+const nailOf = (skin: string) =>
+  `#${[1, 3, 5]
+    .map((k, a) => {
+      const v = parseInt(skin.slice(k, k + 2), 16)
+      return Math.round(v + (255 - v) * [0.22, 0.1, 0.14][a])
+        .toString(16)
+        .padStart(2, '0')
+    })
+    .join('')}`
 /** High hair cannot stand up in a hat: what it looks like combed down under one (the words keep the real one). */
 const UNDER_HAT: Record<string, string> = {
   'top-curls': 'crop', 'fade-curls': 'crop', 'flat-top': 'crop', spiky: 'crop', crest: 'crop', quiff: 'short', undercut: 'short', messy: 'short', bun: 'low-bun', 'top-knot': 'low-bun', 'man-bun': 'low-bun',
@@ -219,20 +256,64 @@ export const hairUnder = (parts: Wish['parts'], open = OPEN.test(parts.hat?.id ?
 export function person(name: string, o: Wish, open?: boolean): Recipe {
   const { figure: f } = o
   const own = faceOf(f.age, f.frame, f.weight)
+  const more = touched(f, o.touches)
+  const [grown, she] = [isGrown(f), isWoman(f)]
   const face = { ...own }
   for (const [k, v] of Object.entries(o.face ?? {})) face[k as Feature] = (own[k as Feature] ?? 0) + v
   for (const k of Object.keys(face) as Feature[]) {
     const [a, b] = (f.age < 14 && CHILD[k]) || LIMIT[k]
     face[k] = within(face[k]!, a, b)
   }
+  // (what was added goes a little past what anyone is born with)
+  for (const [k, v] of Object.entries(more.face) as [Feature, number][]) {
+    const [a, b] = LIMIT[k]
+    face[k] = within((face[k] ?? 0) + v, Math.min(a, face[k] ?? 0), b + 0.4 * (b - a))
+  }
+  if (more.straight) face.noseBent = 0
+  // (a smooth lid comes lower over the eye)
+  if (face.oneLid) face.eyeOpen = within((face.eyeOpen ?? 0) - 0.17 * face.oneLid, LIMIT.eyeOpen[0], LIMIT.eyeOpen[1])
   const tint = tintOf(o.skin)
+  const parts = { ...hairUnder(o.parts, open) }
+  // (long nails, great lashes: a grown woman's; no shirt: a grown man's)
+  for (const [s, w] of Object.entries(parts) as [Slot, Worn][]) if (HERS.includes(w.id) && !(grown && she)) delete parts[s]
+  if (o.parts.hands) delete parts.nails
+  const grew = parts.hair && more.hair[parts.hair.id]
+  if (grew) parts.hair = { ...parts.hair, id: grew }
+  if (parts.top && HIS.includes(parts.top.id) && !(grown && !she)) parts.top = P('tee-in')
+  const marks: Marks = { ...o.marks }
+  if (!(grown && she)) {
+    delete marks.lids
+    delete marks.liner
+    delete marks.contour
+  }
+  if (!grown) {
+    delete marks.ink
+    delete marks.tan
+    delete marks.fur
+  }
+  if (she) delete marks.fur
+  for (const k of ['liner', 'contour', 'tan'] as const) if (more.marks[k]) marks[k] = Math.max(marks[k] ?? 0, more.marks[k])
+  // (a little of its own colour on any mouth; painted lips are a grown woman's)
+  const paint = (o.paint ?? 0.3) + more.paint
+  const bare = !(grown && she)
   return {
     v: 1,
     name,
-    shape: shapeOf(f),
+    shape: shapeOf(f, more.shape),
     face,
-    skin: { base: o.skin, lips: o.lips ?? tint.lips, blush: tint.blush, red: o.red ?? 0.5, paint: o.paint ?? 0.3, stubble: o.stubble, ...o.marks },
+    skin: {
+      base: o.skin,
+      lips: bare ? tint.lips : (o.lips ?? tint.lips),
+      blush: tint.blush,
+      red: within((o.red ?? 0.5) + more.red, 0, 1),
+      paint: within(paint, 0, bare ? 0.45 : 1),
+      stubble: o.stubble,
+      ...marks,
+    },
     eye: o.eye,
+    eye2: o.eye2,
+    teeth: more.white ? { ...o.teeth, white: Math.max(o.teeth?.white ?? 0, more.white), gap: (o.teeth?.gap ?? 0) * (1 - more.white) } : o.teeth,
+    streak: o.streak,
     hair: o.hair,
     tips: o.tips,
     comb: o.comb,
@@ -243,7 +324,9 @@ export function person(name: string, o: Wish, open?: boolean): Recipe {
       eyes: P('eyes'),
       brows: P(f.frame > 0.5 && f.age > 14 ? 'brows-full' : 'brows-soft'),
       lashes: P(f.frame < 0.5 ? 'lash-long' : 'lash-thin'),
-      ...hairUnder(o.parts, open),
+      // (every hand has nails; under a glove they are not seen)
+      ...(o.parts.hands ? {} : { nails: { id: 'nails-bare', colors: [nailOf(o.skin), null] } }),
+      ...parts,
     },
   }
 }

@@ -73,16 +73,28 @@ export const FEATURES = [
   'browArch',
   'browApart',
   'earsOut',
+  'eyeOut',
+  'innerFold',
+  'oneLid',
+  'bags',
+  'dimples',
+  'cleft',
+  'noseBent',
+  'mouthBent',
+  'lipLow',
+  'underbite',
+  'temples',
+  'lobes',
 ] as const
 export type Feature = (typeof FEATURES)[number]
 /** The features as a player finds them: under which heading, and each one's name. */
 export const FEATURE_NAMES: [string, [Feature, string][]][] = [
-  ['צורת הפנים', [['faceLong', 'אורך'], ['wide', 'רוחב'], ['full', 'מלאות'], ['forehead', 'מצח'], ['bones', 'עצמות לחיים'], ['cheek', 'לחיים'], ['jaw', 'לסת'], ['chin', 'סנטר'], ['chinWide', 'רוחב הסנטר'], ['sag', 'עור רפוי']]],
-  ['עיניים', [['eyeSize', 'גודל'], ['eyeOpen', 'פתיחה'], ['eyeApart', 'מרחק'], ['eyeTilt', 'הטיה'], ['hood', 'קפל העפעף']]],
-  ['אף', [['noseLong', 'אורך'], ['noseWide', 'רוחב'], ['noseOut', 'בליטה'], ['noseRoot', 'שורש'], ['noseHump', 'גשר'], ['noseTip', 'קצה'], ['noseUp', 'סולד']]],
-  ['פה', [['lipsFull', 'שפתיים'], ['lipTop', 'שפה עליונה'], ['lipsWide', 'רוחב'], ['mouthHigh', 'גובה'], ['muzzle', 'בליטה']]],
+  ['צורת הפנים', [['faceLong', 'אורך'], ['wide', 'רוחב'], ['full', 'מלאות'], ['forehead', 'מצח'], ['bones', 'עצמות לחיים'], ['cheek', 'לחיים'], ['jaw', 'לסת'], ['chin', 'סנטר'], ['chinWide', 'רוחב הסנטר'], ['cleft', 'גומה בסנטר'], ['temples', 'רקות שקועות'], ['sag', 'עור רפוי']]],
+  ['עיניים', [['eyeSize', 'גודל'], ['eyeOpen', 'פתיחה'], ['eyeApart', 'מרחק'], ['eyeTilt', 'הטיה'], ['hood', 'קפל העפעף'], ['oneLid', 'עפעף חלק'], ['innerFold', 'קפל בזווית הפנימית'], ['eyeOut', 'עיניים בולטות'], ['bags', 'שקיות מתחת']]],
+  ['אף', [['noseLong', 'אורך'], ['noseWide', 'רוחב'], ['noseOut', 'בליטה'], ['noseRoot', 'שורש'], ['noseHump', 'גשר'], ['noseTip', 'קצה'], ['noseUp', 'סולד'], ['noseBent', 'אף עקום']]],
+  ['פה', [['lipsFull', 'שפתיים'], ['lipTop', 'שפה עליונה'], ['lipLow', 'שפה תחתונה'], ['lipsWide', 'רוחב'], ['mouthHigh', 'גובה'], ['muzzle', 'בליטה'], ['underbite', 'לסת קדימה'], ['mouthBent', 'פה עקום'], ['dimples', 'גומות חן']]],
   ['גבות', [['browThick', 'עובי'], ['browHigh', 'גובה'], ['browTilt', 'הטיה'], ['browArch', 'קשת'], ['browApart', 'מרחק'], ['ridge', 'עצם הגבה']]],
-  ['אוזניים', [['ears', 'גודל'], ['earsOut', 'בולטות']]],
+  ['אוזניים', [['ears', 'גודל'], ['earsOut', 'בולטות'], ['lobes', 'תנוכים']]],
 ] // prettier-ignore
 /** what a part of the head is, for the fields that treat it apart */
 export type HeadPart = 'skin' | 'eye' | 'lash' | 'brow' | 'teeth' | 'worn' | 'hair' | 'hat' | 'beard'
@@ -116,6 +128,8 @@ export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out
   put('eyeSize', sx * ex * eye, y * eye, (z - EYE[2]) * eye)
   const far = part === 'eye' ? 1 : smooth(0.055, 0.02, Math.hypot(ex, y * 0.8)) * front
   put('eyeApart', mid * 0.0325 * far * (part === 'eye' ? 1 : smooth(0.008, 0.02, ax)), 0, 0)
+  // (the ball and its lids come out together)
+  put('eyeOut', 0, 0, 0.0066 * (part === 'eye' ? 1 : smooth(0.034, 0.0215, de)))
   if (part === 'eye') return
   // the mouth goes up or down whole, in or out with the bone under it: its teeth too
   const lipsAt = smooth(-0.04, -0.047, y) * smooth(-0.094, -0.073, y) * smooth(0.048, 0.026, ax) * smooth(0.02, 0.05, z)
@@ -135,12 +149,30 @@ export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out
     put('noseHump', 0, 0, 0.0014)
     return
   }
+  // the inner corner's own fold: the skin by the nose comes out over it and a little down, and the corner is a soft point
+  const inEye = spot(ax, y, 0.0168, 0.0005, 0.0062, 0.0075) * front
+  put('innerFold', mid * 0.0046 * inEye, -0.002 * inEye * smooth(-0.004, 0.006, y), 0.0026 * inEye)
+  // no fold over the lid: the hollow above it is filled, and the lid's skin is one smooth slope from the brow
+  const over1 = spot(ax, y, 0.034, 0.0165, 0.021, 0.0062) * front
+  put('oneLid', 0, -0.0024 * over1, 0.0056 * over1)
+  put(
+    'bags',
+    0,
+    -0.0008 * spot(ax, y, 0.032, -0.0205, 0.0155, 0.005) * front,
+    0.0046 * spot(ax, y, 0.032, -0.0205, 0.0155, 0.0052) * front - 0.0026 * spot(ax, y, 0.0315, -0.0285, 0.016, 0.0035) * front,
+  )
   put('eyeTilt', mid * -y * eye * 0.12, ex * eye * 0.3, 0)
   const lower = smooth(0.03, -0.035, y) * chinUp
   put('wide', x * lower * front, 0, 0)
   put('jaw', x * smooth(-0.025, -0.06, y) * front * chinUp, 0, 0)
   const c = Math.exp(-(((ax / 0.026) ** 2 + ((y + 0.098) / 0.024) ** 2) as number)) * smooth(0, 0.045, z)
   put('chin', 0, -0.012 * c, 0.02 * c)
+  // a line down the chin; a dent beside each corner of the mouth; the hollow of the temples
+  put('cleft', 0, 0, (-0.0056 * bell(ax, 0, 0.0052) + 0.0022 * bell(ax, 0.0085, 0.005)) * bell(y, -0.0955, 0.0095) * smooth(0.03, 0.055, z))
+  const dim = spot(ax, y, 0.0395, -0.0525, 0.0048, 0.0068) * front
+  put('dimples', mid * -0.0034 * dim, 0, -0.0048 * dim)
+  put('temples', mid * -0.0052 * spot(y, z, 0.026, 0.03, 0.021, 0.024) * smooth(0.045, 0.062, ax), 0, 0)
+  put('underbite', 0, 0, 0.0068 * smooth(-0.056, -0.066, y) * smooth(0.045, 0.02, ax) * smooth(0.01, 0.05, z) * chinUp)
   put('chinWide', x * smooth(-0.066, -0.09, y) * smooth(0, 0.035, z) * chinUp, 0, 0)
   const ch = spot(ax, y, 0.041, -0.035, 0.027, 0.027) * front
   put('cheek', mid * 0.009 * ch, 0, 0.012 * ch)
@@ -169,12 +201,17 @@ export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out
   put('noseTip', x * ball, (y + 0.031) * ball, (z - 0.103) * ball * 0.8)
   put('noseRoot', 0, 0, 0.0052 * spot(ax, y, 0, 0.007, 0.0125, 0.0165) * smooth(0.06, 0.085, z))
   put('noseHump', 0, 0, 0.0034 * spot(ax, y, 0, -0.0105, 0.0095, 0.0105) * smooth(0.075, 0.09, z))
+  // (a nose that was broken once, a mouth that is not level: the only features whose two sides differ)
+  put('noseBent', 0.0052 * smooth(0.03, 0.012, ax) * smooth(0.06, 0.08, z) * (bell(y, -0.008, 0.011) - 0.55 * bell(y, -0.031, 0.0105)), 0, 0)
+  put('mouthBent', 0.0016 * lipsAt, x * 0.075 * lipsAt, 0)
   const m = lipLine(ax)
   const lips = spot(ax, y, 0, m, 0.03, 0.0125) * smooth(0.04, 0.07, z)
   const off = y - m
   put('lipsFull', 0, off * lips * 1.1, 0.0032 * lips * smooth(0.03, 0.01, ax))
   const over = smooth(m, m + 0.003, y)
   put('lipTop', 0, off * lips * 1.1 * over, 0.0026 * lips * over * smooth(0.03, 0.01, ax))
+  const below = smooth(m, m - 0.003, y)
+  put('lipLow', 0, off * lips * 1.1 * below, 0.0032 * lips * below * smooth(0.03, 0.01, ax))
   put('lipsWide', x * smooth(0.046, 0.026, ax) * spot(0, y, 0, m, 1, 0.022) * smooth(0.03, 0.06, z), 0, 0)
   // the skin over the upper lid, down on it
   const fold = spot(ax, y, 0.036, 0.0148, 0.0195, 0.0058) * front
@@ -196,6 +233,8 @@ export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out
   if (part === 'skin') {
     // (turned out from where they join the head)
     const back = Math.max(0, 0.002 - z) * smooth(0.066, 0.074, ax) * bell(y, -0.006, 0.05)
+    const lobe = smooth(-0.022, -0.034, y) * smooth(0.0665, 0.074, ax) * smooth(0.03, 0.01, z)
+    put('lobes', 0, -0.0085 * lobe, 0.001 * lobe)
     put('earsOut', mid * 0.42 * back, 0, 0.1 * back)
   }
 }
@@ -212,24 +251,25 @@ export const MOVES = ['shut', 'blinkL', 'blinkR', 'arcL', 'arcR', 'squint', 'bro
 export type Move = (typeof MOVES)[number]
 
 /** an upper lid turned down over its ball, `k` of the way (1 shut); it goes round the ball, never through it */
-function lidDown(ax: number, y: number, z: number, k: number): [number, number] {
+function lidDown(ax: number, y: number, z: number, k: number, lash = false): [number, number] {
   const dz = z - EYE[2]
   const u = (ax - EYE[0]) / LID.w
   const r = Math.hypot(y, dz)
   const R = Math.sqrt(Math.max(1e-6, LID.r ** 2 - (ax - EYE[0]) ** 2))
-  if (dz < 0.002 || Math.abs(u) > 1.6) return [0, 0]
+  if (dz < 0.002 || Math.abs(u) > (lash ? 3 : 1.6)) return [0, 0]
   const uc = clamp(u, -0.99, 0.99)
   const ang = (v: number) => Math.asin(clamp(v / R, -0.98, 0.98))
   const [top, low] = [ang(lidTop(uc)), ang(lidLow(uc))]
   const meet = mix(low, top, 0.13) - 0.02
   const th = Math.atan2(y, dz)
-  const side = smooth(1.5, 0.96, Math.abs(u))
-  const skin = smooth(R + 0.013, R + 0.004, r)
+  const side = lash ? 1 : smooth(1.5, 0.96, Math.abs(u))
+  // (long lashes go round whole with their edge)
+  const skin = lash ? 1 : smooth(R + 0.013, R + 0.004, r)
   let to = 0
   const middle = mix(low, top, 0.5)
   if (th >= top) {
     // (the fold over the lid gives the skin for it)
-    to = (meet - top) * smooth(top + 0.72, top, th)
+    to = (meet - top) * (lash ? 1 : smooth(top + 0.72, top, th))
   } else if (th > middle) to = meet - top
   else if (th > low - 0.4) to = (meet - low) * smooth(low - 0.4, low, th)
   const turned = th + to * k * side * skin
@@ -261,8 +301,8 @@ export function movesAt(x: number, y: number, z: number, part: HeadPart, out: Fl
   // where the place is with the mouth closed: what the rest is measured from
   const yc = y + shut
   if (part !== 'brow') {
-    const [y1, z1] = lidDown(ax, y, z, 1)
-    const [yh, zh] = lidDown(ax, y, z, 0.5)
+    const [y1, z1] = lidDown(ax, y, z, 1, part === 'lash')
+    const [yh, zh] = lidDown(ax, y, z, 0.5, part === 'lash')
     put(x > 0 ? 'blinkL' : 'blinkR', 0, y1, z1)
     put(x > 0 ? 'arcL' : 'arcR', 0, yh - y1 / 2, zh - z1 / 2)
   }

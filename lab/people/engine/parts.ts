@@ -1,3 +1,4 @@
+import { ADORN } from './adorn'
 import { EXTRAS } from './extras'
 import { BEARDS, HAIRS_MADE } from './hairs'
 import type { Self } from '../person'
@@ -67,7 +68,7 @@ const person: Spec[] = [
     },
   },
 ]
-const brow = (id: string, name: string, h: (t: number) => number, out?: number): Spec => ({
+const brow = (id: string, name: string, h: (t: number) => number, out?: number, joined = false): Spec => ({
   id,
   slot: 'brows',
   name,
@@ -77,7 +78,7 @@ const brow = (id: string, name: string, h: (t: number) => number, out?: number):
     pieces: [
       {
         name: 'brows',
-        f: onNeck(s.body, headOf(s).browOf(h, out)),
+        f: onNeck(s.body, headOf(s).browOf(h, out, joined)),
         lo: fromHead(s.body, [-0.062, 0.008, 0.03]),
         hi: fromHead(s.body, [0.062, 0.042, 0.105]),
         h: 0.0013 * s.body.b.head,
@@ -97,6 +98,7 @@ const brows: Spec[] = [
   brow('brows-soft', 'גבות עדינות', (t) => 0.0026 * smooth(-0.1, 0.18, t) * (1 - 0.72 * smooth(0.45, 1, t))),
   brow('brows-full', 'גבות מלאות', (t) => 0.0032 * smooth(-0.12, 0.12, t) * (1 - 0.7 * smooth(0.5, 1, t)), 0.0014),
   brow('brows-bushy', 'גבות עבות', (t) => 0.0043 * smooth(-0.15, 0.1, t) * (1 - 0.55 * smooth(0.6, 1, t)) + 0.0005 * Math.sin(t * 60), 0.0024),
+  brow('brows-joined', 'גבות מחוברות', (t) => 0.0036 * (1 - 0.68 * smooth(0.5, 1, t)) + 0.0004 * Math.sin(t * 55), 0.0016, true),
 ]
 const lash = (id: string, name: string, thick: number, long: number): Spec => ({
   id,
@@ -926,6 +928,7 @@ export const PARTS: Spec[] = [
   ...hats,
   ...extras,
   ...EXTRAS,
+  ...ADORN,
   ...LIBRARY,
 ].map((q) => (BIG.includes(q.id) ? { ...q, make: (s) => light(q.make(s)) } : q))
 export const inSlot = (s: Slot) => PARTS.filter((p) => p.slot === s)

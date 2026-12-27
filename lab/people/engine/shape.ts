@@ -28,10 +28,44 @@ export type Shape = {
   neck: number
   hands: number
   feet: number
+  /** really big: a trainer's arms, shoulders, back and thighs, over what `muscle` gives */
+  mass: number
+  /** a chest that was made round and high (what a surgeon does; `bust` is how large) */
+  round: number
+  /** fuller behind and at the hips, over a narrow waist */
+  seat: number
+  /** the muscles' own hills and lines on a bare trunk: clothes do not show them */
+  cut: number
+  /** the apple of a man's throat */
+  apple: number
+  /** a really big belly, over the belt */
+  paunch: number
   /** bent with the years: a way of standing, not a form (see `stand` in `poses.ts`) */
   stoop: number
 }
-export const FIELDS = ['head', 'legs', 'trunk', 'arms', 'shoulder', 'chest', 'waist', 'hip', 'bust', 'belly', 'limb', 'muscle', 'neck', 'hands', 'feet'] as const
+export const FIELDS = [
+  'head',
+  'legs',
+  'trunk',
+  'arms',
+  'shoulder',
+  'chest',
+  'waist',
+  'hip',
+  'bust',
+  'belly',
+  'limb',
+  'muscle',
+  'neck',
+  'hands',
+  'feet',
+  'mass',
+  'round',
+  'seat',
+  'cut',
+  'apple',
+  'paunch',
+] as const
 export type Field = (typeof FIELDS)[number]
 export const MIDDLE: Shape = {
   tall: 1,
@@ -50,12 +84,24 @@ export const MIDDLE: Shape = {
   neck: BASE.neck,
   hands: 1,
   feet: 1,
+  mass: 0,
+  round: 0,
+  seat: 0,
+  cut: 0,
+  apple: 0,
+  paunch: 0,
   stoop: 0,
 }
 
 /** How a part follows the body: a thing of the head goes with the head alone; what hangs keeps the hips' width down to
  *  its hem and does not cling to a leg; what lies further out (`off`, metres) spans a hollow instead of following it. */
-export type Follow = { head?: boolean; hang?: boolean; off?: number; /** from the head down over the shoulders: long hair, a scarf over the head */ drape?: boolean }
+export type Follow = {
+  head?: boolean
+  hang?: boolean
+  off?: number
+  /** from the head down over the shoulders: long hair, a scarf over the head */ drape?: boolean
+  /** bare skin: the muscles' own hills are on it alone */ skin?: boolean
+}
 
 const body = makeBody(BASE)
 const { S, W, dir } = body
@@ -137,8 +183,42 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
   const hills = Math.min(1, bell(ax, sep, bw) + (off > 0.01 ? 0.5 * bell(ax, 0, 0.05) : 0))
   const bh = hills * (y > 1.245 ? bell(y, 1.245, 0.062) : bell(y, 1.245, 0.044 + off * 1.6)) * smooth(-0.01, 0.075, z) * r
   add(F('bust'), 0.006 * bh * reach(x / 0.08), -0.004 * bh, 0.05 * bh)
-  const be = (y > 1.03 ? bell(ty, 1.03, 0.135) : bell(ty, 1.03, o.hang ? 0.2 : 0.1)) * r
+  // (made round: the slope over them is filled and they sit higher and nearer; the cloth lies over it as over any chest)
+  const rh = hills * bell(y, 1.285, 0.045 + off) * smooth(-0.01, 0.075, z) * r
+  add(F('round'), 0, 0.005 * bh, 0.024 * rh + 0.006 * bh)
+  const be = (y > 1.03 ? bell(ty, 1.03, 0.135) : bell(ty, 1.03, o.hang ? 0.2 : 0.125)) * r
   add(F('belly'), be * 0.03 * ux, 0, be * (0.092 * smooth(-0.03, 0.085, z) * bell(x, 0, 0.17) - 0.006 * smooth(0.02, -0.08, z)))
+  // a really big belly is round, not deep at one height
+  const ph = hill(ty, 1.09, 1.13, y > 1.1 ? 0.19 : o.hang ? 0.2 : 0.135) * r
+  add(F('paunch'), ph * 0.03 * ux, 0, ph * (0.1 * smooth(-0.04, 0.08, z) * bell(x, 0, 0.2) - 0.016 * smooth(0.02, -0.08, z)))
+
+  // behind and at the sides, over the thighs' tops; the small of the back goes in a little
+  const beh = hill(ty, 0.9, 0.95, y > 0.93 ? 0.12 : o.hang ? 0.2 : 0.13) * r
+  add(F('seat'), beh * 0.018 * ux, 0, -beh * 0.043 * smooth(0.05, -0.06, z) * (0.76 + 0.24 * bell(ax, 0.07, 0.05)) + 0.006 * bell(y, 1.08, 0.05) * smooth(0, -0.07, z) * r)
+
+  // ── really big: the back broad under the arms, the chest deep, the slope from neck to shoulder full ──
+  const lat = hill(ty, 1.2, 1.3, 0.09) * r
+  const trap = bell(y, 1.43, 0.035) * bell(ax, 0.075, 0.04) * r
+  add(
+    F('mass'),
+    lat * 0.02 * ux + a * sx * (0.02 + 0.012 * smooth(0, 0.5, t)),
+    0.012 * trap,
+    r * (0.02 * bell(y, 1.29, 0.08) * smooth(0, 0.08, z) * bell(ax, 0.065, 0.075) - 0.012 * lat * smooth(-0.02, -0.09, z)),
+  )
+  if (o.skin && r > 0) {
+    // what a trained trunk shows: two plates on the chest with an edge under them, three pairs down the belly with a line
+    // between, and the hollow from the hips' bones inwards
+    const fr = smooth(0.02, 0.06, z) * r
+    const plate = smooth(1.195, 1.232, y) * smooth(1.385, 1.33, y) * smooth(0.004, 0.026, ax) * smooth(0.145, 0.115, ax)
+    const under = bell(y, 1.19, 0.014) * smooth(0.14, 0.09, ax)
+    let rows = 0
+    for (const at of [1.152, 1.1, 1.046]) rows += bell(y, at, 0.019) * bell(ax, 0.036, 0.02)
+    const line = smooth(1.2, 1.17, y) * smooth(0.96, 1.0, y)
+    const mid = line * bell(ax, 0, 0.0105) + 0.7 * line * bell(ax, 0.078, 0.013)
+    const vee = bell(ax - 0.062 - (y - 0.955) * 0.75, 0, 0.012) * hill(y, 0.945, 1.0, 0.02)
+    add(F('cut'), 0, 0, fr * (0.0085 * plate - 0.0035 * under + 0.0052 * rows - 0.0042 * mid - 0.0045 * vee))
+  }
+  if (!o.hang) add(F('apple'), 0, 0, 0.0062 * bell(y, 1.455, 0.011) * bell(ax, 0, 0.0105) * smooth(0.01, 0.035, z))
 
   // ── limbs: thicker round their own line ──
   if (a > 0) {
@@ -156,6 +236,8 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
     add(F('limb'), sx * d[0] * lim, d[1] * lim, d[2] * lim)
     const mus = ((a * reach(l / R)) / l) * (0.011 * bell(t, 0.24, 0.15) + 0.007 * bell(t, 0.64, 0.12) + 0.008 * bell(t, 0.02, 0.12))
     add(F('muscle'), sx * d[0] * mus, d[1] * mus, d[2] * mus)
+    const big = ((a * reach(l / R)) / l) * (0.0145 * bell(t, 0.27, 0.15) + 0.0105 * bell(t, 0.65, 0.12) + 0.014 * bell(t, 0.03, 0.12))
+    add(F('mass'), sx * d[0] * big, d[1] * big, d[2] * big)
     add(F('hands'), sx * (ax - W[0]) * a * hand, (y - W[1]) * a * hand, (z - W[2]) * a * hand)
   }
   add(F('muscle'), (r * ux + a * sx * reach(S[0] / 0.15)) * hill(mix(y, S[1], a), 1.24, 1.38, 0.08) * 0.016, 0, r * bell(y, 1.29, 0.075) * 0.016 * smooth(0, 0.08, z) * bell(ax, 0.07, 0.07))
@@ -170,6 +252,8 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
     const free = smooth(0, 0.09, ax)
     add(F('limb'), sx * d[0] * g * free, 0, d[1] * g)
     add(F('muscle'), sx * d[0] * g * free * 0.08, 0, d[1] * g * 0.08)
+    const calf = 0.13 * bell(lt, 0.2, 0.16) + 0.16 * bell(lt, 0.68, 0.1)
+    add(F('mass'), sx * d[0] * g * free * calf, 0, d[1] * g * calf)
   }
   if (o.hang && y < 1) {
     const th = body.LEG(0.14)

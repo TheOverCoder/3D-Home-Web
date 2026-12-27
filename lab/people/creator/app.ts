@@ -2,8 +2,11 @@ import { assemble, Store, type Person } from '../engine/assemble'
 import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
 import { FEATURE_NAMES } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
-import { faceOf, heights, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
-import { LIMIT, type Worn } from '../engine/recipe'
+import { diceOf, INKS, POLISH, quirksBy, rootsOf, type Quirks } from '../engine/looks'
+import { HERS, HIS, isGrown, isWoman, TOUCHES, touchesFor } from '../engine/touches'
+import { drawingOf, type PrintName } from '../../engines/cloth/prints'
+import { faceOf, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
+import { LIMIT, type Marks, type Teeth, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
 import type { Row } from '../../engines/base/rows'
@@ -30,6 +33,20 @@ let tailor: Tailor
 let stock: (s: Store) => void
 const stocked = new Promise<Store>((ok) => (stock = ok))
 let me: Me = structuredClone(WISHES.farmer)
+/** what one person has and another may not: so that nothing of theirs stays on whoever comes after */
+const NOTHING: Partial<Me> = {
+  eye2: undefined,
+  streak: undefined,
+  teeth: undefined,
+  touches: undefined,
+  marks: undefined,
+  face: undefined,
+  rest: undefined,
+  lips: undefined,
+  comb: undefined,
+  stubble: undefined,
+  tips: undefined,
+}
 let tab = 'who'
 let slot: Slot = 'top'
 const lock: Locks = {}
@@ -217,6 +234,7 @@ const COLORS = [
   '#4a2e1e',
   '#2a2a2e',
 ]
+const much = (v: number) => `${Math.round(v * 100)}`
 const percent = (v: number) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}`)
 /** what has no picture of its own */
 const BARE: string[] = ['head', 'body', 'eyes']
@@ -231,6 +249,8 @@ function pic(id: string, who = false) {
   box.style.backgroundPosition = `${((k % 10) / 9) * 100}% ${(Math.floor(k / 10) / (rows - 1)) * 100}%`
   return box
 }
+const hers = () => isGrown(me.figure) && isWoman(me.figure)
+const his = () => isGrown(me.figure) && !isWoman(me.figure)
 /** the pictures of a slot's parts */
 let drawer = ''
 function pics(s: Slot, none: string | null, only?: string[]) {
@@ -243,6 +263,8 @@ function pics(s: Slot, none: string | null, only?: string[]) {
   }
   for (const c of cards.values()) {
     if (c.slot !== s || c.id.startsWith('made-') || (only && !only.includes(c.id))) continue
+    // (what is a grown woman's or a grown man's is offered to them alone)
+    if ((HERS.includes(c.id) && !hers()) || (HIS.includes(c.id) && !his())) continue
     const b = chip('', now === c.id, () => dress(s, { id: c.id }))
     b.append(pic(c.id), c.name)
     box.append(b)
@@ -267,7 +289,7 @@ let hint = ''
 function colorsOf(s: Slot) {
   const w = me.parts[s]
   const c = w && cards.get(w.id)
-  if (!c) return []
+  if (!c || HIS.includes(c.id)) return []
   const out: Node[] = []
   const n = Math.min(3, c.colors.length)
   for (let k = 0; k < n; k++) {
@@ -283,6 +305,66 @@ function colorsOf(s: Slot) {
   return out
 }
 
+// ── what is on a skin, in a mouth, and drawn on an arm ──
+type Much = 'freckles' | 'moles' | 'pimples' | 'tired' | 'vitiligo' | 'fur'
+const mark = (name: string, k: Much) =>
+  slider(name, me.marks?.[k] ?? 0, [0, 1], much, (v) => change({ marks: { ...me.marks, ...(k === 'vitiligo' ? { birthmark: undefined } : {}), [k]: v || undefined } }, true))
+const marked = (m: Marks) => {
+  change({ marks: { ...me.marks, ...m } })
+  show()
+}
+/** One of what the dice give, thrown until they give it. */
+function quirk<T>(of: (q: Quirks) => T | undefined | null): T | undefined {
+  for (let k = 0; k < 400; k++) {
+    const d = diceOf((Math.random() * 2 ** 31) | 0)
+    const v = of(quirksBy(d, rootsOf(d), { woman: isWoman(me.figure), age: me.figure.age, depth: 2 }))
+    if (v) return v
+  }
+}
+function bite(): Node[] {
+  const set = (t: Teeth, live = false) => change({ teeth: { ...me.teeth, ...t } }, live)
+  const kinds: [Teeth['with'], string][] = [[undefined, 'רגילות'], ['braces', 'גשר'], ['gold', 'שן זהב'], ['missing', 'שן חסרה']] // prettier-ignore
+  return [
+    h('שיניים'),
+    row(
+      ...kinds.map(([k, t]) =>
+        chip(t, me.teeth?.with === k, () => {
+          set({ with: k })
+          // (they are seen in a laugh)
+          stage.mood = k ? 'laugh' : 'calm'
+          show()
+        }),
+      ),
+    ),
+    slider('רווח בין הקדמיות', me.teeth?.gap ?? 0, [0, 1], much, (v) => set({ gap: v }, true)),
+    slider('לובן', me.teeth?.white ?? 0.35, [0, 1], much, (v) => set({ white: v }, true)),
+    slider('שפתיים פתוחות', me.rest?.open ?? 0, [0, 0.45], much, (v) => change({ rest: { ...me.rest, open: v, broad: v * 1.2 } }, true)),
+  ]
+}
+let where: 'left' | 'right' | 'chest' = 'left'
+function ink(): Node[] {
+  if (where === 'chest' && !his()) where = 'left'
+  const set = (n: string | undefined) => marked({ ink: { ...me.marks?.ink, [where]: n } })
+  const now = me.marks?.ink?.[where]
+  const at: [typeof where, string][] = [['left', 'יד שמאל'], ['right', 'יד ימין'], ...(his() ? [['chest', 'חזה'] as [typeof where, string]] : [])] // prettier-ignore
+  return [
+    h('קעקועים'),
+    row(
+      ...at.map(([k, t]) =>
+        chip(t, where === k, () => {
+          where = k
+          zoom(false)
+          show()
+        }),
+      ),
+    ),
+    row(
+      chip('בלי', !now, () => set(undefined)),
+      ...(where === 'chest' ? [] : [chip('שרוול מלא', now === 'sleeve', () => set('sleeve'))]),
+      ...INKS.map((n) => chip(drawingOf(n as PrintName).he, now === n, () => set(n))),
+    ),
+  ]
+}
 const spot = (s: [number, number] | null) => {
   change({ marks: { ...me.marks, spot: s } })
   show()
@@ -332,7 +414,7 @@ const VIEWS: Record<string, () => Node[]> = {
     const people = el('div', { className: 'pics' })
     for (const [k, w] of Object.entries(WISHES)) {
       const b = chip('', me.name === w.name, () => {
-        change(structuredClone(w))
+        change({ ...NOTHING, ...structuredClone(w) })
         show()
       })
       b.append(pic(k, true), w.name)
@@ -365,7 +447,7 @@ const VIEWS: Record<string, () => Node[]> = {
             { className: 'saved' },
             chip(q.name || `דמות ${i + 1}`, false, () => {
               const w = open(JSON.stringify(q))
-              if (w) change({ ...w, name: q.name })
+              if (w) change({ ...NOTHING, ...w, name: q.name })
               show()
             }),
             Object.assign(
@@ -394,7 +476,7 @@ const VIEWS: Record<string, () => Node[]> = {
             note.textContent = 'זה לא טקסט של דמות.'
             return
           }
-          change({ ...w, name: w.name ?? 'דמות' })
+          change({ ...NOTHING, ...w, name: w.name ?? 'דמות' })
           show()
         }),
       ),
@@ -436,8 +518,21 @@ const VIEWS: Record<string, () => Node[]> = {
           set({ frame: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
         },
       ),
-      slider('משקל', f.weight, [-1, 1], percent, (v) => set({ weight: v })),
-      slider('שרירים', f.muscle, [-1, 1], percent, (v) => set({ muscle: v })),
+      slider('משקל', f.weight, [-1, isGrown(f) ? MOST.weight : 1], percent, (v) => set({ weight: v })),
+      slider('שרירים', f.muscle, [-1, isGrown(f) ? MOST.muscle : 1], percent, (v) => set({ muscle: v })),
+      ...(his()
+        ? [
+            slider('חיטוב', f.cut ?? 0, [0, 1], much, (v) => set({ cut: v })),
+            row(
+              chip('בלי חולצה', me.parts.top?.id === 'bare-torso', () => {
+                if (me.parts.top?.id === 'bare-torso') return dress('top', { id: 'tee-in' })
+                const { over: _o, neck: _n, ...parts } = me.parts
+                me = { ...me, parts }
+                dress('top', { id: 'bare-torso' })
+              }),
+            ),
+          ]
+        : []),
       slider(
         'גודל הראש',
         f.head ?? 1,
@@ -446,7 +541,7 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => set({ head: v }),
       ),
       h('פרופורציות'),
-      ...TWEAK.filter(([k]) => k !== 'bust' || (f.age >= 14 && f.frame < 0.6)).map(([k, t]) => slider(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }))),
+      ...TWEAK.filter(([k]) => k !== 'bust' || (isGrown(f) && f.frame < 0.6)).map(([k, t]) => slider(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }))),
       el('p', { className: 'note', textContent: 'הבגדים מתאימים את עצמם לכל גוף, לבד.' }),
       h('גוון עור'),
       dots(SKINS, me.skin, 'גוון עור', (c, live) => {
@@ -461,6 +556,13 @@ const VIEWS: Record<string, () => Node[]> = {
     return [
       h('צבע עיניים'),
       dots(EYES, me.eye, 'צבע עיניים', (c, live) => change({ eye: c }, live)),
+      row(
+        chip(me.eye2 ? 'שתי עיניים באותו צבע' : 'עין אחת בצבע אחר', !!me.eye2, () => {
+          change({ eye2: me.eye2 ? undefined : EYES.find((c) => c !== me.eye) })
+          show()
+        }),
+      ),
+      ...(me.eye2 ? [dots(EYES, me.eye2, 'צבע העין השנייה', (c, live) => change({ eye2: c }, live))] : []),
       ...FEATURE_NAMES.flatMap(([t, l]) => [
         h(t),
         ...l.map(([f, n]) => {
@@ -487,13 +589,18 @@ const VIEWS: Record<string, () => Node[]> = {
               slider(
                 'צבע השפתיים',
                 me.paint ?? 0.3,
-                [0, 1],
+                [0, hers() ? 1 : 0.45],
                 (v) => `${Math.round(v * 100)}`,
                 (v) => change({ paint: v }, true),
               ),
-              dots(['#c23a45', '#b03a45', '#8c3548', '#d9727a', '#c96f4a', tintOf(me.skin).lips], me.lips ?? tintOf(me.skin).lips, 'שפתיים', (c, live) =>
-                change({ lips: c, paint: Math.max(0.6, me.paint ?? 0) }, live),
-              ),
+              ...(hers()
+                ? [
+                    dots(['#c23a45', '#b03a45', '#8c3548', '#d9727a', '#c96f4a', tintOf(me.skin).lips], me.lips ?? tintOf(me.skin).lips, 'שפתיים', (c, live) =>
+                      change({ lips: c, paint: Math.max(0.6, me.paint ?? 0) }, live),
+                    ),
+                  ]
+                : []),
+              ...bite(),
             ]
           : []),
         ...(t === 'גבות' ? [pics('brows', null)] : []),
@@ -506,21 +613,39 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => `${Math.round(v * 100)}`,
         (v) => change({ red: v }, true),
       ),
-      slider(
-        'נמשים',
-        me.marks?.freckles ?? 0,
-        [0, 1],
-        (v) => `${Math.round(v * 100)}`,
-        (v) => change({ marks: { ...me.marks, freckles: v } }, true),
+      h('על העור'),
+      mark('נמשים', 'freckles'),
+      mark('שומות', 'moles'),
+      mark('פצעונים', 'pimples'),
+      mark('צל מתחת לעיניים', 'tired'),
+      mark('ויטיליגו', 'vitiligo'),
+      h('צלקת'),
+      row(
+        chip('בלי', !me.marks?.scar, () => marked({ scar: null })),
+        chip('במקום אקראי', !!me.marks?.scar, () => marked({ scar: quirk((q) => q.marks.scar), seed: (Math.random() * 16) | 0 })),
       ),
+      ...(me.marks?.scar
+        ? [
+            slider(
+              'אורך',
+              me.marks.scar.long,
+              [0.006, 0.035],
+              (v) => `${Math.round(v * 1000)} mm`,
+              (v) => change({ marks: { ...me.marks, scar: { ...me.marks!.scar!, long: v } } }, true),
+            ),
+          ]
+        : []),
+      h('כתם לידה'),
+      row(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => chip(k ? String(k) : 'בלי', (me.marks?.birthmark ?? 0) === k, () => marked({ birthmark: k || undefined, vitiligo: undefined })))),
       h('נקודת חן'),
       row(
         chip('בלי', !me.marks?.spot, () => spot(null)),
         ...SPOTS.flatMap((s, k) => [s, [-s[0], s[1]] as [number, number]].slice(0, k < 3 ? 2 : 1)).map((s, k) => chip(String(k + 1), String(me.marks?.spot) === String(s), () => spot(s))),
       ),
-      h('צבע על העפעפיים'),
-      dots(LIDS, me.marks?.lids?.color ?? null, 'עפעפיים', (c, live) => change({ marks: { ...me.marks, lids: { color: c, much: me.marks?.lids?.much || 0.6 } } }, live)),
-      ...(me.marks?.lids
+      ...(hers()
+        ? [h('צבע על העפעפיים'), dots(LIDS, me.marks?.lids?.color ?? null, 'עפעפיים', (c, live) => change({ marks: { ...me.marks, lids: { color: c, much: me.marks?.lids?.much || 0.6 } } }, live))]
+        : []),
+      ...(hers() && me.marks?.lids
         ? [
             slider(
               'כמה',
@@ -560,6 +685,12 @@ const VIEWS: Record<string, () => Node[]> = {
     ),
     slider('אורך', me.comb?.long ?? 0, [-1, 1], percent, (v) => change({ comb: { ...me.comb, long: v } }, true)),
     slider('נפח', me.comb?.full ?? 0, [-1, 1], percent, (v) => change({ comb: { ...me.comb, full: v } }, true)),
+    row(
+      chip('קווצה לבנה', !!me.streak, () => {
+        change({ streak: me.streak ? undefined : 1 })
+        show()
+      }),
+    ),
     h('זקן'),
     pics('beard', 'בלי'),
     slider(
@@ -610,6 +741,46 @@ const VIEWS: Record<string, () => Node[]> = {
         : []),
       pics(slot, none),
       ...colorsOf(slot),
+    ]
+  },
+  extra: () => {
+    const f = me.figure
+    if (!isGrown(f)) return [el('p', { className: 'note', textContent: `תוספות הן למבוגרים בלבד. הדמות הזאת בת ${Math.round(f.age)}.` })]
+    const she = isWoman(f)
+    return [
+      el('p', { className: 'note', textContent: `${she ? 'התוספות של נשים' : 'התוספות של גברים'}: מעל הטבעי, ורק למי שבוחרים. בקוביות רק לחלק מהאנשים יש.` }),
+      ...touchesFor(f).map((k) => slider(TOUCHES[k].he, me.touches?.[k] ?? 0, [0, 1], much, (v) => change({ touches: { ...me.touches, [k]: v || undefined } }, true))),
+      row(
+        chip('הכול טבעי', !me.touches || !Object.values(me.touches).some(Boolean), () => {
+          change({ touches: undefined })
+          show()
+        }),
+      ),
+      ...(she
+        ? [
+            h('ריסים'),
+            pics('lashes', null),
+            h('ציפורניים'),
+            pics('nails', null, HERS),
+            ...(me.parts.nails && me.parts.nails.id !== 'nails-bare'
+              ? [
+                  dots(POLISH, me.parts.nails.colors?.[0] ?? cards.get(me.parts.nails.id)!.colors[0], 'לק', (c, live) =>
+                    change({ parts: { ...me.parts, nails: { id: me.parts.nails!.id, colors: me.parts.nails!.id === 'nails-french' ? [c, null] : [c, c] } } }, live),
+                  ),
+                  row(
+                    chip('ציפורניים טבעיות', false, () => {
+                      const { nails: _, ...parts } = me.parts
+                      change({ parts })
+                      show()
+                    }),
+                  ),
+                ]
+              : []),
+          ]
+        : [mark('שיער גוף', 'fur')]),
+      h('פירסינג'),
+      pics('pierce', 'בלי'),
+      ...ink(),
     ]
   },
   move: () => [
@@ -690,6 +861,7 @@ const TABS: [string, string][] = [
   ['body', 'גוף'],
   ['face', 'פנים'],
   ['hair', 'שיער'],
+  ['extra', 'תוספות'],
   ['clothes', 'בגדים'],
   ['move', 'תנועה'],
 ]
@@ -698,7 +870,7 @@ for (const [k, t] of TABS) {
   b.setAttribute('role', 'tab')
   b.onclick = () => {
     tab = k
-    zoom(k === 'face' || k === 'hair')
+    zoom(k === 'face' || k === 'hair' || k === 'extra')
     show()
     if (innerWidth < 900) scrollTo({ top: 0 })
   }
@@ -727,7 +899,7 @@ $('dice').onclick = () => {
     guest.surprise()
     return
   }
-  change({ ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה', made: lock.clothes ? me.made : undefined })
+  change({ ...(lock.face ? {} : NOTHING), ...anyone(cards, (Math.random() * 2 ** 31) | 0, me, lock), name: lock.face ? me.name : 'דמות חדשה', made: lock.clothes ? me.made : undefined })
   show()
 }
 setInterval(() => {
@@ -821,7 +993,7 @@ export const creator = {
   },
   async pose(part: { id: string; slot: Slot }, view: [number, number, number]) {
     me = { ...PLAIN, parts: wear(cards, PLAIN.parts, part.slot, { id: part.id }) }
-    if (part.slot === 'beard') me.figure = { ...me.figure, frame: 1 }
+    if (part.slot === 'beard' || HIS.includes(part.id)) me.figure = { ...me.figure, frame: 1 }
     if (part.slot === 'socks') {
       // (socks are seen under shorts, with no shoes on)
       me.parts.bottom = { id: 'shorts', colors: ['#cfd8d0', '#cfd8d0', '#bcc7be'] }

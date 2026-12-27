@@ -21,9 +21,35 @@ export type Cloth = {
   /** one drawing at one place on it (a hen on the chest, a patch on a knee) */
   print?: Print
 }
-/** What is on a face's skin: freckles (0 to 1), a beauty spot (where on the face, metres from between the eyes), colour on
- *  the eyelids. */
-export type Marks = { freckles?: number; spot?: [number, number] | null; lids?: { color: string; much: number } }
+/** What is on a skin. Of a face: freckles (0 to 1), a beauty spot (where on the face, metres from between the eyes),
+ *  colour on the eyelids, and the rest below. No two people's are alike: `seed` (0 to 15) is where theirs lie. */
+export type Marks = {
+  freckles?: number
+  spot?: [number, number] | null
+  lids?: { color: string; much: number }
+  seed?: number
+  /** small moles here and there; pimples, and the marks they leave (0 to 1) */
+  moles?: number
+  pimples?: number
+  /** a healed cut: where on the face, how it lies (radians) and how long (metres, to 0.035) */
+  scar?: { at: [number, number]; turn: number; long: number } | null
+  /** shade under the eyes */
+  tired?: number
+  /** skin that lost its colour in patches, on the face and the hands (0 to 1) */
+  vitiligo?: number
+  /** a birthmark: which of its places (1 to 7) */
+  birthmark?: number
+  /** a line drawn round the eyes, longer to a wing; shade under the cheeks' bones, light over them */
+  liner?: number
+  contour?: number
+  /** on the body: drawings on the arms and the chest (a drawing's name, or `sleeve`), and hair (chest and forearms) */
+  ink?: { left?: string; right?: string; chest?: string }
+  fur?: number
+  /** a sun lamp's or a bottle's tan */
+  tan?: number
+}
+/** Teeth, seen in a laugh: a gap between the front two, how white, and one of: braces, a gold one, one missing. */
+export type Teeth = { gap?: number; white?: number; with?: 'braces' | 'gold' | 'missing' }
 export type Worn = { id: string; colors?: (string | null)[]; /** another pattern on its cloth (KIND's name) */ kind?: string; cloth?: Cloth }
 export type Recipe = {
   v: 1
@@ -33,6 +59,11 @@ export type Recipe = {
   face: Partial<Record<Feature, number>>
   skin: { base: string; lips: string; blush: string; /** how red the cheeks, how full the lips' colour */ red: number; paint: number; stubble?: number } & Marks
   eye: string
+  /** the right eye, when it is of another colour */
+  eye2?: string
+  teeth?: Teeth
+  /** one white lock over the forehead */
+  streak?: number
   hair: string
   /** its tips (nothing: a little lighter) */
   tips?: string
@@ -81,6 +112,18 @@ export const LIMIT: Record<Feature, [number, number]> = {
   browArch: [-0.8, 1.2],
   browApart: [-0.6, 1],
   earsOut: [-0.4, 1],
+  eyeOut: [-0.4, 1.2],
+  innerFold: [0, 1.2],
+  oneLid: [0, 1.1],
+  bags: [0, 1.3],
+  dimples: [0, 1.2],
+  cleft: [0, 1.2],
+  noseBent: [-1, 1],
+  mouthBent: [-1, 1],
+  lipLow: [-0.3, 0.5],
+  underbite: [-0.5, 1],
+  temples: [-0.4, 1.2],
+  lobes: [-0.5, 1.2],
 }
 /** The faces' moods, by name: what a film or a talk asks for. */
 export const MOODS: Record<string, Partial<Record<Move, number>>> = {

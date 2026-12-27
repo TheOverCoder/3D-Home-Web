@@ -1,14 +1,16 @@
 import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import { BONES, PARENT, type Bone as BoneName } from '../bones'
 import { bytesOf } from '../../engines/cloth/bytes'
-import { material, type Drawn } from '../draw'
+import { material, SLEEVE, type Drawn } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
 import { smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
-import { shapeFrom, type Cloth, type Marks, type Recipe } from './recipe'
+import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './recipe'
 import { goesOver, wound, type Card } from './rules'
+import { wantPrint } from '../../engines/cloth/shader'
+import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
 import { Sway } from './sway'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -378,7 +380,30 @@ export type Person = Drawn & {
   sway: Sway
 }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
-const ORDER: Slot[] = ['head', 'eyes', 'brows', 'lashes', 'beard', 'hair', 'hat', 'glasses', 'ears', 'body', 'socks', 'top', 'bottom', 'shoes', 'neck', 'over', 'hands', 'wrist', 'jewel', 'back']
+const ORDER: Slot[] = [
+  'head',
+  'eyes',
+  'brows',
+  'lashes',
+  'beard',
+  'hair',
+  'hat',
+  'glasses',
+  'ears',
+  'pierce',
+  'body',
+  'nails',
+  'socks',
+  'top',
+  'bottom',
+  'shoes',
+  'neck',
+  'over',
+  'hands',
+  'wrist',
+  'jewel',
+  'back',
+]
 
 /** The ids a recipe draws. */
 export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string; cloth?: Cloth }[] {
@@ -389,10 +414,16 @@ export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | nu
   }
   return out
 }
+/** A skin as it is seen: a tan makes a light one golden, and a dark one hardly darker. */
+function tanned(r: Recipe): V3 {
+  const c = hex(r.skin.base)
+  const k = (r.skin.tan ?? 0) * smooth(0.06, 0.5, c[1])
+  return [c[0] * (1 - 0.3 * k), c[1] * (1 - 0.52 * k), c[2] * (1 - 0.66 * k)]
+}
 function paletteOf(slot: Slot, card: Card, r: Recipe, colors: (string | null)[]): V3[] {
   const c = (k: number) => hex(colors[k] ?? card.colors[k] ?? card.colors[0] ?? '#808080')
-  if (slot === 'head' || slot === 'body') {
-    const base = hex(r.skin.base)
+  if (slot === 'head' || slot === 'body' || card.tags?.includes('shirtless')) {
+    const base = tanned(r)
     const lips = hex(r.skin.lips)
     const blush = hex(r.skin.blush)
     const mixIn = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -412,15 +443,46 @@ function paletteOf(slot: Slot, card: Card, r: Recipe, colors: (string | null)[])
   return [c(0), c(1), c(2)]
 }
 
-/** What is on a face, as the shader takes it: freckles and the spot; the lids' colour and how much of it. */
-function marksOf(m: Marks): [number[], number[], number[]] {
-  const at = (v: number) => byte(128 + v * 1270)
+const at127 = (v: number) => byte(128 + v * 1270)
+/** two numbers of 0 to 1 in one byte */
+const two = (a = 0, b = 0) => Math.round(Math.max(0, Math.min(1, a)) * 15) * 16 + Math.round(Math.max(0, Math.min(1, b)) * 15)
+type Bytes = [number[], number[], number[]]
+/** What is on a face, as the shader takes it (draw.ts): freckles, the spot, pimples and the eyes' line; the lids' colour, how
+ *  much of it and the moles; the scar, and the patches with the number their places come from. */
+function marksOf(m: Marks): Bytes {
+  const s = m.scar
+  const turn = s ? Math.round((((s.turn % Math.PI) + Math.PI) % Math.PI) * (32 / Math.PI)) % 32 : 0
+  const patch = m.vitiligo ? 1 + Math.round(Math.min(1, m.vitiligo) * 6) : m.birthmark ? 7 + Math.max(1, Math.min(8, Math.round(m.birthmark))) : 0
   return [
-    [byte((m.freckles ?? 0) * 255), m.spot ? at(m.spot[0]) : 0, m.spot ? at(m.spot[1]) : 0, 0],
-    [...hex(m.lids?.color ?? '#000000').map((v) => byte(Math.sqrt(v) * 255)), byte((m.lids?.much ?? 0) * 255)],
-    [0, 0, 0, 0],
+    [byte((m.freckles ?? 0) * 255), m.spot ? at127(m.spot[0]) : 0, m.spot ? at127(m.spot[1]) : 0, two(m.pimples, m.liner)],
+    [...hex(m.lids?.color ?? '#000000').map((v) => byte(Math.sqrt(v) * 255)), two(m.lids?.much, m.moles)],
+    [s ? at127(s.at[0]) : 0, s ? at127(s.at[1]) : 0, s ? turn * 8 + Math.max(1, Math.min(7, Math.round(s.long / 0.005))) : 0, patch * 16 + ((m.seed ?? 0) & 15)],
   ]
 }
+/** The body's own: the drawings on the left arm, the right one and the chest; the hair's colour and how much; patches, the
+ *  shoulders' freckles, how sharp a bare trunk's muscles are (0: not a bare one) and the number. */
+function skinOf(r: Recipe, bare: boolean): Bytes {
+  const m = r.skin
+  const ink = (n?: string) => {
+    if (n === 'sleeve') return 200
+    const k = n ? PRINT_NAMES.indexOf(n as PrintName) : -1
+    if (k >= 0) wantPrint(n as PrintName)
+    return k + 1
+  }
+  if (m.ink?.left === 'sleeve' || m.ink?.right === 'sleeve') for (const n of SLEEVE) wantPrint(n)
+  const { cut } = shapeFrom(r.shape)
+  return [
+    [ink(m.ink?.left), ink(m.ink?.right), bare ? ink(m.ink?.chest) : 0, 0],
+    [...hex(r.hair).map((v) => byte(Math.sqrt(v) * 255)), byte((m.fur ?? 0) * 255)],
+    [byte((m.vitiligo ?? 0) * 255), byte((m.freckles ?? 0) * 255), bare ? 1 + byte(Math.max(0, cut) * 200) : 0, (m.seed ?? 0) & 15],
+  ]
+}
+/** Teeth as the shader takes them (250: this is what they are). */
+const teethOf = (t: Teeth = {}): Bytes => [
+  [byte((t.gap ?? 0) * 255), { braces: 1, gold: 2, missing: 3 }[t.with!] ?? 0, 250, byte((t.white ?? 0.35) * 255)],
+  [0, 0, 0, 0],
+  [0, 0, 0, 0],
+]
 
 /** Makes the person a recipe tells of. */
 export async function assemble(store: Store, r: Recipe): Promise<Person> {
@@ -490,8 +552,15 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
     const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
     const skin = q.card.slot === 'head'
-    const sewn = skin ? null : bytesOf(list[j].cloth)
-    const cloth = sewn ? [sewn.aT, sewn.aC, sewn.aE] : marksOf(r.skin)
+    // (a body's skin is told where on it each place is too: metres, on the middle body)
+    const bare = !!q.card.tags?.includes('shirtless')
+    const flesh = bare || q.card.slot === 'body'
+    const sewn = skin || flesh ? null : bytesOf(q.card.slot === 'nails' ? { shine: 1 } : list[j].cloth)
+    const cloth = sewn ? [sewn.aT, sewn.aC, sewn.aE] : skin ? marksOf(r.skin) : skinOf(r, bare)
+    const bite = teethOf(r.teeth)
+    const { tired = 0, contour = 0 } = skin ? r.skin : {}
+    const white = q.card.slot === 'hair' ? (r.streak ?? 0) : 0
+    const other = q.card.slot === 'eyes' && r.eye2 ? hex(r.eye2) : null
     const print = sewn && q.card.cloth ? sewn.add : 0
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
@@ -511,13 +580,35 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         const lip = Math.exp(-((x / 0.026) ** 2) - ((y + 0.047) / 0.0055) ** 2) * smooth(0.05, 0.07, z)
         grow = (stub * 0.42 * Math.max(low, lip)) / (1 + 9 * pale)
       }
+      const isTooth = !!teeth && v >= teeth.v0 && v < teeth.v1
+      // ── paint and shade that a face's corners are near enough to each other for ──
+      let [shade, light1] = [0, 0]
+      if (skin && (tired || contour) && !isTooth) {
+        const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
+        const ax = Math.abs(x)
+        const spot = (cx: number, cy: number, w: number, h: number) => (z > 0 ? Math.exp(-(((ax - cx) / w) ** 2) - ((y - cy) / h) ** 2) : 0)
+        shade = 0.5 * tired * spot(0.0295, -0.0195, 0.0165, 0.0068) + contour * (0.26 * spot(0.05, -0.047, 0.02, 0.0085) + 0.16 * spot(0.03, -0.09, 0.028, 0.009))
+        light1 = contour * 0.3 * Math.max(spot(0.043, -0.021, 0.0165, 0.0075), spot(0, -0.012, 0.0042, 0.02))
+      }
+      let pale1 = 0
+      if (white) {
+        const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
+        pale1 = white * smooth(0.013, 0.006, Math.abs(x - 0.021 - 0.12 * Math.max(0, 0.05 - y))) * smooth(-0.02, 0.02, z) * smooth(-0.03, 0.0, y)
+      }
       for (let a = 0; a < 3; a++) {
         P[o * 3 + a] = p[v * 3 + a]
         N[o * 3 + a] = n[v * 3 + a]
         let c1 = (q.c[v * 3] * pal[0][a] + q.c[v * 3 + 1] * pal[1][a] + q.c[v * 3 + 2] * pal[2][a]) / 255
-        const c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
-        if (teeth && v >= teeth.v0 && v < teeth.v1) c1 = [0.8, 0.77, 0.7][a]
+        let c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
+        if (isTooth) c1 = [0.8, 0.77, 0.7][a]
+        if (other && q.p[v * 3] < 0) c1 = other[a]
         if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
+        if (shade) c1 *= 1 - shade * [0.75, 1.05, 0.95][a]
+        if (light1) c1 += (Math.min(1, c1 * 1.25 + 0.04) - c1) * light1
+        if (pale1) {
+          c1 += ([0.78, 0.74, 0.66][a] - c1) * pale1
+          c2 += ([0.82, 0.78, 0.7][a] - c2) * pale1
+        }
         A[o * 4 + a] = byte(Math.sqrt(c1) * 255)
         B[o * 4 + a] = byte(Math.sqrt(c2) * 255)
       }
@@ -529,8 +620,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
       U[o * 3 + 2] = q.kind[v] === base ? (kind >= 0 ? kind : q.kind[v]) + print : q.kind[v]
       for (let a = 0; a < 4; a++) {
         // (a face: where on it this is, for its freckles)
-        S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : q.seam[v * 4 + a]
-        T[o * 4 + a] = cloth[0][a]
+        S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : flesh ? Math.round((a === 3 ? 1.5 : q.p[v * 3 + a]) * 16000) : q.seam[v * 4 + a]
+        T[o * 4 + a] = isTooth ? bite[0][a] : cloth[0][a]
         C[o * 4 + a] = cloth[1][a]
         E[o * 4 + a] = cloth[2][a]
         BI[o * 4 + a] = q.bi[v * 4 + a]
@@ -549,7 +640,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
           }
     if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
     for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
-    if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard') {
+    if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard' || q.card.slot === 'pierce') {
       learnMoves(q)
       face.add(q, to, v0, (1 + amounts(shape)[0]) * H)
     }

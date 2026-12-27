@@ -33,13 +33,22 @@ export const SLOTS = [
   'hat',
   'glasses',
   'ears',
+  'pierce',
+  'nails',
   'hands',
   'wrist',
   'jewel',
   'back',
 ] as const
 export type Slot = (typeof SLOTS)[number]
-export type Way = { of?: HeadPart; hang?: boolean; off?: number; /** each thing in it moves whole: a button, a buckle */ whole?: boolean; /** from the head down over the shoulders */ drape?: boolean }
+export type Way = {
+  of?: HeadPart
+  hang?: boolean
+  /** bare skin of the body */ skin?: boolean
+  off?: number
+  /** each thing in it moves whole: a button, a buckle */ whole?: boolean
+  /** from the head down over the shoulders */ drape?: boolean
+}
 export type Baked = Piece & { way?: Way }
 /** One thing of the catalogue. `colors`: what it wears unless told otherwise. */
 export type Spec = {
@@ -67,6 +76,7 @@ export const follow = (w: Way): Follow => ({
   head: w.of !== undefined && w.of !== 'skin' && w.of !== 'hair',
   drape: w.drape || w.of === 'hair',
   hang: w.hang,
+  skin: w.skin,
   off: w.off ?? (w.of === 'hair' ? 0.03 : 0),
 })
 
@@ -166,6 +176,7 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       look: [1, 0, 0],
       uv: (x, y) => [x, y],
       mirror: true,
+      way: { skin: true },
     },
     {
       name: 'hands',
