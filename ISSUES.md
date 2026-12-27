@@ -13,6 +13,7 @@
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
+| W14 | במנועים (בדף הניסיון, לא במשחק): צירוף נדיר של בית פטרייה משאיר קצה גג פתוח, ובצירוף אחר שמשה רחוקה 4 מ״מ מהמסגרת | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -183,6 +184,12 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   a kilometre out may feel stuck. If it is said in play: *Leave it* on the bag's card, a row a glade.
 - Building materials won in the desert are not counted in `farm.got` (the treasure chests' are not either; the
   village's are): no goal counts them today.
+
+### W14. The buildings engine: two rare mixes that are not whole (the lab, not the game)
+
+`lab/engines/buildings`: of 1,500 random mixes that a hand can reach, seed 3260 (a mushroom house) has one open roof edge and
+seed 464 has window panes 4 mm off a sash. The dice of the named styles never gave either. See them with `trial` over those
+seeds (`any mix`). A model checker would refuse them in the game, so mend both before a building of the engine goes in.
 
 ### W12. The edit mode's camera over the park
 
