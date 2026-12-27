@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { sculptMaterial } from '../../../src/lib/sculpt'
+import { sculptMaterial, setSculptGlow } from '../../../src/lib/sculpt'
 import { partGeometry } from '../../../src/models/structures'
 import type { Card } from '../../people/engine/rules'
 import { assemble, type Person, type Store } from '../../people/engine/assemble'
@@ -218,7 +218,7 @@ function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
 const HOURS: Record<string, { sun: number; much: number; sky: number; ground: number; fill: number; room: number; at: [number, number, number]; tint: string; dim: number }> = {
   day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 0 },
   morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe3c0', dim: 0.45 },
-  dusk: { sun: 0xffa768, much: 2.5, sky: 0xb9b6e6, ground: 0x7a5c60, fill: 1.15, room: 0.24, at: [0.8, 0.28, 0.42], tint: '#f0a98c', dim: 0.72 },
+  dusk: { sun: 0xff8f52, much: 1.7, sky: 0x8f93d6, ground: 0x5d4658, fill: 0.85, room: 0.13, at: [0.8, 0.28, 0.42], tint: '#c98298', dim: 0.8 },
   /** a room in the evening: its lamps, and the dark behind the windows */
   lamps: { sun: 0xffc98c, much: 2.1, sky: 0xffe0b8, ground: 0x8a6048, fill: 1.25, room: 0.22, at: [0.22, 0.86, 0.46], tint: '#2b3558', dim: 0.94 },
 }
@@ -339,6 +339,8 @@ export class PlaceStage {
     hemi.groundColor.set(h.ground)
     hemi.intensity = h.fill
     scene.environmentIntensity = h.room
+    // (windows, lanterns and lamps are lit in the evening)
+    setSculptGlow(this.plan.hour === 'dusk' ? 1 : 0)
   }
   /** The sky behind it, for the page's own colours. */
   sky(): [string, string] {
@@ -505,6 +507,7 @@ export class PlaceStage {
   }
   drop() {
     this.gone = true
+    setSculptGlow(0)
     this.w.scene.remove(this.root)
     for (const o of this.own) o.dispose()
     for (const a of this.actors) {
