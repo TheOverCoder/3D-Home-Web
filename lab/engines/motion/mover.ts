@@ -360,7 +360,7 @@ export class Mover {
     this.act = act
     this.posture = posture
     this.body.write(person)
-    person.seat?.(this.body.sitting())
+    if (person.sway) person.sway.on = this.walking ? null : this.posture === 'chair' ? 'chair' : this.posture === 'lie' ? 'lie' : null
     if (this.ground === 'leads' && person.root) {
       person.root.position.set(this.place.x, this.place.y, this.place.z)
       person.root.rotation.y = this.place.yaw

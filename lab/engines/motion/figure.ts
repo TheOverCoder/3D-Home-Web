@@ -13,7 +13,7 @@ export type Mannequin = {
   info: { joints: Record<BoneName, V3>; tall: number; head?: number }
   root?: Object3D
   clear?: number
-  seat?: (k: number) => void
+  sway?: { on: 'chair' | 'lie' | null }
   recipe?: { shape?: Partial<Shape>; parts?: Record<string, { id: string } | undefined> }
 }
 

@@ -1090,7 +1090,8 @@ function sidePocket(body: Body, on: Sdf, o: { color: string; button?: string }, 
 export function belt(s: Self, on: Sdf, y: number, o: { color: string; buckle?: string; half?: number; out?: number; kind?: Kind; bow?: boolean }, under?: Sdf[]): Piece[] {
   const h = o.half ?? 0.016
   const { uv } = partsOf(s.body, { arms: false })
-  const solid: Sdf = (x, yy, z) => on(x, clamp(yy, y - 0.03, y - 0.002), z)
+  // (round the trunk alone: a coat's sleeves come down past it)
+  const solid: Sdf = (x, yy, z) => Math.max(on(x, clamp(yy, y - 0.03, y - 0.002), z), Math.abs(x) - 0.23)
   const out: Piece[] = [
     bandOf({
       name: 'belt',

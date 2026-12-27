@@ -1,0 +1,775 @@
+import { Bone, Matrix4, type Skeleton } from 'three'
+import { BONES, type Bone as BoneName } from '../bones'
+import { smooth, type V3 } from '../sdf'
+import { baseBody } from './shape'
+
+// What hangs from the hips has a weight. Round a skirt, a dress or a coat's tails stands one coarse net of points (a
+// dozen columns, a row each ten centimetres): it falls, it is as long as it was cut, and it lies on the legs, on the seat
+// and on the ground. Every point is a bone: a corner of the cloth goes with the four about it, so the mesh, its light and
+// its one draw stay what they were. Upright it is told to hang as it was sculpted, only a little late; the more the
+// legs come up, the more it is left to its weight. All of it is reckoned in the body's own metres, along the world's axes.
+
+const COLS = 12
+const STEP = 1 / 120
+/** the rows round the hips: there a skirt is as close as trousers and goes with the body; it falls from the last of them */
+const HELD = 3
+/** from cloth to skin */
+const SKIN = 0.009
+/** how much more is asked of cloth than the place it was told to be keeps from a leg */
+const GIVE = 0.05
+/** how fast a swing dies (a second), and how much of the walk's own wind it feels */
+const AIR = 4
+/** how much the legs lead it when it is left to its weight: so little that it falls, enough that it never loses its way */
+const LED = 25
+const HIPS = BONES.indexOf('hips')
+const B = (n: BoneName) => BONES.indexOf(n)
+/** what is solid under it: from one joint to another */
+const LIMBS = [[B('thighL'), B('kneeL')], [B('kneeL'), B('ankleL')], [B('thighR'), B('kneeR')], [B('kneeR'), B('ankleR')], [B('thighL'), B('thighR')]] as const // prettier-ignore
+const K = LIMBS.length
+/** The numbers of one solid: from, along, 1/length², its round at each end. */
+const W = 9
+type Arr = Float64Array
+const arr = (n: number) => new Float64Array(n)
+const [N, M] = [arr(3), new Matrix4()]
+
+/** How far a place is from a solid's skin (`N`: the way out of it). Asked thousands of times a frame: plain numbers. */
+function far(x: number, y: number, z: number, c: Arr, k: number): number {
+  const px = x - c[k]
+  const py = y - c[k + 1]
+  const pz = z - c[k + 2]
+  const ax = c[k + 3]
+  const ay = c[k + 4]
+  const az = c[k + 5]
+  let t = (px * ax + py * ay + pz * az) * c[k + 6]
+  t = t < 0 ? 0 : t > 1 ? 1 : t
+  const a = px - ax * t
+  const b = py - ay * t
+  const d = pz - az * t
+  const l = Math.sqrt(a * a + b * b + d * d) || 1e-6
+  N[0] = a / l
+  N[1] = b / l
+  N[2] = d / l
+  return l - c[k + 7] - c[k + 8] * t
+}
+
+/** Between the legs cloth is held up by both: the thighs, and the shins, with all that is between them, are a board. In
+ *  front of it stays what was cut in front, behind it what was cut behind (`side`), however the legs come. */
+const BOARDS = [[0, 2], [1, 3]] as const // prettier-ignore
+const BS = BOARDS.length
+/** how thick a board is, of the legs' own round: the rest is how far cloth may sag between them */
+const SAG = 0.55
+function board(x: number, y: number, z: number, c: Arr, w: number, side: number): number {
+  const l = BOARDS[w][0] * W
+  const r = BOARDS[w][1] * W
+  const ax = (c[l + 3] + c[r + 3]) / 2
+  const ay = (c[l + 4] + c[r + 4]) / 2
+  const az = (c[l + 5] + c[r + 5]) / 2
+  const t = ((x - (c[l] + c[r]) / 2) * ax + (y - (c[l + 1] + c[r + 1]) / 2) * ay + (z - (c[l + 2] + c[r + 2]) / 2) * az) / Math.max(1e-6, ax * ax + ay * ay + az * az)
+  if (t <= 0 || t >= 1) return 9
+  const px = c[l] + c[l + 3] * t
+  const py = c[l + 1] + c[l + 4] * t
+  const pz = c[l + 2] + c[l + 5] * t
+  const ux = c[r] + c[r + 3] * t - px
+  const uy = c[r + 1] + c[r + 4] * t - py
+  const uz = c[r + 2] + c[r + 5] * t - pz
+  const u = ((x - px) * ux + (y - py) * uy + (z - pz) * uz) / Math.max(1e-6, ux * ux + uy * uy + uz * uz)
+  if (u <= 0 || u >= 1) return 9
+  const nx = uy * az - uz * ay
+  const ny = uz * ax - ux * az
+  const nz = ux * ay - uy * ax
+  const q = Math.sqrt(nx * nx + ny * ny + nz * nz)
+  if (q < 0.004) return 9
+  N[0] = (nx / q) * side
+  N[1] = (ny / q) * side
+  N[2] = (nz / q) * side
+  const h = (x - px) * N[0] + (y - py) * N[1] + (z - pz) * N[2]
+  // (so far behind it is somewhere else: on the lap, over the shins)
+  return h < -0.09 ? 9 : h - SAG * (c[l + 7] + c[l + 8] * t)
+}
+
+export type Hung = {
+  /** the corners that hang, and every corner of the legs under them (x y z) */
+  at: number[]
+  legs: number[]
+  P: Float32Array
+  BI: Uint8Array
+  BW: Uint8Array
+  joints: Record<BoneName, V3>
+}
+
+export class Cage {
+  readonly bones: Bone[] = []
+  /** what they sit or lie on, besides the ground */
+  on: 'chair' | 'lie' | null = null
+  /** points: their place as cut, now, before this step, their way */
+  readonly X: Arr
+  readonly x: Arr
+  private readonly p: Arr
+  private readonly v: Arr
+  private readonly to: Arr
+  /** threads: which two, how long, how they give when pulled and when pushed together */
+  private readonly A: Int32Array
+  private readonly C: Int32Array
+  private readonly L: Arr
+  private readonly pull: Arr
+  private readonly push: Arr
+  /** the four points of each piece of cloth between them */
+  private readonly cell: Int32Array
+  /** how near to each solid a point and a piece may come */
+  private readonly near: Arr
+  private readonly nearC: Arr
+  /** in front of the legs (1), behind them (−1), beside them (0): each point, each piece; and how near to the boards */
+  private readonly side: Int8Array
+  private readonly sideC: Int8Array
+  private readonly nearB: Arr
+  private readonly nearBC: Arr
+  /** the same as cut: what is asked now is never more than the place it was told to be has itself */
+  private readonly cut: Arr[]
+  /** points on their way home: caught on the wrong side of a leg as someone got up */
+  private readonly lost: Uint8Array
+  private readonly solids = arr(K * W)
+  private readonly round: number[]
+  /** each point's bones as it was told to hang */
+  private readonly bi: Int32Array
+  private readonly bw: Arr
+  /** and the bones it goes with when the legs are up: as a trouser's would */
+  private readonly along: [number, number][][]
+  /** the way back from how the cloth lay round a point when cut */
+  private readonly back: Arr
+  private readonly n: number
+  private left = 0
+  private fresh = true
+  private still = 0
+  private readonly was = arr(16 * 5)
+  /** the last hips it was reckoned for */
+  private readonly hips = arr(16)
+  private size = 1
+  private floor = 0
+  private seat: { y: number; x: number; z: number; fx: number; fz: number; far: number } | null = null
+
+  private constructor(
+    readonly cols: number,
+    readonly rows: number,
+    readonly open: boolean,
+    X: Arr,
+    inner: Arr,
+    h: Hung,
+    round: number[],
+    bi: Int32Array,
+    bw: Arr,
+  ) {
+    const n = (this.n = cols * (rows + 1))
+    this.X = X
+    this.bi = bi
+    this.bw = bw
+    this.round = round
+    this.x = X.slice()
+    this.p = X.slice()
+    this.v = arr(n * 3)
+    this.to = arr(n * 3)
+    this.lost = new Uint8Array(n)
+    const side = (i: number, by: number) => (open ? (i + by < cols ? i + by : -1) : (i + by) % cols)
+    const threads: number[][] = []
+    const thread = (a: number, b: number, pull: number, push: number) => {
+      const l = Math.hypot(X[a * 3] - X[b * 3], X[a * 3 + 1] - X[b * 3 + 1], X[a * 3 + 2] - X[b * 3 + 2])
+      threads.push([a * 3, b * 3, l, pull / (STEP * STEP), push / (STEP * STEP)])
+    }
+    // (from the waist down, so what is told above is known below in the same step)
+    for (let j = HELD; j <= rows; j++) {
+      for (let i = 0; i < cols; i++) thread((j - 1) * cols + i, j * cols + i, 0, 1e-4)
+      if (j > HELD) for (let i = 0; i < cols; i++) thread((j - 2) * cols + i, j * cols + i, 1, 3e-2)
+      for (let i = 0; i < cols; i++) {
+        const [a, r, r2] = [j * cols + i, side(i, 1), side(i, 2)]
+        if (r < 0) continue
+        thread(a, j * cols + r, 2e-5, 2e-3)
+        thread((j - 1) * cols + i, j * cols + r, 1e-3, 1e-2)
+        thread((j - 1) * cols + r, a, 1e-3, 1e-2)
+        if (r2 >= 0) thread(a, j * cols + r2, 1, open && (i === 0 || i === cols - 3) ? 0.16 : 4e-2)
+      }
+    }
+    this.A = Int32Array.from(threads, (t) => t[0])
+    this.C = Int32Array.from(threads, (t) => t[1])
+    this.L = Float64Array.from(threads, (t) => t[2])
+    this.pull = Float64Array.from(threads, (t) => t[3])
+    this.push = Float64Array.from(threads, (t) => t[4])
+    const cells: number[] = []
+    for (let j = HELD - 1; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        const r = side(i, 1)
+        if (r >= 0) cells.push(j * cols + i, j * cols + r, (j + 1) * cols + i, (j + 1) * cols + r)
+      }
+    this.cell = Int32Array.from(cells, (c) => c * 3)
+    // as near to a leg as it was cut, never nearer
+    const { joints: q } = h
+    for (const [k, [a, b]] of LIMBS.entries()) this.put(k, q[BONES[a]], q[BONES[b]])
+    const sideOf = (x: number, z: number) => (Math.abs(z - q.hips[2]) < 0.35 * Math.abs(x) || Math.abs(z - q.hips[2]) < 0.03 ? 0 : Math.sign(z - q.hips[2]))
+    this.side = Int8Array.from({ length: n }, (_, i) => sideOf(X[i * 3], X[i * 3 + 2]))
+    this.near = arr(n * K)
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < K; k++) {
+        const m = Math.min(SKIN + inner[i], far(X[i * 3], X[i * 3 + 1], X[i * 3 + 2], this.solids, k * W))
+        this.near[i * K + k] = m
+      }
+    this.sideC = Int8Array.from({ length: this.cell.length / 4 }, (_, c) => {
+      const [x, z] = [0, 2].map((t) => [0, 1, 2, 3].reduce((s, o) => s + X[this.cell[c * 4 + o] + t], 0) / 4)
+      return sideOf(x, z)
+    })
+    this.nearC = arr((this.cell.length / 4) * K)
+    for (let c = 0; c < this.cell.length; c += 4) {
+      const [a, b, d, e] = this.cell.subarray(c, c + 4)
+      const at = [0, 1, 2].map((t) => (X[a + t] + X[b + t] + X[d + t] + X[e + t]) / 4)
+      const thick = Math.max(inner[a / 3], inner[b / 3], inner[d / 3], inner[e / 3])
+      for (let k = 0; k < K; k++) {
+        const m = Math.min(SKIN + 0.002 + thick, far(at[0], at[1], at[2], this.solids, k * W))
+        this.nearC[(c / 4) * K + k] = m
+      }
+    }
+    this.nearB = arr(n * BS)
+    for (let i = cols; i < n; i++) for (let w = 0; w < BS; w++) this.nearB[i * BS + w] = Math.min(SKIN, board(X[i * 3], X[i * 3 + 1], X[i * 3 + 2], this.solids, w, this.side[i] || 1))
+    this.nearBC = arr(this.sideC.length * BS)
+    for (let c = 0; c < this.sideC.length; c++) {
+      const [x, y, z] = [0, 1, 2].map((t) => [0, 1, 2, 3].reduce((s, o) => s + X[this.cell[c * 4 + o] + t], 0) / 4)
+      for (let w = 0; w < BS; w++) this.nearBC[c * BS + w] = Math.min(SKIN, board(x, y, z, this.solids, w, this.sideC[c] || 1))
+    }
+    this.cut = [this.near, this.nearC, this.nearB, this.nearBC].map((a) => a.slice())
+    this.along = Array.from({ length: n }, (_, i) => baseBody.move(X[i * 3], X[i * 3 + 1], X[i * 3 + 2], { skirt: 1, seat: true }))
+    this.back = arr(n * 9)
+    const F = arr(9)
+    for (let i = 0; i < n; i++) {
+      this.frame(X, i, F, 0)
+      M.set(F[0], F[3], F[6], 0, F[1], F[4], F[7], 0, F[2], F[5], F[8], 0, 0, 0, 0, 1).invert()
+      const e = M.elements
+      // (by rows)
+      this.back.set([e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]], i * 9)
+      const b = new Bone()
+      b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false
+      this.bones.push(b)
+    }
+  }
+
+  /** The net for what hangs on someone; their corners are tied to it (`first`: which bone its first point is). */
+  static of(h: Hung, first: number): Cage | null {
+    const { at, P, BI, BW, joints } = h
+    const [hy, cz] = [joints.hips[1], joints.hips[2]]
+    const ty = hy + 0.11
+    const low = at.filter((v) => P[v * 3 + 1] < ty)
+    let hem = ty
+    for (const v of low) hem = Math.min(hem, P[v * 3 + 1])
+    if (hem > hy - 0.04) return null
+    // (a very short one is held a little less far down, so there is something left to fall)
+    const yb = Math.max(hy - 0.11, hem + 0.07)
+    const free = Math.max(1, Math.min(6, Math.round((yb - hem) / 0.1)))
+    const rows = HELD - 1 + free
+    const ys = Array.from({ length: rows + 1 }, (_, j) => (j < HELD ? ty + ((yb - ty) * j) / (HELD - 1) : yb + ((hem - yb) * (j - HELD + 1)) / free))
+    /** which row (with its part) a height is at */
+    const rowOf = (y: number) => {
+      let j = 0
+      while (j < rows - 1 && y < ys[j + 1]) j++
+      return Math.max(0, Math.min(rows, j + (ys[j] - y) / (ys[j] - ys[j + 1])))
+    }
+    // ── is it open somewhere, and where: a way round in which hardly any height has cloth ──
+    const [WAYS, HIGH] = [60, 10]
+    const seen = new Uint8Array(WAYS * HIGH)
+    const way = (v: number) => (Math.atan2(P[v * 3], P[v * 3 + 2] - cz) / (Math.PI * 2) + 1) % 1
+    for (const v of low) seen[Math.min(WAYS - 1, Math.floor(way(v) * WAYS)) * HIGH + Math.min(HIGH - 1, Math.floor(((ty - P[v * 3 + 1]) / (ty - hem)) * HIGH))] = 1
+    const bare = Array.from({ length: WAYS }, (_, a) => seen.subarray(a * HIGH, a * HIGH + HIGH).reduce((s, q) => s + q, 0) < 0.35 * HIGH)
+    let [gap, from] = [0, 0]
+    for (let a = 0; a < WAYS; a++) {
+      let l = 0
+      while (l < WAYS && bare[(a + l) % WAYS]) l++
+      if (l > gap) [gap, from] = [l, a + l]
+    }
+    const open = gap >= 2
+    const [a0, a1] = open ? [from / WAYS, from / WAYS + 1 - gap / WAYS] : [0, 1]
+    const cols = open ? Math.max(5, Math.min(COLS, Math.round(COLS * (a1 - a0)) + 1)) : COLS
+    const n = cols * (rows + 1)
+    const per = open ? cols - 1 : cols
+    /** which column (with its part), of a way round */
+    const colOf = (w: number) => {
+      const c = ((((w - a0) % 1) + 1) % 1) / (a1 - a0)
+      return open ? (c > 1 ? (c - 1 < (1 / (a1 - a0) - 1) / 2 ? cols - 1 : 0) : c * per) : (c * per) % cols
+    }
+    // ── the points: on the cloth's own middle, and how much further in its folds come ──
+    const [r, w, inner] = [arr(n), arr(n), arr(n)]
+    const least = arr(n).fill(9)
+    for (const v of low) {
+      const c = colOf(way(v))
+      const j = rowOf(P[v * 3 + 1])
+      const rad = Math.hypot(P[v * 3], P[v * 3 + 2] - cz)
+      for (let b = Math.max(0, Math.floor(j) - 1); b <= Math.min(rows, Math.floor(j) + 2); b++)
+        for (let a = Math.floor(c) - 1; a <= Math.floor(c) + 2; a++) {
+          if (open && (a < 0 || a >= cols)) continue
+          const i = b * cols + ((a + cols) % cols)
+          const s = Math.exp(-2.6 * ((c - a) ** 2 + (j - b) ** 2))
+          r[i] += rad * s
+          w[i] += s
+          if (Math.abs(c - a) < 0.6 && Math.abs(j - b) < 0.6) least[i] = Math.min(least[i], rad)
+        }
+    }
+    const X = arr(n * 3)
+    for (let i = 0; i < n; i++) {
+      const [j, c] = [Math.floor(i / cols), i % cols]
+      // (no cloth here, as beside a slit: as the nearest that has some)
+      let rad = r[i] / w[i]
+      if (!(w[i] > 0.05))
+        for (let d = 1; d <= cols + rows && !(rad > 0 && w[i] > 0.05); d++) {
+          const near = [i - cols, i + cols, j * cols + ((c + d) % cols), j * cols + ((c - d + cols * 9) % cols)].filter((o) => o >= 0 && o < n && w[o] > 0.05)
+          if (near.length) {
+            rad = near.reduce((s, o) => s + r[o] / w[o], 0) / near.length
+            break
+          }
+        }
+      const a = (a0 + ((a1 - a0) * c) / per) * Math.PI * 2
+      X[i * 3] = rad * Math.sin(a)
+      X[i * 3 + 1] = ys[j]
+      X[i * 3 + 2] = cz + rad * Math.cos(a)
+      inner[i] = least[i] < 9 ? Math.max(0, Math.min(0.03, rad - least[i])) : 0
+    }
+    // ── the corners are tied to the four points about them, and the points learn what those followed ──
+    const follows = Array.from({ length: n }, () => new Map<number, number>())
+    for (const v of low) {
+      const c = Math.max(0, Math.min(open ? cols - 1.0001 : cols - 1e-6, colOf(way(v))))
+      const j = Math.min(rows - 1e-6, rowOf(P[v * 3 + 1]))
+      const [ci, ji] = [Math.floor(c), Math.floor(j)]
+      const [s, t] = [c - ci, j - ji]
+      const c2 = open ? Math.min(cols - 1, ci + 1) : (ci + 1) % cols
+      const four = [ji * cols + ci, ji * cols + c2, (ji + 1) * cols + ci, (ji + 1) * cols + c2]
+      const by = [(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t]
+      for (let a = 0; a < 4; a++)
+        for (let b = 0; b < 4; b++) {
+          const o = BW[v * 4 + b] / 255
+          if (o) follows[four[a]].set(BI[v * 4 + b], (follows[four[a]].get(BI[v * 4 + b]) ?? 0) + o * by[a])
+        }
+      let left = 255
+      for (let a = 0; a < 4; a++) {
+        const o = a < 3 ? Math.min(left, Math.round(by[a] * 255)) : left
+        left -= o
+        BI[v * 4 + a] = first + four[a]
+        BW[v * 4 + a] = o
+      }
+    }
+    const [bi, bw] = [new Int32Array(n * 6), arr(n * 6)]
+    for (let i = 0; i < n; i++) {
+      let f = follows[i]
+      for (let d = 1; !f.size && d < n; d++) f = follows[i - d]?.size ? follows[i - d] : (follows[i + d] ?? f)
+      const most = [...f].sort((a, b) => b[1] - a[1]).slice(0, 6)
+      const sum = most.reduce((s, q) => s + q[1], 0) || 1
+      for (const [k, [b, o]] of most.entries()) [bi[i * 6 + k], bw[i * 6 + k]] = [b, o / sum]
+      if (!most.length) [bi[i * 6], bw[i * 6]] = [HIPS, 1]
+    }
+    return new Cage(cols, rows, open, X, inner, h, roundsOf(h), bi, bw)
+  }
+
+  /** Where a solid is: between two places. */
+  private put(k: number, a: ArrayLike<number>, b: ArrayLike<number>) {
+    const s = this.solids
+    const o = k * W
+    for (let t = 0; t < 3; t++) {
+      s[o + t] = a[t]
+      s[o + 3 + t] = b[t] - a[t]
+    }
+    s[o + 6] = 1 / Math.max(1e-9, s[o + 3] ** 2 + s[o + 4] ** 2 + s[o + 5] ** 2)
+    s[o + 7] = this.round[k * 2]
+    s[o + 8] = this.round[k * 2 + 1] - this.round[k * 2]
+  }
+  /** How the cloth lies round a point: the way round, the way down, the way out (three columns). */
+  private frame(x: Arr, i: number, F: Arr, o: number) {
+    const { cols, rows, open } = this
+    const [j, c] = [Math.floor(i / cols), i % cols]
+    const [l, r] = open ? [Math.max(0, c - 1), Math.min(cols - 1, c + 1)] : [(c + cols - 1) % cols, (c + 1) % cols]
+    const [a, b] = [(j * cols + l) * 3, (j * cols + r) * 3]
+    const [u, d] = [(Math.max(0, j - 1) * cols + c) * 3, (Math.min(rows, j + 1) * cols + c) * 3]
+    const k = open && (c === 0 || c === cols - 1) ? 1 : 0.5
+    const m = j === 0 || j === rows ? 1 : 0.5
+    for (let t = 0; t < 3; t++) {
+      F[o + t] = (x[b + t] - x[a + t]) * k
+      F[o + 3 + t] = (x[d + t] - x[u + t]) * m
+    }
+    const nx = F[o + 1] * F[o + 5] - F[o + 2] * F[o + 4]
+    const ny = F[o + 2] * F[o + 3] - F[o] * F[o + 5]
+    const nz = F[o] * F[o + 4] - F[o + 1] * F[o + 3]
+    const q = Math.sqrt(nx * nx + ny * ny + nz * nz)
+    if (q < 1e-7) return false
+    F[o + 6] = nx / q
+    F[o + 7] = ny / q
+    F[o + 8] = nz / q
+    return true
+  }
+
+  /** The body as it is now: its solids, where the points were told to be, the floor and the seat. Gives back how far the
+   *  legs are up (0: upright, all of the cloth goes as told; 1: all of it is left to its weight). */
+  private see(s: Skeleton): number {
+    const { X, to, bi, bw, n } = this
+    const e = s.bones[HIPS].matrixWorld.elements
+    this.hips.set(e)
+    const size = (this.size = Math.hypot(e[0], e[1], e[2]) || 1)
+    const at = (b: number) => {
+      const m = s.bones[b].matrixWorld.elements
+      return [m[12] / size, m[13] / size, m[14] / size]
+    }
+    let up = Math.acos(Math.max(-1, Math.min(1, e[5] / size)))
+    let mid = 0
+    for (const [k, [a, b]] of LIMBS.entries()) {
+      const [p, q] = [at(a), at(b)]
+      this.put(k, p, q)
+      if (k === 0 || k === 2) {
+        const v = q.map((w, t) => w - p[t])
+        const l = Math.hypot(v[0], v[1], v[2]) || 1
+        up = Math.max(up, Math.acos(Math.max(-1, Math.min(1, -v[1] / l))))
+        mid += Math.min(1, Math.max(0, 1 + v[1] / l)) / 2
+      }
+    }
+    // (a bent knee stands out of the round of both)
+    for (const k of [0, 2]) {
+      const [a, b] = [k * W, (k + 1) * W]
+      const S = this.solids
+      const bent = Math.acos(Math.max(-1, Math.min(1, (S[a + 3] * S[b + 3] + S[a + 4] * S[b + 4] + S[a + 5] * S[b + 5]) * Math.sqrt(S[a + 6] * S[b + 6]))))
+      const more = 0.013 * smooth(1.2, 2, bent)
+      S[a + 8] += more
+      S[b + 7] += more
+      S[b + 8] -= more
+    }
+    // each point where the bones it was cut on take it; the more the legs are up, the more it goes with them all round
+    const loose = smooth(0.45, 0.95, up)
+    for (let i = 0; i < n; i++) {
+      const o = i * 3
+      let [x, y, z] = [0, 0, 0]
+      for (let k = i * 6; k < i * 6 + 6; k++) {
+        const w = bw[k] * (1 - loose)
+        if (w <= 0) break
+        const m = this.skin(s, bi[k])
+        x += w * (m[0] * X[o] + m[4] * X[o + 1] + m[8] * X[o + 2] + m[12])
+        y += w * (m[1] * X[o] + m[5] * X[o + 1] + m[9] * X[o + 2] + m[13])
+        z += w * (m[2] * X[o] + m[6] * X[o + 1] + m[10] * X[o + 2] + m[14])
+      }
+      for (const [b, q] of loose ? this.along[i] : []) {
+        const m = this.skin(s, b)
+        const w = q * loose
+        x += w * (m[0] * X[o] + m[4] * X[o + 1] + m[8] * X[o + 2] + m[12])
+        y += w * (m[1] * X[o] + m[5] * X[o + 1] + m[9] * X[o + 2] + m[13])
+        z += w * (m[2] * X[o] + m[6] * X[o + 1] + m[10] * X[o + 2] + m[14])
+      }
+      to[o] = x / size
+      to[o + 1] = y / size
+      to[o + 2] = z / size
+    }
+    this.ask()
+    // the ground is under the feet or under what lies on it
+    const h = at(HIPS)
+    this.seat = null
+    const under = h[1] - this.round[8]
+    if (this.on === 'lie') this.floor = under - 0.02
+    else {
+      this.floor = Math.min(at(LIMBS[1][1])[1], at(LIMBS[3][1])[1]) - 0.075
+      if (this.on === 'chair') {
+        const [kl, kr] = [at(LIMBS[0][1]), at(LIMBS[2][1])]
+        const f = [(kl[0] + kr[0]) / 2 - h[0], (kl[2] + kr[2]) / 2 - h[2]]
+        const l = Math.hypot(f[0], f[1]) || 1
+        // (it comes up from below as one sits down)
+        this.seat = { y: under - 0.035 - 0.6 * (1 - smooth(0.35, 0.8, mid)), x: h[0], z: h[2], fx: f[0] / l, fz: f[1] / l, far: l * 0.82 }
+      }
+    }
+    return loose
+  }
+  /** How near each point and each piece may come to what is solid: as it was cut, and no more than where it was told to
+   *  be keeps itself. So that place can always be had, and nothing is pulled between two askings that cannot both be. */
+  private ask() {
+    const { to, n, cols, cell, solids: S, side, sideC, near, nearC, nearB, nearBC, cut } = this
+    for (let i = cols * HELD; i < n; i++) {
+      const [x, y, z] = [to[i * 3], to[i * 3 + 1], to[i * 3 + 2]]
+      for (let k = i * K; k < i * K + K; k++) near[k] = Math.min(cut[0][k], GIVE + far(x, y, z, S, (k - i * K) * W))
+      if (side[i]) for (let w = i * BS; w < i * BS + BS; w++) nearB[w] = Math.min(cut[2][w], board(x, y, z, S, w - i * BS, side[i]))
+    }
+    for (let c = 0; c < sideC.length; c++) {
+      const [x, y, z] = [0, 1, 2].map((t) => (to[cell[c * 4] + t] + to[cell[c * 4 + 1] + t] + to[cell[c * 4 + 2] + t] + to[cell[c * 4 + 3] + t]) / 4)
+      for (let k = c * K; k < c * K + K; k++) nearC[k] = Math.min(cut[1][k], GIVE + far(x, y, z, S, (k - c * K) * W))
+      if (sideC[c]) for (let w = c * BS; w < c * BS + BS; w++) nearBC[w] = Math.min(cut[3][w], board(x, y, z, S, w - c * BS, sideC[c]))
+    }
+  }
+  private readonly mats = Array.from({ length: BONES.length }, () => new Matrix4())
+  private readonly told = new Uint8Array(BONES.length)
+  private skin(s: Skeleton, b: number): ArrayLike<number> {
+    if (!this.told[b]) {
+      this.told[b] = 1
+      this.mats[b].multiplyMatrices(s.bones[b].matrixWorld, s.boneInverses[b])
+    }
+    return this.mats[b].elements
+  }
+
+  /** One small step. `loose` 0 to 1: how much of it is weight; `mu`: how it holds on what it lies on. */
+  private tick(h: number, keep: number, loose: number, mu: number, rounds: number, wx: number, wy: number, wz: number, ax: number, ay: number, az: number) {
+    const { x, v, p, to, n, cols, A, C, L, pull, push, cell, near, nearC, solids: S } = this
+    const top = cols * HELD * 3
+    const all = n * 3
+    p.set(x)
+    for (let i = 0; i < top; i++) x[i] = to[i]
+    const g = (9.8 / this.size) * loose
+    const told = 120 + (LED - 120) * loose
+    // (the air goes with the walk, most of it)
+    for (let i = top; i < all; i += 3) {
+      let a = ax + (v[i] - ax) * keep + (told * (to[i] - x[i]) + wx) * h
+      let b = ay + (v[i + 1] - ay) * keep + (told * (to[i + 1] - x[i + 1]) + wy - g) * h
+      let c = az + (v[i + 2] - az) * keep + (told * (to[i + 2] - x[i + 2]) + wz) * h
+      const [ra, rb, rc] = [a - ax, b - ay, c - az]
+      const q = ra * ra + rb * rb + rc * rc
+      if (q > 9) {
+        const f = 3 / Math.sqrt(q)
+        a = ax + ra * f
+        b = ay + rb * f
+        c = az + rc * f
+      }
+      x[i] += a * h
+      x[i + 1] += b * h
+      x[i + 2] += c * h
+    }
+    // (upright nothing hangs far from where it was told to: what does was caught, and goes straight home, through a leg if need be)
+    const { lost } = this
+    const reach = 0.13 + loose * 0.7
+    for (let i = top; i < all; i += 3) {
+      const dx = to[i] - x[i]
+      const dy = to[i + 1] - x[i + 1]
+      const dz = to[i + 2] - x[i + 2]
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz)
+      if (l > reach) lost[i / 3] = 1
+      else if (l < 0.03 + loose * 0.4) lost[i / 3] = 0
+      if (!lost[i / 3]) continue
+      const f = Math.min(1, (h * 1.6) / (l || 1))
+      x[i] += dx * f
+      x[i + 1] += dy * f
+      x[i + 2] += dz * f
+    }
+    const less = (STEP * STEP) / (h * h)
+    for (let it = 0; it < rounds; it++) {
+      for (let e = 0; e < A.length; e++) {
+        const a = A[e]
+        const b = C[e]
+        const dx = x[b] - x[a]
+        const dy = x[b + 1] - x[a + 1]
+        const dz = x[b + 2] - x[a + 2]
+        const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6
+        const q = l - L[e]
+        const w = a < top ? 0 : 1
+        const s = q / ((w + 1 + (q > 0 ? pull[e] : push[e]) * less) * l)
+        if (w) {
+          x[a] += dx * s
+          x[a + 1] += dy * s
+          x[a + 2] += dz * s
+        }
+        x[b] -= dx * s
+        x[b + 1] -= dy * s
+        x[b + 2] -= dz * s
+      }
+      for (let o = 0; o < cell.length; o += 4) {
+        const a = cell[o]
+        const b = cell[o + 1]
+        const c = cell[o + 2]
+        const d = cell[o + 3]
+        if (lost[a / 3] || lost[b / 3] || lost[c / 3] || lost[d / 3]) continue
+        const mx = (x[a] + x[b] + x[c] + x[d]) / 4
+        const my = (x[a + 1] + x[b + 1] + x[c + 1] + x[d + 1]) / 4
+        const mz = (x[a + 2] + x[b + 2] + x[c + 2] + x[d + 2]) / 4
+        for (let k = 0; k < K; k++) {
+          const q = nearC[(o / 4) * K + k] - far(mx, my, mz, S, k * W)
+          if (q <= 0) continue
+          const s = a < top ? 2 * q : q
+          for (let t = 0; t < 3; t++) {
+            if (a >= top) {
+              x[a + t] += s * N[t]
+              x[b + t] += s * N[t]
+            }
+            x[c + t] += s * N[t]
+            x[d + t] += s * N[t]
+          }
+          break
+        }
+        const side = this.sideC[o / 4]
+        if (!side) continue
+        for (let w = 0; w < BS; w++) {
+          const q = Math.min(0.03, this.nearBC[(o / 4) * BS + w] - board(mx, my, mz, S, w, side))
+          if (q <= 0) continue
+          for (let t = 0; t < 3; t++) {
+            if (a >= top) {
+              x[a + t] += q * N[t]
+              x[b + t] += q * N[t]
+            }
+            x[c + t] += q * N[t]
+            x[d + t] += q * N[t]
+          }
+        }
+      }
+      for (let i = cols * HELD; i < n; i++) {
+        const o = i * 3
+        for (let k = 0; k < K && !lost[i]; k++) {
+          const q = near[i * K + k] - far(x[o], x[o + 1], x[o + 2], S, k * W)
+          if (q > 0) this.lay(o, q, N[0], N[1], N[2], mu)
+        }
+        if (this.side[i] && !lost[i])
+          for (let w = 0; w < BS; w++) {
+            const q = this.nearB[i * BS + w] - board(x[o], x[o + 1], x[o + 2], S, w, this.side[i])
+            if (q > 0) this.lay(o, Math.min(0.03, q), N[0], N[1], N[2], mu)
+          }
+        const f = this.under(x[o], x[o + 1], x[o + 2])
+        if (x[o + 1] < f) this.lay(o, f - x[o + 1], 0, 1, 0, mu)
+      }
+    }
+    for (let i = top; i < all; i++) v[i] = (x[i] - p[i]) / h
+  }
+  /** What is under a place: the seat or the ground. */
+  private under(x: number, y: number, z: number) {
+    const s = this.seat
+    if (s && y > s.y - 0.1) {
+      const [dx, dz] = [x - s.x, z - s.z]
+      const f = dx * s.fx + dz * s.fz
+      if (f < s.far && f > -0.24 && Math.abs(dx * s.fz - dz * s.fx) < 0.25) return s.y + 0.004
+    }
+    return this.floor + 0.004
+  }
+  /** Out of what is solid, and held there by as much as it presses. */
+  private lay(o: number, q: number, nx: number, ny: number, nz: number, mu: number) {
+    const { x, p } = this
+    x[o] += q * nx
+    x[o + 1] += q * ny
+    x[o + 2] += q * nz
+    let [tx, ty, tz] = [x[o] - p[o], x[o + 1] - p[o + 1], x[o + 2] - p[o + 2]]
+    const d = tx * nx + ty * ny + tz * nz
+    tx -= d * nx
+    ty -= d * ny
+    tz -= d * nz
+    const l = Math.sqrt(tx * tx + ty * ty + tz * tz)
+    const f = l > 1e-9 ? Math.min(1, (mu * q) / l) : 0
+    x[o] -= tx * f
+    x[o + 1] -= ty * f
+    x[o + 2] -= tz * f
+  }
+  /** At once as it will come to lie: from where the legs take it, falling and giving way until it agrees with itself. */
+  private settle(loose: number) {
+    this.x.set(this.to)
+    this.v.fill(0)
+    for (let k = 0; k < 40; k++) this.tick(1 / 60, 0.8, loose, 0.1, 3, 0, 0, 0, 0, 0, 0)
+    this.v.fill(0)
+  }
+  /** Laid anew at the next step (after a jump, another place). */
+  reset() {
+    this.fresh = true
+  }
+  /** Whether the body has moved since it was last reckoned, by more than anyone sees. */
+  private moved(s: Skeleton): boolean {
+    let far = false
+    for (const [k, b] of [HIPS, LIMBS[0][0], LIMBS[1][0], LIMBS[2][0], LIMBS[3][0]].entries()) {
+      const e = s.bones[b].matrixWorld.elements
+      for (let t = 0; t < 15 && !far; t++) if (Math.abs(e[t] - this.was[k * 16 + t]) > (t > 11 ? 0.002 : 0.009)) far = true
+    }
+    if (far) for (const [k, b] of [HIPS, LIMBS[0][0], LIMBS[1][0], LIMBS[2][0], LIMBS[3][0]].entries()) this.was.set(s.bones[b].matrixWorld.elements, k * 16)
+    return far
+  }
+  /** One frame, after the pose and its matrices. `near` false: seen from afar, only where it lies and not how it goes. */
+  step(s: Skeleton, dt: number, near = true, wx = 0, wy = 0, wz = 0) {
+    this.told.fill(0)
+    const e = s.bones[HIPS].matrixWorld.elements
+    const [ax, ay, az] = [e[12] - this.hips[12], e[13] - this.hips[13], e[14] - this.hips[14]]
+    // (faster than anyone moves: put there)
+    const jump = Math.hypot(ax, ay, az) > 0.05 + 6 * dt || dt > 0.25
+    const moved = this.moved(s)
+    this.still = moved || wx || wy || wz ? 0 : this.still + dt
+    // (at rest it sleeps)
+    if (!this.fresh && !jump && this.still > 0.8) return
+    const loose = this.see(s)
+    if (this.fresh || jump) {
+      this.settle(loose)
+      this.fresh = false
+      this.left = 0
+    } else if (!near) {
+      if (moved && loose < 0.02) {
+        this.x.set(this.to)
+        this.v.fill(0)
+      } else if (dt > 0) {
+        const k = 1 / (dt * this.size)
+        this.tick(Math.min(1 / 30, dt), 0.9, loose, 0.1, 1, 0, 0, 0, ax * k, ay * k, az * k)
+      }
+    } else {
+      const k = dt > 1e-5 ? 0.8 / (dt * this.size) : 0
+      this.left = Math.min(0.1, this.left + Math.max(0, dt))
+      const steps = Math.floor(this.left / STEP + 1e-6)
+      this.left -= steps * STEP
+      const keep = Math.exp(-AIR * STEP)
+      for (let i = 0; i < steps; i++) this.tick(STEP, keep, loose, 0.4, 1, wx, wy, wz, ax * k, ay * k, az * k)
+      // (between two steps the waist is still on the body)
+      if (!steps) for (let i = 0; i < this.cols * HELD * 3; i++) this.x[i] = this.to[i]
+    }
+    this.write(s, loose)
+  }
+  /** Someone drew them without a step: it is where the body is all the same. */
+  follow(s: Skeleton) {
+    const e = s.bones[HIPS].matrixWorld.elements
+    if (!this.fresh) {
+      let same = true
+      for (let t = 0; t < 15 && same; t++) same = Math.abs(e[t] - this.hips[t]) < (t > 11 ? 0.004 : 0.02)
+      if (same) return
+    }
+    this.step(s, 0)
+  }
+  private readonly F = arr(9)
+  private write(s: Skeleton, loose: number) {
+    const { x, X, n, cols, F, back: b, size, bones, bi, bw } = this
+    for (let i = 0; i < n; i++) {
+      const e = bones[i].matrixWorld.elements
+      const o = i * 3
+      if (i < cols * HELD) {
+        // (round the hips: as the body goes)
+        e.fill(0)
+        for (let k = i * 6; k < i * 6 + 6 && bw[k] > 0; k++) {
+          const m = this.skin(s, bi[k])
+          for (let t = 0; t < 16; t++) e[t] += m[t] * bw[k] * (1 - loose)
+        }
+        if (loose)
+          for (const [b, q] of this.along[i]) {
+            const m = this.skin(s, b)
+            for (let t = 0; t < 16; t++) e[t] += m[t] * q * loose
+          }
+        continue
+      }
+      if (this.frame(x, i, F, 0)) {
+        const q = i * 9
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) e[c * 4 + r] = (F[r] * b[q + c] + F[3 + r] * b[q + 3 + c] + F[6 + r] * b[q + 6 + c]) * size
+      }
+      for (let r = 0; r < 3; r++) e[12 + r] = x[o + r] * size - (e[r] * X[o] + e[4 + r] * X[o + 1] + e[8 + r] * X[o + 2])
+      e[3] = e[7] = e[11] = 0
+      e[15] = 1
+    }
+  }
+  /** For a test: the longest any thread is of what it was cut, and the deepest any point is in a leg (metres). */
+  look() {
+    const { A, C, L, pull, x, n, cols } = this
+    const near = this.cut[0]
+    let [long, deep] = [0, 0]
+    for (let e = 0; e < A.length; e++) if (pull[e] < 1) long = Math.max(long, Math.hypot(x[A[e]] - x[C[e]], x[A[e] + 1] - x[C[e] + 1], x[A[e] + 2] - x[C[e] + 2]) / L[e])
+    for (let i = cols * HELD; i < n; i++) for (let k = 0; k < K; k++) deep = Math.max(deep, Math.min(0, near[i * K + k]) - far(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], this.solids, k * W))
+    return { long, deep }
+  }
+}
+
+/** How round the legs and the hips are, with what is worn on them: at both ends of each solid. */
+function roundsOf(h: Hung): number[] {
+  const { legs, joints } = h
+  const s = arr(W)
+  const out: number[] = []
+  const most = (a: number[], q: number, none: number) => (a.length > 5 ? a.sort((x, y) => x - y)[Math.floor(a.length * q)] : none)
+  for (const [k, [a, b]] of LIMBS.entries()) {
+    const [p, q] = [joints[BONES[a]], joints[BONES[b]]]
+    for (let t = 0; t < 3; t++) [s[t], s[3 + t]] = [p[t], q[t] - p[t]]
+    s[6] = 1 / (s[3] ** 2 + s[4] ** 2 + s[5] ** 2)
+    const [up, low]: number[][] = [[], []]
+    for (let v = 0; v < legs.length; v += 3) {
+      if (k < 4 && legs[v] * p[0] <= 0) continue
+      const t = ((legs[v] - s[0]) * s[3] + (legs[v + 1] - s[1]) * s[4] + (legs[v + 2] - s[2]) * s[5]) * s[6]
+      if (k === 4 ? Math.abs(legs[v + 1] - p[1]) > 0.05 : t < 0.15 || t > 1) continue
+      const d = far(legs[v], legs[v + 1], legs[v + 2], s, 0)
+      if (k === 4 || t < 0.45) up.push(d)
+      else if (t > 0.75) low.push(d)
+    }
+    const [r0, r1] = [most(up, k === 4 ? 0.6 : 0.7, [0.083, 0.055, 0.083, 0.055, 0.105][k]), k === 4 ? 0 : most(low, 0.6, [0.058, 0.04][k % 2])]
+    // (measured a third of the way down: at its very top it is rounder by as much)
+    out.push(k === 4 ? r0 : r0 + (r0 - r1) * 0.4, k === 4 ? r0 : r1)
+  }
+  return out
+}

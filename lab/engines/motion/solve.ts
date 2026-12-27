@@ -38,8 +38,6 @@ export class Solver {
   turned = arr(2)
   /** how much each hand is held to its place (0: the arm goes by its joints) */
   held = arr(2)
-  /** how far the thighs are lifted (0 standing, 1 sitting) */
-  sat = 0
   constructor(readonly f: Figure) {
     for (let i = 0; i < N; i++) {
       this.c[i * 4 + 3] = 1
@@ -786,16 +784,6 @@ export class Solver {
       this.two(t, k, a, p[a * 3], p[a * 3 + 1] + lack, p[a * 3 + 2], 1, LIMITS.knee, s, 0)
       this.down(a)
     }
-  }
-  /** how far the thighs are lifted from the trunk's own line, for what hangs from the hips */
-  sitting(): number {
-    let sum = 0
-    for (const s of [0, 1] as const) {
-      const [t, k] = LEG[s]
-      vBack(V, 0, this.g, HIPS * 4, this.p[k * 3] - this.p[t * 3], this.p[k * 3 + 1] - this.p[t * 3 + 1], this.p[k * 3 + 2] - this.p[t * 3 + 2])
-      sum += Math.atan2(V[2], -V[1])
-    }
-    return (this.sat = clamp(sum / 2.6))
   }
 
   /** Onto a person's own bones: their arms were sculpted held away from the body. */

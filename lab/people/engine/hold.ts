@@ -52,7 +52,15 @@ export function forHand(held: Held, tall: number): Held {
   const at = (v: V3): V3 => [v[0] * size, v[1] * size, v[2] * size]
   const grip = <G extends Grip | undefined>(g: G): G => (g ? { ...g, at: at(g.at) } : g) as G
   for (const p of Object.values(held.parts)) p.shape.place([0, 0, 0], [0, 0, 0], [size, size, size])
-  return { ...held, size: at(held.size), grip: grip(held.grip), second: grip(held.second), both: held.both && held.both * size, rolls: held.rolls && at(held.rolls), solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) } }
+  return {
+    ...held,
+    size: at(held.size),
+    grip: grip(held.grip),
+    second: grip(held.second),
+    both: held.both && held.both * size,
+    rolls: held.rolls && at(held.rolls),
+    solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) },
+  }
 }
 
 /** How far fingers are closed round what they hold (Pose.fingersL and R). */

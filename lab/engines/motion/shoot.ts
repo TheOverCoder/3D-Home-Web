@@ -186,7 +186,8 @@ function dress(p: Player) {
       if (two) two.step(t, 1 / 60)
       for (const { d, mv } of cast) {
         if (!two) mv.step(d, t, 1 / 60)
-        d.sway?.step(d.mesh.skeleton, 1 / 60, mv.posture === 'stand' ? 0 : 1)
+        d.root.updateWorldMatrix(true, true)
+        d.sway?.step(d.mesh.skeleton, 1 / 60)
       }
       if (t < from + shot * every - 1e-6) continue
       for (const p of cast) dress(p)

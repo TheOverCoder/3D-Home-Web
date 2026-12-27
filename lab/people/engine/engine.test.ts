@@ -3,7 +3,6 @@ import { dice } from '../sdf'
 import { anyone, CLOTHES, dressed, read, RENAMED, wear } from './dress'
 import type { Slot } from './kit'
 import { PARTS } from './parts'
-import { lieOn } from './assemble'
 import { heights, person, shapeOf, TWEAKS, WISHES, type Figure } from './people'
 import { LIMIT } from './recipe'
 import { clash, type Card } from './rules'
@@ -219,24 +218,6 @@ describe('who the dice make', () => {
     const had = new Set<string>()
     for (let k = 0; k < 20000; k++) had.add(anyHair(k))
     expect(ids.filter((id) => !had.has(id))).toEqual([])
-  })
-})
-
-describe('sitting down in a skirt', () => {
-  it('the cloth comes in to the legs and stays outside them', () => {
-    const [legs, cloth]: number[][] = [[], []]
-    for (let y = 0.5; y < 0.95; y += 0.01)
-      for (let a = 0; a < 6.28; a += 0.2) {
-        for (const s of [-1, 1]) legs.push(s * 0.09 + Math.cos(a) * 0.075, y, Math.sin(a) * 0.075)
-        cloth.push(Math.cos(a) * 0.27, y, Math.sin(a) * 0.22)
-      }
-    const out = lieOn(cloth, legs)
-    for (let k = 0; k < out.length; k += 3) {
-      const [x, z] = [Math.abs(out[k]), out[k + 2]]
-      expect(Math.hypot(x - 0.09, z), `${x} ${z}`).toBeGreaterThan(0.075)
-      expect(x).toBeLessThan(0.19)
-      expect(Math.abs(z)).toBeLessThan(0.1)
-    }
   })
 })
 

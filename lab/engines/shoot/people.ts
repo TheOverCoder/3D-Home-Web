@@ -76,7 +76,6 @@ let store: Store
       p[a] = [v[0], Math.max(v[1], Math.abs(v[0]) < 0.6 ? d.clear : 0), v[2]]
     }
     strike(d, p)
-    d.seat(((p.thighL?.[0] ?? 0) + (p.thighR?.[0] ?? 0)) / 2.6)
     if (q.mood) d.face.set(q.mood)
     d.root.rotation.y = q.turn ?? 0
     s.add(d.root)

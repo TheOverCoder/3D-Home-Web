@@ -276,7 +276,7 @@ export class Stage {
         this.stands(this.guest.person, this.guest.mover)
         this.present()
         this.guest.person.root.updateWorldMatrix(true, true)
-        if (!this.still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt, 0)
+        if (!this.still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt)
         const g = this.guest.mover.act
         this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
       } else this.mover.step(p, this.still ? 0.6 : now, dt)
@@ -284,7 +284,7 @@ export class Stage {
       p.root.updateWorldMatrix(true, true)
       this.hands?.step()
       const act = this.mover.act
-      if (!this.still) p.sway.step(p.mesh.skeleton, dt, this.mover.posture === 'chair' ? 1 : 0)
+      if (!this.still) p.sway.step(p.mesh.skeleton, dt)
       const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]
       if (this.still) p.face.set(mood)
       else this.alive?.step(now, mood, !!act?.talks)

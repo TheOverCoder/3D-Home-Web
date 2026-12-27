@@ -1,4 +1,4 @@
-import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
+import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, SkinnedMesh, Vector3 } from 'three'
 import { BONES, PARENT, type Bone as BoneName } from '../bones'
 import { bytesOf } from '../../engines/cloth/bytes'
 import { material, SLEEVE, type Drawn } from '../draw'
@@ -11,7 +11,7 @@ import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './re
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
-import { Sway } from './sway'
+import { Dressed, Sway } from './sway'
 import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
 // A person from a recipe, in the browser: the parts are fetched once, bent to the person's shape, what is covered is left
@@ -374,9 +374,7 @@ export type Person = Drawn & {
   corners: number
   /** how far out the arms must hang to clear what is worn (radians): a pose adds it */
   clear: number
-  /** how far they are into sitting (0 to 1): a skirt or a coat's tail comes to lie along the thighs */
-  seat: (k: number) => void
-  /** what hangs swings: `sway.step(person.mesh.skeleton, seconds)` after each pose */
+  /** what hangs falls and swings: `sway.step(person.mesh.skeleton, seconds)` after each pose (`sway.on`: what they sit on) */
   sway: Sway
 }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)))
@@ -414,6 +412,7 @@ export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | nu
   }
   return out
 }
+const [ARM, LEG] = [BONES.indexOf('armL'), BONES.indexOf('thighL')]
 /** A skin as it is seen: a tan makes a light one golden, and a dark one hardly darker. */
 function tanned(r: Recipe): V3 {
   const c = hex(r.skin.base)
@@ -539,9 +538,13 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const [yHi, yLo] = [joints.armL[1] - arm * 0.9, joints.armL[1] - arm - 0.17]
   let widest = 0
   const hung: number[] = []
-  const hungAt: number[] = []
+  // (under a skirt there are always shorts, of its own cloth, darker)
+  const hangs = parts.findIndex((q) => q.info.pieces.some((w) => w.way.hang))
+  const shorts = hangs < 0 ? null : paletteOf(list[hangs].slot, parts[hangs].card, r, list[hangs].colors)[0].map((v) => v * 0.35 + 0.01)
   const legs: number[] = []
   const locks: number[] = []
+  const tubes: { at: number[] }[] = []
+  const limbs: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
     const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded)
@@ -600,6 +603,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
         N[o * 3 + a] = n[v * 3 + a]
         let c1 = (q.c[v * 3] * pal[0][a] + q.c[v * 3 + 1] * pal[1][a] + q.c[v * 3 + 2] * pal[2][a]) / 255
         let c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
+        if (shorts && q.card.slot === 'body' && Math.abs(q.p[v * 3]) < 0.24) c1 += (shorts[a] - c1) * smooth(0.785, 0.8, q.p[v * 3 + 1]) * smooth(1.05, 1.03, q.p[v * 3 + 1])
         if (isTooth) c1 = [0.8, 0.77, 0.7][a]
         if (other && q.p[v * 3] < 0) c1 = other[a]
         if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
@@ -631,14 +635,17 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     if (q.card.slot === 'body' || q.card.slot === 'bottom')
       for (const w of q.info.pieces)
         if (!w.way.hang) for (let v = w.v0; v < w.v1; v++) if (q.p[v * 3 + 1] < 0.95 && (q.bi[v * 4] < 5 || q.bi[v * 4] > 12)) legs.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])
+    // (a coat's sleeves come down as low as its tails: they are the arms')
     for (const w of q.info.pieces)
       if (w.way.hang)
-        for (let v = w.v0; v < w.v1; v++)
-          if (to[v] >= 0 && q.p[v * 3 + 1] < 1.02) {
-            hung.push(v0 + to[v])
-            hungAt.push(q.p[v * 3], q.p[v * 3 + 1], q.p[v * 3 + 2])
-          }
+        for (let v = w.v0; v < w.v1; v++) {
+          let arm = 0
+          for (let a = 0; a < 4; a++) if (q.bi[v * 4 + a] >= ARM && q.bi[v * 4 + a] < LEG) arm += q.bw[v * 4 + a]
+          if (to[v] >= 0 && q.p[v * 3 + 1] < 1.12 && arm < 60) hung.push(v0 + to[v])
+        }
     if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
+    if (q.card.slot === 'body') limbs.push(...p)
+    if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over') tubes.push({ at: Array.from(to).flatMap((t) => (t >= 0 ? [v0 + t] : [])) })
     for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
     if (q.card.slot === 'head' || q.card.slot === 'lashes' || q.card.slot === 'brows' || q.card.slot === 'beard' || q.card.slot === 'pierce') {
       learnMoves(q)
@@ -652,11 +659,12 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const sway = new Sway(new Uint8Array(total * 4))
   const hs = H * (1 + amounts(shape)[0])
   const hc = headIn(amounts(shape))
-  sway.add('hair', locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], (x, y, z) => {
+  sway.add(locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], (x, y, z) => {
     const [a, b, c] = [(x - hc[0]) / hs, (y - hc[1]) / hs, (z - hc[2]) / hs]
     return Math.max(smooth(-0.07, -0.11, b), smooth(1.25, 1.5, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
   })
-  sway.add('cloth', hung, P, BI, BW, [0, 0, joints.hips[2]], (_x, y) => smooth(joints.hips[1] + 0.02, joints.hips[1] - 0.1, y))
+  sway.hang({ at: hung, legs, P, BI, BW, joints })
+  sway.ends(tubes, limbs, joints, P, BI, BW)
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(P, 3))
   g.setAttribute('normal', new BufferAttribute(N, 3))
@@ -691,7 +699,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   mesh.add(bones.hips)
   mesh.updateMatrixWorld(true)
   const own = BONES.map((b) => bones[b])
-  mesh.bind(new Skeleton([...own, ...sway.bonesNow()], [...own.map((b) => b.matrixWorld.clone().invert()), ...sway.bones.map(() => new Matrix4())]), new Matrix4())
+  mesh.bind(new Dressed(sway, [...own, ...sway.bonesNow()], [...own.map((b) => b.matrixWorld.clone().invert()), ...sway.bones.map(() => new Matrix4())]), new Matrix4())
   const root = new Group()
   root.add(mesh)
   mesh.scale.setScalar(shape.tall)
@@ -709,116 +717,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     head: H * (1 + amounts(shape)[0]),
   }
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
-  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, seat: seatOf(g, hung, hungAt, legs), sway }
+  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, sway }
 }
-/** What hangs is moved by the hips behind and the legs in front; seated, by the thighs and the shins all round, and it
- *  settles on the legs that are really under it (`legs`: every corner of them, x y z). */
-function seatOf(g: BufferGeometry, at: number[], p: number[], legs: number[]): (k: number) => void {
-  if (!at.length) return () => {}
-  const [bi, bw, pos] = ['skinIndex', 'skinWeight', 'position'].map((n) => g.getAttribute(n) as BufferAttribute)
-  const [I, W, P] = [bi.array as Uint8Array, bw.array as Uint8Array, pos.array as Float32Array]
-  const up = at.map((v) => [0, 1, 2, 3].map((a): [number, number] => [I[v * 4 + a], W[v * 4 + a] / 255]))
-  const from = at.flatMap((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]])
-  let down: [number, number][][] | null = null
-  let lain: Float32Array | null = null
-  let now = 0
-  return (to) => {
-    const k = Math.round(Math.max(0, Math.min(1, to)) * 32) / 32
-    if (k === now) return
-    now = k
-    down ??= at.map((_, j) => baseBody.move(p[j * 3], p[j * 3 + 1], p[j * 3 + 2], { skirt: 1, seat: true }))
-    lain ??= lieOn(from, legs)
-    const w = new Map<number, number>()
-    for (const [j, v] of at.entries()) {
-      const flat = k * smooth(0.95, 0.78, p[j * 3 + 1])
-      for (const a of [0, 2]) P[v * 3 + a] = from[j * 3 + a] + (lain[j * 3 + a] - from[j * 3 + a]) * flat
-      w.clear()
-      for (const [b, s] of up[j]) w.set(b, (w.get(b) ?? 0) + s * (1 - k))
-      for (const [b, s] of down[j]) w.set(b, (w.get(b) ?? 0) + s * k)
-      const four = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4)
-      const sum = four.reduce((s, q) => s + q[1], 0) || 1
-      let left = 255
-      for (let a = 3; a >= 0; a--) {
-        const s = a ? Math.round(((four[a]?.[1] ?? 0) / sum) * 255) : left
-        left -= s
-        I[v * 4 + a] = four[a]?.[0] ?? 0
-        W[v * 4 + a] = s
-      }
-    }
-    bi.needsUpdate = bw.needsUpdate = pos.needsUpdate = true
-  }
-}
-/** Cloth drawn in to the legs under it: as wide as they are, and close to them in front and behind. */
-export function lieOn(cloth: number[], legs: number[]): Float32Array {
-  const [NX, NY, DX, DY, GAP] = [17, 28, 0.02, 0.035, 0.018]
-  const cell = (x: number, y: number) => [Math.min(NX - 1, Math.abs(x) / DX), Math.max(0, Math.min(NY - 1, y / DY))]
-  const wide = (a: number[]) => {
-    const w = new Float32Array(NY)
-    for (let k = 0; k < a.length; k += 3) {
-      const j = Math.round(cell(a[k], a[k + 1])[1])
-      w[j] = Math.max(w[j], Math.abs(a[k]))
-    }
-    return w
-  }
-  // (between two rows, so nothing jumps)
-  const row = (w: Float32Array, y: number) => {
-    const v = cell(0, y)[1]
-    const j = Math.min(NY - 2, Math.floor(v))
-    return w[j] + (w[j + 1] - w[j]) * (v - j)
-  }
-  const [outer, own] = [wide(legs), wide(cloth)]
-  // (as wide as the widest of the rows beside it: a knee's own narrowness does not pull it in)
-  const side = outer.map((_, j) => Math.max(...outer.subarray(Math.max(0, j - 1), j + 3)))
-  const out = Float32Array.from(cloth)
-  let hem = 1
-  for (let k = 0; k < out.length; k += 3) {
-    // (a fold's hollow comes out to the side as well)
-    const [w, to] = [row(own, out[k + 1]), row(side, out[k + 1]) + GAP]
-    if (w > to) out[k] = Math.sign(out[k]) * to * Math.min(1, (Math.abs(out[k]) / w) * 1.18)
-    hem = Math.min(hem, out[k + 1])
-  }
-  const reach = (a: ArrayLike<number>, way: number) => {
-    const m = new Float32Array(NX * NY)
-    for (let k = 0; k < a.length; k += 3) {
-      const [i, j] = cell(a[k], a[k + 1]).map(Math.round)
-      m[j * NX + i] = Math.max(m[j * NX + i], a[k + 2] * way)
-    }
-    return m
-  }
-  // (a short hem closes between the thighs; a long one spans them)
-  const short = smooth(0.4, 0.5, hem)
-  for (const way of [1, -1]) {
-    const [under, over] = [reach(legs, way), reach(out, way)]
-    const get = (m: Float32Array, i: number, j: number) => m[Math.max(0, Math.min(NY - 1, j)) * NX + Math.max(0, Math.min(NX - 1, i))]
-    const most = (m: Float32Array, i: number, j: number, side: number) => {
-      let v = 0
-      for (let b = -1; b <= 1; b++) for (let a = -side; a <= side; a++) v = Math.max(v, get(m, i + a, j + b))
-      return v
-    }
-    const lie = new Float32Array(NX * NY)
-    const top = new Float32Array(NX * NY)
-    for (let j = 0; j < NY; j++) {
-      const full = Math.max(...under.subarray(j * NX, j * NX + NX))
-      for (let i = 0; i < NX; i++) {
-        const inner = Math.max(most(under, i, j, 0), full * (way > 0 ? 0.6 : 0.2))
-        const wideOn = Math.max(most(under, i, j, 1), full * 0.7)
-        lie[j * NX + i] = i * DX < 0.045 ? inner * short + wideOn * (1 - short) : wideOn
-        top[j * NX + i] = most(over, i, j, 1)
-      }
-    }
-    for (let k = 0; k < out.length; k += 3) {
-      if (cloth[k + 2] * way <= 0) continue
-      const [u, v] = cell(out[k], out[k + 1])
-      const [i, j] = [Math.min(NX - 2, Math.floor(u)), Math.min(NY - 2, Math.floor(v))]
-      const [e, t] = [u - i, v - j]
-      const at = (m: Float32Array) => (get(m, i, j) * (1 - e) + get(m, i + 1, j) * e) * (1 - t) + (get(m, i, j + 1) * (1 - e) + get(m, i + 1, j + 1) * e) * t
-      // (what lies under another layer stays under it)
-      out[k + 2] = way * (at(lie) + GAP - Math.min(0.006, Math.max(0, at(top) - out[k + 2] * way) * 0.4))
-    }
-  }
-  return out
-}
-
 /** A face that moves: the wanted movements are written into the mesh, only where they reach. */
 export class Face {
   private at: number[] = []
