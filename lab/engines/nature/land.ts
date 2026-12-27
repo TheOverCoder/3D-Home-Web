@@ -401,7 +401,8 @@ export function litterOf(plan: LandPlan, most = 700): Shape {
   }
   return s
 }
-const BLADES = () => {
+/** A tuft of the ground's own grass, and a small stone: white-ish, coloured by whoever sets them. */
+export const blades = () => {
   // ten blades, one triangle each, dark at the foot and light at the tip
   const s = new Shape()
   const d = dice(5).of('blades')
@@ -418,7 +419,7 @@ const BLADES = () => {
   }
   return s
 }
-const PEBBLE = () => {
+export const pebble = () => {
   const s = new Shape()
   const ring = Array.from({ length: 5 }, (_, k) => round(k * 1.2566 + 0.3 * Math.sin(k * 5), 0.055 + 0.018 * Math.sin(k * 3.1)))
   const top = s.vertex(0.008, 0.045, 0.004, [1.1, 1.1, 1.1], 0)
@@ -474,7 +475,7 @@ export function stageLand(plan: LandPlan, ask: number | ((p: Planting) => number
     const all = coverOf(plan, structure.ground.shape)
     // (one mesh each: every blade in the colour of the ground it stands in)
     for (const kind of ['blades', 'pebbles'] as const) {
-      const one = kind === 'blades' ? BLADES() : PEBBLE()
+      const one = kind === 'blades' ? blades() : pebble()
       const shape = new Shape()
       for (const c of all) {
         if (c.kind !== kind) continue

@@ -16,6 +16,7 @@ import { build, discard, type Built } from '../base/thing'
 import { clothMesh } from '../cloth/thing'
 import motion, { FACES, idles, pair, type Mover, type Together, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
+import { covered } from './cover'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
 
 // A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
@@ -278,6 +279,11 @@ export class PlaceStage {
       for (const m of [floor, under]) m.position.set(g.mid[0], 0, g.mid[1])
       this.root.add(floor, under)
       this.own.push(map, geo, mat, rim, rimMat)
+      for (const m of covered(plan, g, seed)) {
+        this.root.add(m)
+        this.own.push(m.geometry)
+        this.tris += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3
+      }
       if (g.water) {
         const q = g.water
         const pond = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2)
