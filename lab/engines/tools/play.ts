@@ -197,7 +197,13 @@ export const PLAY: Record<string, Tool> = {
         const [px, py] = [(q < 3 ? -1 : 1) * 0.033 * k, top + (0.018 + 0.032 * (q % 3)) * k]
         metal.push(tube([[px * 0.7, py, half * 0.6 - (py - top) * 0.21], [px * 1.42, py, half * 0.6 - (py - top) * 0.21]], [0.0035, 0.0058], { seg: 6, steps: 1, round: [0.002, 0.003] }).fill(EDGE)) // prettier-ignore
       }
-      return { parts, metal, solid: { at: [0, H * 0.46, 0], half: [0.165 * k, H * 0.46, half] }, second: { at: [0, H * 0.58, half + 0.03], along: [0, 1, 0], out: [-1, 0, 0] }, grip: { at: [0, H + 0.24 * k, half * 0.5], along: [0, -1, 0], out: [-1, 0, 0] } }
+      return {
+        parts,
+        metal,
+        solid: { at: [0, H * 0.46, 0], half: [0.165 * k, H * 0.46, half] },
+        second: { at: [0, H * 0.58, half + 0.03], along: [0, 1, 0], out: [-1, 0, 0] },
+        grip: { at: [0, H + 0.24 * k, half * 0.5], along: [0, -1, 0], out: [-1, 0, 0] },
+      }
     },
   ],
   phone: [

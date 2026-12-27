@@ -208,11 +208,8 @@ export class Life {
         [v0 + 0.09, (v0 + v1) / 2 - 0.02],
         [(v0 + v1) / 2 + 0.02, v1 - 0.09],
       ])
-        for (const s of [-1, 1]) {
-          // prettier-ignore
-          const pts = [at(g, p + 0.06, x, s * 0.0188), at(g, q - 0.06, x, s * 0.0188), at(g, q - 0.06, y, s * 0.0188), at(g, p + 0.06, y, s * 0.0188)]
-          face(this.put.glass, s > 0 ? pts : pts.reverse(), [0.2, 0.21, 0.2], 0)
-        }
+        // (through the sash: in a crooked house a pane laid on it would stand off it)
+        plate(this.put.glass, g, [[p + 0.06, x], [q - 0.06, x], [q - 0.06, y], [p + 0.06, y]], -0.022, 0.022, [0.2, 0.21, 0.2]) // prettier-ignore
     }
     const pale = mix(WHITE, this.look.flower, 0.12)
     const top = (u: number, out: number, y: number) => at(f, u, y, out)
@@ -310,6 +307,8 @@ export class Life {
         const [a, c] = [u0 + ((u1 - u0) * i) / 4, v0 + ((v1 - v0) * j) / 4]
         const p = [0, 1, 2].map((k) => q.o[k] + q.u[k] * a + q.v[k] * c + q.n[k] * 0.25) as V3
         if (this.h.taken.some((t) => Math.hypot(t.x - p[0], t.z - p[2]) < t.r + 0.3)) return false
+        // (a side that narrows upward has no roof under its corners)
+        if (Math.abs(q.b.shape.high(p[0] - q.n[0] * 0.25, p[2] - q.n[2] * 0.25, true) - q.o[1] - q.v[1] * c) > 0.2) return false
         if (this.h.list.some((o) => o !== q.b && p[1] - 0.3 < o.shape.high(p[0], p[2], true) + 0.4 && p[1] > o.foot - 0.5)) return false
       }
     return true

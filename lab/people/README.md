@@ -34,6 +34,10 @@ it alone). The tests: `npx vitest run lab/people`.
 
 Seated, a skirt or a coat's tail is drawn in to the legs under it (`Person.seat`, 0 to 1: whoever poses a person calls it).
 
+**Cloth has a weight.** What hangs (a skirt, a dress, a coat's tail) is a net of a few dozen bones (`cage.ts`) that falls, swings,
+and lies on the legs, the seat and the ground; wide trouser legs and sleeves fall at their open ends (`cuff.ts`); `sway.ts` is the
+hair. Whoever poses a person brings its world matrices up to date, then calls `sway.step`. Far away a net takes one step a frame.
+
 What is missing and the engines proposed beside it: `update-v1/ENGINES-PLAN.md`.
 
 Not solved yet: very near, collars and beards have rough edges; nothing here was measured on a real phone.
@@ -46,5 +50,5 @@ Twelve people designed only to see what our own tools can make.
 - `bake.ts` turns a person into one `.bin` (one skinned mesh, one draw, no pictures): bundle it with rolldown and run it with node: `node bake.mjs <out> farmer teacher …`. `LIGHT=0.34` makes the lighter version (7–10 thousand triangles in place of 19–30), `PART=base` and `PART=hair` a person and their hair apart.
 - `page/` is the page they are looked at on: bundle `app.ts` beside `index.html`, with the `.bin` files in `p/` and the small pictures in `t/`.
 
-What was hard there: the face does not move; skirts and long coats do not fall right when seated; long hair does not swing;
+What was hard there (the engine has since solved the first three): the face does not move; skirts and long coats do not fall right when seated; long hair does not swing;
 very near, the edges of beards, collars and hems are not clean.

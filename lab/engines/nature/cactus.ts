@@ -189,7 +189,7 @@ export function cactus(v: Values, seed: number, fine = 1): Thing {
           const a = q * GOLDEN + p.r * 9
           const r = Math.sqrt((q + 0.5) / each) * 0.78
           const side = cross(p.up, p.n)
-          const at = add(add(add(p.c, side, Math.cos(a) * r * p.r * 0.8), p.up, Math.sin(a) * r * p.r * 1.12), p.n, e * p.r * (0.125 - 0.055 * r))
+          const at = add(add(add(p.c, side, Math.cos(a) * r * p.r * 0.8), p.up, Math.sin(a) * r * p.r * 1.12), p.n, e * p.r * (0.115 - 0.055 * r))
           const w = p.r * 0.018
           thin.tri(thin.vertex(...add(at, side, -w), pale, 0), thin.vertex(...add(at, side, w), pale, 0), thin.vertex(...add(add(at, p.n, e * p.r * 0.17), p.up, p.r * 0.09), pale, 0))
         }

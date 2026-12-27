@@ -100,7 +100,7 @@ function crates(b: Bench, D: Design, a: Ask) {
         0.13,
         what,
         { at: [-a.w / 2 + 0.035 + (i + 0.5) * w, y + 0.012 + Math.sin(tilt) * deep * 0.46, z - 0.002 - deep * 0.48], turn: [tilt, 0, 0] },
-        across === 3 ? 12 : 16,
+        across === 3 ? 11 : 16,
       )
       what += 1 + Math.floor(d() * 2)
     }

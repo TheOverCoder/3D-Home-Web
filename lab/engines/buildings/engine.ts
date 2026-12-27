@@ -128,9 +128,10 @@ function settle(from: Values): Values {
     if ((v.floors as number) > 2) v.floors = 2
   }
   if (v.wall === 'timber') {
-    v.arch = false
     v.corners = 'none'
+    // (one that has no timber walls keeps its arches)
     if (round || TALE.includes(k)) v.wall = 'plaster'
+    else v.arch = false
   }
   if (v.second === v.wall || round) v.second = 'same'
   if (['clay', 'logs'].includes(v.wall as string) && flat) v.second = 'same'
@@ -161,6 +162,8 @@ function settle(from: Values): Values {
   if (k === 'shop' && v.porch !== 'none') v.awning = false
   if (['shop', 'cafe'].includes(k) && v.balcony) v.awning = false
   if (['shop', 'cafe'].includes(k)) v.winW = Math.min(v.winW as number, 1.3)
+  // (a side of a mill narrows upward: a window leaves wall on both its sides)
+  if (k === 'mill' || k === 'light') v.winW = Math.min(v.winW as number, (v.wide as number) * 0.155)
   if (v.palette !== 'own') {
     const p = paletteOf(v.palette as string) ?? PALETTES[0]
     Object.assign(v, { cWall: p.wall, cUpper: p.upper, cTrim: p.trim, cRoof: p.roof, cDoor: p.door, cAccent: p.accent, cStone: p.stone, cWood: p.wood, cFlower: p.flower })

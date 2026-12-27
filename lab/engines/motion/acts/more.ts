@@ -344,7 +344,7 @@ export const MORE: Act[] = [
     base: { ...ON_HIP, Rfi: 0.7, FLx: 0.04, FRx: 0.04 },
     play: (p, c) => {
       // (up there, down there)
-      const s = 0.5 + 0.5 * Math.tanh(2.6 * Math.sin(c.u * TAU)) / Math.tanh(2.6)
+      const s = 0.5 + (0.5 * Math.tanh(2.6 * Math.sin(c.u * TAU))) / Math.tanh(2.6)
       const beat = Math.abs(Math.sin(c.u * TAU * 2))
       p.Rfw = 0.5 + 1.95 * s
       p.Rout = -0.12 + 0.75 * s

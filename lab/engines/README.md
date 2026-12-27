@@ -47,6 +47,12 @@ one for 40 m and more. A building there has about a third of its triangles; a je
 its yard's middle (`heart`), who is a guest among its houses (`guest`), what people do. Where a yard thing stands (by a wall,
 beside a way, over it, at the water) is `WHERE_OUT` in `place/engine.ts`; the grass between is `place/cover.ts`.
 
+**How people move** (`motion/`). `gait.ts` walks and runs, `rests.ts` stands and sits, `acts/` are what they do. `ways.ts`: every
+one of these has several ways, and each person has some of them for good, by their number, age and build (`waysFor`), or by hand
+(`Wish.moves` in `../people/engine/people.ts`); `actOf` gives an act the way of whoever does it. A new way is a row there and needs
+no other change. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
+every act and four bodies.
+
 ## Looking at it
 
 `node lab/engines/shoot/shoot.mjs <engine> <picture.png> 24` (its options are at its head; `night=1` lights what glows);

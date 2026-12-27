@@ -1,5 +1,6 @@
 import { checkPieces } from '../../../src/lib/sculpt'
 import { structurePieces } from '../../../src/models/structures'
+import { box, cuboid } from '../../../src/models/boxes'
 import { dice } from './dice'
 import { read, settled, surprise, type Engine } from './engine'
 import { thingTris, type Thing } from './thing'
@@ -8,6 +9,8 @@ import { fit, type Values } from './rows'
 // What every engine of things owes, tried by its own test: any mix a hand can reach makes a whole thing under its
 // ceiling, the same recipe the same thing, and a recipe goes to text and back.
 
+/** What hangs on a wall is held by it: several frames in one company need not touch each other. */
+const theWall = { shape: cuboid(box(-4, 4, 0, 4, -0.1, 0), { color: [1, 1, 1] }) }
 /** What is wrong with it (nothing: it may go out): loose pieces, holes, floating, a number that is no number. */
 export function wrong(name: string, t: Thing, most: number): string[] {
   const out: string[] = []
@@ -16,7 +19,10 @@ export function wrong(name: string, t: Thing, most: number): string[] {
   if (!n) out.push('nothing')
   for (const [k, p] of Object.entries(t.parts)) if (p.shape.p.some((v) => !Number.isFinite(v))) out.push(`${k}: not a number`)
   if (!out.length)
-    for (const i of checkPieces(name, structurePieces(t.parts), { ground: 0, open: Object.entries(t.parts).flatMap(([k, p]) => (p.material?.doubleSided ? [k] : [])) }))
+    for (const i of checkPieces(name, structurePieces(t.marks?.some((m) => m.kind === 'wall') ? { ...t.parts, theWall } : t.parts), {
+      ground: 0,
+      open: Object.entries(t.parts).flatMap(([k, p]) => (p.material?.doubleSided ? [k] : [])),
+    }))
       out.push(`${i.kind} ${i.where} ${i.gap.toFixed(3)}`)
   return out
 }

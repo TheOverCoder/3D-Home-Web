@@ -547,7 +547,9 @@ export function stump(v: Values, seed: number, fine = 1): Thing {
     const g = shades(rgb(0x6fa044), 0.6)
     for (let i = 0; i < sprouts; i++) {
       const a = d() * 6.3
-      const foot = round(a, r * 0.8, h * d.in(0.4, 0.75))
+      // (in the wood, though its top slants down there)
+      const lip = h + r * 0.8 * Math.sin(a + turn) * slope * Math.min(1, h / (r * 1.5))
+      const foot = round(a, r * 0.8, Math.min(h * d.in(0.4, 0.75), lip * 0.85))
       const l = r * d.in(1, 1.9)
       const line = bent(foot, add(foot, round(a, r * 0.6, l * 0.4)), add(foot, round(a, r * 0.7, l)), 3)
       s.add(pipe(line, [r * 0.035, r * 0.03, r * 0.02, r * 0.01], { seg: 3 }).fill(g.dark, 0))

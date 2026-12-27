@@ -30,6 +30,8 @@ function spot(h: House, p: V3, n: V3, r: number, c: V3) {
   }
   const top = [0, 1, 2].map((j) => p[j] + n[j] * (0.05 + r * 0.12)) as V3
   for (let i = 0; i < k; i++) face(s, [b[i], b[(i + 1) % k], top], c, 0)
+  // (closed behind: on a pointed cap a big one stands off its hollow side)
+  if (h.thrift < 3) face(s, [...a].reverse(), dark(c, 0.7), 0)
 }
 type Cap = { x: number; z: number; r: number; y: number; high: number; sharp: boolean }
 /** A mushroom's cap over a stem whose top is at `y`: its gills under it, its spots on it. */

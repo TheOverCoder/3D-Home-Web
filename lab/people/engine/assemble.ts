@@ -195,7 +195,72 @@ const reaches = (g: Float32Array, i: number) => {
 }
 const place = new Float32Array(K * 4)
 /** A part in a person's shape: its corners' places and normals. */
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false): { p: Float32Array; n: Float32Array } {
+/** How far out in front a belt is at its middle: `x` 0 lies between its corners, where a big belly bends away from them. */
+function front(q: Part, p: Float32Array, w: { v0: number; v1: number }, y: number) {
+  let z = -1
+  for (let t = 0; t < q.i.length; t += 3) {
+    if (q.i[t] < w.v0 || q.i[t] >= w.v1) continue
+    for (let e = 0; e < 3; e++) {
+      const [a, b] = [q.i[t + e] * 3, q.i[t + ((e + 1) % 3)] * 3]
+      if (p[a] > 0 === p[b] > 0 || Math.abs((q.p[a + 1] + q.p[b + 1]) / 2 - y) > 0.03) continue
+      z = Math.max(z, p[a + 2] + ((p[b + 2] - p[a + 2]) * p[a]) / (p[a] - p[b]))
+    }
+  }
+  return z
+}
+/** A buckle lies on its belt as it was made to, however few corners the belt has there. */
+function buckled(q: Part, p: Float32Array) {
+  const two = q.info.pieces.filter((w) => w.name === 'belt')
+  if (two.length < 2) return
+  // (both are called a belt: the buckle is the one that does not go round)
+  const wide = (w: { v0: number; v1: number }) => {
+    let m = 0
+    for (let c = w.v0 * 3; c < w.v1 * 3; c += 3) m = Math.max(m, Math.abs(q.p[c]))
+    return m
+  }
+  const belt = two.find((w) => wide(w) > 0.08)
+  const buckle = two.find((w) => wide(w) < 0.05)
+  if (!buckle || !belt) return
+  let [y, was, now] = [0, 0, 0]
+  const n = buckle.v1 - buckle.v0
+  for (let c = buckle.v0 * 3; c < buckle.v1 * 3; c += 3) {
+    y += q.p[c + 1] / n
+    was += q.p[c + 2] / n
+    now += p[c + 2] / n
+  }
+  const [a, b] = [front(q, q.p, belt, y), front(q, p, belt, y)]
+  if (a < 0 || b < 0) return
+  const by = was - a - (now - b)
+  if (Math.abs(by) < 0.04) for (let c = buckle.v0 * 3; c < buckle.v1 * 3; c += 3) p[c + 2] += by
+}
+/** Trousers on a bare trunk: their waist goes where the skin under it goes, and lies on it (nothing is tucked in there). */
+function onSkin(q: Part, p: Float32Array, trunk: Part, k: ReturnType<typeof amounts>) {
+  learn(trunk)
+  const now = new Float32Array(trunk.info.count * 3)
+  bend(trunk.p, trunk.fields!, k, now)
+  const near: number[] = []
+  for (let c = 0; c < now.length; c += 3) if (trunk.p[c + 1] < 1.13) near.push(c)
+  for (let c = 0; c < q.info.count * 3; c += 3) {
+    const [x, y, z] = [q.p[c], q.p[c + 1], q.p[c + 2]]
+    const w = smooth(0.945, 1.0, y)
+    if (!w) continue
+    const to = [0, 0, 0]
+    let sum = 0
+    for (const t of near) {
+      const g = Math.exp(-((trunk.p[t] - x) ** 2 + (trunk.p[t + 1] - y) ** 2 + (trunk.p[t + 2] - z) ** 2) / 0.0004)
+      if (g < 1e-6) continue
+      sum += g
+      for (let a = 0; a < 3; a++) to[a] += (now[t + a] - trunk.p[t + a]) * g
+    }
+    if (!sum) continue
+    const l = Math.hypot(x, z) || 1
+    // (drawn in at its very edge only: lower down the skin would come through)
+    const by = 0.0075 * smooth(1.008, 1.036, y)
+    const into = [(-x / l) * by, 0, (-z / l) * by]
+    for (let a = 0; a < 3; a++) p[c + a] += (q.p[c + a] + to[a] / sum + into[a] - p[c + a]) * w
+  }
+}
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false, trunk?: Part, tucked = false): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -215,6 +280,10 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
         }
     }
   }
+  if (trunk) onSkin(q, p, trunk, k)
+  buckled(q, p)
+  // (a bare trunk goes in under the trousers' waist)
+  if (tucked) for (let c = 0; c < n * 3; c += 3) for (let a = 0; a < 3; a++) p[c + a] -= q.n[c + a] * 0.012 * smooth(1.035, 1.0, q.p[c + 1])
   // what is worn over all gives a little more room to a belly and hips than what is under it
   const room = q.card.slot === 'over' ? Math.min(0.026, 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1)) : 0
   const given = (x: number, y: number, z: number) => {
@@ -531,6 +600,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const over = cards.some((c) => c.slot === 'over')
   const hooded = cards.some((c) => c.tags?.includes('hood') && c.slot !== 'hat')
   const bulk = cards.find((c) => c.slot === 'top')?.bulk ?? 1
+  const naked = parts.find((q) => q.card.tags?.includes('shirtless'))
   const off = (c: Card) => (c.slot === 'back' ? (over ? 0.016 : 0) : wound(c) ? (bulk - 1) * 0.004 + (over && !c.tuck ? 0.014 : 0) : 0)
   let [v0, i0] = [0, 0]
   const joints = jointsOf(shape)
@@ -548,7 +618,7 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const limbs: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded)
+    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded, q.card.slot === 'bottom' ? naked : undefined, q === naked && cards.some((c) => c.slot === 'bottom'))
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))

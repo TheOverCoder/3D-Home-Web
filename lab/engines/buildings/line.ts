@@ -1230,6 +1230,8 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
         const e = Math.min(pts.length - 2, Math.floor(u))
         const [a, b] = [where[e], where[e + 1]]
         const [s, y] = [a[0] + (b[0] - a[0]) * (u - e), a[1] + (b[1] - a[1]) * (u - e)]
+        // (none where the stem is still in the ground: a leaf stands over it)
+        if (y < 0.012) continue
         const p = lerp(pts[e], pts[e + 1], u - e)
         const c = d.yes(0.26) ? mix(look.flower, WHITE, d.in(0, 0.3)) : mix(LEAF_DARK, LEAF_LIGHT, d() * 0.7 + (y / high) * 0.25)
         const f: Frame = { ...l.frame(s), o: [p[0], 0, p[2]] }

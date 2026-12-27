@@ -108,7 +108,7 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
         const a = ((i * 2 + 1) / 10) * Math.PI
         const [x, y] = [-Math.cos(a) * W, top + Math.sin(a) * W]
         bar(x - 0.026, x + 0.026, y - 0.03, y + 0.024, -D, D, 0.92)
-        ways.push({ line: [0, 1, 2, 3].map((k) => [x * 1.06, y + 0.035 * Math.sin(a) + 0.01, -D + (2 * D * k) / 3] as V3), from: 0 })
+        ways.push({ line: [0, 1, 2, 3].map((k) => [x - 0.029 * Math.cos(a), y + 0.027 * Math.sin(a), -D + (2 * D * k) / 3] as V3), from: 0 })
       }
       for (const x of [-W, W]) for (let i = 1; i < 4; i++) bar(x - 0.018, x + 0.018, (top * i) / 4, (top * i) / 4 + 0.036, -D, D, 0.92)
     } else {

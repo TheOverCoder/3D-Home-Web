@@ -390,6 +390,8 @@ function basket(b: Bench, D: Design, a: Ask) {
   b.put(s, D.straw, { plain: true })
   if (d.yes(0.5)) b.put(turned([[r * 0.985, h * 0.6], [r * 1.004, h * 0.62], [r * 0.985, h * 0.8], [r * 0.95, h * 0.82]], n), D.accent, { plain: true }) // prettier-ignore
   for (const g of [-1, 1]) b.put(pipe(curve([[g * r * 0.88, h * 0.91, -0.05], [g * r * 0.99, h + 0.055, -0.03], [g * r * 0.99, h + 0.055, 0.03], [g * r * 0.88, h * 0.91, 0.05]], 2), 0.0085, 6), D.straw, { tone: 0.86, plain: true }) // prettier-ignore
+  // (what is in it lies on its bottom, however high its sides are)
+  const on = (y: number, k: number) => Math.min(h * y, h * 0.7 + r * k)
   const what = d.pick(D.look.id === 'rustic' || D.look.id === 'cottage' ? ['logs', 'wool', 'cloth'] : ['cloth', 'wool', 'cushion'])
   if (what === 'logs')
     for (let k = 0; k < 6; k++) {
@@ -402,14 +404,14 @@ function basket(b: Bench, D: Design, a: Ask) {
   else if (what === 'wool')
     for (let k = 0; k < 5; k++) {
       const q = r * 0.4
-      const at: V3 = k < 4 ? [Math.cos(k * 1.57) * r * 0.46, h * 0.88, Math.sin(k * 1.57) * r * 0.46] : [0, h * 1.12, 0]
+      const at: V3 = k < 4 ? [Math.cos(k * 1.57) * r * 0.46, on(0.88, 0.36), Math.sin(k * 1.57) * r * 0.46] : [0, on(1.12, 0.92), 0]
       b.put(turned(steps(-1, 1, 6).map((t): P2 => [q * Math.sqrt(Math.max(0, 1 - t * t)), q * t]), b.seg(10)), [D.accent, D.cloth.is === 'leather' ? D.second : D.cloth, D.second, D.accent, D.linen][k], { at, turn: [k, k * 0.7, 0], plain: true, tone: 0.92 + 0.05 * k }) // prettier-ignore
     }
   else if (what === 'cloth') {
     // blankets rolled up in it, one hanging out
-    for (let k = 0; k < 3; k++) b.put(rod([-r * 0.62 + k * 0.01, h * 0.96, (k - 1) * r * 0.5], [r * 0.62, h * (1.02 + 0.02 * k), (k - 1) * r * 0.5], r * 0.27, { seg: b.seg(9) }), [D.linen, D.second, D.accent][k], { plain: true })
+    for (let k = 0; k < 3; k++) b.put(rod([-r * 0.62 + k * 0.01, on(0.96, 0.24), (k - 1) * r * 0.5], [r * 0.62, on(1.02 + 0.02 * k, 0.28 + 0.03 * k), (k - 1) * r * 0.5], r * 0.27, { seg: b.seg(9) }), [D.linen, D.second, D.accent][k], { plain: true })
     b.put(thrown([[h * 0.95, r * 0.2], [h * 1.05, r * 0.6], [h * 1.02, r * 0.95], [h * 0.8, r * 1.05], [h * 0.48, r * 1.08]].map(([y, z]): P2 => [y, z]), r * 0.4, { nx: 5, thick: 0.012, wave: (i) => (i % 2 ? 0.5 : 0), mark: (_, k) => k === 3 }), D.cloth.is === 'leather' ? D.accent : D.cloth) // prettier-ignore
-  } else for (const k of [0, 1]) b.put(pillow(r * 0.62, r * 0.24, r * 0.62, { nx: 6, nz: 6, square: 3, mark: k ? marksOf('stripes') : undefined }), k ? D.second : D.accent, { at: [0, h * 0.95 + k * Math.min(h * 0.3, r * 0.42), k * 0.02], turn: [0.5 - k * 0.8, 0.4 + k * 1.1, 0.2] }) // prettier-ignore
+  } else for (const k of [0, 1]) b.put(pillow(r * 0.62, r * 0.24, r * 0.62, { nx: 6, nz: 6, square: 3, mark: k ? marksOf('stripes') : undefined }), k ? D.second : D.accent, { at: [0, on(0.95, 0.3) + k * Math.min(h * 0.3, r * 0.42), k * 0.02], turn: [0.5 - k * 0.8, 0.4 + k * 1.1, 0.2] }) // prettier-ignore
   b.solid(-r, r, 0, h, -r, r)
 }
 /** Big cushions on the ground, one on another. */
@@ -446,7 +448,7 @@ function teddy(b: Bench, D: Design, at: V3, s: number, turn: number, c = hex('#b
     ball(g * 0.055 * s, 0.293 * s, 0, 0.027 * s)
     ball(g * 0.027 * s, 0.25 * s, 0.0635 * s, 0.0115 * s, D.dark)
     ball(g * 0.06 * s, 0.035 * s, 0.09 * s, 0.036 * s)
-    ball(g * 0.094 * s, 0.13 * s, 0.035 * s, 0.031 * s, f, 1.3)
+    ball(g * 0.088 * s, 0.13 * s, 0.032 * s, 0.031 * s, f, 1.3)
   }
   B.put(turned([[0.045 * s, -0.012 * s], [0.052 * s, 0], [0.045 * s, 0.012 * s]], b.seg(10)), D.accent, { at: [0, 0.178 * s, 0.006 * s], plain: true }) // prettier-ignore
   b.take(B, at, turn)
@@ -487,7 +489,7 @@ function horse(b: Bench, D: Design, a: Ask) {
   b.put(sweep([go(0, 0.7, 0.245), go(0, 0.7, 0.3), go(0, 0.655, 0.39), go(0, 0.635, 0.44)], (k) => circle([0.03, 0.045, 0.034, 0.024][k] * s, b.seg(8), [0.03, 0.05, 0.038, 0.026][k] * s), { round: true }), body) // prettier-ignore
   for (const g of [-1, 1]) {
     b.put(leaf(0.075 * s, 0.035 * s, 0), body, { at: go(g * 0.024, 0.725, 0.27), turn: [-1.35, 0, 0], plain: true })
-    b.put(turned([[0, -0.004], [0.008, 0], [0, 0.005]], 6), D.dark, { at: go(g * 0.04, 0.705, 0.32), turn: [0, 0, g * -1.5] }) // prettier-ignore
+    b.put(turned([[0, -0.004], [0.008, 0], [0, 0.005]], 6), D.dark, { at: go(g * 0.0365, 0.705, 0.32), turn: [0, 0, g * -1.5] }) // prettier-ignore
     for (const z of [-0.17, 0.17]) b.put(rod(go(g * 0.055, 0.42, z), go(g * 0.115, 0.055, z * 1.5), 0.034 * s, { seg: b.seg(8), to: 0.02 * s }), body, { up: true })
     b.put(sweep(steps(-1, 1, 10).map((t): V3 => go(g * 0.12, 0.018 + 0.1 * t * t, t * 0.46)), () => cutRect(0.016 * s, 0.018 * s, 0.004)), D.wood) // prettier-ignore
   }

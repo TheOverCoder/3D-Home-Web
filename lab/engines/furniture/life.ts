@@ -91,7 +91,7 @@ function dogBed(b: Bench, D: Design, a: Ask) {
   for (const g of [-1, 1]) {
     b.put(ball([0.016 * s, 0.05 * s, 0.03 * s], 7, 5), { is: 'cloth', c: lit(c.c, 0.7) }, { at: [m[0] + g * 0.062 * s, m[1] - 0.008 * s, m[2] - 0.004 * s], turn: [0.2, 0, g * 0.25], ...o })
     b.put(plankAt(0, 0, 0, 0.011 * s, 0.0024 * s, 0.014 * s, 0), glaze('#2c2624'), { at: [m[0] + 0.006 * s + g * 0.026 * s, m[1] + 0.017 * s, m[2] + 0.0465 * s], turn: [-0.2, g * 0.3, g * 0.2] })
-    b.put(ball([0.026 * s, 0.022 * s, 0.075 * s], 7, 5), p, { at: [(0.13 + g * 0.045) * s, y + 0.016 * s, 0.112 * s], turn: [0, 0.2, 0], ...o })
+    b.put(ball([0.026 * s, 0.022 * s, 0.075 * s], 7, 5), p, { at: [(0.13 + g * 0.045) * s, y + 0.009 * s, 0.112 * s], turn: [0, 0.2, 0], ...o })
   }
   b.put(sweep(curve([[-0.22, 0.05, 0.03], [-0.2, 0.045, 0.12], [-0.1, 0.045, 0.16], [0.0, 0.04, 0.15]].map(([x, v, z]): V3 => [x * s, y + v * s, z * s]), 2), (_, u) => circle((0.026 - 0.012 * u) * s, 6), { round: true, up: [0, 1, 0] }), c, o) // prettier-ignore
   b.mark('stand', [0, 0, hz + 0.32], { turn: Math.PI, act: 'pet-low', room: [0.3, 0.3] }).solid(-hx, hx, 0, h, -hz, hz)
@@ -355,7 +355,7 @@ function beach(b: Bench, D: Design, a: Ask) {
   const n = 12
   const g = turned(steps(-1, 1, 7).map((t): P2 => [r * Math.sqrt(Math.max(0, 1 - t * t)), r * t]), n) // prettier-ignore
   for (let k = 0; k < g.count - 2; k++) g.m[k] = (k % n) % 4 < 2 ? 1 : 0
-  b.put(g, { ...glaze('#f6efe0'), c2: hex(D.plan.cloth) }, { at: [0.2 * s, r, 0.03 * s], turn: [0.5, 0.4, 0.3], plain: true })
+  b.put(g, { ...glaze('#f6efe0'), c2: hex(D.plan.cloth) }, { at: [0.2 * s, r * 0.965, 0.03 * s], turn: [0.5, 0.4, 0.3], plain: true })
   b.put(turned([[0.17, 0], [0.175, 0.007], [0.092, 0.018], [0.088, 0.08], [0.06, 0.1], [0, 0.098]], b.seg(16)), D.straw, { at: [0.03 * s, 0, 0.2 * s], plain: true, scale: 0.85 * s }) // prettier-ignore
   b.put(turned([[0.093, 0.016], [0.0905, 0.04]], b.seg(16)), D.accent, { at: [0.03 * s, 0, 0.2 * s], plain: true, scale: 0.85 * s }) // prettier-ignore
 }

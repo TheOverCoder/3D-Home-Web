@@ -13,8 +13,8 @@
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
 | W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
-| W14 | במנועים (בדף הניסיון, לא במשחק): צירוף נדיר של בית פטרייה משאיר קצה גג פתוח, ובצירוף אחר שמשה רחוקה 4 מ״מ מהמסגרת | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
-| W15 | במנוע הדמויות (בדף הניסיון, לא במשחק): אצל הגבר הכי כבד בלי חולצה המכנסיים עומדים קצת רחוק מהבטן בחגורה | כלום: זה עוד לא במשחק | לתקן לפני שהמנוע נכנס למשחק |
+| W14 | במנוע הבניינים (בדף הניסיון, לא במשחק): צירוף אחד מ-1,500 של חנות משאיר את הגב של שני תריסים פתוח, אל הקיר | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
+| W16 | במנוע התנועה (בדף הניסיון, לא במשחק): בכמה פעולות מהירות או בכריעה (הרמה מהרצפה, עישוב, רשת, גרזן) הזרוע עדיין נלחצת כמה סנטימטרים אל הברך או הגוף | אפשר לראות מקרוב, בדף הניסיון | לתקן לפני שהמנוע נכנס למשחק |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -186,17 +186,18 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - Building materials won in the desert are not counted in `farm.got` (the treasure chests' are not either; the
   village's are): no goal counts them today.
 
-### W14. The buildings engine: two rare mixes that are not whole (the lab, not the game)
+### W14. The buildings engine: a rare mix that is not whole (the lab, not the game)
 
-`lab/engines/buildings`: of 1,500 random mixes that a hand can reach, seed 3260 (a mushroom house) has one open roof edge and
-seed 464 has window panes 4 mm off a sash. The dice of the named styles never gave either. See them with `trial` over those
-seeds (`any mix`). A model checker would refuse them in the game, so mend both before a building of the engine goes in.
+`lab/engines/buildings`: of some 1,500 mixes that a hand can reach, seed 30012 (a shop with plank shutters by narrow windows)
+has two shutter boards whose open backs the checker does not find covered; nothing of it is seen. See it with `trial` over
+that seed (`any mix`). A model checker would refuse it in the game, so mend it before a building of the engine goes in.
 
-### W15. The people engine: the heaviest man without a shirt (the lab, not the game)
+### W16. The motion engine: a few hard acts still press an arm into the body (the lab, not the game)
 
-`lab/people/engine`: at weight over about 1.3 with `bare-torso`, trousers stand up to some 2 cm off the belly at the belt. See it
-with a man of weight 1.5 in the people's panels. The idea: `bottom` at its waist follows the skin (`off` 0) where nothing is
-tucked in under it. Under any shirt it is not seen.
+`lab/engines/motion/apart.test.ts`, `MORE`: over all acts and four bodies an arm goes in no more than 3 cm (flesh gives way, a
+sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
+squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
+second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
 
 ### W12. The edit mode's camera over the park
 
@@ -331,6 +332,9 @@ tucked in under it. Under any shirt it is not seen.
 
 ## Fixed recently
 
+- 27.12: the engines of the lab (not the game): cloth falls, arms go round the body and what is held, nails and sleeves; loose
+  bits in the furniture, plants and buildings that random mixes found; a building's recipe that came back otherwise from its
+  text; a heavy man's trousers lie on his belly (once W15, and W14's two mixes). All are held by the engines' own tests.
 - 24.12: a broken save that said no chest was ever opened, and which was emptied last, loaded as it was; it says one
   now (`sanitizeChests`). Only by a save broken by hand. Found by the night's save test, seed 44044.
 - 24.12: a doorway or a window moved to a place finer than a millimetre was held so and moved a hair as the save was read;

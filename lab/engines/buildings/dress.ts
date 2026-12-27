@@ -247,8 +247,9 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
   } else if (q.kind === 'glass') {
     bar(t, f, o.u0 + 0.12, o.u1 - 0.12, v0 + 0.12, v0 + (top - v0) * 0.36, e, e + 0.022, dark(c, 1.1), 'k')
     const g = { u0: o.u0 + 0.14, u1: o.u1 - 0.14, v0: v0 + (top - v0) * 0.42, v1: top - 0.1, arch: 0 }
-    ring(t, f, outline(g, 0.045), outline(g), e, e + 0.03, dark(c, 1.12))
-    pane(y, f, outline(g), e + 0.012, 1.2)
+    // (from inside the leaf: in a crooked house what is only laid on it stands off it)
+    ring(t, f, outline(g, 0.045), outline(g), e - 0.014, e + 0.03, dark(c, 1.12))
+    pane(y, f, outline(g, 0.01), e + 0.012, 1.2)
   } else if (q.kind === 'bay') {
     // a fire station's: two leaves, glass high in them, a panel low
     const v = v0 + (top - v0) * 0.56
