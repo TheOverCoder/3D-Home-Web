@@ -2,123 +2,20 @@ import type { V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import type { Values } from '../base/rows'
 import { thingTris, type Thing } from '../base/thing'
-import { bench, clump, LEAF_DARK, LEAF_LIGHT, logBetween, pane, pot, rail, ring, steps, type DoorLook, type Look, type RailLook, type WindowLook } from './dress'
-import { balcony, disc, dome, dormers, porch, porchRoof, signs, steppedGables, type PorchPlan } from './fronts'
-import { House, type Built, type Volume, type WallKind } from './house'
-import { at, bar, boxAt, dark, facing, hex, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { bench, clump, LEAF_DARK, LEAF_LIGHT, logBetween, pane, pot, rail, ring, steps, type RailLook } from './dress'
+import { balcony, disc, dome, dormers, porch, porchRoof, signs, type PorchPlan } from './fronts'
+import { clock } from './guest'
+import { House, type Built, type Volume } from './house'
+import { doorOf, IRON, ladder, mode, num, raise, raiseWith, roofPlan, start, txt, volume, yes } from './raise'
+import { at, bar, boxAt, dark, facing, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
 import type { Cover, RoofKind } from './roof'
 import { awning } from './dress'
+import { fromAfar } from './far'
+import { live } from './lived'
+import { castle, court, fire, schoolYard, station, terrace as terraceOf, works } from './town'
+import { aframe, float, hut, shroom, stump, wtower } from './wild'
 
 // Each kind of building: which volumes it is made of, and what is its own (sails, a wheel, a lantern, glass).
-
-const num = (v: Values, k: string) => v[k] as number
-const txt = (v: Values, k: string) => v[k] as string
-const yes = (v: Values, k: string) => v[k] as boolean
-const IRON: V3 = [0.03, 0.03, 0.035]
-
-export function lookOf(v: Values): Look {
-  return { wall: hex(txt(v, 'cWall')), upper: hex(txt(v, 'cUpper')), trim: hex(txt(v, 'cTrim')), roof: hex(txt(v, 'cRoof')), door: hex(txt(v, 'cDoor')), accent: hex(txt(v, 'cAccent')), stone: hex(txt(v, 'cStone')), wood: hex(txt(v, 'cWood')), flower: hex(txt(v, 'cFlower')) } // prettier-ignore
-}
-/** The roof as the building's walls carry it. */
-function roofPlan(v: Values, look: Look, half: number, walls: number) {
-  const kind = txt(v, 'roof')
-  const cover = txt(v, 'cover') as Cover
-  let slope = Math.tan((num(v, 'pitch') * Math.PI) / 180)
-  // (never a roof much higher than the walls that carry it)
-  slope = Math.min(slope, (walls * 1.15 + 0.4) / half)
-  const drop = 0.42
-  const flare = yes(v, 'flare')
-  const over = Math.min(num(v, 'over'), drop / (flare ? slope * 0.35 : slope))
-  const k: RoofKind = kind === 'steps' ? 'gable' : kind === 'dome' ? 'dome' : kind === 'flat' ? (num(v, 'over') > 0.3 ? 'flat' : 'parapet') : (kind as RoofKind)
-  const gable = kind === 'steps' ? 0 : Math.min(num(v, 'over'), 0.6) * 0.9
-  return {
-    kind: k,
-    slope,
-    over: k === 'flat' ? Math.min(0.7, num(v, 'over')) : kind === 'steps' ? Math.min(over, 0.2) : over,
-    ends: (k === 'flat' ? [Math.min(0.7, num(v, 'over')), Math.min(0.7, num(v, 'over'))] : [gable, gable]) as [number, number],
-    cover,
-    color: look.roof,
-    flare,
-    parapet: k === 'parapet' ? 0.45 : k === 'dome' ? 0.3 : 0,
-    thick: k === 'flat' ? 0.24 : undefined,
-  }
-}
-function start(v: Values, d: Dice, thrift: number): House {
-  const look = lookOf(v)
-  const wall = txt(v, 'wall') as WallKind
-  const second = txt(v, 'second')
-  const [up, across] = ({ one: [0, 0], two: [1, 0], four: [1, 1], six: [1, 2], nine: [2, 2] } as Record<string, [number, number]>)[txt(v, 'panes')]
-  const painted: V3 = wall === 'timber' ? mix(look.trim, look.wood, 0.25) : look.trim
-  const wl: WindowLook = { up, across, round: txt(v, 'round') as WindowLook['round'], shutters: txt(v, 'shutters') as WindowLook['shutters'], box: yes(v, 'boxes'), frame: painted }
-  const dl: DoorLook = { kind: txt(v, 'door') as DoorLook['kind'], round: wl.round === 'none' ? 'sill' : wl.round, frame: painted }
-  const h = new House(
-    look,
-    d,
-    wall,
-    (second === 'same' ? wall : second) as WallKind,
-    txt(v, 'cover') as Cover,
-    { w: num(v, 'winW'), h: num(v, 'winH'), sill: 0.85, gap: num(v, 'gap'), arch: yes(v, 'arch') },
-    wl,
-    dl,
-  )
-  h.thrift = thrift
-  return h
-}
-const doorOf = (v: Values, wide = 0.96): NonNullable<Volume['door']> => {
-  const kind = txt(v, 'door') as DoorLook['kind']
-  const w = kind === 'barn' ? 2.3 : kind === 'double' ? 1.45 : wide
-  return { wall: 0, at: num(v, 'doorAt') * 0.75, kind, w, h: kind === 'barn' ? 2.5 : 2.12, arch: num(v, 'doorArch') }
-}
-
-/** What every building goes through once its volumes stand: openings, walls, roofs, what is laid on them. */
-function raise(h: House, v: Values) {
-  for (const b of h.list) if (!b.air && b.id !== 'dormer') h.openings(b)
-  // how much each window may cost, by how many there are
-  const count = h.list.reduce((s, b) => s + b.cuts.length, 0)
-  h.rich = Math.max(0, (count <= 10 ? 3 : count <= 17 ? 2 : count <= 30 ? 1 : 0) - h.thrift)
-  // and each tile, by how much roof there is
-  let area = 0
-  for (const b of h.list)
-    for (const f of b.shape.faces) for (let k = 1; k + 1 < f.length; k++) {
-      const e = [0, 1, 2].map((j) => f[k][j] - f[0][j])
-      const g = [0, 1, 2].map((j) => f[k + 1][j] - f[0][j])
-      area += Math.hypot(e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]) / 2
-    } // prettier-ignore
-  const per = { tile: 34, slate: 22, shake: 22, thatch: 5 } as Partial<Record<Cover, number>>
-  const grain = Math.max(1, Math.sqrt((area * (per[h.cover] ?? 1)) / 1400)) * (1 + h.thrift * 0.3)
-  const lace = yes(v, 'lace') ? 0.13 : 0
-  for (const b of h.list) {
-    b.grain *= grain
-    if (b.air) continue
-    h.walls(b)
-    h.roof(b, { lace: b.id === 'dormer' ? 0 : lace, gutter: yes(v, 'gutter') && b.id !== 'dormer' && !b.n, brackets: false })
-    h.dressing(b)
-    if (b.id === 'dormer') continue
-    const logs = h.wall === 'logs' && !b.n
-    if (logs) h.logEnds(b)
-    const plinth = Math.min(num(v, 'plinth'), b.base + 0.75)
-    if (b.foot < 0.1) h.plinth(b, h.wall === 'stone' || logs ? plinth * 0.4 : plinth)
-    const c = txt(v, 'corners')
-    if (c !== 'none' && !logs) h.corners(b, c as 'stones' | 'boards')
-    if (h.wall === 'timber') h.beams(b, 0)
-    else if (h.upper === 'timber' && b.from > 0 && b.from < b.floors) h.beams(b, b.from)
-    if (h.kindOf(b, 9) === 'timber') h.gableBeams(b)
-    else if (b.from > 0 && b.from < b.floors && !b.jetty) h.course(b, b.sides, b.base + b.from * b.fh - 0.07, 0.14, 0.05, mix(h.look.trim, h.look.wood, 0.3), 'trim', '')
-    else if (b.from >= b.floors && b.from > 0) h.course(b, b.sides, b.top - 0.07, 0.13, 0.05, mix(h.look.trim, h.look.wood, 0.3), 'trim', '')
-    if (b.jetty && b.floors > 1) {
-      // the beam ends that carry the floor above
-      const y = b.base + b.fh
-      b.sides.forEach((s) => {
-        const n = Math.max(2, Math.round((s.half * 2) / 0.75))
-        for (let k = 0; k < n; k++) {
-          const u = -s.half + 0.12 + ((s.half * 2 - 0.24) * k) / (n - 1)
-          bar(h.put.trim, s.f, u - 0.06, u + 0.06, y - 0.17, y, 0, b.jetty + 0.02, h.look.wood, 'k')
-        }
-      })
-    }
-    if (txt(v, 'roof') === 'steps' && b.shape.spec.kind === 'gable' && !b.n) steppedGables(h, b)
-  }
-}
 
 // ───────────────────────────── houses, shops, barns, halls ─────────────────────────────
 
@@ -133,15 +30,16 @@ function house(v: Values, d: Dice, thrift: number): House {
   const base = stilts > 0.3 ? stilts : num(v, 'base')
   const foot = stilts > 0.3 ? stilts - 0.02 : 0
   const barn = kind === 'barn'
+  const shop = kind === 'shop' || kind === 'cafe'
   const floors = num(v, 'floors')
-  const fh = barn ? num(v, 'high') + 0.55 : kind === 'hall' ? num(v, 'high') * 1.45 : kind === 'shop' ? Math.max(2.85, num(v, 'high')) : num(v, 'high')
+  const fh = barn ? num(v, 'high') + 0.55 : kind === 'hall' ? num(v, 'high') * 1.45 : kind === 'school' ? num(v, 'high') + 0.35 : shop ? Math.max(2.85, num(v, 'high')) : num(v, 'high')
   const face = yes(v, 'face') || kind === 'hall'
   const second = txt(v, 'second') !== 'same'
   const from = second ? (floors > 1 ? 1 : floors) : 0
   const across = face ? hw : hd
   const roof = roofPlan(v, look, across, base - foot + floors * fh)
   const jetty = floors > 1 ? num(v, 'jetty') : 0
-  const open: Volume['open'] = kind === 'shop' ? 'shop' : barn ? 'few' : kind === 'hall' ? 'tall' : 'all'
+  const open: Volume['open'] = shop ? 'shop' : barn ? 'few' : kind === 'hall' ? 'tall' : 'all'
   const main: Volume = {
     id: 'main', x: 0, z: 0, hw, hd, n: 0, foot, base, floors, fh, less: 0, wall: look.wall, upper: second ? look.upper : look.wall, from, jetty, taper: 0,
     roof: { ...roof, turn: face ? 1 : 0 }, open,
@@ -170,7 +68,7 @@ function house(v: Values, d: Dice, thrift: number): House {
     const bay = forward(0, Math.min(w2, hw * 0.5), 1.05, { door: main.door, open })
     main.door = undefined
     bay.door!.at = 0
-    if (kind === 'shop') bay.open = 'all'
+    if (shop) bay.open = 'all'
     list.push(bay)
     doorOn = bay
   } else if (plan === 'wing') {
@@ -191,9 +89,14 @@ function house(v: Values, d: Dice, thrift: number): House {
     list.push(part({ id: 'turret', x: m * hw * 0.97, z: hd * 0.94, hw: r, hd: r, n: 10, floors: floors + 1, less: fh * (flat ? 0.6 : 0.45), from: 0, wall: second && floors > 1 ? mix(look.wall, look.upper, 0.5) : look.wall, roof: { ...roof, kind: flat ? 'parapet' : 'cone', slope: flat ? 1 : 1.75, over: 0.22, ends: [0, 0], turn: 0, parapet: flat ? 0.22 : 0 } })) // prettier-ignore
     main.door!.at = -m * 0.3
   }
+  if (barn && plan === 'silo') {
+    const r = Math.min(1.5, hd * 0.45)
+    list.push(part({ id: 'silo', x: m * (hw + r + 0.12), z: -hd * 0.25, hw: r, hd: r, n: 12, foot: 0, base: 0, fh: top + (roof.slope * across) * 0.62, from: 0, wall: mix(look.trim, [0.45, 0.46, 0.46], 0.35), open: 'none', roof: { ...main.roof, kind: 'dome', over: 0, ends: [0, 0] } })) // prettier-ignore
+  }
   const built = list.map((q) => h.add(q))
   const body = built[0]
   const own = built[list.indexOf(doorOn)]
+  const silo = built.find((b) => b.id === 'silo')
   if (num(v, 'dormers') > 0) dormers(h, body, num(v, 'dormers'), txt(v, 'cover') as Cover, look.roof)
 
   // the porch's roof is told before the windows are let in
@@ -246,12 +149,18 @@ function house(v: Values, d: Dice, thrift: number): House {
   if (up) balcony(h, own.sides[0].f, up.u, 1.02, up.y, railing, yes(v, 'boxes'), ['stone', 'brick', 'clay'].includes(h.wall), own.jetty)
   if (stilts > 0.3) onPosts(h, body, stilts, plan2 && plan2.posts ? plan2 : null, railing, du, dh, d)
   h.threshold(own, yes(v, 'lamp') && txt(v, 'porch') !== 'hood', stilts > 0.3 || h.wall === 'logs' || h.wall === 'boards', plan2?.posts ? plan2.depth : stilts > 0.3 ? 1 : 0)
-  if (kind === 'shop') shopFront(h, body, v, over !== null)
+  if (shop) shopFront(h, body, v, over !== null)
+  if (kind === 'cafe') terraceOf(h, body, m, du, !yes(v, 'balcony'))
   if (kind === 'hall') belfry(h, body)
+  if (kind === 'school') {
+    belfry(h, body, face ? undefined : body.z)
+    schoolYard(h, body, own, m)
+  }
+  if (silo) siloTop(h, silo, m)
   if (kind === 'water') wheel(h, body, -m)
   // its chimneys, its gables' windows, what grows and stands by it
   const n = num(v, 'chimneys')
-  if (['house', 'shop', 'water'].includes(kind) && !flat)
+  if (['house', 'shop', 'cafe', 'school', 'water'].includes(kind) && !flat)
     for (let k = 0; k < n; k++) h.chimney(body, (k ? 1 : -1) * m * d.of('chimney').in(0.55, 0.98), d.of('chimney').in(0.24, 0.34), 1 + (n < 2 && h.rich > 1 ? 1 : 0))
   const eye = txt(v, 'eye') as Parameters<House['gableEye']>[1]
   if (txt(v, 'roof') !== 'steps') for (const b of built) if (!b.n && b.shape.spec.kind !== 'shed') h.gableEye(b, kind === 'hall' ? 'round' : barn && eye === 'win' ? 'hatch' : eye)
@@ -260,18 +169,6 @@ function house(v: Values, d: Dice, thrift: number): House {
   h.yard(body, stilts > 0.3 ? 0 : num(v, 'yard'), stilts > 0.3 ? 'none' : (txt(v, 'climb') as 'none'), num(v, 'grown'), h.rich > 1 ? 190 : 110)
   return h
 }
-/** `raise`, with something done to the openings before the walls are built round them. */
-function raiseWith(h: House, v: Values, change: () => void) {
-  const was = h.openings.bind(h)
-  const real = h.list.filter((b) => !b.air && b.id !== 'dormer')
-  let left = real.length
-  h.openings = (b) => {
-    was(b)
-    if (--left === 0) change()
-  }
-  raise(h, v)
-}
-
 /** The posts under a house over water or a wet field, and its deck. */
 function onPosts(h: House, b: Built, high: number, over: PorchPlan | null, railing: RailLook, du: number, dh: number, d: Dice) {
   const { put, look } = h
@@ -311,11 +208,12 @@ function shopFront(h: House, body: Built, v: Values, roofed: boolean) {
   while (free[1] > 0 && h.covered(body, body.sides[0], free[1] - 0.1, free[1], body.base + 1, body.base + 2)) free[1] -= 0.1
   const [mid, half] = [(free[0] + free[1]) / 2, (free[1] - free[0]) / 2]
   const skin = h.wall === 'logs' ? body.skin : 0
-  const g = moved(f, 0, 0, skin)
+  // (into the hollows between logs)
+  const g = moved(f, 0, 0, skin && skin - 0.035)
   const { look } = h
   if (yes(v, 'awning') && !roofed && half > 0.8) {
-    awning(h.put.trim, moved(f, 0, 0, skin - 0.02), mid - half + 0.18, mid + half - 0.18, head + 0.18, 1.05, 0.42, look.accent, mix(look.trim, WHITE, 0.5))
-    for (const u of [mid - half + 0.24, mid + half - 0.24]) stick(h.put.trim, at(g, u, head - 0.45, 0), at(g, u, head - 0.26, 0.98), 0.018, IRON)
+    awning(h.put.trim, moved(f, 0, 0, skin - (skin ? 0.07 : 0.02)), mid - half + 0.18, mid + half - 0.18, head + 0.18, 1.05, 0.42, look.accent, mix(look.trim, WHITE, 0.5))
+    for (const u of [mid - half + 0.24, mid + half - 0.24]) stick(h.put.trim, at(g, u, head - 0.45, skin ? -0.05 : 0), at(g, u, head - 0.26, 0.98), 0.018, IRON)
   }
   if (yes(v, 'sign')) {
     const tall = body.floors > 1
@@ -324,17 +222,19 @@ function shopFront(h: House, body: Built, v: Values, roofed: boolean) {
   }
 }
 /** A little open tower for a bell, on the ridge over the door. */
-function belfry(h: House, b: Built) {
+function belfry(h: House, b: Built, mid?: number) {
   const { put, look } = h
   const spec = b.shape.spec
   const flat = !b.shape.faces.length || spec.kind === 'flat'
-  const z = b.z + b.hd - (spec.kind === 'gable' && !flat ? 0.75 : Math.min(b.hd, b.hw + 0.4))
+  const z = mid ?? b.z + b.hd - (spec.kind === 'gable' && !flat ? 0.75 : Math.min(b.hd, b.hw + 0.4))
   const r = 0.46
   const y = Math.min(b.shape.high(b.x, z), b.shape.high(b.x, z + r)) - (flat ? 0.1 : 0.55)
-  const y1 = b.shape.high(b.x, z) + 0.42 + (flat ? 0.2 : 0)
+  const y1 = b.shape.high(b.x, z) + (mid === undefined ? 0.42 : 0.72) + (flat ? 0.2 : 0)
   const s = put.trim
   const c = look.trim
   boxAt(s, b.x - r, b.x + r, y, y1, z - r, z + r, c)
+  // (over a roof whose slope looks this way there is room for a clock)
+  if (mid !== undefined && y1 - y > 0.9) clock(h, facing(b.x, z + r, 0), 0, y1 - 0.36, 0.3, 7.9)
   boxAt(s, b.x - r - 0.06, b.x + r + 0.06, y1 - 0.02, y1 + 0.08, z - r - 0.06, z + r + 0.06, dark(c, 0.92))
   for (const i of [-1, 1]) for (const k of [-1, 1]) boxAt(s, b.x + i * (r - 0.07) - 0.06, b.x + i * (r - 0.07) + 0.06, y1 + 0.06, y1 + 0.95, z + k * (r - 0.07) - 0.06, z + k * (r - 0.07) + 0.06, c)
   boxAt(s, b.x - r - 0.04, b.x + r + 0.04, y1 + 0.93, y1 + 1.05, z - r - 0.04, z + r + 0.04, dark(c, 0.92))
@@ -414,17 +314,6 @@ function desert(h: House, list: Built[], domed: boolean, d: Dice, m: number) {
     const u = s.half * 0.35 * (w === 1 ? 1 : -1)
     const y = b.top + (b.roof.parapet ?? 0) + 0.35
     if (!h.covered(b, s, u - 0.3, u + 0.3, 0.2, b.top - 0.2) && !b.cuts.some((c) => c.side === w && c.o.u1 > u - 0.35 && c.o.u0 < u + 0.35)) ladder(h, s.f, u, y, 0.75, 0.06)
-  }
-}
-/** A ladder leaning on a wall. */
-function ladder(h: House, f: Frame, u: number, y: number, out: number, near: number) {
-  const s = h.put.trim
-  const c = h.look.wood
-  for (const m of [-0.21, 0.21]) stick(s, at(f, u + m, 0, out), at(f, u + m, y, near), 0.032, c)
-  const n = Math.floor(y / 0.42)
-  for (let k = 1; k < n; k++) {
-    const t = k / n
-    stick(s, at(f, u - 0.21, y * t, out + (near - out) * t), at(f, u + 0.21, y * t, out + (near - out) * t), 0.022, dark(c, 1.1), false)
   }
 }
 /** What stands on a flat roof: a hatch, a pot of green. */
@@ -522,57 +411,101 @@ function round(v: Values, d: Dice, thrift: number): House {
     bands: kind === 'light' ? look.accent : undefined,
   } // prettier-ignore
   if (main.door && (main.door.kind === 'barn' || main.door.kind === 'double')) main.door.kind = 'planks'
-  const b = h.add(main)
+  const crown = kind === 'tower' || (kind === 'dove' && txt(v, 'crown') === 'head') ? txt(v, 'crown') : 'plain'
+  const m = yes(v, 'mirror') ? -1 : 1
+  let b: Built
+  // what its roof stands on: itself, or a wider floor at its top
+  let cap: Built
+  if (crown === 'head' && (floors > 2 || kind === 'dove')) {
+    const foot = base + (floors - 1) * fh - 0.1
+    b = h.add({ ...main, floors: floors - 1, roof: { ...main.roof, kind: 'flat', over: 0, flare: false } })
+    cap = h.add({ ...main, id: 'head', hw: r * 1.2, hd: r * 1.2, taper: 0, foot, base: foot, floors: 1, fh: fh + 0.15, upper: look.upper, wall: look.upper, door: undefined })
+  } else b = cap = h.add(main)
+  if (crown === 'house')
+    h.add(volume(h, { id: 'side', x: m * (r + 1.05), z: -0.12, hw: 1.7, hd: r * 0.86, base, fh, open: 'all' }, { kind: 'gable', slope: Math.min(1.1, slope), over: 0.28, ends: m > 0 ? [0, 0.25] : [0.25, 0], cover: ['turf', 'thatch'].includes(cover) ? cover : 'shake' })) // prettier-ignore
   raise(h, v)
   if (kind !== 'silo') h.threshold(b, yes(v, 'lamp') && r > 1.25, false)
-  const y = b.top
+  const y = cap.top
   const tower = kind === 'tower' || kind === 'dove'
+  const wide = cap === b ? top : cap.hw
+  if (cap !== b) {
+    // the beam ends that carry it
+    for (const s of b.sides) bar(put.trim, moved(s.f, 0, 0, -taper), -0.08, 0.08, cap.foot - 0.24, cap.foot + 0.02, -0.1, r * 0.2 + taper - 0.03, look.wood)
+    turned(put.trim, 0, 0, [[cap.hw + 0.05, cap.foot - 0.02], [cap.hw + 0.05, cap.foot + 0.13]], n, look.wood, { foot: true, top: true, spin: 0.5 }) // prettier-ignore
+  }
+  if (crown === 'ring') gallery(h, base + (floors - 1) * fh - 0.02, top + (taper * 1) / floors)
   if (tower && !flat && !domed) {
     // the point of its roof
-    const t = b.shape.top + b.shape.spec.thick
+    const t = cap.shape.top + cap.shape.spec.thick
     turned(put.trim, 0, 0, [[0.09, t - 0.12], [0.05, t + 0.12], [0.11, t + 0.2], [0.03, t + 0.32], [0, t + 0.65]], 6, look.accent, { foot: true }) // prettier-ignore
   }
-  if (tower) h.course(b, b.sides.map((s) => ({ ...s, half: (s.half * top) / r, f: moved(s.f, 0, 0, -taper) })), y - 0.2, 0.2, 0.09, look.stone, 'stone') // prettier-ignore
-  if (domed && kind !== 'mill' && kind !== 'silo') dome(h, 0, 0, y, top * 1.0, look.roof, 16)
+  if (tower) h.course(cap, cap.sides.map((s) => ({ ...s, half: (s.half * wide) / cap.hw, f: moved(s.f, 0, 0, wide - cap.hw) })), y - 0.2, 0.2, 0.09, look.stone, 'stone') // prettier-ignore
+  if (domed && kind !== 'mill' && kind !== 'silo') dome(h, 0, 0, y, wide, look.roof, 16)
   if (flat && kind === 'tower') {
     // teeth round its top
     for (let k = 0; k < n; k++) {
-      const s = b.sides[k]
-      const hh = (s.half * top) / r
-      const f = moved(s.f, 0, 0, -taper)
-      if (k % 2 === 0) bar(put.wall, f, -hh * 0.96, hh * 0.96, y + 0.48, y + 0.95, -0.2, 0.0, b.wall, '', 1)
+      const s = cap.sides[k]
+      const hh = (s.half * wide) / cap.hw
+      const f = moved(s.f, 0, 0, wide - cap.hw)
+      if (k % 2 === 0) bar(put.wall, f, -hh * 0.96, hh * 0.96, y + 0.48, y + 0.95, -0.2, 0.0, cap.wall, '', 1)
     }
   }
   if (kind === 'silo') {
-    dome(h, 0, 0, y - 0.05, r * 0.99, look.roof, 16, 0.62)
-    const k = Math.round(y / 0.9)
-    for (let i = 1; i < k; i++) turned(put.trim, 0, 0, [[r * 0.98, (y * i) / k], [r + 0.035, (y * i) / k], [r + 0.035, (y * i) / k + 0.07], [r * 0.98, (y * i) / k + 0.07]], n, look.accent, { spin: 0.5 }) // prettier-ignore
-    turned(put.trim, 0, 0, [[r * 0.98, y - 0.12], [r + 0.08, y - 0.12], [r + 0.08, y + 0.16], [r * 0.98, y + 0.16]], n, look.trim, { spin: 0.5 }) // prettier-ignore
-    const f = moved(b.sides[1].f, 0)
-    for (const m of [-0.2, 0.2]) stick(put.trim, at(f, m, 0, 0.16), at(f, m, y + 0.1, 0.16), 0.028, look.trim)
-    const c = Math.floor(y / 0.42)
-    for (let i = 1; i <= c; i++) stick(put.trim, at(f, -0.2, i * 0.42, 0.16), at(f, 0.2, i * 0.42, 0.16), 0.02, look.trim, false)
-    for (let i = 1; i < 4; i++) for (const m of [-0.2, 0.2]) bar(put.trim, f, m - 0.02, m + 0.02, (y * i) / 4 - 0.02, (y * i) / 4 + 0.02, 0, 0.16, look.trim, 'k')
-    // the chute low at the front, and the pipe that fills it
-    const g = b.sides[0].f
-    bar(put.trim, g, -0.42, 0.42, 0.7, 1.55, -0.05, 0.09, look.trim)
-    bar(put.trim, g, -0.34, 0.34, 0.78, 1.47, 0.09, 0.12, look.door, 'k')
-    bar(put.trim, g, -0.25, 0.25, 0.45, 0.62, 0, 0.4, dark(look.trim, 0.8), 'k')
-    logBetween(put.trim, [-r - 0.34, 0, 0.2], [-r - 0.34, y + r * 0.4, 0.2], 0.09, look.trim, look.trim, 7, 'a')
-    logBetween(put.trim, [-r - 0.34, y + r * 0.36, 0.2], [-0.2, y + r * 0.72, 0], 0.085, look.trim, look.trim, 7)
-    for (const t of [0.3, 0.7]) stick(put.trim, [-r * 0.9, y * t, 0.2], [-r - 0.34, y * t, 0.2], 0.03, look.trim)
-    h.marks.push({ kind: 'door', at: at(g, 0, 0, 0.8), turn: 0 })
+    siloTop(h, b, 1)
+    h.marks.push({ kind: 'door', at: at(b.sides[0].f, 0, 0, 0.8), turn: 0 })
   }
-  if (kind === 'dove') pigeons(h, b, d)
+  if (kind === 'dove') pigeons(h, cap, d)
   if (kind === 'light') lantern(h, y, top)
   if (kind === 'mill') sails(h, b, top, d)
   h.yard(b, num(v, 'yard') * 0.6, txt(v, 'climb') as 'none', num(v, 'grown'), 150)
   return h
 }
+/** A walk round a tower, on brackets, with a rail. */
+function gallery(h: House, y: number, r: number) {
+  const { put, look } = h
+  const s = put.trim
+  const n = 12
+  const out = r + 0.62
+  const p = (k: number, q: number, v: number): V3 => [Math.sin(((k + 0.5) / n) * Math.PI * 2) * q, v, Math.cos(((k + 0.5) / n) * Math.PI * 2) * q]
+  turned(s, 0, 0, [[r - 0.06, y - 0.1], [out, y - 0.1], [out, y], [r - 0.06, y]], n, dark(look.wood, 1.05), { spin: 0.5 }) // prettier-ignore
+  for (let k = 0; k < n; k++) {
+    if (k % 2) stick(s, p(k, r - 0.03, y - 0.62), p(k, out - 0.1, y - 0.08), 0.04, look.wood)
+    stick(s, p(k, out - 0.05, y - 0.02), p(k, out - 0.05, y + 0.88), 0.032, look.trim)
+    stick(s, p(k, out - 0.05, y + 0.86), p(k + 1, out - 0.05, y + 0.86), 0.03, look.trim)
+    stick(s, p(k, out - 0.05, y + 0.45), p(k + 1, out - 0.05, y + 0.45), 0.022, look.trim)
+  }
+}
+/** A silo's own: its dome, its hoops, a ladder, the chute low at its front and the pipe that fills it. */
+function siloTop(h: House, b: Built, m: number) {
+  const { look, put } = h
+  const [r, y, n] = [b.hw, b.top, b.n]
+  dome(h, b.x, b.z, y - 0.05, r * 0.99, look.roof, 16, 0.62)
+  const k = Math.round(y / 0.9)
+  const hoops = (v: number, high: number, out: number, c: V3) => {
+    const face: P2[] = [[r + out, v], [r + out, v + high]] // prettier-ignore
+    turned(put.trim, b.x, b.z, h.far ? face : [[r * 0.98, v], ...face, [r * 0.98, v + high]], n, c, { spin: 0.5 })
+  }
+  for (let i = 1; i < k; i++) hoops((y * i) / k, 0.07, 0.035, look.accent)
+  hoops(y - 0.12, 0.28, 0.08, look.trim)
+  const f = b.sides[m > 0 ? 1 : n - 1].f
+  for (const u of [-0.2, 0.2]) stick(put.trim, at(f, u, 0, 0.16), at(f, u, y + 0.1, 0.16), 0.028, look.trim)
+  const c = Math.floor(y / 0.42)
+  for (let i = 1; i <= c; i++) stick(put.trim, at(f, -0.2, i * 0.42, 0.16), at(f, 0.2, i * 0.42, 0.16), 0.02, look.trim, false)
+  for (let i = 1; i < 4; i++) for (const u of [-0.2, 0.2]) bar(put.trim, f, u - 0.02, u + 0.02, (y * i) / 4 - 0.02, (y * i) / 4 + 0.02, 0, 0.16, look.trim, 'k')
+  const g = b.sides[0].f
+  bar(put.trim, g, -0.42, 0.42, 0.7, 1.55, -0.05, 0.09, look.trim)
+  bar(put.trim, g, -0.34, 0.34, 0.78, 1.47, 0.09, 0.12, look.door, 'k')
+  bar(put.trim, g, -0.25, 0.25, 0.45, 0.62, 0, 0.4, dark(look.trim, 0.8), 'k')
+  if (b.id === 'silo') return
+  const [x, z] = [b.x - m * (r + 0.34), b.z + 0.2]
+  logBetween(put.trim, [x, 0, z], [x, y + r * 0.4, z], 0.09, look.trim, look.trim, 7, 'a')
+  logBetween(put.trim, [x, y + r * 0.36, z], [b.x - m * 0.2, y + r * 0.72, b.z], 0.085, look.trim, look.trim, 7)
+  for (const t of [0.3, 0.7]) stick(put.trim, [b.x - m * r * 0.9, y * t, z], [x, y * t, z], 0.03, look.trim)
+}
 /** A dovecote's little doors, their ledges, and who lives there. */
 function pigeons(h: House, b: Built, d: Dice) {
   const { put, look } = h
-  const from = Math.max(2.1, b.base + 1.9)
+  const from = b.base > 1 ? b.base + 0.4 : Math.max(2.1, b.base + 1.9)
   const rows = Math.max(1, Math.min(4, Math.floor((b.top - 0.35 - from) / 0.52)))
   for (let j = 0; j < rows; j++) {
     const v = from + j * 0.52
@@ -841,30 +774,43 @@ function pavilion(v: Values, d: Dice, thrift: number): House {
   return h
 }
 
+type Maker = (v: Values, d: Dice, thrift: number) => House
+/** The kinds that are put together in a way of their own. */
+const OWN: Record<string, Maker> = { green: greenhouse, pav: pavilion, castle, court, station, fire, works, shroom, stump, hut, aframe, float, wtower }
 type Kin = { wall: V3; door: V3; accent: V3 }
-/** A building. One that comes out over its budget is built again with fewer small things: bigger tiles, plainer windows. */
-export function building(v: Values, dice: () => Dice, others: Kin[], most: number): Thing {
+/** A building. One that comes out over its budget is built again with fewer small things: bigger tiles, plainer windows.
+ *  `fine` under 0.7: the same building as it is seen from far off, in the same place to the millimetre. */
+export function building(v: Values, dice: () => Dice, others: Kin[], most: number, fine = 1): Thing {
   for (let thrift = 0; ; thrift++) {
-    const t = built(v, dice(), others, thrift)
-    if (thrift === 4 || thingTris(t) <= most) return t
+    // (what is the richest in everything, and still too much with the least of each: nothing on it, little by it)
+    const w =
+      thrift < 7
+        ? v
+        : { ...v, lived: 0, sun: false, yard: num(v, 'yard') * 0.3, climb: 'none', gutter: false, ...(thrift > 7 ? { boxes: false, shutters: 'none', dormers: 0, gap: 3.4, crook: 0 } : {}) }
+    const [t, mid] = built(w, dice(), others, thrift)
+    if (thrift < 6 && thingTris(t) > most) continue
+    if (thrift < 8 && thingTris(t) > most * 1.4) continue
+    if (fine > 0.7) return t
+    mode.far = true
+    try {
+      const [far] = built(w, dice(), others, thrift, mid)
+      return { ...fromAfar(far, fine), size: t.size, solids: t.solids, marks: t.marks }
+    } finally {
+      mode.far = false
+    }
   }
 }
 /** Its volumes, walls, roofs and what is on them, standing straight. */
 export function stand(v: Values, d: Dice, others: Kin[], thrift: number): House {
   const kind = txt(v, 'kind')
-  return kind === 'green'
-    ? greenhouse(v, d, thrift)
-    : kind === 'pav'
-      ? pavilion(v, d, thrift)
-      : kind === 'row'
-        ? terrace(v, d, thrift, others)
-        : ['tower', 'mill', 'light', 'silo', 'dove'].includes(kind)
-          ? round(v, d, thrift)
-          : house(v, d, thrift)
+  if (kind === 'row') return terrace(v, d, thrift, others)
+  if (['tower', 'mill', 'light', 'silo', 'dove'].includes(kind)) return round(v, d, thrift)
+  return (OWN[kind] ?? house)(v, d, thrift)
 }
-function built(v: Values, d: Dice, others: Kin[], thrift: number): Thing {
-  const h = stand(v, d, others, thrift)
+function built(v: Values, d: Dice, others: Kin[], thrift: number, mid?: P2): [Thing, P2] {
+  const h = stand(v, d, others, Math.min(6, thrift))
+  live(h, v, num(v, 'lived') * (['green', 'pav', 'silo', 'wtower'].includes(txt(v, 'kind')) ? 0 : 1), d.of('lived'), yes(v, 'mirror') ? -1 : 1)
   const k = num(v, 'crook')
-  if (k > 0.02) h.lean(k, d.of('crook'))
-  return h.thing({ solids: txt(v, 'kind') !== 'pav' })
+  if (k > 0.02) h.lean(k, d.of('crook'), Math.max(0, thrift - 6) * 3)
+  return h.thing({ solids: !['pav', 'wtower'].includes(txt(v, 'kind')) }, mid)
 }

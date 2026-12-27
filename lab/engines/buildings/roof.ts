@@ -1,6 +1,6 @@
 import { noise3, Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
-import { clip, dark, face, mix, plate, stick, tidy, type Frame, type P2 } from './mesh'
+import { whole as count, clip, dark, face, mix, plate, stick, tidy, type Frame, type P2 } from './mesh'
 
 // Roofs. A roof is worked out over the plan of its walls in a frame of its own (a along the ridge, b across it, the front
 // at +b), as flat faces with their eaves first; a slab under it all, and on the slab its cover, laid course by course.
@@ -243,7 +243,17 @@ export function slab(s: Shape, faces: V3[][], t: number, under: V3, edge: V3, to
   }
 }
 
-export type CoverLook = { kind: Cover; color: V3; alt: V3; course: number; wide: number; deep: number; wave: number }
+export type CoverLook = {
+  kind: Cover
+  color: V3
+  alt: V3
+  course: number
+  wide: number
+  deep: number
+  wave: number
+  /** 0 to 1: a tile is gone here and there */ worn?: number
+  /** seen from far off: long strips */ far?: boolean
+}
 /** What each cover is like: how long a course is, how wide a tile, how far it stands up. */
 export function coverLook(kind: Cover, color: V3, grain: number): CoverLook {
   const of = (alt: V3, course: number, wide: number, deep: number, wave = 0): CoverLook => ({ kind, color, alt, course: course * grain, wide: wide * grain, deep, wave })
@@ -297,6 +307,7 @@ export function coverFace(s: Shape, pts: V3[], up: number, q: CoverLook, d: Dice
       if (t.length < 3) continue
       if (t.every((p) => gone(P(p[0], p[1], 0)))) continue
       face(s, t.map((p) => P(p[0], p[1], high)), c, 0) // prettier-ignore
+      if (q.far) continue
       t.forEach((p, j) => {
         const o = t[(j + 1) % t.length]
         face(s, [P(p[0], p[1], 0), P(o[0], o[1], 0), P(o[0], o[1], high), P(p[0], p[1], high)], c, 0)
@@ -305,6 +316,24 @@ export function coverFace(s: Shape, pts: V3[], up: number, q: CoverLook, d: Dice
     return
   }
   if (q.kind === 'turf') return
+  if (q.far) {
+    // from far off: a strip a course, cut where the tone changes, its lip under it
+    const rows = Math.max(1, Math.round(S / (q.course * (q.kind === 'thatch' ? 1 : 1.3))))
+    const c = S / rows
+    const n = Math.max(1, Math.round((u1 - u0) / 2.4))
+    for (let r = 0; r < rows; r++)
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [u0 + ((u1 - u0) * (i + (r % 2 && i ? 0.3 : 0))) / n, i + 1 === n ? u1 : u0 + ((u1 - u0) * (i + 1 + (r % 2 ? 0.3 : 0))) / n]
+        const cell = within([[a, r * c], [b, r * c], [b, (r + 1) * c], [a, (r + 1) * c]]) // prettier-ignore
+        const deep = q.deep + q.wave * 0.7
+        if (cell.length < 3 || cell.every((p) => gone(P(p[0], p[1], 0)))) continue
+        const col = dark(mix(q.color, q.alt, d.in(0.05, 0.5)), d.in(0.92, 1.03))
+        face(s, cell.map((p) => P(p[0], p[1], deep - (deep * 0.8 * (p[1] - r * c)) / c)), cell.map((p) => dark(col, p[1] - r * c < c / 2 ? 0.98 : 0.9)), 1) // prettier-ignore
+        const lip = cell.filter((p) => Math.abs(p[1] - r * c) < 1e-6).sort((x, y) => x[0] - y[0])
+        if (lip.length === 2) face(s, [P(lip[0][0], lip[0][1], 0), P(lip[1][0], lip[1][1], 0), P(lip[1][0], lip[1][1], deep), P(lip[0][0], lip[0][1], deep)], dark(col, 0.72), 0.5)
+      }
+    return
+  }
   const rows = Math.max(1, Math.round(S / q.course))
   const c = S / rows
   const wavy = q.wave > 0
@@ -343,6 +372,12 @@ export function coverFace(s: Shape, pts: V3[], up: number, q: CoverLook, d: Dice
       return cell.length < 3 || cell.every((p) => gone(P(p[0], p[1], q.deep * (1 - (p[1] - s0) / c) + waveAt(p[0])))) ? null : cell
     }),
   )
+  if (q.worn && ['tile', 'slate', 'shake'].includes(q.kind) && w < 0.75 && rows > 3)
+    for (let k = 0; k < 1 + q.worn * 2; k++) {
+      const row = cells[count(d, 1, rows - 2)]
+      const i = count(d, 1, Math.max(1, row.length - 2))
+      if (row[i] && row[i - 1] && row[i + 1]) row[i] = null
+    }
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-6
   cells.forEach((row, r) => {
     const [s0, s1] = [r * c, (r + 1) * c]
@@ -389,7 +424,7 @@ export function ridgeCap(s: Shape, a: V3, b: V3, up: number, q: CoverLook) {
   const w: V3 = [o[0] - p[0], o[1] - p[1], o[2] - p[2]]
   const l = Math.hypot(...w)
   if (l < 0.05) return
-  if (q.kind !== 'tile' && q.kind !== 'thatch') return stick(s, p, o, r, c)
+  if ((q.kind !== 'tile' && q.kind !== 'thatch') || q.far) return stick(s, p, o, r, c, !q.far)
   // six-sided, along it
   const t: V3 = [w[0] / l, w[1] / l, w[2] / l]
   const m = Math.hypot(t[0], t[2]) || 1

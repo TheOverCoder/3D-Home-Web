@@ -15,6 +15,8 @@ export type Open = {
   /** its top is round: how high the round part is */
   arch: number
   floor: number
+  /** how many flats each half of its round top has (4) */
+  seg?: number
 }
 /** One side of a plan: its frame (u 0 at its middle, y as it is), how long, and where its corners go when it moves out. */
 export type Side = { f: Frame; half: number; miter: number }
@@ -80,7 +82,9 @@ export function storey(s: Shape, sides: Side[], q: Storey): V3[][] {
   let first: number[] | null = null
   let prev: number[] | null = null
   sides.forEach((side, w) => {
-    const holes = q.holes[w] ?? []
+    // (a hole's edge a hair from a log's own line is that line)
+    const snap = (y: number) => ys.find((v) => Math.abs(v - y) < 2e-4) ?? y
+    const holes = (q.holes[w] ?? []).map((h) => ({ ...h, v0: snap(h.v0), v1: snap(h.v1) }))
     const xs = uniq([-side.half, side.half, ...holes.flatMap((h) => [h.u0, h.u1]), ...(q.lines?.[w] ?? [])])
     const point = (u: number, y: number): V3 => {
       const o = out(y)
@@ -134,9 +138,9 @@ export function storey(s: Shape, sides: Side[], q: Storey): V3[][] {
   return tops
 }
 
-export const ARC = 4
 /** The round top of a hole: points from its left springing to its right one. */
-export function arc(h: { u0: number; u1: number; v1: number; arch: number }, grow = 0): P2[] {
+export function arc(h: { u0: number; u1: number; v1: number; arch: number; seg?: number }, grow = 0): P2[] {
+  const ARC = h.seg ?? 4
   const [m, r] = [(h.u0 + h.u1) / 2, (h.u1 - h.u0) / 2 + grow]
   return Array.from({ length: ARC * 2 + 1 }, (_, k): P2 => {
     const a = Math.PI * (1 - k / (ARC * 2))
@@ -146,6 +150,7 @@ export function arc(h: { u0: number; u1: number; v1: number; arch: number }, gro
 /** The two corners over a round top, walled up. */
 function archIn(s: Shape, f: Frame, h: Open, q: Storey) {
   const pts = arc(h)
+  const ARC = h.seg ?? 4
   for (const side of [0, 1]) {
     const run = side ? pts.slice(ARC) : pts.slice(0, ARC + 1)
     const corner: P2 = [side ? h.u1 : h.u0, h.v1]

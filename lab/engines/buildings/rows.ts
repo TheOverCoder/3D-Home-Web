@@ -6,12 +6,14 @@ import { PALETTES } from './palettes'
 const is = (...k: string[]) => (v: Values) => k.includes(v.kind as string) // prettier-ignore
 const not = (...k: string[]) => (v: Values) => !k.includes(v.kind as string) // prettier-ignore
 export const ROUND = ['tower', 'mill', 'light', 'silo', 'dove']
+/** Round ones too, each with a roof of its own. */
+export const TALE = ['shroom', 'stump', 'hut', 'wtower']
 /** Kinds with a plan to choose, with windows, with a front. */
-const planned = is('house', 'shop', 'barn', 'hall', 'water')
-const lived = is('house', 'shop', 'row', 'water', 'hall', 'tower', 'shed', 'mill', 'barn', 'light')
-const boxed = not(...ROUND)
-const plain = not('green', 'pav')
-const pitched = (v: Values) => !['flat', 'dome'].includes(v.roof as string) && !['light', 'mill', 'silo'].includes(v.kind as string)
+const planned = is('house', 'shop', 'barn', 'hall', 'water', 'cafe', 'school', 'castle')
+const lived = is('house', 'shop', 'row', 'water', 'hall', 'tower', 'shed', 'mill', 'barn', 'light', 'cafe', 'school', 'castle', 'court', 'station', 'fire', 'works', 'shroom', 'stump', 'hut', 'float')
+const boxed = not(...ROUND, ...TALE)
+const plain = not('green', 'pav', 'aframe', 'float', 'wtower')
+const pitched = (v: Values) => !['flat', 'dome'].includes(v.roof as string) && !['light', 'mill', 'silo', 'castle'].includes(v.kind as string)
 const own = (v: Values) => v.palette === 'own'
 const colour = (key: string, label: string, pick: (p: (typeof PALETTES)[number]) => string): Row => {
   const from = [...new Set(PALETTES.map(pick))]
@@ -19,18 +21,56 @@ const colour = (key: string, label: string, pick: (p: (typeof PALETTES)[number])
 }
 
 export const ROWS: Row[] = [
-  { key: 'kind', label: 'סוג', group: 'הבניין', kind: 'choice', usual: 'house', options: [['house', 'בית'], ['shop', 'חנות'], ['row', 'בתים צמודים'], ['barn', 'אסם'], ['shed', 'מחסן קטן'], ['hall', 'אולם'], ['tower', 'מגדל'], ['mill', 'טחנת רוח'], ['water', 'טחנת מים'], ['light', 'מגדלור'], ['dove', 'שובך'], ['silo', 'סילו'], ['green', 'חממה'], ['pav', 'ביתן']] }, // prettier-ignore
-  { key: 'plan', label: 'צורה', group: 'הבניין', kind: 'choice', usual: 'box', when: planned, options: [['box', 'מלבן'], ['ell', 'ר׳'], ['tee', 'חזית בולטת'], ['pair', 'שתי כנפיים'], ['wing', 'אגף נמוך'], ['lean', 'סככה בצד'], ['back', 'חלק אחורי'], ['turret', 'צריח בפינה']] }, // prettier-ignore
+  { key: 'kind', label: 'סוג', group: 'הבניין', kind: 'choice', usual: 'house', options: [['house', 'בית'], ['shop', 'חנות'], ['row', 'בתים צמודים'], ['barn', 'אסם'], ['shed', 'מחסן קטן'], ['hall', 'אולם'], ['tower', 'מגדל'], ['mill', 'טחנת רוח'], ['water', 'טחנת מים'], ['light', 'מגדלור'], ['dove', 'שובך'], ['silo', 'סילו'], ['green', 'חממה'], ['pav', 'ביתן'], ['cafe', 'בית קפה'], ['school', 'בית ספר'], ['castle', 'טירה'], ['court', 'בית עם חצר'], ['station', 'תחנת רכבת'], ['fire', 'תחנת כיבוי'], ['works', 'מוסך'], ['shroom', 'בית פטרייה'], ['stump', 'בית בגזע עץ'], ['hut', 'בקתה עגולה'], ['aframe', 'בית משולש'], ['float', 'בית סירה'], ['wtower', 'מגדל מים']] }, // prettier-ignore
+  { key: 'plan', label: 'צורה', group: 'הבניין', kind: 'choice', usual: 'box', when: planned, options: [['box', 'מלבן'], ['ell', 'ר׳'], ['tee', 'חזית בולטת'], ['pair', 'שתי כנפיים'], ['wing', 'אגף נמוך'], ['lean', 'סככה בצד'], ['back', 'חלק אחורי'], ['turret', 'צריח בפינה'], ['silo', 'סילו צמוד']] }, // prettier-ignore
   { key: 'mirror', label: 'להפוך צד', group: 'הבניין', kind: 'toggle', usual: false, odds: 0.5 },
   { key: 'wide', label: 'רוחב', group: 'הבניין', kind: 'range', min: 2.4, max: 12, usual: 7, as: 'm' },
   { key: 'deep', label: 'עומק', group: 'הבניין', kind: 'range', min: 2, max: 8, usual: 5, as: 'm', when: boxed },
-  { key: 'floors', label: 'קומות', group: 'הבניין', kind: 'range', min: 1, max: 5, usual: 1, step: 1, as: 'n', when: not('green', 'pav', 'shed', 'hall', 'silo', 'barn', 'dove') },
+  {
+    key: 'floors',
+    label: 'קומות',
+    group: 'הבניין',
+    kind: 'range',
+    min: 1,
+    max: 5,
+    usual: 1,
+    step: 1,
+    as: 'n',
+    when: not('green', 'pav', 'shed', 'hall', 'silo', 'barn', 'dove', 'works', 'hut', 'aframe'),
+  },
   { key: 'high', label: 'גובה קומה', group: 'הבניין', kind: 'range', min: 2.4, max: 3.4, usual: 2.75, as: 'm' },
   { key: 'base', label: 'גובה הסף', group: 'הבניין', kind: 'range', min: 0, max: 0.9, usual: 0.18, as: 'm', when: not('green', 'silo', 'pav') },
   { key: 'stilts', label: 'גובה העמודים', group: 'הבניין', kind: 'range', min: 0, max: 2.2, usual: 0, as: 'm', when: is('house', 'shed') },
   { key: 'crook', label: 'עקמומיות', group: 'הבניין', kind: 'range', min: 0, max: 1, usual: 0, as: '%' },
 
   { key: 'roof', label: 'סוג הגג', group: 'גג', kind: 'choice', usual: 'gable', when: not('light', 'silo', 'mill'), options: [['gable', 'שני שיפועים'], ['hip', 'ארבעה שיפועים'], ['half', 'קצה קטום'], ['gambrel', 'גג אסם'], ['mansard', 'גג צרפתי'], ['shed', 'שיפוע אחד'], ['flat', 'שטוח'], ['dome', 'כיפה'], ['steps', 'גמלון מדורג'], ['cone', 'חרוט']] }, // prettier-ignore
+  {
+    key: 'gate',
+    label: 'השער לחצר',
+    group: 'הבניין',
+    kind: 'choice',
+    usual: 'house',
+    when: is('court'),
+    options: [
+      ['house', 'חדר מעל קשת'],
+      ['wall', 'חומה עם שער'],
+      ['tower', 'מגדל שער'],
+    ],
+  },
+  {
+    key: 'crown',
+    label: 'ראש המגדל',
+    group: 'גג',
+    kind: 'choice',
+    usual: 'plain',
+    when: is('tower', 'dove'),
+    options: [
+      ['plain', 'חלק'],
+      ['head', 'קומה רחבה'],
+      ['ring', 'מרפסת סביב'],
+      ['house', 'בית צמוד'],
+    ],
+  },
   { key: 'cover', label: 'כיסוי', group: 'גג', kind: 'choice', usual: 'slate', when: pitched, options: [['tile', 'רעפים'], ['slate', 'צפחה'], ['shake', 'רעפי עץ'], ['thatch', 'קש'], ['metal', 'פח'], ['boards', 'קרשים'], ['turf', 'עשב']] }, // prettier-ignore
   { key: 'pitch', label: 'שיפוע', group: 'גג', kind: 'range', min: 12, max: 62, usual: 38, as: 'n', when: pitched },
   { key: 'over', label: 'בליטת הגג', group: 'גג', kind: 'range', min: 0.08, max: 1, usual: 0.35, as: 'm', when: (v) => pitched(v) || v.roof === 'flat' },
@@ -41,7 +81,7 @@ export const ROWS: Row[] = [
     kind: 'toggle',
     usual: false,
     odds: 0.25,
-    when: (v) => is('house', 'shop', 'barn', 'shed', 'row', 'water', 'green')(v) && ['gable', 'half', 'gambrel', 'steps'].includes(v.roof as string),
+    when: (v) => is('house', 'shop', 'barn', 'shed', 'row', 'water', 'green', 'cafe', 'school', 'works')(v) && ['gable', 'half', 'gambrel', 'steps'].includes(v.roof as string),
   },
   { key: 'flare', label: 'שוליים מתרוממים', group: 'גג', kind: 'toggle', usual: false, odds: 0.15, when: pitched },
   { key: 'lace', label: 'תחרה בגמלון', group: 'גג', kind: 'toggle', usual: false, odds: 0.12, when: (v) => boxed(v) && ['gable', 'half', 'gambrel'].includes(v.roof as string) },
@@ -57,12 +97,23 @@ export const ROWS: Row[] = [
     as: 'n',
     when: (v) => planned(v) && ['gable', 'hip', 'half', 'gambrel', 'mansard'].includes(v.roof as string),
   },
-  { key: 'chimneys', label: 'ארובות', group: 'גג', kind: 'range', min: 0, max: 2, usual: 1, step: 1, as: 'n', when: is('house', 'shop', 'row', 'water', 'shed') },
+  {
+    key: 'chimneys',
+    label: 'ארובות',
+    group: 'גג',
+    kind: 'range',
+    min: 0,
+    max: 2,
+    usual: 1,
+    step: 1,
+    as: 'n',
+    when: is('house', 'shop', 'row', 'water', 'shed', 'cafe', 'school', 'court', 'station', 'shroom', 'stump', 'aframe'),
+  },
   { key: 'gutter', label: 'מרזב', group: 'גג', kind: 'toggle', usual: false, odds: 0.3, when: (v) => pitched(v) && boxed(v) },
 
   { key: 'wall', label: 'קירות', group: 'קירות', kind: 'choice', usual: 'plaster', options: [['plaster', 'טיח'], ['stone', 'אבן'], ['brick', 'לבנים'], ['timber', 'קורות וטיח'], ['boards', 'קרשים עומדים'], ['siding', 'קרשים שוכבים'], ['logs', 'בולי עץ'], ['clay', 'חימר']] }, // prettier-ignore
   { key: 'second', label: 'הקומה השנייה', group: 'קירות', kind: 'choice', usual: 'same', when: (v) => plain(v) && boxed(v), options: [['same', 'אותו דבר'], ['plaster', 'טיח'], ['stone', 'אבן'], ['brick', 'לבנים'], ['timber', 'קורות וטיח'], ['boards', 'קרשים עומדים'], ['siding', 'קרשים שוכבים']] }, // prettier-ignore
-  { key: 'jetty', label: 'קומה בולטת', group: 'קירות', kind: 'range', min: 0, max: 0.4, usual: 0, as: 'm', when: (v) => is('house', 'shop', 'water')(v) && (v.floors as number) > 1 },
+  { key: 'jetty', label: 'קומה בולטת', group: 'קירות', kind: 'range', min: 0, max: 0.4, usual: 0, as: 'm', when: (v) => is('house', 'shop', 'water', 'cafe')(v) && (v.floors as number) > 1 },
   { key: 'plinth', label: 'בסיס אבן', group: 'קירות', kind: 'range', min: 0, max: 1, usual: 0.35, as: 'm', when: plain },
   {
     key: 'corners',
@@ -135,7 +186,7 @@ export const ROWS: Row[] = [
     group: 'חזית',
     kind: 'choice',
     usual: 'planks',
-    when: not('green', 'silo', 'pav', 'dove'),
+    when: not('green', 'silo', 'pav', 'dove', 'wtower', 'aframe'),
     options: [
       ['planks', 'קרשים'],
       ['panel', 'חלקים'],
@@ -144,15 +195,15 @@ export const ROWS: Row[] = [
       ['barn', 'שער אסם'],
     ],
   },
-  { key: 'doorArch', label: 'קשת בדלת', group: 'חזית', kind: 'range', min: 0, max: 1, usual: 0, as: '%', when: not('green', 'silo', 'pav', 'dove') },
-  { key: 'doorAt', label: 'מקום הדלת', group: 'חזית', kind: 'range', min: -1, max: 1, usual: 0, as: 'n', when: (v) => is('house', 'shop', 'barn', 'shed', 'water')(v) },
+  { key: 'doorArch', label: 'קשת בדלת', group: 'חזית', kind: 'range', min: 0, max: 1, usual: 0, as: '%', when: not('green', 'silo', 'pav', 'dove', 'wtower', 'aframe') },
+  { key: 'doorAt', label: 'מקום הדלת', group: 'חזית', kind: 'range', min: -1, max: 1, usual: 0, as: 'n', when: is('house', 'shop', 'barn', 'shed', 'water', 'cafe') },
   {
     key: 'porch',
     label: 'כניסה',
     group: 'חזית',
     kind: 'choice',
     usual: 'none',
-    when: (v) => is('house', 'shop', 'shed', 'water', 'hall')(v),
+    when: is('house', 'shop', 'shed', 'water', 'hall', 'school'),
     options: [
       ['none', 'פתוחה'],
       ['hood', 'גגון'],
@@ -160,11 +211,11 @@ export const ROWS: Row[] = [
       ['veranda', 'מרפסת לכל הרוחב'],
     ],
   },
-  { key: 'rail', label: 'מעקה', group: 'חזית', kind: 'choice', usual: 'pickets', when: (v) => ['porch', 'veranda'].includes(v.porch as string) || !!v.balcony || (v.stilts as number) > 0.3 || v.kind === 'pav', options: [['pickets', 'שלבים'], ['cross', 'איקסים'], ['bars', 'קורות'], ['boards', 'קרשים']] }, // prettier-ignore
-  { key: 'balcony', label: 'מרפסת למעלה', group: 'חזית', kind: 'toggle', usual: false, odds: 0.2, when: (v) => is('house', 'shop', 'row')(v) && (v.floors as number) > 1 },
-  { key: 'awning', label: 'סוכך', group: 'חזית', kind: 'toggle', usual: true, odds: 0.7, when: is('shop') },
-  { key: 'sign', label: 'שלט', group: 'חזית', kind: 'toggle', usual: true, odds: 0.8, when: is('shop') },
-  { key: 'lamp', label: 'מנורה ליד הדלת', group: 'חזית', kind: 'toggle', usual: true, odds: 0.7, when: not('green', 'silo', 'pav', 'dove') },
+  { key: 'rail', label: 'מעקה', group: 'חזית', kind: 'choice', usual: 'pickets', when: (v) => ['porch', 'veranda'].includes(v.porch as string) || !!v.balcony || (v.stilts as number) > 0.3 || ['pav', 'aframe', 'float'].includes(v.kind as string), options: [['pickets', 'שלבים'], ['cross', 'איקסים'], ['bars', 'קורות'], ['boards', 'קרשים']] }, // prettier-ignore
+  { key: 'balcony', label: 'מרפסת למעלה', group: 'חזית', kind: 'toggle', usual: false, odds: 0.2, when: (v) => is('house', 'shop', 'row', 'cafe')(v) && (v.floors as number) > 1 },
+  { key: 'awning', label: 'סוכך', group: 'חזית', kind: 'toggle', usual: true, odds: 0.7, when: is('shop', 'cafe') },
+  { key: 'sign', label: 'שלט', group: 'חזית', kind: 'toggle', usual: true, odds: 0.8, when: is('shop', 'cafe') },
+  { key: 'lamp', label: 'מנורה ליד הדלת', group: 'חזית', kind: 'toggle', usual: true, odds: 0.7, when: not('green', 'silo', 'pav', 'dove', 'wtower', 'aframe') },
 
   {
     key: 'climb',
@@ -180,9 +231,12 @@ export const ROWS: Row[] = [
     ],
   },
   { key: 'grown', label: 'כמה הוא גדל', group: 'מסביב', kind: 'range', min: 0, max: 1, usual: 0.5, as: '%', when: (v) => plain(v) && v.climb !== 'none' },
-  { key: 'yard', label: 'חפצים ליד הקיר', group: 'מסביב', kind: 'range', min: 0, max: 1, usual: 0.4, as: '%', when: plain },
+  { key: 'yard', label: 'חפצים ליד הקיר', group: 'מסביב', kind: 'range', min: 0, max: 1, usual: 0.4, as: '%', when: not('green', 'aframe', 'wtower') },
+  { key: 'sun', label: 'קולטי שמש וצלחת', group: 'גג', kind: 'toggle', usual: false, odds: 0.12, when: (v) => boxed(v) && !['green', 'pav', 'castle', 'aframe', 'float'].includes(v.kind as string) },
+  { key: 'lived', label: 'סימני חיים', group: 'מסביב', kind: 'range', min: 0, max: 1, usual: 0, as: '%', when: not('green', 'pav', 'silo', 'wtower') },
 
   { key: 'palette', label: 'ערכת צבעים', group: 'צבעים', kind: 'choice', usual: 'honey', options: [...PALETTES.map((q): [string, string] => [q.id, q.label]), ['own', 'בחירה שלי']] },
+  { key: 'doorIs', label: 'צבע הדלת', group: 'צבעים', kind: 'choice', usual: 'own', when: (v) => v.palette !== 'own' && lived(v), options: [['own', 'לפי הערכה'], ['wood', 'עץ'], ['red', 'אדום'], ['green', 'ירוק'], ['yellow', 'צהוב'], ['cream', 'שמנת'], ['plum', 'שזיף']] }, // prettier-ignore
   colour('cWall', 'קירות', (q) => q.wall),
   colour('cUpper', 'קיר שני', (q) => q.upper),
   colour('cTrim', 'מסגרות', (q) => q.trim),

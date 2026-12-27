@@ -130,3 +130,5 @@ export function turned(s: Shape, x: number, z: number, profile: readonly P2[], n
   if (o.top) lid(profile.length - 1, true)
   if (o.foot) lid(0, false)
 }
+/** A whole number out of the dice, both ends in. */
+export const whole = (d: () => number, from: number, to: number) => from + Math.floor(d() * (to - from + 1) * 0.999999)

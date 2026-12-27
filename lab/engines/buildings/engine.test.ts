@@ -1,16 +1,69 @@
 import { expect, it } from 'vitest'
 import { hex } from './mesh'
 import { dice } from '../base/dice'
-import { surprise } from '../base/engine'
+import { settled, surprise } from '../base/engine'
+import { thingTris } from '../base/thing'
 import { anyMix, trial } from '../base/trial'
-import type { Values } from '../base/rows'
-import buildings from './engine'
+import { usual, type Values } from '../base/rows'
+import buildings, { grow } from './engine'
 import type { House } from './house'
 import { stand } from './kinds'
-import { lines } from './line'
+import { grow as growLine, lines } from './line'
+import { grow as growYard, KINDS, yard } from './yard'
 
 it('makes a whole building under its ceiling out of any mix', () => expect(trial(buildings, 14)).toEqual([]))
 it('makes a whole fence, wall, path or bridge out of any mix', () => expect(trial(lines, 20)).toEqual([]))
+it('makes a whole thing for the yard out of any mix', () => expect(trial(yard, 40)).toEqual([]))
+
+/** One of every kind of building, with all that shows somebody lives there. */
+const kinds = buildings.rows.flatMap((r) => (r.key === 'kind' && r.kind === 'choice' ? r.options.map(([k]) => k) : []))
+const oneOf = (kind: string) => settled(buildings, { ...usual(buildings.rows), kind, lived: 1, sun: true })
+
+it('makes every kind of building there is, with a way in from the ground', () => {
+  expect(kinds.length).toBeGreaterThan(24)
+  for (const kind of kinds) {
+    const t = buildings.make(oneOf(kind), 5)
+    expect(thingTris(t), kind).toBeLessThan(buildings.most)
+    expect(
+      t.marks?.some((m) => m.kind === 'door' && m.at[1] < 0.02),
+      kind,
+    ).toBe(true)
+  }
+})
+it('makes every look of every thing for the yard, its marks within reach of it', () => {
+  for (const [kind, { forms }] of Object.entries(KINDS))
+    for (let form = 1; form <= forms; form++) {
+      const v = settled(yard, { ...usual(yard.rows), kind, form })
+      expect(v.form, kind).toBe(form)
+      const t = yard.make(v, form)
+      const n = thingTris(t)
+      expect(n, `${kind} ${form}`).toBeGreaterThan(40)
+      expect(n, `${kind} ${form}`).toBeLessThanOrEqual(yard.most)
+      for (const m of t.marks ?? []) for (const a of [0, 2]) expect(Math.abs(m.at[a]), `${kind} ${form}: ${m.kind}`).toBeLessThan(t.size[a] + 0.8)
+    }
+})
+it('from afar keeps the size, the doors and what one bumps into, with much less in it', () => {
+  const sum = { near: 0, far: 0 }
+  for (let k = 1; k < 13; k++) {
+    const v = surprise(buildings, k).values
+    const [t, q] = [buildings.make(v, k), grow(v, k, 0.3)]
+    expect([q.size, q.marks, q.solids], `seed ${k}`).toEqual([t.size, t.marks, t.solids])
+    sum.near += thingTris(t)
+    sum.far += thingTris(q)
+  }
+  expect(sum.far / sum.near).toBeLessThan(0.42)
+  for (const [e, far] of [
+    [yard, growYard],
+    [lines, growLine],
+  ] as const)
+    // prettier-ignore
+    for (let k = 1; k < 13; k++) {
+      const v = surprise(e, k).values
+      const [t, q] = [e.make(v, k), far(v, k, 0.3)]
+      expect(thingTris(q), `${e.id} ${k}`).toBeLessThanOrEqual(thingTris(t))
+      for (const a of [0, 1, 2]) expect(Math.abs(q.size[a] - t.size[a]), `${e.id} ${k}`).toBeLessThan(0.25)
+    }
+})
 
 /** Buildings of all sorts as they stand, before they lean. */
 const some = (n: number): [string, Values, House][] =>
@@ -47,7 +100,8 @@ it('sets windows apart from corners, eaves and one another, in line from floor t
           doors++
           if (Math.abs(o.v0 - b.base) > 1e-6) said('a door off its floor')
           // something to stand on right before it, as high as its foot
-          if (b.base < 0.03) continue
+          // (a castle's bridge slopes from its sill)
+          if (b.base < 0.03 || v.kind === 'castle') continue
           const { o: at, u, n } = b.sides[w].f
           const stands = Object.values(h.put).some(({ p }) => {
             for (let k = 0; k < p.length; k += 3) {

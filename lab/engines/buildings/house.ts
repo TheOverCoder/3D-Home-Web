@@ -1,6 +1,7 @@
 import { Shape, type SculptMaterialOptions, type SculptSurface, type V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import type { Mark, Thing } from '../base/thing'
+import { crook } from './crook'
 import {
   barrel,
   bench,
@@ -22,13 +23,14 @@ import {
   type Yard,
 } from './dress'
 import { at, bar, boxAt, dark, face, mix, plate, stick, turned, type Frame, type P2 } from './mesh'
+import { farDoor, farWindow } from './far'
 import { bargeboard, coverFace, coverLook, ridgeCap, roofOf, slab, type Cover, type CoverLook, type Roof, type RoofSpec } from './roof'
 import { boxSides, closeOver, roundSides, storey, type Open, type Side } from './walls'
 
 // A building put together from volumes: boxes and round towers, each with its walls, its floors and its roof. They run
 // into one another, and each knows of the others: no window where another stands, no tile inside a neighbour.
 
-export type WallKind = 'plaster' | 'stone' | 'brick' | 'boards' | 'siding' | 'logs' | 'clay' | 'timber'
+export type WallKind = 'plaster' | 'stone' | 'brick' | 'boards' | 'siding' | 'logs' | 'clay' | 'timber' | 'bark'
 export type Volume = {
   id: string
   x: number
@@ -60,7 +62,7 @@ export type Volume = {
   /** bands of another colour, by floor (a lighthouse) */
   bands?: V3
 }
-export type Cut = { side: number; o: Open; room: number }
+export type Cut = { side: number; o: Open; room: number; /** a door that is not its volume's own */ door?: DoorLook['kind'] }
 export type Built = Volume & { top: number; sides: Side[]; upperSides: Side[]; shape: Roof; cuts: Cut[]; skin: number; grain: number; /** only a roof on posts */ air?: boolean }
 export type WindowPlan = { w: number; h: number; sill: number; gap: number; arch: boolean }
 
@@ -74,9 +76,10 @@ const WALLS: Record<WallKind, SculptMaterialOptions> = {
   siding: { roughness: 0.8, surface: { kind: 'boards', size: 0.84, tone: 0.3, bump: 2.2 } },
   logs: { roughness: 0.88, surface: { kind: 'bark', size: 0.7, tone: 0.35, bump: 0.5, turn: true } },
   clay: { roughness: 0.95, surface: { kind: 'clay', size: 1.5, tone: 0.3, bump: 1.3 } },
+  bark: { roughness: 0.95, surface: { kind: 'bark', size: 1.1, tone: 0.6, bump: 1.5 } },
 }
 /** How deep the doors and windows are sunk in each. */
-const DEEP: Record<WallKind, number> = { plaster: 0.16, timber: 0.12, stone: 0.22, brick: 0.16, boards: 0.09, siding: 0.09, logs: 0.14, clay: 0.24 }
+const DEEP: Record<WallKind, number> = { plaster: 0.16, timber: 0.12, stone: 0.22, brick: 0.16, boards: 0.09, siding: 0.09, logs: 0.14, clay: 0.24, bark: 0.2 }
 const ROOFS: Record<Cover, SculptMaterialOptions> = {
   tile: { roughness: 0.82, surface: { kind: 'clay', size: 0.7, tone: 0.3, bump: 0.6 } },
   slate: { roughness: 0.78, surface: { kind: 'clay', size: 0.6, tone: 0.3, bump: 0.7 } },
@@ -98,19 +101,27 @@ export class House implements Yard {
   rich = 3
   /** how much is saved on small things, when a building comes out over its budget (0: nothing) */
   thrift = 0
+  /** seen from far off: flat windows, tiles in strips (far.ts) */
+  far = false
+  /** how many of its tiles are gone (0: none, 1: a few) */
+  worn = 0
   list: Built[] = []
   /** where a roof, a chimney, a dormer already is, so the next keeps off it */
   taken: { x: number; z: number; r: number }[] = []
+  /** the dice of what is only drawn (`layout`'s are those of where things stand, the same from near and from far) */
+  d: Dice
   constructor(
     public look: Look,
-    public d: Dice,
+    public layout: Dice,
     public wall: WallKind,
     public upper: WallKind,
     public cover: Cover,
     public win: WindowPlan,
     public wl: WindowLook,
     public dl: DoorLook,
-  ) {}
+  ) {
+    this.d = layout.of('drawn')
+  }
   kindOf = (v: Volume, floor: number): WallKind => (v.from && floor >= v.from ? this.upper : this.wall)
   partOf = (v: Volume, floor: number): PartName => (v.from && floor >= v.from ? 'upper' : 'wall')
 
@@ -240,7 +251,8 @@ export class House implements Yard {
         if (b.n) {
           // a round one: over the door on every floor, and a third of the way round
           const third = Math.round(b.n / 3)
-          if (door || ![0, third, b.n - third].includes((w + k * (b.floors > 2 ? 1 : 0)) % b.n)) continue
+          const ways = this.thrift < 4 ? [0, third, b.n - third] : k % 2 ? [0, third] : [0, b.n - third]
+          if (door || !ways.includes((w + k * (b.floors > 2 ? 1 : 0)) % b.n)) continue
           if (this.covered(b, side, -ww / 2 - 0.05, ww / 2 + 0.05, v0 - 0.1, v0 + h + 0.1)) continue
           add(0, 0)
           continue
@@ -268,7 +280,7 @@ export class House implements Yard {
             for (const [p, q] of [[a + 0.3, dd[0]], [dd[1], z - 0.3]]) if (q - p > 0.8) add((p + q) / 2, 0, Math.min(3.2, q - p), y + 0.55, Math.min(head, y + 2.35), 'shop') // prettier-ignore
             continue
           }
-          const gap = Math.max((b.open === 'few' ? win.gap * 1.7 : win.gap) * [1, 1, 1, 1.5, 2.4][this.thrift], ww + 0.55)
+          const gap = Math.max((b.open === 'few' ? win.gap * 1.7 : win.gap) * [1, 1, 1, 1.4, 1.9, 2.4, 3][this.thrift], ww + 0.55)
           let n = Math.max(1, Math.round(L / gap))
           while (n > 1 && L / n < ww + 0.5) n--
           // (a door in the middle of a wall has as many windows on one side as on the other)
@@ -322,8 +334,8 @@ export class House implements Yard {
       let bulge: P2[] | undefined = b.taper ? [[y0, t(y0)], [y1, t(y1)]] : undefined // prettier-ignore
       if (g.kind === 'logs' && !b.n) {
         bulge = []
-        const n = Math.max(1, Math.round((y1 - y0) / (this.thrift > 2 ? LOG * 1.45 : LOG)))
-        for (let k = 0; k < n; k++) for (const [s, o] of this.thrift ? [[0, 0], [0.5, 0.08]] : [[0, 0], [0.28, 0.07], [0.72, 0.07]]) bulge.push([y0 + ((k + s) * (y1 - y0)) / n, o]) // prettier-ignore
+        const n = Math.max(1, Math.round((y1 - y0) / (this.thrift > 4 ? LOG * 2 : this.thrift > 1 ? LOG * 1.45 : LOG)))
+        for (let k = 0; k < n; k++) bulge.push([y0 + (k * (y1 - y0)) / n, 0], [y0 + ((k + 0.5) * (y1 - y0)) / n, 0.085])
         bulge.push([y1, 0])
       }
       tops = storey(this.put[g.part], g.sides, {
@@ -337,7 +349,7 @@ export class House implements Yard {
         // (bands of one wall share every upright line, so they need no floor between them)
         floor: (i > 0 && !b.bands) || (i === 0 && b.foot > 0.01),
         lines: b.bands ? g.sides.map((_, w) => b.cuts.filter((c) => c.side === w).flatMap((c) => [c.o.u0, c.o.u1])) : undefined,
-        holes: g.sides.map((_, w) => b.cuts.filter((c) => c.side === w && c.o.floor >= g.from && c.o.floor < g.to).map((c) => c.o)),
+        holes: g.sides.map((_, w) => (this.far ? [] : b.cuts.filter((c) => c.side === w && c.o.floor >= g.from && c.o.floor < g.to).map((c) => c.o))),
         reveal: g.kind === 'stone' || g.kind === 'brick' ? dark(color, 0.8) : g.kind === 'clay' ? dark(color, 0.9) : dark(color, 0.85),
         round: b.n > 0,
       })
@@ -389,25 +401,25 @@ export class House implements Yard {
     if (!r.faces.length) return
     const cover = b.roof.cover
     const t = spec.thick
-    const q = coverLook(cover, b.roof.color, b.grain)
+    const q = { ...coverLook(cover, b.roof.color, b.grain), worn: b.id === 'dormer' ? 0 : this.worn, far: this.far }
     const wood = mix(look.trim, look.wood, 0.4)
     const edge = cover === 'thatch' ? dark(q.color, 0.7) : cover === 'turf' ? look.wood : cover === 'metal' ? dark(q.color, 0.8) : look.trim
     const plain = cover === 'metal' || cover === 'boards' || cover === 'turf' || cover === 'glass' || spec.kind === 'flat'
     slab(put.roof, r.faces, t, cover === 'thatch' ? dark(q.color, 0.5) : dark(wood, 0.75), edge, plain ? q.color : dark(q.color, 0.5), plain ? 1 : 0)
     const gone = (p: V3) => this.inside(b, p[0], p[1], p[2])
-    if (spec.kind !== 'flat') for (const f of r.faces) coverFace(put.roof, f, t, q, this.d.of(`${b.id} tiles`).of(Math.round(f[0][0] * 7 + f[0][2] * 13 + f[0][1] * 3)), gone)
+    if (spec.kind !== 'flat') for (const f of r.faces) coverFace(put.roof, f, t, q, this.layout.of(`${b.id} tiles`).of(Math.round(f[0][0] * 7 + f[0][2] * 13 + f[0][1] * 3)), gone)
     if (cover === 'turf') {
       // grass: tufts over its eaves and here and there on it, a flower among them
       const g = this.d.of(`${b.id} grass`)
       const tuft = (p: V3, big: number) => {
-        if (!gone(up(p, t))) turned(put.roof, p[0], p[2], [[0, p[1] + t - 0.06], [big, p[1] + t + 0.02], [0, p[1] + t + big * g.in(0.7, 1.3)]], 5, (i) => (i === 2 ? mix(q.color, [0.5, 0.55, 0.12], g.in(0.2, 0.7)) : dark(q.color, 0.75)), { spin: g(), surf: 0.5 }) // prettier-ignore
+        if (!gone(up(p, t))) turned(put.roof, p[0], p[2], [[0, p[1] + t - 0.06], [big, p[1] + t + 0.02], [0, p[1] + t + big * g.in(0.7, 1.3)]], this.far ? 3 : 5, (i) => (i === 2 ? mix(q.color, [0.5, 0.55, 0.12], g.in(0.2, 0.7)) : dark(q.color, 0.75)), { spin: g(), surf: 0.5 }) // prettier-ignore
       }
       for (const [p, v] of r.eaves) {
-        const n = Math.round(Math.hypot(v[0] - p[0], v[2] - p[2]) / 0.42)
+        const n = Math.round(Math.hypot(v[0] - p[0], v[2] - p[2]) / (this.far ? 1 : 0.42 + this.thrift * 0.1))
         for (let k = 0; k < n; k++) tuft([0, 1, 2].map((j) => p[j] + ((v[j] - p[j]) * (k + g.in(0.2, 0.8))) / n) as V3, g.in(0.12, 0.22))
       }
       for (const f of r.faces)
-        for (let k = 0; k < 9; k++) {
+        for (let k = 0; k < (this.far ? 3 : 9 - this.thrift); k++) {
           const [a, c, e] = [g(), g() * 0.9 + 0.05, f[2] ?? f[0]]
           const w = f[3] ?? e
           tuft([0, 1, 2].map((j) => (f[0][j] * (1 - a) + f[1][j] * a) * (1 - c) + (w[j] * (1 - a) + e[j] * a) * c) as V3, g.in(0.08, 0.17))
@@ -439,24 +451,23 @@ export class House implements Yard {
       const f: Frame = d ? { ...f0, o: at(f0, 0, 0, d) } : f0
       const o = d ? { ...c.o, deep: c.o.deep + d } : c.o
       const skin = (this.kindOf(b, c.o.floor) === 'logs' ? b.skin : 0) + out(c.o.v0) - d
-      if (c.o.kind === 'win')
-        dressWindow(
-          this,
-          f,
-          o,
-          { ...this.wl, ...(this.kindOf(b, c.o.floor) === 'timber' ? { round: 'none' } : {}), ...(b.n ? { shutters: 'none', box: false } : {}) },
-          skin,
-          c.room,
-          c.side === 0,
-          b.n ? -0.1 : 0,
-        )
-      else if (c.o.kind === 'shop') this.shopWindow(f, o, skin)
-      else dressDoor(this, f, o, { ...this.dl, kind: b.door!.kind }, skin, b.n ? -0.12 : 0)
+      const wl = { ...this.wl, box: this.wl.box && c.o.v0 > b.base + c.o.floor * b.fh + 0.3, ...(this.kindOf(b, c.o.floor) === 'timber' ? { round: 'none' } : {}), ...(b.n ? { shutters: 'none', box: false } : {}) } as WindowLook // prettier-ignore
+      const dl = { ...this.dl, kind: c.door ?? b.door?.kind ?? 'planks' }
+      if (c.o.kind === 'shop') this.shopWindow(f, o, skin)
+      else if (c.o.kind === 'win') {
+        if (this.far) farWindow(this, f, o, wl, skin, c.room, c.side === 0)
+        else dressWindow(this, f, o, wl, skin, c.room, c.side === 0, b.n ? -0.1 : 0)
+      } else if (this.far) farDoor(this, f, o, dl, skin)
+      else dressDoor(this, f, o, dl, skin, b.n ? -0.12 : 0)
     }
   }
   /** A shop's window: one big pane in small ones on top, and what is for sale on a shelf behind it. */
   private shopWindow(f: Frame, o: Open, skin: number) {
     const { put, look, d } = this
+    if (this.far) {
+      farWindow(this, f, o, { ...this.wl, round: 'sill', shutters: 'none', box: false, up: 1, across: 0 }, skin, 0, true)
+      return bar(put.trim, f, o.u0, o.u1, o.v0 - 0.62, o.v0 - 0.1, 0, skin + 0.06, dark(look.accent, 0.95), 'klrtb')
+    }
     const D = -o.deep
     const c = look.trim
     const all = outline(o)
@@ -501,7 +512,8 @@ export class House implements Yard {
       const box = (lx: number, lz: number, y0: number, y: number, o: number, s: Shape, c: V3, surf: number) =>
         boxAt(s, sx > 0 ? x - lx : x - o, sx > 0 ? x + o : x + lx, y0, y, sz > 0 ? z - lz : z - o, sz > 0 ? z + o : z + lz, c, '', surf)
       if (kind === 'boards') return box(0.1, 0.1, b.foot, y1, skin + 0.025, put.trim, look.trim, 0)
-      const n = Math.max(2, Math.round((y1 - b.foot) / (this.rich > 2 ? 0.42 : this.thrift ? 0.8 : 0.6)))
+      if (this.far) return box(0.28, 0.28, b.foot, y1, 0.035, put.stone, look.stone, 0.3)
+      const n = Math.max(2, Math.round((y1 - b.foot) / (this.rich > 2 ? 0.42 : this.thrift > 3 ? 1.2 : this.thrift ? 0.8 : 0.6)))
       const h = (y1 - b.foot) / n
       for (let k = 0; k < n; k++) box((k + i) % 2 ? 0.2 : 0.36, (k + i) % 2 ? 0.36 : 0.2, b.foot + k * h, b.foot + (k + 1) * h - 0.012, 0.035, put.stone, dark(look.stone, d.in(0.88, 1.16)), 0.3)
     })
@@ -550,10 +562,10 @@ export class House implements Yard {
           // (its corners a hair off the wall's own)
           let u = -H + 0.004
           for (const o of cuts.filter((q) => q.v0 < v + 0.13 && q.v1 > v)) {
-            if (o.u0 - u > 0.1 && clear(u, o.u0, v, v + 0.1)) bar(s, side.f, u, o.u0, v, v + 0.13, 0, e, c, 'k')
+            if (o.u0 - u > 0.1 && clear(u, o.u0, v, v + 0.1)) bar(s, side.f, u, o.u0, v, v + 0.127, 0, e, c, 'k')
             u = o.u1
           }
-          if (H - u > 0.1) bar(s, side.f, u, H - 0.004, v, v + 0.13, 0, e, c, 'k')
+          if (H - u > 0.1) bar(s, side.f, u, H - 0.004, v, v + 0.127, 0, e, c, 'k')
         }
         rail(y0)
         rail(y1 - 0.13)
@@ -563,12 +575,13 @@ export class House implements Yard {
         const posts = new Set<number>([-H + 0.07, H - 0.07])
         for (const o of cuts) for (const u of [o.u0 - 0.065, o.u1 + 0.065]) if (Math.abs(u) < H - 0.2 && !cuts.some((q) => q !== o && u > q.u0 - 0.06 && u < q.u1 + 0.06)) posts.add(u)
         const list = [...posts].sort((p, q) => p - q).filter((u, i, l) => !i || u - l[i - 1] > 0.18)
-        for (const u of list) if (clear(u - 0.05, u + 0.05, y0 + 0.3, y1 - 0.3)) bar(s, side.f, u - 0.06, u + 0.06, y0 + 0.13, y1 - 0.13, 0, e + (Math.abs(u) > H - 0.1 ? 0.012 : 0.004), c, 'k')
+        for (const u of list)
+          if (clear(u - 0.05, u + 0.05, y0 + 0.3, y1 - 0.3)) bar(s, side.f, u - 0.06, u + 0.06, y0 + 0.125, y1 - 0.13, 0, e + (Math.abs(u) > H - 0.1 ? 0.012 : 0.004), c, b.n ? '' : 'k')
         // a brace in the wide panels
         for (let i = 0; i + 1 < list.length; i++) {
           const [p, q] = [list[i] + 0.06, list[i + 1] - 0.06]
           if (q - p < 0.55 || cuts.some((o) => o.u1 > p && o.u0 < q) || !clear(p, q, y0, y1) || this.rich < 1) continue
-          const [v0, v1] = [sill ? sill : y0 + 0.13, y1 - 0.13]
+          const [v0, v1] = [sill ? sill : y0 + 0.125, y1 - 0.13]
           const lean = p + q < 0 ? 1 : -1
           const wide = 0.09
           const [a, z] = lean > 0 ? [p, Math.min(q, p + 1.3)] : [q, Math.max(p, q - 1.3)]
@@ -589,8 +602,8 @@ export class House implements Yard {
       if (this.inside(b, ...at(wall.f, 0, b.top + 0.4, 0.1))) continue
       const high = (u: number) => (r.spec.kind === 'half' ? Math.min(rise * 0.55, (1 - Math.abs(u) / B) * rise) : (1 - Math.abs(u) / B) * rise)
       const c = this.look.wood
-      for (const u of [-B * 0.5, 0, B * 0.5]) if (high(Math.abs(u) + 0.06) > 0.3) bar(this.put.trim, wall.f, u - 0.06, u + 0.06, b.top, b.top + high(Math.abs(u) + 0.06), 0, 0.035, c, 'k')
-      if (rise > 1.6 && r.spec.kind === 'gable') bar(this.put.trim, wall.f, -B * 0.46, B * 0.46, b.top + rise * 0.45, b.top + rise * 0.45 + 0.13, 0, 0.04, c, 'k')
+      for (const u of [-B * 0.5, 0, B * 0.5]) if (high(Math.abs(u) + 0.06) > 0.3) bar(this.put.trim, wall.f, u - 0.06, u + 0.06, b.top, b.top + high(Math.abs(u) + 0.06), 0, 0.035, c)
+      if (rise > 1.6 && r.spec.kind === 'gable') bar(this.put.trim, wall.f, -B * 0.46, B * 0.46, b.top + rise * 0.45, b.top + rise * 0.45 + 0.13, 0, 0.04, c)
     }
   }
   /** The ends of the logs where two walls cross. */
@@ -598,7 +611,7 @@ export class House implements Yard {
     if (b.n) return
     const y0 = b.foot
     const y1 = b.from > 0 && b.from < b.floors ? b.base + b.from * b.fh : b.top
-    const n = Math.max(1, Math.round((y1 - y0) / (this.thrift > 2 ? LOG * 1.45 : LOG)))
+    const n = Math.max(1, Math.round((y1 - y0) / (this.thrift > 4 ? LOG * 2 : this.thrift > 1 ? LOG * 1.45 : LOG)))
     const h = (y1 - y0) / n
     const c = b.wall
     const end = mix(c, [0.75, 0.52, 0.28], 0.6)
@@ -611,7 +624,7 @@ export class House implements Yard {
           const along = k % 2 === 0
           const a: V3 = along ? [x - sx * 0.05, y, z - sz * 0.06] : [x - sx * 0.06, y, z - sz * 0.05]
           const q: V3 = along ? [x + sx * 0.27, y, z - sz * 0.06] : [x - sx * 0.06, y, z + sz * 0.27]
-          logBetween(this.put.wall, a, q, h * 0.5, c, end, this.thrift ? 5 : 6, '', 0.5, 0.6)
+          logBetween(this.put.wall, a, q, h * 0.5, c, end, this.far || this.thrift > 3 ? 4 : 5, '', 0.5, 0.6)
         }
       }
   }
@@ -689,7 +702,7 @@ export class House implements Yard {
 
   /** Extra bits by the walls: pots, a bench, a barrel, firewood, something that climbs. */
   yard(b: Built, want: number, climb: 'none' | 'ivy' | 'flowers', grown: number, leaves: number) {
-    const { d } = this
+    const d = this.layout.of(`yard ${b.id}`)
     const much = want * (1 - this.thrift * 0.3)
     const side = b.sides[0]
     const door = b.cuts.find((c) => c.side === 0 && c.o.kind !== 'win')
@@ -751,13 +764,13 @@ export class House implements Yard {
         const far = Math.max(0, q.half - 0.45)
         const u = b.n ? -0.1 : w === 0 ? (d.yes() ? -far : far) : q.half * 0.8 * (w === 1 ? -1 : 1)
         // (no taller than its leaves can dress)
-        const count = Math.round((leaves * 1.5 * (b.n ? 0.45 : w === 0 ? 1 : 0.7)) / (1 + this.thrift * 0.5))
-        const tall = Math.min((b.top - 0.15) * (0.45 + 0.55 * grown) * (b.n ? d.in(0.5, 1) : 1), 1 + count / 50)
+        const count = Math.round((leaves * 1.6 * (b.n ? 0.45 : w === 0 ? 1 : 0.7)) / (1 + this.thrift * 0.5))
+        const tall = Math.min((b.top - 0.15) * (0.45 + 0.55 * grown) * (b.n ? d.in(0.5, 1) : 1), 1 + count / 38)
         climber(this, q.f, u, tall, b.n ? 0.2 : -Math.sign(u) * Math.min(q.half * 1.5, 0.9 + 1.8 * grown), count, (v) => (this.kindOf(b, v > b.base + b.fh ? 1 : 0) === 'logs' ? [-0.01, b.skin] : [out(v), out(v)]), (a, v) => {
           if (Math.abs(a) > (q.half * (b.hw + out(v + 0.05))) / b.hw - 0.08 || v > b.top - 0.12 || v < 0.03) return false
           if (cuts.some((o) => a > o.u0 - 0.16 && a < o.u1 + 0.16 && v > o.v0 - 0.16 && v < o.v1 + 0.1)) return false
           return !this.covered(b, q, a - 0.1, a + 0.1, v, v + 0.2)
-        }, climb === 'flowers' ? this.look.flower : null) // prettier-ignore
+        }, climb === 'flowers' ? this.look.flower : null, tall > 3 ? 1.25 : 1) // prettier-ignore
       }
     }
   }
@@ -815,16 +828,20 @@ export class House implements Yard {
     for (const l of [...b.shape.ridges, ...b.shape.hips]) ridgeCap(put.trim, l[0], l[1], 0.05, { ...q, kind: 'metal' })
     for (const l of [...b.shape.eaves, ...b.shape.rakes]) stick(put.trim, up(l[0], 0.03), up(l[1], 0.03), 0.04, q.color)
   }
-  /** Leans it all: a house out of a tale. Straight lines stay straight, so nothing comes off anything. */
-  lean(k: number, d: Dice) {
-    const [a, b] = [(d.yes() ? 1 : -1) * d.in(0.06, 0.12) * k, d.in(-0.05, 0.025) * k]
-    const move = (p: V3): V3 => [p[0] + a * p[1], p[1], p[2] + b * p[1]]
-    for (const s of Object.values(this.put)) s.warp((x, y, z) => move([x, y, z]))
-    for (const m of this.marks) m.at = move(m.at)
+  /** Bent (crook.ts): what lies open on a wall or a roof is no longer flat against it to the millimetre. */
+  bent = false
+  /** Bends it all: a house out of a tale (crook.ts). */
+  /** `rough`: how much coarser it is cut for the bend, on one with too much in it. */
+  lean(k: number, d: Dice, rough = 0) {
+    this.bent = true
+    const b = this.list[0]
+    const turned = b.shape.spec.turn % 2 === 1
+    const move = crook(Object.values(this.put), { x: b.x, z: b.z, eave: b.top, top: b.shape.top, long: b.n ? b.hw : turned ? b.hd : b.hw, alongZ: !b.n && turned }, k, d, this.thrift + rough)
+    for (const m of [...this.marks, ...this.solids]) m.at = move(m.at)
   }
 
   /** The thing itself, its middle at the origin. */
-  thing(extra: { solids?: boolean } = {}): Thing {
+  thing(extra: { solids?: boolean } = {}, mid?: P2): [Thing, P2] {
     const parts: Thing['parts'] = {}
     const mats: Record<PartName, SculptMaterialOptions> = {
       wall: WALLS[this.wall],
@@ -850,18 +867,18 @@ export class House implements Yard {
         z1 = Math.max(z1, s.p[k + 2])
         y1 = Math.max(y1, s.p[k + 1])
       }
-    const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
+    const [cx, cz] = mid ?? [(x0 + x1) / 2, (z0 + z1) / 2]
     for (const [k, s] of Object.entries(this.put) as [PartName, Shape][]) {
       if (!s.i.length) continue
       for (let i = 0; i < s.p.length; i += 3) {
         s.p[i] -= cx
         s.p[i + 2] -= cz
       }
-      parts[k] = { shape: s, material: mats[k] }
+      parts[k] = { shape: s, material: this.bent ? { ...mats[k], doubleSided: true } : mats[k] }
       if (k === 'glass') parts[k].castShadow = false
     }
     const move = <T extends { at: V3 }>(l: T[]): T[] => l.map((m) => ({ ...m, at: [m.at[0] - cx, m.at[1], m.at[2] - cz] as V3 }))
-    return { parts, size: [(x1 - x0) / 2, y1, (z1 - z0) / 2], solids: move(this.solids), marks: move(this.marks), sway: parts.leaf ? { leaf: 0.15 } : undefined }
+    return [{ parts, size: [(x1 - x0) / 2, y1, (z1 - z0) / 2], solids: move(this.solids), marks: move(this.marks), sway: parts.leaf ? { leaf: 0.15 } : undefined }, [cx, cz]]
   }
 }
 const up = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]]

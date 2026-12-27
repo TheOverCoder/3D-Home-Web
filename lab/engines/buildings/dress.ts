@@ -19,11 +19,15 @@ export type WindowLook = {
   /** boxes of flowers under it */
   box: boolean
   frame: V3
+  /** curtains behind the panes */
+  cloth?: V3
 }
 export type Yard = {
   put: Record<PartName, Shape>
   look: Look
   d: Dice
+  /** seen from far off */
+  far?: boolean
   marks: Mark[]
   solids: { at: V3; half: V3 }[]
   /** how much may be spent on each window: 3 all of it … 0 a pane in its frame */
@@ -50,8 +54,29 @@ export function ring(s: Shape, f: Frame, outer: readonly P2[], inner: readonly P
     if (back) face(s, [at(f, ...p, d0), at(f, ...q, d0), at(f, ...b, d0), at(f, ...a, d0)], c, surf)
   }
 }
+/** A frame in a hole that falls from its sides to the pane: thinner than a ring, and made of less. */
+export function bevel(s: Shape, f: Frame, outer: readonly P2[], inner: readonly P2[], d0: number, d1: number, c: V3) {
+  outer.forEach((a, k) => {
+    const j = (k + 1) % outer.length
+    const [b, p, q] = [outer[j], inner[k], inner[j]]
+    face(s, [at(f, ...a, d1), at(f, ...b, d1), at(f, ...q, d0), at(f, ...p, d0)], c, 0)
+    face(s, [at(f, ...a, d0), at(f, ...b, d0), at(f, ...b, d1), at(f, ...a, d1)], c, 0)
+  })
+}
+/** A thin bar on something flat, its section a triangle: across (from u0 to u1 at height v) or up (from v0 to v1 at u). */
+export function lath(s: Shape, f: Frame, a: P2, b: P2, half: number, d: number, out: number, c: V3) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const [x, y] = [((b[1] - a[1]) / l) * half, (-(b[0] - a[0]) / l) * half]
+  // (its right side, its left, its crest)
+  const [r0, r1, l0, l1] = [at(f, a[0] + x, a[1] + y, d), at(f, b[0] + x, b[1] + y, d), at(f, a[0] - x, a[1] - y, d), at(f, b[0] - x, b[1] - y, d)]
+  const [t0, t1] = [at(f, ...a, d + out), at(f, ...b, d + out)]
+  face(s, [r0, r1, t1, t0], dark(c, 0.93), 0)
+  face(s, [t0, t1, l1, l0], c, 0)
+  face(s, [r0, t0, l0], c, 0)
+  face(s, [r1, l1, t1], c, 0)
+}
 /** The outline of an opening, `grow` wider all round; round at its top where it is. */
-export function outline(o: { u0: number; u1: number; v0: number; v1: number; arch: number }, grow = 0, foot = grow): P2[] {
+export function outline(o: { u0: number; u1: number; v0: number; v1: number; arch: number; seg?: number }, grow = 0, foot = grow): P2[] {
   const low: P2[] = [[o.u0 - grow, o.v0 - foot], [o.u1 + grow, o.v0 - foot]] // prettier-ignore
   return o.arch > 0.01 ? [...low, ...arc(o, grow).reverse()] : [...low, [o.u1 + grow, o.v1 + grow], [o.u0 - grow, o.v1 + grow]]
 }
@@ -90,36 +115,55 @@ export function dressWindow(y: Yard, wall: Frame, o: Open, q: WindowLook, skin: 
   const small = { ...o, u0: o.u0 + rim, u1: o.u1 - rim, v0: o.v0 + rim, v1: o.v1 - rim, arch: o.arch > 0.01 ? o.arch - rim * 0.5 : 0 }
   // (the pane goes on behind a round top's two corners, so the hole is shut whole)
   pane(y, f, outline({ ...o, arch: 0 }), D)
-  if (!y.thrift || y.thrift < 3) ring(t, f, out, outline(small), D, D + 0.05, q.frame)
+  if (q.cloth && y.rich > 0) {
+    // two curtains drawn aside, behind the bars
+    const [a, h] = [o.u1 - o.u0, o.v1 - o.v0]
+    for (const m of [-1, 1]) {
+      const u = (t: number) => (m < 0 ? o.u0 + a * t : o.u1 - a * t)
+      const c = q.cloth
+      for (const [t0, t1, p0, p1, k] of [
+        [0.34, 0.16, 0.34, 0.985, 1],
+        [0.2, 0.34, 0.01, 0.34, 0.86],
+      ]) {
+        const [lo, hi] = [o.v0 + h * p0, o.v0 + h * p1]
+        const [low, top] = p0 > 0.1 ? [t1, t0 + 0.08] : [t0, t1 * 0.47]
+        const pts: V3[] = [at(f, u(0), lo, D + 0.004), at(f, u(low), lo, D + 0.004), at(f, u(top), hi, D + 0.004), at(f, u(0), hi, D + 0.004)]
+        face(put.glass, m < 0 ? pts : pts.reverse(), dark(c, k), 0)
+      }
+    }
+  }
+  if (!y.thrift || y.thrift < 3) bevel(t, f, out, outline(small), D, D + 0.055, q.frame)
   const w = o.u1 - o.u0
   if (y.rich > 0) {
     for (let k = 1; k <= q.up; k++) {
       const u = o.u0 + (w * k) / (q.up + 1)
-      bar(t, f, u - 0.02, u + 0.02, o.v0 + rim * 0.5, o.v1 - rim * 0.5 - (o.arch && q.up > 1 ? o.arch * 0.3 : 0), D, D + 0.035, q.frame, 'k')
+      lath(t, f, [u, o.v0 + rim * 0.7], [u, o.v1 - rim * 0.7 - (o.arch && q.up > 1 ? o.arch * 0.3 : 0)], 0.022, D, 0.04, q.frame)
     }
     const top = o.v1 - o.arch
     for (let k = 1; k <= q.across; k++) {
       const v = o.v0 + ((top - o.v0) * k) / (q.across + (o.arch ? 0 : 1))
-      bar(t, f, o.u0 + rim * 0.5, o.u1 - rim * 0.5, v - 0.02, v + 0.02, D, D + 0.03, q.frame, 'k')
+      lath(t, f, [o.u0 + rim * 0.7, v], [o.u1 - rim * 0.7, v], 0.022, D, 0.036, q.frame)
     }
   }
   const S = skin
   let side = 0
+  // (its two uprights stand between the sill and the head)
+  const sat = y.rich > 0 && !root ? 'tb' : 'k'
   if (q.round === 'boards') {
     side = 0.09
     if (o.arch > 0.01) ring(t, f, outline(o, 0.09, 0), outline(o, 0, 0), root, S + 0.045, q.frame, 0, true)
     else {
-      for (const m of [-1, 1]) bar(t, f, m < 0 ? o.u0 - 0.09 : o.u1, m < 0 ? o.u0 : o.u1 + 0.09, o.v0, o.v1, root, S + 0.04, q.frame, 'k')
-      bar(t, f, o.u0 - 0.13, o.u1 + 0.13, o.v1, o.v1 + 0.13, root, S + 0.06, q.frame, 'k')
+      for (const m of [-1, 1]) bar(t, f, m < 0 ? o.u0 - 0.09 : o.u1, m < 0 ? o.u0 : o.u1 + 0.09, o.v0, o.v1, root, S + 0.04, q.frame, sat)
+      bar(t, f, o.u0 - 0.13, o.u1 + 0.13, o.v1, o.v1 + 0.13, root, S + 0.06, q.frame)
     }
   } else if (q.round === 'stone') {
     side = 0.13
     if (o.arch > 0.01) ring(put.stone, f, outline(o, 0.13, 0), outline(o, 0, 0), root, S + 0.045, look.stone, 0.3, true)
     else {
-      for (const m of [-1, 1]) bar(put.stone, f, m < 0 ? o.u0 - 0.13 : o.u1, m < 0 ? o.u0 : o.u1 + 0.13, o.v0, o.v1, root, S + 0.035, look.stone, 'k', 0.3)
-      bar(put.stone, f, o.u0 - 0.2, o.u1 + 0.2, o.v1, o.v1 + 0.19, root, S + 0.05, dark(look.stone, 1.06), 'k', 0.3)
+      for (const m of [-1, 1]) bar(put.stone, f, m < 0 ? o.u0 - 0.13 : o.u1, m < 0 ? o.u0 : o.u1 + 0.13, o.v0, o.v1, root, S + 0.035, look.stone, sat, 0.3)
+      bar(put.stone, f, o.u0 - 0.2, o.u1 + 0.2, o.v1, o.v1 + 0.19, root, S + 0.05, dark(look.stone, 1.06), '', 0.3)
     }
-  } else if (q.round === 'lintel' && !o.arch) bar(t, f, o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16, root, S + 0.04, look.wood, 'k')
+  } else if (q.round === 'lintel' && !o.arch) bar(t, f, o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16, root, S + 0.04, look.wood)
   // the sill, out over the wall
   if (q.round !== 'none' && y.rich > 0) {
     const stony = q.round === 'stone'
@@ -148,15 +192,24 @@ export function dressWindow(y: Yard, wall: Frame, o: Open, q: WindowLook, skin: 
       if (y.rich < 2) continue
       const e = S + 0.035
       if (q.shutters === 'planks') {
-        for (const v of [0.2, 0.8]) bar(t, f, a + 0.02, b - 0.02, o.v0 + (v1 - o.v0) * v - 0.045, o.v0 + (v1 - o.v0) * v + 0.045, e, e + 0.02, c, 'k')
+        for (const v of [0.2, 0.8]) slat(t, f, a + 0.02, b - 0.02, o.v0 + (v1 - o.v0) * v - 0.045, o.v0 + (v1 - o.v0) * v + 0.05, e, 0.028, c)
         if (y.rich > 2) bar(t, f, (a + b) / 2 - lw * 0.22, (a + b) / 2 + lw * 0.22, o.v0 + 0.02, v1 - 0.02, e, e + 0.008, c, 'k')
       } else if (q.shutters === 'slats') {
         const n = y.rich > 2 ? 4 : 3
-        for (let k = 0; k < n; k++) bar(t, f, a + 0.045, b - 0.045, o.v0 + 0.06 + ((v1 - o.v0 - 0.1) * k) / n, o.v0 + 0.06 + ((v1 - o.v0 - 0.1) * (k + 0.66)) / n, e, e + 0.016, dark(c, 1.12), 'k')
-      } else for (const v of [0.05, 0.53]) bar(t, f, a + 0.05, b - 0.05, o.v0 + (v1 - o.v0) * v, o.v0 + (v1 - o.v0) * (v + 0.42), e, e + 0.018, dark(c, 1.1), 'k')
+        for (let k = 0; k < n; k++) slat(t, f, a + 0.045, b - 0.045, o.v0 + 0.06 + ((v1 - o.v0 - 0.1) * k) / n, o.v0 + 0.06 + ((v1 - o.v0 - 0.1) * (k + 0.8)) / n, e, 0.026, dark(c, 1.12))
+      } else for (const v of [0.05, 0.53]) slat(t, f, a + 0.05, b - 0.05, o.v0 + (v1 - o.v0) * v, o.v0 + (v1 - o.v0) * (v + 0.42), e, 0.022, dark(c, 1.1))
     }
   }
-  if (q.box && front && y.rich > 1) flowerBox(y, f, (o.u0 + o.u1) / 2, w * 0.56, o.v0 - 0.09, S)
+  if (q.box && front && y.rich > 1) flowerBox(y, f, (o.u0 + o.u1) / 2, w * 0.56, o.v0 - 0.09, S, o.floor > 0)
+}
+
+/** One slat of a shutter: it leans out at its foot. */
+function slat(s: Shape, f: Frame, u0: number, u1: number, v0: number, v1: number, d: number, out: number, c: V3) {
+  const [a, b, e, g, p, q] = [at(f, u0, v0, d), at(f, u1, v0, d), at(f, u1, v0, d + out), at(f, u0, v0, d + out), at(f, u0, v1, d), at(f, u1, v1, d)]
+  face(s, [g, e, q, p], c, 0)
+  face(s, [a, b, e, g], dark(c, 0.6), 0)
+  face(s, [a, g, p], c, 0)
+  face(s, [b, q, e], c, 0)
 }
 
 /** A box of flowers on a wall, its top at `v` (`hung`: on a rail, seen from behind too). */
@@ -172,7 +225,7 @@ export function flowerBox(y: Yard, f: Frame, u: number, half: number, v: number,
   }
 }
 
-export type DoorLook = { kind: 'planks' | 'panel' | 'glass' | 'double' | 'barn'; round: WindowLook['round']; frame: V3 }
+export type DoorLook = { kind: 'planks' | 'panel' | 'glass' | 'double' | 'barn' | 'bay' | 'roll'; round: WindowLook['round']; frame: V3 }
 /** A door in its hole: a closed leaf, and on it what its kind asks. */
 export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number, root = 0) {
   const { put, look } = y
@@ -196,6 +249,36 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
     const g = { u0: o.u0 + 0.14, u1: o.u1 - 0.14, v0: v0 + (top - v0) * 0.42, v1: top - 0.1, arch: 0 }
     ring(t, f, outline(g, 0.045), outline(g), e, e + 0.03, dark(c, 1.12))
     pane(y, f, outline(g), e + 0.012, 1.2)
+  } else if (q.kind === 'bay') {
+    // a fire station's: two leaves, glass high in them, a panel low
+    const v = v0 + (top - v0) * 0.56
+    for (const [a, b] of [
+      [o.u0, m],
+      [m, o.u1],
+    ]) {
+      // prettier-ignore
+      const k = y.rich > 1 ? 2 : 1
+      for (let i = 0; i < k; i++) {
+        const g = { u0: a + 0.12 + ((b - a - 0.17) * i) / k, u1: a + 0.05 + ((b - a - 0.17) * (i + 1)) / k, v0: v, v1: top - 0.14, arch: 0 }
+        ring(t, f, outline(g, 0.04), outline(g), e, e + 0.03, look.trim)
+        pane(y, f, outline(g), e + 0.012, 1.2)
+      }
+      bar(t, f, a + 0.09, b - 0.09, v0 + 0.14, v - 0.16, e, e + 0.024, dark(c, 1.12), 'k')
+    }
+    bar(t, f, m - 0.02, m + 0.02, v0 + 0.02, top, e, e + 0.03, dark(c, 0.55), 'k')
+  } else if (q.kind === 'roll') {
+    // a garage's: slats that roll up, a row of panes in one of them
+    const n = 7
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [v0 + 0.03 + ((top - v0 - 0.05) * k) / n, v0 + 0.03 + ((top - v0 - 0.05) * (k + 1)) / n - 0.025]
+      bar(t, f, o.u0 + 0.02, o.u1 - 0.02, a, b, e, e + 0.03, dark(c, k % 2 ? 1.02 : 1.12), 'k')
+      if (k !== 4) continue
+      const r = Math.max(2, Math.round(w / 0.6))
+      for (let i = 0; i < r; i++) {
+        const g = { u0: o.u0 + (w * (i + 0.18)) / r, u1: o.u0 + (w * (i + 0.82)) / r, v0: a + 0.05, v1: b - 0.05, arch: 0 }
+        pane(y, f, outline(g), e + 0.0315, 1.3)
+      }
+    }
   } else {
     // two leaves of a barn: boards within a frame, a cross on each
     const n = 6
@@ -212,7 +295,7 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
     }
   }
   // the handle
-  const hu = q.kind === 'double' || q.kind === 'barn' ? m + 0.1 : o.u1 - 0.13
+  const hu = q.kind === 'double' || q.kind === 'barn' || q.kind === 'bay' ? m + 0.1 : q.kind === 'roll' ? m : o.u1 - 0.13
   bar(t, f, hu - 0.025, hu + 0.025, v0 + 0.92, v0 + 1.08, e, e + 0.075, q.kind === 'barn' ? IRON : [0.45, 0.32, 0.12], 'k')
   const S = skin
   if (q.round === 'boards') {
@@ -314,11 +397,13 @@ export function rail(s: Shape, a: V3, b: V3, high: number, kind: RailLook, c: V3
   stick(s, P(0, foot), P(1, foot), thin * 0.8, c)
   if (kind === 'cross') {
     const n = Math.max(1, Math.round(l / 1.1))
-    const e = 0.03 / l
+    const e = 0.06 / l
+    // (a steep one's ends come out of the rails: closed)
+    const shut = l / n < 1.1
     for (let k = 0; k < n; k++) {
-      stick(s, P(k / n + e, foot), P((k + 1) / n - e, high), thin * 0.65, c, false)
-      stick(s, P(k / n + e, high), P((k + 1) / n - e, foot), thin * 0.6, c, false)
-      if (k) stick(s, P(k / n, foot + 0.006), P(k / n, high - 0.006), thin * 0.8, c, false)
+      stick(s, P(k / n + e, foot), P((k + 1) / n - e, high), thin * 0.65, c, shut)
+      stick(s, P(k / n + e, high), P((k + 1) / n - e, foot), thin * 0.6, c, shut)
+      if (k) stick(s, P(k / n, foot + 0.006), P(k / n, high - 0.006), thin * 0.65, c, false)
     }
     return
   }
@@ -334,7 +419,18 @@ export function rail(s: Shape, a: V3, b: V3, high: number, kind: RailLook, c: V3
 
 /** Something that climbs a wall from the ground at `u`, `wide` to the side it grows to (its sign): two or three stems, and
  *  leaves in clouds along them, thick low down and ragged at the top. `free`: whether a leaf may be there. */
-export function climber(y: Yard, f: Frame, u: number, tall: number, wide: number, n: number, skin: (v: number) => [number, number], free: (u: number, v: number) => boolean, bloom: V3 | null) {
+export function climber(
+  y: Yard,
+  f: Frame,
+  u: number,
+  tall: number,
+  wide: number,
+  n: number,
+  skin: (v: number) => [number, number],
+  free: (u: number, v: number) => boolean,
+  bloom: V3 | null,
+  leaf = 1,
+) {
   const d = y.d.of('climb').of(Math.round(u * 100))
   const s = y.put.leaf
   const seed = d() * 50
@@ -349,15 +445,19 @@ export function climber(y: Yard, f: Frame, u: number, tall: number, wide: number
       if (!free(a[0], Math.max(0.05, a[1])) || !free(b[0], b[1])) break
       stick(y.put.trim, at(f, a[0], a[1], skin(a[1])[1] + 0.005), at(f, b[0], b[1], skin(b[1])[1] + 0.005), 0.024 - k * 0.003, [0.13, 0.08, 0.045])
     }
-  for (let i = 0; i < n; i++) {
+  // (from far off fewer leaves, each as wide as a few)
+  const few = y.far ? 3.4 : 1
+  // (one that falls on a window looks for another place)
+  for (let i = 0, on = 0; i < (n / few) * 2 && on < n / few; i++) {
     const r = d.pick([0, 0, 1, 1, 2])
     const t = d() ** 0.75
     const [px, pv] = path(r, t)
     const [x, v] = [px + d.bell() * (0.34 - t * 0.14), Math.max(0.05, pv + d.in(-0.12, 0.2))]
     // (bare here and there)
     if (noise3(x * 1.7 + seed, v * 1.7, seed) < 0.22 || !free(x, v)) continue
+    on++
     const c = bloom && d.yes(0.28) ? mix(bloom, WHITE, d.in(0, 0.35)) : mix(LEAF_DARK, LEAF_LIGHT, d() * 0.7 + (t > 0.7 ? 0.25 : 0))
-    leafOn(s, f, x, v, skin(v), d.in(0.2, 0.34) * (1 - t * 0.3), d.in(-0.9, 0.9) - Math.PI / 2, c)
+    leafOn(s, f, x, v, skin(v), d.in(0.2, 0.34) * (1 - t * 0.3) * Math.sqrt(few) * leaf, d.in(-0.9, 0.9) - Math.PI / 2, c)
   }
 }
 /** One leaf on a wall: a kite, its foot on the wall and its tip out (`skin`: how far out the wall is at its foot, and
@@ -365,7 +465,7 @@ export function climber(y: Yard, f: Frame, u: number, tall: number, wide: number
 export function leafOn(s: Shape, f: Frame, u: number, v: number, [root, skin]: [number, number], big: number, a: number, c: V3) {
   const [x, z] = [Math.cos(a), Math.sin(a)]
   const p = (l: number, w: number, d: number): V3 => at(f, u + x * l - z * w, Math.max(0.01, v + z * l + x * w), d)
-  const v0 = [p(0, 0, root + 0.001), p(big * 0.45, -big * 0.42, skin + 0.05), p(big, 0, skin + 0.085), p(big * 0.45, big * 0.42, skin + 0.05)]
+  const v0 = [p(0, 0, root - 0.006), p(big * 0.45, -big * 0.42, skin + 0.05), p(big, 0, skin + 0.085), p(big * 0.45, big * 0.42, skin + 0.05)]
   const i = v0.map((q, k) => s.vertex(...q, dark(c, k === 0 ? 0.6 : k === 2 ? 1.15 : 1), 0))
   s.tri(i[0], i[1], i[2])
   s.tri(i[0], i[2], i[3])
@@ -428,7 +528,7 @@ export function woodPile(y: Yard, f: Frame, u: number, half: number, skin: numbe
         [m[0] - f.n[0] * 0.02, m[1], m[2] - f.n[2] * 0.02],
         [m[0] + f.n[0] * (skin + 0.42 + d.in(0, 0.06)), m[1], m[2] + f.n[2] * (skin + 0.42)],
       ]
-      logBetween(put.trim, a, b, r * d.in(0.98, 1.06), dark(c, d.in(0.45, 0.75)), [0.55, 0.38, 0.2], 6, 'a', d() * 0.2)
+      logBetween(put.trim, a, b, r * d.in(0.98, 1.06), dark(c, d.in(0.45, 0.75)), [0.55, 0.38, 0.2], 5, 'a', d() * 1.2)
     }
 }
 /** A round log between two points, its cut ends pale. `open`: the ends left out (buried). */

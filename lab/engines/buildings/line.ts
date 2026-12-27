@@ -1,10 +1,14 @@
-import { Shape, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
+import { noise3, Shape, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
 import { dice, type Dice } from '../base/dice'
 import type { Engine } from '../base/engine'
 import type { Row, Style, Values, Wish } from '../base/rows'
 import type { Mark, Thing } from '../base/thing'
+import { thingTris } from '../base/thing'
+import { fromAfar } from './far'
+import { mode } from './raise'
 import { clump, LEAF_DARK, LEAF_LIGHT, leafOn, logBetween } from './dress'
 import { at, bar, boxAt, dark, face, hex, mix, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { fringe, paintSkin, shades, type Skin } from '../nature/kit'
 import { coverFace, coverLook, ridgeCap, slab } from './roof'
 
 // What is built along a line: fences, walls, hedges, railings, paths, steps, bridges. A line runs along x, straight or
@@ -186,6 +190,8 @@ class Line {
   half = 0
   r = 0
   length: number
+  /** how much of its leaves there are: less on one over its ceiling */
+  leafy = 1
   constructor(
     public chord: number,
     bend: number,
@@ -442,7 +448,7 @@ function fence(l: Line, v: Values, g: ReturnType<typeof runs>) {
     } else if (kind === 'wattle') {
       // stakes, and withies woven in front of one and behind the next
       // (thicker withies, further stakes on a big one)
-      const big = Math.sqrt(Math.max(1, (l.length * high) / 9))
+      const big = Math.sqrt(Math.max(1, (l.length * high) / 8.6))
       const n = Math.max(2, Math.round(w / (0.42 * big)))
       const rows = Math.max(4, Math.round(high / (0.105 * big)))
       const step = w / n
@@ -664,48 +670,71 @@ function dryStones(l: Line, run: Bay, high: number) {
       a = b
     }
   }
+  // its top: broad flat stones laid level, here and there one that sits higher or has gone
   let a = run.a
+  const [level, over] = [top - 0.02, thick(top) + 0.035]
   while (a < run.b - 0.02) {
-    let w = d.in(0.11, 0.2) * wide
-    if (run.b - a - w < 0.08) w = run.b - a
-    block(a + 0.006, a + w - 0.006, top - 0.03, high * d.in(0.95, 1.07), thick(top) + 0.01, a + w < run.b - 0.1 ? 0.03 : 0)
+    let w = d.in(0.3, 0.62) * Math.max(1, wide * 0.8)
+    if (run.b - a - w < 0.2) w = run.b - a
+    const end = a < run.a + 0.01 || a + w > run.b - 0.01
+    const odd = !end && d.yes(0.06 + l.age * 0.2)
+    if (!(odd && d.yes(0.35))) block(a + (a > run.a ? 0.006 : 0), a + w - 0.006, level, high * 0.985 + (odd ? d.in(0.02, 0.06) : d.in(-0.008, 0.008)), over)
     a += w
   }
 }
-/** A clipped hedge: its body a little uneven, small leaves standing out of it all over. */
+/** A hedge: a rounded body swelling and sinking like leaves do, light on its swells and deep between them, and single
+ *  leaves all over it that break its edge. */
 function hedge(l: Line, run: Bay, high: number) {
-  const { put, look, d } = l
-  const s = put.wall
-  const t = 0.26 + high * 0.06
+  const { put, d } = l
   const L = run.b - run.a
-  const step = Math.max(0.24, L / 34)
-  const stops = l.stops(run.a, run.b, step, true)
-  const seed = d() * 40
-  const w = (a: number, k: number) => 1 + 0.12 * Math.sin(a * 3.1 + k * 1.7 + seed) + 0.08 * Math.sin(a * 7.3 + k * 2.9 + seed)
-  const shape: P2[] = [[-0.82, 0], [0.82, 0], [1, 0.22], [1.02, 0.62], [0.9, 0.93], [0.45, 1.02], [-0.45, 1.02], [-0.9, 0.93], [-1.02, 0.62], [-1, 0.22]] // prettier-ignore
-  l.sweep(s, stops, (a, i) => {
-    const end = i === 0 || i === stops.length - 1 ? 0.8 : 1
-    return shape.map(([e, y], k): P2 => [e * t * w(a, k) * end, y ? y * high * (end * 0.02 + 0.98) * (y > 0.5 ? 1 + (w(a, k) - 1) * 0.35 : 1) : 0])
-  }, (i, k) => dark(mix(LEAF_DARK, LEAF_LIGHT, 0.12 + shape[k][1] * 0.55 + 0.25 * (w(i * step, k + 4) - 1) * 4), 0.75 + shape[k][1] * 0.35), 1, true) // prettier-ignore
-  const n = Math.round(Math.min(620, L * (high + 0.5) * 95))
-  for (let i = 0; i < n; i++) {
-    const a = run.a + 0.12 + d() * (L - 0.24)
-    const side = d.pick([1, -1, 0])
-    const big = d.in(0.1, 0.18)
-    const c = d.yes(0.05) ? look.flower : mix(LEAF_DARK, LEAF_LIGHT, d.in(0.15, 1))
-    const f = l.frame(a)
-    if (side) {
-      const g: Frame = side > 0 ? f : { o: f.o, u: [-f.u[0], 0, -f.u[2]], n: [-f.n[0], 0, -f.n[2]] }
-      const y = d.in(0.06, 0.95) * high
-      const out = t * (y / high < 0.3 ? 0.92 : 0.96)
-      leafOn(put.leaf, g, 0, y, [out - 0.2, out + 0.01], big, d.in(-2.6, -0.5), c)
-    } else {
-      const p = at(f, 0, high * 0.92, d.in(-0.5, 0.5) * t)
-      const q = d() * 6.3
-      const v = [p, [p[0] + Math.cos(q) * big * 0.6, p[1] + big * 0.75 + high * 0.05, p[2] + Math.sin(q) * big * 0.6], [p[0] + Math.cos(q + 0.9) * big * 0.7, p[1] + big * 1.05 + high * 0.05, p[2] + Math.sin(q + 0.9) * big * 0.7]] as V3[] // prettier-ignore
-      face(put.leaf, v, [dark(c, 0.6), c, dark(c, 1.15)])
+  const t = 0.27 + high * 0.08
+  const seed = d() * 50
+  const step = Math.max(mode.far ? 0.45 : 0.2, L / 40)
+  const n = Math.max(6, Math.round(L / step))
+  // half its outline seen from its end: from the ground up and over to the middle of its top
+  const half: P2[] = mode.far ? [[0.8, 0], [1.03, 0.4], [0.9, 0.82]] : [[0.8, 0], [0.98, 0.16], [1.03, 0.4], [1, 0.64], [0.88, 0.85], [0.55, 0.975]] // prettier-ignore
+  const outline: P2[] = [...half, [0, 1], ...[...half].reverse().map(([e, y]): P2 => [-e, y])]
+  const s = new Shape()
+  const [sun, hue, of]: number[][] = [[], [], []]
+  const rows = Array.from({ length: n + 1 }, (_, i) => {
+    // (its ends round off)
+    const far = Math.min(i, n - i) * (L / n)
+    const end = far < 0.34 ? Math.sqrt(Math.max(0, 1 - (1 - far / 0.34) ** 2)) : 1
+    const at = run.a + (L * i) / n
+    return outline.map(([e, y]) => {
+      const [x, h, z] = l.p(at, e * t * (0.45 + 0.55 * end), y * high * (0.8 + 0.2 * end))
+      const lump = noise3(x * 2.6, h * 2.9, z * 2.6, seed) - 0.5
+      const small = noise3(x * 6.5, h * 6.5, z * 6.5, seed + 3) - 0.5
+      const out = y ? 0.17 * lump + 0.1 * small : 0
+      const m = l.n(at)
+      const k = Math.max(-1, Math.min(1, e * 1.4))
+      const v = s.vertex(x + m[0] * k * out, Math.max(0, h + (y > 0.6 ? out * (y - 0.2) : 0)), z + m[2] * k * out, WHITE, 0)
+      sun.push(Math.max(0, Math.min(1, 0.12 + 0.3 * y + (y > 0.8 ? 0.16 : 0) + 0.75 * lump + 0.5 * small)))
+      hue.push(noise3(x * 0.9, h, z * 0.9, seed + 7))
+      of.push(0)
+      return v
+    })
+  })
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k + 1 < outline.length; k++) {
+      const [a, b, c, e] = [rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]]
+      if ((i + k) % 2) {
+        s.tri(a, b, c)
+        s.tri(a, c, e)
+      } else {
+        s.tri(a, b, e)
+        s.tri(b, c, e)
+      }
     }
-  }
+  for (const [row, flip] of [[rows[0], 0], [rows[n], 1]] as [number[], number][]) for (let k = 1; k + 1 < row.length; k++) s.tri(row[0], row[k + flip], row[k + 1 - flip]) // prettier-ignore
+  const green = mix(LEAF_DARK, LEAF_LIGHT, 0.45)
+  const [one, two] = [shades(green, 0.45), shades(mix(green, [0.32, 0.42, 0.07], 0.4), 0.55)]
+  const skin: Skin = { shape: s, sun, hue, of }
+  paintSkin(skin, one, two, 0.4)
+  // (from far off fewer and larger leaves)
+  const many = Math.round(Math.min(1150, L * (high * 2 + 0.6) * 75) * l.leafy)
+  put.leaf.add(s, fringe(skin, mode.far ? many / 6 : many, { kind: 'oval', size: mode.far ? 0.27 : 0.125, hang: 0.25, lift: 0.4 }, one, two, 0.4, d.of('fringe')))
+  put.leaf.warp((x, y, z) => [x, Math.max(y, 0), z])
 }
 
 // ───────────────────────────── gates ─────────────────────────────
@@ -1143,7 +1172,7 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
   const free = (s: number) => !g.gate || s < g.gate.a - 0.05 || s > g.gate.b + 0.05
   const off = PATHS.includes(kind) ? num(v, 'wide') / 2 + 0.07 : RISES.includes(kind) ? num(v, 'wide') / 2 + 0.36 : WALLS.includes(kind) ? 0.3 : 0.12
   // tufts of grass at its foot, on both sides, and flowers among them
-  const n = Math.min(90, Math.round(L * (1.5 + lush * 7)))
+  const n = Math.round(Math.min(90, L * (1.5 + lush * 7)) * l.leafy)
   for (let k = 0; k < n; k++) {
     const s = d.in(0.1, L - 0.1)
     if (!free(s)) continue
@@ -1163,7 +1192,7 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
     }
     if (flower) {
       const h = big * 1.35
-      stick(put.leaf, p, [p[0] + f.u[0] * 0.02, h, p[2] + f.u[2] * 0.02], 0.006, LEAF_DARK, false)
+      stick(put.leaf, p, [p[0] + f.u[0] * 0.02, h + 0.02, p[2] + f.u[2] * 0.02], 0.004, LEAF_DARK, false)
       clump(put.leaf, [p[0] + f.u[0] * 0.02, h, p[2] + f.u[2] * 0.02], 0.045, d.yes(0.7) ? look.flower : mix(look.flower, WHITE, 0.6), 0.7, 5, d())
     }
   }
@@ -1171,9 +1200,9 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
   // something that climbs it: stems from the ground, woven up and along, leaves and flowers all along them
   const high = num(v, 'high')
   const walls = WALLS.includes(kind)
-  const out = kind === 'dry' ? 0.22 : kind === 'brick' ? 0.125 : kind === 'plaster' ? 0.155 : kind === 'hedge' ? 0.3 : 0.03
+  const out = kind === 'dry' ? 0.22 : kind === 'brick' ? 0.125 : kind === 'plaster' ? 0.155 : kind === 'hedge' ? 0.35 + high * 0.08 : 0.03
   const spots = Math.min(5, Math.max(1, Math.round((L / 3) * (0.5 + lush * 0.8))))
-  const leaves = Math.min(130, 520 / spots) * (0.5 + lush * 0.5)
+  const leaves = Math.min(130, (kind === 'hedge' || kind === 'iron' ? 330 : 520) / spots) * (0.5 + lush * 0.5) * l.leafy
   for (let k = 0; k < spots; k++) {
     const m = (L * (k + d.in(0.25, 0.75))) / spots
     const wide = d.in(0.5, 1) * (0.7 + lush * 0.8)
@@ -1206,7 +1235,7 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
         const f: Frame = { ...l.frame(s), o: [p[0], 0, p[2]] }
         // (both sides of a fence, the front of a wall)
         const g: Frame = !walls && d.yes(0.4) ? { o: f.o, u: [-f.u[0], 0, -f.u[2]], n: [-f.n[0], 0, -f.n[2]] } : f
-        leafOn(put.leaf, g, 0, y, [-0.004, 0.0], d.in(0.13, 0.24), d() * 6.3, c)
+        leafOn(put.leaf, g, 0, y, [0.004, 0.0], d.in(0.13, 0.24), d() * 6.3, c)
       }
     }
   }
@@ -1223,11 +1252,12 @@ const MATS: Record<Part, SculptMaterialOptions> = {
   leaf: { roughness: 0.85, doubleSided: true, leaf: true },
   light: { roughness: 0.4, glow: 1.6 },
 }
-function make(v: Values, seed: number): Thing {
+function make(v: Values, seed: number, leafy = 1): Thing {
   const d = dice(seed)
   const kind = txt(v, 'kind') as Kind
   const look = Object.fromEntries(COLOURS.map(([k, key]) => [k, hex(txt(v, key))])) as Look
   const l = new Line(num(v, 'long'), num(v, 'bend'), look, d.of('line'), num(v, 'age'))
+  l.leafy = leafy
   const g = runs(l, v, WALLS.includes(kind) ? 0.4 : kind === 'iron' ? 0.11 : 0.15)
   if (FENCES.includes(kind)) fence(l, v, g)
   else if (WALLS.includes(kind)) wall(l, v, g)
@@ -1243,7 +1273,7 @@ function make(v: Values, seed: number): Thing {
   if (kind === 'arch' || kind === 'steps') mats.wall = { roughness: 0.93, surface: { kind: 'stone', size: 0.85, tone: 0.75, bump: 1.1 } }
   // (grain runs up a post, along a rail)
   if (['picket', 'palisade', 'rope', 'iron', 'hedge', 'dry', 'brick', 'plaster'].includes(kind)) mats.wood = { ...MATS.wood, surface: { ...MATS.wood.surface!, turn: false } }
-  if (kind === 'hedge') mats.wall = { roughness: 0.95, surface: { kind: 'clay', size: 0.32, tone: 0.75, bump: 1.6 } }
+  if (kind === 'hedge') mats.leaf = { ...MATS.leaf, roughness: 0.92, detail: { scale: 5, bump: 0.05, shade: 0.14 } }
   const parts: Thing['parts'] = {}
   let [x, y, z] = [0, 0, 0]
   for (const [k, s] of Object.entries(l.put) as [Part, Shape][]) {
@@ -1289,4 +1319,19 @@ const STYLES: Style[] = [
   style('garden', 'משוכות', { kind: often({ hedge: 6, gravel: 1.4, iron: 1 }), high: some(0.6, 1.8), gate: often({ small: 3, none: 4 }), edge: any('stone', 'brick'), plants: often({ flowers: 2, none: 2, grass: 1 }), age: 0, palette: any('white', 'sage', 'green', 'honey', 'brick') }), // prettier-ignore
 ]
 
-export const lines: Engine<Thing> = { id: 'lines', title: 'גדרות ושבילים', v: 1, rows: ROWS, styles: STYLES, most: 7000, settle, make }
+export const lines: Engine<Thing> = { id: 'lines', title: 'גדרות ושבילים', v: 1, rows: ROWS, styles: STYLES, most: 7000, settle, make: (v, seed) => grow(v, seed) }
+/** `fine` as the buildings': under 0.7 as it is seen from far off (0.3: 40 m and more). */
+export function grow(v: Values, seed: number, fine = 1): Thing {
+  if (fine > 0.7) {
+    let t = make(v, seed)
+    // (too much in it, a long one of the richest: fewer leaves)
+    for (const leafy of [0.7, 0.45, 0.25]) if (thingTris(t) > 7000) t = make(v, seed, leafy)
+    return t
+  }
+  mode.far = true
+  try {
+    return fromAfar(make(v, seed), fine)
+  } finally {
+    mode.far = false
+  }
+}
