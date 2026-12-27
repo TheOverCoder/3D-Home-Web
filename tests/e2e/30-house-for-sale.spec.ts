@@ -158,8 +158,9 @@ test.describe('the house for sale', () => {
     // stay out (just east of its door: the car, out of reach, offers nothing there). (Out of it first: on your way out
     // the door stays open for you until you are clear of it.)
     await game.teleport(9, 1.4, 15, P / 2, 0)
-    await page.waitForTimeout(1000)
     await setHour(page, 22)
+    // (and it slides shut a step a frame: come back to one still closing, and it is not yet at 0)
+    await page.waitForFunction(() => (window as any).__home.estate.door() === 0, null, { timeout: 30_000, polling: 200 })
     const AT_DOOR = { x: DOOR.x + 0.55, z: DOOR.z - 0.5 }
     await game.teleport(AT_DOOR.x, 1.4, AT_DOOR.z, yawTo(AT_DOOR.x, AT_DOOR.z, DOOR.x, DOOR.z + 0.2), 0)
     await page.waitForFunction(() => (window as any).__home.useHome.getState().status?.id === 'farm-estate-door', null, { timeout: 30_000, polling: 200 })

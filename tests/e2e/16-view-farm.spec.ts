@@ -221,6 +221,8 @@ test.describe('the drawing pass leaves out only what cannot be seen: the farm', 
       const h = (window as any).__home
       const f = h.farm
       f.state.coins += 1000
+      // (room for what is picked and milked: a spec before this one on the same page may leave the buildings full, as 10 does)
+      for (const good of Object.keys(f.state.inv)) f.state.inv[good] = 0
       const harvested = f.harvest(0)
       const watered = f.water(1)
       Object.assign(f.state.beds[2], { crop: null, growth: 0, water: 0 })

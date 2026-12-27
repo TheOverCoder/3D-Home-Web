@@ -20,10 +20,41 @@ const onScreen = (game: Game, x: number, z: number) =>
     [x, z] as [number, number],
   )
 
+/** The pointer's events from here on, as the page heard them, each with the edit mode as it was then (`__heard`): what a drag
+ *  that took hold of nothing says of itself (ISSUES.md, W13). */
+const listen = (page: Game['page']) =>
+  page.evaluate(() => {
+    const w = window as any
+    const on = !!w.__heard
+    w.__heard = []
+    if (on) return
+    for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'dragstart', 'blur'])
+      window.addEventListener(
+        kind,
+        (e: any) => {
+          const { edit } = w.__home.farm
+          const p = w.__home.camera.position
+          w.__heard.push([
+            kind,
+            Math.round(performance.now()),
+            Math.round(e.clientX),
+            Math.round(e.clientY),
+            e.pointerId,
+            e.target?.tagName,
+            edit.camera.blend,
+            [p.x, p.y, p.z].map(Math.round).join(),
+            edit.useEdit.getState().drag?.at ?? null,
+          ])
+        },
+        true,
+      )
+  })
+
 async function drag(game: Game, from: [number, number], to: [number, number]) {
   const { page } = game
   const a = await onScreen(game, ...from)
   const b = await onScreen(game, ...to)
+  await listen(page)
   await page.mouse.move(a[0], a[1])
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8)
@@ -33,7 +64,18 @@ async function drag(game: Game, from: [number, number], to: [number, number]) {
       const { edit } = (window as any).__home.farm
       const { drag, picked, note } = edit.useEdit.getState()
       const under = document.elementFromPoint(x, y)
-      return JSON.stringify({ drag, picked, note, blend: edit.camera.blend, under: under && `${under.tagName}.${under.getAttribute('class')}` })
+      const h = (window as any).__home
+      return JSON.stringify({
+        drag,
+        picked,
+        note,
+        blend: edit.camera.blend,
+        under: under && `${under.tagName}.${under.getAttribute('class')}`,
+        hens: h.farm.state.layout.places.hens,
+        view: h.camera.position,
+        now: performance.now(),
+        heard: (window as any).__heard,
+      })
     }, a)
     throw new Error(`nothing dragged from ${from.join()} (${a.map(Math.round).join()}) to ${to.join()}: ${seen}`, { cause: e })
   })
