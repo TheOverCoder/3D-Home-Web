@@ -1,7 +1,7 @@
 # Plan: the engines (people, clothes, cloth, motion, buildings, nature), and a world that runs by itself
 
-> The first part is built (history, with its decisions). **"The next wave" at the end is a proposal of 27.12.2026: nothing
-> of it is built, and it waits for the user's yes.**
+> The first part is built (history, with its decisions). What comes after it, a world that runs by itself, is
+> planned in `WORLD-PLAN.md` and not built.
 
 Written on 26.12.2026, after four research agents and three trials of our own. **Approved the same day, with a furniture
 engine added**; built in `lab/engines` (its README says what each one is) beside the character engine (`lab/people`). An engine makes models from numbers, in the lab, ahead of time; the game downloads
@@ -77,10 +77,9 @@ Not verified: licences on sites closed to us (Quaternius, 100STYLE, CMU), the qu
 
 ---
 
-# The next wave: a world that runs by itself (proposal, 27.12.2026)
+# The next wave: a world that runs by itself
 
-The aim: a place made from one number whose people live a day in it, by our rules, with nobody writing what happens. First in
-the lab as a full simulation; into the game only after the user has seen it run and said yes.
+**The plan is `WORLD-PLAN.md`** (27.12.2026, waits for the user's yes). Here is only what was measured and looked at for it.
 
 ## What was measured, and what it changed
 
@@ -95,104 +94,6 @@ Trials of 27.12 on the build machine, not on a phone; the scripts were thrown aw
 | Our own way-finder (`src/lib/route/path.ts`) over 60 m with obstacles | 0.5 to 0.8 ms a way, 5 at worst | No new package for finding a way |
 | Marks on made things in those 24 places | 415; 114 already say what is done there (`act`), 101 more are seats | Half of "things that can be used" exists |
 | A place made | 0.17 s | It need not be saved: its number and what changed in it are enough |
-
-## Does it work? A throwaway trial of the idea (27.12)
-
-Four people, 11 places as the engines make them today, two weeks each, nothing drawn. What a thing offers was read off its
-marks; the hours and the needs were a small table by hand.
-
-| How they choose | Asleep at 3 at night | Ate at noon | Different acts a day | Same act twice running |
-|---|---|---|---|---|
-| needs alone | 37% | 67% | 10 | 2% |
-| needs, weighed by the hour, and memory | 75% | 97% | 13 | 1% |
-| **a plan of the day, needs in its free hours, and memory** | **100%** | **100%** | **13** | 6% |
-
-- **Needs alone, as this plan had it first, do not make a day.** A plan of blocks (sleep, meals, work, free) does, and the
-  needs choose inside the free ones. One is late for work only if a need is very strong.
-- It is cheap: 10 ms for a day of four people, ways included.
-- **It found a fault by itself:** in one place of the 11 all four were shut in and could reach nothing (on the trial's
-  coarse grid; to be looked at in step 2). The last row's 100% has that place in it, its people standing where they slept.
-- **What is short is offers, not a mechanism.** In 39 places not one thing answers fun or talk by itself, and in 26 none
-  answers food (the places' own list of doings covers a part). So most of the work is rows, and rows are quick.
-- It is crude: people went through one another, and hunger was not tuned. It shows the way, not the finished thing.
-
-## What is not built after all
-
-- **A big engine of matter that finds and mends.** In its place a small table (step 1).
-- **navcat or another way-finder.** Ours is quick enough and needs no new package. Missing is what comes after the way:
-  people who give way, doors, a queue, a seat that is taken.
-- **An engine of goods and crops.** `src/content` already is one: a folder a good, held by its test.
-- **Animals and vehicles, for now.** The game's own serve the simulation. They come once a day runs whole, if still wanted.
-- **A second economy, calendar or events.** The farm's rules (`src/farm/state`), prices, seasons, the week's events, the
-  story's chapters and the talk are rows already: the world asks them.
-
-## The one idea that saves the most: whoever acts, acts through one door
-
-Today buyers, shoppers and clerks, strollers, animals and the films' people each walk by code of their own (`state/buyers.ts`,
-`script.ts`, `strollers.ts`, `wander.ts`, `film/solids.ts`). Every new person means new code, and every fault is mended five
-times. So:
-
-- **A person is a row:** who they are, their needs, their hours, their home and work.
-- **A thing offers:** its mark says what can be done there, what need it answers, how long, what it takes and gives. A new
-  bench, stall or well works at once for everyone, with no change to any person.
-- **A day is a plan of blocks**, a row for each kind of life (farmer, baker, child, old person), a little different for each
-  one. So where someone far away is at three o'clock is *read from the plan*, not simulated: a whole town costs nearly nothing.
-- **One chooser** for the free hours, by need, distance, what one is like, what was done lately, and a little chance. It takes one of the best few, never always
-  the very best, so people do not all do the same.
-- **The world does not know that it is drawn.** Rules in plain data, in a file with no three.js, stepped by a number of
-  seconds. So a month runs in a test, the same number gives the same month, and the picture is only a reader.
-
-## The steps
-
-**1. The shared ground** (the lead alone)
-- `world/contract.ts`: person, offer, clock, event, what is saved. All others build on it, so one hand writes it.
-- Matter, as a small table: hard, soft, leaves, cloth, flesh, earth, water. Each engine says its own once; leaves are known by
-  their material (`foliage`). From it: what may go into what between two things, how heavy it is to carry, how a step sounds.
-- The placing asks the table before it puts a thing down: another spot, a step aside, or another throw. Done once, when the
-  place is made, on boxes; the exact look at meshes stays in the tests.
-- W14 and W16 of `ISSUES.md` are closed here.
-
-**2. A thin slice, whole** (the lead alone)
-- One yard, four people, one day, with everything in it but little of each: a clock, plans, needs, offers, ways, giving way,
-  one event. A place must answer every need and let everyone reach it: checked when it is made.
-- On the engines' page, with a pace button and a tap on a person that says what they want and why they chose it.
-- **Measured on the user's phone here**, before anything is made wider. What it says decides how many people are near and
-  whole, how many are light, and how many are only a row.
-
-**3. Wider, side by side** (three agents, each in a folder of its own)
-- *Getting about:* doors, queues, narrow ways, two at one seat, in and out of houses.
-- *Life:* many more offers first (fun, talk, food), then needs and habits; work and rest; friendships; what was yesterday is remembered.
-- *Events:* a chooser over rows (when it may come, whom it needs, what it changes), over the week's events, the letters and
-  the goals that exist; quiet days and lively days in turn.
-
-**4. The full simulation** (one agent who builds, one who only hunts, and is not told what to expect)
-- Hundreds of worlds, weeks each, with nothing drawn. Rules that must hold every minute: nobody stuck, inside a wall or in two
-  places; nobody forever hungry; no goods or coins out of nothing; not everyone at one act; no two days the same.
-- A fault names its world's number and minute, so it is seen again at once. This is the watcher that was asked for: it finds
-  by itself, and mends by itself only where mending is safe (another spot, another throw, another way, a new choice).
-  A fault in a rule is reported, not hidden.
-
-**5. Into the game** (only after the user's yes)
-- One kind of walker at a time, the old code taken out as each moves over: strollers first (nothing hangs on them), then
-  buyers, shoppers and clerks, the village. The farm's numbers do not change: `src/sim` holds the pace before and after.
-- Kept in the save: the world's number, its people's rows and what changed. Never the place itself.
-
-## Why in this order
-
-The thin slice is the change that saves the most: what does not fit together, or is too heavy for a phone, shows with four
-people and one yard, not after five engines were made wide. Three agents and not more: the first two steps lean on each other,
-and the build machine takes one heavy run at a time.
-
-## Risks
-
-- **A phone.** No engine was measured on one. Step 2 is there for this; if it is heavy, fewer whole bodies near, never fewer
-  people.
-- **Dull or mad days.** Rules alone may give either. The lines "not everyone at one act" and "no two days the same" are tests,
-  and the user's eye on the slice decides.
-- **"With no code"** has an edge: new people, things, offers and events are rows; a new *kind* of act (a movement no one has)
-  is still made by hand.
-- **Two worlds side by side.** Until step 5 is done the game has the old walkers and the new. A kind moves over whole or not
-  at all.
 
 ## Ready-made, looked at
 
