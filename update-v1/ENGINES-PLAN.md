@@ -79,7 +79,7 @@ Not verified: licences on sites closed to us (Quaternius, 100STYLE, CMU), the qu
 
 # The next wave: a world that runs by itself
 
-**The plan is `WORLD-PLAN.md`** (27.12.2026, waits for the user's yes). Here is only what was measured and looked at for it.
+**The plan is `WORLD-PLAN.md`** (28.12.2026, waits for the user's yes). Here is only what was measured and looked at for it.
 
 ## What was measured, and what it changed
 
@@ -102,7 +102,7 @@ Trials of 27.12 on the build machine, not on a phone; the scripts were thrown aw
 - **navcat** 0.5.0 (MIT, three days old), **recast-navigation** 0.44: good, not needed at our sizes. Look again for a town of many
   floors.
 - **fast-check** (in the game's tests): plays random moves and, when a rule breaks, shortens the story to the few moves that
-  break it. This is the ready-made part that saves the most in step 4; the farm's rules are already held by it.
+  break it. This is the ready-made part that saves the most in finding faults; the farm's rules are already held by it.
 - **A language model writing while we build, never while one plays.** Rows of offers, plans, events and lines are written ahead in
   numbers, and the simulation throws out what breaks a rule. In play it is no: on a server each word costs money and needs a
   network (a retelling of the Stanford town was some $18 a day for 25 people); on the phone the smallest models are a
