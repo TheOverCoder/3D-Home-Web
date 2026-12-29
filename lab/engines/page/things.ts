@@ -120,6 +120,9 @@ export class Things {
     this.orbit.update()
   }
   private size = ''
+  /** the canvas on the page (its own pixels), as last drawn */
+  wide = 1
+  high = 1
   private draw(now: number) {
     const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]
     if (!w || !h) return
@@ -127,6 +130,8 @@ export class Things {
     const size = `${w} ${h} ${d}`
     if (size !== this.size) {
       this.size = size
+      this.wide = w
+      this.high = h
       this.r.setPixelRatio(d)
       this.r.setSize(w, h, false)
       if (this.cam.aspect !== w / h) {

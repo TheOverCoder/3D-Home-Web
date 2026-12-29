@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { surprise } from '../base/engine'
 import buildings from '../buildings/engine'
@@ -35,9 +36,34 @@ test('a place names only what the other engines have', () => {
 test('a place in the yard is said for kinds there are', () => {
   for (const k of Object.keys(WHERE_OUT)) expect(Object.keys(OUT)).toContain(k)
 })
+/** Every two things that are hard in one another: a trunk in a wall, a bench in a fence. (Leaves are in anything, and stones
+ *  lie on stones.) */
+function pairs(p: Place): string[] {
+  const soft = ['bush', 'flower', 'low', 'plant', 'pads']
+  const stones = ['stone', 'shore']
+  const all = p.items
+    .filter((i) => !soft.includes(i.what))
+    .flatMap((i, a) =>
+      i.spots.flatMap((s, b) =>
+        (i.thing.solids ?? []).map((q) => {
+          const [k, y, c, e] = [s.scale ?? 1, s.y ?? 0, Math.cos(s.yaw), Math.sin(s.yaw)]
+          const [x, z] = [q.at[0] * k, q.at[2] * k]
+          const box = { at: [s.at[0] + x * c + z * e, s.at[1] - x * e + z * c] as [number, number], half: [q.half[0] * k, q.half[2] * k] as [number, number], yaw: s.yaw }
+          return { ...box, id: `${a}.${b}`, what: i.what, name: `${i.what} ${i.recipe.values.kind}`, low: y + (q.at[1] - q.half[1]) * k, high: y + (q.at[1] + q.half[1]) * k }
+        }),
+      ),
+    )
+  return all.flatMap((q, k) =>
+    all
+      .slice(k + 1)
+      .filter((o) => o.id !== q.id && !(stones.includes(o.what) && stones.includes(q.what)) && q.low < o.high - 0.04 && o.low < q.high - 0.04 && !apart(q, o, -0.04))
+      .map((o) => `a ${q.name} in a ${o.name}`),
+  )
+}
 /** What stands stands apart, and nobody stands in anything. */
 function well(p: Place, name: string) {
   expect(p.tris, name).toBeLessThan(MOST * 1.15)
+  if (p.ground) expect(pairs(p), name).toEqual([])
   const homes = p.items.filter((i) => i.what === 'house').flatMap((i) => i.spots.map((s) => ({ i, s })))
   for (const [k, a] of homes.entries())
     for (const b of homes.slice(k + 1))
@@ -100,5 +126,39 @@ test('every room can be asked for, and a class has its teacher', () => {
     expect(p.items[0].recipe.values.room).toBe(id)
     expect(p.people.length, id).toBeGreaterThan(0)
     if (id === 'classroom') expect(p.people[0]).toMatchObject({ act: 'explain', kid: false })
+  }
+})
+
+/** Places as they were made on 28.12.2026, before `life` and before things were kept out of one another: a number that someone
+ *  keeps is still the same place. */
+const PINS: [style: string, seed: number, items: number, spots: number, print: string][] = [
+  ['farm', 2, 26, 99, 'f151105fa71d'],
+  ['south', 1, 29, 210, '3ea2f51f29d4'],
+  ['cottage', 1, 28, 227, 'd9a36dd991b0'],
+  ['town', 1, 27, 207, '28aefbb9d24c'],
+  ['desert', 3, 25, 116, 'b180e038aafa'],
+  ['castle', 2, 23, 151, 'b90fec6eb677'],
+  ['inside', 1, 1, 1, 'b82ae30ae6ba'],
+]
+test('an old number is the old place, thing by thing', () => {
+  for (const [style, seed, items, spots, print] of PINS) {
+    const r = surprise(place, seed * 71, { style })
+    const p = place.make(r.values, r.seed)
+    expect([p.items.length, p.items.flatMap((i) => i.spots).length], style).toEqual([items, spots])
+    // (to the millimetre)
+    const plan = { items: p.items.map((i) => [i.what, i.recipe.values.kind, i.recipe.seed, i.spots]), people: p.people, ground: p.ground }
+    const text = JSON.stringify(plan, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v))
+    expect(createHash('sha256').update(text).digest('hex').slice(0, 12), style).toBe(print)
+    expect(p.mended, style).toBeUndefined()
+  }
+})
+test('a place made to live in has a stall, bees, something to read and a bench, and stands as well as any', () => {
+  for (const [k, t] of [THEMES[0], THEMES[6], THEMES[10]].entries()) {
+    const r = surprise(place, 5 + k, { style: t.id })
+    const p = place.make({ ...r.values, life: true }, r.seed)
+    well(p, t.id)
+    const kinds = p.items.map((i) => i.recipe.values.kind)
+    expect(kinds, t.id).toEqual(expect.arrayContaining(['stall', 'hives', 'bench']))
+    expect(p.mended, t.id).toBeDefined()
   }
 })

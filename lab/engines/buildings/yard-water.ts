@@ -1,7 +1,8 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { barrel } from './dress'
+import { drawnAs } from './mesh'
 import {
-  band, basket, bead, beam, bent, bloom, box3, CREAM, dark, face, footGrass, gable, gableWall, hoop, IRON, lantern, logBetween, mix, pipe, pole, pool, post, rope, ROPE, round, stick, stone, tip, tube, tuft, turned, WATER, WHITE, type Y,
+  as, band, basket, bead, beam, bent, bloom, box3, CREAM, dark, face, footGrass, gable, gableWall, hoop, IRON, lantern, logBetween, mix, pipe, pole, pool, post, rope, ROPE, round, stick, stone, tip, tube, tuft, turned, WATER, WHITE, type Y,
 } from './yard-kit' // prettier-ignore
 
 // What holds water in a yard, and what goes on it: wells, fountains, troughs, pumps, bird baths, boats, jetties.
@@ -19,9 +20,9 @@ export function bucket(y: Y, p: V3, k = 1, full = true, c = y.bare(1.1)) {
   tube(y.put.metal, [-1, -0.7, 0, 0.7, 1].map((t): V3 => [p[0] + t * r * 0.97, p[1] + h * 0.92 + Math.sqrt(1 - t * t) * r * 1.5, p[2]]), 0.007, IRON, 4) // prettier-ignore
 }
 const drum = (y: Y, x0: number, x1: number, h: number, r: number, z = 0) => {
-  pole(y.put.wood, [x0, h, z], [x1, h, z], r * 0.7, y.bare(0.95), 7)
+  pole(y.raw, [x0, h, z], [x1, h, z], r * 0.7, y.bare(0.95), 7)
   // the rope wound on it
-  for (let k = 0; k < y.n(6, 3); k++) logBetween(y.put.trim, [-0.13 + k * 0.045, h, z], [-0.09 + k * 0.045, h, z], r * 0.95, dark(ROPE, 1 - (k % 2) * 0.12), ROPE, 7)
+  for (let k = 0; k < y.n(6, 3); k++) logBetween(as(y.put, 'trim', 'rope'), [-0.13 + k * 0.045, h, z], [-0.09 + k * 0.045, h, z], r * 0.95, dark(ROPE, 1 - (k % 2) * 0.12), ROPE, 7)
 }
 
 export function well(y: Y, form: number, made: string) {
@@ -33,15 +34,15 @@ export function well(y: Y, form: number, made: string) {
     round(y, 0.5, 0, 0.5, 2, 0.17)
     pool(y, 0, 0, 0.36, 0.3)
     const px = -1.5
-    pole(put.wood, [px, 0, 0], [px, 1.75, 0], 0.1, y.bare(0.9), 7)
-    for (const m of [-1, 1]) pole(put.wood, [px, 1.62, m * 0.03], [px, 2.12, m * 0.145], 0.055, y.bare(), 6)
+    pole(y.raw, [px, 0, 0], [px, 1.75, 0], 0.1, y.bare(0.9), 7)
+    for (const m of [-1, 1]) pole(y.raw, [px, 1.62, m * 0.03], [px, 2.12, m * 0.145], 0.055, y.bare(), 6)
     const [a, b]: V3[] = [[px - 1.35, 1.35, 0], [0, 2.95, 0]] // prettier-ignore
     put.wood.add(pipe([a, [px, 1.96, 0], b], [0.075, 0.062, 0.035], { seg: 6, ends: ['flat', 'flat'], colour: () => y.look.wood, cut: () => CREAM }))
-    for (let k = 0; k < 3; k++) hoop(put.trim, [a[0] + 0.12 + k * 0.05, a[1] + 0.06 + k * 0.022, 0], 0.09, 0.018, ROPE, X, 8)
+    for (let k = 0; k < 3; k++) hoop(as(put, 'trim', 'rope'), [a[0] + 0.12 + k * 0.05, a[1] + 0.06 + k * 0.022, 0], 0.09, 0.018, ROPE, X, 8)
     stone(y, [a[0] + 0.17, a[1] - 0.14, 0], [0.17, 0.15, 0.14], 0.3)
     rope(y, b, [0, 1.2, 0], 0)
     bucket(y, [0, 0.72, 0], 1.1, false)
-    tube(put.trim, [[0, 1.2, 0], [0, 1.13, 0]], 0.02, ROPE, 5) // prettier-ignore
+    tube(as(put, 'trim', 'rope'), [[0, 1.2, 0], [0, 1.13, 0]], 0.02, ROPE, 5) // prettier-ignore
     y.solid(0, 0, 0.55, 0.6, 0.55)
     y.solid(px, 0, 0.12, 1.8, 0.12)
     footGrass(y, 0.6, 10)
@@ -56,8 +57,8 @@ export function well(y: Y, form: number, made: string) {
     }
   } else if (made === 'wood') {
     for (let i = 0; i < 4; i++) for (const m of [-1, 1]) {
-      pole(put.wood, [-r - 0.16, 0.1 + i * 0.2, m * (r - 0.05)], [r + 0.16, 0.1 + i * 0.2, m * (r - 0.05)], 0.1, y.bare(), 6)
-      pole(put.wood, [m * (r - 0.05), 0.1 + i * 0.2 + (i < 3 ? 0.09 : 0.05), -r - 0.16], [m * (r - 0.05), 0.1 + i * 0.2 + (i < 3 ? 0.09 : 0.05), r + 0.16], 0.1, y.bare(), 6)
+      pole(y.raw, [-r - 0.16, 0.1 + i * 0.2, m * (r - 0.05)], [r + 0.16, 0.1 + i * 0.2, m * (r - 0.05)], 0.1, y.bare(), 6)
+      pole(y.raw, [m * (r - 0.05), 0.1 + i * 0.2 + (i < 3 ? 0.09 : 0.05), -r - 0.16], [m * (r - 0.05), 0.1 + i * 0.2 + (i < 3 ? 0.09 : 0.05), r + 0.16], 0.1, y.bare(), 6)
     } // prettier-ignore
   } else if (made === 'clay')
     turned(put.wall, 0, 0, [[r + 0.16, 0], [r + 0.08, 0.3], [r + 0.02, h], [r - 0.05, h + 0.06], [r - 0.13, h], [r - 0.13, 0.1], [r + 0.16, 0]], 14, (i) => dark(y.clay(), 0.82 + (i % 6) * 0.045), { surf: 1 }) // prettier-ignore
@@ -82,14 +83,14 @@ export function well(y: Y, form: number, made: string) {
     // the crank
     stick(put.metal, [s + 0.1, h + 0.62, 0], [s + 0.16, h + 0.62, 0], 0.016, IRON)
     stick(put.metal, [s + 0.16, h + 0.63, 0], [s + 0.16, h + 0.4, 0.12], 0.016, IRON)
-    stick(put.wood, [s + 0.15, h + 0.41, 0.12], [s + 0.32, h + 0.41, 0.12], 0.024, y.bare(1.2))
+    stick(y.raw, [s + 0.15, h + 0.41, 0.12], [s + 0.32, h + 0.41, 0.12], 0.024, y.bare(1.2))
     rope(y, [0, h + 0.58, 0.05], [0, h + 0.33, 0.05], 0)
     bucket(y, [0, h - 0.08, 0.05], 1, false)
     if (y.full > 0.45) bucket(y, [0.62, 0, 0.72], 1.05, true)
   } else {
     // two leaning beams and a wheel
-    for (const m of [-1, 1]) for (const q of [-1, 1]) pole(put.wood, [m * 0.62, 0, q * 0.5], [m * 0.52, top + 0.12, -q * 0.05], 0.05, y.bare(), 6)
-    pole(put.wood, [-0.72, top, 0], [0.72, top, 0], 0.055, y.bare(1.05), 7)
+    for (const m of [-1, 1]) for (const q of [-1, 1]) pole(y.raw, [m * 0.62, 0, q * 0.5], [m * 0.52, top + 0.12, -q * 0.05], 0.05, y.bare(), 6)
+    pole(y.raw, [-0.72, top, 0], [0.72, top, 0], 0.055, y.bare(1.05), 7)
     stick(put.metal, [0, top, 0], [0, top - 0.16, 0], 0.012, IRON)
     hoop(put.metal, [0, top - 0.27, 0], 0.11, 0.022, IRON, X, 12, 4)
     logBetween(put.metal, [-0.02, top - 0.27, 0], [0.02, top - 0.27, 0], 0.1, dark(IRON, 1.6), IRON, 10)
@@ -186,7 +187,7 @@ export function fountain(y: Y, form: number) {
 /** A pot of flowers, of this yard's clay. */
 export function potted(y: Y, p: V3, k = 1, tall = 0.26) {
   const c: V3 = mix([0.5, 0.2, 0.1], y.look.accent, y.painted ? 0.65 : 0.1)
-  turned(y.put.trim, p[0], p[2], [[0.12 * k, p[1]], [0.18 * k, p[1] + 0.27 * k], [0.21 * k, p[1] + 0.28 * k], [0.21 * k, p[1] + 0.34 * k], [0.17 * k, p[1] + 0.33 * k], [0, p[1] + 0.32 * k]], 8, (i) => (i > 3 ? [0.06, 0.036, 0.02] : dark(c, [0.8, 0.95, 0.9, 1.12][i])), { foot: true }) // prettier-ignore
+  turned(as(y.put, 'trim', 'clay'), p[0], p[2], [[0.12 * k, p[1]], [0.18 * k, p[1] + 0.27 * k], [0.21 * k, p[1] + 0.28 * k], [0.21 * k, p[1] + 0.34 * k], [0.17 * k, p[1] + 0.33 * k], [0, p[1] + 0.32 * k]], 8, (i) => (i > 3 ? [0.06, 0.036, 0.02] : dark(c, [0.8, 0.95, 0.9, 1.12][i])), { foot: true }) // prettier-ignore
   const h = p[1] + 0.32 * k
   tuft(y, [p[0], h, p[2]], 0.2 * k, 0.2 * k, 7, 0.45, 0.035)
   for (let i = 0; i < y.n(5, 2); i++)
@@ -218,7 +219,7 @@ export function trough(y: Y, form: number, made: string) {
     for (const z of [-1, 1]) face(s, z > 0 ? [[-L, 0.5, 0.3], [L, 0.5, 0.3], [L - 0.12, 0.5, 0.22], [0.12 - L, 0.5, 0.22]] : [[L, 0.5, -0.3], [-L, 0.5, -0.3], [0.12 - L, 0.5, -0.22], [L - 0.12, 0.5, -0.22]], dark(CREAM, 0.85), 0.3) // prettier-ignore
     for (const m of [-1, 1]) for (const q of [-1, 1]) { const l: V3[] = [[m * L, 0.5, 0], [m * (L - 0.12), 0.5, 0], [m * (L - 0.12), 0.5, q * 0.22], [m * L, 0.5, q * 0.3]]; face(s, m * q > 0 ? l : l.reverse(), dark(CREAM, 0.85), 0.3) } // prettier-ignore
     box3(put.water, [0, 0, 0], X, UP, Z, [0.13 - L, L - 0.13], [0.32, 0.43], [-0.2, 0.2], mix(WATER, WHITE, 0.25), 0)
-    for (const x of [-0.6, 0.6]) for (const q of [-1, 1]) pole(put.wood, [x, 0, q * 0.34], [x, 0.42, q * -0.12], 0.045, y.bare(), 5)
+    for (const x of [-0.6, 0.6]) for (const q of [-1, 1]) pole(y.raw, [x, 0, q * 0.34], [x, 0.42, q * -0.12], 0.045, y.bare(), 5)
   } else if (form === 4) {
     // a tin tub
     const c: V3 = [0.42, 0.45, 0.47]
@@ -251,7 +252,7 @@ export function trough(y: Y, form: number, made: string) {
   if (y.full > 0.5 && form !== 4) {
     // a tap that fills it
     const c: V3 = [0.4, 0.25, 0.08]
-    beam(put.wood, [L + 0.14, 0, 0], [L + 0.14, 0.95, 0], 0.045, 0.045, y.bare(0.9))
+    beam(y.raw, [L + 0.14, 0, 0], [L + 0.14, 0.95, 0], 0.045, 0.045, y.bare(0.9))
     tube(put.metal, [[L + 0.09, 0.02, 0], [L + 0.09, 0.84, 0], [L - 0.02, 0.88, 0], [L - 0.16, 0.86, 0], [L - 0.18, 0.76, 0]], 0.018, c, 5) // prettier-ignore
     stick(put.metal, [L - 0.02, 0.88, 0], [L - 0.02, 0.95, 0], 0.01, c)
     stick(put.metal, [L - 0.02, 0.95, -0.05], [L - 0.02, 0.95, 0.05], 0.013, [0.5, 0.06, 0.04])
@@ -389,21 +390,21 @@ export function boat(y: Y, form: number) {
     const keel = (t: number) => (t > 0.8 ? (t - 0.8) ** 2 * 5.5 * H : 0)
     const top = (t: number) => H * (1 + 0.28 * (t - 0.4) ** 2 * 3)
     hull(y, L, w, keel, top, c, band, true)
-    for (const t of [0.12, 0.42, 0.7]) box3(y.put.wood, [0, 0, (t - 0.5) * L], X, UP, Z, [-w(t) + 0.02, w(t) - 0.02], [H * 0.62, H * 0.62 + 0.035], [-0.12, 0.12], y.bare(1.15))
+    for (const t of [0.12, 0.42, 0.7]) box3(y.raw, [0, 0, (t - 0.5) * L], X, UP, Z, [-w(t) + 0.02, w(t) - 0.02], [H * 0.62, H * 0.62 + 0.035], [-0.12, 0.12], y.bare(1.15))
     return { w, top }
   }
   const oar = (a: V3, b: V3) => {
-    pole(y.put.wood, a, b, 0.022, y.bare(1.3), 5)
+    pole(y.raw, a, b, 0.022, y.bare(1.3), 5)
     const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]].map((v) => v / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) as V3
     beam(y.put.wood, [b[0] - t[0] * 0.06, b[1] - t[1] * 0.06, b[2] - t[2] * 0.06], [b[0] + t[0] * 0.42, b[1] + t[1] * 0.42, b[2] + t[2] * 0.42], 0.065, 0.014, look.accent)
   }
   if (form === 2) {
     // out of the water, upside down on two trestles, its oars against it
     y.sub([0, 1.12, 0], 0, () => row(2.7, 0.62, 0.46))
-    for (const s of ['cloth', 'wood'] as const) y.put[s].warp((a, b, e) => [-a, 1.12 - (b - 1.12), e])
+    for (const [k, s] of Object.entries(y.put)) if (['cloth', 'wood'].includes(drawnAs(k))) s.warp((a, b, e) => [-a, 1.12 - (b - 1.12), e])
     for (const z of [-0.75, 0.6]) {
-      beam(put.wood, [-0.66, 0.62, z], [0.66, 0.62, z], 0.045, 0.05, y.bare(0.85))
-      for (const m of [-1, 1]) for (const q of [-1, 1]) beam(put.wood, [m * 0.5, 0, z + q * 0.2], [m * 0.5, 0.62, z + q * 0.03], 0.035, 0.035, y.bare(0.9))
+      beam(y.raw, [-0.66, 0.62, z], [0.66, 0.62, z], 0.045, 0.05, y.bare(0.85))
+      for (const m of [-1, 1]) for (const q of [-1, 1]) beam(y.raw, [m * 0.5, 0, z + q * 0.2], [m * 0.5, 0.62, z + q * 0.03], 0.035, 0.035, y.bare(0.9))
     }
     oar([0.8, 0.02, -0.7], [0.56, 0.95, 0.35])
     if (y.full > 0.4) {
@@ -428,7 +429,7 @@ export function boat(y: Y, form: number) {
       band,
       false,
     )
-    for (const t of [0.28, 0.72]) box3(put.wood, [0, 0, (t - 0.5) * L], X, UP, Z, [-w(t) + 0.02, w(t) - 0.02], [0.24, 0.27], [-0.09, 0.09], y.bare(1.2))
+    for (const t of [0.28, 0.72]) box3(y.raw, [0, 0, (t - 0.5) * L], X, UP, Z, [-w(t) + 0.02, w(t) - 0.02], [0.24, 0.27], [-0.09, 0.09], y.bare(1.2))
     oar([0.12, 0.275, -1.0], [-0.08, 0.29, 0.6])
     y.solid(0, 0, 0.4, 0.4, L / 2)
     y.mark('sit', [0, 0.27, -0.22 * L], 0)
@@ -443,8 +444,8 @@ export function boat(y: Y, form: number) {
   if (form === 3) {
     // one mast, a sail, a little flag
     const z = 0.18 * long
-    pole(put.wood, [0, 0.03, z], [0, 3.1, z], 0.045, y.bare(1.15), 7)
-    pole(put.wood, [0, 0.95, z], [0, 0.88, z - 1.75], 0.028, y.bare(1.1), 6)
+    pole(y.raw, [0, 0.03, z], [0, 3.1, z], 0.045, y.bare(1.15), 7)
+    pole(y.raw, [0, 0.95, z], [0, 0.88, z - 1.75], 0.028, y.bare(1.1), 6)
     const a: V3 = [0, 2.95, z - 0.05]
     const n = y.n(6, 3)
     for (let i = 0; i < n; i++) {
@@ -457,8 +458,8 @@ export function boat(y: Y, form: number) {
       for (let j = 0; j < m; j++) face(put.cloth, [at2(t0, j / m), at2(t0, (j + 1) / m), at2(t1, (j + 1) / m), at2(t1, j / m)], y.cloth === 'plain' || i % 2 ? [0.86, 0.8, 0.66] : look.accent, 0) // prettier-ignore
     }
     face(put.cloth, [[0, 3.1, z], [0, 2.95, z], [0.05, 3.02, z - 0.36]], look.flower, 0) // prettier-ignore
-    stick(put.trim, a, [0, top(1) + 0.02, long * 0.48], 0.007, ROPE)
-    for (const m of [-1, 1]) stick(put.trim, [0, 2.7, z], [m * (w(0.6) - 0.01), top(0.6), z - 0.25], 0.006, ROPE)
+    stick(as(put, 'trim', 'rope'), a, [0, top(1) + 0.02, long * 0.48], 0.007, ROPE)
+    for (const m of [-1, 1]) stick(as(put, 'trim', 'rope'), [0, 2.7, z], [m * (w(0.6) - 0.01), top(0.6), z - 0.25], 0.006, ROPE)
     if (y.full > 0.4) basket(y, [0.2, H * 0.62 + 0.03, -0.38 * long], 0.13, 0.16, 'bread')
   } else {
     for (const m of [-1, 1]) {
@@ -467,7 +468,7 @@ export function boat(y: Y, form: number) {
     }
     if (y.full > 0.5) {
       const z = 0.3 * long
-      for (let k = 0; k < 3; k++) hoop(put.trim, [0, 0.065 + k * 0.03, z], 0.13 - k * 0.012, 0.02, dark(ROPE, 1 - k * 0.06), UP, 9)
+      for (let k = 0; k < 3; k++) hoop(as(put, 'trim', 'rope'), [0, 0.065 + k * 0.03, z], 0.13 - k * 0.012, 0.02, dark(ROPE, 1 - k * 0.06), UP, 9)
     }
     if (d.yes(0.4) && y.full > 0.3) lantern(y, [0, top(0.95) + 0.36, long * 0.46])
     if (put.metal.count && y.marks.some((m) => m.kind === 'light')) tube(put.metal, [[0, top(1) - 0.02, long * 0.5], [0, top(1) + 0.42, long * 0.5], [0, top(0.95) + 0.36, long * 0.46]], 0.012, IRON, 4) // prettier-ignore
@@ -481,21 +482,21 @@ export function jetty(y: Y, form: number) {
   const w = 0.7
   const plank = (x0: number, x1: number, z: number, along: boolean) => {
     const e = y.worn > 0.5 ? d.in(-0.06, 0.06) * y.worn : 0
-    if (along) box3(put.wood, [0, H, z], X, UP, Z, [x0 + e, x1 + e], [-0.04, d.in(0, 0.012)], [-0.092, 0.092], y.bare(d.in(0.9, 1.2)))
-    else box3(put.wood, [z, H, 0], X, UP, Z, [-0.092, 0.092], [-0.04, d.in(0, 0.012)], [x0 + e, x1 + e], y.bare(d.in(0.9, 1.2)))
+    if (along) box3(y.raw, [0, H, z], X, UP, Z, [x0 + e, x1 + e], [-0.04, d.in(0, 0.012)], [-0.092, 0.092], y.bare(d.in(0.9, 1.2)))
+    else box3(y.raw, [z, H, 0], X, UP, Z, [-0.092, 0.092], [-0.04, d.in(0, 0.012)], [x0 + e, x1 + e], y.bare(d.in(0.9, 1.2)))
   }
   const legs = (x: number, z: number, tall: number) => {
-    pole(put.wood, [x, 0, z], [x, tall, z], 0.075, y.bare(0.72), 7)
+    pole(y.raw, [x, 0, z], [x, tall, z], 0.075, y.bare(0.72), 7)
     if (tall > H + 0.1) turned(put.trim, x, z, [[0.078, tall - 0.12], [0.078, tall + 0.004], [0, tall + 0.05]], 7, mix(look.trim, WHITE, 0.4), { foot: true }) // prettier-ignore
   }
-  for (const m of [-1, 1]) beam(put.wood, [m * (w - 0.18), H - 0.1, -L / 2], [m * (w - 0.18), H - 0.1, L / 2], 0.05, 0.065, y.bare(0.75))
+  for (const m of [-1, 1]) beam(y.raw, [m * (w - 0.18), H - 0.1, -L / 2], [m * (w - 0.18), H - 0.1, L / 2], 0.05, 0.065, y.bare(0.75))
   const n = Math.round(L / 0.2)
   for (let k = 0; k < n; k++) if (y.worn < 0.75 || k % 9 !== 5) plank(-w, w, -L / 2 + (L * (k + 0.5)) / n, true)
   for (let k = 0; k < 3; k++) for (const m of [-1, 1]) legs(m * (w + 0.05), -L / 2 + 0.3 + ((L - 0.6) * k) / 2, k === 2 || (k === 1 && m > 0) ? H + 0.55 : H - 0.02) // prettier-ignore
   if (form === 2) {
     // a cross piece at its end
     const z0 = L / 2
-    for (const z of [z0 + 0.2, z0 + 1]) beam(put.wood, [-1.65, H - 0.1, z], [1.65, H - 0.1, z], 0.05, 0.065, y.bare(0.75))
+    for (const z of [z0 + 0.2, z0 + 1]) beam(y.raw, [-1.65, H - 0.1, z], [1.65, H - 0.1, z], 0.05, 0.065, y.bare(0.75))
     for (let k = 0; k < 17; k++) plank(z0 + 0.03, z0 + 1.2, -1.6 + 0.2 * k, false)
     for (const x of [-1.62, 1.62]) for (const z of [z0 + 0.1, z0 + 1.12]) legs(x, z, z > z0 + 1 ? H + 0.55 : H - 0.02)
     y.sub([0.9, H - 0.004, z0 + 0.45], 0, () => {
@@ -506,13 +507,13 @@ export function jetty(y: Y, form: number) {
   }
   const end = form === 2 ? L / 2 + 1.2 : L / 2
   // a ladder down into the water, a rope between two posts, a lantern on the last
-  for (const m of [-0.2, 0.2]) stick(put.wood, [m, 0.02, end - 0.02], [m, H + 0.32, end - 0.045], 0.025, y.bare(0.95))
-  for (let k = 1; k < 4; k++) stick(put.wood, [-0.2, k * 0.17, end - 0.028], [0.2, k * 0.17, end - 0.028], 0.018, y.bare(1.1))
+  for (const m of [-0.2, 0.2]) stick(y.raw, [m, 0.02, end - 0.02], [m, H + 0.32, end - 0.045], 0.025, y.bare(0.95))
+  for (let k = 1; k < 4; k++) stick(y.raw, [-0.2, k * 0.17, end - 0.028], [0.2, k * 0.17, end - 0.028], 0.018, y.bare(1.1))
   const x = form === 2 ? 1.62 : w + 0.05
   const pz = form === 2 ? end - 0.08 : L / 2 - 0.3
   const p: V3 = [x, H + 0.5, pz]
   if (form === 1) rope(y, [w + 0.05, H + 0.42, -L / 2 + 0.3 + (L - 0.6) / 2], [p[0], H + 0.42, p[2]], 0.14, 0.016)
-  for (let k = 0; k < 3; k++) hoop(put.trim, [-x, H + 0.2 + k * 0.035, pz], 0.092, 0.019, dark(ROPE, 1 - k * 0.07), UP, 8)
+  for (let k = 0; k < 3; k++) hoop(as(put, 'trim', 'rope'), [-x, H + 0.2 + k * 0.035, pz], 0.092, 0.019, dark(ROPE, 1 - k * 0.07), UP, 8)
   if (y.full > 0.3) {
     tube(put.metal, [[p[0], H + 0.55, p[2]], [p[0], H + 0.98, p[2]], [p[0], H + 1.04, p[2] - 0.12], [p[0], H + 0.98, p[2] - 0.2]], 0.014, IRON, 5) // prettier-ignore
     lantern(y, [p[0], H + 0.99, p[2] - 0.2], 0.95)

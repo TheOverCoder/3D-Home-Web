@@ -259,9 +259,10 @@ export function cactus(v: Values, seed: number, fine = 1): Thing {
   }
   atGround(body, -0.015)
   for (let k = 1; k < thin.p.length; k += 3) thin.p[k] = Math.max(0, thin.p[k])
-  const parts: Thing['parts'] = { body: { shape: body, material: { roughness: 0.65, detail: { scale: 14, bump: 0.012, shade: 0.16 } } } }
+  const parts: Thing['parts'] = { body: { is: 'leaf', shape: body, material: { roughness: 0.65, detail: { scale: 14, bump: 0.012, shade: 0.16 } } } }
   if (thin.i.length)
     parts.thin = {
+      is: 'leaf',
       shape: thin,
       material: { ...thinMaterial(false), roughness: 0.6 },
       ...(form === 'agave' || form === 'aloe' || form === 'leek' ? { soft: { centre: [0, 0, 0] as V3, radii: [H, H, H] as V3, k: 0.35 } } : { castShadow: false }),

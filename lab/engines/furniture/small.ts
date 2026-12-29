@@ -1,7 +1,7 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { bit, BITS, bitSize, type BitKind } from './bits'
 import type { Dice } from '../base/dice'
-import { hex, lit, mixed, type Bench, type Finish } from './bench'
+import { hex, lit, madeOf, mixed, type Bench, type Finish } from './bench'
 import { circle, pillow, pipe, plank, plankAt, rod, steps, sweep, turned } from './form'
 import type { Design } from './looks'
 
@@ -12,8 +12,8 @@ type P2 = [number, number]
 const GREENS = ['#5f8a45', '#7fa050', '#4a7a4c', '#8fae5a', '#3f6e52']
 const BLOOMS = ['#e2574a', '#f0b43c', '#f3e6d0', '#d87fa0', '#8f7fc4', '#ef8f4a', '#f4efe4']
 const BOOKS = ['#8f3b34', '#2f5f73', '#c9963e', '#4c6b45', '#e6d8b8', '#5c4a6b', '#b8623a', '#2f4a4a', '#d9b27a', '#7a8fa0']
-const plant: Finish = { is: 'cloth', c: hex('#5f8a45') }
-const clay: Finish = { is: 'glaze', c: hex('#b96a42') }
+const plant: Finish = { is: 'cloth', of: 'leaf', c: hex('#5f8a45') }
+const clay: Finish = { is: 'glaze', of: 'clay', c: hex('#b96a42') }
 
 /** A leaf with a little body, closed (it needs no two-sided paint): from the origin along +z. `rise`: how far it is tipped up.
  *  8 triangles. */
@@ -78,7 +78,7 @@ export function vessel(b: Bench, tall: number, shape: string, f: Finish, o: { at
   s.place(at)
   const own = new Shape().add(s)
   own.paint((_x, _y, _z, k) => (ring(k) >= p.length ? lit(f.c, 0.3) : o.band && ring(k) >= p.length - 3 ? o.band : f.c), 0)
-  b.own(own, f.is === 'cloth' ? 'soft' : f.is === 'metal' ? 'metal' : 'hard')
+  b.own(own, f.is === 'cloth' ? 'soft' : f.is === 'metal' ? 'metal' : 'hard', madeOf(f))
   return Math.max(...p.map(([x]) => x)) * tall * w
 }
 
@@ -123,12 +123,12 @@ export function bookRow(b: Bench, D: Design, d: Dice, x0: number, x1: number, y:
       const h = most * d.in(0.68, 1)
       const back = z0 + d.in(0.004, deep * 0.2)
       const deepth = Math.min(z1 - 0.008 - back, h * 0.78, 0.2)
-      b.own(book(x, x + w, y - 0.0006, h, z1 - 0.012 - deepth, z1 - d.in(0.012, 0.03), lit(hex(d.yes(0.45) ? run : d.pick(tones)), d.in(0.85, 1.12))), 'hard')
+      b.own(book(x, x + w, y - 0.0006, h, z1 - 0.012 - deepth, z1 - d.in(0.012, 0.03), lit(hex(d.yes(0.45) ? run : d.pick(tones)), d.in(0.85, 1.12))), 'hard', 'paper')
       x += w + 0.0012
     }
     if (d.yes(0.3) && x < x1 - 0.14) {
       const h = most * 0.8
-      b.own(book(x + 0.02 + h * 0.2, x + 0.05 + h * 0.2, y - 0.0006, h, z0 + deep * 0.2, z1 - 0.02, hex(d.pick(tones)), 0.2), 'hard')
+      b.own(book(x + 0.02 + h * 0.2, x + 0.05 + h * 0.2, y - 0.0006, h, z0 + deep * 0.2, z1 - 0.02, hex(d.pick(tones)), 0.2), 'hard', 'paper')
       x += 0.08 + h * 0.2
     } else x += d.in(0, 0.03)
   }
@@ -191,7 +191,7 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
       for (let k = 0; k < 6; k++) {
         const a = k * 1.256
         const q: V3 = k < 5 ? [x + Math.cos(a) * w * 0.5, y + w * 0.5, z + Math.sin(a) * w * 0.5] : [x, y + w * 0.68, z]
-        b.put(turned([[0, -w * 0.27], [w * 0.24, -w * 0.12], [w * 0.28, w * 0.08], [w * 0.1, w * 0.24], [0, w * 0.2]], 7).place(q), { is: 'glaze', c: hex(k % 3 ? c : c2) }) // prettier-ignore
+        b.put(turned([[0, -w * 0.27], [w * 0.24, -w * 0.12], [w * 0.28, w * 0.08], [w * 0.1, w * 0.24], [0, w * 0.2]], 7).place(q), { is: 'glaze', of: 'food', c: hex(k % 3 ? c : c2) }) // prettier-ignore
       }
     }
   } else if (kind === 'plate')
@@ -205,10 +205,10 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
       const [w, q] = [0.1 * s * d.in(0.82, 1), 0.072 * s * d.in(0.85, 1)]
       const a = d.bell() * 0.3
       const c = hex(d.pick(BOOKS))
-      b.put(plankAt(0, 0.003, 0, w, 0.003, q, 0), { is: 'glaze', c }, { at: [x, h, z], turn: [0, a, 0] })
-      b.put(plankAt(0.003, t / 2, 0, w - 0.004, t / 2 - 0.004, q - 0.004, 0), { is: 'glaze', c: hex('#eadfc4') }, { at: [x, h, z], turn: [0, a, 0] })
-      b.put(plankAt(0, t - 0.003, 0, w, 0.003, q, 0), { is: 'glaze', c }, { at: [x, h, z], turn: [0, a, 0] })
-      b.put(plankAt(-w + 0.002, t / 2, 0, 0.003, t / 2, q, 0), { is: 'glaze', c }, { at: [x, h, z], turn: [0, a, 0] })
+      b.put(plankAt(0, 0.003, 0, w, 0.003, q, 0), { is: 'glaze', of: 'paper', c }, { at: [x, h, z], turn: [0, a, 0] })
+      b.put(plankAt(0.003, t / 2, 0, w - 0.004, t / 2 - 0.004, q - 0.004, 0), { is: 'glaze', of: 'paper', c: hex('#eadfc4') }, { at: [x, h, z], turn: [0, a, 0] })
+      b.put(plankAt(0, t - 0.003, 0, w, 0.003, q, 0), { is: 'glaze', of: 'paper', c }, { at: [x, h, z], turn: [0, a, 0] })
+      b.put(plankAt(-w + 0.002, t / 2, 0, 0.003, t / 2, q, 0), { is: 'glaze', of: 'paper', c }, { at: [x, h, z], turn: [0, a, 0] })
       h += t - 0.0005
     }
   } else if (kind === 'box') {
@@ -222,8 +222,8 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
     const [w, h] = [0.075 * s, 0.1 * s]
     const way = { at: [x, y + h * 0.985, z - 0.01] as V3, turn: [-0.2, 0, 0] as V3 }
     b.put(plank(-w, w, -h, h, -0.006, 0.006, 0.003, 'z'), d.yes(0.5) ? D.metal : D.wood, way)
-    b.put(plank(-w + 0.014, w - 0.014, -h + 0.014, h - 0.014, 0, 0.0075, 0), { is: 'glaze', c: pale }, way)
-    b.put(turned([[0, 0], [w * 0.4, 0.001], [0, 0.0025]], 8).place([0, 0.01, 0.007], [Math.PI / 2, 0, 0]), { is: 'glaze', c: hex(d.pick(tones)) }, way) // prettier-ignore
+    b.put(plank(-w + 0.014, w - 0.014, -h + 0.014, h - 0.014, 0, 0.0075, 0), { is: 'glaze', of: 'paper', c: pale }, way)
+    b.put(turned([[0, 0], [w * 0.4, 0.001], [0, 0.0025]], 8).place([0, 0.01, 0.007], [Math.PI / 2, 0, 0]), { is: 'glaze', of: 'paper', c: hex(d.pick(tones)) }, way) // prettier-ignore
     const lean = z - 0.01 - Math.tan(0.2) * h * 0.3
     b.put(sweep([[x, y + 0.001, lean - 0.05 * s], [x, y + h * 1.28, lean - 0.003]], () => [[0.012, -0.003], [0.012, 0.003], [-0.012, 0.003], [-0.012, -0.003]], { up: [0, 0, 1] }), D.wood) // prettier-ignore
   } else if (kind === 'candle') {
@@ -289,7 +289,7 @@ export function thing(b: Bench, D: Design, d: Dice, kind: SmallKind, at: V3, r: 
     b.put(plankAt(x, y + 0.008, z, 0.14 * s, 0.008, 0.08 * s, 0.003), D.wood)
     const l = pillow(0.11 * s, 0.075 * s, 0.055 * s, { nx: 6, nz: 4, square: 2.6, under: 0.35, corner: 0.2 })
     for (let k = 0; k < l.count; k++) l.m[k] = l.p[k * 3 + 1] > 0.05 * s && k % 2 ? 0.8 : 0
-    b.put(l, { is: 'glaze', c: hex('#b8703a'), c2: hex('#e8c48a') }, { at: [x, y + 0.04 * s, z], plain: true })
+    b.put(l, { is: 'glaze', of: 'food', c: hex('#b8703a'), c2: hex('#e8c48a') }, { at: [x, y + 0.04 * s, z], plain: true })
   } else if (kind === 'soap') {
     vessel(b, Math.min(0.13, high), 'jar', f, { at: [x, y, z], seg: 8, wide: 0.75 })
     b.put(
@@ -363,7 +363,7 @@ export function lanternAt(b: Bench, D: Design, [x, y, z]: V3, s: number) {
 export function pot(b: Bench, d: Dice, D: Design, at: V3, r: number, h: number, kind = d.pick(['clay', 'glaze', 'basket', 'square', 'foot'])) {
   const glaze: Finish = { is: 'glaze', c: hex(d.pick([D.plan.accent, D.plan.cloth, '#efe8da', '#efe8da', '#4a5a5c'])) }
   const f = kind === 'clay' ? clay : glaze
-  const earth: Finish = { is: 'cloth', c: hex('#4a3526') }
+  const earth: Finish = { is: 'cloth', of: 'earth', c: hex('#4a3526') }
   if (kind === 'square') {
     b.put(plank(-r * 0.94, r * 0.94, 0, h, -r * 0.94, r * 0.94, 0.006), f, { at })
     b.put(plank(-r * 0.8, r * 0.8, h - 0.004, h + 0.002, -r * 0.8, r * 0.8, 0), earth, { at })

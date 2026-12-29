@@ -349,11 +349,15 @@ function leaf(): Surface {
 // or shingle lighter than the next, the grain), green the height, blue the joints (mortar, the gaps). The model's
 // colours make it a red barn or a grey slate roof. A tile holds whole courses, starting with a joint at 0, so
 // courses meet the ground and the eaves where they should.
+//
+// Alpha is what opens as the thing is neglected (cracks, splits, nails, a slate that is gone): at which neglect it opens
+// there, 0 at once to 1 never. A higher neglect opens more of them and each of them wider. Only a material asked to look
+// its age reads it (material.ts, `worn`).
 
 export type SculptSurfaceKind = 'stone' | 'brick' | 'boards' | 'shingle' | 'bark' | 'clay'
 
-/** tone, height, joint (each 0..1) at (u, v) in the tile */
-type SculptPainter = (u: number, v: number) => [number, number, number]
+/** tone, height, joint (each 0..1) at (u, v) in the tile, and at which neglect a whole piece there is gone (none: never) */
+type SculptPainter = (u: number, v: number) => [number, number, number, number?]
 
 const wrap = (x: number) => ((x % 1) + 1) % 1
 /** Distance round a circle of length 1 (u wraps). */
@@ -364,6 +368,11 @@ const around = (a: number, b: number) => {
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
+}
+/** At which neglect a piece is gone, by its own tone (one in so many ever is). */
+const gone = (tone: number, share: number) => {
+  const mine = (tone * 97.3) % 1
+  return mine < share ? 0.5 + (mine / share) * 0.4 : 1
 }
 /** Distance into a block from its nearest edge, with rounded corners (radius rc), in tile units. */
 const inBlock = (du: number, dv: number, rc: number) => (du < rc && dv < rc ? rc - Math.hypot(rc - du, rc - dv) : Math.min(du, dv))
@@ -430,7 +439,7 @@ function brickPattern(): SculptPainter {
     const h = sstep(w * 0.8, w * 2.6, d) * 0.88 + s * 0.12
     // now and then a brick fired darker
     const t = tone > 0.86 ? tone - 0.55 : tone
-    return [0.5 + (t - 0.5) * 0.6 + (s - 0.5) * 0.18 + (wash(u, v) - 0.5) * 0.12, h, joint]
+    return [0.5 + (t - 0.5) * 0.6 + (s - 0.5) * 0.18 + (wash(u, v) - 0.5) * 0.12, h, joint, joint < 0.5 ? gone(tone, 0.1) : 1]
   }
 }
 
@@ -471,7 +480,7 @@ function shinglePattern(): SculptPainter {
     const gap = 1 - sstep(w * 0.6, w * 1.3, du)
     const shadow = (1 - sstep(0.0, 0.14, f)) * 0.85
     const h = (0.2 + 0.8 * f) * (1 - sstep(0.94, 1, f) * 0.25) * (1 - gap * 0.6)
-    return [0.5 + (tone - 0.5) * 0.6 + (s - 0.5) * 0.25, h, Math.max(gap, shadow)]
+    return [0.5 + (tone - 0.5) * 0.6 + (s - 0.5) * 0.25, h, Math.max(gap, shadow), gone(tone, 0.1)]
   }
 }
 
@@ -509,6 +518,73 @@ const sculptPainters: Record<SculptSurfaceKind, () => SculptPainter> = {
   bark: barkPattern,
   clay: clayPattern,
 }
+
+/** One thing that opens: a line through the tile (u, v; it may leave it, the tile goes round), each point with the neglect it
+ *  opens at, and how wide it is at the most. */
+type Opening = { line: [number, number, number][]; wide: number }
+/** Cracks in what is built of mineral: each wanders up or across, opens from its middle, and throws a branch or two. */
+function cracks(seed: number, many: number, wide: number, up: number): Opening[] {
+  const r = rng(seed)
+  const out: Opening[] = []
+  const walk = (u: number, v: number, way: number, steps: number, from: number, to: number) => {
+    const line: Opening['line'] = [[u, v, from]]
+    for (let i = 1; i <= steps; i++) {
+      const a = way + (r() - 0.5) * 1.9
+      const l = 0.035 + r() * 0.05
+      line.push([(u += Math.cos(a) * l), (v += Math.sin(a) * l), from + ((to - from) * i) / steps])
+      if (steps > 5 && r() < 0.2) walk(u, v, way + (r() < 0.5 ? 1 : -1) * (0.7 + r() * 0.5), 4, line[i][2] + 0.12, 0.95)
+    }
+    out.push({ line, wide })
+  }
+  for (let k = 0; k < many; k++) {
+    const way = (r() < up ? Math.PI / 2 : 0) + (r() - 0.5) * 0.7
+    const [u, v, from] = [r(), r(), 0.12 + (k / many) * 0.45]
+    walk(u, v, way, 8, from, 0.9)
+    walk(u, v, way + Math.PI, 8, from, 0.9)
+  }
+  return out
+}
+/** Boards split along their grain, and darken round their nails (two to a board). */
+function splits(): Opening[] {
+  const r = rng(261)
+  const out: Opening[] = []
+  for (let b = 0; b < 4; b++) {
+    const at = r()
+    for (const v of [0.24, 0.76]) out.push({ line: [[at, (b + v) / 4, 0.05], [at + 0.004, (b + v) / 4, 0.05]], wide: 0.022 }) // prettier-ignore
+    for (let k = 0; k < 3; k++) {
+      const [u, v, long, from] = [r(), (b + 0.15 + r() * 0.7) / 4, 0.1 + r() * 0.2, 0.15 + r() * 0.5]
+      out.push({ line: Array.from({ length: 5 }, (_, i) => [u + (i / 4) * long, v + (r() - 0.5) * 0.008, from + (i / 4) * (0.95 - from)] as [number, number, number]), wide: 0.009 })
+    }
+  }
+  return out
+}
+const sculptOpenings: Partial<Record<SculptSurfaceKind, () => Opening[]>> = {
+  stone: () => cracks(263, 4, 0.022, 0.6),
+  brick: () => cracks(265, 3, 0.014, 0.75),
+  clay: () => cracks(267, 5, 0.012, 0.6),
+  boards: splits,
+}
+/** Draws what opens into the fourth channel: near a line, from the neglect it opens at to never at its widest. */
+function drawOpenings(data: Uint8Array, n: number, all: Opening[]) {
+  for (const { line, wide } of all) {
+    // (never thinner than a texel or so: a phone's picture is small)
+    const w = Math.max(wide, 1.6 / n) * n
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]]
+      const [ax, ay, dx, dy] = [a[0] * n, a[1] * n, (b[0] - a[0]) * n, (b[1] - a[1]) * n]
+      const l2 = dx * dx + dy * dy || 1
+      for (let y = Math.floor(Math.min(ay, ay + dy) - w); y <= Math.max(ay, ay + dy) + w; y++)
+        for (let x = Math.floor(Math.min(ax, ax + dx) - w); x <= Math.max(ax, ax + dx) + w; x++) {
+          const t = Math.max(0, Math.min(1, ((x + 0.5 - ax) * dx + (y + 0.5 - ay) * dy) / l2))
+          const far = Math.hypot(ax + dx * t - x - 0.5, ay + dy * t - y - 0.5) / w
+          if (far >= 1) continue
+          const from = a[2] + (b[2] - a[2]) * t
+          const o = ((((y % n) + n) % n) * n + (((x % n) + n) % n)) * 4 + 3
+          data[o] = Math.min(data[o], Math.round((from + (1 - from) * far) * 255))
+        }
+    }
+  }
+}
 const sculptCache = new Map<SculptSurfaceKind, DataTexture>()
 /** Texels to a side: a tile is half a metre or so, so on a computer (256) a texel every two or three millimetres,
  *  on a phone (128) every four or five — a quarter of the time it takes to paint, on a screen where it does not
@@ -525,13 +601,14 @@ export function sculptSurfaceTexture(kind: SculptSurfaceKind): DataTexture {
   const byte = (x: number) => Math.max(0, Math.min(255, Math.round(x * 255)))
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
-      const [tone, h, joint] = paint(x / n, y / n)
+      const [tone, h, joint, opens = 1] = paint(x / n, y / n)
       const o = (y * n + x) * 4
       data[o] = byte(tone)
       data[o + 1] = byte(h)
       data[o + 2] = byte(joint)
-      data[o + 3] = 255
+      data[o + 3] = byte(opens)
     }
+  drawOpenings(data, n, sculptOpenings[kind]?.() ?? [])
   t = new DataTexture(data, n, n, RGBAFormat, UnsignedByteType)
   t.wrapS = t.wrapT = RepeatWrapping
   t.magFilter = LinearFilter

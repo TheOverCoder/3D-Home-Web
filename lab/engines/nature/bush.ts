@@ -266,9 +266,9 @@ export function bush(given: Values, seed: number, fine = 1): Thing {
   }
   for (const s of extra) atGround(s, 0)
   const parts: Thing['parts'] = {}
-  if (wood.length) parts.wood = { shape: merge(...wood), material: { roughness: 0.95 } }
-  parts.leaves = { shape: leaves, material: leafMaterial(v.evergreen !== true), soft: { centre: [0, H * 0.3, 0], radii: [wide * 1.15, H * 0.75, wide * 1.15], k: 0.45 } }
-  if (extra.length) parts.extra = { shape: merge(...extra), material: { roughness: 0.6, doubleSided: true, leaf: true } }
+  if (wood.length) parts.wood = { is: 'bark', shape: merge(...wood), material: { roughness: 0.95 } }
+  parts.leaves = { is: 'leaf', shape: leaves, material: leafMaterial(v.evergreen !== true), soft: { centre: [0, H * 0.3, 0], radii: [wide * 1.15, H * 0.75, wide * 1.15], k: 0.45 } }
+  if (extra.length) parts.extra = { is: 'leaf', shape: merge(...extra), material: { roughness: 0.6, doubleSided: true, leaf: true } }
   return {
     parts,
     size: sizeOf(...Object.values(parts).map((q) => q.shape)),
@@ -303,7 +303,7 @@ function cushion(v: Values, d: Dice, H: number, wide: number, one: Tones, two: T
     }
   for (let k = 0; k < s.p.length; k += 3) s.p[k + 1] = Math.max(0, s.p[k + 1])
   return {
-    parts: { clump: { shape: s, material: thinMaterial(false), castShadow: true, soft: { centre: [0, -H * 0.3, 0], radii: [wide * 1.1, H * 1.4, wide * 1.1], k: 0.85 } } },
+    parts: { clump: { is: 'leaf', shape: s, material: thinMaterial(false), castShadow: true, soft: { centre: [0, -H * 0.3, 0], radii: [wide * 1.1, H * 1.4, wide * 1.1], k: 0.85 } } },
     size: sizeOf(s),
     sway: { clump: 0.05 },
   }

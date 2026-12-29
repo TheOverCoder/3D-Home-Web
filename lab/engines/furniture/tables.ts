@@ -91,7 +91,7 @@ function desk(b: Bench, D: Design, a: Ask, o: { computer?: boolean } = {}) {
     // what is being written
     const d = b.d.of('paper')
     const x = d.in(-0.12, 0.12)
-    b.put(plankAt(0, 0.0015, 0, 0.105, 0.0022, 0.074, 0), { is: 'glaze', c: hex('#f6f0e0') }, { at: [x, h, room[1] * 0.45], turn: [0, d.in(-0.2, 0.3), 0] })
+    b.put(plankAt(0, 0.0015, 0, 0.105, 0.0022, 0.074, 0), { is: 'glaze', of: 'paper', c: hex('#f6f0e0') }, { at: [x, h, room[1] * 0.45], turn: [0, d.in(-0.2, 0.3), 0] })
     b.put(rod([x + 0.13, h + 0.004, room[1] * 0.45 - 0.05], [x + 0.17, h + 0.004, room[1] * 0.45 + 0.07], 0.0042, { seg: 5, to: 0.0025 }), { is: 'glaze', c: hex(D.plan.accent) })
   }
 }

@@ -1,7 +1,7 @@
 import type { V3 } from '../../../src/lib/sculpt'
 import { flowerBox, rail, type RailLook } from './dress'
 import type { Built, House } from './house'
-import { at, bar, dark, mix, plate, stick, turned, type Frame, type P2 } from './mesh'
+import { as, at, bar, dark, mix, plate, stick, turned, type Frame, type P2 } from './mesh'
 import { bargeboard, coverFace, coverLook, ridgeCap, roofOf, slab, type Cover } from './roof'
 
 // What stands before a building's front or on its roof: porches and verandas, balconies, dormers, a shop's sign, a stepped
@@ -75,14 +75,14 @@ export function porch(h: House, b: Built, wall: number, roof: Built, p: PorchPla
   if (!p.posts) {
     // held by brackets from the wall
     for (const u of [a, z]) {
-      bar(s, f, u - 0.04, u + 0.04, eave - 0.75, eave - 0.05, 0, 0.08, look.wood, 'k')
-      stick(s, at(f, u, eave - 0.68, 0.04), at(f, u, eave - 0.06, line - 0.02), 0.04, look.wood)
+      bar(as(put, 'trim', 'wood'), f, u - 0.04, u + 0.04, eave - 0.75, eave - 0.05, 0, 0.08, look.wood, 'k')
+      stick(as(put, 'trim', 'wood'), at(f, u, eave - 0.68, 0.04), at(f, u, eave - 0.06, line - 0.02), 0.04, look.wood)
     }
     return
   }
   if (p.deck > 0.05) {
-    bar(foot ? s : put.stone, f, p.u0, p.u1, foot, p.deck - 0.05, 0, p.depth - 0.04, foot ? look.wood : dark(look.stone, 0.92), foot ? '' : 'b', foot ? 0 : 0.8)
-    bar(s, f, p.u0 - 0.04, p.u1 + 0.04, p.deck - 0.05, p.deck - 0.012, 0, p.depth + 0.02, mix(look.wood, look.trim, 0.2), 'k')
+    bar(foot ? as(put, 'trim', 'wood') : put.stone, f, p.u0, p.u1, foot, p.deck - 0.05, 0, p.depth - 0.04, foot ? look.wood : dark(look.stone, 0.92), foot ? '' : 'b', foot ? 0 : 0.8)
+    bar(as(put, 'trim', 'wood'), f, p.u0 - 0.04, p.u1 + 0.04, p.deck - 0.05, p.deck - 0.012, 0, p.depth + 0.02, mix(look.wood, look.trim, 0.2), 'k')
   }
   const y0 = p.deck > 0.05 ? p.deck - 0.02 : 0
   const n = Math.max(2, Math.round((z - a) / 2) + 1)
@@ -110,24 +110,25 @@ export function balcony(h: House, f: Frame, u: number, half: number, y: number, 
   const { put, look } = h
   const s = put.trim
   const out = 0.95 + jetty
-  bar(stony ? put.stone : s, f, u - half, u + half, y - 0.13, y, 0, out, stony ? look.stone : look.wood, '', stony ? 0.3 : 0)
+  bar(stony ? put.stone : as(put, 'trim', 'wood'), f, u - half, u + half, y - 0.13, y, 0, out, stony ? look.stone : look.wood, '', stony ? 0.3 : 0)
   for (const m of [-0.75, 0.75]) {
     const x = u + half * m
     if (stony)
       plate(put.stone, { ...f, o: at(f, x, 0, 0), u: f.n, n: [-f.u[0], 0, -f.u[2]] }, [[0, y - 0.6], [0.7, y - 0.13], [0, y - 0.13]], -0.08, 0.08, dark(look.stone, 0.95), '', 0.3) // prettier-ignore
     else {
-      stick(s, at(f, x, y - 0.75, 0.02), at(f, x, y - 0.12, out * 0.8), 0.05, look.wood)
-      bar(s, f, x - 0.05, x + 0.05, y - 0.8, y - 0.12, 0, 0.07, look.wood)
+      stick(as(put, 'trim', 'wood'), at(f, x, y - 0.75, 0.02), at(f, x, y - 0.12, out * 0.8), 0.05, look.wood)
+      bar(as(put, 'trim', 'wood'), f, x - 0.05, x + 0.05, y - 0.8, y - 0.12, 0, 0.07, look.wood)
     }
   }
   const c = stony ? [0.03, 0.03, 0.035] as V3 : look.trim // prettier-ignore
   const e = out - 0.05
   const thin = stony ? 0.022 : 0.035
+  const bars = stony ? as(put, 'trim', 'iron') : s
   for (const x of [u - half + 0.05, u + half - 0.05]) {
     if (!stony) bar(s, f, x - 0.05, x + 0.05, y - 0.02, y + 1, e - 0.05, e + 0.05, c, 'b')
-    rail(s, at(f, x, y - 0.01, 0), at(f, x, y - 0.01, e), 0.9, kind, c, thin)
+    rail(bars, at(f, x, y - 0.01, 0), at(f, x, y - 0.01, e), 0.9, kind, c, thin)
   }
-  rail(s, at(f, u - half + 0.05, y - 0.01, e), at(f, u + half - 0.05, y - 0.01, e), 0.9, kind, c, thin)
+  rail(bars, at(f, u - half + 0.05, y - 0.01, e), at(f, u + half - 0.05, y - 0.01, e), 0.9, kind, c, thin)
   if (flowers) flowerBox(h, { ...f, o: at(f, 0, 0, e) }, u, half * 0.7, y + 0.9, 0, true)
 }
 
@@ -215,10 +216,10 @@ export function signs(h: House, f: Frame, u: number, half: number, v: number, ha
   }
   if (hang !== null) {
     const y = v + 0.2
-    bar(s, f, hang - 0.025, hang + 0.025, y, y + 0.05, 0, 0.85, [0.03, 0.03, 0.035])
-    stick(s, at(f, hang, y - 0.3, 0.01), at(f, hang, y, 0.36), 0.014, [0.03, 0.03, 0.035])
+    bar(as(put, 'trim', 'iron'), f, hang - 0.025, hang + 0.025, y, y + 0.05, 0, 0.85, [0.03, 0.03, 0.035])
+    stick(as(put, 'trim', 'iron'), at(f, hang, y - 0.3, 0.01), at(f, hang, y, 0.36), 0.014, [0.03, 0.03, 0.035])
     const g: Frame = { ...f, o: at(f, hang, 0, 0.5), u: f.n, n: [-f.u[0], 0, -f.u[2]] }
-    for (const m of [-0.2, 0.2]) bar(s, g, m - 0.01, m + 0.01, y - 0.09, y + 0.01, -0.01, 0.01, [0.03, 0.03, 0.035])
+    for (const m of [-0.2, 0.2]) bar(as(put, 'trim', 'iron'), g, m - 0.01, m + 0.01, y - 0.09, y + 0.01, -0.01, 0.01, [0.03, 0.03, 0.035])
     plate(s, g, [[-0.28, y - 0.5], [0, y - 0.62], [0.28, y - 0.5], [0.28, y - 0.08], [-0.28, y - 0.08]], -0.025, 0.025, look.accent) // prettier-ignore
     for (const m of [1, -1]) disc(h, m > 0 ? g : { ...g, u: [-g.u[0], 0, -g.u[2]], n: [-g.n[0], 0, -g.n[2]] }, 0, y - 0.31, 0.14, 0.025, 0.045, look.flower)
   }

@@ -1,7 +1,7 @@
 import type { V3 } from '../../../src/lib/sculpt'
 import { bucket } from './yard-water'
 import {
-  bead, beam, bent, box3, CREAM, crown, dark, EMBER, face, footGrass, gable, gableWall, hoop, IRON, lantern, logBetween, mix, pipe, pole, post, rope, ROPE, sheet, stick, stone, tube, turned, vine, weave, WHITE, TAU, type Y,
+  as, bead, beam, bent, box3, CREAM, crown, dark, EMBER, face, footGrass, gable, gableWall, hoop, IRON, lantern, logBetween, mix, pipe, pole, post, rope, ROPE, sheet, stick, stone, tube, turned, vine, weave, WHITE, TAU, type Y,
 } from './yard-kit' // prettier-ignore
 
 // What is there to play with and to sit round: swings, a slide, a seesaw, a house in a tree, a fire with logs round it,
@@ -17,7 +17,7 @@ function hangSeat(y: Y, x: number, h: number, wide: number, out: number, tyre = 
   const foot = 0.46
   if (tyre) {
     rope(y, [x, h, 0], [x, foot + 0.63, out], 0, 0.014)
-    hoop(put.metal, [x, foot + 0.34, out], 0.25, 0.085, [0.035, 0.035, 0.04], Z, y.n(14, 9), 6)
+    hoop(as(put, 'metal', 'rubber'), [x, foot + 0.34, out], 0.25, 0.085, [0.035, 0.035, 0.04], Z, y.n(14, 9), 6)
     y.mark('sit', [x, foot + 0.18, out], 0, [0.15, 0.1])
     return
   }
@@ -70,7 +70,7 @@ export function swing(y: Y, form: number) {
     for (const [p, r] of [[[-0.9, 3.3, -0.05], 0.72], [[-1.55, 3.05, 0.2], 0.5], [[0.0, 3.0, 0.05], 0.55], [[1.05, 3.0, 0.05], 0.55], [[-0.3, 3.5, 0], 0.55]] as [V3, number][]) clump(y, p, r) // prettier-ignore
     if (d.yes(0.35)) hangSeat(y, 0.42, 2.58, 0.5, 0.12, true)
     else hangSeat(y, 0.42, 2.58, 0.62, 0.14)
-    for (const x of d.yes(0.5) ? [0.16, 0.68] : [0.42]) hoop(put.trim, [x, 2.615, 0], 0.1, 0.014, ROPE, X, 8)
+    for (const x of d.yes(0.5) ? [0.16, 0.68] : [0.42]) hoop(as(put, 'trim', 'rope'), [x, 2.615, 0], 0.1, 0.014, ROPE, X, 8)
     y.solid(-0.97, 0, 0.25, 2.4, 0.25)
   } else {
     // one, two or three hang from it
@@ -79,12 +79,12 @@ export function swing(y: Y, form: number) {
     for (const m of [-1, 1]) {
       for (const q of [-1, 1])
         if (y.painted) beam(put.wood, [m * w, 0, q * 0.75], [m * (w - 0.08), h + 0.02, q * 0.03], 0.045, 0.045, y.w())
-        else pole(put.wood, [m * w, 0, q * 0.75], [m * (w - 0.08), h + 0.12, -q * 0.05], 0.052, y.bare(), 7)
+        else pole(y.raw, [m * w, 0, q * 0.75], [m * (w - 0.08), h + 0.12, -q * 0.05], 0.052, y.bare(), 7)
       beam(put.wood, [m * (w - 0.03), 0.8, -0.48], [m * (w - 0.03), 0.8, 0.48], 0.028, 0.034, y.w(0.93))
       y.solid(m * w, 0, 0.09, h, 0.7)
     }
     if (y.painted) beam(put.wood, [-w - 0.1, h, 0], [w + 0.1, h, 0], 0.055, 0.06, look.accent)
-    else logBetween(put.wood, [-w - 0.14, h, 0], [w + 0.14, h, 0], 0.07, y.bare(1.05), CREAM, 8)
+    else logBetween(y.raw, [-w - 0.14, h, 0], [w + 0.14, h, 0], 0.07, y.bare(1.05), CREAM, 8)
     const other = d.yes(0.4) ? Math.floor(d() * seats) : -1
     for (let k = 0; k < seats; k++) {
       const x = (k - (seats - 1) / 2) * 1.04
@@ -102,7 +102,7 @@ function ladder(y: Y, a: V3, b: V3, w: number, n: number) {
   for (let k = 0; k < n; k++) {
     const t = (k + 0.7) / (n + 0.3)
     const p = (x: number): V3 => [a[0] + x, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-    logBetween(y.put.wood, p(-w / 2), p(w / 2), 0.02, y.bare(1.2), CREAM, 6)
+    logBetween(y.raw, p(-w / 2), p(w / 2), 0.02, y.bare(1.2), CREAM, 6)
   }
 }
 export function slide(y: Y, form: number) {
@@ -158,7 +158,7 @@ export function slide(y: Y, form: number) {
   y.solid(0, 0.55, 0.28, 0.6, 0.9)
   if (form === 2 && y.full > 0.35) {
     rope(y, [w + 0.03, top - 0.25, -0.75 + w], [w + 0.5, 0.05, -0.75 + w], 0, 0.02)
-    for (let k = 1; k < 5; k++) bead(put.trim, [w + 0.03 + 0.47 * (k / 5), top - 0.25 - (top - 0.3) * (k / 5), -0.75 + w], 0.042, ROPE, 1, 6)
+    for (let k = 1; k < 5; k++) bead(as(put, 'trim', 'rope'), [w + 0.03 + 0.47 * (k / 5), top - 0.25 - (top - 0.3) * (k / 5), -0.75 + w], 0.042, ROPE, 1, 6)
   }
   footGrass(y, 0.5, 8, 1.4)
 }
@@ -172,7 +172,7 @@ export function seesaw(y: Y, form: number) {
       put.wood.add(pipe(Array.from({ length: 7 }, (_, k): V3 => { const t = (k / 6) * 2 - 1; return [m * 0.19, 0.029 + 0.2 * t * t, t * 0.62] }), Array(7).fill(0.035), { seg: 6, ends: ['flat', 'flat'], colour: () => look.flower, cut: () => look.flower })) // prettier-ignore
       for (const q of [-1, 1]) beam(put.wood, [m * 0.18, 0.06, q * 0.3], [m * 0.1, 0.52, q * 0.2], 0.03, 0.03, dark(c, 0.92))
     }
-    for (const z of [-0.36, 0.36]) logBetween(put.wood, [-0.2, 0.105, z], [0.2, 0.105, z], 0.02, y.bare(), CREAM, 6)
+    for (const z of [-0.36, 0.36]) logBetween(y.raw, [-0.2, 0.105, z], [0.2, 0.105, z], 0.02, y.bare(), CREAM, 6)
     put.trim.add(pipe([[0, 0.55, -0.4], [0, 0.6, -0.33], [0, 0.58, 0], [0, 0.62, 0.28], [0, 0.68, 0.38]], [0.06, 0.13, 0.14, 0.13, 0.08], { seg: 9, ends: ['flat', 'flat'], colour: () => c, cut: () => c })) // prettier-ignore
     put.trim.add(
       pipe(
@@ -194,7 +194,7 @@ export function seesaw(y: Y, form: number) {
     for (let k = 0; k < y.n(8, 4); k++) bead(put.hay, [0, 0.72 + k * 0.047, 0.29 + Math.sqrt(k / 8) * 0.105], 0.042, dark(CREAM, 0.75 + (k % 2) * 0.15), 1.2, 5)
     put.hay.add(pipe([[0, 0.62, -0.42], [0, 0.6, -0.55], [0, 0.42, -0.6]], [0.022, 0.045, 0.012], { seg: 5, ends: ['flat', 'flat'], colour: () => dark(CREAM, 0.8), cut: () => CREAM })) // prettier-ignore
     box3(put.cloth, [0, 0.715, -0.05], X, UP, Z, [-0.1, 0.1], [-0.02, 0.025], [-0.15, 0.15], look.flower, 0)
-    logBetween(put.wood, [-0.19, 0.86, 0.39], [0.19, 0.86, 0.39], 0.018, y.bare(1.2), CREAM, 6)
+    logBetween(y.raw, [-0.19, 0.86, 0.39], [0.19, 0.86, 0.39], 0.018, y.bare(1.2), CREAM, 6)
     y.mark('sit', [0, 0.74, -0.05], 0)
     y.solid(0, 0, 0.2, 0.8, 0.45)
     return
@@ -219,7 +219,7 @@ export function seesaw(y: Y, form: number) {
     y.mark('sit', at2(m * (L - 0.2), 0.05), m > 0 ? -Math.PI / 2 : Math.PI / 2)
   }
   // a stump under each end to land on
-  for (const m of [-1, 1]) logBetween(put.wood, [m * 1.45, 0, 0], [m * 1.45, 0.13, 0], 0.14, y.bare(0.7), CREAM, 9)
+  for (const m of [-1, 1]) logBetween(y.raw, [m * 1.45, 0, 0], [m * 1.45, 0.13, 0], 0.14, y.bare(0.7), CREAM, 9)
   y.solid(0, 0, L, 0.7, 0.25)
   footGrass(y, 0.7, 10, 0.3)
 }
@@ -230,12 +230,12 @@ export function tree(y: Y, form: number) {
   const H = 1.95
   // the trunk goes up through the floor, its arms over the roof
   put.wood.add(pipe([[0.05, 0, 0], [0.02, 0.3, 0], [-0.04, 1.4, 0.03], [0, 2.6, 0], [0.1, 3.9, -0.05]], [0.62, 0.38, 0.3, 0.27, 0.17], { seg: 10, ends: ['open', 'flat'], foot: 0, ring: (i, a) => 1 + (i ? 0.06 : 0.24) * Math.sin(a * 5 + 1), colour: () => bark, cut: () => CREAM })) // prettier-ignore
-  for (const [x, z] of [[1.05, 0.85], [-1.05, 0.85], [1.05, -0.85], [-1.05, -0.85]]) beam(put.wood, [x * 0.2, 0.95, z * 0.2], [x * 0.92, H - 0.08, z * 0.92], 0.045, 0.045, y.bare(0.85)) // prettier-ignore
+  for (const [x, z] of [[1.05, 0.85], [-1.05, 0.85], [1.05, -0.85], [-1.05, -0.85]]) beam(y.raw, [x * 0.2, 0.95, z * 0.2], [x * 0.92, H - 0.08, z * 0.92], 0.045, 0.045, y.bare(0.85)) // prettier-ignore
   y.solid(0, 0, 0.35, 3, 0.35)
   const [w, D] = [1.15, 0.98]
-  for (const z of [-0.8, 0.8]) beam(put.wood, [-w, H - 0.09, z], [w, H - 0.09, z], 0.05, 0.055, y.bare(0.8))
+  for (const z of [-0.8, 0.8]) beam(y.raw, [-w, H - 0.09, z], [w, H - 0.09, z], 0.05, 0.055, y.bare(0.8))
   const n = 10
-  for (let k = 0; k < n; k++) box3(put.wood, [-w + (2 * w * (k + 0.5)) / n, H, 0], X, UP, Z, [-w / n + 0.005, w / n - 0.005], [-0.04, 0], [-D - d() * 0.06, D + d() * 0.06], y.bare(d.in(0.95, 1.2)))
+  for (let k = 0; k < n; k++) box3(y.raw, [-w + (2 * w * (k + 0.5)) / n, H, 0], X, UP, Z, [-w / n + 0.005, w / n - 0.005], [-0.04, 0], [-D - d() * 0.06, D + d() * 0.06], y.bare(d.in(0.95, 1.2)))
   y.solids.push({ at: [0, H, 0], half: [w, 0.05, D] })
   y.mark('top', [0.75, H, 0.7], 0, [0.3, 0.2])
   ladder(y, [0.78, 0, D + 0.62], [0.78, H + 0.28, D + 0.02], 0.44, 7)
@@ -255,7 +255,7 @@ export function tree(y: Y, form: number) {
     rail([w - 0.05, H, -D + 0.05], [w - 0.05, H, D - 0.04])
     rail([-w + 0.05, H, -D + 0.05], [w - 0.05, H, -D + 0.05])
     const c: V3[] = [[-w + 0.05, H + 1.35, D], [w, H + 1.2, D], [0.12, H + 1.7, 0]] // prettier-ignore
-    for (const p of c.slice(0, 2)) pole(put.wood, [p[0] * 0.96, H, D - 0.04], [p[0] * 0.98, p[1] + 0.03, p[2] - 0.03], 0.03, y.bare(), 6)
+    for (const p of c.slice(0, 2)) pole(y.raw, [p[0] * 0.96, H, D - 0.04], [p[0] * 0.98, p[1] + 0.03, p[2] - 0.03], 0.03, y.bare(), 6)
     const m = y.n(6, 3)
     sheet(y, m, m, (s, t) => { const p = [0, 1, 2].map((i) => (c[0][i] * (1 - s) + c[1][i] * s) * (1 - t) + c[2][i] * t) as V3; return [p[0], p[1] - 0.3 * s * (1 - s) * (1 - t) - 0.18 * t * (1 - t), p[2]] }, (i, j) => weave(y, look.accent, mix(look.trim, WHITE, 0.4), i, j)) // prettier-ignore
     if (y.full > 0.4) lantern(y, [-0.3, H + 1.27, D - 0.05], 0.9)
@@ -328,7 +328,7 @@ export function fire(y: Y, form: number) {
       const s = r * (k ? 0.34 : 0.5)
       const [bx, bz] = [d.in(-0.05, 0.05), d.in(-0.05, 0.05)]
       const c = k % 3 === 1 ? ([1, 0.72, 0.18] as V3) : EMBER
-      put.glass.add(pipe([[x, y0, z], [x + bx * 0.4, y0 + t * 0.35, z + bz * 0.4], [x - bx, y0 + t * 0.7, z - bz], [x + bx, y0 + t, z + bz]], [s * 0.6, s, s * 0.5, 0.004], { seg: 5, ends: ['flat', 'open'], colour: (_, i) => mix(mix([1, 0.8, 0.3], c, i / 2), [0.9, 0.16, 0.03], i > 2 ? 0.5 : 0), cut: () => c })) // prettier-ignore
+      as(put, 'glass', 'none').add(pipe([[x, y0, z], [x + bx * 0.4, y0 + t * 0.35, z + bz * 0.4], [x - bx, y0 + t * 0.7, z - bz], [x + bx, y0 + t, z + bz]], [s * 0.6, s, s * 0.5, 0.004], { seg: 5, ends: ['flat', 'open'], colour: (_, i) => mix(mix([1, 0.8, 0.3], c, i / 2), [0.9, 0.16, 0.03], i > 2 ? 0.5 : 0), cut: () => c })) // prettier-ignore
     }
     y.mark('light', [0, y0 + h * 0.6, 0])
   }
@@ -337,14 +337,14 @@ export function fire(y: Y, form: number) {
       const a = (k / n) * TAU + d.in(-0.05, 0.05)
       stone(y, [Math.sin(a) * r, 0.075, Math.cos(a) * r], [(r * 3.05) / n, d.in(0.075, 0.1), 0.095], a + d.in(-0.15, 0.15), y.st(d.in(0.8, 1.1)))
     }
-    turned(put.trim, 0, 0, [[r - 0.05, 0], [r * 0.6, 0.04], [0, 0.05]], 10, [0.05, 0.045, 0.045], { foot: true }) // prettier-ignore
+    turned(as(put, 'trim', 'earth'), 0, 0, [[r - 0.05, 0], [r * 0.6, 0.04], [0, 0.05]], 10, [0.05, 0.045, 0.045], { foot: true }) // prettier-ignore
   }
   if (form === 3) {
     // a bowl of iron on three feet
     turned(put.metal, 0, 0, [[0.12, 0.34], [0.34, 0.42], [0.46, 0.58], [0.49, 0.58], [0.49, 0.61], [0.44, 0.61], [0.33, 0.48], [0, 0.45]], 14, IRON, { foot: true }) // prettier-ignore
     for (let k = 0; k < 3; k++) stick(put.metal, [Math.sin(k * 2.094) * 0.42, 0, Math.cos(k * 2.094) * 0.42], [Math.sin(k * 2.094) * 0.2, 0.4, Math.cos(k * 2.094) * 0.2], 0.02, IRON)
     for (let k = 0; k < 5; k++)
-      logBetween(put.wood, [Math.sin(k * 1.257) * 0.33, 0.51, Math.cos(k * 1.257) * 0.33], [-Math.sin(k * 1.257) * 0.06, 0.62 + k * 0.012, -Math.cos(k * 1.257) * 0.06], 0.042, y.bare(0.55), CREAM, 5)
+      logBetween(y.raw, [Math.sin(k * 1.257) * 0.33, 0.51, Math.cos(k * 1.257) * 0.33], [-Math.sin(k * 1.257) * 0.06, 0.62 + k * 0.012, -Math.cos(k * 1.257) * 0.06], 0.042, y.bare(0.55), CREAM, 5)
     flames(0.27, 0.7, 0.44)
     y.solid(0, 0, 0.5, 0.6, 0.5)
     return
@@ -373,15 +373,15 @@ export function fire(y: Y, form: number) {
       const a = k * 1.257 + 0.5
       const p: V3 = [Math.sin(a) * R, 0, Math.cos(a) * R]
       const h = d.in(0.36, 0.44)
-      logBetween(put.wood, p, [p[0], h, p[2]], d.in(0.17, 0.21), y.bare(0.68), CREAM, 9, '', d())
+      logBetween(y.raw, p, [p[0], h, p[2]], d.in(0.17, 0.21), y.bare(0.68), CREAM, 9, '', d())
       y.mark('sit', [p[0], h, p[2]], a + Math.PI, [0.17, 0.17])
       y.solid(p[0], p[2], 0.18, h, 0.18)
     }
     // three poles, a pot over the fire
     for (let k = 0; k < 3; k++)
-      pole(put.wood, [Math.sin(k * 2.094 + 0.2) * 0.75, 0, Math.cos(k * 2.094 + 0.2) * 0.75], [-Math.sin(k * 2.094 + 0.2) * 0.07, 1.62, -Math.cos(k * 2.094 + 0.2) * 0.07], 0.028, y.bare(), 6)
+      pole(y.raw, [Math.sin(k * 2.094 + 0.2) * 0.75, 0, Math.cos(k * 2.094 + 0.2) * 0.75], [-Math.sin(k * 2.094 + 0.2) * 0.07, 1.62, -Math.cos(k * 2.094 + 0.2) * 0.07], 0.028, y.bare(), 6)
     turned(
-      put.trim,
+      as(put, 'trim', 'rope'),
       0,
       0,
       [
@@ -400,15 +400,15 @@ export function fire(y: Y, form: number) {
     for (let k = 0; k < 3; k++) {
       const a = k * 2.094 + 0.55
       y.sub([Math.sin(a) * R, 0, Math.cos(a) * R], a + Math.PI, () => {
-        logBetween(y.put.wood, [-0.62, 0.27, 0], [0.62, 0.27, 0], 0.17, y.bare(0.72), CREAM, 9, '', d())
-        box3(y.put.wood, [0, 0.42, 0], X, UP, Z, [-0.57, 0.57], [-0.02, 0.035], [-0.12, 0.12], y.bare(1.25))
-        for (const m of [-0.4, 0.4]) logBetween(y.put.wood, [m, 0.06, -0.17], [m, 0.06, 0.17], 0.075, y.bare(0.6), CREAM, 6)
+        logBetween(y.raw, [-0.62, 0.27, 0], [0.62, 0.27, 0], 0.17, y.bare(0.72), CREAM, 9, '', d())
+        box3(y.raw, [0, 0.42, 0], X, UP, Z, [-0.57, 0.57], [-0.02, 0.035], [-0.12, 0.12], y.bare(1.25))
+        for (const m of [-0.4, 0.4]) logBetween(y.raw, [m, 0.06, -0.17], [m, 0.06, 0.17], 0.075, y.bare(0.6), CREAM, 6)
         y.mark('sit', [0, 0.455, 0], 0, [0.55, 0.12])
         y.solid(0, 0, 0.62, 0.45, 0.17)
         if (k === 0 && y.full > 0.4) box3(y.put.cloth, [0.3, 0.44, 0], X, UP, Z, [-0.16, 0.16], [0, 0.025], [-0.14, 0.15], y.look.accent, 0)
       })
     }
-  if (y.full > 0.55) y.sub([-0.95, 0, -1.4], 0.7, () => { for (let k = 0; k < 6; k++) logBetween(y.put.wood, [-0.28, 0.052 + (k > 2 ? (k > 4 ? 0.23 : 0.115) : 0), (k > 2 ? (k > 4 ? 1 : k - 2.5) : k) * 0.135], [0.28, 0.052 + (k > 2 ? (k > 4 ? 0.23 : 0.115) : 0), (k > 2 ? (k > 4 ? 1 : k - 2.5) : k) * 0.135], 0.066, y.bare(d.in(0.6, 0.9)), CREAM, 6) }) // prettier-ignore
+  if (y.full > 0.55) y.sub([-0.95, 0, -1.4], 0.7, () => { for (let k = 0; k < 6; k++) logBetween(y.raw, [-0.28, 0.052 + (k > 2 ? (k > 4 ? 0.23 : 0.115) : 0), (k > 2 ? (k > 4 ? 1 : k - 2.5) : k) * 0.135], [0.28, 0.052 + (k > 2 ? (k > 4 ? 0.23 : 0.115) : 0), (k > 2 ? (k > 4 ? 1 : k - 2.5) : k) * 0.135], 0.066, y.bare(d.in(0.6, 0.9)), CREAM, 6) }) // prettier-ignore
 }
 
 export function tent(y: Y, form: number) {
@@ -419,7 +419,7 @@ export function tent(y: Y, form: number) {
     const [R, H, n] = [1.2, 2.45, 12]
     for (let k = 0; k < 7; k++) {
       const e = (k / 7) * TAU + 0.25
-      pole(put.wood, [Math.sin(e) * (R - 0.03), 0, Math.cos(e) * (R - 0.03)], [-Math.sin(e) * 0.24, H + 0.38, -Math.cos(e) * 0.24], 0.024, y.bare(1.1), 5)
+      pole(y.raw, [Math.sin(e) * (R - 0.03), 0, Math.cos(e) * (R - 0.03)], [-Math.sin(e) * 0.24, H + 0.38, -Math.cos(e) * 0.24], 0.024, y.bare(1.1), 5)
     }
     const p = (t: number, k: number, open = 0): V3 => {
       const e = ((k + 0.5) / n) * TAU + open
@@ -445,7 +445,7 @@ export function tent(y: Y, form: number) {
       face(put.cloth, m > 0 ? [u, q, v] : [q, u, v], dark(a, 0.9), 0)
     }
     const lace = (k: number) => p((1.42 + k * 0.17) / H, n)[2]
-    for (let k = 0; k < 4; k++) stick(put.wood, [-0.07, 1.42 + k * 0.17, lace(k)], [0.07, 1.42 + k * 0.17, lace(k)], 0.008, y.bare(1.2))
+    for (let k = 0; k < 4; k++) stick(y.raw, [-0.07, 1.42 + k * 0.17, lace(k)], [0.07, 1.42 + k * 0.17, lace(k)], 0.008, y.bare(1.2))
     turned(put.cloth, 0, 0, [[R - 0.06, 0], [R - 0.06, 0.02], [0, 0.03]], 12, mix(look.flower, look.wood, 0.4), { foot: true }) // prettier-ignore
     for (const [x, c] of [
       [-0.45, a],
@@ -468,16 +468,16 @@ export function tent(y: Y, form: number) {
       face(put.cloth, [q, p, [p[0], p[1] - 0.12, p[2]], [(p[0] + q[0]) / 2, p[1] - 0.21, (p[2] + q[2]) / 2], [q[0], q[1] - 0.12, q[2]]].reverse() as V3[], k % 2 ? look.flower : b, 0) // prettier-ignore
       if (k % 2 === 0) {
         const o = at2(R + 0.75, 0, k)
-        stick(put.trim, at2(R + 0.09, h - 0.03, k), [o[0], 0.02, o[2]], 0.007, ROPE)
-        stick(put.wood, [o[0], 0, o[2]], [o[0] * 1.03, 0.11, o[2] * 1.03], 0.018, y.bare())
+        stick(as(put, 'trim', 'rope'), at2(R + 0.09, h - 0.03, k), [o[0], 0.02, o[2]], 0.007, ROPE)
+        stick(y.raw, [o[0], 0, o[2]], [o[0] * 1.03, 0.11, o[2] * 1.03], 0.018, y.bare())
       }
     }
     for (const m of [-1, 1]) {
       const p = at2(R, 0, m > 0 ? n : n - 1)
       face(put.cloth, [[p[0], 0, p[2]], [p[0] + m * 0.16, 0.75, p[2] + 0.14], [p[0], h - 0.1, p[2]]].slice() as V3[], dark(a, 0.85), 0) // prettier-ignore
-      stick(put.wood, [p[0], 0, p[2]], [p[0], h, p[2]], 0.025, y.bare(1.2))
+      stick(y.raw, [p[0], 0, p[2]], [p[0], h, p[2]], 0.025, y.bare(1.2))
     }
-    pole(put.wood, [0, 0, 0], [0, H + 0.42, 0], 0.03, y.bare(1.2), 7)
+    pole(y.raw, [0, 0, 0], [0, H + 0.42, 0], 0.03, y.bare(1.2), 7)
     bead(put.trim, [0, H + 0.44, 0], 0.05, [0.62, 0.42, 0.1], 1, 7)
     face(put.cloth, [[0.02, H + 0.4, 0], [0.02, H + 0.14, 0], [0.46, H + 0.29, 0.06]], look.flower, 0) // prettier-ignore
     y.mark('door', [0, 0, R + 0.2], 0)
@@ -514,13 +514,13 @@ export function tent(y: Y, form: number) {
   } else {
     // two slopes over a ridge pole, open in front
     const [w, D, h] = [1.05, 1.3, 1.62]
-    for (const z of [-D, D]) for (const m of [-1, 1]) pole(put.wood, [m * w, 0, z], [-m * 0.13, h + 0.2, z], 0.028, y.bare(), 6)
-    logBetween(put.wood, [0, h + 0.0, -D - 0.1], [0, h + 0.0, D + 0.1], 0.03, y.bare(1.1), CREAM, 6)
+    for (const z of [-D, D]) for (const m of [-1, 1]) pole(y.raw, [m * w, 0, z], [-m * 0.13, h + 0.2, z], 0.028, y.bare(), 6)
+    logBetween(y.raw, [0, h + 0.0, -D - 0.1], [0, h + 0.0, D + 0.1], 0.03, y.bare(1.1), CREAM, 6)
     const [nu, nv] = [y.n(8, 4), y.n(4, 2)]
     for (const m of [-1, 1]) {
       sheet(y, nu, nv, (s, t) => [m * (0.02 + (w - 0.03) * t) + m * -0.07 * Math.sin(t * 3.14) * Math.sin(s * 3.14), h + 0.034 - (h + 0.01) * t, m * (D - 2 * D * s)], (i, j) => weave(y, a, b, i, j)) // prettier-ignore
       for (const z of [-D * 0.9, 0, D * 0.9]) {
-        stick(put.wood, [m * (w + 0.1), 0, z], [m * (w + 0.16), 0.12, z], 0.016, y.bare())
+        stick(y.raw, [m * (w + 0.1), 0, z], [m * (w + 0.16), 0.12, z], 0.016, y.bare())
         rope(y, [m * (w - 0.03), 0.07, z], [m * (w + 0.13), 0.08, z], 0, 0.007)
       }
     }
@@ -554,13 +554,13 @@ export function sand(y: Y, form: number) {
     const [u, v] = [a * 2 - 1, b * 2 - 1]
     return [u * (R - 0.04), 0.13 + 0.06 * Math.sin(u * 3 + 1) * Math.cos(v * 4) + 0.22 * Math.exp(-((u + 0.35) ** 2 + (v + 0.3) ** 2) * 9), v * (R - 0.04)]
   }
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) face(put.trim, [f(i / n, j / n), f(i / n, (j + 1) / n), f((i + 1) / n, (j + 1) / n), f((i + 1) / n, j / n)], dark(S, d.in(0.95, 1.05)), 0) // prettier-ignore
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) face(as(put, 'trim', 'earth'), [f(i / n, j / n), f(i / n, (j + 1) / n), f((i + 1) / n, (j + 1) / n), f((i + 1) / n, j / n)], dark(S, d.in(0.95, 1.05)), 0) // prettier-ignore
   const rim: V3[] = [0, 1, 2, 3].flatMap((q) => Array.from({ length: n }, (_, k): V3 => (q === 0 ? f(k / n, 1) : q === 1 ? f(1, 1 - k / n) : q === 2 ? f(1 - k / n, 0) : f(0, k / n))))
-  rim.forEach((p, k) => face(put.trim, [[p[0], 0, p[2]], [rim[(k + 1) % rim.length][0], 0, rim[(k + 1) % rim.length][2]], rim[(k + 1) % rim.length], p], S, 0)) // prettier-ignore
+  rim.forEach((p, k) => face(as(put, 'trim', 'earth'), [[p[0], 0, p[2]], [rim[(k + 1) % rim.length][0], 0, rim[(k + 1) % rim.length][2]], rim[(k + 1) % rim.length], p], S, 0)) // prettier-ignore
   for (const m of [-1, 1]) {
     if (form === 2) {
-      logBetween(put.wood, [-R - 0.1, 0.12, m * R], [R + 0.1, 0.12, m * R], 0.13, y.bare(0.8), CREAM, 8)
-      logBetween(put.wood, [m * R, 0.12, -R + 0.1], [m * R, 0.12, R - 0.1], 0.125, y.bare(0.75), CREAM, 8)
+      logBetween(y.raw, [-R - 0.1, 0.12, m * R], [R + 0.1, 0.12, m * R], 0.13, y.bare(0.8), CREAM, 8)
+      logBetween(y.raw, [m * R, 0.12, -R + 0.1], [m * R, 0.12, R - 0.1], 0.125, y.bare(0.75), CREAM, 8)
     } else {
       const c = y.painted ? [look.accent, look.flower] : [y.w(), y.w(0.92)]
       box3(put.wood, [0, 0, m * R], X, UP, Z, [-R - 0.04, R + 0.04], [0, h], [-0.035, 0.035], c[0])
@@ -571,7 +571,7 @@ export function sand(y: Y, form: number) {
   if (form !== 2) for (const m of [-1, 1]) y.mark('sit', [m * (R - 0.1), h + 0.03, m * (R - 0.1)], m > 0 ? -2.36 : 0.78)
   // a castle, a pail, a spade, a ball
   y.sub([0.25, 0.12, 0.2], 0.4, () => {
-    const s = y.put.trim
+    const s = as(y.put, 'trim', 'earth')
     box3(s, [0, 0, 0], X, UP, Z, [-0.15, 0.15], [0, 0.17], [-0.15, 0.15], dark(S, 0.95), 0)
     for (const a of [-1, 1]) for (const b of [-1, 1]) turned(s, a * 0.16, b * 0.16, [[0.075, 0], [0.06, 0.22], [0, 0.34]], 7, (i) => dark(S, 0.9 + i * 0.08), { foot: true }) // prettier-ignore
     turned(s, 0, 0, [[0.075, 0.16], [0.065, 0.3], [0, 0.42]], 7, (i) => dark(S, 0.9 + i * 0.08), { foot: true }) // prettier-ignore

@@ -1,12 +1,13 @@
 import type { V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import type { Values } from '../base/rows'
+import { later } from '../base/wear'
 import { unit } from '../nature/kit'
 import { bring } from './guest'
 import type { Built, Cut, House } from './house'
 import { bird, cat, FEATHERS, FURS } from './life'
-import { at, bar, dark, face, mix, plate, stick, turned, whole, WHITE, type Frame, type P2 } from './mesh'
-import { IRON, txt, yes } from './raise'
+import { as, at, bar, dark, face, mix, plate, stick, turned, whole, WHITE, type Frame, type P2 } from './mesh'
+import { falls, IRON, laid, txt, yes } from './raise'
 import { washLine } from './yard-home'
 import { box3, hoop } from './yard-kit'
 import { hang } from './yard-town'
@@ -72,7 +73,7 @@ export class Life {
       if (t > 0.95) break
       const p = [0, 1, 2].map((j) => r[0][j] + (r[1][j] - r[0][j]) * t) as V3
       if (h.taken.some((q) => Math.hypot(q.x - p[0], q.z - p[2]) < q.r + 0.25) || h.inside(b, p[0], p[1] + 0.2, p[2])) continue
-      bird(this.put.trim, [p[0], p[1] + b.shape.spec.thick + lift, p[2]], d() * 6.3, c, 1.35, false)
+      bird(as(this.put, 'trim', 'none'), [p[0], p[1] + b.shape.spec.thick + lift, p[2]], d() * 6.3, c, 1.35, false)
       done = true
     }
     return done
@@ -87,13 +88,13 @@ export class Life {
     if (boxes || this.h.wl.round === 'none' || this.h.rich < 1) return false
     const f = this.frame(b, c.side, c.o.v0)
     const u = c.o.u0 + inches(c).w * this.d.pick([0.3, 0.7])
-    cat(this.put.trim, at(f, u, c.o.v0 - 0.004, this.skin(b, c.o.v0)), Math.atan2(f.n[0], f.n[2]) + this.d.in(-0.6, 0.6), this.d.pick(FURS), 0.95, false)
+    cat(as(this.put, 'trim', 'none'), at(f, u, c.o.v0 - 0.004, this.skin(b, c.o.v0)), Math.atan2(f.n[0], f.n[2]) + this.d.in(-0.6, 0.6), this.d.pick(FURS), 0.95, false)
     return true
   }
   /** A weather vane on an end of the ridge or on the tip of a tower. */
   vane(): boolean {
     const { h, d, look } = this
-    const s = this.put.trim
+    const s = as(this.put, 'trim', 'iron')
     let p: V3 | null = null
     const tip = this.body().find((b) => b.n && b.shape.spec.kind === 'cone')
     if (tip) p = [tip.x, tip.shape.top + tip.shape.spec.thick, tip.z]
@@ -169,7 +170,7 @@ export class Life {
     const q = this.door()
     if (!q || ['barn', 'glass', 'bay', 'roll'].includes(q.b.door?.kind ?? 'glass')) return false
     const { c, f } = q
-    const s = this.put.trim
+    const s = as(this.put, 'trim', 'leaf')
     const two = q.b.door!.kind === 'double'
     const u = inches(c).mid + (two ? inches(c).w * 0.25 * this.m : 0)
     const v = c.o.v0 + 1.45
@@ -221,7 +222,7 @@ export class Life {
       for (let k = 0; k < 3; k++)
         for (const i of [0, 1]) {
           const q = (r: number, t: number) => top(x((t / 2) * rows[r][2]), rows[r][1] + (t === 1 ? 0.05 : 0), rows[r][0] + (r === 3 ? t * 0.03 : 0))
-          face(this.put.leaf, [q(k + 1, i), q(k + 1, i + 1), q(k, i + 1), q(k, i)], dark(pale, i ? 0.82 : 1), 0)
+          face(as(this.put, 'leaf', 'cloth'), [q(k + 1, i), q(k + 1, i + 1), q(k, i + 1), q(k, i)], dark(pale, i ? 0.82 : 1), 0)
         }
     }
     return true
@@ -237,8 +238,8 @@ export class Life {
       const v = Math.min(c.o.v1 + 0.12, b.top - 0.25)
       if (!this.free(b, c.side, u - 0.15, u + 0.15, v - 0.7, v + 0.02, 0)) continue
       const e = this.skin(b, v)
-      stick(this.put.trim, at(f, u, v, -0.02), at(f, u, v + 0.03, e + 0.36), 0.014, IRON)
-      stick(this.put.trim, at(f, u, v - 0.22, e - 0.03), at(f, u, v, e + 0.2), 0.01, IRON)
+      stick(as(this.put, 'trim', 'iron'), at(f, u, v, -0.02), at(f, u, v + 0.03, e + 0.36), 0.014, IRON)
+      stick(as(this.put, 'trim', 'iron'), at(f, u, v - 0.22, e - 0.03), at(f, u, v, e + 0.2), 0.01, IRON)
       bring(this.h, at(f, u, v + 0.015, e + 0.31), 0, (y) => hang(y, [0, 0, 0], 1.05), { fine: 0.35 })
       this.take(b, c.side, u - 0.2, u + 0.2, v - 0.7, v + 0.05)
       done = true
@@ -267,8 +268,8 @@ export class Life {
           const e = this.skin(b, v)
           const out = e + 0.55
           for (const x of [-half, half]) {
-            stick(this.put.trim, at(f, u + x, v, -0.02), at(f, u + x, v, out + 0.05), 0.02, this.look.wood)
-            stick(this.put.trim, at(f, u + x, v - 0.36, e - 0.03), at(f, u + x, v - 0.01, e + 0.34), 0.014, this.look.wood)
+            stick(as(this.put, 'trim', 'wood'), at(f, u + x, v, -0.02), at(f, u + x, v, out + 0.05), 0.02, this.look.wood)
+            stick(as(this.put, 'trim', 'wood'), at(f, u + x, v - 0.36, e - 0.03), at(f, u + x, v - 0.01, e + 0.34), 0.014, this.look.wood)
           }
           bring(this.h, [0, 0, 0], 0, (y) => washLine(y, at(f, u - half, v, out), at(f, u + half, v, out), 0.05, 0.9), { fine: 0.4 })
           return true
@@ -317,7 +318,7 @@ export class Life {
   ladder(): boolean {
     const q = this.slope(2.2, true)
     if (!q || q.b.shape.spec.kind === 'gambrel' || q.b.shape.spec.kind === 'mansard' || q.v[1] < 0.35) return false
-    const s = this.put.trim
+    const s = as(this.put, 'trim', 'wood')
     const up = q.b.shape.spec.thick + ({ metal: 0.042, boards: 0.042, tile: 0.09 }[q.b.roof.cover as 'tile'] ?? 0.068)
     const p = (a: number, c: number, e = 0): V3 => [0, 1, 2].map((k) => q.o[k] + q.u[k] * a + q.v[k] * c + q.n[k] * (up + e)) as V3
     for (const t of [0.72, 0.3, 0.5, 0.85, 0.15]) {
@@ -333,7 +334,7 @@ export class Life {
   }
   /** Panels that drink the sun, on a slope or stood on a flat roof. */
   sun(): boolean {
-    const s = this.put.trim
+    const s = as(this.put, 'trim', 'glass')
     const [deep, rim]: V3[] = [[0.018, 0.035, 0.09], [0.5, 0.52, 0.55]] // prettier-ignore
     const panel = (o: V3, u: V3, v: V3, n: V3, w: number, l: number, stood = false) => {
       box3(s, o, u, v, n, [0, w], [0, l], [stood ? -0.06 : -0.19, 0], rim, 0)
@@ -379,6 +380,7 @@ export class Life {
   /** A dish on a high wall. */
   dish(): boolean {
     const s = this.put.trim
+    const iron = as(this.put, 'trim', 'iron')
     for (const b of this.body()) {
       if (b.n || b.taper) continue
       for (const w of [this.m > 0 ? 1 : 3, 0, 2]) for (const e of [1, -1]) {
@@ -387,7 +389,7 @@ export class Life {
         if (v < 1.9 || !this.free(b, w, u - 0.3, u + 0.3, v - 0.35, v + 0.4)) continue
         const f = this.frame(b, w, v)
         const o = at(f, u, v, this.skin(b, v) + 0.34)
-        stick(s, at(f, u, v - 0.05, -0.03), o, 0.022, IRON)
+        stick(iron, at(f, u, v - 0.05, -0.03), o, 0.022, IRON)
         const n = unit([f.n[0] + f.u[0] * 0.4, 0.45, f.n[2] + f.u[2] * 0.4])
         const x = unit([n[2], 0, -n[0]])
         const y: V3 = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
@@ -398,7 +400,7 @@ export class Life {
           face(s, [p(0.2, k, 0.05), p(0.33, k, 0.13), p(0.33, k + 1, 0.13), p(0.2, k + 1, 0.05)], dark(front, 1.06), 0)
           face(s, [p(0.33, k, 0.13), p(0, 0, -0.01), p(0.33, k + 1, 0.13)], back, 0)
         }
-        stick(s, p(0.31, 7, 0.115), p(0, 0, 0.3), 0.01, IRON)
+        stick(iron, p(0.31, 7, 0.115), p(0, 0, 0.3), 0.01, IRON)
         turned(s, p(0, 0, 0.3)[0], p(0, 0, 0.3)[2], [[0.035, p(0, 0, 0.3)[1] - 0.04], [0.035, p(0, 0, 0.3)[1] + 0.04]], 6, back, { foot: true, top: true }) // prettier-ignore
         this.take(b, w, u - 0.35, u + 0.35, v - 0.4, v + 0.4)
         return true
@@ -427,7 +429,7 @@ export class Life {
         if (b.cuts.some((q) => q.side === w && q.o.u0 - 0.14 < u + 0.06 && q.o.u1 + 0.14 > u - 0.06) || [b.top - 0.3, 0.9].some((v) => this.h.covered(b, b.sides[w], u - 0.06, u + 0.06, 0.1, v)))
           continue
         const d = this.skin(b, 0) + 0.075
-        const s = this.put.trim
+        const s = as(this.put, 'trim', 'iron')
         const low = Math.max(0.3, y - 0.32)
         const step = b.jetty && b.floors > 1 ? b.jetty : 0
         if (step) continue
@@ -465,16 +467,16 @@ export class Life {
         const r = g * (0.8 + 0.2 * Math.abs(Math.sin(i * 2.7 + u * 9)))
         return [u + Math.cos(t) * a * r, v + Math.sin(t) * c * r]
       }) // prettier-ignore
-      const s = this.put.trim
+      const s = as(this.put, 'trim', 'plaster')
       if (d.yes(0.55)) {
         plate(s, f, pts(1), -0.01, 0.007, dark(col, 0.72), 'k')
-        plate(s, f, pts(0.88), -0.01, 0.011, mix(this.look.stone, [0.42, 0.22, 0.13], 0.6), 'k')
+        plate(as(this.put, 'trim', 'brick'), f, pts(0.88), -0.01, 0.011, mix(this.look.stone, [0.42, 0.22, 0.13], 0.6), 'k')
         const brick: V3 = [0.5, 0.2, 0.11]
         for (let r = -1; r <= 1; r++)
           for (const x of r % 2 ? [-0.24, 0.02] : [-0.36, -0.11, 0.14]) {
             const [p, y] = [u + x, v + r * 0.1]
             if (Math.abs(p + 0.11 - u) > a * 0.62 || Math.abs(r * 0.1) + 0.05 > c * 0.62) continue
-            bar(s, f, p, p + 0.22, y - 0.04, y + 0.04, 0, 0.02, dark(brick, d.in(0.8, 1.25)), 'k')
+            bar(as(this.put, 'trim', 'brick'), f, p, p + 0.22, y - 0.04, y + 0.04, 0, 0.02, dark(brick, d.in(0.8, 1.25)), 'k')
           }
       } else plate(s, f, pts(1), -0.01, 0.009, mix(col, d.yes() ? WHITE : [0.3, 0.26, 0.2], 0.16), 'k')
       this.take(b, w, u - a, u + a, v - c, v + c)
@@ -493,7 +495,7 @@ export class Life {
       const [a, z, y] = [c.o.u0 - 0.1, c.o.u1 + 0.1, c.o.v1 + 0.12]
       const [lo, out] = [y - 0.36, e + 0.5]
       const n = 4
-      const s = this.put.leaf
+      const s = as(this.put, 'leaf', 'cloth')
       for (let k = 0; k < n; k++) {
         const [p, q] = [a + ((z - a) * k) / n, a + ((z - a) * (k + 1)) / n]
         const col = k % 2 ? c2 : c1
@@ -505,12 +507,73 @@ export class Life {
     }
     return true
   }
+  /** Left alone, plaster falls off its walls and what they are built of looks out: a flat face just over the wall. */
+  falling() {
+    const d = this.d.of('falling')
+    const s = this.put.stone.i.length ? this.put.stone : this.put.trim
+    const l = later(s)
+    const body = this.body()
+    if (!body.length) return
+    for (let k = 0, n = 0; k < 24 && n < 4; k++) {
+      const b = d.pick(body)
+      const [w, a, c] = [whole(d, 0, 3), d.in(0.3, 0.75), d.in(0.22, 0.5)]
+      const [x, y, at0, brick] = [d.in(-1, 1), d(), d.in(0.15, 0.9), d.in(0.8, 1.2)]
+      if (b.n || b.taper) continue
+      const v = b.foot + c + 0.1 + y * Math.max(0, b.top - b.foot - c * 2 - 0.2)
+      if (!['plaster', 'clay', 'timber'].includes(this.h.kindOf(b, v > b.base + b.fh ? 1 : 0))) continue
+      if ((b.jetty || b.from === 1) && v - c < b.base + b.fh + 0.1 && v + c > b.base + b.fh - 0.3) continue
+      const u = x * (b.sides[w].half - a - 0.1)
+      if (!this.free(b, w, u - a, u + a, v - c, v + c, 0.02)) continue
+      const pts = Array.from({ length: 9 }, (_, i): P2 => {
+        const [t, r] = [(i / 9) * Math.PI * 2, 0.82 + 0.18 * Math.abs(Math.sin(i * 2.3 + x * 9))]
+        return [u + Math.cos(t) * a * r, v + Math.sin(t) * c * r]
+      })
+      const from = l.shape.count
+      face(l.shape, pts.map((p) => at(this.frame(b, w, v), p[0], p[1], 0.002)), dark(mix(this.look.stone, [0.42, 0.18, 0.1], 0.72), brick), 1) // prettier-ignore
+      l.comes.push({ from, to: l.shape.count, at: at0, spare: true })
+      this.take(b, w, u - a, u + a, v - c, v + c)
+      n++
+    }
+  }
+}
+
+/** From which neglect each sign of life is gone: whoever fed the cat went first. (The birds stay.) */
+const GOES: Partial<Record<string, number>> = { cat: 0.12, washing: 0.15, wreath: 0.2, open: 0.3, baskets: 0.35, awnings: 0.55 }
+/** What comes with neglect is bent, moved and put in the middle with the house it comes to. */
+function follow(h: House) {
+  const [lean, thing] = [h.lean.bind(h), h.thing.bind(h)]
+  const all = () => Object.values(h.put).map(later)
+  const turns = () => all().flatMap((l) => l.falls.flatMap((f) => f.turns ?? []))
+  h.lean = (...a) => {
+    const [put, marks] = [h.put, h.marks]
+    const list = turns()
+    h.put = { ...put, ...Object.fromEntries(all().map((l, k) => [`later-${k}`, l.shape])) }
+    h.marks = [...marks, ...list.map((t) => ({ kind: 'top' as const, at: t.about }))]
+    lean(...a)
+    list.forEach((t, k) => (t.about = h.marks[marks.length + k].at))
+    h.put = put
+    h.marks = marks
+  }
+  h.thing = (...a) => {
+    const [t, [x, z]] = thing(...a)
+    for (const l of all()) {
+      l.built = true
+      l.shape.warp((p, q, r) => [p - x, q, r - z])
+    }
+    for (const q of turns()) q.about = [q.about[0] - x, q.about[1], q.about[2] - z]
+    return [t, [x, z]]
+  }
 }
 
 /** What a building shows of those who live in it: `much` 0 to 1. */
 export function live(h: House, v: Values, much: number, d: Dice, m: number) {
   const q = new Life(h, d, m)
   const kind = txt(v, 'kind')
+  follow(h)
+  signs(h, v, much, d, q, kind)
+  if (!h.far) q.falling()
+}
+function signs(h: House, v: Values, much: number, d: Dice, q: Life, kind: string) {
   // (panels and a dish are of today: asked for by a setting of their own)
   if (yes(v, 'sun')) {
     q.sun()
@@ -531,6 +594,9 @@ export function live(h: House, v: Values, much: number, d: Dice, m: number) {
   while (left > 0 && pool.length) {
     const [what] = d.pick(pool, pool.map(([, w]) => w)) // prettier-ignore
     pool.splice(pool.findIndex(([k]) => k === what), 1) // prettier-ignore
-    if (q[what]()) left--
+    let some = false
+    const bits = laid(h, () => (some = q[what]()))
+    if (GOES[what]) falls(bits, { gone: GOES[what] })
+    if (some) left--
   }
 }

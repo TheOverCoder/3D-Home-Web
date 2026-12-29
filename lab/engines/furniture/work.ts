@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import { type V3 } from '../../../src/lib/sculpt'
 import { hex, lit, mixed, type Bench, type Finish } from './bench'
 import { board, circle, curve, oval, pillow, pipe, plank, plankAt, post, rod, squared, steps, sweep, thrown, turned } from './form'
@@ -14,8 +15,8 @@ import { flame, logs } from './wet'
 
 type P2 = [number, number]
 const paint = (h: string): Finish => ({ is: 'paint', c: hex(h) })
-const glaze = (h: string): Finish => ({ is: 'glaze', c: hex(h) })
-const cloth = (h: string): Finish => ({ is: 'cloth', c: hex(h) })
+const glaze = (h: string, of?: Matter): Finish => ({ of, is: 'glaze', c: hex(h) })
+const cloth = (h: string, of?: Matter): Finish => ({ of, is: 'cloth', c: hex(h) })
 const FLAT: V3 = [Math.PI / 2, 0, 0]
 const tones = (D: Design) => [D.plan.cloth, D.plan.accent, D.plan.second, D.plan.paint]
 /** Colours laid on a face that looks along +z: (x, y) round a middle. */
@@ -27,6 +28,7 @@ const drawn = (b: Bench, l: readonly Patch[], at: V3, k = 1) =>
       0.0002,
     ).place(at, FLAT),
     'hard',
+    'paper',
   )
 /** Something flat of any outline (x, y), from z0 to z1. */
 const cutOut = (points: P2[], z0: number, z1: number) => sweep([[0, 0, z0], [0, 0, z1]], () => points) // prettier-ignore
@@ -292,11 +294,12 @@ function mat(b: Bench, D: Design, a: Ask) {
       0.0003,
     ),
     'soft',
+    'cloth',
   )
   if (a.dressed)
     for (let k = 0; k < 3; k++) {
       const d = b.d.of(`letter ${k}`)
-      b.put(plankAt(0, 0.0135 + k * 0.0016, 0, 0.062, 0.0015, 0.044, 0), glaze(['#f6f1e4', '#e9d9b8', '#cfe0e6'][k]), {
+      b.put(plankAt(0, 0.0135 + k * 0.0016, 0, 0.062, 0.0015, 0.044, 0), glaze(['#f6f1e4', '#e9d9b8', '#cfe0e6'][k], 'paper'), {
         at: [0.1 + d.bell() * 0.08, 0, 0.02 + d.bell() * 0.05],
         turn: [0, d.bell() * 1.4, 0],
       })
@@ -410,6 +413,7 @@ function canvas(b: Bench, D: Design, a: Ask) {
       .place([0, 0, 0], FLAT)
       .place(way.at, way.turn),
     'hard',
+    'cloth',
   )
   b.solid(-hx, hx, 0, h, -z, z)
   b.mark('stand', [0.12, 0, z + 0.4], { turn: Math.PI, act: 'paint', room: [0.3, 0.3] })
@@ -436,7 +440,7 @@ function paints(b: Bench, D: Design, a: Ask) {
   // a palette with its blots, and tubes
   b.put(board(oval(0.13, 0.1, 14), [[0.002, 0], [0, 0.003], [0, 0.008], [0.002, 0.01]]), { is: 'wood', c: hex('#d9b57e') }, { at: [hx * 0.42, y, hz * 0.28], turn: [0, 0.4, 0] }) // prettier-ignore
   const c = ['#d8452f', '#f0b93c', '#3f7fae', '#6f9a4a', '#f4eee2', '#8a4a8a']
-  for (let k = 0; k < 6; k++) b.put(turned([[0.017, -0.001], [0.013, 0.006], [0, 0.009]], 7), glaze(c[k]), { at: [hx * 0.42 + Math.cos(k * 0.75 + 0.6) * 0.085, y + 0.0095, hz * 0.28 + Math.sin(k * 0.75 + 0.6) * 0.062] }) // prettier-ignore
+  for (let k = 0; k < 6; k++) b.put(turned([[0.017, -0.001], [0.013, 0.006], [0, 0.009]], 7), glaze(c[k], 'paint'), { at: [hx * 0.42 + Math.cos(k * 0.75 + 0.6) * 0.085, y + 0.0095, hz * 0.28 + Math.sin(k * 0.75 + 0.6) * 0.062] }) // prettier-ignore
   for (let k = 0; k < 4; k++)
     b.put(rod([-hx * 0.5 + k * 0.045, y + 0.012, hz * 0.1], [-hx * 0.5 + k * 0.045 + 0.01, y + 0.012, hz * 0.1 + 0.095], 0.0125, { seg: 6, to: 0.009 }), glaze(c[(k + Math.floor(d() * 6)) % 6]))
   for (let k = 0; k < 3; k++) b.put(turned([[0.06, 0], [0.06, 0.1], [0.052, 0.104], [0, 0.103]], b.seg(10)), glaze(c[(k * 2 + 1) % 6]), { at: [-hx * 0.55 + k * hx * 0.5, 0.2172, 0] }) // prettier-ignore
@@ -457,7 +461,7 @@ function wheel(b: Bench, D: Design, a: Ask) {
   b.put(board(squared(hx, hz * 0.62 + 0.03, 0.05, 3), [[0.01, h - 0.11], [0, h - 0.1], [0, h + 0.03], [0.015, h + 0.03], [0.02, h - 0.08]]), glaze('#cfd6d2'), { at: [0, 0, z0] }) // prettier-ignore
   b.put(turned([[0.028, 0.02], [0.028, h - 0.05], [0.17, h - 0.045], [0.172, h - 0.02], [0, h - 0.02]], b.seg(18)), D.metal, { at: [0, 0, z0] }) // prettier-ignore
   b.put(turned([[0.24, 0.05], [0.245, 0.06], [0.245, 0.11], [0, 0.115]], b.seg(18)), { is: 'stone', c: hex('#a9a296') }, { at: [0, 0, z0] }) // prettier-ignore
-  b.put(turned([[0.045, 0], [0.09, 0.06], [0.1, 0.12], [0.07, 0.2], [0.05, 0.24], [0.062, 0.27], [0.054, 0.268], [0.043, 0.24], [0, 0.23]], b.seg(16)), { is: 'cloth', c: hex('#b8704a') }, { at: [0, h - 0.0208, z0], plain: true }) // prettier-ignore
+  b.put(turned([[0.045, 0], [0.09, 0.06], [0.1, 0.12], [0.07, 0.2], [0.05, 0.24], [0.062, 0.27], [0.054, 0.268], [0.043, 0.24], [0, 0.23]], b.seg(16)), { is: 'cloth', of: 'clay', c: hex('#b8704a') }, { at: [0, h - 0.0208, z0], plain: true }) // prettier-ignore
   // the stool before it, joined to it by its foot board
   const y = 0.48
   const zs = hz - 0.17
@@ -495,10 +499,10 @@ function schoolDesk(b: Bench, D: Design, a: Ask) {
   b.put(plankAt(0, 0, 0, hx, 0.011, 0.2, 0.005), f, lid)
   if (a.dressed) {
     const T = 0.0108
-    b.put(plankAt(-0.02, T + 0.004, 0.02, 0.105, 0.0045, 0.074, 0), glaze(d.pick([D.plan.accent, D.plan.cloth, '#d8a24a'])), lid)
-    b.put(plankAt(-0.02, T + 0.009, 0.02, 0.1, 0.0035, 0.07, 0), glaze('#f8f3e6'), lid)
-    b.put(plankAt(-0.02, T + 0.0105, 0.02, 0.0015, 0.003, 0.07, 0), glaze('#cfc6b4'), lid)
-    b.put(rod([0.14, T + 0.004, -0.04], [0.16, T + 0.004, 0.09], 0.0045, { seg: 5 }), glaze('#e0a82e'), lid)
+    b.put(plankAt(-0.02, T + 0.004, 0.02, 0.105, 0.0045, 0.074, 0), glaze(d.pick([D.plan.accent, D.plan.cloth, '#d8a24a']), 'paper'), lid)
+    b.put(plankAt(-0.02, T + 0.009, 0.02, 0.1, 0.0035, 0.07, 0), glaze('#f8f3e6', 'paper'), lid)
+    b.put(plankAt(-0.02, T + 0.0105, 0.02, 0.0015, 0.003, 0.07, 0), glaze('#cfc6b4', 'paper'), lid)
+    b.put(rod([0.14, T + 0.004, -0.04], [0.16, T + 0.004, 0.09], 0.0045, { seg: 5 }), glaze('#e0a82e', 'paint'), lid)
   }
   b.mark('sit', [0, y, zs], { turn: Math.PI, room: [hx, 0.14], act: 'write' }).solid(-hx, hx, 0, h, -hz, hz)
 }
@@ -507,7 +511,7 @@ function blackboard(b: Bench, D: Design, a: Ask) {
   const d = b.d.of('board')
   const [hx, h] = [a.w / 2, a.h]
   const f = D.frame.is === 'metal' ? D.wood : D.frame
-  b.put(plank(-hx + 0.01, hx - 0.01, 0.03, h - 0.01, 0, 0.016, 0), glaze(d.pick(['#3d5f50', '#38463f', '#3d5f50'])))
+  b.put(plank(-hx + 0.01, hx - 0.01, 0.03, h - 0.01, 0, 0.016, 0), glaze(d.pick(['#3d5f50', '#38463f', '#3d5f50']), 'stone'))
   for (const s of [-1, 1]) b.put(plank(s < 0 ? -hx : hx - 0.045, s < 0 ? -hx + 0.045 : hx, 0.02, h, 0, 0.028, 0.004, 'z', true), f, { up: true })
   b.put(plank(-hx + 0.04, hx - 0.04, h - 0.045, h, 0, 0.028, 0.004, 'z', true), f)
   b.put(plank(-hx, hx, 0, 0.03, 0, 0.085, 0.004), f)
@@ -539,7 +543,8 @@ function blackboard(b: Bench, D: Design, a: Ask) {
   const two = Object.keys(topics).sort((p, q) => d.of(p)() - d.of(q)())
   drawn(b, topics[two[0]], L, s)
   if (hx > 0.6) drawn(b, topics[two[1]], R, s)
-  for (let k = 0; k < 4; k++) b.put(rod([-hx * 0.3 + k * 0.09, 0.036, 0.058], [-hx * 0.3 + k * 0.09 + 0.055, 0.036, 0.06], 0.0075, { seg: 5 }), glaze(['#f4f0e6', '#f0cf6a', '#eea0a0', '#9fcbe0'][k]))
+  for (let k = 0; k < 4; k++)
+    b.put(rod([-hx * 0.3 + k * 0.09, 0.036, 0.058], [-hx * 0.3 + k * 0.09 + 0.055, 0.036, 0.06], 0.0075, { seg: 5 }), glaze(['#f4f0e6', '#f0cf6a', '#eea0a0', '#9fcbe0'][k], 'stone'))
   b.put(plankAt(hx * 0.42, 0.049, 0.055, 0.07, 0.02, 0.026, 0.004), D.wood)
   b.mark('wall', [0, 0, 0], { turn: 0 })
 }
@@ -567,7 +572,7 @@ function globe(b: Bench, D: Design, a: Ask) {
     const p = [ball.p[k * 3] / r, ball.p[k * 3 + 1] / r, ball.p[k * 3 + 2] / r]
     ball.m[k] = seeds.some((q) => { const l = Math.hypot(...q); return Math.hypot(p[0] - q[0] / l, p[1] - q[1] / l, p[2] - q[2] / l) < 0.46 }) ? 1 : 0 // prettier-ignore
   }
-  b.put(ball.place([0, 0, 0], [0, 0, 0.4]), { is: 'glaze', c: hex(D.look.id === 'royal' || D.look.id === 'classic' ? '#8fa9a0' : '#5f9db0'), c2: hex('#c9b06a') }, { at: [0, cy, 0] })
+  b.put(ball.place([0, 0, 0], [0, 0, 0.4]), { is: 'glaze', of: 'paper', c: hex(D.look.id === 'royal' || D.look.id === 'classic' ? '#8fa9a0' : '#5f9db0'), c2: hex('#c9b06a') }, { at: [0, cy, 0] })
   b.put(sweep(steps(-1.4, 1.4, 10).map((t): V3 => [Math.cos(t) * (r + 0.012), cy + Math.sin(t) * (r + 0.012), 0]), () => cutRectAt(0.004, 0.01), { up: [0, 0, 1] }), D.metal) // prettier-ignore
   b.put(rod([0, cy, 0], [R, cy, 0], 0.006, { seg: 4 }), D.metal)
   b.solid(-R, R, 0, a.h, -R, R)
@@ -602,7 +607,7 @@ function couch(b: Bench, D: Design, a: Ask) {
 function eyechart(b: Bench, D: Design, a: Ask) {
   const [hx, h] = [a.w / 2, a.h]
   b.put(plank(-hx, hx, 0, h, 0, 0.016, 0.003, 'z'), D.frame.is === 'metal' ? D.metal : D.wood)
-  b.put(plank(-hx + 0.014, hx - 0.014, 0.014, h - 0.014, 0.01, 0.0172, 0), glaze('#faf7ee'))
+  b.put(plank(-hx + 0.014, hx - 0.014, 0.014, h - 0.014, 0.01, 0.0172, 0), glaze('#faf7ee', 'paper'))
   const d = b.d.of('chart')
   const l: Patch[] = []
   const ink = hex('#2e2c2a')
@@ -644,7 +649,7 @@ function scale(b: Bench, D: Design, a: Ask) {
 const CRUST = ['#c98a4a', '#b8703a', '#d99c58', '#a9622f']
 /** A loaf of one kind or another, its foot at `at`. */
 export function loaf(b: Bench, at: V3, kind: number, s: number, turn = 0) {
-  const crust: Finish = { is: 'glaze', c: hex(CRUST[kind % 4]), c2: hex('#ecd0a0') }
+  const crust: Finish = { is: 'glaze', of: 'food', c: hex(CRUST[kind % 4]), c2: hex('#ecd0a0') }
   const o = { at: [at[0], at[1] - 0.0035 * s, at[2]] as V3, turn: [0, turn, 0] as V3, plain: true }
   if (kind % 4 === 0) b.put(pillow(0.05 * s, 0.045 * s, 0.13 * s, { nx: 3, nz: 6, square: 2.4, under: 0.3, mark: (_, j) => j % 2 === 1 }).place([0, 0.011 * s, 0]), crust, o)
   else if (kind % 4 === 1) {
@@ -683,14 +688,14 @@ function cakes(b: Bench, D: Design, a: Ask) {
       else {
         b.put(plankAt(x, y + 0.006, 0.02, 0.13, 0.0075, 0.17, 0.003), what === 'tarts' ? glaze('#f4eee2') : D.wood)
         const T = y + 0.0128
-        if (what === 'rolls') for (const q of [-1, 0, 1]) b.put(turned([[0.03, 0], [0.036, 0.02], [0, 0.04]], 6), glaze(CRUST[(q + i++ + 4) % 4]), { at: [x + q * 0.083, T, 0.02] }) // prettier-ignore
+        if (what === 'rolls') for (const q of [-1, 0, 1]) b.put(turned([[0.03, 0], [0.036, 0.02], [0, 0.04]], 6), glaze(CRUST[(q + i++ + 4) % 4], 'food'), { at: [x + q * 0.083, T, 0.02] }) // prettier-ignore
         else if (what === 'loaves') for (const q of [-1, 0, 1]) loaf(b, [x + q * 0.083, T, 0.02], 0, 0.82, 0.06 * q)
         else for (const q of [-1, 0, 1]) for (const w of [-1, 1]) {
           const p: V3 = [x + q * 0.082, T, 0.02 + w * 0.075]
-          if (what === 'buns') b.put(turned([[0.026, 0], [0.037, 0.012], [0.032, 0.03], [0, 0.04]], 7), glaze(CRUST[(q + w + 4) % 4]), { at: p }) // prettier-ignore
+          if (what === 'buns') b.put(turned([[0.026, 0], [0.037, 0.012], [0.032, 0.03], [0, 0.04]], 7), glaze(CRUST[(q + w + 4) % 4], 'food'), { at: p }) // prettier-ignore
           else {
-            b.put(turned([[0.026, 0], [0.037, 0.018], [0.03, 0.018], [0, 0.014]], 7), glaze('#d9a860'), { at: p }) // prettier-ignore
-            b.put(turned([[0.028, 0.013], [0.02, 0.026], [0, 0.03]], 7), glaze(['#c8323a', '#f0cf6a', '#6b4130'][(k + i + q + 1) % 3]), { at: p }) // prettier-ignore
+            b.put(turned([[0.026, 0], [0.037, 0.018], [0.03, 0.018], [0, 0.014]], 7), glaze('#d9a860', 'food'), { at: p }) // prettier-ignore
+            b.put(turned([[0.028, 0.013], [0.02, 0.026], [0, 0.03]], 7), glaze(['#c8323a', '#f0cf6a', '#6b4130'][(k + i + q + 1) % 3], 'food'), { at: p }) // prettier-ignore
           }
         } // prettier-ignore
       }
@@ -709,7 +714,7 @@ function cakes(b: Bench, D: Design, a: Ask) {
 function oven(b: Bench, D: Design, a: Ask) {
   const d = b.d.of('oven')
   const [hx, hz, h] = [a.w / 2, a.d / 2, a.h]
-  const brick: Finish = { is: 'stone', c: hex(d.pick(['#b9694a', '#c9b79a', '#a8573c'])), c2: hex('#d8c6a8') }
+  const brick: Finish = { is: 'stone', of: 'brick', c: hex(d.pick(['#b9694a', '#c9b79a', '#a8573c'])), c2: hex('#d8c6a8') }
   const base = 0.78
   const pale = mixed(brick.c, [1, 0.96, 0.88], 0.62)
   for (const s of [-1, 1]) b.put(plank(s < 0 ? -hx : 0.36, s < 0 ? -0.36 : hx, 0, base, -hz, hz - 0.012, 0), { is: 'stone', c: pale })
@@ -737,7 +742,7 @@ function oven(b: Bench, D: Design, a: Ask) {
     })
   }
   for (const s of [-1, 1]) b.put(plankAt(s * (r + 0.052), top + 0.048, zf + 0.02, 0.052, 0.05, 0.03, 0.005, 'z'), brick)
-  b.own(sheet([{ p: mouth(0.78).map(([x, y]): P2 => [x, -y - 0.01]), c: hex('#e8662c') }, { p: mouth(0.52).map(([x, y]): P2 => [x, -y - 0.01]), c: hex('#ffc04a') }], 0, 0.0004).place([0, top, zf + 0.0046], FLAT), 'glow') // prettier-ignore
+  b.own(sheet([{ p: mouth(0.78).map(([x, y]): P2 => [x, -y - 0.01]), c: hex('#e8662c') }, { p: mouth(0.52).map(([x, y]): P2 => [x, -y - 0.01]), c: hex('#ffc04a') }], 0, 0.0004).place([0, top, zf + 0.0046], FLAT), 'glow', 'none') // prettier-ignore
   b.put(plank(-0.13, 0.13, h - 0.16, h, -hz + 0.05, -hz + 0.35, 0.01), { is: 'paint', c: mixed(hex(D.plan.wall), [1, 1, 1], 0.45) })
   // loaves on its ledge, the long peel leaning by it
   if (a.dressed) {
@@ -865,7 +870,7 @@ function cubes(b: Bench, D: Design, a: Ask) {
           if (bx + bw < x1)
             b.put(
               plank(bx, bx + bw, y - 0.0008, y + tall * (0.6 + q.of(`h${j}`)() * 0.28), -hz + 0.05, hz - 0.05, 0.003, 'z'),
-              glaze(q.of(`c${j}`).pick([...tones(D), '#c25b46', '#f0b93c', '#4f7a8a'])),
+              glaze(q.of(`c${j}`).pick([...tones(D), '#c25b46', '#f0b93c', '#4f7a8a']), 'paper'),
             )
         }
     }
@@ -903,7 +908,7 @@ function tent(b: Bench, D: Design, a: Ask) {
     b.put(rod([s * at(0.35) * 0.74, 0.35, at(0.35) + 0.005], [s * (at(0.35) + 0.01), 0.39, at(0.39)], 0.01, { seg: 5 }), D.second)
   }
   // stars or spots sewn on it, a soft floor, a cushion in it
-  for (const g of [Math.PI / 2, -Math.PI / 2]) for (const [y, u] of [[0.25, -0.4], [0.32, 0.4], [0.6, 0.02], [0.9, -0.1]]) if (y < top - 0.25) b.own(sheet([{ p: circle(0.045, 8), c: hex(D.plan.accent) }], 0).place([0, 0, 0], FLAT).place([u * at(y), y, at(y) + 0.0085], [-Math.atan((r - 0.02) / top), 0, 0]).place([0, 0, 0], [0, g, 0]), 'soft') // prettier-ignore
+  for (const g of [Math.PI / 2, -Math.PI / 2]) for (const [y, u] of [[0.25, -0.4], [0.32, 0.4], [0.6, 0.02], [0.9, -0.1]]) if (y < top - 0.25) b.own(sheet([{ p: circle(0.045, 8), c: hex(D.plan.accent) }], 0).place([0, 0, 0], FLAT).place([u * at(y), y, at(y) + 0.0085], [-Math.atan((r - 0.02) / top), 0, 0]).place([0, 0, 0], [0, g, 0]), 'soft', 'cloth') // prettier-ignore
   b.put(plank(-r + 0.05, r - 0.05, 0, 0.035, -r + 0.05, r - 0.06, 0.01), D.cloth.is === 'leather' ? D.second : D.cloth, { plain: true })
   thrownCushion(b, D.second, [-0.1, 0.17, -r * 0.38], 0.15, 0.5, 0.3)
   // a pennant on it
@@ -976,12 +981,12 @@ function playTable(b: Bench, D: Design, a: Ask) {
   const y = h - 0.0008
   if (d.yes(0.5)) {
     // a drawing and its crayons
-    b.put(plankAt(0, 0.002, 0, 0.13, 0.002, 0.095, 0), glaze('#faf6ea'), { at: [-0.04, y, 0.04], turn: [0, 0.3, 0] })
-    b.own(sheet(painted(d.pick(['sun', 'flower', 'cat', 'balloon', 'fish']), 1.3, d, D.plan).slice(1).map(({ p, c: q }) => ({ p: p.map(([u, v]): P2 => [u * 0.085, -v * 0.085]), c: q })), 0.0042, 0.0001).place([-0.04, y, 0.04], [0, 0.3, 0]), 'hard') // prettier-ignore
+    b.put(plankAt(0, 0.002, 0, 0.13, 0.002, 0.095, 0), glaze('#faf6ea', 'paper'), { at: [-0.04, y, 0.04], turn: [0, 0.3, 0] })
+    b.own(sheet(painted(d.pick(['sun', 'flower', 'cat', 'balloon', 'fish']), 1.3, d, D.plan).slice(1).map(({ p, c: q }) => ({ p: p.map(([u, v]): P2 => [u * 0.085, -v * 0.085]), c: q })), 0.0042, 0.0001).place([-0.04, y, 0.04], [0, 0.3, 0]), 'hard', 'paper') // prettier-ignore
     for (let k = 0; k < 5; k++)
       b.put(
         rod([0.12 + k * 0.012, y + 0.006, -0.1 + k * 0.034], [0.2 + (k % 2) * 0.012, y + 0.006, -0.12 + k * 0.034], 0.0065, { seg: 5 }),
-        glaze(['#d8452f', '#f0b93c', '#3f7fae', '#6f9a4a', '#8a4a8a'][k]),
+        glaze(['#d8452f', '#f0b93c', '#3f7fae', '#6f9a4a', '#8a4a8a'][k], 'paint'),
       )
   } else {
     // a tower of blocks
@@ -1037,7 +1042,7 @@ function nest(b: Bench, D: Design, a: Ask) {
   // the egg: open in front
   const cy = h * 0.55
   const [rx, ry] = [r * 0.82, h * 0.3]
-  const cane: Finish = { is: 'cloth', c: hex('#c9a062'), c2: hex('#9a7038') }
+  const cane: Finish = { is: 'cloth', of: 'wood', c: hex('#c9a062'), c2: hex('#9a7038') }
   const n = b.fine ? 14 : 11
   const gap = 0.95
   const at = (t: number, v: number): V3 => [Math.sin(t) * rx * Math.cos(v), cy + Math.sin(v) * ry, 0.04 - Math.cos(t) * rx * 0.92 * Math.cos(v)]
@@ -1085,9 +1090,9 @@ function potting(b: Bench, D: Design, a: Ask) {
   const y = m - 0.0008
   const x0 = -hx + 0.27
   b.put(board(squared(0.2, 0.13), [[0.01, 0], [0, 0.05], [0.012, 0.05], [0.014, 0.036]], { caps: [true, true] }), D.wood, { at: [x0, y, 0.03], tone: 0.85 }) // prettier-ignore
-  b.put(plankAt(x0, y + 0.034, 0.03, 0.187, 0.006, 0.117, 0), cloth('#5a4030'))
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const s of [-1, 1]) b.put(leaf(0.045, 0.026, 0, 0.12, 0.9), cloth(green[(i + j) % 4]), { at: [x0 - 0.135 + i * 0.09, y + 0.038, -0.045 + j * 0.075], turn: [0, s * 1.5 + i, 0], plain: true }) // prettier-ignore
-  for (let k = 0; k < 4; k++) b.put(turned([[0.042, 0], [0.058, 0.07], [0.064, 0.071], [0.066, 0.092], [0.056, 0.092], [0.05, 0.07], [0, 0.066]], b.seg(10)), glaze('#c4714a'), { at: [hx * 0.32, y + k * 0.026, -0.02], tone: 1 - k * 0.03 }) // prettier-ignore
+  b.put(plankAt(x0, y + 0.034, 0.03, 0.187, 0.006, 0.117, 0), cloth('#5a4030', 'earth'))
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const s of [-1, 1]) b.put(leaf(0.045, 0.026, 0, 0.12, 0.9), cloth(green[(i + j) % 4], 'leaf'), { at: [x0 - 0.135 + i * 0.09, y + 0.038, -0.045 + j * 0.075], turn: [0, s * 1.5 + i, 0], plain: true }) // prettier-ignore
+  for (let k = 0; k < 4; k++) b.put(turned([[0.042, 0], [0.058, 0.07], [0.064, 0.071], [0.066, 0.092], [0.056, 0.092], [0.05, 0.07], [0, 0.066]], b.seg(10)), glaze('#c4714a', 'clay'), { at: [hx * 0.32, y + k * 0.026, -0.02], tone: 1 - k * 0.03 }) // prettier-ignore
   const c = glaze(D.plan.accent)
   const at: V3 = [hx - 0.24, 0.2542, 0]
   b.put(turned([[0.085, 0], [0.09, 0.01], [0.082, 0.17], [0.07, 0.17], [0.07, 0.15], [0, 0.148]], b.seg(12)), c, { at }) // prettier-ignore
@@ -1164,7 +1169,7 @@ function tank(b: Bench, D: Design, a: Ask) {
     const c = hex(['#f08a34', '#f4d04a', '#e8574a', '#f4f0e6', '#7a5fae'][i])
     l.push({ p: circle(s, 9, s * 0.55).map(([u, v]): P2 => [x + u, y + v]), c }, { p: [[x - g * s * 0.8, y], [x - g * s * 1.6, y + s * 0.6], [x - g * s * 1.6, y - s * 0.6]], c }, { p: circle(s * 0.12, 5).map(([u, v]): P2 => [x + g * s * 0.6 + u, y + s * 0.12 + v]), c: hex('#2c2c2c') }) // prettier-ignore
   }
-  b.own(sheet(l.map(({ p, c }) => ({ p: p.map(([x, y]): P2 => [x * H, -y * H]), c })), 0.0003, 0.0002).place([0, (y0 + y1) / 2, hz - 0.02], FLAT), 'glow') // prettier-ignore
+  b.own(sheet(l.map(({ p, c }) => ({ p: p.map(([x, y]): P2 => [x * H, -y * H]), c })), 0.0003, 0.0002).place([0, (y0 + y1) / 2, hz - 0.02], FLAT), 'glow', 'none') // prettier-ignore
   for (const y of [y0 + 0.006, y1]) for (const z of [-1, 1]) b.put(plankAt(0, y, z * (hz - 0.014), hx - 0.004, 0.011, 0.009, 0.002), D.dark)
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.put(plankAt(x * (hx - 0.012), (y0 + y1) / 2, z * (hz - 0.014), 0.008, H, 0.008, 0), D.dark, { up: true })
   b.put(plank(-hx + 0.004, hx - 0.004, y1 - 0.004, h, -hz + 0.006, hz - 0.006, 0.006), D.wood)

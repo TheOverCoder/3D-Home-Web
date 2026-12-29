@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import { Bench, hex, lit, mixed, type Finish, type Slot } from './bench'
@@ -82,7 +83,7 @@ const less = (r: Rect, holes: readonly Hole[]): Rect[] => {
   return out
 }
 /** Cells of colour as one sheet; `at` puts a flat place in the room, `flip` turns its face. */
-function lay(b: Bench, slot: Slot, rects: Rect[], at: (x: number, y: number) => V3, dim: Dim, o: { flip?: boolean; grain?: number; step?: number; lift?: number } = {}) {
+function lay(b: Bench, slot: Slot, is: Matter, rects: Rect[], at: (x: number, y: number) => V3, dim: Dim, o: { flip?: boolean; grain?: number; step?: number; lift?: number } = {}) {
   const s = new Shape()
   const step = o.step ?? 0.22
   for (const [nth, r] of rects.entries()) {
@@ -118,7 +119,7 @@ function lay(b: Bench, slot: Slot, rects: Rect[], at: (x: number, y: number) => 
         else s.i.push(p, q, u, p, u, v)
       }
   }
-  b.own(s, slot, o.grain ?? 0)
+  b.own(s, slot, is, o.grain ?? 0)
 }
 
 // ───────────────────────────── the floor ─────────────────────────────
@@ -153,7 +154,7 @@ export function floor(b: Bench, D: Design, d: Dice, kind: FloorId, hx: number, h
       }
       add(-hx, hx, z + w - gap, z + w, seam)
     }
-    lay(b, 'wood', list, at, dim, { flip: true, grain: 1, step: 0.24 })
+    lay(b, 'wood', 'wood', list, at, dim, { flip: true, grain: 1, step: 0.24 })
     return
   }
   if (kind === 'herringbone') {
@@ -168,8 +169,8 @@ export function floor(b: Bench, D: Design, d: Dice, kind: FloorId, hx: number, h
         add(x + g, x + l - g, z + g, z + w - g, tone(c, 0.24))
         add(x + l + g, x + l + w - g, z + w - l + g, z + w - g, tone(lit(c, 0.9), 0.2))
       }
-    plate(b, hx, hz, y, lit(c, 0.55), 'wood')
-    lay(b, 'wood', list, at, dim, { flip: true, grain: 0.35, step: 0.21 })
+    plate(b, hx, hz, y, lit(c, 0.55), 'wood', 'wood')
+    lay(b, 'wood', 'wood', list, at, dim, { flip: true, grain: 0.35, step: 0.21 })
     return
   }
   if (kind === 'mats') {
@@ -190,12 +191,13 @@ export function floor(b: Bench, D: Design, d: Dice, kind: FloorId, hx: number, h
         add(x + 0.003, x + l - 0.003, -hz + k * w + e, -hz + (k + 1) * w - e, q)
       }
     }
-    plate(b, hx, hz, y, lit(straw, 0.5), 'soft')
-    lay(b, 'soft', list, at, dim, { flip: true, step: 0.24 })
+    plate(b, hx, hz, y, lit(straw, 0.5), 'soft', 'thatch')
+    lay(b, 'soft', 'thatch', list, at, dim, { flip: true, step: 0.24 })
     return
   }
   // squares: of two colours, of clay, of glazed tile with a pattern, of stone
   const p = D.plan
+  const of: Matter = kind === 'terracotta' ? 'clay' : kind === 'stone' || kind === 'checker' ? 'stone' : 'glaze'
   const size = kind === 'stone' ? 0.62 : kind === 'checker' ? 0.42 : kind === 'terracotta' ? 0.31 : 0.36
   const [m, n] = [Math.max(2, Math.round((2 * hx) / size)), Math.max(2, Math.round((2 * hz) / size))]
   const [w, h] = [(2 * hx) / m, (2 * hz) / n]
@@ -219,14 +221,15 @@ export function floor(b: Bench, D: Design, d: Dice, kind: FloorId, hx: number, h
         add(x0 + a, x0 + w - a, z0 + e, z0 + h - e, t)
       } else add(x0 + g, x0 + w - g, z0 + g, z0 + h - g, tone(q, kind === 'terracotta' ? 0.24 : 0.09))
     }
-  plate(b, hx, hz, y, kind === 'terracotta' ? hex('#d8c4a4') : lit(kind === 'checker' ? pale : slab, 0.72), 'hard')
-  lay(b, 'hard', list, at, dim, { flip: true, step: 0.22 })
+  plate(b, hx, hz, y, kind === 'terracotta' ? hex('#d8c4a4') : lit(kind === 'checker' ? pale : slab, 0.72), 'hard', of)
+  lay(b, 'hard', of, list, at, dim, { flip: true, step: 0.22 })
 }
 /** What shows between the pieces of a floor. */
-const plate = (b: Bench, hx: number, hz: number, y: number, c: V3, slot: Slot) =>
+const plate = (b: Bench, hx: number, hz: number, y: number, c: V3, slot: Slot, is: Matter) =>
   lay(
     b,
     slot,
+    is,
     [{ x0: -hx, x1: hx, y0: -hz, y1: hz, c }],
     (x, z) => [x, y - 0.0012, z],
     () => 1,
@@ -321,19 +324,20 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
   // the body behind, cut round its holes
   const cut = mixed(own, cream, 0.6)
   // (the back one runs on behind the other: their corner is closed)
-  b.put(body(x0, x1 + (a.ends ? t : 0), y0, y1, -t, -0.0018, holes), paint(cut), { up: true, plain: true })
+  b.put(body(x0, x1 + (a.ends ? t : 0), y0, y1, -t, -0.0018, holes), { ...paint(cut), of: 'plaster' }, { up: true, plain: true })
   b.put(plank(x0, x1 + (a.ends ? t : 0), y1 - 0.004, y1 + 0.022, -t - 0.006, 0.008, 0.004), D.look.id === 'industrial' ? paint(hex('#8b8680')) : paint(cream), { up: true })
   let laid = a.ends ? 0 : 2
   const next = (n: number) => (laid += n) - n
-  const face = (r: Omit<Rect, 'c'>, c: V3, slot: Slot = 'post') => {
+  const face = (r: Omit<Rect, 'c'>, c: V3, is: Matter = 'plaster') => {
     // (they lie over each other by a hair: no crack shows between them)
     const l = less({ ...r, c }, holes).map((q) => ({ ...q, x0: q.x0 > r.x0 ? q.x0 - 0.0015 : q.x0, x1: q.x1 < r.x1 ? q.x1 + 0.0015 : q.x1 }))
-    lay(b, slot, l, at, dim, { lift: next(l.length) })
+    lay(b, 'post', is, l, at, dim, { lift: next(l.length) })
   }
-  const many = (l: Rect[], slot: Slot, grain = 0) =>
+  const many = (l: Rect[], slot: Slot, is: Matter, grain = 0) =>
     lay(
       b,
       slot,
+      is,
       l.flatMap((r) => less(r, holes)),
       at,
       dim,
@@ -352,6 +356,7 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
   if (a.kind === 'panels' || a.kind === 'beads') {
     const rail_ = y0 + (a.kind === 'panels' ? 0.95 : 1.12)
     const low = D.look.id === 'classic' ? D.wood.c : D.look.id === 'cottage' || D.look.id === 'play' || D.look.id === 'mediterranean' ? mixed(hex(D.plan.paint), cream, 0.25) : mixed(own, cream, 0.75)
+    const lowIs = D.look.id === 'classic' ? 'wood' : 'paint'
     face({ ...all, y0: rail_ }, own)
     if (a.kind === 'beads') {
       const n = Math.round((x1 - x0) / 0.115)
@@ -361,9 +366,9 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
         l.push({ x0: x0 + k * w, x1: x0 + (k + 1) * w - 0.012, y0, y1: rail_, c: lit(low, 1 + (d() - 0.5) * 0.03) })
         l.push({ x0: x0 + (k + 1) * w - 0.012, x1: x0 + (k + 1) * w, y0, y1: rail_, c: lit(low, 0.78) })
       }
-      many(l, 'post')
+      many(l, 'post', lowIs)
     } else {
-      face({ ...all, y1: rail_ }, low, 'post')
+      face({ ...all, y1: rail_ }, low, lowIs)
       const f: Finish = D.look.id === 'classic' ? D.wood : paint(low)
       for (const [p, q] of along(y0 + 0.2, rail_ - 0.1)) {
         const n = Math.max(1, Math.round((q - p) / 0.62))
@@ -380,6 +385,7 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
     many(
       Array.from({ length: n }, (_, k) => ({ x0: x0 + k * w, x1: x0 + (k + 1) * w, y0, y1, c: k % 2 ? c2 : mixed(own, cream, 0.35) })),
       'post',
+      'plaster',
     )
   }
   if (a.kind === 'cladding') {
@@ -392,8 +398,8 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
       l.push({ x0, x1, y0: y0 + k * h, y1: y0 + (k + 1) * h - 0.009, c: lit(c, 1 + (d() - 0.5) * (bare ? 0.16 : 0.035)) })
     }
     // (the shadow between them lies behind them all)
-    lay(b, 'post', less({ ...all, c: lit(c, 0.66) }, holes), (x, y) => [x, y, -0.0009], dim, { lift: next(1) })
-    many(l, bare ? 'wood' : 'post', bare ? 0.8 : 0)
+    lay(b, 'post', bare ? 'wood' : 'paint', less({ ...all, c: lit(c, 0.66) }, holes), (x, y) => [x, y, -0.0009], dim, { lift: next(1) })
+    many(l, bare ? 'wood' : 'post', bare ? 'wood' : 'paint', bare ? 0.8 : 0)
   }
   if (a.kind === 'tiles') {
     const top = Math.min(y1 - 0.3, y0 + (a.wet ? 1.55 : 1.1))
@@ -420,12 +426,13 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
     lay(
       b,
       'hard',
+      'plaster',
       less({ x0, x1, y0, y1: top, c: lit(cream, 0.8) }, holes),
       (x, y) => [x, y, -0.0009],
       () => 1,
       { lift: next(1) },
     )
-    many(l, 'hard')
+    many(l, 'hard', 'glaze')
     strip(top - 0.004, top + 0.02, 0.012, { is: 'glaze', c: bold ? hex(D.plan.accent) : cream })
     skirt = false
   }
@@ -435,7 +442,7 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
     const [bw, bh] = [0.245, 0.082]
     const n = Math.round((y1 - y0) / bh)
     const h = (y1 - y0) / n
-    lay(b, 'post', less({ ...all, c: white ? lit(c, 0.78) : hex('#b9a793') }, holes), (x, y) => [x, y, -0.0009], dim, { lift: next(1) })
+    lay(b, 'post', 'plaster', less({ ...all, c: white ? lit(c, 0.78) : hex('#b9a793') }, holes), (x, y) => [x, y, -0.0009], dim, { lift: next(1) })
     const l: Rect[] = []
     for (let j = 0; j < n; j++)
       for (let x = x0 - (j % 2 ? bw / 2 : 0); x < x1; x += bw) {
@@ -451,6 +458,7 @@ export function wall(b: Bench, D: Design, d: Dice, a: WallAsk) {
     lay(
       b,
       'post',
+      'brick',
       l.flatMap((r) => less(r, holes)),
       at,
       dim,
@@ -487,6 +495,7 @@ function view(b: Bench, kind: ViewId, x0: number, x1: number, y0: number, y1: nu
       0.0002,
     ).place([x, y, z - 0.0016], [Math.PI / 2, 0, 0]),
     'glow',
+    'none',
   )
   b.put(plank(x0, x1, y0, y1, z - 0.014, z - 0.0022, 0), { is: 'glow', c: hex('#a9c8d0') })
 }
@@ -597,7 +606,7 @@ function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolea
   if (glazed || D.look.id === 'japanese') {
     const g = 0.1
     if (glazed) view(b, out_, x0 + g, x1 - g, y0 + 0.85, y1 - 0.14, z + 0.0015)
-    else b.put(plank(x0 + g, x1 - g, y0 + 0.5, y1 - 0.1, z - 0.004, z + 0.002, 0), { is: 'glaze', c: hex('#f3ead4') })
+    else b.put(plank(x0 + g, x1 - g, y0 + 0.5, y1 - 0.1, z - 0.004, z + 0.002, 0), { is: 'glaze', of: 'paper', c: hex('#f3ead4') })
     const low = glazed ? y0 + 0.85 : y0 + 0.5
     const hi = glazed ? y1 - 0.14 : y1 - 0.1
     for (const k of [1, 2]) b.put(plankAt(x0 + g + ((x1 - x0 - 2 * g) * k) / 3, (low + hi) / 2, z + 0.004, 0.008, (hi - low) / 2, 0.006, 0), leaf, { up: true })
@@ -661,5 +670,5 @@ export function roof(b: Bench, D: Design, d: Dice, a: RoofAsk) {
 }
 /** Cuts a back wall off under that ceiling. */
 export function underRoof(b: Bench, hx: number, y0: number, knee: number) {
-  for (const [k, s] of Object.entries(b.s) as [Slot, Shape][]) b.s[k] = cutOff(s, 1, LEAN, hx + LEAN * (y0 + knee) + 0.06)
+  b.s = Object.fromEntries(Object.entries(b.s).map(([k, s]) => [k, cutOff(s, 1, LEAN, hx + LEAN * (y0 + knee) + 0.06)]))
 }

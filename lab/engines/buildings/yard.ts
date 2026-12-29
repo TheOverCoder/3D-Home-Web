@@ -1,4 +1,4 @@
-import type { SculptMaterialOptions, Shape, V3 } from '../../../src/lib/sculpt'
+import type { SculptMaterialOptions, V3 } from '../../../src/lib/sculpt'
 import { dice } from '../base/dice'
 import type { Engine } from '../base/engine'
 import type { Style, Values, Wish } from '../base/rows'
@@ -6,7 +6,8 @@ import type { Thing } from '../base/thing'
 import { fromAfar } from './far'
 import type { Look } from './dress'
 import { bird, FEATHERS } from './life'
-import { hex, mix, text } from './mesh'
+import type { Matter } from '../../../src/lib/sculpt/matter'
+import { drawnAs, hex, madeOf, mix, swaying, text } from './mesh'
 import { paletteOf, PALETTES } from './palettes'
 import { barrow, cart, coop, dog, hay, hives, scare } from './yard-farm'
 import { arch, compost, firewood, hammock, laundry, nest, oven, pergola, picnic, planter } from './yard-home'
@@ -122,6 +123,21 @@ const MATS: Record<YardPart, SculptMaterialOptions> = {
   glass: { roughness: 0.3, glow: 2.3, doubleSided: true },
   leaf: { roughness: 0.85, doubleSided: true, leaf: true },
 }
+/** What each is made of (wood: under paint, or as it is). */
+const IS: Record<Exclude<YardPart, 'wood' | 'roof'>, Matter> = {
+  stone: 'stone',
+  brick: 'brick',
+  wall: 'clay',
+  upper: 'plaster',
+  trim: 'paint',
+  metal: 'iron',
+  cloth: 'cloth',
+  hay: 'thatch',
+  water: 'none',
+  glass: 'glass',
+  leaf: 'leaf',
+}
+const ROOF_IS: Record<Cover, Matter> = { shingle: 'wood', tile: 'clay', thatch: 'thatch', planks: 'wood' }
 /** (paint hides most of the grain) */
 const PAINTED: SculptMaterialOptions = { roughness: 0.78, surface: { kind: 'bark', size: 0.5, tone: 0.13, bump: 0.35, turn: true } }
 
@@ -156,20 +172,22 @@ function one(v: Values, seed: number, fine: number, thrift: number): Thing {
   // its middle at the origin, its foot on the ground
   const k = v.big as number
   let [x0, x1, z0, z1, y1] = [Infinity, -Infinity, Infinity, -Infinity, 0]
-  for (const [part, s] of Object.entries(y.put) as [YardPart, Shape][])
+  for (const [name, s] of Object.entries(y.put))
     for (let i = 0; i < s.p.length; i += 3) {
       y1 = Math.max(y1, s.p[i + 1])
-      if (part === 'leaf') continue
+      if (drawnAs(name) === 'leaf') continue
       ;[x0, x1, z0, z1] = [Math.min(x0, s.p[i]), Math.max(x1, s.p[i]), Math.min(z0, s.p[i + 2]), Math.max(z1, s.p[i + 2])]
     }
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
   const move = (p: V3): V3 => [(p[0] - cx) * k, p[1] * k, (p[2] - cz) * k]
   const parts: Thing['parts'] = {}
-  for (const [part, s] of Object.entries(y.put) as [YardPart, Shape][]) {
+  for (const [name, s] of Object.entries(y.put)) {
     if (!s.i.length) continue
+    const part = drawnAs<YardPart>(name)
     for (let i = 0; i < s.p.length; i += 3) [s.p[i], s.p[i + 1], s.p[i + 2]] = move([s.p[i], Math.max(0, s.p[i + 1]), s.p[i + 2]])
-    parts[part] = {
+    parts[name] = {
       shape: s,
+      is: madeOf(name) ?? (part === 'wood' ? (v.painted ? 'paint' : 'wood') : part === 'roof' ? ROOF_IS[v.cover as Cover] : IS[part]),
       material:
         part === 'wood' && v.painted
           ? PAINTED
@@ -177,14 +195,14 @@ function one(v: Values, seed: number, fine: number, thrift: number): Thing {
             ? MATS[part]
             : { roughness: 0.92, surface: { kind: 'bark', size: v.cover === 'thatch' ? 0.36 : 0.5, tone: 0.5, bump: 0.9, turn: v.cover === 'planks' } },
     }
-    if (part === 'glass' || part === 'water') parts[part].castShadow = false
+    if (part === 'glass' || part === 'water') parts[name].castShadow = false
   }
   return {
     parts,
     size: [((x1 - x0) / 2) * k, y1 * k, ((z1 - z0) / 2) * k],
     solids: y.solids.map((s) => ({ at: move(s.at), half: s.half.map((h) => h * k) as V3 })),
     marks: y.marks.map((m) => ({ ...m, at: move(m.at), ...(m.room ? { room: [m.room[0] * k, m.room[1] * k] as [number, number] } : {}) })),
-    sway: parts.leaf ? { leaf: 0.2 } : undefined,
+    sway: swaying(parts, 0.2),
   }
 }
 

@@ -1,10 +1,12 @@
-import type { V3 } from '../../../src/lib/sculpt'
+import type { Shape, V3 } from '../../../src/lib/sculpt'
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { Dice } from '../base/dice'
 import type { Values } from '../base/rows'
+import { later, type Bit, type Later } from '../base/wear'
 import type { DoorLook, Look, WindowLook } from './dress'
 import { steppedGables } from './fronts'
-import { House, type Built, type Volume, type WallKind } from './house'
-import { at, bar, dark, hex, mix, stick, type Frame } from './mesh'
+import { House, type Built, type Cut, type Volume, type WallKind } from './house'
+import { as, at, bar, dark, hex, mix, plate, stick, type Frame, type P2 } from './mesh'
 import type { Cover, RoofKind } from './roof'
 
 // What every kind of building begins with and goes through: its settings read, its roof worked out, its volumes raised.
@@ -67,6 +69,29 @@ export function start(v: Values, d: Dice, thrift: number): House {
   const lived = num(v, 'lived')
   if (lived > 0.2) wl.cloth = mix(d.of('curtains').pick([look.trim, look.flower, look.accent]), [0.85, 0.8, 0.7], 0.72)
   h.worn = lived > 0.35 ? lived : 0
+  // (its chimney pots and what grows by its door are told apart as they are set down: `falls`)
+  const [chimney, yard, g] = [h.chimney.bind(h), h.yard.bind(h), h.layout.of('left')]
+  h.chimney = (...a) => {
+    for (const p of each(
+      laid(h, () => chimney(...a)),
+      of(h, 'clay'),
+      POT,
+    )) {
+      const [x, y, z] = p.shape.p.slice(p.from * 3, p.from * 3 + 3)
+      const [t, an] = [g.in(0.2, 1.1), g.in(0, 6.3)]
+      falls([p], { gone: t + g.in(0.15, 0.4), turns: [{ at: t, about: [x, y, z], axis: [Math.cos(an), 0, Math.sin(an)], by: g.in(0.12, 0.26) }] })
+    }
+  }
+  h.yard = (...a) => {
+    const all = laid(h, () => yard(...a))
+    for (const p of each(all, of(h, 'clay'), POT)) {
+      // a pot with all that grows in it, stem and leaf
+      const q = p.shape.p
+      const mid = [0, 2].map((j) => (q[p.from * 3 + j] + q[(p.from + 2) * 3 + j] + q[(p.from + 5) * 3 + j]) / 3)
+      const by = all.filter((b) => [of(h, 'leaf'), of(h, 'bark')].includes(b.shape))
+      falls([p, ...only(by, (v) => Math.hypot(v[0] - mid[0], v[2] - mid[1]) < 0.4 && v[1] > 0.15)], { gone: g.in(0.2, 0.75) })
+    }
+  }
   return h
 }
 export const doorOf = (v: Values, wide = 0.96): NonNullable<Volume['door']> => {
@@ -97,8 +122,18 @@ export function raise(h: House, v: Values) {
     b.grain *= grain
     if (b.air) continue
     h.walls(b)
-    h.roof(b, { lace: b.id === 'dormer' ? 0 : lace, gutter: yes(v, 'gutter') && b.id !== 'dormer' && !b.n, brackets: false })
-    h.dressing(b)
+    gutters(
+      h,
+      laid(h, () => h.roof(b, { lace: b.id === 'dormer' ? 0 : lace, gutter: yes(v, 'gutter') && b.id !== 'dormer' && !b.n, brackets: false })),
+    )
+    // (one opening at a time, so that what is on each is told apart)
+    const cuts = b.cuts
+    for (const c of cuts) {
+      b.cuts = [c]
+      const bits = laid(h, () => h.dressing(b))
+      b.cuts = cuts
+      dressed(h, b, c, bits)
+    }
     if (b.id === 'dormer') continue
     const logs = h.wall === 'logs' && !b.n
     if (logs) h.logEnds(b)
@@ -118,11 +153,150 @@ export function raise(h: House, v: Values) {
         const n = Math.max(2, Math.round((s.half * 2) / 0.75))
         for (let k = 0; k < n; k++) {
           const u = -s.half + 0.12 + ((s.half * 2 - 0.24) * k) / (n - 1)
-          bar(h.put.trim, s.f, u - 0.06, u + 0.06, y - 0.17, y, 0, b.jetty + 0.02, h.look.wood, 'k')
+          bar(as(h.put, 'trim', 'wood'), s.f, u - 0.06, u + 0.06, y - 0.17, y, 0, b.jetty + 0.02, h.look.wood, 'k')
         }
       })
     }
     if (txt(v, 'roof') === 'steps' && b.shape.spec.kind === 'gable' && !b.n) steppedGables(h, b)
+  }
+  boarded(h)
+}
+
+// What becomes of it once nobody looks after it (base/wear.ts), said of each thing as it is laid on the house: from which
+// neglect it hangs, and from which it is gone. It stays as it is until then.
+
+/** What is drawn as its trim and is of something else, once there is any (mesh.ts). */
+const of = (h: House, is: Matter, part = 'trim') => (h.put as Record<string, Shape | undefined>)[`${part}-${is}`]
+/** How many corners a pot has, a chimney's or a flower's. */
+const POT = 36
+/** What a call lays on a house. */
+export function laid(h: House, f: () => unknown): Bit[] {
+  const was = new Map<Shape, number>(Object.values(h.put).map((s) => [s, s.count]))
+  f()
+  return Object.values(h.put).flatMap((shape) => {
+    const from = was.get(shape) ?? 0
+    return shape.count > from ? [{ shape, from, to: shape.count }] : []
+  })
+}
+/** Of those, the corners that are so. */
+function only(bits: Bit[], ok: (p: V3) => boolean): Bit[] {
+  const out: Bit[] = []
+  for (const { shape, from, to } of bits)
+    for (let v = from; v < to; v++) {
+      if (!ok([shape.p[v * 3], shape.p[v * 3 + 1], shape.p[v * 3 + 2]])) continue
+      const last = out[out.length - 1]
+      if (last?.shape === shape && last.to === v) last.to++
+      else out.push({ shape, from: v, to: v + 1 })
+    }
+  return out
+}
+/** What was laid in one shape, `n` corners each. */
+const each = (bits: Bit[], s: Shape | undefined, n: number): Bit[] =>
+  bits.filter((b) => b.shape === s).flatMap((b) => Array.from({ length: Math.floor((b.to - b.from) / n) }, (_, k) => ({ shape: b.shape, from: b.from + k * n, to: b.from + (k + 1) * n })))
+export function falls(bits: Bit[], what: Omit<Later['falls'][number], 'bits'>) {
+  if (bits.length) later(bits[0].shape).falls.push({ bits, ...what })
+}
+/** The axis about which what goes out this way from what holds it swings down. */
+export const swing = (e: V3): V3 => [e[2], 0, -e[0]]
+
+/** A gutter comes off at one end and sags, then falls. */
+function gutters(h: House, bits: Bit[]) {
+  const g = h.layout.of('left').of('gutters')
+  for (const b of each(bits, of(h, 'iron'), 24)) {
+    const p = (k: number) => b.shape.p.slice((b.from + k) * 3, (b.from + k) * 3 + 3) as V3
+    const [a, c] = g.yes() ? [p(0), p(1)] : [p(1), p(0)]
+    const e: V3 = [c[0] - a[0], 0, c[2] - a[2]]
+    const [t, l] = [g.in(0.15, 1), Math.hypot(...e)]
+    const low = Math.min(0.3, g.in(0.2, 0.55) / l)
+    falls([b], { gone: t + g.in(0.25, 0.6), turns: [0.35, 1].map((k) => ({ at: t + k * 0.15, about: a, axis: swing(e), by: low * k })) })
+  }
+}
+/** A window's shutters, its flowers and its light; a door left ajar. */
+function dressed(h: House, b: Built, c: Cut, bits: Bit[]) {
+  const { o } = c
+  const g = h.layout.of('left').of(`${b.id} ${c.side} ${Math.round(o.u0 * 50)} ${Math.round(o.v0 * 50)}`)
+  const sides = b.jetty && o.floor > 0 ? b.upperSides : b.sides
+  const { f, half } = sides[c.side]
+  const flat = !b.n && !b.taper
+  const here = (ok: (u: number, v: number, d: number) => boolean, list = bits) =>
+    only(list, ([x, y, z]) => ok((x - f.o[0]) * f.u[0] + (z - f.o[2]) * f.u[2], y, (x - f.o[0]) * f.n[0] + (z - f.o[2]) * f.n[2]))
+  const those = (s?: Shape) => bits.filter((q) => q.shape === s)
+  const e = 1e-4
+  // nobody lights a lamp in it: its panes go dark
+  const unlit = g.in(0.25, 0.5)
+  for (const p of those(h.put.glass)) {
+    const l = later(p.shape)
+    const from = l.shape.count
+    const all = l.shape
+    for (let v = p.from; v < p.to; v++) all.vertex(p.shape.p[v * 3], p.shape.p[v * 3 + 1], p.shape.p[v * 3 + 2], [0.014, 0.017, 0.02], 0)
+    for (const k of p.shape.i) if (k >= p.from && k < p.to) all.i.push(k - p.from + from)
+    l.skins.push({ from: p.from, to: p.to, until: unlit })
+    l.comes.push({ from, to: all.count, at: unlit })
+  }
+  if (o.kind === 'door') {
+    const kind = c.door ?? b.door?.kind ?? 'planks'
+    if (!flat || o.arch > 0.01 || h.far || !['planks', 'panel', 'glass'].includes(kind) || !g.yes(0.6)) return
+    const [D, t] = [-o.deep, g.in(0.4, 0.85)]
+    const leaf = here((u, v, d) => u > o.u0 - e && u < o.u1 + e && v > o.v0 - e && v < o.v1 + e && d < D + 0.15)
+    falls(leaf, { turns: [{ at: t, about: at(f, o.u0, o.v0, D + 0.06), axis: [f.n[0] * 0.05, 1, f.n[2] * 0.05], by: -g.in(0.35, 0.95) }] })
+    // (and the dark of the room behind it)
+    const l = later(h.put.trim)
+    const from = l.shape.count
+    plate(l.shape, f, rect(o.u0 - 0.005, o.u1 + 0.005, o.v0 + 0.002, o.v1 - 0.002), D - 0.01, D + 0.004, [0.012, 0.01, 0.009])
+    l.comes.push({ from, to: l.shape.count, at: t })
+    return
+  }
+  if (o.kind !== 'win') return
+  falls(those(of(h, 'cloth', 'glass')), { gone: g.in(0.35, 1.4) })
+  const dry = g.in(0.12, 0.4)
+  falls(those(of(h, 'leaf')), { gone: dry })
+  const box = here((_, v) => v < o.v0 - 0.05, those(of(h, 'wood')))
+  if (box.length) {
+    const [t, m, w] = [dry + g.in(0.1, 0.6), g.yes() ? 1 : -1, (o.u1 - o.u0) * 0.56]
+    const about = at(f, (o.u0 + o.u1) / 2 + w * m * 0.96, o.v0 - 0.12, 0)
+    falls(box, { gone: t + g.in(0.15, 0.5), turns: flat ? [{ at: t, about, axis: f.n, by: m * g.in(0.08, 0.24) }] : [] })
+  }
+  if (h.wl.shutters === 'none') return
+  for (const m of [-1, 1]) {
+    const leaf = here((u, v) => (m < 0 ? u < o.u0 - 0.005 : u > o.u1 + 0.005) && v > o.v0 - e && v < o.v1 + e, [...those(h.put.trim), ...those(of(h, 'iron'))])
+    if (!leaf.length) continue
+    // (with the iron on it.) One hinge gave: it leans out over the wall about the other, as far as there is wall behind it
+    const us = leaf.flatMap((q) => Array.from({ length: q.to - q.from }, (_, k) => (q.shape.p[(q.from + k) * 3] - f.o[0]) * f.u[0] + (q.shape.p[(q.from + k) * 3 + 2] - f.o[2]) * f.u[2]))
+    const near = m < 0 ? Math.max(...us) : Math.min(...us)
+    const wide = Math.abs((m < 0 ? Math.min(...us) : Math.max(...us)) - near)
+    const high = o.v1 - o.v0
+    let room = half - 0.03 - near * m
+    for (const q of b.cuts) if (q !== c && q.side === c.side && q.o.v0 < o.v1 && q.o.v1 > o.v0 - 0.3) {
+      const off = (m < 0 ? near - q.o.u1 : q.o.u0 - near) - 0.02
+      if (off > 0) room = Math.min(room, off)
+    } // prettier-ignore
+    let by = g.in(0.12, 0.3)
+    while (by > 0.05 && high * Math.sin(by) + wide * Math.cos(by) > room) by *= 0.8
+    const far = near + m * room
+    const ok = flat && by > 0.05 && o.v0 - wide * by > b.foot + 0.1 && !h.covered(b, sides[c.side], Math.min(near, far), Math.max(near, far), o.v0 - 0.2, o.v1)
+    const t = g.in(0.15, 1.1)
+    falls(leaf, { gone: t + g.in(0.2, 0.7), turns: ok ? [0.3, 1].map((k) => ({ at: t + k * 0.12, about: at(f, near, o.v0 + high * 0.14, 0), axis: f.n, by: -m * by * k })) : [] })
+  }
+}
+const rect = (u0: number, u1: number, v0: number, v1: number): P2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] // prettier-ignore
+/** A board or two nailed over windows of the front. */
+function boarded(h: House) {
+  const g = h.layout.of('left').of('boards')
+  const list = h.list.flatMap((b) =>
+    b.n || b.taper || b.air || b.id === 'dormer' ? [] : b.cuts.filter((c) => c.side === 0 && c.o.kind === 'win' && c.o.floor === 0 && c.room > 0.42).map((c) => ({ b, c })),
+  )
+  const s = of(h, 'wood')
+  const l = later(s?.i.length ? s : h.put.trim)
+  for (let k = 0; k < 2 && list.length; k++) {
+    // (both on one window, or each on its own)
+    const { b, c } = g.pick(list)
+    const { o } = c
+    const skin = h.kindOf(b, 0) === 'logs' ? b.skin : 0
+    const [mu, mv, a] = [(o.u0 + o.u1) / 2, o.v0 + (o.v1 - o.v0) * (k ? 0.68 : 0.36), g.in(-0.16, 0.16)]
+    const [w, t] = [(o.u1 - o.u0) / 2 + g.in(0.14, 0.2), g.in(0.075, 0.095)]
+    const from = l.shape.count
+    plate(l.shape, b.sides[0].f, ([[-w, -t], [w, -t], [w, t], [-w, t]] as P2[]).map(([x, y]): P2 => [mu + x * Math.cos(a) - y * Math.sin(a), mv + x * Math.sin(a) + y * Math.cos(a)]), -0.006, skin + 0.088, dark(mix(h.look.wood, [0.5, 0.42, 0.32], 0.4), g.in(0.85, 1.15))) // prettier-ignore
+    l.comes.push({ from, to: l.shape.count, at: g.in(0.35, 0.85), spare: true })
   }
 }
 
@@ -155,7 +329,7 @@ export function raiseWith(h: House, v: Values, change: () => void) {
 
 /** A ladder leaning on a wall. */
 export function ladder(h: House, f: Frame, u: number, y: number, out: number, near: number) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'wood')
   const c = h.look.wood
   for (const m of [-0.21, 0.21]) stick(s, at(f, u + m, 0, out), at(f, u + m, y, near), 0.032, c)
   const n = Math.floor(y / 0.42)

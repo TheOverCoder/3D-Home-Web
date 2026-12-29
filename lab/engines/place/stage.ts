@@ -218,13 +218,30 @@ function painted(o: Ground, seed: number, px: number): THREE.CanvasTexture {
   t.anisotropy = 8
   return t
 }
-const HOURS: Record<string, { sun: number; much: number; sky: number; ground: number; fill: number; room: number; at: [number, number, number]; tint: string; dim: number }> = {
-  day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 0 },
-  morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe3c0', dim: 0.45 },
-  dusk: { sun: 0xff8f52, much: 1.7, sky: 0x8f93d6, ground: 0x5d4658, fill: 0.85, room: 0.13, at: [0.8, 0.28, 0.42], tint: '#c98298', dim: 0.8 },
-  /** a room in the evening: its lamps, and the dark behind the windows */
-  lamps: { sun: 0xffc98c, much: 2.1, sky: 0xffe0b8, ground: 0x8a6048, fill: 1.25, room: 0.22, at: [0.22, 0.86, 0.46], tint: '#2b3558', dim: 0.94 },
+type Light = {
+  sun: number
+  much: number
+  sky: number
+  ground: number
+  fill: number
+  room: number
+  at: [number, number, number]
+  tint: string
+  dim: number
+  /** windows, lanterns and lamps */ glow: number
+  /** its light is the moon's */ moon?: true
 }
+const HOURS = {
+  day: { sun: 0xfff0dc, much: 3.1, sky: 0xeaf2ff, ground: 0xa88a66, fill: 1.5, room: 0.35, at: [-0.36, 0.71, 0.58], tint: '#ffffff', dim: 0, glow: 0 },
+  morning: { sun: 0xffdfae, much: 3.2, sky: 0xe4ecff, ground: 0xb09070, fill: 1.35, room: 0.32, at: [-0.76, 0.42, 0.5], tint: '#ffe3c0', dim: 0.45, glow: 0 },
+  dusk: { sun: 0xff8f52, much: 1.7, sky: 0x8f93d6, ground: 0x5d4658, fill: 0.85, room: 0.13, at: [0.8, 0.28, 0.42], tint: '#c98298', dim: 0.8, glow: 1 },
+  /** outside, late: dark and blue, and who is there is still seen */
+  night: { sun: 0x9db4ff, much: 1.15, sky: 0x5468b8, ground: 0x2c3358, fill: 0.95, room: 0.09, at: [0.34, 0.8, 0.5], tint: '#1b2547', dim: 0.94, glow: 1, moon: true },
+  /** a room in the evening: its lamps, and the dark behind the windows */
+  lamps: { sun: 0xffc98c, much: 2.1, sky: 0xffe0b8, ground: 0x8a6048, fill: 1.25, room: 0.22, at: [0.22, 0.86, 0.46], tint: '#2b3558', dim: 0.94, glow: 1 },
+} satisfies Record<string, Light> as Record<string, Light>
+/** a day's round: at which hour each of them is there; between two it goes softly from one to the other */
+const ROUND: readonly [number, Light][] = [[0, HOURS.night], [4.9, HOURS.night], [6.8, HOURS.morning], [9.5, HOURS.day], [15.8, HOURS.day], [18.2, HOURS.dusk], [20.2, HOURS.night], [24, HOURS.night]] // prettier-ignore
 export type Actor = {
   p: Person
   mover: Mover
@@ -337,24 +354,46 @@ export class PlaceStage {
     return HOURS[!this.plan.ground && this.plan.hour === 'dusk' ? 'lamps' : this.plan.hour] ?? HOURS.day
   }
   private light() {
-    const h = this.hour()
+    this.shine(this.hour(), this.hour(), 0)
+  }
+  private readonly tint = new THREE.Color()
+  private dim = 0
+  private readonly mixed = [new THREE.Color(), new THREE.Color(), new THREE.Vector3()] as const
+  /** The light between two of them (`k`: how far from the one to the other). Nothing is built again or made. */
+  private shine(a: Light, b: Light, k: number) {
     const { scene, sun, hemi } = this.w
-    sun.color.set(h.sun)
-    sun.intensity = h.much
+    const [p, q, at] = this.mixed
+    const mix = (x: number, y: number) => x + (y - x) * k
+    const both = (c: THREE.Color, x: THREE.ColorRepresentation, y: THREE.ColorRepresentation) => c.lerpColors(p.set(x), q.set(y), k)
+    // (from the sun to the moon there is one light: it goes out in the one place and comes on in the other)
+    const other = !a.moon !== !b.moon
     const far = sun.position.length()
-    sun.position.set(...h.at).setLength(far)
-    hemi.color.set(h.sky)
-    hemi.groundColor.set(h.ground)
-    hemi.intensity = h.fill
-    scene.environmentIntensity = h.room
+    both(sun.color, a.sun, b.sun)
+    sun.intensity = other ? (k < 0.5 ? a.much * (1 - 2 * k) : b.much * (2 * k - 1)) : mix(a.much, b.much)
+    sun.position.set(...a.at)
+    if (other ? k >= 0.5 : k > 0) sun.position.lerp(at.set(...b.at), other ? 1 : k)
+    sun.position.setLength(far)
+    both(hemi.color, a.sky, b.sky)
+    both(hemi.groundColor, a.ground, b.ground)
+    hemi.intensity = mix(a.fill, b.fill)
+    scene.environmentIntensity = mix(a.room, b.room)
     // (windows, lanterns and lamps are lit in the evening)
-    setSculptGlow(this.plan.hour === 'dusk' ? 1 : 0)
+    setSculptGlow(mix(a.glow, b.glow))
+    both(this.tint, a.tint, b.tint)
+    this.dim = mix(a.dim, b.dim)
+  }
+  /** The light of any moment of the day (0 to 24), for a place whose day goes by. */
+  hourIs(h: number) {
+    let k = 1
+    while (k < ROUND.length - 1 && ROUND[k][0] <= h) k++
+    const [from, a] = ROUND[k - 1]
+    const [to, b] = ROUND[k]
+    const u = Math.min(1, Math.max(0, (h - from) / (to - from)))
+    this.shine(a, b, u * u * (3 - 2 * u))
   }
   /** The sky behind it, for the page's own colours. */
   sky(): [string, string] {
-    const h = this.hour()
-    const t = new THREE.Color(h.tint)
-    return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).lerp(t, h.dim).getHexString()}`) as [string, string]
+    return this.plan.theme.sky.map((c) => `#${new THREE.Color(c).lerp(this.tint, this.dim).getHexString()}`) as [string, string]
   }
   /** The people, one after another (`each`: after every one, so a page can breathe). */
   async people(store: Store, each: () => Promise<void> = async () => {}, light = true) {
@@ -422,6 +461,8 @@ export class PlaceStage {
       }
   }
   readonly guests = new Map<string, Actor>()
+  /** drawn lighter than their distance asks, and their faces rest: the day goes by quicker than they can be looked at */
+  quick = false
   /** moves the guests, every frame (../life/play.ts) */
   drive: ((t: number, dt: number) => void) | null = null
   /** People who come from outside: they stand where they are put, do nothing by themselves, and `drive` moves them. */
@@ -547,8 +588,11 @@ export class PlaceStage {
     const eye = this.w.cam.position
     if (!still) this.drive?.(t, dt)
     for (const a of this.actors) {
+      // (a guest who is at home is not there at all)
+      if (a.guest && !a.p.root.visible) continue
       const at = a.p.root.position
-      const far = Math.hypot(eye.x - at.x, eye.y - at.y - 1, eye.z - at.z)
+      let far = Math.hypot(eye.x - at.x, eye.y - at.y - 1, eye.z - at.z)
+      if (this.quick) far = Math.max(far, 11)
       a.at(far)
       if (!still && !a.guest) this.move(a, t, dt)
       a.p.root.updateWorldMatrix(true, true)
@@ -575,5 +619,7 @@ export class PlaceStage {
       if (a.two?.gift) discard(a.two.gift)
     }
     this.actors.length = 0
+    this.guests.clear()
+    this.drive = null
   }
 }

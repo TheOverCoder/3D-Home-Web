@@ -67,6 +67,7 @@ export type Offer = {
   life?: readonly string[]
   dry?: true
   roof?: true
+  /** 1 to 12 */
   months?: readonly number[]
   /** in the hands before and after (scenery, never the farm's stock) */
   takes?: string
@@ -121,6 +122,8 @@ export type Person = {
   /** hearts to the others (0 to 1) */
   friends: Readonly<Record<string, number>>
   kid?: true
+  /** Hebrew says it in every word: she; none: he */
+  she?: true
   /** metres a second */
   walk: number
 }
@@ -134,7 +137,7 @@ export type Event = {
   /** days until it may come again */
   rest: number
   /** a scene that is played, a need that rises, for whom (a life; none: everyone) */
-  then: readonly { scene?: string; need?: Need; life?: string }[]
+  brings: readonly { scene?: string; need?: Need; life?: string }[]
   /** a wish: what is asked of the player, in their words, and the scene that comes when it is given. Passed over, it never hurts */
   asks?: { good: string; words: string; thanks: string; scene: string }
 }
@@ -171,6 +174,8 @@ export type World = {
   sites: readonly Site[]
   people: readonly Person[]
   rows: Rows
+  /** the month (1 to 12), for offers that have one; none: any */
+  month?: number
 }
 
 // ── what is written ──

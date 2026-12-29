@@ -2,14 +2,15 @@ import { Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Thing } from '../base/thing'
 import type { DoorLook, WindowLook, Yard } from './dress'
 import { LEAF_DARK, LEAF_LIGHT, outline } from './dress'
-import { at, dark, face, mix, type Frame, type P2 } from './mesh'
+import type { Matter } from '../../../src/lib/sculpt/matter'
+import { as, at, dark, drawnAs, face, mix, type Frame, type P2 } from './mesh'
 import type { Open } from './walls'
 
 // A building as it is seen from far off (40 m and more, where a finger's breadth on a wall is less than a dot of the
 // screen): the same walls, roofs and colours, its windows and doors flat on the wall, its tiles in long strips, and
 // without what is thinner than such a dot.
 
-const flat = (y: Yard, part: 'trim' | 'glass' | 'stone', f: Frame, pts: P2[], d: number, c: V3 | V3[]) => face(y.put[part], pts.map(([u, v]) => at(f, u, v, d)), c, 0) // prettier-ignore
+const flat = (y: Yard, part: 'trim' | 'glass' | 'stone', f: Frame, pts: P2[], d: number, c: V3 | V3[], is?: Matter) => face(is ? as(y.put, part, is) : y.put[part], pts.map(([u, v]) => at(f, u, v, d)), c, 0) // prettier-ignore
 const box = (u0: number, u1: number, v0: number, v1: number): P2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] // prettier-ignore
 
 export function farWindow(y: Yard, f: Frame, o: Open, q: WindowLook, skin: number, room: number, front: boolean) {
@@ -20,8 +21,8 @@ export function farWindow(y: Yard, f: Frame, o: Open, q: WindowLook, skin: numbe
   const round = o.arch > 0.01
   const stony = q.round === 'stone'
   const side = stony ? 0.13 : q.round === 'boards' ? 0.09 : 0
-  if (q.round === 'lintel' && !round) flat(y, 'trim', f, box(o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16), d + 0.02, look.wood)
-  if (q.round !== 'none') flat(y, stony ? 'stone' : 'trim', f, box(o.u0 - side - 0.05, o.u1 + side + 0.05, o.v0 - 0.08, o.v0), d + 0.03, stony ? look.stone : q.round === 'boards' ? q.frame : dark(look.stone, 1.05)) // prettier-ignore
+  if (q.round === 'lintel' && !round) flat(y, 'trim', f, box(o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16), d + 0.02, look.wood, 'wood')
+  if (q.round !== 'none') flat(y, stony ? 'stone' : 'trim', f, box(o.u0 - side - 0.05, o.u1 + side + 0.05, o.v0 - 0.08, o.v0), d + 0.03, stony ? look.stone : q.round === 'boards' ? q.frame : dark(look.stone, 1.05), stony || q.round === 'boards' ? undefined : 'stone') // prettier-ignore
   if (side) flat(y, stony ? 'stone' : 'trim', f, round ? outline(arch, side, 0) : box(o.u0 - side, o.u1 + side, o.v0, o.v1 + side), d, stony ? look.stone : q.frame)
   // the pane, in the shade of its hole; some of its bars' colour in it, its curtains at both sides
   flat(y, 'trim', f, outline(arch), d + 0.01, dark(q.frame, 0.72))
@@ -34,8 +35,8 @@ export function farWindow(y: Yard, f: Frame, o: Open, q: WindowLook, skin: numbe
   if (q.cloth && y.rich > 0) {
     const c = dark(q.cloth, 0.86)
     const top = v1 - (round ? o.arch * 0.3 : 0)
-    flat(y, 'glass', f, [[u0, v0], [u0 + w * 0.14, v0], [u0 + w * 0.36, top], [u0, v1 - o.arch]], d + 0.03, c) // prettier-ignore
-    flat(y, 'glass', f, [[u1 - w * 0.14, v0], [u1, v0], [u1, v1 - o.arch], [u1 - w * 0.36, top]], d + 0.03, c) // prettier-ignore
+    flat(y, 'glass', f, [[u0, v0], [u0 + w * 0.14, v0], [u0 + w * 0.36, top], [u0, v1 - o.arch]], d + 0.03, c, 'cloth') // prettier-ignore
+    flat(y, 'glass', f, [[u1 - w * 0.14, v0], [u1, v0], [u1, v1 - o.arch], [u1 - w * 0.36, top]], d + 0.03, c, 'cloth') // prettier-ignore
   }
   // (one bar each way stands for all of them)
   if (y.rich > 0) {
@@ -48,9 +49,9 @@ export function farWindow(y: Yard, f: Frame, o: Open, q: WindowLook, skin: numbe
     for (const m of [-1, 1]) flat(y, 'trim', f, m < 0 ? box(o.u0 - side - lw, o.u0 - side, o.v0, o.v1 - o.arch * 0.35) : box(o.u1 + side, o.u1 + side + lw, o.v0, o.v1 - o.arch * 0.35), skin + 0.04, look.accent) // prettier-ignore
   if (q.box && front && y.rich > 1) {
     const [a, b, v] = [o.u0 - w * 0.06, o.u1 + w * 0.06, o.v0 - 0.08]
-    flat(y, 'trim', f, box(a, b, v - 0.17, v), skin + 0.2, look.wood)
-    flat(y, 'trim', f, box(a, b, v, v + 0.13), skin + 0.18, mix(LEAF_DARK, LEAF_LIGHT, 0.5))
-    flat(y, 'trim', f, box(a, b, v + 0.12, v + 0.2), skin + 0.18, mix(look.flower, LEAF_LIGHT, 0.35))
+    flat(y, 'trim', f, box(a, b, v - 0.17, v), skin + 0.2, look.wood, 'wood')
+    flat(y, 'trim', f, box(a, b, v, v + 0.13), skin + 0.18, mix(LEAF_DARK, LEAF_LIGHT, 0.5), 'leaf')
+    flat(y, 'trim', f, box(a, b, v + 0.12, v + 0.2), skin + 0.18, mix(look.flower, LEAF_LIGHT, 0.35), 'leaf')
   }
 }
 
@@ -61,12 +62,12 @@ export function farDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number) {
   const round = o.arch > 0.01
   const stony = q.round === 'stone' || (q.round === 'sill' && round)
   if (stony || q.round === 'boards') flat(y, stony ? 'stone' : 'trim', f, outline(arch, stony ? 0.18 : 0.13, 0), d, stony ? look.stone : q.frame)
-  else if (!round) flat(y, 'trim', f, box(o.u0 - 0.18, o.u1 + 0.18, o.v1, o.v1 + 0.18), d + 0.02, look.wood)
+  else if (!round) flat(y, 'trim', f, box(o.u0 - 0.18, o.u1 + 0.18, o.v1, o.v1 + 0.18), d + 0.02, look.wood, 'wood')
   const c = look.door
   const top = o.v1 - o.arch * 0.55
   const [w, h] = [o.u1 - o.u0, top - o.v0]
   const at0 = (u: number, v: number): P2 => [o.u0 + w * u, o.v0 + h * v]
-  const patch = (part: 'trim' | 'glass', a: number, b: number, p: number, r: number, e: number, k: V3) => flat(y, part, f, [at0(a, p), at0(b, p), at0(b, r), at0(a, r)], d + e, k) // prettier-ignore
+  const patch = (part: 'trim' | 'glass', a: number, b: number, p: number, r: number, e: number, k: V3, is?: Matter) => flat(y, part, f, [at0(a, p), at0(b, p), at0(b, r), at0(a, r)], d + e, k, is) // prettier-ignore
   // (in the shade of its hole at its head)
   const pts = outline(arch)
   flat(y, 'trim', f, pts, d + 0.01, pts.map((p) => dark(c, p[1] > o.v1 - 0.3 - o.arch ? 0.8 : 0.95))) // prettier-ignore
@@ -79,7 +80,7 @@ export function farDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number) {
       patch('glass', m + 0.06, m + 0.44, 0.57, 0.92, 0.03, GLOW)
     }
   else if (q.kind === 'roll') patch('glass', 0.05, 0.95, 0.6, 0.67, 0.02, GLOW)
-  else if (q.kind === 'planks') for (const v of [0.2, 0.78]) patch('trim', 0.02, 0.75, v - 0.018, v + 0.018, 0.02, [0.05, 0.05, 0.055])
+  else if (q.kind === 'planks') for (const v of [0.2, 0.78]) patch('trim', 0.02, 0.75, v - 0.018, v + 0.018, 0.02, [0.05, 0.05, 0.055], 'iron')
   else if (q.kind === 'barn')
     for (const m of [0, 0.5]) {
       const [a, b, g] = [m + 0.02, m + 0.48, 0.11 / w]
@@ -91,19 +92,28 @@ export function farDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number) {
 
 /** A thing as it is seen from far off: `fine` 0.3 is 40 m and more. */
 export function fromAfar(t: Thing, fine: number, dot = 0.01): Thing {
-  const parts: Thing['parts'] = {}
-  for (const [k, p] of Object.entries(t.parts)) {
-    const shape = simpler(p.shape, dot / Math.max(0.3, fine))
-    if (shape.i.length) parts[k] = { ...p, shape }
+  // (what is drawn as one is looked at as one: a piece may be of two matters)
+  const drawn: Record<string, string[]> = {}
+  for (const k of Object.keys(t.parts)) (drawn[drawnAs(k)] ??= []).push(k)
+  const far: Record<string, Shape> = {}
+  for (const names of Object.values(drawn)) {
+    const list = names.map((k) => t.parts[k].shape)
+    simpler(list, dot / Math.max(0.3, fine)).forEach((s, n) => (far[names[n]] = s))
   }
+  const parts: Thing['parts'] = {}
+  for (const [k, p] of Object.entries(t.parts)) if (far[k].i.length) parts[k] = { ...p, shape: far[k] }
   return { ...t, parts }
 }
 
 /** A shape as it is seen from where `dot` metres are as wide as a dot of the screen. Each piece by itself: one smaller than
  *  two dots goes, a thin long one (a post, a pipe, a bar) is a three-sided stick, a board's edges thinner than a dot go,
- *  and a small one with many faces (a pot, a flower, a bird) keeps the corners that stand furthest out. */
-export function simpler(s: Shape, dot: number): Shape {
-  const out = new Shape()
+ *  and a small one with many faces (a pot, a flower, a bird) keeps the corners that stand furthest out. Shapes drawn as one
+ *  are given together, for a piece may be of two of them; each gets its own back. */
+export function simpler(list: Shape[], dot: number): Shape[] {
+  const outs = list.map(() => new Shape())
+  let out = outs[0]
+  const s = new Shape()
+  const of = list.flatMap((q, n) => (s.add(q), Array<number>(q.i.length / 3).fill(n)))
   const { p, i } = s
   const P = (k: number): V3 => [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]]
   const add = (k: number) => {
@@ -130,6 +140,7 @@ export function simpler(s: Shape, dot: number): Shape {
     pieces.get(r)!.push(k)
   }
   for (const tris of pieces.values()) {
+    out = outs[of[tris[0] / 3]]
     const all = [...new Set(tris.flatMap((k) => [i[k], i[k + 1], i[k + 2]]))]
     const lo = [0, 1, 2].map((a) => all.reduce((m, k) => Math.min(m, p[k * 3 + a]), 1e9))
     const hi = [0, 1, 2].map((a) => all.reduce((m, k) => Math.max(m, p[k * 3 + a]), -1e9))
@@ -141,6 +152,7 @@ export function simpler(s: Shape, dot: number): Shape {
       const thin: number[] = []
       let [all, less] = [0, 0]
       for (const k of tris) {
+        out = outs[of[k / 3]]
         const [a, b, c] = [i[k], i[k + 1], i[k + 2]]
         const [x, y, z] = [away(P(a), P(b)), away(P(b), P(c)), away(P(c), P(a))]
         const area = areaOf(P(a), P(b), P(c))
@@ -151,7 +163,11 @@ export function simpler(s: Shape, dot: number): Shape {
         } else out.tri(get(a), get(b), get(c))
       }
       // (a thing made all of thin faces, like a wheel's rim, stays whole)
-      if (less > all * 0.45) for (const k of thin) out.tri(get(i[k]), get(i[k + 1]), get(i[k + 2]))
+      if (less > all * 0.45)
+        for (const k of thin) {
+          out = outs[of[k / 3]]
+          out.tri(get(i[k]), get(i[k + 1]), get(i[k + 2]))
+        }
     }
     if (tris.length < 3) {
       if (big > dot) keep()
@@ -233,7 +249,7 @@ export function simpler(s: Shape, dot: number): Shape {
       out.tri(v[0], v[1], v[2])
     }
   }
-  return out
+  return outs
 }
 const away = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const areaOf = (a: V3, b: V3, c: V3) => Math.hypot(...cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])) / 2

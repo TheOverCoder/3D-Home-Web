@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three'
 import { fbm3, mixRgb, noise3, sculptMaterial, Shape, smoothstep, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
 import { partGeometry, type Structure } from '../../../src/models/structures'
@@ -88,7 +89,7 @@ export function landGround(plan: LandPlan, cut?: number): Structure {
       s.tri(id(i, j), id(i + 1, j + 1), id(i + 1, j))
       s.tri(id(i, j), id(i, j + 1), id(i + 1, j + 1))
     }
-  const parts: Structure = { ground: { shape: s, material: { roughness: 0.96, detail: { scale: 9, bump: 0.05, shade: 0.3 } }, castShadow: false } }
+  const parts: Structure = { ground: { is: 'earth', shape: s, material: { roughness: 0.96, detail: { scale: 9, bump: 0.05, shade: 0.3 } }, castShadow: false } }
 
   // ─── the water: the same cells, level, wherever the ground goes under it ───
   if (v.water !== 'none') {
@@ -155,7 +156,7 @@ export function landGround(plan: LandPlan, cut?: number): Structure {
         sheet.tri(top[0], top[1], low[0])
         sheet.tri(top[1], low[1], low[0])
       }
-    if (sheet.i.length) parts.water = { shape: sheet, material: { roughness: 0.16, metalness: 0.05, doubleSided: true, detail: { scale: 1.6, bump: 0.1, shade: 0 } }, castShadow: false }
+    if (sheet.i.length) parts.water = { is: 'none', shape: sheet, material: { roughness: 0.16, metalness: 0.05, doubleSided: true, detail: { scale: 1.6, bump: 0.1, shade: 0 } }, castShadow: false }
   }
 
   // ─── where it is cut: turf, earth with its layers, rock ───
@@ -264,8 +265,8 @@ export function landGround(plan: LandPlan, cut?: number): Structure {
         left -= l
       }
     }
-  if (stones.i.length) parts.steps = { shape: stones, material: { roughness: 0.92, detail: { scale: 9, bump: 0.3, shade: 0.12 } } }
-  if (planks.i.length) parts.bridge = { shape: planks, material: { roughness: 0.85, detail: { scale: 8, bump: 0.2, shade: 0.12 } } }
+  if (stones.i.length) parts.steps = { is: 'stone', shape: stones, material: { roughness: 0.92, detail: { scale: 9, bump: 0.3, shade: 0.12 } } }
+  if (planks.i.length) parts.bridge = { is: 'wood', shape: planks, material: { roughness: 0.85, detail: { scale: 8, bump: 0.2, shade: 0.12 } } }
   return parts
 }
 
@@ -591,7 +592,7 @@ export function stageLand(plan: LandPlan, ask: number | ((p: Planting) => number
 const MOST = 60000
 /** What each layer may have of the triangles that are left after the ground. */
 const SHARE: Record<Layer, number> = { tree: 0.46, bush: 0.13, flower: 0.15, grass: 0.09, rock: 0.05, shore: 0.05, water: 0.02, fallen: 0.05 }
-type Bin = { shape: Shape; material: SculptMaterialOptions }
+type Bin = { shape: Shape; material: SculptMaterialOptions; is: Matter }
 
 const trisOf = (t: Thing) => Object.values(t.parts).reduce((a, q) => a + q.shape.triangles(), 0)
 
@@ -609,7 +610,7 @@ function make(v: Values, seed: number): Thing {
   const bins: Record<string, Bin> = {}
   const litter = litterOf(plan, 450)
   if (litter.i.length) {
-    bins.greens = { shape: litter.place([0, base, 0]), material: BINS.greens }
+    bins.greens = { shape: litter.place([0, base, 0]), material: BINS.greens, is: 'leaf' }
     left -= litter.triangles()
   }
   const marks: Mark[] = []
@@ -650,7 +651,7 @@ function make(v: Values, seed: number): Thing {
         for (const q of Object.values(t.parts)) {
           const o = q.material ?? {}
           const bin = o.glow ? 'glow' : o.foliage ? 'leaves' : o.leaf ? 'greens' : p.layer === 'rock' ? 'rocks' : o.doubleSided ? 'twigs' : 'wood'
-          const to = (bins[bin] ??= { shape: new Shape(), material: BINS[bin] })
+          const to = (bins[bin] ??= { shape: new Shape(), material: BINS[bin], is: MADE[bin] ?? 'leaf' })
           const one = q.shape.clone().transform(m)
           const light = p.places[i].tone
           for (let c = 0; c < one.c.length; c++) {
@@ -692,4 +693,5 @@ const BINS: Record<string, SculptMaterialOptions> = {
   rocks: { roughness: 0.95, detail: { scale: 7, bump: 0.35, shade: 0.15 } },
   glow: { roughness: 0.5, doubleSided: true, glow: 1.4 },
 }
+const MADE: Record<string, Matter> = { wood: 'bark', twigs: 'bark', rocks: 'stone' }
 export const land: Engine<Thing> = { id: 'land', title: 'פיסת טבע', v: 1, rows: LAND_ROWS, styles: LAND_STYLES, most: MOST, make }

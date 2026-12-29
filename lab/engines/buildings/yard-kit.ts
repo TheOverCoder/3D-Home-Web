@@ -4,7 +4,7 @@ import type { Dice } from '../base/dice'
 import type { Mark } from '../base/thing'
 import { bent, cross, pipe, unit } from '../nature/kit'
 import { LEAF_DARK, LEAF_LIGHT, logBetween, type Look, type PartName } from './dress'
-import { at, dark, face, mix, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { as, at, dark, face, mix, stick, turned, WHITE, type Frame, type P2 } from './mesh'
 
 // What the things of a yard (yard.ts) are put together from: beams with their edges taken off, cut stones, ropes, little
 // roofs, cloth, hay, crates of fruit, plants.
@@ -27,6 +27,10 @@ export const cap = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 
 export class Y {
   put = fresh()
+  /** wood left as it is, painted or not what stands beside it */
+  get raw() {
+    return this.painted ? as(this.put, 'wood', 'wood') : this.put.wood
+  }
   marks: Mark[] = []
   solids: { at: V3; half: V3 }[] = []
   /** what dress.ts asks: how much may be spent on a window */
@@ -60,7 +64,7 @@ export class Y {
     make()
     const [c, s] = [Math.cos(turn), Math.sin(turn)]
     const to = (q: V3): V3 => [p[0] + (q[0] * c + q[2] * s) * k, p[1] + q[1] * k, p[2] + (q[2] * c - q[0] * s) * k]
-    for (const key of PARTS) if (this.put[key].i.length) put[key].add(this.put[key].place(p, [0, turn, 0], k))
+    for (const [key, s] of Object.entries(this.put) as [YardPart, Shape][]) if (s.i.length) (put[key] ??= new Shape()).add(s.place(p, [0, turn, 0], k))
     marks.push(...this.marks.map((m) => ({ ...m, at: to(m.at), ...(m.turn === undefined ? {} : { turn: m.turn + turn }) })))
     solids.push(...this.solids.map(({ at: a, half: h }) => ({ at: to(a), half: [Math.abs(h[0] * c) + Math.abs(h[2] * s), h[1], Math.abs(h[2] * c) + Math.abs(h[0] * s)].map((v) => v * k) as V3 })))
     ;[this.put, this.marks, this.solids] = [put, marks, solids]
@@ -133,7 +137,7 @@ export function round(y: Y, r: number, y0: number, y1: number, rows: number, t =
 }
 /** A bent bar or a rope through points. */
 export const tube = (s: Shape, pts: readonly V3[], r: number, c: V3, seg = 5) => void s.add(pipe(pts, pts.map(() => r), { seg, ends: ['flat', 'flat'], colour: () => c, cut: () => c })) // prettier-ignore
-export const rope = (y: Y, a: V3, b: V3, sag: number, r = 0.012, c = ROPE, s = y.put.trim, n = 6) =>
+export const rope = (y: Y, a: V3, b: V3, sag: number, r = 0.012, c = ROPE, s = as(y.put, 'trim', 'rope'), n = 6) =>
   tube(s, sag ? bent(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2], b, y.n(n, 3)) : [a, b], r, c, 4)
 /** A ring of a round bar, standing in a wall's plane or lying flat. */
 export function hoop(s: Shape, p: V3, r: number, t: number, c: V3, way: V3 = [0, 1, 0], n = 12, seg = 4) {
@@ -189,7 +193,7 @@ export function slope(y: Y, o: V3, v: V3, n: V3, w: number, long: number, cover 
   const { d } = y
   const base = y.look.roof
   const s = y.put.roof
-  box3(y.put.wood, o, u, v, n, [-w, w], [-0.01, long], [-0.05, 0.004], y.bare(0.8), 0.6)
+  box3(y.raw, o, u, v, n, [-w, w], [-0.01, long], [-0.05, 0.004], y.bare(0.8), 0.6)
   if (cover === 'planks') {
     const m = Math.max(3, Math.round((w * 2) / 0.17))
     for (let k = 0; k < m; k++)
@@ -278,7 +282,7 @@ export function tip(y: Y, r: number, y0: number, rise: number, n = 10, x = 0, z 
   const straw = cover === 'thatch'
   const base = straw ? mix(y.look.roof, STRAW, 0.6) : y.look.roof
   turned(
-    y.put.wood,
+    y.raw,
     x,
     z,
     [
@@ -356,7 +360,7 @@ export function bale(y: Y, p: V3, h: V3, turn: number) {
       )
     }
     for (const m of [-0.42, 0.42])
-      box3(y.put.trim, [h[0] * m, h[1], 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [-0.012, 0.012], [-h[1] + 0.012, h[1] + 0.016], [-h[2] - 0.022, h[2] + 0.022], [0.42, 0.16, 0.06], 0)
+      box3(as(y.put, 'trim', 'rope'), [h[0] * m, h[1], 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [-0.012, 0.012], [-h[1] + 0.012, h[1] + 0.016], [-h[2] - 0.022, h[2] + 0.022], [0.42, 0.16, 0.06], 0)
     straws(y, [0, h[1], 0], [h[0] * 0.98, h[1], h[2] * 0.98], 14)
   })
 }
@@ -399,7 +403,7 @@ const GOODS: Record<Good, [V3, V3, number, number]> = {
   flower: [[0.8, 0.2, 0.3], [0.9, 0.7, 0.2], 0.05, 1],
 }
 /** Goods lying in a heap over a rectangle, their middle at `p` (on what they lie). */
-export function heap(y: Y, p: V3, hx: number, hz: number, good: Good, n = 12, s = y.put.trim) {
+export function heap(y: Y, p: V3, hx: number, hz: number, good: Good, n = 12, s = as(y.put, 'trim', 'food')) {
   const { d } = y
   const [a, b, r, tall] = GOODS[good]
   if (good === 'flower') {
@@ -453,7 +457,7 @@ export function heap(y: Y, p: V3, hx: number, hz: number, good: Good, n = 12, s 
 export function crate(y: Y, p: V3, hx: number, h: number, hz: number, good: Good, tilt = 0) {
   y.sub(p, tilt, () => {
     const c = y.bare(1.25)
-    const s = y.put.wood
+    const s = y.raw
     const t = 0.012
     box3(s, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [-hx, hx], [0, h * 0.6], [-hz + t, hz - t], dark(c, 0.5), 0.5)
     const m = y.fine < 0.9 ? 1 : 2
@@ -468,7 +472,7 @@ export function crate(y: Y, p: V3, hx: number, h: number, hz: number, good: Good
 /** A round basket. */
 export function basket(y: Y, p: V3, r: number, h: number, good: Good | null) {
   const c: V3 = mix([0.45, 0.28, 0.1], y.look.wood, 0.2)
-  const t = y.put.wood
+  const t = y.raw
   turned(t, p[0], p[2], [[r * 0.72, p[1]], [r * 0.95, p[1] + h * 0.5], [r, p[1] + h], [r * 0.9, p[1] + h], [r * 0.8, p[1] + h * 0.7]], 9, (i) => dark(c, [0.7, 0.95, 1.15, 1.1, 0.5][i]), { foot: true, top: true, surf: 1 }) // prettier-ignore
   hoop(t, [p[0], p[1] + h, p[2]], r * 0.96, 0.018, dark(c, 1.2), [0, 1, 0], 9)
   if (good) heap(y, [p[0], p[1] + h * 0.68, p[2]], r * 0.55, r * 0.55, good, 6)
@@ -508,7 +512,7 @@ export function tuft(y: Y, p: V3, h: number, spread: number, n: number, c = 0.5,
 /** What grows in a bed: one plant. */
 export function crop(y: Y, p: V3, kind: string) {
   const { d, look } = y
-  const s = y.put.trim
+  const s = as(y.put, 'trim', 'food')
   if (kind === 'cabbage') {
     bead(s, [p[0], p[1] + 0.07, p[2]], 0.085, [0.34, 0.5, 0.18], 0.85)
     tuft(y, p, 0.12, 0.17, 7, 0.7, 0.06)
@@ -517,7 +521,7 @@ export function crop(y: Y, p: V3, kind: string) {
     tuft(y, p, 0.26, 0.11, 7, 0.55, 0.018)
     bead(s, [p[0], p[1] + 0.005, p[2]], 0.026, GOODS.carrot[0], 1, 5)
   } else if (kind === 'tomato') {
-    stick(y.put.wood, [p[0], p[1] - 0.02, p[2]], [p[0], p[1] + 0.72, p[2]], 0.011, y.bare(1.2))
+    stick(y.raw, [p[0], p[1] - 0.02, p[2]], [p[0], p[1] + 0.72, p[2]], 0.011, y.bare(1.2))
     for (const h of [0.14, 0.32, 0.5]) tuft(y, [p[0], p[1] + h, p[2]], 0.14, 0.15, 5, 0.4, 0.04)
     for (let k = 0; k < y.n(5); k++)
       bead(s, [p[0] + d.in(-0.02, 0.02), p[1] + 0.16 + k * 0.1, p[2] + d.pick([-1, 1]) * d.in(0.015, 0.028)], 0.034, k % 4 === 3 ? [0.6, 0.5, 0.08] : GOODS.tomato[0], 0.9, 5)
@@ -581,4 +585,4 @@ export function lantern(y: Y, p: V3, k = 1, c = IRON) {
 }
 /** Something `turned` that is a band round something else: its inside is closed too. */
 export const band = (s: Shape, x: number, z: number, profile: readonly P2[], n: number, c: V3) => turned(s, x, z, [...profile, profile[0]], n, c)
-export { at, dark, face, mix, stick, turned, WHITE, bent, pipe, logBetween, LEAF_DARK, LEAF_LIGHT, type Frame, type P2 }
+export { as, at, dark, face, mix, stick, turned, WHITE, bent, pipe, logBetween, LEAF_DARK, LEAF_LIGHT, type Frame, type P2 }

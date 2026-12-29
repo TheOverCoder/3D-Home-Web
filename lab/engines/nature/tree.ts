@@ -553,7 +553,7 @@ export function tree(given: Values, seed: number, fine = 1): Thing {
   const two = shades(hex(v.leaf2), num(v, 'sun'))
   const mixed = num(v, 'mixed')
   const kind = v.leafKind as LeafKind | 'spikes'
-  const parts: Structure = { wood: { shape: trunkWood, material: bare || barkKind === 'stubs' ? { ...bark.material, doubleSided: true } : bark.material } }
+  const parts: Structure = { wood: { is: 'bark', shape: trunkWood, material: bare || barkKind === 'stubs' ? { ...bark.material, doubleSided: true } : bark.material } }
   const extra: Shape[] = []
   let leafShape: Shape | null = null
   const woodTris = trunkWood.triangles()
@@ -699,8 +699,8 @@ export function tree(given: Values, seed: number, fine = 1): Thing {
     radii: [wide * 1.1, crownTall * 0.62, wide * 1.1] as V3,
     k: boughs ? 0.72 : palm ? 0.55 : spiky ? 0.5 : 0.48,
   }
-  if (leafShape?.i.length) parts.leaves = { shape: leafShape, material: palm || spiky || boughs ? thinMaterial(!evergreen) : leafMaterial(!evergreen), soft }
-  if (extra.length) parts.extra = { shape: merge(...extra), material: { roughness: 0.55, doubleSided: true, leaf: true, ...(v.glow ? { glow: 2.2 } : {}) } }
+  if (leafShape?.i.length) parts.leaves = { is: 'leaf', shape: leafShape, material: palm || spiky || boughs ? thinMaterial(!evergreen) : leafMaterial(!evergreen), soft }
+  if (extra.length) parts.extra = { is: 'leaf', shape: merge(...extra), material: { roughness: 0.55, doubleSided: true, leaf: true, ...(v.glow ? { glow: 2.2 } : {}) } }
 
   // ─── what it is to others ───
   const marks: Mark[] = []

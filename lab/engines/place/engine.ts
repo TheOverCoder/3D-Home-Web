@@ -12,6 +12,7 @@ import furniture from '../furniture/engine'
 import { clothsOf } from '../furniture/cloths'
 import { ROOMS } from '../furniture/groups'
 import { furnish, room } from '../furniture/room'
+import { LIVED, THINGS, YARD } from '../life/sites'
 import { ACTS } from '../motion/acts'
 import type { What } from '../motion/pair'
 import nature from '../nature/engine'
@@ -52,6 +53,8 @@ export type Ground = {
   water: { at: [number, number]; r: [number, number]; yaw: number; bends: [number, number, number] } | null
   /** a paved middle */
   square: number
+  /** 0 to 1: how long nobody mowed or weeded (cover.ts) */
+  wild?: number
 }
 export type Place = {
   theme: Theme
@@ -60,6 +63,8 @@ export type Place = {
   people: Someone[]
   ground: Ground | null
   tris: number
+  /** what was added or moved so that people can live here (`life`) */
+  mended?: string[]
   /** a room's woven rugs, drawn as people's cloths are */ woven?: BufferGeometry | null
 }
 
@@ -90,6 +95,10 @@ export const ROWS: readonly Row[] = [
   { kind: 'toggle', key: 'square', label: 'רחבה מרוצפת', group: 'מסביב', usual: false, odds: 0.3, when: out },
   { kind: 'range', key: 'yard', label: 'דברים בחצר', group: 'מסביב', min: 0, max: 7, step: 1, usual: 4, as: 'n', when: out },
   { kind: 'range', key: 'seats', label: 'מקומות לשבת', group: 'מסביב', min: 0, max: 4, step: 1, usual: 2, as: 'n', when: out },
+  { kind: 'range', key: 'years', label: 'שנים', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
+  { kind: 'range', key: 'neglect', label: 'הזנחה', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
+  // (never by the dice: a place without it is as it always was)
+  { kind: 'toggle', key: 'life', label: 'שכנים גרים בו', group: 'אנשים', usual: false, still: true, when: out },
 ]
 export const STYLES: readonly Style[] = [
   ...THEMES.map((t): Style => ({
@@ -115,6 +124,8 @@ export const markAt = (s: Spot, m: Mark): V3 => {
   return [s.at[0] + x, (s.y ?? 0) + m.at[1] * (s.scale ?? 1), s.at[1] + z]
 }
 
+/** How far a thing goes from its middle. */
+const reach = (i: Item, s: Spot) => Math.hypot(i.thing.size[0], i.thing.size[2]) * 1.1 * (s.scale ?? 1)
 /** What is made, one thing after another (whoever draws it may rest between two). */
 class Yard {
   readonly items: Item[] = []
@@ -175,6 +186,16 @@ class Yard {
     i.spots.push(s)
     this.tris += thingTris(i.thing)
   }
+  /** Is it in something hard that stands there already (a trunk in a wall, a chair in a crate). */
+  hits(i: Item, s: Spot): boolean {
+    const own = hard(i, s)
+    return (
+      own.length > 0 &&
+      this.items.some(
+        (o) => !(STONES.has(o.what) && STONES.has(i.what)) && o.spots.some((q) => Math.hypot(q.at[0] - s.at[0], q.at[1] - s.at[1]) < reach(o, q) + reach(i, s) && through(own, hard(o, q))),
+      )
+    )
+  }
 }
 /** From a place to a stretch of a line. */
 function off(x: number, z: number, a: [number, number], b: [number, number]) {
@@ -194,6 +215,21 @@ export function apart(p: Box, q: Box, gap = -0.1): boolean {
     }),
   )
 }
+type Hard = Box & { from: number; to: number }
+/** Of nature: it stands in anything, and lies on its like. */
+const SOFT = new Set(['bush', 'flower', 'low', 'plant', 'pads'])
+const STONES = new Set(['stone', 'shore'])
+/** What is hard of a thing where it stands: how high it begins and ends too. */
+function hard(i: Item, s: Spot): Hard[] {
+  const k = s.scale ?? 1
+  if (SOFT.has(i.what)) return []
+  return (i.thing.solids ?? []).map((q) => {
+    const [x, z] = turned(q.at[0] * k, q.at[2] * k, s.yaw)
+    return { at: [s.at[0] + x, s.at[1] + z], half: [q.half[0] * k, q.half[2] * k], yaw: s.yaw, from: (s.y ?? 0) + (q.at[1] - q.half[1]) * k, to: (s.y ?? 0) + (q.at[1] + q.half[1]) * k }
+  })
+}
+/** Whether something hard of the one is in something hard of the other. */
+const through = (a: Hard[], b: Hard[]) => a.some((p) => b.some((q) => p.from < q.to - 0.03 && q.from < p.to - 0.03 && !apart(p, q, -0.03)))
 /** the most triangles things may come to, without the people */
 export const MOST = 230000
 
@@ -334,6 +370,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   const t = themeOf(v.where)
   const y = new Yard(d, t, v.years as number, v.neglect as number)
   const n = v.houses as number
+  const mended: string[] = []
 
   // ── the houses, the biggest first ──
   const h = d.of('houses')
@@ -345,7 +382,12 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
     // (a guest: a cafe in the square, a school in the village)
     const guest = k === 1 && t.guest && h.of('guest').yes(0.55) ? h.of('guest').of('which').pick(t.guest) : null
     const own = h.yes(0.75) ? style : h.pick(t.houses)
-    const i = y.make('house', buildings, h.of(k)() * 1e9, guest ?? (k === 0 && t.first ? t.first : own), kind && !guest ? { kind } : {})
+    let i = y.make('house', buildings, h.of(k)() * 1e9, guest ?? (k === 0 && t.first ? t.first : own), kind && !guest ? { kind } : {})
+    // (people who live here need a house one lives in)
+    if (v.life && k === n - 1 && ![...homes, i].some((o) => LIVED.has(o.recipe.values.kind as string))) {
+      i = y.make('house', buildings, h.of(k)() * 1e9, own, { kind: 'house' })
+      mended.push('a house instead of what nobody lives in')
+    }
     homes.push(i)
     yield i
   }
@@ -409,6 +451,8 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   if (main) y.paths.push({ line: main, wide: width * 1.2, kind })
 
   // ── water: a pond before the houses to one side ──
+  /** (where people live, neither the pond nor its stones are at a door) */
+  const atDoor = (x: number, z: number, r: number) => !!v.life && doorsOf(homes).some((q) => Math.hypot(q[0] - x, q[2] - z) < r)
   let water: Ground['water'] = null
   if (v.water) {
     const w = d.of('water')
@@ -417,7 +461,8 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       const at: [number, number] = [mid[0] + w.in(-0.8, 0.8) * edge, mid[1] + w.in(-0.1, 0.8) * edge]
       const less = k > 40 ? 0.75 : 1
       const big = r[0] * less
-      if (at[1] < -1 || Math.hypot(...at) < big + square + 1.2 || !land(at[0], at[1], big + 0.7) || !y.free(at[0], at[1], big * 0.95 + 0.3, big * 0.9)) continue
+      if (at[1] < -1 || Math.hypot(...at) < big + square + 1.2 || !land(at[0], at[1], big + 0.7) || !y.free(at[0], at[1], big * 0.95 + 0.3, big * 0.9) || atDoor(at[0], at[1], big * 1.15 + 1.5))
+        continue
       water = { at, r: [big, r[1] * less], yaw: w.in(-0.5, 0.5), bends: [w.in(0, 6.28), w.in(0, 6.28), w.in(0, 6.28)] }
       y.box(at, water.r, water.yaw, 0.3)
     }
@@ -598,6 +643,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       for (const a of [q.in(0.3, 1), q.in(2.2, 3.4)]) {
         const at: [number, number] = [spot.at[0] + Math.sin(a) * far, spot.at[1] + Math.cos(a) * far]
         const cs = { at, yaw: a + Math.PI }
+        if (y.hits(c, cs)) continue
         y.add(c, cs)
         y.take(at[0], at[1], 0.4)
         const m = c.thing.marks?.filter((o) => o.kind === 'sit') ?? []
@@ -621,12 +667,14 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
       if (door && Math.abs(x - door.at[0]) < 1 + i.thing.size[0]) continue
       const [ax, az] = turned(x, home.thing.size[2] + i.thing.size[2] + 0.45, hs.yaw)
       const at: [number, number] = [hs.at[0] + ax, hs.at[1] + az]
-      if (!y.free(at[0], at[1], Math.min(0.25, i.thing.size[0]), i.thing.size[0] * 0.8)) continue
+      if (!y.free(at[0], at[1], Math.min(0.25, i.thing.size[0]), i.thing.size[0] * 0.8) || y.hits(i, { at, yaw: hs.yaw })) continue
       y.add(i, { at, yaw: hs.yaw })
       y.take(at[0], at[1], Math.max(i.thing.size[0], i.thing.size[2]))
       break
     }
   }
+
+  if (v.life) yield* dwell(y, d.of('life'), { homes, beds, water, colours, core, edge, mid, mended })
 
   // ── trees behind and beside, bushes nearer, small things along the paths and by the walls ──
   const w = d.of('wild')
@@ -648,7 +696,9 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
         if (Math.hypot(...at) < R * 0.62 || !y.free(at[0], at[1], r * 0.75, 0.6)) continue
         if (at[1] > 1.5 && Math.abs(at[0]) < edge * (main ? 0.38 : 0.55)) continue
         if (before(at[0], at[1], i.thing.size[1] > 2.6 ? r * 0.6 : 0)) continue
-        y.add(i, { at, yaw: q.in(0, 6.28), scale: q.in(0.85, 1.12) })
+        const spot = { at, yaw: q.in(0, 6.28), scale: q.in(0.85, 1.12) }
+        if (y.hits(i, spot)) continue
+        y.add(i, spot)
         y.take(at[0], at[1], r * 0.62)
         break
       }
@@ -696,7 +746,9 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
           const [a, far] = [q.in(0, 6.28), j ? r * q.in(1.4, 1.2 + n2 * 0.5) : 0]
           const at: [number, number] = [heart[0] + Math.sin(a) * far, heart[1] + Math.cos(a) * far]
           if (!y.free(at[0], at[1], r * o.gap, r * 0.7) || !land(at[0], at[1], r)) continue
-          y.add(i, { at, yaw: q.in(0, 6.28), scale: Math.min(label === 'stone' ? 0.7 / r : 9, 1) * q.in(0.78, 1.15) })
+          const spot = { at, yaw: q.in(0, 6.28), scale: Math.min(label === 'stone' ? 0.7 / r : 9, 1) * q.in(0.78, 1.15) }
+          if (y.hits(i, spot)) continue
+          y.add(i, spot)
           y.take(at[0], at[1], r * o.gap)
         }
       }
@@ -723,7 +775,8 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
         // (its front stays open)
         if (z > water.r[1] * 0.55 && k === 0) continue
         if (y.wet.some((f) => Math.hypot(f.x - water!.at[0] - x, f.z - water!.at[1] - z) < f.r * 0.8)) continue
-        y.add(i, { at: [water.at[0] + x, water.at[1] + z], yaw: q.in(0, 6.28), scale: Math.min(1, 0.9 / Math.max(i.thing.size[0], i.thing.size[2])) * q.in(0.8, 1.1) })
+        const spot: Spot = { at: [water.at[0] + x, water.at[1] + z], yaw: q.in(0, 6.28), scale: Math.min(1, 0.9 / Math.max(i.thing.size[0], i.thing.size[2])) * q.in(0.8, 1.1) }
+        if (!y.hits(i, spot) && !atDoor(...spot.at, 1.5)) y.add(i, spot)
       }
     }
     if (t.id !== 'sea') {
@@ -748,18 +801,114 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
         const at: [number, number] = [mid[0] + Math.sin(a) * far, mid[1] + Math.cos(a) * far]
         if (y.full.some((f) => f.r > 1.4 && Math.hypot(f.x - at[0], f.z - at[1]) < f.r + half * 0.8)) continue
         if (y.paths.some((o) => o.line.some((m) => Math.hypot(m[0] - at[0], m[1] - at[1]) < half + 0.8))) continue
-        y.add(fence, { at, yaw: a })
+        // (stones that lie where it goes are cleared away; round all else it stops)
+        const spot = { at, yaw: a }
+        const line = hard(fence, spot)
+        for (const o of y.items) if (STONES.has(o.what)) o.spots = o.spots.filter((e) => !through(line, hard(o, e)))
+        if (!y.hits(fence, spot)) y.add(fence, spot)
       }
   }
 
   return {
     theme: t,
     hour: v.hour as string,
-    items: y.items,
+    items: y.items.filter((i) => i.spots.length),
     people: y.people,
-    ground: { r: edge, mid, a: t.ground[0], b: t.ground[1], path: t.path, paths: y.paths, beds, water, square },
+    ...(v.life ? { mended } : {}),
+    ground: { r: edge, mid, a: t.ground[0], b: t.ground[1], path: t.path, paths: y.paths, beds, water, square, ...(y.neglect ? { wild: y.neglect } : {}) },
     tris: y.tris,
   }
+}
+const doorsOf = (homes: Item[]) => homes.flatMap((i) => (i.thing.marks ?? []).filter((m) => m.kind === 'door').map((m) => markAt(i.spots[0], m)))
+type Yards = { homes: Item[]; beds: Ground['beds']; water: Ground['water']; colours: unknown; core: number; edge: number; mid: [number, number]; mended: string[] }
+/** What people who live here cannot do without, where the place has not got it: where to sell, bees, something to read, a
+ *  bench, and room to stand together and to play. Before the trees, which then grow round it. */
+function* dwell(y: Yard, d: Dice, o: Yards): Generator<Item> {
+  const doors = doorsOf(o.homes)
+  for (const q of doors) y.take(q[0], q[2], 1.1)
+  const taken = [
+    ...y.items.flatMap((i) => i.spots.map((s) => (i.what === 'house' ? boxOf(i, s) : { ...boxOf(i, s), half: [i.thing.size[0] + 0.15, i.thing.size[2] + 0.15] as [number, number] }))),
+    ...o.beds,
+  ]
+  if (o.water) taken.push({ at: o.water.at, yaw: o.water.yaw, half: [o.water.r[0] * 1.2 + 0.4, o.water.r[1] * 1.2 + 0.4] })
+  /** The best free place for a box this big, looking at the middle; `good` says how good one is (less is better). */
+  const room = (half: [number, number], air: number, way: number, good: (x: number, z: number) => number): Spot | null => {
+    let best: Spot | null = null
+    let least = Infinity
+    for (let far = 0; far < o.edge; far += 0.45)
+      for (let k = 0; k < 28; k++) {
+        const a = (k / 28) * Math.PI * 2
+        const at: [number, number] = [Math.sin(a) * far, Math.cos(a) * far]
+        const cost = good(...at)
+        if (cost >= least || Math.hypot(at[0] - o.mid[0], at[1] - o.mid[1]) > o.edge - Math.max(...half) - 0.6) continue
+        const s = { at, yaw: Math.atan2(-at[0], -at[1]) }
+        const b: Box = { ...s, half: [half[0] + air, half[1] + air] }
+        if (doors.some((q) => Math.hypot(q[0] - at[0], q[2] - at[1]) < Math.max(...half) + 1) || taken.some((q) => !apart(b, q, 0))) continue
+        if (way && y.paths.some((p) => p.line.some((m) => !apart({ ...s, half }, { at: m, yaw: 0, half: [p.wide / 2, p.wide / 2] }, 0)))) continue
+        ;[best, least] = [s, cost]
+      }
+    return best
+  }
+  /** (one between two houses does not count: nobody comes to it) */
+  const inOpen = (i: Item) =>
+    i.spots.some((s) => {
+      const [x, z] = turned(0, i.thing.size[2] + 0.9, s.yaw)
+      const b: Box = { at: [s.at[0] + x, s.at[1] + z], half: [i.thing.size[0], 0.8], yaw: s.yaw }
+      return o.homes.every((h) => apart(b, boxOf(h, h.spots[0]), 0))
+    })
+  const has = (sort: string) => y.items.some((i) => (i.what === 'yard' ? YARD : i.what === 'thing' ? THINGS : {})[i.recipe.values.kind as string]?.some((r) => r.sort === sort) && inOpen(i))
+  const put = (i: Item, why: string): boolean => {
+    const [a, tall, b] = i.thing.size
+    // (what is tall not before whoever looks)
+    const s =
+      room([a, b], 0.7, 1, (x, z) => Math.abs(Math.hypot(x, z) - o.core - b - 2.6) + (tall > 1.4 && z > 1 && Math.abs(x) < o.edge * 0.4 ? 3 : 0)) ?? room([a, b], 0.4, 0, (x, z) => -Math.hypot(x, z))
+    if (!s) return false
+    y.add(i, s)
+    y.box(s.at, [a, b], s.yaw, 0.3)
+    taken.push({ ...boxOf(i, s), half: [a + 0.15, b + 0.15] })
+    o.mended.push(`${why} was added`)
+    return true
+  }
+  const kind = (k: string) =>
+    y.make('yard', yard, d.of(k)() * 1e9, d.of(`${k} look`).pick(y.theme.yard), { kind: k, ...(typeof o.colours === 'string' && o.colours !== 'own' ? { palette: o.colours } : {}) })
+  if (!has('stall')) {
+    const i = kind('stall')
+    yield i
+    put(i, 'a stall')
+  }
+  if (!has('hives')) {
+    const i = kind('hives')
+    yield i
+    put(i, 'hives')
+  }
+  // (room for a few together in the open, and for a child to play)
+  const wide = (r: number) => {
+    const s = room([r, r], 0.1, 0, (x, z) => Math.hypot(x, z))
+    if (!s) return
+    y.take(s.at[0], s.at[1], r)
+    taken.push({ ...s, half: [r, r] })
+  }
+  wide(1.4)
+  if (!has('board')) {
+    const i = kind('board')
+    yield i
+    put(i, 'a notice board')
+  }
+  if (!y.items.some((i) => i.what === 'seat' && i.recipe.values.kind === 'bench')) {
+    const i = y.make('seat', furniture, d.of('bench')() * 1e9, d.of('bench look').pick(y.theme.look), { kind: 'bench' })
+    yield i
+    put(i, 'a bench')
+  }
+  for (let k = 0; k < 3; k++) wide(0.9)
+  // (nothing grows where one stands at them)
+  for (const i of y.items)
+    if (['stall', 'hives', 'board', 'bench'].includes(i.recipe.values.kind as string))
+      for (const s of i.spots)
+        for (const e of i.recipe.values.kind === 'stall' ? [1, -1] : [1])
+          for (const x of [-0.4, 0.4]) {
+            const [dx, dz] = turned(x * i.thing.size[0], e * (i.thing.size[2] + 0.5), s.yaw)
+            y.take(s.at[0] + dx, s.at[1] + dz, 0.55)
+          }
 }
 /** Where each kind of thing stands outside: by a wall, beside a way, over it, at the water; the others anywhere open. */
 export const WHERE_OUT: Record<string, 'wall' | 'way' | 'gate' | 'shore'> = {
@@ -976,7 +1125,8 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
   // (in the evening it is dark behind the windows too)
   if (v.hour === 'dusk' && r.values.view === 'auto') r.values = { ...r.values, view: 'night' }
   const made = furnish(r.values, r.seed)
-  const thing = made.b.done(6, false)
+  const thing = wear(made.b.done(6, false), y.years, y.neglect, r.seed)
+  if (thing.wear) thing.wear.inside = true
   const i: Item = { what: 'room', recipe: r, thing, spots: [] }
   yield i
   y.add(i, { at: [0, 0], yaw: 0 })

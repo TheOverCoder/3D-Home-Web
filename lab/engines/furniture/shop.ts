@@ -38,7 +38,7 @@ export function crate(b: Bench, D: Design, d: Dice, hx: number, hz: number, h: n
   const [c, c2, r0, long, green] = CROPS[what % CROPS.length]
   const [rx, rz] = [r0 * Math.max(1, long * 0.72), r0]
   // what lies under the ones one sees
-  B.put(plankAt(0, h * 0.42, 0, hx - 0.008, h * 0.42, hz - 0.008, 0), { is: 'glaze', c: lit(hex(c), 0.62) })
+  B.put(plankAt(0, h * 0.42, 0, hx - 0.008, h * 0.42, hz - 0.008, 0), { is: 'glaze', of: 'food', c: lit(hex(c), 0.62) })
   let [m, n] = [Math.max(2, Math.round((hx - 0.014) / rx)), Math.max(2, Math.round((hz - 0.014) / rz))]
   const less = Math.min(1, Math.sqrt(most / (m * n)))
   m = Math.max(2, Math.round(m * less))
@@ -50,13 +50,13 @@ export function crate(b: Bench, D: Design, d: Dice, hx: number, hz: number, h: n
   for (let i = 0; i < m; i++)
     for (let j = 0; j < n; j++) {
       const at: V3 = [-hx + 0.014 + (i + 0.5) * sx + d.bell() * 0.004, h * 0.8 + r * 0.1 + d.bell() * r * 0.2, -hz + 0.014 + (j + 0.5) * sz + d.bell() * 0.004]
-      const f2: Finish = { is: 'glaze', c: mixed(hex(c), hex(c2), d()) }
+      const f2: Finish = { is: 'glaze', of: 'food', c: mixed(hex(c), hex(c2), d()) }
       const p: P2[] = long > 2 ? [[0, -1], [0.7, -0.4], [0.95, 0.72], [0, 0.95]] : [[0, -0.86], [0.92, -0.4], [0.9, 0.42], [0, 0.82]] // prettier-ignore
       B.put(turned(p.map(([q, y]) => [q * r, y * r * long]), seg), f2, { at, turn: long > 1.2 ? [0, d.bell() * 0.5, Math.PI / 2 + d.bell() * 0.3] : [d.bell(), d() * 3, d.bell()], plain: true }) // prettier-ignore
       if (green && (i + j) % 3 === 0)
         B.put(
           leaf(r * (long > 2 ? 2.6 : 1.1), r * 0.8, 0.5, 0.1, 0.5),
-          { is: 'glaze', c: hex(green) },
+          { is: 'glaze', of: 'leaf', c: hex(green) },
           { at: [at[0] - (long > 1.2 ? r * long * 0.62 : 0), at[1] + (long > 1.2 ? 0 : r * 0.5), at[2]], turn: [0, long > 1.2 ? -1.57 : d() * 6, 0], plain: true },
         )
     }
@@ -159,7 +159,7 @@ function till(b: Bench, D: Design, a: Ask) {
     b.put(plankAt(x, y + 0.045, -0.172, 0.1, 0.004, 0.006, 0), D.metal)
     b.put(sweep([[x - 0.155, y + 0.17, 0.01], [x + 0.155, y + 0.17, 0.01]], () => [[-0.15, -0.085], [0.15, -0.085], [0.14, 0.03], [0.09, 0.1], [0, 0.125], [-0.06, 0.1], [-0.13, 0.0]].map(([p, q]): P2 => [p, q]), { up: [0, 1, 0] }), c) // prettier-ignore
     b.put(plankAt(x, y + 0.34, 0.03, 0.11, 0.05, 0.022, 0.012, 'z'), c)
-    for (const g of [-1, 1]) b.put(plankAt(x, y + 0.34, 0.03 + g * 0.021, 0.09, 0.032, 0.003, 0), { is: 'glaze', c: hex('#f4ecd8') })
+    for (const g of [-1, 1]) b.put(plankAt(x, y + 0.34, 0.03 + g * 0.021, 0.09, 0.032, 0.003, 0), { is: 'glaze', of: 'paper', c: hex('#f4ecd8') })
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) b.put(turned([[0.011, -0.006], [0.0105, 0.012], [0, 0.014]], 6), { is: 'glaze', c: hex('#f4ecd8') }, { at: [x - 0.09 + i * 0.06, y + 0.2 + j * 0.045, -0.128 + j * 0.03], turn: [-1.0, 0, 0] }) // prettier-ignore
     b.put(rod([x + 0.155, y + 0.2, 0], [x + 0.2, y + 0.25, -0.05], 0.006, { seg: 5 }), D.metal)
     b.put(turned([[0, -0.016], [0.015, 0], [0, 0.016]], 7), D.dark, { at: [x + 0.2, y + 0.256, -0.054] }) // prettier-ignore
@@ -225,7 +225,7 @@ function cafe(b: Bench, D: Design, a: Ask) {
     else {
       // rolls heaped in a bowl
       bowl(b, { is: 'glaze', c: hex(D.plan.second) }, at, 0.13)
-      for (let i = 0; i < 6; i++) b.put(turned([[0, -0.03], [0.042, -0.012], [0.045, 0.01], [0.024, 0.03], [0, 0.034]], 8), { is: 'glaze', c: hex(i % 2 ? '#c98a4a' : '#d99c58') }, { at: [at[0] + Math.cos(i * 1.26) * (i < 5 ? 0.062 : 0), at[1] + (i < 5 ? 0.075 : 0.105), at[2] + Math.sin(i * 1.26) * (i < 5 ? 0.062 : 0)] }) // prettier-ignore
+      for (let i = 0; i < 6; i++) b.put(turned([[0, -0.03], [0.042, -0.012], [0.045, 0.01], [0.024, 0.03], [0, 0.034]], 8), { is: 'glaze', of: 'food', c: hex(i % 2 ? '#c98a4a' : '#d99c58') }, { at: [at[0] + Math.cos(i * 1.26) * (i < 5 ? 0.062 : 0), at[1] + (i < 5 ? 0.075 : 0.105), at[2] + Math.sin(i * 1.26) * (i < 5 ? 0.062 : 0)] }) // prettier-ignore
     }
   }
   if (x + 0.5 + spots * 0.36 < hx - 0.12) thing(b, D, d.of('last'), 'flowers', [hx - 0.13, h, 0.05], 0.11, 0.34)
@@ -241,15 +241,15 @@ export function cake(b: Bench, at: V3, d: Dice) {
   const ring = (k: number): P2 => [Math.cos((k / n) * Math.PI * 2) * r, Math.sin((k / n) * Math.PI * 2) * r]
   const out: P2[] = [[0, 0], ...Array.from({ length: n - gone + 1 }, (_, k) => ring(k))]
   const cut = (i: number): P2[] => out.map(([x, z], k): P2 => (k ? [x * (1 - i / r), z * (1 - i / r)] : [x, z]))
-  b.put(board(cut, [[0, y0], [0, y1 - 0.004]]), { is: 'glaze', c: hex(icing) }, { at }) // prettier-ignore
-  b.put(board((i) => cut(i + 0.004), [[0, y1 - 0.006], [0.004, y1 + 0.004]], { soft: true }), { is: 'glaze', c: lit(hex(icing), 1.06) }, { at }) // prettier-ignore
+  b.put(board(cut, [[0, y0], [0, y1 - 0.004]]), { is: 'glaze', of: 'food', c: hex(icing) }, { at }) // prettier-ignore
+  b.put(board((i) => cut(i + 0.004), [[0, y1 - 0.006], [0.004, y1 + 0.004]], { soft: true }), { is: 'glaze', of: 'food', c: lit(hex(icing), 1.06) }, { at }) // prettier-ignore
   // where it was cut: its crumb, and the cream between
   for (const k of [0, n - gone]) {
     const [x, z] = ring(k)
     const t = Math.atan2(z, x)
-    for (const [p, q, c] of [[0.002, 0.034, crumb], [0.034, 0.04, '#fbf4e4'], [0.04, 0.07, crumb]] as const) b.put(plank(0.002, r - 0.007, y0 + p, y0 + q, -0.002, 0.0025, 0), { is: 'glaze', c: hex(c) }, { at, turn: [0, -t, 0] }) // prettier-ignore
+    for (const [p, q, c] of [[0.002, 0.034, crumb], [0.034, 0.04, '#fbf4e4'], [0.04, 0.07, crumb]] as const) b.put(plank(0.002, r - 0.007, y0 + p, y0 + q, -0.002, 0.0025, 0), { is: 'glaze', of: 'food', c: hex(c) }, { at, turn: [0, -t, 0] }) // prettier-ignore
   }
-  for (let k = 0; k * 2 + 1 < n - gone; k++) b.put(turned([[0, -0.012], [0.012, 0], [0, 0.014]], 6), { is: 'glaze', c: hex('#c8323a') }, { at: [at[0] + ring(k * 2 + 1)[0] * 0.72, at[1] + y1 + 0.01, at[2] + ring(k * 2 + 1)[1] * 0.72] }) // prettier-ignore
+  for (let k = 0; k * 2 + 1 < n - gone; k++) b.put(turned([[0, -0.012], [0.012, 0], [0, 0.014]], 6), { is: 'glaze', of: 'food', c: hex('#c8323a') }, { at: [at[0] + ring(k * 2 + 1)[0] * 0.72, at[1] + y1 + 0.01, at[2] + ring(k * 2 + 1)[1] * 0.72] }) // prettier-ignore
 }
 /** Tall shelves of goods in rows: jars, tins, boxes, loaves. */
 function goods(b: Bench, D: Design, a: Ask) {
@@ -287,7 +287,7 @@ function goods(b: Bench, D: Design, a: Ask) {
         const r = Math.min(0.12, left / 2, hz - 0.03)
         const t = Math.min(0.26, h * 0.72)
         b.put(turned([[r * 0.8, 0], [r, t * 0.2], [r * 0.98, t * 0.6], [r * 0.7, t * 0.82], [r * 0.86, t], [r * 0.76, t * 1.01], [r * 0.62, t * 0.86], [0, t * 0.96]], b.seg(12)), { is: 'cloth', c: hex('#d2b98a') }, { at: [x + r, y - 0.001, 0], plain: true }) // prettier-ignore
-        b.put(turned([[r * 0.68, t * 0.8], [r * 0.6, t * 0.92], [0, t * 1.02]], 9), { is: 'cloth', c: tone }, { at: [x + r, y, 0], plain: true }) // prettier-ignore
+        b.put(turned([[r * 0.68, t * 0.8], [r * 0.6, t * 0.92], [0, t * 1.02]], 9), { is: 'cloth', of: 'food', c: tone }, { at: [x + r, y, 0], plain: true }) // prettier-ignore
         x += r * 2 + 0.02
         continue
       }
@@ -301,15 +301,15 @@ function goods(b: Bench, D: Design, a: Ask) {
           b.put(turned([[r * 0.84, 0], [r, t * 0.12], [r, t * 0.78], [r * 0.8, t * 0.98]], 8), { is: 'glaze', c: tone }, { at }) // prettier-ignore
           b.put(turned([[r * 0.9, t * 0.96], [r * 0.84, t * 1.08], [0, t * 1.09]], 8), { is: 'cloth', c: hex('#efe3c8') }, { at, plain: true }) // prettier-ignore
         } else if (kind === 'tin') {
-          b.put(turned([[r, 0], [r, t * 0.86], [0, t * 0.87]], 8), { is: 'glaze', c: tone }, { at }) // prettier-ignore
-          b.put(turned([[r * 1.012, t * 0.27], [r * 1.012, t * 0.63]], 8), { is: 'glaze', c: hex('#f4ecd8') }, { at }) // prettier-ignore
+          b.put(turned([[r, 0], [r, t * 0.86], [0, t * 0.87]], 8), { is: 'glaze', of: 'iron', c: tone }, { at }) // prettier-ignore
+          b.put(turned([[r * 1.012, t * 0.27], [r * 1.012, t * 0.63]], 8), { is: 'glaze', of: 'paper', c: hex('#f4ecd8') }, { at }) // prettier-ignore
         } else if (kind === 'bottle')
           b.put(turned([[r, 0], [r, t * 0.56], [r * 0.4, t * 0.76], [r * 0.4, t], [0, t]], 7), { is: 'glaze', c: mixed(tone, hex('#4f6a4a'), 0.35) }, { at }) // prettier-ignore
         else if (kind === 'loaf')
-          b.put(board(oval(r * 0.94, hz * 0.62, 10), [[0.01, 0], [0, 0.02], [0.004, t * 0.6], [0.03, t * 0.95]], { soft: true }), { is: 'glaze', c: mixed(hex('#c98a4a'), hex('#a8662e'), d()) }, { at: [at[0], at[1], 0] }) // prettier-ignore
+          b.put(board(oval(r * 0.94, hz * 0.62, 10), [[0.01, 0], [0, 0.02], [0.004, t * 0.6], [0.03, t * 0.95]], { soft: true }), { is: 'glaze', of: 'food', c: mixed(hex('#c98a4a'), hex('#a8662e'), d()) }, { at: [at[0], at[1], 0] }) // prettier-ignore
         else {
-          b.put(plankAt(at[0], y - 0.001 + t / 2, z, r * 0.93, t / 2, r * 0.8, 0), { is: 'glaze', c: tone })
-          b.put(plankAt(at[0], y + t * 0.56, z + r * 0.8, r * 0.66, t * 0.17, 0.0015, 0), { is: 'glaze', c: hex('#f6eedc') })
+          b.put(plankAt(at[0], y - 0.001 + t / 2, z, r * 0.93, t / 2, r * 0.8, 0), { is: 'glaze', of: 'paper', c: tone })
+          b.put(plankAt(at[0], y + t * 0.56, z + r * 0.8, r * 0.66, t * 0.17, 0.0015, 0), { is: 'glaze', of: 'paper', c: hex('#f6eedc') })
         }
         x += 2 * r + 0.006
       }
@@ -325,7 +325,7 @@ function menu(b: Bench, D: Design, a: Ask) {
   const [w, h] = [a.w / 2, a.h]
   const f = D.frame.is === 'metal' ? D.wood : D.frame
   const chalk: Finish[] = ['#f4ecdc', D.plan.accent, '#f0c860'].map((c) => ({ is: 'glaze', c: mixed(hex(c), [1, 1, 1], 0.2) }))
-  const slate: Finish = { is: 'glaze', c: hex(b.d.of('slate').pick(['#38403e', '#3f5a50'])) }
+  const slate: Finish = { is: 'glaze', of: 'stone', c: hex(b.d.of('slate').pick(['#38403e', '#3f5a50'])) }
   const d = b.d.of('words')
   const page = (way: { at: V3; turn: V3 }) => {
     b.put(plank(-w, w, 0, h, -0.011, 0.011, 0.005, 'z', true), f, { ...way, up: true })

@@ -573,7 +573,7 @@ export function front(b: Bench, D: Design, x0: number, x1: number, y0: number, y
     } else if (kind === 'cane') weave(b, D, (q - p) / 2 + 0.002, (s - r) / 2 + 0.002, { at: [(p + q) / 2, (r + s) / 2, z + 0.004] }, 0.004)
     else {
       const paper = kind === 'lattice'
-      b.put(plank(p - 0.002, q + 0.002, r - 0.002, s + 0.002, z + 0.001, z + 0.006, 0, 'z'), o.pane ?? (paper ? { is: 'glaze', c: [0.86, 0.8, 0.66] } : D.glass))
+      b.put(plank(p - 0.002, q + 0.002, r - 0.002, s + 0.002, z + 0.001, z + 0.006, 0, 'z'), o.pane ?? (paper ? { is: 'glaze', of: 'paper', c: [0.86, 0.8, 0.66] } : D.glass))
       const bar = 0.0042
       const nx = paper ? Math.max(1, Math.round((q - p) / 0.13)) : q - p > 0.3 ? 2 : 1
       const ny = paper ? Math.max(2, Math.round((s - r) / 0.16)) : Math.max(1, Math.round((s - r) / 0.28))

@@ -112,7 +112,7 @@ export function rock(v: Values, seed: number, fine = 1): Thing {
     foot.fill([0.16, 0.15, 0.17], 0)
     const size = sizeOf(s, foot)
     return {
-      parts: { crystal: { shape: s, material: { roughness: 0.18, metalness: 0.05, glow: 0.8 } }, rock: { shape: foot, material: { roughness: 0.95 } } },
+      parts: { crystal: { is: 'glass', shape: s, material: { roughness: 0.18, metalness: 0.05, glow: 0.8 } }, rock: { is: 'stone', shape: foot, material: { roughness: 0.95 } } },
       size,
       solids: [{ at: [0, S * 0.4, 0], half: [S * 0.4, S * 0.4, S * 0.4] }],
     }
@@ -254,7 +254,7 @@ export function rock(v: Values, seed: number, fine = 1): Thing {
   }
   const shape = merge(...pieces)
   return {
-    parts: { rock: { shape, material: { roughness: 0.95, detail: { scale: 9 / Math.max(0.6, S), bump: 0.05 * Math.min(1, S), shade: 0.25 } }, castShadow: S > 0.15 } },
+    parts: { rock: { is: 'stone', shape, material: { roughness: 0.95, detail: { scale: 9 / Math.max(0.6, S), bump: 0.05 * Math.min(1, S), shade: 0.25 } }, castShadow: S > 0.15 } },
     size: sizeOf(shape),
     solids,
     marks,
@@ -356,7 +356,7 @@ export function mushroom(v: Values, seed: number, fine = 1): Thing {
   atGround(s, -0.012)
   const glow = v.capGlow === true
   return {
-    parts: { caps: { shape: s, material: { roughness: 0.6, ...(glow ? { glow: 1.4 } : {}) }, castShadow: H > 0.2 } },
+    parts: { caps: { is: 'food', shape: s, material: { roughness: 0.6, ...(glow ? { glow: 1.4 } : {}) }, castShadow: H > 0.2 } },
     size: sizeOf(s),
     marks: H > 1 && look.cap === 'flat' ? [] : H > 0.3 && H < 0.65 && n < 3 ? [{ kind: 'sit', at: [0, H, 0], room: [R * 0.6, R * 0.6] }] : [],
     solids: H > 0.6 ? [{ at: [0, H / 2, 0], half: [R * 0.35, H / 2, R * 0.35] }] : [],
@@ -485,7 +485,7 @@ export function log(v: Values, seed: number, fine = 1): Thing {
   for (const s of out) atGround(s, 0)
   const shape = merge(...out, extra)
   return {
-    parts: { log: { shape, material: { roughness: 0.95, surface: { kind: 'bark', size: 0.7, turn: true, bump: 1.4 } } } },
+    parts: { log: { is: 'bark', shape, material: { roughness: 0.95, surface: { kind: 'bark', size: 0.7, turn: true, bump: 1.4 } } } },
     size: sizeOf(shape),
     solids: [{ at: [0, r, 0], half: [L / 2, r, r] }],
     marks:
@@ -539,7 +539,7 @@ export function stump(v: Values, seed: number, fine = 1): Thing {
   }
   extra.surface(0)
   for (const s of out) atGround(s, -0.015)
-  const parts: Thing['parts'] = { wood: { shape: merge(...out, extra), material: { roughness: 0.95, surface: { kind: 'bark', size: 0.6, bump: 1.4 } } } }
+  const parts: Thing['parts'] = { wood: { is: 'bark', shape: merge(...out, extra), material: { roughness: 0.95, surface: { kind: 'bark', size: 0.6, bump: 1.4 } } } }
   const sprouts = Math.round(num(v, 'sprout') * 4)
   if (sprouts) {
     // it lives: young shoots out of its rim
@@ -561,7 +561,13 @@ export function stump(v: Values, seed: number, fine = 1): Thing {
         leafOn(s, add(p, n, r * 0.012), n, t, { kind: 'oval', size: r * 0.42, hang: 0, lift: 0.2 }, r * 0.42, deep(g, 0.4), deep(g, 0.85))
       }
     }
-    parts.leaves = { shape: s, material: { roughness: 0.85, doubleSided: true, leaf: true, foliage: true }, castShadow: false, soft: { centre: [0, 0, 0], radii: [r * 2, h * 2, r * 2], k: 0.4 } }
+    parts.leaves = {
+      is: 'leaf',
+      shape: s,
+      material: { roughness: 0.85, doubleSided: true, leaf: true, foliage: true },
+      castShadow: false,
+      soft: { centre: [0, 0, 0], radii: [r * 2, h * 2, r * 2], k: 0.4 },
+    }
   }
   const level = Math.abs(slope) < 0.12
   return {

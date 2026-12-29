@@ -333,7 +333,9 @@ export function flower(v: Values, seed: number, fine = 1): Thing {
   low(s)
   const size = sizeOf(s)
   return {
-    parts: { flowers: { shape: s, material: thinMaterial(false), castShadow: H > 0.35, soft: { centre: [0, -H * 0.4, 0], radii: [size[0] * 1.2 + 0.05, H * 1.5, size[2] * 1.2 + 0.05], k: 0.5 } } },
+    parts: {
+      flowers: { is: 'leaf', shape: s, material: thinMaterial(false), castShadow: H > 0.35, soft: { centre: [0, -H * 0.4, 0], radii: [size[0] * 1.2 + 0.05, H * 1.5, size[2] * 1.2 + 0.05], k: 0.5 } },
+    },
     size,
     sway: { flowers: 0.1 },
   }
@@ -433,7 +435,7 @@ export function grass(v: Values, seed: number, fine = 1): Thing {
   }
   low(s)
   return {
-    parts: { grass: { shape: s, material: thinMaterial(false), castShadow: H > 0.5, soft: { centre: [0, -H * 0.7, 0], radii: [wide * 0.9 + 0.05, H * 1.5, wide * 0.9 + 0.05], k: 0.85 } } },
+    parts: { grass: { is: 'leaf', shape: s, material: thinMaterial(false), castShadow: H > 0.5, soft: { centre: [0, -H * 0.7, 0], radii: [wide * 0.9 + 0.05, H * 1.5, wide * 0.9 + 0.05], k: 0.85 } } },
     size: sizeOf(s),
     sway: { grass: 0.16 },
   }
@@ -503,8 +505,8 @@ export function reeds(v: Values, seed: number, fine = 1): Thing {
     atGround(canes, -0.015)
     return {
       parts: {
-        canes: { shape: canes, material: { roughness: 0.55 } },
-        leaves: { shape: s, material: thinMaterial(false), soft: { centre: [0, H * 0.45, 0], radii: [wide + H * 0.1, H * 0.6, wide + H * 0.1], k: 0.7 } },
+        canes: { is: 'bark', shape: canes, material: { roughness: 0.55 } },
+        leaves: { is: 'leaf', shape: s, material: thinMaterial(false), soft: { centre: [0, H * 0.45, 0], radii: [wide + H * 0.1, H * 0.6, wide + H * 0.1], k: 0.7 } },
       },
       size: sizeOf(s, canes),
       solids: [{ at: [0, 0.9, 0], half: [wide * 0.35, 0.9, wide * 0.35] }],
@@ -570,7 +572,7 @@ export function reeds(v: Values, seed: number, fine = 1): Thing {
   }
   low(s)
   return {
-    parts: { reeds: { shape: s, material: thinMaterial(false), castShadow: H > 0.9, soft: { centre: [0, -H * 0.2, 0], radii: [wide * 1.4 + 0.05, H * 1.2, wide * 1.4 + 0.05], k: 0.6 } } },
+    parts: { reeds: { is: 'leaf', shape: s, material: thinMaterial(false), castShadow: H > 0.9, soft: { centre: [0, -H * 0.2, 0], radii: [wide * 1.4 + 0.05, H * 1.2, wide * 1.4 + 0.05], k: 0.6 } } },
     size: sizeOf(s),
     sway: { reeds: 0.1 },
   }
@@ -617,12 +619,13 @@ export function fern(v: Values, seed: number, fine = 1): Thing {
   if (trunk > 0.02) {
     const w = clamp(trunk * 0.07, 0.05, 0.12)
     parts.trunk = {
+      is: 'bark',
       shape: pipe([[0, -0.015, 0], [0.02, trunk * 0.3, 0], [0, trunk * 0.7, 0.02], [0, trunk + 0.02, 0]], [w * 1.3, w, w * 0.95, w * 1.15], { seg: 7, ends: ['open', 'flat'], cut: () => rgb(0x4a3524) }).paint((x, y, z) => mixRgb(rgb(0x5b4230), rgb(0x3b2a1e), noise3(x * 20, y * 9, z * 20, seed)), 0).surface(1), // prettier-ignore
       material: { roughness: 0.95, surface: { kind: 'shingle', size: 0.6, tone: 0.8, bump: 1.6 } },
     }
   }
   low(s)
-  parts.fronds = { shape: s, material: thinMaterial(false), castShadow: L > 0.5, soft: { centre: [0, trunk - L * 0.35, 0], radii: [L * 1.1, L * 0.95, L * 1.1], k: 0.55 } }
+  parts.fronds = { is: 'leaf', shape: s, material: thinMaterial(false), castShadow: L > 0.5, soft: { centre: [0, trunk - L * 0.35, 0], radii: [L * 1.1, L * 0.95, L * 1.1], k: 0.55 } }
   return { parts, size: sizeOf(...Object.values(parts).map((q) => q.shape)), solids: trunk > 0.4 ? [{ at: [0, trunk / 2, 0], half: [0.14, trunk / 2, 0.14] }] : [], sway: { fronds: 0.07 } }
 }
 /** A frond of leaflets, each a triangle, longest a third of the way out. */
@@ -721,5 +724,5 @@ export function waterLily(v: Values, seed: number): Thing {
     s.add(ball(add(at, [0, size * 0.16, 0]), [size * 0.2, size * 0.24, size * 0.2], rgb(0xf0c040), 5, 3))
   }
   low(s)
-  return { parts: { lily: { shape: s, material: { ...thinMaterial(false), roughness: 0.5 }, castShadow: raised > 0.2 } }, size: sizeOf(s), sway: { lily: 0.012 } }
+  return { parts: { lily: { is: 'leaf', shape: s, material: { ...thinMaterial(false), roughness: 0.5 }, castShadow: raised > 0.2 } }, size: sizeOf(s), sway: { lily: 0.012 } }
 }

@@ -456,6 +456,7 @@ export const LOOKS: Look[] = [
 export const lookOf = (id: unknown) => LOOKS.find((l) => l.id === id) ?? LOOKS[0]
 
 const METALS = { iron: '#4a4846', brass: '#c39a4c', steel: '#b9bdbf', copper: '#b8703f', gold: '#e0b04a' }
+const METAL_IS = { iron: 'iron', brass: 'brass', steel: 'iron', copper: 'brass', gold: 'brass' } as const
 export type MetalId = keyof typeof METALS
 
 /** One set, whole: what every piece of it is made with. */
@@ -534,7 +535,8 @@ export function design(a: Asked, d: Dice): Design {
   const worn = a.worn ?? l.worn * (0.4 + 0.9 * d.of('worn')())
   const painted = a.paint === undefined ? d.of('painted').yes(l.painted) : a.paint !== null
   const paint: Finish = { is: 'paint', c: hex(a.paint ?? p.paint), c2: wood.c, worn }
-  const metal: Finish = { is: 'metal', c: hex(METALS[a.metal ?? d.of('metal').pick(l.metals)]) }
+  const name = a.metal ?? d.of('metal').pick(l.metals)
+  const metal: Finish = { is: 'metal', of: METAL_IS[name], c: hex(METALS[name]) }
   const cloth = hex(a.cloth ?? p.cloth)
   const second = hex(a.second ?? p.second)
   const accent = hex(p.accent)
@@ -576,7 +578,7 @@ export function design(a: Asked, d: Dice): Design {
     stone: { is: 'stone', c: hex(d.of('stone').pick(l.stone ?? ['#e9e2d6', '#cbb9a2'])), c2: hex('#a99f92') },
     glaze: { is: 'glaze', c: hex('#f2ede2'), c2: mixed(accent, [1, 1, 1], 0.1) },
     glass: { is: 'glass', c: hex('#bcd8dc') },
-    straw: { is: 'cloth', c: hex(d.of('straw').pick(['#d8b26a', '#c99e58', '#e0c080'])), c2: hex('#b08444') },
+    straw: { is: 'cloth', of: 'thatch', c: hex(d.of('straw').pick(['#d8b26a', '#c99e58', '#e0c080'])), c2: hex('#b08444') },
     wall: hex(p.wall),
     plan: p,
   }

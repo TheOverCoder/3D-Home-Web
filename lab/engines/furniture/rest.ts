@@ -95,7 +95,7 @@ function rug(b: Bench, D: Design, a: Ask) {
       ring(e * 0.2, 0, () => pale)
     }
     b.put(board(oval(hx, hz, n), [[0.004, 0], [0, 0.004], [0, t - 0.004], [hx * (1 - e), t - 0.001]], { soft: true }), { is: 'cloth', c: lit(A, 0.8) }) // prettier-ignore
-    b.own(sheet(list, t), 'soft')
+    b.own(sheet(list, t), 'soft', 'cloth')
     b.solid(-hx, hx, 0, t, -hz, hz)
     return
   }
@@ -172,7 +172,7 @@ function rug(b: Bench, D: Design, a: Ask) {
     list.push(...lozenge(0, 0, X - (side > 0.05 ? side : 0), Z, lit(A, 0.78), [A, A, pale, C, B, A]))
   }
   b.put(board(squared(hx, hz, 0), [[0.003, 0], [0, 0.004], [0, t - 0.004], [e, t - 0.001]]), { is: 'cloth', c: lit(A, 0.8) }) // prettier-ignore
-  b.own(sheet(list, t), 'soft')
+  b.own(sheet(list, t), 'soft', 'cloth')
   if (['rustic', 'classic', 'royal', 'mediterranean', 'bamboo', 'cottage', 'industrial'].includes(D.look.id)) {
     // its fringe, thread by thread
     const n = Math.round((2 * hz) / (b.fine ? 0.045 : 0.075))
@@ -188,7 +188,7 @@ function rug(b: Bench, D: Design, a: Ask) {
           c: pale,
         }
       })
-      b.own(sheet(f, 0.0016), 'soft')
+      b.own(sheet(f, 0.0016), 'soft', 'cloth')
     }
   }
   b.solid(-hx, hx, 0, t, -hz, hz)
@@ -293,8 +293,8 @@ function plant(b: Bench, D: Design, a: Ask) {
   const top = y + ph * 0.9
   const kind = d.pick(['bush', 'palm', 'blades', 'broad', 'tree', 'broad'])
   const c = hex(d.pick(LEAF))
-  const green = (k: number): Finish => ({ is: 'cloth', c: mixed(lit(c, 0.82 + 0.3 * k), hex('#c8d47a'), 0.22 * k) })
-  const bark: Finish = { is: 'cloth', c: hex('#7a5a3c') }
+  const green = (k: number): Finish => ({ is: 'cloth', of: 'leaf', c: mixed(lit(c, 0.82 + 0.3 * k), hex('#c8d47a'), 0.22 * k) })
+  const bark: Finish = { is: 'cloth', of: 'bark', c: hex('#7a5a3c') }
   const H = h - top
   if (kind === 'bush') sprig(b, d, [0, top, 0], { n: b.fine ? 20 : 14, long: H * 0.46, wide: H * 0.18, rise: [0.62, 1.5], droop: 0.36, color: d.pick(LEAF), stalk: H * 0.42 })
   if (kind === 'blades')
@@ -365,17 +365,17 @@ function urn(b: Bench, D: Design, a: Ask) {
     const o = (a.h - v) * d.in(0.16, 0.42)
     const y = v + (a.h - v) * d.in(0.72, 0.98)
     const tip: V3 = [Math.sin(t) * o, y, Math.cos(t) * o]
-    const stalk: Finish = { is: 'cloth', c: hex(kind === 'plume' ? '#b89a68' : '#6b4f38') }
+    const stalk: Finish = { is: 'cloth', of: 'bark', c: hex(kind === 'plume' ? '#b89a68' : '#6b4f38') }
     b.put(sweep(curve([[0, v * 0.84, 0], [tip[0] * 0.3, v + (y - v) * 0.5, tip[2] * 0.3], tip], 2), () => circle(0.0036, 4), { round: true }), stalk, { plain: true }) // prettier-ignore
     if (kind === 'plume')
-      b.put(turned([[0, -0.14], [0.02, -0.08], [0.027, 0.01], [0.016, 0.1], [0, 0.16]], 6), { is: 'cloth', c: hex('#dcc698') }, { at: [tip[0], y - 0.03, tip[2]], turn: [Math.cos(t) * 0.42, 0, -Math.sin(t) * 0.42], plain: true }) // prettier-ignore
+      b.put(turned([[0, -0.14], [0.02, -0.08], [0.027, 0.01], [0.016, 0.1], [0, 0.16]], 6), { is: 'cloth', of: 'leaf', c: hex('#dcc698') }, { at: [tip[0], y - 0.03, tip[2]], turn: [Math.cos(t) * 0.42, 0, -Math.sin(t) * 0.42], plain: true }) // prettier-ignore
     else
       for (let i = 0; i < 4; i++) {
         const u = 0.5 + 0.16 * i
         const p: V3 = [tip[0] * (u * u * 0.8 + 0.2 * u), v + (y - v) * u, tip[2] * (u * u * 0.8 + 0.2 * u)]
         if (kind === 'buds')
-          b.put(turned([[0, -0.014], [0.017, 0], [0, 0.017]], 5), { is: 'cloth', c: i % 2 ? hex('#f4ece0') : D.accent.c }, { at: p, plain: true }) // prettier-ignore
-        else b.put(leaf(0.075, 0.034, -0.2, 0.1, 0.5), { is: 'cloth', c: hex(d.pick(['#8f9a5a', '#a9a05c', '#c98a4a'])) }, { at: p, turn: [0, t + (i % 2 ? 1.1 : -1.1), 0], plain: true })
+          b.put(turned([[0, -0.014], [0.017, 0], [0, 0.017]], 5), { is: 'cloth', of: 'leaf', c: i % 2 ? hex('#f4ece0') : D.accent.c }, { at: p, plain: true }) // prettier-ignore
+        else b.put(leaf(0.075, 0.034, -0.2, 0.1, 0.5), { is: 'cloth', of: 'leaf', c: hex(d.pick(['#8f9a5a', '#a9a05c', '#c98a4a'])) }, { at: p, turn: [0, t + (i % 2 ? 1.1 : -1.1), 0], plain: true })
       }
   }
   b.solid(-w, w, 0, v, -w, w)
@@ -397,9 +397,9 @@ function basket(b: Bench, D: Design, a: Ask) {
     for (let k = 0; k < 6; k++) {
       const [x, z] = [Math.cos(k * 1.05) * r * 0.48, Math.sin(k * 1.05) * r * 0.48]
       const y = h * d.in(1.25, 1.5)
-      b.put(rod([x, h * 0.66, z], [x * 1.25, y, z * 1.2], r * 0.21, { seg: 7 }), { is: 'cloth', c: hex(k % 2 ? '#7a5638' : '#8f6a45') }, { plain: true })
+      b.put(rod([x, h * 0.66, z], [x * 1.25, y, z * 1.2], r * 0.21, { seg: 7 }), { is: 'cloth', of: 'bark', c: hex(k % 2 ? '#7a5638' : '#8f6a45') }, { plain: true })
       // where it was sawn
-      b.put(rod([x * 1.24, y - 0.01, z * 1.19], [x * 1.255, y + 0.0015, z * 1.205], r * 0.17, { seg: 7 }), { is: 'cloth', c: hex('#dcb988') }, { plain: true })
+      b.put(rod([x * 1.24, y - 0.01, z * 1.19], [x * 1.255, y + 0.0015, z * 1.205], r * 0.17, { seg: 7 }), { is: 'cloth', of: 'bark', c: hex('#dcb988') }, { plain: true })
     }
   else if (what === 'wool')
     for (let k = 0; k < 5; k++) {
@@ -534,7 +534,7 @@ function piano(b: Bench, D: Design, a: Ask) {
     if (k > 0 && k < n) line.push(box(x - 0.0009, x + 0.0009, back + 0.016, hz - 0.026, hex('#8f8676')))
     if (k > 0 && k < n && ![2, 6].includes(k % 7)) b.put(plank(x - 0.0058, x + 0.0058, ky + 0.002, ky + 0.0145, back + 0.014, back + 0.105, 0), black)
   }
-  b.own(sheet(line, ky + 0.0048), 'hard')
+  b.own(sheet(line, ky + 0.0048), 'hard', 'paint')
   // a book of music open on its rest, two lamps or candles, pedals
   b.put(plankAt(0, ky + 0.2, back + 0.012, 0.3, 0.008, 0.022, 0.003), f)
   if (a.dressed)
@@ -569,7 +569,7 @@ function screen(b: Bench, D: Design, a: Ask) {
     B.put(plankAt(0, 0.12, 0, hw - 0.02, 0.03, 0.011, 0.004), f)
     const [y0, y1] = [0.145, a.h - rise - 0.045]
     if (D.look.id === 'japanese' || D.door === 'lattice') {
-      B.put(plank(-hw + 0.03, hw - 0.03, y0, y1, -0.004, 0.004, 0), { is: 'glaze', c: hex('#f1e7cf') })
+      B.put(plank(-hw + 0.03, hw - 0.03, y0, y1, -0.004, 0.004, 0), { is: 'glaze', of: 'paper', c: hex('#f1e7cf') })
       for (let i = 1; i < 6; i++) B.put(plankAt(0, y0 + ((y1 - y0) * i) / 6, 0, hw - 0.028, 0.0045, 0.0085, 0), f)
       for (let i = 1; i < 3; i++) B.put(plankAt(-hw + 0.03 + ((2 * hw - 0.06) * i) / 3, (y0 + y1) / 2, 0, 0.0045, (y1 - y0) / 2, 0.008, 0), f, { up: true })
     } else if (D.look.id === 'bamboo' || D.look.id === 'rustic' || D.look.id === 'mediterranean') {
@@ -601,7 +601,7 @@ function easel(b: Bench, D: Design, a: Ask) {
     const mid = h * 0.66
     const z = g * (0.012 + ((lean + 0.048) * (h - mid)) / h)
     const way = { at: [0, mid, z] as V3, turn: [g > 0 ? -t : t, 0, 0] as V3 }
-    b.put(plank(-w + 0.008, w - 0.008, -h * 0.28, h * 0.28, -0.008, 0.008, 0.004, 'z'), g > 0 ? { is: 'glaze', c: hex('#3f5a50') } : { is: 'glaze', c: hex('#f4eee0') }, way)
+    b.put(plank(-w + 0.008, w - 0.008, -h * 0.28, h * 0.28, -0.008, 0.008, 0.004, 'z'), g > 0 ? { is: 'glaze', of: 'stone', c: hex('#3f5a50') } : { is: 'glaze', of: 'paper', c: hex('#f4eee0') }, way)
     b.put(plankAt(0, h * 0.28 + 0.01, 0, w + 0.014, 0.016, 0.014, 0.004), f, way)
     b.put(plankAt(0, -h * 0.28 - 0.01, g * 0.02, w + 0.014, 0.012, 0.034, 0.004), f, way)
     if (g < 0) continue
@@ -620,9 +620,10 @@ function easel(b: Bench, D: Design, a: Ask) {
         .place([0, 0, 0], [Math.PI / 2, 0, 0])
         .place(way.at, way.turn),
       'hard',
+      'paint',
     )
-    b.put(plankAt(-0.06, -h * 0.28 + 0.007, 0.034, 0.024, 0.006, 0.006, 0.002), { is: 'glaze', c: chalk[1] }, way)
-    b.put(plankAt(0.03, -h * 0.28 + 0.007, 0.03, 0.022, 0.006, 0.006, 0.002), { is: 'glaze', c: chalk[2] }, way)
+    b.put(plankAt(-0.06, -h * 0.28 + 0.007, 0.034, 0.024, 0.006, 0.006, 0.002), { is: 'glaze', of: 'stone', c: chalk[1] }, way)
+    b.put(plankAt(0.03, -h * 0.28 + 0.007, 0.03, 0.022, 0.006, 0.006, 0.002), { is: 'glaze', of: 'stone', c: chalk[2] }, way)
   }
   b.solid(-w, w, 0, h, -lean, lean)
 }

@@ -1,5 +1,6 @@
 import { noise3, Shape, type V3 } from '../../../src/lib/sculpt'
-import type { Dice } from '../base/dice'
+import { dice, type Dice } from '../base/dice'
+import { later } from '../base/wear'
 import { whole as count, clip, dark, face, mix, plate, stick, tidy, type Frame, type P2 } from './mesh'
 
 // Roofs. A roof is worked out over the plan of its walls in a frame of its own (a along the ridge, b across it, the front
@@ -378,9 +379,50 @@ export function coverFace(s: Shape, pts: V3[], up: number, q: CoverLook, d: Dice
       const i = count(d, 1, Math.max(1, row.length - 2))
       if (row[i] && row[i - 1] && row[i + 1]) row[i] = null
     }
+  // what goes once nobody looks after it (base/wear.ts): past which neglect each of them is gone
+  const g = d.of('left')
+  const goes = cells.map((row) => row.map((cell) => (cell ? Infinity : -1)))
+  const has = (r: number, i: number, n: number) => (goes[r]?.[i] ?? -1) > n
+  const slips: [number, number][] = []
+  if (rows > 2 && u1 - u0 > 1.2 && !q.far) {
+    // small gaps of one to four beside each other, the middle one first; and one here and there that slips before it goes
+    const all = cells.flatMap((row, r) => (r === rows - 1 ? [] : row.flatMap((cell, i) => (cell ? [{ r, i, u: (lines[r][i] + lines[r][i + 1]) / 2, w: (r + 0.5) * c }] : []))))
+    for (let k = 0; k < Math.max(1, Math.round(all.length / 24)); k++) {
+      const [u, w, many, at] = [g.in(u0, u1), g() * S * 0.85, count(g, 1, 4), g.in(0.18, 0.85)]
+      const off = (o: { u: number; w: number }) => Math.hypot((o.u - u) * 0.7, o.w - w)
+      const by = [...all].sort((a, b) => off(a) - off(b)).slice(0, many)
+      by.forEach((o, n) => (goes[o.r][o.i] = Math.min(goes[o.r][o.i], at + n * 0.07)))
+      if (many === 1 && by[0]?.r > 0 && q.kind !== 'thatch' && goes[by[0].r][by[0].i] === at) slips.push([by[0].r, by[0].i])
+    }
+  }
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-6
-  cells.forEach((row, r) => {
+  /** What closes a tile where none is beside it, at a neglect `n`. */
+  const sides = (to: Shape, r: number, i: number, n: number, col: V3) => {
+    const cell = cells[r][i]!
     const [s0, s1] = [r * c, (r + 1) * c]
+    const [l, r2] = [lines[r][i], lines[r][i + 1]]
+    const h = (p: P2) => q.deep * (1 - (p[1] - s0) / c) + waveAt(p[0])
+    cell.forEach((p, j) => {
+      const o = cell[(j + 1) % cell.length]
+      const lip = same(p[1], s0) && same(o[1], s0)
+      const edge = !lip && ((same(p[0], l) && same(o[0], l) && !has(r, i - 1, n)) || (same(p[0], r2) && same(o[0], r2) && !has(r, i + 1, n)) || (wavy && same(p[1], s1) && same(o[1], s1) && !has(r + 1, i, n)) || flat.some((a, x) => {
+        const b = flat[(x + 1) % flat.length]
+        const off = (v: P2) => Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1])
+        return off(p) < 1e-5 && off(o) < 1e-5
+      })) // prettier-ignore
+      if (!lip && !edge) return
+      // (a round tile's lip comes down to the tile under it, the rest to the slab)
+      const under = wavy && r > 0 && has(r - 1, i, n)
+      const down = (v: P2) => (lip && under ? waveAt(v[0]) : 0)
+      // (what goes down to the slab has a corner where such a lip ends)
+      const part = (v: P2): V3[] => (r > 0 && !(lip && under) && same(v[1], s0) && waveAt(v[0]) > 1e-4 ? [P(v[0], v[1], waveAt(v[0]))] : [])
+      const ring = tidy([P(p[0], p[1], down(p)), P(o[0], o[1], down(o)), ...part(o), P(o[0], o[1], h(o)), P(p[0], p[1], h(p)), ...part(p)])
+      if (ring.length > 2) face(to, ring, dark(col, 0.62), 0.5)
+    })
+  }
+  const laid: { r: number; i: number; col: V3; top: number; low: number; end: number }[] = []
+  cells.forEach((row, r) => {
+    const s0 = r * c
     row.forEach((cell, i) => {
       if (!cell) return
       const h = (p: P2) => q.deep * (1 - (p[1] - s0) / c) + waveAt(p[0])
@@ -394,26 +436,48 @@ export function coverFace(s: Shape, pts: V3[], up: number, q: CoverLook, d: Dice
       // (lighter to one side: the joint between two shows without a line of its own)
       const [l, r2] = [lines[r][i], lines[r][i + 1]]
       const lit = (p: P2) => dark(p[1] - s0 < c / 2 ? col : foot, wavy || q.kind === 'thatch' ? 1 : 0.86 + (0.22 * (p[0] - l)) / (r2 - l))
+      const from = s.count
       face(s, top, cell.map(lit), 1) // prettier-ignore
-      cell.forEach((p, j) => {
-        const o = cell[(j + 1) % cell.length]
-        const lip = same(p[1], s0) && same(o[1], s0)
-        const edge = !lip && ((same(p[0], l) && same(o[0], l) && !row[i - 1]) || (same(p[0], r2) && same(o[0], r2) && !row[i + 1]) || (wavy && same(p[1], s1) && same(o[1], s1) && !cells[r + 1]?.[i]) || flat.some((a, x) => {
-          const b = flat[(x + 1) % flat.length]
-          const off = (v: P2) => Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1])
-          return off(p) < 1e-5 && off(o) < 1e-5
-        })) // prettier-ignore
-        if (!lip && !edge) return
-        // (a round tile's lip comes down to the tile under it, the rest to the slab)
-        const under = wavy && r > 0 && cells[r - 1][i]
-        const down = (v: P2) => (lip && under ? waveAt(v[0]) : 0)
-        // (what goes down to the slab has a corner where such a lip ends)
-        const part = (v: P2): V3[] => (r > 0 && !(lip && under) && same(v[1], s0) && waveAt(v[0]) > 1e-4 ? [P(v[0], v[1], waveAt(v[0]))] : [])
-        const ring = tidy([P(p[0], p[1], down(p)), P(o[0], o[1], down(o)), ...part(o), P(o[0], o[1], h(o)), P(p[0], p[1], h(p)), ...part(p)])
-        if (ring.length > 2) face(s, ring, dark(col, 0.62), 0.5)
-      })
+      const low = s.count
+      sides(s, r, i, 0, col)
+      laid.push({ r, i, col, top: from, low, end: s.count })
     })
   })
+  // a tile that goes takes its sides along, and those beside it get sides of their own as it does: nothing is left open
+  const more = later(s)
+  for (const { r, i, col, top, low, end } of laid) {
+    const own = goes[r][i]
+    const times = [goes[r][i - 1], goes[r][i + 1], goes[r + 1]?.[i], goes[r - 1]?.[i]].filter((n) => n > 0 && n < Math.min(1, own)).sort((x, y) => x - y)
+    if (own < 1) {
+      more.skins.push({ from: top, to: low, until: own })
+      // (the dark boards it lay on)
+      const from = more.shape.count
+      const dim = 0.045 + (i % 2) * 0.012 + (r % 2) * 0.008
+      face(more.shape, cells[r][i]!.map((p) => P(p[0], p[1], 0.002)), [dim, dim * 0.8, dim * 0.62], 1) // prettier-ignore
+      more.comes.push({ from, to: more.shape.count, at: own })
+    }
+    if (own < 1 || times.length) more.skins.push({ from: low, to: end, until: times[0] ?? own })
+    times.forEach((n, k) => {
+      const from = more.shape.count
+      sides(more.shape, r, i, n, col)
+      if (more.shape.count > from) more.comes.push({ from, to: more.shape.count, at: n, until: times[k + 1] ?? own })
+    })
+  }
+  // one that slipped lies lower and askew, sunk in the slab
+  for (const [r, i] of slips) {
+    const [l, r2] = [lines[r][i], lines[r][i + 1]]
+    const [mu, mw, a] = [(l + r2) / 2, (r + 0.5 - g.in(0.25, 0.6)) * c, g.in(0.12, 0.4) * (g.yes() ? 1 : -1)]
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]): P2 => { const [e, f] = [x * (r2 - l) * 0.48, y * c * 0.5]; return [mu + e * Math.cos(a) - f * Math.sin(a), mw + e * Math.sin(a) + f * Math.cos(a)] }) // prettier-ignore
+    const well = (p: P2) => p[1] > 0.12 && flat.every((o, k) => { const b = flat[(k + 1) % flat.length]; return ((b[0] - o[0]) * (p[1] - o[1]) - (b[1] - o[1]) * (p[0] - o[0])) / Math.hypot(b[0] - o[0], b[1] - o[1]) > 0.12 }) // prettier-ignore
+    if (!corners.every(well) || corners.some((p) => gone(P(p[0], p[1], 0)))) continue
+    const from = more.shape.count
+    const col = laid.find((o) => o.r === r && o.i === i)!.col
+    const high = corners.map((p, k) => P(p[0], p[1], q.deep * (k < 2 ? 1.5 : 1.05) + q.wave * 0.9))
+    const deep = corners.map((p) => P(p[0], p[1], -0.025))
+    face(more.shape, high, col, 1)
+    corners.forEach((_, k) => face(more.shape, [deep[k], deep[(k + 1) % 4], high[(k + 1) % 4], high[k]], dark(col, 0.62), 0.5))
+    more.comes.push({ from, to: more.shape.count, at: goes[r][i], until: goes[r][i] + 0.3, spare: true })
+  }
 }
 
 /** The tiles over a ridge or a hip: one long piece, its ends closed. */
@@ -451,9 +515,18 @@ export function bargeboard(s: Shape, e: Edge & { end?: number }, turn: number, t
   const flat = (p: V3): P2 => [(p[0] - f.o[0]) * u[0] + (p[2] - f.o[2]) * u[2], p[1]]
   let [p, q] = [flat(e[0]), flat(e[1])]
   if (p[0] > q[0]) [p, q] = [q, p]
+  const from = s.count
   const quad: P2[] = [[p[0], p[1] + t - high], [q[0], q[1] + t - high], [q[0], q[1] + t + 0.1], [p[0], p[1] + t + 0.1]] // prettier-ignore
   plate(s, f, quad, -0.05, 0.05, c)
-  if (!lace) return
+  // (left alone, it comes off low and hangs from the ridge: base/wear.ts)
+  const hangs = () => {
+    const [top, low] = e[0][1] > e[1][1] ? [e[0], e[1]] : [e[1], e[0]]
+    const g = dice(Math.round((low[0] * 7 + low[2] * 13 + low[1] * 3) * 100))
+    const [x, a] = [g.in(0.3, 1.5), g.in(0.05, 0.13)]
+    const turns = [0.4, 1].map((k) => ({ at: x + k * 0.1, about: [top[0], top[1] + t, top[2]] as V3, axis: [low[2] - top[2], 0, top[0] - low[0]] as V3, by: a * k }))
+    if (top[1] - low[1] > 0.3) later(s).falls.push({ bits: [{ shape: s, from, to: s.count }], turns })
+  }
+  if (!lace) return hangs()
   const l = Math.hypot(q[0] - p[0], q[1] - p[1])
   const k = Math.max(1, Math.round(l / 0.26))
   for (let i = 0; i < k; i++) {
@@ -461,4 +534,5 @@ export function bargeboard(s: Shape, e: Edge & { end?: number }, turn: number, t
     const [a, b, d] = [m(i + 0.12), m(i + 0.88), m(i + 0.5)]
     plate(s, f, [[d[0], d[1] - lace], [b[0], b[1] + 0.01], [a[0], a[1] + 0.01]], -0.012, 0.012, wave) // prettier-ignore
   }
+  hangs()
 }

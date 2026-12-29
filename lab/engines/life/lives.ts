@@ -1,0 +1,52 @@
+import type { Life, Person, Trait } from './rows'
+
+// Whose day it is: the hours of each life, what makes one unlike another, and the five neighbours themselves (the game's own,
+// src/data/people.ts: the baker is up at four, the teacher gives top marks for everything, the knitter knits for whoever
+// stands still, the beekeeper is as calm as his hives, the child asks why). Their hours differ, so that somebody is about
+// from before dawn until late, and no two of them sit down to eat at one time.
+
+// prettier-ignore
+export const LIVES: readonly Life[] = [
+  { id: 'baker', label: 'אופה', loose: 0.2, things: ['stall'], blocks: [
+    { from: 20.5, to: 28, does: 'sleep' }, { from: 4, to: 4.6, does: 'food' }, { from: 4.6, to: 10.5, does: 'work' }, { from: 10.5, to: 11.5, does: 'free' }, { from: 11.5, to: 12.2, does: 'food' },
+    { from: 12.2, to: 13.2, does: 'rest' }, { from: 13.2, to: 16.5, does: 'work' }, { from: 16.5, to: 17.6, does: 'fun' }, { from: 17.6, to: 18.7, does: 'free' }, { from: 18.7, to: 19.4, does: 'food' }, { from: 19.4, to: 20.5, does: 'rest' }] },
+  { id: 'teacher', label: 'מורה', loose: 0.2, things: ['board'], blocks: [
+    { from: 22.7, to: 30.5, does: 'sleep' }, { from: 6.5, to: 7.1, does: 'food' }, { from: 7.1, to: 12.6, does: 'work' }, { from: 12.6, to: 13.3, does: 'food' }, { from: 13.3, to: 14.6, does: 'rest' },
+    { from: 14.6, to: 18, does: 'free' }, { from: 18, to: 19.4, does: 'talk' }, { from: 19.4, to: 20.1, does: 'food' }, { from: 20.1, to: 22.7, does: 'free' }] },
+  { id: 'knitter', label: 'סורגת', loose: 0.3, things: ['seat'], blocks: [
+    { from: 23.4, to: 31.8, does: 'sleep' }, { from: 7.8, to: 8.5, does: 'food' }, { from: 8.5, to: 11.5, does: 'work' }, { from: 11.5, to: 13, does: 'talk' }, { from: 13, to: 13.7, does: 'food' },
+    { from: 13.7, to: 14.7, does: 'rest' }, { from: 14.7, to: 17.9, does: 'free' }, { from: 17.9, to: 18.6, does: 'food' }, { from: 18.6, to: 20.6, does: 'talk' }, { from: 20.6, to: 22.4, does: 'work' }, { from: 22.4, to: 23.4, does: 'rest' }] },
+  { id: 'beekeeper', label: 'כוורן', loose: 0.2, things: ['hives'], blocks: [
+    { from: 21.3, to: 29.4, does: 'sleep' }, { from: 5.4, to: 6, does: 'food' }, { from: 6, to: 10, does: 'work' }, { from: 10, to: 11.2, does: 'fun' }, { from: 11.2, to: 13, does: 'work' },
+    { from: 13, to: 13.7, does: 'food' }, { from: 13.7, to: 15, does: 'rest' }, { from: 15, to: 17.2, does: 'work' }, { from: 17.2, to: 18.6, does: 'free' }, { from: 18.6, to: 20, does: 'talk' }, { from: 20, to: 20.6, does: 'food' }, { from: 20.6, to: 21.3, does: 'rest' }] },
+  { id: 'child', label: 'ילדה', loose: 0.2, things: ['square'], blocks: [
+    { from: 19.8, to: 31, does: 'sleep' }, { from: 7, to: 7.7, does: 'food' }, { from: 7.7, to: 12.2, does: 'work' }, { from: 12.2, to: 12.9, does: 'food' }, { from: 12.9, to: 13.6, does: 'rest' }, { from: 13.6, to: 15.5, does: 'fun' },
+    { from: 15.5, to: 18.2, does: 'free' }, { from: 18.2, to: 18.9, does: 'food' }, { from: 18.9, to: 19.8, does: 'rest' }] },
+]
+
+/** Few and loud: whoever has one is known by its offer (which the writer weighs half as much again by itself). */
+// prettier-ignore
+export const TRAITS: readonly Trait[] = [
+  { id: 'warm', label: 'לב פתוח', weigh: { talk: 1.6 }, offer: 'wave', line: 'יש פה מקום לעוד אחד. תמיד יש.' },
+  { id: 'quiet', label: 'שקט', weigh: { talk: 0.5, rest: 1.4 }, offer: 'read', line: 'רגע, זה בדיוק אמצע הפרק.' },
+  { id: 'nibbler', label: 'תמיד רעב', weigh: { taste: 2.5, apple: 1.8, soup: 1.5 }, offer: 'apple', line: 'זה לא נשנוש. זו בדיקת איכות.' },
+  { id: 'tidy', label: 'סדר וניקיון', weigh: { sweep: 2, wipe: 2, leaves: 2 }, offer: 'sweep', line: 'עוד עלה אחד, וזהו.' },
+  { id: 'green', label: 'אצבעות ירוקות', weigh: { water: 1.8, plant: 2.5, hoe: 2.5, smell: 2 }, offer: 'water', line: 'הוא גדל. נשבע לך, מאתמול הוא גדל.' },
+  { id: 'curious', label: 'סקרנות', weigh: { school: 3, teach: 3, notices: 1.5, look: 1.5 }, offer: 'notices', line: 'מעניין. מאוד מעניין. ומה זה?' },
+  { id: 'musical', label: 'מוזיקה בראש', weigh: { guitar: 2, groove: 1.5, radio: 2 }, offer: 'guitar', line: 'המממ, המממ, המממ.' },
+  { id: 'dreamer', label: 'ראש בעננים', weigh: { clouds: 1.2, look: 2, sit: 1.5, fish: 2 }, offer: 'clouds', line: 'הענן הזה עומד להפוך לאווז. עוד רגע.' },
+  { id: 'animals', label: 'חיות, חיות, חיות', weigh: { pet: 3, feed: 3, ants: 1.8, draw: 3.5 }, offer: 'ants', line: 'גם לנמלים יש סבתא?' },
+  { id: 'springy', label: 'קפיצים ברגליים', weigh: { jump: 1.8, ball: 2, groove: 1.5 }, offer: 'jump', line: 'אפשר גם בקפיצות!' },
+  { id: 'handy', label: 'ידי זהב', weigh: { fix: 2.5, paint: 3 }, offer: 'fix', line: 'זה לא שבור. זה באמצע תיקון.' },
+  { id: 'sporty', label: 'מרץ של בוקר', weigh: { 'warm-up': 2.5, stroll: 2.5, nap: 0.4 }, offer: 'warm-up', line: 'ולמעלה, ולמטה, ודי להיום.' },
+]
+
+// (likes: a thing in the hand or a picture, which the writer looks for in what they may do, and a good of the farm; the child lives with the grown one she likes best, of-place.ts: the knitter)
+// prettier-ignore
+export const PEOPLE: readonly Person[] = [
+  { id: 'baker', name: 'משה', life: 'baker', traits: ['warm', 'nibbler'], home: '', likes: ['bread', 'flour'], friends: { teacher: 0.5, knitter: 0.6, beekeeper: 0.35, child: 0.7 }, walk: 1.05 },
+  { id: 'teacher', name: 'דליה', she: true, life: 'teacher', traits: ['curious', 'green'], home: '', likes: ['book', 'strawberry'], friends: { baker: 0.5, knitter: 0.4, beekeeper: 0.25, child: 0.65 }, walk: 1.2 },
+  { id: 'knitter', name: 'רינה', she: true, life: 'knitter', traits: ['tidy', 'warm'], home: '', likes: ['yarn', 'wool'], friends: { baker: 0.6, teacher: 0.4, beekeeper: 0.7, child: 0.9 }, walk: 0.85 },
+  { id: 'beekeeper', name: 'אורי', life: 'beekeeper', traits: ['quiet', 'musical', 'dreamer'], home: '', likes: ['bee', 'lemon_cake'], friends: { baker: 0.35, teacher: 0.25, knitter: 0.7, child: 0.5 }, walk: 0.95 },
+  { id: 'child', name: 'טלי', she: true, life: 'child', traits: ['curious', 'animals', 'springy'], home: '', likes: ['ball', 'milk'], friends: { baker: 0.7, teacher: 0.65, knitter: 0.9, beekeeper: 0.5 }, kid: true, walk: 1.3 },
+]

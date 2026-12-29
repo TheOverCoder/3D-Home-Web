@@ -124,12 +124,12 @@ function picture(b: Bench, D: Design, a: Ask) {
     const inner = frame(B, D, q.hx, q.hy, cy, f, w, how, 0.02 + 0.01 * D.look.cornice)
     const top = 0.013 + 0.005 * D.look.cornice
     const [sx, sy] = [q.hx - w, q.hy - w]
-    B.put(board((i) => inner(i - 0.002), [[0, 0.001], [0, top]]).place([0, cy, 0], [Math.PI / 2, 0, 0]), { is: 'glaze', c: hex('#f6f0e2') }) // prettier-ignore
+    B.put(board((i) => inner(i - 0.002), [[0, 0.001], [0, top]]).place([0, cy, 0], [Math.PI / 2, 0, 0]), { is: 'glaze', of: 'paper', c: hex('#f6f0e2') }) // prettier-ignore
     // (an oval holds a square of it that lies within; the rest have a white margin as often as not)
     const [mx, my] = how === 'oval' ? [sx * 0.66, sy * 0.66] : e.yes(0.55) ? [sx - Math.min(0.05, sx * 0.24), sy - Math.min(0.05, sx * 0.24)] : [sx - 0.002, sy - 0.002]
     const l = painted(art, mx / my, e.of('art'), D.plan).map(({ p, c }) => ({ p: p.map(([u, v]): P2 => [u * my, -v * my]), c }))
     // (each colour a hair over the one before it)
-    B.own(sheet(l, top + 0.0004, 0.00022).place([0, cy, 0], [Math.PI / 2, 0, 0]), 'hard')
+    B.own(sheet(l, top + 0.0004, 0.00022).place([0, cy, 0], [Math.PI / 2, 0, 0]), 'hard', 'paper')
     b.take(B, [q.x, 0, 0])
   }
   const [hx, hy] = [a.w / 2, a.h / 2]
@@ -351,6 +351,7 @@ function wallThing(b: Bench, D: Design, a: Ask) {
           0.0002,
         ).place([x, y, 0], flat),
         'hard',
+        'glaze',
       )
     }
   } else if (kind === 'baskets') {
@@ -378,7 +379,7 @@ function wallThing(b: Bench, D: Design, a: Ask) {
       const n = 6
       return Array.from({ length: n }, (_v, k) => ({ p: [[-w + (2 * w * k) / n, -v0], [-w + (2 * w * (k + 1)) / n, -v0], [-w + (2 * w * (k + 0.5)) / n, -v1]] as P2[], c }))
     }) // prettier-ignore
-    b.own(sheet(l, 0.0125).place([0, 0, 0], flat), 'soft')
+    b.own(sheet(l, 0.0125).place([0, 0, 0], flat), 'soft', 'cloth')
     const n = b.fine ? 18 : 12
     for (let k = 0; k < n; k++) {
       const u = ((k + 0.5) / n) * 2 - 1
@@ -388,16 +389,16 @@ function wallThing(b: Bench, D: Design, a: Ask) {
   } else if (kind === 'wreath') {
     const r = Math.min(hx, h / 2) * 0.82
     const cy = h / 2
-    b.put(sweep(circle(r * 0.86, 12).map(([x, y]): V3 => [x, cy + y, 0.022]), () => circle(0.014, 5), { ring: true, round: true, up: [0, 0, 1] }), { is: 'cloth', c: hex('#7a5a3c') }) // prettier-ignore
+    b.put(sweep(circle(r * 0.86, 12).map(([x, y]): V3 => [x, cy + y, 0.022]), () => circle(0.014, 5), { ring: true, round: true, up: [0, 0, 1] }), { is: 'cloth', of: 'bark', c: hex('#7a5a3c') }) // prettier-ignore
     const n = b.fine ? 45 : 33
     const green = d.pick(['#5f8a45', '#7f9a62', '#4a7a54'])
     for (let k = 0; k < n; k++) {
       const t = (k / n) * Math.PI * 2
-      b.put(leaf(r * 0.4, r * 0.17, -0.1, 0.12, 0.3), { is: 'cloth', c: mixed(hex(green), hex('#c8d47a'), d() * 0.3) }, { at: [Math.cos(t) * r * 0.86, cy + Math.sin(t) * r * 0.86, 0.024], turn: [Math.PI / 2, Math.atan2(Math.cos(t + 1.57 + (k % 3) * 0.55 - 0.55), -Math.sin(t + 1.57 + (k % 3) * 0.55 - 0.55)), 0], plain: true }) // prettier-ignore
+      b.put(leaf(r * 0.4, r * 0.17, -0.1, 0.12, 0.3), { is: 'cloth', of: 'leaf', c: mixed(hex(green), hex('#c8d47a'), d() * 0.3) }, { at: [Math.cos(t) * r * 0.86, cy + Math.sin(t) * r * 0.86, 0.024], turn: [Math.PI / 2, Math.atan2(Math.cos(t + 1.57 + (k % 3) * 0.55 - 0.55), -Math.sin(t + 1.57 + (k % 3) * 0.55 - 0.55)), 0], plain: true }) // prettier-ignore
     }
     for (let k = 0; k < 9; k++) {
       const t = k * 0.7 + 0.2
-      b.put(turned([[0, -0.016], [0.02, 0], [0, 0.018]], 6), { is: 'glaze', c: hex(k % 3 ? D.plan.accent : '#f3e6d0') }, { at: [Math.cos(t) * r * 0.88, cy + Math.sin(t) * r * 0.88, 0.036] }) // prettier-ignore
+      b.put(turned([[0, -0.016], [0.02, 0], [0, 0.018]], 6), { is: 'glaze', of: 'leaf', c: hex(k % 3 ? D.plan.accent : '#f3e6d0') }, { at: [Math.cos(t) * r * 0.88, cy + Math.sin(t) * r * 0.88, 0.036] }) // prettier-ignore
     }
   } else if (kind === 'pots') {
     // pots in rings on a board, their leaves hanging
@@ -499,6 +500,7 @@ function wallThing(b: Bench, D: Design, a: Ask) {
           0.0002,
         ).place([x, y, 0], flat),
         'hard',
+        'paint',
       )
     }
   } else {

@@ -293,9 +293,9 @@ export function vine(v: Values, seed: number, fine = 1): Thing {
   for (const e of extra) atGround(e, 0)
   atGround(stems, -0.012)
   const parts: Thing['parts'] = {
-    wood: { shape: merge(wood, stems), material: { roughness: 0.9, surface: { kind: 'boards', size: 0.4, turn: on !== 'pergola' } } },
+    wood: { is: 'wood', shape: merge(wood, stems), material: { roughness: 0.9, surface: { kind: 'boards', size: 0.4, turn: on !== 'pergola' } } },
   }
-  if (leaves.i.length) parts.leaves = { shape: leaves, material: leafMaterial(v.evergreen !== true), soft: { centre: [0, H * 0.35, 0], radii: [W * 1.2 + 0.2, H * 0.8, D + 0.4], k: 0.3 } }
-  if (extra.length) parts.extra = { shape: merge(...extra), material: { roughness: 0.6, doubleSided: true, leaf: true } }
+  if (leaves.i.length) parts.leaves = { is: 'leaf', shape: leaves, material: leafMaterial(v.evergreen !== true), soft: { centre: [0, H * 0.35, 0], radii: [W * 1.2 + 0.2, H * 0.8, D + 0.4], k: 0.3 } }
+  if (extra.length) parts.extra = { is: 'leaf', shape: merge(...extra), material: { roughness: 0.6, doubleSided: true, leaf: true } }
   return { parts, size: sizeOf(...Object.values(parts).map((q) => q.shape)), solids, marks, sway: { leaves: 0.025, extra: 0.04 } }
 }

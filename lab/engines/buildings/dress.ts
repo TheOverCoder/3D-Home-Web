@@ -1,7 +1,7 @@
 import { noise3, Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import type { Mark } from '../base/thing'
-import { at, bar, dark, face, mix, moved, near, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { as, at, bar, dark, face, mix, moved, near, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
 import { arc, type Open } from './walls'
 
 // What is laid on the walls: windows, shutters, doors, steps, lamps, awnings, rails, ivy, and the small things that stand
@@ -128,7 +128,7 @@ export function dressWindow(y: Yard, wall: Frame, o: Open, q: WindowLook, skin: 
         const [lo, hi] = [o.v0 + h * p0, o.v0 + h * p1]
         const [low, top] = p0 > 0.1 ? [t1, t0 + 0.08] : [t0, t1 * 0.47]
         const pts: V3[] = [at(f, u(0), lo, D + 0.004), at(f, u(low), lo, D + 0.004), at(f, u(top), hi, D + 0.004), at(f, u(0), hi, D + 0.004)]
-        face(put.glass, m < 0 ? pts : pts.reverse(), dark(c, k), 0)
+        face(as(put, 'glass', 'cloth'), m < 0 ? pts : pts.reverse(), dark(c, k), 0)
       }
     }
   }
@@ -163,12 +163,12 @@ export function dressWindow(y: Yard, wall: Frame, o: Open, q: WindowLook, skin: 
       for (const m of [-1, 1]) bar(put.stone, f, m < 0 ? o.u0 - 0.13 : o.u1, m < 0 ? o.u0 : o.u1 + 0.13, o.v0, o.v1, root, S + 0.035, look.stone, sat, 0.3)
       bar(put.stone, f, o.u0 - 0.2, o.u1 + 0.2, o.v1, o.v1 + 0.19, root, S + 0.05, dark(look.stone, 1.06), '', 0.3)
     }
-  } else if (q.round === 'lintel' && !o.arch) bar(t, f, o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16, root, S + 0.04, look.wood)
+  } else if (q.round === 'lintel' && !o.arch) bar(as(put, 'trim', 'wood'), f, o.u0 - 0.15, o.u1 + 0.15, o.v1, o.v1 + 0.16, root, S + 0.04, look.wood)
   // the sill, out over the wall
   if (q.round !== 'none' && y.rich > 0) {
     const stony = q.round === 'stone'
     bar(
-      stony ? put.stone : t,
+      stony ? put.stone : q.round === 'boards' ? t : as(put, 'trim', 'stone'),
       f,
       o.u0 - side - 0.05,
       o.u1 + side + 0.05,
@@ -215,13 +215,15 @@ function slat(s: Shape, f: Frame, u0: number, u1: number, v0: number, v1: number
 /** A box of flowers on a wall, its top at `v` (`hung`: on a rail, seen from behind too). */
 export function flowerBox(y: Yard, f: Frame, u: number, half: number, v: number, skin = 0, hung = false) {
   const { put, look, d } = y
-  bar(put.trim, f, u - half, u + half, v - 0.17, v + 0.02, 0, skin + 0.22, look.wood, hung ? 't' : 'kt')
-  face(put.trim, [at(f, u - half, v + 0.02, skin + 0.22), at(f, u + half, v + 0.02, skin + 0.22), at(f, u + half, v + 0.02, 0), at(f, u - half, v + 0.02, 0)], SOIL, 0)
+  // (the earth is the box's own lid)
+  const [box, green] = [as(put, 'trim', 'wood'), as(put, 'trim', 'leaf')]
+  bar(box, f, u - half, u + half, v - 0.17, v + 0.02, 0, skin + 0.22, look.wood, hung ? 't' : 'kt')
+  face(box, [at(f, u - half, v + 0.02, skin + 0.22), at(f, u + half, v + 0.02, skin + 0.22), at(f, u + half, v + 0.02, 0), at(f, u - half, v + 0.02, 0)], SOIL, 0)
   const n = Math.max(3, Math.round(half / 0.13))
   for (let k = 0; k < n; k++) {
     const p = at(f, u - half + (2 * half * (k + 0.5)) / n, v + 0.05, skin + 0.13 + (k % 2) * 0.04)
-    clump(put.trim, p, 0.115, mix(LEAF_DARK, LEAF_LIGHT, d.in(0.2, 0.7)), 1, 4, d())
-    if (k % 3 !== 2) clump(put.trim, [p[0], p[1] + 0.1, p[2]], 0.085, k % 2 ? look.flower : mix(look.flower, WHITE, 0.55), 1, 4, d())
+    clump(green, p, 0.115, mix(LEAF_DARK, LEAF_LIGHT, d.in(0.2, 0.7)), 1, 4, d())
+    if (k % 3 !== 2) clump(green, [p[0], p[1] + 0.1, p[2]], 0.085, k % 2 ? look.flower : mix(look.flower, WHITE, 0.55), 1, 4, d())
   }
 }
 
@@ -230,6 +232,7 @@ export type DoorLook = { kind: 'planks' | 'panel' | 'glass' | 'double' | 'barn' 
 export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number, root = 0) {
   const { put, look } = y
   const t = put.trim
+  const iron = as(put, 'trim', 'iron')
   const D = -o.deep
   const e = D + 0.06
   plate(t, f, outline({ ...o, arch: 0 }), D, e, dark(look.door, q.kind === 'planks' ? 0.8 : 0.92))
@@ -239,7 +242,7 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
   if (q.kind === 'planks') {
     const n = Math.max(3, Math.round(w / 0.24))
     for (let k = 0; k < n; k++) bar(t, f, o.u0 + (w * k) / n + 0.012, o.u0 + (w * (k + 1)) / n - 0.012, v0 + 0.03, top - 0.03, e, e + 0.018, dark(c, [1.05, 0.93, 1, 0.96][k % 4]), 'k')
-    for (const v of [0.2, 0.78]) bar(t, f, o.u0 + 0.02, o.u1 - w * 0.25, v0 + (top - v0) * v - 0.03, v0 + (top - v0) * v + 0.03, e, e + 0.032, IRON, 'k')
+    for (const v of [0.2, 0.78]) bar(iron, f, o.u0 + 0.02, o.u1 - w * 0.25, v0 + (top - v0) * v - 0.03, v0 + (top - v0) * v + 0.03, e, e + 0.032, IRON, 'k')
   } else if (q.kind === 'panel' || q.kind === 'double') {
     for (const s of [-1, 1])
       for (const [a, b] of [[0.06, 0.42], [0.5, 0.94]]) bar(t, f, m + (s < 0 ? -w / 2 + 0.09 : 0.05), m + (s < 0 ? -0.05 : w / 2 - 0.09), v0 + (top - v0) * a, v0 + (top - v0) * b, e, e + 0.022, dark(c, 1.1), 'k') // prettier-ignore
@@ -297,7 +300,7 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
   }
   // the handle
   const hu = q.kind === 'double' || q.kind === 'barn' || q.kind === 'bay' ? m + 0.1 : q.kind === 'roll' ? m : o.u1 - 0.13
-  bar(t, f, hu - 0.025, hu + 0.025, v0 + 0.92, v0 + 1.08, e, e + 0.075, q.kind === 'barn' ? IRON : [0.45, 0.32, 0.12], 'k')
+  bar(q.kind === 'barn' ? iron : as(put, 'trim', 'brass'), f, hu - 0.025, hu + 0.025, v0 + 0.92, v0 + 1.08, e, e + 0.075, q.kind === 'barn' ? IRON : [0.45, 0.32, 0.12], 'k')
   const S = skin
   if (q.round === 'boards') {
     if (o.arch > 0.01) ring(t, f, outline(o, 0.12, 0), outline(o, 0, 0), root, S + 0.05, q.frame, 0, true)
@@ -311,7 +314,7 @@ export function dressDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number,
       for (const s of [-1, 1]) bar(put.stone, f, s < 0 ? o.u0 - 0.18 : o.u1, s < 0 ? o.u0 : o.u1 + 0.18, v0, o.v1, root, S + 0.04, look.stone, 'k', 0.4)
       bar(put.stone, f, o.u0 - 0.26, o.u1 + 0.26, o.v1, o.v1 + 0.24, root, S + 0.06, dark(look.stone, 1.06), '', 0.3)
     }
-  } else if (!o.arch) bar(t, f, o.u0 - 0.18, o.u1 + 0.18, o.v1, o.v1 + 0.18, root, S + 0.05, look.wood)
+  } else if (!o.arch) bar(as(put, 'trim', 'wood'), f, o.u0 - 0.18, o.u1 + 0.18, o.v1, o.v1 + 0.18, root, S + 0.05, look.wood)
 }
 
 /** Steps up to a door whose sill is at `high`, going straight out from the wall. Returns how far they reach. */
@@ -345,12 +348,13 @@ export function steps(s: Shape, f: Frame, u: number, half: number, high: number,
 export function lamp(y: Yard, f: Frame, u: number, v: number, skin = 0) {
   const { put } = y
   const g = moved(f, u, v, skin)
-  bar(put.trim, g, -0.03, 0.03, 0.02, 0.2, -skin, 0.02, IRON, 'k')
-  bar(put.trim, g, -0.014, 0.014, 0.15, 0.18, 0.02, 0.19, IRON, '')
+  const iron = as(put, 'trim', 'iron')
+  bar(iron, g, -0.03, 0.03, 0.02, 0.2, -skin, 0.02, IRON, 'k')
+  bar(iron, g, -0.014, 0.014, 0.15, 0.18, 0.02, 0.19, IRON, '')
   const p = at(g, 0, 0, 0.16)
   turned(put.glass, p[0], p[2], [[0.045, p[1] - 0.1], [0.065, p[1] + 0.07]], 4, [0.9, 0.55, 0.2], { spin: 0.5 }) // prettier-ignore
-  turned(put.trim, p[0], p[2], [[0.085, p[1] + 0.065], [0, p[1] + 0.16]], 4, IRON, { spin: 0.5, foot: true }) // prettier-ignore
-  turned(put.trim, p[0], p[2], [[0.055, p[1] - 0.12], [0.055, p[1] - 0.095]], 4, IRON, { spin: 0.5, foot: true, top: true }) // prettier-ignore
+  turned(iron, p[0], p[2], [[0.085, p[1] + 0.065], [0, p[1] + 0.16]], 4, IRON, { spin: 0.5, foot: true }) // prettier-ignore
+  turned(iron, p[0], p[2], [[0.055, p[1] - 0.12], [0.055, p[1] - 0.095]], 4, IRON, { spin: 0.5, foot: true, top: true }) // prettier-ignore
   y.marks.push({ kind: 'light', at: p })
 }
 
@@ -444,7 +448,7 @@ export function climber(
     for (let k = 0; k < 4; k++) {
       const [a, b] = [path(r, k / 4), path(r, (k + 1) / 4)]
       if (!free(a[0], Math.max(0.05, a[1])) || !free(b[0], b[1])) break
-      stick(y.put.trim, at(f, a[0], a[1], skin(a[1])[1] + 0.005), at(f, b[0], b[1], skin(b[1])[1] + 0.005), 0.024 - k * 0.003, [0.13, 0.08, 0.045])
+      stick(as(y.put, 'trim', 'bark'), at(f, a[0], a[1], skin(a[1])[1] + 0.005), at(f, b[0], b[1], skin(b[1])[1] + 0.005), 0.024 - k * 0.003, [0.13, 0.08, 0.045])
     }
   // (from far off fewer leaves, each as wide as a few)
   const few = y.far ? 3.4 : 1
@@ -476,24 +480,25 @@ export function leafOn(s: Shape, f: Frame, u: number, v: number, [root, skin]: [
 export function pot(y: Yard, p: V3, big: number, kind: number) {
   const { put, look, d } = y
   const c = mix(POT, look.accent, kind === 2 ? 0.7 : 0.05)
-  turned(put.trim, p[0], p[2], [[0.13 * big, p[1]], [0.19 * big, p[1] + 0.3 * big], [0.21 * big, p[1] + 0.31 * big], [0.21 * big, p[1] + 0.36 * big], [0, p[1] + 0.35 * big]], 7, (i) => (i === 4 ? SOIL : dark(c, i === 2 || i === 3 ? 1.1 : 0.9)), { foot: true }) // prettier-ignore
+  const green = as(put, 'trim', 'leaf')
+  turned(as(put, 'trim', 'clay'), p[0], p[2], [[0.13 * big, p[1]], [0.19 * big, p[1] + 0.3 * big], [0.21 * big, p[1] + 0.31 * big], [0.21 * big, p[1] + 0.36 * big], [0, p[1] + 0.35 * big]], 7, (i) => (i === 4 ? SOIL : dark(c, i === 2 || i === 3 ? 1.1 : 0.9)), { foot: true }) // prettier-ignore
   const top = p[1] + 0.36 * big
   if (kind === 1) {
     // clipped to a ball on a stem
-    stick(put.trim, [p[0], top - 0.05, p[2]], [p[0], top + 0.4 * big, p[2]], 0.025, [0.12, 0.07, 0.035], false)
-    turned(put.trim, p[0], p[2], [[0, top + 0.25 * big], [0.2 * big, top + 0.36 * big], [0.24 * big, top + 0.5 * big], [0.15 * big, top + 0.68 * big], [0, top + 0.74 * big]], 7, (i) => mix(LEAF_DARK, LEAF_LIGHT, i * 0.16)) // prettier-ignore
+    stick(as(put, 'trim', 'bark'), [p[0], top - 0.05, p[2]], [p[0], top + 0.4 * big, p[2]], 0.025, [0.12, 0.07, 0.035], false)
+    turned(green, p[0], p[2], [[0, top + 0.25 * big], [0.2 * big, top + 0.36 * big], [0.24 * big, top + 0.5 * big], [0.15 * big, top + 0.68 * big], [0, top + 0.74 * big]], 7, (i) => mix(LEAF_DARK, LEAF_LIGHT, i * 0.16)) // prettier-ignore
   } else
     for (let k = 0; k < 4; k++) {
       const a = k * 1.7 + d()
       const q: V3 = [p[0] + Math.cos(a) * 0.1 * big, top + (0.07 + (k % 2) * 0.08) * big, p[2] + Math.sin(a) * 0.1 * big]
-      clump(put.trim, q, 0.15 * big, mix(LEAF_DARK, LEAF_LIGHT, 0.2 + k * 0.15), 1.1, 5, a)
-      if (kind !== 3) clump(put.trim, [q[0] * 1 + Math.cos(a) * 0.04, q[1] + 0.13 * big, q[2] + Math.sin(a) * 0.04], 0.075 * big, k % 2 ? look.flower : mix(look.flower, WHITE, 0.5), 1, 4, a)
+      clump(green, q, 0.15 * big, mix(LEAF_DARK, LEAF_LIGHT, 0.2 + k * 0.15), 1.1, 5, a)
+      if (kind !== 3) clump(green, [q[0] * 1 + Math.cos(a) * 0.04, q[1] + 0.13 * big, q[2] + Math.sin(a) * 0.04], 0.075 * big, k % 2 ? look.flower : mix(look.flower, WHITE, 0.5), 1, 4, a)
     }
 }
 
 /** A bench against a wall, its middle at u. */
 export function bench(y: Yard, f: Frame, u: number, skin: number) {
-  const t = y.put.trim
+  const t = as(y.put, 'trim', 'wood')
   const c = mix(y.look.wood, y.look.accent, 0.25)
   const d = skin + 0.08
   for (const s of [-1, 1]) {
@@ -511,8 +516,8 @@ export function barrel(y: Yard, p: V3, big = 1) {
   const c = y.look.wood
   const r = 0.27 * big
   const h = 0.72 * big
-  turned(y.put.trim, p[0], p[2], [[r * 0.82, p[1]], [r * 0.97, p[1] + h * 0.22], [r, p[1] + h * 0.5], [r * 0.97, p[1] + h * 0.78], [r * 0.82, p[1] + h]], 9, (i) => dark(c, 0.85 + i * 0.06), { top: true, foot: true }) // prettier-ignore
-  for (const t of [0.2, 0.74]) turned(y.put.trim, p[0], p[2], [[r * 0.9, p[1] + h * t], [r * 1.03, p[1] + h * t], [r * 1.03, p[1] + h * (t + 0.07)], [r * 0.9, p[1] + h * (t + 0.07)]], 9, IRON) // prettier-ignore
+  turned(as(y.put, 'trim', 'wood'), p[0], p[2], [[r * 0.82, p[1]], [r * 0.97, p[1] + h * 0.22], [r, p[1] + h * 0.5], [r * 0.97, p[1] + h * 0.78], [r * 0.82, p[1] + h]], 9, (i) => dark(c, 0.85 + i * 0.06), { top: true, foot: true }) // prettier-ignore
+  for (const t of [0.2, 0.74]) turned(as(y.put, 'trim', 'iron'), p[0], p[2], [[r * 0.9, p[1] + h * t], [r * 1.03, p[1] + h * t], [r * 1.03, p[1] + h * (t + 0.07)], [r * 0.9, p[1] + h * (t + 0.07)]], 9, IRON) // prettier-ignore
   y.solids.push({ at: [p[0], p[1] + h / 2, p[2]], half: [r, h / 2, r] })
 }
 /** Firewood stacked against a wall. */
@@ -529,7 +534,7 @@ export function woodPile(y: Yard, f: Frame, u: number, half: number, skin: numbe
         [m[0] - f.n[0] * 0.02, m[1], m[2] - f.n[2] * 0.02],
         [m[0] + f.n[0] * (skin + 0.42 + d.in(0, 0.06)), m[1], m[2] + f.n[2] * (skin + 0.42)],
       ]
-      logBetween(put.trim, a, b, r * d.in(0.98, 1.06), dark(c, d.in(0.45, 0.75)), [0.55, 0.38, 0.2], 5, 'a', d() * 1.2)
+      logBetween(as(put, 'trim', 'bark'), a, b, r * d.in(0.98, 1.06), dark(c, d.in(0.45, 0.75)), [0.55, 0.38, 0.2], 5, 'a', d() * 1.2)
     }
 }
 /** A round log between two points, its cut ends pale. `open`: the ends left out (buried). */

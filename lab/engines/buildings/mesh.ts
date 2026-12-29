@@ -1,4 +1,5 @@
 import { mixRgb, rgb, Shape, type V3 } from '../../../src/lib/sculpt'
+import type { Matter } from '../../../src/lib/sculpt/matter'
 
 // What the walls and roofs are put together from: flat faces, boxes and flat pieces laid on a wall, polygons cut by lines.
 // Every face has corners of its own, so the light lies flat on it.
@@ -11,6 +12,24 @@ export const dark = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k]
 export const mix = mixRgb
 export const WHITE: V3 = [1, 1, 1]
 export const BLACK: V3 = [0, 0, 0]
+
+/** What is drawn as a part is and is made of something else: the trim's iron, its bare wood. It is a part of its own by it
+ *  (`trim-iron`), in the same material, so a place draws no more for it. A closed piece is never cut in two. */
+export const as = <K extends string>(put: Record<K, Shape>, part: K, is: Matter): Shape => ((put as Record<string, Shape>)[`${part}-${is}`] ??= new Shape())
+/** Of such a name, the part it is drawn as, and what it says it is made of. */
+export const drawnAs = <K extends string>(name: string) => name.split('-')[0] as K
+/** Is a colour that of wood left as it is? */
+export const woody = (c: V3) => {
+  const [r, g, b] = c.map(Math.sqrt)
+  const hue = (g - b) / (r - b || 1)
+  return r > g && g > b && hue > 0.33 && hue < 0.64 && (r - b) / r < 0.7 && r + b < 1.24
+}
+/** What moves in the wind of a thing's parts: all that is drawn as its leaves are. */
+export const swaying = (parts: object, much: number) => {
+  const of = Object.keys(parts).filter((k) => drawnAs(k) === 'leaf')
+  return of.length ? Object.fromEntries(of.map((k) => [k, much])) : undefined
+}
+export const madeOf = (name: string) => name.split('-')[1] as Matter | undefined
 
 /** A flat face (counter-clockwise seen from outside, bulging), a fan from its first corner. `surf`: how much of the
  *  material's pattern shows on it. */

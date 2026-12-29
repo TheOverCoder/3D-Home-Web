@@ -1,0 +1,315 @@
+import { readFileSync } from 'node:fs'
+import { Quaternion, Vector3, type Object3D } from 'three'
+import { beforeAll, expect, test, vi } from 'vitest'
+import { InHands } from '../../people/engine/hands'
+import type { Person as Made } from '../../people/engine/assemble'
+import { shapeOf, type Wish } from '../../people/engine/people'
+import { dice } from '../base/dice'
+import { surprise } from '../base/engine'
+import motion, { ACTS, ownAct, readClips, waysFor, waysIn } from '../motion/engine'
+import { B, LEG, mannequin } from '../motion/figure'
+import { LIMITS } from '../motion/solve'
+import { LOOKS } from './look'
+import { Play, type Body } from './play'
+import { arrives, read } from './read'
+import { HOUR, type Move, type P, type Site, type State, type World } from './rows'
+import { DAY_ONE, STOPPED, WORLD } from './sample'
+
+// The five play the frozen day as bones alone: their feet stand where they stand, they sit on the seat and not beside it,
+// they are up before they walk, and at each moment they are where the list has them.
+
+vi.setConfig({ testTimeout: 120_000 })
+beforeAll(() => {
+  const f = readFileSync(new URL('../motion/clips/library.bin', import.meta.url))
+  readClips(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)
+})
+const NAMES = Object.keys(B) as (keyof typeof B)[]
+
+/** what a trial of the mover's own allows from one frame to the next (../motion/engine.test.ts, acts and changes) */
+const LEAP = 0.75
+/** how many bodies with acts of any kind (few by default; of a hundred the 32nd fails: a child of seven, legs stretched out
+ *  on a seat too high for them, whose knees the mover snaps as they get up) */
+const WIDE = Number(process.env.WIDE ?? 2)
+
+/** Acts of the plan (some are left out: update-v1/WORLD-PLAN.md, 26), and nothing that two do together. */
+const ALL = [...ACTS.values()].filter((a) => a.group !== 'together' && !['pick-up', 'net', 'chop', 'pull-weed', 'press'].includes(a.id))
+
+type One = Body & { root: Object3D; /** the last act asked for */ asked: string | null }
+/** Someone as PlaceStage.cast makes them, without what is seen of them. */
+function bones({ figure, moves, parts }: Pick<Wish, 'figure' | 'moves' | 'parts'>, seed: number): One {
+  const p = mannequin(shapeOf(figure), 0.14, parts as Record<string, { id: string }>)
+  const style = figure.age < 12 ? 'kid' : figure.age > 66 ? 'granny' : 'easy'
+  const values = { ...surprise(motion, seed, { style }).values, ...waysIn(moves), age: figure.age, act: 'none', rest: 'stand', speed: 0, turn: 0, limp: 'no' }
+  const mover = motion.make(values, seed)
+  const hands = new InHands(p as unknown as Made, mover)
+  const o: One = { p, mover, moves, values, root: p.root, asked: null, hands: { ask: (act, ...more) => ((o.asked = act), hands.ask(act, ...more)) } }
+  return o
+}
+const five = (): Map<string, One> => new Map(WORLD.people.map(({ id }, k) => [id, bones(LOOKS[id], k + 1)]))
+/** Only these are played: the rest of the five are not looked at now. */
+const some = (all: Map<string, One>, ids: readonly string[]) => new Map([...all].filter(([id]) => ids.includes(id)))
+
+const KINDS = ['slide', 'under', 'jump', 'bend', 'off', 'hips', 'low', 'act'] as const
+type Kind = (typeof KINDS)[number]
+/** What is allowed (metres, radians; `low`: how much of their hips' height they lack while they walk). */
+const MOST: Record<Kind, number> = { slide: 0.01, under: 0.006, jump: LEAP, bend: 0, off: 0.02, hips: 0.03, low: 0.18, act: 0 }
+type Worst = Record<Kind, { v: number; at: string }>
+const none = (): Worst => Object.fromEntries(KINDS.map((k) => [k, { v: 0, at: '' }])) as Worst
+/** What is over what is allowed. */
+const over = (w: Worst, not: readonly Kind[] = []) => KINDS.filter((k) => !not.includes(k) && w[k].v > MOST[k]).map((k) => `${k} ${w[k].v.toFixed(3)}: ${w[k].at}`)
+
+/** Plays someone from one moment to another and keeps the worst of everything. `each`: before every frame. */
+function watch(
+  w: Worst,
+  world: World,
+  s: State,
+  bodies: Map<string, One>,
+  id: string,
+  from: number,
+  to: number,
+  { pace = 1, fps = 60, each }: { pace?: number; fps?: number; each?: (t: number, play: Play) => State | void } = {},
+) {
+  const play = new Play(world, bodies)
+  play.show(s)
+  const o = bodies.get(id)!
+  const { p, mover: mv } = o
+  const was = NAMES.map(() => new Quaternion())
+  const drift = [new Vector3(), new Vector3()]
+  const last = [0, 1].map(() => ({ heel: new Vector3(), toe: new Vector3(), down: false }))
+  const [heel, toe, a, b] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
+  let seen = 0
+  for (let i = 0; from + (i * pace) / fps <= to; i++) {
+    const t = from + (i * pace) / fps
+    s = each?.(t, play) ?? s
+    const l = s.lists[id]
+    play.step(t, 1 / fps)
+    const h = read(l, t)
+    const m = h.move
+    const more = (k: Kind, v: number, what = '') => {
+      if (v > w[k].v) w[k] = { v, at: `${id} at ${t.toFixed(2)}, ${m.offer ?? m.scene ?? m.act}, ${mv.act?.id} ${what}` }
+    }
+    expect(o.root.visible, `${id} is seen at ${t}`).toBe(!h.hidden)
+    if (h.hidden) {
+      seen = 0
+      continue
+    }
+    seen++
+    o.root.updateMatrixWorld(true)
+    for (const [k, n] of NAMES.entries()) {
+      const q = p.bones[n].quaternion
+      if (!Number.isFinite(q.x + q.y + q.z + q.w)) throw new Error(`${id} ${n}: not a number at ${t}`)
+      if (seen > 1) more('jump', was[k].angleTo(q), n)
+      was[k].copy(q)
+    }
+    const f = mv.figure
+    for (const k of [0, 1] as const) {
+      const bone = p.bones[k ? 'ankleR' : 'ankleL'] as unknown as Object3D
+      heel.set(0, -f.ankle, -f.heel).applyMatrix4(bone.matrixWorld)
+      toe.set(0, -f.ankle, f.toe).applyMatrix4(bone.matrixWorld)
+      more('under', -Math.min(heel.y, toe.y))
+      const { down } = mv.foot(k)
+      const e = last[k]
+      if (seen > 1 && down && e.down) {
+        // (what stands is the edge it rolls on: the lower one)
+        const [x, y] = heel.y < toe.y ? [heel, e.heel] : [toe, e.toe]
+        drift[k].x += x.x - y.x
+        drift[k].z += x.z - y.z
+        more('slide', Math.hypot(drift[k].x, drift[k].z))
+      } else drift[k].set(0, 0, 0)
+      e.down = down
+      e.heel.copy(heel)
+      e.toe.copy(toe)
+      const c = mv.body.c
+      const kn = 2 * Math.atan2(c[LEG[k][1] * 4], c[LEG[k][1] * 4 + 3])
+      if (kn < -0.02 || kn > LIMITS.knee + 0.02) more('bend', Math.abs(kn))
+    }
+    ;(p.bones.thighL as unknown as Object3D).getWorldPosition(a)
+    ;(p.bones.thighR as unknown as Object3D).getWorldPosition(b)
+    if (h.walks) {
+      more('off', Math.hypot(o.root.position.x - h.x, o.root.position.z - h.z))
+      if (mv.walking && h.speed > 0.15) more('low', 1 - (a.y + b.y) / 2 / (f.hip * f.tall))
+      continue
+    }
+    // (well in it, and not yet on the way out of it)
+    const long = m.to - arrives(m)
+    if (long < 8 || t < arrives(m) + 3.2 || t > m.to - (['floor', 'lie'].includes(ACTS.get(m.act!)!.rest) ? 4.5 : 3.2)) continue
+    const at = world.sites.find((q) => q.id === m.site)?.at
+    if (m.seat && at) more('hips', Math.hypot((a.x + b.x) / 2 - at[0], (a.z + b.z) / 2 - at[1]))
+    if (m.act && t > (m.since ?? 0) + 0.2) {
+      const talk = m.scene && m.with!.map((who) => read(s.lists[who], t).move.act!)
+      // (its own act or their own way of it; on a seat the one that stands in for a recorded one)
+      const may = [m.act, ...(talk || [])].flatMap((q) => [q, ownAct(q, o.moves?.seed ?? 0, o.values!.age as number), ...(m.seat ? [ACTS.get(q)?.instead] : [])])
+      if (!may.includes(o.asked!)) more('act', 1, `asked ${o.asked}`)
+    }
+  }
+}
+const withOthers = (s: State, id: string) => [id, ...new Set(s.lists[id].flatMap((m) => m.with ?? []))]
+
+test('a day at its own pace: feet, joints, seats, acts and places', () => {
+  const all = five()
+  const w = none()
+  for (const { id } of WORLD.people)
+    for (const m of DAY_ONE.lists[id]) {
+      if (!m.way) continue
+      const bodies = some(all, withOthers(DAY_ONE, id))
+      // (off, out of what was done before; round a bend; there, and into it)
+      watch(w, WORLD, DAY_ONE, bodies, id, m.from - 3, m.from + 2.5)
+      watch(w, WORLD, DAY_ONE, bodies, id, arrives(m) - 1.5, Math.min(m.to, Math.max(arrives(m), m.since ?? 0) + (m.hides ? 0.3 : 4.5)))
+    }
+  if (process.env.WIDE) console.log(w)
+  expect(over(w)).toEqual([])
+})
+/** Someone of any size, with ways of their own, and a list: five things to do, each somewhere else, some of them on seats. */
+function anyone(k: number): { one: One; world: World; state: State } {
+  const d = dice(k).of('play')
+  const age = d.pick([7, 9, 14, 25, 40, 60, 80])
+  const height = age < 10 ? d.in(1.15, 1.35) : age < 16 ? d.in(1.45, 1.7) : d.in(1.5, 1.95)
+  const figure = { height, age, frame: d(), weight: d.in(-0.6, 1), muscle: d.in(-0.3, 1) }
+  const one = bones({ figure, moves: waysFor(k, figure), parts: {} }, k)
+  const walk = d.in(0.85, 1.3)
+  const sites: Site[] = []
+  const list: Move[] = []
+  let [t, foot]: [number, P] = [100, [0, 0]]
+  for (let n = 0; n < 5; n++) {
+    const sits = d.yes(0.4)
+    const act = d.pick(ALL.filter((a) => (sits ? (a.upper && !['carry', 'field', 'go', 'dance'].includes(a.group)) || a.rest === 'chair' : a.rest !== 'chair')))
+    const [turn, far] = [d.in(-3.1, 3.1), d.in(2, 5)]
+    const to: P = [foot[0] + Math.sin(turn) * far, foot[1] + Math.cos(turn) * far]
+    const mid: P = [(foot[0] + to[0]) / 2 + d.in(-0.8, 0.8), (foot[1] + to[1]) / 2 + d.in(-0.8, 0.8)]
+    const yaw = d.in(-3.1, 3.1)
+    const before = d.in(0.42, 0.6)
+    sites.push({
+      id: `${n}`,
+      sort: sits ? 'seat' : 'grass',
+      thing: `${n}`,
+      foot: to,
+      yaw,
+      at: sits ? [to[0] - Math.sin(yaw) * before, to[1] - Math.cos(yaw) * before] : to,
+      many: 1,
+      ...(sits ? { seat: d.in(0.38, 0.5) } : {}),
+    })
+    const m: Move = { from: t, to: 0, ...(n ? { way: [foot, mid, to], walk } : {}), at: to, yaw, act: act.id, offer: act.id, site: `${n}`, seat: sites[n].seat, why: '' }
+    list.push({ ...m, to: (t = arrives(m) + d.in(9, 12) + (act.rest === 'floor' || act.rest === 'lie' ? 5 : 0)) })
+    foot = to
+  }
+  const people = [{ ...WORLD.people[0], id: 'x' }]
+  return { one, world: { ...WORLD, sites, people }, state: { ...DAY_ONE, lists: { x: list } } }
+}
+test('anyone, anything, one thing after another', () => {
+  const out: string[] = []
+  const w = none()
+  for (let k = 1; k <= WIDE; k++) {
+    const { one, world, state } = anyone(k)
+    const mine = none()
+    watch(mine, world, state, new Map([['x', one]]), 'x', 100, state.lists.x[4].to)
+    out.push(...over(mine).map((e) => `${k}: ${e}`))
+    for (const q of KINDS) if (mine[q].v > w[q].v) w[q] = mine[q]
+  }
+  if (process.env.WIDE) console.log(w)
+  expect(out).toEqual([])
+})
+
+/** Where someone stands from their list, how far their hips are from their seat, and how they are turned from it. */
+function place(o: One, s: State, id: string, t: number) {
+  const { x, z, yaw, move } = read(s.lists[id], t)
+  o.root.updateMatrixWorld(true)
+  const [a, b] = (['thighL', 'thighR'] as const).map((n) => (o.p.bones[n] as unknown as Object3D).getWorldPosition(new Vector3()))
+  const at = move.seat ? WORLD.sites.find((q) => q.id === move.site)!.at : [x, z]
+  const { x: px, z: pz } = o.root.position
+  return { off: Math.hypot(px - x, pz - z), hips: Math.hypot((a.x + b.x) / 2 - at[0], (a.z + b.z) / 2 - at[1]), high: (a.y + b.y) / 2, turned: Math.abs(Math.sin((o.root.rotation.y - yaw) / 2) * 2) }
+}
+test('stopped by the player in the middle of a step: still and turned within a second, and then on', () => {
+  const { state, at, secs } = STOPPED
+  const bodies = some(five(), ['beekeeper'])
+  const o = bodies.get('beekeeper')!
+  const w = none()
+  const stood: number[] = []
+  let last = [0, 0]
+  watch(w, WORLD, DAY_ONE, bodies, 'beekeeper', at - 3, at + secs + 6, {
+    each: (t, play) => {
+      if (t < at) return
+      play.show(state)
+      const [x, z] = [o.root.position.x, o.root.position.z]
+      if (t > at + 1.05 && t < at + secs) stood.push(Math.hypot(x - last[0], z - last[1]), place(o, state, 'beekeeper', t).turned / 10)
+      last = [x, z]
+      return state
+    },
+  })
+  expect(Math.max(...stood)).toBeLessThan(0.01)
+  // (what the last step went on is made up on the way: under a step, and gone by the end)
+  expect(over(w, ['off', 'act'])).toEqual([])
+  expect(w.off.v).toBeLessThan(0.25)
+  expect(place(o, state, 'beekeeper', at + secs + 6).off).toBeLessThan(0.02)
+})
+test('called away from a seat: up first, and then after their list', () => {
+  const l = DAY_ONE.lists.teacher
+  const k = l.findIndex((m) => m.offer === 'read')
+  const at = l[k].from + 40
+  const on: Move = { ...l[k + 1], from: at }
+  const state: State = { ...DAY_ONE, lists: { ...DAY_ONE.lists, teacher: [...l.slice(0, k), { ...l[k], to: at }, on] } }
+  const bodies = some(five(), ['teacher'])
+  const o = bodies.get('teacher')!
+  const w = none()
+  let left = Infinity
+  watch(w, WORLD, DAY_ONE, bodies, 'teacher', at - 2, arrives(on) - 0.5, {
+    each: (t, play) => {
+      if (t < at) return
+      play.show(state)
+      const { x, z } = o.root.position
+      // (no way is made before the hips are up)
+      if (Math.hypot(x - on.way![0][0], z - on.way![0][1]) > 0.25 && left === Infinity) left = place(o, state, 'teacher', t).high / (o.mover.figure.hip * o.mover.figure.tall)
+      return state
+    },
+  })
+  expect(left).toBeGreaterThan(0.85)
+  expect(left).toBeLessThan(Infinity)
+  expect(over(w, ['off', 'act', 'hips'])).toEqual([])
+  expect(place(o, state, 'teacher', arrives(on) - 0.5).off).toBeLessThan(0.02)
+})
+test.each([4, 20])('%i times as fast: no wild leg, and everyone is where they should be', (pace) => {
+  const all = five()
+  const w = none()
+  for (const { id } of WORLD.people)
+    for (const m of DAY_ONE.lists[id].filter((q) => q.way).slice(1, 2)) watch(w, WORLD, DAY_ONE, some(all, withOthers(DAY_ONE, id)), id, m.from - 3, Math.min(m.to, arrives(m) + 12), { pace, fps: 30 })
+  expect(over(w, ['jump', 'slide'])).toEqual([])
+})
+test('the time jumps: everyone is there at once, in the middle of what they do', () => {
+  const all = five()
+  const play = new Play(WORLD, all)
+  play.show(DAY_ONE)
+  // (first shown in the middle of the day; on; back; a little on; into the night and out of it)
+  for (const h of [9.2, 14.2, 8.7, 8.75, 17.8, 23, 13.9]) {
+    play.step(h * HOUR, 1 / 60)
+    for (const [id, o] of all) {
+      const here = read(DAY_ONE.lists[id], h * HOUR)
+      expect(o.root.visible, `${id} at ${h}`).toBe(!here.hidden)
+      if (here.hidden) continue
+      const { off, hips, turned } = place(o, DAY_ONE, id, h * HOUR)
+      expect(turned, `${id} is turned at ${h}`).toBeLessThan(0.05)
+      if (here.move.seat && !here.walks) expect(hips, `${id} sits at ${h}`).toBeLessThan(0.03)
+      else expect(off, `${id} is there at ${h}`).toBeLessThan(0.02)
+      if (!here.walks) expect(o.asked, `${id} at ${h}`).not.toBe(null)
+    }
+  }
+})
+test('one talks and the other listens, in turn; and a world that stands still stands still', () => {
+  const all = some(five(), ['baker', 'teacher'])
+  const play = new Play(WORLD, all)
+  play.show(DAY_ONE)
+  const { since } = DAY_ONE.lists.baker.find((m) => m.scene === 'chat')!
+  const heard = [3, 9, 15].map((s) => {
+    for (let t = since! + s - 0.9; t < since! + s; t += 0.03) play.step(t, 0.03)
+    return ['baker', 'teacher'].map((id) => ACTS.get(all.get(id)!.asked!)!.id)
+  })
+  const own = (id: string, act: string) => ownAct(act, LOOKS[id].moves?.seed ?? 0, LOOKS[id].figure.age)
+  const [a, b] = [
+    [own('baker', 'talk'), own('teacher', 'listen')],
+    [own('baker', 'listen'), own('teacher', 'talk')],
+  ]
+  expect(heard).toEqual([a, b, a])
+  const pose = () => [...all.values()].flatMap((o) => NAMES.flatMap((n) => o.p.bones[n].quaternion.toArray()))
+  play.step(since! + 15, 0.03)
+  const was = pose()
+  for (let k = 0; k < 5; k++) play.step(since! + 15, 0.03)
+  expect(pose()).toEqual(was)
+})

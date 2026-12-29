@@ -1,4 +1,5 @@
 import { mixRgb, rgb, Shape, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { Structure } from '../../../src/models/structures'
 import type { Dice } from '../base/dice'
 import type { Mark, Thing } from '../base/thing'
@@ -10,9 +11,15 @@ import type { Mark, Thing } from '../base/thing'
 // Paint is on the same two, without the grain. Its joints take the wood's own colour, so no seam shows.
 
 export type Slot = 'wood' | 'post' | 'soft' | 'hard' | 'metal' | 'glow'
+/** What is on the bench: a slot's look, and what that share of it is made of. */
+type Heap = `${Slot}-${Matter}`
+const slotOf = (k: Heap) => k.slice(0, k.indexOf('-')) as Slot
+const matterOf = (k: Heap) => k.slice(k.indexOf('-') + 1) as Matter
 export type Stuff = 'wood' | 'paint' | 'cloth' | 'leather' | 'metal' | 'stone' | 'glaze' | 'glass' | 'glow'
 export type Finish = {
   is: Stuff
+  /** what it is made of, where its look alone does not tell (a book's cover looks as glaze does) */
+  of?: Matter
   c: V3
   /** the second colour: a cloth's stripes, piping, the wood under worn paint */
   c2?: V3
@@ -21,6 +28,8 @@ export type Finish = {
   /** how much of the paint has gone from the edges (0 to 1) */
   worn?: number
 }
+const MADE: Record<Stuff, Matter> = { wood: 'wood', paint: 'paint', cloth: 'cloth', leather: 'leather', metal: 'iron', stone: 'stone', glaze: 'glaze', glass: 'glass', glow: 'glass' }
+export const madeOf = (f: Finish): Matter => f.of ?? MADE[f.is]
 export const hex = (h: string | number): V3 => rgb(typeof h === 'number' ? h : parseInt(h.slice(1), 16))
 export const lit = (c: V3, k: number): V3 => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)]
 export const mixed = mixRgb
@@ -70,7 +79,7 @@ export const marksAt = (l: readonly Mark[], at: V3, turn: number): Mark[] => {
 }
 
 export class Bench {
-  s: Partial<Record<Slot, Shape>> = {}
+  s: Partial<Record<Heap, Shape>> = {}
   marks: Mark[] = []
   solids: { at: V3; half: V3 }[] = []
   constructor(
@@ -135,17 +144,16 @@ export class Bench {
       s.s[k] = f.is === 'wood' ? 1 : f.is === 'paint' ? 0 : 1
     }
     if (o.shade) s.shade(o.shade)
-    const slot = this.slot(f, o.up)
-    ;(this.s[slot] ??= new Shape()).add(s)
+    ;(this.s[`${this.slot(f, o.up)}-${madeOf(f)}`] ??= new Shape()).add(s)
     return this
   }
   /** A shape painted by whoever made it. */
-  own(s: Shape, slot: Slot, grain = 0): this {
+  own(s: Shape, slot: Slot, is: Matter, grain = 0): this {
     for (let k = 0; k < s.count; k++) {
       s.t[k] = 0
       if (slot === 'wood' || slot === 'post') s.s[k] = grain
     }
-    ;(this.s[slot] ??= new Shape()).add(s)
+    ;(this.s[`${slot}-${is}`] ??= new Shape()).add(s)
     return this
   }
   mark(kind: Mark['kind'], at: V3, more: Partial<Mark> = {}): this {
@@ -161,8 +169,9 @@ export class Bench {
   take(o: Bench, at: V3 = [0, 0, 0], turn = 0, stands = false, marks?: Mark[]): this {
     const [c, n] = [Math.cos(turn), Math.sin(turn)]
     const across = Math.abs(n) > 0.7
-    for (const [k, s] of Object.entries(o.s) as [Slot, Shape][]) {
-      const to = (this.s[k] ??= new Shape())
+    for (const [key, s] of Object.entries(o.s) as [Heap, Shape][]) {
+      const k = slotOf(key)
+      const to = (this.s[key] ??= new Shape())
       const base = to.count
       const { p, i } = s
       const dark = stands && k !== 'glow'
@@ -210,23 +219,26 @@ export class Bench {
   /** Off the bench: at most `most` materials (metal goes in with glaze, what lies with what stands). */
   done(most = 4, ground = true): Thing {
     const s = this.s
+    const heaps = (k: Slot) => (Object.keys(s) as Heap[]).filter((q) => slotOf(q) === k)
     const fold: [Slot, Slot][] = [['metal', 'hard'], ['wood', 'post'], ['hard', 'post']] // prettier-ignore
     for (const [from, to] of fold) {
-      if (Object.keys(s).length <= most) break
-      const f = s[from]
-      if (!f) continue
-      if (!s[to]) {
-        if (from === 'metal') continue
-        if (from === 'wood') continue
+      if (new Set((Object.keys(s) as Heap[]).map(slotOf)).size <= most) break
+      if (from !== 'hard' && !heaps(to).length) continue
+      for (const k of heaps(from)) {
+        if (from !== 'wood') s[k]!.surface(0)
+        ;(s[`${to}-${matterOf(k)}`] ??= new Shape()).add(s[k]!)
+        delete s[k]
       }
-      if (from !== 'wood') f.surface(0)
-      ;(s[to] ??= new Shape()).add(f)
-      delete s[from]
     }
     const { min, max } = this.box()
-    if (ground) for (const [k, q] of Object.entries(s) as [Slot, Shape][]) if (k !== 'glow') q.shade((_x, y) => dusk(y))
+    if (ground) for (const [k, q] of Object.entries(s) as [Heap, Shape][]) if (slotOf(k) !== 'glow') q.shade((_x, y) => dusk(y))
     const parts: Structure = {}
-    for (const k of Object.keys(LOOKS) as Slot[]) if (s[k]?.count) parts[k] = { shape: s[k]!, material: material(k, this.grain) }
+    // (one part a matter, all of a slot in one material; what most of it is made of has the slot's own name)
+    for (const k of Object.keys(LOOKS) as Slot[])
+      heaps(k)
+        .filter((q) => s[q]!.count)
+        .sort((p, q) => s[q]!.i.length - s[p]!.i.length)
+        .forEach((q, n) => (parts[n ? q : k] = { shape: s[q]!, material: material(k, this.grain), is: matterOf(q) }))
     return { parts, size: [(max[0] - min[0]) / 2, max[1], (max[2] - min[2]) / 2], solids: this.solids, marks: this.marks }
   }
 }

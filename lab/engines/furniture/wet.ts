@@ -224,8 +224,8 @@ function fridge(b: Bench, D: Design, a: Ask) {
     // a child's drawing and two magnets
     const d = b.d.of('notes')
     const y = (split || a.h) - 0.42
-    b.put(plankAt(0, 0, 0, 0.075, 0.1, 0.0016, 0), { is: 'glaze', c: hex('#f8f2e0') }, { at: [0.06, y, hz + 0.0008], turn: [0, 0, d.in(-0.12, 0.12)] })
-    b.put(plankAt(0, 0, 0, 0.03, 0.022, 0.0016, 0), { is: 'glaze', c: hex(D.plan.cloth) }, { at: [0.05, y - 0.02, hz + 0.0026] })
+    b.put(plankAt(0, 0, 0, 0.075, 0.1, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex('#f8f2e0') }, { at: [0.06, y, hz + 0.0008], turn: [0, 0, d.in(-0.12, 0.12)] })
+    b.put(plankAt(0, 0, 0, 0.03, 0.022, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex(D.plan.cloth) }, { at: [0.05, y - 0.02, hz + 0.0026] })
     b.put(turned([[0.02, 0], [0, 0.002]], 8), { is: 'glaze', c: hex('#f0b43c') }, { at: [0.09, y + 0.04, hz + 0.0022], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
     b.put(turned([[0.011, 0], [0.01, 0.007], [0, 0.008]], 8), { is: 'glaze', c: hex('#d8452f') }, { at: [0.06, y + 0.088, hz + 0.001], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
   }
@@ -258,10 +258,10 @@ function island(b: Bench, D: Design, a: Ask) {
 
 export const flame = (b: Bench, at: V3, s: number) => {
   for (const [k, [x, z, h]] of [[0, 0, 1], [-0.07, 0.02, 0.62], [0.075, 0.01, 0.7], [0.03, 0.04, 0.45]].entries())
-    b.put(turned([[0, -0.02], [0.042, 0.03], [0.05, 0.08], [0.026, 0.16], [0, 0.24]].map(([r, y]): [number, number] => [r * s * (0.6 + 0.4 * h), y * s * h]), 6).place([at[0] + x * s, at[1], at[2] + z * s], [0, 0, x * 1.6]), { is: 'glow', c: hex(k === 0 ? '#ff9a3c' : k === 3 ? '#ffe07a' : '#ffb84a') }) // prettier-ignore
+    b.put(turned([[0, -0.02], [0.042, 0.03], [0.05, 0.08], [0.026, 0.16], [0, 0.24]].map(([r, y]): [number, number] => [r * s * (0.6 + 0.4 * h), y * s * h]), 6).place([at[0] + x * s, at[1], at[2] + z * s], [0, 0, x * 1.6]), { is: 'glow', of: 'none', c: hex(k === 0 ? '#ff9a3c' : k === 3 ? '#ffe07a' : '#ffb84a') }) // prettier-ignore
 }
 export const logs = (b: Bench, at: V3, w: number) => {
-  const bark: Finish = { is: 'wood', c: hex('#5a3d2a') }
+  const bark: Finish = { is: 'wood', of: 'bark', c: hex('#5a3d2a') }
   for (const [x, y, z, t] of [[-0.02, 0.035, 0.045, 0.12], [0.02, 0.035, -0.045, -0.1], [0, 0.092, 0, 0.3]]) b.put(rod([-w, 0, 0], [w, 0, 0], 0.036, { seg: 7 }), bark, { at: [at[0] + x, at[1] + y, at[2] + z], turn: [0, t, 0], plain: true }) // prettier-ignore
 }
 /** A hearth: a chimney piece round a dark mouth, its fire lit. */
@@ -271,7 +271,7 @@ function fireplace(b: Bench, D: Design, a: Ask) {
   const id = D.look.id
   const rough = id === 'rustic' || id === 'mediterranean' || id === 'industrial' || id === 'bamboo' || id === 'cottage'
   const c = b.d.of('stone').pick(rough ? ['#b9a88e', '#a99a86', '#c7b594'] : ['#ece5d8', '#dcd2c2', '#8f938c'])
-  const stone: Finish = { is: 'stone', c: id === 'industrial' ? hex('#a5583e') : hex(c), c2: hex('#a99f92') }
+  const stone: Finish = { is: 'stone', of: id === 'industrial' ? 'brick' : 'stone', c: id === 'industrial' ? hex('#a5583e') : hex(c), c2: hex('#a99f92') }
   const mouth = Math.min(0.42, hx * 0.62)
   const high = Math.min(0.72, a.h * 0.6)
   const deep = z1 - 0.32
@@ -371,7 +371,7 @@ function ironStove(b: Bench, D: Design, a: Ask) {
   // its door, the fire behind the bars
   const [w, y0, y1] = [hx * 0.66, 0.24, top - 0.12]
   b.put(plank(-w, w, y0, y1, hz - 0.004, hz + 0.018, 0.008, 'z', true), f, { tone: 1.15 })
-  b.put(plank(-w + 0.045, w - 0.045, y0 + 0.05, y1 - 0.05, hz + 0.012, hz + 0.02, 0), { is: 'glow', c: hex('#ff9c40') })
+  b.put(plank(-w + 0.045, w - 0.045, y0 + 0.05, y1 - 0.05, hz + 0.012, hz + 0.02, 0), { is: 'glow', of: 'none', c: hex('#ff9c40') })
   for (let k = 1; k < 5; k++) b.put(plankAt(-w + 0.045 + ((2 * w - 0.09) * k) / 5, (y0 + y1) / 2, hz + 0.021, 0.006, (y1 - y0) / 2 - 0.045, 0.004, 0), f)
   handle(b, { ...D, metal: { is: 'metal', c: hex('#c39a4c') } }, 'knob', w - 0.018, (y0 + y1) / 2, hz + 0.016)
   // a rail round it, a kettle or a pan on it
@@ -412,7 +412,7 @@ function bath(b: Bench, D: Design, a: Ask) {
     const f = D.wood
     b.put(board(squared(hx, hz, 0.06, 4), [[0.004, 0], [0, 0.004], [0, h - 0.03], [0.004, h - 0.026], [0.07, h - 0.026], [0.074, h - 0.1]]), f, { up: true }) // prettier-ignore
     b.put(board(squared(hx + 0.02, hz + 0.02, 0.07, 4), [[0.004, 0], [0, 0.006], [0, 0.03], [0.006, 0.036], [0.085, 0.036], [0.09, 0.03], [0.1, -0.1]], { caps: [false, false] }), wood ? f : D.frame, { at: [0, h - 0.036, 0], tone: 1.05 }) // prettier-ignore
-    b.put(board(squared(hx - 0.07, hz - 0.07, 0.04, 4), [[0, -0.02], [0, 0]]), { is: 'glaze', c: hex('#a9d4d8') }, { at: [0, h - 0.036, 0] }) // prettier-ignore
+    b.put(board(squared(hx - 0.07, hz - 0.07, 0.04, 4), [[0, -0.02], [0, 0]]), { is: 'glaze', of: 'none', c: hex('#a9d4d8') }, { at: [0, h - 0.036, 0] }) // prettier-ignore
   } else {
     const foot = feet ? 0.2 : 0.12
     const rings = [ring(foot, y0), ring(foot * 0.55, y0 + (h - y0) * 0.16), ring(0.035, y0 + (h - y0) * 0.6, up * 0.3), ring(0.012, h - 0.03, up), ring(0, h - 0.02, up), ring(0, h - 0.004, up), ring(0.012, h, up), ring(0.042, h, up), ring(0.052, h - 0.012, up), ring(0.09, h - 0.12, up * 0.3), ring(0.1, h - 0.16)] // prettier-ignore
@@ -420,14 +420,15 @@ function bath(b: Bench, D: Design, a: Ask) {
     b.own(
       skin(rings).paint((_x, _y, _z, k) => (k >= n * 6 ? WHITE.c : tint.c), 0),
       'hard',
+      'glaze',
     )
-    b.put(board((i) => ring(0.086 + i, 0).map(([x, , z]): [number, number] => [x, z]), [[0, -0.03], [0, 0]]), { is: 'glaze', c: hex('#a9d4d8') }, { at: [0, h - 0.125, 0] }) // prettier-ignore
+    b.put(board((i) => ring(0.086 + i, 0).map(([x, , z]): [number, number] => [x, z]), [[0, -0.03], [0, 0]]), { is: 'glaze', of: 'none', c: hex('#a9d4d8') }, { at: [0, h - 0.125, 0] }) // prettier-ignore
     if (feet) for (const x of [-1, 1]) for (const z of [-1, 1]) b.put(sweep(curve([[x * (hx - 0.25), 0.25, z * (hz - 0.21)], [x * (hx - 0.14), 0.12, z * (hz - 0.1)], [x * (hx - 0.18), 0.05, z * (hz - 0.13)], [x * (hx - 0.14), 0.016, z * (hz - 0.09)]], 2), (_, t) => circle(0.036 - 0.014 * Math.sin(t * 3.1), 6), { round: true, up: [0, 0, 1] }), D.metal) // prettier-ignore
   }
   // foam
   if (a.dressed) {
     const d = b.d.of('foam')
-    for (let k = 0; k < 5; k++) b.put(turned([[0, -0.03], [0.06, -0.01], [0.055, 0.03], [0, 0.052]], 7), WHITE, { at: [-hx * 0.5 + d.in(-0.12, 0.2), h - (wood || !free ? 0.036 : 0.12), d.in(-0.12, 0.12)], scale: d.in(0.7, 1.2) }) // prettier-ignore
+    for (let k = 0; k < 5; k++) b.put(turned([[0, -0.03], [0.06, -0.01], [0.055, 0.03], [0, 0.052]], 7), { ...WHITE, of: 'none' }, { at: [-hx * 0.5 + d.in(-0.12, 0.2), h - (wood || !free ? 0.036 : 0.12), d.in(-0.12, 0.12)], scale: d.in(0.7, 1.2) }) // prettier-ignore
     // a towel over its side
     const pz = hz + 0.004
     b.put(towel([[h - 0.09, pz - 0.075], [h + 0.006, pz - 0.05], [h + 0.012, pz - 0.02], [h - 0.004, pz + 0.004], [h - 0.12, pz], [h - 0.27, pz - 0.02]], 0.14), D.cloth.is === 'leather' ? D.accent : D.cloth, { at: [hx * 0.2, 0, 0] }) // prettier-ignore

@@ -5,7 +5,7 @@ import { pipe, unit } from '../nature/kit'
 import { flowerBox, logBetween, outline, pane, pot, rail, ring, steps, type RailLook } from './dress'
 import { bring } from './guest'
 import type { Built, House } from './house'
-import { at, bar, dark, face, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { as, at, bar, dark, face, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
 import { doorOf, IRON, num, raise, start, txt, volume, yes, type RoofLook } from './raise'
 import { leafy } from './town'
 import { hoop, lantern, ROPE, STRAW, tube } from './yard-kit'
@@ -80,13 +80,13 @@ function crookedPipe(h: House, x: number, y: number, z: number, high: number, le
   const top = y + high
   turned(put.stone, x + lean, z, [[0.17, top - 0.03], [0.25, top - 0.02], [0.25, top + 0.06], [0.15, top + 0.07]], 7, dark(c, 1.1), { foot: true, top: true, surf: 0.3 }) // prettier-ignore
   for (const a of [0, 2.1, 4.2])
-    stick(put.trim, [x + lean + Math.sin(a) * 0.15, top + 0.05, z + Math.cos(a) * 0.15], [x + lean + Math.sin(a) * 0.15, top + 0.2, z + Math.cos(a) * 0.15], 0.018, IRON, false)
-  turned(put.trim, x + lean, z, [[0.24, top + 0.18], [0, top + 0.34]], 7, look.accent, { foot: true }) // prettier-ignore
+    stick(as(put, 'trim', 'iron'), [x + lean + Math.sin(a) * 0.15, top + 0.05, z + Math.cos(a) * 0.15], [x + lean + Math.sin(a) * 0.15, top + 0.2, z + Math.cos(a) * 0.15], 0.018, IRON, false)
+  turned(as(put, 'trim', 'iron'), x + lean, z, [[0.24, top + 0.18], [0, top + 0.34]], 7, look.accent, { foot: true }) // prettier-ignore
 }
 /** A small mushroom on the ground. */
 function sprout(h: House, p: V3, k: number, c: V3) {
-  turned(h.put.trim, p[0], p[2], [[0.1 * k, -0.005], [0.07 * k, 0.12 * k], [0.065 * k, 0.24 * k]], 6, [0.8, 0.72, 0.56], { foot: true }) // prettier-ignore
-  turned(h.put.trim, p[0], p[2], [[0.06 * k, 0.24 * k], [0.22 * k, 0.2 * k], [0.19 * k, 0.32 * k], [0.1 * k, 0.4 * k], [0, 0.42 * k]], 8, (i) => (i < 1 ? [0.6, 0.5, 0.36] : dark(c, 0.8 + i * 0.07)), { foot: true }) // prettier-ignore
+  turned(as(h.put, 'trim', 'food'), p[0], p[2], [[0.1 * k, -0.005], [0.07 * k, 0.12 * k], [0.065 * k, 0.24 * k]], 6, [0.8, 0.72, 0.56], { foot: true }) // prettier-ignore
+  turned(as(h.put, 'trim', 'food'), p[0], p[2], [[0.06 * k, 0.24 * k], [0.22 * k, 0.2 * k], [0.19 * k, 0.32 * k], [0.1 * k, 0.4 * k], [0, 0.42 * k]], 8, (i) => (i < 1 ? [0.6, 0.5, 0.36] : dark(c, 0.8 + i * 0.07)), { foot: true }) // prettier-ignore
 }
 
 export function shroom(v: Values, d: Dice, thrift: number): House {
@@ -95,6 +95,7 @@ export function shroom(v: Values, d: Dice, thrift: number): House {
   const m = yes(v, 'mirror') ? -1 : 1
   const r = num(v, 'wide') / 2
   const [floors, fh, base] = [Math.min(2, num(v, 'floors')), num(v, 'high'), Math.min(0.2, num(v, 'base'))]
+  h.made = { wall: 'bark', roof: 'bark' }
   const sharp = txt(v, 'roof') === 'cone'
   // (a stem is pale, whatever the walls of its village are)
   look.wall = mix(look.wall, [0.86, 0.78, 0.62], 0.62)
@@ -193,9 +194,9 @@ export function stump(v: Values, d: Dice, thrift: number): House {
   if (num(v, 'chimneys') > 0) {
     const [x, z] = [-m * T * 1.0, -T * 0.3]
     put.stone.add(pipe([[x * 0.6, b.top - 1.5, z], [x * 1.28, b.top - 1.35, z], [x * 1.4, b.top - 1.1, z], [x * 1.4, b.top + 0.55, z]], [0.13, 0.13, 0.13, 0.13], { seg: 7, ends: ['flat', 'flat'], colour: () => dark(look.stone, 0.75), cut: () => [0.03, 0.025, 0.02] })) // prettier-ignore
-    turned(put.trim, x * 1.4, z, [[0.22, b.top + 0.6], [0, b.top + 0.8]], 7, IRON, { foot: true }) // prettier-ignore
+    turned(as(put, 'trim', 'iron'), x * 1.4, z, [[0.22, b.top + 0.6], [0, b.top + 0.8]], 7, IRON, { foot: true }) // prettier-ignore
     for (const a of [0, 2.1, 4.2])
-      stick(put.trim, [x * 1.4 + Math.sin(a) * 0.09, b.top + 0.5, z + Math.cos(a) * 0.09], [x * 1.4 + Math.sin(a) * 0.09, b.top + 0.63, z + Math.cos(a) * 0.09], 0.014, IRON, false)
+      stick(as(put, 'trim', 'iron'), [x * 1.4 + Math.sin(a) * 0.09, b.top + 0.5, z + Math.cos(a) * 0.09], [x * 1.4 + Math.sin(a) * 0.09, b.top + 0.63, z + Math.cos(a) * 0.09], 0.014, IRON, false)
   }
   const much = num(v, 'yard')
   // shelves of fungus on the bark, sprouts between the roots
@@ -203,7 +204,7 @@ export function stump(v: Values, d: Dice, thrift: number): House {
     const a = m * -1.15 + k * 0.2
     const y = 0.95 + k * 0.34
     const q = (r - (b.taper * y) / b.top) * 0.97
-    turned(put.trim, Math.sin(a) * q, Math.cos(a) * q, [[0, y - 0.05], [0.23 - k * 0.015, y], [0.2 - k * 0.015, y + 0.05], [0, y + 0.08]], 8, (i) => mix([0.75, 0.6, 0.4], look.accent, i > 1 ? 0.5 : 0)) // prettier-ignore
+    turned(as(put, 'trim', 'food'), Math.sin(a) * q, Math.cos(a) * q, [[0, y - 0.05], [0.23 - k * 0.015, y], [0.2 - k * 0.015, y + 0.05], [0, y + 0.08]], 8, (i) => mix([0.75, 0.6, 0.4], look.accent, i > 1 ? 0.5 : 0)) // prettier-ignore
   }
   for (let k = 0; k < Math.round(much * 5); k++)
     sprout(h, [Math.sin(m * 0.85 + k * 0.13) * (r + 0.55 + (k % 2) * 0.3), 0, Math.cos(m * 0.85 + k * 0.13) * (r + 0.55 + (k % 2) * 0.3)], g.in(0.6, 1.2), look.accent)
@@ -218,6 +219,7 @@ export function hut(v: Values, d: Dice, thrift: number): House {
   const m = yes(v, 'mirror') ? -1 : 1
   const r = num(v, 'wide') / 2
   const felt = txt(v, 'roof') !== 'cone'
+  if (felt) h.made = { wall: 'cloth' }
   const n = 14
   const base = felt ? 0.08 : Math.min(0.25, num(v, 'base'))
   const fh = felt ? 1.75 : Math.min(2.45, num(v, 'high'))
@@ -252,7 +254,7 @@ export function hut(v: Values, d: Dice, thrift: number): House {
       const a = (k / n) * Math.PI * 2
       const R = q.hw + 0.42
       const y = q.top - 0.42 * slope - 0.03
-      logBetween(put.trim, [q.x + Math.sin(a) * (q.hw - 0.12), y + (0.54 * slope), q.z + Math.cos(a) * (q.hw - 0.12)], [q.x + Math.sin(a) * R, y, q.z + Math.cos(a) * R], 0.045, look.wood, mix(look.wood, WHITE, 0.3), 5, 'a') // prettier-ignore
+      logBetween(as(put, 'trim', 'wood'), [q.x + Math.sin(a) * (q.hw - 0.12), y + (0.54 * slope), q.z + Math.cos(a) * (q.hw - 0.12)], [q.x + Math.sin(a) * R, y, q.z + Math.cos(a) * R], 0.045, look.wood, mix(look.wood, WHITE, 0.3), 5, 'a') // prettier-ignore
     } // prettier-ignore
   }
   if (felt) {
@@ -275,21 +277,22 @@ export function hut(v: Values, d: Dice, thrift: number): House {
     for (let k = 0; k < n; k += 2) {
       const a = ((k + 0.5) / n) * Math.PI * 2
       const l = [0, 0.25, 0.5, 0.75, 1].map((t) => at2(t, a))
-      for (let i = 0; i < 4; i++) stick(put.trim, l[i], l[i + 1], 0.018, look.accent)
+      for (let i = 0; i < 4; i++) stick(as(put, 'trim', 'cloth'), l[i], l[i + 1], 0.018, look.accent)
     }
     // an awning over its door on two poles
     const s = b.sides[0].f
     for (const e of [-1, 1]) {
-      stick(put.trim, at(s, e * 0.8, 0, 0.95), at(s, e * 0.8, 1.88, 0.95), 0.035, look.wood)
+      stick(as(put, 'trim', 'wood'), at(s, e * 0.8, 0, 0.95), at(s, e * 0.8, 1.88, 0.95), 0.035, look.wood)
       turned(put.trim, at(s, e * 0.8, 0, 0.95)[0], at(s, e * 0.8, 0, 0.95)[2], [[0.05, 1.86], [0, 1.99]], 6, look.accent, { foot: true }) // prettier-ignore
     }
+    const flap = as(put, 'leaf', 'cloth')
     const pts: V3[] = [at(s, -0.86, 1.82, 1), at(s, 0.86, 1.82, 1), at(s, 0.8, y + 0.2, -0.03), at(s, -0.8, y + 0.2, -0.03)]
-    const i = pts.map((q) => put.leaf.vertex(...q, look.accent, 0))
-    put.leaf.tri(i[0], i[1], i[2])
-    put.leaf.tri(i[0], i[2], i[3])
+    const i = pts.map((q) => flap.vertex(...q, look.accent, 0))
+    flap.tri(i[0], i[1], i[2])
+    flap.tri(i[0], i[2], i[3])
     for (let k = 0; k < 7; k++) {
       const [a, z] = [-0.86 + k * 0.2457, -0.86 + (k + 1) * 0.2457]
-      face(put.leaf, [at(s, a, 1.82, 1), at(s, (a + z) / 2, 1.64, 1.01), at(s, z, 1.82, 1)], k % 2 ? two : look.accent, 0)
+      face(flap, [at(s, a, 1.82, 1), at(s, (a + z) / 2, 1.64, 1.01), at(s, z, 1.82, 1)], k % 2 ? two : look.accent, 0)
     }
     if (yes(v, 'lamp')) bring(h, at(s, m * 0.8, 1.8, 0.95), 0, (yy) => lantern(yy, [0, 0, 0], 1), { fine: 0.5 })
   } else if (yes(v, 'lamp')) bring(h, at(b.sides[1].f, 0.1, b.top - 0.32, 0.36), 0, (yy) => lantern(yy, [0, 0, 0], 1), { fine: 0.5 })
@@ -301,7 +304,7 @@ export function hut(v: Values, d: Dice, thrift: number): House {
   return h
 }
 function jar(h: House, p: V3, k: number, c: V3) {
-  turned(h.put.trim, p[0], p[2], [[0.12 * k, 0], [0.24 * k, 0.22 * k], [0.25 * k, 0.36 * k], [0.13 * k, 0.56 * k], [0.12 * k, 0.62 * k], [0.17 * k, 0.68 * k], [0.1 * k, 0.66 * k]], 9, (i) => (i === 6 ? [0.05, 0.035, 0.025] : i === 2 ? mix(c, WHITE, 0.4) : dark(c, 0.85 + i * 0.04)), { foot: true, top: true }) // prettier-ignore
+  turned(as(h.put, 'trim', 'clay'), p[0], p[2], [[0.12 * k, 0], [0.24 * k, 0.22 * k], [0.25 * k, 0.36 * k], [0.13 * k, 0.56 * k], [0.12 * k, 0.62 * k], [0.17 * k, 0.68 * k], [0.1 * k, 0.66 * k]], 9, (i) => (i === 6 ? [0.05, 0.035, 0.025] : i === 2 ? mix(c, WHITE, 0.4) : dark(c, 0.85 + i * 0.04)), { foot: true, top: true }) // prettier-ignore
 }
 
 /** A house that is all roof: two slopes down to the ground, its front of glass. */
@@ -348,7 +351,7 @@ export function aframe(v: Values, d: Dice, thrift: number): House {
       glazed(h, f, quad, c)
     }
     // a floor beam across, then the upper glass up to the ridge
-    bar(s, f, -wide(y1) - 0.14, wide(y1) + 0.14, y1 - 0.08, y1 + 0.08, 0, 0.1, look.wood, 'k')
+    bar(as(put, 'trim', 'wood'), f, -wide(y1) - 0.14, wide(y1) + 0.14, y1 - 0.08, y1 + 0.08, 0, 0.1, look.wood, 'k')
     const p = y1 + (front ? 0.2 : 0.35)
     const peak = b.shape.top - 0.42
     if (peak - p > 0.7) {
@@ -362,8 +365,8 @@ export function aframe(v: Values, d: Dice, thrift: number): House {
     if (front && d.of('up').yes(0.6) && wide(y1) > 0.75) {
       // a narrow balcony under the upper glass
       const w2 = Math.min(1.25, wide(y1) - 0.05)
-      bar(s, f, -w2, w2, y1 - 0.02, y1 + 0.08, 0.05, 0.72, look.wood)
-      for (const u of [-w2 + 0.2, w2 - 0.2]) stick(s, at(f, u, y1 - 0.5, 0.02), at(f, u, y1, 0.5), 0.04, look.wood)
+      bar(as(put, 'trim', 'wood'), f, -w2, w2, y1 - 0.02, y1 + 0.08, 0.05, 0.72, look.wood)
+      for (const u of [-w2 + 0.2, w2 - 0.2]) stick(as(put, 'trim', 'wood'), at(f, u, y1 - 0.5, 0.02), at(f, u, y1, 0.5), 0.04, look.wood)
       const k = txt(v, 'rail') as RailLook
       for (const u of [-w2 + 0.04, w2 - 0.04]) rail(s, at(f, u, y1 + 0.07, 0), at(f, u, y1 + 0.07, 0.68), 0.78, k, c)
       rail(s, at(f, -w2 + 0.04, y1 + 0.07, 0.68), at(f, w2 - 0.04, y1 + 0.07, 0.68), 0.78, k, c)
@@ -373,7 +376,7 @@ export function aframe(v: Values, d: Dice, thrift: number): House {
   // the deck before it, with its rail, its steps and two chairs' worth of room
   const f = b.sides[0].f
   const [dz, D] = [hw + 0.2, 1.75]
-  bar(s, f, -dz, dz, base - 0.09, base - 0.005, 0, D, mix(look.wood, c, 0.15))
+  bar(as(put, 'trim', 'wood'), f, -dz, dz, base - 0.09, base - 0.005, 0, D, mix(look.wood, c, 0.15))
   bar(put.stone, f, -dz + 0.12, dz - 0.12, 0, base - 0.08, 0, D - 0.12, dark(look.stone, 0.85), 'b', 0.8)
   const kind = txt(v, 'rail') as RailLook
   const y0 = base - 0.015
@@ -384,13 +387,13 @@ export function aframe(v: Values, d: Dice, thrift: number): House {
     rail(s, at(f, a, y0, D - 0.07), at(f, z, y0, D - 0.07), 0.8, kind, c)
     for (const u of [a, z]) bar(s, f, u - 0.05, u + 0.05, y0, y0 + 0.92, D - 0.12, D - 0.02, c, 'b')
   }
-  const out = steps(s, f, 0, 0.62, base, D, look.wood, 0, 0.0)
+  const out = steps(as(put, 'trim', 'wood'), f, 0, 0.62, base, D, look.wood, 0, 0.0)
   h.marks.push({ kind: 'door', at: at(f, 0, 0, out + 0.35), turn: 0, room: [0.5, 0.4] })
   h.marks.push({ kind: 'sit', at: at(f, m * (dz - 0.75), base + 0.42, 0.75), turn: 0 })
   chair(h, moved(f, m * (dz - 0.75), base - 0.005, 0.75), look.accent)
   if (hw > 2.4) chair(h, moved(f, m * (dz - 1.55), base - 0.005, 0.8), look.accent)
   if (yes(v, 'lamp')) {
-    stick(s, at(f, 0, b.shape.top + 0.06, 0.62), at(f, 0, b.shape.top - 0.36, 0.62), 0.012, IRON)
+    stick(as(put, 'trim', 'iron'), at(f, 0, b.shape.top + 0.06, 0.62), at(f, 0, b.shape.top - 0.36, 0.62), 0.012, IRON)
     bring(h, at(f, 0, b.shape.top - 0.34, 0.62), 0, (yy) => lantern(yy, [0, 0, 0], 1.25), { fine: 0.6 })
   }
   if (num(v, 'chimneys') > 0) h.chimney(b, -0.45, 0.27, 1)
@@ -557,11 +560,11 @@ export function float(v: Values, d: Dice, thrift: number): House {
   const g = moved(f, du - b.x, 0, 0)
   const run = B - hd
   const far = run + 1.75
-  plate(put.trim, { ...g, o: at(g, 0, 0, 0), u: g.n, n: [-g.u[0], 0, -g.u[2]] }, [[run - 0.25, deck + 0.17], [far, 0], [far + 0.05, 0.06], [run - 0.2, deck + 0.24]], -0.42, 0.42, look.wood) // prettier-ignore
+  plate(as(put, 'trim', 'wood'), { ...g, o: at(g, 0, 0, 0), u: g.n, n: [-g.u[0], 0, -g.u[2]] }, [[run - 0.25, deck + 0.17], [far, 0], [far + 0.05, 0.06], [run - 0.2, deck + 0.24]], -0.42, 0.42, look.wood) // prettier-ignore
   for (let i = 1; i < 6; i++) {
     const t = i / 6
     const [a, y] = [run - 0.2 + (far - run + 0.2) * t, (deck + 0.24) * (1 - t) + 0.05 * t]
-    bar(put.trim, g, -0.36, 0.36, y - 0.02, y + 0.03, a - 0.03, a + 0.03, dark(look.wood, 0.75))
+    bar(as(put, 'trim', 'wood'), g, -0.36, 0.36, y - 0.02, y + 0.03, a - 0.03, a + 0.03, dark(look.wood, 0.75))
   }
   h.marks.push({ kind: 'door', at: at(g, 0, 0, far + 0.35), turn: 0, room: [0.4, 0.4] })
   // two posts on the bank side, ropes to them; a ring to throw; tyres at her side
@@ -569,9 +572,9 @@ export function float(v: Values, d: Dice, thrift: number): House {
     const x = cx + e * (L - 0.55)
     const q = edge(x)
     const p: V3 = [x + e * 0.25, 0, B + 0.75]
-    logBetween(put.trim, [p[0], -0.015, p[2]], [p[0], 0.85, p[2]], 0.085, dark(look.wood, 0.7), mix(look.wood, WHITE, 0.3), 7, 'a')
-    put.trim.add(pipe([[x, q.y + 0.0, q.z], [(x + p[0]) / 2, (q.y + 0.62) / 2 - 0.12, (q.z + p[2]) / 2], [p[0], 0.62, p[2]]], [0.018, 0.018, 0.018], { seg: 4, ends: ['flat', 'flat'], colour: () => ROPE, cut: () => ROPE })) // prettier-ignore
-    hoop(put.trim, [p[0], 0.62, p[2]], 0.1, 0.022, ROPE, [0, 1, 0], 7)
+    logBetween(as(put, 'trim', 'wood'), [p[0], -0.015, p[2]], [p[0], 0.85, p[2]], 0.085, dark(look.wood, 0.7), mix(look.wood, WHITE, 0.3), 7, 'a')
+    as(put, 'trim', 'rope').add(pipe([[x, q.y + 0.0, q.z], [(x + p[0]) / 2, (q.y + 0.62) / 2 - 0.12, (q.z + p[2]) / 2], [p[0], 0.62, p[2]]], [0.018, 0.018, 0.018], { seg: 4, ends: ['flat', 'flat'], colour: () => ROPE, cut: () => ROPE })) // prettier-ignore
+    hoop(as(put, 'trim', 'rope'), [p[0], 0.62, p[2]], 0.1, 0.022, ROPE, [0, 1, 0], 7)
   }
   const skin = 0.05
   const clear = (u: number) => !b.cuts.some((q) => q.side === 0 && q.o.u1 > u - 0.36 && q.o.u0 < u + 0.36)
@@ -588,10 +591,10 @@ export function float(v: Values, d: Dice, thrift: number): House {
   // a stove pipe, green things on the roof
   const px = cx + m * hw * (over ? 0.5 : 0.35)
   const py = Math.max(0, b.shape.high(px, -hd * 0.3))
-  logBetween(put.trim, [px, py - 0.1, -hd * 0.3], [px, py + 0.95, -hd * 0.3], 0.08, IRON, IRON, 7, 'a')
-  turned(put.trim, px, -hd * 0.3, [[0.17, py + 1.02], [0, py + 1.16]], 7, IRON, { foot: true }) // prettier-ignore
+  logBetween(as(put, 'trim', 'iron'), [px, py - 0.1, -hd * 0.3], [px, py + 0.95, -hd * 0.3], 0.08, IRON, IRON, 7, 'a')
+  turned(as(put, 'trim', 'iron'), px, -hd * 0.3, [[0.17, py + 1.02], [0, py + 1.16]], 7, IRON, { foot: true }) // prettier-ignore
   for (const a of [0, 2.1, 4.2])
-    stick(put.trim, [px + Math.sin(a) * 0.05, py + 0.9, -hd * 0.3 + Math.cos(a) * 0.05], [px + Math.sin(a) * 0.05, py + 1.06, -hd * 0.3 + Math.cos(a) * 0.05], 0.012, IRON, false)
+    stick(as(put, 'trim', 'iron'), [px + Math.sin(a) * 0.05, py + 0.9, -hd * 0.3 + Math.cos(a) * 0.05], [px + Math.sin(a) * 0.05, py + 1.06, -hd * 0.3 + Math.cos(a) * 0.05], 0.012, IRON, false)
   if (flat && num(v, 'yard') > 0.2) for (const e of over ? [0.82] : [-0.7, 0.75]) pot(h, [cx + m * hw * e, b.top + 0.095, hd * 0.55], 0.75, e > 0 ? 0 : 3)
   if (yes(v, 'lamp')) h.marks.push({ kind: 'light', at: at(f, door.o.u1 + 0.25, deck + 1.6, 0.2) })
   return h
@@ -608,23 +611,27 @@ export function wtower(v: Values, d: Dice, thrift: number): House {
   const n = 14
   const steel = h.cover === 'metal' && ['plaster', 'siding'].includes(h.wall)
   if (!steel) h.wall = h.upper = 'boards'
-  else h.wall = h.upper = 'plaster'
+  else {
+    h.wall = h.upper = 'plaster'
+    h.made = { wall: 'iron' }
+  }
   const b = h.add(volume(h, { n, hw: r, hd: r, foot: H, base: H, fh: tall, taper: steel ? 0 : r * 0.05 }, { kind: 'cone', slope: d.in(0.55, 1), over: 0.2, ends: [0, 0] }))
   raise(h, v)
   const s = put.trim
   const wood = look.wood
+  const l = as(put, 'trim', steel ? 'iron' : 'wood')
   const leg = steel ? dark(look.trim, 0.9) : wood
   // hoops round it, closer low down where the water presses
   const k = 5
   for (let i = 0; i < k; i++) {
     const y = H + 0.12 + (tall - 0.3) * (i / (k - 1)) ** 1.3
     const q = (r - (b.taper * (y - H)) / tall) * 1.0
-    turned(s, 0, 0, h.far ? [[q + 0.03, y], [q + 0.03, y + 0.07]] : [[q * 0.97, y], [q + 0.03, y], [q + 0.03, y + 0.07], [q * 0.97, y + 0.07]], n, steel ? look.accent : IRON, { spin: 0.5 }) // prettier-ignore
+    turned(as(put, 'trim', 'iron'), 0, 0, h.far ? [[q + 0.03, y], [q + 0.03, y + 0.07]] : [[q * 0.97, y], [q + 0.03, y], [q + 0.03, y + 0.07], [q * 0.97, y + 0.07]], n, steel ? look.accent : IRON, { spin: 0.5 }) // prettier-ignore
   }
   // the floor it stands on, and its legs, set wider at the ground
   const legs = r > 1.5 ? 6 : 4
   const [top, foot] = [r * 0.82, r * 1.18]
-  turned(s, 0, 0, [[r + 0.12, H - 0.14], [r + 0.12, H + 0.01]], n, dark(wood, 0.95), { foot: true, top: true, spin: 0.5 }) // prettier-ignore
+  turned(as(put, 'trim', 'wood'), 0, 0, [[r + 0.12, H - 0.14], [r + 0.12, H + 0.01]], n, dark(wood, 0.95), { foot: true, top: true, spin: 0.5 }) // prettier-ignore
   const P = (i: number, t: number): V3 => {
     const a = ((i + 0.5) / legs) * Math.PI * 2
     const q = foot + (top - foot) * t
@@ -632,29 +639,29 @@ export function wtower(v: Values, d: Dice, thrift: number): House {
   }
   const tiers = H > 3.4 ? 2 : 1
   for (let i = 0; i < legs; i++) {
-    logBetween(s, P(i, 0.03), P(i, 1), 0.105, leg, dark(leg, 0.8), 6, '')
+    logBetween(l, P(i, 0.03), P(i, 1), 0.105, leg, dark(leg, 0.8), 6, '')
     const p0 = P(i, 0)
     turned(put.stone, p0[0], p0[2], [[0.24, 0], [0.24, 0.12], [0.17, 0.17]], 7, look.stone, { foot: true, top: true, surf: 0.5 }) // prettier-ignore
     for (let t = 0; t < tiers; t++) {
       const [a, z] = [(t + 0.12) / tiers, (t + 0.92) / tiers]
-      if (h.thrift < 4) stick(s, P(i, a), P(i + 1, z), 0.035, dark(leg, 0.85))
-      stick(s, P(i + 1, a), P(i, z), 0.032, dark(leg, 0.92))
-      stick(s, P(i, z), P(i + 1, z), 0.05, dark(leg, 1.05))
+      if (h.thrift < 4) stick(l, P(i, a), P(i + 1, z), 0.035, dark(leg, 0.85))
+      stick(l, P(i + 1, a), P(i, z), 0.032, dark(leg, 0.92))
+      stick(l, P(i, z), P(i + 1, z), 0.05, dark(leg, 1.05))
     }
   }
   // the pipe down its middle, the spout with its rope, a ladder up its side
-  logBetween(s, [0, -0.01, 0], [0, H - 0.08, 0], 0.11, steel ? look.accent : IRON, IRON, 8)
+  logBetween(as(put, 'trim', 'iron'), [0, -0.01, 0], [0, H - 0.08, 0], 0.11, steel ? look.accent : IRON, IRON, 8)
   const f: Frame = { o: [0, 0, 0], u: [Math.cos(m * 0.5), 0, -Math.sin(m * 0.5)], n: [Math.sin(m * 0.5), 0, Math.cos(m * 0.5)] }
   const lad = r + 0.24
   const y1 = H + tall + 0.12
-  for (const e of [-0.2, 0.2]) stick(s, at(f, e, 0, lad), at(f, e, y1, lad), 0.028, leg)
+  for (const e of [-0.2, 0.2]) stick(l, at(f, e, 0, lad), at(f, e, y1, lad), 0.028, leg)
   const rungs = Math.floor(y1 / 0.36)
-  for (let i = 1; i < rungs; i++) stick(s, at(f, -0.2, i * 0.36, lad), at(f, 0.2, i * 0.36, lad), 0.018, dark(leg, 1.2), false)
-  for (const y of [H + 0.25, H + tall - 0.2]) for (const e of [-0.2, 0.2]) stick(s, at(f, e, y, lad), at(f, e, y, r - 0.12), 0.02, leg)
+  for (let i = 1; i < rungs; i++) stick(l, at(f, -0.2, i * 0.36, lad), at(f, 0.2, i * 0.36, lad), 0.018, dark(leg, 1.2), false)
+  for (const y of [H + 0.25, H + tall - 0.2]) for (const e of [-0.2, 0.2]) stick(l, at(f, e, y, lad), at(f, e, y, r - 0.12), 0.02, leg)
   const g: Frame = { o: [0, 0, 0], u: [Math.cos(m * -0.75), 0, -Math.sin(m * -0.75)], n: [Math.sin(m * -0.75), 0, Math.cos(m * -0.75)] }
   const y = H + 0.32
-  put.trim.add(pipe([at(g, 0, y, r - 0.1), at(g, 0, y, r + 0.35), at(g, 0, y - 0.25, r + 0.8), at(g, 0, y - 0.85, r + 0.98)], [0.09, 0.09, 0.1, 0.12], { seg: 7, ends: ['flat', 'flat'], colour: () => (steel ? look.accent : [0.06, 0.06, 0.065]), cut: () => [0.02, 0.02, 0.02] })) // prettier-ignore
-  stick(s, at(g, 0, y - 0.12, r + 0.6), at(g, 0, H + tall - 0.05, r + 0.05), 0.012, ROPE)
+  as(put, 'trim', 'iron').add(pipe([at(g, 0, y, r - 0.1), at(g, 0, y, r + 0.35), at(g, 0, y - 0.25, r + 0.8), at(g, 0, y - 0.85, r + 0.98)], [0.09, 0.09, 0.1, 0.12], { seg: 7, ends: ['flat', 'flat'], colour: () => (steel ? look.accent : [0.06, 0.06, 0.065]), cut: () => [0.02, 0.02, 0.02] })) // prettier-ignore
+  stick(as(put, 'trim', 'rope'), at(g, 0, y - 0.12, r + 0.6), at(g, 0, H + tall - 0.05, r + 0.05), 0.012, ROPE)
   // the top of its hat, how full it is on its side
   const t = b.shape.top + b.shape.spec.thick
   turned(s, 0, 0, [[0.09, t - 0.12], [0.05, t + 0.08], [0.1, t + 0.17], [0, t + 0.36]], 6, look.accent, { foot: true }) // prettier-ignore
@@ -664,7 +671,7 @@ export function wtower(v: Values, d: Dice, thrift: number): House {
   // a trough under the spout
   const q = at(g, 0, 0, r + 1.0)
   turned(put.stone, q[0], q[2], [[0.5, 0], [0.56, 0.42], [0.47, 0.42], [0.45, 0.32]], 10, look.stone, { foot: true, surf: 0.8 }) // prettier-ignore
-  turned(s, q[0], q[2], [[0.47, 0.3], [0.47, 0.345], [0, 0.35]], 10, [0.14, 0.34, 0.4], { foot: true }) // prettier-ignore
+  turned(as(put, 'trim', 'none'), q[0], q[2], [[0.47, 0.3], [0.47, 0.345], [0, 0.35]], 10, [0.14, 0.34, 0.4], { foot: true }) // prettier-ignore
   h.marks.push({ kind: 'door', at: at(f, 0, 0, lad + 0.45), turn: m * 0.5, room: [0.4, 0.4] })
   h.solids.push({ at: [0, H / 2, 0], half: [foot * 0.75, H / 2, foot * 0.75] })
   return h

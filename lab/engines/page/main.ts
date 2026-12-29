@@ -18,13 +18,14 @@ import toolbox from '../tools/engine'
 import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
+import { Life } from './life'
 import { Panel } from './panel'
 import { Things } from './things'
-import { $, chip, keep, kept } from './ui'
+import { $, chip, h, keep, kept, row } from './ui'
 
 // The one page: a row of engines at the top; people and what is on them share one stage, all that stands by itself another.
 
-type Tab = { id: string; title: string; open: () => void }
+type Tab = { id: string; title: string; open: () => void; leave?: () => void }
 const tabs: Tab[] = [
   { id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) },
   { id: 'clothes', title: 'בגדים', open: () => (people(), clothesTab()) },
@@ -95,14 +96,47 @@ function settle() {
 }
 const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()))
 let placing = 0
+/** how a place is kept: its name, then its two numbers (years, neglect) */
+const KEPT: readonly [string, number, number][] = [
+  ['חדש', 0, 0],
+  ['ישן', 1, 0],
+  ['מוזנח', 0.2, 0.8],
+  ['נטוש', 1, 1],
+  ['שופץ', 1, 0],
+]
 const placeTab = (): Tab => {
   let panel: Panel<Place> | null = null
+  let state = ''
+  /** what a place that is shown as it was left becomes next */
+  let then: (() => void) | null = null
+  const keptAs = (name: string, years: number, neglect: number) => {
+    const p = panel!
+    const set = (y: number, n: number) => {
+      p.change({ values: { ...p.now.values, years: y, neglect: n } })
+      p.show()
+    }
+    state = name
+    then = null
+    // (put right again: first it is seen as it was left)
+    if (name === 'שופץ' && ((p.now.values.neglect as number) || 0) < 0.5) {
+      then = () => set(years, neglect)
+      set(1, 1)
+    } else set(years, neglect)
+  }
+  const keeping = () => {
+    const { years = 0, neglect = 0 } = panel!.now.values
+    const now = KEPT.filter(([, y, n]) => y === years && n === neglect)
+    const on = then ? state : (now.find(([name]) => name === state) ?? now[0])?.[0]
+    return [h('איך הוא שמור'), row(...KEPT.map((k) => chip(k[0], k[0] === on, () => keptAs(...k))))]
+  }
   const make = async () => {
     const n = ++placing
     const mine = () => n === placing && live === panel
     // (a finger may still move)
     await new Promise((ok) => setTimeout(ok, 120))
     if (!mine() || !panel) return
+    const next = then
+    then = null
     const { values, seed } = panel.now
     $('sewing2').hidden = false
     try {
@@ -136,6 +170,10 @@ const placeTab = (): Tab => {
       s.framed()
       s.step = (t, dt) => now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)
       $('fail2').hidden = true
+      if (next) {
+        await new Promise((ok) => setTimeout(ok, 1500))
+        return mine() ? next() : undefined
+      }
       const store = await creator.ready()
       await now.people(store, breath)
     } catch (x) {
@@ -152,7 +190,7 @@ const placeTab = (): Tab => {
       $('e-things').hidden = false
       stage ??= new Things($<HTMLCanvasElement>('world'))
       settle()
-      panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, undefined, 3)
+      panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, undefined, 3, keeping)
       live = panel
       $('name2').textContent = place.title
       panel.show()
@@ -160,6 +198,29 @@ const placeTab = (): Tab => {
       void make()
     },
   }
+}
+// ── five neighbours who live a day ──
+let life: Life | null = null
+const lifeTab: Tab = {
+  id: 'life',
+  title: 'עולם חי',
+  open() {
+    $('e-people').hidden = true
+    $('e-things').hidden = false
+    stage ??= new Things($<HTMLCanvasElement>('world'))
+    settle()
+    live = null
+    $('name2').textContent = lifeTab.title
+    life ??= new Life(
+      (s) => (standing = s),
+      (on) => ($('sewing2').hidden = !on),
+    )
+    life.enter(stage)
+  },
+  leave() {
+    life?.leave()
+    settle()
+  },
 }
 const tools = () => {
   $<HTMLButtonElement>('undo2').disabled = !live?.back
@@ -175,7 +236,7 @@ setInterval(() => {
   $('numbers').textContent = tris ? `${tris.toLocaleString('he')} משולשים · ${draws} ציורים · ${stage.fps} תמונות בשנייה` : ''
 }, 700)
 
-tabs.unshift(placeTab())
+tabs.unshift(lifeTab, placeTab())
 let woven: BufferGeometry | null = null
 const rooms: Engine<Thing> = {
   ...room,
@@ -193,6 +254,7 @@ let now = ''
 function go(id: string) {
   const t = tabs.find((q) => q.id === id) ?? tabs.find((q) => q.id === 'people')!
   if (t.id === now) return
+  tabs.find((q) => q.id === now)?.leave?.()
   now = t.id
   placing++
   $('sewing2').hidden = true
@@ -214,4 +276,4 @@ creator.toCloth = (s) => {
 }
 addEventListener('hashchange', () => go(location.hash.slice(1)))
 go(location.hash.slice(1) || kept<string>('engines:now') || 'people')
-;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing }
+;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing, life: () => life }

@@ -1,5 +1,6 @@
 import { merge, type V3 } from '../../../src/lib/sculpt'
 import { dice } from '../base/dice'
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { Engine } from '../base/engine'
 import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
@@ -14,6 +15,45 @@ export type { Grip, Held } from './kit'
 // each has two looks.
 
 const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY }
+/** What most of a tool is made of, but for its iron (its second look, where that is of something else). A hand draws a
+ *  tool a part at a time, so its string, its straw and its handle stay one part. */
+const IS: Record<string, [Matter, Matter?]> = {
+  broom: ['thatch', 'paint'],
+  can: ['iron'],
+  bucket: ['wood', 'iron'],
+  basket: ['thatch', 'wood'],
+  crate: ['wood', 'paper'],
+  sack: ['cloth'],
+  barrow: ['wood', 'iron'],
+  seedbag: ['cloth', 'food'],
+  // (rubber: it has no matter of its own)
+  hose: ['none'],
+  balloon: ['none'],
+  net: ['rope'],
+  reins: ['cloth', 'rope'],
+  wheel: ['paint'],
+  pan: ['wood', 'iron'],
+  cup: ['glaze'],
+  lantern: ['iron'],
+  umbrella: ['cloth'],
+  teapot: ['clay', 'glaze'],
+  plate: ['glaze'],
+  dough: ['food'],
+  bread: ['food'],
+  apple: ['food'],
+  teaspoon: ['food'],
+  bag: ['paper', 'cloth'],
+  jug: ['clay'],
+  rag: ['cloth'],
+  book: ['paper'],
+  pencil: ['paint'],
+  flowers: ['leaf'],
+  ball: ['cloth'],
+  phone: ['glaze'],
+  camera: ['paint'],
+  kite: ['cloth'],
+  letter: ['paper'],
+}
 const WOODS = ['#b08455', '#8a6440', '#c9a06a', '#6b4a30', '#a47c52']
 const INKS = ['#c8473f', '#2f6f8f', '#3f7a52', '#e0a63a', '#5b4a72', '#d9734e', '#47678c', '#8c3548', '#2f7f7b', '#e8dcc4']
 const SLIDE = { kind: 'range', as: '%' } as const
@@ -43,12 +83,13 @@ const engine: Engine<Held> = {
     const fade = (c: V3, k: number) => mixC(c, [0.32, 0.29, 0.25], worn * k)
     const o: Told = { long: v.long as number, big: v.big as number, wood: fade(ink(v.wood as string), 0.4), main: fade(ink(v.main as string), 0.3), worn, style: v.look === 'b' ? 1 : 0 }
     const m = TOOLS[v.what as string][2](o, d)
-    const parts: Thing['parts'] = { wood: { shape: merge(...m.parts), material: { roughness: 0.72 } } }
+    const [a, b2] = IS[v.what as string] ?? ['wood']
+    const parts: Thing['parts'] = { wood: { shape: merge(...m.parts), material: { roughness: 0.72 }, is: (o.style && b2) || a } }
     if (m.metal?.length) {
       const s = merge(...m.metal)
       // (rust where it was used)
       if (worn > 0.15) s.blend(ink('#7a4528'), (x, y, z) => (worn - 0.15) * 0.7 * Math.max(0, Math.sin(x * 61 + y * 37 + 2) * Math.sin(y * 83 + z * 47 + 1)))
-      parts.metal = { shape: s, material: { roughness: 0.42, metalness: 0.35 } }
+      parts.metal = { shape: s, material: { roughness: 0.42, metalness: 0.35 }, is: 'iron' }
     }
     let [w, h, b, low] = [0, 0, 0, 9]
     for (const p of Object.values(parts))

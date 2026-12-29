@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import { noise3, Shape, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
 import { dice, type Dice } from '../base/dice'
 import type { Engine } from '../base/engine'
@@ -7,7 +8,7 @@ import { thingTris } from '../base/thing'
 import { fromAfar } from './far'
 import { mode } from './raise'
 import { clump, LEAF_DARK, LEAF_LIGHT, leafOn, logBetween } from './dress'
-import { at, bar, boxAt, dark, face, hex, mix, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { as, at, bar, boxAt, dark, drawnAs, face, hex, madeOf, mix, plate, stick, swaying, turned, WHITE, woody, type Frame, type P2 } from './mesh'
 import { fringe, paintSkin, shades, type Skin } from '../nature/kit'
 import { coverFace, coverLook, ridgeCap, slab } from './roof'
 
@@ -1027,7 +1028,7 @@ function timber(l: Line, v: Values) {
     const cc = dark(deck, d.in(0.84, 1.12))
     const f: Frame = { o: [0, 0, 0], u: [1, 0, 0], n: [0, 0, 1] }
     plate(
-      s,
+      as(put, 'wood', 'wood'),
       f,
       [
         [a, bow(a) - 0.05],
@@ -1224,7 +1225,7 @@ function plants(l: Line, v: Values, g: ReturnType<typeof runs>) {
         where.push([s, y])
       }
       if (pts.length < 3) continue
-      tube(put.leaf, pts, (j) => 0.016 - j * 0.0014, [0.12, 0.08, 0.04], 4)
+      tube(as(put, 'leaf', 'bark'), pts, (j) => 0.016 - j * 0.0014, [0.12, 0.08, 0.04], 4)
       for (let j = 0; j < leaves / stems; j++) {
         const u = d() ** 0.75 * (pts.length - 1)
         const e = Math.min(pts.length - 2, Math.floor(u))
@@ -1276,12 +1277,22 @@ function make(v: Values, seed: number, leafy = 1): Thing {
   // (grain runs up a post, along a rail)
   if (['picket', 'palisade', 'rope', 'iron', 'hedge', 'dry', 'brick', 'plaster'].includes(kind)) mats.wood = { ...MATS.wood, surface: { ...MATS.wood.surface!, turn: false } }
   if (kind === 'hedge') mats.leaf = { ...MATS.leaf, roughness: 0.92, detail: { scale: 5, bump: 0.05, shade: 0.14 } }
+  const is: Record<Part, Matter> = {
+    wood: woody(look.paint) ? 'wood' : 'paint',
+    stone: 'stone',
+    wall: kind === 'brick' || kind === 'plaster' ? kind : 'stone',
+    top: WALLS.includes(kind) ? 'clay' : kind === 'rope' || kind === 'walk' ? 'rope' : 'brick',
+    metal: 'iron',
+    leaf: 'leaf',
+    light: 'glass',
+  }
   const parts: Thing['parts'] = {}
   let [x, y, z] = [0, 0, 0]
-  for (const [k, s] of Object.entries(l.put) as [Part, Shape][]) {
+  for (const [name, s] of Object.entries(l.put)) {
     if (!s.i.length) continue
-    parts[k] = { shape: s, material: mats[k] }
-    if (k === 'light') parts[k].castShadow = false
+    const k = drawnAs<Part>(name)
+    parts[name] = { shape: s, material: mats[k], is: madeOf(name) ?? is[k] }
+    if (k === 'light') parts[name].castShadow = false
     for (let i = 0; i < s.p.length; i += 3) [x, y, z] = [Math.max(x, Math.abs(s.p[i])), Math.max(y, s.p[i + 1]), Math.max(z, Math.abs(s.p[i + 2]))]
   }
   // what one bumps into: a box to each straight bit of it, but not in the gate
@@ -1297,7 +1308,7 @@ function make(v: Values, seed: number, leafy = 1): Thing {
       }
     }
   }
-  return { parts, size: [x, y, z], marks: l.marks, solids: l.solids.length ? l.solids : undefined, sway: parts.leaf ? { leaf: 0.2 } : undefined }
+  return { parts, size: [x, y, z], marks: l.marks, solids: l.solids.length ? l.solids : undefined, sway: swaying(parts, 0.2) }
 }
 
 const any = (...a: (string | number | boolean)[]): Wish => ({ any: a })

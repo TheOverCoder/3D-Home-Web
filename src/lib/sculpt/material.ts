@@ -1,6 +1,7 @@
 import { Color, DoubleSide, FrontSide, MeshStandardMaterial, ShaderChunk, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three'
 import { sculptSurfaceTexture, type SculptSurfaceKind } from '../proceduralTextures'
 import type { V3 } from './core'
+import { AGED, ageingBytes, INSIDE, MATTERS } from './matter'
 
 // One material for everything the kit makes. Colours come from the vertices, in two layers with a crisp edge
 // between them (the pattern: see core.ts), and an instanced mesh's own colour (setColorAt) applies only as much as
@@ -444,6 +445,223 @@ const GLOW_FRAGMENT = `
 #endif
 `
 
+// ───────────────────────────── years and neglect ─────────────────────────────
+//
+// What a material asked with `worn` looks like after its years and its neglect (update-v1/WORLD-PLAN.md, 9). The geometry
+// says how old and how neglected each piece is and what it is made of; what each matter does is a row (matter.ts), all of
+// them one small uniform. Everything is worked out from where a point is and which way it faces: no picture and no draw
+// more, and a piece at 0 and 0 leaves by one branch. Water leads it all: ledges, the foot of a wall, the runs down it.
+// It lies still in the world (as the snow does), so it is for what stands. All of it takes the season's snow and the
+// rain's wet too, each by how it holds water; what is of no matter (water, animals, flames) looks as made.
+
+/** How wet all that is worn is (a uniform they share): 0 dry, 1 in the rain. */
+const wetLevel = { value: 0 }
+/** The rain on all that is worn, at once and without recompiling: 0 dry, 1 wet through (what drinks water darkens, what does
+ *  not shines); after rain, whoever keeps the weather lets it fall slowly. None under a roof (`setSculptShelters`). */
+export function setSculptWet(level: number) {
+  wetLevel.value = Math.min(1, Math.max(0, level || 0))
+}
+/** How wet it is now (see `setSculptWet`). */
+export const sculptWet = () => wetLevel.value
+
+const ageing = { value: ageingBytes() }
+const glsl = (css: string) => {
+  const c = lin(css)
+  return `vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} )`
+}
+
+const WORN_VERTEX_HEAD = '\nattribute vec4 worn;\nflat varying vec4 vWorn;'
+const WORN_HEAD = `
+flat varying vec4 vWorn; // years, neglect, what it is made of, the piece's own number
+uniform highp uvec4 wornRows[ ${MATTERS.length} ];
+uniform float wornWet;
+vec4 wornBytes( highp uint n ) {
+	return vec4( ( uvec4( n ) >> uvec4( 0u, 8u, 16u, 24u ) ) & 255u ) / 255.0;
+}
+float wornHash( vec3 p ) {
+	p = fract( p * 0.3183099 + 0.1 );
+	p *= 17.0;
+	return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) );
+}
+float wornNoise( vec3 x ) {
+	vec3 i = floor( x );
+	vec3 f = fract( x );
+	f = f * f * ( 3.0 - 2.0 * f );
+	return mix(
+		mix( mix( wornHash( i ), wornHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( wornHash( i + vec3( 0, 1, 0 ) ), wornHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+		mix( mix( wornHash( i + vec3( 0, 0, 1 ) ), wornHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( wornHash( i + vec3( 0, 1, 1 ) ), wornHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ),
+		f.z
+	);
+}
+`
+
+const WORN_FRAGMENT = `
+	int wornIs = int( vWorn.z * 255.0 + 0.5 );
+	// (in a room: dust, and neither rain nor what grows from it)
+	float wornOut = wornIs < ${INSIDE} ? 1.0 : 0.0;
+	highp uvec4 wornRow = wornRows[ min( wornIs % ${INSIDE}, ${MATTERS.length - 1} ) ];
+	vec4 wornKeeps = wornBytes( wornRow.w ); // films, soaks, grain, spots
+	float wornPx = length( fwidth( vViewPosition ) ); // a pixel, in metres
+	if ( vWorn.x + vWorn.y > 0.0 ) {
+		vec4 fade = wornBytes( wornRow.x );
+		vec4 left = wornBytes( wornRow.y ); // chalks, streaks, dirt, moss
+		vec4 comes = wornBytes( wornRow.z ); // peels, to brick, rusts, opens
+		left.yw *= vec2( 0.45 + 0.55 * wornOut, wornOut );
+		left.z *= 0.5 + 0.5 * wornOut;
+		comes.z *= 0.45 + 0.55 * wornOut;
+		float years = vWorn.x;
+		float neglect = vWorn.y;
+		float mine = vWorn.w > 0.0 ? vWorn.w - 0.5 : 0.0; // one board is not as the next
+		vec3 at = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
+		vec3 faces = ( vec4( nonPerturbedNormal, 0.0 ) * viewMatrix ).xyz;
+		float up = max( faces.y, 0.0 );
+		wornKeeps.x = max( wornKeeps.x, 0.55 * up * ( 1.0 - wornOut ) );
+		float wall = 1.0 - abs( faces.y );
+		// along the wall, and up it (a top: its two ways)
+		vec2 flatAt = abs( faces.y ) > 0.7 ? at.xz : vec2( abs( faces.x ) > abs( faces.z ) ? at.z : at.x, at.y );
+		// clouds a metre wide, blots of a hand, and specks, that go grey where a pixel is wider than they are
+		float cloud = wornNoise( at * 1.3 + mine * 5.0 );
+		float blot = wornNoise( at * 5.3 + 4.0 );
+		// (specks lie askew, or their squares show on a wall)
+		float speck = mix( wornNoise( mat3( 0.0, 0.8, 0.6, - 0.8, 0.36, - 0.48, - 0.6, - 0.48, 0.64 ) * at * 20.0 ), 0.5, smoothstep( 0.015, 0.05, wornPx ) );
+		float some = cloud * 0.55 + blot * 0.45;
+		float fine = blot * 0.4 + speck * 0.6;
+		float foot = 1.0 - smoothstep( 0.0, 0.75, at.y + ( some - 0.5 ) * 0.9 );
+		#ifdef SCULPT_SURFACE
+		float grown = sculptSt.r - 0.5; // each stone and board of the picture in its own way too
+		float joint = sculptJointAmt;
+		#else
+		float grown = 0.0;
+		float joint = 0.0;
+		#endif
+		// the years: to its own old colour, what is dark a little paler, unevenly
+		float lum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+		float far = fade.a * years * clamp( 0.72 + some * 0.4 + mine * 0.5 + grown * 0.5, 0.0, 1.15 );
+		diffuseColor.rgb = mix( diffuseColor.rgb, fade.rgb * 2.0 * max( lum, mix( lum, 0.4, left.x * years ) ) * ( 1.0 + mine * 0.3 * years ), min( far, 1.0 ) );
+		// fine lines along it, near by
+		if ( wornKeeps.z > 0.0 ) {
+			// (boards not turned lie along a wall; but posts and pickets are made of them too, so there the lines are faint)
+			vec2 run = flatAt;
+			float clear = 0.4;
+			#ifdef SCULPT_SURFACE
+			if ( sculptSurf.w < 0.5 ) {
+				run = run.yx;
+				clear = 0.2;
+			}
+			#endif
+			float line = seasonNoise( vec2( run.x * 46.0, run.y * 1.7 + mine * 9.0 ) );
+			diffuseColor.rgb *= 1.0 - clear * wornKeeps.z * max( years, neglect * 0.6 ) * smoothstep( 0.6, 0.85, line ) * ( 1.0 - smoothstep( 0.012, 0.04, wornPx ) );
+		}
+		float worse = neglect * ( 0.68 + 0.32 * years );
+		
+		// the coat comes off: in patches, low and on ledges first; its edge throws a thin shadow
+		float bare = 0.0;
+		if ( comes.x * worse > 0.0 ) {
+			float peel = cloud * 0.38 + blot * 0.4 + speck * 0.22 + foot * 0.1 + up * 0.06 + mine * 0.14 + grown * 0.3;
+			float till = 0.98 - 0.46 * comes.x * worse;
+			float soft = 0.012 + wornPx * 0.5;
+			bare = smoothstep( till - soft, till + soft, peel );
+			float rim = bare * ( 1.0 - smoothstep( till + soft, till + soft + 0.035, peel ) );
+			vec3 under = mix( ${glsl(AGED.wood)}, ${glsl(AGED.brick)}, comes.y ) * ( 0.75 + 0.5 * speck );
+			diffuseColor.rgb = mix( diffuseColor.rgb, under * ( 1.0 - 0.35 * rim ), bare );
+			roughnessFactor = mix( roughnessFactor, 0.95, bare );
+		}
+		if ( comes.z > 0.0 ) {
+			// rust: dots with the years, then all of it
+			float till = 1.02 - 0.76 * max( worse, years * 0.34 ) * comes.z;
+			float rust = smoothstep( till - 0.06, till + 0.1, some * 0.5 + fine * 0.5 + foot * 0.1 + mine * 0.15 );
+			diffuseColor.rgb = mix( diffuseColor.rgb, mix( ${glsl(AGED.rust[1])}, ${glsl(AGED.rust[0])}, fine ), rust );
+			roughnessFactor = mix( roughnessFactor, 0.95, rust );
+			metalnessFactor *= 1.0 - rust;
+		}
+		if ( neglect > 0.0 ) {
+			// it is all a little darker; then what the rain ran down with, and what it splashed up
+			diffuseColor.rgb *= 1.0 - neglect * max( left.y, left.z ) * ( 0.12 + 0.22 * smoothstep( 0.35, 0.7, some ) );
+			float runs = seasonNoise( vec2( flatAt.x * 6.5, at.y * 0.4 + 3.0 ) ) * 0.6 + seasonNoise( vec2( flatAt.x * 1.7 + 8.0, at.y * 0.25 ) ) * 0.4;
+			diffuseColor.rgb = mix( diffuseColor.rgb, ${glsl(AGED.run)} * ( 0.4 + 0.8 * lum ), wall * neglect * left.y * 0.9 * smoothstep( 0.4, 0.75, runs ) );
+			diffuseColor.rgb = mix( diffuseColor.rgb, ${glsl(AGED.dirt)}, left.z * neglect * foot * ( 0.6 + 0.4 * fine ) );
+			diffuseColor.rgb = mix( diffuseColor.rgb, ${glsl(AGED.film)} * ( 0.6 + 0.6 * lum ), wornKeeps.x * neglect * ( 0.35 + 0.5 * some ) );
+			roughnessFactor = mix( roughnessFactor, 0.9, neglect * max( wornKeeps.x, left.z ) * 0.7 );
+		}
+		#ifdef SCULPT_SURFACE
+		float opens = sculptSt.a;
+		#else
+		float opens = 1.0;
+		#endif
+		if ( comes.w > 0.0 ) {
+			// what the picture says opens at this neglect, in some places and not in others (its tile goes round and round)
+			float till = comes.w * ( worse * 0.72 + years * 0.1 ) * smoothstep( 0.45, 0.85, cloud );
+			float open = 1.0 - smoothstep( till - 0.05, till + 0.03, opens );
+			if ( wornKeeps.z == 0.0 && comes.w > 0.85 && worse > 0.3 ) {
+				// what walls are built of cracks right across too: a line metres long, in short straight runs, never thinner
+				// than a pixel
+				vec2 jag = abs( fract( flatAt * vec2( 1.9, 2.6 ) + blot * 0.5 ) - 0.5 );
+				float path = cloud - 0.5 + ( jag.x + jag.y - 0.5 ) * 0.34 + ( speck - 0.5 ) * 0.08;
+				float line = abs( path ) / clamp( fwidth( path ) / max( wornPx, 1e-5 ), 0.5, 8.0 ); // in metres from it
+				float here = smoothstep( 0.84, 0.92, seasonNoise( flatAt * 0.8 + 5.0 ) * 0.7 + worse * 0.5 );
+				float wide = 0.008 * worse * here;
+				open = max( open, here * 0.85 * ( 1.0 - smoothstep( wide, wide + 0.004 + wornPx, line ) ) );
+			}
+			diffuseColor.rgb *= 1.0 - 0.7 * open * comes.w;
+		}
+		// moss: on what faces up, low, and in the joints
+		float moss = left.w * smoothstep( 0.05, 1.0, neglect ) * smoothstep( 0.56, 0.72, some * 0.72 + speck * 0.16 + up * 0.16 + foot * 0.16 + joint * 0.08 - 0.12 * ( 1.0 - neglect ) );
+		diffuseColor.rgb = mix( diffuseColor.rgb, mix( ${glsl(AGED.moss[0])}, ${glsl(AGED.moss[1])}, fine ), moss * 0.88 );
+		roughnessFactor = mix( roughnessFactor, 0.95, moss );
+		// lichen: pale spots, some together
+		float spots = ( 1.0 - smoothstep( 0.15, 0.27, speck ) ) * smoothstep( 0.45, 0.6, some );
+		diffuseColor.rgb = mix( diffuseColor.rgb, ${glsl(AGED.lichen)}, 0.34 * wornKeeps.w * years * spots );
+	}
+`
+
+// the rain on it, by how it holds water: what drinks darkens and deepens, what does not shines. Tops more than walls, none
+// under what hangs over or under a roof
+const WORN_WET = `
+	if ( wornWet > 0.0 && vWorn.z > 0.0 ) {
+		vec3 wetAt = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
+		float wetUp = ( vec4( normal, 0.0 ) * viewMatrix ).y;
+		float wet = wornWet * wornOut * smoothstep( - 0.35, 0.45, wetUp + ( seasonNoise( wetAt.xz * 2.3 + wetAt.y ) - 0.5 ) * 0.5 );
+		for ( int i = 0; i < ${MOST_SHELTERS}; i ++ ) {
+			if ( i >= seasonShelters ) break;
+			vec4 r = seasonShelter[ i ];
+			if ( wetAt.y < seasonShelterTop[ i ] - 0.05 && wetAt.x > r.x && wetAt.x < r.z && wetAt.z > r.y && wetAt.z < r.w ) wet = 0.0;
+		}
+		diffuseColor.rgb *= mix( vec3( 1.0 ), 0.42 + 0.3 * diffuseColor.rgb, wet * wornKeeps.y );
+		roughnessFactor = mix( roughnessFactor, mix( 0.12, 0.42, wornKeeps.y ), wet * mix( 0.9, 0.7, wornKeeps.y ) );
+	}
+`
+
+/** The chunk of a surface, or of the season, as a worn material has it: what must be there to be changed is asked for, so a
+ *  change above it cannot pass in silence. */
+function changed(text: string, pairs: readonly [string, string][]) {
+  for (const [a, b] of pairs) {
+    if (!text.includes(a)) throw new Error(`[sculpt] a worn material's chunk is not where it was: ${a}`)
+    text = text.replaceAll(a, b)
+  }
+  return text
+}
+/** The surface's picture read whole: its fourth channel is what opens in it (proceduralTextures.ts). */
+const readWhole = (color: string) =>
+  changed(color, [
+    ['	float sculptJointAmt = 0.0;', '	float sculptJointAmt = 0.0;\n	vec4 sculptSt = vec4( 0.5, 0.5, 0.0, 1.0 );'],
+    ['vec3 st = vec3( 0.0 );', 'vec4 st = vec4( 0.0 );'],
+    [' ).rgb * sw.', ' ) * sw.'],
+    ['float sa = clamp( vSurfAmount, 0.0, 1.0 );', 'float sa = clamp( vSurfAmount, 0.0, 1.0 );\n		sculptSt = mix( sculptSt, st, sa );'],
+  ])
+/** Snow lies less on what water runs off, and none on what is of no matter (water, animals, flames). */
+const snowByWater = (season: string) => changed(season, [['float snow = lie *', 'float snow = lie * ( vWorn.z > 0.0 ? mix( 0.8, 1.0, wornKeeps.y ) : 0.0 ) *']])
+
+/** Years, neglect and weather into a sculpt material's shader (the season's chunk is in it already). */
+function addWorn(shader: WebGLProgramParametersWithUniforms) {
+  shader.uniforms.wornRows = ageing
+  shader.uniforms.wornWet = wetLevel
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>' + WORN_VERTEX_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorn = worn;')
+  shader.fragmentShader = changed(shader.fragmentShader, [
+    ['#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + WORN_HEAD],
+    [SEASON_FRAGMENT, WORN_FRAGMENT + snowByWater(SEASON_FRAGMENT) + WORN_WET],
+  ])
+}
+
 /** How deep each pattern's relief is (metres), before `bump`. */
 const RELIEF: Record<SculptSurfaceKind, number> = { stone: 0.012, brick: 0.007, boards: 0.004, shingle: 0.01, bark: 0.012, clay: 0.006 }
 
@@ -522,8 +740,8 @@ export function ownSculptMaterial(o: SculptMaterialOptions = {}): MeshStandardMa
   if (o.tint2) defines.SCULPT_TINT2 = ''
   if (o.tintBase) defines.SCULPT_TINT_BASE = ''
   if (o.glow) defines.SCULPT_GLOW = ''
-  // the season (above): on what is built and on leaves
-  const season = !!(sf || o.foliage)
+  // the season (above): on what is built and on leaves, and on all that is worn
+  const season = !!(sf || o.foliage || o.worn)
   if (season) defines.SCULPT_SEASON = ''
   if (o.foliage) defines.SEASON_FOLIAGE = defines.SEASON_LEAF = ''
   if (o.foliage === 'placed') defines.SEASON_LEAF_AT = ''
@@ -559,7 +777,7 @@ export function ownSculptMaterial(o: SculptMaterialOptions = {}): MeshStandardMa
       .replace('#include <color_vertex>', COLOR_VERTEX + (o.tint2 ? TINT2_VERTEX : ''))
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vColor2;\nvarying float vPattern;\n' + NOISE + (o.glow ? GLOW_HEAD : ''))
-      .replace('#include <color_fragment>', COLOR_FRAGMENT)
+      .replace('#include <color_fragment>', o.worn ? readWhole(COLOR_FRAGMENT) : COLOR_FRAGMENT)
       // the joints are a little rougher than the stones and boards
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SCULPT_SURFACE\nroughnessFactor = min( 1.0, roughnessFactor + sculptJointAmt * 0.12 );\n#endif')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP_NORMAL)
@@ -567,7 +785,9 @@ export function ownSculptMaterial(o: SculptMaterialOptions = {}): MeshStandardMa
       // a leaf's underside is lit like its upper side (three turned its normal round for the back face)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef SCULPT_LEAF\nnormal *= faceDirection;\n#endif')
     if (season) addSeason(shader)
+    if (o.worn) addWorn(shader)
   }
-  m.customProgramCacheKey = () => 'sculpt-v5'
+  // (a worn one's text is another: never one program for both)
+  m.customProgramCacheKey = () => (o.worn ? 'sculpt-worn-v1' : 'sculpt-v5')
   return m
 }

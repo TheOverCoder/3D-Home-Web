@@ -16,7 +16,7 @@ const offers: readonly Offer[] = [
   { id: 'sit', act: 'sit-back', by: ['seat'], need: 'rest', gives: 0.5, secs: [15, 90], sign: { picture: 'sun' }, why: 'נח בשמש' },
   { id: 'sell', act: 'count', by: ['stall'], need: 'work', gives: 0.5, secs: [40, 250], sign: { picture: 'bread' }, why: 'עומד בדוכן הלחם', life: ['baker'] },
   { id: 'look', act: 'think', by: ['pond', 'counter'], need: 'fun', gives: 0.3, secs: [10, 60], sign: { picture: 'look' }, why: 'מסתכל' },
-  { id: 'play', act: 'hop', by: ['square', 'grass'], need: 'fun', gives: 0.6, secs: [15, 90], sign: { picture: 'ball' }, why: 'קופץ בחצר', who: 'kid' },
+  { id: 'play', act: 'hop', by: ['square', 'grass'], need: 'fun', gives: 0.6, secs: [15, 90], sign: { picture: 'ball' }, why: 'קופצת בחצר', who: 'kid' },
   { id: 'bees', act: 'think', by: ['hives'], need: 'work', gives: 0.5, secs: [20, 120], sign: { picture: 'bee' }, why: 'מקשיב לדבורים', life: ['beekeeper'] },
 ]
 const scenes: readonly Scene[] = [
@@ -24,13 +24,13 @@ const scenes: readonly Scene[] = [
   { id: 'share', roles: [{ act: 'eat' }, { act: 'bite' }], by: ['seat'], apart: 0.8, face: 'one', need: 'talk', gives: 0.8, secs: [20, 60], sign: { picture: 'bread' }, why: 'אוכלים לחם חם על הספסל', odds: 0 },
 ] // prettier-ignore
 const day = (id: string, label: string, things: string[] = []): Life => ({ id, label, loose: 0.5, things, blocks: [{ from: 21, to: 30, does: 'sleep' }, { from: 7, to: 8, does: 'food' }, { from: 8, to: 12, does: 'work' }, { from: 12, to: 13, does: 'food' }, { from: 13, to: 18, does: 'free' }, { from: 18, to: 19, does: 'food' }] }) // prettier-ignore
-const lives: readonly Life[] = [day('baker', 'אופה', ['stall']), day('teacher', 'מורה'), day('knitter', 'סורגת'), day('beekeeper', 'כוורן', ['hives']), day('child', 'ילד')]
+const lives: readonly Life[] = [day('baker', 'אופה', ['stall']), day('teacher', 'מורה'), day('knitter', 'סורגת'), day('beekeeper', 'כוורן', ['hives']), day('child', 'ילדה')]
 const traits: readonly Trait[] = [
   { id: 'warm', label: 'חם', weigh: { talk: 1.6 }, offer: 'sell', line: 'בוא, תטעם' },
   { id: 'quiet', label: 'שקט', weigh: { rest: 1.5, talk: 0.7 }, offer: 'read', line: 'רגע, אני באמצע פרק' },
 ]
 const events: readonly Event[] = [
-  { id: 'no-flour', told: 'לאופה נגמר הקמח', when: { life: 'baker', hour: [13, 17] }, odds: 0.3, rest: 5, then: [{ need: 'work', life: 'baker' }], asks: { good: 'flour', words: 'נגמר לי הקמח. יש לך אולי שק אחד?', thanks: 'הצלת את הלחם של היום!', scene: 'share' } },
+  { id: 'no-flour', told: 'לאופה נגמר הקמח', when: { life: 'baker', hour: [13, 17] }, odds: 0.3, rest: 5, brings: [{ need: 'work', life: 'baker' }], asks: { good: 'flour', words: 'נגמר לי הקמח. יש לך אולי שק אחד?', thanks: 'הצלת את הלחם של היום!', scene: 'share' } },
 ] // prettier-ignore
 const rows: Rows = { offers, scenes, lives, traits, events }
 
@@ -68,7 +68,7 @@ const people: readonly Person[] = [
   { id: 'teacher', name: 'המורה', life: 'teacher', traits: ['quiet'], home: 'home:b', likes: ['book'], friends: { baker: 0.5, child: 0.7 }, walk: 1.2 },
   { id: 'knitter', name: 'הסורגת', life: 'knitter', traits: ['quiet'], home: 'home:b', likes: ['yarn'], friends: { beekeeper: 0.4 }, walk: 0.9 },
   { id: 'beekeeper', name: 'הכוורן', life: 'beekeeper', traits: ['quiet'], home: 'home:c', likes: ['honey'], friends: { knitter: 0.4 }, walk: 1.1 },
-  { id: 'child', name: 'הילד', life: 'child', traits: ['warm'], home: 'home:c', likes: ['ball'], friends: { teacher: 0.7 }, kid: true, walk: 1.25 },
+  { id: 'child', name: 'הילדה', she: true, life: 'child', traits: ['warm'], home: 'home:c', likes: ['ball'], friends: { teacher: 0.7 }, kid: true, walk: 1.25 },
 ]
 export const WORLD: World = { n: 7, mid: [0, 0], r: 14, boxes, pond, sites, people, rows }
 
@@ -171,7 +171,7 @@ export const BROKEN: readonly { fault: 'hole' | 'wall' | 'through' | 'taken' | '
   // (straight through the fountain)
   { fault: 'wall', who: 'teacher', state: change('teacher', 2, { way: [[2, -7.5], [0, 0], [0, 12.8]] }) }, // prettier-ignore
   // (into the beekeeper, who works his bed)
-  { fault: 'through', who: 'knitter', state: change('knitter', 2, { way: [[-4.4, 4.62], [-8, 2.2], [-4.2, 9]] }) }, // prettier-ignore
+  { fault: 'through', who: 'knitter', state: change('knitter', 2, { way: [[-4.4, 4.62], [-8.3, 1.65], [-4.2, 9]] }) }, // prettier-ignore
   // (on the seat the knitter has)
   { fault: 'taken', who: 'child', state: change('child', 1, { site: 'seat:0', at: [-4.4, 4.62], way: [[7.5, -2], [3, -3], [-5.8, 0], [-5.6, 5.2], [-4.4, 4.62]] }) }, // prettier-ignore
   // (talking to someone who is not there)

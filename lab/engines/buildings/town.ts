@@ -5,7 +5,7 @@ import { bench, clump, LEAF_DARK, LEAF_LIGHT, outline, pot, ring, steps, type Do
 import { disc } from './fronts'
 import { banner, bring, clock, pennant } from './guest'
 import type { Built, House } from './house'
-import { at, bar, boxAt, dark, face, facing, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
+import { as, at, bar, boxAt, dark, face, facing, mix, moved, plate, stick, turned, WHITE, type Frame, type P2 } from './mesh'
 import { doorOf, gates, IRON, num, raise, raiseWith, roofPlan, start, txt, volume, yes, type RoofLook, mode } from './raise'
 import { picnic } from './yard-home'
 import { coverFace, coverLook, slab } from './roof'
@@ -86,11 +86,11 @@ export function castle(v: Values, d: Dice, thrift: number): House {
   const n = 5
   for (let k = 0; k < n; k++) {
     const [a, b] = [-bw / 2 + (bw * k) / n, -bw / 2 + (bw * (k + 1)) / n - 0.02]
-    plate(put.trim, deck, [[0, Math.max(0, y - 0.09)], [long, 0], [long, 0.07], [0, y]], a, b, dark(look.wood, [1, 0.86, 1.1, 0.92, 1.04][k])) // prettier-ignore
+    plate(as(put, 'trim', 'wood'), deck, [[0, Math.max(0, y - 0.09)], [long, 0], [long, 0.07], [0, y]], a, b, dark(look.wood, [1, 0.86, 1.1, 0.92, 1.04][k])) // prettier-ignore
   }
   for (const e of [-1, 1]) {
     const top = Math.min(gate.top - 0.35, cut.o.v1 + 0.2)
-    stick(put.trim, at(g, e * (bw / 2 - 0.08), top, -0.03), at(g, e * (bw / 2 - 0.08), 0.06, long - 0.15), 0.02, IRON)
+    stick(as(put, 'trim', 'iron'), at(g, e * (bw / 2 - 0.08), top, -0.03), at(g, e * (bw / 2 - 0.08), 0.06, long - 0.15), 0.02, IRON)
     disc(h, g, e * (bw / 2 - 0.08), top, 0.08, 0, 0.05, IRON)
   }
   h.marks.push({ kind: 'door', at: at(g, 0, 0, long + 0.4), turn: 0, room: [bw / 2, 0.4] })
@@ -252,7 +252,7 @@ export function station(v: Values, d: Dice, thrift: number): House {
   // the platform, its pale edge, the way down
   const z0 = hd
   boxAt(put.stone, p0, p1, 0, base - 0.003, z0 - 0.02, z0 + far, dark(look.stone, 0.92), 'b', 0.8)
-  boxAt(put.trim, p0 - 0.03, p1 + 0.03, base - 0.06, base + 0.005, z0 + far - 0.3, z0 + far + 0.05, mix(look.stone, WHITE, 0.55))
+  boxAt(as(put, 'trim', 'stone'), p0 - 0.03, p1 + 0.03, base - 0.06, base + 0.005, z0 + far - 0.3, z0 + far + 0.05, mix(look.stone, WHITE, 0.55))
   canopy(h, { o: [0, 0, hd + 0.1], u: [1, 0, 0], n: [0, 0, 1] }, -hw + 0.05, hw - 0.05, top + 0.1, far - 0.45, base)
   clock(h, f, 0, bay.top - (flat ? 0.55 : 0.16), Math.min(0.5, bay.hw * 0.36))
   // the track: its bed, its sleepers, two rails, and boards to walk over it
@@ -262,16 +262,16 @@ export function station(v: Values, d: Dice, thrift: number): House {
   const n = Math.round((b - a) / 0.72)
   for (let k = 0; k < n; k++) {
     const x = a + ((b - a) * (k + 0.5)) / n
-    boxAt(put.trim, x - 0.11, x + 0.11, 0.08, 0.17, tz - 0.68, tz + 0.68, dark(look.wood, d.in(0.5, 0.75)), 'b')
+    boxAt(as(put, 'trim', 'wood'), x - 0.11, x + 0.11, 0.08, 0.17, tz - 0.68, tz + 0.68, dark(look.wood, d.in(0.5, 0.75)), 'b')
   }
-  for (const e of [-0.42, 0.42]) boxAt(put.trim, a, b, 0.16, 0.26, tz + e - 0.035, tz + e + 0.035, [0.2, 0.19, 0.18])
+  for (const e of [-0.42, 0.42]) boxAt(as(put, 'trim', 'iron'), a, b, 0.16, 0.26, tz + e - 0.035, tz + e + 0.035, [0.2, 0.19, 0.18])
   // a stop of two posts and a beam where it ends
   const x = m > 0 ? b - 0.15 : a + 0.15
-  for (const e of [-0.42, 0.42]) stick(put.trim, [x, 0, tz + e], [x, 0.95, tz + e], 0.07, dark(look.wood, 0.8))
+  for (const e of [-0.42, 0.42]) stick(as(put, 'trim', 'wood'), [x, 0, tz + e], [x, 0.95, tz + e], 0.07, dark(look.wood, 0.8))
   boxAt(put.trim, x - 0.09, x + 0.09, 0.68, 0.98, tz - 0.72, tz + 0.72, look.accent)
-  for (const e of [-0.42, 0.42]) turned(put.trim, x - m * 0.14, tz + e, [[0.1, 0.75], [0.1, 0.9]], 7, IRON, { top: true, foot: true }) // prettier-ignore
+  for (const e of [-0.42, 0.42]) turned(as(put, 'trim', 'iron'), x - m * 0.14, tz + e, [[0.1, 0.75], [0.1, 0.9]], 7, IRON, { top: true, foot: true }) // prettier-ignore
   const cw = 0.75
-  for (const [q, w] of [[tz, 0.35], [tz - 0.78, 0.29], [tz + 0.78, 0.29]]) boxAt(put.trim, -cw, cw, 0.02, 0.245, q - w, q + w, dark(look.wood, 1.05)) // prettier-ignore
+  for (const [q, w] of [[tz, 0.35], [tz - 0.78, 0.29], [tz + 0.78, 0.29]]) boxAt(as(put, 'trim', 'wood'), -cw, cw, 0.02, 0.245, q - w, q + w, dark(look.wood, 1.05)) // prettier-ignore
   steps(put.stone, { o: [0, 0, z0 + far + 0.04], u: [1, 0, 0], n: [0, 0, 1] }, 0, 0.7, base * 0.6, 0, look.stone, 0.6, 0.14)
   boxAt(put.stone, -cw, cw, 0, 0.12, tz + 1.05, tz + 1.4, look.stone, 'b', 0.6)
   h.marks.push({ kind: 'door', at: [0, 0, tz + 1.9], turn: 0, room: [0.7, 0.4] })
@@ -290,10 +290,10 @@ export function station(v: Values, d: Dice, thrift: number): House {
 function cases(h: House, p: V3, turn: number) {
   const { put, look } = h
   const f = facing(p[0], p[2], turn, p[1])
-  const s = put.trim
-  bar(s, f, -0.55, 0.5, 0.2, 0.26, -0.3, 0.3, look.wood)
+  const s = as(put, 'trim', 'cloth')
+  bar(as(put, 'trim', 'wood'), f, -0.55, 0.5, 0.2, 0.26, -0.3, 0.3, look.wood)
   for (const u of [-0.38, 0.34]) for (const e of [-0.3, 0.26]) turnedX(h, at(f, u, 0.13, e), f, 0.13, 0.04)
-  stick(s, at(f, -0.52, 0.23, 0), at(f, -0.86, 0.85, 0), 0.02, IRON)
+  stick(as(put, 'trim', 'iron'), at(f, -0.52, 0.23, 0), at(f, -0.86, 0.85, 0), 0.02, IRON)
   const box = (u0: number, u1: number, v0: number, v1: number, e0: number, e1: number, c: V3) => {
     bar(s, f, u0, u1, v0, v1, e0, e1, c)
     for (const u of [u0 + (u1 - u0) * 0.22, u0 + (u1 - u0) * 0.78]) bar(s, f, u - 0.025, u + 0.025, v0 - 0.004, v1 + 0.008, e0 - 0.008, e1 + 0.008, dark(c, 0.55))
@@ -305,7 +305,7 @@ function cases(h: House, p: V3, turn: number) {
 /** A small wheel (its axle out of the frame's wall). */
 function turnedX(h: House, p: V3, f: Frame, r: number, half: number) {
   const g: Frame = { ...f, o: p }
-  plate(h.put.trim, g, Array.from({ length: 8 }, (_, k): P2 => [Math.cos((k / 8) * Math.PI * 2) * r, Math.sin((k / 8) * Math.PI * 2) * r]), -half, half, IRON) // prettier-ignore
+  plate(as(h.put, 'trim', 'iron'), g, Array.from({ length: 8 }, (_, k): P2 => [Math.cos((k / 8) * Math.PI * 2) * r, Math.sin((k / 8) * Math.PI * 2) * r]), -half, half, IRON) // prettier-ignore
 }
 /** A signal by the track: an arm up, a light under it. */
 function signal(h: House, p: V3, m: number) {
@@ -321,7 +321,7 @@ function signal(h: House, p: V3, m: number) {
   arm(0.66, 0.78, [0.85, 0.82, 0.75])
   arm(0.78, 1.0, [0.6, 0.05, 0.03])
   turned(h.put.glass, p[0], p[2] + 0.12, [[0.075, H - 0.86], [0.075, H - 0.68]], 7, [0.95, 0.5, 0.12], { top: true, foot: true }) // prettier-ignore
-  stick(s, [p[0], H - 0.77, p[2]], [p[0], H - 0.77, p[2] + 0.1], 0.05, IRON)
+  stick(as(h.put, 'trim', 'iron'), [p[0], H - 0.77, p[2]], [p[0], H - 0.77, p[2] + 0.1], 0.05, IRON)
   h.solids.push({ at: [p[0], H / 2, p[2]], half: [0.1, H / 2, 0.1] })
 }
 
@@ -411,20 +411,20 @@ function shield(h: House, f: Frame, u: number, v: number, r: number, red: V3) {
 }
 /** A bell under a bracket on a wall. */
 function bell(h: House, f: Frame, u: number, v: number) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'iron')
   bar(s, f, u - 0.03, u + 0.03, v + 0.22, v + 0.28, 0, 0.34, IRON)
   const p = at(f, u, v, 0.25)
-  turned(s, p[0], p[2], [[0.14, v - 0.06], [0.115, v], [0.085, v + 0.13], [0.03, v + 0.19], [0.02, v + 0.24]], 8, [0.62, 0.4, 0.1], { foot: true, top: true }) // prettier-ignore
+  turned(as(h.put, 'trim', 'brass'), p[0], p[2], [[0.14, v - 0.06], [0.115, v], [0.085, v + 0.13], [0.03, v + 0.19], [0.02, v + 0.24]], 8, [0.62, 0.4, 0.1], { foot: true, top: true }) // prettier-ignore
 }
 function hydrant(h: House, p: V3, c: V3) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'iron')
   turned(s, p[0], p[2], [[0.17, 0], [0.17, 0.06], [0.11, 0.09], [0.11, 0.5], [0.15, 0.52], [0.15, 0.57], [0.1, 0.68], [0.04, 0.73], [0.04, 0.79], [0, 0.8]], 8, (i) => dark(c, i > 3 && i < 6 ? 1.3 : 1), { foot: true }) // prettier-ignore
   for (const [x, z] of [[1, 0], [-1, 0], [0, 1]]) stick(s, [p[0], 0.38, p[2]], [p[0] + x * 0.2, 0.38, p[2] + z * 0.2], 0.05, [0.7, 0.66, 0.55]) // prettier-ignore
   h.solids.push({ at: [p[0], 0.4, p[2]], half: [0.16, 0.4, 0.16] })
 }
 /** A ladder lying along a wall on two hooks. */
 export function lying(h: House, f: Frame, half: number, v: number) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'wood')
   const c = mix(h.look.wood, [0.6, 0.4, 0.2], 0.4)
   for (const y of [v, v + 0.4]) stick(s, at(f, -half, y, 0.16), at(f, half, y, 0.16), 0.032, c)
   const n = Math.round((half * 2) / 0.34)
@@ -432,7 +432,7 @@ export function lying(h: House, f: Frame, half: number, v: number) {
     const u = -half + 0.15 + ((half * 2 - 0.3) * k) / (n - 1)
     stick(s, at(f, u, v, 0.16), at(f, u, v + 0.4, 0.16), 0.018, dark(c, 1.15), false)
   }
-  for (const u of [-half * 0.6, half * 0.6]) for (const y of [v - 0.05, v + 0.35]) bar(s, f, u - 0.02, u + 0.02, y - 0.02, y + 0.03, 0, 0.2, IRON, 'k')
+  for (const u of [-half * 0.6, half * 0.6]) for (const y of [v - 0.05, v + 0.35]) bar(as(h.put, 'trim', 'iron'), f, u - 0.02, u + 0.02, y - 0.02, y + 0.03, 0, 0.2, IRON, 'k')
 }
 
 /** A workshop or a garage: wide doors, a roof in teeth of glass (or a plain one), what lies about it. */
@@ -525,22 +525,22 @@ function gear(h: House, f: Frame, u: number, v: number, r: number) {
   disc(h, f, u, v, r * 0.36, 0.08, 0.1, h.look.trim)
 }
 function armLamp(h: House, f: Frame, u: number, v: number) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'iron')
   stick(s, at(f, u, v, 0), at(f, u, v + 0.16, 0.3), 0.016, IRON)
   stick(s, at(f, u, v + 0.16, 0.3), at(f, u, v + 0.02, 0.5), 0.016, IRON)
   const p = at(f, u, v, 0.52)
-  turned(h.put.trim, p[0], p[2], [[0.17, p[1] - 0.1], [0.06, p[1] + 0.02], [0, p[1] + 0.05]], 8, h.look.accent, { foot: true }) // prettier-ignore
+  turned(s, p[0], p[2], [[0.17, p[1] - 0.1], [0.06, p[1] + 0.02], [0, p[1] + 0.05]], 8, h.look.accent, { foot: true }) // prettier-ignore
   turned(h.put.glass, p[0], p[2], [[0, p[1] - 0.17], [0.07, p[1] - 0.13], [0.07, p[1] - 0.095]], 6, [0.95, 0.62, 0.25], { top: true }) // prettier-ignore
   h.marks.push({ kind: 'light', at: [p[0], p[1] - 0.15, p[2]] })
 }
 function tyres(h: House, p: V3, n: number, c: V3) {
   const black: V3 = [0.03, 0.03, 0.033]
-  for (let k = 0; k < n; k++) turned(h.put.trim, p[0] + (k % 2) * 0.05, p[2] + ((k * 7) % 3) * 0.03, [[0.2, 0.01 + k * 0.2], [0.33, k * 0.2], [0.36, 0.05 + k * 0.2], [0.36, 0.16 + k * 0.2], [0.33, 0.205 + k * 0.2], [0.2, 0.195 + k * 0.2], [0.2, 0.01 + k * 0.2]], 10, k === n - 1 ? mix(black, c, 0.12) : dark(black, 1 + (k % 2) * 0.5)) // prettier-ignore
+  for (let k = 0; k < n; k++) turned(as(h.put, 'trim', 'rubber'), p[0] + (k % 2) * 0.05, p[2] + ((k * 7) % 3) * 0.03, [[0.2, 0.01 + k * 0.2], [0.33, k * 0.2], [0.36, 0.05 + k * 0.2], [0.36, 0.16 + k * 0.2], [0.33, 0.205 + k * 0.2], [0.2, 0.195 + k * 0.2], [0.2, 0.01 + k * 0.2]], 10, k === n - 1 ? mix(black, c, 0.12) : dark(black, 1 + (k % 2) * 0.5)) // prettier-ignore
   h.solids.push({ at: [p[0], n * 0.1, p[2]], half: [0.4, n * 0.1, 0.4] })
 }
 /** An old petrol pump, its round head lit. */
 function petrol(h: House, p: V3, c: V3) {
-  const s = h.put.trim
+  const s = as(h.put, 'trim', 'iron')
   boxAt(s, p[0] - 0.27, p[0] + 0.27, p[1] - 0.02, p[1] + 0.12, p[2] - 0.22, p[2] + 0.22, dark(h.look.trim, 0.6))
   boxAt(s, p[0] - 0.21, p[0] + 0.21, p[1] + 0.1, p[1] + 1.32, p[2] - 0.16, p[2] + 0.16, c)
   boxAt(s, p[0] - 0.24, p[0] + 0.24, p[1] + 1.3, p[1] + 1.38, p[2] - 0.19, p[2] + 0.19, h.look.trim)
@@ -589,8 +589,8 @@ export function terrace(h: House, main: Built, m: number, doorU: number, board: 
     const u = e * (wide + 0.05)
     bar(s, f, u - 0.2, u + 0.2, 0, 0.5, 1.35, out - 0.3, mix(look.accent, look.wood, 0.25), 'b')
     bar(s, f, u - 0.23, u + 0.23, 0.47, 0.53, 1.32, out - 0.27, look.trim)
-    for (let k = 0; k < 5; k++) clump(s, at(f, u + (k % 2 ? 0.05 : -0.05), 0.62, 1.55 + ((out - 2.1) * k) / 4), 0.23, mix(LEAF_DARK, LEAF_LIGHT, 0.2 + (k % 3) * 0.25), 1, 5, k)
-    for (let k = 0; k < 4; k++) clump(s, at(f, u + (k % 2 ? 0.12 : -0.1), 0.73, 1.64 + ((out - 2.1) * k) / 4), 0.1, k % 2 ? look.flower : mix(look.flower, WHITE, 0.5), 1, 4, k)
+    for (let k = 0; k < 5; k++) clump(as(put, 'trim', 'leaf'), at(f, u + (k % 2 ? 0.05 : -0.05), 0.62, 1.55 + ((out - 2.1) * k) / 4), 0.23, mix(LEAF_DARK, LEAF_LIGHT, 0.2 + (k % 3) * 0.25), 1, 5, k)
+    for (let k = 0; k < 4; k++) clump(as(put, 'trim', 'leaf'), at(f, u + (k % 2 ? 0.12 : -0.1), 0.73, 1.64 + ((out - 2.1) * k) / 4), 0.1, k % 2 ? look.flower : mix(look.flower, WHITE, 0.5), 1, 4, k)
     h.solids.push({ at: at(f, u, 0.35, (1.05 + out) / 2), half: [0.22, 0.35, (out - 1.65) / 2] })
   }
   // the board: two leaves leaning on each other
@@ -614,7 +614,7 @@ export function terrace(h: House, main: Built, m: number, doorU: number, board: 
   if (main.floors === 1 && main.shape.spec.turn % 2) return sign(h, f, Math.min(main.top + 0.1, main.shape.top - 0.6), 0.36)
   // (over the awning, on two arms)
   const [v, out2] = [Math.min(main.base + main.fh + 0.62, main.top - 0.5), 0.5]
-  for (const u of [-0.16, 0.16]) stick(s, at(f, doorU + u, v, -0.03), at(f, doorU + u, v, out2 + 0.01), 0.022, dark(look.wood, 0.6))
+  for (const u of [-0.16, 0.16]) stick(as(put, 'trim', 'wood'), at(f, doorU + u, v, -0.03), at(f, doorU + u, v, out2 + 0.01), 0.022, dark(look.wood, 0.6))
   sign(h, moved(f, doorU, 0, out2), v, 0.36)
 }
 function cupOn(h: House, f: Frame, v: number, r: number) {

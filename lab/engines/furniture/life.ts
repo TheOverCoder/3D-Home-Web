@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import { type V3 } from '../../../src/lib/sculpt'
 import { open } from './bits'
 import { hex, lit, type Bench, type Finish } from './bench'
@@ -13,9 +14,9 @@ import { shoe } from './work'
 // for a birthday, and what each season brings in.
 
 type P2 = [number, number]
-const glaze = (h: string): Finish => ({ is: 'glaze', c: hex(h) })
-const cloth = (h: string): Finish => ({ is: 'cloth', c: hex(h) })
-const paint = (h: string): Finish => ({ is: 'paint', c: hex(h) })
+const glaze = (h: string, of?: Matter): Finish => ({ of, is: 'glaze', c: hex(h) })
+const cloth = (h: string, of?: Matter): Finish => ({ of, is: 'cloth', c: hex(h) })
+const paint = (h: string, of?: Matter): Finish => ({ of, is: 'paint', c: hex(h) })
 const FLAT: V3 = [Math.PI / 2, 0, 0]
 const ball = (r: V3, n: number, m: number) => turned(steps(-1, 1, m).map((t): P2 => [Math.sqrt(Math.max(0, 1 - t * t)), t]), n).place([0, 0, 0], [0, 0, 0], r) // prettier-ignore
 
@@ -25,7 +26,7 @@ function cat(b: Bench, _D: Design, a: Ask) {
   const s = a.w / 0.42
   const [fur, patch] = d.pick([['#e0954e', '#f3e2c4'], ['#5a5a5e', '#efeae0'], ['#3c3a3c', '#3c3a3c'], ['#efe6d6', '#c98a4a'], ['#a8988a', '#efe6d6'], ['#efeae0', '#5a5a5e']]) // prettier-ignore
   const tabby = d.yes(0.6)
-  const f: Finish = { is: 'cloth', c: hex(fur), c2: tabby ? lit(hex(fur), 0.62) : hex(patch) }
+  const f: Finish = { is: 'cloth', of: 'none', c: hex(fur), c2: tabby ? lit(hex(fur), 0.62) : hex(patch) }
   const o = { plain: true }
   const at = (t: number, r: number, y: number): V3 => [Math.cos(t) * r * s, y * s, Math.sin(t) * r * s]
   // a fat ring of a body, haunches to shoulders
@@ -39,10 +40,10 @@ function cat(b: Bench, _D: Design, a: Ask) {
   const [hx, hy, hz] = [0.085 * s, 0.096 * s, 0.108 * s]
   b.put(ball([0.066 * s, 0.054 * s, 0.056 * s], b.seg(10), 6), f, { at: [hx, hy, hz], ...o })
   for (const g of [-1, 1]) b.put(turned([[0.028 * s, 0], [0, 0.058 * s]], 4), f, { at: [hx + g * 0.04 * s, hy + 0.034 * s, hz - 0.006 * s], turn: [0, 0.4, -g * 0.25], ...o }) // prettier-ignore
-  b.put(ball([0.024 * s, 0.018 * s, 0.02 * s], 7, 4), { is: 'cloth', c: hex(patch === fur ? '#5a5658' : patch) }, { at: [hx + 0.012 * s, hy - 0.014 * s, hz + 0.046 * s], ...o })
+  b.put(ball([0.024 * s, 0.018 * s, 0.02 * s], 7, 4), { is: 'cloth', of: 'none', c: hex(patch === fur ? '#5a5658' : patch) }, { at: [hx + 0.012 * s, hy - 0.014 * s, hz + 0.046 * s], ...o })
   const lid = (x: number, y: number, r: V3) => r[2] * Math.sqrt(Math.max(0.1, 1 - (x / r[0]) ** 2 - (y / r[1]) ** 2)) - 0.011
   for (const g of [-1, 1])
-    b.put(plankAt(0, 0, 0, 0.0105 * s, 0.0024 * s, 0.012 * s, 0), glaze('#2c2624'), {
+    b.put(plankAt(0, 0, 0, 0.0105 * s, 0.0024 * s, 0.012 * s, 0), glaze('#2c2624', 'none'), {
       at: [hx + (0.012 + g * 0.021) * s, hy + 0.01 * s, hz + lid(0.012 + g * 0.021, 0.01, [0.066, 0.054, 0.056]) * s],
       turn: [0, 0.2 + g * 0.35, g * 0.2],
     })
@@ -77,8 +78,8 @@ function dogBed(b: Bench, D: Design, a: Ask) {
   if (!wicker) b.put(plankAt(0, 0.006, 0, hx * 0.6, 0.006, hz * 0.6, 0), f, { plain: true })
   if (!a.dressed) return
   const [fur, pale] = d.pick([['#b9814a', '#f0e2c8'], ['#8a5a3a', '#e9cfa4'], ['#e6cfa6', '#f6ecd8'], ['#4a4442', '#b98a5a'], ['#f0ebe0', '#8a6242']]) // prettier-ignore
-  const c: Finish = { is: 'cloth', c: hex(fur) }
-  const p: Finish = { is: 'cloth', c: hex(pale) }
+  const c: Finish = { is: 'cloth', of: 'none', c: hex(fur) }
+  const p: Finish = { is: 'cloth', of: 'none', c: hex(pale) }
   const y = wicker ? 0.13 : 0.075
   const s = Math.min(hx / 0.4, hz / 0.32)
   const o = { plain: true }
@@ -87,9 +88,13 @@ function dogBed(b: Bench, D: Design, a: Ask) {
   const m: V3 = [0.17 * s, y + 0.13 * s, 0.085 * s]
   b.put(ball([0.066 * s, 0.056 * s, 0.066 * s], b.seg(10), 6), c, { at: m, ...o })
   b.put(ball([0.037 * s, 0.031 * s, 0.056 * s], 8, 5), p, { at: [m[0] + 0.012 * s, m[1] - 0.018 * s, m[2] + 0.07 * s], turn: [0, 0.2, 0], ...o })
-  b.put(ball([0.015 * s, 0.012 * s, 0.01 * s], 6, 4), glaze('#2c2624'), { at: [m[0] + 0.022 * s, m[1] - 0.004 * s, m[2] + 0.122 * s] })
+  b.put(ball([0.015 * s, 0.012 * s, 0.01 * s], 6, 4), glaze('#2c2624', 'none'), { at: [m[0] + 0.022 * s, m[1] - 0.004 * s, m[2] + 0.122 * s] })
   for (const g of [-1, 1]) {
-    b.put(ball([0.016 * s, 0.05 * s, 0.03 * s], 7, 5), { is: 'cloth', c: lit(c.c, 0.7) }, { at: [m[0] + g * 0.062 * s, m[1] - 0.008 * s, m[2] - 0.004 * s], turn: [0.2, 0, g * 0.25], ...o })
+    b.put(
+      ball([0.016 * s, 0.05 * s, 0.03 * s], 7, 5),
+      { is: 'cloth', of: 'none', c: lit(c.c, 0.7) },
+      { at: [m[0] + g * 0.062 * s, m[1] - 0.008 * s, m[2] - 0.004 * s], turn: [0.2, 0, g * 0.25], ...o },
+    )
     b.put(plankAt(0, 0, 0, 0.011 * s, 0.0024 * s, 0.014 * s, 0), glaze('#2c2624'), { at: [m[0] + 0.006 * s + g * 0.026 * s, m[1] + 0.017 * s, m[2] + 0.0465 * s], turn: [-0.2, g * 0.3, g * 0.2] })
     b.put(ball([0.026 * s, 0.022 * s, 0.075 * s], 7, 5), p, { at: [(0.13 + g * 0.045) * s, y + 0.009 * s, 0.112 * s], turn: [0, 0.2, 0], ...o })
   }
@@ -123,8 +128,8 @@ function reading(b: Bench, D: Design, a: Ask) {
   for (let k = 0; k < 3; k++) {
     const [t, w, q] = [0.032 - k * 0.004, 0.105 * s, 0.075 * s]
     const o = { at: [-0.05 * s, y, 0] as V3, turn: [0, d.of(k).bell() * 0.5, 0] as V3 }
-    b.put(plankAt(0, t / 2, 0, w, t / 2, q, 0.002), glaze(c[(k + 1) % 5]), o)
-    b.put(plankAt(0.004, t / 2, 0.004, w, t / 2 - 0.005, q, 0), glaze('#efe6d0'), o)
+    b.put(plankAt(0, t / 2, 0, w, t / 2, q, 0.002), glaze(c[(k + 1) % 5], 'paper'), o)
+    b.put(plankAt(0.004, t / 2, 0.004, w, t / 2 - 0.005, q, 0), glaze('#efe6d0', 'paper'), o)
     y += t - 0.0006
   }
   open(b, [-0.05 * s, y, 0], 0.3, s, glaze(c[0]))
@@ -196,8 +201,8 @@ function gifts(b: Bench, D: Design, a: Ask) {
   const c = [D.plan.accent, D.plan.second, D.plan.cloth, '#f0b93c', '#7fb0c4']
   const box = (x: number, y: number, z: number, w: number, h: number, q: number, k: number, turn: number) => {
     const o = { at: [x * s, y * s - 0.0006, z * s] as V3, turn: [0, turn, 0] as V3 }
-    const r = glaze(c[(k + 2) % 5])
-    b.put(plankAt(0, (h * s) / 2, 0, w * s, (h * s) / 2, q * s, 0.004), glaze(c[k % 5]), o)
+    const r = glaze(c[(k + 2) % 5], 'cloth')
+    b.put(plankAt(0, (h * s) / 2, 0, w * s, (h * s) / 2, q * s, 0.004), glaze(c[k % 5], 'paper'), o)
     b.put(plankAt(0, (h * s) / 2 + 0.001, 0, 0.014 * s, (h * s) / 2 + 0.002, q * s + 0.002, 0), r, o)
     b.put(plankAt(0, (h * s) / 2 + 0.0008, 0, w * s + 0.002, (h * s) / 2 + 0.002, 0.014 * s, 0), r, o)
     for (const g of [-1, 1]) b.put(sweep(curve([[0, h * s, 0], [g * 0.03 * s, h * s + 0.05 * s, 0], [g * 0.075 * s, h * s + 0.035 * s, 0], [g * 0.05 * s, h * s + 0.004, 0], [0, h * s + 0.002, 0]], 1), () => [[-0.012 * s, -0.002], [0.012 * s, -0.002], [0.012 * s, 0.002], [-0.012 * s, 0.002]], { up: [0, 0, 1] }).place([0, 0, 0], [0, g * 0.35, 0]), r, o) // prettier-ignore
@@ -212,15 +217,15 @@ function balloons(b: Bench, D: Design, a: Ask) {
   const h = a.h
   const c = [D.plan.accent, '#f0b93c', D.plan.cloth, D.plan.second, '#7fb0c4', '#e98f9a']
   const w = a.w / 0.62
-  b.put(plankAt(0, 0.045, 0, 0.06, 0.045, 0.05, 0.006), glaze(c[1]))
-  b.put(plankAt(0, 0.046, 0, 0.011, 0.047, 0.052, 0), glaze('#f6f0e2'))
+  b.put(plankAt(0, 0.045, 0, 0.06, 0.045, 0.05, 0.006), glaze(c[1], 'paper'))
+  b.put(plankAt(0, 0.046, 0, 0.011, 0.047, 0.052, 0), glaze('#f6f0e2', 'paper'))
   const all: V3[] = [[0, h - 0.17, 0], [-0.17, h - 0.34, 0.03], [0.17, h - 0.37, 0.02], [0.03, h - 0.45, 0.14], [-0.05, h - 0.5, -0.13]] // prettier-ignore
   for (const [k, q] of all.entries()) {
     const [x, y, z] = [q[0] * w, q[1], q[2] * w]
     const s = 0.125 * w * (1 - 0.06 * (k % 3))
     b.put(turned([[0.012, -1.3], [0.05, -1.18], [0.45, -0.8], [0.85, -0.25], [1, 0.25], [0.9, 0.72], [0.52, 1.02], [0, 1.12]].map(([r, t]): P2 => [r * s, t * s]), b.seg(12)), glaze(c[k % 6]), { at: [x, y, z] }) // prettier-ignore
     b.put(turned([[0.014, -1.38], [0.004, -1.26]].map(([r, t]): P2 => [k >= 0 ? r : 0, t * s]), 6), glaze(c[k % 6]), { at: [x, y, z], tone: 0.8 }) // prettier-ignore
-    b.put(rod([0, 0.088, 0], [x, y - 1.3 * s, z], 0.0018, { seg: 3 }), cloth('#f3ecde'))
+    b.put(rod([0, 0.088, 0], [x, y - 1.3 * s, z], 0.0018, { seg: 3 }), cloth('#f3ecde', 'rope'))
   }
 }
 /** Small lamps on a wire along a wall. */
@@ -232,7 +237,7 @@ function lights(b: Bench, D: Design, a: Ask) {
     const t = u - Math.floor(Math.min(u, n - 1e-6))
     return h - 0.02 - 4 * t * (1 - t) * (h - 0.1)
   }
-  b.put(sweep(steps(-hx, hx, n * 5).map((x): V3 => [x, y(x), 0.0085]), () => circle(0.0036, 4), { round: true }), { is: 'cloth', c: hex('#4a5a48') }) // prettier-ignore
+  b.put(sweep(steps(-hx, hx, n * 5).map((x): V3 => [x, y(x), 0.0085]), () => circle(0.0036, 4), { round: true }), { is: 'cloth', of: 'rope', c: hex('#4a5a48') }) // prettier-ignore
   const m = Math.round(a.w / 0.13)
   const warm = b.d.of('warm').yes(0.7)
   const c = ['#ffd98a', '#ff9f7a', '#9fdcc0', '#ffd98a', '#8fc8f0']
@@ -270,7 +275,7 @@ function trailing(b: Bench, D: Design, a: Ask) {
       { plain: true },
     )
     for (let j = 3; j < line.length; j++)
-      for (const g of [-1, 1]) if (j > 3 || g > 0) b.put(leaf(0.05, 0.036, -0.2, 0.14, -0.5), cloth(j % 2 ? green : '#8fb05a'), { at: line[j], turn: [0, t + g * 1.0, 0], plain: true })
+      for (const g of [-1, 1]) if (j > 3 || g > 0) b.put(leaf(0.05, 0.036, -0.2, 0.14, -0.5), cloth(j % 2 ? green : '#8fb05a', 'leaf'), { at: line[j], turn: [0, t + g * 1.0, 0], plain: true })
   }
   b.sink()
   b.mark('wall', [0, 0, 0], { turn: 0 })
@@ -288,8 +293,8 @@ function pumpkins(b: Bench, _D: Design, a: Ask) {
       g.p[k * 3 + 2] *= q
       if (Math.abs(g.p[k * 3 + 1]) > 0.7) g.p[k * 3 + 1] *= 0.86
     }
-    b.put(g, cloth(c), { at: [x * s, r * 0.62 * s, z * s], scale: r * s, plain: true })
-    b.put(pipe([[x * s, r * 1.1 * s, z * s], [x * s, r * 1.36 * s, z * s], [(x + r * 0.2) * s, r * 1.56 * s, z * s]], [r * 0.13 * s, r * 0.09 * s, r * 0.075 * s], 5), cloth('#7a8a4a')) // prettier-ignore
+    b.put(g, cloth(c, 'food'), { at: [x * s, r * 0.62 * s, z * s], scale: r * s, plain: true })
+    b.put(pipe([[x * s, r * 1.1 * s, z * s], [x * s, r * 1.36 * s, z * s], [(x + r * 0.2) * s, r * 1.56 * s, z * s]], [r * 0.13 * s, r * 0.09 * s, r * 0.075 * s], 5), cloth('#7a8a4a', 'leaf')) // prettier-ignore
   }
   one(-0.13, 0, 0.17, '#e08a35')
   one(0.17, 0.02, 0.12, '#d9762c')
@@ -297,10 +302,10 @@ function pumpkins(b: Bench, _D: Design, a: Ask) {
   one(-0.29, 0.13, 0.06, '#e9b04a')
   for (let k = 0; k < 3; k++) {
     const t = 0.5 + k * 0.5
-    b.put(turned([[0.012, 0], [0.026, 0.04], [0.024, 0.12], [0, 0.17]], 7), cloth('#f0c24a'), { at: [(0.16 + k * 0.05) * s, 0.022 * s, (0.13 + 0.018 * k) * s], turn: [1.45, t, 0], plain: true, scale: s }) // prettier-ignore
+    b.put(turned([[0.012, 0], [0.026, 0.04], [0.024, 0.12], [0, 0.17]], 7), cloth('#f0c24a', 'food'), { at: [(0.16 + k * 0.05) * s, 0.022 * s, (0.13 + 0.018 * k) * s], turn: [1.45, t, 0], plain: true, scale: s }) // prettier-ignore
   }
   for (let k = 0; k < 6; k++)
-    b.put(leaf(0.1, 0.07, 0, 0.1, 0.06), cloth(['#c8562a', '#e0a03a', '#a8452a'][k % 3]), {
+    b.put(leaf(0.1, 0.07, 0, 0.1, 0.06), cloth(['#c8562a', '#e0a03a', '#a8452a'][k % 3], 'leaf'), {
       at: [Math.cos(k * 1.1) * 0.26 * s, 0.004, Math.sin(k * 1.1) * 0.17 * s + 0.03],
       turn: [0, k * 1.7, 0],
       plain: true,
@@ -319,9 +324,9 @@ function tulips(b: Bench, D: Design, a: Ask) {
     const t = k * 2.4
     const q = Math.sqrt((k + 0.4) / n)
     const tip: V3 = [Math.cos(t) * a.w * 0.44 * q, h * (0.9 - 0.2 * q) + d.bell() * 0.03, Math.sin(t) * a.w * 0.44 * q]
-    b.put(sweep([[tip[0] * 0.45, y * 0.8, tip[2] * 0.45], [tip[0] * 0.8, (y + tip[1]) / 2, tip[2] * 0.8], tip], () => circle(0.0048, 4), { round: true, up: [0, 0, 1] }), cloth('#6f9a4a'), { plain: true }) // prettier-ignore
-    b.put(turned([[0.008, -0.004], [0.026, 0.014], [0.029, 0.036], [0.02, 0.06], [0, 0.05]], 6), cloth(c[k % 3 ? 0 : 1]), { at: tip, turn: [0, k, 0], plain: true }) // prettier-ignore
-    if (k % 2) b.put(leaf(h * 0.42, 0.034, -0.35, 0.1, 1.15), cloth('#7fae5a'), { at: [Math.cos(t + 0.6) * r * 0.5, y * 0.8, Math.sin(t + 0.6) * r * 0.5], turn: [0, -t + 1, 0], plain: true })
+    b.put(sweep([[tip[0] * 0.45, y * 0.8, tip[2] * 0.45], [tip[0] * 0.8, (y + tip[1]) / 2, tip[2] * 0.8], tip], () => circle(0.0048, 4), { round: true, up: [0, 0, 1] }), cloth('#6f9a4a', 'leaf'), { plain: true }) // prettier-ignore
+    b.put(turned([[0.008, -0.004], [0.026, 0.014], [0.029, 0.036], [0.02, 0.06], [0, 0.05]], 6), cloth(c[k % 3 ? 0 : 1], 'leaf'), { at: tip, turn: [0, k, 0], plain: true }) // prettier-ignore
+    if (k % 2) b.put(leaf(h * 0.42, 0.034, -0.35, 0.1, 1.15), cloth('#7fae5a', 'leaf'), { at: [Math.cos(t + 0.6) * r * 0.5, y * 0.8, Math.sin(t + 0.6) * r * 0.5], turn: [0, -t + 1, 0], plain: true })
   }
   b.solid(-r, r, 0, y, -r, r)
 }
@@ -373,8 +378,8 @@ function drawings(b: Bench, D: Design, a: Ask) {
     const [w, t] = [Math.min(0.115, (hx / n) * 0.88), wide ? 0.085 : 0.11]
     const y = h - 0.02 - (1 - (x / hx) ** 2) * 0.05 - t + 0.012
     const way: V3 = [0, 0, q.bell() * 0.09]
-    b.put(plankAt(0, 0, 0, w, t, 0.0015, 0), glaze('#faf6ea'), { at: [x, y, 0.0065], turn: way })
-    b.own(sheet(painted(all[k % all.length], w / t, q, D.plan).slice(1).map(({ p, c }) => ({ p: p.map(([u, v]): P2 => [u * t * 0.82, -v * t * 0.82]), c })), 0, 0.00015).place([0, 0, 0], FLAT).place([x, y, 0.0083], way), 'hard') // prettier-ignore
+    b.put(plankAt(0, 0, 0, w, t, 0.0015, 0), glaze('#faf6ea', 'paper'), { at: [x, y, 0.0065], turn: way })
+    b.own(sheet(painted(all[k % all.length], w / t, q, D.plan).slice(1).map(({ p, c }) => ({ p: p.map(([u, v]): P2 => [u * t * 0.82, -v * t * 0.82]), c })), 0, 0.00015).place([0, 0, 0], FLAT).place([x, y, 0.0083], way), 'hard', 'paper') // prettier-ignore
     b.put(plankAt(x, y + t - 0.006, 0.008, 0.006, 0.018, 0.005, 0), D.wood)
   }
   b.sink()

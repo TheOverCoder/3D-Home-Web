@@ -1,4 +1,5 @@
-import { BufferAttribute, Group, Mesh, type BufferGeometry } from 'three'
+import { BufferAttribute, Group, Mesh, type BufferGeometry, type Material } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { sculptMaterial, type V3 } from '../../../src/lib/sculpt'
 import { partGeometry, type Structure } from '../../../src/models/structures'
 import { wornOf, type Wear } from './wear'
@@ -35,16 +36,27 @@ export const thingTris = (t: Thing) => Object.values(t.parts).reduce((s, p) => s
 export function build(t: Thing): Built {
   const root = new Group()
   let tris = 0
+  // (parts of one material and one shadow are one mesh, whatever each is made of: a hinge costs no draw of its own)
+  const by = new Map<string, { list: BufferGeometry[]; name: string; mat: Material; cast: boolean; takes: boolean }>()
   for (const [k, p] of Object.entries(t.parts)) {
     const g = partGeometry(p)
     if (!g.getAttribute('position')?.count) continue
+    tris += trisOf(g)
     // (what is as new is drawn as the game draws it)
     if (t.wear) g.setAttribute('worn', new BufferAttribute(wornOf(t, k, g.getAttribute('position').count, p.is), 4, true))
-    const m = new Mesh(g, sculptMaterial(t.wear ? { ...p.material, worn: true } : p.material))
-    m.name = k
-    m.castShadow = p.castShadow ?? true
-    m.receiveShadow = p.receiveShadow ?? true
-    tris += trisOf(g)
+    const mat = sculptMaterial(t.wear ? { ...p.material, worn: true } : p.material)
+    const [cast, takes] = [p.castShadow ?? true, p.receiveShadow ?? true]
+    const key = `${mat.uuid}|${cast}|${takes}|${!!g.index}|${Object.keys(g.attributes).sort().join()}`
+    const own = by.get(key)
+    if (own) own.list.push(g)
+    else by.set(key, { list: [g], name: k, mat, cast, takes })
+  }
+  for (const { list, name, mat, cast, takes } of by.values()) {
+    const m = new Mesh(list.length > 1 ? mergeGeometries(list) : list[0], mat)
+    if (list.length > 1) for (const g of list) g.dispose()
+    m.name = name
+    m.castShadow = cast
+    m.receiveShadow = takes
     root.add(m)
   }
   return { root, tris, draws: root.children.length }

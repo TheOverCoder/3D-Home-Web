@@ -1,3 +1,4 @@
+import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { V3 } from '../../../src/lib/sculpt'
 import { hex, mixed, type Bench, type Finish } from './bench'
 import { circle, curve, cutRect, pipe, plank, plankAt, post, rod, steps, sweep, turned } from './form'
@@ -9,8 +10,8 @@ import { vessel } from './small'
 // can dim it. A hanging one stands on its shade here (its foot at 0); its `hang` mark is where the ceiling takes it.
 
 type P2 = [number, number]
-const warm = (D: Design, k = 0.18): Finish => ({ is: 'glow', c: mixed(hex('#ffe0a6'), D.second.c, k) })
-const HOT: Finish = { is: 'glow', c: hex('#ffd98a') }
+const warm = (D: Design, k = 0.18, of: Matter = 'cloth'): Finish => ({ of, is: 'glow', c: mixed(hex('#ffe0a6'), D.second.c, k) })
+const HOT: Finish = { is: 'glow', of: 'none', c: hex('#ffd98a') }
 
 /** A shade with its rim at y, r round and h high. */
 export function shade(b: Bench, D: Design, kind: Shade, [x, y, z]: V3, r: number, h: number) {
@@ -29,11 +30,11 @@ export function shade(b: Bench, D: Design, kind: Shade, [x, y, z]: V3, r: number
     go([[0.93, 0.05], [1, 0], [0.985, 0.2], [0.86, 0.5], [0.6, 0.78], [0.3, 0.92], [0.14, 0.94], [0.13, 1.05], [0, 1.06]], f, { plain: true }) // prettier-ignore
     go([[0, 0.0], [0.4, 0.01], [0.9, 0.04], [0.9, 0.07], [0, 0.08]], HOT) // prettier-ignore
   } else if (kind === 'globe') {
-    go(steps(-1, 1, b.fine ? 9 : 7).map((t): P2 => [Math.sqrt(Math.max(0, 1 - t * t)), 0.5 + t * 0.5]), warm(D, 0.05)) // prettier-ignore
+    go(steps(-1, 1, b.fine ? 9 : 7).map((t): P2 => [Math.sqrt(Math.max(0, 1 - t * t)), 0.5 + t * 0.5]), warm(D, 0.05, 'glass')) // prettier-ignore
     go([[0.3, 0.955], [0.32, 0.985], [0.2, 1.03], [0, 1.04]], D.metal) // prettier-ignore
   } else if (kind === 'paper') {
     const k = b.fine ? 13 : 9
-    go(steps(0, 1, k).map((t, i): P2 => [(0.34 + 0.66 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2))) * (i % 2 ? 1 : 0.945), t]), warm(D, 0.04)) // prettier-ignore
+    go(steps(0, 1, k).map((t, i): P2 => [(0.34 + 0.66 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2))) * (i % 2 ? 1 : 0.945), t]), warm(D, 0.04, 'paper')) // prettier-ignore
     for (const t of [0, 1]) go([[0.33, t - 0.02], [0.37, t - 0.012], [0.37, t + 0.012], [0.33, t + 0.02]], D.dark) // prettier-ignore
   } else if (kind === 'cage') {
     go([[0, 0.12], [0.2, 0.17], [0.34, 0.36], [0.3, 0.54], [0.15, 0.72], [0.14, 0.8]], HOT) // prettier-ignore
@@ -70,7 +71,7 @@ function floorLamp(b: Bench, D: Design, a: Ask) {
     const wood = D.frame.is === 'metal' ? D.dark : D.wood
     for (const x of [-1, 1]) for (const z of [-1, 1]) b.put(post(x * w, z * w, 0, tall, 0.0115, 0.0115), wood, { up: true })
     const n = Math.max(2, Math.round(tall / 0.24))
-    b.put(plankAt(0, (tall + 0.14) / 2, 0, w - 0.004, (tall - 0.18) / 2, w - 0.004, 0), warm(D, 0.02))
+    b.put(plankAt(0, (tall + 0.14) / 2, 0, w - 0.004, (tall - 0.18) / 2, w - 0.004, 0), warm(D, 0.02, 'paper'))
     for (let k = 0; k <= n; k++) {
       const y = 0.14 + ((tall - 0.18) * k) / n
       const e = k === 0 || k === n ? 0.012 : 0.0055
