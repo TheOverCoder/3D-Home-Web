@@ -139,7 +139,12 @@ test('days that are written of these rows: every need answered, never an empty s
       reads(tell(world, s, p.id, d), `${p.id}, day ${d}`)
     }
     // (an ending in the wrong gender is the first thing one hears)
-    expect(line(l[0], p)).toContain(p.she ? 'ישנה' : 'ישן')
+    expect(
+      line(
+        l.find((m) => byId(offers, m.offer)?.need === 'sleep')!,
+        p,
+      ),
+    ).toMatch(p.she ? /ישנה/ : /ישן(?!ה)/)
     // what is told to have been said is what the page shows them say
     for (const m of l.filter((q) => q.scene)) {
       const scene = byId(scenes, m.scene)!
