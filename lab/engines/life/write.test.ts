@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { dice, type Dice } from '../base/dice'
 import { fromBox, ground, inRing } from './ground'
 import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
-import { DAY, HOUR, byId, type Box, type Offer, type P, type Rows, type Scene, type Site, type Sort, type State, type Stir, type World } from './rows'
+import { DAY, HOUR, byId, type Box, type Move, type Offer, type P, type Rows, type Scene, type Site, type Sort, type State, type Stir, type World } from './rows'
 import { changed, faults } from './rules'
 import { WORLD } from './sample'
 import { begin, stir, wishAt, write } from './write'
@@ -139,7 +139,9 @@ function looks(w: World, s: State, late: readonly { t: number; box: Box }[] = []
     const k = moveAt(l, t)
     return [l[k], l[k - 1]].filter((m) => m && Math.hypot(m.at[0] - p[0], m.at[1] - p[1]) < 0.8)
   }
-  for (let t = 0; t < s.until; t += 0.1) {
+  // (from when on all of it is still there)
+  const from = Math.max(...Object.values(s.lists).map((l) => (l[0].from ? l[1].from : 0)))
+  for (let t = from; t < s.until; t += 0.1) {
     const seen = w.people.filter((p) => !hiddenAt(s.lists[p.id], t)).map((p) => ({ id: p.id, p: whereAt(s.lists[p.id], t) }))
     for (const [k, a] of seen.entries()) {
       const seat = near(a.id, t, a.p).some((m) => m.seat !== undefined)
@@ -167,8 +169,10 @@ const held = (w: World, s: State, stirs: readonly Stir[] = []) => [
 const worlds = Array.from({ length: WORLDS }, (_, k) => some(k + 1))
 const days = worlds.map((w) => write(w, begin(w), DAYS * DAY))
 
+/** the last day that is written: what was long before it is let go */
+const LAST = (DAYS - 1) * DAY
 /** The moments to try something at: by day, each world its own. */
-const moment = (w: World, k = 0) => 7.5 * HOUR + dice(w.n).of(`moment ${k}`)() * 11 * HOUR
+const moment = (w: World, k = 0) => LAST + 7.5 * HOUR + dice(w.n).of(`moment ${k}`)() * 11 * HOUR
 const whole = (w: World) => days[worlds.indexOf(w)]
 /** That it came, that nothing before it changed, and that all holds. */
 function after(w: World, was: State, what: Stir): State {
@@ -212,7 +216,7 @@ test('at three at night everyone is asleep at home, the second night too', () =>
 test('a day is full: six different things each, and something together', () => {
   for (const [k, w] of worlds.entries())
     for (const p of w.people) {
-      const l = days[k].lists[p.id].filter((m) => m.from < DAY)
+      const l = days[k].lists[p.id].filter((m) => m.from >= LAST)
       const what = new Set(l.flatMap((m) => (['sleep', 'food'].includes((byId(w.rows.offers, m.offer) ?? byId(w.rows.scenes, m.scene))?.need ?? 'sleep') ? [] : (m.offer ?? m.scene!))))
       expect(what.size, `world ${w.n}, ${p.id}: ${[...what].join()}`).toBeGreaterThanOrEqual(6)
     }
@@ -235,7 +239,7 @@ test('stopped, they stand, answer eight seconds at most, and go on with their da
     const some = moment(w, k)
     const one = seen(some).find((p) => walks(p.id, some)) ?? seen(some)[0]
     if (one) tries.push({ t: some, id: one.id })
-    for (let t = 7 * HOUR; t < 20 * HOUR && tries.length < 3; t += 2)
+    for (let t = LAST + 7 * HOUR; t < LAST + 20 * HOUR && tries.length < 3; t += 2)
       for (const p of seen(t).filter((q) => walks(q.id, t)))
         if (seen(t).some((q) => q !== p && walks(q.id, t) && [2, 2.5, 3, 3.5, 4].some((u) => Math.hypot(at(q.id, t + u)[0] - at(p.id, t)[0], at(q.id, t + u)[1] - at(p.id, t)[1]) < 0.3)))
           tries.push({ t, id: p.id })
@@ -276,13 +280,17 @@ test('in the rain nobody is at what needs dry weather, and after it they come ou
   expect(back / wet).toBeGreaterThan(0.6)
 })
 test('a box put down in a way: it is gone round', () => {
+  let tried = 0
   for (const [k, w] of worlds.entries()) {
     const was = whole(w)
-    // (in the middle of a way that someone is to walk)
-    const m = Object.values(was.lists).flat().find((q) => q.way && q.from > moment(w, k) && arrives(q) - q.from > 6)! // prettier-ignore
-    const at = within(m, (m.from + arrives(m)) / 2)
-    after(w, was, { kind: 'block', t: m.from + 1, box: { at, half: [0.5, 0.4], yaw: 0.4 } })
+    // (in the middle of a way that someone is to walk; not on a doorstep, where it would shut people in)
+    const on = (q: Move): Box => ({ at: within(q, (q.from + arrives(q)) / 2), half: [0.5, 0.4], yaw: 0.4 })
+    const m = Object.values(was.lists).flat().find((q) => q.way && q.from > moment(w, k) && arrives(q) - q.from > 6 && w.sites.every((o) => fromBox(on(q), ...o.foot) > 0.4)) // prettier-ignore
+    if (!m) continue
+    tried++
+    after(w, was, { kind: 'block', t: m.from + 1, box: on(m) })
   }
+  expect(tried).toBeGreaterThan(WORLDS / 2)
 })
 test('a wish is asked for, given, and its scene comes; passed over, it closes with the day', () => {
   let scenes = 0
@@ -332,5 +340,53 @@ test('one after another, whatever comes; and how far ahead it was written change
     }
     expect(write(w, near, DAY)).toEqual(ahead)
     expect(held(w, ahead, stirs), `world ${w.n}`).toEqual([])
+  }
+})
+test('taken back, and nothing came of it: the same day again', () => {
+  for (const w of worlds.slice(0, 6)) {
+    const was = whole(w)
+    const t = moment(w)
+    const own = { ...was, until: t }
+    // (somebody who is not seen: nothing is changed, and what was written past `until` is not written a second time)
+    const who = w.people.find((p) => hiddenAt(was.lists[p.id], t))?.id ?? 'nobody'
+    const none = stir(w, own, { kind: 'stop', t, who, secs: 5, by: [0, 0] })
+    expect(write(w, none, was.until)).toEqual(write(w, own, was.until))
+    const now = write(w, none, was.until)
+    expect([now.lists, now.notes]).toEqual([was.lists, was.notes])
+  }
+})
+test('a wish that was given is open again when the day is taken back before it', () => {
+  let tried = 0
+  for (const { n } of worlds) {
+    const w = some(n, wishing)
+    const was = write(w, begin(w), DAY)
+    const from = was.notes.find((q) => byId(w.rows.events, q.did)?.asks)?.t
+    const wish = from === undefined ? null : wishAt(was, from)
+    if (!from || !wish) continue
+    tried++
+    const given = write(w, stir(w, was, { kind: 'give', t: from + 60, who: wish.who, good: byId(w.rows.events, wish.event)!.asks!.good }), DAY)
+    expect([wishAt(given, from + 30), wishAt(given, from + 61)]).toEqual([wish, null])
+    const back = stir(w, given, { kind: 'rain', t: from + 30, to: from + 80 })
+    expect([wishAt(back, from + 61), back.notes.some((q) => q.did === 'give')]).toEqual([wish, false])
+  }
+  expect(tried).toBeGreaterThan(WORLDS / 3)
+})
+test('what is long over is let go: a state does not grow with the days, and they are the same days', () => {
+  for (const w of worlds.slice(0, WIDE ? 10 : 2)) {
+    let s = begin(w)
+    const long: number[] = []
+    for (let d = 1; d <= 7; d++) {
+      s = write(w, JSON.parse(JSON.stringify(s)), d * DAY)
+      long.push(JSON.stringify(s).length)
+      expect(faults(w, s), `world ${w.n}, day ${d}`).toEqual([])
+    }
+    expect(long[6]).toBeLessThan(long[2] * 1.4)
+    for (const l of Object.values(s.lists)) expect([l[0].from <= 5 * DAY, l[0].to >= 4.5 * DAY]).toEqual([true, true])
+    expect(write(w, begin(w), 7 * DAY)).toEqual(s)
+    // (stopped in the morning of the last day; and before what is kept: nothing)
+    const t = 6 * DAY + 8 * HOUR
+    const p = w.people.find((q) => !hiddenAt(s.lists[q.id], t))
+    if (p) after(w, s, { kind: 'stop', t, who: p.id, secs: 5, by: [0, 0] })
+    expect(stir(w, s, { kind: 'rain', t: DAY, to: 2 * DAY })).toBe(s)
   }
 })

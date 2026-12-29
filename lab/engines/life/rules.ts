@@ -97,6 +97,9 @@ function stretches(l: readonly Move[]): Stretch[] {
   return out
 }
 
+/** From when on all that was written is still there: a writer lets go of what is long over, so that a list may begin later. */
+const begins = (s: State) => Math.max(0, ...Object.values(s.lists).map((l) => (l[0]?.from > TICK ? l[0].from : 0)))
+
 /** All that is wrong in a state. A list that cannot be read is judged no further. */
 export function faults(w: World, s: State, told: Told = {}): Fault[] {
   const out: Fault[] = []
@@ -114,7 +117,8 @@ export function faults(w: World, s: State, told: Told = {}): Fault[] {
     asleep(w, s, p, say)
     l.forEach((m) => m.scene && together(w, s, p, m, say))
   }
-  const walked = people.map((p) => ({ who: p.id, all: stretches(s.lists[p.id]) }))
+  // (a way that a list begins with is not judged: from what they set off is not known any more)
+  const walked = people.map((p) => ({ who: p.id, all: stretches(s.lists[p.id]).filter((q) => !q.walks || q.was || q.from <= TICK) }))
   for (const q of walked) onGround(w, q.who, q.all, told, say)
   walked.forEach((a, k) => walked.slice(k + 1).forEach((b) => meet(w, a, b, say)))
   taken(w, s, people, say)
@@ -144,7 +148,8 @@ function plain(s: State, say: Say) {
   look(rest, 'state', '', 0)
   for (const [who, l] of Object.entries(lists)) l.forEach((m, k) => look(m, `move ${k}`, who, Number.isFinite(m.from) ? m.from : 0))
 }
-/** A list for everyone, from the first moment to the last one written, without a hole and never backwards. */
+/** A list for everyone, from the first moment to the last one written, without a hole and never backwards. What was over a
+ *  day before that may have been let go. */
 function readable(w: World, s: State, say: Say) {
   for (const who of Object.keys(s.lists)) if (!byId(w.people, who)) say('hole', who, 0, 'a list of nobody')
   for (const { id } of w.people) {
@@ -153,7 +158,7 @@ function readable(w: World, s: State, say: Say) {
       say('hole', id, 0, 'no list')
       continue
     }
-    if (l[0].from > TICK) say('hole', id, 0, `nothing before ${hour(l[0].from)}`)
+    if (l[0].from > Math.max(0, s.until - DAY) + TICK) say('hole', id, 0, `nothing before ${hour(l[0].from)}`)
     l.forEach((m, k) => {
       const next = l[k + 1]
       if (m.way && m.way.length < 2) say('number', id, m.from, 'a way without two points')
@@ -228,28 +233,31 @@ function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
 /** What an offer takes was left by what they did before it; and what is seen in the hand is the offer's, or was taken. */
 function hands(w: World, p: Person, l: readonly Move[], say: Say) {
   let held = new Set<string>()
+  /** what they hold when a list begins later is not known until they put it away */
+  let known = l[0].from <= TICK
   l.forEach((m, k) => {
     const o = byId(w.rows.offers, m.offer)
     const row = o ?? byId(w.rows.scenes, m.scene)
     // (a row that is none is told of already)
     if (!row && !isStop(m)) return
     const own = row?.sign.hand
-    if (o?.takes && !held.has(o.takes)) say('hand', p.id, m.from, `${o.id} takes a ${o.takes} they do not have`)
+    if (known && o?.takes && !held.has(o.takes)) say('hand', p.id, m.from, `${o.id} takes a ${o.takes} they do not have`)
     // (stopped, they still hold what was in the hand)
     const kept = isStop(m) ? l[k - 1]?.sign?.hand : undefined
     const hand = m.sign?.hand
-    if (hand && hand !== own && hand !== kept && !held.has(hand)) say('hand', p.id, m.from, `${m.offer ?? m.scene ?? 'a stop'}: a ${hand} in the hand, from nowhere`)
+    if (known && hand && hand !== own && hand !== kept && !held.has(hand)) say('hand', p.id, m.from, `${m.offer ?? m.scene ?? 'a stop'}: a ${hand} in the hand, from nowhere`)
     if (!o || arrives(m) > m.to) return
     // (stopped in the middle of it: it may be done or not)
     if (isStop(l[k + 1])) return void (o.leaves && held.add(o.leaves))
-    if (o.leaves) held = new Set([o.leaves])
-    else if (o.takes || m.site === p.home) held = new Set()
+    if (!o.leaves && !o.takes && m.site !== p.home) return
+    held = new Set(o.leaves ? [o.leaves] : [])
+    known = true
   })
 }
 /** At three at night: at home, not seen, asleep. */
 function asleep(w: World, s: State, p: Person, say: Say) {
   const l = s.lists[p.id]
-  for (let t = 3 * HOUR; t < Math.min(s.until, l[l.length - 1].to); t += DAY) {
+  for (let t = (Math.ceil(l[0].from / DAY - 3 / 24) + 3 / 24) * DAY; t < Math.min(s.until, l[l.length - 1].to); t += DAY) {
     const m = l[moveAt(l, t)]
     if (byId(w.sites, m.site)?.sort !== byId(w.sites, p.home)?.sort || t < arrives(m) || byId(w.rows.offers, m.offer)?.need !== 'sleep')
       say('awake', p.id, t, `${m.offer ?? m.scene ?? 'a stop'} at ${m.site ?? 'no site'}`)
@@ -264,8 +272,8 @@ function together(w: World, s: State, p: Person, m: Move, say: Say) {
   if (!row) return
   const no = (rule: Rule, t: number, what: string) => say(rule, p.id, t, `${row.id}: ${what}`)
   if (m.since === undefined) return no('since', m.from, 'does not say since when')
-  // (cut before it began)
-  if (m.to <= m.since) return
+  // (cut before it began; or it began before all of it is still there)
+  if (m.to <= m.since || m.since <= begins(s) - TICK) return
   const mine = s.lists[p.id]
   const back = mine.some((q) => q !== m && q.scene === m.scene && q.since === m.since && q.from < m.from && arrives(q) <= m.since! + TICK)
   if (!back && arrives(m) > m.since + TICK) no('since', m.since, `began ${(arrives(m) - m.since).toFixed(1)} s before they came`)
@@ -421,9 +429,12 @@ export function changed(was: State, now: State, t: number): Fault[] {
   const out: Fault[] = []
   for (const [who, l] of Object.entries(was.lists)) {
     const next = now.lists[who] ?? []
+    // (what is long over may have been let go of: from the first that is still there)
+    const gone = Math.max(0, l.findIndex((m) => m.from === next[0]?.from)) // prettier-ignore
     for (const [k, m] of l.entries()) {
       if (m.from >= t - TICK) break
-      const n = next[k]
+      if (k < gone) continue
+      const n = next[k - gone]
       // (the one it came in the middle of may end sooner or later; no other)
       const same = n && JSON.stringify({ ...m, to: 0, since: 0 }) === JSON.stringify({ ...n, to: 0, since: 0 }) && (m.to < t - TICK ? n.to === m.to && n.since === m.since : n.to >= t - TICK)
       if (!same) {
@@ -467,8 +478,11 @@ function unlike(a: readonly string[], b: readonly string[]): number {
   return a.length && b.length ? row[b.length - 1] / Math.max(a.length, b.length) : a.length || b.length ? 1 : 0
 }
 export function measures(w: World, s: State): Measures {
-  const days = Math.max(1, Math.floor(s.until / DAY + 1e-9))
-  const end = Math.min(s.until, days * DAY)
+  // (whole days that are still there)
+  const zero = Math.ceil(begins(s) / DAY - 1e-9)
+  const days = Math.max(1, Math.floor(s.until / DAY + 1e-9) - zero)
+  const start = zero * DAY
+  const end = Math.min(s.until, start + days * DAY)
   const m: Measures = { acts: {}, most: {}, walks: {}, scenes: 0, out: Array.from({ length: 24 }, () => 0), dull: { from: 0, secs: 0 }, alike: null }
   /** the first time that day somebody is seen at something */
   const news: number[] = []
@@ -480,7 +494,7 @@ export function measures(w: World, s: State): Measures {
     const time = new Map<string, number>()
     let [walk, wake] = [0, 0]
     for (const q of stretches(s.lists[id] ?? [])) {
-      const [from, to] = [q.from, Math.min(q.to, end)]
+      const [from, to] = [Math.max(q.from, start), Math.min(q.to, end)]
       if (to <= from) continue
       const what = q.m.offer ?? q.m.scene
       // (a meal or a sleep at home is no act of the day; a loaf shared on the bench is one, and so is a look at the clouds)
@@ -496,7 +510,7 @@ export function measures(w: World, s: State): Measures {
       if (q.m.scene) held.add([q.m.scene, q.m.since, ...[id, ...(q.m.with ?? [])].toSorted()].join())
       if (!q.hid || (need !== 'sleep' && need !== 'food')) time.set(what, (time.get(what) ?? 0) + to - from)
       if (q.hid) continue
-      const day = Math.floor(from / DAY)
+      const day = Math.floor(from / DAY) - zero
       if (!seen[day].has(what)) news.push(from)
       seen[day].add(what)
       if (order[day].at(-1) !== what) order[day].push(what)
@@ -511,7 +525,7 @@ export function measures(w: World, s: State): Measures {
   m.scenes = held.size / days
   news.sort((a, b) => a - b)
   for (let d = 0; d < days; d++) {
-    const [from, to] = [d * DAY + 7 * HOUR, Math.min(end, d * DAY + 21 * HOUR)]
+    const [from, to] = [start + d * DAY + 7 * HOUR, Math.min(end, start + d * DAY + 21 * HOUR)]
     const marks = [from, ...news.filter((t) => t > from && t < to), to]
     for (let k = 1; k < marks.length; k++) if (marks[k] - marks[k - 1] > m.dull.secs) m.dull = { from: marks[k - 1], secs: marks[k] - marks[k - 1] }
   }

@@ -21,7 +21,7 @@ function faults(s: State): string[] {
       const next = l[k + 1]
       if (next && next.from !== m.to) out.push(`${who} ${k}: a hole`)
       if (next?.way && Math.hypot(...([0, 1] as const).map((i) => next.way![0][i] - whereAt(l.slice(0, k + 1), m.to)[i])) > 0.001) out.push(`${who} ${k + 1}: does not begin where they are`)
-      if (arrives(m) > m.to && next?.why !== 'מדבר איתך') out.push(`${who} ${k}: there at ${(arrives(m) / HOUR).toFixed(2)}, over at ${m.to / HOUR}`)
+      if (arrives(m) > m.to && next?.why !== '{מדבר|מדברת} איתך') out.push(`${who} ${k}: there at ${(arrives(m) / HOUR).toFixed(2)}, over at ${m.to / HOUR}`)
       if (m.since && arrives(m) > m.since) out.push(`${who} ${k}: late for ${m.scene}, ${(arrives(m) / HOUR).toFixed(2)}`)
     })
   for (let t = 0; t < 24 * HOUR; t += 0.2) {

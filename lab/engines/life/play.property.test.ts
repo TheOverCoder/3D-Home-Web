@@ -1,8 +1,9 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { dice } from '../base/dice'
 import { ALL } from './events'
 import { PEOPLE } from './lives'
-import { arrives, read } from './read'
+import { arrives, hiddenAt, read } from './read'
 import { DAY, HOUR, byId, type Begin, type Move, type P, type State, type Stir, type StirIn, type World, type Write } from './rows'
 import { changed, faults } from './rules'
 import { DAY_ONE, WISH, WORLD } from './sample'
@@ -23,6 +24,17 @@ const AHEAD = 90
 /** The sample's place with its own few rows, and the same place with all the rows there are and the neighbours who live by them. */
 const FEW: World = WORLD
 const MANY: World = { ...WORLD, rows: ALL, people: PEOPLE.map((p) => ({ ...p, home: byId(WORLD.people, p.id)!.home })) }
+/** One bench for three, as near as a town's, and three spots to stand together: here they are beside one another all day. */
+const TIGHT: World = {
+  ...MANY,
+  pond: null,
+  boxes: [...WORLD.boxes.slice(0, 3), { at: [0, 0], half: [1, 0.3], yaw: 0 }],
+  sites: [
+    ...WORLD.sites.filter((q) => q.sort === 'home' || q.sort === 'road'),
+    ...[-0.47, 0, 0.47].map((x, k) => ({ id: `bench:${k}`, sort: 'seat' as const, thing: 'bench', foot: [x, 0.62] as P, yaw: 0, at: [x, 0.1] as P, many: 1, seat: 0.45 })),
+    ...[[-2.5, 2], [2.5, 1.5], [0, -2.5]].map(([x, z], k) => ({ id: `square:${'abc'[k]}`, sort: 'square' as const, thing: `square:${'abc'[k]}`, foot: [x, z] as P, yaw: 0, at: [x, z] as P, many: 4 })), // prettier-ignore
+  ],
+}
 type Writer = { begin: Begin; write: Write; stir: StirIn }
 /** What a game is made of. A place is drawn over the whole ground (0 to 1 each way), a person by their number. */
 type Step =
@@ -125,6 +137,37 @@ export function played(by: Writer, n: number, steps: readonly Step[], at = 0, pl
   }
   return []
 }
+/** The day taken back and forth: 25 times somebody who is seen is stopped at any moment of it, before the last one or after,
+ *  and it is written to its end again. `all`: rain and boxes too, and a stop of one who is not seen, of which nothing comes. */
+export function backAndForth(by: Writer, n: number, all: boolean, place = TIGHT): string[] {
+  const w = { ...place, n }
+  const d = dice(n).of('taps')
+  let s = by.write(w, by.begin(w), DAY)
+  let stirs: Stir[] = []
+  for (let k = 0; k < 25; k++) {
+    const t = d.in(6, 22) * HOUR
+    const { id } = d.pick(w.people)
+    const off = hiddenAt(s.lists[id], t)
+    if (off && !all) continue
+    let stir: Stir = { kind: 'stop', t, who: id, secs: 7, by: [0, 0] }
+    const what = all ? d() : 1
+    if (what < 0.2) stir = { kind: 'rain', t, to: t + d.in(20, 200) }
+    else if (what < 0.36) {
+      const at: P = [d.in(-6, 6), d.in(-6, 6)]
+      if (w.sites.every((q) => Math.hypot(q.foot[0] - at[0], q.foot[1] - at[1]) > 1.6)) stir = { kind: 'block', t, box: { at, half: [d.in(0.1, 0.5), d.in(0.1, 0.5)], yaw: d.in(0, 3) } }
+    }
+    const was = s
+    // (what came later than that has not come)
+    stirs = stirs.filter((q) => q.t < t)
+    s = by.stir(w, { ...s, until: Math.min(s.until, t) }, stir)
+    if (stir.kind !== 'stop' || !off) stirs.push(stir)
+    while (s.until < DAY) s = by.write(w, s, Math.min(DAY, s.until + 5 * HOUR))
+    const bad = [...told(faults(w, s, { stirs })), ...told(changed(was, s, t))]
+    if (Object.values(s.lists).some((l) => l.some((m, i) => i && m.from !== l[i - 1].to))) bad.push('a hole')
+    if (bad.length) return [`world ${n}, the ${k + 1}th, at ${(t / HOUR).toFixed(3)}h, ${JSON.stringify(stir)}`, ...bad]
+  }
+  return []
+}
 const holds = (by: Writer, does: readonly Does[], runs: number, places = [FEW, MANY]) =>
   fc.assert(
     fc.property(fc.nat(9999), fc.integer({ min: 4, max: 20 }), game(does), (n, at, steps) => {
@@ -158,7 +201,7 @@ const REPLAY: Writer = {
     const m = l[k]
     if (walks || m.scene || m.to < q.t + q.secs + 1) return s
     const { offer: _o, site: _s, seat: _e, way: _w, walk: _p, ...bare } = m
-    const stop: Move = { ...bare, from: q.t, to: q.t + q.secs, at: [x, z], yaw: Math.atan2(q.by[0] - x, q.by[1] - z), act: 'talk', sign: { picture: 'talk' }, why: 'מדבר איתך' }
+    const stop: Move = { ...bare, from: q.t, to: q.t + q.secs, at: [x, z], yaw: Math.atan2(q.by[0] - x, q.by[1] - z), act: 'talk', sign: { picture: 'talk' }, why: '{מדבר|מדברת} איתך' }
     return { ...s, lists: { ...s.lists, [q.who]: [...l.slice(0, k), { ...m, to: q.t }, stop, { ...bare, offer: m.offer, site: m.site, seat: m.seat, from: stop.to }, ...l.slice(k + 1)] } }
   },
 }
@@ -195,6 +238,21 @@ const [there] = Object.values(import.meta.glob<Writer>('./write.ts'))
 describe.skipIf(!there)('the writer (fast-check)', () => {
   it('any day that nobody disturbs', async () => holds(await there(), [], Math.ceil(RUNS / 3)), TIME)
   it('whatever comes, in any order: every rule holds after each, and what was shown stays', async () => holds(await there(), ['stop', 'rain', 'box', 'give'], RUNS), TIME)
+  it(
+    'the day taken back and forth, 25 times: nobody through another, nobody left in a scene alone',
+    async () => {
+      const by = await there()
+      // (these worlds broke once: two who set off from one bench together; one left waiting for a scene; a cut that was taken back)
+      for (const n of [6, 14, 74, 159]) expect(backAndForth(by, n, false)).toEqual([])
+      fc.assert(
+        fc.property(fc.nat(9999), fc.boolean(), (n, all) => {
+          expect(backAndForth(by, n, all)).toEqual([])
+        }),
+        { numRuns: Math.ceil(RUNS / 3), seed: SEED, endOnFailure: true },
+      )
+    },
+    TIME,
+  )
   it(
     'one call or many: the same day',
     async () => {

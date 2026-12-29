@@ -15,6 +15,9 @@ import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type 
 
 /** how near two may come (the rule is 0.44) */
 const NEAR = 0.55
+/** two who were nearer already (side by side in a scene, on one bench) come no nearer than this, but for the first step */
+const CLOSE = 0.45
+const STEP = 0.7
 /** round someone who stands */
 const ROUND = 0.72
 /** one tries to set off up to that much later, by so much */
@@ -34,6 +37,9 @@ const HEARS = 8
 const THANKS = 4
 /** how far is written anew at once when something came */
 const NEXT = 2 * HOUR
+/** What ended longer ago than this is let go. (Needs look back a day and a quarter, and the day may be taken back to its
+ *  morning when all of it and the next day's first hours are written.) */
+const KEEPS = 2.5 * DAY
 /** needs, a farm hour */
 const GROWS: Record<Need, number> = { sleep: 0.02, food: 0.08, rest: 0.12, fun: 0.13, talk: 0.13, work: 0.11 }
 /** how much of it is chosen indoors or past the road's end, where nobody sees it */
@@ -50,16 +56,21 @@ type Mind = {
   made: Record<string, Made[]>
   boxes: { t: number; box: Box }[]
   rains: { t: number; to: number }[]
-  /** when two did something together, by both their names */
+  /** when two did something together, by both their names; and how often before what is kept */
   met: Record<string, number[]>
+  knew: Record<string, number>
   /** events that came; `asks`: it is a wish, until it is given or its day is over */
   told: { t: number; event: string; who: string; asks?: true; shut?: number }[]
   /** scenes that must come, for whom, and whether they did */
   due: { t: number; scene: string; who: string; wet?: true; done?: number }[]
   /** what one goes back to: not before `after` */
   back: Record<string, { t: number; offer: string; site: string; secs: number; after: number; used?: number }>
+  /** what was cut, and what it was before: from the move that ran then on. A day taken back before the cut has it again */
+  cuts: { t: number; who: string; l: Move[]; made: Made[]; due?: { t: number; scene: string; done: number } }[]
   /** when something last came from outside; what happens by itself on that very moment has happened */
   came: number
+  /** decided up to here: further than `until`, when the day was taken back */
+  upto: number
 }
 /** The state as it is worked on: copies, so that what was given stays as it is. */
 type Desk = { w: World; book: Book; lists: Record<string, Move[]>; notes: Note[]; mind: Mind; until: number }
@@ -170,10 +181,10 @@ const fresh = (ago: Map<string, number>, t: number, id: string, act: string) => 
   const hours = (q: string) => (t - (ago.get(q) ?? t - DAY)) / HOUR
   return Math.min(1, 0.02 + hours(id) / 9) * Math.min(1, 0.25 + hours(`act ${act}`) / 5)
 }
-/** What is in the hands: left by what was done before. */
+/** What is in the hands: left by what was done before, in the last day. */
 function holds(d: Desk, p: Person): string | undefined {
   const l = d.lists[p.id]
-  for (let k = l.length - 1; k >= 0; k--) {
+  for (let k = l.length - 1; k >= 0 && l[k].to > last(d, p.id).to - DAY; k--) {
     const o = l[k].offer ? d.book.offers.get(l[k].offer!) : undefined
     // (what was stopped in its middle is not done)
     if (!o || arrives(l[k]) > l[k].to || (l[k + 1] && !l[k + 1].offer && !l[k + 1].scene)) continue
@@ -183,7 +194,7 @@ function holds(d: Desk, p: Person): string | undefined {
   return undefined
 }
 const pair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
-const heart = (d: Desk, a: Person, b: Person) => Math.min(1, (a.friends[b.id] ?? 0) + (d.mind.met[pair(a.id, b.id)]?.length ?? 0) * HEART)
+const heart = (d: Desk, a: Person, b: Person) => Math.min(1, (a.friends[b.id] ?? 0) + ((d.mind.met[pair(a.id, b.id)]?.length ?? 0) + (d.mind.knew[pair(a.id, b.id)] ?? 0)) * HEART)
 const plays = (p: Person, r: { who?: 'kid' | 'grown'; life?: string }) => (!r.who || (r.who === 'kid') === !!p.kid) && (!r.life || r.life === p.life)
 const weight = (d: Desk, p: Person, id: string, need: Need): number => {
   let k = 1
@@ -224,12 +235,10 @@ const theirs = (d: Desk, p: Person, s: Site) => (s.sort === 'home' ? s.id === p.
 
 // ── a way, fitted in time ──
 
-/** How near two may come: those of one scene, and those on two seats of one thing, as near as their places are. */
-function apart(d: Desk, a: Move, b: Move): number {
-  const scene = !!a.scene && a.scene === b.scene && a.since === b.since
-  const seats = a.seat !== undefined && b.seat !== undefined && a.site !== b.site && d.book.sites.get(a.site!)?.thing === d.book.sites.get(b.site!)?.thing
-  return scene || seats ? Math.min(NEAR, far(a.at, b.at) - 0.03) : NEAR
-}
+/** Those of one scene, and those on two seats of one thing: they are as near as their places are. */
+const mates = (d: Desk, a: Move, b: Move) =>
+  (!!a.scene && a.scene === b.scene && a.since === b.since) ||
+  (a.seat !== undefined && b.seat !== undefined && a.site !== b.site && d.book.sites.get(a.site!)?.thing === d.book.sites.get(b.site!)?.thing)
 /** Who is met on the way: nobody, one who passes (later there may be room), or one who stands there and will. */
 type Met = 'none' | 'passes' | 'stands'
 function meets(d: Desk, who: string, m: Move, t: number): Met {
@@ -243,14 +252,24 @@ function meets(d: Desk, who: string, m: Move, t: number): Met {
   let out: Met = 'none'
   for (const { id } of d.w.people) {
     if (id === who) continue
-    const l = tail(d.lists[id], t)
+    const own = d.lists[id]
+    const l = tail(own, t)
     const all = l.flatMap((q) => q.way ?? [q.at])
     if (all.every((p) => p[0] < x0) || all.every((p) => p[0] > x1) || all.every((p) => p[1] < z0) || all.every((p) => p[1] > z1)) continue
     const end = l[l.length - 1]
     const still = arrives(end)
     const to = m.hides ? there : Math.max(there, still)
     // (whoever stands near already when they set off may: they come no nearer)
-    const near = was.hides || hiddenAt(l, m.from) ? NEAR : far(was.at, whereAt(l, m.from)) - 0.03
+    const near = was.hides || hiddenAt(l, m.from) ? NEAR : Math.min(NEAR, far(was.at, whereAt(l, m.from)))
+    /** (mates are as near as their places are, on the first step from them and the last one to them) */
+    const least = (at: P, theirs: P, k: number, u: number) => {
+      const q = l[k]
+      const past = q.way && own[own.length - l.length + k - 1]
+      let out = u < m.from + 3 ? Math.min(near, Math.max(CLOSE, near - 0.03)) : NEAR
+      if (mates(d, m, q)) out = Math.min(out, Math.max(CLOSE, far(m.at, q.at) - 0.03))
+      for (const a of [was, m]) if (far(at, a.at) < STEP) for (const b of past ? [q, past] : [q]) if (far(theirs, b.at) < STEP && mates(d, a, b)) out = Math.min(out, far(a.at, b.at) - 0.03)
+      return out
+    }
     for (let u = from; ;) {
       const k = moveAt(l, u)
       if (l[k].hides && u >= arrives(l[k])) {
@@ -260,15 +279,17 @@ function meets(d: Desk, who: string, m: Move, t: number): Met {
         continue
       }
       const at = u <= m.from ? was.at : u >= there ? m.at : within(m, u)
-      const least = Math.min(apart(d, m, l[k]), u < m.from + 3 ? near : NEAR)
-      const gap = far(at, within(l[k], u))
-      if (gap < least) {
+      const theirs = within(l[k], u)
+      const gap = far(at, theirs)
+      // (measured only where it matters)
+      const may = gap < NEAR ? least(at, theirs, k, u) : NEAR
+      if (gap < may) {
         if (u >= still) return 'stands'
         out = 'passes'
         break
       }
       if (u >= to) break
-      u = Math.min(to, u + Math.max(0.05, (gap - least) / (walk + 1.5)))
+      u = Math.min(to, u + Math.max(0.05, (gap - may) / (walk + 1.5)))
     }
   }
   return out
@@ -581,7 +602,7 @@ function stays(d: Desk, p: Person, t: number) {
   else l[l.length - 1] = { ...m, to: t + STAY }
 }
 /** Standing a moment, where they are; on the seat they are on. */
-const stands = (at: P, yaw: number, from: number, to: number, on?: Move): Move => ({ from, to, at, yaw, ...(on?.seat === undefined ? {} : { seat: on.seat, site: on.site }), ...(on?.hides ? { hides: on.hides, site: on.site } : {}), sign: { picture: 'look' }, why: 'עומד רגע' }) // prettier-ignore
+const stands = (at: P, yaw: number, from: number, to: number, on?: Move): Move => ({ from, to, at, yaw, ...(on?.seat === undefined ? {} : { seat: on.seat, site: on.site }), ...(on?.hides ? { hides: on.hides, site: on.site } : {}), sign: { picture: 'look' }, why: '{עומד|עומדת} רגע' }) // prettier-ignore
 
 // ── what happens by itself, by the hour ──
 
@@ -634,7 +655,34 @@ const lay = (w: World, s: State): Desk => ({
   mind: copy(s.minds as Mind),
   until: s.until,
 })
+/** What is long over goes: of a list, what comes before the move that ran then. The same, however many calls it took. */
+function trim(d: Desk, until: number) {
+  const { mind } = d
+  const past = until - KEEPS
+  if (past <= 0) return
+  for (const [who, l] of Object.entries(d.lists)) {
+    const k = moveAt(l, past)
+    if (!k) continue
+    d.lists[who] = l.slice(k)
+    mind.made[who] = mind.made[who].slice(k)
+  }
+  d.notes = d.notes.filter((n) => n.t >= past)
+  for (const [k, l] of Object.entries(mind.met)) {
+    const left = l.filter((t) => t >= past)
+    if (left.length < l.length) mind.knew[k] = (mind.knew[k] ?? 0) + l.length - left.length
+    if (left.length) mind.met[k] = left
+    else delete mind.met[k]
+  }
+  // (when each last came is kept: it does not come again too soon)
+  mind.told = mind.told.filter((q, k) => q.t >= past || !mind.told.some((o, i) => i > k && o.event === q.event && o.t < past))
+  mind.due = mind.due.filter((q) => q.t >= past)
+  mind.rains = mind.rains.filter((q) => q.to >= past)
+  mind.cuts = mind.cuts.filter((q) => q.t >= past)
+  for (const [k, q] of Object.entries(mind.back)) if (Math.max(q.t, q.after) < past) delete mind.back[k]
+}
 const done = (d: Desk, until: number): State => {
+  trim(d, until)
+  d.mind.upto = until
   const wish = d.mind.told.findLast((q) => q.asks && q.shut === undefined)
   return { until, lists: d.lists, notes: d.notes.toSorted((a, b) => a.t - b.t), wish: wish ? { event: wish.event, who: wish.who, from: wish.t } : null, minds: d.mind }
 }
@@ -644,7 +692,7 @@ export const wishAt = (s: State, t: number): State['wish'] => {
   return q ? { event: q.event, who: q.who, from: q.t } : null
 }
 export const begin: Begin = (w) => {
-  const mind: Mind = { made: {}, boxes: [], rains: [], met: {}, told: [], due: [], back: {}, came: -1 }
+  const mind: Mind = { made: {}, boxes: [], rains: [], met: {}, knew: {}, told: [], due: [], back: {}, cuts: [], came: -1, upto: 0 }
   const d: Desk = { w, book: bookOf(w), lists: {}, notes: [], mind, until: 0 }
   for (const [k, p] of w.people.entries()) {
     const bed = w.rows.offers.filter((o) => o.need === 'sleep' && o.by.includes('home')).toSorted((a, b) => b.gives * b.secs[1] - a.gives * a.secs[1])[0]
@@ -658,6 +706,8 @@ export const begin: Begin = (w) => {
 export const write: Write = (w, s, until) => {
   if (until <= s.until) return s
   const d = lay(w, s)
+  // (taken back, and nothing came: what was decided after that goes, and is decided again)
+  if (s.until < d.mind.upto) rewind(d, Math.max(s.until, first(d)))
   let tick = Math.ceil(s.until / HOUR) * HOUR
   if (tick === d.mind.came) tick += HOUR
   for (;;) {
@@ -678,7 +728,8 @@ export const write: Write = (w, s, until) => {
  *  itself on it. */
 function rewind(d: Desk, t: number) {
   const again = d.mind.came === t
-  const gone = (at: number, by?: 1) => at > t || (at === t && !by)
+  const gone = (at: number, by?: 1) => at > t || (at === t && !(by && again))
+  const stays = (q: { t: number }) => q.t < t || (again && q.t === t)
   for (const { id } of d.w.people) {
     const [l, made] = [d.lists[id], d.mind.made[id]]
     while (l.length > 1 && gone(made[made.length - 1][0], made[made.length - 1][2])) {
@@ -686,6 +737,13 @@ function rewind(d: Desk, t: number) {
       made.pop()
     }
     // (until when it lasted then; and the tries that failed since)
+    // (what was cut after that is whole again, and with it what they were to do next: it was decided already)
+    for (const q of d.mind.cuts.toReversed()) {
+      if (q.who !== id || stays(q) || q.l[0].from !== l[l.length - 1].from) continue
+      const n = q.made.filter((m, k) => !k || !gone(m[0], m[2])).length
+      l.splice(-1, 1, ...q.l.slice(0, n))
+      made.splice(-1, 1, ...q.made.slice(0, n).map((m): Made => [...m]))
+    }
     let to = made[made.length - 1][1]
     while (to < t) to += STAY
     // (a way that only a later moment had cut is walked to its end)
@@ -697,13 +755,25 @@ function rewind(d: Desk, t: number) {
       .map(([k, l]) => [k, l.filter((q) => q < t)])
       .filter(([, l]) => l.length),
   )
-  mind.told = mind.told.filter((q) => q.t < t || (again && q.t === t)).map(({ shut, ...q }) => (shut === undefined || shut > t ? q : { ...q, shut }))
-  mind.due = mind.due.filter((q) => q.t < t || (again && q.t === t)).map(({ done: was, ...q }) => (was === undefined || was >= t ? q : { ...q, done: was }))
-  for (const q of Object.values(mind.back)) if (q.used !== undefined && q.used >= t) delete q.used
+  mind.told = mind.told.filter(stays).map(({ shut, ...q }) => (shut === undefined || !stays({ t: shut }) ? q : { ...q, shut }))
+  mind.rains = mind.rains.filter(stays)
+  mind.boxes = mind.boxes.filter(stays)
+  for (const q of mind.cuts.toReversed()) {
+    const due = !stays(q) && q.due && mind.due.find((o) => o.t === q.due!.t && o.scene === q.due!.scene)
+    if (due) due.done = q.due!.done
+  }
+  mind.cuts = mind.cuts.filter(stays)
+  mind.due = mind.due.filter(stays).map(({ done: was, ...q }) => (was === undefined || was >= t ? q : { ...q, done: was }))
+  for (const [k, q] of Object.entries(mind.back))
+    if (!stays(q)) delete mind.back[k]
+    else if (q.used !== undefined && q.used >= t) delete q.used
+  d.notes = d.notes.filter((n) => stays(n) || n.did !== 'give')
   tidy(d, t)
   mind.came = t
   if (!again && t % HOUR === 0) hour(d, t)
 }
+/** From when on it is known where everybody was. */
+const first = (d: Desk) => Math.max(...Object.values(d.lists).map((l) => l[0].from))
 /** Stops people where they are at that moment, with whoever is in a scene with them, and then whoever would walk into one of
  *  them. They stand where they stopped (`as`: what they do there), and are free to go on. */
 function cut(d: Desk, whom: readonly string[], t: number, as: Readonly<Record<string, Move>> = {}, back = 0) {
@@ -711,32 +781,37 @@ function cut(d: Desk, whom: readonly string[], t: number, as: Readonly<Record<st
   const stop = (who: string) => {
     if (still.has(who)) return
     const [l, made] = [d.lists[who], d.mind.made[who]]
-    const lost: Move[] = []
     const here = whereAt(l, t)
-    while (l.length > 1 && last(d, who).from >= t) {
-      lost.push(l.pop()!)
-      made.pop()
-    }
-    const m = last(d, who)
+    let k = l.length - 1
+    while (k > 0 && l[k].from >= t) k--
+    const was: Mind['cuts'][number] = { t, who, l: l.slice(k), made: made.slice(k).map((q): Made => [...q]) }
+    d.mind.cuts.push(was)
+    l.length = made.length = k + 1
+    const m = l[k]
     const yaw = m.way && t < arrives(m) ? track(m.way, m.walk ?? 1.1).heads(t - m.from) : m.yaw
     still.set(who, here)
-    lost.push(m)
     l[l.length - 1] = { ...m, to: t }
-    made[made.length - 1][1] = t
-    // (when it begins to rain, also who is there stops at once: what they wait in is not what they did)
-    const now = as[who] ?? (t < arrives(m) ? stands(here, yaw, t, t + 0.5) : back ? stands(here, yaw, t, t + 0.5, m) : undefined)
+    // (what was over by then, and only stood in, was over when it was)
+    made[made.length - 1][1] = Math.min(made[made.length - 1][1], t)
+    // (when it begins to rain, also who is there stops at once: what they wait in is not what they did; and who waited for
+    //  a scene that will not begin now)
+    const waited = !!m.scene && t < (m.since ?? 0)
+    const now = as[who] ?? (t < arrives(m) ? stands(here, yaw, t, t + 0.5) : back || waited ? stands(here, yaw, t, t + 0.5, m) : undefined)
     if (now) put(d, who, now, t, 1)
     // (what they were at, or on their way to, they go back to)
-    const was = lost[0]
-    const secs = was.to - Math.max(t, arrives(was))
-    if (was.offer && was.site && (back || secs > 4) && !(was.hides && rowOf(d, was)?.need === 'sleep'))
-      d.mind.back[who] = { t, offer: was.offer, site: was.site, secs, after: Math.max(back, now?.to ?? t) }
-    for (const q of lost)
+    const then = was.l[was.l.length - 1]
+    const secs = then.to - Math.max(t, arrives(then))
+    if (then.offer && then.site && (back || secs > 4) && !(then.hides && rowOf(d, then)?.need === 'sleep'))
+      d.mind.back[who] = { t, offer: then.offer, site: then.site, secs, after: Math.max(back, now?.to ?? t) }
+    for (const q of was.l.toReversed())
       if (q.scene && q.to > t) {
         for (const o of q.with ?? []) stop(o)
         // (one that had to come, and was not played: it still must)
         const due = d.mind.due.find((o) => o.scene === q.scene && o.done !== undefined && (o.who === who || q.with?.includes(o.who)))
-        if (due && t < (q.since ?? 0) + 4) delete due.done
+        if (due && t < (q.since ?? 0) + 4) {
+          was.due = { t: due.t, scene: due.scene, done: due.done! }
+          delete due.done
+        }
       }
   }
   whom.forEach(stop)
@@ -767,6 +842,8 @@ export const stir: StirIn = (w, given, what) => {
   const { t } = what
   const s = write(w, given, t)
   const d = lay(w, s)
+  // (what is let go cannot be changed)
+  if (t < first(d)) return s
   rewind(d, t)
   const comes: Record<Stir['kind'], () => boolean> = {
     stop: () => {
@@ -783,10 +860,10 @@ export const stir: StirIn = (w, given, what) => {
         yaw: Math.atan2(by[0] - at[0], by[1] - at[1]),
         act: 'talk',
         sign: { picture: 'talk', ...(line ? { line } : {}) },
-        why: 'מדבר איתך',
+        why: '{מדבר|מדברת} איתך',
       }
       cut(d, [who], t, { [who]: m })
-      d.notes.push({ t, who, did: 'stop', why: 'עצר לדבר איתך' })
+      d.notes.push({ t, who, did: 'stop', why: '{עצר|עצרה} לדבר איתך' })
       return true
     },
     rain: () => {

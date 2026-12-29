@@ -134,14 +134,16 @@ export function ground(w: Pick<World, 'boxes' | 'pond' | 'mid' | 'r'>): Land {
     }
     return (i: number, j: number) => open(i, j) && !shut[j * n + i]
   }
+  /** (who stands in a box that was put down on them goes straight out of it, and not back along it) */
+  const letOff = (g: number) => (g < 0 ? Math.min(LAST, (AIR - g) * 1.5) : LAST)
   function way(a: P, b: P, round: readonly Disc[]): P[] | null {
     const f: Field = round.length ? { ...field, free: around(round, [a, b]) } : field
     /** each end with how near it is to what must be kept off: no nearer than that by it */
-    const ends = [a, b].map((p) => ({ p, gap: Math.min(AIR, gap(...p)) - 1e-9, discs: round.map((d) => Math.min(d.r - 0.06, far(p, d.at)) - 1e-9) }))
+    const ends = [a, b].map((p) => ({ p, gap: Math.min(AIR, gap(...p)) - 1e-9, let: letOff(gap(...p)), discs: round.map((d) => Math.min(d.r - 0.06, far(p, d.at)) - 1e-9) }))
     const holds = (x: number, z: number): boolean => {
       const g = gap(x, z)
       const by = ends.filter((e) => (e.p[0] - x) ** 2 + (e.p[1] - z) ** 2 < LAST * LAST)
-      if (g < AIR && !by.some((e) => g >= e.gap)) return false
+      if (g < AIR && !by.some((e) => g >= e.gap && far(e.p, [x, z]) < e.let)) return false
       for (const [k, d] of round.entries()) {
         const q = Math.sqrt((d.at[0] - x) ** 2 + (d.at[1] - z) ** 2)
         if (q < d.r - 0.06 && !by.some((e) => q >= e.discs[k])) return false

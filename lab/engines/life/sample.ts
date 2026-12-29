@@ -158,7 +158,15 @@ export const STOPPED: { state: State; at: number; secs: number; by: P } = (() =>
   const at = l[k].from + 5
   const here = whereAt(l, at)
   const by: P = [here[0] + 1, here[1] - 1]
-  const stop: Move = { from: at, to: at + 7, at: here, yaw: Math.atan2(by[0] - here[0], by[1] - here[1]), act: 'talk', sign: { picture: 'talk', line: 'הדבורים רגועות היום.' }, why: 'מדבר איתך' }
+  const stop: Move = {
+    from: at,
+    to: at + 7,
+    at: here,
+    yaw: Math.atan2(by[0] - here[0], by[1] - here[1]),
+    act: 'talk',
+    sign: { picture: 'talk', line: 'הדבורים רגועות היום.' },
+    why: '{מדבר|מדברת} איתך',
+  }
   const rest: Move = { ...l[k], from: at + 7, way: [here, ...l[k].way!.slice(1)] }
   return { state: { ...DAY_ONE, lists: { ...lists, beekeeper: [...l.slice(0, k), { ...l[k], to: at }, stop, rest, ...l.slice(k + 1)] } }, at, secs: 7, by }
 })()
