@@ -4,6 +4,7 @@ import { dice, type Dice } from '../base/dice'
 import { surprise, type Engine, type Recipe } from '../base/engine'
 import type { Row, Style, Values } from '../base/rows'
 import { thingTris, type Mark, type Thing } from '../base/thing'
+import { wear } from '../base/wear'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import { yard } from '../buildings/yard'
@@ -128,6 +129,9 @@ class Yard {
   constructor(
     readonly d: Dice,
     readonly theme: Theme,
+    /** how the place is kept (base/wear.ts) */
+    readonly years = 0,
+    readonly neglect = 0,
   ) {}
   free(x: number, z: number, r: number, path = 0): boolean {
     for (const f of this.full) if (Math.hypot(f.x - x, f.z - z) < f.r + r) return false
@@ -151,7 +155,7 @@ class Yard {
   make(what: string, e: Engine<Thing>, seed: number, style: string, set: Values = {}): Item {
     const r = surprise(e, seed, { style })
     const values = Object.keys(set).length ? e.settle!({ ...r.values, ...set }) : r.values
-    const thing = e.make(values, r.seed)
+    const thing = wear(e.make(values, r.seed), this.years, this.neglect, r.seed)
     return { what, recipe: { ...r, values }, thing, spots: [] }
   }
   /** Something that stands outside, of a kind not there yet (`only`: one of these), in the colours of the houses. */
@@ -328,7 +332,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   const d = dice(seed)
   if (v.where === 'inside') return yield* inside(v, d)
   const t = themeOf(v.where)
-  const y = new Yard(d, t)
+  const y = new Yard(d, t, v.years as number, v.neglect as number)
   const n = v.houses as number
 
   // ── the houses, the biggest first ──
@@ -966,7 +970,7 @@ export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, play
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]
-  const y = new Yard(d, t)
+  const y = new Yard(d, t, v.years as number, v.neglect as number)
   const r = surprise(room as Engine<Thing>, Math.floor(d.of('room')() * 1e9))
   if (v.room !== 'any') r.values = room.settle!({ ...r.values, room: v.room })
   // (in the evening it is dark behind the windows too)

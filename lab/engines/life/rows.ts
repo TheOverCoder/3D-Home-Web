@@ -1,0 +1,235 @@
+// The world that runs by itself: what its rows are, and what goes between its parts. The day is written, then played: a
+// writer (write.ts) writes every person a list of timed moves, and all others only read it (read.ts). Plain data, no
+// three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md.
+
+/** [x, z], metres. People look to +z at turn 0. */
+export type P = [number, number]
+export const NEEDS = ['sleep', 'food', 'rest', 'fun', 'talk', 'work'] as const
+export type Need = (typeof NEEDS)[number]
+
+/** A farm hour in real seconds; a day is 24 of them. All times are real seconds since midnight of day 0. */
+export const HOUR = 50
+export const DAY = 24 * HOUR
+
+/** Kinds of spot where something is done: how offers (rows) and places (of-place.ts, sites.ts) know each other. */
+export const SORTS = [
+  'home', // inside their own house: whoever is there is not seen
+  'road', // the far end of a path: whoever is there has left the place
+  'step', // before their own door
+  'wall', // by a house's wall
+  'seat', // a bench, a chair, a log
+  'table', // a seat with a table before it
+  'rock', // a low stone or a rim one may sit on
+  'well', // a well, a pump, a fountain, a trough: where there is water
+  'pots', // plants in pots, planters, urns
+  'bed', // dug earth
+  'stall', // behind a stall or a shop's front: who sells
+  'counter', // before it: who buys
+  'crates', // crates, a cart, sacks: what is lifted and carried
+  'board', // a menu, a notice, a sign, a post box: what is read
+  'tree', // under a tree
+  'flowers', // by flowers that grow
+  'pond', // the water's edge
+  'hives', // bees
+  'wood', // a woodpile, a workbench
+  'animals', // a coop, a dove house, a dog
+  'lamp', // a lamp, a statue, a post: what one leans on or looks at
+  'square', // the open middle: room for a few
+  'grass', // open grass
+] as const
+export type Sort = (typeof SORTS)[number]
+/** Who is there is not seen. */
+export const INSIDE: ReadonlySet<Sort> = new Set<Sort>(['home', 'road'])
+
+/** The small pictures over a head. The page draws one for each. */
+export const PICTURES = ['bread', 'water', 'flower', 'book', 'talk', 'heart', 'sleep', 'food', 'ball', 'music', 'broom', 'tools', 'letter', 'basket', 'sun', 'rain', 'think', 'gift', 'bee', 'yarn', 'chalk', 'seat', 'look', 'laugh'] as const // prettier-ignore
+export type Picture = (typeof PICTURES)[number]
+/** What is seen of it: a thing in the hand (a name of tools/engine.ts), a picture, words. At least one. */
+export type Sign = { hand?: string; picture?: Picture; line?: string }
+
+/** Something that can be done, by whom, where, and what it gives. */
+export type Offer = {
+  id: string
+  /** a name of motion/acts.ts; inside a house none is played */
+  act: string
+  /** the spots where it can be done: at least one */
+  by: readonly Sort[]
+  need: Need
+  /** how much of the need it answers (0 to 1) */
+  gives: number
+  /** how long, real seconds: from, to */
+  secs: readonly [number, number]
+  sign: Sign
+  /** Hebrew, short: what a tap says ("משקה את העציצים") */
+  why: string
+  who?: 'kid' | 'grown'
+  /** only these lives (a baker sells); none: anyone */
+  life?: readonly string[]
+  dry?: true
+  roof?: true
+  months?: readonly number[]
+  /** in the hands before and after (scenery, never the farm's stock) */
+  takes?: string
+  leaves?: string
+  /** what doing it adds to the care of the thing (0 to 1: sweep, paint, mend, weed) */
+  care?: number
+}
+/** Several do one thing. `apart`: metres between their middles; `face`: to each other, or all one way. */
+export type Scene = {
+  id: string
+  roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
+  by: readonly Sort[]
+  apart: number
+  face: 'each' | 'one'
+  need: Need
+  gives: number
+  secs: readonly [number, number]
+  sign: Sign
+  why: string
+  /** how readily it is chosen beside an offer (1: as one) */
+  odds: number
+  /** what one of them says, now and then */
+  lines?: readonly string[]
+}
+/** Hours of the day (0 to 24, `to` may go past 24: a night). `free`: needs choose. */
+export type Block = { from: number; to: number; does: Need | 'free' }
+export type Life = {
+  id: string
+  label: string
+  blocks: readonly Block[]
+  /** hours a day may slip, either way */ loose: number
+  /** kinds of yard things or buildings the place must hold for it */ things: readonly string[]
+}
+export type Trait = {
+  id: string
+  label: string
+  /** needs, or offers' ids: how much more (over 1) or less they choose it */
+  weigh: Readonly<Record<string, number>>
+  /** an offer they do more than others, by which one knows them */
+  offer: string
+  line: string
+}
+export type Person = {
+  id: string
+  /** Hebrew */
+  name: string
+  life: string
+  traits: readonly string[]
+  /** a site of the sort home, or road when there is none for them; '' until a place gives it (of-place.ts) */
+  home: string
+  likes: readonly string[]
+  /** hearts to the others (0 to 1) */
+  friends: Readonly<Record<string, number>>
+  kid?: true
+  /** metres a second */
+  walk: number
+}
+/** Something that happens: when it may, and what comes of it. */
+export type Event = {
+  id: string
+  /** Hebrew, said once when it begins */
+  told: string
+  when: { hour?: readonly [number, number]; rain?: boolean; life?: string }
+  odds: number
+  /** days until it may come again */
+  rest: number
+  /** a scene that is played, a need that rises, for whom (a life; none: everyone) */
+  then: readonly { scene?: string; need?: Need; life?: string }[]
+  /** a wish: what is asked of the player, in their words, and the scene that comes when it is given. Passed over, it never hurts */
+  asks?: { good: string; words: string; thanks: string; scene: string }
+}
+export type Rows = { offers: readonly Offer[]; scenes: readonly Scene[]; lives: readonly Life[]; traits: readonly Trait[]; events: readonly Event[] }
+
+// ── a place, as the writer knows it ──
+
+/** What one bumps into: its middle, half its sides, its turn about y. */
+export type Box = { at: P; half: P; yaw: number }
+export type Site = {
+  id: string
+  sort: Sort
+  /** the thing it belongs to: seats of one thing may be near each other */
+  thing: string
+  /** where they stand while it is done (before a seat: the feet), and which way they look */
+  foot: P
+  yaw: number
+  /** the seat, the plant, the door: what it is done to */
+  at: P
+  /** how many at once */
+  many: number
+  /** how high the seat is; none: they stand */
+  seat?: number
+}
+export type World = {
+  /** the number all chance comes from */
+  n: number
+  mid: P
+  /** how far the ground goes round it */
+  r: number
+  boxes: readonly Box[]
+  /** the water's edge with its rim, round */
+  pond: readonly P[] | null
+  sites: readonly Site[]
+  people: readonly Person[]
+  rows: Rows
+}
+
+// ── what is written ──
+
+/** One stretch of someone's day: they set off at `from`, come there (read.ts, `arrives`), and are at it until `to`, when the
+ *  next one begins: a list has no holes, and each way begins where the last one stood. One that is cut (the player stops them)
+ *  may end before they are there: then the next begins where they were (read.ts, `whereAt`). */
+export type Move = {
+  from: number
+  to: number
+  /** corners from the last foot to this one, both with; none: they stay where they are */
+  way?: readonly P[]
+  /** metres a second on it */
+  walk?: number
+  /** where they stand when they are there: the site's foot. In a scene on one spot (its `many` holds them all) they stand
+   *  `apart` round that foot; at seats each has a seat of one thing */
+  at: P
+  yaw: number
+  /** what is played there; none: they stand */
+  act?: string
+  offer?: string
+  site?: string
+  /** how high the seat is */
+  seat?: number
+  scene?: string
+  /** who is in the scene with them */
+  with?: readonly string[]
+  /** from when they are there until `to` they are not seen */
+  hides?: true
+  /** a scene begins when the last of them has come: what is played, is played from here on; none: as soon as they are there */
+  since?: number
+  sign?: Sign
+  /** Hebrew: what a tap says */
+  why: string
+}
+/** What is kept of a day, for what is told of it and for finding faults. */
+export type Note = { t: number; who: string; did: string; with?: string; why: string }
+/** What comes from outside. */
+export type Stir =
+  /** the player speaks to someone, from `by`: they stop, turn to them and answer */
+  | { kind: 'stop'; t: number; who: string; secs: number; by: P }
+  | { kind: 'rain'; t: number; to: number }
+  | { kind: 'block'; t: number; box: Box }
+  | { kind: 'give'; t: number; who: string; good: string }
+export type State = {
+  /** written this far at least, for everyone */
+  until: number
+  lists: Readonly<Record<string, readonly Move[]>>
+  notes: readonly Note[]
+  /** the wish that is open now */
+  wish: { event: string; who: string; from: number } | null
+  /** the writer's own (plain data: a state goes to text and back) */
+  minds: unknown
+}
+/** write.ts gives these three. None changes what it is given. The same world, stirs and moments: the same lists, however many
+ *  calls it took. */
+export type Begin = (w: World) => State
+export type Write = (w: World, s: State, until: number) => State
+/** What is written after its moment is cut and written anew; what was before it stays as it was. */
+export type StirIn = (w: World, s: State, what: Stir) => State
+
+export const byId = <T extends { id: string }>(l: readonly T[], id: string | undefined): T | undefined => (id === undefined ? undefined : l.find((q) => q.id === id))

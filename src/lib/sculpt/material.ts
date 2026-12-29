@@ -490,13 +490,16 @@ export interface SculptMaterialOptions {
    *  `leafAt` attribute (`'placed'`: crowns made where they stand, in the world's coordinates: src/models/trees.ts,
    *  placeBigTree) — and snow caps them. (A `surface` takes the snow too: what is built.) */
   foliage?: boolean | 'placed'
+  /** its geometry carries `worn` (four bytes a vertex: years, neglect, what it is made of by its place in MATTERS, and a
+   *  number of the piece's own), and it looks its age by them. Only where asked: all else is as it was. */
+  worn?: true
 }
 
 /** The material for these options, one shared by every part that asks for the same (made once). */
 export function sculptMaterial(o: SculptMaterialOptions = {}): MeshStandardMaterial {
   const d = o.detail
   const sf = o.surface
-  const key = `${o.roughness ?? 0.8}|${o.doubleSided ? 2 : 1}|${o.metalness ?? 0}|${d ? `${d.scale},${d.bump},${d.shade}` : ''}|${o.leaf ? 1 : 0}|${sf ? `${sf.kind},${sf.size},${sf.joint ? sf.joint.join(',') : ''},${sf.tone ?? ''},${sf.bump ?? ''},${sf.turn ? 1 : 0}` : ''}${o.tint2 ? '|tint2' : ''}${o.tintBase ? '|tintBase' : ''}${o.glow ? `|glow${o.glow}` : ''}${o.foliage ? `|foliage${o.foliage}` : ''}`
+  const key = `${o.roughness ?? 0.8}|${o.doubleSided ? 2 : 1}|${o.metalness ?? 0}|${d ? `${d.scale},${d.bump},${d.shade}` : ''}|${o.leaf ? 1 : 0}|${sf ? `${sf.kind},${sf.size},${sf.joint ? sf.joint.join(',') : ''},${sf.tone ?? ''},${sf.bump ?? ''},${sf.turn ? 1 : 0}` : ''}${o.tint2 ? '|tint2' : ''}${o.tintBase ? '|tintBase' : ''}${o.glow ? `|glow${o.glow}` : ''}${o.foliage ? `|foliage${o.foliage}` : ''}${o.worn ? '|worn' : ''}`
   let m = cache.get(key)
   if (m) return m
   m = ownSculptMaterial(o)

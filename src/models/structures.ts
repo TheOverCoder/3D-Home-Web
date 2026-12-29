@@ -1,5 +1,6 @@
 import { BufferAttribute, DoubleSide, MeshStandardMaterial, type BufferGeometry } from 'three'
 import { giveSimpler } from '../lib/sculpt/lod'
+import type { Matter } from '../lib/sculpt/matter'
 import {
   blob,
   ellipsoid,
@@ -47,6 +48,8 @@ export interface StructurePart {
   /** the same made again with less in it for whoever stands further off, plainer and plainer, each with the most it is
    *  from `shape` (m; `giveSimpler`, src/lib/sculpt/lod.ts) */
   plain?: { shape: Shape; error: number }[]
+  /** what it is made of: how it ages and takes the weather, where a place asks for that (src/lib/sculpt/matter.ts) */
+  is?: Matter
 }
 export type Structure<K extends string = string> = Record<K, StructurePart>
 

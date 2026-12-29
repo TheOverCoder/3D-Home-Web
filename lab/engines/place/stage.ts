@@ -8,11 +8,12 @@ import { Alive } from '../../people/engine/alive'
 import { anyone } from '../../people/engine/dress'
 import { levels } from '../../people/engine/light'
 import { InHands } from '../../people/engine/hands'
-import { person } from '../../people/engine/people'
+import { person, type Wish } from '../../people/engine/people'
 import { MOODS } from '../../people/engine/recipe'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import { build, discard, type Built } from '../base/thing'
+import { wornOf } from '../base/wear'
 import { clothMesh } from '../cloth/thing'
 import motion, { actOf, FACES, idles, pair, waysIn, type Mover, type Rest, type Together, type Ways, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
@@ -29,10 +30,12 @@ export function still(items: readonly Item[]): THREE.Group {
   const q = new THREE.Quaternion()
   const up = new THREE.Vector3(0, 1, 0)
   for (const i of items)
-    for (const p of Object.values(i.thing.parts)) {
+    for (const [name, p] of Object.entries(i.thing.parts)) {
       const g = partGeometry(p)
       if (!g.getAttribute('position')?.count) continue
-      const mat = sculptMaterial(p.material)
+      // (how it is kept: four bytes a vertex, so that a mended board stands in an old fence and nothing more is drawn)
+      g.setAttribute('worn', new THREE.BufferAttribute(wornOf(i.thing, name, g.getAttribute('position').count, p.is), 4, true))
+      const mat = sculptMaterial({ ...p.material, worn: true })
       const own = by.get(mat) ?? { list: [], cast: false }
       own.cast ||= p.castShadow ?? true
       by.set(mat, own)
@@ -222,7 +225,7 @@ const HOURS: Record<string, { sun: number; much: number; sky: number; ground: nu
   /** a room in the evening: its lamps, and the dark behind the windows */
   lamps: { sun: 0xffc98c, much: 2.1, sky: 0xffe0b8, ground: 0x8a6048, fill: 1.25, room: 0.22, at: [0.22, 0.86, 0.46], tint: '#2b3558', dim: 0.94 },
 }
-type Actor = {
+export type Actor = {
   p: Person
   mover: Mover
   alive: Alive
@@ -233,6 +236,8 @@ type Actor = {
   two: { what: What; other: Actor; now: Together; again: number; gift: Built | null; half: number; mid: THREE.Vector3 } | null
   /** another one moves this one now */
   led: boolean
+  /** from outside: `drive` moves this one */
+  guest?: true
   next: number
   k: number
   values: Parameters<typeof idles>[0]
@@ -240,6 +245,8 @@ type Actor = {
   swung: number
 }
 
+/** Someone from outside the plan (the world that runs by itself: ../life): who they are, and the number of their ways. */
+export type Guest = { id: string; wish: Wish; seed: number }
 /** The parts of a scene a place needs, whoever's it is (the page's, a picture's). */
 export type Where = { scene: THREE.Scene; cam: THREE.Camera; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight }
 export class PlaceStage {
@@ -414,6 +421,52 @@ export class PlaceStage {
         if (o) a.mover.look([o.who.at[0], o.p.info.joints.head[1] * o.p.info.tall + (o.who.y ?? 0) + 0.06, o.who.at[1]])
       }
   }
+  readonly guests = new Map<string, Actor>()
+  /** moves the guests, every frame (../life/play.ts) */
+  drive: ((t: number, dt: number) => void) | null = null
+  /** People who come from outside: they stand where they are put, do nothing by themselves, and `drive` moves them. */
+  async cast(store: Store, guests: readonly Guest[], each: () => Promise<void> = async () => {}, light = true) {
+    for (const { id, wish, seed } of guests) {
+      const p = await assemble(store, person(`guest ${id}`, wish))
+      const l = light && !this.gone ? await levels(p) : null
+      if (this.gone) return
+      const age = Math.min(85, wish.figure.age)
+      const values = {
+        ...surprise(motion, seed, { style: age < 12 ? 'kid' : age > 66 ? 'granny' : 'easy' }).values,
+        ...waysIn(wish.moves),
+        age,
+        act: 'none',
+        rest: 'stand',
+        speed: 0,
+        turn: 0,
+        limp: 'no',
+      }
+      const mover = motion.make(values, seed)
+      mover.ground = 'follows'
+      mover.step(p, 0, 0)
+      const a: Actor = {
+        p,
+        mover,
+        alive: new Alive(p.face),
+        at: (far) => l?.at(far),
+        who: { seed, at: [0, 0], yaw: 0 } as Someone,
+        hands: new InHands(p, mover),
+        two: null,
+        led: false,
+        guest: true,
+        next: 0,
+        k: 0,
+        values,
+        moves: wish.moves,
+        swung: 0,
+      }
+      this.guests.set(id, a)
+      this.actors.push(a)
+      this.root.add(p.root)
+      this.tris += p.tris
+      await each()
+    }
+  }
   /** Two do one thing: hand in hand all along, or a greeting before they talk. */
   private join(a: Actor, other: Actor | undefined, what: What) {
     if (!other || this.gone) return
@@ -492,11 +545,12 @@ export class PlaceStage {
   step(t: number, dt: number, still = false) {
     this.time.value = still ? 0 : t
     const eye = this.w.cam.position
+    if (!still) this.drive?.(t, dt)
     for (const a of this.actors) {
       const at = a.p.root.position
       const far = Math.hypot(eye.x - at.x, eye.y - at.y - 1, eye.z - at.z)
       a.at(far)
-      if (!still) this.move(a, t, dt)
+      if (!still && !a.guest) this.move(a, t, dt)
       a.p.root.updateWorldMatrix(true, true)
       a.hands.step()
       if (!still) a.p.sway.step(a.p.mesh.skeleton, dt, far < 14)
