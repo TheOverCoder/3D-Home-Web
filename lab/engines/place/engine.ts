@@ -97,7 +97,7 @@ export const ROWS: readonly Row[] = [
   { kind: 'range', key: 'seats', label: 'מקומות לשבת', group: 'מסביב', min: 0, max: 4, step: 1, usual: 2, as: 'n', when: out },
   { kind: 'range', key: 'years', label: 'שנים', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
   { kind: 'range', key: 'neglect', label: 'הזנחה', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
-  // (never by the dice: a place without it is as it always was)
+  // (never by the dice: it adds to a place, and what is there without it is made as ever)
   { kind: 'toggle', key: 'life', label: 'שכנים גרים בו', group: 'אנשים', usual: false, still: true, when: out },
 ]
 export const STYLES: readonly Style[] = [

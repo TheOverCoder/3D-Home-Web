@@ -19,6 +19,8 @@ const PACES = [1, 4, 20]
 const MORNING = 8
 /** so much of the day is written at a time: a quarter of an hour, so that no frame waits for it */
 const STEP = HOUR / 4
+/** from so far someone is followed, in metres */
+const AWAY = 13
 /** so many numbers are tried for one in which all five can live */
 const TRIES = 12
 
@@ -239,6 +241,7 @@ export class Life {
   /** Straight to a moment. */
   to(t: number) {
     this.goal = Math.max(0, t)
+    this.asked = null
   }
   private readonly frame = (_: number, dt: number) => {
     if (!this.state || !this.play) return
@@ -249,6 +252,7 @@ export class Life {
       while (this.goal >= this.state.until && performance.now() - t0 < 24) this.writeOn()
       if (this.goal < this.state.until) {
         this.t = this.goal
+        this.jumped = true
         this.goal = null
         this.looked = 0
       }
@@ -465,7 +469,7 @@ export class Life {
     const wish = this.wishOf(o.p.id)
     const goes = m.way && this.t < arrives(m)
     // (what happened to them today is told beside what they do, not in the middle of an answer or a wish)
-    const now = line(m, o.p, this.world!, !wish && (m.offer || m.scene) ? this.state! : undefined)
+    const now = line(m, o.p, this.world!, !wish && (m.offer || m.scene) ? this.state! : undefined, this.t)
     const key = [now, goes, !!wish, this.followed === o.p.id].join('|')
     if (key === this.wrote) return
     this.wrote = key
@@ -525,12 +529,13 @@ export class Life {
     const o = this.s.orbit
     this.side = o.getAzimuthalAngle()
     this.stood = ''
-    if (who) [this.tilt, this.away] = [1.12, 13]
+    if (who) [this.tilt, this.away] = [1.12, AWAY]
     else [this.tilt, this.away, this.side] = [Math.PI / 2 - 0.7, this.home.far, 0.16]
     if (who && card) this.show(who)
     this.looked = 0
   }
   private stood = ''
+  private jumped = false
   private camera(dt: number) {
     const { orbit, cam } = this.s
     if (!this.followed && !this.gliding) return
@@ -546,12 +551,17 @@ export class Life {
       if (spot !== this.stood) {
         this.stood = spot
         if (!this.turned) {
-          this.side = clearSide(this.world!.boxes, m.at, Math.sin(this.tilt) * this.away, faces(m, this.side))
+          const [side, far] = clearSide(this.world!.boxes, m.at, Math.sin(this.tilt) * AWAY, faces(m, this.side))
+          this.side = side
+          this.away = Math.max(4, far / Math.sin(this.tilt))
           this.gliding = true
         }
       }
     } else this.aim.copy(this.home.at)
-    const k = this.still ? 1 : 1 - Math.exp(-dt * (2.5 + this.pace * 0.3))
+    // (after a leap in time they are elsewhere: it is there at once, and does not fly through the houses between)
+    const leapt = !!o && this.jumped && this.aim.distanceTo(orbit.target) > 5
+    this.jumped = false
+    const k = this.still || leapt ? 1 : 1 - Math.exp(-dt * (2.5 + this.pace * 0.3))
     this.step.copy(this.aim).sub(orbit.target).multiplyScalar(k)
     orbit.target.add(this.step)
     cam.position.add(this.step)

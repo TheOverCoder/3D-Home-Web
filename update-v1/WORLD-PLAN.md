@@ -1,9 +1,9 @@
-# Plan: a world that lives and grows old (ready to build, 28.12.2026)
+# Plan: a world that lives and grows old (wave 1 built, 29.12.2026)
 
 ## התקציר, בשביל המשתמש
 
 **מה נקבל:** מקום שאנשים מוכרים חיים בו יום שלם לבד, וכל דבר בו יודע להזדקן, להיזנח, להתפרק ולהשתקם, בלי לעצב שום דבר מחדש.
-קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **שום דבר מזה עוד לא נבנה.**
+קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **גל 1 נבנה (29.12) ומחכה לעיניים שלך. גל 2 וגל 3 עוד לא התחילו.**
 
 **שני הקווים:**
 1. **אנשים:** מחשבים לכל אחד יום שלם מראש (לאן, מה, למה), ואז רק מציגים אותו. ככה אף אחד לא עובר דרך אף אחד.
@@ -25,11 +25,13 @@
 **כמה התוכנית מדויקת:** סוכן ניסה לבנות לפיה "על יבש" ובדק 87 החלטות וטענות. 47 נכונות, 20 היו צריכות תיקון **ותוקנו כאן**, ו-20 אי אפשר לדעת
 בלי לבנות או בלי טלפון. **סיבוב נוסף על הנייר לא נדרש:** מה שנשאר יתגלה רק בבנייה.
 
+**מה גל 1 הראה:** מאה עיירות, יומיים בכל אחת, ואפס תקלות אצל הבודק: אף אחד לא עבר דרך אף אחד, ולכל אחד היה מה לעשות (סעיף 10).
+
 **מה עוד לא ידוע:** איך זה רץ בטלפון (גם האנשים וגם הסדקים), האם היום מעניין, ואיך שיקום מרגיש כמשחק.
 
 ---
 
-> **For the builder.** Not built; waits for the user's yes. Checked by reviewers of the code, of other games and by a hard critic, by a
+> **For the builder.** Wave 1 is built (what it showed: section 10); wave 2 waits for the user's yes. Checked by reviewers of the code, of other games and by a hard critic, by a
 > dry run that wrote a skeleton from this text alone (28.12), and by throwaway trials. What is measured says so.
 > Sections 1 to 8 are the people, 9 is the things (years and care), 10 the waves, and the rest is for both.
 
@@ -333,6 +335,26 @@ restored. Full checks, the test branch, the page.
 
 *If only one line could be built:* the people first, because there is what is not known; years and care are proven in pictures and carry little
 risk. Together they cost no more waiting.
+
+### What wave 1 showed (29.12)
+
+**Held.** 100 made towns, two days each: the judge found nothing, and each of the five had what they need in every one. Eight to
+fourteen different acts a person a day. Ten towns with 7 to 14 disturbances each (rain, boxes, stops, gifts): nothing. Feet slide 0.1 cm.
+200 things of each kind at four stages: nothing loose, and the way back is exact. At 0 and 0 the game's shaders are the same text.
+
+**Went otherwise than planned:**
+- Two days of five take 0.23 s to write (0.74 at most, cold), so the page writes a quarter of an hour at a time. A disturbance is written on
+  for two hours only, and the rest in idle moments.
+- 26 of 102 old places had hard things standing in each other. Mended, so those numbers give a slightly different place.
+- A picture's fourth channel alone gives no long cracks: walls get lines of their own in the shader.
+- Rooms went mossy like yards. What stands inside says so (`INSIDE` in `matter.ts`): dust there, no rain and no moss.
+- Houses fell apart in a mown yard: grass now grows high and comes through the paths (`place/cover.ts`, `wild`).
+- A camera that follows someone must ask where houses stand, for the eye's own place too (`clearSide`, `page/signs.ts`).
+
+**For wave 2, on top of its table:** the snow and the rain on the place's own ground (nobody calls `setSculptWet` yet); a bubble can lie over
+another's face; `greet`, `refuse` and `confused` on a seat leave the hips 17 to 20 cm off (another act is played there instead); one
+who goes into a house is gone at once; wear costs 19 to 27% more time to make a place, 44% on the fullest; a house's far copy does not
+lose its shutters and gutters; a tool's handle and a plant's fruit have no matter of their own. **Not known: the phone.**
 
 ### Wave 2: seven agents
 

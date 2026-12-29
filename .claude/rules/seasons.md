@@ -35,7 +35,7 @@ paths:
 - What they look like is numbers (`lookOf`, `src/scene/weatherLook.ts`; spring and clear is `IDENTITY`), read each
   frame by `DayLight` (`src/scene/Lighting.tsx`: the lights' colour and strength, the sky's haze, the fog — no light
   added) and by the materials' season chunk (`setSculptSeason`, `src/lib/sculpt/material.ts`: uniforms only, no draw or
-  compile). Snow lies on what faces the sky in a kit material with a `surface` (what is built) or `foliage` (leaves:
+  compile; `setSculptWet` beside it wets what is made with `worn`, in the lab only for now). Snow lies on what faces the sky in a kit material with a `surface` (what is built) or `foliage` (leaves:
   `CROWN_MATERIAL`, turned tree by tree by its place; crowns made where they stand carry it in `leafAt`), and on a plain
   material given `seasonal()` (the lawns, the hedge, the bushes, the fences, the fields; its copies keep it, so a static
   batch keeps it too) — never under a roof (`shelters()` in `src/lib/world.ts`: the house, the walk-ins' rooms). What

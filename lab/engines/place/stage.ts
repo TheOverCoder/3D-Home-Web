@@ -353,7 +353,8 @@ export class PlaceStage {
   private hour() {
     return HOURS[!this.plan.ground && this.plan.hour === 'dusk' ? 'lamps' : this.plan.hour] ?? HOURS.day
   }
-  private light() {
+  /** The place's own hour (again after the picture is framed anew: that puts the sun back where a shop window has it). */
+  light() {
     this.shine(this.hour(), this.hour(), 0)
   }
   private readonly tint = new THREE.Color()

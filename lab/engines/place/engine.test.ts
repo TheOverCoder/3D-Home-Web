@@ -129,8 +129,9 @@ test('every room can be asked for, and a class has its teacher', () => {
   }
 })
 
-/** Places as they were made on 28.12.2026, before `life` and before things were kept out of one another: a number that someone
- *  keeps is still the same place. */
+/** Places as they are made since 29.12.2026: a number that someone keeps is still the same place. (All but the last are as they
+ *  were before `life`. On that day hard things were taken out of one another, and one number in four became a slightly other
+ *  place: farm 1 is one of them.) */
 const PINS: [style: string, seed: number, items: number, spots: number, print: string][] = [
   ['farm', 2, 26, 99, 'f151105fa71d'],
   ['south', 1, 29, 210, '3ea2f51f29d4'],
@@ -139,6 +140,7 @@ const PINS: [style: string, seed: number, items: number, spots: number, print: s
   ['desert', 3, 25, 116, 'b180e038aafa'],
   ['castle', 2, 23, 151, 'b90fec6eb677'],
   ['inside', 1, 1, 1, 'b82ae30ae6ba'],
+  ['farm', 1, 30, 199, 'f25e5ab5b804'],
 ]
 test('an old number is the old place, thing by thing', () => {
   for (const [style, seed, items, spots, print] of PINS) {

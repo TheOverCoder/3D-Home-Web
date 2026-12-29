@@ -119,13 +119,14 @@ export const heard = (n: number, scene: Scene, m: Move, k = 0): string | undefin
 /** From when it is done: they are there, and all the others too. */
 const starts = (m: Move) => Math.max(arrives(m), m.since ?? 0)
 
-/** What a tap shows: what they are doing, and something to it. With the world and what was written, what happened to them today. */
-export function line(m: Move, p: Person, w: Pick<World, 'people'> = { people: PEOPLE }, s?: State): string {
+/** What a tap shows: what they are doing, and something to it. With the world and what was written, what happened to them today
+ *  until `t`. */
+export function line(m: Move, p: Person, w: Pick<World, 'people'> = { people: PEOPLE }, s?: State, t = m.to): string {
   const words = OFFER_WORDS.get(m.offer ?? '') ?? SCENE_WORDS.get(m.scene ?? '')
   const names = (m.with ?? []).map((id) => nameOf(w, id))
-  const now = words ? said(words.now, she(p), names) : m.why
+  const now = words ? said(words.now, she(p), names) : said(m.why, she(p))
   const day = Math.floor(m.from / DAY)
-  const event = s?.notes.findLast((n) => n.who === p.id && n.t <= m.to && Math.floor(n.t / DAY) === day && EVENT_WORDS.has(n.did))
+  const event = s?.notes.findLast((n) => n.who === p.id && n.t <= t && Math.floor(n.t / DAY) === day && EVENT_WORDS.has(n.did))
   const aside = words?.asides?.length ? said(words.asides[Math.floor(m.from) % words.asides.length], she(p)) : m.sign?.line && `"${m.sign.line}"`
   const more = event ? happened(event.did, p) : aside && ended(aside)
   return `${calls(p)} ${now}.${more ? ` ${more}` : ''}`

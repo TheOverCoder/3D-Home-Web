@@ -14,6 +14,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
+| `life/` | who lives in a place: what may be done, by whom and why, as rows (`rows.ts` is the contract); a writer that writes each one's day ahead (`write.ts`), a judge that reads it (`rules.ts`), and who plays it (`play.ts`) and tells it (`tell.ts`) |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |
@@ -52,6 +53,15 @@ one of these has several ways, and each person has some of them for good, by the
 (`Wish.moves` in `../people/engine/people.ts`); `actOf` gives an act the way of whoever does it. A new way is a row there and needs
 no other change. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
 every act and four bodies.
+
+**A living place** (`life/`). `place.make({ ...values, life: true }, seed)` has what the five need; `worldIn` (`of-place.ts`) makes a
+world of it, `begin` and `write` write timed moves on from any moment, `stir` cuts the day where the player or the weather does
+something. Everyone else only reads: `read.ts` is the one place that knows how a way is walked. A new thing to do, scene, life or
+event is a row; `faults` (`rules.ts`) says what is wrong with a written day, whose and when. In every test of them.
+
+**Years and neglect** (`base/wear.ts`, `src/lib/sculpt/matter.ts`). Every part says what it is made of (`is`), and `AGEING` how that
+ages: the shader does the look, `wear(thing, years, neglect, seed)` what leans, hangs or falls. 0 and 0 is the thing itself.
+Mending is the same numbers going down.
 
 ## Looking at it
 

@@ -101,23 +101,30 @@ export function faces(m: Move, side: number): number {
   const off = (a: number) => Math.abs(Math.atan2(Math.sin(a - side), Math.cos(a - side)))
   return off(m.yaw + by) < off(m.yaw - by) ? m.yaw + by : m.yaw - by
 }
-/** From which side (an angle about them) they are seen: the nearest to `side` that no house stands in. `far`, on the ground. */
-export function clearSide(boxes: readonly Box[], at: P, far: number, side: number): number {
+/** From which side (an angle about them) they are seen and from how far, on the ground: the nearest to `side` from which
+ *  no house stands between, nor where the eye is; where houses are all round, the longest free way there is. */
+export function clearSide(boxes: readonly Box[], at: P, far: number, side: number): [side: number, far: number] {
   const tall = boxes.filter((b) => Math.min(...b.half) > 1.1)
   const free = (a: number) => {
-    // (as high as a house is, an eye that looks down is over it: only the nearer part of the way counts)
-    for (let d = 0.6; d < far * 0.8; d += 0.4) {
+    for (let d = 0.6; d < far + 0.6; d += 0.4) {
       const [x, z] = [at[0] + Math.sin(a) * d, at[1] + Math.cos(a) * d]
       for (const b of tall) {
         const [dx, dz] = [x - b.at[0], z - b.at[1]]
         const [u, v] = [dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw), dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)]
-        if (Math.abs(u) < b.half[0] + 0.3 && Math.abs(v) < b.half[1] + 0.3) return false
+        if (Math.abs(u) < b.half[0] + 0.3 && Math.abs(v) < b.half[1] + 0.3) return d - 0.6
       }
     }
-    return true
+    return far
   }
-  for (let k = 0; k <= 12; k++) for (const s of k ? [1, -1] : [1]) if (free(side + (s * k * Math.PI) / 12)) return side + (s * k * Math.PI) / 12
-  return side
+  let best: [number, number] = [side, 0]
+  for (let k = 0; k <= 12; k++)
+    for (const s of k ? [1, -1] : [1]) {
+      const a = side + (s * k * Math.PI) / 12
+      const f = free(a)
+      if (f >= far) return [a, far]
+      if (f > best[1]) best = [a, f]
+    }
+  return best
 }
 
 // ── the pictures ──

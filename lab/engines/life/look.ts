@@ -89,7 +89,7 @@ export const LOOKS: Record<string, Wish> = {
       shoes: P('boots'),
     },
   },
-  /** Tali: nine, dark curls, in teal; asks why */
+  /** Tali: nine, dark curls in two puffs, in teal; asks why */
   child: {
     moves: { walk: 'bounce', run: 'gallop', stand: 'toesin', sit: 'tucked', hand: 'springy', seed: 60 },
     figure: { height: 1.31, age: 9, frame: 0.2, weight: 0, muscle: 0 },
@@ -100,7 +100,7 @@ export const LOOKS: Record<string, Wish> = {
     tips: '#3a2a22',
     rest: { smileL: 0.4, smileR: 0.4 },
     parts: {
-      hair: P('curls'),
+      hair: P('puffs'),
       brows: P('brows-soft'),
       top: P('collar-tee', '#2f8f8a', '#f2cf6b', '#f4ecda'),
       bottom: P('jeans', '#3d4a5c', '#f2cf6b', '#5a6b82'),

@@ -101,9 +101,14 @@ describe('room on the screen', () => {
   it('looks from a side that no house stands in', () => {
     const m = { at: [2, -7] } as unknown as Move
     // (straight north of the door is the house itself)
-    const side = clearSide(WORLD.boxes, m.at, 10, Math.PI)
+    const [side, far] = clearSide(WORLD.boxes, m.at, 10, Math.PI)
+    expect(far).toBe(10)
     expect(Math.cos(side)).toBeGreaterThan(-0.3)
-    expect(clearSide(WORLD.boxes, m.at, 10, 0.2)).toBe(0.2)
+    expect(clearSide(WORLD.boxes, m.at, 10, 0.2)).toEqual([0.2, 10])
+    // (the eye itself is not in a house either; between four houses it comes nearer)
+    const house = (x: number, z: number) => ({ at: [x, z] as [number, number], half: [3, 3] as [number, number], yaw: 0 })
+    expect(Math.abs(clearSide([house(0, 10)], [0, 0], 8, 0)[0])).toBeGreaterThan(0.4)
+    expect(clearSide([house(0, 8), house(0, -8), house(8, 0), house(-8, 0), house(6, 6), house(-6, 6), house(6, -6), house(-6, -6)], [0, 0], 10, 0)[1]).toBeLessThan(6)
   })
 })
 

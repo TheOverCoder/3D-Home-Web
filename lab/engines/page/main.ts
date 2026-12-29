@@ -166,6 +166,7 @@ const placeTab = (): Tab => {
         const q = plan!.ground
         if (q) s.look(new THREE.Vector3(q.mid[0], 1, q.mid[1]), new THREE.Vector3(q.r * 0.96, 3, q.r * 0.96), 0.16, 0.4)
         else s.look(new THREE.Vector3(0, 1.1, 0), new THREE.Vector3(3.6, 2.6, 3.2), -0.42, 0.42)
+        now.light()
       }
       s.framed()
       s.step = (t, dt) => now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)

@@ -15,6 +15,7 @@
 | W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
 | W14 | במנוע הבניינים (בדף הניסיון, לא במשחק): צירוף אחד מ-1,500 של חנות משאיר את הגב של שני תריסים פתוח, אל הקיר | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
 | W16 | במנוע התנועה (בדף הניסיון, לא במשחק): בכמה פעולות מהירות או בכריעה (הרמה מהרצפה, עישוב, רשת, גרזן) הזרוע עדיין נלחצת כמה סנטימטרים אל הברך או הגוף | אפשר לראות מקרוב, בדף הניסיון | לתקן לפני שהמנוע נכנס למשחק |
+| W17 | במנוע התנועה (בדף הניסיון, לא במשחק): גוף אחד ממאה (ילד בן שבע שקם ממושב גבוה) מיישר ברך בבת אחת | קפיצה קטנה, מקרוב | לתקן לפני שהמנוע נכנס למשחק |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -199,6 +200,12 @@ sleeve is thick), but for these: picking up from the ground (up to 12 cm for a m
 squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
 second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
 
+### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
+
+`WIDE=100 npx vitest run lab/engines/life/play.test.ts`: body 32 (a child of seven getting up from a seat 0.49 m high) turns its
+knee 1.26 radians in a frame. It comes from the mover (`lab/engines/motion/engine.ts`, the rise from a seat higher than the shin),
+not from the written day. The idea: a short body slides to the seat's edge before it rises. To check: the same command, no body.
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
@@ -332,6 +339,8 @@ second. The idea: the act's own path goes round the knee (its key poses), not a 
 
 ## Fixed recently
 
+- 29.12: the lab's places (not the game): in 26 of 102 of them hard things stood in each other (a cart in a bench, a well in a stall);
+  what stands is now asked for before anything is put down (`place/engine.ts`).
 - 27.12: the engines of the lab (not the game): cloth falls, arms go round the body and what is held, nails and sleeves; loose
   bits in the furniture, plants and buildings that random mixes found; a building's recipe that came back otherwise from its
   text; a heavy man's trousers lie on his belly (once W15, and W14's two mixes). All are held by the engines' own tests.
