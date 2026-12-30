@@ -11,7 +11,7 @@ import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
 import { judged, live } from './people.hunt'
 import { landOf, outside, roomFor } from './rooms'
-import { ROWS } from './rooms.try'
+import { ALL as ROWS } from './events'
 import { LIVED } from './sites'
 
 // A home's room in the place's ground: made to its house's measure, open to whoever walks, the same world twice; and the

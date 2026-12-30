@@ -9,7 +9,7 @@ import { PEOPLE } from '../life/lives'
 import { worldOf } from '../life/of-place'
 import { Play } from '../life/play'
 import { inRoom, placed, type RoomIn } from '../life/rooms'
-import { ROWS } from '../life/rooms.try'
+import { ALL as ROWS } from '../life/events'
 import { loadClips } from '../motion/engine'
 import { doorsOf } from '../place/doors'
 import place from '../place/engine'
@@ -120,8 +120,10 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
     }
     // (as on the page: the home of whoever is gone with opens, a little of it each frame)
     const at = read(days.lists[m.who], m.t)
+    const t0 = performance.now()
     if (shot.what === 'door') homes.show(null)
     for (let f = 0; f < 5000 && homes.open !== (shot.what === 'door' ? null : m.room.house); f++) homes.step(c, shot.what === 'door' ? null : at)
+    const swapped = performance.now() - t0
     play.open = homes.open
     const hour = shot.hour ?? (m.t % DAY) / HOUR
     g.drive = (t, dt) => play.step(t, dt)
@@ -160,7 +162,7 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
       const here = read(l, m.t)
       return !here.hidden && roomAt(here.x, here.z) === m.room ? [`${id} ${here.move.offer ?? here.move.scene ?? 'walks'}${play.drawn(id) ? '' : ' (not drawn)'}`] : []
     })
-    notes.push(`${k} ${shot.what}: ${m.room.kind} ${(hx * 2).toFixed(1)}×${(hz * 2).toFixed(1)} m of ${m.room.house}, day ${Math.floor(m.t / DAY)} ${((m.t % DAY) / HOUR).toFixed(2)} h, lit as ${hour.toFixed(1)} h; in it: ${about.join(', ')}; ${r.info.render.triangles} triangles, ${r.info.render.calls} draws, the room ${homes.tris}`) // prettier-ignore
+    notes.push(`${k} ${shot.what}: ${m.room.kind} ${(hx * 2).toFixed(1)}×${(hz * 2).toFixed(1)} m of ${m.room.house}, day ${Math.floor(m.t / DAY)} ${((m.t % DAY) / HOUR).toFixed(2)} h, lit as ${hour.toFixed(1)} h; in it: ${about.join(', ')}; ${r.info.render.triangles} triangles, ${r.info.render.calls} draws, the room ${homes.tris}, house to room in ${swapped.toFixed(0)} ms`) // prettier-ignore
   }
   g.drop()
   return notes.join('\n')
