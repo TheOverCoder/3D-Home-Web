@@ -331,6 +331,8 @@ function follows(w: World, s: State, p: Person, told: Told, say: Say) {
     if (!oldEnough(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
     // (into no rooms but their own; and after a closed place in somebody's rooms, in those)
     const was = byId(w.sites, m.site)
+    // (a room is narrow: who sits in it may be in the only way across)
+    if (was?.of !== undefined && w.people.some((o) => o !== p && byId(w.sites, s.lists[o.id]?.[moveAt(s.lists[o.id], m.to)].site)?.of === was.of)) return
     const near = (q: Site) => dist(q.foot, m.at) < FOLLOWS && (q.of === undefined || q.of === p.home) && (was?.of === undefined || !m.hides || q.of === was.of)
     // (on the spot: not where they are not seen)
     if ((row.here && !m.hides) || w.sites.some((q) => q.sort !== 'home' && row.by.includes(q.sort) && near(q) && !full(w, s, p, q, m.to)))

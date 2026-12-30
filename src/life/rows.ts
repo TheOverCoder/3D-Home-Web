@@ -310,8 +310,8 @@ export type Move = {
   why: string
   /** why they chose it; `of`: which tag, need, goal or event. Only of who has tags: the days of all others are as they were */
   because?: { by: 'tag' | 'need' | 'hours' | 'care' | 'everyone' | 'rare' | 'goal' | 'event' | 'rain'; of?: string }
-  /** the goal it is a step of, and which step (0 the first) */
-  goal?: { id: string; step: number }
+  /** the goal it is a step of, which step (0 the first), and when that goal was chosen */
+  goal?: { id: string; step: number; since: number }
   /** a thing that stays where they put it, from when the move is over */
   sets?: { what: string; at: P; yaw: number }
 }
