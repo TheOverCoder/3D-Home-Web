@@ -118,7 +118,8 @@ export type Offer = About & {
   leaves?: string
   /** what doing it adds to the care of the thing (0 to 1: sweep, paint, mend, weed) */
   care?: number
-  /** how readily it comes up among the rare ones (tag `wild`), which are not chosen by need: 1 when it says nothing */
+  /** it is a rare thing: never chosen by need, but by the one throw a day for all of them, and there so readily beside the
+   *  others. (This makes it rare and not the tag `wild`, which only makes the throw come out more often) */
   odds?: number
 }
 /** Several do one thing. `apart`: metres between their middles; `face`: to each other, or all one way. */
