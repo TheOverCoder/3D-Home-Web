@@ -104,6 +104,7 @@ const CASES: Record<string, Case> = {
   'no such offer': { rule: 'sort', who: 'baker', hour: 7.2, s: day(['baker', 2, { offer: 'fly' }]) },
   'what is done in rooms, in the yard': { rule: 'sort', who: 'baker', hour: 7.2, s: DAY_ONE, w: offers('water', { rooms: true }) },
   'a shave, by who grows no beard': { rule: 'who', who: 'baker', hour: 7.2, s: DAY_ONE, w: both(offers('water', { beard: true }), person('baker', { she: true })) },
+  'a comb, by who has a hat on': { rule: 'who', who: 'baker', hour: 7.2, s: DAY_ONE, w: both(offers('water', { bare: 'head' }), person('baker', { covers: ['head'] })) },
   'a child’s game, by a grown one': { rule: 'who', who: 'child', hour: 8, s: DAY_ONE, w: person('child', { kid: undefined }) },
   'a grown one’s work, by a child': { rule: 'who', who: 'beekeeper', hour: 9, s: DAY_ONE, w: person('beekeeper', { kid: true }) },
   'a baker’s work, by another': { rule: 'life', who: 'baker', hour: 7.9, s: DAY_ONE, w: offers('sell', { life: ['teacher'] }) },

@@ -290,7 +290,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (!(at >= from - TICK && at < late) && !(at + DAY < late)) no('hour', `only from ${row.hours[0]} to ${row.hours[1]}`)
   }
   if (!oldEnough(p, row)) no('age', `they are ${p.age ?? 'of no age that is told'}`)
-  if ('act' in row && !bodyFor(p, row)) no('who', 'only for who grows a beard')
+  if (!bodyFor(p, row)) no('who', 'not for their body, or for what they wear')
   if (!oneOf(p, row.only)) no('only', `only for who likes ${row.only!.join(' or ')}`)
   // (where the hours before it are still known: a list lets go of what is long over)
   const start = s.lists[p.id][0].from

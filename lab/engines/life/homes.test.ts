@@ -43,10 +43,10 @@ test('the leaf is open while somebody is in the doorway and shut behind them; in
   const rooms = roomsOf(world)
   expect(rooms).toEqual(got.rooms)
   const s = write(world, begin(world), DAY)
-  // (somebody who walks home in the day, to a home that has a room)
+  // (somebody who walks home in the day, from the yard and not from the room itself, to a home that has a room)
   const [who, r, at] = world.people.flatMap(({ id }) => {
     const l = s.lists[id]
-    const m = l.find((q, k) => k > 0 && q.way && rooms.some((o) => o.home === q.site) && !read(l, q.from + 0.5).hidden)
+    const m = l.find((q, k) => k > 0 && q.way && rooms.some((o) => o.home === q.site && !inRoom(o, ...q.way![0])) && !read(l, q.from + 0.5).hidden)
     return m ? [[id, rooms.find((o) => o.home === m.site)!, arrives(m)] as const] : []
   })[0]
   const sill = doorsOf(plan).get(r.home)?.sill ?? 0

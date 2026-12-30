@@ -401,7 +401,8 @@ export class Play {
       const left = t < m.since! + two.long! ? m.since! + two.long! - t : two.long
       return { ...told, yaw: m.yaw, act: two.act, long: two.long && Math.max(1.5, left!) }
     }
-    if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) }
+    // (whoever goes faster than they walk is in a hurry, and it is seen on them)
+    if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from), ...((m.walk ?? 0) > (this.who.get(q.id)?.walk ?? Infinity) + 0.01 ? { act: 'hurry' } : {}) }
     const there = arrives(m)
     const stop = this.stops(q.id, m, there)
     const begins = m.scene ? Math.max(there, (m.since ?? there) + stop) : Math.max(there + stop, m.since ?? there)

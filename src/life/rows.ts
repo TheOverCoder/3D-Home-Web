@@ -82,7 +82,7 @@ export type About = {
   /** only for whoever likes one of these tags */
   only?: readonly string[]
   /** only for whoever has nothing there, by what they wear: a comb asks for a head with no hat and no scarf on it, a lipstick for a
-   *  chin with no beard. (Said by the rows; not yet asked where a person's rows are chosen: a `Person` does not say it) */
+   *  chin with no beard (`Person.covers`) */
   bare?: 'head' | 'chin'
   /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it, and
    *  so do all rows `only` for the same tags: they are one habit */
@@ -195,6 +195,8 @@ export type Person = {
   kid?: true
   /** Hebrew says it in every word: she; none: he */
   she?: true
+  /** what they wear covers it: a hat or a scarf the head, a beard the chin (`About.bare`) */
+  covers?: readonly ('head' | 'chin')[]
   /** metres a second */
   walk: number
   /** the most they lift once, kilos (load.ts, `strongOf`; none: `STRONG`) */

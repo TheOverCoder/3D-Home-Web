@@ -61,15 +61,25 @@ test('two to five times a day each, never seen in it, to the booth or home; and 
 }, 60_000)
 
 test('one booth for eight: some wait at the door, for a little, and go in; and nobody is left without', () => {
-  let [waits, secs, most] = [0, 0, 0]
+  let [waits, secs, most, hurries, walks] = [0, 0, 0, 0, 0]
+  const ways = new Set<string>()
   for (const n of [1, 2, 3]) {
     const w = booth(n, false)
     for (const { p, l } of lived(w)) {
       expect(did(l, 'toilet').length / DAYS, `town ${n}, ${p.id}`).toBeGreaterThanOrEqual(1)
+      const waiting = (m: Move | undefined) => byId(w.sites, m?.site)?.sort === 'wait'
       for (const [k, m] of l.entries()) {
-        if (m.offer !== 'wait-toilet') continue
-        const all = l.slice(k).findIndex((q) => q.offer !== 'wait-toilet')
-        if (l[k - 1]?.offer === 'wait-toilet' || all < 0) continue
+        // (in a hurry only there, and to its door)
+        if (m.walk! > p.walk + 1e-9) {
+          expect(waiting(m) || m.offer === 'toilet', `town ${n}, ${p.id} at ${m.from}`).toBe(true)
+          hurries++
+        } else if (m.way && m.offer === 'toilet') walks++
+        if (!waiting(m)) continue
+        const all = l.slice(k).findIndex((q) => !waiting(q))
+        if (waiting(l[k - 1]) || all < 0) continue
+        // (one way to wait until the door opens)
+        expect(new Set(l.slice(k, k + all).map((q) => q.offer)).size).toBe(1)
+        ways.add(m.offer!)
         waits++
         secs += long(l.slice(k, k + all))
         most = Math.max(most, long(l.slice(k, k + all)))
@@ -77,7 +87,9 @@ test('one booth for eight: some wait at the door, for a little, and go in; and n
       }
     }
   }
-  if (process.env.WIDE) console.log(`${waits} waits, ${(secs / waits).toFixed(1)} s each, ${most.toFixed(1)} s at most`)
+  if (process.env.WIDE) console.log(`${hurries} in a hurry, ${walks} not; ${[...ways].join()}; ${waits} waits, ${(secs / waits).toFixed(1)} s each, ${most.toFixed(1)} s at most`)
   expect(waits).toBeGreaterThan(3)
+  expect(ways.size).toBeGreaterThan(1)
+  expect([hurries > 3, walks > 3], `${hurries} ${walks}`).toEqual([true, true])
   expect(most).toBeLessThan(60)
 }, 60_000)

@@ -55,6 +55,8 @@ const BACK = 2 * DAY
 const RARE = [8, 20] as const
 /** for a toilet that is taken they wait beside its door: when it is free so soon after they come, and this long at most */
 const QUEUE = { soon: 25, most: 55 }
+/** so much faster than they walk goes who has waited for it too long */
+const HURRY = 1.25
 /** stopped with a thing that two carry, they let it be when they cannot go on with it for so long (s) */
 const DROPS = 60
 /** what is left in the hands of a goal that was let go is put back within so many farm hours, or it is forgotten */
@@ -299,7 +301,7 @@ function barred(d: Desk, p: Person): ReadonlySet<Offer | Scene> {
   if (!l) {
     const must = (o: Offer | Scene) => 'act' in o && (o.need === 'sleep' || (o.need === 'food' && o.gives >= 0.5) || (!!o.every && !o.only))
     const { offers, scenes } = d.w.rows
-    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || ('act' in o && !bodyFor(p, o)) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
+    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || !bodyFor(p, o) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
     d.book.bars.set(p.id, l)
   }
   return l
@@ -603,9 +605,9 @@ function signOf(d: Desk, p: Person, t: number, sign: Sign, lines: readonly strin
   return { ...(sign.hand ? { hand: sign.hand } : {}), ...(sign.picture ? { picture: sign.picture } : {}), ...(line === undefined ? {} : { line }) }
 }
 /** `secs`: how long, once they are there. */
-function does(d: Desk, p: Person, o: Offer, s: Site, t: number, secs: (there: number) => number, because = whyOf(d, p, o, t), goal?: Move['goal']): boolean {
+function does(d: Desk, p: Person, o: Offer, s: Site, t: number, secs: (there: number) => number, because = whyOf(d, p, o, t), goal?: Move['goal'], quick = 1): boolean {
   // (what they work with they bring: with a heavy thing the way is slower)
-  const m = fit(d, p, { ...aimAt(s), act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why, ...told(p, because), ...(goal && { goal }) }, t, p.walk * paceWith(shareFor(p, o.kg)))
+  const m = fit(d, p, { ...aimAt(s), act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why, ...told(p, because), ...(goal && { goal }) }, t, p.walk * quick * paceWith(shareFor(p, o.kg)))
   if (!m || !clear(d, o, m.at, arrives(m))) return false
   put(d, p.id, m, t)
   const there = arrives(m)
@@ -1089,9 +1091,15 @@ function rare(d: Desk, p: Person, t: number): Can[] {
 function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) => number, because: Because): boolean {
   const l = d.lists[p.id]
   const was = last(d, p.id)
-  const wait = d.w.rows.offers.find((o) => o.by.includes('wait'))
+  const waits = (m: Move) => !!m.offer && !!d.book.offers.get(m.offer)?.by.includes('wait')
   /** the door they wait at already, and since when */
-  const door = wait && was.offer === wait.id ? d.book.sites.get(was.site!) : undefined
+  const door = waits(was) ? d.book.sites.get(was.site!) : undefined
+  // (each time another way to wait, of those that are theirs; and the same one until the door opens)
+  const ways = d.w.rows.offers.filter((o) => o.by.includes('wait') && fits(d, p, o))
+  const wait = door ? d.book.offers.get(was.offer!) : ways.length ? dice(d.w.n).of(p.id).of(`waits ${t}`).pick(ways) : undefined
+  // (so long after the last time that it is urgent, they hurry)
+  const before = l.findLast((m) => m.offer && !!d.book.offers.get(m.offer)?.by.includes('toilet') && arrives(m) < m.to)
+  const quick = before && t - before.to > (c.o.every?.[1] ?? Infinity) * HOUR ? HURRY : 1
   /** (in a room the door and the place beside it are two things of one home) */
   const at = (q: Site | undefined, s: Site) => !!q && (q.thing === s.thing || (q.of !== undefined && q.of === s.of))
   let since = t
@@ -1102,17 +1110,17 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
     const free = open(d, [p], s, t)
     const out = Math.max(t, ...others.flatMap((q) => tail(d.lists[q.id], t).flatMap((m) => (m.site === s.id ? [m.to] : []))))
     // (who waits there goes in first)
-    if ((!free && out === t) || (!at(door, s) && others.some((q) => last(d, q.id).offer === wait?.id && at(d.book.sites.get(last(d, q.id).site!), s)))) return []
-    const there = t + far(was.at, s.foot) / p.walk
+    if ((!free && out === t) || (!at(door, s) && others.some((q) => waits(last(d, q.id)) && at(d.book.sites.get(last(d, q.id).site!), s)))) return []
+    const there = t + far(was.at, s.foot) / (p.walk * quick)
     return [{ s, free, there, out, k: Math.max(there, out) }]
   })
   for (const { s, free, there, out } of all.toSorted((a, b) => a.k - b.k)) {
-    if (free && does(d, p, c.o, s, t, secs, because)) return true
+    if (free && does(d, p, c.o, s, t, secs, because, undefined, quick)) return true
     // (a moment after the other one, who sets off first)
     const to = out + 0.5
     if (free || !wait || (door ? to - since > QUEUE.most : to - there > QUEUE.soon)) continue
     const spots = at(door, s) ? [door!] : (d.book.sorts.get('wait') ?? []).filter((q) => at(q, s) && open(d, [p], q, t))
-    if (spots.some((q) => does(d, p, wait, q, t, (at) => Math.max(0.5, to - at), because))) return true
+    if (spots.some((q) => does(d, p, wait, q, t, (at) => Math.max(0.5, to - at), because, undefined, quick))) return true
   }
   return false
 }
