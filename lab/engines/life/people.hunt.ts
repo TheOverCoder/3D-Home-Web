@@ -351,11 +351,11 @@ export function judged(v: Lived, from = 0, to = v.until): Found[] {
         if (!(m.hides && !m.act) && m.act !== o.act) say('act', p.id, m.from, `${o.id} is played as ${m.act}, not ${o.act}`, -1)
         if (o.who && (o.who === 'kid') !== !!p.kid) say('child', p.id, m.from, `${o.id} is only for a ${o.who}`, -1)
         if (o.life && !o.life.includes(p.life)) say('life', p.id, m.from, `${o.id} is not for a ${p.life}`, -1)
-        if (at.sort === 'home' && at.id !== p.home) say('house', p.id, m.from, `${o.id} in ${at.id}, and lives in ${p.home}`, -1)
+        if ((at.sort === 'home' && at.id !== p.home) || (at.of !== undefined && at.of !== p.home)) say('house', p.id, m.from, `${o.id} in ${at.id}, and lives in ${p.home}`, -1)
         if (o.months && w.month !== undefined && !o.months.includes(w.month)) say('month', p.id, m.from, `${o.id} in month ${w.month}`, -1)
         if (dist(m.at, at.foot) > 0.02) say('where', p.id, m.from, `${o.id}: stands ${dist(m.at, at.foot).toFixed(2)} m from ${at.id}`, -1)
-        // (5.14: what needs dry weather is not done in the rain, two seconds after it began)
-        if (o.dry && done)
+        // (5.14: what needs dry weather is not done in the rain, but under a roof, two seconds after it began)
+        if (o.dry && done && !at.roof)
           for (const r of v.stirs) {
             if (r.kind !== 'rain') continue
             const wet = Math.max(r.t + HEEDS, arrives(m))

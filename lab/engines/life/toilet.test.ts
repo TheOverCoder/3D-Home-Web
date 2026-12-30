@@ -51,7 +51,7 @@ test('two to five times a day each, never seen in it, to the booth or home; and 
       home += of.filter((m) => m.site === p.home).length
       washed += did(l, 'wash-soap').length
       // (hands are washed after it, and never for themselves)
-      for (const [k, m] of l.entries()) if (m.offer === 'wash-soap') expect(l[k - 1].offer).toBe('toilet')
+      for (const [k, m] of l.entries()) if (k && m.offer === 'wash-soap') expect(l[k - 1].offer).toBe('toilet')
     }
   }
   expect([away > 5, home > 5, washed >= away * 0.9], `${away} ${home} ${washed}`).toEqual([true, true, true])
@@ -66,7 +66,7 @@ test('one booth for eight: some wait at the door, for a little, and go in; and n
       for (const [k, m] of l.entries()) {
         if (m.offer !== 'wait-toilet') continue
         const all = l.slice(k).findIndex((q) => q.offer !== 'wait-toilet')
-        if (l[k - 1].offer === 'wait-toilet' || all < 0) continue
+        if (l[k - 1]?.offer === 'wait-toilet' || all < 0) continue
         waits++
         secs += long(l.slice(k, k + all))
         most = Math.max(most, long(l.slice(k, k + all)))

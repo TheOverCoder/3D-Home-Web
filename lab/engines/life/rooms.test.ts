@@ -129,7 +129,8 @@ test('days in places with rooms hold: by the judge, and by the hunter in a few t
     for (const l of Object.values(s.lists))
       for (const m of l) {
         if (m.site?.includes(':in:')) inside++
-        if (m.site?.includes(':in:') && ['soup', 'oven', 'nap', 'hands', 'dishes'].includes(m.offer ?? '')) seen[m.offer!] = (seen[m.offer!] ?? 0) + 1
+        if (m.site?.includes(':in:')) expect(got.world.sites.find((q) => q.id === m.site)).toMatchObject({ of: expect.any(String), roof: true })
+        if (m.site?.includes(':in:') && ['soup', 'oven', 'nap', 'wash-soap', 'dishes'].includes(m.offer ?? '')) seen[m.offer!] = (seen[m.offer!] ?? 0) + 1
         if (m.offer?.startsWith('tv')) tv++
       }
   }
@@ -137,7 +138,7 @@ test('days in places with rooms hold: by the judge, and by the hunter in a few t
   expect(tv).toBeGreaterThan(0)
   // (the soup, the nap and the washing are seen where a home has a stove, a bed, a sink)
   console.log(seen)
-  for (const o of ['soup', 'nap', 'hands']) expect(seen[o] ?? 0, o).toBeGreaterThan(0)
+  for (const o of ['soup', 'nap', 'wash-soap']) expect(seen[o] ?? 0, o).toBeGreaterThan(0)
   for (const n of [1, 2, 3]) {
     const w = worldOf(n, planOf('town', n), ROWS, PEOPLE, true).world!
     const v = live(w, 4, [{ at: 0.2, does: 'rain', secs: 300 }, { at: 0.5, does: 'stop', who: 1, secs: 4, side: 0.3 }, { at: 0.7, does: 'box', turn: 0.3, far: 0.4, half: [0.4, 0.4], yaw: 0.2 }]) // prettier-ignore

@@ -23,12 +23,12 @@ const ROWS: readonly Offer[] = [
 ]
 const rares = (n: number) => Array.from({ length: n }, (_, k) => own({ id: `odd${k}`, act: 'handstand', by: ['grass', 'square', 'wall'], tags: ['wild'], odds: 1 }))
 const DAYS = 4
-/** Towns of random people with these rows beside the real ones (but for those that come by a clock; none given: all as they are), and the days that are written there. */
+/** Towns of random people with these rows beside the real ones (but for those that come by a clock, and real habits; none given: all as they are), and the days that are written there. */
 const lived = (more: readonly Offer[], as: (p: Person) => Person = (p) => p, days = DAYS): { w: World; s: State }[] =>
   [3, 5, 9].map((n) => {
     const t = townOf(n, 'town', 5)
     if (typeof t === 'string') throw new Error(t)
-    const w: World = { ...t, people: t.people.map(as), rows: { ...t.rows, offers: more.length ? [...t.rows.offers.filter((o) => !o.every), ...more] : t.rows.offers } }
+    const w: World = { ...t, people: t.people.map(as), rows: { ...t.rows, offers: more.length ? [...t.rows.offers.filter((o) => !o.every && !o.only), ...more] : t.rows.offers } }
     // (day by day, as a list lets go of what is long over)
     let s = begin(w)
     const lists = Object.fromEntries(w.people.map((p) => [p.id, [] as Move[]]))

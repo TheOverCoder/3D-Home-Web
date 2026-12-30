@@ -250,8 +250,14 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const short = lacks(q.sites, rows, people, kinds)
   if (short.length) return { world: null, why: `no ${short.join(', ')}` }
   const made = [...fitted.values()].map((f) => f.room)
-  if (rooms) keepRooms(q.sites, made)
-  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites: q.sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
+  // (what is in a room is under a roof, and for who lives there: write.ts, `theirs`)
+  const owned = (s: Site): Site => {
+    const room = made.find((r) => s.id.startsWith(`${r.house}:in:`))
+    return room ? { ...s, of: room.home, roof: true } : s
+  }
+  const sites = q.sites.map(owned)
+  if (rooms) keepRooms(sites, made)
+  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
 }
 /** The same in one go. */
 export function worldOf(n: number, p: Place, rows: Rows, people: readonly Person[], rooms = false): Read {

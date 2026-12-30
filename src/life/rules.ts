@@ -329,8 +329,11 @@ function follows(w: World, s: State, p: Person, told: Told, say: Say) {
     const row = byId(w.rows.offers, leads.offer)
     if (!row) return say('leads', p.id, m.to, `${leads.offer} is no offer`)
     if (!oldEnough(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
+    // (into no rooms but their own; and after a closed place in somebody's rooms, in those)
+    const was = byId(w.sites, m.site)
+    const near = (q: Site) => dist(q.foot, m.at) < FOLLOWS && (q.of === undefined || q.of === p.home) && (was?.of === undefined || !m.hides || q.of === was.of)
     // (on the spot: not where they are not seen)
-    if ((row.here && !m.hides) || w.sites.some((q) => q.sort !== 'home' && row.by.includes(q.sort) && dist(q.foot, m.at) < FOLLOWS && !full(w, s, p, q, m.to)))
+    if ((row.here && !m.hides) || w.sites.some((q) => q.sort !== 'home' && row.by.includes(q.sort) && near(q) && !full(w, s, p, q, m.to)))
       say('leads', p.id, m.to, `after ${m.offer ?? m.scene} comes ${leads.offer}, and not ${next.offer ?? next.scene}`)
   })
 }
@@ -342,8 +345,8 @@ function queues(w: World, s: State, p: Person, say: Say) {
     const from = arrives(m)
     if (k === 0 || m.way || m.from - l[k - 1].to > TICK) since = from
     if (m.to - since > WAITS && m.from - since <= WAITS) say('queue', p.id, since + WAITS, `waits ${(m.to - since).toFixed(0)} s at ${m.site}`)
-    const door = byId(w.sites, m.site)!.thing
-    const free = (t: number) => w.sites.some((q) => q.sort === 'toilet' && q.thing === door && !full(w, s, p, q, t))
+    const door = byId(w.sites, m.site)!
+    const free = (t: number) => w.sites.some((q) => q.sort === 'toilet' && (q.thing === door.thing || (q.of !== undefined && q.of === door.of)) && !full(w, s, p, q, t))
     let idle = 0
     for (let t = from; t < m.to; t++) if (free(t)) idle++
     // (who goes in next may have let somebody pass between them and the door)
