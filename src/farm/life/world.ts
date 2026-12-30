@@ -21,8 +21,6 @@ const CELL = 0.25
 /** How high a bench's seat is (the decoration's bench: its slats, src/models/decor.ts). */
 export const BENCH_SEAT = 0.46
 
-const CROSS_Z = (STREET.crossing.z0 + STREET.crossing.z1) / 2
-const BRIDGE_Z = (BRIDGE.z0 + BRIDGE.z1) / 2
 const JETTY_Z = (JETTY.z0 + JETTY.z1) / 2
 /** The sidewalks' south end as it is walked, the east one's north end (north of it a treasure may be hidden on it), and
  *  the lane's strip: its near side, as far as the car park's first bays. */
@@ -51,7 +49,7 @@ const BAYS: readonly Rect[] = [
   { x0: -44.6, x1: -43.55, z0: 23.1, z1: 24.1 },
 ]
 /** All that is walked lies in here: what is outside is not asked further. */
-const REACH: Rect = { x0: BROOK_AREA.x0, x1: -15, z0: -37.5, z1: BROOK_AREA.z1 }
+export const REACH: Rect = { x0: BROOK_AREA.x0, x1: -15, z0: -37.5, z1: BROOK_AREA.z1 }
 
 /** Whether a body's middle may be here: on what is paved (to its very edge where it ends in grass, a step short of a
  *  kerb and of a deck's edge), out of the water and off every place a treasure may hide. */

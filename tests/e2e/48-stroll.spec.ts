@@ -319,11 +319,12 @@ test.describe('the street and the brook’s park', () => {
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
-  test('people stroll it: still where the game is tested, walking when a test lets them, each back where the round began', async ({ game }) => {
+  test('people live a day of their own there: still where the game is tested, living on when a test lets them, and they notice you', async ({ game }) => {
     await game.ready('farm')
     const { page } = game
     await game.teleport(PLAZA.x, 1.4, PLAZA.z, 0, 0)
-    await page.waitForFunction((n) => (window as any).__home.strollers?.now().length === n, STROLLERS.length, { timeout: 60_000 })
+    // (their morning is written as the eye comes where they could show: at least as many are out as ever walked there)
+    await page.waitForFunction(() => (window as any).__home.strollers?.now().length >= 7, null, { timeout: 60_000 })
     const run = (seconds: number) =>
       page.evaluate((seconds) => {
         const s = (window as any).__home.strollers
@@ -331,7 +332,7 @@ test.describe('the street and the brook’s park', () => {
         s.run(seconds)
         return { before, after: s.now() }
       }, seconds)
-    // standing where they are: two frames on, nobody has moved
+    // their hour stands still: two frames on, nobody has moved
     const still = await page.evaluate(
       () =>
         new Promise<{ a: any[]; b: any[] }>((done) => {
@@ -341,26 +342,27 @@ test.describe('the street and the brook’s park', () => {
         }),
     )
     expect(still.b).toEqual(still.a)
-    expect(still.a.map((p) => p.id)).toEqual(STROLLERS.map((s) => s.id))
-    // somebody is sitting on a bench as the map opens (the pond's)
+    const ids = STROLLERS.map((s) => s.id)
+    for (const p of still.a) expect(ids).toContain(p.id)
+    // somebody is sitting on a bench as the map opens
     expect(still.a.filter((p) => p.pose === 'sit').length).toBeGreaterThanOrEqual(1)
-    // twenty seconds on: everybody who was walking has moved, and all of them stand clear of the water and the benches' backs
+    // twenty seconds on: several have covered ground, and all of them are clear of the water
     const on = await run(20)
-    const moved = on.after.filter((p: any, k: number) => Math.hypot(p.x - on.before[k].x, p.z - on.before[k].z) > 1)
-    expect(moved.length).toBeGreaterThanOrEqual(4)
+    const was = (id: string) => on.before.find((p: any) => p.id === id)
+    const moved = on.after.filter((p: any) => was(p.id) && Math.hypot(p.x - was(p.id).x, p.z - was(p.id).z) > 1)
+    expect(moved.length).toBeGreaterThanOrEqual(3)
     for (const p of on.after) expect(wet(p.x, p.z), `${p.id} is in the water at ${p.x}, ${p.z}`).toBe(false)
-    // they walk by themselves once a test lets them: frames on, the jogger has covered ground
+    // their hour runs once a test lets it: frames on, somebody has walked on
     const walked = await page.evaluate(
       () =>
         new Promise<number>((done) => {
           const s = (window as any).__home.strollers
-          const from = s.now().find((p: any) => p.id === 'jogger')
+          const from: any[] = s.now()
           s.walk(true)
           let n = 0
           const step = () => {
-            const now = s.now().find((p: any) => p.id === 'jogger')
-            const d = Math.hypot(now.x - from.x, now.z - from.z)
-            if (d > 0.5 || ++n > 600) {
+            const d = Math.max(0, ...s.now().map((p: any) => { const a = from.find((q) => q.id === p.id); return a ? Math.hypot(p.x - a.x, p.z - a.z) : 0 })) // prettier-ignore
+            if (d > 0.5 || ++n > 900) {
               s.walk(false)
               return done(d)
             }
@@ -370,6 +372,36 @@ test.describe('the street and the brook’s park', () => {
         }),
     )
     expect(walked).toBeGreaterThan(0.5)
+    // they notice you: stand a step and a half before someone who is sitting, and soon one of those about looks at
+    // you (src/life/notice.ts; nothing of it begins while their hour stands still)
+    const sitter = await page.evaluate(() => {
+      const s = (window as any).__home.strollers
+      s.hour(10.5)
+      const p = s.now().find((q: any) => q.pose === 'sit')
+      return { x: p.x + Math.sin(p.heading) * 1.5, z: p.z + Math.cos(p.heading) * 1.5 }
+    })
+    await game.teleport(sitter.x, 1.4, sitter.z, 0, 0)
+    const quiet = await page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done((window as any).__home.strollers.gaze().length)))))
+    expect(quiet).toBe(0)
+    const looks = await page.evaluate(
+      () =>
+        new Promise<any[]>((done) => {
+          const s = (window as any).__home.strollers
+          s.walk(true)
+          let n = 0
+          const step = () => {
+            const g = s.gaze()
+            if (g.length || ++n > 1500) {
+              s.walk(false)
+              return done(g)
+            }
+            requestAnimationFrame(step)
+          }
+          requestAnimationFrame(step)
+        }),
+    )
+    expect(looks.length).toBeGreaterThanOrEqual(1)
+    expect(['look', 'nod', 'wave']).toContain(looks[0].does)
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 

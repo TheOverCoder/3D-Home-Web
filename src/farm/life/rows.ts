@@ -67,17 +67,17 @@ const life = (id: string, label: string, ...out: readonly [number, number][]): L
 // (the way in from the haze and back takes most of a farm hour each: an hour is fifty seconds)
 // prettier-ignore
 const LIVES: readonly Life[] = [
-  life('feeder', 'משכים קום', [4.4, 10.5], [13.5, 18.5]),
+  life('feeder', 'משכים קום', [4.4, 11.6], [12.8, 18.5]),
   life('jogger', 'רץ', [5.2, 8.6], [16, 19.2]),
-  life('runner', 'רצה', [6, 9.6], [16.8, 20]),
-  life('reader', 'קוראת', [5.8, 12.6], [13.6, 18.8]),
-  life('walker', 'מטייל', [5.5, 11.8], [12.8, 19.6]),
-  life('visitor', 'מבקרת', [8.6, 20.4]),
-  life('passer', 'עובר אורח', [6.2, 9.4], [11.4, 14.6], [16.2, 21.6]),
-  life('couple', 'זוג', [7.4, 13.2], [15, 20.8]),
-  life('student', 'סטודנטית', [14.4, 24.3]),
-  life('owl', 'ציפור לילה', [16, 24.8]),
-  life('nurse', 'אחות', [6, 15.6]),
+  life('runner', 'רצה', [6, 9.6], [16.4, 19.2]),
+  life('reader', 'קוראת', [5.4, 13.4], [14.2, 18.8]),
+  life('walker', 'מטייל', [5.5, 11.6], [12.2, 19.2]),
+  life('visitor', 'מבקרת', [8.6, 19.6]),
+  life('passer', 'עובר אורח', [6.2, 9.4], [11.4, 14.6], [16.2, 19.8]),
+  life('couple', 'זוג', [7.4, 14.6], [15.6, 19.9]),
+  life('student', 'סטודנטית', [14.4, 24]),
+  life('owl', 'ציפור לילה', [16, 24.4]),
+  life('nurse', 'אחות', [5.5, 15.6]),
   life('gardener', 'גנן', [9.4, 17]),
 ]
 

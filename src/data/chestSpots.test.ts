@@ -11,7 +11,7 @@ import { HOME_LAND, defaultLayout, groundFree } from '../farm/layout'
 import { PARK_BAYS } from '../farm/park'
 import { MAILBOX } from '../farm/people/mailbox'
 import { contractorComes, contractorLeaves } from '../farm/script'
-import { STROLLERS } from '../farm/strollers'
+import { walks } from '../farm/life/world'
 import { PARK_LAMPS, PARK_PLANTERS, PARK_SHELTER, PARK_SIGN } from '../models/park'
 
 // Where a treasure chest may hide (src/data/chestSpots.ts): every row stands on ground a player can walk to, with room
@@ -159,7 +159,14 @@ describe('where a treasure chest may hide', () => {
       for (const way of ways) expect(fromWay(s, way), `${s.id} on the contractor's way`).toBeGreaterThan(0.75)
       expect(Math.hypot(s.x - CONTRACTOR_STAND.x, s.z - CONTRACTOR_STAND.z), `${s.id} where you stand at his window`).toBeGreaterThan(0.7)
       // the people out walking (the street's sidewalks, the park's round) pass a chest by: none walks through one
-      for (const walker of STROLLERS) expect(fromWay(s, [walker.start, ...wayOf(walker.steps)]), `${s.id} on the way of ${walker.id}`).toBeGreaterThanOrEqual(0.6)
+      for (const [x, z] of [
+        [r.x0, r.z0],
+        [r.x1, r.z0],
+        [r.x0, r.z1],
+        [r.x1, r.z1],
+        [s.x, s.z],
+      ])
+        expect(walks(x, z), `${s.id} on the strollers' ground`).toBe(false)
     }
   })
 

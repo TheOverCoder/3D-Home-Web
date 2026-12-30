@@ -13,6 +13,8 @@ paths:
   - "src/farm/Stroll.tsx"
   - "src/farm/{strollers,strollPeople,strollReach}.ts"
   - "src/farm/strollers.test.ts"
+  - "src/farm/life/**/*"
+  - "src/life/**/*"
   - "tests/e2e/48-stroll.spec.ts"
   - "src/farm/car/**/*"
   - "src/farm/state/car.ts"
@@ -61,12 +63,17 @@ paths:
   (`setWorldLamps`, beside the farm's own lamps' light) only while you are out among them at night (west of the car park):
   inside the farm they are glowing glass over painted pools, and a farm with no light of its own keeps one set of
   programs there.
-- The strollers (`STROLLERS`, `src/farm/strollers.ts`): life only — a look on dice of their own, a speed, a movement
-  script that ends where it begins — drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them, and
+- The strollers (`STROLLERS`, `src/farm/strollers.ts`): life only — a body with a look on dice of their own, living
+  the day of a person of the living world's brain (`src/life`; the game's rows for it, the park as its `World` and its
+  clock are `src/farm/life`: who is out in which hours, what is done where, the paving as the only ground; the days
+  written in a worker by the farm's hour and rain, begun anew at any jump of the hour) — posed by `poseByLife`
+  (`strollPeople.ts`: what is played moves the hands, nothing is held; they look at the player, nod, wave and step
+  aside by `src/life/notice.ts`), drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them, and
   `SEATED_PEOPLE` those who wear the seated legs: a crowd's part draws no more than it was made for, `12-models`
-  counts them), never saved, never east of the car park; they stand still where the game is tested (a ?debug page unless `&stroll=on`;
+  counts them), never saved, never east of the car park; their hour stands still at one moment of a morning where the
+  game is tested (a ?debug page unless `&stroll=on`;
   `__home.strollers.walk`). Not `PEOPLE` rows: they have no name, voice or portrait. `HIDING_SPOTS` are the places
   a treasure chest hides there (rows of `CHEST_SPOTS` through `src/data/chestSpots.ts`: open ground, 0.6 m clear, an
-  id the save keeps, its lock facing where there is room to stand, off every stroller's way). A deck's end on land has an unseen ramp
+  id the save keeps, its lock facing where there is room to stand, off the strollers' paving). A deck's end on land has an unseen ramp
   (`deckRamps`): a step of nine centimetres taken in one stride throws the floating body at a low frame rate.
   `48-stroll` walks it all.
