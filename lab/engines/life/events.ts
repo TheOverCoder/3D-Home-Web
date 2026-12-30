@@ -1,4 +1,5 @@
 import { LIVES, TRAITS } from './lives'
+import { GOALS } from './goals'
 import { OFFERS } from './offers'
 import type { Event, Rows } from '../../../src/life/rows'
 import { PACK_ROWS } from '../packs/index.rows'
@@ -92,4 +93,4 @@ export const EVENTS: readonly Event[] = [
     'המשקפיים {שלו|שלה} נעלמו שוב', { given: 'קראת לעזרה, והם נמצאו תוך דקה. על הראש', passed: 'בערב הם נמצאו לבד. על הראש, כמובן' }),
 ]
 
-export const ALL: Rows = { offers: [...OFFERS, ...PACK_ROWS.offers], scenes: [...SCENES, ...PACK_ROWS.scenes], lives: LIVES, traits: TRAITS, events: EVENTS }
+export const ALL: Rows = { offers: [...OFFERS, ...PACK_ROWS.offers], scenes: [...SCENES, ...PACK_ROWS.scenes], lives: LIVES, traits: TRAITS, events: EVENTS, goals: GOALS }

@@ -59,8 +59,10 @@ const PARTS: readonly { to: number; said: readonly string[] }[] = [
   { to: 19.5, said: ['לפנות ערב', 'כשהיום התקרר', 'לקראת ערב', 'כשהשמש התחילה לרדת', 'בשעה של אור זהוב', 'רגע לפני הערב', 'כשהאור נהיה רך'] },
   { to: 99, said: ['בערב', 'כשירד הערב', 'אחרי השקיעה', 'כשנדלקו הפנסים', 'בשעות הערב', 'כשהכיכר התחילה להשתתק', 'מאוחר בערב'] },
 ]
-/** What everybody does now and then, on the spot or in the toilet and round it: seen, and nothing one tells. */
-export const everyday = (w: Pick<World, 'rows'>, m: Move) => ((o) => !!o && (!!o.here || !!o.tags?.some((q) => q === 'toilet' || q === 'wash')))(byId(w.rows.offers, m.offer))
+/** What everybody does now and then, on the spot or in the toilet and round it, and what is only fetched from home or put back
+ *  there: seen, and nothing one tells. */
+export const everyday = (w: Pick<World, 'rows'>, m: Move) =>
+  ((o) => !!o && (!!o.here || !!o.tags?.some((q) => q === 'toilet' || q === 'wash') || (!!m.goal && o.by.every((q) => q === 'home'))))(byId(w.rows.offers, m.offer))
 /** Since when, by the part of the day ("since noon"). */
 const SINCE = ['לפנות בוקר', 'הבוקר', 'הבוקר', 'הצהריים', 'אחר הצהריים', 'הערב', 'הערב']
 type Ends = { up: readonly string[]; bed: readonly string[] }
@@ -183,8 +185,11 @@ const NEEDED: Record<Need, string> = { sleep: '{הוא עייף|היא עייפ�
 // prettier-ignore
 const TIMELY: Record<Need, string> = { sleep: 'זו שעת השינה', food: 'זו שעת ארוחה', rest: 'זו שעת מנוחה', fun: 'זה הזמן לכיף', talk: 'זו השעה לפגוש אנשים', work: 'זה זמן עבודה' }
 const EVERYONE: Record<string, string> = { toilet: '{הוא צריך|היא צריכה} לשירותים', wash: 'אחרי השירותים שוטפים ידיים' }
-/** Why somebody does what they do, with its "כי"; null when it is not told (they have no tags, or only stand there). */
+/** Why somebody does what they do, with its "כי", or what it is for, with its "כדי"; null when it is not told (they have no tags
+ *  and no purpose, or only stand there). */
 export function reason(m: Move, p: Person, w: Pick<World, 'people'> & { rows?: Rows }, s?: State): string | null {
+  const goal = byId(w.rows?.goals ?? [], m.goal?.id)
+  if (goal) return goal.because
   const { by, of = '' } = m.because ?? {}
   if (!by) return null
   const event = () => {
@@ -202,7 +207,6 @@ export function reason(m: Move, p: Person, w: Pick<World, 'people'> & { rows?: R
     rare: () => 'פתאום בא {לו|לה}',
     rain: () => 'יורד גשם',
     event,
-    // (a goal's own words say what it is for: src/life/rows.ts, `Goal.because`)
     goal: () => 'יש {לו|לה} תוכנית',
   }
   return `כי ${said(words[by](), she(p))}`

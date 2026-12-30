@@ -4,6 +4,8 @@ import { DAY, HOUR, byId, type Move, type Offer, type Person, type State, type W
 import { arrives } from '../../../src/life/read'
 import { begin, write } from '../../../src/life/write'
 import { ALL } from './events'
+import { OFFERS } from './offers'
+import { SCENES } from './scenes'
 import { townOf } from './people.hunt'
 
 // What is not chosen by need: what everybody does now and then (a clock), a habit (the same clock, only for who has it), the
@@ -23,12 +25,13 @@ const ROWS: readonly Offer[] = [
 ]
 const rares = (n: number) => Array.from({ length: n }, (_, k) => own({ id: `odd${k}`, act: 'handstand', by: ['grass', 'square', 'wall'], tags: ['wild'], odds: 1 }))
 const DAYS = 4
-/** Towns of random people with these rows beside the real ones (but for those that come by a clock, and real habits; none given: all as they are), and the days that are written there. */
+/** Towns of random people with these rows beside the first ones (no pack's, so that nothing here hangs on what a pack brings; but for
+ *  those that come by a clock, and real habits; none given: all as they are), and the days that are written there. */
 const lived = (more: readonly Offer[], as: (p: Person) => Person = (p) => p, days = DAYS): { w: World; s: State }[] =>
   [3, 5, 9].map((n) => {
     const t = townOf(n, 'town', 5)
     if (typeof t === 'string') throw new Error(t)
-    const w: World = { ...t, people: t.people.map(as), rows: { ...t.rows, offers: more.length ? [...t.rows.offers.filter((o) => !o.every && !o.only), ...more] : t.rows.offers } }
+    const w: World = { ...t, people: t.people.map(as), rows: more.length ? { ...t.rows, offers: [...OFFERS.filter((o) => !o.every && !o.only), ...more], scenes: SCENES } : t.rows }
     // (day by day, as a list lets go of what is long over)
     let s = begin(w)
     const lists = Object.fromEntries(w.people.map((p) => [p.id, [] as Move[]]))
@@ -47,9 +50,12 @@ const each = (l: { w: World; s: State }[]) => l.flatMap(({ w, s }) => w.people.m
 const did = (l: readonly Move[], ...ids: string[]) => l.filter((m) => m.offer && ids.includes(m.offer) && arrives(m) < m.to)
 
 test('by the clock: everybody, as often as it says, two rows of one act together, what follows it at once, and no meal is missed', () => {
-  for (const { w, p, l } of each(lived(ROWS))) {
+  const all = each(lived(ROWS))
+  // (two and nearly three times a day in the mean of them all; one alone may have a day with no room for it)
+  for (const [ids, mean] of [[['yawns'], 1.7], [['errand', 'errand-too'], 2.4]] as const) expect(all.reduce((n, { l }) => n + did(l, ...ids).length, 0) / all.length / DAYS, ids[0]).toBeGreaterThan(mean) // prettier-ignore
+  for (const { w, p, l } of all) {
     for (const [ids, from, least] of [
-      [['yawns'], 5, 1.2],
+      [['yawns'], 5, 1],
       [['errand', 'errand-too'], 4, 1.5],
     ] as const) {
       const of = did(l, ...ids)

@@ -8,7 +8,7 @@ import { line, reason } from './tell'
 // Whatever somebody does has a reason, a true one, in words that are whole for him and for her.
 
 const whole = (text: string | null, of: string) => {
-  expect(text, of).toMatch(/^כי [א-ת][^{}[\]|@#]*[א-ת]$/)
+  expect(text, of).toMatch(/^(כי|כדי) [א-ת][^{}[\]|@#]*[א-ת]$/)
   expect(text, of).not.toMatch(/undefined|null| {2}/)
 }
 test('every act of random people says why, and it is so', () => {
@@ -40,7 +40,7 @@ test('every act of random people says why, and it is so', () => {
   for (const q of ['tag', 'need', 'hours', 'everyone', 'event']) expect(by.get(q) ?? 0, q).toBeGreaterThan(0)
 }, 60_000)
 
-test('each reason there is has its words, and who has no tags is told as before', () => {
+test('each reason there is has its words, and who has no tags is told as before, but what they do for a purpose', () => {
   const w = townOf(1)
   if (typeof w === 'string') throw new Error(w)
   const move = (because?: Move['because']): Move => ({ from: 0, to: 1, at: [0, 0], yaw: 0, why: 'קריאה', offer: 'read', because })
@@ -53,5 +53,5 @@ test('each reason there is has its words, and who has no tags is told as before'
     for (const of of ['toilet', 'wash']) whole(reason(move({ by: 'everyone', of }), p, w), of)
   }
   const s = write(w, begin(w), DAY)
-  for (const p of w.people) for (const m of s.lists[p.id]) expect([m.because, reason(m, p, w, s)]).toEqual([undefined, null])
+  for (const p of w.people) for (const m of s.lists[p.id]) expect([m.because, reason(m, p, w, s)]).toEqual([undefined, m.goal ? w.rows.goals?.find((g) => g.id === m.goal!.id)?.because : null])
 })
