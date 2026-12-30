@@ -51,6 +51,7 @@ const ROWS: Record<string, Family> = {
   'high-seat': piece('כיסא גבוה', ['barstool']),
   toilet: piece('אסלה', ['toilet']),
   sink: piece('כיור', ['basin']),
+  stove: piece('תנור', ['stove']),
   tv: piece('טלוויזיה', ['television']),
   bed: piece('מיטה', ['bed', 'daybed', 'couch']),
   ...packed('families'),

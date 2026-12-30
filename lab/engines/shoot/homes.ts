@@ -24,9 +24,21 @@ import { begin, write } from '../../../src/life/write'
 // A shot: `two` (two in one room), `door` (one in the doorway of a closed home), `tv` (one before the television),
 // `cut` (an open home from its cut side); `hour` lights it otherwise (22: night), `far`, `up` and `side` move the camera,
 // `house` asks for one home, `k` for a later moment, `offer` for somebody who does that (a row's name) in a `cut`; `rain`
-// and `winter`: it rains, or snows. The job's `style` is the place's kind (a town otherwise).
+// and `winter`: it rains, or snows; `near`: the camera looks at them, not at the room's middle. The job's `style` is the place's kind (a town otherwise).
 
-type Shot = { what: 'two' | 'door' | 'tv' | 'cut'; hour?: number; far?: number; up?: number; side?: number; k?: number; house?: string; offer?: string; rain?: boolean; winter?: boolean }
+type Shot = {
+  what: 'two' | 'door' | 'tv' | 'cut'
+  hour?: number
+  far?: number
+  up?: number
+  side?: number
+  k?: number
+  house?: string
+  offer?: string
+  rain?: boolean
+  winter?: boolean
+  near?: boolean
+}
 const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
 ;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; style?: string; cols?: number; shots: Shot[] }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
@@ -149,7 +161,7 @@ const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, year
     const far = shot.far ?? (shot.what === 'door' ? 7 : shot.what === 'cut' ? 15 : 9)
     const up = shot.up ?? (shot.what === 'door' ? 0.22 : 0.5)
     const side = shot.side ?? (shot.what === 'door' ? Math.PI + 0.5 : -0.55)
-    const aim = shot.what === 'cut' || shot.what === 'two' ? m.room.at : shot.what === 'door' ? m.room.door : [x, z]
+    const aim = shot.near ? [x, z] : shot.what === 'cut' || shot.what === 'two' ? m.room.at : shot.what === 'door' ? m.room.door : [x, z]
     const eye = placed(m.room, Math.sin(side) * Math.cos(up) * far, Math.cos(side) * Math.cos(up) * far)
     c.position.set(eye[0] - m.room.at[0] + aim[0], Math.sin(up) * far + 0.9, eye[1] - m.room.at[1] + aim[1])
     c.lookAt(aim[0], 0.9, aim[1])
