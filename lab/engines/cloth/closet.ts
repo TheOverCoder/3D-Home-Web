@@ -132,7 +132,7 @@ export function outfitFor(closet: Closet, what: Need | Mood, d: Dice): Dressed {
   const of = (...n: Need[]) => outfits.filter((q) => n.includes(q.for))
   const pick = (l: Dressed[]) => d.of('which').pick(l)
   if (need !== 'plain' && need !== 'out') return pick(of(need))
-  if (yes(d.of('surprise'), taste.surprise)) return pick(of('plain', 'sport', 'out').filter((q) => q.for !== need))
+  if (yes(d.of('surprise'), taste.surprise)) return pick(of('plain', 'out').filter((q) => q.for !== need))
   const style = need === 'plain' && taste.style && yes(d.of('style'), taste.style.often) ? outfits.filter((q) => q.style === taste.style!.id) : []
   return pick(style.length ? style : of(need))
 }
