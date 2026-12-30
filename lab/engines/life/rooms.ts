@@ -43,6 +43,9 @@ export type RoomIn = {
   door: P
   /** where its television's screen is, and how high (none: it has none) */
   tv?: [x: number, y: number, z: number]
+  /** the pieces one stands at (a sink, a stove, a counter), by where one stands: how high its edge is and how far before the
+   *  feet (metres), for the mover (`before`) */
+  edges: { at: P; rim: number; front: number }[]
   /** what it is made again from, for whoever draws it (`furnish(values, seed, undefined, ask)`) */
   values: Values
   seed: number
@@ -178,8 +181,15 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
           tries: tries.map(([x, z]) => look(x, z, Math.atan2(screen.x - x, screen.z - z), [screen.x, screen.z])),
         })
     }
+    // the edge of what one stands at: the nearest piece before the feet, a chest high at most (over that it is a hood)
+    const edges = R.stands.flatMap((m) => {
+      const [x, z, t] = [m.at[0], m.at[2], m.turn ?? 0]
+      const near = (q: (typeof R.L.items)[number]) => Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - z, 0, z - q.z1))
+      const piece = R.L.items.filter((q) => !q.soft && q.y1 - FY > 0.5 && near(q) < 0.6 && (q.x - x) * Math.sin(t) + (q.z - z) * Math.cos(t) > 0).sort((a, b) => near(a) - near(b))[0]
+      return piece ? [{ at: out(x, z), rim: piece.y1 - FY > 1.2 ? 0.9 : piece.y1 - FY, front: Math.max(0.2, near(piece)) }] : []
+    })
     const fitted: Fitted = {
-      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, values, seed: made.seed, ask },
+      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
       boxes,
       wants,
     }

@@ -71,6 +71,14 @@ test('every lived house of thirty places: its room stands inside its boxes and i
         sum.waits += has('wait')
         sum.basins += Math.min(1, has('basin'))
         sum.tvs += Math.min(1, has('tv'))
+        // (whoever stands at a sink or a stove is told its real edge: a counter's height, a step before the feet)
+        for (const q of mine.filter((o) => o.sort === 'basin' || o.sort === 'stove')) {
+          const e = f.room.edges.find((o) => Math.hypot(o.at[0] - q.foot[0], o.at[1] - q.foot[1]) < 0.15)
+          expect(e, q.id).toBeDefined()
+          expect(e!.rim, q.id).toBeGreaterThan(0.45)
+          expect(e!.rim, q.id).toBeLessThanOrEqual(1.2)
+          expect(e!.front, q.id).toBeLessThan(0.6)
+        }
         // (free floor before the screen: 1.2 to 2 m from it and turned to it)
         for (const q of mine.filter((o) => o.sort === 'screen')) {
           sum.screens++

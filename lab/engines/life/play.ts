@@ -97,6 +97,18 @@ export class Play {
   rooms: readonly RoomIn[] = []
   open: string | null = null
   private readonly ajar = new Map<string, number>()
+  /** The edge of the piece that stands before a spot: how high, how far before the feet (none: as the mover has it). */
+  private edgeAt(site = ''): [rim?: number, front?: number] {
+    let e = this.edges.get(site)
+    if (e) return e
+    const s = this.sites.get(site)
+    const r = s && this.rooms.find((o) => site.startsWith(`${o.house}:`))
+    const at = r?.edges.find((o) => Math.hypot(o.at[0] - s!.foot[0], o.at[1] - s!.foot[1]) < 0.15)
+    e = at ? [at.rim, at.front] : []
+    this.edges.set(site, e)
+    return e
+  }
+  private readonly edges = new Map<string, [rim?: number, front?: number]>()
   /** Is this one drawn now? */
   drawn = (id: string) => !!this.all.find((q) => q.id === id)?.body.p.root?.visible
   /** Someone goes through a door (its spot's name), and how far it stands open for them (0 to 1). */
@@ -604,6 +616,8 @@ export class Play {
     }
     q.rest = rest
     mover.rest(rest, here.move.seat)
+    // (what they stand before, as it really is there: the hands go to its edge)
+    mover.before(...this.edgeAt(here.move.site))
   }
 }
 /** Where someone's head is, in the world. */
