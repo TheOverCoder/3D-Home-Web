@@ -4,7 +4,6 @@ import { dice, type Dice } from '../base/dice'
 import { surprise, type Engine, type Recipe } from '../base/engine'
 import type { Row, Style, Values } from '../base/rows'
 import { thingTris, type Mark, type Thing } from '../base/thing'
-import { wear } from '../base/wear'
 import buildings from '../buildings/engine'
 import { lines } from '../buildings/line'
 import { yard } from '../buildings/yard'
@@ -16,7 +15,9 @@ import { LIVED, THINGS, YARD } from '../life/sites'
 import { ACTS } from '../motion/acts'
 import type { What } from '../motion/pair'
 import nature from '../nature/engine'
+import { keep, type Kept } from './keep'
 import { THEMES, themeOf, type Doing, type Theme } from './themes'
+import { MEANS, wealthy } from './wealth'
 
 // A whole place out of one number: houses round a yard, what grows about them, paths, a pond, what stands outside, and
 // people with something to do. All of it is made by the other engines; here is only where each stands and what goes with
@@ -53,7 +54,7 @@ export type Ground = {
   water: { at: [number, number]; r: [number, number]; yaw: number; bends: [number, number, number] } | null
   /** a paved middle */
   square: number
-  /** 0 to 1: how long nobody mowed or weeded (cover.ts) */
+  /** 0 to 1: how long nobody mowed or weeded (cover.ts); keep.ts says it */
   wild?: number
 }
 export type Place = {
@@ -65,6 +66,10 @@ export type Place = {
   tris: number
   /** what was added or moved so that people can live here (`life`) */
   mended?: string[]
+  /** how it is kept, what it was made as before that (as new, its fittings on), and what has grown over it (keep.ts) */
+  kept?: Kept
+  fresh?: Item[]
+  grown?: Item[]
   /** a room's woven rugs, drawn as people's cloths are */ woven?: BufferGeometry | null
 }
 
@@ -97,6 +102,7 @@ export const ROWS: readonly Row[] = [
   { kind: 'range', key: 'seats', label: 'מקומות לשבת', group: 'מסביב', min: 0, max: 4, step: 1, usual: 2, as: 'n', when: out },
   { kind: 'range', key: 'years', label: 'שנים', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
   { kind: 'range', key: 'neglect', label: 'הזנחה', group: 'מצב המקום', min: 0, max: 1, usual: 0, as: '%', still: true },
+  { kind: 'choice', key: 'means', label: 'מי גר פה', group: 'מצב המקום', options: MEANS.map(([a, b]): [string, string] => [a, b]), usual: 'usual', still: true },
   // (never by the dice: it adds to a place, and what is there without it is made as ever)
   { kind: 'toggle', key: 'life', label: 'שכנים גרים בו', group: 'אנשים', usual: false, still: true, when: out },
 ]
@@ -140,9 +146,8 @@ class Yard {
   constructor(
     readonly d: Dice,
     readonly theme: Theme,
-    /** how the place is kept (base/wear.ts) */
-    readonly years = 0,
-    readonly neglect = 0,
+    /** how well off who lives there is (wealth.ts) */
+    readonly means = 'usual',
   ) {}
   free(x: number, z: number, r: number, path = 0): boolean {
     for (const f of this.full) if (Math.hypot(f.x - x, f.z - z) < f.r + r) return false
@@ -166,8 +171,8 @@ class Yard {
   make(what: string, e: Engine<Thing>, seed: number, style: string, set: Values = {}): Item {
     const r = surprise(e, seed, { style })
     const values = Object.keys(set).length ? e.settle!({ ...r.values, ...set }) : r.values
-    const thing = wear(e.make(values, r.seed), this.years, this.neglect, r.seed)
-    return { what, recipe: { ...r, values }, thing, spots: [] }
+    const own = this.means === 'usual' ? values : wealthy(e.id, what, values, this.means, r.seed)
+    return { what, recipe: { ...r, values: own }, thing: e.make(own, r.seed), spots: [] }
   }
   /** Something that stands outside, of a kind not there yet (`only`: one of these), in the colours of the houses. */
   outside(d: Dice, colours: unknown, only?: string[]): Item | null {
@@ -365,10 +370,16 @@ function around(points: [number, number][]): [[number, number], number] {
 }
 
 export function* raise(v: Values, seed: number): Generator<Item, Place> {
+  const fresh = yield* made(v, seed)
+  const all = { years: (v.years as number) || 0, left: (v.neglect as number) || 0 }
+  return yield* keep(fresh, { all }, seed)
+}
+/** The place as new. */
+function* made(v: Values, seed: number): Generator<Item, Place> {
   const d = dice(seed)
   if (v.where === 'inside') return yield* inside(v, d)
   const t = themeOf(v.where)
-  const y = new Yard(d, t, v.years as number, v.neglect as number)
+  const y = new Yard(d, t, v.means as string)
   const n = v.houses as number
   const mended: string[] = []
 
@@ -815,7 +826,7 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
     items: y.items.filter((i) => i.spots.length),
     people: y.people,
     ...(v.life ? { mended } : {}),
-    ground: { r: edge, mid, a: t.ground[0], b: t.ground[1], path: t.path, paths: y.paths, beds, water, square, ...(y.neglect ? { wild: y.neglect } : {}) },
+    ground: { r: edge, mid, a: t.ground[0], b: t.ground[1], path: t.path, paths: y.paths, beds, water, square },
     tris: y.tris,
   }
 }
@@ -1119,14 +1130,14 @@ export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, play
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]
-  const y = new Yard(d, t, v.years as number, v.neglect as number)
+  const y = new Yard(d, t, v.means as string)
   const r = surprise(room as Engine<Thing>, Math.floor(d.of('room')() * 1e9))
   if (v.room !== 'any') r.values = room.settle!({ ...r.values, room: v.room })
   // (in the evening it is dark behind the windows too)
   if (v.hour === 'dusk' && r.values.view === 'auto') r.values = { ...r.values, view: 'night' }
+  r.values = y.means === 'usual' ? r.values : wealthy('room', 'room', r.values, y.means, r.seed)
   const made = furnish(r.values, r.seed)
-  const thing = wear(made.b.done(6, false), y.years, y.neglect, r.seed)
-  if (thing.wear) thing.wear.inside = true
+  const thing = made.b.done(6, false)
   const i: Item = { what: 'room', recipe: r, thing, spots: [] }
   yield i
   y.add(i, { at: [0, 0], yaw: 0 })

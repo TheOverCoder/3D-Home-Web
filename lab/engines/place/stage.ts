@@ -12,7 +12,7 @@ import { person, type Wish } from '../../people/engine/people'
 import { MOODS } from '../../people/engine/recipe'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
-import { build, discard, type Built } from '../base/thing'
+import { build, discard, thingTris, type Built } from '../base/thing'
 import { wornOf } from '../base/wear'
 import { clothMesh } from '../cloth/thing'
 import motion, { actOf, FACES, idles, pair, waysIn, type Mover, type Rest, type Together, type Ways, type What } from '../motion/engine'
@@ -273,15 +273,12 @@ export class PlaceStage {
   gone = false
   tris = 0
   constructor(
-    readonly plan: Place,
+    public plan: Place,
     readonly w: Where,
     readonly seed: number,
     px = 2048,
   ) {
-    const s = still(plan.items)
-    this.root.add(s)
-    for (const m of s.children) this.own.push((m as THREE.Mesh).geometry)
-    this.tris = plan.tris
+    this.stand(plan)
     if (plan.woven) {
       const m = clothMesh(plan.woven)
       this.root.add(m)
@@ -304,11 +301,6 @@ export class PlaceStage {
       for (const m of [floor, under]) m.position.set(g.mid[0], 0, g.mid[1])
       this.root.add(floor, under)
       this.own.push(map, geo, mat, rim, rimMat)
-      for (const m of covered(plan, g, seed)) {
-        this.root.add(m)
-        this.own.push(m.geometry)
-        this.tris += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3
-      }
       if (g.water) {
         const q = g.water
         const pond = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2)
@@ -348,6 +340,23 @@ export class PlaceStage {
     }
     w.scene.add(this.root)
     this.light()
+  }
+  private stands: THREE.Object3D[] = []
+  /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
+   *  ground, its light and its people stay. It takes a moment, so it belongs behind something (dust, a blink), never in every frame. */
+  stand(plan: Place) {
+    this.plan = plan
+    const was = this.stands
+    const s = still([...plan.items, ...(plan.grown ?? [])])
+    this.stands = [s, ...(plan.ground ? covered(plan, plan.ground, this.seed) : [])]
+    this.root.add(...this.stands)
+    for (const o of was) this.lose(o)
+    this.tris = plan.tris + (plan.grown ?? []).reduce((n, i) => n + thingTris(i.thing) * i.spots.length, 0)
+    for (const m of this.stands.slice(1) as THREE.Mesh[]) this.tris += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3
+  }
+  private lose(o: THREE.Object3D) {
+    this.root.remove(o)
+    o.traverse((m) => (m as THREE.Mesh).geometry?.dispose())
   }
   private readonly time = { value: 0 }
   private hour() {
@@ -612,6 +621,7 @@ export class PlaceStage {
     this.gone = true
     setSculptGlow(0)
     this.w.scene.remove(this.root)
+    for (const o of this.stands) this.lose(o)
     for (const o of this.own) o.dispose()
     for (const a of this.actors) {
       a.p.mesh.geometry.dispose()

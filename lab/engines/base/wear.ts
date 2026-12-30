@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from 'three'
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { INSIDE, MATTERS, type Matter } from '../../../src/lib/sculpt/matter'
 import { dice } from './dice'
+import { mean, type Left } from './keep'
 import type { Thing } from './thing'
 
 // How things age and are left, and are put right again. Two numbers: `years` fade and grey, and stay; `neglect` is dirt,
@@ -778,7 +779,8 @@ function faces(s: Shape): Int32Array {
 
 /** A thing after these years and this neglect: the same shape with pieces that lean, hang or are gone. The same numbers, the
  *  same thing; at 0 and 0 it is the thing itself. What it is given is not changed. */
-export function wear(t: Thing, years: number, neglect: number, seed: number): Thing {
+export function wear(t: Thing, years: number, left: Left, seed: number): Thing {
+  const neglect = mean(left)
   if (!years && !neglect) return t
   // (what grows, or is all of cloth or earth, has nothing that comes off)
   if (!Object.values(t.parts).some((p) => GOES[p.is ?? 'none'] || told.has(p.shape))) return { ...t, wear: { years, neglect } }

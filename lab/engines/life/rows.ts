@@ -174,6 +174,8 @@ export type World = {
   sites: readonly Site[]
   people: readonly Person[]
   rows: Rows
+  /** how neglected its things are when the days begin (0 to 1), by their names (`Site.thing`); none: all are looked after */
+  left?: Readonly<Record<string, number>>
   /** the month (1 to 12), for offers that have one; none: any */
   month?: number
 }
