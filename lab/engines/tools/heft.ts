@@ -93,4 +93,6 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   foam: [0.01, 0],
   lipstick: [0.02, 21],
   perfume: [0.2, 25],
+  boothdoor: [12, 18],
+  emptyroll: [0.01, 0],
 }
