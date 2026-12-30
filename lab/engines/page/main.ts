@@ -18,6 +18,7 @@ import toolbox from '../tools/engine'
 import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
+import { doingTab, leaveDoing } from './doing-tab'
 import { Life } from './life'
 import { wear } from '../base/wear'
 import { Panel } from './panel'
@@ -33,6 +34,7 @@ const tabs: Tab[] = [
   { id: 'clothes', title: 'בגדים', open: () => (people(), clothesTab()) },
   { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), clothTab()) },
   { id: 'motion', title: 'תנועה', open: () => (people(), motionTab()) },
+  { id: 'doing', title: 'התנהגות', open: () => (people(), doingTab()), leave: leaveDoing },
 ]
 
 const people = () => {

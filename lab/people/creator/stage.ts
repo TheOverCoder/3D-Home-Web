@@ -26,14 +26,18 @@ export class Stage {
   near = false
   fps = 0
   person: Person | null = null
-  private mover: Mover = motion.make(HOW, 1)
+  mover: Mover = motion.make(HOW, 1)
   private chair: Built | null = null
   private alive: Alive | null = null
-  private r: THREE.WebGLRenderer
-  private scene = new THREE.Scene()
-  private cam = new THREE.PerspectiveCamera(24, 1, 0.05, 60)
-  private orbit: OrbitControls
+  readonly r: THREE.WebGLRenderer
+  readonly scene = new THREE.Scene()
+  readonly cam = new THREE.PerspectiveCamera(24, 1, 0.05, 60)
+  readonly orbit: OrbitControls
   still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  /** a time of their own (slower, or stopped); none: the world's */
+  clock: { at: number; take(real: number): number } | null = null
+  /** after each pose, before the picture: whoever looks on follows a hand here. True: the picture was drawn there */
+  drawn: ((dt: number) => boolean) | null = null
   constructor(readonly canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     const r = this.r
@@ -91,6 +95,16 @@ export class Stage {
       this.carry(this.own)
     }
   }
+  /** What they do now, again from its beginning, and on to this moment of it (seconds): nobody moves backwards. */
+  again(to = 0) {
+    this.mover = motion.make(this.how, this.seed)
+    this.mover.rest(this.how.rest as Rest, this.seatOf(this.how))
+    this.hands?.drop()
+    this.hands = null
+    this.carry(this.own)
+    this.mover.ground = 'stays'
+    for (let t = 0; this.person && t < to - 1e-6; t += 1 / 60) this.mover.step(this.person, t, Math.min(1 / 60, to - t))
+  }
   private seed = 1
   private seat = 0
   /** A chair stands behind whoever sits, as high as it is. */
@@ -111,6 +125,10 @@ export class Stage {
     return this.chair ? this.seat : 0
   }
   private back = 0
+  /** What stands behind them, seen or not. */
+  behind(on: boolean) {
+    if (this.chair) this.chair.root.visible = on
+  }
   put(p: Person) {
     const was = this.person
     if (was) {
@@ -262,34 +280,39 @@ export class Stage {
       this.cam.updateProjectionMatrix()
       this.frame(this.near)
     }
+    let dt = 0
     if (this.person) {
       const p = this.person
-      const dt = this.still ? 0 : Math.min(0.1, Math.max(0, now - this.swung))
+      const real = Math.min(0.1, Math.max(0, now - this.swung))
       this.swung = now
+      // (with a clock of their own a hand moves them, also where the device asks for less motion)
+      const still = this.still && !this.clock
+      dt = this.clock ? this.clock.take(real) : still ? 0 : real
+      if (this.clock) now = this.clock.at
       this.mover.ground = 'stays'
       if (this.two && this.guest) {
         this.guest.mover.ground = 'stays'
-        this.two.step(this.still ? 0.6 : now, dt)
+        this.two.step(still ? 0.6 : now, dt)
         // (what is done once is done again after a breath)
         if (this.two.done && (this.wait += dt) > 1.4) this.begin()
         this.stands(p, this.mover)
         this.stands(this.guest.person, this.guest.mover)
         this.present()
         this.guest.person.root.updateWorldMatrix(true, true)
-        if (!this.still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt)
+        if (!still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt)
         const g = this.guest.mover.act
         this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
-      } else this.mover.step(p, this.still ? 0.6 : now, dt)
+      } else this.mover.step(p, still ? 0.6 : now, dt)
       if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.back
       p.root.updateWorldMatrix(true, true)
       this.hands?.step()
       const act = this.mover.act
-      if (!this.still) p.sway.step(p.mesh.skeleton, dt)
+      if (!still) p.sway.step(p.mesh.skeleton, dt)
       const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]
-      if (this.still) p.face.set(mood)
+      if (still) p.face.set(mood)
       else this.alive?.step(now, mood, !!act?.talks)
     }
     this.orbit.update()
-    this.r.render(this.scene, this.cam)
+    if (!this.drawn?.(dt)) this.r.render(this.scene, this.cam)
   }
 }
