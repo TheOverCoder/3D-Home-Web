@@ -17,6 +17,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`), who looks at the player, greets or steps aside (`notice.ts`) |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
+| `checks/` | what looks at the others and says what is wrong, for the page's tab "בדיקות" and the terminal (its own README: how one is added) |
 | `shoot/` | pictures of what the dice make |
 
 ## An engine

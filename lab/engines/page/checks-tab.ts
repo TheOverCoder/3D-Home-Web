@@ -1,36 +1,44 @@
 import { creator } from '../../people/creator/app'
 import { CHECKS } from '../checks'
 import { cardsIn } from '../checks/lived'
-import { settled, times, type Check, type Find, type Report, type Show, type Step, type Table, type Values, type Weight } from '../checks/shape'
-import { fromLink, linkOf, sliced } from './checks'
-import { chip, el, h, keep, kept, row } from './ui'
+import { settled, type Check, type Find, type Now, type Show, type Step, type Table, type Values } from '../checks/shape'
+import { beside, bugsOf, counted, isBad, isNot, openIn, saidOf, textOf, verdict, WEIGHTS, type Last, type Not, type Past } from './bugs'
+import { BUGS, fromLink, linkOf, sliced } from './checks'
+import { loadClips } from '../motion/clips'
+import { chip, copy, el, h, keep, kept, row } from './ui'
 
-// The tab "בדיקות": a list of the checks (../checks), each with its settings, a press that runs it, and what it found. The
-// checks know nothing of this page, and it names none of them.
+// The tab "בדיקות": a list of the checks (../checks), each with its settings, a press that runs it, and what it found; all that
+// is open in one list; and the small ones that look by themselves at whatever is on the screen. The checks know nothing of this
+// page, and it names none of them.
 
-const WEIGHTS: readonly [Weight, string][] = [[3, 'טעויות'], [2, 'מוזר, כדאי להסתכל'], [1, 'טוב לדעת']] // prettier-ignore
-/** so many finds of a weight are shown before "עוד" */
+/** so many finds of a kind are shown before "עוד" */
 const FEW = 6
+/** which page this is (lab/people/build.mjs says it) */
+const BUILD = document.documentElement.dataset.build
 const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()))
 const p = (text: string, className = 'note') => el('p', { className, textContent: text })
-
-/** What stays of a check's last run. */
-type Last = { at: number; values: Values; report: Report }
 type Running = { check: Check; stop: boolean; step: Step }
 
 export class ChecksTab {
-  private shown: Check | null = null
+  /** the bugs, a check, or the list of them */
+  private shown: Check | 'bugs' | null = null
   private running: Running | null = null
   /** the run was stopped in its middle: what it had found so far */
   private cut: { id: string; step: Step } | null = null
   private isOpen = false
+  /** what the small checks found in what was looked at last */
+  private live: { check: Check; find: Find }[] = []
+  private lookedAt = ''
 
   constructor(
     private readonly box: HTMLElement,
     private readonly show: (s: Show) => void,
+    /** a quiet mark on the tab, or none */
+    private readonly mark: (on: boolean) => void,
   ) {}
   open() {
     this.isOpen = true
+    if (location.hash === BUGS) this.shown = 'bugs'
     const l = fromLink(location.hash)
     if (l) {
       this.shown = l.check
@@ -47,49 +55,106 @@ export class ChecksTab {
 
   private values = (c: Check): Values => settled(c, kept<Values>(`checks:set:${c.id}`) ?? {})
   private last = (c: Check) => kept<Last>(`checks:last:${c.id}`)
-  private async run(c: Check) {
-    if (this.running) return
+  private nots = () => kept<Not[]>('checks:not') ?? []
+  /** One check, or one after another: a stop stops them all. */
+  private async run(...all: readonly Check[]) {
+    for (const c of all) if (!this.running && !(await this.once(c))) return
+  }
+  private async once(c: Check): Promise<boolean> {
     const values = this.values(c)
     const mine: Running = (this.running = { check: c, stop: false, step: { done: 0, says: 'מתחיל' } })
     this.cut = null
     this.draw()
-    await creator.ready()
-    let report: Report | null = null
+    await Promise.all([creator.ready(), loadClips('library.bin').catch(() => {})])
+    const from = performance.now()
     let failed = ''
-    try {
-      report = await sliced(c, values, { cards: cardsIn(creator.cards()) }, { step: (s) => ((mine.step = s), this.goes()), rest: breath, go: () => !mine.stop })
-    } catch (x) {
+    const report = await sliced(c, values, { cards: cardsIn(creator.cards()) }, { step: (s) => ((mine.step = s), this.goes()), rest: breath, go: () => !mine.stop }).catch((x: unknown) => {
       console.error(x)
       failed = x instanceof Error ? x.message : String(x)
-    }
+      return null
+    })
     this.running = null
-    if (report) keep(`checks:last:${c.id}`, { at: Date.now(), values, report } satisfies Last)
-    else this.cut = { id: c.id, step: failed ? { ...mine.step, says: `הבדיקה נפלה: ${failed}` } : mine.step }
+    if (report) {
+      const { last, past } = beside(c, kept<Past[]>(`checks:past:${c.id}`) ?? [], {
+        at: Date.now(),
+        took: Math.round((performance.now() - from) / 1000),
+        values,
+        report,
+        ...(BUILD && { build: BUILD }),
+      })
+      keep(`checks:last:${c.id}`, last)
+      keep(`checks:past:${c.id}`, past)
+    } else this.cut = { id: c.id, step: failed ? { ...mine.step, says: `הבדיקה נפלה: ${failed}` } : mine.step }
     if (this.isOpen) this.draw()
+    return !!report
+  }
+
+  // ── always on ──
+
+  get always() {
+    return kept<boolean>('checks:always') ?? true
+  }
+  /** The small checks over what is on the screen now, once for each thing that is shown (`key`). */
+  look(key: string, now: () => Now | null) {
+    if (!this.always || this.running || key === this.lookedAt) return
+    this.lookedAt = key
+    const what = now()
+    const by = { cards: cardsIn(creator.cards()) }
+    this.live = what ? CHECKS.flatMap((c) => (c.now?.(what, by) ?? []).filter((f) => c.kinds[f.kind].weight > 1 && !isNot(this.nots(), c, f)).map((find) => ({ check: c, find }))) : []
+    this.mark(this.live.length > 0)
   }
 
   // ── what is seen ──
 
-  private go(c: Check | null) {
-    this.shown = c
-    history.replaceState(null, '', c ? linkOf(c, this.values(c)) : '#checks')
+  private go(to: Check | 'bugs' | null) {
+    this.shown = to
+    history.replaceState(null, '', to === 'bugs' ? BUGS : to ? linkOf(to, this.values(to)) : '#checks')
     this.draw()
     scrollTo({ top: 0 })
   }
   private draw() {
-    this.box.replaceChildren(...(this.shown ? this.one(this.shown) : this.list()))
+    this.box.replaceChildren(...(this.shown === 'bugs' ? this.bugs() : this.shown ? this.one(this.shown) : this.list()))
     this.goes()
   }
+  private card(title: string, says: string, more: Node[], go: () => void) {
+    return el('button', { type: 'button', className: 'check', onclick: go }, el('b', { textContent: title }), el('span', { textContent: says }), ...more)
+  }
+  private readonly hot = (text: string, ...all: readonly Check[]) =>
+    Object.assign(
+      chip(text, false, () => void this.run(...all)),
+      { className: 'hot', disabled: !!this.running },
+    )
   private list(): Node[] {
+    const bugs = bugsOf(this.last, this.nots())
+    const n = (w: number) => bugs.filter((b) => b.weight === w).length
+    const ran = CHECKS.some((c) => this.last(c))
+    const always = chip('תמיד פועל', this.always, () => {
+      keep('checks:always', !this.always)
+      this.live = []
+      this.lookedAt = ''
+      this.mark(false)
+      this.draw()
+    })
     return [
       el('h1', { textContent: 'בדיקות' }),
       p('לוחצים על בדיקה, מריצים, ורואים מה נמצא. בדיקה רק מסתכלת, ולא משנה כלום.'),
+      this.running ? el('div', { id: 'goes' }) : row(this.hot('להריץ הכול', ...CHECKS)),
+      this.card(
+        'באגים',
+        ran ? 'כל מה שפתוח מהריצות האחרונות, ברשימה אחת.' : 'אחרי הריצה הראשונה, כל מה שנמצא יהיה כאן ברשימה אחת.',
+        ran ? [el('span', { className: n(3) + n(2) ? '' : 'fine', textContent: counted(n(3), n(2)) })] : [],
+        () => this.go('bugs'),
+      ),
+      h('הבדיקות'),
       ...CHECKS.map((c) => {
         const l = this.last(c)
-        const b = el('button', { type: 'button', className: 'check', onclick: () => this.go(c) }, el('b', { textContent: c.title }), el('span', { textContent: c.says }))
-        if (l) b.append(el('span', { className: bad(c, l.report) ? '' : 'fine', textContent: `${verdict(c, l.report)} · ${when(l.at)}` }))
-        return b
+        const open = l && openIn(this.nots(), c, l.report)
+        return this.card(c.title, c.says, l && open ? [el('span', { className: isBad(c, open) ? '' : 'fine', textContent: `${verdict(c, open)} · ${when(l.at)}` })] : [], () => this.go(c))
       }),
+      h('מה שעל המסך עכשיו'),
+      row(always),
+      p('בדיקות קטנות שרצות לבד על מה שמוצג בלשוניות האחרות. כשמשהו לא בסדר, מופיעה נקודה ליד „בדיקות”.'),
+      ...(this.always && this.live.length ? this.live.map((q) => this.find(q.check, q.find, { of: true, not: true })) : []),
     ]
   }
   private one(c: Check): Node[] {
@@ -100,14 +165,7 @@ export class ChecksTab {
       row(chip('‹ כל הבדיקות', false, () => this.go(null))),
       el('h1', { textContent: c.title }),
       p(c.says),
-      on
-        ? el('div', { id: 'goes' })
-        : row(
-            Object.assign(
-              chip('להריץ', false, () => void this.run(c)),
-              { className: 'hot', disabled: !!this.running },
-            ),
-          ),
+      on ? el('div', { id: 'goes' }) : row(this.hot('להריץ', c)),
       this.sets(c),
       ...(on
         ? [el('div', { id: 'sofar' })]
@@ -118,11 +176,54 @@ export class ChecksTab {
             : []),
     ]
   }
+  private bugs(): Node[] {
+    const nots = this.nots()
+    const bugs = bugsOf(this.last, nots)
+    const ran = CHECKS.filter((c) => this.last(c))
+    const old = BUILD ? ran.filter((c) => this.last(c)!.build !== BUILD) : []
+    const note = p('')
+    const text = el('textarea', { readOnly: true, rows: 5, value: textOf(bugs, this.last) })
+    text.setAttribute('aria-label', 'כל הבאגים כטקסט')
+    return [
+      row(chip('‹ כל הבדיקות', false, () => this.go(null))),
+      el('h1', { textContent: 'באגים' }),
+      p(ran.length ? `מתוך הריצה האחרונה של ${ran.map((c) => c.title).join(' · ')}.` : 'עוד לא הורצה אף בדיקה.'),
+      ...(old.length ? [p(`רצו על גרסה קודמת של המנוע, כדאי להריץ שוב: ${old.map((c) => c.title).join(' · ')}.`)] : []),
+      ...(ran.length && !bugs.length ? [p('הכול תקין', 'verdict fine')] : []),
+      ...WEIGHTS.flatMap(([w, title]) => {
+        const all = bugs.filter((b) => b.weight === w)
+        return all.length ? [h(`${title} (${all.length})`), ...this.few(all.map((b) => () => this.find(b.check, b.find, { of: true, fresh: b.fresh, not: true })))] : []
+      }),
+      ...(bugs.length ? [h('להעביר הלאה'), p('הטקסט אומר מה נמצא, איפה, ואיך לראות כל דבר שוב.'), row(chip('העתקה', false, () => copy(text, note))), note, text] : []),
+      ...(nots.length
+        ? [
+            el(
+              'details',
+              { className: 'mine' },
+              el('summary', { textContent: `לא באג (${nots.length})` }),
+              ...nots.map((q) => {
+                const c = CHECKS.find((k) => k.id === q.check)
+                const back = chip('להחזיר', false, () => (keep('checks:not', this.nots().filter((k) => k.check !== q.check || k.what !== q.what || k.kind !== q.kind)), this.again())) // prettier-ignore
+                return el('div', { className: 'find' }, el('p', {}, q.what, el('small', { textContent: [c?.title, c?.kinds[q.kind]?.label, q.why].filter(Boolean).join(' · ') })), back)
+              }),
+            ),
+          ]
+        : []),
+    ]
+  }
+  private again() {
+    this.lookedAt = ''
+    this.live = this.live.filter((q) => !isNot(this.nots(), q.check, q.find))
+    this.mark(this.live.length > 0)
+    const y = scrollY
+    this.draw()
+    scrollTo({ top: y })
+  }
   /** The bar and what was found so far, as the run goes. */
   private goes() {
-    const [bar, so] = [this.box.querySelector('#goes'), this.box.querySelector('#sofar')]
+    const [bar, so] = [this.box.querySelector('#goes'), this.box.querySelector<HTMLElement>('#sofar')]
     const r = this.running
-    if (!r || !bar || !so) return
+    if (!r || !bar) return
     const { done, says, finds } = r.step
     if (!bar.firstChild)
       bar.append(
@@ -133,10 +234,10 @@ export class ChecksTab {
         ),
       )
     bar.querySelector('i')!.style.width = `${Math.round(done * 100)}%`
-    bar.querySelector('span')!.textContent = `${Math.round(done * 100)}% · ${says}`
+    bar.querySelector('span')!.textContent = [...(this.shown ? [] : [r.check.title]), `${Math.round(done * 100)}%`, says].join(' · ')
     const key = JSON.stringify(finds?.map((f) => [f.what, f.count]) ?? [])
-    if ((so as HTMLElement).dataset.key === key) return
-    ;(so as HTMLElement).dataset.key = key
+    if (!so || so.dataset.key === key) return
+    so.dataset.key = key
     so.replaceChildren(...this.finds(r.check, finds ?? []))
   }
   private sets(c: Check) {
@@ -182,41 +283,65 @@ export class ChecksTab {
   }
   private report(c: Check, l: Last): Node[] {
     const r = l.report
-    return [p(verdict(c, r), bad(c, r) ? 'verdict' : 'verdict fine'), p(`${r.sum}. ${when(l.at)}.`), ...this.finds(c, r.finds), ...(r.tables.length ? [h('כל מה שנבדק')] : []), ...r.tables.map(sheet)]
+    const open = openIn(this.nots(), c, r)
+    const not = r.finds.length - open.length
+    const q = l.since
+    const gone = q?.gone.filter((f) => c.kinds[f.kind]) ?? []
+    return [
+      p(verdict(c, open), isBad(c, open) ? 'verdict' : 'verdict fine'),
+      p(`${r.sum}. ${when(l.at)}${l.took ? `, ${l.took} שניות` : ''}.${not ? ` ${not === 1 ? 'אחד סומן' : `${not} סומנו`} „לא באג”.` : ''}`),
+      ...(q ? [p(`מול אותה בדיקה מ־${when(q.at)}: ${q.fresh.length || gone.length ? `${q.fresh.length} חדשים, ${gone.length} נעלמו, ${q.same} אותו דבר` : 'אין שום שינוי'}.`)] : []),
+      ...this.finds(c, open, q?.fresh),
+      ...(gone.length ? [el('details', { className: 'mine' }, el('summary', { textContent: `נעלמו מאז (${gone.length})` }), ...gone.map((f) => p(`${c.kinds[f.kind].label}: ${f.what}`)))] : []),
+      ...(r.tables.length ? [h('כל מה שנבדק')] : []),
+      ...r.tables.map(sheet),
+    ]
   }
   /** By weight, and in a weight by what kind of trouble it is. */
-  private finds(c: Check, finds: readonly Find[]): Node[] {
+  private finds(c: Check, finds: readonly Find[], fresh: readonly string[] = []): Node[] {
     return WEIGHTS.flatMap(([w, title]) => {
       const all = finds.filter((f) => c.kinds[f.kind]?.weight === w)
       if (!all.length) return []
-      const kinds = [...new Set(all.map((f) => f.kind))]
-      return [h(`${title} (${all.length})`), ...kinds.flatMap((k) => this.kind(c, all.filter((f) => f.kind === k)))] // prettier-ignore
+      return [
+        h(`${title} (${all.length})`),
+        ...[...new Set(all.map((f) => f.kind))].flatMap((k) => [
+          el('h3', { textContent: c.kinds[k].label }),
+          p(c.kinds[k].says),
+          ...this.few(all.filter((f) => f.kind === k).map((f) => () => this.find(c, f, { fresh: fresh.includes(`${f.kind}: ${f.what}`) }))),
+        ]),
+      ]
     })
   }
-  private kind(c: Check, all: readonly Find[]): Node[] {
-    const { label, says } = c.kinds[all[0].kind]
-    const box = el('div', {}, ...all.slice(0, FEW).map((f) => this.find(c, f)))
-    if (all.length > FEW) {
-      const more = chip(`עוד ${all.length - FEW}`, false, () => more.replaceWith(...all.slice(FEW).map((f) => this.find(c, f))))
-      box.append(more)
-    }
-    return [el('h3', { textContent: label }), p(says), box]
+  private few(all: readonly (() => Node)[]): Node[] {
+    const box = el('div', {}, ...all.slice(0, FEW).map((f) => f()))
+    const more = chip(`עוד ${all.length - FEW}`, false, () => more.replaceWith(...all.slice(FEW).map((f) => f())))
+    if (all.length > FEW) box.append(more)
+    return [box]
   }
-  private find(c: Check, f: Find) {
+  /** `of`: among others' finds, so it says its kind and its check; `not`: it may be said that it is no bug. */
+  private find(c: Check, f: Find, o: { of?: boolean; fresh?: boolean; not?: boolean } = {}) {
     const show = f.show
-    const said = [times(c.kinds[f.kind], f.count), f.note, f.first].filter(Boolean).join(' · ')
-    return el('div', { className: 'find' }, el('p', {}, f.what, el('small', { textContent: said })), ...(show ? [chip('להראות לי', false, () => this.show(show))] : []))
+    const kind = c.kinds[f.kind].label
+    const said = el('small', { textContent: [...saidOf(c, f), ...(o.of ? [c.title] : [])].join(' · ') })
+    const text = el('p', {}, ...(o.fresh ? [el('b', { className: 'new', textContent: 'חדש' }), ' '] : []), o.of ? `${kind}: ${f.what}` : f.what, said)
+    const buttons = [...(show ? [chip('להראות לי', false, () => this.show(show))] : []), ...(o.not ? [chip('לא באג', false, () => ask())] : [])]
+    const box = el('div', { className: buttons.length > 1 ? 'find two' : 'find' }, text, ...(buttons.length > 1 ? [row(...buttons)] : buttons))
+    const ask = () => {
+      const why = el('input', { type: 'text', placeholder: 'למה זה בסדר?' })
+      why.setAttribute('aria-label', 'למה זה בסדר')
+      const save = () => {
+        if (!why.value.trim()) return why.focus()
+        keep('checks:not', [...this.nots(), { check: c.id, kind: f.kind, what: f.what, why: why.value.trim() } satisfies Not])
+        this.again()
+      }
+      why.onkeydown = (e) => e.key === 'Enter' && save()
+      box.lastElementChild!.replaceWith(row(why, chip('לשמור', false, save), chip('ביטול', false, () => box.replaceWith(this.find(c, f, o))))) // prettier-ignore
+      why.focus()
+    }
+    return box
   }
 }
 
-/** What a report says in a word: nothing wrong and nothing odd is all well. */
-const count = (c: Check, r: Report, w: Weight) => r.finds.filter((f) => c.kinds[f.kind]?.weight === w).length
-const bad = (c: Check, r: Report) => count(c, r, 3) + count(c, r, 2) > 0
-function verdict(c: Check, r: Report): string {
-  const [wrong, odd] = [count(c, r, 3), count(c, r, 2)]
-  if (!wrong && !odd) return 'הכול תקין'
-  return [...(wrong ? [wrong === 1 ? 'טעות אחת' : `${wrong} טעויות`] : []), ...(odd ? [odd === 1 ? 'דבר מוזר אחד' : `${odd} דברים מוזרים`] : [])].join(', ')
-}
 const when = (at: number) => new Date(at).toLocaleString('he', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 function sheet(t: Table): Node {
   const head = el('tr', {}, ...t.head.map((q) => el('th', { textContent: q })))

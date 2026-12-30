@@ -6,7 +6,7 @@ import { settled, type By, type Check, type Report, type Step, type Values } fro
 /** A run a little at a time, so that the page goes on: `rest` is awaited between two slices, `go` false ends it (null). The
  *  report is the terminal's own for the same settings: only when it is worked out differs. */
 export async function sliced(c: Check, v: Values, by: By, o: { step: (s: Step) => void; rest: () => Promise<unknown>; go: () => boolean; now?: () => number; ms?: number }): Promise<Report | null> {
-  const { now = () => performance.now(), ms = 24 } = o
+  const { now = () => performance.now(), ms = 40 } = o
   const g = c.run(v, by)
   let found: Step['finds']
   for (;;) {
@@ -24,6 +24,8 @@ export async function sliced(c: Check, v: Values, by: By, o: { step: (s: Step) =
   }
 }
 
+/** All that is open, in one list. */
+export const BUGS = '#checks/bugs'
 /** `#checks/places?places=4&who=home`: which check, and its settings. */
 export const linkOf = (c: Check, v: Values) => {
   const said = c.settings.filter((s) => v[s.id] !== s.usual).map((s) => `${s.id}=${encodeURIComponent(v[s.id])}`)

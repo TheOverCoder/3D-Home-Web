@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { Quaternion, Vector3 } from 'three'
 import type { Bone } from '../../people/bones'
 import { B, LEG, type Mannequin } from './figure'
@@ -77,7 +76,8 @@ export const bad = (name: string, w: Seen, jump: number, slide = 0.01) => [
 
 /** The library's recorded movements, read from their file: those acts are what they are in the game. */
 export function clips(file: string | URL = new URL('./clips/library.bin', import.meta.url)) {
-  const f = readFileSync(file)
+  // (asked for only here: the page's own check of the acts reads this file too, and has its library already)
+  const f = process.getBuiltinModule('node:fs').readFileSync(file)
   readClips(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)
 }
 

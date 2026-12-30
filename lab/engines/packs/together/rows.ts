@@ -35,7 +35,7 @@ export const ROWS: PackRows = {
     row({ id: 'shoulder-rest', couple: true, tags: ['love', 'rest'], roles: two('shoulder-rest', 'shoulder-give'), from: 18, by: ['seat', 'tv'], apart: 0.5, face: 'one', need: 'rest', gives: 0.8, secs: [20, 45], sign: { picture: 'heart' }, why: 'רגע שקט לשניים', odds: 0.5,
       lines: ['עוד דקה. או שתיים.', 'לא לזוז, מצאתי מקום טוב.', 'שקט פה. גם אצלך?'] },
       '{יושב|יושבת} קרוב [ל]', both('{ישב|ישבה} קרוב [ל] @'), 'אף אחד לא הסתכל בשעון', 'הספסל התרחב במיוחד. לא היה צורך'),
-    row({ id: 'slow-dance', couple: true, tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp', 'screen'], in: ['party', 'living'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
+    row({ id: 'slow-dance', couple: true, tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp', 'screen'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
       lines: ['אין מוזיקה. מי צריך מוזיקה?', 'רק לא על הרגל. תודה.', 'עוד שיר אחד. גם הוא בראש.'] },
       'בערב שקט [עם]', both('{רקד|רקדה} לאט [עם] @'), 'הפנס השתדל להאיר חלש', 'את השיר שמעו רק שניים'),
     row({ id: 'comfort', tags: ['love', 'feel'], roles: [{ act: 'comfort' }, { act: 'comforted' }], by: ['step', 'square', 'tree', 'wall', 'fence'], apart: 0.6, face: 'each', need: 'talk', gives: 0.7, secs: [16, 30], sign: { picture: 'heart' }, why: 'מילה טובה', odds: 0.4,

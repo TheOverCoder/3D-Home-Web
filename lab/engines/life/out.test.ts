@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { areaOf, belongs, isOpen, isOut, type Area } from '../../../src/life/areas'
+import { areaOf, belongs, isOpen, isOut, isSmall, type Area } from '../../../src/life/areas'
 import { arrives } from '../../../src/life/read'
 import { DAY, HOUR, byId, type Move, type Offer, type Person, type Scene, type World } from '../../../src/life/rows'
 import { faults } from '../../../src/life/rules'
@@ -77,7 +77,7 @@ test('there one does what is done there, and small things; and what is for such 
       // (a yawn is everybody's, by the clock, wherever they are)
       if (!('every' in row && row.every)) all[kind]++
       if (own) its[kind]++
-      expect(own || row.tags!.every((id) => ['all', 'friends', 'feel', 'love'].includes(id)), `${was}: ${row.id}`).toBe(true)
+      expect(own || isSmall(row), `${was}: ${row.id}`).toBe(true)
       expect(isOpen(a, m.from) || isOpen(a, m.from - 0.8 * HOUR), `${was}: ${row.id} at ${(m.from % DAY) / HOUR}`).toBe(true)
     }
     for (const m of Object.values(lists).flat()) if (rowOf(w, m)?.in?.every((id) => id === 'party' || id === 'bar')) expect(areaOf(w, byId(w.sites, m.site)), `${was}: ${m.offer ?? m.scene}`).toBe(a)
@@ -168,7 +168,7 @@ test('a couple is close at home, at a party, on a bench or their step with nobod
       for (const [k, m] of s[p.id].entries()) {
         if (!ids.includes(m.scene ?? '')) continue
         const q = byId(w.people, m.with![0])!
-        expect([p.couple, q.couple, p.age! >= 18, !!p.kin?.includes(q.id), p.home === q.home], `${at.join(' ')} ${p.id}`).toEqual([q.id, p.id, true, false, true])
+        expect([p.couple, q.couple, p.age! >= 18, !!p.kin?.includes(q.id), p.home === q.home], `${at.join()} ${p.id}`).toEqual([q.id, p.id, true, false, true])
         const site = byId(w.sites, m.site)!
         // (a walk of two is seen anywhere)
         if (byId(ALL.scenes, m.scene)!.haul) {

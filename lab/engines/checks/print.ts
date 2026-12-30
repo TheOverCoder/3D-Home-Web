@@ -1,5 +1,6 @@
 import { PARTS } from '../../people/engine/parts'
 import type { Card } from '../../people/engine/rules'
+import { clips } from '../motion/watch.check'
 import { CHECKS, checkOf } from './index'
 import { settled, times, whole, type Cards, type Check, type Report, type Values } from './shape'
 
@@ -12,7 +13,7 @@ export const cardsIn = (): Cards => new Map((JSON.parse(JSON.stringify(PARTS)) a
 export function text(c: Check, v: Values, r: Report, tables = true): string {
   const said = c.settings.map((s) => `${s.label}: ${s.kind === 'choice' ? s.options.find(([id]) => id === v[s.id])?.[1] : v[s.id]}`).join(' · ')
   const finds = r.finds.map(
-    (f) => `  [${'!'.repeat(c.kinds[f.kind].weight).padEnd(3)}] ${c.kinds[f.kind].label}: ${f.what} — ${times(c.kinds[f.kind], f.count)}${f.note ? ` (${f.note})` : ''}${f.first && ` — ${f.first}`}`,
+    (f) => `  [${'!'.repeat(c.kinds[f.kind].weight).padEnd(3)}] ${[`${c.kinds[f.kind].label}: ${f.what}`, times(c.kinds[f.kind], f.count), f.note, f.first, f.raw].filter(Boolean).join(' — ')}`,
   )
   const rows = r.tables.flatMap((t) => [
     '',
@@ -24,7 +25,9 @@ export function text(c: Check, v: Values, r: Report, tables = true): string {
   return [`# ${c.title}`, said, r.sum, finds.length ? `${finds.length} ממצאים:` : 'הכול תקין', ...finds, ...(tables ? rows : [])].join('\n')
 }
 
-export function main(args: readonly string[]) {
+/** `library`: the file of the recorded movements, which the page fetches for itself. */
+export function main(args: readonly string[], library: string) {
+  clips(library)
   const [id] = args
   const c = checkOf(id)
   if (!c)

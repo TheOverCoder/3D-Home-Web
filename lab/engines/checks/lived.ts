@@ -18,8 +18,8 @@ export const SEASONS = [['4', 'אביב'], ['7', 'קיץ'], ['10', 'סתיו'], 
 /** So many live in a place: the neighbours are five, and so are the others. */
 const FOLK = 5
 export const PLACES = [
-  { id: 'places', label: 'כמה מקומות', kind: 'number', min: 1, max: 500, usual: 4, deep: 50 },
-  { id: 'days', label: 'כמה ימים בכל מקום', kind: 'number', min: 1, max: 14, usual: 2, deep: 3 },
+  { id: 'places', label: 'כמה מקומות', kind: 'number', min: 1, max: 500, usual: 2, deep: 50 },
+  { id: 'days', label: 'כמה ימים בכל מקום', kind: 'number', min: 1, max: 14, usual: 3, deep: 3 },
   { id: 'from', label: 'ממקום מספר', kind: 'number', min: 1, max: 9_999_999, usual: 1 },
   { id: 'who', label: 'מי גר שם', kind: 'choice', options: [['folk', 'אנשים אקראיים'], ['home', 'חמשת השכנים']], usual: 'folk' },
   { id: 'month', label: 'עונה', kind: 'choice', options: SEASONS, usual: '4' },

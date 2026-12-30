@@ -54,7 +54,10 @@ if (does('app')) {
   await bundle(path.join(here, '../engines/clothes/tailor.worker.ts'), path.join(out, 'tailor.js'), 'browser', true)
   await bundle(path.join(here, 'engine/cut.worker.ts'), path.join(out, 'cut.js'), 'browser', true)
   cpSync(path.join(here, '../engines/motion/clips/library.bin'), path.join(out, 'library.bin'))
-  cpSync(path.join(here, '../engines/page/index.html'), path.join(out, 'index.html'))
+  // (which page this is, for the reports that are kept: the commit, and when it was made)
+  const { stdout } = await run('git', ['rev-parse', '--short', 'HEAD'], { cwd: here }).catch(() => ({ stdout: '' }))
+  const build = `${stdout.trim()} ${new Date().toISOString().slice(0, 16)}`.trim()
+  writeFileSync(path.join(out, 'index.html'), readFileSync(path.join(here, '../engines/page/index.html'), 'utf8').replace('<html ', `<html data-build="${build}" `))
   console.log('the page is built')
 }
 if (does('pictures')) {

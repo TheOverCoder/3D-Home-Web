@@ -64,18 +64,27 @@ test('somebody too young in a bar; a room nobody comes into', () => {
   // reading is no party, till it says that it is
   const party = (more: object) => found(lived({ ...offers('read', more), ...inside('home:b') }, undefined, [room('home:b', ['party'])]))
   expect(party({}).finds).toContainEqual(expect.objectContaining({ kind: 'alien', what: '#מסיבה' }))
+  // (three days of it, and none of a party's own was done, though there is one)
+  const own = { rows: { ...WORLD.rows, offers: [...WORLD.rows.offers, { ...WORLD.rows.offers[0], id: 'toast', by: ['seat' as const], in: ['party' as const] }] } }
+  const q = lived({ ...own, ...inside('home:b') }, undefined, [room('home:b', ['party'])])
+  expect(found(...Array.from({ length: 3 }, () => q)).finds[0]).toMatchObject({ kind: 'own', what: '#מסיבה', count: 3 })
+  expect(kinds(...Array.from({ length: 2 }, () => q))).not.toContain('own')
   expect(party({}).finds[0].count - 1).toBe(party({ in: ['party'] }).finds[0].count)
 })
 
 test('one act that takes a place over, and one hour that is like no other', () => {
   const at = (offer: string, h: number, secs: number): Move => ({ from: h * HOUR, to: h * HOUR + secs, at: [-4.4, 4.62], yaw: 0, seat: 0.45, site: 'seat:0', offer, act: 'read', why: 'x' }) as Move
-  const more = { rows: { ...WORLD.rows, offers: [...WORLD.rows.offers, ...['a', 'b', 'c'].map((id) => ({ ...WORLD.rows.offers.find((o) => o.id === 'read')!, id, why: id }))] } }
-  const day = (reads: number, last: number) => {
+  const rows = (more_ = ['d', 'e', 'f', 'g', 'h']) => ({
+    rows: { ...WORLD.rows, offers: [...WORLD.rows.offers, ...['a', 'b', 'c', ...more_].map((id) => ({ ...WORLD.rows.offers.find((o) => o.id === 'read')!, id, why: id }))] },
+  })
+  const day = (reads: number, last: number, more = rows()) => {
     const l = Array.from({ length: 24 }, (_, k) => at(['read', 'a', 'b', 'c'][k % 4], 9 + k * 0.25, k % 4 ? 8 : reads))
     return lived(more, { ...Object.fromEntries(WORLD.people.map((p) => [p.id, []])), teacher: [...l, at('a', last, 8)] })
   }
   expect(kinds(day(8, 15.5))).toEqual([])
   expect(found(day(13, 15.5)).finds).toMatchObject([{ kind: 'most', what: 'על ספסל: קורא על הספסל', note: '34% מהזמן' }])
+  // (where little can be done, much of it goes to each)
+  expect(kinds(day(13, 15.5, rows([])))).toEqual([])
   // (three days of it: enough times to know its hours)
   const odd = (h: number) => found(day(8, 15.5), day(8, 15.5), day(8, h), day(8, 15.5)).finds
   expect(odd(15.5)).toEqual([])

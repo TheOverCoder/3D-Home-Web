@@ -6,11 +6,12 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bundle } from '../base/kit.mjs'
 
+const here = path.dirname(fileURLToPath(import.meta.url))
 const dir = mkdtempSync(path.join(tmpdir(), 'checks-'))
 try {
   const out = path.join(dir, 'checks.mjs')
-  await bundle(path.join(path.dirname(fileURLToPath(import.meta.url)), 'print.ts'), out, 'node')
-  ;(await import(pathToFileURL(out).href)).main(process.argv.slice(2))
+  await bundle(path.join(here, 'print.ts'), out, 'node')
+  ;(await import(pathToFileURL(out).href)).main(process.argv.slice(2), path.join(here, '../motion/clips/library.bin'))
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
