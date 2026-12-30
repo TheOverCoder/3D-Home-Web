@@ -257,6 +257,8 @@ const wide = (n: number): World => {
   /** One spot by itself, for so many. */
   const room = (id: string, sort: Sort, foot: [number, number], many: number, thing = id): Site => ({ id, sort, thing, foot, at: foot, yaw: 0, many })
   const more = [0, 1, 2].map((k): Site => ({ ...at('seat:0'), id: `table:${k}`, sort: 'table', thing: 'table', foot: [-1 + k * 0.7, -4.3], at: [-1 + k * 0.7, -4.8] }))
+  // (and a table with a cake on it, three of them side by side before it)
+  for (const k of [0, 1, 2]) more.push(room(`beside:${k}`, 'beside', [-1.6 + k * 0.62, 6.5], 1, 'cake'))
   more.push(room('counter:1', 'counter', [6, 3.9], 1, at('counter').thing), room('square:1', 'square', [3, -4], 5))
   for (const [k, sort] of (['crates', 'wall', 'flowers', 'tree', 'step', 'lamp'] as const).entries()) more.push(room(sort, sort, [8 - k * 2.2, 9], 2, sort === 'step' ? 'house:a' : sort))
   // (a sofa for two before a television)

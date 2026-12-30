@@ -722,7 +722,7 @@ function places(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number
   }
   return out.toSorted((a, b) => a.k - b.k).map((q) => q.parts)
 }
-/** `apart` from one another round a spot: in a ring to each other, or in a row, all one way. */
+/** `apart` from one another round a spot: in a ring to each other, in a row, all one way, one behind the other, or round the first. */
 function round(sc: Scene, who: readonly Person[], s: Site, turn: number): Part[] {
   const n = who.length
   const yaw = s.yaw + turn
@@ -730,6 +730,14 @@ function round(sc: Scene, who: readonly Person[], s: Site, turn: number): Part[]
     if (sc.face === 'one') {
       const by = (k - (n - 1) / 2) * sc.apart
       return { p, site: s, at: [s.foot[0] + Math.cos(yaw) * by, s.foot[1] - Math.sin(yaw) * by], yaw }
+    }
+    if (sc.face === 'file') {
+      const on = ((n - 1) / 2 - k) * sc.apart
+      return { p, site: s, at: [s.foot[0] + Math.sin(yaw) * on, s.foot[1] + Math.cos(yaw) * on], yaw }
+    }
+    if (sc.face === 'middle') {
+      const b = yaw + (k * 2 * Math.PI) / (n - 1)
+      return k ? { p, site: s, at: [s.foot[0] + Math.sin(b) * sc.apart, s.foot[1] + Math.cos(b) * sc.apart], yaw: b + Math.PI } : { p, site: s, at: s.foot, yaw }
     }
     const a = yaw + Math.PI + (k * 2 * Math.PI) / n
     const r = n > 1 ? sc.apart / 2 / Math.sin(Math.PI / n) : 0
