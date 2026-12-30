@@ -1,0 +1,116 @@
+import { read, settled, type Engine, type Recipe } from '../base/engine'
+import { fitAll, usual } from '../base/rows'
+import type { Thing } from '../base/thing'
+import furniture from '../furniture/engine'
+import tools, { recipeOf, TOOL_NAMES } from '../tools/engine'
+import type { Act } from './act'
+import REFS from './refs.json'
+
+// What an act needs: something in a hand, something to sit on, a piece one goes to. Each is said by its family ("something
+// to drink"), and any member of the family may take its place while the act goes on.
+
+/** Things of one use, one way to hold and about one size. */
+export type Family = {
+  /** Hebrew */
+  label: string
+  /** the engine that makes them, and what it calls each (`what` of the tools, `kind` of the furniture) */
+  of: 'tools' | 'furniture'
+  kinds: string[]
+  /** nobody younger has it */
+  from?: number
+  /** only while it is carried: whoever waters needs a can, whoever carries one may as well carry a basket */
+  carried?: true
+}
+const tool = (label: string, kinds: string[], more: Partial<Family> = {}): Family => ({ label, of: 'tools', kinds, ...more })
+const piece = (label: string, kinds: string[]): Family => ({ label, of: 'furniture', kinds })
+const ROWS: Record<string, Family> = {
+  drink: tool('משהו לשתות', ['cup']),
+  bite: tool('משהו לאכול', ['apple', 'bread']),
+  read: tool('משהו לקרוא', ['book', 'letter', 'phone']),
+  call: tool('טלפון', ['phone']),
+  dig: tool('כלי אדמה', ['hoe', 'spade', 'rake', 'fork']),
+  sweep: tool('מטאטא', ['broom']),
+  hit: tool('פטיש', ['hammer']),
+  hang: tool('משהו שתלוי ביד', ['bucket', 'basket', 'bag', 'lantern', 'can'], { carried: true }),
+  front: tool('משהו לשתי ידיים', ['crate', 'sack', 'log', 'stone'], { carried: true }),
+  // (its things are not made yet, nor is a piece of wall)
+  smoke: tool('משהו לעישון', [], { from: 18 }),
+  wall: piece('קיר', []),
+  seat: piece('מושב', ['chair', 'carver', 'rocker', 'office', 'stool', 'bench', 'pouf', 'armchair', 'sofa']),
+  'high-seat': piece('כיסא גבוה', ['barstool']),
+  toilet: piece('אסלה', ['toilet']),
+  sink: piece('כיור', ['basin']),
+  tv: piece('טלוויזיה', ['television']),
+  bed: piece('מיטה', ['bed', 'daybed', 'couch']),
+}
+const inUse = (what: string) => Object.keys(ROWS).find((f) => ROWS[f].of === 'tools' && !ROWS[f].carried && ROWS[f].kinds.includes(what))
+const labelOf = new Map(tools.rows.flatMap((r) => (r.key === 'what' && r.kind === 'choice' ? r.options : [])))
+/** All the families; a tool of no row above is a family of its own, by its own name. */
+export const FAMILIES: Record<string, Family> = { ...ROWS, ...Object.fromEntries(TOOL_NAMES.filter((w) => !inUse(w)).map((w) => [w, tool(labelOf.get(w)!, [w])])) }
+
+export type Need = {
+  /** its own among the act's needs, and the same after a swap: where it is ('R', 'sit') */
+  key: string
+  /** a name of FAMILIES */
+  fam: string
+  /** in which hand, or in the lips; what one does at it: `behind`, a door shuts and nobody is shown there */
+  at: 'L' | 'R' | 'both' | 'mouth' | 'sit' | 'stand' | 'behind'
+  /** Hebrew: what the family is called */
+  label: string
+  /** the member the act itself names, where it does */
+  what?: string
+}
+/** What this act needs, from what its row says already. A tool in the hands comes first, in the order of `holds`. */
+export function needsOf(act: Act): Need[] {
+  const out: Need[] = []
+  const add = (at: Need['at'], fam: string, what?: string) => out.push({ key: at, fam, at, label: FAMILIES[fam].label, ...(what && { what }) })
+  for (const h of act.holds ?? []) {
+    const carried = act.group === 'carry' ? Object.keys(ROWS).find((f) => ROWS[f].carried && ROWS[f].kinds.includes(h.what)) : undefined
+    add(h.hand, h.fam ?? carried ?? inUse(h.what) ?? h.what, h.what)
+  }
+  if (act.on) add('sit', act.on, act.on)
+  // (0.55 m: over it a chair is a high one)
+  else if (act.rest === 'chair' && act.needs?.at !== 'sit') add('sit', (act.seat ?? 0) > 0.55 ? 'high-seat' : 'seat')
+  if (act.needs) add(act.needs.at, act.needs.fam)
+  return out
+}
+
+/** Old enough for what asks for `from` years. (One place to ask it; `src/life` has the same for rows and tags.) */
+const old = (from: number | undefined, age: number) => from === undefined || age >= from
+/** May someone of this age have a thing of this family? */
+export const mayHave = (fam: string, age: number) => old(FAMILIES[fam].from, age)
+/** May someone of this age do this act: by its own row, and by all that it needs. */
+export const may = (act: Act, age: number) => old(act.from, age) && needsOf(act).every((n) => mayHave(n.fam, age))
+
+const ENGINES = { tools, furniture } as unknown as Record<string, Engine<Thing>>
+/** What a recipe is of: the name its engine calls it by. */
+export const kindIn = (r: Recipe) => String(r.values[r.engine === 'tools' ? 'what' : 'kind'])
+/** Is this thing of this family? */
+export const isOf = (fam: string, r: Recipe) => FAMILIES[fam]?.of === r.engine && FAMILIES[fam].kinds.includes(kindIn(r))
+/** A thing out of its recipe (a tool is a `Held`: `isOf` a family of tools). */
+export const thingOf = (r: Recipe): Thing => ENGINES[r.engine].make(r.values, r.seed)
+/** A recipe of an object out of a text, mended; null: of no engine whose things an act needs. */
+export function readRef(text: string): Recipe | null {
+  for (const e of Object.values(ENGINES)) {
+    const r = read(e, text)
+    if (r) return r
+  }
+  return null
+}
+/** A member of a family as it comes, before anyone chose its colour. */
+export function memberOf(fam: string, kind: string, seed = 1): Recipe {
+  if (FAMILIES[fam].of === 'tools') return recipeOf(kind, seed)
+  const e = ENGINES.furniture
+  return { v: e.v, engine: e.id, seed, values: settled(e, fitAll(e.rows, { ...usual(e.rows), kind })) }
+}
+/** References that were chosen: `fam:toilet` for all acts with one, `act:drink/R` for this need of this act alone. */
+export type Refs = Record<string, Recipe>
+export const famKey = (need: Need) => `fam:${need.fam}`
+export const actKey = (act: Act, need: Need) => `act:${act.id}/${need.key}`
+/** The one that was chosen for this need (`own`: choices of whoever looks, before the project's); none: nobody chose. */
+export function chosenFor(act: Act, need: Need, own: Refs = {}): Recipe | undefined {
+  const all = { ...(REFS as Refs), ...own }
+  return [all[actKey(act, need)], all[famKey(need)]].find((r) => r && isOf(need.fam, r))
+}
+/** The reference for a need: what was chosen, or the thing the act names, or the first of its family. */
+export const refOf = (act: Act, need: Need, own: Refs = {}): Recipe => chosenFor(act, need, own) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])

@@ -456,6 +456,7 @@ const HOME: Act[] = [
     },
   }),
   act('wash', 'שוטפים ידיים', 'home', 1.6, {
+    needs: { fam: 'sink', at: 'stand' },
     base: { nx: 0.25, bx: 0.14, px: 0.04, Lfi: 0.4, Rfi: 0.45, Lwt: 0.2, Rwt: 0.9, Lw: 1, Rw: 1, Ls: 1, Rs: 1 },
     play: (p, c) => {
       const s = Math.sin(c.u * TAU)

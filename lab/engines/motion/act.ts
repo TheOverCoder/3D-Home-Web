@@ -15,6 +15,7 @@ export type Hold = {
   /** a tool for two hands, in one (over the shoulder) */ one?: true
   /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
   /** and only until here: what is put down */ to?: number
+  /** what may take its place, where that is not the usual family of such a thing (./needs.ts) */ fam?: string
 }
 /** From where the main hand has a tool to its working end, and on that same way to the other hand (metres); which way the
  *  thumb looks: 1 to the working end, −1 away from it, 0 across (a spade's top). `apart`: two hands carry it. */
@@ -103,6 +104,11 @@ export type Act = {
   /** a tool they sit on, and one that they throw: how high over the hands it is through a round (metres) */
   on?: string
   lifts?: (u: number) => number
+  /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
+   *  there). What is in the hands and what one sits on are said above */
+  needs?: { fam: string; at: 'sit' | 'stand' | 'behind' }
+  /** nobody younger does it, whatever it needs (18) */
+  from?: number
 }
 export type Group = 'stand' | 'talk' | 'feel' | 'sit' | 'rest' | 'dance' | 'home' | 'field' | 'craft' | 'animals' | 'carry' | 'together' | 'go'
 export const GROUPS: Record<Group, string> = {

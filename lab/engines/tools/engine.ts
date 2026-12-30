@@ -1,7 +1,7 @@
 import { merge, type V3 } from '../../../src/lib/sculpt'
 import { dice } from '../base/dice'
 import type { Matter } from '../../../src/lib/sculpt/matter'
-import type { Engine } from '../base/engine'
+import type { Engine, Recipe } from '../base/engine'
 import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
 import { FARM } from './farm'
@@ -122,9 +122,11 @@ const engine: Engine<Held> = {
   },
 }
 export default engine
-/** One tool by its name, for a hand. */
-export const toolOf = (what: string, seed = 1, values: Values = {}): Held => {
+/** The recipe of one tool by its name, in a look of its own. */
+export const recipeOf = (what: string, seed = 1, values: Values = {}): Recipe => {
   const from = dice(seed).of('look')
-  return engine.make({ what, long: 1, big: 1, look: from.yes() ? 'a' : 'b', main: from.pick(INKS), wood: from.pick(WOODS), worn: from.in(0, 0.6), ...values }, seed)
+  return { v: engine.v, engine: engine.id, seed, values: { what, long: 1, big: 1, look: from.yes() ? 'a' : 'b', main: from.pick(INKS), wood: from.pick(WOODS), worn: from.in(0, 0.6), ...values } }
 }
+/** One tool by its name, for a hand. */
+export const toolOf = (what: string, seed = 1, values: Values = {}): Held => engine.make(recipeOf(what, seed, values).values, seed)
 export const TOOL_NAMES = Object.keys(TOOLS)
