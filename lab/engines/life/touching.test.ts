@@ -18,7 +18,15 @@ import { swings } from './touching'
 // Two whose bodies touch, in the living world: the list only has them near each other, and their hands meet all the same.
 
 const FIGURES = { a: { height: 1.88, age: 36, frame: 0.9, weight: 0.1, muscle: 0.4 }, b: { height: 1.58, age: 29, frame: 0.1, weight: -0.1, muscle: 0 } } // prettier-ignore
-const person = (id: 'a' | 'b', heart: number): Person => ({ ...WORLD.people[0], id, name: id, friends: { [id === 'a' ? 'b' : 'a']: heart }, age: FIGURES[id].age, walk: 1.1 })
+const person = (id: 'a' | 'b', heart: number): Person => ({
+  ...WORLD.people[0],
+  id,
+  name: id,
+  friends: { [id === 'a' ? 'b' : 'a']: heart },
+  ...(heart > 0.5 && { couple: id === 'a' ? 'b' : 'a' }),
+  age: FIGURES[id].age,
+  walk: 1.1,
+})
 const body = (id: 'a' | 'b', parts: Record<string, { id: string }> = {}): Body => {
   const p = mannequin(shapeOf(FIGURES[id]), 0.12, parts)
   new Group().add(p.root!)
@@ -139,24 +147,32 @@ test('it is for two who are dear to each other, with no brim between them: the o
   none({ ages: [36, 17] })
   none({ ages: [undefined, 36] })
 })
-test('a couple’s scene is written only for two of 18 and over, and the judge says so of any other', () => {
+test('a couple’s scene is written only for a couple, both of 18 and over and no family, and the judge says so of any other', () => {
   const home = { ...WORLD.sites.find((s) => s.sort === 'home')! }
   const spots: Site[] = (['step', 'tree', 'lamp'] as const).map((sort, k) => ({ id: sort, sort, thing: k ? sort : home.thing, foot: [3 - k * 3, 9.5], at: [3 - k * 3, 9.5], yaw: 0, many: 2 }))
   for (const what of ['shoulder-rest', 'slow-dance', 'hand-walk', 'couple-kiss', 'couple-hug'] as const) {
     const { hours: _, ...any } = byId(ALL.scenes, what)!
-    const world = (age: number): World => ({
+    const world = (b: Partial<Person>): World => ({
       ...WORLD,
       n: 5,
-      people: [person('a', 0.8), { ...person('b', 0.8), age }],
+      people: [person('a', 0.8), { ...person('b', 0.8), ...b }],
       sites: [...WORLD.sites, ...spots],
       rows: { ...ALL, offers: WORLD.rows.offers, scenes: [{ ...any, odds: 9 }], events: [] },
     })
-    const days = [18, 17].map((age) => write(world(age), begin(world(age)), 2 * DAY))
-    const did = days.map((d) => d.lists.b.filter((m) => m.scene === what).length)
-    expect(did[0], what).toBeGreaterThan(0)
-    expect(did[1], `${what}, at 17`).toBe(0)
-    expect(faults(world(18), days[0]), what).toEqual([])
-    expect(faults(world(17), days[0]).filter((f) => f.who === 'b' && f.rule === 'age').length, `${what}: the judge, of one of 17`).toBeGreaterThan(0)
+    const day = (b: Partial<Person>) => write(world(b), begin(world(b)), 2 * DAY)
+    const did = (b: Partial<Person>) => day(b).lists.b.filter((m) => m.scene === what).length
+    const two = day({ age: 18 })
+    expect(did({ age: 18 }), what).toBeGreaterThan(0)
+    expect(faults(world({ age: 18 }), two), what).toEqual([])
+    for (const [why, b] of [
+      ['at 17', { age: 17 }],
+      ['mother and child', { kin: ['a'] }],
+      ['friends', { couple: undefined }],
+      ['another’s', { couple: 'c' }],
+    ] as const) {
+      expect(did(b), `${what}, ${why}`).toBe(0)
+      expect(faults(world(b), two).filter((f) => f.who === 'b' && f.rule === 'couple').length, `${what}: the judge, ${why}`).toBeGreaterThan(0)
+    }
   }
 })
 test('two walk one way side by side, hand in hand or an arm round a shoulder, by the writer’s own lists', () => {

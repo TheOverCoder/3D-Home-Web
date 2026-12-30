@@ -4,6 +4,7 @@ import { arrives } from '../../../src/life/read'
 import { DAY, HOUR, byId, type Move, type Offer, type Person, type Scene, type World } from '../../../src/life/rows'
 import { faults } from '../../../src/life/rules'
 import { begin, write } from '../../../src/life/write'
+import { ALL } from './events'
 import { townOf } from './people.hunt'
 
 // Going out: a house that holds a party, a house that is a bar. Whoever comes behaves as one does there, stays a while and
@@ -12,11 +13,13 @@ import { townOf } from './people.hunt'
 // (a list keeps the last two days and a half)
 const DAYS = 3
 /** Places with a party in one of their houses, and with a bar. */
-const PARTIES: [string, number][] = [['town', 1], ['town', 13], ['island', 7]] // prettier-ignore
-const BARS: [string, number][] = [['town', 36], ['alps', 6], ['today', 6]] // prettier-ignore
+const PARTIES: [string, number][] = [['town', 1], ['town', 13], ['island', 7], ['town', 19], ['alps', 25], ['today', 31]] // prettier-ignore
+const BARS: [string, number][] = [['town', 36], ['alps', 6], ['today', 6], ['island', 6], ['alps', 18], ['today', 12]] // prettier-ignore
 type Stay = { p: Person; l: Move[]; from: number; to: number }
 type Out = { w: World; a: Area; stays: Stay[]; lists: Readonly<Record<string, readonly Move[]>>; was: string }
 const kept = new Map<string, Out>()
+/** What was lived already. */
+const before = ([style, n]: [string, number]) => kept.get(`${style} ${n}`)
 /** So many days lived there, and every evening of everybody in it: from their coming until they are at another place. */
 function lived([style, n]: [string, number]): Out {
   const was = `${style} ${n}`
@@ -62,20 +65,27 @@ test('nobody under eighteen is ever in a bar, and children are at a party', () =
 }, 300_000)
 
 test('there one does what is done there, and small things; and what is for such a place alone is done nowhere else', () => {
-  let its = 0
+  const its = { party: 0, bar: 0 }
+  const all = { ...its }
   for (const at of [...PARTIES, ...BARS]) {
     const { w, a, stays, lists, was } = lived(at)
     for (const m of stays.flatMap((q) => q.l)) {
       const row = rowOf(w, m)
       if (!row) continue
       const own = !!row.in?.some((id) => a.tags.includes(id))
-      if (own) its++
+      const kind = a.tags.includes('bar') ? 'bar' : 'party'
+      // (a yawn is everybody's, by the clock, wherever they are)
+      if (!('every' in row && row.every)) all[kind]++
+      if (own) its[kind]++
       expect(own || row.tags!.every((id) => ['all', 'friends', 'feel', 'love'].includes(id)), `${was}: ${row.id}`).toBe(true)
       expect(isOpen(a, m.from) || isOpen(a, m.from - 0.8 * HOUR), `${was}: ${row.id} at ${(m.from % DAY) / HOUR}`).toBe(true)
     }
     for (const m of Object.values(lists).flat()) if (rowOf(w, m)?.in?.every((id) => id === 'party' || id === 'bar')) expect(areaOf(w, byId(w.sites, m.site)), `${was}: ${m.offer ?? m.scene}`).toBe(a)
   }
-  expect(its).toBeGreaterThan(50)
+  const said = `their own acts: party ${its.party} of ${all.party}, bar ${its.bar} of ${all.bar}`
+  if (process.env.WIDE) console.log(said)
+  // (whoever looks in sees a party, or a bar)
+  expect([its.party > 50, its.bar > 30, its.party / all.party > 0.5, its.bar / all.bar > 0.5], said).toEqual([true, true, true, true])
 }, 300_000)
 
 test('they come, stay for several things, and go home; a child before the grown', () => {
@@ -88,9 +98,12 @@ test('they come, stay for several things, and go home; a child before the grown'
   expect(mean(grown.map((q) => q.l.length)), said).toBeGreaterThan(3)
   expect([hours(grown) > 1, hours(kids) < hours(grown)], said).toEqual([true, true])
   for (const q of all) expect((q.to - q.from) / HOUR, `${q.v.was} ${q.p.id} at ${q.from}`).toBeLessThan(5)
-  // (one evening of it a day: whoever went home does not come back)
-  const days = all.map((q) => `${q.v.was} ${q.p.id} ${Math.floor((q.from - 6 * HOUR) / DAY)}`)
-  expect(days.length - new Set(days).size, said).toBeLessThan(all.length * 0.1)
+  // (one evening of it a day: they may go out to eat, but whoever went home does not come back)
+  for (const q of all) {
+    const next = all.find((o) => o.v === q.v && o.p === q.p && o.from >= q.to && o.from < q.to + 6 * HOUR)
+    const home = next && q.v.lists[q.p.id].some((m) => m.from >= q.to - 1 && m.to <= next.from + 1 && byId(q.v.w.sites, m.site)?.sort === 'home')
+    expect(!!home, `${q.v.was} ${q.p.id} goes home and comes back at ${next?.from}`).toBe(false)
+  }
 }, 300_000)
 
 test('in its hours there is somebody, most of the time more than one', () => {
@@ -144,24 +157,29 @@ test('a round piece of ground is a place too, and a place that says no such word
   expect(write(plain, begin(plain), DAY).lists).toEqual(write(w, begin(w), DAY).lists)
 }, 120_000)
 
-test('two grown ones are close at home, at a party, or on a bench with nobody by, and never one under eighteen', () => {
-  // (the acts of a couple are the pack `together`'s; here is a row as it will write one)
-  const hug: Scene = { id: 'couple-hug', from: 18, tags: ['love'], roles: [{ act: 'hug-child', who: 'grown' }, { act: 'hug-child', who: 'grown' }], by: ['square', 'seat', 'step', 'table', 'grass'], apart: 0.5, face: 'each', need: 'talk', gives: 0.5, secs: [6, 10], sign: { picture: 'heart' }, why: 'חיבוק', odds: 1.2 } // prettier-ignore
+test('a couple is close at home, at a party, on a bench or their step with nobody by; they are grown, no family, and go home together', () => {
   const kept: number[] = []
-  for (const [style, n] of [...PARTIES, ['town', 4]] as [string, number][]) {
-    const plain = townOf(n, style, 10, true) as World
-    const w = { ...plain, rows: { ...plain.rows, scenes: [...plain.rows.scenes, hug] } }
-    const s = write(w, begin(w), DAYS * DAY)
-    expect(faults(w, s)).toEqual([])
+  const ids = ALL.scenes.filter((q) => q.couple).map((q) => q.id)
+  let [together, walks] = [0, 0]
+  for (const at of [...PARTIES, ['town', 4], ['town', 6]] as [string, number][]) {
+    const w = townOf(at[1], at[0], 10, true) as World
+    const s = before(at)?.lists ?? write(w, begin(w), DAYS * DAY).lists
     for (const p of w.people)
-      for (const m of s.lists[p.id].filter((q) => q.scene === hug.id)) {
-        expect(p.age).toBeGreaterThanOrEqual(18)
+      for (const [k, m] of s[p.id].entries()) {
+        if (!ids.includes(m.scene ?? '')) continue
+        const q = byId(w.people, m.with![0])!
+        expect([p.couple, q.couple, p.age! >= 18, !!p.kin?.includes(q.id), p.home === q.home], `${at} ${p.id}`).toEqual([q.id, p.id, true, false, true])
         const site = byId(w.sites, m.site)!
-        kept.push(site.of !== undefined || site.seat !== undefined || site.sort === 'step' ? 1 : 0)
+        // (a walk of two is seen anywhere)
+        if (byId(ALL.scenes, m.scene)!.haul) {
+          walks++
+          if (s[p.id].slice(Math.max(0, k - 3), k).some((o) => isOut(areaOf(w, byId(w.sites, o.site))))) together++
+        } else kept.push(site.of !== undefined || site.seat !== undefined || site.sort === 'step' ? 1 : 0)
       }
   }
   const share = kept.reduce((a, b) => a + b, 0) / kept.length
-  if (process.env.WIDE) console.log(`couples: ${kept.length} times, ${share.toFixed(2)} at such a place`)
+  if (process.env.WIDE) console.log(`couples: ${kept.length} times, ${share.toFixed(2)} at such a place; ${walks} walks, ${together} of them home from a party`)
   expect(kept.length).toBeGreaterThan(10)
   expect(share).toBeGreaterThan(0.6)
+  expect(together).toBeGreaterThan(0)
 }, 300_000)

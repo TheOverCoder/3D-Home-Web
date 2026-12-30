@@ -71,13 +71,18 @@ export const PASSING: ReadonlySet<Sort> = new Set<Sort>(['toilet', 'wait', 'basi
 /** the small things people do anywhere: a yawn, and what is about nothing but the two of them (a chat, a hug) */
 const SMALL = new Set(['all', 'friends', 'feel', 'love'])
 const small = (row: Offer | Scene) => ('here' in row && !!row.here) || (!!row.tags?.length && row.tags.every((id) => SMALL.has(id)))
+/** In the yard there are no rooms: there a thing is the place by itself. A stall is a shop, a booth's basin is where hands are
+ *  washed (and no mirror to dress before); a bench is no bar, and the square no party. */
+const GIVES: Partial<Record<Sort, readonly AreaTagId[]>> = { stall: ['shop'], counter: ['shop'], line: ['wash'], basin: ['toilet'], toilet: ['toilet'], wait: ['toilet'] }
+/** Whether a row is one of the place's own: at a party or a bar they come first by far. */
+export const isOwn = (row: Offer | Scene, a: Area | undefined) => !!a && !!row.in?.some((id) => own(id) && a.tags.includes(id))
 /** Whether somebody may do that at that spot then, by what the place is for: the writer asks it, and the judge. In a room a row
- *  that says `in` is done only where the room says one of its words; in the yard only what is for a party or a bar alone is not. */
+ *  that says `in` is done only where the room says one of its words; in the yard only at a thing that says one (`GIVES`). */
 export function belongs(w: World, p: Person, row: Offer | Scene, s: Site, t: number): boolean {
-  // (what is done at home is told and not seen)
-  if (s.sort === 'home') return true
+  // (what is done at home, or past the end of the road, is told and not seen)
+  if (s.sort === 'home' || s.sort === 'road') return true
   const a = areaOf(w, s)
-  if (!a) return !row.in?.every(own)
+  if (!a) return !row.in || row.in.some((id) => GIVES[s.sort]?.includes(id))
   const lives = a.of !== undefined && a.of === p.home
   // (every home has a toilet behind its inner door, whatever its room is for)
   const door = s.sort === 'toilet' || s.sort === 'wait'
@@ -86,7 +91,7 @@ export function belongs(w: World, p: Person, row: Offer | Scene, s: Site, t: num
   if (!mayEnter(p, a.tags)) return false
   if (!isOut(a)) return true
   if (!isOpen(a, t)) return false
-  return PASSING.has(s.sort) || (row.in ? a.tags.some((id) => own(id) && row.in!.includes(id)) : small(row))
+  return PASSING.has(s.sort) || (row.in ? isOwn(row, a) : small(row))
 }
 /** Whether a spot is in somebody's own rooms: for who lives there, and who does something with one of them. */
 export const isPrivate = (w: World, s: Site): boolean => s.of !== undefined && !isOut(areaOf(w, s))

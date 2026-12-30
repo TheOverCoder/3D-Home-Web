@@ -11,10 +11,11 @@ import { mightOf } from '../../../src/life/load'
 import { clear } from '../../../src/life/notice'
 import { arrives, track, type Here } from '../../../src/life/read'
 import { byId, type Move, type P, type State, type World } from '../../../src/life/rows'
+import { coupled } from '../../../src/life/tags'
 
 // Two of the living world whose bodies touch (../motion/touches.ts): the list has them near each other, and here they come the
 // last step to where their own two bodies meet, begin in one moment, keep one clock, and part. What a list cannot know is
-// asked here: whether these two are dear enough to each other, a hat's brim, seats that are not opposite. Where it cannot be,
+// asked here: whether these two are a couple, where it is for one, a hat's brim, seats that are not opposite. Where it cannot be,
 // they talk, or just walk.
 
 type Body = { p: Mannequin; mover: Mover }
@@ -44,8 +45,6 @@ type Two = {
   /** and how far to their left of it, every STEP of it: round what one alone passes close by */
   beside: readonly number[]
 }
-/** hearts, from the one to the other and back, for what is only between two who are dear to each other */
-const DEAR = 0.5
 /** a walk side by side keeps so far from what is hard (metres) */
 const AIR = 0.1
 const STEP = 0.2
@@ -112,7 +111,7 @@ export class Touching {
     const [a, b] = who
     const [p, q] = who.map((o) => byId(w.people, o.id))
     if (!mayTouch(what, [p?.age, q?.age])) return null
-    if (row.couple && Math.min(p?.friends[b.id] ?? 0, q?.friends[a.id] ?? 0) < DEAR) return null
+    if (row.couple && !coupled(p, q)) return null
     if (
       !hatsLet(
         what,

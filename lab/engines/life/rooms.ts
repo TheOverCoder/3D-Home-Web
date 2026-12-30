@@ -177,7 +177,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
         [1.3, -0.5],
         [1.5, -0.9],
       ].map(([x, z]) => look(hx - x, c + z, Math.PI / 2, [hx, c]))
-      wants.push({ id: `${id}:in:wait`, sort: 'wait', thing: `${id}:in:wait`, many: 1, first: 3, tries: [...beside, ...back], leaves })
+      wants.push({ id: `${id}:in:wait`, sort: 'wait', thing: `${id}:in:wait`, many: 1, first: 3, tries: [...beside, ...back] })
     }
     const marked = (l: readonly Mark[]): Piece['marks'] =>
       l.flatMap((m) =>
@@ -198,12 +198,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
           ] as P[])
         : []),
     ]
-    if (halls)
-      wants.push(
-        ...hallOf({ id, half: [hx, hz], pieces: R.L.items, hard: pieces, look, ways, ...(dance && { floor: [dance.x0, dance.x1, dance.z0, dance.z1] as const }) }).map((q) =>
-          closet ? { ...q, leaves } : q,
-        ),
-      )
+    if (halls) wants.push(...hallOf({ id, half: [hx, hz], pieces: R.L.items, hard: pieces, look, ways, ...(dance && { floor: [dance.x0, dance.x1, dance.z0, dance.z1] as const }) }))
     const screen = R.L.items.find((q) => q.kind === 'television')
     const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
     if (screen) {
@@ -240,7 +235,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     const fitted: Fitted = {
       room: { house: id, home: `${home}:home`, kind, tags: size.tags, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
       boxes,
-      wants,
+      // (nobody is shut in at the toilet, whoever sits and stands about: a spot too few rather; but a kitchen keeps its stove)
+      wants: wants.map((w) => (closet && w.id.includes(':in:') && w.sort !== 'toilet' && w.sort !== 'stove' ? { ...w, leaves, first: w.sort === 'basin' || w.sort === 'screen' ? 1 : w.first } : w)),
     }
     if (opens(fitted, grid, deep)) return fitted
   }

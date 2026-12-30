@@ -148,6 +148,8 @@ export type Scene = About & {
    *  first role in the middle and the others round it, looking at it, `apart` from it (`middle`) */
   face: 'each' | 'one' | 'file' | 'middle'
   need: Need
+  /** only for two who are each other's couple (tags.ts, `coupled`) */
+  couple?: true
   gives: number
   secs: readonly [number, number]
   sign: Sign
@@ -199,6 +201,9 @@ export type Person = {
   likes: readonly string[]
   /** hearts to the others (0 to 1) */
   friends: Readonly<Record<string, number>>
+  /** whom they are a couple with: the other's id, and theirs is this one's; and who is of their family: parent, child, sister, brother */
+  couple?: string
+  kin?: readonly string[]
   kid?: true
   /** Hebrew says it in every word: she; none: he */
   she?: true

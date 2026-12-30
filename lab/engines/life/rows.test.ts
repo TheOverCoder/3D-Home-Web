@@ -269,15 +269,27 @@ test('each scene happens where there is room for it, all its roles in it, and wi
   expect(scenes.filter((s) => s.roles.length === 3).length).toBeGreaterThanOrEqual(4)
   // (the bench needs a place that has one: loose.test.ts)
   for (const scene of scenes.filter((q) => !q.haul)) {
-    const any = wide(3)
+    // (where such a thing is done: the whole of it is a party, or a bar)
+    const all = wide(3)
+    const more = all.people.filter((p) => !p.kid).map((p) => ({ ...p, id: `${p.id}2` }))
+    const any: World = scene.in ? { ...all, people: [...all.people, ...more], areas: [{ id: 'here', tags: scene.in, at: [0, 0], r: 60 }] } : all
     // (all of an age for it and lovers of it, where it is for such alone)
     const of = [...(scene.only ?? []), ...(scene.tags?.includes('tipsy') ? ['tipsy'] : [])]
-    const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
-    // (the only one there is, and dear to all)
-    const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
-    const with_ = Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : [])))
-    expect([...new Set(with_)], scene.id).toEqual([scene.roles.length])
-    expect(faults(w, s), scene.id).toEqual([])
+    const old = any.people.filter((p) => !p.kid).map((p) => p.id)
+    // (and a couple's by two and two who are one)
+    const dear = (id: string) => (scene.couple ? { couple: old[old.indexOf(id) ^ 1] } : {})
+    const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, ...dear(p.id), age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
+    // (and an evening without a supper to go home for)
+    const lives = scene.in ? w.rows.lives.map((l) => ({ ...l, loose: 0, blocks: [{ from: 25, to: 32, does: 'sleep' as const }, { from: 8, to: 9, does: 'food' as const }, { from: 9, to: 25, does: 'free' as const }] })) : w.rows.lives // prettier-ignore
+    // (the only one there is, and dear to all; five at one time are not free on any evening)
+    const with_ = new Set<number>()
+    for (let n = 3; n < (scene.in ? 9 : 4) && !with_.size; n++) {
+      const v: World = { ...w, n, rows: { ...w.rows, lives, scenes: [{ ...scene, odds: 9 }], events: [] } }
+      const s = write(v, begin(v), DAY)
+      for (const m of Object.values(s.lists).flat()) if (m.scene) with_.add(m.with!.length + 1)
+      expect(faults(v, s), scene.id).toEqual([])
+    }
+    expect([...with_], scene.id).toEqual([scene.roles.length])
   }
 })
 

@@ -1,7 +1,7 @@
 import { fromBox, inRing, type Land } from './ground'
 import { HAUL } from './load'
 import { arrives, track, within } from './read'
-import { byId, type Box, type Move, type P, type Site, type State, type World } from './rows'
+import { byId, type Box, type Move, type P, type Scene, type Site, type State, type World } from './rows'
 
 // A thing that two carry from one of its stands to another (`World.loose`), and that stays where they put it. Nothing keeps
 // where it is: it is read from the lists, so a day that is cut or written anew has it where it then was.
@@ -22,6 +22,8 @@ export type Standing = {
   /** they were stopped with it on the way: who walked ahead, and that move */
   cut?: { who: string; m: Move }
 }
+/** The loose thing two carry in a scene (none: what they carry is no thing of the place, or nothing at all). */
+export const looseOf = (w: World, sc: Scene | undefined) => (sc?.haul ? w.loose?.find((q) => q.what === sc.haul!.what) : undefined)
 /** Where a loose thing is at a moment. (Only who walks ahead with it has `Move.sets`.) */
 export function standing(w: World, s: Lists, what: string, t: number): Standing {
   const thing = w.loose!.find((q) => q.what === what)!

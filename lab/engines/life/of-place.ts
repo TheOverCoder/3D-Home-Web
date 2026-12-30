@@ -3,6 +3,7 @@ import { areaTag, mayEnter } from '../../../src/life/areas'
 import { ROUND } from '../../../src/life/follow'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
+import { coupled } from '../../../src/life/tags'
 import { benchIn } from './loose'
 import { keepRooms, livedIn, otherOf, roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
@@ -106,7 +107,7 @@ class Picks {
   private shuts({ id, many, seat, leaves }: Want, t: Try): boolean {
     const room = `${id.split(':in:')[0]}:in:`
     const disc = (at: P, n: number) => ({ at, r: n > 2 ? ROUND + 0.4 : ROUND })
-    const others = this.sites.flatMap((s) => (s.id.startsWith(room) && s.sort !== 'toilet' ? [disc(s.seat ? s.at : s.foot, s.many)] : []))
+    const others = this.sites.flatMap((s) => (s.id.startsWith(room) && s.sort !== 'toilet' && s.sort !== 'stove' ? [disc(s.seat ? s.at : s.foot, s.many)] : []))
     return !this.land.way(...leaves!, [...others, disc(seat ? t.at : t.foot, many)]) && !!this.land.way(...leaves!, others)
   }
   put(w: Want): boolean {
@@ -180,11 +181,19 @@ function settle(people: readonly Person[], sites: readonly Site[], shops: Readon
   const roads = sites.filter((s) => s.sort === 'road')
   const grown = people.filter(heads)
   const own = grown.length ? grown : people
-  const house = new Map(own.map((p) => [p.id, [p.id]]))
+  // (a couple is one household)
+  const house = new Map<string, string[]>()
+  const headOf = new Map<string, string>()
+  for (const p of own) {
+    const dear = own.find((q) => coupled(p, q))
+    const head = dear && house.has(dear.id) ? dear.id : p.id
+    headOf.set(p.id, head)
+    house.set(head, [...(house.get(head) ?? []), p.id])
+  }
   for (const k of people)
-    if (!house.has(k.id)) {
+    if (!headOf.has(k.id)) {
       const love = (p: Person) => (k.friends[p.id] ?? 0) + (p.friends[k.id] ?? 0)
-      house.get(own.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!.push(k.id)
+      house.get(headOf.get(own.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!)!.push(k.id)
     }
   const homes = new Map<string, string>()
   const lives = new Map<string, number>()
