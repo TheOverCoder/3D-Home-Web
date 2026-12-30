@@ -90,7 +90,8 @@ export function gapOf(mover: Mover, hold: Holding): number {
   if (side === 'mouth' || !group.visible || mover.act?.flies || (mover.act?.lifts?.(mover.through) ?? 0) > 0) return 0
   const inIt = (s: 'L' | 'R') => hold.of(s).sub(group.position).applyQuaternion(q.copy(group.quaternion).invert())
   const grip = at.set(...held.grip.at)
-  if (held.both) return Math.max(...([['L', 1], ['R', -1]] as const).map(([s, k]) => inIt(s).distanceTo(on.copy(grip).setX(grip.x + (k * held.both!) / 2)))) // prettier-ignore
+  // (its two ends are alike: a book that is turned to its reader has the other one in the left hand)
+  if (held.both) return Math.min(...[1, -1].map((way) => Math.max(...([['L', way], ['R', -way]] as const).map(([s, k]) => inIt(s).distanceTo(on.copy(grip).setX(grip.x + (k * held.both!) / 2)))))) // prettier-ignore
   const own = inIt(side).distanceTo(grip)
   if (!held.second || hold.one) return own
   // (the second hand may slide along the pole)

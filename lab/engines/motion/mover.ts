@@ -1221,8 +1221,15 @@ export class Mover {
     const [l, r] = [ARM[0][0] * 3, ARM[1][0] * 3]
     const between = Math.hypot(at[l] - at[r], at[l + 1] - at[r + 1], at[l + 2] - at[r + 2])
     const x = ((g.apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall - between) / 2 / f.arm
-    if (p.Ls === IN.chest) p.Lx = p.Lx2 = x
-    if (p.Rs === IN.chest) p.Rx = p.Rx2 = x
+    // (the same where it is taken from the ground: as far apart, their middle where it was; on the way each end by its own)
+    const half = (g.apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall / 2 / f.k
+    for (const n of ['', '2'] as const) {
+      const [ls, rs, lx, rx] = [`Ls${n}`, `Rs${n}`, `Lx${n}`, `Rx${n}`] as const
+      const mid = (p[lx] - p[rx]) / 2
+      if (p[ls] === IN.room && p[rs] === IN.room) [p[lx], p[rx]] = [half + mid, half - mid]
+      if (p[ls] === IN.chest) p[lx] = x
+      if (p[rs] === IN.chest) p[rx] = x
+    }
   }
   /** A hand sent to a place of the world. */
   private reaches(p: Pose, dt: number) {

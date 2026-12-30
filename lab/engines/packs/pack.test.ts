@@ -6,7 +6,6 @@ import { surprise } from '../base/engine'
 import { laid, room } from '../furniture/room'
 import { ALL } from '../life/events'
 import { act, type Act } from '../motion/act'
-import { ACTS } from '../motion/acts'
 import { toMouth } from '../motion/pieces'
 import { may } from '../motion/needs'
 import { BODIES, clips, WHO, type Who } from '../motion/watch.check'
@@ -57,7 +56,7 @@ const drinks = toMouth({ at: [0.3, 0.55], how: 'cup' })
 const BAD: [string, Act, RegExp, Who?][] = [
   ['a foot in the ground', act('bad', 'x', 'stand', 3, { steps: true, play: (p) => { p.FLy = -0.05 } }), /under the ground/],
   ['a joint quicker than any', act('bad', 'x', 'stand', 3, { play: (p, c) => { p.by += 2 * Math.sin(c.u * 126) } }), /: jumped/],
-  ['an arm through the body', ACTS.get('pet-low')!, /arm in the trunk/, 'child'],
+  ['an arm through the body', act('bad', 'x', 'craft', 3.4, { holds: [{ what: 'net', hand: 'R' }], base: { Lfi: 1.25, Rfi: 1.25, grip: [-0.14, 0.98, 0.4], aim: [0.12, 1.1, 1.12], bx: 0.1 } }), /arm in the trunk/, 'child'],
   ['a hand that cannot get there', act('bad', 'x', 'stand', 3, { base: { R: ['chest', 0.3, 0.4, 1.6] } }), /from where it is sent/],
   ['a thing for two hands in one', act('bad', 'x', 'stand', 3, { holds: [{ what: 'crate', hand: 'both' }], base: { R: ['chest', 0, -0.4, 0.5] } }), /the crate floats/],
   ['a cup that stops short', cup({ base: { ...drinks.base, R: ['lips', 0, 0, 0.05] }, meets: drinks.meets }), /the R hand is not at the mouth/],

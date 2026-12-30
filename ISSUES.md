@@ -196,14 +196,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 has two shutter boards whose open backs the checker does not find covered; nothing of it is seen. See it with `trial` over
 that seed (`any mix`). A model checker would refuse it in the game, so mend it before a building of the engine goes in.
 
-### W16. The motion engine: a few hard acts still press an arm into the body (the lab, not the game)
+### W16. The motion engine: a few hard acts still press an arm into a leg (the lab, not the game)
 
-`lab/engines/motion/apart.test.ts`, `MORE`: over all acts and four bodies an arm goes in no more than 3 cm (flesh gives way, a
-sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
-squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
-second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
-Slowed or hurried by a strong temper (`ENDS` there) other moments are seen: petting low up to 8 cm, picking up what was recorded 7.5,
-planting 4.5, a net 10.5. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
+`lab/engines/motion/apart.test.ts`: over all acts and four bodies an arm goes in no more than 3 cm (flesh gives way, a sleeve is
+thick). Slowed or hurried by a strong temper (`ENDS` there) other moments of a crouch are seen: what is put down goes 3.5 to 7 cm into
+a leg, planting 4.1. The idea: the act's own path goes round the knee (its key poses), not a stronger push; for the things put down,
+the way from the chest to the ground and back (`put-…` in `motion/acts/carry.ts`; two tries mended one thing and spoiled another).
+To check: take the act off `ENDS`. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
 
 ### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
 
@@ -257,9 +256,6 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
-- `lab/engines/motion/apart.test.ts` lets the deepest moments of a few acts press an arm 7 to 10 cm into the body: at the far ends of a
-  temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
-  `solve.ts`. To check: put its limits back.
 
 ### W23. Homes with rooms: what is left (the lab, not the game)
 
