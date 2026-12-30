@@ -363,7 +363,7 @@ export const SIT: Act[] = [
   act('phone-call', 'מדברים בטלפון', 'talk', 5.4, {
     upper: { arms: 'both', back: 0.7 },
     talks: true,
-    holds: [{ what: 'phone', hand: 'R' }],
+    holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
     base: { R: ['head', 0.105, 0.045, 0.03], Rpalm: [1, 0.05, -0.15], Rfi: 0.75, Rsw: 0.05, nz: -0.1, Lfi: 0.25 },
     keys: [
       [0, { L: ['chest', 0.0, -0.75, 0.46], Lwt: 0.2, nx: 0.02, ny: 0.05 }],
