@@ -1,10 +1,16 @@
 import { beforeAll, describe, expect, test } from 'vitest'
+import { AREA_TAGS } from '../../../src/life/areas'
 import type { Offer } from '../../../src/life/rows'
+import { TAGS } from '../../../src/life/tags'
+import { surprise } from '../base/engine'
+import { laid, room } from '../furniture/room'
+import { ALL } from '../life/events'
 import { act, type Act } from '../motion/act'
 import { ACTS } from '../motion/acts'
 import { toMouth } from '../motion/pieces'
 import { may } from '../motion/needs'
 import { BODIES, clips, WHO, type Who } from '../motion/watch.check'
+import { actsIn, hereOf, roomsWith } from '../page/room-tags'
 import { PACKS, type PackName } from './index.acts'
 import { ages, alikes, faults, oversOf, whole } from './look.check'
 import type { PackRows, Shots } from './pack'
@@ -28,6 +34,19 @@ describe.each(Object.keys(PACKS) as PackName[])('%s', (name) => {
     // (nobody does what they are too young for)
     expect(acts.filter((a) => may(a, BODIES[who].age)).flatMap((a) => oversOf(a).flatMap((over) => faults(a, who, over)))).toEqual([])
   })
+})
+
+// No word is shown empty: whoever loves a thing has enough of it to do, and so has every kind of place, as the room's tab lists
+// it. It is asked once every pack is written; until then an empty pack leaves words that are still thin.
+const LEAST = { tag: 8, area: 6 }
+test.runIf(Object.values(PACKS).every((p) => p.acts.length))('every tag and every word of a place has enough to do', { timeout: 60_000 }, () => {
+  const rows = [...ALL.offers, ...ALL.scenes]
+  const tags = TAGS.map((t) => ({ of: t.id, n: rows.filter((o) => o.tags?.includes(t.id)).length, least: LEAST.tag }))
+  const r = surprise(room, 8)
+  const here = (kind: string) => hereOf(kind, laid(room.settle!({ ...r.values, room: kind, season: 'none', shape: 'plain' }), r.seed).L)
+  const NOWHERE = { kinds: new Set<string>(), words: new Set<string>() }
+  const areas = AREA_TAGS.map((t) => ({ of: `#${t.id}`, n: new Set([NOWHERE, ...roomsWith(t.id).map(here)].flatMap((h) => actsIn([t.id], ALL, h).map((a) => a.id))).size, least: LEAST.area }))
+  expect([...tags, ...areas].filter((q) => q.n < q.least).map((q) => `${q.of}: ${q.n} of ${q.least}`)).toEqual([])
 })
 
 // What each check is for: an act that is bad in that one way, and what is said of it.

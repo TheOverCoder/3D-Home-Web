@@ -142,6 +142,8 @@ export type Scene = About & {
   id: string
   roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
   by: readonly Sort[]
+  /** as an offer's */
+  in?: Offer['in']
   apart: number
   face: 'each' | 'one'
   need: Need
