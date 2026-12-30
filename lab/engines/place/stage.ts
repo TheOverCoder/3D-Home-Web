@@ -646,10 +646,10 @@ export class PlaceStage {
     p.root.position.copy(root.position)
     p.root.quaternion.copy(root.quaternion)
     p.root.visible = root.visible
-    for (const [k, b] of p.mesh.skeleton.bones.entries()) {
-      const o = mesh.skeleton.bones[k]
-      b.position.copy(o.position)
-      b.quaternion.copy(o.quaternion)
+    // (what hangs has bones of its own, and those are each body's)
+    for (const k of Object.keys(p.bones) as (keyof typeof p.bones)[]) {
+      p.bones[k].position.copy(a.p.bones[k].position)
+      p.bones[k].quaternion.copy(a.p.bones[k].quaternion)
     }
     this.root.remove(root)
     this.root.add(p.root)

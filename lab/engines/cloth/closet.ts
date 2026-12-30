@@ -45,6 +45,20 @@ const UNDER = ['long', 'low-bun', 'side-plait', 'waves']
 
 /** The closet of one person: the same number, the same clothes. `n`: 7 or 8 (nothing said: as the dice have it). */
 export function closetOf(cards: ReadonlyMap<string, Card>, w: Pick<Wish, 'figure' | 'skin' | 'hair' | 'parts'>, seed: number, taste: Taste, o: { is?: Sex; n?: number } = {}): Closet {
+  const g = closetIn(cards, w, seed, taste, o)
+  for (;;) {
+    const q = g.next()
+    if (q.done) return q.value
+  }
+}
+/** The same an outfit at a time, for a page that goes on meanwhile. */
+export function* closetIn(
+  cards: ReadonlyMap<string, Card>,
+  w: Pick<Wish, 'figure' | 'skin' | 'hair' | 'parts'>,
+  seed: number,
+  taste: Taste,
+  o: { is?: Sex; n?: number } = {},
+): Generator<void, Closet> {
   const d = dice(seed).of('closet')
   const { figure, skin, hair, parts: was } = w
   const covered = was.hat?.id === 'hijab'
@@ -85,9 +99,13 @@ export function closetOf(cards: ReadonlyMap<string, Card>, w: Pick<Wish, 'figure
     const throwOne = () => dress(cards, Math.floor(number() * 2 ** 31), ask).parts
     let parts = throwOne()
     // (against the cold it is one with something warm over it: thrown again till it is)
-    for (let n = 0; need === 'cold' && n < 24 && !warm(cards, parts); n++) parts = throwOne()
+    for (let n = 0; need === 'cold' && n < 24 && !warm(cards, parts); n++) {
+      yield
+      parts = throwOne()
+    }
     if (covered && need === 'sleep') parts.hair ??= { id: d.of('hair').pick(UNDER) }
     outfits.push({ for: need, style: at, parts })
+    yield
   }
   return { taste, outfits }
 }

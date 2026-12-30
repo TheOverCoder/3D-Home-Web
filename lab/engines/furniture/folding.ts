@@ -12,7 +12,7 @@ import type { Design } from './looks'
 // them, so they are no part of the room). Three things and not one, so that the way in is free for the feet.
 
 /** its floor inside, half: across and deep (metres); how high its leaves are, over any shoulders; how high over the floor they begin: the feet are seen */
-export const FOLD = { x: 0.5, z: 0.45, h: 1.62, foot: 0.12, thick: 0.03 } as const
+export const FOLD = { x: 0.5, z: 0.45, h: 1.62, foot: 0.2, thick: 0.03 } as const
 /** how much floor is left free before it */
 const BEFORE = 0.6
 

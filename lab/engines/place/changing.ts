@@ -17,6 +17,9 @@ const DOWN = { from: 0.36, over: 0.44, till: 0.56, gone: 0.64 } as const
 /** how wide the garment falls, and how long it is (metres): over the shoulders of anyone, down to the hips */
 const GOWN = [0.4, 0.95] as const
 
+/** how tall the body is that all are made from */
+const HEIGHT = 1.72
+
 const cloth = () => new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide })
 /** A garment as it falls over someone: shut above, wide and wavy below; its top at 0, as long as it is 1. */
 function gown() {
@@ -77,9 +80,9 @@ export class Folds {
     root.add(this.old, this.next)
     this.at(null)
   }
-  /** As it is at a moment: `u` how far through the change (0 to 1; null: nobody changes), `tall` how tall they are, and the
-   *  colours of what they take off and put on. */
-  at(u: number | null, tall = 1.7, was = '#c9b99a', now = '#c9b99a') {
+  /** As it is at a moment: `u` how far through the change (0 to 1; null: nobody changes), `tall` their size
+   *  beside the body all are made from, and the colours of what they take off and put on. */
+  at(u: number | null, tall = 1, was = '#c9b99a', now = '#c9b99a') {
     const shut = u === null ? 0 : smooth(SHUT[0], SHUT[1], u) * (1 - smooth(SHUT[2], SHUT[3], u))
     // (drawn aside they stand folded in their corners)
     for (const g of this.sides) g.scale.set(0.1 + 0.9 * shut, 1, 1 + 0.7 * (1 - shut))
@@ -97,7 +100,8 @@ export class Folds {
     this.next.material.color.set(now)
     // (open over the raised hands, down over all of them while the clothes change, and on to the hips, where it is worn)
     const wide = smooth(DOWN.from, DOWN.over, u) * (1 - smooth(DOWN.till, DOWN.gone, u))
-    const top = tall * 1.32 - tall * 0.27 * smooth(DOWN.from + 0.02, DOWN.over, u) - tall * 0.45 * smooth(DOWN.till - 0.02, DOWN.gone, u)
+    const high = HEIGHT * tall
+    const top = high * (1.32 - 0.27 * smooth(DOWN.from + 0.02, DOWN.over, u) - 0.45 * smooth(DOWN.till - 0.02, DOWN.gone, u))
     this.next.position.set(0, top, 0)
     this.next.scale.set(GOWN[0] * (0.45 + 0.55 * wide), GOWN[1] * (0.25 + 0.75 * wide), GOWN[0] * (0.4 + 0.6 * wide))
   }
