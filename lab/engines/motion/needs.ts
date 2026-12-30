@@ -1,6 +1,7 @@
 import { oldEnough } from '../../../src/life/tags'
 import { read, settled, type Engine, type Recipe } from '../base/engine'
 import { fitAll, usual } from '../base/rows'
+import { packed } from '../packs/index.acts'
 import type { Thing } from '../base/thing'
 import type { V3 } from '../../../src/lib/sculpt'
 import furniture from '../furniture/engine'
@@ -44,6 +45,7 @@ const ROWS: Record<string, Family> = {
   sink: piece('כיור', ['basin']),
   tv: piece('טלוויזיה', ['television']),
   bed: piece('מיטה', ['bed', 'daybed', 'couch']),
+  ...packed('families'),
 }
 const inUse = (what: string) => Object.keys(ROWS).find((f) => ROWS[f].of === 'tools' && !ROWS[f].carried && ROWS[f].kinds.includes(what))
 const labelOf = new Map(tools.rows.flatMap((r) => (r.key === 'what' && r.kind === 'choice' ? r.options : [])))

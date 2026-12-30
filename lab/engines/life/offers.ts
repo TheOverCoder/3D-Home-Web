@@ -11,7 +11,8 @@ import { ACTS } from '../motion/acts'
 export type Words = { now: string; did: string; asides?: readonly string[] }
 export const OFFER_WORDS = new Map<string, Words>()
 
-const row = (o: Offer & { tags?: readonly TagId[] }, now: string, did: string, ...asides: string[]): Offer => {
+/** One thing to do with its words: here, and in the packs' own files (../packs). */
+export const row = (o: Offer & { tags?: readonly TagId[] }, now: string, did: string, ...asides: string[]): Offer => {
   OFFER_WORDS.set(o.id, { now, did, asides })
   return { ...o, tags: o.tags ?? ACTS.get(o.act)?.tags }
 }

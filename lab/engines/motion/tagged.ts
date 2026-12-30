@@ -1,6 +1,5 @@
 import type { Offer, Scene } from '../../../src/life/rows'
-import { OFFERS } from '../life/offers'
-import { SCENES } from '../life/scenes'
+import { ALL } from '../life/events'
 import type { Act } from './act'
 import { ACTS } from './acts'
 
@@ -14,8 +13,8 @@ export const countWith = (tags: readonly string[]): number => actsWith(tags).len
 /** All three: the movements, what one does alone and what several do together. */
 export const tagged = (...tags: string[]): { acts: Act[]; offers: Offer[]; scenes: Scene[] } => ({
   acts: actsWith(tags),
-  offers: OFFERS.filter(has(tags)),
-  scenes: SCENES.filter(has(tags)),
+  offers: ALL.offers.filter(has(tags)),
+  scenes: ALL.scenes.filter(has(tags)),
 })
 export const countOf = (...tags: string[]) => {
   const t = tagged(...tags)
