@@ -38,7 +38,9 @@ export function weighed(finds: Finds, e: Engine<Thing>, seed: number): number {
   const show = { tab: 'thing', id: e.id, seed } as const
   const say = (kind: 'fails' | 'heavy' | 'loose', raw: string, note?: string) => finds.add(kind, e.title, `מספר ${seed}`, show, 1, note, raw)
   try {
-    const t = e.make(surprise(e, seed).values, seed)
+    // (the recipe has a number of its own, as the page's panel makes it)
+    const r = surprise(e, seed)
+    const t = e.make(r.values, r.seed)
     const n = thingTris(t)
     if (n > e.most) say('heavy', `${n} of ${e.most}`, `${n.toLocaleString('en')} משולשים, מותר ${e.most.toLocaleString('en')}`)
     const l = !n ? ['nothing'] : e.most > GONE_OVER ? [] : wrong(e.id, t, Infinity)

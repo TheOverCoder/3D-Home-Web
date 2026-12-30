@@ -6,7 +6,7 @@ import { Finds } from '../shape'
 import check, { SLOW, weighed } from './check'
 
 /** the first that stands on the floor (what hangs on a wall is held by it, however high) */
-const SEED = Array.from({ length: 50 }, (_, k) => k + 1).find((k) => !furniture.make(surprise(furniture, k).values, k).marks?.some((m) => m.kind === 'wall'))!
+const SEED = Array.from({ length: 50 }, (_, k) => k + 1).find((k) => !furniture.make(surprise(furniture, k).values, surprise(furniture, k).seed).marks?.some((m) => m.kind === 'wall'))!
 const found = (more: Partial<Engine<Thing>>) => {
   const finds = new Finds(check.kinds)
   weighed(finds, { ...furniture, ...more } as Engine<Thing>, SEED)
@@ -14,7 +14,11 @@ const found = (more: Partial<Engine<Thing>>) => {
 }
 
 test('a chair is light and whole; over its ceiling, in the air, or not made at all, it is said', () => {
-  expect(found({})).toEqual([])
+  const made: unknown[] = []
+  expect(found({ make: (v, seed) => (made.push(v, seed), furniture.make(v, seed)) })).toEqual([])
+  // (it is the very one that `show` opens: the panel's own throw of that number)
+  const r = surprise(furniture, SEED)
+  expect(made).toEqual([r.values, r.seed])
   const [heavy] = found({ most: 10 })
   expect([heavy.kind, heavy.what, heavy.show]).toEqual(['heavy', furniture.title, { tab: 'thing', id: furniture.id, seed: SEED }])
   const up = (t: Thing): Thing => {
