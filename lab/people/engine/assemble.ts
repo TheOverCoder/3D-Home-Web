@@ -553,8 +553,33 @@ const teethOf = (t: Teeth = {}): Bytes => [
   [0, 0, 0, 0],
 ]
 
+/** All of a person that takes long, as plain numbers: it may be worked out in a Worker and handed over (cut.worker.ts). */
+export type Cut = {
+  P: Float32Array<ArrayBuffer>
+  N: Float32Array<ArrayBuffer>
+  A: Uint8Array<ArrayBuffer>
+  B: Uint8Array<ArrayBuffer>
+  U: Int16Array<ArrayBuffer>
+  S: Int16Array<ArrayBuffer>
+  T: Uint8Array<ArrayBuffer>
+  C: Uint8Array<ArrayBuffer>
+  E: Uint8Array<ArrayBuffer>
+  BI: Uint8Array<ArrayBuffer>
+  BW: Uint8Array<ArrayBuffer>
+  I: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>
+  /** the corners of what hangs, of the hair and of the open ends; the legs' and the body's own places */
+  hung: number[]
+  locks: number[]
+  tubes: Tube[]
+  legs: number[]
+  limbs: number[]
+  widest: number
+  face: FaceData
+}
 /** Makes the person a recipe tells of. */
-export async function assemble(store: Store, r: Recipe): Promise<Person> {
+export const assemble = async (store: Store, r: Recipe): Promise<Person> => stitch(await cut(store, r), r)
+/** The first and long part of it: the parts bent to the shape and joined. */
+export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const list = idsOf(r)
   const parts = await Promise.all(list.map((q) => store.part(q.id)))
   const shape = shapeFrom(r.shape)
@@ -727,6 +752,26 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     v0 += count
     i0 += tri.length
   }
+  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: face.learn(P, N, I) }
+}
+/** The rest, always on the page (it is what is drawn): what swings, the mesh and its bones. */
+export function stitch(c: Cut, r: Recipe): Person {
+  const g = stitching(c, r)
+  for (;;) {
+    const q = g.next()
+    if (q.done) return q.value
+  }
+}
+/** The same a step at a time, so that whoever is made ahead holds no frame. */
+export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt }: Cut, r: Recipe): Generator<void, Person> {
+  const shape = shapeFrom(r.shape)
+  const joints = jointsOf(shape)
+  const arm = Math.hypot(joints.wristL[0] - joints.armL[0], joints.wristL[1] - joints.armL[1])
+  const total = P.length / 3
+  const face = new Face(r, learnt)
+  // (the prints of what they wear are pictures of the page's own: asked for here too, for a Worker's are not seen)
+  for (const q of idsOf(r)) bytesOf(q.cloth)
+  skinOf(r, true)
   // ── what swings ──
   const sway = new Sway(new Uint8Array(total * 4))
   const hs = H * (1 + amounts(shape)[0])
@@ -735,8 +780,11 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
     const [a, b, c] = [(x - hc[0]) / hs, (y - hc[1]) / hs, (z - hc[2]) / hs]
     return Math.max(smooth(-0.07, -0.11, b), smooth(1.25, 1.5, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
   })
+  yield
   sway.hang({ at: hung, legs, P, BI, BW, joints })
+  yield
   sway.ends(tubes, limbs, joints, P, BI, BW)
+  yield
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(P, 3))
   g.setAttribute('normal', new BufferAttribute(N, 3))
@@ -775,7 +823,8 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const root = new Group()
   root.add(mesh)
   mesh.scale.setScalar(shape.tall)
-  face.start(g)
+  yield
+  face.wear(g)
   const info = {
     name: r.name ?? '',
     count: total,
@@ -791,20 +840,32 @@ export async function assemble(store: Store, r: Recipe): Promise<Person> {
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
   return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, sway }
 }
+/** What a face has to know to move: its corners, how far each movement takes them, how they lay and looked at rest, and
+ *  their own triangles. */
+export type FaceData = {
+  at: Uint32Array<ArrayBuffer>
+  by: Float32Array<ArrayBuffer>
+  from: Float32Array<ArrayBuffer>
+  n0: Float32Array<ArrayBuffer>
+  tri: number[]
+  near: Uint32Array<ArrayBuffer>
+  old: Float32Array<ArrayBuffer>
+  range: [number, number]
+  eyes: { from: number; uv: Int16Array<ArrayBuffer> } | null
+}
 /** A face that moves: the wanted movements are written into the mesh, only where they reach. */
 export class Face {
-  private at: number[] = []
-  private by: number[] = []
-  private from: Float32Array | null = null
-  private n0: Float32Array | null = null
-  private tri: number[] = []
-  private near: number[] = []
-  private old: Float32Array | null = null
-  private range: [number, number] = [0, 0]
+  private readonly at: number[] = []
+  private readonly by: number[] = []
   private g: BufferGeometry | null = null
   private last = ''
-  eyes: { from: number; uv: Int16Array } | null = null
-  constructor(readonly r: Recipe) {}
+  eyes: FaceData['eyes'] = null
+  constructor(
+    readonly r: Recipe,
+    private d: FaceData | null = null,
+  ) {
+    if (d) this.eyes = d.eyes
+  }
   add(q: Part, to: Int32Array, v0: number, size: number) {
     const m = q.moves!
     const f = this.r.face
@@ -821,40 +882,39 @@ export class Face {
       for (let j = 0; j < n; j++) this.by.push(m.by[k * n + j] * size * (j >= 3 && j < 15 ? s : 1))
     }
   }
-  start(g: BufferGeometry) {
-    this.g = g
-    const P = g.attributes.position.array as Float32Array
-    const N = g.attributes.normal.array as Float32Array
-    this.from = new Float32Array(this.at.length * 3)
-    this.n0 = new Float32Array(this.at.length * 3)
+  /** Once all of it is in: how it lies at rest. */
+  learn(P: Float32Array, N: Float32Array, I: ArrayLike<number>): FaceData {
+    const at = Uint32Array.from(this.at)
+    const from = new Float32Array(at.length * 3)
+    const n0 = new Float32Array(at.length * 3)
     const slot = new Map<number, number>()
-    for (const [k, v] of this.at.entries()) {
+    for (const [k, v] of at.entries()) {
       slot.set(v, k)
       for (let a = 0; a < 3; a++) {
-        this.from[k * 3 + a] = P[v * 3 + a]
-        this.n0[k * 3 + a] = N[v * 3 + a]
+        from[k * 3 + a] = P[v * 3 + a]
+        n0[k * 3 + a] = N[v * 3 + a]
       }
     }
-    const I = g.index!.array
     const weld = new Map<string, number>()
-    this.near = this.at.map((_v, k) => {
-      const key = [0, 1, 2].map((a) => Math.round(this.from![k * 3 + a] * 2e4)).join()
+    const near = at.map((_v, k) => {
+      const key = [0, 1, 2].map((a) => Math.round(from[k * 3 + a] * 2e4)).join()
       const w = weld.get(key)
       if (w === undefined) weld.set(key, k)
       return w ?? k
     })
+    const tri: number[] = []
     for (let k = 0; k < I.length; k += 3) {
       const t = [slot.get(I[k]), slot.get(I[k + 1]), slot.get(I[k + 2])]
-      if (t.every((v) => v !== undefined)) this.tri.push(...(t as number[]))
+      if (t.every((v) => v !== undefined)) tri.push(...(t as number[]))
     }
-    this.old = this.normals(this.from)
-    this.range = this.at.length ? [Math.min(...this.at), Math.max(...this.at) + 1] : [0, 0]
-    this.set({})
+    const old = new Float32Array(from.length)
+    normalsOf(from, tri, near, old)
+    return (this.d = { at, by: Float32Array.from(this.by), from, n0, tri, near, old, range: this.at.length ? [Math.min(...this.at), Math.max(...this.at) + 1] : [0, 0], eyes: this.eyes })
   }
-  private normals(p: Float32Array): Float32Array {
-    const out = new Float32Array(p.length)
-    normalsOf(p, this.tri, Uint32Array.from(this.near), out)
-    return out
+  /** On this mesh from now on, at rest. */
+  wear(g: BufferGeometry) {
+    this.g = g
+    this.set({})
   }
   /** Each movement from 0 to 1 (over the face at rest, which is its recipe's). */
   set(want: Partial<Record<Move, number>>) {
@@ -875,18 +935,20 @@ export class Face {
       w[MOVES.indexOf(a)] = 4 * t * (1 - t) * (t > 0 ? 1 : 0)
     }
     const key = w.map((v) => v.toFixed(3)).join()
-    if (key === this.last || !this.g || !this.from) return
+    const d = this.d
+    if (key === this.last || !this.g || !d) return
     this.last = key
     const P = this.g.attributes.position.array as Float32Array
     const N = this.g.attributes.normal.array as Float32Array
     const n = MOVES.length
     const live = w.map((v, i) => [i, v] as const).filter((q) => q[1])
-    const p = this.from.slice()
-    for (let k = 0; k < this.at.length; k++) for (const [i, v] of live) for (let a = 0; a < 3; a++) p[k * 3 + a] += this.by[k * n * 3 + i * 3 + a] * v
-    const now = this.normals(p)
-    for (let k = 0; k < this.at.length; k++) {
-      const v = this.at[k] * 3
-      const m = [0, 1, 2].map((a) => this.n0![k * 3 + a] + now[k * 3 + a] - this.old![k * 3 + a])
+    const p = d.from.slice()
+    for (let k = 0; k < d.at.length; k++) for (const [i, v] of live) for (let a = 0; a < 3; a++) p[k * 3 + a] += d.by[k * n * 3 + i * 3 + a] * v
+    const now = new Float32Array(p.length)
+    normalsOf(p, d.tri, d.near, now)
+    for (let k = 0; k < d.at.length; k++) {
+      const v = d.at[k] * 3
+      const m = [0, 1, 2].map((a) => d.n0[k * 3 + a] + now[k * 3 + a] - d.old[k * 3 + a])
       const l = Math.hypot(m[0], m[1], m[2]) || 1
       for (let a = 0; a < 3; a++) {
         P[v + a] = p[k * 3 + a]
@@ -895,7 +957,7 @@ export class Face {
     }
     for (const q of [this.g.attributes.position, this.g.attributes.normal] as BufferAttribute[]) {
       q.clearUpdateRanges()
-      q.addUpdateRange(this.range[0] * 3, (this.range[1] - this.range[0]) * 3)
+      q.addUpdateRange(d.range[0] * 3, (d.range[1] - d.range[0]) * 3)
       q.needsUpdate = true
     }
   }
