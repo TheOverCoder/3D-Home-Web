@@ -1,7 +1,7 @@
 import { act } from '../../motion/act'
 import { smooth, TAU } from '../../motion/math'
 import { atBasin, joined } from '../../motion/pieces'
-import type { Key } from '../../motion/pose'
+import { IN, type Key } from '../../motion/pose'
 import type { Pack } from '../pack'
 
 // Pack 6: food (update-v1/behaviour/B-acts.md, section 4).
@@ -15,7 +15,7 @@ const [HIP, CHIN]: [Key['L'], Key['L']] = [
   ['head', 0.02, -0.03, 0.13],
 ]
 /** Both ends of a sandwich before the chest: the left hand lies on the far one, and may go. */
-const HAS: Key = { R: ['chest', -0.05, -0.32, 0.55], Rthumb: [0, 0, -1], L: ['other', 0.17, 0.02, 0], Lthumb: [0, 0, -1], Rsw: 0.9, Lsw: 0.7, Lfi: 0.7 }
+const HAS: Key = { R: ['chest', -0.05, -0.32, 0.55], Rpalm: [1, 0, 0], L: ['other', 0.17, 0, 0], Lpalm: [-1, 0, 0], Rsw: 0, Lsw: 0, Lfi: 0.7 }
 
 export const PACK: Pack = {
   acts: [
@@ -107,22 +107,24 @@ export const PACK: Pack = {
         if (c.u > 0.52 && c.u < 0.95) p.nx += 0.025 * Math.sin(c.u * TAU * 12)
       },
     }),
-    act('belly-full', 'שבעים', 'sit', 8, {
+    act('belly-full', 'שבעים', 'sit', 7, {
       tags: ['food', 'rest'],
       rest: 'chair',
       stays: true,
       mood: 'bliss',
-      // slid down on the seat with the legs out: a breath, two pats, a breath
-      base: { px: -0.26, FLz: 0.26, FRz: 0.2, FLx: 0.05, FRx: 0.08, FLp: -0.3, FRp: -0.2, L: ['body', 0.5, 0.18, 0.02], Lfi: 0.2, Lsw: 0.4, Rfi: 0.15, Rtip: 1.2 },
+      // slid down with the legs out, the belly pushed out and looked at: three pats that are heard, then a sigh to the ceiling
+      base: { px: -0.3, FLz: 0.26, FRz: 0.24, FLx: 0.1, FRx: 0.12, FLp: -0.3, FRp: -0.25, L: ['body', 0.75, 0.3, 0.02], Lfi: 0.1, Lsw: 0.8, Rfi: 0.05, Rtip: 1.1, Rsw: 0.7 },
+      hits: [0.12, 0.26, 0.4],
       keys: [
-        [0, { R: ['body', 0.1, 0.36, 0.02], bx: 0, nx: -0.1, nz: 0.1 }],
-        [0.2, { R: ['body', 0.1, 0.36, 0.02], bx: -0.12, nx: -0.32, nz: 0.12 }],
-        [0.38, { R: ['body', 0.1, 0.36, 0.02], bx: 0.02, nx: 0.0, nz: 0 }],
-        [0.45, { R: ['body', 0.1, 0.36, 0.15] }],
-        [0.51, { R: ['body', 0.1, 0.34, 0.02] }],
-        [0.58, { R: ['body', 0.1, 0.36, 0.15] }],
-        [0.64, { R: ['body', 0.1, 0.34, 0.02], nx: 0.04 }],
-        [0.84, { R: ['body', 0.1, 0.36, 0.02], bx: -0.1, nx: -0.28, nz: -0.08 }],
+        [0, { R: ['body', 0.1, 0.5, 0.3], bx: -0.2, nx: 0.42, nz: 0 }],
+        [0.12, { R: ['body', 0.1, 0.4, 0.02] }],
+        [0.19, { R: ['body', 0.1, 0.5, 0.3] }],
+        [0.26, { R: ['body', 0.1, 0.4, 0.02] }],
+        [0.33, { R: ['body', 0.1, 0.5, 0.3] }],
+        [0.4, { R: ['body', 0.1, 0.4, 0.02], bx: -0.2, nx: 0.42 }],
+        [0.56, { R: ['body', 0.6, 0.36, 0.02], bx: -0.34, nx: -0.45, nz: 0.08 }],
+        [0.74, { R: ['body', 0.6, 0.36, 0.02], bx: -0.08, nx: -0.3, nz: 0.1 }],
+        [0.9, { R: ['body', 0.1, 0.5, 0.2], bx: -0.18, nx: 0.2 }],
       ],
     }),
     act('fridge', 'מה יש במקרר', 'home', 13, {
@@ -137,16 +139,17 @@ export const PACK: Pack = {
       base: { Lfi: 0.5, Rfi: 0.4 },
       keys: [
         [0, { L: HIP, nx: 0.05, nz: 0, bx: 0.02, hz: 0, Lwt: 0.8 }],
-        [0.18, { L: HIP, nx: -0.1, bx: 0.12, hz: 0 }],
-        [0.24, { nx: -0.15, bx: 0.15, nz: 0.12 }],
-        [0.31, { nx: 0.25, bx: 0.5, hz: -0.06, nz: -0.12 }],
-        [0.38, { L: HIP, nx: 0.05, bx: 0.06, hz: 0, nz: 0, Lwt: 0.8, Ltip: 1 }],
+        [0.18, { L: HIP, nx: -0.1, bx: 0.02, hz: 0 }],
+        [0.22, { nx: -0.15, bx: 0.02, nz: 0.12 }],
+        // (down with the knees: a hat goes under the upper door, not into it)
+        [0.29, { nx: 0.4, bx: 0.24, hz: -0.16, nz: -0.12 }],
+        [0.36, { L: HIP, nx: 0.05, bx: 0.02, hz: 0, nz: 0, Lwt: 0.8, Ltip: 1 }],
         [0.54, { L: CHIN, Ltip: 1.6, Lwt: 0.5, nx: -0.16, bx: -0.05, nz: 0.2, ny: 0.4 }],
         [0.63, { L: CHIN, Ltip: 1.6, Lwt: 0.5, nx: -0.05, bx: -0.03, nz: -0.1, ny: 0.3 }],
         [0.72, { L: HIP, Ltip: 1, Lwt: 0.8, nx: 0.02, bx: 0, nz: 0, ny: 0.1 }],
-        [0.8, { nx: 0.1, bx: 0.3, ny: 0 }],
-        [0.84, { nx: 0.2, bx: 0.46, nz: 0.14, hz: -0.05 }],
-        [0.91, { L: HIP, nx: 0.05, bx: 0.05, nz: 0, hz: 0 }],
+        [0.77, { nx: 0.05, bx: 0, ny: 0, hz: 0 }],
+        [0.81, { nx: 0.4, bx: 0.22, nz: 0.14, hz: -0.12 }],
+        [0.85, { L: HIP, nx: 0.05, bx: 0.05, nz: 0, hz: 0 }],
       ],
     }),
     act('chop-veg', 'חותכים ירקות', 'home', 3, {
@@ -160,7 +163,7 @@ export const PACK: Pack = {
           { what: 'board', hand: 'L' },
         ],
         // the left hand has the vegetable and its fingers stay behind the blade
-        base: { L: ['room', 0.06, 0.075, 0.18], Lpalm: DOWN, Lwt: 0.25, Lfi: 0.8, Rfi: 1.2, Rthumb: [0, 0, 1], nx: 0.2, bx: 0.05, Rsw: 0.35 },
+        base: { L: ['room', 0.15, 0.075, 0.18], Lpalm: DOWN, Lwt: 0.25, Lfi: 0.8, Rfi: 1.2, Rthumb: [0, 0, 1], nx: 0.2, bx: 0.05, Rsw: 0.35 },
         // four cuts, and a look at how many more
         keys: [
           ...[0, 1, 2, 3].flatMap((k): [number, Key][] => [
@@ -172,39 +175,33 @@ export const PACK: Pack = {
         ],
       }),
     }),
-    act('salt', 'עוד קצת מלח', 'home', 9, {
+    act('salt', 'עוד קצת מלח', 'home', 8, {
       tags: ['cook', 'food'],
       ...joined(atBasin(), {
         needs: { fam: 'cooker', at: 'stand' },
         holds: [
-          { what: 'teaspoon', hand: 'R', to: 0.44 },
+          { what: 'salt-fall', hand: 'R', from: 0.3, to: 0.6 },
           { what: 'salt', hand: 'L' },
         ],
-        base: { L: ['chest', -0.12, -0.55, 0.48], Lpalm: UP, Lwt: 0.25, Lfi: 0.5, Rfi: 1.2, Rwt: 0.25 },
+        base: { L: ['chest', 0.1, -0.55, 0.42], Lpalm: UP, Lwt: 0.25, Lfi: 0.5, Rfi: 0.9, Rwt: 0.25, Rpalm: DOWN, Rtip: 2 },
         keys: [
-          [0, { R: ['room', 0.16, 0.22, 0.12], Rtip: 1, Rfi: 1.2, Rthumb: [0.2, -0.8, 0.5], nx: 0.3, ny: 0, nz: 0, bx: 0.14, Rsw: 0.3 }],
-          [0.07, { R: ['room', 0.16, 0.2, 0.14], Rthumb: [0.2, -0.8, 0.5] }],
-          [0.16, { R: ['head', 0.07, 0.0, 0.27], Rthumb: [0.7, 0.1, -0.7], nx: 0.1, bx: 0.06 }],
-          [0.23, { R: ['head', 0.08, 0.055, 0.2], Rthumb: [0.7, 0.1, -0.7], nx: 0.04, bx: 0.01 }],
-          [0.28, { R: ['head', 0.08, 0.055, 0.2], Rthumb: [0.7, 0.1, -0.7], nx: 0.03, ny: 0, nz: 0, bx: 0.01 }],
-          [0.34, { R: ['head', 0.1, -0.03, 0.31], Rthumb: [0.7, 0.1, -0.7], nx: -0.06, bx: 0 }],
-          [0.4, { Rtip: 1, Rfi: 1.2 }],
-          // (hm. what does it want?)
-          [0.44, { R: ['room', 0.16, 0.22, 0.12], Rthumb: [0.2, -0.8, 0.5], nx: -0.16, nz: 0.2, ny: 0.2 }],
-          [0.54, { R: ['other', 0.1, 0.16, 0.02], Rpalm: DOWN, Rtip: 2, Rfi: 0.6, nx: 0.2, nz: 0, ny: 0.1 }],
-          [0.6, { R: ['other', 0.01, 0.045, 0], Rpalm: DOWN, Rtip: 2, Rfi: 0.9, nx: 0.28, ny: 0.1, bx: 0.04, Rsw: 0.4 }],
-          // from as high as the arm goes, the fingers rubbing
-          [0.7, { R: ['chest', 0, 0.3, 0.84], Rpalm: DOWN, Rtip: 2, Rfi: 0.9, Rsw: 1.1, nx: -0.05, ny: -0.1, bx: -0.03 }],
-          [0.88, { R: ['chest', 0, 0.3, 0.84], Rpalm: DOWN, Rtip: 2, Rfi: 0.9, Rsw: 1.1, nx: 0.1, bx: 0 }],
+          [0, { R: ['other', 0.1, 0.16, 0.02], nx: 0.2, nz: 0, bx: 0.04, Rfi: 0.6, Rsw: 0.4 }],
+          [0.12, { R: ['other', 0.01, 0.045, 0], nx: 0.3, bx: 0.04, Rfi: 0.9, Rsw: 0.4 }],
+          // from as high as the arm goes, the eyes on it all the way down
+          [0.28, { R: ['room', 0.17, 0.52, 0.17], Rsw: 1.1, nx: -0.16, bx: 0.02 }],
+          [0.6, { R: ['room', 0.17, 0.52, 0.17], Rsw: 1.1, nx: 0.16, bx: 0.02 }],
+          // and a long look into the pot: is that it?
+          [0.72, { R: ['body', 0.95, 0.05, 0.03], Rtip: 1, Rsw: 0.3, nx: 0.36, bx: 0.36, nz: 0.12 }],
+          [0.88, { R: ['body', 0.95, 0.05, 0.03], Rtip: 1, Rsw: 0.3, nx: 0.36, bx: 0.36, nz: -0.14 }],
         ],
-        meets: [
-          { u: 0.26, hand: 'R', what: 'mouth' },
-          { u: 0.6, hand: 'R', what: 'thing' },
-        ],
+        meets: [{ u: 0.12, hand: 'R', what: 'thing' }],
         play: (p, c) => {
-          if (c.u < 0.68 || c.u > 0.9) return
-          p.Rfi += 0.18 * Math.sin(c.u * TAU * 40)
-          p.Rwf += 0.12 * Math.sin(c.u * TAU * 20)
+          // (the pot is on the right of the stove: a left hand goes over to it)
+          if (c.own[6] < 0.11) for (const x of ['Rx', 'Rx2'] as const) if (p[x === 'Rx' ? 'Rs' : 'Rs2'] === IN.room) p[x] -= 0.34
+          if (c.u < 0.3 || c.u > 0.58) return
+          p.Rfi += 0.2 * Math.sin(c.u * TAU * 32)
+          p.Rx += 0.02 * Math.sin(c.u * TAU * 16)
+          p.Rz += 0.02 * Math.cos(c.u * TAU * 16)
         },
       }),
     }),
@@ -214,7 +211,7 @@ export const PACK: Pack = {
       mood: 'savour',
       upper: { arms: 'both', back: 0.6 },
       holds: [{ what: 'cup', hand: 'R' }],
-      base: { Rfi: 1.25, Rthumb: [0, 1, 0], Lfi: 0.75, Lpalm: [-0.9, 0.1, 0.1], L: ['other', -0.045, 0, 0.015] },
+      base: { Rfi: 1.25, Rthumb: [0, 1, 0], Lfi: 0.75, Lpalm: [-0.9, 0.1, 0.1], L: ['other', 0.05, -0.01, 0.01] },
       keys: [
         // a breath of its steam, one small sip, and then for long only the warmth of it under the nose, the eyes shut
         [0.02, { R: ['lips', 0, -0.05, 0.07], nx: -0.12, bx: -0.08 }],
@@ -245,12 +242,23 @@ export const PACK: Pack = {
     }),
   ],
   // (eyes shut over the first cup; half shut after a good meal)
-  faces: { savour: { blinkL: 1, blinkR: 1, smileL: 0.3, smileR: 0.3, browIn: 0.25 }, bliss: { blinkL: 0.55, blinkR: 0.55, smileL: 0.6, smileR: 0.6 } },
+  faces: { savour: { blinkL: 1, blinkR: 1, smileL: 0.3, smileR: 0.3, browIn: 0.25 }, bliss: { blinkL: 0.35, blinkR: 0.35, smileL: 0.6, smileR: 0.6 } },
   families: {
     worktop: { label: 'משטח עבודה', of: 'furniture', kinds: ['island', 'counter'] },
     cooker: { label: 'תנור לבשל עליו', of: 'furniture', kinds: ['stove'] },
     fridge: { label: 'מקרר', of: 'furniture', kinds: ['fridge'] },
   },
-  carried: { icecream: 'carry-small', sandwich: 'carry-small', noodles: 'carry-plate', chopsticks: 'carry-small', pizza: 'carry-small', knife: 'carry-small', board: 'carry-plate', salt: 'carry-small', bottle: 'carry-small' }, // prettier-ignore
-  used: { icecream: 'ice-cream', sandwich: 'sandwich', noodles: 'noodles', chopsticks: 'noodles', pizza: 'pizza', knife: 'chop-veg', board: 'chop-veg', salt: 'salt', bottle: 'bottle' },
+  carried: { icecream: 'carry-small', sandwich: 'carry-small', noodles: 'carry-plate', chopsticks: 'carry-small', pizza: 'carry-small', knife: 'carry-small', board: 'carry-plate', salt: 'carry-small', 'salt-fall': 'carry-small', bottle: 'carry-small' }, // prettier-ignore
+  used: {
+    icecream: 'ice-cream',
+    sandwich: 'sandwich',
+    noodles: 'noodles',
+    chopsticks: 'noodles',
+    pizza: 'pizza',
+    knife: 'chop-veg',
+    board: 'chop-veg',
+    salt: 'salt',
+    'salt-fall': 'salt',
+    bottle: 'bottle',
+  },
 }

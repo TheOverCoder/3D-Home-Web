@@ -25,22 +25,22 @@ export const SCREEN: Record<string, Tool> = {
     (o) => {
       const b = o.big
       const skin: V3 = o.style ? o.main : [0.16, 0.17, 0.2]
-      const parts = [box(0.125 * b, 0.03 * b, 0.062 * b, skin, 4)]
-      // two horns for the palms, towards whoever plays
-      for (const s of [-1, 1]) parts.push(tube([[s * 0.048 * b, 0.015 * b, 0.008 * b], [s * 0.062 * b, 0.013 * b, -0.025 * b], [s * 0.074 * b, 0.004 * b, -0.068 * b]], [0.019 * b, 0.02 * b, 0.013 * b], { seg: 10, steps: 3, round: [0.008, 0.008] }).fill(skin)) // prettier-ignore
-      const on = (r: number, x: number, z: number, c: V3) =>
-        parts.push(
-          blob(r * b, 1)
-            .fill(c)
-            .place([x * b, 0.031 * b, z * b], [0, 0, 0], [1, 0.7, 1]),
-        )
-      for (const s of [-1, 1]) on(0.0105, s * 0.022, -0.014, dark(skin, 0.5))
-      for (const [x, z, c] of [[0.044, 0.024, '#e8b43a'], [0.044, 0.004, '#5f9a4c'], [0.054, 0.014, '#d23c34'], [0.034, 0.014, '#3f78c0']] as const) on(0.006, x, z, ink(c)) // prettier-ignore
-      parts.push(
-        box(0.026 * b, 0.004, 0.008 * b, [0.85, 0.85, 0.83], 8).place([-0.044 * b, 0.029 * b, 0.014 * b]),
-        box(0.008 * b, 0.004, 0.026 * b, [0.85, 0.85, 0.83], 8).place([-0.044 * b, 0.0292 * b, 0.014 * b]),
-      )
-      return { parts, both: 0.145 * b, grip: { at: [0, 0.012 * b, -0.032 * b], along: [0, 1, 0], out: [0, 0, 1] } }
+      // a wide back that ends in two horns for the palms, towards whoever plays: that outline is what tells it
+      const parts = [
+        blob(0.05 * b, 3)
+          .fill(skin)
+          .place([0, 0.014 * b, 0.004 * b], [0, 0, 0], [1.35, 0.42, 0.78]),
+      ]
+      for (const s of [-1, 1]) parts.push(tube([[s * 0.04 * b, 0.015 * b, 0.02 * b], [s * 0.064 * b, 0.015 * b, 0.004 * b], [s * 0.076 * b, 0.012 * b, -0.034 * b], [s * 0.08 * b, 0.004 * b, -0.082 * b]], [0.02 * b, 0.027 * b, 0.023 * b, 0.014 * b], { seg: 12, steps: 3, round: [0.012, 0.01] }).fill(skin)) // prettier-ignore
+      const pale: V3 = [0.92, 0.92, 0.9]
+      // two sticks, a cross and four buttons, all of them larger than life
+      for (const s of [-1, 1]) {
+        const top = tube([[s * 0.027 * b, 0.028 * b, -0.016 * b], [s * 0.027 * b, 0.046 * b, -0.016 * b]], 0.0055 * b, { seg: 8, steps: 1, caps: [true, true] }) // prettier-ignore
+        parts.push(top.fill(dark(skin, 0.5)), tube([[s * 0.027 * b, 0.043 * b, -0.016 * b], [s * 0.027 * b, 0.049 * b, -0.016 * b]], 0.013 * b, { seg: 14, steps: 1, caps: [true, true] }).fill(pale)) // prettier-ignore
+      }
+      for (const [x, z, c] of [[0.058, 0.026, '#e8b43a'], [0.058, 0.004, '#5f9a4c'], [0.069, 0.015, '#d23c34'], [0.047, 0.015, '#3f78c0']] as const) parts.push(blob(0.0075 * b, 1).fill(ink(c)).place([x * b, 0.039 * b, z * b], [0, 0, 0], [1, 0.8, 1])) // prettier-ignore
+      for (const [w, d] of [[0.028, 0.0095], [0.0095, 0.028]]) parts.push(box(w * b, 0.007, d * b, pale, 8).place([-0.058 * b, 0.036 * b, 0.015 * b])) // prettier-ignore
+      return { parts, both: 0.155 * b, grip: { at: [0, 0.012 * b, -0.045 * b], along: [0, 1, 0], out: [0, 0, 1] } }
     },
   ],
   bowl: [
@@ -65,14 +65,14 @@ export const SCREEN: Record<string, Tool> = {
     'ממחטה',
     ['לבנה', 'ורודה'],
     (o) => {
-      // crumpled, its corners out of the fist
+      // crumpled, held by its thin end between two fingers: all of it is beyond their tips
       const c: V3 = o.style ? [0.98, 0.84, 0.86] : [0.98, 0.98, 0.96]
       const s: Shape = blob(0.034 * o.big, 3, (x, y, z) => 0.2 * Math.sin(x * 7 + z * 3) * Math.sin(y * 6 + 1) + 0.1 * Math.sin(z * 11 + y * 9)).warp((x, y, z) => [
         x * (1 + 9 * Math.max(0, y)),
         y * 1.7,
         z * 0.75,
       ])
-      return { parts: [s.fill(c).shade((x, y, z) => 0.9 + 0.1 * Math.sin(x * 260 + y * 190 + z * 210))], grip: { at: [0, 0, 0], along: [0, 1, 0], out: [0, 0, 1] } }
+      return { parts: [s.fill(c).shade((x, y, z) => 0.9 + 0.1 * Math.sin(x * 260 + y * 190 + z * 210))], grip: { at: [0, -0.046 * o.big, 0], along: [0, 0, 1], out: [0, 1, 0], pinch: true } }
     },
   ],
 }

@@ -13,7 +13,6 @@ const TV: Row = { rest: 'chair', stays: true, needs: { fam: 'tv', at: 'stand', f
 const REMOTE: Row = { holds: [{ what: 'remote', hand: 'R' }], base: { Rfi: 1.25, Rthumb: [0, 0.25, 1] } }
 /** On the seat's edge, the elbows on the knees. */
 const EDGE: Row = { base: { px: 0.24, bx: 0.36, hz: 0.06, FLz: -0.05, FRz: -0.03, FLx: 0.07, FRx: 0.07, FLkn: 0.18, FRkn: 0.18 } }
-
 export const PACK: Pack = {
   acts: [
     act('tv-watch', 'רואים טלוויזיה', 'sit', 9, {
@@ -39,7 +38,7 @@ export const PACK: Pack = {
       hits: [0.24, 0.38, 0.52],
       ...joined(TV, REMOTE, watching(), {
         // the cheek on a fist, the elbow on the knee, the other arm straight at the screen
-        base: { px: 0.2, bx: 0.36, bz: 0.14, nz: 0.3, L: ['head', 0.05, -0.015, 0.085], Lfi: 1.3, Lsw: -0.3, Ltip: 1.4 },
+        base: { px: 0.2, bx: 0.36, bz: 0.14, nz: 0.3, L: ['head', 0.088, 0.035, 0.08], Lfi: 1.3, Lsw: -0.3, Ltip: 1.4 },
         keys: [
           [0, { R: ['chest', 0, -0.52, 0.62], Rthumb: [0, 0.5, 1] }],
           [0.16, { R: ['chest', 0, -0.02, 0.88], Rthumb: [0, 0.25, 1] }],
@@ -76,17 +75,23 @@ export const PACK: Pack = {
     }),
     act('tv-lean', 'משחק מותח', 'sit', 6, {
       tags: ['tv', 'sport'],
+      mood: 'tense',
       ...joined(TV, EDGE, watching(), {
-        // both hands in one grip under the chin, and the whole of them goes where the ball goes
-        base: { L: ['chest', -0.4, -0.2, 0.52], R: ['chest', -0.38, -0.26, 0.55], Lpalm: [-1, 0, -0.2], Rpalm: [1, 0, -0.2], Lfi: 1.2, Rfi: 1.2 },
+        // the nails at the teeth, the other hand tight on a knee, a heel that cannot keep still, and all of them rocks: closer… closer… aah
+        base: { R: ['head', -0.02, 0.045, 0.135], Rpalm: [-0.3, 0.2, -1], Rtip: 1.6, Rfi: 0.9, Rsw: 0.3, L: ['thigh', 0, 0.8, 0.045], Lfi: 1, Lsw: 0.4 },
         keys: [
-          [0, { bz: 0, pz: 0, by: 0, hz: 0.06 }],
-          [0.22, { bz: 0.24, pz: 0.08, by: 0.16, hz: 0.06 }],
-          [0.4, { bz: 0.27, pz: 0.09, by: 0.2, hz: 0.07 }],
-          [0.58, { bz: -0.26, pz: -0.09, by: -0.2, hz: 0.08 }],
-          [0.74, { bz: -0.3, pz: -0.1, by: -0.22, hz: 0.1, bx: 0.46 }],
-          [0.88, { bz: -0.05, pz: 0, by: 0, bx: 0.24, hz: 0.06 }],
+          [0, { bx: 0.14, px: 0.14, nx: -0.08 }],
+          [0.2, { bx: 0.14, px: 0.36 }],
+          [0.38, { bx: 0.14, px: 0.14 }],
+          [0.58, { bx: 0.14, px: 0.4 }],
+          [0.74, { bx: 0.1, px: 0.02, nx: -0.1 }],
+          [0.86, { bx: 0.14, px: 0.04, nx: -0.05 }],
         ],
+        meets: [{ u: 0.3, hand: 'R', what: 'mouth' }],
+        play: (p, c) => {
+          p.FLp += 0.24 * (0.5 + 0.5 * Math.sin(c.u * TAU * 18))
+          p.Ry += 0.008 * Math.sin(c.u * TAU * 24 + 2)
+        },
       }),
     }),
     act('tv-goal', 'גול!', 'sit', 9, {
@@ -123,15 +128,17 @@ export const PACK: Pack = {
       tags: ['tv', 'rest'],
       mood: 'dozy',
       ...joined(TV, REMOTE, {
-        base: { px: -0.12, FLz: 0.14, FRz: 0.2, L: ['body', 0.12, 0.2, 0.03], Lfi: 0.4, Lwt: 0.5, R: ['thigh', 0, 0.6, 0.035] },
+        base: { px: -0.12, FLz: 0.14, FRz: 0.2, L: ['body', 0.12, 0.2, 0.03], Lfi: 0.4, Lwt: 0.5, Rout: 0.34, Rfw: -0.05, Rel: 0.2 },
         keys: [
           // it goes down in three steps, comes up at once, and nobody was asleep
-          [0, { nx: 0.05, bx: 0, nz: 0 }],
+          [0, { nx: 0.05, bx: 0, nz: 0, R: ['thigh', 0, 0.6, 0.035], Rthumb: [0, 0.25, 1] }],
           [0.16, { nx: 0.22, bx: 0.03, nz: 0.05 }],
           [0.22, { nx: 0.14, bx: 0.03, nz: 0.05 }],
-          [0.4, { nx: 0.45, bx: 0.1, nz: 0.14 }],
-          [0.62, { nx: 0.62, bx: 0.18, nz: 0.24, bz: 0.08 }],
-          [0.67, { nx: -0.14, bx: -0.08, nz: 0, bz: 0, R: ['thigh', 0, 0.68, 0.09] }],
+          // (and the hand that has the remote slides off the lap and hangs)
+          [0.3, { R: ['thigh', 0, 0.55, 0.035], Rthumb: [0, 0.25, 1] }],
+          [0.4, { nx: 0.45, bx: 0.1, nz: 0.14, R: 0, Rdw: 0 }],
+          [0.62, { nx: 0.62, bx: 0.18, nz: 0.24, bz: 0.08, R: 0, Rdw: 0 }],
+          [0.67, { nx: -0.14, bx: -0.08, nz: 0, bz: 0, R: ['thigh', 0, 0.68, 0.09], Rthumb: [0, 0.25, 1] }],
           [0.76, { nx: -0.06, bx: -0.05, ny: 0.35 }],
           [0.85, { nx: 0, bx: -0.04, ny: 0, R: ['thigh', 0, 0.6, 0.035] }],
         ],
@@ -189,17 +196,17 @@ export const PACK: Pack = {
     act('tv-fix', 'מתקנים בדפיקה', 'craft', 6, {
       tags: ['tv', 'fix'],
       steps: true,
-      hits: [0.18, 0.3],
+      hits: [0.26],
       ...joined(watching(0.55, 0.95), {
         needs: { fam: 'tv', at: 'stand', far: 0.14 },
         base: { Rfi: 1.5, Rpalm: [0, -1, 0], Lfi: 0.4, Lwt: 0.6 },
         keys: [
-          [0, { R: ['room', -0.12, 0.24, 0.17], L: ['body', 0.95, 0.05, 0.03], bx: 0.2, px: 0.08, nx: 0.2 }],
-          [0.12, { R: ['room', -0.12, 0.26, 0.15], by: -0.05 }],
-          [0.18, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.26 }],
-          [0.24, { R: ['room', -0.12, 0.26, 0.15], by: -0.05, bx: 0.2 }],
-          [0.3, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.26, px: 0.08, nx: 0.2 }],
-          [0.36, { R: ['room', -0.12, 0.16, 0.12], by: 0, bx: 0.16, px: 0.05 }],
+          // the fist goes up, as high as it can and a little back, waits there, and comes down once
+          [0, { R: ['room', -0.12, 0.24, 0.17], L: ['body', 0.95, 0.05, 0.03], bx: 0.16, px: 0.06, nx: 0.2 }],
+          [0.12, { R: ['room', 0.02, 0.62, 0.02], by: -0.2, bx: -0.12, px: 0, nx: 0.16 }],
+          [0.2, { R: ['room', 0.02, 0.66, 0], by: -0.24, bx: -0.16, px: 0, nx: 0.16 }],
+          [0.26, { R: ['room', -0.12, 0.035, 0.17], by: 0.08, bx: 0.3, px: 0.1, nx: 0.1 }],
+          [0.33, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.24, px: 0.08, nx: 0.2 }],
           // (back a step, a hand on each hip: well?)
           [0.55, { R: ['body', 0.95, 0.05, 0.03], bx: 0, px: 0, nx: 0, nz: 0.12, Rpalm: [0.5, -0.5, 0], Rfi: 0.8 }],
           [0.72, { nz: -0.14, bz: 0.04 }],
@@ -211,6 +218,10 @@ export const PACK: Pack = {
           if (p.Rs2 === IN.room) p.Ry2 += c.rim * 2.06
           if (p.Rs === IN.room) p.Rz += c.front
           if (p.Rs2 === IN.room) p.Rz2 += c.front
+          // (the blow goes through all of them)
+          const k = smooth(0.25, 0.265, c.u) * (1 - smooth(0.265, 0.33, c.u))
+          p.hy -= 0.05 * k
+          p.nx += 0.16 * k
           const back = 0.34
           for (const [s, a, b] of [
             ['L', 0.4, 0.86],
@@ -228,7 +239,7 @@ export const PACK: Pack = {
       tags: ['phone', 'play'],
       ...joined(TV, EDGE, watching(), {
         holds: [{ what: 'gamepad', hand: 'both' }],
-        base: { L: ['chest', 0, -0.5, 0.56], R: ['chest', 0, -0.5, 0.56], Lthumb: [-0.4, 0.5, 1], Rthumb: [0.4, 0.5, 1], Lfi: 1.05, Rfi: 1.05 },
+        base: { L: ['chest', 0, -0.42, 0.6], R: ['chest', 0, -0.42, 0.6], Lthumb: [-0.4, 0.7, 0.8], Rthumb: [0.4, 0.7, 0.8], Lfi: 1.05, Rfi: 1.05 },
         play: (p, c) => {
           // whoever steers, steers with all they have: the hands, the shoulders, the head
           const a = 0.9 * Math.sin(c.u * TAU) + 0.25 * Math.sin(c.u * TAU * 2 + 0.6)
@@ -244,8 +255,8 @@ export const PACK: Pack = {
     }),
   ],
   // (heavy lids, that go on watching)
-  faces: { dozy: { blinkL: 0.5, blinkR: 0.5, browIn: 0.2, browOut: 0.3 } },
+  faces: { tense: { browIn: 0.9, open: 0.2, broad: 0.4 }, dozy: { blinkL: 0.5, blinkR: 0.5, browIn: 0.2, browOut: 0.3 } },
   carried: { remote: 'carry-small', gamepad: 'carry-two', bowl: 'carry-plate', tissue: 'carry-small' },
   used: { remote: 'tv-zap', gamepad: 'gamepad', bowl: 'tv-snack', tissue: 'tv-cry' },
-  grips: { remote: { end: 0.12, thumb: 1 }, gamepad: { end: 0.1, thumb: 1, apart: 0.145 }, tissue: { end: 0.05, thumb: 1 } },
+  grips: { remote: { end: 0.12, thumb: 1 }, gamepad: { end: 0.1, thumb: 1, apart: 0.155 }, tissue: { end: 0.05, thumb: 1 } },
 }

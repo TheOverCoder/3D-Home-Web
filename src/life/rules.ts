@@ -1,7 +1,9 @@
+import { reached } from './follow'
+import { ground, type Land } from './ground'
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type Site, type State, type Stir, type World } from './rows'
 import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
 import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
-import { oldEnough, oneOf } from './tags'
+import { bodyFor, oldEnough, oneOf } from './tags'
 import { WHO, sways, tipsyAt } from './who'
 
 // What must hold in any written day, whoever wrote it. It leans on the contract alone (rows.ts, and read.ts for where
@@ -68,8 +70,7 @@ const LINGERS = 12
 const OUT = 10
 /** What is done at some hours only is chosen in them: one may set off to it so much later, and to a scene, whoever joins. */
 const GRACE = { offer: 15, scene: 40 }
-/** What must follow is done where it can be within so many metres; nobody waits at a door longer than this (s). */
-const FOLLOWS = 15
+/** Nobody waits at a door longer than this (s). */
 const WAITS = 60
 /** So near a place somebody stands on it. */
 const WIDE = 0.55
@@ -230,6 +231,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     const reach = 'roles' in row && site.seat === undefined ? row.apart * (row.roles.length - 1) : 0
     if (dist(m.at, site.foot) > reach + SAME) no('place', `stands ${dist(m.at, site.foot).toFixed(2)} m from ${site.id}`)
     if (m.seat !== site.seat) no('place', `a seat at ${m.seat}, and ${site.id} has it at ${site.seat}`)
+    if ('act' in row && row.rooms && site.of === undefined && site.sort !== 'home') no('sort', `only in rooms, and ${site.id} is in the yard`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
     // (into somebody's rooms one comes with them)
     if (site.of !== undefined && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
@@ -242,6 +244,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (!(at >= from - TICK && at < late) && !(at + DAY < late)) no('hour', `only from ${row.hours[0]} to ${row.hours[1]}`)
   }
   if (!oldEnough(p, row)) no('age', `they are ${p.age ?? 'of no age that is told'}`)
+  if ('act' in row && !bodyFor(p, row)) no('who', 'only for who grows a beard')
   if (!oneOf(p, row.only)) no('only', `only for who likes ${row.only!.join(' or ')}`)
   // (where the hours before it are still known: a list lets go of what is long over)
   const start = s.lists[p.id][0].from
@@ -317,8 +320,19 @@ const full = (w: World, s: State, p: Person, q: Site, t: number) => {
   const others = w.people.flatMap((o) => (o !== p && s.lists[o.id]?.length ? [s.lists[o.id]] : []))
   return others.filter((l) => l.some((m) => m.site === q.id && m.from <= t && m.to > t)).length >= q.many || others.some((l) => !hiddenAt(l, t) && dist(whereAt(l, t), q.foot) < WIDE)
 }
-/** What always follows a thing is what they do next: where there is a free place for it near, and nothing came between. What
- *  is done at home is told and not seen, and so is what follows it. */
+/** The ground with the boxes that were put down till then. */
+const lands = new WeakMap<World, Map<string, Land>>()
+function landAt(w: World, told: Told, t: number): Land {
+  const more = (told.stirs ?? []).flatMap((q) => (q.kind === 'block' && q.t <= t ? [q.box] : []))
+  const of = lands.get(w) ?? new Map<string, Land>()
+  const key = JSON.stringify(more)
+  lands.set(w, of)
+  const land = of.get(key) ?? ground({ ...w, boxes: [...w.boxes, ...more] })
+  of.set(key, land)
+  return land
+}
+/** What always follows a thing is what they do next: where there is a free place for it near, a way to it (follow.ts says so, to the
+ *  writer too), and nothing came between. What is done at home is told and not seen, and so is what follows it. */
 function follows(w: World, s: State, p: Person, told: Told, say: Say) {
   const l = s.lists[p.id]
   l.forEach((m, k) => {
@@ -328,12 +342,9 @@ function follows(w: World, s: State, p: Person, told: Told, say: Say) {
     if (arrives(m) > m.to || told.stirs?.some((q) => m.to > q.t - TICK && m.to < q.t + HEEDS)) return
     const row = byId(w.rows.offers, leads.offer)
     if (!row) return say('leads', p.id, m.to, `${leads.offer} is no offer`)
-    if (!oldEnough(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
-    // (into no rooms but their own; and after a closed place in somebody's rooms, in those)
-    const was = byId(w.sites, m.site)
-    const near = (q: Site) => dist(q.foot, m.at) < FOLLOWS && (q.of === undefined || q.of === p.home) && (was?.of === undefined || !m.hides || q.of === was.of)
+    if (!oldEnough(p, row) || !bodyFor(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
     // (on the spot: not where they are not seen)
-    if ((row.here && !m.hides) || w.sites.some((q) => q.sort !== 'home' && row.by.includes(q.sort) && near(q) && !full(w, s, p, q, m.to)))
+    if ((row.here && !m.hides) || reached(w, s.lists, landAt(w, told, m.to), p, m, row, m.to).length)
       say('leads', p.id, m.to, `after ${m.offer ?? m.scene} comes ${leads.offer}, and not ${next.offer ?? next.scene}`)
   })
 }

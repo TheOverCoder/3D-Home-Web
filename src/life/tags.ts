@@ -67,5 +67,7 @@ export function oldEnough(p: Aged, row: { from?: number; tags?: readonly string[
 }
 /** How much they like a tag: nothing, where they are too young for it. */
 export const likingOf = (p: Aged & { tags?: Tags }, id: string): number => (oldEnough(p, { tags: [id] }) ? (p.tags?.[id] ?? 0) : 0)
+/** Whether it is for a body like theirs: a face that is shaved grows a beard. */
+export const bodyFor = (p: { she?: boolean }, row: { beard?: true }): boolean => !row.beard || !p.she
 /** Whether they may do what is only for some (`only`: whoever likes one of these tags). */
 export const oneOf = (p: Aged & { tags?: Tags }, only: readonly string[] | undefined): boolean => !only || only.some((id) => likingOf(p, id) > 0)

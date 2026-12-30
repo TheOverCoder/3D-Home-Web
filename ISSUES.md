@@ -276,6 +276,15 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - An open home's house costs a draw for each of its materials more, whether open or shut (town 1: 74 to 79 draws): the houses that have
   a room stand apart from the place's one mesh a material (`lab/engines/place/homes.ts`).
 
+### W24. What is worn, at the ends of a movement (the lab, not the game)
+
+- A boot's top gapes like torn cloth at a bent knee (`tie-shoe`, `plant`, `kneel` on the rancher; `tv-doze`, `air-guitar`); there are
+  holes at the coat's cuffs (`chop-veg`, `nose-blow` on the teacher) and at its hem; and the coat tears over a raised thigh (`lamp-hug`,
+  `jog-spot`, `yoga-tree`). It is of the garments' weights (`lab/people/engine`), not of the acts. To see it: the packs' sheets,
+  `node lab/engines/shoot/pack.mjs everyday --blind --out <png>` (and `care`, `tv`, `sport`, `food`, `funny`); near, a kneeling rancher's
+  back leg. The idea: a boot's top edge goes with the shin alone, and a cuff's inner edge with the wrist; the coat's skirt opens at the
+  front over a raised thigh instead of being drawn out by it. To check: the same pictures, and `lab/engines/motion/apart.test.ts`.
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.

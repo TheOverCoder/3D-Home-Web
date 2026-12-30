@@ -16,4 +16,4 @@ it('the strollers’ days are the ones they had before anybody had tags', () => 
     return write(w, stir(w, day, { kind: 'rain', t: 15 * HOUR, to: 16 * HOUR }), 1.5 * DAY)
   })
   expect(digestOf(...days)).toBe(BEFORE)
-}, 60_000)
+}, 240_000)

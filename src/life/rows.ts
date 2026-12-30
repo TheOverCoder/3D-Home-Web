@@ -80,6 +80,9 @@ export type About = {
   from?: number
   /** only for whoever likes one of these tags */
   only?: readonly string[]
+  /** only for whoever has nothing there, by what they wear: a comb asks for a head with no hat and no scarf on it, a lipstick for a
+   *  chin with no beard. (Said by the rows; not yet asked where a person's rows are chosen: a `Person` does not say it) */
+  bare?: 'head' | 'chin'
   /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it, and
    *  so do all rows `only` for the same tags: they are one habit */
   every?: readonly [number, number]
@@ -110,6 +113,10 @@ export type Offer = About & {
   life?: readonly string[]
   dry?: true
   roof?: true
+  /** only in somebody's rooms (`Site.of`), not at the same sort of spot in a yard */
+  rooms?: true
+  /** only for a body that grows a beard */
+  beard?: true
   /** only while it rains: jumping in puddles */
   wet?: true
   /** set off to only in these hours of the day (0 to 24, `to` may go past 24): the stars, a lantern */
@@ -310,8 +317,8 @@ export type Move = {
   why: string
   /** why they chose it; `of`: which tag, need, goal or event. Only of who has tags: the days of all others are as they were */
   because?: { by: 'tag' | 'need' | 'hours' | 'care' | 'everyone' | 'rare' | 'goal' | 'event' | 'rain'; of?: string }
-  /** the goal it is a step of, and which step (0 the first) */
-  goal?: { id: string; step: number }
+  /** the goal it is a step of, which step (0 the first), and when that goal was chosen */
+  goal?: { id: string; step: number; since: number }
   /** a thing that stays where they put it, from when the move is over */
   sets?: { what: string; at: P; yaw: number }
 }
