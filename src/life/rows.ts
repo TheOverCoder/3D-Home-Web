@@ -79,7 +79,8 @@ export type About = {
   from?: number
   /** only for whoever likes one of these tags */
   only?: readonly string[]
-  /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it */
+  /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it, and
+   *  so do all rows `only` for the same tags: they are one habit */
   every?: readonly [number, number]
   /** what follows it at once (an offer's id), and how often (1: always) */
   leads?: { offer: string; odds: number }
@@ -251,6 +252,10 @@ export type Site = {
   many: number
   /** how high the seat is; none: they stand */
   seat?: number
+  /** in somebody's rooms: the id of the home they belong to. For who lives there, and who does something with one of them */
+  of?: string
+  /** under a roof, and seen: what needs dry weather can be done there in the rain */
+  roof?: true
 }
 export type World = {
   /** the number all chance comes from */
@@ -302,7 +307,7 @@ export type Move = {
   sign?: Sign
   /** Hebrew: what a tap says */
   why: string
-  /** why they chose it; `of`: which tag, need, goal or event */
+  /** why they chose it; `of`: which tag, need, goal or event. Only of who has tags: the days of all others are as they were */
   because?: { by: 'tag' | 'need' | 'hours' | 'care' | 'everyone' | 'rare' | 'goal' | 'event' | 'rain'; of?: string }
   /** the goal it is a step of, and which step (0 the first) */
   goal?: { id: string; step: number }

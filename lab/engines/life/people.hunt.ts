@@ -10,7 +10,7 @@ import { arrives, within } from '../../../src/life/read'
 import { DAY, HOUR, INSIDE, byId, type Box, type Move, type Note, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from '../../../src/life/rows'
 import { caresOf } from '../../../src/life/care'
 import { faults } from '../../../src/life/rules'
-import { heard, tell } from './tell'
+import { everyday, heard, tell } from './tell'
 import { begin, stir, write } from '../../../src/life/write'
 
 // The hunter's own tools for the people's line (update-v1/WORLD-PLAN.md, sections 4, 5, 7 and 8). A town out of its number,
@@ -339,7 +339,8 @@ export function judged(v: Lived, from = 0, to = v.until): Found[] {
       if (!m.sign || !(m.sign.hand || m.sign.picture || m.sign.line)) say('sign', p.id, m.from, `${m.offer ?? m.scene ?? 'a stop'} shows nothing`, -1)
       const [o, sc, at] = [offer.get(m.offer ?? ''), scene.get(m.scene ?? ''), site.get(m.site ?? '')]
       if ((m.offer && !o) || (m.scene && !sc)) return say('row', p.id, m.from, `no such row: ${m.offer ?? m.scene}`, -1)
-      if ((o || sc) && !at) say('row', p.id, m.from, `${m.offer ?? m.scene} at a site that is none: ${m.site}`, -1)
+      if (o?.here && (at || m.way || m.hides)) say('where', p.id, m.from, `${o.id} is done on the spot, and not at ${m.site ?? 'the end of a way'}`, -1)
+      if ((o || sc) && !at && !o?.here) say('row', p.id, m.from, `${m.offer ?? m.scene} at a site that is none: ${m.site}`, -1)
       // (seen in the open, not seen inside)
       if (!!at && INSIDE.has(at.sort) !== !!m.hides) say('hides', p.id, m.from, `${m.offer ?? m.scene} at ${at.id}: ${m.hides ? 'not seen in the open' : 'seen inside'}`, -1)
       if (!at && m.hides) say('hides', p.id, m.from, 'not seen, at no site', -1)
@@ -752,7 +753,8 @@ export function seen(v: Lived, days: number): Seen {
       const d = Math.floor(from / DAY)
       if (d >= days || d < 0) continue
       const r = row(m)
-      if (!what || m.to - from <= 1) continue
+      // (a yawn makes no day any richer)
+      if (!what || m.to - from <= 1 || everyday(w, m)) continue
       // (meals and sleep are not what a day is told apart by)
       if (!(m.hides && (r?.need === 'sleep' || r?.need === 'food'))) time[d].set(what, (time[d].get(what) ?? 0) + m.to - from)
       if (m.hides) continue
