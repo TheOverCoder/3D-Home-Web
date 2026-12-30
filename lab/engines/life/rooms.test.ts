@@ -1,0 +1,125 @@
+import { expect, test } from 'vitest'
+import { settled, surprise } from '../base/engine'
+import { furnish } from '../furniture/room'
+import place from '../place/engine'
+import { THEMES } from '../place/themes'
+import { fromBox, ground } from '../../../src/life/ground'
+import { DAY, INSIDE, type Box, type P, type Sort } from '../../../src/life/rows'
+import { faults } from '../../../src/life/rules'
+import { begin, write } from '../../../src/life/write'
+import { PEOPLE } from './lives'
+import { worldOf } from './of-place'
+import { judged, live } from './people.hunt'
+import { landOf, outside, roomFor } from './rooms'
+import { ROWS } from './rooms.try'
+import { LIVED } from './sites'
+
+// A home's room in the place's ground: made to its house's measure, open to whoever walks, the same world twice; and the
+// days written in such places hold, by the judge and by the hunter's own.
+
+const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
+/** Thirty places: towns, and two of every other kind. */
+const PLACES = [...Array.from({ length: 6 }, (_, k): [string, number] => ['town', k + 1]), ...THEMES.filter((t) => t.id !== 'town').flatMap((t, k): [string, number][] => [[t.id, 40 + k], [t.id, 80 + k]])].slice(0, 30) // prettier-ignore
+const planOf = (style: string, n: number) => place.make(settled(place, { ...surprise(place, n, { style }).values, ...TOWN, where: style }), n)
+const cornersOf = (b: Box): P[] => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]): P => [b.at[0] + i * b.half[0] * Math.cos(b.yaw) + j * b.half[1] * Math.sin(b.yaw), b.at[1] - i * b.half[0] * Math.sin(b.yaw) + j * b.half[1] * Math.cos(b.yaw)]) // prettier-ignore
+
+test('every lived house of thirty places: its room stands inside its boxes and is open from the door to every spot, or it has none', () => {
+  const sum = { houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, kinds: {} as Record<string, number> }
+  const wrong: string[] = []
+  for (const [style, n] of PLACES) {
+    const plan = planOf(style, n)
+    const got = worldOf(n, plan, ROWS, PEOPLE, true)
+    const plain = worldOf(n, plan, ROWS, PEOPLE)
+    if (!got.world || !plain.world) {
+      wrong.push(`${style} ${n}: ${got.world ? '' : got.why} ${plain.world ? '' : plain.why}`)
+      continue
+    }
+    const grid = { mid: plan.ground!.mid, r: plan.ground!.r }
+    const land = ground(got.world)
+    const road = got.world.sites.find((s) => s.sort === 'road') ?? got.world.sites.find((s) => !INSIDE.has(s.sort))!
+    for (const [a, i] of plan.items.entries())
+      for (const [b, s] of i.spots.entries()) {
+        if (i.what !== 'house') continue
+        sum.houses++
+        if (LIVED.has(i.recipe.values.kind as string)) sum.lived++
+        const id = `${i.what}${a}.${b}`
+        const f = roomFor(i, s, id, n, grid)
+        expect(!!f, id).toBe(!!got.rooms!.find((r) => r.house === id))
+        if (!f) continue
+        sum.rooms++
+        sum.kinds[f.room.kind] = (sum.kinds[f.room.kind] ?? 0) + 1
+        // inside the house's boxes as they were: every corner of its walls and pieces
+        const walls = f.boxes.filter(
+          (q) => fromBox(q, ...f.room.at) < Math.hypot(...f.room.half) + 0.5 && Math.hypot(q.at[0] - f.room.at[0], q.at[1] - f.room.at[1]) < Math.hypot(...f.room.half) + 0.6,
+        )
+        for (const q of walls)
+          for (const c of cornersOf(q))
+            if (!plain.world.boxes.some((o) => fromBox(o, ...c) < 0.011)) wrong.push(`${style} ${n} ${id}: a ${f.room.kind} stands out of its house at ${c.map((v) => v.toFixed(1)).join()}`)
+        // open: from before the door to every spot it has, in its own ground and in the place's
+        const own = landOf(f, grid)
+        const mine = got.world.sites.filter((q) => q.id.startsWith(`${id}:in:`) || q.id === f.room.home)
+        sum.spots += mine.length
+        sum.marks += f.wants.length
+        if (f.room.kind === 'living') sum.tvWished += f.wants.some((q) => q.sort === 'tv') ? 1 : 0
+        for (const q of mine) {
+          if (!own.way(outside(f.room), q.foot)) wrong.push(`${style} ${n} ${q.id}: no way from the door, in the room's own ground`)
+          if (!land.way(road.foot, q.foot)) wrong.push(`${style} ${n} ${q.id}: no way from the road`)
+        }
+        const has = (sort: Sort) => mine.filter((q) => q.sort === sort).length
+        expect(has('home'), `${id} home`).toBe(1)
+        sum.toilets += has('toilet')
+        sum.waits += has('wait')
+        sum.basins += Math.min(1, has('basin'))
+        sum.tvs += Math.min(1, has('tv'))
+        // (a wait is beside a toilet, never without one)
+        expect(has('wait')).toBeLessThanOrEqual(has('toilet'))
+      }
+    // a house without a room is as it was: the same home spot
+    for (const q of plain.world.sites.filter((s) => s.sort === 'home'))
+      if (!got.rooms!.some((r) => r.home === q.id))
+        expect(
+          got.world.sites.find((s) => s.id === q.id),
+          q.id,
+        ).toEqual(q)
+  }
+  console.log(sum)
+  expect(wrong).toEqual([])
+  expect(sum.rooms).toBeGreaterThan(20)
+  expect(sum.toilets).toBeGreaterThan(sum.rooms / 2)
+}, 600_000)
+test('the same place is the same world with its rooms, plain data; without them nothing is said of rooms', () => {
+  const plan = planOf('town', 1)
+  const [a, b] = [worldOf(1, plan, ROWS, PEOPLE, true), worldOf(1, plan, ROWS, PEOPLE, true)]
+  expect(a).toEqual(b)
+  expect(JSON.parse(JSON.stringify(a))).toEqual(a)
+  expect(worldOf(1, plan, ROWS, PEOPLE)).not.toHaveProperty('rooms')
+  // a room is made again from what the world keeps of it, with its walls apart and the television it was asked for
+  const r = a.world && a.rooms!.find((q) => q.kind === 'living')
+  if (r) {
+    const made = furnish(r.values, r.seed, undefined, r.ask)
+    expect(Object.keys(made.walls ?? {})).toEqual(['back', 'right'])
+    expect(made.L.items.some((i) => i.kind === 'television')).toBe(true)
+    expect([made.hx, made.hz]).toEqual(r.half)
+  }
+})
+test('days in places with rooms hold: by the judge, and by the hunter in a few towns', () => {
+  let [inside, tv] = [0, 0]
+  for (const [style, n] of PLACES.slice(0, 12)) {
+    const got = worldOf(n, planOf(style, n), ROWS, PEOPLE, true)
+    if (!got.world) continue
+    const s = write(got.world, begin(got.world), 2 * DAY)
+    expect(faults(got.world, s).map((f) => `${style} ${n}: ${f.rule} ${f.who} ${f.what}`)).toEqual([])
+    for (const l of Object.values(s.lists))
+      for (const m of l) {
+        if (m.site?.includes(':in:')) inside++
+        if (m.offer?.startsWith('tv')) tv++
+      }
+  }
+  console.log(`done inside: ${inside}, of them before a television: ${tv}`)
+  expect(tv).toBeGreaterThan(0)
+  for (const n of [1, 2, 3]) {
+    const w = worldOf(n, planOf('town', n), ROWS, PEOPLE, true).world!
+    const v = live(w, 4, [{ at: 0.2, does: 'rain', secs: 300 }, { at: 0.5, does: 'stop', who: 1, secs: 4, side: 0.3 }, { at: 0.7, does: 'box', turn: 0.3, far: 0.4, half: [0.4, 0.4], yaw: 0.2 }]) // prettier-ignore
+    expect([...v.wrong, ...v.ruled, ...judged(v).map((f) => `${f.rule} ${f.who} ${f.what}`)], `town ${n}`).toEqual([])
+  }
+}, 600_000)

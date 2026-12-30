@@ -86,6 +86,9 @@ export class Layout {
   trinkets: string[] = []
   /** what did not fit (for the curious, and the tests) */
   left: string[] = []
+  /** half the body that must pass from the door to every piece. Over the usual one the whole walls count too: a room that
+   *  people live in (../life/rooms.ts), whose ground has a larger body and coarser squares than this */
+  body = 0.19
   private n = 0
   constructor(
     readonly D: Design,
@@ -211,7 +214,7 @@ export class Layout {
   /** One can walk from the door to every piece that stands on the floor. */
   walkable(more?: Box): boolean {
     const c = 0.15
-    const r = 0.19
+    const r = this.body
     const [m, n] = [Math.floor((2 * this.hx) / c), Math.floor((2 * this.hz) / c)]
     const grid = new Uint8Array(m * n)
     const stand: Box[] = this.items.filter((i) => !i.soft)
@@ -219,6 +222,11 @@ export class Layout {
     const cell = (x: number, h: number) => Math.floor((x + h) / c)
     const { cut } = this
     if (cut) for (let i = Math.max(0, cell(cut.x0 - r, this.hx)); i < m; i++) for (let j = 0; j <= Math.min(n - 1, cell(cut.z1 + r, this.hz)); j++) grid[j * m + i] = 1 // prettier-ignore
+    if (r > 0.19) {
+      // (nobody walks with a shoulder in the back wall or the right one)
+      const [deep, wide] = [cell(-this.hz + r, this.hz), cell(this.hx - r, this.hx)]
+      for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) if (j <= deep || i >= wide) grid[j * m + i] = 1
+    }
     for (const p of stand) {
       if (p.y0 > this.fy + 1.7) continue
       for (let i = Math.max(0, cell(p.x0 - r, this.hx)); i <= Math.min(m - 1, cell(p.x1 + r, this.hx)); i++)
@@ -285,9 +293,11 @@ export class Layout {
     return item
   }
   /** All of it into the room. (What stands on the floor stands a hair in it.) */
-  build(b: Bench, ajar?: { item: number; opens: number }) {
+  build(b: Bench, ajar?: { item: number; opens: number }, walls?: Partial<Record<WallName, Bench>>) {
     // (`ajar`: that piece is made with that door of it apart, and what is behind it: doors.ts)
-    for (const [k, i] of this.items.entries()) if (i.bench) b.take(ajar?.item === k ? ajarOf(i.bench, ajar.opens) : i.bench, [i.x, i.stands ? i.y - 0.0008 : i.y, i.z], i.turn, i.stands, i.marks)
+    // (`walls`: what hangs on a wall goes with that wall, where walls are things of their own)
+    for (const [k, i] of this.items.entries())
+      if (i.bench) ((!i.stands && i.wall && walls?.[i.wall]) || b).take(ajar?.item === k ? ajarOf(i.bench, ajar.opens) : i.bench, [i.x, i.stands ? i.y - 0.0008 : i.y, i.z], i.turn, i.stands, i.marks)
     for (const m of this.more) m(b)
   }
   also(make: (b: Bench) => void) {

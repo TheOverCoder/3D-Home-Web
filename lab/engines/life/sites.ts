@@ -279,3 +279,44 @@ export function ofLand(l: Lay): Want[] {
   }
   return out
 }
+
+// ── a home's room (rooms.ts): the same wishes, from the room's pieces ──
+
+/** A piece of a room where it stands in the place, with the marks one sits or lies at, and a place to stand with its word. */
+export type Piece = { kind: string; group: string; at: P; marks: readonly { kind: 'sit' | 'lie' | 'stand'; at: P; y: number; yaw: number; act?: string }[] }
+/** What one sits in before a television, and the chairs that stand at a table. */
+const LOUNGE = new Set(['sofa', 'armchair', 'rocker', 'daybed', 'pouf'])
+const CHAIRS = new Set(['chair', 'barstool', 'stool'])
+/** The words of furniture/acts.ts that are cooking; washing is `wash`. */
+const COOKS = new Set(['stir', 'fry', 'taste', 'knead', 'roll'])
+/** All that is wished for in one room. `id`: its house's name; `mid`: the room's middle. A seat that looks at the room's
+ *  television is a `tv` spot, a bed `bedin`, the stove and the sink `stove` and `basin`. */
+export function indoors(id: string, pieces: readonly Piece[], mid: P): Want[] {
+  const out: Want[] = []
+  const tv = pieces.find((p) => p.kind === 'television')?.at
+  for (const [k, p] of pieces.entries()) {
+    const thing = `${id}:in:${p.group}`
+    for (const [j, m] of p.marks.entries()) {
+      const name = `${id}:in:${k}.${j}`
+      const step = (x: number, z: number): Try => ({ foot: plus(m.at, turn(x, z, m.yaw)), at: m.at, yaw: m.yaw })
+      if (m.kind === 'stand') {
+        const sort: Sort | null = m.act === 'wash' ? 'basin' : COOKS.has(m.act ?? '') ? 'stove' : null
+        if (sort) out.push({ id: `${name}:${sort}`, sort, thing: name, many: 1, first: 3, tries: [{ foot: m.at, at: plus(m.at, turn(0, 0.4, m.yaw)), yaw: m.yaw }] })
+        continue
+      }
+      if (m.kind === 'lie') {
+        // (beside the bed, at either side of where one lies; never the upper bunk)
+        if (m.y < 0.9) out.push({ id: `${name}:bed`, sort: 'bedin', thing, many: 1, seat: Math.min(0.6, m.y), first: 2, tries: [0.75, -0.75, 0.9, -0.9].map((x) => step(x, 0)) })
+        continue
+      }
+      const t: Stood = { id: name, what: CHAIRS.has(p.kind) ? 'chair' : 'seat', kind: p.kind, at: p.at, yaw: m.yaw, tall: 1, x: [-0.3, 0.3], z: [-0.3, 0.3], marks: [{ ...m, wide: 0 }] }
+      // (it looks at the television: by no more than a quarter turn off it)
+      const off = tv ? Math.atan2(tv[0] - m.at[0], tv[1] - m.at[1]) - m.yaw : Math.PI
+      const looks = LOUNGE.has(p.kind) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 1.3
+      // (a low table often stands before a seat indoors: the feet may be at its corner, or beside the seat)
+      const more = [step(0.3, 0.6), step(-0.3, 0.6), step(0.55, 0.45), step(-0.55, 0.45), step(0, 0.75), step(0.7, 0.3), step(-0.7, 0.3), step(0.62, 0), step(-0.62, 0)]
+      for (const { own: _, ...w } of seats(t, mid)) out.push({ ...w, tries: [...w.tries, ...more], id: `${name}:sit`, thing, ...(looks ? { sort: 'tv' as const } : {}) })
+    }
+  }
+  return out
+}

@@ -7,11 +7,12 @@ import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type S
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
 import { doorsOf } from '../place/doors'
+import { Homes } from '../place/homes'
 import { keep as keepAs } from '../place/keep'
 import { PlaceStage, type Actor } from '../place/stage'
 import { found, sameKept, tended, undone } from '../place/tended'
 import { seasonOf } from '../place/weather'
-import { begin, line, livesIn, LOOKS, Play, stir, tell, town, wishAt, write } from './joins'
+import { begin, line, livesIn, LOOKS, Play, roomsOf, stir, tell, town, wishAt, write } from './joins'
 import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
 import type { Things } from './things'
 import { $, chip, el, h, keep, kept, row } from './ui'
@@ -97,6 +98,8 @@ export class Life {
   /** the rains there were, for how wet it is */
   private rains: { t: number; to: number }[] = []
   private play: Play | null = null
+  /** the homes that have a room, one of them open at a time (`?rooms` in the address, until the brain's rules for them land) */
+  private homes: Homes | null = null
   private ones: One[] = []
   private spots: Spot[] = []
   private card: string | null = null
@@ -151,6 +154,8 @@ export class Life {
   }
   private drop() {
     this.turn++
+    this.homes?.drop()
+    this.homes = null
     this.stage?.drop()
     this.stage = this.world = this.state = this.play = null
     this.stands(null)
@@ -184,7 +189,7 @@ export class Life {
       for (let k = 0; k < TRIES && typeof world === 'string'; k++) {
         if (k) n++
         plan = await this.slowly(town(n), gone)
-        const who = plan && (await this.slowly(livesIn(n, plan, this.month), gone))
+        const who = plan && (await this.slowly(livesIn(n, plan, this.month, new URLSearchParams(location.search).has('rooms')), gone))
         if (who === null) return
         world = who
       }
@@ -229,6 +234,7 @@ export class Life {
         const q = doors.get(id)
         if (q) stage.opens(id, q, open)
       }
+      this.homes = new Homes(stage, (this.play.rooms = roomsOf(world)))
       this.play.show(this.state)
       this.people()
       stage.drive = this.frame
@@ -332,6 +338,10 @@ export class Life {
     const eye = this.s.cam.position
     this.play.player = this.pace === 1 && eye.y < EYE ? eye.toArray(this.eye) : null
     this.play.step(this.t, dt)
+    // (the home of whoever is gone with opens; nobody is seen in the others)
+    const gone = this.ones.find((o) => o.p.id === this.followed)?.a?.p.root.position
+    this.homes?.step(this.s.cam, gone ?? null)
+    this.play.open = this.homes?.open ?? null
     this.camera(dt)
     this.looked -= dt
     if (this.looked <= 0) {
@@ -400,7 +410,7 @@ export class Life {
       const followed = this.followed === o.p.id
       const wish = this.wishOf(o.p.id)
       const sign = signAt(l, t, this.pace, followed)
-      o.here = !here.hidden
+      o.here = !here.hidden && (this.play?.drawn(o.p.id) ?? true)
       o.line = here.hidden ? null : (sayAt(world!.n, o.p.id, m, byId(world!.rows.scenes, m.scene), t, this.pace) ?? sign?.line ?? null)
       o.picture = here.hidden || o.line ? null : wish ? 'gift' : pictureOf(sign)
       if (o.line !== null && o.say.textContent !== o.line) o.say.textContent = o.line
@@ -503,6 +513,7 @@ export class Life {
     let k = touched(near, x, y)
     // (the picture over a head is theirs too)
     if (k < 0) k = this.ones.findIndex(({ spot: q }) => q.on && Math.abs(q.x - x) < q.w / 2 + 4 && y < q.y + 4 && y > q.y - q.h - 4)
+    if (k < 0 && this.homes?.press(cam, (x / wide) * 2 - 1, 1 - (y / high) * 2)) return
     if (k < 0) this.show(null)
     else this.meet(this.ones[k].p.id)
   }

@@ -72,8 +72,9 @@ test('each act, tool, picture and name of the rows is there', () => {
   }
 })
 
-/** Sorts that no place has yet and no row asks for: the toilets' (update-v1/behaviour/B-acts.md, B4), which empties this list. */
-const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait', 'basin'])
+/** Sorts that no place has yet and no row asks for: the toilets' (update-v1/behaviour/B-acts.md, B4), which empties this list;
+ *  and a home's room's (rooms.ts: `tv`, `stove`, `bedin`), until their rows come. */
+const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait', 'basin', 'tv', 'stove', 'bedin'])
 test('every sort and every need, for the grown and the child, and each life its own', () => {
   for (const s of SORTS) if (!LATER.has(s)) expect(offers.filter((o) => o.by.includes(s)).length, s).toBeGreaterThan(0)
   for (const p of PEOPLE) {

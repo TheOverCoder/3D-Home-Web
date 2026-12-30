@@ -8,6 +8,7 @@ import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
 import { byId, type Move, type P, type Site, type Sort, type State, type World } from '../../../src/life/rows'
 import { Hauls, haulAt, heftOf, liftFor } from './bear'
+import { ajarFor, inRoom, stepUp, type RoomIn } from './rooms'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
 // It sits down on the seat and is up before its way begins, it gives way when it is stopped in the middle of a step, it
@@ -91,6 +92,13 @@ type Kept = {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 export class Play {
+  /** The homes that have a room in the ground (rooms.ts), and the one that is open to the eye (its house's name): whoever is
+   *  in another is not drawn, and its front door opens for whoever is in its doorway. */
+  rooms: readonly RoomIn[] = []
+  open: string | null = null
+  private readonly ajar = new Map<string, number>()
+  /** Is this one drawn now? */
+  drawn = (id: string) => !!this.all.find((q) => q.id === id)?.body.p.root?.visible
   /** Someone goes through a door (its spot's name), and how far it stands open for them (0 to 1). */
   opens: ((door: string, open: number) => void) | null = null
   /** Where the player's eyes are, in the world (null: not here, or the day goes by quicker than anyone could greet). */
@@ -165,6 +173,18 @@ export class Play {
       const at = k === n ? t : from + (by * k) / n
       this.hauls.step(this.world, this.all, this.lists, at)
       for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, at, by / n)
+    }
+    this.doorways()
+  }
+  /** The front door of each home that has a room: open for whoever is in its doorway, shut behind them. */
+  private doorways() {
+    if (!this.rooms.length) return
+    const about = this.all.flatMap((q): P[] => (q.told && !q.told.here.hidden ? [[q.body.p.root!.position.x, q.body.p.root!.position.z]] : []))
+    for (const r of this.rooms) {
+      const open = r.house === this.open ? 0 : ajarFor(r, about)
+      if (open === (this.ajar.get(r.home) ?? 0)) continue
+      this.ajar.set(r.home, open)
+      this.opens?.(r.home, open)
     }
   }
   /** what two carry together (./bear.ts) */
@@ -268,7 +288,7 @@ export class Play {
     return { long: (leaf ? Math.hypot(leaf.at[0] - at[0], leaf.at[1] - at[1]) : 0.6) + BEHIND, sill: leaf?.sill ?? 0 }
   }
   /** Is it a house that they are at (a road's end has no door)? */
-  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '')
+  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '') && !this.rooms.some((r) => r.home === move.site)
   private readonly doors: ReadonlySet<string>
   private readonly who: ReadonlyMap<string, World['people'][number]>
   /** Out of a house: first through its door, and their list waits for them. */
@@ -459,6 +479,8 @@ export class Play {
       if (at) return at
     }
     if (here.walks) return null
+    // (on a seat before a television they look at it)
+    if (!m.with?.length && this.sites.get(m.site ?? '')?.sort === 'tv') return this.rooms.find((r) => r.tv && m.site!.startsWith(`${r.house}:`))?.tv ?? null
     if (m.with?.length) {
       const o = this.all.find((k) => k.id === m.with![round % m.with!.length])
       if (!o?.told || o.told.here.hidden) return null
@@ -560,6 +582,12 @@ export class Play {
     root.visible = !here.hidden
     root.position.set(here.x + q.back[0] + q.off[0] + q.left[0] * q.aside, 0, here.z + q.back[1] + q.off[1] + q.left[1] * q.aside)
     root.rotation.y = q.yaw
+    // (in a home that is not open nobody is seen; before its door they are on its steps)
+    for (const r of this.rooms) {
+      if (r.house === this.open) continue
+      if (inRoom(r, root.position.x, root.position.z)) root.visible = false
+      else root.position.y = Math.max(root.position.y, stepUp(r, this.leaves.get(r.home)?.sill ?? 0, root.position.x, root.position.z))
+    }
   }
   /** The mover and the hands, told only what is new. */
   private ask(q: Kept, { here, act, rest, hand: lifted, long, heft }: Told, anew = false) {

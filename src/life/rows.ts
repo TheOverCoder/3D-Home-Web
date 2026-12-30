@@ -56,6 +56,9 @@ export const SORTS = [
   'toilet', // inside a closed booth: whoever is there is not seen
   'wait', // beside its door: who waits for it
   'basin', // before a basin: where hands are washed
+  'tv', // a seat that looks at a television
+  'stove', // on one's feet at a stove or a kitchen's counter: where food is made
+  'bedin', // beside a bed indoors, to lie down on it
 ] as const
 export type Sort = (typeof SORTS)[number]
 /** Who is there is not seen. */
