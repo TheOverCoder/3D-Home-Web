@@ -45,7 +45,7 @@ export function sheet(name: PackName, shots: Shots, blind = false) {
       if (!q) return null
       const note = blind ? (i || small ? '' : `${k + 1}`) : small ? '' : `${a.id} ${q.u}`
       const who = CAST[k % CAST.length]
-      return small ? { who, act: a.id, same: true, real: true, u: q.u, view: q.view, zoom: PHONE / (0.75 * HIGH), note } : { who, act: a.id, same: true, real: true, ...q, note }
+      return small ? { who, act: a.id, same: true, real: true, u: q.u, view: q.view, speed: q.speed, zoom: PHONE / (0.75 * HIGH), note } : { who, act: a.id, same: true, real: true, ...q, note }
     })
   return {
     job: { W: CELL * most * 2, H: HIGH * acts.length, n: most * 2, cells: true, rows: acts.flatMap((a, k) => [...cells(a, k, false), ...cells(a, k, true)]) },

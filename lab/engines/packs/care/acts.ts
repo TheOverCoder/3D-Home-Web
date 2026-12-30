@@ -39,13 +39,13 @@ export const PACK: Pack = {
         ],
         keys: [
           // the soap from the basin's side, round and round on the left palm
-          [0, { L: ['room', 0.02, 0.08, 0.1], Lpalm: UP, R: ['room', 0.16, 0.06, 0.08], Rpalm: DOWN, Rfi: 0.7, Lfi: 0.3 }],
-          [0.06, { L: ['room', 0.02, 0.08, 0.1], Lpalm: UP, R: ['room', 0.16, 0.05, 0.08], Rpalm: DOWN, Rfi: 0.7 }],
-          [0.13, { L: ['room', 0.02, 0.1, 0.1], Lpalm: UP, R: ['room', 0, 0.16, 0.1], Rpalm: DOWN }],
-          [0.29, { L: ['room', 0.02, 0.1, 0.1], Lpalm: UP, R: ['room', 0, 0.16, 0.1], Rpalm: DOWN }],
+          [0, { L: ['room', 0.02, 0.08, 0.1], Lpalm: UP, R: ['room', 0.16, 0.06, 0.08], Rpalm: DOWN, Rfi: 0.35, Lfi: 0.15 }],
+          [0.06, { L: ['room', 0.02, 0.08, 0.1], Lpalm: UP, R: ['room', 0.16, 0.05, 0.08], Rpalm: DOWN, Rfi: 0.35 }],
+          [0.13, { L: ['room', 0.02, 0.1, 0.1], Lpalm: UP, R: ['room', 0, 0.17, 0.1], Rpalm: DOWN }],
+          [0.29, { L: ['room', 0.02, 0.1, 0.1], Lpalm: UP, R: ['room', 0, 0.17, 0.1], Rpalm: DOWN }],
           // between the fingers, up where it is seen
-          [0.38, { L: ['room', 0.022, 0.2, 0.08], Lpalm: [-1, 0, 0], R: ['room', 0.022, 0.2, 0.08], Rpalm: [1, 0, 0], Rfi: 0.3, Lfi: 0.3, bx: 0.1 }],
-          [0.6, { L: ['room', 0.022, 0.2, 0.08], Lpalm: [-1, 0, 0], R: ['room', 0.022, 0.2, 0.08], Rpalm: [1, 0, 0], bx: 0.1 }],
+          [0.38, { L: ['room', 0.028, 0.2, 0.08], Lpalm: [-1, 0, 0], R: ['room', 0.028, 0.2, 0.08], Rpalm: [1, 0, 0], Rfi: 0.12, Lfi: 0.12, bx: 0.1 }],
+          [0.6, { L: ['room', 0.028, 0.2, 0.08], Lpalm: [-1, 0, 0], R: ['room', 0.028, 0.2, 0.08], Rpalm: [1, 0, 0], bx: 0.1 }],
           // under the tap
           [0.68, { L: ['room', 0.02, 0.01, 0.13], Lpalm: UP, R: ['room', 0.02, 0.06, 0.13], Rpalm: DOWN, bx: 0.22 }],
           [0.8, { L: ['room', 0.02, 0.01, 0.13], Lpalm: UP, R: ['room', 0.02, 0.06, 0.13], Rpalm: DOWN, Rfi: 0.4, Lfi: 0.4, bx: 0.22 }],
@@ -67,24 +67,31 @@ export const PACK: Pack = {
     act('dry-towel', 'מנגבים במגבת', 'home', 8, {
       tags: ['wash', 'all'],
       needs: { fam: 'towels', at: 'stand', far: 0.4 },
-      // off its bar, one side, the other side, and back on it
-      holds: [{ what: 'towel', hand: 'R', from: 0.1, to: 0.9 }],
-      base: { Rfi: 1.1, Lfi: 0.2 },
+      // off its bar, both hands in it, rubbed one over the other; then the cheeks; and only at the end back on its bar
+      holds: [{ what: 'towel', hand: 'R', from: 0.06, to: 0.94 }],
+      base: { Rfi: 1.1, Lfi: 0.35 },
       keys: [
         [0, { L: 0, R: ['chest', -0.1, -0.05, 0.75], nx: 0.02, bx: 0.05 }],
-        [0.1, { L: 0, R: ['chest', -0.1, -0.05, 0.84], bx: 0.1, nx: 0.02 }],
-        [0.24, { L: ['chest', -0.25, -0.38, 0.5], Lpalm: DOWN, R: ['other', 0, 0.05, 0], nx: 0.28, bx: 0.02 }],
-        [0.46, { L: ['chest', -0.25, -0.38, 0.5], Lpalm: DOWN, R: ['other', 0, 0.05, 0], nx: 0.28 }],
-        [0.54, { L: ['chest', -0.25, -0.4, 0.5], Lpalm: UP, R: ['other', 0, 0.05, 0], nx: 0.3, nz: 0.1 }],
-        [0.74, { L: ['chest', -0.25, -0.4, 0.5], Lpalm: UP, R: ['other', 0, 0.05, 0], nx: 0.3, nz: 0.1 }],
-        [0.9, { L: 0, R: ['chest', -0.1, -0.05, 0.84], bx: 0.1, nx: 0.02, nz: 0 }],
+        [0.06, { L: 0, R: ['chest', -0.1, -0.05, 0.84], bx: 0.1, nx: 0.02 }],
+        [0.16, { L: ['other', 0.05, -0.02, 0.02], Lpalm: [-1, 0, 0], R: ['chest', -0.18, -0.25, 0.58], Rpalm: [1, -0.4, 0], nx: 0.26, bx: 0.02 }],
+        [0.5, { L: ['other', 0.05, -0.02, 0.02], Lpalm: [-1, 0, 0], R: ['chest', -0.18, -0.25, 0.58], Rpalm: [1, -0.4, 0], nx: 0.26, bx: 0.02 }],
+        [0.6, { L: ['head', 0.05, 0.02, 0.15], Lpalm: [-0.4, 0, -1], R: ['head', 0.05, 0.02, 0.17], Rpalm: [0.4, 0, -1], nx: 0.3, bx: 0.1 }],
+        [0.8, { L: ['head', 0.05, 0.02, 0.15], Lpalm: [-0.4, 0, -1], R: ['head', 0.05, 0.02, 0.17], Rpalm: [0.4, 0, -1], nx: 0.3, bx: 0.1 }],
+        [0.94, { L: 0, R: ['chest', -0.1, -0.05, 0.84], bx: 0.1, nx: 0.02, nz: 0 }],
       ],
       meets: [
         { u: 0.35, hand: 'L', what: 'thing' },
-        { u: 0.9, hand: 'R', what: 'piece' },
+        { u: 0.94, hand: 'R', what: 'piece' },
       ],
       play: (p, c) => {
-        if ((c.u > 0.24 && c.u < 0.46) || (c.u > 0.54 && c.u < 0.74)) p.Rz += 0.05 * Math.sin(c.u * TAU * 16)
+        const rub = Math.sin(c.u * TAU * 16)
+        const hands = smooth(0.18, 0.22, c.u) * (1 - smooth(0.44, 0.48, c.u))
+        p.Rz += 0.035 * hands * rub
+        p.Lz -= 0.06 * hands * rub
+        // (the face up and down in it)
+        const face = smooth(0.62, 0.65, c.u) * (1 - smooth(0.76, 0.79, c.u))
+        p.Ry += 0.025 * face * rub
+        p.Ly += 0.025 * face * rub
       },
     }),
     act('shave', 'מתגלחים', 'home', 10, {
@@ -118,12 +125,12 @@ export const PACK: Pack = {
       keys: [
         // (below where a hat would be) from the temple and down, twice; then the other hand smooths what is left, and a look from each side
         [0, { ...combs(0.135, 0.075, -0.06, [1, -0.1, 0], 0.9), nz: 0.08, ny: 0.15, nx: 0.05, L: HIP }],
-        [0.12, { ...combs(0.14, 0.02, -0.1, [1, -0.1, 0], 0.8), nz: 0.2, ny: 0.25, L: HIP }],
-        [0.22, { ...combs(0.15, -0.02, -0.08, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25 }],
-        [0.3, { ...combs(0.2, 0.0, -0.05, [1, -0.1, 0], 0.8), nz: 0.14 }],
+        [0.12, { ...combs(0.14, 0.045, -0.09, [1, -0.1, 0], 0.8), nz: 0.2, ny: 0.25, L: HIP }],
+        [0.22, { ...combs(0.15, 0.025, -0.075, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25 }],
+        [0.3, { ...combs(0.2, 0.03, -0.05, [1, -0.1, 0], 0.8), nz: 0.14 }],
         [0.38, { ...combs(0.135, 0.075, -0.06, [1, -0.1, 0], 0.9), nz: 0.08, L: HIP }],
-        [0.5, { ...combs(0.14, 0.02, -0.1, [1, -0.1, 0], 0.8), nz: 0.2, L: HIP }],
-        [0.6, { ...combs(0.15, -0.02, -0.08, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25, L: ['head', 0.125, 0.1, 0.02], Lpalm: [-1, 0, 0], Ltip: 1.4, Lsw: 1.1 }],
+        [0.5, { ...combs(0.14, 0.045, -0.09, [1, -0.1, 0], 0.8), nz: 0.2, L: HIP }],
+        [0.6, { ...combs(0.15, 0.025, -0.075, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25, L: ['head', 0.125, 0.1, 0.02], Lpalm: [-1, 0, 0], Ltip: 1.4, Lsw: 1.1 }],
         [0.74, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.12, ny: -0.35, L: ['head', 0.13, 0.05, 0], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
         [0.88, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.1, ny: -0.3, L: ['head', 0.19, 0, 0.03], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
       ],
@@ -189,7 +196,7 @@ export const PACK: Pack = {
       needs: { fam: 'mirror', at: 'stand' },
       holds: [{ what: 'lipstick', hand: 'R' }],
       // close to the glass, a stroke each way, lips pressed on each other; then back, and a look from each side
-      base: { L: HIP, Lfi: 0.9, Lsw: 0.6, Rfi: 1.2 },
+      base: { L: HIP, Lfi: 0.9, Lsw: 0.6, Rfi: 0.9 },
       keys: [
         [0, { R: ['chest', 0, -0.35, 0.5], Rinto: LIP, Rsw: 0.3, bx: 0.1, nx: 0, ny: 0, nz: 0, hz: 0 }],
         [0.16, { R: ['lips', 0.016, 0, 0.002], Rinto: LIP, Rsw: 1, bx: 0.42, nx: -0.36, hz: -0.05 }],
