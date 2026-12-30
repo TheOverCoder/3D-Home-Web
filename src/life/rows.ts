@@ -249,6 +249,10 @@ export type Site = {
   many: number
   /** how high the seat is; none: they stand */
   seat?: number
+  /** in somebody's rooms: the id of the home they belong to. For who lives there, and who does something with one of them */
+  of?: string
+  /** under a roof, and seen: what needs dry weather can be done there in the rain */
+  roof?: true
 }
 export type World = {
   /** the number all chance comes from */

@@ -1,0 +1,73 @@
+import { expect, test } from 'vitest'
+import { faults } from '../../../src/life/rules'
+import { DAY, HOUR, byId, type Move, type State, type Stir, type World } from '../../../src/life/rows'
+import { arrives } from '../../../src/life/read'
+import { begin, stir, write } from '../../../src/life/write'
+import { townOf } from './people.hunt'
+
+// A spot in somebody's rooms (`Site.of`) is for who lives there, and for who does something with one of them; and under a
+// roof (`Site.roof`) the rain changes nothing. Here a bench or a table of the yard is said to be a room of the nearest home.
+
+const DAYS = 3
+/** The town as it is, and the same one with rooms. */
+const roomy = (n: number): { plain: World; w: World } => {
+  const plain = townOf(n, 'town', 7)
+  if (typeof plain === 'string') throw new Error(plain)
+  const homes = plain.sites.filter((s) => s.sort === 'home' && plain.people.some((p) => p.home === s.id))
+  const of = new Map<string, string>()
+  const seats = plain.sites.filter((s) => s.sort === 'seat' || s.sort === 'table')
+  for (const h of homes) {
+    const left = seats.filter((s) => !of.has(s.thing)).toSorted((a, b) => Math.hypot(a.foot[0] - h.foot[0], a.foot[1] - h.foot[1]) - Math.hypot(b.foot[0] - h.foot[0], b.foot[1] - h.foot[1]))
+    if (left[0]) of.set(left[0].thing, h.id)
+  }
+  return { plain, w: { ...plain, sites: plain.sites.map((s) => (of.has(s.thing) ? { ...s, of: of.get(s.thing), roof: true as const } : s)) } }
+}
+/** Rain at noon of each day, for five hours. */
+const RAINS: readonly Stir[] = Array.from({ length: DAYS }, (_, d) => ({ kind: 'rain', t: d * DAY + 12 * HOUR, to: d * DAY + 17 * HOUR }))
+const lived = (w: World, rains = RAINS): State => write(w, rains.reduce((s, r) => stir(w, write(w, s, r.t), r), begin(w)), DAYS * DAY) // prettier-ignore
+const towns = [1, 2, 3, 5].map(roomy)
+const at = (w: World, m: Move) => byId(w.sites, m.site)
+const all = (w: World, s: State) => w.people.flatMap((p) => s.lists[p.id].map((m) => ({ p, m })))
+
+test('in somebody’s rooms: who lives there, and others only together with them', () => {
+  let [own, guests, broken] = [0, 0, 0]
+  for (const { plain, w } of towns) {
+    const s = lived(w)
+    expect(faults(w, s, { stirs: RAINS })).toEqual([])
+    for (const { p, m } of all(w, s)) {
+      const of = at(w, m)?.of
+      if (of === undefined) continue
+      if (of === p.home) own++
+      else {
+        guests++
+        expect(m.scene && m.with!.some((q) => byId(w.people, q)!.home === of), `${p.id} at ${m.from}`).toBe(true)
+      }
+    }
+    // (days written by who knows of no rooms, judged by who does)
+    broken += faults(w, lived(plain), { stirs: RAINS }).filter((f) => f.rule === 'house').length
+  }
+  expect([own > 10, guests > 3, broken > 10], `${own} ${guests} ${broken}`).toEqual([true, true, true])
+}, 60_000)
+
+test('under a roof what needs dry weather goes on in the rain, alone and together; in the open it does not', () => {
+  const seen = { alone: 0, together: 0, through: 0 }
+  for (const { w } of towns) {
+    const s = lived(w)
+    const dry = lived(w, [])
+    for (const { m } of all(w, s)) {
+      const rain = RAINS.find((r) => r.kind === 'rain' && arrives(m) > r.t + 5 && arrives(m) < r.to - 20)
+      if (!rain || !at(w, m)?.roof) continue
+      if (byId(w.rows.offers, m.offer)?.dry) seen.alone++
+      if (m.scene) seen.together++
+    }
+    // (who was at it there when the rain began is not called away)
+    const [first] = RAINS
+    for (const p of w.people) {
+      const m = dry.lists[p.id].find((q) => arrives(q) < first.t && q.to > first.t + 6)
+      if (!m || !at(w, m)?.roof) continue
+      seen.through++
+      expect(s.lists[p.id].find((q) => q.from === m.from)?.to, p.id).toBeGreaterThan(first.t + 6)
+    }
+  }
+  expect(Object.values(seen).every((k) => k > 0), JSON.stringify(seen)).toBe(true) // prettier-ignore
+}, 60_000)

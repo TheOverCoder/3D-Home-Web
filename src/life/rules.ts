@@ -229,6 +229,8 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (dist(m.at, site.foot) > reach + SAME) no('place', `stands ${dist(m.at, site.foot).toFixed(2)} m from ${site.id}`)
     if (m.seat !== site.seat) no('place', `a seat at ${m.seat}, and ${site.id} has it at ${site.seat}`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
+    // (into somebody's rooms one comes with them)
+    if (site.of !== undefined && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
   }
   if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
   if (row.hours) {
@@ -277,7 +279,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   if (!fits(p, row).who) no('who', `only for a ${row.who}`)
   if (!fits(p, row).life) no('life', `not for a ${p.life}`)
   if (row.months && w.month !== undefined && !row.months.includes(w.month)) no('month', `not in month ${w.month}`)
-  if (row.dry)
+  if (row.dry && !site?.roof)
     for (const q of told.stirs ?? []) {
       if (q.kind !== 'rain') continue
       const wet = Math.max(q.t + HEEDS, arrives(m))
