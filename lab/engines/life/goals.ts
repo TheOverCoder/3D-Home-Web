@@ -39,7 +39,7 @@ export const GOALS: readonly Goal[] = [
     // (only who has them at home may choose it, and it is far from most of what they do)
     odds: 5,
     steps: [
-      { part: 'fetch', does: 'clothes-fetch' },
+      { part: 'do', does: 'clothes-fetch' },
       { part: 'do', does: 'clothes-change' },
       { part: 'back', does: 'clothes-look' },
     ],

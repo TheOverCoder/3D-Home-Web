@@ -125,13 +125,13 @@ const FOR: Partial<Record<Mood, Need>> = {
   sleep: 'sleep',
 }
 /** Which of them now: one that is for this. Who keeps to a style wears it on plain days too, and now and then it is one nobody
- *  expects (never by night or in the cold: there it is what it is for). */
+ *  expects (on a plain day or out alone: at work, at sport, in the cold and by night it is what it is for). */
 export function outfitFor(closet: Closet, what: Need | Mood, d: Dice): Dressed {
   const need = (NEEDS as readonly string[]).includes(what) ? (what as Need) : (FOR[what as Mood] ?? 'plain')
   const { taste, outfits } = closet
   const of = (...n: Need[]) => outfits.filter((q) => n.includes(q.for))
   const pick = (l: Dressed[]) => d.of('which').pick(l)
-  if (need === 'sleep' || need === 'robe' || need === 'cold') return pick(of(need))
+  if (need !== 'plain' && need !== 'out') return pick(of(need))
   if (yes(d.of('surprise'), taste.surprise)) return pick(of('plain', 'work', 'sport', 'out').filter((q) => q.for !== need))
   const style = need === 'plain' && taste.style && yes(d.of('style'), taste.style.often) ? outfits.filter((q) => q.style === taste.style!.id) : []
   return pick(style.length ? style : of(need))

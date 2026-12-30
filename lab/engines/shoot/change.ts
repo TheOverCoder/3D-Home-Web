@@ -23,12 +23,12 @@ import { begin, write } from '../../../src/life/write'
 
 // Pictures of who changes clothes in the day, with real bodies: `node lab/engines/shoot/people.mjs <baked> job.json out.png
 // lab/engines/shoot/change.ts`, job: { W, H, n, who, cols, shots }. The first change behind the folding screen of the bedroom
-// of town `n` by `who` is looked for. A shot: `u` how far through it (0 to 1), or `hour` a moment of that day; `side` (radians
+// of town `n` by `who` is looked for (or `day`: that day of theirs, by its hours alone). A shot: `u` how far through it (0 to 1), or `hour` a moment of that day; `side` (radians
 // round them), `up` and `far` move the camera.
 
 type Shot = { u?: number; hour?: number; side?: number; up?: number; far?: number; tall?: number }
 const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
-;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; who: string; month?: number; cols: number; shots: Shot[] }) => {
+;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; who: string; month?: number; day?: number; cols: number; shots: Shot[] }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
   await loadClips('/bin/library.bin').catch(() => {})
   const store = new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
@@ -43,7 +43,7 @@ const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, year
   if (!got.world) return got.why
   const { rooms = [] } = got
   const world = { ...got.world, month: o.month ?? 6 }
-  const days = write(world, begin(world), 3 * DAY)
+  const days = write(world, begin(world), Math.max(3, (o.day ?? 0) + 1) * DAY)
   const s = new THREE.Scene()
   const sun = light(s, r, 30)
   s.getObjectByName('floor')?.removeFromParent()
@@ -67,9 +67,9 @@ const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, year
   const l = days.lists[o.who]
   const m = l.find((q) => q.act === 'change')
   const room = m && rooms.find((q) => m.site?.startsWith(`${q.house}:`))
-  if (!m || !room) return `${o.who} never changes behind a screen there`
-  const day = Math.floor(m.from / DAY) * DAY
-  const notes = [`town ${n}: ${o.who} changes at ${((m.from - day) / HOUR).toFixed(2)}`]
+  if (o.day === undefined && (!m || !room)) return `${o.who} never changes behind a screen there`
+  const day = o.day === undefined ? Math.floor(m!.from / DAY) * DAY : o.day * DAY
+  const notes = [`town ${n}: ${o.who}${m ? ` changes at ${((m.from - day) / HOUR).toFixed(2)}` : ''}`]
   /** The world at a moment: everyone in what they have on then. */
   const to = async (t: number) => {
     for (let k = 0; k < 4000; k++) {
@@ -77,15 +77,16 @@ const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, year
       if (dresses.settled) break
       await new Promise((ok) => setTimeout(ok, 4))
     }
-    play.step(t - 0.02, 0.02)
-    play.step(t, 0.02)
+    // (what is done behind the screen is played from its beginning, as on the page)
+    for (let q = m && t > arrives(m) && t < m.to ? arrives(m) - 0.2 : t - 3; q < t; q += 0.05) play.step(q, 0.05)
+    play.step(t, 0.05)
   }
   const [w, h] = [o.W / o.cols, o.H / Ceil(o)]
   c.aspect = w / h
   c.updateProjectionMatrix()
   while (!homes.ready) homes.step(c, null)
-  const at = (u: number) => arrives(m) + (m.to - arrives(m)) * u
-  await to(at(0.1))
+  const at = (u: number) => arrives(m!) + (m!.to - arrives(m!)) * u
+  await to(o.day === undefined ? at(0.1) : day + (o.shots[0].hour ?? 9) * HOUR)
   for (const [k, shot] of o.shots.entries()) {
     const t = shot.u !== undefined ? at(shot.u) : day + shot.hour! * HOUR
     await to(t)
