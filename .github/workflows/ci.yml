@@ -72,7 +72,8 @@ jobs:
   # the quick checks, beside the e2e shards: types, lint and the unit tests (no build, no browser), in about a minute
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # (five to eight and a half, by the machine it is given)
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
