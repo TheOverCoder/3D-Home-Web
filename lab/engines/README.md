@@ -57,11 +57,19 @@ every act and four bodies.
 **A living place** (`life/`). `place.make({ ...values, life: true }, seed)` has what the five need; `worldIn` (`of-place.ts`) makes a
 world of it, `begin` and `write` write timed moves on from any moment, `stir` cuts the day where the player or the weather does
 something. Everyone else only reads: `read.ts` is the one place that knows how a way is walked. A new thing to do, scene, life or
-event is a row; `faults` (`rules.ts`) says what is wrong with a written day, whose and when. In every test of them.
+event is a row; `faults` (`rules.ts`) says what is wrong with a written day, whose and when. In every test of them. `hunt.property.test.ts`
+throws anything at many towns for two weeks, with a judge of its own; what fails prints the line that shows it again. `care.ts` keeps how
+neglected each thing is by who looked after it (`World.left`, `caresOf`), and `place/tended.ts` tells that to the place that is drawn.
 
 **Years and neglect** (`base/wear.ts`, `src/lib/sculpt/matter.ts`). Every part says what it is made of (`is`), and `AGEING` how that
 ages: the shader does the look, `wear(thing, years, neglect, seed)` what leans, hangs or falls. 0 and 0 is the thing itself.
 Mending is the same numbers going down.
+
+**A place is made as new and kept afterwards** (`place/keep.ts`): `keep(plan, { all, own }, seed)` makes again only the things whose state
+changed, and `PlaceStage.stand` draws it in the old one's stead. What is left undone is one number or one of six (`STEPS` in `base/keep.ts`:
+clear, wash, roof, boards, paint, plant), and each step takes back only its own (`base/restore.ts`; an entry of `later()` says its `step`).
+`place/neglect.ts` grows what takes over, `base/joins.ts` puts irons and knees where parts meet, `place/wealth.ts` makes the same place poor or
+rich, `place/weather.ts` is its rain, snow and season.
 
 ## Looking at it
 

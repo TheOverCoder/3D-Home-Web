@@ -206,6 +206,17 @@ second. The idea: the act's own path goes round the knee (its key poses), not a 
 knee 1.26 radians in a frame. It comes from the mover (`lab/engines/motion/engine.ts`, the rise from a seat higher than the shin),
 not from the written day. The idea: a short body slides to the seat's edge before it rises. To check: the same command, no body.
 
+### W18. The engines: a tool's handle and a plant's fruit have no matter of their own (the lab, not the game)
+
+`lab/engines/tools/engine.ts` puts a tool's parts in one part with one matter, so an old broom's pole ages as straw and a net's as rope;
+fruit is in the leaves' part (`lab/engines/nature/{tree,bush,vine,cactus}.ts`), so it withers as a leaf. The idea: a `handle` in `Make`
+(`tools/kit.ts`) and an `extra-food` part, which cost a draw each unless parts of one material are drawn as one. To check: `wear` at 1 beside new.
+
+### W19. The place's life step finds no room in some places (the lab, not the game)
+
+`place.make({ …, life: true })` of a castle (48, rich) has no room for hives and a tale (48) none for a board: `worldIn` says so and the page
+tries the next number. The idea: `dwell` (`lab/engines/place/engine.ts`) looks in a wider ring before it gives up. To check: 100 of each theme.
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
@@ -339,6 +350,8 @@ not from the written day. The idea: a short body slides to the seat's edge befor
 
 ## Fixed recently
 
+- 30.12: the lab's places and people (not the game): a bench in a building and beds on a town's paving; a chair on a deck, a shutter and a
+  dresser's post that hung or rose when left; a day told of what one did not do; people who worked with their backs to a tree.
 - 29.12: the lab's places (not the game): in 26 of 102 of them hard things stood in each other (a cart in a bench, a well in a stall);
   what stands is now asked for before anything is put down (`place/engine.ts`).
 - 27.12: the engines of the lab (not the game): cloth falls, arms go round the body and what is held, nails and sleeves; loose

@@ -1,9 +1,9 @@
-# Plan: a world that lives and grows old (wave 1 built, 29.12.2026)
+# Plan: a world that lives and grows old (waves 1 and 2 built, 30.12.2026)
 
 ## התקציר, בשביל המשתמש
 
 **מה נקבל:** מקום שאנשים מוכרים חיים בו יום שלם לבד, וכל דבר בו יודע להזדקן, להיזנח, להתפרק ולהשתקם, בלי לעצב שום דבר מחדש.
-קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **גל 1 נבנה (29.12) ומחכה לעיניים שלך. גל 2 וגל 3 עוד לא התחילו.**
+קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **גל 1 וגל 2 נבנו (30.12), במעבדה בלבד. גל 3 מחכה לכן שלך.**
 
 **שני הקווים:**
 1. **אנשים:** מחשבים לכל אחד יום שלם מראש (לאן, מה, למה), ואז רק מציגים אותו. ככה אף אחד לא עובר דרך אף אחד.
@@ -27,11 +27,14 @@
 
 **מה גל 1 הראה:** מאה עיירות, יומיים בכל אחת, ואפס תקלות אצל הבודק: אף אחד לא עבר דרך אף אחד, ולכל אחד היה מה לעשות (סעיף 10).
 
+**מה גל 2 הוסיף:** 143 מעשים ו-27 מפגשים; דלתות שנפתחות, גשם, שלג ועונות; צמחים שמשתלטים על מקום עזוב; עשיר, רגיל ועני; ברזלים
+על שערים ותריסים; שיפוץ בשישה שלבים עם "לפני ואחרי"; ו**עיירה עזובה שהתושבים שלה מתקנים לבד**, בערך שבוע (סעיף 10).
+
 **מה עוד לא ידוע:** איך זה רץ בטלפון (גם האנשים וגם הסדקים), האם היום מעניין, ואיך שיקום מרגיש כמשחק.
 
 ---
 
-> **For the builder.** Wave 1 is built (what it showed: section 10); wave 2 waits for the user's yes. Checked by reviewers of the code, of other games and by a hard critic, by a
+> **For the builder.** Waves 1 and 2 are built (what they showed: section 10); wave 3 waits for the user's yes. Checked by reviewers of the code, of other games and by a hard critic, by a
 > dry run that wrote a skeleton from this text alone (28.12), and by throwaway trials. What is measured says so.
 > Sections 1 to 8 are the people, 9 is the things (years and care), 10 the waves, and the rest is for both.
 
@@ -369,6 +372,27 @@ lose its shutters and gutters; a tool's handle and a plant's fruit have no matte
 | 7 Hunter | tests only: the rules and not the hopes; both lines, thousands of throws |
 
 *Gate:* section 7's *wider*; section 9's gate again; the phone.
+
+### What wave 2 showed (30.12)
+
+**Held.** The hunter (`life/hunt.property.test.ts`, `place/hunt.property.test.ts`; every night 500 towns of 14 days in `full.yml`): nobody
+through anybody, nobody hungry (1 meal missed of 1350 at most), no day like another's, no line said twice in a week by anybody. Two days
+of five are written in 0.05 s (0.23 before). 54 old places and every part of their things are the same but for the irons. Things put right
+by any steps in any order come back to exactly as new. A place that is left has 7 to 12% more triangles from what grew on it, and four draws more at most.
+
+**Joined.** `World.left` says how neglected each thing is when people come; the writer sends them to the worst first; `caresOf` says how it
+stands; `place/tended.ts` tells it to `keep`, and the stage draws it once an hour of theirs. A town at 0.74 is at 0.61 after a day, 0.33
+after four, 0.18 after a week, and people give it a fifth of their time, then a tenth.
+
+**Went otherwise than planned:**
+- With many rows the best score always won and sixty rows were never seen: each one has a mood of the day now.
+- One sweep renovated a house: what care takes off goes by how big the thing is (`CARE.size`).
+- What is done to a tree was done with the back to it: a spot faces what is worked on (`trunk`, `beside`), and a test holds it.
+- A day told people that they ate the soup they had not eaten: who only heard of a thing tells only that it was.
+- Boards of iron look wrong on furniture and planters: only gates, doors, shutters, carts and troughs have them, and knees where a beam lies on a post.
+
+**For wave 3, beside its own list:** `PlaceStage.stand` takes 40 to 120 ms (a hitch): in the game it belongs to the night or behind a puff;
+the doorway one goes through is a dark or warm plane, no room; far copies have no irons; no engine has chimney smoke. **Not known: the phone.**
 
 ### Wave 3: into the game, after the user's yes: four agents
 
