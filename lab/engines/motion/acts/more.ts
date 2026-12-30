@@ -15,6 +15,7 @@ const on = (u: number, a = 0.18, b = 0.8) => smooth(0, a, u) * (1 - smooth(b, 1,
 
 export const MORE: Act[] = [
   act('wave-low', 'נפנוף קטן', 'talk', 2.2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -29,6 +30,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('wave-two', 'נפנוף בשתי ידיים', 'talk', 2.6, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     mood: 'laugh',
@@ -48,6 +50,7 @@ export const MORE: Act[] = [
     },
   }),
   act('wave-fingers', 'נפנוף באצבעות', 'talk', 2.3, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -63,6 +66,7 @@ export const MORE: Act[] = [
     },
   }),
   act('wave-brow', 'שלום מהמצח', 'talk', 1.9, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -75,6 +79,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('talk-one', 'מדברים ביד אחת', 'talk', 4.4, {
+    tags: ['friends'],
     upper: both,
     talks: true,
     base: { ...ON_HIP, Rfi: 0.25, Rwt: -0.4 },
@@ -89,6 +94,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('talk-beat', 'מדברים בהחלטיות', 'talk', 3.2, {
+    tags: ['friends'],
     upper: right,
     talks: true,
     base: { Rthumb: [0, 0.95, 0.3], Rfi: 0.1, bx: 0.05 },
@@ -104,6 +110,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('talk-open', 'מדברים בכפות פתוחות', 'talk', 4.8, {
+    tags: ['friends'],
     upper: both,
     talks: true,
     base: { Lpalm: [0.1, 0.95, 0.25], Rpalm: [-0.1, 0.95, 0.25], Lfi: 0.12, Rfi: 0.12 },
@@ -117,6 +124,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('talk-clasp', 'מדברים בידיים אחוזות', 'talk', 4.6, {
+    tags: ['friends'],
     upper: both,
     talks: true,
     base: { L: ['body', 0.1, 0.3, 0.1], R: ['body', 0.08, 0.34, 0.115], Lwt: 0.7, Rwt: 0.7, Lfi: 0.8, Rfi: 0.9 },
@@ -130,6 +138,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('talk-round', 'מסבירים בסיבובים', 'talk', 2.6, {
+    tags: ['friends'],
     upper: both,
     talks: true,
     base: { L: ['chest', -0.1, -0.5, 0.56], R: ['chest', -0.1, -0.5, 0.56], Lpalm: [-0.6, 0, -0.8], Rpalm: [0.6, 0, -0.8], Lfi: 0.3, Rfi: 0.3 },
@@ -146,6 +155,7 @@ export const MORE: Act[] = [
     },
   }),
   act('listen-chin', 'מקשיבים, יד על הסנטר', 'talk', 5, {
+    tags: ['friends'],
     upper: both,
     base: { R: ['head', 0.02, -0.035, 0.105], Rtip: 1.6, Rfi: 0.75, Rwt: 0.1, Rsw: -0.1, L: ['body', -0.25, 0.46, 0.04], Lwt: 0.6, Lfi: 0.4, nz: 0.08 },
     keys: [
@@ -158,6 +168,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('listen-fold', 'מקשיבים בידיים שלובות', 'talk', 5.4, {
+    tags: ['friends'],
     upper: both,
     base: { ...FOLDED, bx: -0.03 },
     keys: [
@@ -170,6 +181,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('laugh-mouth', 'צוחקים עם יד על הפה', 'feel', 2.8, {
+    tags: ['feel'],
     upper: both,
     mood: 'laugh',
     base: { R: ['head', 0.0, 0.035, 0.135], Rtip: 1.4, Rfi: 0.3, Rwt: 1.1, Rsw: 0.25, L: ['body', 0.1, 0.36, 0.03], Lwt: 0.5, Lfi: 0.3 },
@@ -183,6 +195,7 @@ export const MORE: Act[] = [
     },
   }),
   act('laugh-slap', 'צוחקים וטופחים על הירך', 'feel', 2.4, {
+    tags: ['feel'],
     mood: 'laugh',
     talks: true,
     hits: [0.34, 0.56],
@@ -202,6 +215,7 @@ export const MORE: Act[] = [
     },
   }),
   act('think-temple', 'חושבים, אצבע על הרקה', 'feel', 5, {
+    tags: ['all', 'feel'],
     upper: right,
     mood: 'think',
     base: { R: ['head', 0.085, 0.105, 0.045], Rtip: 1.85, Rfi: 0.6, Rwt: 0.2, Rsw: 0.35 },
@@ -215,6 +229,7 @@ export const MORE: Act[] = [
     },
   }),
   act('think-fold', 'חושבים בידיים שלובות', 'feel', 6, {
+    tags: ['all', 'feel'],
     upper: both,
     mood: 'think',
     base: { ...FOLDED, bx: -0.04 },
@@ -226,6 +241,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('cheer-fist', 'מניפים אגרוף', 'feel', 1.2, {
+    tags: ['feel'],
     mood: 'laugh',
     base: { ...ON_HIP, Rfi: 1.7, Rwt: 0.2 },
     keys: [
@@ -236,6 +252,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('clap-low', 'כפיים קטנות', 'feel', 0.42, {
+    tags: ['feel'],
     upper: both,
     mood: 'happy',
     vary: 0.02,
@@ -247,6 +264,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('no-finger', 'לא באצבע', 'talk', 2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -260,6 +278,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('shrug-one', 'מה אני יודע', 'talk', 2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -271,6 +290,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('point-thumb', 'מצביעים לאחור באגודל', 'talk', 2.2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -283,6 +303,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('stretch-side', 'מתמתחים לצדדים', 'stand', 5, {
+    tags: ['sport', 'all'],
     loop: false,
     rest: 'stand',
     mood: 'tired',
@@ -303,6 +324,7 @@ export const MORE: Act[] = [
     },
   }),
   act('stretch-back', 'מיישרים את הגב', 'stand', 3.8, {
+    tags: ['all'],
     loop: false,
     rest: 'stand',
     mood: 'tired',
@@ -315,6 +337,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('yawn-big', 'פיהוק גדול', 'stand', 4, {
+    tags: ['all'],
     loop: false,
     rest: 'stand',
     mood: 'tired',
@@ -327,6 +350,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('surprise-one', 'מופתעים, יד על החזה', 'feel', 2.4, {
+    tags: ['feel'],
     loop: false,
     upper: right,
     mood: 'surprise',
@@ -339,6 +363,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('disco', 'דיסקו', 'dance', 1.9, {
+    tags: ['dance'],
     mood: 'laugh',
     vary: 0.05,
     base: { ...ON_HIP, Rfi: 0.7, FLx: 0.04, FRx: 0.04 },
@@ -362,6 +387,7 @@ export const MORE: Act[] = [
     },
   }),
   act('bop', 'ריקוד על המקום', 'dance', 1, {
+    tags: ['dance'],
     mood: 'happy',
     vary: 0.08,
     base: { Lfi: 1, Rfi: 1, Lel: 1.35, Rel: 1.35, Lout: 0.25, Rout: 0.25 },
@@ -383,6 +409,7 @@ export const MORE: Act[] = [
     },
   }),
   act('jump-star', 'קפיצת כוכב', 'dance', 1.25, {
+    tags: ['sport', 'play'],
     mood: 'laugh',
     steps: true,
     base: { Lfi: 0.2, Rfi: 0.2 },
@@ -397,6 +424,7 @@ export const MORE: Act[] = [
   }),
   // ── the same work in other ways: the same thing in the same hand, held and used otherwise ──
   act('water-high', 'משקים מגבוה, בקשת', 'field', 5, {
+    tags: ['garden'],
     holds: [{ what: 'can', hand: 'R' }],
     upper: { arms: 'R', back: 0.7 },
     base: { R: ['room', 0.16, 1.2, 0.44], Rfi: 1.25, Rthumb: [0, 0, 1], Rsw: 0.5, bx: -0.03, bz: -0.06, nx: 0.12, nz: 0.1, Ttl: 0.75 },
@@ -410,6 +438,7 @@ export const MORE: Act[] = [
     },
   }),
   act('water-short', 'משקים בקצרות', 'field', 3.6, {
+    tags: ['garden'],
     holds: [{ what: 'can', hand: 'R' }],
     upper: { arms: 'R', back: 0.7 },
     base: { R: ['room', 0.16, 0.84, 0.46], Rfi: 1.25, Rwt: 0.1, Rthumb: [0, 0, 1], bx: 0.2, by: 0.1, nx: 0.16 },
@@ -427,6 +456,7 @@ export const MORE: Act[] = [
     },
   }),
   act('sweep-wide', 'מטאטאים בקשתות רחבות', 'home', 2.8, {
+    tags: ['clean'],
     holds: [{ what: 'broom', hand: 'R' }],
     hits: [0.25],
     base: { Lfi: 1.25, Rfi: 1.25, FLx: 0.05, FRx: 0.05, FLt: 0.3, FRt: 0.3, Ttt: 1, bx: 0.03, nx: 0.12 },
@@ -438,6 +468,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('sweep-short', 'מטאטאים קצר וחזק', 'home', 1, {
+    tags: ['clean'],
     holds: [{ what: 'broom', hand: 'R' }],
     hits: [0.2],
     base: { Lfi: 1.25, Rfi: 1.25, FLz: 0.16, FRz: -0.12, FLx: 0.03, FRx: 0.05, FRt: 0.45, hy: -0.04, nx: 0.12, Ttt: 1 },
@@ -450,6 +481,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('hammer-high', 'דופקים בפטיש בתנופה', 'craft', 1.35, {
+    tags: ['fix'],
     holds: [{ what: 'hammer', hand: 'R' }],
     hits: [0.58],
     base: { Lfi: 0.9, Rfi: 1.25, FLz: 0.12, FRz: -0.12, FLx: 0.04, FRx: 0.05, FRt: 0.4, L: ['room', -0.03, 0.88, 0.42], Lwt: 0.7, bx: 0.14, px: 0.06, nx: 0.24, Rsw: 0.35, hy: -0.02 },
@@ -462,6 +494,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('hammer-tap', 'דופקים בפטיש בעדינות', 'craft', 0.7, {
+    tags: ['fix'],
     holds: [{ what: 'hammer', hand: 'R' }],
     hits: [0.5],
     base: { Lfi: 1.05, Rfi: 1.2, FLz: 0.02, FRz: -0.02, L: ['room', -0.03, 0.9, 0.42], Lwt: 0.7, bx: 0.3, px: 0.12, nx: 0.28, nz: 0.08 },
@@ -473,6 +506,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('drink-up', 'שותים בלגימה אחת', 'home', 3.4, {
+    tags: ['drink'],
     holds: [{ what: 'cup', hand: 'R' }],
     upper: { arms: 'R', back: 0.7 },
     base: { Rfi: 1.25, Rthumb: [0, 1, 0] },
@@ -484,6 +518,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('flower', 'מושיטים פרח', 'together', 3.4, {
+    tags: ['love'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -498,6 +533,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('flower-bow', 'מושיטים פרח בקידה', 'together', 4.6, {
+    tags: ['love'],
     loop: false,
     upper: both,
     mood: 'happy',
@@ -513,6 +549,7 @@ export const MORE: Act[] = [
     ],
   }),
   act('flower-arm', 'מושיטים פרח ביד ישרה', 'together', 3, {
+    tags: ['love'],
     loop: false,
     upper: both,
     mood: 'happy',

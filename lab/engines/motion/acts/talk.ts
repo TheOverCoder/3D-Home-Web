@@ -8,6 +8,7 @@ const right = { arms: 'R', back: 0.6 } as const
 
 export const TALK: Act[] = [
   act('talk', 'מדברים', 'talk', 5.2, {
+    tags: ['friends'],
     upper: both,
     talks: true,
     base: { Lfi: 0.25, Rfi: 0.25, Lwt: -0.5, Rwt: -0.5 },
@@ -24,6 +25,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('explain', 'מסבירים', 'talk', 4.6, {
+    tags: ['friends', 'read'],
     upper: both,
     talks: true,
     base: { Lfi: 0.15, Rfi: 0.15 },
@@ -40,6 +42,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('count', 'סופרים על האצבעות', 'talk', 3.6, {
+    tags: ['play'],
     upper: both,
     talks: true,
     base: { L: ['chest', -0.12, -0.42, 0.55], Lpalm: [-0.5, 0.25, -0.9], Lfi: 0.3, Rfi: 0.75, Rtip: 1.9, Rwt: 0.7, nx: 0.16, ny: 0.1 },
@@ -54,6 +57,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('listen', 'מקשיבים', 'talk', 5, {
+    tags: ['friends'],
     upper: { arms: 'none', back: 1 },
     base: { bx: 0.06, nz: 0.1 },
     keys: [
@@ -68,6 +72,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('nod', 'מהנהנים כן', 'talk', 1.5, {
+    tags: ['friends'],
     loop: false,
     upper: { arms: 'none', back: 1 },
     keys: [
@@ -81,6 +86,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('no', 'מנידים לא', 'talk', 1.7, {
+    tags: ['friends'],
     loop: false,
     upper: { arms: 'none', back: 1 },
     keys: [
@@ -93,6 +99,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('shrug', 'מושכים בכתפיים', 'talk', 2.2, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     keys: [
@@ -104,6 +111,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('point', 'מצביעים', 'talk', 3, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -117,6 +125,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('me', 'אני?', 'talk', 2.2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -129,6 +138,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('wave', 'מנופפים', 'talk', 2.8, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -145,6 +155,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('wave-big', 'מנופפים מרחוק', 'talk', 1.1, {
+    tags: ['friends'],
     upper: right,
     mood: 'laugh',
     base: { Rfw: 2.55, Rout: 0.3, Rel: 0.25, Rfi: 0.05, Rwt: -1.1, bz: 0.05, bx: -0.05, nx: -0.08 },
@@ -156,6 +167,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('come', 'קוראים לבוא', 'talk', 2.4, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -168,6 +180,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('stop', 'עצור', 'talk', 2.4, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     keys: [
@@ -179,6 +192,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('call', 'צועקים למרחק', 'talk', 2.6, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     talks: true,
@@ -191,6 +205,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('whisper', 'לוחשים סוד', 'talk', 3.4, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     talks: true,
@@ -203,6 +218,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('present', 'הנה, בבקשה', 'talk', 2.8, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -215,6 +231,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('kiss', 'מפריחים נשיקה', 'talk', 2.6, {
+    tags: ['love'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -228,6 +245,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('thumb', 'אגודל למעלה', 'talk', 2.2, {
+    tags: ['friends'],
     loop: false,
     upper: right,
     mood: 'happy',
@@ -240,6 +258,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('bow', 'קדים קידה', 'talk', 3, {
+    tags: ['friends'],
     loop: false,
     rest: 'stand',
     keys: [
@@ -252,6 +271,7 @@ export const TALK: Act[] = [
     ],
   }),
   act('curtsy', 'קידת ברך', 'talk', 2.8, {
+    tags: ['friends'],
     loop: false,
     rest: 'stand',
     steps: true,
@@ -271,6 +291,7 @@ export const TALK: Act[] = [
 /** Feelings, with the whole body. */
 export const FEEL: Act[] = [
   act('laugh', 'צוחקים', 'feel', 3, {
+    tags: ['feel'],
     upper: both,
     mood: 'laugh',
     talks: true,
@@ -293,6 +314,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('laugh-big', 'מתפוצצים מצחוק', 'feel', 3.4, {
+    tags: ['feel'],
     mood: 'laugh',
     talks: true,
     base: { L: ['body', 0.3, 0.3, 0.02], R: ['body', 0.3, 0.36, 0.02], Lwt: 0.5, Rwt: 0.5, Lfi: 0.2, Rfi: 0.2, FLkn: 0.1, FRkn: 0.1 },
@@ -311,6 +333,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('cry', 'בוכים', 'feel', 3, {
+    tags: ['feel'],
     upper: both,
     mood: 'sad',
     base: {
@@ -337,6 +360,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('wipe', 'מנגבים דמעה', 'feel', 2.8, {
+    tags: ['feel'],
     loop: false,
     upper: right,
     mood: 'sad',
@@ -349,6 +373,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('sad', 'עצובים', 'feel', 5, {
+    tags: ['feel'],
     upper: { arms: 'none', back: 1 },
     mood: 'sad',
     base: { bx: 0.18, nx: 0.32, nz: 0.06 },
@@ -361,6 +386,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('worn', 'אין כוח', 'feel', 1.7, {
+    tags: ['feel'],
     mood: 'tired',
     vary: 0.04,
     // (bent over, the hands on the knees, out of breath)
@@ -390,6 +416,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('think', 'חושבים', 'feel', 6, {
+    tags: ['all', 'feel'],
     upper: both,
     mood: 'think',
     base: { R: ['head', 0.02, -0.035, 0.105], Rtip: 1.6, Rfi: 0.75, Rwt: 0.1, Rsw: -0.1, L: ['body', -0.25, 0.46, 0.04], Lwt: 0.6, Lfi: 0.4, bx: 0.03 },
@@ -406,6 +433,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('surprise', 'מופתעים', 'feel', 2.6, {
+    tags: ['feel'],
     loop: false,
     mood: 'surprise',
     keys: [
@@ -436,6 +464,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('scared', 'מפחדים', 'feel', 2, {
+    tags: ['feel'],
     mood: 'surprise',
     base: { L: ['body', 0.0, 0.86, 0.09], R: ['body', 0.05, 0.8, 0.07], Lfi: 1.1, Rfi: 1.1, Lwt: 0.0, Rwt: 0.0, bx: 0.16, px: 0.08, nx: -0.12, hy: -0.07, hz: -0.05, FLkn: -0.08, FRkn: -0.08 },
     play: (p, c) => {
@@ -448,6 +477,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('heart', 'ידיים על הלב', 'feel', 4, {
+    tags: ['feel', 'love'],
     upper: both,
     mood: 'happy',
     base: { L: ['body', -0.1, 0.72, 0.03], R: ['body', -0.05, 0.7, 0.012], Ltip: 1.2, Rtip: 1.2, Lwt: 0.6, Rwt: 0.6, Lfi: 0.15, Rfi: 0.15, bx: -0.02, nz: 0.13, nx: 0.05 },
@@ -457,6 +487,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('cheer', 'מריעים', 'feel', 1.15, {
+    tags: ['feel'],
     mood: 'laugh',
     steps: true,
     base: { Lfi: 1.3, Rfi: 1.3, Lwt: -0.3, Rwt: -0.3 },
@@ -469,6 +500,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('clap', 'מוחאים כפיים', 'feel', 0.62, {
+    tags: ['feel'],
     upper: both,
     mood: 'happy',
     vary: 0.03,
@@ -481,6 +513,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('clap-high', 'כפיים מעל הראש', 'feel', 0.72, {
+    tags: ['feel'],
     mood: 'laugh',
     vary: 0.03,
     hits: [0.02],
@@ -491,6 +524,7 @@ export const FEEL: Act[] = [
     ],
   }),
   act('proud', 'גאים', 'feel', 5, {
+    tags: ['looks', 'feel'],
     mood: 'happy',
     base: {
       L: ['body', 1.25, 0.2, 0.012],
@@ -517,6 +551,7 @@ export const FEEL: Act[] = [
     },
   }),
   act('stomp', 'רוקעים ברגל', 'feel', 1.3, {
+    tags: ['feel'],
     mood: 'angry',
     steps: true,
     hits: [0.42],

@@ -30,6 +30,7 @@ export const STAND: Act[] = [
     base: { L: ['body', 0.95, 0.02, 0.018], R: ['body', 0.95, 0.02, 0.018], Lwt: 0.5, Rwt: 0.5, Lsw: 0.35, Rsw: 0.35, Lfi: 0.3, Rfi: 0.3, bx: 0.03 },
   }),
   act('scratch', 'מגרדים בראש', 'stand', 3.4, {
+    tags: ['all'],
     loop: false,
     upper: right,
     keys: [
@@ -44,6 +45,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('stretch', 'מתמתחים', 'stand', 4.2, {
+    tags: ['all'],
     loop: false,
     rest: 'stand',
     mood: 'tired',
@@ -58,6 +60,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('yawn', 'מפהקים', 'stand', 3.6, {
+    tags: ['all'],
     loop: false,
     upper: right,
     mood: 'tired',
@@ -70,6 +73,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('brow', 'מנגבים מצח', 'stand', 2.8, {
+    tags: ['all'],
     loop: false,
     upper: right,
     keys: [
@@ -81,6 +85,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('shade', 'מביטים למרחק', 'stand', 5, {
+    tags: ['nature'],
     upper: right,
     base: { R: ['head', 0.045, 0.155, 0.115], Rtip: 1.7, Rsw: 0.55, Rfi: 0.12, Rpalm: [0, -1, 0], Rdw: 0.8, bx: 0.05, nx: -0.05 },
     play: (p, c) => {
@@ -89,6 +94,7 @@ export const STAND: Act[] = [
     },
   }),
   act('sleeve', 'מסדרים שרוול', 'stand', 3.2, {
+    tags: ['looks', 'all'],
     loop: false,
     upper: both,
     keys: [
@@ -101,6 +107,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('dust', 'מנקים את הידיים', 'stand', 2, {
+    tags: ['clean'],
     loop: false,
     upper: both,
     base: { L: ['body', 0.05, 0.5, 0.2], R: ['body', 0.05, 0.5, 0.2], nx: 0.18, Lfi: 0.1, Rfi: 0.1, Lwf: 0.1, Rwf: 0.1 },
@@ -128,6 +135,7 @@ export const STAND: Act[] = [
     },
   }),
   act('tap', 'מתופפים ברגל', 'stand', 0.62, {
+    tags: ['feel'],
     base: {
       L: ['body', -0.55, 0.66, 0.05],
       R: ['body', -0.75, 0.56, 0.03],
@@ -154,6 +162,7 @@ export const STAND: Act[] = [
     },
   }),
   act('kick', 'בועטים באדמה', 'stand', 3, {
+    tags: ['play'],
     loop: false,
     steps: true,
     base: { L: ['body', 2.75, 0.1, 0.03], R: ['body', 2.75, 0.13, 0.05], Lwt: 0.9, Rwt: 0.9, Lfi: 0.7, Rfi: 0.9, nx: 0.32, bx: 0.06 },
@@ -168,6 +177,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('sigh', 'נאנחים', 'stand', 3.6, {
+    tags: ['feel', 'all'],
     loop: false,
     upper: { arms: 'none', back: 1 },
     mood: 'sad',
@@ -180,6 +190,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('sky', 'מביטים לשמים', 'stand', 5, {
+    tags: ['nature'],
     loop: false,
     upper: { arms: 'none', back: 1 },
     keys: [
@@ -191,6 +202,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('hair', 'מסדרים את השיער', 'stand', 3.2, {
+    tags: ['looks', 'all'],
     loop: false,
     upper: right,
     keys: [
@@ -202,6 +214,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('neck', 'משפשפים את העורף', 'stand', 3.8, {
+    tags: ['all'],
     loop: false,
     upper: right,
     keys: [
@@ -215,6 +228,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('belly', 'טופחים על הבטן', 'stand', 2.6, {
+    tags: ['food'],
     loop: false,
     upper: both,
     mood: 'happy',
@@ -231,6 +245,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('swing-arms', 'מנופפים בידיים לשם כלום', 'stand', 1.5, {
+    tags: ['sport'],
     upper: { arms: 'both', back: 0.7 },
     base: { Lfi: 0.3, Rfi: 0.3, Lel: 0.18, Rel: 0.18 },
     play: (p, c) => {
@@ -244,6 +259,7 @@ export const STAND: Act[] = [
     },
   }),
   act('hug-self', 'מחבקים את עצמם', 'stand', 4, {
+    tags: ['rest'],
     upper: both,
     base: { L: ['body', -0.95, 0.72, 0.02], R: ['body', -0.85, 0.58, 0.02], Ltip: 1.4, Rtip: 1.4, Lwt: 0.7, Rwt: 0.7, Lfi: 0.3, Rfi: 0.3, bx: 0.1, nx: 0.12 },
     play: (p, c) => {
@@ -254,6 +270,7 @@ export const STAND: Act[] = [
     },
   }),
   act('wag', 'נוזפים באצבע', 'talk', 2.4, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     mood: 'angry',
@@ -271,6 +288,7 @@ export const STAND: Act[] = [
     ],
   }),
   act('shoe', 'מנערים אבן מהנעל', 'stand', 2.6, {
+    tags: ['all'],
     loop: false,
     steps: true,
     base: { Lout: 0.3, Rout: 0.25, Lel: 0.4, Rel: 0.4, nx: 0.35, bx: 0.1 },

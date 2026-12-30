@@ -32,6 +32,7 @@ const onGround = (p: Pose, c: Ctx) => {
  *  as the thing is heavy for them (../load.ts, `liftSecs`). */
 const LIFTS: Act[] = [
   act('lift', 'מרימים בשתי ידיים', 'carry', 3, {
+    tags: ['work'],
     loop: false,
     vary: 0,
     holds: [{ what: 'sack', hand: 'both', from: 0.2 }],
@@ -52,6 +53,7 @@ const LIFTS: Act[] = [
     play: onGround,
   }),
   act('lift-one', 'מרימים ביד אחת', 'carry', 3, {
+    tags: ['work'],
     loop: false,
     vary: 0,
     holds: [{ what: 'bucket', hand: 'R', from: 0.2 }],
@@ -69,6 +71,7 @@ const LIFTS: Act[] = [
   }),
   // put down: quicker than it came up, and then the back is put right. One for each thing that is put down so.
   ...(['sack', 'log', 'stone', 'crate'] as const).map((what) => act(`put-${what}`, `מניחים ${{ sack: 'שק', log: 'בול עץ', stone: 'אבן', crate: 'ארגז' }[what]}`, 'carry', 2.6, {
+    tags: ['work'],
     loop: false,
     vary: 0,
     next: 'eased',
@@ -88,6 +91,7 @@ const LIFTS: Act[] = [
   })), // prettier-ignore
   // (it is on the ground now: the hands that had it are on the hips, and the back bends the other way)
   act('eased', 'מתיישרים אחרי משא', 'carry', 5.2, {
+    tags: ['work'],
     into: 1.2,
     holds: [{ what: 'sack', hand: 'R', from: 2 }],
     mood: 'tired',
@@ -101,6 +105,7 @@ const LIFTS: Act[] = [
   }),
   // it does not come: down to it, a pull and another, up again with empty hands, and a look round for someone
   act('heave', 'מנסים להרים', 'carry', 7, {
+    tags: ['work'],
     mood: 'tired',
     vary: 0.04,
     base: { Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1] },
@@ -122,6 +127,7 @@ const LIFTS: Act[] = [
   }),
   // a rest on the way: it stands on the ground, the hands on the knees, the breath comes back
   act('rest-load', 'נחים מהמשא', 'carry', 3.2, {
+    tags: ['work'],
     mood: 'tired',
     holds: [{ what: 'sack', hand: 'R', from: 2 }],
     base: { L: ['thigh', 0, 0.82, 0.02], R: ['thigh', 0, 0.82, 0.02], Lfi: 0.5, Rfi: 0.5, bx: 0.42, px: 0.12, hy: -0.07, hz: -0.07, nx: -0.12 },
@@ -137,6 +143,7 @@ const STOOP: Key = { bx: 0.44, px: 0.2, hy: -0.2, hz: -0.12, nx: -0.12 }
 /** Two carry one thing by its ends (../two.ts): the first walks backwards and looks over a shoulder now and then. */
 const ENDS: Act[] = [
   act('end-front', 'נושאים בשניים, אחורה', 'carry', 6, {
+    tags: ['work'],
     upper: both,
     base: { ...END, bx: -0.05, nx: 0.1 },
     keys: [
@@ -147,8 +154,9 @@ const ENDS: Act[] = [
       [0.92, { ny: 0 }],
     ],
   }),
-  act('end-back', 'נושאים בשניים', 'carry', 6, { upper: both, base: { ...END, bx: -0.05, nx: 0.12 } }),
+  act('end-back', 'נושאים בשניים', 'carry', 6, { tags: ['work'], upper: both, base: { ...END, bx: -0.05, nx: 0.12 } }),
   act('end-lift', 'מרימים בשניים', 'carry', 5, {
+    tags: ['work'],
     loop: false,
     vary: 0,
     base: END,
@@ -165,6 +173,7 @@ const ENDS: Act[] = [
     ],
   }),
   act('end-down', 'מניחים בשניים', 'carry', 2.4, {
+    tags: ['work'],
     loop: false,
     vary: 0,
     next: 'eased',
@@ -179,15 +188,26 @@ const ENDS: Act[] = [
 export const CARRY: Act[] = [
   ...LIFTS,
   ...ENDS,
-  act('carry', 'נושאים סל', 'carry', 6, { holds: [{ what: 'basket', hand: 'R' }], upper: { arms: 'R', back: 1 }, base: { Rout: 0.2, Rfw: 0.02, Rel: 0.08, Rfi: 1.25, Rwt: 0, bz: 0.05, Lout: 0.14 } }),
-  act('carry-arm', 'סל על הזרוע', 'carry', 6, { holds: [{ what: 'basket', hand: 'L' }], upper: { arms: 'L', back: 1 }, base: { Lfw: 0.15, Lout: 0.12, Lel: 1.35, Lwt: 1.2, Lfi: 1.25, bz: -0.02 } }),
+  act('carry', 'נושאים סל', 'carry', 6, {
+    tags: ['work'],
+    holds: [{ what: 'basket', hand: 'R' }],
+    upper: { arms: 'R', back: 1 },
+    base: { Rout: 0.2, Rfw: 0.02, Rel: 0.08, Rfi: 1.25, Rwt: 0, bz: 0.05, Lout: 0.14 },
+  }),
+  act('carry-arm', 'סל על הזרוע', 'carry', 6, {
+    tags: ['work'],
+    holds: [{ what: 'basket', hand: 'L' }],
+    upper: { arms: 'L', back: 1 },
+    base: { Lfw: 0.15, Lout: 0.12, Lel: 1.35, Lwt: 1.2, Lfi: 1.25, bz: -0.02 },
+  }),
   act('carry-bucket', 'נושאים דלי כבד', 'carry', 6, {
+    tags: ['work'],
     holds: [{ what: 'bucket', hand: 'R' }],
     upper: { arms: 'both', back: 1 },
     base: { Rout: 0.17, Rel: 0.05, Rfi: 1.25, Rwt: 0, bz: 0.15, bx: 0.05, Lout: 0.5, Lel: 0.3, Lfi: 0.3, nz: -0.07 },
   }),
-  act('carry-crate', 'נושאים ארגז', 'carry', 6, { holds: [{ what: 'crate', hand: 'both' }], upper: both, base: front(0, -0.72, 0.58, { bx: -0.1, nx: 0.08 }) }),
-  act('carry-sack', 'נושאים שק', 'carry', 6, { holds: [{ what: 'sack', hand: 'both' }], upper: both, base: front(0, -0.62, 0.52, { bx: -0.13, nx: 0.06 }) }),
+  act('carry-crate', 'נושאים ארגז', 'carry', 6, { tags: ['work'], holds: [{ what: 'crate', hand: 'both' }], upper: both, base: front(0, -0.72, 0.58, { bx: -0.1, nx: 0.08 }) }),
+  act('carry-sack', 'נושאים שק', 'carry', 6, { tags: ['work'], holds: [{ what: 'sack', hand: 'both' }], upper: both, base: front(0, -0.62, 0.52, { bx: -0.13, nx: 0.06 }) }),
   act('carry-light', 'נושאים פנס', 'carry', 6, {
     holds: [{ what: 'lantern', hand: 'R' }],
     upper: { arms: 'R', back: 0.6 },
@@ -195,30 +215,35 @@ export const CARRY: Act[] = [
   }),
   act('carry-umbrella', 'מטרייה', 'carry', 6, { holds: [{ what: 'umbrella', hand: 'R' }], upper: { arms: 'R', back: 0.8 }, base: { R: ['chest', -0.1, -0.4, 0.46], Rthumb: [0, 1, 0.02], Rfi: 1.25 } }),
   act('carry-flowers', 'זר פרחים', 'carry', 6, {
+    tags: ['garden'],
     holds: [{ what: 'flowers', hand: 'R' }],
     upper: { arms: 'both', back: 0.7 },
     mood: 'happy',
     base: { R: ['chest', -0.28, -0.52, 0.52], L: ['chest', -0.34, -0.64, 0.5], Lthumb: [0, 1, 0.2], Rthumb: [0, 1, 0.2], Rfi: 1.25, Lfi: 1.1, nx: 0.05 },
   }),
-  act('carry-head', 'סל על הראש', 'carry', 6, { upper: { arms: 'R', back: 0.4 }, base: { R: ['head', 0.17, 0.27, 0.02], Rthumb: [0.2, 0.2, -1], Rfi: 0.7, Rsw: 1.1, bx: -0.05 } }),
+  act('carry-head', 'סל על הראש', 'carry', 6, { tags: ['work'], upper: { arms: 'R', back: 0.4 }, base: { R: ['head', 0.17, 0.27, 0.02], Rthumb: [0.2, 0.2, -1], Rfi: 0.7, Rsw: 1.1, bx: -0.05 } }),
   act('shoulder', 'כלי על הכתף', 'carry', 6, {
+    tags: ['work'],
     holds: [{ what: 'hoe', hand: 'R', one: true }],
     upper: { arms: 'R', back: 0.8 },
     // (held low in front, its head up behind the shoulder)
     base: { R: ['chest', 0.02, -0.42, 0.42], Rthumb: [0.05, -0.72, 0.7], Rfi: 1.25, bz: -0.02 },
   }),
   act('barrow', 'דוחפים מריצה', 'carry', 6, {
+    tags: ['work', 'garden'],
     holds: [{ what: 'barrow', hand: 'both' }],
     upper: both,
     base: { L: ['chest', 0, -0.98, 0.26], R: ['chest', 0, -0.98, 0.26], Lthumb: [0, 0.12, 1], Rthumb: [0, 0.12, 1], Lfi: 1.25, Rfi: 1.25, bx: 0.2, nx: -0.1 },
   }),
   act('push', 'דוחפים', 'carry', 6, {
+    tags: ['work'],
     upper: both,
     base: { L: ['chest', 0.02, 0.05, 0.8], R: ['chest', 0.02, 0.05, 0.8], Lpalm: [0, -0.15, 1], Rpalm: [0, -0.15, 1], Lsw: 0.35, Rsw: 0.35, Lfi: 0.05, Rfi: 0.05, bx: 0.4, nx: -0.25 },
   }),
-  act('lead', 'מוליכים בהמה', 'carry', 6, { upper: { arms: 'R', back: 0.6 }, base: { R: ['chest', 0.3, -0.5, 0.25], Rthumb: [0, 0.3, 1], Rfi: 1.25 } }),
+  act('lead', 'מוליכים בהמה', 'carry', 6, { tags: ['animals'], upper: { arms: 'R', back: 0.6 }, base: { R: ['chest', 0.3, -0.5, 0.25], Rthumb: [0, 0.3, 1], Rfi: 1.25 } }),
   // how one simply has a thing in the hand, whatever else is done (../uses.ts knows which goes with what)
   act('carry-low', 'כלי ביד למטה', 'carry', 6, {
+    tags: ['work'],
     holds: [{ what: 'hammer', hand: 'R', one: true }],
     upper: { arms: 'R', back: 1 },
     base: { Rfw: 0.04, Rout: 0.17, Rel: 0.3, Rfi: 1.25, Rwt: 0.05, Rthumb: [-0.05, -0.12, 1], Rdw: 0.8, bz: 0.015 },
@@ -228,20 +253,33 @@ export const CARRY: Act[] = [
     upper: { arms: 'R', back: 0.8 },
     base: { R: ['chest', 0.08, -0.7, 0.42], Rpalm: [0.7, 0.55, -0.35], Rfi: 0.85 },
   }),
-  act('carry-cup', 'נושאים ספל', 'carry', 6, { holds: [{ what: 'cup', hand: 'R' }], upper: { arms: 'R', back: 0.8 }, base: { R: ['chest', 0.0, -0.62, 0.55], Rthumb: [0, 1, 0], Rfi: 1.2 } }),
-  act('carry-pan', 'נושאים מחבת', 'carry', 6, { holds: [{ what: 'pan', hand: 'R' }], upper: { arms: 'R', back: 0.8 }, base: { R: ['chest', 0.02, -0.72, 0.42], Rthumb: [0.25, 0, 1], Rfi: 1.25 } }),
+  act('carry-cup', 'נושאים ספל', 'carry', 6, {
+    tags: ['drink'],
+    holds: [{ what: 'cup', hand: 'R' }],
+    upper: { arms: 'R', back: 0.8 },
+    base: { R: ['chest', 0.0, -0.62, 0.55], Rthumb: [0, 1, 0], Rfi: 1.2 },
+  }),
+  act('carry-pan', 'נושאים מחבת', 'carry', 6, {
+    tags: ['cook'],
+    holds: [{ what: 'pan', hand: 'R' }],
+    upper: { arms: 'R', back: 0.8 },
+    base: { R: ['chest', 0.02, -0.72, 0.42], Rthumb: [0.25, 0, 1], Rfi: 1.25 },
+  }),
   act('carry-plate', 'נושאים צלחת', 'carry', 6, {
+    tags: ['food'],
     holds: [{ what: 'plate', hand: 'R' }],
     upper: { arms: 'R', back: 0.8 },
     base: { R: ['chest', 0.06, -0.58, 0.52], Rpalm: [0, 1, 0], Rfi: 0.2, Rsw: 0.05 },
   }),
   act('carry-two', 'נושאים בשתי ידיים', 'carry', 6, { holds: [{ what: 'ball', hand: 'both' }], upper: both, base: front(0, -0.62, 0.52, { bx: -0.04, nx: 0.04, Lfi: 0.6, Rfi: 0.6 }) }),
   act('carry-tray', 'נושאים מגש', 'carry', 6, {
+    tags: ['work', 'food'],
     holds: [{ what: 'tray', hand: 'both' }],
     upper: both,
     base: front(0, -0.56, 0.6, { Lthumb: [0.5, 0.35, 1], Rthumb: [-0.5, 0.35, 1], bx: -0.06, nx: 0.1, Lfi: 1.1, Rfi: 1.1 }),
   }),
   act('carry-reins', 'מחזיקים מושכות', 'carry', 5, {
+    tags: ['animals'],
     holds: [{ what: 'reins', hand: 'both' }],
     upper: both,
     base: front(0, -0.66, 0.6, { Lthumb: [0, 0.75, 0.6], Rthumb: [0, 0.75, 0.6], Lfi: 1.25, Rfi: 1.25, bx: -0.02 }),
@@ -250,6 +288,7 @@ export const CARRY: Act[] = [
     },
   }),
   act('carry-balloon', 'בלון ביד', 'carry', 5, {
+    tags: ['play'],
     holds: [{ what: 'balloon', hand: 'R' }],
     upper: { arms: 'R', back: 0.6 },
     mood: 'happy',
@@ -260,6 +299,7 @@ export const CARRY: Act[] = [
     },
   }),
   act('kite', 'מעיפים עפיפון', 'go', 5.5, {
+    tags: ['play'],
     holds: [{ what: 'kite', hand: 'R' }],
     upper: both,
     mood: 'laugh',
@@ -292,11 +332,17 @@ export const CARRY: Act[] = [
       p.bz = c.walks ? -0.03 * Math.min(1, Math.max(-1, z * 4)) : -0.04
     },
   }),
-  act('hold-child', 'יד ביד עם ילד', 'together', 6, { upper: { arms: 'R', back: 0.5 }, apart: 0.45, base: { Rout: 0.22, Rfw: 0.1, Rel: 0.1, Rwt: 0.6, Rfi: 0.9, bz: 0.02 } }),
-  act('hold-adult', 'יד ביד עם מבוגר', 'together', 6, { upper: { arms: 'L', back: 0.5 }, apart: 0.45, base: { L: ['chest', 0.32, 0.2, 0.25], Lwt: 0.8, Lfi: 0.9, Lsw: 0.2, bz: 0.03 } }),
+  act('hold-child', 'יד ביד עם ילד', 'together', 6, { tags: ['love'], upper: { arms: 'R', back: 0.5 }, apart: 0.45, base: { Rout: 0.22, Rfw: 0.1, Rel: 0.1, Rwt: 0.6, Rfi: 0.9, bz: 0.02 } }),
+  act('hold-adult', 'יד ביד עם מבוגר', 'together', 6, {
+    tags: ['love'],
+    upper: { arms: 'L', back: 0.5 },
+    apart: 0.45,
+    base: { L: ['chest', 0.32, 0.2, 0.25], Lwt: 0.8, Lfi: 0.9, Lsw: 0.2, bz: 0.03 },
+  }),
 ]
 export const TOGETHER: Act[] = [
   act('hug', 'מתחבקים', 'together', 3.6, {
+    tags: ['love'],
     apart: 0.42,
     mood: 'happy',
     base: {
@@ -321,6 +367,7 @@ export const TOGETHER: Act[] = [
     },
   }),
   act('hug-child', 'מחבקים ילד', 'together', 3.6, {
+    tags: ['love'],
     rest: 'kneel',
     apart: 0.45,
     mood: 'happy',
@@ -330,11 +377,13 @@ export const TOGETHER: Act[] = [
     },
   }),
   act('hug-up', 'ילד מחבק מבוגר', 'together', 3.6, {
+    tags: ['love'],
     apart: 0.42,
     mood: 'happy',
     base: { L: ['chest', -0.12, 0.12, 0.72], R: ['chest', -0.12, 0.05, 0.72], Lpalm: [-0.35, 0, -1], Rpalm: [0.35, 0, -1], Lfi: 0.2, Rfi: 0.2, bx: 0.08, nx: -0.1, nz: 0.22, FLp: 0.15, FRp: 0.15 },
   }),
   act('shake', 'לוחצים ידיים', 'together', 2.6, {
+    tags: ['friends'],
     loop: false,
     apart: 0.95,
     mood: 'happy',
@@ -350,6 +399,7 @@ export const TOGETHER: Act[] = [
     ],
   }),
   act('five', 'כיף', 'together', 1.9, {
+    tags: ['friends', 'play'],
     loop: false,
     apart: 0.85,
     mood: 'laugh',
@@ -363,6 +413,7 @@ export const TOGETHER: Act[] = [
     ],
   }),
   act('pat', 'טופחים על הכתף', 'together', 2.8, {
+    tags: ['friends', 'love'],
     loop: false,
     apart: 0.7,
     mood: 'happy',
@@ -380,6 +431,7 @@ export const TOGETHER: Act[] = [
     ],
   }),
   act('give', 'נותנים', 'together', 2.8, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     apart: 0.9,
@@ -393,6 +445,7 @@ export const TOGETHER: Act[] = [
     ],
   }),
   act('receive', 'מקבלים', 'together', 2.8, {
+    tags: ['friends'],
     loop: false,
     upper: both,
     apart: 0.9,
