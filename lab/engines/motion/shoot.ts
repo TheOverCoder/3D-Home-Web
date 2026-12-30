@@ -45,6 +45,8 @@ type Row = {
   /** from which side (radians: 0 the front, +: their left), how high, how much of the picture they are */ view?: number
   high?: number
   zoom?: number
+  /** close, on the hand that has it or on the mouth (`zoom` 8 when none is said) */ near?: 'hand' | 'mouth'
+  /** the first picture is when their act is so far through its round (0 to 1), after `from` */ u?: number
   /** what comes when: `{ at, act }`, `{ at, speed }`, `{ at, rest }`, `{ at, look, nod }` */ then?: {
     at: number
     look?: [number, number, number] | null
@@ -139,6 +141,11 @@ function dress(p: Player) {
     if (mv.act?.id === t.act) inHand(t.h, mv, t.what)
   }
 }
+/** Where the closed hand is, or the mouth. */
+function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
+  if (what === 'mouth') return d.bones.head.localToWorld(new THREE.Vector3(...mv.figure.lips))
+  return d.bones[`fingers${mv.holdsIn}`].getWorldPosition(new THREE.Vector3())
+}
 ;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; rows: Row[]; /** a sheet of single pictures, `n` in a line */ cells?: boolean }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
   store ??= new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
@@ -204,6 +211,7 @@ function dress(p: Player) {
     const [from, every] = [q.from ?? 1.5, q.every ?? 0.15]
     let shot = 0
     let off = Infinity
+    let [start, through] = [from, -1]
     for (let i = 0; shot < n; i++) {
       const t = i / 60
       for (const e of q.then ?? [])
@@ -241,14 +249,22 @@ function dress(p: Player) {
         d.root.updateWorldMatrix(true, true)
         d.sway?.step(d.mesh.skeleton, 1 / 60)
       }
-      if (t < from + shot * every - 1e-6) continue
+      if (t < start + shot * every - 1e-6) continue
+      // (on past the round's end, to that place in the next)
+      if (!shot && q.u !== undefined && start === from) {
+        const was = through
+        through = cast[0].mv.through
+        if (was < 0 || !(was < q.u && through >= q.u) || through - was > 0.5) continue
+        start = t
+      }
       for (const p of cast) dress(p)
       if (gift && two) gift.position.set(...two.meet)
+      const eye = q.near && nearOf(cast[0], q.near)
       const { x, z, yaw } = q.crowd || two ? { x: 0, z: 0, yaw: 0 } : cast[0].mv.place
-      const [cx, cz] = (two && q.pair === 'walk') || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
+      const [cx, cz] = eye ? [eye.x, eye.z] : (two && q.pair === 'walk') || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
       const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then || shared ? 0 : yaw)
-      const zoom = q.zoom ?? 1
-      const high = q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))
+      const zoom = q.zoom ?? (q.near ? 8 : 1)
+      const high = eye?.y ?? q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))
       const far = q.crowd ? ((q.crowd * gap) / (w / h) / 2 / Math.tan((10 * Math.PI) / 180) + 0.6) / zoom : (6.4 * Math.max(1, (0.75 * h) / w)) / zoom
       c.position.set(cx + Math.sin(a) * far, high + 0.18 * far, cz + Math.cos(a) * far)
       c.lookAt(cx, high, cz)

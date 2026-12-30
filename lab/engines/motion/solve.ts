@@ -18,7 +18,7 @@ export const LIMITS = {
   headYaw: 1.35,
   fingers: 1.9,
 }
-const V = arr(48)
+const V = arr(51)
 const Q = arr(32)
 
 export class Solver {
@@ -116,12 +116,15 @@ export class Solver {
     this.down(a)
     this.down(e)
     this.down(w)
-    if (by > 0.001) {
+    const grip = L ? p.Ltip : p.Rtip
+    this.contact(s, grip, 48)
+    // (where a thing's mouth is depends on how the hand is turned, and that on where it is: a few rounds agree)
+    const lips = (L ? p.Ls : p.Rs) === IN.lips || ((L ? p.Ls2 : p.Rs2) === IN.lips && (L ? p.Lk : p.Rk) > 0)
+    for (let round = by > 0.001 ? (lips ? 4 : 1) : 0; round; round--) {
       this.place(p, s, 24)
-      const grip = L ? p.Ltip : p.Rtip
       if (by < 0.999) {
         // (on the way to its place: from where the joints alone would have it)
-        this.contact(s, grip, 27)
+        for (let i = 0; i < 3; i++) V[27 + i] = V[48 + i]
         const arc = 0.9 * by * (1 - by) * Math.min(0.4, Math.hypot(V[24] - V[27], V[25] - V[28], V[26] - V[29]))
         for (let i = 0; i < 3; i++) V[24 + i] = mix(V[27 + i], V[24 + i], by)
         // (and round, not through the armpit)
@@ -195,6 +198,9 @@ export class Solver {
       for (let i = 0; i < 3; i++) V[o + i] += V[33 + i]
     }
   }
+  /** From the palm to the mouth point of what that hand has, as the hand is turned at `g` `at`, into `to` at `o` (none: it
+   *  has nothing that goes to a mouth). The mover sets it. */
+  toLips: ((s: Side, g: Arr, at: number, to: Arr, o: number) => void) | null = null
   spotOf(s: Side, space: number, x: number, y: number, z: number, o: number) {
     const { f, g, p } = this
     const k = s ? -1 : 1
@@ -205,6 +211,14 @@ export class Solver {
     } else if (space === IN.head) {
       vTurn(V, o, g, HEAD * 4, x * k * f.head, y * f.head, z * f.head)
       for (let i = 0; i < 3; i++) V[o + i] += p[HEAD * 3 + i]
+    } else if (space === IN.lips) {
+      const [lx, ly, lz] = f.lips
+      vTurn(V, o, g, HEAD * 4, lx + x * k * f.head, ly + y * f.head, lz + z * f.head)
+      // (an empty hand stays a hand's breadth before them)
+      V[36] = V[37] = 0
+      V[38] = -0.07
+      this.toLips?.(s, g, ARM[s][2] * 4, V, 36)
+      for (let i = 0; i < 3; i++) V[o + i] += p[HEAD * 3 + i] - V[36 + i]
     } else if (space === IN.body) {
       this.ring(y)
       const [sn, cs] = [Math.sin(x), Math.cos(x)]

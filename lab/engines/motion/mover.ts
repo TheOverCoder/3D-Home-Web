@@ -2,16 +2,16 @@ import { Quaternion, Vector3 } from 'three'
 import { dice } from '../base/dice'
 import { GRIPS, type Act, type Ctx, type Grips, type Hold, type Rest } from './act'
 
-import { toolSize, type Grip, type Solid as Box } from '../tools/kit'
+import { toolSize, type Grip, type Mouth, type Solid as Box } from '../tools/kit'
 import { ACTS } from './acts'
 import { Apart, type Solid } from './apart'
 import { clipOf, playClip } from './clips'
 import { ARM, B, LEG, measure, N, type Figure, type Mannequin, type Side, type V3 } from './figure'
 import { paceOf, PLAIN, second, step0, walk, type Manner, type Pace, type Step } from './gait'
-import { arr, clamp, closing, drift, frac, mix, qExp, qLog, qMul, qMulInv, qUnit, smooth, TAU, wrap, vTurn } from './math'
+import { arr, clamp, closing, type Arr, drift, frac, mix, qExp, qLog, qMul, qMulInv, qUnit, smooth, TAU, wrap, vTurn } from './math'
 import { blank, copyPose, IN, mirror, play, RESTING, type Pose } from './pose'
 import { GROUND, over, resting } from './rests'
-import { closed, strung } from './hands'
+import { closed, strung, toLips } from './hands'
 import { Solver } from './solve'
 import { SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
 import { beaten, beatOf, curled, hands as handsOf, room, type Beat } from './temper'
@@ -288,12 +288,21 @@ export class Mover {
     const m = this.apart.move[s]
     return Math.hypot(x + m[0] - q[s * 3], y + m[1] - q[s * 3 + 1], z + m[2] - q[s * 3 + 2]) * this.figure.tall
   }
+  /** How far from the lips the act wants what they have to be now (metres); null: it is not at the mouth. */
+  sips(): number | null {
+    const { p, holdsIn: h } = this
+    const k = p[`${h}k`]
+    if (!this.act || this.glide > 0 || p[`${h}w`] < 0.999 || (k < 1 && p[`${h}s`] !== IN.lips) || (k > 0 && p[`${h}s2`] !== IN.lips)) return null
+    const far = (['x', 'y', 'z'] as const).map((c) => mix(p[`${h}${c}`], p[`${h}${c}2`], k))
+    return Math.hypot(...far) * this.figure.head * this.figure.tall
+  }
   /** Whom they pose, before the first step: their size is known from now on. */
   meet(person: Mannequin) {
     if (person === this.who) return
     this.who = person
     this.figure = measure(person)
     this.body = new Solver(this.figure)
+    this.body.toLips = this.lips
     this.apart = new Apart(this.body)
     this.fresh = true
   }
@@ -308,7 +317,8 @@ export class Mover {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
   }
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
-  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number } | null, what?: string) {
+  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number; mouth?: Mouth; hangs?: boolean } | null, what?: string) {
+    this.eats = held?.mouth ? held : null
     this.thick = held?.thick ?? 0
     this.thing = held?.solid && held.second ? held : null
     this.ctx.grip = held?.grip.at[1] ?? 0.15
@@ -411,6 +421,15 @@ export class Mover {
   }
 
   private thing: { grip: Grip; second?: Grip; solid?: Box } | null = null
+  /** what they have, when it goes to a mouth */
+  private eats: { grip: Grip; mouth?: Mouth; hangs?: boolean } | null = null
+  private lips = (s: Side, g: Arr, at: number, to: Arr, o: number) => {
+    if (!this.eats || (this.holdsIn === 'L' ? 0 : 1) !== s) return
+    const h = B.head * 4
+    vTurn(L4, 0, this.body.g, h, 0, 0, 1)
+    const by = toLips(this.eats, s ? 'R' : 'L', TURN.fromArray(g, at), this.tilt, Math.atan2(L4[0], L4[2]), AT)
+    by.divideScalar(this.figure.tall).toArray(to, o)
+  }
   private solidNow: Solid = { at: arr(3), q: arr(4), half: [0, 0, 0] }
   /** Where the round body of what they hold is, by the two hands (as ./hands.ts puts it). */
   private box = (): Solid => {

@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import { grasp, type Holding } from '../../people/engine/hold'
+import { grasp, gripTurn, upright, type Holding } from '../../people/engine/hold'
 import type { Held } from '../tools/kit'
 import type { Mannequin } from './figure'
 import type { Mover } from './mover'
@@ -100,10 +100,30 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     group.quaternion.setFromAxisAngle(UP, yaw).multiply(q.setFromAxisAngle(SIDE, mover.tilt))
   } else if (held.hangs && mover.tilt) {
     // (a cup comes to the mouth; anything else pours out in front)
-    group.quaternion.premultiply(q.setFromAxisAngle(SIDE, what === 'cup' ? -mover.tilt : mover.tilt))
+    group.quaternion.premultiply(q.setFromAxisAngle(SIDE, held.mouth ? -mover.tilt : mover.tilt))
   } else if (!mover.act?.lifts) return
   group.position.copy(at).sub(g.applyQuaternion(group.quaternion))
 }
+
+/** From the grip of a thing to what of it touches the lips, in a hand turned so (`turn`, into `to`): as `Holding` and
+ *  `inHand` lay it there. `faces`: which way the face looks (radians about the room's up). */
+export function toLips(held: Pick<Held, 'grip' | 'mouth' | 'hangs'>, side: 'L' | 'R', turn: Quaternion, tilt: number, faces: number, to: Vector3): Vector3 {
+  const { at, rim } = held.mouth!
+  turn.multiply(PALM).multiply(gripTurn(held.grip, side))
+  if (held.hangs) upright(turn).premultiply(q.setFromAxisAngle(SIDE, -tilt))
+  to.set(at[0] - held.grip.at[0], at[1] - held.grip.at[1], at[2] - held.grip.at[2]).applyQuaternion(turn)
+  // (the edge that is nearest to the face)
+  if (rim)
+    to.add(
+      g
+        .set(-Math.sin(faces), 0, -Math.cos(faces))
+        .applyQuaternion(q.setFromAxisAngle(SIDE, held.hangs ? -tilt : 0))
+        .multiplyScalar(rim),
+    )
+  return to
+}
+/** a hand's own axes to a grip's: y the thumb's side, z down the fingers (./solve.ts has them along z and −y) */
+const PALM = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, -1, 0)))
 
 /** Fingers close round what is in them as far as it is thick, a pencil and a hoe each its own way, and the hand's middle
  *  is then that thing's (../../people/engine/hold.ts `grasp`): of what is held, where the act closes the hand at all, and

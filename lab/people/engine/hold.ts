@@ -50,7 +50,7 @@ export function fist(p: Person, side: Side, thick = 0): { at: Vector3; turn: Qua
 const v3 = (v: V3) => new Vector3(...v)
 /** Turns a tool so that its grip is where a hand is: its thumb line along y, its knuckles along z. (What lies in an open
  *  hand looks where the palm does, and that is another way in each hand.) */
-function gripTurn(g: Grip, side: Side): Quaternion {
+export function gripTurn(g: Grip, side: Side): Quaternion {
   const y = v3(g.along).normalize()
   const z = v3(g.out)
   z.addScaledVector(y, -z.dot(y)).normalize()
@@ -61,6 +61,12 @@ function gripTurn(g: Grip, side: Side): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z)).invert()
 }
 const UP = new Vector3(0, 1, 0)
+/** What hangs in a hand turned so: upright, and turned about as the hand turns it. */
+export function upright(turn: Quaternion): Quaternion {
+  const f = new Vector3(0, 0, 1).applyQuaternion(turn)
+  if (Math.hypot(f.x, f.z) < 0.2) f.set(1, 0, 0).applyQuaternion(turn).cross(UP)
+  return turn.setFromAxisAngle(UP, Math.atan2(f.x, f.z))
+}
 
 /** A tool as large as who holds it can manage: a child has a child's rake. Of `toolOf`, before `build`; `tall` is the
  *  person's (`info.tall`). Its grips go with it. */
@@ -80,6 +86,8 @@ export function forHand(held: Held, tall: number): Held {
     both: held.both && held.both * size,
     rolls: held.rolls && at(held.rolls),
     solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) },
+    mouth: held.mouth && { ...held.mouth, at: at(held.mouth.at), rim: held.mouth.rim && held.mouth.rim * size },
+    burns: held.burns && at(held.burns),
   }
 }
 
@@ -158,12 +166,8 @@ export class Holding {
     const h = this.at(this.side)
     at.copy(h.at).applyMatrix4(inside)
     turn.copy(h.turn).premultiply(own).multiply(gripTurn(held.grip, this.side))
-    if (held.hangs) {
-      // (upright, and turned about as the hand turns it)
-      const f = new Vector3(0, 0, 1).applyQuaternion(turn)
-      if (Math.hypot(f.x, f.z) < 0.2) f.set(1, 0, 0).applyQuaternion(turn).cross(UP)
-      turn.setFromAxisAngle(UP, Math.atan2(f.x, f.z))
-    } else if (held.second && !this.one) {
+    if (held.hangs) upright(turn)
+    else if (held.second && !this.one) {
       // two hands on one pole: it lies on the line between them
       const o = this.at(this.side === 'R' ? 'L' : 'R').at.applyMatrix4(inside)
       const line = o.sub(at)
