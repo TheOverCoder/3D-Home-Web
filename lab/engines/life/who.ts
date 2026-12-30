@@ -5,6 +5,7 @@ import { anyone, type Locks } from '../../people/engine/dress'
 import { heights, MOST, type Figure, type Wish } from '../../people/engine/people'
 import type { Card } from '../../people/engine/rules'
 import { isGrown, isWoman } from '../../people/engine/touches'
+import { selfIn } from '../../people/engine/self'
 import { dice } from '../base/dice'
 import { kilosOf, strongIn } from '../motion/load'
 import { waysFor } from '../motion/ways'
@@ -41,27 +42,29 @@ function made(f: Figure, level: number, keeps: boolean): { figure: Figure; form:
 const fit = (f: Figure, seed: number, hand: Hand) => (hand.strength ? made(f, hand.strength, hand.body?.muscle !== undefined) : { figure: f, form: formOf(seed) })
 
 /** A figure as the sheet needs it. */
-export const bodyOf = (f: Figure, form = 1, character?: Body['character']): Body => ({
+export const bodyOf = (f: Figure, form = 1, more: Pick<Body, 'character' | 'self' | 'scarf'> = {}): Body => ({
   age: f.age,
   height: f.height,
+  // (said of them against others of who they are, whatever bones they have)
   heights: heights(f.age, f.frame),
   kg: Math.round(kilosOf(f)),
   weight: f.weight,
   muscle: f.muscle,
   she: isWoman(f),
   strong: Math.round(strongIn(f) * form),
-  ...(character === undefined ? {} : { character }),
+  ...more,
 })
 /** The sheet of a made person: from their own body, whatever was changed on it since. One made before
  *  there were sheets has one too, out of the number of their ways. */
 export function sheetIn(w: Wish): Sheet {
   const { seed, hand } = w.who ?? { seed: w.moves?.seed ?? 1, hand: {} as Hand }
   const { figure, form } = fit(w.figure, seed, hand)
-  return sheetOf(seed, bodyOf(figure, form, isCharacter(w.moves?.temper) ? w.moves.temper : null), hand)
+  const more = { character: isCharacter(w.moves?.temper) ? w.moves.temper : null, self: selfIn(figure, seed, hand.self), ...(w.parts.hat?.id === 'hijab' ? { scarf: true as const } : {}) }
+  return sheetOf(seed, bodyOf(figure, form, more), hand)
 }
 /** A random person, body and all, under what a hand set: the same number and hand, the same one. */
 export function someone(cards: Map<string, Card>, seed: number, hand: Hand = {}, was?: Wish, lock?: Locks, more: { style?: string } = {}): Wish {
-  const made = (fixed?: Partial<Figure>) => anyone(cards, seed, was, lock, { ...more, fixed })
+  const made = (fixed?: Partial<Figure>) => anyone(cards, seed, was, lock, { ...more, fixed, self: hand.self })
   let w = made(hand.body)
   if (hand.strength) {
     // (thrown again under the new muscle: clothes are chosen for the body that wears them)

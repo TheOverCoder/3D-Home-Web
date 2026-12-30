@@ -1,3 +1,4 @@
+import type { Part } from '../../../src/life/self'
 import type { Feature } from './faceFields'
 import type { Figure } from './people'
 import type { Marks, Teeth } from './recipe'
@@ -48,12 +49,20 @@ export const TOUCHES = {
 export type TouchName = keyof typeof TOUCHES
 export type Touches = Partial<Record<TouchName, number>>
 export const TOUCH_NAMES = Object.keys(TOUCHES) as TouchName[]
-export const isWoman = (f: Pick<Figure, 'frame'>) => f.frame < 0.5
+/** Who they are: the one place that every word, name, card and part asks. What is about a body's shape asks `frameAt`. */
+export const isWoman = (f: Pick<Figure, 'frame' | 'is'>) => (f.is ? f.is === 'woman' : f.frame < 0.5)
 export const isGrown = (f: Pick<Figure, 'age'>) => f.age >= GROWN
+/** The frame of one part of a body: everybody's is their own, but for whoever changed, whose parts are each so far on the way
+ *  from the other side (./self.ts). `bones`: what nothing changes (how tall, how long the legs, the feet). */
+export const frameAt = (f: Pick<Figure, 'frame' | 'age' | 'went'>, part: Part | 'bones') => {
+  if (!f.went) return f.frame
+  if (part === 'bones') return 1 - f.frame
+  return isGrown(f) ? 1 - f.frame + (2 * f.frame - 1) * f.went[part] : f.frame
+}
 /** The rows this person may have. */
-export const touchesFor = (f: Pick<Figure, 'frame' | 'age'>) => TOUCH_NAMES.filter((k) => f.age >= GROWN && (TOUCHES[k].who === 'woman') === isWoman(f))
+export const touchesFor = (f: Pick<Figure, 'frame' | 'age' | 'is'>) => TOUCH_NAMES.filter((k) => f.age >= GROWN && (TOUCHES[k].who === 'woman') === isWoman(f))
 /** What they have of them, as one: `k` of each summed. */
-export function touched(f: Pick<Figure, 'frame' | 'age'>, t: Touches = {}) {
+export function touched(f: Pick<Figure, 'frame' | 'age' | 'is'>, t: Touches = {}) {
   const face: Partial<Record<Feature, number>> = {}
   const shape: Partial<Record<Field, number>> = {}
   const marks: Partial<Record<'liner' | 'contour' | 'tan', number>> = {}
