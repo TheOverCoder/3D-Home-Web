@@ -13,6 +13,7 @@ limits) is in the parts, and **where a part and this file differ, this file hold
 | [B-acts.md](behaviour/B-acts.md) | 28 tags, toilets and sinks, the hundred acts, packs and checks |
 | [C-objects-page.md](behaviour/C-objects-page.md) | objects, swapping, the page's screens, smoking, measuring contact |
 | [D-evidence.md](behaviour/D-evidence.md) | what other games do and what went wrong for them (read from search extracts, not whole pages), what is missing |
+| [E-rooms.md](behaviour/E-rooms.md) | stage 4's unknown, tried: a room is cells of the same ground, standing where its house stands; its six tasks |
 
 ## 1. What is there, and what is not
 

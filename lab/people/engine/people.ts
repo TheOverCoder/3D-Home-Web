@@ -1,3 +1,4 @@
+import type { Hand } from '../../../src/life/who'
 import type { Ways } from '../../engines/motion/ways'
 import type { Feature, Move } from './faceFields'
 import type { Slot } from './kit'
@@ -64,6 +65,17 @@ export function heights(age: number, frame: number): [number, number, number] {
   const m = rowOf(age, frame).m
   const [lo, hi] = age < 10 ? [0.1, 0.1] : age < 14 ? [0.13, 0.12] : [0.16, 0.17]
   return [m - lo, m, m + hi]
+}
+/** A figure with some of it set by hand. Older or younger than it was, it is as tall for its age as it was for the other. */
+export function laid(f: Figure, by: Partial<Figure>): Figure {
+  const out = { ...f, ...by }
+  const [lo, mid, hi] = heights(out.age, out.frame)
+  if (by.height === undefined) {
+    const [a, b, c] = heights(f.age, f.frame)
+    out.height = f.height < b ? mid - ((mid - lo) * (b - f.height)) / (b - a) : mid + ((hi - mid) * (f.height - b)) / (c - b)
+  }
+  const most = isGrown(out) ? MOST : { weight: 1, muscle: 1 }
+  return { ...out, height: within(out.height, lo, hi), weight: within(out.weight, -1, most.weight), muscle: within(out.muscle, -1, most.muscle) }
 }
 function rowOf(age: number, frame: number): Row {
   const a = within(age, ROWS[0][0], ROWS[ROWS.length - 1][0])
@@ -221,6 +233,8 @@ export type Wish = {
   hold?: { what: string; seed: number }
   /** their own way to walk, run, stand, sit and do things (lab/engines/motion/ways.ts) */
   moves?: Ways
+  /** who they are (lab/engines/life/who.ts): the number their sheet is thrown from, and what a hand set on it */
+  who?: { seed: number; hand: Hand }
   parts: Partial<Record<Slot, Worn>>
 }
 /** A redder, darker colour of a skin: for its lips and cheeks. */
