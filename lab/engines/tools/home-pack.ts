@@ -141,19 +141,19 @@ export const HOME_PACK: Record<string, Tool> = {
   needle: ['מסרגה', ['עץ', 'צבעונית'], (o) => ({ parts: needle(0.36 * o.big, o.style ? o.main : o.wood), thick: 0.0136, grip: at(0.13 * o.big) })],
   knitting: [
     'סריגה',
-    ['פסים', 'חלקה'],
+    ['פסים', 'פס רחב'],
     (o) => {
       // a needle out by the thumb and a little up, and off it hangs what is knitted so far, its ball of wool beside it
       const b = o.big
       const up = 0.8
       const wood = o.style ? mixC(o.main, [1, 1, 1], 0.5) : o.wood
       const second = mixC(o.main, [1, 0.94, 0.82], 0.72)
-      const [n, m] = [10, 16]
+      const [n, m] = [10, 11]
       const [wide, long] = [0.13 * b, 0.2 * b]
       const wool: V3 = [0.0, -0.17 * b, -0.075 * b]
-      const cloth = page(wide, long, 0.012, o.main, n, m)
-      cloth.paint((_x, y) => (!o.style && Math.floor((y / long) * 8) % 2 ? second : o.main))
-      cloth.shade((x, y) => 0.88 + 0.14 * Math.sin((x / wide) * Math.PI * n) * Math.sin((y / long) * Math.PI * m))
+      const cloth = page(wide, long, 0.012, o.main, 2 * n, 2 * m)
+      cloth.paint((_x, y) => ((o.style ? Math.abs(y / long - 0.45) < 0.2 : Math.floor((y / long) * 8) % 2) ? second : o.main))
+      cloth.shade((x, y) => 0.8 + 0.24 * Math.cos((x / wide) * Math.PI * n) * (0.6 + 0.4 * Math.cos((y / long) * Math.PI * m)))
       // (its top goes up with the needle, its end curls)
       cloth.warp((x, y, z) => [x, y - long + (y / long) * (0.085 * b + x) * up, z + 0.014 * Math.sin(y * 24) * (1 - y / long)])
       cloth.place([0, 0, 0.085 * b], [0, -Math.PI / 2, 0])

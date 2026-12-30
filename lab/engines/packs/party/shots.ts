@@ -14,7 +14,7 @@ export const SHOTS: Shots = {
   'party-horn': [{ u: 0.05, near: 'hand', zoom: 5 }, { u: 0.4 }, { u: 0.4, near: 'mouth', view: 1.4, zoom: 5 }, { u: 0.68 }],
   'selfie-in': [{ u: 0.02 }, { u: 0.3 }, { u: 0.6 }, { u: 0.84 }],
   'cake-bite': [{ u: 0.12 }, { u: 0.12, near: 'hand', zoom: 4 }, { u: 0.38, near: 'mouth', view: 1.4 }, { u: 0.7 }],
-  'shy-wall': [{ u: 0.2 }, { u: 0.55 }, { u: 0.8 }, { u: 0.2, view: -0.7 }],
+  'shy-wall': [{ u: 0.2, view: 0.4, who: 'farmer' }, { u: 0.55, view: 0.4, who: 'farmer' }, { u: 0.2, near: 'mouth', zoom: 3, view: 0.2, who: 'farmer' }],
   'bar-lean': [{ u: 0.05, view: 2.2 }, { u: 0.32, view: 1.4 }, { u: 0.7, view: 1.4 }, { u: 0.7, view: 2.6 }],
   'stool-spin': [{ u: 0.02 }, { u: 0.25 }, { u: 0.5 }, { u: 0.75 }],
   order: [{ u: 0.02, view: 1.4 }, { u: 0.3, view: 1.4 }, { u: 0.64, view: 1.4 }, { u: 0.3, view: 2.4 }],

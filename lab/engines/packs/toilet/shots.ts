@@ -8,10 +8,9 @@ export const SHOTS: Shots = {
     { u: 0.31, near: 'mouth', zoom: 4, view: 0.3 },
   ],
   'wait-dance': [
-    { u: 0.25, view: 0.3 },
-    { u: 0.5, view: 0.3 },
-    { u: 0.75, view: 0.3 },
-    { u: 0.25, view: 1.2 },
+    { u: 0.25, view: 0.5 },
+    { u: 0.75, view: 0.5 },
+    { u: 0.31, near: 'mouth', zoom: 3, view: 0.4 },
   ],
   'knock-wait': [
     { u: 0.15, view: -1.9 },
@@ -38,10 +37,10 @@ export const SHOTS: Shots = {
     { u: 0.72, view: 2.6 },
   ],
   'air-out': [
-    { u: 0.115, view: 0.3 },
-    { u: 0.16, view: 0.3 },
-    { u: 0.72, view: 0.4 },
-    { u: 0.87, view: 0.4 },
+    { u: 0.115, view: 0.5 },
+    { u: 0.3, view: 0.5 },
+    { u: 0.3, near: 'mouth', zoom: 3, view: 0.8 },
+    { u: 0.7, view: 0.4 },
   ],
   'paper-out': [
     { u: 0.05, view: 0 },
@@ -50,9 +49,8 @@ export const SHOTS: Shots = {
   ],
   hurry: [
     { u: 0.25, view: 0.5 },
-    { u: 0.75, view: 0.5 },
-    { u: 0.25, view: 1.4 },
-    { u: 0.75, view: 1.4 },
+    { u: 0.75, view: 1.2 },
+    { u: 0.25, near: 'mouth', zoom: 3, view: 0.4 },
   ],
   'sink-odd': [
     { u: 0.1, view: 3.14 },

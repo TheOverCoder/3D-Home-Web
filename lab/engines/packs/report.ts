@@ -44,7 +44,7 @@ export function sheet(name: PackName, shots: Shots, blind = false) {
       const q = of(a)[i]
       if (!q) return null
       const note = blind ? (i || small ? '' : `${k + 1}`) : small ? '' : `${a.id} ${q.u}`
-      const who = CAST[k % CAST.length]
+      const who = q.who ?? CAST[k % CAST.length]
       return small ? { who, act: a.id, same: true, real: true, u: q.u, view: q.view, speed: q.speed, zoom: PHONE / (0.75 * HIGH), note } : { who, act: a.id, same: true, real: true, ...q, note }
     })
   return {

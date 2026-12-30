@@ -15,7 +15,7 @@ export const SHOTS: Shots = {
   ],
   whistle: [
     { u: 0.25, view: 0.4 },
-    { u: 0.75, view: 0.4 },
+    { u: 0.75, view: 0.7 },
     { u: 0.25, near: 'mouth', zoom: 3, view: 0.4 },
   ],
   drum: [
@@ -43,16 +43,15 @@ export const SHOTS: Shots = {
     { u: 0.7, near: 'hand', zoom: 3, view: 0.7 },
   ],
   selfie: [
-    { u: 0.18, view: 0.8 },
-    { u: 0.38, view: 0.8 },
-    { u: 0.6, view: 0.8 },
-    { u: 0.85, view: 0.8 },
+    { u: 0.18, view: 1.3 },
+    { u: 0.4, view: 0.4 },
+    { u: 0.6, view: 1.3 },
+    { u: 0.85, view: 1.3 },
   ],
   'text-fast': [
-    { u: 0.3, view: 0.5 },
-    { u: 0.68, view: 0.5 },
-    { u: 0.3, near: 'hand', zoom: 3, view: 0.5 },
     { u: 0.3, view: 1.4 },
+    { u: 0.68, view: 1.4 },
+    { u: 0.3, view: 0.4 },
   ],
   'knit-real': [
     { u: 0.2, view: 0.4 },
