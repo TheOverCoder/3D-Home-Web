@@ -29,7 +29,8 @@ test('heavy loves food and muscular sport and looks, always, at any age; and not
     const [plain, heavy, muscular] = [{}, { weight: 0.7 }, { muscle: 0.7 }].map((q) => sheetOf(n, body({ age, ...q })))
     expect(tagsIn(heavy).food, `${n}`).toBe(1)
     expect([tagsIn(muscular).sport, tagsIn(muscular).looks], `${n}`).toEqual([1, 1])
-    const rest = (s: Sheet) => s.likes.filter((l) => !['food', 'sport', 'looks'].includes(l.tag))
+    // (what nobody expects of them goes against their body, so another body has another)
+    const rest = (s: Sheet) => s.likes.filter((l) => !['food', 'sport', 'looks'].includes(l.tag) && l.why !== 'surprise')
     expect(rest(heavy)).toEqual(rest(plain))
     expect(rest(muscular)).toEqual(rest(plain))
     // (once it is theirs, more weight never takes it)
@@ -114,5 +115,39 @@ test('a hand comes back from text as it was, and junk in it is left out', () => 
     tags: { food: 1 },
     off: ['tv'],
   })
-  for (const v of [null, 7, 'x', [], { tags: null, off: 'tv' }]) expect(readHand(v)).toEqual({})
+  const more: Hand = { self: { born: 'man', is: 'woman', turned: 0.6, full: false }, taste: { neat: 0.2, colour: { id: 'blue', often: 0.5 }, style: null, mark: 'hat' } }
+  expect(readHand(JSON.parse(JSON.stringify(more)))).toEqual(more)
+  expect(readHand({ self: { is: 'king', turned: 7 }, taste: { neat: 'x', colour: { id: 'mud' }, style: { id: 'sport' }, mark: 'crown' } })).toEqual({
+    self: { turned: 0.9 },
+    taste: { style: { id: 'sport', often: 1 } },
+  })
+  for (const v of [null, 7, 'x', [], { tags: null, off: 'tv' }, { self: 'woman', taste: [] }]) expect(readHand(v)).toEqual({})
+})
+test('one in four grown people likes one thing that nobody expects of them, beside all they liked; a child never', () => {
+  const N = 4000
+  let odd = 0
+  for (let n = 0; n < N; n++) {
+    const s = sheetOf(n, body({ age: 40, muscle: 1 }))
+    const l = s.likes.filter((q) => q.why === 'surprise')
+    expect(l.length).toBeLessThanOrEqual(1)
+    if (!l.length) continue
+    odd++
+    expect(l[0].how).toBeGreaterThan(0)
+    expect(['sport', 'looks']).not.toContain(l[0].tag)
+    // (a hand takes it off as any other)
+    expect(tagsIn(sheetOf(n, body({ age: 40, muscle: 1 }), { off: [l[0].tag] }))[l[0].tag]).toBeUndefined()
+  }
+  expect(odd / N).toBeCloseTo(0.25, 1)
+  for (const n of SEEDS) expect(sheetOf(n, body({ age: 12 })).likes.some((q) => q.why === 'surprise')).toBe(false)
+})
+test('who covers their hair is given no liking for a glass, and nothing else of them changes; a hand may still say so', () => {
+  let had = 0
+  for (let n = 0; n < 1500; n++) {
+    const [plain, scarf] = [sheetOf(n, body()), sheetOf(n, body({ scarf: true }))]
+    if (tagsIn(plain).tipsy) had++
+    expect(tagsIn(scarf).tipsy ?? 0).toBeLessThanOrEqual(0)
+    expect(Object.keys(tagsIn(scarf))).toEqual(expect.arrayContaining(Object.keys(tagsIn(plain)).filter((id) => id !== 'tipsy')))
+  }
+  expect(had).toBeGreaterThan(20)
+  expect(tagsIn(sheetOf(1, body({ scarf: true }), { tags: { tipsy: 1 } })).tipsy).toBe(1)
 })

@@ -11,7 +11,10 @@ import { HEFT } from '../tools/heft'
 import { actsWith } from '../motion/tagged'
 import { sheetIn } from '../life/who'
 import { chanceOf, wordsOf, type Hand, type Sheet, type Why } from '../../../src/life/who'
+import { changed, COLOURS, selfOf, TASTE, type Self, type Taste } from '../../../src/life/self'
+import { OCCASIONS } from '../cloth/outfit'
 import { laid, type Figure, type Wish } from '../../people/engine/people'
+import { selfIn, turned } from '../../people/engine/self'
 
 // The behaviour tab's state and its rules, without a page: what a hand set on somebody (kept with them, `Wish.who`), which tags
 // and which act are open, what each act needs and what was chosen for it, and the act's own time. What is drawn is in ./doing-tab.ts.
@@ -29,11 +32,51 @@ export const start = (): Doing => ({ view: 'who', tags: [], act: null, need: nul
 
 // ── the sheet ──
 /** What on the sheet is a line of its own, with a control. */
-export type Line = 'age' | 'height' | 'strength' | 'build' | 'character'
-export type From = 'hand' | 'body' | 'dice'
-export const FROM: Record<From, string> = { hand: 'ביד', body: 'מהגוף', dice: 'מהקובייה' }
-/** Where a line of the sheet is from, when no hand set it. */
-export const LINE_FROM: Record<Line, From> = { age: 'dice', height: 'dice', strength: 'body', build: 'dice', character: 'dice' }
+export const BASE = ['self', 'age', 'height', 'build', 'strength'] as const
+export const TASTES = ['colour', 'style', 'neat', 'surprise', 'mark'] as const satisfies readonly (keyof Taste)[]
+export type Base = (typeof BASE)[number]
+export type Tasted = (typeof TASTES)[number]
+export type Line = Base | 'character' | Tasted
+export type From = 'hand' | 'body' | 'dice' | 'odd'
+export const FROM: Record<From, string> = { hand: 'ביד', body: 'מהגוף', dice: 'מהקובייה', odd: 'הפתעה' }
+
+// ── who they are, in words ──
+export const selfWords = ({ born, is }: Pick<Self, 'born' | 'is'>, age = 30) =>
+  age < 14 ? (is === 'woman' ? 'ילדה' : 'ילד') : born === is ? (is === 'woman' ? 'אישה' : 'גבר') : is === 'woman' ? 'אישה טרנסית' : 'גבר טרנסי'
+export const farWords = (s: Self) => (s.full ? 'עד הסוף' : `${Math.round(s.turned * 100)}% מהדרך`)
+/** Why a line of the base is as it is, in a few words. */
+export function whyOf(l: Base, s: Sheet): string {
+  const { age, weight, muscle } = s.body
+  const turns = changed(s.self)
+  if (l === 'self') return !turns ? 'כמו בלידה' : s.self.full ? 'הורמונים וניתוחים' : 'בגלל ההורמונים'
+  if (l === 'height') return turns ? 'העצמות כמו בלידה' : age < 18 ? 'בגלל הגיל' : 'מהלידה'
+  if (l === 'build') return muscle >= 0.5 ? 'בגלל השרירים' : Math.abs(weight) >= 0.4 ? 'בגלל המשקל' : 'משקל רגיל'
+  if (l === 'age') return 'מהקובייה'
+  if (age < 18) return 'בגלל הגיל'
+  if (muscle >= 0.35) return 'בגלל השרירים'
+  if (age >= 60) return 'בגלל הגיל'
+  if (muscle <= -0.35) return 'מעט שרירים'
+  return turns ? 'בגלל ההורמונים' : weight >= 0.5 ? 'בגלל המשקל' : 'בגלל הגוף'
+}
+/** How they dress and surprise, each a few words; null: nothing to say of it. */
+export function tasteWords(l: Tasted, s: Sheet): { emoji: string; text: string } | null {
+  const { colour, style, neat, surprise, mark } = s.taste
+  const she = s.body.she
+  if (l === 'colour') return { emoji: '🎨', text: `${colour.often >= TASTE.always ? 'תמיד' : she ? 'אוהבת' : 'אוהב'} ${COLOURS.find((c) => c.id === colour.id)!.label}` }
+  if (l === 'style') return style && { emoji: '👕', text: `סגנון קבוע: ${styleName(style.id)}` }
+  if (l === 'neat') return { emoji: '👔', text: neat > 0.7 ? (she ? 'מסודרת מאוד' : 'מסודר מאוד') : neat < 0.3 ? (she ? 'קצת מבולגנת' : 'קצת מבולגן') : 'סדר רגיל' }
+  if (l === 'surprise') return { emoji: '🎁', text: `${she ? 'מפתיעה' : 'מפתיע'} ${surprise > 0.28 ? 'הרבה' : surprise < 0.14 ? 'לעיתים רחוקות' : 'לפעמים'}` }
+  return mark && { emoji: '📍', text: `תמיד עם ${MARK_NAMES[mark]}` }
+}
+export const styleName = (id: string) => OCCASIONS.find((o) => o.id === id)?.label ?? id
+export const MARK_NAMES: Record<NonNullable<Taste['mark']>, string> = { hat: 'כובע', neck: 'משהו בצוואר', glasses: 'משקפיים', jewel: 'שרשרת' }
+/** A hand says who they are (grown or not), and from 18 whether they changed, how far, and whether all the way. */
+export function setSelf(h: Hand, now: Self, to: { is?: Self['is']; turns?: boolean; turned?: number; full?: boolean }): Hand {
+  const is = to.is ?? now.is
+  if (!(to.turns ?? changed(now))) return { ...h, self: { born: is, is } }
+  const { turned: far, full } = { ...h.self, ...(to.full === undefined ? {} : { full: to.full }), ...(to.turned === undefined ? {} : { turned: to.turned, full: false }) }
+  return { ...h, self: { born: is === 'man' ? 'woman' : 'man', is, ...(far === undefined ? {} : { turned: far }), ...(full === undefined ? {} : { full }) } }
+}
 /** "3 מתוך 10 · חלש מאוד"; of a child no such word is said. */
 export function strongWords(s: Sheet): string {
   const { strength } = wordsOf(s)
@@ -42,7 +85,7 @@ export function strongWords(s: Sheet): string {
 /** Which likes are a habit: what one does without meaning to, or cannot do without. The others are hobbies. */
 const HABITS = new Set(['smoke', 'tipsy', 'drink', 'food', 'phone', 'clean', 'rest', 'wild'])
 /** Where a like is from, in one of three words: a hand, the body (its age too), or the dice (all that a throw brought). */
-export const fromOf = (why: Why): From => (why === 'hand' ? 'hand' : why === 'body' || why === 'age' ? 'body' : 'dice')
+export const fromOf = (why: Why): From => (why === 'hand' ? 'hand' : why === 'body' || why === 'age' ? 'body' : why === 'surprise' ? 'odd' : 'dice')
 export type Like = { tag: Tag; how: number; from: From; count: number }
 /** What they like (`habits`, `hobbies`) and what they do not, each with the number of its acts. */
 export function likesOf(s: Sheet): { habits: Like[]; hobbies: Like[]; not: Like[] } {
@@ -67,6 +110,8 @@ export const mayOnly = (s: Sheet, h: Hand) => Object.values(h.tags ?? {}).some((
 export const setBody = (h: Hand, to: Partial<NonNullable<Hand['body']>>): Hand => ({ ...h, body: { ...h.body, ...to } })
 /** What a hand set on a line goes back to the dice. */
 export function free(h: Hand, line: Line): Hand {
+  if (line === 'self') return tidy({ ...h, self: undefined })
+  if (isTaste(line)) return tidy({ ...h, taste: { ...h.taste, [line]: undefined } })
   const { age, height, weight, muscle } = h.body ?? {}
   const { strength: _s, character: _c, ...rest } = h
   if (line === 'strength') return tidy({ ...rest, ...('character' in h && { character: h.character }) })
@@ -78,31 +123,45 @@ export function free(h: Hand, line: Line): Hand {
 /** Nothing in it that says nothing. */
 function tidy(h: Hand): Hand {
   const out: Hand = { ...h }
-  if (h.body) out.body = Object.fromEntries(Object.entries(h.body).filter(([, v]) => v !== undefined))
-  if (!Object.keys(out.body ?? {}).length) delete out.body
+  for (const k of ['body', 'self', 'taste'] as const) {
+    const said = Object.entries(h[k] ?? {}).filter(([, v]) => v !== undefined)
+    if (said.length) out[k] = Object.fromEntries(said)
+    else delete out[k]
+  }
   if (!Object.keys(h.tags ?? {}).length) delete out.tags
   if (!h.off?.length) delete out.off
   return out
 }
-export const byHand = (h: Hand, line: Line): boolean =>
-  line === 'strength'
-    ? h.strength !== undefined
-    : line === 'character'
-      ? h.character !== undefined
-      : line === 'build'
-        ? h.body?.weight !== undefined || h.body?.muscle !== undefined
-        : h.body?.[line] !== undefined
+const isTaste = (l: Line): l is Tasted => (TASTES as readonly Line[]).includes(l)
+export function byHand(h: Hand, line: Line): boolean {
+  if (isTaste(line)) return h.taste?.[line] !== undefined
+  if (line === 'self' || line === 'strength' || line === 'character') return h[line] !== undefined
+  return line === 'build' ? h.body?.weight !== undefined || h.body?.muscle !== undefined : h.body?.[line] !== undefined
+}
 export const anyHand = (h: Hand) => Object.keys(tidy(h)).length > 0
 export const characterName = (c: Character | null) => (c ? CHARACTERS[c].he : 'רגיל')
 
-/** Somebody as they were before a hand set anything: what "back to the dice" goes back to. */
-export type Thrown = Pick<Wish, 'figure' | 'moves'>
+/** Somebody as they were before a hand set anything: what "back to the dice" goes back to. `dice`: it was thrown here, so of
+ *  another age it may turn out that they changed; anybody else is who they were made. */
+export type Thrown = Pick<Wish, 'figure' | 'moves'> & { dice?: true }
 /** The body under a hand, always from the one that was thrown: what the hand left goes back by itself. */
 export function bodyBy(was: Thrown, seed: number, hand: Hand): Figure {
-  const figure = laid(was.figure, hand.body ?? {})
+  const { born, is } = selfIn({ ...was.figure, age: Math.max(18, was.figure.age) }, seed)
+  const self = selfOf(seed, born, hand.body?.age ?? was.figure.age, was.dice || hand.self?.born ? hand.self : { is, ...hand.self })
+  const figure = laid(turned(was.figure, self, seed), hand.body ?? {})
   // (a strength is seen: the muscle that lifts it)
-  const { muscle } = sheetIn({ ...was, figure, who: { seed, hand } } as Wish).body
+  const { muscle } = sheetIn({ parts: {}, ...was, figure, who: { seed, hand } } as Wish).body
   return hand.strength ? { ...figure, muscle } : figure
+}
+/** What of somebody's looks follows who they are, out of the same one thrown under the same hand. `all`: another now than they
+ *  were (hair, brows, make-up, clothes); else only what grows on a face, by how far they went. */
+export function looksBy(me: Wish, seen: Wish, all: boolean): Partial<Wish> {
+  const { beard: _, ...parts } = all ? seen.parts : me.parts
+  const beard = seen.parts.beard
+  const out: Partial<Wish> = { stubble: seen.stubble, parts: { ...parts, ...(beard ? { beard } : {}) } }
+  if (!all) return out
+  const { lids, liner, contour, fur } = seen.marks ?? {}
+  return { ...out, paint: seen.paint, lips: seen.lips, touches: seen.touches, comb: seen.comb, marks: { ...me.marks, lids, liner, contour, fur } }
 }
 const LINES = ['age', 'height', 'weight', 'muscle'] as const
 const sorted = (o: object = {}) => JSON.stringify(Object.entries(o).toSorted(([a], [b]) => (a < b ? -1 : 1)))
@@ -117,9 +176,13 @@ export function met(hand: Hand, thrown: Thrown, left: Thrown, now: Thrown): { ha
       if (h.body?.[k] !== undefined) h.body[k] = now.figure[k]
       if (k === 'muscle') delete h.strength
     }
+  if (left.figure.frame === now.figure.frame && left.figure.is === now.figure.is) {
+    const { frame, is, went } = thrown.figure
+    Object.assign(figure, { frame, is, went })
+  } else delete h.self
   const same = sorted(left.moves) === sorted(now.moves)
   if (!same) delete h.character
-  return { hand: tidy(h), thrown: { figure, moves: same ? thrown.moves : now.moves } }
+  return { hand: tidy(h), thrown: { ...(thrown.dice ? { dice: true } : {}), figure, moves: same ? thrown.moves : now.moves } }
 }
 
 // ── tags and their acts ──

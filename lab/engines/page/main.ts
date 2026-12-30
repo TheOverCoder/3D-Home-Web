@@ -18,11 +18,13 @@ import toolbox from '../tools/engine'
 import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
-import { doingTab, leaveDoing } from './doing-tab'
+import { askFor, doingTab, leaveDoing } from './doing-tab'
 import { Life } from './life'
 import { wear } from '../base/wear'
 import { Panel } from './panel'
 import { Restore } from './restore'
+import { RoomWords } from './room-tab'
+import { offered } from './room-tags'
 import { Things } from './things'
 import { $, chip, h, keep, kept, row } from './ui'
 
@@ -79,7 +81,7 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
       stage ??= new Things($<HTMLCanvasElement>('world'))
       settle()
       stage.from = from
-      panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, e === plants ? 24 : 7)
+      panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, e === plants ? 24 : 7, e === rooms ? () => words.head() : undefined)
       live = panel
       $('name2').textContent = e.title
       panel.show()
@@ -262,11 +264,28 @@ setInterval(() => {
 
 tabs.unshift(lifeTab, placeTab())
 let woven: BufferGeometry | null = null
+/** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
+const words: RoomWords = new RoomWords(
+  () => live?.now.values.room,
+  (throwIt) => (throwIt ? live?.surprise() : live?.show()),
+  (a) => {
+    askFor(a)
+    go('doing')
+  },
+)
 const rooms: Engine<Thing> = {
   ...room,
+  // (with a # chosen, only its rooms are offered to the hand and thrown by the dice)
+  get rows() {
+    return offered(room.rows, room.styles, words.only).rows
+  },
+  get styles() {
+    return offered(room.rows, room.styles, words.only).styles
+  },
   make(v, seed) {
     const r = furnish(v, seed)
     woven = clothsOf(r, seed)
+    words.made(v.room, r.L)
     return r.b.done(6, false)
   },
 }

@@ -1,6 +1,6 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { hex, type Bench, type Finish } from './bench'
-import { board, circle, curve, oval, pipe, plank, plankAt, post, rail, rod, skin, squared, steps, sweep, thrown, turned } from './form'
+import { board, circle, curve, hanging, oval, pipe, plank, plankAt, post, rail, rod, skin, squared, steps, sweep, thrown, turned } from './form'
 import { carcass, cornice, door, drawer, front, handle, legs, veins } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design } from './looks'
@@ -562,6 +562,33 @@ function towels(b: Bench, D: Design, a: Ask) {
   }
   b.solid(-hx, hx, 0, a.h, -a.d / 2, a.d / 2)
 }
+/** A shower: a tray, a tiled back with the head on it, and a curtain on a rail round the other three sides, drawn shut: nobody
+ *  inside is ever seen (acts.ts, `PRIVATE`). `extra`: the curtain drawn aside, to see the piece itself, empty. */
+function shower(b: Bench, D: Design, a: Ask) {
+  const [hx, hz, h] = [a.w / 2, a.d / 2, a.h]
+  const f = D.look.id === 'modern' || D.look.id === 'scandi' ? steel : D.metal
+  b.put(board(squared(hx, hz, 0.05, 4), [[0.012, 0], [0, 0.012], [0, 0.09], [0.008, 0.098], [0.045, 0.098], [0.06, 0.06]], { soft: true }), WHITE) // prettier-ignore
+  b.put(plank(-hx + 0.05, hx - 0.05, 0.03, 0.062, -hz + 0.05, hz - 0.05, 0), WHITE, { tone: 0.94 })
+  b.put(turned([[0.04, 0], [0.04, 0.004], [0, 0.005]], 10), f, { at: [0, 0.059, 0.05] }) // prettier-ignore
+  // its own back, so that it is shut on every side wherever it stands; on it the pipe with its two handles, the arm, the head
+  b.put(plank(-hx, hx, 0.09, h, -hz, -hz + 0.022, 0.004, 'z', true), WHITE, { up: true })
+  const z = -hz + 0.032
+  b.put(rod([0, 1.0, z], [0, h - 0.12, z], 0.011, { seg: 6 }), f)
+  b.put(pipe(curve([[0, h - 0.12, z], [0, h - 0.05, z + 0.08], [0, h - 0.06, z + 0.24], [0, h - 0.105, z + 0.3]], 2), 0.0095, 6), f) // prettier-ignore
+  b.put(turned([[0.016, 0.03], [0.1, 0.008], [0.1, 0], [0, 0]], b.seg(12)), f, { at: [0, h - 0.13, z + 0.3] }) // prettier-ignore
+  b.put(plankAt(0, 1.0, z, 0.1, 0.022, 0.016, 0.006), f)
+  for (const s of [-1, 1]) b.put(rod([s * 0.07, 1.0, z], [s * 0.07, 1.0, z + 0.05], 0.021, { seg: 8 }), f)
+  // the rail round its three open sides, and the curtain on it
+  const [y, rx, rz] = [h - 0.03, hx - 0.016, hz - 0.016]
+  for (const s of [-1, 1]) b.put(rod([s * rx, y, -hz], [s * rx, y, rz], 0.009, { seg: 6 }), f)
+  b.put(rod([-rx, y, rz], [rx, y, rz], 0.009, { seg: 6 }), f)
+  const cloth = D.cloth.is === 'leather' ? D.linen : D.cloth
+  const fall = (hw: number, o: Parameters<typeof hanging>[3] = {}) => hanging(hw, 0.11, y - 0.012, { folds: Math.max(4, Math.round(hw * 14)), deep: 0.018, rows: 3, ...o })
+  for (const s of [-1, 1]) b.put(fall(hz - 0.02), cloth, { at: [s * rx, 0, 0], turn: [0, Math.PI / 2, 0], plain: true })
+  b.put(a.extra ? fall(hx - 0.02, { folds: 5, wide: () => 0.26, shift: () => -(hx - 0.02) * 0.72 }) : fall(hx - 0.02), cloth, { at: [0, 0, rz], plain: true })
+  // (where one stands in it; a room never puts anybody there to be seen)
+  b.mark('stand', [0, 0.062, 0], { turn: 0, room: [0.3, 0.3] }).solid(-hx, hx, 0, h, -hz, hz)
+}
 export const WET: Kind[] = [
   { id: 'counter', label: 'דלפק מטבח', group: 'kitchen', layer: 'floor', w: [1.2, 2.4, 3.6], d: [0.58, 0.62, 0.66], h: [0.87, 0.9, 0.93], rows: ['door', 'handle', 'dressed', 'wood', 'paint', 'metal'], weight: 1.6, make: counter }, // prettier-ignore
   { id: 'cupboards', label: 'ארונות קיר', group: 'kitchen', layer: 'wall', hang: 1.46, w: [0.6, 1.2, 1.9], d: [0.3, 0.33, 0.36], h: [0.55, 0.7, 0.85], rows: ['door', 'handle', 'wood', 'paint', 'metal'], weight: 0.7, make: wallCupboards }, // prettier-ignore
@@ -570,6 +597,7 @@ export const WET: Kind[] = [
   { id: 'fireplace', label: 'אח', group: 'lights', layer: 'floor', w: [1.2, 1.45, 1.8], d: [0.42, 0.46, 0.54], h: [1.05, 1.18, 1.36], rows: ['dressed', 'wood', 'paint'], weight: 1.2, make: fireplace }, // prettier-ignore
   { id: 'stove', label: 'תנור ברזל', group: 'kitchen', layer: 'floor', w: [0.44, 0.6, 0.92], d: [0.42, 0.5, 0.6], h: [1.6, 1.9, 2.3], rows: ['dressed'], weight: 0.9, make: ironStove }, // prettier-ignore
   { id: 'bath', label: 'אמבטיה', group: 'bath', layer: 'floor', w: [1.45, 1.65, 1.8], d: [0.7, 0.76, 0.84], h: [0.52, 0.57, 0.62], rows: ['dressed', 'cloth', 'metal'], weight: 1.1, make: bath }, // prettier-ignore
+  { id: 'shower', label: 'מקלחת', group: 'bath', layer: 'floor', w: [0.8, 0.9, 1.0], d: [0.8, 0.9, 1.0], h: [1.98, 2.05, 2.12], rows: ['extra', 'cloth', 'metal'], weight: 0.6, make: shower }, // prettier-ignore
   { id: 'basin', label: 'כיור', group: 'bath', layer: 'floor', w: [0.5, 0.75, 1.15], d: [0.42, 0.46, 0.52], h: [0.82, 0.86, 0.9], rows: ['legs', 'door', 'handle', 'dressed', 'wood', 'paint', 'metal'], weight: 1.1, make: basin }, // prettier-ignore
   { id: 'toilet', label: 'אסלה', group: 'bath', layer: 'floor', w: [0.38, 0.4, 0.44], d: [0.66, 0.7, 0.74], h: [1.5, 1.7, 1.9], rows: ['wood', 'metal'], weight: 0.6, make: toilet }, // prettier-ignore
   { id: 'towels', label: 'סולם מגבות', group: 'bath', layer: 'floor', w: [0.45, 0.52, 0.62], d: [0.2, 0.26, 0.32], h: [1.35, 1.55, 1.75], rows: ['extra', 'dressed', 'wood', 'paint', 'cloth'], weight: 0.6, make: towels }, // prettier-ignore

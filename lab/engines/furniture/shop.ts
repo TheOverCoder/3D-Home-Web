@@ -2,13 +2,14 @@ import type { V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import { hex, lit, mixed, type Bench, type Finish } from './bench'
 import { board, circle, oval, pipe, plank, plankAt, post, rod, squared, steps, sweep, turned } from './form'
-import { crestBoard, front, tableTop } from './joinery'
+import { crestBoard, front, legs, tableTop } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design } from './looks'
 import { bowl, dress, leaf, thing, vessel } from './small'
 
 // A shop's and a café's: the counter one pays at, crates of what grew, shelves of jars, the coffee machine and its cakes.
-// One stands behind a counter (−z) and is served from its front (+z).
+// One stands behind a counter (−z) and is served from its front (+z). A bar's counter and shelves are the café's, asked
+// `of: 'bar'`: taps and glasses on the one, bottles on the others; and the music for a party.
 
 type P2 = [number, number]
 const black: Finish = { is: 'glaze', c: hex('#2e2f31') }
@@ -186,6 +187,7 @@ function scales(b: Bench, D: Design, [x, y, z]: V3) {
 function cafe(b: Bench, D: Design, a: Ask) {
   const [hx, hz, h] = [a.w / 2, a.d / 2, a.h]
   body(b, D, hx, hz, h)
+  if (a.of === 'bar') return void taps(b, D, a).mark('top', [hx * 0.3, h, 0], { room: [hx * 0.4, hz - 0.05] })
   const y = h - 0.0008
   const x = -hx + 0.4
   // the machine, its works to the one behind, cups warming on it
@@ -229,6 +231,58 @@ function cafe(b: Bench, D: Design, a: Ask) {
     }
   }
   if (x + 0.5 + spots * 0.36 < hx - 0.12) thing(b, D, d.of('last'), 'flowers', [hx - 0.13, h, 0.05], 0.11, 0.34)
+}
+/** What a bar's counter has on it: three taps on a column, their spouts to whoever pours, glasses upside down beside them,
+ *  bottles at the other end. */
+function taps(b: Bench, D: Design, a: Ask): Bench {
+  const [hx, y] = [a.w / 2, a.h - 0.0008]
+  const x = -hx + 0.42
+  const steel: Finish = { is: 'metal', c: hex('#c3c6c6') }
+  b.put(plankAt(x, y + 0.008, -0.07, 0.2, 0.008, 0.09, 0.004), steel)
+  b.put(rod([x, y, 0.04], [x, y + 0.34, 0.04], 0.024, { seg: b.seg(10) }), D.metal)
+  b.put(rod([x - 0.17, y + 0.34, 0.04], [x + 0.17, y + 0.34, 0.04], 0.027, { seg: b.seg(10) }), D.metal)
+  for (const [k, c] of [D.plan.accent, '#f0c860', D.plan.second].entries()) {
+    const px = x + (k - 1) * 0.12
+    b.put(pipe([[px, y + 0.34, 0.04], [px, y + 0.32, -0.05], [px, y + 0.26, -0.07]], 0.008, 6), steel) // prettier-ignore
+    b.put(rod([px, y + 0.36, 0.035], [px, y + 0.48, 0.02], 0.012, { seg: 6 }), { is: 'glaze', c: hex(c) })
+  }
+  for (let k = 0; k < 6; k++) b.put(turned([[0.034, 0], [0.029, 0.105], [0, 0.106]], 8), { is: 'glaze', c: hex('#e3ecec') }, { at: [x + 0.36 + (k % 3) * 0.085, y, -0.11 + Math.floor(k / 3) * 0.085] }) // prettier-ignore
+  const d = b.d.of('bottles')
+  const n = Math.max(2, Math.min(6, Math.floor((a.w - 1.25) / 0.1)))
+  for (let k = 0; k < n; k++)
+    vessel(
+      b,
+      d.in(0.25, 0.31),
+      'bottle',
+      { is: 'glaze', c: mixed(hex(d.pick([D.plan.accent, D.plan.second, '#c98a3a', '#7f9a58', '#b8502f'])), hex('#4f6a4a'), 0.35) },
+      { at: [hx - 0.14 - k * 0.1, y, d.in(-0.04, 0.05)], seg: 8, wide: 0.62 },
+    )
+  return b
+}
+/** The music for a party: a table with a record turning on it, a loudspeaker at each end, the records under it. */
+function music(b: Bench, D: Design, a: Ask) {
+  const [hx, hz] = [a.w / 2, a.d / 2]
+  const top = 0.8
+  const f = D.frame.is === 'metal' ? D.wood : D.frame
+  legs(b, D, 'square', hx - 0.02, hz - 0.02, top - 0.03, { r: 0.022 })
+  b.put(plank(-hx, hx, top - 0.03, top, -hz, hz, 0.006), D.topped)
+  b.put(plankAt(0, 0.26, 0, hx - 0.04, 0.011, hz - 0.04, 0.004), f)
+  // (the sleeves stand in a row, each of its own colour)
+  const d = b.d.of('records')
+  const tones = [D.plan.accent, D.plan.cloth, D.plan.second, '#e6d8b8', '#2e2f31', '#b8502f']
+  for (let x = -hx + 0.1; x < hx - 0.1; x += 0.016 + d() * 0.012) b.put(plankAt(x, 0.262 + 0.155, 0, 0.005, 0.155, 0.155, 0), { is: 'glaze', of: 'paper', c: hex(d.pick(tones)) }, { plain: true })
+  // the player: the record, its label, the arm over it
+  b.put(plankAt(0, top + 0.035, 0, 0.23, 0.035, hz - 0.05, 0.008), f, { tone: 0.8 })
+  b.put(turned([[0.15, 0], [0.15, 0.006], [0, 0.007]], b.seg(18)), black, { at: [-0.04, top + 0.07, 0] }) // prettier-ignore
+  b.put(turned([[0.048, 0], [0.048, 0.008], [0, 0.009]], 10), { is: 'glaze', of: 'paper', c: hex(D.plan.accent) }, { at: [-0.04, top + 0.07, 0] }) // prettier-ignore
+  b.put(rod([0.18, top + 0.1, -hz + 0.1], [0.07, top + 0.085, 0.05], 0.006, { seg: 5 }), { is: 'metal', c: hex('#c3c6c6') })
+  b.put(turned([[0.02, 0], [0.02, 0.035], [0, 0.036]], 8), black, { at: [0.18, top + 0.07, -hz + 0.1] }) // prettier-ignore
+  for (const s of [-1, 1]) {
+    const x = s * (hx - 0.14)
+    b.put(plankAt(x, top + 0.19, -0.02, 0.115, 0.19, hz - 0.07, 0.008), black)
+    for (const [y, r] of [[0.12, 0.075], [0.29, 0.04]]) b.put(turned([[r, 0], [r * 0.7, 0.012], [0, 0.004]], b.seg(12)), { is: 'glaze', c: hex('#5a5c60') }, { at: [x, top + y, hz - 0.09], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
+  }
+  b.solid(-hx, hx, 0, top + 0.38, -hz, hz)
 }
 /** A cake on a stand, a slice gone. */
 export function cake(b: Bench, at: V3, d: Dice) {
@@ -274,7 +328,15 @@ function goods(b: Bench, D: Design, a: Ask) {
     while (x < hx - 0.16) {
       // a run of one thing, side by side
       // (each shelf has its share; past it, plain boxes)
-      const kind = b.tris() > 350 + (1600 * (k + 1)) / n ? 'box' : d.pick(k === 0 ? ['sack', 'crate', 'box'] : ['jar', 'jar', 'tin', 'box', 'bottle', 'loaf'])
+      // (a bar's shelves are bottles, of six sides so that all of them are made, and boxes of them at the foot)
+      const bar = a.of === 'bar'
+      const kind = bar
+        ? k === 0 && d.yes(0.5)
+          ? 'box'
+          : 'bottle'
+        : b.tris() > 350 + (1600 * (k + 1)) / n
+          ? 'box'
+          : d.pick(k === 0 ? ['sack', 'crate', 'box'] : ['jar', 'jar', 'tin', 'box', 'bottle', 'loaf'])
       const left = hx - 0.045 - x
       const tone = hex(d.pick([D.plan.accent, D.plan.cloth, D.plan.second, '#c98a3a', '#7f9a58', '#b8502f', '#e6d8b8']))
       if (kind === 'crate' && left > 0.3) {
@@ -304,7 +366,7 @@ function goods(b: Bench, D: Design, a: Ask) {
           b.put(turned([[r, 0], [r, t * 0.86], [0, t * 0.87]], 8), { is: 'glaze', of: 'iron', c: tone }, { at }) // prettier-ignore
           b.put(turned([[r * 1.012, t * 0.27], [r * 1.012, t * 0.63]], 8), { is: 'glaze', of: 'paper', c: hex('#f4ecd8') }, { at }) // prettier-ignore
         } else if (kind === 'bottle')
-          b.put(turned([[r, 0], [r, t * 0.56], [r * 0.4, t * 0.76], [r * 0.4, t], [0, t]], 7), { is: 'glaze', c: mixed(tone, hex('#4f6a4a'), 0.35) }, { at }) // prettier-ignore
+          b.put(turned([[r, 0], [r, t * 0.56], [r * 0.4, t * 0.76], [r * 0.4, t], [0, t]], bar ? 6 : 7), { is: 'glaze', c: mixed(tone, hex('#4f6a4a'), 0.35) }, { at }) // prettier-ignore
         else if (kind === 'loaf')
           b.put(board(oval(r * 0.94, hz * 0.62, 10), [[0.01, 0], [0, 0.02], [0.004, t * 0.6], [0.03, t * 0.95]], { soft: true }), { is: 'glaze', of: 'food', c: mixed(hex('#c98a4a'), hex('#a8662e'), d()) }, { at: [at[0], at[1], 0] }) // prettier-ignore
         else {
@@ -361,5 +423,6 @@ export const SHOP: Kind[] = [
   { id: 'cafebar', label: 'דלפק קפה', group: 'shop', layer: 'floor', w: [1.4, 1.9, 2.5], d: [0.58, 0.64, 0.74], h: [0.94, 1.0, 1.05], rows: ['door', 'dressed', 'wood', 'paint', 'metal'], weight: 0.8, make: cafe }, // prettier-ignore
   { id: 'crates', label: 'דוכן ירקות', group: 'shop', layer: 'floor', w: [0.95, 1.2, 1.6], d: [0.72, 0.8, 0.9], h: [1.75, 1.85, 2.0], rows: ['extra', 'wood', 'paint', 'cloth'], weight: 0.8, make: crates }, // prettier-ignore
   { id: 'goods', label: 'מדפי חנות', group: 'shop', layer: 'floor', w: [0.9, 1.2, 1.6], d: [0.32, 0.36, 0.42], h: [1.5, 1.85, 2.1], rows: ['n', 'dressed', 'wood', 'paint'], weight: 0.8, make: goods }, // prettier-ignore
+  { id: 'music', label: 'שולחן מוזיקה', group: 'shop', layer: 'floor', w: [0.95, 1.2, 1.5], d: [0.42, 0.46, 0.52], h: [1.18, 1.18, 1.18], rows: ['wood', 'paint'], weight: 0.4, make: music }, // prettier-ignore
   { id: 'menu', label: 'לוח תפריט', group: 'shop', layer: 'wall', hang: 1.2, w: [0.45, 0.6, 0.9], d: [0.03, 0.03, 0.03], h: [0.7, 0.85, 1.05], rows: ['extra', 'wood', 'paint'], weight: 0.5, make: menu }, // prettier-ignore
 ]

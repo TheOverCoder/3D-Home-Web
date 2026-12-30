@@ -1,7 +1,9 @@
 import { creator, lodge, tools } from '../../people/creator/app'
 import { HOW } from '../../people/creator/stage'
 import { assemble } from '../../people/engine/assemble'
-import { MOST, person, type Wish } from '../../people/engine/people'
+import { heights, MOST, person, type Wish } from '../../people/engine/people'
+import { frameAt, GROWN, isWoman } from '../../people/engine/touches'
+import { changed, COLOURS, STYLES, TURNS } from '../../../src/life/self'
 import { CHARACTERS, type Character } from '../../../src/life/temper'
 import { oldEnough, tagOf } from '../../../src/life/tags'
 import { wordsOf, type Hand, type Sheet } from '../../../src/life/who'
@@ -65,11 +67,19 @@ function set(to: Hand) {
   const moves = c === undefined ? thrown.moves : c ? waysFor(thrown.moves?.seed ?? seed, figure, c) : plain
   creator.set({ ...me, figure, moves, who: { seed, hand: to } })
 }
-/** … and it is done: one step of undo, and all is drawn anew. */
+/** … and it is done: one step of undo, and all is drawn anew. Of another self they look another too: their hair, their clothes. */
 function setAll(to: Hand) {
+  const was = sheet().self
   set(to)
+  const s = sheet().self
+  if (s.is !== was.is || s.born !== was.born || s.full !== was.full) wearsWell(true)
   after()
   all()
+}
+/** What of their looks goes by who they are. */
+function wearsWell(whole: boolean) {
+  const me = creator.get()
+  creator.set({ ...me, ...D.looksBy(me, someone(creator.cards(), numberOf(me), hand()), whole), ...(whole ? { made: undefined } : {}) })
 }
 
 // ── what was, for undo ──
@@ -153,7 +163,7 @@ function surprise() {
   before()
   void quarters(null)
   const seed = (Math.random() * 2 ** 31) | 0
-  thrown = pair(someone(creator.cards(), seed))
+  thrown = { ...pair(someone(creator.cards(), seed)), dice: true }
   creator.meet(someone(creator.cards(), seed, hand()))
   after()
   all()
@@ -176,7 +186,7 @@ async function quarters(what: typeof four) {
   const store = await creator.ready()
   const me = creator.get()
   const wishes: { w: Wish; refs: Refs; said: string }[] = []
-  const word = (w: Wish) => `${w.figure.frame < 0.5 ? 'בת' : 'בן'} ${Math.round(w.figure.age)}`
+  const word = (w: Wish) => `${isWoman(w.figure) ? 'בת' : 'בן'} ${Math.round(w.figure.age)}`
   if (what === 'people') {
     wishes.push({ w: me, refs, said: word(me) })
     // (whoever may not do it is not among them)
@@ -308,8 +318,16 @@ const top = (title: string, more = '') =>
     ...(more ? [el('span', { textContent: more })] : []),
   )
 
-const NAMES: Record<D.Line, [string, string]> = { age: ['🎂', 'גיל'], height: ['📏', 'גובה'], strength: ['💪', 'חוזקה'], build: ['🧍', 'מבנה'], character: ['🎭', 'אופי'] }
-function valueOf(l: D.Line, s: Sheet): string {
+const NAMES: Record<D.Base | 'character', [string, string]> = {
+  self: ['🙂', 'גוף'],
+  age: ['🎂', 'גיל'],
+  height: ['📏', 'גובה'],
+  strength: ['💪', 'כוח'],
+  build: ['🧍', 'מבנה'],
+  character: ['🎭', 'טיפוס'],
+}
+function valueOf(l: D.Base | 'character', s: Sheet): string {
+  if (l === 'self') return `${D.selfWords(s.self, s.body.age)}${changed(s.self) ? ` · ${D.farWords(s.self)}` : ''}`
   if (l === 'age') return String(Math.round(s.body.age))
   if (l === 'height') return `${s.body.height.toFixed(2)} מ׳ · ${wordsOf(s).tall}`
   if (l === 'strength') return D.strongWords(s)
@@ -327,17 +345,90 @@ function control(l: D.Line, s: Sheet): Node[] {
   const of = (k: 'age' | 'height' | 'weight' | 'muscle', name: string, range: [number, number], said: (v: number) => string, step?: number) =>
     slider(name, f[k], range, said, (v) => set(D.setBody(hand(), { [k]: Math.round(v * 100) / 100 })), done, step)
   if (l === 'age') return [of('age', 'גיל', [7, 80], whole, 1)]
-  if (l === 'height') return [of('height', 'גובה', [s.body.heights[0], s.body.heights[2]], (v) => v.toFixed(2), 0.01)]
+  if (l === 'height') {
+    const [lo, , hi] = heights(f.age, frameAt(f, 'bones'))
+    return [of('height', 'גובה', [lo, hi], (v) => v.toFixed(2), 0.01)]
+  }
+  if (l === 'self') return selfControl(s, done)
+  if (l !== 'build' && l !== 'strength' && l !== 'character') return tasteControl(l, s, done)
   if (l === 'build') {
     const grown = f.age >= 18
     return [of('weight', 'משקל', [-1, grown ? MOST.weight : 1], percent), of('muscle', 'שרירים', [-1, grown ? MOST.muscle : 1], percent)]
   }
-  if (l === 'strength') return [slider('חוזקה', s.strength, [1, 10], whole, (v) => set({ ...hand(), strength: Math.round(v) }), done, 1)]
+  if (l === 'strength') return [slider('כוח', s.strength, [1, 10], whole, (v) => set({ ...hand(), strength: Math.round(v) }), done, 1)]
   const kinds = [['', 'רגיל'], ...charactersAt(s.body.age).map(([id]) => [id, CHARACTERS[id].he])] as [Character | '', string][]
   return [row(...kinds.map(([id, t]) => chip(t, (s.character ?? '') === id, () => setAll({ ...hand(), character: id || null }))))]
 }
+/** Who they are; from 18, whether they changed, how far, and all the way. */
+function selfControl({ self, body }: Sheet, done: () => void): Node[] {
+  const to = (q: Parameters<typeof D.setSelf>[2]) => setAll(D.setSelf(hand(), sheet().self, q))
+  const turns = changed(self)
+  const kinds = (['woman', 'man'] as const).map((is) => chip(D.selfWords({ born: is, is }, body.age), self.is === is, () => to({ is })))
+  if (body.age < GROWN) return [row(...kinds)]
+  return [
+    row(
+      ...kinds,
+      chip('טראנס', turns, () => to({ turns: !turns })),
+    ),
+    ...(!turns
+      ? []
+      : [
+          ...(self.full
+            ? []
+            : [
+                slider(
+                  'כמה השתנה',
+                  self.turned,
+                  [...TURNS.some],
+                  (v) => `${Math.round(v * 100)}%`,
+                  (v) => set(D.setSelf(hand(), sheet().self, { turned: Math.round(v * 100) / 100 })),
+                  () => (wearsWell(false), done()),
+                  0.01,
+                ),
+              ]),
+          row(chip('עד הסוף', !!self.full, () => to({ full: !self.full }))),
+          said1(self.full ? 'השינוי מלא, ורואים שהושקע בו הרבה.' : 'כל חלק בגוף השתנה במידה אחרת, ומשהו נשאר כמו שהיה.'),
+        ]),
+  ]
+}
+/** One of the things of taste, set by hand. */
+function tasteControl(l: D.Tasted, { taste }: Sheet, done: () => void): Node[] {
+  const to = (v: object) => setAll({ ...hand(), taste: { ...hand().taste, ...v } })
+  const share = (k: 'neat' | 'surprise', name: string) =>
+    slider(name, taste[k], [0, 1], (v) => `${Math.round(v * 100)}%`, (v) => set({ ...hand(), taste: { ...hand().taste, [k]: Math.round(v * 100) / 100 } }), done) // prettier-ignore
+  if (l === 'neat') return [share(l, 'כמה מסודר')]
+  if (l === 'surprise') return [share(l, 'כמה מפתיע')]
+  if (l === 'colour') return [row(...COLOURS.map((c) => chip(c.label, taste.colour.id === c.id, () => to({ colour: { ...taste.colour, id: c.id } }))))]
+  if (l === 'style')
+    return [row(chip('בלי', !taste.style, () => to({ style: null })), ...STYLES.map((id) => chip(D.styleName(id), taste.style?.id === id, () => to({ style: { id, often: taste.style?.often ?? 0.9 } }))))] // prettier-ignore
+  return [
+    row(
+      chip('בלי', !taste.mark, () => to({ mark: null })),
+      ...(Object.keys(D.MARK_NAMES) as (keyof typeof D.MARK_NAMES)[]).map((id) => chip(D.MARK_NAMES[id], taste.mark === id, () => to({ mark: id }))),
+    ),
+  ]
+}
+/** The way back of a line that a hand set. */
+const freed = (l: D.Line) => (D.byHand(hand(), l) ? [row(chip('להחזיר לקובייה', false, () => setAll(D.free(hand(), l))))] : [])
+/** Their taste, a chip each; the one that is pressed opens under them all. */
+function tasteOf(s: Sheet): Node[] {
+  const open = D.TASTES.find((l) => l === line)
+  const chips = D.TASTES.map((l) => {
+    const said = D.tasteWords(l, s) ?? { emoji: l === 'style' ? '👕' : '📍', text: l === 'style' ? 'בלי סגנון קבוע' : 'בלי פריט קבוע' }
+    const b = el(
+      'button',
+      { type: 'button', className: 'tagged', onclick: () => ((line = open === l ? null : l), show()) },
+      el('span', { textContent: said.emoji }),
+      el('b', { textContent: said.text }),
+    )
+    if (D.byHand(hand(), l)) b.append(from('hand'))
+    b.setAttribute('aria-expanded', String(open === l))
+    return b
+  })
+  return [row(...chips), ...(open ? [el('div', { className: 'under' }, ...control(open, s), ...freed(open))] : [])]
+}
 /** A line of the sheet: pressed, its control opens under it. */
-function lineOf(l: D.Line, s: Sheet): Node[] {
+function lineOf(l: D.Base | 'character', s: Sheet): Node[] {
   const on = line === l
   const [emoji, name] = NAMES[l]
   const mine = D.byHand(hand(), l)
@@ -347,11 +438,11 @@ function lineOf(l: D.Line, s: Sheet): Node[] {
     el('span', { textContent: emoji }),
     el('b', { textContent: name }),
     el('span', { textContent: valueOf(l, s) }),
-    from(mine ? 'hand' : D.LINE_FROM[l]),
+    mine || l === 'character' ? from(mine ? 'hand' : 'dice') : el('small', { className: 'from', textContent: D.whyOf(l, s) }),
   )
   b.setAttribute('aria-expanded', String(on))
   if (!on) return [b]
-  return [b, el('div', { className: 'under' }, ...control(l, s), ...(mine ? [row(chip('להחזיר לקובייה', false, () => setAll(D.free(hand(), l))))] : []))]
+  return [b, el('div', { className: 'under' }, ...control(l, s), ...freed(l))]
 }
 /** Every tag they may have, to give or to take off. */
 function change(s: Sheet): Node[] {
@@ -436,12 +527,42 @@ function dayView(s: Sheet): Node[] {
 /** A thing in its round picture. */
 const picture = (r: Recipe) => el('span', { className: 'ring' }, rounds.of(r))
 
+/** Acts to press, a line each: its name, why this one cannot do it, and the piece it needs in its circle. `s`: whose list it
+ *  is; none: nobody is asked (the room tab's list of what is done in such a place: room-tab.ts). */
+export function actList(acts: readonly Act[], go: (a: Act) => void, s?: Sheet): HTMLElement {
+  rounds ??= new Rounds(stage)
+  const list = el('div', { className: 'acts' })
+  for (const a of acts) {
+    const can = !s ? { can: true, why: '' } : fitting(a) ? D.chance(s, a) : { can: false, why: D.OTHER }
+    const need = D.thingsOf(a, refs, s ? numberOf(creator.get()) : undefined)[0]
+    const b = el(
+      'button',
+      { type: 'button', onclick: () => go(a) },
+      el('span', { className: 'go', innerHTML: icon('play') }),
+      el('b', { textContent: a.label }),
+      el('span', { textContent: can.can ? '' : can.why }),
+      ...(need ? [picture(need.ref)] : []),
+    )
+    if (!can.can) b.className = 'cannot'
+    list.append(b)
+  }
+  return list
+}
+/** From another tab: this act is the one that plays once the behaviour tab is open (if whoever is there may do it). */
+export const askFor = (a: Act) => void (d = { ...d, view: 'act', act: a.id, need: null })
+/** One round picture that waits is drawn: for a list that is shown while this tab's stage does not draw. */
+export const drawRound = () => rounds?.step()
+
 const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
   who: (s) => {
     const { habits, hobbies, not } = D.likesOf(s)
     return [
-      h(s.body.she ? 'מי היא' : 'מי הוא'),
-      ...(['age', 'height', 'strength', 'build', 'character'] as D.Line[]).flatMap((l) => lineOf(l, s)),
+      h('בסיס'),
+      ...(changed(s.self) ? [row(chip('טראנס', line === 'self', () => ((line = line === 'self' ? null : 'self'), show())))] : []),
+      ...D.BASE.flatMap((l) => lineOf(l, s)),
+      h('אופי'),
+      ...lineOf('character', s),
+      ...tasteOf(s),
       ...(changing
         ? [h(s.body.she ? 'מה היא אוהבת' : 'מה הוא אוהב'), ...change(s)]
         : [
@@ -463,22 +584,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
     const others = D.chips(s, [first])
     const more = el('div', { className: 'row line' })
     more.append(...others.map((c) => tagged({ ...c.tag, label: D.nameOf(c.tag) }, c.count, () => step(D.narrow(d, c.tag.id)), { on: d.tags.includes(c.tag.id) })))
-    const list = el('div', { className: 'acts' })
-    for (const a of acts) {
-      const can = fitting(a) ? D.chance(s, a) : { can: false, why: D.OTHER }
-      const need = D.thingsOf(a, refs, numberOf(creator.get()))[0]
-      const b = el(
-        'button',
-        { type: 'button', onclick: () => press(a) },
-        el('span', { className: 'go', innerHTML: icon('play') }),
-        el('b', { textContent: a.label }),
-        el('span', { textContent: can.can ? '' : can.why }),
-        ...(need ? [picture(need.ref)] : []),
-      )
-      if (!can.can) b.className = 'cannot'
-      list.append(b)
-    }
-    return [top(D.tagsName(d.tags), D.many(acts.length)), ...(others.length ? [said1('רק מה שיש בו גם:'), more] : []), list]
+    return [top(D.tagsName(d.tags), D.many(acts.length)), ...(others.length ? [said1('רק מה שיש בו גם:'), more] : []), actList(acts, press, s)]
   },
   act: (s) => {
     const a = playing()!
@@ -592,7 +698,7 @@ export function doingTab() {
   if (!ready) {
     ready = true
     eye = new Eye(stage)
-    rounds = new Rounds(stage)
+    rounds ??= new Rounds(stage)
     refs = D.readRefs(D.refsText(kept<Refs>('doing:refs') ?? {})) ?? {}
   }
   clock.again()

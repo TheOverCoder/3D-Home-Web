@@ -44,6 +44,7 @@ const STAND: [string, string[], number, number][] = [
   ['till', ['greet', 'count', 'present'], 0, -1],
   ['cakes', ['present', 'greet'], 0, -1],
   ['cafebar', ['pour', 'greet'], 0, -1],
+  ['music', ['bop', 'groove'], 0, 1],
   ['basin', ['wash'], 0, 1],
   ['stove', ['taste', 'fry'], 0, 1],
   ['workbench', ['saw', 'hammer', 'fix'], -0.3, 1],
@@ -66,6 +67,13 @@ const STAND: [string, string[], number, number][] = [
   ['dresser', ['dust'], 0, 1],
   ['trolley', ['pour'], 0, 1],
 ]
+/** A floor that a room kept free for it (`Layout.keep`, by its name): what is done on it, by those who stand apart there. */
+const FLOOR: Record<string, string[]> = { dance: ['sway', 'step-touch', 'twist', 'groove', 'disco', 'bop'] }
+/** where on such a floor, as shares of its half (the middle last: it is the way across) */
+const APART: [number, number][] = [[-0.55, 0.5], [0.55, 0.35], [-0.45, -0.5], [0.6, -0.55], [0, 0]] // prettier-ignore
+/** All that may be done at a piece of this kind, and on a floor kept free for something, whichever the dice chose for one. */
+export const doneAt = (kind: string): string[] => [...(ON[kind] ?? []), ...STAND.filter(([k]) => k === kind).flatMap(([, l]) => l)]
+export const doneOn = (floor: string): string[] => FLOOR[floor] ?? []
 /** What is opened in a room by whoever stands at it, with the hand on its handle (motion/open.ts): the first of these has
  *  someone's place before it, and the next. Between two rounds of it they stand so. */
 const OPENED = ['fridge', 'counter', 'chest', 'cupboards', 'sideboard', 'nightstand']
@@ -84,6 +92,7 @@ export const WORDS = [
     ...Object.values(ON).flat(),
     ...SEAT,
     ...STAND.flatMap(([, l]) => l),
+    ...Object.values(FLOOR).flat(),
     'stir',
     'wash',
     'paint',
@@ -103,7 +112,7 @@ export const WORDS = [
   ]),
 ]
 /** Nobody is shown there. */
-const PRIVATE = new Set(['toilet', 'bath'])
+const PRIVATE = new Set(['toilet', 'bath', 'shower'])
 
 /** What is done on a piece by itself. */
 export function actOf(kind: string, m: Mark, d: Dice): string | undefined {
@@ -145,6 +154,18 @@ export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
     out.push({ kind: 'stand', at: [x, fy + up, z], turn, act, room: [0.3, 0.3], ...more })
     return true
   }
+  // (a floor to dance on first: four on it at most, turned to the room's middle, the rest of the places for the rest)
+  for (const k of L.keep) {
+    const words = k.of && FLOOR[k.of]
+    if (!words) continue
+    const [cx, cz, rx, rz] = [(k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2, (k.x1 - k.x0) / 2, (k.z1 - k.z0) / 2]
+    for (const [n, [u, v]] of APART.entries()) {
+      const [x, z] = [cx + u * rx, cz + v * rz]
+      const q = { x0: x - HALF, x1: x + HALF, z0: z - HALF, z1: z + HALF, y0: fy, y1: fy + 1.75 }
+      if (out.length < 4 && L.free(q, { gap: 0, within: true }) && !out.some((m) => Math.hypot(m.at[0] - x, m.at[2] - z) < 0.9))
+        out.push({ kind: 'stand', at: [x, fy, z], turn: Math.atan2(cx - x, cz - z + 0.4), act: d.of(`floor ${n}`).pick(words), room: [0.3, 0.3] })
+    }
+  }
   // (who opens something stands where its door does not come: before anyone else has that place)
   let opened = 0
   for (const kind of OPENED) {
@@ -164,9 +185,9 @@ export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
     const mates = L.items.filter((q) => q.group === i.group).map((q) => q.kind)
     const at = AT.find(([l]) => l.some((q) => mates.includes(q)))?.[1]
     // (what a piece says itself of standing is kept only where one can stand)
-    for (const m of i.marks) if (m.kind === 'stand' && m.act) stand(m.at[0], m.at[2], m.turn ?? 0, m.act)
+    for (const m of i.marks) if (m.kind === 'stand' && m.act && !PRIVATE.has(i.kind)) stand(m.at[0], m.at[2], m.turn ?? 0, m.act)
     i.marks = PRIVATE.has(i.kind)
-      ? i.marks.filter((m) => m.kind !== 'sit' && m.kind !== 'lie')
+      ? i.marks.filter((m) => m.kind !== 'sit' && m.kind !== 'lie' && m.kind !== 'stand')
       : i.marks
           .filter((m) => m.kind !== 'stand')
           .map((m, j) => (m.kind !== 'sit' && m.kind !== 'lie' ? m : { ...m, act: m.act ?? (ON[i.kind] || !at ? actOf(i.kind, m, d.of(`${k} ${j}`)) : d.of(`${k} ${j}`).pick(at)) }))

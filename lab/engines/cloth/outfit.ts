@@ -5,7 +5,9 @@ import { SKINS } from '../../people/engine/looks'
 import type { Cloth, Worn } from '../../people/engine/recipe'
 import { clash, type Card } from '../../people/engine/rules'
 import { dice, type Dice } from '../base/dice'
-import { apart, hexOf, jitter, lch, light, palette, PALETTES, printed, shade, strong, unlike, type Mood, type Palette } from './colour'
+import { yes, type Sex, type Taste } from '../../../src/life/self'
+import { apart, calledOf, fondOf, hexOf, jitter, lch, light, palette, PALETTES, printed, shade, strong, unlike, type Mood, type Palette } from './colour'
+import { breaksOn, fitOf, isShort } from './ease'
 import { isKid, LOOKS, MARKS, type Look } from './looks'
 import { CLOTH_KINDS, clothOf, EDGES, type ClothKind, type Tag } from './patterns'
 import { drawingOf, readPrint, seenOn, type PlaceName, type Print } from './prints'
@@ -167,14 +169,68 @@ export type Ask = {
   lock?: ReadonlySet<Slot>
   /** the last ones shown: the new one is made unlike them */
   recent?: readonly Parts[]
+  /** who they are, which their clothes go by (nothing said: by the frame of the body) */
+  is?: Sex
+  /** how they like to dress; without it an outfit is only the place's and the dice's */
+  taste?: Taste
+  /** they wear a headscarf wherever they go: what they had on says so, unless it is said here */
+  covered?: boolean
+}
+
+// ── their own taste ──
+/** What a taste throws for one outfit, once for all its tries. How tight, whose garments and which colour come as often as
+ *  the taste says, always; a surprise lets go of the rest (the style, how neat, the look a place has) and one thing is from
+ *  anywhere at all. */
+type Lean = {
+  tight: boolean
+  /** one garment or more of the other one's: so many, one or the whole look */
+  crossed: false | 'one' | 'look'
+  /** the main colour is theirs; all of it is */
+  colour: false | 'main' | 'all'
+  surprise: boolean
+  neat: number
+  covered: boolean
+  taste: Taste
+}
+/** From so often on, a colour is all one wears. */
+const LOYAL = 0.9
+export const [MESSY, NEAT] = [0.3, 0.75]
+/** The chin by the taste: a mess is unshaven, a neat one shaves every morning. */
+export const shaven = (stubble: number, t?: Taste): number => (!t ? stubble : t.neat < MESSY ? 0.45 + stubble * 0.7 : t.neat > NEAT ? Math.min(stubble, 0.06) : stubble)
+function leanOf(d: Dice, ask: Ask, t: Taste): Lean {
+  const surprise = yes(d.of('surprise'), t.surprise)
+  return {
+    tight: yes(d.of('tight'), t.tight),
+    crossed: yes(d.of('crossed'), t.crossed) && (d.of('how far').yes(0.35) ? 'look' : 'one'),
+    colour: yes(d.of('colour'), t.colour.often) && (t.colour.often > LOYAL ? 'all' : 'main'),
+    surprise,
+    neat: surprise ? d.of('neat')() : t.neat,
+    covered: (ask.covered ?? ask.was?.hat?.id === 'hijab') && ask.style !== 'sleep',
+    taste: t,
+  }
+}
+/** Made for the other one, by the custom of the clothes' own cards. */
+const OF_HIS = new Set(['tie', 'bow', 'braces', 'suit-vest', 'check-vest', 'blazer'])
+export function ofOther(c: Card, is: Sex): boolean {
+  const w = wordsOf(c)
+  const hers = w.has('her') || w.has('skirt')
+  return is === 'man' ? hers && !w.has('his') : (w.has('his') && !hers) || OF_HIS.has(c.id)
+}
+const isOf = (f: Figure): Sex => (f.frame > 0.5 ? 'man' : 'woman')
+/** The same figure to the dresser's eye as one of the other's: only whose clothes are looked through goes by it. */
+const asOf = (f: Figure, is: Sex): Figure => (isOf(f) === is ? f : { ...f, frame: 1 - f.frame })
+const other = (f: Figure) => asOf(f, isOf(f) === 'man' ? 'woman' : 'man')
+/** Is it for their age? */
+function forAge(c: Card, f: Figure): boolean {
+  const has = (s: string) => wordsOf(c).has(s)
+  if (f.age < 14 && (has('grown') || has('sheer') || has('bare'))) return false
+  return !(f.age >= 14 && has('child')) && !(f.age >= 60 && has('young'))
 }
 /** How well a garment suits a person and where they go (0: never). */
 function suits(c: Card, o: Occasion, f: Figure): number {
   const w = wordsOf(c)
   const has = (s: string) => w.has(s)
-  if (f.age < 14 && (has('grown') || has('sheer') || has('bare'))) return 0
-  if (f.age >= 14 && has('child')) return 0
-  if (f.age >= 60 && has('young')) return 0
+  if (!forAge(c, f)) return 0
   // (a kilt, a robe: both words, so for anyone)
   if (f.frame > 0.5 && (has('her') || has('skirt')) && !has('his')) return 0
   const who = f.frame <= 0.5 && has('his') && !has('her') ? 0.05 : 1
@@ -192,10 +248,11 @@ function suits(c: Card, o: Occasion, f: Figure): number {
 /** Is this one of the garments a look asks for (its id, or a word of its card)? */
 const asked = (c: Card, l: string) => l.split(' ').some((w) => w === c.id || wordsOf(c).has(w))
 /** The whole look they go out in: of those there are garments for (none now and then, so not all are of a kind). */
-function lookOf(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice): Look | null {
+function lookOf(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, lean: Lean | null): Look | null {
   const l = LOOKS[o.id]
+  if (lean?.surprise) return null
   if (!l || d.of('no look').yes(['rain', 'wedding', 'party', 'sunday', 'market'].includes(o.id) ? 0 : 0.08)) return null
-  const f = ask.figure
+  const f = lean?.crossed === 'look' ? other(ask.figure) : ask.figure
   const odds = l.map((q) => {
     const n = typeof q.odds === 'number' ? q.odds : q.odds(f)
     const wants = Object.entries(q.on).filter(([, w]) => w !== '-') as [Slot, string][]
@@ -204,9 +261,28 @@ function lookOf(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice): Look | 
   return odds.some((v) => v > 0) ? d.of('look').pick(l, odds) : null
 }
 /** Nothing at all worn on the legs or over them clashes, and what is locked stays. */
-function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Look | null): On {
+function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Look | null, lean: Lean | null): On {
   const f = ask.figure
   const on: On = {}
+  const cold = o.id === 'winter' || o.id === 'rain'
+  /** where one of the other's is looked for, and the one thing that is from anywhere */
+  let cross: Slot | null = null
+  const odd = lean?.surprise ? d.of('odd').pick(['hat', 'shoes', 'over', 'neck', 'bottom'] as const) : null
+  const suit = (c: Card) => {
+    if (lean && c.slot === odd && forAge(c, f) && !ofOther(c, isOf(f))) return 1
+    // (a chain or beads that are always on them are anyone's)
+    const theirs = lean && (c.slot === cross || lean.crossed === 'look' || (c.slot === 'jewel' && lean.taste.mark === 'jewel'))
+    return theirs ? Math.max(suits(c, o, f), suits(c, o, other(f))) : suits(c, o, f)
+  }
+  /** Whatever the wish: never a bare trunk, and nothing short or bare beside a headscarf. */
+  const may = (c: Card) => {
+    const w = wordsOf(c)
+    if (w.has('shirtless') || breaksOn(c, f)) return false
+    // (a surprise is not the bath robe in the street)
+    if (o.id !== 'sleep' && c.slot === 'over' && w.has('sleep')) return false
+    if (c.id === 'hijab') return !!lean?.covered || (!lean?.crossed && !Object.values(on).some(isShort))
+    return !lean?.covered || !(isShort(c) || w.has('bare') || w.has('sheer') || w.has('hood'))
+  }
   const byId = new Map(cards.map((c) => [c.id + c.slot, c]))
   for (const s of ask.lock ?? []) {
     const w = ask.was?.[s]
@@ -216,34 +292,64 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
   const taken = (s: Slot) => (ask.lock?.has(s) ?? false) || Object.values(on).some((c) => c.instead?.includes(s))
   const pick = (s: Slot, more: (c: Card) => number = () => 1) => {
     if (on[s] || taken(s)) return
-    const l = cards.filter((c) => c.slot === s && Object.values(on).every((q) => !clash(c, q)))
+    const all = cards.filter((c) => c.slot === s && Object.values(on).every((q) => !clash(c, q) && !(lean && clash(q, c))) && (!lean || may(c)))
     // (what does not belong here is left at home; only a top, trousers and shoes there must be)
     const need = s === 'top' || s === 'bottom' || s === 'shoes'
     const wish = look?.on[s]
-    const first = l.map((c) => (wish && suits(c, o, f) > 0 && asked(c, wish) ? Math.max(suits(c, o, f), 0.4) * more(c) : 0))
-    // (what the look asks for, when there is any of it; something else now and then)
-    const any = first.some((v) => v > 0)
-    const odds = l.map((c, i) => {
-      const q = suits(c, o, f)
-      return first[i] || (q >= 0.1 || need ? q * more(c) * (any ? 0.03 : 1) : 0)
-    })
-    if (odds.some((v) => v > 0)) on[s] = d.of(s).pick(l, odds)
+    const from = (l: readonly Card[], least = need ? 0 : 0.1, how = suit) => {
+      const first = l.map((c) => (wish && how(c) > 0 && asked(c, wish) ? Math.max(how(c), 0.4) * more(c) : 0))
+      // (what the look asks for, when there is any of it; something else now and then)
+      const any = first.some((v) => v > 0)
+      const odds = l.map((c, i) => {
+        const q = how(c)
+        return first[i] || (q >= least ? q * more(c) * (any ? 0.03 : 1) : 0)
+      })
+      if (odds.some((v) => v > 0)) on[s] = d.of(s).pick(l, odds)
+      return !!on[s]
+    }
+    if (!lean || (s !== 'top' && s !== 'bottom')) return void from(all)
+    // (their kind of fit: what belongs here, else one from elsewhere that is not out of its season, else whatever there is)
+    const mine = (c: Card) => s === cross || lean.crossed === 'look' || !ofOther(c, isOf(f))
+    const theirs = all.filter((c) => (fitOf(c) === 'tight') === lean.tight && mine(c))
+    const else_ = (c: Card) => (forAge(c, f) && !(cold && isShort(c)) && !['bare', 'sheer'].some((n) => o.never?.includes(n) && wordsOf(c).has(n)) ? Math.max(suit(c), 0.3) : 0)
+    const own = o.id === 'sleep' || (s === 'bottom' && ['sport', 'beach', 'summer'].includes(o.id))
+    void (from(theirs, 0.1) || (!own && from(theirs, 0.1, else_)) || (lean.tight && from(all.filter((c) => fitOf(c) !== 'loose'))) || from(all))
   }
   const goes = (s: Slot | 'dress') => {
+    if (lean && s !== 'dress' && (s === lean.taste.mark || s === odd)) return o.id !== 'sleep'
     const wish = s === 'dress' ? look?.dress : look?.on[s] && (look.on[s] === '-' ? false : ['hands', 'back', 'wrist', 'jewel', 'neck'].includes(s) ? d.of(`${s} too`).yes(0.72) : true)
     return wish ?? d.of(`${s}?`).yes(o.often[s] ?? 0)
   }
   const whole = (c: Card) => !!c.instead?.includes('bottom')
-  const dress = !on.bottom && goes('dress')
-  const layer = goes('over') && cards.some((c) => c.slot === 'over' && suits(c, o, f) > 0.2)
+  if (lean) {
+    if (lean.covered) pick('hat', (c) => (c.id === 'hijab' ? 1 : 0))
+    // (what is always on them goes on first, so nothing else is in its way; the same with what is the other one's)
+    const mark = lean.taste.mark
+    if (mark && mark !== 'glasses' && o.id !== 'sleep') pick(mark, (c) => (mark === 'neck' ? (['scarf', 'kerchief'].includes(c.id) ? 1 : 0) : c.instead?.length ? 0 : 1))
+    if (lean.crossed) {
+      const e = d.of('crossed')
+      for (const s of (['over', 'neck', 'bottom', 'top'] as const).map((s) => [s, e() * (s === 'top' ? 0.6 : 1)] as const).toSorted((a, b) => b[1] - a[1])) {
+        if (on[s[0]]) continue
+        cross = s[0]
+        pick(cross, (c) => (ofOther(c, isOf(f)) ? 1 : 0))
+        if (on[s[0]]) break
+        cross = null
+      }
+    }
+  }
+  const [tie, held] = [!!on.neck?.tags?.includes('tie'), !!on.neck?.tags?.includes('braces')]
+  const dress = !on.bottom && !held && goes('dress')
+  const layer = !held && goes('over') && cards.some((c) => c.slot === 'over' && suits(c, o, f) > 0.2)
   // (what goes under a jacket is thin, and a tie wants a collar)
-  const tied = goes('neck') && f.frame > 0.4 && (o.id === 'sunday' || o.id === 'old' || o.id === 'wedding')
+  const tied = tie || (goes('neck') && f.frame > 0.4 && (o.id === 'sunday' || o.id === 'old' || o.id === 'wedding'))
   pick(
     'top',
     (c) =>
       (whole(c) ? (dress ? 6 : 0) : dress ? 0.15 : 1) *
       (layer && (c.bulk ?? 1) > 1 ? (o.id === 'winter' ? 0.8 : 0.15) : 1) *
-      (tied && !c.tags?.includes('collar') ? 0.15 : 1) *
+      (tied && !c.tags?.includes('collar') ? (tie ? 0 : 0.15) : 1) *
+      // (a shirt hanging out)
+      (lean && lean.neat < MESSY && c.tuck ? 0.4 : 1) *
       (c.tags?.includes('dress') && !whole(c) ? 0 : 1),
   )
   if (!on.top) pick('top')
@@ -263,7 +369,7 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
     const broad = straw[2] > 70 && straw[2] < 95 && straw[0] > 0.72
     // (a crown is what a party is for)
     const meant = !!ask.style || o.id === 'party' || o.id === 'fantasy'
-    if (!d.of('hat on').yes(broad ? (meant ? 0.55 : 0.22) : meant ? 0.85 : 0.6)) delete on.hat
+    if (lean?.taste.mark !== 'hat' && !d.of('hat on').yes(broad ? (meant ? 0.55 : 0.22) : meant ? 0.85 : 0.6)) delete on.hat
   }
   return on
 }
@@ -411,10 +517,11 @@ function follow(c: Card, k: number, ground: string, p: Palette, d: Dice): string
 /** Quieter, when another garment already has the strong colour. */
 const calm = (h: string) => (strong(h) > 0.085 ? shade(h, { c: 0.085 / strong(h), l: (0.55 - light(h)) * 0.12 }) : h)
 
-function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Parts {
+function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null, lean: Lean | null): Parts {
   const f = ask.figure
   const kid = f.age < 13
-  const p = palette(d.of('palette'), o.id)
+  const fond = lean?.colour
+  const p = fond ? fondOf(d.of('palette'), o.id, lean.taste.colour.id, fond === 'all', ask.skin) : palette(d.of('palette'), o.id)
   const way = {
     ...d.of('way').pick(
       WAYS,
@@ -422,6 +529,10 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     ),
     ...look?.way,
   }
+  // (the colour they are fond of is on what is seen first: the coat, or the top under an apron)
+  const first = on.over && !on.over.tags?.includes('bib') && (fond === 'all' || madeOf(on.over) !== 'denim') ? 'over' : 'top'
+  const gave = way[first]
+  if (fond) for (const s of ['top', 'bottom', 'over'] as const) way[s] = s === first ? 'main' : way[s] === 'main' ? gave : way[s]
   // ── grounds ──
   const ground: Partial<Record<Slot, string>> = {}
   const whole = on.top && !on.bottom
@@ -445,23 +556,23 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     if (legs && light(b) > 0.8 && o.id !== 'beach' && o.id !== 'sleep') b = shade(b, { l: 0.74 - light(b), c: 1.15 })
     if (legs && !['party', 'fantasy', 'beach', 'sleep', 'sport'].includes(o.id) && d.of('calm legs').yes(kid ? 0.4 : 0.85)) b = calm(b)
     ground.bottom = b
-    if (madeOf(on.bottom!) === 'denim' && d.of('blue').yes(0.8))
+    if (madeOf(on.bottom!) === 'denim' && fond !== 'all' && d.of('blue').yes(0.8))
       ground.bottom = jitter(d.of('which blue').pick(DENIMS, o.id === 'work' ? [4, 3, 3, 1, 1.5, 0.6, 0.4, 0.3] : [3, 3, 2, 1.5, 2, 1.4, 1, 0.8]), d.of('blue j'))
   }
   if (seen('over')) {
     ground.over = way.over === 'neutral' ? shade(p.neutral, { l: -0.1 - 0.2 * d.of('over')(), c: 1.3 }) : p[way.over]
-    if (madeOf(on.over!) === 'denim') ground.over = jitter(d.of('coat blue').pick(DENIMS, [3, 2, 3, 2, 1, 1, 1, 0.5]), d.of('coat blue j'))
-    if (on.over!.id === 'leather') ground.over = d.of('hide').pick(LEATHERS, [2, 3, 1, 4, 1])
+    if (madeOf(on.over!) === 'denim' && fond !== 'all') ground.over = jitter(d.of('coat blue').pick(DENIMS, [3, 2, 3, 2, 1, 1, 1, 0.5]), d.of('coat blue j'))
+    if (on.over!.id === 'leather' && !fond) ground.over = d.of('hide').pick(LEATHERS, [2, 3, 1, 4, 1])
   }
   if (suit) {
-    const c = light(ground.over!) > 0.6 && d.of('dark').yes(0.7) ? p.second : ground.over!
-    ground.over = ground.bottom = light(c) > 0.72 ? shade(c, { l: 0.68 - light(c) }) : c
+    const c = !fond && light(ground.over!) > 0.6 && d.of('dark').yes(0.7) ? p.second : ground.over!
+    ground.over = ground.bottom = light(c) > 0.72 && !fond ? shade(c, { l: 0.68 - light(c) }) : c
     if (light(ground.top!) < 0.6 && !(ask.lock?.has('top') ?? false)) ground.top = p.neutral
   }
   // one strong colour over a large area at most: the garment that keeps it is the outermost, or the dice's
   const large = (['over', 'top', 'bottom'] as const).filter((s) => ground[s] && strong(ground[s]!) > 0.115 && !(ask.lock?.has(s) ?? false))
   if (large.length > 1) {
-    const keep = d.of('strong').pick(large, large.map((s) => (s === 'top' ? 1.4 : 1))) // prettier-ignore
+    const keep = fond && large.includes(first) ? first : d.of('strong').pick(large, large.map((s) => (s === 'top' ? 1.4 : 1))) // prettier-ignore
     for (const s of large) if (s !== keep) ground[s] = calm(ground[s]!)
   }
   // ── which garment has the pattern ──
@@ -512,18 +623,37 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     else if (clothOf(kinds.bottom)?.loud && clothFor(kinds.bottom!, on.top!, o, f) > 0) kinds.top = kinds.bottom
     else if (madeOf(on.bottom!) !== 'suit' && kinds.top) kinds.bottom = kinds.top
   }
+  // (who does not care: a stripe with a check)
+  if (lean && lean.neat < MESSY && d.of('stripe and check').yes(0.5)) {
+    const put = (s: Slot, l: readonly ClothKind[]) => {
+      if (!may.includes(s as (typeof may)[number])) return
+      const odds = l.map((k) => clothFor(k, on[s]!, o, f))
+      if (odds.some((v) => v > 0)) kinds[s] = d.of(`mixed ${s}`).pick(l, odds)
+    }
+    put('top', ['stripes', 'breton', 'ticking', 'upright', 'bandsWide'])
+    put(on.over ? 'over' : 'bottom', ['plaid', 'gingham', 'tartan', 'windowpane', 'glen'])
+  }
   // ── what stands by what ──
   // (velvet is deep; cloth is not the colour of the skin; the top and the legs are one colour or clearly two)
   for (const x of ['top', 'bottom', 'over'] as const) if (ground[x] && kinds[x] === 'velvet' && light(ground[x]!) > 0.6) ground[x] = shade(ground[x]!, { l: -0.25, c: 1.2 })
+  /** `apart`, and of its two ways (lighter, darker) the one that is still the colour they are fond of. */
+  const away = (x: Slot, from: string, gap: number): string => {
+    const h = ground[x]!
+    if (!fond || x !== first) return apart(h, from, gap)
+    const [l, c, t] = lch(h)
+    const id = calledOf(h)
+    const two = [light(from) + gap + 0.01, light(from) - gap - 0.01].filter((q) => q > 0.2 && q < 0.95).toSorted((a, b) => Math.abs(a - l) - Math.abs(b - l)).map((q) => hexOf([q, c, t])) // prettier-ignore
+    return Math.abs(l - light(from)) >= gap ? h : (two.find((q) => calledOf(q) === id) ?? apart(h, from, gap))
+  }
   const free = (x: Slot) => !!ground[x] && !(ask.lock?.has(x) ?? false)
-  if (free('top') && unlike(ground.top!, ask.skin) < 0.12) ground.top = apart(ground.top!, ask.skin, 0.13)
-  if (suit) ground.over = ground.bottom = apart(ground.over!, ground.top!, 0.17)
+  if (free('top') && unlike(ground.top!, ask.skin) < 0.12) ground.top = away('top', ask.skin, 0.13)
+  if (suit) ground.over = ground.bottom = away('over', ground.top!, 0.17)
   else if (set && free('bottom')) ground.bottom = ground.top
   else if (ground.top && free('bottom')) {
     ground.bottom = apart(ground.bottom!, ground.top, 0.17)
     if (light(ask.skin) > 0.3 && unlike(ground.bottom, ask.skin) < 0.08) ground.bottom = apart(shade(ground.bottom, { l: light(ground.bottom) > light(ground.top) ? 0.1 : -0.1 }), ground.top, 0.17)
   }
-  if (!suit && free('over') && ground.top) ground.over = apart(ground.over!, ground.top, 0.12)
+  if (!suit && free('over') && ground.top) ground.over = away('over', ground.top, 0.12)
   // ── how each is worn ──
   const out: Parts = {}
   const sewn = d.of('sewn').yes(o.sewn)
@@ -532,7 +662,8 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     const l = [p.thread, p.accent, p.neutral, p.main].filter((c) => unlike(c, g) > 0.17)
     return l.length ? l[0] : shade(g, { l: light(g) > 0.55 ? -0.3 : 0.32 })
   }
-  const worn = o.wear ? o.wear[0] + (o.wear[1] - o.wear[0]) * d.of('wear')() : 0
+  const usual = o.wear ? o.wear[0] + (o.wear[1] - o.wear[0]) * d.of('wear')() : 0
+  const worn = !lean ? usual : lean.neat < MESSY ? Math.max(usual, 0.4 + 0.45 * d.of('worn out')()) : lean.neat > NEAT ? 0 : usual
   let bordered = 0
   for (const s of WORN) {
     const c = on[s]
@@ -543,7 +674,8 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     }
     const e = d.of(`wears ${s}`)
     const big = ground[s]
-    const g = big ?? small(c, s, p, ground, ask, o, e)
+    // (socks that go with nothing they have on; or all the small things of one leather and one colour)
+    const g = big ?? (s === 'socks' && lean && lean.neat < MESSY ? e.of('odd').pick(SOCKS) : small(c, s, p, ground, ask, o, e, !!lean && (lean.neat > NEAT || fond === 'all')))
     const k = kinds[s]
     const q = clothOf(k)
     const w: Worn = { id: c.id }
@@ -575,7 +707,7 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
       } else if (madeOf(c) === 'denim') {
         cloth.stitch = d.of('jeans').pick(['jeans', 'double', 'run'], [3, 2, 1])
         cloth.thread ??= light(g) > 0.75 ? shade(g, { l: -0.25, c: 1.5 }) : jitter('#d8a45a', e.of('thread'), 0.7)
-        cloth.wear = Math.round((0.1 + 0.6 * e.of('worn')() ** 1.5) * 100) / 100
+        cloth.wear = Math.round((0.1 + 0.6 * e.of('worn')() ** 1.5) * (lean && lean.neat > NEAT ? 0.2 : 1) * 100) / 100
       } else if (sewn && s !== 'socks' && s !== 'neck' && !(q!.loud > 1)) {
         cloth.stitch = stitch
         cloth.thread ??= thread(g)
@@ -594,7 +726,7 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
     if (Object.keys(cloth).length) w.cloth = cloth
     out[s] = w
   }
-  marked(out, on, o, ask, d)
+  marked(out, on, o, ask, d, lean?.neat ?? 0.5)
   if (set && out.top && out.bottom) {
     const [a, b] = [out.top, out.bottom]
     if (a.kind === b.kind) {
@@ -607,7 +739,7 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null): Pa
 /** tops without an opening in front: a drawing may lie across the chest (other cards say so with the word `whole`) */
 const WHOLE = new Set(['candy-dress', 'tier-dress', 'bubble-dress', 'tee', 'tee-in', 'long-in', 'tank', 'jersey', 'rollneck', 'hoodie', 'sundress'])
 /** One drawing on one garment that is plain and seen; and on worn trousers a patch. */
-function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice) {
+function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice, neat: number) {
   const e = d.of('mark')
   const m = MARKS[o.id]
   const f = ask.figure
@@ -658,7 +790,7 @@ function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice) {
   }
   // (what works gets mended: a knee, an elbow)
   const rough = o.id === 'work' || o.id === 'garden' || (o.id === 'school' && isKid(f)) || (o.id === 'old' && f.frame > 0.4)
-  if (!rough || !e.of('mended').yes(o.id === 'work' ? 0.4 : 0.22)) return
+  if (neat > NEAT || !(rough || neat < MESSY) || !e.of('mended').yes(o.id === 'work' || neat < MESSY ? 0.4 : 0.22)) return
   const legs = on.bottom && !['skirt', 'suit'].includes(madeOf(on.bottom)) && on.bottom.id !== 'leggings' && on.bottom.id !== 'shorts'
   const elbow = on.top && !on.over && plain('top') && KNITTED.has(out.top!.kind ?? '')
   const of = isKid(f) ? e.of('patch').pick(['square', 'heartPatch', 'oval'] as const) : 'square'
@@ -670,14 +802,16 @@ function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice) {
  *  stay from the skins, and what there is when none of the outfit's own colours will do. */
 export const LIKE_SKIN = 0.09
 const GLOVES = ['#3f5a48']
+const SOCKS = ['#c8433c', '#e6bf4a', '#5f8f56', '#47739f', '#8463a5', '#f1ece2']
 /** The colours of the small things: shoes, socks, a hat, a scarf. */
-function small(c: Card, s: Slot, p: Palette, on: Partial<Record<Slot, string>>, ask: Ask, o: Occasion, d: Dice): string {
+function small(c: Card, s: Slot, p: Palette, on: Partial<Record<Slot, string>>, ask: Ask, o: Occasion, d: Dice, same = false): string {
   const was = lch(c.colors[0] ?? '#808080')
   const hide = was[2] > 30 && was[2] < 85 && was[1] > 0.02 && was[0] < 0.7
   const near = on.over ?? on.top ?? p.main
   if (s === 'shoes' || s === 'back' || s === 'wrist') {
     // (rubber boots: gay ones in the rain, green or brown at work)
     if (c.id === 'wellies') return d.pick([p.accent, p.main, p.second, '#3f5a48', p.leather], o.id === 'rain' || ask.figure.age < 13 ? [4, 3, 2, 1, 0] : [1, 0, 1, 3, 2])
+    if (same) return c.id === 'wellies' || !hide ? (s === 'shoes' && was[0] > 0.8 ? p.neutral : p.accent) : p.leather
     if (hide) return d.yes(0.75) ? p.leather : jitter(d.pick(LEATHERS), d.of('j'))
     if (s === 'shoes' && was[0] > 0.8) return d.pick([p.neutral, '#f3f0e8', p.accent, p.second], [2, 3, 2, 1])
     return d.pick([p.accent, p.second, p.main, p.leather], [3, 1.4, 1, 1])
@@ -689,6 +823,7 @@ function small(c: Card, s: Slot, p: Palette, on: Partial<Record<Slot, string>>, 
       : d.pick([p.neutral, p.accent, p.main], [3, 1.6, 1])
   if (s === 'hands') return [p.accent, p.second, p.main, ...GLOVES].find((x) => SKINS.every((q) => unlike(x, q) > LIKE_SKIN))!
   if (s === 'hat') {
+    if (hide && same) return p.leather
     if (hide && d.yes(0.75)) return d.pick([jitter(c.colors[0], d.of('j')), p.leather, shade(p.neutral, { l: -0.12 }), '#4a4d52'], [2, 2, 1.4, 1])
     const straw = was[2] > 70 && was[2] < 95 && was[0] > 0.72
     if (straw) return jitter(c.colors[0], d.of('j'))
@@ -725,18 +860,28 @@ export type Outfit = { parts: Parts; style: Mood }
 export function dress(cards: ReadonlyMap<string, Card>, seed: number, ask: Ask): Outfit {
   const all = [...cards.values()].filter((c) => WORN.includes(c.slot))
   const map = new Map(cards)
+  if (ask.is) ask = { ...ask, figure: asOf(ask.figure, ask.is) }
+  const { taste } = ask
+  const lean = taste ? leanOf(dice(seed).of('lean'), ask, taste) : null
   let best: Outfit | null = null
   let far = -1
   const others = Object.fromEntries(Object.entries(ask.was ?? {}).filter(([s]) => !WORN.includes(s as Slot))) as Parts
   for (let k = 0; k < (ask.recent?.length ? 6 : 1); k++) {
     const d = dice(seed).of(`outfit ${k}`)
-    const o = OCCASIONS.find((q) => q.id === ask.style) ?? d.of('where').pick(OCCASIONS, OCCASIONS.map((q) => q.odds(ask.figure))) // prettier-ignore
-    const look = lookOf(all, o, ask, d)
-    const on = choose(all, o, ask, d, look)
+    const own = !ask.style && lean && !lean.surprise && taste!.style && yes(d.of('style'), taste!.style.often) ? taste!.style.id : ask.style
+    const o = OCCASIONS.find((q) => q.id === own) ?? d.of('where').pick(OCCASIONS, OCCASIONS.map((q) => q.odds(ask.figure))) // prettier-ignore
+    const look = lookOf(all, o, ask, d, lean)
+    const on = choose(all, o, ask, d, look, lean)
     // (never without a top and something on the legs; what is put on so is coloured as the rest)
     const plain = dressed(map, Object.fromEntries(Object.entries(on).map(([s, c]) => [s, { id: c.id }])))
     for (const s of ['top', 'bottom'] as const) if (plain[s] && !on[s]) on[s] = map.get(plain[s].id)
-    const parts = coloured(on, o, ask, d, look)
+    const parts = coloured(on, o, lean?.crossed ? { ...ask, figure: other(ask.figure) } : ask, d, look, lean)
+    if (taste?.mark === 'glasses' && !others.glasses)
+      parts.glasses = {
+        id: dice(seed)
+          .of('glasses')
+          .pick([...cards.values()].filter((c) => c.slot === 'glasses')).id,
+      }
     const hides = Object.values(on).flatMap((c) => c.instead ?? [])
     const kept = Object.fromEntries(Object.entries(others).filter(([s]) => !hides.includes(s as Slot)))
     const one: Outfit = { parts: { ...kept, ...parts }, style: o.id }

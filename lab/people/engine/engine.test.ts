@@ -12,7 +12,7 @@ import { FEATURES, featuresAt, MOVES, movesAt } from './faceFields'
 import { makeHead } from './head'
 import { front } from '../headKit'
 import { diceOf } from './looks'
-import { HERS, HIS, isGrown, isWoman, touched, TOUCHES, touchesFor, TOUCH_NAMES } from './touches'
+import { frameAt, HERS, HIS, isGrown, isWoman, touched, TOUCHES, touchesFor, TOUCH_NAMES } from './touches'
 import { hairBy, HAIR_KINDS } from './hairs'
 
 const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
@@ -248,13 +248,13 @@ describe('getting dressed', () => {
   })
   it('whoever was made before is still who they were: what is added takes no throw of theirs', () => {
     // (five hundred of them as they were before a hand could fix a body; without their clothes, hair and ways, which are
-    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise)
-    const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 }))
+    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise: the 55 who changed are not here)
+    const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 })).filter((w) => !w.figure.is)
     expect(
       createHash('sha1')
         .update(JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)))
         .digest('hex'),
-    ).toBe('e153916bd4faf0459f64719bbc5acb17157961d4')
+    ).toBe('1333634562587811c704955326b464843696822f')
   })
   it('a body fixed by hand is laid over the throw before hair and clothes are chosen for it', () => {
     let beards = 0
@@ -263,14 +263,16 @@ describe('getting dressed', () => {
       expect(anyone(cards, k, undefined, {}, { fixed: {} })).toEqual(free)
       if (free.figure.age >= 14) continue
       const old = anyone(cards, k, undefined, {}, { fixed: { age: 65, height: 1.75 } })
-      expect([old.figure.age, old.figure.height, old.figure.frame]).toEqual([65, 1.75, free.figure.frame])
+      expect([old.figure.age, old.figure.height]).toEqual([65, 1.75])
+      // (grown, it may turn out that they changed: their bones stay)
+      expect(frameAt(old.figure, 'bones')).toBeCloseTo(free.figure.frame, 1)
       expect(old.hair, `${k}: the hair is still a child's`).not.toBe(free.hair)
       expect(wrong(old.parts)).toEqual([])
       const tags = Object.values(old.parts).flatMap((w) => cards.get(w.id)!.tags ?? [])
       expect(tags.filter((t) => t === 'child' || t === 'young')).toEqual([])
       if (old.parts.beard) beards++
       // (and as tall for the new age as it was for its own)
-      const taller = (f: Figure) => Math.sign(f.height - heights(f.age, f.frame)[1])
+      const taller = (f: Figure) => Math.sign(+(f.height - heights(f.age, frameAt(f, 'bones'))[1]).toFixed(6))
       expect(taller(anyone(cards, k, undefined, {}, { fixed: { age: 65 } }).figure)).toBe(taller(free.figure))
       expect(anyone(cards, k + 1, free, { face: true, clothes: true }, { fixed: { age: 65 } }).figure.age).toBe(65)
     }
