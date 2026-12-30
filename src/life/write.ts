@@ -323,7 +323,8 @@ function meets(d: Desk, who: string, m: Move, t: number): Met {
   const [x0, x1] = [Math.min(...way.map((p) => p[0])) - NEAR, Math.max(...way.map((p) => p[0])) + NEAR]
   const [z0, z1] = [Math.min(...way.map((p) => p[1])) - NEAR, Math.max(...way.map((p) => p[1])) + NEAR]
   let out: Met = 'none'
-  for (const { id } of d.w.people) {
+  // (`pace`: a runner covers more ground between two looks than one who walks)
+  for (const { id, walk: pace } of d.w.people) {
     if (id === who) continue
     const own = d.lists[id]
     const l = tail(own, t)
@@ -375,7 +376,7 @@ function meets(d: Desk, who: string, m: Move, t: number): Met {
         break
       }
       if (u >= to) break
-      u = Math.min(to, u + Math.max(0.05, (gap - may) / (walk + 1.5)))
+      u = Math.min(to, u + Math.max(0.05, (gap - may) / (walk + Math.max(1.5, pace))))
     }
   }
   return out
@@ -1067,19 +1068,19 @@ function cut(d: Desk, whom: readonly string[], t: number, as: Readonly<Record<st
   }
   whom.forEach(stop)
   for (;;) {
-    const p = d.w.people.find(({ id }) => !still.has(id) && [...still].some(([who, at]) => !hiddenAt(d.lists[who], t) && comesBy(tail(d.lists[id], t), at, t)))
+    const p = d.w.people.find(({ id, walk }) => !still.has(id) && [...still].some(([who, at]) => !hiddenAt(d.lists[who], t) && comesBy(tail(d.lists[id], t), at, t, walk)))
     if (!p) return
     stop(p.id)
   }
 }
 /** Whether a list passes that near a place from a moment on. */
-function comesBy(l: readonly Move[], at: P, t: number): boolean {
+function comesBy(l: readonly Move[], at: P, t: number, pace: number): boolean {
   const end = arrives(l[l.length - 1])
   for (let u = t; ;) {
     const gap = far(whereAt(l, u), at)
     if (gap < 0.5 && !hiddenAt(l, u)) return true
     if (u >= end) return false
-    u = Math.min(end, u + Math.max(0.05, (gap - 0.5) / 1.5))
+    u = Math.min(end, u + Math.max(0.05, (gap - 0.5) / Math.max(1.5, pace)))
   }
 }
 /** Notes of what is not so any more go; those of moves that stay, stay. */
