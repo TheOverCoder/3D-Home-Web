@@ -1,0 +1,202 @@
+import type { Recipe } from '../../people/engine/recipe'
+import { person, type Wish } from '../../people/engine/people'
+import type { Card } from '../../people/engine/rules'
+import { selfIn } from '../../people/engine/self'
+import { dressing, type Dressed, type Ready } from '../../people/engine/cut'
+import { closetOf, outfitFor, type Closet, type Need } from '../cloth/closet'
+import { dice } from '../base/dice'
+import { arrives, moveAt, read } from '../../../src/life/read'
+import { CHANGE, SWAP, wears, wearsNext, type Wear } from '../../../src/life/wears'
+import { DAY, type Move, type Person, type State, type World } from '../../../src/life/rows'
+import { tasteIn, type Taste } from '../../../src/life/self'
+
+// Who wears what, while a day is played. What for is read from the written day (src/life/wears.ts); here is one closet a
+// person, made once, and the body in other clothes: made ahead in a Worker while they are on their way to where they change,
+// the last of it a step a frame, and put on only where nobody sees it: out of sight, or behind the screen under the falling
+// garment (../place/changing.ts). A person is held in what they have on and in what comes next, never more.
+
+/** so many seconds before they change the other clothes are begun (real ones, at the pace of life) */
+const AHEAD = 45
+/** how much of the change behind the screen the garment hides all of them (from `SWAP` on) */
+const HIDDEN = 0.05
+
+/** what was praised is taken so often, whatever the day would have */
+const LIKED = 0.5
+/** From so many hearts a friend's colour may come to be one's own too, and how often it does. */
+const LEANS = { from: 0.5, odds: 0.3 } as const
+
+type Kept = {
+  who: Person
+  wish: Wish
+  closet: Closet
+  /** which outfit is on */
+  on: number
+  /** put on by the player: it stays until they change by themselves, at `from` */
+  mine: { outfit: number; from: number } | null
+  /** the outfit that was praised last: it is worn more often after */
+  liked: number | null
+  /** the next, in the making or made */
+  next: { outfit: number; ready: Ready | null; steps: Generator<void, Dressed> | null; done: Dressed | null } | null
+}
+/** What is needed of the page: who makes a body, who puts it on, and whether someone is seen now. */
+export type Room = {
+  make(r: Recipe): Promise<Ready>
+  redress(id: string, d: Dressed): void
+  seen(id: string): boolean
+}
+const FOR: Record<Wear['what'], Need> = { plain: 'plain', work: 'work', sport: 'sport', out: 'out', cold: 'cold', sleep: 'sleep', robe: 'robe' }
+/** How far through the change behind the screen they are (0 to 1); null: they are not at it. */
+export function changing(l: readonly Move[], t: number): number | null {
+  const m = l[moveAt(l, t)]
+  if (m?.act !== CHANGE || t < arrives(m)) return null
+  return (t - arrives(m)) / Math.max(0.1, m.to - arrives(m))
+}
+const tasteOf = ({ figure }: Wish, seed: number) => tasteIn(seed, figure, selfIn(figure, seed))
+/** Friends come to look a little alike: now and then one is fond of the colour of their best friend. */
+function leaning(who: Person, tastes: ReadonlyMap<string, Taste>, seed: number): Taste {
+  const own = tastes.get(who.id)!
+  const [best] = Object.entries(who.friends).toSorted((a, b) => b[1] - a[1])
+  const theirs = best && best[1] >= LEANS.from && tastes.get(best[0])
+  return theirs && dice(seed).of('leans').yes(LEANS.odds) ? { ...own, colour: { id: theirs.colour.id, often: own.colour.often } } : own
+}
+const topOf = (p: Wish['parts']) => (p.over ?? p.top)?.colors?.[0] ?? '#c9b99a'
+
+export class Dresses {
+  private readonly all: Kept[]
+  private busy = false
+  private last: number | null = null
+  /** after a leap in time: what is worn there is put on as soon as it is made, seen or not */
+  private leapt = new Set<string>()
+  constructor(
+    readonly world: World,
+    looks: Readonly<Record<string, Wish>>,
+    cards: ReadonlyMap<string, Card>,
+    readonly room: Room,
+  ) {
+    const seedOf = (id: string) => looks[id]?.moves?.seed
+    const tastes = new Map(world.people.flatMap(({ id }) => (seedOf(id) === undefined ? [] : [[id, tasteOf(looks[id], seedOf(id)!)] as const])))
+    this.all = world.people.flatMap((who): Kept[] => {
+      const wish = looks[who.id]
+      const seed = seedOf(who.id)
+      if (!wish || seed === undefined) return []
+      const closet = closetOf(cards, wish, seed, leaning(who, tastes, seed))
+      // (what everyone knows them in is what they work in, or a child's for every day)
+      const own = closet.outfits.findIndex((o) => o.for === (who.kid ? 'plain' : 'work'))
+      closet.outfits[own] = { ...closet.outfits[own], parts: wish.parts }
+      return [{ who, wish, closet, on: own, mine: null, next: null, liked: null }]
+    })
+    for (const q of this.all) this.leapt.add(q.who.id)
+  }
+  private of = (id: string) => this.all.find((q) => q.who.id === id)
+  /** the rains there are */
+  rain: (t: number) => boolean = () => false
+  /** Which outfit of theirs it is: one a day for each occasion, and another each time they go behind the screen. */
+  private pick(q: Kept, w: Wear): number {
+    const { outfits } = q.closet
+    const d = dice(this.world.n)
+      .of('wears')
+      .of(q.who.id)
+      .of(w.seen ? w.from : Math.floor(w.from / DAY))
+      .of(w.what)
+    if (q.liked !== null && (w.what === 'plain' || w.what === 'out') && d.of('liked').yes(LIKED)) return q.liked
+    return outfits.indexOf(outfitFor(q.closet, FOR[w.what], d))
+  }
+  /** What they are to be seen in now, or will be when they come out. */
+  private due(q: Kept, l: readonly Move[], t: number): { outfit: number; wear: Wear } {
+    const wear = (read(l, t).hidden && wearsNext(this.world, q.who, l, t, this)) || wears(this.world, q.who, l, t, this)
+    if (q.mine && q.mine.from !== wear.from) q.mine = null
+    return { outfit: q.mine?.outfit ?? this.pick(q, wear), wear }
+  }
+  /** What someone has on, and why, for their card; the closet it is of. */
+  now(id: string, lists: State['lists'], t: number): { closet: Closet; on: number; wear: Wear; mine: boolean; liked: boolean } | null {
+    const q = this.of(id)
+    const l = lists[id]
+    if (!q || !l?.length) return null
+    return { closet: q.closet, on: q.on, wear: wears(this.world, q.who, l, t, this), mine: !!q.mine, liked: q.liked === q.on }
+  }
+  /** The player chose: it is put on as soon as it is made, until they change by themselves. */
+  wear(id: string, outfit: number, lists: State['lists'], t: number) {
+    const q = this.of(id)
+    if (!q) return
+    q.mine = null
+    q.mine = { outfit, from: this.due(q, lists[id], t).wear.from }
+    this.leapt.add(id)
+  }
+  /** The player praises what they have on ("איזה מעיל!"). */
+  praise(id: string) {
+    const q = this.of(id)
+    if (q) q.liked = q.on
+  }
+  /** What is seen at a folding screen: how far through, how tall they are, what they take off and put on. */
+  behind(id: string, lists: State['lists'], t: number): { u: number; was: string; now: string } | null {
+    const q = this.of(id)
+    const l = lists[id]
+    const u = l?.length ? changing(l, t) : null
+    if (!q || u === null) return null
+    const of = (k: number) => topOf(q.closet.outfits[k].parts)
+    const next = this.pick(q, wears(this.world, q.who, l, l[moveAt(l, t)].to - 0.01, this))
+    if (u < SWAP) this.was.set(id, of(q.on))
+    return { u, was: this.was.get(id) ?? of(q.on), now: of(next) }
+  }
+  private readonly was = new Map<string, string>()
+  /** One frame: `t` the world's seconds, `pace` how many of them go by in a real one. */
+  step(lists: State['lists'], t: number, pace = 1) {
+    if (this.last !== null && (t < this.last || t - this.last > Math.max(1, pace))) for (const q of this.all) this.leapt.add(q.who.id)
+    this.last = t
+    let made = false
+    for (const q of this.all) {
+      const id = q.who.id
+      const l = lists[id]
+      if (!l?.length) continue
+      const u = changing(l, t)
+      const now = this.due(q, l, t).outfit
+      const wants = now !== q.on ? now : this.soon(q, l, t, pace)
+      if (q.next && q.next.outfit !== wants) this.lose(q)
+      if (wants === null || wants === q.on) {
+        this.leapt.delete(id)
+        continue
+      }
+      if (!q.next && !this.busy) void this.begin(q, wants)
+      const n = q.next
+      // (the mesh and its bones: one step a frame, of one person)
+      if (n?.ready && !n.done && !made) {
+        made = true
+        const s = (n.steps ??= dressing(n.ready)).next()
+        if (s.done) n.done = s.value
+      }
+      if (!n?.done || wants !== now) continue
+      const free = !this.room.seen(id) || this.leapt.has(id) || (u !== null && u >= SWAP && u <= SWAP + Math.max(HIDDEN, pace / 40))
+      if (!free) continue
+      this.room.redress(id, n.done)
+      q.on = n.outfit
+      q.next = null
+      this.leapt.delete(id)
+    }
+  }
+  /** The outfit after the next change, when that is near. */
+  private soon(q: Kept, l: readonly Move[], t: number, pace: number): number | null {
+    const w = wearsNext(this.world, q.who, l, t, this)
+    return w && w.from - t < AHEAD * Math.max(1, pace / 4) ? this.pick(q, w) : null
+  }
+  private async begin(q: Kept, outfit: number) {
+    const mine = (q.next = { outfit, ready: null, steps: null, done: null } as NonNullable<Kept['next']>)
+    this.busy = true
+    try {
+      const ready = await this.room.make(person(`guest ${q.who.id}`, { ...q.wish, parts: q.closet.outfits[outfit].parts }))
+      if (q.next === mine) mine.ready = ready
+    } catch (x) {
+      // (they stay in what they have on)
+      console.error(x)
+    }
+    this.busy = false
+  }
+  private lose(q: Kept) {
+    const p = q.next?.done?.p
+    p?.mesh.geometry.dispose()
+    p?.mesh.skeleton.dispose()
+    q.next = null
+  }
+  drop() {
+    for (const q of this.all) this.lose(q)
+  }
+}

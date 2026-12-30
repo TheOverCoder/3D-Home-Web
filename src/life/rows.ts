@@ -59,6 +59,8 @@ export const SORTS = [
   'basin', // before a basin: where hands are washed
   'tv', // a seat that looks at a television
   'screen', // free floor before a television, turned to it: room to lie there, feet away from it
+  'wardrobe', // before a wardrobe's doors
+  'changing', // behind the folding screen of a bedroom: where one changes clothes
   'stove', // on one's feet at a stove or a kitchen's counter: where food is made
   'bedin', // beside a bed indoors, to lie down on it
 ] as const

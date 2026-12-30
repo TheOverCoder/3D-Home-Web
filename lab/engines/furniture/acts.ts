@@ -66,6 +66,7 @@ const STAND: [string, string[], number, number][] = [
   ['crates', ['pick-table'], 0, 1],
   ['dresser', ['dust'], 0, 1],
   ['trolley', ['pour'], 0, 1],
+  ['wardrobe', ['choose'], 0, 1],
 ]
 /** A floor that a room kept free for it (`Layout.keep`, by its name): what is done on it, by those who stand apart there. */
 const FLOOR: Record<string, string[]> = { dance: ['sway', 'step-touch', 'twist', 'groove', 'disco', 'bop'] }
@@ -100,6 +101,7 @@ export const WORDS = [
     'pet-low',
     'shade',
     'hips',
+    'change',
     'floor',
     'sit-knees',
     'read',
@@ -156,6 +158,8 @@ export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
   }
   // (a floor to dance on first: four on it at most, turned to the room's middle, the rest of the places for the rest)
   for (const k of L.keep) {
+    // (behind the screen, looking out: folding.ts)
+    if (k.of === 'change') out.push({ kind: 'stand', at: [k.at![0], fy, k.at![1]], turn: k.at![2], act: 'change', room: [0.3, 0.3] })
     const words = k.of && FLOOR[k.of]
     if (!words) continue
     const [cx, cz, rx, rz] = [(k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2, (k.x1 - k.x0) / 2, (k.z1 - k.z0) / 2]
@@ -192,7 +196,9 @@ export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
           .filter((m) => m.kind !== 'stand')
           .map((m, j) => (m.kind !== 'sit' && m.kind !== 'lie' ? m : { ...m, act: m.act ?? (ON[i.kind] || !at ? actOf(i.kind, m, d.of(`${k} ${j}`)) : d.of(`${k} ${j}`).pick(at)) }))
   }
-  for (const [kind, words, u, side] of STAND)
+  // (where one changes clothes the wardrobe comes first)
+  const changes = L.keep.some((k) => k.of === 'change')
+  for (const [kind, words, u, side] of changes ? STAND.toReversed() : STAND)
     for (const [k, i] of L.items.filter((q) => q.kind === kind).entries()) {
       if (!words.length || k > 1) continue
       const [c, n] = [Math.cos(i.turn), Math.sin(i.turn)]

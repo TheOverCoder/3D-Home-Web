@@ -325,7 +325,7 @@ export function indoors(id: string, pieces: readonly Piece[], mid: P): Want[] {
       const name = `${id}:in:${k}.${j}`
       const step = (x: number, z: number): Try => ({ foot: plus(m.at, turn(x, z, m.yaw)), at: m.at, yaw: m.yaw })
       if (m.kind === 'stand') {
-        const sort: Sort | null = m.act === 'wash' ? 'basin' : COOKS.has(m.act ?? '') ? 'stove' : null
+        const sort: Sort | null = m.act === 'wash' ? 'basin' : m.act === 'choose' ? 'wardrobe' : m.act === 'change' ? 'changing' : COOKS.has(m.act ?? '') ? 'stove' : null
         if (sort) out.push({ id: `${name}:${sort}`, sort, thing: name, many: 1, first: 3, tries: [{ foot: m.at, at: plus(m.at, turn(0, 0.4, m.yaw)), yaw: m.yaw }] })
         continue
       }

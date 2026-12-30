@@ -55,6 +55,18 @@ export const SHOTS: Shots = {
     { u: 0.2, view: 2.6 },
     { u: 0.7, view: 2.6 },
   ],
+  choose: [
+    { u: 0.12, view: 1.8 },
+    { u: 0.52, view: 1.2 },
+    { u: 0.76, view: 1.8 },
+    { u: 0.9, view: 2.6 },
+  ],
+  change: [
+    { u: 0.12, view: 0.5 },
+    { u: 0.24, view: 0.5 },
+    { u: 0.31, view: 0.5 },
+    { u: 0.45, view: 0.5 },
+  ],
   outfit: [
     { u: 0.02, view: 0.9 },
     { u: 0.15, view: 0.9 },

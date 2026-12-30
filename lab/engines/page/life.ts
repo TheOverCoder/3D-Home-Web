@@ -7,6 +7,9 @@ import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type S
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
 import { doorsOf } from '../place/doors'
+import { Cutter } from '../../people/engine/cut'
+import { Dresses } from '../life/dresses'
+import { closetKey, closetOn } from './closet'
 import { Homes } from '../place/homes'
 import { keep as keepAs } from '../place/keep'
 import { PlaceStage, type Actor } from '../place/stage'
@@ -98,6 +101,9 @@ export class Life {
   /** the rains there were, for how wet it is */
   private rains: { t: number; to: number }[] = []
   private play: Play | null = null
+  /** who wears what, and who makes the bodies for it */
+  private dresses: Dresses | null = null
+  private cutter: Cutter | null = null
   /** the homes that have a room, one of them open at a time */
   private homes: Homes | null = null
   private ones: One[] = []
@@ -157,6 +163,9 @@ export class Life {
     this.turn++
     this.homes?.drop()
     this.homes = null
+    this.dresses?.drop()
+    this.cutter?.drop()
+    this.dresses = this.cutter = null
     this.stage?.drop()
     this.stage = this.world = this.state = this.play = null
     this.stands(null)
@@ -237,6 +246,9 @@ export class Life {
       }
       this.homes = new Homes(stage, (this.play.rooms = roomsOf(world)))
       this.play.show(this.state)
+      const [play, cutter] = [this.play, (this.cutter = new Cutter(store, 'cut.js'))]
+      this.dresses = new Dresses(world, LOOKS, creator.cards(), { make: (r) => cutter.make(r), redress: (id, to) => stage.redress(id, to), seen: (id) => play.drawn(id) })
+      this.dresses.rain = (t) => this.rains.some((q) => q.t <= t && t < q.to)
       this.people()
       stage.drive = this.frame
       // (it opens near someone: from far off five people are five dots)
@@ -338,11 +350,13 @@ export class Life {
     // (whoever looks on is the one they notice, at the pace of life)
     const eye = this.s.cam.position
     this.play.player = this.pace === 1 && eye.y < EYE ? eye.toArray(this.eye) : null
+    this.dresses?.step(this.state.lists, this.t, this.plays ? this.pace : 1)
     this.play.step(this.t, dt)
     // (the home of whoever is gone with opens; nobody is seen in the others)
     const gone = this.ones.find((o) => o.p.id === this.followed)?.a?.p.root.position
     this.homes?.step(this.s.cam, gone ?? null)
     this.play.open = this.homes?.open ?? null
+    this.folds()
     this.ui.shut.hidden = !this.play.open
     this.camera(dt)
     this.looked -= dt
@@ -353,6 +367,17 @@ export class Life {
       this.look()
     }
     this.over()
+  }
+  /** The folding screen of the open home, by whoever changes behind it. */
+  private folds() {
+    const folds = this.homes?.folds
+    if (!folds) return
+    const home = this.homes!.open
+    for (const o of this.ones) {
+      const q = this.now(o.p.id)?.site?.startsWith(`${home}:`) && this.dresses?.behind(o.p.id, this.state!.lists, this.t)
+      if (q) return folds.at(q.u, o.a?.mover.figure.tall, q.was, q.now)
+    }
+    folds.at(null)
   }
   private readonly eye: [number, number, number] = [0, 0, 0]
   private readonly raining = () => this.rains.some((q) => q.t <= this.t && this.t < q.to)
@@ -579,6 +604,14 @@ export class Life {
     this.wrote = ''
     if (who) this.fill()
   }
+  /** What is pressed in their closet. */
+  private readonly closets = (who: string) => ({
+    wear: (outfit: number) => this.dresses?.wear(who, outfit, this.state!.lists, this.t),
+    praise: () => {
+      this.dresses?.praise(who)
+      this.fill()
+    },
+  })
   private wrote = ''
   private fill() {
     const o = this.ones.find((q) => q.p.id === this.card)
@@ -589,7 +622,8 @@ export class Life {
     const goes = m.way && this.t < arrives(m)
     // (what happened to them today is told beside what they do, not in the middle of an answer or a wish)
     const now = line(m, o.p, this.world!, !wish && (m.offer || m.scene) ? this.state! : undefined, this.t)
-    const key = [now, goes, !!wish, this.followed === o.p.id].join('|')
+    const closet = this.dresses?.now(o.p.id, this.state!.lists, this.t) ?? null
+    const key = [now, goes, !!wish, this.followed === o.p.id, closetKey(closet)].join('|')
     if (key === this.wrote) return
     this.wrote = key
     const is = [byId(rows.lives, o.p.life)?.label, ...o.p.traits.map((q) => byId(rows.traits, q)?.label)].filter(Boolean)
@@ -600,6 +634,7 @@ export class Life {
     this.ui.card.replaceChildren(
       el('div', { className: 'top' }, pic, el('div', {}, el('b', { textContent: o.p.name }), el('span', { textContent: is.join(' · ') })), close),
       el('p', { textContent: `${goes ? 'עוד בדרך. ' : ''}${now}` }),
+      ...(closet ? [closetOn(closet, !!o.p.she, this.closets(o.p.id))] : []),
       ...(wish ? [el('p', { className: 'said', textContent: `„${wish.words}”` })] : []),
       row(
         chip(this.followed === o.p.id ? 'להפסיק ללוות' : 'ללוות', this.followed === o.p.id, () => this.follow(this.followed === o.p.id ? null : o.p.id)),

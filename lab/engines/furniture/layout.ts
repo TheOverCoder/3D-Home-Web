@@ -64,7 +64,7 @@ const BOARDS = new Set(['menu', 'mirror', 'eyechart', 'blackboard', 'clock'])
 export class Layout {
   items: Item[] = []
   /** what may never be stood on: before the door (first) and before a niche */
-  keep: (Box & { of?: 'niche' | 'dance' })[] = []
+  keep: (Box & { of?: 'niche' | 'dance' | 'change'; /** the middle of what one changes behind, and which way it opens */ at?: [x: number, z: number, turn: number] })[] = []
   holes: Record<WallName, Hole[]> = { back: [], right: [], left: [], front: [], back2: [], right2: [] }
   faces: Record<WallName, Face>
   /** the walls that stand whole */

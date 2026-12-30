@@ -30,4 +30,19 @@ export const GOALS: readonly Goal[] = [
   goal({ id: 'reading', because: 'כדי לקרוא בשקט בחוץ', tags: ['read', 'rest'], need: 'rest', odds: 0.65, steps: with_('book', 'read'), within: 5 }),
   goal({ id: 'mending', because: 'כדי שהגדר תעמוד ישר', tags: ['fix', 'work'], need: 'work', odds: 0.65, steps: with_('tools', 'fence-mend'), within: 5 }),
   goal({ id: 'treat', because: 'כדי לאכול משהו טוב ביחד', tags: ['food', 'friends'], need: 'talk', odds: 0.65, steps: with_('tray', 'share'), within: 5 }),
+  // (at a wardrobe and behind its screen, where a bedroom has them. What they put on is read from what they do next: wears.ts)
+  goal({
+    id: 'dressing',
+    because: 'כדי לצאת בבגד הנכון',
+    tags: ['looks'],
+    need: 'fun',
+    // (only who has them at home may choose it, and it is far from most of what they do)
+    odds: 5,
+    steps: [
+      { part: 'fetch', does: 'clothes-fetch' },
+      { part: 'do', does: 'clothes-change' },
+      { part: 'back', does: 'clothes-look' },
+    ],
+    within: 2,
+  }),
 ]

@@ -1,4 +1,5 @@
 import { finish, focus, lampOn, lounge, maybe, other, OUT, PI, run, table, type Ctx, type RoomId } from './groups'
+import { folding } from './folding'
 import type { Item, WallName } from './layout'
 import { TRADES, TRADE_NEEDS } from './trades'
 export * from './groups'
@@ -53,6 +54,8 @@ const bedroom = (c: Ctx) => {
     L.wall('wardrobe', other(o), 0.9, { w: 0.9 }) ??
     L.wall('wardrobe', o, 0.5, { w: 0.8 }, { over: 0.35 })
   )
+  // (where somebody lives, a screen to change behind: in the rooms of the catalogue all is as it was)
+  if (L.body > 0.19) folding(c)
   const v = maybe(c, 1, 'vanity') ? (d.of('vanity').yes() ? L.wall('vanity', o, 0.75, { w: 0.95 }, { over: 0.7 }) : null) : null
   if (v) L.at('stool', v.x + OUT[o][0] * 0.42, v.z + OUT[o][1] * 0.42, v.turn + PI, {}, { gap: 0.0, group: v.group })
   else {

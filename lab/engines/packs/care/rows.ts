@@ -14,6 +14,9 @@ export const ROWS: PackRows = {
     row({ id: 'perfume', act: 'perfume', by: ['step', 'home'], need: 'fun', gives: 0.1, secs: [12, 25], sign: { hand: 'perfume' }, why: 'ריח טוב לפני שיוצאים', from: 13, hours: [17, 21] }, '{מתיז|מתיזה} קצת בושם', '{התבשם|התבשמה}', 'צוואר, צוואר, פרק היד', 'הדבורים יתבלבלו היום'),
     row({ id: 'mirror-pose', act: 'mirror-pose', by: ['basin', 'home'], need: 'fun', gives: 0.2, secs: [20, 40], sign: { picture: 'star' }, why: 'רק המראה רואה', hours: [9, 22] }, 'עושה פוזות מול המראה', '{עשה|עשתה} פוזות מול המראה', 'המראה מחאה כפיים. כמעט', 'נראה טוב, ועוד יותר מהצד'),
     row({ id: 'outfit', act: 'outfit', by: ['step', 'home'], need: 'fun', gives: 0.12, secs: [20, 40], sign: { picture: 'shirt' }, why: 'איך זה יושב', hours: [7, 18] }, '{בודק|בודקת} איך הבגד יושב', '{בדק|בדקה} איך הבגד יושב', 'ומאחור? גם מאחור', 'הבגד הזה אוהב אותי בחזרה'),
+    row({ id: 'clothes-fetch', act: 'choose', by: ['wardrobe'], need: 'fun', gives: 0.02, secs: [8, 14], sign: { picture: 'shirt' }, why: 'מה ללבוש?', who: 'grown' }, '{בוחר|בוחרת} בגד מהארון', '{בחר|בחרה} בגד מהארון', 'הארון מלא, ואין מה ללבוש', 'את זה? לא. את זה!'),
+    row({ id: 'clothes-change', act: 'change', by: ['changing'], need: 'fun', gives: 0.2, secs: [16, 16], sign: { picture: 'shirt' }, why: 'מאחורי הפרגוד', who: 'grown' }, '{מחליף|מחליפה} בגדים מאחורי הפרגוד', '{החליף|החליפה} בגדים מאחורי הפרגוד', 'לא להציץ', 'השרוול השני התחבא'),
+    row({ id: 'clothes-look', act: 'outfit', by: ['wardrobe'], need: 'fun', gives: 0.05, secs: [10, 18], sign: { picture: 'shirt' }, why: 'ועכשיו המראה', who: 'grown' }, '{בודק|בודקת} איך הבגד החדש יושב', '{בדק|בדקה} איך הבגד החדש יושב', 'סיבוב קטן, ועוד אחד', 'המראה אישרה'),
   ],
   scenes: [],
 }

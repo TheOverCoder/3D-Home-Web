@@ -637,6 +637,29 @@ export class PlaceStage {
       await each()
     }
   }
+  /** A guest in other clothes, at once: the body made for it (../../people/engine/cut.ts) stands as the old one stood and goes
+   *  on with what that did; the old one is let go. */
+  redress(id: string, { p, at }: Pick<Actor, 'p' | 'at'>) {
+    const a = this.guests.get(id)
+    if (!a) return
+    const { root, mesh } = a.p
+    p.root.position.copy(root.position)
+    p.root.quaternion.copy(root.quaternion)
+    p.root.visible = root.visible
+    for (const [k, b] of p.mesh.skeleton.bones.entries()) {
+      const o = mesh.skeleton.bones[k]
+      b.position.copy(o.position)
+      b.quaternion.copy(o.quaternion)
+    }
+    this.root.remove(root)
+    this.root.add(p.root)
+    this.tris += p.tris - a.p.tris
+    a.hands.wear(p)
+    Object.assign(a, { p, at, alive: new Alive(p.face) })
+    a.mover.meet(p)
+    mesh.geometry.dispose()
+    mesh.skeleton.dispose()
+  }
   /** Two do one thing: hand in hand all along, or a greeting before they talk. */
   private join(a: Actor, other: Actor | undefined, what: What) {
     if (!other || this.gone) return

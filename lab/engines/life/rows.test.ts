@@ -116,7 +116,7 @@ test('a row can happen: its sort is somewhere, and what it needs is not against 
   ])
   for (const l of [...Object.values(YARD), ...Object.values(THINGS)]) for (const r of l) there.add(r.sort)
   // (a seat that looks at a screen is a home's room's: sites.ts)
-  for (const t of ['seat', 'table', 'tv', 'screen'] as const) there.add(t)
+  for (const t of ['seat', 'table', 'tv', 'screen', 'wardrobe', 'changing'] as const) there.add(t)
   for (const s of SORTS) expect(there, s).toContain(s)
   for (const o of [...offers, ...scenes]) {
     if (o.hours) expect(o.hours[1] - o.hours[0], o.id).toBeGreaterThanOrEqual(2)

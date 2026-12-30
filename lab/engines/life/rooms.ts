@@ -30,10 +30,10 @@ const END = 0.64
 /** Which room a house may have, the first that its measure allows (`ROOMS`, a little under their least) and that is open. */
 const KINDS = ['living', 'cabin', 'farm', 'kitchen', 'study', 'hall'] as const
 /** One house of a place may have a room of another kind, where its measure allows: a bar or a party's room instead of a
- *  living room, or a bathroom. Every second place has such a house; which house and which kind go by the place's number.
+ *  living room, a bathroom, or a bedroom. Every second place has such a house; which house and which kind go by the place's number.
  *  Off: no house has one. */
 const VENUES = true
-const OTHER: readonly RoomId[] = ['bar', 'party', 'bathroom']
+const OTHER: readonly RoomId[] = ['bar', 'party', 'bathroom', 'bedroom']
 /** The house of a place whose room is tried as another kind first, and the kind; none: this place has no such house.
  *  `houses`: the names of those that are lived in, in the place's order. */
 export function otherOf(n: number, houses: readonly string[]): { house: string; kind: RoomId } | null {
@@ -59,6 +59,8 @@ export type RoomIn = {
   door: P
   /** where its television's screen is, and how high (none: it has none) */
   tv?: [x: number, y: number, z: number]
+  /** the floor behind its folding screen (../furniture/folding.ts), and which way that opens */
+  fold?: { at: P; yaw: number }
   /** the pieces one stands at (a sink, a stove, a counter), by where one stands: how high its edge is and how far before the
    *  feet (metres), for the mover (`before`) */
   edges: { at: P; rim: number; front: number }[]
@@ -206,6 +208,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
           tries: tries.map(([x, z]) => look(x, z, Math.atan2(screen.x - x, screen.z - z), [screen.x, screen.z])),
         })
     }
+    const fold = R.L.keep.find((q) => q.of === 'change')?.at
     // the edge of what one stands at: the nearest piece before the feet, a chest high at most (over that it is a hood)
     const edges = R.stands.flatMap((m) => {
       const [x, z, t] = [m.at[0], m.at[2], m.turn ?? 0]
@@ -214,7 +217,22 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
       return piece ? [{ at: out(x, z), rim: piece.y1 - FY > 1.2 ? 0.9 : piece.y1 - FY, front: Math.max(0.2, near(piece)) }] : []
     })
     const fitted: Fitted = {
-      room: { house: id, home: `${home}:home`, kind, tags: size.tags, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
+      room: {
+        house: id,
+        home: `${home}:home`,
+        kind,
+        tags: size.tags,
+        at: mid,
+        yaw,
+        half: [hx, hz],
+        door: out((hole.x0 + hole.x1) / 2, -hz - T / 2),
+        ...tv,
+        ...(fold && { fold: { at: out(fold[0], fold[1]), yaw: yaw + fold[2] } }),
+        edges,
+        values,
+        seed: made.seed,
+        ask,
+      },
       boxes,
       wants,
     }

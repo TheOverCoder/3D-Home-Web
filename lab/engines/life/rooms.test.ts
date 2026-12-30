@@ -137,9 +137,9 @@ test('the same place is the same world with its rooms, plain data; without them 
 const HOME = ['soup', 'oven', 'nap', 'toilet', 'wash-soap', 'dishes']
 test('one house of a place at most has a room of another kind, and every second place none', () => {
   const houses = ['a', 'b', 'c']
-  const got = Array.from({ length: 12 }, (_, n) => otherOf(n, houses))
-  expect(got.filter(Boolean).length).toBe(6)
-  expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom']))
+  const got = Array.from({ length: 16 }, (_, n) => otherOf(n, houses))
+  expect(got.filter(Boolean).length).toBe(8)
+  expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom', 'bedroom']))
   for (const o of got) if (o) expect(houses).toContain(o.house)
   expect(otherOf(0, [])).toBeNull()
 })
