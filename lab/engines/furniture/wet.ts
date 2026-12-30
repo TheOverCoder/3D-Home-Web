@@ -514,6 +514,8 @@ function basin(b: Bench, D: Design, a: Ask) {
     for (const s of [-1, 1])
       dress(b, D, b.d.of(`on ${s}`), 'bath', { x0: s < 0 ? -hx + 0.01 : r * 1.18 + 0.01, x1: s < 0 ? -r * 1.18 - 0.01 : hx - 0.01, z0: -hz + 0.02, z1: hz - 0.03, y: top, high: 0.26 }, 1)
   b.solid(-hx, hx, 0, top, -hz, hz)
+  // (the bowl stands on it: hands are washed over that edge, not over the counter's)
+  b.solid(-r * 1.18, r * 1.18, top, h, 0.03 - r, 0.03 + r)
 }
 function toilet(b: Bench, D: Design, a: Ask) {
   const [hx, hz] = [a.w / 2, a.d / 2]

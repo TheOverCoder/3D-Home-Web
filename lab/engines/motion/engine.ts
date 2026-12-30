@@ -8,6 +8,7 @@ import { Mover } from './mover'
 import type { Rest } from './act'
 import { FLOORS, HANDS, ownAct, RUNS, SITS, STANDS, temperIn, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
 import { goingOf, handOf } from './temper'
+import { oldEnough } from '../../../src/life/tags'
 import type { Temper } from '../../../src/life/temper'
 
 // The engine of movement: how someone moves (their pace, weight, age, mood, arms) and what they do now. What it makes is
@@ -230,7 +231,8 @@ export const waysIn = (w: Ways = {}): Values => ({ ...Object.fromEntries(WAY_KIN
 export function actOf(id: string, w: Ways = {}, age = 30, rest: Rest = 'stand'): string {
   const own = ownAct(id, w.seed ?? 0, age, temperIn(w))
   const [a, b] = [ACTS.get(own), ACTS.get(id)]
-  return w.seed && a && b && !!a.upper === !!b.upper && a.rest === b.rest && (rest === 'stand' || !ON_FEET.has(own)) && (rest !== 'lie' || LYING.has(own)) ? own : id
+  // (a way of it may be for the grown alone: a glass where others have a cup)
+  return w.seed && a && b && oldEnough({ age }, a) && !!a.upper === !!b.upper && a.rest === b.rest && (rest === 'stand' || !ON_FEET.has(own)) && (rest !== 'lie' || LYING.has(own)) ? own : id
 }
 /** What someone of these values does with nothing in particular to do: arms with a pose of their own have an act. */
 export const doingOf = (v: Values): string | null => (v.act !== 'none' ? (v.act as string) : (HELD[v.arms as string] ?? null))

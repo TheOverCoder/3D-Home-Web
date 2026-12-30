@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { Quaternion, Vector3 } from 'three'
 import { beforeAll, expect, test, vi } from 'vitest'
 import { TOOL_NAMES } from '../tools/engine'
 import { dice } from '../base/dice'
@@ -9,9 +8,8 @@ import { shapeOf } from '../../people/engine/people'
 import { ACTS } from './acts'
 import { readClips } from './clips'
 import engine, { WAYS_OF } from './engine'
-import { B, LEG, mannequin, type Mannequin } from './figure'
-import { LIMITS } from './solve'
-import type { Mover } from './mover'
+import { mannequin } from './figure'
+import { bad, watch } from './watch.check'
 
 // What movement owes, whoever moves and however: feet that stand do not slide and are not under the ground, joints go
 // where joints go, nothing jumps, and the same recipe is the same movement.
@@ -30,62 +28,6 @@ const anyBody = (k: number) => {
   const height = age < 10 ? d.in(1.15, 1.35) : age < 16 ? d.in(1.45, 1.7) : d.in(1.5, 1.95)
   return mannequin(shapeOf({ height, age, frame: d(), weight: d.in(-0.6, 1), muscle: d.in(-0.3, 1) }), d.pick([0.1, 0.16, 0.24]), {})
 }
-const NAMES = Object.keys(B) as (keyof typeof B)[]
-type Seen = { slide: number; under: number; jump: number; where: string; bend: number }
-/** Runs it and finds the worst of everything. `each`: called before every frame. */
-function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: number) => void, floor?: (x: number, z: number) => number): Seen {
-  const worst: Seen = { slide: 0, under: 0, jump: 0, where: '', bend: 0 }
-  const was = NAMES.map(() => new Quaternion())
-  const drift = [new Vector3(), new Vector3()]
-  const last = [0, 1].map(() => ({ heel: new Vector3(), toe: new Vector3(), down: false }))
-  const [heel, toe] = [new Vector3(), new Vector3()]
-  const n = Math.round(seconds * 60)
-  for (let i = 0; i < n; i++) {
-    each?.(i / 60)
-    mv.step(m, i / 60, 1 / 60)
-    m.root!.updateMatrixWorld(true)
-    for (const [k, b] of NAMES.entries()) {
-      const q = m.bones[b].quaternion
-      const sum = q.x + q.y + q.z + q.w
-      if (!Number.isFinite(sum)) throw new Error(`${b}: not a number at ${(i / 60).toFixed(2)}`)
-      const an = was[k].angleTo(q)
-      if (i > 1 && an > worst.jump) [worst.jump, worst.where] = [an, `${b} at ${(i / 60).toFixed(2)} of ${mv.act?.id}`]
-      was[k].copy(q)
-    }
-    const f = mv.figure
-    for (const s of [0, 1] as const) {
-      const bone = m.bones[s ? 'ankleR' : 'ankleL'] as unknown as { matrixWorld: never }
-      heel.set(0, -f.ankle, -f.heel).applyMatrix4(bone.matrixWorld)
-      toe.set(0, -f.ankle, f.toe).applyMatrix4(bone.matrixWorld)
-      const g = (p: Vector3) => (floor ? floor(p.x, p.z) : 0)
-      worst.under = Math.max(worst.under, g(heel) - heel.y, g(toe) - toe.y)
-      const at = mv.foot(s)
-      const l = last[s]
-      if (at.down && l.down) {
-        // (what stands is the edge it rolls on: the lower one)
-        const [a, b] = heel.y < toe.y ? [heel, l.heel] : [toe, l.toe]
-        drift[s].x += a.x - b.x
-        drift[s].z += a.z - b.z
-        worst.slide = Math.max(worst.slide, Math.hypot(drift[s].x, drift[s].z))
-      } else drift[s].set(0, 0, 0)
-      l.down = at.down
-      l.heel.copy(heel)
-      l.toe.copy(toe)
-      // a knee bends back and only back
-      const c = mv.body.c
-      const kn = 2 * Math.atan2(c[LEG[s][1] * 4], c[LEG[s][1] * 4 + 3])
-      if (kn < -0.02 || kn > LIMITS.knee + 0.02) worst.bend = Math.max(worst.bend, Math.abs(kn))
-    }
-  }
-  return worst
-}
-const bad = (name: string, w: Seen, jump: number, slide = 0.01) => [
-  ...(w.slide > slide ? [`${name}: a standing foot slid ${(w.slide * 100).toFixed(1)} cm`] : []),
-  ...(w.under > 0.006 ? [`${name}: a foot ${(w.under * 100).toFixed(1)} cm under the ground`] : []),
-  ...(w.jump > jump ? [`${name}: jumped ${w.jump.toFixed(2)} (${w.where})`] : []),
-  ...(w.bend ? [`${name}: a knee at ${w.bend.toFixed(2)}`] : []),
-]
-
 test('anyone, however they walk', () => {
   const out: string[] = []
   for (let k = 1; k <= 120; k++) {

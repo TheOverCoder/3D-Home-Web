@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
 import { TAGS } from '../../../src/life/tags'
-import { OFFERS } from '../life/offers'
-import { SCENES } from '../life/scenes'
+import { ALL } from '../life/events'
 import { ACTS } from './acts'
 import { actsWith, countOf, countWith, tagged } from './tagged'
 
@@ -15,6 +14,7 @@ const STANDS_IN = [
   'pick-bun', 'playground', 'post-scarf', 'spelling', 'splash', 'spy', 'stitches', 'treasure', 'tree-scarf', 'wish',
 ]
 
+const { offers: OFFERS, scenes: SCENES } = ALL
 const acts = [...ACTS.values()]
 test('every movement says what it is about, but for the plain ones', () => {
   expect(acts.filter((a) => !a.tags?.length).map((a) => a.id).sort()).toEqual(PLAIN) // prettier-ignore

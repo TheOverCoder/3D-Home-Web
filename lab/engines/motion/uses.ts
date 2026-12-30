@@ -1,3 +1,4 @@
+import { packed } from '../packs/index.acts'
 import type { Act } from './act'
 import { ACTS } from './acts'
 
@@ -49,6 +50,7 @@ const CARRIED: Record<string, string> = {
   letter: 'carry-small',
   rag: 'carry-small',
   pencil: 'carry-small',
+  ...packed('carried'),
 }
 /** What is done with a thing when more than one act could be, or its own act holds another like it (null: only carried). */
 const USED: Record<string, string | null> = {
@@ -69,6 +71,7 @@ const USED: Record<string, string | null> = {
   hose: 'hose',
   log: 'put-log',
   stone: 'put-stone',
+  ...packed('used'),
 }
 /** The act that simply carries a thing of ../tools: over a walk, a seat, or standing. */
 export const carryOf = (what: string): string => CARRIED[what] ?? 'carry-low'

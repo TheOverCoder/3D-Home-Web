@@ -1,6 +1,7 @@
 import { LIVES, TRAITS } from './lives'
 import { OFFERS } from './offers'
 import type { Event, Rows } from '../../../src/life/rows'
+import { PACK_ROWS } from '../packs/index.rows'
 import { SCENES } from './scenes'
 
 // What happens now and then, and what comes of it. One that asks something of the player waits, and hurts nobody when it is
@@ -91,4 +92,4 @@ export const EVENTS: readonly Event[] = [
     'המשקפיים {שלו|שלה} נעלמו שוב', { given: 'קראת לעזרה, והם נמצאו תוך דקה. על הראש', passed: 'בערב הם נמצאו לבד. על הראש, כמובן' }),
 ]
 
-export const ALL: Rows = { offers: OFFERS, scenes: SCENES, lives: LIVES, traits: TRAITS, events: EVENTS }
+export const ALL: Rows = { offers: [...OFFERS, ...PACK_ROWS.offers], scenes: [...SCENES, ...PACK_ROWS.scenes], lives: LIVES, traits: TRAITS, events: EVENTS }

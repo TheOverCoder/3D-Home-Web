@@ -1,4 +1,5 @@
 import { CHARACTERS, isCharacter, suits, type Character, type Temper } from '../../../src/life/temper'
+import { packed, waysWith } from '../packs/index.acts'
 import type { Manner } from './gait'
 import type { Key } from './pose'
 
@@ -140,7 +141,7 @@ export type WayKind = keyof typeof WAYS_OF
 export const WAY_KINDS = Object.keys(WAYS_OF) as WayKind[]
 
 /** One thing done in other ways: whoever does it has one of these for their own (the first is the usual one). */
-export const ALSO: Record<string, readonly string[]> = {
+export const ALSO = waysWith({
   wave: ['wave', 'wave-low', 'wave-two', 'wave-fingers', 'wave-brow', 'wave-big', 'greet'],
   talk: ['talk', 'talk-one', 'talk-beat', 'talk-open', 'talk-clasp', 'explain'],
   explain: ['explain', 'talk-round', 'talk-beat', 'count', 'talk-open'],
@@ -165,7 +166,7 @@ export const ALSO: Record<string, readonly string[]> = {
   hammer: ['hammer', 'hammer-high', 'hammer-tap'],
   drink: ['drink', 'tea', 'drink-up'],
   flower: ['flower', 'flower-bow', 'flower-arm'],
-}
+})
 /** Whom each of them suits. What has no line here suits anyone. */
 export const SUIT: Record<string, Temper> = {
   'wave-low': [0, -0.3, -0.3, 0.8],
@@ -206,6 +207,7 @@ export const SUIT: Record<string, Temper> = {
   'drink-up': [0.6, 0.7, 0.9, -0.2],
   'flower-bow': [-0.2, -0.5, -0.6, -0.8],
   'flower-arm': [1, 0.8, 0.6, 0.4],
+  ...packed('suit'),
 }
 /** how much a temper turns the dice to what suits it */
 const TURNS = 2.5
