@@ -23,9 +23,9 @@ import { begin, write } from '../../../src/life/write'
 // `node lab/engines/shoot/people.mjs <baked> job.json out.png lab/engines/shoot/homes.ts`, job: { W, H, n, cols?, shots }.
 // A shot: `two` (two in one room), `door` (one in the doorway of a closed home), `tv` (one before the television),
 // `cut` (an open home from its cut side); `hour` lights it otherwise (22: night), `far`, `up` and `side` move the camera,
-// `house` asks for one home, `k` for a later moment.
+// `house` asks for one home, `k` for a later moment, `offer` for somebody who does that (a row's name) in a `cut`.
 
-type Shot = { what: 'two' | 'door' | 'tv' | 'cut'; hour?: number; far?: number; up?: number; side?: number; k?: number; house?: string }
+type Shot = { what: 'two' | 'door' | 'tv' | 'cut'; hour?: number; far?: number; up?: number; side?: number; k?: number; house?: string; offer?: string }
 const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
 ;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; cols?: number; shots: Shot[] }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
@@ -83,7 +83,7 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
         const hit = at(arrives(m) + 9, room, id)
         if (hit) return hit
       }
-      if (s.what === 'cut' && m.site?.includes(':in:') && m.to - arrives(m) > 12) {
+      if (s.what === 'cut' && m.site?.includes(':in:') && m.to - arrives(m) > 12 && (!s.offer || s.offer === m.offer)) {
         const hit = at(arrives(m) + 9, room, id)
         if (hit) return hit
       }
