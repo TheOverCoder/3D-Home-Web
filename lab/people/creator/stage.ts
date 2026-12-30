@@ -8,6 +8,7 @@ import motion, { ACTS, FACES, pair, tell, type Mover, type Rest, type Together, 
 import { toolOf } from '../../engines/tools/engine'
 import { seatFor, type Refs } from '../../engines/motion/needs'
 import { pieceBefore, type Stood } from '../../engines/motion/stood'
+import { mayTouch } from '../../engines/motion/touches'
 import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
@@ -161,7 +162,9 @@ export class Stage {
     if (this.chair) this.chair.root.visible = on
     if (this.piece) this.piece.root.visible = on
   }
-  put(p: Person) {
+  /** `age`: theirs, who is there now (another one of the same age, when it is not said) */
+  put(p: Person, age = this.ages[0]) {
+    this.ages[0] = age
     const was = this.person
     if (was) {
       this.scene.remove(was.root)
@@ -201,6 +204,8 @@ export class Stage {
   private guest: { person: Person; mover: Mover; alive: Alive } | null = null
   private two: Together | null = null
   private wait = 0
+  /** how old the two are: what is for the grown stops when one of them is not */
+  private readonly ages: [number | undefined, number | undefined] = [undefined, undefined]
   private gift: { built: Built; mid: THREE.Vector3; half: number } | null = null
   /** Someone else comes, and the two do one thing, over and over. */
   with(guest: Person, how: Values, what: What, gift = 'bread', seed = 1) {
@@ -209,6 +214,8 @@ export class Stage {
       this.guest = { person: guest, mover: motion.make(how, seed), alive: new Alive(guest.face) }
       this.scene.add(guest.root)
     }
+    this.ages[1] = how.age as number
+    if (!mayTouch(what, this.ages)) return this.leave()
     this.doing = what
     this.seatOf(HOW)
     this.mover.rest('stand', 0)
@@ -226,8 +233,9 @@ export class Stage {
   private begin() {
     const { person, guest, doing } = this
     if (!person || !guest || !doing) return
+    if (!mayTouch(doing, this.ages)) return this.leave()
     this.wait = 0
-    this.two = pair({ mover: this.mover, person }, guest, doing, { x: 0, z: 0, yaw: Math.PI / 2 }, this.gift?.half)
+    this.two = pair({ mover: this.mover, person }, guest, doing, { x: 0, z: 0, yaw: Math.PI / 2 }, this.gift?.half, { ages: this.ages })
     // (hand in hand they come towards us)
     if (doing === 'walk') {
       this.two = pair({ mover: this.mover, person }, guest, doing, { x: -0.3, z: 0, yaw: 0 })

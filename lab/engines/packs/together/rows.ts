@@ -4,7 +4,8 @@ import type { PackRows } from '../pack'
 // Ten things that take two, and three small ones for couples. Where the two bodies touch is ../../motion/touches.ts; here is who
 // does it, where, and what is told of it. What is for two who are dear to each other (a kiss, a long hug, a slow dance, a walk
 // hand in hand) is played only by two whose hearts say so, both ways: the living world asks (../../life/touching.ts), and two
-// who are not so near stand and talk. So the words of these say only that the two are together.
+// who are not so near stand and talk (so the list has them a talk's distance apart, and the others come the last step). So the
+// words of these say only that the two are together.
 
 const GROWN = [{ who: 'grown' }, { who: 'grown' }] as const
 const two = (a: string, b = a) => [
@@ -34,7 +35,7 @@ export const ROWS: PackRows = {
     row({ id: 'shoulder-rest', tags: ['love', 'rest'], roles: two('shoulder-rest', 'shoulder-give'), from: 18, by: ['seat'], apart: 0.5, face: 'one', need: 'rest', gives: 0.8, secs: [20, 45], sign: { picture: 'heart' }, why: 'רגע שקט לשניים', odds: 0.5,
       lines: ['עוד דקה. או שתיים.', 'לא לזוז, מצאתי מקום טוב.', 'שקט פה. גם אצלך?'] },
       '{יושב|יושבת} קרוב [ל]', both('{ישב|ישבה} קרוב [ל] @'), 'אף אחד לא הסתכל בשעון', 'הספסל התרחב במיוחד. לא היה צורך'),
-    row({ id: 'slow-dance', tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp'], apart: 0.6, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
+    row({ id: 'slow-dance', tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
       lines: ['אין מוזיקה. מי צריך מוזיקה?', 'רק לא על הרגל. תודה.', 'עוד שיר אחד. גם הוא בראש.'] },
       'בערב שקט [עם]', both('{רקד|רקדה} לאט [עם] @'), 'הפנס השתדל להאיר חלש', 'את השיר שמעו רק שניים'),
     row({ id: 'comfort', tags: ['love', 'feel'], roles: [{ act: 'comfort' }, { act: 'comforted' }], by: ['step', 'square', 'tree', 'wall', 'fence'], apart: 0.6, face: 'each', need: 'talk', gives: 0.7, secs: [16, 30], sign: { picture: 'heart' }, why: 'מילה טובה', odds: 0.4,
@@ -54,10 +55,10 @@ export const ROWS: PackRows = {
       haul: { ...STROLL, to: ['tree', 'flowers', 'grass', 'square', 'lamp', 'statue'] },
       lines: ['לאט, אין לנו לאן למהר.', 'עוד סיבוב? עוד סיבוב.', 'פה היה פעם שביל. הוא עוד כאן, מתחת לעשב.'] },
       '{מטייל|מטיילת} [עם]', both('{טייל|טיילה} [עם], לאט'), 'הלכו לשום מקום, והגיעו בזמן'),
-    row({ id: 'couple-kiss', tags: ['love'], roles: two('couple-kiss'), from: 18, by: ['step'], apart: 0.6, face: 'each', need: 'talk', gives: 0.6, secs: [10, 12], sign: { picture: 'heart' }, why: 'רגע ליד הדלת', odds: 0.4,
+    row({ id: 'couple-kiss', tags: ['love'], roles: two('couple-kiss'), from: 18, by: ['step'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [10, 12], sign: { picture: 'heart' }, why: 'רגע ליד הדלת', odds: 0.4,
       lines: ['כבר הולכים? עוד רגע.', 'לחזור מהר. ואם לא מהר, אז עם לחם.', 'עוד אחד לדרך. הדרך קצרה, אבל בכל זאת.'] },
       'ברגע ליד הדלת [עם]', both('{עמד|עמדה} רגע ליד הדלת [עם]'), 'הדלת הסתכלה לצד השני', 'שלום אחד שלקח קצת יותר זמן'),
-    row({ id: 'couple-hug', tags: ['love'], roles: two('couple-hug'), from: 18, by: ['step', 'tree', 'arch', 'flowers'], apart: 0.5, face: 'each', need: 'talk', gives: 0.6, secs: [12, 20], sign: { picture: 'heart' }, why: 'רגע קרוב', odds: 0.4,
+    row({ id: 'couple-hug', tags: ['love'], roles: two('couple-hug'), from: 18, by: ['step', 'tree', 'arch', 'flowers'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [12, 20], sign: { picture: 'heart' }, why: 'רגע קרוב', odds: 0.4,
       lines: ['עוד לא. עוד קצת.', 'ככה טוב.', 'היה יום ארוך. עכשיו פחות.'] },
       'ברגע קרוב [עם]', both('{עמד|עמדה} רגע אחד ארוך [עם] @'), 'היום נעשה קל יותר בכמה קילו'),
   ],

@@ -5,6 +5,7 @@ import { ACTS } from './acts'
 import { mannequin, type Mannequin } from './figure'
 import { Mover } from './mover'
 import { pair } from './pair'
+import { ALL as ROWS } from '../life/events'
 import { TOUCHES, type Touch, type TouchName } from './touches'
 import { armsIn } from './watch.check'
 
@@ -73,7 +74,7 @@ const may = (t: Touch, who: Who) => Math.max(t.from ?? 0, ...t.acts.map((id) => 
 function played(what: TouchName, x: Who, y: Who, side: 1 | -1 = 1) {
   const row: Touch = TOUCHES[what]
   const [a, b] = [one(x, 1), one(y, 2)]
-  const two = pair(a, b, what, { x: 0, z: 0, yaw: 0 }, 0.1, { side })
+  const two = pair(a, b, what, { x: 0, z: 0, yaw: 0 }, 0.1, { side, ages: [BODIES[x].age, BODIES[y].age] })
   if (row.seat) for (const o of [a, b]) o.mover.rest('chair', 0.44)
   if (row.walks) a.mover.go(0.9)
   const w: Record<string, number> = { hand: 0, head: -1, face: 0, foot: 1, arm: 0, met: 0, elbow: 0, lips: 1, brow: 1 }
@@ -147,4 +148,22 @@ test('one remote, and only for one of them at a time; what is for the grown is f
   const at = (id: string, u: number) => (ACTS.get(id)!.holds ?? []).some((h) => h.what === 'remote' && u >= (h.from ?? 0) && u < (h.to ?? 1.01))
   for (let u = 0; u < 1; u += 0.01) expect(Number(at('tv-two', u)) + Number(at('tv-grab', u)), `at ${u.toFixed(2)}`).toBe(1)
   for (const [what, row] of Object.entries(TOUCHES) as [string, Touch][]) if (row.from) for (const id of row.acts) expect(ACTS.get(id)!.from, `${what}: ${id}`).toBe(row.from)
+})
+test('what is a couple’s is for two who are grown: its row, its acts and its scenes say so, and the two bodies do not begin otherwise', () => {
+  const couples = (Object.entries(TOUCHES) as [TouchName, Touch][]).filter(([, t]) => t.couple)
+  expect(couples.map(([what]) => what)).toEqual(['shoulder-rest', 'slow-dance', 'hand-walk', 'couple-kiss', 'couple-hug'])
+  for (const [what, { from, acts }] of couples) {
+    expect(from, what).toBe(18)
+    const scenes = ROWS.scenes.filter((s) => s.roles.some((r) => acts.includes(r.act)))
+    expect(scenes.length, what).toBeGreaterThan(0)
+    for (const s of scenes) expect([s.from, ...s.roles.map((r) => r.who)], s.id).toEqual([18, 'grown', 'grown'])
+    // (whoever asks, and with whatever: a child, a teenager, somebody of no known age)
+    const [a, b] = [one('tall', 1), one('short', 2)]
+    for (const ages of [[17, 30], [30, 17], [40, 9], [30, undefined], undefined] as ([number, number | undefined] | undefined)[])
+      expect(() => pair(a, b, what, null, 0.1, { ages }), `${what} ${ages?.join()}`).toThrow('grown')
+    expect(() => pair(a, b, what, null, 0.1, { ages: [18, 80] }), what).not.toThrow()
+  }
+  // (a child's own: a comfort, a hug, a hand to hold)
+  const [a, b] = [one('tall', 1), one('short', 2)]
+  for (const what of ['comfort', 'hug', 'walk'] as const) expect(() => pair(a, b, what, null, 0.1, { ages: [40, 7] }), what).not.toThrow()
 })

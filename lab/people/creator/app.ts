@@ -17,8 +17,9 @@ import { fitAll, type Values } from '../../engines/base/rows'
 import { settled } from '../../engines/base/engine'
 import clothes, { specOf } from '../../engines/clothes/engine'
 import { Tailor } from '../../engines/clothes/tailor'
-import { actOf, charactersAt, loadClips, PAIRS, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
+import { actOf, charactersAt, loadClips, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
 import { actFor } from '../engine/hands'
+import { offered, otherFor, suit } from './meet'
 import { HOW, Stage } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
@@ -142,7 +143,11 @@ async function make() {
         continue
       }
       const p = await assemble(store, whole(who))
-      stage.put(p)
+      const did = stage.doing
+      // (made another who may not do what the two did, younger or with a wide hat: the other one goes, and so does its button)
+      if (did && other && !suit(did, who, other.who)) stage.leave()
+      stage.put(p, who.figure.age)
+      if (did && !stage.doing) show()
       hand()
       $('wait').hidden = true
       $('fail').hidden = true
@@ -871,7 +876,7 @@ const VIEWS: Record<string, () => Node[]> = {
         stage.leave()
         show()
       }),
-      ...(Object.entries(PAIRS) as [What, string][]).map(([k, t]) => chip(t, stage.doing === k, () => void meet(k))),
+      ...offered(me).map(([k, t]) => chip(t, stage.doing === k, () => void meet(k))),
       ...(stage.doing ? [chip('מישהו אחר', false, () => void meet(stage.doing!, true))] : []),
     ),
     h('ביד'),
@@ -902,15 +907,16 @@ const WAYS: [WayKind, string, Values][] = [
   ['hand', 'עושים דברים', { act: 'explain' }],
 ]
 /** The other one of two: out of the dice, and the same one until another is asked for. */
-let other: { person: Person; how: Values } | null = null
+let other: { person: Person; how: Values; who: Wish } | null = null
 let others = 0
 async function meet(what: What, another = false) {
-  if (!other || another || !stage.doing) {
-    const wish = anyone(cards, (Math.random() * 1e9) | 0)
+  if (!other || another || !stage.doing || !suit(what, me, other.who)) {
+    const wish = otherFor(cards, what, me, (Math.random() * 1e9) | 0)
+    if (!wish) return
     const n = ++others
     const p = await assemble(store, person('other', wish))
     if (n !== others) return
-    other = { person: p, how: howOf(wish, {}) }
+    other = { person: p, how: howOf(wish, {}), who: wish }
   }
   stage.with(other.person, other.how, what, ['bread', 'flowers', 'apple', 'book'][others % 4], others)
   show()

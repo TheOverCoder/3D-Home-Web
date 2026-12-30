@@ -1,3 +1,4 @@
+import { oldEnough } from '../../../src/life/tags'
 import type { V3 } from './figure'
 import { clamp, mix, smooth, TAU } from './math'
 import type { Together } from './pair'
@@ -17,6 +18,8 @@ export type Touch = {
   walks?: true
   /** nobody younger (../../../src/life/tags.ts) */
   from?: 18
+  /** for two who are a couple: both grown, and dear to each other (../life/touching.ts) */
+  couple?: true
   /** heads come together: not with a wide hat on */
   close?: true
   /** metres between their middles; on seats, between their hips */
@@ -130,6 +133,8 @@ export const TOUCHES = {
     acts: ['shoulder-rest', 'shoulder-give'],
     as: 'side',
     seat: true,
+    from: 18,
+    couple: true,
     close: true,
     gap: (w) => w.wide(0) + w.wide(1) + 0.01,
     looks: 0,
@@ -159,6 +164,8 @@ export const TOUCHES = {
     acts: ['slow-dance', 'slow-dance'],
     as: 'front',
     from: 18,
+    couple: true,
+    close: true,
     aside: 0.1,
     low: 0.35,
     looks: 0.0,
@@ -268,6 +275,7 @@ export const TOUCHES = {
     as: 'side',
     walks: true,
     from: 18,
+    couple: true,
     looks: 0,
     gap: (w) => w.wide(0) + w.wide(1) + 0.12,
     play: (w, _, on) => w.linked(on),
@@ -277,6 +285,7 @@ export const TOUCHES = {
     acts: ['couple-kiss', 'couple-kiss'],
     as: 'front',
     from: 18,
+    couple: true,
     close: true,
     low: 0.55,
     looks: 0.16,
@@ -308,6 +317,7 @@ export const TOUCHES = {
     acts: ['couple-hug', 'couple-hug'],
     as: 'front',
     from: 18,
+    couple: true,
     close: true,
     aside: 0.11,
     low: 0.8,
@@ -324,6 +334,18 @@ export const TOUCHES = {
 } satisfies Record<string, Touch>
 export type TouchName = keyof typeof TOUCHES
 const ROWS = Object.entries(TOUCHES) as [TouchName, Touch][]
+/** May two of these ages do it? Both are old enough, or nobody does; of whom no age is known, nobody is taken for grown. Every
+ *  way in asks this (the living world, the page, a picture's job), and ./pair.ts itself does not begin without it. */
+export const mayTouch = (what: string, ages: readonly (number | undefined)[] = []): boolean => {
+  const from = (TOUCHES as Record<string, Touch>)[what]?.from
+  return !from || (ages.length === 2 && ages.every((age) => oldEnough({ age }, { from })))
+}
+/** brims that would cut the other one's face */
+export const WIDE: ReadonlySet<string> = new Set(['felt-hat', 'straw-hat', 'sun-hat', 'boater', 'field-hat', 'bucket-hat', 'cowboy-hat', 'round-hat', 'sea-hat', 'wizard-hat'])
+/** Do these hats let their heads come as near as it asks? */
+export const hatsLet = (what: string, hats: readonly (string | undefined)[]) => !(TOUCHES as Record<string, Touch>)[what]?.close || !hats.some((id) => id && WIDE.has(id))
+/** What a couple does where they stand, with nothing but each other: the page's own row of it. */
+export const COUPLES = ROWS.filter(([, t]) => t.couple && !t.seat && !t.walks).map(([what]) => what)
 /** What two roles are together, and which of them is the first; null: each does their own. */
 export function touchOf(a: string | undefined, b: string | undefined): { what: TouchName; first: 0 | 1 } | null {
   for (const [what, { acts }] of ROWS) {

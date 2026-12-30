@@ -13,6 +13,7 @@ import { begin, write } from '../../../src/life/write'
 import { ALL } from './events'
 import { Play, type Body } from './play'
 import { WORLD } from './sample'
+import { swings } from './touching'
 
 // Two whose bodies touch, in the living world: the list only has them near each other, and their hands meet all the same.
 
@@ -30,9 +31,18 @@ const body = (id: 'a' | 'b', parts: Record<string, { id: string }> = {}): Body =
 const ASLANT = 0.4
 const table: Site[] = [-1, 1].map((k) => ({ id: `t${k}`, sort: 'table', thing: 'table', foot: [8 + k * 0.95, 9], at: [8 + k * 0.56, 9], yaw: (-k * Math.PI) / 2 + ASLANT, many: 1, seat: 0.45 }))
 /** `a` and `b` at a scene's place from its first moment on, by hand; `far` apart as its row says. */
-function staged(what: TouchName, { heart = 0.8, hat = '', secs = 24 } = {}) {
+function staged(what: TouchName, { heart = 0.8, hat = '', secs = 24, ages = [36, 29] as (number | undefined)[] } = {}) {
   const row = byId(ALL.scenes, what)!
-  const world: World = { ...WORLD, n: 3, rows: ALL, people: [person('a', heart), person('b', heart)], sites: [...WORLD.sites, ...table] }
+  const world: World = {
+    ...WORLD,
+    n: 3,
+    rows: ALL,
+    people: [
+      { ...person('a', heart), age: ages[0] },
+      { ...person('b', heart), age: ages[1] },
+    ],
+    sites: [...WORLD.sites, ...table],
+  }
   const seats = !(TOUCHES[what] as Touch).seat ? null : TOUCHES[what].as === 'front' ? table : ['seat:0', 'seat:1'].map((id) => byId(WORLD.sites, id)!)
   const list = (i: 0 | 1): Move[] => {
     const s = seats?.[i]
@@ -95,6 +105,27 @@ test.each(['clink', 'secret-shake', 'slow-dance', 'couple-hug', 'couple-kiss', '
     }
   },
 )
+test('two abreast go round what one alone passes close by, and not where there is room for one only', () => {
+  const way = {
+    from: 0,
+    to: 20,
+    way: [
+      [0, 0],
+      [0, 10],
+    ],
+    walk: 1,
+    at: [0, 10],
+    yaw: 0,
+    why: '',
+  } satisfies Move as Move
+  const box = (x: number) => ({ at: [x, 5] as P, half: [0.3, 0.3] as P, yaw: 0 })
+  const world = (...xs: number[]) => ({ ...WORLD, boxes: xs.map(box), pond: null, r: 40 })
+  expect(Math.max(...swings(world(), way, 0.28)!.map(Math.abs))).toBe(0)
+  const by = swings(world(0.5), way, 0.28)!
+  expect(Math.min(...by)).toBeLessThan(-0.1)
+  expect([by[0], by[by.length - 1]]).toEqual([0, 0])
+  expect(swings(world(0.6, -0.6), way, 0.28)).toBeNull()
+})
 test('it is for two who are dear to each other, with no brim between them: the others stand and talk', () => {
   const none = (o: Parameters<typeof staged>[1]) => {
     const seen = watch(staged('couple-kiss', o), 0.5, 12)
@@ -104,6 +135,29 @@ test('it is for two who are dear to each other, with no brim between them: the o
   }
   none({ heart: 0.3 })
   none({ hat: 'cowboy-hat' })
+  // (a list that should never have been written: the bodies do not do it either)
+  none({ ages: [36, 17] })
+  none({ ages: [undefined, 36] })
+})
+test('a couple’s scene is written only for two of 18 and over, and the judge says so of any other', () => {
+  const home = { ...WORLD.sites.find((s) => s.sort === 'home')! }
+  const spots: Site[] = (['step', 'tree', 'lamp'] as const).map((sort, k) => ({ id: sort, sort, thing: k ? sort : home.thing, foot: [3 - k * 3, 9.5], at: [3 - k * 3, 9.5], yaw: 0, many: 2 }))
+  for (const what of ['shoulder-rest', 'slow-dance', 'hand-walk', 'couple-kiss', 'couple-hug'] as const) {
+    const { hours: _, ...any } = byId(ALL.scenes, what)!
+    const world = (age: number): World => ({
+      ...WORLD,
+      n: 5,
+      people: [person('a', 0.8), { ...person('b', 0.8), age }],
+      sites: [...WORLD.sites, ...spots],
+      rows: { ...ALL, offers: WORLD.rows.offers, scenes: [{ ...any, odds: 9 }], events: [] },
+    })
+    const days = [18, 17].map((age) => write(world(age), begin(world(age)), 2 * DAY))
+    const did = days.map((d) => d.lists.b.filter((m) => m.scene === what).length)
+    expect(did[0], what).toBeGreaterThan(0)
+    expect(did[1], `${what}, at 17`).toBe(0)
+    expect(faults(world(18), days[0]), what).toEqual([])
+    expect(faults(world(17), days[0]).filter((f) => f.who === 'b' && f.rule === 'age').length, `${what}: the judge, of one of 17`).toBeGreaterThan(0)
+  }
 })
 test('two walk one way side by side, hand in hand or an arm round a shoulder, by the writer’s own lists', () => {
   const room = (id: string, x: number, z: number, sort: Site['sort']): Site => ({ id, sort, thing: id, foot: [x, z], at: [x, z], yaw: 0, many: 2 })

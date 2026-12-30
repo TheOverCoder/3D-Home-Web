@@ -5,7 +5,7 @@ import { B, type Mannequin, type V3 } from './figure'
 import { arr, clamp, mix, smooth, TAU, vTurn, wrap } from './math'
 import type { Meet, Mover } from './mover'
 import { IN } from './pose'
-import { TOUCHES, type Touch, type TouchName } from './touches'
+import { mayTouch, TOUCHES, type Touch, type TouchName } from './touches'
 
 // Two who do one thing: a handshake, a high five, a hug, a walk hand in hand, something given, a slow dance. It puts them
 // as far apart as their own arms ask, starts both together, and tells each hand where the other one is, so they meet
@@ -113,6 +113,7 @@ export type Ways = {
   /** side by side, the other one is at the first one's left (1) or right (−1) */ side?: 1 | -1
   /** what each lifts at most (kilos, src/life/load.ts) */ strong?: readonly [number, number]
   /** how high the table between them is (metres) */ table?: number
+  /** how old they are: what is for the grown does not begin without it */ ages?: readonly [number | undefined, number | undefined]
 }
 /** how far the trunk goes for the head or a shoulder to be where it is to be: to the left, up, forward (own metres) */
 const GOES = [[0.3, 0.3], [0.4, 0.07], [0.3, 0.45]] as const // prettier-ignore
@@ -171,6 +172,7 @@ export class Together {
     ways: Ways = {},
   ) {
     const row = (this.row = what in TOUCHES ? (TOUCHES as Record<string, Touch>)[what] : undefined)
+    if (!mayTouch(what, ways.ages)) throw new Error(`${what}: both have to be grown`)
     this.side = ways.side ?? 1
     this.table = ways.table ?? 0.74
     this.both = [a, b]

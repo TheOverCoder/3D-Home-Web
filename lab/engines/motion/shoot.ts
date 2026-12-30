@@ -78,7 +78,7 @@ type Row = {
 }
 type Person = Awaited<ReturnType<typeof assemble>>
 type Thing = { h: Holding; what: string; act: string }
-type Player = { d: Person; mv: Mover; things: Thing[]; /** before each step: the door they open */ door?: () => void }
+type Player = { d: Person; age: number; mv: Mover; things: Thing[]; /** before each step: the door they open */ door?: () => void }
 let store: Store
 let cards: Map<string, Card>
 const hill = (by: number) => (x: number, z: number) => by * (Math.sin(x * 1.9 + 0.4) * 0.5 + Math.sin(z * 1.4 + x * 0.6) * 0.5)
@@ -130,7 +130,7 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   const things: Thing[] = []
   if (id) hold(d, mv, id, things, q)
   if (q.weigh && q.tool) mv.heft = shareOf(toolOf(q.tool, q.look2 ?? 3).kg, strongIn({ ...was.figure, ...q.wish?.figure }))
-  return { d, mv, things, door }
+  return { d, age: { ...was.figure, ...q.wish?.figure }.age, mv, things, door }
 }
 /** What an act has in the hands, or the tool that was asked for in its place. */
 function hold(d: Person, mv: Mover, id: string, things: Thing[], q: Row) {
@@ -260,7 +260,7 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
       cast.push(await player(s, { who: 'rancher', ...q.other } as Row, j + 20))
       const [a, b] = cast
       if (q.speed) a.mv.go(q.speed, q.turn ?? 0)
-      two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115, { side: q.left ? -1 : 1 })
+      two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115, { side: q.left ? -1 : 1, ages: [a.age, b.age] })
       const touch = (TOUCHES as Record<string, Touch>)[q.pair]
       if (touch) setting(s, cast, two, touch, q)
     }

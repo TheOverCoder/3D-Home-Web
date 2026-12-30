@@ -2,11 +2,11 @@ import type { Object3D } from 'three'
 import { ACTS, type Mover, type Rest } from '../motion/engine'
 import type { Act } from '../motion/act'
 import { B, type Mannequin, type V3 } from '../motion/figure'
-import { smooth } from '../motion/math'
+import { mix, smooth } from '../motion/math'
 import { pair, type Together } from '../motion/pair'
 import { toolOf } from '../tools/engine'
 import { build } from '../base/thing'
-import { TOUCHES, touchOf, type Touch, type TouchName } from '../motion/touches'
+import { hatsLet, mayTouch, TOUCHES, touchOf, type Touch, type TouchName } from '../motion/touches'
 import { mightOf } from '../../../src/life/load'
 import { clear } from '../../../src/life/notice'
 import { arrives, track, type Here } from '../../../src/life/read'
@@ -41,14 +41,14 @@ type Two = {
   mid: { x: number; z: number; yaw: number } | null
   /** a walk: the way they go together, and since when */
   way: Move | null
+  /** and how far to their left of it, every STEP of it: round what one alone passes close by */
+  beside: readonly number[]
 }
 /** hearts, from the one to the other and back, for what is only between two who are dear to each other */
 const DEAR = 0.5
-const COUPLES: ReadonlySet<TouchName> = new Set<TouchName>(['shoulder-rest', 'slow-dance', 'hand-walk', 'couple-kiss', 'couple-hug'])
 /** a walk side by side keeps so far from what is hard (metres) */
-const AIR = 0.12
-/** brims that would cut the other one's face */
-const WIDE: ReadonlySet<string> = new Set(['felt-hat', 'straw-hat', 'sun-hat', 'boater', 'field-hat', 'bucket-hat', 'cowboy-hat', 'round-hat', 'sea-hat', 'wizard-hat'])
+const AIR = 0.1
+const STEP = 0.2
 /** how fast they come nearer and go back (m/s), how long the hands take to come and to let go (s) */
 const COMES = 0.5
 const HANDS = 0.6
@@ -111,8 +111,15 @@ export class Touching {
   private meet(w: World, what: TouchName, row: Touch, who: [One, One], move: [Move, Move], lists: State['lists']): Two | null {
     const [a, b] = who
     const [p, q] = who.map((o) => byId(w.people, o.id))
-    if (COUPLES.has(what) && Math.min(p?.friends[b.id] ?? 0, q?.friends[a.id] ?? 0) < DEAR) return null
-    if (row.close && who.some((o) => WIDE.has(o.body.p.recipe?.parts?.hat?.id ?? ''))) return null
+    if (!mayTouch(what, [p?.age, q?.age])) return null
+    if (row.couple && Math.min(p?.friends[b.id] ?? 0, q?.friends[a.id] ?? 0) < DEAR) return null
+    if (
+      !hatsLet(
+        what,
+        who.map((o) => o.body.p.recipe?.parts?.hat?.id),
+      )
+    )
+      return null
     const turned = Math.abs(wrap(move[1].yaw - move[0].yaw))
     const seats = who.map((_, i) => (move[i].seat === undefined ? null : (w.sites.find((s) => s.id === move[i].site)?.at ?? null)))
     let side: 1 | -1 = 1
@@ -138,19 +145,14 @@ export class Touching {
     const now = pair({ mover: a.body.mover, person: a.body.p }, { mover: b.body.mover, person: b.body.p }, what, null, 0.1, {
       placed: true,
       side,
+      ages: [p?.age, q?.age],
       strong: [mightOf(p!), mightOf(q!)],
       table: mid ? (move[0].seat! + move[1].seat!) / 2 + TOP : undefined,
     })
     if (mid && Math.abs(Math.hypot(seats[1]![0] - seats[0]![0], seats[1]![1] - seats[0]![1]) - now.apart) / 2 > MOVES) return null
-    if (way) {
-      // (two abreast need more room than one: all along it)
-      const go = track(way.way!, way.walk ?? 1.1)
-      for (let s = 0; s <= go.secs; s += 0.4) {
-        const [[x, z], yaw] = [go.at(s), go.heads(s)]
-        for (const by of [-now.apart / 2, now.apart / 2]) if (!clear(w, x + Math.cos(yaw) * by, z - Math.sin(yaw) * by, AIR)) return null
-      }
-    }
-    return { what, row, who, move, now, t: 0, way, mid, off: [[0, 0], [0, 0]], to: [[0, 0], [0, 0]], yaw: [null, null], hips: [9, 9], from: null, out: null } // prettier-ignore
+    const beside = way ? swings(w, way, now.apart / 2) : []
+    if (!beside) return null
+    return { what, row, who, move, now, t: 0, way, beside, mid, off: [[0, 0], [0, 0]], to: [[0, 0], [0, 0]], yaw: [null, null], hips: [9, 9], from: null, out: null } // prettier-ignore
   }
   /** The place of both between where their lists have them, the clock, and the hands. */
   private goes(two: Two, both: boolean, t: number, h: number) {
@@ -169,6 +171,12 @@ export class Touching {
       x: (a.x + b.x) / 2,
       z: (a.z + b.z) / 2,
       yaw: way ? track(way.way!, way.walk ?? 1.1).heads(Math.max(0, Math.min(arrives(way), t) - way.from)) : Math.atan2(b.x - a.x, b.z - a.z),
+    }
+    if (way) {
+      const k = Math.max(0, Math.min(two.beside.length - 1, (t - way.from) / STEP))
+      const by = mix(two.beside[Math.floor(k)], two.beside[Math.ceil(k)], k % 1)
+      mid.x += Math.cos(mid.yaw) * by
+      mid.z -= Math.sin(mid.yaw) * by
     }
     const spots = now.spots(mid)
     for (const i of [0, 1] as const) {
@@ -289,6 +297,29 @@ export class Touching {
     const has = this.of.get(id)
     return has?.two && has.two.from !== null && has.two.out === null ? has.two.now.eyes[has.i] : undefined
   }
+}
+/** Two abreast need more room than one: how far to a side they go along a way, `half` of them on each side of it, for both to
+ *  pass; null: there is no room for two. */
+export function swings(w: World, way: Move, half: number): number[] | null {
+  const go = track(way.way!, way.walk ?? 1.1)
+  const pass = (s: number, by: number, air: number) => {
+    const [[x, z], yaw] = [go.at(s), go.heads(s)]
+    return [by - half, by + half].every((v) => clear(w, x + Math.cos(yaw) * v, z - Math.sin(yaw) * v, air))
+  }
+  const need: number[] = []
+  for (let s = 0; s < go.secs + STEP; s += STEP) {
+    let by = 0
+    for (let k = 1; !pass(s, by, AIR); k++) {
+      if (k > 20) return null
+      by = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05
+    }
+    need.push(by)
+  }
+  // (out in good time and back in slowly, and still past everything)
+  const around = (l: readonly number[], k: number) => l.slice(Math.max(0, k - 4), k + 5)
+  const wide = need.map((_, k) => around(need, k).reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0))
+  const soft = wide.map((_, k) => around(wide, k).reduce((a, v) => a + v, 0) / around(wide, k).length)
+  return soft.every((by, k) => pass(k * STEP, by, 0)) ? soft : null
 }
 /** The other one's part of it, by their own list: they may be on their way still. */
 const partOf = (w: World, lists: State['lists'], m: Move, id: string | undefined) => {

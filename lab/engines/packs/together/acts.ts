@@ -152,6 +152,7 @@ export const PACK: Pack = {
     }),
     // sideways on the bench, the head down on whoever is there
     act('shoulder-rest', 'ראש על הכתף', 'together', 9, {
+      from: 18,
       tags: ['love', 'rest'],
       rest: 'chair',
       stays: true,
@@ -169,6 +170,7 @@ export const PACK: Pack = {
       }),
     }),
     act('shoulder-give', 'כתף להישען', 'together', 9, {
+      from: 18,
       tags: ['love', 'rest'],
       rest: 'chair',
       stays: true,
