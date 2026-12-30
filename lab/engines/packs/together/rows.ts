@@ -55,7 +55,7 @@ export const ROWS: PackRows = {
       lines: ['לאט, אין לנו לאן למהר.', 'עוד סיבוב? עוד סיבוב.', 'פה היה פעם שביל. הוא עוד כאן, מתחת לעשב.'] },
       '{מטייל|מטיילת} [עם]', both('{טייל|טיילה} [עם], לאט'), 'הלכו לשום מקום, והגיעו בזמן'),
     row({ id: 'couple-kiss', tags: ['love'], roles: two('couple-kiss'), from: 18, by: ['step'], apart: 0.6, face: 'each', need: 'talk', gives: 0.6, secs: [10, 12], sign: { picture: 'heart' }, why: 'רגע ליד הדלת', odds: 0.4,
-      lines: ['כבר הולכים? עוד רגע.', 'לחזור מהר. ואם לא מהר, אז עם לחם.'] },
+      lines: ['כבר הולכים? עוד רגע.', 'לחזור מהר. ואם לא מהר, אז עם לחם.', 'עוד אחד לדרך. הדרך קצרה, אבל בכל זאת.'] },
       'ברגע ליד הדלת [עם]', both('{עמד|עמדה} רגע ליד הדלת [עם]'), 'הדלת הסתכלה לצד השני', 'שלום אחד שלקח קצת יותר זמן'),
     row({ id: 'couple-hug', tags: ['love'], roles: two('couple-hug'), from: 18, by: ['step', 'tree', 'arch', 'flowers'], apart: 0.5, face: 'each', need: 'talk', gives: 0.6, secs: [12, 20], sign: { picture: 'heart' }, why: 'רגע קרוב', odds: 0.4,
       lines: ['עוד לא. עוד קצת.', 'ככה טוב.', 'היה יום ארוך. עכשיו פחות.'] },

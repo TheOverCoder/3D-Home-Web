@@ -19,7 +19,7 @@ import { byId, type Move, type P, type State, type World } from '../../../src/li
 
 type Body = { p: Mannequin; mover: Mover }
 type Told = { here: Here; yaw: number; act: string | null; rest: Rest; long?: number }
-type One = { id: string; body: Body; told: Told | null; yaw: number; /** what is made up on their next way (./play.ts) */ off: P }
+type One = { id: string; body: Body; told: Told | null; yaw: number; /** what is made up on their next way (./play.ts) */ off: P; /** how far from where the list has them their seat is */ back: P }
 type Two = {
   what: TouchName
   row: Touch
@@ -37,6 +37,8 @@ type Two = {
   from: number | null
   out: number | null
   t: number
+  /** opposite each other: the middle of their seats, and which way the first one looks */
+  mid: { x: number; z: number; yaw: number } | null
   /** a walk: the way they go together, and since when */
   way: Move | null
 }
@@ -52,6 +54,11 @@ const COMES = 0.5
 const HANDS = 0.6
 /** two on a bench move up to each other, no more than this (metres) */
 const UP_TO = 0.22
+/** chairs round a table stand aslant: so far each turns on theirs to the other, and moves on it (radians, metres) */
+const TURNS = 0.65
+const MOVES = 0.17
+/** a table's top is so much higher than its seats (metres) */
+const TOP = 0.29
 /** so long before their list has them go, the hands let go: time to be up again and turned to the way (./play.ts) */
 const UPS = { chair: 3.4, stand: 2.2 }
 /** what they do when it cannot be: on their feet, on a seat */
@@ -110,21 +117,31 @@ export class Touching {
     const seats = who.map((_, i) => (move[i].seat === undefined ? null : (w.sites.find((s) => s.id === move[i].site)?.at ?? null)))
     let side: 1 | -1 = 1
     let way: Move | null = null
+    let mid: Two['mid'] = null
     if (row.seat) {
       const [s, o] = seats
       if (!s || !o) return null
       const [x, z] = [o[0] - s[0], o[1] - s[1]]
       const [sn, cs] = [Math.sin(move[0].yaw), Math.cos(move[0].yaw)]
       const [on, by] = [x * sn + z * cs, x * cs - z * sn]
-      // (opposite each other at a table, or beside each other on one bench)
-      if (row.as === 'front' ? turned < 2.8 || on < 0.8 || on > 1.3 || Math.abs(by) > 0.2 : turned > 0.2 || Math.abs(on) > 0.12 || Math.abs(by) > 0.9) return null
-      if (by < 0) side = -1
+      if (row.as === 'front') {
+        // (across a table from each other, near enough)
+        mid = { x: (s[0] + o[0]) / 2, z: (s[1] + o[1]) / 2, yaw: Math.atan2(x, z) }
+        if (move.some((m, i) => Math.abs(wrap(mid!.yaw + (i ? Math.PI : 0) - m.yaw)) > TURNS)) return null
+      } else if (turned > 0.2 || Math.abs(on) > 0.12 || Math.abs(by) > 0.9) return null
+      if (by < 0 && !mid) side = -1
     } else if (row.as === 'side') {
       // (not the way they came by: the one that begins when both are there)
       way = lists[a.id].find((o) => o.scene === move[0].scene && o.since === move[0].since && o.way && o.from > o.since!) ?? null
       if (!way) return null
     }
-    const now = pair({ mover: a.body.mover, person: a.body.p }, { mover: b.body.mover, person: b.body.p }, what, null, 0.1, { placed: true, side, strong: [mightOf(p!), mightOf(q!)] })
+    const now = pair({ mover: a.body.mover, person: a.body.p }, { mover: b.body.mover, person: b.body.p }, what, null, 0.1, {
+      placed: true,
+      side,
+      strong: [mightOf(p!), mightOf(q!)],
+      table: mid ? (move[0].seat! + move[1].seat!) / 2 + TOP : undefined,
+    })
+    if (mid && Math.abs(Math.hypot(seats[1]![0] - seats[0]![0], seats[1]![1] - seats[0]![1]) - now.apart) / 2 > MOVES) return null
     if (way) {
       // (two abreast need more room than one: all along it)
       const go = track(way.way!, way.walk ?? 1.1)
@@ -133,7 +150,7 @@ export class Touching {
         for (const by of [-now.apart / 2, now.apart / 2]) if (!clear(w, x + Math.cos(yaw) * by, z - Math.sin(yaw) * by, AIR)) return null
       }
     }
-    return { what, row, who, move, now, t: 0, way, off: [[0, 0], [0, 0]], to: [[0, 0], [0, 0]], yaw: [null, null], hips: [9, 9], from: null, out: null } // prettier-ignore
+    return { what, row, who, move, now, t: 0, way, mid, off: [[0, 0], [0, 0]], to: [[0, 0], [0, 0]], yaw: [null, null], hips: [9, 9], from: null, out: null } // prettier-ignore
   }
   /** The place of both between where their lists have them, the clock, and the hands. */
   private goes(two: Two, both: boolean, t: number, h: number) {
@@ -145,23 +162,29 @@ export class Touching {
     const there = !!way && t >= arrives(way)
     const once = !now.acts[0].loop
     const u = two.from === null ? 0 : (t - two.from) / now.long
-    if (two.out === null && (!both || there || t > ends - (row.seat ? UPS.chair : UPS.stand) || (once && u >= 1))) two.out = t
+    if (two.out === null && (!both || there || (row.seat && two.from !== null && who.some((o) => o.told!.rest === 'stand')) || t > ends - (row.seat ? UPS.chair : UPS.stand) || (once && u >= 1)))
+      two.out = t
     const [a, b] = here
-    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: way ? track(way.way!, way.walk ?? 1.1).heads(Math.max(0, Math.min(arrives(way), t) - way.from)) : Math.atan2(b.x - a.x, b.z - a.z) }
+    const mid = two.mid ?? {
+      x: (a.x + b.x) / 2,
+      z: (a.z + b.z) / 2,
+      yaw: way ? track(way.way!, way.walk ?? 1.1).heads(Math.max(0, Math.min(arrives(way), t) - way.from)) : Math.atan2(b.x - a.x, b.z - a.z),
+    }
     const spots = now.spots(mid)
     for (const i of [0, 1] as const) {
       const [s, q] = [spots[i], here[i]]
       if (two.out !== null) {
         // (after a walk they let go, turn each to their own side, and only then step back)
         const gone = t - two.out >= HANDS
-        two.yaw[i] = way && !gone ? mid.yaw : null
+        two.yaw[i] = two.mid ? two.yaw[i] : way && !gone ? mid.yaw : null
         two.to[i] = way && (!gone || Math.abs(wrap(who[i].told!.yaw - who[i].yaw)) > 0.1) ? two.off[i] : [0, 0]
       } else if (!row.seat) [two.to[i], two.yaw[i]] = [[s.x - q.x, s.z - q.z], s.yaw]
+      else if (two.mid) [two.to[i], two.yaw[i]] = [[s.x - q.x - who[i].back[0], s.z - q.z - who[i].back[1]], s.yaw]
       else {
-        // (on their seats: up to each other on a bench, at a table each a little to the side of the own arm)
+        // (up to each other on a bench)
         const m = q.move
         const l = Math.hypot(b.x - a.x, b.z - a.z)
-        const by = row.as === 'side' ? Math.max(-UP_TO, Math.min(UP_TO, (l - now.apart) / 2)) * now.side * (i ? -1 : 1) : now.aside / 2
+        const by = Math.max(-UP_TO, Math.min(UP_TO, (l - now.apart) / 2)) * now.side * (i ? -1 : 1)
         two.to[i] = [Math.cos(m.yaw) * by, -Math.sin(m.yaw) * by]
       }
       const [o, to] = [two.off[i], two.to[i]]
@@ -197,14 +220,13 @@ export class Touching {
   private board(two: Two, on: number) {
     const what = two.row.prop
     const parent = two.who[0].body.p.root?.parent
-    if (!what || !parent) return
+    if (!what || !parent || !two.mid) return
     let has = this.props.get(two)
     if (!has) {
       this.props.set(two, (has = build(toolOf(what, 1)).root))
       parent.add(has)
-      const [a, b] = two.who.map((o) => o.told!.here)
-      has.position.set((a.x + b.x) / 2, two.now.table, (a.z + b.z) / 2)
-      has.rotation.y = two.move[0].yaw
+      has.position.set(two.mid!.x, two.now.table, two.mid!.z)
+      has.rotation.y = two.mid!.yaw
     }
     has.visible = on > 0
   }
@@ -241,7 +263,7 @@ export class Touching {
     const yaw = two.yaw[i] ?? told.yaw
     const on = two.from !== null && (two.out === null || (!!two.now.acts[0].loop && two.t - two.out < HANDS))
     // (who is told to get up, or to go, does that)
-    const free = two.out !== null && !told.act
+    const free = two.out !== null && (!told.act || (!on && !row.acts.includes(told.act)))
     if (free) return told
     const then = two.out !== null && !two.now.acts[0].loop ? (ACTS.get(row.acts[i])?.next ?? null) : null
     return { ...told, yaw, act: on ? row.acts[i] : then, long: on ? two.now.long : undefined }
@@ -257,6 +279,11 @@ export class Touching {
   off = (id: string): P => {
     const has = this.of.get(id)
     return has?.two ? has.two.off[has.i] : [0, 0]
+  }
+  /** Which way they look, if not as the list has it: turned on their seats to each other. */
+  yaw(id: string): number | null {
+    const has = this.of.get(id)
+    return has?.two?.mid ? has.two.yaw[has.i] : null
   }
   eyes(id: string): V3 | null | undefined {
     const has = this.of.get(id)

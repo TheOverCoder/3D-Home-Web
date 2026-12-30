@@ -413,7 +413,7 @@ export class Play {
     const a = act ? ACTS.get(act) : undefined
     let rest: Rest = a && !a.upper ? a.rest : m.seat ? 'chair' : 'stand'
     // (whoever leans on the wall turns their back to it)
-    const yaw = this.leans(act, m) ? m.yaw + Math.PI : m.yaw
+    const yaw = this.touching.yaw(q.id) ?? (this.leans(act, m) ? m.yaw + Math.PI : m.yaw)
     if (yaw !== m.yaw) told.yaw = yaw
     const next = l[here.k + 1]
     if (next?.way || (next && rest !== 'stand' && !next.seat)) {

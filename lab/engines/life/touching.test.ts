@@ -26,7 +26,9 @@ const body = (id: 'a' | 'b', parts: Record<string, { id: string }> = {}): Body =
   const mover = motion.make(values as never, id === 'a' ? 3 : 8)
   return { p, mover, hands: new InHands(p as unknown as Made, mover), values }
 }
-const table: Site[] = [-1, 1].map((k) => ({ id: `t${k}`, sort: 'table', thing: 'table', foot: [8 + k * 0.95, 9], at: [8 + k * 0.56, 9], yaw: (-k * Math.PI) / 2, many: 1, seat: 0.45 }))
+/** (chairs round a table: they stand aslant) */
+const ASLANT = 0.4
+const table: Site[] = [-1, 1].map((k) => ({ id: `t${k}`, sort: 'table', thing: 'table', foot: [8 + k * 0.95, 9], at: [8 + k * 0.56, 9], yaw: (-k * Math.PI) / 2 + ASLANT, many: 1, seat: 0.45 }))
 /** `a` and `b` at a scene's place from its first moment on, by hand; `far` apart as its row says. */
 function staged(what: TouchName, { heart = 0.8, hat = '', secs = 24 } = {}) {
   const row = byId(ALL.scenes, what)!
