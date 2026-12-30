@@ -57,7 +57,8 @@
     "48-stroll.spec.ts": 152,
     "49-chests.spec.ts": 45,
     "50-wilds.spec.ts": 218,
-    "51-soak.spec.ts": 0
+    "51-soak.spec.ts": 0,
+    "52-corner.spec.ts": 75
   },
   "full": {
     "01-boot.spec.ts": 55,
@@ -115,6 +116,7 @@
     "48-stroll.spec.ts": 155,
     "49-chests.spec.ts": 142,
     "50-wilds.spec.ts": 177,
-    "51-soak.spec.ts": 307
+    "51-soak.spec.ts": 307,
+    "52-corner.spec.ts": 75
   }
 }

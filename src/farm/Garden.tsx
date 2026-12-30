@@ -162,6 +162,7 @@ import {
 import { Market } from './Market'
 import { Park } from './Park'
 import { Gates } from './Gates'
+import { Corner } from './Corner'
 import { Stroll } from './Stroll'
 import { Dealer } from './Dealer'
 import { Estate } from './Estate'
@@ -945,6 +946,7 @@ export function Garden() {
       <Estate />
       <Park />
       <Stroll />
+      <Corner />
       <Gates />
       <Dealer />
       <Car place="farm" />
