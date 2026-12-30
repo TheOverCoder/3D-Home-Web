@@ -220,6 +220,12 @@ const farFrom = (h: string, id: ColourId) => {
 }
 /** Which of the colours people are fond of this one is. */
 export const calledOf = (h: string): ColourId => COLOURS.reduce((a, b) => (farFrom(h, b.id) < farFrom(h, a.id) ? b : a)).id
+/** Pink that went dark is no red: its own hue, as light as pink still is. All else as it is. */
+export function rosy(h: string): string {
+  if (calledOf(h) !== 'red') return h
+  const [l, c] = lch(h)
+  return hexOf([Math.max(0.68, l), Math.min(0.14, Math.max(0.09, c)), lch(COLOURS.find((q) => q.id === 'pink')!.hex)[2]])
+}
 /** Not a green among the browns: of one hue, where both have any. */
 const ofHue = (h: string, id: ColourId): boolean => {
   const [a, b] = [lch(h), lch(COLOURS.find((c) => c.id === id)!.hex)]

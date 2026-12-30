@@ -374,7 +374,7 @@ export const PACK: Pack = {
     }),
 
     act('bar-lean', 'נשענים על הבר', 'rest', 9, {
-      tags: ['drink', 'rest'],
+      tags: ['drink', 'tipsy', 'rest'],
       from: 18,
       mood: 'happy',
       holds: [{ what: 'beer', hand: 'R' }],
@@ -448,7 +448,7 @@ export const PACK: Pack = {
       }),
     }),
     act('tap-pour', 'מוזגים מהברז', 'home', 8, {
-      tags: ['drink', 'work'],
+      tags: ['drink', 'tipsy', 'work'],
       from: 18,
       mood: 'happy',
       holds: [{ what: 'beer', hand: 'R' }],
@@ -467,7 +467,7 @@ export const PACK: Pack = {
       }),
     }),
     act('shaker', 'מנערים שייקר', 'home', 5, {
-      tags: ['drink', 'work'],
+      tags: ['drink', 'tipsy', 'work'],
       from: 18,
       mood: 'laugh',
       holds: [{ what: 'shaker', hand: 'R' }],
@@ -490,7 +490,7 @@ export const PACK: Pack = {
       },
     }),
     act('joke-tell', 'מספרים בדיחה בבר', 'talk', 7, {
-      tags: ['drink', 'friends'],
+      tags: ['drink', 'tipsy', 'friends'],
       from: 18,
       mood: 'happy',
       talks: true,

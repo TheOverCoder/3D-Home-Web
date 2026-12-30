@@ -47,9 +47,12 @@ test('a bar: stools one sits on before the counter, bottles behind it, and a pla
     // behind the counter, turned to the room
     const behind = R.stands.filter((m) => m.at[2] < counter.z0 && m.at[0] > counter.x0 && m.at[0] < counter.x1)
     expect(
-      behind.map((m) => m.act).some((a) => a === 'pour' || a === 'greet'),
+      behind.map((m) => m.act),
       `${seed}: ${R.stands.map((m) => m.act).join()}`,
-    ).toBe(true)
+    ).toContain('tap-pour')
+    // (at the taps, and nobody's knees in the counter)
+    expect(Math.abs(behind.find((m) => m.act === 'tap-pour')!.at[0] - counter.x0 - 0.42), `${seed}`).toBeLessThan(0.05)
+    for (const s of stools) expect(s.z - counter.z1, `${seed}`).toBeGreaterThan(0.45)
   }
 })
 test('a party: a floor left free with dancers on it, the music, a table with the cake, chairs by the walls', () => {

@@ -35,8 +35,11 @@ export function wear(cards: Map<string, Card>, was: Parts, slot: Slot, put: Worn
       if (s === slot || !c || !clash(mine, c)) continue
       // (a top or trousers in the way: another that goes with it, in the same colours)
       const other = s === 'top' || s === 'bottom' ? fits(cards, out, s, slot) : null
-      if (other) out[s] = { id: other.id }
-      else delete out[s]
+      if (other) {
+        out[s] = { id: other.id }
+        // (braces do not go with every top: then they come off)
+        if (slot !== 'neck' && out.neck && clash(other, cards.get(out.neck.id)!)) delete out.neck
+      } else delete out[s]
     }
   return dressed(cards, out)
 }

@@ -1,7 +1,7 @@
 import type { V3 } from '../../../src/lib/sculpt'
 import { hex, lit, type Bench, type Finish } from './bench'
 import { board, circle, curve, pipe, plank, plankAt, post, rod, squared, steps, sweep, turned } from './form'
-import { carcass, cornice, crestBoard, drawer, front, legs, shelves, tableTop } from './joinery'
+import { carcass, cornice, crestBoard, door, drawer, front, legs, shelves, tableTop } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design, Legs } from './looks'
 import { bookRow, dress, thing } from './small'
@@ -42,28 +42,60 @@ function doors(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: numb
 const cap = (b: Bench, D: Design, hx: number, hz: number, y: number, t = 0.026) =>
   tableTop(b, D, hx + 0.014, hz + 0.012, y, { top: D.top === 'planks' ? 'planks' : D.soft > 0.85 ? 'soft' : 'plain', corner: 0.04, thick: t })
 
+/** Behind a wardrobe's door: a rail from side to side and clothes on it, one beside another, and the board under them,
+ *  filled down to `foot` (the drawers' fronts below have it at their backs). */
+function hung(q: Bench, D: Design, d: Bench['d'], x0: number, x1: number, foot: number, y0: number, y1: number, z0: number, z1: number): V3 {
+  const [y, z] = [y1 - 0.09, (z0 + z1) / 2]
+  q.put(plank(x0 - 0.002, x1 + 0.002, foot, y0 + 0.022, z0, z1 - 0.004, 0), D.frame, { tone: 0.8 })
+  q.put(rod([x0 - 0.002, y, z], [x1 + 0.002, y, z], 0.011, { seg: q.seg(8) }), D.metal)
+  const n = Math.max(3, Math.round((x1 - x0) / 0.085))
+  const colours = [D.plan.accent, '#f2ecdf', D.plan.cloth, D.plan.second, '#5b6f86', '#b9574a']
+  const first = Math.floor(d() * 6)
+  const deep = Math.min(0.2, (z1 - z0) / 2 - 0.05)
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((x1 - x0) * (k + 0.5)) / n
+    const long = Math.min(y - y0 - 0.1, d.in(0.55, 1.05))
+    const c: Finish = { is: 'cloth', c: hex(colours[(first + k) % 6]) }
+    // (seen by its edge: from the hook over the rail to the shoulders, and down)
+    const way: [number, number, number][] = [[-0.018, 0.012, 0.02], [0.05, 0.016, 0.07], [0.09, 0.026, deep], [long * 0.6, 0.027, deep * 0.94], [long, 0.031, deep]] // prettier-ignore
+    q.put(
+      sweep(
+        way.map(([low]): V3 => [x, y - low, z]),
+        (i) => circle(way[i][1], q.seg(12), way[i][2]),
+        { round: true, up: [0, 0, 1] },
+      ),
+      c,
+      { plain: true },
+    )
+  }
+  return [(x0 + x1) / 2, y - 0.3, z1 - 0.1]
+}
 function wardrobe(b: Bench, D: Design, a: Ask) {
   const [hx, hz] = [a.w / 2, a.d / 2]
   const f = foot(b, D, hx, hz, { heavy: true })
   const over = D.look.cornice >= 0.35 ? 0.03 + 0.05 * D.look.cornice : 0.024
   const rise = D.crest !== 'flat' && D.look.cornice > 0.5 ? 0.13 : 0
   const top = a.h - over - rise
-  carcass(b, D, -hx, hx, f, top, -hz, hz - 0.02)
   const z = hz - 0.02
   const n = Math.max(1, Math.round(a.w / 0.52))
   const low = a.n >= 3 ? 0.24 : 0
   const [x0, x1] = [-hx + 0.012, hx - 0.012]
+  const bay = (k: number): [number, number] => [x0 + (k * (x1 - x0)) / n, x0 + ((k + 1) * (x1 - x0)) / n]
+  carcass(b, D, -hx, hx, f, top, -hz, hz - 0.02, D.frame, 0.02, b.ajar >= 0 && b.ajar < n ? bay(b.ajar) : undefined)
   if (low)
     for (let k = 0; k < Math.ceil(n / 2); k++)
       front(b, D, x0 + ((x1 - x0) * k) / Math.ceil(n / 2), x0 + ((x1 - x0) * (k + 1)) / Math.ceil(n / 2), f + 0.012, f + low, z, { hand: 'm', kind: D.door === 'framed' ? 'framed' : 'flat' })
-  const w = (x1 - x0) / n
   for (let k = 0; k < n; k++) {
     const mirror = n === 3 && k === 1 && D.look.id !== 'japanese' && D.look.id !== 'industrial'
-    front(b, D, x0 + k * w, x0 + (k + 1) * w, f + 0.012 + low, top - 0.012, z, {
-      hand: k < n / 2 ? 'r' : 'l',
-      kind: mirror ? 'glass' : D.door === 'glass' ? 'framed' : D.door,
-      pane: mirror ? { is: 'glass', c: hex('#cfe2e4') } : undefined,
-    })
+    const o = {
+      hand: k < n / 2 ? ('r' as const) : ('l' as const),
+      kind: mirror ? ('glass' as const) : D.door === 'glass' ? ('framed' as const) : D.door,
+      pane: mirror ? ({ is: 'glass', c: hex('#cfe2e4') } as Finish) : undefined,
+    }
+    const [p, r] = bay(k)
+    door(b, D, p, r, f + 0.012 + low, top - 0.012, z, o, (q) =>
+      hung(q, D, b.d.of(`hung ${k}`), Math.max(p, -hx + 0.02) + 0.004, Math.min(r, hx - 0.02) - 0.004, f + 0.018, f + low, top - 0.02, -hz + 0.01, z),
+    )
   }
   cornice(b, D, -hx, hx, top, -hz, z)
   if (rise) crestBoard(b, D, hx * 0.86, top + over - 0.004, hz - 0.05, rise - 0.012, D.frame)

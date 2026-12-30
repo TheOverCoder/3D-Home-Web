@@ -52,6 +52,7 @@ if (does('bake') || want.includes('join')) {
 if (does('app')) {
   await bundle(path.join(here, '../engines/page/main.ts'), path.join(out, 'app.js'), 'browser', true)
   await bundle(path.join(here, '../engines/clothes/tailor.worker.ts'), path.join(out, 'tailor.js'), 'browser', true)
+  await bundle(path.join(here, 'engine/cut.worker.ts'), path.join(out, 'cut.js'), 'browser', true)
   cpSync(path.join(here, '../engines/motion/clips/library.bin'), path.join(out, 'library.bin'))
   cpSync(path.join(here, '../engines/page/index.html'), path.join(out, 'index.html'))
   console.log('the page is built')

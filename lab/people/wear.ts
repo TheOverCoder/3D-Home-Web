@@ -2015,7 +2015,10 @@ export function apron(s: Self, o: ApronWish): Worn {
     const xs = (y: number, z: number) => (cross && z < 0 ? mix(0.02, 0.094, smooth(1.12, 1.42, y)) : z > 0 ? mix(0.072, 0.09, smooth(1.28, 1.42, y)) : 0.09)
     pieces.push(strapOf('straps', { color: c2 }, on, xs, 1.272, cross ? 1.07 : 1.42, 0.0125, { out: 0.0085, sides: cross ? 18 : 12 }))
   }
-  pieces.push(...belt(s, on, 1.055, { color: c2, half: 0.0125, out: 0.0065, kind: 'cloth' }))
+  // (its band lies on the sheet in front, and behind on whatever is worn under it: not out where a wide skirt would be)
+  const back = body.trunk(0, 0.016)
+  const round: Sdf = (x, y, z) => mix(back(x, y, z), on(x, y, z), smooth(0, 0.07, z))
+  pieces.push(...belt(s, round, 1.055, { color: c2, half: 0.0125, out: 0.0065, kind: 'cloth' }))
   // (it hangs as one sheet when the legs walk under it)
   const bones = skirtBones(body, y0)
   for (const [k, p] of pieces.entries()) if (['apron', 'pocket', 'pockets', 'trim', 'buttons'].includes(p.name)) pieces[k] = { ...p, bones }

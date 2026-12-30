@@ -272,6 +272,39 @@ export const PACK: Pack = {
         [0.86, { L: ['body', 1.25, 0.2, 0.012], R: ['body', 1.25, 0.2, 0.012], nx: -0.06, by: 0, py: 0, ny: 0, bx: -0.08, FLp: 0 }],
       ],
     }),
+    act('choose', 'בוחרים בגד', 'home', 8, {
+      tags: ['looks'],
+      mood: 'think',
+      needs: { fam: 'wardrobe', at: 'stand', far: 0.34 },
+      base: { Lfi: 0.4, Rfi: 0.4 },
+      keys: [
+        // one hanger after another is pushed aside; a hand at the chin; that one, no, this one
+        [0, { R: ['chest', 0.12, 0.05, 0.62], Rpalm: [1, 0, 0], L: 0, nx: 0.05, ny: -0.2, bx: 0.06, by: -0.12, Rsw: 0.7 }],
+        [0.12, { R: ['chest', -0.2, 0.05, 0.64], Rpalm: [1, 0, 0], ny: 0.1, by: 0.12, Rsw: 0.7 }],
+        [0.2, { R: ['chest', 0.2, 0.05, 0.62], Rpalm: [1, 0, 0], ny: -0.2, by: -0.12, Rsw: 0.7 }],
+        [0.32, { R: ['chest', -0.15, 0.05, 0.64], Rpalm: [1, 0, 0], L: 0, ny: 0.1, by: 0.1, Rsw: 0.7 }],
+        [0.44, { R: ['chest', -0.25, -0.5, 0.3], Rpalm: [0, 0, -1], L: ['head', 0.02, -0.075, 0.13], Lpalm: [0, 0.6, -0.8], Lfi: 1, ny: 0.05, nz: 0.16, by: 0, bx: -0.04 }],
+        [0.62, { R: ['chest', -0.25, -0.5, 0.3], Rpalm: [0, 0, -1], L: ['head', 0.02, -0.075, 0.13], Lpalm: [0, 0.6, -0.8], Lfi: 1, ny: -0.3, nz: 0.16, bx: -0.04 }],
+        [0.76, { R: ['chest', 0.2, 0.1, 0.66], Rpalm: [1, 0, 0], L: 0, ny: -0.25, nz: 0, by: -0.15, bx: 0.08, Rsw: 0.8 }],
+        [0.9, { R: ['chest', 0.1, 0.05, 0.4], Rpalm: [1, 0, 0], L: 0, ny: -0.2, nz: 0.1, by: 0, bx: 0, Rsw: 0.6 }],
+      ],
+    }),
+    // behind the folding screen (../../place/changing.ts moves its folds and the two garments by the same clock): what they
+    // had on goes up and over the top, and the other thing comes down over the head from raised hands
+    act('change', 'מחליפים בגדים', 'home', 16, {
+      tags: ['looks'],
+      keys: [
+        [0, { L: 0, R: 0, nx: 0.05, bx: 0 }],
+        [0.12, { L: ['chest', -0.05, -0.75, 0.3], R: ['chest', -0.05, -0.75, 0.3], Lfi: 1.2, Rfi: 1.2, nx: 0.3, bx: 0.12, Lsw: 0.9, Rsw: 0.9 }],
+        [0.24, { L: ['chest', 0.1, 0.75, 0.25], R: ['chest', 0.1, 0.75, 0.25], Lfi: 1.2, Rfi: 1.2, nx: 0, bx: -0.06, Lsw: 1, Rsw: 1 }],
+        [0.31, { L: 0, R: ['chest', 0.55, 0.45, 0.2], Rfi: 0.2, ny: -0.5, nx: 0, bx: 0, by: -0.2, Rsw: 1 }],
+        [0.4, { L: ['chest', 0.12, 0.8, 0.12], R: ['chest', 0.12, 0.8, 0.12], Lfi: 1.2, Rfi: 1.2, ny: 0, by: 0, nx: -0.1, Lsw: 1, Rsw: 1 }],
+        [0.5, { L: ['chest', 0.12, 0.8, 0.12], R: ['chest', 0.12, 0.8, 0.12], Lfi: 1.2, Rfi: 1.2, nx: 0.1, Lsw: 1, Rsw: 1 }],
+        [0.62, { L: ['chest', 0.15, -0.6, 0.3], R: ['chest', 0.15, -0.6, 0.3], Lfi: 1.2, Rfi: 1.2, nx: 0.3, bx: 0.1, Lsw: 0.7, Rsw: 0.7 }],
+        [0.74, { L: ['body', 0.6, 1, 0.03], R: ['body', 0.6, 1, 0.03], Lfi: 0.3, Rfi: 0.3, nx: 0.2, bx: 0, Lsw: 0.8, Rsw: 0.8 }],
+        [0.86, { L: ['body', 0.75, 0.1, 0.015], R: ['body', 0.75, 0.1, 0.015], nx: 0.15, Lsw: 0.5, Rsw: 0.5 }],
+      ],
+    }),
   ],
   faces: { proud: { smileL: 0.5, smileR: 0.5, browIn: 0.5, press: 0.3 } },
   carried: {
@@ -299,6 +332,7 @@ export const PACK: Pack = {
   families: {
     // (a glass that stands by itself comes first: one that hangs has no wall here)
     mirror: { label: 'מראה', of: 'furniture', kinds: ['vanity', 'mirror'] },
+    wardrobe: { label: 'ארון בגדים', of: 'furniture', kinds: ['wardrobe'] },
     towels: { label: 'מגבות', of: 'furniture', kinds: ['towels'] },
   },
 }
