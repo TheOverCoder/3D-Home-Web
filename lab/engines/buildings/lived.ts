@@ -1,4 +1,4 @@
-import type { V3 } from '../../../src/lib/sculpt'
+import type { Shape, V3 } from '../../../src/lib/sculpt'
 import type { Dice } from '../base/dice'
 import type { Values } from '../base/rows'
 import { later } from '../base/wear'
@@ -535,6 +535,78 @@ export class Life {
       n++
     }
   }
+  /** Nobody is coming back: panes are broken, boards are nailed over more windows and at the last over the
+   *  door, and a shutter that fell stands on the ground against the wall. (raise.ts: shutters that hang, the first boards.) */
+  closing() {
+    const d = this.d.of('closing')
+    const s = as(this.put, 'trim', 'wood')
+    const l = later(s.i.length ? s : this.put.trim)
+    const grey = mix(this.look.wood, [0.5, 0.42, 0.32], 0.45)
+    const come = (at0: number, draw: (s: Shape) => void) => {
+      const from = l.shape.count
+      draw(l.shape)
+      if (l.shape.count > from) l.comes.push({ from, to: l.shape.count, at: at0, spare: true })
+    }
+    /** a plank from one place on a wall to another */
+    const plank = (f: Frame, [a, b]: P2, [c, e]: P2, half: number, skin: number, dim: number) =>
+      come(dim, (q) => {
+        const n = Math.hypot(c - a, e - b)
+        const [x, y] = [(-(e - b) / n) * half, ((c - a) / n) * half]
+        plate(q, f, [[a - x, b - y], [c - x, e - y], [c + x, e + y], [a + x, b + y]], -0.006, skin, dark(grey, 0.75 + 0.5 * ((a * 7.3 + b * 3.1) % 1) ** 2)) // prettier-ignore
+      })
+    const all = this.windows((c, b) => c.room > 0.42 && !this.h.covered(b, b.sides[c.side], c.o.u0, c.o.u1, c.o.v0, c.o.v1))
+      .map((q) => ({ ...q, late: d() + (q.c.side === 0 ? 0 : 0.6), at: d.in(0.3, 0.9), how: d(), lean: d.in(0.1, 0.3) * (d.yes() ? 1 : -1), jag: d() }))
+      .sort((a, b) => a.late - b.late)
+      .slice(0, 7)
+    for (const { b, c, at: when, how, lean, jag } of all) {
+      const { o } = c
+      const f = this.frame(b, c.side, o.v0)
+      const [w, h] = [(o.u1 - o.u0) / 2, o.v1 - o.arch - o.v0]
+      const [mu, mv] = [(o.u0 + o.u1) / 2, o.v0 + h / 2]
+      if (how < 0.62) {
+        // (what is left of the glass stands in the frame: splinters pointing in, pale before the dark of the room)
+        const g = later(this.put.glass)
+        const from = g.shape.count
+        const deep = this.h.far ? this.skin(b, o.v0) + 0.042 : -o.deep + 0.002
+        const P = (x: number, y: number) => at(f, mu + x * w * 0.93, mv + y * h * 0.46, deep)
+        const [n, m, up] = [0.3 + 0.5 * jag, lean > 0 ? 1 : -1, (jag * 7) % 1 > 0.5 ? 1 : -1]
+        for (const [p, q, r] of [
+          [[-1, -1], [0.25, -1], [-0.45, -0.25 - 0.3 * n]],
+          [[1, -1], [1, 0.1 + 0.4 * n], [0.2, -0.45]],
+          [[1, 1], [-0.1 - 0.4 * n, 1], [0.55, 0.3]],
+        ].slice(jag * 13 % 1 > 0.6 ? 1 : 0) as P2[][]) face(g.shape, (m * up > 0 ? [p, q, r] : [p, r, q]).map((e) => P(e[0] * m, e[1] * up)), dark([0.42, 0.47, 0.46], 0.8 + 0.4 * jag), 0) // prettier-ignore
+        g.comes.push({ from, to: g.shape.count, at: when, spare: true, step: 'boards' })
+      } else {
+        const skin = this.h.kindOf(b, o.floor > 0 ? 1 : 0) === 'logs' ? b.skin : 0
+        const y = mv + h * (jag - 0.5) * 0.3
+        plank(f, [mu - w - 0.17, y - w * lean], [mu + w + 0.17, y + w * lean], 0.09, skin + 0.088, when)
+      }
+    }
+    const door = this.door()
+    if (door && door.c.o.arch < 0.01) {
+      const { o } = door.c
+      const h = o.v1 - o.v0
+      const skin = this.h.kindOf(door.b, 0) === 'logs' ? door.b.skin : 0
+      const wide = 0.2
+      plank(door.f, [o.u0 - wide, o.v0 + h * 0.36], [o.u1 + wide, o.v0 + h * 0.66], 0.095, skin + 0.1, 0.9)
+      plank(door.f, [o.u0 - wide, o.v0 + h * 0.72], [o.u1 + wide, o.v0 + h * 0.52], 0.095, skin + 0.13, 0.95)
+    }
+    // the shutter that came off
+    const one = this.h.wl.shutters === 'none' ? undefined : all.find((q) => q.c.side === 0 && q.c.o.floor === 0)
+    if (!one || one.b.foot > 0.05) return
+    const { o } = one.c
+    const [half, tall, u] = [Math.min(0.32, (o.u1 - o.u0) / 4), Math.min(1.2, (o.v1 - o.v0) * 0.95), (o.u0 + o.u1) / 2 + one.lean * 2]
+    const f = one.b.sides[0].f
+    if (this.h.covered(one.b, one.b.sides[0], u - half, u + half, 0.1, tall)) return
+    come(0.7, (q) => {
+      // (its foot out on the ground, its head at the wall)
+      const col = dark(this.look.accent, 0.8)
+      const P = (m: number, y: number, e: number) => at(f, u + m * half, y ? tall * 0.94 : 0.005, (y ? 0.03 : 0.36) + e)
+      const [a, b, c, e] = [P(-1, 0, 0.035), P(1, 0, 0.035), P(1, 1, 0.035), P(-1, 1, 0.035)]
+      const [i, j, k, n] = [P(-1, 0, 0), P(1, 0, 0), P(1, 1, 0), P(-1, 1, 0)]
+      for (const pts of [[a, b, c, e], [j, i, n, k], [b, j, k, c], [i, a, e, n], [e, c, k, n], [i, j, b, a]]) face(q, pts, col, 0.3) // prettier-ignore
+    })
+  }
 }
 
 /** From which neglect each sign of life is gone: whoever fed the cat went first. (The birds stay.) */
@@ -571,7 +643,8 @@ export function live(h: House, v: Values, much: number, d: Dice, m: number) {
   const kind = txt(v, 'kind')
   follow(h)
   signs(h, v, much, d, q, kind)
-  if (!h.far) q.falling()
+  q.falling()
+  q.closing()
 }
 function signs(h: House, v: Values, much: number, d: Dice, q: Life, kind: string) {
   // (panels and a dish are of today: asked for by a setting of their own)
@@ -596,7 +669,8 @@ function signs(h: House, v: Values, much: number, d: Dice, q: Life, kind: string
     pool.splice(pool.findIndex(([k]) => k === what), 1) // prettier-ignore
     let some = false
     const bits = laid(h, () => (some = q[what]()))
-    if (GOES[what]) falls(bits, { gone: GOES[what] })
+    // (whoever moves in again brings their own; an open window is put right with the rest of the house)
+    if (GOES[what]) falls(bits, { gone: GOES[what], ...(what === 'open' ? {} : { step: 'plant' }) })
     if (some) left--
   }
 }

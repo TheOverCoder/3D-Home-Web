@@ -1,5 +1,6 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Thing } from '../base/thing'
+import { later, type Bit, type Later } from '../base/wear'
 import type { DoorLook, WindowLook, Yard } from './dress'
 import { LEAF_DARK, LEAF_LIGHT, outline } from './dress'
 import type { Matter } from '../../../src/lib/sculpt/matter'
@@ -90,19 +91,107 @@ export function farDoor(y: Yard, f: Frame, o: Open, q: DoorLook, skin: number) {
     }
 }
 
-/** A thing as it is seen from far off: `fine` 0.3 is 40 m and more. */
-export function fromAfar(t: Thing, fine: number, dot = 0.01): Thing {
+/** A thing as it is seen from far off: `fine` 0.3 is 40 m and more. What neglect does to it (base/wear.ts) it does to its far copy
+ *  too, at the same moments: a shutter is not back on its wall as one walks away. `near`: the same thing from close by, whose
+ *  tiles go one by one where here a whole row is one strip. */
+export function fromAfar(t: Thing, fine: number, dot = 0.01, near?: Thing): Thing {
   // (what is drawn as one is looked at as one: a piece may be of two matters)
   const drawn: Record<string, string[]> = {}
   for (const k of Object.keys(t.parts)) (drawn[drawnAs(k)] ??= []).push(k)
-  const far: Record<string, Shape> = {}
-  for (const names of Object.values(drawn)) {
-    const list = names.map((k) => t.parts[k].shape)
-    simpler(list, dot / Math.max(0.3, fine)).forEach((s, n) => (far[names[n]] = s))
+  const names = Object.keys(t.parts)
+  const old = names.map((k) => t.parts[k].shape)
+  const life = old.map(later)
+  // what is said of each corner: the bits that come and go by themselves are made plainer by themselves
+  type Said = Later['skins'][number] | Later['falls'][number]
+  const said = old.map((q) => Array<Said[] | undefined>(q.count))
+  const say = (n: number, from: number, to: number, what: Said) => {
+    for (let k = from; k < to; k++) (said[n][k] ??= []).push(what)
+  }
+  life.forEach((l, n) => {
+    for (const q of l.skins) say(n, q.from, q.to, q)
+    for (const q of l.falls)
+      for (const g of q.bits) {
+        const of = old.indexOf(g.shape)
+        if (of >= 0) say(of, g.from, g.to, q)
+      }
+  })
+  const number = new Map<Said, number>()
+  const label = (l?: Said[]) => (l ?? []).map((q) => number.get(q) ?? (number.set(q, number.size), number.size - 1)).join()
+  const far = old.map(() => new Shape())
+  const now = new Map<Said, Bit[]>()
+  const px = dot / Math.max(0.3, fine)
+  for (const group of Object.values(drawn)) {
+    const of = group.map((k) => names.indexOf(k))
+    // (by who says what of them: nothing, first of all)
+    const sets = new Map<string, { list: Shape[]; what: Said[]; to: Map<number, number>[] }>()
+    const set = (key: string, what: Said[]) => {
+      let q = sets.get(key)
+      if (!q) sets.set(key, (q = { list: of.map(() => new Shape()), what, to: of.map(() => new Map()) }))
+      return q
+    }
+    set('', [])
+    of.forEach((n, g) => {
+      const q = old[n]
+      for (let k = 0; k < q.i.length; k += 3) {
+        const what = said[n][q.i[k]]
+        const one = set(label(what), what ?? [])
+        const s = one.list[g]
+        const v = [0, 1, 2].map((m) => {
+          const c = q.i[k + m]
+          let e = one.to[g].get(c)
+          if (e === undefined) {
+            one.to[g].set(c, (e = s.vertex(q.p[c * 3], q.p[c * 3 + 1], q.p[c * 3 + 2], [q.c[c * 3], q.c[c * 3 + 1], q.c[c * 3 + 2]], 0)))
+            s.s[e] = q.s[c]
+          }
+          return e
+        })
+        s.tri(v[0], v[1], v[2])
+      }
+    })
+    for (const { list, what } of sets.values())
+      simpler(list, px).forEach((q, g) => {
+        if (!q.i.length) return
+        const shape = far[of[g]]
+        const from = shape.count
+        shape.add(q)
+        for (const w of what) now.set(w, [...(now.get(w) ?? []), { shape, from, to: shape.count }])
+      })
   }
   const parts: Thing['parts'] = {}
-  for (const [k, p] of Object.entries(t.parts)) if (far[k].i.length) parts[k] = { ...p, shape: far[k] }
+  names.forEach((k, n) => {
+    if (far[n].i.length) parts[k] = { ...t.parts[k], shape: far[n] }
+    const [l, m] = [life[n], later(far[n])]
+    m.built = l.built
+    m.shape.add(l.shape)
+    m.comes.push(...l.comes)
+    for (const q of l.skins) for (const { from, to } of now.get(q) ?? []) m.skins.push({ ...q, from, to })
+    for (const q of l.falls) {
+      const bits = now.get(q)
+      if (bits) later(bits[0].shape).falls.push({ ...q, bits })
+    }
+  })
+  if (near) for (const k of Object.keys(parts)) if (drawnAs(k) === 'roof' && near.parts[k]) bald(near.parts[k].shape, parts[k].shape)
   return { ...t, parts }
+}
+/** Where tiles go from the near roof, the dark boards under them lie on the far one: as many as may be, the earliest first. */
+function bald(near: Shape, far: Shape) {
+  const [l, m] = [later(near), later(far)]
+  const { p, i, c } = l.shape
+  // (the boards are the ones that come for good, darker than any tile)
+  const bare = l.comes.filter((q) => q.until === undefined && !q.spare && c[q.from * 3] < 0.075).sort((a, b) => a.at - b.at)
+  for (const q of bare.slice(0, 14)) {
+    const at = (k: number): V3 => [p[(q.from + k) * 3], p[(q.from + k) * 3 + 1], p[(q.from + k) * 3 + 2]]
+    const [a, b, d] = [at(0), at(1), at(2)]
+    const n = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]]))
+    const from = m.shape.count
+    // (over the strips, which are as thick as a tile)
+    for (let k = 0; k < q.to - q.from; k++) {
+      const e = at(k)
+      m.shape.vertex(e[0] + n[0] * 0.07, e[1] + n[1] * 0.07, e[2] + n[2] * 0.07, [c[(q.from + k) * 3], c[(q.from + k) * 3 + 1], c[(q.from + k) * 3 + 2]], 0)
+    }
+    for (let k = 0; k < i.length; k += 3) if (i[k] >= q.from && i[k] < q.to) m.shape.tri(i[k] - q.from + from, i[k + 1] - q.from + from, i[k + 2] - q.from + from)
+    m.comes.push({ from, to: m.shape.count, at: q.at, spare: true, step: q.step })
+  }
 }
 
 /** A shape as it is seen from where `dot` metres are as wide as a dot of the screen. Each piece by itself: one smaller than
