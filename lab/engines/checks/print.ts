@@ -12,7 +12,7 @@ export const cardsIn = (): Cards => new Map((JSON.parse(JSON.stringify(PARTS)) a
 export function text(c: Check, v: Values, r: Report, tables = true): string {
   const said = c.settings.map((s) => `${s.label}: ${s.kind === 'choice' ? s.options.find(([id]) => id === v[s.id])?.[1] : v[s.id]}`).join(' · ')
   const finds = r.finds.map(
-    (f) => `  [${'!'.repeat(c.kinds[f.kind].weight).padEnd(3)}] ${c.kinds[f.kind].label}: ${f.what} — ${times(c.kinds[f.kind], f.count)}${f.note ? ` (${f.note})` : ''}${f.first && ` — ${f.first}`}`,
+    (f) => `  [${'!'.repeat(c.kinds[f.kind].weight).padEnd(3)}] ${[`${c.kinds[f.kind].label}: ${f.what}`, times(c.kinds[f.kind], f.count), f.note, f.first, f.raw].filter(Boolean).join(' — ')}`,
   )
   const rows = r.tables.flatMap((t) => [
     '',
