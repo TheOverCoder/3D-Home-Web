@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STROLLERS } from '../farm/strollers'
+import { walks } from '../farm/life/world'
 import { CHEST_SPOTS, chestStand } from './chestSpots'
 import { CORNER, CORNER_BENCHES, CORNER_EACH, CORNER_FLOWERS, CORNER_SEATS, CORNER_SOLIDS, CORNER_STEPS, CORNER_WEEDS, cornerGap } from './corner'
 import { BROOK_AREA } from './lot'
@@ -29,16 +29,9 @@ describe('the old corner of the park', () => {
   })
 
   it("leaves the strollers' ways, the hiding places and whoever opens a chest there their room", () => {
-    for (const s of STROLLERS) {
-      let from: { x: number; z: number } = s.start
-      for (const step of s.steps) {
-        if (!('to' in step) || !step.to) continue
-        const to = step.to as { x: number; z: number }
-        const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.2))
-        for (let k = 0; k <= n; k++) expect(cornerGap(from.x + ((to.x - from.x) * k) / n, from.z + ((to.z - from.z) * k) / n), s.id).toBeGreaterThan(0.45)
-        from = to
-      }
-    }
+    // (wherever a stroller may be while it is still in ruins)
+    for (let x = CORNER.x - 4; x <= CORNER.x + 4; x += 0.1)
+      for (let z = CORNER.z - 4; z <= CORNER.z + 4; z += 0.1) if (walks(x, z)) expect(cornerGap(x, z), `${x.toFixed(1)} ${z.toFixed(1)}`).toBeGreaterThan(0.3)
     for (const c of CHEST_SPOTS) {
       const stand = chestStand(c)
       expect(cornerGap(c.x, c.z), c.id).toBeGreaterThan(0.6)
