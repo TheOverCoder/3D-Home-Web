@@ -513,7 +513,7 @@ export class PlaceStage {
         swung: 0,
       }
       if (act) mover.do(act, { again: true })
-      a.hands.ask(act, who.seed)
+      a.hands.ask(act, who.seed, null, { age: values.age as number, placed: true })
       if (who.opens) a.opens = new Opening(p, mover, a.hands, { ...who.opens, door: this.plan.items.find((i) => i.door)?.door }, this.root, who.seed, act)
       // (so that ten people never move as one)
       mover.step(p, 0, 0)
@@ -632,7 +632,7 @@ export class PlaceStage {
         ] as const) {
           // prettier-ignore
           one.mover.do(one.who.act, { again: true })
-          one.hands.ask(one.who.act, one.who.seed)
+          one.hands.ask(one.who.act, one.who.seed, null, { age: one.values.age as number, placed: true })
           one.mover.look([o.mover.place.x, high(o), o.mover.place.z])
         }
       } else if (t > w.again) {
@@ -689,6 +689,7 @@ export class PlaceStage {
       a.at(far)
       if (!still && !a.guest) this.move(a, t, dt)
       a.p.root.updateWorldMatrix(true, true)
+      a.hands.far = far > 14
       a.hands.step()
       if (!still) a.p.sway.step(a.p.mesh.skeleton, dt, far < 14)
       const act = a.mover.act

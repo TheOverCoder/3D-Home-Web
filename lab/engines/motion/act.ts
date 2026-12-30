@@ -64,6 +64,7 @@ export type Ctx = {
   m: Manner
   /** numbers of this person's own (0 to 1), always the same for them */ own: readonly number[]
   /** how high over its own foot the thing they have is held (metres): where the hands are while it stands on the ground */ grip: number
+  /** the thing is between two fingers, not in the fist */ pinches: boolean
 }
 export type Act = {
   id: string
@@ -89,8 +90,9 @@ export type Act = {
   talks?: boolean
   /** the rest it brings stays when it ends (whoever sat down sits) */
   stays?: boolean
-  /** what comes after it, when it ends */
+  /** what comes after it, when it ends, and where in its round that begins (none: anywhere) */
   next?: string
+  nextAt?: number
   /** how high the seat is that goes with it (the middle body's metres); none: any */
   seat?: number
   /** a recorded clip instead of keys, and what is done until the clips have been read */
@@ -107,7 +109,14 @@ export type Act = {
   lifts?: (u: number) => number
   /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
    *  there). What is in the hands and what one sits on are said above */
-  needs?: { fam: string; at: 'sit' | 'stand' | 'behind' }
+  needs?: {
+    fam: string
+    at: 'sit' | 'stand' | 'behind'
+    /** where it stands by one who does it anywhere: out on the main hand's side, how high it is until it is there, forward
+     *  (the middle body's metres) */ place?: readonly [number, number, number]
+  }
+  /** what is smoked burns only from here to here (0 to 1): it was not lit yet, it was put out */
+  lit?: readonly [number, number]
   /** when (0 to 1 of its round) a hand is really at something, the empty one itself or by what it has: measured there on
    *  every body (../packs/pack.test.ts). `thing`: what the other hand has; `piece`: the piece it `needs` */
   meets?: readonly { u: number; hand: 'L' | 'R'; what: 'mouth' | 'ear' | 'neck' | 'thing' | 'piece' }[]

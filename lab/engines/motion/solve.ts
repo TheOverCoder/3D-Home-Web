@@ -119,7 +119,8 @@ export class Solver {
     const grip = L ? p.Ltip : p.Rtip
     this.contact(s, grip, 48)
     // (where a thing's mouth is depends on how the hand is turned, and that on where it is: a few rounds agree)
-    const lips = (L ? p.Ls : p.Rs) === IN.lips || ((L ? p.Ls2 : p.Rs2) === IN.lips && (L ? p.Lk : p.Rk) > 0)
+    const own = (space: number) => space === IN.lips || space === IN.tray
+    const lips = own(L ? p.Ls : p.Rs) || (own(L ? p.Ls2 : p.Rs2) && (L ? p.Lk : p.Rk) > 0)
     for (let round = by > 0.001 ? (lips ? 4 : 1) : 0; round; round--) {
       this.place(p, s, 24)
       if (by < 0.999) {
@@ -202,7 +203,11 @@ export class Solver {
    *  has nothing that goes to a mouth). The mover sets it. */
   /** in each hand's own axes, which way what it has goes into a mouth (none: as the thumb looks) */
   readonly into = arr(6)
-  toLips: ((s: Side, g: Arr, at: number, to: Arr, o: number) => void) | null = null
+  toLips: ((s: Side, g: Arr, at: number, to: Arr, o: number, burns?: boolean) => void) | null = null
+  /** where the piece they go to has its top, in the person's own room (the middle of a tray), or from the head's joint, in
+   *  its axes (the end of what is in the lips) */
+  readonly tray = arr(3)
+  trayOnHead = false
   spotOf(s: Side, space: number, x: number, y: number, z: number, o: number) {
     const { f, g, p } = this
     const k = s ? -1 : 1
@@ -221,6 +226,17 @@ export class Solver {
       V[38] = -0.07
       this.toLips?.(s, g, ARM[s][2] * 4, V, 36)
       for (let i = 0; i < 3; i++) V[o + i] += p[HEAD * 3 + i] - V[36 + i]
+    } else if (space === IN.tray) {
+      V[36] = V[37] = V[38] = 0
+      this.toLips?.(s, g, ARM[s][2] * 4, V, 36, true)
+      const { tray } = this
+      if (this.trayOnHead) {
+        vTurn(V, 30, g, HEAD * 4, tray[0], tray[1], tray[2])
+        for (let i = 0; i < 3; i++) V[30 + i] += p[HEAD * 3 + i]
+      } else for (let i = 0; i < 3; i++) V[30 + i] = tray[i]
+      V[o] = V[30] + x * k * f.k - V[36]
+      V[o + 1] = V[31] + y * f.k - V[37]
+      V[o + 2] = V[32] + z * f.k - V[38]
     } else if (space === IN.body) {
       this.ring(y)
       const [sn, cs] = [Math.sin(x), Math.cos(x)]

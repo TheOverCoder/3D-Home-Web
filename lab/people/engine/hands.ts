@@ -1,16 +1,19 @@
-import type { Object3D } from 'three'
+import { Vector3, type Object3D } from 'three'
 import { build, discard, type Built, type Mark, type Thing } from '../../engines/base/thing'
+import { backOf } from '../../engines/motion/figure'
 import { ACTS, carryOf, inHand, sideOf, workOf, type Mover } from '../../engines/motion/engine'
 import { liftOf } from '../../engines/motion/load'
 import { handleOf, leafAt, Opener } from '../../engines/motion/open'
-import { chosenFor, chosenIn, isOf, kindIn, mayTake, needsOf, thingOf, type Refs } from '../../engines/motion/needs'
+import { chosenFor, chosenIn, FAMILIES, isOf, kindIn, mayHave, mayTake, needsOf, refOf, thingOf, type Need, type Refs } from '../../engines/motion/needs'
 import { recipeOf, TOOL_NAMES, type Held } from '../../engines/tools/engine'
 import type { Recipe } from '../../engines/base/engine'
 import type { Person } from './assemble'
 import { forHand, Holding } from './hold'
+import { Hose } from './hose'
+import { Smoke, smokes } from './smoke'
 
 // Everything a person's act asks to have in the hands (a plate and a spoon, a jug and a cup), and what stands under them
-// (a stool to milk on). Whoever moves people calls `ask` when what they do changes, and `step` after every pose.
+// (a stool to milk on) or by them (an ashtray, a water pipe, a piece of wall). Whoever moves people calls `ask` when what they do changes, and `step` after every pose.
 
 /** The act for a thing they have: to work with it, or over a walk or a seat, only to carry it. */
 export function actFor(what: string, going: boolean): string {
@@ -21,8 +24,14 @@ export function actFor(what: string, going: boolean): string {
 /** a thing of theirs, by its name and its look's number */
 export type Own = { what: string; seed: number }
 export class InHands {
-  private things: { hold: Holding; what: string }[] = []
+  private things: { hold: Holding; what: string; fire?: Object3D; flame?: true; smoke?: Smoke; hose?: Hose }[] = []
   private under: Built | null = null
+  /** what they do something at, where the place has none of its own */
+  private by: { built: Built; wall: boolean } | null = null
+  /** what they were last given things for */
+  private asked: { act: string | null; seed: number; own: Own | Recipe | null; more: { refs: Refs; age: number; placed: boolean } } | null = null
+  /** nobody is near enough to see smoke drift */
+  far = false
   constructor(
     readonly person: Person,
     readonly mover: Mover,
@@ -30,7 +39,13 @@ export class InHands {
   /** Has now what this act holds, each thing by its family: what was chosen for it (`refs`), or a thing of theirs that is
    *  one like it (`own`), or the act's own in a look by `seed`. Asked again while the act goes on, only the things change.
    *  `age`: theirs; who does not say it gets nothing that is for grown people only. */
-  ask(act: string | null, seed = 1, own: Own | Recipe | null = null, { refs = {}, age = 0 }: { refs?: Refs; age?: number } = {}) {
+  ask(
+    act: string | null,
+    seed = 1,
+    own: Own | Recipe | null = null,
+    { refs = {}, age = 0, placed = false }: { refs?: Refs; age?: number; /** they are in a place that has walls */ placed?: boolean } = {},
+  ) {
+    this.asked = { act, seed, own, more: { refs, age, placed } }
     this.drop()
     const a = act ? ACTS.get(act) : undefined
     const holds = a?.holds ?? []
@@ -47,7 +62,33 @@ export class InHands {
       if (!r || !may) continue
       const held = forHand(thingOf(r) as Held, this.person.info.tall)
       if (!k && h.hand !== 'mouth') this.mover.has(held, kindIn(r))
-      this.things.push({ hold: new Holding(this.person, held, build(held), sideOf(this.mover, h, k)), what: kindIn(r) })
+      const what = kindIn(r)
+      const built = build(held)
+      const hold = new Holding(this.person, held, built, sideOf(this.mover, h, k))
+      this.things.push({
+        hold,
+        what,
+        fire: built.root.getObjectByName('fire'),
+        ...(held.flame && { flame: true }),
+        ...(smokes(what) && { smoke: new Smoke(hold, this.mover, what) }),
+        ...(held.hose && { hose: new Hose(hold, this.mover, chosenIn(refs, a!, WATER)) }),
+      })
+    }
+    // (what is in the lips stays as it is to the head: a flame goes to its other end)
+    const lip = this.things.find((t) => t.hold.side === 'mouth')?.hold
+    const end = lip && (lip.held.burns ?? lip.held.mouth?.at)
+    this.mover.lights = lip && end ? (this.person.bones.head.worldToLocal(lip.group.localToWorld(new Vector3(...end))).toArray() as [number, number, number]) : null
+    this.mover.tall = null
+    const goes = needs.find((n) => n.at === 'stand')
+    // (who has a water pipe by them has no ashes)
+    if (a?.needs?.place && goes && !(goes.fam === 'wall' && placed) && !this.things.some((t) => t.hose) && mayHave(goes.fam, age)) {
+      // (a piece's size: half its width, its height, half its depth)
+      const thing = thingOf(refOf(a, goes, refs))
+      const wall = goes.fam === 'wall'
+      this.by = { built: build(thing), wall }
+      if (!wall) this.mover.tall = thing.marks?.find((m) => m.kind === 'top')?.at[1] ?? thing.size[1]
+      else this.by.built.root.position.z = -backOf(this.mover.figure) * this.mover.figure.tall - thing.size[2]
+      this.person.root.add(this.by.built.root)
     }
     if (!holds.length) this.mover.has(null)
     if (a?.on) {
@@ -60,14 +101,36 @@ export class InHands {
     }
   }
   step() {
-    for (const { hold, what } of this.things) {
+    // (one act went on into the next by itself, as who lit it smokes it: its own things)
+    const { asked, mover } = this
+    if (asked?.act && mover.act && mover.act.id !== asked.act && mover.act.id === ACTS.get(asked.act)?.next) this.ask(mover.act.id, asked.seed, asked.own, asked.more)
+    const { act, through } = mover
+    for (const { hold, what, fire, flame, smoke, hose } of this.things) {
       hold.step()
       inHand(hold, this.mover, what)
+      const lit = !act?.lit || (through >= act.lit[0] && through < act.lit[1])
+      if (fire && hold.held.burns) fire.visible = lit
+      if (fire && flame) fire.visible = this.atLips(hold)
+      if (smoke) {
+        smoke.mesh.visible = !this.far
+        if (!this.far) smoke.step(lit)
+      }
+      hose?.step()
     }
+    const at = this.by && !this.by.wall ? this.mover.standsAt() : null
+    if (at) this.by!.built.root.position.set(at[0], 0, at[2])
     if (this.under) this.under.root.position.z = -this.mover.sitBack()
   }
+  /** A flame burns only by what it is to light. */
+  private atLips({ group, held, person }: Holding) {
+    group.updateWorldMatrix(true, false)
+    const far = person.bones.head.localToWorld(LIPS.set(...this.mover.figure.lips)).distanceTo(group.localToWorld(AT.set(...held.flame!)))
+    return far < 0.17 * person.info.tall
+  }
   drop() {
-    for (const { hold } of this.things) {
+    for (const { hold, smoke, hose } of this.things) {
+      smoke?.drop()
+      hose?.drop()
       hold.drop()
       discard(hold.built)
     }
@@ -77,8 +140,16 @@ export class InHands {
       discard(this.under)
       this.under = null
     }
+    if (this.by) {
+      this.by.built.root.removeFromParent()
+      discard(this.by.built)
+      this.by = null
+    }
   }
 }
+const [LIPS, AT] = [new Vector3(), new Vector3()]
+/** the water pipe at a hose's other end, as a need of its own */
+const WATER: Need = { key: 'water', fam: 'waterpipe', at: 'stand', label: FAMILIES.waterpipe.label }
 
 /** What is taken from behind a door, by what the door is of: small things one hand carries. */
 const TAKEN: Record<string, string> = { fridge: 'apple', cupboards: 'bread', counter: 'rag', chest: 'rag', sideboard: 'letter', nightstand: 'letter' }

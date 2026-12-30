@@ -117,6 +117,8 @@ export function forHand(held: Held, tall: number): Held {
     solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) },
     mouth: held.mouth && { ...held.mouth, at: at(held.mouth.at), rim: held.mouth.rim && held.mouth.rim * size },
     burns: held.burns && at(held.burns),
+    flame: held.flame && at(held.flame),
+    hose: held.hose && { ...held.hose, at: at(held.hose.at) },
   }
 }
 

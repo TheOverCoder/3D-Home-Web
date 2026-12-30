@@ -318,13 +318,25 @@ export class Mover {
   reseat(seat: number) {
     this.seat = seat
   }
+  /** How high the piece is that they go to, when it is there (metres), and where it stands in their own room. */
+  tall: number | null = null
+  /** the end of what is in their lips, from the head's joint in its axes: where a flame goes */
+  lights: V3 | null = null
+  standsAt(): V3 | null {
+    const at = this.act?.needs?.place
+    if (!at) return null
+    const { k, tall } = this.figure
+    return [at[0] * k * tall * (this.holdsIn === 'L' ? 1 : -1), this.tall ?? at[1] * k * tall, at[2] * k * tall]
+  }
+  /** Seconds they were moved for, ever: what goes on by itself round them goes on as they do. */
+  lived = 0
   /** How far behind their feet's middle they sit down (metres). */
   sitBack() {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
   }
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
-  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number; mouth?: Mouth; hangs?: boolean } | null, what?: string) {
-    this.eats = held?.mouth ? held : null
+  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number; mouth?: Mouth; hangs?: boolean; burns?: V3; flame?: V3 } | null, what?: string) {
+    this.eats = held?.mouth || held?.flame ? held : null
     this.thick = held?.thick ?? 0
     this.pinches = !!held?.grip.pinch
     this.thing = held?.solid && held.second ? held : null
@@ -392,6 +404,7 @@ export class Mover {
   step(person: Mannequin, seconds: number, dt: number) {
     this.meet(person)
     dt = clamp(dt, 0, 0.1)
+    this.lived += dt
     const soon = this.fresh ? 1 : closing(0.13, dt)
     const run = this.running && this.walking ? this.pace.run : 0
     // (under a load nobody goes as they do with empty hands)
@@ -430,11 +443,11 @@ export class Mover {
   private thing: { grip: Grip; second?: Grip; solid?: Box } | null = null
   /** what they have, when it goes to a mouth */
   private eats: Eats | null = null
-  private lips = (s: Side, g: Arr, at: number, to: Arr, o: number) => {
+  private lips = (s: Side, g: Arr, at: number, to: Arr, o: number, burns = false) => {
     if (!this.eats || (this.holdsIn === 'L' ? 0 : 1) !== s) return
     const h = B.head * 4
     vTurn(L4, 0, this.body.g, h, 0, 0, 1)
-    toLips(this.eats, s ? 'R' : 'L', this.figure, this.who?.recipe?.shape?.hands ?? 1, TURN.fromArray(g, at), this.tilt, Math.atan2(L4[0], L4[2]), AT).toArray(to, o)
+    toLips(this.eats, s ? 'R' : 'L', this.figure, this.who?.recipe?.shape?.hands ?? 1, TURN.fromArray(g, at), this.tilt, Math.atan2(L4[0], L4[2]), AT, burns).toArray(to, o)
   }
   private solidNow: Solid = { at: arr(3), q: arr(4), half: [0, 0, 0] }
   /** Where the round body of what they hold is, by the two hands (as ./hands.ts puts it). */
@@ -591,7 +604,7 @@ export class Mover {
     if (!a.loop && this.round >= 1 && this.again && !a.next) {
       // (a moment between two of them)
       if (this.round >= 1.25) this.start(a, this.left)
-    } else if (!a.loop && this.round >= 1) this.start(a.next ? (ACTS.get(a.next) ?? null) : null, this.left)
+    } else if (!a.loop && this.round >= 1) this.start(a.next ? (ACTS.get(a.next) ?? null) : null, this.left, a.nextAt)
   }
   private shift() {
     const by = (GROUND - this.back) * this.figure.leg
@@ -649,13 +662,13 @@ export class Mover {
   }
 
   /** The pose wanted now, made into turns. */
-  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [], grip: 0.15 }
+  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [], grip: 0.15, pinches: false }
   private pose(seconds: number, dt: number) {
     const { a, p, figure: f, way: m, body, act, ctx } = this
     const clip = act?.clip ? clipOf(act.clip) : null
     const whole = !!act && !act.upper
     const posture: Rest = this.walking ? 'stand' : this.posture
-    Object.assign(ctx, { t: this.t, u: this.through, n: Math.floor(this.round) - this.from, f, m, own: this.own, walks: this.walking })
+    Object.assign(ctx, { t: this.t, u: this.through, n: Math.floor(this.round) - this.from, pinches: this.pinches, f, m, own: this.own, walks: this.walking })
     // another way to stand, another act: the shown pose glides to it
     const stance: Held | undefined = this.walking || whole ? undefined : posture === 'stand' ? STANDS[this.ways.stand ?? ''] : posture === 'chair' ? SITS[this.ways.sit ?? ''] : undefined
     const hand: Hand | undefined = act && !this.alike ? this.hand : undefined
@@ -721,6 +734,9 @@ export class Mover {
       this.tool(p, act.holds[0])
     }
     this.tilt = p.Ttl
+    const tray = this.standsAt()?.map((v) => v / this.figure.tall) ?? this.lights ?? [f.lips[0], f.lips[1] - 0.01, f.lips[2] + 0.07]
+    for (let i = 0; i < 3; i++) body.tray[i] = tray[i]
+    body.trayOnHead = !act?.needs?.place
     this.reaches(p, dt)
     p.hy -= this.low / f.k
     p.hx -= this.sway * 0.02
@@ -881,7 +897,7 @@ export class Mover {
       for (const s of [0, 1] as const) {
         const from = s ? p.Rs : p.Ls
         const w = s ? p.Rw : p.Lw
-        if (w < 0.01 || (from !== IN.room && from !== IN.spot && !(knees && from === IN.thigh))) continue
+        if (w < 0.01 || (from !== IN.room && from !== IN.spot && from !== IN.tray && !(knees && from === IN.thigh))) continue
         if (from === IN.thigh && this.glide > 0) continue
         const lack = (body.beyond(p, s, REACH) + this.short[s]) * w
         if (lack <= 0) continue

@@ -13,13 +13,14 @@ import { WET } from './wet'
 import { LIGHTS } from './lights'
 import { REST } from './rest'
 import { HUNG_KINDS } from './hung'
+import { SMOKE } from './smoke'
 import { SHOP } from './shop'
 import { WORK } from './work'
 import { LIFE } from './life'
 import { TABLES } from './tables'
 import { marksOf } from './acts'
 
-export const KINDS: Kind[] = [...SEATS, ...TABLES, ...BEDS, ...STORES, ...WET, ...LIGHTS, ...REST, ...HUNG_KINDS, ...SHOP, ...WORK, ...LIFE]
+export const KINDS: Kind[] = [...SEATS, ...TABLES, ...BEDS, ...STORES, ...WET, ...LIGHTS, ...REST, ...HUNG_KINDS, ...SHOP, ...WORK, ...LIFE, ...SMOKE]
 export const kindOf = (id: unknown) => KINDS.find((k) => k.id === id) ?? KINDS[0]
 
 const MOST = 3000
