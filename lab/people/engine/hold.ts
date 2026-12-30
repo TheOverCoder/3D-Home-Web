@@ -188,12 +188,9 @@ export class Holding {
       const x = l.sub(r).normalize()
       const z = new Vector3().crossVectors(x, UP).normalize()
       if (held.spins) {
-        // (a wheel on its column: that stays, and the wheel goes round as the hands do)
-        const flat = Math.atan2(z.x, z.z)
-        turn.setFromAxisAngle(UP, flat)
+        // (a wheel on its column: that stays straight ahead, and the wheel goes round as the hands do)
         const u = v3(held.spins).normalize()
-        const l = x.applyQuaternion(turn.clone().invert())
-        turn.multiply(new Quaternion().setFromAxisAngle(u, Math.atan2(l.dot(new Vector3().crossVectors(u, new Vector3(1, 0, 0))), l.x)))
+        turn.multiply(new Quaternion().setFromAxisAngle(u, Math.atan2(x.dot(new Vector3().crossVectors(u, new Vector3(1, 0, 0))), x.x)))
       } else turn.setFromRotationMatrix(new Matrix4().makeBasis(x, new Vector3().crossVectors(z, x), z))
       if (held.rolls) {
         // (tipped from the hands until its wheel is on the ground)

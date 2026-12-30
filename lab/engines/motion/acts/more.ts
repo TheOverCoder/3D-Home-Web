@@ -427,11 +427,11 @@ export const MORE: Act[] = [
     tags: ['garden'],
     holds: [{ what: 'can', hand: 'R' }],
     upper: { arms: 'R', back: 0.7 },
-    base: { R: ['room', 0.16, 1.2, 0.44], Rfi: 1.25, Rthumb: [0, 0, 1], Rsw: 0.5, bx: -0.03, bz: -0.06, nx: 0.12, nz: 0.1, Ttl: 0.75 },
+    base: { R: ['chest', 0.02, -0.28, 0.72], Rfi: 1.25, Rthumb: [0, 0, 1], Rsw: 0.5, bx: -0.03, bz: -0.06, nx: 0.12, nz: 0.1, Ttl: 0.75 },
     play: (p, c) => {
       const s = Math.sin(c.u * TAU)
-      p.Rx += 0.15 * s
-      p.Ry += 0.07 * Math.cos(c.u * TAU * 2)
+      p.Rx += 0.28 * s
+      p.Ry += 0.13 * Math.cos(c.u * TAU * 2)
       p.by -= 0.16 * s
       p.ny -= 0.08 * s
       p.hx -= 0.025 * s
@@ -441,15 +441,15 @@ export const MORE: Act[] = [
     tags: ['garden'],
     holds: [{ what: 'can', hand: 'R' }],
     upper: { arms: 'R', back: 0.7 },
-    base: { R: ['room', 0.16, 0.84, 0.46], Rfi: 1.25, Rwt: 0.1, Rthumb: [0, 0, 1], bx: 0.2, by: 0.1, nx: 0.16 },
+    base: { R: ['chest', 0.02, -0.72, 0.64], Rfi: 1.25, Rwt: 0.1, Rthumb: [0, 0, 1], bx: 0.2, by: 0.1, nx: 0.16 },
     // (one plant after another: there, a short pour, up, and on)
     play: (p, c) => {
       const [k, q] = [Math.floor(c.u * 4) % 4, frac(c.u * 4)]
       const at = [-0.14, 0.02, 0.17, 0.02]
       const x = mix(at[k], at[(k + 1) % 4], smooth(0.72, 1, q))
       const pours = smooth(0, 0.16, q) * (1 - smooth(0.6, 0.74, q))
-      p.Rx += x
-      p.Ry += 0.07 * (1 - pours)
+      p.Rx += 1.8 * x
+      p.Ry += 0.13 * (1 - pours)
       p.by -= 0.9 * x
       p.Ttl = 0.68 * pours
       p.bx += 0.04 * pours
