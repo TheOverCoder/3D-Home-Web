@@ -102,8 +102,8 @@ const sandyOf = (g: Ground) => {
   const c = new THREE.Color(g.a)
   return c.r > c.g * 1.03
 }
-/** The meshes of it, `most` tufts in all. */
-export function covered(plan: Place, g: Ground, seed: number, most = 1500): THREE.Mesh[] {
+/** The meshes of it, `most` tufts in all; sown a strip at a time, so that it may be sown anew while it is looked at. */
+export function* sown(plan: Place, g: Ground, seed: number, most = 1500): Generator<void, THREE.Mesh[]> {
   const d = dice(seed).of('cover')
   const w = d.of('wild')
   const [dry, green] = ['#b3a566', sandyOf(g) ? '#4c6c2c' : '#5f7d38'].map((c) => new THREE.Color(c))
@@ -121,7 +121,8 @@ export function covered(plan: Place, g: Ground, seed: number, most = 1500): THRE
   }
   /** what comes where nobody weeds: from which neglect, how much it is wanted, and the tuft it stands instead of */
   const wilds: { from: number; one: One; grows: number; instead?: One }[] = []
-  for (let u = -g.r; u < g.r; u += step)
+  for (let u = -g.r; u < g.r; u += step) {
+    yield
     for (let v = -g.r; v < g.r; v += step) {
       const [x, z] = [g.mid[0] + u + d() * step, g.mid[1] + v + d() * step]
       const s = at(x, z)
@@ -162,6 +163,7 @@ export function covered(plan: Place, g: Ground, seed: number, most = 1500): THRE
         wilds.push({ from: odds / much, one: { x, z, turn: turn * 6.283, size: 0.9 + 0.6 * big, c: [c.r, c.g, c.b], one: leaves }, grows: 0 })
       }
     }
+  }
   // (no more of it than a phone can bear: what would come last never does)
   wilds.sort((p, q) => p.from - q.from)
   const gone = new Set<One>()
@@ -171,5 +173,14 @@ export function covered(plan: Place, g: Ground, seed: number, most = 1500): THRE
     tufts.push({ ...one, size: one.size * (1 + grows * wild) })
   })
   if (gone.size) tufts.splice(0, tufts.length, ...tufts.filter((t) => !gone.has(t)))
+  yield
   return [tufts, stones].flatMap((list) => (list.length ? [mesh(list, list === tufts)] : []))
+}
+/** The same in one go. */
+export function covered(plan: Place, g: Ground, seed: number): THREE.Mesh[] {
+  const all = sown(plan, g, seed)
+  for (;;) {
+    const r = all.next()
+    if (r.done) return r.value
+  }
 }

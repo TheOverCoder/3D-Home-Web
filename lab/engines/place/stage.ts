@@ -17,7 +17,7 @@ import { wornOf } from '../base/wear'
 import { clothMesh } from '../cloth/thing'
 import motion, { actOf, FACES, idles, pair, waysIn, type Mover, type Rest, type Together, type Ways, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
-import { covered } from './cover'
+import { sown } from './cover'
 import { Weather } from './weather'
 import type { Door } from './doors'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
@@ -381,8 +381,8 @@ export class PlaceStage {
   /** what covers the ground, and for how much neglect it was sown */
   private cover: { wild: number; meshes: THREE.Mesh[] } | null = null
   /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
-   *  ground, its light and its people stay. In one go it takes a moment, so it belongs behind something (dust, a blink); `standing` does it a thing at a
-   *  time, and what stood is there until the last. */
+   *  ground, its light and its people stay. In one go it takes a moment, so it belongs behind something (dust, a blink);
+   *  `standing` does it a thing at a time, and what stood is there until the last. */
   stand(plan: Place) {
     whole(this.standing(plan))
   }
@@ -391,7 +391,7 @@ export class PlaceStage {
     yield
     // (sown anew only where it is weeded or left otherwise)
     const wild = plan.ground?.wild ?? 0
-    const cover = this.cover?.wild === wild ? this.cover : { wild, meshes: plan.ground ? covered(plan, plan.ground, this.seed) : [] }
+    const cover = this.cover?.wild === wild ? this.cover : { wild, meshes: plan.ground ? yield* sown(plan, plan.ground, this.seed) : [] }
     if (this.gone) return [s, ...cover.meshes].forEach((o) => this.lose(o))
     this.plan = plan
     this.cover = cover
