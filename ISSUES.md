@@ -12,10 +12,11 @@
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
-| W13 | גרירת לול התרנגולות במצב העריכה לא תפסה פעם אחת מתוך חמש, בריצת הלילה ב-GitHub | לא ידוע: אולי גרירה שלא תופסת | לשים לב: לא חזרה בשש ריצות במחשב מואט; הבדיקה תגיד מה היה מתחת לסמן |
 | W14 | במנוע הבניינים (בדף הניסיון, לא במשחק): צירוף אחד מ-1,500 של חנות משאיר את הגב של שני תריסים פתוח, אל הקיר | כלום: זה עוד לא במשחק | לתקן לפני שבניינים מהמנוע נכנסים למשחק |
 | W16 | במנוע התנועה (בדף הניסיון, לא במשחק): בכמה פעולות מהירות או בכריעה (הרמה מהרצפה, עישוב, רשת, גרזן) הזרוע עדיין נלחצת כמה סנטימטרים אל הברך או הגוף | אפשר לראות מקרוב, בדף הניסיון | לתקן לפני שהמנוע נכנס למשחק |
 | W17 | במנוע התנועה (בדף הניסיון, לא במשחק): גוף אחד ממאה (ילד בן שבע שקם ממושב גבוה) מיישר ברך בבת אחת | קפיצה קטנה, מקרוב | לתקן לפני שהמנוע נכנס למשחק |
+| W18 | במנועים (בדף הניסיון, לא במשחק): לידית של כלי ולפרי של צמח אין חומר משלהם, אז הם מתיישנים כמו קש או כמו עלה | כלום | פתוח, קטן |
+| W19 | במנוע המקומות (בדף הניסיון, לא במשחק): במעט טירות וכפרי אגדה אין מקום לכוורות או ללוח, והדף עובר למספר הבא | כלום | פתוח, קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -112,16 +113,6 @@ here is broken, each is a place where the interface is not of one piece. Its sti
   run that failed.
 - If it shows on CI: the engine did not come back after motion was turned up. Read whether `<html data-motion>` was
   still `less` (the device's change not heard) or `createFx` threw (its `catch` says nothing), and give it a D or I.
-
-### W13. 13-layout's third drag, once, took hold of nothing
-
-- Seen once on 24.12, in the night's run on GitHub (51637571940: each test five times, drawn in software): the hen run,
-  dragged twice already, was pressed where it stood ([2, 0]) and drawn to the east meadow, and nothing was dragged for
-  30 s, with its card still open (*Drag it to a free spot*). Not seen in 6 runs here with every frame made to take half
-  a second more, nor in the next push's run (51652444691).
-- Not known whether a player can meet it: the press fell on something else (`thingAt`, `src/farm/EditMode.tsx`), or was
-  taken for the ground's.
-- If it shows again: the test's error names what lay under the press, what was picked and the camera's blend.
 
 ### W6. More shoppers inside the market than its most, for half a second
 
@@ -350,6 +341,9 @@ tries the next number. The idea: `dwell` (`lab/engines/place/engine.ts`) looks i
 
 ## Fixed recently
 
+- 30.12, W13: in the edit and decorate modes the notice at the top (*… it went back*) took the presses on what lay under
+  it, so on a small screen a thing there could not be dragged until it was gone; a press goes through it now (`.toast.through`,
+  held by `13-layout`). CI's coverage job runs the game's own tests only: with the lab's it passed its ten minutes.
 - 30.12: the lab's places and people (not the game): a bench in a building and beds on a town's paving; a chair on a deck, a shutter and a
   dresser's post that hung or rose when left; a day told of what one did not do; people who worked with their backs to a tree.
 - 29.12: the lab's places (not the game): in 26 of 102 of them hard things stood in each other (a cart in a bench, a well in a stall);

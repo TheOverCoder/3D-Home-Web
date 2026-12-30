@@ -21,7 +21,7 @@ const onScreen = (game: Game, x: number, z: number) =>
   )
 
 /** The pointer's events from here on, as the page heard them, each with the edit mode as it was then (`__heard`): what a drag
- *  that took hold of nothing says of itself (ISSUES.md, W13). */
+ *  that took hold of nothing says of itself (once it was the notice at the top that took the press). */
 const listen = (page: Game['page']) =>
   page.evaluate(() => {
     const w = window as any
@@ -58,7 +58,7 @@ async function drag(game: Game, from: [number, number], to: [number, number]) {
   await page.mouse.move(a[0], a[1])
   await page.mouse.down()
   for (let i = 1; i <= 8; i++) await page.mouse.move(a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8)
-  // (once in five on a slow night nothing was dragged, ISSUES.md: what was under the press says why, should it again)
+  // (should nothing be dragged: what was under the press says why)
   await dragShown(page, to).catch(async (e) => {
     const seen = await page.evaluate(([x, y]) => {
       const { edit } = (window as any).__home.farm
@@ -117,6 +117,20 @@ test.describe('farm layout and the edit mode', () => {
     expect(bad?.fit.ok).toBe(false)
     expect(await page.evaluate(() => (window as any).__home.farm.state.layout.places.hens)).toEqual({ x: 11.6, z: 6.7, rot: 0 })
     await expect(page.locator('.edit-card')).toContainText('On a garden bed')
+    // (and the notice at the top says so, on a small screen over the farm: a press goes through it to what lies under)
+    const under = await page.evaluate(() => {
+      const h = (window as any).__home
+      h.useHome.getState().showToast('On a garden bed — it went back')
+      return new Promise<string>((ok) => {
+        const look = () => {
+          const r = document.querySelector('.toast')?.getBoundingClientRect()
+          if (!r?.width) return requestAnimationFrame(look)
+          ok(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.tagName ?? 'nothing')
+        }
+        look()
+      })
+    })
+    expect(under).toBe('CANVAS')
 
     // where the house stood (it has a map of its own now): free land, the run fits and stays there
     const there = await drag(game, [11.6, 6.7], [2, 0])

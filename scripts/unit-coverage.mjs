@@ -1,5 +1,6 @@
 // What the unit tests run, function by function, from Node's own coverage (NODE_V8_COVERAGE: no package of its own):
-// the whole suite is run with it (on Vitest's threads pool: a forked worker is stopped before it writes its coverage),
+// the game's own suite (src's tests: the lab's cover no rule of the game, and with coverage they took the job past its ten
+// minutes; the check job runs them) is run with it (on Vitest's threads pool: a forked worker is stopped before it writes its coverage),
 // and each function of src is counted as run if any test ran it. It fails when an exported function of the code the
 // fast tests must cover runs in none of them — the farm's rules (src/farm/state), the action button's engine, the offers
 // the farm puts on the button, the views the panels draw — so a new rule comes with its test. And it prints the whole of
@@ -112,7 +113,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const fresh = !dir
   if (fresh) {
     dir = mkdtempSync(join(tmpdir(), 'unit-coverage-'))
-    execFileSync(process.execPath, [join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--pool=threads'], {
+    execFileSync(process.execPath, [join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--pool=threads', 'src/'], {
       cwd: ROOT,
       stdio: 'inherit',
       env: { ...process.env, NODE_V8_COVERAGE: dir },

@@ -226,6 +226,8 @@ function statusPictures(status: Nearby): ReactNode {
 function Toast() {
   const toast = useHome((s) => s.toast)
   const covered = useHome((s) => !!(s.panel || s.settingsOpen || s.screen))
+  // (over the ground or a room that is being laid out, a press is meant for what lies under it)
+  const through = useHome((s) => s.editing || s.decorating)
   const id = toast?.id
   const text = toast?.text
   const gone = (id: number) => useHome.setState((s) => (s.toast?.id === id ? after(s) : s))
@@ -241,7 +243,7 @@ function Toast() {
       </div>
       {toast && (
         <TopSlot name="toast">
-          <div className="toast" aria-hidden="true" key={toast.id} onClick={() => gone(toast.id)}>
+          <div className={through ? 'toast through' : 'toast'} aria-hidden="true" key={toast.id} onClick={() => gone(toast.id)}>
             {toast.item && <img className="toast-item" src={art(toast.item as ArtId) ?? iconUrl(toast.item as ProduceId)} alt="" draggable={false} />}
             <span>{toast.text}</span>
           </div>

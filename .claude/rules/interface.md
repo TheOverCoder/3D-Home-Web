@@ -113,7 +113,7 @@ paths:
 - A toast (`src/ui/toasts.ts`, drawn in `Hud.tsx`) is one of two things. `toast(…)`: about what the player just did, shown
   at once over the last. `news(…)`: it came by itself (a goal, a letter, a level of a machine), waits its turn, is said
   again when a press cut it short, and a `key` keeps only the newest of its kind. Each stays as long as its words take to
-  read, its time stands still under a panel, a tap sends it away, and one live region always on the page says it.
+  read, its time stands still under a panel, a tap sends it away (in the edit and decorate modes a press goes through it), and one live region always on the page says it.
 - What floats in the world to read is a balloon (`src/farm/balloon.ts`): a slab with a tail down at what it is about,
   one crowd for all of them (unlit, its sides darker so it reads as 3D in any light), its face a canvas drawn in the
   interface's fonts (the 3D text kit cannot weigh the variable fonts) and drawn again only when what it says changes.
