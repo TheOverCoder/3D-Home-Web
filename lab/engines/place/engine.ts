@@ -644,7 +644,7 @@ function* made(asked: Values, seed: number): Generator<Item, Place> {
     const i = y.make('seat', furniture, q() * 1e9, q.pick(t.look), { kind: what, ...(what === 'round' ? { seats: 2 } : {}) })
     yield i
     const spot = place(y, q, i, [2.4, R * 0.85], 0.35)
-    if (!spot) continue
+    if (!spot || y.hits(i, spot)) continue
     y.add(i, spot)
     let marks = i.thing.marks?.filter((m) => m.kind === 'sit') ?? []
     if (what === 'round' && !marks.length) {

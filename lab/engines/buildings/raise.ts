@@ -230,8 +230,8 @@ function dressed(h: House, b: Built, c: Cut, bits: Bit[]) {
     const all = l.shape
     for (let v = p.from; v < p.to; v++) all.vertex(p.shape.p[v * 3], p.shape.p[v * 3 + 1], p.shape.p[v * 3 + 2], [0.014, 0.017, 0.02], 0)
     for (const k of p.shape.i) if (k >= p.from && k < p.to) all.i.push(k - p.from + from)
-    l.skins.push({ from: p.from, to: p.to, until: unlit })
-    l.comes.push({ from, to: all.count, at: unlit })
+    l.skins.push({ from: p.from, to: p.to, until: unlit, step: 'plant' })
+    l.comes.push({ from, to: all.count, at: unlit, step: 'plant', clean: true })
   }
   if (o.kind === 'door') {
     const kind = c.door ?? b.door?.kind ?? 'planks'

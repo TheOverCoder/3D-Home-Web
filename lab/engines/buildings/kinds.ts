@@ -793,7 +793,7 @@ export function building(v: Values, dice: () => Dice, others: Kin[], most: numbe
     mode.far = true
     try {
       const [far] = built(w, dice(), others, thrift, mid)
-      return { ...fromAfar(far, fine), size: t.size, solids: t.solids, marks: t.marks }
+      return { ...fromAfar(far, fine, undefined, t), size: t.size, solids: t.solids, marks: t.marks }
     } finally {
       mode.far = false
     }
