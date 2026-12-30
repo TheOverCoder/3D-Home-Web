@@ -35,7 +35,12 @@ export class Eye {
   go(near: Near) {
     this.near = near
     const { stage } = this
-    if (near !== 'hand') return stage.frame(near === 'face')
+    if (near !== 'hand') {
+      stage.frame(near === 'face')
+      // (the buttons lie under the feet: a little room for them)
+      if (near === 'all') for (const v of [stage.cam.position, stage.orbit.target]) v.y -= 0.1
+      return
+    }
     stage.near = true
     if (stage.person) stage.look(0.55, 1, 0.5)
   }

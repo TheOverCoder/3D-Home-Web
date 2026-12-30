@@ -175,7 +175,6 @@ const said = () => $('fourth').replaceChildren(...(eye?.four ?? []).map((o) => e
 const ICON = {
   play: '<path d="M8 5v14l11-7z"/>',
   stop: '<path d="M8 5v14M16 5v14"/>',
-  // (time goes from right to left here, as the words do)
   back: '<path d="M6 5v14M10 12l8-6v12z"/>',
   on: '<path d="M18 5v14M14 12L6 6v12z"/>',
 }
@@ -194,23 +193,27 @@ function film() {
     return b
   }
   const n = D.RATES.indexOf(clock.rate as (typeof D.RATES)[number])
+  // (a film's buttons go from left to right in every language)
   $('film').replaceChildren(
-    tool(clock.stopped ? 'להמשיך' : 'לעצור', icon(clock.stopped ? 'play' : 'stop'), () => {
-      clock.stopped = !clock.stopped
-      film()
-    }),
-    tool(`מהירות ${RATE[n]}`, RATE[n], () => {
-      clock.rate = D.RATES[(n + 1) % D.RATES.length]
-      film()
-    }),
     tool('תמונה אחת אחורה', icon('back'), () => {
       const to = clock.before(a.long)
       stage.again(to)
       eye.again(to)
       film()
     }),
+    Object.assign(
+      tool(clock.stopped ? 'להמשיך' : 'לעצור', icon(clock.stopped ? 'play' : 'stop'), () => {
+        clock.stopped = !clock.stopped
+        film()
+      }),
+      { className: 'now' },
+    ),
     tool('תמונה אחת קדימה', icon('on'), () => {
       clock.on()
+      film()
+    }),
+    tool(`מהירות ${RATE[n]}`, RATE[n], () => {
+      clock.rate = D.RATES[(n + 1) % D.RATES.length]
       film()
     }),
   )
