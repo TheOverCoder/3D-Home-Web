@@ -1,5 +1,5 @@
 import { act } from '../../motion/act'
-import { TAU } from '../../motion/math'
+import { smooth, TAU } from '../../motion/math'
 import { atBasin, joined } from '../../motion/pieces'
 import { IN, type Key } from '../../motion/pose'
 import type { Pack } from '../pack'
@@ -18,6 +18,9 @@ const SPLASH: Key['L'] = ['head', 0.03, 0.035, 0.132]
 const NEARLY: Key['L'] = ['head', 0.04, 0.0, 0.24]
 const TO_FACE: Key['Rpalm'] = [0, 0.8, -0.6]
 const HIP: Key['L'] = ['body', 1.25, 0.2, 0.012]
+/** The two poses of the strong. */
+const ARMS_UP: Key = { L: ['chest', 0.5, 0.42, 0.06], R: ['chest', 0.5, 0.42, 0.06], ny: 0, nx: -0.08, nz: 0, bx: -0.14, by: 0, py: 0, pz: 0 }
+const ONE_ARM: Key = { L: HIP, R: ['chest', 0.5, 0.42, 0.06], ny: -0.75, nx: 0, nz: 0, bx: -0.16, by: 0.3, py: 0.35, pz: -0.05 }
 const LIP: Key['Rinto'] = [-0.2, 0.15, -0.95]
 const [UP, DOWN]: [Key['Rpalm'], Key['Rpalm']] = [
   [0, 1, 0],
@@ -113,16 +116,16 @@ export const PACK: Pack = {
       holds: [{ what: 'comb', hand: 'R' }],
       base: { L: HIP, Lfi: 0.9, Lsw: 0.6, Rfi: 1.25 },
       keys: [
-        // from the brow over the side and down, twice; then the other hand smooths what is left, and a look from each side
-        [0, { ...combs(0.085, 0.215, -0.06, [0.6, -0.78, -0.2], 1.2), nz: 0.08, ny: 0.15, nx: 0.05, L: HIP }],
-        [0.12, { ...combs(0.14, 0.13, -0.11, [1, -0.3, 0], 1), nz: 0.2, ny: 0.25, L: HIP }],
-        [0.22, { ...combs(0.14, 0.02, -0.13, [1, 0.1, 0], 0.7), nz: 0.24, ny: 0.25 }],
-        [0.3, { ...combs(0.2, 0.12, -0.05, [1, -0.3, 0], 1), nz: 0.14 }],
-        [0.38, { ...combs(0.085, 0.215, -0.06, [0.6, -0.78, -0.2], 1.2), nz: 0.08, L: HIP }],
-        [0.5, { ...combs(0.14, 0.13, -0.11, [1, -0.3, 0], 1), nz: 0.2, L: HIP }],
-        [0.6, { ...combs(0.14, 0.02, -0.13, [1, 0.1, 0], 0.7), nz: 0.24, ny: 0.25, L: ['head', 0.1, 0.17, 0.1], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
-        [0.74, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.12, ny: -0.35, L: ['head', 0.125, 0.12, 0.02], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
-        [0.88, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.1, ny: -0.3, L: ['head', 0.13, 0.02, 0.0], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
+        // (below where a hat would be) from the temple and down, twice; then the other hand smooths what is left, and a look from each side
+        [0, { ...combs(0.135, 0.075, -0.06, [1, -0.1, 0], 0.9), nz: 0.08, ny: 0.15, nx: 0.05, L: HIP }],
+        [0.12, { ...combs(0.14, 0.02, -0.1, [1, -0.1, 0], 0.8), nz: 0.2, ny: 0.25, L: HIP }],
+        [0.22, { ...combs(0.15, -0.02, -0.08, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25 }],
+        [0.3, { ...combs(0.2, 0.0, -0.05, [1, -0.1, 0], 0.8), nz: 0.14 }],
+        [0.38, { ...combs(0.135, 0.075, -0.06, [1, -0.1, 0], 0.9), nz: 0.08, L: HIP }],
+        [0.5, { ...combs(0.14, 0.02, -0.1, [1, -0.1, 0], 0.8), nz: 0.2, L: HIP }],
+        [0.6, { ...combs(0.15, -0.02, -0.08, [1, 0, 0], 0.7), nz: 0.24, ny: 0.25, L: ['head', 0.125, 0.1, 0.02], Lpalm: [-1, 0, 0], Ltip: 1.4, Lsw: 1.1 }],
+        [0.74, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.12, ny: -0.35, L: ['head', 0.13, 0.05, 0], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
+        [0.88, { ...combs(0.2, -0.12, 0.05, [1, -0.1, -0.2], 0.4), nz: -0.1, ny: -0.3, L: ['head', 0.19, 0, 0.03], Lpalm: [-1, 0, 0], Ltip: 1.4 }],
       ],
     }),
     act('teeth', 'מצחצחים שיניים', 'home', 8, {
@@ -146,7 +149,7 @@ export const PACK: Pack = {
           { u: 0.24, hand: 'L', what: 'piece' },
         ],
         play: (p, c) => {
-          if (p.Rs === IN.lips && p.Rk < 0.01 && c.u > 0.12 && c.u < 0.66) p.Rx += 0.016 * Math.sin((c.u - 0.24) * TAU * 22)
+          if (p.Rs === IN.lips && p.Rk < 0.01 && c.u > 0.12 && c.u < 0.66) p.Rx += 0.024 * Math.sin((c.u - 0.24) * TAU * 22)
         },
       }),
     }),
@@ -225,20 +228,23 @@ export const PACK: Pack = {
     }),
     act('mirror-pose', 'פוזות מול המראה', 'home', 9, {
       tags: ['looks', 'sport'],
-      mood: 'happy',
+      mood: 'proud',
       needs: { fam: 'mirror', at: 'stand', far: 0.75 },
-      // two arms like that, and a look at each; a hand behind the head and a hip out; and the one in the glass is pointed at
+      // as the strong ones do it, and each one held: both arms up, the chest out; then one arm, turned to the glass, and a look at it
+      base: { Lsw: 1.5, Rsw: 1.5, Rfi: 1.6 },
       keys: [
-        [0, { L: ['chest', 0.66, 0.28, 0.1], R: ['chest', 0.66, 0.28, 0.1], Lfi: 1.3, Rfi: 1.3, Lsw: 1.5, Rsw: 1.5, ny: -0.6, nx: 0.05, nz: 0, hx: 0, pz: 0, by: 0, bx: -0.04 }],
-        [0.12, { L: ['chest', 0.52, 0.4, 0.1], R: ['chest', 0.52, 0.4, 0.1], Lfi: 1.5, Rfi: 1.5, Lsw: 1.5, Rsw: 1.5, ny: -0.75, bx: -0.12, nx: 0.05 }],
-        [0.2, { L: ['chest', 0.62, 0.3, 0.1], R: ['chest', 0.62, 0.3, 0.1], Lfi: 1.3, Rfi: 1.3, Lsw: 1.5, Rsw: 1.5, ny: 0.1, bx: -0.04 }],
-        [0.3, { L: ['chest', 0.52, 0.4, 0.1], R: ['chest', 0.52, 0.4, 0.1], Lfi: 1.5, Rfi: 1.5, Lsw: 1.5, Rsw: 1.5, ny: 0.75, bx: -0.12, nx: 0.05, hx: 0, pz: 0, by: 0, nz: 0 }],
-        [0.42, { L: ['body', 1.25, 0.2, 0.012], R: ['head', 0.09, 0.06, -0.11], Rfi: 0.4, Lsw: 0.8, Rsw: 1.6, ny: 0.3, nz: 0.2, nx: -0.1, hx: 0.07, pz: -0.12, by: -0.2, bx: -0.05 }],
-        [0.6, { L: ['body', 1.25, 0.2, 0.012], R: ['head', 0.09, 0.06, -0.11], Rfi: 0.4, Lsw: 0.8, Rsw: 1.6, ny: 0.25, nz: 0.16, nx: -0.1, hx: 0.07, pz: -0.12, by: -0.2 }],
-        [0.72, { L: ['chest', 0, -0.2, 0.6], R: ['chest', 0, -0.2, 0.6], Lthumb: UP, Rthumb: UP, Lfi: 0.5, Rfi: 0.5, Lsw: 0.2, Rsw: 0.2, ny: 0, nz: 0, nx: 0.06, hx: 0, pz: 0, by: 0, bx: 0.02 }],
-        [0.78, { L: ['chest', 0.05, -0.08, 0.88], R: ['chest', 0.05, -0.08, 0.88], Lthumb: UP, Rthumb: UP, Lfi: 0.45, Rfi: 0.45, nz: 0.2, nx: 0.02, bx: 0.1 }],
-        [0.9, { L: ['chest', 0.05, -0.08, 0.88], R: ['chest', 0.05, -0.08, 0.88], Lthumb: UP, Rthumb: UP, nz: 0.22, bx: 0.08 }],
+        [0, { ...ARMS_UP, Lfi: 1.6 }],
+        [0.06, { ...ARMS_UP, bx: -0.22 }],
+        [0.42, { ...ARMS_UP, bx: -0.2, Lfi: 1.6 }],
+        [0.54, { ...ONE_ARM, Lfi: 0.9 }],
+        [0.88, { ...ONE_ARM, bx: -0.14, Lfi: 0.9 }],
       ],
+      play: (p, c) => {
+        // (squeezed: three small trembles in each)
+        const k = 0.03 * Math.sin(c.u * TAU * 30) * (smooth(0.12, 0.18, c.u) * (1 - smooth(0.36, 0.42, c.u)) + smooth(0.6, 0.66, c.u) * (1 - smooth(0.82, 0.88, c.u)))
+        p.Ry += k
+        p.Ly += k
+      },
     }),
     act('outfit', 'בודקים איך זה יושב', 'home', 8, {
       tags: ['looks'],
@@ -258,6 +264,7 @@ export const PACK: Pack = {
       ],
     }),
   ],
+  faces: { proud: { smileL: 0.5, smileR: 0.5, browIn: 0.5, press: 0.3 } },
   carried: { soap: 'carry-small', towel: 'carry-small', toothbrush: 'carry-small', comb: 'carry-small', razor: 'carry-small', lipstick: 'carry-small', perfume: 'carry-small' },
   used: { soap: 'wash-soap', suds: 'wash-soap', towel: 'dry-towel', toothbrush: 'teeth', comb: 'comb', razor: 'shave', foam: 'shave', lipstick: 'lipstick', perfume: 'perfume' },
   families: {

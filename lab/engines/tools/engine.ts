@@ -79,6 +79,7 @@ const IS: Record<string, [Matter, Matter?]> = {
   'skipping-rope': ['rope'],
   icecream: ['food'],
   sandwich: ['food'],
+  'salt-fall': ['none'],
   noodles: ['glaze'],
   chopsticks: ['wood', 'paint'],
   pizza: ['food'],

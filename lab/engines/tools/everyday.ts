@@ -1,5 +1,5 @@
 import { blob, Shape, tube, type V3 } from '../../../src/lib/sculpt'
-import { box, BRASS, dark, EDGE, HANG, ink, mixC, STEEL, type Tool } from './kit'
+import { box, BRASS, dark, EDGE, HANG, ink, STEEL, type Tool } from './kit'
 
 // Small things everybody has about them: in a pocket, on the nose, on the wrist.
 
@@ -61,7 +61,8 @@ export const EVERYDAY: Record<string, Tool> = {
     (o) => {
       // it is not in the hand but on its wrist: so far up the arm from the hand's middle, its face on the hand's back
       const up = -0.062
-      const strap = mixC(o.main, [0.2, 0.13, 0.09], 0.5)
+      // (dark: a strap as warm as skin is not seen on it)
+      const strap = o.style ? ink('#1d3f73') : ink('#22242b')
       const band = new Shape()
       const n = 20
       const ring = (k: number, z: number) =>

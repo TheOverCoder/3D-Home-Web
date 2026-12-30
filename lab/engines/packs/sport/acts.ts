@@ -51,7 +51,7 @@ function met(f: F, r: number, q: (typeof TOUCHES)[number]) {
   const { a, knee, ankle } = legAt(f, q)
   if (q.on === 'foot') return [ankle[0], ankle[1] - f.ankle + 0.105 * f.k + r, ankle[2] + 0.11 * f.k] as const
   // (on the thigh, just before the knee)
-  const over = 0.068 * f.k * f.limb + r
+  const over = 0.077 * f.k * f.limb + r
   return [knee[0], knee[1] + 0.05 * f.k * Math.cos(a) + over * Math.sin(a), knee[2] - 0.05 * f.k * Math.sin(a) + over * Math.cos(a)] as const
 }
 
@@ -59,8 +59,8 @@ function met(f: F, r: number, q: (typeof TOUCHES)[number]) {
 
 const GUARD: Key = { L: ['chest', -0.1, 0.17, 0.5], R: ['chest', -0.12, 0.17, 0.42], Lthumb: [-0.35, 1, -0.2], Rthumb: [0.35, 1, -0.2], by: -0.12, bz: 0, bx: 0.1, hz: 0, FRp: 0.3 }
 // (straight ahead in the room, though the chest has turned)
-const JAB: Key = { L: ['chest', 0.2, 0.12, 0.95], Lthumb: [-1, 0.1, 0], by: -0.42, bx: 0.14, hz: 0.03 }
-const CROSS: Key = { R: ['chest', 0.32, 0.12, 0.92], Rthumb: [1, 0.1, 0], by: 0.55, bx: 0.18, hz: 0.06, FRp: 0.6 }
+const JAB: Key = { L: ['chest', 0.3, 0.12, 1.06], Lthumb: [-1, 0.1, 0], by: -0.42, bx: 0.14, hz: 0.03 }
+const CROSS: Key = { R: ['chest', 0.5, 0.12, 1], Rthumb: [1, 0.1, 0], by: 0.55, bx: 0.18, hz: 0.06, FRp: 0.6 }
 
 export const PACK: Pack = {
   acts: [
@@ -221,7 +221,7 @@ export const PACK: Pack = {
           // (the elbows under the shoulders, the fists on ahead)
           p[`${s}x`] = -0.06
           p[`${s}y`] = (fore + 0.05 * f.hand) / f.arm
-          p[`${s}z`] = (upper + 0.06 * f.k) / f.arm
+          p[`${s}z`] = (upper + 0.09 * f.k) / f.arm
           p[`${s}sw`] = -0.22
         }
       },

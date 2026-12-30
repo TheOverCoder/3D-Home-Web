@@ -29,14 +29,15 @@ export const CARE: Record<string, Tool> = {
     (o, d) => {
       const b = o.big
       const c = o.style ? ([1, 0.93, 0.96] as V3) : FOAM
+      // (one soft heap that lies on the palm, and a few bubbles sunk in it)
       const parts = [
-        blob(0.04 * b, 2)
+        blob(0.042 * b, 3, (x, y, z) => 0.1 * Math.sin(x * 5 + 1) * Math.sin(z * 6) + 0.06 * Math.sin(y * 7 + x * 4))
           .fill(c)
-          .place([0, 0.018 * b, 0], [0, 0, 0], [1.25, 0.62, 1]),
+          .place([0, 0.012 * b, 0], [0, 0, 0], [1.4, 0.36, 1.1]),
       ]
-      for (let k = 0; k < 15; k++) {
-        const [a, r] = [k * 2.4, 0.044 * b * Math.sqrt((k + 0.5) / 15)]
-        parts.push(blob(d.in(0.011, 0.02) * b, 1).fill(mixC(c, [0.8, 0.9, 1], d.in(0, 0.4))).place([Math.cos(a) * r * 1.2, (0.043 - 0.55 * r) * b, Math.sin(a) * r])) // prettier-ignore
+      for (let k = 0; k < 7; k++) {
+        const [a, r] = [k * 2.4, 0.034 * b * Math.sqrt((k + 0.5) / 7)]
+        parts.push(blob(d.in(0.009, 0.014) * b, 1).fill(mixC(c, [0.8, 0.9, 1], d.in(0.1, 0.4))).place([Math.cos(a) * r * 1.2, (0.026 - 0.25 * r) * b, Math.sin(a) * r], [0, 0, 0], [1, 0.6, 1])) // prettier-ignore
       }
       return { parts, grip: { at: [0, 0, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
     },
@@ -69,13 +70,15 @@ export const CARE: Record<string, Tool> = {
       const b = o.big
       const L = 0.175 * b
       const paint = ink(d.pick(['#2f8fd0', '#e2574c', '#2fa56f', '#f0a52e']))
-      const c = o.style ? o.wood : paint
+      const c = o.style ? mixC(o.wood, [1, 0.85, 0.6], 0.35) : paint
       const parts = [
         tube([[0, 0, 0], [0, L * 0.3, 0.002], [0, L * 0.62, 0], [0, L * 0.8, 0.002], [0, L, 0]], [0.0072 * b, 0.0085 * b, 0.0065 * b, 0.0055 * b, 0.0075 * b], { seg: 9, steps: 3, round: [0.005, 0.004] }).fill(c), // prettier-ignore
-        box(0.013 * b, 0.034 * b, 0.016 * b, WHITE, 4).place([0, L - 0.034 * b, 0.011 * b]),
-        box(0.0135 * b, 0.012 * b, 0.0166 * b, paint, 4).place([0, L - 0.023 * b, 0.0112 * b]),
+        // (a head to be seen beside a mouth: larger than life, long white bristles with a stripe)
+        box(0.024 * b, 0.05 * b, 0.009 * b, WHITE, 4).place([0, L - 0.047 * b, 0]),
+        box(0.021 * b, 0.044 * b, 0.026 * b, WHITE, 4).place([0, L - 0.044 * b, 0.016 * b]),
+        box(0.0216 * b, 0.014 * b, 0.0266 * b, paint, 4).place([0, L - 0.029 * b, 0.0162 * b]),
       ]
-      return { parts, grip: { at: [0, L * 0.22, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, L - 0.017 * b, 0.014 * b], along: [0, 0, 1] } }
+      return { parts, grip: { at: [0, L * 0.22, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, L - 0.022 * b, 0.028 * b], along: [0, 0, 1] } }
     },
   ],
   comb: [
@@ -108,25 +111,17 @@ export const CARE: Record<string, Tool> = {
   foam: [
     'קצף גילוח',
     ['סמיך', 'דק'],
-    (o, d) => {
+    (o) => {
       // (round the mouth from cheek to cheek and under the chin; its place is told from the lips, as the head stands)
       const k = o.style ? 1.1 : 1.25
-      const at: [number, number, number, number][] = [[0, -0.042, -0.018, 0.027], [0, -0.024, -0.004, 0.016]] // prettier-ignore
-      for (const s of [-1, 1])
-        at.push(
-          [s * 0.024, -0.04, -0.022, 0.025],
-          [s * 0.043, -0.03, -0.042, 0.023],
-          [s * 0.057, -0.012, -0.066, 0.02],
-          [s * 0.063, 0.01, -0.086, 0.017], // prettier-ignore
-          [s * 0.036, -0.01, -0.025, 0.018],
-          [s * 0.048, 0.008, -0.044, 0.017],
-          [s * 0.058, 0.024, -0.075, 0.014],
-          [s * 0.02, -0.02, -0.01, 0.013], // prettier-ignore
-          [s * 0.01, 0.0165, -0.001, 0.0085],
-          [s * 0.022, 0.013, -0.007, 0.01],
-          [s * 0.034, 0.005, -0.018, 0.013], // prettier-ignore
-        )
-      const parts: Shape[] = at.map(([x, y, z, r], n) => blob(r * k, r > 0.0165 ? 2 : 1, (a, b, c) => 0.09 * Math.sin(a * 6 + n) * Math.sin(b * 7 + c * 5)).fill(mixC(FOAM, [0.86, 0.92, 1], d.in(0, 0.18))).place([x * 1.08, y, z + 0.006])) // prettier-ignore
+      const soft = (x: number, y: number, z: number) => 1 + 0.07 * Math.sin(x * 150 + y * 90) * Math.sin(z * 130 + y * 70)
+      const band = (way: V3[], r: number[]) => tube(way, r.map((q) => q * k), { seg: 14, steps: 4, round: [0.006, 0.006] }) // prettier-ignore
+      const both = (l: V3[]): V3[] => [...l.map(([x, y, z]): V3 => [-x, y, z]), ...l.toReversed().slice(l.at(-1)![0] ? 0 : 1)]
+      const parts: Shape[] = [
+        band(both([[0.067, 0.02, -0.088], [0.062, -0.01, -0.07], [0.046, -0.032, -0.042], [0.024, -0.042, -0.022], [0, -0.045, -0.015]]), [0.015, 0.021, 0.025, 0.027, 0.028, 0.027, 0.025, 0.021, 0.015]), // prettier-ignore
+        band(both([[0.04, -0.012, -0.024], [0.03, 0.007, -0.012], [0.014, 0.016, -0.002], [0, 0.015, 0.001]]), [0.014, 0.015, 0.013, 0.01, 0.013, 0.015, 0.014]), // prettier-ignore
+        blob(0.021 * k, 2).place([0, -0.026, -0.004], [0, 0, 0], [1.5, 0.8, 0.8]),
+      ].map((s) => s.warp((x, y, z) => [x * soft(x, y, z), y * soft(z, x, y), z + 0.006]).fill(FOAM).shade((x, y, z) => 0.95 + 0.05 * soft(x * 2, y * 2, z))) // prettier-ignore
       return { parts: [merge(...parts)], grip: { at: [0, -0.04, -0.018], along: [0, 1, 0], out: [0, 0, 1] }, mouth: { at: [0, 0, 0], along: AS_HEAD } }
     },
   ],
