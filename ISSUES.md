@@ -23,6 +23,7 @@
 | W25 | במנוע החיים (בדף הניסיון, לא במשחק): שניים שנושאים ספסל החזיקו אותו, בשני עולמות מתוך 160, סנטימטר או שניים רחוק מדי | כלום: זה עוד לא במשחק | לשים לב: לא חזר ב-160 עולמות |
 | W26 | במנוע החיים (בדף הניסיון, לא במשחק): מי שנכנס לתא שירותים נעלם מאחורי הדלת בלי שיד נוגעת בידית | כלום: זה עוד לא במשחק | פתוח |
 | W27 | במנוע הבגדים (בדף הניסיון, לא במשחק): בכמה זוגות בגדים בודדים בד מציץ דרך בד (גרב מעל מכנס צר, שמלה מתחת לבלייזר) | כלום: זה עוד לא במשחק | פתוח: קטן |
+| W28 | במנוע החיים (בדף הניסיון, לא במשחק): מי שמחכה לשירותים מוותר לפעמים אף שהם פנויים, וזוג שהולך יד ביד נעצר לפעמים רחוק מדי מהמקום | כלום: זה עוד לא במשחק | פתוח: 2 מקומות מתוך 200 |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -306,6 +307,18 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   garment was bent. Pressing socks further brings the foot out through them (tried). Better: hold the inner corner under the outer
   garment's own surface, or, for a pair that comes again, a line in `lab/people/engine/rules.ts`.
 - **Check:** the same people again, and `lab/people/engine/engine.test.ts`.
+
+### W28. A free toilet nobody gets into, and a couple's walk that stops short (the lab, not the game)
+
+- **What:** (a) who waits at a toilet's door gives up after 12 s while it is free, it seems because whoever came out stands at the
+  sink in the way; the judge calls it `queue`, for it asks only whether the toilet is free. (b) one of a couple ends their walk
+  0.74 m from the spot, more than the judge allows (`place`).
+- **To see:** three days written for `townOf(2102, 'alps', 8, true)` (a: day 1 at 6.95h, day 2 at 8.51h) and
+  `townOf(2199, 'today', 8, true)` (b: day 1 at 22.75h), on the rows of f8cfd79 with the `src/life/write.ts` of 59307c8. New rows
+  re-roll the days.
+- **Fix's idea:** (a) `queues` in `src/life/rules.ts` asks `reached`, as `leads` does; better, the wash leaves the door's way free.
+  (b) not looked into. A player would see somebody walk away from an open door.
+- **Check:** `faults` over places 2001 to 2200.
 
 ### W12. The edit mode's camera over the park
 
