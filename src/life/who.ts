@@ -1,5 +1,6 @@
 import { dice, type Dice } from '../lib/dice'
 import { loadOf, shareFor } from './load'
+import { HOUR } from './rows'
 import { TAGS, oldEnough, oneOf, tagOf, type Tag, type TagId, type Tags } from './tags'
 import { CHARACTERS, isCharacter, type Character } from './temper'
 
@@ -278,8 +279,9 @@ export function readHand(v: unknown): Hand {
 // ── what a liking does to a choice ──
 
 /** `like`: how much more an act they love is chosen; `most`: likings add up to so much and no more (× 4). `full`: after so much
- *  of the last `hours` at one tag, it is let rest a while: its acts lose the liking and are chosen `sated` as much. `rare`: the chance of the one throw a day. */
-export const WHO = { like: 2.5, most: 1.5, full: 0.45, hours: 5, sated: 0.5, rare: { plain: 0.03, wild: 0.35, tipsy: 0.5 } } as const
+ *  of the last `hours` at one tag, it is let rest a while: its acts lose the liking and are chosen `sated` as much. `rare`: the chance of the one throw a day.
+ *  `sober`: farm hours until a drink has passed; `evening`: from when who likes one is taken to have had it. */
+export const WHO = { like: 2.5, most: 1.5, full: 0.45, hours: 5, sated: 0.5, rare: { plain: 0.03, wild: 0.35, tipsy: 0.5 }, sober: 3, evening: 19 } as const
 /** How much their likings raise an act that is about these tags (1: as for anybody). The one rule, for the days and the page. */
 export const tasteOf = (tags: Tags, of: readonly string[] = []) =>
   WHO.like **
@@ -292,6 +294,15 @@ export const tasteOf = (tags: Tags, of: readonly string[] = []) =>
 export const neverOf = (tags: Tags, of: readonly string[] = []) => of.some((id) => (tags[id] ?? 0) <= NEVER)
 /** The chance that a rare thing comes to them on a day. */
 export const rareOf = (tags: Tags) => Math.max(WHO.rare.plain, (tags.wild ?? 0) > 0 ? WHO.rare.wild : 0, (tags.tipsy ?? 0) > 0 ? WHO.rare.tipsy : 0)
+/** What only one who is tipsy does (sways, hugs a lamp): about that tag, and neither the drink itself nor for a tag of its own. */
+export const sways = (o: { tags?: readonly string[]; only?: readonly string[] }) => !!o.tags?.includes('tipsy') && !o.tags.includes('drink') && !o.only
+/** Tipsy at a moment, and it passes: of 18 and over, who had a drink (an act about both tags) in the last hours; and who likes
+ *  one, from the evening until they sleep. `last`: when their last drink was over. */
+export function tipsyAt(p: { age?: number; tags?: Tags }, last: number | undefined, t: number): boolean {
+  if (!oldEnough(p, { tags: ['tipsy'] })) return false
+  const h = (t / HOUR) % 24
+  return (last !== undefined && t - last < WHO.sober * HOUR) || ((p.tags?.tipsy ?? 0) > 0 && (h >= WHO.evening || h < 4))
+}
 /** An offer, a scene (its `odds` are no rarity: it has roles) or a movement, as much of it as a choice needs. */
 export type Doable = { id: string; tags?: readonly string[]; from?: number; only?: readonly string[]; who?: 'kid' | 'grown'; kg?: number; odds?: number; roles?: unknown }
 const isRare = (a: Doable) => a.odds !== undefined && !a.roles

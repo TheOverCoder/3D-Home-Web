@@ -2,6 +2,7 @@ import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, typ
 import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
 import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { oldEnough, oneOf } from './tags'
+import { WHO, sways, tipsyAt } from './who'
 
 // What must hold in any written day, whoever wrote it. It leans on the contract alone (rows.ts, and read.ts for where
 // someone is): the boxes and the water are measured here anew, never by what the writer measures with. A fault says which
@@ -238,6 +239,16 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   }
   if (!oldEnough(p, row)) no('age', `they are ${p.age ?? 'of no age that is told'}`)
   if (!oneOf(p, row.only)) no('only', `only for who likes ${row.only!.join(' or ')}`)
+  // (where the hours before it are still known: a list lets go of what is long over)
+  const start = s.lists[p.id][0].from
+  if (sways(row) && (start <= TICK || m.from - start > WHO.sober * HOUR)) {
+    const drank = s.lists[p.id].findLast((q) => {
+      const of = (byId(w.rows.offers, q.offer) ?? byId(w.rows.scenes, q.scene))?.tags ?? []
+      return q.from < m.from && arrives(q) < q.to && of.includes('tipsy') && of.includes('drink')
+    })
+    // (chosen while they were, and set off to a little later)
+    if (!('roles' in row) && ![0, GRACE.offer].some((s) => tipsyAt(p, drank?.to, m.from - s))) no('only', 'only for who is tipsy')
+  }
   // (as it begins: who comes by later was not there to be seen)
   const { clearOf } = row
   const begun = Math.max(arrives(m), m.since ?? 0)
@@ -310,7 +321,8 @@ function follows(w: World, s: State, p: Person, told: Told, say: Say) {
     if (!row) return say('leads', p.id, m.to, `${leads.offer} is no offer`)
     if (!oldEnough(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
     const full = (id: string, many: number) => w.people.filter((q) => q !== p && s.lists[q.id]?.some((o) => o.site === id && o.from <= m.to && o.to > m.to)).length >= many
-    if (row.here || w.sites.some((q) => row.by.includes(q.sort) && dist(q.foot, m.at) < FOLLOWS && !full(q.id, q.many)))
+    // (on the spot: not where they are not seen)
+    if ((row.here && !m.hides) || w.sites.some((q) => row.by.includes(q.sort) && dist(q.foot, m.at) < FOLLOWS && !full(q.id, q.many)))
       say('leads', p.id, m.to, `after ${m.offer ?? m.scene} comes ${leads.offer}, and not ${next.offer ?? next.scene}`)
   })
 }

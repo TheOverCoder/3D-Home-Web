@@ -4,7 +4,7 @@ import { fromBox, ground, type Disc, type Land } from './ground'
 import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { arrives, hiddenAt, moveAt, track, whereAt, within } from './read'
 import { oldEnough, oneOf } from './tags'
-import { WHO, neverOf, tasteOf } from './who'
+import { WHO, neverOf, rareOf, sways, tasteOf, tipsyAt } from './who'
 import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type Move, type Need, type Note, type Offer, type P, type Person, type Scene, type Sign, type Site, type Sort, type State, type Stir, type StirIn, type World, type Write } from './rows' // prettier-ignore
 
 // The writer: who is free first writes next. They choose (the block of their day, needs, what they did lately, how far it is),
@@ -48,6 +48,11 @@ const KEEPS = 2.5 * DAY
 const GROWS: Record<Need, number> = { sleep: 0.02, food: 0.08, rest: 0.12, fun: 0.13, talk: 0.13, work: 0.11 }
 /** how much of it is chosen indoors or past the road's end, where nobody sees it */
 const UNSEEN = 0.3
+/** the clocks begin at this hour of the first day; a rare thing comes between these hours */
+const FIRST = 6
+const RARE = [8, 20] as const
+/** what must follow a thing is done where it can be within so many metres (the judge's rule too) */
+const FOLLOWS = 15
 /** what grows between two who did something together */
 const HEART = 0.03
 /** where rain does not come: by a house, under its eaves */
@@ -109,9 +114,11 @@ type Book = {
   lands: Map<string, Land>
   slips: Map<string, number>
   moods: Map<string, Map<string, number>>
-  cans: Map<string, Can[]>
+  cans: Map<string, Cans>
   weights: Map<string, number>
   bars: Map<string, ReadonlySet<Offer | Scene>>
+  /** some row is not begun beside the young */
+  clears: boolean
 }
 const books = new WeakMap<World, Book>()
 function bookOf(w: World): Book {
@@ -137,6 +144,7 @@ function bookOf(w: World): Book {
         cans: new Map(),
         weights: new Map(),
         bars: new Map(),
+        clears: [...w.rows.offers, ...w.rows.scenes].some((o) => o.clearOf),
       }),
     )
   }
@@ -322,11 +330,34 @@ function tended(d: Desk, p: Person, t: number): number {
 
 // ── what may be done, and where ──
 
+/** Whether they are tipsy: read from what they did, so it is the same in one call or many. */
+function tipsy(d: Desk, p: Person, t: number): boolean {
+  const drank = d.lists[p.id].findLast((m) => arrives(m) < Math.min(m.to, t) && ['tipsy', 'drink'].every((q) => rowOf(d, m)?.tags?.includes(q)))
+  return tipsyAt(p, drank && Math.min(drank.to, t), t)
+}
+const young = (p: Person, under: number) => (p.age ?? (p.kid ? 0 : under)) < under
+/** Nobody who is too young for it to be begun beside them is there then, as far as is written; and who is written after it
+ *  keeps away by themselves (`beside`). */
+const clear = (d: Desk, o: Offer | Scene, at: P, t: number): boolean =>
+  !o.clearOf || d.w.people.every((q) => !young(q, o.clearOf!.under) || hiddenAt(d.lists[q.id], t) || far(whereAt(d.lists[q.id], t), at) > o.clearOf!.m)
+/** Whether that move brings one who is too young beside such a thing just as it begins. */
+function beside(d: Desk, who: string, m: Move, t: number): boolean {
+  if (!d.book.clears) return false
+  const p = byId(d.w.people, who)!
+  return d.w.people.some((q) =>
+    tail(d.lists[q.id], t).some((o) => {
+      const of = rowOf(d, o)?.clearOf
+      const begun = Math.max(arrives(o), o.since ?? 0)
+      if (!of || q === p || !young(p, of.under) || begun < m.from || (m.hides && begun >= arrives(m))) return false
+      return far(within(m, begun), o.at) <= of.m
+    }),
+  )
+}
 /** Whether this person may do that at that moment, wherever it is. */
 function may(d: Desk, p: Person, o: Offer, t: number): boolean {
   if (barred(d, p).has(o)) return false
   if (!plays(p, { who: o.who }) || (o.life && !o.life.includes(p.life)) || !lifts(p, o)) return false
-  if ((o.dry && rainAt(d, t)) || !timely(d, o, t)) return false
+  if ((o.dry && rainAt(d, t)) || !timely(d, o, t) || (sways(o) && !tipsy(d, p, t))) return false
   if (o.takes && holds(d, p) !== o.takes) return false
   return !o.months || d.w.month === undefined || o.months.includes(d.w.month)
 }
@@ -357,6 +388,7 @@ const mates = (d: Desk, a: Move, b: Move) =>
 /** Who is met on the way: nobody, one who passes (later there may be room), or one who stands there and will. */
 type Met = 'none' | 'passes' | 'stands'
 function meets(d: Desk, who: string, m: Move, t: number): Met {
+  if (beside(d, who, m, t)) return 'passes'
   const was = last(d, who)
   const there = arrives(m)
   const from = was.hides ? m.from : t
@@ -515,11 +547,20 @@ function signOf(d: Desk, p: Person, t: number, sign: Sign, lines: readonly strin
 function does(d: Desk, p: Person, o: Offer, s: Site, t: number, secs: (there: number) => number): boolean {
   // (what they work with they bring: with a heavy thing the way is slower)
   const m = fit(d, p, { ...aimAt(s), act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why }, t, p.walk * paceWith(shareFor(p, o.kg)))
-  if (!m) return false
+  if (!m || !clear(d, o, m.at, arrives(m))) return false
   put(d, p.id, m, t)
   const there = arrives(m)
   lasts(d, p.id, there + secs(there))
   note(d, p.id, last(d, p.id))
+  return true
+}
+/** On the spot, where what they did is over: a yawn, a stretch. Not on a seat (its act needs one), not close to those of a
+ *  scene, and not where nobody sees it. It is not noted: nobody tells at supper that they yawned. */
+function onSpot(d: Desk, p: Person, o: Offer, t: number, secs: number): boolean {
+  const was = last(d, p.id)
+  if (!was.offer || was.hides || was.seat !== undefined || !clear(d, o, was.at, t)) return false
+  put(d, p.id, { from: t, to: t, at: was.at, yaw: was.yaw, act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why }, t)
+  lasts(d, p.id, t + secs)
   return true
 }
 /** In, until the rain is over or for a while: where nothing on the list of things to do is to be had there. */
@@ -570,7 +611,7 @@ function cast(d: Desk, sc: Scene, p: Person, t: number, any = false, first?: str
         .filter((q) => q !== p)
         .map((q) => ({ q, m: last(d, q.id), k: 0.35 + heart(d, p, q) + heart(d, q, p) + chance.in(0, 0.5) + (q.id === first ? 9 : 0) }))
         .filter(({ q, m }) => {
-          if (rowOf(d, m)?.need === 'sleep' || (any ? m.scene || arrives(m) > t || (!m.offer && !m.hides) : m.to > t + SOON)) return false
+          if (rowOf(d, m)?.need === 'sleep' || rowOf(d, m)?.leads || (any ? m.scene || arrives(m) > t || (!m.offer && !m.hides) : m.to > t + SOON)) return false
           if (blockAt(d, q, Math.max(t, any ? t : m.to)).does === 'sleep') return false
           return q.id === first || fed(sc, mealAt(d, q, t), t)
         })
@@ -675,7 +716,7 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
       went = true
       break
     }
-    if (went && all - first <= WAITS) continue
+    if (went && all - first <= WAITS && (left.length || parts.every((q) => clear(d, sc, q.at, all)))) continue
     for (const u of undo) [d.lists[u.id], d.mind.made[u.id]] = [u.l, u.made]
     return false
   }
@@ -787,22 +828,28 @@ function owed(d: Desk, p: Person, t: number): boolean {
 
 // ── the next move ──
 
+/** Rows of one habit, or of one act, have one clock between them. */
+const clockOf = (o: Offer) => o.only?.join() ?? o.act
 /** What one can ever do here (who they are, their life, the month), with what does not change: how much they like it, and
  *  where it can be done: what is done at home is done where they live, also when that is past the road's end. */
 type Can = { o: Offer; weight: number; liked: number; /** the two without their tags */ by: number; spots: Site[] }
-function canOf(d: Desk, p: Person): Can[] {
+/** `all`: what needs choose from; `clocks`: what comes by a clock, each clock's rows; `rare`: for the one throw a day. */
+type Cans = { all: Can[]; clocks: Map<string, Can[]>; rare: Can[] }
+function canOf(d: Desk, p: Person): Cans {
   let l = d.book.cans.get(p.id)
   if (!l) {
     const own = homeOf(d, p)
     const bars = barred(d, p)
     const fits = (o: Offer) =>
       !bars.has(o) && plays(p, { who: o.who }) && lifts(p, o) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
-    l = d.w.rows.offers.filter(fits).map((o) => {
+    const cans = d.w.rows.offers.filter(fits).map((o): Can => {
       const [w, k] = [weight(d, p, o.id, o.need), liked(p, o)]
       const all = drawn(p, o.tags, w * k)
       // (whom their tags say nothing of: just as it was)
       return { o, ...(all === w * k ? { weight: w, liked: k } : { weight: all, liked: 1 }), by: w * k, spots: o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []))) }
     })
+    l = { all: cans.filter((c) => !c.o.every && c.o.odds === undefined), clocks: new Map(), rare: cans.filter((c) => c.o.odds !== undefined) }
+    for (const c of cans) if (c.o.every) l.clocks.set(clockOf(c.o), [...(l.clocks.get(clockOf(c.o)) ?? []), c])
     d.book.cans.set(p.id, l)
   }
   return l
@@ -823,7 +870,8 @@ const nearOf = (d: Desk, p: Person, t: number): Near[] =>
     .map((q) => {
       const m = last(d, q.id)
       const heart_ = heart(d, p, q)
-      const free = !(rowOf(d, m)?.need === 'sleep' || m.to > t + SOON) && blockAt(d, q, Math.max(t, m.to)).does !== 'sleep'
+      // (what follows what they are at comes first)
+      const free = !(rowOf(d, m)?.need === 'sleep' || rowOf(d, m)?.leads || m.to > t + SOON) && blockAt(d, q, Math.max(t, m.to)).does !== 'sleep'
       return { q, m, dear: 0.35 + heart_ + heart(d, q, p), heart: heart_, free, meal: free ? mealAt(d, q, t) : NO_MEAL }
     })
 /** Keeps the best few, in the order a sort of them all would give: the first of two alike stays first. */
@@ -833,6 +881,41 @@ function keep<T extends { k: number }>(best: T[], q: T, most: number) {
   while (i > 0 && best[i - 1].k < q.k) i--
   best.splice(i, 0, q)
   if (best.length > most) best.pop()
+}
+
+/** The clocks that are due, what has a place before what is done on the spot, and the longest due first. Each goes on from when
+ *  they last did it; the first time is thrown for each of them, from the morning on. */
+function due(d: Desk, p: Person, t: number): Can[][] {
+  const { clocks } = canOf(d, p)
+  if (!clocks.size) return []
+  const [l, was] = [d.lists[p.id], new Map<string, Move>()]
+  for (let k = l.length - 1; k >= 0 && was.size < clocks.size; k--) {
+    const o = l[k].offer ? d.book.offers.get(l[k].offer!) : undefined
+    if (o?.every && !was.has(clockOf(o)) && arrives(l[k]) < l[k].to) was.set(clockOf(o), l[k])
+  }
+  const chance = dice(d.w.n).of(p.id).of('clock')
+  return [...clocks]
+    .map(([id, cans]) => {
+      const [m, [from, to]] = [was.get(id), cans[0].o.every!]
+      return { cans, at: m ? m.to + chance.of(id).of(String(m.from)).in(from, to) * HOUR : (FIRST + chance.of(id).in(0, to)) * HOUR }
+    })
+    .filter((q) => q.at <= t)
+    .toSorted((a, b) => Number(!!a.cans[0].o.here) - Number(!!b.cans[0].o.here) || a.at - b.at)
+    .map((q) => q.cans)
+}
+/** The rare thing of a day, when its hour has come: one throw for each of them and each day, however many rows there are. */
+function rare(d: Desk, p: Person, t: number): Can[] {
+  const cans = canOf(d, p).rare
+  if (!cans.length) return []
+  const day = Math.floor(t / DAY)
+  const chance = dice(d.w.n).of(p.id).of('rare').of(day)
+  if (!chance.yes(rareOf(p.tags ?? {})) || t < day * DAY + chance.in(...RARE) * HOUR) return []
+  if (d.lists[p.id].some((m) => m.from >= day * DAY && m.offer && d.book.offers.get(m.offer)?.odds !== undefined)) return []
+  // (one of them by its odds, and where it cannot be, the next)
+  const left = [...cans]
+  const out: Can[] = []
+  while (left.length) out.push(...left.splice(left.indexOf(chance.pick(left, left.map((c) => c.o.odds! * c.weight * c.liked))), 1)) // prettier-ignore
+  return out
 }
 
 type Want = { k: number; go: () => boolean }
@@ -857,6 +940,22 @@ function next(d: Desk, p: Person, t: number) {
   /** where an offer can be done: what is done at home is done where they live, also when that is past the road's end */
   const spots = (o: Offer): Site[] => o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? [])))
 
+  /** at the nearest free place, or on the spot. `within`: no further than that */
+  const anywhere = (c: Can, within = Infinity): boolean => {
+    if (!may(d, p, c.o, t)) return false
+    const secs = part(c.o.secs)
+    if (c.o.here) return onSpot(d, p, c.o, t, secs(t))
+    const near = c.spots.filter((s) => far(at, s.foot) < within && theirs(d, p, s) && open(d, [p], s, t))
+    return near.toSorted((a, b) => far(at, a.foot) - far(at, b.foot)).slice(0, 3).some((s) => does(d, p, c.o, s, t, secs)) // prettier-ignore
+  }
+  // what follows at once what they have just done (what is done at home is told and not seen, and so is what follows it)
+  const was = last(d, p.id)
+  const after = rowOf(d, was)
+  if (after?.leads && arrives(was) < was.to && d.book.sites.get(was.site!)?.sort !== 'home' && dice(d.w.n).of(p.id).of(`leads ${was.from}`).yes(after.leads.odds)) {
+    const o = d.book.offers.get(after.leads.offer)
+    if (o && !barred(d, p).has(o) && anywhere({ o, weight: 1, liked: 1, by: 1, spots: spots(o) }, FOLLOWS)) return
+  }
+
   if (now.does === 'sleep') {
     const l = d.w.rows.offers.filter((o) => o.need === 'sleep' && spots(o).includes(own) && may(d, p, o, t))
     const bed = l.length ? l.reduce((a, b) => (b.gives * b.secs[1] > a.gives * a.secs[1] ? b : a)) : undefined
@@ -864,6 +963,13 @@ function next(d: Desk, p: Person, t: number) {
     return stays(d, p, t)
   }
   if (owed(d, p, t)) return
+  // what everybody does now and then, by the clock: one at a time, and what takes them somewhere not from a meal
+  if (!(after && 'here' in after && after.here))
+    for (const cans of due(d, p, t)) {
+      const mood = moodOf(d, p, Math.floor(t / DAY))
+      if (cans.filter((c) => c.o.here || meal.from > t).toSorted((a, b) => b.weight * b.liked * mood(b.o.id) - a.weight * a.liked * mood(a.o.id)).some((c) => anywhere(c))) return // prettier-ignore
+    }
+  if (meal.from > t && rare(d, p, t).some((c) => anywhere(c))) return
   const [needs, ago] = [needsOf(d, p, t), lately(d, p, t)]
   // what they were at before something came between
   const back = d.mind.back[p.id]
@@ -888,9 +994,9 @@ function next(d: Desk, p: Person, t: number) {
   let held: string | undefined | null = null
   const alone = (which: (o: Offer) => boolean, most: number): Want[] => {
     const best: { k: number; o: Offer; s: Site }[] = []
-    for (const c of canOf(d, p)) {
+    for (const c of canOf(d, p).all) {
       const o = c.o
-      if (!which(o) || (o.dry && rain) || !timely(d, o, t)) continue
+      if (!which(o) || (o.dry && rain) || !timely(d, o, t) || (sways(o) && !tipsy(d, p, t))) continue
       if (o.takes && (held === null ? (held = holds(d, p)) : held) !== o.takes) continue
       const k = (needs[o.need] ** 2 + 0.01) * fresh(ago, t, o.id, o.act) * (now.does === o.need ? 4 : 1) * c.weight * c.liked * mood(o.id) * sated(full, o, c.by, c.weight * c.liked)
       for (const s of c.spots) {
@@ -909,7 +1015,7 @@ function next(d: Desk, p: Person, t: number) {
   const scenes = (which: (s: Scene) => boolean, beside: readonly Want[], most: number): Want[] => {
     const least = beside.length >= most ? beside[most - 1].k : -Infinity
     return d.w.rows.scenes.flatMap((sc) => {
-      if (!sc.odds || barred(d, p).has(sc) || !which(sc) || !timely(d, sc, t) || !fed(sc, meal, t)) return []
+      if (!sc.odds || barred(d, p).has(sc) || !which(sc) || !timely(d, sc, t) || !fed(sc, meal, t) || (sways(sc) && !tipsy(d, p, t))) return []
       const [ago_, by] = [Math.min(1, 0.05 + (t - (ago.get(sc.id) ?? t - DAY)) / HOUR / 6), weightOf(d, p, sc.id, sc.need)]
       const like = drawn(p, sc.tags, by)
       const all = like * sated(full, sc, by, like)
