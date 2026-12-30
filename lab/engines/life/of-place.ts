@@ -1,6 +1,7 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
+import { roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
 
 // A made place (place/engine.ts) as the writer knows it: boxes, the water's edge, spots where something is done, and a door
@@ -188,22 +189,33 @@ function settle(people: readonly Person[], sites: readonly Site[], shops: Readon
   return people.map((p) => ({ ...p, home: homes.get(p.id)! }))
 }
 
-export type Read = { world: World; mended: string[] } | { world: null; why: string }
+/** `rooms`: the homes that have a room in the ground, for whoever draws them (rooms.ts). */
+export type Read = { world: World; mended: string[]; rooms?: RoomIn[] } | { world: null; why: string }
 /** A made place as a world, a little at a time: whoever draws meanwhile rests at each `yield`. */
-export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Person[]): Generator<void, Read> {
+/** `rooms`: every home that has the measure for it gets a room people walk into (off until the brain's rules know one). */
+export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Person[], rooms = false): Generator<void, Read> {
   if (!p.ground) return { world: null, why: 'a room, not a place outside' }
   const lay = layOf(p)
   const all = standing(p)
   const pond = lay.water?.ring ?? null
   const beds = lay.beds.map((b): Box => ({ at: b.at, half: b.half, yaw: b.yaw }))
-  const boxes = [...all.flatMap(({ i, s }) => boxesOf(i, s)), ...beds]
+  const fitted = new Map<string, Fitted>()
+  if (rooms)
+    for (const { i, s, id } of all) {
+      const f = roomFor(i, s, id, n, lay)
+      if (f) fitted.set(id, f)
+      if (i.what === 'house') yield
+    }
+  const boxes = [...all.flatMap(({ i, s, id }) => fitted.get(id)?.boxes ?? boxesOf(i, s)), ...beds]
   yield
   const q = new Picks(ground({ boxes, pond, mid: lay.mid, r: lay.r }), boxes, pond)
   yield
   // (chairs at one table are one thing with it: who eats together sits there, and who looks after it looks after all of it)
   const tables = all.filter(({ i }) => i.what === 'seat')
   const thingOf = ({ i, s, id }: (typeof all)[number]) => (i.what === 'chair' ? (tables.find((q) => far(q.s.at, s.at) < Math.max(q.i.thing.size[0], q.i.thing.size[2]) + 1)?.id ?? id) : id)
-  const wants = [...all.flatMap((q) => round(stood(q.i, q.s, q.id), [0, 0]).map((w) => (w.thing === q.id ? { ...w, thing: thingOf(q) } : w))), ...ofLand(lay)]
+  // (a home with a room: its hidden spot is in the room, with the room's own spots)
+  const inside = (id: string, l: Want[]) => (fitted.has(id) ? [...l.filter((w) => w.id !== fitted.get(id)!.room.home), ...fitted.get(id)!.wants] : l)
+  const wants = [...all.flatMap((q) => inside(q.id, round(stood(q.i, q.s, q.id), [0, 0])).map((w) => (w.thing === q.id ? { ...w, thing: thingOf(q) } : w))), ...ofLand(lay)]
   const near = (w: Want) => Math.hypot(...w.tries[0].at)
   // (of what there is much of, the nearest to the middle)
   const order = wants.filter((w) => w.tries.length).toSorted((a, b) => a.first - b.first || (a.first > 6 ? near(a) - near(b) : 0))
@@ -235,11 +247,12 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   if (out.length < people.length * 3) return { world: null, why: `${out.length} spots for ${people.length} people` }
   const short = lacks(q.sites, rows, people, kinds)
   if (short.length) return { world: null, why: `no ${short.join(', ')}` }
-  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites: q.sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended] }
+  const made = [...fitted.values()].map((f) => f.room)
+  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites: q.sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
 }
 /** The same in one go. */
-export function worldOf(n: number, p: Place, rows: Rows, people: readonly Person[]): Read {
-  const g = worldIn(n, p, rows, people)
+export function worldOf(n: number, p: Place, rows: Rows, people: readonly Person[], rooms = false): Read {
+  const g = worldIn(n, p, rows, people, rooms)
   for (;;) {
     const r = g.next()
     if (r.done) return r.value
