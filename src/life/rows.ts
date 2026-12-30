@@ -3,7 +3,7 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
-import type { AreaTagId } from './areas'
+import type { Area, AreaTagId } from './areas'
 import type { Tags } from './tags'
 import type { Temper } from './temper'
 
@@ -290,6 +290,8 @@ export type World = {
   /** things that two carry from one stand to another (loose.ts): what it is, half its sides, and its stands (sites of the sort
    *  `stand`), the one it belongs at first. None in the list: nothing is carried here. No list: what is carried has no place */
   loose?: readonly { what: string; half: P; stands: readonly string[] }[]
+  /** what its places are for (areas.ts); none: such a world is all yard */
+  areas?: readonly Area[]
   /** how neglected its things are when the days begin (0 to 1), by their names (`Site.thing`); none: all are looked after */
   left?: Readonly<Record<string, number>>
   /** the month (1 to 12), for offers that have one; none: any */

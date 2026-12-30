@@ -68,10 +68,11 @@ type Game = {
   month?: number
   style?: string
   /** so many random people, with likes of their own; none: the five neighbours */ many?: number
+  /** its homes have rooms, one of them perhaps a bar or a party's */ rooms?: boolean
 }
 /** One town lived and judged: what is wrong (nothing: it held), and when the first of it was. */
 function hunted(g: Game): { bad: string[]; v: Lived | null; why?: string; first: number } {
-  const town = townOf(g.n, g.style, g.many)
+  const town = townOf(g.n, g.style, g.many, g.rooms)
   if (typeof town === 'string') return { bad: [], v: null, why: town, first: 0 }
   const left = leftOf(town, g.left ?? null)
   const w: World = { ...town, ...(left ? { left } : {}), ...(g.month ? { month: g.month } : {}) }
@@ -107,7 +108,7 @@ function report(g: Game): string[] {
   const small = least(g)
   const bad = hunted(small).bad
   return [
-    again(small.n, small.days, small.thrown, small.how, { left: small.left, month: small.month, many: small.many }, small.style),
+    again(small.n, small.days, small.thrown, small.how, { left: small.left, month: small.month, many: small.many, rooms: small.rooms }, small.style),
     ...bad.slice(0, 12),
     ...(bad.length > 12 ? [`and ${bad.length - 12} more`] : []),
   ]
@@ -349,10 +350,11 @@ describe(`towns of ${WORLDS} numbers, ${DAYS} days each`, () => {
           MONTH,
           STYLE,
           FOLK,
-          (n, thrown, how, left, month, style, many) => {
-            const town = townOf(n, style, many)
+          fc.boolean(),
+          (n, thrown, how, left, month, style, many, rooms) => {
+            const town = townOf(n, style, many, rooms)
             fc.pre(typeof town !== 'string')
-            expect(report({ n, days: DAYS, thrown, how, left, month, style, many })).toEqual([])
+            expect(report({ n, days: DAYS, thrown, how, left, month, style, many, rooms })).toEqual([])
           },
         ),
         // (what is thrown is made less by `least`, a few days at a time: fast-check would live fourteen days for every try)

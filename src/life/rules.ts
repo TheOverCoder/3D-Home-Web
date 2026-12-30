@@ -1,3 +1,4 @@
+import { areaOf, belongs, isPrivate } from './areas'
 import { reached } from './follow'
 import { ground, type Land } from './ground'
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type Site, type State, type Stir, type World } from './rows'
@@ -37,6 +38,7 @@ export type Rule =
   | 'hour' // not at that hour of the day
   | 'month'
   | 'house' // in somebody else's house
+  | 'area' // not what is done in such a place, nor by them, nor then
   | 'alone' // in a scene with somebody who is not in it
   | 'roles' // a scene without all its roles
   | 'apart' // a scene that is not at one place
@@ -280,7 +282,9 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if ('act' in row && row.rooms && site.of === undefined && site.sort !== 'home') no('sort', `only in rooms, and ${site.id} is in the yard`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
     // (into somebody's rooms one comes with them)
-    if (site.of !== undefined && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
+    if (isPrivate(w, site) && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
+    // (chosen while it was open, and set off to a little later)
+    if (![0, GRACE[m.scene ? 'scene' : 'offer']].some((s) => belongs(w, p, row, site, m.from - s))) no('area', `at ${site.id}, a place for ${areaOf(w, site)?.tags.join() ?? 'nothing of its own'}`)
   }
   if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
   if (row.hours && !takesUp(w, s, p, m)) {

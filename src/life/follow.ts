@@ -1,3 +1,4 @@
+import { belongs, isPrivate } from './areas'
 import type { Land } from './ground'
 import { hiddenAt, whereAt } from './read'
 import { INSIDE, byId, type Move, type Offer, type P, type Person, type Site, type State, type World } from './rows'
@@ -29,8 +30,9 @@ export function follows(w: World, p: Person, m: Move, row: Offer): Site[] {
       row.by.includes(q.sort) &&
       (!row.rooms || q.of !== undefined) &&
       far(q.foot, m.at) < FOLLOWS &&
-      (q.of === undefined || q.of === p.home) &&
-      (rooms === undefined || q.of === rooms),
+      (!isPrivate(w, q) || q.of === p.home) &&
+      (rooms === undefined || q.of === rooms) &&
+      belongs(w, p, row, q, m.to),
   )
 }
 /** Those of them that are free at a moment, with a way there that nobody stands in. */

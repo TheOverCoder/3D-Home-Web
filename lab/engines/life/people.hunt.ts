@@ -25,13 +25,13 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
 const towns = new Map<string, World | string>()
 const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
 /** A place made to live in as the writer knows it; a text: why nobody can live there. `style`: another kind of place. `many`:
- *  so many random people in place of the five neighbours. */
-export function townOf(n: number, style = 'town', many = 0): World | string {
-  const key = `${style} ${n} ${many}`
+ *  so many random people in place of the five neighbours. `rooms`: its homes have rooms, and one house may be a bar or hold a party. */
+export function townOf(n: number, style = 'town', many = 0, rooms = false): World | string {
+  const key = `${style} ${n} ${many} ${rooms}`
   const was = towns.get(key)
   if (was) return was
   const plan = place.make(settled(place, { ...surprise(place, n, { style }).values, ...TOWN, where: style }), n)
-  const r = worldOf(n, plan, ALL, many ? folk(cards, n, many).people : PEOPLE)
+  const r = worldOf(n, plan, ALL, many ? folk(cards, n, many).people : PEOPLE, rooms)
   const out = r.world ?? r.why
   if (towns.size > 40) towns.clear()
   towns.set(key, out)
@@ -345,13 +345,22 @@ export function judged(v: Lived, from = 0, to = v.until): Found[] {
       if (!!at && INSIDE.has(at.sort) !== !!m.hides) say('hides', p.id, m.from, `${m.offer ?? m.scene} at ${at.id}: ${m.hides ? 'not seen in the open' : 'seen inside'}`, -1)
       if (!at && m.hides) say('hides', p.id, m.from, 'not seen, at no site', -1)
       const done = arrives(m) <= m.to
+      // (a party and a bar: nobody young in a bar, nobody at all while it is shut but who lives there, and what is only for
+      // such a place is done in no other)
+      const hall = w.areas?.find((a) => a.of !== undefined && a.of === at?.of && a.tags.some((id) => id === 'party' || id === 'bar'))
+      const act = (o ?? sc)?.id
+      /** hours since five in the afternoon: a party begins then, and a bar is shut at two, but for who had set off */
+      const evening = ((m.from % DAY) / HOUR + 7) % 24
+      if (hall?.tags.includes('bar') && at?.of !== p.home && (p.age ?? 0) < 18) say('area', p.id, m.from, `${act} in a bar, ${p.age ?? 'of no age'}`, -1)
+      if (hall && at?.of !== p.home && evening > 9.9) say('area', p.id, m.from, `${act} at ${at?.id}, and it is shut`, -1)
+      if (!hall && at && at.sort !== 'home' && (o ?? sc)?.in?.every((id) => id === 'party' || id === 'bar')) say('area', p.id, m.from, `${act} at ${at.id}, which is no such place`, -1)
       if (o && at) {
         // (5.27: an act that belongs to a thing happens only there; whoever has no house does at the road what is done at home)
         if (!o.by.includes(at.sort) && !(at.id === p.home && o.by.includes('home'))) say('where', p.id, m.from, `${o.id} at a ${at.sort} (${at.id})`, -1)
         if (!(m.hides && !m.act) && m.act !== o.act) say('act', p.id, m.from, `${o.id} is played as ${m.act}, not ${o.act}`, -1)
         if (o.who && (o.who === 'kid') !== !!p.kid) say('child', p.id, m.from, `${o.id} is only for a ${o.who}`, -1)
         if (o.life && !o.life.includes(p.life)) say('life', p.id, m.from, `${o.id} is not for a ${p.life}`, -1)
-        if ((at.sort === 'home' && at.id !== p.home) || (at.of !== undefined && at.of !== p.home)) say('house', p.id, m.from, `${o.id} in ${at.id}, and lives in ${p.home}`, -1)
+        if ((at.sort === 'home' && at.id !== p.home) || (at.of !== undefined && at.of !== p.home && !hall)) say('house', p.id, m.from, `${o.id} in ${at.id}, and lives in ${p.home}`, -1)
         if (o.months && w.month !== undefined && !o.months.includes(w.month)) say('month', p.id, m.from, `${o.id} in month ${w.month}`, -1)
         if (dist(m.at, at.foot) > 0.02) say('where', p.id, m.from, `${o.id}: stands ${dist(m.at, at.foot).toFixed(2)} m from ${at.id}`, -1)
         // (5.14: what needs dry weather is not done in the rain, but under a roof, two seconds after it began)
@@ -866,5 +875,5 @@ export function seen(v: Lived, days: number): Seen {
 }
 
 /** What a failure says, so that it is seen again in one command. */
-export const again = (n: number, days: number, thrown: readonly Thrown[], how: Calls, more: { left?: number | null; month?: number; many?: number } = {}, style = 'town') =>
-  `HUNT_AGAIN='${JSON.stringify({ n, days, thrown, how, ...(more.left === null || more.left === undefined ? {} : { left: more.left }), ...(more.month ? { month: more.month } : {}), ...(more.many ? { many: more.many } : {}), ...(style === 'town' ? {} : { style }) })}' npx vitest run lab/engines/life/hunt.property.test.ts -t again`
+export const again = (n: number, days: number, thrown: readonly Thrown[], how: Calls, more: { left?: number | null; month?: number; many?: number; rooms?: boolean } = {}, style = 'town') =>
+  `HUNT_AGAIN='${JSON.stringify({ n, days, thrown, how, ...(more.left === null || more.left === undefined ? {} : { left: more.left }), ...(more.month ? { month: more.month } : {}), ...(more.many ? { many: more.many } : {}), ...(more.rooms ? { rooms: true } : {}), ...(style === 'town' ? {} : { style }) })}' npx vitest run lab/engines/life/hunt.property.test.ts -t again`
