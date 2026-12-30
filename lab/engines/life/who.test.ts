@@ -9,6 +9,7 @@ import { heights } from '../../people/engine/people'
 import type { Card } from '../../people/engine/rules'
 import { strongIn } from '../motion/load'
 import { faults } from '../../../src/life/rules'
+import { coupled } from '../../../src/life/tags'
 import { DAY, byId } from '../../../src/life/rows'
 import { begin, write } from '../../../src/life/write'
 import { townOf } from './people.hunt'
@@ -111,6 +112,7 @@ test('random people live in a place: days without a fault, each told, and a chil
       expect(tell(w, s, p.id, 0).length, `town ${n}, ${p.name}`).toBeGreaterThanOrEqual(5)
       if (p.age! < 18) expect(w.people.some((q) => q.age! >= 18 && q.home === p.home && q.friends[p.id] === 1), `town ${n}, ${p.name}`).toBe(true) // prettier-ignore
       if (p.kid) expect(byId(w.sites, p.home)!.sort).toBe('home')
+      if (p.couple) expect(byId(w.people, p.couple)!.home, `town ${n}, ${p.name}`).toBe(p.home)
     }
   }
   if (TOWNS >= 6) expect([...lives].toSorted()).toEqual(['late', 'pupil', 'retired', 'student', 'worker'])
@@ -125,4 +127,27 @@ test('who is given lives there with the others, and the same number is the same 
   const all = folk(cards, 3, 40)
   for (const p of all.people) expect([!!p.covers?.includes('head'), !!p.covers?.includes('chin')], p.id).toEqual([!!all.looks[p.id].parts.hat, !!all.looks[p.id].parts.beard])
   for (const q of ['head', 'chin'] as const) expect(all.people.filter((p) => p.covers?.includes(q)).length, q).toBeGreaterThan(1)
+})
+test('some are a couple, each of the other, grown and near in years, never of one family; and they and their children are one home', () => {
+  let [couples, single, kids] = [0, 0, 0]
+  for (let n = 1; n <= 200; n++) {
+    const { people } = folk(cards, n, 10)
+    for (const p of people) {
+      const at = `${n} ${p.id}`
+      for (const k of p.kin ?? []) expect(byId(people, k)!.kin, at).toContain(p.id)
+      if (p.age! < 18) {
+        kids++
+        const parents = people.filter((q) => q.age! >= 18 && q.friends[p.id] === 1)
+        expect([p.couple, parents.some((q) => p.kin!.includes(q.id))], at).toEqual([undefined, true])
+      }
+      const q = byId(people, p.couple)
+      if (!q) {
+        if (p.age! >= 22) single++
+        continue
+      }
+      couples++
+      expect([coupled(p, q), p.age! >= 22, Math.abs(p.age! - q.age!) <= 15, !!p.kin?.includes(q.id)], at).toEqual([true, true, true, false])
+    }
+  }
+  expect([couples > 200, single > 200, kids > 200], `${couples} in a couple, ${single} single, ${kids} children`).toEqual([true, true, true])
 })

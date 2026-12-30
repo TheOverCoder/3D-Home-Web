@@ -28,6 +28,8 @@ export type Want = Pick<Site, 'id' | 'sort' | 'thing' | 'many' | 'seat'> & {
   spread?: number
   /** a place of the thing's own (a door, a bench): to stand elsewhere than at its first try is a mend */
   own?: true
+  /** whoever stands there leaves the way open from here to there: out of a toilet, past who waits for it */
+  leaves?: readonly [P, P]
 }
 
 const turn = (x: number, z: number, yaw: number): P => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)]
@@ -335,6 +337,11 @@ export function indoors(id: string, pieces: readonly Piece[], mid: P): Want[] {
         continue
       }
       const t: Stood = { id: name, what: CHAIRS.has(p.kind) ? 'chair' : 'seat', kind: p.kind, at: p.at, yaw: m.yaw, tall: 1, x: [-0.3, 0.3], z: [-0.3, 0.3], marks: [{ ...m, wide: 0 }] }
+      // (a high stool: its feet are beside it, and it is a seat at the counter)
+      if (p.kind === 'barstool') {
+        out.push({ id: `${name}:sit`, sort: 'table', thing, many: 1, seat: m.y, first: 2, tries: [step(0, -0.45), step(0.45, -0.2), step(-0.45, -0.2), step(0, -0.6), step(0.5, 0), step(-0.5, 0)] })
+        continue
+      }
       // (it looks at the television: by no more than a quarter turn off it)
       const off = tv ? Math.atan2(tv[0] - m.at[0], tv[1] - m.at[1]) - m.yaw : Math.PI
       const looks = LOUNGE.has(p.kind) && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 1.3

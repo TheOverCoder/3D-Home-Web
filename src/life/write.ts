@@ -1,11 +1,12 @@
 import { dice } from '../lib/dice'
+import { PASSING, areaOf, belongs, isOpen, isOut, isOwn, isPrivate, type Area } from './areas'
 import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from './care'
-import { ROUND, follows, reached } from './follow'
+import { ROUND, follows, ofDoor, reached } from './follow'
 import { fromBox, ground, type Disc, type Land } from './ground'
 import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
-import { clears, endsOf, rest, short, standing, standsOf, turning } from './loose'
+import { clears, endsOf, rest, short, standing, standsOf, turning, looseOf } from './loose'
 import { arrives, hiddenAt, moveAt, paceFor, track, whereAt, within } from './read'
-import { bodyFor, oldEnough, oneOf } from './tags'
+import { bodyFor, coupled, oldEnough, oneOf } from './tags'
 import { WHO, neverOf, rareOf, sways, tasteOf, tipsyAt } from './who'
 import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type Goal, type Move, type Need, type Note, type Offer, type P, type Person, type Scene, type Sign, type Site, type Sort, type State, type Stir, type StirIn, type World, type Write } from './rows' // prettier-ignore
 
@@ -65,6 +66,16 @@ const PUTS = 6
 const WALKS = 12
 /** what must follow a thing is waited for so long while there is a place and a way to it, and somebody only passes (s) */
 const PASSES = 60
+/** Out at a party or a bar: how many hours a grown one stays, and a child; who comes has so many before their next meal and their
+ *  bed at least; one evening is so many hours; how readily one goes there, beside what is at hand; and how much
+ *  sooner they do there what is done nowhere else */
+const OUT = { grown: [1.6, 3.4], kid: [0.7, 1.2], evening: 10, pull: 4, own: 4, likes: ['dance', 'tipsy', 'friends', 'music'] } as const
+/** two who are close are so rather at home, on a bench, at their door or at a party than in the middle of the yard */
+const CLOSER = 2.5
+/** so long one waits at a party's door for whom they go home with (s) */
+const LATE_OUT = 60
+/** nobody so near: metres */
+const ALONE = 5
 /** so neglected, a thing is looked after because it is */
 const LEFT = 0.4
 /** what grows between two who did something together */
@@ -117,6 +128,8 @@ type Desk = {
   notes: Note[]
   mind: Mind
   until: number
+  /** who is out for the evening, each at their last asking */
+  outs: Map<string, { t: number; m: Move; v: Visit | null }>
   /** how things are kept, at a whole hour: worked out once */ cares?: { t: number; v: Cares }
 }
 
@@ -301,7 +314,11 @@ function barred(d: Desk, p: Person): ReadonlySet<Offer | Scene> {
   if (!l) {
     const must = (o: Offer | Scene) => 'act' in o && (o.need === 'sleep' || (o.need === 'food' && o.gives >= 0.5) || (!!o.every && !o.only))
     const { offers, scenes } = d.w.rows
-    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || !bodyFor(p, o) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
+    l = new Set(
+      [...offers, ...scenes].filter(
+        (o) => !oldEnough(p, o) || !oneOf(p, o.only) || !bodyFor(p, o) || ('couple' in o && o.couple && !coupled(p, byId(d.w.people, p.couple))) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o)),
+      ),
+    )
     d.book.bars.set(p.id, l)
   }
   return l
@@ -412,9 +429,73 @@ function open(d: Desk, who: readonly Person[], s: Site, t: number): boolean {
   return inside ? n < s.many : n === 0
 }
 /** Nobody goes into another's house, or stands at its step; into its rooms only with one who lives there (`who`: all that are
- *  in it together). */
+ *  in it together). A party is everybody's. */
 const theirs = (d: Desk, p: Person, s: Site, who: readonly Person[] = [p]) =>
-  s.of !== undefined ? who.some((q) => q.home === s.of) : s.sort === 'home' ? s.id === p.home : s.sort !== 'step' || s.thing === homeOf(d, p).thing
+  s.of !== undefined ? !isPrivate(d.w, s) || who.some((q) => q.home === s.of) : s.sort === 'home' ? s.id === p.home : s.sort !== 'step' || s.thing === homeOf(d, p).thing
+
+/** The party or the bar they went to this evening, read from their own list: since when, and whether they are still out (`on`):
+ *  not when their hours there are over, it is shut, they went home, or a meal waits. One such evening a day. */
+type Visit = { a: Area; on: boolean }
+/** That evening as it is written, and until when they stay there. */
+function visit(d: Desk, p: Person, t: number): { a: Area; until: number; home: boolean } | null {
+  const l = d.lists[p.id]
+  let first: Move | undefined
+  let a: Area | undefined
+  let home = false
+  for (let k = l.length - 1; k >= 0 && l[k].to > t - OUT.evening * HOUR; k--) {
+    const s = d.book.sites.get(l[k].site!)
+    const of = s && !PASSING.has(s.sort) ? areaOf(d.w, s) : undefined
+    if (isOut(of) && (!a || of === a) && isOpen(of, l[k].from) && arrives(l[k]) < l[k].to) [first, a] = [l[k], of]
+    else if (!a && s?.sort === 'home') home = true
+  }
+  const [least, most] = young(p, 18) ? OUT.kid : OUT.grown
+  return a && first ? { a, home, until: arrives(first) + dice(d.w.n).of(p.id).of('out').of(String(first.from)).in(least, most) * HOUR } : null
+}
+/** Whom they are a couple with. */
+const dearOf = (d: Desk, p: Person) => (p.couple ? d.w.people.find((q) => coupled(p, q)) : undefined)
+function outOf(d: Desk, p: Person, t: number): Visit | null {
+  if (!d.w.areas?.some(isOut)) return null
+  const kept = d.outs.get(p.id)
+  if (kept && kept.t === t && kept.m === last(d, p.id)) return kept.v
+  const was = visit(d, p, t)
+  // (a couple that is there stays as long as either of them would, and goes together)
+  const dear = was && dearOf(d, p)
+  const other = dear ? visit(d, dear, t) : null
+  const until = !was ? 0 : other?.a !== was.a ? was.until : other.home ? 0 : Math.max(was.until, other.until)
+  const v = was ? { a: was.a, on: !was.home && isOpen(was.a, t) && t < until && mealAt(d, p, t).from > t } : null
+  d.outs.set(p.id, { t, m: last(d, p.id), v })
+  return v
+}
+/** Whether they do that at that spot now: what the place is for; and who is out for the evening is there, until they go home, and
+ *  does not come back. */
+function goes(d: Desk, p: Person, row: Offer | Scene, s: Site, t: number): boolean {
+  if (!belongs(d.w, p, row, s, t)) return false
+  const v = s.sort === 'home' || PASSING.has(s.sort) ? null : outOf(d, p, t)
+  return !v || (areaOf(d.w, s) === v.a) === v.on
+}
+/** A couple is close at home, at a party, and on a bench or a step with nobody by; before others in the yard they are not. */
+function nearer(d: Desk, sc: Scene, who: readonly Person[], s: Site, t: number): number {
+  if (!sc.couple) return 1
+  if (s.of !== undefined || isOut(areaOf(d.w, s))) return CLOSER
+  const alone = d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, s.at) > ALONE))
+  return !alone ? 0 : s.seat !== undefined || s.sort === 'step' ? CLOSER : 1
+}
+/** How much more readily somebody chooses a thing for where it is: a party draws whoever likes one, when there is time for it
+ *  (0: not now). */
+function draws(d: Desk, p: Person, row: Offer | Scene, s: Site, t: number): number {
+  const a = areaOf(d.w, s)
+  if (!isOut(a)) return 1
+  // (and each thing less, the more of it they did there already)
+  const did = d.lists[p.id].filter((m) => (m.offer ?? m.scene) === row.id && m.to > t - OUT.evening * HOUR).length
+  const first = (isOwn(row, a) ? OUT.own : 1) / (1 + did)
+  if (outOf(d, p, t)) return first
+  const then = t + (young(p, 18) ? OUT.kid : OUT.grown)[0] * HOUR
+  const dear = dearOf(d, p)
+  return mealAt(d, p, t).from < then || blockAt(d, p, then).does === 'sleep'
+    ? 0
+    : // (and whom they are a couple with is there already)
+      first * OUT.pull * tasteOf(p.tags ?? {}, OUT.likes) * (dear && areaOf(d.w, d.book.sites.get(last(d, dear.id).site!)) === a ? CLOSER : 1)
+}
 
 // ── a way, fitted in time ──
 
@@ -680,6 +761,7 @@ function cast(d: Desk, sc: Scene, p: Person, t: number, any = false, first?: str
         })
         .toSorted((a, b) => b.k - a.k)
         .map((q) => q.q)
+  const all = sc.couple ? others.filter((q) => coupled(p, q)) : others
   const fill = (k: number, left: readonly Person[], own: boolean): Person[] | null => {
     if (k === sc.roles.length) return own ? null : []
     for (const q of own ? [p, ...left] : left) {
@@ -693,21 +775,23 @@ function cast(d: Desk, sc: Scene, p: Person, t: number, any = false, first?: str
     }
     return null
   }
-  return fill(0, others, true)
+  return fill(0, all, true)
 }
 /** Where they can stand: round one spot that holds them all, or on free spots of one thing. The nearest first. */
-function places(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number): Part[][] {
+function places(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number, sent = false): Part[][] {
   const n = who.length
   const land = landAt(d, t)
   const from = last(d, p.id).at
   const out: { parts: Part[]; k: number }[] = []
   const clear = (at: P) => land.free(at) && land.clear(at) && d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, at) > NEAR + 0.05))
   const seen = new Set<string>()
+  // (`sent`: what must be is done also by who is out for the evening)
+  const may = (q: Person, s: Site) => (sent ? belongs(d.w, q, sc, s, t) : goes(d, q, sc, s, t))
   for (const sort of sc.by) {
     if (INSIDE.has(sort)) continue
     for (const s of d.book.sorts.get(sort) ?? []) {
       if (s.many >= n && s.seat === undefined) {
-        if (!who.some((q) => theirs(d, q, s, who)) || !open(d, who, s, t)) continue
+        if (!who.some((q) => theirs(d, q, s, who)) || !who.every((q) => may(q, s)) || !open(d, who, s, t)) continue
         for (let k = 0; k < 8; k++) {
           const parts = round(sc, who, s, (k * Math.PI) / 4)
           if (!parts.every((q) => clear(q.at))) continue
@@ -716,7 +800,7 @@ function places(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number
         }
       } else if (!seen.has(s.thing)) {
         seen.add(s.thing)
-        const parts = apiece(d, sc, who, s.thing, t)
+        const parts = apiece(d, sc, who, s.thing, t, may)
         if (parts) out.push({ parts, k: far(from, parts[0].at) })
       }
     }
@@ -746,13 +830,13 @@ function round(sc: Scene, who: readonly Person[], s: Site, turn: number): Part[]
   })
 }
 /** A spot for each of one thing, near one another: where they are already, where their work is (who sells is behind the stall). */
-function apiece(d: Desk, sc: Scene, who: readonly Person[], thing: string, t: number): Part[] | null {
+function apiece(d: Desk, sc: Scene, who: readonly Person[], thing: string, t: number, may: (p: Person, s: Site) => boolean): Part[] | null {
   const all = d.book.things.get(thing)!.filter((s) => sc.by.includes(s.sort) && !INSIDE.has(s.sort))
   if (all.length < who.length) return null
   const left = [...all]
   const got: Site[] = []
   for (const [k, p] of who.entries()) {
-    const fits = left.filter((s) => theirs(d, p, s, who) && open(d, who, s, t))
+    const fits = left.filter((s) => theirs(d, p, s, who) && may(p, s) && open(d, who, s, t))
     const life = sc.roles[k].life
     const works = (s: Site) => !!life && d.w.rows.offers.some((o) => o.life?.includes(life) && o.by.includes(s.sort))
     const best = (s: Site) => (works(s) ? 100 : 0) + (last(d, p.id).site === s.id ? 10 : 0) - (got.length ? far(got[0].foot, s.foot) : 0)
@@ -765,6 +849,8 @@ function apiece(d: Desk, sc: Scene, who: readonly Person[], thing: string, t: nu
   const mid: P = [got.reduce((a, s) => a + s.foot[0], 0) / got.length, got.reduce((a, s) => a + s.foot[1], 0) / got.length]
   return who.map((p, k) => ({ p, site: got[k], at: got[k].foot, yaw: sc.face === 'each' && got[k].seat === undefined ? Math.atan2(mid[0] - got[k].foot[0], mid[1] - got[k].foot[1]) : got[k].yaw }))
 }
+/** When they must leave a place to be in bed at three at night: by the way home, and round what stands in it. */
+const bedBy = (d: Desk, p: Person, at: P, t: number) => (Math.ceil(t / DAY - 3 / 24) + 3 / 24) * DAY - (1.5 * far(at, homeOf(d, p).foot)) / p.walk
 /** Writes it for all of them, or for none. */
 function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: number, any = false, because?: Because, goal?: Move['goal']): boolean {
   const chance = dice(d.w.n).of(p.id).of(`scene ${t} ${sc.id}`)
@@ -775,6 +861,10 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
   let [first, all] = [Infinity, -Infinity]
   /** (no two of them say the same thing) */
   const said = new Set<string>()
+  const back = () => {
+    for (const u of undo) [d.lists[u.id], d.mind.made[u.id]] = [u.l, u.made]
+    return false
+  }
   for (let left = order; left.length;) {
     let went = false
     for (const q of left) {
@@ -788,10 +878,11 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
       break
     }
     if (went && all - first <= WAITS && (left.length || parts.every((q) => clear(d, sc, q.at, all)))) continue
-    for (const u of undo) [d.lists[u.id], d.mind.made[u.id]] = [u.l, u.made]
-    return false
+    return back()
   }
-  const to = all + chance.in(...sc.secs)
+  const bed = Math.min(...parts.map((q) => bedBy(d, q.p, q.at, t)))
+  if (all + sc.secs[0] > bed) return back()
+  const to = Math.min(bed, all + chance.in(...sc.secs))
   for (const id of ids) {
     const l = d.lists[id]
     l[l.length - 1] = { ...last(d, id), since: all }
@@ -804,23 +895,25 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
 /** How fast two carry a thing: the slower one's pace, under their share of it, one of them backwards. */
 const haulPace = (sc: Scene, a: Person, b: Person) => Math.min(a.walk, b.walk) * paceWith(shareOf(sc.haul!.kg, joined(mightOf(a), mightOf(b)))) * HAUL.slow
 /** Where two can carry a thing from, and where to: the first role at its spot, the other `apart` behind along the way they
- *  will go, the thing between them. The nearest first. */
-function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number): Part[][] {
+ *  will go, the thing between them. The nearest first; `toward` a place, what brings them nearest to it. */
+function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number, toward?: Site): Part[][] {
   // (what the two of them cannot lift is left where it is)
   if (who.length !== 2 || loadOf(shareOf(sc.haul!.kg, joined(mightOf(who[0]), mightOf(who[1])))) === 'no') return []
-  if (d.w.loose) return moves(d, sc, who, t)
+  if (looseOf(d.w, sc)) return moves(d, sc, who, t)
   const land = landAt(d, t)
   const from = last(d, p.id).at
   const clear = (at: P) => land.free(at) && land.clear(at) && d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, at) > NEAR + 0.05))
   // (the way round whatever stands between them is walked within the time the scene may take)
   const [pace, most] = [haulPace(sc, who[0], who[1]), sc.secs[1] - HAUL.lift - HAUL.down]
   // (both are at the spot it stands at, and both at the one it comes to)
-  const spot = (s: Site) => !INSIDE.has(s.sort) && s.seat === undefined && s.many >= 2 && (s.of === undefined || theirs(d, p, s, who)) && open(d, who, s, t)
+  const spot = (s: Site) => !INSIDE.has(s.sort) && s.seat === undefined && s.many >= 2 && (s.of === undefined || theirs(d, p, s, who)) && who.every((q) => goes(d, q, sc, s, t)) && open(d, who, s, t)
   const ends = sc.haul!.to.flatMap((sort) => d.book.sorts.get(sort) ?? []).filter(spot)
   const out: { parts: Part[]; k: number }[] = []
   for (const a of sc.by.flatMap((sort) => d.book.sorts.get(sort) ?? []).filter(spot)) {
-    for (const b of ends.toSorted((x, y) => far(a.foot, x.foot) - far(a.foot, y.foot))) {
+    const goal = toward ? toward.foot : a.foot
+    for (const b of ends.toSorted((x, y) => far(goal, x.foot) - far(goal, y.foot))) {
       const long = far(a.foot, b.foot)
+      if (toward && (long > HAUL.far[1] || far(goal, b.foot) > far(goal, a.foot) - HAUL.far[0] / 2)) continue
       if (b.thing === a.thing || long < HAUL.far[0]) continue
       if (long > HAUL.far[1]) break
       const way = land.way(a.foot, b.foot)
@@ -829,7 +922,7 @@ function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number)
       const behind = (by: number): P => [a.foot[0] - Math.sin(yaw) * by, a.foot[1] - Math.cos(yaw) * by]
       // (the thing lies between them, and the one behind walks it straight to where the first one stood)
       if (![0, 0.5, 1].every((k) => clear(behind(k * sc.apart))) || land.way(behind(sc.apart), a.foot)?.length !== 2) continue
-      out.push({ parts: [{ p: who[0], site: a, at: a.foot, yaw: yaw + Math.PI, to: b, way }, { p: who[1], site: a, at: behind(sc.apart), yaw, to: b, way }], k: far(from, a.foot) + long / 4 }) // prettier-ignore
+      out.push({ parts: [{ p: who[0], site: a, at: a.foot, yaw: yaw + Math.PI, to: b, way }, { p: who[1], site: a, at: behind(sc.apart), yaw, to: b, way }], k: far(from, a.foot) + (toward ? far(goal, b.foot) : long / 4) }) // prettier-ignore
       break
     }
   }
@@ -939,7 +1032,7 @@ function haul(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: number, 
   const walk = haulPace(sc, f.p, b.p)
   const ways = [way, b.way === way ? [b.at, ...short(way, sc.apart)] : b.way!]
   // (one of them has the shorter way round a corner, and goes it as long as the other)
-  const secs = d.w.loose ? Math.max(...ways.map((q) => track(q, walk).secs)) : 0
+  const secs = looseOf(d.w, sc) ? Math.max(...ways.map((q) => track(q, walk).secs)) : 0
   const [x, y] = way.slice(-2)
   const head = Math.atan2(y[0] - x[0], y[1] - x[1])
   const moves = parts.map((q, k): Move => {
@@ -961,7 +1054,7 @@ function haul(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: number, 
       why: sc.why,
       ...told(q.p, was.because),
       ...(was.goal && { goal: was.goal }),
-      ...(d.w.loose && !k ? { sets: { what: sc.haul!.what } } : {}),
+      ...(looseOf(d.w, sc) && !k ? { sets: { what: sc.haul!.what } } : {}),
     }
   })
   ids.forEach((id) => lasts(d, id, up))
@@ -988,7 +1081,7 @@ function owed(d: Desk, p: Person, t: number): boolean {
       (o) => (o.t === q.t || o.shut === q.t) && [...byId(d.w.rows.events, o.event)!.brings.map((b) => b.scene), byId(d.w.rows.events, o.event)!.asks?.scene].includes(q.scene),
     )
     const because: Because = { by: 'event', ...(came ? { of: came.event } : {}) }
-    for (const parts of places(d, sc, who, p, t).slice(0, 4))
+    for (const parts of places(d, sc, who, p, t, true).slice(0, 4))
       if (together(d, sc, parts, p, t, true, because)) {
         q.done = t
         return true
@@ -1046,7 +1139,11 @@ const nearOf = (d: Desk, p: Person, t: number): Near[] =>
       const m = last(d, q.id)
       const heart_ = heart(d, p, q)
       // (what follows what they are at comes first, and what they are at for a purpose)
-      const free = !(rowOf(d, m)?.need === 'sleep' || rowOf(d, m)?.leads || m.to > t + SOON || aimOf(d, q, m.to) || holding(d, q, t)) && blockAt(d, q, Math.max(t, m.to)).does !== 'sleep'
+      // (who is out for the evening is left there by whoever is not)
+      const out = outOf(d, q, t)
+      const free =
+        !((out?.on && outOf(d, p, t)?.a !== out.a) || rowOf(d, m)?.need === 'sleep' || rowOf(d, m)?.leads || m.to > t + SOON || aimOf(d, q, m.to) || holding(d, q, t)) &&
+        blockAt(d, q, Math.max(t, m.to)).does !== 'sleep'
       return { q, m, dear: 0.35 + heart_ + heart(d, q, p), heart: heart_, free, meal: free ? mealAt(d, q, t) : NO_MEAL }
     })
 /** Keeps the best few, in the order a sort of them all would give: the first of two alike stays first. */
@@ -1109,26 +1206,26 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
   // (so long after the last time that it is urgent, they hurry)
   const before = l.findLast((m) => m.offer && !!d.book.offers.get(m.offer)?.by.includes('toilet') && arrives(m) < m.to)
   const quick = before && t - before.to > (c.o.every?.[1] ?? Infinity) * HOUR ? HURRY : 1
-  /** (in a room the door and the place beside it are two things of one home) */
-  const at = (q: Site | undefined, s: Site) => !!q && (q.thing === s.thing || (q.of !== undefined && q.of === s.of))
   let since = t
   for (let k = l.length - 1; door && l[k]?.site === door.id; k--) since = arrives(l[k])
+  // (at bedtime only where they are home again in time, however long it takes)
+  const late = (s: Site, k: number) => blockAt(d, p, t).does === 'sleep' && k + c.o.secs[1] > bedBy(d, p, s.foot, t)
   const others = d.w.people.filter((q) => q !== p)
   const all = c.spots.flatMap((s) => {
-    if (!theirs(d, p, s)) return []
+    if (!theirs(d, p, s) || !belongs(d.w, p, c.o, s, t)) return []
     const free = open(d, [p], s, t)
     const out = Math.max(t, ...others.flatMap((q) => tail(d.lists[q.id], t).flatMap((m) => (m.site === s.id ? [m.to] : []))))
     // (who waits there goes in first)
-    if ((!free && out === t) || (!at(door, s) && others.some((q) => waits(last(d, q.id)) && at(d.book.sites.get(last(d, q.id).site!), s)))) return []
+    if ((!free && out === t) || (!ofDoor(door, s) && others.some((q) => waits(last(d, q.id)) && ofDoor(d.book.sites.get(last(d, q.id).site!), s)))) return []
     const there = t + far(was.at, s.foot) / (p.walk * quick)
-    return [{ s, free, there, out, k: Math.max(there, out) }]
+    return late(s, Math.max(there, out)) ? [] : [{ s, free, there, out, k: Math.max(there, out) }]
   })
   for (const { s, free, there, out } of all.toSorted((a, b) => a.k - b.k)) {
     if (free && does(d, p, c.o, s, t, secs, because, undefined, quick)) return true
     // (a moment after the other one, who sets off first)
     const to = out + 0.5
     if (free || !wait || (door ? to - since > QUEUE.most : to - there > QUEUE.soon)) continue
-    const spots = at(door, s) ? [door!] : (d.book.sorts.get('wait') ?? []).filter((q) => at(q, s) && open(d, [p], q, t))
+    const spots = ofDoor(door, s) ? [door!] : (d.book.sorts.get('wait') ?? []).filter((q) => ofDoor(q, s) && open(d, [p], q, t))
     if (spots.some((q) => does(d, p, wait, q, t, (at) => Math.max(0.5, to - at), because, undefined, quick))) return true
   }
   return false
@@ -1163,6 +1260,21 @@ function isDone(d: Desk, l: readonly Move[], k: number): boolean {
   return arrives(m) < m.to && !(next && !next.offer && !next.scene)
 }
 
+/** A couple goes home from a party together: a walk of two, from near its door the way to theirs. Who is ready first waits a little. */
+function homeward(d: Desk, p: Person, t: number, a: Area): boolean {
+  const dear = dearOf(d, p)
+  const was = dear && last(d, dear.id)
+  if (!dear || !was || areaOf(d.w, d.book.sites.get(was.site!)) !== a) return false
+  for (const sc of d.w.rows.scenes) {
+    if (!sc.couple || !sc.haul || barred(d, p).has(sc) || !timely(d, sc, t)) continue
+    const who = cast(d, sc, p, t, false, dear.id)
+    if (who && hauls(d, sc, who, p, t, homeOf(d, p)).slice(0, 3).some((parts) => haul(d, sc, parts, p, t))) return true // prettier-ignore
+  }
+  if (was.to <= t + 1e-6 || was.to > t + LATE_OUT || t - endOf(d, p.id) > LATE_OUT) return false
+  stays(d, p, t, was.to)
+  return true
+}
+
 type Want = { k: number; go: () => boolean }
 /** Takes them in order; now and then the second best first. */
 const tryAll = (l: Want[], most: number, swap: boolean): boolean => {
@@ -1194,12 +1306,12 @@ function next(d: Desk, p: Person, t: number) {
   const spots = (o: Offer) => spotsOf(d, o, own)
 
   /** at the nearest free place, or on the spot. `only`: of those */
-  const anywhere = (c: Can, because: Because, only: (s: Site) => boolean = () => true, goal?: Move['goal']): boolean => {
+  const anywhere = (c: Can, because: Because, only?: (s: Site) => boolean, goal?: Move['goal']): boolean => {
     if (!may(d, p, c.o, t, true)) return false
     const secs = part(c.o.secs)
     if (c.o.by.includes('toilet')) return relieve(d, p, c, t, secs, because)
     if (c.o.here) return onSpot(d, p, c.o, t, secs(t), because)
-    const near = c.spots.filter((s) => only(s) && !(rain && c.o.dry && !s.roof) && theirs(d, p, s) && open(d, [p], s, t))
+    const near = c.spots.filter((s) => (!only || only(s)) && !(rain && c.o.dry && !s.roof) && theirs(d, p, s) && (only ? belongs(d.w, p, c.o, s, t) : goes(d, p, c.o, s, t)) && open(d, [p], s, t))
     return near.toSorted((a, b) => far(at, a.foot) - far(at, b.foot)).slice(0, 3).some((s) => does(d, p, c.o, s, t, secs, because, goal)) // prettier-ignore
   }
   // what follows at once what they have just done (what is done at home is told and not seen, and so is what follows it)
@@ -1218,6 +1330,8 @@ function next(d: Desk, p: Person, t: number) {
   }
 
   if (now.does === 'sleep') {
+    // (nobody goes to bed when it is time for the toilet)
+    if (after?.need !== 'sleep' && due(d, p, t).some((l) => l.some((c) => c.o.by.includes('toilet') && anywhere(c, byClock(p, c.o))))) return
     const l = d.w.rows.offers.filter((o) => o.need === 'sleep' && spots(o).includes(own) && may(d, p, o, t))
     const bed = l.length ? l.reduce((a, b) => (b.gives * b.secs[1] > a.gives * a.secs[1] ? b : a)) : undefined
     if (bed ? does(d, p, bed, own, t, (there) => Math.max(5, now.to - there)) : shelters(d, p, t, (there) => Math.max(5, now.to - there), false)) return
@@ -1263,7 +1377,14 @@ function next(d: Desk, p: Person, t: number) {
   if (back && back.used === undefined && back.after <= t) {
     d.mind.back[p.id] = { ...back, used: t }
     const [o, s] = [d.book.offers.get(back.offer)!, d.book.sites.get(back.site)!]
-    if (back.secs > 4 && back.after > t - HOUR && may(d, p, o, t, s.roof) && open(d, [p], s, t) && does(d, p, o, s, t, (there) => Math.min(back.secs, Math.max(FINISH, now.to - there + FINISH))))
+    if (
+      back.secs > 4 &&
+      back.after > t - HOUR &&
+      may(d, p, o, t, s.roof) &&
+      open(d, [p], s, t) &&
+      goes(d, p, o, s, t) &&
+      does(d, p, o, s, t, (there) => Math.min(back.secs, Math.max(FINISH, now.to - there + FINISH)))
+    )
       return
   }
   const had = new Map<string, boolean>()
@@ -1289,9 +1410,11 @@ function next(d: Desk, p: Person, t: number) {
       for (const s of c.spots) {
         const inside = INSIDE.has(s.sort)
         // (the night is slept when it comes)
-        if ((o.need === 'sleep' && inside && o.secs[0] >= HOUR * 2) || (rain && (s.roof ? o.wet : o.dry)) || !where(o, s) || !free(s)) continue
+        if ((o.need === 'sleep' && inside && o.secs[0] >= HOUR * 2) || (rain && (s.roof ? o.wet : o.dry)) || !where(o, s) || !free(s) || !goes(d, p, o, s, t)) continue
+        const draw = draws(d, p, o, s, t)
+        if (!draw) continue
         const wet = rain ? (inside || o.roof || o.wet || covered(s) ? 3 : 0.1) : 1
-        keep(best, { k: (k * wet * eager(o, s) * (inside && !rain && now.does !== o.need ? UNSEEN : 1)) / (1 + far(at, s.foot) / 30), o, s }, most)
+        keep(best, { k: (k * draw * wet * eager(o, s) * (inside && !rain && now.does !== o.need ? UNSEEN : 1)) / (1 + far(at, s.foot) / 30), o, s }, most)
       }
     }
     const sent = (o: Offer, s: Site) => ({ rain: !!rain && (INSIDE.has(s.sort) || !!s.roof || !!o.roof || !!o.wet), care: !!o.care && (cares?.[thingAt(d.w, s.id) ?? ''] ?? 0) > LEFT })
@@ -1299,6 +1422,8 @@ function next(d: Desk, p: Person, t: number) {
   }
   // (the others, as they are now: asked once, for all the scenes)
   let near: Near[] | null = null
+  /** at most so much more for where it is */
+  const lure = (sc: Scene) => (d.w.areas?.some(isOut) ? OUT.own * Math.max(1, OUT.pull * tasteOf(p.tags ?? {}, OUT.likes)) : 1) * (sc.couple ? CLOSER : 1)
   /** `beside`: what one alone would do; a scene that cannot be among the best `most` of them all is not looked into */
   const scenes = (which: (s: Scene) => boolean, beside: readonly Want[], most: number): Want[] => {
     const least = beside.length >= most ? beside[most - 1].k : -Infinity
@@ -1308,7 +1433,7 @@ function next(d: Desk, p: Person, t: number) {
       const like = drawn(p, sc.tags, by)
       const all = like * sated(full, sc, by, like)
       // (with the best of friends and at no distance it would be this much, and a little for the rounding)
-      if ((needs[sc.need] ** 2 + 0.01) * sc.odds * 1.7 * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id) * 1.000001 < least) return []
+      if ((needs[sc.need] ** 2 + 0.01) * sc.odds * 1.7 * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id) * lure(sc) * 1.000001 < least) return []
       near ??= nearOf(d, p, t)
       const who = cast(d, sc, p, t, false, undefined, near)
       if (!who) return []
@@ -1316,11 +1441,26 @@ function next(d: Desk, p: Person, t: number) {
       const k = (needs[sc.need] ** 2 + 0.01) * sc.odds * (0.7 + hearts) * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id)
       return (sc.haul ? hauls(d, sc, who, p, t) : places(d, sc, who, p, t))
         .filter((q) => !rain || covered(q[0].site))
+        .flatMap((parts) => ((by) => (by ? [{ parts, by }] : []))(draws(d, p, sc, parts[0].site, t) * nearer(d, sc, who, parts[0].site, t)))
         .slice(0, 2)
-        .map((parts): Want => ({ k: k / (1 + far(at, parts[0].at) / 30), go: () => (sc.haul ? haul(d, sc, parts, p, t) : together(d, sc, parts, p, t)) }))
+        .map(({ parts, by }): Want => ({ k: (k * by) / (1 + far(at, parts[0].at) / 30), go: () => (sc.haul ? haul(d, sc, parts, p, t) : together(d, sc, parts, p, t)) }))
     })
   }
   const swap = chance.yes(0.3)
+  // out for the evening: one thing after another there; and home when it is over, or when there is nothing for them there
+  const out = outOf(d, p, t)
+  if (out && meal.from > t && (out.on || areaOf(d.w, from) === out.a)) {
+    const there = out.on
+      ? alone(
+          () => true,
+          5,
+          (_, s) => areaOf(d.w, s) === out.a,
+        )
+      : []
+    if (out.on && tryAll([...there, ...scenes(() => true, there, 5)], 5, swap)) return
+    if (!rain && homeward(d, p, t, out.a)) return
+    if (shelters(d, p, t, () => chance.in(20, 40), false)) return
+  }
   if (waits && rain) {
     // (out of the rain, whatever there is)
     const long = Math.max(0, rain.to - t) + chance.in(1, 7)
@@ -1344,6 +1484,9 @@ function next(d: Desk, p: Person, t: number) {
     const load = rows.flatMap((r) => (r && 'roles' in r && r.haul) || [])[0]
     const away = !!load && !!d.w.loose?.some((q) => q.what === load.what && thingAtStand(d, q.what, t).at !== q.stands[0])
     if (load && (!d.w.loose?.some((q) => q.what === load.what) || (load.back && !away))) return []
+    // (nobody brings back what another has just had brought there, to use it)
+    const used = (r: Goal['steps'][number]) => !!d.book.scenes.get(r.does)?.haul && d.book.scenes.get(r.does)!.haul!.what === load!.what
+    if (load?.back && d.w.people.some((q) => q !== p && ((a) => !!a && a.g !== g && a.step < a.g.steps.length && a.g.steps.some(used))(aimOf(d, q, t)))) return []
     const start = away && !load.back ? 1 : 0
     for (const r of rows) {
       if (!r || barred(d, p).has(r) || !timely(d, r, t)) return []
@@ -1435,7 +1578,7 @@ function could(d: Desk, id: string, p: Person): boolean {
   const sc = d.book.scenes.get(id)
   if (!sc) return false
   const room = [...d.book.things.values()].some((l) => l.reduce((n, s) => n + (sc.by.includes(s.sort) && !INSIDE.has(s.sort) ? s.many : 0), 0) >= sc.roles.length)
-  const fill = (roles: Scene['roles'], left: readonly Person[]): boolean => !roles.length || left.some((q) => plays(q, roles[0]) && !barred(d, q).has(sc) && fill(roles.slice(1), left.filter((o) => o !== q))) // prettier-ignore
+  const fill = (roles: Scene['roles'], left: readonly Person[]): boolean => !roles.length || left.some((q) => plays(q, roles[0]) && !barred(d, q).has(sc) && (!sc.couple || q === p || coupled(p, q)) && fill(roles.slice(1), left.filter((o) => o !== q))) // prettier-ignore
   return room && !barred(d, p).has(sc) && sc.roles.some((r, k) => plays(p, r) && fill(sc.roles.toSpliced(k, 1), d.w.people.filter((q) => q !== p))) // prettier-ignore
 }
 
@@ -1449,6 +1592,7 @@ const lay = (w: World, s: State): Desk => ({
   notes: [...s.notes],
   mind: copy(s.minds as Mind),
   until: s.until,
+  outs: new Map(),
 })
 /** What is long over goes: of a list, what comes before the move that ran then. The same, however many calls it took. */
 function trim(d: Desk, until: number) {
@@ -1502,7 +1646,7 @@ export const wishAt = (s: State, t: number): State['wish'] => {
 }
 export const begin: Begin = (w) => {
   const mind: Mind = { made: {}, boxes: [], rains: [], met: {}, knew: {}, told: [], due: [], back: {}, cuts: [], came: -1, upto: 0, ...(w.left ? { care: { at: 0, was: began(w) } } : {}) }
-  const d: Desk = { w, book: bookOf(w), lists: {}, notes: [], mind, until: 0 }
+  const d: Desk = { w, book: bookOf(w), lists: {}, notes: [], mind, until: 0, outs: new Map() }
   for (const [k, p] of w.people.entries()) {
     const bed = w.rows.offers.filter((o) => o.need === 'sleep' && o.by.includes('home')).toSorted((a, b) => b.gives * b.secs[1] - a.gives * a.secs[1])[0]
     const now = blockAt(d, p, 0)
@@ -1707,7 +1851,7 @@ export const stir: StirIn = (w, given, what) => {
       if (to <= t) return false
       d.mind.rains.push({ t, to })
       // (what two have in their hands they bring to its place first)
-      const carry = (m: Move) => !!d.w.loose && m.from <= t && m.from > (m.since ?? Infinity) && !!d.book.scenes.get(m.scene!)?.haul
+      const carry = (m: Move) => m.from <= t && m.from > (m.since ?? Infinity) && !!looseOf(d.w, d.book.scenes.get(m.scene!))
       const wet = (m: Move) => m.to > t && !carry(m) && !d.book.sites.get(m.site!)?.roof && (!!(m.offer && d.book.offers.get(m.offer)?.dry) || !!(m.scene && !covered(d.book.sites.get(m.site!)!)))
       cut(d, w.people.filter((p) => tail(d.lists[p.id], t).some(wet)).map((p) => p.id), t, {}, to) // prettier-ignore
       return true

@@ -3,8 +3,8 @@ import type { PackRows } from '../pack'
 
 // Ten things that take two, and three small ones for couples. Where the two bodies touch is ../../motion/touches.ts; here is who
 // does it, where, and what is told of it. What is for two who are dear to each other (a kiss, a long hug, a slow dance, a walk
-// hand in hand) is played only by two whose hearts say so, both ways: the living world asks (../../life/touching.ts), and two
-// who are not so near stand and talk (so the list has them a talk's distance apart, and the others come the last step). So the
+// hand in hand) says `couple`: only two who are each other's couple do it (src/life/tags.ts, `coupled`), and where their bodies
+// cannot meet they stand and talk (so the list has them a talk's distance apart, and the others come the last step). So the
 // words of these say only that the two are together.
 
 const GROWN = [{ who: 'grown' }, { who: 'grown' }] as const
@@ -32,10 +32,10 @@ export const ROWS: PackRows = {
     row({ id: 'arm-wrestle', tags: ['sport', 'friends'], roles: [{ act: 'arm-wrestle' }, { act: 'arm-wrestle' }], from: 13, by: ['table'], apart: 1.1, face: 'each', need: 'fun', gives: 0.7, secs: [14, 26], sign: { picture: 'star' }, why: 'הורדת ידיים', odds: 0.7,
       lines: ['המרפק על השולחן! על השולחן!', 'חימום. זה היה רק חימום.', 'היד השנייה שלי חזקה יותר. לשתיהן אין זמן.', 'לא מאדימים פה. זאת השמש.'] },
       'בהורדת ידיים [עם]', both('{התחרה|התחרתה} בהורדת ידיים [עם]'), 'השולחן ניצח', 'מי שהפסיד ביקש לבדוק את השולחן'),
-    row({ id: 'shoulder-rest', tags: ['love', 'rest'], roles: two('shoulder-rest', 'shoulder-give'), from: 18, by: ['seat'], apart: 0.5, face: 'one', need: 'rest', gives: 0.8, secs: [20, 45], sign: { picture: 'heart' }, why: 'רגע שקט לשניים', odds: 0.5,
+    row({ id: 'shoulder-rest', couple: true, tags: ['love', 'rest'], roles: two('shoulder-rest', 'shoulder-give'), from: 18, by: ['seat', 'tv'], apart: 0.5, face: 'one', need: 'rest', gives: 0.8, secs: [20, 45], sign: { picture: 'heart' }, why: 'רגע שקט לשניים', odds: 0.5,
       lines: ['עוד דקה. או שתיים.', 'לא לזוז, מצאתי מקום טוב.', 'שקט פה. גם אצלך?'] },
       '{יושב|יושבת} קרוב [ל]', both('{ישב|ישבה} קרוב [ל] @'), 'אף אחד לא הסתכל בשעון', 'הספסל התרחב במיוחד. לא היה צורך'),
-    row({ id: 'slow-dance', tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp'], in: ['party', 'living'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
+    row({ id: 'slow-dance', couple: true, tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp', 'screen'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
       lines: ['אין מוזיקה. מי צריך מוזיקה?', 'רק לא על הרגל. תודה.', 'עוד שיר אחד. גם הוא בראש.'] },
       'בערב שקט [עם]', both('{רקד|רקדה} לאט [עם] @'), 'הפנס השתדל להאיר חלש', 'את השיר שמעו רק שניים'),
     row({ id: 'comfort', tags: ['love', 'feel'], roles: [{ act: 'comfort' }, { act: 'comforted' }], by: ['step', 'square', 'tree', 'wall', 'fence'], apart: 0.6, face: 'each', need: 'talk', gives: 0.7, secs: [16, 30], sign: { picture: 'heart' }, why: 'מילה טובה', odds: 0.4,
@@ -51,14 +51,14 @@ export const ROWS: PackRows = {
       haul: { ...STROLL, to: ['step', 'lamp', 'fence', 'wall', 'square'] },
       lines: ['ישר. לא, הישר השני.', 'מי הזיז את המדרכה?', 'הבית שלי היה פה אתמול.', 'רגל, ועוד רגל. יופי. איזו רגל עכשיו?'] },
       'בדרך הביתה, לאט, [עם]', ['{עזר|עזרה} [ל] בדרך הביתה', '{הלך|הלכה} הביתה בעזרת חברים: [עם]'], 'הדרך הייתה ישרה. ההליכה פחות', 'המפתח נמצא בכיס השלישי'),
-    row({ id: 'hand-walk', tags: ['love', 'nature'], roles: two('hand-walk'), from: 18, by: ['tree', 'flowers', 'grass', 'square', 'lamp', 'statue'], apart: 0.7, face: 'one', need: 'rest', gives: 0.6, secs: [18, 40], sign: { picture: 'heart' }, why: 'סיבוב קטן לשניים', odds: 0.5,
-      haul: { ...STROLL, to: ['tree', 'flowers', 'grass', 'square', 'lamp', 'statue'] },
+    row({ id: 'hand-walk', couple: true, tags: ['love', 'nature'], roles: two('hand-walk'), from: 18, by: ['tree', 'flowers', 'grass', 'square', 'lamp', 'statue', 'step'], apart: 0.7, face: 'one', need: 'rest', gives: 0.6, secs: [18, 40], sign: { picture: 'heart' }, why: 'סיבוב קטן לשניים', odds: 0.5,
+      haul: { ...STROLL, to: ['tree', 'flowers', 'grass', 'square', 'lamp', 'statue', 'step'] },
       lines: ['לאט, אין לנו לאן למהר.', 'עוד סיבוב? עוד סיבוב.', 'פה היה פעם שביל. הוא עוד כאן, מתחת לעשב.'] },
       '{מטייל|מטיילת} [עם]', both('{טייל|טיילה} [עם], לאט'), 'הלכו לשום מקום, והגיעו בזמן'),
-    row({ id: 'couple-kiss', tags: ['love'], roles: two('couple-kiss'), from: 18, by: ['step'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [10, 12], sign: { picture: 'heart' }, why: 'רגע ליד הדלת', odds: 0.4,
+    row({ id: 'couple-kiss', couple: true, tags: ['love'], roles: two('couple-kiss'), from: 18, by: ['step', 'square', 'screen'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [10, 12], sign: { picture: 'heart' }, why: 'רגע ליד הדלת', odds: 0.4,
       lines: ['כבר הולכים? עוד רגע.', 'לחזור מהר. ואם לא מהר, אז עם לחם.', 'עוד אחד לדרך. הדרך קצרה, אבל בכל זאת.'] },
       'ברגע ליד הדלת [עם]', both('{עמד|עמדה} רגע ליד הדלת [עם]'), 'הדלת הסתכלה לצד השני', 'שלום אחד שלקח קצת יותר זמן'),
-    row({ id: 'couple-hug', tags: ['love'], roles: two('couple-hug'), from: 18, by: ['step', 'tree', 'arch', 'flowers'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [12, 20], sign: { picture: 'heart' }, why: 'רגע קרוב', odds: 0.4,
+    row({ id: 'couple-hug', couple: true, tags: ['love'], roles: two('couple-hug'), from: 18, by: ['step', 'tree', 'arch', 'flowers', 'square', 'screen'], apart: 0.9, face: 'each', need: 'talk', gives: 0.6, secs: [12, 20], sign: { picture: 'heart' }, why: 'רגע קרוב', odds: 0.4,
       lines: ['עוד לא. עוד קצת.', 'ככה טוב.', 'היה יום ארוך. עכשיו פחות.'] },
       'ברגע קרוב [עם]', both('{עמד|עמדה} רגע אחד ארוך [עם] @'), 'היום נעשה קל יותר בכמה קילו'),
   ],

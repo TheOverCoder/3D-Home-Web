@@ -94,7 +94,8 @@ test('days with goals: whole, one step after another, each told by what it is fo
 
 test('stopped and rained on in the middle of it: it is taken up again, and nothing stays in the hands', () => {
   let [cut, ended, left] = [0, 0, 0]
-  for (const n of [1, 2, 3, 4, 5, 7]) {
+  // (enough of them that one more or less says nothing: over 24 towns 75 of 85 are ended)
+  for (let n = 1; n <= 12; n++) {
     for (const { l } of lived(town(n, n % 2 ? 6 : 0), 60))
       for (const ms of goalsOf(l)) {
         const g = byId(GOALS, ms[0].goal!.id)!
@@ -114,9 +115,9 @@ test('stopped and rained on in the middle of it: it is taken up again, and nothi
       }
   }
   if (process.env.WIDE) console.log(`${cut} cut: ${ended} ended, ${left} let go`)
-  expect(cut).toBeGreaterThan(5)
-  expect(ended / cut).toBeGreaterThan(0.6)
-}, 120_000)
+  expect(cut).toBeGreaterThan(20)
+  expect(ended / cut, `${ended} of ${cut}`).toBeGreaterThan(0.7)
+}, 240_000)
 
 test('a day with goals still has its needs', () => {
   const w = town(1)

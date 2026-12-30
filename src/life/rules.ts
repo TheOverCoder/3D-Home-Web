@@ -1,10 +1,11 @@
+import { areaOf, belongs, isPrivate } from './areas'
 import { reached } from './follow'
 import { ground, type Land } from './ground'
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type Site, type State, type Stir, type World } from './rows'
-import { standing, standsOf } from './loose'
+import { standing, standsOf, looseOf } from './loose'
 import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
 import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
-import { bodyFor, oldEnough, oneOf } from './tags'
+import { bodyFor, coupled, oldEnough, oneOf } from './tags'
 import { WHO, sways, tipsyAt } from './who'
 
 // What must hold in any written day, whoever wrote it. It leans on the contract alone (rows.ts, and read.ts for where
@@ -37,6 +38,8 @@ export type Rule =
   | 'hour' // not at that hour of the day
   | 'month'
   | 'house' // in somebody else's house
+  | 'couple' // for a couple, and these two are none
+  | 'area' // not what is done in such a place, nor by them, nor then
   | 'alone' // in a scene with somebody who is not in it
   | 'roles' // a scene without all its roles
   | 'apart' // a scene that is not at one place
@@ -213,7 +216,7 @@ const fits = (p: Person, by: { who?: 'kid' | 'grown'; life?: string | readonly s
 })
 /** Whether it is a thing two carry that they lift again on the way, where they were stopped with it. */
 function takesUp(w: World, s: State, p: Person, m: Move): boolean {
-  if (!byId(w.rows.scenes, m.scene)?.haul || !w.loose) return false
+  if (!looseOf(w, byId(w.rows.scenes, m.scene))) return false
   const l = s.lists[p.id].filter((q) => q.from < m.from && !isStop(q))
   const other = l.findLastIndex((q) => q.scene !== m.scene)
   return l.slice(other + 1).some((q) => q.to < arrives(q))
@@ -239,7 +242,9 @@ function loose(w: World, s: State, p: Person, say: Say) {
     const other = s.lists[m.with![0]]?.find((q) => q.scene === m.scene && q.since === m.since && q.from === m.from)
     const mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (!other?.way || !m.way) say('alone', p.id, m.from, `carries a ${load.what} alone`)
-    else if (!was.cut && (was.busy || dist(mid(m.way[0], other.way[0]), byId(w.sites, was.at)!.at) > SAME)) say('place', p.id, m.from, `takes a ${load.what} from where it is not`)
+    // (the first move that is still kept may go on with a carry that was stopped: from where, is gone with the move before it)
+    else if (m !== s.lists[p.id][0] && !was.cut && (was.busy || dist(mid(m.way[0], other.way[0]), byId(w.sites, was.at)!.at) > SAME))
+      say('place', p.id, m.from, `takes a ${load.what} from where it is not`)
     else if (arrives(m) < m.to && dist(mid(m.at, other.at), byId(w.sites, m.site)!.at) > SAME) say('place', p.id, m.to, `puts a ${load.what} beside its stand`)
   }
 }
@@ -248,7 +253,7 @@ function laden(w: World, l: readonly Move[]): ReadonlySet<Move> {
   const out = new Set<Move>()
   let on = false
   for (const m of w.loose ? l : []) {
-    const haul = !!byId(w.rows.scenes, m.scene)?.haul
+    const haul = !!looseOf(w, byId(w.rows.scenes, m.scene))
     if (haul && m.way && m.from > (m.since ?? Infinity)) on = true
     else if (!haul && !isStop(m)) on = false
     if (on) out.add(m)
@@ -280,10 +285,14 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if ('act' in row && row.rooms && site.of === undefined && site.sort !== 'home') no('sort', `only in rooms, and ${site.id} is in the yard`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
     // (into somebody's rooms one comes with them)
-    if (site.of !== undefined && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
+    if (isPrivate(w, site) && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
+    // (chosen while it was open, and set off to a little later)
+    if (![0, GRACE[m.scene ? 'scene' : 'offer']].some((s) => belongs(w, p, row, site, m.from - s))) no('area', `at ${site.id}, a place for ${areaOf(w, site)?.tags.join() ?? 'nothing of its own'}`)
   }
   if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
-  if (row.hours && !takesUp(w, s, p, m)) {
+  // (a carry is chosen when they come to the thing: its way with it is no other choice)
+  const goesOn = m.scene && byId(w.rows.scenes, m.scene)?.haul && m.from > (m.since ?? Infinity)
+  if (row.hours && !goesOn && !takesUp(w, s, p, m)) {
     const [from, to] = row.hours.map((h) => h * HOUR)
     const at = m.from % DAY
     const late = to + GRACE[m.scene ? 'scene' : 'offer']
@@ -438,6 +447,7 @@ function together(w: World, s: State, p: Person, m: Move, say: Say) {
   if (!back && arrives(m) > m.since + TICK) no('since', m.since, `began ${(arrives(m) - m.since).toFixed(1)} s before they came`)
   if (m.to - m.since > row.secs[1] + LINGERS) no('ends', m.since + row.secs[1], `goes on for ${(m.to - m.since).toFixed(0)} s, and is ${row.secs[1]} at most`)
   const site = byId(w.sites, m.site)
+  if (row.couple && !(m.with?.length === 1 && coupled(p, byId(w.people, m.with[0])))) no('couple', m.since, `with ${m.with?.join() ?? 'nobody'}`)
   const others: { p: Person; act?: string }[] = []
   let whole = true
   for (const id of m.with ?? []) {

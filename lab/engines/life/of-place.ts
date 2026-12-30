@@ -1,7 +1,9 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
-import { mayEnter } from '../../../src/life/areas'
+import { areaTag, mayEnter } from '../../../src/life/areas'
+import { ROUND } from '../../../src/life/follow'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
+import { coupled } from '../../../src/life/tags'
 import { benchIn } from './loose'
 import { keepRooms, livedIn, otherOf, roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
@@ -101,10 +103,17 @@ class Picks {
       return d > (INSIDE.has(o.sort) !== INSIDE.has(w.sort) ? DOOR : APART)
     })
   }
+  /** Whether somebody there shuts the way of `leaves`, with somebody at every other spot of that room; one shut already is shut by others. */
+  private shuts({ id, many, seat, leaves }: Want, t: Try): boolean {
+    const room = `${id.split(':in:')[0]}:in:`
+    const disc = (at: P, n: number) => ({ at, r: n > 2 ? ROUND + 0.4 : ROUND })
+    const others = this.sites.flatMap((s) => (s.id.startsWith(room) && s.sort !== 'toilet' && s.sort !== 'stove' ? [disc(s.seat ? s.at : s.foot, s.many)] : []))
+    return !this.land.way(...leaves!, [...others, disc(seat ? t.at : t.foot, many)]) && !!this.land.way(...leaves!, others)
+  }
   put(w: Want): boolean {
-    if (this.sites.filter((o) => o.sort === w.sort).length >= (MOST[w.sort] ?? 99)) return false
-    const { spread } = w
-    const k = w.tries.findIndex((t) => this.stands(t.foot, w) && !(spread && this.sites.some((o) => o.sort === w.sort && far(o.foot, t.foot) < spread)))
+    if (!w.id.includes(':in:') && this.sites.filter((o) => o.sort === w.sort).length >= (MOST[w.sort] ?? 99)) return false
+    const { spread, leaves } = w
+    const k = w.tries.findIndex((t) => this.stands(t.foot, w) && !(leaves && this.shuts(w, t)) && !(spread && this.sites.some((o) => o.sort === w.sort && far(o.foot, t.foot) < spread)))
     if (k < 0) return false
     const t: Try = w.tries[k]
     if (w.own && far(t.foot, w.tries[0].foot) > 0.25) this.mended.push(`${w.id}: moved ${far(t.foot, w.tries[0].foot).toFixed(1)} m`)
@@ -172,11 +181,19 @@ function settle(people: readonly Person[], sites: readonly Site[], shops: Readon
   const roads = sites.filter((s) => s.sort === 'road')
   const grown = people.filter(heads)
   const own = grown.length ? grown : people
-  const house = new Map(own.map((p) => [p.id, [p.id]]))
+  // (a couple is one household)
+  const house = new Map<string, string[]>()
+  const headOf = new Map<string, string>()
+  for (const p of own) {
+    const dear = own.find((q) => coupled(p, q))
+    const head = dear && house.has(dear.id) ? dear.id : p.id
+    headOf.set(p.id, head)
+    house.set(head, [...(house.get(head) ?? []), p.id])
+  }
   for (const k of people)
-    if (!house.has(k.id)) {
+    if (!headOf.has(k.id)) {
       const love = (p: Person) => (k.friends[p.id] ?? 0) + (p.friends[k.id] ?? 0)
-      house.get(own.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!.push(k.id)
+      house.get(headOf.get(own.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!)!.push(k.id)
     }
   const homes = new Map<string, string>()
   const lives = new Map<string, number>()
@@ -261,13 +278,16 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const kinds = new Set(p.items.map((i) => i.recipe.values.kind as string))
   const shops = new Set(all.filter(({ i }) => i.what === 'house' && SHOPS.has(i.recipe.values.kind as string)).flatMap(({ id, i }) => (i.thing.marks ?? []).map((_, k) => `${id}:door${k}`)))
   const settled = settle(people, q.sites, shops, rows, new Map([...fitted].map(([id, f]) => [id, f.room.tags])))
-  const has = new Set(q.sites.map((s) => s.sort))
-  const out = q.sites.filter((s) => !INSIDE.has(s.sort))
+  // (a party or a bar is no place for the day's needs: it has hours, and not everybody goes in)
+  const halls = [...fitted.values()].flatMap((f) => (f.room.tags.some((id) => areaTag(id)?.own) ? [`${f.room.house}:in:`] : []))
+  const yard = q.sites.filter((s) => !halls.some((id) => s.id.startsWith(id)))
+  const has = new Set(yard.map((s) => s.sort))
+  const out = yard.filter((s) => !INSIDE.has(s.sort))
   if (settled.some((o) => !o.home)) return { world: null, why: 'no door and no way out for its people' }
   const none = NEEDS.filter((need) => ![...sortsFor(rows, need)].some((s) => has.has(s)))
   if (none.length) return { world: null, why: `nowhere for ${none.join(', ')}` }
   if (out.length < people.length * 3) return { world: null, why: `${out.length} spots for ${people.length} people` }
-  const short = lacks(q.sites, rows, people, kinds)
+  const short = lacks(yard, rows, people, kinds)
   if (short.length) return { world: null, why: `no ${short.join(', ')}` }
   const made = [...fitted.values()].map((f) => f.room)
   // (what is in a room is under a roof, and for who lives there: write.ts, `theirs`)
@@ -279,7 +299,11 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const bench = yield* benchIn({ boxes, pond, mid: lay.mid, r: lay.r }, q.sites.map(owned), lay.paths)
   const sites = [...q.sites.map(owned), ...bench.sites]
   if (rooms) keepRooms(sites, made)
-  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites, people: settled, rows, loose: bench.loose }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
+  return {
+    world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites, people: settled, rows, loose: bench.loose, ...(rooms && { areas: made.map((r) => ({ id: r.house, tags: r.tags, of: r.home })) }) },
+    mended: [...(p.mended ?? []), ...q.mended],
+    ...(rooms && { rooms: made }),
+  }
 }
 /** The same in one go. */
 export function worldOf(n: number, p: Place, rows: Rows, people: readonly Person[], rooms = false): Read {

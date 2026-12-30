@@ -5,8 +5,9 @@ import { ROOMS, type RoomId } from '../furniture/groups'
 import { laid, room, type Fit } from '../furniture/room'
 import type { Item, Spot } from '../place/engine'
 import { ground } from '../../../src/life/ground'
-import type { AreaTagId } from '../../../src/life/areas'
+import { areaTag, type AreaTagId } from '../../../src/life/areas'
 import type { Box, P } from '../../../src/life/rows'
+import { hallOf } from './out'
 import { indoors, LIVED, type Piece, type Want } from './sites'
 
 // A home's room as part of the place's own ground (update-v1/behaviour/E-rooms.md). It stands inside its house's box, made
@@ -166,6 +167,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     // (a room is one only if it is walked into: as far as its inner door or its open edges)
     const deep = [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)]
     const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...frame, ...deep.slice(through.length)] }]
+    /** out of the toilet and out of the house */
+    const leaves = [out(hx - 0.45, c + 0.32), out(fx, -hz - 0.4)] as const
     if (closet) {
       const thing = `${id}:in:toilet`
       wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c + 0.32, Math.PI / 2, [hx, c + 0.32])) })
@@ -185,6 +188,19 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     // (the places to stand are the room's, not a piece's: furniture/acts.ts `doings`)
     const all: Piece[] = [...R.L.items.map((q) => ({ kind: q.kind, group: q.group, at: out(q.x, q.z), marks: marked(q.marks) })), { kind: 'floor', group: 'floor', at: mid, marks: marked(R.stands) }]
     wants.push(...indoors(id, all, mid))
+    const halls = size.tags.some((q) => areaTag(q)?.own)
+    const dance = R.L.keep.find((q) => q.of === 'dance')
+    const ways: P[] = [
+      [fx, -hz + 0.4],
+      ...(closet
+        ? ([
+            [hx - 0.45, c + 0.32],
+            [hx - 0.45, c - 0.85],
+            [hx - 1.3, c],
+          ] as P[])
+        : []),
+    ]
+    if (halls) wants.push(...hallOf({ id, half: [hx, hz], pieces: R.L.items, hard: pieces, look, ways, ...(dance && { floor: [dance.x0, dance.x1, dance.z0, dance.z1] as const }) }))
     const screen = R.L.items.find((q) => q.kind === 'television')
     const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
     if (screen) {
@@ -210,8 +226,11 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     }
     const fold = R.L.keep.find((q) => q.of === 'change')?.at
     // the edge of what one stands at: the nearest piece before the feet, a chest high at most (over that it is a hood)
-    const edges = R.stands.flatMap((m) => {
-      const [x, z, t] = [m.at[0], m.at[2], m.turn ?? 0]
+    const stands: [x: number, z: number, turn: number][] = R.stands.map((m) => [m.at[0], m.at[2], m.turn ?? 0])
+    // (and of what one stands or sits high at in a hall)
+    for (const w of halls ? wants : [])
+      if (['stall', 'counter', 'beside'].includes(w.sort) || (w.seat ?? 0) > 0.65) for (const q of w.tries) stands.push([...within({ at: mid, yaw }, ...q.foot), q.yaw - yaw])
+    const edges = stands.flatMap(([x, z, t]) => {
       const near = (q: (typeof R.L.items)[number]) => Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - z, 0, z - q.z1))
       const piece = R.L.items.filter((q) => !q.soft && q.y1 - FY > 0.5 && near(q) < 0.6 && (q.x - x) * Math.sin(t) + (q.z - z) * Math.cos(t) > 0).sort((a, b) => near(a) - near(b))[0]
       return piece ? [{ at: out(x, z), rim: piece.y1 - FY > 1.2 ? 0.9 : piece.y1 - FY, front: Math.max(0.2, near(piece)) }] : []
@@ -234,7 +253,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
         ask,
       },
       boxes,
-      wants,
+      // (nobody is shut in at the toilet, whoever sits and stands about: a spot too few rather; but a kitchen keeps its stove)
+      wants: wants.map((w) => (closet && w.id.includes(':in:') && w.sort !== 'toilet' && w.sort !== 'stove' ? { ...w, leaves, first: w.sort === 'basin' || w.sort === 'screen' ? 1 : w.first } : w)),
     }
     if (opens(fitted, grid, deep)) return fitted
   }
@@ -259,7 +279,7 @@ export const outside = (r: RoomIn): P => plus(r.door, turn(0, -0.75, r.yaw))
 // ── for whoever plays and draws it (play.ts, ../place/homes.ts) ──
 
 /** A point of the place in the room's own metres: x to its whole right wall, z from its door wall to its open front. */
-export const within = (r: RoomIn, x: number, z: number): P => turn(x - r.at[0], z - r.at[1], -r.yaw)
+export const within = (r: Pick<RoomIn, 'at' | 'yaw'>, x: number, z: number): P => turn(x - r.at[0], z - r.at[1], -r.yaw)
 /** A point of the room's own metres, in the place. */
 export const placed = (r: RoomIn, x: number, z: number): P => plus(r.at, turn(x, z, r.yaw))
 /** Is a point in the room: on its floor, in its walls, or on the strip outside its two open edges? */

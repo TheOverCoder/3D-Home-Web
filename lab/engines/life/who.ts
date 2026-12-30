@@ -104,9 +104,37 @@ export function personOf(s: Sheet, name: string, id = `who${s.seed}`): Person {
 
 /** A mother or a father is so much older, in years; when nobody is, the oldest grown one. */
 const PARENT = [18, 48] as const
+/** A couple is two of so many years at least, no further apart than so many; so often somebody who may be one is; and so often
+ *  a grown one has a parent in the place. */
+const COUPLE = { from: 22, apart: 15, odds: 0.7, child: 0.15 } as const
+/** Who is of whose family, and who are a couple. Children come with their parent; the rest is thrown by dice of its own, so that
+ *  whatever else is thrown for a place stays as it was. */
+function families(n: number, people: readonly Person[], parents: ReadonlyMap<string, string>): { kin: Map<string, string[]>; couple: Map<string, string> } {
+  const d = dice(n).of('families')
+  const of = new Map(parents)
+  for (const p of people) {
+    if (of.has(p.id) || p.age! < 18) continue
+    const may = people.filter((q) => q.age! >= 18 && q.age! - p.age! >= PARENT[0] && q.age! - p.age! <= PARENT[1])
+    if (d.of('child').of(p.id).yes(COUPLE.child) && may.length) of.set(p.id, d.of('parent').of(p.id).pick(may).id)
+  }
+  /** all of one family have one oldest: whoever has the same is kin, however far */
+  const oldest = (id: string): string => (of.has(id) ? oldest(of.get(id)!) : id)
+  const family = (a: Person, b: Person) => a !== b && oldest(a.id) === oldest(b.id)
+  const couple = new Map<string, string>()
+  for (const p of people) {
+    if (couple.has(p.id) || p.age! < COUPLE.from) continue
+    const may = people.filter((q) => q !== p && !couple.has(q.id) && q.age! >= COUPLE.from && Math.abs(q.age! - p.age!) <= COUPLE.apart && !family(p, q))
+    if (!may.length || !d.of('couple').of(p.id).yes(COUPLE.odds)) continue
+    const q = d.of('with').of(p.id).pick(may)
+    couple.set(p.id, q.id).set(q.id, p.id)
+  }
+  // (a child is of the family of both who bring it up)
+  const kin = new Map(people.map((p) => [p.id, people.filter((q) => family(p, q) || couple.get(of.get(p.id) ?? '') === q.id || couple.get(of.get(q.id) ?? '') === p.id).map((q) => q.id)]))
+  return { kin, couple }
+}
 /** So many people for one place: those that are given (by their wishes, with a `who`), and random ones after them. They have
  *  names, know one another a little, and each who is under 18 has a parent among them, with whom they live (of-place.ts): so
- *  there is always somebody grown. The same number and the same given ones: the same people. `looks`: their bodies, by id. */
+ *  there is always somebody grown; some are a couple, some are of one family. The same number and the same given ones: the same people. `looks`: their bodies, by id. */
 export function folk(cards: Map<string, Card>, n: number, count: number, given: readonly Wish[] = []): { people: Person[]; looks: Record<string, Wish> } {
   const d = dice(n).of('folk')
   const looks: Record<string, Wish> = {}
@@ -130,12 +158,17 @@ export function folk(cards: Map<string, Card>, n: number, count: number, given: 
   const know = d.of('know')
   const friends = Object.fromEntries(people.map((p) => [p.id, {} as Record<string, number>]))
   for (const [k, a] of people.entries()) for (const b of people.slice(k + 1)) friends[a.id][b.id] = friends[b.id][a.id] = Math.round(know.in(0, 0.6) * 100) / 100
+  const parents = new Map<string, string>()
   for (const p of people) {
     if (grown(p)) continue
     const all = people.filter(grown)
     const may = all.filter((q) => q.age! - p.age! >= PARENT[0] && q.age! - p.age! <= PARENT[1])
     const parent = may.length ? know.pick(may) : all.toSorted((a, b) => b.age! - a.age!)[0]
     if (parent) friends[p.id][parent.id] = friends[parent.id][p.id] = 1
+    if (parent) parents.set(p.id, parent.id)
   }
-  return { people: people.map((p) => ({ ...p, friends: friends[p.id] })), looks }
+  const { kin, couple } = families(n, people, parents)
+  for (const [a, b] of couple) friends[a][b] = 0.9
+  const more = (id: string) => ({ ...(couple.has(id) ? { couple: couple.get(id)! } : {}), ...(kin.get(id)!.length ? { kin: kin.get(id)! } : {}) })
+  return { people: people.map((p) => ({ ...p, friends: friends[p.id], ...more(p.id) })), looks }
 }

@@ -70,5 +70,10 @@ export const likingOf = (p: Aged & { tags?: Tags }, id: string): number => (oldE
 /** Whether it is for a body like theirs, as they are dressed: a face that is shaved grows a beard, a comb asks for a head with
  *  nothing on it. */
 export const bodyFor = (p: { she?: boolean; covers?: readonly string[] }, row: { beard?: true; bare?: string }): boolean => (!row.beard || !p.she) && !(row.bare && p.covers?.includes(row.bare))
+type Paired = Aged & { id: string; couple?: string; kin?: readonly string[] }
+/** Whether two are a couple: each says so of the other, both are 18 or more, and they are no family of each other's. The one
+ *  place that knows, for who writes a day, who judges it and who shows it (`Scene.couple`). */
+export const coupled = (a: Paired | undefined, b: Paired | undefined): boolean =>
+  !!a && !!b && a.id !== b.id && a.couple === b.id && b.couple === a.id && [a, b].every((p) => oldEnough(p, { from: GROWN })) && !a.kin?.includes(b.id) && !b.kin?.includes(a.id)
 /** Whether they may do what is only for some (`only`: whoever likes one of these tags). */
 export const oneOf = (p: Aged & { tags?: Tags }, only: readonly string[] | undefined): boolean => !only || only.some((id) => likingOf(p, id) > 0)

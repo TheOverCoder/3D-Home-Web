@@ -178,7 +178,7 @@ test('days in places with rooms hold: by the judge, and by the hunter in a few t
         if (m.site?.includes(':in:')) expect(got.world.sites.find((q) => q.id === m.site)).toMatchObject({ of: expect.any(String), roof: true })
       }
     // (the same homes with little else to do than what is done in rooms, so that whether it is seen hangs on no other row)
-    const only = { ...got.world, rows: { ...ROWS, scenes: [], goals: [], offers: ROWS.offers.filter((o) => HOME.includes(o.id) || o.by.includes('tv') || o.need === 'sleep' || (o.need === 'food' && !o.by.includes('stove'))) } } // prettier-ignore
+    const only = { ...got.world, rows: { ...ROWS, scenes: [], goals: [], offers: ROWS.offers.filter((o) => HOME.includes(o.id) || o.by.includes('tv') || o.need === 'sleep' || o.id === 'lunch') } } // prettier-ignore
     for (const l of Object.values(write(only, begin(only), DAY).lists))
       for (const m of l) {
         if (m.site?.includes(':in:') && HOME.includes(m.offer ?? '')) seen[m.offer!] = (seen[m.offer!] ?? 0) + 1

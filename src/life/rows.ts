@@ -3,7 +3,7 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
-import type { AreaTagId } from './areas'
+import type { Area, AreaTagId } from './areas'
 import type { Tags } from './tags'
 import type { Temper } from './temper'
 
@@ -145,13 +145,15 @@ export type Scene = About & {
   id: string
   roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
   by: readonly Sort[]
-  /** as an offer's */
+  /** as an offer's: the words of the places it belongs to */
   in?: Offer['in']
   apart: number
   /** to each other in a ring; all one way, side by side (`one`) or one behind the other (`file`, the first role ahead); or the
    *  first role in the middle and the others round it, looking at it, `apart` from it (`middle`) */
   face: 'each' | 'one' | 'file' | 'middle'
   need: Need
+  /** only for two who are each other's couple (tags.ts, `coupled`) */
+  couple?: true
   gives: number
   secs: readonly [number, number]
   sign: Sign
@@ -201,6 +203,9 @@ export type Person = {
   likes: readonly string[]
   /** hearts to the others (0 to 1) */
   friends: Readonly<Record<string, number>>
+  /** whom they are a couple with: the other's id, and theirs is this one's; and who is of their family: parent, child, sister, brother */
+  couple?: string
+  kin?: readonly string[]
   kid?: true
   /** Hebrew says it in every word: she; none: he */
   she?: true
@@ -294,6 +299,8 @@ export type World = {
   /** things that two carry from one stand to another (loose.ts): what it is, half its sides, and its stands (sites of the sort
    *  `stand`), the one it belongs at first. None in the list: nothing is carried here. No list: what is carried has no place */
   loose?: readonly { what: string; half: P; stands: readonly string[] }[]
+  /** what its places are for (areas.ts); none: such a world is all yard */
+  areas?: readonly Area[]
   /** how neglected its things are when the days begin (0 to 1), by their names (`Site.thing`); none: all are looked after */
   left?: Readonly<Record<string, number>>
   /** the month (1 to 12), for offers that have one; none: any */
