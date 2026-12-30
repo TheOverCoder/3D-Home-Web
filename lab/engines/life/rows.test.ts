@@ -18,7 +18,7 @@ import { begin, write } from '../../../src/life/write'
 // The rows are whole: what they name exists, everyone has enough to do, and what they did reads as a day.
 
 const { offers, scenes, lives, traits, events } = ALL
-const SEATS: readonly Sort[] = ['seat', 'table', 'rock']
+const SEATS: readonly Sort[] = ['seat', 'table', 'rock', 'tv']
 /** The neighbours in the sample's place, and in it the real rows. */
 const people: readonly Person[] = PEOPLE.map((p) => ({ ...p, home: byId(WORLD.people, p.id)!.home }))
 const sample: World = { ...WORLD, people }
@@ -73,8 +73,8 @@ test('each act, tool, picture and name of the rows is there', () => {
 })
 
 /** Sorts that no place has yet and no row asks for: the toilets' (update-v1/behaviour/B-acts.md, B4), which empties this list;
- *  and a home's room's (rooms.ts: `tv`, `stove`, `bedin`), until their rows come. */
-const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait', 'basin', 'tv', 'stove', 'bedin'])
+ *  and a home's room's (rooms.ts: `stove`, `bedin`), until their rows come. */
+const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait', 'basin', 'stove', 'bedin'])
 test('every sort and every need, for the grown and the child, and each life its own', () => {
   for (const s of SORTS) if (!LATER.has(s)) expect(offers.filter((o) => o.by.includes(s)).length, s).toBeGreaterThan(0)
   for (const p of PEOPLE) {
@@ -95,7 +95,8 @@ test('a row can happen: its sort is somewhere, and what it needs is not against 
   // (a house gives its own, sites.ts; the ground its own, of-place.ts)
   const there = new Set<Sort>(['home', 'road', 'step', 'door', 'wall', 'stall', 'counter', 'pond', 'bed', 'tree', 'flowers', 'fence', 'square', 'grass', 'rock', 'trunk', 'beside'])
   for (const l of [...Object.values(YARD), ...Object.values(THINGS)]) for (const r of l) there.add(r.sort)
-  for (const t of ['seat', 'table'] as const) there.add(t)
+  // (a seat that looks at a screen is a home's room's: sites.ts)
+  for (const t of ['seat', 'table', 'tv'] as const) there.add(t)
   for (const s of SORTS) if (!LATER.has(s)) expect(there, s).toContain(s)
   for (const o of [...offers, ...scenes]) {
     if (o.hours) expect(o.hours[1] - o.hours[0], o.id).toBeGreaterThanOrEqual(2)
