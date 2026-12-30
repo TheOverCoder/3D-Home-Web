@@ -260,7 +260,9 @@ const wide = (n: number): World => {
   // (and a table with a cake on it, three of them side by side before it)
   for (const k of [0, 1, 2]) more.push(room(`beside:${k}`, 'beside', [-1.6 + k * 0.62, 6.5], 1, 'cake'))
   more.push(room('counter:1', 'counter', [6, 3.9], 1, at('counter').thing), room('square:1', 'square', [3, -4], 5))
-  for (const [k, sort] of (['crates', 'wall', 'flowers', 'tree'] as const).entries()) more.push(room(sort, sort, [8 - k * 2.2, 9], 2))
+  for (const [k, sort] of (['crates', 'wall', 'flowers', 'tree', 'step', 'lamp'] as const).entries()) more.push(room(sort, sort, [8 - k * 2.2, 9], 2, sort === 'step' ? 'house:a' : sort))
+  // (a sofa for two before a television)
+  for (const k of [0, 1]) more.push({ ...at('seat:0'), id: `tv:${k}`, sort: 'tv', thing: 'sofa', foot: [-1 + k * 0.7, -5.5], at: [-1 + k * 0.7, -6] })
   return { ...world, n, sites: [...world.sites, ...more] }
 }
 test('each scene happens where there is room for it, all its roles in it, and without a fault', () => {
@@ -269,7 +271,8 @@ test('each scene happens where there is room for it, all its roles in it, and wi
   for (const scene of scenes.filter((q) => !q.haul)) {
     const any = wide(3)
     // (all of an age for it and lovers of it, where it is for such alone)
-    const w = scene.only || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries((scene.only ?? []).map((q) => [q, 1])) })) } : any
+    const of = [...(scene.only ?? []), ...(scene.tags?.includes('tipsy') ? ['tipsy'] : [])]
+    const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
     // (the only one there is, and dear to all)
     const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
     const with_ = Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : [])))
