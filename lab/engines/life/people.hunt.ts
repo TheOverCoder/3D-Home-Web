@@ -623,7 +623,9 @@ function wished(v: Lived, say: Say) {
     const again = v.wishes.find((o) => o !== q && o.event === q.event && o.who === q.who && o.from === q.from && o.seen > given.t + 1)
     if (again) no('given, and still open')
     // (what was promised comes: by the end of the next day, for a gift late in the evening finds them going to bed)
-    const by = (Math.floor(given.t / DAY) + 2) * DAY
+    // (it is out of doors: a rain of a day and more, which only a hunt throws, holds it up until it is over)
+    const dry = v.stirs.reduce((t, r) => (r.kind === 'rain' && r.t < (Math.floor(t / DAY) + 2) * DAY ? Math.max(t, r.to) : t), given.t)
+    const by = (Math.floor(dry / DAY) + 2) * DAY
     if (by <= v.until && !v.lists[q.who].some((m) => m.scene === then.id && m.from >= given.t && m.from < by && m.to > (m.since ?? Infinity)))
       say('thanks', q.who, given.t, `${q.event} was given, and ${then.id} did not follow by the end of the next day`, -1)
   }
