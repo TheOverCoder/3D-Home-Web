@@ -13,7 +13,9 @@ import { mannequin } from './figure'
 import { inHand, sideOf } from './hands'
 import { Mover } from './mover'
 import { FAMILIES, memberOf, needsOf, thingOf } from './needs'
+import { toMouth } from './pieces'
 import { offRim, offSeat, touchOf } from './touch'
+import { BODIES, WHO, type Who } from './watch.check'
 
 // Whatever of a family is taken, by whoever: the hand is where the act wants it, what one drinks or eats is at the lips,
 // what burns is away from the face, and who sits is on the seat.
@@ -22,14 +24,6 @@ beforeAll(() => {
   const f = readFileSync(new URL('./clips/library.bin', import.meta.url))
   readClips(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)
 })
-const BODIES = {
-  child: { height: 1.2, age: 8, frame: 0.4, weight: 0, muscle: 0 },
-  slim: { height: 1.62, age: 30, frame: 0.1, weight: -0.4, muscle: 0 },
-  strong: { height: 1.78, age: 35, frame: 0.95, weight: 0.1, muscle: 0.7 },
-  heavy: { height: 1.7, age: 55, frame: 0.5, weight: 0.85, muscle: 0.1 },
-}
-type Who = keyof typeof BODIES
-const WHO = Object.keys(BODIES) as Who[]
 /** metres; `into` radians; `burns`: of so short a thing the fingers have the middle, and its end is not far from them */
 const LIMIT = { hand: 0.06, mouth: 0.01, into: 0.61, burns: 0.015, seat: 0.02, rim: 0.05 }
 /** What is not there yet: a strong arm does not fold enough to dig close before the knees; hands are washed at a height of
@@ -63,7 +57,8 @@ function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
   }
   return out
 }
-test.each(WHO)('any thing of its family does in the hand of an act: %s', (who) => {
+// (every act with every thing it may have: 20 s was too short while others work, and there will be a hundred acts more)
+test.each(WHO)('any thing of its family does in the hand of an act: %s', { timeout: 120_000 }, (who) => {
   const out: string[] = []
   for (const a of ACTS.values())
     for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
@@ -92,9 +87,7 @@ test('a thin thing goes between the fingers to the lips and stays in them, its f
   const drag = act('x', 'x', 'home', 4, {
     upper: { arms: 'R', back: 0.5 },
     holds: [{ what: 'pencil', hand: 'R' }],
-    // (the elbow well out: a long arm does not fold enough to have the wrist under the chin)
-    base: { Rfi: 1.25, Rsw: 0.7 },
-    keys: [[0, { R: ['chest', 0.05, -0.6, 0.5], Rthumb: [-0.1, 0.9, 0.3] }], [0.3, { R: ['lips', 0, 0, 0.003], Rinto: [0.35, 0.1, -0.93] }], [0.5, { R: ['lips', 0, 0, 0.003] }], [0.8, { R: ['chest', 0.05, -0.6, 0.5], Rthumb: [-0.1, 0.9, 0.3] }]], // prettier-ignore
+    ...toMouth({ at: [0.3, 0.5], way: 0.2 }),
   })
   const rests = act('y', 'y', 'home', 2, { holds: [{ what: 'pencil', hand: 'mouth' }] })
   for (const who of WHO)

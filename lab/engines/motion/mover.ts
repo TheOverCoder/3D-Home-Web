@@ -92,6 +92,8 @@ const ALL = [...QUICK, LEG[0][0], LEG[0][1], LEG[1][0], LEG[1][1]]
 const ON_GROUND = new Set<Rest>(['floor', 'lie'])
 /** a turn of this much in one frame is no movement */
 const LEAP = 0.4
+/** how far one stands from what is worked at (metres, to its front) */
+export const FRONT = 0.34
 /** as far as the neck turns after the eyes: about 60 degrees */
 const NECK = 1.05
 const [AT, ON, TURN] = [new Vector3(), new Vector3(), new Quaternion()]
@@ -161,6 +163,8 @@ export class Mover {
   private pause = 0
   /** how much of that they are in: they look up from it */
   private breath = 0
+  /** the edge of what they stand before (metres): how high, how far in front of their feet. A basin's, until told */
+  private edge = [0.86, FRONT]
   /** exactly as written, with no habits of their own: two who do one thing together (./pair.ts) */
   alike = false
   private long = 1
@@ -290,6 +294,10 @@ export class Mover {
     const m = this.apart.move[s]
     return Math.hypot(x + m[0] - q[s * 3], y + m[1] - q[s * 3 + 1], z + m[2] - q[s * 3 + 2]) * this.figure.tall
   }
+  /** Does a hand lie on a thigh now? */
+  lies(s: 0 | 1) {
+    return (s ? this.p.Rs : this.p.Ls) === IN.thigh
+  }
   /** How far from the lips the act wants what they have to be now (metres); null: it is not at the mouth. */
   sips(): number | null {
     const { p, holdsIn: h } = this
@@ -318,6 +326,11 @@ export class Mover {
   reseat(seat: number) {
     this.seat = seat
   }
+  /** The piece they stand before, by its edge: how high it is and how far in front of their feet (metres). What they do at it
+   *  goes there, a child's hands as a grown man's (none: a basin's). */
+  before(rim = 0.86, front = FRONT) {
+    this.edge = [rim, front]
+  }
   /** How far behind their feet's middle they sit down (metres). */
   sitBack() {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
@@ -345,9 +358,20 @@ export class Mover {
     this.aim = at
     this.lifted = !!at && lift
   }
-  /** Do they look at something they were told to? */
+  /** Do the eyes stay on something: what they were told to look at, or what they do is to watch? */
   get aims() {
-    return !!this.aim
+    return !!this.sees
+  }
+  /** The place the eyes stay on, in the world: what they were told to look at, or what they watch (a screen across the room,
+   *  until one is told); null: they look about. */
+  get sees(): V3 | null {
+    if (this.aim || !this.watching) return this.aim
+    const { x, y, z, yaw } = this.place
+    return [x + Math.sin(yaw) * 2.4, y + 0.9, z + Math.cos(yaw) * 2.4]
+  }
+  private get watching() {
+    const w = this.act?.watches
+    return !!w && this.through >= w[0] && this.through <= w[1]
   }
   /** A small nod, over whatever they do. */
   nod() {
@@ -644,18 +668,28 @@ export class Mover {
     return (h.hand === 'L') !== this.left ? 0 : 1
   }
   /** Which arms an act has: left, right. */
-  private has2(arms: Arms, s: Side) {
+  has2(arms: Arms, s: Side) {
     return arms === 'both' || (arms !== 'none' && (arms === 'L') === ((s === 0) !== this.left))
   }
 
   /** The pose wanted now, made into turns. */
-  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [], grip: 0.15 }
+  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [], grip: 0.15, rim: 0, front: 0 }
   private pose(seconds: number, dt: number) {
     const { a, p, figure: f, way: m, body, act, ctx } = this
     const clip = act?.clip ? clipOf(act.clip) : null
     const whole = !!act && !act.upper
     const posture: Rest = this.walking ? 'stand' : this.posture
-    Object.assign(ctx, { t: this.t, u: this.through, n: Math.floor(this.round) - this.from, f, m, own: this.own, walks: this.walking })
+    Object.assign(ctx, {
+      t: this.t,
+      u: this.through,
+      n: Math.floor(this.round) - this.from,
+      f,
+      m,
+      own: this.own,
+      walks: this.walking,
+      rim: this.edge[0] / f.k / f.tall,
+      front: this.edge[1] / f.k / f.tall,
+    })
     // another way to stand, another act: the shown pose glides to it
     const stance: Held | undefined = this.walking || whole ? undefined : posture === 'stand' ? STANDS[this.ways.stand ?? ''] : posture === 'chair' ? SITS[this.ways.sit ?? ''] : undefined
     const hand: Hand | undefined = act && !this.alike ? this.hand : undefined
@@ -930,15 +964,16 @@ export class Mover {
     let yaw: number
     let up: number
     let much = 1
-    if (this.aim) {
-      const [dx, dz] = [this.aim[0] - place.x, this.aim[2] - place.z]
+    const [aim, watching] = [this.sees, this.watching]
+    if (aim) {
       const [s, c] = [Math.sin(place.yaw), Math.cos(place.yaw)]
+      const [dx, dz] = [aim[0] - place.x, aim[2] - place.z]
       const [x, z] = [dx * c - dz * s, dx * s + dz * c]
       const eye = (this.body.p[B.head * 3 + 1] + 0.08 * f.head) * f.tall
       yaw = Math.atan2(x, z)
       // (what is right behind them they do not break their neck for)
       yaw = clamp(yaw, -1.9, 1.9) * (1 - 0.7 * smooth(2.2, 2.9, Math.abs(yaw)))
-      up = clamp(Math.atan2(this.aim[1] - place.y - eye, Math.hypot(x, z)), -0.9, 0.7)
+      up = clamp(Math.atan2(aim[1] - place.y - eye, Math.hypot(x, z)), -0.9, 0.7)
     } else {
       if (seconds > this.glanceAt || this.glanceAt - seconds > 12) {
         const d = this.rolls
@@ -961,7 +996,7 @@ export class Mover {
     if (this.fresh || this.late <= 0) {
       goal[0] = yaw * much
       goal[1] = up * much
-      goal[2] = this.lifted ? 1 : 0
+      goal[2] = this.lifted || watching ? 1 : 0
     }
     const e = this.fresh ? 1 : closing(0.02, dt)
     gaze[0] += (yaw - gaze[0]) * e
@@ -981,10 +1016,13 @@ export class Mover {
       turning[i] = (turning[i] - j * w * dt) * q
     }
     const lift = gaze[4]
+    // (who watches nods and shakes the head as the act has it, and the eyes go the other way)
+    const [nod, shake] = this.act?.watches ? [this.a.nx * lift, this.a.ny * lift] : [0, 0]
     if (lift > 0.001) {
       // (what the trunk is turned and bent by, the neck takes back)
-      p.nx = mix(p.nx, clamp(-0.8 * (p.px + p.bx), -0.8, 0.3), lift)
-      p.ny = mix(p.ny, clamp(-0.8 * (p.py + p.by), -0.6, 0.6), lift)
+      const most = this.act?.watches ? 1 : 0.8
+      p.nx = mix(p.nx, clamp(-most * (p.px + p.bx), -0.8, 0.3), lift) + nod
+      p.ny = mix(p.ny, clamp(-most * (p.py + p.by), -0.6, 0.6), lift) + shake
       p.nz *= 1 - 0.6 * lift
     }
     // (the neck turns a third of a circle to both sides together; for more the shoulders come along)
@@ -998,8 +1036,8 @@ export class Mover {
       const [a, b] = [clamp(this.nods / 0.55), clamp((this.nods - 0.5) / 0.5)]
       p.nx += 0.27 * Math.sin(Math.PI * a) ** 2 + 0.13 * Math.sin(Math.PI * b) ** 2
     }
-    this.eyes[0] = clamp(gaze[0] - back - neck, -0.5, 0.5)
-    this.eyes[1] = clamp(gaze[1] - gaze[3] * 0.8, -0.3, 0.3)
+    this.eyes[0] = clamp(gaze[0] - back - neck - shake, -0.5, 0.5)
+    this.eyes[1] = clamp(gaze[1] - gaze[3] * 0.8 + nod, -0.3, 0.3)
   }
   private turning = arr(3)
   private spots(s: Side, x: number, y: number, z: number, much: number, tip: number) {

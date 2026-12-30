@@ -118,6 +118,17 @@ export const chosenFor = (act: Act, need: Need, own: Refs = {}): Recipe | undefi
 /** The reference for a need: what was chosen, or the thing the act names, or the first of its family. */
 export const refOf = (act: Act, need: Need, own: Refs = {}): Recipe => chosenFor(act, need, own) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])
 
+/** The piece whoever does this stands before, and its edge: how high it is and how far in front of their feet (metres; for
+ *  `Mover.before`). The piece's middle is `back` behind the edge. None: it needs no piece, or one sits on it. */
+export function pieceFor(act: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; rim: number; front: number; back: number } | null {
+  const need = needsOf(act).find((n) => n.at === 'stand' && FAMILIES[n.fam].of === 'furniture' && FAMILIES[n.fam].kinds.length)
+  if (!need) return null
+  const recipe = refOf(act, need, own)
+  const thing = thingOf(recipe)
+  // (what is higher than a chest is over it, not its edge: a stove's hood, a mirror)
+  const solids = (thing.solids ?? []).filter((q) => q.at[1] + q.half[1] < 1.2)
+  return { recipe, thing, rim: Math.max(0, ...solids.map((q) => q.at[1] + q.half[1])), front: act.needs?.far ?? 0.34, back: Math.max(0, ...solids.map((q) => q.at[2] + q.half[2])) }
+}
 /** What whoever does this sits on, and where on it one sits, for one alone who has no place yet. (Who only sits, or does
  *  over a seat what needs none, has a chair as anyone.) */
 export function seatFor(act: Act | undefined, sit: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; at: V3 } {

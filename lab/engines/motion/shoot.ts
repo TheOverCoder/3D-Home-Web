@@ -15,6 +15,7 @@ import engine, { ACTS, actOf, carryOf, waysFor, waysIn } from './engine'
 import type { Character } from '../../../src/life/temper'
 import { FACES, type Rest } from './act'
 import { inHand, sideOf } from './hands'
+import { pieceFor, seatFor } from './needs'
 import type { Mover } from './mover'
 import { pair, type Together, type What } from './pair'
 import { liftOf, liftSecs, strongIn } from './load'
@@ -40,6 +41,7 @@ type Row = {
   turn?: number
   rest?: Rest
   seat?: number
+  /** the real seat and piece the act needs (./needs.ts), not a box */ real?: true
   /** the first moment, how far apart they are (seconds) */ from?: number
   every?: number
   /** from which side (radians: 0 the front, +: their left), how high, how much of the picture they are */ view?: number
@@ -89,7 +91,21 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   const base = { ...(q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }), ...(ways ? waysIn(ways) : {}) }
   const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, seed)
   mv.meet(d)
-  if (q.rest) mv.rest(q.rest, q.seat)
+  const piece = q.real && ACTS.has(q.act ?? '') ? pieceFor(ACTS.get(q.act!)!) : null
+  if (piece) {
+    mv.before(piece.rim, piece.front)
+    const { root } = build(piece.thing)
+    root.position.z = piece.front + piece.back
+    root.rotation.y = Math.PI
+    s.add(root)
+  }
+  const sits = q.real && !ACTS.get(q.act ?? '')?.on && (q.rest ?? ACTS.get(q.act ?? '')?.rest) === 'chair' ? seatFor(ACTS.get(q.act ?? ''), ACTS.get('sit')!) : null
+  if (sits) {
+    const { root } = build(sits.thing)
+    root.position.set(-sits.at[0], 0, -mv.sitBack() - sits.at[2])
+    s.add(root)
+    mv.rest('chair', sits.at[1])
+  } else if (q.rest) mv.rest(q.rest, q.seat)
   const id = (q.act && (q.same ? q.act : actOf(q.act, ways, was.figure.age))) ?? (q.tool ? carryOf(q.tool) : undefined)
   if (id) mv.do(id, { left: q.left, again: true })
   if (q.speed) mv.go(q.speed, q.turn ?? 0)
@@ -121,7 +137,7 @@ function seat(s: THREE.Scene, p: Player, q: Row) {
     t.scale.y = (act.seat ?? 0.3) / size.max.y
     t.position.set(0, 0, -mv.sitBack())
     s.add(t)
-  } else if (q.rest === 'chair' || act?.rest === 'chair') {
+  } else if (!q.real && (q.rest === 'chair' || act?.rest === 'chair')) {
     const f = mv.figure
     const y = q.seat || act?.seat || (f.legs[0][1] + f.ankle - 0.08 * f.k) * f.tall
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.44, y, 0.4), new THREE.MeshStandardMaterial({ color: '#a9794c', roughness: 0.8 }))
@@ -145,7 +161,7 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
   if (what === 'mouth') return d.bones.head.localToWorld(new THREE.Vector3(...mv.figure.lips))
   return d.bones[`fingers${mv.holdsIn}`].getWorldPosition(new THREE.Vector3())
 }
-;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; rows: Row[]; /** a sheet of single pictures, `n` in a line */ cells?: boolean }) => {
+;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; rows: (Row | null)[]; /** a sheet of single pictures, `n` in a line */ cells?: boolean }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
   store ??= new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
   readClips(await file('library.bin'))
@@ -158,6 +174,8 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
   const h = o.H / (o.cells ? Math.ceil(o.rows.length / o.n) : o.rows.length)
   const notes: string[] = []
   for (const [j, q] of o.rows.entries()) {
+    // (a place of the sheet with nothing in it)
+    if (!q) continue
     const n = q.crowd || o.cells ? 1 : o.n
     const w = o.W / (o.cells ? o.n : n)
     const [col, line] = o.cells ? [j % o.n, Math.floor(j / o.n)] : [0, j]

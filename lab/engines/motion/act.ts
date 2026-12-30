@@ -64,6 +64,8 @@ export type Ctx = {
   m: Manner
   /** numbers of this person's own (0 to 1), always the same for them */ own: readonly number[]
   /** how high over its own foot the thing they have is held (metres): where the hands are while it stands on the ground */ grip: number
+  /** of the piece they stand before (`Mover.before`): how high its edge is and how far in front of their feet, as `room` places are */ rim: number
+  front: number
 }
 export type Act = {
   id: string
@@ -106,11 +108,15 @@ export type Act = {
   on?: string
   lifts?: (u: number) => number
   /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
-   *  there). What is in the hands and what one sits on are said above */
-  needs?: { fam: string; at: 'sit' | 'stand' | 'behind' }
+   *  there). What is in the hands and what one sits on are said above. `far`: they are so far from its front (metres;
+   *  none: at arm's length) */
+  needs?: { fam: string; at: 'sit' | 'stand' | 'behind'; far?: number }
   /** when (0 to 1 of its round) a hand is really at something, the empty one itself or by what it has: measured there on
    *  every body (../packs/pack.test.ts). `thing`: what the other hand has; `piece`: the piece it `needs` */
   meets?: readonly { u: number; hand: 'L' | 'R'; what: 'mouth' | 'ear' | 'neck' | 'thing' | 'piece' }[]
+  /** from when to when (0 to 1) the eyes stay on one thing, whatever the body does: a television. It is where the mover was
+   *  told to look, or straight before them */
+  watches?: readonly [number, number]
   /** it is meant to be nearly without movement */
   still?: true
   /** nobody younger does it, whatever it needs (18) */
@@ -135,7 +141,8 @@ export const GROUPS: Record<Group, string> = {
   together: 'ביחד',
   go: 'הולכים',
 }
-type Row = Partial<Omit<Act, 'id' | 'label' | 'group' | 'base' | 'moves' | 'long'>> & { base?: Key; keys?: (readonly [number, Key])[] }
+/** What a row of an act says beside its name and its time. */
+export type Row = Partial<Omit<Act, 'id' | 'label' | 'group' | 'base' | 'moves' | 'long'>> & { base?: Key; keys?: (readonly [number, Key])[] }
 export const act = (id: string, label: string, group: Group, long: number, o: Row): Act => {
   const { base, keys, ...rest } = o
   const loop = o.loop ?? true
