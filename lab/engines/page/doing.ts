@@ -191,6 +191,8 @@ const TOOLS = new Map(tools.rows.flatMap((r) => (r.key === 'what' && r.kind === 
 export const thingName = (r: Recipe) => (r.engine === 'tools' ? TOOLS.get(kindIn(r))! : kindOf(kindIn(r)).label)
 const known = (r: Recipe) => JSON.stringify([r.engine, r.seed, r.values])
 export const sameThing = (a: Recipe, b: Recipe) => known(a) === known(b)
+/** Each thing said by name for this act: what is in the hand is the very one in the card's picture, chosen or not. */
+export const refsFor = (a: Act | undefined, refs: Refs): Refs => (a ? Object.fromEntries(needsOf(a).map((n) => [actKey(a, n), refOf(a, n, refs)])) : {})
 export type Needed = { need: Need; ref: Recipe; name: string; kept: boolean }
 /** Each thing the act needs, as it was chosen or as it comes. */
 export const thingsOf = (a: Act, refs: Refs): Needed[] =>

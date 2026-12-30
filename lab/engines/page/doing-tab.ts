@@ -12,6 +12,7 @@ import { settled } from '../base/engine'
 import motion, { ACTS, charactersAt, waysFor, waysIn } from '../motion/engine'
 import type { Act } from '../motion/act'
 import { kindIn, may, type Refs } from '../motion/needs'
+import { dayOf } from './day'
 import * as D from './doing'
 import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
@@ -121,7 +122,7 @@ function play(anew: boolean) {
   stage.leave()
   stage.move(howOf(creator.get(), shut ? null : d.act), numberOf(creator.get()))
   stage.carry(null)
-  stage.swap(refs, age())
+  stage.swap(D.refsFor(playing(), refs), age())
   $('stage').classList.toggle('shut', shut)
   if (anew) {
     clock.again()
@@ -184,7 +185,7 @@ async function quarters(what: typeof four) {
   } else for (const { r, said } of D.fourThings(a, refs)) wishes.push({ w: me, refs: r, said })
   const list: One[] = []
   for (const { w, refs, said } of wishes) {
-    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), age: w.figure.age, refs, said })
+    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), age: w.figure.age, refs: D.refsFor(a, refs), said })
     if (n !== asked) return
   }
   eye.put(list)
@@ -396,6 +397,40 @@ const choices = () => {
     note,
   )
 }
+// ── a day of theirs, in words ──
+let day: { of: string; name: string; lines: string[] | null } | null = null
+/** who it is that a day was written for: changed since, it is not theirs */
+const whose = () => {
+  const { figure, moves, who } = creator.get()
+  return JSON.stringify([figure, moves, who])
+}
+async function write() {
+  const of = whose()
+  const mine: typeof day = { of, name: '', lines: null }
+  day = mine
+  show()
+  const me = creator.get()
+  const g = dayOf(creator.cards(), me, numberOf(me))
+  for (;;) {
+    // (a little of it each frame: the person goes on moving meanwhile)
+    const until = performance.now() + 10
+    while (performance.now() < until) {
+      const r = g.next()
+      if (!r.done) continue
+      day = { of, name: r.value?.name ?? '', lines: r.value?.lines ?? [] }
+      if (here && d.view === 'who') show()
+      return
+    }
+    await new Promise(requestAnimationFrame)
+    if (!here || day !== mine || whose() !== of) return void (day === mine && (day = null))
+  }
+}
+function dayView(s: Sheet): Node[] {
+  if (day?.of !== whose()) return [row(chip(s.body.she ? 'יום שלה' : 'יום שלו', false, () => void write()))]
+  if (!day.lines) return [Object.assign(said1('כותבים את היום…'), { role: 'status' })]
+  if (!day.lines.length) return [said1('לא נמצאה עיירה שמתאימה לדמות הזאת.')]
+  return [h(`יום של ${day.name}`), el('ol', { className: 'day' }, ...day.lines.map((q) => el('li', { textContent: q })))]
+}
 /** A thing in its round picture. */
 const picture = (r: Recipe) => el('span', { className: 'ring' }, rounds.of(r))
 
@@ -414,6 +449,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
             row(chip('לשנות מה אוהבים', false, () => ((changing = true), show()))),
           ]),
       ...(D.anyHand(hand()) ? [said1('מה שקבעתם ביד נשאר גם בדמות הבאה.'), row(chip('לשחרר הכול לקובייה', false, () => setAll({})))] : []),
+      ...dayView(s),
       h('כל הפעולות, לפי תיוג'),
       row(...D.chips(s).map((c) => tagged({ ...c.tag, label: D.nameOf(c.tag) }, c.count, () => step(D.open(d, c.tag.id))))),
       choices(),
@@ -511,7 +547,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
         after()
         more = { kind: kindIn(r), round: kindIn(r) === more.kind ? more.round : 0 }
         // (the act goes on, with another thing in it)
-        stage.swap(refs, age())
+        stage.swap(D.refsFor(playing(), refs), age())
         if (four) void quarters(four)
         show()
       }

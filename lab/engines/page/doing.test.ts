@@ -117,6 +117,7 @@ test('a thing chosen is kept for all acts or for one, goes through a text, and r
       refs = D.choose(refs, a, need, six[seen % 6], seen % 2 === 0)
       expect(D.sameThing(D.thingsOf(a, refs).find((q) => q.need.key === need.key)!.ref, six[seen % 6])).toBe(true)
       expect(D.fourThings(a, refs)).toHaveLength(4)
+      expect(D.thingsOf(a, D.refsFor(a, refs)).map((q) => q.ref)).toEqual(D.thingsOf(a, refs).map((q) => q.ref))
       seen++
     }
   expect(seen).toBeGreaterThan(20)
