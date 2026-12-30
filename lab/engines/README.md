@@ -56,6 +56,12 @@ no other change. Who they are goes over all of it (`Wish.moves.temper`: a whole 
 `ways.ts` say whom a way suits. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
 every act and four bodies.
 
+**Weight, hands and doors.** `tools/heft.ts` says how heavy and how thick everything held is; `src/life/load.ts` turns kilos and someone's
+strength into one share, which the writer (who may, how fast) and the body (`motion/load.ts`: the lean, the lift, the arms) both read.
+What is too heavy for one is a scene's `haul`: two come, lift together and walk its way (`life/bear.ts`, `motion/two.ts`). A hand closes by the
+thickness (`grasp` in `../people/engine/hold.ts`). What opens has a `handle` mark, and `motion/open.ts` moves the leaf and the hand together.
+Who looks at whom, greets and makes way is `src/life/notice.ts`, the same in the game.
+
 **A living place** (`life/`). `place.make({ ...values, life: true }, seed)` has what the five need; `worldIn` (`of-place.ts`) makes a
 world of it, `begin` and `write` write timed moves on from any moment, `stir` cuts the day where the player or the weather does
 something. Everyone else only reads: `read.ts` is the one place that knows how a way is walked. A new thing to do, scene, life or

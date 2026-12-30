@@ -241,6 +241,15 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - A new farm day's visits are written at four in the morning in a new worker; with all five met and two at once,
   one of them finds no room on some days and does not come.
 
+### W22. Weight and doors: what is left (the lab, not the game)
+
+- A third person can walk through a bench that two carry: the writer keeps people from the two, not from what is between them
+  (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
+  judge's rule for it.
+- A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
+- `lab/engines/motion/apart.test.ts` lets a few deep acts press an arm 7 to 10 cm into the body (a pick-up, a net, putting things away), more than
+  before the thick grips. The idea: the elbow's way out for a low hand in `solve.ts`. To check: put its limits back.
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
