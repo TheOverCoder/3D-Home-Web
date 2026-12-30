@@ -1,6 +1,7 @@
 import type { Slot } from '../../people/engine/kit'
 import type { Figure, Wish } from '../../people/engine/people'
 import { dressed } from '../../people/engine/dress'
+import { SKINS } from '../../people/engine/looks'
 import type { Cloth, Worn } from '../../people/engine/recipe'
 import { clash, type Card } from '../../people/engine/rules'
 import { dice, type Dice } from '../base/dice'
@@ -665,6 +666,10 @@ function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice) {
   else if (legs && plain('bottom') && !out.bottom!.cloth?.print)
     put('bottom', { of, at: e.of('both').yes(0.3) ? 'knees' : 'knee', size: e.of('knee size').pick([1, 2] as const), as: 'patch', in: e.of('ink').yes(0.5) ? 'third' : undefined })
 }
+/** Gloves of the colour of any skin are seen as bare hands of another skin: every leather is, so they are dyed. How far they
+ *  stay from the skins, and what there is when none of the outfit's own colours will do. */
+export const LIKE_SKIN = 0.09
+const GLOVES = ['#3f5a48']
 /** The colours of the small things: shoes, socks, a hat, a scarf. */
 function small(c: Card, s: Slot, p: Palette, on: Partial<Record<Slot, string>>, ask: Ask, o: Occasion, d: Dice): string {
   const was = lch(c.colors[0] ?? '#808080')
@@ -682,7 +687,7 @@ function small(c: Card, s: Slot, p: Palette, on: Partial<Record<Slot, string>>, 
     return c.id === 'tights'
       ? d.pick([shade(p.second, { l: -0.06 }), '#2f2a30', p.neutral, shade(ask.skin, { l: -0.05 })], o.id === 'wedding' ? [0, 0, 2, 2] : [1, 2, 1, 1])
       : d.pick([p.neutral, p.accent, p.main], [3, 1.6, 1])
-  if (s === 'hands') return hide ? p.leather : p.accent
+  if (s === 'hands') return [p.accent, p.second, p.main, ...GLOVES].find((x) => SKINS.every((q) => unlike(x, q) > LIKE_SKIN))!
   if (s === 'hat') {
     if (hide && d.yes(0.75)) return d.pick([jitter(c.colors[0], d.of('j')), p.leather, shade(p.neutral, { l: -0.12 }), '#4a4d52'], [2, 2, 1.4, 1])
     const straw = was[2] > 70 && was[2] < 95 && was[0] > 0.72

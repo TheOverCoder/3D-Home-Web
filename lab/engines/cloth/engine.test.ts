@@ -2,6 +2,7 @@ import { Matrix4 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { STITCHES } from '../../people/draw'
 import { anyone } from '../../people/engine/dress'
+import { SKINS } from '../../people/engine/looks'
 import { PARTS } from '../../people/engine/parts'
 import type { Worn } from '../../people/engine/recipe'
 import { clash, type Card } from '../../people/engine/rules'
@@ -134,6 +135,20 @@ describe('prints', () => {
 })
 
 describe('an outfit', () => {
+  it('has no gloves that look like hands of another skin', () => {
+    // (between two skins of the list too)
+    const skins = SKINS.flatMap((q, k) => [q, ...(SKINS[k + 1] ? [hexOf([0, 1, 2].map((i) => (lch(q)[i] + lch(SKINS[k + 1])[i]) / 2) as [number, number, number])] : [])])
+    const near = (c: string) => Math.min(...skins.map((q) => unlike(c, q)))
+    let n = 0
+    for (let k = 1; k <= 900; k++) {
+      const g = dress(cards, k, askOf(k)).parts.hands
+      if (!g) continue
+      n++
+      expect(near(g.colors![0]!), `${k}: ${g.colors![0]}`).toBeGreaterThan(0.07)
+    }
+    expect(n).toBeGreaterThan(60)
+    for (const c of PARTS.filter((q) => q.slot === 'hands')) expect(near(c.colors[0]), c.id).toBeGreaterThan(0.07)
+  })
   it('has looks of garments and cloths there are', () => {
     for (const [id, l] of Object.entries(LOOKS))
       for (const q of l)
