@@ -22,6 +22,7 @@ const PINCH = { Rfi: 1.25, Rsw: 0.7 } as const
 const held = (p: Pose, c: Ctx) => {
   if (!c.pinches) p.Rsw = 0
 }
+const MOUTH = (u: number) => ({ u, hand: 'R', what: 'mouth' }) as const
 const ONE = { from: 18, holds: [{ what: 'cigarette', hand: 'R' as const }], mood: 'lips', play: held }
 const BY = { fam: 'ashtray', at: 'stand', place: [0.3, 0.74, 0.3] } as const
 
@@ -33,13 +34,14 @@ export const PACK: Pack = {
     // a slow draw, a pause, and the breath goes aside
     act('smoke', 'לוקחים שאיפה בנחת', 'rest', 7.5, {
       ...ONE,
+      meets: [MOUTH(0.33)],
       tags: ['smoke', 'rest'],
       upper: { arms: 'R', back: 0.6 },
       base: PINCH,
       keys: [
         [0, { ...LOW, nx: 0, ny: 0, bx: 0 }],
-        [0.17, { ...DRAW, nx: 0.06 }],
-        [0.36, { ...DRAW, nx: 0.04, bx: -0.03 }],
+        [0.17, { ...DRAW, nx: 0.13, bx: 0.02 }],
+        [0.36, { ...DRAW, nx: 0.13, bx: 0.02 }],
         [0.5, { ny: 0.1 }],
         [0.56, { ...LOW, nx: -0.1, ny: 0.32 }],
         [0.74, { nx: -0.08, ny: 0.3, bx: 0 }],
@@ -55,6 +57,7 @@ export const PACK: Pack = {
       nextAt: 0.3,
       mood: 'lips',
       lit: [0.5, 1.01],
+      meets: [{ u: 0.56, hand: 'R', what: 'thing' }],
       holds: [
         { what: 'lighter', hand: 'R', from: 0.1, to: 0.86 },
         { what: 'cigarette', hand: 'mouth', fam: 'lit' },
@@ -77,6 +80,7 @@ export const PACK: Pack = {
       mood: 'calm',
       holds: [{ what: 'cigarette', hand: 'R', fam: 'ash' }],
       needs: BY,
+      meets: [{ u: 0.45, hand: 'R', what: 'piece' }],
       hits: [0.45, 0.55],
       base: PINCH,
       keys: [
@@ -97,6 +101,7 @@ export const PACK: Pack = {
       mood: 'calm',
       loop: false,
       needs: BY,
+      meets: [{ u: 0.5, hand: 'R', what: 'piece' }],
       lit: [0, 0.42],
       holds: [{ what: 'cigarette', hand: 'R', to: 0.72, fam: 'ash' }],
       base: PINCH,
@@ -134,6 +139,7 @@ export const PACK: Pack = {
       ...ONE,
       tags: ['smoke', 'rest'],
       needs: { fam: 'wall', at: 'stand', place: [0, 0, 0] },
+      meets: [MOUTH(0.29)],
       steps: true,
       base: { ...PINCH, L: ['body', 0.95, 0.04, 0.02], Lwt: 0.5, Lsw: 0.3, Lfi: 0.35, FLz: 0.2, FLt: 0.1, hy: -0.03, bx: -0.04 },
       keys: [
@@ -161,6 +167,7 @@ export const PACK: Pack = {
       rest: 'chair',
       stays: true,
       needs: { ...BY, place: [0.4, 0.74, 0.06] },
+      meets: [MOUTH(0.25), { u: 0.79, hand: 'R', what: 'piece' }],
       hits: [0.79],
       base: { ...PINCH, Rsw: 0.35, px: 0.14, bx: 0.2, nx: -0.2, L: ['thigh', -0.04, 0.72, 0.01], Lwt: 1.1, Lfi: 0.35 },
       keys: [
@@ -189,6 +196,7 @@ export const PACK: Pack = {
       ...ONE,
       tags: ['smoke', 'feel'],
       steps: true,
+      meets: [MOUTH(0.49)],
       base: { ...PINCH, L: ['body', 0.35, 0.42, 0.05], Lpalm: [0, 0, -1], Lsw: 0.2, Lfi: 0.6, bx: 0.07, nx: 0.05 },
       keys: [0, 1, 2].flatMap((k): [number, Key][] => {
         const [t, side] = [k / 3, k % 2 ? -1 : 1]
@@ -216,13 +224,13 @@ export const PACK: Pack = {
       stays: true,
       lit: [2, 2],
       holds: [
-        { what: 'papers', hand: 'both', to: 0.68 },
-        { what: 'rolled', hand: 'L', from: 0.68 },
+        { what: 'papers', hand: 'both', to: 0.64 },
+        { what: 'rolled', hand: 'L', from: 0.64 },
       ],
       base: { px: 0.05, bx: 0.14, nx: 0.3, Lfi: 0.75, Rfi: 0.75, Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1], Lsw: 0.25, Rsw: 0.25 },
       keys: [
         [0, { L: ['chest', -0.3, -0.5, 0.5], R: ['chest', -0.3, -0.5, 0.5], nx: 0.34 }],
-        [0.62, { L: ['chest', -0.3, -0.5, 0.5], R: ['chest', -0.3, -0.5, 0.5], nx: 0.34 }],
+        [0.64, { L: ['chest', -0.3, -0.5, 0.5], R: ['chest', -0.3, -0.5, 0.5], nx: 0.34 }],
         // (what came out goes up before the eyes between two fingers, and is turned there)
         [0.76, { R: ['chest', -0.1, -0.6, 0.45], L: ['chest', -0.08, -0.12, 0.62], Lthumb: [0.35, 0.9, 0.1], Lfi: 1.25, nx: 0.12, nz: -0.12 }],
         [0.92, { R: ['chest', -0.1, -0.6, 0.45], L: ['chest', -0.08, -0.12, 0.62], Lthumb: [-0.2, 0.9, 0.2], Lfi: 1.25, nx: 0.12, nz: -0.12 }],

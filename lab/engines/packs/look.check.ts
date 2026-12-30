@@ -35,6 +35,8 @@ const [FPS, AGAIN, EVERY] = [60, 30, 3]
 function placed(a: Act, over: Over, mv: Mover) {
   const piece = pieceFor(a)
   if (piece) mv.before(piece.rim, piece.front)
+  // (what stands by them, an ashtray: its own height)
+  if (piece && a.needs!.place) mv.tall = piece.thing.marks?.find((m) => m.kind === 'top')?.at[1] ?? piece.thing.size[1]
   mv.rest(over === 'walk' ? 'stand' : over, over === 'chair' && !a.on ? seatFor(a, ACTS.get('sit')!).at[1] : 0)
   if (over === 'walk') mv.go(1.1)
   return piece
@@ -113,11 +115,17 @@ export function looked(a: Act, who: Who, over: Over): Looked {
     if (q.what === 'neck') return Math.min(ear(1, -0.02, 0.055), ear(-1, -0.02, 0.055))
     if (q.what === 'thing') return other ? Math.min(...other.points.map((p) => of(other.hold.group.localToWorld(p.clone())))) : 1
     if (!piece) return 1
-    // (it faces them: its front at the edge they were put before)
+    // (it faces them: its front at the edge they were put before; or it stands by them, where the act has its place)
     const { x, z } = mv.place
-    const boxes = (piece.thing.solids ?? []).map((b) => ({ at: [x - b.at[0], b.at[1], z + piece.front + piece.back - b.at[2]], half: b.half }))
-    const palm = person.bones[`fingers${s}`].getWorldPosition(new Vector3()).toArray()
-    return Math.min(...boxes.map((b) => Math.hypot(...palm.map((v, k) => Math.max(0, Math.abs(v - b.at[k]) - b.half[k]))))) - 0.02 * m.info.tall
+    const by = mv.standsAt()
+    const boxes = (piece.thing.solids ?? []).map((b) => ({
+      at: by ? [x + by[0] + b.at[0], b.at[1], z + by[2] + b.at[2]] : [x - b.at[0], b.at[1], z + piece.front + piece.back - b.at[2]],
+      half: b.half,
+    }))
+    const off = (p: Vector3) => Math.min(...boxes.map((b) => Math.hypot(...p.toArray().map((v, k) => Math.max(0, Math.abs(v - b.at[k]) - b.half[k])))))
+    const palm = off(person.bones[`fingers${s}`].getWorldPosition(new Vector3())) - 0.02 * m.info.tall
+    // (or what the hand has is at it: ash over a tray)
+    return Math.min(palm, ...(mine ? mine.points.map((p) => off(mine.hold.group.localToWorld(p.clone()))) : []))
   }
   const w = watch(m, mv, long, undefined, undefined, seen, fps)
   const cm = (v: number) => `${(v * 100).toFixed(1)} cm`
