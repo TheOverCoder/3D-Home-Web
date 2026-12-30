@@ -4,10 +4,11 @@ import { furnish } from '../furniture/room'
 import { FY, inRoom, within, type RoomIn } from '../life/rooms'
 import { sculptGlow } from '../../../src/lib/sculpt'
 import type { Place } from './engine'
-import type { PlaceStage } from './stage'
+import { still, type PlaceStage } from './stage'
 
 // The homes of a place that have a room (../life/rooms.ts), for the eye: one of them is open at a time. Its house is not
-// drawn and its room is, where the house stood; a wall that stands between the camera and the room is left out. A room
+// drawn and its room is, where the house stood (those houses stand apart from the rest of the place, `PlaceStage.apart`, in
+// one piece of their own, so that one of them is taken away and put back in a moment); a wall that stands between the camera and the room is left out. A room
 // is built only when its home is first opened.
 
 /** how high over the ground an open room's floor is */
@@ -36,15 +37,10 @@ export class Homes {
   /** the house (its name in the world) whose home is open; null: none */
   open: string | null = null
   private readonly made = new Map<string, Shown>()
-  /** the plan as the stage has it with the open house left out, and the whole one it came from */
-  private stood: Place | null = null
-  private whole: Place
   constructor(
     readonly stage: PlaceStage,
     readonly rooms: readonly RoomIn[],
-  ) {
-    this.whole = stage.plan
-  }
+  ) {}
   /** The home a point of the ground is in. */
   at = (x: number, z: number) => this.rooms.find((r) => inRoom(r, x, z))
   /** The home whose room a ray from the eye goes through, the nearest (a press on its house). */
@@ -65,32 +61,51 @@ export class Homes {
     }
     return best?.[1]
   }
-  /** Opens one home (its house's name) and shuts the one that was open; null: all are shut. The place is stood anew without
-   *  that house a little each frame (`step`), and the room is there when it is done; `now`: all of it at once. */
-  show(house: string | null, now = false) {
+  /** Opens one home (its house's name) and shuts the one that was open; null: all are shut. Only the houses that have a room
+   *  are stood again, without the open one: a moment's work, where the whole place took many frames. */
+  show(house: string | null) {
     if (house !== null && !this.rooms.some((r) => r.house === house)) house = null
-    if (house === this.wants && this.stage.plan === this.stood) return
-    // (the place was stood anew meanwhile, kept otherwise: that is the whole one now)
-    if (this.stood && this.stage.plan !== this.stood) this.whole = this.stage.plan
+    if (house === this.wants) return
     this.wants = house
-    const items = this.whole.items.flatMap((i, a) => {
-      const spots = i.spots.filter((_, b) => `${i.what}${a}.${b}` !== house)
-      return spots.length === i.spots.length ? [i] : spots.length ? [{ ...i, spots }] : []
-    })
-    const plan = house ? { ...this.whole, items } : this.whole
-    this.job = this.swap(plan, house)
-    if (now) while (this.job) this.work(Infinity)
+    if (this.stood) this.houses()
   }
-  /** the house that is asked for, and the standing of the place without it, as far as it has come */
+  /** the houses stand apart, as the place is now: a home opens at once */
+  get ready() {
+    return !!this.stood && !this.job
+  }
+  /** the house that is asked for */
   private wants: string | null = null
+  /** the place as the stage stood it without the houses that have a room, and those houses as they stand here */
+  private stood: Place | null = null
+  private shut_: THREE.Group | null = null
   private job: Generator<void, void> | null = null
-  private *swap(plan: Place, house: string | null): Generator<void, void> {
-    if (plan !== this.stage.plan) yield* this.stage.standing(plan)
-    this.stood = plan
+  private *apart(): Generator<void, void> {
+    this.stage.apart = new Set(this.rooms.map((r) => r.house))
+    const plan = this.stage.plan
+    yield* this.stage.standing(plan)
+    this.stood = this.stage.plan
+    this.houses()
+  }
+  /** The houses that have a room, all but the open one, as the place has them now; and the open one's room. */
+  private houses() {
+    const plan = this.stage.plan
+    const items = plan.items.flatMap((i, a) => {
+      const spots = i.spots.filter((_, b) => this.stage.apart.has(`${i.what}${a}.${b}`) && `${i.what}${a}.${b}` !== this.wants)
+      return spots.length ? [{ ...i, spots }] : []
+    })
+    this.lose()
+    this.shut_ = still(items)
+    this.shut_.name = 'houses'
+    this.stage.root.add(this.shut_)
     for (const s of this.made.values()) s.root.visible = false
-    this.open = house
-    const r = this.rooms.find((q) => q.house === house)
+    this.open = this.wants
+    const r = this.rooms.find((q) => q.house === this.open)
     if (r) this.room(r).root.visible = true
+  }
+  private lose() {
+    this.shut_?.removeFromParent()
+    this.shut_?.traverse((m) => (m as THREE.Mesh).geometry?.dispose())
+    this.shut_ = null
   }
   private work(ms: number) {
     const t0 = performance.now()
@@ -144,7 +159,12 @@ export class Homes {
     const inside = with_ && this.at(with_.x, with_.z)
     if (inside?.house !== this.left) this.left = null
     if (inside && inside.house !== this.wants && !this.left) this.show(inside.house)
-    else if (this.stood && this.stage.plan !== this.stood && !this.job) this.show(this.wants)
+    // (the first time, and when the place was stood anew meanwhile, kept otherwise: its houses are stood again as they are now)
+    if (!this.job && !this.stood) this.job = this.apart()
+    else if (!this.job && this.stage.plan !== this.stood) {
+      this.stood = this.stage.plan
+      this.houses()
+    }
     this.work(6)
     const r = this.rooms.find((q) => q.house === this.open)
     const s = r && this.made.get(r.house)
@@ -155,6 +175,7 @@ export class Homes {
     for (const w of s.walls) w.mesh.visible = w.wall === 'back' ? z > -r.half[1] : x < r.half[0]
   }
   drop() {
+    this.lose()
     for (const s of this.made.values()) {
       s.root.removeFromParent()
       s.root.traverse((m) => (m as THREE.Mesh).geometry?.dispose())

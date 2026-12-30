@@ -73,3 +73,28 @@ test('a press on a house opens its home and a press on the open one shuts it; sh
   homes.step(cam, inside)
   expect(homes.open).toBe(r.house)
 })
+
+test('a home opens and shuts without the place being stood again: only its house is taken away and put back', () => {
+  const { rooms, cam, homes, stage } = town()
+  /** how much stands of the houses that have a room */
+  const drawn = () => {
+    let n = 0
+    stage.root.getObjectByName('houses')?.traverse((o) => (n += (o as THREE.Mesh).geometry?.getAttribute('position').count ?? 0))
+    return n
+  }
+  while (!homes.ready) homes.step(cam, null)
+  // (the stage stood the place once more, without the houses that have a room: they are named to it)
+  expect(stage.stood).toBe(1)
+  expect([...stage.apart].sort()).toEqual(rooms.map((r) => r.house).sort())
+  const all = drawn()
+  expect(all).toBeGreaterThan(0)
+  homes.show(rooms[0].house)
+  expect(homes.open).toBe(rooms[0].house)
+  const less = drawn()
+  expect(less).toBeLessThan(all)
+  homes.show(rooms[1].house)
+  expect(homes.open).toBe(rooms[1].house)
+  homes.show(null)
+  expect(drawn()).toBe(all)
+  expect(stage.stood).toBe(1)
+})

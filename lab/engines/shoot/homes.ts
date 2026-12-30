@@ -118,11 +118,20 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
       notes.push(`${k} ${shot.what}: no such moment in three days`)
       continue
     }
-    // (as on the page: the home of whoever is gone with opens, a little of it each frame)
-    const at = read(days.lists[m.who], m.t)
+    // (as on the page: the houses that have a room stand apart first, a little each frame)
+    while (!homes.ready) homes.step(c, null)
+    const want = shot.what === 'door' ? null : m.room.house
+    const settle = (house: string | null) => {
+      for (let f = 0; f < 5000 && homes.open !== house; f++) homes.step(c, null)
+    }
+    homes.show(want)
+    settle(want)
+    // (shut and opened again, its room made already: what a press costs)
     const t0 = performance.now()
-    if (shot.what === 'door') homes.show(null)
-    for (let f = 0; f < 5000 && homes.open !== (shot.what === 'door' ? null : m.room.house); f++) homes.step(c, shot.what === 'door' ? null : at)
+    if (want) homes.show(null)
+    settle(null)
+    homes.show(want)
+    settle(want)
     const swapped = performance.now() - t0
     play.open = homes.open
     const hour = shot.hour ?? (m.t % DAY) / HOUR
@@ -162,7 +171,7 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
       const here = read(l, m.t)
       return !here.hidden && roomAt(here.x, here.z) === m.room ? [`${id} ${here.move.offer ?? here.move.scene ?? 'walks'}${play.drawn(id) ? '' : ' (not drawn)'}`] : []
     })
-    notes.push(`${k} ${shot.what}: ${m.room.kind} ${(hx * 2).toFixed(1)}×${(hz * 2).toFixed(1)} m of ${m.room.house}, day ${Math.floor(m.t / DAY)} ${((m.t % DAY) / HOUR).toFixed(2)} h, lit as ${hour.toFixed(1)} h; in it: ${about.join(', ')}; ${r.info.render.triangles} triangles, ${r.info.render.calls} draws, the room ${homes.tris}, house to room in ${swapped.toFixed(0)} ms`) // prettier-ignore
+    notes.push(`${k} ${shot.what}: ${m.room.kind} ${(hx * 2).toFixed(1)}×${(hz * 2).toFixed(1)} m of ${m.room.house}, day ${Math.floor(m.t / DAY)} ${((m.t % DAY) / HOUR).toFixed(2)} h, lit as ${hour.toFixed(1)} h; in it: ${about.join(', ')}; ${r.info.render.triangles} triangles, ${r.info.render.calls} draws, the room ${homes.tris}, shut and open again in ${swapped.toFixed(0)} ms`) // prettier-ignore
   }
   g.drop()
   return notes.join('\n')
