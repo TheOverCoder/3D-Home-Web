@@ -123,6 +123,12 @@ export function reaches(h: Handle, f: Figure, s: Stand = standAt(h)): boolean {
   return true
 }
 
+/** A door is opened only as far as the hand that shuts it again gets to its handle. */
+function shuttable(h: Handle, f: Figure, s: Stand): Handle {
+  for (let wide = WIDE; 'hinge' in h.moves && wide > 0.55 && !within(h, f, s, 1, ASIDE); wide -= 0.1) h = { ...h, moves: { ...h.moves, swing: Math.sign(h.moves.swing) * wide } }
+  return h
+}
+
 /** One round of it, as moments (seconds): each begins where the last ended. */
 const STEPS = [
   ['wait', 1.6],
@@ -168,11 +174,9 @@ export class Opener {
     /** which of the places to stand (`standAt`) */
     way = 0,
   ) {
-    let h = fitted(handle, mover.figure)
+    const h = fitted(handle, mover.figure)
     this.at = standAt(h, Math.min(1, mover.figure.tall), way)
-    // (a door is opened only as far as the hand that shuts it again gets to its handle)
-    for (let wide = WIDE; 'hinge' in h.moves && wide > 0.55 && !within(h, mover.figure, this.at, 1, ASIDE); wide -= 0.1) h = { ...h, moves: { ...h.moves, swing: Math.sign(h.moves.swing) * wide } }
-    this.handle = h
+    this.handle = shuttable(h, mover.figure, this.at)
     this.other = this.at.hand === 'L' ? 'R' : 'L'
     this.can = reaches(this.handle, mover.figure, this.at)
     this.t = -wait
@@ -218,3 +222,33 @@ export class Opener {
     else m.look(null)
   }
 }
+
+/** A door that an act opens and shuts by its own time (`Act.opens`), whoever does it at the middle of the room, looking to
+ *  +z. The piece stands where its handle comes to their hand; `tick` before each step of the mover, then `leaf` is where
+ *  the door is, in the piece. */
+export class Swung {
+  /** where the piece stands, turned about y by `turn` */
+  readonly at: { x: number; z: number; turn: number }
+  leaf = { at: [0, 0, 0] as V3, turn: 0 }
+  private readonly handle: Handle
+  private readonly hand: 'L' | 'R'
+  constructor(
+    readonly mover: Mover,
+    mark: Mark,
+  ) {
+    const h = fitted(handleOf(mark)!, mover.figure)
+    const s = standAt(h, Math.min(1, mover.figure.tall))
+    this.handle = shuttable(h, mover.figure, s)
+    this.hand = s.hand
+    const [x, , z] = turned([-s.x, 0, -s.z], -s.yaw)
+    this.at = { x, z, turn: -s.yaw }
+  }
+  tick() {
+    const { mover: m, handle: h, at } = this
+    const o = m.act?.opens?.(m.through) ?? { k: 0, hand: false }
+    this.leaf = leafAt(h.moves, o.k)
+    const p = turned(handleAt(h, o.k), at.turn)
+    m.reach(this.hand, o.hand ? [p[0] + at.x, p[1], p[2] + at.z] : null, h.thick ? 1 : 2, h.thick, turned(h.along, at.turn))
+  }
+}
+const turned = ([x, y, z]: V3, a: number): V3 => [x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)]

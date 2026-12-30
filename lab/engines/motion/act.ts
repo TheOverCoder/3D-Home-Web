@@ -124,6 +124,9 @@ export type Act = {
   }
   /** what is smoked burns only from here to here (0 to 1): it was not lit yet, it was put out */
   lit?: readonly [number, number]
+  /** they open and shut the first door of that piece: by how far through its round it is, how far open the door is (0 to 1)
+   *  and whether the hand has its handle, or is on its way to it (./open.ts, `Swung`) */
+  opens?: (u: number) => { k: number; hand: boolean }
   /** when (0 to 1 of its round) a hand is really at something, the empty one itself or by what it has: measured there on
    *  every body (../packs/pack.test.ts). `thing`: what the other hand has; `piece`: the piece it `needs` */
   meets?: readonly { u: number; hand: 'L' | 'R'; what: 'mouth' | 'ear' | 'neck' | 'thing' | 'piece' }[]

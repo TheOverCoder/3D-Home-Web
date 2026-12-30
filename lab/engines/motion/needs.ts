@@ -2,8 +2,9 @@ import { oldEnough } from '../../../src/life/tags'
 import { read, settled, type Engine, type Recipe } from '../base/engine'
 import { fitAll, usual } from '../base/rows'
 import { packed } from '../packs/index.acts'
-import type { Thing } from '../base/thing'
+import type { Mark, Thing } from '../base/thing'
 import type { V3 } from '../../../src/lib/sculpt'
+import { ajar } from '../furniture/doors'
 import furniture from '../furniture/engine'
 import tools, { recipeOf, TOOL_NAMES } from '../tools/engine'
 import type { Act } from './act'
@@ -128,15 +129,24 @@ export const chosenFor = (act: Act, need: Need, own: Refs = {}): Recipe | undefi
 export const refOf = (act: Act, need: Need, own: Refs = {}): Recipe => chosenFor(act, need, own) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])
 
 /** The piece whoever does this stands before, and its edge: how high it is and how far in front of their feet (metres; for
- *  `Mover.before`). The piece's middle is `back` behind the edge. None: it needs no piece, or one sits on it. */
-export function pieceFor(act: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; rim: number; front: number; back: number } | null {
+ *  `Mover.before`). The piece's middle is `back` behind the edge. `leaf`: the door they open, apart from it, and its handle
+ *  (./open.ts, `Swung`, says where such a piece stands). None: it needs no piece, or one sits on it. */
+export function pieceFor(act: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; rim: number; front: number; back: number; leaf?: { door: Thing; handle: Mark } } | null {
   const need = needsOf(act).find((n) => n.at === 'stand' && FAMILIES[n.fam].of === 'furniture' && FAMILIES[n.fam].kinds.length)
   if (!need) return null
   const recipe = refOf(act, need, own)
-  const thing = thingOf(recipe)
+  const apart = act.opens ? ajar(recipe.values, recipe.seed) : null
+  const thing = apart?.body ?? thingOf(recipe)
   // (what is higher than a chest is over it, not its edge: a stove's hood, a mirror)
   const solids = (thing.solids ?? []).filter((q) => q.at[1] + q.half[1] < 1.2)
-  return { recipe, thing, rim: Math.max(0, ...solids.map((q) => q.at[1] + q.half[1])), front: act.needs?.far ?? 0.34, back: Math.max(0, ...solids.map((q) => q.at[2] + q.half[2])) }
+  return {
+    recipe,
+    thing,
+    rim: Math.max(0, ...solids.map((q) => q.at[1] + q.half[1])),
+    front: act.needs?.far ?? 0.34,
+    back: Math.max(0, ...solids.map((q) => q.at[2] + q.half[2])),
+    ...(apart && { leaf: apart }),
+  }
 }
 /** What whoever does this sits on, and where on it one sits, for one alone who has no place yet. (Who only sits, or does
  *  over a seat what needs none, has a chair as anyone.) */

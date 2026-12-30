@@ -7,7 +7,7 @@ import { MOODS } from '../../people/engine/recipe'
 import type { Values } from '../base/rows'
 import motion, { ACTS, FACES, type Mover, type Rest } from '../motion/engine'
 import { seatFor, type Refs } from '../motion/needs'
-import { pieceBefore } from '../motion/stood'
+import { pieceBefore, type Stood } from '../motion/stood'
 import { build, discard, type Built } from '../base/thing'
 
 // The picture itself: what the eye follows (all of them, a hand, the face), and four side by side, each in a quarter of the
@@ -20,7 +20,7 @@ class Under {
   private built: Built | null = null
   private at: readonly [number, number, number] = [0, 0, 0]
   /** what the act is done at (a sink, a screen), before them */
-  private piece: Built | null = null
+  private piece: Stood | null = null
   constructor(into: THREE.Object3D, how: Values, refs: Refs, mover: Mover) {
     into.add(this.root)
     const act = ACTS.get(how.act as string)
@@ -33,8 +33,17 @@ class Under {
     this.root.add(this.built.root)
     this.root.position.x = -at[0]
   }
+  /** (each has their own quarter of the picture, with what is theirs) */
+  show(on: boolean) {
+    this.root.visible = on
+    if (this.piece) this.piece.root.visible = on
+  }
   get high() {
     return this.at[1]
+  }
+  /** before each step of theirs: the door they open */
+  tick() {
+    this.piece?.tick()
   }
   step(m: Mover) {
     this.root.position.z = -m.sitBack() - this.at[2]
@@ -43,7 +52,7 @@ class Under {
     this.root.removeFromParent()
     if (this.built) discard(this.built)
     this.piece?.root.removeFromParent()
-    if (this.piece) discard(this.piece)
+    this.piece?.drop()
   }
 }
 /** one of the four */
@@ -102,7 +111,10 @@ export class Eye {
       o.hands.drop()
       o.under.drop()
       Object.assign(o, this.begin(o))
-      for (let t = 0; t < to - 1e-6; t += 1 / 60) o.mover.step(o.person, t, Math.min(1 / 60, to - t))
+      for (let t = 0; t < to - 1e-6; t += 1 / 60) {
+        o.under.tick()
+        o.mover.step(o.person, t, Math.min(1 / 60, to - t))
+      }
     }
   }
   private begin({ person, how, seed, age, refs }: One) {
@@ -138,6 +150,7 @@ export class Eye {
     const at = stage.clock?.at ?? 0
     for (const o of four) {
       const { person: p, mover } = o
+      o.under.tick()
       mover.step(p, at, dt)
       p.root.updateWorldMatrix(true, true)
       o.under.step(mover)
@@ -157,7 +170,7 @@ export class Eye {
     for (const [k, o] of four.entries()) {
       for (const q of four) {
         q.person.root.visible = q === o
-        q.under.root.visible = q === o
+        q.under.show(q === o)
       }
       const to = near === 'all' ? orbit.target : placeOf(o.person, o.mover, near)
       cam.position.copy(to).add(from)

@@ -54,6 +54,12 @@ Nothing is let off: no pack adds itself to a list of exceptions here, in `../mot
 - A row at many sorts of spot makes everybody's day alike (`life/hunt.property.test.ts`, "taken for another's"): two or three will do.
 - A thing that leaves the hands has a path of its own: `flies(u, figure, r)` (`sport/acts.ts`, the ball). A thing in `both` hands
   that `hangs` goes right round them with `p.Ttl` (the rope).
+- Sitting down takes the first two seconds: a bite before 0.3 of a round of 7 s is not at the mouth yet.
+- `Rthumb`, `Rpalm`, `Rinto` are ways in the room and not of the head: a turned head (`ny`, `nz`) takes a spoon off the lips. One
+  of the three steers a hand; if a thing lies wrong in it, its `grip` in the tool is what to change. `hangs: true` keeps a thing
+  level whatever `Rinto` says.
+- A door that an act opens: `opens(u)` (`food/acts.ts`, the fridge); the page and the pictures stand the piece by its handle.
+- A row does not say its act's tags again.
 - `chest` places turn with the chest: a hand that goes straight ahead from a turned trunk needs x outward.
 - The blind sheet has other people in it: look at it too, it shows what the named one hides.
 - A thing that is missing is made in a file of `../tools/` (see `screen.ts`), with its line in `engine.ts` and `heft.ts`.
