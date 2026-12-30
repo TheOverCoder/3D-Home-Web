@@ -48,6 +48,8 @@ const MONTH = fc.option(fc.integer({ min: 1, max: 12 }), { nil: undefined })
 const KNOWN: readonly { what: RegExp; whose: string; found: string }[] = []
 /** Where they live: a town most times, and any other place that has room for them. */
 const STYLE = fc.oneof({ weight: 2, arbitrary: fc.constant('town') }, { weight: 1, arbitrary: fc.constantFrom(...place.styles.map((q) => q.id).filter((q) => q !== 'inside')) })
+/** Who lives there: the five neighbours (0), or so many random people with ages and likes. */
+const FOLK = fc.oneof(fc.constant(0), fc.integer({ min: 2, max: 8 }))
 const known = new Map<string, number>()
 const fresh = (bad: readonly string[]) =>
   bad.filter((b) => {
@@ -57,10 +59,19 @@ const fresh = (bad: readonly string[]) =>
   })
 
 /** `left`: which kind of keeping (LEFT), not the list itself, so that a game is short to write down. */
-type Game = { n: number; days: number; thrown: readonly Thrown[]; how: Calls; left?: number | null; month?: number; style?: string }
+type Game = {
+  n: number
+  days: number
+  thrown: readonly Thrown[]
+  how: Calls
+  left?: number | null
+  month?: number
+  style?: string
+  /** so many random people, with likes of their own; none: the five neighbours */ many?: number
+}
 /** One town lived and judged: what is wrong (nothing: it held), and when the first of it was. */
 function hunted(g: Game): { bad: string[]; v: Lived | null; why?: string; first: number } {
-  const town = townOf(g.n, g.style)
+  const town = townOf(g.n, g.style, g.many)
   if (typeof town === 'string') return { bad: [], v: null, why: town, first: 0 }
   const left = leftOf(town, g.left ?? null)
   const w: World = { ...town, ...(left ? { left } : {}), ...(g.month ? { month: g.month } : {}) }
@@ -95,7 +106,11 @@ function report(g: Game): string[] {
   if (!got.bad.length) return []
   const small = least(g)
   const bad = hunted(small).bad
-  return [again(small.n, small.days, small.thrown, small.how, { left: small.left, month: small.month }, small.style), ...bad.slice(0, 12), ...(bad.length > 12 ? [`and ${bad.length - 12} more`] : [])]
+  return [
+    again(small.n, small.days, small.thrown, small.how, { left: small.left, month: small.month, many: small.many }, small.style),
+    ...bad.slice(0, 12),
+    ...(bad.length > 12 ? [`and ${bad.length - 12} more`] : []),
+  ]
 }
 
 // ── the judge is not blind: tried on the sample's days, the whole one and the broken ones ──
@@ -322,10 +337,11 @@ describe(`towns of ${WORLDS} numbers, ${DAYS} days each`, () => {
           LEFT,
           MONTH,
           STYLE,
-          (n, thrown, how, left, month, style) => {
-            const town = townOf(n, style)
+          FOLK,
+          (n, thrown, how, left, month, style, many) => {
+            const town = townOf(n, style, many)
             fc.pre(typeof town !== 'string')
-            expect(report({ n, days: DAYS, thrown, how, left, month, style })).toEqual([])
+            expect(report({ n, days: DAYS, thrown, how, left, month, style, many })).toEqual([])
           },
         ),
         // (what is thrown is made less by `least`, a few days at a time: fast-check would live fourteen days for every try)
