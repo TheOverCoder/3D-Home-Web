@@ -53,6 +53,14 @@ export function inHand(h: Holding, mover: Mover, what: string) {
   }
   g.set(held.grip.at[0], held.grip.at[1], held.grip.at[2])
   at.copy(g).applyQuaternion(group.quaternion).add(group.position)
+  const flies = mover.act?.flies?.(mover.through, mover.figure, held.grip.at[1] / mover.figure.tall)
+  if (flies) {
+    // (in nobody's hands: on its own way, and it turns as it goes)
+    at.set(mover.holdsIn === 'L' ? -flies[0] : flies[0], flies[1], flies[2]).multiplyScalar(mover.figure.tall)
+    group.quaternion.setFromAxisAngle(SIDE, mover.through * Math.PI * 4)
+    group.position.copy(at).sub(g.applyQuaternion(group.quaternion))
+    return
+  }
   const end = BITES[what]
   if (mover.act?.lifts) at.y += mover.act.lifts(mover.through) * mover.figure.tall
   if (mover.act?.id === 'shoulder' && at.z > 0.1) {

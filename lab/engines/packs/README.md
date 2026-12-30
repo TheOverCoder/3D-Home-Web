@@ -49,6 +49,12 @@ Nothing is let off: no pack adds itself to a list of exceptions here, in `../mot
 - With one thing in both hands, hands that go up and down apart open a gap: lean the trunk instead.
 - On the belly is `rest: 'lie'` with `px` about π; shins bent less than 80°, or the knees turn over.
 - An act that waits before it does its thing: `touch.test.ts` reads its first 3.25 s only, so look at the rest in the sheet.
+- `odds` on an offer is not "less often": it makes the row one of the rare ones, of which each person throws one a day. What is
+  simply done now and then has no `odds`: hours, `gives` and few sorts of spot keep it apart.
+- A row at many sorts of spot makes everybody's day alike (`life/hunt.property.test.ts`, "taken for another's"): two or three will do.
+- A thing that leaves the hands has a path of its own: `flies(u, figure, r)` (`sport/acts.ts`, the ball). A thing in `both` hands
+  that `hangs` goes right round them with `p.Ttl` (the rope).
+- `chest` places turn with the chest: a hand that goes straight ahead from a turned trunk needs x outward.
 - The blind sheet has other people in it: look at it too, it shows what the named one hides.
 - A thing that is missing is made in a file of `../tools/` (see `screen.ts`), with its line in `engine.ts` and `heft.ts`.
 - A sort of spot that no row had yet: `../life/rows.test.ts` says in three lines which sorts exist. Never let an act off there.

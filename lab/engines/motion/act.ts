@@ -109,6 +109,9 @@ export type Act = {
   /** a tool they sit on, and one that they throw: how high over the hands it is through a round (metres) */
   on?: string
   lifts?: (u: number) => number
+  /** it is in nobody's hands (a ball on foot and knee): where its middle is through a round, in the room, in own metres. `r`:
+   *  how high that is over its foot when it lies on the ground (own metres too) */
+  flies?: (u: number, f: Figure, r: number) => readonly [number, number, number]
   /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
    *  there). What is in the hands and what one sits on are said above. `far`: they are so far from its front (metres;
    *  none: at arm's length) */

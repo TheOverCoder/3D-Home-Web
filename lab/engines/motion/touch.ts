@@ -87,7 +87,7 @@ export function offGaze(mover: Mover, person: Mannequin, to: readonly [number, n
  *  or in the lips is in no hand. */
 export function gapOf(mover: Mover, hold: Holding): number {
   const { held, group, side } = hold
-  if (side === 'mouth' || !group.visible || (mover.act?.lifts?.(mover.through) ?? 0) > 0) return 0
+  if (side === 'mouth' || !group.visible || mover.act?.flies || (mover.act?.lifts?.(mover.through) ?? 0) > 0) return 0
   const inIt = (s: 'L' | 'R') => hold.of(s).sub(group.position).applyQuaternion(q.copy(group.quaternion).invert())
   const grip = at.set(...held.grip.at)
   if (held.both) return Math.max(...([['L', 1], ['R', -1]] as const).map(([s, k]) => inIt(s).distanceTo(on.copy(grip).setX(grip.x + (k * held.both!) / 2)))) // prettier-ignore
