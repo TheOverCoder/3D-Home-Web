@@ -11,6 +11,8 @@ paths:
   - "src/data/chestSpots*.ts"
   - "src/models/stroll.ts"
   - "src/farm/Stroll.tsx"
+  - "src/farm/Corner.tsx"
+  - "src/{data,models}/corner.ts"
   - "src/farm/{strollers,strollPeople,strollReach}.ts"
   - "src/farm/strollers.test.ts"
   - "src/farm/life/**/*"
@@ -77,3 +79,8 @@ paths:
   id the save keeps, its lock facing where there is room to stand, off the strollers' paving). A deck's end on land has an unseen ramp
   (`deckRamps`): a step of nine centimetres taken in one stride throws the floating body at a low frame rate.
   `48-stroll` walks it all.
+- The park's old corner (`src/data/corner.ts`: where all of it stands, its five steps of three presses;
+  `farm.corner`, 0 to 15, only forwards; `tendCorner`): it costs and pays nothing, no coins, no XP, and no mark leads
+  to it. `cornerModel(n)` (`src/models/corner.ts`) is the whole of it after n presses, in three meshes: its age is the
+  `worn` material's numbers, never another material. `CORNER_SEATS` are its seats, for use once `cornerDone()`.
+  `52-corner` plays it.

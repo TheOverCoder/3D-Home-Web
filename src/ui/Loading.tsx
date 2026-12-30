@@ -284,6 +284,7 @@ const TIPS: Omit<Slip, 'count' | 'tone'>[] = [
   { key: 'room', pic: silo, title: 'Room for it', text: 'Crops fill the silo, eggs and milk the barn.' },
   { key: 'dress', pic: art('wrapped-gift'), title: 'Dress up', text: 'Every fifth level brings something to wear.' },
   { key: 'bake', pic: strawberryCake, title: 'Bake', text: 'The oven bakes eggs and milk into cakes.' },
+  { key: 'corner', pic: art('seedling'), title: 'An old corner', text: 'By the pond, an old corner likes visitors.' },
   { key: 'walk', pic: art('running-shoe'), title: 'Walk there', text: 'Tap a compass mark to walk there.' },
 ]
 const TONES: Slip['tone'][] = ['sun', 'berry', 'leaf', 'xp']

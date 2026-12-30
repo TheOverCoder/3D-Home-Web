@@ -73,6 +73,7 @@ import { roadFresh, savedSeasonRoad } from './seasonRoad'
 import { charmFresh, savedCharm } from './charm'
 import { carFresh, savedCar } from './car'
 import { chestsFresh, savedChests } from './chests'
+import { cornerFresh, savedCorner } from './corner'
 import { raceFresh, savedRace, savedSpecial, specialFresh } from './special'
 import { freshWilds, sanitizeWilds } from '../wilds'
 import { endRun } from './wilds'
@@ -100,7 +101,7 @@ export type Slot = (typeof SLOTS)[number]
 /** The shape saves are written in: raised by one whenever a save can hold something an older game would drop (a new
  *  good, crop, piece or field: src/farm/save.kept.test.ts lists them and fails until it is), and never lowered: the
  *  game put back to an older one would hold every farm saved since. A save with none is from before it. */
-export const SAVE_SHAPE = 2
+export const SAVE_SHAPE = 3
 const brokenKey = (n: number) => `${keyFor(n)}:broken`
 const prevKey = (n: number) => `${keyFor(n)}:prev`
 const stampKey = (n: number) => `${keyFor(n)}:stamp`
@@ -323,6 +324,7 @@ function fresh(): FarmData {
     charm: charmFresh(),
     car: carFresh(),
     chests: chestsFresh(),
+    corner: cornerFresh(),
     special: specialFresh(),
     race: raceFresh(),
     wilds: freshWilds(),
@@ -682,6 +684,8 @@ function read(text: string | null): Loaded {
     data.car = savedCar(raw.car)
     // the treasure chests, after the ladders and the layout they are read against (a farm from before them: its first)
     data.chests = savedChests(raw.chests, data.ladders.chests, data.layout)
+    // the old corner of the park: the presses it has had (a farm from before it: none)
+    data.corner = savedCorner(raw.corner)
     const queue = list(raw.queue)
       .map((b) => savedBuyer(b, met))
       .filter((b): b is SavedBuyer => !!b)

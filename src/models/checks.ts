@@ -29,6 +29,7 @@ import { WALK_INS } from '../data/buildings'
 import { DECOR_KINDS, FRUIT, FRUIT_KINDS } from '../farm/decor'
 import { decorModel } from './decor'
 import { parkModel } from './park'
+import { cornerModel } from './corner'
 import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, wildflower } from './stroll'
 import { dealerFittingsParts, putDealerFittings } from './dealer'
 import { PARK_STAGES } from '../farm/park'
@@ -416,6 +417,21 @@ export const MODEL_CHECKS: ModelCheck[] = [
         ...checkPieces('reeds', ...structure(reedModel())),
         ...[false, true].flatMap((flower) => checkPieces(`lily pad${flower ? ' in flower' : ''}`, ...structure(lilyPad(flower)))),
       ]
+    },
+  },
+  {
+    id: 'corner',
+    name: "The park's old corner, as found, half way and finished",
+    run() {
+      // (its leaves are open by design, as the wild flowers'; as it is found, old leaves lie about loose, and the fence
+      // leans with its posts pushed into the ground)
+      return [0, 8, 15].flatMap((n) =>
+        checkPieces(
+          `corner after ${n}`,
+          Object.entries(cornerModel(n)).flatMap(([k, p]) => (n === 0 && k === 'green' ? [] : piecesOf(k, p.geometry))),
+          { ground: 0, sink: 0.15, open: ['green'] },
+        ),
+      )
     },
   },
   {

@@ -48,6 +48,7 @@ export * from './state/charm'
 export * from './state/car'
 export * from './state/special'
 export * from './state/chests'
+export * from './state/corner'
 export * from './state/wilds'
 
 /**

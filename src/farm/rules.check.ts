@@ -66,6 +66,7 @@ import { RACE, SPECIAL } from './special'
 import { TIMES_MOST } from './week'
 import { CHEST_SPOTS } from '../data/chestSpots'
 import { CHEST } from './chests'
+import { CORNER_WHOLE } from '../data/corner'
 import { VILLAGERS } from './village'
 import { CAR_PAINTS } from './carPaints'
 import { RANKS } from './charm'
@@ -395,6 +396,8 @@ export function farmProblems(): string[] {
   )
   bad('chests.last', chests.last === null || (spots.includes(chests.last) && !chests.at.includes(chests.last)))
   bad('chests.opened', isCount(chests.opened) && (chests.opened > 0 || chests.last === null))
+  // the old corner of the park: a whole number of presses, no more than there are
+  bad('corner', isCount(farm.corner) && farm.corner <= CORNER_WHOLE)
   // driving: the special order (none, or one as the board's are, with no sender and no surprise) and its clock, never
   // longer than the wait between two; the race's record, its medal what its best time earns
   const sp = farm.special
@@ -578,6 +581,7 @@ export function marksNow(): Marks {
     'xp.paid': farm.xp.paid,
     'gifts.open': farm.gifts.open,
     'chests.opened': farm.chests.opened,
+    corner: farm.corner,
     'race.runs': farm.race.runs,
     'race.medal': farm.race.medal,
     'special.sent': farm.special.sent,
