@@ -25,13 +25,15 @@ import { edgeOf, type Ground, type Item, type Place, type Someone } from './engi
 // A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
 // painted picture; the people are dressed, move, hold what they work with, and are lighter the further they are.
 
-/** Everything that stands, one mesh a material. */
-export function still(items: readonly Item[]): THREE.Group {
+/** Everything that stands, one mesh a material, a thing at a time: so that a place that is kept otherwise may be drawn anew
+ *  while it is looked at. */
+export function* merged(items: readonly Item[]): Generator<void, THREE.Group> {
   const by = new Map<THREE.Material, { list: THREE.BufferGeometry[]; cast: boolean }>()
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
   const up = new THREE.Vector3(0, 1, 0)
-  for (const i of items)
+  for (const i of items) {
+    yield
     for (const [name, p] of Object.entries(i.thing.parts)) {
       const g = partGeometry(p)
       if (!g.getAttribute('position')?.count) continue
@@ -50,8 +52,10 @@ export function still(items: readonly Item[]): THREE.Group {
       }
       g.dispose()
     }
+  }
   const root = new THREE.Group()
   for (const [mat, { list, cast }] of by) {
+    yield
     // (some have a colour more than others, some have no index: only those alike go together)
     const alike = new Map<string, THREE.BufferGeometry[]>()
     for (const g of list) {
@@ -69,6 +73,14 @@ export function still(items: readonly Item[]): THREE.Group {
   }
   return root
 }
+const whole = <T>(g: Generator<unknown, T>): T => {
+  for (;;) {
+    const r = g.next()
+    if (r.done) return r.value
+  }
+}
+/** The same in one go. */
+export const still = (items: readonly Item[]): THREE.Group => whole(merged(items))
 
 const css = (c: THREE.Color, k = 1) => `rgb(${[c.r, c.g, c.b].map((v) => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) * k) * 255)).join()})`
 /** The ground as one picture: two greens in clouds, blades, paths with worn edges, stones laid in them, dug earth. */
@@ -366,15 +378,27 @@ export class PlaceStage {
   /** what falls, how wet it is, the season (weather.ts): set `rain` and `season`, it comes by itself */
   readonly weather: Weather
   private stands: THREE.Object3D[] = []
+  /** what covers the ground, and for how much neglect it was sown */
+  private cover: { wild: number; meshes: THREE.Mesh[] } | null = null
   /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
-   *  ground, its light and its people stay. It takes a moment, so it belongs behind something (dust, a blink), never in every frame. */
+   *  ground, its light and its people stay. In one go it takes a moment, so it belongs behind something (dust, a blink); `standing` does it a thing at a
+   *  time, and what stood is there until the last. */
   stand(plan: Place) {
+    whole(this.standing(plan))
+  }
+  *standing(plan: Place): Generator<void, void> {
+    const s = yield* merged([...plan.items, ...(plan.grown ?? [])])
+    yield
+    // (sown anew only where it is weeded or left otherwise)
+    const wild = plan.ground?.wild ?? 0
+    const cover = this.cover?.wild === wild ? this.cover : { wild, meshes: plan.ground ? covered(plan, plan.ground, this.seed) : [] }
+    if (this.gone) return [s, ...cover.meshes].forEach((o) => this.lose(o))
     this.plan = plan
+    this.cover = cover
     const was = this.stands
-    const s = still([...plan.items, ...(plan.grown ?? [])])
-    this.stands = [s, ...(plan.ground ? covered(plan, plan.ground, this.seed) : [])]
+    this.stands = [s, ...cover.meshes]
     this.root.add(...this.stands)
-    for (const o of was) this.lose(o)
+    for (const o of was) if (!this.stands.includes(o)) this.lose(o)
     this.tris = plan.tris + (plan.grown ?? []).reduce((n, i) => n + thingTris(i.thing) * i.spots.length, 0)
     for (const m of this.stands.slice(1) as THREE.Mesh[]) this.tris += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3
   }
@@ -643,10 +667,13 @@ export class PlaceStage {
     if (a.two && this.both(a, t, dt)) return
     mover.step(a.p, t, dt)
   }
+  /** whoever asked for less motion: the people live on, but nothing sways, flows or falls */
+  calm = false
   /** One frame of everyone. */
   step(t: number, dt: number, still = false) {
     const eye = this.w.cam.position
-    this.time.value = still ? 0 : t
+    this.time.value = still || this.calm ? 0 : t
+    this.weather.calm = still || this.calm
     if (this.plan.ground) this.weather.step(dt, eye, this.w.cam.getWorldDirection(this.ahead), 1 - 0.8 * this.dim)
     if (!still) this.drive?.(t, dt)
     for (const a of this.actors) {

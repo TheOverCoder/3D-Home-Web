@@ -95,7 +95,9 @@ export class Restore {
   private flight: { t: number; dur: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3]; ok: () => void } | null = null
   private readonly box = el('div', { className: 'fixes' })
   private readonly rows = new Map<Step, { b: HTMLButtonElement; text: HTMLElement; bar: HTMLElement; more: HTMLElement }>()
-  private readonly foot = row()
+  private readonly go = el('button', { type: 'button', className: 'fixall', onclick: () => (this.playing ? (this.playing = false) : void this.play()) })
+  private readonly both = chip('לפני ואחרי', false, () => this.compare(!this.comparing))
+  private readonly foot = row(this.go, this.both)
   private readonly said = el('p', { className: 'note fixed' })
   private readonly was = el('canvas', { className: 'was', hidden: true })
   private readonly cut = el('div', { className: 'cut', hidden: true, tabIndex: 0 })
@@ -152,11 +154,19 @@ export class Restore {
   private get kept(): Kept {
     return this.place?.plan.kept ?? { all: NEW }
   }
+  /** A deed is under way, or all of them are being played. */
+  get working() {
+    return this.busy || this.playing
+  }
+  /** There is a place here to put right. */
+  get holds() {
+    return !!this.place
+  }
   get back() {
-    return this.past.length > 0 && !this.busy
+    return this.past.length > 0 && !this.working
   }
   get ahead() {
-    return this.future.length > 0 && !this.busy
+    return this.future.length > 0 && !this.working
   }
   /** Every step it has is done, by deeds done here. */
   get restored() {
@@ -185,7 +195,7 @@ export class Restore {
       let r = this.rows.get(n.step)
       if (!r) {
         const [text, bar, more] = [el('small'), el('i'), el('em')]
-        const b = el('button', { type: 'button', className: 'fix', onclick: () => void this.deed(n.step) }, el('span', { className: 'fi' }, svg(ICONS[n.step]), more), el('span', { className: 'fn' }, el('b', { textContent: WORDS[n.step][0] }), text), el('span', { className: 'fb' }, bar)) // prettier-ignore
+        const b = el('button', { type: 'button', className: 'fix', onclick: () => void (this.playing || this.deed(n.step)) }, el('span', { className: 'fi' }, svg(ICONS[n.step]), more), el('span', { className: 'fn' }, el('b', { textContent: WORDS[n.step][0] }), text), el('span', { className: 'fb' }, bar)) // prettier-ignore
         this.rows.set(n.step, (r = { b, text, bar, more }))
       }
       const [, what, good] = WORDS[n.step]
@@ -194,7 +204,7 @@ export class Restore {
       r.more.textContent = n.deeds > 1 ? String(n.deeds) : ''
       r.bar.style.width = `${Math.round((1 - n.left) * 100)}%`
       r.b.classList.toggle('ok', !n.deeds)
-      r.b.setAttribute('aria-disabled', String(!n.deeds || this.busy))
+      r.b.setAttribute('aria-disabled', String(!n.deeds || this.working))
       r.b.setAttribute('aria-label', `${WORDS[n.step][0]}, ${n.deeds ? `${what}: נשאר ${Math.round(n.left * 100)}%, ${n.deeds === 1 ? 'עוד פעם אחת' : `עוד ${n.deeds} פעמים`}` : `נעשה: ${good}`}`)
       if (did === n.step && !still()) {
         r.b.classList.remove('did')
@@ -203,14 +213,15 @@ export class Restore {
       }
       kids.push(r.b)
     }
-    const go = el('button', { type: 'button', className: 'fixall', textContent: this.playing ? 'לעצור' : open.length ? 'לשפץ הכול' : 'כמו חדש' })
+    // (the same two buttons all along: one that is replaced takes the focus and the finger's press with it)
+    const { go, both } = this
+    go.textContent = this.playing ? 'לעצור' : open.length ? 'לשפץ הכול' : 'כמו חדש'
     go.disabled = !open.length || (this.busy && !this.playing)
-    go.onclick = () => (this.playing ? (this.playing = false) : void this.play())
-    const both = chip('לפני ואחרי', this.comparing, () => this.compare(!this.comparing))
-    both.disabled = !this.past.length || this.busy
-    this.foot.replaceChildren(go, both)
+    both.setAttribute('aria-pressed', String(this.comparing))
+    both.disabled = !this.past.length || this.working
     this.said.textContent = open.length ? '' : 'כמו חדש. אפשר להזמין אורחים.'
-    this.box.replaceChildren(...kids, this.foot, this.said)
+    const now = [...kids, this.foot, this.said]
+    if (now.length !== this.box.children.length || now.some((k, i) => k !== this.box.children[i])) this.box.replaceChildren(...now)
   }
 
   // ── the deeds ──
@@ -243,13 +254,15 @@ export class Restore {
     this.playing = true
     const place = this.place
     while (this.playing && place === this.place && (await this.deed(undefined, true))) await frame()
-    const all = this.playing && place === this.place
+    const all = this.playing && place === this.place && this.restored
     this.playing = false
     if (place !== this.place) return false
     // (and back to where all of it is seen)
     if (all && !still()) await this.fly(null, 0.7)
     else if (all) this.s.framed()
     this.draw()
+    this.tools()
+    if (all) this.whole()
     return all
   }
   /** The last deed taken back, or done again. */
@@ -261,7 +274,7 @@ export class Restore {
   }
   private async step(from: Kept[], to: Kept[]) {
     const k = from[from.length - 1]
-    if (this.busy || !k || !this.place) return
+    if (this.working || !k || !this.place) return
     this.busy = true
     this.compare(false)
     this.tools()
@@ -308,8 +321,15 @@ export class Restore {
       while (p.age < p.life * 0.3 && here()) await frame()
       if (!here()) return false
     }
-    const t0 = performance.now()
-    place.stand(plan)
+    const [up, t0] = [place.standing(plan), performance.now()]
+    for (;;) {
+      const t1 = performance.now()
+      let over = false
+      while (!over && performance.now() - t1 < 10) over = !!up.next().done
+      if (over) break
+      await frame()
+      if (!here()) return false
+    }
     cost.stood = performance.now() - t0
     this.cost = cost
     // (a step's last deed: back to where all of it is seen, done)

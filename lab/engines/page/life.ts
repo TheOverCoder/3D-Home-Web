@@ -87,6 +87,8 @@ export class Life {
   followed: string | null = null
   private month = kept<number>('life:month') ?? new Date().getMonth() + 1
   /** whether the place was left by all before they came, and they mend it as the days go */
+  /** the number that was asked for last, though it may still be in the making */
+  private wants = this.n
   private left = kept<boolean>('life:left') ?? false
   /** how it is kept as it is drawn now, when that was last asked (the farm's hour, the page's own seconds), and whether it is being made again */
   private mended = { hour: -1, at: 0, busy: false }
@@ -168,6 +170,7 @@ export class Life {
   /** Another world: its place, who lives in it, and their day. */
   async make(n: number) {
     this.drop()
+    this.wants = n
     const mine = this.turn
     const gone = () => mine !== this.turn || !this.open
     this.busy(true)
@@ -204,6 +207,7 @@ export class Life {
       this.t = MORNING * HOUR
       this.state = begin(world)
       this.dawn()
+      stage.calm = this.still
       s.step = (t, dt) => stage.step(t, dt)
       // (the clock stands until they are all there; the place may be looked at meanwhile)
       const store = await creator.ready()
@@ -240,10 +244,10 @@ export class Life {
     this.busy(false)
   }
   /** What takes long, a little of it each frame, so that the page goes on; null: this world has gone meanwhile. */
-  private async slowly<T>(g: Generator<unknown, T>, gone: () => boolean): Promise<T | null> {
+  private async slowly<T>(g: Generator<unknown, T>, gone: () => boolean, ms = 14): Promise<T | null> {
     for (;;) {
       const t0 = performance.now()
-      while (performance.now() - t0 < 14) {
+      while (performance.now() - t0 < ms) {
         const q = g.next()
         if (q.done) return q.value
       }
@@ -280,8 +284,14 @@ export class Life {
     if (sameKept(stage.plan.kept, kept)) return
     mended.busy = true
     const mine = this.turn
-    const plan = await this.slowly(keepAs(stage.plan, kept, this.n), () => mine !== this.turn || !this.open)
-    if (plan) stage.stand(plan)
+    const gone = () => mine !== this.turn || !this.open
+    try {
+      const plan = await this.slowly(keepAs(stage.plan, kept, this.n), gone, 6)
+      if (plan) await this.slowly(stage.standing(plan), gone, 6)
+    } catch (x) {
+      // (the town stays as it was; an hour later it is tried again)
+      console.error(x)
+    }
     mended.busy = false
   }
   private written = () => this.state!.until >= (dayOf(this.t) + 1) * DAY + 2 * HOUR
@@ -719,14 +729,14 @@ export class Life {
     this.month = month
     keep('life:month', month)
     this.buttons()
-    void this.make(this.n)
+    void this.make(this.wants)
   }
   /** The same town after nobody lived in it for years, or as new again. */
   private leaves() {
     this.left = !this.left
     keep('life:left', this.left)
     this.buttons()
-    void this.make(this.n)
+    void this.make(this.wants)
   }
   private buttons() {
     this.ui.leave.setAttribute('aria-pressed', String(this.left))

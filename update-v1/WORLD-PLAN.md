@@ -391,7 +391,8 @@ after four, 0.18 after a week, and people give it a fifth of their time, then a 
 - A day told people that they ate the soup they had not eaten: who only heard of a thing tells only that it was.
 - Boards of iron look wrong on furniture and planters: only gates, doors, shutters, carts and troughs have them, and knees where a beam lies on a post.
 
-**For wave 3, beside its own list:** `PlaceStage.stand` takes 40 to 120 ms (a hitch): in the game it belongs to the night or behind a puff;
+**For wave 3, beside its own list:** `PlaceStage.standing` draws a place anew a thing at a time and its last step is one merge (some 10 to 40 ms): in the game it still belongs
+to the night or behind a puff; a day's told lines are kept by whoever wants to read old days (`tell` gives none once the day before is let go);
 the doorway one goes through is a dark or warm plane, no room; far copies have no irons; no engine has chimney smoke. **Not known: the phone.**
 
 ### Wave 3: into the game, after the user's yes: four agents

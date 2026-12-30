@@ -52,6 +52,9 @@ export class Weather {
   falls = 0
   wet = 0
   private lies = 0
+  /** nothing is seen to fall (for whoever asked for less motion): the ground is wet or white all the same */
+  calm = false
+  private shown = ''
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>
   constructor(
     into: THREE.Object3D,
@@ -84,15 +87,20 @@ export class Weather {
     this.wet = to(this.wet, cold ? 0 : this.rain, this.rain ? WET : DRY)
     // (snow lies all winter, and more as it falls)
     this.lies = to(this.lies, cold && this.rain ? 1 : 0, this.rain ? WET : DRY)
-    const look = lookOf(this.season, { kind: 'clear', amount: 0, wind: 0, rainbow: 0 })
-    setSculptSeason({ ...look, cover: Math.max(look.cover, cold ? 0.55 + 0.45 * this.lies : 0) })
+    const shown = `${this.season} ${this.lies.toFixed(3)}`
+    if (shown !== this.shown) {
+      this.shown = shown
+      const look = lookOf(this.season, { kind: 'clear', amount: 0, wind: 0, rainbow: 0 })
+      setSculptSeason({ ...look, cover: Math.max(look.cover, cold ? 0.55 + 0.45 * this.lies : 0) })
+    }
     setSculptWet(this.wet)
     if (this.floor) {
       this.floor.color.setScalar(1 - 0.42 * this.wet)
       this.floor.roughness = 0.95 - 0.45 * this.wet
     }
     const { mesh } = this
-    mesh.visible = this.falls > 0.01
+    // (hanging drops would be dirt before the eye: the wet ground says it)
+    mesh.visible = this.falls > 0.01 && !this.calm
     if (!mesh.visible) return
     const u = mesh.material.uniforms
     u.t.value = (u.t.value + (Number.isFinite(dt) ? dt : 0)) % 1000

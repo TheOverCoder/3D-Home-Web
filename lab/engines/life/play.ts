@@ -106,6 +106,8 @@ export class Play {
     // (whoever is not seen comes out now)
     if (read(l, from).hidden || read(l, t).hidden) from = t
     q.yaw = read(l, from).yaw
+    // (nobody is in the doorway any more: it is shut behind them)
+    if (q.door) this.opens?.(q.told?.here.move.site ?? '', 0)
     const told = this.tell(q, from)
     Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], back: this.seatBack(q, told) })
     this.ask(q, told, true)

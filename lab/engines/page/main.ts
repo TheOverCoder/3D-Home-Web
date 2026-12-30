@@ -110,6 +110,7 @@ const KEPT: readonly [string, number, number][] = [
   ['נטוש', 1, 1],
   ['שופץ', 1, 0],
 ]
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const placeTab = (): Tab => {
   let panel: Panel<Place> | null = null
   let state = ''
@@ -127,7 +128,7 @@ const placeTab = (): Tab => {
     if (name !== 'שופץ') return set(years, neglect)
     // put right again: it is seen as it was left (as it stands, if it was left enough), then every deed is played
     const play = () => void fix?.play().then(again)
-    if (((p.now.values.neglect as number) || 0) >= 0.5 && standing && !fix?.restored) return play()
+    if (((p.now.values.neglect as number) || 0) >= 0.5 && fix?.holds && !fix.restored) return play()
     then = play
     set(1, 1)
   }
@@ -180,7 +181,7 @@ const placeTab = (): Tab => {
       }
       s.framed()
       s.step = (t, dt) => {
-        now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)
+        now.step(t, dt, calm.matches)
         fix?.tick(dt)
       }
       $('fail2').hidden = true
@@ -243,11 +244,12 @@ const lifeTab: Tab = {
 }
 // (what was done to the place that stands is taken back first, deed by deed; then what the panel changed)
 const tools = () => {
-  $<HTMLButtonElement>('undo2').disabled = !(fix?.back || live?.back)
-  $<HTMLButtonElement>('redo2').disabled = !(fix?.ahead || live?.ahead)
+  $<HTMLButtonElement>('undo2').disabled = !!fix?.working || !(fix?.back || live?.back)
+  $<HTMLButtonElement>('redo2').disabled = !!fix?.working || !(fix?.ahead || live?.ahead)
 }
-$('undo2').onclick = () => (fix?.back ? void fix.undo().then(() => live?.show()) : live?.undo())
-$('redo2').onclick = () => (fix?.ahead ? void fix.redo().then(() => live?.show()) : live?.redo())
+// (while a deed is under way there is nothing to take back yet)
+$('undo2').onclick = () => (fix?.working ? undefined : fix?.back ? void fix.undo().then(() => live?.show()) : live?.undo())
+$('redo2').onclick = () => (fix?.working ? undefined : fix?.ahead ? void fix.redo().then(() => live?.show()) : live?.redo())
 $('dice2').onclick = () => live?.surprise()
 setInterval(() => {
   const b = stage?.built

@@ -227,11 +227,12 @@ const STOPPED = '{עצר|עצרה} באמצע הדרך לדבר איתך.'
 const RAINED = 'ירד גשם, ו{הוא|היא} {חיכה|חיכתה} בבית שיעבור.'
 const TIMES = ['', '', 'שתי', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה']
 
-/** The day of one of them, in about eight lines. */
+/** The day of one of them, in about eight lines; none once the day before it is let go (half a day after it ended): it would be
+ *  told otherwise than it was. Whoever wants to read old days keeps the lines. */
 export function tell(w: World, s: State, who: string, day: number): string[] {
   const p = byId(w.people, who)
   const all = s.lists[who]
-  if (!p || !all?.length) return []
+  if (!p || !all?.length || all[0].from > Math.max(0, day - 1) * DAY) return []
   const own = <T>(l: readonly T[], name = ''): T => turnOf(l, day, who + name)
   const night = (m: Move) => m.offer === 'sleep' && m.to - arrives(m) > 2 * HOUR
   const partOf = (t: number) => PARTS.findIndex((q) => (t - day * DAY) / HOUR < q.to)

@@ -302,6 +302,22 @@ test('the time jumps: everyone is there at once, in the middle of what they do',
     }
   }
 })
+test('a door is shut again when the time jumps while somebody is in it', () => {
+  const all = five()
+  const { id, t } = WORLD.people.flatMap(({ id }) => {
+    const l = DAY_ONE.lists[id]
+    const k = l.findIndex((m, i) => i > 0 && m.way && read(l, arrives(m) + 0.2).hidden && !read(l, arrives(m) - 0.5).hidden)
+    return k < 0 ? [] : [{ id, t: arrives(l[k]) }]
+  })[0]
+  const play = new Play(WORLD, some(all, [id]))
+  const leaf = new Map<string, number>()
+  play.opens = (door, open) => void leaf.set(door, open)
+  play.show(DAY_ONE)
+  for (let u = t - 2; u < t + 0.7; u += 1 / 60) play.step(u, 1 / 60)
+  expect(Math.max(...leaf.values()), 'they are in the doorway').toBeGreaterThan(0.2)
+  play.step(t + 0.2 * HOUR, 1 / 60)
+  expect([...leaf.values()].filter((o) => o > 0)).toEqual([])
+})
 test('one talks and the other listens, in turn; and a world that stands still stands still', () => {
   const all = some(five(), ['baker', 'teacher'])
   const play = new Play(WORLD, all)
