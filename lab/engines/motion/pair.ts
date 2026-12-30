@@ -115,7 +115,7 @@ export type Ways = {
   /** how high the table between them is (metres) */ table?: number
 }
 /** how far the trunk goes for the head or a shoulder to be where it is to be: to the left, up, forward (own metres) */
-const GOES = [[0.3, 0.3], [0.3, 0.07], [0.3, 0.45]] as const // prettier-ignore
+const GOES = [[0.3, 0.3], [0.4, 0.07], [0.3, 0.45]] as const // prettier-ignore
 /** and how fast (1/s) */
 const COMES = 5
 const AT = arr(3)
@@ -258,8 +258,9 @@ export class Together {
         }
         p.hx += x * 0.25
         p.hz += z * 0.2
-        p.hy += down * 0.75 + Math.max(0, y)
-        p.bx -= down * 0.9
+        // (from the back and the knees, more from the back)
+        p.hy += down * 0.7 + Math.max(0, y)
+        p.bx -= down * 1.15
         // (up on the toes)
         const toes = Math.min(0.5, Math.max(0, y) * 7)
         p.FLp += toes
@@ -547,7 +548,9 @@ export class Together {
   about(i: 0 | 1, s: 0 | 1, round: number, high: number, off: number): V3 {
     const o = (1 - i) as 0 | 1
     const from = this.shoulder(i, s)
-    const goes = (p: V3) => Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) <= 0.9 * this.far[i]
+    // (far round the arm goes along the side and not through it)
+    const most = (0.9 - 0.12 * smooth(2.3, 3, Math.abs(round))) * this.far[i]
+    const goes = (p: V3) => Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) <= most
     const best = this.onto(o, round, high, off)
     if (goes(best)) return best
     // (not even there: it goes up or down to where it comes nearer)
@@ -601,7 +604,9 @@ export class Together {
       const [hl, hr] = this.high[i] - this.high[o] > 0.02 ? [0.84, 0.62 + 0.2 * smooth(0.12, 0.3, this.high[i] - this.high[o])] : [this.up(i, 0.84), this.up(i, this.row ? 0.78 : 0.95)]
       const pat = 0.02 * Math.max(0, Math.sin(this.t * 8 + i * 2)) * (Math.sin(this.t * 1.6 + i) > 0.3 ? 1 : 0)
       // (one's left is the other's right: over their spine from both sides)
-      const [pl, pr] = [this.about(i, 0, -2.25, hl, 0.045 + pat), this.about(i, 1, 2.3, hr, 0.045)]
+      // (in a long hug the forearms lie across it, as far as the arms go)
+      const more = this.row ? 0.95 : 0
+      const [pl, pr] = [this.about(i, 0, -2.25 - more, hl, 0.045 + pat), this.about(i, 1, 2.3 + more, hr, 0.045)]
       const { meets } = this.both[i].mover
       meets[0] = { at: pl, w: on, palm: this.toward(i), fi: 0.2, sw: 0.55, tip: 1 }
       meets[1] = { at: pr, w: on, palm: this.toward(i), fi: 0.2, sw: 0.45, tip: 1 }

@@ -332,7 +332,7 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
       if (gift && two) gift.position.set(...two.meet)
       const eye = q.near && nearOf(cast[0], q.near)
       const { x, z, yaw } = q.crowd || two ? { x: 0, z: 0, yaw: 0 } : cast[0].mv.place
-      const [cx, cz] = eye ? [eye.x, eye.z] : (two && q.pair === 'walk') || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
+      const [cx, cz] = eye ? [eye.x, eye.z] : two || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
       const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then || shared ? 0 : yaw)
       const zoom = q.zoom ?? (q.near ? 8 : 1)
       const high = eye?.y ?? q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))

@@ -190,7 +190,7 @@ export const TOUCHES = {
     gap: (w) => near(w, 0.16),
     play: (w, u, on) => {
       const pat = 0.05 * Math.max(0, Math.sin((u - 0.2) * TAU * 7)) * during(u, 0.2, 0.22, 0.56, 0.6)
-      const at = w.about(0, 1, 2.3, w.up(0, 0.9), 0.045 + pat)
+      const at = w.about(0, 1, mix(2.2, 3, smooth(0.42, 0.5, w.far[0])), w.up(0, 0.9), 0.045 + pat)
       w.meet.splice(0, 3, ...at)
       w.set(0, 1, { at, w: on, palm: w.toward(0), fi: 0.12, sw: 0.45 })
       // (the other hand on the arm)
@@ -286,7 +286,7 @@ export const TOUCHES = {
       const brow = during(u, 0.52, 0.64, 0.88, 0.97)
       const [a, b] = [w.stood(0, w.lipsOf(0)), w.stood(1, w.lipsOf(1))]
       // (the smaller one comes up a little, the other the rest of the way down)
-      const y = Math.min(a, b) + clamp(Math.abs(a - b) * 0.3, 0, 0.05) - 0.01
+      const y = Math.min(a, b) + clamp(Math.abs(a - b) * 0.3, 0, 0.04) - 0.01
       const mid = w.spot(w.l / 2, 0, y)
       for (const i of both) {
         const back = i ? 1 : -1
@@ -298,9 +298,9 @@ export const TOUCHES = {
       const over = (i: 0 | 1) => 0.42 + 0.36 * smooth(0.08, 0.25, w.high[i] - w.high[1 - i])
       w.meet.splice(0, 3, ...mid)
       w.set(0, 1, { at: w.head(1, 0.078, 0.035, 0.045), w: during(u, 0.1, 0.28, 0.86, 0.97), palm: w.dir(-0.15, 1, 0), fi: 0.18, sw: 0.25 })
-      w.set(0, 0, { at: w.about(0, 0, -1.9, over(0), 0.045), w: on, palm: w.toward(0), fi: 0.2, sw: 0.35 })
-      w.set(1, 0, { at: w.about(1, 0, -1.4, over(1), 0.045), w: on, palm: w.toward(1), fi: 0.25, sw: 0.2 })
-      w.set(1, 1, { at: w.about(1, 1, 1.5, over(1) + 0.06, 0.045), w: on, palm: w.toward(1), fi: 0.25, sw: 0.2 })
+      w.set(0, 0, { at: w.about(0, 0, -2.6, over(0), 0.045), w: on, palm: w.toward(0), fi: 0.2, sw: 0.35 })
+      w.set(1, 0, { at: w.about(1, 0, -2.6, over(1), 0.045), w: on, palm: w.toward(1), fi: 0.25, sw: 0.2 })
+      w.set(1, 1, { at: w.about(1, 1, 2.6, over(1) + 0.06, 0.045), w: on, palm: w.toward(1), fi: 0.25, sw: 0.2 })
     },
   },
   // long, and swaying: a head beside a head, a foot between two feet
