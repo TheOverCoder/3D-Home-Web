@@ -80,7 +80,9 @@ test('stopped with it in their hands, or in the rain, they bring it to a place o
       s = write(w, s, at + 150)
       const then = standing(w, s, 'bench', at + 150)
       expect(then.cut, `town ${n}, ${at.toFixed(0)}`).toBeUndefined()
-      const again = wet ? run : carries(s).find(({ m }) => m.from > at)!
+      // (the rain itself stops nobody who carries; one it stops may stand in their way, and then they go on too)
+      const again = carries(s).find(({ m }) => m.from > at && m.from < at + 60) ?? run
+      if (!wet) expect(again).not.toBe(run)
       expect([again.who, again.m.site]).toEqual([run.who, run.m.site])
       const [a, b] = [run.who, run.m.with![0]].map((id) => whereAt(s.lists[id], arrives(again.m) + 0.1))
       const stand = byId(w.sites, again.m.site)!

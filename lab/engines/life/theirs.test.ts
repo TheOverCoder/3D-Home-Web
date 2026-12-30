@@ -15,7 +15,8 @@ const roomy = (n: number): { plain: World; w: World } => {
   if (typeof plain === 'string') throw new Error(plain)
   const homes = plain.sites.filter((s) => s.sort === 'home' && plain.people.some((p) => p.home === s.id))
   const of = new Map<string, string>()
-  const seats = plain.sites.filter((s) => s.sort === 'seat' || s.sort === 'table')
+  // (a bench that two carry about the yard is nobody's room's)
+  const seats = plain.sites.filter((s) => (s.sort === 'seat' || s.sort === 'table') && !s.on)
   for (const h of homes) {
     const left = seats.filter((s) => !of.has(s.thing)).toSorted((a, b) => Math.hypot(a.foot[0] - h.foot[0], a.foot[1] - h.foot[1]) - Math.hypot(b.foot[0] - h.foot[0], b.foot[1] - h.foot[1]))
     if (left[0]) of.set(left[0].thing, h.id)

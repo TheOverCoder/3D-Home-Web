@@ -168,7 +168,7 @@ test('a couple is close at home, at a party, on a bench or their step with nobod
       for (const [k, m] of s[p.id].entries()) {
         if (!ids.includes(m.scene ?? '')) continue
         const q = byId(w.people, m.with![0])!
-        expect([p.couple, q.couple, p.age! >= 18, !!p.kin?.includes(q.id), p.home === q.home], `${at} ${p.id}`).toEqual([q.id, p.id, true, false, true])
+        expect([p.couple, q.couple, p.age! >= 18, !!p.kin?.includes(q.id), p.home === q.home], `${at.join(' ')} ${p.id}`).toEqual([q.id, p.id, true, false, true])
         const site = byId(w.sites, m.site)!
         // (a walk of two is seen anywhere)
         if (byId(ALL.scenes, m.scene)!.haul) {
