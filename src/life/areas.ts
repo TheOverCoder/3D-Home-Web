@@ -68,9 +68,9 @@ export const isOpen = (a: Area, t: number): boolean =>
   })
 /** What is everybody's, also at a party: the toilet, its door, the sink. */
 export const PASSING: ReadonlySet<Sort> = new Set<Sort>(['toilet', 'wait', 'basin'])
-/** the small things people do anywhere: a yawn, and what is about nothing but the two of them (a chat, a hug) */
+/** the small things people do anywhere: a yawn, and what is about nothing but the two of them (a chat, a hug, a couple's slow dance) */
 const SMALL = new Set(['all', 'friends', 'feel', 'love'])
-const small = (row: Offer | Scene) => ('here' in row && !!row.here) || (!!row.tags?.length && row.tags.every((id) => SMALL.has(id)))
+export const isSmall = (row: Offer | Scene) => ('here' in row && !!row.here) || ('couple' in row && !!row.couple) || (!!row.tags?.length && row.tags.every((id) => SMALL.has(id)))
 /** In the yard there are no rooms: there a thing is the place by itself. A stall is a shop, a booth's basin is where hands are
  *  washed (and no mirror to dress before); a bench is no bar, and the square no party. */
 const GIVES: Partial<Record<Sort, readonly AreaTagId[]>> = { stall: ['shop'], counter: ['shop'], line: ['wash'], basin: ['toilet'], toilet: ['toilet'], wait: ['toilet'] }
@@ -91,7 +91,7 @@ export function belongs(w: World, p: Person, row: Offer | Scene, s: Site, t: num
   if (!mayEnter(p, a.tags)) return false
   if (!isOut(a)) return true
   if (!isOpen(a, t)) return false
-  return PASSING.has(s.sort) || (row.in ? isOwn(row, a) : small(row))
+  return PASSING.has(s.sort) || (row.in ? isOwn(row, a) : isSmall(row))
 }
 /** Whether a spot is in somebody's own rooms: for who lives there, and who does something with one of them. */
 export const isPrivate = (w: World, s: Site): boolean => s.of !== undefined && !isOut(areaOf(w, s))

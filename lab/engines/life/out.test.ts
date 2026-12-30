@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { areaOf, belongs, isOpen, isOut, type Area } from '../../../src/life/areas'
+import { areaOf, belongs, isOpen, isOut, isSmall, type Area } from '../../../src/life/areas'
 import { arrives } from '../../../src/life/read'
 import { DAY, HOUR, byId, type Move, type Offer, type Person, type Scene, type World } from '../../../src/life/rows'
 import { faults } from '../../../src/life/rules'
@@ -77,7 +77,7 @@ test('there one does what is done there, and small things; and what is for such 
       // (a yawn is everybody's, by the clock, wherever they are)
       if (!('every' in row && row.every)) all[kind]++
       if (own) its[kind]++
-      expect(own || row.tags!.every((id) => ['all', 'friends', 'feel', 'love'].includes(id)), `${was}: ${row.id}`).toBe(true)
+      expect(own || isSmall(row), `${was}: ${row.id}`).toBe(true)
       expect(isOpen(a, m.from) || isOpen(a, m.from - 0.8 * HOUR), `${was}: ${row.id} at ${(m.from % DAY) / HOUR}`).toBe(true)
     }
     for (const m of Object.values(lists).flat()) if (rowOf(w, m)?.in?.every((id) => id === 'party' || id === 'bar')) expect(areaOf(w, byId(w.sites, m.site)), `${was}: ${m.offer ?? m.scene}`).toBe(a)

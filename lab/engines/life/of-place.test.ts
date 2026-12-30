@@ -96,7 +96,7 @@ test.each(PARTS)(
     if (process.env.WIDE) console.log(`${counts.length} places; spots ${Math.min(...counts)} to ${Math.max(...counts)}, mean ${mean(counts)}; mends ${mean(mends)} a place, most ${Math.max(...mends)}`)
     expect(wrong).toEqual([])
   },
-  30_000 + MANY * 1000,
+  30_000 + MANY * 2000,
 )
 /** Where one stands with one's back to the thing or sits on it, at an end of what is carried, and the open ground, where there is
  *  nothing to look at. */

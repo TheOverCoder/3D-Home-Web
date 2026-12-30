@@ -158,6 +158,7 @@ test('a couple’s scene is written only for a couple, both of 18 and over and n
       people: [person('a', 0.8), { ...person('b', 0.8), ...b }],
       sites: [...WORLD.sites, ...spots],
       rows: { ...ALL, offers: WORLD.rows.offers, scenes: [{ ...any, odds: 9 }], events: [] },
+      ...(any.in && { areas: [{ id: 'here', tags: any.in, at: [0, 0], r: 60 }] }),
     })
     const day = (b: Partial<Person>) => write(world(b), begin(world(b)), 2 * DAY)
     const did = (b: Partial<Person>) => day(b).lists.b.filter((m) => m.scene === what).length

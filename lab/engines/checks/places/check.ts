@@ -1,4 +1,4 @@
-import { AREA_TAGS, areaTag, mayEnter } from '../../../../src/life/areas'
+import { AREA_TAGS, areaTag, isSmall, mayEnter } from '../../../../src/life/areas'
 import { arrives } from '../../../../src/life/read'
 import { DAY, HOUR, INSIDE, type Person, type Scene, type Sort } from '../../../../src/life/rows'
 import { bodyFor, oldEnough, oneOf } from '../../../../src/life/tags'
@@ -120,7 +120,7 @@ export class Tally {
         if (spot.room && areaTag(word)?.own && place[0] === '#') {
           const all = (this.inside.get(place) ?? 0) + 1
           this.inside.set(place, all)
-          if (!(row.in as readonly string[] | undefined)?.includes(word)) this.finds.add('alien', nameOf(place), `${first}: ${row.why}`, show)
+          if (!isSmall(row) && !(row.in as readonly string[] | undefined)?.includes(word)) this.finds.add('alien', nameOf(place), `${first}: ${row.why}`, show)
         }
         if (row.in && !home && !row.in.some((t) => spot.words.includes(t))) {
           const to = this.away.get(row.id) ?? new Map<string, number>()
@@ -130,15 +130,15 @@ export class Tally {
         }
         d.hours.push({ h: (at % DAY) / HOUR, n: q.n, t: at, who: p.id, first })
       }
-    for (const place of new Set(q.rooms.flatMap((r) => r.tags.map((t) => `#${t}`)))) {
+    // (a room of a house nobody lives in is shut to all, unless one goes out to it)
+    const open = q.rooms.filter((r) => w.people.some((p) => p.home === r.home) || r.tags.some((t) => areaTag(t)?.own))
+    for (const place of new Set(open.flatMap((r) => r.tags.map((t) => `#${t}`)))) {
       const was = this.stood.get(place)
       if (wants(place)) this.stood.set(place, { days: (was?.days ?? 0) + q.days, n: (was?.n ?? 0) + 1, first: was?.first ?? q.n })
     }
-    for (const r of q.rooms) {
+    for (const r of open) {
       if (!r.tags.some((t) => wants(`#${t}`))) continue
-      // (a room of a house nobody lives in is shut to all, unless one goes out to it)
-      const for_ = w.people.some((p) => p.home === r.home) || r.tags.some((t) => areaTag(t)?.own)
-      if (for_ && !come.has(r.home)) this.finds.add('empty', r.tags.map((t) => nameOf(`#${t}`)).join(' '), `מקום ${q.n}`, this.show(q.n, 12 * HOUR))
+      if (!come.has(r.home)) this.finds.add('empty', r.tags.map((t) => nameOf(`#${t}`)).join(' '), `מקום ${q.n}`, this.show(q.n, 12 * HOUR))
     }
     for (const r of [...w.rows.offers, ...w.rows.scenes]) {
       if (r.leads) this.follows.add(r.leads.offer)
