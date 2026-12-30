@@ -3,6 +3,7 @@ import { faults } from '../../../src/life/rules'
 import { DAY, HOUR, byId, type Move, type Offer, type Person, type State, type World } from '../../../src/life/rows'
 import { arrives } from '../../../src/life/read'
 import { begin, write } from '../../../src/life/write'
+import { ALL } from './events'
 import { townOf } from './people.hunt'
 
 // What is not chosen by need: what everybody does now and then (a clock), a habit (the same clock, only for who has it), the
@@ -10,7 +11,7 @@ import { townOf } from './people.hunt'
 
 const own = (o: Partial<Offer> & Pick<Offer, 'id' | 'act' | 'by'>): Offer => ({ need: 'rest', gives: 0.05, secs: [4, 8], sign: { picture: 'look' }, why: 'בדיקה', ...o })
 const ROWS: readonly Offer[] = [
-  own({ id: 'yawns', act: 'yawn', by: [], here: true, every: [5, 9] }),
+  own({ id: 'yawns', act: 'belly', by: [], here: true, every: [5, 9] }),
   own({ id: 'errand', act: 'count', by: ['step', 'wall', 'lamp', 'road'], every: [4, 7], leads: { offer: 'sighs', odds: 1 } }),
   own({ id: 'errand-too', act: 'count', by: ['tree', 'road'], every: [4, 7] }),
   own({ id: 'sighs', act: 'sigh', by: [], here: true, odds: 0 }),
@@ -22,12 +23,12 @@ const ROWS: readonly Offer[] = [
 ]
 const rares = (n: number) => Array.from({ length: n }, (_, k) => own({ id: `odd${k}`, act: 'handstand', by: ['grass', 'square', 'wall'], tags: ['wild'], odds: 1 }))
 const DAYS = 4
-/** Towns of random people with these rows beside the real ones, and the days that are written there. */
+/** Towns of random people with these rows beside the real ones (but for those that come by a clock; none given: all as they are), and the days that are written there. */
 const lived = (more: readonly Offer[], as: (p: Person) => Person = (p) => p, days = DAYS): { w: World; s: State }[] =>
   [3, 5, 9].map((n) => {
     const t = townOf(n, 'town', 5)
     if (typeof t === 'string') throw new Error(t)
-    const w: World = { ...t, people: t.people.map(as), rows: { ...t.rows, offers: [...t.rows.offers, ...more] } }
+    const w: World = { ...t, people: t.people.map(as), rows: { ...t.rows, offers: more.length ? [...t.rows.offers.filter((o) => !o.every), ...more] : t.rows.offers } }
     // (day by day, as a list lets go of what is long over)
     let s = begin(w)
     const lists = Object.fromEntries(w.people.map((p) => [p.id, [] as Move[]]))
@@ -105,7 +106,8 @@ test('tipsy passes: who had a drink sways for a while, who likes one in the even
 
 test('one call or many, and through text: the same days', () => {
   const [{ w }] = lived([...ROWS, ...rares(3)], (p) => ({ ...p, tags: { ...p.tags, wild: 1, smoke: 1, tipsy: 1 } }), 1) // prettier-ignore
-  const at = 3 * DAY
+  // (longer than a list keeps)
+  const at = 5 * DAY
   const one = write(w, begin(w), at)
   let many = begin(w)
   for (let t = 0; t <= at; t += 0.37 * HOUR) many = JSON.parse(JSON.stringify(write(w, many, Math.min(t, at))))
@@ -115,4 +117,18 @@ test('one call or many, and through text: the same days', () => {
     const l = (s: State) => s.lists[p.id].filter((m) => m.from > from && m.to < at)
     expect(l(many), p.id).toEqual(l(one))
   }
+}, 60_000)
+
+test('the small things everybody does: each now and then, a handful a day and never the whole of it, and never told', () => {
+  const small = new Set(ALL.offers.filter((o) => o.here).map((o) => o.id))
+  const seen = new Set<string>()
+  for (const { p, l } of each(lived([]))) {
+    const of = l.filter((m) => m.offer && small.has(m.offer))
+    for (const m of of) seen.add(m.offer!)
+    if (process.env.WIDE) console.log(p.id, p.age, (of.length / DAYS).toFixed(1), (of.reduce((n, m) => n + m.to - m.from, 0) / DAYS).toFixed(0), 's a day of', (l.length / DAYS).toFixed(1), 'moves')
+    expect(of.length / DAYS, p.id).toBeGreaterThan(3)
+    expect(of.reduce((n, m) => n + m.to - m.from, 0) / DAYS, p.id).toBeLessThan(0.08 * DAY)
+  }
+  // (those of the summer and of the winter are not in one month, and a place that says none has both)
+  expect([...small].filter((id) => !seen.has(id))).toEqual([])
 }, 60_000)

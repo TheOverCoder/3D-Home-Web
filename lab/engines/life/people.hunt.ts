@@ -339,7 +339,8 @@ export function judged(v: Lived, from = 0, to = v.until): Found[] {
       if (!m.sign || !(m.sign.hand || m.sign.picture || m.sign.line)) say('sign', p.id, m.from, `${m.offer ?? m.scene ?? 'a stop'} shows nothing`, -1)
       const [o, sc, at] = [offer.get(m.offer ?? ''), scene.get(m.scene ?? ''), site.get(m.site ?? '')]
       if ((m.offer && !o) || (m.scene && !sc)) return say('row', p.id, m.from, `no such row: ${m.offer ?? m.scene}`, -1)
-      if ((o || sc) && !at) say('row', p.id, m.from, `${m.offer ?? m.scene} at a site that is none: ${m.site}`, -1)
+      if (o?.here && (at || m.way || m.hides)) say('where', p.id, m.from, `${o.id} is done on the spot, and not at ${m.site ?? 'the end of a way'}`, -1)
+      if ((o || sc) && !at && !o?.here) say('row', p.id, m.from, `${m.offer ?? m.scene} at a site that is none: ${m.site}`, -1)
       // (seen in the open, not seen inside)
       if (!!at && INSIDE.has(at.sort) !== !!m.hides) say('hides', p.id, m.from, `${m.offer ?? m.scene} at ${at.id}: ${m.hides ? 'not seen in the open' : 'seen inside'}`, -1)
       if (!at && m.hides) say('hides', p.id, m.from, 'not seen, at no site', -1)
@@ -752,7 +753,8 @@ export function seen(v: Lived, days: number): Seen {
       const d = Math.floor(from / DAY)
       if (d >= days || d < 0) continue
       const r = row(m)
-      if (!what || m.to - from <= 1) continue
+      // (a yawn makes no day any richer)
+      if (!what || m.to - from <= 1 || byId(w.rows.offers, m.offer)?.here) continue
       // (meals and sleep are not what a day is told apart by)
       if (!(m.hides && (r?.need === 'sleep' || r?.need === 'food'))) time[d].set(what, (time[d].get(what) ?? 0) + m.to - from)
       if (m.hides) continue

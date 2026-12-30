@@ -50,6 +50,8 @@ const GROWS: Record<Need, number> = { sleep: 0.02, food: 0.08, rest: 0.12, fun: 
 const UNSEEN = 0.3
 /** the clocks begin at this hour of the first day; a rare thing comes between these hours */
 const FIRST = 6
+/** how far back a clock looks for its last time: no `every` is longer */
+const BACK = 2 * DAY
 const RARE = [8, 20] as const
 /** what must follow a thing is done where it can be within so many metres (the judge's rule too) */
 const FOLLOWS = 15
@@ -889,7 +891,8 @@ function due(d: Desk, p: Person, t: number): Can[][] {
   const { clocks } = canOf(d, p)
   if (!clocks.size) return []
   const [l, was] = [d.lists[p.id], new Map<string, Move>()]
-  for (let k = l.length - 1; k >= 0 && was.size < clocks.size; k--) {
+  // (no further back than every list goes, however many calls wrote it: whatever was longer ago is due)
+  for (let k = l.length - 1; k >= 0 && was.size < clocks.size && l[k].to > t - BACK; k--) {
     const o = l[k].offer ? d.book.offers.get(l[k].offer!) : undefined
     if (o?.every && !was.has(clockOf(o)) && arrives(l[k]) < l[k].to) was.set(clockOf(o), l[k])
   }

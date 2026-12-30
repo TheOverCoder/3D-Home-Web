@@ -98,6 +98,9 @@ test('a row can happen: its sort is somewhere, and what it needs is not against 
   for (const s of SORTS) if (!LATER.has(s)) expect(there, s).toContain(s)
   for (const o of [...offers, ...scenes]) {
     if (o.hours) expect(o.hours[1] - o.hours[0], o.id).toBeGreaterThanOrEqual(2)
+    // (a clock looks two days back, and what is done on the spot comes by one)
+    if (o.every) expect([o.every[0] < o.every[1], o.every[1] <= 48], o.id).toEqual([true, true])
+    if ('here' in o) expect([o.by.length, !!o.every, o.kg], o.id).toEqual([0, true, undefined])
     if (!('act' in o)) continue
     expect(o.wet && o.dry, o.id).toBeFalsy()
     // (in the rain one plays, and nobody works without a roof)
