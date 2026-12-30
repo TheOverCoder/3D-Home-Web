@@ -9,9 +9,9 @@ export const SHOTS: Shots = {
   ],
   'tie-shoe': [
     { u: 0.3, view: 0.7 },
-    { u: 0.5, view: 1.5 },
+    { u: 0.5, view: 1.4 },
     { u: 0.8, view: 0.2 },
-    { u: 0.5, near: 'hand', zoom: 4, view: 0.7 },
+    { u: 0.5, near: 'hand', zoom: 3, view: 1.3 },
   ],
   cough: [
     { u: 0.27, view: 0.7 },
@@ -50,15 +50,15 @@ export const SHOTS: Shots = {
     { u: 0.98, near: 'mouth', zoom: 4, view: 0.5 },
   ],
   hot: [
-    { u: 0.05, view: 0.5 },
-    { u: 0.45, view: 0.9 },
-    { u: 0.7, view: -0.5 },
-    { u: 0.05, near: 'mouth', zoom: 3, view: 0.5 },
+    { u: 0.05, view: 0.4 },
+    { u: 0.75, view: 0.4 },
+    { u: 0.3, view: 0.9 },
+    { u: 0.05, near: 'mouth', zoom: 3, view: 0.4 },
   ],
   hiccup: [
-    { u: 0.06, view: 0.6 },
-    { u: 0.245, view: 0.6 },
-    { u: 0.55, view: 0.6 },
-    { u: 0.78, view: 0.6 },
+    { u: 0.17, view: 0.5 },
+    { u: 0.36, view: 0.4 },
+    { u: 0.65, view: 0.6 },
+    { u: 0.81, view: 0.5 },
   ],
 }

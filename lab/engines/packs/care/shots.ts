@@ -27,9 +27,9 @@ export const SHOTS: Shots = {
   ],
   comb: [
     { u: 0.12, view: -0.9 },
-    { u: 0.22, near: 'mouth', zoom: 4, view: -0.8 },
+    { u: 0.12, near: 'mouth', zoom: 3, view: -1.1 },
     { u: 0.78, view: 0.7 },
-    { u: 0.52, view: -2.4 },
+    { u: 0.55, view: -1.2 },
   ],
   'face-splash': [
     { u: 0.06, view: 1.1 },
@@ -50,10 +50,10 @@ export const SHOTS: Shots = {
     { u: 0.88, view: 0.5 },
   ],
   'mirror-pose': [
-    { u: 0.14, view: -0.7 },
-    { u: 0.5, view: 0.8 },
-    { u: 0.85, view: 0.9 },
-    { u: 0.14, view: 2.6 },
+    { u: 0.2, view: -0.7 },
+    { u: 0.7, view: 0.8 },
+    { u: 0.2, view: 2.6 },
+    { u: 0.7, view: 2.6 },
   ],
   outfit: [
     { u: 0.02, view: 0.9 },

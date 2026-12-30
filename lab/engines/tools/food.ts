@@ -58,7 +58,7 @@ export const FOOD: Record<string, Tool> = {
         slab(0.006 * b, 0.007 * b, 0.05, ink('#f6c945')),
         slab(0.0185 * b, 0.021 * b, 0, crumb, 0, crust),
       ]
-      return { parts, grip: { at: [0.029 * b, 0, 0], along: [0, 0, 1], out: [-1, 0, 0], palm: true }, mouth: { at: [0, w / 2, z * 0.5], along: [0, 0, 1] } }
+      return { parts, grip: { at: [0, -0.004, -0.012 * b], along: [0, 0, 1], out: [0, 1, 0], palm: true }, mouth: { at: [0, w / 2, z * 0.5], along: [0, 0, 1] } }
     },
   ],
   noodles: [
@@ -144,7 +144,7 @@ export const FOOD: Record<string, Tool> = {
         const s = spin([[0, 0], [r * 0.96, 0], [r, 0.0035], [r * 0.96, 0.007], [0, 0.007]], 12).paint((x, _y, z) => (Math.hypot(x, z) > r * 0.9 ? skin : flesh)) // prettier-ignore
         parts.push(s.place([(-0.03 - 0.021 * k) * b, t - 0.0005 + (k % 2) * 0.004, 0.024 * Math.sin(k * 2.4) * b], [k % 2 ? 0.12 : 0, 0, k % 2 ? 0.2 : 0]))
       }
-      return { parts, grip: { at: [0.05 * b, t + r * 1.9, 0], along: [-1, 0, 0], out: [0, -1, 0], palm: true }, hangs: true }
+      return { parts, grip: { at: [0.105 * b, t + r * 1.9, 0], along: [-1, 0, 0], out: [0, -1, 0], palm: true }, hangs: true }
     },
   ],
   salt: [
@@ -158,6 +158,23 @@ export const FOOD: Record<string, Tool> = {
         spin([[0, r * 0.4], [r * 0.6, r * 0.42], [r * 0.9, r * 0.82], [r * 0.45, r * 1.12], [0, r * 1.25]], 14, { lift: (i) => (i === 3 ? d.in(0, 0.002) : 0) }).fill([0.97, 0.97, 0.96]), // prettier-ignore
       ]
       return { parts, grip: { at: [0, 0, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true }, hangs: true }
+    },
+  ],
+  'salt-fall': [
+    'קמצוץ מלח',
+    ['דק', 'גס'],
+    (o) => {
+      // (what falls from between the fingers: grains, more of them near the hand and wider apart below)
+      const [L, b] = [0.42 * o.big, o.big]
+      const at = Array.from({ length: 34 }, (_, k): V3 => {
+        const u = (k / 33) ** 1.3
+        const [a, r] = [k * 2.4, (0.004 + 0.022 * u) * b]
+        return [Math.cos(a) * r, -L * u, Math.sin(a) * r]
+      })
+      const parts = at.map((p) => blob((o.style ? 0.0062 : 0.005) * b, 0).fill([1, 1, 1]).place(p)) // prettier-ignore
+      // (a hair through them all makes them one thing; too thin to be seen)
+      parts.push(tube(at, 0.0006 * b, { seg: 3, steps: 1 }).fill([1, 1, 1]))
+      return { parts, grip: { at: [0, 0.004, 0], along: [1, 0, 0], out: [0, -1, 0], palm: true }, hangs: true }
     },
   ],
   bottle: [

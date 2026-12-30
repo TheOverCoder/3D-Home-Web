@@ -74,6 +74,7 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   'skipping-rope': [0.2, 24],
   icecream: [0.15, 30],
   sandwich: [0.25, 0],
+  'salt-fall': [0.01, 0],
   noodles: [0.6, 0],
   chopsticks: [0.03, 16],
   pizza: [0.2, 30],
