@@ -1,7 +1,7 @@
 import { dice } from '../lib/dice'
 import { PASSING, areaOf, belongs, isOpen, isOut, isPrivate, type Area } from './areas'
 import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from './care'
-import { ROUND, follows, reached } from './follow'
+import { ROUND, follows, ofDoor, reached } from './follow'
 import { fromBox, ground, type Disc, type Land } from './ground'
 import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { clears, endsOf, rest, short, standing, standsOf, turning } from './loose'
@@ -1172,8 +1172,6 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
   // (so long after the last time that it is urgent, they hurry)
   const before = l.findLast((m) => m.offer && !!d.book.offers.get(m.offer)?.by.includes('toilet') && arrives(m) < m.to)
   const quick = before && t - before.to > (c.o.every?.[1] ?? Infinity) * HOUR ? HURRY : 1
-  /** (in a room the door and the place beside it are two things of one home) */
-  const at = (q: Site | undefined, s: Site) => !!q && (q.thing === s.thing || (q.of !== undefined && q.of === s.of))
   let since = t
   for (let k = l.length - 1; door && l[k]?.site === door.id; k--) since = arrives(l[k])
   const others = d.w.people.filter((q) => q !== p)
@@ -1182,7 +1180,7 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
     const free = open(d, [p], s, t)
     const out = Math.max(t, ...others.flatMap((q) => tail(d.lists[q.id], t).flatMap((m) => (m.site === s.id ? [m.to] : []))))
     // (who waits there goes in first)
-    if ((!free && out === t) || (!at(door, s) && others.some((q) => waits(last(d, q.id)) && at(d.book.sites.get(last(d, q.id).site!), s)))) return []
+    if ((!free && out === t) || (!ofDoor(door, s) && others.some((q) => waits(last(d, q.id)) && ofDoor(d.book.sites.get(last(d, q.id).site!), s)))) return []
     const there = t + far(was.at, s.foot) / (p.walk * quick)
     return [{ s, free, there, out, k: Math.max(there, out) }]
   })
@@ -1191,7 +1189,7 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
     // (a moment after the other one, who sets off first)
     const to = out + 0.5
     if (free || !wait || (door ? to - since > QUEUE.most : to - there > QUEUE.soon)) continue
-    const spots = at(door, s) ? [door!] : (d.book.sorts.get('wait') ?? []).filter((q) => at(q, s) && open(d, [p], q, t))
+    const spots = ofDoor(door, s) ? [door!] : (d.book.sorts.get('wait') ?? []).filter((q) => ofDoor(q, s) && open(d, [p], q, t))
     if (spots.some((q) => does(d, p, wait, q, t, (at) => Math.max(0.5, to - at), because, undefined, quick))) return true
   }
   return false
@@ -1281,6 +1279,8 @@ function next(d: Desk, p: Person, t: number) {
   }
 
   if (now.does === 'sleep') {
+    // (nobody goes to bed when it is time for the toilet)
+    if (after?.need !== 'sleep' && due(d, p, t).some((l) => l.some((c) => c.o.by.includes('toilet') && anywhere(c, byClock(p, c.o))))) return
     const l = d.w.rows.offers.filter((o) => o.need === 'sleep' && spots(o).includes(own) && may(d, p, o, t))
     const bed = l.length ? l.reduce((a, b) => (b.gives * b.secs[1] > a.gives * a.secs[1] ? b : a)) : undefined
     if (bed ? does(d, p, bed, own, t, (there) => Math.max(5, now.to - there)) : shelters(d, p, t, (there) => Math.max(5, now.to - there), false)) return
@@ -1432,6 +1432,9 @@ function next(d: Desk, p: Person, t: number) {
     const load = rows.flatMap((r) => (r && 'roles' in r && r.haul) || [])[0]
     const away = !!load && !!d.w.loose?.some((q) => q.what === load.what && thingAtStand(d, q.what, t).at !== q.stands[0])
     if (load && (!d.w.loose?.some((q) => q.what === load.what) || (load.back && !away))) return []
+    // (nobody brings back what another has just had brought there, to use it)
+    const used = (r: Goal['steps'][number]) => !!d.book.scenes.get(r.does)?.haul && d.book.scenes.get(r.does)!.haul!.what === load!.what
+    if (load?.back && d.w.people.some((q) => q !== p && ((a) => !!a && a.g !== g && a.step < a.g.steps.length && a.g.steps.some(used))(aimOf(d, q, t)))) return []
     const start = away && !load.back ? 1 : 0
     for (const r of rows) {
       if (!r || barred(d, p).has(r) || !timely(d, r, t)) return []

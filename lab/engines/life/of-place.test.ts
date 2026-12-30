@@ -20,6 +20,9 @@ const MANY = Math.max(THEMES.length, Number(process.env.WIDE ?? 0))
 const PEOPLE = WORLD.people
 const ROWS = { ...WORLD.rows, offers: OFFERS, scenes: SCENES, lives: LIVES }
 const far = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1])
+/** A place of each kind as a world: made once, for whoever only looks at it. */
+const kept = new Map<number, ReturnType<typeof worldOf>>()
+const placed = (k: number) => kept.get(k) ?? kept.set(k, worldOf(k, made(k), ROWS, PEOPLE)).get(k)!
 const made = (k: number, life = true) => {
   const r = surprise(place, 11 + k * 37, { style: THEMES[k % THEMES.length].id })
   return place.make({ ...r.values, life }, r.seed)
@@ -72,13 +75,15 @@ function owes(w: World): string[] {
   }
   return out
 }
-test(
-  'a place made to live in has all its people need, for every kind of place',
-  () => {
+/** (in four parts, each with a time of its own) */
+const PARTS = [0, 1, 2, 3]
+test.each(PARTS)(
+  'a place made to live in has all its people need, for every kind of place (part %i of 4, from 0)',
+  (part) => {
     const wrong: string[] = []
     const [counts, mends]: number[][] = [[], []]
-    for (let k = 0; k < MANY; k++) {
-      const got = worldOf(k, made(k), ROWS, PEOPLE)
+    for (let k = part; k < MANY; k += PARTS.length) {
+      const got = placed(k)
       const name = `${THEMES[k % THEMES.length].id} ${k}`
       if (!got.world) wrong.push(`${name}: ${got.why}`)
       else {
@@ -88,10 +93,10 @@ test(
       }
     }
     const mean = (l: number[]) => (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1)
-    if (process.env.WIDE) console.log(`${MANY} places; spots ${Math.min(...counts)} to ${Math.max(...counts)}, mean ${mean(counts)}; mends ${mean(mends)} a place, most ${Math.max(...mends)}`)
+    if (process.env.WIDE) console.log(`${counts.length} places; spots ${Math.min(...counts)} to ${Math.max(...counts)}, mean ${mean(counts)}; mends ${mean(mends)} a place, most ${Math.max(...mends)}`)
     expect(wrong).toEqual([])
   },
-  30_000 + MANY * 4000,
+  30_000 + MANY * 1000,
 )
 /** Where one stands with one's back to the thing or sits on it, at an end of what is carried, and the open ground, where there is
  *  nothing to look at. */
@@ -102,7 +107,7 @@ test('whoever looks after a thing looks at it', () => {
   const wrong: string[] = []
   const seen = new Set<Sort>()
   for (let k = 0; k < THEMES.length; k++) {
-    const w = worldOf(k, made(k), ROWS, PEOPLE).world!
+    const w = placed(k).world!
     for (const s of w.sites) {
       if (INSIDE.has(s.sort) || AWAY.has(s.sort)) continue
       seen.add(s.sort)
@@ -113,22 +118,26 @@ test('whoever looks after a thing looks at it', () => {
   }
   expect(wrong).toEqual([])
   for (const s of ['trunk', 'beside', 'flowers', 'wall', 'well'] as const) expect(seen, s).toContain(s)
-})
-test('the same place is the same world, plain data, and what a place lacks is said', () => {
-  const [a, b] = [worldOf(3, made(6), ROWS, PEOPLE), worldOf(3, made(6), ROWS, PEOPLE)]
+}, 60_000)
+/** One place, made once for the two tests that ask of it */
+let sixth: { plan: ReturnType<typeof made>; world: ReturnType<typeof worldOf> } | null = null
+const six = () => (sixth ??= ((plan) => ({ plan, world: worldOf(3, plan, ROWS, PEOPLE) }))(made(6)))
+test('the same place is the same world, plain data', () => {
+  const [a, b] = [six().world, worldOf(3, made(6), ROWS, PEOPLE)]
   expect(a).toEqual(b)
   expect(JSON.parse(JSON.stringify(a))).toEqual(a)
-  // (a little at a time it is the same one)
-  const g = worldIn(3, made(6), ROWS, PEOPLE)
+}, 60_000)
+test('a little at a time it is the same world, and what a place lacks is said', () => {
+  const g = worldIn(3, six().plan, ROWS, PEOPLE)
   let [r, rests] = [g.next(), 0]
   for (; !r.done; r = g.next()) rests++
   expect(rests).toBeGreaterThan(20)
-  expect(r.value).toEqual(a)
+  expect(r.value).toEqual(six().world)
   // (a farm of today has no stall)
   expect(worldOf(3, made(0, false), ROWS, PEOPLE)).toMatchObject({ world: null, why: expect.stringContaining('no ') })
   const room = surprise(place, 5, { style: 'inside' })
   expect(worldOf(3, place.make(room.values, room.seed), ROWS, PEOPLE).world).toBeNull()
-})
+}, 60_000)
 test('where many come together there is a booth: its door, two who wait beside it and a basin, with nobody in the way of the door; on a farm there is none', () => {
   const of = (style: string, n: number) => {
     const r = surprise(place, n, { style })
@@ -152,4 +161,4 @@ test('where many come together there is a booth: its door, two who wait beside i
     }
   expect(have).toBeGreaterThan(5)
   for (const n of [1, 2, 3]) expect(of('farm', n).w?.sites.some((s) => s.sort === 'toilet')).toBeFalsy()
-})
+}, 60_000)

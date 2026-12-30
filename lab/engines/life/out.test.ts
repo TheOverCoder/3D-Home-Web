@@ -9,7 +9,7 @@ import { townOf } from './people.hunt'
 // Going out: a house that holds a party, a house that is a bar. Whoever comes behaves as one does there, stays a while and
 // goes home; nobody young goes into a bar. (Which act belongs to which place is the rows' to say; the rule is src/life/areas.ts.)
 
-// (a list keeps the last three days)
+// (a list keeps the last two days and a half)
 const DAYS = 3
 /** Places with a party in one of their houses, and with a bar. */
 const PARTIES: [string, number][] = [['town', 1], ['town', 13], ['island', 7]] // prettier-ignore

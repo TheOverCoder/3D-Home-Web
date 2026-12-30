@@ -240,33 +240,45 @@ test('the rows of what happens: each is told for him and for her, and none is na
   expect(ALL.events.length).toBeGreaterThanOrEqual(18)
 })
 
-test('thirty towns, three days: hardly a meal is missed, and no one thing happens in more than a fifth of the days', () => {
-  let [missed, meals, days] = [0, 0, 0]
-  const whose: Record<string, number> = {}
-  const seen: Record<string, number> = {}
-  for (let k = 0; k < (process.env.WIDE ? 30 : 10); k++) {
-    const w = town(k, {})
-    let s = begin(w)
-    for (let day = 0; day < 3; day++) {
-      // (each day as it is over, while all of it is still written)
-      s = write(w, s, (day + 1) * DAY)
-      for (const p of w.people)
-        for (const b of byId(w.rows.lives, p.life)!.blocks) {
-          if (b.does !== 'food') continue
-          meals++
-          const [from, to] = [day * DAY + (b.from - 0.8) * HOUR, day * DAY + (b.to + 0.8) * HOUR]
-          if (s.lists[p.id].some((m) => m.to > from && m.from < to && (byId(w.rows.offers, m.offer ?? '') ?? byId(w.rows.scenes, m.scene ?? ''))?.need === 'food')) continue
-          missed++
-          whose[p.id] = (whose[p.id] ?? 0) + 1
-        }
-      days++
-      for (const id of new Set(s.notes.filter((n) => Math.floor(n.t / DAY) === day).map((n) => n.did))) if (byId(ALL.events, id)) seen[id] = (seen[id] ?? 0) + 1
-    }
+/** Three days of one town: its meals and the missed ones, by whom, and what happened on how many days. Lived once. */
+type Three = { meals: number; missed: string[]; happened: string[] }
+const three = new Map<number, Three>()
+function threeDays(k: number): Three {
+  const kept = three.get(k)
+  if (kept) return kept
+  const out: Three = { meals: 0, missed: [], happened: [] }
+  const w = town(k, {})
+  let s = begin(w)
+  for (let day = 0; day < 3; day++) {
+    // (each day as it is over, while all of it is still written)
+    s = write(w, s, (day + 1) * DAY)
+    for (const p of w.people)
+      for (const b of byId(w.rows.lives, p.life)!.blocks) {
+        if (b.does !== 'food') continue
+        out.meals++
+        const [from, to] = [day * DAY + (b.from - 0.8) * HOUR, day * DAY + (b.to + 0.8) * HOUR]
+        if (s.lists[p.id].some((m) => m.to > from && m.from < to && (byId(w.rows.offers, m.offer ?? '') ?? byId(w.rows.scenes, m.scene ?? ''))?.need === 'food')) continue
+        out.missed.push(p.id)
+      }
+    for (const id of new Set(s.notes.filter((n) => Math.floor(n.t / DAY) === day).map((n) => n.did))) if (byId(ALL.events, id)) out.happened.push(id)
   }
+  three.set(k, out)
+  return out
+}
+const THIRTY = Array.from({ length: process.env.WIDE ? 30 : 10 }, (_, k) => k)
+// (two towns at a time, each pair with a time of its own; the test after them counts them all)
+test.each(THIRTY.filter((k) => k % 2 === 0))('towns %i and the next, three days: no child misses a meal', (k) => {
+  for (const n of [k, k + 1]) expect(threeDays(n).missed, `town ${n}`).not.toContain('child')
+}, 60_000) // prettier-ignore
+test('in all of them hardly a meal is missed, and no one thing happens in more than a fifth of the days', () => {
+  const all = THIRTY.map(threeDays)
+  const days = all.length * 3
+  const [meals, missed] = [all.reduce((a, q) => a + q.meals, 0), all.flatMap((q) => q.missed)]
+  const seen: Record<string, number> = {}
+  for (const id of all.flatMap((q) => q.happened)) seen[id] = (seen[id] ?? 0) + 1
   const shares = Object.entries(seen).toSorted((a, b) => b[1] - a[1])
-  log(`meals missed ${missed} of ${meals} ${JSON.stringify(whose)}; events in town days of ${days}: ${shares.map(([id, n]) => `${id} ${((n / days) * 100).toFixed(0)}%`).join(', ')}`)
-  expect(whose.child ?? 0).toBe(0)
-  expect(missed / meals).toBeLessThan(0.03)
+  log(`meals missed ${missed.length} of ${meals} ${missed.join()}; events in town days of ${days}: ${shares.map(([id, n]) => `${id} ${((n / days) * 100).toFixed(0)}%`).join(', ')}`)
+  expect(missed.length / meals).toBeLessThan(0.03)
   // (of ninety town days; of thirty, chance alone gives more)
   for (const [id, n] of shares) expect(n / days, id).toBeLessThanOrEqual(process.env.WIDE ? 0.22 : 0.3)
   // (and nothing that can happen in May, in a place with these things, never does)

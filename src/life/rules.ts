@@ -289,7 +289,9 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (![0, GRACE[m.scene ? 'scene' : 'offer']].some((s) => belongs(w, p, row, site, m.from - s))) no('area', `at ${site.id}, a place for ${areaOf(w, site)?.tags.join() ?? 'nothing of its own'}`)
   }
   if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
-  if (row.hours && !takesUp(w, s, p, m)) {
+  // (a carry is chosen when they come to the thing: its way with it is no other choice)
+  const goesOn = m.scene && byId(w.rows.scenes, m.scene)?.haul && m.from > (m.since ?? Infinity)
+  if (row.hours && !goesOn && !takesUp(w, s, p, m)) {
     const [from, to] = row.hours.map((h) => h * HOUR)
     const at = m.from % DAY
     const late = to + GRACE[m.scene ? 'scene' : 'offer']

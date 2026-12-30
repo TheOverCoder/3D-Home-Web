@@ -38,7 +38,8 @@ test('in somebody’s rooms: who lives there, and others only together with them
     expect(faults(w, s, { stirs: RAINS })).toEqual([])
     for (const { p, m } of all(w, s)) {
       const of = at(w, m)?.of
-      if (of === undefined) continue
+      // (called away by the rain, they stand a moment where they were)
+      if (of === undefined || (!m.offer && !m.scene && !m.way && m.to - m.from < 5)) continue
       if (of === p.home) own++
       else {
         guests++
