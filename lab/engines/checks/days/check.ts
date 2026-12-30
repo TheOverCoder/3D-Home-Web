@@ -90,5 +90,10 @@ const check: Check = {
       finds: list,
     }
   },
+  now({ place, show }) {
+    const finds = new Finds(KINDS)
+    if (place && show) told(finds, place, show)
+    return finds.list()
+  },
 }
 export default check

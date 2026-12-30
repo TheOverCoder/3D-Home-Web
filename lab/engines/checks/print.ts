@@ -1,5 +1,6 @@
 import { PARTS } from '../../people/engine/parts'
 import type { Card } from '../../people/engine/rules'
+import { clips } from '../motion/watch.check'
 import { CHECKS, checkOf } from './index'
 import { settled, times, whole, type Cards, type Check, type Report, type Values } from './shape'
 
@@ -24,7 +25,9 @@ export function text(c: Check, v: Values, r: Report, tables = true): string {
   return [`# ${c.title}`, said, r.sum, finds.length ? `${finds.length} ממצאים:` : 'הכול תקין', ...finds, ...(tables ? rows : [])].join('\n')
 }
 
-export function main(args: readonly string[]) {
+/** `library`: the file of the recorded movements, which the page fetches for itself. */
+export function main(args: readonly string[], library: string) {
+  clips(library)
   const [id] = args
   const c = checkOf(id)
   if (!c)

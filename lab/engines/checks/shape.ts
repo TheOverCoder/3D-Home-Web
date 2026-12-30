@@ -1,5 +1,7 @@
 import { DAY, HOUR } from '../../../src/life/rows'
 import type { Card } from '../../people/engine/rules'
+import type { Lived } from './lived'
+import type { One } from './people/check'
 
 // What a check is: a row with settings and a run, and what comes out of it. It knows nothing of the page nor of the terminal:
 // both ask it the same and show the same (page/checks-tab.ts, run.mjs). A check reads the engines and changes nothing.
@@ -10,8 +12,10 @@ export type Setting = { id: string; label: string } & (
 )
 export type Values = Readonly<Record<string, number | string>>
 
-/** What opens a find: the living world of a number at a moment, beside somebody; or an act; or a random person. */
-export type Show = { tab: 'life'; n: number; month: number; folk: boolean; t: number; who?: string } | { tab: 'doing'; act: string } | { tab: 'people'; seed: number }
+/** What opens a find: the living world of a number at a moment, beside somebody; or an act; or a random person; or what an
+ *  engine makes of a number. */
+export type Show =
+  { tab: 'life'; n: number; month: number; folk: boolean; t: number; who?: string } | { tab: 'doing'; act: string } | { tab: 'people'; seed: number } | { tab: 'thing'; id: string; seed: number }
 /** One trouble, however many times it was seen: `what` has no numbers of its own that change from run to run, for by its kind
  *  and its words it is known again in the next one. `note`: such a number, beside it. `raw`: the engine's own words of the first,
  *  for whoever mends it: only in the terminal and in what is copied. */
@@ -32,6 +36,13 @@ export type Step = { done: number; says: string; finds?: readonly Find[] }
 export type Cards = Map<string, Card>
 /** What a run is given beside its settings: the parts people wear. */
 export type By = { cards: Cards }
+/** What is on the page's screen: the place with its days so far, or the person. `show`: opens that place at a moment. */
+export type Now = {
+  place?: Lived
+  person?: One
+  /** what is drawn, and whether it was slow for a while */ screen?: { what: string; tris: number; draws: number; fps: number; slow: boolean }
+  show?: (n: number, t: number, who?: string) => Show
+}
 export type Check = {
   id: string
   title: string
@@ -40,6 +51,8 @@ export type Check = {
   kinds: Readonly<Record<string, Kind>>
   settings: readonly Setting[]
   run: (v: Values, by: By) => Generator<Step, Report>
+  /** what it can say at once of what is on the screen, with no run (`תמיד פועל`): only what is sure of so little */
+  now?: (n: Now, by: By) => readonly Find[]
 }
 
 /** The settings a check runs by, out of whatever was asked (a link, the terminal, what was kept): only its own, each in its

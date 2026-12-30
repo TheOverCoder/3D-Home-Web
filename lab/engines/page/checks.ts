@@ -24,6 +24,8 @@ export async function sliced(c: Check, v: Values, by: By, o: { step: (s: Step) =
   }
 }
 
+/** All that is open, in one list. */
+export const BUGS = '#checks/bugs'
 /** `#checks/places?places=4&who=home`: which check, and its settings. */
 export const linkOf = (c: Check, v: Values) => {
   const said = c.settings.filter((s) => v[s.id] !== s.usual).map((s) => `${s.id}=${encodeURIComponent(v[s.id])}`)

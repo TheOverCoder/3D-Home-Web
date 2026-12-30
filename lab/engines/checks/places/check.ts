@@ -233,5 +233,12 @@ const check: Check = {
     const { tables, finds } = tally.report()
     return { sum: `${made} מקומות, ${v.days} ימים בכל אחד: ${tally.acts} פעולות ב־${tables.length} סוגי מקומות`, tables, finds }
   },
+  now({ place, show }) {
+    if (!place || !show) return []
+    const tally = new Tally('all', show)
+    tally.add(place)
+    // (a few hours say what is wrong there, not what is missing)
+    return tally.finds.list().filter((f) => f.kind === 'young' || f.kind === 'outside')
+  },
 }
 export default check

@@ -62,13 +62,10 @@ export class Crowd {
     if (!grown(q) && changed(q.s.self)) this.finds.add('child', 'מתחת לגיל 18', first, show)
     if (!covered(q, 'top', this.cards)) this.finds.add('bare', 'חולצה', first, show)
     if (!covered(q, 'bottom', this.cards)) this.finds.add('bare', 'מכנסיים או חצאית', first, show)
-    const look = JSON.stringify([
-      q.w.skin,
-      q.w.hair,
-      ...Object.entries(q.w.parts)
-        .map(([slot, p]) => [slot, p!.id, p!.colors])
-        .sort(),
-    ])
+    const worn = Object.entries(q.w.parts)
+      .map(([slot, p]) => `${slot} ${p!.id} ${p!.colors?.join()}`)
+      .toSorted((a, b) => (a < b ? -1 : 1))
+    const look = JSON.stringify([q.w.skin, q.w.hair, worn])
     const twin = this.looks.get(look)
     if (twin !== undefined) this.finds.add('alike', 'נראים זהים', `אדם ${twin} ואדם ${q.seed}`, show)
     else this.looks.set(look, q.seed)
@@ -127,6 +124,11 @@ const check: Check = {
       yield { done: (k + 1) / n, says: `אדם ${from + k}`, ...(k % 50 === 49 && { finds: crowd.finds.list() }) }
     }
     return crowd.report()
+  },
+  now({ person }, { cards }) {
+    const crowd = new Crowd(cards)
+    if (person) crowd.add(person)
+    return crowd.finds.list()
   },
 }
 export default check

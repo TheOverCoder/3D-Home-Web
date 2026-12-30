@@ -3,6 +3,7 @@ import { creator } from '../../people/creator/app'
 import { dice } from '../base/dice'
 import { began, caresOf, things } from '../../../src/life/care'
 import { arrives, moveAt, read } from '../../../src/life/read'
+import { faults } from '../../../src/life/rules'
 import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type State, type World } from '../../../src/life/rows'
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
@@ -13,7 +14,7 @@ import { PlaceStage, type Actor } from '../place/stage'
 import { found, sameKept, tended, undone } from '../place/tended'
 import { seasonOf } from '../place/weather'
 import { cardsIn, peopleOf } from '../checks/lived'
-import type { Show } from '../checks/shape'
+import type { Now, Show } from '../checks/shape'
 import { begin, line, livesIn, LOOKS, Play, roomsOf, stir, tell, town, wishAt, write } from './joins'
 import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
 import type { Things } from './things'
@@ -173,6 +174,7 @@ export class Life {
     this.goal = null
     this.asked = null
     this.rains = []
+    this.stirs = 0
     this.mended = { hour: -1, at: 0, busy: false }
     this.gliding = false
     this.followed = null
@@ -314,6 +316,20 @@ export class Life {
       console.error(x)
     }
     mended.busy = false
+  }
+  /** The days that were written so far, for the checks that are always on; null where a hand had a part in them (a rain that was
+   *  called, a wish given, a place left by all): the judge would have to be told of it. */
+  lived(): { key: string; now: () => Now } | null {
+    const { world, state } = this
+    if (!world || !state || !this.play || world.left || this.stirs) return null
+    const day = dayOf(state.until)
+    return {
+      key: `life ${this.n} ${world.month} ${day}`,
+      now: () => ({
+        place: { n: this.n, world, rooms: roomsOf(world), days: day, lists: state.lists, faults: faults(world, state) },
+        show: (n, t, who) => ({ tab: 'life', n, month: world.month!, folk: !world.people.every((p) => LOOKS[p.id]), t, ...(who && { who }) }),
+      }),
+    }
   }
   private written = () => this.state!.until >= (dayOf(this.t) + 1) * DAY + 2 * HOUR
   private writeOn() {
