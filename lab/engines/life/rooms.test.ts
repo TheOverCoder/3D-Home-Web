@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { settled, surprise } from '../base/engine'
+import { ROOMS } from '../furniture/groups'
 import { furnish } from '../furniture/room'
 import place from '../place/engine'
 import { THEMES } from '../place/themes'
@@ -10,13 +11,14 @@ import { begin, write } from '../../../src/life/write'
 import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
 import { judged, live } from './people.hunt'
-import { landOf, outside, roomFor, T, within } from './rooms'
+import { landOf, livedIn, otherOf, outside, roomFor, T, within } from './rooms'
 import { ALL as ROWS } from './events'
 import { LIVED } from './sites'
 
 // A home's room in the place's ground: made to its house's measure, open to whoever walks, the same world twice; and the
 // days written in such places hold, by the judge and by the hunter's own.
 
+const ROOM_TAGS = Object.fromEntries(ROOMS.map((r) => [r.id, r.tags]))
 const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
 /** Thirty places: towns, and two of every other kind. */
 const PLACES = [...Array.from({ length: 6 }, (_, k): [string, number] => ['town', k + 1]), ...THEMES.filter((t) => t.id !== 'town').flatMap((t, k): [string, number][] => [[t.id, 40 + k], [t.id, 80 + k]])].slice(0, 30) // prettier-ignore
@@ -37,13 +39,18 @@ test('every lived house of thirty places: its room stands inside its boxes and i
     const grid = { mid: plan.ground!.mid, r: plan.ground!.r }
     const land = ground(got.world)
     const road = got.world.sites.find((s) => s.sort === 'road') ?? got.world.sites.find((s) => !INSIDE.has(s.sort))!
+    const other = otherOf(
+      n,
+      plan.items.flatMap((i, a) => i.spots.flatMap((s, b) => (livedIn(i, s) ? [`${i.what}${a}.${b}`] : []))),
+    )
     for (const [a, i] of plan.items.entries())
       for (const [b, s] of i.spots.entries()) {
         if (i.what !== 'house') continue
         sum.houses++
         if (LIVED.has(i.recipe.values.kind as string)) sum.lived++
         const id = `${i.what}${a}.${b}`
-        const f = roomFor(i, s, id, n, grid)
+        const f = roomFor(i, s, id, n, grid, other?.house === id ? other.kind : undefined)
+        if (f) expect(f.room.tags, id).toEqual(ROOM_TAGS[f.room.kind])
         expect(!!f, id).toBe(!!got.rooms!.find((r) => r.house === id))
         if (!f) continue
         sum.rooms++
@@ -124,6 +131,14 @@ test('the same place is the same world with its rooms, plain data; without them 
     expect(made.L.items.some((i) => i.kind === 'television')).toBe(true)
     expect([made.hx, made.hz]).toEqual(r.half)
   }
+})
+test('one house of a place at most has a room of another kind, and every second place none', () => {
+  const houses = ['a', 'b', 'c']
+  const got = Array.from({ length: 12 }, (_, n) => otherOf(n, houses))
+  expect(got.filter(Boolean).length).toBe(6)
+  expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom']))
+  for (const o of got) if (o) expect(houses).toContain(o.house)
+  expect(otherOf(0, [])).toBeNull()
 })
 test('days in places with rooms hold: by the judge, and by the hunter in a few towns', () => {
   let [inside, tv] = [0, 0]

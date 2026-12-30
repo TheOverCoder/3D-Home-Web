@@ -3,6 +3,7 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
+import type { AreaTagId } from './areas'
 import type { Tags } from './tags'
 import type { Temper } from './temper'
 
@@ -97,6 +98,8 @@ export type Offer = About & {
   by: readonly Sort[]
   /** done on the spot, wherever they are, between two other things (a yawn): `by` is empty then */
   here?: true
+  /** the words of the places it belongs to (areas.ts): done where a place says one of them; none: wherever its spot is */
+  in?: readonly AreaTagId[]
   need: Need
   /** how much of the need it answers (0 to 1) */
   gives: number

@@ -436,6 +436,32 @@ function dayView(s: Sheet): Node[] {
 /** A thing in its round picture. */
 const picture = (r: Recipe) => el('span', { className: 'ring' }, rounds.of(r))
 
+/** Acts to press, a line each: its name, why this one cannot do it, and the piece it needs in its circle. `s`: whose list it
+ *  is; none: nobody is asked (the room tab's list of what is done in such a place: room-tab.ts). */
+export function actList(acts: readonly Act[], go: (a: Act) => void, s?: Sheet): HTMLElement {
+  rounds ??= new Rounds(stage)
+  const list = el('div', { className: 'acts' })
+  for (const a of acts) {
+    const can = !s ? { can: true, why: '' } : fitting(a) ? D.chance(s, a) : { can: false, why: D.OTHER }
+    const need = D.thingsOf(a, refs, s ? numberOf(creator.get()) : undefined)[0]
+    const b = el(
+      'button',
+      { type: 'button', onclick: () => go(a) },
+      el('span', { className: 'go', innerHTML: icon('play') }),
+      el('b', { textContent: a.label }),
+      el('span', { textContent: can.can ? '' : can.why }),
+      ...(need ? [picture(need.ref)] : []),
+    )
+    if (!can.can) b.className = 'cannot'
+    list.append(b)
+  }
+  return list
+}
+/** From another tab: this act is the one that plays once the behaviour tab is open (if whoever is there may do it). */
+export const askFor = (a: Act) => void (d = { ...d, view: 'act', act: a.id, need: null })
+/** One round picture that waits is drawn: for a list that is shown while this tab's stage does not draw. */
+export const drawRound = () => rounds?.step()
+
 const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
   who: (s) => {
     const { habits, hobbies, not } = D.likesOf(s)
@@ -463,22 +489,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
     const others = D.chips(s, [first])
     const more = el('div', { className: 'row line' })
     more.append(...others.map((c) => tagged({ ...c.tag, label: D.nameOf(c.tag) }, c.count, () => step(D.narrow(d, c.tag.id)), { on: d.tags.includes(c.tag.id) })))
-    const list = el('div', { className: 'acts' })
-    for (const a of acts) {
-      const can = fitting(a) ? D.chance(s, a) : { can: false, why: D.OTHER }
-      const need = D.thingsOf(a, refs, numberOf(creator.get()))[0]
-      const b = el(
-        'button',
-        { type: 'button', onclick: () => press(a) },
-        el('span', { className: 'go', innerHTML: icon('play') }),
-        el('b', { textContent: a.label }),
-        el('span', { textContent: can.can ? '' : can.why }),
-        ...(need ? [picture(need.ref)] : []),
-      )
-      if (!can.can) b.className = 'cannot'
-      list.append(b)
-    }
-    return [top(D.tagsName(d.tags), D.many(acts.length)), ...(others.length ? [said1('רק מה שיש בו גם:'), more] : []), list]
+    return [top(D.tagsName(d.tags), D.many(acts.length)), ...(others.length ? [said1('רק מה שיש בו גם:'), more] : []), actList(acts, press, s)]
   },
   act: (s) => {
     const a = playing()!
@@ -592,7 +603,7 @@ export function doingTab() {
   if (!ready) {
     ready = true
     eye = new Eye(stage)
-    rounds = new Rounds(stage)
+    rounds ??= new Rounds(stage)
     refs = D.readRefs(D.refsText(kept<Refs>('doing:refs') ?? {})) ?? {}
   }
   clock.again()

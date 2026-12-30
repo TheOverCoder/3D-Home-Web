@@ -1,7 +1,7 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
-import { keepRooms, roomFor, type Fitted, type RoomIn } from './rooms'
+import { keepRooms, livedIn, otherOf, roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
 
 // A made place (place/engine.ts) as the writer knows it: boxes, the water's edge, spots where something is done, and a door
@@ -202,9 +202,16 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const pond = lay.water?.ring ?? null
   const beds = lay.beds.map((b): Box => ({ at: b.at, half: b.half, yaw: b.yaw }))
   const fitted = new Map<string, Fitted>()
+  // (one house of the place may be a bar, a party's room or a bathroom: rooms.ts)
+  const other = rooms
+    ? otherOf(
+        n,
+        all.filter(({ i, s }) => livedIn(i, s)).map(({ id }) => id),
+      )
+    : null
   if (rooms)
     for (const { i, s, id } of all) {
-      const f = roomFor(i, s, id, n, lay)
+      const f = roomFor(i, s, id, n, lay, other?.house === id ? other.kind : undefined)
       if (f) fitted.set(id, f)
       if (i.what === 'house') yield
     }

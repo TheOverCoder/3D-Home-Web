@@ -1,10 +1,11 @@
 import { surprise } from '../base/engine'
 import type { Values } from '../base/rows'
 import type { Mark } from '../base/thing'
-import { ROOMS } from '../furniture/groups'
+import { ROOMS, type RoomId } from '../furniture/groups'
 import { laid, room, type Fit } from '../furniture/room'
 import type { Item, Spot } from '../place/engine'
 import { ground } from '../../../src/life/ground'
+import type { AreaTagId } from '../../../src/life/areas'
 import type { Box, P } from '../../../src/life/rows'
 import { indoors, LIVED, type Piece, type Want } from './sites'
 
@@ -28,12 +29,27 @@ const IN = 0.05
 const END = 0.64
 /** Which room a house may have, the first that its measure allows (`ROOMS`, a little under their least) and that is open. */
 const KINDS = ['living', 'cabin', 'farm', 'kitchen', 'study', 'hall'] as const
+/** One house of a place may have a room of another kind, where its measure allows: a bar or a party's room instead of a
+ *  living room, or a bathroom. Every second place has such a house; which house and which kind go by the place's number.
+ *  Off: no house has one. */
+const VENUES = true
+const OTHER: readonly RoomId[] = ['bar', 'party', 'bathroom']
+/** The house of a place whose room is tried as another kind first, and the kind; none: this place has no such house.
+ *  `houses`: the names of those that are lived in, in the place's order. */
+export function otherOf(n: number, houses: readonly string[]): { house: string; kind: RoomId } | null {
+  const k = Math.abs(n) % (2 * OTHER.length)
+  return VENUES && houses.length && k < OTHER.length ? { house: houses[Math.abs(n) % houses.length], kind: OTHER[k] } : null
+}
+/** Is it a house that somebody may live in, as large as it was made? */
+export const livedIn = (i: Item, s: Spot) => i.what === 'house' && LIVED.has(i.recipe.values.kind as string) && (s.scale ?? 1) === 1
 
 export type RoomIn = {
   /** its house's name in the world (`house3.0`), and the home's spot */
   house: string
   home: string
   kind: string
+  /** what the room is for (`ROOMS`, src/life/areas.ts): the words go with it into the world, for the rule on who does what there */
+  tags: readonly AreaTagId[]
   /** where its middle is and how it is turned about y: its own +z is the house's back */
   at: P
   yaw: number
@@ -72,9 +88,9 @@ const LIE = [0.35, 1.9]
 const CELL = 0.25
 
 /** The room of one house where it stands, or none. `grid`: the place's middle and reach, so that the room is tried on the
- *  very squares the place's ground will have. `seed`: the place's. */
-export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid: P; r: number }): Fitted | null {
-  if (i.what !== 'house' || !LIVED.has(i.recipe.values.kind as string) || (s.scale ?? 1) !== 1) return null
+ *  very squares the place's ground will have. `seed`: the place's. `other`: a kind that is tried before the usual ones. */
+export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid: P; r: number }, other?: RoomId): Fitted | null {
+  if (!livedIn(i, s)) return null
   const k = (i.thing.marks ?? []).findIndex((m) => m.kind === 'door' && m.at[1] < 0.6)
   const door = i.thing.marks?.[k]
   // (a door that looks another way than the front, or says nothing of its leaf)
@@ -93,7 +109,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
   const [lo, hi] = [main[0] + IN + T, main[1] - IN - OUT - T]
   // (three homes in five are a living room first, the others a cabin or a farm kitchen: a stove, a table, a bed)
   const turnOf = Math.abs(Math.round(s.at[0] * 7 + s.at[1] * 13) + seed) % 5
-  const kinds = turnOf < 3 ? KINDS : [...KINDS.slice(turnOf - 2, turnOf), ...KINDS.filter((_, e) => e < turnOf - 2 || e >= turnOf)]
+  const usual = turnOf < 3 ? KINDS : [...KINDS.slice(turnOf - 2, turnOf), ...KINDS.filter((_, e) => e < turnOf - 2 || e >= turnOf)]
+  const kinds: readonly RoomId[] = other ? [other, ...usual] : usual
   for (const [n, kind] of kinds.entries()) {
     const size = ROOMS.find((r) => r.id === kind)!
     const w = Math.min(size.w[1], hi - lo)
@@ -197,7 +214,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
       return piece ? [{ at: out(x, z), rim: piece.y1 - FY > 1.2 ? 0.9 : piece.y1 - FY, front: Math.max(0.2, near(piece)) }] : []
     })
     const fitted: Fitted = {
-      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
+      room: { house: id, home: `${home}:home`, kind, tags: size.tags, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
       boxes,
       wants,
     }
