@@ -33,6 +33,8 @@ export class Y {
   }
   marks: Mark[] = []
   solids: { at: V3; half: V3 }[] = []
+  /** the door, by itself (base/thing.ts, `door`) */
+  door: { put: Put; hinge: V3; swing: number } | null = null
   /** what dress.ts asks: how much may be spent on a window */
   rich = 2
   constructor(
@@ -68,6 +70,15 @@ export class Y {
     marks.push(...this.marks.map((m) => ({ ...m, at: to(m.at), ...(m.turn === undefined ? {} : { turn: m.turn + turn }) })))
     solids.push(...this.solids.map(({ at: a, half: h }) => ({ at: to(a), half: [Math.abs(h[0] * c) + Math.abs(h[2] * s), h[1], Math.abs(h[2] * c) + Math.abs(h[0] * s)].map((v) => v * k) as V3 })))
     ;[this.put, this.marks, this.solids] = [put, marks, solids]
+  }
+  /** What hangs on hinges: in the thing, shut, and by itself too, for whoever goes through it. */
+  hung(hinge: V3, swing: number, make: () => void) {
+    const { put } = this
+    this.put = fresh()
+    make()
+    this.door = { put: this.put, hinge, swing }
+    this.put = put
+    for (const [key, s] of Object.entries(this.door.put) as [YardPart, Shape][]) if (s.i.length) (put[key] ??= new Shape()).add(s)
   }
   solid(x: number, z: number, hx: number, y1: number, hz: number) {
     this.solids.push({ at: [x, y1 / 2, z], half: [hx, y1 / 2, hz] })

@@ -43,6 +43,9 @@ export type Thing = {
   /** what one bumps into: middle and half sides */
   solids?: { at: V3; half: V3 }[]
   marks?: Mark[]
+  /** its door by itself, shut, where it is in the thing too: it turns about the upright line through `hinge` (radians about
+   *  y) while somebody goes through it (place/stage.ts) */
+  door?: { thing: Thing; hinge: V3; swing: number }
   /** how it is kept (wear.ts); none: as new */
   wear?: Wear
   /** leaves and grass that move in the wind: how much, by part */

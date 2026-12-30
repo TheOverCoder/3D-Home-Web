@@ -917,6 +917,22 @@ function* dwell(y: Yard, d: Dice, o: Yards): Generator<Item> {
     put(i, 'a bench')
   }
   for (let k = 0; k < 3; k++) wide(0.9)
+  // (where many come together: at the edge, its back to the outside, with room before its door for whoever waits, and at its
+  // sides. Where there is no such room there is none)
+  if (y.theme.privy && d.of('privy odds').yes(y.theme.privy)) {
+    const i = kind('privy')
+    yield i
+    const [[a, , b], before] = [i.thing.size, 0.85]
+    const half: [number, number] = [a + 0.75, b + before]
+    const s = room(half, 0.05, 1, (x, z) => -Math.hypot(x, z) + (z > 1 && Math.abs(x) < o.edge * 0.4 ? 3 : 0))
+    if (s) {
+      const [x, z] = turned(0, -before, s.yaw)
+      y.add(i, { at: [s.at[0] + x, s.at[1] + z], yaw: s.yaw })
+      y.box(s.at, half, s.yaw, 0.1)
+      taken.push({ ...s, half })
+      o.mended.push('a booth was added')
+    }
+  }
   // (nothing grows where one stands at them)
   for (const i of y.items)
     if (['stall', 'hives', 'board', 'bench'].includes(i.recipe.values.kind as string))
