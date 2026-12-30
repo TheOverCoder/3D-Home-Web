@@ -6,7 +6,7 @@ import { read } from '../../life/read'
 import { DAY, HOUR } from '../../life/rows'
 import { faults } from '../../life/rules'
 import { LifeClock } from '../life/clock'
-import { PARCEL_IDS, defaultLayout, sanitizeLayout, snap, type FarmLayout } from '../layout'
+import { BLOCKERS, PARCEL_IDS, defaultLayout, sanitizeLayout, snap, type FarmLayout } from '../layout'
 import { VISITS, comer, dayOf, farmPlan, visitShows } from './day'
 import { VISIT_HOURS, farmPlace, farmWorld, visitTimes, walksOn, type FarmPlan, type Rect } from './dayWorld'
 
@@ -36,6 +36,7 @@ function scattered(seed: number): FarmLayout {
   l.next = 15
   return sanitizeLayout(l, ALL_BUILT)
 }
+const TRACK = BLOCKERS.find((b) => b.name === "the tractor's track")!.rect
 const inside = (r: Rect, x: number, z: number, by = 0) => x > r.minX + by && x < r.maxX - by && z > r.minZ + by && z < r.maxZ - by
 /** Everyone's place every two seconds of farm day `day`, as the game writes it: a day of visits begins in its small
  *  hours, when nobody is out (`dayOf`). */
@@ -67,6 +68,9 @@ function clearOf(plan: FarmPlan, looks: ReturnType<typeof lived>) {
     for (const r of plan.solid) expect(inside(r, p.x, p.z, 0.02), `${where}: in something that stands`).toBe(false)
     // (asked of the beds and pens themselves too, whatever the plan calls solid)
     for (const r of [...plan.beds, ...plan.pens.map((q) => q.pen)]) expect(inside(r, p.x, p.z, 0.02), `${where}: a foot in a bed or a pen`).toBe(false)
+    // never in the tractor's way, nor through the buyers' line
+    expect(inside(TRACK, p.x, p.z, 0.02), `${where}: on the tractor's track`).toBe(false)
+    expect(inside(plan.line, p.x, p.z), `${where}: in the buyers' line`).toBe(false)
     // (on the land, the lane or the gate between them: where a middle may be, to a square and a half of the ground's grid: a way cuts a corner by that)
     const round = [0, 0.2, 0.4].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos(k * 0.7854) * r, Math.sin(k * 0.7854) * r]))
     expect(
@@ -95,6 +99,10 @@ describe('the neighbours’ visits', () => {
     const ids = farmPlace(plan).sites.map((s) => s.id)
     for (const id of ['road', 'pen:hens', 'pen:cows', 'pen:sheep', 'bench:0:a', 'bench:0:b', 'planter:0', 'mailbox', 'yard']) expect(ids).toContain(id)
     expect(ids.filter((id) => id.startsWith('bed:')).length).toBe(6)
+    // at the hens' run they stand at an open fence, not before the coop on the side of its way in
+    const hens = plan.pens.find((q) => q.id === 'hens')!
+    const foot = farmPlace(plan).sites.find((q) => q.id === 'pen:hens')!.foot
+    expect(foot[0]).toBeGreaterThan(hens.door.maxX + 0.5)
     // and with no bench put down there is no seat
     expect(farmPlace(farmPlan(defaultLayout(), ALL_BUILT, [], NEIGHBOUR_IDS)).sites.some((s) => s.seat !== undefined)).toBe(false)
   })

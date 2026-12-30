@@ -11,11 +11,16 @@ import { surprise } from '../base/engine'
 import { build } from '../base/thing'
 import { toolOf } from '../tools/engine'
 import { readClips } from './clips'
-import engine, { ACTS, carryOf } from './engine'
+import engine, { ACTS, actOf, carryOf, waysFor, waysIn } from './engine'
+import type { Character } from '../../../src/life/temper'
 import { FACES, type Rest } from './act'
 import { inHand } from './hands'
 import type { Mover } from './mover'
 import { pair, type Together, type What } from './pair'
+import { liftOf, liftSecs, strongIn } from './load'
+import { smooth } from './math'
+import { apartFor, Shared } from './two'
+import { paceWith, shareOf } from '../../../src/life/load'
 
 // Strips of movement with whole, dressed people: each row one person, its moments side by side. Taken by
 // `node lab/engines/shoot/people.mjs <baked> job.json out.png lab/engines/motion/shoot.ts` (the baked folder with a copy of
@@ -27,6 +32,8 @@ type Row = {
   wish?: Partial<Omit<Wish, 'parts'>> & { figure?: Partial<Figure>; parts?: Record<string, unknown> }
   /** a style of the engine, and changes over it */ style?: string
   set?: Record<string, unknown>
+  /** a character, with ways that suit it (the act in their way of it, unless `same`) */ is?: Character
+  same?: boolean
   act?: string
   left?: boolean
   speed?: number
@@ -43,6 +50,7 @@ type Row = {
     look?: [number, number, number] | null
     nod?: true
     act?: string | null
+    /** it takes so long, exactly */ long?: number
     speed?: number
     turn?: number
     rest?: Rest
@@ -58,6 +66,9 @@ type Row = {
   /** ground that goes up and down by so much (metres) */ hills?: number
   /** so many different people, all in one wide picture, a moment of the same act */ crowd?: number
   apart?: number
+  /** two carry one thing by its ends (./two.ts), the first backwards: what, as heavy for them as `heft`, from when to when it is lifted and put down */
+  two?: { what: string; heft?: number; lift: [number, number]; down?: [number, number] }
+  /** what they have is as heavy for them as it is for this figure (./load.ts); a lift is then as long as that asks */ weigh?: boolean
 }
 type Person = Awaited<ReturnType<typeof assemble>>
 type Thing = { h: Holding; what: string; act: string }
@@ -72,11 +83,12 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   for (const [a, v] of Object.entries(parts)) if (!v) delete parts[a]
   const d = await assemble(store, person('x', { ...was, ...q.wish, figure: { ...was.figure, ...q.wish?.figure }, parts } as Wish))
   s.add(d.root)
-  const base = q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }
+  const ways = q.is ? waysFor(seed, was.figure, q.is) : undefined
+  const base = { ...(q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }), ...(ways ? waysIn(ways) : {}) }
   const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, seed)
   mv.meet(d)
   if (q.rest) mv.rest(q.rest, q.seat)
-  const id = q.act ?? (q.tool ? carryOf(q.tool) : undefined)
+  const id = (q.act && (q.same ? q.act : actOf(q.act, ways, was.figure.age))) ?? (q.tool ? carryOf(q.tool) : undefined)
   if (id) mv.do(id, { left: q.left, again: true })
   if (q.speed) mv.go(q.speed, q.turn ?? 0)
   if (q.look) mv.look(q.look)
@@ -84,6 +96,7 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   if (q.hills) mv.floor = hill(q.hills)
   const things: Thing[] = []
   if (id) hold(d, mv, id, things, q)
+  if (q.weigh && q.tool) mv.heft = shareOf(toolOf(q.tool, q.look2 ?? 3).kg, strongIn({ ...was.figure, ...q.wish?.figure }))
   return { d, mv, things }
 }
 /** What an act has in the hands, or the tool that was asked for in its place. */
@@ -174,6 +187,15 @@ function dress(p: Player) {
       if (q.speed) a.mv.go(q.speed, q.turn ?? 0)
       two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115)
     }
+    let shared: Shared | null = null
+    if (q.two) {
+      cast.push(await player(s, { who: 'rancher', ...q.other } as Row, j + 20))
+      shared = new Shared(q.two.what, q.look2 ?? 3, s)
+      const far = apartFor(shared.held.ends ?? 1) / 2
+      cast[0].mv.put(0, far, Math.PI)
+      cast[1].mv.put(0, -far, 0)
+      for (const p of cast) p.mv.heft = q.two.heft ?? 0
+    }
     // (what is given: a loaf)
     const gift = q.pair === 'give' ? build(toolOf('bread', 1)).root : null
     if (gift) s.add(gift)
@@ -181,21 +203,39 @@ function dress(p: Player) {
     const c = new THREE.PerspectiveCamera(20, w / h, 0.05, 60)
     const [from, every] = [q.from ?? 1.5, q.every ?? 0.15]
     let shot = 0
+    let off = Infinity
     for (let i = 0; shot < n; i++) {
       const t = i / 60
       for (const e of q.then ?? [])
         if (Math.abs(t - e.at) < 1 / 120)
           for (const { d, mv, things } of cast) {
             if (e.act !== undefined) {
-              mv.do(e.act)
-              if (e.act) hold(d, mv, e.act, things, { ...q, tool: undefined })
+              if (e.act && q.weigh && liftOf(ACTS.get(carryOf(q.tool ?? ''))) === e.act) {
+                // (as long as it is heavy for them, and then off with it at the pace it leaves them)
+                mv.join(ACTS.get(e.act)!, liftSecs(mv.heft))
+                off = e.at + liftSecs(mv.heft)
+              } else if (e.long) mv.join(ACTS.get(e.act ?? '') ?? null, e.long)
+              else mv.do(e.act)
+              if (e.act) hold(d, mv, e.act, things, ACTS.get(e.act)?.group === 'carry' ? q : { ...q, tool: undefined })
             }
-            if (e.speed !== undefined) mv.go(e.speed, e.turn ?? 0)
+            if (e.speed !== undefined) mv.go(shared && mv === cast[0].mv ? -e.speed : e.speed, e.turn ?? 0)
             if (e.rest) mv.rest(e.rest, e.seat)
             if (e.look !== undefined) mv.look(e.look, true)
             if (e.nod) mv.nod()
           }
+      if (t >= off) {
+        off = Infinity
+        const { d, mv, things } = cast[0]
+        mv.do(carryOf(q.tool!))
+        hold(d, mv, carryOf(q.tool!), things, q)
+        mv.go(1.2 * paceWith(mv.heft))
+      }
       if (two) two.step(t, 1 / 60)
+      if (shared && q.two) {
+        const [u, d] = [q.two.lift, q.two.down ?? [1e9, 1e9 + 1]]
+        const on = t > u[0] - 2.4 && t < d[1]
+        shared.step({ mover: cast[0].mv }, { mover: cast[1].mv }, smooth(u[0], u[1], t) - smooth(d[0], d[1], t), [on, on])
+      }
       for (const { d, mv } of cast) {
         if (!two) mv.step(d, t, 1 / 60)
         d.root.updateWorldMatrix(true, true)
@@ -205,8 +245,8 @@ function dress(p: Player) {
       for (const p of cast) dress(p)
       if (gift && two) gift.position.set(...two.meet)
       const { x, z, yaw } = q.crowd || two ? { x: 0, z: 0, yaw: 0 } : cast[0].mv.place
-      const [cx, cz] = two && q.pair === 'walk' ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
-      const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then ? 0 : yaw)
+      const [cx, cz] = (two && q.pair === 'walk') || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
+      const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then || shared ? 0 : yaw)
       const zoom = q.zoom ?? 1
       const high = q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))
       const far = q.crowd ? ((q.crowd * gap) / (w / h) / 2 / Math.tan((10 * Math.PI) / 180) + 0.6) / zoom : (6.4 * Math.max(1, (0.75 * h) / w)) / zoom

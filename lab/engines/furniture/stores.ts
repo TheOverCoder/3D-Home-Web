@@ -1,7 +1,7 @@
 import type { V3 } from '../../../src/lib/sculpt'
 import { hex, lit, type Bench, type Finish } from './bench'
 import { board, circle, curve, pipe, plank, plankAt, post, rod, squared, steps, sweep, turned } from './form'
-import { carcass, cornice, crestBoard, front, legs, shelves, tableTop } from './joinery'
+import { carcass, cornice, crestBoard, drawer, front, legs, shelves, tableTop } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design, Legs } from './looks'
 import { bookRow, dress, thing } from './small'
@@ -21,16 +21,16 @@ function foot(b: Bench, D: Design, hx: number, hz: number, o: { high?: number; h
   return h
 }
 /** Drawers one over another between two heights; the top one in two where it is wide. */
-function drawers(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, n: number, split = false) {
+function drawers(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, n: number, split = false, deep = 0.36) {
   const h = (y1 - y0) / n
   const kind = D.door === 'fluted' ? 'fluted' : D.door === 'framed' || D.door === 'glass' ? 'framed' : 'flat'
   for (let k = 0; k < n; k++) {
     const [a, c] = [y0 + k * h, y0 + (k + 1) * h]
     if (split && k === n - 1 && x1 - x0 > 0.7) {
       const m = (x0 + x1) / 2
-      front(b, D, x0, m, a, c, z, { hand: 'm', kind })
-      front(b, D, m, x1, a, c, z, { hand: 'm', kind })
-    } else front(b, D, x0, x1, a, c, z, { hand: 'm', kind })
+      drawer(b, D, x0, m, a, c, z, deep, { kind })
+      drawer(b, D, m, x1, a, c, z, deep, { kind })
+    } else drawer(b, D, x0, x1, a, c, z, deep, { kind })
   }
 }
 /** Doors side by side, opening from the middle. */
@@ -85,7 +85,7 @@ function chest(b: Bench, D: Design, a: Ask) {
   const f = foot(b, D, hx, hz)
   const top = a.h - 0.022
   carcass(b, D, -hx, hx, f, top, -hz, hz - 0.018)
-  drawers(b, D, -hx + 0.014, hx - 0.014, f + 0.012, top - 0.004, hz - 0.018, Math.max(2, a.n), true)
+  drawers(b, D, -hx + 0.014, hx - 0.014, f + 0.012, top - 0.004, hz - 0.018, Math.max(2, a.n), true, a.d - 0.05)
   cap(b, D, hx, hz, a.h)
   b.solid(-hx, hx, 0, a.h, -hz, hz).mark('top', [0, a.h, 0], { room: [hx - 0.04, hz - 0.04] })
   if (a.dressed) dress(b, D, b.d.of('dress'), 'living', { x0: -hx + 0.03, x1: hx - 0.03, z0: -hz + 0.03, z1: hz - 0.03, y: a.h }, a.w > 0.8 ? 3 : 2)
@@ -103,7 +103,7 @@ function nightstand(b: Bench, D: Design, a: Ask) {
     if (a.dressed) thing(b, D, b.d.of('in'), 'stack', [0, y, 0.01], Math.min(0.13, hx * 0.7), m - y - 0.02)
   } else {
     carcass(b, D, -hx, hx, f, top, -hz, hz - 0.018, D.frame, 0.016)
-    drawers(b, D, -hx + 0.01, hx - 0.01, f + 0.01, top - 0.004, hz - 0.018, a.n > 2 ? 3 : 2)
+    drawers(b, D, -hx + 0.01, hx - 0.01, f + 0.01, top - 0.004, hz - 0.018, a.n > 2 ? 3 : 2, false, a.d - 0.05)
   }
   cap(b, D, hx, hz, a.h, 0.022)
   b.solid(-hx, hx, 0, a.h, -hz, hz).mark('top', [0, a.h, 0], { room: [hx - 0.03, hz - 0.03] })
@@ -128,7 +128,7 @@ function sideboard(b: Bench, D: Design, a: Ask) {
     const [p, q] = [x0 + w * Math.floor((n - 1) / 2), x0 + w * (Math.floor((n - 1) / 2) + (n % 2 ? 1 : 2))]
     doors(b, D, x0, p, y0, y1, z, Math.floor((n - 1) / 2))
     if (plan === 'row') doors(b, D, p, q, y0, y1, z, n % 2 ? 1 : 2)
-    else drawers(b, D, p, q, y0, y1, z, y1 - y0 > 0.42 ? 3 : 2)
+    else drawers(b, D, p, q, y0, y1, z, y1 - y0 > 0.42 ? 3 : 2, false, a.d - 0.05)
     doors(b, D, q, x1, y0, y1, z, n - Math.floor((n - 1) / 2) - (n % 2 ? 1 : 2))
   } else doors(b, D, x0, x1, y0, y1, z, 2)
   cap(b, D, hx, hz, a.h)

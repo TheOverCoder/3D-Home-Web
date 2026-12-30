@@ -1,6 +1,7 @@
 import { dice } from '../lib/dice'
 import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from './care'
 import { fromBox, ground, type Disc, type Land } from './ground'
+import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { arrives, hiddenAt, moveAt, track, whereAt, within } from './read'
 import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type Move, type Need, type Note, type Offer, type P, type Person, type Scene, type Sign, type Site, type Sort, type State, type Stir, type StirIn, type World, type Write } from './rows' // prettier-ignore
 
@@ -254,6 +255,8 @@ const weight = (d: Desk, p: Person, id: string, need: Need): number => {
   }
   return k
 }
+/** Nobody sets out to carry what they cannot lift. */
+const lifts = (p: Person, o: Offer) => loadOf(shareFor(p, o.kg)) !== 'no'
 const liked = (p: Person, o: Offer) => ([o.id, o.act, o.sign.hand, o.sign.picture, o.takes, o.leaves].some((q) => q && p.likes.includes(q)) ? 1.4 : 1)
 
 // ── how things are kept ──
@@ -283,7 +286,7 @@ function tended(d: Desk, p: Person, t: number): number {
 
 /** Whether this person may do that at that moment, wherever it is. */
 function may(d: Desk, p: Person, o: Offer, t: number): boolean {
-  if (!plays(p, { who: o.who }) || (o.life && !o.life.includes(p.life))) return false
+  if (!plays(p, { who: o.who }) || (o.life && !o.life.includes(p.life)) || !lifts(p, o)) return false
   if ((o.dry && rainAt(d, t)) || !timely(d, o, t)) return false
   if (o.takes && holds(d, p) !== o.takes) return false
   return !o.months || d.w.month === undefined || o.months.includes(d.w.month)
@@ -383,7 +386,7 @@ function meets(d: Desk, who: string, m: Move, t: number): Met {
 }
 type Aim = Omit<Move, 'from' | 'to' | 'way' | 'walk'>
 /** The move that takes them there: later, or round whoever stands in the way. `t`: from when they may set off. */
-function fit(d: Desk, p: Person, aim: Aim, t: number): Move | null {
+function fit(d: Desk, p: Person, aim: Aim, t: number, walk = p.walk): Move | null {
   const was = last(d, p.id)
   if (far(was.at, aim.at) < 1e-6) {
     const m: Move = { from: t, to: t, ...aim }
@@ -397,7 +400,7 @@ function fit(d: Desk, p: Person, aim: Aim, t: number): Move | null {
     const way = land.way(was.at, aim.at, discs)
     if (!way) return null
     for (let wait = 0; wait <= late; wait += LATER) {
-      const m: Move = { from: t + wait, to: t + wait, way, walk: p.walk, ...aim }
+      const m: Move = { from: t + wait, to: t + wait, way, walk, ...aim }
       const met = meets(d, p.id, m, t)
       if (met === 'none') return m
       if (met === 'stands') break
@@ -471,7 +474,8 @@ function signOf(d: Desk, p: Person, t: number, sign: Sign, lines: readonly strin
 }
 /** `secs`: how long, once they are there. */
 function does(d: Desk, p: Person, o: Offer, s: Site, t: number, secs: (there: number) => number): boolean {
-  const m = fit(d, p, { ...aimAt(s), act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why }, t)
+  // (what they work with they bring: with a heavy thing the way is slower)
+  const m = fit(d, p, { ...aimAt(s), act: o.act, offer: o.id, sign: signOf(d, p, t, o.sign), why: o.why }, t, p.walk * paceWith(shareFor(p, o.kg)))
   if (!m) return false
   put(d, p.id, m, t)
   const there = arrives(m)
@@ -491,7 +495,7 @@ function shelters(d: Desk, p: Person, t: number, secs: (there: number) => number
 
 // ── a scene ──
 
-type Part = { p: Person; site: Site; at: P; yaw: number }
+type Part = { p: Person; site: Site; at: P; yaw: number; /** of a thing that is carried: where to, and its way */ to?: Site; way?: P[] }
 /** Who can be in it, with the one who begins it: friends sooner. `any`: from whatever they are at. In the order of the roles. */
 /** How long after a meal's hours one who missed it still sits down to it first. */
 const LATE_MEAL = 0.75 * HOUR
@@ -646,6 +650,82 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
   }
   return true
 }
+/** Where two can carry a thing from, and where to: the first role at its spot, the other `apart` behind along the way they
+ *  will go, the thing between them. The nearest first. */
+function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number): Part[][] {
+  const land = landAt(d, t)
+  const from = last(d, p.id).at
+  const clear = (at: P) => land.free(at) && land.clear(at) && d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, at) > NEAR + 0.05))
+  // (both are at the spot it stands at, and both at the one it comes to)
+  const spot = (s: Site) => !INSIDE.has(s.sort) && s.seat === undefined && s.many >= 2 && open(d, who, s, t)
+  const ends = sc.haul!.to.flatMap((sort) => d.book.sorts.get(sort) ?? []).filter(spot)
+  const out: { parts: Part[]; k: number }[] = []
+  for (const a of sc.by.flatMap((sort) => d.book.sorts.get(sort) ?? []).filter(spot)) {
+    for (const b of ends.toSorted((x, y) => far(a.foot, x.foot) - far(a.foot, y.foot))) {
+      const long = far(a.foot, b.foot)
+      if (b.thing === a.thing || long < HAUL.far[0]) continue
+      if (long > HAUL.far[1]) break
+      const way = land.way(a.foot, b.foot)
+      if (!way) continue
+      const yaw = Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1])
+      const behind = (by: number): P => [a.foot[0] - Math.sin(yaw) * by, a.foot[1] - Math.cos(yaw) * by]
+      // (the thing lies between them, and the one behind walks it straight to where the first one stood)
+      if (![0, 0.5, 1].every((k) => clear(behind(k * sc.apart))) || land.way(behind(sc.apart), a.foot)?.length !== 2) continue
+      out.push({ parts: [{ p: who[0], site: a, at: a.foot, yaw: yaw + Math.PI, to: b, way }, { p: who[1], site: a, at: behind(sc.apart), yaw, to: b, way }], k: far(from, a.foot) + long / 4 }) // prettier-ignore
+      break
+    }
+  }
+  return out.toSorted((x, y) => x.k - y.k).map((q) => q.parts)
+}
+/** The same sign without what was said: it was said once, when they began. */
+const silent = (sign: Move['sign']): Move['sign'] => {
+  if (!sign?.line) return sign
+  const { line: _, ...rest } = sign
+  return rest
+}
+/** A way without its last metres. */
+function short(way: readonly P[], by: number): P[] {
+  const out = [...way]
+  while (out.length > 1) {
+    const [a, b] = [out[out.length - 2], out[out.length - 1]]
+    const long = far(a, b)
+    if (long > by + 0.05) return [...out.slice(0, -1), [b[0] + ((a[0] - b[0]) * by) / long, b[1] + ((a[1] - b[1]) * by) / long]]
+    out.pop()
+    by -= long
+  }
+  return out
+}
+/** Two come to a thing, lift it and carry it to its place: the scene at its first spot, and then for each a second move of
+ *  it with the way. The thing leads: both walk its way at one pace, the weaker one's under their share, one end ahead. */
+function haul(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: number): boolean {
+  const ids = parts.map((q) => q.p.id)
+  const undo = { lists: ids.map((id) => [...d.lists[id]]), made: ids.map((id) => d.mind.made[id].map((q): Made => [...q])), notes: d.notes.length, met: [...(d.mind.met[pair(ids[0], ids[1])] ?? [])] }
+  if (!together(d, sc, parts, p, t)) return false
+  const [f, b] = parts
+  const since = last(d, f.p.id).since!
+  const up = since + HAUL.lift
+  const [site, way] = [f.to!, f.way!]
+  const walk = Math.min(f.p.walk, b.p.walk) * paceWith(shareOf(sc.haul!.kg, joined(mightOf(f.p), mightOf(b.p)))) * HAUL.slow
+  const ways = [way, [b.at, ...short(way, sc.apart)]]
+  const [x, y] = way.slice(-2)
+  const head = Math.atan2(y[0] - x[0], y[1] - x[1])
+  const moves = parts.map((q, k): Move => {
+    const was = last(d, q.p.id)
+    const at = ways[k][ways[k].length - 1]
+    return { from: up, to: up, way: ways[k], walk, ...aimAt(site), at, yaw: k ? head : head + Math.PI, act: was.act, scene: sc.id, with: was.with, since, sign: silent(was.sign), why: sc.why }
+  })
+  ids.forEach((id) => lasts(d, id, up))
+  // (the one in front first: the other one's way begins where they stood, and is free once they are off it)
+  if (ways[1].length > 1 && moves.every((m, k) => meets(d, ids[k], m, t) === 'none' && (put(d, ids[k], m, t), true))) {
+    const to = Math.max(...moves.map(arrives)) + HAUL.down
+    ids.forEach((id) => lasts(d, id, to))
+    return true
+  }
+  ids.forEach((id, k) => ([d.lists[id], d.mind.made[id]] = [undo.lists[k], undo.made[k]]))
+  d.notes.length = undo.notes
+  d.mind.met[pair(ids[0], ids[1])] = undo.met
+  return false
+}
 /** A scene that must come (a wish given, something that happened): with whoever there is. */
 function owed(d: Desk, p: Person, t: number): boolean {
   for (const q of d.mind.due) {
@@ -671,7 +751,7 @@ function canOf(d: Desk, p: Person): Can[] {
   let l = d.book.cans.get(p.id)
   if (!l) {
     const own = homeOf(d, p)
-    const fits = (o: Offer) => plays(p, { who: o.who }) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
+    const fits = (o: Offer) => plays(p, { who: o.who }) && lifts(p, o) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
     l = d.w.rows.offers.filter(fits).map((o) => ({ o, weight: weight(d, p, o.id, o.need), liked: liked(p, o), spots: o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []))) }))
     d.book.cans.set(p.id, l)
   }
@@ -785,12 +865,14 @@ function next(d: Desk, p: Person, t: number) {
       near ??= nearOf(d, p, t)
       const who = cast(d, sc, p, t, false, undefined, near)
       if (!who) return []
+      // (what the two of them cannot lift is left where it is)
+      if (sc.haul && (who.length !== 2 || loadOf(shareOf(sc.haul.kg, joined(mightOf(who[0]), mightOf(who[1])))) === 'no')) return []
       const hearts = who.reduce((a, q) => a + (q === p ? 0 : near!.find((o) => o.q === q)!.heart), 0) / Math.max(1, who.length - 1)
       const k = (needs[sc.need] ** 2 + 0.01) * sc.odds * (0.7 + hearts) * ago_ * (now.does === sc.need ? 4 : 1) * by * mood(sc.id)
-      return places(d, sc, who, p, t)
+      return (sc.haul ? hauls(d, sc, who, p, t) : places(d, sc, who, p, t))
         .filter((q) => !rain || EAVES.has(q[0].site.sort))
         .slice(0, 2)
-        .map((parts): Want => ({ k: k / (1 + far(at, parts[0].at) / 30), go: () => together(d, sc, parts, p, t) }))
+        .map((parts): Want => ({ k: k / (1 + far(at, parts[0].at) / 30), go: () => (sc.haul ? haul(d, sc, parts, p, t) : together(d, sc, parts, p, t)) }))
     })
   }
   const swap = chance.yes(0.3)

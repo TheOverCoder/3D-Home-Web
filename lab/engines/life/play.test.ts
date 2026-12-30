@@ -7,6 +7,7 @@ import { shapeOf, type Wish } from '../../people/engine/people'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import motion, { ACTS, ownAct, readClips, waysFor, waysIn } from '../motion/engine'
+import { temperIn } from '../motion/ways'
 import { B, LEG, mannequin } from '../motion/figure'
 import { LIMITS } from '../motion/solve'
 import { LOOKS } from './look'
@@ -150,7 +151,7 @@ function watch(
     if (m.act && t > (m.since ?? 0) + 1.2) {
       const talk = m.scene && m.with!.map((who) => read(s.lists[who], t).move.act!)
       // (its own act or their own way of it; on a seat the one that stands in for a recorded one)
-      const may = [m.act, ...(talk || [])].flatMap((q) => [q, ownAct(q, o.moves?.seed ?? 0, o.values!.age as number), ...(m.seat ? [ACTS.get(q)?.instead] : [])])
+      const may = [m.act, ...(talk || [])].flatMap((q) => [q, ownAct(q, o.moves?.seed ?? 0, o.values!.age as number, temperIn(o.moves)), ...(m.seat ? [ACTS.get(q)?.instead] : [])])
       if (!may.includes(o.asked!)) more('act', 1, `asked ${o.asked}`)
     }
   }
@@ -467,7 +468,7 @@ test('one talks and the other listens, in turn; and a world that stands still st
     for (let t = since! + s - 0.9; t < since! + s; t += 0.03) play.step(t, 0.03)
     return ['baker', 'teacher'].map((id) => ACTS.get(all.get(id)!.asked!)!.id)
   })
-  const own = (id: string, act: string) => ownAct(act, LOOKS[id].moves?.seed ?? 0, LOOKS[id].figure.age)
+  const own = (id: string, act: string) => ownAct(act, LOOKS[id].moves?.seed ?? 0, LOOKS[id].figure.age, temperIn(LOOKS[id].moves))
   const [a, b] = [
     [own('baker', 'talk'), own('teacher', 'listen')],
     [own('baker', 'listen'), own('teacher', 'talk')],

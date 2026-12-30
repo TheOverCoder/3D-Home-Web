@@ -156,6 +156,8 @@ const MOVES: Move[] = [
     const id = at0(S.farm.chests.at, k)
     if (id) S.openChest(id)
   }),
+  // the old corner of the park: its next press
+  move('tendCorner', none, () => S.tendCorner()),
   // the wilds: planting, gathering and picking in the wild country, the bag, the village's requests, the desert's runs
   move('plantWild', fc.tuple(glade, crop), (c, id) => S.plantWild(c, id)),
   move('harvestWild', fc.tuple(glade), (c) => S.harvestWild(c)),
@@ -265,6 +267,7 @@ const NOT_MOVES = {
   'the slots (src/farm/state.save.test.ts)': `resetFarm switchSlot deleteSlot restoreCopy freeUpSpace importSlot`,
   "the treasure chests' own (src/farm/state.chests.test.ts): what only reads, what the farm runs by itself, a save's part": `chestsStanding chestsOpened
     chestsGround chestStepUnlock chestStepLock chestStepOpen chestHint growChests chestAdded chestsFresh savedChests`,
+  "the old corner's own (src/farm/state.corner.test.ts): what only reads, a save's part": `cornerDone cornerFresh savedCorner`,
   "the wilds' own (src/farm/state.wilds.test.ts): what only reads, what the farm runs by itself, the test's switch": `wildsOpen wildsStatus bagUsed
     bagRoom bagWaits wildSpotNow findThere houseNow growWilds houseBought patienceBought quietWilds`,
 }

@@ -5,7 +5,7 @@ import { debugFlag } from '../lib/debug'
 import { useInteractable } from '../lib/interaction'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, personParts } from '../models/person'
-import { NEIGHBOUR_IDS } from '../data/people'
+import { NEIGHBOUR_IDS, type NeighbourId } from '../data/people'
 import { STROLLERS } from './strollers'
 import { art, type ArtId } from '../ui/art'
 import { lessMotion } from '../ui/still'
@@ -147,6 +147,9 @@ const SEATED_PEOPLE = 2 + STROLLERS.filter((s) => s.over.seated).length + NEIGHB
 /** Others drawn with the crowd (the tractor's driver, src/farm/OrderYard.tsx): each puts its people into the crowd's
  *  parts every frame, after the buyers. */
 export const crowdGuests = new Set<(parts: Parts) => void>()
+/** Buyers not drawn for now: a neighbour who is still walking out of the garden to become that buyer
+ *  (src/farm/people/DayPeople.ts): one person is never seen twice. Only the drawing: they stand in the line all the same. */
+export const crowdHolds = new Set<NeighbourId>()
 /** Guests who may say something over their head (a visiting neighbour): where each is now, by a number of their own
  *  (under 0: no buyer's); their words are src/talk/words.ts's, as a buyer's. */
 export const crowdSpeakers = new Set<() => readonly { id: number; x: number; z: number; height: number }[]>()
@@ -263,6 +266,7 @@ export function Visitors() {
     let people = 0
     for (const v of farm.visitors) {
       if (people >= BUYERS) break // (the rest are the guests')
+      if (v.who && crowdHolds.has(v.who)) continue
       people++
       live.add(v.id)
       let rig = rigs.current.get(v.id)

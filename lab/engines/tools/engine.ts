@@ -5,6 +5,7 @@ import type { Engine } from '../base/engine'
 import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
 import { FARM } from './farm'
+import { HEAVY } from './heavy'
 import { HOME } from './home'
 import { HEFT } from './heft'
 import { ink, mixC, UP, type Grip, type Held, type Told, type Tool } from './kit'
@@ -15,7 +16,7 @@ export type { Grip, Held } from './kit'
 // What a hand holds: farm tools, a kitchen's, things to carry and things of leisure. Each knows where it is held, and
 // each has two looks.
 
-const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY }
+const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY }
 /** What most of a tool is made of, but for its iron (its second look, where that is of something else). A hand draws a
  *  tool a part at a time, so its string, its straw and its handle stay one part. */
 const IS: Record<string, [Matter, Matter?]> = {
@@ -54,6 +55,8 @@ const IS: Record<string, [Matter, Matter?]> = {
   camera: ['paint'],
   kite: ['cloth'],
   letter: ['paper'],
+  stone: ['stone'],
+  bench: ['wood', 'paint'],
 }
 const WOODS = ['#b08455', '#8a6440', '#c9a06a', '#6b4a30', '#a47c52']
 const INKS = ['#c8473f', '#2f6f8f', '#3f7a52', '#e0a63a', '#5b4a72', '#d9734e', '#47678c', '#8c3548', '#2f7f7b', '#e8dcc4']
@@ -111,6 +114,7 @@ const engine: Engine<Held> = {
       second: up(m.second),
       hangs: m.hangs,
       both: m.both,
+      ends: m.ends,
       rolls: m.rolls && [m.rolls[0], m.rolls[1] - low, m.rolls[2]],
       spins: m.spins,
       solid: m.solid && { at: [m.solid.at[0], m.solid.at[1] - low, m.solid.at[2]], half: m.solid.half },

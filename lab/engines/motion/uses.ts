@@ -20,6 +20,9 @@ const CARRIED: Record<string, string> = {
   seedbag: 'carry',
   crate: 'carry-crate',
   sack: 'carry-sack',
+  log: 'carry-sack',
+  stone: 'carry-sack',
+  bench: 'carry-crate',
   lantern: 'carry-light',
   umbrella: 'carry-umbrella',
   flowers: 'carry-flowers',
@@ -64,6 +67,8 @@ const USED: Record<string, string | null> = {
   kite: 'kite',
   cane: 'cane',
   hose: 'hose',
+  log: 'put-log',
+  stone: 'put-stone',
 }
 /** The act that simply carries a thing of ../tools: over a walk, a seat, or standing. */
 export const carryOf = (what: string): string => CARRIED[what] ?? 'carry-low'

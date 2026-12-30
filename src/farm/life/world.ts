@@ -1,3 +1,4 @@
+import { CORNER, CORNER_BENCHES, CORNER_SEATS, CORNER_SOLIDS } from '../../data/corner'
 import { BROOK_AREA } from '../../data/lot'
 import { BENCH_HALF, BRIDGE, FALL, HIDING_SPOTS, JETTY, LAMP_POST, PLAZA, POND, STREET, STROLL_BENCHES, STROLL_LAMPS, STROLL_POSTS, VIEWPOINT, onDeck, onWay, wet } from '../../data/stroll'
 import type { Box, P, Site, Sort, World } from '../../life/rows'
@@ -52,11 +53,20 @@ const BAYS: readonly Rect[] = [
 export const REACH: Rect = { x0: BROOK_AREA.x0, x1: -15, z0: -37.5, z1: BROOK_AREA.z1 }
 
 /** Whether a body's middle may be here: on what is paved (to its very edge where it ends in grass, a step short of a
- *  kerb and of a deck's edge), out of the water and off every place a treasure may hide. */
-export function walks(x: number, z: number): boolean {
-  if (!inRect(REACH, x, z) || !paved(x, z)) return false
+ *  kerb and of a deck's edge), out of the water and off every place a treasure may hide. `corner`: the park's old
+ *  corner (src/data/corner.ts) is as good as new, and its stones are walked too. */
+export function walks(x: number, z: number, corner = false): boolean {
+  if (!inRect(REACH, x, z) || !(paved(x, z) || (corner && stones(x, z)))) return false
   return !wet(x, z, 0.1) && !HIDING_SPOTS.some((h) => Math.hypot(x - h.x, z - h.z) < 0.7)
 }
+/** The corner's flagstones, the way in to them from the path's bend, and the step before each bench there. */
+function stones(x: number, z: number): boolean {
+  if (Math.hypot(x - CORNER.x, z - CORNER.z) <= CORNER.r) return true
+  const [ux, uz] = [CORNER.x - WAY_IN[0], CORNER.z - WAY_IN[1]]
+  const k = Math.min(1, Math.max(0, ((x - WAY_IN[0]) * ux + (z - WAY_IN[1]) * uz) / (ux * ux + uz * uz)))
+  return Math.hypot(x - WAY_IN[0] - ux * k, z - WAY_IN[1] - uz * k) <= 0.5 || CORNER_BENCHES.some((b) => stepBefore(b, x, z))
+}
+const WAY_IN: P = [-39.4, 36.2]
 const KERB = 0.05
 function paved(x: number, z: number): boolean {
   const { east, west, road, crossing } = STREET
@@ -68,12 +78,13 @@ function paved(x: number, z: number): boolean {
   if (z < BROOK_AREA.z0) return false
   if (onWay(x, z) || onDeck(x, z, -0.1) || BAYS.some((b) => inRect(b, x, z))) return true
   // the step before each bench
-  return STROLL_BENCHES.some((b) => {
-    const [dx, dz] = [x - b.x, z - b.z]
-    const [a, f] = [along(b), forth(b)]
-    const [side, out] = [dx * a[0] + dz * a[1], dx * f[0] + dz * f[1]]
-    return Math.abs(side) <= BENCH_HALF.long + 0.05 && out >= -BENCH_HALF.deep && out <= 1
-  })
+  return STROLL_BENCHES.some((b) => stepBefore(b, x, z))
+}
+function stepBefore(b: { x: number; z: number; heading: number }, x: number, z: number): boolean {
+  const [dx, dz] = [x - b.x, z - b.z]
+  const [a, f] = [along(b), forth(b)]
+  const [side, out] = [dx * a[0] + dz * a[1], dx * f[0] + dz * f[1]]
+  return Math.abs(side) <= BENCH_HALF.long + 0.05 && out >= -BENCH_HALF.deep && out <= 1
 }
 
 /** All that is not walked, as boxes, for any place whose ground is a few walked strips (`mid`, `r`: the world's middle and reach). The brain's ground is a grid of quarter metres (src/life/ground.ts, laid as here),
@@ -163,7 +174,7 @@ const STANDS: readonly Stand[] = [
 /** The benches where two sit side by side as one (the couple), in their middle; on the others there are two seats. */
 const FOR_TWO = ['meadow', 'south']
 
-function sites(): Site[] {
+function sites(corner: boolean): Site[] {
   const out: Site[] = STANDS.map((s) => ({ id: s.id, sort: s.sort, thing: s.id.split(':')[0] === 'road' ? 'road' : s.id, foot: s.foot, yaw: s.yaw, at: s.foot, many: s.many ?? 1 }))
   for (const b of STROLL_BENCHES) {
     const [a, f] = [along(b), forth(b)]
@@ -180,6 +191,14 @@ function sites(): Site[] {
     if (FOR_TWO.includes(b.id)) out.push(seat(`bench:${b.id}`, 'rock', 0))
     else out.push(seat(`bench:${b.id}:a`, 'seat', 0.34), seat(`bench:${b.id}:b`, 'seat', -0.34))
   }
+  if (corner) {
+    // (the bench by the fence: two seats, and a sort of its own, that more people want; the one by the oak: a couple's)
+    for (const q of CORNER_SEATS.filter((q) => q.id.startsWith('corner-0')))
+      out.push({ id: `bench:${q.id}`, sort: 'table', thing: 'bench:corner-0', foot: [q.x, q.z], yaw: q.heading, at: [q.x, q.z], many: 1, seat: BENCH_SEAT })
+    const oak = CORNER_BENCHES[1]
+    const f = forth(oak)
+    out.push({ id: 'bench:corner-1', sort: 'rock', thing: 'bench:corner-1', foot: [oak.x + f[0] * 0.05, oak.z + f[1] * 0.05], yaw: oak.heading, at: [oak.x, oak.z], many: 1, seat: BENCH_SEAT })
+  }
   return out
 }
 
@@ -187,12 +206,15 @@ function sites(): Site[] {
 function things(): Box[] {
   const benches = STROLL_BENCHES.map((b): Box => ({ at: [b.x, b.z], half: [BENCH_HALF.long, BENCH_HALF.deep], yaw: b.heading }))
   const posts = STROLL_POSTS.map((p): Box => ({ at: [p.x, p.z], half: [Math.max(p.r, LAMP_POST), Math.max(p.r, LAMP_POST)], yaw: 0 }))
-  return [...benches, ...posts]
+  const corner = CORNER_SOLIDS.map((s): Box => ({ at: [s.x, s.z], half: [s.long, s.deep], yaw: s.heading }))
+  return [...benches, ...posts, ...corner]
 }
 
-let place: Pick<World, 'mid' | 'r' | 'boxes' | 'pond' | 'sites'> | null = null
-/** The street and the park as a world of the brain's, its chances out of `n`. The place itself is worked out once. */
-export function strollWorld(n: number): World {
-  place ??= { mid: MID, r: R, boxes: [...hardGround(MID, R, walks), ...things()], pond: null, sites: sites() }
+type Place = Pick<World, 'mid' | 'r' | 'boxes' | 'pond' | 'sites'>
+const places: { old?: Place; new?: Place } = {}
+/** The street and the park as a world of the brain's, its chances out of `n`; `corner`: the old corner is done, and its
+ *  benches are for sitting on. The place itself is worked out once each way. */
+export function strollWorld(n: number, corner = false): World {
+  const place = (places[corner ? 'new' : 'old'] ??= { mid: MID, r: R, boxes: [...hardGround(MID, R, (x, z) => walks(x, z, corner)), ...things()], pond: null, sites: sites(corner) })
   return { n, ...place, people: STROLL_PEOPLE, rows: STROLL_ROWS }
 }

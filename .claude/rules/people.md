@@ -38,7 +38,9 @@ paths:
   the mailbox, and goes home. Life only, as the strollers: the same brain, clock, worker, crowd and poses (the farm
   as it stands is its world: `dayWorld.ts`, their offers `dayRows.ts`, drawn by `DayPeople.ts` in the buyers' crowd);
   they take, leave and change nothing, give no XP or friendship, and nothing of it is saved. The line comes first:
-  while one stands in `farm.visitors` they are not in the garden (`visitShows`). Near you, once a visit, they turn,
+  while one stands in `farm.visitors` they are not in the garden (`visitShows`); called in your sight they walk out
+  to it and that buyer is not drawn until they are there (`crowdHolds`): never cut, never two of them. The tractor's
+  track and the buyers' line are not their ground. Near you, once a visit, they turn,
   wave and say one `-arrive` line over their head (`crowdSpeakers`). Not while the first steps run, not in the edit
   mode (their day is written anew for the farm as it is left); where nothing can be reached nobody comes. Quiet
   where the game is tested (`&visits=on`, `__home.visits.on`); `day.test.ts` holds it, `45-neighbours` sees one.

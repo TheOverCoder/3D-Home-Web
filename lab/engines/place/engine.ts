@@ -10,6 +10,7 @@ import { yard } from '../buildings/yard'
 import furniture from '../furniture/engine'
 import { clothsOf } from '../furniture/cloths'
 import { ROOMS } from '../furniture/groups'
+import { ajarRoom } from '../furniture/doors'
 import { furnish, room } from '../furniture/room'
 import { LIVED, THINGS, YARD } from '../life/sites'
 import { ACTS } from '../motion/acts'
@@ -24,7 +25,7 @@ import { MEANS, suits, wealthy } from './wealth'
 // what. The plan is plain data (tested); stage.ts draws it.
 
 export type Spot = { at: [number, number]; y?: number; yaw: number; scale?: number }
-export type Item = { what: string; recipe: Recipe; thing: Thing; spots: Spot[] }
+export type Item = { what: string; recipe: Recipe; thing: Thing; spots: Spot[]; /** a room's one door that someone opens, made apart (../furniture/doors.ts) */ door?: Thing }
 export type Someone = Spot & {
   seed: number
   dress: string
@@ -35,6 +36,8 @@ export type Someone = Spot & {
   /** they go round these places */
   way?: [number, number][]
   kid?: boolean
+  /** the door or drawer they open, by its handle's mark, and what it is a door of (../../people/engine/hands.ts `Opening`) */
+  opens?: { handle: Mark; of: string; way?: number }
   /** who they stand with */
   with?: number
   /** what the two of them do together: all along (hand in hand, a dance), or now and then between their words */
@@ -1185,11 +1188,15 @@ function* inside(v: Values, d: Dice): Generator<Item, Place> {
         seat: m.at[1] - floor,
       })
     } else if (posts.length && e.yes(0.75)) {
-      const m = posts.splice(Math.floor(e() * posts.length), 1)[0]
+      // (what can be opened is opened: one door a room, by the first on their feet)
+      const [any, door] = [Math.floor(e() * posts.length), y.people.some((o) => o.opens) ? -1 : posts.findIndex((o) => o.opens !== undefined)]
+      const m = posts.splice(door < 0 ? any : door, 1)[0]
       const at: [number, number] = [m.at[0], m.at[2]]
       if (y.people.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 0.6)) continue
       y.take(at[0], at[1], 0.4)
-      y.people.push({ seed, kid, dress, at, y: floor, yaw: m.turn ?? 0, act: m.act ?? 'think' })
+      const apart = door < 0 ? null : ajarRoom(r.values, r.seed, { item: m.item!, opens: m.opens! })
+      if (apart) [i.thing, i.door] = [apart.body, apart.door]
+      y.people.push({ seed, kid, dress, at, y: floor, yaw: m.turn ?? 0, act: m.act ?? 'think', ...(apart && { opens: { handle: apart.handle, of: made.L.items[m.item!].kind, way: m.way } }) })
     } else {
       const at: [number, number] = [e.in(-hx, hx), e.in(-hz, hz)]
       if (!y.free(at[0], at[1], 0.34)) continue

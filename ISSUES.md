@@ -10,7 +10,7 @@
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
-| W21 | שכן שמבקר בחווה: נעלם בבת אחת כשהוא נקרא לתור הקונים; עובר דרך הטרקטור, החיות החופשיות והקונים; ליד הלול הוא עומד מול הקיר | מקרוב רואים אדם נעלם או עובר דרך הטרקטור | לשים לב |
+| W21 | שכן שמבקר בחווה עובר דרך החיות החופשיות, הקונים שהולכים והשחקן; בחלק מהימים אחד מהחמישה לא מוצא מקום ולא בא | מקרוב רואים אדם עובר דרך חיה | לשים לב |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
@@ -192,6 +192,8 @@ that seed (`any mix`). A model checker would refuse it in the game, so mend it b
 sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
 squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
 second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
+Slowed or hurried by a strong temper (`ENDS` there) other moments are seen: petting low up to 8 cm, picking up what was recorded 7.5,
+planting 4.5, a net 10.5. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
 
 ### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
 
@@ -225,19 +227,17 @@ The strollers live by the brain (`src/farm/life`). Two things left as they are:
   The fix's idea: a wider body for one person in `src/life` (others' code). Check: a picture on the bridge as
   someone passes them.
 
-### W21. A visiting neighbour: gone at once when called to the line, and blind to what moves
+### W21. A visiting neighbour is blind to what moves
 
 A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm as it stands still. Left as it is:
 
-- Called to the line as a buyer while in the garden, they are simply no longer drawn there (`visitShows`): from near
-  a person vanishes. The fix's idea: tell the brain to send them home (a stir) and hold the buyer's spawn until they
-  are out of the gate — a change to `state/buyers.ts`, which this step was not to touch. Check: `45-neighbours`,
-  with a picture as the buyer comes.
-- The tractor, the animals let out, the buyers' line and the player are not in their ground (`dayWorld.ts`): they
-  walk through them (they step aside for the player only by `src/life/notice.ts`). The idea: the tractor's track and
-  the line as hard strips of the plan. Check: a picture as the tractor leaves.
-- At the hens' pen the place to stand is before the side its way in is on, which is the coop's wall: the hand
-  reaches to a wall. The idea: the pen's row says which side is open fence. Check: a picture at the coop.
+- The animals let out, the buyers as they walk and the player are not in their ground (`dayWorld.ts`): they walk
+  through them (for the player they step aside, by `src/life/notice.ts`). The tractor's track and the buyers' line
+  are hard ground, never crossed. The idea: the brain's own passing rule fed with where the animals are. Check: a
+  picture beside a hen let out.
+- Called to the line in your sight they walk out to it in the drawing (`stepOut`, `DayPeople.ts`): back along the
+  way they came and straight over to the buyer, who is not drawn meanwhile (`crowdHolds`); a buyer who came in from
+  the east end is met at the line, so the last metres can cross the line's own strip.
 - A new farm day's visits are written at four in the morning in a new worker; with all five met and two at once,
   one of them finds no room on some days and does not come.
 

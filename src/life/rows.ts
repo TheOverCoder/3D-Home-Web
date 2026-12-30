@@ -3,6 +3,8 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
+import type { Temper } from './temper'
+
 /** [x, z], metres. People look to +z at turn 0. */
 export type P = [number, number]
 export const NEEDS = ['sleep', 'food', 'rest', 'fun', 'talk', 'work'] as const
@@ -114,6 +116,10 @@ export type Scene = {
   /** as an offer's */
   wet?: true
   hours?: readonly [number, number]
+  /** two carry one thing: a name of tools/engine.ts, its kilos (load.ts), and the sorts of spot it is carried to (among `by`). They come
+   *  to it as to any scene, `apart` at its two ends, lift it and walk it there, the first role backwards; each has two moves
+   *  of the scene, the second with its way */
+  haul?: { what: string; kg: number; to: readonly Sort[] }
 }
 /** Hours of the day (0 to 24, `to` may go past 24: a night). `free`: needs choose. */
 export type Block = { from: number; to: number; does: Need | 'free' }
@@ -132,6 +138,8 @@ export type Trait = {
   /** an offer they do more than others, by which one knows them */
   offer: string
   line: string
+  /** what it adds to how they move (temper.ts) */
+  temper?: Temper
 }
 export type Person = {
   id: string

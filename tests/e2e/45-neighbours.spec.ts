@@ -288,10 +288,17 @@ test.describe('the neighbours', () => {
     expect(await page.evaluate(() => (window as any).__home.visits.greetings())).toBe(1)
     // not a coin, a good, a point of XP or friendship, a letter or an order moved
     expect(await kept()).toBe(before)
-    // called to the line as a buyer, they are not also in the garden
+    // called to the line as a buyer before your eyes, they are not cut: they walk out to the line on their own feet,
+    // that buyer not drawn meanwhile (never two of them), and then they are the buyer
     await page.evaluate((who) => (window as any).__home.farm.spawnVisitor({ who, queued: true }), first.id)
-    await frames(3)
+    await page.waitForFunction((who) => (window as any).__home.visits.leaving().includes(who), first.id, { timeout: 30_000 })
+    expect((await now()).some((p) => p.id === first.id)).toBe(true)
+    expect(await page.evaluate(() => (window as any).__home.visits.held())).toEqual([first.id])
+    await still(page, 'visit-called-to-the-line')
+    await page.waitForFunction(() => (window as any).__home.visits.leaving().length === 0, null, { timeout: 60_000 })
+    await frames(2)
     expect((await now()).some((p) => p.id === first.id)).toBe(false)
+    expect(await page.evaluate(() => (window as any).__home.visits.held())).toEqual([])
     await page.evaluate(() => (window as any).__home.visits.on(false))
     await frames(2)
     expect(await now()).toEqual([])

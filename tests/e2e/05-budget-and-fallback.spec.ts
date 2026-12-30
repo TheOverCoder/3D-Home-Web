@@ -172,6 +172,7 @@ const STROLL_VIEWS: { name: string; x: number; z: number; tx: number; tz: number
   { name: 'the footbridge, up at the waterfall', x: -46.5, z: 23, tx: -50, tz: 14, pitch: 0.02 },
   { name: 'the footbridge, down to the pond', x: -46.5, z: 23, tx: -45.5, tz: 34, pitch: -0.12 },
   { name: 'the jetty, over the pond', x: -41.5, z: 33.8, tx: -50, tz: 33, pitch: -0.15 },
+  { name: "the round path's bend, the old corner", x: -39.7, z: 36, tx: -37.9, tz: 38.2, pitch: -0.2 },
   { name: 'the meadow, back at the farm', x: -56, z: 36, tx: -10, tz: 0, pitch: -0.03 },
 ]
 
@@ -231,7 +232,7 @@ const WALK: View[] = [
   // the street west of the car park and the brook's park across it (src/data/stroll.ts): from the lane's end over the
   // zebra crossing into the park; down the sidewalk the way the street goes on; from the street back along the lane at
   // the gate and the market; the square towards the waterfall; the footbridge up at the waterfall and down the brook to
-  // the pond; the jetty over the pond; and from the meadow's far corner back over all of it at the farm
+  // the pond; the jetty over the pond; the old corner under its oak; and from the meadow's far corner back over all of it at the farm
   ...STROLL_VIEWS.map((v): View => ({ map: 'farm', name: v.name, x: v.x, z: v.z, yaw: Math.atan2(-(v.tx - v.x), -(v.tz - v.z)), pitch: v.pitch })),
 ]
 

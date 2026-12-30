@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { loadOf, paceWith, shareOf, strongOf, together } from './load'
+import { STRONG, loadOf, mightOf, paceWith, shareFor, shareOf, strongOf, together } from './load'
 
 const man = strongOf({ kg: 80, age: 30 })
 const woman = strongOf({ kg: 65, age: 30, she: true })
@@ -35,4 +35,11 @@ it('the heavier the slower, with no leap on the way', () => {
     was = now
   }
   expect(was).toBeGreaterThan(0.4)
+})
+
+it('someone of a list is as strong as it says, or as their kind is; without kilos nothing weighs', () => {
+  expect(mightOf({ strong: 33 })).toBe(33)
+  expect([mightOf({}), mightOf({ kid: true })]).toEqual([STRONG.grown, STRONG.kid])
+  expect(shareFor({ strong: 50 }, 25)).toBe(0.5)
+  expect(shareFor({ strong: 50 })).toBe(0)
 })

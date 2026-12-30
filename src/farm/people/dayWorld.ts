@@ -26,8 +26,8 @@ export interface FarmPlan {
   solid: readonly Rect[]
   /** the built beds (among `solid`) */
   beds: readonly Rect[]
-  /** the animals' pens (among `solid`), each with the ground before its way in */
-  pens: readonly { id: string; pen: Rect; door: Rect }[]
+  /** the animals' pens (among `solid`), each with the ground before its way in (`far`: one stands at another side) */
+  pens: readonly { id: string; pen: Rect; door: Rect; far?: true }[]
   /** benches and planters: their middle, which way their front looks, half their size along and across */
   benches: readonly Piece[]
   planters: readonly Piece[]
@@ -35,6 +35,8 @@ export interface FarmPlan {
   gate: { x: number; half: number; z: number }
   /** the lane as it is walked: from its west end to past the gate, along this z */
   lane: { x0: number; x1: number; z: number }
+  /** where the buyers stand in line: never crossed */
+  line: Rect
   /** the mailbox's post */
   board: { x: number; z: number }
   /** who may come, with the hours they keep (farm hours, `close` past `open`) */
@@ -79,6 +81,7 @@ const inside = (r: Rect, x: number, z: number, by = 0) => x > r.minX - by && x <
 export function walksOn(f: FarmPlan): (x: number, z: number) => boolean {
   const owned = (x: number, z: number) => f.land.some((r) => inside(r, x, z))
   return (x, z) => {
+    if (inside(f.line, x, z)) return false
     // the lane, and from it through the gate (and up to the mailbox)
     if (Math.abs(z - f.lane.z) <= STRIP && x >= f.lane.x0 && x <= f.lane.x1) return true
     if (Math.abs(x - f.gate.x) <= Math.min(STRIP, f.gate.half - 0.15) && z >= f.gate.z - 1 && z <= f.lane.z) return true
@@ -118,8 +121,14 @@ function sitesOf(f: FarmPlan, walks: (x: number, z: number) => boolean): Site[] 
       [p.pen.minZ - p.door.minZ, [x, p.pen.minZ - OUT], [x, p.pen.minZ]],
       [p.door.maxZ - p.pen.maxZ, [x, p.pen.maxZ + OUT], [x, p.pen.maxZ]],
     ]
-    const [, foot, fence] = sides.sort((a, b) => b[0] - a[0])[0]
-    if (walks(...foot)) out.push(stand(`pen:${p.id}`, 'animals', foot, towards(foot, fence)))
+    // the side its way in is on; `far`: any other, at the pen's middle (the one across from it first)
+    const [mx, mz] = middle(p.pen)
+    const byDoor = sides.toSorted((a, b) => b[0] - a[0])
+    const open: [P, P][] = p.far
+      ? byDoor.toReversed().slice(0, 3).map(([, foot, fence]): [P, P] => (foot[0] === x ? [[mx, foot[1]], [mx, fence[1]]] : [[foot[0], mz], [fence[0], mz]])) // prettier-ignore
+      : [[byDoor[0][1], byDoor[0][2]]]
+    const at = open.find(([foot]) => walks(...foot))
+    if (at) out.push(stand(`pen:${p.id}`, 'animals', at[0], towards(...at)))
   }
   // a bench: two seats, stepped up to from the front
   f.benches.forEach((b, k) => {

@@ -35,6 +35,9 @@ const OFFERS: readonly Offer[] = [
   { id: 'drink', act: 'drink', by: ['seat'], need: 'food', gives: 0.3, secs: [10, 18], sign: { picture: 'water' }, why: 'הפסקת מים', life: SOLO, dry: true },
   { id: 'phone', act: 'phone', by: ['seat', 'lamp'], need: 'talk', gives: 0.3, secs: [15, 35], sign: { picture: 'letter' }, why: 'הודעה בטלפון', life: SOLO, dry: true },
   { id: 'sit-two', act: 'sit', by: ['rock'], need: 'rest', gives: 0.6, secs: [40, 90], sign: { picture: 'heart' }, why: 'יושבים יחד על הספסל', life: TWO, dry: true },
+  // (in the park's old corner, once the player has brought it back: src/data/corner.ts)
+  { id: 'corner', act: 'sit', by: ['table'], need: 'rest', gives: 0.9, secs: [35, 70], sign: { picture: 'flower' }, why: 'יושבים בפינה החדשה', life: SOLO, dry: true, hours: [5.5, 23] },
+  { id: 'corner-eat', act: 'eat', by: ['table'], need: 'food', gives: 0.8, secs: [25, 45], sign: { picture: 'food' }, why: 'כריך בפינה החדשה', life: SOLO, dry: true, hours: [6, 20] },
 
   // ── by the water ──
   { id: 'look', act: 'look', by: ['pond'], need: 'fun', gives: 0.45, secs: [15, 35], sign: { picture: 'look' }, why: 'מבט אל המים', dry: true },
@@ -58,6 +61,8 @@ const OFFERS: readonly Offer[] = [
 const SCENES: readonly Scene[] = [
   // two who know each other stop and talk
   { id: 'chat', roles: [{ act: 'talk' }, { act: 'talk' }], by: ['square', 'lamp'], apart: 0.95, face: 'each', need: 'talk', gives: 0.7, secs: [25, 60], sign: { picture: 'talk' }, why: 'עוצרים לדבר', odds: 1.2, hours: [6, 22] },
+  // or sit down together in the corner the player brought back
+  { id: 'corner-chat', roles: [{ act: 'talk' }, { act: 'talk' }], by: ['table'], apart: 0.68, face: 'one', need: 'talk', gives: 0.9, secs: [35, 70], sign: { picture: 'talk' }, why: 'יושבים ומדברים בפינה החדשה', odds: 1.6, hours: [6, 21] },
 ]
 
 /** A life: out in these hours (from, to), at home in all the others. The night's sleep runs past midnight. */

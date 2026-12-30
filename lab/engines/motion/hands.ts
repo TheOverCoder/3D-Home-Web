@@ -1,7 +1,9 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import type { Holding } from '../../people/engine/hold'
+import { grasp, type Holding } from '../../people/engine/hold'
 import type { Held } from '../tools/kit'
+import type { Mannequin } from './figure'
 import type { Mover } from './mover'
+import type { Pose } from './pose'
 
 // How a tool lies in the hand while it is used, over where the hand holds it (lab/people/engine/hold.ts): a hoe bites the
 // ground and not the air beside it, an axe comes down on its edge, a can is tipped to pour. Called after `Holding.step`.
@@ -41,7 +43,7 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     h.step()
   }
   // (what is picked is not there until it is picked)
-  group.visible = !holds?.from || mover.through >= holds.from
+  group.visible = (!holds?.from || mover.through >= holds.from) && (!holds?.to || mover.through < holds.to)
   g.set(held.grip.at[0], held.grip.at[1], held.grip.at[2])
   at.copy(g).applyQuaternion(group.quaternion).add(group.position)
   const end = BITES[what]
@@ -102,3 +104,21 @@ export function inHand(h: Holding, mover: Mover, what: string) {
   } else if (!mover.act?.lifts) return
   group.position.copy(at).sub(g.applyQuaternion(group.quaternion))
 }
+
+/** Fingers close round what is in them as far as it is thick, a pencil and a hoe each its own way, and the hand's middle
+ *  is then that thing's (../../people/engine/hold.ts `grasp`): of what is held, where the act closes the hand at all, and
+ *  of what a hand was sent to (a door's handle), as much as it has come to it. */
+export function closed(p: Pose, body: { fist: [Fist | null, Fist | null] }, who: Mannequin | null, held: number, sent: { w: number; thick: number }[]) {
+  const size = who?.recipe?.shape?.hands ?? 1
+  const tall = who?.info.tall ?? 1
+  for (const s of [0, 1] as const) {
+    const fi = s ? 'Rfi' : 'Lfi'
+    const to = sent[s].w > 0 && sent[s].thick > 0
+    const g = to ? grasp(sent[s].thick / tall, size) : held > 0 && p[fi] >= 0.7 ? grasp(held / tall, size) : null
+    // (a hand sent to a handle has its middle on it; a tool is planned by the hand as it always was, and lies where
+    // the hand has it: ../../people/engine/hold.ts)
+    body.fist[s] = to ? g : null
+    if (g) p[fi] = to ? p[fi] + (g.curl - p[fi]) * sent[s].w * sent[s].w : g.curl
+  }
+}
+type Fist = { along: number; out: number }

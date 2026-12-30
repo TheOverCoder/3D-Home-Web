@@ -1,6 +1,6 @@
 import { GARDEN, GATE } from '../../data/layout'
 import { NEIGHBOUR_IDS, personById, personLook, type NeighbourId } from '../../data/people'
-import { DAY, HOURS, LANE_ENDS, WALK_Z, type Hours } from '../data'
+import { DAY, GATE_SPOT, HOURS, LANE_ENDS, QUEUE, WALK_Z, type Hours } from '../data'
 import { BLOCKERS, DECOR_FEET, bedRect, decorRect, doorway, footprint, ownedRects, standingPlaces, turnOf, type FarmLayout, type PlaceId } from '../layout'
 import type { Comer, FarmPlan } from './dayWorld'
 import { MAILBOX } from './mailbox'
@@ -17,8 +17,10 @@ import { keeperOf } from './visits'
 /** Who comes visiting, and how many of them at once. */
 export const VISITS: { who: readonly NeighbourId[]; atOnce: number } = { who: NEIGHBOUR_IDS, atOnce: 2 }
 
-/** The pens: where one reaches over a fence to the animals. */
-const PENS: readonly PlaceId[] = ['hens', 'cows', 'sheep']
+/** The pens: where one reaches over a fence to the animals. `far`: not on the side of the way in (the hens' coop
+ *  and its nest box stand there). */
+const PENS: readonly { id: PlaceId; far?: true }[] = [{ id: 'hens', far: true }, { id: 'cows' }, { id: 'sheep' }]
+const TRACK = "the tractor's track"
 /** What they are, in the brain's own tongue (shown nowhere yet). */
 const NAMES: Record<string, string> = { baker: 'האופה', teacher: 'המורה', knitter: 'הסורגת', beekeeper: 'הכוורן', child: 'הילדה' }
 
@@ -53,18 +55,21 @@ export function farmPlan(layout: FarmLayout, built: readonly boolean[], away: re
       // (a plot only staked out is in the way as well: its stakes and string)
       ...layout.beds.map(bedRect),
       ...solidDecor.map(decorRect),
-      ...BLOCKERS.filter((b) => !b.walkable).map((b) => b.rect),
+      // (and the tractor's track: it drives out and back along it, and nobody stands in its way)
+      ...BLOCKERS.filter((b) => !b.walkable || b.name === TRACK).map((b) => b.rect),
     ],
     beds,
-    pens: PENS.filter((id) => standing.includes(id)).flatMap((id) => {
+    pens: PENS.filter((p) => standing.includes(p.id)).flatMap(({ id, far }) => {
       const door = doorway(id, layout.places[id])
-      return door ? [{ id, pen: footprint(id, layout.places[id]), door }] : []
+      return door ? [{ id, pen: footprint(id, layout.places[id]), door, ...(far ? { far } : {}) }] : []
     }),
     benches: layout.decor.filter((d) => d.kind === 'bench').map(piece),
     planters: layout.decor.filter((d) => d.kind === 'planter').map(piece),
     gate: { x: GATE.x, half: GATE.width / 2, z: GARDEN.maxZ },
     lane: { x0: LANE_ENDS[0], x1: GATE.x + 0.5, z: WALK_Z },
     board: { x: MAILBOX.x, z: MAILBOX.z },
+    // (the buyers' line: from the first in it eastwards along the fence)
+    line: { minX: GATE_SPOT.x - 0.55, maxX: GATE_SPOT.x + 0.25 + QUEUE.maxPlaces * QUEUE.spacing, minZ: GATE_SPOT.z - 0.5, maxZ: GATE_SPOT.z + 0.6 },
     who: VISITS.who.filter((id) => met.includes(id)).map(comer),
     atOnce: VISITS.atOnce,
   }

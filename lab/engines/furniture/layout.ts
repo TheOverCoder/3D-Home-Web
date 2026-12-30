@@ -3,7 +3,7 @@ import { dice, type Dice } from '../base/dice'
 import type { Mark } from '../base/thing'
 import { marksAt, type Bench } from './bench'
 import type { Ask } from './kinds'
-import { kindOf, piece } from './engine'
+import { ajarOf, kindOf, piece } from './engine'
 import type { Design } from './looks'
 import { postsOf, type Hole, type WallId } from './shell'
 
@@ -285,8 +285,9 @@ export class Layout {
     return item
   }
   /** All of it into the room. (What stands on the floor stands a hair in it.) */
-  build(b: Bench) {
-    for (const i of this.items) if (i.bench) b.take(i.bench, [i.x, i.stands ? i.y - 0.0008 : i.y, i.z], i.turn, i.stands, i.marks)
+  build(b: Bench, ajar?: { item: number; opens: number }) {
+    // (`ajar`: that piece is made with that door of it apart, and what is behind it: doors.ts)
+    for (const [k, i] of this.items.entries()) if (i.bench) b.take(ajar?.item === k ? ajarOf(i.bench, ajar.opens) : i.bench, [i.x, i.stands ? i.y - 0.0008 : i.y, i.z], i.turn, i.stands, i.marks)
     for (const m of this.more) m(b)
   }
   also(make: (b: Bench) => void) {

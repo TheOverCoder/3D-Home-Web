@@ -162,7 +162,7 @@ export const TALK = {
     'beekeeper',
     {
       mood: 'encouraging',
-      first: ['Hello. I am Uri. I keep bees.', 'Hmm. Some sugar, please.', 'Hello. The bees say hello.'],
+      first: ['Hello. I am Uri. I keep bees.', 'Hmm. Some sugar, please.', 'Hello. The bees say hello.', 'Bees love the old corner by the pond.'],
       more: ['A calm day. Like a hive.', 'My bees like your flowers.', 'Buzz. That means hello.', 'The queen bee asked about you.', 'Slow and sweet. Like your farm.'],
     },
     {

@@ -7,6 +7,7 @@ import { fromBox } from '../../../src/life/ground'
 import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../src/life/notice'
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
 import type { Move, P, Site, Sort, State, World } from '../../../src/life/rows'
+import { Hauls, haulAt, heftOf, liftFor } from './bear'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
 // It sits down on the seat and is up before its way begins, it gives way when it is stopped in the middle of a step, it
@@ -49,7 +50,16 @@ const ASIDE = 2.3
 const AIR = 0.16
 
 /** What a body is told at a moment. */
-type Told = { here: Here; /** which way they turn */ yaw: number; act: string | null; rest: Rest; /** the turns of a talk so far */ round: number }
+type Told = {
+  here: Here
+  /** which way they turn */ yaw: number
+  act: string | null
+  rest: Rest
+  /** the turns of a talk so far */ round: number
+  /** a lift (./bear.ts): what is lifted, in how long, and how heavy it is for them */ hand?: string
+  long?: number
+  heft?: number
+}
 type Kept = {
   id: string
   body: Body
@@ -97,6 +107,7 @@ export class Play {
     bodies: ReadonlyMap<string, Body>,
   ) {
     this.doors = new Set(world.sites.filter((o) => o.sort === 'home').map((o) => o.id))
+    this.who = new Map(world.people.map((p) => [p.id, p]))
     this.sites = new Map(world.sites.map((o) => [o.id, o]))
     this.all = world.people.flatMap(({ id }) => {
       const body = bodies.get(id)
@@ -150,8 +161,14 @@ export class Play {
     }
     this.notices(t)
     const n = Math.ceil(by / STEP - 1e-6)
-    for (let k = 1; k <= n; k++) for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, k === n ? t : from + (by * k) / n, by / n)
+    for (let k = 1; k <= n; k++) {
+      const at = k === n ? t : from + (by * k) / n
+      this.hauls.step(this.world, this.all, this.lists, at)
+      for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, at, by / n)
+    }
   }
+  /** what two carry together (./bear.ts) */
+  private readonly hauls = new Hauls()
 
   /** Who sees the player come, and what they do about it (../../../src/life/notice.ts). */
   private notices(t: number) {
@@ -251,6 +268,7 @@ export class Play {
   /** Is it a house that they are at (a road's end has no door)? */
   private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '')
   private readonly doors: ReadonlySet<string>
+  private readonly who: ReadonlyMap<string, World['people'][number]>
   /** Out of a house: first through its door, and their list waits for them. */
   private comes(q: Kept, to: number) {
     const from = q.told?.here
@@ -319,6 +337,16 @@ export class Play {
     // (what they work with they bring)
     const hand = m.sign?.hand
     if (hand && TOOL_NAMES.includes(hand)) told.act = carryOf(hand)
+    // (two with one thing between them: ./bear.ts says what each does, and the first of them goes backwards)
+    const two = haulAt(this.world, m, t)
+    if (two && here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) + (two.back ? Math.PI : 0), act: two.act, long: two.long }
+    if (two) {
+      // (turned to it first: whoever crouched in the middle of a turn would have to stand up again for the rest of it. Who
+      // came late does it in what is left of its time)
+      if (two.long && q.told?.act !== two.act && Math.max(Math.abs(wrap(q.yaw - m.yaw)), Math.abs(wrap(here.yaw - m.yaw))) > 0.05) return { ...told, yaw: m.yaw, act: null }
+      const left = t < m.since! + two.long! ? m.since! + two.long! - t : two.long
+      return { ...told, yaw: m.yaw, act: two.act, long: two.long && Math.max(1.5, left!) }
+    }
     if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) }
     const there = arrives(m)
     const stop = this.stops(q.id, m, there)
@@ -339,8 +367,13 @@ export class Play {
         rest = 'stand'
         if (!a?.upper) act = null
       }
+      const up = a?.steps ? Math.max(1.2, UP[rest]) : UP[rest]
+      // (what is heavy for them is lifted before they go, turned to where they go: the longer the heavier)
+      const lift = liftFor(this.world, this.who.get(q.id), next)
+      const pre = lift && m.to - there > lift.secs + turn + up + 1 ? lift.secs : 0
+      if (lift && pre && t > m.to - pre && this.isUp(q)) return { ...told, yaw: ahead, act: lift.act, hand: lift.hand, long: pre, heft: lift.heft }
       // (up first, whoever jumps down first; and then turned to where they go)
-      if (t > m.to - turn - (a?.steps ? Math.max(1.2, UP[rest]) : UP[rest])) return { ...told, yaw: this.isUp(q) ? ahead : m.yaw, act: null }
+      if (t > m.to - pre - turn - up) return { ...told, yaw: this.isUp(q) ? ahead : m.yaw, act: null }
     }
     // (turned to it, and then into it)
     return Math.abs(wrap(q.yaw - m.yaw)) > 0.05 ? told : { ...told, act: act ?? (t < begins ? told.act : null), rest, round }
@@ -527,13 +560,16 @@ export class Play {
     root.rotation.y = q.yaw
   }
   /** The mover and the hands, told only what is new. */
-  private ask(q: Kept, { here, act, rest }: Told, anew = false) {
+  private ask(q: Kept, { here, act, rest, hand: lifted, long, heft }: Told, anew = false) {
     const { mover, hands } = q.body
-    const hand = act ? here.move.sign?.hand : undefined
+    const hand = act ? (lifted ?? here.move.sign?.hand) : undefined
     const doing = `${act}/${hand}`
+    // (how heavy what they have is for them: the body shows it, ../motion/load.ts)
+    mover.heft = act ? (heft ?? heftOf(this.world, this.who.get(q.id), here.move)) : 0
     if (anew || doing !== q.doing) {
       q.doing = doing
-      mover.do(act, { again: q.waves === null })
+      if (act && long) mover.join(ACTS.get(act) ?? null, long)
+      else mover.do(act, { again: q.waves === null })
       hands.ask(act, mover.seed, hand ? { what: hand, seed: mover.seed } : null)
     }
     q.rest = rest

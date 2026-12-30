@@ -106,6 +106,24 @@ describe('the strollers’ days', () => {
   })
 })
 
+describe('the park’s old corner, once it is as good as new', () => {
+  it('is walked to and sat in, with no fault in the days', () => {
+    const w = strollWorld(0, true)
+    const land = ground(w)
+    const seats = w.sites.filter((s) => s.id.startsWith('bench:corner'))
+    expect(seats).toHaveLength(3)
+    const clock = new LifeClock((n) => strollWorld(n, true))
+    live(clock, 6 * HOUR, 20 * HOUR)
+    expect(faults(clock.place!, clock.state!).map((f) => `${f.rule} ${f.who}: ${f.what}`)).toEqual([])
+    const sat = Object.values(clock.lists)
+      .flat()
+      .filter((m) => m.site?.startsWith('bench:corner'))
+    expect(sat.length).toBeGreaterThan(6)
+    // (nobody comes through the fence or the lantern: by the path's bend alone)
+    expect(land.way([-39.4, 36.2], seats[0].foot)).not.toBeNull()
+  }, 120_000)
+})
+
 describe('the strollers’ clock', () => {
   it('rain: who is out goes home or under a tree, and fewer are out than on a dry day', () => {
     const [from, to] = [9 * HOUR, 12 * HOUR]

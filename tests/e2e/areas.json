@@ -183,6 +183,11 @@
       "paths": ["src/data/stroll.ts", "src/farm/{Stroll.tsx,strollers.ts,strollPeople.ts,strollReach.ts}", "src/farm/life/**", "src/life/**", "src/lib/dice.ts"]
     },
     {
+      "name": "the park's old corner",
+      "specs": ["52-corner", "25-button", "48-stroll", "05-budget-and-fallback", "16-view"],
+      "paths": ["src/data/corner.ts", "src/farm/{Corner.tsx,corner.ts}", "src/farm/state/corner.ts", "src/models/corner.ts"]
+    },
+    {
       "name": "the old gates and the worlds behind them",
       "specs": ["50-wilds", "39-panels", "05-budget-and-fallback", "16-view"],
       "paths": ["src/wilds/**", "src/data/gates.ts", "src/farm/Gates.tsx", "src/farm/{wilds,wildsNumbers}.ts", "src/farm/wildscards/**", "src/farm/village/**", "src/farm/state/wilds.ts", "src/scene/skyHere.ts", "src/models/rooms/**", "src/models/{desert,desertDecor,camel,gate,wildwood,wildSights,wildsKit,wildsList,villageHouse,callMark,trailLamp}.ts"]

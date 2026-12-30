@@ -1,4 +1,7 @@
 import type { Scene } from '../../../src/life/rows'
+import { apartFor } from '../motion/two'
+import { BENCH } from '../tools/heavy'
+import { HEFT } from '../tools/heft'
 
 // What several do together, a row each. The words of a part are in the order of the roles: how it is told of whoever had it
 // ({of him|of her}, @ where, and [ל], [מ], [עם], [את] before the names of the others). What they say fits whoever says it,
@@ -95,4 +98,11 @@ export const SCENES: readonly Scene[] = [
   row({ id: 'stargaze', roles: [{ act: 'point' }, { act: 'sky' }], by: ['square', 'grass', 'step', 'lamp'], apart: 0.8, face: 'one', need: 'talk', gives: 0.6, secs: [15, 35], sign: { picture: 'star' }, why: 'כוכבים ביחד', odds: 1, hours: [19.5, 25],
     lines: ['הדוב הגדול. ולידו, מחבת עם שאיפות.', 'זה כוכב, או מטוס שמאוד לא ממהר?', 'משאלה אחת לכל אחד. בלי להתמקח.'] },
     '{מסתכל|מסתכלת} על הכוכבים [עם]', both('{הסתכל|הסתכלה} על הכוכבים [עם]'), 'נמצא כוכב חדש. הוא קיבל שם זמני: קציצה'),
+  // (where it stands and where it comes to are both among `by`: the scene is at a place of its own from its first moment to its last)
+  // (two carry one thing: one comes to it first and it does not come up; with the other it does, and they walk it to its place, the first of them backwards)
+  row({ id: 'bench-move', roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['wall', 'tree', 'lamp', 'fence', 'square', 'grass', 'flowers'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], sign: { picture: 'seat' }, why: 'ספסל כבד מדי לאחד', odds: 0.8,
+    haul: { what: 'bench', kg: HEFT.bench[0], to: ['square', 'grass', 'tree', 'lamp', 'flowers', 'fence'] },
+    lines: ['אחת, שתיים, ו... הופ.', 'לאט, לאט. אני הולך אחורה.', 'ממה הוא עשוי, מאבן?', 'עוד קצת. עוד קצת. מספיק.'] },
+    '{סוחב|סוחבת} ספסל [עם]', ['{ניסה|ניסתה} להזיז ספסל לבד, ובסוף {סחב|סחבה} אותו [עם]', '{בא|באה} לעזור [ל] לסחוב ספסל'], 'אחד מהם הלך אחורה כל הדרך, ולא נתקל בכלום', 'הספסל הגיע למקום. הגב עוד בדרך'),
+
 ]

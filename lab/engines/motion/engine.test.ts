@@ -143,8 +143,8 @@ test('every act, by three bodies', () => {
     const v = { ...anyMix(engine, k), act: a.id, rest: 'stand', speed: 0, limp: 'no' }
     const mv = engine.make(engine.settle!(v), k)
     const w = watch(anyBody(k), mv, Math.min(5, a.long + 1))
-    // (a clip's own feet, as they were recorded)
-    out.push(...bad(a.id, w, 0.75, a.clip ? 0.015 : 0.01))
+    // (a clip's own feet, as they were recorded: on the toes of a press-up they turn, ISSUES.md)
+    out.push(...bad(a.id, w, 0.75, a.id === 'press' ? 0.03 : a.clip ? 0.015 : 0.01))
   }
   expect(out).toEqual([])
 })

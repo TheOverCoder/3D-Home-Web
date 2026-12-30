@@ -1,10 +1,10 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { hex, type Bench, type Finish } from './bench'
 import { board, circle, curve, oval, pipe, plank, plankAt, post, rail, rod, skin, squared, steps, sweep, thrown, turned } from './form'
-import { carcass, cornice, front, handle, legs, veins } from './joinery'
+import { carcass, cornice, door, drawer, front, handle, legs, veins } from './joinery'
 import type { Ask, Kind } from './kinds'
 import type { Design } from './looks'
-import { dress } from './small'
+import { dress, type SmallKind } from './small'
 
 // The kitchen and the bathroom, and what is warm. A worktop is 0.88 to 0.92 m high and 0.6 deep, wall cupboards hang from
 // 1.45; a basin's rim is at 0.82 to 0.86, a bath's at 0.56, a seat over water at 0.42.
@@ -12,6 +12,9 @@ import { dress } from './small'
 const WHITE: Finish = { is: 'glaze', c: hex('#f4f1ea') }
 const steel: Finish = { is: 'metal', c: hex('#c3c6c6') }
 const black: Finish = { is: 'glaze', c: hex('#2e2f31') }
+/** what is kept cold, and what in a cupboard */
+const COLD: SmallKind[] = ['jug', 'fruit', 'jar', 'bottle', 'bowl', 'slice']
+const KEPT: SmallKind[] = ['jar', 'stack', 'bowl', 'teapot', 'bottle', 'jar']
 
 /** The worktop over a run of cupboards, holes left in it for what is sunk. */
 function worktop(b: Bench, D: Design, x0: number, x1: number, y: number, z0: number, z1: number, holes: { x0: number; x1: number; z0: number; z1: number }[] = []) {
@@ -124,8 +127,7 @@ export function counter(b: Bench, D: Design, a: Ask) {
         [0.4, 0.78],
         [0.78, 1],
       ])
-        front(b, D, x0 + 0.004, x1 - 0.004, base + 0.006 + h * s, base + 0.006 + h * t, face, {
-          hand: 'm',
+        drawer(b, D, x0 + 0.004, x1 - 0.004, base + 0.006 + h * s, base + 0.006 + h * t, face, a.d - 0.06, {
           kind: D.door === 'framed' || D.door === 'glass' ? 'framed' : D.door === 'fluted' ? 'fluted' : 'flat',
         })
     } else {
@@ -195,9 +197,19 @@ function wallCupboards(b: Bench, D: Design, a: Ask) {
   const n = Math.max(1, Math.round(a.w / 0.48))
   const over = D.look.cornice >= 0.35 ? 0.03 + 0.05 * D.look.cornice : 0.024
   const top = a.h - over
-  carcass(b, D, -hx, hx, 0, top, 0, a.d - 0.018)
   const w = (2 * hx - 0.016) / n
-  for (let k = 0; k < n; k++) front(b, D, -hx + 0.008 + k * w, -hx + 0.008 + (k + 1) * w, 0.008, top - 0.006, a.d - 0.018, { hand: k < n / 2 ? 'r' : 'l' })
+  const bay = (k: number): [number, number] => [-hx + 0.008 + k * w, -hx + 0.008 + (k + 1) * w]
+  carcass(b, D, -hx, hx, 0, top, 0, a.d - 0.018, D.frame, 0.02, b.ajar >= 0 && b.ajar < n ? bay(b.ajar) : undefined)
+  for (let k = 0; k < n; k++) {
+    const [x0, x1] = bay(k)
+    door(b, D, x0, x1, 0.008, top - 0.006, a.d - 0.018, { hand: k < n / 2 ? 'r' : 'l', low: true }, (q) => {
+      // a shelf, and what is kept on it and under it
+      const [p, r, mid] = [Math.max(x0, -hx + 0.02) + 0.005, Math.min(x1, hx - 0.02) - 0.005, top / 2]
+      q.put(plank(p - 0.002, r + 0.002, mid - 0.016, mid, 0.008, a.d - 0.03, 0.002, 'z', true), D.frame, { tone: 0.8 })
+      for (const [j, y] of [0.02, mid].entries()) dress(q, D, b.d.of(`kept ${k} ${j}`), 'kitchen', { x0: p + 0.015, x1: r - 0.015, z0: 0.03, z1: a.d - 0.05, y, high: top / 2 - 0.06 }, 2, KEPT)
+      return [(p + r) / 2, 0.1, a.d - 0.09]
+    })
+  }
   cornice(b, D, -hx, hx, top, 0, a.d - 0.018)
   b.mark('wall', [0, 0, 0], { turn: 0 }).solid(-hx, hx, 0, a.h, 0, a.d)
 }
@@ -211,23 +223,49 @@ function fridge(b: Bench, D: Design, a: Ask) {
   const body = (y0: number, y1: number, z0: number, z1: number, e: number) =>
     skin([[e, z0], [0, z0 + e], [0, z1 - e], [e * 0.3, z1 - e * 0.3], [e, z1]].map(([i, z]) => squared(hx - i, (y1 - y0) / 2 - i, r, 4)(0).map(([x, y]): V3 => [x, (y0 + y1) / 2 + y, z])), {}) // prettier-ignore
   const split = a.h > 1.3 ? a.h - 0.46 : 0
-  b.put(body(0.045, a.h, -hz, hz - 0.075, 0.012), f, { tone: 0.93 })
   const doors: [number, number][] = split ? [[0.055, split - 0.004], [split + 0.004, a.h - 0.004]] : [[0.055, a.h - 0.004]] // prettier-ignore
-  for (const [y0, y1] of doors) {
-    b.put(body(y0, y1, hz - 0.075 - 0.002, hz, 0.02), f)
-    const y = y1 - y0 > 0.7 ? y1 - 0.24 : (y0 + y1) / 2
-    b.put(rod([-hx + 0.075, y - 0.13, hz + 0.028], [-hx + 0.075, y + 0.13, hz + 0.028], 0.011, { seg: 7 }), D.metal)
-    for (const s of [-1, 1]) b.put(rod([-hx + 0.075, y + s * 0.1, hz - 0.004], [-hx + 0.075, y + s * 0.1, hz + 0.028], 0.007, { seg: 5 }), D.metal)
+  const [back, face] = [-hz, hz - 0.075]
+  // (its big door open: the case is hollow behind it, white within, with its shelves and what is cold)
+  const [low, high, wall] = [doors[0][0] + 0.05, doors[0][1] - 0.03, 0.04]
+  const ring = (i: number, y0: number, y1: number, z: number, round = r) => squared(hx - i, (y1 - y0) / 2, round, 4)(0).map(([x, y]): V3 => [x, (y0 + y1) / 2 + y, z])
+  if (b.ajar !== 0) b.put(body(0.045, a.h, back, face, 0.012), f, { tone: 0.93 })
+  else b.put(skin([[0.012, back], [0, back + 0.012], [0, face - 0.012], [0.0036, face - 0.0036], [0.012, face]].map(([i, z]) => ring(i, 0.045 + i, a.h - i, z)).concat([ring(wall, low, high, face, 0.012), ring(wall, low, high, back + wall, 0.012)]), {}), f, { tone: 0.93 }) // prettier-ignore
+  const within = (q: Bench): V3 => {
+    const [p, t] = [wall + 0.0006, 0.004]
+    const [x0, x1, z0, z1] = [-hx + p + t, hx - p - t, back + p + t, face - 0.002]
+    q.put(skin([ring(p, low + 0.0006, high - 0.0006, back + p, 0.012), ring(p, low + 0.0006, high - 0.0006, z1, 0.012), ring(p + t, low + 0.0006 + t, high - 0.0006 - t, z1, 0.012), ring(p + t, low + 0.0006 + t, high - 0.0006 - t, back + p + t, 0.012)], {}), WHITE, { shade: (_x, _y, z) => 0.8 + 0.2 * Math.min(1, Math.max(0, (z - z0) / (z1 - z0))) }) // prettier-ignore
+    const n = high - low > 0.9 ? 3 : 2
+    const d = b.d.of('cold')
+    const floors = Array.from({ length: n + 1 }, (_, k) => low + t + ((high - low - 2 * t) * k) / (n + 1))
+    for (const [k, y] of floors.entries()) {
+      if (k) q.put(plank(x0 - 0.002, x1 + 0.002, y - 0.006, y, z0 - 0.002, z1 - 0.04, 0.002, 'z', true), WHITE, { tone: 0.9 })
+      dress(q, D, d.of(k), 'kitchen', { x0: x0 + 0.02, x1: x1 - 0.02, z0: z0 + 0.03, z1: z1 - 0.07, y, high: (high - low) / (n + 1) - 0.05 }, 2, COLD)
+    }
+    return [0, floors[n - 1] + 0.07, z1 - 0.1]
   }
-  b.put(plankAt(hx - 0.13, a.h - 0.1, hz + 0.002, 0.05, 0.011, 0.004, 0.003, 'z'), D.metal)
+  for (const [k, [y0, y1]] of doors.entries()) {
+    const leaf = (q: Bench) => {
+      q.put(body(y0, y1, face - 0.002, hz, 0.02), f)
+      const y = y1 - y0 > 0.7 ? y1 - 0.24 : (y0 + y1) / 2
+      q.put(rod([-hx + 0.075, y - 0.13, hz + 0.028], [-hx + 0.075, y + 0.13, hz + 0.028], 0.011, { seg: 7 }), D.metal)
+      for (const s of [-1, 1]) q.put(rod([-hx + 0.075, y + s * 0.1, hz - 0.004], [-hx + 0.075, y + s * 0.1, hz + 0.028], 0.007, { seg: 5 }), D.metal)
+      return { at: [-hx + 0.075, y, hz + 0.028] as V3, along: [0, 1, 0] as V3, thick: 0.022, half: 0.09 }
+    }
+    // (the big one opens, on hinges at its right)
+    if (k) leaf(b)
+    else b.opens({ hinge: [hx - 0.01, y0, face], swing: 1.75 }, leaf, within)
+  }
+  // (what is on the big door goes with it)
+  const on = (y: number) => (b.leaf && y < doors[0][1] ? b.leaf : b)
+  on(a.h - 0.1).put(plankAt(hx - 0.13, a.h - 0.1, hz + 0.002, 0.05, 0.011, 0.004, 0.003, 'z'), D.metal)
   if (a.dressed) {
     // a child's drawing and two magnets
     const d = b.d.of('notes')
     const y = (split || a.h) - 0.42
-    b.put(plankAt(0, 0, 0, 0.075, 0.1, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex('#f8f2e0') }, { at: [0.06, y, hz + 0.0008], turn: [0, 0, d.in(-0.12, 0.12)] })
-    b.put(plankAt(0, 0, 0, 0.03, 0.022, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex(D.plan.cloth) }, { at: [0.05, y - 0.02, hz + 0.0026] })
-    b.put(turned([[0.02, 0], [0, 0.002]], 8), { is: 'glaze', c: hex('#f0b43c') }, { at: [0.09, y + 0.04, hz + 0.0022], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
-    b.put(turned([[0.011, 0], [0.01, 0.007], [0, 0.008]], 8), { is: 'glaze', c: hex('#d8452f') }, { at: [0.06, y + 0.088, hz + 0.001], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
+    on(y).put(plankAt(0, 0, 0, 0.075, 0.1, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex('#f8f2e0') }, { at: [0.06, y, hz + 0.0008], turn: [0, 0, d.in(-0.12, 0.12)] })
+    on(y).put(plankAt(0, 0, 0, 0.03, 0.022, 0.0016, 0), { is: 'glaze', of: 'paper', c: hex(D.plan.cloth) }, { at: [0.05, y - 0.02, hz + 0.0026] })
+    on(y).put(turned([[0.02, 0], [0, 0.002]], 8), { is: 'glaze', c: hex('#f0b43c') }, { at: [0.09, y + 0.04, hz + 0.0022], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
+    on(y).put(turned([[0.011, 0], [0.01, 0.007], [0, 0.008]], 8), { is: 'glaze', c: hex('#d8452f') }, { at: [0.06, y + 0.088, hz + 0.001], turn: [Math.PI / 2, 0, 0] }) // prettier-ignore
   }
   b.solid(-hx, hx, 0, a.h, -hz, hz)
 }
