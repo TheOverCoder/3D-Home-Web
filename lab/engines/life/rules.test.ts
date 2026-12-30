@@ -40,6 +40,11 @@ test('the good days have no fault: untouched, with somebody stopped, with a wish
   expect(faults(sites('home:b', { sort: 'road' }), DAY_ONE)).toEqual([])
 })
 
+test('what needs rain is done in it, and what has its hours in them, also past midnight', () => {
+  expect(faults(offers('play', { wet: true }), DAY_ONE, { stirs: [{ kind: 'rain', t: 7.9 * HOUR, to: 9.4 * HOUR }] }).filter((f) => f.who === 'child')).toEqual([])
+  for (const hours of [[6, 8], [23, 32]] as const) expect(faults(offers('water', { hours }), DAY_ONE)).toEqual([]) // prettier-ignore
+})
+
 /** When each broken day of the sample shows (hours). */
 const WHEN = { hole: 10, wall: 7.9, through: 10.1, taken: 8.7, alone: 13.75 }
 test.each(BROKEN.map((b) => [b.fault, b] as const))('the sample broken by %s is caught, whose and when', (rule, b) => {
@@ -86,6 +91,8 @@ const CASES: Record<string, Case> = {
   'a grown one’s work, by a child': { rule: 'who', who: 'beekeeper', hour: 9, s: DAY_ONE, w: person('beekeeper', { kid: true }) },
   'a baker’s work, by another': { rule: 'life', who: 'baker', hour: 7.9, s: DAY_ONE, w: offers('sell', { life: ['teacher'] }) },
   'watering in the rain': { rule: 'wet', who: 'baker', hour: 7.55, s: DAY_ONE, told: rain },
+  'puddles without rain': { rule: 'wet', who: 'child', hour: 8, s: DAY_ONE, w: offers('play', { wet: true }) },
+  'stars in the morning': { rule: 'hour', who: 'baker', hour: 7.2, s: DAY_ONE, w: offers('water', { hours: [19, 25] }) },
   'not in this month': { rule: 'month', who: 'child', hour: 8, s: DAY_ONE, w: { ...offers('play', { months: [6, 7] }), month: 1 } },
   'asleep in somebody else’s house': {
     rule: 'house',

@@ -1,6 +1,6 @@
 import { settled, surprise } from '../base/engine'
 import place from '../place/engine'
-import { ALL } from './events'
+import { ALL, EVENT_WORDS } from './events'
 import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
 import { arrives, within } from './read'
@@ -640,11 +640,17 @@ export function toldWrong(v: Lived, days: number): Found[] {
       if (!lines.length) out.push({ rule: 'told', who: p.id, t: d * DAY, what: `nothing is told of day ${d}` })
       const day = v.lists[p.id].filter((m) => m.to > d * DAY && m.from < (d + 1) * DAY + 2 * HOUR)
       const met = new Set(day.flatMap((m) => m.with ?? []))
+      // (what was in the square one hears of, and may tell that it was: only that)
+      const heardOf = v.notes.flatMap((n) => {
+        const words = n.t >= d * DAY - 2 * HOUR && n.t < (d + 1) * DAY + 2 * HOUR ? EVENT_WORDS.get(n.did)?.others : null
+        return words ? [{ who: n.who, words }] : []
+      })
       for (const text of lines) {
         const left = text.match(/[{}|[\]#&@]|undefined|NaN|null| {2}| [.,]|,,/)
         if (left) out.push({ rule: 'told', who: p.id, t: d * DAY, what: `day ${d}: "${left[0]}" left in: ${text}` })
         for (const o of w.people)
-          if (o.id !== p.id && new RegExp(`(^|[^א-ת])[ולמשכהב]{0,2}${o.name}($|[^א-ת])`).test(text) && !met.has(o.id))
+          if (heardOf.some((q) => q.who === o.id && text.includes(q.words.replace('$', o.name)))) continue
+          else if (o.id !== p.id && new RegExp(`(^|[^א-ת])[ולמשכהב]{0,2}${o.name}($|[^א-ת])`).test(text) && !met.has(o.id))
             out.push({ rule: 'told', who: p.id, t: d * DAY, what: `day ${d} names ${o.id}, with whom nothing was done: ${text}` })
       }
     }

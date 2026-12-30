@@ -27,7 +27,9 @@ export const SORTS = [
   'counter', // before it: who buys
   'crates', // crates, a cart, sacks: what is lifted and carried
   'board', // a menu, a notice, a sign, a post box: what is read
-  'tree', // under a tree
+  'tree', // under a tree, one's back to it: to lean on, to sit in its shade
+  'trunk', // at a tree, looking at it: what is done to it
+  'beside', // on one's feet at a table or a bench, looking at it: to look after it
   'flowers', // by flowers that grow
   'pond', // the water's edge
   'hives', // bees

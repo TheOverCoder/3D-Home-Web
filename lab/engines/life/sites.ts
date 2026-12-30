@@ -40,40 +40,45 @@ export function gap(b: Box, p: P): number {
 
 /** from a thing's side to the middle of whoever stands at it: half a body and an arm that is bent */
 const BY = 0.4
-/** Which side of a thing one stands on (its front is where it looks), all of them looking at it. */
-type Round = { sort: Sort; side: 'front' | 'back' | 'ends' | 'round'; n?: number; off?: number }
+/** Which side of a thing one stands on (its front is where it looks), all of them looking at it. `n`: so many spots; `many`:
+ *  so many together at each (one alone has it to themselves; a scene stands round it). */
+type Round = { sort: Sort; side: 'front' | 'back' | 'ends' | 'round'; n?: number; off?: number; many?: number }
 const water = (side: Round['side'], n = 2): Round[] => [{ sort: 'well', side, n }]
-const looked = (side: Round['side'], n = 1, off = 0.55): Round[] => [{ sort: 'lamp', side, n, off }]
-const played: Round[] = [{ sort: 'grass', side: 'round', n: 2, off: 0.75 }]
-/** What stands outside (buildings/yard.ts). Not here, for there is no sort for it: an oven, a clothes line, a hammock; an arch
- *  is a way through, a boat and a jetty are the pond's. */
+const looked = (side: Round['side'], n = 1, off = 0.55): Round[] => [{ sort: 'lamp', side, n, off, many: 2 }]
+const stared = (n: number, off: number): Round[] => [{ sort: 'statue', side: 'round', n, off, many: 2 }]
+const played: Round[] = [{ sort: 'play', side: 'round', n: 2, off: 0.75, many: 2 }]
+/** What stands outside (buildings/yard.ts). Not here: a boat and a jetty are the pond's, a hammock is lain in (and lying is
+ *  done on the ground only), a pergola and a picnic have their seats, a tent is somebody's. */
 export const YARD: Record<string, readonly Round[]> = {
   well: water('round'),
   fountain: water('round'),
   trough: water('front'),
   pump: water('front', 1),
-  bath: looked('round'),
+  bath: stared(1, 0.55),
   stall: [{ sort: 'stall', side: 'back' }, { sort: 'counter', side: 'front', n: 2 }], // prettier-ignore
   cart: [{ sort: 'crates', side: 'ends', n: 2 }],
   barrow: [{ sort: 'crates', side: 'ends' }],
-  hay: [{ sort: 'crates', side: 'ends' }],
-  compost: [{ sort: 'crates', side: 'front' }],
+  hay: [{ sort: 'heap', side: 'ends' }],
+  compost: [{ sort: 'heap', side: 'front' }],
   coop: [{ sort: 'animals', side: 'front', n: 2 }],
   dog: [{ sort: 'animals', side: 'front', off: 0.6 }],
   nest: [{ sort: 'animals', side: 'front' }],
   hives: [{ sort: 'hives', side: 'front', n: 2 }],
   mail: [{ sort: 'board', side: 'front' }],
   sign: [{ sort: 'board', side: 'front', off: 0.8 }],
-  board: [{ sort: 'board', side: 'front', n: 2, off: 0.7 }],
+  board: [{ sort: 'board', side: 'front', n: 2, off: 0.7, many: 2 }],
   bus: [{ sort: 'board', side: 'ends', off: 0.5 }],
   lamp: looked('round', 1, 0.4),
-  statue: looked('round', 2, 0.8),
+  statue: stared(2, 0.8),
   flag: looked('round'),
-  bikes: looked('front'),
-  scare: looked('front'),
-  fire: looked('round', 2),
+  bikes: [{ sort: 'bikes', side: 'front', off: 0.5 }],
+  scare: stared(1, 0.6),
+  fire: [{ sort: 'fire', side: 'round', n: 2, off: 0.6 }],
+  oven: [{ sort: 'oven', side: 'front' }],
+  laundry: [{ sort: 'line', side: 'front', off: 0.35 }],
+  arch: [{ sort: 'arch', side: 'ends', off: 0.45 }],
   firewood: [{ sort: 'wood', side: 'front', n: 2 }],
-  planter: [{ sort: 'pots', side: 'round', n: 2 }],
+  planter: [{ sort: 'pots', side: 'round', n: 2, many: 2 }],
   swing: played,
   slide: played,
   seesaw: played,
@@ -88,6 +93,7 @@ export const THINGS: Record<string, readonly Round[]> = {
   urn: [{ sort: 'pots', side: 'front' }],
   plant: [{ sort: 'pots', side: 'front' }],
   menu: [{ sort: 'board', side: 'front', off: 0.7 }],
+  easel: [{ sort: 'easel', side: 'front', off: 0.45 }],
 }
 /** Kinds of building someone lives in, and those where something is sold (whoever sells there lives there). */
 export const LIVED: ReadonlySet<string> = new Set(['house', 'row', 'castle', 'court', 'aframe', 'hut', 'shroom', 'stump', 'float'])
@@ -96,8 +102,8 @@ export const SHOPS: ReadonlySet<string> = new Set(['shop', 'cafe'])
 const NO_SEAT = new Set(['boat', 'jetty', 'cart', 'stall', 'slide', 'seesaw', 'tent', 'tree', 'firewood', 'sand'])
 /** Rims and stones, as against benches, chairs and logs. */
 const RIMS = new Set(['fountain', 'planter', 'rock', 'stump', 'mushroom'])
-/** What a place says its people do things at (place/themes.ts, `by`), as a sort. Null: life has none, and offers nothing there. */
-export const AT: Record<'bed' | 'wood' | 'water' | 'wall' | 'easel', Sort | null> = { bed: 'bed', wood: 'wood', water: 'pond', wall: 'wall', easel: null }
+/** What a place says its people do things at (place/themes.ts, `by`), as a sort. */
+export const AT: Record<'bed' | 'wood' | 'water' | 'wall' | 'easel', Sort> = { bed: 'bed', wood: 'wood', water: 'pond', wall: 'wall', easel: 'easel' }
 
 /** Where one may stand on a side of a thing, the best first. */
 function sides(t: Stood, { side, n = 1, off = BY }: Round): Try[] {
@@ -120,6 +126,8 @@ function sides(t: Stood, { side, n = 1, off = BY }: Round): Try[] {
     return put(cx + s * far, cz + c * far, (k * Math.PI) / 4 + Math.PI)
   })
 }
+/** Whoever looks after a table or a bench stands at it. */
+const TENDED = new Set(['picnic'])
 /** The seats a thing has: the feet before it, or, with a table there, beside or behind it. */
 function seats(t: Stood, mid: P): Want[] {
   if (NO_SEAT.has(t.kind)) return []
@@ -166,8 +174,13 @@ function house(t: Stood): Want[] {
     const thing = `${t.id}:door${k}`
     const step = (x: number, z: number, look: number, to: P = [0, -0.4]): Try => ({ foot: plus(m.at, turn(x, z, m.yaw)), at: plus(m.at, turn(...to, m.yaw)), yaw: m.yaw + look })
     if (shop || LIVED.has(t.kind)) out.push({ id: `${thing}:home`, sort: 'home', thing, many: 9, first: 0, own: true, tries: [0, 0.2, 0.4, 0.7, 1, 1.4].map((z) => step(0, z, Math.PI)) })
-    if (LIVED.has(t.kind))
-      out.push({ id: `${thing}:step`, sort: 'step', thing, many: 1, first: 4, tries: [1, -1].flatMap((e) => [step(e * 0.75, 0.55, 0), step(e * 0.95, 0.3, 0), step(e * 1.1, 0.8, 0)]) })
+    if (LIVED.has(t.kind)) {
+      // (two may stand there: under the eaves is where one talks in the rain)
+      out.push({ id: `${thing}:step`, sort: 'step', thing, many: 2, first: 4, tries: [1, -1].flatMap((e) => [step(e * 0.75, 0.55, 0), step(e * 0.95, 0.3, 0), step(e * 1.1, 0.8, 0)]) })
+      // (at the door itself, beside whoever goes in: hinges, paint, a knock)
+      const side = (e: number, x: number) => step(e * x, 0.5, Math.PI + e * 0.5, [e * 0.35, -0.1])
+      out.push({ id: `${thing}:side`, sort: 'door', thing: `${thing}:side`, many: 1, first: 6, tries: [-1, 1].flatMap((e) => [side(e, 0.72), side(e, 0.85)]) })
+    }
     if (shop) {
       for (const e of [1, -1])
         for (const x of [1, 1.3, 1.7]) {
@@ -182,24 +195,36 @@ function house(t: Stood): Want[] {
   const free = (x: number) => doors.every(({ m }) => Math.abs(turn(m.at[0] - t.at[0], m.at[1] - t.at[1], -t.yaw)[0] - x) > 1.3)
   const front = [-0.8, 0.8, -0.55, 0.55, -0.3, 0.3].map((k) => (t.x[0] + t.x[1]) / 2 + (k * (t.x[1] - t.x[0])) / 2).filter(free)
   const tries = front.map((x): Try => ({ foot: plus(t.at, turn(x, t.z[1] + 0.45, t.yaw)), at: plus(t.at, turn(x, t.z[1], t.yaw)), yaw: t.yaw + Math.PI }))
-  out.push({ id: `${t.id}:wall`, sort: 'wall', thing: `${t.id}:wall`, many: 1, first: 5, tries: [...tries, ...sides(t, { sort: 'wall', side: 'ends', off: 0.45 }).slice(0, 6)] })
+  out.push({ id: `${t.id}:wall`, sort: 'wall', thing: `${t.id}:wall`, many: 2, first: 5, tries: [...tries, ...sides(t, { sort: 'wall', side: 'ends', off: 0.45 }).slice(0, 6)] })
   return out
 }
 /** All that is wished for round one thing. `mid`: the yard's middle, from where one comes. */
 export function round(t: Stood, mid: P): Want[] {
   const out = t.what === 'house' ? [...house(t), ...seats(t, mid)] : seats(t, mid)
   const list = t.what === 'yard' ? YARD[t.kind] : t.what === 'thing' ? THINGS[t.kind] : undefined
-  for (const r of list ?? []) for (let k = 0; k < (r.n ?? 1); k++) out.push({ id: `${t.id}:${r.sort}${k}`, sort: r.sort, thing: t.id, many: 1, first: 3, tries: sides(t, r) })
+  for (const r of list ?? []) for (let k = 0; k < (r.n ?? 1); k++) out.push({ id: `${t.id}:${r.sort}${k}`, sort: r.sort, thing: t.id, many: r.many ?? 1, first: 3, tries: sides(t, r) })
   const [dx, dz] = [mid[0] - t.at[0], mid[1] - t.at[1]]
   /** on the side of it one comes from, `off` from its middle */
-  const near = (off: number, look: number): Try[] =>
-    [0, 0.6, -0.6, 1.3, -1.3].map((e) => {
+  const near = (off: number, look: number, from = [0, 0.6, -0.6, 1.3, -1.3]): Try[] =>
+    from.map((e) => {
       const a = Math.atan2(dx, dz) + e
       return { foot: plus(t.at, [Math.sin(a) * off, Math.cos(a) * off]), at: t.at, yaw: a + look }
     })
-  if (t.what === 'tree' && t.tall > 2) out.push({ id: `${t.id}:tree`, sort: 'tree', thing: t.id, many: 1, first: 7, spread: 2.5, tries: near((t.x[1] - t.x[0]) / 2 + 0.6, 0) })
-  if (t.what === 'flower') out.push({ id: `${t.id}:flowers`, sort: 'flowers', thing: t.id, many: 1, first: 8, spread: 2.5, tries: near(0.5, Math.PI) })
-  if (t.what === 'fence') out.push({ id: `${t.id}:rail`, sort: 'lamp', thing: t.id, many: 1, first: 7, spread: 4, tries: sides(t, { sort: 'lamp', side: 'front' }) })
+  if (t.what === 'tree' && t.tall > 2) out.push({ id: `${t.id}:tree`, sort: 'tree', thing: t.id, many: 2, first: 7, spread: 2.5, tries: near((t.x[1] - t.x[0]) / 2 + 0.6, 0) })
+  // (what is done to it: from another side than where one leans on it)
+  if (t.what === 'tree' && t.tall > 2)
+    out.push({ id: `${t.id}:trunk`, sort: 'trunk', thing: t.id, many: 1, first: 9, spread: 2.5, tries: near((t.x[1] - t.x[0]) / 2 + 0.45, Math.PI, [1.6, -1.6, 2.3, -2.3, Math.PI]) })
+  if ((t.what === 'seat' || (t.what === 'yard' && TENDED.has(t.kind))) && !RIMS.has(t.kind) && !NO_SEAT.has(t.kind))
+    out.push({
+      id: `${t.id}:beside`,
+      sort: 'beside',
+      thing: t.id,
+      many: 1,
+      first: 9,
+      tries: [...sides(t, { sort: 'beside', side: 'ends' }), ...sides(t, { sort: 'beside', side: 'back' }), ...sides(t, { sort: 'beside', side: 'round' })],
+    })
+  if (t.what === 'flower') out.push({ id: `${t.id}:flowers`, sort: 'flowers', thing: t.id, many: 2, first: 8, spread: 2.5, tries: near(0.5, Math.PI) })
+  if (t.what === 'fence') out.push({ id: `${t.id}:rail`, sort: 'fence', thing: t.id, many: 2, first: 7, spread: 4, tries: sides(t, { sort: 'fence', side: 'front' }) })
   return out
 }
 

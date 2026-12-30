@@ -6,7 +6,7 @@ import { ground, inRing } from './ground'
 import { sortsFor, worldIn, worldOf } from './of-place'
 import { LIVES } from './lives'
 import { OFFERS } from './offers'
-import { INSIDE, NEEDS, SORTS, type P, type World } from './rows'
+import { INSIDE, NEEDS, SORTS, type P, type Sort, type World } from './rows'
 import { SCENES } from './scenes'
 import { WORLD } from './sample'
 import { AT, gap, LIVED, SHOPS, THINGS, YARD } from './sites'
@@ -92,6 +92,26 @@ test(
   },
   30_000 + MANY * 4000,
 )
+/** Where one stands with one's back to the thing or sits on it, and the open ground, where there is nothing to look at. */
+const AWAY: ReadonlySet<Sort> = new Set<Sort>(['tree', 'step', 'seat', 'table', 'rock', 'square', 'grass'])
+test('whoever looks after a thing looks at it', () => {
+  // (a tree is leant on with the back: what is done to it is done from the other spot)
+  for (const o of OFFERS) if (o.care) expect(o.by, o.id).not.toContain('tree')
+  const wrong: string[] = []
+  const seen = new Set<Sort>()
+  for (let k = 0; k < THEMES.length; k++) {
+    const w = worldOf(k, made(k), ROWS, PEOPLE).world!
+    for (const s of w.sites) {
+      if (INSIDE.has(s.sort) || AWAY.has(s.sort)) continue
+      seen.add(s.sort)
+      const off = Math.atan2(s.at[0] - s.foot[0], s.at[1] - s.foot[1]) - s.yaw
+      const turned = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * (180 / Math.PI)
+      if (turned > 70) wrong.push(`${THEMES[k].id} ${s.id}: ${turned.toFixed(0)} degrees off`)
+    }
+  }
+  expect(wrong).toEqual([])
+  for (const s of ['trunk', 'beside', 'flowers', 'wall', 'well'] as const) expect(seen, s).toContain(s)
+})
 test('the same place is the same world, plain data, and what a place lacks is said', () => {
   const [a, b] = [worldOf(3, made(6), ROWS, PEOPLE), worldOf(3, made(6), ROWS, PEOPLE)]
   expect(a).toEqual(b)

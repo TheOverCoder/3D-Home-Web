@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import { creator } from '../../people/creator/app'
 import { dice } from '../base/dice'
+import { began, caresOf, things } from '../life/care'
 import { arrives, moveAt, read } from '../life/read'
 import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type State, type World } from '../life/rows'
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
 import { doorsOf } from '../place/doors'
+import { keep as keepAs } from '../place/keep'
 import { PlaceStage, type Actor } from '../place/stage'
+import { found, sameKept, tended, undone } from '../place/tended'
 import { seasonOf } from '../place/weather'
 import { begin, line, livesIn, LOOKS, Play, stir, tell, town, wishAt, write } from './joins'
 import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
@@ -29,6 +32,9 @@ const RAIN = 1.5 * HOUR
 const SEASONS: readonly [number, string][] = [[4, 'אביב'], [7, 'קיץ'], [10, 'סתיו'], [1, 'חורף']] // prettier-ignore
 /** so many numbers are tried for one in which all five can live */
 const TRIES = 12
+
+/** how old a left town is (0 to 1): that stays, however well it is looked after */
+const YEARS = 0.35
 
 const icon = (p: Picture | null) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -80,6 +86,10 @@ export class Life {
   stage: PlaceStage | null = null
   followed: string | null = null
   private month = kept<number>('life:month') ?? new Date().getMonth() + 1
+  /** whether the place was left by all before they came, and they mend it as the days go */
+  private left = kept<boolean>('life:left') ?? false
+  /** how it is kept as it is drawn now, when that was last asked (the farm's hour, the page's own seconds), and whether it is being made again */
+  private mended = { hour: -1, at: 0, busy: false }
   /** the rains there were, for how wet it is */
   private rains: { t: number; to: number }[] = []
   private play: Play | null = null
@@ -145,6 +155,7 @@ export class Life {
     this.goal = null
     this.asked = null
     this.rains = []
+    this.mended = { hour: -1, at: 0, busy: false }
     this.gliding = false
     this.followed = null
     this.card = null
@@ -176,6 +187,11 @@ export class Life {
       this.n = n
       keep('life:n', n)
       this.ui.number.value = String(n)
+      if (this.left) {
+        world = { ...world, left: found(things(world), n) }
+        plan = await this.slowly(keepAs(plan, tended(plan, began(world), YEARS), n), gone)
+        if (!plan) return
+      }
       const s = this.s
       s.scene.getObjectByName('floor')!.visible = false
       const stage = (this.stage = new PlaceStage(plan, { scene: s.scene, cam: s.cam, sun: s.sun, hemi: s.hemi }, n))
@@ -250,6 +266,24 @@ export class Life {
       this.ahead()
     })
   }
+  /** A town that was left, as its people have put it right by now: looked at once an hour of theirs, and made again a thing at
+   *  a time, only what has changed. */
+  private async tend() {
+    const { mended, world, state, stage } = this
+    if (!world?.left || !state || !stage) return
+    const [hour, now] = [Math.floor(this.t / HOUR), performance.now()]
+    if (mended.busy || hour === mended.hour || now - mended.at < 4000) return
+    Object.assign(mended, { hour, at: now })
+    const cares = caresOf(world, state, hour * HOUR)
+    this.ui.state.textContent = `${Math.round((1 - undone(cares)) * 100)}% מהעיירה מסודר`
+    const kept = tended(stage.plan, cares, YEARS)
+    if (sameKept(stage.plan.kept, kept)) return
+    mended.busy = true
+    const mine = this.turn
+    const plan = await this.slowly(keepAs(stage.plan, kept, this.n), () => mine !== this.turn || !this.open)
+    if (plan) stage.stand(plan)
+    mended.busy = false
+  }
   private written = () => this.state!.until >= (dayOf(this.t) + 1) * DAY + 2 * HOUR
   private writeOn() {
     this.state = write(this.world!, this.state!, this.state!.until + STEP)
@@ -287,6 +321,7 @@ export class Life {
     this.looked -= dt
     if (this.looked <= 0) {
       this.looked = 0.2
+      void this.tend()
       this.dawn()
       this.look()
     }
@@ -652,6 +687,8 @@ export class Life {
     }
     const other = chip('עולם אחר', false, () => void this.make(1 + Math.floor(Math.random() * 99999)))
     const rain = chip('גשם', false, () => this.pours())
+    const leave = chip('עיירה עזובה', false, () => this.leaves())
+    const state = el('p', { className: 'note', hidden: true })
     const seasons = SEASONS.map(([m, name]) => chip(name, false, () => this.turns(m)))
     const sprite = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     sprite.setAttribute('class', 'sprite')
@@ -670,10 +707,11 @@ export class Life {
       h('מזג אוויר'),
       row(rain, ...seasons),
       h('העולם'),
-      el('div', { className: 'row world' }, el('label', {}, 'מספר', number), other),
+      el('div', { className: 'row world' }, el('label', {}, 'מספר', number), other, leave),
+      state,
     )
     const card = el('div', { id: 'card', hidden: true })
-    return { panel, card, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons }
+    return { panel, card, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons, leave, state }
   }
   /** Another season: the same place and people, and other days. */
   private turns(month: number) {
@@ -683,7 +721,16 @@ export class Life {
     this.buttons()
     void this.make(this.n)
   }
+  /** The same town after nobody lived in it for years, or as new again. */
+  private leaves() {
+    this.left = !this.left
+    keep('life:left', this.left)
+    this.buttons()
+    void this.make(this.n)
+  }
   private buttons() {
+    this.ui.leave.setAttribute('aria-pressed', String(this.left))
+    this.ui.state.hidden = !this.left
     for (const [k, b] of this.ui.seasons.entries()) b.setAttribute('aria-pressed', String(seasonOf(SEASONS[k][0]) === seasonOf(this.month)))
     this.ui.go.innerHTML = this.plays ? PAUSE : PLAY
     this.ui.go.setAttribute('aria-label', this.plays ? 'לעצור' : 'להמשיך')

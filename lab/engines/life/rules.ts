@@ -22,7 +22,8 @@ export type Rule =
   | 'sort' // no such row or site, or not at that sort of site
   | 'who' // a child's or a grown one's, done by the other
   | 'life' // not of their life
-  | 'wet' // what needs dry weather, in the rain
+  | 'wet' // what needs dry weather, in the rain; what needs rain, without it
+  | 'hour' // not at that hour of the day
   | 'month'
   | 'house' // in somebody else's house
   | 'alone' // in a scene with somebody who is not in it
@@ -56,6 +57,8 @@ const HEEDS = 2
 const LINGERS = 12
 /** How long one who stood where a box is put down has to come out. */
 const OUT = 10
+/** What is done at some hours only is chosen in them: one may set off to it so much later, and to a scene, whoever joins. */
+const GRACE = { offer: 15, scene: 40 }
 
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const hour = (t: number) => `${Math.floor(t / DAY)}d ${((t % DAY) / HOUR).toFixed(2)}h`
@@ -209,6 +212,13 @@ function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
     if (dist(m.at, site.foot) > reach + SAME) no('place', `stands ${dist(m.at, site.foot).toFixed(2)} m from ${site.id}`)
     if (m.seat !== site.seat) no('place', `a seat at ${m.seat}, and ${site.id} has it at ${site.seat}`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
+  }
+  if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
+  if (row.hours) {
+    const [from, to] = row.hours.map((h) => h * HOUR)
+    const at = m.from % DAY
+    const late = to + GRACE[m.scene ? 'scene' : 'offer']
+    if (!(at >= from - TICK && at < late) && !(at + DAY < late)) no('hour', `only from ${row.hours[0]} to ${row.hours[1]}`)
   }
   // (inside a house no act is played)
   const silent = m.hides && !m.act
@@ -411,7 +421,7 @@ function wish(w: World, s: State, told: Told, say: Say) {
   if (!row?.asks) return no('asks for nothing')
   if (row.when.life && row.when.life !== p.life) no(`not of a ${p.life}`)
   const { good, words, thanks, scene } = row.asks
-  if (!good || !words || !thanks) no('no good, no words or no thanks')
+  if ((!good && !row.asks.call) || !words || !thanks) no('no good, no words or no thanks')
   const then = byId(w.rows.scenes, scene)
   if (!then) return no(`no scene ${scene}`)
   // (room for them all at one thing)

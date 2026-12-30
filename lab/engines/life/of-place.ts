@@ -17,7 +17,7 @@ const DOOR = 0.75
 /** the least from the middle of a body to a box */
 const BODY = 0.18
 /** the most of a sort that a big place has too many of */
-const MOST: Partial<Record<Sort, number>> = { tree: 3, flowers: 3, lamp: 5, wall: 4, rock: 5, crates: 6, pots: 6 }
+const MOST: Partial<Record<Sort, number>> = { tree: 3, trunk: 3, flowers: 3, lamp: 5, wall: 4, rock: 5, crates: 6, pots: 6, fence: 3, door: 3 }
 /** things that are round: a box's corners would stand out of them */
 const DISCS = new Set(['fountain', 'well', 'planter', 'picnic', 'pergola'])
 
@@ -200,7 +200,10 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   yield
   const q = new Picks(ground({ boxes, pond, mid: lay.mid, r: lay.r }), boxes, pond)
   yield
-  const wants = [...all.flatMap(({ i, s, id }) => round(stood(i, s, id), [0, 0])), ...ofLand(lay)]
+  // (chairs at one table are one thing with it: who eats together sits there, and who looks after it looks after all of it)
+  const tables = all.filter(({ i }) => i.what === 'seat')
+  const thingOf = ({ i, s, id }: (typeof all)[number]) => (i.what === 'chair' ? (tables.find((q) => far(q.s.at, s.at) < Math.max(q.i.thing.size[0], q.i.thing.size[2]) + 1)?.id ?? id) : id)
+  const wants = [...all.flatMap((q) => round(stood(q.i, q.s, q.id), [0, 0]).map((w) => (w.thing === q.id ? { ...w, thing: thingOf(q) } : w))), ...ofLand(lay)]
   const near = (w: Want) => Math.hypot(...w.tries[0].at)
   // (of what there is much of, the nearest to the middle)
   const order = wants.filter((w) => w.tries.length).toSorted((a, b) => a.first - b.first || (a.first > 6 ? near(a) - near(b) : 0))

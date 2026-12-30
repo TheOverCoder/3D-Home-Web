@@ -45,19 +45,7 @@ const MONTH = fc.option(fc.integer({ min: 1, max: 12 }), { nil: undefined })
 
 /** What was found, told to whoever owns it, and is not mended yet: counted and printed, so that the hunt goes on past it. A line
  *  leaves this list when its fault is mended (the test below fails when a line no longer finds anything in a night's hunt). */
-const KNOWN: readonly { what: RegExp; whose: string; found: string }[] = [
-  {
-    what: /^told \w+: day \d+ names \w+, with whom nothing was done/,
-    whose: 'agent 2 (events.ts `others`, tell.ts)',
-    found: 'a day says they had the soup or sang at the birthday, and nothing in their list was done with the host',
-  },
-  {
-    what: /^stop \w+: stays [\d.]+ s, and eight is the most/,
-    whose: 'agent 2 (write.ts, `stop` and what is written after it)',
-    found: 'one who was spoken to for 5 s stands "talking to you" for 13 s: the stop is stretched until the next thing is ready',
-  },
-  { what: /^care a thing that is not there/, whose: 'agent 2 (care.ts, `began`)', found: 'a name in `World.left` that is no thing of the place gets an account of its own, for ever' },
-]
+const KNOWN: readonly { what: RegExp; whose: string; found: string }[] = []
 /** Where they live: a town most times, and any other place that has room for them. */
 const STYLE = fc.oneof({ weight: 2, arbitrary: fc.constant('town') }, { weight: 1, arbitrary: fc.constantFrom(...place.styles.map((q) => q.id).filter((q) => q !== 'inside')) })
 const known = new Map<string, number>()
