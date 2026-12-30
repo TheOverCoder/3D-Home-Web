@@ -41,3 +41,25 @@ Only what gives a true answer goes in: every check is tried on something broken 
 3. After: the same places, and new ones nobody looked at. Taken only if the faults of those rules are gone, no other rule is worse, the frozen days are the same, and writing a day
    costs at most a tenth more. Else it is left out and the numbers are written here.
 4. Only then the other rules, a few at a time, each time measured the same way.
+
+### What it gave (30.12, on 59307c8)
+
+Faults are the judge's (`faults`), three days a place. "With" and "without" are the same rows and the same places, only the lines of the mend apart. Three
+sets of 200 places: towns with a booth (`booth`, 61 to 260), places with rooms (1001 to 1200), and places with rooms nobody had looked at (2001 to 2200).
+
+| Rule | Before | After | On the 200 fresh places | Cost to write | Taken? |
+|---|---|---|---|---|---|
+| What names its place is done only there (`in`; `belongs` in `src/life/areas.ts`, asked by both) | 13 acts in a wrong place (`places`, 50 places) | 0 | no `area` fault | not measured by itself | yes |
+| What must follow is followed: who lets it be goes at once (`fit`) | booth 1, rooms 0 | booth 0, rooms 0 | 1, then 0 | with the next row: 277 to 252, 361 to 364, 352 to 360 ms a day of a place | yes |
+| A thing is begun at bedtime only when its whole row can be ended (`relieve`), and who waits at the door goes in | `awake`: booth 0, rooms 1 | booth 0, rooms 0 | 1, then 0 | as above | yes |
+| Whose rooms (`house`) | 0 in 400 places on 8a4cd75 | 0 | 0 | none | no: there was nothing to prevent |
+| The queue at a toilet (`queue`) | 0 in 400 places on 8a4cd75 | 0 | 0 without the mend, 2 with it (one place) | none | no: not built; see W27 |
+
+- **The faults it was for are gone, but they were few:** 4 in 600 places without the mend, 0 with it. That is a small number to judge by.
+- **"No other rule is worse" is not clean:** on the fresh places the days with the mend have 3 faults of other rules, in 2 places of 200, and the days without it
+  have none there (`queue` 2, `place` 1: W27). Their lists show moves by day that the changed lines do not touch, so they look like other days and not like the
+  mend; that was read from the lists, not proved.
+- **Cost:** at most 2 in a hundred more, measured while other work ran. From 8a4cd75 to f8cfd79 the whole engine went from 303 to 350 ms a day of a place (15 in
+  a hundred), rows and couples and areas together; which of them costs it was not measured.
+- **The frozen days** are the same (`src/farm/life/same.test.ts`, the last test of `lab/engines/life/write.test.ts`).
+- **Next, if any:** the queue: the writer gives up when there is no way in, and the judge asks only whether the place is free (`reached` is what both should ask).
