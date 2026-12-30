@@ -103,6 +103,43 @@ test('a line that goes back to the dice is as it was thrown, and the others stay
   expect(D.bodyBy(other.thrown, 11, other.hand)).toMatchObject({ age: 50, muscle: 0.9, weight: 1 })
   expect(wordsOf(sheetIn(by(11, hand))).strength).toMatch(/^חלש/)
 })
+test('who they are, set by hand: it is said, seen in the body, and taken back; from 18 only, and a throw may turn out so', () => {
+  const at = [...Array(40).keys()].find((n) => !someone(cards, n).figure.went && someone(cards, n).figure.age > 25)!
+  const w = someone(cards, at)
+  const now = sheetIn(w).self
+  const h = D.setSelf({}, now, { turns: true })
+  const s = sheetIn(by(at, h))
+  expect(D.selfWords(s.self)).toBe(s.body.she ? 'אישה טרנסית' : 'גבר טרנסי')
+  expect([s.self.is, s.self.born === now.born, D.whyOf('self', s)]).toEqual([now.is, false, 'בגלל ההורמונים'])
+  const far = sheetIn(by(at, D.setSelf(h, s.self, { turned: 0.45 })))
+  expect([far.self.turned, D.farWords(far.self)]).toEqual([0.45, '45% מהדרך'])
+  const full = sheetIn(by(at, D.setSelf(h, s.self, { full: true })))
+  expect([full.self.full, D.farWords(full.self), D.whyOf('self', full)]).toEqual([true, 'עד הסוף', 'הורמונים וניתוחים'])
+  expect(sheetIn(by(at, D.setSelf(h, full.self, { full: false }))).self.full).toBeFalsy()
+  expect(sheetIn(by(at, { ...h, body: { age: 15 } })).self.turned).toBe(0)
+  expect(sheetIn(by(at, D.setSelf(h, s.self, { turns: false }))).self).toEqual({ born: now.is, is: now.is, turned: 0 })
+  expect(D.bodyBy(w, at, D.free(h, 'self'))).toEqual(w.figure)
+  // (somebody made before is who they were made, of whatever age a hand makes them; one thrown here may turn out)
+  let turns = 0
+  for (let n = 0; n < 300; n++) {
+    const q = someone(cards, n)
+    if (q.figure.age >= 18) continue
+    expect(D.bodyBy(q, n, { body: { age: 40 } }).went).toBeUndefined()
+    if (D.bodyBy({ ...q, dice: true }, n, { body: { age: 40 } }).went) turns++
+  }
+  expect(turns).toBeGreaterThan(0)
+})
+test('each line of the base says why, and each of taste has its words and its way back', () => {
+  for (let n = 0; n < 60; n++) {
+    const s = sheetIn(someone(cards, n))
+    for (const l of D.BASE) expect(D.whyOf(l, s).length).toBeGreaterThan(3)
+    for (const l of ['colour', 'neat', 'surprise'] as const) expect(D.tasteWords(l, s)!.text.length).toBeGreaterThan(3)
+  }
+  expect(D.whyOf('strength', sheetIn(by(5, { body: { age: 30, muscle: 0.9 } })))).toBe('בגלל השרירים')
+  const hand: Hand = { taste: { neat: 1, colour: { id: 'blue', often: 0.4 } } }
+  expect(D.tasteWords('colour', sheetIn(by(5, hand)))!.text).toContain('כחול')
+  expect([D.byHand(hand, 'neat'), D.byHand(hand, 'mark'), D.free(D.free(hand, 'neat'), 'colour')]).toEqual([true, false, {}])
+})
 test('a thing chosen is kept for all acts or for one, goes through a text, and rubbish in a text is left out', () => {
   let refs: Refs = {}
   let seen = 0
