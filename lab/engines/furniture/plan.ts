@@ -243,6 +243,8 @@ const shop = (c: Ctx) => {
     if (maybe(c, 0.8, `menu ${k}`)) void (L.hang('menu', w, k ? -0.5 : 0, 1.3, { w: 0.55, h: 0.8 }, { near: 3 }) ?? L.hang('menu', w, 0, 1.35, { w: 0.4, h: 0.6 }, { near: 3 }, 'menu small'))
   finish(c, { corners: ['basket', 'plant', 'basket', 'urn'], low: ['basket', 'plant', 'urn'], walls: ['shelf', 'clock', 'hanging', 'picture'] })
 }
+/** how far a high stool's middle is from a counter whose front goes down to the floor: the knees are before it (metres) */
+const KNEES = 0.5
 const cafe = (c: Ctx) => {
   const { L, d } = c
   const wide = Math.min(2.4, L.hx * 0.85)
@@ -250,7 +252,7 @@ const cafe = (c: Ctx) => {
   const bar = L.at('cafebar', x, -L.hz + 1.32, 0, { w: wide, dressed: true })
   L.wall('goods', 'back', 0.72, { w: 1.2, h: 1.85, n: 4, dressed: true }, {}, 'goods a')
   void (L.hang('menu', 'back', x - 0.95, 1.25, { w: 0.6, h: 0.9 }, { near: 1.5 }) ?? L.hang('menu', 'right', 0, 1.25, { w: 0.6, h: 0.9 }, { near: 1.5 }))
-  if (bar && maybe(c, 0.7, 'stools')) for (const k of [-0.6, 0, 0.6]) L.at('barstool', bar.x + k, bar.z1 + 0.22, PI, { h: 0.7, w: 0.34, d: 0.34 }, { gap: 0.02 }, 'barstool')
+  if (bar && maybe(c, 0.7, 'stools')) for (const k of [-0.6, 0, 0.6]) L.at('barstool', bar.x + k, bar.z1 + KNEES, PI, { h: 0.7, w: 0.34, d: 0.34 }, { gap: 0.02 }, 'barstool')
   const kind = d.of('cloths').yes(0.4) ? 'clothed' : 'round'
   const spots: [number, number][] = [[-L.hx * 0.52, L.hz * 0.52], [L.hx * 0.28, L.hz * 0.6], [-L.hx * 0.6, -L.hz * 0.18], [L.hx * 0.72, L.hz * 0.2], [-L.hx * 0.1, L.hz * 0.25]] // prettier-ignore
   let n = Math.round(2 + 2.2 * c.full)
@@ -266,7 +268,7 @@ const bar = (c: Ctx) => {
   const group = 'bar'
   const t = L.at('cafebar', x, -L.hz + 1.42, 0, { w: wide, dressed: true, of: 'bar' }, { group })
   for (const [k, u] of [0.8, 0.52].entries()) L.wall('goods', 'back', u, { w: 1.2, h: 1.9, n: 4, dressed: true, of: 'bar' }, {}, `bottles ${k}`)
-  if (t) for (const k of [-0.9, -0.3, 0.3, 0.9]) L.at('barstool', t.x + k * (wide / 2 - 0.28), t.z1 + 0.22, PI, { h: 0.72, w: 0.34, d: 0.34 }, { group, gap: 0.02 }, 'barstool')
+  if (t) for (const k of [-0.9, -0.3, 0.3, 0.9]) L.at('barstool', t.x + k * (wide / 2 - 0.28), t.z1 + KNEES, PI, { h: 0.72, w: 0.34, d: 0.34 }, { group, gap: 0.02 }, 'barstool')
   for (const u of [0.25, 0.75]) L.hang('sconce', 'right', L.faces.right.mid + (u - 0.5) * L.faces.right.half, 1.55, {}, { near: 1.2 }, 'sconce')
   const spots: [number, number][] = [[-L.hx * 0.55, L.hz * 0.5], [L.hx * 0.3, L.hz * 0.62], [-L.hx * 0.62, -L.hz * 0.2]] // prettier-ignore
   let n = Math.round(1 + 1.6 * c.full)

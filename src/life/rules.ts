@@ -296,8 +296,9 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   const start = s.lists[p.id][0].from
   if (sways(row) && (start <= TICK || m.from - start > WHO.sober * HOUR)) {
     const drank = s.lists[p.id].findLast((q) => {
-      const of = (byId(w.rows.offers, q.offer) ?? byId(w.rows.scenes, q.scene))?.tags ?? []
-      return q.from < m.from && arrives(q) < q.to && of.includes('tipsy') && of.includes('drink')
+      const had = byId(w.rows.offers, q.offer) ?? byId(w.rows.scenes, q.scene)
+      const of = had?.tags ?? []
+      return q.from < m.from && arrives(q) < q.to && had?.need !== 'work' && of.includes('tipsy') && of.includes('drink')
     })
     // (chosen while they were, and set off to a little later)
     if (!('roles' in row) && ![0, GRACE.offer].some((s) => tipsyAt(p, drank?.to, m.from - s))) no('only', 'only for who is tipsy')

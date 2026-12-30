@@ -3,8 +3,9 @@ import { row as scene } from '../../life/scenes'
 import type { PackRows } from '../pack'
 
 // What is done at a party and at a bar, and nowhere else (`in`, src/life/areas.ts). At a party there is juice and anybody may
-// come; a bar is for the grown (18), and so is each row of it. What has beer or a strong drink in it is only for who likes a
-// glass (`tipsy`: never one who wears a headscarf, src/life/who.ts). The places' own hours are the areas'.
+// come; a bar is for the grown (18), and so is each row of it. What has beer or a strong drink in it is about `drink` and
+// `tipsy`: more often for who likes a glass, never for who never has one (in a headscarf: src/life/who.ts). The places' own
+// hours are the areas'.
 
 // prettier-ignore
 export const ROWS: PackRows = {
@@ -16,11 +17,11 @@ export const ROWS: PackRows = {
     row({ id: 'cake-bite', act: 'cake-bite', by: ['beside', 'wall', 'square'], in: ['party'], need: 'food', gives: 0.6, secs: [20, 40], sign: { hand: 'cakeplate' }, why: 'פרוסת עוגה', roof: true }, '{אוכל|אוכלת} עוגה בעמידה', '{אכל|אכלה} פרוסת עוגה', '"רק טעימה", בפעם השלישית', 'הדובדבן נשמר לסוף'),
     row({ id: 'shy-wall', act: 'shy-wall', by: ['wall'], in: ['party'], need: 'rest', gives: 0.35, secs: [15, 35], sign: { line: 'הרגל שלי כבר רוקדת', picture: 'music' }, why: 'עוד רגע, ליד הקיר', roof: true }, '{ביישן|ביישנית} ליד הקיר', '{עמד|עמדה} ליד הקיר, ורק הרגל רקדה', 'הקיר היה מאוד נחמד', 'השיר הבא. בטוח השיר הבא'),
 
-    row({ id: 'bar-lean', act: 'bar-lean', by: ['counter'], in: ['bar'], from: 18, only: ['tipsy'], need: 'rest', gives: 0.45, secs: [25, 50], sign: { hand: 'beer' }, why: 'כוס על הבר', roof: true }, '{נשען|נשענת} על הבר עם כוס', '{נשען|נשענה} על הבר עם כוס', 'הברמן כבר יודע מה הסיפור', 'המרפק מצא את המקום הקבוע שלו'),
+    row({ id: 'bar-lean', act: 'bar-lean', by: ['counter'], in: ['bar'], from: 18, need: 'rest', gives: 0.45, secs: [25, 50], sign: { hand: 'beer' }, why: 'כוס על הבר', roof: true }, '{נשען|נשענת} על הבר עם כוס', '{נשען|נשענה} על הבר עם כוס', 'הברמן כבר יודע מה הסיפור', 'המרפק מצא את המקום הקבוע שלו'),
     row({ id: 'stool-spin', act: 'stool-spin', by: ['seat'], in: ['bar'], from: 18, need: 'fun', gives: 0.35, secs: [10, 20], sign: { picture: 'laugh', line: 'עוד סיבוב אחד' }, why: 'כיסא שמסתובב', roof: true }, '{מסתובב|מסתובבת} על כיסא הבר', '{הסתובב|הסתובבה} על כיסא הבר', 'החדר המשיך עוד קצת לבד'),
     row({ id: 'order', act: 'order', by: ['counter'], in: ['bar'], from: 18, need: 'talk', gives: 0.25, secs: [8, 16], sign: { line: 'אחת כזאת, בבקשה!', picture: 'talk' }, why: 'הזמנה בבר', roof: true }, '{מזמין|מזמינה} משהו בבר', '{הזמין|הזמינה} משהו בבר', 'גם מי שלא הזמין קיבל בוטנים'),
-    row({ id: 'tap-pour', act: 'tap-pour', by: ['stall'], in: ['bar'], from: 18, only: ['tipsy'], need: 'work', gives: 0.15, secs: [16, 32], sign: { hand: 'beer' }, why: 'מוזגים מהברז', roof: true }, '{מוזג|מוזגת} מהברז', '{מזג|מזגה} כוסות מהברז', 'שתי אצבעות של קצף, לא יותר', 'הכוס החליקה על הדלפק ועצרה בדיוק במקום'),
-    row({ id: 'shaker', act: 'shaker', by: ['stall'], in: ['bar'], from: 18, only: ['tipsy'], need: 'work', gives: 0.15, secs: [10, 20], sign: { hand: 'shaker', picture: 'music' }, why: 'משהו מיוחד בשייקר', roof: true }, '{מנער|מנערת} שייקר', '{ניער|ניערה} שייקר ליד האוזן', 'הקרח ניגן יפה', 'המתכון סודי. גם למי שהמציא אותו'),
+    row({ id: 'tap-pour', act: 'tap-pour', by: ['stall'], in: ['bar'], from: 18, need: 'work', gives: 0.15, secs: [16, 32], sign: { hand: 'beer' }, why: 'מוזגים מהברז', roof: true }, '{מוזג|מוזגת} מהברז', '{מזג|מזגה} כוסות מהברז', 'שתי אצבעות של קצף, לא יותר', 'הכוס החליקה על הדלפק ועצרה בדיוק במקום'),
+    row({ id: 'shaker', act: 'shaker', by: ['stall'], in: ['bar'], from: 18, need: 'work', gives: 0.15, secs: [10, 20], sign: { hand: 'shaker', picture: 'music' }, why: 'משהו מיוחד בשייקר', roof: true }, '{מנער|מנערת} שייקר', '{ניער|ניערה} שייקר ליד האוזן', 'הקרח ניגן יפה', 'המתכון סודי. גם למי שהמציא אותו'),
     row({ id: 'bar-sleep', act: 'bar-sleep', by: ['seat'], in: ['bar'], from: 18, only: ['tipsy'], need: 'rest', gives: 0.5, secs: [25, 50], sign: { picture: 'sleep', line: 'רק עוצמים עיניים לרגע' }, why: 'הבר נוח הלילה', hours: [22.5, 27], roof: true, clearOf: { under: 18, m: 6 }, odds: 1 }, '{ישן|ישנה} על הבר', '{נרדם|נרדמה} על הבר', 'מישהו כיסה {אותו|אותה} בשקט במגבת', 'הדלפק התגלה ככרית לא רעה'),
   ],
   scenes: [
@@ -42,7 +43,7 @@ export const ROWS: PackRows = {
     scene({ id: 'party-selfie', tags: ['friends', 'phone'], roles: [{ act: 'selfie' }, { act: 'selfie-in' }], by: ['square', 'wall'], in: ['party'], from: 13, apart: 0.52, face: 'one', need: 'fun', gives: 0.5, secs: [14, 24], sign: { hand: 'phone', picture: 'look' }, why: 'סלפי ביחד', odds: 1,
       lines: ['רק החצי השני של הפנים נכנס.', 'עוד אחת, עצמתי עיניים. שתיהן.', 'אל תזוזו! זה אני זזתי.'] },
       'עושה סלפי [עם]', ['{צילם|צילמה} סלפי [עם]', '{נדחס|נדחסה} לסלפי [עם]'], 'בתמונה יש שני חיוכים ואוזן אחת', 'זאת התמונה שתהיה על המקרר'),
-    scene({ id: 'bar-joke', tags: ['drink', 'friends'], roles: [{ act: 'joke-tell' }, { act: 'joke-laugh' }], by: ['counter'], in: ['bar'], from: 18, only: ['tipsy'], apart: 0.75, face: 'one', need: 'talk', gives: 0.7, secs: [20, 35], sign: { picture: 'laugh' }, why: 'בדיחה על הבר', odds: 1.4,
+    scene({ id: 'bar-joke', tags: ['drink', 'tipsy', 'friends'], roles: [{ act: 'joke-tell' }, { act: 'joke-laugh' }], by: ['counter'], in: ['bar'], from: 18, apart: 0.75, face: 'one', need: 'talk', gives: 0.7, secs: [20, 35], sign: { picture: 'laugh' }, why: 'בדיחה על הבר', odds: 1.4,
       lines: ['נכנסת תרנגולת לבר, והברמן אומר: מוקדם לך.', 'לא לצחוק עדיין, הסוף עוד לא הגיע.', 'סיפרו לי אותה אתמול. היא השתפרה.'] },
       'באמצע בדיחה על הבר [עם]', ['{סיפר|סיפרה} בדיחה על הבר [ל]', '{צחק|צחקה} מבדיחה על הבר, [עם]'], 'הדלפק קיבל שלוש מכות, מרוב צחוק', 'את הסוף לא שמע אף אחד'),
   ],

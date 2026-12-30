@@ -359,7 +359,8 @@ function tended(d: Desk, p: Person, t: number): number {
 
 /** Whether they are tipsy: read from what they did, so it is the same in one call or many. */
 function tipsy(d: Desk, p: Person, t: number): boolean {
-  const drank = d.lists[p.id].findLast((m) => arrives(m) < Math.min(m.to, t) && ['tipsy', 'drink'].every((q) => rowOf(d, m)?.tags?.includes(q)))
+  // (whoever pours for others, at work, has had none)
+  const drank = d.lists[p.id].findLast((m) => arrives(m) < Math.min(m.to, t) && rowOf(d, m)?.need !== 'work' && ['tipsy', 'drink'].every((q) => rowOf(d, m)?.tags?.includes(q)))
   return tipsyAt(p, drank && Math.min(drank.to, t), t)
 }
 const young = (p: Person, under: number) => (p.age ?? (p.kid ? 0 : under)) < under
