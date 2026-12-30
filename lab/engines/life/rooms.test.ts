@@ -24,7 +24,7 @@ const planOf = (style: string, n: number) => place.make(settled(place, { ...surp
 const cornersOf = (b: Box): P[] => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]): P => [b.at[0] + i * b.half[0] * Math.cos(b.yaw) + j * b.half[1] * Math.sin(b.yaw), b.at[1] - i * b.half[0] * Math.sin(b.yaw) + j * b.half[1] * Math.cos(b.yaw)]) // prettier-ignore
 
 test('every lived house of thirty places: its room stands inside its boxes and is open from the door to every spot, or it has none', () => {
-  const sum = { houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, kinds: {} as Record<string, number> }
+  const sum = { houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, screens: 0, kinds: {} as Record<string, number> }
   const wrong: string[] = []
   for (const [style, n] of PLACES) {
     const plan = planOf(style, n)
@@ -71,6 +71,14 @@ test('every lived house of thirty places: its room stands inside its boxes and i
         sum.waits += has('wait')
         sum.basins += Math.min(1, has('basin'))
         sum.tvs += Math.min(1, has('tv'))
+        // (free floor before the screen: 1.2 to 2 m from it and turned to it)
+        for (const q of mine.filter((o) => o.sort === 'screen')) {
+          sum.screens++
+          const [dx, dz] = [q.at[0] - q.foot[0], q.at[1] - q.foot[1]]
+          expect(Math.hypot(dx, dz), q.id).toBeGreaterThan(1.15)
+          expect(Math.hypot(dx, dz), q.id).toBeLessThan(2.3)
+          expect(Math.cos(Math.atan2(dx, dz) - q.yaw), q.id).toBeGreaterThan(0.9)
+        }
         // (a wait is beside a toilet, never without one)
         expect(has('wait')).toBeLessThanOrEqual(has('toilet'))
       }
@@ -104,6 +112,7 @@ test('the same place is the same world with its rooms, plain data; without them 
 })
 test('days in places with rooms hold: by the judge, and by the hunter in a few towns', () => {
   let [inside, tv] = [0, 0]
+  const seen: Record<string, number> = {}
   for (const [style, n] of PLACES.slice(0, 12)) {
     const got = worldOf(n, planOf(style, n), ROWS, PEOPLE, true)
     if (!got.world) continue
@@ -112,11 +121,15 @@ test('days in places with rooms hold: by the judge, and by the hunter in a few t
     for (const l of Object.values(s.lists))
       for (const m of l) {
         if (m.site?.includes(':in:')) inside++
+        if (m.site?.includes(':in:') && ['soup', 'oven', 'nap', 'hands', 'dishes'].includes(m.offer ?? '')) seen[m.offer!] = (seen[m.offer!] ?? 0) + 1
         if (m.offer?.startsWith('tv')) tv++
       }
   }
   console.log(`done inside: ${inside}, of them before a television: ${tv}`)
   expect(tv).toBeGreaterThan(0)
+  // (the soup, the nap and the washing are seen where a home has a stove, a bed, a sink)
+  console.log(seen)
+  for (const o of ['soup', 'nap', 'hands']) expect(seen[o] ?? 0, o).toBeGreaterThan(0)
   for (const n of [1, 2, 3]) {
     const w = worldOf(n, planOf('town', n), ROWS, PEOPLE, true).world!
     const v = live(w, 4, [{ at: 0.2, does: 'rain', secs: 300 }, { at: 0.5, does: 'stop', who: 1, secs: 4, side: 0.3 }, { at: 0.7, does: 'box', turn: 0.3, far: 0.4, half: [0.4, 0.4], yaw: 0.2 }]) // prettier-ignore

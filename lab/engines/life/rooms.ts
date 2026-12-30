@@ -64,6 +64,8 @@ const minus = ([x0, x1, z0, z1]: Rect, [a0, a1, b0, b1]: Rect): Rect[] => {
 const turn = (x: number, z: number, yaw: number): P => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)]
 const plus = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]]
 /** the ground's step (src/life/ground.ts) */
+/** room to lie before a screen: half its width, and its length away from the screen */
+const LIE = [0.35, 1.9]
 const CELL = 0.25
 
 /** The room of one house where it stands, or none. `grid`: the place's middle and reach, so that the room is tried on the
@@ -155,6 +157,27 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     wants.push(...indoors(id, all, mid))
     const screen = R.L.items.find((q) => q.kind === 'television')
     const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
+    if (screen) {
+      // free floor before the screen, turned to it: 1.2 to 2 m from it, with room to lie there, feet away from it
+      const [dx, dz] = [Math.sin(screen.turn), Math.cos(screen.turn)]
+      const lies = (x: number, z: number) => {
+        const ends = [[x - dz * LIE[0], z + dx * LIE[0]], [x + dz * LIE[0], z - dx * LIE[0]], [x - dz * LIE[0] + dx * LIE[1], z + dx * LIE[0] + dz * LIE[1]], [x + dz * LIE[0] + dx * LIE[1], z - dx * LIE[0] + dz * LIE[1]]] // prettier-ignore
+        const bed: Rect = [Math.min(...ends.map((e) => e[0])), Math.max(...ends.map((e) => e[0])), Math.min(...ends.map((e) => e[1])), Math.max(...ends.map((e) => e[1]))]
+        return bed[0] > -hx && bed[1] < hx && bed[2] > -hz && bed[3] < hz && pieces.every((q) => q[0] > bed[1] || q[1] < bed[0] || q[2] > bed[3] || q[3] < bed[2])
+      }
+      const tries = [1.6, 1.3, 1.9]
+        .flatMap((far) => [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2].map((side): [number, number] => [screen.x + dx * far - dz * side, screen.z + dz * far + dx * side]))
+        .filter((q) => lies(...q))
+      if (tries.length)
+        wants.push({
+          id: `${id}:in:screen`,
+          sort: 'screen',
+          thing: `${id}:in:screen`,
+          many: 1,
+          first: 2,
+          tries: tries.map(([x, z]) => look(x, z, Math.atan2(screen.x - x, screen.z - z), [screen.x, screen.z])),
+        })
+    }
     const fitted: Fitted = {
       room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, values, seed: made.seed, ask },
       boxes,
