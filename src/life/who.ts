@@ -86,7 +86,8 @@ const TALLS = { short: ['נמוך', 'נמוכה'], usual: ['גובה ממוצע'
 /** Said of the build ("מבנה רזה"), so the same for him and for her: kind words only. The first that is true. */
 const BUILDS = [
   { id: 'big', said: 'גדול', is: (b: Body) => b.weight >= 0.9 },
-  { id: 'muscular', said: 'שרירי', is: (b: Body) => b.muscle >= 0.5 },
+  // (what is seen the most: muscles under more weight than there is of them are not what anyone would name)
+  { id: 'muscular', said: 'שרירי', is: (b: Body) => b.muscle >= 0.5 && b.muscle > b.weight },
   { id: 'broad', said: 'רחב', is: (b: Body) => b.weight >= 0.4 },
   { id: 'thin', said: 'רזה', is: (b: Body) => b.weight <= -0.4 },
   { id: 'plain', said: 'רגיל', is: () => true },

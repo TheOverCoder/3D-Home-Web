@@ -768,6 +768,8 @@ export function shoes(s: Self, o: ShoeWish): { pieces: Baked[]; cover: Sdf[] } {
   if (open) return { pieces, cover: [(_x, y) => y - 0.0035] }
   const cover: Sdf[] = [
     (x, y, z) => {
+      // (a boot shuts in the whole foot and its instep: a sock's thickness there shows through nowhere)
+      if (tall) return y - 0.112
       if (y > 0.105) return 1
       const [lx, lz] = local(x, z)
       if (form === 'clog' && lz < 0.03) return y - 0.006
@@ -780,7 +782,7 @@ export function shoes(s: Self, o: ShoeWish): { pieces: Baked[]; cover: Sdf[] } {
       }
       const q = clamp((lz - BACK) / (0.1 - BACK)) * N
       const j = Math.min(N - 1, Math.floor(q))
-      return y - mix(tops[j], tops[j + 1], q - j) + (tall ? -0.03 : 0.02)
+      return y - mix(tops[j], tops[j + 1], q - j) + 0.02
     },
   ]
   if (tall)

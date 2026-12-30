@@ -29,6 +29,7 @@ import {
   strapOf,
   type Cloth,
   type CollarKind,
+  LEG_AT,
   type Cut,
   type Hem,
   type Join,
@@ -57,7 +58,7 @@ export const SLACK = { by: 0 }
 const [RT, RA, RL, RS] = [fit(0.155), fit(0.058), fit(0.075), fit(0.2)]
 /** On which part of a garment a place is: 0 the trunk, 1 and 2 the arms, 3 and 4 the legs. */
 /** What has no sleeves stays on the trunk when an arm goes up: it only gives a little at the armhole. */
-const sleeveless = (body: Body): Piece['bones'] => {
+export const sleeveless = (body: Body): Piece['bones'] => {
   const arms = new Set((['armL', 'armR', 'elbowL', 'elbowR', 'wristL', 'wristR'] as const).map((b) => boneOf(b)))
   return (x, y, z) => {
     const w = body.move(x, y, z)
@@ -87,8 +88,13 @@ export function partsOf(body: Body, o: { legs?: boolean; arms?: boolean; kind?: 
       return [armTurn(body, x, y, z, t) * RA, -t * 0.51, RA * Math.PI * 2] as unknown as Uv
     }
     if (p >= 3) {
+      // (a leg's cloth runs on from the hips': the middle of its front and of its back is where they have it, and it is cut
+      // inside the leg, so stripes and checks do not meet at the fork in a point)
       const c = body.legLine(clamp(body.legT(y)))
-      return [Math.atan2(Math.abs(x) - c[0], z - c[2]) * RL, y, RL * Math.PI * 2] as unknown as Uv
+      const a = Math.atan2(Math.abs(x) - c[0], z - c[2])
+      const u = (a < -Math.PI / 2 ? a + Math.PI * 2 : a) * RL + LEG_AT
+      const hips = Math.atan2(Math.abs(x), z + 0.005) * RT
+      return [(x < 0 ? -1 : 1) * mix(u, hips, smooth(0.8, 0.86, y)), y, RL * Math.PI * 2] as unknown as Uv
     }
     return [Math.atan2(x, z + 0.005) * RT, y, RT * Math.PI * 2] as unknown as Uv
   }
@@ -306,9 +312,11 @@ export function top(s: Self, o: TopWish): Worn {
   const { body } = s
   const ease = o.ease ?? 0.009
   const close = body.trunk(o.loose ?? 0.6, ease)
+  // (one cut close would lie in the waistband: it goes round that too)
+  const [from, till, clear] = (o.loose ?? 0.6) < 0.2 ? [1.055, 1.1, 0.0225] : [1.0, 1.12, 0.0185]
   // (worn out, it hangs clear of the widest trousers under it: at the hips it is them it goes round, not the body)
   const legsUnder = o.tuck || o.tail ? null : body.leg((t) => body.LEG(Math.min(1, t)) + 0.0175, -0.02, 0.4)
-  const hipsUnder = o.tuck || o.tail ? null : body.trunk(0, 0.0185)
+  const hipsUnder = o.tuck || o.tail ? null : body.trunk(0, clear)
   const hem = o.hem ?? 0.93
   const swing = o.swing ?? 0
   // (tucked in, however loose it is over the ribs, it is drawn in to the waist)
@@ -322,7 +330,7 @@ export function top(s: Self, o: TopWish): Worn {
     : legsUnder && hipsUnder
       ? (x, y, z) => {
           const d = close(x, y, z)
-          return y > 1.12 ? d : smin(d, smin(hipsUnder(x, y, z), legsUnder(Math.abs(x), y, z), 0.03) + 0.05 * smooth(1.0, 1.12, y), 0.02)
+          return y > till ? d : smin(d, smin(hipsUnder(x, y, z), legsUnder(Math.abs(x), y, z), 0.03) + 0.05 * smooth(from, till, y), 0.02)
         }
       : close
   const trunk1: Sdf = swing
@@ -836,7 +844,8 @@ export function trousers(s: Self, o: LegWish): Worn {
   const bag = drop ? egg([0, HIP[1] - 0.02 - drop * 0.5, -0.002], [0.12, 0.09 + drop * 0.6, 0.085]) : null
   const bare: Sdf = (x, y, z) => {
     // (two legs, however wide: never one cloth between them)
-    const l = smax(leg(Math.abs(x), y, z), 0.0035 - Math.abs(x) - 3 * Math.max(0, y - 0.76 + drop), 0.003)
+    // (and as far from each other as the mesh can tell them apart, or it hangs rags between the knees)
+    const l = smax(leg(Math.abs(x), y, z), 0.0085 - Math.abs(x) - 3 * Math.max(0, y - 0.76 + drop), 0.008)
     let d = smin(hips(x, y, z), l, 0.03)
     if (bag) d = smin(d, bag(x, y, z), 0.05)
     return d
@@ -1538,7 +1547,9 @@ export function jacket(s: Self, o: JacketWish): Worn {
   }
   // ── where it is cut ──
   const neck: Cut = { c: (_x, y, z) => (y + 0.2 * (z - NECK_Z) - 1.462) * 0.95, t: (x, _y, z) => Math.atan2(x, z - NECK_Z) * fit(0.08) }
-  const mouth: Cut = { c: wedge, t: (_x, y) => y }
+  // (two fronts buttoned together are turned in, not sewn: where they meet there is no edge for a thread to follow)
+  const meets = [1.0, 1.05, 1.1].some((y) => gap(y) < 0.003)
+  const mouth: Cut = { c: wedge, t: (_x, y) => y, plain: meets }
   const up = hemUp(o.hemShape ?? 'flat', o.hemBy ?? 0)
   const bottom = tail ? { c: (x: number, y: number, z: number) => low + up(x, z) - y, t: round(RT, 0.2 * (o.coat?.flare ?? 1)) } : hemCut(hem, up, trunk, sleeve, 0.18)
   const arms: Cut = sleeve
@@ -1682,11 +1693,21 @@ export function jacket(s: Self, o: JacketWish): Worn {
         [g(1.38) + 0.05 * w, 1.396],
         [0.1, 1.44],
         [0.06, 1.475],
-        [g(1.42) - 0.004, 1.42],
-        [g(1.3) - 0.003, 1.3],
+        // (down along the jacket's own edge, a little over it: a straight line would leave the edge bare)
+        ...[1.42, 1.36, 1.3, 1.25, 1.2, 1.16].filter((y) => y > y0 + 0.02).map((y): [number, number] => [g(y) - 0.0045, y]),
+        [g(y0) - 0.003, y0 + 0.004],
       ]
       pieces.push(
-        patch('lapel', cl, outer, pts, { mirror: true, tris: 220, out: 0.0062, fill: 0.006, h: 0.0052, ...side }),
+        patch('lapel', cl, outer, pts, {
+          mirror: true,
+          tris: 260,
+          out: 0.0084,
+          fill: 0.007,
+          h: 0.0052,
+          // (its thread runs out where it narrows to its foot: there is no room for two rows of it)
+          join: (x, y) => [-poly(pts)(x, y) - 0.0045 - 0.03 * smooth(y0 + 0.13, y0 + 0.09, y), y],
+          ...side,
+        }),
         collarOf(body, outer, 'shirt', cl, { big: 0.95, open: 2.2, off: 0.0145, top: 1.48, under: o.under }),
       )
     }

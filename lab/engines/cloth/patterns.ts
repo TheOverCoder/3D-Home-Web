@@ -383,7 +383,7 @@ export function pictures(): Pictures {
     } else if (l && 'chance' in l) {
       family = 5
       one = [CHANCES.indexOf(l.chance), l.grain ?? 1]
-      mean = l.chance === 'flecks' ? [0.18, 0.04, 0] : [0.3, 0.2, 0.1]
+      mean = l.chance === 'flecks' ? [0.15, 0.02, 0] : [0.3, 0.2, 0.1]
     } else if (l && 'patches' in l) {
       family = 6
       ;[one, two] = [l.patches.slice(0, 4), l.patches.slice(4, 8)].map((q) => q.map((n) => KIND[n]))

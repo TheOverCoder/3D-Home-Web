@@ -1,7 +1,8 @@
 import { front } from '../body'
 import { hex } from '../piece'
-import { ball, block, clamp, cord, mix, path, smax, smin, smooth, type Sdf, type V3 } from '../sdf'
-import { band, layer } from '../wear'
+import { ball, block, clamp, cord, cross, mix, norm, path, smax, smin, smooth, type Sdf, type V3 } from '../sdf'
+import { along3, Hull, mid3 } from '../../engines/clothes/form'
+import { band, sleeveless } from '../wear'
 import { ONE, THREE, TWO, type Baked, type Spec } from './kit'
 
 // What is worn beside clothes: on the hands, a wrist, round the neck and on the back.
@@ -180,6 +181,44 @@ function necklace(s: S, o: { low: number; beads?: number; pendant?: boolean; out
   return { pieces, cover: [] }
 }
 const OFF = 0.019
+/** A strap laid on the trunk along the places `at` (near it is near enough), each found on the cloth: a flat band `half` wide
+ *  each way. Where the trunk is hollow it goes straight across, as a strap that carries something does. */
+function strap(name: string, on: Sdf, at: ArrayLike<number>, half: number, thick: number, kind: 'cloth' | 'leather', mirror: boolean, bones: Baked['bones'], round = false): Baked {
+  const e = 0.002
+  const out = (p: V3): V3 => norm([on(p[0] + e, p[1], p[2]) - on(p[0] - e, p[1], p[2]), on(p[0], p[1] + e, p[2]) - on(p[0], p[1] - e, p[2]), on(p[0], p[1], p[2] + e) - on(p[0], p[1], p[2] - e)])
+  /** to `off` metres over the cloth (`least`: only if it lies lower) */
+  const onto = (p: V3, off: number, least = false): V3 => {
+    let q = p
+    for (let k = 0; k < 12; k++) {
+      const d = off - on(...q)
+      if (least && d <= 0) break
+      q = along3(q, out(q), d * 0.8)
+    }
+    return q
+  }
+  const lies = OFF - 0.0125
+  let line: V3[] = Array.from({ length: at.length / 3 }, (_, k) => onto([at[k * 3], at[k * 3 + 1], at[k * 3 + 2]], lies))
+  const n = line.length
+  const by = (k: number) => (round ? (k + n) % n : clamp(k, 0, n - 1))
+  for (let pass = 0; pass < 14; pass++) line = line.map((p, k) => (!round && (k === 0 || k === n - 1) ? p : onto(mid3(p, mid3(line[by(k - 1)], line[by(k + 1)], 0.5), 0.6), lies, true)))
+  const rows = [
+    [-1, -0.003],
+    [-1, thick * 0.6],
+    [-0.86, thick],
+    [0.86, thick],
+    [1, thick * 0.6],
+    [1, -0.003],
+  ].map(([w, up]) =>
+    line.map((p, k) => {
+      const [a, b] = [line[by(k - 1)], line[by(k + 1)]]
+      const side = norm(cross(out(p), [b[0] - a[0], b[1] - a[1], b[2] - a[2]]))
+      const q = onto(along3(p, side, w * half), lies, true)
+      return along3(q, out(q), up)
+    }),
+  )
+  const h = new Hull().lay(rows, { round, sharp: [1, 4], tell: (_r, _k, q) => ({ uv: [q.v, q.u], seam: [Math.min(q.v, half * 2 + thick * 2 - q.v) - thick - 0.003, q.u, 9, 0] }) })
+  return h.piece(name, kind, [TWO], { mirror, bones })
+}
 function backpack(s: S): ReturnType<Spec['make']> {
   const { body } = s
   const on = body.trunk(0.45, 0.0125)
@@ -193,12 +232,24 @@ function backpack(s: S): ReturnType<Spec['make']> {
   const bag = smoothBag([0, 1.215, z0 - 0.062], [0.128, 0.165, 0.062], 0.038)
   const pocket = smoothBag([0, 1.135, z0 - 0.13], [0.096, 0.072, 0.024], 0.02)
   const lid: Sdf = (x, y, z) => smax(bag(x, y, z) - 0.006, 1.305 + 0.03 * (Math.abs(x) / 0.13) ** 2 - y, 0.004)
-  const strap = (x: number, y: number, z: number) => {
-    const xs = mix(z > -0.02 ? mix(0.105 * w, 0.08 * w, smooth(1.1, 1.36, y)) + 0.075 * smooth(1.22, 1.08, y) : 0.078 * w, 0.115, smooth(-0.02, -0.09, z) * smooth(1.24, 1.1, y))
-    return Math.max(Math.abs(Math.abs(x) - xs) - 0.0185, 1.06 - y, z < -0.02 ? (y > 1.2 ? 1.3 - y : y - 1.12) : -1)
-  }
+  // (from the bag's top over the shoulder, down beside the chest, and under the arm back to the bag's foot)
+  const way: V3[] = [
+    [0.07 * w, 1.36, z0 - 0.03],
+    [0.076 * w, 1.43, -0.03],
+    [0.084 * w, 1.38, 0.06],
+    [0.1 * w, 1.29, 0.1],
+    [0.118 * w, 1.21, 0.1],
+    [0.15 * w, 1.145, 0.05],
+    [0.16 * w, 1.11, -0.03],
+    [0.115 * w, 1.09, z0 - 0.02],
+  ]
+  const line = path(
+    way,
+    way.map(() => 1),
+    { steps: 5 },
+  )
   const all: Baked[] = [
-    { name: 'straps', f: layer(on, OFF - 0.0125, 0.006, strap, 0), lo: [0, 1.03, -0.26], hi: [0.2, 1.5, 0.3], h: 0.0052, tris: 900, kind: 'cloth', look: hex(TWO), mirror: true, uv: (x, y) => [x, y] },
+    strap('straps', on, line.p, 0.0165, 0.005, 'cloth', true, sleeveless(body)),
     {
       name: 'bag',
       f: (x, y, z) => smin(bag(x, y, z), pocket(x, y, z), 0.004),
@@ -230,56 +281,40 @@ const smoothBag = (c: V3, h: V3, r: number): Sdf => block(c, h, r)
 function satchel(s: S): ReturnType<Spec['make']> {
   const { body } = s
   const on = body.trunk(0.45, 0.0125)
-  // from the right shoulder down to the left hip
-  let side = 0.3
-  for (let k = 0; k < 40; k++) side -= (on(side, 0.96, -0.03) - OFF + 0.004) * 0.7
-  const y0 = 0.93
-  const strap = (x: number, y: number) => {
-    const t = clamp((x + 0.075) / (side + 0.06))
-    const at = mix(1.4, 1.0, t)
-    return Math.max(Math.abs(y - at) * 0.8 - 0.014, -0.115 - x, x - side - 0.02)
-  }
-  const bag = block([side + 0.036, y0, -0.03], [0.03, 0.078, 0.104], 0.016)
-  const flap: Sdf = (x, y, z) => smax(bag(x, y, z) - 0.005, y0 - 0.022 - 0.02 * Math.cos((z + 0.03) * 16) - y, 0.003)
+  // from the right shoulder down round the left hip to the bag, which hangs behind the hip: beside it hangs a hand
+  const turn = 2.42
+  const [sx, sz] = [Math.sin(turn), Math.cos(turn)]
+  const y0 = 0.945
+  let far = 0.3
+  for (let k = 0; k < 40; k++) far -= (on(sx * far, y0 + 0.04, sz * far) - OFF + 0.006) * 0.7
+  const [top, foot]: V3[] = [
+    [-0.088, 1.43, -0.025],
+    [sx * far, y0 + 0.085, sz * far],
+  ]
+  const m = mid3(top, foot, 0.5)
+  const N = 56
+  const at = Array.from({ length: N }, (_, k) => {
+    const a = (k / N) * Math.PI * 2
+    const [c, z] = [Math.cos(a) * 1.05, Math.sin(a) * 0.2]
+    return [m[0] + (top[0] - m[0]) * c - z * 0.25, m[1] + (top[1] - m[1]) * c, m[2] + (top[2] - m[2]) * c + z] as V3
+  }).flat()
+  /** the bag's own space: `x` out from the body, `z` along it */
+  const own =
+    (f: Sdf): Sdf =>
+    (x, y, z) =>
+      f(x * sx + z * sz - far, y, z * sx - x * sz)
+  const bag = block([0.03, y0, 0], [0.026, 0.074, 0.1], 0.016)
+  const flap: Sdf = (x, y, z) => smax(bag(x, y, z) - 0.0075, y0 - 0.022 - 0.02 * Math.cos(z * 16) - y, 0.003)
+  const lo = (r: number, y: number): V3 => [sx * (far + 0.03) - r, y0 - y, sz * (far + 0.03) - r]
+  const hi = (r: number, y: number): V3 => [sx * (far + 0.03) + r, y0 + y, sz * (far + 0.03) + r]
+  const uv = (x: number, y: number, z: number): [number, number] => [z * sx - x * sz, y]
+  const bones = s.rigid('hips')
+  const buckle = block([0.065, y0 - 0.03, 0], [0.003, 0.011, 0.009], 0.002)
   const all: Baked[] = [
-    { name: 'strap', f: layer(on, OFF - 0.0125, 0.005, strap, 0), lo: [-0.2, 0.94, -0.26], hi: [0.27, 1.5, 0.32], h: 0.0056, tris: 1000, kind: 'leather', look: hex(TWO), uv: (x, y) => [x, y] },
-    {
-      name: 'bag',
-      f: bag,
-      lo: [side - 0.02, y0 - 0.1, -0.12],
-      hi: [side + 0.1, y0 + 0.1, 0.14],
-      h: 0.0056,
-      tris: 520,
-      kind: 'leather',
-      look: hex(ONE),
-      uv: (_x, y, z) => [z, y],
-      bones: s.rigid('hips'),
-    },
-    {
-      name: 'flap',
-      f: flap,
-      lo: [side - 0.02, y0 - 0.08, -0.13],
-      hi: [side + 0.1, y0 + 0.1, 0.15],
-      h: 0.0052,
-      tris: 420,
-      kind: 'leather',
-      look: hex(ONE),
-      uv: (_x, y, z) => [z, y],
-      bones: s.rigid('hips'),
-    },
-    {
-      name: 'buckle',
-      f: block([side + 0.072, y0 - 0.03, -0.03], [0.003, 0.011, 0.009], 0.002),
-      lo: [side + 0.055, y0 - 0.05, -0.01],
-      hi: [side + 0.075, y0 - 0.01, 0.035],
-      h: 0.0027,
-      tris: 80,
-      kind: 'metal',
-      look: hex(THREE),
-      uv: (_x, y, z) => [z, y],
-      bones: s.rigid('hips'),
-      way: { whole: true },
-    },
+    strap('strap', on, at, 0.0145, 0.0045, 'leather', false, sleeveless(body), true),
+    { name: 'bag', f: own(bag), lo: lo(0.115, 0.09), hi: hi(0.115, 0.09), h: 0.0056, tris: 520, kind: 'leather', look: hex(ONE), uv, bones },
+    { name: 'flap', f: own(flap), lo: lo(0.12, 0.09), hi: hi(0.12, 0.095), h: 0.0052, tris: 420, kind: 'leather', look: hex(ONE), uv, bones },
+    { name: 'buckle', f: own(buckle), lo: lo(0.06, 0.05), hi: hi(0.06, 0.02), h: 0.0027, tris: 80, kind: 'metal', look: hex(THREE), uv, bones, way: { whole: true } },
   ]
   return { pieces: all.map((q) => ({ ...q, way: { off: OFF, whole: q.name !== 'strap' } })), cover: [] }
 }
