@@ -19,7 +19,9 @@ import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
 import { Life } from './life'
+import { wear } from '../base/wear'
 import { Panel } from './panel'
+import { Restore } from './restore'
 import { Things } from './things'
 import { $, chip, h, keep, kept, row } from './ui'
 
@@ -88,12 +90,16 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
 let standing: PlaceStage | null = null
 /** the stage empty and its light the usual one */
 function settle() {
+  fix?.take(null)
+  $('e-things').classList.remove('place')
   standing?.drop()
   standing = null
   $('stage2').style.removeProperty('--sky')
   stage!.framed = () => stage!.frame()
   stage!.clear()
 }
+/** the place that stands, put right step by step (page/restore.ts) */
+let fix: Restore | null = null
 const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()))
 let placing = 0
 /** how a place is kept: its name, then its two numbers (years, neglect) */
@@ -107,8 +113,9 @@ const KEPT: readonly [string, number, number][] = [
 const placeTab = (): Tab => {
   let panel: Panel<Place> | null = null
   let state = ''
-  /** what a place that is shown as it was left becomes next */
+  /** what a place that is shown as it was left does next: it is put right, deed by deed */
   let then: (() => void) | null = null
+  const again = () => panel?.show()
   const keptAs = (name: string, years: number, neglect: number) => {
     const p = panel!
     const set = (y: number, n: number) => {
@@ -117,17 +124,19 @@ const placeTab = (): Tab => {
     }
     state = name
     then = null
-    // (put right again: first it is seen as it was left)
-    if (name === 'שופץ' && ((p.now.values.neglect as number) || 0) < 0.5) {
-      then = () => set(years, neglect)
-      set(1, 1)
-    } else set(years, neglect)
+    if (name !== 'שופץ') return set(years, neglect)
+    // put right again: it is seen as it was left (as it stands, if it was left enough), then every deed is played
+    const play = () => void fix?.play().then(again)
+    if (((p.now.values.neglect as number) || 0) >= 0.5 && standing && !fix?.restored) return play()
+    then = play
+    set(1, 1)
   }
   const keeping = () => {
     const { years = 0, neglect = 0 } = panel!.now.values
-    const now = KEPT.filter(([, y, n]) => y === years && n === neglect)
-    const on = then ? state : (now.find(([name]) => name === state) ?? now[0])?.[0]
-    return [h('איך הוא שמור'), row(...KEPT.map((k) => chip(k[0], k[0] === on, () => keptAs(...k))))]
+    const now = KEPT.filter(([name, y, n]) => y === years && n === neglect && name !== 'שופץ')
+    // (put right is what was done here, not a number: the place's own stay as it was left)
+    const on = then || fix?.restored ? 'שופץ' : (now.find(([name]) => name === state) ?? now[0])?.[0]
+    return [h('איך הוא שמור'), row(...KEPT.map((k) => chip(k[0], k[0] === on, () => keptAs(...k)))), ...(fix?.panel() ?? [])]
   }
   const make = async () => {
     const n = ++placing
@@ -137,6 +146,7 @@ const placeTab = (): Tab => {
     if (!mine() || !panel) return
     const next = then
     then = null
+    fix?.take(null)
     const { values, seed } = panel.now
     $('sewing2').hidden = false
     try {
@@ -169,14 +179,20 @@ const placeTab = (): Tab => {
         now.light()
       }
       s.framed()
-      s.step = (t, dt) => now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)
-      $('fail2').hidden = true
-      if (next) {
-        await new Promise((ok) => setTimeout(ok, 1500))
-        return mine() ? next() : undefined
+      s.step = (t, dt) => {
+        now.step(t, dt, matchMedia('(prefers-reduced-motion: reduce)').matches)
+        fix?.tick(dt)
       }
+      $('fail2').hidden = true
+      fix?.take(now)
       const store = await creator.ready()
       await now.people(store, breath)
+      if (next && mine()) {
+        $('sewing2').hidden = true
+        // (a look at it as it was left, first)
+        await new Promise((ok) => setTimeout(ok, 900))
+        if (mine()) next()
+      }
     } catch (x) {
       console.error(x)
       if (mine()) $('fail2').hidden = false
@@ -191,6 +207,8 @@ const placeTab = (): Tab => {
       $('e-things').hidden = false
       stage ??= new Things($<HTMLCanvasElement>('world'))
       settle()
+      $('e-things').classList.add('place')
+      fix ??= new Restore(stage, $('stage2'), tools, again)
       panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, undefined, 3, keeping)
       live = panel
       $('name2').textContent = place.title
@@ -223,12 +241,13 @@ const lifeTab: Tab = {
     settle()
   },
 }
+// (what was done to the place that stands is taken back first, deed by deed; then what the panel changed)
 const tools = () => {
-  $<HTMLButtonElement>('undo2').disabled = !live?.back
-  $<HTMLButtonElement>('redo2').disabled = !live?.ahead
+  $<HTMLButtonElement>('undo2').disabled = !(fix?.back || live?.back)
+  $<HTMLButtonElement>('redo2').disabled = !(fix?.ahead || live?.ahead)
 }
-$('undo2').onclick = () => live?.undo()
-$('redo2').onclick = () => live?.redo()
+$('undo2').onclick = () => (fix?.back ? void fix.undo().then(() => live?.show()) : live?.undo())
+$('redo2').onclick = () => (fix?.ahead ? void fix.redo().then(() => live?.show()) : live?.redo())
 $('dice2').onclick = () => live?.surprise()
 setInterval(() => {
   const b = stage?.built
@@ -277,4 +296,4 @@ creator.toCloth = (s) => {
 }
 addEventListener('hashchange', () => go(location.hash.slice(1)))
 go(location.hash.slice(1) || kept<string>('engines:now') || 'people')
-;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing, life: () => life }
+;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing, life: () => life, fix: () => fix, wear }

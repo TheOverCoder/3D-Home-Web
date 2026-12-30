@@ -2,7 +2,7 @@ import { Matrix4, Vector3 } from 'three'
 import { Shape, type V3 } from '../../../src/lib/sculpt'
 import { INSIDE, MATTERS, type Matter } from '../../../src/lib/sculpt/matter'
 import { dice } from './dice'
-import { mean, type Left } from './keep'
+import { leftOf, mean, STEPS, type Left, type Step } from './keep'
 import type { Thing } from './thing'
 
 // How things age and are left, and are put right again. Two numbers: `years` fade and grey, and stay; `neglect` is dirt,
@@ -14,6 +14,10 @@ import type { Thing } from './thing'
 // be held, or goes with it, or the piece stays. So a lower neglect is the same line cut shorter, and the way back is exact.
 // Whoever makes a thing may say more of it as it is made (`later`): a tile and what closes its neighbours once it is gone,
 // a shutter that swings on one hinge, a cat that leaves.
+//
+// What is left undone may differ by step (keep.ts): then every moment on the line belongs to one step (a tile to `roof`, a
+// board to `boards`, a cat to `plant`) and is gone through only up to what is left of that step, each still tried as the
+// thing stands then; and what the shader shows of a part (one byte) is mixed from the steps by what the part is made of.
 
 export type Wear = {
   years: number
@@ -23,6 +27,8 @@ export type Wear = {
   /** by part, two bytes a vertex: its piece's own neglect (a new board in an old fence has none) and its piece's own number;
    *  a part that is not here has the thing's */
   own?: Record<string, Uint8Array>
+  /** by part, the neglect of all of it where its corners have none of their own (steps left unevenly: `shown`) */
+  parts?: Record<string, number>
 }
 
 /** Turned about an axis through a point: from this neglect on, until its next one. */
@@ -32,12 +38,14 @@ export type Bit = { shape: Shape; from: number; to: number }
 export class Later {
   /** what comes with neglect, in the shape's own frame: whoever bends or moves the shape does the same to it */
   shape = new Shape()
-  /** of the shape itself: these faces are there until that neglect (whoever says so closes what is left) */
-  skins: { from: number; to: number; until: number }[] = []
-  /** of `shape` above: there from one neglect until another. `spare`: left out where it would cost too much */
-  comes: { from: number; to: number; at: number; until?: number; spare?: boolean }[] = []
+  /** of the shape itself: these faces are there until that neglect (whoever says so closes what is left).
+   *  `step`, here and below: which work puts it right; not said, it is told from the part (`stepOf`) */
+  skins: { from: number; to: number; until: number; step?: Step }[] = []
+  /** of `shape` above: there from one neglect until another. `spare`: left out where it would cost too much; `clean`: it
+   *  shows no neglect of its own at any stage (the dark of a room behind a pane takes no dust) */
+  comes: { from: number; to: number; at: number; until?: number; spare?: boolean; step?: Step; clean?: boolean }[] = []
   /** whole pieces that go or turn as one, whatever shapes they are in */
-  falls: { bits: Bit[]; gone?: number; turns?: Turn[] }[] = []
+  falls: { bits: Bit[]; gone?: number; turns?: Turn[]; step?: Step }[] = []
   /** a building: of its pieces only those well outside its walls go by themselves */
   built = false
 }
@@ -60,17 +68,78 @@ const GOES: Partial<Record<Matter, { thin: number; long: number; leans: number; 
   clay: { thin: 0.12, long: 0.6, leans: 0, hangs: 0, gone: 0.12 },
   glass: { thin: 0.03, long: 1, leans: 0, hangs: 0, gone: 0.25 },
 }
+/** Which work puts a part's pieces back, by the part's name and what it is made of: a roof's tiles and a chimney's pots are
+ *  the roofer's, what grew or was hung out by somebody who lived there comes back with life, the rest is boards. */
+export function stepOf(name: string, is: Matter | undefined): Step {
+  if (name.startsWith('roof') || is === 'clay' || is === 'thatch') return 'roof'
+  return is && LIFE.has(is) ? 'plant' : 'boards'
+}
+const LIFE = new Set<Matter>(['leaf', 'bark', 'cloth', 'food', 'earth', 'paper'])
+/** What the shader shows of a matter is one neglect byte, and most of what it draws comes late (paint peels from a half on,
+ *  rust later still), so the steps cannot each have a share of it. By matter, then: how neglected it looks with only that
+ *  step left, all of it. The step that owns what is seen most (paint on painted wood, the roofer on a roof) keeps it nearly
+ *  as it was; with that done, what is left is the faint end of the scale: dirt, a little moss. Found in pictures of one
+ *  house with each step done alone and each left alone. A matter that is not here is washed and nothing else. */
+const SHOWS: Partial<Record<Matter, Partial<Record<Step, number>>>> = {
+  wood: { wash: 0.8, boards: 0.5 },
+  paint: { paint: 0.8, wash: 0.45 },
+  iron: { paint: 0.85, wash: 0.4 },
+  plaster: { paint: 0.8, wash: 0.5, boards: 0.45 },
+  stone: { wash: 0.85, boards: 0.5 },
+  brick: { wash: 0.85, boards: 0.5 },
+  clay: { roof: 0.8, wash: 0.55 },
+  thatch: { roof: 0.8, wash: 0.55 },
+  leaf: { plant: 0.8, wash: 0.4 },
+  earth: { plant: 0.8, wash: 0.4 },
+}
+const ROOF: Partial<Record<Step, number>> = { roof: 0.85, wash: 0.5 }
+const WASH: Partial<Record<Step, number>> = { wash: 1 }
+/** The steps that change anything on a thing: what its parts show, and what its pieces go by (`clear` is never a thing's). */
+export function stepsOf(t: Thing): Step[] {
+  const all = new Set<Step>()
+  for (const [name, p] of Object.entries(t.parts)) {
+    for (const s of Object.keys(name.startsWith('roof') ? ROOF : ((p.is && SHOWS[p.is]) ?? (p.is && p.is !== 'none' ? WASH : {}))) as Step[]) all.add(s)
+    const l = told.get(p.shape)
+    if (GOES[p.is ?? 'none'] || l) all.add(stepOf(name, p.is))
+    if (!l) continue
+    if (p.is === 'glass' && l.skins.length + l.comes.length) all.add('plant')
+    for (const x of [...l.skins, ...l.comes, ...l.falls]) if (x.step) all.add(x.step)
+    for (const f of l.falls) if (!f.step && f.bits.some((b) => Object.values(t.parts).some((q) => q.shape === b.shape && q.is && LIFE.has(q.is)))) all.add('plant')
+  }
+  return STEPS.filter((s) => all.has(s))
+}
+/** How neglected a part looks, of what is left undone by step: as much as the worst of its steps alone makes it, and never
+ *  less than the least that is left of any of them (so left alike it is that number, and all left it is 1). Each step done
+ *  only takes back. */
+export function shown(name: string, is: Matter | undefined, left: Left): number {
+  if (typeof left === 'number') return left
+  const row = name.startsWith('roof') ? ROOF : ((is && SHOWS[is]) ?? WASH)
+  let [most, least] = [0, 1]
+  for (const s of STEPS) {
+    const share = row[s]
+    if (share === undefined) continue
+    const l = leftOf(left, s)
+    most = Math.max(most, share * l)
+    least = Math.min(least, l)
+  }
+  return Math.min(1, Math.max(most, least))
+}
+
 /** The most triangles neglect may add: two boards nailed over (the second only where as much has gone: what is beside a
  *  tile that goes needs a little too). */
 export const SPARE = 24
+/** The most triangles a thing of so many may have once it is left: what only might come (`spare`) never goes past `SPARE`,
+ *  it is pushed out first; what must come so that nothing is left open (the sides of the tiles beside a hole, the dark
+ *  behind a door) adds up to a little more on a big roof, a hundredth of the thing at most. */
+export const ceiling = (made: number) => made + Math.max(SPARE, Math.ceil(made / 100))
 /** What two pieces may be apart and still hold (the checks say 2.5 mm). */
 const NEAR = 0.002
 /** Nearer than this one may hold the other by the checks' word, though not by ours: it is looked at. */
 const BY = 0.004
 
 /** All the pieces of a thing (src/lib/sculpt/check.ts finds the same), and what holds what. */
-class Pieces {
-  parts
+export class Pieces {
+  parts: [string, Thing['parts'][string]][]
   /** by part, the piece of each vertex */
   of: Int32Array[] = []
   /** by part, of each vertex the first one in its place */
@@ -96,23 +165,36 @@ class Pieces {
   /** of two pieces: do they touch (its last bit), as they lay after so many moves */
   private met = new Map<number, number>()
   private moved = new Map<number, number>()
-  private grids = new Map<number, number[][]>()
   private by = new Map<number, number[]>()
   private firm = new Map<number, boolean>()
   private open = new Map<number, number[][]>()
-  constructor(t: Thing) {
-    this.parts = Object.entries(t.parts)
-    const wall = t.marks?.some((m) => m.kind === 'wall')
-    for (const [, q] of this.parts) for (const f of told.get(q.shape)?.falls ?? []) this.falls.push(f)
-    this.falls.forEach((f, id) => {
-      for (const b of f.bits) {
-        let m = this.marked.get(b.shape)
-        if (!m) this.marked.set(b.shape, (m = new Int32Array(b.shape.count)))
-        m.fill(id + 1, b.from, b.to)
-      }
-    })
-    for (const [k, [, p]] of this.parts.entries()) this.split(k, p.shape)
-    for (let n = 0; n < this.part.length; n++) this.stands.push(this.lo[n * 3 + 1] < NEAR || (!!wall && this.lo[n * 3 + 2] < NEAR))
+  /** what is worked out of the pieces as they were made, and is so for whoever asks of this thing again */
+  private made = { flat: new Map<number, Float64Array>(), met: new Map<number, boolean>(), grids: new Map<number, number[][]>(), open: new Map<number, number[][]>() }
+  /** the boxes as made (`lo` and `hi` follow a piece that turns) */
+  private lo0: number[]
+  private hi0: number[]
+  /** `as`: the same thing's pieces, found before (`piecesOf`): they are not found again, and what was learnt of them as
+   *  they were made is kept; what moved or went there is not. */
+  constructor(t: Thing, as?: Pieces) {
+    if (as) {
+      ;({ parts: this.parts, of: this.of, first: this.first, part: this.part, start: this.start, tris: this.tris, stands: this.stands, falls: this.falls } = as)
+      ;[this.marked, this.roots, this.made, this.lo0, this.hi0] = [as.marked, as.roots, as.made, as.lo0, as.hi0]
+      ;[this.lo, this.hi] = [as.lo0.slice(), as.hi0.slice()]
+    } else {
+      this.parts = Object.entries(t.parts)
+      const wall = t.marks?.some((m) => m.kind === 'wall')
+      for (const [, q] of this.parts) for (const f of told.get(q.shape)?.falls ?? []) this.falls.push(f)
+      this.falls.forEach((f, id) => {
+        for (const b of f.bits) {
+          let m = this.marked.get(b.shape)
+          if (!m) this.marked.set(b.shape, (m = new Int32Array(b.shape.count)))
+          m.fill(id + 1, b.from, b.to)
+        }
+      })
+      for (const [k, [, p]] of this.parts.entries()) this.split(k, p.shape)
+      for (let n = 0; n < this.part.length; n++) this.stands.push(this.lo[n * 3 + 1] < NEAR || (!!wall && this.lo[n * 3 + 2] < NEAR))
+      ;[this.lo0, this.hi0] = [this.lo.slice(), this.hi.slice()]
+    }
     this.loose = new Uint8Array(this.part.length)
     this.gone = new Uint8Array(this.part.length)
   }
@@ -210,15 +292,16 @@ class Pieces {
   }
   /** Its triangles' corners as they are now, nine numbers each. */
   corners(n: number): Float64Array {
-    let f = this.flat.get(n)
+    const m = this.turn.get(n)
+    const kept = m ? this.flat : this.made.flat
+    let f = kept.get(n)
     if (f) return f
     const s = this.parts[this.part[n]][1].shape
     const list = this.list(n)
     f = new Float64Array(list.length * 9)
     for (let t = 0; t < list.length; t++) for (let c = 0; c < 3; c++) for (let j = 0; j < 3; j++) f[t * 9 + c * 3 + j] = s.p[s.i[list[t] + c] * 3 + j]
-    const m = this.turn.get(n)
     if (m) for (let c = 0; c < f.length; c += 3) V.fromArray(f, c).applyMatrix4(m).toArray(f, c)
-    this.flat.set(n, f)
+    kept.set(n, f)
     return f
   }
   span = (n: number, j: number) => this.hi[n * 3 + j] - this.lo[n * 3 + j]
@@ -243,6 +326,12 @@ class Pieces {
     const key = a < b ? a * this.part.length + b : b * this.part.length + a
     // (it holds until one of them moves)
     const now = (this.moved.get(a) ?? 0) + (this.moved.get(b) ?? 0)
+    // (neither has ever moved: as they were made, which is known for good)
+    if (!now) {
+      let is = this.made.met.get(key)
+      if (is === undefined) this.made.met.set(key, (is = this.beside(a, b) && meets(this.near(a, b), this.near(b, a))))
+      return is
+    }
     const was = this.met.get(key)
     if (was !== undefined && was >> 1 === now) return (was & 1) === 1
     const is = this.beside(a, b) && meets(this.near(a, b), this.near(b, a))
@@ -251,9 +340,9 @@ class Pieces {
   }
   /** Of a big piece: which of its triangles are in each of 8 × 8 × 8 boxes, so that not all are asked each time. */
   private boxes(a: number): number[][] {
-    let g = this.grids.get(a)
+    let g = this.made.grids.get(a)
     if (g) return g
-    this.grids.set(a, (g = Array.from({ length: 512 }, () => [])))
+    this.made.grids.set(a, (g = Array.from({ length: 512 }, () => [])))
     const { p, i } = this.parts[this.part[a]][1].shape
     for (const t of this.list(a)) {
       const [u, v, w] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3]
@@ -361,9 +450,11 @@ class Pieces {
   now = 0
   /** Its open ends, a box each: where another piece must close it. */
   ends(n: number): number[][] {
-    let l = this.open.get(n)
+    const m = this.turn.get(n)
+    const kept = m ? this.open : this.made.open
+    let l = kept.get(n)
     if (l) return l
-    this.open.set(n, (l = []))
+    kept.set(n, (l = []))
     const s = this.parts[this.part[n]][1].shape
     const first = this.first[this.part[n]]
     const edges = new Set<number>()
@@ -373,9 +464,15 @@ class Pieces {
       if (a !== b && b !== c && c !== a) for (const e of [a * M + b, b * M + c, c * M + a]) edges.add(e)
     }
     const up = new Map<number, number>()
+    // (a long rim is a long chain: each walk up it shortens it for the next)
     const top = (a: number): number => {
-      const q = up.get(a) ?? a
-      return q === a ? a : top(q)
+      let r = a
+      for (let q = up.get(r); q !== undefined; q = up.get(r)) r = q
+      for (let q = up.get(a); q !== undefined && q !== r; q = up.get(a)) {
+        up.set(a, r)
+        a = q
+      }
+      return r
     }
     const rim: number[] = []
     for (const e of edges) {
@@ -385,7 +482,6 @@ class Pieces {
       if (top(a) !== top(b)) up.set(top(a), top(b))
     }
     const boxes = new Map<number, number[]>()
-    const m = this.turn.get(n)
     for (const a of rim) {
       let b = boxes.get(top(a))
       if (!b) boxes.set(top(a), (b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]))
@@ -459,6 +555,25 @@ class Pieces {
   }
 }
 const V = new Vector3()
+const found = new WeakMap<Thing, [Pieces, string]>()
+/** A thing's pieces as it was made. Finding them is most of the work, so they are found once a thing (as long as the thing
+ *  is there) and whoever asks again gets them anew, with nothing moved or gone. The thing must not be changed in between. */
+export function piecesOf(t: Thing): Pieces {
+  const was = found.get(t)
+  const key = sign(t)
+  if (was?.[1] === key) return new Pieces(t, was[0])
+  const p = new Pieces(t)
+  found.set(t, [p, key])
+  return new Pieces(t, p)
+}
+/** How much there is of a thing and of what is said of it: more of either, and its pieces are found again. */
+const sign = (t: Thing) =>
+  Object.entries(t.parts)
+    .map(([k, p]) => {
+      const l = told.get(p.shape)
+      return `${k} ${p.shape.count} ${p.shape.i.length} ${l ? `${l.falls.length} ${l.skins.length} ${l.comes.length}` : ''}`
+    })
+    .join()
 
 /** Triangles, nine numbers each. */
 type Tris = ArrayLike<number>
@@ -552,8 +667,17 @@ class Undone {
   skins = new Set<{ from: number; to: number; until: number }>()
   comes = new Map<number, Set<Later['comes'][number]>>()
   tris = 0
-  private steps: { at: number; go: () => void }[] = []
+  private steps: { at: number; by: Step; go: () => void }[] = []
+  /** the spare ones that are there, in the order they came */
+  private spared: { c: Later['comes'][number]; n: number; here: Set<Later['comes'][number]> }[] = []
   private base
+  /** of each piece, the work that puts it back */
+  private by: Step[]
+  /** how far along the line each step's moments are gone through, and the one that is being gone through now */
+  private left: Left = 0
+  private at = 0
+  /** how high the thing is as made: nothing that leans ends up over it */
+  private top = 0
   constructor(
     readonly t: Thing,
     readonly p: Pieces,
@@ -561,15 +685,23 @@ class Undone {
   ) {
     for (const [, q] of p.parts) this.tris += q.shape.i.length / 3
     this.base = this.tris
+    this.by = p.part.map((k) => stepOf(p.parts[k][0], p.parts[k][1].is))
+    for (let n = 0; n < p.count; n++) this.top = Math.max(this.top, p.hi[n * 3 + 1])
     this.plan()
     this.alone(seed)
     this.steps.sort((a, b) => a.at - b.at)
   }
-  /** Goes on along the line, up to this neglect. */
-  to(neglect: number) {
-    while (this.steps.length && this.steps[0].at <= neglect) this.steps.shift()!.go()
+  /** Goes on along the line, each step's moments up to what is left of that step. */
+  to(left: Left) {
+    this.left = left
+    for (const s of this.steps) {
+      if (s.at > leftOf(left, s.by)) continue
+      this.at = s.at
+      s.go()
+    }
+    this.steps = []
   }
-  private step = (at: number, go: () => void) => void (at <= 1 && this.steps.push({ at, go }))
+  private step = (at: number, by: Step, go: () => void) => void (at <= 1 && this.steps.push({ at, by, go }))
 
   /** What was said of it as it was made. */
   private plan() {
@@ -578,9 +710,11 @@ class Undone {
       const l = told.get(q.shape)
       if (!l) continue
       const [had, come] = [sums(q.shape), sums(l.shape)]
+      // (a pane that goes dark is nobody at home: it is lit again when somebody is)
+      const mine = q.is === 'glass' ? 'plant' : stepOf(p.parts[k][0], q.is)
       for (const s of l.skins)
         if (s.to > s.from)
-          this.step(s.until, () => {
+          this.step(s.until, s.step ?? mine, () => {
             this.skins.add(s)
             this.tris -= had[s.to] - had[s.from]
           })
@@ -589,27 +723,42 @@ class Undone {
       for (const c of l.comes) {
         const n = come[c.to] - come[c.from]
         if (c.until !== undefined && c.until <= c.at) continue
-        this.step(c.at, () => {
+        this.step(c.at, c.step ?? mine, () => {
           if (c.spare && this.tris + n > this.base + SPARE / 2) return
           here.add(c)
           this.tris += n
+          if (c.spare) this.spared.push({ c, n, here })
+          // (what must come, a door's dark or a tile's sides, pushes out the last that only might, so it is never too much)
+          else
+            while (this.tris > this.base + SPARE && this.spared.length) {
+              const last = this.spared.pop()!
+              if (last.here.delete(last.c)) this.tris -= last.n
+            }
         })
-        if (c.until !== undefined) this.step(c.until, () => void (here.delete(c) && (this.tris -= n)))
+        if (c.until !== undefined) this.step(c.until, c.step ?? mine, () => void (here.delete(c) && (this.tris -= n)))
       }
     }
     for (const [id, f] of p.falls.entries()) {
       const list = p.group(id)
       if (!list.length) continue
       for (const n of list) p.loose[n] = 1
+      // (a pot goes with what grows in it, a box with its flowers: whatever of it lived says so for all of it)
+      const all = list.map((n) => this.by[n])
+      const by = f.step ?? (['plant', 'roof'] as const).find((s) => all.includes(s)) ?? 'boards'
+      for (const n of list) this.by[n] = by
       for (const s of f.turns ?? [])
-        this.step(s.at, () => {
+        this.step(s.at, by, () => {
           if (p.gone[list[0]]) return
           const was = list.map((n) => p.turn.get(n) ?? null)
+          // (what another step has put back on it must still be held once it has turned: flowers in a box that hangs)
+          const on = typeof this.left === 'number' ? [] : p.on(list).filter((q) => p.held(q))
           for (const n of list) p.put(n, turned(s))
-          // (never into the ground)
-          if (list.some((n) => p.lo[n * 3 + 1] < 0)) list.forEach((n, k) => p.put(n, was[k]))
+          // (never into the ground, and never off what it hangs on: whoever said so could not know every roof, and what
+          // was told as one may be many that each hung by itself)
+          const hangs = () => list.every((n) => p.held(n))
+          if (list.some((n) => p.lo[n * 3 + 1] < 0) || on.some((q) => !p.held(q)) || !hangs()) list.forEach((n, k) => p.put(n, was[k]))
         })
-      if (f.gone !== undefined) this.step(f.gone, () => this.drop(list, true))
+      if (f.gone !== undefined) this.step(f.gone, by, () => this.drop(list, true))
     }
   }
   /** These go, and what hung only on them (little), or none of it. */
@@ -625,7 +774,16 @@ class Undone {
       if (fell.length > 8 || p.size(fell[k]) > 0.9) return back()
       for (const q of p.on([fell[k]])) if (!fell.includes(q) && !p.held(q)) fell.push(q)
     }
+    // (what another step has put back is not taken down by this one: then all of it stays)
+    if (typeof this.left !== 'number' && fell.some((q) => leftOf(this.left, this.by[q]) < this.at)) return back()
     if (!sure && on.some((q) => !fell.includes(q) && list.some((n) => p.closes(n, q)))) return back()
+    // (what goes with them may hold something of which it cannot be told what holds it, as they might: an arm that takes a
+    // chair's back along by the checks' word and not by ours. Asked as all of it stands)
+    if (!sure && fell.length) {
+      back()
+      if (p.vague(fell.filter((q) => !list.includes(q)))) return
+      for (const n of list) p.gone[n] = 1
+    }
     for (const n of fell) p.gone[n] = 1
     p.now++
     for (const n of [...list, ...fell]) this.tris -= p.list(n).length
@@ -653,7 +811,7 @@ class Undone {
       p.loose[n] = 1
       const go = (share: number, f: () => void) => {
         // (nothing falls in the first weeks)
-        if (much < share) this.step(0.12 + (0.88 * much) / share, f)
+        if (much < share) this.step(0.12 + (0.88 * much) / share, this.by[n], f)
       }
       const side = way < 0.5 ? -1 : 1
       go(r.leans, () => this.lean(n, r.thin, side, 0.035 + 0.07 * far))
@@ -692,19 +850,21 @@ class Undone {
       const down = Math.abs(u.y) < 0.7 ? (new Vector3().crossVectors(w, free).y > 0 ? -1 : 1) : side
       for (const part of [1, 0.55, 0.3]) {
         p.put(n, turned({ about, axis: w.toArray(), by: by * part * down * (lies ? 0.35 : 1) }))
-        if (p.lo[n * 3 + 1] > 0.002 && p.held(n) && on.every((q) => p.held(q))) return
+        // (its free end goes down: one that would stand up over the thing's own top stays as it is)
+        if (p.lo[n * 3 + 1] > 0.002 && p.hi[n * 3 + 1] <= this.top + 0.03 && p.held(n) && on.every((q) => p.held(q))) return
       }
     }
     p.put(n, was)
   }
 
   /** The thing as it is now. */
-  shapes(neglect: number, seed: number): Thing {
+  shapes(left: Left, seed: number): Thing {
     const { p, t } = this
     const parts: Thing['parts'] = {}
     const own: Record<string, Uint8Array> = {}
     const d = dice(seed).of('own')
     const nums = Array.from({ length: p.count }, () => d())
+    let neglect = mean(left)
     const put = (to: Uint8Array, v: number, num: number) => {
       to[v * 2] = byte(neglect * (0.8 + 0.4 * num))
       to[v * 2 + 1] = byte(num)
@@ -748,9 +908,12 @@ class Undone {
       }
       parts[name] = same ? q : { ...q, shape: to }
       const bytes = (own[name] = new Uint8Array(to.count * 2))
+      neglect = shown(name, q.is, left)
       for (let v = 0; v < to.count; v++) put(bytes, v, nums[p.of[k][v]] ?? 0.5)
+      // (what came and is told to stay clean: its corners follow the shape's own)
+      for (const c of more) if (c.clean) for (let v = s.count + c.from; v < s.count + c.to; v++) bytes[v * 2] = 0
     }
-    return { ...t, parts, wear: { years: t.wear?.years ?? 0, neglect, own } }
+    return { ...t, parts, wear: { years: t.wear?.years ?? 0, neglect: mean(left), own } }
   }
 }
 /** How many triangles there are up to each vertex, a face's all counted at its first. */
@@ -780,20 +943,26 @@ function faces(s: Shape): Int32Array {
 /** A thing after these years and this neglect: the same shape with pieces that lean, hang or are gone. The same numbers, the
  *  same thing; at 0 and 0 it is the thing itself. What it is given is not changed. */
 export function wear(t: Thing, years: number, left: Left, seed: number): Thing {
+  // (left alike all over is one number, and is what it always was. `clear` is the ground's and what grows there: no thing
+  // changes by it)
+  if (typeof left !== 'number' && STEPS.every((s) => s === 'clear' || leftOf(left, s) === leftOf(left, 'wash'))) left = leftOf(left, 'wash')
   const neglect = mean(left)
   if (!years && !neglect) return t
   // (what grows, or is all of cloth or earth, has nothing that comes off)
-  if (!Object.values(t.parts).some((p) => GOES[p.is ?? 'none'] || told.has(p.shape))) return { ...t, wear: { years, neglect } }
-  const u = new Undone(t, new Pieces(t), seed)
-  u.to(neglect)
-  const out = u.shapes(neglect, seed)
+  if (!Object.values(t.parts).some((p) => GOES[p.is ?? 'none'] || told.has(p.shape))) {
+    const parts = typeof left === 'number' ? null : Object.fromEntries(Object.entries(t.parts).map(([k, p]) => [k, shown(k, p.is, left)]))
+    return { ...t, wear: { years, neglect, ...(parts ? { parts } : {}) } }
+  }
+  const u = new Undone(t, piecesOf(t), seed)
+  u.to(left)
+  const out = u.shapes(left, seed)
   return { ...out, wear: { ...out.wear!, years } }
 }
 const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255)
 /** A part's `worn`, as the shader reads it (material.ts): years, neglect, what it is made of, its piece's own number. */
 export function wornOf(t: Thing, part: string, count: number, is: Matter | undefined): Uint8Array {
   const out = new Uint8Array(count * 4)
-  const [y, n, m] = [byte(t.wear?.years ?? 0), byte(t.wear?.neglect ?? 0), MATTERS.indexOf(is ?? 'none') + (t.wear?.inside ? INSIDE : 0)]
+  const [y, n, m] = [byte(t.wear?.years ?? 0), byte(t.wear?.parts?.[part] ?? t.wear?.neglect ?? 0), MATTERS.indexOf(is ?? 'none') + (t.wear?.inside ? INSIDE : 0)]
   const own = t.wear?.own?.[part]
   for (let k = 0; k < count; k++) {
     out[k * 4] = y

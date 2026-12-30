@@ -5,7 +5,8 @@ import { dice } from './dice'
 import { read, settled, surprise, type Engine } from './engine'
 import { thingTris, type Thing } from './thing'
 import { fit, type Values } from './rows'
-import { SPARE, wear } from './wear'
+import { STEPS, type Left, type Step } from './keep'
+import { ceiling, wear } from './wear'
 
 // What every engine of things owes, tried by its own test: any mix a hand can reach makes a whole thing under its
 // ceiling, the same recipe the same thing, and a recipe goes to text and back.
@@ -78,8 +79,8 @@ const faces = (t: Thing, was: Thing) =>
       return i.flatMap((a, j) => (j % 3 === 0 && a < n && i[j + 1] < n && i[j + 2] < n ? [`${k} ${a} ${i[j + 1]} ${i[j + 2]}`] : []))
     }),
   )
-/** The same things years after nobody looked after them (wear.ts): still whole, never more of them than two boards nailed
- *  over, less left at every stage, the same on the way back, and what was given is as it was. */
+/** The same things years after nobody looked after them (wear.ts): still whole, never more of them than `ceiling`
+ *  lets, less left at every stage, the same on the way back, and what was given is as it was. */
 export function worn(e: Engine<Thing>, n: number, from = 1): string[] {
   const out: string[] = []
   for (let k = from; k < from + n; k++) {
@@ -97,7 +98,7 @@ export function worn(e: Engine<Thing>, n: number, from = 1): string[] {
       let left = slow ? faces(t, t) : null
       for (const at of STAGES) {
         const w = wear(t, 1, at, k)
-        const bad = wrong(how, w, start + SPARE)
+        const bad = wrong(how, w, ceiling(start))
         // (what was wrong as it was made is `trial`'s to tell)
         if (bad.length) for (const x of bad.slice(wrong(how, t, 1e9).length)) out.push(`${how} at ${at}: ${x}`)
         if (!left) continue
@@ -110,6 +111,64 @@ export function worn(e: Engine<Thing>, n: number, from = 1): string[] {
       if (bytes(t) !== was) out.push(`${how}: what was given is changed`)
       if (bytes(wear(t, 1, 0, k)) !== was) out.push(`${how}: not itself at no neglect`)
       for (const [i, at] of [...STAGES.entries()].reverse()) if (bytes(wear(t, 1, at, k)) !== kept[i]) out.push(`${how} at ${at}: another way back`)
+    }
+  }
+  return out
+}
+
+/** All of it left but one step done, and nothing left but one step: twelve ways a thing stands half put right. */
+export const HALVES: readonly (readonly [string, Left])[] = STEPS.flatMap((s) => [
+  [`${s} done`, Object.fromEntries(STEPS.map((q) => [q, q === s ? 0 : 1])) as Record<Step, number>] as const,
+  [`only ${s} left`, { [s]: 1 }] as const,
+])
+/** The neglect each corner it was made with shows, by part. */
+const shows = (t: Thing, was: Thing) =>
+  Object.entries(was.parts).map(([k, p]) => {
+    const own = t.wear?.own?.[k]
+    const all = Math.round(Math.min(1, t.wear?.parts?.[k] ?? t.wear?.neglect ?? 0) * 255)
+    return t.parts[k] ? Array.from({ length: p.shape.count }, (_, v) => (own ? own[v * 2] : all)) : null
+  })
+/** The same things with single steps done or left (wear.ts): still whole whichever way; a step done only takes back (no
+ *  face that was there goes, nothing looks more neglected than before it); what is left of one step alone never takes more
+ *  than all left does; all six done one by one, in any order, is the thing never neglected, and left alike by step is the
+ *  plain number. */
+export function stepped(e: Engine<Thing>, n: number, from = 1): string[] {
+  const out: string[] = []
+  for (let k = from; k < from + n; k++) {
+    const r = surprise(e, k)
+    for (const [how, v] of [
+      [`${e.id} seed ${k} (${r.style})`, r.values],
+      [`${e.id} mix ${k}`, anyMix(e, k)],
+    ] as const) {
+      const t = e.make(v, k)
+      const start = thingTris(t)
+      const made = wrong(how, t, 1e9).length
+      const all = wear(t, 1, 1, k)
+      const [gone, dirt] = [faces(all, t), shows(all, t)]
+      for (const [name, left] of HALVES) {
+        const w = wear(t, 1, left, k)
+        for (const x of wrong(how, w, ceiling(start)).slice(made)) out.push(`${how}, ${name}: ${x}`)
+        const now = faces(w, t)
+        for (const f of gone) if (!now.has(f)) out.push(`${how}, ${name}: ${f} is gone, and is there with all left`)
+        shows(w, t).forEach((part, i) => {
+          const worst = part?.findIndex((b, c) => dirt[i] && b > dirt[i]![c]) ?? -1
+          if (worst >= 0) out.push(`${how}, ${name}: part ${i} shows more neglect at ${worst} than with all left`)
+        })
+      }
+      if (k % 8 !== 1) continue
+      // one step after another, two orders: each only takes back, and the end is the thing as it never was left
+      for (const order of [STEPS, [...STEPS].reverse()]) {
+        const left = Object.fromEntries(STEPS.map((s) => [s, 0.8])) as Record<Step, number>
+        let was = faces(wear(t, 1, 0.8, k), t)
+        if (bytes(wear(t, 1, { ...left }, k)) !== bytes(wear(t, 1, 0.8, k))) out.push(`${how}: left alike by step is not the plain number`)
+        for (const s of order) {
+          left[s] = 0
+          const now = faces(wear(t, 1, { ...left }, k), t)
+          for (const f of was) if (!now.has(f)) out.push(`${how}: ${s} done after ${order[0]} took ${f} away`)
+          was = now
+        }
+        if (bytes(wear(t, 1, { ...left }, k)) !== bytes(wear(t, 1, 0, k))) out.push(`${how}: all six done is not the thing never left`)
+      }
     }
   }
   return out

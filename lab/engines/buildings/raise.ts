@@ -70,7 +70,7 @@ export function start(v: Values, d: Dice, thrift: number): House {
   if (lived > 0.2) wl.cloth = mix(d.of('curtains').pick([look.trim, look.flower, look.accent]), [0.85, 0.8, 0.7], 0.72)
   h.worn = lived > 0.35 ? lived : 0
   // (its chimney pots and what grows by its door are told apart as they are set down: `falls`)
-  const [chimney, yard, g] = [h.chimney.bind(h), h.yard.bind(h), h.layout.of('left')]
+  const [chimney, yard, eye, g] = [h.chimney.bind(h), h.yard.bind(h), h.gableEye.bind(h), h.layout.of('left')]
   h.chimney = (...a) => {
     for (const p of each(
       laid(h, () => chimney(...a)),
@@ -82,6 +82,12 @@ export function start(v: Values, d: Dice, thrift: number): House {
       falls([p], { gone: t + g.in(0.15, 0.4), turns: [{ at: t, about: [x, y, z], axis: [Math.cos(an), 0, Math.sin(an)], by: g.in(0.12, 0.26) }] })
     }
   }
+  h.gableEye = (...a) =>
+    unlight(
+      h,
+      laid(h, () => eye(...a)),
+      h.layout.of('left').of(`eye ${a[0].id}`).in(0.25, 0.5),
+    )
   h.yard = (...a) => {
     const all = laid(h, () => yard(...a))
     for (const p of each(all, of(h, 'clay'), POT)) {
@@ -211,6 +217,18 @@ function gutters(h: House, bits: Bit[]) {
     falls([b], { step: 'roof', gone: t + g.in(0.25, 0.6), turns: [0.35, 1].map((k) => ({ at: t + k * 0.15, about: a, axis: swing(e), by: low * k })) })
   }
 }
+/** Nobody lights a lamp behind these panes from then on: they go dark. */
+function unlight(h: House, bits: Bit[], unlit: number) {
+  for (const p of bits.filter((q) => q.shape === h.put.glass)) {
+    const l = later(p.shape)
+    const from = l.shape.count
+    const all = l.shape
+    for (let v = p.from; v < p.to; v++) all.vertex(p.shape.p[v * 3], p.shape.p[v * 3 + 1], p.shape.p[v * 3 + 2], [0.014, 0.017, 0.02], 0)
+    for (const k of p.shape.i) if (k >= p.from && k < p.to) all.i.push(k - p.from + from)
+    l.skins.push({ from: p.from, to: p.to, until: unlit, step: 'plant' })
+    l.comes.push({ from, to: all.count, at: unlit, step: 'plant', clean: true })
+  }
+}
 /** A window's shutters, its flowers and its light; a door left ajar. */
 function dressed(h: House, b: Built, c: Cut, bits: Bit[]) {
   const { o } = c
@@ -224,15 +242,7 @@ function dressed(h: House, b: Built, c: Cut, bits: Bit[]) {
   const e = 1e-4
   // nobody lights a lamp in it: its panes go dark
   const unlit = g.in(0.25, 0.5)
-  for (const p of those(h.put.glass)) {
-    const l = later(p.shape)
-    const from = l.shape.count
-    const all = l.shape
-    for (let v = p.from; v < p.to; v++) all.vertex(p.shape.p[v * 3], p.shape.p[v * 3 + 1], p.shape.p[v * 3 + 2], [0.014, 0.017, 0.02], 0)
-    for (const k of p.shape.i) if (k >= p.from && k < p.to) all.i.push(k - p.from + from)
-    l.skins.push({ from: p.from, to: p.to, until: unlit, step: 'plant' })
-    l.comes.push({ from, to: all.count, at: unlit, step: 'plant', clean: true })
-  }
+  unlight(h, bits, unlit)
   if (o.kind === 'door') {
     const kind = c.door ?? b.door?.kind ?? 'planks'
     if (!flat || o.arch > 0.01 || h.far || !['planks', 'panel', 'glass'].includes(kind) || !g.yes(0.6)) return
