@@ -1,5 +1,5 @@
 import { AREA_TAGS, areaTag, type AreaTag, type AreaTagId } from '../../../src/life/areas'
-import type { Offer } from '../../../src/life/rows'
+import type { Offer, Scene } from '../../../src/life/rows'
 import type { Row, Style } from '../base/rows'
 import type { Mark } from '../base/thing'
 import { doneAt, doneOn } from '../furniture/acts'
@@ -63,11 +63,15 @@ export function hereOf(room: unknown, L: { items: readonly { kind: string; marks
     words: new Set([...mine.flatMap((i) => [...doneAt(i.kind), ...i.marks.flatMap((m) => (m.act ? [m.act] : []))]), ...L.keep.flatMap((k) => (k.of ? doneOn(k.of) : []))]),
   }
 }
-/** What is done in a place of these words. A row says it (`Offer.in`); until the rows do, it is what the pieces of the room
- *  that stands there are for: an act that needs one of them (`needsOf`: a sink, a high stool, a television), and what is
- *  done at them (`words`: pouring behind the counter, dancing on the floor). In the acts' own order. */
-export function actsIn(tags: readonly string[], offers: readonly Offer[], here: Here, age = GROWN): Act[] {
-  const said = new Set(offers.filter((o) => o.in?.some((t) => tags.includes(t))).map((o) => o.act))
+/** What is done in a place of these words, in the acts' own order. A row says it (`in`, of an offer or a scene). An act that
+ *  belongs nowhere in particular, or that no row names, is there for the pieces of the room that stands: it needs one of them
+ *  (`needsOf`: a sink, a high stool), or it is done at them (`words`: pouring behind the counter, dancing on the floor). */
+export function actsIn(tags: readonly string[], rows: { offers: readonly Offer[]; scenes: readonly Scene[] }, here: Here, age = GROWN): Act[] {
+  const all = [...rows.offers.map((o) => ({ in: o.in, acts: [o.act] })), ...rows.scenes.map((s) => ({ in: s.in, acts: s.roles.map((r) => r.act) }))]
+  const acts = (l: typeof all) => new Set(l.flatMap((r) => r.acts))
+  const said = acts(all.filter((r) => r.in?.some((t) => tags.includes(t))))
+  const free = acts(all.filter((r) => !r.in))
+  const kept = acts(all.filter((r) => r.in))
   const stands = (a: Act) => needsOf(a).some((n) => !ANYWHERE.has(n.fam) && FAMILIES[n.fam].of === 'furniture' && FAMILIES[n.fam].kinds.some((k) => here.kinds.has(k)))
-  return [...ACTS.values()].filter((a) => may(a, age) && (said.has(a.id) || here.words.has(a.id) || stands(a)))
+  return [...ACTS.values()].filter((a) => may(a, age) && (said.has(a.id) || ((free.has(a.id) || !kept.has(a.id)) && (here.words.has(a.id) || stands(a)))))
 }
