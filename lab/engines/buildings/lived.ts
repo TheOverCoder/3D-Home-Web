@@ -599,9 +599,10 @@ export class Life {
     const f = one.b.sides[0].f
     if (this.h.covered(one.b, one.b.sides[0], u - half, u + half, 0.1, tall)) return
     come(0.7, (q) => {
-      // (its foot out on the ground, its head at the wall)
+      // (its foot stands on the ground and its head touches the wall: it is held by both)
+      const wall = this.skin(one.b, o.v0) - 0.004
       const col = dark(this.look.accent, 0.8)
-      const P = (m: number, y: number, e: number) => at(f, u + m * half, y ? tall * 0.94 : 0.005, (y ? 0.03 : 0.36) + e)
+      const P = (m: number, y: number, e: number) => at(f, u + m * half, y ? tall * 0.94 : 0, (y ? wall : 0.36) + e)
       const [a, b, c, e] = [P(-1, 0, 0.035), P(1, 0, 0.035), P(1, 1, 0.035), P(-1, 1, 0.035)]
       const [i, j, k, n] = [P(-1, 0, 0), P(1, 0, 0), P(1, 1, 0), P(-1, 1, 0)]
       for (const pts of [[a, b, c, e], [j, i, n, k], [b, j, k, c], [i, a, e, n], [e, c, k, n], [i, j, b, a]]) face(q, pts, col, 0.3) // prettier-ignore

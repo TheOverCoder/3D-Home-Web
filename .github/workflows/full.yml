@@ -50,6 +50,34 @@ jobs:
           echo "FC_SEED=$FC_SEED FC_RUNS=$FC_RUNS"
           npx vitest run src/farm/play.property.test.ts src/farm/save.property.test.ts
 
+  # the lab's living world hunted for faults (lab/engines/life/hunt.property.test.ts: 500 towns of fourteen days, half of
+  # them disturbed at random; lab/engines/place/hunt.property.test.ts: things and places kept badly and put right). A failure
+  # prints the line that shows it again (HUNT_AGAIN=… or HUNT_PLACE=…)
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [1, 126, 251, 376]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - env:
+          HUNT: '125'
+          HUNT_FROM: ${{ matrix.from }}
+          HUNT_SEED: ${{ inputs.seed || github.run_number }}
+        run: npx vitest run lab/engines/life/hunt.property.test.ts
+      - if: matrix.from == 1
+        env:
+          HUNT: '20'
+          HUNT_SEED: ${{ inputs.seed || github.run_number }}
+        run: npx vitest run lab/engines/place/hunt.property.test.ts
+
   test:
     runs-on: ubuntu-latest
     container:

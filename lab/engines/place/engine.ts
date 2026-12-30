@@ -505,6 +505,8 @@ function* made(asked: Values, seed: number): Generator<Item, Place> {
       const at: [number, number] = [Math.sin(a) * r, Math.cos(a) * r]
       const yaw = b.pick([0, 0, Math.PI / 2, 0.5, -0.5])
       const far = Math.hypot(...half)
+      // (a town's paved square is no garden)
+      if (square > 3 && r < square + far * 0.7) continue
       if (!y.free(at[0], at[1], far + 0.25, far * 0.8) || !land(at[0], at[1], far + 0.8)) continue
       beds.push({ at, half, yaw })
       y.box(at, half, yaw, 0.2)
