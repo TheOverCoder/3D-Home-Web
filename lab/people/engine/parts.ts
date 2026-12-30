@@ -235,6 +235,35 @@ T(
     return join(h, worn(pocket('kangaroo', { color: THREE, kind: 'knit' }, w.surface as Sdf, 0, 1.013, {})))
   },
 )
+// (cut close: what a strong body, or whoever likes it so, wears by their own taste; `FITTED` in cloth/ease.ts)
+T(
+  'fit-shirt',
+  'חולצה מכופתרת צמודה',
+  ['#dfe7ee', '#7f97ad', '#ffffff'],
+  { sleeve: 1.0, loose: 0.06, hem: 1.03, tuck: true, ease: 0.0066, neck: 'shirt', buttons: THREE, cuff: ONE, wide: [0.008, 0.011], big: 0.72, fold: 0.5 },
+  { tags: ['collar'] },
+)
+T(
+  'fit-polo',
+  'פולו צמודה',
+  ['#2f5d50', '#f3efe6', '#e6dcc2'],
+  { sleeve: 0.24, loose: 0.02, hem: 0.965, ease: 0.0062, neck: 'shirt', buttons: THREE, cuff: TWO, wide: [0.008, 0.01], fold: 0.4, big: 0.66 },
+  { tags: ['out', 'collar'] },
+)
+T(
+  'gym-top',
+  'חולצת אימון בלי שרוולים',
+  ['#3d4654', '#e2683c', '#e2683c'],
+  { sleeve: 0.09, loose: 0.08, hem: 0.965, ease: 0.0082, neck: 'crew', rib: THREE, cuff: THREE, wide: [0.008, 0.01], fold: 0.3 },
+  { tags: ['out'] },
+)
+T(
+  'fit-jumper',
+  'סוודר דק צמוד',
+  ['#7a3b3f', '#eadbc0', '#5f2c30'],
+  { kind: 'knit', sleeve: 1.0, loose: 0.1, hem: 0.975, ease: 0.0092, neck: 'crew', rib: THREE, wide: [0.009, 0.012], fold: 0.5 },
+  { tags: ['out'] },
+)
 const dress = (id: string, name: string, colors: string[], t: Omit<TopWish, 'color'>, k: Parameters<typeof skirt>[1], sash: boolean): Spec => ({
   id,
   slot: 'top',
@@ -367,6 +396,25 @@ L('shorts', 'מכנסיים קצרים', ['#8a7f5c', '#7a7050', '#f3efe6'], {
   fold: 0.6,
   tris: 1700,
 })
+L(
+  'taper',
+  'מכנס צר מקופל',
+  ['#4c4a44', '#8c8576', '#5a3820'],
+  {
+    waist: 1.05,
+    to: 0.92,
+    wide: [
+      [0, 0.0075],
+      [0.4, 0.0095],
+      [0.6, 0.0065],
+      [1, 0.007],
+    ],
+    fold: 0.45,
+    cuff: TWO,
+    belt: { color: THREE, buckle: TWO },
+  },
+  { slim: true },
+)
 L(
   'leggings',
   'טייץ',

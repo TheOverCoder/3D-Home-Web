@@ -133,11 +133,13 @@ test('the same place is the same world with its rooms, plain data; without them 
     expect([made.hx, made.hz]).toEqual(r.half)
   }
 })
-test('one house of a place at most has a room of another kind, and every second place none', () => {
+test('one house of a place at most has a room of another kind, and every third place none', () => {
   const houses = ['a', 'b', 'c']
   const got = Array.from({ length: 12 }, (_, n) => otherOf(n, houses))
-  expect(got.filter(Boolean).length).toBe(6)
-  expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom']))
+  expect(got.filter(Boolean).length).toBe(8)
+  // (the bedroom came last: the places that had a room of another kind before have the same one)
+  expect(got.slice(0, 3).map((o) => o?.kind)).toEqual(['bar', 'party', 'bathroom'])
+  expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom', 'bedroom']))
   for (const o of got) if (o) expect(houses).toContain(o.house)
   expect(otherOf(0, [])).toBeNull()
 })

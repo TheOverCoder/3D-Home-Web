@@ -7,8 +7,8 @@ import { clash, type Card } from '../../people/engine/rules'
 import { isWoman } from '../../people/engine/touches'
 import { dice, type Dice } from '../base/dice'
 import { yes, type Sex, type Taste } from '../../../src/life/self'
-import { apart, calledOf, fondOf, hexOf, jitter, lch, light, palette, PALETTES, printed, shade, strong, unlike, type Mood, type Palette } from './colour'
-import { breaksOn, fitOf, isShort } from './ease'
+import { apart, calledOf, fondOf, hexOf, jitter, lch, light, palette, PALETTES, printed, rosy, shade, strong, unlike, type Mood, type Palette } from './colour'
+import { breaksOn, fitOf, isFitted, isShort, standsFor } from './ease'
 import { isKid, LOOKS, MARKS, type Look } from './looks'
 import { CLOTH_KINDS, clothOf, EDGES, type ClothKind, type Tag } from './patterns'
 import { drawingOf, readPrint, seenOn, type PlaceName, type Print } from './prints'
@@ -139,6 +139,7 @@ const WORDS: Record<string, string> = {
   gloves: 'work', 'gloves-wool': 'winter knit', watch: 'city sunday sport grown', bangles: 'her party folk beach', chain: 'her party sunday city', beads: 'her folk party old beach', backpack: 'school sport', satchel: 'city school old',
   // (of the wardrobe's own: what their cards leave out)
   'cargo-shorts': 'summer beach young', bloomers: 'summer', 'swing-dress': 'sunday summer party', 'candy-dress': 'party summer', 'tier-dress': 'summer party', 'bubble-dress': 'party', 'wrap-dress': 'sunday old', 'toggle-dress': 'winter school', 'gala-blouse': 'sunday party', 'white-blouse': 'sunday school old', 'laced-blouse': 'folk sunday',
+  'fit-shirt': 'sunday city party old', 'fit-polo': 'city sport summer beach', 'gym-top': 'sport beach summer young', 'fit-jumper': 'winter city school rain knit', taper: 'city party school work',
   'off-top': 'party summer', 'village-top': 'summer work', henley: 'work city', 'zip-shirt': 'city', 'frill-skirt': 'summer', 'gala-skirt': 'sunday party', 'tier-skirt': 'folk', 'meadow-skirt': 'summer', 'stripe-pinafore': 'summer', 'check-pinafore': 'old', 'suit-vest': 'sunday party', 'hood-coat': 'winter', cloak: 'fantasy', 'point-dress': 'party', 'gold-crown': 'party', 'wedding-dress': 'party', 'white-coat': 'work',
 } // prettier-ignore
 // (one name, two things: a jacket and a pair of shoes)
@@ -249,7 +250,7 @@ function suits(c: Card, o: Occasion, f: Figure): number {
 }
 
 /** Is this one of the garments a look asks for (its id, or a word of its card)? */
-const asked = (c: Card, l: string) => l.split(' ').some((w) => w === c.id || wordsOf(c).has(w))
+const asked = (c: Card, l: string) => l.split(' ').some((w) => w === c.id || standsFor(c, w) || wordsOf(c).has(w))
 /** The whole look they go out in: of those there are garments for (none now and then, so not all are of a kind). */
 function lookOf(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, lean: Lean | null): Look | null {
   const l = LOOKS[o.id]
@@ -657,6 +658,7 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null, lea
     if (light(ask.skin) > 0.3 && unlike(ground.bottom, ask.skin) < 0.08) ground.bottom = apart(shade(ground.bottom, { l: light(ground.bottom) > light(ground.top) ? 0.1 : -0.1 }), ground.top, 0.17)
   }
   if (!suit && free('over') && ground.top) ground.over = away('over', ground.top, 0.12)
+  if (fond && lean.taste.colour.id === 'pink') for (const x of ['top', 'bottom', 'over'] as const) if (free(x) && (fond === 'all' || x === first)) ground[x] = rosy(ground[x]!)
   // ── how each is worn ──
   const out: Parts = {}
   const sewn = d.of('sewn').yes(o.sewn)
@@ -861,7 +863,7 @@ export function unlikeness(a: Parts, b: Parts): number {
 export type Outfit = { parts: Parts; style: Mood }
 /** The same, and where it is for. */
 export function dress(cards: ReadonlyMap<string, Card>, seed: number, ask: Ask): Outfit {
-  const all = [...cards.values()].filter((c) => WORN.includes(c.slot))
+  const all = [...cards.values()].filter((c) => WORN.includes(c.slot) && (!!ask.taste || !isFitted(c)))
   const map = new Map(cards)
   if (ask.is) ask = { ...ask, figure: asOf(ask.figure, ask.is) }
   const { taste } = ask

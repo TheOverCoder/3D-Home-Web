@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { build, type Thing } from '../base/thing'
 import { furnish } from '../furniture/room'
+import { Folds } from './changing'
 import { FY, inRoom, T, within, type RoomIn } from '../life/rooms'
 import { sculptGlow } from '../../../src/lib/sculpt'
 import type { Place } from './engine'
@@ -44,7 +45,7 @@ export function lamplit(t: Thing, room?: (x: number, y: number, z: number) => bo
   )
   return { ...t, parts }
 }
-type Shown = { lit: THREE.MeshStandardMaterial[]; root: THREE.Group; walls: { mesh: THREE.Object3D; wall: 'back' | 'right' }[]; tris: number }
+type Shown = { lit: THREE.MeshStandardMaterial[]; root: THREE.Group; walls: { mesh: THREE.Object3D; wall: 'back' | 'right' }[]; tris: number; folds?: Folds }
 export class Homes {
   /** the house (its name in the world) whose home is open; null: none */
   open: string | null = null
@@ -138,6 +139,8 @@ export class Homes {
       s.tris += w.tris
       if (wall === 'back' || wall === 'right') s.walls.push({ mesh: w.root, wall })
     }
+    const fold = m.L.keep.find((q) => q.of === 'change')?.at
+    if (fold) root.add((s.folds = new Folds(m.D, r.seed, fold, FY)).root)
     // (its floor a finger over the ground, so that the two do not flicker)
     root.position.set(r.at[0], LIFT - FY, r.at[1])
     root.rotation.y = r.yaw
@@ -164,6 +167,10 @@ export class Homes {
     this.show(null)
   }
   private left: string | null = null
+  /** What shuts the folding screen of the open home; none: it has no such screen. */
+  get folds(): Folds | undefined {
+    return this.open ? this.made.get(this.open)?.folds : undefined
+  }
   /** How much the open room adds to what is drawn. */
   get tris() {
     return this.open ? (this.made.get(this.open)?.tris ?? 0) : 0

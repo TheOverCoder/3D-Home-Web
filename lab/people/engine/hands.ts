@@ -33,9 +33,15 @@ export class InHands {
   /** nobody is near enough to see smoke drift */
   far = false
   constructor(
-    readonly person: Person,
+    public person: Person,
     readonly mover: Mover,
   ) {}
+  /** The same one in other clothes: what they have in the hands goes over to those. */
+  wear(person: Person) {
+    this.drop()
+    this.person = person
+    if (this.asked) this.ask(this.asked.act, this.asked.seed, this.asked.own, this.asked.more)
+  }
   /** Has now what this act holds, each thing by its family: what was chosen for it (`refs`), or a thing of theirs that is
    *  one like it (`own`), or the act's own in a look by `seed`. Asked again while the act goes on, only the things change.
    *  `age`: theirs; who does not say it gets nothing that is for grown people only. */
