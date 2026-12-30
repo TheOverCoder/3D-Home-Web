@@ -11,7 +11,7 @@ import { fitAll, type Values } from '../base/rows'
 import { settled } from '../base/engine'
 import motion, { ACTS, charactersAt, waysFor, waysIn } from '../motion/engine'
 import type { Act } from '../motion/act'
-import { kindIn, may, type Refs } from '../motion/needs'
+import { kindIn, may, suits, type Refs } from '../motion/needs'
 import { dayOf } from './day'
 import * as D from './doing'
 import { Eye, type Near, type One } from './four'
@@ -114,6 +114,8 @@ function howOf(w: Wish, act: string | null): Values {
   const a = act ? ACTS.get(act) : undefined
   return settled(motion, fitAll(motion.rows, { ...v, rest: a?.rest ?? 'stand' }))
 }
+/** Is it done with what they keep to, or what was chosen for them? */
+const fitting = (a: Act) => suits(a, refs, numberOf(creator.get()))
 const playing = (): Act | undefined => (d.act ? ACTS.get(d.act) : undefined)
 /** What they do now; `anew`: from its beginning. Behind a shut door nobody is shown. */
 function play(anew: boolean) {
@@ -122,7 +124,7 @@ function play(anew: boolean) {
   stage.leave()
   stage.move(howOf(creator.get(), shut ? null : d.act), numberOf(creator.get()))
   stage.carry(null)
-  stage.swap(D.refsFor(playing(), refs), age())
+  stage.swap(D.refsFor(playing(), refs, numberOf(creator.get())), age())
   $('stage').classList.toggle('shut', shut)
   if (anew) {
     clock.again()
@@ -133,13 +135,13 @@ function play(anew: boolean) {
 /** After any change of who it is or of what is open: nothing is left that this one may not do. */
 function all(anew = false) {
   const was = d.act
-  d = D.settle(d, age())
+  d = D.settle(d, age(), fitting)
   if (d.act !== was) void quarters(null)
   play(anew || d.act !== was)
   show()
 }
 function press(a: Act) {
-  if (!may(a, age())) return
+  if (!may(a, age()) || !fitting(a)) return
   if (a.id !== d.act) void quarters(null)
   d = { ...d, view: 'act', act: a.id, need: null }
   clock.stopped = stage.still
@@ -180,12 +182,12 @@ async function quarters(what: typeof four) {
     // (whoever may not do it is not among them)
     for (let k = 1; wishes.length < 4 && k < 400; k++) {
       const w = creator.anyone((numberOf(me) + k * 7919) | 0)
-      if (may(a, w.figure.age)) wishes.push({ w, refs, said: word(w) })
+      if (may(a, w.figure.age) && suits(a, refs, numberOf(w))) wishes.push({ w, refs, said: word(w) })
     }
-  } else for (const { r, said } of D.fourThings(a, refs)) wishes.push({ w: me, refs: r, said })
+  } else for (const { r, said } of D.fourThings(a, refs, numberOf(me))) wishes.push({ w: me, refs: r, said })
   const list: One[] = []
   for (const { w, refs, said } of wishes) {
-    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), age: w.figure.age, refs: D.refsFor(a, refs), said })
+    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), age: w.figure.age, refs: D.refsFor(a, refs, numberOf(w)), said })
     if (n !== asked) return
   }
   eye.put(list)
@@ -463,8 +465,8 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
     more.append(...others.map((c) => tagged({ ...c.tag, label: D.nameOf(c.tag) }, c.count, () => step(D.narrow(d, c.tag.id)), { on: d.tags.includes(c.tag.id) })))
     const list = el('div', { className: 'acts' })
     for (const a of acts) {
-      const can = D.chance(s, a)
-      const need = D.thingsOf(a, refs)[0]
+      const can = fitting(a) ? D.chance(s, a) : { can: false, why: D.OTHER }
+      const need = D.thingsOf(a, refs, numberOf(creator.get()))[0]
       const b = el(
         'button',
         { type: 'button', onclick: () => press(a) },
@@ -481,7 +483,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
   act: (s) => {
     const a = playing()!
     const c = D.chance(s, a)
-    const things = D.thingsOf(a, refs)
+    const things = D.thingsOf(a, refs, numberOf(creator.get()))
     const shut = D.hidden(a)
     return [
       top(a.label),
@@ -536,7 +538,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
   },
   swap: () => {
     const a = playing()!
-    const { need, ref } = D.thingsOf(a, refs).find((q) => q.need.key === d.need)!
+    const { need, ref } = D.thingsOf(a, refs, numberOf(creator.get())).find((q) => q.need.key === d.need)!
     const round = (r: Recipe, name: string) => {
       const b = el('button', { type: 'button', className: 'pick' }, picture(r), ...(name ? [name] : []))
       if (!name) b.setAttribute('aria-label', `${D.thingName(r)}, מראה אחר`)
@@ -547,7 +549,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
         after()
         more = { kind: kindIn(r), round: kindIn(r) === more.kind ? more.round : 0 }
         // (the act goes on, with another thing in it)
-        stage.swap(D.refsFor(playing(), refs), age())
+        stage.swap(D.refsFor(playing(), refs, numberOf(creator.get())), age())
         if (four) void quarters(four)
         show()
       }

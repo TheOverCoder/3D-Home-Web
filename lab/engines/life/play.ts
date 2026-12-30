@@ -1,6 +1,7 @@
 import type { InHands } from '../../people/engine/hands'
 import { ACTS, actOf, carryOf, type Mover, type Rest, type Ways } from '../motion/engine'
 import { B, backOf, type Mannequin, type V3 } from '../motion/figure'
+import { suits } from '../motion/needs'
 import { TOOL_NAMES } from '../tools/engine'
 import { dice } from '../base/dice'
 import { fromBox } from '../../../src/life/ground'
@@ -16,7 +17,14 @@ import { ajarFor, inRoom, stepUp, type RoomIn } from './rooms'
 // keeps (`Kept`) are what is still on its way: a step back to the seat, the last of a stopped walk.
 
 /** What is needed of a guest of ../place/stage.ts (its `Actor`). */
-export type Body = { p: Mannequin; mover: Mover; hands: Pick<InHands, 'ask'>; moves?: Ways; values?: { readonly age?: unknown } }
+export type Body = {
+  p: Mannequin
+  mover: Mover
+  hands: Pick<InHands, 'ask'>
+  moves?: Ways
+  values?: { readonly age?: unknown }
+  /** the person's own, the same in every place: what things they have goes by it */ number?: number
+}
 
 /** the longest step of a body (seconds of the world), and from what on nothing between is played: they are put there */
 const STEP = 0.04
@@ -86,8 +94,8 @@ type Kept = {
   /** the look (its `from`) that was already nodded to; and whether a hand is up for one, and since when */
   nodded: number
   waves: number | null
-  /** on their way through a door: how far in (0 to 1), and which way */
-  door: { in: number; to: 0 | 1; at: P; yaw: number; long: number; sill: number } | null
+  /** on their way through a door (its spot's name): how far in (0 to 1), and which way */
+  door: { of: string; in: number; to: 0 | 1; at: P; yaw: number; long: number; sill: number } | null
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -233,7 +241,7 @@ export class Play {
     if (read(l, from).hidden || read(l, t).hidden) from = t
     q.yaw = read(l, from).yaw
     // (nobody is in the doorway any more: it is shut behind them)
-    if (q.door && !this.inner(q.told?.here.move.site)) this.opens?.(q.told?.here.move.site ?? '', 0)
+    if (q.door && !this.inner(q.door.of)) this.opens?.(q.door.of, 0)
     const told = this.tell(q, from)
     Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], aside: 0, slips: 0, waves: null, back: this.seatBack(q, told) })
     this.ask(q, told, true)
@@ -281,7 +289,7 @@ export class Play {
     if (told.here.hidden) {
       if (this.isDoor(told.here)) {
         const { x, z } = p.root!.position
-        q.door = { in: 0, to: 1, at: [x, z], yaw: told.here.move.yaw, ...this.wayIn(told.here.move.site!, [x, z]) }
+        q.door = { of: told.here.move.site!, in: 0, to: 1, at: [x, z], yaw: told.here.move.yaw, ...this.wayIn(told.here.move.site!, [x, z]) }
         p.root!.visible = true
       }
       return
@@ -302,8 +310,8 @@ export class Play {
     const leaf = this.leaves.get(site)
     return { long: (leaf ? Math.hypot(leaf.at[0] - at[0], leaf.at[1] - at[1]) : 0.6) + BEHIND, sill: leaf?.sill ?? 0 }
   }
-  /** Is it a house that they are at (a road's end has no door)? */
-  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '')
+  /** Is it a house that they are at, or a booth (a road's end has no door)? */
+  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '') || (!!move.hides && this.leaves.has(move.site ?? ''))
   /** Is it the home spot of a home with a room: an inner door, or the room's cut edge, where they go out of sight? */
   private inner = (site = '') => this.rooms.some((r) => r.home === site)
   private readonly doors: ReadonlySet<string>
@@ -315,7 +323,7 @@ export class Play {
     this.begin(q, to)
     if (!was) return
     const { x, z, move } = was
-    q.door = { in: 1, to: 0, at: [x, z], yaw: move.yaw, ...this.wayIn(move.site!, [x, z]) }
+    q.door = { of: move.site!, in: 1, to: 0, at: [x, z], yaw: move.yaw, ...this.wayIn(move.site!, [x, z]) }
     this.inDoor(q, 0)
     q.body.mover.put(q.body.p.root!.position.x, q.body.p.root!.position.z, q.yaw)
   }
@@ -327,7 +335,7 @@ export class Play {
     if (d.to === 1 && !hidden) Object.assign(d, { to: 0 })
     d.in = Math.max(0, Math.min(1, d.in + ((d.to ? 1 : -1) * h * GOES_IN) / d.long))
     const over = d.in === d.to
-    if (!this.inner(q.told!.here.move.site)) this.opens?.(q.told!.here.move.site ?? '', over ? 0 : Math.sin(Math.PI * Math.min(1, 0.15 + d.in * 0.85)))
+    if (!this.inner(d.of)) this.opens?.(d.of, over ? 0 : Math.sin(Math.PI * Math.min(1, 0.15 + d.in * 0.85)))
     if (over && d.to === 1) {
       q.door = null
       q.at = to
@@ -393,7 +401,8 @@ export class Play {
     const begins = m.scene ? Math.max(there, (m.since ?? there) + stop) : Math.max(there + stop, m.since ?? there)
     const round = Math.max(0, Math.floor((t - begins) / TURN))
     const id = t >= begins ? this.role(q.id, m, t, round) : undefined
-    let act = id ? actOf(id, q.body.moves, Number(q.body.values?.age ?? 30), m.seat ? 'chair' : 'stand') : null
+    const does = id && this.suited(id, numberOf(q.body))
+    let act = does ? actOf(does, q.body.moves, Number(q.body.values?.age ?? 30), m.seat ? 'chair' : 'stand') : null
     // (a recorded act of the arms stands up from a seat: ../motion/clips.ts gives it no hips)
     if (act && m.seat && ACTS.get(act)?.clip) act = ACTS.get(act)!.instead ?? null
     const a = act ? ACTS.get(act) : undefined
@@ -420,6 +429,11 @@ export class Play {
     }
     // (turned to it, and then into it)
     return Math.abs(wrap(q.yaw - yaw)) > 0.05 ? told : { ...told, act: act ?? (t < begins ? told.act : null), rest, round }
+  }
+  /** The act, or what is done in its place by who keeps to a thing it is not done with (nothing: they stand). */
+  private suited(id: string, seed: number) {
+    const a = ACTS.get(id)
+    return !a || suits(a, {}, seed) ? id : a.instead
   }
   /** The act of someone's move; those who talk change parts: one tells and the others listen, in turn. */
   private role(id: string, m: Move, t: number, round: number): string | undefined {
@@ -632,7 +646,7 @@ export class Play {
       q.doing = doing
       if (act && long) mover.join(ACTS.get(act) ?? null, long)
       else mover.do(act, { again: q.waves === null })
-      hands.ask(act, mover.seed, hand ? { what: hand, seed: mover.seed } : null, { age: Number(q.body.values?.age ?? 0), placed: true })
+      hands.ask(act, numberOf(q.body), hand ? { what: hand, seed: numberOf(q.body) } : null, { age: Number(q.body.values?.age ?? 0), placed: true })
     }
     q.rest = rest
     mover.rest(rest, here.move.seat)
@@ -640,6 +654,7 @@ export class Play {
     mover.before(...this.edgeAt(here.move.site))
   }
 }
+const numberOf = (b: Body) => b.number ?? b.mover.seed
 /** Where someone's head is, in the world. */
 function headOf(m: Mover): V3 {
   const { place, body, figure: f } = m

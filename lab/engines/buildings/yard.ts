@@ -11,8 +11,9 @@ import { drawnAs, hex, madeOf, mix, swaying, text } from './mesh'
 import { paletteOf, PALETTES } from './palettes'
 import { barrow, cart, coop, dog, hay, hives, scare } from './yard-farm'
 import { arch, compost, firewood, hammock, laundry, nest, oven, pergola, picnic, planter } from './yard-home'
-import { Y, type Cover, type YardPart } from './yard-kit'
+import { Y, type Cover, type Put, type YardPart } from './yard-kit'
 import { fire, sand, seesaw, slide, swing, tent, tree } from './yard-play'
+import { privy } from './yard-privy'
 import { bikes, board, bus, flag, lamp, mail, sign, stall, statue } from './yard-town'
 import { bath, boat, fountain, jetty, pump, trough, well } from './yard-water'
 
@@ -63,6 +64,7 @@ export const KINDS: Record<string, Kind> = {
   pergola: { label: 'פרגולה ושולחן', forms: 3, make: pergola, asks: 'cp' },
   picnic: { label: 'שולחן בחוץ', forms: 4, make: picnic, asks: 'cp' },
   hammock: { label: 'ערסל', forms: 2, make: hammock, asks: 'c' },
+  privy: { label: 'שירותים', forms: 3, make: privy, asks: 'rp' },
   nest: { label: 'בית לציפורים', forms: 4, make: (y, f) => nest(y, f, birdOf(y)), asks: 'rp' },
 }
 const asks = (l: string) => (v: Values) => !!KINDS[v.kind as string]?.asks?.includes(l)
@@ -180,28 +182,38 @@ function one(v: Values, seed: number, fine: number, thrift: number): Thing {
     }
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2]
   const move = (p: V3): V3 => [(p[0] - cx) * k, p[1] * k, (p[2] - cz) * k]
-  const parts: Thing['parts'] = {}
-  for (const [name, s] of Object.entries(y.put)) {
-    if (!s.i.length) continue
-    const part = drawnAs<YardPart>(name)
-    for (let i = 0; i < s.p.length; i += 3) [s.p[i], s.p[i + 1], s.p[i + 2]] = move([s.p[i], Math.max(0, s.p[i + 1]), s.p[i + 2]])
-    parts[name] = {
-      shape: s,
-      is: madeOf(name) ?? (part === 'wood' ? (v.painted ? 'paint' : 'wood') : part === 'roof' ? ROOF_IS[v.cover as Cover] : IS[part]),
-      material:
-        part === 'wood' && v.painted
-          ? PAINTED
-          : v.cover === 'tile' || part !== 'roof'
-            ? MATS[part]
-            : { roughness: 0.92, surface: { kind: 'bark', size: v.cover === 'thatch' ? 0.36 : 0.5, tone: 0.5, bump: 0.9, turn: v.cover === 'planks' } },
+  const partsOf = (put: Put) => {
+    const parts: Thing['parts'] = {}
+    for (const [name, s] of Object.entries(put)) {
+      if (!s.i.length) continue
+      const part = drawnAs<YardPart>(name)
+      for (let i = 0; i < s.p.length; i += 3) [s.p[i], s.p[i + 1], s.p[i + 2]] = move([s.p[i], Math.max(0, s.p[i + 1]), s.p[i + 2]])
+      parts[name] = {
+        shape: s,
+        is: madeOf(name) ?? (part === 'wood' ? (v.painted ? 'paint' : 'wood') : part === 'roof' ? ROOF_IS[v.cover as Cover] : IS[part]),
+        material:
+          part === 'wood' && v.painted
+            ? PAINTED
+            : v.cover === 'tile' || part !== 'roof'
+              ? MATS[part]
+              : { roughness: 0.92, surface: { kind: 'bark', size: v.cover === 'thatch' ? 0.36 : 0.5, tone: 0.5, bump: 0.9, turn: v.cover === 'planks' } },
+      }
+      if (part === 'glass' || part === 'water') parts[name].castShadow = false
     }
-    if (part === 'glass' || part === 'water') parts[name].castShadow = false
+    return parts
   }
+  const parts = partsOf(y.put)
   return {
     parts,
+    ...(y.door ? { door: { thing: { parts: partsOf(y.door.put), size: [0.5, 1, 0.1] as V3 }, hinge: move(y.door.hinge), swing: y.door.swing } } : {}),
     size: [((x1 - x0) / 2) * k, y1 * k, ((z1 - z0) / 2) * k],
     solids: y.solids.map((s) => ({ at: move(s.at), half: s.half.map((h) => h * k) as V3 })),
-    marks: y.marks.map((m) => ({ ...m, at: move(m.at), ...(m.room ? { room: [m.room[0] * k, m.room[1] * k] as [number, number] } : {}) })),
+    marks: y.marks.map((m) => ({
+      ...m,
+      at: move(m.at),
+      ...(m.room ? { room: [m.room[0] * k, m.room[1] * k] as [number, number] } : {}),
+      ...(m.leaf ? { leaf: { deep: m.leaf.deep * k, sill: m.leaf.sill * k, high: m.leaf.high * k } } : {}),
+    })),
     sway: swaying(parts, 0.2),
   }
 }

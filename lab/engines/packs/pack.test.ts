@@ -3,7 +3,8 @@ import type { Offer } from '../../../src/life/rows'
 import { act, type Act } from '../motion/act'
 import { ACTS } from '../motion/acts'
 import { toMouth } from '../motion/pieces'
-import { clips, WHO, type Who } from '../motion/watch.check'
+import { may } from '../motion/needs'
+import { BODIES, clips, WHO, type Who } from '../motion/watch.check'
 import { PACKS, type PackName } from './index.acts'
 import { ages, alikes, faults, oversOf, whole } from './look.check'
 import type { PackRows, Shots } from './pack'
@@ -24,7 +25,8 @@ describe.each(Object.keys(PACKS) as PackName[])('%s', (name) => {
   })
   test.runIf(acts.length)('each moves, and as no other act does', { timeout: 60_000 }, () => expect(alikes(acts)).toEqual([]))
   test.runIf(acts.length).each(WHO)('each is right on their body, standing, seated and walking: %s', { timeout: 60_000 }, (who) => {
-    expect(acts.flatMap((a) => oversOf(a).flatMap((over) => faults(a, who, over)))).toEqual([])
+    // (nobody does what they are too young for)
+    expect(acts.filter((a) => may(a, BODIES[who].age)).flatMap((a) => oversOf(a).flatMap((over) => faults(a, who, over)))).toEqual([])
   })
 })
 

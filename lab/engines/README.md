@@ -68,6 +68,9 @@ something. Everyone else only reads: `read.ts` is the one place that knows how a
 event is a row; `faults` (`rules.ts`) says what is wrong with a written day, whose and when. In every test of them. `hunt.property.test.ts`
 throws anything at many towns for two weeks, with a judge of its own; what fails prints the line that shows it again. `src/life/care.ts` keeps how
 neglected each thing is by who looked after it (`World.left`, `caresOf`), and `place/tended.ts` tells that to the place that is drawn.
+Where many come together (`privy` in `place/themes.ts`: how often) a booth stands in the yard (`buildings/yard-privy.ts`); a thing's `door`
+(`base/thing.ts`) is its leaf by itself, which `PlaceStage` swings for whoever goes through. What somebody keeps to by their number (a kind to
+smoke) is `keeps` in `motion/needs.ts`; an act that is not done with that kind gives way to its `instead`.
 
 **Years and neglect** (`base/wear.ts`, `src/lib/sculpt/matter.ts`). Every part says what it is made of (`is`), and `AGEING` how that
 ages: the shader does the look, `wear(thing, years, neglect, seed)` what leans, hangs or falls. 0 and 0 is the thing itself.

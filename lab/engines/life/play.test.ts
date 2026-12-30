@@ -7,6 +7,7 @@ import { shapeOf, type Wish } from '../../people/engine/people'
 import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import motion, { ACTS, ownAct, readClips, waysFor, waysIn } from '../motion/engine'
+import { kindIn, needsOf, refOf } from '../motion/needs'
 import { temperIn } from '../motion/ways'
 import { B, backOf, LEG, mannequin } from '../motion/figure'
 import { LIMITS } from '../motion/solve'
@@ -470,6 +471,44 @@ test('who leans on a wall they came to look at has their back on it, and not a h
   expect(mover.act?.id).toBe('smoke-lean')
   expect(Math.cos(root.rotation.y)).toBeGreaterThan(0.99)
   expect(root.position.z).toBeCloseTo(backOf(mover.figure) * mover.figure.tall, 2)
+})
+test('a booth in the yard: its door opens for whoever goes in and again as they come out, and between the two nobody is seen', () => {
+  const booth: Site = { id: 'yard1.0:door0:toilet', sort: 'toilet', thing: 'yard1.0', foot: [40, 1], at: [40, 0], yaw: Math.PI, many: 1 }
+  const all = some(five(), ['baker'])
+  const play = new Play({ ...WORLD, sites: [...WORLD.sites, booth] }, all)
+  play.leaves = new Map([[booth.id, { at: [40, 0], sill: 0.1 }]])
+  const open: [string, number, number][] = []
+  let now = 0
+  play.opens = (id, k) => void open.push([id, k, now])
+  const go = { at: booth.foot, yaw: booth.yaw, why: '' }
+  const list: Move[] = [
+    { ...go, from: 0, to: 2 },
+    { ...go, from: 2, to: 12, site: booth.id, act: 'pockets', offer: 'toilet', hides: true },
+    { ...go, from: 12, to: 30 },
+  ]
+  play.show({ ...DAY_ONE, lists: { ...DAY_ONE.lists, baker: list } })
+  const seen: boolean[] = []
+  for (; now < 20; now += 0.03) {
+    play.step(now, 0.03)
+    if (now > 5 && now < 11.9) seen.push(play.drawn('baker'))
+  }
+  expect(new Set(seen)).toEqual(new Set([false]))
+  expect(new Set(open.map(([id]) => id))).toEqual(new Set([booth.id]))
+  for (const [from, to] of [[2, 5], [12, 15]]) expect(Math.max(...open.filter(([, , t]) => t >= from && t < to).map(([, k]) => k)), `${from}`).toBeGreaterThan(0.9) // prettier-ignore
+  expect(open.at(-1)![1]).toBe(0)
+})
+test.each([
+  ['smoke-light', 'smoke'],
+  ['smoke-tap', 'smoke'],
+  ['smoke-out', null],
+])('who keeps to a water pipe draws and rests, and nothing of theirs is lit, tapped or put out: %s', (act, does) => {
+  const all = some(five(), ['baker'])
+  const one = all.get('baker')!
+  one.number = Array.from({ length: 99 }, (_, k) => k + 1).find((n) => kindIn(refOf(ACTS.get('smoke')!, needsOf(ACTS.get('smoke')!)[0], {}, n)) === 'hosepipe')
+  const play = new Play(WORLD, all)
+  play.show({ ...DAY_ONE, lists: { ...DAY_ONE.lists, baker: [{ from: 0, to: 60, at: [40, 0], yaw: 0, act, offer: act, why: '' }] } })
+  for (let t = 0; t < 3; t += 0.03) play.step(t, 0.03)
+  expect(one.asked).toBe(does)
 })
 test('one talks and the other listens, in turn; and a world that stands still stands still', () => {
   const all = some(five(), ['baker', 'teacher'])

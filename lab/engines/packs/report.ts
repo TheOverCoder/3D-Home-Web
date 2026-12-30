@@ -1,6 +1,7 @@
 import { dice } from '../base/dice'
 import type { Act } from '../motion/act'
-import { clips, WHO } from '../motion/watch.check'
+import { may } from '../motion/needs'
+import { BODIES, clips, WHO } from '../motion/watch.check'
 import { PACKS, type PackName } from './index.acts'
 import { ages, alikes, LIMIT, likest, looked, oversOf, whole } from './look.check'
 import type { PackRows, Shot, Shots } from './pack'
@@ -14,7 +15,7 @@ export function numbers(name: PackName, rows: PackRows, shots: Shots, library: s
   const faults = [...whole(PACKS[name], rows, shots), ...ages(acts, rows), ...alikes(acts)]
   const lines = acts.map((a) => {
     const worst: Record<string, number> = {}
-    for (const who of WHO)
+    for (const who of WHO.filter((w) => may(a, BODIES[w].age)))
       for (const over of oversOf(a)) {
         const l = looked(a, who, over)
         faults.push(...l.faults)

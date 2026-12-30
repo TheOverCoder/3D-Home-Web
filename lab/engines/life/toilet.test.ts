@@ -14,8 +14,11 @@ const DAYS = 3
 /** A town with a booth in its yard: the closed place itself, two spots beside the door, and a basin. `home`: they have one
  *  at home too (without: all of them share the booth). */
 function booth(n: number, home = true): World {
-  const t = townOf(n, 'town', 8)
-  if (typeof t === 'string') throw new Error(t)
+  const made = townOf(n, 'town', 8)
+  if (typeof made === 'string') throw new Error(made)
+  // (without the one it may have been made with: here there is this one)
+  const had = made.sites.find((s) => s.sort === 'toilet')?.thing
+  const t = { ...made, sites: made.sites.filter((s) => s.thing !== had) }
   const land = ground(t)
   const fits = (p: P) => land.free(p) && land.clear(p) && t.sites.every((s) => Math.hypot(s.foot[0] - p[0], s.foot[1] - p[1]) > 1)
   const round = ([x, z]: P): P[] => [[x, z], [x - 1.1, z], [x + 1.1, z], [x, z + 1.8]] // prettier-ignore
