@@ -62,4 +62,6 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   gamepad: [0.3, 0],
   bowl: [0.5, 0],
   tissue: [0.01, 0],
+  dumbbell: [8, 28],
+  'skipping-rope': [0.2, 24],
 }
