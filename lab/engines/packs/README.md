@@ -42,6 +42,17 @@ On a child, a slim, a strong and a heavy one, the whole round and its seam; what
 
 Nothing is let off: no pack adds itself to a list of exceptions here, in `../motion/apart.test.ts` or `touch.test.ts`. Mend the act.
 
+## Learnt by those who wrote one
+
+- An empty hand sent to `lips` stops short of the mouth: a `head` place with `Rtip` about 1.6 reaches it.
+- A hand's key set to 0 is said again in the later keys, or it blends towards the next one.
+- With one thing in both hands, hands that go up and down apart open a gap: lean the trunk instead.
+- On the belly is `rest: 'lie'` with `px` about π; shins bent less than 80°, or the knees turn over.
+- An act that waits before it does its thing: `touch.test.ts` reads its first 3.25 s only, so look at the rest in the sheet.
+- The blind sheet has other people in it: look at it too, it shows what the named one hides.
+- A thing that is missing is made in a file of `../tools/` (see `screen.ts`), with its line in `engine.ts` and `heft.ts`.
+- A sort of spot that no row had yet: `../life/rows.test.ts` says in three lines which sorts exist. Never let an act off there.
+
 ## How to look
 
 ```
