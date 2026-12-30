@@ -109,6 +109,7 @@ export const WORDS = [
     'sit',
     'sit-back',
     'sleep-side',
+    'tap-pour',
   ]),
 ]
 /** Nobody is shown there. */

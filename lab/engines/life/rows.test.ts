@@ -273,8 +273,8 @@ test('each scene happens where there is room for it, all its roles in it, and wi
     // (all of an age for it and lovers of it, where it is for such alone)
     const of = [...(scene.only ?? []), ...(scene.tags?.includes('tipsy') ? ['tipsy'] : [])]
     const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
-    // (the only one there is, and dear to all)
-    const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
+    // (the only one there is, and dear to all; what asks for all five there are, free at one time, has four days for it)
+    const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), (scene.roles.length > 4 ? 4 : 1) * DAY)
     const with_ = Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : [])))
     expect([...new Set(with_)], scene.id).toEqual([scene.roles.length])
     expect(faults(w, s), scene.id).toEqual([])

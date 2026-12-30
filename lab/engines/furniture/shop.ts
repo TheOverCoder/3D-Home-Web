@@ -238,6 +238,8 @@ function taps(b: Bench, D: Design, a: Ask): Bench {
   const [hx, y] = [a.w / 2, a.h - 0.0008]
   const x = -hx + 0.42
   const steel: Finish = { is: 'metal', c: hex('#c3c6c6') }
+  // (whoever pours stands at them, not at the counter's middle)
+  b.mark('stand', [x, 0, -a.d / 2 - 0.34], { turn: 0, act: 'tap-pour', room: [0.3, 0.3] })
   b.put(plankAt(x, y + 0.008, -0.07, 0.2, 0.008, 0.09, 0.004), steel)
   b.put(rod([x, y, 0.04], [x, y + 0.34, 0.04], 0.024, { seg: b.seg(10) }), D.metal)
   b.put(rod([x - 0.17, y + 0.34, 0.04], [x + 0.17, y + 0.34, 0.04], 0.027, { seg: b.seg(10) }), D.metal)

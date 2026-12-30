@@ -140,14 +140,17 @@ test('one in four grown people likes one thing that nobody expects of them, besi
   expect(odd / N).toBeCloseTo(0.25, 1)
   for (const n of SEEDS) expect(sheetOf(n, body({ age: 12 })).likes.some((q) => q.why === 'surprise')).toBe(false)
 })
-test('who covers their hair is given no liking for a glass, and nothing else of them changes; a hand may still say so', () => {
+test('who covers their hair never has a glass, and nothing else of them changes; a hand may still say so', () => {
   let had = 0
   for (let n = 0; n < 1500; n++) {
     const [plain, scarf] = [sheetOf(n, body()), sheetOf(n, body({ scarf: true }))]
     if (tagsIn(plain).tipsy) had++
-    expect(tagsIn(scarf).tipsy ?? 0).toBeLessThanOrEqual(0)
+    expect(tagsIn(scarf).tipsy).toBe(NEVER)
     expect(Object.keys(tagsIn(scarf))).toEqual(expect.arrayContaining(Object.keys(tagsIn(plain)).filter((id) => id !== 'tipsy')))
   }
   expect(had).toBeGreaterThan(20)
   expect(tagsIn(sheetOf(1, body({ scarf: true }), { tags: { tipsy: 1 } })).tipsy).toBe(1)
+  expect(tagsIn(sheetOf(1, body({ scarf: true }), { off: ['tipsy'] })).tipsy).toBeUndefined()
+  // (a child has no such line, whatever they wear)
+  expect(tagsIn(sheetOf(1, body({ age: 12, scarf: true }))).tipsy).toBeUndefined()
 })

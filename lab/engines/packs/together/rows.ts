@@ -20,7 +20,7 @@ const STROLL = { what: '', kg: 0 } as const
 export const ROWS: PackRows = {
   offers: [],
   scenes: [
-    row({ id: 'clink', tags: ['tipsy', 'drink', 'friends'], roles: two('clink'), from: 18, by: ['square', 'lamp', 'step', 'grass'], apart: 1, face: 'each', need: 'fun', gives: 0.5, secs: [16, 30], sign: { picture: 'laugh' }, why: 'לחיים', odds: 0.6, hours: [17, 25],
+    row({ id: 'clink', tags: ['tipsy', 'drink', 'friends'], roles: two('clink'), from: 18, by: ['square', 'lamp', 'step', 'grass'], in: ['party', 'bar', 'kitchen', 'living'], apart: 1, face: 'each', need: 'fun', gives: 0.5, secs: [16, 30], sign: { picture: 'laugh' }, why: 'לחיים', odds: 0.6, hours: [17, 25],
       lines: ['לחיים! ועל מה? לא חשוב, לחיים!', 'עוד טיפה, רק בשביל הצליל.', 'בעיניים מסתכלים, אחרת זה לא נחשב.', 'לחיי הבריאות. שלא תשמע מה אנחנו שותים.'] },
       '{מרים|מרימה} כוס [עם]', both('{הרים|הרימה} כוס [עם] @'), 'הסיבה לחגיגה תימצא מחר', 'הכוסות נפגשו יותר פעמים מהחברים'),
     row({ id: 'light-other', tags: ['smoke', 'friends'], roles: two('light-other', 'light-bend'), only: ['smoke'], from: 18, clearOf: { under: 18, m: 6 }, by: ['square', 'step', 'lamp', 'fence'], apart: 0.9, face: 'each', need: 'talk', gives: 0.3, secs: [7, 9], sign: { picture: 'talk' }, why: 'אש בשבילך', odds: 0.4,
@@ -35,7 +35,7 @@ export const ROWS: PackRows = {
     row({ id: 'shoulder-rest', tags: ['love', 'rest'], roles: two('shoulder-rest', 'shoulder-give'), from: 18, by: ['seat'], apart: 0.5, face: 'one', need: 'rest', gives: 0.8, secs: [20, 45], sign: { picture: 'heart' }, why: 'רגע שקט לשניים', odds: 0.5,
       lines: ['עוד דקה. או שתיים.', 'לא לזוז, מצאתי מקום טוב.', 'שקט פה. גם אצלך?'] },
       '{יושב|יושבת} קרוב [ל]', both('{ישב|ישבה} קרוב [ל] @'), 'אף אחד לא הסתכל בשעון', 'הספסל התרחב במיוחד. לא היה צורך'),
-    row({ id: 'slow-dance', tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
+    row({ id: 'slow-dance', tags: ['love', 'dance'], roles: two('slow-dance'), from: 18, by: ['square', 'grass', 'lamp'], in: ['party'], apart: 0.9, face: 'each', need: 'fun', gives: 0.8, secs: [20, 40], sign: { picture: 'music' }, why: 'רגע לשניים', odds: 0.5, hours: [18, 25],
       lines: ['אין מוזיקה. מי צריך מוזיקה?', 'רק לא על הרגל. תודה.', 'עוד שיר אחד. גם הוא בראש.'] },
       'בערב שקט [עם]', both('{רקד|רקדה} לאט [עם] @'), 'הפנס השתדל להאיר חלש', 'את השיר שמעו רק שניים'),
     row({ id: 'comfort', tags: ['love', 'feel'], roles: [{ act: 'comfort' }, { act: 'comforted' }], by: ['step', 'square', 'tree', 'wall', 'fence'], apart: 0.6, face: 'each', need: 'talk', gives: 0.7, secs: [16, 30], sign: { picture: 'heart' }, why: 'מילה טובה', odds: 0.4,

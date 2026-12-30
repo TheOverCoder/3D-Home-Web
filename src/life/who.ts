@@ -296,6 +296,8 @@ function likesOf(d: Dice, body: Body, character: Character | null, hand: Hand): 
   fill(byHand, (id) => set.has(id) || off.has(id), before)
   const likes: Like[] = may.flatMap((id): Like[] => {
     if (set.has(id)) return set.get(id) ? [{ tag: id, how: clamp(set.get(id)!, NEVER, LOVES), why: 'hand' }] : []
+    // (who covers their hair never has a glass, and pours none)
+    if (id === 'tipsy' && body.scarf && !off.has(id)) return [{ tag: id, how: NEVER, why: 'dice' }]
     if (disliked.has(id)) return [{ tag: id, how: DISLIKES, why: 'dice' }]
     if (id === odd && !off.has(id)) return [{ tag: id, how: own.get(id)!.how, why: 'surprise' }]
     const { why } = by.get(id)!
