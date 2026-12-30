@@ -262,6 +262,20 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
   `solve.ts`. To check: put its limits back.
 
+### W23. Homes with rooms: what is left (the lab, not the game)
+
+- After the toilet nobody washes when somebody sits in the way to the sink: the writer waits a while and gives up (`src/life/write.ts`,
+  `next`: "somebody is in the way there"), and the judge calls it a fault all the same (`rules.ts`, `follows`: `leads`). Seen with rooms
+  in south 41 (day 4, the knitter) and south 81 (day 2, the child) of five written days; `lab/engines/life/rooms.test.ts` writes two days
+  and has not met it. The idea: the judge lets it be where no way to the sink is free at that moment, or the writer waits on. To check:
+  five days of the thirty places of that test, no `leads`.
+- `taste`, `fry` and `roll` still say their own heights (`lab/engines/motion/acts/work.ts`): at a stove or a table much lower or higher
+  than usual the hands are off its top, and from `taste` to `stir` they jump. The idea: as `stir` and `knead`, from the edge (`atEdge`).
+- Rain and snow that fall between the eye and an open room's walls are still seen before the walls (not before its floor):
+  `lab/engines/place/weather.ts` hides what is in the room's box and what the eye sees before its floor.
+- An open home's house costs a draw for each of its materials more, whether open or shut (town 1: 74 to 79 draws): the houses that have
+  a room stand apart from the place's one mesh a material (`lab/engines/place/homes.ts`).
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
