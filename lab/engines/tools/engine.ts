@@ -14,6 +14,7 @@ import { HOME } from './home'
 import { HOME_PACK } from './home-pack'
 import { HEFT } from './heft'
 import { ink, mixC, UP, type Grip, type Held, type Told, type Tool } from './kit'
+import { PARTY } from './party'
 import { PLAY } from './play'
 import { SCREEN } from './screen'
 import { SMOKE } from './smoke'
@@ -25,7 +26,7 @@ export type { Grip, Held } from './kit'
 // What a hand holds: farm tools, a kitchen's, things to carry and things of leisure. Each knows where it is held, and
 // each has two looks.
 
-const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN, ...SMOKE, ...SPORT, ...FOOD, ...EVERYDAY, ...CARE, ...FUNNY, ...HOME_PACK, ...TOILET }
+const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN, ...SMOKE, ...SPORT, ...FOOD, ...EVERYDAY, ...CARE, ...FUNNY, ...HOME_PACK, ...TOILET, ...PARTY }
 /** What most of a tool is made of, but for its iron (its second look, where that is of something else). A hand draws a
  *  tool a part at a time, so its string, its straw and its handle stay one part. */
 const IS: Record<string, [Matter, Matter?]> = {
@@ -106,6 +107,13 @@ const IS: Record<string, [Matter, Matter?]> = {
   beerbottle: ['glaze'],
   wineglass: ['glaze'],
   pailhat: ['iron', 'wood'],
+  juice: ['glaze'],
+  partyhorn: ['paper'],
+  confetti: ['paper'],
+  confettifly: ['paper'],
+  cakeplate: ['glaze'],
+  cakefork: ['food'],
+  shaker: ['paint'],
   mic: ['paint'],
   darbuka: ['clay'],
   flute: ['glaze', 'wood'],

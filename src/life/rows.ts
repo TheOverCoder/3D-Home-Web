@@ -146,7 +146,9 @@ export type Scene = About & {
   /** as an offer's */
   in?: Offer['in']
   apart: number
-  face: 'each' | 'one'
+  /** to each other in a ring; all one way, side by side (`one`) or one behind the other (`file`, the first role ahead); or the
+   *  first role in the middle and the others round it, looking at it, `apart` from it (`middle`) */
+  face: 'each' | 'one' | 'file' | 'middle'
   need: Need
   gives: number
   secs: readonly [number, number]
@@ -156,6 +158,8 @@ export type Scene = About & {
   odds: number
   /** what one of them says, now and then */
   lines?: readonly string[]
+  /** as an offer's: the words of the places it belongs to */
+  in?: readonly AreaTagId[]
   /** as an offer's */
   wet?: true
   hours?: readonly [number, number]
