@@ -36,6 +36,7 @@ const OLD_BOARD = rgb(0x8a7458)
 const TEAL = rgb(0x3f8f93)
 const CREAM = rgb(0xf1e6cf)
 const WHITE = rgb(0xf4f1e8)
+const OLD_WHITE = rgb(0xb3a78f)
 const FLAG: V3[] = [rgb(0xa8a295), rgb(0x9a9488), rgb(0xb3a892), rgb(0x8f8d86)]
 const PETALS: V3[] = [rgb(0xe8609e), rgb(0xffffff), rgb(0x8f6ad0)]
 const WEED = rgb(0x64822f)
@@ -136,10 +137,11 @@ export function cornerModel(presses: number) {
   const built = new Pile()
   const green = new Pile()
   const put = (s: Shape, at: CornerSpot) => s.place([at.x, 0, at.z], [0, at.heading, 0])
-  /** A clump of meadow flowers in one of the colours (its petals are the tinted ones: the eye keeps its yellow). */
+  /** A clump of meadow flowers in one of the colours, only the tip of each of its four heads left yellow. */
   const flowers = (hue: number, at: (s: Shape) => Shape) => {
     const { leaves, petals } = wildflower()
-    built.add(at(petals.shape.paint((_x, _y, _z, v) => (petals.shape.t[v] ? PETALS[hue % PETALS.length] : null))))
+    const head = petals.shape.count / 4
+    built.add(at(petals.shape.paint((_x, _y, _z, v) => (v % head < head - 1 ? PETALS[hue % PETALS.length] : null))))
     green.add(at(leaves.shape))
   }
   /** what is left of a piece's years and neglect once it is washed, and once painted */
@@ -187,7 +189,7 @@ export function cornerModel(presses: number) {
     const [years, neglect] = age(did('wash', 2), painted)
     const loose = (x: number) => k === 1 && ((x > 0.33 && x < 0.47) || (x > -0.27 && x < -0.13))
     const add = (s: Shape) => built.add(put(s, at), 'paint', years, painted ? 0 : Math.max(neglect, 0.55))
-    const s = fence.paint.shape.fill(WHITE, 0).shade((_x, y) => 0.86 + 0.14 * smoothstep(0, 0.32, y))
+    const s = fence.paint.shape.fill(painted ? WHITE : OLD_WHITE, 0).shade((_x, y) => 0.86 + 0.14 * smoothstep(0, 0.32, y))
     if (mended) return add(s)
     add(
       s
