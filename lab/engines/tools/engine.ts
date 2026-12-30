@@ -6,6 +6,7 @@ import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
 import { FARM } from './farm'
 import { HOME } from './home'
+import { HEFT } from './heft'
 import { ink, mixC, UP, type Grip, type Held, type Told, type Tool } from './kit'
 import { PLAY } from './play'
 
@@ -104,6 +105,8 @@ const engine: Engine<Held> = {
     return {
       parts,
       size: [w, b, h - low],
+      kg: HEFT[v.what as string][0] * o.big ** 2,
+      thick: HEFT[v.what as string][1] ? HEFT[v.what as string][1] / 1000 : undefined,
       grip: up(m.grip ?? UP),
       second: up(m.second),
       hangs: m.hangs,

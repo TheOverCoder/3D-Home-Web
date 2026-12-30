@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import { dice, type Dice } from '../base/dice'
-import { fromBox, ground, inRing } from './ground'
-import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
-import { DAY, HOUR, byId, type Box, type Move, type Offer, type P, type Rows, type Scene, type Site, type Sort, type State, type Stir, type World } from './rows'
-import { changed, faults } from './rules'
+import { fromBox, ground, inRing } from '../../../src/life/ground'
+import { arrives, hiddenAt, moveAt, whereAt, within } from '../../../src/life/read'
+import { DAY, HOUR, byId, type Box, type Move, type Offer, type P, type Rows, type Scene, type Site, type Sort, type State, type Stir, type World } from '../../../src/life/rows'
+import { changed, faults } from '../../../src/life/rules'
 import { WORLD } from './sample'
-import { begin, stir, wishAt, write } from './write'
+import { begin, stir, wishAt, write } from '../../../src/life/write'
 
 // The writer in worlds nobody made by hand: houses, benches, a stall, a pond and things to do thrown at random, and four to
 // eight people. Every day written in them must hold: by what is measured here, and by the judge's rules (rules.ts).

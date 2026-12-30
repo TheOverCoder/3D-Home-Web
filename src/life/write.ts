@@ -1,4 +1,4 @@
-import { dice } from '../base/dice'
+import { dice } from '../lib/dice'
 import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from './care'
 import { fromBox, ground, type Disc, type Land } from './ground'
 import { arrives, hiddenAt, moveAt, track, whereAt, within } from './read'

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { began, cared, CARE, things } from '../life/care'
-import { DAY } from '../life/rows'
+import { began, cared, CARE, things } from '../../../src/life/care'
+import { DAY } from '../../../src/life/rows'
 import { begin, livesIn, town, write } from '../page/joins'
-import { caresOf } from '../life/care'
+import { caresOf } from '../../../src/life/care'
 import { keepNow, stateOf } from './keep'
 import { found, sameKept, tended, undone } from './tended'
 

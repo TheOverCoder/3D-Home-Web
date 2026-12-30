@@ -1,5 +1,5 @@
-import { HOUR, type Box, type Event, type Life, type Move, type Offer, type P, type Person, type Rows, type Scene, type Site, type State, type Trait, type World } from './rows'
-import { whereAt } from './read'
+import { HOUR, type Box, type Event, type Life, type Move, type Offer, type P, type Person, type Rows, type Scene, type Site, type State, type Trait, type World } from '../../../src/life/rows'
+import { whereAt } from '../../../src/life/read'
 
 // One frozen place and one frozen day in it, written by hand: what the judge, the bodies, the words and the page are built
 // against, and what stays true when the writer changes. It has a seat, a scene of two, a day cut by the player, a wish that

@@ -1,4 +1,4 @@
-import type { Life, Person, Trait } from './rows'
+import type { Life, Person, Trait } from '../../../src/life/rows'
 
 // Whose day it is: the hours of each life, what makes one unlike another, and the five neighbours themselves (the game's own,
 // src/data/people.ts: the baker is up at four, the teacher gives top marks for everything, the knitter knits for whoever

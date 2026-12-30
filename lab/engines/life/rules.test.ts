@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { arrives, whereAt } from './read'
-import { HOUR, type Box, type Event, type Move, type Offer, type P, type Person, type Site, type State, type Stir, type World } from './rows'
-import { changed, faults, fromBox, fromRing, measures, type Rule, type Told } from './rules'
+import { arrives, whereAt } from '../../../src/life/read'
+import { HOUR, type Box, type Event, type Move, type Offer, type P, type Person, type Site, type State, type Stir, type World } from '../../../src/life/rows'
+import { changed, faults, fromBox, fromRing, measures, type Rule, type Told } from '../../../src/life/rules'
 import { BROKEN, DAY_ONE, STOPPED, WISH, WORLD } from './sample'
 
 // The judge judged: the sample's good days have no fault, and a day broken in one way is caught by that one rule, at the

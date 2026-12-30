@@ -1,10 +1,10 @@
 import { dice } from '../base/dice'
-import { caresOf, deeds, thingOf } from './care'
+import { caresOf, deeds, thingOf } from '../../../src/life/care'
 import { EVENT_WORDS } from './events'
 import { LIVES, PEOPLE } from './lives'
 import { OFFER_WORDS } from './offers'
-import { arrives } from './read'
-import { DAY, HOUR, INSIDE, byId, type Move, type Person, type Scene, type Sort, type State, type World } from './rows'
+import { arrives } from '../../../src/life/read'
+import { DAY, HOUR, INSIDE, byId, type Move, type Person, type Scene, type Sort, type State, type World } from '../../../src/life/rows'
 import { SCENE_WORDS } from './scenes'
 
 // A day in words, as one would tell it at supper: when they got up, what they did and with whom, what was unlike other days,

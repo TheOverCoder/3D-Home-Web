@@ -1,4 +1,4 @@
-import type { Box, P, Site, Sort } from './rows'
+import type { Box, P, Site, Sort } from '../../../src/life/rows'
 
 // Where there is something to do: a table from the kind of thing that stands in a place to the sorts of spot round it, on
 // which side, how far and how many. A thing's own seats and doors come first. Here a spot is only wished for, with a few

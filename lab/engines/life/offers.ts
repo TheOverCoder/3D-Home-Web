@@ -1,4 +1,4 @@
-import type { Offer } from './rows'
+import type { Offer } from '../../../src/life/rows'
 
 // Everything one alone can do, a row each: where, which need it answers, for how long, what is seen of it, and how it is told.
 // The words stand in the row beside it: `why` is said of anyone; the other two know who does it: {of him|of her}, and @ is

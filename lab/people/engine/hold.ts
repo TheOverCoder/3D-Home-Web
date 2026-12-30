@@ -57,6 +57,8 @@ export function forHand(held: Held, tall: number): Held {
     size: at(held.size),
     grip: grip(held.grip),
     second: grip(held.second),
+    kg: held.kg * size * size,
+    thick: held.thick && held.thick * size,
     both: held.both && held.both * size,
     rolls: held.rolls && at(held.rolls),
     solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) },

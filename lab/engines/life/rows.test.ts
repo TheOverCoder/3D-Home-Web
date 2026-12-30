@@ -6,14 +6,14 @@ import { TOOL_NAMES } from '../tools/engine'
 import { ALL, EVENT_WORDS } from './events'
 import { PEOPLE } from './lives'
 import { OFFER_WORDS } from './offers'
-import { arrives, hiddenAt } from './read'
-import { DAY, HOUR, INSIDE, NEEDS, PICTURES, SORTS, byId, type Offer, type Person, type Sign, type Site, type Sort, type State, type World } from './rows'
+import { arrives, hiddenAt } from '../../../src/life/read'
+import { DAY, HOUR, INSIDE, NEEDS, PICTURES, SORTS, byId, type Offer, type Person, type Sign, type Site, type Sort, type State, type World } from '../../../src/life/rows'
 import { DAY_ONE, STOPPED, WORLD } from './sample'
 import { SCENE_WORDS } from './scenes'
 import { THINGS, YARD } from './sites'
-import { faults } from './rules'
+import { faults } from '../../../src/life/rules'
 import { heard, hourSaid, line, said, tell } from './tell'
-import { begin, write } from './write'
+import { begin, write } from '../../../src/life/write'
 
 // The rows are whole: what they name exists, everyone has enough to do, and what they did reads as a day.
 

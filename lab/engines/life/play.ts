@@ -2,8 +2,8 @@ import type { InHands } from '../../people/engine/hands'
 import { ACTS, actOf, carryOf, type Mover, type Rest, type Ways } from '../motion/engine'
 import { B, type Mannequin, type V3 } from '../motion/figure'
 import { TOOL_NAMES } from '../tools/engine'
-import { arrives, moveAt, read, track, type Here } from './read'
-import type { Move, P, State, World } from './rows'
+import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
+import type { Move, P, State, World } from '../../../src/life/rows'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
 // It sits down on the seat and is up before its way begins, it gives way when it is stopped in the middle of a step, it

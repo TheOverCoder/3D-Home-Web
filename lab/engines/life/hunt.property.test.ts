@@ -2,7 +2,7 @@ import { appendFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import place from '../place/engine'
-import { DAY, HOUR, type P, type State, type World } from './rows'
+import { DAY, HOUR, type P, type State, type World } from '../../../src/life/rows'
 import { BROKEN, DAY_ONE, STOPPED, WORLD } from './sample'
 import { AT_ONCE, again, judged, live, seen, toldWrong, townOf, type Calls, type Lived, type Seen, type Thrown } from './people.hunt'
 

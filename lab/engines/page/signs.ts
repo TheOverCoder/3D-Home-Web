@@ -1,6 +1,6 @@
-import { arrives, moveAt } from '../life/read'
+import { arrives, moveAt } from '../../../src/life/read'
 import { heard } from '../life/tell'
-import { DAY, HOUR, type Box, type Move, type P, type Picture, type Scene, type Sign } from '../life/rows'
+import { DAY, HOUR, type Box, type Move, type P, type Picture, type Scene, type Sign } from '../../../src/life/rows'
 
 // The living world's page, without the drawing: what the clock says, which small picture is over whose head and when, who a
 // finger meant, and from which side someone is seen. Tested in life.test.ts.

@@ -16,6 +16,10 @@ export type Held = Thing & {
   grip: Grip
   /** the other hand's place, for a tool of two hands */
   second?: Grip
+  /** how heavy it is (./heft.ts), and how thick where a fist closes on it (metres); none: it lies in an open hand or
+   *  between two */
+  kg: number
+  thick?: number
   /** it hangs from the hand and stays upright (a bucket), or two hands carry it before the body: how far apart */
   hangs?: boolean
   both?: number

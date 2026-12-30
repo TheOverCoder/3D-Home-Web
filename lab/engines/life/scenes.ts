@@ -1,4 +1,4 @@
-import type { Scene } from './rows'
+import type { Scene } from '../../../src/life/rows'
 
 // What several do together, a row each. The words of a part are in the order of the roles: how it is told of whoever had it
 // ({of him|of her}, @ where, and [ל], [מ], [עם], [את] before the names of the others). What they say fits whoever says it,

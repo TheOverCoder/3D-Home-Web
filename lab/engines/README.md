@@ -14,7 +14,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
-| `life/` | who lives in a place: what may be done, by whom and why, as rows (`rows.ts` is the contract); a writer that writes each one's day ahead (`write.ts`), a judge that reads it (`rules.ts`), and who plays it (`play.ts`) and tells it (`tell.ts`) |
+| `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`) |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |
@@ -58,7 +58,7 @@ every act and four bodies.
 world of it, `begin` and `write` write timed moves on from any moment, `stir` cuts the day where the player or the weather does
 something. Everyone else only reads: `read.ts` is the one place that knows how a way is walked. A new thing to do, scene, life or
 event is a row; `faults` (`rules.ts`) says what is wrong with a written day, whose and when. In every test of them. `hunt.property.test.ts`
-throws anything at many towns for two weeks, with a judge of its own; what fails prints the line that shows it again. `care.ts` keeps how
+throws anything at many towns for two weeks, with a judge of its own; what fails prints the line that shows it again. `src/life/care.ts` keeps how
 neglected each thing is by who looked after it (`World.left`, `caresOf`), and `place/tended.ts` tells that to the place that is drawn.
 
 **Years and neglect** (`base/wear.ts`, `src/lib/sculpt/matter.ts`). Every part says what it is made of (`is`), and `AGEING` how that

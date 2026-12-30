@@ -1,6 +1,6 @@
 import { dice } from '../base/dice'
 import type { State } from '../base/keep'
-import type { Cares } from '../life/care'
+import type { Cares } from '../../../src/life/care'
 import type { Item, Place } from './engine'
 import type { Kept } from './keep'
 

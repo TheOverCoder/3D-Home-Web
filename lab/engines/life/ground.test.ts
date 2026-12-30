@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { dice } from '../base/dice'
-import { fromBox, ground, inRing } from './ground'
-import { track } from './read'
-import type { Box, P } from './rows'
+import { fromBox, ground, inRing } from '../../../src/life/ground'
+import { track } from '../../../src/life/read'
+import type { Box, P } from '../../../src/life/rows'
 import { WORLD } from './sample'
 
 const far = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1])

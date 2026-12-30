@@ -1,6 +1,7 @@
 // The world that runs by itself: what its rows are, and what goes between its parts. The day is written, then played: a
 // writer (write.ts) writes every person a list of timed moves, and all others only read it (read.ts). Plain data, no
-// three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md.
+// three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
+// game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
 /** [x, z], metres. People look to +z at turn 0. */
 export type P = [number, number]
@@ -86,6 +87,8 @@ export type Offer = {
   hours?: readonly [number, number]
   /** 1 to 12 */
   months?: readonly number[]
+  /** what they have in the hands with it weighs so many kilos (load.ts); none: nothing to speak of */
+  kg?: number
   /** in the hands before and after (scenery, never the farm's stock) */
   takes?: string
   leaves?: string
@@ -146,6 +149,8 @@ export type Person = {
   she?: true
   /** metres a second */
   walk: number
+  /** the most they lift once, kilos (load.ts, `strongOf`; none: `STRONG`) */
+  strong?: number
 }
 /** Something that happens: when it may, and what comes of it. */
 export type Event = {

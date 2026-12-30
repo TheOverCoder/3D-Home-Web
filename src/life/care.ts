@@ -1,4 +1,4 @@
-import { dice } from '../base/dice'
+import { dice } from '../lib/dice'
 import { arrives } from './read'
 import { DAY, HOUR, INSIDE, type Event, type Site, type Sort, type State, type World } from './rows'
 

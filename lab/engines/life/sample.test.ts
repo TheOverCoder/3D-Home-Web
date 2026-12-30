@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { ACTS } from '../motion/acts'
 import { TOOL_NAMES } from '../tools/engine'
-import { arrives, hiddenAt, whereAt } from './read'
-import { HOUR, type Move, type P, type State } from './rows'
+import { arrives, hiddenAt, whereAt } from '../../../src/life/read'
+import { HOUR, type Move, type P, type State } from '../../../src/life/rows'
 import { BROKEN, DAY_ONE, STOPPED, WORLD } from './sample'
 
 // The sample holds by itself, whoever judges it: no holes, no walls, nobody through anybody, everyone there in time.

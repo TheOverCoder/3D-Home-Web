@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { dice } from '../base/dice'
 import { ALL } from './events'
 import { PEOPLE } from './lives'
-import { arrives, hiddenAt, read } from './read'
-import { DAY, HOUR, byId, type Begin, type Move, type P, type State, type Stir, type StirIn, type World, type Write } from './rows'
-import { changed, faults } from './rules'
+import { arrives, hiddenAt, read } from '../../../src/life/read'
+import { DAY, HOUR, byId, type Begin, type Move, type P, type State, type Stir, type StirIn, type World, type Write } from '../../../src/life/rows'
+import { changed, faults } from '../../../src/life/rules'
 import { DAY_ONE, WISH, WORLD } from './sample'
 
 // The random player of the written days: time goes on by any amount, somebody is stopped, it rains, a box is put down, a
@@ -234,7 +234,7 @@ describe('the random player finds what a writer does wrong (tried on one that on
 
 // ── the writer itself, when it is there ──
 
-const [there] = Object.values(import.meta.glob<Writer>('./write.ts'))
+const [there] = Object.values(import.meta.glob<Writer>('../../../src/life/write.ts'))
 describe.skipIf(!there)('the writer (fast-check)', () => {
   it('any day that nobody disturbs', async () => holds(await there(), [], Math.ceil(RUNS / 3)), TIME)
   it('whatever comes, in any order: every rule holds after each, and what was shown stays', async () => holds(await there(), ['stop', 'rain', 'box', 'give'], RUNS), TIME)

@@ -3,12 +3,12 @@ import place from '../place/engine'
 import { ALL, EVENT_WORDS } from './events'
 import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
-import { arrives, within } from './read'
-import { DAY, HOUR, INSIDE, byId, type Box, type Move, type Note, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from './rows'
-import { caresOf } from './care'
-import { faults } from './rules'
+import { arrives, within } from '../../../src/life/read'
+import { DAY, HOUR, INSIDE, byId, type Box, type Move, type Note, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from '../../../src/life/rows'
+import { caresOf } from '../../../src/life/care'
+import { faults } from '../../../src/life/rules'
 import { heard, tell } from './tell'
-import { begin, stir, write } from './write'
+import { begin, stir, write } from '../../../src/life/write'
 
 // The hunter's own tools for the people's line (update-v1/WORLD-PLAN.md, sections 4, 5, 7 and 8). A town out of its number,
 // two weeks lived in it with whatever is thrown at it, and a judge of its own for the most basic things, written from the

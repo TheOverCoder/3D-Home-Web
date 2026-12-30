@@ -3,11 +3,11 @@ import { worldIn } from '../life/of-place'
 import { ALL } from '../life/events'
 import { PEOPLE } from '../life/lives'
 import place, { raise, type Item, type Place } from '../place/engine'
-import type { World } from '../life/rows'
+import type { World } from '../../../src/life/rows'
 
 // Where the page meets the parts of ../life: everything of theirs that it uses comes through here.
 
-export { begin, stir, wishAt, write } from '../life/write'
+export { begin, stir, wishAt, write } from '../../../src/life/write'
 export { line, tell } from '../life/tell'
 export { LOOKS } from '../life/look'
 export { Play } from '../life/play'

@@ -1,12 +1,12 @@
 import fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { CARE, began, cared, caresOf, deeds, harmed, keen, thingOf, things, type Cares } from './care'
+import { CARE, began, cared, caresOf, deeds, harmed, keen, thingOf, things, type Cares } from '../../../src/life/care'
 import { ALL } from './events'
 import { PEOPLE } from './lives'
-import { DAY, HOUR, byId, type Move, type Note, type P, type Site, type State, type Stir, type World } from './rows'
+import { DAY, HOUR, byId, type Move, type Note, type P, type Site, type State, type Stir, type World } from '../../../src/life/rows'
 import { WORLD } from './sample'
-import { changed, faults } from './rules'
-import { begin, stir, write } from './write'
+import { changed, faults } from '../../../src/life/rules'
+import { begin, stir, write } from '../../../src/life/write'
 
 // People look after things: the rule by itself (care.ts), tried on any days a hand can make, and then the writer with it.
 // `FC_RUNS=1000` tries more, `FC_SEED=7` others.

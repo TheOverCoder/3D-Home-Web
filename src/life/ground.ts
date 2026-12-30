@@ -1,4 +1,4 @@
-import { Search, nearestFree, type Field } from '../../../src/lib/route/path'
+import { Search, nearestFree, type Field } from '../lib/route/path'
 import { track } from './read'
 import type { Box, P, World } from './rows'
 

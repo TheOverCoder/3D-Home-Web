@@ -4,6 +4,7 @@ import { surprise } from '../base/engine'
 import { trial, wrong } from '../base/trial'
 import { build } from '../base/thing'
 import tools, { TOOL_NAMES } from './engine'
+import { HEFT } from './heft'
 
 const box = (t: ReturnType<typeof tools.make>) => new Box3().setFromObject(build(t).root)
 
@@ -29,4 +30,6 @@ it('makes every tool in both its looks, with a place to hold it', () => {
     }
   expect(out).toEqual([])
   expect(TOOL_NAMES.length).toBeGreaterThanOrEqual(45)
+  // (each has its weight, and no weight is of a thing that is no more)
+  expect(Object.keys(HEFT).toSorted()).toEqual(TOOL_NAMES.toSorted())
 })

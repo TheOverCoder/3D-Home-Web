@@ -1,6 +1,6 @@
 import { LIVES, TRAITS } from './lives'
 import { OFFERS } from './offers'
-import type { Event, Rows } from './rows'
+import type { Event, Rows } from '../../../src/life/rows'
 import { SCENES } from './scenes'
 
 // What happens now and then, and what comes of it. One that asks something of the player waits, and hurts nobody when it is

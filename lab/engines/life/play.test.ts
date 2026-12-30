@@ -11,8 +11,8 @@ import { B, LEG, mannequin } from '../motion/figure'
 import { LIMITS } from '../motion/solve'
 import { LOOKS } from './look'
 import { Play, type Body } from './play'
-import { arrives, read } from './read'
-import { HOUR, type Move, type P, type Site, type State, type World } from './rows'
+import { arrives, read } from '../../../src/life/read'
+import { HOUR, type Move, type P, type Site, type State, type World } from '../../../src/life/rows'
 import { DAY_ONE, STOPPED, WORLD } from './sample'
 
 // The five play the frozen day as bones alone: their feet stand where they stand, they sit on the seat and not beside it,

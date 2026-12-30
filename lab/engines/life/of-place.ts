@@ -1,6 +1,6 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
-import { ground, inRing, type Land } from './ground'
-import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from './rows'
+import { ground, inRing, type Land } from '../../../src/life/ground'
+import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
 
 // A made place (place/engine.ts) as the writer knows it: boxes, the water's edge, spots where something is done, and a door
