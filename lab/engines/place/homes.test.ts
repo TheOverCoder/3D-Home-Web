@@ -1,7 +1,14 @@
+import * as THREE from 'three'
 import { expect, test } from 'vitest'
-import { surprise } from '../base/engine'
+import { settled, surprise } from '../base/engine'
 import { furnish, room } from '../furniture/room'
-import { lamplit } from './homes'
+import { ALL } from '../life/events'
+import { PEOPLE } from '../life/lives'
+import { worldOf } from '../life/of-place'
+import { roomsOf, type RoomIn } from '../life/rooms'
+import place from './engine'
+import { Homes, lamplit } from './homes'
+import type { PlaceStage } from './stage'
 
 test('an open room by its own lamps: its things glow their own colours, and the day in its windows does not shine', () => {
   const v = room.settle!({ ...surprise(room, 4).values, room: 'living', shape: 'plain', entry: 'back', season: 'none' })
@@ -13,4 +20,56 @@ test('an open room by its own lamps: its things glow their own colours, and the 
   for (const p of Object.values(lamplit(inside, false).parts)) expect(p.material?.glow).toBeGreaterThan(0)
   // (and nothing but the materials is another: the same shapes)
   expect(Object.values(lamplit(inside, false).parts).map((p) => p.shape)).toEqual(Object.values(inside.parts).map((p) => p.shape))
+})
+
+const town = () => {
+  const n = 1
+  const plan = place.make(settled(place, { ...surprise(place, n, { style: 'town' }).values, life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0, where: 'town' }), n)
+  const got = worldOf(n, plan, ALL, PEOPLE, true)
+  // (a stage that stands nothing: what is counted is how often it is asked to)
+  const rooms = roomsOf(got.world!)
+  // (a stage that stands nothing: what is counted is how often it is asked to)
+  const stage = {
+    plan,
+    root: new THREE.Group(),
+    apart: new Set<string>(),
+    stood: 0,
+    *standing(p: typeof plan) {
+      yield
+      stage.plan = p
+      stage.stood++
+    },
+  }
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500)
+  return { plan, rooms, stage, cam, homes: new Homes(stage as unknown as PlaceStage, rooms) }
+}
+/** the camera over a room, looking down on its middle: a press in the middle of the picture is on it */
+const over = (cam: THREE.Camera, r: RoomIn) => {
+  cam.position.set(r.at[0], 30, r.at[1] + 0.01)
+  cam.lookAt(r.at[0], 0, r.at[1])
+  cam.updateMatrixWorld()
+}
+
+test('a press on a house opens its home and a press on the open one shuts it; shut by hand it stays shut though the one gone with is in it', () => {
+  const { rooms, cam, homes } = town()
+  const [r] = rooms
+  const inside = { x: r.at[0], z: r.at[1] }
+  over(cam, r)
+  expect(homes.press(cam, 0, 0)).toBe(true)
+  homes.step(cam, null)
+  expect(homes.open).toBe(r.house)
+  expect(homes.press(cam, 0, 0)).toBe(true)
+  homes.step(cam, null)
+  expect(homes.open).toBe(null)
+  // (whoever is gone with walks in: it opens by itself; shut, it stays so while they are in, and opens when they come again)
+  homes.step(cam, inside)
+  homes.step(cam, inside)
+  expect(homes.open).toBe(r.house)
+  homes.shut()
+  for (let k = 0; k < 3; k++) homes.step(cam, inside)
+  expect(homes.open).toBe(null)
+  homes.step(cam, null)
+  homes.step(cam, inside)
+  homes.step(cam, inside)
+  expect(homes.open).toBe(r.house)
 })

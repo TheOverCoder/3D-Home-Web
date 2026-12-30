@@ -131,7 +131,7 @@ export class Life {
     this.open = true
     $('e-things').classList.add('life')
     $('panel2').replaceChildren(this.ui.panel)
-    $('stage2').append(this.ui.signs, this.ui.card)
+    $('stage2').append(this.ui.signs, this.ui.card, this.ui.shut)
     s.canvas.addEventListener('pointerdown', this.down)
     s.canvas.addEventListener('pointerup', this.up)
     document.addEventListener('visibilitychange', this.ahead)
@@ -147,6 +147,7 @@ export class Life {
     $('e-things').classList.remove('life')
     this.ui.signs.remove()
     this.ui.card.remove()
+    this.ui.shut.remove()
     $('stage2').style.removeProperty('--halo')
     this.s.canvas.removeEventListener('pointerdown', this.down)
     this.s.canvas.removeEventListener('pointerup', this.up)
@@ -342,6 +343,7 @@ export class Life {
     const gone = this.ones.find((o) => o.p.id === this.followed)?.a?.p.root.position
     this.homes?.step(this.s.cam, gone ?? null)
     this.play.open = this.homes?.open ?? null
+    this.ui.shut.hidden = !this.play.open
     this.camera(dt)
     this.looked -= dt
     if (this.looked <= 0) {
@@ -738,7 +740,12 @@ export class Life {
       state,
     )
     const card = el('div', { id: 'card', hidden: true })
-    return { panel, card, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons, leave, state }
+    // (an open home is shut by a press on it, and by this, which is always in the same place)
+    const shut = Object.assign(
+      chip('לסגור את הבית', false, () => this.homes?.shut()),
+      { id: 'shut', hidden: true },
+    )
+    return { panel, card, shut, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons, leave, state }
   }
   /** Another season: the same place and people, and other days. */
   private turns(month: number) {

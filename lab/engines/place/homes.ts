@@ -124,9 +124,16 @@ export class Homes {
   /** A press on the picture (-1 to 1 across and up): the home it is on opens, or shuts if it was the open one; false: on none. */
   press(cam: THREE.Camera, x: number, y: number): boolean {
     const r = this.hit(ray(cam, x, y))
-    if (r) this.show(r.house === this.wants ? null : r.house)
+    if (r?.house === this.wants) this.shut()
+    else if (r) this.show(r.house)
     return !!r
   }
+  /** The open home is shut by hand: it stays shut though whoever is gone with is in it, until they have left it. */
+  shut() {
+    this.left = this.wants
+    this.show(null)
+  }
+  private left: string | null = null
   /** How much the open room adds to what is drawn. */
   get tris() {
     return this.open ? (this.made.get(this.open)?.tris ?? 0) : 0
@@ -135,7 +142,8 @@ export class Homes {
    *  stands before the camera is not drawn. */
   step(cam: THREE.Camera, with_: { x: number; z: number } | null) {
     const inside = with_ && this.at(with_.x, with_.z)
-    if (inside && inside.house !== this.wants) this.show(inside.house)
+    if (inside?.house !== this.left) this.left = null
+    if (inside && inside.house !== this.wants && !this.left) this.show(inside.house)
     else if (this.stood && this.stage.plan !== this.stood && !this.job) this.show(this.wants)
     this.work(6)
     const r = this.rooms.find((q) => q.house === this.open)
