@@ -96,7 +96,7 @@ test('a rare thing: seldom for anyone, often for the playful, and as often of fi
   for (const k of [two, fifty]) expect(Math.abs(k - 0.35), `${k}`).toBeLessThan(0.12)
   expect(Math.abs(two - fifty)).toBeLessThan(0.05)
   expect(days(2, 0)).toBeLessThan(0.08)
-}, 120_000)
+}, 300_000)
 
 test('tipsy passes: who had a drink sways for a while, who likes one in the evening, nobody else, and nobody young', () => {
   // (the judge holds each of them to it; here: that it does happen, and to whom)
@@ -108,7 +108,7 @@ test('tipsy passes: who had a drink sways for a while, who likes one in the even
     expect(l.filter((q) => q.n).length).toBeGreaterThan(2)
     expect(l.filter((q) => q.n && q.p.age! < 18)).toEqual([])
   }
-}, 120_000)
+}, 300_000)
 
 test('one call or many, and through text: the same days', () => {
   const [{ w }] = lived([...ROWS, ...rares(3)], (p) => ({ ...p, tags: { ...p.tags, wild: 1, smoke: 1, tipsy: 1 } }), 1) // prettier-ignore

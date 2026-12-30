@@ -117,7 +117,8 @@ export function folk(cards: Map<string, Card>, n: number, count: number, given: 
     let id = `who${s.seed}`
     while (looks[id]) id += 'b'
     looks[id] = w
-    people.push(personOf(s, d.pick(names.length ? names : NAMES[s.body.she ? 1 : 0]), id))
+    const covers = [...(w.parts.hat ? (['head'] as const) : []), ...(w.parts.beard ? (['chin'] as const) : [])]
+    people.push({ ...personOf(s, d.pick(names.length ? names : NAMES[s.body.she ? 1 : 0]), id), ...(covers.length ? { covers } : {}) })
   }
   given.slice(0, count).forEach(add)
   const grown = (p: { age?: number }) => p.age! >= 18

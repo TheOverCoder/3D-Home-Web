@@ -256,19 +256,12 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
-- The bench that two carry is gone as they let go of it (`lab/engines/life/bear.ts`): it stands nowhere and nobody sits on it. The way to
-  it: `update-v1/BEHAVIOUR-PLAN.md` (goals; part A, 3.4).
 - `lab/engines/motion/apart.test.ts` lets the deepest moments of a few acts press an arm 7 to 10 cm into the body: at the far ends of a
   temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
   `solve.ts`. To check: put its limits back.
 
 ### W23. Homes with rooms: what is left (the lab, not the game)
 
-- After the toilet nobody washes when somebody sits in the way to the sink: the writer waits a while and gives up (`src/life/write.ts`,
-  `next`: "somebody is in the way there"), and the judge calls it a fault all the same (`rules.ts`, `follows`: `leads`). Seen with rooms
-  in south 41 (day 4, the knitter) and south 81 (day 2, the child) of five written days; `lab/engines/life/rooms.test.ts` writes two days
-  and has not met it. The idea: the judge lets it be where no way to the sink is free at that moment, or the writer waits on. To check:
-  five days of the thirty places of that test, no `leads`.
 - `taste`, `fry` and `roll` still say their own heights (`lab/engines/motion/acts/work.ts`): at a stove or a table much lower or higher
   than usual the hands are off its top, and from `taste` to `stir` they jump. The idea: as `stir` and `knead`, from the edge (`atEdge`).
 - Rain and snow that fall between the eye and an open room's walls are still seen before the walls (not before its floor):
@@ -418,6 +411,10 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ## Fixed recently
 
+- 30.12, W22, the living world (not seen in the game): the bench that two carry was gone as they let go of it. It is a thing of the place now
+  (`World.loose`, `src/life/loose.ts`): it stands by a wall or in the shade of a tree, is sat on where it stands, and is brought home.
+- 30.12, W23, the living world: after the toilet the judge asked for a wash also where nobody could come to the sink; the writer and the
+  judge ask one function now (`src/life/follow.ts`, cf2ef1c).
 - 30.12, the living world (not seen in the game): two who carry a bench took a way round that was longer than the scene may last (17 of
   1,200 towns); the judge took one who left a hug sideways for walking through the other, a centimetre too near (a red night, town 706).
 - 30.12, W13: in the edit and decorate modes the notice at the top (*… it went back*) took the presses on what lay under

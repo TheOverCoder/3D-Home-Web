@@ -15,7 +15,7 @@ import { LOOKS } from './look'
 import { Play, type Body } from './play'
 import { fromBox, inRing } from '../../../src/life/ground'
 import { arrives, read, track } from '../../../src/life/read'
-import { HOUR, type Box, type Move, type P, type Site, type State, type World } from '../../../src/life/rows'
+import { HOUR, byId, type Box, type Move, type P, type Site, type State, type World } from '../../../src/life/rows'
 import { DAY_ONE, STOPPED, WORLD } from './sample'
 
 // The five play the frozen day as bones alone: their feet stand where they stand, they sit on the seat and not beside it,
@@ -471,6 +471,21 @@ test('who leans on a wall they came to look at has their back on it, and not a h
   expect(mover.act?.id).toBe('smoke-lean')
   expect(Math.cos(root.rotation.y)).toBeGreaterThan(0.99)
   expect(root.position.z).toBeCloseTo(backOf(mover.figure) * mover.figure.tall, 2)
+})
+test('who goes faster than they walk is seen to be in a hurry on the way, and nobody else is', () => {
+  const all = some(five(), ['baker'])
+  const play = new Play(WORLD, all)
+  const pace = byId(WORLD.people, 'baker')!.walk
+  for (const [k, act] of [
+    [1, null],
+    [1.25, 'hurry'],
+  ] as const) {
+    // prettier-ignore
+    const m: Move = { from: 2, to: 60, at: [40, 9], yaw: 0, why: '', way: [[40, 0], [40, 9]], walk: pace * k } // prettier-ignore
+    play.show({ ...DAY_ONE, lists: { ...DAY_ONE.lists, baker: [{ from: 0, to: 2, at: [40, 0], yaw: 0, why: '' }, m] } })
+    for (let t = 0; t < 5; t += 1 / 30) play.step(t, 1 / 30)
+    expect(all.get('baker')!.asked).toBe(act)
+  }
 })
 test('a booth in the yard: its door opens for whoever goes in and again as they come out, and between the two nobody is seen', () => {
   const booth: Site = { id: 'yard1.0:door0:toilet', sort: 'toilet', thing: 'yard1.0', foot: [40, 1], at: [40, 0], yaw: Math.PI, many: 1 }

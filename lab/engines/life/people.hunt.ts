@@ -294,7 +294,7 @@ const LINGERS = 12
 const OUT = 10
 
 export type Found = { rule: string; who: string; t: number; what: string }
-type Run = { p: Person; l: readonly Move[]; k: number; m: Move; there: number; at: P; hidden: boolean; walks: boolean }
+type Run = { p: Person; l: readonly Move[]; k: number; m: Move; there: number; at: P; has?: boolean; hidden: boolean; walks: boolean }
 
 /** All that is wrong in what was lived, from `from` to `to`: the most basic things, each told once a stretch. */
 export function judged(v: Lived, from = 0, to = v.until): Found[] {
@@ -483,6 +483,7 @@ function daily(v: Lived, people: readonly Person[], from: number, to: number, sa
 function bodies(v: Lived, people: readonly Person[], from: number, to: number, say: Say) {
   const { w } = v
   const boxes = w.boxes.map((b) => ({ b, r: Math.hypot(b.half[0], b.half[1]) }))
+  const stands = (w.loose ?? []).flatMap((l) => l.stands.map((id) => ({ b: { ...w.sites.find((q) => q.id === id)!, half: l.half }, r: Math.hypot(...l.half) })))
   const late = v.stirs.flatMap((q) => (q.kind === 'block' ? [{ t: q.t, b: q.box, r: Math.hypot(q.box.half[0], q.box.half[1]), free: new Set<string>() }] : []))
   const site = new Map(w.sites.map((q) => [q.id, q]))
   const runs: Run[] = people.map((p) => {
@@ -504,7 +505,10 @@ function bodies(v: Lived, people: readonly Person[], from: number, to: number, s
     // (the plan, 5.7: the last step on to a seat is let off the walls; and the first one off it)
     const step = (r.m.seat !== undefined && dist(p, r.m.at) < STEP) || (r.walks && was?.seat !== undefined && dist(p, was.at) < STEP)
     if (step) return
-    for (const { b, r: reach } of boxes) {
+    // (where a bench is carried to is as hard, but for the two who have it between them)
+    if (r.m.scene && w.rows.scenes.find((q) => q.id === r.m.scene)?.haul && r.m.from > r.m.since!) r.has = true
+    else if (r.m.offer || (r.m.scene && r.m.from <= r.m.since! && r.walks)) r.has = false
+    for (const { b, r: reach } of r.has ? boxes : [...boxes, ...stands]) {
       if (Math.abs(p[0] - b.at[0]) > reach || Math.abs(p[1] - b.at[1]) > reach) continue
       const g = inBox(b, p)
       if (g < -IN) say('box', r.p.id, t, `${(-g).toFixed(2)} m inside the box at ${b.at.map((x) => x.toFixed(1)).join()} (${r.m.offer ?? r.m.scene ?? 'a stop'})`)

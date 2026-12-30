@@ -283,7 +283,9 @@ test('a town that was left is put right little by little: better every day, and 
       const d = dice(k).of('left')
       const w: World = { ...base, left: Object.fromEntries(things(base).map((name) => [name, d.of(name).in(0.55, 0.9)])) }
       // (what somebody can look after this month, by the offers there are)
-      const can = new Set(w.sites.flatMap((q) => (w.rows.offers.some((o) => o.care && o.by.includes(q.sort) && (!o.months || o.months.includes(month))) ? [thingAt(w, q.id)] : [])))
+      const can = new Set(
+        w.sites.flatMap((q) => (w.rows.offers.some((o) => o.care && o.by.includes(q.sort) && (!o.rooms || q.of) && (!o.months || o.months.includes(month))) ? [thingAt(w, q.id)] : [])),
+      )
       const kept = things(w).filter((name) => can.has(name))
       const mean = (c: Cares) => kept.reduce((a, name) => a + c[name], 0) / kept.length
       let s = begin(w)

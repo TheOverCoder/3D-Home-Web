@@ -37,11 +37,11 @@ function lived(w: World, stirs: number) {
   expect(faults(w, s, { stirs: told }).map((f) => `town ${w.n}: ${f.rule} ${f.who} ${f.what}`)).toEqual([])
   return w.people.map((p) => ({ p, l: s.lists[p.id] }))
 }
-/** The goals of a list, each with its moves. */
+/** The goals of a list, each with its moves (what two carry is one step in two moves: the last is kept). */
 function goalsOf(l: readonly Move[]) {
   const by = new Map<string, Move[]>()
   for (const m of l) if (m.goal) by.set(`${m.goal.id} ${m.goal.since}`, [...(by.get(`${m.goal.id} ${m.goal.since}`) ?? []), m])
-  return [...by.values()]
+  return [...by.values()].map((ms) => ms.filter((m, k) => !m.scene || ms[k + 1]?.scene !== m.scene || ms[k + 1].since !== m.since))
 }
 
 test('the rows: each step is there, and what is fetched is put back or used up', () => {
@@ -73,11 +73,13 @@ test('days with goals: whole, one step after another, each told by what it is fo
         // (what the days end in the middle of is not over yet, and the oldest day is kept only in part)
         if (ms[0].goal!.since < l[0].from || ms.at(-1)!.to >= 3 * DAY - g.within * HOUR) continue
         all++
-        expect(ms.map((m) => m.goal!.step), `${p.id}: ${g.id}`).toEqual(ms.map((_, k) => k))
-        for (const [k, m] of ms.entries()) expect(m.offer ?? m.scene).toBe(g.steps[k].does)
+        // (the bench may stand in the shade already)
+        const first = g.id === 'shade' ? ms[0].goal!.step : 0
+        expect(ms.map((m) => m.goal!.step), `${p.id}: ${g.id}`).toEqual(ms.map((_, k) => k + first))
+        for (const [k, m] of ms.entries()) expect(m.offer ?? m.scene).toBe(g.steps[k + first].does)
         expect(ms.at(-1)!.to - ms[0].from).toBeLessThan((g.within + 6) * HOUR + 60)
         // (who comes home with it in the hand has put it away there too)
-        if (ms.length < g.steps.length && !(g.steps[ms.length].part === 'back' && l.some((m) => m.site === p.home && m.from >= ms.at(-1)!.to - 0.01 && m.from < ms.at(-1)!.to + g.within * HOUR))) continue
+        if (ms.length + first < g.steps.length && !(g.steps[ms.length].part === 'back' && l.some((m) => m.site === p.home && m.from >= ms.at(-1)!.to - 0.01 && m.from < ms.at(-1)!.to + g.within * HOUR))) continue
         whole++
         done.set(g.id, (done.get(g.id) ?? 0) + 1)
       }

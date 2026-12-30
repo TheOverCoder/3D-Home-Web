@@ -102,9 +102,13 @@ export const SCENES: readonly Scene[] = [
     '{מסתכל|מסתכלת} על הכוכבים [עם]', both('{הסתכל|הסתכלה} על הכוכבים [עם]'), 'נמצא כוכב חדש. הוא קיבל שם זמני: קציצה'),
   // (where it stands and where it comes to are both among `by`: the scene is at a place of its own from its first moment to its last)
   // (two carry one thing: one comes to it first and it does not come up; with the other it does, and they walk it to its place, the first of them backwards)
-  row({ id: 'bench-move', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['wall', 'tree', 'lamp', 'fence', 'square', 'grass', 'flowers'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], sign: { picture: 'seat' }, why: 'ספסל כבד מדי לאחד', odds: 0.8,
-    haul: { what: 'bench', kg: HEFT.bench[0], to: ['square', 'grass', 'tree', 'lamp', 'flowers', 'fence'] },
+  row({ id: 'bench-move', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['stand'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], sign: { picture: 'seat' }, why: 'ספסל כבד מדי לאחד', odds: 0.8,
+    haul: { what: 'bench', kg: HEFT.bench[0], to: ['stand'] },
     lines: ['אחת, שתיים, ו... הופ.', 'לאט, לאט. אני הולך אחורה.', 'ממה הוא עשוי, מאבן?', 'עוד קצת. עוד קצת. מספיק.'] },
     '{סוחב|סוחבת} ספסל [עם]', ['{ניסה|ניסתה} להזיז ספסל לבד, ובסוף {סחב|סחבה} אותו [עם]', '{בא|באה} לעזור [ל] לסחוב ספסל'], 'אחד מהם הלך אחורה כל הדרך, ולא נתקל בכלום', 'הספסל הגיע למקום. הגב עוד בדרך'),
+  row({ id: 'bench-back', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['stand'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], hours: [15, 21], sign: { picture: 'seat' }, why: 'הספסל חוזר לקיר', odds: 0.8,
+    haul: { what: 'bench', kg: HEFT.bench[0], to: ['stand'], back: true },
+    lines: ['הוא נהיה כבד יותר מהבוקר, או שזה אני?', 'שלא יירטב בלילה, המסכן.', 'ימינה. הימין של הספסל.'] },
+    '{מחזיר|מחזירה} את הספסל לקיר [עם]', both('{החזיר|החזירה} את הספסל לקיר [עם]'), 'הקיר כבר התגעגע', 'מחר הוא ייצא שוב'),
 
 ]
