@@ -20,6 +20,7 @@
 | W17 | במנוע התנועה (בדף הניסיון, לא במשחק): גוף אחד ממאה (ילד בן שבע שקם ממושב גבוה) מיישר ברך בבת אחת | קפיצה קטנה, מקרוב | לתקן לפני שהמנוע נכנס למשחק |
 | W18 | במנועים (בדף הניסיון, לא במשחק): לידית של כלי ולפרי של צמח אין חומר משלהם, אז הם מתיישנים כמו קש או כמו עלה | כלום | פתוח, קטן |
 | W19 | במנוע המקומות (בדף הניסיון, לא במשחק): במעט טירות וכפרי אגדה אין מקום לכוורות או ללוח, והדף עובר למספר הבא | כלום | פתוח, קטן |
+| W25 | במנוע החיים (בדף הניסיון, לא במשחק): לעיתים נדירות מישהו נקרא לסצנה לפני ששטף ידיים אחרי השירותים, ושניים שנושאים ספסל מחזיקים אותו כמה מילימטרים רחוק מדי | כלום: זה עוד לא במשחק | פתוח: שתי בדיקות אדומות |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -284,6 +285,18 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   `node lab/engines/shoot/pack.mjs food --blind --out <png>` (and `everyday`, `funny`, `sport`). The idea: a cuff's inner edge goes with
   the wrist; the coat's skirt opens at the front over a raised thigh instead of being drawn out by it. To check: the same pictures after
   the parts are baked again (`lab/people/build.mjs`), and `lab/engines/motion/apart.test.ts`.
+
+### W25. The writer of days: hands not washed, and a carried bench a little off (the lab, not the game)
+
+- **What:** two rare faults of the days themselves, which any new row can bring onto a tested town, as it re-rolls everybody's
+  day. (a) After the booth a scene takes someone before they wash their hands (the judge's `leads`). (b) Two who carry a bench
+  have a hand 30 to 32 cm from its end where 30 is the most.
+- **To see:** with no rows in `lab/engines/packs/more/rows.ts`, (a) `booth(n)` of `lab/engines/life/toilet.test.ts` in towns 184
+  and 231 (2 of 199 towns, 61 to 260); (b) `lab/engines/life/bear.test.ts`, "played in world", in worlds 137 and 162 (2 of 160,
+  41 to 200). With those rows they fall on the tested ones: town 2 and world 1, so both tests are red.
+- **Fix's idea:** (a) in `src/life/write.ts` nobody is cast in a scene while what `leads` asks for is still to come; (b) not looked
+  into yet. The days change a little; a player sees nothing else.
+- **Check:** the two tests, over the towns above too.
 
 ### W12. The edit mode's camera over the park
 

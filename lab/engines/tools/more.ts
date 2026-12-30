@@ -1,7 +1,10 @@
 import { blob, loft, spin, squircle, tube, type Shape, type V3 } from '../../../src/lib/sculpt'
-import { box, dark, HANG, ink, IRON, mixC, page, STEEL, type Tool } from './kit'
+import { box, dark, EDGE, HANG, ink, IRON, mixC, page, sheet, STEEL, type Tool } from './kit'
 
-// Clothes and what is done with them: held up, folded, ironed, brushed, shined; the towels of wet hair; and a stone for the pond.
+const TAU = Math.PI * 2
+
+// Clothes and what is done with them: held up, folded, ironed, brushed, shined; the towels of wet hair; what is sewn and
+// cut; what one has in the mouth when unwell; and a stone for the pond.
 
 const WHITE: V3 = [0.96, 0.96, 0.94]
 /** the way what is in the lips goes in (../../people/engine/hold.ts): a thing with this one stands as the head does */
@@ -210,15 +213,144 @@ export const MORE: Record<string, Tool> = {
       return { parts: [wound, rope].map((s) => s.place(CROWN)), grip: { at: [0, 0.3, CROWN[2]], along: [0, 1, 0], out: [0, 0, 1] }, mouth: { at: [0, 0, 0], along: AS_HEAD } }
     },
   ],
+  bigphone: [
+    'טלפון גדול',
+    ['שיחת וידאו', 'הודעה קולית'],
+    (o) => {
+      // large and flat, and lit: a face on it, or the line of a voice
+      const b = o.big
+      const [w, h, d] = [0.092 * b, 0.19 * b, 0.011]
+      const lit = page(w * 0.9, h * 0.92, 0.002, [0.55, 0.75, 0.95], 12, 22).place([0, h * 0.04, d / 2])
+      lit.paint((x, y) => {
+        const [u, v] = [x / w, y / h - 0.52]
+        if (o.style) return Math.abs(v) < 0.05 + 0.13 * Math.abs(Math.sin(u * 23)) && Math.sin(u * 60) > -0.2 ? WHITE : [0.2, 0.62, 0.5]
+        // (hair, a face, a jumper, on a lit wall)
+        if (Math.hypot(u, (v - 0.06) * 1.9) < 0.2) return [0.96, 0.76, 0.6]
+        if (Math.hypot(u, (v - 0.1) * 1.8) < 0.3) return [0.93, 0.93, 0.95]
+        return v < -0.12 && Math.abs(u) < 0.36 ? [0.75, 0.3, 0.42] : [0.98, 0.93, 0.72]
+      })
+      return { parts: [box(w, h, d, dark(o.main, 0.55), 8), lit], grip: { at: [0, h * 0.4, -0.013], along: [0, 1, 0], out: [0, 0, 1], palm: true } }
+    },
+  ],
   pebble: [
     'אבן שטוחה',
     ['אפורה', 'חומה'],
     (o) => {
       const c = o.style ? ink('#9a7a5c') : ink('#7f868a')
-      const s = blob(0.034 * o.big, 2, (x, _y, z) => 1 + 0.08 * Math.sin(x * 3 + 1) * Math.cos(z * 4))
+      const s = blob(0.046 * o.big, 2, (x, _y, z) => 1 + 0.08 * Math.sin(x * 3 + 1) * Math.cos(z * 4))
         .place([0, 0.012, 0], [0, 0, 0], [1.1, 0.34, 0.9])
         .paint((x, _y, z) => (Math.abs(x * 0.8 + z - 0.006) < 0.004 ? mixC(c, WHITE, 0.6) : c))
       return { parts: [s], grip: { at: [0, 0.002, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
+    },
+  ],
+  thermometer: [
+    'מדחום',
+    ['כספית', 'דיגיטלי'],
+    (o) => {
+      const b = o.big
+      const L = 0.2 * b
+      // (by its thick end; its thin one goes under the tongue)
+      const parts = o.style
+        ? [
+            tube([[0, 0, 0], [0, L * 0.62, 0], [0, L * 0.72, 0], [0, L, 0]], [0.0095 * b, 0.009 * b, 0.005 * b, 0.0035 * b], { seg: 10, steps: 3, round: [0.004, 0.003] }).fill(WHITE), // prettier-ignore
+            box(0.011 * b, L * 0.24, 0.021 * b, [0.35, 0.5, 0.42], 5).place([0, L * 0.3, 0]),
+          ]
+        : [
+            tube([[0, 0, 0], [0, L * 0.8, 0], [0, L * 0.86, 0], [0, L, 0]], [0.0065 * b, 0.0065 * b, 0.0045 * b, 0.004 * b], { seg: 10, steps: 3, round: [0.004, 0.003] }).paint((_x, y) => (y > L * 0.9 ? STEEL : y < L * 0.1 ? o.main : WHITE)), // prettier-ignore
+            tube([[0, L * 0.2, 0], [0, L * 0.88, 0]], 0.0072 * b, { seg: 6, steps: 2, round: [0.002, 0.002] }).fill([0.85, 0.15, 0.15]).warp((x, y, z) => [x * 0.35, y, z]), // prettier-ignore
+          ]
+      return { parts, grip: { at: [0, L * 0.18, 0], along: [0, 1, 0], out: [0, 0, 1] }, mouth: { at: [0, L, 0], along: [0, 1, 0] } }
+    },
+  ],
+  spoonful: [
+    'כף תרופה',
+    ['סירופ אדום', 'סירופ חום'],
+    (o) => {
+      const b = o.big
+      const L = 0.21 * b
+      // (level: the syrup stands a little over the bowl, on both its sides)
+      const arm = tube([[0, 0, 0], [0, L * 0.4, 0.003], [0, L * 0.74, 0.002], [0, L * 0.8, 0]], [0.0062 * b, 0.0048 * b, 0.0034 * b, 0.004 * b], { seg: 8, steps: 3, round: [0.003, 0.002] }).fill(STEEL) // prettier-ignore
+      const bowl = loft([[0.72, 0.25], [0.78, 0.8], [0.88, 1], [0.96, 0.75], [1, 0.3]].map(([y, k]) => ({ c: [0, y * L, 0] as V3, rx: 0.026 * k * b, ry: 0.007 * b })), { seg: 14, steps: 3, up: [0, 0, 1], round: [0.003, 0.002] }).fill(STEEL) // prettier-ignore
+      const syrup = blob(0.02 * b, 2)
+        .fill(o.style ? ink('#6b3a16') : ink('#b3202e'))
+        .place([0, L * 0.87, 0], [0, 0, 0], [0.95, 1.2, 0.72])
+      return { parts: [syrup], metal: [arm, bowl], grip: { at: [0, L * 0.22, 0], along: [0, 1, 0], out: [0, 0, 1] }, mouth: { at: [0, L, 0], along: [0, 1, 0] } }
+    },
+  ],
+  scissors: [
+    'מספריים',
+    ['לנייר', 'של ילדים'],
+    (o) => {
+      const b = o.big
+      const c = o.style ? o.main : dark(o.main, 0.7)
+      const tip = o.style ? 0.1 : 0.125
+      // a little open: two blades that cross at their pin, a ring for the thumb and one for the fingers
+      const half = (s: number) => {
+        const blade = loft([[-0.02, 0.0065], [0.02, 0.0085], [0.07, 0.007], [tip, o.style ? 0.005 : 0.0016]].map(([y, k]) => ({ c: [0, y * b, s * 0.0014 * b] as V3, rx: k * b, ry: 0.0013 * b })), { seg: 10, steps: 2, up: [0, 0, 1], caps: [true, true] }).fill(STEEL) // prettier-ignore
+        const ring = tube(
+          Array.from({ length: 11 }, (_, k) => {
+            const a = (k / 10) * TAU
+            return [(s * 0.016 + Math.sin(a) * 0.017) * b, (-0.052 + Math.cos(a) * 0.026) * b, 0] as V3
+          }),
+          0.0052 * b,
+          { seg: 8, steps: 2, round: [0.004, 0.004] },
+        ).fill(c)
+        const shank = tube([[0, 0.004 * b, 0], [s * 0.004 * b, -0.016 * b, 0], [s * 0.013 * b, -0.032 * b, 0]], [0.004 * b, 0.0042 * b, 0.005 * b], { seg: 8, steps: 3, round: [0.002, 0.002] }).fill(c) // prettier-ignore
+        return [blade.place([0, 0, 0], [0, 0, s * 0.13]), ring, shank]
+      }
+      const pin = blob(0.0048 * b, 1).fill(dark(STEEL, 0.6))
+      return { parts: [...half(1), ...half(-1), pin], grip: { at: [0, -0.05 * b, 0], along: [0, 1, 0], out: [1, 0, 0] } }
+    },
+  ],
+  cutout: [
+    'צורה גזורה מנייר',
+    ['לב', 'כוכב'],
+    (o) => {
+      const b = o.big
+      const n = 40
+      const line = Array.from({ length: n }, (_, k): [number, number] => {
+        const a = (k / n) * TAU
+        if (o.style) {
+          // (straight from point to dent)
+          const q = Math.abs((((a / TAU) * 5) % 1) - 0.5) * 2
+          const r = (0.05 + 0.055 * q ** 1.4) * b
+          return [Math.sin(a) * r, Math.cos(a) * r]
+        }
+        return [0.0062 * b * 16 * Math.sin(a) ** 3, 0.0062 * b * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]
+      })
+      const s = sheet(line, 0.003, o.main, (x, y) => 0.006 * Math.sin((x / b) * 22 + (y / b) * 9))
+      return { parts: [s], grip: { at: [0.045 * b, -0.02 * b, 0], along: [0, 1, 0], out: [-1, 0, 0] } }
+    },
+  ],
+  sewneedle: [
+    'מחט וחוט',
+    ['חוט אדום', 'חוט כחול'],
+    (o) => {
+      // (larger than life, or nobody sees it) its thread falls from the eye in a bow
+      const b = o.big
+      const c = o.style ? ink('#2f5fa8') : ink('#c8323c')
+      const steel = tube([[0, -0.012 * b, 0], [0, 0.03 * b, 0], [0, 0.07 * b, 0]], [0.0024, 0.0022, 0.0007], { seg: 7, steps: 2, round: [0.001, 0.0005] }).fill(EDGE) // prettier-ignore
+      const thread = tube([[0, -0.01 * b, 0], [0.012 * b, -0.05 * b, 0.004], [0.03 * b, -0.1 * b, 0], [0.018 * b, -0.16 * b, -0.006], [0.034 * b, -0.21 * b, 0]], 0.0019, { seg: 6, steps: 5, round: [0.001, 0.001] }).fill(c) // prettier-ignore
+      return { parts: [thread], metal: [steel], grip: { at: [0, 0.008 * b, 0], along: [0, 1, 0], out: [0, 0, 1] } }
+    },
+  ],
+  sewn: [
+    'בד עם כפתור',
+    ['משבצות', 'חלק'],
+    (o) => {
+      // held by its upper edge: a cloth with one large button on it, its four holes already full of thread
+      const b = o.big
+      const [w, h] = [0.24 * b, 0.21 * b]
+      const s = page(w, h, 0.006, o.main, 14, 14)
+      const pale = mixC(o.main, WHITE, 0.55)
+      s.paint((x, y) => (!o.style && Math.sin((x / w) * 25) > 0.1 !== Math.sin((y / h) * 22) > 0.1 ? pale : null))
+      s.warp((x, y, z) => [x * (0.9 + (0.1 * y) / h), y - h, z + 0.016 * b * Math.sin((x / w) * 9 + 1) * (1 - (0.7 * y) / h)])
+      const at: V3 = [0.02 * b, -0.075 * b, 0.014 * b]
+      const button = spin([[0, 0], [0.021 * b, 0], [0.023 * b, 0.003 * b], [0.021 * b, 0.007 * b], [0.015 * b, 0.0055 * b], [0, 0.0055 * b]], 18) // prettier-ignore
+        .fill(mixC(o.main, [0.25, 0.15, 0.1], 0.75))
+        .place(at, [Math.PI / 2, 0, 0])
+      const holes = [-1, 1].map((k) => box(0.003 * b, 0.014 * b, 0.004 * b, WHITE).place([at[0] + k * 0.004 * b, at[1] - 0.007 * b, at[2] + 0.0055 * b]))
+      return { parts: [s, button, ...holes], grip: { at: [0.075 * b, -0.014 * b, 0], along: [0, 1, 0], out: [-1, 0, 0] } }
     },
   ],
 }

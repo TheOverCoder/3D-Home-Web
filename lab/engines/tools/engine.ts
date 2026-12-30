@@ -126,7 +126,14 @@ const IS: Record<string, [Matter, Matter?]> = {
   shoe: ['paint'],
   hairtowel: ['cloth'],
   turban: ['cloth'],
+  bigphone: ['glaze'],
   pebble: ['stone'],
+  thermometer: ['glaze'],
+  spoonful: ['food'],
+  scissors: ['paint'],
+  cutout: ['paper'],
+  sewneedle: ['cloth'],
+  sewn: ['cloth'],
 }
 const WOODS = ['#b08455', '#8a6440', '#c9a06a', '#6b4a30', '#a47c52']
 const INKS = ['#c8473f', '#2f6f8f', '#3f7a52', '#e0a63a', '#5b4a72', '#d9734e', '#47678c', '#8c3548', '#2f7f7b', '#e8dcc4']

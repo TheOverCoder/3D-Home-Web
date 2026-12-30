@@ -117,5 +117,12 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   shoe: [0.5, 0],
   hairtowel: [0.3, 0],
   turban: [0.3, 0],
+  bigphone: [0.25, 0],
   pebble: [0.05, 0],
+  thermometer: [0.03, 12],
+  spoonful: [0.05, 11],
+  scissors: [0.1, 0],
+  cutout: [0.01, 0],
+  sewneedle: [0.01, 0],
+  sewn: [0.05, 0],
 }
