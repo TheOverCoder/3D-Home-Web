@@ -104,7 +104,7 @@ const engine: Engine<Held> = {
       if (worn > 0.15) s.blend(ink('#7a4528'), (x, y, z) => (worn - 0.15) * 0.7 * Math.max(0, Math.sin(x * 61 + y * 37 + 2) * Math.sin(y * 83 + z * 47 + 1)))
       parts.metal = { shape: s, material: { roughness: 0.42, metalness: 0.35 }, is: 'iron' }
     }
-    if (m.fire) parts.fire = { shape: merge(...m.fire), material: { roughness: 0.75, glow: 1.6 }, castShadow: false, receiveShadow: false }
+    if (m.fire) parts.fire = { is: a, shape: merge(...m.fire), material: { roughness: 0.75, glow: 1.6 }, castShadow: false, receiveShadow: false }
     let [w, h, b, low] = [0, 0, 0, 9]
     for (const p of Object.values(parts))
       for (let k = 0; k < p.shape.p.length; k += 3) {

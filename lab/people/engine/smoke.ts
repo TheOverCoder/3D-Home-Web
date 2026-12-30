@@ -45,7 +45,7 @@ const material = new ShaderMaterial({
       float r = dot(q, q);
       if (r > 1.0 || v.x < 0.002) discard;
       float a = v.x * (1.0 - r) * (1.0 - r);
-      vec3 grey = mix(vec3(0.86, 0.88, 0.9), vec3(0.2, 0.23, 0.33), night);
+      vec3 grey = mix(vec3(0.86, 0.88, 0.9), vec3(0.25, 0.26, 0.31), night);
       gl_FragColor = vec4(mix(grey, vec3(1.6, 0.3, 0.04), v.y), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -167,8 +167,8 @@ export class Smoke {
     // (to the side that the hand is not at, and a little down, out of nobody's face)
     const aside = this.hold.side === 'L' ? -1 : 1
     const go = new Vector3(head.x, 0, head.z).normalize()
-    const side = new Vector3(go.z, 0, -go.x).multiplyScalar(aside * (1.05 + 0.12 * Math.sin(k * 2.1)))
-    go.multiplyScalar(0.8).add(side).setY(0.02 + 0.1 * Math.sin(k * 1.7)).normalize() // prettier-ignore
+    const side = new Vector3(go.z, 0, -go.x).multiplyScalar(aside * (0.8 + 0.12 * Math.sin(k * 2.1)))
+    go.multiplyScalar(0.8).add(side).setY(-0.34 + 0.08 * Math.sin(k * 1.7)).normalize() // prettier-ignore
     const much = Math.min(1, 0.55 + this.drawn * 0.5)
     this.puffs[LINE + k] = {
       at: lips.clone().addScaledVector(head, 0.006),

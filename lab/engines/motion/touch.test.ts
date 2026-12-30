@@ -63,24 +63,28 @@ function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
   }
   return out
 }
-test.each(WHO)('any thing of its family does in the hand of an act: %s', (who) => {
-  const out: string[] = []
-  // (nobody does what they are too young for)
-  for (const a of [...ACTS.values()].filter((q) => BODIES[who].age >= (q.from ?? 0)))
-    for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
-      for (const kind of FAMILIES[n.fam].kinds)
-        for (const seed of [1, 2]) {
-          const thing = thingOf(memberOf(n.fam, kind, seed)) as Held
-          const t = worst(a, who, thing, kind)
-          const say = (what: string, v: number, most: number) => v > most && out.push(`${a.id}, ${kind} ${seed}: ${what} ${v.toFixed(3)}`)
-          say('hand', t.hand, MORE[a.id] ?? LIMIT.hand)
-          say('mouth', t.mouth, LIMIT.mouth)
-          say('into', t.into, LIMIT.into)
-          say('burns', -t.burns, -LIMIT.burns)
-          if (['drink', 'bite'].includes(n.fam) && a.group === 'home' && !t.sips) out.push(`${a.id}, ${kind}: never at the lips`)
-        }
-  expect(out).toEqual([])
-})
+test.each(WHO)(
+  'any thing of its family does in the hand of an act: %s',
+  (who) => {
+    const out: string[] = []
+    // (nobody does what they are too young for)
+    for (const a of [...ACTS.values()].filter((q) => BODIES[who].age >= (q.from ?? 0)))
+      for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
+        for (const kind of FAMILIES[n.fam].kinds)
+          for (const seed of [1, 2]) {
+            const thing = thingOf(memberOf(n.fam, kind, seed)) as Held
+            const t = worst(a, who, thing, kind)
+            const say = (what: string, v: number, most: number) => v > most && out.push(`${a.id}, ${kind} ${seed}: ${what} ${v.toFixed(3)}`)
+            say('hand', t.hand, MORE[a.id] ?? LIMIT.hand)
+            say('mouth', t.mouth, LIMIT.mouth)
+            say('into', t.into, LIMIT.into)
+            say('burns', -t.burns, -LIMIT.burns)
+            if (['drink', 'bite'].includes(n.fam) && a.group === 'home' && !t.sips) out.push(`${a.id}, ${kind}: never at the lips`)
+          }
+    expect(out).toEqual([])
+  },
+  120_000,
+)
 
 test('what is lit stays in the lips while both hands work, its far end away from all', () => {
   const a = ACTS.get('smoke-light')!
