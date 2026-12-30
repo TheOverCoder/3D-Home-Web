@@ -1,3 +1,4 @@
+import type { Character } from '../../life/temper'
 import type { Block, Life, Offer, Person, Rows, Scene, Trait } from '../../life/rows'
 
 // Who is out on the street and in the brook's park, and what they do there: the game's own rows for the living world's
@@ -125,3 +126,19 @@ export const STROLL_PEOPLE: readonly Person[] = [
 ]
 
 export const STROLL_ROWS: Rows = { offers: OFFERS, scenes: SCENES, lives: LIVES, traits: TRAITS, events: [] }
+
+/** Who each of them is, as it is seen in how they move (src/life/temper.ts): the same path, and nobody walks it alike. */
+export const STROLL_CHARACTERS: Readonly<Record<string, Character>> = {
+  couple: 'romantic',
+  sitter: 'careful',
+  jogger: 'fighter',
+  passer: 'busy',
+  visitor: 'showman',
+  walker: 'dreamer',
+  feeder: 'grump',
+  runner: 'busy',
+  student: 'shy',
+  owl: 'dreamer',
+  nurse: 'playful',
+  gardener: 'careful',
+}

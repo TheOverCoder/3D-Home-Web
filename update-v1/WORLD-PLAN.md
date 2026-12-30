@@ -1,9 +1,9 @@
-# Plan: a world that lives and grows old (waves 1 and 2 built, 30.12.2026)
+# Plan: a world that lives and grows old (waves 1, 2 and 3 built, 30.12.2026)
 
 ## התקציר, בשביל המשתמש
 
 **מה נקבל:** מקום שאנשים מוכרים חיים בו יום שלם לבד, וכל דבר בו יודע להזדקן, להיזנח, להתפרק ולהשתקם, בלי לעצב שום דבר מחדש.
-קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **גל 1 וגל 2 נבנו (30.12), במעבדה בלבד. גל 3 מחכה לכן שלך.**
+קודם במעבדה, ולמשחק רק אחרי שראית ואישרת. **שלושת הגלים נבנו (30.12), וגל 3 כבר בתוך המשחק** (סעיף 10).
 
 **שני הקווים:**
 1. **אנשים:** מחשבים לכל אחד יום שלם מראש (לאן, מה, למה), ואז רק מציגים אותו. ככה אף אחד לא עובר דרך אף אחד.
@@ -403,6 +403,26 @@ the doorway one goes through is a dark or warm plane, no room; far copies have n
 2. **An abandoned corner of the farm that the player restores.** What it costs and gives is a small design of its own, for the user's yes.
 3. **The budget**: near and far, no new debt in `05`; the engines' bodies are a separate step with a budget of their own.
 4. **Tests**: the save, the random player, the areas.
+
+### What wave 3 brought (30.12)
+
+**The engines first, in this order:** people notice the player, greet and make way (`src/life/notice.ts`); a thing's kilos against someone's
+strength (`src/life/load.ts`), with a log, a stone and a bench that two carry; who they are seen in how they move (`src/life/temper.ts`: nine
+characters); a stop and a look before an act; the hand closing by the thickness, and fridges, drawers and cupboards opened by their handles.
+
+**Then the game.** The brain is `src/life`, one for the lab and the game. On the game's own light bodies (`src/farm/life`: days written in a worker,
+one pose for all, each with a character of their own):
+- the thirteen strollers of the street and the park live a small day by the farm's hour and rain;
+- the five neighbours, once met, visit the farm once a day, at most two at once: the crops, a pen, a bench, a planter, the mailbox, a greeting. They
+  change nothing: no coin, no sale, nothing saved;
+- the park's old corner (`src/data/corner.ts`): fifteen presses bring it back in five steps; it costs and pays nothing, and from the next
+  morning people sit in it.
+
+**Went otherwise than planned:** the abandoned corner is in the park and not on the farm (nothing there is in the way of what a player builds), and
+it is free, so it moves no balance. A reach to a low place bent the knees twice, over the act's own bend, and one of two stayed crouched
+through a whole lift: found only when the two pieces of work met. Logs and stones had rows and no town had a place for them: counted, not assumed.
+
+**Left:** `ISSUES.md` W20 to W22. **Not known: the phone.** Not in the game: weight, doors and the engines' own bodies (they need a budget of their own).
 
 ## 11. How exact this is
 

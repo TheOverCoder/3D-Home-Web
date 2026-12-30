@@ -69,7 +69,8 @@ paths:
   the day of a person of the living world's brain (`src/life`; the game's rows for it, the park as its `World` and its
   clock are `src/farm/life`: who is out in which hours, what is done where, the paving as the only ground; the days
   written in a worker by the farm's hour and rain, begun anew at any jump of the hour) — posed by `poseByLife`
-  (`src/farm/life/pose.ts`: what is played moves the hands, nothing is held; they look at the player, nod, wave and step
+  (`src/farm/life/pose.ts`: what is played moves the hands, nothing is held; each moves by their character,
+  `STROLL_CHARACTERS`, one a person out of `src/life/temper.ts`; they look at the player, nod, wave and step
   aside by `src/life/notice.ts`), drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them, and
   `SEATED_PEOPLE` those who wear the seated legs: a crowd's part draws no more than it was made for, `12-models`
   counts them), never saved, never east of the car park; their hour stands still at one moment of a morning where the
@@ -82,5 +83,6 @@ paths:
 - The park's old corner (`src/data/corner.ts`: where all of it stands, its five steps of three presses;
   `farm.corner`, 0 to 15, only forwards; `tendCorner`): it costs and pays nothing, no coins, no XP, and no mark leads
   to it. `cornerModel(n)` (`src/models/corner.ts`) is the whole of it after n presses, in three meshes: its age is the
-  `worn` material's numbers, never another material. `CORNER_SEATS` are its seats, for use once `cornerDone()`.
+  `worn` material's numbers, never another material. `CORNER_SEATS` are its seats, for use once `cornerDone()`: the
+  strollers sit there from the next small hours on (nobody is out then; `src/farm/strollPeople.ts`).
   `52-corner` plays it.

@@ -1,9 +1,10 @@
 import { seen, type Gaze, type Notice, type Seen } from '../../life/notice'
 import type { Move } from '../../life/rows'
+import { CHARACTERS, type Character } from '../../life/temper'
 import type { Parts } from '../../lib/sculpt'
 import { PersonRig, type PersonLook } from '../../models/person'
 import { bodyAt, lifeNotice, seenAs, type BodyRow, type Out } from './bodies'
-import { poseByLife, posed, type Manner, type Posed } from './pose'
+import { mannerOf, poseByLife, posed, type Manner, type Posed } from './pose'
 
 // A few bodies that live by the brain, kept together: put where their lists have them, noticing the player, posed and
 // written into a crowd's parts (the buyers': crowdGuests in src/farm/Visitors.tsx), so none costs a draw of their own.
@@ -14,12 +15,14 @@ export interface CrowdRow extends BodyRow {
   /** the traits of the person whose day they live (how readily they greet) */
   traits: readonly string[]
   kid?: true
-  manner?: Manner
+  /** who they are, as it is seen in how they move (src/life/temper.ts) */
+  character?: Character
 }
 interface Body {
   row: CrowdRow
   rig: PersonRig
   kept: Posed
+  manner?: Manner
   out: Out | null
   /** a greeting asked for by hand (a wave to the player), in place of the rule's own */
   hello: Gaze | null
@@ -41,7 +44,7 @@ export class LifeCrowd {
   ) {
     this.bodies = rows.map((row) => {
       const rig = new PersonRig(row.look)
-      return { row, rig, kept: posed(rig), out: null, hello: null }
+      return { row, rig, kept: posed(rig), manner: row.character && mannerOf(CHARACTERS[row.character].temper), out: null, hello: null }
     })
     this.notice = lifeNotice(rows, (k, side) => {
       const o = this.bodies[k].out
@@ -66,7 +69,7 @@ export class LifeCrowd {
     this.bodies.forEach((b, k) => {
       if (b.hello && t >= b.hello.until) b.hello = null
       if (!b.out || !draws(b.out)) return
-      poseByLife(b.rig, b.kept, b.out, t, dt, k * 1.9, b.hello ?? this.notice.of(k), me, b.row.manner)
+      poseByLife(b.rig, b.kept, b.out, t, dt, k * 1.9, b.hello ?? this.notice.of(k), me, b.manner)
       b.rig.write(parts)
       drawn.all++
       if (b.row.look.basket === false) drawn.bare++
@@ -76,7 +79,7 @@ export class LifeCrowd {
   }
   /** Everyone posed where they are at once (a spec asks between two frames). */
   settle(t: number) {
-    for (const b of this.bodies) if (b.out) poseByLife(b.rig, b.kept, b.out, t, 1, 0)
+    for (const b of this.bodies) if (b.out) poseByLife(b.rig, b.kept, b.out, t, 1, 0, null, null, b.manner)
   }
   /** Body `k` waves to the player now. */
   hello(k: number, t: number) {

@@ -18,7 +18,7 @@ import { LiveDays } from '../life/live'
 import { farm, metNeighbours, placesAway, stepsBusy, weatherNow } from '../state'
 import { crowdGuests, crowdHolds, crowdSpeakers } from '../Visitors'
 import { wets } from '../weather'
-import { VISITS, dayOf, farmPlan, visitShows } from './day'
+import { NEIGHBOUR_CHARACTERS, VISITS, dayOf, farmPlan, visitShows } from './day'
 import { visitTimes, walksOn, type FarmPlan } from './dayWorld'
 import { heartsOf } from './friends'
 
@@ -119,7 +119,15 @@ function planNow(): { plan: FarmPlan; key: string } {
 export function DayPeople() {
   useEffect(() => {
     const crowd = new LifeCrowd(
-      VISITS.who.map((id) => ({ id, who: id, side: 0, look: { ...personLook(id)!, seated: true, basket: false }, traits: ['neighbour'], ...(id === 'child' ? { kid: true as const } : {}) })),
+      VISITS.who.map((id) => ({
+        id,
+        who: id,
+        side: 0,
+        look: { ...personLook(id)!, seated: true, basket: false },
+        traits: ['neighbour'],
+        character: NEIGHBOUR_CHARACTERS[id],
+        ...(id === 'child' ? { kid: true as const } : {}),
+      })),
       (x, z) => walks(x, z),
     )
     let walks: (x: number, z: number) => boolean = () => false

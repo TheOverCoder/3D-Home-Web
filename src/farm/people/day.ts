@@ -1,3 +1,4 @@
+import type { Character } from '../../life/temper'
 import { GARDEN, GATE } from '../../data/layout'
 import { NEIGHBOUR_IDS, personById, personLook, type NeighbourId } from '../../data/people'
 import { DAY, GATE_SPOT, HOURS, LANE_ENDS, QUEUE, WALK_Z, type Hours } from '../data'
@@ -23,6 +24,9 @@ const PENS: readonly { id: PlaceId; far?: true }[] = [{ id: 'hens', far: true },
 const TRACK = "the tractor's track"
 /** What they are, in the brain's own tongue (shown nowhere yet). */
 const NAMES: Record<string, string> = { baker: 'האופה', teacher: 'המורה', knitter: 'הסורגת', beekeeper: 'הכוורן', child: 'הילדה' }
+
+/** Who each is, as it is seen in how they move (src/life/temper.ts). */
+export const NEIGHBOUR_CHARACTERS: Readonly<Record<NeighbourId, Character>> = { baker: 'showman', teacher: 'busy', knitter: 'careful', beekeeper: 'dreamer', child: 'playful' }
 
 /** The hours a keeper keeps, as two farm hours (`close` past `open`, past midnight too). */
 function hoursOf(h: Hours): { open: number; close: number } {

@@ -75,6 +75,20 @@ test.describe("the park's old corner", () => {
     await page.waitForFunction(() => (window as any).__home.useHome.getState().nearby?.id !== 'corner', null, { timeout: 30_000 })
     await page.keyboard.press('KeyE')
     expect(await page.evaluate(() => (window as any).__home.farm.state.corner)).toBe(CORNER_WHOLE)
+    // and from the next morning on the people of the park sit there: they learn of it in the small hours, nobody out
+    const sat = () =>
+      page.evaluate((seats) => {
+        const people = (window as any).__home.strollers
+        let n = 0
+        for (let h = 8; h <= 19; h += 0.25) {
+          people.hour(h)
+          for (const o of people.now()) if (seats.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < 0.45)) n++
+        }
+        return n
+      }, CORNER_SEATS)
+    expect(await sat()).toBe(0)
+    await page.evaluate(() => (window as any).__home.strollers.hour(3.5))
+    expect(await sat()).toBeGreaterThan(0)
     // the house and back: as it was left
     await onMap(page, 'home')
     await onMap(page, 'farm')

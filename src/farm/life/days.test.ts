@@ -125,6 +125,10 @@ describe('the park’s old corner, once it is as good as new', () => {
 })
 
 describe('the strollers’ clock', () => {
+  it('has an hour in the night when nobody is out: then they learn that the corner is mended', () => {
+    const night = live(new LifeClock(strollWorld), 2 * HOUR, 5 * HOUR)
+    expect(night.some((l) => l.out.every((o) => !o))).toBe(true)
+  }, 120_000)
   it('rain: who is out goes home or under a tree, and fewer are out than on a dry day', () => {
     const [from, to] = [9 * HOUR, 12 * HOUR]
     const rains = (t: number) => t >= 9.5 * HOUR

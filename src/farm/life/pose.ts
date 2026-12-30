@@ -1,5 +1,6 @@
 import { MathUtils, type Group } from 'three'
 import type { Gaze } from '../../life/notice'
+import { PLAIN_TEMPER, howOf, type Temper } from '../../life/temper'
 import { SITTING, type PersonRig } from '../../models/person'
 import type { Out } from './bodies'
 
@@ -89,17 +90,45 @@ const ASIDE = 5
 /** How far the body itself turns to who it greets, standing (the head does the rest). */
 const BODY_ROUND = 0.9
 
-/** How one person moves, as against another (src/life/temper.ts is to give it): the stride's and the arms' swing. */
+/** How one person moves, as against another: what is added to a light body's walk and to what their hands do. */
 export interface Manner {
-  pace?: number
-  arms?: number
+  /** the stride's and the arms' swing, and the beat of what the hands do (1: as usual) */
+  pace: number
+  arms: number
+  beat: number
+  /** how far the arms hang from the body, the back is forward, the head down and to one side (radians) */
+  out: number
+  lean: number
+  bow: number
+  tilt: number
+  /** how far the body rolls from foot to foot (radians), and how springy the step is (1: as usual) */
+  sway: number
+  bounce: number
 }
+/** Who they are (src/life/temper.ts), as a light body can show it: the same numbers the lab's whole bodies go by, a
+ *  little larger, for a body with fewer joints. */
+export function mannerOf(temper: Temper): Manner {
+  const { walk, act } = howOf(temper)
+  const of = (v: number | undefined, by = 1) => (v ?? 0) * by
+  return {
+    pace: 1 + of(walk.pace) + of(walk.stride),
+    arms: Math.max(0.35, 1 + of(walk.swing, 1.6)),
+    beat: 1 + of(act.pace),
+    out: of(walk.armOut, 1.2),
+    lean: of(walk.lean, 0.8),
+    bow: of(walk.bow, 1.8),
+    tilt: of(walk.tilt, 1.4),
+    sway: Math.max(0, 0.02 + of(walk.sway, 0.035)),
+    bounce: Math.max(0.3, 1 + of(walk.bounce, 1.5)),
+  }
+}
+const USUAL = mannerOf(PLAIN_TEMPER)
 
 /** One person posed by where the brain has them (`out`: their middle and src/life/read.ts's `Here`): the legs and arms
  *  swing with the ground covered (wider, with bent elbows, for a run); sitting they are on the seat; there, what is
  *  played moves their hands and head. `gaze`: what they do about somebody (src/life/notice.ts) who is at `at` — the
  *  head turns to them, with a nod or a hand raised, and they step `side` to their left of their way. `t`: seconds that
- *  run on (the hands' time), `seed`: their own beat in it; `manner`: their own way of moving. For any light body that
+ *  run on (the hands' time), `seed`: their own beat in it; `manner`: their own way of moving (`mannerOf`). For any light body that
  *  lives by the brain. */
 export function poseByLife(
   rig: PersonRig,
@@ -110,7 +139,7 @@ export function poseByLife(
   seed = 0,
   gaze?: Readonly<Gaze> | null,
   at?: { x: number; z: number } | null,
-  manner?: Manner,
+  manner: Manner = USUAL,
 ) {
   const { here } = out
   const m = here.move
@@ -127,16 +156,16 @@ export function poseByLife(
   // (a jump of the hour is no stride)
   if (moved < 2) b.phase += moved * (runs ? 3.4 : 5.2)
   const f = b.phase
-  const amp = walking ? (runs ? 0.95 : Math.min(0.55, 0.2 + here.speed * 0.35)) * (manner?.pace ?? 1) : 0
-  const swing = manner?.arms ?? 1
+  const amp = walking ? (runs ? 0.95 : Math.min(0.55, 0.2 + here.speed * 0.35)) * manner.pace : 0
+  const swing = manner.arms
   const sit = !walking && m.seat !== undefined
   const S = SITTING
-  const u = t + seed
+  const u = t * manner.beat + seed
   const h = walking ? null : (ACTS[m.act ?? '']?.(u) ?? (sit ? LAP : HANG))
   const waves = looks && gaze.does === 'wave'
   const since = looks ? t - gaze.from : 0
   // bent forward from the hips, the legs staying under them
-  const lean = sit ? 0 : (h?.lean ?? 0)
+  const lean = sit ? 0 : (h?.lean ?? 0) + (walking ? manner.lean : 0)
   damp(rig.hips, 'x', lean, dt, 6)
   const upright = -rig.hips.rotation.x
   damp(rig.thighL, 'x', sit ? S.thigh : -Math.sin(f) * amp + upright, dt, 12)
@@ -147,8 +176,8 @@ export function poseByLife(
   damp(rig.kneeR, 'x', sit ? S.knee : Math.max(0, -Math.cos(f)) * amp * (runs ? 1.5 : 1.1) + 0.03, dt, 12)
   damp(rig.armL, 'x', h ? h.arm[0] : Math.sin(f) * amp * swing * (runs ? 0.9 : 0.7), dt)
   damp(rig.armR, 'x', waves ? -2.7 : h ? h.arm[1] : -Math.sin(f) * amp * swing * (runs ? 0.9 : 0.7), dt)
-  damp(rig.armL, 'z', h ? h.out[0] : 0.06, dt)
-  damp(rig.armR, 'z', waves ? -0.25 + Math.sin(since * 9) * 0.22 : h ? -h.out[1] : -0.06, dt)
+  damp(rig.armL, 'z', h ? h.out[0] : 0.06 + manner.out, dt)
+  damp(rig.armR, 'z', waves ? -0.25 + Math.sin(since * 9) * 0.22 : h ? -h.out[1] : -0.06 - manner.out, dt)
   damp(rig.elbowL, 'x', h ? h.elbow[0] : runs ? -1.45 : -0.12, dt)
   damp(rig.elbowR, 'x', waves ? -0.5 : h ? h.elbow[1] : runs ? -1.45 : -0.15, dt)
   // the head: to whoever they look at; else as what is played has it, looking about slowly where nothing holds it
@@ -161,8 +190,12 @@ export function poseByLife(
   const about = walking ? 0 : (h?.turn ?? Math.sin(u * 0.33) * (m.act === 'look' ? 0.6 : 0.35))
   const nod = looks && gaze.does === 'nod' && since < 1.1 ? Math.sin(since * 5.7) * 0.2 : 0
   damp(rig.head, 'y', looks ? round : about, dt, looks ? 7 : 3)
-  damp(rig.head, 'x', looks ? Math.max(0, nod) : (h?.head ?? 0), dt, looks ? 9 : 4)
-  const bob = walking ? Math.abs(Math.cos(f)) * (runs ? 0.05 : 0.025) : 0
+  // (held as they hold it: up, down or to one side, but for what the eyes must be on)
+  const own = looks || (h?.head ?? 0) > 0.2 ? 0 : 1
+  damp(rig.head, 'x', looks ? Math.max(0, nod) : (h?.head ?? 0) + own * manner.bow, dt, looks ? 9 : 4)
+  damp(rig.head, 'z', own * manner.tilt, dt, 3)
+  damp(rig.root, 'z', walking && !runs ? Math.sin(f) * manner.sway : 0, dt)
+  const bob = walking ? Math.abs(Math.cos(f)) * (runs ? 0.05 : 0.025) * manner.bounce : 0
   const breathe = walking ? 0 : Math.sin(u * 1.6) * 0.004
   // sitting down and getting up: the hips go down onto the seat and up again, not at once
   const hipsY = sit ? (m.seat ?? BENCH_SEAT) + S.hips + breathe : b.hips + bob + breathe

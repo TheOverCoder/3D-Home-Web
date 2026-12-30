@@ -9,9 +9,9 @@ import type { Parts } from '../lib/sculpt'
 import { DAY } from './data'
 import { LifeCrowd } from './life/crowd'
 import { LiveDays } from './life/live'
-import { STROLL_PEOPLE } from './life/rows'
+import { STROLL_CHARACTERS, STROLL_PEOPLE } from './life/rows'
 import { REACH, walks } from './life/world'
-import { farm, weatherNow } from './state'
+import { cornerDone, farm, weatherNow } from './state'
 import { showsNow, SHOWS } from './strollReach'
 import { STROLLERS } from './strollers'
 import { crowdGuests } from './Visitors'
@@ -40,19 +40,29 @@ export const strollersNow = () => state.crowd?.now() ?? []
 /** Draws the strollers with the buyers' crowd, every frame, while mounted. */
 export function useStrollers() {
   useEffect(() => {
+    // (the park's old corner, as they found it this morning: whoever mends it by day finds people in it from the next)
+    let corner = cornerDone()
     const crowd = new LifeCrowd(
-      STROLLERS.map((row) => ({ ...row, look: steadyLook(row.seed, row.over), traits: STROLL_PEOPLE.find((p) => p.id === row.who)?.traits ?? [] })),
-      walks,
+      STROLLERS.map((row) => ({ ...row, look: steadyLook(row.seed, row.over), traits: STROLL_PEOPLE.find((p) => p.id === row.who)?.traits ?? [], character: STROLL_CHARACTERS[row.who] })),
+      (x, z) => walks(x, z, corner),
       (x, z) => !wet(x, z, 0.08),
     )
     state.crowd = crowd
     // (in play their days are written off the page's thread; where tested, here and at once)
-    const days = new LiveDays({ kind: 'stroll' }, 0, !clock.follows)
+    let days = new LiveDays({ kind: 'stroll', corner }, 0, !clock.follows)
     let last = performance.now()
     /** Everyone where the hour has them (none while their day is not written yet). */
     const place = () => {
       const got = days.days(clock.t)
       crowd.place(got?.lists ?? null, clock.t - (got?.origin ?? 0))
+    }
+    /** The corner as it is now, taken in the small hours: nobody is out then, so nobody is seen to change their mind
+     *  (another save's park, not mended yet: at once). */
+    const looksAtCorner = () => {
+      if (cornerDone() === corner || !(corner || (days.days(clock.t) && crowd.bodies.every((b) => !b.out)))) return
+      corner = !corner
+      days.end()
+      days = new LiveDays({ kind: 'stroll', corner }, 0, !clock.follows)
     }
     const guest = (parts: Parts) => {
       const now = performance.now()
@@ -65,6 +75,7 @@ export function useStrollers() {
       if (clock.follows || near || days.ahead(clock.t) >= 0) {
         days.tell(clock.t, clock.follows && wets(weatherNow()), now / 1000)
         place()
+        looksAtCorner()
       }
       // (living on whether seen or not; posed and drawn only while the haze still shows them)
       state.drawn = crowd.step(parts, clock.t, dt, p, (o) => showsNow(o.x, o.z, SHOWS.people))
@@ -74,6 +85,7 @@ export function useStrollers() {
     const settle = () => {
       days.tell(clock.t, false, performance.now() / 1000)
       place()
+      looksAtCorner()
       crowd.settle(clock.t)
     }
     debugSet('strollers', {
