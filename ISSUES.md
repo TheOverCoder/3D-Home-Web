@@ -22,6 +22,7 @@
 | W19 | במנוע המקומות (בדף הניסיון, לא במשחק): במעט טירות וכפרי אגדה אין מקום לכוורות או ללוח, והדף עובר למספר הבא | כלום | פתוח, קטן |
 | W25 | במנוע החיים (בדף הניסיון, לא במשחק): שניים שנושאים ספסל החזיקו אותו, בשני עולמות מתוך 160, סנטימטר או שניים רחוק מדי | כלום: זה עוד לא במשחק | לשים לב: לא חזר ב-160 עולמות |
 | W26 | במנוע החיים (בדף הניסיון, לא במשחק): מי שנכנס לתא שירותים נעלם מאחורי הדלת בלי שיד נוגעת בידית | כלום: זה עוד לא במשחק | פתוח |
+| W27 | במנוע הבגדים (בדף הניסיון, לא במשחק): בכמה זוגות בגדים בודדים בד מציץ דרך בד (גרב מעל מכנס צר, שמלה מתחת לבלייזר) | כלום: זה עוד לא במשחק | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -197,14 +198,13 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 has two shutter boards whose open backs the checker does not find covered; nothing of it is seen. See it with `trial` over
 that seed (`any mix`). A model checker would refuse it in the game, so mend it before a building of the engine goes in.
 
-### W16. The motion engine: a few hard acts still press an arm into the body (the lab, not the game)
+### W16. The motion engine: a few hard acts still press an arm into a leg (the lab, not the game)
 
-`lab/engines/motion/apart.test.ts`, `MORE`: over all acts and four bodies an arm goes in no more than 3 cm (flesh gives way, a
-sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
-squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
-second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
-Slowed or hurried by a strong temper (`ENDS` there) other moments are seen: petting low up to 8 cm, picking up what was recorded 7.5,
-planting 4.5, a net 10.5. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
+`lab/engines/motion/apart.test.ts`: over all acts and four bodies an arm goes in no more than 3 cm (flesh gives way, a sleeve is
+thick). Slowed or hurried by a strong temper (`ENDS` there) other moments of a crouch are seen: what is put down goes 3.5 to 7 cm into
+a leg, planting 4.1. The idea: the act's own path goes round the knee (its key poses), not a stronger push; for the things put down,
+the way from the chest to the ground and back (`put-…` in `motion/acts/carry.ts`; two tries mended one thing and spoiled another).
+To check: take the act off `ENDS`. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
 
 ### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
 
@@ -258,9 +258,6 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
-- `lab/engines/motion/apart.test.ts` lets the deepest moments of a few acts press an arm 7 to 10 cm into the body: at the far ends of a
-  temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
-  `solve.ts`. To check: put its limits back.
 
 ### W23. Homes with rooms: what is left (the lab, not the game)
 
@@ -297,6 +294,18 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - **Fix's idea:** the last second of the way in and the first of the way out are played as those acts (`lab/engines/life/play.ts`),
   with the leaf where the hand is. A player sees a door that is opened.
 - **Check:** a test in `play.test.ts`: the hand is at the handle as the door goes.
+
+### W27. Cloth through cloth, what is left after the forties (the lab, not the game)
+
+- **What:** single pairs of garments, each on one body of the 160 looked at: a sock's edge comes out in points over a narrow
+  trouser leg above clogs (4415810); a silk dress stands before a blazer's hem on one side (6323402); an end of a trouser pocket's
+  thread shows under a denim jacket (7054384); a skirt's button lies on a jumper's hem (1845902); a thread or two of overalls by the
+  edge of an open cardigan (1545137).
+- **To see:** the engines page, `#checks/forty/1` to `/3`, the person of that seed.
+- **Fix's idea:** `shaped` in `lab/people/engine/assemble.ts` presses in what is hidden or dark; it does not know which way the outer
+  garment was bent. Pressing socks further brings the foot out through them (tried). Better: hold the inner corner under the outer
+  garment's own surface, or, for a pair that comes again, a line in `lab/people/engine/rules.ts`.
+- **Check:** the same people again, and `lab/people/engine/engine.test.ts`.
 
 ### W12. The edit mode's camera over the park
 

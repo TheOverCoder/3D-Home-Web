@@ -25,8 +25,6 @@ beforeAll(() => {
 })
 /** metres; `into` radians; `burns`: of so short a thing the fingers have the middle, and its end is not far from them */
 const LIMIT = { hand: 0.06, mouth: 0.01, into: 0.61, burns: 0.015, seat: 0.02, rim: 0.05 }
-/** What is not there yet: a strong arm does not fold enough to dig close before the knees. */
-const MORE: Record<string, number> = { 'dig-low': 0.11 }
 
 /** One act by one body with one thing in the place of its `at`th: the worst of each number, and how often it was at the lips. */
 function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
@@ -67,7 +65,7 @@ test.each(WHO)(
             const thing = thingOf(memberOf(n.fam, kind, seed)) as Held
             const t = worst(a, who, thing, kind)
             const say = (what: string, v: number, most: number) => v > most && out.push(`${a.id}, ${kind} ${seed}: ${what} ${v.toFixed(3)}`)
-            say('hand', t.hand, MORE[a.id] ?? LIMIT.hand)
+            say('hand', t.hand, LIMIT.hand)
             say('mouth', t.mouth, LIMIT.mouth)
             say('into', t.into, LIMIT.into)
             say('burns', -t.burns, -LIMIT.burns)

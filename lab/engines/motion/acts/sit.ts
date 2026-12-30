@@ -176,12 +176,13 @@ export const SIT: Act[] = [
     upper: { arms: 'both', back: 0.6 },
     base: { L: ['chest', -0.13, -0.46, 0.55], R: ['chest', -0.13, -0.46, 0.55], Lthumb: [0, 1, 0.25], Rthumb: [0, 1, 0.25], Lfi: 0.8, Rfi: 0.8, nx: 0.3, bx: 0.05 },
     keys: [
-      [0, { ny: 0.07, R: ['chest', -0.13, -0.46, 0.55] }],
+      [0, { ny: 0.07, Rfi: 0.8, Rthumb: [0, 1, 0.25], Rsw: 0 }],
       [0.4, { ny: -0.07 }],
       [0.44, { ny: 0.07 }],
-      [0.78, { ny: -0.07, R: ['chest', -0.13, -0.46, 0.55] }],
-      [0.84, { R: ['chest', -0.1, -0.36, 0.57], ny: -0.05 }],
-      [0.92, { R: ['chest', -0.38, -0.4, 0.56], ny: 0.02 }],
+      // (a leaf is turned by the fingers and the wrist: the book stays in both hands)
+      [0.78, { ny: -0.07, Rfi: 0.8, Rthumb: [0, 1, 0.25], Rsw: 0 }],
+      [0.84, { Rfi: 0.1, Rthumb: [-0.35, 0.95, 0.3], Rsw: 0.35, ny: -0.05 }],
+      [0.92, { Rfi: 1.1, Rthumb: [0.7, 0.7, 0.2], Rsw: 0.45, ny: 0.02 }],
     ],
   }),
   act('write', 'כותבים', 'home', 2.6, {
@@ -327,7 +328,7 @@ export const SIT: Act[] = [
       [0, { R: ['chest', 0.0, -0.55, 0.5], Rthumb: [-0.2, 0.7, -0.6], nx: 0.04, bx: 0 }],
       [0.2, { R: ['lips', 0, -0.008, 0.03], Rinto: [0, 0.28, -0.96], nx: 0.1, bx: 0.05, Rsw: -0.3 }],
       [0.27, { R: ['lips', 0, -0.003, -0.006], nx: 0.02 }],
-      [0.33, { R: ['lips', 0.02, -0.05, 0.05], Rinto: [0, 0.5, -0.85], nx: -0.1, nz: 0.05 }],
+      [0.33, { R: ['lips', 0.02, -0.05, 0.05], Rinto: [0, 0.36, -0.93], nx: -0.1, nz: 0.05 }],
       [0.5, { R: ['chest', 0.0, -0.55, 0.5], Rthumb: [-0.2, 0.7, -0.6], nx: 0.02, nz: 0, bx: 0, Rsw: 0 }],
     ],
     play: (p, c) => {
@@ -389,7 +390,7 @@ export const SIT: Act[] = [
     upper: { arms: 'both', back: 0.7 },
     talks: true,
     holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
-    base: { R: ['head', 0.105, 0.045, 0.03], Rpalm: [1, 0.05, -0.15], Rfi: 0.75, Rsw: 0.05, nz: -0.1, Lfi: 0.25 },
+    base: { R: ['head', 0.128, 0.045, 0.034], Rpalm: [1, 0.05, -0.15], Rfi: 0.75, Rsw: 0.05, nz: -0.1, Lfi: 0.25 },
     keys: [
       [0, { L: ['chest', 0.0, -0.75, 0.46], Lwt: 0.2, nx: 0.02, ny: 0.05 }],
       [0.18, { L: ['chest', 0.2, -0.55, 0.62], Lwt: -0.8, nx: 0.08, bx: 0.03 }],
@@ -428,6 +429,12 @@ export const SIT: Act[] = [
       [0.62, { R: ['chest', -0.26, -0.36, 0.5], L: ['chest', -0.34, -0.42, 0.46], nx: -0.16, bx: -0.06, nz: 0.12 }],
       [0.8, { nx: -0.08, nz: 0.1 }],
     ],
+    // (as far before a child's large face as before a grown one's: ./work.ts, `big`)
+    play: (p, c) => {
+      const out = 0.05 + (0.14 * Math.max(0, c.f.head - c.f.k)) / c.f.arm
+      p.Rz += out
+      p.Lz += out
+    },
   }),
   act('pick-flower', 'קוטפים פרח', 'field', 3.4, {
     tags: ['garden'],

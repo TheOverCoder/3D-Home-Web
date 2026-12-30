@@ -45,12 +45,27 @@ export function clash(a: Card, b: Card): 'instead' | 'bulk' | 'collar' | null {
   const [o, i] = goesOver(a, b) ? [a, b] : [b, a]
   if (goesOver(o, i) && o.takes && (i.bulk ?? 1) > o.takes) return 'bulk'
   const pair = (x: string, y: string) => (tag(a, x) && tag(b, y)) || (tag(a, y) && tag(b, x))
-  // (braces lie on a shirt tucked into trousers, and on nothing thicker or looser)
+  // (braces lie on a shirt tucked into trousers, and on nothing thicker or looser; a bag's straps lie where they do)
   const [n, t] = a.slot === 'neck' ? [a, b] : [b, a]
+  if (tag(n, 'braces') && t.slot === 'back') return 'bulk'
   if (tag(n, 'braces') && ((t.slot === 'top' && !t.tuck) || (t.slot === 'bottom' && (tag(t, 'bib') || tag(t, 'skirt'))))) return 'bulk'
+  // (two bibs: the one's straps come out between the other's)
+  if (o.slot === 'over' && tag(o, 'bib') && tag(i, 'bib')) return 'bulk'
   // (a wide collar lies over what is worn, never under a jacket)
   if (tag(i, 'leaf') && i.slot === 'top' && ((o.slot === 'over' && !tag(o, 'bib')) || tag(n, 'braces'))) return 'collar'
-  if (pair('hood', 'collar') || pair('hood', 'round') || pair('tie', 'plain') || pair('bib', 'out') || pair('bib', 'suit') || pair('bib', 'vest') || pair('bib', 'full') || pair('tall', 'wide'))
+  if (
+    pair('hood', 'collar') ||
+    pair('hood', 'round') ||
+    pair('tie', 'plain') ||
+    pair('bib', 'out') ||
+    pair('bib', 'suit') ||
+    pair('bib', 'vest') ||
+    pair('bib', 'full') ||
+    pair('tall', 'wide') ||
+    pair('tail', 'skirt') ||
+    pair('low', 'full') ||
+    pair('net', 'coat')
+  )
     return 'collar'
   return null
 }

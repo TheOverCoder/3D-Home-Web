@@ -29,6 +29,8 @@ export const lookOf = (c: Cloth): { kind: Kind; look: V3; look2: V3 } => ({ kind
 
 /** A way round that a whole number of every pattern goes into (they all repeat in 0.0625): no torn flower at the back. */
 export const fit = (r: number) => (Math.max(1, Math.round((r * Math.PI * 2) / 0.0625)) * 0.0625) / (Math.PI * 2)
+/** Where round the hips the middle of a leg's front is, in the cloth's own metres: a print on a knee is measured from it. */
+export const LEG_AT = Math.atan2(0.093, 0.1) * fit(0.155)
 /** The way round a hem, `r` its true radius: `own` is the radius its pattern was laid out with. */
 export const round = (own: number, r: number): Along => {
   const k = fit(r) / own

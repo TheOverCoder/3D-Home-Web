@@ -69,7 +69,7 @@ const SLAPS: Key = { L: ['room', -0.03, 0.012, 0.03], Lpalm: [0, -1, 0], Lsw: 0.
 
 export const PACK: Pack = {
   faces: {
-    shy: { smileL: 0.3, smileR: 0.22, press: 0.4, browIn: 0.5, blinkL: 0.22, blinkR: 0.22 },
+    shy: { smileL: 0.6, smileR: 0.5, press: 0.2, browIn: 0.2, browOut: 0.15, blinkL: 0.4, blinkR: 0.4 },
     toot: { round: 0.8, press: 0.4, browOut: 0.6, squint: 0.3 },
   },
   carried: { juice: 'carry-cup', partyhorn: 'carry-small', confetti: 'carry-small', confettifly: 'carry-two', cakeplate: 'carry-plate', cakefork: 'carry-small', shaker: 'carry-small' },
@@ -355,8 +355,10 @@ export const PACK: Pack = {
       tags: ['feel', 'dance'],
       mood: 'shy',
       vary: 0.03,
-      // one hand holds on to the other arm, the toes in, the eyes on the floor; but the foot has heard the music
-      base: { L: ['body', -0.62, 0.42, 0.03], Lwt: 0.6, Lfi: 0.75, Rfw: 0.1, Rout: 0.02, Rel: 0.25, Rfi: 0.6, FLt: -0.12, FRt: -0.2, FRz: 0.1, bx: 0.1, pz: 0.03, bz: -0.03 },
+      // (it is behind their back)
+      needs: { fam: 'wall', at: 'stand', place: [0, 0, 0] },
+      // one hand holds the other low before them, the toes in, the eyes on the floor; but the foot has heard the music
+      base: { L: ['body', 0.06, 0.1, 0.06], R: ['body', 0.06, 0.04, 0.03], Lfi: 0.8, Rfi: 0.6, Lsw: 0, Rsw: 0, FLt: -0.12, FRt: -0.2, FRz: 0.1, bx: 0.02, pz: 0.03, bz: -0.03 },
       keys: [
         [0, { nx: 0.38, ny: 0.1, nz: 0.08 }],
         [0.34, { nx: 0.4, ny: 0.05, nz: 0.08 }],

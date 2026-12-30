@@ -3,7 +3,7 @@ import { creator } from '../../people/creator/app'
 import { dice } from '../base/dice'
 import { began, caresOf, things } from '../../../src/life/care'
 import { arrives, moveAt, read } from '../../../src/life/read'
-import { faults } from '../../../src/life/rules'
+import { judging } from '../../../src/life/rules'
 import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type State, type World } from '../../../src/life/rows'
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
@@ -331,16 +331,18 @@ export class Life {
   }
   /** The days that were written so far, for the checks that are always on; null where a hand had a part in them (a rain that was
    *  called, a wish given, a place left by all): the judge would have to be told of it. */
-  lived(): { key: string; now: () => Now } | null {
-    const { world, state } = this
+  lived(): { key: string; now: () => Generator<void, Now> } | null {
+    const { world, state, n } = this
     if (!world || !state || !this.play || world.left || this.stirs) return null
     const day = dayOf(state.until)
     return {
       key: `life ${this.n} ${world.month} ${day}`,
-      now: () => ({
-        place: { n: this.n, world, rooms: roomsOf(world), days: day, lists: state.lists, faults: faults(world, state) },
-        show: (n, t, who) => ({ tab: 'life', n, month: world.month!, folk: !world.people.every((p) => LOOKS[p.id]), t, ...(who && { who }) }),
-      }),
+      *now() {
+        return {
+          place: { n, world, rooms: roomsOf(world), days: day, lists: state.lists, faults: yield* judging(world, state) },
+          show: (n, t, who) => ({ tab: 'life', n, month: world.month!, folk: !world.people.every((p) => LOOKS[p.id]), t, ...(who && { who }) }),
+        }
+      },
     }
   }
   private written = () => this.state!.until >= (dayOf(this.t) + 1) * DAY + 2 * HOUR

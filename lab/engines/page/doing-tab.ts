@@ -281,11 +281,14 @@ function show(top = false) {
   const y = scrollY
   const key = `${d.view} ${d.tags.join()}`
   const old = key === was ? [...into().querySelectorAll('.line')].map((l) => l.scrollLeft) : []
-  into().replaceChildren(...VIEWS[d.view](s))
+  const bar = d.view === 'who' && above?.seed === s.seed ? [above.bar] : []
+  into().replaceChildren(...bar, ...VIEWS[d.view](s))
   for (const [k, l] of [...into().querySelectorAll('.line')].entries()) l.scrollLeft = old[k] ?? 0
   scrollTo({ top: top || key !== was ? 0 : y })
   was = key
   film()
+  // (it lies over their feet)
+  if (bar.length) $('dice').hidden = true
 }
 const step = (next: D.Doing) => {
   d = next
@@ -550,6 +553,19 @@ export function actList(acts: readonly Act[], go: (a: Act) => void, s?: Sheet): 
 }
 /** From another tab: this act is the one that plays once the behaviour tab is open (if whoever is there may do it). */
 export const askFor = (a: Act) => void (d = { ...d, view: 'act', act: a.id, need: null })
+/** Somebody comes, and the tab opens on their sheet with this above it, for as long as it is they who are there. */
+let above: { seed: number; bar: Node } | null = null
+export function askWho(w: Wish & { name: string }, bar: Node) {
+  creator.meet(w)
+  above = { seed: numberOf(w), bar }
+  d = D.start()
+  if (!here) return
+  void quarters(null)
+  meet()
+  store()
+  all(true)
+  scrollTo({ top: 0 })
+}
 /** One round picture that waits is drawn: for a list that is shown while this tab's stage does not draw. */
 export const drawRound = () => rounds?.step()
 

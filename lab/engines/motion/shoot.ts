@@ -14,6 +14,7 @@ import { readClips } from './clips'
 import engine, { ACTS, actOf, carryOf, waysFor, waysIn } from './engine'
 import type { Character } from '../../../src/life/temper'
 import { FACES, type Rest } from './act'
+import { backOf } from './figure'
 import { inHand, sideOf } from './hands'
 import { pieceFor, seatFor } from './needs'
 import type { Mover } from './mover'
@@ -98,8 +99,11 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   if (piece) {
     mv.before(piece.rim, piece.front)
     const { root } = build(piece.thing)
-    root.position.z = piece.front + piece.back
-    root.rotation.y = Math.PI
+    const act = ACTS.get(q.act!)!
+    // (a wall to lean on is behind them: ../../people/engine/hands.ts)
+    const behind = act.needs!.fam === 'wall' && !!act.needs!.place
+    root.position.z = behind ? -backOf(mv.figure) * mv.figure.tall - piece.thing.size[2] : piece.front + piece.back
+    root.rotation.y = behind ? 0 : Math.PI
     s.add(root)
     if (piece.leaf) {
       const swung = new Swung(mv, piece.leaf.handle)

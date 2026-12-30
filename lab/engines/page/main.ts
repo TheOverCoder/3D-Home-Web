@@ -23,7 +23,8 @@ import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
 import { ChecksTab } from './checks-tab'
-import { askFor, doingTab, leaveDoing } from './doing-tab'
+import { askFor, askWho, doingTab, leaveDoing } from './doing-tab'
+import { Forty } from './forty-tab'
 import { Life } from './life'
 import { wear } from '../base/wear'
 import { Panel } from './panel'
@@ -289,6 +290,13 @@ const checks = new ChecksTab(
     }
   },
   (on) => $('engines').classList.toggle('found', on),
+  new Forty(
+    (w, bar) => {
+      askWho(w, bar)
+      go('doing')
+    },
+    () => go('checks'),
+  ),
 )
 /** What is on the screen now, for the checks that are always on: how fast it is drawn, a place's days, or a person. */
 let slow = 0
@@ -299,14 +307,18 @@ setInterval(() => {
   slow = drawn && drawn.fps < SLOW ? slow + 1 : 0
   if (drawn && slow > 3) {
     const [what, { triangles: tris, calls: draws }] = [tabs.find((t) => t.id === now)!.title, drawn.r.info.render]
-    checks.look(`slow ${now}`, () => ({ ...(now === 'life' ? life?.lived()?.now() : {}), screen: { what, tris, draws, fps: drawn.fps, slow: true } }))
+    const l = now === 'life' && life?.lived()
+    checks.look(`slow ${now}`, function* () {
+      return { ...(l ? yield* l.now() : {}), screen: { what, tris, draws, fps: drawn.fps, slow: true } }
+    })
     return
   }
   const l = now === 'life' && life?.lived()
   if (l) return checks.look(l.key, l.now)
   const w = now === 'people' && creator.get()
   if (!w || !creator.cards().size) return
-  checks.look(JSON.stringify([w.figure, w.parts, w.who]), () => {
+  checks.look(JSON.stringify([w.figure, w.parts, w.who]), function* () {
+    yield
     const s = sheetIn(w)
     return { person: { seed: s.seed, w, s }, show: () => ({ tab: 'people', seed: s.seed }) }
   })

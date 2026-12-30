@@ -19,6 +19,9 @@ const held = (x: number, y: number, z: number): Key => ({ L: ['chest', x, y, z],
 const [SHIRT, SHEET] = [-0.09, 0.39]
 /** The palms on a towel over the ears, `up` and down against each other. */
 const rubs = (up: number): Key => ({ L: ['head', 0.165, 0.13 + up, 0.01], R: ['head', 0.165, 0.13 - up, 0.01], Lpalm: [-1, 0, 0], Rpalm: [1, 0, 0] })
+/** Two fingers on what is in the mouth, where it stands out to the right; and the arms round oneself. */
+const IN_MOUTH: Key = { R: ['lips', 0, 0, 0.002], Rinto: [0.46, 0.12, -0.88], Rsw: 0.4 }
+const ROUND: Key = { L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, R: ['body', -0.5, 0.3, 0.075], Rwt: 0.6, Rsw: 0.2 }
 /** A phone held up before the eyes, its glass to them. */
 const GLASS: Key['Rpalm'] = [0.1, -0.15, -1]
 
@@ -141,13 +144,13 @@ export const PACK: Pack = {
           { what: 'iron', hand: 'R' },
           { what: 'folded', hand: 'L' },
         ],
-        base: { Rfi: 1.25, Lfi: 0.1, Rthumb: [1, 0, 0.1], Lpalm: DOWN, Rsw: 0.5, Lsw: 0.4, nx: 0.32, bx: 0.15 },
+        base: { Rfi: 1.25, Lfi: 0.1, Rthumb: [1, 0, 0.1], Lpalm: DOWN, Rsw: 0.5, Lsw: 0.4, nx: 0.32, bx: 0.18 },
         // there and back twice, the trunk with it; then it is lifted, and one sees whether it is smooth
         keys: [
-          [0, { R: ['room', 0.26, 0.1, 0.17], L: ['room', 0.2, 0.06, 0.17], by: -0.08, bz: -0.03 }],
-          [0.2, { R: ['room', 0.02, 0.1, 0.17], by: 0.1, bz: 0.04 }],
-          [0.38, { R: ['room', 0.26, 0.1, 0.17], by: -0.08, bz: -0.03 }],
-          [0.58, { R: ['room', 0.02, 0.1, 0.17], by: 0.1, bz: 0.04, nz: 0 }],
+          [0, { R: ['room', 0.26, 0.13, 0.15], L: ['room', 0.2, 0.06, 0.17], by: -0.08, bz: -0.03 }],
+          [0.2, { R: ['room', 0.02, 0.13, 0.15], by: 0.1, bz: 0.04 }],
+          [0.38, { R: ['room', 0.26, 0.13, 0.15], by: -0.08, bz: -0.03 }],
+          [0.58, { R: ['room', 0.02, 0.13, 0.15], by: 0.1, bz: 0.04, nz: 0 }],
           [0.7, { R: ['room', 0.2, 0.22, 0.09], by: -0.04, bz: -0.02, nz: 0.16 }],
           [0.84, { R: ['room', 0.2, 0.22, 0.09], L: ['room', 0.2, 0.06, 0.17], by: -0.04, bz: -0.02, nz: -0.1 }],
         ],
@@ -223,15 +226,16 @@ export const PACK: Pack = {
       mood: 'think',
       holds: [{ what: 'bigphone', hand: 'R' }],
       base: { Rfi: 0.8, Lfi: 0.3 },
+      // (its lit side a little to their left all the time)
       // nothing here; higher; on the toes to the other side; and there it is, one line of it: do not move now
       keys: [
-        [0, { R: ['chest', -0.1, -0.2, 0.6], Rpalm: [0.18, 0.3, -1], L: HIP, nx: 0.25, bx: 0, bz: 0, pz: 0, ny: 0, by: 0, hy: 0, FLp: 0, FRp: 0 }],
-        [0.2, { R: ['chest', 0.35, 0.8, 0.35], Rpalm: [0.2, -0.6, -1], L: HIP, nx: -0.4, ny: -0.3, bx: -0.1, bz: 0.1, FLp: 0, FRp: 0 }],
-        [0.32, { R: ['chest', 0.35, 0.8, 0.35], Rpalm: [0.2, -0.6, -1], L: HIP, nx: -0.4, ny: -0.3, bx: -0.1, bz: 0.1, by: 0 }],
-        [0.48, { R: ['chest', 0.0, 0.88, 0.3], Rpalm: [0.1, -0.7, -1], L: ['chest', 0.55, -0.55, 0.1], nx: -0.45, ny: 0.1, bx: -0.08, bz: 0.16, by: 0.3, hy: 0.04, FLp: 0.35, FRp: 0.35 }],
-        [0.58, { R: ['chest', 0.0, 0.88, 0.3], Rpalm: [0.1, -0.7, -1], L: ['chest', 0.55, -0.55, 0.1], nx: -0.45, ny: 0.1, bx: -0.08, bz: 0.16, by: 0.3, hy: 0.04, FLp: 0.35, FRp: 0.35 }],
-        [0.68, { R: ['chest', 0.6, 0.62, 0.35], Rpalm: [0.5, -0.5, -1], L: ['chest', 0.5, -0.3, 0.45], Lpalm: DOWN, nx: -0.3, ny: -0.5, bx: 0, bz: -0.24, by: -0.1, hy: -0.05, FLp: 0, FRp: 0 }],
-        [0.88, { R: ['chest', 0.6, 0.62, 0.35], Rpalm: [0.5, -0.5, -1], L: ['chest', 0.5, -0.3, 0.45], Lpalm: DOWN, nx: -0.3, ny: -0.5, bx: 0, bz: -0.24, by: -0.1, hy: -0.05 }],
+        [0, { R: ['chest', -0.1, -0.2, 0.6], Rpalm: [0.95, 0.3, -0.8], L: HIP, nx: 0.25, bx: 0, bz: 0, pz: 0, ny: 0, by: 0, hy: 0, FLp: 0, FRp: 0 }],
+        [0.2, { R: ['chest', 0.35, 0.8, 0.35], Rpalm: [0.8, -0.5, -0.9], L: HIP, nx: -0.4, ny: -0.3, bx: -0.1, bz: 0.1, FLp: 0, FRp: 0 }],
+        [0.32, { R: ['chest', 0.35, 0.8, 0.35], Rpalm: [0.8, -0.5, -0.9], L: HIP, nx: -0.4, ny: -0.3, bx: -0.1, bz: 0.1, by: 0 }],
+        [0.48, { R: ['chest', 0.0, 0.88, 0.3], Rpalm: [0.8, -0.5, -0.9], L: ['chest', 0.55, -0.55, 0.1], nx: -0.45, ny: 0.1, bx: -0.08, bz: 0.16, by: 0.3, hy: 0.04, FLp: 0.35, FRp: 0.35 }],
+        [0.58, { R: ['chest', 0.0, 0.88, 0.3], Rpalm: [0.8, -0.5, -0.9], L: ['chest', 0.55, -0.55, 0.1], nx: -0.45, ny: 0.1, bx: -0.08, bz: 0.16, by: 0.3, hy: 0.04, FLp: 0.35, FRp: 0.35 }],
+        [0.68, { R: ['chest', 0.6, 0.62, 0.35], Rpalm: [0.8, -0.4, -0.9], L: ['chest', 0.5, -0.3, 0.45], Lpalm: DOWN, nx: -0.3, ny: -0.5, bx: 0, bz: -0.24, by: -0.1, hy: -0.05, FLp: 0, FRp: 0 }],
+        [0.88, { R: ['chest', 0.6, 0.62, 0.35], Rpalm: [0.8, -0.4, -0.9], L: ['chest', 0.5, -0.3, 0.45], Lpalm: DOWN, nx: -0.3, ny: -0.5, bx: 0, bz: -0.24, by: -0.1, hy: -0.05 }],
       ],
     }),
     act('video-call', 'שיחת וידאו', 'talk', 6, {
@@ -263,26 +267,27 @@ export const PACK: Pack = {
       base: { Rfi: 0.75, Lfi: 0.3 },
       // flat before the mouth and talked into, the other hand says it too; then away from it, and sent off with one finger
       keys: [
-        [0, { R: ['head', 0.03, -0.075, 0.25], Rpalm: [0.2, 1, -0.35], Rsw: 0.6, L: ['chest', 0.1, -0.6, 0.5], Lpalm: [-0.3, 1, 0], nx: 0.05, nz: 0.08, bx: 0.02 }],
-        [0.16, { R: ['head', 0.03, -0.075, 0.25], Rpalm: [0.2, 1, -0.35], Rsw: 0.6, L: ['chest', 0.3, -0.4, 0.6], Lpalm: [-0.3, 1, 0], nx: -0.05, nz: -0.06 }],
+        [0, { R: ['head', 0.05, -0.08, 0.27], Rpalm: [0.7, 0.75, -0.4], Rsw: 0.6, L: ['chest', 0.1, -0.6, 0.5], Lpalm: [-0.3, 1, 0], nx: 0.05, nz: 0.08, bx: 0.02 }],
+        [0.16, { R: ['head', 0.05, -0.08, 0.27], Rpalm: [0.7, 0.75, -0.4], Rsw: 0.6, L: ['chest', 0.3, -0.4, 0.6], Lpalm: [-0.3, 1, 0], nx: -0.05, nz: -0.06 }],
         [0.32, { L: ['chest', 0.12, -0.55, 0.55], Lpalm: [-0.3, 1, 0], nx: 0.1, nz: 0.08 }],
         [0.48, { L: ['chest', 0.34, -0.38, 0.6], Lpalm: [-0.3, 1, 0], nx: -0.05, nz: -0.06 }],
-        [0.6, { R: ['head', 0.03, -0.075, 0.25], Rpalm: [0.2, 1, -0.35], Rsw: 0.6, L: ['chest', 0.1, -0.5, 0.5], Lpalm: [-0.3, 1, 0], nx: 0.05, nz: 0 }],
-        [0.72, { R: ['chest', -0.2, -0.3, 0.6], Rpalm: [0.3, 0.6, -1], Rsw: 0.2, L: ['chest', -0.2, -0.2, 0.52], Ltip: 1.8, Lpalm: [0, -0.5, 1], nx: 0.35, bx: 0.05 }],
-        [0.78, { L: ['chest', -0.22, -0.28, 0.58], Ltip: 1.8, Lpalm: [0, -0.5, 1], nx: 0.36 }],
-        [0.86, { R: ['chest', -0.2, -0.3, 0.6], Rpalm: [0.3, 0.6, -1], Rsw: 0.2, L: ['chest', 0.1, -0.4, 0.55], Ltip: 1, Lpalm: [-0.3, 1, 0], nx: 0.3 }],
+        [0.6, { R: ['head', 0.05, -0.08, 0.27], Rpalm: [0.7, 0.75, -0.4], Rsw: 0.6, L: ['chest', 0.1, -0.5, 0.5], Lpalm: [-0.3, 1, 0], nx: 0.05, nz: 0 }],
+        [0.72, { R: ['chest', 0.1, -0.15, 0.72], Rpalm: [0.95, 0.4, -0.8], Rsw: 0.2, L: ['chest', -0.2, -0.05, 0.64], Ltip: 1.8, Lpalm: [0, -0.5, 1], nx: 0.35, bx: 0.05 }],
+        [0.78, { L: ['chest', -0.18, -0.1, 0.7], Ltip: 1.8, Lpalm: [0, -0.5, 1], nx: 0.36 }],
+        [0.86, { R: ['chest', 0.1, -0.15, 0.72], Rpalm: [0.95, 0.4, -0.8], Rsw: 0.2, L: ['chest', 0.1, -0.4, 0.55], Ltip: 1, Lpalm: [-0.3, 1, 0], nx: 0.3 }],
       ],
     }),
     act('smell-low', 'מתכופפים להריח פרח', 'field', 7, {
       tags: ['feel', 'nature'],
       mood: 'bliss',
+      needs: { fam: 'tulips', at: 'stand', far: 0.36 },
       base: { FLz: 0.1, FRz: -0.08, Lfi: 0.3, Rfi: 0.5 },
       // down to it, one hand on the knee, the other round its head; one long breath; and up with it still in the nose
       keys: [
         [0, { L: 0, R: 0, bx: 0, px: 0, hy: 0, hz: 0, nx: 0.15 }],
-        [0.2, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.0, 0.7, 0.5], Rpalm: [0.6, 0.6, 0.1], bx: 0.62, px: 0.55, hy: -0.12, hz: -0.16, nx: 0.05 }],
-        [0.34, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.0, 0.72, 0.48], Rpalm: [0.6, 0.6, 0.1], bx: 0.72, px: 0.6, hy: -0.14, hz: -0.17, nx: 0.12, nz: 0.06 }],
-        [0.54, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.0, 0.72, 0.48], Rpalm: [0.6, 0.6, 0.1], bx: 0.64, px: 0.58, hy: -0.13, hz: -0.17, nx: -0.05, nz: 0.12 }],
+        [0.2, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.06, 0.52, 0.46], Rpalm: [0.6, 0.6, 0.1], bx: 0.8, px: 0.62, hy: -0.3, hz: -0.2, nx: 0.0 }],
+        [0.34, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.06, 0.52, 0.46], Rpalm: [0.6, 0.6, 0.1], bx: 0.9, px: 0.66, hy: -0.34, hz: -0.2, nx: 0.05, nz: 0.06 }],
+        [0.54, { L: ['thigh', 0, 0.85, 0.02], R: ['room', 0.06, 0.52, 0.46], Rpalm: [0.6, 0.6, 0.1], bx: 0.86, px: 0.64, hy: -0.33, hz: -0.2, nx: -0.03, nz: 0.12 }],
         [0.72, { L: 0, R: ['body', -0.1, 0.72, 0.02], Rpalm: [0.2, 0, -1], bx: -0.08, px: 0, hy: 0, hz: 0, nx: -0.22, nz: 0.12 }],
         [0.88, { L: 0, R: ['body', -0.1, 0.72, 0.02], Rpalm: [0.2, 0, -1], bx: -0.02, px: 0, hy: 0, hz: 0, nx: -0.12, nz: -0.06 }],
       ],
@@ -343,19 +348,31 @@ export const PACK: Pack = {
       tags: ['feel'],
       mood: 'ill',
       upper: { arms: 'both', back: 0.6 },
-      holds: [{ what: 'thermometer', hand: 'R' }],
-      base: { Rfi: 1.25, Lfi: 0.3 },
-      // under the tongue, an arm round oneself, the eyes on the ceiling; then: how much is it? And a palm on the brow, to be sure
-      keys: [
-        [0, { R: ['chest', 0.05, -0.4, 0.5], Rinto: [0.3, 0.3, -0.9], Rsw: 0.3, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0.1, nz: 0, bx: 0.05 }],
-        [0.13, { R: ['lips', 0, 0, 0.002], Rinto: [0.35, 0.1, -0.93], Rsw: 0.6, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0, nz: 0.08, bx: 0.1 }],
-        [0.34, { R: ['lips', 0, 0, 0.002], Rinto: [0.35, 0.1, -0.93], Rsw: 0.6, nx: -0.06, nz: -0.1, bx: 0.08 }],
-        [0.52, { R: ['lips', 0, 0, 0.002], Rinto: [0.35, 0.1, -0.93], Rsw: 0.6, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0, nz: 0.08, bx: 0.1 }],
-        [0.66, { R: ['chest', -0.18, 0.02, 0.6], Rinto: [0.9, 0.3, 0], Rsw: 0.3, L: ['chest', -0.1, -0.3, 0.45], nx: 0.12, nz: 0.12, bx: 0 }],
-        [0.76, { R: ['chest', -0.18, 0.02, 0.6], Rinto: [0.9, 0.3, 0], Rsw: 0.3, L: ['head', 0.015, 0.135, 0.135], Lpalm: [0, 0, -1], Lsw: 0.7, nx: 0.12, nz: -0.1 }],
-        [0.9, { R: ['chest', -0.18, 0.02, 0.6], Rinto: [0.9, 0.3, 0], Rsw: 0.3, L: ['head', 0.015, 0.135, 0.135], Lpalm: [0, 0, -1], Lsw: 0.7, nx: 0.12, nz: 0.08 }],
+      holds: [
+        { what: 'thermometer', hand: 'R', from: 0.56 },
+        { what: 'feverstick', hand: 'mouth', to: 0.56 },
       ],
-      meets: [{ u: 0.3, hand: 'R', what: 'mouth' }],
+      base: { Rfi: 1.25, Lfi: 0.3, Lsw: 0.2 },
+      // under the tongue, out to the side, both arms round oneself and a shiver; then out with it and as far as the arm goes: how
+      // much is it? And back in: that cannot be
+      keys: [
+        [0, { ...IN_MOUTH, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0, nz: 0, ny: 0, bx: 0.08 }],
+        // (down before the body, not through a broad one)
+        [0.07, { R: ['chest', 0.05, -0.25, 0.66], Rsw: 0.3 }],
+        [0.15, { ...ROUND, nz: 0.1, ny: -0.4, bx: 0.12 }],
+        [0.28, { ...ROUND, nz: -0.1, ny: -0.45, bx: 0.1 }],
+        [0.44, { ...ROUND, nz: 0.06, ny: -0.35, bx: 0.12 }],
+        [0.56, { ...IN_MOUTH, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0, nz: 0, ny: 0, bx: 0.06 }],
+        [0.6, { ...IN_MOUTH, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0, nz: 0, ny: 0, bx: 0.06 }],
+        [0.71, { R: ['chest', 0.2, 0.1, 0.86], Rinto: [0.9, 0.35, 0.1], Rsw: 0.2, nx: 0.02, nz: 0.12, ny: -0.12, bx: -0.08 }],
+        [0.88, { R: ['chest', 0.2, 0.1, 0.8], Rinto: [0.9, 0.35, 0.1], Rsw: 0.2, L: ['body', -0.5, 0.45, 0.03], Lwt: 0.6, nx: 0.05, nz: -0.1, ny: -0.12, bx: 0.02 }],
+      ],
+      meets: [{ u: 0.58, hand: 'R', what: 'mouth' }],
+      play: (p, c) => {
+        // (cold, with a brow that hot)
+        const k = smooth(0.14, 0.2, c.u) * (1 - smooth(0.4, 0.46, c.u))
+        p.by += 0.03 * k * Math.sin(c.u * TAU * 60)
+      },
     }),
     act('sew-button', 'תופרים כפתור', 'sit', 8, {
       tags: ['art', 'fix'],
@@ -383,19 +400,23 @@ export const PACK: Pack = {
     }),
     act('take-medicine', 'כף תרופה', 'home', 8, {
       tags: ['feel'],
-      mood: 'ill',
+      mood: 'sour',
       upper: { arms: 'both', back: 0.6 },
-      holds: [{ what: 'spoonful', hand: 'R' }],
-      base: { Rfi: 1.25, Lfi: 0.3 },
-      // looked at from as far as it can be held; one, two, in with it; and the whole body says how it tastes
+      holds: [
+        { what: 'spoonful', hand: 'R' },
+        { what: 'syrup', hand: 'L' },
+      ],
+      base: { Rfi: 1.25, Lfi: 1.25, L: ['chest', 0.25, -0.1, 0.68], Lthumb: [0, 1, 0.1], Lsw: 0.1 },
+      // the bottle in one hand, the big spoon in the other, looked at from as far as it can be held; in with it; and the whole
+      // body says how it tastes
       keys: [
-        [0, { R: ['chest', 0.05, -0.1, 0.8], Rthumb: [0.5, 0.1, 0.8], Rsw: 0.3, L: 0, nx: -0.05, ny: 0.3, nz: 0.12, bx: -0.1, hy: 0 }],
-        [0.18, { R: ['chest', 0.05, -0.1, 0.8], Rthumb: [0.5, 0.1, 0.8], Rsw: 0.3, L: 0, nx: -0.05, ny: 0.3, nz: 0.12, bx: -0.1 }],
-        [0.3, { R: ['lips', 0, 0, 0.002], Rinto: [0.35, 0.1, -0.93], Rsw: 0.6, L: ['chest', -0.12, -0.12, 0.46], Lpalm: UP, nx: 0, ny: 0, nz: 0, bx: 0.08 }],
-        [0.4, { R: ['lips', 0, 0, 0.002], Rinto: [0.35, 0.1, -0.93], Rsw: 0.6, L: ['chest', -0.12, -0.12, 0.46], Lpalm: UP, nx: -0.05, ny: 0, nz: 0, bx: 0.04 }],
-        [0.52, { R: ['chest', 0.3, -0.5, 0.45], Rthumb: [0.2, 0.6, 0.7], Rsw: 0.8, L: ['chest', -0.05, -0.2, 0.3], Lpalm: [0, 0, 1], Lfi: 1.4, Lsw: 1.1, nx: 0.3, ny: -0.35, bx: 0.2, hy: -0.03 }],
-        [0.74, { R: ['chest', 0.3, -0.5, 0.45], Rthumb: [0.2, 0.6, 0.7], Rsw: 0.8, L: ['chest', -0.05, -0.2, 0.3], Lpalm: [0, 0, 1], Lfi: 1.4, Lsw: 1.1, nx: 0.3, ny: 0.35, bx: 0.2, hy: -0.03 }],
-        [0.88, { R: ['chest', 0.1, -0.5, 0.5], Rthumb: [0.5, 0.3, 0.8], Rsw: 0.3, L: 0, Lfi: 0.3, Lsw: 0, nx: -0.1, ny: 0, nz: 0, bx: -0.08, hy: 0 }],
+        [0, { R: ['chest', 0.1, -0.05, 0.78], Rthumb: [0.8, 0.1, 0.5], Rsw: 0.1, nx: 0, ny: 0.3, nz: 0.12, bx: -0.12, hy: 0 }],
+        [0.2, { R: ['chest', 0.1, -0.05, 0.78], Rthumb: [0.8, 0.1, 0.5], Rsw: 0.1, nx: 0, ny: 0.3, nz: 0.12, bx: -0.12 }],
+        [0.31, { R: ['lips', 0, 0, 0.002], Rinto: [0.42, 0.1, -0.9], Rsw: 0.35, nx: -0.03, ny: 0, nz: 0, bx: 0.06 }],
+        [0.42, { R: ['lips', 0, 0, 0.002], Rinto: [0.42, 0.1, -0.9], Rsw: 0.35, nx: -0.06, ny: 0, nz: 0, bx: 0.04 }],
+        [0.54, { R: ['chest', 0.16, -0.42, 0.6], Rthumb: [0.5, 0.7, 0.4], Rsw: 0.1, nx: 0.12, ny: -0.3, nz: -0.14, bx: 0.14, hy: -0.03 }],
+        [0.74, { R: ['chest', 0.16, -0.42, 0.6], Rthumb: [0.5, 0.7, 0.4], Rsw: 0.1, nx: 0.12, ny: 0.3, nz: 0.14, bx: 0.14, hy: -0.03 }],
+        [0.88, { R: ['chest', 0.14, -0.3, 0.66], Rthumb: [0.7, 0.4, 0.5], Rsw: 0.1, nx: -0.05, ny: 0, nz: 0, bx: -0.04, hy: 0 }],
       ],
       meets: [{ u: 0.35, hand: 'R', what: 'mouth' }],
       play: (p, c) => {
@@ -434,6 +455,7 @@ export const PACK: Pack = {
   faces: {
     basking: { blinkL: 1, blinkR: 1, smileL: 0.45, smileR: 0.45 },
     ill: { blinkL: 0.35, blinkR: 0.35, browIn: 0.6, frown: 0.45 },
+    sour: { squint: 1, browDown: 0.6, browIn: 0.4, press: 0.8, frown: 1, blinkL: 0.5, blinkR: 0.5 },
     squint: { blinkL: 0.35, blinkR: 0.15, press: 0.35, smileL: 0.15 },
   },
   carried: {
@@ -448,7 +470,9 @@ export const PACK: Pack = {
     pebble: 'carry-small',
     bigphone: 'carry-small',
     thermometer: 'carry-small',
+    feverstick: 'carry-small',
     spoonful: 'carry-small',
+    syrup: 'carry-small',
     scissors: 'carry-small',
     cutout: 'carry-small',
     sewneedle: 'carry-small',
@@ -466,13 +490,16 @@ export const PACK: Pack = {
     pebble: 'stone-skip',
     bigphone: 'video-call',
     thermometer: 'take-temperature',
+    feverstick: 'take-temperature',
     spoonful: 'take-medicine',
+    syrup: 'take-medicine',
     scissors: 'cut-paper',
     cutout: 'cut-paper',
     sewneedle: 'sew-button',
     sewn: 'sew-button',
   },
   families: {
+    tulips: { label: 'פרחים להריח', of: 'furniture', kinds: ['tulips'] },
     closet: { label: 'ארון בגדים', of: 'furniture', kinds: ['wardrobe'] },
     table: { label: 'שולחן', of: 'furniture', kinds: ['dining', 'round'] },
     ironboard: { label: 'קרש גיהוץ', of: 'furniture', kinds: ['ironing'] },

@@ -13,6 +13,7 @@ import { fit } from '../base/rows'
 import { anyMix } from '../base/trial'
 import { hexOf, hues, jitter, lch, light, PALETTES, ROLES, strong, unlike } from './colour'
 import cloth, { familyOf, readCloth, THREADS } from './engine'
+import { isShort } from './ease'
 import { dress, OCCASIONS, unlikeness, wordsOf, WORN, type Ask } from './outfit'
 import { ALL_ROUND, CLOTH_KINDS, clothOf, EDGES, pictures, steps, STEPS } from './patterns'
 import { drawingOf, LAYERS, MADE, PAINTS, PLACE_NAMES, PRINT_NAMES, PRINT_SIDE, printBytes, readPrint, seenOn, SIZES, want } from './prints'
@@ -180,6 +181,7 @@ describe('an outfit', () => {
     const strongs = new Set([top, bottom, over].flatMap((w) => (w && strong(w.colors![0]!) > 0.125 ? [w.colors![0]!] : [])))
     if (strongs.size > 1) out.push(`strong colours ${[...strongs].join()}`)
     if (top && unlike(top.colors![0]!, ask.skin) < 0.08) out.push('the colour of the skin')
+    if (parts.hands && [top, bottom].some((w) => w && isShort(w))) out.push('gloves with bare arms or legs')
     if (ask.figure.age < 14 && on.some((c) => WORN.includes(c.slot) && wordsOf(c).has('grown'))) out.push('a child in a grown one')
     return out.map((x) => `${k} ${where}: ${x}`)
   }
@@ -188,6 +190,16 @@ describe('an outfit', () => {
     for (let k = 1; k <= 300; k++) l.push(...wrong(cards, k))
     for (const o of OCCASIONS) for (let k = 1; k <= 12; k++) l.push(...wrong(cards, 1000 + k, o.id))
     expect(l).toEqual([])
+  })
+  it('hardly ever has a crown on anyone but a child or whoever is dressed for a party', () => {
+    let [hats, crowns] = [0, 0]
+    for (let k = 1; k <= 900; k++) {
+      const { parts } = dress(cards, k, askOf(k))
+      if (!parts.hat || askOf(k).figure.age < 13) continue
+      hats++
+      if (/crown|wreath/.test(parts.hat.id) && (parts.over || parts.bottom)) crowns++
+    }
+    expect(crowns / hats).toBeLessThan(0.02)
   })
   it('is made of garments nobody told it of, by their slots alone', () => {
     const strange = new Map([...cards.values()].map((c) => [`new-${c.id}`, { ...c, id: `new-${c.id}` }]))

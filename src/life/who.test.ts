@@ -82,6 +82,7 @@ test('kilos and levels are the same thing said twice, and each has its word', ()
   const said = (more: Partial<Body>) => wordsOf(sheetOf(1, body(more)))
   expect(said({ strong: 30, she: true, height: 1.86, weight: -0.6 })).toEqual({ strength: 'חלשה מאוד', tall: 'גבוהה', build: 'רזה' })
   expect(said({ strong: 140, height: 1.57, muscle: 1 })).toEqual({ strength: 'חזק מאוד', tall: 'נמוך', build: 'שרירי' })
+  expect([said({ muscle: 0.58, weight: 0.67 }).build, said({ muscle: 0.7, weight: 0.45 }).build]).toEqual(['רחב', 'שרירי'])
   expect(said({ age: 9, strong: 9 }).strength).toBe('כוח של ילד')
 })
 test('a liking raises an act by the one rule, two raise it to four times at most, and never is never', () => {

@@ -17,12 +17,9 @@ beforeAll(() => {
   const f = readFileSync(new URL('./clips/library.bin', import.meta.url))
   readClips(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)
 })
-/** quick things of a moment, and crouching ones where arm and knee share one small place: less is not there yet (ISSUES.md) */
-const MORE: Record<string, number> = { 'pick-low': 0.12, 'pet-low': 0.06, 'pull-weed': 0.08, net: 0.09, chop: 0.09, squat: 0.07, bow: 0.06, 'stretch-back': 0.06, hair: 0.06 }
-
-/** the same at the very ends of a temper: at another pace other moments of a crouch are seen, and a little more of it */
-// (what is put down: bent to the ground with a thing before the knees, as one who picks up)
-const ENDS: Record<string, number> = { 'pick-up': 0.075, 'pet-low': 0.08, plant: 0.045, net: 0.105, 'put-sack': 0.075, 'put-log': 0.075, 'put-stone': 0.075, 'put-crate': 0.075 }
+/** At the very ends of a temper: at another pace other moments of a crouch are seen, and a little more of an arm in a leg */
+// (what is put down: bent to the ground with a thing before the knees)
+const ENDS: Record<string, number> = { plant: 0.045, 'put-sack': 0.065, 'put-log': 0.06, 'put-stone': 0.075, 'put-crate': 0.04 }
 
 /** nobody in particular; and the farthest a temper goes: each act by another corner of the four, each body by others */
 const NATURES = ['plain', 'extreme'] as const
@@ -52,7 +49,7 @@ test.each(WHO)('no arm goes through the body, whatever they do: %s, %s, half %i'
       m.root!.updateMatrixWorld(true)
       armsIn(m, mv, see)
     }
-    if (worst > ((nature === 'extreme' ? ENDS[a.id] : undefined) ?? MORE[a.id] ?? SOFT)) out.push(`${a.id}: ${(worst * 100).toFixed(1)} cm, ${where}`)
+    if (worst > ((nature === 'extreme' ? ENDS[a.id] : undefined) ?? SOFT)) out.push(`${a.id}: ${(worst * 100).toFixed(1)} cm, ${where}`)
   }
   expect(out).toEqual([])
 })

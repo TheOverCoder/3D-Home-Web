@@ -124,9 +124,18 @@ const begins = (s: State) => Math.max(0, ...Object.values(s.lists).map((l) => (l
 
 /** All that is wrong in a state. A list that cannot be read is judged no further. */
 export function faults(w: World, s: State, told: Told = {}): Fault[] {
+  const g = judging(w, s, told)
+  for (;;) {
+    const q = g.next()
+    if (q.done) return q.value
+  }
+}
+/** The same a step at a time, so that a page that looks on holds no frame. */
+export function* judging(w: World, s: State, told: Told = {}): Generator<void, Fault[]> {
   const out: Fault[] = []
   const say = (rule: Rule, who: string, t: number, what: string) => void out.push({ rule, who, t, what: `${what} (${hour(t)})` })
   plain(s, say)
+  yield
   readable(w, s, say)
   if (out.some((f) => f.rule === 'number' || f.rule === 'back')) return out
 
@@ -135,19 +144,26 @@ export function faults(w: World, s: State, told: Told = {}): Fault[] {
     const l = s.lists[p.id]
     going(p, l, told, say)
     l.forEach((m) => doing(w, s, p, m, told, say))
+    yield
     hands(w, p, l, say)
     follows(w, s, p, told, say)
     queues(w, s, p, say)
+    yield
     for (const id of Object.keys(p.tags ?? {})) if (!oldEnough(p, { tags: [id] })) say('age', p.id, 0, `too young to like ${id}`)
     asleep(w, s, p, say)
     loose(w, s, p, say)
     l.forEach((m) => m.scene && together(w, s, p, m, say))
+    yield
   }
   // (a way that a list begins with is not judged: from what they set off is not known any more)
   const walked = people.map((p) => ({ who: p.id, all: stretches(s.lists[p.id]).filter((q) => !q.walks || q.was || q.from <= TICK) }))
-  for (const q of walked) onGround(w, q.who, q.all, laden(w, s.lists[q.who]), told, say)
-  walked.forEach((a, k) => walked.slice(k + 1).forEach((b) => meet(w, a, b, say)))
+  for (const q of walked) yield* onGround(w, q.who, q.all, laden(w, s.lists[q.who]), told, say)
+  for (const [k, a] of walked.entries()) {
+    for (const b of walked.slice(k + 1)) meet(w, a, b, say)
+    yield
+  }
   taken(w, s, people, say)
+  yield
   wish(w, s, told, say)
   for (const n of s.notes) if (!n.why || !byId(w.people, n.who)) say('why', n.who, n.t, `a note of ${n.did} without a why or a person`)
   return out.toSorted((a, b) => a.t - b.t)
@@ -482,7 +498,7 @@ function together(w: World, s: State, p: Person, m: Move, say: Say) {
 }
 
 /** Nobody in a box, in the water or off the ground. The step to a seat and from it is let off the boxes. */
-function onGround(w: World, who: string, all: readonly Stretch[], load: ReadonlySet<Move>, told: Told, say: Say) {
+function* onGround(w: World, who: string, all: readonly Stretch[], load: ReadonlySet<Move>, told: Told, say: Say): Generator<void, void> {
   // (where a loose thing stands or may stand is hard for all but the two who carry it, and as they walk off from there)
   const stands = standsOf(w)
   const late = (told.stirs ?? []).flatMap((q) => (q.kind === 'block' ? [q] : []))
@@ -528,6 +544,7 @@ function onGround(w: World, who: string, all: readonly Stretch[], load: Readonly
       if (!q.walks && next >= q.to) break
       t = Math.min(next, q.to)
     }
+    yield
   }
 }
 /** The things and scenes one is close by: at their own spot, or on the last step to it or the first from it; and who has not

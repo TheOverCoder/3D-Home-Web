@@ -36,7 +36,7 @@ describe('somebody with a taste', () => {
       const { is: _, ...ask } = askOf(f, 'man')
       for (const c of JSON.stringify(dress(cards, k, { ...ask, style: k % 3 ? undefined : OCCASIONS[k % OCCASIONS.length].id }))) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0
     }
-    expect(h).toBe(-1351891061)
+    expect(h).toBe(123754764)
   })
   it('goes tight as often as a body leans, and never into what breaks on it', () => {
     for (const [is, more, want] of [

@@ -239,6 +239,23 @@ describe('getting dressed', () => {
       if (!off) expect(on[slot]?.id).toBe(p.id)
     }
   })
+  it('one bib is not worn over another', () => {
+    const bibs = PARTS.filter((p) => p.tags?.includes('bib'))
+    const of = (s: Slot) => bibs.filter((p) => p.slot === s)
+    expect(Math.min(of('over').length, of('bottom').length)).toBeGreaterThan(1)
+    for (const a of of('over')) for (const b of of('bottom')) expect(clash(a, b), `${a.id} over ${b.id}`).toBeTruthy()
+  })
+  it('what stands out from the waist is not worn under what would be torn by it', () => {
+    for (const [x, y] of [
+      ['low', 'full'],
+      ['tail', 'skirt'],
+      ['net', 'coat'],
+    ]) {
+      const [a, b] = [x, y].map((t) => PARTS.filter((p) => p.tags?.includes(t)))
+      expect(Math.min(a.length, b.length), `${x} and ${y}`).toBeGreaterThan(0)
+      for (const p of a) for (const q of b) if (p.slot !== q.slot) expect(clash(p, q), `${p.id} with ${q.id}`).toBeTruthy()
+    }
+  })
   it('a surprise is whole, wears what goes together, and is the same for the same number', () => {
     for (let k = 0; k < 400; k++) {
       const w = anyone(cards, k * 7919)

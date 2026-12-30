@@ -47,7 +47,7 @@ const LIFTS: Act[] = [
       [0.54, { ...DOWN, bx: 0.69, hy: -0.21, nx: -0.3 }],
       // (up before the knees, not through them)
       [0.7, { ...HALF, nx: -0.2 }],
-      [0.86, { L: ['chest', 0, -0.84, 0.42], R: ['chest', 0, -0.84, 0.42], bx: 0.1, px: 0.06, hy: -0.05, hz: -0.03, nx: -0.1 }],
+      [0.86, { L: ['chest', 0, -0.7, 0.6], R: ['chest', 0, -0.7, 0.6], bx: 0.1, px: 0.06, hy: -0.05, hz: -0.03, nx: -0.1 }],
       [1, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 1.1, Rfi: 1.1 }],
     ],
     play: onGround,
@@ -111,6 +111,8 @@ const LIFTS: Act[] = [
     base: { Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1] },
     keys: [
       [0, { ...HANG, ny: 0, Lfi: 0.3, Rfi: 0.3 }],
+      // (down outside the knees)
+      [0.08, { L: ['room', 0.22, 0.3, 0.4], R: ['room', 0.22, 0.3, 0.4] }],
       [0.14, { ...DOWN, Lfi: 0.3, Rfi: 0.3 }],
       [0.18, { Lfi: 1.1, Rfi: 1.1 }],
       [0.27, { ...DOWN, bx: 0.69, hy: -0.21, nx: -0.32 }],

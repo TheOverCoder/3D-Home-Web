@@ -44,8 +44,10 @@ function atDoor(p: Pose, h: 'L' | 'R', x: number, z: number, a: number, back = f
   p[`${h}dz`] = -Math.sin(a)
 }
 
-/** Both fists held tight under the chin. */
-const FISTS: Key = { L: ['chest', -0.2, 0.02, 0.42], R: ['chest', -0.2, -0.06, 0.42], Lthumb: [-0.5, 1, -0.2], Rthumb: [0.5, 1, -0.2], Lfi: 1.5, Rfi: 1.5, Lsw: -0.15, Rsw: -0.15 }
+/** Both fists held tight together, low before the belly. */
+const FISTS: Key = { L: ['body', 0.12, 0.36, 0.05], R: ['body', 0.12, 0.26, 0.05], Lthumb: [-0.4, 0.8, 0.3], Rthumb: [0.4, 0.8, 0.3], Lfi: 1.5, Rfi: 1.5, Lsw: -0.1, Rsw: -0.1 }
+/** The hands on the thighs, holding on to them. */
+const GRIPS: Key = { L: ['thigh', 0.06, 0.72, 0.02], R: ['thigh', 0.06, 0.72, 0.02], Lfi: 0.7, Rfi: 0.7, Lsw: 0.35, Rsw: 0.35 }
 /** A knock: the fist back from the door, and on it. */
 const KNOCKS = [0.1, 0.15, 0.2]
 const HIP: Key['L'] = ['body', 1.25, 0.2, 0.012]
@@ -56,9 +58,9 @@ export const PACK: Pack = {
   acts: [
     act('wait-cross', 'מתאפקים', 'stand', 2.4, {
       tags: ['toilet', 'all'],
-      mood: 'brave',
-      // one leg tight across the other, both fists under the chin, and quick small bobs with a rest between them
-      base: { ...FISTS, FRx: -0.2, FRz: 0.13, FRt: 0.05, FLx: -0.02, FLz: -0.04, FLt: 0.05, hy: -0.07, hz: -0.04, bx: 0.17, nx: -0.16 },
+      mood: 'strained',
+      // one leg tight across the other, both fists low before them, and quick small bobs with a rest between them
+      base: { ...FISTS, FRx: -0.2, FRz: 0.13, FRt: 0.05, FLx: -0.02, FLz: -0.04, FLt: 0.05, hy: -0.09, hz: -0.07, bx: 0.3, nx: -0.2 },
       play: (p, c) => {
         const b = Math.sin(c.u * TAU * 4) ** 2 * (0.45 + 0.55 * Math.sin(c.u * Math.PI) ** 2)
         const side = Math.sin(c.u * TAU)
@@ -67,50 +69,24 @@ export const PACK: Pack = {
         p.nx -= 0.06 * b
         p.pz += 0.05 * side
         p.bz -= 0.08 * side
-        p.nz += 0.14 * side
-        p.Ly += 0.05 * b
-        p.Ry += 0.05 * b
+        p.nz += 0.1 * side
       },
     }),
     act('wait-dance', 'ריקוד התור', 'stand', 1.1, {
       tags: ['toilet', 'all', 'wild'],
-      mood: 'brave',
+      mood: 'strained',
       steps: true,
       vary: 0.04,
-      base: {
-        FLx: -0.02,
-        FRx: -0.02,
-        FLt: -0.06,
-        FRt: -0.06,
-        FLkn: -0.08,
-        FRkn: -0.08,
-        hy: -0.03,
-        bx: 0.1,
-        nx: -0.1,
-        Lfw: 0.25,
-        Rfw: 0.25,
-        Lout: 0.3,
-        Rout: 0.3,
-        Lel: 1.5,
-        Rel: 1.5,
-        Lfi: 0.1,
-        Rfi: 0.1,
-      },
+      base: { ...GRIPS, FLx: -0.04, FRx: -0.04, FLt: -0.12, FRt: -0.12, FLkn: -0.12, FRkn: -0.12, hy: -0.08, hz: -0.1, bx: 0.42, nx: -0.32 },
       play: (p, c) => {
-        // foot to foot with the knees high; the hands flap, and the face stays to the door
+        // foot to foot, small and fast, the knees tight together and both hands on them; the face stays to the door
         const s = Math.sin(c.u * TAU)
-        steps(p, s, 0.15, 0.5)
-        p.hx -= 0.085 * s
-        p.pz -= 0.07 * s
-        p.bz += 0.16 * s
-        p.by += 0.22 * s
-        p.ny -= 0.22 * s
-        p.nz -= 0.08 * s
-        p.Lout += 0.25 * s
-        p.Rout -= 0.25 * s
-        const flap = 0.35 * Math.sin(c.u * TAU * 3)
-        p.Lel += flap
-        p.Rel -= flap
+        steps(p, s, 0.05, 0.45)
+        p.hx -= 0.04 * s
+        p.bz += 0.06 * s
+        p.ny -= 0.06 * s
+        p.nz -= 0.05 * s
+        p.nx += 0.03 * Math.sin(c.u * TAU * 2)
       },
     }),
     act('knock-wait', 'דופקים ומחכים', 'stand', 7, {
@@ -203,23 +179,20 @@ export const PACK: Pack = {
     }),
     act('air-out', 'מאווררים', 'feel', 6, {
       tags: ['toilet', 'all', 'wild'],
-      mood: 'innocent',
+      mood: 'smelly',
       upper: { arms: 'both', back: 0.6 },
+      // two fingers shut the nose, the head goes as far from it as it can, and the other hand fans: to one side, to the other
+      base: { R: ['head', 0.004, 0.062, 0.168], Rpalm: [0.95, 0, -0.35], Rtip: 1.6, Rfi: 0.7, Rsw: 0.15, L: ['chest', 0.32, 0.2, 0.72], Lpalm: [-1, 0, -0.35], Lfi: 0.05, Lsw: 0.4 },
       keys: [
-        // a hand before the nose, the head well back from it; then both behind the back, and the eyes on the sky
-        [0, { R: ['head', 0.05, -0.01, 0.3], Rpalm: [0.3, 0, -1], Rfi: 0.05, Rsw: 0.5, L: 0, bx: -0.1, nx: -0.1, ny: 0.25, nz: 0.1 }],
-        [0.42, { R: ['head', 0.05, -0.01, 0.3], Rpalm: [0.3, 0, -1], Rfi: 0.05, Rsw: 0.5, L: 0, bx: -0.12, nx: -0.08, ny: 0.35, nz: 0.12 }],
-        [0.58, { ...BACK, bx: -0.05, nx: -0.12, ny: 0, nz: 0 }],
-        [0.7, { ...BACK, bx: -0.06, nx: -0.32, ny: -0.6, nz: -0.1 }],
-        [0.84, { ...BACK, bx: -0.06, nx: -0.32, ny: 0.5, nz: 0.1 }],
-        [0.92, { R: ['body', 1.3, 0.35, 0.14], L: 0, bx: -0.08, nx: -0.2 }],
+        [0, { bx: -0.14, by: -0.12, nx: -0.05, ny: -0.35, nz: -0.14 }],
+        [0.4, { bx: -0.16, by: -0.14, nx: 0, ny: -0.4, nz: -0.16 }],
+        [0.52, { bx: -0.08, by: 0.1, nx: -0.05, ny: 0.2, nz: 0.08 }],
+        [0.86, { bx: -0.1, by: 0.12, nx: 0, ny: 0.25, nz: 0.1 }],
       ],
       play: (p, c) => {
-        if (p.Rs === IN.head) {
-          const w = Math.sin(c.u * TAU * 11) * (1 - smooth(0.4, 0.46, c.u))
-          p.Rx += 0.13 * w
-          p.Rwf += 0.3 * w
-        }
+        const w = Math.sin(c.u * TAU * 12)
+        p.Lx += 0.17 * w
+        p.Lwf += 0.4 * w
       },
     }),
     act('paper-out', 'נגמר הנייר', 'home', 3.2, {
@@ -242,7 +215,7 @@ export const PACK: Pack = {
     }),
     act('hurry', 'הליכה דחופה', 'go', 0.5, {
       tags: ['toilet', 'all'],
-      mood: 'brave',
+      mood: 'strained',
       steps: true,
       vary: 0.03,
       upper: { arms: 'both', back: 1 },
@@ -251,26 +224,25 @@ export const PACK: Pack = {
         FRx: -0.03,
         FLkn: -0.1,
         FRkn: -0.1,
-        hy: -0.03,
-        bx: 0.26,
-        nx: -0.2,
-        // (a hand on the belly, and the other one out before them: let me through!)
-        L: ['body', -0.05, 0.12, 0.02],
-        Lfi: 0.2,
-        Lsw: 0.5,
-        R: ['chest', 0.3, 0.02, 0.86],
-        Rpalm: [0, 0.2, 1],
-        Rfi: 0.05,
+        hy: -0.06,
+        bx: 0.34,
+        nx: -0.26,
+        // (both hands hold the belly: it will not wait)
+        L: ['body', 0.1, 0.3, 0.02],
+        Lfi: 0.3,
+        Lsw: 0.3,
+        R: ['body', 0.1, 0.12, 0.02],
+        Rfi: 0.3,
+        Rsw: 0.3,
       },
       play: (p, c) => {
         const s = Math.sin(c.u * TAU)
-        // (over a walk the feet are the walk's own; on the spot they patter)
-        if (!c.walks) steps(p, s, 0.13, 0.5)
+        // (over a walk the feet are the walk's own; on the spot they shuffle and hardly leave the ground)
+        if (!c.walks) steps(p, s, 0.015, 0.4)
         p.pz -= 0.06 * s
         p.bz += 0.08 * s
         p.by += 0.12 * s
         p.ny -= 0.12 * s
-        p.Rx += 0.03 * s
       },
     }),
     act('sink-odd', 'טעות בכיור', 'stand', 8, {
@@ -298,8 +270,8 @@ export const PACK: Pack = {
   carried: { boothdoor: 'carry-small', emptyroll: 'carry-small' },
   used: { boothdoor: 'door-in', emptyroll: 'paper-out' },
   faces: {
-    brave: { smileL: 0.85, smileR: 0.8, browIn: 0.75, squint: 0.35, press: 0.2 },
-    innocent: { browOut: 0.85, browIn: 0.3, round: 0.45, press: 0.2 },
+    strained: { browIn: 1, browDown: 0.35, squint: 0.9, blinkL: 0.06, blinkR: 0.06, broad: 0.9, press: 1, frown: 0.6 },
+    smelly: { squint: 1, blinkL: 0.4, blinkR: 0.4, browDown: 1, press: 0.8, frown: 0.9 },
     whistle: { round: 1, open: 0.08, browOut: 0.7 },
   },
 }

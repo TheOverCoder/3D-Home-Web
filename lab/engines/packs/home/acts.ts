@@ -14,9 +14,10 @@ const [UP, OUT]: [Key['Rpalm'], Key['Rpalm']] = [
 /** The microphone before the lips, from under them: `yaw` as far as the head is turned (+ to their left). */
 const sung = (yaw: number, up = 0.4): Pick<Key, 'R' | 'Rinto'> => ({ R: ['lips', 0, 0, 0.002], Rinto: [-Math.sin(yaw), up, -Math.cos(yaw)] })
 
-/** Two fingers of each hand at the corners of the mouth, the elbows out. */
-const BLOWS: Key = { L: ['head', 0.045, 0.02, 0.165], R: ['head', 0.045, 0.02, 0.165], Lpalm: [-0.8, 0, -0.6], Rpalm: [0.8, 0, -0.6], Ltip: 1.8, Rtip: 1.8, Lsw: 1.1, Rsw: 1.1 }
-const within = (u: number, a: number, b: number, soft: number) => smooth(a - soft, a, u) * (1 - smooth(b, b + soft, u))
+/** One hand in the pocket and one behind the back, out of the way of the tune. */
+const BACK: Key = { L: ['body', 0.95, 0.02, 0.018], R: ['body', 2.75, 0.13, 0.05], Lwt: 0.5, Rwt: 0.9, Lsw: 0.35, Rsw: 0.1, Lfi: 0.3, Rfi: 0.9 }
+/** A phone held out to look at, turned a little: its lit side shows to who stands on their left. */
+const LIT: Key['Rpalm'] = [0.9, -0.3, -0.8]
 
 export const PACK: Pack = {
   acts: [
@@ -75,30 +76,18 @@ export const PACK: Pack = {
       upper: { arms: 'both', back: 1 },
       mood: 'whistle',
       vary: 0.03,
-      // two fingers of each hand at the corners of the mouth, the elbows out: one long, one longer; then the tune goes on by itself,
-      // a finger marks it, the head and one heel go with it
-      keys: [
-        [0, { ...BLOWS, bx: -0.04, nx: 0 }],
-        [0.5, { ...BLOWS, bx: -0.04, nx: 0 }],
-        [0.64, { L: ['body', 0.95, 0.02, 0.018], R: ['chest', 0.12, -0.2, 0.62], Rpalm: [1, 0, 0], Ltip: 1, Rtip: 1, Lsw: 0.5, Rsw: 0.3, bx: -0.12, nx: -0.22 }],
-        [0.86, { L: ['body', 0.95, 0.02, 0.018], R: ['chest', 0.12, -0.2, 0.62], Rpalm: [1, 0, 0], Ltip: 1, Rtip: 1, Lsw: 0.5, Rsw: 0.3, bx: -0.12, nx: -0.22 }],
-      ],
-      base: { Lfi: 0.3, Rfi: 0.5 },
+      // a hand in the pocket and one behind the back, the lips a small ring, the chin up: the tune sways them, and one foot keeps its time
+      base: { ...BACK, bx: -0.08, nx: -0.18, FLt: 0.2, FRt: 0.3, FRz: 0.05 },
       play: (p, c) => {
-        const free = smooth(0.52, 0.66, c.u) * (1 - smooth(0.84, 0.98, c.u))
-        const blast = within(c.u, 0.05, 0.16, 0.04) + within(c.u, 0.27, 0.46, 0.04)
-        p.bx -= 0.14 * blast
-        p.nx -= 0.12 * blast
-        const [a, b] = [free * Math.sin(c.u * TAU * 2), free * Math.sin(c.u * TAU * 6)]
-        p.nz += 0.36 * a
-        p.bz += 0.16 * a
-        p.by += 0.14 * a
-        p.nx += 0.07 * b
-        p.Ry += 0.09 * b
-        p.Rx += 0.12 * a
+        const [a, b] = [Math.sin(c.u * TAU), Math.sin(c.u * TAU * 4)]
+        p.nz += 0.2 * a
+        p.ny += 0.18 * Math.sin(c.u * TAU + 0.8)
+        p.nx += 0.06 * b
+        p.bz += 0.1 * a
+        p.by += 0.1 * a
         if (c.walks) return
-        p.hx += 0.035 * a
-        p.FRp += 0.4 * Math.max(0, b)
+        p.hx += 0.045 * a
+        p.FRp -= 0.32 * Math.max(0, b)
       },
     }),
     act('drum', 'מתופפים בדרבוקה', 'sit', 2.4, {
@@ -245,21 +234,21 @@ export const PACK: Pack = {
       from: 13,
       mood: 'happy',
       hits: [0.18, 0.38, 0.58],
-      holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
+      holds: [{ what: 'bigphone', hand: 'R' }],
       // as far and as high as the arm goes, three faces, and then: how did it come out?
       base: { Rfi: 0.8, Lfi: 0.3, FLz: 0.08, FLt: 0.3 },
       keys: [
-        [0.08, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: [0.15, -0.35, -1], L: HIP, Lwt: 0.7, bz: 0.1, nz: 0.2, ny: -0.14, nx: -0.16, by: -0.06, pz: 0.05 }],
-        [0.2, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: [0.15, -0.35, -1], L: HIP, Lwt: 0.7, bz: 0.1, nz: 0.2, ny: -0.14, nx: -0.16, by: -0.06, pz: 0.05 }],
+        [0.08, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: LIT, L: HIP, Lwt: 0.7, bz: 0.1, nz: 0.2, ny: -0.14, nx: -0.16, by: -0.06, pz: 0.05 }],
+        [0.2, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: LIT, L: HIP, Lwt: 0.7, bz: 0.1, nz: 0.2, ny: -0.14, nx: -0.16, by: -0.06, pz: 0.05 }],
         // two fingers' worth of a wave by the cheek
         [0.29, { L: ['head', 0.17, 0.0, 0.12], Lpalm: [-0.2, 0.1, 1], Lsw: 0.5, Lfi: 0.05, bz: -0.08, nz: -0.24, ny: -0.1, pz: 0 }],
-        [0.4, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: [0.15, -0.35, -1], L: ['head', 0.17, 0.0, 0.12], Lpalm: [-0.2, 0.1, 1], Lsw: 0.5, Lfi: 0.05, bz: -0.08, nz: -0.24, ny: -0.1, nx: -0.16 }],
+        [0.4, { R: ['chest', 0.2, 0.46, 0.84], Rpalm: LIT, L: ['head', 0.17, 0.0, 0.12], Lpalm: [-0.2, 0.1, 1], Lsw: 0.5, Lfi: 0.05, bz: -0.08, nz: -0.24, ny: -0.1, nx: -0.16 }],
         [0.49, { L: ['chest', 0.4, 0.75, 0.3], Lpalm: [-0.2, 0.1, 1], Lsw: 0.4, bz: 0.06, nz: 0.1, nx: -0.24, bx: -0.12 }],
         [
           0.6,
           {
             R: ['chest', 0.2, 0.46, 0.84],
-            Rpalm: [0.15, -0.35, -1],
+            Rpalm: LIT,
             L: ['chest', 0.4, 0.78, 0.3],
             Lpalm: [-0.2, 0.1, 1],
             Lsw: 0.4,
@@ -281,8 +270,8 @@ export const PACK: Pack = {
       from: 13,
       upper: { arms: 'both', back: 0.9 },
       mood: 'laugh',
-      holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
-      base: { R: ['chest', -0.2, 0.0, 0.62], Rpalm: [0.5, 0.35, -1], Rfi: 0.75, L: ['other', 0.11, -0.03, 0.02], Lpalm: [-0.5, 0.6, -1], Lfi: 0.75, Lsw: 0.35, Rsw: 0.35 },
+      holds: [{ what: 'bigphone', hand: 'R' }],
+      base: { R: ['chest', 0.12, 0.0, 0.74], Rpalm: [0.95, 0.35, -0.8], Rfi: 0.75, L: ['other', 0.12, -0.02, 0.03], Lpalm: [-0.5, 0.6, -1], Lfi: 0.75, Lsw: 0.35, Rsw: 0.35 },
       keys: [
         [0, { nx: 0.3, bx: 0.1, nz: 0 }],
         [0.42, { nx: 0.32, bx: 0.12, nz: 0.06 }],
@@ -332,7 +321,7 @@ export const PACK: Pack = {
   // (a mouth that sings is open and round, and the brows go up with it)
   faces: {
     song: { open: 1, round: 0.3, browIn: 0.7, browOut: 0.35, blinkL: 0.3, blinkR: 0.3 },
-    whistle: { round: 1, open: 0.12, browIn: 0.4, browOut: 0.5 },
+    whistle: { round: 1.25, open: 0.2, browIn: 0.4, browOut: 0.5 },
     blow: { round: 0.7, press: 0.3, browIn: 0.5, blinkL: 0.55, blinkR: 0.55 },
   },
   carried: {
