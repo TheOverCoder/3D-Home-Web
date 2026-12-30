@@ -5,10 +5,10 @@ export const SHOTS: Shots = {
   'wine-swirl': [{ u: 0.15 }, { u: 0.45 }, { u: 0.62, near: 'mouth', view: 1.4 }, { u: 0.86 }],
   'tipsy-stand': [{ u: 0.2 }, { u: 0.4 }, { u: 0.57 }, { u: 0.84 }],
   'tipsy-walk': [
-    { u: 0.05, view: 0.2 },
     { u: 0.27, view: 0.2 },
-    { u: 0.5, view: 0.2 },
-    { u: 0.77, view: 0.2 },
+    { u: 0.44, view: 0.2 },
+    { u: 0.75, view: 0.2 },
+    { u: 0.27, view: 0.6, speed: 0.8 },
   ],
   'tipsy-sing': [{ u: 0.1 }, { u: 0.45, near: 'mouth', zoom: 5 }, { u: 0.45 }, { u: 0.82 }],
   'lamp-hug': [{ u: 0.2 }, { u: 0.2, view: 1.5 }, { u: 0.55, view: 2.4 }, { u: 0.2, near: 'mouth', zoom: 4 }],

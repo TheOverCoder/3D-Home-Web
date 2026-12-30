@@ -80,6 +80,9 @@ export type About = {
   from?: number
   /** only for whoever likes one of these tags */
   only?: readonly string[]
+  /** only for whoever has nothing there, by what they wear: a comb asks for a head with no hat and no scarf on it, a lipstick for a
+   *  chin with no beard. (Said by the rows; not yet asked where a person's rows are chosen: a `Person` does not say it) */
+  bare?: 'head' | 'chin'
   /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it, and
    *  so do all rows `only` for the same tags: they are one habit */
   every?: readonly [number, number]

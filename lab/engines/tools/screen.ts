@@ -65,14 +65,14 @@ export const SCREEN: Record<string, Tool> = {
     'ממחטה',
     ['לבנה', 'ורודה'],
     (o) => {
-      // crumpled, its corners out of the fist
+      // crumpled, held by its thin end between two fingers: all of it is beyond their tips
       const c: V3 = o.style ? [0.98, 0.84, 0.86] : [0.98, 0.98, 0.96]
       const s: Shape = blob(0.034 * o.big, 3, (x, y, z) => 0.2 * Math.sin(x * 7 + z * 3) * Math.sin(y * 6 + 1) + 0.1 * Math.sin(z * 11 + y * 9)).warp((x, y, z) => [
         x * (1 + 9 * Math.max(0, y)),
         y * 1.7,
         z * 0.75,
       ])
-      return { parts: [s.fill(c).shade((x, y, z) => 0.9 + 0.1 * Math.sin(x * 260 + y * 190 + z * 210))], grip: { at: [0, 0, 0], along: [0, 1, 0], out: [0, 0, 1] } }
+      return { parts: [s.fill(c).shade((x, y, z) => 0.9 + 0.1 * Math.sin(x * 260 + y * 190 + z * 210))], grip: { at: [0, -0.046 * o.big, 0], along: [0, 0, 1], out: [0, 1, 0], pinch: true } }
     },
   ],
 }

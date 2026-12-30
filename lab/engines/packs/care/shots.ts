@@ -10,8 +10,8 @@ export const SHOTS: Shots = {
   'dry-towel': [
     { u: 0.35, view: 1.8 },
     { u: 0.35, near: 'hand', zoom: 4, view: 1.6 },
-    { u: 0.64, view: -1.7 },
-    { u: 0.12, view: -1.7 },
+    { u: 0.7, view: 1.2 },
+    { u: 0.94, view: 1.2 },
   ],
   teeth: [
     { u: 0.24, view: 1.1 },
@@ -27,7 +27,7 @@ export const SHOTS: Shots = {
   ],
   comb: [
     { u: 0.12, view: -0.9 },
-    { u: 0.12, near: 'mouth', zoom: 3, view: -1.1 },
+    { u: 0.22, near: 'mouth', zoom: 3, view: -1.1 },
     { u: 0.78, view: 0.7 },
     { u: 0.55, view: -1.2 },
   ],

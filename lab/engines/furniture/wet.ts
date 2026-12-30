@@ -163,13 +163,15 @@ export function counter(b: Bench, D: Design, a: Ask) {
   })
   b.solid(-hx, hx, 0, y, -hz, hz)
 }
-function pan(b: Bench, D: Design, at: V3, pot: boolean) {
+function pan(b: Bench, D: Design, at: V3, pot: boolean, open = false) {
   const f: Finish = pot ? { is: 'glaze', c: hex(D.plan.accent) } : D.metal
   const r = 0.095
   const h = pot ? 0.1 : 0.04
   b.put(turned([[r * 0.9, 0], [r, 0.01], [r * 1.02, h], [r * 0.96, h], [r * 0.94, 0.014], [0, 0.012]], b.seg(12)), f, { at }) // prettier-ignore
   if (pot) {
-    b.put(turned([[r * 0.99, h - 0.003], [r * 1.05, h + 0.002], [r * 1.02, h + 0.008], [r * 0.5, h + 0.028], [0.012, h + 0.032], [0.016, h + 0.046], [0, h + 0.05]], b.seg(12)), f, { at, tone: 0.92 }) // prettier-ignore
+    // (open: what cooks in it is seen, and may be salted)
+    if (open) b.put(turned([[r * 0.95, h * 0.7], [r * 0.4, h * 0.74], [0, h * 0.74]], b.seg(12)), { is: 'glaze', c: hex('#c9702c') }, { at }) // prettier-ignore
+    else b.put(turned([[r * 0.99, h - 0.003], [r * 1.05, h + 0.002], [r * 1.02, h + 0.008], [r * 0.5, h + 0.028], [0.012, h + 0.032], [0.016, h + 0.046], [0, h + 0.05]], b.seg(12)), f, { at, tone: 0.92 }) // prettier-ignore
     for (const s of [-1, 1]) b.put(pipe([[s * r * 0.84, h * 0.75, -0.03], [s * (r + 0.032), h * 0.78, 0], [s * r * 0.84, h * 0.75, 0.03]], 0.007, 5), f, { at }) // prettier-ignore
   } else b.put(rod([r * 0.52, 0.026, r * 0.52], [r * 1.75, 0.055, r * 1.75], 0.008, { seg: 5, to: 0.011 }), D.dark, { at })
 }
@@ -420,7 +422,7 @@ function ironStove(b: Bench, D: Design, a: Ask) {
   if (a.dressed) {
     if (hx > 0.28) {
       kettle(b, D, [-hx * 0.58, top + 0.008, hz * 0.36])
-      pan(b, D, [hx * 0.55, top + 0.008, hz * 0.3], true)
+      pan(b, D, [hx * 0.55, top + 0.008, hz * 0.3], true, true)
     } else kettle(b, D, [0, top + 0.008, hz * 0.5])
   }
   b.mark('light', [0, (y0 + y1) / 2, hz + 0.1]).solid(-hx, hx, 0, top, -hz, hz)

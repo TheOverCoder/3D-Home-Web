@@ -33,10 +33,10 @@ export const CARE: Record<string, Tool> = {
       const parts = [
         blob(0.042 * b, 3, (x, y, z) => 0.1 * Math.sin(x * 5 + 1) * Math.sin(z * 6) + 0.06 * Math.sin(y * 7 + x * 4))
           .fill(c)
-          .place([0, 0.012 * b, 0], [0, 0, 0], [1.4, 0.36, 1.1]),
+          .place([0, 0.012 * b, 0], [0, 0, 0], [1.05, 0.34, 0.85]),
       ]
       for (let k = 0; k < 7; k++) {
-        const [a, r] = [k * 2.4, 0.034 * b * Math.sqrt((k + 0.5) / 7)]
+        const [a, r] = [k * 2.4, 0.026 * b * Math.sqrt((k + 0.5) / 7)]
         parts.push(blob(d.in(0.009, 0.014) * b, 1).fill(mixC(c, [0.8, 0.9, 1], d.in(0.1, 0.4))).place([Math.cos(a) * r * 1.2, (0.026 - 0.25 * r) * b, Math.sin(a) * r], [0, 0, 0], [1, 0.6, 1])) // prettier-ignore
       }
       return { parts, grip: { at: [0, 0, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
@@ -46,19 +46,23 @@ export const CARE: Record<string, Tool> = {
     'מגבת',
     ['פסים', 'חלקה'],
     (o) => {
-      // (folded over the hand: longer before than behind)
+      // (folded over the hand: longer before than behind, and soft: it falls in waves and comes together below)
       const b = o.big
-      const [w, y] = [0.17 * b, 0.4 * b]
-      const way: [number, number][] = [[0, 0.03], [0.12, 0.034], [0.26, 0.03], [0.37, 0.024], [0.4, 0.004], [0.37, -0.018], [0.24, -0.028], [0.12, -0.03]] // prettier-ignore
+      const [w, y] = [0.13 * b, 0.29 * b]
+      const way: [number, number][] = [[0, 0.03], [0.09, 0.034], [0.18, 0.03], [0.26, 0.024], [0.29, 0.004], [0.26, -0.018], [0.18, -0.028], [0.08, -0.03]] // prettier-ignore
       const c = o.main
       const pale = mixC(c, [1, 1, 0.97], 0.78)
       const s =
         loft(way.map(([q, z], k) => ({ c: [0.004 * Math.sin(k * 2), q * b, z * b] as V3, rx: 0.0065 * b, ry: w * (k === 4 ? 0.62 : k === 3 || k === 5 ? 0.76 : 1) })), { seg: 24, steps: 3, up: [1, 0, 0], caps: [true, true], shape: (a) => squircle(a, 8) }) // prettier-ignore
-          .warp((x, q, z) => [x, q, z + 0.009 * b * Math.sin((x / w) * 6) * (1 - q / y)])
           .paint((_x, q, z) => {
-            const low = q - (z > 0 ? 0 : 0.12 * b)
+            const low = q - (z > 0 ? 0 : 0.08 * b)
             return (low > 0.03 * b && low < 0.05 * b) || (o.style ? false : low > 0.075 * b && low < 0.12 * b) ? pale : c
           })
+          .warp((x, q, z) => [
+            x * (0.8 + 0.2 * (q / y)) + 0.012 * b * Math.sin(q * 26),
+            q + 0.014 * b * Math.sin((x / w) * 4 + 1) * (1 - q / y),
+            z + 0.018 * b * Math.sin((x / w) * 6 + q * 9) * (1 - q / y),
+          ])
       return { parts: [s], grip: { at: [0, y - 0.018 * b, 0.004 * b], along: [1, 0, 0], out: [0, -1, 0] }, hangs: true }
     },
   ],
@@ -131,14 +135,14 @@ export const CARE: Record<string, Tool> = {
     (o, d) => {
       const b = o.big
       const c = ink(d.pick(['#c2203a', '#d6336c', '#a8243a', '#e0574f']))
-      const r = 0.0105 * b
+      const r = 0.0072 * b
       const parts = [
         spin([[0, 0], [r, 0], [r * 1.02, 0.002], [r * 1.02, 0.046 * b], [0, 0.046 * b]], 14).fill(o.style ? [0.12, 0.12, 0.14] : BRASS), // prettier-ignore
         spin([[0, 0.044 * b], [r * 0.86, 0.044 * b], [r * 0.86, 0.06 * b], [0, 0.06 * b]], 14).fill(o.style ? BRASS : [0.94, 0.9, 0.8]), // prettier-ignore
         // (its end is cut aslant)
         tube([[0, 0.057 * b, 0], [0, 0.098 * b, 0], [0, 0.112 * b, 0.002 * b]], [r * 0.7, r * 0.7, r * 0.5], { seg: 12, steps: 2, round: [0.001, r * 0.4] }).fill(c), // prettier-ignore
       ]
-      return { parts, grip: { at: [0, 0.022 * b, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, 0.112 * b, 0.004 * b], along: [0, 0.35, 0.937] } }
+      return { parts, grip: { at: [0, 0.03 * b, 0], along: [0, 1, 0], out: [0, 0, 1], pinch: true }, mouth: { at: [0, 0.112 * b, 0.004 * b], along: [0, 1, 0] } }
     },
   ],
   perfume: [

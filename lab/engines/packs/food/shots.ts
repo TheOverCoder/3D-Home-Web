@@ -46,7 +46,7 @@ export const SHOTS: Shots = {
     { u: 0.12, view: -0.95 },
     { u: 0.45, view: -0.95 },
     { u: 0.8, view: -0.95 },
-    { u: 0.45, near: 'hand', zoom: 2.5, view: -0.95 },
+    { u: 0.4, zoom: 2, view: -0.6 },
   ],
   'first-coffee': [
     { u: 0.82, view: 0.5 },

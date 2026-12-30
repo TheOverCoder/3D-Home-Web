@@ -1,7 +1,7 @@
 import { act } from '../../motion/act'
 import { smooth, TAU } from '../../motion/math'
 import { atBasin, joined } from '../../motion/pieces'
-import type { Key } from '../../motion/pose'
+import { IN, type Key } from '../../motion/pose'
 import type { Pack } from '../pack'
 
 // Pack 6: food (update-v1/behaviour/B-acts.md, section 4).
@@ -163,7 +163,7 @@ export const PACK: Pack = {
           { what: 'board', hand: 'L' },
         ],
         // the left hand has the vegetable and its fingers stay behind the blade
-        base: { L: ['room', 0.115, 0.075, 0.18], Lpalm: DOWN, Lwt: 0.25, Lfi: 0.8, Rfi: 1.2, Rthumb: [0, 0, 1], nx: 0.2, bx: 0.05, Rsw: 0.35 },
+        base: { L: ['room', 0.15, 0.075, 0.18], Lpalm: DOWN, Lwt: 0.25, Lfi: 0.8, Rfi: 1.2, Rthumb: [0, 0, 1], nx: 0.2, bx: 0.05, Rsw: 0.35 },
         // four cuts, and a look at how many more
         keys: [
           ...[0, 1, 2, 3].flatMap((k): [number, Key][] => [
@@ -188,14 +188,16 @@ export const PACK: Pack = {
           [0, { R: ['other', 0.1, 0.16, 0.02], nx: 0.2, nz: 0, bx: 0.04, Rfi: 0.6, Rsw: 0.4 }],
           [0.12, { R: ['other', 0.01, 0.045, 0], nx: 0.3, bx: 0.04, Rfi: 0.9, Rsw: 0.4 }],
           // from as high as the arm goes, the eyes on it all the way down
-          [0.28, { R: ['room', 0.12, 0.62, 0.11], Rsw: 1.1, nx: -0.16, bx: 0.02 }],
-          [0.6, { R: ['room', 0.12, 0.62, 0.11], Rsw: 1.1, nx: 0.16, bx: 0.02 }],
+          [0.28, { R: ['room', 0.17, 0.52, 0.17], Rsw: 1.1, nx: -0.16, bx: 0.02 }],
+          [0.6, { R: ['room', 0.17, 0.52, 0.17], Rsw: 1.1, nx: 0.16, bx: 0.02 }],
           // and a long look into the pot: is that it?
           [0.72, { R: ['body', 0.95, 0.05, 0.03], Rtip: 1, Rsw: 0.3, nx: 0.36, bx: 0.36, nz: 0.12 }],
           [0.88, { R: ['body', 0.95, 0.05, 0.03], Rtip: 1, Rsw: 0.3, nx: 0.36, bx: 0.36, nz: -0.14 }],
         ],
         meets: [{ u: 0.12, hand: 'R', what: 'thing' }],
         play: (p, c) => {
+          // (the pot is on the right of the stove: a left hand goes over to it)
+          if (c.own[6] < 0.11) for (const x of ['Rx', 'Rx2'] as const) if (p[x === 'Rx' ? 'Rs' : 'Rs2'] === IN.room) p[x] -= 0.34
           if (c.u < 0.3 || c.u > 0.58) return
           p.Rfi += 0.2 * Math.sin(c.u * TAU * 32)
           p.Rx += 0.02 * Math.sin(c.u * TAU * 16)
@@ -209,7 +211,7 @@ export const PACK: Pack = {
       mood: 'savour',
       upper: { arms: 'both', back: 0.6 },
       holds: [{ what: 'cup', hand: 'R' }],
-      base: { Rfi: 1.25, Rthumb: [0, 1, 0], Lfi: 0.75, Lpalm: [-0.9, 0.1, 0.1], L: ['other', -0.045, 0, 0.015] },
+      base: { Rfi: 1.25, Rthumb: [0, 1, 0], Lfi: 0.75, Lpalm: [-0.9, 0.1, 0.1], L: ['other', 0.05, -0.01, 0.01] },
       keys: [
         // a breath of its steam, one small sip, and then for long only the warmth of it under the nose, the eyes shut
         [0.02, { R: ['lips', 0, -0.05, 0.07], nx: -0.12, bx: -0.08 }],
