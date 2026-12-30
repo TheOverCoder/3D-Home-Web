@@ -19,6 +19,7 @@ import { pieceFor, seatFor } from './needs'
 import type { Mover } from './mover'
 import { Swung } from './open'
 import { pair, type Together, type What } from './pair'
+import { TOUCHES, type Touch } from './touches'
 import { liftOf, liftSecs, strongIn } from './load'
 import { smooth } from './math'
 import { apartFor, Shared } from './two'
@@ -77,7 +78,7 @@ type Row = {
 }
 type Person = Awaited<ReturnType<typeof assemble>>
 type Thing = { h: Holding; what: string; act: string }
-type Player = { d: Person; mv: Mover; things: Thing[]; /** before each step: the door they open */ door?: () => void }
+type Player = { d: Person; age: number; mv: Mover; things: Thing[]; /** before each step: the door they open */ door?: () => void }
 let store: Store
 let cards: Map<string, Card>
 const hill = (by: number) => (x: number, z: number) => by * (Math.sin(x * 1.9 + 0.4) * 0.5 + Math.sin(z * 1.4 + x * 0.6) * 0.5)
@@ -129,7 +130,7 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   const things: Thing[] = []
   if (id) hold(d, mv, id, things, q)
   if (q.weigh && q.tool) mv.heft = shareOf(toolOf(q.tool, q.look2 ?? 3).kg, strongIn({ ...was.figure, ...q.wish?.figure }))
-  return { d, mv, things, door }
+  return { d, age: { ...was.figure, ...q.wish?.figure }.age, mv, things, door }
 }
 /** What an act has in the hands, or the tool that was asked for in its place. */
 function hold(d: Person, mv: Mover, id: string, things: Thing[], q: Row) {
@@ -159,6 +160,42 @@ function seat(s: THREE.Scene, p: Player, q: Row) {
     box.castShadow = box.receiveShadow = true
     s.add(box)
   }
+}
+/** What two hold, what they sit on, and the table between them with what lies on it. */
+function setting(s: THREE.Scene, cast: Player[], two: Together, touch: Touch, q: Row) {
+  for (const [i, p] of cast.entries()) {
+    hold(p.d, p.mv, touch.acts[i], p.things, { ...q, tool: undefined })
+    const lip = p.things.find((t) => t.h.side === 'mouth')?.h
+    const end = lip?.held.burns
+    if (lip && end) {
+      lip.step()
+      p.d.root.updateWorldMatrix(true, true)
+      p.mv.lights = p.d.bones.head.worldToLocal(lip.group.localToWorld(new THREE.Vector3(...end))).toArray() as [number, number, number]
+    }
+  }
+  if (!touch.seat) return
+  const box = (w: number, y0: number, y1: number, d: number, x: number, z: number, yaw = 0, c = '#a9794c') => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, y1 - y0, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }))
+    m.position.set(x, (y0 + y1) / 2, z)
+    m.rotation.y = yaw
+    m.castShadow = m.receiveShadow = true
+    s.add(m)
+  }
+  // (one height for both, as a bench has)
+  const high = 0.44
+  for (const { mv } of cast) {
+    mv.rest('chair', high)
+    const { x, z, yaw } = mv.place
+    const by = mv.sitBack() + 0.02
+    box(touch.as === 'side' ? 0.7 : 0.42, 0, high, 0.4, x - Math.sin(yaw) * by, z - Math.cos(yaw) * by, yaw)
+  }
+  if (touch.as !== 'front') return
+  box(0.78, two.table - 0.03, two.table, 0.62, 0, 0, 0, '#8d6a48')
+  box(0.08, 0, two.table - 0.03, 0.08, 0, 0, 0, '#8d6a48')
+  if (!touch.prop) return
+  const { root } = build(toolOf(touch.prop, 1))
+  root.position.set(0, two.table, 0)
+  s.add(root)
 }
 function dress(p: Player) {
   const { d, mv, things } = p
@@ -223,7 +260,9 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
       cast.push(await player(s, { who: 'rancher', ...q.other } as Row, j + 20))
       const [a, b] = cast
       if (q.speed) a.mv.go(q.speed, q.turn ?? 0)
-      two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115)
+      two = pair({ mover: a.mv, person: a.d }, { mover: b.mv, person: b.d }, q.pair, { x: 0, z: 0, yaw: 0 }, 0.115, { side: q.left ? -1 : 1, ages: [a.age, b.age] })
+      const touch = (TOUCHES as Record<string, Touch>)[q.pair]
+      if (touch) setting(s, cast, two, touch, q)
     }
     let shared: Shared | null = null
     if (q.two) {
@@ -237,7 +276,7 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
     // (what is given: a loaf)
     const gift = q.pair === 'give' ? build(toolOf('bread', 1)).root : null
     if (gift) s.add(gift)
-    if (!q.crowd) seat(s, cast[0], q)
+    if (!q.crowd && !q.pair) seat(s, cast[0], q)
     const c = new THREE.PerspectiveCamera(20, w / h, 0.05, 60)
     const [from, every] = [q.from ?? 1.5, q.every ?? 0.15]
     let shot = 0
@@ -293,7 +332,7 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
       if (gift && two) gift.position.set(...two.meet)
       const eye = q.near && nearOf(cast[0], q.near)
       const { x, z, yaw } = q.crowd || two ? { x: 0, z: 0, yaw: 0 } : cast[0].mv.place
-      const [cx, cz] = eye ? [eye.x, eye.z] : (two && q.pair === 'walk') || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
+      const [cx, cz] = eye ? [eye.x, eye.z] : two || shared ? [(cast[0].mv.place.x + cast[1].mv.place.x) / 2, (cast[0].mv.place.z + cast[1].mv.place.z) / 2] : [x, z]
       const a = (q.view ?? (two ? 1.45 : 0.7)) + (q.speed || q.then || shared ? 0 : yaw)
       const zoom = q.zoom ?? (q.near ? 8 : 1)
       const high = eye?.y ?? q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))

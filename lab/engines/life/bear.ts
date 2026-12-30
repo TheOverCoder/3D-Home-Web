@@ -37,6 +37,8 @@ const DOWN = 2.4
 export function haulAt(w: World, m: Move, t: number): { act: string | null; long?: number; back?: boolean; on: boolean } | null {
   const row = byId(w.rows.scenes, m.scene)
   if (!row?.haul || m.since === undefined) return null
+  // (nothing to carry: two who walk one way together, ./touching.ts)
+  if (!row.haul.what) return t < m.since || t > arrives(m) + DOWN ? { act: null, on: false } : { act: m.act ?? null, on: true }
   const front = m.act === row.roles[0].act
   if (m.from <= m.since) {
     if (t < arrives(m)) return { act: null, on: false }
@@ -73,7 +75,7 @@ export class Hauls {
       const m = q.told?.here.move
       const row = byId(w.rows.scenes, m?.scene)
       const other = all.find((o) => o.id === m?.with?.[0])
-      if (!m || !row?.haul || m.since === undefined || m.act !== row.roles[0].act || !other || q.told!.here.hidden) continue
+      if (!m || !row?.haul?.what || m.since === undefined || m.act !== row.roles[0].act || !other || q.told!.here.hidden) continue
       // (the other one's move of it at this moment, or the first of them: where they will stand)
       const theirs = (s.lists[other.id] ?? []).filter((o) => o.scene === m.scene && o.since === m.since)
       const o = theirs.findLast((k) => k.from <= t) ?? theirs[0]
