@@ -318,6 +318,7 @@ export class Together {
       return
     }
     this.t += dt
+    this.dt = dt
     if (this.out) this.out += dt
     const u = this.t / this.long
     const loops = this.loops()
@@ -334,6 +335,7 @@ export class Together {
   /** The same for two whom a place has where they are: what `spots` says is where to put them. */
   along(u: number, on: number, dt: number) {
     this.t += dt
+    this.dt = dt
     this.turned -= (this.row!.turns ?? 0) * on * dt
     this.meets(u, on, dt)
   }
@@ -544,6 +546,9 @@ export class Together {
     const [sn, k] = [Math.sin(place.yaw), Math.cos(place.yaw)]
     return [place.x + (x * k + z * sn) * f.tall, place.y + y * f.tall, place.z + (z * k - x * sn) * f.tall]
   }
+  /** how far round and how much higher each hand lies now, of what was asked; how long this frame is */
+  private readonly lies: [number, number][] = []
+  private dt = 0
   /** As far round the other one as this arm goes: to the back if it can, else to the side. */
   about(i: 0 | 1, s: 0 | 1, round: number, high: number, off: number): V3 {
     const o = (1 - i) as 0 | 1
@@ -551,8 +556,15 @@ export class Together {
     // (far round the arm goes along the side and not through it)
     const most = (0.9 - 0.12 * smooth(2.3, 3, Math.abs(round))) * this.far[i]
     const goes = (p: V3) => Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) <= most
-    const best = this.onto(o, round, high, off)
-    if (goes(best)) return best
+    // (a hand that lies somewhere glides when that changes: two who walk sway, and what is just in reach now is not at the next step)
+    const settles = (k: number, y: number) => {
+      const was = (this.lies[i * 2 + s] ??= [k, y - high])
+      const by = 1 - Math.exp(-this.dt / 0.35)
+      was[0] += (k - was[0]) * by
+      was[1] += (y - high - was[1]) * by
+      return this.onto(o, round * was[0], high + was[1], off)
+    }
+    if (goes(this.onto(o, round, high, off))) return settles(1, high)
     // (not even there: it goes up or down to where it comes nearer)
     const { figure: f, place } = this.both[o].mover
     const level = clamp(((from[1] - place.y) / f.tall - f.hip) / (f.shoulder - f.hip), 0.02, 0.95)
@@ -563,7 +575,7 @@ export class Together {
       if (goes(this.onto(o, round * k, y, off))) lo = k
       else hi = k
     }
-    return this.onto(o, round * lo, y, off)
+    return settles(lo, y)
   }
   /** How high up the other one's trunk a part of one's own shoulder's height is (0 the hips, 1 the shoulders). */
   up(i: 0 | 1, k: number) {

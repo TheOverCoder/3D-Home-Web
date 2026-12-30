@@ -9,6 +9,7 @@ import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
 import { byId, type Move, type P, type Site, type Sort, type State, type World } from '../../../src/life/rows'
 import { Hauls, haulAt, heftOf, liftFor } from './bear'
+import { Touching } from './touching'
 import { ajarFor, inRoom, stepUp, type RoomIn } from './rooms'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
@@ -184,6 +185,7 @@ export class Play {
     // (a paused world: nothing moves)
     if (by === 0 || dt < 0) return
     if (by < 0 || by > JUMP) {
+      this.touching.clear()
       for (const q of this.all) if (this.lists[q.id]?.length) this.begin(q, t)
       return
     }
@@ -192,6 +194,7 @@ export class Play {
     for (let k = 1; k <= n; k++) {
       const at = k === n ? t : from + (by * k) / n
       this.hauls.step(this.world, this.all, this.lists, at)
+      this.touching.step(this.world, this.all, this.lists, at, by / n)
       for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, at, by / n)
     }
     this.doorways()
@@ -209,6 +212,8 @@ export class Play {
   }
   /** what two carry together (./bear.ts) */
   private readonly hauls = new Hauls()
+  /** two whose bodies touch (./touching.ts) */
+  private readonly touching = new Touching()
 
   /** Who sees the player come, and what they do about it (../../../src/life/notice.ts). */
   private notices(t: number) {
@@ -281,7 +286,7 @@ export class Play {
       q.at = t
     }
     const g = this.gaze(q)
-    told = this.greets(q, g, told, t)
+    told = this.greets(q, g, this.touching.told(q.id, told), t)
     q.told = told
     this.ease(q, h, g.side)
     this.ask(q, told)
@@ -509,6 +514,8 @@ export class Play {
   private sees(q: Kept, t: number): V3 | null {
     const { here, round } = q.told!
     const m = here.move
+    const eyes = this.touching.eyes(q.id)
+    if (eyes !== undefined) return eyes
     if (here.walks || !m.with?.length) {
       const at = this.thing(q, t)
       if (at) return at
@@ -623,7 +630,8 @@ export class Play {
     const { here } = q.told!
     const root = q.body.p.root!
     root.visible = !here.hidden
-    root.position.set(here.x + q.back[0] + q.off[0] + q.left[0] * q.aside, 0, here.z + q.back[1] + q.off[1] + q.left[1] * q.aside)
+    const near = this.touching.off(q.id)
+    root.position.set(here.x + q.back[0] + q.off[0] + q.left[0] * q.aside + near[0], 0, here.z + q.back[1] + q.off[1] + q.left[1] * q.aside + near[1])
     root.rotation.y = q.yaw
     this.closed(root)
   }
@@ -639,12 +647,14 @@ export class Play {
   private ask(q: Kept, { here, act, rest, hand: lifted, long, heft }: Told, anew = false) {
     const { mover, hands } = q.body
     const hand = act ? (lifted ?? here.move.sign?.hand) : undefined
-    const doing = `${act}/${hand}`
+    const two = this.touching.act(q.id, act)
+    const doing = `${act}/${hand}${two ? '/two' : ''}`
     // (how heavy what they have is for them: the body shows it, ../motion/load.ts)
     mover.heft = act ? (heft ?? heftOf(this.world, this.who.get(q.id), here.move)) : 0
     if (anew || doing !== q.doing) {
       q.doing = doing
-      if (act && long) mover.join(ACTS.get(act) ?? null, long)
+      if (two) mover.join(two.act, two.long, two.mirrored)
+      else if (act && long) mover.join(ACTS.get(act) ?? null, long)
       else mover.do(act, { again: q.waves === null })
       hands.ask(act, numberOf(q.body), hand ? { what: hand, seed: numberOf(q.body) } : null, { age: Number(q.body.values?.age ?? 0), placed: true })
     }
