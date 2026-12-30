@@ -314,6 +314,10 @@ export class Mover {
     this.posture = r
     this.seat = seat
   }
+  /** Another seat under them, so high (metres), while they do what they do. */
+  reseat(seat: number) {
+    this.seat = seat
+  }
   /** How far behind their feet's middle they sit down (metres). */
   sitBack() {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
