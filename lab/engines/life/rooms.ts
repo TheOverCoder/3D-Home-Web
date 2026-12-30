@@ -30,14 +30,14 @@ const END = 0.64
 /** Which room a house may have, the first that its measure allows (`ROOMS`, a little under their least) and that is open. */
 const KINDS = ['living', 'cabin', 'farm', 'kitchen', 'study', 'hall'] as const
 /** One house of a place may have a room of another kind, where its measure allows: a bar or a party's room instead of a
- *  living room, a bathroom, or a bedroom. Every second place has such a house; which house and which kind go by the place's number.
+ *  living room, a bathroom, or a bedroom. Two places in three have such a house; which house and which kind go by the place's number.
  *  Off: no house has one. */
 const VENUES = true
 const OTHER: readonly RoomId[] = ['bar', 'party', 'bathroom', 'bedroom']
 /** The house of a place whose room is tried as another kind first, and the kind; none: this place has no such house.
  *  `houses`: the names of those that are lived in, in the place's order. */
 export function otherOf(n: number, houses: readonly string[]): { house: string; kind: RoomId } | null {
-  const k = Math.abs(n) % (2 * OTHER.length)
+  const k = Math.abs(n) % 6
   return VENUES && houses.length && k < OTHER.length ? { house: houses[Math.abs(n) % houses.length], kind: OTHER[k] } : null
 }
 /** Is it a house that somebody may live in, as large as it was made? */

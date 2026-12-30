@@ -1,5 +1,6 @@
 import type { Figure } from '../../people/engine/people'
 import type { Slot } from '../../people/engine/kit'
+import { isWoman } from '../../people/engine/touches'
 import type { Mood } from './colour'
 import type { PlaceName, Print, PrintName } from './prints'
 
@@ -19,8 +20,8 @@ export type Look = {
   /** which of the set's colours each is of */
   way?: Partial<Record<'top' | 'bottom' | 'over', Tone>>
 }
-const her = (f: Figure) => (f.frame <= 0.5 ? 1 : 0)
-const his = (f: Figure) => (f.frame > 0.4 ? 1 : 0.15)
+const her = (f: Figure) => (isWoman(f) ? 1 : 0)
+const his = (f: Figure) => (!isWoman(f) || f.frame > 0.4 ? 1 : 0.15)
 const kid = (f: Figure) => (f.age < 13 ? 1 : 0)
 const grown = (f: Figure) => (f.age >= 16 ? 1 : 0)
 const CHECKS = 'plaid tartan gingham windowpane tattersall madras'

@@ -142,8 +142,8 @@ export function shapeOf(f: Figure, more: Partial<Record<Field, number>> = {}): S
     cut: grown ? within(0.75 * Math.max(0, strong) + (f.cut ?? 0), 0, 1.25) * within(1.15 - 1.5 * Math.max(0, w) + 0.4 * down, 0, 1) : 0,
     // (past really heavy it is the whole middle that grows, not one place of it)
     paunch: 1.7 * Math.max(0, w - 1),
-    // (it stays on a woman who was born a man, and on her finer neck it is seen a little more)
-    apple: frameAt(f, 'apple') * within((f.age - 14) / 4, 0, 1) * (1 - 0.7 * Math.max(0, w)) * (f.went && isWoman(f) ? 1.7 : 1),
+    // (most men have one and women none; it is the last to go, so it stays on a woman who was born a man. More on a slim neck)
+    apple: within((frameAt(f, 'apple') - 0.45) / 0.35, 0, 1) * within((f.age - 14) / 4, 0, 1) * (1 - 0.6 * Math.max(0, Math.min(1, w)) + 0.25 * down),
     stoop: r.stoop,
   }
   // (a girl's chest is her age's: there is nothing to set there before she is grown)

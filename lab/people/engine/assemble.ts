@@ -13,7 +13,7 @@ import { wantPrint } from '../../engines/cloth/shader'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
 import type { Tube } from './cuff'
 import { Dressed, Sway } from './sway'
-import { amounts, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
+import { amounts, appleShade, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
 // A person from a recipe, in the browser: the parts are fetched once, bent to the person's shape, what is covered is left
 // out, and all of it becomes one mesh with one material: one draw a person, whatever they wear. The face's movements are
@@ -667,6 +667,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     // (white stubble on a dark skin is a few points of light, no mask)
     const pale = Math.max(0, hairC[1] - hex(r.skin.base)[1])
     const teeth = q.info.pieces.find((w) => w.way.of === 'teeth')
+    const throat = shape.apple > 0 && q.info.pieces.find((w) => w.way.apple)
     for (let v = 0; v < to.length; v++) {
       const t = to[v]
       if (t < 0) continue
@@ -688,6 +689,11 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         const spot = (cx: number, cy: number, w: number, h: number) => (z > 0 ? Math.exp(-(((ax - cx) / w) ** 2) - ((y - cy) / h) ** 2) : 0)
         shade = 0.5 * tired * spot(0.0295, -0.0195, 0.0165, 0.0068) + contour * (0.26 * spot(0.05, -0.047, 0.02, 0.0085) + 0.16 * spot(0.03, -0.09, 0.028, 0.009))
         light1 = contour * 0.3 * Math.max(spot(0.043, -0.021, 0.0165, 0.0075), spot(0, -0.012, 0.0042, 0.02))
+      }
+      if (throat && v >= throat.v0 && v < throat.v1) {
+        const [under, top] = appleShade(Math.abs(q.p[v * 3]), q.p[v * 3 + 1])
+        shade = 0.36 * under * Math.min(1, shape.apple)
+        light1 = 0.4 * top * Math.min(1, shape.apple)
       }
       let pale1 = 0
       if (white) {

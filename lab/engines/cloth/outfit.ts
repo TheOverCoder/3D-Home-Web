@@ -4,6 +4,7 @@ import { dressed } from '../../people/engine/dress'
 import { SKINS } from '../../people/engine/looks'
 import type { Cloth, Worn } from '../../people/engine/recipe'
 import { clash, type Card } from '../../people/engine/rules'
+import { isWoman } from '../../people/engine/touches'
 import { dice, type Dice } from '../base/dice'
 import { yes, type Sex, type Taste } from '../../../src/life/self'
 import { apart, calledOf, fondOf, hexOf, jitter, lch, light, palette, PALETTES, printed, rosy, shade, strong, unlike, type Mood, type Palette } from './colour'
@@ -217,9 +218,11 @@ export function ofOther(c: Card, is: Sex): boolean {
   const hers = w.has('her') || w.has('skirt')
   return is === 'man' ? hers && !w.has('his') : (w.has('his') && !hers) || OF_HIS.has(c.id)
 }
-const isOf = (f: Figure): Sex => (f.frame > 0.5 ? 'man' : 'woman')
+const isOf = (f: Figure): Sex => (isWoman(f) ? 'woman' : 'man')
+/** A man, or a woman whose body is nearly as much of the one as of the other. */
+const mannish = (f: Figure) => !isWoman(f) || f.frame > 0.4
 /** The same figure to the dresser's eye as one of the other's: only whose clothes are looked through goes by it. */
-const asOf = (f: Figure, is: Sex): Figure => (isOf(f) === is ? f : { ...f, frame: 1 - f.frame })
+const asOf = (f: Figure, is: Sex): Figure => (isOf(f) === is ? f : { ...f, frame: 1 - f.frame, ...(f.is ? { is } : {}) })
 const other = (f: Figure) => asOf(f, isOf(f) === 'man' ? 'woman' : 'man')
 /** Is it for their age? */
 function forAge(c: Card, f: Figure): boolean {
@@ -233,8 +236,8 @@ function suits(c: Card, o: Occasion, f: Figure): number {
   const has = (s: string) => w.has(s)
   if (!forAge(c, f)) return 0
   // (a kilt, a robe: both words, so for anyone)
-  if (f.frame > 0.5 && (has('her') || has('skirt')) && !has('his')) return 0
-  const who = f.frame <= 0.5 && has('his') && !has('her') ? 0.05 : 1
+  if (!isWoman(f) && (has('her') || has('skirt')) && !has('his')) return 0
+  const who = isWoman(f) && has('his') && !has('her') ? 0.05 : 1
   if (o.never?.some(has)) {
     // (what is also made for here may come all the same)
     if (!o.wants.some(has) || ['tie', 'suit', 'bare', 'sheer', 'grown', 'child', 'denim', 'bib', 'tall'].some((s) => o.never!.includes(s) && has(s))) return 0
@@ -342,7 +345,7 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
   const dress = !on.bottom && !held && goes('dress')
   const layer = !held && goes('over') && cards.some((c) => c.slot === 'over' && suits(c, o, f) > 0.2)
   // (what goes under a jacket is thin, and a tie wants a collar)
-  const tied = tie || (goes('neck') && f.frame > 0.4 && (o.id === 'sunday' || o.id === 'old' || o.id === 'wedding'))
+  const tied = tie || (goes('neck') && mannish(f) && (o.id === 'sunday' || o.id === 'old' || o.id === 'wedding'))
   pick(
     'top',
     (c) =>
@@ -359,7 +362,7 @@ function choose(cards: readonly Card[], o: Occasion, ask: Ask, d: Dice, look: Lo
   if (layer) pick('over', (c) => (c.id === 'cloak' && o.id !== 'fantasy' ? 0.04 : c.tags?.includes('bib') && (on.bottom ?? on.top)?.tags?.includes('full') ? 0 : 1))
   if (d.of('barefoot').yes(o.often.shoes ?? 1)) pick('shoes')
   const legs = on.bottom && !on.bottom.tags?.includes('skirt') && !on.bottom.tags?.includes('bib')
-  if (goes('neck')) pick('neck', (c) => (c.id === 'braces' && (!legs || on.over) ? 0 : c.tags?.includes('tie') && (f.frame < 0.4 || !on.top?.tags?.includes('collar')) ? 0.1 : 1))
+  if (goes('neck')) pick('neck', (c) => (c.id === 'braces' && (!legs || on.over) ? 0 : c.tags?.includes('tie') && (!mannish(f) || !on.top?.tags?.includes('collar')) ? 0.1 : 1))
   const bare = !on.bottom || !!on.bottom.tags?.includes('skirt')
   if (goes('socks')) pick('socks', (c) => (c.id === 'tights' ? (bare && on.top?.id !== 'sundress' ? 2 : 0) : 1))
   for (const s of ['hat', 'hands', 'wrist', 'jewel', 'back'] as const)
@@ -465,7 +468,7 @@ function clothFor(k: ClothKind, c: Card, o: Occasion, f: Figure): number {
   const q = clothOf(k)!
   if (of === 'knit' ? !KNITTED.has(k) : of === 'denim' ? k !== 'denim' && !(k === 'cord' || k === 'canvas' || k === 'twill' || k === 'patchwork') : false) return 0
   if (of === 'suit' && !TAILORED.has(k)) return 0
-  if (of === 'legs' && !LEGS.has(k) && o.id !== 'sleep' && !(o.id === 'sport' && f.frame < 0.5 && !HEAVY.has(k))) return 0
+  if (of === 'legs' && !LEGS.has(k) && o.id !== 'sleep' && !(o.id === 'sport' && isWoman(f) && !HEAVY.has(k))) return 0
   if (of === 'bag' && !BAGS.has(k)) return 0
   if (of === 'apron' && !APRONS.has(k)) return 0
   if (of === 'warm' && !WARM.has(k)) return 0
@@ -474,7 +477,7 @@ function clothFor(k: ClothKind, c: Card, o: Occasion, f: Figure): number {
   if (of === 'light' && k === 'velvet' && o.id !== 'party' && o.id !== 'fantasy') return 0
   if (of === 'light' && !wordsOf(c).has('collar') && !/blouse|dress/.test(c.id) && SHIRTS.has(k)) return 0
   if (of === 'legs' && HEAVY.has(k) && k !== 'canvas') return 0
-  if (f.frame > 0.5 && f.age > 5 && FLOWERY.has(k)) return 0
+  if (!isWoman(f) && f.age > 5 && FLOWERY.has(k)) return 0
   const kid = f.age < 13
   if (q.tags.length && q.tags.every((t) => t === 'kids' || t === 'sleep') && !kid && o.id !== 'sleep') return 0
   const suit = o.cloth.some((t) => q.tags.includes(t))
@@ -700,7 +703,7 @@ function coloured(on: On, o: Occasion, ask: Ask, d: Dice, look: Look | null, lea
       const plain = !q!.loud
       // (borders: on what falls loose and is plain, two at most, the same on both)
       const loose = madeOf(c) === 'light' || madeOf(c) === 'skirt' || madeOf(c) === 'apron' || (o.id === 'winter' && s === 'top')
-      if (plain && loose && o.edges && bordered < 2 && !c.tags?.includes('collar') && d.of('edged').yes(o.edged ?? 0) && f.frame < 0.5 + (o.id === 'folk' ? 0.6 : 0)) {
+      if (plain && loose && o.edges && bordered < 2 && !c.tags?.includes('collar') && d.of('edged').yes(o.edged ?? 0) && (o.id === 'folk' || isWoman(f))) {
         bordered++
         cloth.stitch = d.of('edge').pick(o.edges)
         cloth.thread = apart(jitter(unlike(p.accent, g) > 0.18 ? p.accent : p.main, d.of('edge thread'), 0.5), g, 0.17)
@@ -773,13 +776,13 @@ function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice, neat: number
       else add('top', m.sewn ? 'neck' : 'heart', 1.5)
     }
     const skirt = on.bottom ? madeOf(on.bottom) === 'skirt' : on.top && madeOf(on.top) === 'skirt'
-    if (skirt && f.frame <= 0.5) add(on.bottom ? 'bottom' : 'top', on.bottom && wordsOf(on.bottom).has('long') ? 'low' : 'skirt', m.sewn ? 3 : 1)
-    if (m.sewn && on.bottom && !skirt && f.frame <= 0.5) add('bottom', 'shin', 0.8)
+    if (skirt && isWoman(f)) add(on.bottom ? 'bottom' : 'top', on.bottom && wordsOf(on.bottom).has('long') ? 'low' : 'skirt', m.sewn ? 3 : 1)
+    if (m.sewn && on.bottom && !skirt && isWoman(f)) add('bottom', 'shin', 0.8)
     if (places.length) {
       const [s, at] = e.of('place').pick(places, places.map((q) => q[2])) // prettier-ignore
       const large = at === 'chest' || at === 'back'
       const of = m.of.filter(
-        (n) => (f.frame <= 0.5 || f.age < 8 || !['rose', 'butterfly', 'heart', 'wreath', 'garden', 'daisies', 'bunny', 'cat'].includes(n)) && (!drawingOf(n).round || at === 'chest' || at === 'low'),
+        (n) => (isWoman(f) || f.age < 8 || !['rose', 'butterfly', 'heart', 'wreath', 'garden', 'daisies', 'bunny', 'cat'].includes(n)) && (!drawingOf(n).round || at === 'chest' || at === 'low'),
       )
       if (of.length) {
         const n = e.of('which').pick(of)
@@ -791,7 +794,7 @@ function marked(out: Parts, on: On, o: Occasion, ask: Ask, d: Dice, neat: number
     }
   }
   // (what works gets mended: a knee, an elbow)
-  const rough = o.id === 'work' || o.id === 'garden' || (o.id === 'school' && isKid(f)) || (o.id === 'old' && f.frame > 0.4)
+  const rough = o.id === 'work' || o.id === 'garden' || (o.id === 'school' && isKid(f)) || (o.id === 'old' && mannish(f))
   if (neat > NEAT || !(rough || neat < MESSY) || !e.of('mended').yes(o.id === 'work' || neat < MESSY ? 0.4 : 0.22)) return
   const legs = on.bottom && !['skirt', 'suit'].includes(madeOf(on.bottom)) && on.bottom.id !== 'leggings' && on.bottom.id !== 'shorts'
   const elbow = on.top && !on.over && plain('top') && KNITTED.has(out.top!.kind ?? '')
