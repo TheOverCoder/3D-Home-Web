@@ -38,16 +38,19 @@ export function selfOf(seed: number, thrown: Sex, age: number, hand: Partial<Sel
 /** The parts of a body that change each by itself. */
 export const PARTS = ['face', 'jaw', 'brow', 'chest', 'waist', 'hips', 'shoulders', 'hands', 'voice', 'strength', 'stubble', 'apple'] as const
 export type Part = (typeof PARTS)[number]
-/** What is the last to go: one or two of these stay nearly as they were, however far the rest went. */
-const STAYS = ['apple', 'hands', 'shoulders', 'jaw', 'brow'] as const satisfies readonly Part[]
+/** What is the last to go: one or two of these stay nearly as they were, however far the rest went, beside the apple of the
+ *  throat, which nothing moves. A man who was born a woman never had one, so of him it is two more often. */
+const STAYS = ['hands', 'shoulders', 'jaw', 'brow'] as const satisfies readonly Part[]
+const TWO = { woman: 0.55, man: 0.85 } as const satisfies Record<Sex, number>
 /** How far each part went (0: as born; 1: as who they are): about `turned`, each its own way, so no two are alike. */
 export function partsOf(seed: number, s: Self): Record<Part, number> {
   const d = dice(seed).of('self').of('parts')
   const out = Object.fromEntries(PARTS.map((p) => [p, changed(s) ? (s.full ? 1 : clamp(s.turned + 0.3 * d.of(p).bell(), 0, 1)) : 0])) as Record<Part, number>
   if (!changed(s) || s.full) return out
-  // (a woman who was born one had no apple to keep, so it is what comes last instead)
-  const first = d.of('stays').pick(STAYS)
-  for (const p of new Set<Part>(['apple', first])) out[p] = Math.min(out[p], 0.1)
+  const stays = d.of('stays')
+  const first = stays.pick(STAYS)
+  const second = stays.pick(STAYS.filter((p) => p !== first))
+  for (const p of ['apple', first, ...(stays.yes(TWO[s.is]) ? [second] : [])] as Part[]) out[p] = Math.min(out[p], 0.1)
   return out
 }
 

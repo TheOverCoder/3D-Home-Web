@@ -71,7 +71,7 @@ export function ownLooks(me: Wish, seed: number, grows: Texture, has: (id: strin
   // what grows on a face: a shadow that is left now and then, or from nothing to a whole beard
   delete me.parts.beard
   const [some, much, kind] = [r(), r(), r()]
-  if (she) me.stubble = some < 0.4 ? (0.14 + 0.2 * much) * (1 - down) : 0
+  if (she) me.stubble = some < 0.45 ? Math.min(0.34, (0.24 + 0.26 * much) * (1 - down)) : 0
   else {
     const beard = f.age > 19 && some < 0.7 && down > 0.6
     me.stubble = beard ? 0 : down * (0.2 + 0.5 * much)

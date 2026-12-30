@@ -96,6 +96,10 @@ export const MIDDLE: Shape = {
 /** How a part follows the body: a thing of the head goes with the head alone; what hangs keeps the hips' width down to
  *  its hem and does not cling to a leg; what lies further out (`off`, metres) spans a hollow instead of following it. */
 export type Follow = {
+  /** the skin of the throat: what swells there is a piece of its own (`apple` in kit.ts), and all but it stays */
+  still?: boolean
+  /** that piece: under the skin of a thick neck, too */
+  apple?: boolean
   head?: boolean
   hang?: boolean
   off?: number
@@ -122,6 +126,12 @@ const hill = (v: number, a: number, b: number, soft: number) => smooth(a - soft,
 /** to the surface as it is, and no further: what lies off it keeps its distance */
 const reach = (u: number) => u / (1 + Math.abs(u) ** 5) ** 0.2
 const side = (x: number) => Math.sign(x) * smooth(0, 0.09, Math.abs(x))
+
+/** Where the apple of a throat is, 0 to 1: a soft hill, a little longer below than above. */
+const APPLE = 1.452
+export const appleAt = (ax: number, y: number, z: number) => bell(y, APPLE, y < APPLE ? 0.015 : 0.0115) * bell(ax, 0, 0.013) * smooth(0.01, 0.03, z)
+/** Its own shade under it and its light on top, 0 to 1: from in front, where no outline tells of it, it is known by these. */
+export const appleShade = (ax: number, y: number): [number, number] => [bell(y, APPLE - 0.0085, 0.0065) * bell(ax, 0, 0.011), bell(y, APPLE + 0.002, 0.005) * bell(ax, 0, 0.006)]
 
 /** How far a place moves for one unit of each field, into `out` (FIELDS × 3) from `at`. */
 export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float32Array, at = 0) {
@@ -218,7 +228,8 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
     const vee = bell(ax - 0.062 - (y - 0.955) * 0.75, 0, 0.012) * hill(y, 0.945, 1.0, 0.02)
     add(F('cut'), 0, 0, fr * (0.0085 * plate - 0.0035 * under + 0.0052 * rows - 0.0042 * mid - 0.0045 * vee))
   }
-  if (!o.hang) add(F('apple'), 0, 0, 0.0062 * bell(y, 1.455, 0.011) * bell(ax, 0, 0.0105) * smooth(0.01, 0.035, z))
+  // (in the middle of the bare throat, below the chin; the skin round it stays, its corners are too far apart: see `Follow`)
+  if (!o.hang && !o.still) add(F('apple'), 0, 0.001 * appleAt(ax, y, z), 0.0155 * appleAt(ax, y, z))
 
   // ── limbs: thicker round their own line ──
   if (a > 0) {
@@ -263,6 +274,7 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
     add(F('limb'), (x / 0.15) * q * th, 0, (z / 0.1) * q * th)
     add(F('muscle'), (x / 0.15) * q * th * 0.08, 0, (z / 0.1) * q * th * 0.08)
   }
+  if (o.apple) add(F('neck'), 0, 0, -0.009)
   const nk = hill(y, 1.445, 1.5, 0.04) * (1 - headW) * smooth(0.13, 0.07, ax)
   add(F('neck'), nk * 0.05 * reach(x / 0.05), 0, nk * 0.05 * reach((z + 0.012) / 0.05))
   // the feet, from the ankle's own foot on the ground
