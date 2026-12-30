@@ -29,12 +29,15 @@ export const CARE: Record<string, Tool> = {
     (o, d) => {
       const b = o.big
       const c = o.style ? ([1, 0.93, 0.96] as V3) : FOAM
-      // (one soft heap that lies on the palm, and a few bubbles sunk in it)
+      // (one soft heap that lies on the palm and wells up over the thumb's side, where it is seen between two hands, and a few
+      // bubbles sunk in it)
       const parts = [
         blob(0.042 * b, 3, (x, y, z) => 0.1 * Math.sin(x * 5 + 1) * Math.sin(z * 6) + 0.06 * Math.sin(y * 7 + x * 4))
           .fill(c)
+
           .place([0, 0.012 * b, 0], [0, 0, 0], [1.05, 0.34, 0.85]),
       ]
+      for (const [x, y, z, r] of [[0.05, 0.016, 0, 0.034], [0.062, 0.024, 0.026, 0.024], [0.06, 0.02, -0.028, 0.026], [0.084, 0.018, 0.006, 0.022], [0.03, 0.03, 0.03, 0.02]]) parts.push(blob(r * b, 2).fill(c).place([x * b, y * b, z * b])) // prettier-ignore
       for (let k = 0; k < 7; k++) {
         const [a, r] = [k * 2.4, 0.026 * b * Math.sqrt((k + 0.5) / 7)]
         parts.push(blob(d.in(0.009, 0.014) * b, 1).fill(mixC(c, [0.8, 0.9, 1], d.in(0.1, 0.4))).place([Math.cos(a) * r * 1.2, (0.026 - 0.25 * r) * b, Math.sin(a) * r], [0, 0, 0], [1, 0.6, 1])) // prettier-ignore
@@ -143,6 +146,18 @@ export const CARE: Record<string, Tool> = {
         tube([[0, 0.057 * b, 0], [0, 0.098 * b, 0], [0, 0.112 * b, 0.002 * b]], [r * 0.7, r * 0.7, r * 0.5], { seg: 12, steps: 2, round: [0.001, r * 0.4] }).fill(c), // prettier-ignore
       ]
       return { parts, grip: { at: [0, 0.03 * b, 0], along: [0, 1, 0], out: [0, 0, 1], pinch: true }, mouth: { at: [0, 0.112 * b, 0.004 * b], along: [0, 1, 0] } }
+    },
+  ],
+  handmirror: [
+    'מראת יד',
+    ['עגולה', 'סגלגלה'],
+    (o) => {
+      // (glass on both its sides: whoever looks on sees that it is one)
+      const b = o.big
+      const [r, y] = [0.07 * b, 0.2 * b]
+      const wide: V3 = [o.style ? 0.82 : 1, 1, 1]
+      const round = (k: number, h: number, c: V3) => spin([[0, -h], [r * k * 0.97, -h], [r * k, 0], [r * k * 0.97, h], [0, h]], 26).fill(c).place([0, 0, 0], [Math.PI / 2, 0, 0]).place([0, y, 0], [0, 0, 0], wide) // prettier-ignore
+      return { parts: [tube([[0, 0, 0], [0, 0.07 * b, 0], [0, y - r * 0.9, 0]], [0.0115 * b, 0.0095 * b, 0.008 * b], { seg: 10, steps: 2, round: [0.006, 0.002] }).fill(o.main), round(1, 0.006, o.main), round(0.86, 0.0075, [0.78, 0.9, 0.97])], grip: { at: [0, 0.055 * b, 0], along: [0, 1, 0], out: [0, 0, 1] } } // prettier-ignore
     },
   ],
   perfume: [

@@ -5,6 +5,7 @@ import { suits } from '../motion/needs'
 import { TOOL_NAMES } from '../tools/engine'
 import { dice } from '../base/dice'
 import { fromBox } from '../../../src/life/ground'
+import { standsOf } from '../../../src/life/loose'
 import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../src/life/notice'
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
 import { byId, type Move, type P, type Site, type Sort, type State, type World } from '../../../src/life/rows'
@@ -128,12 +129,14 @@ export class Play {
   private readonly me: P = [0, 0]
   private readonly sites: ReadonlyMap<string, Site>
   private lists: State['lists'] = {}
+  private stood: State['stood']
   private readonly all: Kept[]
   private last: number | null = null
   constructor(
     readonly world: World,
     bodies: ReadonlyMap<string, Body>,
   ) {
+    this.solid = { ...world, boxes: [...world.boxes, ...standsOf(world)] }
     this.doors = new Set(world.sites.filter((o) => o.sort === 'home').map((o) => o.id))
     this.who = new Map(world.people.map((p) => [p.id, p]))
     this.sites = new Map(world.sites.map((o) => [o.id, o]))
@@ -175,6 +178,7 @@ export class Play {
   /** The lists from now on. A list that is changed under someone changes nothing but what comes. */
   show(s: State) {
     this.lists = s.lists
+    this.stood = s.stood
   }
   /** One frame: `t` the world's seconds, `dt` real ones. The world may run faster than the frames, stand still or jump. */
   step(t: number, dt: number) {
@@ -191,7 +195,7 @@ export class Play {
     const n = Math.ceil(by / STEP - 1e-6)
     for (let k = 1; k <= n; k++) {
       const at = k === n ? t : from + (by * k) / n
-      this.hauls.step(this.world, this.all, this.lists, at)
+      this.hauls.step(this.world, this.all, { lists: this.lists, stood: this.stood }, at, Math.min(dt, by) / n)
       for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, at, by / n)
     }
     this.doorways()
@@ -207,6 +211,8 @@ export class Play {
       this.opens?.(r.home, open)
     }
   }
+  /** the place with every stand of what is carried about in it as hard ground: nobody steps aside into a bench */
+  private readonly solid: World
   /** what two carry together (./bear.ts) */
   private readonly hauls = new Hauls()
 
@@ -395,7 +401,8 @@ export class Play {
       const left = t < m.since! + two.long! ? m.since! + two.long! - t : two.long
       return { ...told, yaw: m.yaw, act: two.act, long: two.long && Math.max(1.5, left!) }
     }
-    if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) }
+    // (whoever goes faster than they walk is in a hurry, and it is seen on them)
+    if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from), ...((m.walk ?? 0) > (this.who.get(q.id)?.walk ?? Infinity) + 0.01 ? { act: 'hurry' } : {}) }
     const there = arrives(m)
     const stop = this.stops(q.id, m, there)
     const begins = m.scene ? Math.max(there, (m.since ?? there) + stop) : Math.max(there + stop, m.since ?? there)
@@ -555,7 +562,7 @@ export class Play {
     const { here } = q.told!
     const m = here.move
     if (!here.walks || !side) return 0
-    return roomBeside(this.world, track(m.way!, m.walk ?? 1.1), q.at - m.from, side)
+    return roomBeside(this.solid, track(m.way!, m.walk ?? 1.1), q.at - m.from, side)
   }
   /** Beside their way for the player, and back; `side`: how far they wish to be. */
   private makesWay(q: Kept, side: number, h: number) {

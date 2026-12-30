@@ -63,6 +63,7 @@ export const SORTS = [
   'changing', // behind the folding screen of a bedroom: where one changes clothes
   'stove', // on one's feet at a stove or a kitchen's counter: where food is made
   'bedin', // beside a bed indoors, to lie down on it
+  'stand', // where a thing that two carry stands, or may be put (`World.loose`): at one end of it
 ] as const
 export type Sort = (typeof SORTS)[number]
 /** Who is there is not seen. */
@@ -84,7 +85,7 @@ export type About = {
   /** only for whoever likes one of these tags */
   only?: readonly string[]
   /** only for whoever has nothing there, by what they wear: a comb asks for a head with no hat and no scarf on it, a lipstick for a
-   *  chin with no beard. (Said by the rows; not yet asked where a person's rows are chosen: a `Person` does not say it) */
+   *  chin with no beard (`Person.covers`) */
   bare?: 'head' | 'chin'
   /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it, and
    *  so do all rows `only` for the same tags: they are one habit */
@@ -144,6 +145,8 @@ export type Scene = About & {
   id: string
   roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
   by: readonly Sort[]
+  /** as an offer's */
+  in?: Offer['in']
   apart: number
   face: 'each' | 'one'
   need: Need
@@ -161,7 +164,7 @@ export type Scene = About & {
   /** two carry one thing: a name of tools/engine.ts, its kilos (load.ts), and the sorts of spot it is carried to (among `by`). They come
    *  to it as to any scene, `apart` at its two ends, lift it and walk it there, the first role backwards; each has two moves
    *  of the scene, the second with its way */
-  haul?: { what: string; kg: number; to: readonly Sort[] }
+  haul?: { what: string; kg: number; to: readonly Sort[]; /** of a loose thing: it is brought back to where it belongs */ back?: true }
 }
 /** Hours of the day (0 to 24, `to` may go past 24: a night). `free`: needs choose. */
 export type Block = { from: number; to: number; does: Need | 'free' }
@@ -199,6 +202,8 @@ export type Person = {
   kid?: true
   /** Hebrew says it in every word: she; none: he */
   she?: true
+  /** what they wear covers it: a hat or a scarf the head, a beard the chin (`About.bare`) */
+  covers?: readonly ('head' | 'chin')[]
   /** metres a second */
   walk: number
   /** the most they lift once, kilos (load.ts, `strongOf`; none: `STRONG`) */
@@ -269,6 +274,8 @@ export type Site = {
   of?: string
   /** under a roof, and seen: what needs dry weather can be done there in the rain */
   roof?: true
+  /** a seat on a loose thing: it is there only while the thing is at this stand (a site's id) */
+  on?: string
 }
 export type World = {
   /** the number all chance comes from */
@@ -282,6 +289,9 @@ export type World = {
   sites: readonly Site[]
   people: readonly Person[]
   rows: Rows
+  /** things that two carry from one stand to another (loose.ts): what it is, half its sides, and its stands (sites of the sort
+   *  `stand`), the one it belongs at first. None in the list: nothing is carried here. No list: what is carried has no place */
+  loose?: readonly { what: string; half: P; stands: readonly string[] }[]
   /** how neglected its things are when the days begin (0 to 1), by their names (`Site.thing`); none: all are looked after */
   left?: Readonly<Record<string, number>>
   /** the month (1 to 12), for offers that have one; none: any */
@@ -324,8 +334,8 @@ export type Move = {
   because?: { by: 'tag' | 'need' | 'hours' | 'care' | 'everyone' | 'rare' | 'goal' | 'event' | 'rain'; of?: string }
   /** the goal it is a step of, which step (0 the first), and when that goal was chosen */
   goal?: { id: string; step: number; since: number }
-  /** a thing that stays where they put it, from when the move is over */
-  sets?: { what: string; at: P; yaw: number }
+  /** walks ahead with a loose thing (`World.loose`), which stands at this move's site once they are there */
+  sets?: { what: string }
 }
 /** What is kept of a day, for what is told of it and for finding faults. */
 export type Note = { t: number; who: string; did: string; with?: string; why: string }
@@ -340,6 +350,8 @@ export type State = {
   /** written this far at least, for everyone */
   until: number
   lists: Readonly<Record<string, readonly Move[]>>
+  /** the stand each loose thing was at where the lists begin; none: where it belongs */
+  stood?: Readonly<Record<string, string>>
   notes: readonly Note[]
   /** the wish that is open now */
   wish: { event: string; who: string; from: number } | null

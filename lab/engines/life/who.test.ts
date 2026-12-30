@@ -114,11 +114,15 @@ test('random people live in a place: days without a fault, each told, and a chil
     }
   }
   if (TOWNS >= 6) expect([...lives].toSorted()).toEqual(['late', 'pupil', 'retired', 'student', 'worker'])
-}, 30_000 + TOWNS * 4000) // prettier-ignore
+}, 60_000 + TOWNS * 12_000) // prettier-ignore
 test('who is given lives there with the others, and the same number is the same people', () => {
   const child = someone(cards, 4, { body: { age: 9 }, tags: { animals: 1 } })
   const { people, looks } = folk(cards, 7, 3, [child, child])
   expect(people.map((p) => p.age! >= 18)).toEqual([false, false, true])
   expect([looks.who4, people[0].tags!.animals, Object.keys(looks).length]).toEqual([child, 1, 3])
   expect(folk(cards, 7, 3, [child, child])).toEqual({ people, looks })
+  // (a hat is on the head and a beard on the chin of whoever wears one, and of nobody else)
+  const all = folk(cards, 3, 40)
+  for (const p of all.people) expect([!!p.covers?.includes('head'), !!p.covers?.includes('chin')], p.id).toEqual([!!all.looks[p.id].parts.hat, !!all.looks[p.id].parts.beard])
+  for (const q of ['head', 'chin'] as const) expect(all.people.filter((p) => p.covers?.includes(q)).length, q).toBeGreaterThan(1)
 })

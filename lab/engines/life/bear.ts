@@ -5,6 +5,7 @@ import { smooth } from '../motion/math'
 import { Shared } from '../motion/two'
 import { TOOL_NAMES } from '../tools/engine'
 import { mightOf, shareFor, shareOf, together } from '../../../src/life/load'
+import { liesAt } from '../../../src/life/loose'
 import { arrives, type Here } from '../../../src/life/read'
 import { byId, type Move, type P, type Person, type State, type World } from '../../../src/life/rows'
 
@@ -55,37 +56,67 @@ const upAt = (m: Move, t: number) => {
 }
 
 type One = { id: string; body: { p: { root?: Object3D | null }; mover: Mover }; told: { here: Here; act?: string | null } | null }
-/** The things that two carry, drawn where their two are: each from when its first one sets off to it until they leave it. */
+/** The things that two carry, drawn where their two are; and a loose one (`World.loose`) where it stands, all the time. */
 export class Hauls {
-  private readonly things = new Map<string, { thing: Shared; front: One; back: One }>()
-  step(w: World, all: readonly One[], lists: State['lists'], t: number) {
+  private readonly things = new Map<string, { thing: Shared; front?: One; back?: One }>()
+  step(w: World, all: readonly One[], s: Pick<State, 'lists' | 'stood'>, t: number, dt: number) {
     const seen = new Set<string>()
+    const parent = all.find((q) => q.body.p.root?.parent)?.body.p.root?.parent
+    if (!parent) return
+    const take = (key: string, what: string) => {
+      seen.add(key)
+      let has = this.things.get(key)
+      if (!has) this.things.set(key, (has = { thing: new Shared(what, w.n, parent) }))
+      return has
+    }
     for (const q of all) {
       const m = q.told?.here.move
       const row = byId(w.rows.scenes, m?.scene)
       const other = all.find((o) => o.id === m?.with?.[0])
-      const parent = q.body.p.root?.parent
-      if (!m || !row?.haul || m.since === undefined || m.act !== row.roles[0].act || !other || !parent || q.told!.here.hidden) continue
+      if (!m || !row?.haul || m.since === undefined || m.act !== row.roles[0].act || !other || q.told!.here.hidden) continue
       // (the other one's move of it at this moment, or the first of them: where they will stand)
-      const theirs = (lists[other.id] ?? []).filter((o) => o.scene === m.scene && o.since === m.since)
+      const theirs = (s.lists[other.id] ?? []).filter((o) => o.scene === m.scene && o.since === m.since)
       const o = theirs.findLast((k) => k.from <= t) ?? theirs[0]
       if (!o) continue
-      const key = `${q.id} ${m.scene} ${m.since}`
-      seen.add(key)
-      let has = this.things.get(key)
-      if (!has) this.things.set(key, (has = { thing: new Shared(row.haul.what, w.n, parent), front: q, back: other }))
-      const mid: P = [(m.at[0] + o.at[0]) / 2, (m.at[1] + o.at[1]) / 2]
+      const { what } = row.haul
+      const loose = w.loose?.find((l) => l.what === what)
+      const has = take(loose ? what : `${q.id} ${m.scene} ${m.since}`, what)
       // (whoever came late has the hands on it once they are at it, not before)
       const on = (one: One, k: Move) => !!haulAt(w, k, t)?.on && one.told!.act !== null
       const [mine, yours] = [on(q, m), other.told?.here.move === o && on(other, o)]
       // (who tries alone has the hands on it while they pull)
       const tries = ({ mover }: One['body']) => mover.act?.id === 'heave' && mover.through > 0.15 && mover.through < 0.54
-      has.thing.step(q.body, other.body, upAt(m, t), [mine || tries(q.body), yours || tries(other.body)], { x: mid[0], z: mid[1], yaw: Math.atan2(m.at[0] - o.at[0], m.at[1] - o.at[1]) })
+      let ends = [q, other]
+      let hands: [boolean, boolean] = [mine || tries(q.body), yours || tries(other.body)]
+      const mid: P = [(m.at[0] + o.at[0]) / 2, (m.at[1] + o.at[1]) / 2]
+      let yaw = Math.atan2(m.at[0] - o.at[0], m.at[1] - o.at[1])
+      // (a loose one is never turned about in their hands: who walks ahead has the end that will be theirs where it is put)
+      const c = loose && (s.lists[q.id].find((k) => k.sets && k.since === m.since) ?? m)
+      const to = byId(w.sites, c?.site)
+      if (c && to && (c.at[0] - to.at[0]) * Math.cos(to.yaw) - (c.at[1] - to.at[1]) * Math.sin(to.yaw) < 0) {
+        ends = [other, q]
+        hands = [hands[1], hands[0]]
+        yaw += Math.PI
+      }
+      ;[has.front, has.back] = ends
+      has.thing.step(ends[0].body, ends[1].body, upAt(m, t), hands, { x: mid[0], z: mid[1], yaw })
+    }
+    for (const { what } of w.loose ?? []) {
+      if (seen.has(what)) continue
+      const has = take(what, what)
+      has.thing.free(has.front?.body, has.back?.body)
+      has.front = has.back = undefined
+      has.thing.rest(this.lies(w, s, what, t), dt)
     }
     for (const [key, has] of this.things)
       if (!seen.has(key)) {
-        has.thing.drop(has.front.body, has.back.body)
+        has.thing.drop(has.front?.body, has.back?.body)
         this.things.delete(key)
       }
+  }
+  /** Where it lies: its middle, and which way its +x end looks. */
+  private lies(w: World, s: Pick<State, 'lists' | 'stood'>, what: string, t: number) {
+    const { at, yaw } = liesAt(w, s, what, t)
+    return { x: at[0], z: at[1], yaw: yaw + Math.PI / 2 }
   }
 }

@@ -56,6 +56,11 @@ export function track(way: readonly P[], walk: number): Track {
   by.set(walk, out)
   return out
 }
+/** At which pace a way takes so long (never less than it takes at `walk`). */
+export function paceFor(way: readonly P[], walk: number, secs: number): number {
+  const q = track(way, walk)
+  return secs <= q.secs ? walk : ((secs - Math.sqrt(Math.max(0, secs * secs - (4 * q.long) / PACE))) * PACE) / 2
+}
 /** When they are there. */
 export const arrives = (m: Move) => m.from + (m.way ? track(m.way, m.walk ?? 1.1).secs : 0)
 /** Where they are in one move: on its way, or there. */

@@ -101,6 +101,7 @@ const IS: Record<string, [Matter, Matter?]> = {
   razor: ['paint', 'iron'],
   foam: ['none'],
   lipstick: ['glaze'],
+  handmirror: ['glaze'],
   perfume: ['glaze'],
   beer: ['glaze'],
   beerbottle: ['glaze'],

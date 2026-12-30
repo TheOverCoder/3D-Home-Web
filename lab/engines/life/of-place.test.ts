@@ -93,8 +93,9 @@ test(
   },
   30_000 + MANY * 4000,
 )
-/** Where one stands with one's back to the thing or sits on it, and the open ground, where there is nothing to look at. */
-const AWAY: ReadonlySet<Sort> = new Set<Sort>(['tree', 'step', 'seat', 'table', 'rock', 'square', 'grass'])
+/** Where one stands with one's back to the thing or sits on it, at an end of what is carried, and the open ground, where there is
+ *  nothing to look at. */
+const AWAY: ReadonlySet<Sort> = new Set<Sort>(['tree', 'step', 'seat', 'table', 'rock', 'stand', 'square', 'grass'])
 test('whoever looks after a thing looks at it', () => {
   // (a tree is leant on with the back: what is done to it is done from the other spot)
   for (const o of OFFERS) if (o.care) expect(o.by, o.id).not.toContain('tree')

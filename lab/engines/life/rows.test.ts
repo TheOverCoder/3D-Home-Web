@@ -73,7 +73,7 @@ test('each act, tool, picture and name of the rows is there', () => {
 })
 
 test('every sort and every need, for the grown and the child, and each life its own', () => {
-  for (const s of SORTS) expect(offers.filter((o) => o.by.includes(s)).length, s).toBeGreaterThan(0)
+  for (const s of SORTS) expect([...offers, ...scenes].filter((o) => o.by.includes(s)).length, s).toBeGreaterThan(0)
   for (const p of PEOPLE) {
     const own = offers.filter((o) => may(o, p))
     // (sleep is the night's alone: by day nobody is tired enough for a second row of it to be picked)
@@ -116,7 +116,8 @@ test('a row can happen: its sort is somewhere, and what it needs is not against 
   ])
   for (const l of [...Object.values(YARD), ...Object.values(THINGS)]) for (const r of l) there.add(r.sort)
   // (a seat that looks at a screen is a home's room's: sites.ts)
-  for (const t of ['seat', 'table', 'tv', 'screen', 'wardrobe', 'changing'] as const) there.add(t)
+  // (and where the bench is carried to is found once all the rest is there: loose.ts)
+  for (const t of ['seat', 'table', 'tv', 'screen', 'stand', 'wardrobe', 'changing'] as const) there.add(t)
   for (const s of SORTS) expect(there, s).toContain(s)
   for (const o of [...offers, ...scenes]) {
     if (o.hours) expect(o.hours[1] - o.hours[0], o.id).toBeGreaterThanOrEqual(2)
@@ -262,7 +263,8 @@ const wide = (n: number): World => {
 }
 test('each scene happens where there is room for it, all its roles in it, and without a fault', () => {
   expect(scenes.filter((s) => s.roles.length === 3).length).toBeGreaterThanOrEqual(4)
-  for (const scene of scenes) {
+  // (the bench needs a place that has one: loose.test.ts)
+  for (const scene of scenes.filter((q) => !q.haul)) {
     const any = wide(3)
     // (all of an age for it and lovers of it, where it is for such alone)
     const w = scene.only ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(scene.only!.map((q) => [q, 1])) })) } : any

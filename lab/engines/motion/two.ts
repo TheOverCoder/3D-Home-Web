@@ -76,9 +76,20 @@ export class Shared {
       c.mover.reach('R', (left ? b : a).toArray(), 1)
     }
   }
+  /** Their hands are their own again. */
+  free(front?: Carrier, back?: Carrier) {
+    for (const c of [front, back]) for (const h of ['L', 'R'] as const) c?.mover.reach(h, null)
+  }
+  /** It stands on the ground, and nobody has it: just let go, it comes down in no time. */
+  rest(lies: { x: number; z: number; yaw: number }, dt: number) {
+    const { root } = this.built
+    root.position.set(lies.x, Math.max(0, root.position.y - 1.6 * dt), lies.z)
+    root.quaternion.setFromAxisAngle(UP, lies.yaw - Math.PI / 2)
+    root.updateMatrixWorld(true)
+  }
   /** Nobody has it any more, and it is gone. */
   drop(front?: Carrier, back?: Carrier) {
-    for (const c of [front, back]) for (const h of ['L', 'R'] as const) c?.mover.reach(h, null)
+    this.free(front, back)
     this.parent.remove(this.built.root)
     discard(this.built)
   }

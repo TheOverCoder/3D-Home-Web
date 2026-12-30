@@ -28,7 +28,7 @@ export const SCENES: readonly Scene[] = [
   row({ id: 'greet', tags: ['friends'], roles: [{ act: 'wave-big' }, { act: 'wave-big' }], by: ['square', 'step', 'grass'], apart: 1.8, face: 'each', need: 'talk', gives: 0.25, secs: [5, 8], sign: { picture: 'heart' }, why: 'שלום שלום', odds: 0.9,
     lines: ['כמה זמן! מאתמול!', 'בדיוק חשבתי עליך.', 'איזה יופי של כובע! אה, זה השיער.'] },
     '{אומר|אומרת} שלום [ל]', both('{אמר|אמרה} שלום [ל]'), 'שלום אחד גדול, שיספיק עד הערב'),
-  row({ id: 'buy', tags: ['food', 'work'], roles: [{ act: 'give', life: 'baker' }, { act: 'receive' }], by: ['counter', 'stall'], apart: 0.9, face: 'each', need: 'work', gives: 0.08, secs: [8, 15], sign: { picture: 'bread' }, why: 'קונים לחם', odds: 0.8,
+  row({ id: 'buy', tags: ['food', 'work'], roles: [{ act: 'give', life: 'baker' }, { act: 'receive' }], by: ['counter', 'stall'], in: ['shop'], apart: 0.9, face: 'each', need: 'work', gives: 0.08, secs: [8, 15], sign: { picture: 'bread' }, why: 'קונים לחם', odds: 0.8,
     lines: ['כמו אתמול, אבל טרי.', 'הקצה של הכיכר לא יגיע הביתה. הוא אף פעם לא מגיע.', 'עוד חם. כלומר, היה.'] },
     'בדוכן הלחם [עם]', ['{מכר|מכרה} לחם [ל]', '{קנה|קנתה} לחם [מ]'], 'הלחם עוד היה חם', 'מישהו נגס בו עוד לפני התשלום'),
   row({ id: 'carry', tags: ['work', 'friends'], roles: [{ act: 'carry-crate', who: 'grown' }, { act: 'carry-crate', who: 'grown' }], by: ['crates'], apart: 1.2, face: 'each', need: 'work', gives: 0.15, secs: [12, 25], sign: { hand: 'crate' }, why: 'סוחבים ארגזים יחד', odds: 1,
@@ -61,7 +61,7 @@ export const SCENES: readonly Scene[] = [
   row({ id: 'supper', tags: ['food', 'drink', 'friends'], roles: [{ act: 'eat' }, { act: 'sit-talk' }, { act: 'drink' }], by: ['table', 'seat'], apart: 0.8, face: 'one', need: 'food', gives: 0.7, secs: [25, 50], sign: { hand: 'plate', picture: 'food' }, why: 'שולחן לשלושה', odds: 0.8,
     lines: ['מי שמגיש את הסלט, מדבר ראשון.', 'שלוש כפיות ועוגה אחת. זה כבר תרגיל.', 'עוד כיסא היה נכנס פה. קטן.'] },
     '{יושב|יושבת} לאכול [עם]', ['{אכל|אכלה} יחד [עם] @', '{ישב|ישבה} לשולחן [עם]', '{הרים|הרימה} כוס [עם] @'], 'שלושה דיברו, ואף אחד לא הקשיב. היה נהדר', 'המלח עשה שני סיבובים'),
-  row({ id: 'queue', tags: ['food', 'friends'], roles: [{ act: 'give', life: 'baker' }, { act: 'receive' }, { act: 'pockets' }], by: ['counter', 'stall'], apart: 0.9, face: 'each', need: 'work', gives: 0.1, secs: [15, 25], sign: { picture: 'bread' }, why: 'תור בדוכן', odds: 0.7,
+  row({ id: 'queue', tags: ['food', 'friends'], roles: [{ act: 'give', life: 'baker' }, { act: 'receive' }, { act: 'pockets' }], by: ['counter', 'stall'], in: ['shop'], apart: 0.9, face: 'each', need: 'work', gives: 0.1, secs: [15, 25], sign: { picture: 'bread' }, why: 'תור בדוכן', odds: 0.7,
     lines: ['אני אחרי מי שלפניי.', 'רק שאלה קטנה, ואולי שתי כיכרות.', 'תור של שניים זה כבר אירוע.'] },
     'בתור ללחם [עם]', ['{הגיש|הגישה} לחם לכל התור: [ל]', '{היה|הייתה} {ראשון|ראשונה} בתור ללחם, [עם]', '{חיכה|חיכתה} בתור ללחם [עם]'], 'התור התקדם, ואז חזר לדבר', 'מישהו נתן את המקום שלו, ומיד התחרט'),
   row({ id: 'five', tags: ['friends', 'play'], roles: [{ act: 'five' }, { act: 'five', who: 'kid' }], by: ['square', 'step', 'lamp'], apart: 0.85, face: 'each', need: 'fun', gives: 0.35, secs: [5, 8], sign: { picture: 'laugh' }, why: 'כיף', odds: 0.6,
@@ -102,9 +102,13 @@ export const SCENES: readonly Scene[] = [
     '{מסתכל|מסתכלת} על הכוכבים [עם]', both('{הסתכל|הסתכלה} על הכוכבים [עם]'), 'נמצא כוכב חדש. הוא קיבל שם זמני: קציצה'),
   // (where it stands and where it comes to are both among `by`: the scene is at a place of its own from its first moment to its last)
   // (two carry one thing: one comes to it first and it does not come up; with the other it does, and they walk it to its place, the first of them backwards)
-  row({ id: 'bench-move', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['wall', 'tree', 'lamp', 'fence', 'square', 'grass', 'flowers'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], sign: { picture: 'seat' }, why: 'ספסל כבד מדי לאחד', odds: 0.8,
-    haul: { what: 'bench', kg: HEFT.bench[0], to: ['square', 'grass', 'tree', 'lamp', 'flowers', 'fence'] },
+  row({ id: 'bench-move', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['stand'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], sign: { picture: 'seat' }, why: 'ספסל כבד מדי לאחד', odds: 0.8,
+    haul: { what: 'bench', kg: HEFT.bench[0], to: ['stand'] },
     lines: ['אחת, שתיים, ו... הופ.', 'לאט, לאט. אני הולך אחורה.', 'ממה הוא עשוי, מאבן?', 'עוד קצת. עוד קצת. מספיק.'] },
     '{סוחב|סוחבת} ספסל [עם]', ['{ניסה|ניסתה} להזיז ספסל לבד, ובסוף {סחב|סחבה} אותו [עם]', '{בא|באה} לעזור [ל] לסחוב ספסל'], 'אחד מהם הלך אחורה כל הדרך, ולא נתקל בכלום', 'הספסל הגיע למקום. הגב עוד בדרך'),
+  row({ id: 'bench-back', tags: ['work', 'friends'], roles: [{ act: 'end-front', who: 'grown' }, { act: 'end-back', who: 'grown' }], by: ['stand'], apart: apartFor(BENCH), face: 'each', need: 'work', gives: 0.15, secs: [20, 60], hours: [15, 21], sign: { picture: 'seat' }, why: 'הספסל חוזר לקיר', odds: 0.8,
+    haul: { what: 'bench', kg: HEFT.bench[0], to: ['stand'], back: true },
+    lines: ['הוא נהיה כבד יותר מהבוקר, או שזה אני?', 'שלא יירטב בלילה, המסכן.', 'ימינה. הימין של הספסל.'] },
+    '{מחזיר|מחזירה} את הספסל לקיר [עם]', both('{החזיר|החזירה} את הספסל לקיר [עם]'), 'הקיר כבר התגעגע', 'מחר הוא ייצא שוב'),
 
 ]

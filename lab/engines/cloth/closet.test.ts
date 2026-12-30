@@ -138,12 +138,12 @@ describe('a closet', () => {
       expect(new Set(day.map((q) => JSON.stringify(q))).size, mark).toBe(1)
     }
   })
-  it('gives what is asked for, now and then what nobody expects, and never that by night or in the cold', () => {
+  it('gives what is asked for, now and then what nobody expects, and never that at work, at sport, by night or in the cold', () => {
     const { closet } = people[1]
     const got = (what: Parameters<typeof outfitFor>[1]) => Array.from({ length: 400 }, (_, k) => outfitFor({ ...closet, taste: { ...closet.taste, surprise: 0.2, style: null } }, what, dice(k)).for)
-    for (const what of ['sleep', 'robe', 'cold'] as const) expect(new Set(got(what))).toEqual(new Set([what]))
+    for (const what of ['sleep', 'robe', 'cold', 'work', 'sport'] as const) expect(new Set(got(what))).toEqual(new Set([what]))
     expect(new Set(got('rain'))).toEqual(new Set(['cold']))
-    expect(share(got('sport'), (q) => q === 'sport')).toBeCloseTo(0.8, 1)
+    expect(share(got('plain'), (q) => q === 'plain')).toBeCloseTo(0.8, 1)
     expect(got('party').some((q) => q === 'sleep' || q === 'robe')).toBe(false)
   })
 })

@@ -2,6 +2,7 @@ import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engin
 import { mayEnter } from '../../../src/life/areas'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
+import { benchIn } from './loose'
 import { keepRooms, livedIn, otherOf, roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
 
@@ -274,9 +275,11 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
     const room = made.find((r) => s.id.startsWith(`${r.house}:in:`))
     return room ? { ...s, of: room.home, roof: true } : s
   }
-  const sites = q.sites.map(owned)
+  yield
+  const bench = yield* benchIn({ boxes, pond, mid: lay.mid, r: lay.r }, q.sites.map(owned), lay.paths)
+  const sites = [...q.sites.map(owned), ...bench.sites]
   if (rooms) keepRooms(sites, made)
-  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
+  return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites, people: settled, rows, loose: bench.loose }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
 }
 /** The same in one go. */
 export function worldOf(n: number, p: Place, rows: Rows, people: readonly Person[], rooms = false): Read {

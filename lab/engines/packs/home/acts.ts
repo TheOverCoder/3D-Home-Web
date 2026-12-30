@@ -14,6 +14,10 @@ const [UP, OUT]: [Key['Rpalm'], Key['Rpalm']] = [
 /** The microphone before the lips, from under them: `yaw` as far as the head is turned (+ to their left). */
 const sung = (yaw: number, up = 0.4): Pick<Key, 'R' | 'Rinto'> => ({ R: ['lips', 0, 0, 0.002], Rinto: [-Math.sin(yaw), up, -Math.cos(yaw)] })
 
+/** Two fingers of each hand at the corners of the mouth, the elbows out. */
+const BLOWS: Key = { L: ['head', 0.045, 0.02, 0.165], R: ['head', 0.045, 0.02, 0.165], Lpalm: [-0.8, 0, -0.6], Rpalm: [0.8, 0, -0.6], Ltip: 1.8, Rtip: 1.8, Lsw: 1.1, Rsw: 1.1 }
+const within = (u: number, a: number, b: number, soft: number) => smooth(a - soft, a, u) * (1 - smooth(b, b + soft, u))
+
 export const PACK: Pack = {
   acts: [
     act('sing', 'שרים', 'home', 9, {
@@ -71,12 +75,22 @@ export const PACK: Pack = {
       upper: { arms: 'both', back: 1 },
       mood: 'whistle',
       vary: 0.03,
-      // one hand as if in a pocket, the other low and marking the tune; the eyes on the sky, the head and one heel go with it
-      base: { L: ['body', 0.95, 0.02, 0.018], R: ['chest', 0.1, -0.68, 0.5], Rpalm: [1, -0.3, 0], Lwt: 0.5, Lsw: 0.5, Rsw: 0.3, Lfi: 0.3, Rfi: 0.5, bx: -0.12, nx: -0.22 },
+      // two fingers of each hand at the corners of the mouth, the elbows out: one long, one longer; then the tune goes on by itself,
+      // a finger marks it, the head and one heel go with it
+      keys: [
+        [0, { ...BLOWS, bx: -0.04, nx: 0 }],
+        [0.5, { ...BLOWS, bx: -0.04, nx: 0 }],
+        [0.64, { L: ['body', 0.95, 0.02, 0.018], R: ['chest', 0.12, -0.2, 0.62], Rpalm: [1, 0, 0], Ltip: 1, Rtip: 1, Lsw: 0.5, Rsw: 0.3, bx: -0.12, nx: -0.22 }],
+        [0.86, { L: ['body', 0.95, 0.02, 0.018], R: ['chest', 0.12, -0.2, 0.62], Rpalm: [1, 0, 0], Ltip: 1, Rtip: 1, Lsw: 0.5, Rsw: 0.3, bx: -0.12, nx: -0.22 }],
+      ],
+      base: { Lfi: 0.3, Rfi: 0.5 },
       play: (p, c) => {
-        const [a, b] = [Math.sin(c.u * TAU), Math.sin(c.u * TAU * 4)]
-        p.nz += 0.42 * a
-        p.ny += 0.42 * Math.sin(c.u * TAU + 0.6)
+        const free = smooth(0.52, 0.66, c.u) * (1 - smooth(0.84, 0.98, c.u))
+        const blast = within(c.u, 0.05, 0.16, 0.04) + within(c.u, 0.27, 0.46, 0.04)
+        p.bx -= 0.14 * blast
+        p.nx -= 0.12 * blast
+        const [a, b] = [free * Math.sin(c.u * TAU * 2), free * Math.sin(c.u * TAU * 6)]
+        p.nz += 0.36 * a
         p.bz += 0.16 * a
         p.by += 0.14 * a
         p.nx += 0.07 * b
@@ -206,15 +220,15 @@ export const PACK: Pack = {
         { what: 'pencil', hand: 'R' },
         { what: 'crossword', hand: 'L' },
       ],
-      // the squares on the lap; the pencil's end knocks at the chin, stops, and then it runs
-      base: { L: ['thigh', -0.02, 0.72, 0.09], Lpalm: UP, Lfi: 0.3, Rfi: 1.2, px: 0.06, bx: 0.14, Ttl: -0.45, FRz: -0.05 },
+      // the squares held up on one hand; the pencil's end knocks at the chin, stops, and then it runs
+      base: { L: ['chest', -0.12, -0.36, 0.56], Lpalm: UP, Lfi: 0.3, Rfi: 1.2, px: 0.06, bx: 0.14, Ttl: -0.45, FRz: -0.05 },
       keys: [
         [0, { R: ['head', 0.04, -0.03, 0.2], Rthumb: [0.35, 0.2, 0.9], Rsw: 0.2, nx: 0.16, ny: 0.05, nz: 0.1, bx: 0.14 }],
         [0.34, { R: ['head', 0.04, -0.03, 0.2], Rthumb: [0.35, 0.2, 0.9], Rsw: 0.2, nx: -0.24, ny: -0.3, nz: 0.14, bx: 0.02 }],
         // (of course!)
         [0.46, { R: ['head', 0.2, 0.14, 0.3], Rthumb: [0, -0.4, 0.9], nx: -0.2, ny: 0, nz: 0, bx: -0.08 }],
-        [0.56, { R: ['other', 0.04, 0.09, -0.02], Rthumb: [0.35, -0.85, 0.35], Rsw: 0.3, nx: 0.42, ny: 0.1, nz: 0, bx: 0.3 }],
-        [0.86, { R: ['other', -0.05, 0.09, 0.02], Rthumb: [0.35, -0.85, 0.35], Rsw: 0.3, nx: 0.42, ny: 0.16, bx: 0.3 }],
+        [0.56, { R: ['other', 0.04, 0.17, 0.0], Rthumb: [0.35, -0.85, 0.35], Rsw: 0.3, nx: 0.42, ny: 0.1, nz: 0, bx: 0.3 }],
+        [0.86, { R: ['other', -0.05, 0.17, 0.0], Rthumb: [0.35, -0.85, 0.35], Rsw: 0.3, nx: 0.42, ny: 0.16, bx: 0.3 }],
       ],
       meets: [{ u: 0.7, hand: 'R', what: 'thing' }],
       play: (p, c) => {
@@ -268,15 +282,15 @@ export const PACK: Pack = {
       upper: { arms: 'both', back: 0.9 },
       mood: 'laugh',
       holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
-      base: { R: ['chest', -0.24, -0.22, 0.6], Rpalm: [0.5, 0.5, -1], Rfi: 0.75, L: ['other', 0.075, 0, 0.0], Lpalm: [-0.5, 0.6, -1], Lfi: 0.75, Lsw: 0.35, Rsw: 0.35 },
+      base: { R: ['chest', -0.2, 0.0, 0.62], Rpalm: [0.5, 0.35, -1], Rfi: 0.75, L: ['other', 0.11, -0.03, 0.02], Lpalm: [-0.5, 0.6, -1], Lfi: 0.75, Lsw: 0.35, Rsw: 0.35 },
       keys: [
-        [0, { nx: 0.42, bx: 0.14, nz: 0 }],
-        [0.42, { nx: 0.42, bx: 0.16, nz: 0.06 }],
+        [0, { nx: 0.3, bx: 0.1, nz: 0 }],
+        [0.42, { nx: 0.32, bx: 0.12, nz: 0.06 }],
         // (it buzzes: ha!)
         [0.52, { nx: 0.3, bx: 0.1, nz: 0 }],
         [0.6, { nx: -0.34, bx: -0.2, nz: 0.12 }],
         [0.74, { nx: -0.26, bx: -0.16, nz: -0.1 }],
-        [0.86, { nx: 0.38, bx: 0.12, nz: 0 }],
+        [0.86, { nx: 0.3, bx: 0.1, nz: 0 }],
       ],
       play: (p, c) => {
         const laughs = smooth(0.56, 0.62, c.u) * (1 - smooth(0.76, 0.84, c.u))

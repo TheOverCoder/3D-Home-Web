@@ -2441,7 +2441,13 @@ export function shoes(s: Self, o: ShoeWish): Worn {
   }
   const box = { lo: [0.03, -0.004, -0.11] as V3, hi: [0.19, 0.16, 0.19] as V3 }
   const uv = (x: number, y: number, z: number): [number, number] => [z, y + Math.abs(x) * 0.5]
-  const bones = (x: number, y: number, z: number) => (y < 0.075 || z > 0.03 ? ([[boneOf(x > 0 ? 'ankleL' : 'ankleR'), 1]] as [number, number][]) : body.move(x, y, z))
+  // (the foot goes with the ankle, its instep too; the shaft above it with the shin alone, its front as its back: else a boot's
+  // front was lifted off the leg by a bent foot)
+  const bones = (x: number, y: number, z: number): [number, number][] => {
+    const q = x > 0 ? 'L' : 'R'
+    const foot = Math.max(smooth(0.12, 0.075, y), smooth(0.02, 0.045, z) * smooth(0.17, 0.11, y))
+    return [[boneOf(`ankle${q}`), foot], [boneOf(`knee${q}`), 1 - foot]] // prettier-ignore
+  }
   const base = hex(o.color)
   const out: Piece[] = [{ name: 'soles', f: sole, ...box, hi: [0.19, 0.06, 0.19], h: 0.0046, tris: 420, kind: 'rubber', look: hex(o.sole ?? '#efe9dc'), uv, bones, mirror: true }]
   const shaft = o.high ?? { sneaker: 0.112, boot: 0.26, leather: 0.095, sandal: 0, welly: 0.36, flat: 0.06 }[o.kind]

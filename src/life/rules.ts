@@ -1,6 +1,7 @@
 import { reached } from './follow'
 import { ground, type Land } from './ground'
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type Site, type State, type Stir, type World } from './rows'
+import { standing, standsOf } from './loose'
 import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
 import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { bodyFor, oldEnough, oneOf } from './tags'
@@ -136,11 +137,12 @@ export function faults(w: World, s: State, told: Told = {}): Fault[] {
     queues(w, s, p, say)
     for (const id of Object.keys(p.tags ?? {})) if (!oldEnough(p, { tags: [id] })) say('age', p.id, 0, `too young to like ${id}`)
     asleep(w, s, p, say)
+    loose(w, s, p, say)
     l.forEach((m) => m.scene && together(w, s, p, m, say))
   }
   // (a way that a list begins with is not judged: from what they set off is not known any more)
   const walked = people.map((p) => ({ who: p.id, all: stretches(s.lists[p.id]).filter((q) => !q.walks || q.was || q.from <= TICK) }))
-  for (const q of walked) onGround(w, q.who, q.all, told, say)
+  for (const q of walked) onGround(w, q.who, q.all, laden(w, s.lists[q.who]), told, say)
   walked.forEach((a, k) => walked.slice(k + 1).forEach((b) => meet(w, a, b, say)))
   taken(w, s, people, say)
   wish(w, s, told, say)
@@ -209,6 +211,50 @@ const fits = (p: Person, by: { who?: 'kid' | 'grown'; life?: string | readonly s
   who: !by.who || (by.who === 'kid') === !!p.kid,
   life: !by.life || (typeof by.life === 'string' ? by.life === p.life : by.life.includes(p.life)),
 })
+/** Whether it is a thing two carry that they lift again on the way, where they were stopped with it. */
+function takesUp(w: World, s: State, p: Person, m: Move): boolean {
+  if (!byId(w.rows.scenes, m.scene)?.haul || !w.loose) return false
+  const l = s.lists[p.id].filter((q) => q.from < m.from && !isStop(q))
+  const other = l.findLastIndex((q) => q.scene !== m.scene)
+  return l.slice(other + 1).some((q) => q.to < arrives(q))
+}
+/** A seat on a loose thing is there while the thing is; and that thing is carried from where it stands, to one of its stands. */
+function loose(w: World, s: State, p: Person, say: Say) {
+  if (!w.loose) return
+  for (const m of s.lists[p.id]) {
+    const { on } = byId(w.sites, m.site) ?? {}
+    const thing = on && w.loose.find((q) => q.stands.includes(on))
+    if (thing && arrives(m) < m.to)
+      for (const t of [arrives(m), m.to - TICK]) {
+        const now = standing(w, s, thing.what, t)
+        if (now.at !== on || now.busy) say('place', p.id, t, `sits on a ${thing.what} at ${on}, and it is ${now.busy ? 'in the hands' : `at ${now.at}`}`)
+      }
+    if (!m.sets) continue
+    const load = w.loose.find((q) => q.what === m.sets!.what)
+    if (!load?.stands.includes(m.site!) || byId(w.rows.scenes, m.scene)?.haul?.what !== m.sets.what) {
+      say('place', p.id, m.from, `puts a ${m.sets.what} at ${m.site}`)
+      continue
+    }
+    const was = standing(w, s, load.what, m.from - TICK)
+    const other = s.lists[m.with![0]]?.find((q) => q.scene === m.scene && q.since === m.since && q.from === m.from)
+    const mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    if (!other?.way || !m.way) say('alone', p.id, m.from, `carries a ${load.what} alone`)
+    else if (!was.cut && (was.busy || dist(mid(m.way[0], other.way[0]), byId(w.sites, was.at)!.at) > SAME)) say('place', p.id, m.from, `takes a ${load.what} from where it is not`)
+    else if (arrives(m) < m.to && dist(mid(m.at, other.at), byId(w.sites, m.site)!.at) > SAME) say('place', p.id, m.to, `puts a ${load.what} beside its stand`)
+  }
+}
+/** The moves of a list in which they have a loose thing between them: its way, and what they stand while they are stopped with it. */
+function laden(w: World, l: readonly Move[]): ReadonlySet<Move> {
+  const out = new Set<Move>()
+  let on = false
+  for (const m of w.loose ? l : []) {
+    const haul = !!byId(w.rows.scenes, m.scene)?.haul
+    if (haul && m.way && m.from > (m.since ?? Infinity)) on = true
+    else if (!haul && !isStop(m)) on = false
+    if (on) out.add(m)
+  }
+  return out
+}
 /** One move by itself: what is done is a row, by one who may, where and when it can be done, and it is seen. */
 function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   const no = (rule: Rule, what: string, t = m.from) => say(rule, p.id, t, `${m.offer ?? m.scene ?? 'a stop'}: ${what}`)
@@ -229,7 +275,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (!row.by.includes(site.sort) && !(site.id === p.home && row.by.includes('home'))) no('sort', `not at a ${site.sort} (${site.id})`)
     // (in a scene they stand round the spot; else on it)
     const reach = 'roles' in row && site.seat === undefined ? row.apart * (row.roles.length - 1) : 0
-    if (dist(m.at, site.foot) > reach + SAME) no('place', `stands ${dist(m.at, site.foot).toFixed(2)} m from ${site.id}`)
+    if (dist(m.at, site.foot) > reach + SAME && !takesUp(w, s, p, m)) no('place', `stands ${dist(m.at, site.foot).toFixed(2)} m from ${site.id}`)
     if (m.seat !== site.seat) no('place', `a seat at ${m.seat}, and ${site.id} has it at ${site.seat}`)
     if ('act' in row && row.rooms && site.of === undefined && site.sort !== 'home') no('sort', `only in rooms, and ${site.id} is in the yard`)
     if (site.sort === 'home' && m.offer && site.id !== p.home) no('house', `in ${site.id}, and lives in ${p.home}`)
@@ -237,14 +283,14 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
     if (site.of !== undefined && ![p.id, ...(m.with ?? [])].some((q) => byId(w.people, q)?.home === site.of)) no('house', `at ${site.id} in the rooms of ${site.of}, with nobody who lives there`)
   }
   if (row.wet && !told.stirs?.some((q) => q.kind === 'rain' && m.from >= q.t - TICK && m.from <= q.to + GRACE[m.scene ? 'scene' : 'offer'])) no('wet', 'there is no rain')
-  if (row.hours) {
+  if (row.hours && !takesUp(w, s, p, m)) {
     const [from, to] = row.hours.map((h) => h * HOUR)
     const at = m.from % DAY
     const late = to + GRACE[m.scene ? 'scene' : 'offer']
     if (!(at >= from - TICK && at < late) && !(at + DAY < late)) no('hour', `only from ${row.hours[0]} to ${row.hours[1]}`)
   }
   if (!oldEnough(p, row)) no('age', `they are ${p.age ?? 'of no age that is told'}`)
-  if ('act' in row && !bodyFor(p, row)) no('who', 'only for who grows a beard')
+  if (!bodyFor(p, row)) no('who', 'not for their body, or for what they wear')
   if (!oneOf(p, row.only)) no('only', `only for who likes ${row.only!.join(' or ')}`)
   // (where the hours before it are still known: a list lets go of what is long over)
   const start = s.lists[p.id][0].from
@@ -262,7 +308,7 @@ function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   if (clearOf && begun < m.to)
     for (const q of w.people) {
       const l = s.lists[q.id]
-      if (q === p || !l?.length || (q.age ?? (q.kid ? 0 : clearOf.under)) >= clearOf.under || hiddenAt(l, begun)) continue
+      if (q === p || !l?.length || (q.age ?? (q.kid ? 0 : clearOf.under)) >= clearOf.under || l[0].from > begun || hiddenAt(l, begun)) continue
       const d = dist(whereAt(l, begun), m.at)
       if (d < clearOf.m) no('clear', `${q.id} is ${d.toFixed(1)} m away`, begun)
     }
@@ -327,7 +373,7 @@ function landAt(w: World, told: Told, t: number): Land {
   const of = lands.get(w) ?? new Map<string, Land>()
   const key = JSON.stringify(more)
   lands.set(w, of)
-  const land = of.get(key) ?? ground({ ...w, boxes: [...w.boxes, ...more] })
+  const land = of.get(key) ?? ground({ ...w, boxes: [...w.boxes, ...more, ...standsOf(w)] })
   of.set(key, land)
   return land
 }
@@ -425,7 +471,9 @@ function together(w: World, s: State, p: Person, m: Move, say: Say) {
 }
 
 /** Nobody in a box, in the water or off the ground. The step to a seat and from it is let off the boxes. */
-function onGround(w: World, who: string, all: readonly Stretch[], told: Told, say: Say) {
+function onGround(w: World, who: string, all: readonly Stretch[], load: ReadonlySet<Move>, told: Told, say: Say) {
+  // (where a loose thing stands or may stand is hard for all but the two who carry it, and as they walk off from there)
+  const stands = standsOf(w)
   const late = (told.stirs ?? []).flatMap((q) => (q.kind === 'block' ? [q] : []))
   const last: Partial<Record<Rule, number>> = {}
   // (one stretch in a wall is one fault, however many looks see it)
@@ -456,6 +504,7 @@ function onGround(w: World, who: string, all: readonly Stretch[], told: Told, sa
         gap = Math.min(gap, Math.abs(g))
       }
       w.boxes.forEach(box)
+      if (!load.has(q.m)) stands.forEach(box)
       late.forEach((b, k) => {
         if (t < b.t) return void (gap = Math.min(gap, (b.t - t) * q.v))
         free[k] ||= t >= b.t + OUT || fromBox(b.box, p) >= BODY
