@@ -25,6 +25,7 @@ function someone(act: string, what = 'cigarette') {
     mv,
     hands,
     root: m.root as unknown as Group,
+    lips: () => (m as unknown as Person).bones.head.localToWorld(new Vector3(...mv.figure.lips)),
     things: () => (hands as unknown as { things: Thing[] }).things,
     /** on until this much of the round is over, or so long at the most (seconds) */
     to(u: number, most = 12) {
@@ -53,10 +54,30 @@ test('the breath comes after the draw and not in it; the ember is brighter in it
   p.to(0.33)
   expect(smoke.glows).toBeGreaterThan(rest + 0.4)
   expect(breath(smoke)).toBe(0)
-  p.to(0.55)
+  p.to(0.49)
   expect(breath(smoke)).toBeGreaterThan(3)
   p.to(0.98)
   expect(breath(smoke)).toBe(0)
+})
+test.each(['cigarette', 'cigar', 'vape'])('the breath goes up from the lips, over no neck, and is gone a hand from the face: %s', (what) => {
+  const p = someone('smoke', what)
+  const [{ smoke }] = p.things() as [Required<Thing>]
+  const [at, how] = ['at', 'how'].map((n) => smoke.mesh.geometry.getAttribute(n))
+  let [low, far, most] = [0, 0, 0]
+  for (let u = 0.02; u < 0.98; u += 0.01) {
+    p.to(u)
+    const lips = p.lips()
+    for (let k = 5; k < DISCS; k++) {
+      if (how.getY(k * 4) < 0.02) continue
+      most++
+      low = Math.min(low, at.getY(k * 4) - how.getX(k * 4) - lips.y)
+      far = Math.max(far, Math.hypot(at.getX(k * 4) - lips.x, at.getY(k * 4) - lips.y, at.getZ(k * 4) - lips.z))
+    }
+  }
+  expect(most).toBeGreaterThan(20)
+  // (the chin is 4 to 5 cm under the lips)
+  expect(low).toBeGreaterThan(-0.04)
+  expect(far).toBeLessThan(0.24)
 })
 test('under less motion nothing drifts, and what has no ember has no line', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }))

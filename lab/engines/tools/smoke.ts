@@ -29,7 +29,7 @@ function bend(L: number, k: number, ...all: Shape[]) {
 /** The end that burns, from `y` up: a black line where the leaf goes, the ember, and the ash over it. */
 function burning(r: number, y: number, ash: number, d: Dice): { cold: Shape; fire: Shape } {
   const [p, q] = [d.in(0, 6), d.in(1500, 2300)]
-  const cold = round([[r * 1.01, y - 0.0016], [r * 1.02, y], [r * 0.9, y + 0.0006]], CHAR) // prettier-ignore
+  const cold = round([[0, y - 0.0016], [r * 1.01, y - 0.0016], [r * 1.02, y], [r * 0.9, y + 0.0006], [0, y + 0.0006]], CHAR) // prettier-ignore
   cold.add(
     round([[r * 0.8, y + 0.0014], [r * 0.93, y + 0.0024], [r * 0.86, y + 0.0024 + ash * 0.6], [r * 0.5, y + 0.0026 + ash], [0, y + 0.0026 + ash]], ASH).shade((x, h, z) => 0.8 + 0.34 * Math.sin(x * q + p) * Math.sin(z * q + h * 1900)), // prettier-ignore
   )
@@ -116,13 +116,15 @@ export const SMOKE: Record<string, Tool> = {
       const b = d.in(0.026, 0.034)
       const parts = [
         // (its leaf is wound: a dark line goes round and round it)
-        round([[0, 0], [r * 0.5, 0.0004], [r * 0.78, 0.004], [r * 0.95, 0.012], [r, 0.022], ...Array.from({ length: 7 }, (_, k): P2 => [r * (1 + 0.012 * Math.sin(k * 2 + vein)), 0.024 + ((L - 0.024) * (k + 1)) / 7])], leaf, 11).shade((x, y, z) => 1.04 - 0.24 * Math.max(0, Math.sin(Math.atan2(z, x) + y * turn + vein)) ** 6), // prettier-ignore
+        round([[0, 0], [r * 0.5, 0.0004], [r * 0.78, 0.004], [r * 0.95, 0.012], [r, 0.022], ...Array.from({ length: 7 }, (_, k): P2 => [r * (1 + 0.012 * Math.sin(k * 2 + vein)), 0.024 + ((L - 0.024) * (k + 1)) / 7]), [0, L]], leaf, 11).shade((x, y, z) => 1.04 - 0.24 * Math.max(0, Math.sin(Math.atan2(z, x) + y * turn + vein)) ** 6), // prettier-ignore
         round(
           [
+            [0, b - 0.0065],
             [r * 1.01, b - 0.0065],
             [r * 1.05, b - 0.006],
             [r * 1.05, b + 0.006],
             [r * 1.01, b + 0.0065],
+            [0, b + 0.0065],
           ],
           mixC(o.main, dark(leaf, 0.7), 0.15),
           11,

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { surprise } from '../base/engine'
 import place from '../place/engine'
+import { doorsOf } from '../place/doors'
 import { THEMES } from '../place/themes'
 import { ground, inRing } from '../../../src/life/ground'
 import { sortsFor, worldIn, worldOf } from './of-place'
@@ -126,4 +127,28 @@ test('the same place is the same world, plain data, and what a place lacks is sa
   expect(worldOf(3, made(0, false), ROWS, PEOPLE)).toMatchObject({ world: null, why: expect.stringContaining('no ') })
   const room = surprise(place, 5, { style: 'inside' })
   expect(worldOf(3, place.make(room.values, room.seed), ROWS, PEOPLE).world).toBeNull()
+})
+test('where many come together there is a booth: its door, two who wait beside it and a basin, with nobody in the way of the door; on a farm there is none', () => {
+  const of = (style: string, n: number) => {
+    const r = surprise(place, n, { style })
+    const plan = place.make({ ...r.values, life: true }, r.seed)
+    return { plan, w: worldOf(n, plan, ROWS, PEOPLE).world }
+  }
+  let have = 0
+  for (const style of ['town', 'south', 'camp', 'park'])
+    for (const n of [1, 2, 3]) {
+      const { plan, w } = of(style, n)
+      const door = w?.sites.find((s) => s.sort === 'toilet')
+      if (!w || !door) continue
+      have++
+      const own = w.sites.filter((s) => s.thing === door.thing)
+      expect(own.map((s) => s.sort).toSorted(), `${style} ${n}`).toEqual(['basin', 'toilet', 'wait', 'wait'])
+      // (the name of its spot is the name of its leaf, which turns out of everybody's way)
+      const leaf = doorsOf(plan).get(door.id)!
+      expect([leaf.wide > 0.6, !!leaf.hangs, far(leaf.at, door.foot) > leaf.wide], `${style} ${n}`).toEqual([true, true, true])
+      const hinge: P = [leaf.at[0] - (Math.cos(leaf.yaw) * leaf.wide) / 2, leaf.at[1] + (Math.sin(leaf.yaw) * leaf.wide) / 2]
+      for (const s of own) expect(far(hinge, s.foot), `${style} ${n}: ${s.id}`).toBeGreaterThan(leaf.wide + 0.1)
+    }
+  expect(have).toBeGreaterThan(5)
+  for (const n of [1, 2, 3]) expect(of('farm', n).w?.sites.some((s) => s.sort === 'toilet')).toBeFalsy()
 })

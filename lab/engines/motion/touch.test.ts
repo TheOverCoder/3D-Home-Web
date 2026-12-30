@@ -25,9 +25,8 @@ beforeAll(() => {
 })
 /** metres; `into` radians; `burns`: of so short a thing the fingers have the middle, and its end is not far from them */
 const LIMIT = { hand: 0.06, mouth: 0.01, into: 0.61, burns: 0.015, seat: 0.02, rim: 0.05 }
-/** What is not there yet: a strong arm does not fold enough to dig close before the knees; hands are washed at a height of
- *  their own, not at the basin's rim (the plan's C13: a mark there). */
-const MORE: Record<string, number> = { 'dig-low': 0.11, wash: 0.3 }
+/** What is not there yet: a strong arm does not fold enough to dig close before the knees. */
+const MORE: Record<string, number> = { 'dig-low': 0.11 }
 
 /** One act by one body with one thing in the place of its `at`th: the worst of each number, and how often it was at the lips. */
 function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
@@ -115,11 +114,13 @@ test.each(WHO)('hands are washed at the rim of the basin, however high it is: %s
   const rim = Math.max(...thingOf(memberOf('sink', 'basin')).solids!.map((q) => q.at[1] + q.half[1]))
   const mv = new Mover({}, 2)
   mv.meet(m)
+  mv.before(rim)
   mv.do('wash')
   let far = 0
   for (let i = 0; i < 40; i++) {
     mv.step(m, i / 12, 1 / 12)
     if (i > 6) far = Math.max(far, offRim(mv, rim))
   }
-  expect(far).toBeLessThan(MORE.wash ?? LIMIT.rim)
+  // (the one hand goes over the other: a little more than at rest)
+  expect(far).toBeLessThan(LIMIT.rim + 0.03)
 })

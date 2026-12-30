@@ -26,6 +26,8 @@ export type Theme = {
   /** kinds of it that stand in the yard's middle, and how often one does (0.45) */
   heart?: string[]
   hearts?: number
+  /** people gather there, and how often they have a booth with a toilet (none: they go home) */
+  privy?: number
   /** kinds of building that belong, over what the look gives: the first is the main one */
   kinds?: string[]
   lines: string[]
@@ -78,7 +80,7 @@ export const THEMES: readonly Theme[] = [
     dress: ['work', 'garden', 'harvest'], doing: [...YARD, { act: 'hay', by: 'wood', who: 'grown' }, { act: 'feed' }, { act: 'chop', by: 'wood', who: 'grown' }, ...KIDS], set: { houses: from(2, 4), trees: from(0.4, 0.8), people: from(3, 6), beds: true, water: { any: [false, false, true] } },
   },
   {
-    id: 'south', label: 'כפר ים תיכוני', houses: ['south'], guest: ['cafes', 'courts'], yard: ['south'], heart: ['fountain', 'well'], hearts: 0.6, lines: ['south'], paths: ['paved', 'gravel'],
+    id: 'south', label: 'כפר ים תיכוני', houses: ['south'], guest: ['cafes', 'courts'], yard: ['south'], heart: ['fountain', 'well'], hearts: 0.6, privy: 0.6, lines: ['south'], paths: ['paved', 'gravel'],
     trees: ['olive', 'cypress', 'umbrella', 'orange', 'almond', 'sycamore'], bushes: ['oleander', 'rosemary', 'lavender-bush'], flowers: ['anemones', 'poppies', 'irises'], low: ['dry', 'tuft'], stones: ['boulder', 'slabs', 'rock-group'],
     look: ['mediterranean', 'rustic'], seats: ['round', 'bench'], things: ['urn', 'crates', 'plant', 'menu'], ground: ['#b6b06a', '#cdbd80'], path: '#dcc8a0', sky: ['#9fcfe8', '#f4ead2'],
     dress: ['city', 'market', 'work'], doing: [{ act: 'pick-high', by: 'wood' }, { act: 'sweep', by: 'wall' }, { act: 'carry' }, ...TALK, ...KIDS], set: { houses: from(3, 5), trees: from(0.4, 0.8), people: from(3, 6) },
@@ -108,13 +110,13 @@ export const THEMES: readonly Theme[] = [
     dress: ['winter', 'work', 'folk'], doing: [{ act: 'chop', by: 'wood', odds: 2, who: 'grown' }, { act: 'saw', by: 'wood', who: 'grown' }, { act: 'carry-sack', who: 'grown' }, { act: 'cold', odds: 0.4 }, ...TALK, ...KIDS], set: { houses: from(2, 4), trees: from(0.6, 1), people: from(2, 5) },
   },
   {
-    id: 'town', label: 'כיכר בעיר', houses: ['street', 'canal', 'beams', 'france'], guest: ['cafes', 'cafes', 'town'], yard: ['street', 'beams', 'france'], heart: ['fountain', 'fountain', 'statue', 'well', 'lamp'], hearts: 0.8, lines: ['town'], paths: ['paved'],
+    id: 'town', label: 'כיכר בעיר', houses: ['street', 'canal', 'beams', 'france'], guest: ['cafes', 'cafes', 'town'], yard: ['street', 'beams', 'france'], heart: ['fountain', 'fountain', 'statue', 'well', 'lamp'], hearts: 0.8, privy: 0.8, lines: ['town'], paths: ['paved'],
     trees: ['maple', 'cherry', 'sycamore', 'birch'], bushes: ['box-ball', 'topiary', 'hydrangea'], flowers: ['tulips', 'daisies', 'roses'], low: ['lawn'], stones: ['round-stone'],
     look: ['classic', 'scandi', 'modern', 'deco'], seats: ['round', 'bench', 'round'], things: ['menu', 'plant', 'crates', 'urn'], ground: ['#cdbfa6', '#d9ccb4'], path: '#b9a98e', sky: ['#a8c8dc', '#f2eadc'],
     dress: ['city', 'sunday', 'party', 'school', 'market'], doing: [{ act: 'groove' }, { act: 'show' }, { act: 'read', odds: 1.4 }, { act: 'carry-umbrella', odds: 0.4 }, ...TALK, ...KIDS], set: { houses: from(3, 5), trees: from(0.2, 0.45), people: from(4, 7), square: true, beds: false },
   },
   {
-    id: 'sea', label: 'על שפת הים', houses: ['sea'], guest: ['cafes', 'away'], yard: ['sea'], heart: ['fire', 'flag'], lines: ['sea', 'pond'], paths: ['walk', 'earth'],
+    id: 'sea', label: 'על שפת הים', houses: ['sea'], guest: ['cafes', 'away'], yard: ['sea'], heart: ['fire', 'flag'], privy: 0.6, lines: ['sea', 'pond'], paths: ['walk', 'earth'],
     trees: ['coconut', 'fanpalm', 'coconut', 'date'], bushes: ['wild-bush', 'juniper'], flowers: ['daisies'], low: ['pampas', 'dry', 'agave', 'reeds'], stones: ['round-stone', 'boulder', 'pebbles'],
     look: ['bamboo', 'scandi'], seats: ['round', 'bench', 'pouf'], things: ['crates', 'basket', 'trunk'], ground: ['#ecd9a8', '#e2cb93'], path: '#c9a979', sky: ['#78c6ec', '#f2f4e4'],
     dress: ['beach', 'summer', 'sport'], doing: [{ act: 'fish', by: 'water', odds: 3 }, { act: 'cast', by: 'water' }, { act: 'jacks' }, { act: 'throw' }, ...TALK, ...KIDS], set: { houses: from(1, 3), trees: from(0.3, 0.6), people: from(3, 6), water: true },
@@ -150,13 +152,13 @@ export const THEMES: readonly Theme[] = [
     dress: ['fantasy', 'folk', 'party', 'fantasy'], doing: [{ act: 'show' }, { act: 'groove' }, { act: 'carry-crate', who: 'grown' }, { act: 'carry-sack', who: 'grown' }, { act: 'sweep', by: 'wall' }, ...TALK, ...KIDS], set: { houses: from(2, 4), trees: from(0.3, 0.6), people: from(4, 7), plan: { any: ['yard', 'yard', 'court'] } },
   },
   {
-    id: 'camp', label: 'מחנה ביער', houses: ['logs', 'away'], kinds: ['house', 'aframe', 'hut', 'wtower', 'shed', 'aframe'], yard: ['logs'], heart: ['fire'], hearts: 0.95, lines: ['woods'], paths: ['earth', 'stones'],
+    id: 'camp', label: 'מחנה ביער', houses: ['logs', 'away'], kinds: ['house', 'aframe', 'hut', 'wtower', 'shed', 'aframe'], yard: ['logs'], heart: ['fire'], hearts: 0.95, privy: 0.9, lines: ['woods'], paths: ['earth', 'stones'],
     trees: ['spruce', 'oak', 'birch', 'cedar', 'maple'], bushes: ['blueberry', 'wild-bush', 'round-bush'], flowers: ['bluebells', 'daisies', 'lupins'], low: ['fern', 'forest-caps', 'tuft', 'meadow'], stones: ['mossy-log', 'boulder', 'rock-group'],
     look: ['rustic'], seats: ['stool', 'bench'], things: ['basket', 'trunk'], ground: ['#6a9a50', '#80aa5e'], path: '#b99c72', sky: ['#a2c6d8', '#eef0dc'],
     dress: ['sport', 'work', 'winter', 'summer'], doing: [{ act: 'chop', by: 'wood', odds: 1.5, who: 'grown' }, { act: 'stir' }, { act: 'carry-light' }, { act: 'fish', by: 'water', odds: 2 }, ...TALK, ...KIDS], set: { houses: from(1, 2), trees: from(0.8, 1), people: from(3, 6), yard: { any: [3, 4, 4, 5] }, water: { any: [true, false] }, hour: { any: ['day', 'morning', 'dusk', 'dusk'] } },
   },
   {
-    id: 'park', label: 'גן משחקים', houses: ['garden', 'cafes'], kinds: ['cafe', 'pav', 'shed'], yard: ['play'], heart: ['sand', 'tree', 'slide', 'seesaw'], hearts: 0.7, lines: ['garden', 'cottage'], paths: ['paved', 'gravel'],
+    id: 'park', label: 'גן משחקים', houses: ['garden', 'cafes'], kinds: ['cafe', 'pav', 'shed'], yard: ['play'], heart: ['sand', 'tree', 'slide', 'seesaw'], hearts: 0.7, privy: 0.8, lines: ['garden', 'cottage'], paths: ['paved', 'gravel'],
     trees: ['maple', 'cherry', 'oak', 'birch', 'jacaranda'], bushes: ['box-ball', 'hydrangea', 'round-bush'], flowers: ['tulips', 'daisies', 'roses'], low: ['lawn', 'tuft'], stones: ['round-stone', 'pebbles'],
     look: ['play', 'scandi'], seats: ['bench', 'round', 'bench'], things: ['plant', 'menu'], ground: ['#82b856', '#97c566'], path: '#d8ccb0', sky: ['#9fd0ea', '#f4f2e0'],
     dress: ['summer', 'school', 'city', 'sport'], doing: [{ act: 'throw', odds: 1.5 }, { act: 'read' }, ...TALK, ...KIDS, ...KIDS], set: { houses: from(1, 2), trees: from(0.4, 0.7), people: from(4, 7), yard: { any: [4, 5, 5, 6] }, beds: false, flowers: from(0.5, 0.9) },

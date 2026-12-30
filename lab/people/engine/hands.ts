@@ -4,7 +4,7 @@ import { backOf } from '../../engines/motion/figure'
 import { ACTS, carryOf, inHand, sideOf, workOf, type Mover } from '../../engines/motion/engine'
 import { liftOf } from '../../engines/motion/load'
 import { handleOf, leafAt, Opener } from '../../engines/motion/open'
-import { chosenFor, chosenIn, FAMILIES, isOf, kindIn, mayHave, mayTake, needsOf, refOf, thingOf, type Need, type Refs } from '../../engines/motion/needs'
+import { chosenFor, chosenIn, FAMILIES, isOf, kindIn, mayHave, mayTake, needsOf, refOf, theirs, thingOf, type Need, type Refs } from '../../engines/motion/needs'
 import { recipeOf, TOOL_NAMES, type Held } from '../../engines/tools/engine'
 import type { Recipe } from '../../engines/base/engine'
 import type { Person } from './assemble'
@@ -56,7 +56,7 @@ export class InHands {
     const like = mine ? holds.findIndex((_, k) => isOf(needs[k].fam, mine)) : -1
     const at = like < 0 && what && (act === carryOf(what) || act === workOf(what) || act === liftOf(ACTS.get(carryOf(what)))) ? 0 : like
     for (const [k, h] of holds.entries()) {
-      const r = chosenIn(refs, a!, needs[k]) ?? (k === at && mine ? mine : (chosenFor(a!, needs[k]) ?? (TOOL_NAMES.includes(h.what) && recipeOf(h.what, seed))))
+      const r = chosenIn(refs, a!, needs[k]) ?? (k === at && mine ? mine : (chosenFor(a!, needs[k]) ?? theirs(needs[k], seed) ?? (TOOL_NAMES.includes(h.what) && recipeOf(h.what, seed))))
       const may = r && mayTake(r, age)
       if (!k) this.mover.has(null)
       if (!r || !may) continue

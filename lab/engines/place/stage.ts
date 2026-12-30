@@ -275,6 +275,8 @@ export type Actor = {
   k: number
   values: Parameters<typeof idles>[0]
   moves?: Ways
+  /** the person's own number, the same wherever they are (../life/play.ts) */
+  number?: number
   swung: number
 }
 
@@ -380,6 +382,8 @@ export class PlaceStage {
   /** what falls, how wet it is, the season (weather.ts): set `rain` and `season`, it comes by itself */
   readonly weather: Weather
   private stands: THREE.Object3D[] = []
+  /** what is not stood with the rest (a thing's name in the world: `house3.0`): whoever names it draws it (homes.ts) */
+  apart: ReadonlySet<string> = new Set()
   /** what covers the ground, and for how much neglect it was sown */
   private cover: { wild: number; meshes: THREE.Mesh[] } | null = null
   /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
@@ -389,7 +393,12 @@ export class PlaceStage {
     whole(this.standing(plan))
   }
   *standing(plan: Place): Generator<void, void> {
-    const s = yield* merged([...plan.items, ...(plan.grown ?? [])])
+    // (`?.`: the hunters make a stage without its fields)
+    const rest = plan.items.flatMap((i, a) => {
+      const spots = this.apart?.size ? i.spots.filter((_, b) => !this.apart.has(`${i.what}${a}.${b}`)) : i.spots
+      return spots.length === i.spots.length ? [i] : spots.length ? [{ ...i, spots }] : []
+    })
+    const s = yield* merged([...rest, ...(plan.grown ?? [])])
     yield
     // (sown anew only where it is weeded or left otherwise)
     const wild = plan.ground?.wild ?? 0
@@ -532,7 +541,8 @@ export class PlaceStage {
   }
   private readonly doors = new Map<string, THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>()
   /** A door that someone goes through stands open (0 to 1): what is behind it is seen, dark by day and lit in the evening. */
-  opens(id: string, { at, yaw, wide, sill, high }: Door, open: number) {
+  opens(id: string, { at, yaw, wide, sill, high, hangs }: Door, open: number) {
+    if (hangs) this.swings(id, hangs, open)
     let m = this.doors.get(id)
     if (!m) {
       if (!open) return
@@ -544,9 +554,39 @@ export class PlaceStage {
       this.doors.set(id, m)
       this.root.add(m)
     }
-    m.visible = open > 0
-    m.material.uniforms.open.value = open
+    // (behind a leaf that swings all of it is open at once, and until that is shut: `hang`)
+    if (!hangs) m.visible = open > 0
+    m.material.uniforms.open.value = hangs ? 1.2 : open
     m.material.uniforms.lit.value = Math.min(1, this.dim * 1.2)
+  }
+  /** The leaves that hang on their hinges: made when somebody first goes through, seen only while they are not shut (then the
+   *  thing's own is, and nothing more is drawn). `to`: how far open they are to be. */
+  private readonly leaves = new Map<string, { pin: THREE.Group; built: Built; swing: number; k: number; to: number }>()
+  private swings(id: string, q: NonNullable<Door['hangs']>, to: number) {
+    let l = this.leaves.get(id)
+    if (!l) {
+      if (!to) return
+      const built = build(q.thing)
+      const [stands, pin] = [new THREE.Group(), new THREE.Group()]
+      stands.position.set(...q.at)
+      stands.rotation.y = q.yaw
+      stands.scale.setScalar(q.scale)
+      // (before the dark of the opening, and that before the leaf that is shut)
+      pin.position.set(q.hinge[0], q.hinge[1], q.hinge[2] + 0.06)
+      built.root.position.set(-q.hinge[0], -q.hinge[1], -q.hinge[2])
+      stands.add(pin.add(built.root))
+      this.root.add(stands)
+      this.leaves.set(id, (l = { pin, built, swing: q.swing, k: 0, to }))
+    }
+    // (wide open until they are well in)
+    l.to = Math.min(1, to * 1.6)
+  }
+  private hang(dt: number) {
+    for (const [id, l] of this.leaves) {
+      l.k += Math.max(-2.4 * dt, Math.min(2.4 * dt, l.to - l.k))
+      l.pin.rotation.y = l.swing * l.k
+      l.pin.visible = this.doors.get(id)!.visible = l.k > 0
+    }
   }
   readonly guests = new Map<string, Actor>()
   /** drawn lighter than their distance asks, and their faces rest: the day goes by quicker than they can be looked at */
@@ -587,6 +627,7 @@ export class PlaceStage {
         k: 0,
         values,
         moves: wish.moves,
+        number: wish.who?.seed ?? wish.moves?.seed ?? dice(1).of(id)() * 1e9,
         swung: 0,
       }
       this.guests.set(id, a)
@@ -680,6 +721,7 @@ export class PlaceStage {
     this.weather.calm = still || this.calm
     if (this.plan.ground) this.weather.step(dt, eye, this.w.cam.getWorldDirection(this.ahead), 1 - 0.8 * this.dim)
     if (!still) this.drive?.(t, dt)
+    this.hang(dt)
     for (const a of this.actors) {
       // (a guest who is at home is not there at all)
       if (a.guest && !a.p.root.visible) continue
@@ -708,6 +750,7 @@ export class PlaceStage {
     this.w.scene.remove(this.root)
     for (const o of this.stands) this.lose(o)
     for (const m of this.doors.values()) for (const o of [m.geometry, m.material]) o.dispose()
+    for (const l of this.leaves.values()) discard(l.built)
     for (const o of this.own) o.dispose()
     for (const a of this.actors) {
       a.p.mesh.geometry.dispose()

@@ -1,4 +1,5 @@
 import type { Box, P, Site, Sort } from '../../../src/life/rows'
+import { spotOf } from '../place/doors'
 
 // Where there is something to do: a table from the kind of thing that stands in a place to the sorts of spot round it, on
 // which side, how far and how many. A thing's own seats and doors come first. Here a spot is only wished for, with a few
@@ -16,7 +17,7 @@ export type Stood = {
   /** what one bumps into, along its own sides: from, to */
   x: [number, number]
   z: [number, number]
-  marks: readonly { kind: string; at: P; y: number; yaw: number; wide: number }[]
+  marks: readonly { kind: string; at: P; y: number; yaw: number; wide: number; act?: string }[]
 }
 export type Try = { foot: P; at: P; yaw: number }
 export type Want = Pick<Site, 'id' | 'sort' | 'thing' | 'many' | 'seat'> & {
@@ -198,9 +199,33 @@ function house(t: Stood): Want[] {
   out.push({ id: `${t.id}:wall`, sort: 'wall', thing: `${t.id}:wall`, many: 2, first: 5, tries: [...tries, ...sides(t, { sort: 'wall', side: 'ends', off: 0.45 }).slice(0, 6)] })
   return out
 }
+/** A booth in the yard: its door, by which one goes in and is not seen, two who wait beside it, and the basin at its side.
+ *  (Out of the way of the door as it swings.) */
+function booth(t: Stood): Want[] {
+  const out: Want[] = []
+  for (const [k, m] of t.marks.entries()) {
+    const step = (x: number, z: number, to: P): Try => {
+      const [foot, at] = [plus(m.at, turn(x, z, m.yaw)), plus(m.at, turn(...to, m.yaw))]
+      return { foot, at, yaw: Math.atan2(at[0] - foot[0], at[1] - foot[1]) }
+    }
+    if (m.kind === 'stand' && m.act === 'wash') out.push({ id: `${t.id}:basin`, sort: 'basin', thing: t.id, many: 1, first: 2, tries: [0, -0.06, -0.12, -0.18].map((z) => step(0, z, [0, 0.45])) })
+    if (m.kind !== 'door') continue
+    out.push({ id: spotOf(t.what, t.id, k), sort: 'toilet', thing: t.id, many: 1, first: 1, own: true, tries: [0.95, 1.05, 1.2].map((z) => step(0, z, [0, 0])) })
+    for (const e of [-1, 1])
+      out.push({
+        id: `${t.id}:wait${e > 0 ? 'r' : 'l'}`,
+        sort: 'wait',
+        thing: t.id,
+        many: 1,
+        first: 2,
+        tries: [step(e * 1.05, 0.7, [0, 0.35]), step(e * 1.15, 0.95, [0, 0.35]), step(e * 1.3, 0.6, [0, 0.35])],
+      })
+  }
+  return out
+}
 /** All that is wished for round one thing. `mid`: the yard's middle, from where one comes. */
 export function round(t: Stood, mid: P): Want[] {
-  const out = t.what === 'house' ? [...house(t), ...seats(t, mid)] : seats(t, mid)
+  const out = [...(t.what === 'house' ? house(t) : t.kind === 'privy' ? booth(t) : []), ...seats(t, mid)]
   const list = t.what === 'yard' ? YARD[t.kind] : t.what === 'thing' ? THINGS[t.kind] : undefined
   for (const r of list ?? []) for (let k = 0; k < (r.n ?? 1); k++) out.push({ id: `${t.id}:${r.sort}${k}`, sort: r.sort, thing: t.id, many: r.many ?? 1, first: 3, tries: sides(t, r) })
   const [dx, dz] = [mid[0] - t.at[0], mid[1] - t.at[1]]

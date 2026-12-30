@@ -12,7 +12,9 @@ import { ajar } from '../furniture/doors'
 import { readClips } from './clips'
 import engine from './engine'
 import { mannequin } from './figure'
-import { CLEAR, clearOf, handleAt, handleOf, Opener, type Handle } from './open'
+import { ACTS } from './acts'
+import { pieceFor } from './needs'
+import { CLEAR, clearOf, handleAt, handleOf, Opener, Swung, type Handle } from './open'
 
 // Whoever opens a door has the hand on its handle all the way it goes, and stands out of the door's way.
 
@@ -80,4 +82,25 @@ test.each(CASES)('%s opens the %s with the hand on its handle, out of its way', 
   expect(held).toBeGreaterThan(110)
   expect(off).toBeLessThan(0.02)
   expect(near).toBeGreaterThan((CLEAR - 0.07) * Math.min(1, m.info.tall))
+})
+test.each(Object.keys(WHO) as (keyof typeof WHO)[])('an act opens and shuts a fridge by its own time, the hand on the handle while it moves: %s', (who) => {
+  const act = ACTS.get('fridge')!
+  const m = mannequin(shapeOf(WHO[who]))
+  const mv = engine.make({ ...usual(engine.rows), act: 'none', rest: 'stand', speed: 0 }, 3)
+  mv.meet(m)
+  const leaf = pieceFor(act)!.leaf!
+  const door = new Swung(mv, leaf.handle)
+  mv.do(act.id)
+  let [far, most, was] = [0, 0, 0]
+  for (let i = 0; i < act.long * 60 * 1.3; i++) {
+    door.tick()
+    mv.step(m, i / 60, 1 / 60)
+    const { k, hand } = act.opens!(mv.through)
+    most = Math.max(most, k)
+    // (once the door moves, for as long as the hand has it)
+    if (hand && k !== was) far = Math.max(far, mv.miss(0), mv.miss(1))
+    was = k
+  }
+  expect(most).toBe(1)
+  expect(far * 100).toBeLessThan(2)
 })

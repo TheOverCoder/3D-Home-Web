@@ -4,7 +4,10 @@ import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { Engine, Recipe } from '../base/engine'
 import type { Values } from '../base/rows'
 import type { Thing } from '../base/thing'
+import { EVERYDAY } from './everyday'
+import { CARE } from './care'
 import { FARM } from './farm'
+import { FOOD } from './food'
 import { HEAVY } from './heavy'
 import { HOME } from './home'
 import { HEFT } from './heft'
@@ -12,13 +15,14 @@ import { ink, mixC, UP, type Grip, type Held, type Told, type Tool } from './kit
 import { PLAY } from './play'
 import { SCREEN } from './screen'
 import { SMOKE } from './smoke'
+import { SPORT } from './sport'
 
 export type { Grip, Held } from './kit'
 
 // What a hand holds: farm tools, a kitchen's, things to carry and things of leisure. Each knows where it is held, and
 // each has two looks.
 
-const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN, ...SMOKE }
+const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN, ...SMOKE, ...SPORT, ...FOOD, ...EVERYDAY, ...CARE }
 /** What most of a tool is made of, but for its iron (its second look, where that is of something else). A hand draws a
  *  tool a part at a time, so its string, its straw and its handle stay one part. */
 const IS: Record<string, [Matter, Matter?]> = {
@@ -71,6 +75,29 @@ const IS: Record<string, [Matter, Matter?]> = {
   hosepipe: ['wood', 'iron'],
   lighter: ['paint', 'wood'],
   papers: ['paper'],
+  dumbbell: ['iron', 'paint'],
+  'skipping-rope': ['rope'],
+  icecream: ['food'],
+  sandwich: ['food'],
+  noodles: ['glaze'],
+  chopsticks: ['wood', 'paint'],
+  pizza: ['food'],
+  board: ['wood'],
+  knife: ['wood', 'paint'],
+  salt: ['glaze'],
+  bottle: ['glaze'],
+  keys: ['iron'],
+  spectacles: ['paint'],
+  watch: ['cloth'],
+  soap: ['glaze'],
+  suds: ['none'],
+  towel: ['cloth'],
+  toothbrush: ['paint', 'wood'],
+  comb: ['paint', 'wood'],
+  razor: ['paint', 'iron'],
+  foam: ['none'],
+  lipstick: ['glaze'],
+  perfume: ['glaze'],
 }
 const WOODS = ['#b08455', '#8a6440', '#c9a06a', '#6b4a30', '#a47c52']
 const INKS = ['#c8473f', '#2f6f8f', '#3f7a52', '#e0a63a', '#5b4a72', '#d9734e', '#47678c', '#8c3548', '#2f7f7b', '#e8dcc4']

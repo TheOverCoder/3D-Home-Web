@@ -54,7 +54,7 @@ function stood(i: Item, s: Spot, id: string): Stood {
   const span = (c: 0 | 1): [number, number] => [Math.min(...of.map((q) => q.at[c] - q.half[c])) * k, Math.max(...of.map((q) => q.at[c] + q.half[c])) * k]
   const marks = (i.thing.marks ?? []).map((m) => {
     const [x, y, z] = markAt(s, m)
-    return { kind: m.kind, at: [x, z] as P, y, yaw: s.yaw + (m.turn ?? 0), wide: (m.room?.[0] ?? 0) * k }
+    return { kind: m.kind, at: [x, z] as P, y, yaw: s.yaw + (m.turn ?? 0), wide: (m.room?.[0] ?? 0) * k, act: m.act }
   })
   return { id, what: i.what, kind: i.recipe.values.kind as string, at: s.at, yaw: s.yaw, tall: i.thing.size[1] * k, x: span(0), z: span(1), marks }
 }

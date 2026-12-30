@@ -7,7 +7,7 @@ import { build, discard, type Built } from '../../engines/base/thing'
 import motion, { ACTS, FACES, pair, tell, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
 import { toolOf } from '../../engines/tools/engine'
 import { seatFor, type Refs } from '../../engines/motion/needs'
-import { pieceBefore } from '../../engines/motion/stood'
+import { pieceBefore, type Stood } from '../../engines/motion/stood'
 import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
@@ -30,7 +30,7 @@ export class Stage {
   mover: Mover = motion.make(HOW, 1)
   private chair: Built | null = null
   /** what the act is done at (a sink, a screen), before them */
-  private piece: Built | null = null
+  private piece: Stood | null = null
   private alive: Alive | null = null
   readonly r: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
@@ -107,7 +107,10 @@ export class Stage {
     this.hands = null
     this.carry(this.own)
     this.mover.ground = 'stays'
-    for (let t = 0; this.person && t < to - 1e-6; t += 1 / 60) this.mover.step(this.person, t, Math.min(1 / 60, to - t))
+    for (let t = 0; this.person && t < to - 1e-6; t += 1 / 60) {
+      this.piece?.tick()
+      this.mover.step(this.person, t, Math.min(1 / 60, to - t))
+    }
   }
   private seed = 1
   /** A seat stands behind whoever sits, the one chosen for what they do, as high as it is (who sits on a thing of the
@@ -119,7 +122,7 @@ export class Stage {
     // (and what they stand before: the hands go to its edge, the eyes to its screen)
     if (this.piece) {
       this.scene.remove(this.piece.root)
-      discard(this.piece)
+      this.piece.drop()
     }
     this.piece = pieceBefore(act, this.mover, this.refs)
     if (this.piece) this.scene.add(this.piece.root)
@@ -331,7 +334,10 @@ export class Stage {
         if (!still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt)
         const g = this.guest.mover.act
         this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
-      } else this.mover.step(p, still ? 0.6 : now, dt)
+      } else {
+        this.piece?.tick()
+        this.mover.step(p, still ? 0.6 : now, dt)
+      }
       if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.at[2]
       p.root.updateWorldMatrix(true, true)
       this.hands?.step()

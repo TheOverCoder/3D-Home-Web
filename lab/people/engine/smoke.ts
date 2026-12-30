@@ -4,7 +4,7 @@ import type { Holding } from './hold'
 import type { Mover } from '../../engines/motion/mover'
 
 // The breath of whoever smokes: the ember glows and is brighter in the draw, a thin line goes up from it, and after the
-// draw the smoke leaves the mouth, aside. A few soft discs that look at the camera, in one mesh for each smoker: one draw,
+// draw the smoke leaves the mouth forward and up, a little aside, and is gone a hand's length from it. A few soft discs that look at the camera, in one mesh for each smoker: one draw,
 // `DISCS` × 2 triangles. It is moved by the mover's own time, so what is stopped, slowed or played again is so here too.
 
 /** the ember's light, the line over it, and the breath */
@@ -13,12 +13,12 @@ const BREATH = 7
 export const DISCS = 1 + LINE + BREATH
 /** How much goes up from the ember, how much comes out of the mouth, how pale and how long it stays: by the thing. */
 const OF: Record<string, { line: number; breath: number; stays: number }> = {
-  cigarette: { line: 1, breath: 1, stays: 2.6 },
-  rolled: { line: 1.1, breath: 1, stays: 2.6 },
-  cigar: { line: 1.3, breath: 1.35, stays: 3.3 },
-  smokepipe: { line: 0.7, breath: 1.15, stays: 3 },
-  vape: { line: 0, breath: 1.9, stays: 2.8 },
-  hosepipe: { line: 0, breath: 1.7, stays: 3.1 },
+  cigarette: { line: 1, breath: 1, stays: 1.3 },
+  rolled: { line: 1.1, breath: 1, stays: 1.3 },
+  cigar: { line: 1.3, breath: 1.35, stays: 1.6 },
+  smokepipe: { line: 0.7, breath: 1.15, stays: 1.5 },
+  vape: { line: 0, breath: 1.9, stays: 1.5 },
+  hosepipe: { line: 0, breath: 1.7, stays: 1.6 },
 }
 /** Whoever asked their device for less motion has no smoke that drifts: the ember alone, and it does not flicker. */
 export const lessMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -155,7 +155,7 @@ export class Smoke {
       if (!line) q.at.y += dt * 0.07 * t
       else q.at.x += dt * 0.02 * Math.sin(q.age * 5 + k)
       const fade = Math.min(1, q.age / (line ? 0.12 : 0.07)) * (1 - t) ** (line ? 1.3 : 0.9)
-      this.disc(k + 1, q.at, q.size * (1 + (line ? 1.9 : 4.2) * Math.sqrt(t)), q.much * fade, 0, line ? 2.6 : 1)
+      this.disc(k + 1, q.at, q.size * (1 + (line ? 1.9 : 3.4) * Math.sqrt(t)), q.much * fade, 0, line ? 2.6 : 1)
     }
     this.mesh.visible = some
     this.at.needsUpdate = this.how.needsUpdate = true
@@ -164,19 +164,19 @@ export class Smoke {
     this.mesh.matrixWorld.identity()
   }
   private breathe(of: { breath: number; stays: number }, k: number) {
-    // (to the side that the hand is not at, and a little down, out of nobody's face)
+    // (up from the lips and a little to the side that the hand is not at: never down over the chin and the neck)
     const aside = this.hold.side === 'L' ? -1 : 1
     const go = new Vector3(head.x, 0, head.z).normalize()
     const side = new Vector3(go.z, 0, -go.x).multiplyScalar(aside * (0.8 + 0.12 * Math.sin(k * 2.1)))
-    go.multiplyScalar(0.8).add(side).setY(-0.34 + 0.08 * Math.sin(k * 1.7)).normalize() // prettier-ignore
+    go.add(side).setY(0.42 + 0.08 * Math.sin(k * 1.7)).normalize() // prettier-ignore
     const much = Math.min(1, 0.55 + this.drawn * 0.5)
     this.puffs[LINE + k] = {
       at: lips.clone().addScaledVector(head, 0.006),
-      go: go.multiplyScalar((0.8 - 0.075 * k) * (0.85 + 0.15 * of.breath)),
+      go: go.multiplyScalar((0.4 - 0.025 * k) * (0.85 + 0.15 * of.breath)),
       age: 0,
       stays: of.stays * (0.8 + 0.05 * k),
-      size: 0.016 * Math.sqrt(of.breath),
-      much: 0.6 * much * Math.min(1.35, 0.6 + 0.4 * of.breath),
+      size: 0.0095 * Math.sqrt(of.breath),
+      much: 0.7 * much * Math.min(1.35, 0.6 + 0.4 * of.breath),
     }
   }
   private disc(k: number, at: Vector3, size: number, much: number, light: number, tall: number) {

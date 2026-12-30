@@ -137,11 +137,16 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     const home = `${id}:door${k}`
     const inner = [hz - 0.5, 0, hz * 0.5, -hz * 0.5].map((z) => look(-hx + 0.4, z, -Math.PI / 2, [-hx - 0.25, z]))
     const edge = [0, -hx * 0.5, hx * 0.5, -hx + 0.5, hx - 0.6].map((x) => look(x, hz - 0.4, 0, [x, hz + 0.25]))
-    // (the rest of the home is behind its inner door: whoever goes home goes on through it, out of sight (play.ts); a
-    // room without one has it over a cut edge. The spot's `at` is where they are seen no more)
+    // (the rest of the home is behind its inner door: whoever goes home goes on through it, out of sight (play.ts). Where
+    // it cannot be stood before, or there is none, they go into the frame of the front door, where the wall hides them;
+    // over a cut edge, in plain view, only where that cannot be either. The spot's `at` is where they are seen no more)
     const c = closet ? (closet.x0 + closet.x1) / 2 : 0
-    const through = closet ? [0.45, 0.6].map((x) => look(hx - x, c - 0.32, Math.PI / 2, [hx + T / 2, c - 0.32])) : []
-    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)] }]
+    const fx = (hole.x0 + hole.x1) / 2
+    const frame = [0.5, 0.65, 0.8].map((z) => look(fx, -hz + z, Math.PI, [fx, -hz - T / 2]))
+    const through = closet ? [[0.45, 0], [0.6, 0], [0.8, 0], [1, 0], [0.7, -0.3], [0.9, -0.3]].map(([x, z]) => look(hx - x, c - 0.32 + z, Math.PI / 2, [hx + T / 2, c - 0.32])) : [] // prettier-ignore
+    // (a room is one only if it is walked into: as far as its inner door or its open edges)
+    const deep = [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)]
+    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...frame, ...deep.slice(through.length)] }]
     if (closet) {
       const thing = `${id}:in:toilet`
       wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c + 0.32, Math.PI / 2, [hx, c + 0.32])) })
@@ -196,7 +201,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
       boxes,
       wants,
     }
-    if (opens(fitted, grid)) return fitted
+    if (opens(fitted, grid, deep)) return fitted
   }
   return null
 }
@@ -206,12 +211,12 @@ export function landOf(f: Fitted, grid: { mid: P; r: number }) {
   const snap = (v: number, c: 0 | 1) => v - ((((v - R - (grid.mid[c] - grid.r - 1)) % CELL) + CELL) % CELL)
   return ground({ boxes: f.boxes, pond: null, mid: [snap(f.room.at[0], 0), snap(f.room.at[1], 1)], r: R - 1 })
 }
-/** One can come from before the door to the rest of the house, and to a seat or a bed. */
-function opens(f: Fitted, grid: { mid: P; r: number }): boolean {
+/** One can come from before the door to the rest of the house, into the room's depth, and to a seat or a bed. */
+function opens(f: Fitted, grid: { mid: P; r: number }, deep: Want['tries']): boolean {
   const land = landOf(f, grid)
   const before = outside(f.room)
-  const reached = (w: Want) => w.tries.some((t) => land.free(t.foot) && land.clear(t.foot) && !!land.way(before, t.foot))
-  return land.free(before) && reached(f.wants[0]) && f.wants.some((w) => w.seat !== undefined && reached(w))
+  const reached = (w: Pick<Want, 'tries'>) => w.tries.some((t) => land.free(t.foot) && land.clear(t.foot) && !!land.way(before, t.foot))
+  return land.free(before) && reached(f.wants[0]) && reached({ tries: deep }) && f.wants.some((w) => w.seat !== undefined && reached(w))
 }
 /** A step outside the room's door. */
 export const outside = (r: RoomIn): P => plus(r.door, turn(0, -0.75, r.yaw))

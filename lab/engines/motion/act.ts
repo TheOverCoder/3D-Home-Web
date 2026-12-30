@@ -97,7 +97,8 @@ export type Act = {
   nextAt?: number
   /** how high the seat is that goes with it (the middle body's metres); none: any */
   seat?: number
-  /** a recorded clip instead of keys, and what is done until the clips have been read */
+  /** a recorded clip instead of keys. `instead`: what is done until the clips have been read, or by one who keeps to a thing
+   *  that this is not done with (./needs.ts, `suits`) */
   instead?: string
   clip?: string
   /** how much one round differs from the next (0.1) */
@@ -109,6 +110,9 @@ export type Act = {
   /** a tool they sit on, and one that they throw: how high over the hands it is through a round (metres) */
   on?: string
   lifts?: (u: number) => number
+  /** it is in nobody's hands (a ball on foot and knee): where its middle is through a round, in the room, in own metres. `r`:
+   *  how high that is over its foot when it lies on the ground (own metres too) */
+  flies?: (u: number, f: Figure, r: number) => readonly [number, number, number]
   /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
    *  there). What is in the hands and what one sits on are said above. `far`: they are so far from its front (metres;
    *  none: at arm's length) */
@@ -121,6 +125,9 @@ export type Act = {
   }
   /** what is smoked burns only from here to here (0 to 1): it was not lit yet, it was put out */
   lit?: readonly [number, number]
+  /** they open and shut the first door of that piece: by how far through its round it is, how far open the door is (0 to 1)
+   *  and whether the hand has its handle, or is on its way to it (./open.ts, `Swung`) */
+  opens?: (u: number) => { k: number; hand: boolean }
   /** when (0 to 1 of its round) a hand is really at something, the empty one itself or by what it has: measured there on
    *  every body (../packs/pack.test.ts). `thing`: what the other hand has; `piece`: the piece it `needs` */
   meets?: readonly { u: number; hand: 'L' | 'R'; what: 'mouth' | 'ear' | 'neck' | 'thing' | 'piece' }[]

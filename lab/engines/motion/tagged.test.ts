@@ -10,7 +10,7 @@ const PLAIN = ['behind', 'cane', 'carry-light', 'carry-small', 'carry-two', 'car
  *  washing on a line). One that gets a movement of its own leaves the list. */
 // prettier-ignore
 const STANDS_IN = [
-  'birdsong', 'copy-statue', 'crumbs', 'draw', 'drops', 'gutter', 'hill', 'hive-song', 'hose', 'knit', 'knit-in', 'loaves', 'look', 'nature', 'notices',
+  'birdsong', 'copy-statue', 'crumbs', 'dishes', 'draw', 'drops', 'gutter', 'hill', 'hive-song', 'hose', 'knit', 'knit-in', 'loaves', 'look', 'nature', 'notices',
   'pick-bun', 'playground', 'post-scarf', 'spelling', 'splash', 'spy', 'stitches', 'treasure', 'tree-scarf', 'wish',
 ]
 

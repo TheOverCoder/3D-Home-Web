@@ -1,9 +1,11 @@
 import { oldEnough } from '../../../src/life/tags'
 import { read, settled, type Engine, type Recipe } from '../base/engine'
+import { dice } from '../base/dice'
 import { fitAll, usual } from '../base/rows'
 import { packed } from '../packs/index.acts'
-import type { Thing } from '../base/thing'
+import type { Mark, Thing } from '../base/thing'
 import type { V3 } from '../../../src/lib/sculpt'
+import { ajar } from '../furniture/doors'
 import furniture from '../furniture/engine'
 import tools, { recipeOf, TOOL_NAMES } from '../tools/engine'
 import type { Act } from './act'
@@ -25,6 +27,8 @@ export type Family = {
   carried?: true
   /** these are some of that family's: what was chosen there is had here too, where it is one of these */
   among?: string
+  /** each keeps to one kind of it, by their own number (one to a pipe, another to what they roll) */
+  keeps?: true
 }
 const tool = (label: string, kinds: string[], more: Partial<Family> = {}): Family => ({ label, of: 'tools', kinds, ...more })
 const piece = (label: string, kinds: string[]): Family => ({ label, of: 'furniture', kinds })
@@ -38,10 +42,11 @@ const ROWS: Record<string, Family> = {
   hit: tool('פטיש', ['hammer']),
   hang: tool('משהו שתלוי ביד', ['bucket', 'basket', 'bag', 'lantern', 'can'], { carried: true }),
   front: tool('משהו לשתי ידיים', ['crate', 'sack', 'log', 'stone'], { carried: true }),
-  smoke: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar', 'smokepipe', 'vape', 'hosepipe'], { from: 18 }),
-  // (what is lit with a flame, and what leaves ash in a tray)
+  smoke: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar', 'smokepipe', 'vape', 'hosepipe'], { from: 18, keeps: true }),
+  // (what is lit with a flame, what leaves ash in a tray, and what comes out of paper and two thumbs)
   lit: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar', 'smokepipe'], { from: 18, among: 'smoke' }),
   ash: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar'], { from: 18, among: 'smoke' }),
+  made: tool('משהו לעישון', ['rolled'], { from: 18, among: 'smoke' }),
   light: tool('משהו להדליק בו', ['lighter'], { from: 18 }),
   roll: tool('נייר לגלגול', ['papers'], { from: 18 }),
   wall: piece('קיר', ['wall']),
@@ -51,6 +56,7 @@ const ROWS: Record<string, Family> = {
   'high-seat': piece('כיסא גבוה', ['barstool']),
   toilet: piece('אסלה', ['toilet']),
   sink: piece('כיור', ['basin']),
+  stove: piece('תנור', ['stove']),
   tv: piece('טלוויזיה', ['television']),
   bed: piece('מיטה', ['bed', 'daybed', 'couch']),
   ...packed('families'),
@@ -117,26 +123,52 @@ export function memberOf(fam: string, kind: string, seed = 1): Recipe {
 }
 /** References that were chosen: `fam:toilet` for all acts with one, `act:drink/R` for this need of this act alone. */
 export type Refs = Record<string, Recipe>
-export const famKey = (need: Need) => `fam:${need.fam}`
+/** (what is some of another family is chosen for all of that one: whoever lights a pipe smokes it too) */
+export const famKey = (need: Need) => `fam:${FAMILIES[need.fam].among ?? need.fam}`
 export const actKey = (act: Act, need: Need) => `act:${act.id}/${need.key}`
 /** What was chosen for this need, for the act before the family; none: nobody chose. */
-export const chosenIn = (refs: Refs, act: Act, need: Need): Recipe | undefined =>
-  [refs[actKey(act, need)], refs[famKey(need)], refs[`fam:${FAMILIES[need.fam].among}`]].find((r) => r && isOf(need.fam, r))
+export const chosenIn = (refs: Refs, act: Act, need: Need): Recipe | undefined => [refs[actKey(act, need)], refs[famKey(need)]].find((r) => r && isOf(need.fam, r))
 /** The same with the project's own choices behind it (`own`: those of whoever looks). */
 export const chosenFor = (act: Act, need: Need, own: Refs = {}): Recipe | undefined => chosenIn(own, act, need) ?? chosenIn(REFS as Refs, act, need)
-/** The reference for a need: what was chosen, or the thing the act names, or the first of its family. */
-export const refOf = (act: Act, need: Need, own: Refs = {}): Recipe => chosenFor(act, need, own) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])
+/** What somebody of this number keeps to of such a family; none: of this one nobody keeps to a kind. */
+function keptTo(need: Need, seed?: number): Recipe | undefined {
+  const fam = FAMILIES[need.fam].among ?? need.fam
+  return seed !== undefined && FAMILIES[fam].keeps ? memberOf(fam, dice(seed).of(`keeps ${fam}`).pick(FAMILIES[fam].kinds), seed) : undefined
+}
+/** What they keep to, where it is of this need's family. */
+export function theirs(need: Need, seed?: number): Recipe | undefined {
+  const r = keptTo(need, seed)
+  return r && isOf(need.fam, r) ? r : undefined
+}
+/** Is this act done with what they keep to, or with what was chosen for them? A flame is for no water pipe. */
+export const suits = (act: Act, own: Refs, seed: number): boolean =>
+  needsOf(act).every((n) => {
+    const kept = own[famKey(n)] ?? (REFS as Refs)[famKey(n)] ?? keptTo(n, seed)
+    return !FAMILIES[n.fam].among || !!chosenFor(act, n, own) || !kept || isOf(n.fam, kept)
+  })
+/** The reference for a need: what was chosen, or what somebody of this number keeps to, or the thing the act names, or the
+ *  first of its family. */
+export const refOf = (act: Act, need: Need, own: Refs = {}, seed?: number): Recipe => chosenFor(act, need, own) ?? theirs(need, seed) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])
 
 /** The piece whoever does this stands before, and its edge: how high it is and how far in front of their feet (metres; for
- *  `Mover.before`). The piece's middle is `back` behind the edge. None: it needs no piece, or one sits on it. */
-export function pieceFor(act: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; rim: number; front: number; back: number } | null {
+ *  `Mover.before`). The piece's middle is `back` behind the edge. `leaf`: the door they open, apart from it, and its handle
+ *  (./open.ts, `Swung`, says where such a piece stands). None: it needs no piece, or one sits on it. */
+export function pieceFor(act: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; rim: number; front: number; back: number; leaf?: { door: Thing; handle: Mark } } | null {
   const need = needsOf(act).find((n) => n.at === 'stand' && FAMILIES[n.fam].of === 'furniture' && FAMILIES[n.fam].kinds.length)
   if (!need) return null
   const recipe = refOf(act, need, own)
-  const thing = thingOf(recipe)
+  const apart = act.opens ? ajar(recipe.values, recipe.seed) : null
+  const thing = apart?.body ?? thingOf(recipe)
   // (what is higher than a chest is over it, not its edge: a stove's hood, a mirror)
   const solids = (thing.solids ?? []).filter((q) => q.at[1] + q.half[1] < 1.2)
-  return { recipe, thing, rim: Math.max(0, ...solids.map((q) => q.at[1] + q.half[1])), front: act.needs?.far ?? 0.34, back: Math.max(0, ...solids.map((q) => q.at[2] + q.half[2])) }
+  return {
+    recipe,
+    thing,
+    rim: Math.max(0, ...solids.map((q) => q.at[1] + q.half[1])),
+    front: act.needs?.far ?? 0.34,
+    back: Math.max(0, ...solids.map((q) => q.at[2] + q.half[2])),
+    ...(apart && { leaf: apart }),
+  }
 }
 /** What whoever does this sits on, and where on it one sits, for one alone who has no place yet. (Who only sits, or does
  *  over a seat what needs none, has a chair as anyone.) */

@@ -4,7 +4,7 @@ import furniture, { KINDS } from '../furniture/engine'
 import { TOOL_NAMES } from '../tools/engine'
 import { act } from './act'
 import { ACTS } from './acts'
-import { actKey, chosenFor, FAMILIES, famKey, isOf, may, memberOf, needsOf, readRef, refOf, thingOf } from './needs'
+import { actKey, chosenFor, FAMILIES, famKey, isOf, kindIn, may, memberOf, needsOf, readRef, refOf, suits, thingOf, type Refs } from './needs'
 import REFS from './refs.json'
 
 const all = [...ACTS.values()]
@@ -91,4 +91,22 @@ test('what is for grown people is for no one younger, by what it needs, by its o
   const about = act('z', 'z', 'rest', 1, { tags: ['rest', 'tipsy'] })
   for (let age = 7; age < 18; age++) expect([may(draw, age), may(own, age), may(about, age), may(ACTS.get('drink')!, age)], `${age}`).toEqual([false, false, false, true])
   expect([may(draw, 18), may(own, 18), may(about, 18)]).toEqual([true, true, true])
+})
+test('each keeps to one kind to smoke by their number, a choice by hand wins, and what has no flame and no ash is not lit, tapped or put out', () => {
+  const of = (id: string) => ACTS.get(id)!
+  const kind = (id: string, n: number, refs: Refs = {}) => kindIn(refOf(of(id), needsOf(of(id))[0], refs, n))
+  const all = Array.from({ length: 90 }, (_, n) => kind('smoke', n + 1))
+  expect(new Set(all)).toEqual(new Set(FAMILIES.smoke.kinds))
+  const pipe = { 'fam:smoke': memberOf('smoke', 'smokepipe') }
+  for (const [k, own] of all.entries()) {
+    expect([kind('smoke', k + 1), kind('smoke-sit', k + 1), kind('smoke', k + 1, pipe)]).toEqual([own, own, 'smokepipe'])
+    const no = !FAMILIES.lit.kinds.includes(own)
+    for (const id of ['smoke', 'smoke-sit', 'smoke-lean', 'smoke-talk', 'smoke-nervous', 'smoke-cough']) expect(suits(of(id), {}, k + 1), `${own}: ${id}`).toBe(true)
+    expect(suits(of('smoke-light'), {}, k + 1), own).toBe(!no)
+    for (const id of ['smoke-tap', 'smoke-out']) expect(suits(of(id), {}, k + 1), `${own}: ${id}`).toBe(FAMILIES.ash.kinds.includes(own))
+    expect(suits(of('smoke-roll'), {}, k + 1), own).toBe(own === 'rolled')
+    expect([suits(of('smoke-light'), pipe, k + 1), suits(of('smoke-light'), { 'fam:smoke': memberOf('smoke', 'vape') }, k + 1)]).toEqual([true, false])
+  }
+  // (chosen while it is lit, it is smoked after)
+  expect(famKey(needsOf(of('smoke-light'))[1])).toBe('fam:smoke')
 })
