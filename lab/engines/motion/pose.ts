@@ -33,7 +33,8 @@ export const HAND = [
   'y2',
   'z2',
   'k',
-  // which way it faces: 1 the thumb's side, 2 the palm looks along (dx, dy, dz) in the room; how much of that
+  // which way it faces: 1 the thumb's side, 2 the palm, 3 the end of what it has that goes to the mouth looks along
+  // (dx, dy, dz) in the room; how much of that
   'dk',
   'dx',
   'dy',
@@ -111,6 +112,9 @@ export type Key = Partial<Pose> & {
   Rthumb?: readonly [number, number, number]
   Lpalm?: readonly [number, number, number]
   Rpalm?: readonly [number, number, number]
+  /** or which way what it has goes into the mouth (`Held.mouth`), however the hand holds that */
+  Linto?: readonly [number, number, number]
+  Rinto?: readonly [number, number, number]
   /** the tool: where the main hand has it, where its head is */
   grip?: readonly [number, number, number]
   aim?: readonly [number, number, number]
@@ -124,17 +128,17 @@ const groupOf = (c: Chan) =>
   /^[hp][xyz]$/.test(c) ? 0 : c.startsWith('b') ? 1 : c.startsWith('n') ? 2 : /^[LR](wf|ws|wt|dw)$/.test(c) ? 4 : /^[LR]fi$/.test(c) ? 5 : c.startsWith('F') ? 6 : c.startsWith('T') ? 7 : 3
 
 const spread = (k: Key): Partial<Pose> => {
-  const { L, R, Lthumb, Rthumb, Lpalm, Rpalm, grip, aim, ...rest } = k
+  const { L, R, Lthumb, Rthumb, Lpalm, Rpalm, Linto, Rinto, grip, aim, ...rest } = k
   const o = rest as Partial<Pose>
   if (L !== undefined) o.Lw = L ? 1 : 0
   if (R !== undefined) o.Rw = R ? 1 : 0
-  for (const [s, thumb, palm] of [
-    ['L', Lthumb, Lpalm],
-    ['R', Rthumb, Rpalm],
+  for (const [s, thumb, palm, into] of [
+    ['L', Lthumb, Lpalm, Linto],
+    ['R', Rthumb, Rpalm, Rinto],
   ] as const) {
-    const d = thumb ?? palm
+    const d = thumb ?? palm ?? into
     if (!d) continue
-    o[`${s}dk`] = thumb ? 1 : 2
+    o[`${s}dk`] = thumb ? 1 : palm ? 2 : 3
     o[`${s}dx`] = d[0]
     o[`${s}dy`] = d[1]
     o[`${s}dz`] = d[2]

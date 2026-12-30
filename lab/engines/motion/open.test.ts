@@ -62,7 +62,7 @@ test.each(CASES)('%s opens the %s with the hand on its handle, out of its way', 
     if (o.has) took = 1
     if (o.holds && (o.step === 'pull' || o.step === 'push')) {
       held++
-      const f = fist(m as unknown as Person, o.at.hand, h.thick)
+      const f = fist(m as unknown as Person, o.at.hand, { thick: h.thick })
       at.copy(f.at).applyMatrix4((m.bones[`wrist${o.at.hand}`] as unknown as Object3D).matrixWorld)
       const to = handleAt(h, o.k)
       const d = Math.hypot(at.x - to[0], at.y - to[1], at.z - to[2])

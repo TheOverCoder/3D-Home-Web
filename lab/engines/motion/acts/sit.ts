@@ -306,9 +306,9 @@ export const SIT: Act[] = [
     keys: [
       // (the thumb's side to the face, the palm aside: the fingers are not before the nose)
       [0, { R: ['chest', 0.0, -0.55, 0.5], Rthumb: [-0.2, 0.7, -0.6], nx: 0.04, bx: 0 }],
-      [0.2, { R: ['lips', 0, -0.008, 0.03], Rthumb: [0, 0.28, -0.96], nx: 0.1, bx: 0.05, Rsw: -0.3 }],
+      [0.2, { R: ['lips', 0, -0.008, 0.03], Rinto: [0, 0.28, -0.96], nx: 0.1, bx: 0.05, Rsw: -0.3 }],
       [0.27, { R: ['lips', 0, -0.003, -0.006], nx: 0.02 }],
-      [0.33, { R: ['lips', 0.02, -0.05, 0.05], Rthumb: [0, 0.5, -0.85], nx: -0.1, nz: 0.05 }],
+      [0.33, { R: ['lips', 0.02, -0.05, 0.05], Rinto: [0, 0.5, -0.85], nx: -0.1, nz: 0.05 }],
       [0.5, { R: ['chest', 0.0, -0.55, 0.5], Rthumb: [-0.2, 0.7, -0.6], nx: 0.02, nz: 0, bx: 0, Rsw: 0 }],
     ],
     play: (p, c) => {

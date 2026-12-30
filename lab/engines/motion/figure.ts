@@ -36,7 +36,7 @@ export const LEG: [number, number, number][] = [
 const LIPS = 0.098
 const moved = new Float32Array(FEATURES.length * 3)
 /** From the head's joint to the lips, on a head `by` times the middle one, with a face of its own. */
-function lipsOf(by: number, face: Partial<Record<Feature, number>> = {}): V3 {
+export function lipsOf(by: number, face: Partial<Record<Feature, number>> = {}): V3 {
   const at: V3 = [0, MOUTH.y, LIPS]
   featuresAt(0, MOUTH.y, LIPS, 'skin', moved)
   for (const [k, f] of FEATURES.entries()) for (let a = 0; a < 3; a++) at[a] += moved[k * 3 + a] * (face[f] ?? 0)

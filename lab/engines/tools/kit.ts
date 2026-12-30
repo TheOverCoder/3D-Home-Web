@@ -11,6 +11,9 @@ export type Grip = {
   out: V3
   /** `out` is where the palm looks, whichever hand it is: what lies in a hand and not in a fist */
   palm?: true
+  /** a thin thing between the first two fingers, near their ends: `along` is the way it comes out on the palm's side, and
+   *  `out` the way the fingers point */
+  pinch?: true
 }
 export type Held = Thing & {
   grip: Grip

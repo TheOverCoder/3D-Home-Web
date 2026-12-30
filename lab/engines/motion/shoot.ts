@@ -14,7 +14,7 @@ import { readClips } from './clips'
 import engine, { ACTS, actOf, carryOf, waysFor, waysIn } from './engine'
 import type { Character } from '../../../src/life/temper'
 import { FACES, type Rest } from './act'
-import { inHand } from './hands'
+import { inHand, sideOf } from './hands'
 import type { Mover } from './mover'
 import { pair, type Together, type What } from './pair'
 import { liftOf, liftSecs, strongIn } from './load'
@@ -107,9 +107,8 @@ function hold(d: Person, mv: Mover, id: string, things: Thing[], q: Row) {
   for (const [i, a] of (act?.holds ?? []).entries()) {
     const what = i === 0 && q.tool ? q.tool : a.what
     const held = forHand(toolOf(what, q.look2 ?? 3), d.info.tall as number)
-    if (i === 0) mv.has(held, what)
-    const side = a.hand === 'both' || i === 0 ? mv.holdsIn : mv.holdsIn === 'R' ? 'L' : 'R'
-    things.push({ h: new Holding(d, held, build(held), side), what, act: id })
+    if (i === 0) mv.has(a.hand === 'mouth' ? null : held, what)
+    things.push({ h: new Holding(d, held, build(held), sideOf(mv, a, i)), what, act: id })
   }
 }
 /** A stool, or a plain box, under whoever sits on something. */

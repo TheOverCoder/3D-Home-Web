@@ -200,6 +200,8 @@ export class Solver {
   }
   /** From the palm to the mouth point of what that hand has, as the hand is turned at `g` `at`, into `to` at `o` (none: it
    *  has nothing that goes to a mouth). The mover sets it. */
+  /** in each hand's own axes, which way what it has goes into a mouth (none: as the thumb looks) */
+  readonly into = arr(6)
   toLips: ((s: Side, g: Arr, at: number, to: Arr, o: number) => void) | null = null
   spotOf(s: Side, space: number, x: number, y: number, z: number, o: number) {
     const { f, g, p } = this
@@ -318,10 +320,11 @@ export class Solver {
         const l = Math.hypot(dx, dy, dz) || 1
         // (a palm pushed straight out has its fingers up)
         if (dk === 2) V[19] += 0.9 * clamp((2 * (V[18] * dx + V[19] * dy + V[20] * dz)) / l - 1)
-        // from: the hand's thumb side (or its palm) and its fingers
+        // from: the hand's thumb side (its palm, the way of what it has) and its fingers
         V[0] = dk === 1 ? 0 : -k
         V[1] = 0
         V[2] = dk === 1 ? 1 : 0
+        if (dk === 3) for (let i = 0; i < 3; i++) V[i] = this.into[s * 3 + i]
         V[3] = 0
         V[4] = -1
         V[5] = 0

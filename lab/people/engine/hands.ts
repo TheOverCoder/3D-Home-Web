@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 import { build, discard, type Built, type Mark, type Thing } from '../../engines/base/thing'
-import { ACTS, carryOf, inHand, workOf, type Mover } from '../../engines/motion/engine'
+import { ACTS, carryOf, inHand, sideOf, workOf, type Mover } from '../../engines/motion/engine'
 import { liftOf } from '../../engines/motion/load'
 import { handleOf, leafAt, Opener } from '../../engines/motion/open'
 import { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
@@ -37,9 +37,8 @@ export class InHands {
       const what = k === at ? own!.what : h.what
       if (!TOOL_NAMES.includes(what)) continue
       const held = forHand(toolOf(what, k === at ? own!.seed : seed), this.person.info.tall)
-      if (!k) this.mover.has(held, what)
-      const first = this.mover.holdsIn
-      this.things.push({ hold: new Holding(this.person, held, build(held), h.hand === 'both' || !k ? first : first === 'R' ? 'L' : 'R'), what })
+      if (!k) this.mover.has(h.hand === 'mouth' ? null : held, what)
+      this.things.push({ hold: new Holding(this.person, held, build(held), sideOf(this.mover, h, k)), what })
     }
     if (!holds.length) this.mover.has(null)
     if (a?.on) {

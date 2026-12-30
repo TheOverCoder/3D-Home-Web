@@ -11,7 +11,7 @@ import { paceOf, PLAIN, second, step0, walk, type Manner, type Pace, type Step }
 import { arr, clamp, closing, type Arr, drift, frac, mix, qExp, qLog, qMul, qMulInv, qUnit, smooth, TAU, wrap, vTurn } from './math'
 import { blank, copyPose, IN, mirror, play, RESTING, type Pose } from './pose'
 import { GROUND, over, resting } from './rests'
-import { closed, strung, toLips } from './hands'
+import { closed, intoOf, strung, toLips, type Eats } from './hands'
 import { Solver } from './solve'
 import { SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
 import { beaten, beatOf, curled, hands as handsOf, room, type Beat } from './temper'
@@ -233,6 +233,8 @@ export class Mover {
   private hands = [0, 1].map(() => ({ at: [0, 0, 0] as V3, w: 0, to: 0, tip: 1, thick: 0, along: null as V3 | null }))
   /** how thick what they hold is where the fist closes (metres) */
   private thick = 0
+  /** it is between their fingers */
+  private pinches = false
 
   constructor(
     manner: Partial<Manner> = {},
@@ -320,6 +322,7 @@ export class Mover {
   has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number; mouth?: Mouth; hangs?: boolean } | null, what?: string) {
     this.eats = held?.mouth ? held : null
     this.thick = held?.thick ?? 0
+    this.pinches = !!held?.grip.pinch
     this.thing = held?.solid && held.second ? held : null
     this.ctx.grip = held?.grip.at[1] ?? 0.15
     const usual = what ? GRIPS[what] : undefined
@@ -422,13 +425,12 @@ export class Mover {
 
   private thing: { grip: Grip; second?: Grip; solid?: Box } | null = null
   /** what they have, when it goes to a mouth */
-  private eats: { grip: Grip; mouth?: Mouth; hangs?: boolean } | null = null
+  private eats: Eats | null = null
   private lips = (s: Side, g: Arr, at: number, to: Arr, o: number) => {
     if (!this.eats || (this.holdsIn === 'L' ? 0 : 1) !== s) return
     const h = B.head * 4
     vTurn(L4, 0, this.body.g, h, 0, 0, 1)
-    const by = toLips(this.eats, s ? 'R' : 'L', TURN.fromArray(g, at), this.tilt, Math.atan2(L4[0], L4[2]), AT)
-    by.divideScalar(this.figure.tall).toArray(to, o)
+    toLips(this.eats, s ? 'R' : 'L', this.figure, this.who?.recipe?.shape?.hands ?? 1, TURN.fromArray(g, at), this.tilt, Math.atan2(L4[0], L4[2]), AT).toArray(to, o)
   }
   private solidNow: Solid = { at: arr(3), q: arr(4), half: [0, 0, 0] }
   /** Where the round body of what they hold is, by the two hands (as ./hands.ts puts it). */
@@ -726,6 +728,8 @@ export class Mover {
       if (posture !== 'lie' && !this.walking) this.stretch(p, lean * bend, m.bow * bend, posture === 'stand')
       // (on the way down to a seat hands go to where the thighs will be, not to where they are)
       if (posture !== 'stand' && this.glide > 0) for (const s of [0, 1] as const) body.legTo(s, this.want[s].x, this.want[s].y, this.want[s].z, this.want[s].p, this.want[s].yaw, this.want[s].kn)
+      const s = this.holdsIn
+      for (const h of SIDES) (this.eats && h === s ? intoOf(this.eats, h, f, AT) : AT.set(0, 0, 1)).toArray(body.into, h === 'L' ? 0 : 3)
       body.arms(p)
       // (not in a hug: arms that go round someone would draw the back down and down)
       // (how a hand is turned takes of its reach: what it was short of, the back gives from the next moment on)
@@ -1178,7 +1182,7 @@ export class Mover {
       // (round a handle the thumb's side lies along it)
       if (h.along) this.thumb(s, h.along[0] * cs - h.along[2] * sn, h.along[1], h.along[0] * sn + h.along[2] * cs, e * 0.5)
     }
-    closed(p, this.body, this.who, this.thick, this.hands)
+    closed(p, this.body, this.who, this.thick, this.hands, this.pinches && this.act?.holds ? (this.holdsIn === 'L' ? 0 : 1) : null)
     // (a partner's hand, or their back: ./pair.ts)
     for (const s of [0, 1] as const) {
       const h = this.meets[s]

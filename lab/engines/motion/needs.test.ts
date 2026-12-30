@@ -27,6 +27,8 @@ test('each thing an act needs is of a family with a reference to show, once in t
   for (const a of all) {
     const needs = needsOf(a)
     expect(new Set(needs.map((n) => n.key)).size, a.id).toBe(needs.length)
+    // (what is in the lips is told last: the first is the hand's)
+    expect(a.holds?.findIndex((h, k) => h.hand === 'mouth' && k < a.holds!.length - 1) ?? -1, a.id).toBe(-1)
     for (const n of needs) {
       expect(FAMILIES[n.fam]?.kinds.length, `${a.id}: ${n.fam}`).toBeGreaterThan(0)
       const r = refOf(a, n)
