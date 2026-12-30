@@ -60,6 +60,7 @@ export type Ctx = {
   f: Figure
   m: Manner
   /** numbers of this person's own (0 to 1), always the same for them */ own: readonly number[]
+  /** how high over its own foot the thing they have is held (metres): where the hands are while it stands on the ground */ grip: number
 }
 export type Act = {
   id: string

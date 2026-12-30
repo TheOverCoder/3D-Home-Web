@@ -1,14 +1,122 @@
 import { act, type Act } from '../act'
 import { TAU } from '../math'
 import { toolSize } from '../../tools/kit'
-import type { Key } from '../pose'
+import { IN, type Key, type Pose } from '../pose'
+import type { Ctx } from '../act'
 
 // Things in the hands on the way: all of these go over a walk, and over standing.
 
 const both = { arms: 'both', back: 1 } as const
 /** two hands round something in front, its middle so high and so far (in arms' lengths from the shoulders) */
 const front = (x: number, y: number, z: number, o: Key = {}): Key => ({ L: ['chest', x, y, z], R: ['chest', x, y, z], Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1], Lfi: 1, Rfi: 1, ...o })
+/** two hands down on a thing that stands on the ground before the feet, its sides so far from the middle */
+const DOWN: Key = { L: ['room', 0.17, 0.16, 0.33], R: ['room', 0.17, 0.16, 0.33], bx: 0.56, px: 0.3, hy: -0.36, hz: -0.17, nx: -0.12 }
+/** The hands are as high as the thing is held, while it stands on the ground: a sack by its middle, a log from under it. */
+const onGround = (p: Pose, c: Ctx) => {
+  const y = (c.grip + 0.015) / c.f.tall / c.f.k
+  for (const s of ['L', 'R'] as const) {
+    if (p[`${s}s`] === IN.room) p[`${s}y`] = y
+    if (p[`${s}s2`] === IN.room) p[`${s}y2`] = y
+  }
+}
+/** What weight is read by: down to it, the hands on it, a pull at which it does not come, and only then slowly up. As long
+ *  as the thing is heavy for them (../load.ts, `liftSecs`). */
+const LIFTS: Act[] = [
+  act('lift', 'מרימים בשתי ידיים', 'carry', 3, {
+    loop: false,
+    vary: 0,
+    holds: [{ what: 'sack', hand: 'both', from: 0.2 }],
+    base: front(0, -0.62, 0.52, { FLx: 0.05, FRx: 0.05, FLt: 0.3, FRt: 0.3 }),
+    keys: [
+      [0, { L: 0, R: 0, bx: 0, px: 0, hy: 0, hz: 0, nx: 0, Lfi: 0.3, Rfi: 0.3 }],
+      [0.17, { ...DOWN, Lfi: 0.3, Rfi: 0.3 }],
+      [0.22, { Lfi: 1.1, Rfi: 1.1 }],
+      // (the pull: the back straightens, the hips come up a little, and it stays where it is)
+      [0.34, { ...DOWN, bx: 0.47, hy: -0.31, nx: -0.3 }],
+      [0.44, { ...DOWN, bx: 0.55, hy: -0.35, nx: -0.05 }],
+      [0.54, { ...DOWN, bx: 0.46, hy: -0.3, nx: -0.3 }],
+      [0.84, { L: ['chest', 0, -0.86, 0.36], R: ['chest', 0, -0.86, 0.36], bx: 0.1, px: 0.06, hy: -0.1, hz: -0.04, nx: -0.1 }],
+      [1, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 1.1, Rfi: 1.1 }],
+    ],
+    play: onGround,
+  }),
+  act('lift-one', 'מרימים ביד אחת', 'carry', 3, {
+    loop: false,
+    vary: 0,
+    holds: [{ what: 'bucket', hand: 'R', from: 0.2 }],
+    base: { Rthumb: [0, 0, 1], FLx: 0.04, FRx: 0.04 },
+    keys: [
+      [0, { R: 0, bx: 0, bz: 0, px: 0, hy: 0, hz: 0, nx: 0, Rfi: 0.3, Lout: 0.1 }],
+      [0.17, { R: ['room', 0.25, 0.4, 0.1], bx: 0.34, bz: -0.3, px: 0.18, hy: -0.3, hz: -0.1, nx: -0.05, Rfi: 0.3, Lout: 0.35 }],
+      [0.22, { Rfi: 1.25 }],
+      [0.34, { R: ['room', 0.25, 0.4, 0.1], bx: 0.26, bz: -0.2, hy: -0.25, nx: -0.2 }],
+      [0.44, { R: ['room', 0.25, 0.4, 0.1], bx: 0.33, bz: -0.3, hy: -0.3 }],
+      [0.54, { R: ['room', 0.25, 0.4, 0.1], bx: 0.26, bz: -0.2, hy: -0.25, nx: -0.2 }],
+      [1, { R: ['room', 0.24, 0.78, 0.04], bx: 0.04, bz: 0.14, px: 0, hy: 0, hz: 0, nx: 0, Rfi: 1.25, Lout: 0.5 }],
+    ],
+    play: onGround,
+  }),
+  // put down: quicker than it came up, and then the back is put right
+  act('set-down', 'מניחים', 'carry', 2.6, {
+    loop: false,
+    vary: 0,
+    next: 'eased',
+    holds: [{ what: 'sack', hand: 'both' }],
+    base: front(0, -0.62, 0.52, { FLx: 0.05, FRx: 0.05, FLt: 0.3, FRt: 0.3 }),
+    keys: [
+      [0, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 1.1, Rfi: 1.1 }],
+      [0.3, { L: ['chest', 0, -0.86, 0.36], R: ['chest', 0, -0.86, 0.36], bx: 0.14, px: 0.08, hy: -0.12, hz: -0.05 }],
+      [0.72, { ...DOWN }],
+      [0.86, { ...DOWN, Lfi: 1.1, Rfi: 1.1 }],
+      [1, { ...DOWN, hy: -0.33, Lfi: 0.3, Rfi: 0.3 }],
+    ],
+    play: onGround,
+  }),
+  // (it is on the ground now: the hands that had it are on the hips, and the back bends the other way)
+  act('eased', 'מתיישרים אחרי משא', 'carry', 5.2, {
+    holds: [{ what: 'sack', hand: 'R', from: 2 }],
+    mood: 'tired',
+    base: { Lfw: -0.3, Rfw: -0.3, Lout: 0.42, Rout: 0.42, Lel: 1.5, Rel: 1.5, Ltw: 0.5, Rtw: 0.5, Lwf: 0.3, Rwf: 0.3, Lfi: 0.5, Rfi: 0.5 },
+    keys: [
+      [0, { bx: -0.06, nx: -0.05, hy: 0 }],
+      [0.3, { bx: -0.2, nx: -0.3, hy: 0.005 }],
+      [0.55, { bx: -0.05, nx: 0.08 }],
+      [0.8, { bx: 0.02, nx: 0.1, ny: 0.2 }],
+    ],
+  }),
+  // it does not come: down to it, a pull and another, up again with empty hands, and a look round for someone
+  act('heave', 'מנסים להרים', 'carry', 7, {
+    mood: 'tired',
+    vary: 0.04,
+    base: { Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1], FLx: 0.05, FRx: 0.05, FLt: 0.3, FRt: 0.3 },
+    keys: [
+      [0, { L: 0, R: 0, bx: 0, px: 0, hy: 0, hz: 0, nx: 0, ny: 0, Lfi: 0.3, Rfi: 0.3 }],
+      [0.14, { ...DOWN, Lfi: 0.3, Rfi: 0.3 }],
+      [0.18, { Lfi: 1.1, Rfi: 1.1 }],
+      [0.27, { ...DOWN, bx: 0.45, hy: -0.3, nx: -0.32 }],
+      [0.35, { ...DOWN, bx: 0.56, hy: -0.36, nx: -0.05 }],
+      [0.45, { ...DOWN, bx: 0.43, hy: -0.28, nx: -0.34 }],
+      [0.52, { ...DOWN, Lfi: 1.1, Rfi: 1.1 }],
+      [0.56, { Lfi: 0.3, Rfi: 0.3 }],
+      [0.7, { L: 0, R: 0, bx: -0.08, px: 0, hy: 0, hz: 0, nx: -0.1, ny: 0 }],
+      [0.8, { ny: 0.5, nx: -0.05, bx: -0.04 }],
+      [0.92, { ny: -0.45, nx: -0.05 }],
+    ],
+    play: onGround,
+  }),
+  // a rest on the way: it stands on the ground, the hands on the knees, the breath comes back
+  act('rest-load', 'נחים מהמשא', 'carry', 3.2, {
+    mood: 'tired',
+    holds: [{ what: 'sack', hand: 'R', from: 2 }],
+    base: { L: ['thigh', 0, 0.82, 0.02], R: ['thigh', 0, 0.82, 0.02], Lfi: 0.5, Rfi: 0.5, bx: 0.42, px: 0.12, hy: -0.07, hz: -0.07, nx: -0.12, FLx: 0.05, FRx: 0.05 },
+    keys: [
+      [0, { bx: 0.42, nx: -0.12 }],
+      [0.45, { bx: 0.36, nx: -0.2 }],
+    ],
+  }),
+]
 export const CARRY: Act[] = [
+  ...LIFTS,
   act('carry', 'נושאים סל', 'carry', 6, { holds: [{ what: 'basket', hand: 'R' }], upper: { arms: 'R', back: 1 }, base: { Rout: 0.2, Rfw: 0.02, Rel: 0.08, Rfi: 1.25, Rwt: 0, bz: 0.05, Lout: 0.14 } }),
   act('carry-arm', 'סל על הזרוע', 'carry', 6, { holds: [{ what: 'basket', hand: 'L' }], upper: { arms: 'L', back: 1 }, base: { Lfw: 0.15, Lout: 0.12, Lel: 1.35, Lwt: 1.2, Lfi: 1.25, bz: -0.02 } }),
   act('carry-bucket', 'נושאים דלי כבד', 'carry', 6, {

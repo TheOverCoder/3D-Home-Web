@@ -16,6 +16,8 @@ import { FACES, type Rest } from './act'
 import { inHand } from './hands'
 import type { Mover } from './mover'
 import { pair, type Together, type What } from './pair'
+import { liftOf, liftSecs, strongIn } from './load'
+import { shareOf } from '../../../src/life/load'
 
 // Strips of movement with whole, dressed people: each row one person, its moments side by side. Taken by
 // `node lab/engines/shoot/people.mjs <baked> job.json out.png lab/engines/motion/shoot.ts` (the baked folder with a copy of
@@ -49,6 +51,7 @@ type Row = {
   /** ground that goes up and down by so much (metres) */ hills?: number
   /** so many different people, all in one wide picture, a moment of the same act */ crowd?: number
   apart?: number
+  /** what they have is as heavy for them as it is for this figure (./load.ts); a lift is then as long as that asks */ weigh?: boolean
 }
 type Person = Awaited<ReturnType<typeof assemble>>
 type Thing = { h: Holding; what: string; act: string }
@@ -75,6 +78,7 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   if (q.hills) mv.floor = hill(q.hills)
   const things: Thing[] = []
   if (id) hold(d, mv, id, things, q)
+  if (q.weigh && q.tool) mv.heft = shareOf(toolOf(q.tool, q.look2 ?? 3).kg, strongIn({ ...was.figure, ...q.wish?.figure }))
   return { d, mv, things }
 }
 /** What an act has in the hands, or the tool that was asked for in its place. */
@@ -177,8 +181,8 @@ function dress(p: Player) {
         if (Math.abs(t - e.at) < 1 / 120)
           for (const { d, mv, things } of cast) {
             if (e.act !== undefined) {
-              mv.do(e.act)
-              if (e.act) hold(d, mv, e.act, things, { ...q, tool: undefined })
+              mv.do(e.act, { long: e.act && q.weigh && liftOf(ACTS.get(carryOf(q.tool ?? ''))) === e.act ? liftSecs(mv.heft) : undefined })
+              if (e.act) hold(d, mv, e.act, things, ACTS.get(e.act)?.group === 'carry' ? q : { ...q, tool: undefined })
             }
             if (e.speed !== undefined) mv.go(e.speed, e.turn ?? 0)
             if (e.rest) mv.rest(e.rest, e.seat)

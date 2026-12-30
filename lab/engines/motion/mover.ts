@@ -14,6 +14,7 @@ import { GROUND, over, resting } from './rests'
 import { strung } from './hands'
 import { Solver } from './solve'
 import { HANDS, SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
+import { laden, leans, marks } from './load'
 
 // Someone who moves. It is told what to do in a few words (go, do, look, reach) and poses a person each frame: it finds
 // the pose of the moment, glides into it from wherever they were, keeps their feet where they stand, and gives back what
@@ -122,6 +123,10 @@ export class Mover {
   footfall = 0
   /** how far a thing that hangs from the hand is tipped forward (a can that pours, a cup at the lips) */
   tilt = 0
+  /** what they carry asks so much of all they have (./load.ts, a share: 0 nothing to speak of, 1 all of it) */
+  heft = 0
+  /** how much of that the body shows now (0 to 1) */
+  private borne = 0
   /** what they do now, and how they rest */
   act: Act | null = null
   posture: Rest = 'stand'
@@ -236,13 +241,14 @@ export class Mover {
       /** the other hand first */ left?: boolean
       /** what ends begins again */ again?: boolean
       /** where in its round it begins (0 to 1); by itself what goes round and round begins anywhere, so ten people are never in step */ at?: number
+      /** seconds of one round, whatever their pace: a lift is as long as the thing is heavy */ long?: number
     } = {},
   ) {
     let act = id ? ACTS.get(id) : null
     this.alike = false
     if (id && !act) throw new Error(`no act ${id}`)
     if (act?.clip && act.instead && !clipOf(act.clip)) act = ACTS.get(act.instead)
-    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at }
+    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at, long: how.long }
     this.again = how.again ?? false
   }
   /** One thing that two do together (./pair.ts): an act of its own, in so many seconds, from its beginning. */
@@ -284,6 +290,7 @@ export class Mover {
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
   has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box } | null, what?: string) {
     this.thing = held?.solid && held.second ? held : null
+    this.ctx.grip = held?.grip.at[1] ?? 0.15
     const usual = what ? GRIPS[what] : undefined
     if (!held) this.grips = null
     else if (held.both) this.grips = { ...(usual ?? { end: 0.1, thumb: 1 }), apart: held.both }
@@ -337,7 +344,10 @@ export class Mover {
     dt = clamp(dt, 0, 0.1)
     const soon = this.fresh ? 1 : closing(0.13, dt)
     const run = this.running && this.walking ? this.pace.run : 0
-    for (const c of WAYS) this.way[c] += ((run ? mix(this.manner[c], this.running![c], run) : this.manner[c]) - this.way[c]) * soon
+    // (under a load nobody goes as they do with empty hands)
+    this.borne += (marks(this.heft) - this.borne) * (this.fresh ? 1 : closing(0.45, dt))
+    const own = laden(this.manner, this.borne)
+    for (const c of WAYS) this.way[c] += ((run ? mix(own[c], this.running![c], run) : own[c]) - this.way[c]) * soon
     this.advance(person, dt)
     // to bed and out of it one goes through sitting: until then it is as if that was all that was asked
     const [act, posture] = [this.act, this.posture]
@@ -580,7 +590,7 @@ export class Mover {
   }
 
   /** The pose wanted now, made into turns. */
-  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [] }
+  private ctx: Ctx = { t: 0, u: 0, n: 0, feet: this.want, walks: false, f: null as unknown as Figure, m: null as unknown as Manner, own: [], grip: 0.15 }
   private pose(seconds: number, dt: number) {
     const { a, p, figure: f, way: m, body, act, ctx } = this
     const clip = act?.clip ? clipOf(act.clip) : null
@@ -622,6 +632,7 @@ export class Mover {
       }
       if (this.left) mirror(a)
       this.merge(a, act, whole, clip ? 'stand' : posture)
+      if (this.borne > 0.005) leans(p, act, this.borne, this.holdsIn === 'L' ? -1 : 1)
     }
     const calm = whole ? 0.5 : 1
     if (!this.walking) {
