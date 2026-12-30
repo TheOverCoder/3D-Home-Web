@@ -382,6 +382,8 @@ export class PlaceStage {
   /** what falls, how wet it is, the season (weather.ts): set `rain` and `season`, it comes by itself */
   readonly weather: Weather
   private stands: THREE.Object3D[] = []
+  /** what is not stood with the rest (a thing's name in the world: `house3.0`): whoever names it draws it (homes.ts) */
+  apart: ReadonlySet<string> = new Set()
   /** what covers the ground, and for how much neglect it was sown */
   private cover: { wild: number; meshes: THREE.Mesh[] } | null = null
   /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
@@ -391,7 +393,12 @@ export class PlaceStage {
     whole(this.standing(plan))
   }
   *standing(plan: Place): Generator<void, void> {
-    const s = yield* merged([...plan.items, ...(plan.grown ?? [])])
+    // (`?.`: the hunters make a stage without its fields)
+    const rest = plan.items.flatMap((i, a) => {
+      const spots = this.apart?.size ? i.spots.filter((_, b) => !this.apart.has(`${i.what}${a}.${b}`)) : i.spots
+      return spots.length === i.spots.length ? [i] : spots.length ? [{ ...i, spots }] : []
+    })
+    const s = yield* merged([...rest, ...(plan.grown ?? [])])
     yield
     // (sown anew only where it is weeded or left otherwise)
     const wild = plan.ground?.wild ?? 0

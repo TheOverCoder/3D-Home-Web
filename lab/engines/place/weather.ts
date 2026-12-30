@@ -15,7 +15,7 @@ const [TALL, DROPS] = [14, 2200]
 
 const VERTEX = `
 attribute vec3 seed;
-uniform float t; uniform float much; uniform float snow; uniform vec3 mid; uniform float wide;
+uniform float t; uniform float much; uniform float snow; uniform vec3 mid; uniform float wide; uniform vec4 dryAt; uniform vec3 dryHalf;
 varying float vA; varying vec2 vQ;
 void main() {
   float fall = mix( 13.0 + 3.0 * seed.y, 1.1 + 0.6 * seed.y, snow );
@@ -33,6 +33,12 @@ void main() {
   v.xyz += side * position.x * size.x + mix( down, normalize( cross( side, v.xyz ) ), snow ) * position.y * size.y;
   gl_Position = projectionMatrix * v;
   vA = step( fract( seed.x * 91.7 + seed.z * 13.1 ), much ) * smoothstep( 1.0, 4.0, -v.z );
+  // (none under a roof that is not drawn: in the box that is dry, nor before its floor for the eye, where it would seem to)
+  vec2 d = p.xz - dryAt.xy;
+  d = abs( vec2( d.x * dryAt.z - d.y * dryAt.w, d.x * dryAt.w + d.y * dryAt.z ) );
+  vec2 e = cameraPosition.xz + ( p.xz - cameraPosition.xz ) * cameraPosition.y / max( 0.01, cameraPosition.y - p.y ) - dryAt.xy;
+  e = abs( vec2( e.x * dryAt.z - e.y * dryAt.w, e.x * dryAt.w + e.y * dryAt.z ) );
+  if ( p.y < dryHalf.z && ( ( d.x < dryHalf.x && d.y < dryHalf.y ) || ( e.x < dryHalf.x && e.y < dryHalf.y ) ) ) vA = 0.0;
   vQ = vec2( position.x, position.y * 2.0 - 1.0 );
 }`
 const FRAGMENT = `
@@ -54,6 +60,8 @@ export class Weather {
   private lies = 0
   /** nothing is seen to fall (for whoever asked for less motion): the ground is wet or white all the same */
   calm = false
+  /** a box where nothing falls (an open room, its roof not drawn): its middle, how it is turned, half its sides, its top */
+  dry: { at: readonly [number, number]; yaw: number; half: readonly [number, number]; top: number } | null = null
   private shown = ''
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>
   constructor(
@@ -69,7 +77,16 @@ export class Weather {
     const m = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      uniforms: { t: { value: 0 }, much: { value: 0 }, snow: { value: 0 }, mid: { value: new THREE.Vector3() }, wide: { value: 30 }, tone: { value: new THREE.Color('#dfe9f2') } },
+      uniforms: {
+        t: { value: 0 },
+        much: { value: 0 },
+        snow: { value: 0 },
+        mid: { value: new THREE.Vector3() },
+        wide: { value: 30 },
+        tone: { value: new THREE.Color('#dfe9f2') },
+        dryAt: { value: new THREE.Vector4() },
+        dryHalf: { value: new THREE.Vector3() },
+      },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -106,6 +123,9 @@ export class Weather {
     u.t.value = (u.t.value + (Number.isFinite(dt) ? dt : 0)) % 1000
     u.much.value = this.falls
     u.snow.value = cold ? 1 : 0
+    const dry = this.dry
+    ;(u.dryAt.value as THREE.Vector4).set(dry?.at[0] ?? 0, dry?.at[1] ?? 0, Math.cos(dry?.yaw ?? 0), Math.sin(dry?.yaw ?? 0))
+    ;(u.dryHalf.value as THREE.Vector3).set(dry?.half[0] ?? 0, dry?.half[1] ?? 0, dry?.top ?? 0)
     // (about what one looks at, wider from further)
     const far = Math.min(50, Math.max(7, ahead.y < -0.05 ? -eye.y / ahead.y : 20))
     u.wide.value = Math.max(20, far * 1.7)

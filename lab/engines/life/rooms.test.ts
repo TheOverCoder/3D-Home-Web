@@ -10,8 +10,8 @@ import { begin, write } from '../../../src/life/write'
 import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
 import { judged, live } from './people.hunt'
-import { landOf, outside, roomFor } from './rooms'
-import { ROWS } from './rooms.try'
+import { landOf, outside, roomFor, T, within } from './rooms'
+import { ALL as ROWS } from './events'
 import { LIVED } from './sites'
 
 // A home's room in the place's ground: made to its house's measure, open to whoever walks, the same world twice; and the
@@ -24,7 +24,7 @@ const planOf = (style: string, n: number) => place.make(settled(place, { ...surp
 const cornersOf = (b: Box): P[] => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]): P => [b.at[0] + i * b.half[0] * Math.cos(b.yaw) + j * b.half[1] * Math.sin(b.yaw), b.at[1] - i * b.half[0] * Math.sin(b.yaw) + j * b.half[1] * Math.cos(b.yaw)]) // prettier-ignore
 
 test('every lived house of thirty places: its room stands inside its boxes and is open from the door to every spot, or it has none', () => {
-  const sum = { houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, screens: 0, kinds: {} as Record<string, number> }
+  const sum = { frames: 0, houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, screens: 0, kinds: {} as Record<string, number> }
   const wrong: string[] = []
   for (const [style, n] of PLACES) {
     const plan = planOf(style, n)
@@ -67,6 +67,13 @@ test('every lived house of thirty places: its room stands inside its boxes and i
         }
         const has = (sort: Sort) => mine.filter((q) => q.sort === sort).length
         expect(has('home'), `${id} home`).toBe(1)
+        // (whoever goes home is seen no more inside a wall: in the inner door, or in the frame of the front door)
+        const gone = within(f.room, ...mine.find((q) => q.sort === 'home')!.at)
+        const [hx, hz] = f.room.half
+        const inner = gone[0] > hx && gone[0] < hx + T && Math.abs(gone[1]) < hz
+        const frame = gone[1] < -hz && gone[1] > -hz - T && Math.abs(gone[0]) < hx
+        expect(inner || frame, `${id}: home is at ${gone.map((v) => v.toFixed(2)).join()} of ${f.room.half.join()}`).toBe(true)
+        sum.frames += frame ? 1 : 0
         sum.toilets += has('toilet')
         sum.waits += has('wait')
         sum.basins += Math.min(1, has('basin'))

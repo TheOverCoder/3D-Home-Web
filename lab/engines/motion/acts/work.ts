@@ -1,4 +1,5 @@
 import { act, type Act } from '../act'
+import { atBasin } from '../pieces'
 import { smooth, TAU } from '../math'
 import type { Key } from '../pose'
 
@@ -6,6 +7,9 @@ import type { Key } from '../pose'
 // (`grip`) and where its head goes (`aim`); `Ttt` 1 puts the head down on what it works. Every stroke gathers first
 // (the hips go before the arms) and is met by the knees.
 
+/** What is said from the edge of the piece one stands before (a `room` place, a tool's `grip` and `aim`: over the edge, on
+ *  into it) is put there, however high the piece is and whoever stands at it (../pieces.ts). */
+const atEdge = atBasin().play!
 /** one foot before the other, the knees soft: how one stands to work */
 const stance: Key = { FLz: 0.17, FRz: -0.13, FLx: 0.02, FRx: 0.05, FRt: 0.5, FLt: 0.1, hy: -0.05, hz: 0.01, FLkn: 0.05, FRkn: 0.05 }
 const held: Key = { Lfi: 1.25, Rfi: 1.25 }
@@ -413,16 +417,19 @@ const HOME: Act[] = [
   act('stir', 'מערבבים בסיר', 'home', 1.7, {
     tags: ['cook'],
     holds: [{ what: 'spoon', hand: 'R' }],
-    base: { Lfi: 1.1, Rfi: 1.25, L: ['room', 0.1, 1.0, 0.36], Lwt: 1.0, bx: 0.12, nx: 0.25, Rsw: 0.35, Ttw: 1 },
+    needs: { fam: 'stove', at: 'stand' },
+    // (the pot stands on the stove: the other hand at its side, the spoon's bowl in it, a hand over its edge)
+    base: { Lfi: 1.1, Rfi: 1.25, L: ['room', 0.1, 0.06, 0.035], Lwt: 1.0, bx: 0.12, nx: 0.25, Rsw: 0.35, Ttw: 1 },
     play: (p, c) => {
       const [s, k] = [Math.sin(c.u * TAU), Math.cos(c.u * TAU)]
       p.Tgx = -0.05 + 0.045 * s
-      p.Tgy = 1.14
-      p.Tgz = 0.4 + 0.04 * k
+      p.Tgy = 0.2
+      p.Tgz = 0.075 + 0.04 * k
       p.Tax = -0.0 + 0.07 * s
-      p.Tay = 0.92
-      p.Taz = 0.44 + 0.06 * k
+      p.Tay = 0.03
+      p.Taz = 0.115 + 0.06 * k
       p.by = 0.03 * s
+      atEdge(p, c)
     },
   }),
   act('taste', 'טועמים', 'home', 3.4, {
@@ -457,14 +464,17 @@ const HOME: Act[] = [
     tags: ['cook'],
     holds: [{ what: 'dough', hand: 'both' }],
     hits: [0.34],
+    needs: { fam: 'stove', at: 'stand' },
     base: { FLz: 0.1, FRz: -0.1, Lpalm: [-0.5, -1, 0.1], Rpalm: [0.5, -1, 0.1], Lfi: 0.35, Rfi: 0.35, nx: 0.2 },
+    // (the dough lies on the top: the hands a little over its edge, and pressed down and on into it)
     keys: [
-      [0, { L: ['room', 0.085, 0.985, 0.34], R: ['room', 0.085, 0.985, 0.34], bx: 0.14, px: 0.04, hz: -0.03, hy: -0.01, Lfi: 0.7, Rfi: 0.7 }],
-      [0.36, { L: ['room', 0.08, 0.94, 0.46], R: ['room', 0.08, 0.94, 0.46], bx: 0.3, px: 0.12, hz: 0.05, hy: -0.03, Lfi: 0.25, Rfi: 0.25, by: 0 }],
-      [0.48, { L: ['room', 0.08, 0.945, 0.46], R: ['room', 0.08, 0.945, 0.46], bx: 0.28, hz: 0.045 }],
-      [0.7, { L: ['room', 0.09, 0.99, 0.43], R: ['room', 0.085, 0.975, 0.38], by: 0.08, bx: 0.18, Lfi: 0.7 }],
+      [0, { L: ['room', 0.085, 0.065, 0.015], R: ['room', 0.085, 0.065, 0.015], bx: 0.14, px: 0.04, hz: -0.03, hy: -0.01, Lfi: 0.7, Rfi: 0.7 }],
+      [0.36, { L: ['room', 0.08, 0.02, 0.135], R: ['room', 0.08, 0.02, 0.135], bx: 0.3, px: 0.12, hz: 0.05, hy: -0.03, Lfi: 0.25, Rfi: 0.25, by: 0 }],
+      [0.48, { L: ['room', 0.08, 0.025, 0.135], R: ['room', 0.08, 0.025, 0.135], bx: 0.28, hz: 0.045 }],
+      [0.7, { L: ['room', 0.09, 0.07, 0.105], R: ['room', 0.085, 0.055, 0.055], by: 0.08, bx: 0.18, Lfi: 0.7 }],
       [0.88, { by: 0 }],
     ],
+    play: atEdge,
   }),
   act('roll', 'מרדדים בצק', 'home', 1.6, {
     tags: ['cook'],
@@ -490,17 +500,17 @@ const HOME: Act[] = [
   }),
   act('wash', 'שוטפים ידיים', 'home', 1.6, {
     tags: ['wash', 'all'],
-    needs: { fam: 'sink', at: 'stand' },
-    base: { nx: 0.25, bx: 0.14, px: 0.04, Lfi: 0.4, Rfi: 0.45, Lwt: 0.2, Rwt: 0.9, Lw: 1, Rw: 1, Ls: 1, Rs: 1 },
+    ...atBasin(),
+    // (under the tap, the one hand over the other and back)
     play: (p, c) => {
       const s = Math.sin(c.u * TAU)
-      p.Lx = p.Rx = -0.015
       p.Lx += 0.03
-      p.Ly = 0.98 - 0.02 * s
-      p.Ry = 1.0 + 0.025 * s
-      p.Lz = 0.42 + 0.03 * s
-      p.Rz = 0.42 - 0.03 * s
+      p.Ly -= 0.02 * s
+      p.Ry += 0.025 * s
+      p.Lz += 0.03 * s
+      p.Rz -= 0.03 * s
       p.Rwt += 0.3 * s
+      atEdge(p, c)
     },
   }),
   act('hang', 'תולים כביסה', 'home', 4.2, {
