@@ -22,6 +22,22 @@ export const LIVES: readonly Life[] = [
   { id: 'child', label: 'ילדה', loose: 0.2, things: ['square'], blocks: [
     { from: 19.8, to: 31, does: 'sleep' }, { from: 7, to: 7.7, does: 'food' }, { from: 7.7, to: 12.2, does: 'work' }, { from: 12.2, to: 12.9, does: 'food' }, { from: 12.9, to: 13.6, does: 'rest' }, { from: 13.6, to: 15.5, does: 'fun' },
     { from: 15.5, to: 18.2, does: 'free' }, { from: 18.2, to: 18.9, does: 'food' }, { from: 18.9, to: 19.8, does: 'rest' }] },
+  // (the hours of anybody, by age: src/life/who.ts gives a random person one. No trade, so nothing is asked of the place, and the label is said of the day and not of the person)
+  { id: 'worker', label: 'ימי עבודה', loose: 0.4, things: [], blocks: [
+    { from: 23, to: 30.6, does: 'sleep' }, { from: 6.6, to: 7.3, does: 'food' }, { from: 7.3, to: 12.4, does: 'work' }, { from: 12.4, to: 13.1, does: 'food' }, { from: 13.1, to: 14, does: 'rest' }, { from: 14, to: 16.6, does: 'work' },
+    { from: 16.6, to: 18, does: 'free' }, { from: 18, to: 19.2, does: 'talk' }, { from: 19.2, to: 19.9, does: 'food' }, { from: 19.9, to: 21.8, does: 'free' }, { from: 21.8, to: 23, does: 'rest' }] },
+  { id: 'late', label: 'ציפור לילה', loose: 0.4, things: [], blocks: [
+    { from: 25, to: 33, does: 'sleep' }, { from: 9, to: 9.7, does: 'food' }, { from: 9.7, to: 11.4, does: 'free' }, { from: 11.4, to: 14.4, does: 'work' }, { from: 14.4, to: 15.1, does: 'food' }, { from: 15.1, to: 16.1, does: 'rest' },
+    { from: 16.1, to: 18.6, does: 'work' }, { from: 18.6, to: 20.4, does: 'fun' }, { from: 20.4, to: 21.1, does: 'food' }, { from: 21.1, to: 22.6, does: 'talk' }, { from: 22.6, to: 25, does: 'free' }] },
+  { id: 'student', label: 'לימודים', loose: 0.3, things: [], blocks: [
+    { from: 23.6, to: 31, does: 'sleep' }, { from: 7, to: 7.7, does: 'food' }, { from: 7.7, to: 12.9, does: 'work' }, { from: 12.9, to: 13.6, does: 'food' }, { from: 13.6, to: 14.7, does: 'rest' }, { from: 14.7, to: 16.9, does: 'fun' },
+    { from: 16.9, to: 18.2, does: 'work' }, { from: 18.2, to: 19.5, does: 'talk' }, { from: 19.5, to: 20.2, does: 'food' }, { from: 20.2, to: 22.5, does: 'free' }, { from: 22.5, to: 23.6, does: 'rest' }] },
+  { id: 'pupil', label: 'בית ספר', loose: 0.2, things: [], blocks: [
+    { from: 20.4, to: 30.7, does: 'sleep' }, { from: 6.7, to: 7.4, does: 'food' }, { from: 7.4, to: 12.7, does: 'work' }, { from: 12.7, to: 13.4, does: 'food' }, { from: 13.4, to: 14.2, does: 'rest' }, { from: 14.2, to: 16.2, does: 'fun' },
+    { from: 16.2, to: 18.4, does: 'free' }, { from: 18.4, to: 19.1, does: 'food' }, { from: 19.1, to: 20.4, does: 'rest' }] },
+  { id: 'retired', label: 'פנסיה', loose: 0.4, things: [], blocks: [
+    { from: 22, to: 29.8, does: 'sleep' }, { from: 5.8, to: 6.5, does: 'food' }, { from: 6.5, to: 8.4, does: 'free' }, { from: 8.4, to: 10.6, does: 'work' }, { from: 10.6, to: 12.1, does: 'talk' }, { from: 12.1, to: 12.8, does: 'food' },
+    { from: 12.8, to: 14.8, does: 'rest' }, { from: 14.8, to: 17.7, does: 'free' }, { from: 17.7, to: 18.4, does: 'food' }, { from: 18.4, to: 20, does: 'talk' }, { from: 20, to: 22, does: 'rest' }] },
 ]
 
 /** Few and loud: whoever has one is known by its offer (which the writer weighs half as much again by itself). Under one: what
@@ -53,4 +69,11 @@ export const PEOPLE: readonly Person[] = [
   { id: 'knitter', name: 'רינה', she: true, life: 'knitter', traits: ['tidy', 'cats'], home: '', likes: ['yarn', 'wool'], friends: { baker: 0.6, teacher: 0.4, beekeeper: 0.7, child: 0.9 }, walk: 0.85, strong: 22 },
   { id: 'beekeeper', name: 'אורי', life: 'beekeeper', traits: ['quiet', 'musical', 'dreamer'], home: '', likes: ['bee', 'lemon_cake'], friends: { baker: 0.35, teacher: 0.25, knitter: 0.7, child: 0.5 }, walk: 0.95, strong: 74 },
   { id: 'child', name: 'טלי', she: true, life: 'child', traits: ['whys', 'animals', 'springy'], home: '', likes: ['ball', 'milk'], friends: { baker: 0.7, teacher: 0.65, knitter: 0.9, beekeeper: 0.5 }, kid: true, walk: 1.3, strong: 11 },
+]
+
+/** What a random person may be called (who.ts): him, and her. */
+// prettier-ignore
+export const NAMES: readonly [he: readonly string[], she: readonly string[]] = [
+  ['אבי', 'בועז', 'גיא', 'דני', 'הדר', 'זאב', 'חיים', 'יואב', 'יוסי', 'כפיר', 'מאיר', 'נדב', 'סשה', 'עומר', 'פאדי', 'צבי', 'רון', 'שלמה', 'תומר', 'אמיר'],
+  ['אביגיל', 'ברכה', 'גלית', 'דינה', 'הילה', 'ורד', 'זהבה', 'חנה', 'יעל', 'לאה', 'מיכל', 'נועה', 'סיגל', 'עדי', 'פנינה', 'ציפי', 'רותם', 'שרה', 'תמר', 'אמל'],
 ]

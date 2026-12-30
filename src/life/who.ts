@@ -278,8 +278,8 @@ export function readHand(v: unknown): Hand {
 // ── what a liking does to a choice ──
 
 /** `like`: how much more an act they love is chosen; `most`: likings add up to so much and no more (× 4). `full`: after so much
- *  of the last `hours` at one tag, it is let rest a while. `rare`: the chance of the one throw a day. */
-export const WHO = { like: 2.5, most: 1.5, full: 0.45, hours: 5, rare: { plain: 0.03, wild: 0.35, tipsy: 0.5 } } as const
+ *  of the last `hours` at one tag, it is let rest a while: its acts lose the liking and are chosen `sated` as much. `rare`: the chance of the one throw a day. */
+export const WHO = { like: 2.5, most: 1.5, full: 0.45, hours: 5, sated: 0.5, rare: { plain: 0.03, wild: 0.35, tipsy: 0.5 } } as const
 /** How much their likings raise an act that is about these tags (1: as for anybody). The one rule, for the days and the page. */
 export const tasteOf = (tags: Tags, of: readonly string[] = []) =>
   WHO.like **

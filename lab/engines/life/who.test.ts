@@ -8,7 +8,12 @@ import { PARTS } from '../../people/engine/parts'
 import { heights } from '../../people/engine/people'
 import type { Card } from '../../people/engine/rules'
 import { strongIn } from '../motion/load'
-import { personOf, sheetIn, someone } from './who'
+import { faults } from '../../../src/life/rules'
+import { DAY, byId } from '../../../src/life/rows'
+import { begin, write } from '../../../src/life/write'
+import { townOf } from './people.hunt'
+import { tell } from './tell'
+import { folk, personOf, sheetIn, someone } from './who'
 
 // A random person whole: a number and a hand make a body, the body a sheet, the sheet a person of a living world.
 
@@ -90,4 +95,30 @@ test('of five thousand thrown: who likes what, and how strong they are', () => {
     expect(strengthOf(q.s.body.strong)).toBe(q.s.strength)
     expect(q.s.body.heights).toEqual(heights(q.figure.age, q.figure.frame))
   }
+})
+/** `WIDE=100` for so many towns. */
+const TOWNS = Number(process.env.WIDE) || 6
+test('random people live in a place: days without a fault, each told, and a child at home with a parent', () => {
+  const lives = new Set<string>()
+  for (let n = 1; n <= TOWNS; n++) {
+    const w = townOf(n, 'town', 3 + (n % 6))
+    if (typeof w === 'string') throw new Error(`town ${n}: ${w}`)
+    const s = write(w, begin(w), 2 * DAY)
+    expect(faults(w, s), `town ${n}`).toEqual([])
+    expect(new Set(w.people.map((p) => p.name)).size).toBe(w.people.length)
+    for (const p of w.people) {
+      lives.add(p.life)
+      expect(tell(w, s, p.id, 0).length, `town ${n}, ${p.name}`).toBeGreaterThanOrEqual(5)
+      if (p.age! < 18) expect(w.people.some((q) => q.age! >= 18 && q.home === p.home && q.friends[p.id] === 1), `town ${n}, ${p.name}`).toBe(true) // prettier-ignore
+      if (p.kid) expect(byId(w.sites, p.home)!.sort).toBe('home')
+    }
+  }
+  if (TOWNS >= 6) expect([...lives].toSorted()).toEqual(['late', 'pupil', 'retired', 'student', 'worker'])
+}, 30_000 + TOWNS * 4000) // prettier-ignore
+test('who is given lives there with the others, and the same number is the same people', () => {
+  const child = someone(cards, 4, { body: { age: 9 }, tags: { animals: 1 } })
+  const { people, looks } = folk(cards, 7, 3, [child, child])
+  expect(people.map((p) => p.age! >= 18)).toEqual([false, false, true])
+  expect([looks.who4, people[0].tags!.animals, Object.keys(looks).length]).toEqual([child, 1, 3])
+  expect(folk(cards, 7, 3, [child, child])).toEqual({ people, looks })
 })

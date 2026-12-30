@@ -124,7 +124,9 @@ export function said(text: string, she: boolean, names: readonly string[] = [], 
 }
 const she = (p: Person) => !!p.she
 const calls = (p: Person) => {
-  const label = byId(LIVES, p.life)?.label
+  const life = byId(LIVES, p.life)
+  // (a trade is said with the name; the hours of anybody are none)
+  const label = life?.things.length ? life.label : ''
   return p.kid || !label || p.name.includes(label) ? p.name : `${p.name} ה${label}`
 }
 const nameOf = (w: Pick<World, 'people'>, id: string) => byId(w.people, id)?.name ?? id
