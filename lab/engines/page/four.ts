@@ -6,15 +6,41 @@ import { InHands } from '../../people/engine/hands'
 import { MOODS } from '../../people/engine/recipe'
 import type { Values } from '../base/rows'
 import motion, { ACTS, FACES, type Mover, type Rest } from '../motion/engine'
-import type { Refs } from '../motion/needs'
-import { hold, Under } from './seams'
+import { seatFor, type Refs } from '../motion/needs'
+import { build, discard, type Built } from '../base/thing'
 
 // The picture itself: what the eye follows (all of them, a hand, the face), and four side by side, each in a quarter of the
 // same canvas, all on one clock and seen from one side.
 
 export type Near = 'all' | 'hand' | 'face'
+/** What one of the four sits on (none: they do not sit), as the stage has it for the one alone. */
+class Under {
+  readonly root = new THREE.Group()
+  private built: Built | null = null
+  private at: readonly [number, number, number] = [0, 0, 0]
+  constructor(into: THREE.Object3D, how: Values, refs: Refs) {
+    into.add(this.root)
+    const act = ACTS.get(how.act as string)
+    if (act?.on || (how.rest !== 'chair' && act?.rest !== 'chair')) return
+    const { thing, at } = seatFor(act, ACTS.get('sit')!, refs)
+    this.at = at
+    this.built = build(thing)
+    this.root.add(this.built.root)
+    this.root.position.x = -at[0]
+  }
+  get high() {
+    return this.at[1]
+  }
+  step(m: Mover) {
+    this.root.position.z = -m.sitBack() - this.at[2]
+  }
+  drop() {
+    this.root.removeFromParent()
+    if (this.built) discard(this.built)
+  }
+}
 /** one of the four */
-export type One = { person: Person; how: Values; seed: number; refs: Refs; said: string }
+export type One = { person: Person; how: Values; seed: number; age: number; refs: Refs; said: string }
 type Stand = One & { mover: Mover; hands: InHands; under: Under; alive: Alive }
 
 const HEAD_UP = 0.055
@@ -72,14 +98,14 @@ export class Eye {
       for (let t = 0; t < to - 1e-6; t += 1 / 60) o.mover.step(o.person, t, Math.min(1 / 60, to - t))
     }
   }
-  private begin({ person, how, seed, refs }: One) {
+  private begin({ person, how, seed, age, refs }: One) {
     const mover = motion.make(how, seed)
     mover.meet(person)
     mover.ground = 'stays'
     const under = new Under(this.stage.scene, how, refs)
-    mover.rest(how.rest as Rest, under.seat)
+    mover.rest(how.rest as Rest, under.high)
     const hands = new InHands(person, mover)
-    hold(hands, how.act as string, seed, refs)
+    hands.ask(how.act as string, seed, null, { refs, age })
     return { mover, hands, under }
   }
   private show() {

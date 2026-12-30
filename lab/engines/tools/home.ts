@@ -40,22 +40,21 @@ export const HOME: Record<string, Tool> = {
   ],
   cup: [
     'ספל',
-    ['ספל', 'כוס וצלוחית'],
+    ['ספל', 'כוס תה'],
     (o) => {
       const [r, h] = [0.04 * o.big, 0.088 * o.big]
       if (o.style) {
-        // for tea: wide and low, on its saucer
+        // for tea: wide and low (no saucer: it would tip with the cup, and the fingers go through it)
         const [q, t] = [r * 1.12, h * 0.74]
         const bowl = pot([[q * 0.5, 0.0025], [q * 0.78, 0.02], [q, t]], 0.0036, o.main, mixC(o.main, [1, 0.97, 0.9], 0.8), 18) // prettier-ignore
-        const plate = pot([[q * 0.8, 0], [q * 1.55, 0.011]], 0.004, mixC(o.main, [1, 0.97, 0.9], 0.75), mixC(o.main, [1, 0.97, 0.9], 0.8), 20) // prettier-ignore
         const drink = spin([[0, t * 0.66], [q * 0.875, t * 0.66], [q * 0.885, t * 0.76], [0, t * 0.76]], 14).fill(ink('#8a4a1c')) // prettier-ignore
         const loop = tube([[0, t * 0.82, q * 0.9], [0, t * 0.84, q + 0.022], [0, t * 0.5, q + 0.026], [0, t * 0.36, q * 0.8]], 0.0045, { seg: 7, steps: 3, round: [0.003, 0.003] }).fill(o.main) // prettier-ignore
-        return { parts: [bowl, plate, drink, loop], grip: { at: [0, t * 0.5, 0.012], along: [0, 1, 0], out: [0, 0, -1] }, hangs: true }
+        return { parts: [bowl, drink, loop], grip: { at: [0, t * 0.5, 0.012], along: [0, 1, 0], out: [0, 0, -1] }, hangs: true, mouth: { at: [0, t, 0], along: [0, 1, 0], rim: q } }
       }
       const body = pot([[r * 0.86, 0], [r, 0.012], [r, h]], 0.0048, o.main, mixC(o.main, [1, 0.97, 0.9], 0.7), 18) // prettier-ignore
       const tea = spin([[0, h * 0.72], [r - 0.004, h * 0.72], [r - 0.004, h * 0.8], [0, h * 0.8]], 14).fill(ink('#5a3218')) // prettier-ignore
       const ear = tube([[0, h * 0.82, r * 0.95], [0, h * 0.86, r + 0.024], [0, h * 0.5, r + 0.035], [0, h * 0.2, r + 0.018], [0, h * 0.2, r * 0.93]], 0.0055, { seg: 7, steps: 3, round: [0.003, 0.003] }).fill(o.main) // prettier-ignore
-      return { parts: [body, tea, ear], grip: { at: [0, h * 0.5, 0.012], along: [0, 1, 0], out: [0, 0, -1] }, hangs: true }
+      return { parts: [body, tea, ear], grip: { at: [0, h * 0.5, 0.012], along: [0, 1, 0], out: [0, 0, -1] }, hangs: true, mouth: { at: [0, h, 0], along: [0, 1, 0], rim: r } }
     },
   ],
   lantern: [
@@ -252,7 +251,8 @@ export const HOME: Record<string, Tool> = {
             return z > r * 0.25 && cut < 0.13 ? 0.85 : 0
           })
           .shade((x, y, z) => 0.9 + 0.12 * Math.sin(x * 70 + y * 33) * Math.sin(z * 60 + y * 21))
-      return { parts: [loaf], grip: { at: [0, L * (long ? 0.5 : 0.85), long ? 0 : -r * 0.35], along: [0, 1, 0], out: [0, 0, 1], palm: true } }
+      const mouth = { at: [0, L * 1.97, 0] as V3, along: [0, 1, 0] as V3 }
+      return { parts: [loaf], grip: { at: [0, L * (long ? 1 : 0.85), long ? 0 : -r * 0.35], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth }
     },
   ],
   apple: [
@@ -276,7 +276,10 @@ export const HOME: Record<string, Tool> = {
       }
       const stem = tube([[0, R * 1.4, 0], [0.001, R * 1.75, 0], [0.005, R * 2.05, 0]], [0.0018, 0.0018, 0.0024], { seg: 5, steps: 2, round: [0.001, 0.001] }).fill(ink('#5a4030')) // prettier-ignore
       const leaf = sheet([[0, 0], [0.007, 0.007], [0.006, 0.018], [0, 0.026], [-0.006, 0.018], [-0.007, 0.007]], 0.0016, ink('#5f9a4c')).place([0.001, R * 1.85, 0], [0.5, 0.4, -1.2]) // prettier-ignore
-      return { parts: [s, stem, leaf], grip: { at: [0, R * 0.95, -R * 0.55], along: [0, 1, 0], out: [0, 0, 1], palm: true } }
+      // (bitten where it was bitten before)
+      const mouth = { at: [0, R * 1.05, R * (o.style ? 0.62 : 0.96)] as V3, along: [0, 0, 1] as V3 }
+      // (its stem out of the palm, the side one bites between the thumb and the fingers)
+      return { parts: [s, stem, leaf], grip: { at: [0, R * 0.4, 0], along: [0, 0, 1], out: [0, 1, 0], palm: true }, mouth }
     },
   ],
   teaspoon: [

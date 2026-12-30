@@ -2,6 +2,7 @@ import { oldEnough } from '../../../src/life/tags'
 import { read, settled, type Engine, type Recipe } from '../base/engine'
 import { fitAll, usual } from '../base/rows'
 import type { Thing } from '../base/thing'
+import type { V3 } from '../../../src/lib/sculpt'
 import furniture from '../furniture/engine'
 import tools, { recipeOf, TOOL_NAMES } from '../tools/engine'
 import type { Act } from './act'
@@ -78,6 +79,8 @@ export function needsOf(act: Act): Need[] {
 
 /** May someone of this age have a thing of this family? */
 export const mayHave = (fam: string, age: number) => oldEnough({ age }, { from: FAMILIES[fam].from })
+/** May they have this thing, whatever they do with it? */
+export const mayTake = (r: Recipe, age: number) => Object.keys(FAMILIES).every((f) => !isOf(f, r) || mayHave(f, age))
 /** May someone of this age do this act: by its own row, by what it is about, and by all that it needs. */
 export const may = (act: Act, age: number) => oldEnough({ age }, act) && needsOf(act).every((n) => mayHave(n.fam, age))
 
@@ -106,10 +109,21 @@ export function memberOf(fam: string, kind: string, seed = 1): Recipe {
 export type Refs = Record<string, Recipe>
 export const famKey = (need: Need) => `fam:${need.fam}`
 export const actKey = (act: Act, need: Need) => `act:${act.id}/${need.key}`
-/** The one that was chosen for this need (`own`: choices of whoever looks, before the project's); none: nobody chose. */
-export function chosenFor(act: Act, need: Need, own: Refs = {}): Recipe | undefined {
-  const all = { ...(REFS as Refs), ...own }
-  return [all[actKey(act, need)], all[famKey(need)]].find((r) => r && isOf(need.fam, r))
-}
+/** What was chosen for this need, for the act before the family; none: nobody chose. */
+export const chosenIn = (refs: Refs, act: Act, need: Need): Recipe | undefined => [refs[actKey(act, need)], refs[famKey(need)]].find((r) => r && isOf(need.fam, r))
+/** The same with the project's own choices behind it (`own`: those of whoever looks). */
+export const chosenFor = (act: Act, need: Need, own: Refs = {}): Recipe | undefined => chosenIn(own, act, need) ?? chosenIn(REFS as Refs, act, need)
 /** The reference for a need: what was chosen, or the thing the act names, or the first of its family. */
 export const refOf = (act: Act, need: Need, own: Refs = {}): Recipe => chosenFor(act, need, own) ?? memberOf(need.fam, need.what ?? FAMILIES[need.fam].kinds[0])
+
+/** What whoever does this sits on, and where on it one sits, for one alone who has no place yet. (Who only sits, or does
+ *  over a seat what needs none, has a chair as anyone.) */
+export function seatFor(act: Act | undefined, sit: Act, own: Refs = {}): { recipe: Recipe; thing: Thing; at: V3 } {
+  const of = (a: Act) => needsOf(a).find((n) => n.at === 'sit' && FAMILIES[n.fam].of === 'furniture')
+  const [a, need] = act && of(act) ? [act, of(act)!] : [sit, of(sit)!]
+  const recipe = refOf(a, need, own)
+  const thing = thingOf(recipe)
+  // (of a place for many, the middle one)
+  const at = (thing.marks ?? []).filter((m) => m.kind === 'sit').sort((p, q) => Math.abs(p.at[0]) - Math.abs(q.at[0]))[0]?.at
+  return { recipe, thing, at: at ?? [0, 0.45, 0] }
+}

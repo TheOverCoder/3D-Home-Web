@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { settled } from '../../engines/base/engine'
+import { settled, type Recipe } from '../../engines/base/engine'
 import { fitAll, usual, type Values } from '../../engines/base/rows'
 import { build, discard, type Built } from '../../engines/base/thing'
-import furniture from '../../engines/furniture/engine'
 import motion, { ACTS, FACES, pair, tell, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
 import { toolOf } from '../../engines/tools/engine'
-import { InHands } from '../engine/hands'
+import { seatFor, type Refs } from '../../engines/motion/needs'
+import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
 import { MOODS } from '../engine/recipe'
@@ -107,25 +107,42 @@ export class Stage {
     for (let t = 0; this.person && t < to - 1e-6; t += 1 / 60) this.mover.step(this.person, t, Math.min(1 / 60, to - t))
   }
   private seed = 1
-  private seat = 0
-  /** A chair stands behind whoever sits, as high as it is. */
+  /** A seat stands behind whoever sits, the one chosen for what they do, as high as it is (who sits on a thing of the
+   *  act's own, as one who milks, has it with what they hold: ../engine/hands.ts). */
   private seatOf(v: Values) {
-    const sits = v.rest === 'chair' || ACTS.get(v.act as string)?.rest === 'chair'
-    if (sits && !this.chair) {
-      const t = furniture.make(settled(furniture, fitAll(furniture.rows, { ...usual(furniture.rows), kind: 'chair' })), 7)
-      this.chair = build(t)
-      const sit = t.marks?.find((q) => q.kind === 'sit')
-      this.seat = sit?.at[1] ?? 0.45
-      this.back = sit?.at[2] ?? 0
-      this.scene.add(this.chair.root)
-    } else if (!sits && this.chair) {
-      this.scene.remove(this.chair.root)
-      discard(this.chair)
-      this.chair = null
+    const act = ACTS.get(v.act as string)
+    const sits = !act?.on && (v.rest === 'chair' || act?.rest === 'chair')
+    const to = sits ? seatFor(act, ACTS.get('sit')!, this.refs) : null
+    const is = to ? JSON.stringify(to.recipe) : ''
+    if (is !== this.sat) {
+      this.sat = is
+      if (this.chair) {
+        this.scene.remove(this.chair.root)
+        discard(this.chair)
+      }
+      this.chair = to && build(to.thing)
+      if (to && this.chair) {
+        this.at = to.at
+        this.chair.root.position.x = -to.at[0]
+        this.scene.add(this.chair.root)
+      }
     }
-    return this.chair ? this.seat : 0
+    return to ? to.at[1] : 0
   }
-  private back = 0
+  /** what the seat is made from, and where on it one sits */
+  private sat = ''
+  private at: readonly [number, number, number] = [0, 0, 0]
+  private refs: Refs = {}
+  private age = 0
+  /** The things chosen for what they do (../../engines/motion/needs.ts), and how old they are: asked while an act goes on,
+   *  the thing in the hand or under them is another one and the act does not begin again. */
+  swap(refs: Refs, age = this.age) {
+    this.refs = refs
+    this.age = age
+    if (this.two) return
+    this.mover.reseat(this.seatOf(this.how))
+    this.carry(this.own)
+  }
   /** What stands behind them, seen or not. */
   behind(on: boolean) {
     if (this.chair) this.chair.root.visible = on
@@ -151,10 +168,10 @@ export class Stage {
     }
   }
   private swung = 0
-  private own: { what: string; seed: number } | null = null
+  private own: Own | Recipe | null = null
   private hands: InHands | null = null
   /** What they have of their own from now on (null: nothing). What they do now may ask for another meanwhile. */
-  carry(own: { what: string; seed: number } | null) {
+  carry(own: Own | Recipe | null) {
     this.own = own
     if (this.hands && this.hands.person !== this.person) {
       this.hands.drop()
@@ -162,7 +179,7 @@ export class Stage {
     }
     if (!this.person) return
     this.hands ??= new InHands(this.person, this.mover)
-    this.hands.ask(this.two ? null : (this.how.act as string), this.seed, own)
+    this.hands.ask(this.two ? null : (this.how.act as string), this.seed, own, { refs: this.refs, age: this.age })
   }
 
   /** what the two do, whoever else is there, and the one thing itself */
@@ -304,7 +321,7 @@ export class Stage {
         const g = this.guest.mover.act
         this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
       } else this.mover.step(p, still ? 0.6 : now, dt)
-      if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.back
+      if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.at[2]
       p.root.updateWorldMatrix(true, true)
       this.hands?.step()
       const act = this.mover.act

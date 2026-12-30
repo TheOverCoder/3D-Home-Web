@@ -15,7 +15,6 @@ import { kindIn, may, type Refs } from '../motion/needs'
 import * as D from './doing'
 import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
-import { give } from './seams'
 import { $, chip, copy, el, h, keep, kept, row, slider } from './ui'
 
 // The behaviour tab: whose sheet it is, the tags with their numbers, the acts of a tag, one act and the things it needs. The
@@ -121,7 +120,8 @@ function play(anew: boolean) {
   const shut = !!a && D.hidden(a)
   stage.leave()
   stage.move(howOf(creator.get(), shut ? null : d.act), numberOf(creator.get()))
-  give(stage, refs)
+  stage.carry(null)
+  stage.swap(refs, age())
   $('stage').classList.toggle('shut', shut)
   if (anew) {
     clock.again()
@@ -184,7 +184,7 @@ async function quarters(what: typeof four) {
   } else for (const { r, said } of D.fourThings(a, refs)) wishes.push({ w: me, refs: r, said })
   const list: One[] = []
   for (const { w, refs, said } of wishes) {
-    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), refs, said })
+    list.push({ person: await assemble(store, person('four', w)), how: howOf(w, a.id), seed: numberOf(w), age: w.figure.age, refs, said })
     if (n !== asked) return
   }
   eye.put(list)
@@ -511,7 +511,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
         after()
         more = { kind: kindIn(r), round: kindIn(r) === more.kind ? more.round : 0 }
         // (the act goes on, with another thing in it)
-        give(stage, refs)
+        stage.swap(refs, age())
         if (four) void quarters(four)
         show()
       }
@@ -591,6 +591,7 @@ export function leaveDoing() {
   stage.clock = null
   stage.drawn = null
   stage.move(howOf(creator.get(), null), numberOf(creator.get()))
+  stage.swap({})
   stage.carry(creator.get().hold ?? null)
   if (eye.near !== 'all') eye.go('all')
   $('stage').classList.remove('shut', 'four')

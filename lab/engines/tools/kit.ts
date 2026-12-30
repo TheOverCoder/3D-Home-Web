@@ -11,6 +11,9 @@ export type Grip = {
   out: V3
   /** `out` is where the palm looks, whichever hand it is: what lies in a hand and not in a fist */
   palm?: true
+  /** a thin thing between the first two fingers, near their ends: `along` is the way it comes out on the palm's side, and
+   *  `out` the way the fingers point */
+  pinch?: true
 }
 export type Held = Thing & {
   grip: Grip
@@ -31,9 +34,18 @@ export type Held = Thing & {
   spins?: V3
   /** the round of it that arms go over and not through (a guitar): its middle and its half sizes */
   solid?: Solid
+  /** what of it touches the lips, and which way it goes into them (none: it does not go to a mouth) */
+  mouth?: Mouth
+  /** where it glows and smokes */
+  burns?: V3
 }
 export type Solid = { at: V3; half: V3 }
-export type Make = (o: Told, d: Dice) => { parts: Shape[]; metal?: Shape[]; grip?: Grip; second?: Grip; hangs?: boolean; both?: number; ends?: number; rolls?: V3; spins?: V3; solid?: Solid }
+/** `rim`: one drinks over the edge of a round so wide about `at`, whichever side of it is nearest */
+export type Mouth = { at: V3; along: V3; rim?: number }
+export type Make = (
+  o: Told,
+  d: Dice,
+) => { parts: Shape[]; metal?: Shape[]; grip?: Grip; second?: Grip; hangs?: boolean; both?: number; ends?: number; rolls?: V3; spins?: V3; solid?: Solid; mouth?: Mouth; burns?: V3 }
 /** a tool: its name, its two looks' names, how it is made */
 export type Tool = [label: string, looks: [string, string], make: Make]
 export type Told = { long: number; big: number; wood: V3; main: V3; worn: number; style: number }
