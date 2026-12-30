@@ -12,7 +12,7 @@ export type Rest = 'stand' | 'chair' | 'floor' | 'lie' | 'kneel' | 'squat' | 'sa
  *  are: `GRIPS` knows them, or the thing itself, given to the mover (`has`). */
 export type Hold = {
   what: string
-  hand: 'L' | 'R' | 'both'
+  /** (`mouth`: in the lips, while the hands do something else; the last of `holds`, for the first is the hand's) */ hand: 'L' | 'R' | 'both' | 'mouth'
   /** a tool for two hands, in one (over the shoulder) */ one?: true
   /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
   /** and only until here: what is put down */ to?: number
@@ -140,5 +140,7 @@ export type { Dice }
 /** Faces for the moods of acts that the people's own list (lab/people/engine/recipe.ts, MOODS) has not. */
 export const FACES: Record<string, Record<string, number>> = {
   tired: { blinkL: 0.42, blinkR: 0.42, browIn: 0.35, frown: 0.15 },
+  // (round something thin: a straw)
+  lips: { round: 0.75, press: 0.35 },
   sleep: { blinkL: 1, blinkR: 1, smileL: 0.12, smileR: 0.12 },
 }

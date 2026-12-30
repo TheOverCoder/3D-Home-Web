@@ -117,6 +117,8 @@ const engine: Engine<Held> = {
       ends: m.ends,
       rolls: m.rolls && [m.rolls[0], m.rolls[1] - low, m.rolls[2]],
       spins: m.spins,
+      mouth: m.mouth && { ...m.mouth, at: [m.mouth.at[0], m.mouth.at[1] - low, m.mouth.at[2]] },
+      burns: m.burns && [m.burns[0], m.burns[1] - low, m.burns[2]],
       solid: m.solid && { at: [m.solid.at[0], m.solid.at[1] - low, m.solid.at[2]], half: m.solid.half },
     }
   },

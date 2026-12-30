@@ -4,6 +4,7 @@ import type { Grip, Held } from '../../engines/tools/engine'
 import { toolSize } from '../../engines/tools/kit'
 import type { Pose } from '../draw'
 import { ARM_OUT } from '../bones'
+import { lipsOf } from '../../engines/motion/figure'
 import type { Person } from './assemble'
 import { shapeFrom } from './recipe'
 import type { V3 } from '../sdf'
@@ -32,25 +33,53 @@ export function grasp(thick: number, size = 1): { curl: number; along: number; o
   const curl = c0 + (c1 - c0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)))
   return { curl, along: HAND.at * size, out: (HAND.palm + t / 2) * size }
 }
-/** The middle of a closed hand, in its wrist's own space, and the way it is turned (y: to the thumb, z: to the fingers).
- *  Round a thing `thick` across (metres), it is that thing's middle. */
-export function fist(p: Person, side: Side, thick = 0): { at: Vector3; turn: Quaternion } {
+/** Between the first two fingers, half closed: where they meet near their ends, from the wrist (down the hand, out of the
+ *  palm, to the thumb; metres of a hand of size 1), and how far they lean there out of the hand's own line. Measured on
+ *  the hand's own shape; hold.test.ts holds them to it. */
+const PINCH = { curl: 0.55, along: 0.11, out: 0.009, side: 0.0208, lean: 0.3 }
+/** the fingers' joint, down the hand */
+const JOINT = 0.08
+/** Where a hand has what it holds: `curl` its fingers, from its wrist down the hand, out of the palm and to the thumb (own
+ *  metres), and how far the thing's line is turned from the thumb's to straight through between the fingers. */
+export type Has = { curl: number; along: number; out: number; side: number; through: number | null }
+export function pinched(size = 1): Has {
+  const { curl, along, out, side, lean } = PINCH
+  const [c, s, a] = [Math.cos(curl), Math.sin(curl), along - JOINT]
+  return { curl, along: (JOINT + a * c - out * s) * size, out: (a * s + out * c) * size, side: side * size, through: curl + lean }
+}
+/** The same of any thing: pinched, in a fist as thick as it is, or (none) in the closed hand's middle. `size`: the
+ *  hand against the middle one; `by`: that with its arm. */
+export function hasIn(held: { thick?: number; grip?: Grip }, tall: number, size: number, by: number): Has {
+  if (held.grip?.pinch) return pinched(size)
+  return { curl: CLOSED, along: 0.074 * by, out: 0.021 * by, ...(held.thick && grasp(held.thick / tall, size)), side: 0.004, through: null }
+}
+/** The middle of what a hand holds, in its wrist's own space, and the way it is turned (y: to the thumb, z: to the
+ *  fingers; of a pinched thing y: out of the palm, z: on along the fingers). */
+export function fist(p: Person, side: Side, held: { thick?: number; grip?: Grip }): { at: Vector3; turn: Quaternion } {
   const s = shapeFrom(p.recipe.shape)
   const k = side === 'L' ? 1 : -1
   const down = new Vector3(Math.sin(ARM_OUT) * k, -Math.cos(ARM_OUT), 0)
   const thumb = new Vector3(0, 0, 1)
   // (the palm looks at the thigh)
   const palm = new Vector3(-Math.cos(ARM_OUT) * k, -Math.sin(ARM_OUT), 0)
-  const size = s.hands * (0.6 + 0.4 * s.limb) * 0.98
-  const g = thick ? grasp(thick / p.info.tall, s.hands) : { along: 0.074 * size, out: 0.021 * size }
-  const at = down.clone().multiplyScalar(g.along).addScaledVector(palm, g.out).addScaledVector(thumb, 0.004)
-  const x = new Vector3().crossVectors(thumb, down)
-  return { at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, thumb, down)) }
+  const g = hasIn(held, p.info.tall, s.hands, s.hands * (0.6 + 0.4 * s.limb) * 0.98)
+  const at = down.clone().multiplyScalar(g.along).addScaledVector(palm, g.out).addScaledVector(thumb, g.side)
+  return { at, turn: lies(g, down, palm, thumb) }
+}
+/** How a held thing's axes lie in a hand whose own are given: down to the fingers, out of the palm, to the thumb. */
+export function lies(g: Has, down: Vector3, palm: Vector3, thumb: Vector3): Quaternion {
+  let [y, z] = [thumb, down]
+  if (g.through !== null) {
+    const [c, s] = [Math.cos(g.through), Math.sin(g.through)]
+    y = palm.clone().multiplyScalar(c).addScaledVector(down, -s)
+    z = down.clone().multiplyScalar(c).addScaledVector(palm, s)
+  }
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z))
 }
 const v3 = (v: V3) => new Vector3(...v)
 /** Turns a tool so that its grip is where a hand is: its thumb line along y, its knuckles along z. (What lies in an open
  *  hand looks where the palm does, and that is another way in each hand.) */
-function gripTurn(g: Grip, side: Side): Quaternion {
+export function gripTurn(g: Grip, side: Side): Quaternion {
   const y = v3(g.along).normalize()
   const z = v3(g.out)
   z.addScaledVector(y, -z.dot(y)).normalize()
@@ -61,6 +90,12 @@ function gripTurn(g: Grip, side: Side): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z)).invert()
 }
 const UP = new Vector3(0, 1, 0)
+/** What hangs in a hand turned so: upright, and turned about as the hand turns it. */
+export function upright(turn: Quaternion): Quaternion {
+  const f = new Vector3(0, 0, 1).applyQuaternion(turn)
+  if (Math.hypot(f.x, f.z) < 0.2) f.set(1, 0, 0).applyQuaternion(turn).cross(UP)
+  return turn.setFromAxisAngle(UP, Math.atan2(f.x, f.z))
+}
 
 /** A tool as large as who holds it can manage: a child has a child's rake. Of `toolOf`, before `build`; `tall` is the
  *  person's (`info.tall`). Its grips go with it. */
@@ -80,6 +115,8 @@ export function forHand(held: Held, tall: number): Held {
     both: held.both && held.both * size,
     rolls: held.rolls && at(held.rolls),
     solid: held.solid && { at: at(held.solid.at), half: at(held.solid.half) },
+    mouth: held.mouth && { ...held.mouth, at: at(held.mouth.at), rim: held.mouth.rim && held.mouth.rim * size },
+    burns: held.burns && at(held.burns),
   }
 }
 
@@ -107,8 +144,8 @@ export class Holding {
     readonly person: Person,
     readonly held: Held,
     readonly built: Built,
-    /** the hand that has its first grip */
-    public side: Side = 'R',
+    /** the hand that has its first grip, or it is in the lips */
+    public side: Side | 'mouth' = 'R',
   ) {
     this.group.add(built.root)
     this.person.root.add(this.group)
@@ -119,7 +156,7 @@ export class Holding {
     return this.at(side).at.applyMatrix4(this.person.root.matrixWorld.clone().invert())
   }
   private at(side: Side) {
-    const f = fist(this.person, side, this.held.thick)
+    const f = fist(this.person, side, this.held)
     const b = this.person.bones[`wrist${side}`]
     return { at: f.at.applyMatrix4(b.matrixWorld), turn: f.turn.premultiply(b.getWorldQuaternion(new Quaternion())) }
   }
@@ -130,6 +167,18 @@ export class Holding {
     const own = p.root.getWorldQuaternion(new Quaternion()).invert()
     const at = new Vector3()
     const turn = new Quaternion()
+    if (this.side === 'mouth') {
+      // (its other end a little lower: nobody bites it level)
+      const m = held.mouth ?? { at: held.grip.at, along: held.grip.along }
+      const head = p.bones.head
+      at.set(...lipsOf(p.info.head / 1.18, p.recipe.face))
+      at.applyMatrix4(head.matrixWorld).applyMatrix4(inside)
+      const way = new Vector3(0, 0.25, -1).normalize().applyQuaternion(head.getWorldQuaternion(turn)).applyQuaternion(own)
+      turn.setFromUnitVectors(v3(m.along).normalize(), way)
+      group.quaternion.copy(turn)
+      group.position.copy(at).sub(v3(m.at).applyQuaternion(turn))
+      return
+    }
     if (held.both) {
       // between two hands, level from hand to hand, its front where they look
       const [l, r] = [this.at('L').at.applyMatrix4(inside), this.at('R').at.applyMatrix4(inside)]
@@ -158,12 +207,8 @@ export class Holding {
     const h = this.at(this.side)
     at.copy(h.at).applyMatrix4(inside)
     turn.copy(h.turn).premultiply(own).multiply(gripTurn(held.grip, this.side))
-    if (held.hangs) {
-      // (upright, and turned about as the hand turns it)
-      const f = new Vector3(0, 0, 1).applyQuaternion(turn)
-      if (Math.hypot(f.x, f.z) < 0.2) f.set(1, 0, 0).applyQuaternion(turn).cross(UP)
-      turn.setFromAxisAngle(UP, Math.atan2(f.x, f.z))
-    } else if (held.second && !this.one) {
+    if (held.hangs) upright(turn)
+    else if (held.second && !this.one) {
       // two hands on one pole: it lies on the line between them
       const o = this.at(this.side === 'R' ? 'L' : 'R').at.applyMatrix4(inside)
       const line = o.sub(at)

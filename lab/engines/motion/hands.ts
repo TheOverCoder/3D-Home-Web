@@ -1,7 +1,8 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import { grasp, type Holding } from '../../people/engine/hold'
+import { grasp, gripTurn, hasIn, lies, pinched, upright, type Holding } from '../../people/engine/hold'
 import type { Held } from '../tools/kit'
-import type { Mannequin } from './figure'
+import type { Hold } from './act'
+import type { Figure, Mannequin } from './figure'
 import type { Mover } from './mover'
 import type { Pose } from './pose'
 
@@ -31,9 +32,17 @@ export function strung(at: Vector3, o: Vector3, held: Pick<Held, 'grip' | 'secon
   return to.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(q.setFromAxisAngle(SIDE, Math.atan2(second[2] - held.grip.at[2], held.grip.at[1] - second[1])))
 }
 
+/** Which hand has the `k`th thing of what they do now (or it is in the lips). */
+export function sideOf(mover: Mover, h: Hold, k: number): 'L' | 'R' | 'mouth' {
+  const first = mover.holdsIn
+  return h.hand === 'mouth' ? 'mouth' : h.hand === 'both' || !k ? first : first === 'R' ? 'L' : 'R'
+}
 export function inHand(h: Holding, mover: Mover, what: string) {
   const { group, held } = h
   const holds = mover.act?.holds?.find((t) => t.what === what) ?? mover.act?.holds?.[0]
+  // (what is picked is not there until it is picked)
+  group.visible = (!holds?.from || mover.through >= holds.from) && (!holds?.to || mover.through < holds.to)
+  if (h.side === 'mouth') return
   // the hand that has it now: of a left-handed person, or while they walk with it in one
   const one = !!holds?.one
   const side = holds === mover.act?.holds?.[0] ? mover.holdsIn : mover.holdsIn === 'R' ? 'L' : 'R'
@@ -42,8 +51,6 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     h.side = side
     h.step()
   }
-  // (what is picked is not there until it is picked)
-  group.visible = (!holds?.from || mover.through >= holds.from) && (!holds?.to || mover.through < holds.to)
   g.set(held.grip.at[0], held.grip.at[1], held.grip.at[2])
   at.copy(g).applyQuaternion(group.quaternion).add(group.position)
   const end = BITES[what]
@@ -100,15 +107,51 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     group.quaternion.setFromAxisAngle(UP, yaw).multiply(q.setFromAxisAngle(SIDE, mover.tilt))
   } else if (held.hangs && mover.tilt) {
     // (a cup comes to the mouth; anything else pours out in front)
-    group.quaternion.premultiply(q.setFromAxisAngle(SIDE, what === 'cup' ? -mover.tilt : mover.tilt))
+    group.quaternion.premultiply(q.setFromAxisAngle(SIDE, held.mouth ? -mover.tilt : mover.tilt))
   } else if (!mover.act?.lifts) return
   group.position.copy(at).sub(g.applyQuaternion(group.quaternion))
 }
 
+/** From a closed hand's middle to what touches the lips of the thing it has (own metres), the hand turned so (`turn`, into
+ *  `to`): as `Holding` and `inHand` lay it there. `faces`: which way the face looks (radians about the room's up). */
+export function toLips(held: Eats, side: 'L' | 'R', f: Figure, size: number, turn: Quaternion, tilt: number, faces: number, to: Vector3): Vector3 {
+  const { at, rim } = held.mouth!
+  const palm = side === 'L' ? LEFT : RIGHT
+  const has = hasIn(held, f.tall, size, f.hand)
+  // (a tool is planned by the hand's middle, and lies where the hand has it)
+  const off = new Vector3()
+    .addScaledVector(DOWN, has.along - 0.074 * f.hand)
+    .addScaledVector(palm, has.out - 0.021 * f.hand)
+    .addScaledVector(THUMB, has.side - 0.004)
+    .applyQuaternion(turn)
+  turn.multiply(lies(has, DOWN, palm, THUMB)).multiply(gripTurn(held.grip, side))
+  if (held.hangs) upright(turn).premultiply(q.setFromAxisAngle(SIDE, -tilt))
+  to.set(at[0] - held.grip.at[0], at[1] - held.grip.at[1], at[2] - held.grip.at[2]).applyQuaternion(turn)
+  // (the edge that is nearest to the face)
+  if (rim)
+    to.add(
+      g
+        .set(-Math.sin(faces), 0, -Math.cos(faces))
+        .applyQuaternion(q.setFromAxisAngle(SIDE, held.hangs ? -tilt : 0))
+        .multiplyScalar(rim),
+    )
+  return to.divideScalar(f.tall).add(off)
+}
+/** Which way it goes into the mouth, in the hand's own axes. */
+export function intoOf(held: Eats, side: 'L' | 'R', f: Figure, to: Vector3): Vector3 {
+  const turn = lies(hasIn(held, f.tall, 1, 1), DOWN, side === 'L' ? LEFT : RIGHT, THUMB).multiply(gripTurn(held.grip, side))
+  return to.set(...held.mouth!.along).applyQuaternion(turn)
+}
+/** what a thing is that goes to a mouth */
+export type Eats = Pick<Held, 'grip' | 'mouth' | 'hangs' | 'thick'>
+/** a hand's own axes (./solve.ts): down to the fingers, to the thumb, out of each palm */
+const [DOWN, THUMB, LEFT, RIGHT] = [new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(1, 0, 0)]
+
 /** Fingers close round what is in them as far as it is thick, a pencil and a hoe each its own way, and the hand's middle
  *  is then that thing's (../../people/engine/hold.ts `grasp`): of what is held, where the act closes the hand at all, and
- *  of what a hand was sent to (a door's handle), as much as it has come to it. */
-export function closed(p: Pose, body: { fist: [Fist | null, Fist | null] }, who: Mannequin | null, held: number, sent: { w: number; thick: number }[]) {
+ *  of what a hand was sent to (a door's handle), as much as it has come to it. `pinch`: the hand that has a thin thing
+ *  between its fingers. */
+export function closed(p: Pose, body: { fist: [Fist | null, Fist | null] }, who: Mannequin | null, held: number, sent: { w: number; thick: number }[], pinch: 0 | 1 | null) {
   const size = who?.recipe?.shape?.hands ?? 1
   const tall = who?.info.tall ?? 1
   for (const s of [0, 1] as const) {
@@ -118,7 +161,8 @@ export function closed(p: Pose, body: { fist: [Fist | null, Fist | null] }, who:
     // (a hand sent to a handle has its middle on it; a tool is planned by the hand as it always was, and lies where
     // the hand has it: ../../people/engine/hold.ts)
     body.fist[s] = to ? g : null
-    if (g) p[fi] = to ? p[fi] + (g.curl - p[fi]) * sent[s].w * sent[s].w : g.curl
+    if (s === pinch && !to && p[fi] >= 0.7) p[fi] = pinched().curl
+    else if (g) p[fi] = to ? p[fi] + (g.curl - p[fi]) * sent[s].w * sent[s].w : g.curl
   }
 }
 type Fist = { along: number; out: number }

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
 import { toolSize } from '../../engines/tools/kit'
 import { ARM_OUT } from '../bones'
-import { grasp, HAND } from './hold'
+import { grasp, HAND, pinched } from './hold'
 import { shapeOf } from './people'
 import { amounts, baseBody, bend, fieldsAt, FIELDS, type Shape } from './shape'
 
@@ -78,6 +78,35 @@ test.each(Object.keys(WHO) as (keyof typeof WHO)[])('fingers lie on what a fist 
     if (Math.abs(fingers * tall) > 0.003 || Math.abs(palm * tall) > 0.003) out.push(`${what} ${t * 1000} mm: fingers ${mm(fingers)} mm, palm ${mm(palm)} mm off it (curl ${g.curl.toFixed(2)})`)
   }
   expect(out).toEqual([])
+})
+test.each(Object.keys(WHO) as (keyof typeof WHO)[])('a pinched thing is between the first two fingers, near their ends: %s', (who) => {
+  const s = shapeOf(WHO[who])
+  const g = pinched(s.hands)
+  const [c, sn] = [Math.cos(g.through!), Math.sin(g.through!)]
+  // (as thick as a pencil; the two lie against each other, so each gives way to half of it)
+  const r = 0.004 * toolSize(s.tall)
+  const deep = [1, 1]
+  let end = 0
+  for (const [a, q, f, w] of hand(s, g.curl).pts) {
+    if (f > 0.039 * s.hands || w < 0.99) continue
+    // (aside of its line, along the fingers; on along it, out of the palm)
+    const [x, z] = [f - g.side, (a - g.along) * c + (q - g.out) * sn]
+    const k = x > 0 ? 0 : 1
+    deep[k] = Math.min(deep[k], Math.hypot(x, z) * s.tall - r)
+    if (k === 0) end = Math.max(end, z * s.tall)
+  }
+  // both fingers touch it, neither is through it, and the first one goes on beyond it no more than its last joint
+  for (const d of deep) {
+    expect(d * 1000).toBeLessThan(1)
+    expect(d * 1000).toBeGreaterThan(-r * 1000 - 0.1)
+  }
+  console.log(
+    who,
+    deep.map((d) => (d * 1000).toFixed(1)),
+    (end * 1000).toFixed(0),
+  )
+  expect(end * 1000).toBeGreaterThan(5)
+  expect(end * 1000).toBeLessThan(35)
 })
 test('a thin thing is in a tight fist and a thick one in an open curl; a hand opens no wider than it can', () => {
   expect(grasp(0.009).curl).toBeGreaterThan(grasp(0.03).curl + 0.25)

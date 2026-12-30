@@ -1,6 +1,7 @@
 import { Bone, Group, Object3D, type Quaternion, type Vector3 } from 'three'
 import { ARM_OUT, BONES, PARENT, boneOf, type Bone as BoneName } from '../../people/bones'
-import { jointsOf, MIDDLE, type Shape } from '../../people/engine/shape'
+import { FEATURES, featuresAt, MOUTH, type Feature } from '../../people/engine/faceFields'
+import { baseBody, jointsOf, MIDDLE, type Shape } from '../../people/engine/shape'
 import { arr, clamp, mix, type Arr } from './math'
 
 // What a movement has to know of a person: how long each limb is, how thick the body is at every height, where the sole
@@ -14,7 +15,7 @@ export type Mannequin = {
   root?: Object3D
   clear?: number
   sway?: { on: 'chair' | 'lie' | null }
-  recipe?: { shape?: Partial<Shape>; parts?: Record<string, { id: string } | undefined> }
+  recipe?: { shape?: Partial<Shape>; face?: Partial<Record<Feature, number>>; parts?: Record<string, { id: string } | undefined> }
 }
 
 export const N = BONES.length
@@ -30,6 +31,18 @@ export const LEG: [number, number, number][] = [
   [B.thighL, B.kneeL, B.ankleL],
   [B.thighR, B.kneeR, B.ankleR],
 ]
+
+/** How far out the closed lips are, in the head's own space (measured on the sculpted head). */
+const LIPS = 0.098
+const moved = new Float32Array(FEATURES.length * 3)
+/** From the head's joint to the lips, on a head `by` times the middle one, with a face of its own. */
+export function lipsOf(by: number, face: Partial<Record<Feature, number>> = {}): V3 {
+  const at: V3 = [0, MOUTH.y, LIPS]
+  featuresAt(0, MOUTH.y, LIPS, 'skin', moved)
+  for (const [k, f] of FEATURES.entries()) for (let a = 0; a < 3; a++) at[a] += moved[k * 3 + a] * (face[f] ?? 0)
+  const { headAt, joints, b } = baseBody
+  return at.map((v, a) => (v * b.head + headAt[a] - joints.head[a]) * by) as V3
+}
 
 /** The trunk at a height (0 at the hip joints, 1 at the shoulders): half its width, how far out in front and behind. */
 const RINGS: [h: number, chest: number, waist: number, hip: number, front: number, belly: number, bust: number, back: number][] = [
@@ -64,6 +77,8 @@ export type Figure = {
   /** a hand against the middle one */
   hand: number
   head: number
+  /** from the head's joint to where the lips meet, on their skin (the head's own axes) */
+  lips: V3
   /** how thick arms and legs are against the middle ones */
   limb: number
   /** half width, front, back at each of RINGS' heights, with what is worn */
@@ -105,6 +120,7 @@ export function measure(m: Mannequin): Figure {
     rings[k * 3 + 1] = r[4] + r[5] * s.belly + r[6] * s.bust + over
     rings[k * 3 + 2] = r[7] * mix(1, s.hip, clamp(1 - r[0] * 3)) + over
   }
+  const head = (m.info.head ?? 1.18 * s.head) / 1.18
   return {
     tall: m.info.tall,
     k: j.head[1] / 1.515,
@@ -120,7 +136,8 @@ export function measure(m: Mannequin): Figure {
     heel: 0.066 * feet,
     toe: 0.174 * feet,
     hand: s.hands * (0.6 + 0.4 * s.limb) * 0.98,
-    head: (m.info.head ?? 1.18 * s.head) / 1.18,
+    head,
+    lips: lipsOf(head, m.recipe?.face),
     limb: (s.limb + 0.1 * s.mass) / MIDDLE.limb,
     rings,
     clear: m.clear ?? 0.1,
