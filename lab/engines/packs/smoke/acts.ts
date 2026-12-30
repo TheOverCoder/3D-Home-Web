@@ -53,6 +53,7 @@ export const PACK: Pack = {
       tags: ['smoke'],
       from: 18,
       loop: false,
+      instead: 'smoke',
       next: 'smoke',
       nextAt: 0.3,
       mood: 'lips',
@@ -78,6 +79,7 @@ export const PACK: Pack = {
       ...ONE,
       tags: ['smoke', 'clean'],
       mood: 'calm',
+      instead: 'smoke',
       holds: [{ what: 'cigarette', hand: 'R', fam: 'ash' }],
       needs: BY,
       meets: [{ u: 0.45, hand: 'R', what: 'piece' }],
@@ -225,7 +227,7 @@ export const PACK: Pack = {
       lit: [2, 2],
       holds: [
         { what: 'papers', hand: 'both', to: 0.64 },
-        { what: 'rolled', hand: 'L', from: 0.64 },
+        { what: 'rolled', hand: 'L', from: 0.64, fam: 'made' },
       ],
       base: { px: 0.05, bx: 0.14, nx: 0.3, Lfi: 0.75, Rfi: 0.75, Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1], Lsw: 0.25, Rsw: 0.25 },
       keys: [

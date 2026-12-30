@@ -275,6 +275,8 @@ export type Actor = {
   k: number
   values: Parameters<typeof idles>[0]
   moves?: Ways
+  /** the person's own number, the same wherever they are (../life/play.ts) */
+  number?: number
   swung: number
 }
 
@@ -587,6 +589,7 @@ export class PlaceStage {
         k: 0,
         values,
         moves: wish.moves,
+        number: wish.who?.seed ?? wish.moves?.seed ?? dice(1).of(id)() * 1e9,
         swung: 0,
       }
       this.guests.set(id, a)

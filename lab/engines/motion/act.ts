@@ -97,7 +97,8 @@ export type Act = {
   nextAt?: number
   /** how high the seat is that goes with it (the middle body's metres); none: any */
   seat?: number
-  /** a recorded clip instead of keys, and what is done until the clips have been read */
+  /** a recorded clip instead of keys. `instead`: what is done until the clips have been read, or by one who keeps to a thing
+   *  that this is not done with (./needs.ts, `suits`) */
   instead?: string
   clip?: string
   /** how much one round differs from the next (0.1) */

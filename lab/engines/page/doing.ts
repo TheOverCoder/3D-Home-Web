@@ -148,10 +148,10 @@ export const tagsName = (ids: readonly string[]) =>
     .join(' + ')
 export const many = (n: number) => (n === 1 ? 'פעולה אחת' : `${n} פעולות`)
 /** Another age, another list: what this one may not do or like is open no longer. Asked after every change. */
-export function settle(d: Doing, age: number): Doing {
+export function settle(d: Doing, age: number, can: (a: Act) => boolean = () => true): Doing {
   const tags = d.tags.filter((id) => tagOf(id) && oldEnough({ age }, { tags: [id] }))
   const a = d.act ? ACTS.get(d.act) : undefined
-  const act = a && may(a, age) ? a : undefined
+  const act = a && may(a, age) && can(a) ? a : undefined
   const need = act && needsOf(act).some((n) => n.key === d.need) ? d.need : null
   const view = (d.view === 'swap' && !need) || (d.view === 'act' && !act) ? (act ? 'act' : 'list') : d.view
   return { ...d, tags, act: act?.id ?? null, need, view: view === 'list' && !tags.length ? 'who' : view }
@@ -173,6 +173,9 @@ export const about = (a: Act) => `${GROUPS[a.group]} · ${RESTS[a.rest]}${a.loop
 /** What is done behind a door that shuts: nobody is shown there. */
 export const hidden = (a: Act) => needsOf(a).some((n) => n.at === 'behind')
 
+/** Why an act is not theirs that is done with another kind of thing than they have. */
+export const OTHER = 'לא עם החפץ שלהם. אפשר להחליף אותו בפעולה אחרת'
+
 /** How likely this person is to do it, in a word, and why. */
 export function chance(s: Sheet, a: Act): { word: string; why: string; can: boolean } {
   // (what it holds may be too heavy for them)
@@ -192,12 +195,16 @@ export const thingName = (r: Recipe) => (r.engine === 'tools' ? TOOLS.get(kindIn
 const known = (r: Recipe) => JSON.stringify([r.engine, r.seed, r.values])
 export const sameThing = (a: Recipe, b: Recipe) => known(a) === known(b)
 /** Each thing said by name for this act: what is in the hand is the very one in the card's picture, chosen or not. */
-export const refsFor = (a: Act | undefined, refs: Refs): Refs => (a ? Object.fromEntries(needsOf(a).map((n) => [actKey(a, n), refOf(a, n, refs)])) : {})
+export function refsFor(a: Act | undefined, refs: Refs, seed?: number): Refs {
+  // (and for what it goes on into: who lit a pipe smokes that one)
+  const next = a?.next ? ACTS.get(a.next) : undefined
+  return Object.fromEntries([a, next].flatMap((q) => (q ? needsOf(q).map((n) => [actKey(q, n), refOf(q, n, refs, seed)]) : [])))
+}
 export type Needed = { need: Need; ref: Recipe; name: string; kept: boolean }
-/** Each thing the act needs, as it was chosen or as it comes. */
-export const thingsOf = (a: Act, refs: Refs): Needed[] =>
+/** Each thing the act needs, as it was chosen, or as somebody of this number has it, or as it comes. */
+export const thingsOf = (a: Act, refs: Refs, seed?: number): Needed[] =>
   needsOf(a).map((need) => {
-    const ref = refOf(a, need, refs)
+    const ref = refOf(a, need, refs, seed)
     return { need, ref, name: thingName(ref), kept: !!(refs[actKey(a, need)] ?? refs[famKey(need)]) }
   })
 /** Every member of the family, the one that is chosen as it was chosen. */
@@ -216,8 +223,8 @@ export function choose(refs: Refs, a: Act, need: Need, r: Recipe, alone: boolean
 }
 
 /** Four things for the same act: those of the first need, and where its family has fewer, more of the same kind. */
-export function fourThings(a: Act, refs: Refs): { r: Refs; said: string }[] {
-  const { need, ref } = thingsOf(a, refs)[0]
+export function fourThings(a: Act, refs: Refs, seed?: number): { r: Refs; said: string }[] {
+  const { need, ref } = thingsOf(a, refs, seed)[0]
   const all = [ref, ...members(need.fam, ref).filter((r) => r !== ref), ...sixMore(need.fam, kindIn(ref), 0)].slice(0, 4)
   return all.map((r) => ({ r: choose(refs, a, need, r, true), said: thingName(r) }))
 }
