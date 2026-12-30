@@ -200,6 +200,8 @@ test.describe('levels', () => {
     await game.teleport(-1.2, 1.4, 9.0, Math.PI / 2, -0.7)
     await nearbyIs(game, 'farm-bed-0')
     await expect(page.locator('.farm-chip-item.level')).toBeVisible()
+    // (none of the test's before still in the air: they would be taken for these)
+    await page.waitForFunction(() => document.querySelectorAll('.xp-fly').length === 0, null, { timeout: 60_000 })
     const flights = await page.evaluate(() => (window as any).__home.fx.stats.xp as number)
     const restore = await slowAnimations(page, 0.1)
     try {
@@ -216,7 +218,10 @@ test.describe('levels', () => {
       expect(got.xp.level).toBe(1)
       // the crystals took off from the beds (in view), and every one landed
       await page
-        .waitForFunction(() => (window as any).__xpWatch.seen.flew > 0 && document.querySelectorAll('.xp-fly').length === 0, null, { timeout: 120_000, polling: 250 })
+        .waitForFunction((n) => (window as any).__home.fx.stats.xp > n && (window as any).__xpWatch.seen.flew > 0 && document.querySelectorAll('.xp-fly').length === 0, flights, {
+          timeout: 120_000,
+          polling: 250,
+        })
         .catch(async (e) => {
           // what the effects did meanwhile, for the night's log (src/fx/FarmFx.tsx: a request dropped as stale, none asked…)
           const fx = await page.evaluate(() => ({ stats: (window as any).__home.fx.stats, seen: (window as any).__xpWatch?.seen, inAir: document.querySelectorAll('.xp-fly').length }))

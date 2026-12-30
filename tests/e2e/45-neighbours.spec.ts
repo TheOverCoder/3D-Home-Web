@@ -251,6 +251,8 @@ test.describe('the neighbours', () => {
       h.visits.on(true)
     })
     await game.teleport(-8, 1.4, 0, 0, 0)
+    // (a new farm's board fills in its first tick: that is no work of a visitor's)
+    await page.waitForFunction(() => (window as any).__home.farm.state.orders.every((slot: any) => 'order' in slot), null, { timeout: 30_000 })
     const before = await kept()
     const times: { id: string; from: number; to: number }[] = await page.evaluate(() => (window as any).__home.visits.times())
     expect(times.length).toBeGreaterThanOrEqual(3)
