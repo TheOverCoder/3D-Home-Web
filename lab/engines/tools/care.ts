@@ -1,0 +1,176 @@
+import { blob, loft, merge, spin, squircle, tube, type Shape, type V3 } from '../../../src/lib/sculpt'
+import { box, BRASS, dark, ink, mixC, STEEL, type Tool } from './kit'
+
+// What one washes and tidies oneself with, at a basin and before a mirror. What works by an end of its own says it as its
+// `mouth`, also where that is no mouth: the `lips` places of a pose bring that end to anywhere on the head (a comb's teeth, a
+// razor's edge).
+
+const WHITE: V3 = [0.97, 0.97, 0.95]
+const FOAM: V3 = [0.99, 0.99, 1]
+/** the way what is in the lips goes in (../../people/engine/hold.ts): a thing with this one stands as the head does */
+const AS_HEAD: V3 = [0, 0.2425, -0.9701]
+
+export const CARE: Record<string, Tool> = {
+  soap: [
+    'סבון',
+    ['סגלגל', 'מרובע'],
+    (o) => {
+      const b = o.big
+      const c = mixC(o.main, [1, 0.96, 0.9], 0.45)
+      const bar = (k: number, y: number) => loft([0, 0.35, 0.65, 1].map((q) => ({ c: [0, y + q * 0.028 * b, 0] as V3, rx: 0.046 * b * k * (q % 1 ? 1 : 0.86), ry: 0.03 * b * k * (q % 1 ? 1 : 0.82) })), { seg: 18, steps: 2, up: [0, 0, 1], caps: [true, true], shape: (a) => (o.style ? squircle(a, 5) : 1) }) // prettier-ignore
+      // (a pressed sign on its top)
+      const parts = [bar(1, 0).fill(c), bar(0.5, 0.0035 * b).fill(dark(c, 0.86))]
+      return { parts, grip: { at: [0, 0.004, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
+    },
+  ],
+  suds: [
+    'קצף סבון',
+    ['לבן', 'ורדרד'],
+    (o, d) => {
+      const b = o.big
+      const c = o.style ? ([1, 0.93, 0.96] as V3) : FOAM
+      const parts = [
+        blob(0.04 * b, 2)
+          .fill(c)
+          .place([0, 0.018 * b, 0], [0, 0, 0], [1.25, 0.62, 1]),
+      ]
+      for (let k = 0; k < 15; k++) {
+        const [a, r] = [k * 2.4, 0.044 * b * Math.sqrt((k + 0.5) / 15)]
+        parts.push(blob(d.in(0.011, 0.02) * b, 1).fill(mixC(c, [0.8, 0.9, 1], d.in(0, 0.4))).place([Math.cos(a) * r * 1.2, (0.043 - 0.55 * r) * b, Math.sin(a) * r])) // prettier-ignore
+      }
+      return { parts, grip: { at: [0, 0, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
+    },
+  ],
+  towel: [
+    'מגבת',
+    ['פסים', 'חלקה'],
+    (o) => {
+      // (folded over the hand: longer before than behind)
+      const b = o.big
+      const [w, y] = [0.17 * b, 0.4 * b]
+      const way: [number, number][] = [[0, 0.03], [0.12, 0.034], [0.26, 0.03], [0.37, 0.024], [0.4, 0.004], [0.37, -0.018], [0.24, -0.028], [0.12, -0.03]] // prettier-ignore
+      const c = o.main
+      const pale = mixC(c, [1, 1, 0.97], 0.78)
+      const s =
+        loft(way.map(([q, z], k) => ({ c: [0.004 * Math.sin(k * 2), q * b, z * b] as V3, rx: 0.0065 * b, ry: w * (k === 4 ? 0.62 : k === 3 || k === 5 ? 0.76 : 1) })), { seg: 24, steps: 3, up: [1, 0, 0], caps: [true, true], shape: (a) => squircle(a, 8) }) // prettier-ignore
+          .warp((x, q, z) => [x, q, z + 0.009 * b * Math.sin((x / w) * 6) * (1 - q / y)])
+          .paint((_x, q, z) => {
+            const low = q - (z > 0 ? 0 : 0.12 * b)
+            return (low > 0.03 * b && low < 0.05 * b) || (o.style ? false : low > 0.075 * b && low < 0.12 * b) ? pale : c
+          })
+      return { parts: [s], grip: { at: [0, y - 0.018 * b, 0.004 * b], along: [1, 0, 0], out: [0, -1, 0] }, hangs: true }
+    },
+  ],
+  toothbrush: [
+    'מברשת שיניים',
+    ['צבעונית', 'מעץ'],
+    (o, d) => {
+      // (by the end of its handle, the bristles before the palm: to the teeth)
+      const b = o.big
+      const L = 0.175 * b
+      const paint = ink(d.pick(['#2f8fd0', '#e2574c', '#2fa56f', '#f0a52e']))
+      const c = o.style ? o.wood : paint
+      const parts = [
+        tube([[0, 0, 0], [0, L * 0.3, 0.002], [0, L * 0.62, 0], [0, L * 0.8, 0.002], [0, L, 0]], [0.0072 * b, 0.0085 * b, 0.0065 * b, 0.0055 * b, 0.0075 * b], { seg: 9, steps: 3, round: [0.005, 0.004] }).fill(c), // prettier-ignore
+        box(0.013 * b, 0.034 * b, 0.016 * b, WHITE, 4).place([0, L - 0.034 * b, 0.011 * b]),
+        box(0.0135 * b, 0.012 * b, 0.0166 * b, paint, 4).place([0, L - 0.023 * b, 0.0112 * b]),
+      ]
+      return { parts, grip: { at: [0, L * 0.22, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, L - 0.017 * b, 0.014 * b], along: [0, 0, 1] } }
+    },
+  ],
+  comb: [
+    'מסרק',
+    ['צבעוני', 'מעץ'],
+    (o) => {
+      const b = o.big
+      const [L, h] = [0.2 * b, 0.036 * b]
+      const c = o.style ? o.wood : o.main
+      const parts = [
+        tube([[0, 0, 0], [0, L * 0.34, 0.002], [0, L * 0.4, 0]], [0.0075 * b, 0.0085 * b, 0.007 * b], { seg: 9, steps: 2, round: [0.006, 0.004] }).fill(c), // prettier-ignore
+        box(0.007 * b, L * 0.64, 0.014 * b, c, 6).place([0, L * 0.36, 0]),
+      ]
+      for (let k = 0; k < 15; k++) parts.push(box(0.0038 * b, 0.0042 * b, h, c, 4).place([0, L * (0.375 + 0.0425 * k), h / 2]))
+      return { parts, grip: { at: [0, L * 0.16, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, L * 0.68, h * 0.9], along: [0, 0, 1] } }
+    },
+  ],
+  razor: [
+    'סכין גילוח',
+    ['צבעונית', 'קלאסית'],
+    (o) => {
+      const b = o.big
+      const L = 0.125 * b
+      const handle = tube([[0, 0, 0], [0, L * 0.3, -0.004], [0, L * 0.7, -0.003], [0, L, 0.006]], [0.0075 * b, 0.0085 * b, 0.0062 * b, 0.004 * b], { seg: 10, steps: 3, round: [0.006, 0.002] }) // prettier-ignore
+      const head = box(0.052 * b, 0.02 * b, 0.011 * b, o.style ? STEEL : dark(o.main, 0.8), 5).place([0, L - 0.004, 0.01 * b])
+      const blades = [0, 1].map((k) => box(0.047 * b, 0.003 * b, 0.0035 * b, STEEL, 6).place([0, L + (0.002 + 0.008 * k) * b, 0.0168 * b]))
+      return { parts: [handle.fill(o.style ? BRASS : o.main), ...(o.style ? [] : [head])], metal: [...(o.style ? [head] : []), ...blades], grip: { at: [0, L * 0.34, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, L + 0.006 * b, 0.018 * b], along: [0, 0, 1] } } // prettier-ignore
+    },
+  ],
+  foam: [
+    'קצף גילוח',
+    ['סמיך', 'דק'],
+    (o, d) => {
+      // (round the mouth from cheek to cheek and under the chin; its place is told from the lips, as the head stands)
+      const k = o.style ? 1.1 : 1.25
+      const at: [number, number, number, number][] = [[0, -0.042, -0.018, 0.027], [0, -0.024, -0.004, 0.016]] // prettier-ignore
+      for (const s of [-1, 1])
+        at.push(
+          [s * 0.024, -0.04, -0.022, 0.025],
+          [s * 0.043, -0.03, -0.042, 0.023],
+          [s * 0.057, -0.012, -0.066, 0.02],
+          [s * 0.063, 0.01, -0.086, 0.017], // prettier-ignore
+          [s * 0.036, -0.01, -0.025, 0.018],
+          [s * 0.048, 0.008, -0.044, 0.017],
+          [s * 0.058, 0.024, -0.075, 0.014],
+          [s * 0.02, -0.02, -0.01, 0.013], // prettier-ignore
+          [s * 0.01, 0.0165, -0.001, 0.0085],
+          [s * 0.022, 0.013, -0.007, 0.01],
+          [s * 0.034, 0.005, -0.018, 0.013], // prettier-ignore
+        )
+      const parts: Shape[] = at.map(([x, y, z, r], n) => blob(r * k, r > 0.0165 ? 2 : 1, (a, b, c) => 0.09 * Math.sin(a * 6 + n) * Math.sin(b * 7 + c * 5)).fill(mixC(FOAM, [0.86, 0.92, 1], d.in(0, 0.18))).place([x * 1.08, y, z + 0.006])) // prettier-ignore
+      return { parts: [merge(...parts)], grip: { at: [0, -0.04, -0.018], along: [0, 1, 0], out: [0, 0, 1] }, mouth: { at: [0, 0, 0], along: AS_HEAD } }
+    },
+  ],
+  lipstick: [
+    'שפתון',
+    ['זהב', 'שחור'],
+    (o, d) => {
+      const b = o.big
+      const c = ink(d.pick(['#c2203a', '#d6336c', '#a8243a', '#e0574f']))
+      const r = 0.0105 * b
+      const parts = [
+        spin([[0, 0], [r, 0], [r * 1.02, 0.002], [r * 1.02, 0.046 * b], [0, 0.046 * b]], 14).fill(o.style ? [0.12, 0.12, 0.14] : BRASS), // prettier-ignore
+        spin([[0, 0.044 * b], [r * 0.86, 0.044 * b], [r * 0.86, 0.06 * b], [0, 0.06 * b]], 14).fill(o.style ? BRASS : [0.94, 0.9, 0.8]), // prettier-ignore
+        // (its end is cut aslant)
+        tube([[0, 0.057 * b, 0], [0, 0.098 * b, 0], [0, 0.112 * b, 0.002 * b]], [r * 0.7, r * 0.7, r * 0.5], { seg: 12, steps: 2, round: [0.001, r * 0.4] }).fill(c), // prettier-ignore
+      ]
+      return { parts, grip: { at: [0, 0.022 * b, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, 0.112 * b, 0.004 * b], along: [0, 0.35, 0.937] } }
+    },
+  ],
+  perfume: [
+    'בושם',
+    ['עגול', 'מרובע'],
+    (o, d) => {
+      // (by its long foot, so that all of the bottle is seen over the fist; it sprays away from its bulb)
+      const b = o.big
+      const glass = ink(d.pick(['#d6408a', '#7a4fc0', '#e5781f', '#c93a4e']))
+      const [foot, h] = [0.075 * b, 0.155 * b]
+      const stem = spin([[0, 0], [0.024 * b, 0], [0.024 * b, 0.004], [0.0125 * b, 0.012 * b], [0.0125 * b, foot * 0.92], [0.02 * b, foot + 0.003], [0, foot + 0.003]], 16).fill(BRASS) // prettier-ignore
+      const body = o.style
+        ? box(0.076 * b, h - foot, 0.042 * b, glass, 5).place([0, foot, 0])
+        : spin([[0, foot], [0.018 * b, foot], [0.042 * b, foot + (h - foot) * 0.42], [0.036 * b, foot + (h - foot) * 0.76], [0.012 * b, h], [0, h]], 18).fill(glass) // prettier-ignore
+      const parts = [
+        body.shade((_x, y) => 0.8 + (0.3 * y) / h),
+        tube([[0, h + 0.016 * b, -0.006 * b], [0, h + 0.02 * b, -0.034 * b], [0, h, -0.055 * b]], 0.0036 * b, { seg: 7, steps: 3, round: [0.002, 0.002] }).fill(BRASS), // prettier-ignore
+        blob(0.023 * b, 2)
+          .fill(o.main)
+          .place([0, h - 0.018 * b, -0.062 * b], [0, 0, 0], [1, 1.2, 1]),
+      ]
+      const metal = [
+        stem,
+        spin([[0, h - 0.006], [0.0135 * b, h - 0.006], [0.0135 * b, h + 0.008 * b], [0.009 * b, h + 0.01 * b], [0.009 * b, h + 0.026 * b], [0, h + 0.028 * b]], 12).fill(BRASS), // prettier-ignore
+        tube([[0, h + 0.017 * b, 0], [0, h + 0.017 * b, 0.022 * b]], [0.005 * b, 0.0036 * b], { seg: 8, steps: 1, round: [0.002, 0.002] }).fill(BRASS), // prettier-ignore
+      ]
+      return { parts, metal, grip: { at: [0, foot * 0.55, 0], along: [0, 1, 0], out: [0, 0, 1], palm: true }, mouth: { at: [0, h + 0.017 * b, 0.03 * b], along: [0, 0, 1] } }
+    },
+  ],
+}
