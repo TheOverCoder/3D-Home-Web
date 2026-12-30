@@ -1148,7 +1148,7 @@ export const WEARS: Record<string, string[]> = {
   sunroom: ['summer', 'city'],
 }
 /** how many of those in it are children (the others are of any age) */
-export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, playroom: 0.75, workshop: 0, clinic: 0.2, bakery: 0.1, shop: 0.1, cafe: 0.1 }
+export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, playroom: 0.75, workshop: 0, clinic: 0.2, bakery: 0.1, shop: 0.1, cafe: 0.1, bar: 0 }
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]

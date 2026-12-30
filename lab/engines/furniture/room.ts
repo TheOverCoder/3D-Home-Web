@@ -259,7 +259,7 @@ function hanging(L: Layout, D: Design, d: Dice, id: RoomId, beams: number[]) {
   const long = !!over && over.x1 - over.x0 > 1.5
   const bars = L.items.filter((i) => i.kind === 'cafebar' || i.kind === 'till')
   const spots: [number, number][] =
-    SHOPS.includes(id) && bars.length
+    (SHOPS.includes(id) || id === 'bar') && bars.length
       ? bars.flatMap((i) => [-0.55, 0.55].map((k): [number, number] => [i.x + k, i.z]))
       : id === 'dining' && long && d.yes(0.4)
         ? [-0.42, 0.42].map((k): [number, number] => [over!.x + k, over!.z])
@@ -430,7 +430,11 @@ export const room: Engine<Thing> = {
       look: l.id,
       room: {
         any: ROOMS.map((r) => r.id),
-        odds: ROOMS.map((r) => (r.id === 'farm' && !['rustic', 'cottage', 'mediterranean', 'classic', 'bamboo'].includes(l.id) ? 0.2 : r.id === 'child' && l.id === 'play' ? 3 : 1)),
+        // (the bar and the party's room came after numbers that people keep: the plain dice never bring them, so an old
+        // number is the old room; they come by hand, and by the dice of their # on the page)
+        odds: ROOMS.map((r) =>
+          r.id === 'bar' || r.id === 'party' ? 0 : r.id === 'farm' && !['rustic', 'cottage', 'mediterranean', 'classic', 'bamboo'].includes(l.id) ? 0.2 : r.id === 'child' && l.id === 'play' ? 3 : 1,
+        ),
       },
       plan: { any: l.plans.map((_, k) => k + 1) },
       wide: { from: 0, to: 0.6 },
