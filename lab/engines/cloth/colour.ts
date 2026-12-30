@@ -1,3 +1,4 @@
+import { COLOURS, type ColourId } from '../../../src/life/self'
 import type { Dice } from '../base/dice'
 
 // Colours that go together. Worked out in OKLCH (how light 0 to 1, how strong 0 to about 0.3, which hue in degrees), where
@@ -211,6 +212,48 @@ export function palette(d: Dice, mood?: Mood, not: readonly string[] = []): Pale
   const out = { ...p }
   for (const r of ROLES) out[r] = jitter(p[r], d.of(r))
   return out
+}
+/** How far a colour is from one people are fond of (how light it is counts half: dark red is red). */
+const farFrom = (h: string, id: ColourId) => {
+  const [a, b] = [h, COLOURS.find((c) => c.id === id)!.hex].map((q) => lch(q)).map(([l, c, t]) => [l / 2, c * Math.cos((t * Math.PI) / 180), c * Math.sin((t * Math.PI) / 180)])
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
+/** Which of the colours people are fond of this one is. */
+export const calledOf = (h: string): ColourId => COLOURS.reduce((a, b) => (farFrom(h, b.id) < farFrom(h, a.id) ? b : a)).id
+/** Not a green among the browns: of one hue, where both have any. */
+const ofHue = (h: string, id: ColourId): boolean => {
+  const [a, b] = [lch(h), lch(COLOURS.find((c) => c.id === id)!.hex)]
+  const off = Math.abs(((a[2] - b[2] + 540) % 360) - 180)
+  return a[1] < 0.02 || b[1] < 0.03 || off < 45
+}
+/** The sets that have each of them, in which part and how near it is: looked for once. */
+const HAVE = new Map<ColourId, { p: Palette; r: 'main' | 'second' | 'accent'; near: number }[]>()
+function having(id: ColourId) {
+  let l = HAVE.get(id)
+  if (!l) {
+    l = PALETTES.flatMap((p) => (['main', 'second', 'accent'] as const).filter((r) => calledOf(p[r]) === id && ofHue(p[r], id)).map((r) => ({ p, r, near: Math.exp(-farFrom(p[r], id) * 40) })))
+    HAVE.set(id, l)
+  }
+  return l
+}
+/** A set with a colour one is fond of as its main one: a set that has it, of this mood if there is one. `all`: everything is of
+ *  it, lighter and darker, with the set's one neutral. Not one as this skin is, when there is another. */
+export function fondOf(d: Dice, mood: Mood, id: ColourId, all: boolean, skin = '#000000'): Palette {
+  const set = palette(d, mood)
+  const every = [{ p: { ...set, main: COLOURS.find((c) => c.id === id)!.hex }, r: 'main' as const, near: 1 }, ...having(id)]
+  const seen = every.filter((q) => unlike(q.p[q.r], skin) > 0.12)
+  const from = seen.length ? seen : every
+  const has = d.of('fond').pick(from, from.map(({ p, r, near }) => (p.tags.includes(mood) ? 5 : 1) * (r === 'main' ? 2 : 1) * near)) // prettier-ignore
+  const p = { ...has.p, main: has.p[has.r], ...(has.r === 'main' ? {} : { [has.r]: has.p.main }) }
+  const dyed = jitter(p.main, d.of('fond main'), 0.7)
+  const main = calledOf(dyed) === id ? dyed : p.main
+  if (!all) return { ...p, main }
+  // (yellow darkened is olive, near-black made lighter is blue, cream made darker is khaki: each keeps to what it is called)
+  const [l, c, h] = lch(main)
+  const up = l > 0.55 ? -1 : 1
+  const still = id === 'black' || id === 'white' ? 0.35 : 0.85
+  const as = (by: number) => hexOf([l + by * up, c * still, id === 'yellow' && up < 0 ? h - 60 * by : h])
+  return { ...p, main, second: as(0.2), accent: as(0.1), neutral: shade(p.neutral, { c: 0.45 }), leather: hexOf([Math.min(l, 0.34), c * 0.6, h]), thread: p.neutral }
 }
 /** The colours a print is made of, on this ground: the pattern's, the third and the fourth, each seen on it. */
 export function printed(ground: string, p: Palette, d: Dice, quiet: boolean, leafy: boolean): [second: string, third: string, fourth: string] {
