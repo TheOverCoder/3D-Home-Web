@@ -260,7 +260,7 @@ function onSkin(q: Part, p: Float32Array, trunk: Part, k: ReturnType<typeof amou
     for (let a = 0; a < 3; a++) p[c + a] += (q.p[c + a] + to[a] / sum + into[a] - p[c + a]) * w
   }
 }
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false, trunk?: Part, tucked = false): { p: Float32Array; n: Float32Array } {
+function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false, trunk?: Part, tucked = false, boot = 0): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -284,8 +284,11 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
   buckled(q, p)
   // (a bare trunk goes in under the trousers' waist)
   if (tucked) for (let c = 0; c < n * 3; c += 3) for (let a = 0; a < 3; a++) p[c + a] -= q.n[c + a] * 0.012 * smooth(1.035, 1.0, q.p[c + 1])
-  // what is worn over all gives a little more room to a belly and hips than what is under it
-  const room = q.card.slot === 'over' ? Math.min(0.026, 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1)) : 0
+  // (what is in a boot is held to the leg, from a little over its edge down: a narrow trouser's folds do not come out through it)
+  if (boot) for (let c = 0; c < n * 3; c += 3) for (let a = 0; a < 3; a++) p[c + a] -= q.n[c + a] * 0.0075 * smooth(boot + 0.03, boot - 0.012, q.p[c + 1])
+  // what is worn over all gives a little more room to the waistband under it, to a belly and to hips
+  const room =
+    q.card.slot === 'over' || (q.card.slot === 'back' && thick > 0.013) ? Math.min(0.03, 0.008 + 0.02 * shape.belly + 0.05 * Math.max(0, shape.hip - 1) + 0.03 * Math.max(0, shape.waist - 1)) : 0
   const given = (x: number, y: number, z: number) => {
     const w = room * smooth(1.22, 1.04, y)
     const l = Math.hypot(x, z) || 1
@@ -299,7 +302,14 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
       p[c * 3 + 2] += dz
     }
   // (a strap goes over a jacket as over a shirt: as much further out as the jacket is thick)
-  if (thick && q.card.slot === 'neck')
+  if (thick && q.card.slot === 'hat')
+    // (a hood's cape lies on the shoulders, over what is worn there)
+    for (let c = 0; c < n * 3; c += 3) {
+      const [x, y, z] = [q.p[c], Math.max(0, q.p[c + 1] - 1.33), q.p[c + 2] + 0.014]
+      const by = (thick * smooth(1.5, 1.45, q.p[c + 1])) / (Math.hypot(x, y, z) || 1)
+      for (const [a, d] of [x, y, z].entries()) p[c + a] += d * by
+    }
+  else if (thick && q.card.slot === 'neck')
     // (a scarf over a coat: further out all round the neck)
     for (let c = 0; c < n; c++) {
       const [x, z] = [q.p[c * 3], q.p[c * 3 + 2] + 0.014]
@@ -312,9 +322,16 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
       const straps = w.name === 'strap' || w.name === 'straps'
       const behind = q.card.id === 'backpack'
       for (let c = w.v0; c < w.v1; c++) {
-        if (straps) for (let a = 0; a < 3; a++) p[c * 3 + a] += q.n[c * 3 + a] * thick
-        else if (behind) p[c * 3 + 2] -= thick
-        else p[c * 3] += thick
+        if (straps) {
+          // (away from the trunk, and up on a shoulder: both edges of it alike)
+          const [x, y, z] = [q.p[c * 3], Math.max(0, q.p[c * 3 + 1] - 1.33) * 1.6, q.p[c * 3 + 2] + 0.014]
+          const l = Math.hypot(x, y, z) || 1
+          for (const [a, d] of [x, y, z].entries()) p[c * 3 + a] += (d / l) * thick
+        } else if (behind) p[c * 3 + 2] -= thick
+        else {
+          p[c * 3] += thick * 0.66
+          p[c * 3 + 2] -= thick * 0.75
+        }
       }
     }
   if (q.card.slot === 'hair' && r.comb) combed(p, r.comb, hs, k)
@@ -331,11 +348,29 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
     }
   // (a corner that is covered but holds a triangle that is not: it goes in under what covers it, so no edge is torn)
   // (a collar's leaves stand out from the cloth: they go in further)
+  const soft = q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'socks'
   const under = (name: string) => (q.card.slot === 'bottom' ? 0.016 : name === 'collar' ? 0.02 : 0.009)
-  if (!q.info.pieces.some((w) => w.way.whole))
-    for (const w of q.info.pieces) {
+  // (what moves whole, a button or a buckle, has its own way below: a shirt's buttons stay on it, so it is not pressed)
+  // (under the waist it is: there a dress lies in a jacket's hem as a skirt does. A bib's straps lie over the shirt:
+  // pressed, they would go in under it, and the bib itself half as far)
+  const buttoned = q.info.pieces.some((w) => w.way.whole)
+  const pressedAt = (c: number, name: string) => {
+    if (!buttoned) return 1
+    const y = q.p[c * 3 + 1]
+    return q.card.slot === 'bottom' ? (q.card.tags?.includes('bib') ? Math.max(name === 'bib' ? 0.5 : 0, smooth(1.06, 1.0, y)) : 1) : y > 0.98 && Math.abs(q.p[c * 3]) < 0.3 ? 0 : 1
+  }
+  for (const w of q.info.pieces)
+    if (!w.way.whole) {
       const by = under(w.name)
-      for (let c = w.v0; c < w.v1; c++) if (!hidden[c]) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * by
+      for (let c = w.v0; c < w.v1; c++) {
+        // (what is seen close under another garment's edge is pressed in by it, the darker it lies there the more: else a
+        // hem, a cuff or a lapel is torn by what is under it)
+        // (a dress's skirt as a skirt; a trouser leg's end is dark by the shoe, and lies over it)
+        const skirt = q.card.slot === 'bottom' || (q.card.slot === 'top' && buttoned && q.p[c * 3 + 1] < 0.98)
+        const press = !hidden[c] ? 1 : soft && !(q.card.slot === 'bottom' && !boot && q.p[c * 3 + 1] < 0.3) ? (skirt ? 1 : 0.6) * smooth(13, 6, hidden[c]) : 0
+        const much = press && (skirt ? Math.max(by, 0.016) : by) * press * pressedAt(c, w.name)
+        if (much) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * much
+      }
     }
   const old = new Float32Array(n * 3)
   const now = new Float32Array(n * 3)
@@ -593,6 +628,21 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
       const v = o.over[q.info.id]
       if (v) for (let k = 0; k < n; k++) light[k] = v[k] && light[k] ? Math.max(1, Math.round((light[k] * v[k]) / 15)) : 0
     }
+    // (a corner that is seen with none about it seen is a slip of the light: it would stand out as a speck)
+    if (light.includes(0)) {
+      const weld = (q.weld ??= weldOf(q.p))
+      const about = new Uint8Array(n)
+      for (let k = 0; k < q.i.length; k += 3) for (let j = 0; j < 3; j++) if (light[q.i[k + ((j + 1) % 3)]] || light[q.i[k + ((j + 2) % 3)]]) about[weld[q.i[k + j]]] = 1
+      for (let v = 0; v < n; v++) if (!about[weld[v]]) light[v] = 0
+    }
+    // (a bow at the waist goes whole under a hem that covers some of it, and a pocket's edge under one that covers most:
+    // what is left of them hangs out as rags)
+    if (q.card.slot === 'bottom')
+      for (const w of q.info.pieces) {
+        const most = w.name === 'tie' || w.name === 'cords' ? 0.15 : w.name === 'seams' ? 0.1 : 1
+        const under = light.subarray(w.v0, w.v1)
+        if (under.filter((v) => !v).length > under.length * most) under.fill(0)
+      }
     const to = new Int32Array(n).fill(-1)
     const tri: number[] = []
     let count = 0
@@ -622,11 +672,23 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const face = new Face(r)
   /** how much further out than over a shirt a strap, a scarf lies */
   const cards = parts.map((q) => q.card)
-  const over = cards.some((c) => c.slot === 'over')
+  const over = Math.max(0, ...cards.map((c) => (c.slot === 'over' ? (c.bulk ?? 1) : 0)))
   const hooded = cards.some((c) => c.tags?.includes('hood') && c.slot !== 'hat')
   const bulk = cards.find((c) => c.slot === 'top')?.bulk ?? 1
   const naked = parts.find((q) => q.card.tags?.includes('shirtless'))
-  const off = (c: Card) => (c.slot === 'back' ? (over ? 0.016 : 0) : wound(c) ? (bulk - 1) * 0.004 + (over && !c.tuck ? 0.014 : 0) : 0)
+  const caped = parts.find((q) => q.card.slot === 'hat' && q.info.pieces.some((w) => w.way.drape))?.card
+  const off = (c: Card) =>
+    c === caped
+      ? 0.008 + (bulk - 1) * 0.006 + (over ? 0.012 : 0)
+      : c.slot === 'back'
+        ? (bulk - 1) * 0.005 + (over ? 0.008 + 0.006 * over : 0)
+        : wound(c)
+          ? (bulk - 1) * 0.004 + (over && !c.tuck ? 0.014 : 0)
+          : 0
+  // (how high a boot goes, for what is worn in it)
+  const shod = parts.find((q) => q.card.slot === 'shoes')
+  const boot = shod ? shod.info.lo[1] + shod.info.size[1] : 0
+  const inBoot = (c: Card) => (boot > 0.13 && (c.slot === 'socks' || c.slot === 'bottom') && goesOver(shod!.card, c) ? boot : 0)
   let [v0, i0] = [0, 0]
   const joints = jointsOf(shape)
   // (where the hands hang: from the wrist's height down to the finger tips')
@@ -643,7 +705,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const limbs: number[] = []
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded, q.card.slot === 'bottom' ? naked : undefined, q === naked && cards.some((c) => c.slot === 'bottom'))
+    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded, q.card.slot === 'bottom' ? naked : undefined, q === naked && cards.some((c) => c.slot === 'bottom'), inBoot(q.card))
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))

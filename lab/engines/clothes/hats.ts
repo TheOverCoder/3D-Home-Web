@@ -852,17 +852,28 @@ function kerchief(s: Self, o: HatWish): Hat {
     // over the hair from the brow, tied behind or on top
     const press = pressOf(o)!
     const foot = edgeOf(press)
-    const N = 36
+    const N = 52
+    const nape = o.tie === 'nape'
+    // (drawn to its knot: folds run out from there over the back and the sides, and the edge over the brow is folded over
+    // twice; without them a smooth round cap is a helmet)
+    const knot: V3 = nape ? [0, foot(-0.12, 0) + 0.004, Z - D] : [0, foot(0.1, 0) + 0.014, Z + D]
     const g = domed(
       N,
       foot,
-      0.137,
-      (a, q, [x, y, z]) => {
-        const f = 0.0016 * Math.sin(a * 7 + q * 5) * Math.sin(Math.PI * q)
-        return [x * (1 + f * 4), y + f, z - 0.004 * q]
+      0.129,
+      (_a, q, [x, y, z]) => {
+        const far = Math.hypot(x, y - knot[1], z - knot[2])
+        const turn = Math.atan2(x, Math.max(0.004, y - knot[1] + 0.012))
+        const drawn = 0.0095 * Math.sin(turn * 9 + 0.8 * Math.sin(turn * 3)) * smooth(0.25, 0.06, far) * smooth(0.004, 0.03, far)
+        const down = y - foot(z, x)
+        const brow = 0.0042 * Math.sin((down / 0.023) * Math.PI * 2 + x * 9) * smooth(0.06, 0.03, down) * smooth(0.08, 0.14, far)
+        const full = nape ? 0.008 * Math.exp(-(((down - 0.045) / 0.03) ** 2)) * smooth(-0.03, -0.09, z) : 0
+        const l = Math.hypot(x, z - Z) || 1
+        const out = (drawn + brow + full) * smooth(1, 0.8, q)
+        return [x + (x / l) * out, y, z + ((z - Z) / l) * out - 0.004 * q]
       },
-      2.25,
-      7,
+      2.2,
+      13,
       0.995,
     )
     const h = new Hull()
@@ -876,17 +887,17 @@ function kerchief(s: Self, o: HatWish): Hat {
         return { uv: [q.p[0] * m, (q.p[2] - Z) * m], seam: [q.v - 0.012, q.u, 9, 0], m: o.split === 'edge' ? clamp(0.5 + (0.02 - q.v) * 120) : 0 }
       },
     })
-    // its rolled edge
+    // its edge, sewn over (thin: a thick roll is a brim)
     const roll = round(28, (a) => {
-      const b = at(a, 0, 0.99, 0.0035)
-      return [b[0], foot(b[2], 0) + 0.007, b[2]] as V3
+      const b = at(a, 0, 0.99, 0.0012)
+      return [b[0], foot(b[2], 0) + 0.004, b[2]] as V3
     })
-    h.rope(roll, 0.0062, 6, true)
-    if (o.tie === 'nape') {
+    h.rope(roll, 0.0034, 5, true)
+    if (nape) {
       const k: V3 = [0, foot(-0.12, 0) + 0.004, Z - D - 0.008]
-      h.ball(k, [0.013, 0, 0], [0, 0.011, 0], [0, 0, 0.011], { sides: 9, rings: 6 })
+      h.ball(k, [0.0185, 0, 0], [0, 0.014, 0], [0, 0, 0.0135], { sides: 12, rings: 7, lumps: (a, b) => 0.13 * Math.sin(a * 3 + b * 4) })
       for (const q of [1, -1]) {
-        const p = (t: number): V3 => [q * (0.006 + 0.034 * t), k[1] - 0.085 * t, k[2] - 0.004 - 0.012 * Math.sin(t * 2.4)]
+        const p = (t: number): V3 => [q * (0.006 + 0.044 * t), k[1] - 0.085 * t, k[2] - 0.004 - 0.012 * Math.sin(t * 2.4)]
         h.ribbon(
           [p(0), p(0.3), p(0.65), p(1)],
           () => norm([1, q * 0.4, 0]),
@@ -1533,8 +1544,9 @@ function hoodUp(s: Self, o: HatWish): Hat {
     return smin(smin(a, c, 0.05), point > 0.004 ? end : 1, 0.03)
   }
   const onBody = body.trunk(0.3, 0.034)
-  /** the cape on its shoulders ends in a round */
-  const round1 = (x: number, z: number) => (Math.hypot(x / 0.182, (z + 0.012) / 0.155) - 1) * 0.16
+  /** the cape ends in a round over the shoulders, and at one height before and behind: there it hangs down, and a round seen
+   *  from above would run along the cloth and tear it */
+  const ends: Sdf = (x, y, z) => smax((Math.hypot(x / 0.186, (z + 0.012) / 0.21) - 1) * 0.17, 1.312 - y, 0.05)
   const f: Sdf = (px, py, pz) => {
     const [x, y, z] = toHead(body, [px, py, pz])
     const fold = 0.0026 * Math.sin((y * 0.7 + Math.abs(x) * 0.6 + z * 0.35) * 150 + 2.2 * lumps(x * 20, y * 20, z * 20, 6)) * smooth(0.0, -0.08, y)
@@ -1549,7 +1561,7 @@ function hoodUp(s: Self, o: HatWish): Hat {
         { end: 0.02 },
       )(px, py, pz) -
       0.0034 * Math.sin((py * 1.2 + px * 0.6) * 95)
-    const lay = smax(smax(Math.abs(onBody(px, py, pz) - 0.004 - 0.0024 * Math.sin(Math.atan2(px, pz) * 9)) - 0.007, round1(px, pz), 0.006), 1.25 - py, 0.006)
+    const lay = smax(Math.abs(onBody(px, py, pz) - 0.004 - 0.0024 * Math.sin(Math.atan2(px, pz) * 9)) - 0.007, ends(px, py, pz), 0.006)
     return smax(smin(smin(a, neck, 0.024), lay, 0.02), -face(x, y, z) * B, 0.006)
   }
   const [atHead, atChest] = [s.rigid('head')(), s.rigid('chest')()]
@@ -1568,7 +1580,7 @@ function hoodUp(s: Self, o: HatWish): Hat {
       uv: (x, y, z) => [Math.abs(Math.atan2(x, z)) * 0.11, y],
       seam: (px, py, pz) => {
         const [x, y, z] = toHead(body, [px, py, pz])
-        return [face(x, y, z) - 0.014, Math.atan2(x, y) * 0.09, -round1(px, pz) - 0.01, Math.atan2(px, pz) * 0.18]
+        return [face(x, y, z) - 0.014, Math.atan2(x, y) * 0.09, -ends(px, py, pz) - 0.01, Math.atan2(px, pz) * 0.18]
       },
       bones: (x, y, z) => {
         const k = smooth(1.46, 1.535, y)
@@ -1610,7 +1622,9 @@ function hoodUp(s: Self, o: HatWish): Hat {
         if (py > 1.5 && deep > -0.018 && face(x, y, z) > 0.012) return -0.02
         const inside = deep < -0.002
         if (py > 1.5) return Math.max(inside ? Math.min(z - 0.03, y + 0.055 + 0.6 * Math.max(0, z)) : -0.02, inside ? -1 : Math.min(z - 0.03, y + 0.12)) * B
-        return round1(px, pz) < -0.03 || onBody(px, py, pz) > -0.026 ? -0.02 : 1
+        // (hair is cut off where the cape ends; arms and hands beside it are not)
+        if (Math.abs(px) > 0.15 && body.armT(px, py, pz) > 0.12) return 1
+        return ends(px, py, pz) < -0.03 || onBody(px, py, pz) > -0.026 ? -0.02 : 1
       },
     ],
   }
@@ -1655,7 +1669,7 @@ export function pressOf(o: HatWish): Press | undefined {
     case 'ushanka':
       return P(o.flaps ? -0.04 : 0.046, 0.04, 0.088, 0.105)
     case 'kerchief':
-      return o.tie === 'chin' ? P(-0.07, 0, 0.088, 0.104, 0, -0.015) : P(o.tie === 'nape' ? 0.034 : 0.05, o.tie === 'nape' ? 0.4 : 0.2, 0.088, 0.1045)
+      return o.tie === 'chin' ? P(-0.07, 0, 0.088, 0.104, 0, -0.015) : P(o.tie === 'nape' ? 0.027 : 0.05, o.tie === 'nape' ? 0.3 : 0.2, 0.088, 0.1045)
     case 'turban':
       return P(0.046, 0.1, 0.09, 0.106)
     case 'bonnet':

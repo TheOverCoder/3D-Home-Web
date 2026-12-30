@@ -22,6 +22,8 @@
 | W19 | במנוע המקומות (בדף הניסיון, לא במשחק): במעט טירות וכפרי אגדה אין מקום לכוורות או ללוח, והדף עובר למספר הבא | כלום | פתוח, קטן |
 | W25 | במנוע החיים (בדף הניסיון, לא במשחק): שניים שנושאים ספסל החזיקו אותו, בשני עולמות מתוך 160, סנטימטר או שניים רחוק מדי | כלום: זה עוד לא במשחק | לשים לב: לא חזר ב-160 עולמות |
 | W26 | במנוע החיים (בדף הניסיון, לא במשחק): מי שנכנס לתא שירותים נעלם מאחורי הדלת בלי שיד נוגעת בידית | כלום: זה עוד לא במשחק | פתוח |
+| W25 | במנוע החיים (בדף הניסיון, לא במשחק): לעיתים נדירות מישהו נקרא לסצנה לפני ששטף ידיים אחרי השירותים, ושניים שנושאים ספסל מחזיקים אותו כמה מילימטרים רחוק מדי | כלום: זה עוד לא במשחק | פתוח: שתי בדיקות אדומות |
+| W27 | במנוע הבגדים (בדף הניסיון, לא במשחק): בכמה זוגות בגדים בודדים בד מציץ דרך בד (גרב מעל מכנס צר, שמלה מתחת לבלייזר) | כלום: זה עוד לא במשחק | פתוח: קטן |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -293,6 +295,18 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - **Fix's idea:** the last second of the way in and the first of the way out are played as those acts (`lab/engines/life/play.ts`),
   with the leaf where the hand is. A player sees a door that is opened.
 - **Check:** a test in `play.test.ts`: the hand is at the handle as the door goes.
+
+### W27. Cloth through cloth, what is left after the forties (the lab, not the game)
+
+- **What:** single pairs of garments, each on one body of the 160 looked at: a sock's edge comes out in points over a narrow
+  trouser leg above clogs (4415810); a silk dress stands before a blazer's hem on one side (6323402); an end of a trouser pocket's
+  thread shows under a denim jacket (7054384); a skirt's button lies on a jumper's hem (1845902); a thread or two of overalls by the
+  edge of an open cardigan (1545137).
+- **To see:** the engines page, `#checks/forty/1` to `/3`, the person of that seed.
+- **Fix's idea:** `shaped` in `lab/people/engine/assemble.ts` presses in what is hidden or dark; it does not know which way the outer
+  garment was bent. Pressing socks further brings the foot out through them (tried). Better: hold the inner corner under the outer
+  garment's own surface, or, for a pair that comes again, a line in `lab/people/engine/rules.ts`.
+- **Check:** the same people again, and `lab/people/engine/engine.test.ts`.
 
 ### W12. The edit mode's camera over the park
 

@@ -42,7 +42,7 @@ it('says of every top and all that is worn on the legs how it lies, as measured'
     [0, 0.3, 0.6, Math.PI - 0.6, Math.PI - 0.3, Math.PI],
     [0, 0.5, 1, 1.6, 2.1, 2.6, Math.PI],
   ]
-  const trunk = round(bare, (y) => [0, y, 0], [1.25, 1.16, 1.06, 0.98], front)
+  const trunk = round(bare, (y) => [0, y, 0], [1.25, 1.16, 1.06, 0.98, 1.085], front)
   const legs = round(bare, (y) => [0.094, y, 0], [0.8, 0.7, 0.6, 0.4, 0.3, 0.2], side)
   const arm = [0.7, 0.75].flatMap((t) => round(bare, () => armLine(t), [0], [0, 1.6, Math.PI]).flat())
   const [said, is]: [string, string][][] = [[], []]
@@ -53,9 +53,9 @@ it('says of every top and all that is worn on the legs how it lies, as measured'
     const cloth = pieces.map((p) => p.f)
     const whole = !!c.instead?.includes('bottom')
     const skirt = !pieces.some((p) => p.name === 'trousers')
-    // (a top that hangs out lies over the trousers at the hip, not on the body)
+    // (a top that hangs out lies over the trousers from their waistband down, not on the body)
     const on = [
-      ...(top ? [word(mean(cloth, (c.tuck || whole ? trunk : trunk.slice(0, 3)).flat()), RULE.trunk)] : []),
+      ...(top ? [word(mean(cloth, (c.tuck || whole ? trunk.slice(0, 4) : [trunk[0], trunk[1], trunk[4]]).flat()), RULE.trunk)] : []),
       ...(!top || whole ? [skirt ? word(mean(cloth, [...legs[0], ...legs[1]]), RULE.skirt) : word(mean(cloth, legs.flat()), RULE.leg)] : []),
     ]
     const short = (top && mean(cloth, arm) === null) || ((!top || whole) && mean(cloth, legs[4]) === null)

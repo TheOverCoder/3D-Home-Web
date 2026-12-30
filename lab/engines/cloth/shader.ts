@@ -1,4 +1,5 @@
 import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, FloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three'
+import { LEG_AT } from '../../people/cut'
 import { SIDE } from './motifs'
 import { ALL_ROUND, EDGE_FROM, EDGE_ROW, HIGH, pictures, PRINT_ROW, PRINTS_A_ROW, STEPS, WIDE } from './patterns'
 import { LAYERS, PLACE_NAMES, PLACES, PRINT_NAMES, PRINT_SIDE, SIZES, want, type PrintName } from './prints'
@@ -62,7 +63,7 @@ if ( print > 0.5 ) {
     far = behind ? 0.0 : 0.25;
   } else if ( at == ${place('sleeve')} ) { side = x - ${f(PLACES.sleeve.x)}; far = way < 0.0 || abs( side ) > 0.1 ? 0.25 : 0.0; }
   else if ( at == ${place('elbows')} ) { side = x > 0.0 ? 0.1875 - x : - 0.1875 - x; far = abs( x ) < 0.08 ? 0.25 : 0.0; }
-  else if ( at == ${place('knee')} || at == ${place('knees')} || at == ${place('shin')} ) { side = x * way - ( at == ${place('shin')} ? ${f(PLACES.shin.x)} : 0.0 ); far = abs( side ) > 0.15 || ( at != ${place('knees')} && way < 0.0 ) ? 0.25 : 0.0; }
+  else if ( at == ${place('knee')} || at == ${place('knees')} || at == ${place('shin')} ) { float leg = x < 0.0 ? - 1.0 : 1.0; side = x - leg * ${f(LEG_AT)} - ( at == ${place('shin')} ? ${f(PLACES.shin.x)} : 0.0 ); far = abs( side ) > 0.08 || ( at != ${place('knees')} && leg < 0.0 ) ? 0.25 : 0.0; }
   else { side = x - ( ${(['heart', 'neck', 'pocket', 'skirt', 'low'] as const).map((n) => `at == ${place(n)} ? ${f(PLACES[n].x)} : `).join('')}0.0 ); far = behind ? 0.25 : 0.0; }
 }
 `
@@ -143,7 +144,7 @@ vec4 pattern( int row, vec4 a, vec2 uv, vec2 fu ) {
     float x = smoothstep( - 0.1, 0.35, sin( s * 6.283 ) ), y = smoothstep( 0.45, 0.8, sin( s * 6.283 * 0.5 + 2.4 ) ), z = smoothstep( 0.6, 0.9, sin( s * 6.283 * 0.5 + 5.2 ) ); x *= 0.7 + 0.3 * m; return vec4( x * ( 1.0 - y ) * ( 1.0 - z ), y * ( 1.0 - z ), z, 0.0 ); }
   if ( b.x < 3.5 ) { p += 1.3 * vec2( ring3( p + 5.0, n ), ring3( p + 11.0, n ) ); float u = abs( ring3( p, n ) - 0.5 ), v = abs( ring3( p * 2.0 + 17.0, n * 2.0 ) - 0.5 ); return vec4( clamp( exp( - u * u * 900.0 ) + 0.5 * exp( - v * v * 2500.0 ), 0.0, 1.0 ) * 0.8, 0.0, 0.0, 0.0 ); }
   if ( b.x < 4.5 ) { p += 0.5 * vec2( ring( p * 2.0 + 5.0, n * 2.0 ), ring( p * 2.0 + 11.0, n * 2.0 ) ); float u = ring( p, n ) * 0.8 + ring( p * 2.0 + 3.7, n * 2.0 ) * 0.2; e = max( e, 0.012 ); return vec4( smoothstep( 0.55 - e, 0.55 + e, u ), 0.0, 0.0, 0.0 ); }
-  { vec2 i = floor( q * vec2( 0.4, 0.8 ) ), o = fract( q * vec2( 0.4, 0.8 ) ) - 0.5; float h = h21( i ), g = 1.0 - smoothstep( 0.2, 0.5, length( o ) ); float m = ring( uv * 96.0, 96.0 ); return vec4( mix( vec3( 0.25 * m + step( 0.84, h ) * g * 0.8, step( h, 0.1 ) * g, 0.0 ), mean.rgb, smoothstep( 0.4, 1.0, fm * 0.8 ) ), 0.0 ); } // flecks
+  { vec2 i = floor( q * vec2( 0.4, 0.8 ) ), o = fract( q * vec2( 0.4, 0.8 ) ) - 0.5; float h = h21( i ), g = 1.0 - smoothstep( 0.2, 0.5, length( o ) ); float m = ring( uv * 96.0, 96.0 ); return vec4( mix( vec3( 0.25 * m + step( 0.84, h ) * g * 0.45, step( h, 0.1 ) * g * 0.5, 0.0 ), mean.rgb, smoothstep( 0.2, 0.6, fm * 0.8 ) ), 0.0 ); } // flecks
 }
 
 // ── how the cloth is made: its threads, its folds, how it takes light ──
