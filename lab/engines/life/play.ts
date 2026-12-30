@@ -361,7 +361,8 @@ export class Play {
     const a = act ? ACTS.get(act) : undefined
     let rest: Rest = a && !a.upper ? a.rest : m.seat ? 'chair' : 'stand'
     // (whoever leans on the wall turns their back to it)
-    const yaw = this.leans(act, m) ? m.yaw + Math.PI : here.yaw
+    const yaw = this.leans(act, m) ? m.yaw + Math.PI : m.yaw
+    if (yaw !== m.yaw) told.yaw = yaw
     const next = l[here.k + 1]
     if (next?.way || (next && rest !== 'stand' && !next.seat)) {
       const ahead = next.way ? track(next.way, next.walk ?? 1.1).heads(0) : next.yaw
@@ -380,7 +381,7 @@ export class Play {
       if (t > m.to - pre - turn - up) return { ...told, yaw: this.isUp(q) ? ahead : yaw, act: null }
     }
     // (turned to it, and then into it)
-    return Math.abs(wrap(q.yaw - yaw)) > 0.05 ? { ...told, yaw } : { ...told, yaw, act: act ?? (t < begins ? told.act : null), rest, round }
+    return Math.abs(wrap(q.yaw - yaw)) > 0.05 ? told : { ...told, act: act ?? (t < begins ? told.act : null), rest, round }
   }
   /** The act of someone's move; those who talk change parts: one tells and the others listen, in turn. */
   private role(id: string, m: Move, t: number, round: number): string | undefined {
