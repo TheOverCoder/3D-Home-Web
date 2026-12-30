@@ -7,6 +7,7 @@ import { MOODS } from '../../people/engine/recipe'
 import type { Values } from '../base/rows'
 import motion, { ACTS, FACES, type Mover, type Rest } from '../motion/engine'
 import { seatFor, type Refs } from '../motion/needs'
+import { pieceBefore } from '../motion/stood'
 import { build, discard, type Built } from '../base/thing'
 
 // The picture itself: what the eye follows (all of them, a hand, the face), and four side by side, each in a quarter of the
@@ -18,9 +19,13 @@ class Under {
   readonly root = new THREE.Group()
   private built: Built | null = null
   private at: readonly [number, number, number] = [0, 0, 0]
-  constructor(into: THREE.Object3D, how: Values, refs: Refs) {
+  /** what the act is done at (a sink, a screen), before them */
+  private piece: Built | null = null
+  constructor(into: THREE.Object3D, how: Values, refs: Refs, mover: Mover) {
     into.add(this.root)
     const act = ACTS.get(how.act as string)
+    this.piece = pieceBefore(act, mover, refs)
+    if (this.piece) into.add(this.piece.root)
     if (act?.on || (how.rest !== 'chair' && act?.rest !== 'chair')) return
     const { thing, at } = seatFor(act, ACTS.get('sit')!, refs)
     this.at = at
@@ -37,6 +42,8 @@ class Under {
   drop() {
     this.root.removeFromParent()
     if (this.built) discard(this.built)
+    this.piece?.root.removeFromParent()
+    if (this.piece) discard(this.piece)
   }
 }
 /** one of the four */
@@ -102,7 +109,7 @@ export class Eye {
     const mover = motion.make(how, seed)
     mover.meet(person)
     mover.ground = 'stays'
-    const under = new Under(this.stage.scene, how, refs)
+    const under = new Under(this.stage.scene, how, refs, mover)
     mover.rest(how.rest as Rest, under.high)
     const hands = new InHands(person, mover)
     hands.ask(how.act as string, seed, null, { refs, age })

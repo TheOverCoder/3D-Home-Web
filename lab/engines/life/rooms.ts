@@ -43,6 +43,9 @@ export type RoomIn = {
   door: P
   /** where its television's screen is, and how high (none: it has none) */
   tv?: [x: number, y: number, z: number]
+  /** the pieces one stands at (a sink, a stove, a counter), by where one stands: how high its edge is and how far before the
+   *  feet (metres), for the mover (`before`) */
+  edges: { at: P; rim: number; front: number }[]
   /** what it is made again from, for whoever draws it (`furnish(values, seed, undefined, ask)`) */
   values: Values
   seed: number
@@ -64,6 +67,8 @@ const minus = ([x0, x1, z0, z1]: Rect, [a0, a1, b0, b1]: Rect): Rect[] => {
 const turn = (x: number, z: number, yaw: number): P => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)]
 const plus = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]]
 /** the ground's step (src/life/ground.ts) */
+/** room to lie before a screen: half its width, and its length away from the screen */
+const LIE = [0.35, 1.9]
 const CELL = 0.25
 
 /** The room of one house where it stands, or none. `grid`: the place's middle and reach, so that the room is tried on the
@@ -130,13 +135,16 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     const look = (x: number, z: number, to: number, at: [number, number] = [x, z]) => ({ foot: out(x, z), at: out(...at), yaw: yaw + to })
     const mid = out(0, 0)
     const home = `${id}:door${k}`
-    const inner = [hz - 0.5, 0, hz * 0.5, -hz * 0.5].map((z) => look(-hx + 0.4, z, -Math.PI / 2, [-hx - 0.2, z]))
-    const edge = [0, -hx * 0.5, hx * 0.5, -hx + 0.5, hx - 0.6].map((x) => look(x, hz - 0.4, 0, [x, hz + 0.2]))
-    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...inner.slice(0, 2), ...edge, ...inner.slice(2)] }]
+    const inner = [hz - 0.5, 0, hz * 0.5, -hz * 0.5].map((z) => look(-hx + 0.4, z, -Math.PI / 2, [-hx - 0.25, z]))
+    const edge = [0, -hx * 0.5, hx * 0.5, -hx + 0.5, hx - 0.6].map((x) => look(x, hz - 0.4, 0, [x, hz + 0.25]))
+    // (the rest of the home is behind its inner door: whoever goes home goes on through it, out of sight (play.ts); a
+    // room without one has it over a cut edge. The spot's `at` is where they are seen no more)
+    const c = closet ? (closet.x0 + closet.x1) / 2 : 0
+    const through = closet ? [0.45, 0.6].map((x) => look(hx - x, c - 0.32, Math.PI / 2, [hx + T / 2, c - 0.32])) : []
+    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)] }]
     if (closet) {
-      const c = (closet.x0 + closet.x1) / 2
       const thing = `${id}:in:toilet`
-      wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c, Math.PI / 2, [hx, c])) })
+      wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c + 0.32, Math.PI / 2, [hx, c + 0.32])) })
       // (beside the door, their back to the wall; or a step back from it, looking at it)
       const beside = [0.85, 1.05, 1.3, 1.6].map((z) => look(hx - 0.45, c - z, -Math.PI / 2))
       const back = [
@@ -155,8 +163,36 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     wants.push(...indoors(id, all, mid))
     const screen = R.L.items.find((q) => q.kind === 'television')
     const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
+    if (screen) {
+      // free floor before the screen, turned to it: 1.2 to 2 m from it, with room to lie there, feet away from it
+      const [dx, dz] = [Math.sin(screen.turn), Math.cos(screen.turn)]
+      const lies = (x: number, z: number) => {
+        const ends = [[x - dz * LIE[0], z + dx * LIE[0]], [x + dz * LIE[0], z - dx * LIE[0]], [x - dz * LIE[0] + dx * LIE[1], z + dx * LIE[0] + dz * LIE[1]], [x + dz * LIE[0] + dx * LIE[1], z - dx * LIE[0] + dz * LIE[1]]] // prettier-ignore
+        const bed: Rect = [Math.min(...ends.map((e) => e[0])), Math.max(...ends.map((e) => e[0])), Math.min(...ends.map((e) => e[1])), Math.max(...ends.map((e) => e[1]))]
+        return bed[0] > -hx && bed[1] < hx && bed[2] > -hz && bed[3] < hz && pieces.every((q) => q[0] > bed[1] || q[1] < bed[0] || q[2] > bed[3] || q[3] < bed[2])
+      }
+      const tries = [1.6, 1.3, 1.9]
+        .flatMap((far) => [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2].map((side): [number, number] => [screen.x + dx * far - dz * side, screen.z + dz * far + dx * side]))
+        .filter((q) => lies(...q))
+      if (tries.length)
+        wants.push({
+          id: `${id}:in:screen`,
+          sort: 'screen',
+          thing: `${id}:in:screen`,
+          many: 1,
+          first: 2,
+          tries: tries.map(([x, z]) => look(x, z, Math.atan2(screen.x - x, screen.z - z), [screen.x, screen.z])),
+        })
+    }
+    // the edge of what one stands at: the nearest piece before the feet, a chest high at most (over that it is a hood)
+    const edges = R.stands.flatMap((m) => {
+      const [x, z, t] = [m.at[0], m.at[2], m.turn ?? 0]
+      const near = (q: (typeof R.L.items)[number]) => Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - z, 0, z - q.z1))
+      const piece = R.L.items.filter((q) => !q.soft && q.y1 - FY > 0.5 && near(q) < 0.6 && (q.x - x) * Math.sin(t) + (q.z - z) * Math.cos(t) > 0).sort((a, b) => near(a) - near(b))[0]
+      return piece ? [{ at: out(x, z), rim: piece.y1 - FY > 1.2 ? 0.9 : piece.y1 - FY, front: Math.max(0.2, near(piece)) }] : []
+    })
     const fitted: Fitted = {
-      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, values, seed: made.seed, ask },
+      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, edges, values, seed: made.seed, ask },
       boxes,
       wants,
     }

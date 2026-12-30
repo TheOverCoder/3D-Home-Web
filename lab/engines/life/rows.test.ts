@@ -72,8 +72,8 @@ test('each act, tool, picture and name of the rows is there', () => {
   }
 })
 
-/** Sorts that rows ask for and no place has yet: a booth in the yard, and rooms (update-v1/behaviour/E-rooms.md) empty this list. */
-const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait', 'basin'])
+/** Sorts that rows ask for and no place has yet: a booth in the yard empties this list. */
+const LATER: ReadonlySet<Sort> = new Set(['toilet', 'wait'])
 test('every sort and every need, for the grown and the child, and each life its own', () => {
   for (const s of SORTS) expect(offers.filter((o) => o.by.includes(s)).length, s).toBeGreaterThan(0)
   for (const p of PEOPLE) {
@@ -92,10 +92,31 @@ test('every sort and every need, for the grown and the child, and each life its 
 
 test('a row can happen: its sort is somewhere, and what it needs is not against itself', () => {
   // (a house gives its own, sites.ts; the ground its own, of-place.ts)
-  const there = new Set<Sort>(['home', 'road', 'step', 'door', 'wall', 'stall', 'counter', 'pond', 'bed', 'tree', 'flowers', 'fence', 'square', 'grass', 'rock', 'trunk', 'beside'])
+  const there = new Set<Sort>([
+    'home',
+    'road',
+    'step',
+    'door',
+    'wall',
+    'stall',
+    'counter',
+    'pond',
+    'bed',
+    'tree',
+    'flowers',
+    'fence',
+    'square',
+    'grass',
+    'rock',
+    'trunk',
+    'beside',
+    'stove',
+    'bedin',
+    'basin',
+  ])
   for (const l of [...Object.values(YARD), ...Object.values(THINGS)]) for (const r of l) there.add(r.sort)
   // (a seat that looks at a screen is a home's room's: sites.ts)
-  for (const t of ['seat', 'table', 'tv'] as const) there.add(t)
+  for (const t of ['seat', 'table', 'tv', 'screen'] as const) there.add(t)
   for (const s of SORTS) if (!LATER.has(s)) expect(there, s).toContain(s)
   for (const o of [...offers, ...scenes]) {
     if (o.hours) expect(o.hours[1] - o.hours[0], o.id).toBeGreaterThanOrEqual(2)

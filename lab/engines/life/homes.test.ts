@@ -71,6 +71,19 @@ test('the leaf is open while somebody is in the doorway and shut behind them; in
       if (play.drawn(who)) drawnIn++
     }
     expect(inside, 'they walk in the room').toBeGreaterThan(10)
+    // (home is behind the inner door, or over the cut edge: they go on to it, seen in the open home, and are gone there)
+    const spot = world.sites.find((o) => o.id === r.home)!
+    let [went, last] = [0, 9]
+    for (let t = at + 0.4; t < at + 4; t += 1 / 30) {
+      play.step(t, 1 / 30)
+      if (play.between(who) === null) continue
+      went++
+      expect(play.drawn(who), 'on the way out of sight').toBe(!!open)
+      last = Math.hypot(body.p.root!.position.x - spot.at[0], body.p.root!.position.z - spot.at[1])
+    }
+    expect(went).toBeGreaterThan(3)
+    expect(last, 'gone where the spot says').toBeLessThan(0.12)
+    expect(play.drawn(who)).toBe(false)
     if (open) {
       // (the room is seen: no leaf of the house is there to open, and they are drawn all the way)
       expect(leaf.filter((o) => o > 0)).toEqual([])

@@ -7,6 +7,7 @@ import { build, discard, type Built } from '../../engines/base/thing'
 import motion, { ACTS, FACES, pair, tell, type Mover, type Rest, type Together, type What } from '../../engines/motion/engine'
 import { toolOf } from '../../engines/tools/engine'
 import { seatFor, type Refs } from '../../engines/motion/needs'
+import { pieceBefore } from '../../engines/motion/stood'
 import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import type { Person } from '../engine/assemble'
@@ -28,6 +29,8 @@ export class Stage {
   person: Person | null = null
   mover: Mover = motion.make(HOW, 1)
   private chair: Built | null = null
+  /** what the act is done at (a sink, a screen), before them */
+  private piece: Built | null = null
   private alive: Alive | null = null
   readonly r: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
@@ -113,6 +116,13 @@ export class Stage {
     const act = ACTS.get(v.act as string)
     const sits = !act?.on && (v.rest === 'chair' || act?.rest === 'chair')
     const to = sits ? seatFor(act, ACTS.get('sit')!, this.refs) : null
+    // (and what they stand before: the hands go to its edge, the eyes to its screen)
+    if (this.piece) {
+      this.scene.remove(this.piece.root)
+      discard(this.piece)
+    }
+    this.piece = pieceBefore(act, this.mover, this.refs)
+    if (this.piece) this.scene.add(this.piece.root)
     const is = to ? JSON.stringify(to.recipe) : ''
     if (is !== this.sat) {
       this.sat = is
@@ -146,6 +156,7 @@ export class Stage {
   /** What stands behind them, seen or not. */
   behind(on: boolean) {
     if (this.chair) this.chair.root.visible = on
+    if (this.piece) this.piece.root.visible = on
   }
   put(p: Person) {
     const was = this.person

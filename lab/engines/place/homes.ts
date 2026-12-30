@@ -1,7 +1,8 @@
 import * as THREE from 'three'
-import { build } from '../base/thing'
+import { build, type Thing } from '../base/thing'
 import { furnish } from '../furniture/room'
 import { FY, inRoom, within, type RoomIn } from '../life/rooms'
+import { sculptGlow } from '../../../src/lib/sculpt'
 import type { Place } from './engine'
 import type { PlaceStage } from './stage'
 
@@ -13,7 +14,24 @@ import type { PlaceStage } from './stage'
 export const LIFT = 0.02
 const CASTER = new THREE.Raycaster()
 const ray = (cam: THREE.Camera, x: number, y: number) => (CASTER.setFromCamera(new THREE.Vector2(x, y), cam), CASTER.ray)
-type Shown = { root: THREE.Group; walls: { mesh: THREE.Object3D; wall: 'back' | 'right' }[]; tris: number }
+/** An open room in the evening is lit by its own lamps. No light is added for it (a phone pays for every light on every
+ *  thing in the place): its things glow their own colours so much, as a lamp's glass does at the place's level for lamps
+ *  (`setSculptGlow`: 0 by day, when all is as it was), and a little warmth is laid over them. It costs no draw and no
+ *  light; a few materials more are compiled the first time a home is opened. */
+const LAMPLIT = 0.62
+const WARM = new THREE.Color(0.022, 0.011, 0.002)
+/** A room's thing as it is lit so. `wall`: what glows in a wall is the picture of day in its windows, which must not shine
+ *  at night: it is as any painted thing there, in the night's own light. */
+export function lamplit(t: Thing, wall: boolean): Thing {
+  const parts = Object.fromEntries(
+    Object.entries(t.parts).map(([k, p]) => {
+      const { glow, ...plain } = p.material ?? {}
+      return [k, { ...p, material: glow ? (wall ? plain : p.material) : { ...plain, glow: LAMPLIT } }]
+    }),
+  )
+  return { ...t, parts }
+}
+type Shown = { lit: THREE.MeshStandardMaterial[]; root: THREE.Group; walls: { mesh: THREE.Object3D; wall: 'back' | 'right' }[]; tris: number }
 export class Homes {
   /** the house (its name in the world) whose home is open; null: none */
   open: string | null = null
@@ -83,11 +101,11 @@ export class Homes {
     if (s) return s
     const m = furnish(r.values, r.seed, undefined, r.ask)
     const root = new THREE.Group()
-    const body = build(m.b.done(6, false))
+    const body = build(lamplit(m.b.done(6, false), false))
     root.add(body.root)
-    s = { root, walls: [], tris: body.tris }
+    s = { lit: [], root, walls: [], tris: body.tris }
     for (const [wall, b] of Object.entries(m.walls ?? {})) {
-      const w = build(b.done(6, false))
+      const w = build(lamplit(b.done(6, false), true))
       root.add(w.root)
       s.tris += w.tris
       if (wall === 'back' || wall === 'right') s.walls.push({ mesh: w.root, wall })
@@ -95,6 +113,10 @@ export class Homes {
     // (its floor a finger over the ground, so that the two do not flicker)
     root.position.set(r.at[0], LIFT - FY, r.at[1])
     root.rotation.y = r.yaw
+    root.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+      if (mat?.defines?.SCULPT_GLOW !== undefined && !s!.lit.includes(mat)) s!.lit.push(mat)
+    })
     this.stage.root.add(root)
     this.made.set(r.house, s)
     return s
@@ -119,6 +141,8 @@ export class Homes {
     const r = this.rooms.find((q) => q.house === this.open)
     const s = r && this.made.get(r.house)
     if (!r || !s) return
+    // (the warmth of its lamps, as far as the place's lamps are lit)
+    for (const mat of s.lit) mat.emissive.copy(WARM).multiplyScalar(Math.min(1, sculptGlow()))
     const [x, z] = within(r, cam.position.x, cam.position.z)
     for (const w of s.walls) w.mesh.visible = w.wall === 'back' ? z > -r.half[1] : x < r.half[0]
   }

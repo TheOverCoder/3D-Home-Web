@@ -97,6 +97,18 @@ export class Play {
   rooms: readonly RoomIn[] = []
   open: string | null = null
   private readonly ajar = new Map<string, number>()
+  /** The edge of the piece that stands before a spot: how high, how far before the feet (none: as the mover has it). */
+  private edgeAt(site = ''): [rim?: number, front?: number] {
+    let e = this.edges.get(site)
+    if (e) return e
+    const s = this.sites.get(site)
+    const r = s && this.rooms.find((o) => site.startsWith(`${o.house}:`))
+    const at = r?.edges.find((o) => Math.hypot(o.at[0] - s!.foot[0], o.at[1] - s!.foot[1]) < 0.15)
+    e = at ? [at.rim, at.front] : []
+    this.edges.set(site, e)
+    return e
+  }
+  private readonly edges = new Map<string, [rim?: number, front?: number]>()
   /** Is this one drawn now? */
   drawn = (id: string) => !!this.all.find((q) => q.id === id)?.body.p.root?.visible
   /** Someone goes through a door (its spot's name), and how far it stands open for them (0 to 1). */
@@ -221,7 +233,7 @@ export class Play {
     if (read(l, from).hidden || read(l, t).hidden) from = t
     q.yaw = read(l, from).yaw
     // (nobody is in the doorway any more: it is shut behind them)
-    if (q.door) this.opens?.(q.told?.here.move.site ?? '', 0)
+    if (q.door && !this.inner(q.told?.here.move.site)) this.opens?.(q.told?.here.move.site ?? '', 0)
     const told = this.tell(q, from)
     Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], aside: 0, slips: 0, waves: null, back: this.seatBack(q, told) })
     this.ask(q, told, true)
@@ -284,11 +296,16 @@ export class Play {
   leaves: ReadonlyMap<string, { at: P; sill: number }> = new Map()
   /** The way in from where they stand at a door. */
   private wayIn(site: string, at: P) {
+    // (in a room: on to its inner door, or over its cut edge)
+    const s = this.inner(site) && this.sites.get(site)
+    if (s) return { long: Math.hypot(s.at[0] - at[0], s.at[1] - at[1]), sill: 0 }
     const leaf = this.leaves.get(site)
     return { long: (leaf ? Math.hypot(leaf.at[0] - at[0], leaf.at[1] - at[1]) : 0.6) + BEHIND, sill: leaf?.sill ?? 0 }
   }
   /** Is it a house that they are at (a road's end has no door)? */
-  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '') && !this.rooms.some((r) => r.home === move.site)
+  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '')
+  /** Is it the home spot of a home with a room: an inner door, or the room's cut edge, where they go out of sight? */
+  private inner = (site = '') => this.rooms.some((r) => r.home === site)
   private readonly doors: ReadonlySet<string>
   private readonly who: ReadonlyMap<string, World['people'][number]>
   /** Out of a house: first through its door, and their list waits for them. */
@@ -310,7 +327,7 @@ export class Play {
     if (d.to === 1 && !hidden) Object.assign(d, { to: 0 })
     d.in = Math.max(0, Math.min(1, d.in + ((d.to ? 1 : -1) * h * GOES_IN) / d.long))
     const over = d.in === d.to
-    this.opens?.(q.told!.here.move.site ?? '', over ? 0 : Math.sin(Math.PI * Math.min(1, 0.15 + d.in * 0.85)))
+    if (!this.inner(q.told!.here.move.site)) this.opens?.(q.told!.here.move.site ?? '', over ? 0 : Math.sin(Math.PI * Math.min(1, 0.15 + d.in * 0.85)))
     if (over && d.to === 1) {
       q.door = null
       q.at = to
@@ -337,6 +354,7 @@ export class Play {
     const up = Math.min(1, Math.max(0, (far - 0.15) / Math.max(0.3, d.long - BEHIND - 0.3)))
     root.position.set(d.at[0] + Math.sin(d.yaw) * far, up * d.sill, d.at[1] + Math.cos(d.yaw) * far)
     root.rotation.y = q.yaw
+    this.closed(root)
   }
   private risen(q: Kept) {
     // (the time too: on a high seat a child's hips are hardly under where they stand)
@@ -593,7 +611,10 @@ export class Play {
     root.visible = !here.hidden
     root.position.set(here.x + q.back[0] + q.off[0] + q.left[0] * q.aside, 0, here.z + q.back[1] + q.off[1] + q.left[1] * q.aside)
     root.rotation.y = q.yaw
-    // (in a home that is not open nobody is seen; before its door they are on its steps)
+    this.closed(root)
+  }
+  /** In a home that is not open nobody is seen; before its door they are on its steps. */
+  private closed(root: NonNullable<Body['p']['root']>) {
     for (const r of this.rooms) {
       if (r.house === this.open) continue
       if (inRoom(r, root.position.x, root.position.z)) root.visible = false
@@ -615,6 +636,8 @@ export class Play {
     }
     q.rest = rest
     mover.rest(rest, here.move.seat)
+    // (what they stand before, as it really is there: the hands go to its edge)
+    mover.before(...this.edgeAt(here.move.site))
   }
 }
 /** Where someone's head is, in the world. */

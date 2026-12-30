@@ -25,13 +25,18 @@ const NIGHT = [200, 600] as const
 export const OFFERS: readonly Offer[] = [
   // ── inside their own house: not seen, only told ──
   row({ id: 'sleep', act: 'sleep', by: ['home'], need: 'sleep', gives: 1, secs: NIGHT, sign: { picture: 'sleep' }, why: 'שינה', roof: true }, '{ישן|ישנה} בבית', '{ישן|ישנה}'),
-  row({ id: 'nap', act: 'sleep-side', by: ['home'], need: 'rest', gives: 0.6, secs: [30, 70], sign: { picture: 'sleep' }, why: 'תנומה קצרה', roof: true }, '{חוטף|חוטפת} תנומה', '{חטף|חטפה} תנומה', 'רק לעצום עיניים לרגע. רגע ארוך', 'קצת יותר מתנומה, אם לדייק'),
+  row({ id: 'nap', act: 'sleep-side', by: ['bedin', 'home'], need: 'rest', gives: 0.6, secs: [30, 70], sign: { picture: 'sleep' }, why: 'תנומה קצרה', roof: true }, '{חוטף|חוטפת} תנומה', '{חטף|חטפה} תנומה', 'רק לעצום עיניים לרגע. רגע ארוך', 'קצת יותר מתנומה, אם לדייק'),
   row({ id: 'eat', act: 'eat', by: ['home'], need: 'food', gives: 0.9, secs: [20, 45], sign: { picture: 'food' }, why: 'ארוחה בבית', roof: true }, '{אוכל|אוכלת} בבית', '{אכל|אכלה} בבית', 'הצלחת חזרה ריקה'),
-  row({ id: 'soup', act: 'stir', tags: ['cook', 'food'], by: ['home'], need: 'food', gives: 0.9, secs: [30, 55], sign: { hand: 'spoon', picture: 'food' }, why: 'משהו חם על האש', who: 'grown', roof: true }, '{מבשל|מבשלת} משהו חם', '{בישל|בישלה} לעצמ{ו|ה} משהו חם', 'הריח יצא מהחלון עוד לפני שהאוכל היה מוכן'),
+  row({ id: 'soup', act: 'stir', tags: ['cook', 'food'], by: ['stove', 'home'], need: 'food', gives: 0.9, secs: [30, 55], sign: { hand: 'spoon', picture: 'food' }, why: 'משהו חם על האש', who: 'grown', roof: true }, '{מבשל|מבשלת} משהו חם', '{בישל|בישלה} לעצמ{ו|ה} משהו חם', 'הריח יצא מהחלון עוד לפני שהאוכל היה מוכן'),
   row({ id: 'armchair', act: 'sit-back', by: ['home'], need: 'rest', gives: 0.5, secs: [20, 45], sign: { picture: 'seat' }, why: 'מנוחה בכורסה', roof: true }, '{נח|נחה} בכורסה', '{נח|נחה} בכורסה', 'הכורסה הזאת כבר מכירה {אותו|אותה}', 'רגליים למעלה, ודי'),
   row({ id: 'radio', act: 'sway', tags: ['music', 'dance'], by: ['home'], need: 'fun', gives: 0.45, secs: [20, 45], sign: { picture: 'music' }, why: 'רדיו ברקע', who: 'grown', roof: true }, '{מקשיב|מקשיבה} לרדיו', '{רקד|רקדה} קצת מול הרדיו', 'אף אחד לא ראה. כמעט'),
   row({ id: 'tower', act: 'silly', tags: ['play'], by: ['home'], need: 'fun', gives: 0.5, secs: [20, 45], sign: { picture: 'laugh' }, why: 'מגדל של כריות', who: 'kid', roof: true }, 'בונה מגדל מכריות', '{בנה|בנתה} מגדל מכריות', 'המגדל נפל. זה היה החלק הכי טוב'),
   row({ id: 'bedtime', act: 'listen', tags: ['read', 'friends'], by: ['home'], need: 'rest', gives: 0.6, secs: [20, 40], sign: { picture: 'book' }, why: 'סיפור בבית', who: 'kid', roof: true }, '{שומע|שומעת} סיפור', '{שמע|שמעה} סיפור בבית', 'ועוד אחד. ועוד חצי'),
+
+  // (in a home that has a room (rooms.ts) the bed, the stove and the sink are spots: the nap, the soup and the baker's dough
+  // above are seen there; where a home has none they stay inside it, told only)
+  row({ id: 'hands', act: 'wash', tags: ['wash', 'clean'], by: ['basin'], need: 'work', gives: 0.06, secs: [8, 14], sign: { picture: 'water' }, why: 'שטיפת ידיים', roof: true }, '{שוטף|שוטפת} ידיים', '{שטף|שטפה} ידיים', 'גם מאחורי האוזניים? לא, רק ידיים'),
+  row({ id: 'dishes', act: 'wash', tags: ['clean'], by: ['basin'], need: 'work', gives: 0.12, secs: [20, 40], sign: { picture: 'water' }, why: 'כלים בכיור', who: 'grown', roof: true, care: 0.2 }, '{שוטף|שוטפת} כלים', '{שטף|שטפה} את הכלים', 'כוס אחת נשארה בכיור. היא תחכה למחר'),
 
   // ── out of the place ──
   row({ id: 'away', act: 'carry', by: ['road'], need: 'work', gives: 0.25, secs: [50, 120], sign: { hand: 'basket' }, why: 'סידורים', who: 'grown' }, '{יצא|יצאה} לסידורים', '{יצא|יצאה} לסידורים', 'מהרשימה {חזר|חזרה} עם דבר אחד, ועם עוד שלושה שלא היו בה'),
@@ -152,7 +157,7 @@ export const OFFERS: readonly Offer[] = [
   row({ id: 'pick-bun', act: 'point', tags: ['food'], by: ['counter'], need: 'fun', gives: 0.4, secs: [15, 20], sign: { picture: 'bread', line: 'את זאת. לא, את זאת!' }, why: 'בחירת לחמנייה', who: 'kid' }, '{בוחר|בוחרת} לחמנייה', '{בחר|בחרה} לחמנייה אחרי מחשבה ארוכה', 'את הגדולה. בזה לא היה ספק מההתחלה'),
 
   // ── the baker's own ──
-  row({ id: 'oven', act: 'knead', tags: ['cook', 'work'], by: ['home'], need: 'work', gives: 0.2, secs: [50, 90], sign: { hand: 'dough', picture: 'bread' }, why: 'לישה ואפייה', life: ['baker'], roof: true }, '{לש|לשה} בצק ליד התנור', '{לש|לשה} בצק ו{אפה|אפתה}', 'הבצק תפח. גם מצב הרוח', 'כיכר אחת יצאה עקומה, והיא דווקא הכי טעימה'),
+  row({ id: 'oven', act: 'knead', tags: ['cook', 'work'], by: ['stove', 'home'], need: 'work', gives: 0.2, secs: [50, 90], sign: { hand: 'dough', picture: 'bread' }, why: 'לישה ואפייה', life: ['baker'], roof: true }, '{לש|לשה} בצק ליד התנור', '{לש|לשה} בצק ו{אפה|אפתה}', 'הבצק תפח. גם מצב הרוח', 'כיכר אחת יצאה עקומה, והיא דווקא הכי טעימה'),
   row({ id: 'flour', act: 'carry-sack', by: ['crates'], need: 'work', gives: 0.08, secs: [15, 25], sign: { hand: 'sack' }, why: 'שק של קמח', life: ['baker'], leaves: 'sack', kg: 25 }, '{סוחב|סוחבת} שק קמח', '{סחב|סחבה} שקי קמח', 'הקמח הגיע לכל מקום, כרגיל'),
   row({ id: 'sell', act: 'clasp', tags: ['work'], by: ['stall'], need: 'work', gives: 0.3, secs: [80, 160], sign: { picture: 'bread' }, why: 'מכירת לחם', life: ['baker'] }, '{מוכר|מוכרת} לחם בדוכן', '{מכר|מכרה} לחם בדוכן', 'מי שבא בשביל לחמנייה אחת, הלך עם ארבע', 'הכיכר האחרונה נשמרה בצד. תמיד יש מי שמאחר'),
   row({ id: 'knead', act: 'knead', tags: ['cook', 'work'], by: ['stall'], need: 'work', gives: 0.12, secs: [20, 40], sign: { hand: 'dough' }, why: 'לישה בדוכן', life: ['baker'], takes: 'sack' }, '{לש|לשה} בצק מול כולם', '{לש|לשה} בצק בדוכן, מול כולם', 'הבצק ניסה לברוח. לא הצליח'),
