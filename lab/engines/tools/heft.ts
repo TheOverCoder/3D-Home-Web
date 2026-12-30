@@ -106,4 +106,6 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   crossword: [0.1, 0],
   needle: [0.02, 14],
   knitting: [0.15, 14],
+  boothdoor: [12, 18],
+  emptyroll: [0.01, 0],
 }
