@@ -135,13 +135,16 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     const look = (x: number, z: number, to: number, at: [number, number] = [x, z]) => ({ foot: out(x, z), at: out(...at), yaw: yaw + to })
     const mid = out(0, 0)
     const home = `${id}:door${k}`
-    const inner = [hz - 0.5, 0, hz * 0.5, -hz * 0.5].map((z) => look(-hx + 0.4, z, -Math.PI / 2, [-hx - 0.2, z]))
-    const edge = [0, -hx * 0.5, hx * 0.5, -hx + 0.5, hx - 0.6].map((x) => look(x, hz - 0.4, 0, [x, hz + 0.2]))
-    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...inner.slice(0, 2), ...edge, ...inner.slice(2)] }]
+    const inner = [hz - 0.5, 0, hz * 0.5, -hz * 0.5].map((z) => look(-hx + 0.4, z, -Math.PI / 2, [-hx - 0.25, z]))
+    const edge = [0, -hx * 0.5, hx * 0.5, -hx + 0.5, hx - 0.6].map((x) => look(x, hz - 0.4, 0, [x, hz + 0.25]))
+    // (the rest of the home is behind its inner door: whoever goes home goes on through it, out of sight (play.ts); a
+    // room without one has it over a cut edge. The spot's `at` is where they are seen no more)
+    const c = closet ? (closet.x0 + closet.x1) / 2 : 0
+    const through = closet ? [0.45, 0.6].map((x) => look(hx - x, c - 0.32, Math.PI / 2, [hx + T / 2, c - 0.32])) : []
+    const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)] }]
     if (closet) {
-      const c = (closet.x0 + closet.x1) / 2
       const thing = `${id}:in:toilet`
-      wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c, Math.PI / 2, [hx, c])) })
+      wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c + 0.32, Math.PI / 2, [hx, c + 0.32])) })
       // (beside the door, their back to the wall; or a step back from it, looking at it)
       const beside = [0.85, 1.05, 1.3, 1.6].map((z) => look(hx - 0.45, c - z, -Math.PI / 2))
       const back = [
