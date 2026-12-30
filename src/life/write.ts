@@ -3,6 +3,8 @@ import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from
 import { fromBox, ground, type Disc, type Land } from './ground'
 import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { arrives, hiddenAt, moveAt, track, whereAt, within } from './read'
+import { oldEnough, oneOf } from './tags'
+import { WHO, neverOf, tasteOf } from './who'
 import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type Move, type Need, type Note, type Offer, type P, type Person, type Scene, type Sign, type Site, type Sort, type State, type Stir, type StirIn, type World, type Write } from './rows' // prettier-ignore
 
 // The writer: who is free first writes next. They choose (the block of their day, needs, what they did lately, how far it is),
@@ -109,6 +111,7 @@ type Book = {
   moods: Map<string, Map<string, number>>
   cans: Map<string, Can[]>
   weights: Map<string, number>
+  bars: Map<string, ReadonlySet<Offer | Scene>>
 }
 const books = new WeakMap<World, Book>()
 function bookOf(w: World): Book {
@@ -133,6 +136,7 @@ function bookOf(w: World): Book {
         moods: new Map(),
         cans: new Map(),
         weights: new Map(),
+        bars: new Map(),
       }),
     )
   }
@@ -255,6 +259,40 @@ const weight = (d: Desk, p: Person, id: string, need: Need): number => {
   }
   return k
 }
+/** What is not for them at all: they are too young for it, it is only for who likes a thing they do not, or it is about what
+ *  they never do (but for meals, sleep and what everybody does now and then). */
+function barred(d: Desk, p: Person): ReadonlySet<Offer | Scene> {
+  let l = d.book.bars.get(p.id)
+  if (!l) {
+    const must = (o: Offer | Scene) => 'act' in o && (o.need === 'sleep' || (o.need === 'food' && o.gives >= 0.5) || (!!o.every && !o.only))
+    const { offers, scenes } = d.w.rows
+    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
+    d.book.bars.set(p.id, l)
+  }
+  return l
+}
+/** What they are like, for one row: their tags (who.ts) or their traits and things (`by`), whichever says the more. They may
+ *  say one thing twice, so they are never multiplied. */
+function drawn(p: Person, of: readonly string[] | undefined, by: number): number {
+  const taste = p.tags ? tasteOf(p.tags, of) : 1
+  return taste > 1 ? Math.max(taste, by) : taste < 1 ? Math.min(taste, by) : by
+}
+/** The tags they like and had their fill of: most of the last hours went to them, so for a while something else comes first. */
+function fullOf(d: Desk, p: Person, t: number): ReadonlySet<string> {
+  const out = new Set<string>()
+  if (!p.tags) return out
+  const l = d.lists[p.id]
+  const from = t - WHO.hours * HOUR
+  const secs = new Map<string, number>()
+  for (let k = l.length - 1; k >= 0 && l[k].to > from; k--) {
+    const long = Math.min(t, l[k].to) - Math.max(from, arrives(l[k]))
+    if (long > 0) for (const q of rowOf(d, l[k])?.tags ?? []) secs.set(q, (secs.get(q) ?? 0) + long)
+  }
+  for (const [q, long] of secs) if ((p.tags[q] ?? 0) > 0 && long > WHO.full * WHO.hours * HOUR) out.add(q)
+  return out
+}
+/** What being full of it leaves of a row's score: nothing of the liking, and a part of the rest. */
+const sated = (full: ReadonlySet<string>, o: Offer | Scene, by: number, now: number) => (full.size && o.tags?.some((q) => full.has(q)) ? (Math.min(1, by) * WHO.sated) / now : 1)
 /** Nobody sets out to carry what they cannot lift. */
 const lifts = (p: Person, o: Offer) => loadOf(shareFor(p, o.kg)) !== 'no'
 const liked = (p: Person, o: Offer) => ([o.id, o.act, o.sign.hand, o.sign.picture, o.takes, o.leaves].some((q) => q && p.likes.includes(q)) ? 1.4 : 1)
@@ -286,6 +324,7 @@ function tended(d: Desk, p: Person, t: number): number {
 
 /** Whether this person may do that at that moment, wherever it is. */
 function may(d: Desk, p: Person, o: Offer, t: number): boolean {
+  if (barred(d, p).has(o)) return false
   if (!plays(p, { who: o.who }) || (o.life && !o.life.includes(p.life)) || !lifts(p, o)) return false
   if ((o.dry && rainAt(d, t)) || !timely(d, o, t)) return false
   if (o.takes && holds(d, p) !== o.takes) return false
@@ -540,7 +579,7 @@ function cast(d: Desk, sc: Scene, p: Person, t: number, any = false, first?: str
   const fill = (k: number, left: readonly Person[], own: boolean): Person[] | null => {
     if (k === sc.roles.length) return own ? null : []
     for (const q of own ? [p, ...left] : left) {
-      if (!plays(q, sc.roles[k])) continue
+      if (!plays(q, sc.roles[k]) || barred(d, q).has(sc)) continue
       const rest = fill(
         k + 1,
         left.filter((o) => o !== q),
@@ -750,13 +789,20 @@ function owed(d: Desk, p: Person, t: number): boolean {
 
 /** What one can ever do here (who they are, their life, the month), with what does not change: how much they like it, and
  *  where it can be done: what is done at home is done where they live, also when that is past the road's end. */
-type Can = { o: Offer; weight: number; liked: number; spots: Site[] }
+type Can = { o: Offer; weight: number; liked: number; /** the two without their tags */ by: number; spots: Site[] }
 function canOf(d: Desk, p: Person): Can[] {
   let l = d.book.cans.get(p.id)
   if (!l) {
     const own = homeOf(d, p)
-    const fits = (o: Offer) => plays(p, { who: o.who }) && lifts(p, o) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
-    l = d.w.rows.offers.filter(fits).map((o) => ({ o, weight: weight(d, p, o.id, o.need), liked: liked(p, o), spots: o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []))) }))
+    const bars = barred(d, p)
+    const fits = (o: Offer) =>
+      !bars.has(o) && plays(p, { who: o.who }) && lifts(p, o) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
+    l = d.w.rows.offers.filter(fits).map((o) => {
+      const [w, k] = [weight(d, p, o.id, o.need), liked(p, o)]
+      const all = drawn(p, o.tags, w * k)
+      // (whom their tags say nothing of: just as it was)
+      return { o, ...(all === w * k ? { weight: w, liked: k } : { weight: all, liked: 1 }), by: w * k, spots: o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []))) }
+    })
     d.book.cans.set(p.id, l)
   }
   return l
@@ -835,6 +881,7 @@ function next(d: Desk, p: Person, t: number) {
   // (things that are let go are looked after sooner, and what is well kept later: but nobody mends all day)
   const mood = moodOf(d, p, Math.floor(t / DAY))
   const cares = caresAt(d, t)
+  const full = fullOf(d, p, t)
   const tired = cares && tended(d, p, t) > CARE.most ? CARE.tired : 1
   const eager = (o: Offer, s: Site) => (cares && o.care ? keen(cares[thingAt(d.w, s.id) ?? ''] ?? 0) * tired : 1)
   // (only the best few are tried, so only they are kept: in the order a sort of them all would give)
@@ -845,7 +892,7 @@ function next(d: Desk, p: Person, t: number) {
       const o = c.o
       if (!which(o) || (o.dry && rain) || !timely(d, o, t)) continue
       if (o.takes && (held === null ? (held = holds(d, p)) : held) !== o.takes) continue
-      const k = (needs[o.need] ** 2 + 0.01) * fresh(ago, t, o.id, o.act) * (now.does === o.need ? 4 : 1) * c.weight * c.liked * mood(o.id)
+      const k = (needs[o.need] ** 2 + 0.01) * fresh(ago, t, o.id, o.act) * (now.does === o.need ? 4 : 1) * c.weight * c.liked * mood(o.id) * sated(full, o, c.by, c.weight * c.liked)
       for (const s of c.spots) {
         const inside = INSIDE.has(s.sort)
         // (the night is slept when it comes)
@@ -862,17 +909,19 @@ function next(d: Desk, p: Person, t: number) {
   const scenes = (which: (s: Scene) => boolean, beside: readonly Want[], most: number): Want[] => {
     const least = beside.length >= most ? beside[most - 1].k : -Infinity
     return d.w.rows.scenes.flatMap((sc) => {
-      if (!sc.odds || !which(sc) || !timely(d, sc, t) || !fed(sc, meal, t)) return []
+      if (!sc.odds || barred(d, p).has(sc) || !which(sc) || !timely(d, sc, t) || !fed(sc, meal, t)) return []
       const [ago_, by] = [Math.min(1, 0.05 + (t - (ago.get(sc.id) ?? t - DAY)) / HOUR / 6), weightOf(d, p, sc.id, sc.need)]
+      const like = drawn(p, sc.tags, by)
+      const all = like * sated(full, sc, by, like)
       // (with the best of friends and at no distance it would be this much, and a little for the rounding)
-      if ((needs[sc.need] ** 2 + 0.01) * sc.odds * 1.7 * ago_ * (now.does === sc.need ? 4 : 1) * by * mood(sc.id) * 1.000001 < least) return []
+      if ((needs[sc.need] ** 2 + 0.01) * sc.odds * 1.7 * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id) * 1.000001 < least) return []
       near ??= nearOf(d, p, t)
       const who = cast(d, sc, p, t, false, undefined, near)
       if (!who) return []
       // (what the two of them cannot lift is left where it is)
       if (sc.haul && (who.length !== 2 || loadOf(shareOf(sc.haul.kg, joined(mightOf(who[0]), mightOf(who[1])))) === 'no')) return []
       const hearts = who.reduce((a, q) => a + (q === p ? 0 : near!.find((o) => o.q === q)!.heart), 0) / Math.max(1, who.length - 1)
-      const k = (needs[sc.need] ** 2 + 0.01) * sc.odds * (0.7 + hearts) * ago_ * (now.does === sc.need ? 4 : 1) * by * mood(sc.id)
+      const k = (needs[sc.need] ** 2 + 0.01) * sc.odds * (0.7 + hearts) * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id)
       return (sc.haul ? hauls(d, sc, who, p, t) : places(d, sc, who, p, t))
         .filter((q) => !rain || EAVES.has(q[0].site.sort))
         .slice(0, 2)
@@ -970,8 +1019,8 @@ function could(d: Desk, id: string, p: Person): boolean {
   const sc = d.book.scenes.get(id)
   if (!sc) return false
   const room = [...d.book.things.values()].some((l) => l.reduce((n, s) => n + (sc.by.includes(s.sort) && !INSIDE.has(s.sort) ? s.many : 0), 0) >= sc.roles.length)
-  const fill = (roles: Scene['roles'], left: readonly Person[]): boolean => !roles.length || left.some((q) => plays(q, roles[0]) && fill(roles.slice(1), left.filter((o) => o !== q))) // prettier-ignore
-  return room && sc.roles.some((r, k) => plays(p, r) && fill(sc.roles.toSpliced(k, 1), d.w.people.filter((q) => q !== p))) // prettier-ignore
+  const fill = (roles: Scene['roles'], left: readonly Person[]): boolean => !roles.length || left.some((q) => plays(q, roles[0]) && !barred(d, q).has(sc) && fill(roles.slice(1), left.filter((o) => o !== q))) // prettier-ignore
+  return room && !barred(d, p).has(sc) && sc.roles.some((r, k) => plays(p, r) && fill(sc.roles.toSpliced(k, 1), d.w.people.filter((q) => q !== p))) // prettier-ignore
 }
 
 // ── the three calls ──
