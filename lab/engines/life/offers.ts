@@ -35,7 +35,7 @@ export const OFFERS: readonly Offer[] = [
 
   // (in a home that has a room (rooms.ts) the bed, the stove and the sink are spots: the nap, the soup and the baker's dough
   // above are seen there; where a home has none they stay inside it, told only)
-  row({ id: 'dishes', act: 'wash', tags: ['clean'], by: ['basin'], need: 'work', gives: 0.12, secs: [20, 40], sign: { picture: 'water' }, why: 'כלים בכיור', who: 'grown', roof: true, care: 0.2 }, '{שוטף|שוטפת} כלים', '{שטף|שטפה} את הכלים', 'כוס אחת נשארה בכיור. היא תחכה למחר'),
+  row({ id: 'dishes', act: 'wash', tags: ['clean'], by: ['basin'], need: 'work', gives: 0.12, secs: [20, 40], sign: { picture: 'water' }, why: 'כלים בכיור', who: 'grown', roof: true, rooms: true, care: 0.2 }, '{שוטף|שוטפת} כלים', '{שטף|שטפה} את הכלים', 'כוס אחת נשארה בכיור. היא תחכה למחר'),
 
   // ── out of the place ──
   row({ id: 'away', act: 'carry', by: ['road'], need: 'work', gives: 0.25, secs: [50, 120], sign: { hand: 'basket' }, why: 'סידורים', who: 'grown' }, '{יצא|יצאה} לסידורים', '{יצא|יצאה} לסידורים', 'מהרשימה {חזר|חזרה} עם דבר אחד, ועם עוד שלושה שלא היו בה'),

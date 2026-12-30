@@ -25,7 +25,9 @@ const roomy = (n: number): { plain: World; w: World } => {
 /** Rain at noon of each day, for five hours. */
 const RAINS: readonly Stir[] = Array.from({ length: DAYS }, (_, d) => ({ kind: 'rain', t: d * DAY + 12 * HOUR, to: d * DAY + 17 * HOUR }))
 const lived = (w: World, rains = RAINS): State => write(w, rains.reduce((s, r) => stir(w, write(w, s, r.t), r), begin(w)), DAYS * DAY) // prettier-ignore
-const towns = [1, 2, 3, 5].map(roomy)
+/** (much is done together at a seat, so that some of it falls in the rain whatever else there is to do) */
+const social = (w: World): World => ({ ...w, rows: { ...w.rows, scenes: w.rows.scenes.map((s) => (s.by.some((q) => q === 'seat' || q === 'table') ? { ...s, odds: s.odds * 6 } : s)) } })
+const towns = [1, 2, 3, 5].map(roomy).map(({ plain, w }) => ({ plain: social(plain), w: social(w) }))
 const at = (w: World, m: Move) => byId(w.sites, m.site)
 const all = (w: World, s: State) => w.people.flatMap((p) => s.lists[p.id].map((m) => ({ p, m })))
 
@@ -59,10 +61,11 @@ test('under a roof what needs dry weather goes on in the rain, alone and togethe
       const rain = RAINS.find((r) => r.kind === 'rain' && arrives(m) > r.t + 5 && arrives(m) < r.to - 20)
       if (!rain || !at(w, m)?.roof) continue
       if (byId(w.rows.offers, m.offer)?.dry) seen.alone++
-      if (m.scene) seen.together++
+      // (begun in the rain, and not on their way to it when it came)
+      if (m.scene && rain.kind === 'rain' && m.from > rain.t + 5) seen.together++
     }
     // (who was at it there when the rain began is not called away, but for one in whose way another now stands)
-    for (let h = 8; h < 20; h++) {
+    for (let h = 8; h < 20; h += 0.5) {
       const t = h * HOUR
       const wet = write(w, stir(w, dry, { kind: 'rain', t, to: t + 3 * HOUR }), t + HOUR)
       for (const p of w.people) {

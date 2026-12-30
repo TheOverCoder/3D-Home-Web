@@ -110,6 +110,10 @@ export type Offer = About & {
   life?: readonly string[]
   dry?: true
   roof?: true
+  /** only in somebody's rooms (`Site.of`), not at the same sort of spot in a yard */
+  rooms?: true
+  /** only for a body that grows a beard */
+  beard?: true
   /** only while it rains: jumping in puddles */
   wet?: true
   /** set off to only in these hours of the day (0 to 24, `to` may go past 24): the stars, a lantern */

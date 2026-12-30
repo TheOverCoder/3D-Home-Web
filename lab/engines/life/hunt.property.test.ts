@@ -204,7 +204,7 @@ const measured: { n: number; s: Seen }[] = []
 const kept: { n: number; left: number; cares: Lived['cares'] }[] = []
 /** What was seen in the towns nobody disturbed, the worst first; and the gates of the plan's section 7, as they stand after the
  *  first night (they only get stricter). */
-function variety() {
+function variety(more: readonly number[]) {
   if (!measured.length) return
   const who = Object.keys(measured[0].s.acts)
   const flat = <T>(f: (s: Seen, n: number) => T[]) => measured.flatMap((m) => f(m.s, m.n))
@@ -286,7 +286,11 @@ function variety() {
   expect(Math.max(...measured.map((m) => m.s.empty)), 'seconds of a day, 7 to 21, with nobody to see').toBeLessThanOrEqual(60)
   expect(quiet.s.quiet.secs, `nothing begun by day, town ${quiet.n}`).toBeLessThanOrEqual(120)
   expect(meals[0], 'days of a person with no meal').toBe(0)
-  expect(mean(measured.map((m) => m.s.mistaken)), "days taken for another's").toBeLessThanOrEqual(0.15)
+  // (a town's own share lies 5% round the mean, so of three towns it is luck: a push writes up to twelve for it. Over forty towns, with
+  //  four sets of rows: 12.4 to 13.7% in the mean, 27% at worst, and 11.2 to 14.5% of any twelve in a row. It was held to 15% of three)
+  const taken = [...measured.map((m) => m.s.mistaken), ...more]
+  expect(mean(taken), `days taken for another's: ${taken.map((k) => k.toFixed(2)).join()}`).toBeLessThanOrEqual(0.17)
+  expect(Math.max(...taken), "days taken for another's, the worst town").toBeLessThanOrEqual(0.35)
   expect(same.length, "days that repeat another day's order").toBe(0)
   return { days, out, twice, lines }
 }
@@ -321,7 +325,13 @@ describe(`towns of ${WORLDS} numbers, ${DAYS} days each`, () => {
         kept.push({ n, left: n % 2, cares: got.v.cares })
       }
       expect(none, 'towns nobody can live in').toBeLessThanOrEqual(Math.ceil(WORLDS / 4))
-      variety()
+      const more: number[] = []
+      for (let n = FROM + WORLDS; n < FROM + 12; n++) {
+        const w = townOf(n)
+        if (typeof w === 'string') continue
+        more.push(seen(live({ ...w, left: leftOf(w, n % 2) }, DAYS, [], AT_ONCE, false), DAYS).mistaken)
+      }
+      variety(more)
     },
     TIME * 2,
   )

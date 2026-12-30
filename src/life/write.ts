@@ -1,9 +1,10 @@
 import { dice } from '../lib/dice'
 import { CARE, began, cared, harmed, keen, thingAt, type Cares, type Kept } from './care'
+import { ROUND, follows, reached } from './follow'
 import { fromBox, ground, type Disc, type Land } from './ground'
 import { HAUL, loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 import { arrives, hiddenAt, moveAt, track, whereAt, within } from './read'
-import { oldEnough, oneOf } from './tags'
+import { bodyFor, oldEnough, oneOf } from './tags'
 import { WHO, neverOf, rareOf, sways, tasteOf, tipsyAt } from './who'
 import { DAY, HOUR, INSIDE, NEEDS, byId, type Begin, type Box, type Event, type Goal, type Move, type Need, type Note, type Offer, type P, type Person, type Scene, type Sign, type Site, type Sort, type State, type Stir, type StirIn, type World, type Write } from './rows' // prettier-ignore
 
@@ -22,8 +23,6 @@ const NEAR = 0.55
 /** two who were nearer already (side by side in a scene, on one bench) come no nearer than this, but for the first step */
 const CLOSE = 0.45
 const STEP = 0.7
-/** round someone who stands */
-const ROUND = 0.72
 /** one tries to set off up to that much later, by so much */
 const LATE = 12
 const LATER = 0.75
@@ -59,8 +58,8 @@ const QUEUE = { soon: 25, most: 55 }
 const PUTS = 6
 /** the way to one step of a goal, as it is reckoned before it is chosen (s) */
 const WALKS = 12
-/** what must follow a thing is done where it can be within so many metres (the judge's rule too) */
-const FOLLOWS = 15
+/** what must follow a thing is waited for so long while there is a place and a way to it, and somebody only passes (s) */
+const PASSES = 60
 /** so neglected, a thing is looked after because it is */
 const LEFT = 0.4
 /** what grows between two who did something together */
@@ -292,7 +291,7 @@ function barred(d: Desk, p: Person): ReadonlySet<Offer | Scene> {
   if (!l) {
     const must = (o: Offer | Scene) => 'act' in o && (o.need === 'sleep' || (o.need === 'food' && o.gives >= 0.5) || (!!o.every && !o.only))
     const { offers, scenes } = d.w.rows
-    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
+    l = new Set([...offers, ...scenes].filter((o) => !oldEnough(p, o) || !oneOf(p, o.only) || ('act' in o && !bodyFor(p, o)) || (!!p.tags && neverOf(p.tags, o.tags) && !must(o))))
     d.book.bars.set(p.id, l)
   }
   return l
@@ -903,6 +902,8 @@ type Cans = { all: Can[]; clocks: Map<string, Can[]>; rare: Can[] }
 /** Whether it can ever be theirs here: for who they are, their life, what they lift, and the month. */
 const fits = (d: Desk, p: Person, o: Offer) =>
   !barred(d, p).has(o) && plays(p, { who: o.who }) && lifts(p, o) && !(o.life && !o.life.includes(p.life)) && (!o.months || d.w.month === undefined || o.months.includes(d.w.month))
+/** Where an offer can be done: what is done at home is done where they live (`own`), also when that is past the road's end. */
+const spotsOf = (d: Desk, o: Offer, own: Site): Site[] => o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []).filter((s) => !o.rooms || s.of !== undefined)))
 function canOf(d: Desk, p: Person): Cans {
   let l = d.book.cans.get(p.id)
   if (!l) {
@@ -913,7 +914,7 @@ function canOf(d: Desk, p: Person): Cans {
         const [w, k] = [weight(d, p, o.id, o.need), liked(p, o)]
         const all = drawn(p, o.tags, w * k)
         // (whom their tags say nothing of: just as it was)
-        return { o, ...(all === w * k ? { weight: w, liked: k } : { weight: all, liked: 1 }), by: w * k, spots: o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? []))) }
+        return { o, ...(all === w * k ? { weight: w, liked: k } : { weight: all, liked: 1 }), by: w * k, spots: spotsOf(d, o, own) }
       })
     l = { all: cans.filter((c) => !c.o.every && c.o.odds === undefined && !d.book.led.has(c.o.id)), clocks: new Map(), rare: cans.filter((c) => c.o.odds !== undefined) }
     for (const c of cans) if (c.o.every) l.clocks.set(clockOf(c.o), [...(l.clocks.get(clockOf(c.o)) ?? []), c])
@@ -1020,10 +1021,6 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
   return false
 }
 
-/** Whether what follows a thing done here is followed there: near by, and after a closed place in somebody's rooms, in those rooms
- *  (nobody crosses the yard from their own toilet to a well). */
-const follows = (at: P, was: Site | undefined, s: Site) => far(at, s.foot) < FOLLOWS && (was?.of === undefined || !INSIDE.has(was.sort) || s.of === was.of)
-
 /** What they are at for a purpose, read from their own list alone: the goal they chose last, when, and its next step (the same
  *  again when they were stopped in it). Past its hours only what is still in their hands is put back. Null: there is none. */
 function aimOf(d: Desk, p: Person, t: number): { g: Goal; step: number; since: number } | null {
@@ -1071,8 +1068,7 @@ function next(d: Desk, p: Person, t: number) {
     const long = chance.in(...secs)
     return (there: number) => Math.min(long, Math.max(FINISH, now.to - there + FINISH))
   }
-  /** where an offer can be done: what is done at home is done where they live, also when that is past the road's end */
-  const spots = (o: Offer): Site[] => o.by.flatMap((q) => (q === 'home' ? [own] : (d.book.sorts.get(q) ?? [])))
+  const spots = (o: Offer) => spotsOf(d, o, own)
 
   /** at the nearest free place, or on the spot. `only`: of those */
   const anywhere = (c: Can, because: Because, only: (s: Site) => boolean = () => true, goal?: Move['goal']): boolean => {
@@ -1089,9 +1085,13 @@ function next(d: Desk, p: Person, t: number) {
   const from = d.book.sites.get(was.site!)
   if (after?.leads && arrives(was) < was.to && from?.sort !== 'home' && dice(d.w.n).of(p.id).of(`leads ${was.from}`).yes(after.leads.odds)) {
     const o = d.book.offers.get(after.leads.offer)
-    if (o && !barred(d, p).has(o) && anywhere({ o, weight: 1, liked: 1, by: 1, spots: spots(o) }, byClock(p, o), (s) => follows(at, from, s))) return
-    // (somebody is in the way there: a moment more where they are, and again)
-    if (o && !barred(d, p).has(o) && t < endOf(d, p.id) + LATE && spots(o).some((s) => follows(at, from, s) && theirs(d, p, s))) return stays(d, p, t)
+    if (o && !barred(d, p).has(o)) {
+      const near = follows(d.w, p, was, o)
+      if (anywhere({ o, weight: 1, liked: 1, by: 1, spots: spots(o) }, byClock(p, o), (s) => near.includes(s))) return
+      // (somebody is in the way there: a moment more where they are, and again; longer when they only pass)
+      const late = t - endOf(d, p.id)
+      if (near.length && (late < LATE || (late < PASSES && reached(d.w, d.lists, landAt(d, t), p, was, o, t).length))) return stays(d, p, t)
+    }
   }
 
   if (now.does === 'sleep') {

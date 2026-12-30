@@ -33,8 +33,10 @@ const world = (n: number): World => {
   const room = (sort: Sort, x: number, many: number): Site => ({ id: sort, sort, thing: sort, foot: [x, 9], at: [x, 9], yaw: 0, many })
   return { ...WORLD, n, people, rows: ALL, sites: [...WORLD.sites, room('wall', 5.8, 2), room('tree', 1.4, 2), room('crates', 8, 1), room('wood', 3.6, 1)] }
 }
+/** Three days with nothing to do but eat, sleep and what is heavy, so that how much is carried hangs on no other row. */
 const days = (n: number) => {
-  const w = world(n)
+  const all = world(n)
+  const w = { ...all, rows: { ...ALL, offers: ALL.offers.filter((o) => o.kg || o.need === 'food' || o.need === 'sleep') } }
   return { w, s: write(w, begin(w), 3 * DAY) }
 }
 const heavy = (w: World) => (m: Move) => !!byId(w.rows.offers, m.offer)?.kg
