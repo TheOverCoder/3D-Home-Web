@@ -692,7 +692,7 @@ export class PlaceStage {
       // (a face is moved only where it is seen)
       if (far < 9) {
         if (still) a.p.face.set(mood)
-        else a.alive.step(t, mood, !!act?.talks)
+        else a.alive.step(t, mood, !!act?.talks, a.mover.aims ? a.mover.eyes : undefined)
       }
     }
   }

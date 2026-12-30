@@ -14,7 +14,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
-| `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`) |
+| `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`), who looks at the player, greets or steps aside (`notice.ts`) |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |
