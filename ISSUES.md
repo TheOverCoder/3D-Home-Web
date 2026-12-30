@@ -247,8 +247,9 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
-- `lab/engines/motion/apart.test.ts` lets a few deep acts press an arm 7 to 10 cm into the body (a pick-up, a net, putting things away), more than
-  before the thick grips. The idea: the elbow's way out for a low hand in `solve.ts`. To check: put its limits back.
+- `lab/engines/motion/apart.test.ts` lets the deepest moments of a few acts press an arm 7 to 10 cm into the body: at the far ends of a
+  temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
+  `solve.ts`. To check: put its limits back.
 
 ### W12. The edit mode's camera over the park
 
