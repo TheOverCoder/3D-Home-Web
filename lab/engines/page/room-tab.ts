@@ -38,7 +38,7 @@ export class RoomWords {
   private fill() {
     const mine = tagsOf(this.room())
     const tags = this.only && mine.some((t) => t.id === this.only) ? mine.filter((t) => t.id === this.only) : mine
-    const acts = actsIn(tags.map((t) => t.id), ALL.offers, this.here) // prettier-ignore
+    const acts = actsIn(tags.map((t) => t.id), ALL, this.here) // prettier-ignore
     const list = actList(acts, this.play)
     this.acts.replaceChildren(el('div', { className: 'over' }, el('h2', { textContent: 'מה עושים במקום כזה' }), ...tags.map((t) => word(t)), el('span', { textContent: many(acts.length) })), list)
     // (the round pictures are drawn one a frame while the list is on the page)

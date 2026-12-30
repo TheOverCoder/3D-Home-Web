@@ -13,7 +13,7 @@ const here = (kind: string, seed = 8) => {
   const r = surprise(room, seed)
   return hereOf(kind, laid(room.settle!({ ...r.values, room: kind, season: 'none', shape: 'plain' }), r.seed).L)
 }
-const ids = (kind: string, tags: string[], offers: readonly Offer[] = ALL.offers, age?: number) => actsIn(tags, offers, here(kind), age).map((a) => a.id)
+const ids = (kind: string, tags: string[], rows: Parameters<typeof actsIn>[1] = ALL, age?: number) => actsIn(tags, rows, here(kind), age).map((a) => a.id)
 
 test('white words read on every chip, in a colour that is still its own', () => {
   for (const t of AREA_TAGS) {
@@ -61,14 +61,20 @@ test('what is done in a place: what a row says, what its pieces are for, what it
   expect(bath).not.toContain('pour')
   // a row that says the word is of the place, whatever stands there
   const says = { id: 'x', act: 'kite', in: ['party'] } as unknown as Offer
-  expect(ids('party', ['party'], [says])).toContain('kite')
-  expect(ids('party', ['bar'], [says])).not.toContain('kite')
+  expect(ids('party', ['party'], { offers: [says], scenes: [] })).toContain('kite')
+  expect(ids('party', ['bar'], { offers: [says], scenes: [] })).not.toContain('kite')
   expect(party).not.toContain('kite')
+  // what its rows keep to other places is not here, though its piece stands here; what they do not keep is
+  const set = { kinds: new Set(['television', 'basin']), words: new Set<string>() }
+  const at = (tags: string[]) => actsIn(tags, ALL, set).map((a) => a.id)
+  expect(at(['living'])).toContain('tv-zap')
+  expect(at(['shop'])).not.toContain('tv-zap')
+  expect(at(['shop'])).toContain('wash')
   // (the dishes are a kitchen's, by their row)
   expect(ALL.offers.find((o) => o.id === 'dishes')!.in).toEqual(['kitchen'])
   // what is from 18 is not a child's, in a bar or anywhere
-  const young = ids('bar', ['bar'], ALL.offers, 10)
-  for (const a of bar) if (!young.includes(a)) expect(ids('living', ['living'], ALL.offers, 10)).not.toContain(a)
+  const young = ids('bar', ['bar'], ALL, 10)
+  for (const a of bar) if (!young.includes(a)) expect(ids('living', ['living'], ALL, 10)).not.toContain(a)
 })
 test('whoever is put in a bar is grown', () => {
   let n = 0
