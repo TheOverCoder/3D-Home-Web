@@ -183,6 +183,14 @@ const bathroom = (c: Ctx) => {
     L.wall('toilet', other(w), 0.2, { h: 0.74 }, { over: 0 }) ??
     L.wall('toilet', 'left', 0.5, { h: 0.74 }, { gap: 0.1 })
   )
+  // a shower in a corner that is left, its curtain drawn round it
+  void (
+    L.wall('shower', 'back', 0, {}) ??
+    L.wall('shower', 'right', 1, {}) ??
+    L.wall('shower', 'back', 1, {}) ??
+    L.wall('shower', 'right', 0, {}) ??
+    L.wall('shower', 'left', 0.5, { w: 0.8, d: 0.8 }, { gap: 0.08 })
+  )
   if (b) void (L.rug(back ? b.x : b.x0 - 0.38, back ? b.z1 + 0.38 : b.z, 1.05, 0.62, back ? 0 : PI / 2) ?? L.rug(-0.1, 0.35, 0.95, 0.6))
   const bar = (wide: number, y: number) => L.walls.some((q) => L.hang('towelbar', q, L.spot(q, 0, 0)[0] ? (b?.z ?? 0) : (b?.x ?? 0), y, { w: wide, h: 0.55 }, { near: 3 }, 'towelbar'))
   void (
@@ -246,7 +254,50 @@ const cafe = (c: Ctx) => {
   for (const [k, [px, pz]] of spots.entries()) if (n > 0 && table(c, kind, px, pz, 0.72, 0.72, 0, { n: 2, name: `cafe ${k}` })) n--
   finish(c, { corners: ['plant', 'plant', 'urn', 'coats'], low: ['plant', 'basket', 'plant'], walls: ['picture', 'clock', 'shelf', 'hanging', 'picture', 'trailing'] })
 }
-export const PLANS: Partial<Record<RoomId, (c: Ctx) => void>> = { living, bedroom, kitchen, dining, study, child, bathroom, farm, shop, cafe, ...TRADES }
+/** A bar: the counter off the back wall with room behind it for whoever pours, the bottles on shelves at their back, high
+ *  stools before it, small tables for two, and not much light. */
+const bar = (c: Ctx) => {
+  const { L } = c
+  const wide = Math.min(2.5, L.hx * 0.95)
+  const x = L.hx - wide / 2 - 0.75
+  const group = 'bar'
+  const t = L.at('cafebar', x, -L.hz + 1.42, 0, { w: wide, dressed: true, of: 'bar' }, { group })
+  for (const [k, u] of [0.8, 0.52].entries()) L.wall('goods', 'back', u, { w: 1.2, h: 1.9, n: 4, dressed: true, of: 'bar' }, {}, `bottles ${k}`)
+  if (t) for (const k of [-0.9, -0.3, 0.3, 0.9]) L.at('barstool', t.x + k * (wide / 2 - 0.28), t.z1 + 0.22, PI, { h: 0.72, w: 0.34, d: 0.34 }, { group, gap: 0.02 }, 'barstool')
+  for (const u of [0.25, 0.75]) L.hang('sconce', 'right', L.faces.right.mid + (u - 0.5) * L.faces.right.half, 1.55, {}, { near: 1.2 }, 'sconce')
+  const spots: [number, number][] = [[-L.hx * 0.55, L.hz * 0.5], [L.hx * 0.3, L.hz * 0.62], [-L.hx * 0.62, -L.hz * 0.2]] // prettier-ignore
+  let n = Math.round(1 + 1.6 * c.full)
+  for (const [k, [px, pz]] of spots.entries()) if (n > 0 && table(c, 'round', px, pz, 0.66, 0.66, 0, { n: 2, name: `bar ${k}` })) n--
+  finish(c, { corners: ['floorlamp', 'plant', 'urn', 'coats'], low: ['plant', 'urn'], walls: ['picture', 'clock', 'picture', 'hanging'] })
+}
+/** A party: the middle of the floor is left free to dance on (acts.ts puts the dancers there); the music by a wall, a
+ *  long table with the cake and a cart of drinks by another, chairs along the walls, balloons and flags. */
+const party = (c: Ctx) => {
+  const { L, d } = c
+  L.keep.push({ x0: -L.hx * 0.6, x1: L.hx * 0.4, z0: -L.hz * 0.25, z1: L.hz * 0.8, y0: 0, y1: 2, of: 'dance' })
+  const w: WallName = d.of('wall').yes(0.5) ? 'back' : 'right'
+  void (L.wall('music', w, 0.5, {}) ?? L.wall('music', other(w), 0.5, {}))
+  const t = L.wall('dining', other(w), 0.55, { w: 1.6, d: 0.72, dressed: true }) ?? L.wall('dining', w, 0.9, { w: 1.3, d: 0.7, dressed: true })
+  L.top(t, 'cake', {}, 0.25, { back: -0.3 })
+  if (t) void (L.beside(t, 1, 'trolley', {}, { gap: 0.12 }) ?? L.beside(t, -1, 'trolley', {}, { gap: 0.12 }))
+  // chairs, their backs to the walls, wherever a wall is left
+  let n = Math.round(2 + 4 * c.full)
+  for (const [q, u] of [
+    ['right', 0.1],
+    ['back', 0.12],
+    ['right', 0.92],
+    ['back', 0.9],
+    ['left', 0.3],
+    ['left', 0.7],
+    ['right', 0.5],
+    ['back', 0.5],
+  ] as [WallName, number][])
+    if (n > 0 && L.wall('chair', q, u, { cosy: false }, { gap: 0.06, near: 0.7 }, 'chair')) n--
+  for (const q of [w, other(w)]) L.wall('balloons', q, q === w ? 0.04 : 0.96, {}, { over: -1, gap: 0.05 }, `balloons ${q}`)
+  for (const q of ['back', 'right'] as const) L.hang('hanging', q, L.faces[q].mid, 1.95, { art: 'flags', w: 1.3, h: 0.4 }, { near: 2 }, `flags ${q}`)
+  finish(c, { corners: ['plant', 'floorlamp', 'urn'], low: ['plant'], walls: ['picture', 'hanging', 'picture'] })
+}
+export const PLANS: Partial<Record<RoomId, (c: Ctx) => void>> = { living, bedroom, kitchen, dining, study, child, bathroom, farm, shop, cafe, bar, party, ...TRADES }
 /** What a room is not one without, then what it is poorer without: either of those on a line. */
 export const NEEDS: Partial<Record<RoomId, { must: string[][]; want: string[][] }>> = {
   living: { must: [['sofa'], ['coffee']], want: [['armchair'], ['fireplace', 'television', 'bookcase', 'sideboard'], ['rug']] },
@@ -264,10 +315,12 @@ export const NEEDS: Partial<Record<RoomId, { must: string[][]; want: string[][] 
     want: [['bookcase'], ['armchair'], ['rug']],
   },
   child: { must: [['bunk', 'childbed']], want: [['toys', 'horse', 'easel'], ['desk', 'chest'], ['rug']] },
-  bathroom: { must: [['bath'], ['basin'], ['toilet'], ['mirror'], ['towels', 'towelbar']], want: [['rug']] },
+  bathroom: { must: [['bath'], ['basin'], ['toilet'], ['mirror'], ['towels', 'towelbar']], want: [['shower'], ['rug']] },
   farm: { must: [['counter'], ['dining'], ['fireplace', 'stove']], want: [['chair'], ['dresser', 'cabinet'], ['rug']] },
   shop: { must: [['till'], ['goods']], want: [['crates'], ['menu']] },
   cafe: { must: [['cafebar'], ['round', 'clothed'], ['chair']], want: [['goods'], ['menu']] },
+  bar: { must: [['cafebar'], ['barstool'], ['goods']], want: [['round'], ['sconce', 'floorlamp']] },
+  party: { must: [['music'], ['dining'], ['chair']], want: [['cake'], ['balloons'], ['trolley'], ['hanging']] },
   ...TRADE_NEEDS,
 }
 /** Which rooms hang a lamp over what: the middle of this piece, or of the room. */
@@ -277,6 +330,7 @@ export const LIT: Partial<Record<RoomId, string[]>> = {
   kitchen: ['island', 'dining', 'round'],
   farm: ['dining'],
   cafe: ['cafebar'],
+  bar: ['cafebar'],
   shop: ['till'],
   study: ['desk', 'computer'],
   bakery: ['cakes', 'till'],
