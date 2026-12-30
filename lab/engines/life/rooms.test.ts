@@ -7,11 +7,11 @@ import { fromBox, ground } from '../../../src/life/ground'
 import { DAY, INSIDE, type Box, type P, type Sort } from '../../../src/life/rows'
 import { faults } from '../../../src/life/rules'
 import { begin, write } from '../../../src/life/write'
-import { ALL } from './events'
 import { PEOPLE } from './lives'
 import { worldOf } from './of-place'
 import { judged, live } from './people.hunt'
 import { landOf, outside, roomFor } from './rooms'
+import { ROWS } from './rooms.try'
 import { LIVED } from './sites'
 
 // A home's room in the place's ground: made to its house's measure, open to whoever walks, the same world twice; and the
@@ -22,19 +22,6 @@ const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, year
 const PLACES = [...Array.from({ length: 6 }, (_, k): [string, number] => ['town', k + 1]), ...THEMES.filter((t) => t.id !== 'town').flatMap((t, k): [string, number][] => [[t.id, 40 + k], [t.id, 80 + k]])].slice(0, 30) // prettier-ignore
 const planOf = (style: string, n: number) => place.make(settled(place, { ...surprise(place, n, { style }).values, ...TOWN, where: style }), n)
 const cornersOf = (b: Box): P[] => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]): P => [b.at[0] + i * b.half[0] * Math.cos(b.yaw) + j * b.half[1] * Math.sin(b.yaw), b.at[1] - i * b.half[0] * Math.sin(b.yaw) + j * b.half[1] * Math.cos(b.yaw)]) // prettier-ignore
-/** What is done in a room until the brain's own rows come (offers.ts): a seat before a television, a stove, a bed, a basin. */
-const ROWS = {
-  ...ALL,
-  offers: [
-    ...ALL.offers,
-    { id: 'tv-try', act: 'sit-back', by: ['tv'], need: 'fun', gives: 0.6, secs: [40, 110], sign: { picture: 'look' }, why: 'טלוויזיה', roof: true },
-    { id: 'tv-rest-try', act: 'sit-back', by: ['tv'], need: 'rest', gives: 0.6, secs: [40, 110], sign: { picture: 'look' }, why: 'טלוויזיה', roof: true },
-    { id: 'cook-try', act: 'stir', by: ['stove'], need: 'food', gives: 0.9, secs: [30, 55], sign: { picture: 'food' }, why: 'בישול', who: 'grown', roof: true },
-    { id: 'nap-try', act: 'sleep-side', by: ['bedin'], need: 'rest', gives: 0.6, secs: [30, 70], sign: { picture: 'sleep' }, why: 'תנומה', roof: true },
-    { id: 'wash-try', act: 'wash', by: ['basin'], need: 'work', gives: 0.2, secs: [10, 20], sign: { picture: 'water' }, why: 'ידיים', roof: true },
-    { id: 'toilet-try', act: 'hips', by: ['toilet'], need: 'rest', gives: 0.3, secs: [20, 40], sign: { picture: 'think' }, why: 'שירותים', roof: true },
-  ],
-} as typeof ALL
 
 test('every lived house of thirty places: its room stands inside its boxes and is open from the door to every spot, or it has none', () => {
   const sum = { houses: 0, lived: 0, rooms: 0, spots: 0, marks: 0, toilets: 0, waits: 0, basins: 0, tvs: 0, tvWished: 0, kinds: {} as Record<string, number> }

@@ -161,7 +161,10 @@ function arrange(v: Values, D: Design, d: Dice, seed: number, hx: number, hz: nu
   for (const w of ['back', 'right'] as const)
     for (const q of L.holes[w])
       if (q.door)
-        L.keep.push(w === 'back' ? { x0: q.x0 - 0.02, x1: q.x1 + 0.02, z0: -hz, z1: -hz + 0.85, y0: 0, y1: 2.2 } : { x0: hx - 0.85, x1: hx, z0: q.x0 - 0.02, z1: q.x1 + 0.02, y0: 0, y1: 2.2 })
+        // (a door that stands open takes its leaf's width of the way in: so much more is kept beside it)
+        L.keep.push(
+          w === 'back' ? { x0: q.x0 - 0.02, x1: q.x1 + (q.wide ? 0.3 : 0.02), z0: -hz, z1: -hz + 0.85, y0: 0, y1: 2.2 } : { x0: hx - 0.85, x1: hx, z0: q.x0 - 0.02, z1: q.x1 + 0.02, y0: 0, y1: 2.2 },
+        )
   if (nook) L.keep.push({ x0: nook.x0, x1: nook.x1, z0: -hz, z1: -hz + 0.55, y0: 0, y1: 2, of: 'niche' })
   // a floor that lies higher, away from the door
   if (shape === 'step') {

@@ -1,7 +1,7 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
-import { roomFor, type Fitted, type RoomIn } from './rooms'
+import { keepRooms, roomFor, type Fitted, type RoomIn } from './rooms'
 import { gap, ofLand, round, SHOPS, type Lay, type Stood, type Try, type Want } from './sites'
 
 // A made place (place/engine.ts) as the writer knows it: boxes, the water's edge, spots where something is done, and a door
@@ -248,6 +248,7 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const short = lacks(q.sites, rows, people, kinds)
   if (short.length) return { world: null, why: `no ${short.join(', ')}` }
   const made = [...fitted.values()].map((f) => f.room)
+  if (rooms) keepRooms(q.sites, made)
   return { world: { n, mid: lay.mid, r: lay.r, boxes, pond, sites: q.sites, people: settled, rows }, mended: [...(p.mended ?? []), ...q.mended], ...(rooms && { rooms: made }) }
 }
 /** The same in one go. */

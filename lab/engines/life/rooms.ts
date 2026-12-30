@@ -41,6 +41,8 @@ export type RoomIn = {
   half: P
   /** the middle of its doorway, and the way out of it */
   door: P
+  /** where its television's screen is, and how high (none: it has none) */
+  tv?: [x: number, y: number, z: number]
   /** what it is made again from, for whoever draws it (`furnish(values, seed, undefined, ask)`) */
   values: Values
   seed: number
@@ -114,6 +116,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
       // (the two that are cut away for the eye are there for the feet)
       [-hx - OUT - T, hx + T, hz + OUT, hz + OUT + T],
       [-hx - OUT - T, -hx - OUT, -hz, hz + OUT],
+      // (the leaf of the front door, which stands open into the room: furniture/shell.ts)
+      [hole.x0 - 0.02, hole.x0 + 0.02, -hz, -hz + hole.x1 - hole.x0 - 0.05],
     ]
     const pieces = R.L.items.filter((q) => !q.soft && q.y0 < FY + HIGH && q.y1 > FY + LOW).map((q): Rect => [q.x0, q.x1, q.z0, q.z1])
     // the house's boxes give way to the room and to the step before its door (in the room's metres)
@@ -149,8 +153,10 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     // (the places to stand are the room's, not a piece's: furniture/acts.ts `doings`)
     const all: Piece[] = [...R.L.items.map((q) => ({ kind: q.kind, group: q.group, at: out(q.x, q.z), marks: marked(q.marks) })), { kind: 'floor', group: 'floor', at: mid, marks: marked(R.stands) }]
     wants.push(...indoors(id, all, mid))
+    const screen = R.L.items.find((q) => q.kind === 'television')
+    const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
     const fitted: Fitted = {
-      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), values, seed: made.seed, ask },
+      room: { house: id, home: `${home}:home`, kind, at: mid, yaw, half: [hx, hz], door: out((hole.x0 + hole.x1) / 2, -hz - T / 2), ...tv, values, seed: made.seed, ask },
       boxes,
       wants,
     }
@@ -173,3 +179,34 @@ function opens(f: Fitted, grid: { mid: P; r: number }): boolean {
 }
 /** A step outside the room's door. */
 export const outside = (r: RoomIn): P => plus(r.door, turn(0, -0.75, r.yaw))
+
+// ── for whoever plays and draws it (play.ts, ../place/homes.ts) ──
+
+/** A point of the place in the room's own metres: x to its whole right wall, z from its door wall to its open front. */
+export const within = (r: RoomIn, x: number, z: number): P => turn(x - r.at[0], z - r.at[1], -r.yaw)
+/** A point of the room's own metres, in the place. */
+export const placed = (r: RoomIn, x: number, z: number): P => plus(r.at, turn(x, z, r.yaw))
+/** Is a point in the room: on its floor, in its walls, or on the strip outside its two open edges? */
+export function inRoom(r: RoomIn, x: number, z: number): boolean {
+  const [a, b] = within(r, x, z)
+  return a > -r.half[0] - OUT - T && a < r.half[0] + T && b > -r.half[1] - T / 2 && b < r.half[1] + OUT + T
+}
+/** How far the front door stands open (0 to 1) for whoever is about: wide while somebody is in the doorway, shut once the
+ *  nearest is a metre and a quarter from it. */
+export function ajarFor(r: RoomIn, bodies: readonly P[]): number {
+  let near = Infinity
+  for (const b of bodies) near = Math.min(near, Math.hypot(b[0] - r.door[0], b[1] - r.door[1]))
+  return Math.max(0, Math.min(1, (1.25 - near) / 0.7))
+}
+/** How high somebody stands on the steps before the door of a home that is shut to the eye, its sill `sill` high: up from
+ *  a metre before the leaf. */
+export function stepUp(r: RoomIn, sill: number, x: number, z: number): number {
+  const [a, b] = within(r, x, z)
+  const before = -r.half[1] - T / 2 - b
+  const [mid] = within(r, ...r.door)
+  return before < 0 || before > 1 || Math.abs(a - mid) > 0.8 ? 0 : sill * Math.min(1, (1 - before) / 0.75)
+}
+/** The rooms of a world that was made with them, for the page: kept by its list of spots, which every copy of a world shares. */
+const KEPT = new WeakMap<object, readonly RoomIn[]>()
+export const keepRooms = (sites: object, rooms: readonly RoomIn[]) => void KEPT.set(sites, rooms)
+export const roomsOf = (w: { sites: object }): readonly RoomIn[] => KEPT.get(w.sites) ?? []
