@@ -335,6 +335,8 @@ export class Mover {
   tall: number | null = null
   /** the end of what is in their lips, from the head's joint in its axes: where a flame goes */
   lights: V3 | null = null
+  /** how far over the hand the flame is of what they hold upright (metres; ./touches.ts) */
+  flame = 0.05
   standsAt(): V3 | null {
     const at = this.act?.needs?.place
     if (!at) return null
@@ -350,6 +352,7 @@ export class Mover {
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
   has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number; mouth?: Mouth; hangs?: boolean; burns?: V3; flame?: V3 } | null, what?: string) {
     this.eats = held?.mouth || held?.flame ? held : null
+    if (held?.flame) this.flame = held.flame[1] - held.grip.at[1]
     this.thick = held?.thick ?? 0
     this.pinches = !!held?.grip.pinch
     this.thing = held?.solid && held.second ? held : null
