@@ -71,14 +71,30 @@ export function sayAt(n: number, who: string, m: Move, scene: Scene | undefined,
 export type Spot = { x: number; y: number; w: number; h: number; rank: number; on: boolean }
 /** Who may be shown: what matters more first (0: nothing to show), none over another, and no more than `most`. It changes
  *  the spots themselves (their `rank` is used up): nothing is made. */
-export function sift(l: Spot[], most: number) {
+/** A face on the screen: its middle and how far it reaches. */
+export type Face = { x: number; y: number; r: number }
+/** how far a bubble may be lifted off its own head to leave another's face free (pixels) */
+const LIFT = 72
+/** Puts a bubble higher where it would lie over someone's face; false: there is no room for it. */
+export function lift(s: Spot, faces: readonly Face[]): boolean {
+  const from = s.y
+  for (let n = 0; n < faces.length + 1; n++) {
+    let up = 0
+    for (const f of faces) if (Math.abs(f.x - s.x) < s.w / 2 + f.r && f.y - f.r < s.y - up && f.y + f.r > s.y - up - s.h) up = Math.max(up, s.y - (f.y - f.r))
+    if (up <= 0) return s.y - s.h > 0
+    s.y -= up
+    if (from - s.y > LIFT) return false
+  }
+  return false
+}
+export function sift(l: Spot[], most: number, faces: readonly Face[] = []) {
   for (const s of l) s.on = false
   for (let n = 0, k = 0; k < l.length && n < most; k++) {
     let best = l[0]
     for (const s of l) if (s.rank > best.rank) best = s
     if (best.rank <= 0) return
     best.rank = 0
-    let free = true
+    let free = !faces.length || lift(best, faces)
     for (const o of l) if (o.on && Math.abs(o.x - best.x) < (o.w + best.w) / 2 && best.y > o.y - o.h && o.y > best.y - best.h) free = false
     best.on = free
     if (free) n++
@@ -159,4 +175,12 @@ export const ICONS: Record<Picture, string> = {
   seat: path('M4 5.5h16v4.5H4zM3.5 13h17v2.8h-17z', SAND) + path('M6 10v3M18 10v3M6 15.8V20M18 15.8V20'),
   look: path('M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z', WHITE) + round(12, 12, 3.4, BLUE) + round(12, 12, 1, INK),
   laugh: round(12, 12, 8.8, GOLD) + path('M7 13h10a5 5 0 0 1-10 0z', WHITE) + path('M7.5 9.5c.5-1.2 2-1.2 2.5 0M14 9.5c.5-1.2 2-1.2 2.5 0'),
+  star: path('M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', GOLD),
+  leaf: path('M5 19C3.5 10 9 4 20 4c.5 10-5 16.5-13 14.5z', LEAF) + path('M4 21c3-6 7-9.5 11.5-12M9.5 14.5V11M12.5 12h3.3'),
+  cat: path('M4.5 10 5 3.5l4.3 3a9 9 0 0 1 5.4 0l4.3-3 .5 6.5a7.6 7.6 0 1 1-15 0z', SAND) + path('M9 11.8h.01M15 11.8h.01', 'none', ' stroke-width="2.8"') + path('M12 14.8v1M9.5 17c1.3.7 2 .3 2.5-1.2.5 1.5 1.2 1.9 2.5 1.2'),
+  bike: round(6, 15.5, 4, WHITE) + round(18, 15.5, 4, WHITE) + path('M6 15.5 9.5 8.5h6L18 15.5M9.5 8.5l2.7 7 3.3-7M6 15.5h6.2M8 6.5h3M15.5 8.5l-.6-2.8h2.8', 'none', ` stroke="${RED}"`),
+  window: path('M4.5 3.5h15v17h-15z', BLUE) + path('M12 3.5v17M4.5 12h15') + path('M6.8 9 9.5 6M14.3 9 17 6', 'none', ` stroke="${WHITE}"`),
+  ten: round(12, 12, 9, WHITE) + path('M7.8 8v8M6 9.3 7.8 8', 'none', ` stroke="${RED}" stroke-width="2.4"`) + `<ellipse cx="14.7" cy="12" rx="2.7" ry="4" fill="none" stroke="${RED}" stroke-width="2.4"/>`,
+  shirt: path('M2.5 3.5c6 2.2 13 2.2 19 0') + path('M8.5 6 4 9l2 4 2-1v8.5h8V12l2 1 2-4-4.5-3c-1.5 2.2-5.5 2.2-7 0z', RED),
+  umbrella: path('M3 12.5a9 9 0 0 1 18 0c-2-1.6-4-1.6-6 0-2-1.6-4-1.6-6 0-2-1.6-4-1.6-6 0z', RED) + path('M12 3.5V2M12 12v6.8a2.2 2.2 0 0 0 4.4 0'),
 } // prettier-ignore

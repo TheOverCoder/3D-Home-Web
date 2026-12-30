@@ -809,7 +809,7 @@ export class House implements Yard {
         reach ? 0.29 : 0.42,
         wood && b.base > 0.75,
       )
-    this.marks.push({ kind: 'door', at: at(f, u, 0, out + 0.35), turn: Math.atan2(f.n[0], f.n[2]), room: [(o.u1 - o.u0) / 2, 0.4] })
+    this.marks.push({ kind: 'door', at: at(f, u, 0, out + 0.35), turn: Math.atan2(f.n[0], f.n[2]), room: [(o.u1 - o.u0) / 2, 0.4], leaf: { deep: out + 0.35 - skin, sill: b.base, high: o.v1 - o.v0 } })
     if (lampOn) {
       const v = Math.min(o.v1 - 0.12, b.base + 1.85)
       for (const s of o.kind === 'barn' ? [-1, 1] : [1]) {

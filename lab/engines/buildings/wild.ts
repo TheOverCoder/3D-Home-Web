@@ -388,7 +388,7 @@ export function aframe(v: Values, d: Dice, thrift: number): House {
     for (const u of [a, z]) bar(s, f, u - 0.05, u + 0.05, y0, y0 + 0.92, D - 0.12, D - 0.02, c, 'b')
   }
   const out = steps(as(put, 'trim', 'wood'), f, 0, 0.62, base, D, look.wood, 0, 0.0)
-  h.marks.push({ kind: 'door', at: at(f, 0, 0, out + 0.35), turn: 0, room: [0.5, 0.4] })
+  h.marks.push({ kind: 'door', at: at(f, 0, 0, out + 0.35), turn: 0, room: [0.5, 0.4], leaf: { deep: out + 0.35, sill: base, high: 1.95 } })
   h.marks.push({ kind: 'sit', at: at(f, m * (dz - 0.75), base + 0.42, 0.75), turn: 0 })
   chair(h, moved(f, m * (dz - 0.75), base - 0.005, 0.75), look.accent)
   if (hw > 2.4) chair(h, moved(f, m * (dz - 1.55), base - 0.005, 0.8), look.accent)

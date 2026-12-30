@@ -697,7 +697,7 @@ function greenhouse(v: Values, d: Dice, thrift: number): House {
     pane(h, f, [[o.u0, o.v0], [o.u1, o.v0], [o.u1, o.v1], [o.u0, o.v1]], 0.1305 + 0.002) // prettier-ignore
     bar(s, f, o.u0, o.u1, (o.v0 + o.v1) / 2 - 0.02, (o.v0 + o.v1) / 2 + 0.02, 0.13, 0.15, look.door, 'k')
   }
-  h.marks.push({ kind: 'door', at: at(f, 0, 0, 0.8), turn: 0, room: [0.5, 0.4] })
+  h.marks.push({ kind: 'door', at: at(f, 0, 0, 0.8), turn: 0, room: [0.5, 0.4], leaf: { deep: 0.67, sill: 0.05, high: door.v1 - 0.05 } })
   const e = facing(0, hd, 0)
   for (const m of [-1, 1]) if (num(v, 'yard') > (m > 0 ? 0.55 : 0.15)) pot(h, at(e, m * (door.half + 0.42), 0, 0.32), 0.95, m > 0 ? 0 : 1)
   if (num(v, 'yard') > 0.7 && hw > 1.9) for (let k = 0; k < 3; k++) pot(h, at(e, -hw + 0.35 + k * 0.4, 0, 0.3), 0.7 + d() * 0.2, 0)

@@ -78,6 +78,7 @@ function watch(
   const last = [0, 1].map(() => ({ heel: new Vector3(), toe: new Vector3(), down: false }))
   const [heel, toe, a, b] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
   let seen = 0
+  let door = -99
   for (let i = 0; from + (i * pace) / fps <= to; i++) {
     const t = from + (i * pace) / fps
     s = each?.(t, play) ?? s
@@ -88,8 +89,15 @@ function watch(
     const more = (k: Kind, v: number, what = '') => {
       if (v > w[k].v) w[k] = { v, at: `${id} at ${t.toFixed(2)}, ${m.offer ?? m.scene ?? m.act}, ${mv.act?.id} ${what}` }
     }
-    expect(o.root.visible, `${id} is seen at ${t}`).toBe(!h.hidden)
-    if (h.hidden) {
+    const deep = play.between(id)
+    const between = deep !== null
+    // (behind the door already: nobody sees that foot)
+    if (between && deep > 0.55) seen = 0
+    expect(o.root.visible, `${id} is seen at ${t}`).toBe(!h.hidden || between)
+    if (between) door = t
+    // (nobody stands in a doorway)
+    if (h.hidden && between) expect(t - arrives(m), `${id} is still in the doorway`).toBeLessThan(1.9)
+    if (h.hidden && !between) {
       seen = 0
       continue
     }
@@ -125,8 +133,10 @@ function watch(
     }
     ;(p.bones.thighL as unknown as Object3D).getWorldPosition(a)
     ;(p.bones.thighR as unknown as Object3D).getWorldPosition(b)
+    if (between || h.hidden) continue
     if (h.walks) {
-      more('off', Math.hypot(o.root.position.x - h.x, o.root.position.z - h.z))
+      // (out of a door: their list has gone ahead a little)
+      if (t > door + 9) more('off', Math.hypot(o.root.position.x - h.x, o.root.position.z - h.z))
       if (mv.walking && h.speed > 0.15) more('low', 1 - (a.y + b.y) / 2 / (f.hip * f.tall))
       continue
     }
@@ -154,7 +164,7 @@ test('a day at its own pace: feet, joints, seats, acts and places', () => {
       const bodies = some(all, withOthers(DAY_ONE, id))
       // (off, out of what was done before; round a bend; there, and into it)
       watch(w, WORLD, DAY_ONE, bodies, id, m.from - 3, m.from + 2.5)
-      watch(w, WORLD, DAY_ONE, bodies, id, arrives(m) - 1.5, Math.min(m.to, Math.max(arrives(m), m.since ?? 0) + (m.hides ? 0.3 : 4.5)))
+      watch(w, WORLD, DAY_ONE, bodies, id, arrives(m) - 1.5, Math.min(m.to, Math.max(arrives(m), m.since ?? 0) + (m.hides ? 1.8 : 4.5)))
     }
   if (process.env.WIDE) console.log(w)
   expect(over(w)).toEqual([])

@@ -208,7 +208,7 @@ function gutters(h: House, bits: Bit[]) {
     const e: V3 = [c[0] - a[0], 0, c[2] - a[2]]
     const [t, l] = [g.in(0.15, 1), Math.hypot(...e)]
     const low = Math.min(0.3, g.in(0.2, 0.55) / l)
-    falls([b], { gone: t + g.in(0.25, 0.6), turns: [0.35, 1].map((k) => ({ at: t + k * 0.15, about: a, axis: swing(e), by: low * k })) })
+    falls([b], { step: 'roof', gone: t + g.in(0.25, 0.6), turns: [0.35, 1].map((k) => ({ at: t + k * 0.15, about: a, axis: swing(e), by: low * k })) })
   }
 }
 /** A window's shutters, its flowers and its light; a door left ajar. */
@@ -254,7 +254,7 @@ function dressed(h: House, b: Built, c: Cut, bits: Bit[]) {
   if (box.length) {
     const [t, m, w] = [dry + g.in(0.1, 0.6), g.yes() ? 1 : -1, (o.u1 - o.u0) * 0.56]
     const about = at(f, (o.u0 + o.u1) / 2 + w * m * 0.96, o.v0 - 0.12, 0)
-    falls(box, { gone: t + g.in(0.15, 0.5), turns: flat ? [{ at: t, about, axis: f.n, by: m * g.in(0.08, 0.24) }] : [] })
+    falls(box, { step: 'plant', gone: t + g.in(0.15, 0.5), turns: flat ? [{ at: t, about, axis: f.n, by: m * g.in(0.08, 0.24) }] : [] })
   }
   if (h.wl.shutters === 'none') return
   for (const m of [-1, 1]) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { sculptMaterial, setSculptGlow } from '../../../src/lib/sculpt'
+import { sculptMaterial, seasonal, setSculptGlow } from '../../../src/lib/sculpt/material'
 import { partGeometry } from '../../../src/models/structures'
 import type { Card } from '../../people/engine/rules'
 import { assemble, type Person, type Store } from '../../people/engine/assemble'
@@ -18,6 +18,8 @@ import { clothMesh } from '../cloth/thing'
 import motion, { actOf, FACES, idles, pair, waysIn, type Mover, type Rest, type Together, type Ways, type What } from '../motion/engine'
 import { toolOf } from '../tools/engine'
 import { covered } from './cover'
+import { Weather } from './weather'
+import type { Door } from './doors'
 import { edgeOf, type Ground, type Item, type Place, type Someone } from './engine'
 
 // A place's plan (engine.ts) drawn: everything that stands becomes a few big meshes, one a material; the ground is one
@@ -262,6 +264,21 @@ export type Actor = {
   swung: number
 }
 
+/** An open doorway: soft at its edges, so that it lies well in a door of any shape. */
+const OPENED = new THREE.ShaderMaterial({
+  uniforms: { open: { value: 0 }, lit: { value: 0 } },
+  vertexShader: 'varying vec2 vP; void main() { vP = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+  fragmentShader: `
+    uniform float open; uniform float lit; varying vec2 vP;
+    void main() {
+      // (it opens from its one side)
+      float a = smoothstep( 0.0, 0.1, vP.x ) * smoothstep( open + 0.02, open - 0.1, vP.x ) * smoothstep( 1.0, 0.86, vP.y ) * smoothstep( 0.0, 0.02, vP.y );
+      gl_FragColor = vec4( mix( vec3( 0.03, 0.022, 0.018 ), vec3( 1.0, 0.62, 0.26 ) * ( 0.55 + 0.45 * vP.y ), lit ), a );
+      #include <colorspace_fragment>
+    }`,
+  transparent: true,
+  depthWrite: false,
+})
 /** Someone from outside the plan (the world that runs by itself: ../life): who they are, and the number of their ways. */
 export type Guest = { id: string; wish: Wish; seed: number }
 /** The parts of a scene a place needs, whoever's it is (the page's, a picture's). */
@@ -285,13 +302,17 @@ export class PlaceStage {
       this.own.push(plan.woven)
     }
     const g = plan.ground
+    let floorMat: THREE.MeshStandardMaterial | null = null
     if (g) {
       const map = painted(g, seed, px)
       const geo = new THREE.CircleGeometry(g.r, 72).rotateX(-Math.PI / 2)
       // (the picture's own north is −z)
       const [p, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')]
       for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / g.r / 2 + 0.5, 0.5 - p.getZ(k) / g.r / 2)
-      const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.95 })
+      // (a lawn has its season's colour; sand and stone keep their own)
+      const grassy = new THREE.Color(g.a)
+      const mat = seasonal(new THREE.MeshStandardMaterial({ map, roughness: 0.95 }), { grass: grassy.g > grassy.r })
+      floorMat = mat
       const floor = new THREE.Mesh(geo, mat)
       floor.receiveShadow = true
       // a rim of earth under it: the place is a piece of land on a table
@@ -338,9 +359,12 @@ export class PlaceStage {
         this.own.push(pond, wm)
       }
     }
+    this.weather = new Weather(this.root, floorMat)
     w.scene.add(this.root)
     this.light()
   }
+  /** what falls, how wet it is, the season (weather.ts): set `rain` and `season`, it comes by itself */
+  readonly weather: Weather
   private stands: THREE.Object3D[] = []
   /** All that stands and grows close by, as this plan has it. The same place kept otherwise (keep.ts) may come in its stead: its
    *  ground, its light and its people stay. It takes a moment, so it belongs behind something (dust, a blink), never in every frame. */
@@ -367,6 +391,7 @@ export class PlaceStage {
     this.shine(this.hour(), this.hour(), 0)
   }
   private readonly tint = new THREE.Color()
+  private readonly ahead = new THREE.Vector3()
   private dim = 0
   private readonly mixed = [new THREE.Color(), new THREE.Color(), new THREE.Vector3()] as const
   /** The light between two of them (`k`: how far from the one to the other). Nothing is built again or made. */
@@ -391,6 +416,14 @@ export class PlaceStage {
     setSculptGlow(mix(a.glow, b.glow))
     both(this.tint, a.tint, b.tint)
     this.dim = mix(a.dim, b.dim)
+    // (clouds: less of the sun, more of the sky, and all of it greyer)
+    const grey = this.weather.falls
+    if (grey > 0) {
+      sun.intensity *= 1 - 0.62 * grey
+      hemi.color.lerp(p.set(0xc4ccd6), 0.6 * grey)
+      this.tint.lerp(p.set(0x8d98a5).multiplyScalar(1 - 0.75 * this.dim), 0.75 * grey)
+      this.dim += (0.75 - this.dim) * grey * (this.dim < 0.75 ? 1 : 0)
+    }
   }
   /** The light of any moment of the day (0 to 24), for a place whose day goes by. */
   hourIs(h: number) {
@@ -469,6 +502,24 @@ export class PlaceStage {
         const o = this.actors[a.who.with]
         if (o) a.mover.look([o.who.at[0], o.p.info.joints.head[1] * o.p.info.tall + (o.who.y ?? 0) + 0.06, o.who.at[1]])
       }
+  }
+  private readonly doors = new Map<string, THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>()
+  /** A door that someone goes through stands open (0 to 1): what is behind it is seen, dark by day and lit in the evening. */
+  opens(id: string, { at, yaw, wide, sill, high }: Door, open: number) {
+    let m = this.doors.get(id)
+    if (!m) {
+      if (!open) return
+      m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), OPENED.clone())
+      m.scale.set(wide, high, 1)
+      // (just before its leaf)
+      m.position.set(at[0] + Math.sin(yaw) * 0.07, sill + high / 2, at[1] + Math.cos(yaw) * 0.07)
+      m.rotation.y = yaw
+      this.doors.set(id, m)
+      this.root.add(m)
+    }
+    m.visible = open > 0
+    m.material.uniforms.open.value = open
+    m.material.uniforms.lit.value = Math.min(1, this.dim * 1.2)
   }
   readonly guests = new Map<string, Actor>()
   /** drawn lighter than their distance asks, and their faces rest: the day goes by quicker than they can be looked at */
@@ -594,8 +645,9 @@ export class PlaceStage {
   }
   /** One frame of everyone. */
   step(t: number, dt: number, still = false) {
-    this.time.value = still ? 0 : t
     const eye = this.w.cam.position
+    this.time.value = still ? 0 : t
+    if (this.plan.ground) this.weather.step(dt, eye, this.w.cam.getWorldDirection(this.ahead), 1 - 0.8 * this.dim)
     if (!still) this.drive?.(t, dt)
     for (const a of this.actors) {
       // (a guest who is at home is not there at all)
@@ -620,8 +672,10 @@ export class PlaceStage {
   drop() {
     this.gone = true
     setSculptGlow(0)
+    this.weather.drop()
     this.w.scene.remove(this.root)
     for (const o of this.stands) this.lose(o)
+    for (const m of this.doors.values()) for (const o of [m.geometry, m.material]) o.dispose()
     for (const o of this.own) o.dispose()
     for (const a of this.actors) {
       a.p.mesh.geometry.dispose()

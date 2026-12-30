@@ -19,8 +19,8 @@ export function* town(n: number): Generator<Item, Place> {
   return yield* raise(settled(place, { ...surprise(place, n, { style: 'town' }).values, ...TOWN }), n)
 }
 /** Who lives there, worked out a little at a time; a text: why nobody can. */
-export function* livesIn(n: number, plan: Place): Generator<void, World | string> {
+export function* livesIn(n: number, plan: Place, month: number): Generator<void, World | string> {
   const w = yield* worldIn(n, plan, ALL, PEOPLE)
-  // (kites in spring, leaves in autumn: by the month it is)
-  return w.world ? { ...w.world, month: new Date().getMonth() + 1 } : w.why
+  // (kites in spring, leaves in autumn)
+  return w.world ? { ...w.world, month } : w.why
 }

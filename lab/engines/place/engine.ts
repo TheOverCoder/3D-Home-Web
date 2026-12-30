@@ -17,7 +17,7 @@ import type { What } from '../motion/pair'
 import nature from '../nature/engine'
 import { keep, type Kept } from './keep'
 import { THEMES, themeOf, type Doing, type Theme } from './themes'
-import { MEANS, wealthy } from './wealth'
+import { MEANS, suits, wealthy } from './wealth'
 
 // A whole place out of one number: houses round a yard, what grows about them, paths, a pond, what stands outside, and
 // people with something to do. All of it is made by the other engines; here is only where each stands and what goes with
@@ -180,7 +180,7 @@ class Yard {
       const q = d.of(k)
       const r = surprise(yard, q() * 1e9, { style: q.pick(this.theme.yard) })
       const kind = only ? q.pick(only) : (r.values.kind as string)
-      if (this.had.has(kind)) continue
+      if (this.had.has(kind) || (this.means !== 'usual' && !suits(kind, this.means, q.of('means')))) continue
       this.had.add(kind)
       return this.make('yard', yard, r.seed, r.style!, { kind, ...(typeof colours === 'string' && colours !== 'own' ? { palette: colours } : {}) })
     }
@@ -375,11 +375,12 @@ export function* raise(v: Values, seed: number): Generator<Item, Place> {
   return yield* keep(fresh, { all }, seed)
 }
 /** The place as new. */
-function* made(v: Values, seed: number): Generator<Item, Place> {
+function* made(asked: Values, seed: number): Generator<Item, Place> {
+  const v = (asked.means ?? 'usual') === 'usual' ? asked : wealthy('place', 'place', asked, asked.means as string, seed)
   const d = dice(seed)
   if (v.where === 'inside') return yield* inside(v, d)
   const t = themeOf(v.where)
-  const y = new Yard(d, t, v.means as string)
+  const y = new Yard(d, t, (v.means as string) ?? 'usual')
   const n = v.houses as number
   const mended: string[] = []
 
@@ -1130,7 +1131,7 @@ export const KIDS: Record<string, number> = { classroom: 0.85, child: 0.75, play
 /** A room, and who is in it. */
 function* inside(v: Values, d: Dice): Generator<Item, Place> {
   const t = THEMES[0]
-  const y = new Yard(d, t, v.means as string)
+  const y = new Yard(d, t, (v.means as string) ?? 'usual')
   const r = surprise(room as Engine<Thing>, Math.floor(d.of('room')() * 1e9))
   if (v.room !== 'any') r.values = room.settle!({ ...r.values, room: v.room })
   // (in the evening it is dark behind the windows too)

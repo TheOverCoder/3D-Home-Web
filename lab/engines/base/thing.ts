@@ -17,6 +17,8 @@ export type Mark = {
   room?: [number, number]
   /** what is done there: an action's name in motion/acts.ts */
   act?: string
+  /** of a door: how far back from here its leaf is, how high its sill and how tall it is (metres) */
+  leaf?: { deep: number; sill: number; high: number }
 }
 export type Thing = {
   parts: Structure

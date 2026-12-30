@@ -30,6 +30,9 @@ const STEPS = 0.4
 const RISE = 0.7
 /** a walk that is cut short ends in this (m/s²) */
 const BRAKE = 3.2
+/** so far behind a door's leaf they are gone, and how fast one goes in, on the whole (m/s) */
+const BEHIND = 0.55
+const GOES_IN = 0.85
 /** how long one talks before the other does */
 const TURN = 6
 
@@ -53,10 +56,14 @@ type Kept = {
   /** the speed that a stopped walk still has, and the list's own a moment ago */
   push: P
   was: P
+  /** on their way through a door: how far in (0 to 1), and which way */
+  door: { in: number; to: 0 | 1; at: P; yaw: number; long: number; sill: number } | null
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 export class Play {
+  /** Someone goes through a door (its spot's name), and how far it stands open for them (0 to 1). */
+  opens: ((door: string, open: number) => void) | null = null
   private lists: State['lists'] = {}
   private readonly all: Kept[]
   private last: number | null = null
@@ -64,12 +71,13 @@ export class Play {
     readonly world: World,
     bodies: ReadonlyMap<string, Body>,
   ) {
+    this.doors = new Set(world.sites.filter((o) => o.sort === 'home').map((o) => o.id))
     this.all = world.people.flatMap(({ id }) => {
       const body = bodies.get(id)
       if (!body) return []
       body.mover.ground = 'follows'
       body.mover.meet(body.p)
-      return [{ id, body, at: 0, told: null, doing: '', rest: 'stand', stood: 9, yaw: 0, back: [0, 0], off: [0, 0], push: [0, 0], was: [0, 0] } satisfies Kept]
+      return [{ id, body, at: 0, told: null, doing: '', rest: 'stand', stood: 9, yaw: 0, back: [0, 0], off: [0, 0], push: [0, 0], was: [0, 0], door: null } satisfies Kept]
     })
   }
   /** The lists from now on. A list that is changed under someone changes nothing but what comes. */
@@ -99,7 +107,7 @@ export class Play {
     if (read(l, from).hidden || read(l, t).hidden) from = t
     q.yaw = read(l, from).yaw
     const told = this.tell(q, from)
-    Object.assign(q, { at: from, told, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], back: this.seatBack(q, told) })
+    Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], back: this.seatBack(q, told) })
     this.ask(q, told, true)
     this.put(q)
     const { x, z } = q.body.p.root!.position
@@ -112,9 +120,11 @@ export class Play {
 
   /** One body, `h` seconds on, to the world's moment `to`. */
   private one(q: Kept, to: number, h: number) {
+    if (q.door && this.through(q, to, h)) return
     if (!q.told || q.told.here.hidden) {
-      if (read(this.lists[q.id], to).hidden) q.at = to
-      else this.begin(q, to)
+      const now = read(this.lists[q.id], to)
+      if (now.hidden) q.at = to
+      else this.comes(q, to)
       return
     }
     const { mover, p } = q.body
@@ -136,9 +146,75 @@ export class Play {
     this.ease(q, h)
     this.ask(q, told)
     this.put(q)
-    if (told.here.hidden) return
+    if (told.here.hidden) {
+      if (this.isDoor(told.here)) {
+        const { x, z } = p.root!.position
+        q.door = { in: 0, to: 1, at: [x, z], yaw: told.here.move.yaw, ...this.wayIn(told.here.move.site!, [x, z]) }
+        p.root!.visible = true
+      }
+      return
+    }
     mover.look(this.sees(q))
     mover.step(p, t, h)
+  }
+  /** How far in a doorway they are now (0 to 1: seen, though their list has them in, or not yet on its way); null: in none. */
+  between = (id: string) => this.all.find((q) => q.id === id)?.door?.in ?? null
+  /** Where the leaf of each door is that people go in by (by its spot's name), and how high its sill (../place/doors.ts). */
+  leaves: ReadonlyMap<string, { at: P; sill: number }> = new Map()
+  /** The way in from where they stand at a door. */
+  private wayIn(site: string, at: P) {
+    const leaf = this.leaves.get(site)
+    return { long: (leaf ? Math.hypot(leaf.at[0] - at[0], leaf.at[1] - at[1]) : 0.6) + BEHIND, sill: leaf?.sill ?? 0 }
+  }
+  /** Is it a house that they are at (a road's end has no door)? */
+  private isDoor = ({ move }: Here) => this.doors.has(move.site ?? '')
+  private readonly doors: ReadonlySet<string>
+  /** Out of a house: first through its door, and their list waits for them. */
+  private comes(q: Kept, to: number) {
+    const from = q.told?.here
+    const was = from && this.isDoor(from) ? from : null
+    this.begin(q, to)
+    if (!was) return
+    const { x, z, move } = was
+    q.door = { in: 1, to: 0, at: [x, z], yaw: move.yaw, ...this.wayIn(move.site!, [x, z]) }
+    this.inDoor(q, 0)
+    q.body.mover.put(q.body.p.root!.position.x, q.body.p.root!.position.z, q.yaw)
+  }
+  /** A step through the door; false: they are through, and out. */
+  private through(q: Kept, to: number, h: number): boolean {
+    const d = q.door!
+    const hidden = read(this.lists[q.id], to).hidden
+    // (turned round in the doorway: whoever comes out again at once)
+    if (d.to === 1 && !hidden) Object.assign(d, { to: 0 })
+    d.in = Math.max(0, Math.min(1, d.in + ((d.to ? 1 : -1) * h * GOES_IN) / d.long))
+    const over = d.in === d.to
+    this.opens?.(q.told!.here.move.site ?? '', over ? 0 : Math.sin(Math.PI * Math.min(1, 0.15 + d.in * 0.85)))
+    if (over && d.to === 1) {
+      q.door = null
+      q.at = to
+      q.body.p.root!.visible = false
+      return true
+    }
+    if (over) {
+      q.door = null
+      return false
+    }
+    this.inDoor(q, h)
+    q.body.mover.step(q.body.p, to, h)
+    return true
+  }
+  private inDoor(q: Kept, h: number) {
+    const d = q.door!
+    const root = q.body.p.root!
+    // (from standing, and to standing)
+    const far = d.in ** 1.8 * d.long
+    const look = wrap(d.yaw + (d.to ? 0 : Math.PI) - q.yaw)
+    q.yaw = h ? q.yaw + Math.max(-SPIN * h, Math.min(SPIN * h, look)) : d.yaw + Math.PI
+    root.visible = true
+    // (up its steps, the last of them at the leaf)
+    const up = Math.min(1, Math.max(0, (far - 0.15) / Math.max(0.3, d.long - BEHIND - 0.3)))
+    root.position.set(d.at[0] + Math.sin(d.yaw) * far, up * d.sill, d.at[1] + Math.cos(d.yaw) * far)
+    root.rotation.y = q.yaw
   }
   private risen(q: Kept) {
     // (the time too: on a high seat a child's hips are hardly under where they stand)

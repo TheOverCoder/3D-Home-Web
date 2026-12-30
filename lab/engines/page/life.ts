@@ -5,9 +5,11 @@ import { arrives, moveAt, read } from '../life/read'
 import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type State, type World } from '../life/rows'
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
+import { doorsOf } from '../place/doors'
 import { PlaceStage, type Actor } from '../place/stage'
+import { seasonOf } from '../place/weather'
 import { begin, line, livesIn, LOOKS, Play, stir, tell, town, wishAt, write } from './joins'
-import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Spot } from './signs'
+import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
 import type { Things } from './things'
 import { $, chip, el, h, keep, kept, row } from './ui'
 
@@ -21,6 +23,10 @@ const MORNING = 8
 const STEP = HOUR / 4
 /** from so far someone is followed, in metres */
 const AWAY = 13
+/** how long a rain is that one asks for */
+const RAIN = 1.5 * HOUR
+/** the seasons, by a month of each */
+const SEASONS: readonly [number, string][] = [[4, 'אביב'], [7, 'קיץ'], [10, 'סתיו'], [1, 'חורף']] // prettier-ignore
 /** so many numbers are tried for one in which all five can live */
 const TRIES = 12
 
@@ -73,6 +79,9 @@ export class Life {
   state: State | null = null
   stage: PlaceStage | null = null
   followed: string | null = null
+  private month = kept<number>('life:month') ?? new Date().getMonth() + 1
+  /** the rains there were, for how wet it is */
+  private rains: { t: number; to: number }[] = []
   private play: Play | null = null
   private ones: One[] = []
   private spots: Spot[] = []
@@ -135,6 +144,7 @@ export class Life {
     this.spots = []
     this.goal = null
     this.asked = null
+    this.rains = []
     this.gliding = false
     this.followed = null
     this.card = null
@@ -158,7 +168,7 @@ export class Life {
       for (let k = 0; k < TRIES && typeof world === 'string'; k++) {
         if (k) n++
         plan = await this.slowly(town(n), gone)
-        const who = plan && (await this.slowly(livesIn(n, plan), gone))
+        const who = plan && (await this.slowly(livesIn(n, plan, this.month), gone))
         if (who === null) return
         world = who
       }
@@ -170,6 +180,7 @@ export class Life {
       s.scene.getObjectByName('floor')!.visible = false
       const stage = (this.stage = new PlaceStage(plan, { scene: s.scene, cam: s.cam, sun: s.sun, hemi: s.hemi }, n))
       this.stands(stage)
+      stage.weather.season = seasonOf(this.month)
       s.orbit.enablePan = true
       s.framed = () => this.whole()
       this.whole()
@@ -190,6 +201,12 @@ export class Life {
       await stage.cast(store, guests, breath)
       if (gone()) return
       this.play = new Play(world, stage.guests)
+      const doors = doorsOf(plan)
+      this.play.leaves = doors
+      this.play.opens = (id, open) => {
+        const q = doors.get(id)
+        if (q) stage.opens(id, q, open)
+      }
       this.play.show(this.state)
       this.people()
       stage.drive = this.frame
@@ -263,6 +280,7 @@ export class Life {
       if (dayOf(this.t) !== day || this.t + HOUR > this.state.until) this.ahead()
     }
     this.stage!.quick = this.pace > 4
+    this.stage!.weather.rain = this.raining() ? 1 : 0
     this.stage!.hourIs(hourOf(this.t))
     this.play.step(this.t, dt)
     this.camera(dt)
@@ -273,6 +291,16 @@ export class Life {
       this.look()
     }
     this.over()
+  }
+  private readonly raining = () => this.rains.some((q) => q.t <= this.t && this.t < q.to)
+  /** Clouds come over; it rains for an hour and a half, and then it is over by itself. */
+  private pours() {
+    if (!this.state || this.raining()) return
+    const one = { t: this.t, to: this.t + RAIN }
+    this.rains.push(one)
+    this.change({ kind: 'rain', ...one })
+    this.plays = true
+    this.buttons()
   }
   /** The light and the sky of the hour. */
   private dawn() {
@@ -333,6 +361,7 @@ export class Life {
       o.chip.classList.toggle('in', here.hidden)
     }
     this.ui.hour.textContent = digits(t)
+    this.ui.rain.setAttribute('aria-pressed', String(this.raining()))
     this.ui.words.textContent = `${words(t)}${dayOf(t) ? ` · יום ${dayOf(t) + 1}` : ''}`
     if (!this.sliding) this.ui.time.value = String(Math.floor(hourOf(t) * 60))
     // (what happened within the last hour)
@@ -343,9 +372,23 @@ export class Life {
   }
   private sliding = false
   private readonly head = new THREE.Vector3()
+  private readonly faces: Face[] = []
   /** Puts what is over heads where the heads are, every frame. Nothing is measured on the page and nothing made. */
   private over() {
     const { cam, wide, high } = this.s
+    // (nothing said by one may lie over another's face)
+    for (const [k, o] of this.ones.entries()) {
+      const f = (this.faces[k] ??= { x: 0, y: 0, r: 0 })
+      f.x = -999
+      if (!o.a || !o.here) continue
+      const at = o.a.p.root.position
+      const v = this.head.set(at.x, at.y + highOf(o.a), at.z)
+      const far = v.distanceTo(cam.position)
+      v.project(cam)
+      if (v.z > 1) continue
+      ;[f.x, f.y] = [((v.x + 1) / 2) * wide, ((1 - v.y) / 2) * high]
+      f.r = ((0.14 / far) * high) / (2 * Math.tan((cam.fov * Math.PI) / 360))
+    }
     for (const o of this.ones) {
       const { spot, a } = o
       spot.rank = 0
@@ -362,7 +405,7 @@ export class Life {
       spot.x = Math.min(wide - spot.w / 2 - 6, Math.max(spot.w / 2 + 6, spot.x))
       spot.rank = (o.p.id === this.followed || o.p.id === this.card ? 1000 : o.line ? 500 : 100) + 50 / far
     }
-    sift(this.spots, this.s.orbit.getDistance() > 40 ? 3 : 5)
+    sift(this.spots, this.s.orbit.getDistance() > 40 ? 3 : 5, this.faces)
     for (const o of this.ones) {
       const { spot } = o
       if (o.sign.hidden === spot.on) o.sign.hidden = !spot.on
@@ -441,6 +484,14 @@ export class Life {
     this.looked = 0
     this.ahead()
   }
+  private readonly called = (life: string) => this.world!.people.find((p) => p.life === life)
+  /** Who is asked for is spoken to, wherever they are. */
+  private call(life: string) {
+    const p = this.called(life)
+    if (!p) return
+    this.follow(p.id)
+    this.meet(p.id)
+  }
   private give(who: string) {
     const asks = this.wishOf(who)
     if (!asks) return
@@ -485,12 +536,7 @@ export class Life {
       row(
         chip(this.followed === o.p.id ? 'להפסיק ללוות' : 'ללוות', this.followed === o.p.id, () => this.follow(this.followed === o.p.id ? null : o.p.id)),
         ...(wish
-          ? [
-              Object.assign(
-                chip('לתת', false, () => this.give(o.p.id)),
-                { className: 'hot' },
-              ),
-            ]
+          ? [Object.assign(wish.call ? chip(`לקרוא: ${this.called(wish.call)?.name ?? ''}`, false, () => this.call(wish.call!)) : chip('לתת', false, () => this.give(o.p.id)), { className: 'hot' })]
           : []),
       ),
     )
@@ -605,6 +651,8 @@ export class Life {
       else number.value = String(this.n)
     }
     const other = chip('עולם אחר', false, () => void this.make(1 + Math.floor(Math.random() * 99999)))
+    const rain = chip('גשם', false, () => this.pours())
+    const seasons = SEASONS.map(([m, name]) => chip(name, false, () => this.turns(m)))
     const sprite = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     sprite.setAttribute('class', 'sprite')
     sprite.setAttribute('aria-hidden', 'true')
@@ -619,13 +667,24 @@ export class Life {
       note,
       whose,
       day,
+      h('מזג אוויר'),
+      row(rain, ...seasons),
       h('העולם'),
       el('div', { className: 'row world' }, el('label', {}, 'מספר', number), other),
     )
     const card = el('div', { id: 'card', hidden: true })
-    return { panel, card, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number }
+    return { panel, card, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons }
+  }
+  /** Another season: the same place and people, and other days. */
+  private turns(month: number) {
+    if (seasonOf(month) === seasonOf(this.month)) return
+    this.month = month
+    keep('life:month', month)
+    this.buttons()
+    void this.make(this.n)
   }
   private buttons() {
+    for (const [k, b] of this.ui.seasons.entries()) b.setAttribute('aria-pressed', String(seasonOf(SEASONS[k][0]) === seasonOf(this.month)))
     this.ui.go.innerHTML = this.plays ? PAUSE : PLAY
     this.ui.go.setAttribute('aria-label', this.plays ? 'לעצור' : 'להמשיך')
     for (const [k, b] of this.ui.paces.entries()) b.setAttribute('aria-pressed', String(PACES[k] === this.pace))

@@ -33,7 +33,18 @@ export const SORTS = [
   'hives', // bees
   'wood', // a woodpile, a workbench
   'animals', // a coop, a dove house, a dog
-  'lamp', // a lamp, a statue, a post: what one leans on or looks at
+  'heap', // hay, compost
+  'lamp', // a lamp, a flag: what one leans on
+  'statue', // a statue, a scarecrow, a bird bath: what one looks at
+  'fence',
+  'door', // a house's door, from outside: beside it and looking at it
+  'arch', // by a garden's arch
+  'bikes', // a stand of bicycles
+  'line', // a washing line
+  'oven', // an oven outside
+  'fire', // a fire outside
+  'play', // a swing, a slide, a sand pit
+  'easel',
   'square', // the open middle: room for a few
   'grass', // open grass
 ] as const
@@ -42,7 +53,7 @@ export type Sort = (typeof SORTS)[number]
 export const INSIDE: ReadonlySet<Sort> = new Set<Sort>(['home', 'road'])
 
 /** The small pictures over a head. The page draws one for each. */
-export const PICTURES = ['bread', 'water', 'flower', 'book', 'talk', 'heart', 'sleep', 'food', 'ball', 'music', 'broom', 'tools', 'letter', 'basket', 'sun', 'rain', 'think', 'gift', 'bee', 'yarn', 'chalk', 'seat', 'look', 'laugh'] as const // prettier-ignore
+export const PICTURES = ['bread', 'water', 'flower', 'book', 'talk', 'heart', 'sleep', 'food', 'ball', 'music', 'broom', 'tools', 'letter', 'basket', 'sun', 'rain', 'think', 'gift', 'bee', 'yarn', 'chalk', 'seat', 'look', 'laugh', 'star', 'leaf', 'cat', 'bike', 'window', 'ten', 'shirt', 'umbrella'] as const // prettier-ignore
 export type Picture = (typeof PICTURES)[number]
 /** What is seen of it: a thing in the hand (a name of tools/engine.ts), a picture, words. At least one. */
 export type Sign = { hand?: string; picture?: Picture; line?: string }
@@ -67,6 +78,10 @@ export type Offer = {
   life?: readonly string[]
   dry?: true
   roof?: true
+  /** only while it rains: jumping in puddles */
+  wet?: true
+  /** set off to only in these hours of the day (0 to 24, `to` may go past 24): the stars, a lantern */
+  hours?: readonly [number, number]
   /** 1 to 12 */
   months?: readonly number[]
   /** in the hands before and after (scenery, never the farm's stock) */
@@ -91,6 +106,9 @@ export type Scene = {
   odds: number
   /** what one of them says, now and then */
   lines?: readonly string[]
+  /** as an offer's */
+  wet?: true
+  hours?: readonly [number, number]
 }
 /** Hours of the day (0 to 24, `to` may go past 24: a night). `free`: needs choose. */
 export type Block = { from: number; to: number; does: Need | 'free' }
@@ -132,14 +150,23 @@ export type Event = {
   id: string
   /** Hebrew, said once when it begins */
   told: string
-  when: { hour?: readonly [number, number]; rain?: boolean; life?: string }
+  when: { hour?: readonly [number, number]; rain?: boolean; life?: string; months?: readonly number[] }
+  /** one thing with a spot of this sort is so much more neglected once it happened (where `World.left` is told: care.ts) */
+  harms?: { sort: Sort; by: number }
   odds: number
   /** days until it may come again */
   rest: number
   /** a scene that is played, a need that rises, for whom (a life; none: everyone) */
   brings: readonly { scene?: string; need?: Need; life?: string }[]
   /** a wish: what is asked of the player, in their words, and the scene that comes when it is given. Passed over, it never hurts */
-  asks?: { good: string; words: string; thanks: string; scene: string }
+  asks?: {
+    good: string
+    words: string
+    thanks: string
+    scene: string
+    /** it is not a thing that is asked for but somebody (their life): answered when the player speaks to them; `good` is '' */
+    call?: string
+  }
 }
 export type Rows = { offers: readonly Offer[]; scenes: readonly Scene[]; lives: readonly Life[]; traits: readonly Trait[]; events: readonly Event[] }
 

@@ -94,6 +94,22 @@ describe('room on the screen', () => {
     sift(l, 2)
     expect(l.map((s) => s.on)).toEqual([false, true, true])
   })
+  it('lifts what is said off another face, and leaves it out where it would be too far', () => {
+    const l = [{ ...spot(100, 100, 5), w: 160, h: 30 }]
+    sift(l, 5, [{ x: 140, y: 80, r: 12 }])
+    expect([l[0].on, l[0].y]).toEqual([true, 68])
+    const far = [{ ...spot(100, 300, 5), w: 160, h: 60 }]
+    sift(
+      far,
+      5,
+      [0, 1, 2, 3].map((k) => ({ x: 140, y: 280 - k * 25, r: 12 })),
+    )
+    expect(far[0].on).toBe(false)
+    // (their own head is under it)
+    const own = [spot(100, 100, 5)]
+    sift(own, 5, [{ x: 100, y: 125, r: 12 }])
+    expect([own[0].on, own[0].y]).toEqual([true, 100])
+  })
   it('knows whom a finger meant', () => {
     const l = [{ x: 100, y: 100 }, { x: 130, y: 100 }] // prettier-ignore
     expect([touched(l, 119, 100), touched(l, 104, 90), touched(l, 200, 100)]).toEqual([1, 0, -1])
