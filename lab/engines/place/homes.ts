@@ -149,6 +149,8 @@ export class Homes {
     this.made.set(r.house, s)
     return s
   }
+  /** The home a place of the picture (-1 to 1 across and up) is on. */
+  under = (cam: THREE.Camera, x: number, y: number) => this.hit(ray(cam, x, y))
   /** A press on the picture (-1 to 1 across and up): the home it is on opens, or shuts if it was the open one; false: on none. */
   press(cam: THREE.Camera, x: number, y: number): boolean {
     const r = this.hit(ray(cam, x, y))

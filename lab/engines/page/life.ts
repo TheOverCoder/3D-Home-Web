@@ -98,7 +98,7 @@ export class Life {
   /** the rains there were, for how wet it is */
   private rains: { t: number; to: number }[] = []
   private play: Play | null = null
-  /** the homes that have a room, one of them open at a time (`?rooms` in the address, until the brain's rules for them land) */
+  /** the homes that have a room, one of them open at a time */
   private homes: Homes | null = null
   private ones: One[] = []
   private spots: Spot[] = []
@@ -190,7 +190,7 @@ export class Life {
       for (let k = 0; k < TRIES && typeof world === 'string'; k++) {
         if (k) n++
         plan = await this.slowly(town(n), gone)
-        const who = plan && (await this.slowly(livesIn(n, plan, this.month, new URLSearchParams(location.search).has('rooms')), gone))
+        const who = plan && (await this.slowly(livesIn(n, plan, this.month, true), gone))
         if (who === null) return
         world = who
       }
@@ -507,12 +507,16 @@ export class Life {
   private tap(x: number, y: number) {
     const { cam, wide, high } = this.s
     const near = this.ones.map((o) => {
-      if (!o.a || !o.here) return { x: -999, y: -999 }
+      if (!o.a || !o.here) return { x: -999, y: -999, tall: 0 }
       const at = o.a.p.root.position
+      const feet = this.head.set(at.x, at.y, at.z).project(cam).y
       const v = this.head.set(at.x, at.y + highOf(o.a) * 0.6, at.z).project(cam)
-      return { x: ((v.x + 1) / 2) * wide, y: ((1 - v.y) / 2) * high }
+      return { x: ((v.x + 1) / 2) * wide, y: ((1 - v.y) / 2) * high, tall: ((v.y - feet) / 1.2) * high }
     })
     let k = touched(near, x, y)
+    // (on a home that has a room the press is the home's, unless it is on somebody's body: not only near them)
+    const home = this.homes?.under(cam, (x / wide) * 2 - 1, 1 - (y / high) * 2)
+    if (k >= 0 && home && Math.hypot(near[k].x - x, near[k].y - y) > Math.max(12, near[k].tall * 0.4)) k = -1
     // (the picture over a head is theirs too)
     if (k < 0) k = this.ones.findIndex(({ spot: q }) => q.on && Math.abs(q.x - x) < q.w / 2 + 4 && y < q.y + 4 && y > q.y - q.h - 4)
     if (k < 0 && this.homes?.press(cam, (x / wide) * 2 - 1, 1 - (y / high) * 2)) return
