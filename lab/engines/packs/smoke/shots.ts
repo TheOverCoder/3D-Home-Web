@@ -1,7 +1,7 @@
 import type { Shots } from '../pack'
 
 export const SHOTS: Shots = {
-  smoke: [{ u: 0.03 }, { u: 0.27, near: 'mouth' }, { u: 0.55 }],
+  smoke: [{ u: 0.03 }, { u: 0.27, near: 'mouth' }, { u: 0.48 }],
   'smoke-light': [{ u: 0.15 }, { u: 0.56, near: 'mouth', view: 0.35 }, { u: 0.75 }],
   'smoke-tap': [{ u: 0.45 }, { u: 0.45, near: 'hand', zoom: 5 }],
   'smoke-out': [{ u: 0.38 }, { u: 0.55, near: 'hand', zoom: 5 }, { u: 0.9 }],
