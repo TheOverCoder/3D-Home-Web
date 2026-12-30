@@ -1,6 +1,7 @@
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from './rows'
-import { arrives, moveAt, within } from './read'
+import { arrives, hiddenAt, moveAt, whereAt, within } from './read'
 import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
+import { oldEnough, oneOf } from './tags'
 
 // What must hold in any written day, whoever wrote it. It leans on the contract alone (rows.ts, and read.ts for where
 // someone is): the boxes and the water are measured here anew, never by what the writer measures with. A fault says which
@@ -23,6 +24,11 @@ export type Rule =
   | 'sort' // no such row or site, or not at that sort of site
   | 'who' // a child's or a grown one's, done by the other
   | 'life' // not of their life
+  | 'age' // too young for it, or for a tag they were given
+  | 'only' // for whoever likes a certain tag, and they do not
+  | 'clear' // begun with somebody near who is too young to be there
+  | 'leads' // what must follow it did not
+  | 'queue' // waits for a toilet that is free, or too long
   | 'wet' // what needs dry weather, in the rain; what needs rain, without it
   | 'hour' // not at that hour of the day
   | 'month'
@@ -61,6 +67,9 @@ const LINGERS = 12
 const OUT = 10
 /** What is done at some hours only is chosen in them: one may set off to it so much later, and to a scene, whoever joins. */
 const GRACE = { offer: 15, scene: 40 }
+/** What must follow is done where it can be within so many metres; nobody waits at a door longer than this (s). */
+const FOLLOWS = 15
+const WAITS = 60
 
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1])
 const hour = (t: number) => `${Math.floor(t / DAY)}d ${((t % DAY) / HOUR).toFixed(2)}h`
@@ -117,8 +126,11 @@ export function faults(w: World, s: State, told: Told = {}): Fault[] {
   for (const p of people) {
     const l = s.lists[p.id]
     going(p, l, told, say)
-    l.forEach((m) => doing(w, p, m, told, say))
+    l.forEach((m) => doing(w, s, p, m, told, say))
     hands(w, p, l, say)
+    follows(w, s, p, told, say)
+    queues(w, s, p, say)
+    for (const id of Object.keys(p.tags ?? {})) if (!oldEnough(p, { tags: [id] })) say('age', p.id, 0, `too young to like ${id}`)
     asleep(w, s, p, say)
     l.forEach((m) => m.scene && together(w, s, p, m, say))
   }
@@ -194,7 +206,7 @@ const fits = (p: Person, by: { who?: 'kid' | 'grown'; life?: string | readonly s
   life: !by.life || (typeof by.life === 'string' ? by.life === p.life : by.life.includes(p.life)),
 })
 /** One move by itself: what is done is a row, by one who may, where and when it can be done, and it is seen. */
-function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
+function doing(w: World, s: State, p: Person, m: Move, told: Told, say: Say) {
   const no = (rule: Rule, what: string, t = m.from) => say(rule, p.id, t, `${m.offer ?? m.scene ?? 'a stop'}: ${what}`)
   if (!m.why) no('why', 'no why')
   if (!m.sign || !(m.sign.hand || m.sign.picture || m.sign.line)) no('sign', 'nothing to be seen of it')
@@ -205,7 +217,9 @@ function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
   if (isStop(m)) return
   const row: Offer | Scene | undefined = m.offer ? byId(w.rows.offers, m.offer) : byId(w.rows.scenes, m.scene)
   if (!row || (m.offer && m.scene)) return no('sort', 'no such row, or two')
-  if (!site) no('sort', `no site ${m.site}`)
+  if (!site && 'here' in row && row.here) {
+    if (m.way) no('place', 'is done on the spot, and they walked to it')
+  } else if (!site) no('sort', `no site ${m.site}`)
   else {
     // (whoever has no house here comes by the road, and what is done at home they do past its end)
     if (!row.by.includes(site.sort) && !(site.id === p.home && row.by.includes('home'))) no('sort', `not at a ${site.sort} (${site.id})`)
@@ -222,6 +236,18 @@ function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
     const late = to + GRACE[m.scene ? 'scene' : 'offer']
     if (!(at >= from - TICK && at < late) && !(at + DAY < late)) no('hour', `only from ${row.hours[0]} to ${row.hours[1]}`)
   }
+  if (!oldEnough(p, row)) no('age', `they are ${p.age ?? 'of no age that is told'}`)
+  if (!oneOf(p, row.only)) no('only', `only for who likes ${row.only!.join(' or ')}`)
+  // (as it begins: who comes by later was not there to be seen)
+  const { clearOf } = row
+  const begun = Math.max(arrives(m), m.since ?? 0)
+  if (clearOf && begun < m.to)
+    for (const q of w.people) {
+      const l = s.lists[q.id]
+      if (q === p || !l?.length || (q.age ?? (q.kid ? 0 : clearOf.under)) >= clearOf.under || hiddenAt(l, begun)) continue
+      const d = dist(whereAt(l, begun), m.at)
+      if (d < clearOf.m) no('clear', `${q.id} is ${d.toFixed(1)} m away`, begun)
+    }
   // (inside a house no act is played)
   const silent = m.hides && !m.act
   if ('roles' in row) {
@@ -269,6 +295,39 @@ function hands(w: World, p: Person, l: readonly Move[], say: Say) {
     if (!o.leaves && !o.takes && m.site !== p.home) return
     held = new Set(o.leaves ? [o.leaves] : [])
     known = true
+  })
+}
+/** What always follows a thing is what they do next: where there is a free place for it near, and nothing came between. What
+ *  is done at home is told and not seen, and so is what follows it. */
+function follows(w: World, s: State, p: Person, told: Told, say: Say) {
+  const l = s.lists[p.id]
+  l.forEach((m, k) => {
+    const { leads } = byId(w.rows.offers, m.offer) ?? byId(w.rows.scenes, m.scene) ?? {}
+    const next = l[k + 1]
+    if (!leads || leads.odds < 1 || !next || isStop(next) || next.offer === leads.offer || byId(w.sites, m.site)?.sort === 'home') return
+    if (arrives(m) > m.to || told.stirs?.some((q) => m.to > q.t - TICK && m.to < q.t + HEEDS)) return
+    const row = byId(w.rows.offers, leads.offer)
+    if (!row) return say('leads', p.id, m.to, `${leads.offer} is no offer`)
+    if (!oldEnough(p, row) || !Object.values(fits(p, row)).every(Boolean)) return
+    const full = (id: string, many: number) => w.people.filter((q) => q !== p && s.lists[q.id]?.some((o) => o.site === id && o.from <= m.to && o.to > m.to)).length >= many
+    if (row.here || w.sites.some((q) => row.by.includes(q.sort) && dist(q.foot, m.at) < FOLLOWS && !full(q.id, q.many)))
+      say('leads', p.id, m.to, `after ${m.offer ?? m.scene} comes ${leads.offer}, and not ${next.offer ?? next.scene}`)
+  })
+}
+/** Who waits at a toilet's door does so while it is taken (also by one on their way in), and not for long. */
+function queues(w: World, s: State, p: Person, say: Say) {
+  const l = s.lists[p.id].filter((m) => m.offer && byId(w.sites, m.site)?.sort === 'wait')
+  let since = 0
+  l.forEach((m, k) => {
+    const from = arrives(m)
+    if (k === 0 || m.way || m.from - l[k - 1].to > TICK) since = from
+    if (m.to - since > WAITS && m.from - since <= WAITS) say('queue', p.id, since + WAITS, `waits ${(m.to - since).toFixed(0)} s at ${m.site}`)
+    const door = byId(w.sites, m.site)!.thing
+    const free = (t: number) =>
+      w.sites.some((q) => q.sort === 'toilet' && q.thing === door && w.people.filter((o) => o !== p && s.lists[o.id]?.some((n) => n.site === q.id && n.from <= t && n.to > t)).length < q.many)
+    let idle = 0
+    for (let t = from; t < m.to; t++) if (free(t)) idle++
+    if (idle > HEEDS) say('queue', p.id, from, `waits ${idle} s at ${m.site}, and it is free`)
   })
 }
 /** At three at night: at home, not seen, asleep. */

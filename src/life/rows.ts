@@ -3,6 +3,7 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
+import type { Tags } from './tags'
 import type { Temper } from './temper'
 
 /** [x, z], metres. People look to +z at turn 0. */
@@ -52,10 +53,13 @@ export const SORTS = [
   'easel',
   'square', // the open middle: room for a few
   'grass', // open grass
+  'toilet', // inside a closed booth: whoever is there is not seen
+  'wait', // beside its door: who waits for it
+  'basin', // before a basin: where hands are washed
 ] as const
 export type Sort = (typeof SORTS)[number]
 /** Who is there is not seen. */
-export const INSIDE: ReadonlySet<Sort> = new Set<Sort>(['home', 'road'])
+export const INSIDE: ReadonlySet<Sort> = new Set<Sort>(['home', 'road', 'toilet'])
 
 /** The small pictures over a head. The page draws one for each. */
 export const PICTURES = ['bread', 'water', 'flower', 'book', 'talk', 'heart', 'sleep', 'food', 'ball', 'music', 'broom', 'tools', 'letter', 'basket', 'sun', 'rain', 'think', 'gift', 'bee', 'yarn', 'chalk', 'seat', 'look', 'laugh', 'star', 'leaf', 'cat', 'bike', 'window', 'ten', 'shirt', 'umbrella'] as const // prettier-ignore
@@ -63,13 +67,31 @@ export type Picture = (typeof PICTURES)[number]
 /** What is seen of it: a thing in the hand (a name of tools/engine.ts), a picture, words. At least one. */
 export type Sign = { hand?: string; picture?: Picture; line?: string }
 
+/** What an offer and a scene may both say of what they are about and whom they are for. All of it may be left out: such a row
+ *  is for anybody, at any time, as rows always were. */
+export type About = {
+  /** what it is about (ids of tags.ts), in full: nothing comes from its movement */
+  tags?: readonly string[]
+  /** the youngest age, 18 for smoking and drink (tags.ts, `oldEnough`) */
+  from?: number
+  /** only for whoever likes one of these tags */
+  only?: readonly string[]
+  /** not chosen by need but by a clock of its own: farm hours between two times of it, from and to. Rows of one act share it */
+  every?: readonly [number, number]
+  /** what follows it at once (an offer's id), and how often (1: always) */
+  leads?: { offer: string; odds: number }
+  /** not begun where somebody younger than `under` is seen within `m` metres */
+  clearOf?: { under: number; m: number }
+}
 /** Something that can be done, by whom, where, and what it gives. */
-export type Offer = {
+export type Offer = About & {
   id: string
   /** a name of motion/acts.ts; inside a house none is played */
   act: string
-  /** the spots where it can be done: at least one */
+  /** the spots where it can be done: at least one, or none with `here` */
   by: readonly Sort[]
+  /** done on the spot, wherever they are, between two other things (a yawn): `by` is empty then */
+  here?: true
   need: Need
   /** how much of the need it answers (0 to 1) */
   gives: number
@@ -96,9 +118,11 @@ export type Offer = {
   leaves?: string
   /** what doing it adds to the care of the thing (0 to 1: sweep, paint, mend, weed) */
   care?: number
+  /** how readily it comes up among the rare ones (tag `wild`), which are not chosen by need: 1 when it says nothing */
+  odds?: number
 }
 /** Several do one thing. `apart`: metres between their middles; `face`: to each other, or all one way. */
-export type Scene = {
+export type Scene = About & {
   id: string
   roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
   by: readonly Sort[]
@@ -140,6 +164,8 @@ export type Trait = {
   line: string
   /** what it adds to how they move (temper.ts) */
   temper?: Temper
+  /** the tag that means the same: who has both is not drawn to it twice */
+  tag?: string
 }
 export type Person = {
   id: string
@@ -159,6 +185,24 @@ export type Person = {
   walk: number
   /** the most they lift once, kilos (load.ts, `strongOf`; none: `STRONG`) */
   strong?: number
+  /** years. None: `kid` says whether they are a child, and nothing that is for 18 is theirs */
+  age?: number
+  /** how much they like each tag (tags.ts); none: they choose by need alone */
+  tags?: Tags
+}
+/** Something done for a purpose, in steps: fetch, do, put back. It is chosen as an offer is, and then the next step comes
+ *  before all needs. */
+export type Goal = {
+  id: string
+  /** Hebrew: what it is for ("כדי לשבת יחד בצל") */
+  because: string
+  tags?: readonly string[]
+  need: Need
+  odds: number
+  /** `does`: the id of an offer or a scene */
+  steps: readonly { part: 'fetch' | 'do' | 'back'; does: string }[]
+  /** farm hours; after that it is let go */
+  within: number
 }
 /** Something that happens: when it may, and what comes of it. */
 export type Event = {
@@ -183,7 +227,7 @@ export type Event = {
     call?: string
   }
 }
-export type Rows = { offers: readonly Offer[]; scenes: readonly Scene[]; lives: readonly Life[]; traits: readonly Trait[]; events: readonly Event[] }
+export type Rows = { offers: readonly Offer[]; scenes: readonly Scene[]; lives: readonly Life[]; traits: readonly Trait[]; events: readonly Event[]; goals?: readonly Goal[] }
 
 // ── a place, as the writer knows it ──
 
@@ -254,6 +298,12 @@ export type Move = {
   sign?: Sign
   /** Hebrew: what a tap says */
   why: string
+  /** why they chose it; `of`: which tag, need, goal or event */
+  because?: { by: 'tag' | 'need' | 'hours' | 'care' | 'everyone' | 'rare' | 'goal' | 'event' | 'rain'; of?: string }
+  /** the goal it is a step of, and which step (0 the first) */
+  goal?: { id: string; step: number }
+  /** a thing that stays where they put it, from when the move is over */
+  sets?: { what: string; at: P; yaw: number }
 }
 /** What is kept of a day, for what is told of it and for finding faults. */
 export type Note = { t: number; who: string; did: string; with?: string; why: string }

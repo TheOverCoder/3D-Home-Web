@@ -27,6 +27,8 @@ const cut = (who: string, k: number, t: number, between: readonly Partial<Move>[
 const offers = (id: string, by: Partial<Offer>): World => ({ ...WORLD, rows: { ...WORLD.rows, offers: WORLD.rows.offers.map((o) => (o.id === id ? { ...o, ...by } : o)) } })
 const sites = (id: string, by: Partial<Site>): World => ({ ...WORLD, sites: WORLD.sites.map((o) => (o.id === id ? { ...o, ...by } : o)) })
 const person = (id: string, by: Partial<Person>): World => ({ ...WORLD, people: WORLD.people.map((o) => (o.id === id ? { ...o, ...by } : o)) })
+/** Rows of the one, places of the other, people of whichever has them changed. */
+const both = (a: World, b: World): World => ({ ...WORLD, rows: a.rows, sites: b.sites, people: b.people })
 const asks = (by: Partial<Event['asks']>): World => ({ ...WORLD, rows: { ...WORLD.rows, events: WORLD.rows.events.map((e) => ({ ...e, asks: { ...e.asks!, ...by } })) } })
 const open: State = { ...DAY_ONE, wish: { event: WISH.event, who: WISH.who, from: WISH.at } }
 const rain: Told = { stirs: [{ kind: 'rain', t: 7.5 * HOUR, to: 9 * HOUR }] }
@@ -43,6 +45,19 @@ test('the good days have no fault: untouched, with somebody stopped, with a wish
 test('what needs rain is done in it, and what has its hours in them, also past midnight', () => {
   expect(faults(offers('play', { wet: true }), DAY_ONE, { stirs: [{ kind: 'rain', t: 7.9 * HOUR, to: 9.4 * HOUR }] }).filter((f) => f.who === 'child')).toEqual([])
   for (const hours of [[6, 8], [23, 32]] as const) expect(faults(offers('water', { hours }), DAY_ONE)).toEqual([]) // prettier-ignore
+})
+
+test('what is for some is no fault of theirs, nor what is done on the spot, nor what follows where there is no place for it', () => {
+  expect(faults(both(offers('water', { tags: ['smoke'], from: 18, only: ['smoke'] }), person('baker', { age: 18, tags: { smoke: 0.6 } })), DAY_ONE)).toEqual([])
+  // (a grown child near is none, and one inside the house is not seen)
+  expect(faults(both(offers('hoe', { clearOf: { under: 18, m: 8 } }), person('child', { age: 18 })), DAY_ONE).filter((f) => f.rule === 'clear')).toEqual([])
+  expect(faults(offers('sell', { clearOf: { under: 18, m: 11 } }), DAY_ONE)).toEqual([])
+  expect(faults(offers('water', { leads: { offer: 'look', odds: 0.9 } }), DAY_ONE)).toEqual([])
+  const yawns = { ...WORLD, rows: { ...WORLD.rows, offers: [...WORLD.rows.offers, { ...WORLD.rows.offers[0], id: 'yawn', act: 'yawn', by: [], here: true as const, need: 'rest' as const }] } }
+  const t = 15.5 * HOUR
+  const spot = (more: Partial<Move> = {}) => cut('teacher', 5, t, [{ from: t, to: t + 5, offer: 'yawn', act: 'yawn', sign: { picture: 'sleep' }, ...more }])
+  expect(faults(yawns, spot())).toEqual([])
+  expect(faults(yawns, spot({ way: [at('teacher', 5).at, at('teacher', 5).at] })).map((f) => f.rule)).toEqual(['place'])
 })
 
 /** When each broken day of the sample shows (hours). */
@@ -101,6 +116,23 @@ const CASES: Record<string, Case> = {
     s: DAY_ONE,
     w: { ...person('child', { home: 'home:x' }), sites: [...WORLD.sites, { ...PLACE('home:c'), id: 'home:x' }] },
   },
+  'smoking, by one whose age nobody knows': { rule: 'age', who: 'baker', hour: 7.2, s: DAY_ONE, w: offers('water', { tags: ['smoke'] }) },
+  'what is for 18, at 17': { rule: 'age', who: 'baker', hour: 7.2, s: DAY_ONE, w: both(offers('water', { from: 18 }), person('baker', { age: 17 })) },
+  'a child who is said to like a drink': { rule: 'age', who: 'child', hour: 0, s: DAY_ONE, w: person('child', { tags: { tipsy: 1 } }) },
+  'what is only for the wild, by another': { rule: 'only', who: 'baker', hour: 7.2, s: DAY_ONE, w: both(offers('water', { only: ['wild'] }), person('baker', { tags: { wild: -0.5, garden: 1 } })) },
+  'begun with a child near': { rule: 'clear', who: 'beekeeper', hour: 9.2, s: DAY_ONE, w: offers('hoe', { clearOf: { under: 18, m: 8 } }) },
+  'not followed by what always follows it': { rule: 'leads', who: 'baker', hour: 7.9, s: DAY_ONE, w: offers('water', { leads: { offer: 'look', odds: 1 } }) },
+  'waiting for a toilet that is free': {
+    rule: 'queue',
+    who: 'child',
+    hour: 9.6,
+    s: DAY_ONE,
+    w: {
+      ...both(offers('look', { by: ['wait', 'pond'] }), sites('counter', { sort: 'wait' })),
+      sites: [...sites('counter', { sort: 'wait' }).sites, { ...PLACE('counter'), id: 'booth', sort: 'toilet' }],
+    },
+  },
+  'waiting for ever': { rule: 'queue', who: 'baker', hour: 9.48, s: DAY_ONE, w: both(offers('sell', { by: ['wait'] }), sites('stall', { sort: 'wait' })) },
   'left alone in the middle of it': { rule: 'alone', who: 'baker', hour: 14, s: LEFT },
   'two who both talk': { rule: 'roles', who: 'baker', hour: 13.75, s: day(['teacher', 4, { act: 'talk' }]) },
   'begun before they came': { rule: 'since', who: 'baker', hour: 13.3, s: day(['baker', 5, { since: 13.3 * HOUR }], ['teacher', 4, { since: 13.3 * HOUR }]) },

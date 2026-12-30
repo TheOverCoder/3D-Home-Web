@@ -6,6 +6,7 @@ import { DAY, HOUR, byId, type Box, type Move, type Offer, type P, type Rows, ty
 import { changed, faults } from '../../../src/life/rules'
 import { WORLD } from './sample'
 import { begin, stir, wishAt, write } from '../../../src/life/write'
+import { digestOf } from '../../../src/life/digest.check'
 
 // The writer in worlds nobody made by hand: houses, benches, a stall, a pond and things to do thrown at random, and four to
 // eight people. Every day written in them must hold: by what is measured here, and by the judge's rules (rules.ts).
@@ -394,4 +395,24 @@ test('what is long over is let go: a state does not grow with the days, and they
     if (p) after(w, s, { kind: 'stop', t, who: p.id, secs: 5, by: [0, 0] })
     expect(stir(w, s, { kind: 'rain', t: DAY, to: 2 * DAY })).toBe(s)
   }
+})
+
+/** Taken from the writer before there were tags; anew only when the towns or rows of this file change, never for the writer. */
+const BEFORE = 2069671461
+test('people without tags get the very days they had before tags were, also where the rows have them', () => {
+  // (what the towns above have not: a thing that two carry, and things that are let go and looked after)
+  const bench: Scene = { ...scenes[0], id: 'bench-move', roles: [{ act: 'end-back' }, { act: 'end-front' }], by: ['tree', 'lamp', 'square', 'grass'], apart: 1.4, need: 'work', haul: { what: 'bench', kg: 40, to: ['tree', 'lamp', 'square', 'grass'] } } // prettier-ignore
+  const cares = (o: Offer): Offer => (o.need === 'work' ? { ...o, care: 0.4 } : o)
+  const all: Rows = { ...wishing, offers: wishing.offers.map(cares), scenes: [...wishing.scenes, bench] }
+  const lived = (r: Rows) =>
+    digestOf(
+      ...[21, 22, 23, 24, 25, 26, 27, 28].map((n) => {
+        const w: World = { ...some(n, r), left: { pots0: 0.6 } }
+        const s = write(w, begin(w), DAY)
+        return write(w, stir(w, s, { kind: 'rain', t: 15 * HOUR, to: 16 * HOUR }), 1.5 * DAY)
+      }),
+    )
+  expect(lived(all)).toBe(BEFORE)
+  const tagged = <T extends Offer | Scene>(l: readonly T[]) => l.map((o) => ({ ...o, tags: ['garden', 'friends'] }))
+  expect(lived({ ...all, offers: tagged(all.offers), scenes: tagged(all.scenes) })).toBe(BEFORE)
 })
