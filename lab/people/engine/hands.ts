@@ -80,15 +80,17 @@ export class InHands {
     this.mover.lights = lip && end ? (this.person.bones.head.worldToLocal(lip.group.localToWorld(new Vector3(...end))).toArray() as [number, number, number]) : null
     this.mover.tall = null
     const goes = needs.find((n) => n.at === 'stand')
-    // (who has a water pipe by them has no ashes)
-    if (a?.needs?.place && goes && !(goes.fam === 'wall' && placed) && !this.things.some((t) => t.hose) && mayHave(goes.fam, age)) {
-      // (a piece's size: half its width, its height, half its depth)
-      const thing = thingOf(refOf(a, goes, refs))
+    if (a?.needs?.place && goes && mayHave(goes.fam, age)) {
       const wall = goes.fam === 'wall'
-      this.by = { built: build(thing), wall }
-      if (!wall) this.mover.tall = thing.marks?.find((m) => m.kind === 'top')?.at[1] ?? thing.size[1]
-      else this.by.built.root.position.z = -backOf(this.mover.figure) * this.mover.figure.tall - thing.size[2]
-      this.person.root.add(this.by.built.root)
+      // (what leaves no ash needs no tray)
+      if (wall ? !placed : this.things.some((t) => FAMILIES.ash.kinds.includes(t.what))) {
+        // (a piece's size: half its width, its height, half its depth)
+        const thing = thingOf(refOf(a, goes, refs))
+        this.by = { built: build(thing), wall }
+        if (!wall) this.mover.tall = thing.marks?.find((m) => m.kind === 'top')?.at[1] ?? thing.size[1]
+        else this.by.built.root.position.z = -backOf(this.mover.figure) * this.mover.figure.tall - thing.size[2]
+        this.person.root.add(this.by.built.root)
+      }
     }
     if (!holds.length) this.mover.has(null)
     if (a?.on) {

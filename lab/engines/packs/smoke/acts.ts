@@ -1,6 +1,6 @@
 import { act, type Ctx } from '../../motion/act'
 import { backOf } from '../../motion/figure'
-import type { Key, Pose } from '../../motion/pose'
+import { posed, type Key, type Pose } from '../../motion/pose'
 import type { Pack } from '../pack'
 
 // Pack 1: smoking (18 and over) (update-v1/behaviour/B-acts.md, section 4). Shown plainly: no stronger and no cooler for it,
@@ -14,6 +14,9 @@ const LOW = { R: ['chest', 0.12, -0.8, 0.32], Rthumb: [-0.1, 0.75, 0.55] } as co
 /** its burning end down over the tray */
 const TRAY = (y: number, x = 0) => ({ R: ['tray', x, y, 0], Rinto: [0.1, 0.72, -0.66] }) as const satisfies Key
 const each = (act: string) => Object.fromEntries(['cigarette', 'rolled', 'cigar', 'smokepipe', 'vape', 'hosepipe'].map((k) => [k, act]))
+/** the elbow on the knee */
+const KNEE = { R: ['thigh', -0.09, 1.2, 0.05], Rthumb: [0.1, 0.6, 0.7] } as const satisfies Key
+const { Rk, Rs, Rx, Ry, Rz, Rdk, Rdx, Rdy, Rdz } = posed(KNEE)
 const PINCH = { Rfi: 1.25, Rsw: 0.7 } as const
 /** What is in the fist and not between two fingers is brought up from below: the elbow hangs. */
 const held = (p: Pose, c: Ctx) => {
@@ -161,17 +164,25 @@ export const PACK: Pack = {
       hits: [0.79],
       base: { ...PINCH, Rsw: 0.35, px: 0.14, bx: 0.2, nx: -0.2, L: ['thigh', -0.04, 0.72, 0.01], Lwt: 1.1, Lfi: 0.35 },
       keys: [
-        [0, { R: ['thigh', -0.02, 1.14, 0.1], Rthumb: [0.1, 0.6, 0.7], bx: 0.2, ny: 0 }],
+        [0, { ...KNEE, px: 0.22, bx: 0.36, nx: -0.28, ny: 0 }],
         // (up before the face, then in: never along it)
         [0.11, { R: ['lips', 0, -0.02, 0.1], Rinto: [0.35, 0.1, -0.93], bx: 0.14, nx: 0 }],
-        [0.17, { ...DRAW, bx: 0.12, nx: 0.05 }],
+        [0.17, { ...DRAW, px: 0.14, bx: 0.12, nx: 0.05 }],
         [0.3, { ...DRAW, bx: 0.1, nx: 0.1 }],
-        [0.44, { R: ['thigh', -0.02, 1.14, 0.1], Rthumb: [0.1, 0.6, 0.7], bx: 0.2, nx: -0.28, ny: 0.3 }],
-        [0.62, { R: ['thigh', -0.02, 1.14, 0.1], Rthumb: [0.1, 0.6, 0.7], nx: -0.24, ny: 0.25 }],
-        [0.74, { ...TRAY(0.055), nx: 0, ny: -0.3 }],
+        [0.44, { ...KNEE, px: 0.22, bx: 0.36, nx: -0.34, ny: 0.3 }],
+        [0.62, { ...KNEE, px: 0.22, bx: 0.36, nx: -0.3, ny: 0.25 }],
+        // (over its rim, and out over it again)
+        [0.71, { ...TRAY(0.13, -0.09), px: 0.14, bx: 0.2 }],
+        [0.76, { ...TRAY(0.055), nx: 0, ny: -0.3 }],
         [0.79, TRAY(0.036)],
-        [0.84, { ...TRAY(0.055), nx: 0, ny: -0.3 }],
+        [0.82, { ...TRAY(0.055), nx: 0, ny: -0.3 }],
+        [0.87, { ...TRAY(0.13, -0.09), px: 0.14, bx: 0.2 }],
       ],
+      play: (p, c) => {
+        held(p, c)
+        // (what is not between two fingers leaves no ash: that hand stays where it is)
+        if (!c.pinches && c.u > 0.62) Object.assign(p, { Rk, Rs, Rx, Ry, Rz, Rdk, Rdx, Rdy, Rdz })
+      },
     }),
     // three short draws to one of the calm one, and a foot that never rests
     act('smoke-nervous', 'סיגריה עצבנית', 'feel', 7.2, {
