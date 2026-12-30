@@ -430,7 +430,11 @@ export const room: Engine<Thing> = {
       look: l.id,
       room: {
         any: ROOMS.map((r) => r.id),
-        odds: ROOMS.map((r) => (r.id === 'farm' && !['rustic', 'cottage', 'mediterranean', 'classic', 'bamboo'].includes(l.id) ? 0.2 : r.id === 'child' && l.id === 'play' ? 3 : 1)),
+        // (the bar and the party's room came after numbers that people keep: the plain dice never bring them, so an old
+        // number is the old room; they come by hand, and by the dice of their # on the page)
+        odds: ROOMS.map((r) =>
+          r.id === 'bar' || r.id === 'party' ? 0 : r.id === 'farm' && !['rustic', 'cottage', 'mediterranean', 'classic', 'bamboo'].includes(l.id) ? 0.2 : r.id === 'child' && l.id === 'play' ? 3 : 1,
+        ),
       },
       plan: { any: l.plans.map((_, k) => k + 1) },
       wide: { from: 0, to: 0.6 },

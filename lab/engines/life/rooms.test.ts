@@ -1,3 +1,4 @@
+import { mayEnter } from '../../../src/life/areas'
 import { expect, test } from 'vitest'
 import { settled, surprise } from '../base/engine'
 import { ROOMS } from '../furniture/groups'
@@ -139,6 +140,25 @@ test('one house of a place at most has a room of another kind, and every second 
   expect(new Set(got.flatMap((o) => (o ? [o.kind] : [])))).toEqual(new Set(['bar', 'party', 'bathroom']))
   for (const o of got) if (o) expect(houses).toContain(o.house)
   expect(otherOf(0, [])).toBeNull()
+})
+test('nobody lives behind a door they may not enter: a house with a bar is no home of a child, and the days still hold', () => {
+  let bars = 0
+  for (const [style, n] of [
+    ['island', 0],
+    ['sea', 0],
+    ['desert', 6],
+  ] as const) {
+    const w = worldOf(n, planOf(style, n), ROWS, PEOPLE, true)
+    if (!w.world) throw new Error(w.why)
+    const bar = w.rooms!.filter((r) => r.kind === 'bar')
+    bars += bar.length
+    for (const r of bar) {
+      expect(r.tags).toEqual(['bar'])
+      for (const p of w.world.people) if (p.home.startsWith(`${r.house}:`)) expect(mayEnter(p, r.tags), `${style} ${n} ${p.id}`).toBe(true)
+    }
+    expect(faults(w.world, write(w.world, begin(w.world), DAY)).map((f) => `${style} ${n}: ${f.rule} ${f.who} ${f.what}`)).toEqual([])
+  }
+  expect(bars).toBe(3)
 })
 test('days in places with rooms hold: by the judge, and by the hunter in a few towns', () => {
   let [inside, tv] = [0, 0]

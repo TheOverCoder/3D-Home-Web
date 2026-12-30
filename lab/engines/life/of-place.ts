@@ -1,4 +1,5 @@
 import { edgeOf, markAt, type Item, type Place, type Spot } from '../place/engine'
+import { mayEnter } from '../../../src/life/areas'
 import { ground, inRing, type Land } from '../../../src/life/ground'
 import { INSIDE, NEEDS, SORTS, type Box, type Need, type P, type Person, type Rows, type Site, type Sort, type World } from '../../../src/life/rows'
 import { keepRooms, livedIn, otherOf, roomFor, type Fitted, type RoomIn } from './rooms'
@@ -162,8 +163,9 @@ export function lacks(sites: readonly Site[], rows: Rows, people: readonly Perso
 /** Whose house it may be: a grown one; of whom no age is said, whoever is no child. */
 const heads = (p: Person) => !p.kid && (p.age ?? 18) >= 18
 /** A door for everyone: a child (and a youth) lives with the grown one it likes best, whoever sells lives at the shop, a home is for one
- *  household, then for two; who is left over comes by the road. */
-function settle(people: readonly Person[], sites: readonly Site[], shops: ReadonlySet<string>, rows: Rows): Person[] {
+ *  household, then for two; who is left over comes by the road. `tags`: what the room behind a house's door is for: a
+ *  household is not given a door that one of them may not enter (a bar, from 18) while there is another. */
+function settle(people: readonly Person[], sites: readonly Site[], shops: ReadonlySet<string>, rows: Rows, tags: ReadonlyMap<string, readonly string[]> = new Map()): Person[] {
   const doors = sites.filter((s) => s.sort === 'home')
   const shop = doors.filter((s) => shops.has(s.thing))
   const roads = sites.filter((s) => s.sort === 'road')
@@ -182,7 +184,17 @@ function settle(people: readonly Person[], sites: readonly Site[], shops: Readon
   let away = 0
   for (const [head, all] of order) {
     const sells = !!rows.lives.find((l) => l.id === people.find((p) => p.id === head)!.life)?.things.some((t) => t === 'stall' || STANDS_FOR[t]?.includes('stall'))
-    const may = doors.filter((d) => (sells || !shop.includes(d)) && (lives.get(d.id) ?? 0) < 2)
+    const free = doors.filter((d) => (sells || !shop.includes(d)) && (lives.get(d.id) ?? 0) < 2)
+    const roomOf = (d: Site) => tags.get(d.thing.split(':')[0]) ?? []
+    const open = free.filter((d) =>
+      all.every((id) =>
+        mayEnter(
+          people.find((p) => p.id === id)!,
+          roomOf(d),
+        ),
+      ),
+    )
+    const may = open.length ? open : free
     const best = may.toSorted((a, b) => (lives.get(a.id) ?? 0) - (lives.get(b.id) ?? 0) || (sells ? +shop.includes(b) - +shop.includes(a) : 0))[0]
     if (best) lives.set(best.id, (lives.get(best.id) ?? 0) + 1)
     const id = best?.id ?? roads[away++ % (roads.length || 1)]?.id ?? ''
@@ -206,7 +218,7 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
   const other = rooms
     ? otherOf(
         n,
-        all.filter(({ i, s }) => livedIn(i, s)).map(({ id }) => id),
+        all.flatMap(({ i, s, id }) => (livedIn(i, s) ? [id] : [])),
       )
     : null
   if (rooms)
@@ -247,7 +259,7 @@ export function* worldIn(n: number, p: Place, rows: Rows, people: readonly Perso
 
   const kinds = new Set(p.items.map((i) => i.recipe.values.kind as string))
   const shops = new Set(all.filter(({ i }) => i.what === 'house' && SHOPS.has(i.recipe.values.kind as string)).flatMap(({ id, i }) => (i.thing.marks ?? []).map((_, k) => `${id}:door${k}`)))
-  const settled = settle(people, q.sites, shops, rows)
+  const settled = settle(people, q.sites, shops, rows, new Map([...fitted].map(([id, f]) => [id, f.room.tags])))
   const has = new Set(q.sites.map((s) => s.sort))
   const out = q.sites.filter((s) => !INSIDE.has(s.sort))
   if (settled.some((o) => !o.home)) return { world: null, why: 'no door and no way out for its people' }

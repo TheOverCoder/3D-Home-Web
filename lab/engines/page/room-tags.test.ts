@@ -4,6 +4,7 @@ import type { Offer } from '../../../src/life/rows'
 import { surprise } from '../base/engine'
 import { laid, room } from '../furniture/room'
 import { ALL } from '../life/events'
+import place from '../place/engine'
 import { actsIn, contrast, fill, hereOf, offered, roomsWith, tagsOf, WORDS } from './room-tags'
 
 // The room tab's # words: readable chips, only the rooms of a word offered to the hand and to the dice, and the acts of a place.
@@ -27,6 +28,8 @@ test('with a # chosen only its rooms are left: in the row a hand chooses from, a
   expect(WORDS.map((t) => t.id)).toContain('bar')
   expect(tagsOf('farm').map((t) => t.id)).toEqual(['kitchen', 'living'])
   expect(offered(room.rows, room.styles, null).rows).toEqual(room.rows)
+  // (the plain dice never bring the rooms that came late: an old number is the old room)
+  for (let seed = 1; seed < 200; seed++) expect(['bar', 'party']).not.toContain(surprise(room, seed).values.room)
   for (const t of WORDS) {
     const with_ = roomsWith(t.id as never)
     expect(with_.length, t.id).toBeGreaterThan(0)
@@ -66,4 +69,14 @@ test('what is done in a place: what a row says, what its pieces are for, what it
   // what is from 18 is not a child's, in a bar or anywhere
   const young = ids('bar', ['bar'], ALL.offers, 10)
   for (const a of bar) if (!young.includes(a)) expect(ids('living', ['living'], ALL.offers, 10)).not.toContain(a)
+})
+test('whoever is put in a bar is grown', () => {
+  let n = 0
+  for (let seed = 1; seed < 9; seed++) {
+    const r = surprise(place, seed, { style: 'inside' })
+    const p = place.make({ ...r.values, room: 'bar', people: 4 }, r.seed)
+    for (const q of p.people) expect(q.kid, `${seed}`).toBe(false)
+    n += p.people.length
+  }
+  expect(n).toBeGreaterThan(8)
 })

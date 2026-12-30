@@ -40,7 +40,8 @@ export function offered(rows: readonly Row[], styles: readonly Style[], tag: Are
     rows: rows.map((r) => (r.key === 'room' ? only(r, ids) : r)),
     styles: styles.map((s) => {
       const w = s.set.room as { any: string[]; odds?: number[] }
-      const keep = w.any.map((id, k) => [id, w.odds?.[k] ?? 1] as const).filter(([id]) => ids.includes(id))
+      // (a room the plain dice never bring comes by its word as readily as the others)
+      const keep = w.any.map((id, k) => [id, (w.odds?.[k] ?? 1) || 1] as const).filter(([id]) => ids.includes(id))
       return { ...s, set: { ...s.set, room: { any: keep.map(([id]) => id), odds: keep.map(([, o]) => o) } } }
     }),
   }
