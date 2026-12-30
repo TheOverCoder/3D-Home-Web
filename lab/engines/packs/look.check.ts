@@ -9,6 +9,7 @@ import { ACTS } from '../motion/acts'
 import { mannequin } from '../motion/figure'
 import { inHand, sideOf } from '../motion/hands'
 import { Mover } from '../motion/mover'
+import { Swung } from '../motion/open'
 import { memberOf, needsOf, pieceFor, refOf, seatFor, thingOf } from '../motion/needs'
 import { gapOf, handFrom, inHead, offGaze, touchOf } from '../motion/touch'
 import { ALSO } from '../motion/ways'
@@ -119,7 +120,8 @@ export function looked(a: Act, who: Who, over: Over): Looked {
     const palm = person.bones[`fingers${s}`].getWorldPosition(new Vector3()).toArray()
     return Math.min(...boxes.map((b) => Math.hypot(...palm.map((v, k) => Math.max(0, Math.abs(v - b.at[k]) - b.half[k]))))) - 0.02 * m.info.tall
   }
-  const w = watch(m, mv, long, undefined, undefined, seen, fps)
+  const door = piece?.leaf && new Swung(mv, piece.leaf.handle)
+  const w = watch(m, mv, long, () => door?.tick(), undefined, seen, fps)
   const cm = (v: number) => `${(v * 100).toFixed(1)} cm`
   const at = (k: string) => `, at ${worst[k].at.toFixed(2)}`
   const out = bad('', w, LIMIT.jump, a.clip ? 0.015 : LIMIT.slide).map((s) => s.slice(2))

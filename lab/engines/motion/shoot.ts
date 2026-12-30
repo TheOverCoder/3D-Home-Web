@@ -17,6 +17,7 @@ import { FACES, type Rest } from './act'
 import { inHand, sideOf } from './hands'
 import { pieceFor, seatFor } from './needs'
 import type { Mover } from './mover'
+import { Swung } from './open'
 import { pair, type Together, type What } from './pair'
 import { liftOf, liftSecs, strongIn } from './load'
 import { smooth } from './math'
@@ -76,7 +77,7 @@ type Row = {
 }
 type Person = Awaited<ReturnType<typeof assemble>>
 type Thing = { h: Holding; what: string; act: string }
-type Player = { d: Person; mv: Mover; things: Thing[] }
+type Player = { d: Person; mv: Mover; things: Thing[]; /** before each step: the door they open */ door?: () => void }
 let store: Store
 let cards: Map<string, Card>
 const hill = (by: number) => (x: number, z: number) => by * (Math.sin(x * 1.9 + 0.4) * 0.5 + Math.sin(z * 1.4 + x * 0.6) * 0.5)
@@ -92,12 +93,25 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, seed)
   mv.meet(d)
   const piece = q.real && ACTS.has(q.act ?? '') ? pieceFor(ACTS.get(q.act!)!) : null
+  let door: Player['door']
   if (piece) {
     mv.before(piece.rim, piece.front)
     const { root } = build(piece.thing)
     root.position.z = piece.front + piece.back
     root.rotation.y = Math.PI
     s.add(root)
+    if (piece.leaf) {
+      const swung = new Swung(mv, piece.leaf.handle)
+      const leaf = build(piece.leaf.door).root
+      root.position.set(swung.at.x, 0, swung.at.z)
+      root.rotation.y = swung.at.turn
+      root.add(leaf)
+      door = () => {
+        swung.tick()
+        leaf.position.set(...swung.leaf.at)
+        leaf.rotation.y = swung.leaf.turn
+      }
+    }
   }
   const sits = q.real && !ACTS.get(q.act ?? '')?.on && (q.rest ?? ACTS.get(q.act ?? '')?.rest) === 'chair' ? seatFor(ACTS.get(q.act ?? ''), ACTS.get('sit')!) : null
   if (sits) {
@@ -115,7 +129,7 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   const things: Thing[] = []
   if (id) hold(d, mv, id, things, q)
   if (q.weigh && q.tool) mv.heft = shareOf(toolOf(q.tool, q.look2 ?? 3).kg, strongIn({ ...was.figure, ...q.wish?.figure }))
-  return { d, mv, things }
+  return { d, mv, things, door }
 }
 /** What an act has in the hands, or the tool that was asked for in its place. */
 function hold(d: Person, mv: Mover, id: string, things: Thing[], q: Row) {
@@ -261,7 +275,8 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
         const on = t > u[0] - 2.4 && t < d[1]
         shared.step({ mover: cast[0].mv }, { mover: cast[1].mv }, smooth(u[0], u[1], t) - smooth(d[0], d[1], t), [on, on])
       }
-      for (const { d, mv } of cast) {
+      for (const { d, mv, door } of cast) {
+        door?.()
         if (!two) mv.step(d, t, 1 / 60)
         d.root.updateWorldMatrix(true, true)
         d.sway?.step(d.mesh.skeleton, 1 / 60)
