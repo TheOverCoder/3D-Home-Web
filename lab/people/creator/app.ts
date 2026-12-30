@@ -35,6 +35,7 @@ const stocked = new Promise<Store>((ok) => (stock = ok))
 let me: Me = structuredClone(WISHES.farmer)
 /** what one person has and another may not: so that nothing of theirs stays on whoever comes after */
 const NOTHING: Partial<Me> = {
+  who: undefined,
   eye2: undefined,
   streak: undefined,
   teeth: undefined,
@@ -1050,11 +1051,8 @@ export const creator = {
   /** the store of parts, when it is there */
   ready: () => stocked,
   anyone: (seed: number) => anyone(cards, seed),
-  /** Somebody else out of this number, in the place of whoever is there; `figure`: what a hand holds of the body. */
-  roll(seed: number, figure: (f: Figure) => Partial<Figure> = () => ({})) {
-    const w = anyone(cards, seed)
-    change({ ...NOTHING, ...w, figure: { ...w.figure, ...figure(w.figure) }, name: 'דמות חדשה', made: undefined })
-  },
+  /** Somebody else, in the place of whoever is there. */
+  meet: (w: Wish) => change({ ...NOTHING, ...w, name: 'דמות חדשה', made: undefined }),
   people: () => Object.keys(WISHES),
   wait,
   /** opens the cloth engine on a garment (the page gives it) */

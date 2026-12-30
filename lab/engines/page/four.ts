@@ -18,6 +18,8 @@ export type One = { person: Person; how: Values; seed: number; refs: Refs; said:
 type Stand = One & { mover: Mover; hands: InHands; under: Under; alive: Alive }
 
 const HEAD_UP = 0.055
+/** Under the four, a strip for the buttons (pixels, as `#fourth` in index.html has it). */
+const STRIP = 66
 /** Where the eye goes on somebody (the world's place), after their pose. */
 function placeOf(p: Person, m: Mover, near: Near): THREE.Vector3 {
   const v = new THREE.Vector3()
@@ -38,7 +40,7 @@ export class Eye {
     if (near !== 'hand') {
       stage.frame(near === 'face')
       // (the buttons lie under the feet: a little room for them)
-      if (near === 'all') for (const v of [stage.cam.position, stage.orbit.target]) v.y -= 0.1
+      if (near === 'all' && !this.four.length) for (const v of [stage.cam.position, stage.orbit.target]) v.y -= 0.1
       return
     }
     stage.near = true
@@ -58,6 +60,7 @@ export class Eye {
       scene.add(o.person.root)
       return { ...o, ...this.begin(o), alive: new Alive(o.person.face) }
     })
+    this.go('all')
     this.show()
   }
   /** Everyone from the act's beginning, and on to this moment of it. */
@@ -110,9 +113,13 @@ export class Eye {
       const mood = mover.act?.mood ?? 'calm'
       o.alive.step(at, MOODS[mood] ?? FACES[mood] ?? MOODS.calm, !!mover.act?.talks)
     }
-    const [w, h] = [r.domElement.clientWidth / 2, r.domElement.clientHeight / 2]
+    const [w, h] = [r.domElement.clientWidth / 2, (r.domElement.clientHeight - STRIP) / 2]
     const from = cam.position.clone().sub(orbit.target)
     const was = cam.position.clone()
+    const { aspect } = cam
+    cam.aspect = w / h
+    cam.updateProjectionMatrix()
+    r.clear()
     r.setScissorTest(true)
     for (const [k, o] of four.entries()) {
       for (const q of four) {
@@ -122,13 +129,15 @@ export class Eye {
       const to = near === 'all' ? orbit.target : placeOf(o.person, o.mover, near)
       cam.position.copy(to).add(from)
       // (right to left, as it is read; a canvas counts from below)
-      const [x, y] = [k % 2 ? 0 : w, k < 2 ? h : 0]
+      const [x, y] = [k % 2 ? 0 : w, STRIP + (k < 2 ? h : 0)]
       r.setViewport(x, y, w, h)
       r.setScissor(x, y, w, h)
       r.render(stage.scene, cam)
     }
     r.setScissorTest(false)
-    r.setViewport(0, 0, w * 2, h * 2)
+    r.setViewport(0, 0, w * 2, r.domElement.clientHeight)
+    cam.aspect = aspect
+    cam.updateProjectionMatrix()
     cam.position.copy(was)
     return true
   }

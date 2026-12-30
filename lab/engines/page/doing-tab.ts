@@ -1,9 +1,11 @@
 import { creator, lodge, tools } from '../../people/creator/app'
 import { HOW } from '../../people/creator/stage'
 import { assemble } from '../../people/engine/assemble'
-import { MOST, person, type Figure, type Wish } from '../../people/engine/people'
+import { MOST, person, type Wish } from '../../people/engine/people'
 import { CHARACTERS, type Character } from '../../../src/life/temper'
 import { oldEnough, tagOf } from '../../../src/life/tags'
+import { wordsOf, type Hand, type Sheet } from '../../../src/life/who'
+import { sheetIn, someone } from '../life/who'
 import type { Recipe } from '../base/engine'
 import { fitAll, type Values } from '../base/rows'
 import { settled } from '../base/engine'
@@ -13,7 +15,7 @@ import { kindIn, may, type Refs } from '../motion/needs'
 import * as D from './doing'
 import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
-import { bodyOf, give, handed, sheetOf, type Hand, type Sheet } from './seams'
+import { give } from './seams'
 import { $, chip, copy, el, h, keep, kept, row, slider } from './ui'
 
 // The behaviour tab: whose sheet it is, the tags with their numbers, the acts of a tag, one act and the things it needs. The
@@ -21,7 +23,7 @@ import { $, chip, copy, el, h, keep, kept, row, slider } from './ui'
 
 const { stage } = creator
 const clock = new D.Clock()
-let d: D.Doing
+let d = D.start()
 let refs: Refs = {}
 let eye: Eye
 let rounds: Rounds
@@ -34,30 +36,55 @@ let alone = false
 let four: 'people' | 'things' | null = null
 
 // ── who it is ──
-const sheet = (): Sheet => sheetOf(d.seed, bodyOf(creator.get().figure), d.hand)
+const sheet = (): Sheet => sheetIn(creator.get())
 const age = () => creator.get().figure.age
-/** The person as they are now has a number of their own: another one, another sheet. */
-const numberOf = (w: Wish) => w.moves?.seed ?? 1
-/** the body as it was thrown, before a hand touched it */
-let thrown: Figure
+/** Their number: another one, another sheet. */
+const numberOf = (w: Wish) => w.who?.seed ?? w.moves?.seed ?? 1
+const hand = (): Hand => creator.get().who?.hand ?? {}
+/** as they were before a hand touched them */
+let thrown: D.Thrown
+type Kept = { seed: number; thrown: D.Thrown; left: D.Thrown }
+const pair = ({ figure, moves }: Wish): D.Thrown => ({ figure, moves })
 function meet() {
   const me = creator.get()
-  const n = numberOf(me)
-  if (d && d.seed === n) return
-  const was = kept<{ seed: number; hand: unknown; thrown: Figure }>('doing:who')
-  const mine = was?.seed === n
-  d = { ...(d ?? D.start(n)), seed: n, hand: mine ? D.readHand(was.hand) : {} }
-  thrown = { ...me.figure, ...(mine && was.thrown) }
+  const was = kept<Kept>('doing:who')
+  if (me.who && was?.seed === me.who.seed && was.thrown?.figure && was.left?.figure) {
+    const m = D.met(me.who.hand, was.thrown, was.left, pair(me))
+    thrown = m.thrown
+    if (JSON.stringify(m.hand) !== JSON.stringify(me.who.hand)) creator.set({ ...me, who: { ...me.who, hand: m.hand } })
+  } else thrown = pair(me)
+}
+/** What a hand sets, and they are so at once: the body, the ways and the sheet, always out of how they were thrown. */
+function set(to: Hand) {
+  before()
+  const me = creator.get()
+  const seed = numberOf(me)
+  const figure = D.bodyBy(thrown, seed, to)
+  const { temper: _, ...plain } = thrown.moves ?? {}
+  const c = to.character
+  const moves = c === undefined ? thrown.moves : c ? waysFor(thrown.moves?.seed ?? seed, figure, c) : plain
+  creator.set({ ...me, figure, moves, who: { seed, hand: to } })
+}
+/** … and it is done: one step of undo, and all is drawn anew. */
+function setAll(to: Hand) {
+  set(to)
+  after()
+  all()
 }
 
 // ── what was, for undo ──
-type Was = { me: ReturnType<typeof creator.get>; hand: Hand; seed: number; thrown: Figure; refs: Refs }
-const now = (): string => JSON.stringify({ me: creator.get(), hand: d.hand, seed: d.seed, thrown, refs } satisfies Was)
+type Was = { me: ReturnType<typeof creator.get>; thrown: D.Thrown; refs: Refs }
+const now = (): string => JSON.stringify({ me: creator.get(), thrown, refs } satisfies Was)
 const past: string[] = []
 let future: string[] = []
 let held = ''
 /** Something is about to change (once for the whole of a finger's way). */
 const before = () => void (held ||= now())
+function store() {
+  const me = creator.get()
+  keep('doing:who', { seed: numberOf(me), thrown, left: pair(me) } satisfies Kept)
+  keep('doing:refs', refs)
+}
 function after() {
   if (held && held !== now()) {
     past.push(held)
@@ -65,8 +92,7 @@ function after() {
     future = []
   }
   held = ''
-  keep('doing:who', { seed: d.seed, hand: d.hand, thrown })
-  keep('doing:refs', refs)
+  store()
   tools()
 }
 function go(from: string[], to: string[]) {
@@ -74,7 +100,6 @@ function go(from: string[], to: string[]) {
   if (!s) return
   to.push(now())
   const w = JSON.parse(s) as Was
-  d = { ...d, hand: w.hand, seed: w.seed }
   refs = w.refs
   thrown = w.thrown
   creator.set(w.me)
@@ -95,7 +120,7 @@ function play(anew: boolean) {
   const a = playing()
   const shut = !!a && D.hidden(a)
   stage.leave()
-  stage.move(howOf(creator.get(), shut ? null : d.act), d.seed)
+  stage.move(howOf(creator.get(), shut ? null : d.act), numberOf(creator.get()))
   give(stage, refs)
   $('stage').classList.toggle('shut', shut)
   if (anew) {
@@ -108,30 +133,28 @@ function play(anew: boolean) {
 function all(anew = false) {
   const was = d.act
   d = D.settle(d, age())
-  if (d.act !== was) quarters(null)
+  if (d.act !== was) void quarters(null)
   play(anew || d.act !== was)
   show()
 }
 function press(a: Act) {
   if (!may(a, age())) return
-  if (a.id !== d.act) quarters(null)
+  if (a.id !== d.act) void quarters(null)
   d = { ...d, view: 'act', act: a.id, need: null }
   clock.stopped = stage.still
   play(true)
   show(true)
 }
-const DAY = () => (Math.random() * 2 ** 31) | 0
+/** Another person altogether; what a hand set is laid over them too. */
 function surprise() {
   before()
-  quarters(null)
-  const { hand } = d
-  creator.roll(DAY(), (f) => handed(hand, (thrown = f)))
-  d = { ...d, seed: numberOf(creator.get()) }
-  if (hand.character !== undefined) ways(hand.character)
+  void quarters(null)
+  const seed = (Math.random() * 2 ** 31) | 0
+  thrown = pair(someone(creator.cards(), seed))
+  creator.meet(someone(creator.cards(), seed, hand()))
   after()
   all()
 }
-const ways = (c: Character | null) => creator.set({ ...creator.get(), moves: { ...waysFor(d.seed, creator.get().figure, c ?? undefined), ...(!c && { temper: undefined }) } })
 
 // ── four side by side ──
 let asked = 0
@@ -155,7 +178,7 @@ async function quarters(what: typeof four) {
     wishes.push({ w: me, refs, said: word(me) })
     // (whoever may not do it is not among them)
     for (let k = 1; wishes.length < 4 && k < 400; k++) {
-      const w = creator.anyone((d.seed + k * 7919) | 0)
+      const w = creator.anyone((numberOf(me) + k * 7919) | 0)
       if (may(a, w.figure.age)) wishes.push({ w, refs, said: word(w) })
     }
   } else for (const { r, said } of D.fourThings(a, refs)) wishes.push({ w: me, refs: r, said })
@@ -169,7 +192,10 @@ async function quarters(what: typeof four) {
   said()
 }
 /** What each of the four is, in its own corner. */
-const said = () => $('fourth').replaceChildren(...(eye?.four ?? []).map((o) => el('span', { textContent: o.said })))
+const said = () => {
+  $('stage').classList.toggle('four', !!eye?.four.length)
+  $('fourth').replaceChildren(...(eye?.four ?? []).map((o) => el('span', { textContent: o.said })))
+}
 
 // ── what stands over the picture while an act is open ──
 const ICON = {
@@ -250,7 +276,7 @@ function show(top = false) {
 }
 const step = (next: D.Doing) => {
   d = next
-  if (d.view === 'who' || d.view === 'list') quarters(null)
+  if (d.view === 'who' || d.view === 'list') void quarters(null)
   show()
 }
 const said1 = (text: string) => el('p', { className: 'note', textContent: text })
@@ -282,16 +308,10 @@ const top = (title: string, more = '') =>
 const NAMES: Record<D.Line, [string, string]> = { age: ['🎂', 'גיל'], height: ['📏', 'גובה'], strength: ['💪', 'חוזקה'], build: ['🧍', 'מבנה'], character: ['🎭', 'אופי'] }
 function valueOf(l: D.Line, s: Sheet): string {
   if (l === 'age') return String(Math.round(s.body.age))
-  if (l === 'height') return `${s.body.height.toFixed(2)} מ׳${s.tall ? ` · ${s.tall}` : ''}`
+  if (l === 'height') return `${s.body.height.toFixed(2)} מ׳ · ${wordsOf(s).tall}`
   if (l === 'strength') return D.strongWords(s)
-  if (l === 'build') return s.build
+  if (l === 'build') return wordsOf(s).build
   return D.characterName(s.character)
-}
-/** Something of the body, by hand: the person changes with it. */
-function body(to: Partial<Figure>, hand: Hand) {
-  before()
-  d = { ...d, hand }
-  creator.set({ ...creator.get(), figure: { ...creator.get().figure, ...to } })
 }
 function control(l: D.Line, s: Sheet): Node[] {
   const f = creator.get().figure
@@ -300,108 +320,35 @@ function control(l: D.Line, s: Sheet): Node[] {
     all()
   }
   const percent = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`
-  if (l === 'age')
-    return [
-      slider(
-        'גיל',
-        f.age,
-        [7, 80],
-        (v) => String(Math.round(v)),
-        (v) => {
-          const hand = D.setBody(d.hand, { age: Math.round(v) })
-          body(handed(hand, creator.get().figure), hand)
-        },
-        done,
-        1,
-      ),
-    ]
-  if (l === 'height') {
-    const [lo, , hi] = s.body.heights
-    return [
-      slider(
-        'גובה',
-        f.height,
-        [lo, hi],
-        (v) => v.toFixed(2),
-        (v) => body({ height: v }, D.setBody(d.hand, { height: v })),
-        done,
-        0.01,
-      ),
-    ]
-  }
+  const whole = (v: number) => String(Math.round(v))
+  const of = (k: 'age' | 'height' | 'weight' | 'muscle', name: string, range: [number, number], said: (v: number) => string, step?: number) =>
+    slider(name, f[k], range, said, (v) => set(D.setBody(hand(), { [k]: Math.round(v * 100) / 100 })), done, step)
+  if (l === 'age') return [of('age', 'גיל', [7, 80], whole, 1)]
+  if (l === 'height') return [of('height', 'גובה', [s.body.heights[0], s.body.heights[2]], (v) => v.toFixed(2), 0.01)]
   if (l === 'build') {
     const grown = f.age >= 18
-    return [
-      slider('משקל', f.weight, [-1, grown ? MOST.weight : 1], percent, (v) => body({ weight: v }, D.setBody(d.hand, { weight: v })), done),
-      slider('שרירים', f.muscle, [-1, grown ? MOST.muscle : 1], percent, (v) => body({ muscle: v }, D.setBody(d.hand, { muscle: v })), done),
-    ]
+    return [of('weight', 'משקל', [-1, grown ? MOST.weight : 1], percent), of('muscle', 'שרירים', [-1, grown ? MOST.muscle : 1], percent)]
   }
-  if (l === 'strength')
-    return [
-      slider(
-        'חוזקה',
-        s.strength,
-        [1, 10],
-        (v) => String(Math.round(v)),
-        (v) => {
-          const hand = { ...d.hand, strength: Math.round(v) }
-          body(handed(hand, creator.get().figure), hand)
-        },
-        done,
-        1,
-      ),
-    ]
-  return [
-    row(
-      ...([['', 'רגיל'], ...charactersAt(s.body.age).map(([id]) => [id, CHARACTERS[id].he])] as [Character | '', string][]).map(([id, t]) =>
-        chip(t, (s.character ?? '') === id, () => {
-          before()
-          d = { ...d, hand: { ...d.hand, character: id || null } }
-          ways(id || null)
-          done()
-        }),
-      ),
-    ),
-  ]
+  if (l === 'strength') return [slider('חוזקה', s.strength, [1, 10], whole, (v) => set({ ...hand(), strength: Math.round(v) }), done, 1)]
+  const kinds = [['', 'רגיל'], ...charactersAt(s.body.age).map(([id]) => [id, CHARACTERS[id].he])] as [Character | '', string][]
+  return [row(...kinds.map(([id, t]) => chip(t, (s.character ?? '') === id, () => setAll({ ...hand(), character: id || null }))))]
 }
 /** A line of the sheet: pressed, its control opens under it. */
 function lineOf(l: D.Line, s: Sheet): Node[] {
   const on = line === l
   const [emoji, name] = NAMES[l]
-  const hand = D.byHand(d.hand, l)
+  const mine = D.byHand(hand(), l)
   const b = el(
     'button',
     { type: 'button', className: 'fact', onclick: () => ((line = on ? null : l), show()) },
     el('span', { textContent: emoji }),
     el('b', { textContent: name }),
     el('span', { textContent: valueOf(l, s) }),
-    from(hand ? 'hand' : D.LINE_FROM[l]),
+    from(mine ? 'hand' : D.LINE_FROM[l]),
   )
   b.setAttribute('aria-expanded', String(on))
   if (!on) return [b]
-  return [
-    b,
-    el(
-      'div',
-      { className: 'under' },
-      ...control(l, s),
-      ...(hand
-        ? [
-            row(
-              chip('להחזיר לקובייה', false, () => {
-                before()
-                // (the body as it was thrown, with what a hand still holds)
-                const hand = D.free(d.hand, l)
-                body({ ...thrown, ...handed(hand, thrown) }, hand)
-                if (l === 'character') ways(sheet().character)
-                after()
-                all()
-              }),
-            ),
-          ]
-        : []),
-    ),
-  ]
+  return [b, el('div', { className: 'under' }, ...control(l, s), ...(mine ? [row(chip('להחזיר לקובייה', false, () => setAll(D.free(hand(), l))))] : []))]
 }
 /** Every tag they may have, to give or to take off. */
 function change(s: Sheet): Node[] {
@@ -410,13 +357,7 @@ function change(s: Sheet): Node[] {
     said1('לוחצים כדי להוסיף או להוריד. מה שהורדתם לא יחזור לבד.'),
     row(
       ...D.likable(s.body.age).map((t) => {
-        const b = chip(`${t.emoji} ${t.label}`, has.has(t.id), () => {
-          before()
-          d = { ...d, hand: D.like(d.hand, t.id, !has.has(t.id)) }
-          after()
-          show()
-        })
-        return b
+        return chip(`${t.emoji} ${t.label}`, has.has(t.id), () => setAll(D.like(hand(), t.id, !has.has(t.id))))
       }),
     ),
     row(
@@ -424,6 +365,7 @@ function change(s: Sheet): Node[] {
         chip('סיימתי', false, () => ((changing = false), show())),
         { className: 'hot' },
       ),
+      ...(D.mayOnly(s, hand()) ? [chip('רק מה שבחרתי', false, () => setAll(D.onlyMine(hand())))] : []),
     ),
   ]
 }
@@ -471,20 +413,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
             ...(not.length ? [h(s.body.she ? 'פחות אוהבת' : 'פחות אוהב'), row(...not.map(theirs))] : []),
             row(chip('לשנות מה אוהבים', false, () => ((changing = true), show()))),
           ]),
-      ...(D.anyHand(d.hand)
-        ? [
-            said1('מה שקבעתם ביד נשאר גם בדמות הבאה.'),
-            row(
-              chip('לשחרר הכול לקובייה', false, () => {
-                before()
-                body(thrown, {})
-                ways(sheet().character)
-                after()
-                all()
-              }),
-            ),
-          ]
-        : []),
+      ...(D.anyHand(hand()) ? [said1('מה שקבעתם ביד נשאר גם בדמות הבאה.'), row(chip('לשחרר הכול לקובייה', false, () => setAll({})))] : []),
       h('כל הפעולות, לפי תיוג'),
       row(...D.chips(s).map((c) => tagged({ ...c.tag, label: D.nameOf(c.tag) }, c.count, () => step(D.open(d, c.tag.id))))),
       choices(),
@@ -561,7 +490,7 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
         : [
             h('ארבעה זה לצד זה'),
             row(
-              chip('אחד', !four, () => (quarters(null), show())),
+              chip('אחד', !four, () => (void quarters(null), show())),
               chip('ארבעה אנשים', four === 'people', () => void quarters('people').then(() => show())),
               ...(things.length ? [chip('ארבעה חפצים', four === 'things', () => void quarters('things').then(() => show()))] : []),
             ),
@@ -618,7 +547,9 @@ const VIEWS: Record<D.View, (s: Sheet) => Node[]> = {
 }
 
 let ready = false
+let here = false
 export function doingTab() {
+  here = true
   $('e-people').classList.add('doing')
   if (!ready) {
     ready = true
@@ -626,7 +557,6 @@ export function doingTab() {
     rounds = new Rounds(stage)
     refs = D.readRefs(D.refsText(kept<Refs>('doing:refs') ?? {})) ?? {}
   }
-  meet()
   clock.again()
   clock.stopped = false
   stage.clock = clock
@@ -647,16 +577,23 @@ export function doingTab() {
       return future.length > 0
     },
   })
-  play(true)
+  // (opened with the page, it waits for whoever was there last)
+  void creator.ready().then(() => {
+    if (!here) return
+    meet()
+    store()
+    all(true)
+  })
 }
 export function leaveDoing() {
+  here = false
   void quarters(null)
   stage.clock = null
   stage.drawn = null
-  stage.move(howOf(creator.get(), null), d.seed)
+  stage.move(howOf(creator.get(), null), numberOf(creator.get()))
   stage.carry(creator.get().hold ?? null)
   if (eye.near !== 'all') eye.go('all')
-  $('stage').classList.remove('shut')
+  $('stage').classList.remove('shut', 'four')
   $('film').hidden = $('near').hidden = true
   $('dice').hidden = false
   $('dice').lastChild!.textContent = 'הפתיעו אותי'

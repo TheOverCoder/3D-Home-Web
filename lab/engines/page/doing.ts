@@ -7,16 +7,17 @@ import { ACTS } from '../motion/acts'
 import { GROUPS, type Act } from '../motion/act'
 import { actKey, FAMILIES, famKey, isOf, kindIn, may, memberOf, needsOf, readRef, refOf, type Need, type Refs } from '../motion/needs'
 import tools from '../tools/engine'
-import { actsWith, chanceOf, type Hand, type Sheet, type Why } from './seams'
+import { HEFT } from '../tools/heft'
+import { actsWith } from '../motion/tagged'
+import { sheetIn } from '../life/who'
+import { chanceOf, wordsOf, type Hand, type Sheet, type Why } from '../../../src/life/who'
+import { laid, type Figure, type Wish } from '../../people/engine/people'
 
-// The behaviour tab's state and its rules, without a page: whose sheet it is and what a hand set on it, which tags and which
-// act are open, what each act needs and what was chosen for it, and the act's own time. What is drawn is in ./doing-tab.ts.
+// The behaviour tab's state and its rules, without a page: what a hand set on somebody (kept with them, `Wish.who`), which tags
+// and which act are open, what each act needs and what was chosen for it, and the act's own time. What is drawn is in ./doing-tab.ts.
 
 export type View = 'who' | 'list' | 'act' | 'swap'
 export type Doing = {
-  /** whose habits these are, and what a hand set, laid over every throw */
-  seed: number
-  hand: Hand
   view: View
   /** one tag that is open, or two together; none: the person's sheet */
   tags: string[]
@@ -24,7 +25,7 @@ export type Doing = {
   /** which of the act's needs is being swapped (its key) */
   need: string | null
 }
-export const start = (seed: number, hand: Hand = {}): Doing => ({ seed, hand, view: 'who', tags: [], act: null, need: null })
+export const start = (): Doing => ({ view: 'who', tags: [], act: null, need: null })
 
 // ── the sheet ──
 /** What on the sheet is a line of its own, with a control. */
@@ -35,9 +36,8 @@ export const FROM: Record<From, string> = { hand: 'ביד', body: 'מהגוף', 
 export const LINE_FROM: Record<Line, From> = { age: 'dice', height: 'dice', strength: 'body', build: 'dice', character: 'dice' }
 /** "3 מתוך 10 · חלש מאוד"; of a child no such word is said. */
 export function strongWords(s: Sheet): string {
-  const n = Math.round(s.strength)
-  const word = s.body.age < 14 ? 'כוח של ילד' : n <= 3 ? 'חלש מאוד' : n === 4 ? 'חלש' : n <= 6 ? 'רגיל' : n <= 8 ? 'חזק' : 'חזק מאוד'
-  return `${n} מתוך 10 · ${word}`
+  const { strength } = wordsOf(s)
+  return s.body.age < 14 ? strength : `${s.strength} מתוך 10 · ${strength}`
 }
 /** Which likes are a habit: what one does without meaning to, or cannot do without. The others are hobbies. */
 const HABITS = new Set(['smoke', 'tipsy', 'drink', 'food', 'phone', 'clean', 'rest', 'wild'])
@@ -60,6 +60,10 @@ export function like(h: Hand, id: string, yes: boolean): Hand {
   const off = (h.off ?? []).filter((t) => t !== id)
   return tidy(yes ? { ...h, tags: { ...tags, [id]: 1 }, off } : { ...h, tags, off: [...off, id] })
 }
+/** Only what the hand chose: every other tag is off, and stays off. */
+export const onlyMine = (h: Hand): Hand => ({ ...h, off: (TAGS as readonly Tag[]).filter((t) => t.on !== 'act' && !((h.tags?.[t.id] ?? 0) > 0)).map((t) => t.id) })
+/** There is something to leave alone with, and something more to take off. */
+export const mayOnly = (s: Sheet, h: Hand) => Object.values(h.tags ?? {}).some((n) => n > 0) && s.likes.some((l) => l.how > 0 && l.why !== 'hand')
 export const setBody = (h: Hand, to: Partial<NonNullable<Hand['body']>>): Hand => ({ ...h, body: { ...h.body, ...to } })
 /** What a hand set on a line goes back to the dice. */
 export function free(h: Hand, line: Line): Hand {
@@ -91,21 +95,31 @@ export const byHand = (h: Hand, line: Line): boolean =>
 export const anyHand = (h: Hand) => Object.keys(tidy(h)).length > 0
 export const characterName = (c: Character | null) => (c ? CHARACTERS[c].he : 'רגיל')
 
-/** A hand out of a text or the browser: only what a hand can set. */
-export function readHand(v: unknown): Hand {
-  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
-  const num = (x: unknown, a: number, b: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : undefined)
-  const b = (o.body && typeof o.body === 'object' ? o.body : {}) as Record<string, unknown>
-  const known = (id: unknown): id is string => typeof id === 'string' && !!tagOf(id)
-  return tidy({
-    body: { age: num(b.age, 7, 80), height: num(b.height, 1, 2.1), weight: num(b.weight, -1, 2), muscle: num(b.muscle, -1, 2) },
-    ...(num(o.strength, 1, 10) !== undefined && { strength: Math.round(num(o.strength, 1, 10)!) }),
-    ...((o.character === null || (typeof o.character === 'string' && Object.hasOwn(CHARACTERS, o.character))) && { character: o.character as Character | null }),
-    tags: Object.fromEntries(
-      Object.entries((o.tags && typeof o.tags === 'object' ? o.tags : {}) as Record<string, unknown>).flatMap(([k, n]) => (known(k) && num(n, -1, 1) ? [[k, num(n, -1, 1)!]] : [])),
-    ),
-    off: Array.isArray(o.off) ? o.off.filter(known) : [],
-  })
+/** Somebody as they were before a hand set anything: what "back to the dice" goes back to. */
+export type Thrown = Pick<Wish, 'figure' | 'moves'>
+/** The body under a hand, always from the one that was thrown: what the hand left goes back by itself. */
+export function bodyBy(was: Thrown, seed: number, hand: Hand): Figure {
+  const figure = laid(was.figure, hand.body ?? {})
+  // (a strength is seen: the muscle that lifts it)
+  const { muscle } = sheetIn({ ...was, figure, who: { seed, hand } } as Wish).body
+  return hand.strength ? { ...figure, muscle } : figure
+}
+const LINES = ['age', 'height', 'weight', 'muscle'] as const
+const sorted = (o: object = {}) => JSON.stringify(Object.entries(o).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+/** Somebody met again. What is as this tab `left` it was thrown as it was; what was changed since, in another tab, was a hand
+ *  too, and is as it is now. */
+export function met(hand: Hand, thrown: Thrown, left: Thrown, now: Thrown): { hand: Hand; thrown: Thrown } {
+  const h = structuredClone(hand)
+  const figure = { ...now.figure }
+  for (const k of LINES)
+    if (Math.abs(left.figure[k] - now.figure[k]) < 1e-3) figure[k] = thrown.figure[k]
+    else {
+      if (h.body?.[k] !== undefined) h.body[k] = now.figure[k]
+      if (k === 'muscle') delete h.strength
+    }
+  const same = sorted(left.moves) === sorted(now.moves)
+  if (!same) delete h.character
+  return { hand: tidy(h), thrown: { figure, moves: same ? thrown.moves : now.moves } }
 }
 
 // ── tags and their acts ──
@@ -161,7 +175,9 @@ export const hidden = (a: Act) => needsOf(a).some((n) => n.at === 'behind')
 
 /** How likely this person is to do it, in a word, and why. */
 export function chance(s: Sheet, a: Act): { word: string; why: string; can: boolean } {
-  const { share, why } = chanceOf(s, a)
+  // (what it holds may be too heavy for them)
+  const kg = Math.max(0, ...(a.holds ?? []).map((h) => HEFT[h.what]?.[0] ?? 0))
+  const { share, why } = chanceOf(s, { ...a, kg })
   const word = share <= 0 ? 'אין' : share < 0.9 ? 'נמוך' : share < 1.3 ? 'רגיל' : share < 3 ? 'גבוה' : 'גבוה מאוד'
   const t = why && typeof why === 'object' ? tagOf(why.tag) : undefined
   const she = s.body.she
