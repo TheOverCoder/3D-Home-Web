@@ -1,3 +1,4 @@
+import { oldEnough } from '../../../src/life/tags'
 import { read, settled, type Engine, type Recipe } from '../base/engine'
 import { fitAll, usual } from '../base/rows'
 import type { Thing } from '../base/thing'
@@ -75,12 +76,10 @@ export function needsOf(act: Act): Need[] {
   return out
 }
 
-/** Old enough for what asks for `from` years. (One place to ask it; `src/life` has the same for rows and tags.) */
-const old = (from: number | undefined, age: number) => from === undefined || age >= from
 /** May someone of this age have a thing of this family? */
-export const mayHave = (fam: string, age: number) => old(FAMILIES[fam].from, age)
-/** May someone of this age do this act: by its own row, and by all that it needs. */
-export const may = (act: Act, age: number) => old(act.from, age) && needsOf(act).every((n) => mayHave(n.fam, age))
+export const mayHave = (fam: string, age: number) => oldEnough({ age }, { from: FAMILIES[fam].from })
+/** May someone of this age do this act: by its own row, by what it is about, and by all that it needs. */
+export const may = (act: Act, age: number) => oldEnough({ age }, act) && needsOf(act).every((n) => mayHave(n.fam, age))
 
 const ENGINES = { tools, furniture } as unknown as Record<string, Engine<Thing>>
 /** What a recipe is of: the name its engine calls it by. */

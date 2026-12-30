@@ -83,9 +83,10 @@ test('a choice for one act goes before one for the family, and a thing of anothe
   expect(read(furniture, JSON.stringify(memberOf('drink', 'cup')))).toBeNull()
 })
 
-test('what is for grown people is for no one younger, by what it needs or by its own row', () => {
+test('what is for grown people is for no one younger, by what it needs, by its own row or by what it is about', () => {
   const draw = act('x', 'x', 'rest', 1, { holds: [{ what: 'pencil', hand: 'R', fam: 'smoke' }] })
   const own = act('y', 'y', 'rest', 1, { from: 18 })
-  for (let age = 7; age < 18; age++) expect([may(draw, age), may(own, age), may(ACTS.get('drink')!, age)], `${age}`).toEqual([false, false, true])
-  expect([may(draw, 18), may(own, 18)]).toEqual([true, true])
+  const about = act('z', 'z', 'rest', 1, { tags: ['rest', 'tipsy'] })
+  for (let age = 7; age < 18; age++) expect([may(draw, age), may(own, age), may(about, age), may(ACTS.get('drink')!, age)], `${age}`).toEqual([false, false, false, true])
+  expect([may(draw, 18), may(own, 18), may(about, 18)]).toEqual([true, true, true])
 })

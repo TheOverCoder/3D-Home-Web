@@ -1,3 +1,4 @@
+import type { TagId } from '../../../src/life/tags'
 import type { Dice } from '../base/dice'
 import type { Figure } from './figure'
 import type { Manner } from './gait'
@@ -109,6 +110,9 @@ export type Act = {
   needs?: { fam: string; at: 'sit' | 'stand' | 'behind' }
   /** nobody younger does it, whatever it needs (18) */
   from?: number
+  /** what it is about (src/life/tags.ts), two or more where it is truly about both. None: a plain way to stand or carry
+   *  (`PLAIN`, tagged.test.ts) */
+  tags?: readonly TagId[]
 }
 export type Group = 'stand' | 'talk' | 'feel' | 'sit' | 'rest' | 'dance' | 'home' | 'field' | 'craft' | 'animals' | 'carry' | 'together' | 'go'
 export const GROUPS: Record<Group, string> = {
