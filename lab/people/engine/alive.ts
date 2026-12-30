@@ -19,8 +19,8 @@ export class Alive {
     readonly face: Face,
     private rnd: () => number = Math.random,
   ) {}
-  /** `t` seconds; the mood wanted; whether they talk */
-  step(t: number, mood: Partial<Record<Move, number>>, talking: boolean) {
+  /** `t` seconds; the mood wanted; whether they talk; where the eyes are sent (`Face.look`'s; none: about them) */
+  step(t: number, mood: Partial<Record<Move, number>>, talking: boolean, eyes?: readonly [number, number]) {
     const dt = Math.min(0.1, Math.max(0, t - this.last))
     if (t < this.last || t - this.last > 1) [this.blinkAt, this.lookAt, this.mouthAt] = [t + 1, t + 1.5, t]
     this.last = t
@@ -29,6 +29,10 @@ export class Alive {
       const home = this.rnd() < 0.6
       this.to = home ? [0, 0] : [(this.rnd() - 0.5) * 0.52, (this.rnd() - 0.55) * 0.26]
       this.lookAt = t + (home ? 2 + this.rnd() * 3 : 0.8 + this.rnd() * 1.2)
+    }
+    if (eyes) {
+      this.to = [Math.max(-0.35, Math.min(0.35, eyes[0])), eyes[1]]
+      this.lookAt = t + 0.3
     }
     const k = 1 - Math.exp(-dt * 38)
     this.look = [this.look[0] + (this.to[0] - this.look[0]) * k, this.look[1] + (this.to[1] - this.look[1]) * k]

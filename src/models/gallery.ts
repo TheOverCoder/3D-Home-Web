@@ -32,7 +32,9 @@ import { sitAtDesk } from './person'
 import { setSculptGlow } from '../lib/sculpt'
 import { decorModel, PATH_HALF, SECTION_HALF } from './decor'
 import { parkModel } from './park'
+import { cornerParts } from './corner'
 import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, waterGeometry, wildflower } from './stroll'
+import { CORNER } from '../data/corner'
 import { PARK_AREA } from '../data/lot'
 import { CAR_COLOURS, PARK_BAYS, PARK_STAGES } from '../farm/park'
 import { FRUIT, FRUIT_KINDS, type DecorKind } from '../farm/decor'
@@ -802,6 +804,21 @@ export const GALLERY: GalleryEntry[] = [
         object.add(g)
       }
       return { object, width: 40, height: 7, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0) + (water.geometry.index?.count ?? 0) / 3, update() {} }
+    },
+  },
+  {
+    id: 'corner',
+    label: 'Old corner',
+    name: "The park's old corner (src/data/corner.ts): as it is found, washed and half mended, and finished",
+    make() {
+      const parts = [0, 8, 15].map(cornerParts)
+      const object = new Group()
+      parts.forEach((p, k) => {
+        // (it is in world metres: its middle moved to its place on the stage)
+        p.group.position.set(-CORNER.x + (k - 1) * 6, 0, -CORNER.z)
+        object.add(p.group)
+      })
+      return { object, width: 18, height: 2, triangles: () => parts.reduce((n, p) => n + p.triangles(), 0), update() {} }
     },
   },
   {

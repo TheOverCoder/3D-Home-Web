@@ -13,7 +13,9 @@ import { blank, copyPose, IN, mirror, play, RESTING, type Pose } from './pose'
 import { GROUND, over, resting } from './rests'
 import { strung } from './hands'
 import { Solver } from './solve'
-import { HANDS, SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
+import { SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
+import { beaten, beatOf, curled, hands as handsOf, room, type Beat } from './temper'
+import type { Doing } from '../../../src/life/temper'
 import { laden, leans, marks } from './load'
 
 // Someone who moves. It is told what to do in a few words (go, do, look, reach) and poses a person each frame: it finds
@@ -90,6 +92,8 @@ const ALL = [...QUICK, LEG[0][0], LEG[0][1], LEG[1][0], LEG[1][1]]
 const ON_GROUND = new Set<Rest>(['floor', 'lie'])
 /** a turn of this much in one frame is no movement */
 const LEAP = 0.4
+/** as far as the neck turns after the eyes: about 60 degrees */
+const NECK = 1.05
 const [AT, ON, TURN] = [new Vector3(), new Vector3(), new Quaternion()]
 const L4 = arr(8)
 const F3 = arr(24)
@@ -104,6 +108,11 @@ export class Mover {
   running: Manner | null = null
   /** how they stand, sit and do things (./ways.ts) */
   ways: Ways = {}
+  /** their way of doing things, whatever they do, and what their temper adds to it (./temper.ts) */
+  hand: Hand | undefined
+  how: Doing | undefined
+  leant = 0
+  private pulse: Beat | null = null
   /** the same as it is shown: it comes to what it is told little by little */
   private readonly way: Manner
   ground: Ground = 'leads'
@@ -206,9 +215,19 @@ export class Mover {
   private begun = 0
   private sway = 0
   private aim: V3 | null = null
+  /** they lift the head to it from what they do */
+  private lifted = false
+  /** where the eyes were sent last, and how long the head still waits before it goes after them */
+  private sent: [number, number] = [0, 0]
+  private late = 0
+  /** where the head goes: aside, up, and how much it leaves what the act has it do */
+  private readonly goal = [0, 0, 0]
+  /** how far a nod is (0 to 1; over: 1) */
+  private nods = 1
   private glance: [number, number] = [0, 0]
   private glanceAt = 1.5
-  private gaze = [0, 0, 0, 0]
+  /** the eyes aside and up; the head the same, and how much it is lifted from the act */
+  private gaze = [0, 0, 0, 0, 0]
   /** Where each hand meets another person, in the world; how much of that is on. Set before every step (./pair.ts). */
   readonly meets: [Meet | null, Meet | null] = [null, null]
   private hands = [0, 1].map(() => ({ at: [0, 0, 0] as V3, w: 0, to: 0, tip: 1 }))
@@ -301,9 +320,18 @@ export class Mover {
       this.grips = { end: up ? usual.end * more : held.grip.at[1], other, thumb: usual?.thumb ?? -1 }
     }
   }
-  /** Look at a place of the world (null: about them, as people do). */
-  look(at: V3 | null) {
+  /** Look at a place of the world (null: about them, as people do); `lift`: the head comes up to it from whatever they do. */
+  look(at: V3 | null, lift = false) {
     this.aim = at
+    this.lifted = !!at && lift
+  }
+  /** Do they look at something they were told to? */
+  get aims() {
+    return !!this.aim
+  }
+  /** A small nod, over whatever they do. */
+  nod() {
+    this.nods = 0
   }
   /** A hand to a place of the world (`tip` 0 the wrist, 1 the closed hand's middle, 2 the finger tips); null lets it go. */
   reach(hand: 'L' | 'R', at: V3 | null, tip = 1) {
@@ -328,8 +356,9 @@ export class Mover {
   private warp(u: number) {
     const a = this.act!
     if (a.group === 'together' || a.clip || a.group === 'dance') return u
-    const by = this.alike ? 0 : 0.16 * (this.own[7] - 0.5) + (HANDS[this.ways.hand ?? '']?.warp ?? 0)
-    return u + by * Math.sin(u * TAU)
+    const by = this.alike ? 0 : 0.16 * (this.own[7] - 0.5) + (this.hand?.warp ?? 0)
+    const v = u + by * Math.sin(u * TAU)
+    return this.pulse && this.how && !this.alike ? beaten(v, this.pulse, this.how.snap) : v
   }
   /** How much the walk's own cycle is on (0 to 1 from one left heel to the next). */
   get beat() {
@@ -522,7 +551,7 @@ export class Mover {
     const still = this.pause > 0 ? 0.06 + 0.94 * smooth(0.25, 0, this.pause) : 1
     this.round += (dt / this.long) * (this.alike ? 1 : (1 + 0.07 * drift(this.t * 0.4, this.k + 3)) * still)
     if (a.loop && WORKS.has(a.group) && Math.floor(this.round) > Math.floor(u0) && !this.alike) {
-      const every = 5 + Math.floor(this.own[8] * 7)
+      const every = Math.max(2, Math.round((5 + Math.floor(this.own[8] * 7)) / clamp(1 + (this.how?.rest ?? 0), 0.2, 3)))
       if ((Math.floor(this.round) + this.k) % every === 0) this.pause = mix(0.6, 1.4, this.own[9]) / clamp(m.pace, 0.7, 1.4)
     }
     if (a.hits) {
@@ -563,8 +592,9 @@ export class Mover {
     if (a?.loop && a.group !== 'together') this.round = frac(this.own[5] + this.begun * 0.37)
     if (a && at !== undefined) this.round = at
     this.from = Math.floor(this.round)
-    const own = a && a.group !== 'dance' ? (HANDS[this.ways.hand ?? '']?.pace ?? 1) : 1
+    const own = a && a.group !== 'dance' ? (this.hand?.pace ?? 1) : 1
     this.long = long ? long : a ? a.long / (this.way.pace * mix(0.9, 1.1, this.own[0]) * own) : 1
+    this.pulse = a && this.how && !a.clip && a.group !== 'dance' && a.group !== 'together' ? beatOf(a, this.long, { ...this.ctx, f: this.figure, m: this.way, own: this.own }) : null
     // (a jump or a dance begins standing: up first)
     const { hip, leg } = this.figure
     if (a?.clip && a.rest === 'stand' && !this.fresh && hip + this.body.hip[1] < 0.72 * leg) {
@@ -598,7 +628,7 @@ export class Mover {
     Object.assign(ctx, { t: this.t, u: this.through, n: Math.floor(this.round) - this.from, f, m, own: this.own, walks: this.walking })
     // another way to stand, another act: the shown pose glides to it
     const stance: Held | undefined = this.walking || whole ? undefined : posture === 'stand' ? STANDS[this.ways.stand ?? ''] : posture === 'chair' ? SITS[this.ways.sit ?? ''] : undefined
-    const hand: Hand | undefined = act && !this.alike ? HANDS[this.ways.hand ?? ''] : undefined
+    const hand: Hand | undefined = act && !this.alike ? this.hand : undefined
     this.lifts = !!stance?.lifts
     const mode = `${this.walking ? 'walk' : posture}/${stance?.he ?? ''}/${posture === 'floor' ? (this.ways.floor ?? '') : ''}/${act?.id ?? ''}/${this.left}/${clip ? 1 : 0}/${this.begun}`
     const changed = (this.changed = mode !== this.mode)
@@ -615,6 +645,10 @@ export class Mover {
       const more = clamp(m.size, 0.5, 1.6) * (this.alike ? 1 : mix(0.86, 1.14, this.own[1]) * (hand?.size ?? 1)) * (1 + (act.vary ?? 0.1) * drift(this.round * 0.9, this.k + 5))
       if (act.moves) play(act.moves, this.through, this.long, a, act.base, more)
       act.play?.(a, ctx)
+      if (this.how && this.pulse && !this.alike) {
+        const stands = !this.walking && posture === 'stand' && act.rest === 'stand'
+        this.frees = handsOf(a, act, this.how, this.pulse, this.through, this.t, { walks: this.walking, stands: stands && !stance?.as }) && stands
+      }
       if (!this.alike) this.habits(a, act)
       if (hand) this.handles(a, act, hand)
       if (this.breath > 0.001 && act.rest === 'stand') {
@@ -633,7 +667,12 @@ export class Mover {
       this.merge(a, act, whole, clip ? 'stand' : posture)
       if (this.borne > 0.005) leans(p, act, this.borne, this.holdsIn === 'L' ? -1 : 1)
     }
+    if (this.how && !act) curled(p, this.how)
     const calm = whole ? 0.5 : 1
+    // (bent low, or as it was recorded, there is no room for all of a temper's own bend)
+    const bend = this.how && whole ? calm * room(a, act) : calm
+    // (a temper leans as it goes: standing, most of it is left out)
+    const lean = m.lean - (this.walking ? 0 : 0.7 * this.leant)
     if (!this.walking) {
       if (posture === 'stand') p.hy -= (m.crouch * calm) / f.k
       this.stands(p)
@@ -657,10 +696,10 @@ export class Mover {
     p.hx -= this.sway * 0.02
     p.bx += this.rise * 0.55
     p.nx -= this.rise * 0.25
-    if (clip) playClip(clip, this.through, body, f, p, this.want, this.left, m.lean * calm, m.bow * calm, whole, ON_GROUND.has(posture) && act?.id !== 'press' ? this.back : -1)
+    if (clip) playClip(clip, this.through, body, f, p, this.want, this.left, lean * bend, m.bow * bend, whole, ON_GROUND.has(posture) && act?.id !== 'press' ? this.back : -1)
     else {
-      body.trunk(p, m.lean * calm, m.bow * calm)
-      if (posture !== 'lie' && !this.walking) this.stretch(p, m.lean * calm, m.bow * calm, posture === 'stand')
+      body.trunk(p, lean * bend, m.bow * bend)
+      if (posture !== 'lie' && !this.walking) this.stretch(p, lean * bend, m.bow * bend, posture === 'stand')
       // (on the way down to a seat hands go to where the thighs will be, not to where they are)
       if (posture !== 'stand' && this.glide > 0) for (const s of [0, 1] as const) body.legTo(s, this.want[s].x, this.want[s].y, this.want[s].z, this.want[s].p, this.want[s].yaw, this.want[s].kn)
       body.arms(p)
@@ -735,7 +774,8 @@ export class Mover {
   /** The way they have of doing things, over any of them (./ways.ts, HANDS). */
   private handles(a: Pose, act: Act, h: Hand) {
     const whole = !act.upper
-    const own = act.group === 'dance' || !!act.clip ? 0.4 : 1
+    const deep = this.how ? room(a, act) : 1
+    const own = (act.group === 'dance' || !!act.clip ? 0.4 : 1) * deep
     const k = h.key as Partial<Pose> | undefined
     if (k) {
       for (const c of ['bx', 'by', 'bz', 'nx', 'nz'] as const) a[c] += (k[c] ?? 0) * own
@@ -743,7 +783,7 @@ export class Mover {
         a.pz += (k.pz ?? 0) * own
         a.px += (k.px ?? 0) * own
         // (feet that have steps of their own keep to them)
-        if (whole && !act.steps) for (const c of ['hy', 'FLx', 'FRx', 'FLz', 'FRz'] as const) a[c] += k[c] ?? 0
+        if (whole && !act.steps) for (const c of ['hy', 'FLx', 'FRx', 'FLz', 'FRz'] as const) a[c] += (k[c] ?? 0) * deep
       }
     }
     if (h.bob && !this.walking && act.rest === 'stand' && !act.steps) a.hy -= h.bob * (0.5 - 0.5 * Math.cos(TAU * 2 * (act.long > 2.5 ? this.t / 1.4 : this.round)))
@@ -880,33 +920,56 @@ export class Mover {
       up = this.glance[1]
       much = 0.75
     }
-    // (the eyes jump, the head comes after)
+    // (the eyes jump; the head sets off a moment later, and leaves them a part of the way)
+    const { sent, goal, turning } = this
+    if (Math.hypot(yaw - sent[0], up - sent[1]) > 0.2) this.late = mix(0.08, 0.17, this.own[2])
+    sent[0] = yaw
+    sent[1] = up
+    this.late -= dt
+    if (this.fresh || this.late <= 0) {
+      goal[0] = yaw * much
+      goal[1] = up * much
+      goal[2] = this.lifted ? 1 : 0
+    }
     const e = this.fresh ? 1 : closing(0.02, dt)
     gaze[0] += (yaw - gaze[0]) * e
     gaze[1] += (up - gaze[1]) * e
     // the head: a spring with no overshoot, so it starts as softly as it stops
     const w = 11 * clamp(m.pace, 0.6, 1.4)
-    if (this.fresh) {
-      gaze[2] = yaw * much
-      gaze[3] = up * much
-      this.turning.fill(0)
-    } else {
-      const q = Math.exp(-w * dt)
-      for (let i = 0; i < 2; i++) {
-        const x = gaze[2 + i] - (i ? up : yaw) * much
-        const j = this.turning[i] + x * w
-        gaze[2 + i] += (x + j * dt) * q - x
-        this.turning[i] = (this.turning[i] - j * w * dt) * q
+    const q = Math.exp(-w * dt)
+    for (let i = 0; i < 3; i++) {
+      if (this.fresh) {
+        gaze[2 + i] = goal[i]
+        turning[i] = 0
+        continue
       }
+      const x = gaze[2 + i] - goal[i]
+      const j = turning[i] + x * w
+      gaze[2 + i] += (x + j * dt) * q - x
+      turning[i] = (turning[i] - j * w * dt) * q
     }
-    const back = Math.sign(gaze[2]) * Math.max(0, Math.abs(gaze[2]) - 0.55) * 0.55
+    const lift = gaze[4]
+    if (lift > 0.001) {
+      // (what the trunk is turned and bent by, the neck takes back)
+      p.nx = mix(p.nx, clamp(-0.8 * (p.px + p.bx), -0.8, 0.3), lift)
+      p.ny = mix(p.ny, clamp(-0.8 * (p.py + p.by), -0.6, 0.6), lift)
+      p.nz *= 1 - 0.6 * lift
+    }
+    // (the neck turns a third of a circle to both sides together; for more the shoulders come along)
+    const back = Math.sign(gaze[2]) * Math.min(0.45, Math.max(0, Math.abs(gaze[2]) - 0.55) * 0.55)
+    const neck = clamp((gaze[2] - back) * 0.85, -NECK, NECK)
     p.by += back
-    p.ny = clamp(p.ny + (gaze[2] - back) * 0.85, -1.3, 1.3)
+    p.ny = clamp(p.ny + neck, -1.3, 1.3)
     p.nx -= gaze[3] * 0.75
-    this.eyes[0] = clamp(gaze[0] - gaze[2] * 0.9, -0.5, 0.5)
+    if (this.nods < 1) {
+      this.nods = Math.min(1, this.nods + dt / 0.95)
+      const [a, b] = [clamp(this.nods / 0.55), clamp((this.nods - 0.5) / 0.5)]
+      p.nx += 0.27 * Math.sin(Math.PI * a) ** 2 + 0.13 * Math.sin(Math.PI * b) ** 2
+    }
+    this.eyes[0] = clamp(gaze[0] - back - neck, -0.5, 0.5)
     this.eyes[1] = clamp(gaze[1] - gaze[3] * 0.8, -0.3, 0.3)
   }
-  private turning = arr(2)
+  private turning = arr(3)
   private spots(s: Side, x: number, y: number, z: number, much: number, tip: number) {
     const { spot } = this.body
     const p = this.p

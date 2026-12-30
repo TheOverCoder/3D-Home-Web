@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { CORNER_TREES } from '../data/garden'
 import { COUNTRY_TREES, GARDEN_TREE } from '../data/home'
 import { GATES_WOOD } from '../data/gates'
+import { CORNER_WHOLE } from '../data/corner'
 import { bankRocks, flowerSpots, pondPlants, STREET, STROLL_BENCHES, STROLL_LAMPS, STROLL_TREES } from '../data/stroll'
 import { DECOR_KINDS, FRUIT_KINDS, type ShopKind } from '../farm/decor'
 import { treeSpots } from '../farm/landGeometry'
@@ -12,6 +13,7 @@ import { decorModel } from './decor'
 import { fruitPlantModel } from './fruit'
 import { GOODS, type GoodsId } from './goods'
 import type { Structure } from './structures'
+import { cornerModel } from './corner'
 import { bankRock, fallsRock, lilyPad, reedModel, streetPiece, strollGround, strollWood, waterGeometry, wildflower } from './stroll'
 import { bigTreeModel, cornerTree, countryTree, gardenTree } from './trees'
 import { TOOL_LOOKS, TOOL_STYLES, TOOL_WEIGHT, toolModel } from './tools'
@@ -229,6 +231,7 @@ describe("the treasure chest's weight", () => {
 // and lamp post in view at once, no far copies: more than any view holds) stays a small share of a frame's 250,000.
 describe("the street and the brook's park: their weights", () => {
   const STROLL_WEIGHT = { street: 84, ground: 1380, rock: 1728, wood: 864, bank: 32, flower: 150, reed: 110, pad: 50, water: 460 }
+  const CORNER_WEIGHT = 8600
   const WHOLE = 60_000
 
   it('each model draws no more triangles than its weight', () => {
@@ -241,6 +244,11 @@ describe("the street and the brook's park: their weights", () => {
     expect(triangles(reedModel())).toBeLessThanOrEqual(STROLL_WEIGHT.reed)
     for (const flower of [false, true]) expect(triangles(lilyPad(flower))).toBeLessThanOrEqual(STROLL_WEIGHT.pad)
     expect(waterGeometry().index!.count / 3).toBeLessThanOrEqual(STROLL_WEIGHT.water)
+  })
+
+  it("the park's old corner, at every press, stays light", () => {
+    const heavy = Array.from({ length: CORNER_WHOLE + 1 }, (_, n) => Object.values(cornerModel(n)).reduce((sum, p) => sum + p.geometry.index!.count / 3, 0))
+    expect(Math.max(...heavy)).toBeLessThanOrEqual(CORNER_WEIGHT)
   })
 
   it('all of it at once, whole, stays under its share', () => {

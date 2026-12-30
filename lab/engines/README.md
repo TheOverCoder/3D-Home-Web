@@ -14,7 +14,7 @@ sent is a recipe of a few words; the thing is made from it in the page, in the g
 | `furniture/` | what stands in rooms, and a room set with it |
 | `tools/` | what is held in a hand: hoe, can, basket, crate, cup, umbrella |
 | `place/` | a whole place from one number: ground, houses, trees, paths, people at their work, or a room and who is in it. It makes nothing of its own: it asks the others |
-| `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`) |
+| `life/` | who lives in a place: what may be done, by whom and why, as rows; who plays a written day (`play.ts`) and tells it (`tell.ts`). What writes and judges it is the game's own, `src/life`: the contract (`rows.ts`), the writer (`write.ts`), the reader (`read.ts`), the judge (`rules.ts`), how heavy a thing is for whom (`load.ts`), who looks at the player, greets or steps aside (`notice.ts`) |
 | `base/` | what all of them share |
 | `page/` | the one page with all of them |
 | `shoot/` | pictures of what the dice make |
@@ -51,7 +51,9 @@ beside a way, over it, at the water) is `WHERE_OUT` in `place/engine.ts`; the gr
 **How people move** (`motion/`). `gait.ts` walks and runs, `rests.ts` stands and sits, `acts/` are what they do. `ways.ts`: every
 one of these has several ways, and each person has some of them for good, by their number, age and build (`waysFor`), or by hand
 (`Wish.moves` in `../people/engine/people.ts`); `actOf` gives an act the way of whoever does it. A new way is a row there and needs
-no other change. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
+no other change. Who they are goes over all of it (`Wish.moves.temper`: a whole character, or four numbers out of the traits,
+`src/life/temper.ts`): `howOf` there says how a temper does anything, `temper.ts` here puts it on any act, and `like` and `SUIT` in
+`ways.ts` say whom a way suits. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
 every act and four bodies.
 
 **A living place** (`life/`). `place.make({ ...values, life: true }, seed)` has what the five need; `worldIn` (`of-place.ts`) makes a

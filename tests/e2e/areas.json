@@ -180,7 +180,12 @@
     {
       "name": "the street and the brook's park",
       "specs": ["04-physics", "48-stroll", "05-budget-and-fallback", "16-view", "27-far-copies", "24-day"],
-      "paths": ["src/data/stroll.ts", "src/farm/{Stroll.tsx,strollers.ts,strollPeople.ts,strollReach.ts}", "src/life/**", "src/lib/dice.ts"]
+      "paths": ["src/data/stroll.ts", "src/farm/{Stroll.tsx,strollers.ts,strollPeople.ts,strollReach.ts}", "src/farm/life/**", "src/life/**", "src/lib/dice.ts"]
+    },
+    {
+      "name": "the park's old corner",
+      "specs": ["52-corner", "25-button", "48-stroll", "05-budget-and-fallback", "16-view"],
+      "paths": ["src/data/corner.ts", "src/farm/{Corner.tsx,corner.ts}", "src/farm/state/corner.ts", "src/models/corner.ts"]
     },
     {
       "name": "the old gates and the worlds behind them",

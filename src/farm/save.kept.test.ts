@@ -194,6 +194,12 @@ const KEPT: Record<number, Record<string, string>> = {
       roaster snacks
     `,
   },
+  // the old corner of the park (src/farm/corner.ts)
+  3: {
+    fields: `
+      corner
+    `,
+  },
 }
 
 const words = (text = '') => text.split(/\s+/).filter(Boolean)

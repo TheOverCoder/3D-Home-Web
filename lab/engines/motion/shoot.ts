@@ -11,7 +11,8 @@ import { surprise } from '../base/engine'
 import { build } from '../base/thing'
 import { toolOf } from '../tools/engine'
 import { readClips } from './clips'
-import engine, { ACTS, carryOf } from './engine'
+import engine, { ACTS, actOf, carryOf, waysFor, waysIn } from './engine'
+import type { Character } from '../../../src/life/temper'
 import { FACES, type Rest } from './act'
 import { inHand } from './hands'
 import type { Mover } from './mover'
@@ -31,6 +32,8 @@ type Row = {
   wish?: Partial<Omit<Wish, 'parts'>> & { figure?: Partial<Figure>; parts?: Record<string, unknown> }
   /** a style of the engine, and changes over it */ style?: string
   set?: Record<string, unknown>
+  /** a character, with ways that suit it (the act in their way of it, unless `same`) */ is?: Character
+  same?: boolean
   act?: string
   left?: boolean
   speed?: number
@@ -42,8 +45,10 @@ type Row = {
   /** from which side (radians: 0 the front, +: their left), how high, how much of the picture they are */ view?: number
   high?: number
   zoom?: number
-  /** what comes when: `{ at, act }`, `{ at, speed }`, `{ at, rest }` */ then?: {
+  /** what comes when: `{ at, act }`, `{ at, speed }`, `{ at, rest }`, `{ at, look, nod }` */ then?: {
     at: number
+    look?: [number, number, number] | null
+    nod?: true
     act?: string | null
     /** it takes so long, exactly */ long?: number
     speed?: number
@@ -78,11 +83,12 @@ async function player(s: THREE.Scene, q: Row, seed: number): Promise<Player> {
   for (const [a, v] of Object.entries(parts)) if (!v) delete parts[a]
   const d = await assemble(store, person('x', { ...was, ...q.wish, figure: { ...was.figure, ...q.wish?.figure }, parts } as Wish))
   s.add(d.root)
-  const base = q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }
+  const ways = q.is ? waysFor(seed, was.figure, q.is) : undefined
+  const base = { ...(q.style ? surprise(engine, seed, { style: q.style }).values : { ...usual(engine.rows), age: was.figure.age }), ...(ways ? waysIn(ways) : {}) }
   const mv = engine.make({ ...base, act: 'none', rest: 'stand', speed: 0, ...(q.set as object) }, seed)
   mv.meet(d)
   if (q.rest) mv.rest(q.rest, q.seat)
-  const id = q.act ?? (q.tool ? carryOf(q.tool) : undefined)
+  const id = (q.act && (q.same ? q.act : actOf(q.act, ways, was.figure.age))) ?? (q.tool ? carryOf(q.tool) : undefined)
   if (id) mv.do(id, { left: q.left, again: true })
   if (q.speed) mv.go(q.speed, q.turn ?? 0)
   if (q.look) mv.look(q.look)
@@ -126,6 +132,7 @@ function seat(s: THREE.Scene, p: Player, q: Row) {
 function dress(p: Player) {
   const { d, mv, things } = p
   d.face.set(MOODS[mv.act?.mood ?? ''] ?? FACES[mv.act?.mood ?? ''] ?? {})
+  if (mv.aims) d.face.look(...mv.eyes)
   for (const t of things) {
     t.h.group.visible = mv.act?.id === t.act
     t.h.step()
@@ -213,6 +220,8 @@ function dress(p: Player) {
             }
             if (e.speed !== undefined) mv.go(shared && mv === cast[0].mv ? -e.speed : e.speed, e.turn ?? 0)
             if (e.rest) mv.rest(e.rest, e.seat)
+            if (e.look !== undefined) mv.look(e.look, true)
+            if (e.nod) mv.nod()
           }
       if (t >= off) {
         off = Infinity

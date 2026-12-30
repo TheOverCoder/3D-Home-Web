@@ -9,6 +9,7 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
+| W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
@@ -190,6 +191,8 @@ that seed (`any mix`). A model checker would refuse it in the game, so mend it b
 sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
 squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
 second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
+Slowed or hurried by a strong temper (`ENDS` there) other moments are seen: petting low up to 8 cm, picking up what was recorded 7.5,
+planting 4.5, a net 10.5. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
 
 ### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
 
@@ -207,6 +210,21 @@ fruit is in the leaves' part (`lab/engines/nature/{tree,bush,vine,cactus}.ts`), 
 
 `place.make({ …, life: true })` of a castle (48, rich) has no room for hives and a tale (48) none for a board: `worldIn` says so and the page
 tries the next number. The idea: `dwell` (`lab/engines/place/engine.ts`) looks in a wider ring before it gives up. To check: 100 of each theme.
+
+### W20. The strollers' days: written from midnight at every start, and the couple is one in the brain's eyes
+
+The strollers live by the brain (`src/farm/life`). Two things left as they are:
+
+- A day is always written from its own midnight (`LifeClock.begin`, `src/farm/life/clock.ts`), in a worker
+  (`clockWorker.ts`), so a farm opened at eight in the evening has twenty hours to write before anybody shows: here
+  1.9 s of one core on a loaded desktop (to half past ten: 0.5 s), on a weak phone several times that, the street
+  empty meanwhile. The cost is the ground search's string pulling on the long straight sidewalk (`holds` in
+  `src/life/ground.ts`). The fix's idea: a far end nearer than z −36, or a begin that starts everyone at the hour's
+  own block; a player would see people at once. Check: `LifeClock.settle(20 * HOUR)` timed on a phone.
+- The couple is one person to the brain and two bodies a third of a metre to its sides (`strollerAt`): others pass
+  the pair at the brain's own distance from its middle, so a shoulder can touch a shoulder (seen only from near).
+  The fix's idea: a wider body for one person in `src/life` (others' code). Check: a picture on the bridge as
+  someone passes them.
 
 ### W12. The edit mode's camera over the park
 
