@@ -20,7 +20,8 @@
 | W17 | במנוע התנועה (בדף הניסיון, לא במשחק): גוף אחד ממאה (ילד בן שבע שקם ממושב גבוה) מיישר ברך בבת אחת | קפיצה קטנה, מקרוב | לתקן לפני שהמנוע נכנס למשחק |
 | W18 | במנועים (בדף הניסיון, לא במשחק): לידית של כלי ולפרי של צמח אין חומר משלהם, אז הם מתיישנים כמו קש או כמו עלה | כלום | פתוח, קטן |
 | W19 | במנוע המקומות (בדף הניסיון, לא במשחק): במעט טירות וכפרי אגדה אין מקום לכוורות או ללוח, והדף עובר למספר הבא | כלום | פתוח, קטן |
-| W25 | במנוע החיים (בדף הניסיון, לא במשחק): לעיתים נדירות מישהו נקרא לסצנה לפני ששטף ידיים אחרי השירותים, ושניים שנושאים ספסל מחזיקים אותו כמה מילימטרים רחוק מדי | כלום: זה עוד לא במשחק | פתוח: שתי בדיקות אדומות |
+| W25 | במנוע החיים (בדף הניסיון, לא במשחק): שניים שנושאים ספסל החזיקו אותו, בשני עולמות מתוך 160, סנטימטר או שניים רחוק מדי | כלום: זה עוד לא במשחק | לשים לב: לא חזר ב-160 עולמות |
+| W26 | במנוע החיים (בדף הניסיון, לא במשחק): מי שנכנס לתא שירותים נעלם מאחורי הדלת בלי שיד נוגעת בידית | כלום: זה עוד לא במשחק | פתוח |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -279,17 +280,23 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   the wrist; the coat's skirt opens at the front over a raised thigh instead of being drawn out by it. To check: the same pictures after
   the parts are baked again (`lab/people/build.mjs`), and `lab/engines/motion/apart.test.ts`.
 
-### W25. The writer of days: hands not washed, and a carried bench a little off (the lab, not the game)
+### W25. A carried bench a little off its ends (the lab, not the game)
 
-- **What:** two rare faults of the days themselves, which any new row can bring onto a tested town, as it re-rolls everybody's
-  day. (a) After the booth a scene takes someone before they wash their hands (the judge's `leads`). (b) Two who carry a bench
-  have a hand 30 to 32 cm from its end where 30 is the most.
-- **To see:** with no rows in `lab/engines/packs/more/rows.ts`, (a) `booth(n)` of `lab/engines/life/toilet.test.ts` in towns 184
-  and 231 (2 of 199 towns, 61 to 260); (b) `lab/engines/life/bear.test.ts`, "played in world", in worlds 137 and 162 (2 of 160,
-  41 to 200). With those rows they fall on the tested ones: town 2 and world 1, so both tests are red.
-- **Fix's idea:** (a) in `src/life/write.ts` nobody is cast in a scene while what `leads` asks for is still to come; (b) not looked
-  into yet. The days change a little; a player sees nothing else.
-- **Check:** the two tests, over the towns above too.
+- **What:** two who carry a bench had a hand 30 to 32 cm from its end where 30 is the most. The cause is not known.
+- **To see:** `lab/engines/life/bear.test.ts`, "played in world": it was in worlds 137 and 162 (2 of 160, 41 to 200). On the days
+  written since 3079c66 no world of those 160 is over 27 cm, so it is to watch: new rows re-roll the days.
+- **Fix's idea:** the ends of the bench are 1.85 m apart for the two and each walks a way of their own; look at the gap between
+  them at the moment it is most, in a bend. A player sees nothing else.
+- **Check:** that test over worlds 41 to 200.
+
+### W26. Nobody's hand is on the handle of a booth's door (the lab, not the game)
+
+- **What:** whoever goes into a booth or a room's toilet is not seen from the door on, and no hand takes its handle. The acts are
+  there (`door-in`, `door-out` in `lab/engines/packs/toilet`), and are played only at home, told and not seen.
+- **To see:** the page's living world, a place with a booth: follow somebody who goes in.
+- **Fix's idea:** the last second of the way in and the first of the way out are played as those acts (`lab/engines/life/play.ts`),
+  with the leaf where the hand is. A player sees a door that is opened.
+- **Check:** a test in `play.test.ts`: the hand is at the handle as the door goes.
 
 ### W12. The edit mode's camera over the park
 
@@ -424,6 +431,8 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ## Fixed recently
 
+- 30.12, of W25, the living world: after the booth something else took one before they washed their hands. Whoever lets be what must
+  follow goes at that moment, not some seconds later when the way is open after all (3079c66: 0 in 63 towns, 2, 184, 231 among them).
 - 30.12, W22, the living world (not seen in the game): the bench that two carry was gone as they let go of it. It is a thing of the place now
   (`World.loose`, `src/life/loose.ts`): it stands by a wall or in the shade of a tree, is sat on where it stands, and is brought home.
 - 30.12, W23, the living world: after the toilet the judge asked for a wash also where nobody could come to the sink; the writer and the

@@ -311,9 +311,9 @@ export function ofLand(l: Lay): Want[] {
 
 /** A piece of a room where it stands in the place, with the marks one sits or lies at, and a place to stand with its word. */
 export type Piece = { kind: string; group: string; at: P; marks: readonly { kind: 'sit' | 'lie' | 'stand'; at: P; y: number; yaw: number; act?: string }[] }
-/** What one sits in before a television, and the chairs that stand at a table. */
+/** What one sits in before a television, and the chairs that stand at a table, or at a desk. */
 const LOUNGE = new Set(['sofa', 'armchair', 'rocker', 'daybed', 'pouf'])
-const CHAIRS = new Set(['chair', 'barstool', 'stool'])
+const CHAIRS = new Set(['chair', 'barstool', 'stool', 'office', 'carver'])
 /** The words of furniture/acts.ts that are cooking; washing is `wash`. */
 const COOKS = new Set(['stir', 'fry', 'taste', 'knead', 'roll'])
 /** All that is wished for in one room. `id`: its house's name; `mid`: the room's middle. A seat that looks at the room's
