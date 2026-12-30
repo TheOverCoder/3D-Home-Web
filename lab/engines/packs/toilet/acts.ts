@@ -252,29 +252,25 @@ export const PACK: Pack = {
         FLkn: -0.1,
         FRkn: -0.1,
         hy: -0.03,
-        bx: 0.2,
-        nx: -0.16,
-        Lout: 0.14,
-        Rout: 0.14,
-        Lfw: -0.12,
-        Rfw: -0.12,
-        Lel: 0.12,
-        Rel: 0.12,
-        Lfi: 0,
-        Rfi: 0,
-        Lpalm: [0, -1, 0],
-        Rpalm: [0, -1, 0],
+        bx: 0.26,
+        nx: -0.2,
+        // (a hand on the belly, and the other one out before them: let me through!)
+        L: ['body', -0.05, 0.12, 0.02],
+        Lfi: 0.2,
+        Lsw: 0.5,
+        R: ['chest', 0.3, 0.02, 0.86],
+        Rpalm: [0, 0.2, 1],
+        Rfi: 0.05,
       },
       play: (p, c) => {
         const s = Math.sin(c.u * TAU)
         // (over a walk the feet are the walk's own; on the spot they patter)
-        if (!c.walks) steps(p, s, 0.05, 0.4)
+        if (!c.walks) steps(p, s, 0.13, 0.5)
         p.pz -= 0.06 * s
         p.bz += 0.08 * s
         p.by += 0.12 * s
         p.ny -= 0.12 * s
-        p.Lfw += 0.16 * s
-        p.Rfw -= 0.16 * s
+        p.Rx += 0.03 * s
       },
     }),
     act('sink-odd', 'טעות בכיור', 'stand', 8, {

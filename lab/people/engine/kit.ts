@@ -8,7 +8,7 @@ import { mix, smin, smooth, type Sdf, type V3 } from '../sdf'
 import type { HeadPart } from './faceFields'
 import { MOUTH } from './faceFields'
 import { lipIn, lipRed, makeHead } from './head'
-import { baseBody, type Follow } from './shape'
+import { appleAt, baseBody, type Follow } from './shape'
 
 // What the parts are made on and of: the middle body with the one head, colours that are only marks, and the catalogue's
 // own words.
@@ -48,6 +48,7 @@ export type Way = {
   off?: number
   /** each thing in it moves whole: a button, a buckle */ whole?: boolean
   /** from the head down over the shoulders */ drape?: boolean
+  /** the apple of a throat, under its skin */ apple?: boolean
 }
 export type Baked = Piece & { way?: Way }
 /** One thing of the catalogue. `colors`: what it wears unless told otherwise. */
@@ -77,6 +78,8 @@ export const follow = (w: Way): Follow => ({
   drape: w.drape || w.of === 'hair',
   hang: w.hang,
   skin: w.skin,
+  still: w.skin || w.of === 'skin',
+  apple: w.apple,
   off: w.off ?? (w.of === 'hair' ? 0.03 : 0),
 })
 
@@ -144,6 +147,25 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       bones: headBones,
       mirror: true,
       way: { of: 'skin' },
+    },
+    {
+      // a patch of the throat far finer than the skin, and under it, deeper towards its edge: only the hill itself comes out
+      // (`appleAt` in shape.ts), and of whoever has none, nothing
+      name: 'apple',
+      f: (x, y, z) => whole(x, y, z) + 0.0008 + 0.0008 * (1 - appleAt(Math.abs(x), y, z)),
+      lit: whole,
+      lo: [-0.026, 1.42, 0.03],
+      hi: [0.026, 1.475, 0.085],
+      h: 0.0025,
+      tris: 200,
+      error: 0.0005,
+      kind: 'skin',
+      look: [1, 0, 0],
+      air: 0.3,
+      uv: (x, y) => [x, y],
+      bones: headBones,
+      mirror: true,
+      way: { apple: true },
     },
     {
       name: 'teeth',

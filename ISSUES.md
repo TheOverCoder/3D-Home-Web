@@ -271,12 +271,12 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ### W24. What is worn, at the ends of a movement (the lab, not the game)
 
-- A boot's top gapes like torn cloth at a bent knee (`tie-shoe`, `plant`, `kneel` on the rancher; `tv-doze`, `air-guitar`); there are
-  holes at the coat's cuffs (`chop-veg`, `nose-blow` on the teacher) and at its hem; and the coat tears over a raised thigh (`lamp-hug`,
-  `jog-spot`, `yoga-tree`). It is of the garments' weights (`lab/people/engine`), not of the acts. To see it: the packs' sheets,
-  `node lab/engines/shoot/pack.mjs everyday --blind --out <png>` (and `care`, `tv`, `sport`, `food`, `funny`); near, a kneeling rancher's
-  back leg. The idea: a boot's top edge goes with the shin alone, and a cuff's inner edge with the wrist; the coat's skirt opens at the
-  front over a raised thigh instead of being drawn out by it. To check: the same pictures, and `lab/engines/motion/apart.test.ts`.
+- There are holes at the coat's cuffs (`chop-veg`, `nose-blow` on the teacher) and at its hem, and the coat tears over a raised
+  thigh (`lamp-hug`, `jog-spot`, `yoga-tree`). A guess, not checked: the garments' weights (which bone moves which point; `bones` in
+  `lab/people/wear.ts`, `move` in `lab/people/body.ts`), as it was with the boots' tops, which are mended. To see it: the packs' sheets,
+  `node lab/engines/shoot/pack.mjs food --blind --out <png>` (and `everyday`, `funny`, `sport`). The idea: a cuff's inner edge goes with
+  the wrist; the coat's skirt opens at the front over a raised thigh instead of being drawn out by it. To check: the same pictures after
+  the parts are baked again (`lab/people/build.mjs`), and `lab/engines/motion/apart.test.ts`.
 
 ### W12. The edit mode's camera over the park
 
@@ -415,6 +415,8 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`World.loose`, `src/life/loose.ts`): it stands by a wall or in the shade of a tree, is sat on where it stands, and is brought home.
 - 30.12, W23, the living world: after the toilet the judge asked for a wash also where nobody could come to the sink; the writer and the
   judge ask one function now (`src/life/follow.ts`, cf2ef1c).
+- 30.12, of W24 (the lab): a boot's top gaped at a bent foot, for the front of its shaft went with the ankle at any height; it goes with
+  the shin now (`lab/people/wear.ts`). Seen in pictures once the shoes are baked again.
 - 30.12, the living world (not seen in the game): two who carry a bench took a way round that was longer than the scene may last (17 of
   1,200 towns); the judge took one who left a hug sideways for walking through the other, a centimetre too near (a red night, town 706).
 - 30.12, W13: in the edit and decorate modes the notice at the top (*… it went back*) took the presses on what lay under

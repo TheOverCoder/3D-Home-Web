@@ -4,9 +4,10 @@ import { sheetIn, someone } from '../../engines/life/who'
 import { strongIn } from '../../engines/motion/load'
 import { anyone, read } from './dress'
 import { PARTS } from './parts'
-import { heights, person, type Wish } from './people'
+import { heights, person, shapeOf, type Wish } from './people'
 import type { Card } from './rules'
 import { turned } from './self'
+import { FIELDS, fieldsAt, type Follow } from './shape'
 import { frameAt, isWoman } from './touches'
 
 // Whoever changed, on a body: how many there are, each part its own way, and nobody a caricature or without a shirt.
@@ -89,4 +90,28 @@ test('turned and turned back is who they were, and a text brings back the same b
   for (const w of changed) expect(same(w)).toEqual(w.figure)
   const odd = same({ ...changed[0], figure: { ...changed[0].figure, is: 'x' as never, went: { face: NaN } as never } })
   expect([odd.is, odd.went]).toEqual([undefined, undefined])
+})
+test('the apple of a throat: most men have one, a woman only who was born a man and not all the way; it moves nothing but the throat', () => {
+  const grown = all.filter((w) => w.figure.age >= 20)
+  const apple = (w: Wish) => shapeOf(w.figure).apple
+  const share = (l: Wish[]) => l.filter((w) => apple(w) > 0.4).length / l.length
+  const full = (w: Wish) => Object.values(w.figure.went!).every((v) => v === 1)
+  expect(share(grown.filter((w) => !w.figure.went && !isWoman(w.figure)))).toBeGreaterThan(0.7)
+  expect(share(grown.filter((w) => !w.figure.went && isWoman(w.figure)))).toBe(0)
+  expect(share(changed.filter((w) => isWoman(w.figure) && !full(w)))).toBeGreaterThan(0.7)
+  for (const w of changed) if (isWoman(w.figure) && full(w)) expect(apple(w)).toBeLessThan(0.2)
+  const f = new Float32Array(FIELDS.length * 3)
+  const out = (y: number, x: number, how: Follow) => (fieldsAt(x, y, 0.05, how, f), f[FIELDS.indexOf('apple') * 3 + 2])
+  expect(out(1.452, 0, { apple: true })).toBeGreaterThan(0.01)
+  expect([out(1.452, 0, { still: true }), out(1.452, 0.05, {}), out(1.4, 0, {}), out(1.5, 0, {})].every((v) => v < 1e-4)).toBe(true)
+})
+test('most who changed on the way keep at least two things that one sees', () => {
+  const on = changed.filter((w) => !Object.values(w.figure.went!).every((v) => v === 1))
+  const signs = ({ figure: f, stubble = 0, parts }: Wish) =>
+    [
+      ...(['jaw', 'hands', 'shoulders', 'brow'] as const).map((p) => Math.abs(frameAt(f, p) - f.frame) > 0.3),
+      isWoman(f) ? shapeOf(f).apple > 0.4 : !parts.beard && stubble < 0.12,
+      isWoman(f) && stubble > 0.08,
+    ].filter(Boolean).length
+  expect(on.filter((w) => signs(w) >= 2).length / on.length).toBeGreaterThan(0.8)
 })

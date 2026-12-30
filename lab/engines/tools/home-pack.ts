@@ -124,17 +124,18 @@ export const HOME_PACK: Record<string, Tool> = {
     'תשבץ',
     ['עיתון מקופל', 'חוברת'],
     (o) => {
-      // it lies flat on a hand, its squares up
+      // it stands aslant on a hand, the squares on both its sides (the page is folded): whoever looks on sees them too
       const [w, h] = [0.24 * o.big, 0.27 * o.big]
       const q = (w * 0.84) / 7
       const flat = (a: number, b: number, d: number, c: V3, x: number, z: number, y: number) => box(a, d, b, c, 12).place([x, y, z])
-      const parts = [flat(w, h, 0.007, dark(PAPER, o.style ? 0.7 : 0.86), 0, 0, 0), flat(w * 0.97, h * 0.97, 0.003, PAPER, 0, 0, 0.0062)]
+      const parts = [flat(w, h, 0.007, dark(PAPER, o.style ? 0.7 : 0.86), 0, 0, 0), flat(w * 0.97, h * 0.97, 0.013, PAPER, 0, 0, -0.003)]
       for (let k = 1; k < 7; k++) {
         const e = (k - 3.5) * q
-        parts.push(flat(0.0018, 7 * q, 0.0016, PRINT, e, 0, 0.0086), flat(7 * q, 0.0018, 0.0016, PRINT, 0, e, 0.0086))
+        parts.push(flat(0.0024, 7 * q, 0.0156, PRINT, e, 0, -0.0043), flat(7 * q, 0.0024, 0.0156, PRINT, 0, e, -0.0043))
       }
-      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i * 3 + j * 5 + i * j) % 7 < 2) parts.push(flat(q * 0.98, q * 0.98, 0.0018, [0.12, 0.12, 0.13], (i - 3) * q, (j - 3) * q, 0.0088))
-      return { parts, hangs: true, grip: { at: [0, 0, 0], along: [1, 0, 0], out: [0, 0, 1] } }
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i * 3 + j * 5 + i * j) % 7 < 2) parts.push(flat(q * 0.98, q * 0.98, 0.016, [0.12, 0.12, 0.13], (i - 3) * q, (j - 3) * q, -0.0045))
+      for (const s of parts) s.place([0, 0, 0], [-0.95, 0, 0])
+      return { parts, hangs: true, grip: { at: [0, -0.33 * h, -0.24 * h], along: [1, 0, 0], out: [0, 0, 1] } }
     },
   ],
   needle: ['מסרגה', ['עץ', 'צבעונית'], (o) => ({ parts: needle(0.36 * o.big, o.style ? o.main : o.wood), thick: 0.0136, grip: at(0.13 * o.big) })],
@@ -142,13 +143,14 @@ export const HOME_PACK: Record<string, Tool> = {
     'סריגה',
     ['פסים', 'חלקה'],
     (o) => {
-      // a needle out by the thumb and a little up, and off it hangs what is knitted so far
+      // a needle out by the thumb and a little up, and off it hangs what is knitted so far, its ball of wool beside it
       const b = o.big
       const up = 0.8
       const wood = o.style ? mixC(o.main, [1, 1, 1], 0.5) : o.wood
       const second = mixC(o.main, [1, 0.94, 0.82], 0.72)
       const [n, m] = [10, 16]
-      const [wide, long] = [0.1 * b, 0.24 * b]
+      const [wide, long] = [0.13 * b, 0.2 * b]
+      const wool: V3 = [0.0, -0.17 * b, -0.075 * b]
       const cloth = page(wide, long, 0.012, o.main, n, m)
       cloth.paint((_x, y) => (!o.style && Math.floor((y / long) * 8) % 2 ? second : o.main))
       cloth.shade((x, y) => 0.88 + 0.14 * Math.sin((x / wide) * Math.PI * n) * Math.sin((y / long) * Math.PI * m))
@@ -156,7 +158,7 @@ export const HOME_PACK: Record<string, Tool> = {
       cloth.warp((x, y, z) => [x, y - long + (y / long) * (0.085 * b + x) * up, z + 0.014 * Math.sin(y * 24) * (1 - y / long)])
       cloth.place([0, 0, 0.085 * b], [0, -Math.PI / 2, 0])
       return {
-        parts: [...needle(0.36 * b, wood).map((s) => s.place([0, 0, 0], [Math.PI / 2 - Math.atan(up), 0, 0]).place([0, -0.12 * b * up, -0.12 * b])), cloth],
+        parts: [...needle(0.36 * b, wood).map((s) => s.place([0, 0, 0], [Math.PI / 2 - Math.atan(up), 0, 0]).place([0, -0.12 * b * up, -0.12 * b])), cloth, tube([[0, 0, 0], [0.01, -0.07 * b, -0.05 * b], wool], 0.0028, { seg: 5, steps: 3 }).fill(o.main), blob(0.056 * b, 3, (x, y, z) => 0.05 * Math.sin((x + y * 0.7 + z * 0.4) * 22)).fill(o.main).place(wool)], // prettier-ignore
         hangs: true,
         thick: 0.0136,
         grip: { at: [0, 0, 0], along: [0, 0, 1], out: [0, 1, 0] },
