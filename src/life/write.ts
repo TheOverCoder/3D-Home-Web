@@ -650,12 +650,16 @@ function together(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: numb
   }
   return true
 }
+/** How fast two carry a thing: the slower one's pace, under their share of it, one of them backwards. */
+const haulPace = (sc: Scene, a: Person, b: Person) => Math.min(a.walk, b.walk) * paceWith(shareOf(sc.haul!.kg, joined(mightOf(a), mightOf(b)))) * HAUL.slow
 /** Where two can carry a thing from, and where to: the first role at its spot, the other `apart` behind along the way they
  *  will go, the thing between them. The nearest first. */
 function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number): Part[][] {
   const land = landAt(d, t)
   const from = last(d, p.id).at
   const clear = (at: P) => land.free(at) && land.clear(at) && d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, at) > NEAR + 0.05))
+  // (the way round whatever stands between them is walked within the time the scene may take)
+  const [pace, most] = [haulPace(sc, who[0], who[1]), sc.secs[1] - HAUL.lift - HAUL.down]
   // (both are at the spot it stands at, and both at the one it comes to)
   const spot = (s: Site) => !INSIDE.has(s.sort) && s.seat === undefined && s.many >= 2 && open(d, who, s, t)
   const ends = sc.haul!.to.flatMap((sort) => d.book.sorts.get(sort) ?? []).filter(spot)
@@ -666,7 +670,7 @@ function hauls(d: Desk, sc: Scene, who: readonly Person[], p: Person, t: number)
       if (b.thing === a.thing || long < HAUL.far[0]) continue
       if (long > HAUL.far[1]) break
       const way = land.way(a.foot, b.foot)
-      if (!way) continue
+      if (!way || track(way, pace).secs > most) continue
       const yaw = Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1])
       const behind = (by: number): P => [a.foot[0] - Math.sin(yaw) * by, a.foot[1] - Math.cos(yaw) * by]
       // (the thing lies between them, and the one behind walks it straight to where the first one stood)
@@ -705,7 +709,7 @@ function haul(d: Desk, sc: Scene, parts: readonly Part[], p: Person, t: number):
   const since = last(d, f.p.id).since!
   const up = since + HAUL.lift
   const [site, way] = [f.to!, f.way!]
-  const walk = Math.min(f.p.walk, b.p.walk) * paceWith(shareOf(sc.haul!.kg, joined(mightOf(f.p), mightOf(b.p)))) * HAUL.slow
+  const walk = haulPace(sc, f.p, b.p)
   const ways = [way, [b.at, ...short(way, sc.apart)]]
   const [x, y] = way.slice(-2)
   const head = Math.atan2(y[0] - x[0], y[1] - x[1])

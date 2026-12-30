@@ -375,10 +375,11 @@ function onGround(w: World, who: string, all: readonly Stretch[], told: Told, sa
     }
   }
 }
-/** The things and scenes one is close by: at their own spot, or on the last step to it or the first from it. */
+/** The things and scenes one is close by: at their own spot, or on the last step to it or the first from it; and who has not
+ *  moved since a scene is close by it still, for the one of it who sets off (another may have begun where they stand). */
 function by(w: World, q: Stretch, p: P): string[] {
   const names = (m: Move) => [m.seat !== undefined && `on ${byId(w.sites, m.site)?.thing}`, m.scene && `in ${m.scene} ${m.since}`].filter((v): v is string => !!v)
-  return [...(!q.walks || dist(p, q.m.at) < STEP ? names(q.m) : []), ...(q.walks && q.was && dist(p, q.was.at) < STEP ? names(q.was) : [])]
+  return [...(!q.walks || dist(p, q.m.at) < STEP ? names(q.m) : []), ...(q.was && dist(p, q.was.at) < (q.walks ? STEP : SAME) ? names(q.was) : [])]
 }
 /** Two never through one another. Each look jumps as far ahead as the two of them, at their paces, cannot meet before. */
 function meet(w: World, a: { who: string; all: readonly Stretch[] }, b: { who: string; all: readonly Stretch[] }, say: Say) {

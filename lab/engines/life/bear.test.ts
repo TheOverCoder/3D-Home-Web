@@ -22,6 +22,7 @@ import { haulAt, heftOf, liftFor } from './bear'
 import { ALL } from './events'
 import { PEOPLE } from './lives'
 import { LOOKS } from './look'
+import { AT_ONCE, live, townOf } from './people.hunt'
 import { WORLD } from './sample'
 
 // Weight in the living world: the writer, the judge and the body read one number, a thing's kilos against whoever has it.
@@ -119,6 +120,14 @@ test('two carry one thing: they come to it, lift it together, and walk its way a
   expect(haulAt(world(1), { from: 0, to: 9, at: [0, 0], yaw: 0, offer: 'logs', why: '' }, 3)).toBeNull()
 })
 
+test.each([
+  [205, 1],
+  [680, 2],
+  [858, 2],
+])('in town %i the way round to a near spot is too long for these two: carried elsewhere, or not at all, never past its time', (n, days) => {
+  const w = townOf(n) as World
+  expect(live(w, days, [], AT_ONCE).ruled).toEqual([])
+})
 test.each([1, 2, 3, 4, 5, 6])('played in world %i: the thing is between the two all its way, their hands on its ends, and the first one looks back at it', (n) => {
   const row = byId(ALL.scenes, 'bench-move')!
   const w = world(n)

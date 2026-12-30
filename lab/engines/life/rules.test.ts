@@ -152,6 +152,35 @@ test('two of one bench or one scene are let off at their spots, not on the way t
   const s: State = { ...DAY_ONE, lists: { ...DAY_ONE.lists, child: [...DAY_ONE.lists.child.slice(0, 4), waits, { ...child, from: t - 1, way: [mid, child.at] }, DAY_ONE.lists.child[5]] } }
   expect(faults(WORLD, s).some((f) => f.rule === 'through' && Math.abs(f.t - (t - 6)) < 2)).toBe(true)
 })
+test('one who sets off sideways after a hug brushes by the other, who is taken into the next one where they stand; a stranger there may not', () => {
+  const w: World = { ...WORLD, boxes: [], pond: null, r: 40 }
+  const hug = (who: string, since: number, more: Partial<Move>): Move => ({
+    from: since,
+    to: since + 8,
+    at: [0, 0],
+    yaw: 0,
+    act: 'hug-up',
+    scene: 'hug',
+    with: [who],
+    since,
+    sign: { picture: 'heart' },
+    why: 'חיבוק',
+    ...more,
+  })
+  const s = (with_: string): State => ({
+    until: 40,
+    lists: {
+      baker: [hug('child', 0, { at: [0, -0.45] }), { from: 8, to: 40, way: [[0, -0.45], [1.8, -0.045]], walk: 1.05, at: [1.8, -0.045], yaw: 0, sign: { picture: 'look' }, why: 'הולך' }], // prettier-ignore
+      child: [hug(with_, 0, { since: with_ === 'baker' ? 0 : 0.5 }), hug('knitter', 8, { to: 40, since: 12 })],
+    },
+    notes: [],
+    wish: null,
+    minds: null,
+  })
+  const through = (with_: string) => faults(w, s(with_)).filter((f) => f.rule === 'through' && f.t > 8)
+  expect(through('baker')).toEqual([])
+  expect(through('teacher').length).toBeGreaterThan(0)
+})
 test('one who stands where a box is put down may come out of it', () => {
   const t = 8.6 * HOUR
   const stirs = [box(t, [-3, -2.5])]

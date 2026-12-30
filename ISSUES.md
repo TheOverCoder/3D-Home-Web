@@ -247,6 +247,8 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
+- The bench that two carry is gone as they let go of it (`lab/engines/life/bear.ts`): it stands nowhere and nobody sits on it. The way to
+  it: `update-v1/BEHAVIOUR-PLAN.md` (goals; part A, 3.4).
 - `lab/engines/motion/apart.test.ts` lets the deepest moments of a few acts press an arm 7 to 10 cm into the body: at the far ends of a
   temper (another pace shows other moments of a crouch) and as a thing is put down low. The idea: the elbow's way out for a low hand in
   `solve.ts`. To check: put its limits back.
@@ -384,6 +386,8 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ## Fixed recently
 
+- 30.12, the living world (not seen in the game): two who carry a bench took a way round that was longer than the scene may last (17 of
+  1,200 towns); the judge took one who left a hug sideways for walking through the other, a centimetre too near (a red night, town 706).
 - 30.12, W13: in the edit and decorate modes the notice at the top (*… it went back*) took the presses on what lay under
   it, so on a small screen a thing there could not be dragged until it was gone; a press goes through it now (`.toast.through`,
   held by `13-layout`). CI's coverage job runs the game's own tests only: with the lab's it passed its ten minutes.

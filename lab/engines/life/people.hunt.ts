@@ -484,11 +484,11 @@ function bodies(v: Lived, people: readonly Person[], from: number, to: number, s
     const k = moveAt(l, from)
     return { p, l, k, m: l[k], there: arrives(l[k]), at: l[k].at, hidden: false, walks: false }
   })
-  /** what they are close by: their own seat's thing and scene, on the last step to it and the first from it */
+  /** what they are close by: their own seat's thing and scene, on the last step to it and the first from it; not moved since, what was before too */
   const by = (r: Run): string[] => {
     const names = (m: Move) => [m.seat !== undefined && `on ${site.get(m.site ?? '')?.thing}`, m.scene && `in ${m.scene} ${m.since}`].filter((x): x is string => !!x)
     const was = r.l[r.k - 1]
-    return [...(!r.walks || dist(r.at, r.m.at) < STEP ? names(r.m) : []), ...(r.walks && was && dist(r.at, was.at) < STEP ? names(was) : [])]
+    return [...(!r.walks || dist(r.at, r.m.at) < STEP ? names(r.m) : []), ...(was && dist(r.at, was.at) < (r.walks ? STEP : 0.02) ? names(was) : [])]
   }
   const ground = (r: Run, t: number) => {
     const p = r.at
