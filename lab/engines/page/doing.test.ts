@@ -126,6 +126,11 @@ test('a thing chosen is kept for all acts or for one, goes through a text, and r
   const one = Object.values(refs)[0]
   expect(D.readRefs(JSON.stringify({ refs: { 'fam:nothing': one, 'act:drink/none': one, 'fam:sink': 7, x: one } }))).toEqual({})
 })
+test('what is done behind a door that shuts is not shown', () => {
+  const wash = ACTS.get('wash')!
+  expect(D.hidden(wash)).toBe(false)
+  expect(D.hidden({ ...wash, needs: { fam: 'sink', at: 'behind' } })).toBe(true)
+})
 test('the time of an act: slower, stopped, a picture on, a picture back', () => {
   const c = new D.Clock()
   c.rate = 0.25

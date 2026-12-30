@@ -98,6 +98,7 @@ export class Stage {
   /** What they do now, again from its beginning, and on to this moment of it (seconds): nobody moves backwards. */
   again(to = 0) {
     this.mover = motion.make(this.how, this.seed)
+    if (this.person) this.mover.meet(this.person)
     this.mover.rest(this.how.rest as Rest, this.seatOf(this.how))
     this.hands?.drop()
     this.hands = null
