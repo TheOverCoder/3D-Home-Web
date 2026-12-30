@@ -158,8 +158,6 @@ export type Scene = About & {
   odds: number
   /** what one of them says, now and then */
   lines?: readonly string[]
-  /** as an offer's: the words of the places it belongs to */
-  in?: readonly AreaTagId[]
   /** as an offer's */
   wet?: true
   hours?: readonly [number, number]

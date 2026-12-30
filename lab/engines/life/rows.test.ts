@@ -7,7 +7,7 @@ import { ALL, EVENT_WORDS } from './events'
 import { PEOPLE } from './lives'
 import { OFFER_WORDS } from './offers'
 import { arrives, hiddenAt } from '../../../src/life/read'
-import { DAY, HOUR, INSIDE, NEEDS, PICTURES, SORTS, byId, type Offer, type Person, type Sign, type Site, type Sort, type State, type World } from '../../../src/life/rows'
+import { DAY, HOUR, INSIDE, NEEDS, PICTURES, SORTS, byId, type Offer, type Person, type Scene, type Sign, type Site, type Sort, type State, type World } from '../../../src/life/rows'
 import { DAY_ONE, STOPPED, WORLD } from './sample'
 import { SCENE_WORDS } from './scenes'
 import { THINGS, YARD } from './sites'
@@ -265,19 +265,24 @@ const wide = (n: number): World => {
   for (const k of [0, 1]) more.push({ ...at('seat:0'), id: `tv:${k}`, sort: 'tv', thing: 'sofa', foot: [-1 + k * 0.7, -5.5], at: [-1 + k * 0.7, -6] })
   return { ...world, n, sites: [...world.sites, ...more] }
 }
+/** How many are in the scene when it comes in a day of one place, where it is the only one there is, and dear to all. */
+const happens = (scene: Scene, n: number): number[] => {
+  const any = wide(n)
+  // (all of an age for it and lovers of it, where it is for such alone)
+  const of = [...(scene.only ?? []), ...(scene.tags?.includes('tipsy') ? ['tipsy'] : [])]
+  const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
+  const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
+  expect(faults(w, s), scene.id).toEqual([])
+  return [...new Set(Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : []))))]
+}
 test('each scene happens where there is room for it, all its roles in it, and without a fault', () => {
   expect(scenes.filter((s) => s.roles.length === 3).length).toBeGreaterThanOrEqual(4)
   // (the bench needs a place that has one: loose.test.ts)
   for (const scene of scenes.filter((q) => !q.haul)) {
-    const any = wide(3)
-    // (all of an age for it and lovers of it, where it is for such alone)
-    const of = [...(scene.only ?? []), ...(scene.tags?.includes('tipsy') ? ['tipsy'] : [])]
-    const w = of.length || scene.from ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(of.map((q) => [q, 1])) })) } : any
-    // (the only one there is, and dear to all)
-    const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
-    const with_ = Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : [])))
-    expect([...new Set(with_)], scene.id).toEqual([scene.roles.length])
-    expect(faults(w, s), scene.id).toEqual([])
+    let got = happens(scene, 3)
+    // (all five of a place are free at once on two days of three: such a scene has a few more to come in)
+    for (let n = 4; scene.roles.length > 4 && !got.length && n < 9; n++) got = happens(scene, n)
+    expect(got, scene.id).toEqual([scene.roles.length])
   }
 })
 
