@@ -628,7 +628,23 @@ const DRAWN = 0.3
 /** A door on its hinges, at the side away from its handle; `inside`: what is behind it. */
 export function door(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, o: FrontOptions = {}, inside?: (q: Bench) => V3 | void) {
   const left = o.hand === 'l'
-  b.opens({ hinge: [left ? x1 : x0, y0, z], swing: left ? SWING : -SWING }, (q) => front(q, D, x0, x1, y0, y1, z, o), inside)
+  b.opens(
+    { hinge: [left ? x1 : x0, y0, z], swing: left ? SWING : -SWING },
+    (q) => {
+      const h = front(q, D, x0, x1, y0, y1, z, o)
+      if (q === b) return h
+      // (open, it is seen from behind too: a back of its own, only round what one sees through)
+      const back = q.side('back')
+      const kind = o.kind ?? D.door
+      const [p, r, low, top, g] = [x0 + 0.0022, x1 - 0.0022, y0 + 0.0022, y1 - 0.0022, clamp(Math.min(x1 - x0, y1 - y0) * 0.16, 0.024, 0.06)]
+      const whole = kind === 'flat' || kind === 'framed' || kind === 'planks'
+      const boards = whole ? [[p, r, low, top]] : [[p, p + g, low, top], [r - g, r, low, top], [p + g, r - g, low, low + g], [p + g, r - g, top - g, top]] // prettier-ignore
+      if (kind !== 'fluted') for (const [l, m, n, u] of boards) back.put(plank(l, m, n, u, z - 0.005, z - 0.0015, 0, 'z'), o.f ?? D.doors, { up: u - n > m - l, tone: 0.92 })
+      q.take(back)
+      return h
+    },
+    inside,
+  )
 }
 /** A drawer `deep` from its front to its back: its front, and when it is drawn out, the box behind it with a few things in. */
 export function drawer(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, deep: number, o: FrontOptions = {}) {
