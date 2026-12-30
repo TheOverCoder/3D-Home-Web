@@ -5,8 +5,9 @@ import type { Card } from '../../people/engine/rules'
 import type { Ready } from '../../people/engine/cut'
 import { DAY, HOUR, type Move, type Person, type World } from '../../../src/life/rows'
 import { CHANGE, SWAP } from '../../../src/life/wears'
-import { Dresses } from './dresses'
+import { Dresses, leaning } from './dresses'
 import { LOOKS } from './look'
+import type { Taste } from '../../../src/life/self'
 
 // Clothes while a day is played: the body in the next outfit is made ahead, one at a time, and put on only where nobody sees.
 
@@ -106,4 +107,26 @@ test('what the player puts on is on at once, and what they praise is taken more 
   }
   expect(times).toBeGreaterThan(8)
   expect(times).toBeLessThan(34)
+})
+test('a good friend sways the colour and the style; never a style of their own, and no friend changes nothing', () => {
+  const taste = (colour: string, style: string | null) =>
+    ({ tight: 0.3, crossed: 0, colour: { id: colour, often: 0.3 }, style: style && { id: style, often: 0.8 }, neat: 0.5, surprise: 0.1, mark: null }) as unknown as Taste
+  const near = { id: 'a', friends: { b: 0.8 } } as unknown as Person
+  const count = (own: string | null, friends = near) => {
+    const tastes = new Map([['a', taste('red', own)], ['b', taste('blue', 'folk')]]) // prettier-ignore
+    const all = Array.from({ length: 1000 }, (_, n) => leaning(friends, tastes, n))
+    return {
+      colour: all.filter((q) => q.colour.id === 'blue').length,
+      style: all.filter((q) => q.style?.id === 'folk').length,
+      less: all.every((q) => !q.style || q.style.id !== 'folk' || q.style.often < 0.8),
+    }
+  }
+  const q = count(null)
+  expect(q.colour).toBeGreaterThan(250)
+  expect(q.colour).toBeLessThan(350)
+  expect(q.style).toBeGreaterThan(550)
+  expect(q.style).toBeLessThan(650)
+  expect(q.less, 'less often than the friend').toBe(true)
+  expect(count('city').style).toBe(0)
+  expect(count(null, { id: 'a', friends: { b: 0.2 } } as unknown as Person)).toMatchObject({ colour: 0, style: 0 })
 })

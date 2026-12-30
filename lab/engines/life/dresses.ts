@@ -22,8 +22,9 @@ const HIDDEN = 0.05
 
 /** what was praised is taken so often, whatever the day would have */
 const LIKED = 0.5
-/** From so many hearts a friend's colour may come to be one's own too, and how often it does. */
-const LEANS = { from: 0.5, odds: 0.3 } as const
+/** From so many hearts a friend's colour, and the clothes they keep to, may come to be one's own too; how often each
+ *  does (few keep to a style at all), and on how much fewer days than the friend one is dressed in theirs. */
+const LEANS = { from: 0.5, odds: 0.3, style: 0.6, less: 0.6 } as const
 
 type Kept = {
   who: Person
@@ -54,12 +55,17 @@ export function changing(l: readonly Move[], t: number): number | null {
   return (t - arrives(m)) / Math.max(0.1, m.to - arrives(m))
 }
 const tasteOf = ({ figure }: Wish, seed: number) => tasteIn(seed, figure, selfIn(figure, seed))
-/** Friends come to look a little alike: now and then one is fond of the colour of their best friend. */
-function leaning(who: Person, tastes: ReadonlyMap<string, Taste>, seed: number): Taste {
+/** Friends come to look a little alike: now and then one is fond of the colour of their best friend, or, with no style of
+ *  their own, dresses on some days as the friend does. */
+export function leaning(who: Person, tastes: ReadonlyMap<string, Taste>, seed: number): Taste {
   const own = tastes.get(who.id)!
   const [best] = Object.entries(who.friends).toSorted((a, b) => b[1] - a[1])
   const theirs = best && best[1] >= LEANS.from && tastes.get(best[0])
-  return theirs && dice(seed).of('leans').yes(LEANS.odds) ? { ...own, colour: { id: theirs.colour.id, often: own.colour.often } } : own
+  if (!theirs) return own
+  const d = dice(seed)
+  const colour = d.of('leans').yes(LEANS.odds) ? { id: theirs.colour.id, often: own.colour.often } : own.colour
+  const style = !own.style && theirs.style && d.of('leans-style').yes(LEANS.style) ? { id: theirs.style.id, often: theirs.style.often * LEANS.less } : own.style
+  return { ...own, colour, style }
 }
 const topOf = (p: Wish['parts']) => (p.over ?? p.top)?.colors?.[0] ?? '#c9b99a'
 
