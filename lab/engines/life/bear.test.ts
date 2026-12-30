@@ -143,10 +143,14 @@ test.each([1, 2, 3, 4, 5, 6])('played in world %i: the thing is between the two 
   const hand = (o: Body, side: 'L' | 'R') => (o.p.bones[`wrist${side}`] as unknown as Object3D).getWorldPosition(new Vector3())
   let [seen, high] = [0, 0]
   let last: Object3D | undefined
+  let [both, one] = [0, 0]
+  const down = (o: Body) => o.mover.act?.id === 'end-down' && o.mover.through > 0.3 && o.mover.through < 0.7
   for (let t = m.since! - 20; t < arrives(m) + 6; t += 1 / 30) {
     play.step(t, 1 / 30)
     stage.updateMatrixWorld(true)
     const thing = stage.getObjectByName('bench')
+    if (t > arrives(m) && down(a) && down(b)) both++
+    else if (t > arrives(m) && (down(a) || down(b))) one++
     if (t < m.from + 2 || t > arrives(m) - 1) continue
     seen++
     expect(thing, 'the thing is there').toBeTruthy()
@@ -166,6 +170,8 @@ test.each([1, 2, 3, 4, 5, 6])('played in world %i: the thing is between the two 
   }
   expect(seen).toBeGreaterThan(60)
   expect(high).toBeGreaterThan(0.2)
+  // (they put it down together: most of the time that one is down at it, so is the other)
+  expect(both).toBeGreaterThan(one * 2)
   // (and when it is over the thing is gone, and nobody's hands are told where to be)
   for (let t = arrives(m) + 6; t < m.to + 30; t += 1 / 10) play.step(t, 1 / 10)
   expect(last!.parent).toBeNull()

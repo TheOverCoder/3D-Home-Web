@@ -6,7 +6,7 @@ import { dice } from '../base/dice'
 import { fromBox } from '../../../src/life/ground'
 import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../src/life/notice'
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
-import type { Move, P, Site, Sort, State, World } from '../../../src/life/rows'
+import { byId, type Move, type P, type Site, type Sort, type State, type World } from '../../../src/life/rows'
 import { Hauls, haulAt, heftOf, liftFor } from './bear'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
@@ -228,7 +228,9 @@ export class Play {
     let told = this.tell(q, t)
     const { here } = told
     const was = q.told.here
-    const goes = here.walks || Math.hypot(here.x - was.x, here.z - was.z) > 0.01 || Math.abs(wrap(here.yaw - was.yaw)) > 0.01
+    // (with a thing between two they face each other, whichever way their list turns meanwhile)
+    const faces = here.move === was.move && !!byId(this.world.rows.scenes, here.move.scene)?.haul
+    const goes = here.walks || Math.hypot(here.x - was.x, here.z - was.z) > 0.01 || (!faces && Math.abs(wrap(here.yaw - was.yaw)) > 0.01)
     // (first up, and then away: until then their list waits for them)
     if (goes && !this.isUp(q)) told = { ...q.told, act: null, rest: 'stand' }
     else {
@@ -343,7 +345,7 @@ export class Play {
     if (two) {
       // (turned to it first: whoever crouched in the middle of a turn would have to stand up again for the rest of it. Who
       // came late does it in what is left of its time)
-      if (two.long && q.told?.act !== two.act && Math.max(Math.abs(wrap(q.yaw - m.yaw)), Math.abs(wrap(here.yaw - m.yaw))) > 0.05) return { ...told, yaw: m.yaw, act: null }
+      if (two.long && q.told?.act !== two.act && Math.abs(wrap(q.yaw - m.yaw)) > 0.05) return { ...told, yaw: m.yaw, act: null }
       const left = t < m.since! + two.long! ? m.since! + two.long! - t : two.long
       return { ...told, yaw: m.yaw, act: two.act, long: two.long && Math.max(1.5, left!) }
     }
