@@ -42,7 +42,7 @@ export const CARE = {
 export const thingOf = (s: Pick<Site, 'thing'>): string => /^([a-z]+\d+\.\d+):/.exec(s.thing)?.[1] ?? s.thing
 
 /** Nobody looks after a rock: it is in no account, as what is indoors. */
-const UNKEPT: ReadonlySet<Sort> = new Set<Sort>([...INSIDE, 'rock'])
+const UNKEPT: ReadonlySet<Sort> = new Set<Sort>([...INSIDE, 'rock', 'stand'])
 const GROUND: ReadonlySet<Sort> = new Set<Sort>(['square', 'grass', 'pond'])
 const SMALL: ReadonlySet<Sort> = new Set<Sort>(['pots', 'flowers', 'bed', 'board', 'bikes', 'heap', 'seat', 'table', 'beside', 'hives'])
 /** (a stall is only ever wiped, by the one whose it is: each wipe counts whole) */
@@ -57,6 +57,8 @@ function knownOf(w: World): Known {
     const homes = new Set<string>()
     const size = new Map<string, number>()
     for (const s of w.sites) {
+      // (a bench that is carried about is nobody's to look after)
+      if (s.on) continue
       const name = thingOf(s)
       if (s.sort === 'home' && w.people.some((p) => p.home === s.id)) homes.add(name)
       // (the biggest of what it is: a house with a stall is a house)
