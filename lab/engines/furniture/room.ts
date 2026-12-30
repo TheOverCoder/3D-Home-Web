@@ -1,7 +1,7 @@
 import { dice, type Dice } from '../base/dice'
 import type { Engine } from '../base/engine'
 import type { Row as BaseRow, Style, Values } from '../base/rows'
-import type { Thing } from '../base/thing'
+import type { Mark, Thing } from '../base/thing'
 import { Bench, hex, lit, mixed } from './bench'
 import { AUTO, ROOM, setOf } from './engine'
 import { plank, plankAt, rod, turned } from './form'
@@ -51,7 +51,7 @@ const sizeOf = (id: unknown) => ROOMS.find((r) => r.id === id) ?? ROOMS[0]
 const SHOPS: RoomId[] = ['shop', 'cafe', 'bakery']
 const TALL: RoomId[] = ['bedroom', 'study', 'library', 'shop', 'bakery', 'clinic', 'hall', 'cabin']
 /** The door by an outer end of its wall, a niche in the back wall, windows side by side in what is left. */
-function openings(v: Values, d: Dice, L: Layout, shape: ShapeId, fewer: number): Nook | undefined {
+function openings(v: Values, d: Dice, L: Layout, shape: ShapeId, fewer: number, ask: Fit): Nook | undefined {
   const id = v.room as RoomId
   const { holes: out, high: h } = L
   const shop = SHOPS.includes(id)
@@ -59,13 +59,21 @@ function openings(v: Values, d: Dice, L: Layout, shape: ShapeId, fewer: number):
   const dh = Math.min(shop ? 2.12 : 2.04, h - 0.18)
   const at = v.entry === 'right' && shape !== 'attic' ? 'right' : 'back'
   // (never in the corner between the two walls)
-  const u = at === 'back' ? -L.hx + 0.2 + dw / 2 : L.hz - 0.2 - dw / 2
-  out[at].push({ x0: u - dw / 2, x1: u + dw / 2, y0: FY, y1: FY + dh, door: true })
+  const end = at === 'back' ? -L.hx + 0.2 + dw / 2 : L.hz - 0.2 - dw / 2
+  const u = at === 'back' && ask.door !== undefined ? Math.max(end, Math.min(-end, ask.door)) : end
+  out[at].push({ x0: u - dw / 2, x1: u + dw / 2, y0: FY, y1: FY + dh, door: true, ...(ask.home && { wide: true }) })
+  // a home's other door, shut, in the right wall by its open end: the way to what is never seen
+  const closet = ask.home && at === 'back' && L.hz > 1.5 ? L.hz - 0.25 - 0.4 : null
+  if (closet !== null) out.right.push({ x0: closet - 0.4, x1: closet + 0.4, y0: FY, y1: FY + Math.min(2.04, h - 0.18), door: true })
   /** what of a wall is free for windows */
   const left = (w: WallName): [number, number] => {
     const { mid, half } = L.faces[w]
     const [a, b] = [mid - half + 0.25, mid + half - 0.25 - (w === 'back' && L.roof ? 0.75 : 0)]
-    return at !== w ? [a, b] : w === 'back' ? [Math.max(a, u + dw / 2 + 0.2), b] : [a, Math.min(b, u - dw / 2 - 0.2)]
+    if (w === 'right' && closet !== null) return [a, Math.min(b, closet - 0.6)]
+    if (at !== w) return [a, b]
+    // (the door wherever it is: the longer stretch beside it)
+    if (w === 'back') return u - dw / 2 - 0.2 - a > b - (u + dw / 2 + 0.2) ? [a, u - dw / 2 - 0.2] : [Math.max(a, u + dw / 2 + 0.2), b]
+    return [a, Math.min(b, u - dw / 2 - 0.2)]
   }
   let nook: Nook | undefined
   if (shape === 'bay' || shape === 'niche') {
@@ -108,7 +116,22 @@ function openings(v: Values, d: Dice, L: Layout, shape: ShapeId, fewer: number):
 const shadow = (gap: number, k: number, far: number) => k * Math.exp(-Math.max(0, gap) / far)
 const off = (a: number, b: number, v: number) => Math.max(a - v, v - b, 0)
 
-type Room = { b: Bench; L: Layout; D: Design; hx: number; hz: number; h: number; shape: ShapeId; nook?: Nook; beams: number[] }
+/** What whoever makes a home of a room asks of it (../life/rooms.ts). */
+export type Fit = {
+  /** the floor's width and depth in metres, whatever the two sliders say */
+  fit?: [number, number]
+  /** where the door's middle is along the back wall (x) */
+  door?: number
+  /** a piece it must have, where it can: `television` */
+  must?: string
+  /** half the body that must pass from the door to every piece (layout.ts, `body`) */
+  body?: number
+  /** somebody lives in it: its door stands open, and a second one, shut, is in the right wall */
+  home?: boolean
+  /** each wall a thing of its own, with what hangs on it (`Room.walls`): whoever draws it may leave one out */
+  apart?: boolean
+}
+export type Room = { b: Bench; L: Layout; D: Design; hx: number; hz: number; h: number; shape: ShapeId; nook?: Nook; beams: number[]; walls?: Partial<Record<WallName, Bench>> }
 const KNEE = 1.02
 /** What the walls are made of. */
 function walledWith(v: Values, D: Design, id: RoomId, d: Dice): WallId {
@@ -125,15 +148,16 @@ function walledWith(v: Values, D: Design, id: RoomId, d: Dice): WallId {
           : d.of('wall').pick(WALLS[D.look.id])
 }
 /** The room's things, in one arrangement of its openings. */
-function arrange(v: Values, D: Design, d: Dice, seed: number, hx: number, hz: number, h: number, fewer: number, made: Map<string, Bench>, light: number): Room {
+function arrange(v: Values, D: Design, d: Dice, seed: number, hx: number, hz: number, h: number, fewer: number, made: Map<string, Bench>, light: number, ask: Fit): Room {
   const id = v.room as RoomId
   // (what the walls and the floor will take is kept back)
   const L = new Layout(D, seed, hx, hz, FY, h, 19500, light, made)
   L.walled = walledWith(v, D, id, dice(seed).of('shell'))
+  if (ask.body) L.body = ask.body
   const shape = v.shape as ShapeId
   if (shape === 'corner') L.notch(hx - Math.max(1.1, hx * 0.62), -hz + Math.max(0.9, hz * 0.52))
   if (shape === 'attic') L.roof = (x) => Math.min(h, KNEE + (hx - x) / LEAN)
-  const nook = openings(v, d.of('openings'), L, shape, fewer)
+  const nook = openings(v, d.of('openings'), L, shape, fewer, ask)
   for (const w of ['back', 'right'] as const)
     for (const q of L.holes[w])
       if (q.door)
@@ -158,40 +182,50 @@ function arrange(v: Values, D: Design, d: Dice, seed: number, hx: number, hz: nu
     nook,
     shape,
     curtains: () => v.curtains && id !== 'bathroom' && id !== 'sunroom' && drapes(L, d, id),
+    must: ask.must,
   })
   if (v.lamp) hanging(L, D, d.of('lamp'), id, beams)
   return { b: new Bench(d.of('room'), D.wood.c, light), L, D, hx, hz, h, shape, nook, beams }
 }
 /** How much of what the room is for is not in it. */
-const lack = (id: RoomId, L: Layout) => {
+const lack = (id: RoomId, L: Layout, must?: string) => {
   const has = (l: string[]) => L.items.some((i) => l.includes(i.kind))
   const q = NEEDS[id]
-  if (!q) return 0
-  return q.must.filter((l) => !has(l)).length * 10 + q.want.filter((l) => !has(l)).length
+  const asked = must && !has([must]) ? 10 : 0
+  if (!q) return asked
+  return asked + q.must.filter((l) => !has(l)).length * 10 + q.want.filter((l) => !has(l)).length
 }
-/** `ajar`: one door of one piece is made apart (the room's bench has it as its `leaf`), and what is behind it is there. */
-export function furnish(v: Values, seed: number, ajar?: { item: number; opens: number }): Room {
+/** A room arranged and nothing of it built: its pieces where they stand with their marks (`L.items`), its openings
+ *  (`L.holes`), and the places to stand (`stands`). What a home's ground and spots are read from (../life/rooms.ts). */
+export function laid(v: Values, seed: number, ask: Fit = {}): Room & { stands: Mark[] } {
   const D = setOf({ ...v, plan: v.plan }, seed)
   const id = v.room as RoomId
   const light = Math.max(0.3, (v.fine as number | undefined) ?? 1) * ROOM
   // (as big as what it is for asks, its two sliders within that; a room with a corner out of it is larger round it)
   const s = sizeOf(id)
   const more = v.shape === 'corner' ? 0.35 : 0
-  const [hx, hz, h] = [(lerp(s.w[0], s.w[1], v.wide as number) + more) / 2, (lerp(s.d[0], s.d[1], v.deep as number) + more) / 2, v.tall as number]
+  const [hx, hz, h] = ask.fit
+    ? [ask.fit[0] / 2, ask.fit[1] / 2, v.tall as number]
+    : [(lerp(s.w[0], s.w[1], v.wide as number) + more) / 2, (lerp(s.d[0], s.d[1], v.deep as number) + more) / 2, v.tall as number]
   // where the openings leave no place for what matters, they and the rest are tried another way, at last with a
   // window less: the best is kept
   const made = new Map<string, Bench>()
   let best: Room | undefined
   let least = Infinity
   for (let k = 0; k < 7 && least > (k > 2 ? 9 : 0); k++) {
-    const r = arrange(k > 4 ? { ...v, shape: 'plain' } : v, D, dice(seed).of(`order ${v.order} ${k}`), seed, hx, hz, h, Math.floor(k / 3), made, light)
-    const q = lack(id, r.L)
+    const r = arrange(k > 4 ? { ...v, shape: 'plain' } : v, D, dice(seed).of(`order ${v.order} ${k}`), seed, hx, hz, h, Math.floor(k / 3), made, light, ask)
+    const q = lack(id, r.L, ask.must)
     if (q < least) [best, least] = [r, q]
   }
   const r = best!
-  const at = doings(r.L, dice(seed).of('doings'), FY)
-  r.L.build(r.b, ajar)
-  r.b.marks.push(...at)
+  return { ...r, stands: doings(r.L, dice(seed).of('doings'), FY) }
+}
+/** `ajar`: one door of one piece is made apart (the room's bench has it as its `leaf`), and what is behind it is there. */
+export function furnish(v: Values, seed: number, ajar?: { item: number; opens: number }, ask: Fit = {}): Room {
+  const { stands, ...r }: Room & { stands: Mark[] } = laid(v, seed, ask)
+  if (ask.apart) r.walls = Object.fromEntries(r.L.walls.map((w) => [w, r.b.side(`apart ${w}`)]))
+  r.L.build(r.b, ajar, r.walls)
+  r.b.marks.push(...stands)
   shell(r, dice(seed).of('shell'), v)
   return r
 }
@@ -338,7 +372,7 @@ function shell(r: Room, d: Dice, v: Values) {
     if (w === 'back' && nook)
       niche(side, D, d.of('niche'), { ...nook, y0: FY, y1: FY + nook.high, t: T, kind: nook.bay ? 'plain' : d.of('in it').pick(['plain', walls === 'tiles' ? 'plain' : walls]), panes, view })
     if (w === 'back' && L.roof) underRoof(side, hx, FY, KNEE)
-    b.take(side, face.x ? [0, 0, face.at] : [face.at, 0, 0], face.x ? 0 : -Math.PI / 2)
+    ;(r.walls?.[w] ?? b).take(side, face.x ? [0, 0, face.at] : [face.at, 0, 0], face.x ? 0 : -Math.PI / 2)
     const q = holes[w].find((o) => o.door)
     if (q) b.mark('door', face.x ? [(q.x0 + q.x1) / 2, FY, face.at] : [face.at, FY, (q.x0 + q.x1) / 2], { turn: face.x ? 0 : -Math.PI / 2, room: [(q.x1 - q.x0) / 2, 0.1] })
     // one may stand and look out of a window, where nothing is before it

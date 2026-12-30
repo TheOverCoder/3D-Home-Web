@@ -15,7 +15,7 @@ export type FloorId = 'boards' | 'wide' | 'herringbone' | 'checker' | 'tiles' | 
 export type WallId = 'plain' | 'panels' | 'beads' | 'stripes' | 'cladding' | 'tiles' | 'brick' | 'frame' | 'paper'
 export type PaneId = 'cross' | 'grid' | 'plain' | 'arch' | 'tall'
 /** `open`: the way into a niche. */
-export type Hole = { x0: number; x1: number; y0: number; y1: number; door?: boolean; open?: boolean }
+export type Hole = { x0: number; x1: number; y0: number; y1: number; door?: boolean; open?: boolean; /** a door that stands open, its leaf back against the wall */ wide?: boolean }
 export type Rect = { x0: number; x1: number; y0: number; y1: number; c: V3 }
 /** How dark it is there (1: not at all). */
 export type Dim = (x: number, y: number) => number
@@ -602,6 +602,11 @@ function door(b: Bench, D: Design, h: Hole, t: number, f: Finish, glazed: boolea
         : f
   for (const s of [x0, x1]) b.put(plank(s === x0 ? s : s - 0.022, s === x0 ? s + 0.022 : s, y0, y1, -t * 0.98, 0.0, 0), f, { up: true })
   b.put(plank(x0, x1, y1 - 0.022, y1, -t * 0.98, 0.0, 0), f)
+  if (h.wide) {
+    // (swung into the room about its hinge, a hand's width off the wall)
+    b.put(plank(x0 - 0.012, x0 + 0.018, y0 + 0.004, y1 - 0.02, 0.02, x1 - x0 - 0.02, 0.003, 'x', true), leaf, { up: true })
+    return
+  }
   b.put(plank(x0 + 0.02, x1 - 0.02, y0 + 0.004, y1 - 0.02, z - 0.03, z, 0.003, 'z', true), leaf, { up: true })
   if (glazed || D.look.id === 'japanese') {
     const g = 0.1

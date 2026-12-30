@@ -65,6 +65,8 @@ export type Ctx = {
   shape: ShapeId
   /** the curtains, once what stands under the windows is there */
   curtains: () => void
+  /** a piece that is asked for by name: what the room is turned to is that one, where it may be */
+  must?: string
 }
 export const PI = Math.PI
 export const between = (d: Dice, a: number, b: number) => d.in(a, b)
@@ -199,7 +201,13 @@ export function lounge(c: Ctx, w: WallName, want: number, o: { chairs?: number }
 export function focus(c: Ctx, w: WallName, want: number) {
   const { L, d } = c
   const id = L.D.look.id
-  const kind = d.of('focus').pick(['fireplace', 'television', 'bookcase'], ['modern', 'scandi', 'sixties', 'industrial', 'play', 'japanese'].includes(id) ? [1, 2, 0.7] : [2.2, 0.5, 0.8])
+  const all = ['fireplace', 'television', 'bookcase']
+  const kind = all.includes(c.must ?? '') ? c.must : d.of('focus').pick(all, ['modern', 'scandi', 'sixties', 'industrial', 'play', 'japanese'].includes(id) ? [1, 2, 0.7] : [2.2, 0.5, 0.8])
+  if (kind === 'television' && c.must) {
+    // (asked for: narrower, or on the other wall, before anything else is taken)
+    const f = L.wall('television', w, want, { w: 1.5, dressed: true }) ?? L.wall('television', w, want, { w: 1.2 }) ?? L.wall('television', w, 0.5, { w: 1.2 }, { over: 0.4 })
+    if (f) return f
+  }
   if (kind === 'fireplace') {
     const f = L.wall('fireplace', w, want, { w: 1.45, dressed: true })
     if (f) {
