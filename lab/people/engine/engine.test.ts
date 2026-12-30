@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { dice } from '../sdf'
 import { anyone, CLOTHES, dressed, read, RENAMED, wear } from './dress'
@@ -245,6 +246,36 @@ describe('getting dressed', () => {
       expect(anyone(cards, k * 7919)).toEqual(w)
     }
   })
+  it('whoever was made before is still who they were: what is added takes no throw of theirs', () => {
+    // (five hundred of them as they were before a hand could fix a body; without their clothes, hair and ways, which are
+    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise)
+    const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 }))
+    expect(
+      createHash('sha1')
+        .update(JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)))
+        .digest('hex'),
+    ).toBe('e153916bd4faf0459f64719bbc5acb17157961d4')
+  })
+  it('a body fixed by hand is laid over the throw before hair and clothes are chosen for it', () => {
+    let beards = 0
+    for (let k = 0; k < 300; k++) {
+      const free = anyone(cards, k)
+      expect(anyone(cards, k, undefined, {}, { fixed: {} })).toEqual(free)
+      if (free.figure.age >= 14) continue
+      const old = anyone(cards, k, undefined, {}, { fixed: { age: 65, height: 1.75 } })
+      expect([old.figure.age, old.figure.height, old.figure.frame]).toEqual([65, 1.75, free.figure.frame])
+      expect(old.hair, `${k}: the hair is still a child's`).not.toBe(free.hair)
+      expect(wrong(old.parts)).toEqual([])
+      const tags = Object.values(old.parts).flatMap((w) => cards.get(w.id)!.tags ?? [])
+      expect(tags.filter((t) => t === 'child' || t === 'young')).toEqual([])
+      if (old.parts.beard) beards++
+      // (and as tall for the new age as it was for its own)
+      const taller = (f: Figure) => Math.sign(f.height - heights(f.age, f.frame)[1])
+      expect(taller(anyone(cards, k, undefined, {}, { fixed: { age: 65 } }).figure)).toBe(taller(free.figure))
+      expect(anyone(cards, k + 1, free, { face: true, clothes: true }, { fixed: { age: 65 } }).figure.age).toBe(65)
+    }
+    expect(beards).toBeGreaterThan(3)
+  })
   it('a surprise keeps what is locked', () => {
     const was = anyone(cards, 11)
     const face = anyone(cards, 12, was, { face: true })
@@ -263,6 +294,12 @@ describe('a person as text', () => {
       const p = person('x', read(cards, JSON.stringify(w))!)
       expect(JSON.parse(JSON.stringify(p))).toEqual(JSON.parse(JSON.stringify(person('x', w))))
     }
+  })
+  it('keeps who they are, and junk in it is mended', () => {
+    const w = { ...anyone(cards, 3), who: { seed: 3, hand: { strength: 3, tags: { smoke: 1 } } } }
+    expect(read(cards, JSON.stringify(w))!.who).toEqual(w.who)
+    expect(read(cards, JSON.stringify({ ...w, who: { seed: 'x', hand: { tags: { fly: 1 }, off: 4 } } }))!.who).toEqual({ seed: 1, hand: {} })
+    expect(read(cards, JSON.stringify(anyone(cards, 3)))!.who).toBeUndefined()
   })
   it('is refused, or mended, when it is not one', () => {
     for (const t of ['', '{', '[]', 'null', '{}', '{"skin":"#ffffff"}', '{"figure":{},"skin":"red"}']) expect(read(cards, t), t).toBeNull()

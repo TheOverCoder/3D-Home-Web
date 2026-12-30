@@ -4,7 +4,8 @@ import { outfit } from '../../engines/cloth/outfit'
 import { readWays, waysFor } from '../../engines/motion/ways'
 import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
-import { MOST, TWEAKS, type Tweak, type Wish } from './people'
+import { readHand } from '../../../src/life/who'
+import { laid, MOST, TWEAKS, type Figure, type Tweak, type Wish } from './people'
 import type { Marks, Teeth, Worn } from './recipe'
 import { clash, type Card } from './rules'
 import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, nailsBy, quirksBy, rootsOf, SKINS, touchesBy } from './looks'
@@ -67,14 +68,18 @@ export const SPOTS: [number, number][] = [
   [0.052, -0.058],
 ]
 export type Locks = { face?: boolean; clothes?: boolean }
-/** A person made of a number (the same number, the same person). What is locked stays as it was. */
-export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[] } = {}): Wish {
+/** A person made of a number (the same number, the same person). What is locked stays as it was. `fixed`: what a hand set of the
+ *  body, laid over the throw before hair, face and clothes are chosen for it (every throw is still taken). */
+export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[]; fixed?: Partial<Figure> } = {}): Wish {
   const d = diceOf(seed)
   let extra: Marks = {}
   const { r, bell, pick } = d
-  const woman = r() < 0.5
+  const { fixed } = more
+  const thrown = r() < 0.5
   const roots = rootsOf(d)
-  const figure = figureBy(d, roots, woman)
+  const free = figureBy(d, roots, thrown)
+  const figure = fixed ? laid(free, fixed) : free
+  const woman = fixed?.frame === undefined ? thrown : fixed.frame < 0.5
   const { age } = figure
   const kid = age < 14
   const all = [...cards.values()]
@@ -110,6 +115,8 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
         parts: {},
       }
   if (keepClothes) me.figure = keepFace ? was.figure : figure
+  // (a locked figure is the old one: what a hand set goes over that too)
+  if (fixed && (keepFace || keepClothes)) me.figure = laid(me.figure, fixed)
   me.parts = { ...looks, ...(keepClothes ? kept : on) }
   // ── what is only theirs, and what they had done: dice of their own, so whoever was made before is still who they were ──
   const e = diceOf(seed ^ 0x5bd1e995)
@@ -212,6 +219,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     rest: nums(o.rest),
     hold: holdOf(o.hold),
     ...(o.moves ? { moves: readWays(o.moves) } : {}),
+    ...(o.who && typeof o.who === 'object' ? { who: { seed: num((o.who as Record<string, unknown>).seed, -(2 ** 31), 2 ** 32, 1) | 0, hand: readHand((o.who as Record<string, unknown>).hand) } } : {}),
     marks: o.marks ? marksOf(o.marks, num, color) : undefined,
     comb: o.comb ? { long: num((o.comb as Record<string, unknown>).long, -1, 1, 0), full: num((o.comb as Record<string, unknown>).full, -1, 1, 0) } : undefined,
     parts: dressed(cards, parts),
