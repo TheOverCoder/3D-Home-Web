@@ -1,6 +1,7 @@
 import { readCloth } from '../../engines/cloth/engine'
 import { CLOTH_KINDS } from '../../engines/cloth/patterns'
-import { outfit } from '../../engines/cloth/outfit'
+import { outfit, shaven } from '../../engines/cloth/outfit'
+import type { Sex, Taste } from '../../../src/life/self'
 import { readWays, waysFor } from '../../engines/motion/ways'
 import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
@@ -69,8 +70,15 @@ export const SPOTS: [number, number][] = [
 ]
 export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. `fixed`: what a hand set of the
- *  body, laid over the throw before hair, face and clothes are chosen for it (every throw is still taken). */
-export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock: Locks = {}, more: { style?: string; recent?: readonly Parts[]; fixed?: Partial<Figure> } = {}): Wish {
+ *  body, laid over the throw before hair, face and clothes are chosen for it (every throw is still taken). `taste`: how
+ *  they like to dress, `is`: who they are to the clothes; without them, as the body has it. */
+export function anyone(
+  cards: Map<string, Card>,
+  seed: number,
+  was?: Wish,
+  lock: Locks = {},
+  more: { style?: string; recent?: readonly Parts[]; fixed?: Partial<Figure>; taste?: Taste; is?: Sex } = {},
+): Wish {
   const d = diceOf(seed)
   let extra: Marks = {}
   const { r, bell, pick } = d
@@ -94,7 +102,10 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
   if (woman && !kid && r() < 0.4) parts.ears = { id: pick(all.filter((c) => c.slot === 'ears' && !['ear-studs', 'hearing-aid'].includes(c.id))).id }
 
   // ── clothes: a whole outfit for one place to go (lab/engines/cloth/outfit.ts) ──
-  const on = dressed(cards, outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair, style: more.style, recent: more.recent }))
+  const on = dressed(
+    cards,
+    outfit(cards, seed, { figure, skin: lock.face && was ? was.skin : skin, hair: lock.face && was ? was.hair : hair, style: more.style, recent: more.recent, taste: more.taste, is: more.is }),
+  )
   const keepFace = lock.face && was
   const keepClothes = lock.clothes && was
   const kept = Object.fromEntries(CLOTHES.filter((c) => c !== 'glasses' && c !== 'ears' && was?.parts[c]).map((c) => [c, was!.parts[c]]))
@@ -106,7 +117,7 @@ export function anyone(cards: Map<string, Card>, seed: number, was?: Wish, lock:
         skin,
         red: (0.35 + r() * 0.5) * (1 - depth * 0.07),
         paint: woman && !kid ? r() * 0.7 : 0.15,
-        stubble: !woman && age > 18 && !parts.beard ? r() * 0.5 : 0,
+        stubble: !woman && age > 18 && !parts.beard ? shaven(r() * 0.5, more.taste) : 0,
         eye,
         hair,
         tips,
