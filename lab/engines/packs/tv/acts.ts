@@ -38,7 +38,7 @@ export const PACK: Pack = {
       hits: [0.24, 0.38, 0.52],
       ...joined(TV, REMOTE, watching(), {
         // the cheek on a fist, the elbow on the knee, the other arm straight at the screen
-        base: { px: 0.2, bx: 0.36, bz: 0.14, nz: 0.3, L: ['head', 0.05, -0.015, 0.085], Lfi: 1.3, Lsw: -0.3, Ltip: 1.4 },
+        base: { px: 0.2, bx: 0.36, bz: 0.14, nz: 0.3, L: ['head', 0.088, 0.035, 0.08], Lfi: 1.3, Lsw: -0.3, Ltip: 1.4 },
         keys: [
           [0, { R: ['chest', 0, -0.52, 0.62], Rthumb: [0, 0.5, 1] }],
           [0.16, { R: ['chest', 0, -0.02, 0.88], Rthumb: [0, 0.25, 1] }],
@@ -196,17 +196,17 @@ export const PACK: Pack = {
     act('tv-fix', 'מתקנים בדפיקה', 'craft', 6, {
       tags: ['tv', 'fix'],
       steps: true,
-      hits: [0.18, 0.3],
+      hits: [0.26],
       ...joined(watching(0.55, 0.95), {
         needs: { fam: 'tv', at: 'stand', far: 0.14 },
         base: { Rfi: 1.5, Rpalm: [0, -1, 0], Lfi: 0.4, Lwt: 0.6 },
         keys: [
-          [0, { R: ['room', -0.12, 0.24, 0.17], L: ['body', 0.95, 0.05, 0.03], bx: 0.2, px: 0.08, nx: 0.2 }],
-          [0.12, { R: ['room', -0.12, 0.26, 0.15], by: -0.05 }],
-          [0.18, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.26 }],
-          [0.24, { R: ['room', -0.12, 0.26, 0.15], by: -0.05, bx: 0.2 }],
-          [0.3, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.26, px: 0.08, nx: 0.2 }],
-          [0.36, { R: ['room', -0.12, 0.16, 0.12], by: 0, bx: 0.16, px: 0.05 }],
+          // the fist goes up, as high as it can and a little back, waits there, and comes down once
+          [0, { R: ['room', -0.12, 0.24, 0.17], L: ['body', 0.95, 0.05, 0.03], bx: 0.16, px: 0.06, nx: 0.2 }],
+          [0.12, { R: ['room', 0.02, 0.62, 0.02], by: -0.2, bx: -0.12, px: 0, nx: 0.16 }],
+          [0.2, { R: ['room', 0.02, 0.66, 0], by: -0.24, bx: -0.16, px: 0, nx: 0.16 }],
+          [0.26, { R: ['room', -0.12, 0.035, 0.17], by: 0.08, bx: 0.3, px: 0.1, nx: 0.1 }],
+          [0.33, { R: ['room', -0.12, 0.035, 0.17], by: 0.05, bx: 0.24, px: 0.08, nx: 0.2 }],
           // (back a step, a hand on each hip: well?)
           [0.55, { R: ['body', 0.95, 0.05, 0.03], bx: 0, px: 0, nx: 0, nz: 0.12, Rpalm: [0.5, -0.5, 0], Rfi: 0.8 }],
           [0.72, { nz: -0.14, bz: 0.04 }],
@@ -218,6 +218,10 @@ export const PACK: Pack = {
           if (p.Rs2 === IN.room) p.Ry2 += c.rim * 2.06
           if (p.Rs === IN.room) p.Rz += c.front
           if (p.Rs2 === IN.room) p.Rz2 += c.front
+          // (the blow goes through all of them)
+          const k = smooth(0.25, 0.265, c.u) * (1 - smooth(0.265, 0.33, c.u))
+          p.hy -= 0.05 * k
+          p.nx += 0.16 * k
           const back = 0.34
           for (const [s, a, b] of [
             ['L', 0.4, 0.86],

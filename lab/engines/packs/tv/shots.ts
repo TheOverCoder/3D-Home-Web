@@ -47,8 +47,8 @@ export const SHOTS: Shots = {
     { u: 0.6, view: 2.4 },
   ],
   'tv-fix': [
-    { u: 0.12, view: 2.2 },
-    { u: 0.3, view: 2.2 },
+    { u: 0.2, view: 1.8 },
+    { u: 0.27, view: 1.8 },
     { u: 0.7, view: 2.2 },
     { u: 0.3, near: 'hand', zoom: 4, view: 1.6 },
   ],

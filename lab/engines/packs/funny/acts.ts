@@ -45,8 +45,8 @@ const sways = (much: number) => {
 const [STANDS, SINGS] = [sways(2.4), sways(0.8)]
 /** 1 from `a` to `b` of a round, coming and going over `soft`. */
 const within = (u: number, a: number, b: number, soft: number) => smooth(a - soft, a, u) * (1 - smooth(b, b + soft, u))
-/** The post is before them, half a step off: both arms go round it. */
-const POST = 0.5
+/** The post is right before them: both arms go round it. */
+const POST = 0.34
 
 export const PACK: Pack = {
   carried: { beer: 'carry-cup', beerbottle: 'tipsy-walk', wineglass: 'carry-cup', pailhat: 'bucket-hat' },
@@ -148,8 +148,32 @@ export const PACK: Pack = {
       upper: { arms: 'both', back: 1 },
       // one arm is out to hold on to the air, the other shows the way with the bottle: it is only the rest that does not know it
       holds: [{ what: 'beerbottle', hand: 'R' }],
+      steps: true,
       base: { R: ['chest', 0.12, -0.36, 0.72], Rthumb: [-0.25, 0.75, 0.55], Rfi: 1.2, Rsw: 0.2, L: ['chest', 0.75, -0.35, 0.25], Lpalm: [0, -1, 0.1], Lfi: 0.2, nx: 0.06 },
       play: (p, c) => {
+        if (!c.walks) {
+          // (with nowhere to go they do it on the spot: a foot crosses before the other, all of them goes over on that side,
+          // and at the last moment the other foot is thrown out there and catches it)
+          const [over, out] = [within(c.u, 0.12, 0.62, 0.12), within(c.u, 0.46, 0.84, 0.08)]
+          const lean = smooth(0.08, 0.44, c.u) * (1 - smooth(0.46, 0.6, c.u))
+          p.FLx -= 0.36 * over
+          p.FLz += 0.16 * over
+          p.FRx += 0.3 * out
+          for (const [s, k] of [
+            ['L', over],
+            ['R', out],
+          ] as const)
+            if (k > 0.001 && k < 0.999) p[`F${s}y`] += 0.0045 + 0.24 * k * (1 - k)
+          p.hx -= 0.06 * over + 0.12 * out
+          p.pz += 0.3 * lean - 0.08 * out
+          p.bz += 0.34 * lean - 0.14 * out
+          p.hy -= 0.05 * over + 0.06 * out
+          p.nz += 0.2 * lean
+          p.Ly += 0.5 * lean + 0.3 * out
+          p.Ry += 0.3 * lean
+          p.Rx += 0.3 * out
+          return
+        }
         const [a, b] = [Math.sin(c.u * TAU), Math.sin(c.u * TAU * 2 + 0.6)]
         p.hx += 0.07 * a
         p.pz += 0.16 * a
@@ -185,25 +209,22 @@ export const PACK: Pack = {
       tags: ['tipsy', 'love'],
       from: 18,
       mood: 'bliss',
-      needs: { fam: 'post', at: 'stand', place: [0, 1.7, POST] },
-      // all of the weight on the post, a cheek on it, and a pat on its back: a true friend
+      needs: { fam: 'post', at: 'stand', place: [0, 1.7, POST], far: POST },
+      // down on a knee at its foot, all of the weight on the post, both arms round it, a cheek on it, and a pat on its back:
+      // a true friend (and a lamp's shade is well over the head)
+      rest: 'kneel',
       base: {
-        hx: 0.06,
-        hz: 0.08,
-        bz: -0.08,
-        hy: -0.2,
-        px: 0.36,
-        bx: 0.2,
-        L: ['room', -0.06, 1.08, POST + 0.1],
-        R: ['room', -0.06, 0.92, POST + 0.1],
+        px: 0.12,
+        bx: 0.12,
+        FLx: 0.12,
+        L: ['room', -0.1, 0.86, POST + 0.08],
+        R: ['room', -0.08, 0.72, POST + 0.1],
         Lpalm: [-0.35, 0, -1],
         Rpalm: [0.35, 0, -1],
         Lfi: 0.35,
         Rfi: 0.35,
         Lsw: 0.5,
         Rsw: 0.5,
-        FLz: -0.06,
-        FRz: 0.02,
       },
       keys: [
         [0, { nz: -0.3, ny: 0.4, nx: 0.05 }],
@@ -246,16 +267,16 @@ export const PACK: Pack = {
       // wide legs, one hand on a neck that is not there, the other over strings nobody hears; at the solo the knees go
       base: { FLx: 0.13, FRx: 0.13, FLt: 0.25, FRt: 0.25, hy: -0.06, Rfi: 0.6, Lfi: 0.8, Lpalm: [0.2, 0.3, -1] },
       keys: [
-        [0, { L: ['chest', 0.55, -0.02, 0.52], R: ['chest', -0.02, -0.72, 0.42], Rsw: 0.6, bx: 0.12, nx: 0.12, px: 0, hy: -0.06 }],
-        [0.5, { L: ['chest', 0.55, -0.02, 0.52], R: ['chest', -0.02, -0.72, 0.42], Rsw: 0.6, bx: 0.14, nx: 0.12, px: 0, hy: -0.06 }],
-        [0.62, { L: ['chest', 0.42, 0.18, 0.56], R: ['chest', 0.02, -0.68, 0.44], Rsw: 0.7, bx: -0.24, nx: -0.3, px: -0.12, hy: -0.18 }],
-        [0.86, { L: ['chest', 0.2, 0.0, 0.52], R: ['chest', 0.02, -0.68, 0.44], Rsw: 0.7, bx: -0.24, nx: -0.32, px: -0.12, hy: -0.2 }],
+        [0, { L: ['chest', 0.8, 0.12, 0.42], R: ['chest', 0.02, -0.82, 0.4], Rsw: 0.7, bx: 0.02, nx: 0.12, px: 0, hy: -0.06 }],
+        [0.5, { L: ['chest', 0.8, 0.12, 0.42], R: ['chest', 0.02, -0.82, 0.4], Rsw: 0.7, bx: 0.04, nx: 0.12, px: 0, hy: -0.06 }],
+        [0.62, { L: ['chest', 0.7, 0.3, 0.46], R: ['chest', 0.02, -0.74, 0.44], Rsw: 0.7, bx: -0.24, nx: -0.3, px: -0.12, hy: -0.18 }],
+        [0.86, { L: ['chest', 0.45, 0.1, 0.54], R: ['chest', 0.02, -0.74, 0.44], Rsw: 0.7, bx: -0.24, nx: -0.32, px: -0.12, hy: -0.2 }],
       ],
       play: (p, c) => {
         const solo = within(c.u, 0.6, 0.86, 0.08)
         const beat = Math.sin(c.u * TAU * 8)
-        p.Ry += mix(0.16, 0.05, solo) * beat
-        p.Rx += mix(0.05, 0.03, solo) * beat
+        p.Ry += mix(0.26, 0.07, solo) * beat
+        p.Rx += mix(0.12, 0.03, solo) * beat
         p.nx += mix(0.14, 0.03, solo) * Math.sin(c.u * TAU * 8 + 0.8)
         p.Lfi += solo * 0.4 * Math.sin(c.u * TAU * 24)
         p.by += 0.1 * Math.sin(c.u * TAU * 2)

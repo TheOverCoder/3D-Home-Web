@@ -28,6 +28,6 @@ export type PackRows = { offers: readonly Offer[]; scenes: readonly Scene[] }
 
 /** A moment of an act worth a picture: how far through its round (0 to 1), from which side (radians: 0 the front, + their
  *  left; none 0.7), and close on the hand or the mouth, so many times (8). */
-export type Shot = { u: number; view?: number; near?: 'hand' | 'mouth'; zoom?: number }
+export type Shot = { u: number; view?: number; near?: 'hand' | 'mouth'; zoom?: number; /** metres a second: it is shot on the way */ speed?: number }
 /** `<pack>/shots.ts`: by the act's name, at most four. Of an act that is not here: three moments of its round. */
 export type Shots = Readonly<Record<string, readonly Shot[]>>

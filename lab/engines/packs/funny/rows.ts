@@ -17,7 +17,7 @@ export const ROWS: PackRows = {
     row({ id: 'statue-chat', act: 'statue-chat', by: ['statue'], need: 'talk', gives: 0.4, secs: [18, 30], sign: { picture: 'talk', line: 'נו? אין לך מה להגיד?' }, why: 'ויכוח עם פסל', only: ['wild'], odds: 1.5 }, '{מתווכח|מתווכחת} עם פסל', '{התווכח|התווכחה} עם פסל', 'הפסל נשאר בדעתו'),
     row({ id: 'air-guitar', act: 'air-guitar', by: ['square', 'grass', 'wall'], need: 'fun', gives: 0.5, secs: [15, 30], sign: { picture: 'music' }, why: 'סולו בלי גיטרה', only: ['wild'], dry: true, hours: [9, 24] }, '{מנגן|מנגנת} בגיטרה שאין', '{ניגן|ניגנה} סולו @, בלי גיטרה', 'אף מיתר לא נקרע'),
     row({ id: 'chicken', act: 'chicken', by: ['animals', 'grass'], need: 'fun', gives: 0.45, secs: [15, 25], sign: { picture: 'laugh', line: 'קוּ קוּ ריקוּ!' }, why: 'חיקוי של תרנגולת', only: ['wild'], dry: true, hours: [7, 20] }, '{הולך|הולכת} כמו תרנגולת', '{הלך|הלכה} כמו תרנגולת @', 'התרנגולות ביקשו לא להשוות'),
-    row({ id: 'bucket-hat', act: 'bucket-hat', by: ['well', 'grass', 'fence'], need: 'fun', gives: 0.5, secs: [15, 25], sign: { hand: 'pailhat' }, why: 'דלי במקום כובע', only: ['wild'], hours: [8, 21], odds: 1 }, '{מצדיע|מצדיעה} עם דלי על הראש', '{הצדיע|הצדיעה} עם דלי על הראש', 'הדלי עמד דום'),
+    row({ id: 'bucket-hat', act: 'bucket-hat', by: ['well', 'grass', 'fence'], need: 'fun', gives: 0.5, secs: [15, 25], sign: { hand: 'pailhat' }, why: 'דלי במקום כובע', bare: 'head', only: ['wild'], hours: [8, 21], odds: 1 }, '{מצדיע|מצדיעה} עם דלי על הראש', '{הצדיע|הצדיעה} עם דלי על הראש', 'הדלי עמד דום'),
   ],
   scenes: [],
 }
