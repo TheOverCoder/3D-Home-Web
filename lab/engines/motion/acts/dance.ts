@@ -25,6 +25,7 @@ function tread(p: Pose, s: 'L' | 'R', u: number, beats: readonly Beat[], long: n
 }
 export const DANCE: Act[] = [
   act('sway', 'ריקוד איטי', 'dance', 3.6, {
+    tags: ['dance'],
     mood: 'happy',
     steps: true,
     base: { L: ['chest', 0.1, -0.5, 0.42], R: ['chest', 0.1, -0.5, 0.42], Lwt: 0.6, Rwt: 0.6, Lfi: 0.2, Rfi: 0.2 },
@@ -55,6 +56,7 @@ export const DANCE: Act[] = [
     },
   }),
   act('hora', 'הורה', 'dance', 2.2, {
+    tags: ['dance', 'friends'],
     mood: 'laugh',
     steps: true,
     base: { Lout: 0.62, Rout: 0.62, Lfw: 0.25, Rfw: 0.25, Lel: 0.75, Rel: 0.75, Lfi: 0.8, Rfi: 0.8, Lwt: -0.2, Rwt: 0.9, bx: -0.04 },
@@ -83,6 +85,7 @@ export const DANCE: Act[] = [
     },
   }),
   act('twist', 'טוויסט', 'dance', 0.9, {
+    tags: ['dance'],
     mood: 'laugh',
     vary: 0.15,
     steps: true,
@@ -103,6 +106,7 @@ export const DANCE: Act[] = [
     },
   }),
   act('step-touch', 'צעד ונגיעה', 'dance', 1.9, {
+    tags: ['dance'],
     mood: 'happy',
     steps: true,
     base: { Lfi: 0.6, Rfi: 0.6 },
@@ -127,6 +131,7 @@ export const DANCE: Act[] = [
     },
   }),
   act('jump', 'קופצים משמחה', 'dance', 0.72, {
+    tags: ['play', 'sport'],
     mood: 'laugh',
     steps: true,
     base: { Lfi: 0.5, Rfi: 0.5, Lel: 1.2, Rel: 1.2 },
@@ -140,6 +145,7 @@ export const DANCE: Act[] = [
     ],
   }),
   act('silly', 'משתטים', 'dance', 1.5, {
+    tags: ['play', 'wild'],
     mood: 'laugh',
     steps: true,
     base: { Lfi: 0.05, Rfi: 0.05 },
@@ -166,6 +172,7 @@ export const DANCE: Act[] = [
     },
   }),
   act('snap', 'מתנועעים לקצב', 'dance', 1.2, {
+    tags: ['dance', 'music'],
     upper: { arms: 'both', back: 0.8 },
     mood: 'happy',
     base: { Lfi: 0.8, Rfi: 0.8 },

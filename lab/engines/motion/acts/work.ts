@@ -12,6 +12,7 @@ const held: Key = { Lfi: 1.25, Rfi: 1.25 }
 
 const FIELD: Act[] = [
   act('hoe', 'עודרים במעדר', 'field', 1.9, {
+    tags: ['garden'],
     holds: [{ what: 'hoe', hand: 'R' }],
     hits: [0.44],
     base: { ...stance, ...held },
@@ -25,6 +26,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('dig', 'חופרים בכף חפירה', 'field', 3.4, {
+    tags: ['garden'],
     steps: true,
     holds: [{ what: 'spade', hand: 'R' }],
     hits: [0.2, 0.72],
@@ -44,6 +46,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('rake', 'מגרפים', 'field', 2, {
+    tags: ['garden'],
     holds: [{ what: 'rake', hand: 'R' }],
     hits: [0.36],
     base: { ...stance, ...held },
@@ -56,6 +59,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('hay', 'הופכים חציר בקלשון', 'field', 2.8, {
+    tags: ['garden', 'work'],
     holds: [{ what: 'fork', hand: 'R' }],
     hits: [0.24, 0.7],
     base: { ...stance, ...held },
@@ -69,6 +73,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('sow', 'זורעים', 'field', 1.9, {
+    tags: ['garden'],
     holds: [{ what: 'seedbag', hand: 'L' }],
     hits: [0.62],
     base: { Lfw: 0.25, Lout: 0.12, Lel: 1.2, Lwt: 1.2, Lfi: 1.25, bx: 0.05 },
@@ -82,6 +87,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('plant', 'שותלים שתיל', 'field', 4.6, {
+    tags: ['garden'],
     rest: 'kneel',
     base: { bx: 0.4, px: 0.2, nx: 0.12, Lfi: 0.4, Rfi: 0.5 },
     hits: [0.62, 0.74],
@@ -100,6 +106,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('dig-low', 'חופרים בכף שתילה', 'field', 2.2, {
+    tags: ['garden'],
     rest: 'kneel',
     holds: [{ what: 'trowel', hand: 'R' }],
     hits: [0.36],
@@ -113,6 +120,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('prune', 'גוזמים', 'field', 2.6, {
+    tags: ['garden'],
     holds: [{ what: 'shears', hand: 'R' }],
     hits: [0.36, 0.52],
     base: { ...stance, L: ['room', 0.1, 1.24, 0.46], Lpalm: [-0.4, 0, 1], Lfi: 0.7, Rfi: 1.2, Ttw: 1, bx: 0.06, nx: -0.02 },
@@ -127,6 +135,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('hose', 'משקים בצינור', 'field', 4.4, {
+    tags: ['garden'],
     holds: [{ what: 'hose', hand: 'R' }],
     upper: { arms: 'both', back: 0.7 },
     base: { R: ['room', 0.17, 0.965, 0.34], Rthumb: [0, 1, 0.2], Rfi: 1.25, L: ['body', 1.3, 0.17, 0.012], Lsw: 0.5, Lwt: 1.1, Lwf: 0.75, Lfi: 0.9, bx: -0.02, nx: 0.14 },
@@ -138,6 +147,7 @@ const FIELD: Act[] = [
     },
   }),
   act('water', 'משקים במשפך', 'field', 4, {
+    tags: ['garden'],
     holds: [{ what: 'can', hand: 'R' }],
     upper: { arms: 'R', back: 0.6 },
     base: { R: ['room', 0.16, 0.92, 0.42], Rfi: 1.25, Rwt: 0.1, Rthumb: [0, 0, 1], Rdw: 1, bx: 0.1, bz: 0.05, nx: 0.24, hx: 0.01, Lout: 0.24, Lfw: -0.08, Lel: 0.35, Ttl: 0.55 },
@@ -152,6 +162,7 @@ const FIELD: Act[] = [
     },
   }),
   act('pick-high', 'קוטפים מהעץ', 'field', 3.6, {
+    tags: ['garden'],
     holds: [{ what: 'basket', hand: 'L' }],
     hits: [0.4],
     base: { Lfw: 0.15, Lout: 0.12, Lel: 1.15, Lwt: 1.3, Lfi: 1.25, FLz: 0.06 },
@@ -166,6 +177,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('pick-low', 'קוטפים מהערוגה', 'field', 3.2, {
+    tags: ['garden'],
     rest: 'squat',
     hits: [0.36],
     base: { bx: 0.2, px: 0.05, nx: 0, L: ['room', 0.1, 0.4, 0.24], Lwt: 0.8, Lfi: 0.5 },
@@ -180,6 +192,7 @@ const FIELD: Act[] = [
     ],
   }),
   act('pull-weed', 'עוקרים עשב', 'field', 2.6, {
+    tags: ['garden'],
     hits: [0.44],
     base: { ...stance, FLz: 0.06, FRz: 0.0, FLx: 0.08, FRx: 0.08, Lfi: 1.2, Rfi: 1.2 },
     keys: [
@@ -196,6 +209,7 @@ const FIELD: Act[] = [
 ]
 const CRAFT: Act[] = [
   act('chop', 'חוטבים עצים', 'craft', 2.4, {
+    tags: ['work'],
     holds: [{ what: 'axe', hand: 'R' }],
     hits: [0.53],
     base: { ...held, FLx: 0.1, FRx: 0.1, FLt: 0.25, FRt: 0.25, FLz: 0.05, FRz: 0.05 },
@@ -213,6 +227,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('saw', 'מנסרים', 'craft', 1.1, {
+    tags: ['fix'],
     holds: [{ what: 'saw', hand: 'R' }],
     hits: [0.5],
     base: { ...stance, L: ['room', 0.02, 0.8, 0.42], Lwt: 1.4, Lfi: 0.3, Rthumb: [0, 0.93, 0.36], Rfi: 1.3, Rsw: 0.25, bx: 0.32, px: 0.16, nx: 0.12, hy: -0.08, FLz: 0.22, FRz: -0.18 },
@@ -222,6 +237,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('hammer', 'דופקים בפטיש', 'craft', 0.95, {
+    tags: ['fix'],
     holds: [{ what: 'hammer', hand: 'R' }],
     hits: [0.56],
     base: { ...held, FLz: 0.05, FRz: -0.05, L: ['room', -0.03, 0.88, 0.42], Lfi: 0.9, Lwt: 0.7, bx: 0.2, px: 0.08, nx: 0.22, Rsw: 0.2 },
@@ -234,6 +250,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('paint-wall', 'צובעים קיר', 'craft', 2.6, {
+    tags: ['fix'],
     holds: [
       { what: 'paint', hand: 'R' },
       { what: 'bucket', hand: 'L' },
@@ -248,6 +265,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('paint', 'מציירים על כן', 'craft', 4.6, {
+    tags: ['art'],
     holds: [{ what: 'paint', hand: 'R' }],
     base: { L: ['body', 0.5, 0.45, 0.14], Lwt: -1.3, Lfi: 0.5, Rthumb: [0, 0.15, 1], Rfi: 1.2, FLz: 0.05 },
     keys: [
@@ -262,6 +280,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('fish', 'דגים בחכה', 'craft', 6, {
+    tags: ['nature'],
     holds: [{ what: 'rod', hand: 'R' }],
     base: { ...held, FLz: 0.08, FRz: -0.04, FLt: 0.25, FRt: 0.3, hy: -0.01, nx: 0.12 },
     keys: [
@@ -273,6 +292,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('net', 'תופסים דג ברשת', 'craft', 3.4, {
+    tags: ['nature'],
     holds: [{ what: 'net', hand: 'R' }],
     hits: [0.4],
     base: { ...held, ...stance, FLz: 0.16, FRz: -0.12 },
@@ -286,6 +306,7 @@ const CRAFT: Act[] = [
     ],
   }),
   act('cast', 'משליכים חכה', 'craft', 2.6, {
+    tags: ['nature'],
     loop: false,
     next: 'fish',
     holds: [{ what: 'rod', hand: 'R' }],
@@ -303,6 +324,7 @@ const CRAFT: Act[] = [
 ]
 const ANIMALS: Act[] = [
   act('feed', 'מאכילים תרנגולות', 'animals', 2.3, {
+    tags: ['animals'],
     holds: [{ what: 'bucket', hand: 'L' }],
     hits: [0.62],
     base: { Lfw: 0.35, Lout: 0.12, Lel: 1.15, Lwt: 1.2, Lfi: 1.25, nx: 0.25, FLz: 0.08 },
@@ -315,6 +337,7 @@ const ANIMALS: Act[] = [
     ],
   }),
   act('milk', 'חולבים', 'animals', 1.05, {
+    tags: ['animals'],
     rest: 'chair',
     seat: 0.3,
     on: 'stool',
@@ -338,6 +361,7 @@ const ANIMALS: Act[] = [
     },
   }),
   act('groom', 'מברישים בהמה', 'animals', 2, {
+    tags: ['animals', 'clean'],
     holds: [{ what: 'brush', hand: 'R' }],
     base: { ...stance, L: ['room', 0.1, 1.12, 0.44], Lpalm: [0, -0.2, 1], Lfi: 0.1, Rpalm: [0, 0, 1], Rfi: 0.6, hy: -0.02, nx: 0.08 },
     keys: [
@@ -349,6 +373,7 @@ const ANIMALS: Act[] = [
     ],
   }),
   act('pet', 'מלטפים חיה', 'animals', 2.4, {
+    tags: ['animals'],
     base: { FLz: 0.08, FRz: -0.05, Rwt: 1.4, Rfi: 0.15, bx: 0.22, px: 0.1, nx: 0.2, hy: -0.03, L: ['thigh', 0, 0.55, 0.01], Lwt: 1.1 },
     mood: 'happy',
     keys: [
@@ -359,6 +384,7 @@ const ANIMALS: Act[] = [
     ],
   }),
   act('pet-low', 'מלטפים חיה קטנה', 'animals', 2.2, {
+    tags: ['animals'],
     rest: 'squat',
     mood: 'happy',
     base: { Rwt: 1.4, Rfi: 0.15, bx: 0.15, nx: 0.1, L: ['room', 0.1, 0.4, 0.24], Lwt: 0.8, Lfi: 0.5 },
@@ -372,6 +398,7 @@ const ANIMALS: Act[] = [
 ]
 const HOME: Act[] = [
   act('sweep', 'מטאטאים', 'home', 1.5, {
+    tags: ['clean'],
     holds: [{ what: 'broom', hand: 'R' }],
     hits: [0.3],
     base: { ...held, FLz: 0.1, FRz: -0.06, FRt: 0.35, nx: 0.2, bx: 0.12, Ttt: 1 },
@@ -384,6 +411,7 @@ const HOME: Act[] = [
     ],
   }),
   act('stir', 'מערבבים בסיר', 'home', 1.7, {
+    tags: ['cook'],
     holds: [{ what: 'spoon', hand: 'R' }],
     base: { Lfi: 1.1, Rfi: 1.25, L: ['room', 0.1, 1.0, 0.36], Lwt: 1.0, bx: 0.12, nx: 0.25, Rsw: 0.35, Ttw: 1 },
     play: (p, c) => {
@@ -398,6 +426,7 @@ const HOME: Act[] = [
     },
   }),
   act('taste', 'טועמים', 'home', 3.4, {
+    tags: ['cook', 'food'],
     loop: false,
     next: 'stir',
     holds: [{ what: 'spoon', hand: 'R' }],
@@ -412,6 +441,7 @@ const HOME: Act[] = [
     ],
   }),
   act('fry', 'מטגנים ומקפיצים', 'home', 2.4, {
+    tags: ['cook'],
     holds: [{ what: 'pan', hand: 'R' }],
     hits: [0.5],
     base: { L: ['body', 1.3, 0.2, 0.012], Lsw: 0.5, Lwt: 1.1, Lwf: 0.75, Lfi: 0.9, Rthumb: [-0.55, 0.05, 1], Rfi: 1.25, Rsw: 0.35, nx: 0.2, FLz: 0.05 },
@@ -424,6 +454,7 @@ const HOME: Act[] = [
     ],
   }),
   act('knead', 'לשים בצק', 'home', 1.5, {
+    tags: ['cook'],
     holds: [{ what: 'dough', hand: 'both' }],
     hits: [0.34],
     base: { FLz: 0.1, FRz: -0.1, Lpalm: [-0.5, -1, 0.1], Rpalm: [0.5, -1, 0.1], Lfi: 0.35, Rfi: 0.35, nx: 0.2 },
@@ -436,6 +467,7 @@ const HOME: Act[] = [
     ],
   }),
   act('roll', 'מרדדים בצק', 'home', 1.6, {
+    tags: ['cook'],
     holds: [{ what: 'pin', hand: 'both' }],
     base: { FLz: 0.1, FRz: -0.1, Lthumb: [-1, 0, 0.12], Rthumb: [1, 0, 0.12], Lfi: 1.2, Rfi: 1.2, nx: 0.2, Ttw: 1 },
     keys: [
@@ -444,6 +476,7 @@ const HOME: Act[] = [
     ],
   }),
   act('wipe-table', 'מנגבים שולחן', 'home', 1.4, {
+    tags: ['clean'],
     holds: [{ what: 'rag', hand: 'R' }],
     base: { FLz: 0.08, FRz: -0.05, L: ['room', 0.06, 0.8, 0.3], Lwt: 1.4, Lwf: -0.5, Lfi: 0.15, Rpalm: [0, -1, 0], Rfi: 0.6, bx: 0.36, px: 0.16, nx: 0.05, hz: -0.05, Rw: 1, Rs: 1 },
     play: (p, c) => {
@@ -456,6 +489,7 @@ const HOME: Act[] = [
     },
   }),
   act('wash', 'שוטפים ידיים', 'home', 1.6, {
+    tags: ['wash', 'all'],
     needs: { fam: 'sink', at: 'stand' },
     base: { nx: 0.25, bx: 0.14, px: 0.04, Lfi: 0.4, Rfi: 0.45, Lwt: 0.2, Rwt: 0.9, Lw: 1, Rw: 1, Ls: 1, Rs: 1 },
     play: (p, c) => {
@@ -470,6 +504,7 @@ const HOME: Act[] = [
     },
   }),
   act('hang', 'תולים כביסה', 'home', 4.2, {
+    tags: ['clean'],
     base: { Lwt: 0.1, Rwt: 0.1 },
     keys: [
       [0, { L: ['room', 0.02, 0.5, 0.42], R: ['room', 0.02, 0.5, 0.42], Lfi: 1.0, Rfi: 1.0, bx: 0.5, px: 0.36, hy: -0.18, hz: -0.12, nx: 0.05, FLp: 0, FRp: 0 }],
@@ -482,6 +517,7 @@ const HOME: Act[] = [
     ],
   }),
   act('pour', 'מוזגים', 'home', 3.4, {
+    tags: ['drink'],
     loop: false,
     holds: [
       { what: 'teapot', hand: 'R' },

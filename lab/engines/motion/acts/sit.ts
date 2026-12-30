@@ -10,6 +10,7 @@ const WIDE = (f: Figure) => f.off[B.armL * 3]
 const lap = (x = 0, y = 0.6): Key => ({ L: ['thigh', x, y, 0.008], R: ['thigh', x, y, 0.008], Lwt: 1.25, Rwt: 1.25, Lfi: 0.22, Rfi: 0.22 })
 export const SIT: Act[] = [
   act('sit', 'יושבים', 'sit', 8, {
+    tags: ['rest'],
     rest: 'chair',
     stays: true,
     base: lap(),
@@ -20,6 +21,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('sit-back', 'יושבים בנוח', 'sit', 8, {
+    tags: ['rest'],
     rest: 'chair',
     stays: true,
     base: { ...lap(0.01, 0.35), px: -0.16, bx: 0.0, nx: 0.12, FLz: 0.12, FRz: 0.16, FLx: 0.04, FRx: 0.05, FLkn: 0.12, FRkn: 0.12, Lwt: 1.1, Rwt: 1.1 },
@@ -28,6 +30,7 @@ export const SIT: Act[] = [
     },
   }),
   act('sit-crossed', 'רגל על רגל', 'sit', 7, {
+    tags: ['rest'],
     rest: 'chair',
     stays: true,
     steps: true,
@@ -56,6 +59,7 @@ export const SIT: Act[] = [
     },
   }),
   act('sit-knees', 'יושבים, מרפקים על הברכיים', 'sit', 8, {
+    tags: ['rest'],
     rest: 'chair',
     stays: true,
     base: {
@@ -80,6 +84,7 @@ export const SIT: Act[] = [
     },
   }),
   act('sit-talk', 'יושבים ומדברים', 'sit', 5, {
+    tags: ['friends'],
     rest: 'chair',
     stays: true,
     talks: true,
@@ -95,6 +100,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('floor', 'יושבים על הרצפה', 'sit', 8, {
+    tags: ['rest'],
     rest: 'floor',
     stays: true,
     base: { ...lap(-0.01, 0.8) },
@@ -106,11 +112,13 @@ export const SIT: Act[] = [
   act('kneel', 'כורעים ברך', 'rest', 6, { rest: 'kneel', stays: true, base: { L: ['thigh', 0, 0.75, 0.01], Lwt: 1.25, Lfi: 0.25, Rfw: 0.1 } }),
   act('squat', 'יושבים בשפיפה', 'rest', 6, { rest: 'squat', stays: true, base: { L: ['room', 0.0, 0.42, 0.26], R: ['room', 0.01, 0.4, 0.24], Lwt: 0.8, Rwt: 0.8, Lfi: 0.6, Rfi: 0.6 } }),
   act('lie', 'שוכבים', 'rest', 9, {
+    tags: ['rest'],
     rest: 'lie',
     stays: true,
     base: { R: ['body', 0.25, 0.42, 0.02], L: ['body', -0.1, 0.5, 0.05], Lpalm: [-0.2, -1, 0], Rpalm: [0.2, -1, 0], Lfi: 0.25, Rfi: 0.25 },
   }),
   act('sleep', 'ישנים', 'rest', 9, {
+    tags: ['rest', 'all'],
     rest: 'lie',
     stays: true,
     mood: 'sleep',
@@ -120,12 +128,14 @@ export const SIT: Act[] = [
     },
   }),
   act('hands-behind', 'שוכבים ידיים מאחורי הראש', 'rest', 9, {
+    tags: ['rest'],
     rest: 'lie',
     stays: true,
     base: { L: ['head', 0.05, 0.09, -0.115], R: ['head', 0.05, 0.06, -0.115], Ltip: 1, Rtip: 1, Lsw: 1.5, Rsw: 1.5, Lfi: 0.4, Rfi: 0.4, nx: 0.22 },
   }),
   // at the table, and with something in the hand
   act('eat', 'אוכלים', 'home', 3.6, {
+    tags: ['food', 'all'],
     upper: { arms: 'both', back: 0.4 },
     holds: [
       { what: 'teaspoon', hand: 'R' },
@@ -146,6 +156,7 @@ export const SIT: Act[] = [
     },
   }),
   act('drink', 'שותים', 'home', 3.8, {
+    tags: ['drink', 'all'],
     holds: [{ what: 'cup', hand: 'R' }],
     upper: { arms: 'R', back: 0.6 },
     base: { Rfi: 1.25, Rthumb: [0, 1, 0] },
@@ -159,6 +170,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('read', 'קוראים ספר', 'home', 7, {
+    tags: ['read', 'rest'],
     holds: [{ what: 'book', hand: 'both' }],
     upper: { arms: 'both', back: 0.6 },
     base: { L: ['chest', -0.13, -0.46, 0.55], R: ['chest', -0.13, -0.46, 0.55], Lthumb: [0, 1, 0.25], Rthumb: [0, 1, 0.25], Lfi: 0.8, Rfi: 0.8, nx: 0.3, bx: 0.05 },
@@ -172,6 +184,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('write', 'כותבים', 'home', 2.6, {
+    tags: ['read'],
     rest: 'chair',
     stays: true,
     holds: [{ what: 'pencil', hand: 'R' }],
@@ -187,6 +200,7 @@ export const SIT: Act[] = [
     },
   }),
   act('type', 'מקלידים', 'home', 2.4, {
+    tags: ['phone', 'read'],
     rest: 'chair',
     stays: true,
     base: { px: 0.06, bx: 0.12, nx: 0.12, Lwt: 1.45, Rwt: 1.45, Lw: 1, Rw: 1, Ls: 1, Rs: 1, Lx: 0.03, Rx: 0.03, Lz: 0.03, Rz: 0.03 },
@@ -200,6 +214,7 @@ export const SIT: Act[] = [
     },
   }),
   act('drive', 'נוהגים', 'go', 6, {
+    tags: ['work'],
     rest: 'chair',
     stays: true,
     holds: [{ what: 'wheel', hand: 'both' }],
@@ -228,6 +243,7 @@ export const SIT: Act[] = [
     },
   }),
   act('ride', 'רוכבים', 'go', 0.8, {
+    tags: ['animals', 'sport'],
     rest: 'saddle',
     stays: true,
     vary: 0.05,
@@ -261,6 +277,7 @@ export const SIT: Act[] = [
     },
   }),
   act('swing-legs', 'מנדנדים רגליים', 'sit', 2.2, {
+    tags: ['rest', 'play'],
     rest: 'chair',
     stays: true,
     seat: 0.66,
@@ -281,6 +298,7 @@ export const SIT: Act[] = [
     },
   }),
   act('cat-lap', 'מלטפים חתול על הברכיים', 'sit', 2.8, {
+    tags: ['animals', 'rest'],
     rest: 'chair',
     stays: true,
     mood: 'happy',
@@ -299,6 +317,7 @@ export const SIT: Act[] = [
     },
   }),
   act('bite', 'נוגסים ואוכלים', 'home', 4.2, {
+    tags: ['food'],
     upper: { arms: 'R', back: 0.6 },
     holds: [{ what: 'apple', hand: 'R' }],
     base: { Rfi: 0.85 },
@@ -314,6 +333,7 @@ export const SIT: Act[] = [
     },
   }),
   act('tea', 'שותים תה חם', 'home', 7, {
+    tags: ['drink', 'rest'],
     upper: { arms: 'both', back: 0.6 },
     mood: 'happy',
     holds: [{ what: 'cup', hand: 'R' }],
@@ -331,6 +351,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('read-letter', 'קוראים מכתב', 'home', 6, {
+    tags: ['read'],
     upper: { arms: 'both', back: 0.6 },
     holds: [{ what: 'letter', hand: 'R' }],
     base: { R: ['chest', -0.18, -0.36, 0.6], Rpalm: [0.1, 0.3, -1], Rfi: 0.8, L: ['chest', -0.2, -0.4, 0.58], Lpalm: [-0.6, 0.2, -0.8], Lfi: 0.8, nx: 0.24 },
@@ -342,6 +363,7 @@ export const SIT: Act[] = [
     },
   }),
   act('phone', 'מביטים בטלפון', 'home', 4.4, {
+    tags: ['phone'],
     upper: { arms: 'both', back: 0.7 },
     holds: [{ what: 'phone', hand: 'R' }],
     base: { R: ['chest', -0.16, -0.38, 0.56], Rpalm: [0.18, 0.5, -1], Rfi: 0.75, nx: 0.32, bx: 0.03 },
@@ -361,6 +383,7 @@ export const SIT: Act[] = [
     },
   }),
   act('phone-call', 'מדברים בטלפון', 'talk', 5.4, {
+    tags: ['phone', 'friends'],
     upper: { arms: 'both', back: 0.7 },
     talks: true,
     holds: [{ what: 'phone', hand: 'R', fam: 'call' }],
@@ -375,6 +398,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('photo', 'מצלמים', 'home', 4.6, {
+    tags: ['art'],
     upper: { arms: 'both', back: 0.6 },
     holds: [{ what: 'camera', hand: 'both' }],
     hits: [0.52],
@@ -390,6 +414,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('smell', 'מריחים פרחים', 'feel', 5, {
+    tags: ['garden'],
     upper: { arms: 'both', back: 0.6 },
     mood: 'happy',
     holds: [{ what: 'flowers', hand: 'R' }],
@@ -403,6 +428,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('pick-flower', 'קוטפים פרח', 'field', 3.4, {
+    tags: ['garden'],
     loop: false,
     next: 'smell',
     hits: [0.42],
@@ -417,6 +443,7 @@ export const SIT: Act[] = [
     ],
   }),
   act('guitar', 'מנגנים בגיטרה', 'craft', 2.4, {
+    tags: ['music'],
     upper: { arms: 'both', back: 0.6 },
     mood: 'happy',
     vary: 0.03,
@@ -436,6 +463,7 @@ export const SIT: Act[] = [
     },
   }),
   act('toss', 'זורקים ותופסים כדור', 'dance', 1.3, {
+    tags: ['play', 'sport'],
     holds: [{ what: 'ball', hand: 'both' }],
     mood: 'laugh',
     vary: 0.03,
