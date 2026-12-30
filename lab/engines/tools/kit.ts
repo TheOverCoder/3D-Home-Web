@@ -38,6 +38,10 @@ export type Held = Thing & {
   mouth?: Mouth
   /** where it glows and smokes */
   burns?: V3
+  /** where its flame is hottest (a lighter): it burns only by what it lights */
+  flame?: V3
+  /** the end a hose goes out of, to a water pipe that stands by, and the hose's colour */
+  hose?: { at: V3; c: V3 }
 }
 export type Solid = { at: V3; half: V3 }
 /** `rim`: one drinks over the edge of a round so wide about `at`, whichever side of it is nearest */
@@ -45,7 +49,9 @@ export type Mouth = { at: V3; along: V3; rim?: number }
 export type Make = (
   o: Told,
   d: Dice,
-) => { parts: Shape[]; metal?: Shape[]; grip?: Grip; second?: Grip; hangs?: boolean; both?: number; ends?: number; rolls?: V3; spins?: V3; solid?: Solid; mouth?: Mouth; burns?: V3 }
+) => { parts: Shape[]; metal?: Shape[]; /** what gives light: over 1 by day, and it glows at night */ fire?: Shape[]; grip?: Grip; second?: Grip } & Partial<
+  Pick<Held, 'thick' | 'hangs' | 'both' | 'ends' | 'rolls' | 'spins' | 'solid' | 'mouth' | 'burns' | 'flame' | 'hose'>
+>
 /** a tool: its name, its two looks' names, how it is made */
 export type Tool = [label: string, looks: [string, string], make: Make]
 export type Told = { long: number; big: number; wood: V3; main: V3; worn: number; style: number }

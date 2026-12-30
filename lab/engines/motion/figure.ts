@@ -88,6 +88,8 @@ export type Figure = {
   skirt: number
 }
 export const RING_AT = RINGS.map((r) => r[0])
+/** How far a straight back is behind the hips' own line (own metres of one so tall): where a wall is that they lean on. */
+export const backOf = (f: Figure) => Math.max(...RING_AT.map((_, k) => f.rings[k * 3 + 2]))
 
 const SKIRTS: Record<string, number> = { 'skirt-long': 0.75, 'skirt-knee': 0.45, 'skirt-short': 0.15, sundress: 0.45, shirtdress: 0.4, pinafore: 0.35, coat: 0.3 }
 

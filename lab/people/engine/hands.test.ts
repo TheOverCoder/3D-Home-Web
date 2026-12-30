@@ -70,20 +70,14 @@ test('what is for grown people is in no other hand, whatever was chosen', () => 
   const mv = new Mover({}, 2)
   mv.meet(m)
   const hands = new InHands(m as unknown as Person, mv)
-  // (nothing of the kind is made yet: the apple is, for this once)
-  const was = FAMILIES.bite.from
-  FAMILIES.bite.from = 18
-  try {
-    for (const [age, n] of [
-      [undefined, 0],
-      [17, 0],
-      [18, 1],
-    ] as const) {
-      hands.ask('bite', 1, APPLE, { refs: { 'fam:bite': APPLE }, age }) // prettier-ignore
-      expect(has(hands).length, `${age}`).toBe(n)
-    }
-  } finally {
-    FAMILIES.bite.from = was
+  const cigar = memberOf('smoke', 'cigar')
+  for (const [age, n] of [
+    [undefined, 0],
+    [17, 0],
+    [18, 1],
+  ] as const) {
+    hands.ask('smoke', 1, cigar, { refs: { 'fam:smoke': cigar }, age })
+    expect(has(hands).length, `${age}`).toBe(n)
   }
 })
 test('the seat of an act is the one chosen for it, and one sits as high as it is, also when it is another one meanwhile', () => {

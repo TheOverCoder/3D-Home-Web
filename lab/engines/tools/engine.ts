@@ -11,13 +11,14 @@ import { HEFT } from './heft'
 import { ink, mixC, UP, type Grip, type Held, type Told, type Tool } from './kit'
 import { PLAY } from './play'
 import { SCREEN } from './screen'
+import { SMOKE } from './smoke'
 
 export type { Grip, Held } from './kit'
 
 // What a hand holds: farm tools, a kitchen's, things to carry and things of leisure. Each knows where it is held, and
 // each has two looks.
 
-const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN }
+const TOOLS: Record<string, Tool> = { ...FARM, ...HOME, ...PLAY, ...HEAVY, ...SCREEN, ...SMOKE }
 /** What most of a tool is made of, but for its iron (its second look, where that is of something else). A hand draws a
  *  tool a part at a time, so its string, its straw and its handle stay one part. */
 const IS: Record<string, [Matter, Matter?]> = {
@@ -62,6 +63,14 @@ const IS: Record<string, [Matter, Matter?]> = {
   gamepad: ['glaze'],
   bowl: ['glaze'],
   tissue: ['paper'],
+  cigarette: ['paper'],
+  rolled: ['paper'],
+  cigar: ['leaf'],
+  smokepipe: ['wood'],
+  vape: ['paint'],
+  hosepipe: ['wood', 'iron'],
+  lighter: ['paint', 'wood'],
+  papers: ['paper'],
 }
 const WOODS = ['#b08455', '#8a6440', '#c9a06a', '#6b4a30', '#a47c52']
 const INKS = ['#c8473f', '#2f6f8f', '#3f7a52', '#e0a63a', '#5b4a72', '#d9734e', '#47678c', '#8c3548', '#2f7f7b', '#e8dcc4']
@@ -100,6 +109,7 @@ const engine: Engine<Held> = {
       if (worn > 0.15) s.blend(ink('#7a4528'), (x, y, z) => (worn - 0.15) * 0.7 * Math.max(0, Math.sin(x * 61 + y * 37 + 2) * Math.sin(y * 83 + z * 47 + 1)))
       parts.metal = { shape: s, material: { roughness: 0.42, metalness: 0.35 }, is: 'iron' }
     }
+    if (m.fire) parts.fire = { is: a, shape: merge(...m.fire), material: { roughness: 0.75, glow: 1.6 }, castShadow: false, receiveShadow: false }
     let [w, h, b, low] = [0, 0, 0, 9]
     for (const p of Object.values(parts))
       for (let k = 0; k < p.shape.p.length; k += 3) {
@@ -114,7 +124,7 @@ const engine: Engine<Held> = {
       parts,
       size: [w, b, h - low],
       kg: HEFT[v.what as string][0] * o.big ** 2,
-      thick: HEFT[v.what as string][1] ? HEFT[v.what as string][1] / 1000 : undefined,
+      thick: m.thick ?? (HEFT[v.what as string][1] ? HEFT[v.what as string][1] / 1000 : undefined),
       grip: up(m.grip ?? UP),
       second: up(m.second),
       hangs: m.hangs,
@@ -124,6 +134,8 @@ const engine: Engine<Held> = {
       spins: m.spins,
       mouth: m.mouth && { ...m.mouth, at: [m.mouth.at[0], m.mouth.at[1] - low, m.mouth.at[2]] },
       burns: m.burns && [m.burns[0], m.burns[1] - low, m.burns[2]],
+      flame: m.flame && [m.flame[0], m.flame[1] - low, m.flame[2]],
+      hose: m.hose && { ...m.hose, at: [m.hose.at[0], m.hose.at[1] - low, m.hose.at[2]] },
       solid: m.solid && { at: [m.solid.at[0], m.solid.at[1] - low, m.solid.at[2]], half: m.solid.half },
     }
   },

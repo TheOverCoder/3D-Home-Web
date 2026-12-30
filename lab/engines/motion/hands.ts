@@ -112,10 +112,13 @@ export function inHand(h: Holding, mover: Mover, what: string) {
   group.position.copy(at).sub(g.applyQuaternion(group.quaternion))
 }
 
+/** The end of a thing that is not for the mouth: where it burns, or as far on from the hand as the mouth's end is. */
+const farOf = ({ burns, flame, grip, mouth }: Eats): readonly number[] => burns ?? flame ?? grip.at.map((v, i) => 2 * v - mouth!.at[i])
 /** From a closed hand's middle to what touches the lips of the thing it has (own metres), the hand turned so (`turn`, into
- *  `to`): as `Holding` and `inHand` lay it there. `faces`: which way the face looks (radians about the room's up). */
-export function toLips(held: Eats, side: 'L' | 'R', f: Figure, size: number, turn: Quaternion, tilt: number, faces: number, to: Vector3): Vector3 {
-  const { at, rim } = held.mouth!
+ *  `to`): as `Holding` and `inHand` lay it there. `faces`: which way the face looks (radians about the room's up).
+ *  `burns`: to its other end. */
+export function toLips(held: Eats, side: 'L' | 'R', f: Figure, size: number, turn: Quaternion, tilt: number, faces: number, to: Vector3, burns = false): Vector3 {
+  const { at, rim } = burns ? { at: farOf(held), rim: undefined } : (held.mouth ?? { at: held.flame!, rim: undefined })
   const palm = side === 'L' ? LEFT : RIGHT
   const has = hasIn(held, f.tall, size, f.hand)
   // (a tool is planned by the hand's middle, and lies where the hand has it)
@@ -140,10 +143,11 @@ export function toLips(held: Eats, side: 'L' | 'R', f: Figure, size: number, tur
 /** Which way it goes into the mouth, in the hand's own axes. */
 export function intoOf(held: Eats, side: 'L' | 'R', f: Figure, to: Vector3): Vector3 {
   const turn = lies(hasIn(held, f.tall, 1, 1), DOWN, side === 'L' ? LEFT : RIGHT, THUMB).multiply(gripTurn(held.grip, side))
-  return to.set(...held.mouth!.along).applyQuaternion(turn)
+  // (what lights has no end for a mouth: it is upright by its own top)
+  return (held.mouth ? to.set(...held.mouth.along) : to.set(0, 1, 0)).applyQuaternion(turn)
 }
 /** what a thing is that goes to a mouth */
-export type Eats = Pick<Held, 'grip' | 'mouth' | 'hangs' | 'thick'>
+export type Eats = Pick<Held, 'grip' | 'mouth' | 'hangs' | 'thick' | 'burns' | 'flame'>
 /** a hand's own axes (./solve.ts): down to the fingers, to the thumb, out of each palm */
 const [DOWN, THUMB, LEFT, RIGHT] = [new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(1, 0, 0)]
 

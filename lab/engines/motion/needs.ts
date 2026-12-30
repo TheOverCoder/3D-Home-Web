@@ -23,6 +23,8 @@ export type Family = {
   from?: number
   /** only while it is carried: whoever waters needs a can, whoever carries one may as well carry a basket */
   carried?: true
+  /** these are some of that family's: what was chosen there is had here too, where it is one of these */
+  among?: string
 }
 const tool = (label: string, kinds: string[], more: Partial<Family> = {}): Family => ({ label, of: 'tools', kinds, ...more })
 const piece = (label: string, kinds: string[]): Family => ({ label, of: 'furniture', kinds })
@@ -36,9 +38,15 @@ const ROWS: Record<string, Family> = {
   hit: tool('פטיש', ['hammer']),
   hang: tool('משהו שתלוי ביד', ['bucket', 'basket', 'bag', 'lantern', 'can'], { carried: true }),
   front: tool('משהו לשתי ידיים', ['crate', 'sack', 'log', 'stone'], { carried: true }),
-  // (its things are not made yet, nor is a piece of wall)
-  smoke: tool('משהו לעישון', [], { from: 18 }),
-  wall: piece('קיר', []),
+  smoke: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar', 'smokepipe', 'vape', 'hosepipe'], { from: 18 }),
+  // (what is lit with a flame, and what leaves ash in a tray)
+  lit: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar', 'smokepipe'], { from: 18, among: 'smoke' }),
+  ash: tool('משהו לעישון', ['cigarette', 'rolled', 'cigar'], { from: 18, among: 'smoke' }),
+  light: tool('משהו להדליק בו', ['lighter'], { from: 18 }),
+  roll: tool('נייר לגלגול', ['papers'], { from: 18 }),
+  wall: piece('קיר', ['wall']),
+  ashtray: piece('מאפרה', ['ashtray']),
+  waterpipe: piece('נרגילה', ['waterpipe']),
   seat: piece('מושב', ['chair', 'carver', 'rocker', 'office', 'stool', 'bench', 'pouf', 'armchair', 'sofa']),
   'high-seat': piece('כיסא גבוה', ['barstool']),
   toilet: piece('אסלה', ['toilet']),
@@ -112,7 +120,8 @@ export type Refs = Record<string, Recipe>
 export const famKey = (need: Need) => `fam:${need.fam}`
 export const actKey = (act: Act, need: Need) => `act:${act.id}/${need.key}`
 /** What was chosen for this need, for the act before the family; none: nobody chose. */
-export const chosenIn = (refs: Refs, act: Act, need: Need): Recipe | undefined => [refs[actKey(act, need)], refs[famKey(need)]].find((r) => r && isOf(need.fam, r))
+export const chosenIn = (refs: Refs, act: Act, need: Need): Recipe | undefined =>
+  [refs[actKey(act, need)], refs[famKey(need)], refs[`fam:${FAMILIES[need.fam].among}`]].find((r) => r && isOf(need.fam, r))
 /** The same with the project's own choices behind it (`own`: those of whoever looks). */
 export const chosenFor = (act: Act, need: Need, own: Refs = {}): Recipe | undefined => chosenIn(own, act, need) ?? chosenIn(REFS as Refs, act, need)
 /** The reference for a need: what was chosen, or the thing the act names, or the first of its family. */

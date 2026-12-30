@@ -71,6 +71,8 @@ export const IN = {
   /** the other hand's palm */ other: 6,
   /** a place given from outside (a handle, a partner's hand) */ spot: 7,
   /** the lips: not the hand comes there but what it has, with its own mouth point (`Held.mouth`); z is out of the face */ lips: 8,
+  /** over the piece they go to (`Act.needs.place`), or, for whoever has something in the lips, at the end of that which is
+   *  to be lit: not the hand comes there but the end of what it has that burns */ tray: 9,
 } as const
 
 const REST: Partial<Pose> = { Lout: 0.1, Rout: 0.1, Lel: 0.22, Rel: 0.2, Lfi: 0.35, Rfi: 0.35, Ltip: 1, Rtip: 1, FLt: 0.14, FRt: 0.14, Lwt: 0.25, Rwt: 0.25 }

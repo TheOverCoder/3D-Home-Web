@@ -284,7 +284,7 @@ function satchel(s: S): ReturnType<Spec['make']> {
   return { pieces: all.map((q) => ({ ...q, way: { off: OFF, whole: q.name !== 'strap' } })), cover: [] }
 }
 export const EXTRAS: Spec[] = [
-  { id: 'gloves', slot: 'hands', name: 'כפפות עבודה', colors: ['#b98a52', '#7a5232'], make: (s) => gloves(s, { thick: 0.0034, from: 0.885 }) },
+  { id: 'gloves', slot: 'hands', name: 'כפפות עבודה', colors: ['#3f5a48', '#2c4235'], make: (s) => gloves(s, { thick: 0.0034, from: 0.885 }) },
   { id: 'gloves-wool', slot: 'hands', name: 'כפפות צמר', colors: ['#c8473f', '#f4ecdc'], cloth: true, make: (s) => gloves(s, { thick: 0.0042, from: 0.86, knit: true }) },
   { id: 'watch', slot: 'wrist', name: 'שעון', colors: ['#5a3420', '#d9b04a', '#f4efe4'], make: watch },
   { id: 'bangles', slot: 'wrist', name: 'צמידים', colors: ['#d9b04a', '#c8473f'], make: bangles },

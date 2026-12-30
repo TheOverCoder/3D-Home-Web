@@ -1,6 +1,6 @@
 import type { InHands } from '../../people/engine/hands'
 import { ACTS, actOf, carryOf, type Mover, type Rest, type Ways } from '../motion/engine'
-import { B, type Mannequin, type V3 } from '../motion/figure'
+import { B, backOf, type Mannequin, type V3 } from '../motion/figure'
 import { TOOL_NAMES } from '../tools/engine'
 import { dice } from '../base/dice'
 import { fromBox } from '../../../src/life/ground'
@@ -380,6 +380,9 @@ export class Play {
     if (act && m.seat && ACTS.get(act)?.clip) act = ACTS.get(act)!.instead ?? null
     const a = act ? ACTS.get(act) : undefined
     let rest: Rest = a && !a.upper ? a.rest : m.seat ? 'chair' : 'stand'
+    // (whoever leans on the wall turns their back to it)
+    const yaw = this.leans(act, m) ? m.yaw + Math.PI : m.yaw
+    if (yaw !== m.yaw) told.yaw = yaw
     const next = l[here.k + 1]
     if (next?.way || (next && rest !== 'stand' && !next.seat)) {
       const ahead = next.way ? track(next.way, next.walk ?? 1.1).heads(0) : next.yaw
@@ -395,10 +398,10 @@ export class Play {
       const pre = lift && m.to - there > lift.secs + turn + up + 1 ? lift.secs : 0
       if (lift && pre && t > m.to - pre && this.isUp(q)) return { ...told, yaw: ahead, act: lift.act, hand: lift.hand, long: pre, heft: lift.heft }
       // (up first, whoever jumps down first; and then turned to where they go)
-      if (t > m.to - pre - turn - up) return { ...told, yaw: this.isUp(q) ? ahead : m.yaw, act: null }
+      if (t > m.to - pre - turn - up) return { ...told, yaw: this.isUp(q) ? ahead : yaw, act: null }
     }
     // (turned to it, and then into it)
-    return Math.abs(wrap(q.yaw - m.yaw)) > 0.05 ? told : { ...told, act: act ?? (t < begins ? told.act : null), rest, round }
+    return Math.abs(wrap(q.yaw - yaw)) > 0.05 ? told : { ...told, act: act ?? (t < begins ? told.act : null), rest, round }
   }
   /** The act of someone's move; those who talk change parts: one tells and the others listen, in turn. */
   private role(id: string, m: Move, t: number, round: number): string | undefined {
@@ -494,8 +497,16 @@ export class Play {
     return [x + Math.sin(m.yaw) * 1.2, y, z + Math.cos(m.yaw) * 1.2]
   }
 
+  /** Whether what they do now is done with the back to the wall they came to. */
+  private leans = (act: string | null, m: Move) => !!act && ACTS.get(act)?.needs?.fam === 'wall' && this.sites.get(m.site ?? '')?.sort === 'wall'
   /** From the feet's place in the list to where this body's feet stand, for its hips to be on the seat. */
-  private seatBack(q: Kept, { here, rest }: Told): P {
+  private seatBack(q: Kept, { here, rest, act }: Told): P {
+    if (this.leans(act, here.move)) {
+      // (their back is on the wall they were to look at)
+      const [s, { figure: f }] = [this.sites.get(here.move.site!)!, q.body.mover]
+      const by = backOf(f) * f.tall
+      return [s.at[0] - Math.sin(here.move.yaw) * by - here.x, s.at[1] - Math.cos(here.move.yaw) * by - here.z]
+    }
     const s = rest === 'chair' && here.move.seat ? this.sites.get(here.move.site ?? '') : undefined
     if (!s) return [0, 0]
     // (each sits a little otherwise: by where the hips are, once they are nearly down)
@@ -600,7 +611,7 @@ export class Play {
       q.doing = doing
       if (act && long) mover.join(ACTS.get(act) ?? null, long)
       else mover.do(act, { again: q.waves === null })
-      hands.ask(act, mover.seed, hand ? { what: hand, seed: mover.seed } : null)
+      hands.ask(act, mover.seed, hand ? { what: hand, seed: mover.seed } : null, { age: Number(q.body.values?.age ?? 0), placed: true })
     }
     q.rest = rest
     mover.rest(rest, here.move.seat)

@@ -8,7 +8,7 @@ import { dice } from '../base/dice'
 import { surprise } from '../base/engine'
 import motion, { ACTS, ownAct, readClips, waysFor, waysIn } from '../motion/engine'
 import { temperIn } from '../motion/ways'
-import { B, LEG, mannequin } from '../motion/figure'
+import { B, backOf, LEG, mannequin } from '../motion/figure'
 import { LIMITS } from '../motion/solve'
 import { LOOKS } from './look'
 import { Play, type Body } from './play'
@@ -458,6 +458,18 @@ test.each([0, 1, 2])('who would walk into the player goes a little round them, o
   // (with no room on either side they simply go on)
   if (posts < 2) expect(made).toBeGreaterThan(3)
   else expect(made).toBe(0)
+})
+test('who leans on a wall they came to look at has their back on it, and not a hand from it', () => {
+  const wall: Site = { id: 'by:wall', sort: 'wall', thing: 'by:wall', foot: [40, 0.45], at: [40, 0], yaw: Math.PI, many: 1 }
+  const all = some(five(), ['baker'])
+  const play = new Play({ ...WORLD, sites: [...WORLD.sites, wall] }, all)
+  const m: Move = { from: 0, to: 60, at: wall.foot, yaw: wall.yaw, site: wall.id, act: 'smoke-lean', offer: 'smoke-lean', why: '' }
+  play.show({ ...DAY_ONE, lists: { ...DAY_ONE.lists, baker: [m, { from: 60, to: 90, at: wall.foot, yaw: wall.yaw, why: '' }] } })
+  const { root, mover } = all.get('baker')!
+  for (let t = 0; t < 12; t += 0.03) play.step(t, 0.03)
+  expect(mover.act?.id).toBe('smoke-lean')
+  expect(Math.cos(root.rotation.y)).toBeGreaterThan(0.99)
+  expect(root.position.z).toBeCloseTo(backOf(mover.figure) * mover.figure.tall, 2)
 })
 test('one talks and the other listens, in turn; and a world that stands still stands still', () => {
   const all = some(five(), ['baker', 'teacher'])

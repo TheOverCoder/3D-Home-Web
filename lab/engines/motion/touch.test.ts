@@ -6,14 +6,13 @@ import { forHand, Holding } from '../../people/engine/hold'
 import { shapeOf } from '../../people/engine/people'
 import type { Built } from '../base/thing'
 import type { Held } from '../tools/kit'
-import { act, type Act } from './act'
+import type { Act } from './act'
 import { ACTS } from './acts'
 import { readClips } from './clips'
 import { mannequin } from './figure'
 import { inHand, sideOf } from './hands'
 import { Mover } from './mover'
 import { FAMILIES, memberOf, needsOf, thingOf } from './needs'
-import { toMouth } from './pieces'
 import { offRim, offSeat, touchOf } from './touch'
 import { BODIES, WHO, type Who } from './watch.check'
 
@@ -57,46 +56,37 @@ function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
   }
   return out
 }
-// (every act with every thing it may have: 20 s was too short while others work, and there will be a hundred acts more)
-test.each(WHO)('any thing of its family does in the hand of an act: %s', { timeout: 120_000 }, (who) => {
-  const out: string[] = []
-  for (const a of ACTS.values())
-    for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
-      for (const kind of FAMILIES[n.fam].kinds)
-        for (const seed of [1, 2]) {
-          const thing = thingOf(memberOf(n.fam, kind, seed)) as Held
-          const t = worst(a, who, thing, kind)
-          const say = (what: string, v: number, most: number) => v > most && out.push(`${a.id}, ${kind} ${seed}: ${what} ${v.toFixed(3)}`)
-          say('hand', t.hand, MORE[a.id] ?? LIMIT.hand)
-          say('mouth', t.mouth, LIMIT.mouth)
-          say('into', t.into, LIMIT.into)
-          say('burns', -t.burns, -LIMIT.burns)
-          if (['drink', 'bite'].includes(n.fam) && a.group === 'home' && !t.sips) out.push(`${a.id}, ${kind}: never at the lips`)
-        }
-  expect(out).toEqual([])
-})
+test.each(WHO)(
+  'any thing of its family does in the hand of an act: %s',
+  (who) => {
+    const out: string[] = []
+    // (nobody does what they are too young for)
+    for (const a of [...ACTS.values()].filter((q) => BODIES[who].age >= (q.from ?? 0)))
+      for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
+        for (const kind of FAMILIES[n.fam].kinds)
+          for (const seed of [1, 2]) {
+            const thing = thingOf(memberOf(n.fam, kind, seed)) as Held
+            const t = worst(a, who, thing, kind)
+            const say = (what: string, v: number, most: number) => v > most && out.push(`${a.id}, ${kind} ${seed}: ${what} ${v.toFixed(3)}`)
+            say('hand', t.hand, MORE[a.id] ?? LIMIT.hand)
+            say('mouth', t.mouth, LIMIT.mouth)
+            say('into', t.into, LIMIT.into)
+            say('burns', -t.burns, -LIMIT.burns)
+            if (['drink', 'bite'].includes(n.fam) && a.group === 'home' && !t.sips) out.push(`${a.id}, ${kind}: never at the lips`)
+          }
+    expect(out).toEqual([])
+  },
+  120_000,
+)
 
-test('a thin thing goes between the fingers to the lips and stays in them, its far end away from all', () => {
-  // (a pencil in the place of what is smoked, until that is made: as long as a cigarette)
-  const straw = (): Held => ({
-    ...(thingOf(memberOf('pencil', 'pencil')) as Held),
-    grip: { at: [0, 0.049, 0], along: [0, -1, 0], out: [0, 0, 1], pinch: true },
-    mouth: { at: [0, 0.004, 0], along: [0, -1, 0] },
-    burns: [0, 0.088, 0],
-  })
-  const drag = act('x', 'x', 'home', 4, {
-    upper: { arms: 'R', back: 0.5 },
-    holds: [{ what: 'pencil', hand: 'R' }],
-    ...toMouth({ at: [0.3, 0.5], way: 0.2 }),
-  })
-  const rests = act('y', 'y', 'home', 2, { holds: [{ what: 'pencil', hand: 'mouth' }] })
-  for (const who of WHO)
-    for (const a of [drag, rests]) {
-      const t = worst(a, who, straw(), 'pencil')
-      expect(t.sips, `${a.id} ${who}`).toBeGreaterThan(5)
-      expect(t.mouth, `${a.id} ${who}`).toBeLessThan(LIMIT.mouth)
-      expect(t.into, `${a.id} ${who}`).toBeLessThan(LIMIT.into)
-      if (who !== 'child') expect(t.burns, `${a.id} ${who}`).toBeGreaterThan(LIMIT.burns)
+test('what is lit stays in the lips while both hands work, its far end away from all', () => {
+  const a = ACTS.get('smoke-light')!
+  for (const who of WHO.filter((w) => BODIES[w].age >= a.from!))
+    for (const kind of FAMILIES.lit.kinds) {
+      const t = worst(a, who, thingOf(memberOf('smoke', kind)) as Held, kind, 1)
+      expect(t.sips, `${kind} ${who}`).toBeGreaterThan(5)
+      expect(t.mouth, `${kind} ${who}`).toBeLessThan(LIMIT.mouth)
+      expect(t.into, `${kind} ${who}`).toBeLessThan(LIMIT.into)
     }
 })
 test.each(WHO)('who sits is on the seat, whichever it is: %s', (who) => {
