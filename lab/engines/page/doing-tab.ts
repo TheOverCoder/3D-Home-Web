@@ -372,7 +372,7 @@ function change(s: Sheet): Node[] {
 const theirs = (l: D.Like) => tagged(l.tag, l.count, () => step(D.open(d, l.tag.id)), { from: l.from })
 const choices = () => {
   const n = Object.keys(refs).length
-  const box = el('textarea', { placeholder: '{ … }', value: n ? D.refsText(refs) : '' })
+  const box = el('textarea', { dir: 'ltr', placeholder: '{ … }', value: n ? D.refsText(refs) : '' })
   box.setAttribute('aria-label', 'הבחירות כטקסט')
   const note = said1('')
   note.setAttribute('aria-live', 'polite')
