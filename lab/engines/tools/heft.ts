@@ -72,4 +72,7 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   papers: [0.01, 0],
   dumbbell: [8, 28],
   'skipping-rope': [0.2, 24],
+  keys: [0.08, 0],
+  spectacles: [0.03, 0],
+  watch: [0.05, 0],
 }
