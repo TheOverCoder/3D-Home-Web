@@ -209,4 +209,8 @@ export const OFFERS: readonly Offer[] = [
   row({ id: 'sleeve', act: 'sleeve', by: [], here: true, need: 'rest', gives: 0.02, every: [14, 28], secs: [3.2, 3.4], sign: { picture: 'look' }, why: 'סידור של השרוול' }, '{מסדר|מסדרת} את השרוול', '{סידר|סידרה} את השרוול'),
   row({ id: 'pebble', act: 'shoe', by: [], here: true, need: 'rest', gives: 0.02, every: [16, 32], secs: [2.6, 5.2], sign: { picture: 'look' }, why: 'אבן קטנה בנעל' }, '{מנער|מנערת} אבן מהנעל', '{ניער|ניערה} אבן קטנה מהנעל', 'אבן קטנה, הרגשה של סלע'),
   row({ id: 'messages', act: 'phone', tags: ['all', 'phone'], by: [], here: true, need: 'rest', gives: 0.02, every: [5, 10], secs: [4.4, 8.8], sign: { hand: 'phone' }, why: 'הצצה בטלפון', who: 'grown' }, '{מציץ|מציצה} בטלפון', '{הציץ|הציצה} בטלפון', 'אין הודעות. אפשר להמשיך'),
+  // ── the toilet: everybody's, by a clock. Nobody is seen in it, and at home there is one too. Taken, they wait at its door; and after it hands are washed where there is water near ──
+  row({ id: 'toilet', act: 'pockets', tags: ['toilet', 'all'], by: ['toilet', 'home'], need: 'rest', gives: 0.02, every: [5, 9], secs: [20, 40], sign: { picture: 'look' }, why: 'שירותים', roof: true, leads: { offer: 'wash-soap', odds: 1 } }, 'בשירותים', '{הלך|הלכה} לשירותים'),
+  row({ id: 'wait-toilet', act: 'tap', tags: ['toilet', 'all', 'feel'], by: ['wait'], need: 'rest', gives: 0.02, secs: [1, 60], sign: { picture: 'think' }, why: 'תור לשירותים', leads: { offer: 'toilet', odds: 1 } }, 'מחכה שהשירותים יתפנו', '{חיכה|חיכתה} בתור לשירותים', 'תפוס. עוד רגע'),
+  row({ id: 'wash-soap', act: 'wash', by: ['basin', 'well'], need: 'rest', gives: 0.02, secs: [6, 9], sign: { picture: 'water' }, why: 'שטיפת ידיים' }, '{שוטף|שוטפת} ידיים', '{שטף|שטפה} ידיים', 'עם סבון, ועד הסוף'),
 ]

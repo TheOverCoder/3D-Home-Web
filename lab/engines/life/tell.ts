@@ -59,6 +59,8 @@ const PARTS: readonly { to: number; said: readonly string[] }[] = [
   { to: 19.5, said: ['לפנות ערב', 'כשהיום התקרר', 'לקראת ערב', 'כשהשמש התחילה לרדת', 'בשעה של אור זהוב', 'רגע לפני הערב', 'כשהאור נהיה רך'] },
   { to: 99, said: ['בערב', 'כשירד הערב', 'אחרי השקיעה', 'כשנדלקו הפנסים', 'בשעות הערב', 'כשהכיכר התחילה להשתתק', 'מאוחר בערב'] },
 ]
+/** What everybody does now and then, on the spot or in the toilet and round it: seen, and nothing one tells. */
+export const everyday = (w: Pick<World, 'rows'>, m: Move) => ((o) => !!o && (!!o.here || !!o.tags?.some((q) => q === 'toilet' || q === 'wash')))(byId(w.rows.offers, m.offer))
 /** Since when, by the part of the day ("since noon"). */
 const SINCE = ['לפנות בוקר', 'הבוקר', 'הבוקר', 'הצהריים', 'אחר הצהריים', 'הערב', 'הערב']
 type Ends = { up: readonly string[]; bed: readonly string[] }
@@ -288,8 +290,7 @@ export function tell(w: World, s: State, who: string, day: number): string[] {
   const last = l.findIndex((m, k) => k > first && night(m))
   const up = l.slice(first, last < 0 ? undefined : last).filter((m) => last >= 0 || m.from < (day + 1) * DAY)
   // (what was cut before it began was not done)
-  // (nor is what everybody does now and then, on the spot, anything to tell)
-  const done = up.filter((m) => (m.offer || m.scene) && m.to - starts(m) > 3 && !byId(w.rows.offers, m.offer)?.here)
+  const done = up.filter((m) => (m.offer || m.scene) && m.to - starts(m) > 3 && !everyday(w, m))
   const yesterday = new Set(all.filter((m) => m.from >= (day - 1) * DAY && m.from < day * DAY).map((m) => m.offer ?? m.scene))
 
   // ── what they did, by the parts of the day: the two things most worth telling of each ──

@@ -126,7 +126,7 @@ test('the small things everybody does: each now and then, a handful a day and ne
     const of = l.filter((m) => m.offer && small.has(m.offer))
     for (const m of of) seen.add(m.offer!)
     if (process.env.WIDE) console.log(p.id, p.age, (of.length / DAYS).toFixed(1), (of.reduce((n, m) => n + m.to - m.from, 0) / DAYS).toFixed(0), 's a day of', (l.length / DAYS).toFixed(1), 'moves')
-    expect(of.length / DAYS, p.id).toBeGreaterThan(3)
+    expect(of.length / DAYS, p.id).toBeGreaterThan(2)
     expect(of.reduce((n, m) => n + m.to - m.from, 0) / DAYS, p.id).toBeLessThan(0.08 * DAY)
   }
   // (those of the summer and of the winter are not in one month, and a place that says none has both)

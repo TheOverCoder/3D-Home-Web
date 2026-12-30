@@ -10,7 +10,7 @@ import { arrives, within } from '../../../src/life/read'
 import { DAY, HOUR, INSIDE, byId, type Box, type Move, type Note, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from '../../../src/life/rows'
 import { caresOf } from '../../../src/life/care'
 import { faults } from '../../../src/life/rules'
-import { heard, tell } from './tell'
+import { everyday, heard, tell } from './tell'
 import { begin, stir, write } from '../../../src/life/write'
 
 // The hunter's own tools for the people's line (update-v1/WORLD-PLAN.md, sections 4, 5, 7 and 8). A town out of its number,
@@ -754,7 +754,7 @@ export function seen(v: Lived, days: number): Seen {
       if (d >= days || d < 0) continue
       const r = row(m)
       // (a yawn makes no day any richer)
-      if (!what || m.to - from <= 1 || byId(w.rows.offers, m.offer)?.here) continue
+      if (!what || m.to - from <= 1 || everyday(w, m)) continue
       // (meals and sleep are not what a day is told apart by)
       if (!(m.hides && (r?.need === 'sleep' || r?.need === 'food'))) time[d].set(what, (time[d].get(what) ?? 0) + m.to - from)
       if (m.hides) continue
