@@ -222,7 +222,7 @@ export function tell(m: Mover, v: Values) {
   const ways: Ways = {}
   for (const k of WAY_KINDS) ways[k] = v[k] as string
   m.ways = ways
-  Object.assign(m, { hand: undefined, how: undefined }, handOf(HANDS[ways.hand ?? ''], temperBy(v)))
+  Object.assign(m, handOf(HANDS[ways.hand ?? ''], temperBy(v)))
 }
 /** One's own ways as values of this engine (what they have no way for is the plain one). */
 export const waysIn = (w: Ways = {}): Values => ({ ...Object.fromEntries(WAY_KINDS.map((k) => [k, w[k] ?? 'plain'])), ...Object.fromEntries(FOUR.map((k, n) => [k, temperIn(w)?.[n] ?? 0])) })

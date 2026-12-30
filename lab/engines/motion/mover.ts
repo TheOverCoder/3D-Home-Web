@@ -108,6 +108,7 @@ export class Mover {
   /** their way of doing things, whatever they do, and what their temper adds to it (./temper.ts) */
   hand: Hand | undefined
   how: Doing | undefined
+  leant = 0
   private pulse: Beat | null = null
   /** the same as it is shown: it comes to what it is told little by little */
   private readonly way: Manner
@@ -639,6 +640,8 @@ export class Mover {
     const calm = whole ? 0.5 : 1
     // (bent low, or as it was recorded, there is no room for all of a temper's own bend)
     const bend = this.how && whole ? calm * room(a, act) : calm
+    // (a temper leans as it goes: standing, most of it is left out)
+    const lean = m.lean - (this.walking ? 0 : 0.7 * this.leant)
     if (!this.walking) {
       if (posture === 'stand') p.hy -= (m.crouch * calm) / f.k
       this.stands(p)
@@ -662,10 +665,10 @@ export class Mover {
     p.hx -= this.sway * 0.02
     p.bx += this.rise * 0.55
     p.nx -= this.rise * 0.25
-    if (clip) playClip(clip, this.through, body, f, p, this.want, this.left, m.lean * bend, m.bow * bend, whole, ON_GROUND.has(posture) && act?.id !== 'press' ? this.back : -1)
+    if (clip) playClip(clip, this.through, body, f, p, this.want, this.left, lean * bend, m.bow * bend, whole, ON_GROUND.has(posture) && act?.id !== 'press' ? this.back : -1)
     else {
-      body.trunk(p, m.lean * bend, m.bow * bend)
-      if (posture !== 'lie' && !this.walking) this.stretch(p, m.lean * bend, m.bow * bend, posture === 'stand')
+      body.trunk(p, lean * bend, m.bow * bend)
+      if (posture !== 'lie' && !this.walking) this.stretch(p, lean * bend, m.bow * bend, posture === 'stand')
       // (on the way down to a seat hands go to where the thighs will be, not to where they are)
       if (posture !== 'stand' && this.glide > 0) for (const s of [0, 1] as const) body.legTo(s, this.want[s].x, this.want[s].y, this.want[s].z, this.want[s].p, this.want[s].yaw, this.want[s].kn)
       body.arms(p)

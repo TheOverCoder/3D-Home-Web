@@ -11,12 +11,13 @@ import type { Hand } from './ways'
 /** What it adds to a walk, a run and to how they hold themselves. */
 export const goingOf = (t: Temper): Going & Partial<Manner> => howOf(t).walk
 /** How they do things: their own way (ways.ts, HANDS) with their temper over it. None of both: nothing. */
-export function handOf(own: Hand | undefined, t?: Temper): { hand?: Hand; how?: Doing } {
-  if (!t || t.every((v) => Math.abs(v) < 0.02)) return { hand: own }
-  const how = howOf(t).act
+export function handOf(own: Hand | undefined, t?: Temper): { hand?: Hand; how?: Doing; leant: number } {
+  if (!t || t.every((v) => Math.abs(v) < 0.02)) return { hand: own, how: undefined, leant: 0 }
+  const { act: how, walk } = howOf(t)
   const k = own?.key ?? {}
   return {
     how,
+    leant: walk.lean ?? 0,
     hand: {
       he: own?.he ?? '',
       pace: clamp((own?.pace ?? 1) * (1 + how.pace), 0.6, 1.5),
@@ -28,7 +29,8 @@ export function handOf(own: Hand | undefined, t?: Temper): { hand?: Hand; how?: 
       key: {
         ...k,
         bx: (k.bx ?? 0) + how.lean,
-        nx: (k.nx ?? 0) - how.chin,
+        // (the back forward, the eyes still on whoever is before them)
+        nx: (k.nx ?? 0) - how.chin - 0.8 * Math.max(0, how.lean),
         nz: (k.nz ?? 0) + how.tilt,
         // (the weight on one hip, the shoulders over it the other way)
         pz: (k.pz ?? 0) + how.hip,
