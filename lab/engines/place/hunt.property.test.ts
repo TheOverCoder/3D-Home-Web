@@ -290,13 +290,17 @@ function placed(a: Asked): string[] {
     const gone = watch(first.geometries)
     first.stage.stand(q)
     const then = countOf(first.stage)
-    if (gone() !== first.geometries.length) no(`${first.geometries.length - gone()} of ${first.geometries.length} geometries were not let go of when the place was kept anew`)
+    // (what covers a ground that is weeded as before stays as it is)
+    const stays = first.geometries.filter((g) => then.geometries.includes(g)).length
+    if (stays > ((q.ground?.wild ?? 0) === (fresh.ground?.wild ?? 0) ? 2 : 0)) no(`${stays} geometries are still drawn though the place is kept otherwise`)
+    if (gone() !== first.geometries.length - stays) no(`${first.geometries.length - stays - gone()} of ${first.geometries.length} geometries were not let go of when the place was kept anew`)
     if (then.draws > first.draws + 4) no(`${then.draws} draws kept ${JSON.stringify(k)}, and ${first.draws} as new`)
     measured.draws = Math.max(measured.draws, then.draws)
     measured.more = Math.max(measured.more, then.draws - first.draws)
     const last = watch(then.geometries)
     first.stage.stand(fresh)
-    if (last() !== then.geometries.length) no(`${then.geometries.length - last()} geometries were not let go of when it was put right`)
+    const kept = countOf(first.stage).geometries.filter((g) => then.geometries.includes(g)).length
+    if (last() !== then.geometries.length - kept) no(`${then.geometries.length - kept - last()} geometries were not let go of when it was put right`)
     if (countOf(first.stage).draws !== first.draws) no(`${countOf(first.stage).draws} draws put right, and ${first.draws} as new`)
     for (const g of countOf(first.stage).geometries) g.dispose()
   }

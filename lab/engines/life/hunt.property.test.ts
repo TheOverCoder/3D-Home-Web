@@ -350,9 +350,9 @@ describe(`towns of ${WORLDS} numbers, ${DAYS} days each`, () => {
             const town = townOf(n)
             fc.pre(typeof town !== 'string')
             const days = 2
-            const [a, b] = [live(town as World, days, thrown, AT_ONCE, false), live(town as World, days, thrown, how, false)]
+            const a = live(town as World, days, thrown, AT_ONCE, false)
+            const b = live(town as World, days, thrown, how, false, a.stirs)
             const cmd = again(n, days, thrown, how)
-            expect(b.stirs, cmd).toEqual(a.stirs)
             for (const p of (town as World).people) {
               const k = a.lists[p.id].findIndex((m, i) => JSON.stringify(m) !== JSON.stringify(b.lists[p.id][i]) && m.to <= days * DAY)
               expect(

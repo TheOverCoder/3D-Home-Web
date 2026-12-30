@@ -344,21 +344,21 @@ export class Restore {
   private fly(d: Deed | null, dur: number): Promise<void> {
     const { cam, orbit } = this.s
     const from: [THREE.Vector3, THREE.Vector3] = [orbit.target.clone(), cam.position.clone()]
-    let to: [THREE.Vector3, THREE.Vector3]
+    // (where all of it is seen from; then the camera is put back, to fly there)
+    this.s.framed()
+    let to: [THREE.Vector3, THREE.Vector3] = [orbit.target.clone(), cam.position.clone()]
+    orbit.target.copy(from[0])
+    cam.position.copy(from[1])
     if (d) {
       const way = cam.position.clone().sub(orbit.target)
       // (as far as shows a house and what stands by it, on a screen of this shape: `Things.look` has the same)
       const round = 2 * (d.r + 6)
       const aspect = this.s.canvas.clientWidth / Math.max(1, this.s.canvas.clientHeight)
       const all = Math.max(5 + round * 0.12, (round * 0.53) / aspect) / Math.tan((cam.fov * Math.PI) / 360) + round * 0.35
-      const far = Math.min(orbit.maxDistance, Math.max(orbit.minDistance, all))
+      // (never further than all of it is seen from: a deed over the whole place would send the camera away)
+      const far = Math.min(orbit.maxDistance, to[0].distanceTo(to[1]), Math.max(orbit.minDistance, all))
       const target = new THREE.Vector3(d.at[0], 1.8, d.at[1])
       to = [target, target.clone().addScaledVector(way.normalize(), far)]
-    } else {
-      this.s.framed()
-      to = [orbit.target.clone(), cam.position.clone()]
-      orbit.target.copy(from[0])
-      cam.position.copy(from[1])
     }
     this.land()
     orbit.enabled = false

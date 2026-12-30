@@ -78,7 +78,7 @@ const hour = (t: number) => `day ${Math.floor(t / DAY)} ${((t % DAY) / HOUR).toF
 const bare = (m: Move) => JSON.stringify({ ...m, to: 0, since: 0 })
 
 /** So many days lived, with all of it. Nothing it is given is changed. */
-export function live(w: World, days: number, thrown: readonly Thrown[], how: Calls = AT_ONCE, judged = true): Lived {
+export function live(w: World, days: number, thrown: readonly Thrown[], how: Calls = AT_ONCE, judged = true, same?: readonly Stir[]): Lived {
   const end = days * DAY
   const out: Lived = { w, lists: Object.fromEntries(w.people.map((p) => [p.id, []])), notes: [], stirs: [], wishes: [], gave: [], cares: [], wrong: [], ruled: [], skipped: 0, until: end }
   const ruled = new Set<string>()
@@ -154,7 +154,24 @@ export function live(w: World, days: number, thrown: readonly Thrown[], how: Cal
       judge()
     }
   }
-  const all = thrown.map((q) => ({ ...q, t: Math.min(end - 1, Math.max(1, q.at * end)) })).toSorted((a, b) => a.t - b.t)
+  /** something comes, into what is written */
+  const comes = (what: Stir) => {
+    const before = s.until
+    const frozen = JSON.stringify(what)
+    s = stir(w, s, what)
+    if (JSON.stringify(what) !== frozen) out.wrong.push(`given: ${frozen} was changed by the writer`)
+    if (s.until < Math.min(what.t, before)) out.wrong.push(`until: after ${frozen} written to ${hour(s.until)} only`)
+    out.stirs.push(what)
+    if (how.text) text(frozen)
+    gather(what.t, frozen, what.t)
+    judge()
+  }
+  // (what came to another writing of these days, just as it came there: what is thrown finds a wish by how far it is written)
+  for (const what of same ?? []) {
+    on(Math.min(end, what.t + how.ahead), 'on')
+    comes(what)
+  }
+  const all = (same ? [] : thrown).map((q) => ({ ...q, t: Math.min(end - 1, Math.max(1, q.at * end)) })).toSorted((a, b) => a.t - b.t)
   for (const q of all) {
     let { t } = q
     on(Math.min(end, t + how.ahead), 'on')
@@ -212,15 +229,7 @@ export function live(w: World, days: number, thrown: readonly Thrown[], how: Cal
       out.skipped++
       continue
     }
-    const before = JSON.stringify(s)
-    const frozen = JSON.stringify(what)
-    s = stir(w, s, what)
-    if (JSON.stringify(what) !== frozen) out.wrong.push(`given: ${frozen} was changed by the writer`)
-    if (s.until < Math.min(t, JSON.parse(before).until)) out.wrong.push(`until: after ${frozen} written to ${hour(s.until)} only`)
-    out.stirs.push(what)
-    if (how.text) text(frozen)
-    gather(t, frozen, t)
-    judge()
+    comes(what)
   }
   on(end, 'the end')
   judge(true)

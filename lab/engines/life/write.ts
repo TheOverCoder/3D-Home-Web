@@ -416,6 +416,11 @@ function put(d: Desk, who: string, m: Move, at: number, by?: 1) {
     // (an answer to the player is as long as it was: until the next thing begins they stand and look about)
     l.push(stands(was.at, was.yaw, was.to, m.from, was))
     d.mind.made[who].push([was.to, m.from])
+  } else if (l.length > 1 && was.offer && !was.way && m.from - was.from < 1e-6) {
+    // (called away in the very moment it began: it never was, and nobody is told of it)
+    l.pop()
+    d.mind.made[who].pop()
+    d.notes = d.notes.filter((n) => n.who !== who || n.t !== was.from || n.did !== was.offer)
   } else l[l.length - 1] = { ...was, to: m.from }
   l.push(m)
   d.mind.made[who].push(by ? [at, m.to, by] : [at, m.to])
