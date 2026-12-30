@@ -51,23 +51,28 @@ test('in somebody’s rooms: who lives there, and others only together with them
 
 test('under a roof what needs dry weather goes on in the rain, alone and together; in the open it does not', () => {
   const seen = { alone: 0, together: 0, through: 0 }
+  let stayed = 0
   for (const { w } of towns) {
     const s = lived(w)
-    const dry = lived(w, [])
+    const dry = write(w, begin(w), DAY)
     for (const { m } of all(w, s)) {
       const rain = RAINS.find((r) => r.kind === 'rain' && arrives(m) > r.t + 5 && arrives(m) < r.to - 20)
       if (!rain || !at(w, m)?.roof) continue
       if (byId(w.rows.offers, m.offer)?.dry) seen.alone++
       if (m.scene) seen.together++
     }
-    // (who was at it there when the rain began is not called away)
-    const [first] = RAINS
-    for (const p of w.people) {
-      const m = dry.lists[p.id].find((q) => arrives(q) < first.t && q.to > first.t + 6)
-      if (!m || !at(w, m)?.roof) continue
-      seen.through++
-      expect(s.lists[p.id].find((q) => q.from === m.from)?.to, p.id).toBeGreaterThan(first.t + 6)
+    // (who was at it there when the rain began is not called away, but for one in whose way another now stands)
+    for (let h = 8; h < 20; h++) {
+      const t = h * HOUR
+      const wet = write(w, stir(w, dry, { kind: 'rain', t, to: t + 3 * HOUR }), t + HOUR)
+      for (const p of w.people) {
+        const m = dry.lists[p.id].find((q) => arrives(q) < t && q.to > t + 6)
+        if (!m || !at(w, m)?.roof || !byId(w.rows.offers, m.offer)?.dry) continue
+        seen.through++
+        if (wet.lists[p.id].find((q) => q.from === m.from)!.to > t + 6) stayed++
+      }
     }
   }
+  expect(stayed / seen.through).toBeGreaterThan(0.75)
   expect(Object.values(seen).every((k) => k > 0), JSON.stringify(seen)).toBe(true) // prettier-ignore
 }, 60_000)
