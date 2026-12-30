@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { build, type Thing } from '../base/thing'
 import { furnish } from '../furniture/room'
-import { FY, inRoom, within, type RoomIn } from '../life/rooms'
+import { FY, inRoom, T, within, type RoomIn } from '../life/rooms'
 import { sculptGlow } from '../../../src/lib/sculpt'
 import type { Place } from './engine'
 import { still, type PlaceStage } from './stage'
@@ -21,13 +21,25 @@ const ray = (cam: THREE.Camera, x: number, y: number) => (CASTER.setFromCamera(n
  *  light; a few materials more are compiled the first time a home is opened. */
 const LAMPLIT = 0.62
 const WARM = new THREE.Color(0.022, 0.011, 0.002)
-/** A room's thing as it is lit so. `wall`: what glows in a wall is the picture of day in its windows, which must not shine
- *  at night: it is as any painted thing there, in the night's own light. */
-export function lamplit(t: Thing, wall: boolean): Thing {
+/** A room's thing as it is lit so. `room`: it is a wall, and this says what of it is in the room. What glows in a wall is a
+ *  lamp on it, which stays lit, or the picture of day in its windows, which must not shine at night: that lies in the wall
+ *  and behind it, and is as any painted thing there, in the night's own light. */
+export function lamplit(t: Thing, room?: (x: number, y: number, z: number) => boolean): Thing {
   const parts = Object.fromEntries(
-    Object.entries(t.parts).map(([k, p]) => {
+    Object.entries(t.parts).flatMap(([k, p]) => {
       const { glow, ...plain } = p.material ?? {}
-      return [k, { ...p, material: glow ? (wall ? plain : p.material) : { ...plain, glow: LAMPLIT } }]
+      if (!glow) return [[k, { ...p, material: { ...plain, glow: LAMPLIT } }]]
+      if (!room) return [[k, p]]
+      // (a triangle with a corner in the wall is the window's)
+      const [lamp, day] = [p.shape.clone(), p.shape.clone()]
+      const at = (v: number) => room(p.shape.p[v * 3], p.shape.p[v * 3 + 1], p.shape.p[v * 3 + 2])
+      lamp.i = []
+      day.i = []
+      for (let n = 0; n < p.shape.i.length; n += 3) {
+        const tri = p.shape.i.slice(n, n + 3)
+        ;(tri.every(at) ? lamp : day).i.push(...tri)
+      }
+      return [...(day.i.length ? [[k, { ...p, shape: day, material: plain }]] : []), ...(lamp.i.length ? [[`${k} lamp`, { ...p, shape: lamp }]] : [])]
     }),
   )
   return { ...t, parts }
@@ -116,11 +128,12 @@ export class Homes {
     if (s) return s
     const m = furnish(r.values, r.seed, undefined, r.ask)
     const root = new THREE.Group()
-    const body = build(lamplit(m.b.done(6, false), false))
+    const body = build(lamplit(m.b.done(6, false)))
     root.add(body.root)
     s = { lit: [], root, walls: [], tris: body.tris }
     for (const [wall, b] of Object.entries(m.walls ?? {})) {
-      const w = build(lamplit(b.done(6, false), true))
+      // (a hair inside the wall's face: what hangs on it, not what is in it)
+      const w = build(lamplit(b.done(6, false), wall === 'back' ? (_x, _y, z) => z > -m.hz + 0.004 : (x) => x < m.hx - 0.004))
       root.add(w.root)
       s.tris += w.tris
       if (wall === 'back' || wall === 'right') s.walls.push({ mesh: w.root, wall })
@@ -168,6 +181,9 @@ export class Homes {
     this.work(6)
     const r = this.rooms.find((q) => q.house === this.open)
     const s = r && this.made.get(r.house)
+    // (it does not rain or snow into a room, though its roof is not drawn: nothing falls over it at all, or what falls on
+    // the roof would be seen before the room from above)
+    if (this.stage.weather) this.stage.weather.dry = r && s ? { at: r.at, yaw: r.yaw, half: [r.half[0] + T, r.half[1] + T], top: 99 } : null
     if (!r || !s) return
     // (the warmth of its lamps, as far as the place's lamps are lit)
     for (const mat of s.lit) mat.emissive.copy(WARM).multiplyScalar(Math.min(1, sculptGlow()))

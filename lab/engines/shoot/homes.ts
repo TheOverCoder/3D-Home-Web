@@ -23,11 +23,12 @@ import { begin, write } from '../../../src/life/write'
 // `node lab/engines/shoot/people.mjs <baked> job.json out.png lab/engines/shoot/homes.ts`, job: { W, H, n, cols?, shots }.
 // A shot: `two` (two in one room), `door` (one in the doorway of a closed home), `tv` (one before the television),
 // `cut` (an open home from its cut side); `hour` lights it otherwise (22: night), `far`, `up` and `side` move the camera,
-// `house` asks for one home, `k` for a later moment, `offer` for somebody who does that (a row's name) in a `cut`.
+// `house` asks for one home, `k` for a later moment, `offer` for somebody who does that (a row's name) in a `cut`; `rain`
+// and `winter`: it rains, or snows. The job's `style` is the place's kind (a town otherwise).
 
-type Shot = { what: 'two' | 'door' | 'tv' | 'cut'; hour?: number; far?: number; up?: number; side?: number; k?: number; house?: string; offer?: string }
-const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
-;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; cols?: number; shots: Shot[] }) => {
+type Shot = { what: 'two' | 'door' | 'tv' | 'cut'; hour?: number; far?: number; up?: number; side?: number; k?: number; house?: string; offer?: string; rain?: boolean; winter?: boolean }
+const TOWN = { life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
+;(window as unknown as { shoot: unknown }).shoot = async (o: { W: number; H: number; n: number; style?: string; cols?: number; shots: Shot[] }) => {
   const file = async (p: string) => (await fetch(`/bin/${p}`)).arrayBuffer()
   await loadClips('/bin/library.bin').catch(() => {})
   const store = new Store(JSON.parse(new TextDecoder().decode(await file('parts.json'))) as Card[], file)
@@ -37,7 +38,7 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
   r.setScissorTest(true)
   tone(r)
   const n = o.n
-  const plan = place.make(settled(place, { ...surprise(place, n, { style: 'town' }).values, ...TOWN }), n)
+  const plan = place.make(settled(place, { ...surprise(place, n, { style: o.style ?? 'town' }).values, ...TOWN, where: o.style ?? 'town' }), n)
   const got = worldOf(n, plan, ROWS, PEOPLE, true)
   if (!got.world) return got.why
   const { world, rooms = [] } = got
@@ -160,7 +161,12 @@ const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', squ
       c.lookAt((x + tv[0]) / 2, 0.8, (z + tv[2]) / 2)
     }
     homes.step(c, null)
+    g.weather.season = shot.winter ? 'winter' : 'spring'
+    g.weather.rain = shot.rain ? 1 : 0
     g.step(m.t, 0, true)
+    // (what falls is not drawn in a still: here it is, all of it at once)
+    g.weather.calm = false
+    g.weather.step(Infinity, c.position, c.getWorldDirection(new THREE.Vector3()))
     s.background = new THREE.Color(g.sky()[0])
     const [px, py] = [(k % cols) * w, o.H - (Math.floor(k / cols) + 1) * h]
     r.setViewport(px, py, w, h)

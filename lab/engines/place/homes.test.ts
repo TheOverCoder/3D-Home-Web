@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Shape } from '../../../src/lib/sculpt'
 import { expect, test } from 'vitest'
 import { settled, surprise } from '../base/engine'
 import { furnish, room } from '../furniture/room'
@@ -14,12 +15,22 @@ test('an open room by its own lamps: its things glow their own colours, and the 
   const v = room.settle!({ ...surprise(room, 4).values, room: 'living', shape: 'plain', entry: 'back', season: 'none' })
   const r = furnish(v, 4, undefined, { fit: [5, 4], home: true, apart: true })
   const [inside, wall] = [r.b.done(6, false), r.walls!.back!.done(6, false)]
-  // (there is a window's picture in the wall, glowing as the furniture engine makes it)
-  expect(Object.values(wall.parts).some((p) => p.material?.glow)).toBe(true)
-  expect(Object.values(lamplit(wall, true).parts).filter((p) => p.material?.glow === 1.5)).toEqual([])
-  for (const p of Object.values(lamplit(inside, false).parts)) expect(p.material?.glow).toBeGreaterThan(0)
+  // (there is a window's picture in the wall, glowing as the furniture engine makes it: in the room's light it does not)
+  const glows = (t: typeof wall) =>
+    Object.values(t.parts)
+      .filter((p) => p.material?.glow === 1.5)
+      .reduce((n, p) => n + p.shape.i.length, 0)
+  expect(glows(wall)).toBeGreaterThan(0)
+  expect(glows(lamplit(wall, (_x, _y, z) => z > -r.hz + 0.004))).toBe(0)
+  for (const p of Object.values(lamplit(inside).parts)) expect(p.material?.glow).toBeGreaterThan(0)
+  // (a lamp on that wall, a hand out into the room, is lit all the same, and the window beside it is not)
+  const lamp = new Shape().add(wall.parts.glow.shape.clone().place([0, 0, 0.1]))
+  const both = lamplit({ ...wall, parts: { ...wall.parts, glow: { ...wall.parts.glow, shape: wall.parts.glow.shape.clone().add(lamp) } } }, (_x, _y, z) => z > -r.hz + 0.004)
+  expect(both.parts['glow lamp'].material?.glow).toBe(1.5)
+  expect(both.parts['glow lamp'].shape.i.length).toBe(lamp.i.length)
+  expect(both.parts.glow.material?.glow).toBeUndefined()
   // (and nothing but the materials is another: the same shapes)
-  expect(Object.values(lamplit(inside, false).parts).map((p) => p.shape)).toEqual(Object.values(inside.parts).map((p) => p.shape))
+  expect(Object.values(lamplit(inside).parts).map((p) => p.shape)).toEqual(Object.values(inside.parts).map((p) => p.shape))
 })
 
 const town = () => {
@@ -33,6 +44,7 @@ const town = () => {
     plan,
     root: new THREE.Group(),
     apart: new Set<string>(),
+    weather: { dry: null as { at: readonly [number, number]; top: number } | null },
     stood: 0,
     *standing(p: typeof plan) {
       yield
@@ -94,7 +106,13 @@ test('a home opens and shuts without the place being stood again: only its house
   expect(less).toBeLessThan(all)
   homes.show(rooms[1].house)
   expect(homes.open).toBe(rooms[1].house)
+  // (and no rain falls into the open one: the weather is told its box)
+  homes.step(cam, null)
+  expect(stage.weather.dry?.at).toEqual(rooms[1].at)
+  expect(stage.weather.dry?.top).toBeGreaterThan(2)
   homes.show(null)
+  homes.step(cam, null)
+  expect(stage.weather.dry).toBe(null)
   expect(drawn()).toBe(all)
   expect(stage.stood).toBe(1)
 })
