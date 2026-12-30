@@ -2,6 +2,9 @@ import { settled, surprise } from '../base/engine'
 import place from '../place/engine'
 import { ALL, EVENT_WORDS } from './events'
 import { PEOPLE } from './lives'
+import { PARTS } from '../../people/engine/parts'
+import type { Card } from '../../people/engine/rules'
+import { folk } from './who'
 import { worldOf } from './of-place'
 import { arrives, within } from '../../../src/life/read'
 import { DAY, HOUR, INSIDE, byId, type Box, type Move, type Note, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from '../../../src/life/rows'
@@ -20,13 +23,15 @@ import { begin, stir, write } from '../../../src/life/write'
 /** As the page makes it (page/joins.ts): five homes, what its people need, nobody but the five. */
 const TOWN = { where: 'town', life: true, houses: 5, people: 0, hour: 'day', square: true, years: 0, neglect: 0 }
 const towns = new Map<string, World | string>()
-/** A place made to live in as the writer knows it; a text: why nobody can live there. `style`: another kind of place. */
-export function townOf(n: number, style = 'town'): World | string {
-  const key = `${style} ${n}`
+const cards = new Map(PARTS.map((p) => [p.id, p as Card]))
+/** A place made to live in as the writer knows it; a text: why nobody can live there. `style`: another kind of place. `many`:
+ *  so many random people in place of the five neighbours. */
+export function townOf(n: number, style = 'town', many = 0): World | string {
+  const key = `${style} ${n} ${many}`
   const was = towns.get(key)
   if (was) return was
   const plan = place.make(settled(place, { ...surprise(place, n, { style }).values, ...TOWN, where: style }), n)
-  const r = worldOf(n, plan, ALL, PEOPLE)
+  const r = worldOf(n, plan, ALL, many ? folk(cards, n, many).people : PEOPLE)
   const out = r.world ?? r.why
   if (towns.size > 40) towns.clear()
   towns.set(key, out)
@@ -855,5 +860,5 @@ export function seen(v: Lived, days: number): Seen {
 }
 
 /** What a failure says, so that it is seen again in one command. */
-export const again = (n: number, days: number, thrown: readonly Thrown[], how: Calls, more: { left?: number | null; month?: number } = {}, style = 'town') =>
-  `HUNT_AGAIN='${JSON.stringify({ n, days, thrown, how, ...(more.left === null || more.left === undefined ? {} : { left: more.left }), ...(more.month ? { month: more.month } : {}), ...(style === 'town' ? {} : { style }) })}' npx vitest run lab/engines/life/hunt.property.test.ts -t again`
+export const again = (n: number, days: number, thrown: readonly Thrown[], how: Calls, more: { left?: number | null; month?: number; many?: number } = {}, style = 'town') =>
+  `HUNT_AGAIN='${JSON.stringify({ n, days, thrown, how, ...(more.left === null || more.left === undefined ? {} : { left: more.left }), ...(more.month ? { month: more.month } : {}), ...(more.many ? { many: more.many } : {}), ...(style === 'town' ? {} : { style }) })}' npx vitest run lab/engines/life/hunt.property.test.ts -t again`

@@ -158,19 +158,21 @@ export function lacks(sites: readonly Site[], rows: Rows, people: readonly Perso
   return [...things].filter((t) => !has.has(t) && !(kinds.has(t) && !(SORTS as readonly string[]).includes(t)) && !STANDS_FOR[t]?.some((s) => has.has(s)))
 }
 
-/** A door for everyone: a child lives with the grown one it likes best, whoever sells lives at the shop, a home is for one
+/** Whose house it may be: a grown one; of whom no age is said, whoever is no child. */
+const heads = (p: Person) => !p.kid && (p.age ?? 18) >= 18
+/** A door for everyone: a child (and a youth) lives with the grown one it likes best, whoever sells lives at the shop, a home is for one
  *  household, then for two; who is left over comes by the road. */
 function settle(people: readonly Person[], sites: readonly Site[], shops: ReadonlySet<string>, rows: Rows): Person[] {
   const doors = sites.filter((s) => s.sort === 'home')
   const shop = doors.filter((s) => shops.has(s.thing))
   const roads = sites.filter((s) => s.sort === 'road')
-  const grown = people.filter((p) => !p.kid)
-  const heads = grown.length ? grown : people
-  const house = new Map(heads.map((p) => [p.id, [p.id]]))
+  const grown = people.filter(heads)
+  const own = grown.length ? grown : people
+  const house = new Map(own.map((p) => [p.id, [p.id]]))
   for (const k of people)
     if (!house.has(k.id)) {
       const love = (p: Person) => (k.friends[p.id] ?? 0) + (p.friends[k.id] ?? 0)
-      house.get(heads.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!.push(k.id)
+      house.get(own.reduce((a, b) => (love(b) > love(a) ? b : a)).id)!.push(k.id)
     }
   const homes = new Map<string, string>()
   const lives = new Map<string, number>()

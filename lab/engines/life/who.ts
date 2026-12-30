@@ -8,6 +8,7 @@ import { isGrown, isWoman } from '../../people/engine/touches'
 import { dice } from '../base/dice'
 import { kilosOf, strongIn } from '../motion/load'
 import { waysFor } from '../motion/ways'
+import { NAMES } from './lives'
 
 // Between the made body and the sheet (src/life/who.ts): a figure read as the sheet needs it, how fit it is, a strength set by
 // hand turned back into a body, and a sheet as a person of a living world. A random person is one call: `someone`. What is
@@ -97,4 +98,41 @@ export function personOf(s: Sheet, name: string, id = `who${s.seed}`): Person {
     age,
     tags: tagsIn(s),
   }
+}
+
+/** A mother or a father is so much older, in years; when nobody is, the oldest grown one. */
+const PARENT = [18, 48] as const
+/** So many people for one place: those that are given (by their wishes, with a `who`), and random ones after them. They have
+ *  names, know one another a little, and each who is under 18 has a parent among them, with whom they live (of-place.ts): so
+ *  there is always somebody grown. The same number and the same given ones: the same people. `looks`: their bodies, by id. */
+export function folk(cards: Map<string, Card>, n: number, count: number, given: readonly Wish[] = []): { people: Person[]; looks: Record<string, Wish> } {
+  const d = dice(n).of('folk')
+  const looks: Record<string, Wish> = {}
+  const people: Person[] = []
+  const add = (w: Wish) => {
+    const s = sheetIn(w)
+    const names = NAMES[s.body.she ? 1 : 0].filter((q) => people.every((p) => p.name !== q))
+    let id = `who${s.seed}`
+    while (looks[id]) id += 'b'
+    looks[id] = w
+    people.push(personOf(s, d.pick(names.length ? names : NAMES[s.body.she ? 1 : 0]), id))
+  }
+  given.slice(0, count).forEach(add)
+  const grown = (p: { age?: number }) => p.age! >= 18
+  for (let k = 0; people.length < count; k++) {
+    const w = someone(cards, Math.floor(d.of('one').of(k)() * 2 ** 31))
+    // (the last place is kept for a grown one, while there is none; tried a hundred times at most)
+    if (people.length < count - 1 || people.some(grown) || grown(w.figure) || k > 100) add(w)
+  }
+  const know = d.of('know')
+  const friends = Object.fromEntries(people.map((p) => [p.id, {} as Record<string, number>]))
+  for (const [k, a] of people.entries()) for (const b of people.slice(k + 1)) friends[a.id][b.id] = friends[b.id][a.id] = Math.round(know.in(0, 0.6) * 100) / 100
+  for (const p of people) {
+    if (grown(p)) continue
+    const all = people.filter(grown)
+    const may = all.filter((q) => q.age! - p.age! >= PARENT[0] && q.age! - p.age! <= PARENT[1])
+    const parent = may.length ? know.pick(may) : all.toSorted((a, b) => b.age! - a.age!)[0]
+    if (parent) friends[p.id][parent.id] = friends[parent.id][p.id] = 1
+  }
+  return { people: people.map((p) => ({ ...p, friends: friends[p.id] })), looks }
 }
