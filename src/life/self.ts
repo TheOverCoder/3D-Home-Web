@@ -13,8 +13,8 @@ export type Self = {
   is: Sex
   /** how much of the body is of who they are (0 to 1) */
   turned: number
-  /** all the way, and much more besides: it is seen that a lot was done */
-  full?: true
+  /** all the way, and much more besides: it is seen that a lot was done (of a hand: false, not all the way) */
+  full?: boolean
 }
 export const changed = (s: Self) => s.born !== s.is
 
@@ -109,8 +109,9 @@ export type Taste = {
   /** how often they do and wear what nobody expects of them */
   surprise: number
   /** what is always on them, whatever else is worn */
-  mark: 'hat' | 'neck' | 'glasses' | 'jewel' | null
+  mark: (typeof MARKS)[number] | null
 }
+export const MARKS = ['hat', 'neck', 'glasses', 'jewel'] as const
 export const TASTE = { loyal: 0.04, always: 0.97, fond: [0.15, 0.5], surprise: [0.05, 0.4], style: 0.12, mark: 0.18 } as const
 /** The styles one may keep to: ids of the dresser's occasions that are a style and not weather. */
 export const STYLES = ['sport', 'city', 'folk', 'old', 'party', 'work', 'summer', 'sunday'] as const
@@ -127,7 +128,7 @@ export function tasteIn(seed: number, b: Pick<Body, 'muscle' | 'weight'>, s: Sel
     style,
     neat: clamp(0.5 + 0.55 * d.of('neat').bell(), 0, 1),
     surprise: d.of('surprise').in(...TASTE.surprise),
-    mark: m.yes(TASTE.mark) ? m.pick(['hat', 'neck', 'glasses', 'jewel'] as const) : null,
+    mark: m.yes(TASTE.mark) ? m.pick(MARKS) : null,
     ...hand,
   }
 }

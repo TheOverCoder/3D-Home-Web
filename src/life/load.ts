@@ -25,7 +25,8 @@ export type Build = {
   /** what they weigh, kilos */
   kg: number
   age: number
-  she?: boolean
+  /** a woman; or how much of the strength is a woman's (0 to 1), of whoever is between the two */
+  she?: boolean | number
   /** how trained they are: 0 as most are, 1 a lifter */
   trained?: number
 }
@@ -33,7 +34,8 @@ export type Build = {
 export function strongOf({ kg, age, she, trained = 0 }: Build): number {
   // (a child: a share of its own weight, more with the years)
   if (age < 16) return kg * (0.25 + 0.025 * Math.max(0, age - 4))
-  const [plain, best] = she ? [0.6, 1.6] : [0.9, 2.3]
+  const hers = Number(she ?? 0)
+  const [plain, best] = [0.9 * (1 - hers) + 0.6 * hers, 2.3 * (1 - hers) + 1.6 * hers]
   const years = age <= 45 ? 1 : Math.max(0.55, 1 - (age - 45) * 0.0115)
   return kg * (plain + (best - plain) * trained) * years
 }

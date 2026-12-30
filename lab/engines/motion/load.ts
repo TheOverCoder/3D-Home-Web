@@ -1,4 +1,6 @@
 import { paceWith, strongOf } from '../../../src/life/load'
+import type { Figure as Whole } from '../../people/engine/people'
+import { isGrown, isWoman } from '../../people/engine/touches'
 import type { Act } from './act'
 import type { Manner } from './gait'
 import { IN, type Pose } from './pose'
@@ -78,12 +80,14 @@ export const liftOf = (carry: Act | undefined): string | null => {
 export const paceUnder = paceWith
 
 /** A figure of ../../people/engine/people.ts, as much of it as strength comes of. */
-type Figure = { height: number; age: number; frame: number; weight: number; muscle: number }
+type Figure = Pick<Whole, 'height' | 'age' | 'frame' | 'weight' | 'muscle' | 'is' | 'went'>
 /** What they weigh, kilos: by their height, and what `weight` and `muscle` add to it. */
 export const kilosOf = (f: Figure) => {
   const grown = Math.min(1, Math.max(0, (f.age - 6) / 12))
   const bmi = 15.5 + 6.5 * grown + (4 + 2 * Math.max(0, f.weight)) * f.weight * (0.5 + 0.5 * grown) + 2 * Math.max(0, f.muscle)
   return bmi * f.height ** 2
 }
+/** How much of their strength is a woman's: all or none, or as far as it went, of whoever changed. */
+const hers = (f: Figure) => (f.went && isGrown(f) ? (isWoman(f) ? f.went.strength : 1 - f.went.strength) : isWoman(f))
 /** The most this figure lifts once, kilos: out of its own mass, age and muscle, so a body and its list never differ. */
-export const strongIn = (f: Figure) => Math.round(strongOf({ kg: kilosOf(f), age: f.age, she: f.frame < 0.5, trained: Math.min(1, Math.max(0, f.muscle) / 1.6) }))
+export const strongIn = (f: Figure) => Math.round(strongOf({ kg: kilosOf(f), age: f.age, she: hers(f), trained: Math.min(1, Math.max(0, f.muscle) / 1.6) }))

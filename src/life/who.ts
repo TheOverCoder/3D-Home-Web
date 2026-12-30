@@ -1,6 +1,7 @@
 import { dice, type Dice } from '../lib/dice'
 import { loadOf, shareFor } from './load'
 import { HOUR } from './rows'
+import { COLOURS, MARKS, STYLES, TURNS, tasteIn, type Self, type Sex, type Taste } from './self'
 import { TAGS, oldEnough, oneOf, tagOf, type Tag, type TagId, type Tags } from './tags'
 import { CHARACTERS, isCharacter, type Character } from './temper'
 
@@ -20,17 +21,24 @@ export type Body = {
   weight: number
   muscle: number
   she: boolean
+  /** what they were born as and how far they went from it (none: they are as they were born) */
+  self?: Self
+  /** they cover their hair, out of faith: the dice give them no liking for a glass */
+  scarf?: true
   /** the most they lift once, kilos */
   strong: number
   /** the character that is seen in how they move (null: none); not said: thrown here */
   character?: Character | null
 }
 /** Where a liking came from. A card shows the liking and never says "because of the body". */
-export type Why = 'hand' | 'body' | 'age' | 'character' | 'dice' | { tag: string }
+export type Why = 'hand' | 'body' | 'age' | 'character' | 'dice' | /** nobody expects it of them */ 'surprise' | { tag: string }
 export type Like = { tag: string; /** as in `Tags` */ how: number; why: Why }
 export type Sheet = {
   seed: number
   body: Body
+  self: Self
+  /** how they like to dress, and how often they surprise */
+  taste: Taste
   /** 1 to 10 */
   strength: number
   /** ids of `BUILDS` and `TALLS` */
@@ -45,6 +53,9 @@ export type Sheet = {
 /** Only what a hand set; the dice never write it. A line that goes back to the dice is a key taken out. */
 export type Hand = {
   body?: Partial<Pick<Body, 'age' | 'height' | 'weight' | 'muscle'>>
+  /** who they are, how far they went and whether all the way; `born` beside `is` says all of it */
+  self?: Partial<Self>
+  taste?: Partial<Taste>
   strength?: number
   character?: Character | null
   life?: string
@@ -128,6 +139,28 @@ export const LEANS: readonly Lean[] = [
   // what goes with a thing they like already: read once, after all the others
   { gives: 'food', chance: 0.2, when: { likes: 'tv' } }, { gives: 'dance', chance: 0.25, when: { likes: 'music' } }, { gives: 'looks', chance: 0.2, when: { likes: 'sport' } },
 ]
+/** One in four grown people likes one thing that goes against what these lean to (`knits`, says nobody of a boxer). None of
+ *  them holds, or all of it is theirs already: any hobby they do not have. */
+export const AGAINST: { often: number; from: number; rows: readonly { when: When; likes: readonly TagId[] }[] } = {
+  often: 0.25,
+  from: 18,
+  rows: [
+    { when: MUSCULAR, likes: ['art', 'read', 'garden', 'cook'] },
+    { when: HEAVY, likes: ['dance', 'sport'] },
+    { when: { muscle: [-0.3, -0.6] }, likes: ['sport', 'work', 'fix'] },
+    { when: OLD, likes: ['dance', 'sport', 'play', 'phone'] },
+    { when: { age: [30, 24] }, likes: ['garden', 'rest', 'clean', 'read'] },
+    { when: { character: 'fighter' }, likes: ['art', 'love', 'garden'] },
+    { when: { character: 'romantic' }, likes: ['fix', 'sport'] },
+    { when: { character: 'dreamer' }, likes: ['work', 'fix', 'clean'] },
+    { when: { character: 'busy' }, likes: ['rest', 'play', 'nature'] },
+    { when: { character: 'shy' }, likes: ['dance', 'friends'] },
+    { when: { character: 'showman' }, likes: ['read', 'garden', 'rest'] },
+    { when: { character: 'grump' }, likes: ['love', 'play', 'dance'] },
+    { when: { character: 'careful' }, likes: ['play', 'sport'] },
+    { when: { character: 'playful' }, likes: ['clean', 'read', 'work'] },
+  ],
+}
 const EVERY: readonly Tag[] = TAGS.filter((t) => t.on !== 'act')
 /** What some body gives. Whether they like these never moves any other liking, so a body made heavier changes nothing else. */
 const OF_BODY: ReadonlySet<string> = new Set(LEANS.flatMap((l) => (l.when && ('weight' in l.when || 'muscle' in l.when) ? [l.gives] : [])))
@@ -190,9 +223,13 @@ export function sheetOf(seed: number, body: Body, hand: Hand = {}): Sheet {
   const character = given === undefined ? thrown() : given && old(given, age) ? given : null
   const hours = d.of('life')
   const group = HOURS.find((h) => age <= h.upTo)!
+  const is: Sex = body.she ? 'woman' : 'man'
+  const self = body.self ?? { born: is, is, turned: 0 }
   return {
     seed,
     body,
+    self,
+    taste: tasteIn(seed, body, self, hand.taste),
     strength: strengthOf(body.strong),
     build: BUILDS.find((b) => b.is(body))!.id,
     tall: tallOf(body),
@@ -220,6 +257,7 @@ function likesOf(d: Dice, body: Body, character: Character | null, hand: Hand): 
     by.set(l.gives, { p: 1 - (1 - was.p) * (1 - l.chance), why: first.has(l.gives) ? was.why : { tag: l.when.likes } })
     if (sure(l.gives) < 1) got.add(l.gives)
   }
+  if (body.scarf) got.delete('tipsy')
   const surest = (l: readonly string[]) => l.toSorted((a, b) => sure(a) - sure(b))
   // too many hobbies: the least sure go
   for (const id of surest([...got].filter(hobby)).slice(HOBBIES.most)) got.delete(id)
@@ -238,16 +276,28 @@ function likesOf(d: Dice, body: Body, character: Character | null, hand: Hand): 
   const others = may.filter((id) => hobby(id) && !got.has(id)).toSorted((a, b) => own.get(a)!.turn - own.get(b)!.turn)
   const disliked = new Set(others.slice(0, d.of('dislikes').pick([0, 1, 2], [5, 3, 2])))
 
+  // the one thing that nobody expects of them, beside all the others: whoever has none likes what they liked
+  const odd = ((): string | undefined => {
+    const o = d.of('surprise')
+    if (body.age < AGAINST.from || !o.yes(AGAINST.often)) return
+    const free = (id: string) => !got.has(id) && !disliked.has(id) && !HABITS.has(id)
+    const leant = AGAINST.rows.filter((q) => (holds(q.when, body, character) ?? 0) >= 0.5).flatMap((q) => q.likes.filter(free))
+    const all = leant.length ? [...new Set<string>(leant)] : may.filter((id) => free(id) && !OF_BODY.has(id))
+    // (each has a place of its own in the row: a body changed a little brings no other)
+    return all.toSorted((a, b) => o.of(a)() - o.of(b)())[0]
+  })()
+
   // ── the hand, over all of it: what it set is as it set it, and no other line moves but to keep two of their own ──
   const set = new Map(Object.entries(hand.tags ?? {}).filter(([id]) => may.includes(id as TagId)))
   const off = new Set(hand.off ?? [])
-  const before = new Set([...got, ...disliked])
+  const before = new Set([...got, ...disliked, ...(odd ? [odd] : [])])
   for (const id of may) if (set.has(id) || off.has(id)) void (got.delete(id), disliked.delete(id))
   const byHand = [...set].filter(([id, how]) => how > 0 && !HABITS.has(id)).length
   fill(byHand, (id) => set.has(id) || off.has(id), before)
   const likes: Like[] = may.flatMap((id): Like[] => {
     if (set.has(id)) return set.get(id) ? [{ tag: id, how: clamp(set.get(id)!, NEVER, LOVES), why: 'hand' }] : []
     if (disliked.has(id)) return [{ tag: id, how: DISLIKES, why: 'dice' }]
+    if (id === odd && !off.has(id)) return [{ tag: id, how: own.get(id)!.how, why: 'surprise' }]
     const { why } = by.get(id)!
     return got.has(id) ? [{ tag: id, how: why === 'body' ? LOVES : own.get(id)!.how, why }] : []
   })
@@ -266,8 +316,24 @@ export function readHand(v: unknown): Hand {
   const b = has(o.body)
   const body: Hand['body'] = kept({ age: num(b.age, 7, 80), height: num(b.height, 1, 2.1), weight: num(b.weight, -1, 1.5), muscle: num(b.muscle, -1, 1.6) })
   const level = num(o.strength, 1, 10)
+  const s = has(o.self)
+  const sex = (x: unknown): Sex | undefined => (x === 'woman' || x === 'man' ? x : undefined)
+  const self: Hand['self'] = kept({ born: sex(s.born), is: sex(s.is), turned: num(s.turned, ...TURNS.some), full: s.full === true || s.full === false ? s.full : undefined })
+  const t = has(o.taste)
+  const loyal = <T extends string>(x: unknown, all: readonly T[]) => {
+    const { id, often } = has(x)
+    return all.includes(id as T) ? { id: id as T, often: num(often, 0, 1) ?? 1 } : undefined
+  }
+  const taste: Hand['taste'] = kept({
+    ...Object.fromEntries((['tight', 'crossed', 'neat', 'surprise'] as const).map((k) => [k, num(t[k], 0, 1)])),
+    colour: loyal(t.colour, COLOURS.map((c) => c.id)), // prettier-ignore
+    style: t.style === null ? null : loyal(t.style, STYLES),
+    mark: t.mark === null ? null : MARKS.find((m) => m === t.mark),
+  })
   return kept({
     body: some(body),
+    self: some(self),
+    taste: some(taste),
     strength: level && Math.round(level),
     character: o.character === null || isCharacter(o.character) ? o.character : undefined,
     life: typeof o.life === 'string' && /^[a-z]{2,20}$/.test(o.life) ? o.life : undefined,
