@@ -1069,7 +1069,7 @@ export const creator = {
   ready: () => stocked,
   anyone: (seed: number) => anyone(cards, seed),
   /** Somebody else, in the place of whoever is there. */
-  meet: (w: Wish) => change({ ...NOTHING, ...w, name: 'דמות חדשה', made: undefined }),
+  meet: (w: Wish & { name?: string }) => change({ ...NOTHING, name: 'דמות חדשה', ...w, made: undefined }),
   people: () => Object.keys(WISHES),
   wait,
   /** opens the cloth engine on a garment (the page gives it) */

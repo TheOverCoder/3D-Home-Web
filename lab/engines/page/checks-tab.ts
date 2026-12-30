@@ -4,7 +4,10 @@ import { cardsIn } from '../checks/lived'
 import { settled, type Check, type Find, type Now, type Show, type Step, type Table, type Values } from '../checks/shape'
 import { beside, bugsOf, counted, isBad, isNot, openIn, saidOf, textOf, verdict, WEIGHTS, type Last, type Not, type Past } from './bugs'
 import { BUGS, fromLink, linkOf, sliced } from './checks'
+import { quietly } from './quiet'
 import { loadClips } from '../motion/clips'
+import type { Forty } from './forty-tab'
+import { numberIn } from './forty'
 import { chip, copy, el, h, keep, kept, row } from './ui'
 
 // The tab "בדיקות": a list of the checks (../checks), each with its settings, a press that runs it, and what it found; all that
@@ -17,28 +20,34 @@ const FEW = 6
 const BUILD = document.documentElement.dataset.build
 const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok()))
 const p = (text: string, className = 'note') => el('p', { className, textContent: text })
+type Live = { check: Check; find: Find }
 type Running = { check: Check; stop: boolean; step: Step }
 
 export class ChecksTab {
-  /** the bugs, a check, or the list of them */
-  private shown: Check | 'bugs' | null = null
+  /** the bugs, the forty people, a check, or the list of them */
+  private shown: Check | 'bugs' | 'forty' | null = null
   private running: Running | null = null
   /** the run was stopped in its middle: what it had found so far */
   private cut: { id: string; step: Step } | null = null
   private isOpen = false
   /** what the small checks found in what was looked at last */
-  private live: { check: Check; find: Find }[] = []
+  private live: Live[] = []
   private lookedAt = ''
+  private looking = false
 
   constructor(
     private readonly box: HTMLElement,
     private readonly show: (s: Show) => void,
     /** a quiet mark on the tab, or none */
     private readonly mark: (on: boolean) => void,
+    private readonly forty: Forty,
   ) {}
   open() {
     this.isOpen = true
     if (location.hash === BUGS) this.shown = 'bugs'
+    const n = numberIn(location.hash)
+    if (n !== null) this.shown = 'forty'
+    if (n) this.forty.n = n
     const l = fromLink(location.hash)
     if (l) {
       this.shown = l.check
@@ -49,6 +58,7 @@ export class ChecksTab {
   leave() {
     this.isOpen = false
     if (this.running) this.running.stop = true
+    this.forty.leave()
   }
 
   // ── a run ──
@@ -94,25 +104,45 @@ export class ChecksTab {
   get always() {
     return kept<boolean>('checks:always') ?? true
   }
-  /** The small checks over what is on the screen now, once for each thing that is shown (`key`). */
-  look(key: string, now: () => Now | null) {
-    if (!this.always || this.running || key === this.lookedAt) return
+  /** The small checks over what is on the screen now, once for each thing that is shown (`key`): a step at a time, in moments
+   *  when nothing is drawn and no hand moves anything (./quiet.ts). */
+  look(key: string, now: () => Generator<void, Now | null>) {
+    if (!this.always || this.running || this.looking || key === this.lookedAt) return
     this.lookedAt = key
-    const what = now()
+    this.looking = true
+    void quietly(this.small(now()), () => this.always && !this.running).then((live) => {
+      this.looking = false
+      // (let go in its middle: it is looked at again)
+      if (!live) return void (this.lookedAt = '')
+      this.live = live
+      this.mark(live.length > 0)
+    })
+  }
+  private *small(now: Generator<void, Now | null>): Generator<void, Live[]> {
+    const what = yield* now
     const by = { cards: cardsIn(creator.cards()) }
-    this.live = what ? CHECKS.flatMap((c) => (c.now?.(what, by) ?? []).filter((f) => c.kinds[f.kind].weight > 1 && !isNot(this.nots(), c, f)).map((find) => ({ check: c, find }))) : []
-    this.mark(this.live.length > 0)
+    const live: Live[] = []
+    for (const c of what ? CHECKS : []) {
+      yield
+      live.push(...(c.now?.(what!, by) ?? []).filter((f) => c.kinds[f.kind].weight > 1 && !isNot(this.nots(), c, f)).map((find) => ({ check: c, find })))
+    }
+    return live
   }
 
   // ── what is seen ──
 
-  private go(to: Check | 'bugs' | null) {
+  private go(to: Check | 'bugs' | 'forty' | null) {
     this.shown = to
-    history.replaceState(null, '', to === 'bugs' ? BUGS : to ? linkOf(to, this.values(to)) : '#checks')
+    history.replaceState(null, '', to === 'bugs' ? BUGS : to === 'forty' ? this.forty.hash : to ? linkOf(to, this.values(to)) : '#checks')
     this.draw()
     scrollTo({ top: 0 })
   }
   private draw() {
+    if (this.shown === 'forty') {
+      this.box.replaceChildren(row(chip('‹ כל הבדיקות', false, () => this.go(null))), this.forty.root)
+      return this.forty.open()
+    }
+    this.forty.leave()
     this.box.replaceChildren(...(this.shown === 'bugs' ? this.bugs() : this.shown ? this.one(this.shown) : this.list()))
     this.goes()
   }
@@ -145,6 +175,7 @@ export class ChecksTab {
         ran ? [el('span', { className: n(3) + n(2) ? '' : 'fine', textContent: counted(n(3), n(2)) })] : [],
         () => this.go('bugs'),
       ),
+      this.card('40 אנשים לשיפוט', 'ארבעים דמויות אקראיות זו ליד זו. מסמנים מי טוב ומי לא, ומעתיקים.', [], () => this.go('forty')),
       h('הבדיקות'),
       ...CHECKS.map((c) => {
         const l = this.last(c)
