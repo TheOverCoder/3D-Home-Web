@@ -1,4 +1,6 @@
 import type { Life, Person, Trait } from '../../../src/life/rows'
+import { strongIn } from '../motion/load'
+import { LOOKS } from './look'
 
 // Whose day it is: the hours of each life, what makes one unlike another, and the five neighbours themselves (the game's own,
 // src/data/people.ts: the baker is up at four, the teacher gives top marks for everything, the knitter knits for whoever
@@ -45,11 +47,12 @@ export const TRAITS: readonly Trait[] = [
 ]
 
 // (likes: a thing in the hand or a picture, which the writer looks for in what they may do, and a good of the farm; the child lives with the grown one she likes best, of-place.ts: the knitter)
+// (how strong each is comes of their own figure, ./look.ts: the body and the list are one person)
 // prettier-ignore
-export const PEOPLE: readonly Person[] = [
+export const PEOPLE: readonly Person[] = ([
   { id: 'baker', name: 'משה', life: 'baker', traits: ['warm', 'nibbler', 'handy'], home: '', likes: ['bread', 'flour'], friends: { teacher: 0.5, knitter: 0.6, beekeeper: 0.35, child: 0.7 }, walk: 1.05 },
   { id: 'teacher', name: 'דליה', she: true, life: 'teacher', traits: ['curious', 'green', 'sporty'], home: '', likes: ['book', 'strawberry'], friends: { baker: 0.5, knitter: 0.4, beekeeper: 0.25, child: 0.65 }, walk: 1.2 },
   { id: 'knitter', name: 'רינה', she: true, life: 'knitter', traits: ['tidy', 'cats'], home: '', likes: ['yarn', 'wool'], friends: { baker: 0.6, teacher: 0.4, beekeeper: 0.7, child: 0.9 }, walk: 0.85 },
   { id: 'beekeeper', name: 'אורי', life: 'beekeeper', traits: ['quiet', 'musical', 'dreamer'], home: '', likes: ['bee', 'lemon_cake'], friends: { baker: 0.35, teacher: 0.25, knitter: 0.7, child: 0.5 }, walk: 0.95 },
   { id: 'child', name: 'טלי', she: true, life: 'child', traits: ['whys', 'animals', 'springy'], home: '', likes: ['ball', 'milk'], friends: { baker: 0.7, teacher: 0.65, knitter: 0.9, beekeeper: 0.5 }, kid: true, walk: 1.3 },
-]
+] as Person[]).map((p) => ({ ...p, strong: strongIn(LOOKS[p.id].figure) }))

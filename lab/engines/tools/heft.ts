@@ -57,5 +57,5 @@ export const HEFT: Record<string, readonly [kg: number, mm: number]> = {
   cane: [0.3, 14],
   log: [18, 0],
   stone: [32, 0],
-  bench: [24, 0],
+  bench: [40, 0],
 }

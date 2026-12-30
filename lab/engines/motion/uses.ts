@@ -67,6 +67,8 @@ const USED: Record<string, string | null> = {
   kite: 'kite',
   cane: 'cane',
   hose: 'hose',
+  log: 'put-log',
+  stone: 'put-stone',
 }
 /** The act that simply carries a thing of ../tools: over a walk, a seat, or standing. */
 export const carryOf = (what: string): string => CARRIED[what] ?? 'carry-low'

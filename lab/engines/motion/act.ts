@@ -14,6 +14,7 @@ export type Hold = {
   hand: 'L' | 'R' | 'both'
   /** a tool for two hands, in one (over the shoulder) */ one?: true
   /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
+  /** and only until here: what is put down */ to?: number
 }
 /** From where the main hand has a tool to its working end, and on that same way to the other hand (metres); which way the
  *  thumb looks: 1 to the working end, −1 away from it, 0 across (a spade's top). `apart`: two hands carry it. */

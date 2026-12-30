@@ -1,5 +1,6 @@
 import { DAY, HOUR, INSIDE, PICTURES, byId, type Box, type Move, type Offer, type P, type Person, type Scene, type State, type Stir, type World } from './rows'
 import { arrives, moveAt, within } from './read'
+import { loadOf, mightOf, paceWith, shareFor, shareOf, together as joined } from './load'
 
 // What must hold in any written day, whoever wrote it. It leans on the contract alone (rows.ts, and read.ts for where
 // someone is): the boxes and the water are measured here anew, never by what the writer measures with. A fault says which
@@ -34,6 +35,7 @@ export type Rule =
   | 'hides' // not seen in the open, or seen inside
   | 'awake' // not asleep at home at three at night
   | 'hand' // something in the hand that was not taken
+  | 'heavy' // carries what they cannot lift, or walks with it as if it were nothing
   | 'wish' // a wish nobody can answer
   | 'why'
   | 'sign'
@@ -230,6 +232,11 @@ function doing(w: World, p: Person, m: Move, told: Told, say: Say) {
     return
   }
   if (!silent && m.act !== row.act) no('act', `plays ${m.act}, not ${row.act}`)
+  if (row.kg) {
+    const share = shareFor(p, row.kg)
+    if (loadOf(share) === 'no') no('heavy', `${row.kg} kilos are more than they lift`)
+    else if (m.way && (m.walk ?? 1.1) > p.walk * paceWith(share) + 1e-9) no('heavy', `walks ${m.walk} m/s with ${row.kg} kilos`)
+  }
   if (!fits(p, row).who) no('who', `only for a ${row.who}`)
   if (!fits(p, row).life) no('life', `not for a ${p.life}`)
   if (row.months && w.month !== undefined && !row.months.includes(w.month)) no('month', `not in month ${w.month}`)
@@ -306,7 +313,15 @@ function together(w: World, s: State, p: Person, m: Move, say: Say) {
     const q = theirs[0]
     others.push({ p: byId(w.people, id)!, act: q.act })
     if (Math.abs((q.since ?? Infinity) - m.since) > TICK) no('since', m.since, `not from when ${id} is in it`)
-    if (byId(w.sites, q.site)?.thing !== site?.thing) no('apart', m.since, `${id} is at ${q.site}`)
+    // (a thing that two carry is at its first place and then at its second: they are at one of them together)
+    if (!theirs.some((o) => byId(w.sites, o.site)?.thing === site?.thing)) no('apart', m.since, `${id} is at ${q.site}`)
+    const kg = row.haul?.kg
+    if (kg && p.id < id) {
+      const share = shareOf(kg, joined(mightOf(p), mightOf(byId(w.people, id)!)))
+      if (loadOf(share) === 'no') no('heavy', m.since, `${kg} kilos are more than ${p.id} and ${id} lift`)
+      const most = Math.min(p.walk, byId(w.people, id)!.walk) * paceWith(share)
+      for (const o of [...theirs, m]) if (o.way && o.from >= m.since && (o.walk ?? 1.1) > most + 1e-9) no('heavy', o.from, `carried at ${o.walk} m/s, and under it they go ${most.toFixed(2)} at most`)
+    }
   }
   // (told once for them all, by the first of them; an act that is no role is told by itself)
   const acts = row.roles.map((r) => r.act)

@@ -41,7 +41,7 @@ export function inHand(h: Holding, mover: Mover, what: string) {
     h.step()
   }
   // (what is picked is not there until it is picked)
-  group.visible = !holds?.from || mover.through >= holds.from
+  group.visible = (!holds?.from || mover.through >= holds.from) && (!holds?.to || mover.through < holds.to)
   g.set(held.grip.at[0], held.grip.at[1], held.grip.at[2])
   at.copy(g).applyQuaternion(group.quaternion).add(group.position)
   const end = BITES[what]

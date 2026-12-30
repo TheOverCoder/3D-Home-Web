@@ -241,14 +241,13 @@ export class Mover {
       /** the other hand first */ left?: boolean
       /** what ends begins again */ again?: boolean
       /** where in its round it begins (0 to 1); by itself what goes round and round begins anywhere, so ten people are never in step */ at?: number
-      /** seconds of one round, whatever their pace: a lift is as long as the thing is heavy */ long?: number
     } = {},
   ) {
     let act = id ? ACTS.get(id) : null
     this.alike = false
     if (id && !act) throw new Error(`no act ${id}`)
     if (act?.clip && act.instead && !clipOf(act.clip)) act = ACTS.get(act.instead)
-    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at, long: how.long }
+    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at }
     this.again = how.again ?? false
   }
   /** One thing that two do together (./pair.ts): an act of its own, in so many seconds, from its beginning. */

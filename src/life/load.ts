@@ -37,5 +37,12 @@ export function strongOf({ kg, age, she, trained = 0 }: Build): number {
   const years = age <= 45 ? 1 : Math.max(0.55, 1 - (age - 45) * 0.0115)
   return kg * (plain + (best - plain) * trained) * years
 }
+/** Two who carry one thing: how long they take to lift it and to put it down (s), how far they carry it (m), and how much
+ *  slower than each alone they go, for one of them goes backwards. */
+export const HAUL = { lift: 5, down: 4, far: [5, 14], slow: 0.75 } as const
 /** Someone of whom nothing is said. */
 export const STRONG = { grown: 60, kid: 12 }
+/** The most a person of the living world lifts once: what their row says, the same for who writes their day and for their body. */
+export const mightOf = (p: { strong?: number; kid?: true }) => p.strong ?? (p.kid ? STRONG.kid : STRONG.grown)
+/** How heavy an offer's thing is for them (0: it has none to speak of). */
+export const shareFor = (p: { strong?: number; kid?: true }, kg = 0, tired = 0) => (kg ? shareOf(kg, mightOf(p), tired) : 0)

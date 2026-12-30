@@ -1,5 +1,6 @@
 import { build, discard, type Built } from '../../engines/base/thing'
 import { ACTS, carryOf, inHand, workOf, type Mover } from '../../engines/motion/engine'
+import { liftOf } from '../../engines/motion/load'
 import { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
 import type { Person } from './assemble'
 import { forHand, Holding } from './hold'
@@ -26,7 +27,8 @@ export class InHands {
     const a = act ? ACTS.get(act) : undefined
     const holds = a?.holds ?? []
     // (an act that carries takes whatever they have)
-    const mine = own && TOOL_NAMES.includes(own.what) && (holds.some((h) => h.what === own.what) || act === carryOf(own.what) || act === workOf(own.what))
+    const mine =
+      own && TOOL_NAMES.includes(own.what) && (holds.some((h) => h.what === own.what) || act === carryOf(own.what) || act === workOf(own.what) || act === liftOf(ACTS.get(carryOf(own.what))))
     const same = holds.findIndex((h) => h.what === own?.what)
     const at = mine ? Math.max(0, same) : -1
     for (const [k, h] of holds.entries()) {

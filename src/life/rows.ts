@@ -114,6 +114,10 @@ export type Scene = {
   /** as an offer's */
   wet?: true
   hours?: readonly [number, number]
+  /** two carry one thing: a name of tools/engine.ts, its kilos (load.ts), and the sorts of spot it is carried to (among `by`). They come
+   *  to it as to any scene, `apart` at its two ends, lift it and walk it there, the first role backwards; each has two moves
+   *  of the scene, the second with its way */
+  haul?: { what: string; kg: number; to: readonly Sort[] }
 }
 /** Hours of the day (0 to 24, `to` may go past 24: a night). `free`: needs choose. */
 export type Block = { from: number; to: number; does: Need | 'free' }

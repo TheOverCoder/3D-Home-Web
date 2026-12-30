@@ -44,6 +44,8 @@ export function laden(m: Manner, k: number): Manner {
  *  (`side`: 1 the right has it, −1 the left); and it hangs as low as the arms let it. */
 export function leans(p: Pose, act: Act, k: number, side: 1 | -1) {
   const h = act.holds?.[0]
+  // (an end of a thing that two carry: it hangs before them, and they lean back from it)
+  if (act.id === 'end-front' || act.id === 'end-back') p.bx -= 0.16 * k
   if (!act.upper || !h || h.one) return
   if (h.hand === 'both') {
     // (a barrow is leant into, not away from)
