@@ -1,5 +1,5 @@
 import { Shape, type V3 } from '../../../src/lib/sculpt'
-import { lit, type Bench, type Finish, type PutOptions } from './bench'
+import { hex, lit, type Bench, type Finish, type Hold, type PutOptions } from './bench'
 import {
   board,
   bolster,
@@ -489,7 +489,19 @@ function stepped(x0: number, x1: number, y0: number, y1: number, z: number, ring
     { along: 'crease', around: 'crease', edge: (k) => edge.includes(k), caps: [false, true] },
   )
 }
-export function handle(b: Bench, D: Design, kind: Handle, x: number, y: number, z: number, o: { up?: boolean; wide?: number } = {}) {
+export function handle(b: Bench, D: Design, kind: Handle, x: number, y: number, z: number, o: { up?: boolean; wide?: number } = {}): Hold {
+  const big0 = D.look.id === 'play' ? 1.7 : 1
+  const held: Record<Handle, Hold> = {
+    knob: { at: [x, y, z + 0.016 * big0], along: [0, 1, 0], thick: 0.028 * big0 },
+    bar: { at: [x, y, z + 0.024], along: o.up ? [0, 1, 0] : [1, 0, 0], thick: 0.01 },
+    cup: { at: [x, y - 0.004, z + 0.014], along: [1, 0, 0], thick: 0 },
+    ring: { at: [x, y - 0.036, z + 0.011], along: [1, 0, 0], thick: 0.0064 },
+    groove: { at: [x, y, z], along: [1, 0, 0], thick: 0 },
+  }
+  shaped(b, D, kind, x, y, z, o)
+  return held[kind]
+}
+function shaped(b: Bench, D: Design, kind: Handle, x: number, y: number, z: number, o: { up?: boolean; wide?: number }) {
   const wooden = D.look.id === 'play' || D.look.id === 'cottage' || D.look.id === 'scandi'
   const f = wooden && kind === 'knob' ? (D.frame.is === 'wood' ? D.metal : D.wood) : D.metal
   const at = { at: [x, y, z] as V3 }
@@ -508,9 +520,16 @@ export function handle(b: Bench, D: Design, kind: Handle, x: number, y: number, 
     b.put(sweep(Array.from({ length: n }, (_, k): V3 => [Math.sin((k / n) * 6.2832) * 0.019, -0.019 + Math.cos((k / n) * 6.2832) * 0.019, 0.011]), () => circle(0.0032, 4), { ring: true, round: true, up: [0, 0, 1] }), f, at) // prettier-ignore
   }
 }
-export type FrontOptions = { kind?: Design['door']; f?: Finish; /** where its handle is: its right, its left, its middle, none */ hand?: 'r' | 'l' | 'm' | 'no'; handle?: Handle; pane?: Finish }
+export type FrontOptions = {
+  kind?: Design['door']
+  f?: Finish
+  /** where its handle is: its right, its left, its middle, none */ hand?: 'r' | 'l' | 'm' | 'no'
+  handle?: Handle
+  pane?: Finish
+  /** hung on a wall: its handle is at its foot, where a hand gets to it */ low?: boolean
+}
 /** A door (or a drawer's front) on a cupboard whose face is at z. */
-export function front(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, o: FrontOptions = {}) {
+export function front(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, o: FrontOptions = {}): Hold | null {
   const [w, h] = [x1 - x0, y1 - y0]
   let kind = o.kind ?? D.door
   const small = Math.min(w, h) < 0.13
@@ -584,31 +603,70 @@ export function front(b: Bench, D: Design, x0: number, x1: number, y0: number, y
   const hand = o.hand ?? 'r'
   // (a narrow framed front ends at the bottom of its sunk panel)
   if (kind === 'framed' && hand === 'm') face = (k + 0.036) * 2 < Math.min(w, h) * 0.8 ? t - 0.004 : (k + 0.008) * 2 < Math.min(w, h) * 0.8 ? t - 0.011 : t
-  if (hand === 'no') return
+  if (hand === 'no') return null
   const hk = o.handle ?? D.handle
   const m = (x0 + x1) / 2
   if (hk === 'groove') {
     // a hand's hold cut in its upper edge
     b.put(hand === 'm' ? plankAt(m, y1 - 0.012, z + face - 0.001, Math.min(0.06, w * 0.3), 0.006, 0.003, 0) : plankAt(hand === 'r' ? x1 - 0.013 : x0 + 0.013, (y0 + y1) / 2 + h * 0.1, z + face - 0.001, 0.005, 0.05, 0.003, 0), f, { tone: 0.38 }) // prettier-ignore
-    return
+    return hand === 'm'
+      ? { at: [m, y1 - 0.012, z + face], along: [1, 0, 0], thick: 0 }
+      : { at: [hand === 'r' ? x1 - 0.013 : x0 + 0.013, (y0 + y1) / 2 + h * 0.1, z + face], along: [0, 1, 0], thick: 0 }
   }
   if (hand === 'm') {
-    if (w > 0.62 && hk !== 'bar') for (const s of [-1, 1]) handle(b, D, hk, m + s * w * 0.28, (y0 + y1) / 2, z + face)
-    else handle(b, D, hk, m, (y0 + y1) / 2 + (hk === 'ring' ? 0.012 : 0), z + face, { wide: clamp(w * 0.16, 0.035, 0.16) })
-    return
+    // (two on a wide drawer: one hand takes the right one)
+    if (w > 0.62 && hk !== 'bar') return [-1, 1].map((s) => handle(b, D, hk, m + s * w * 0.28, (y0 + y1) / 2, z + face))[1]
+    return handle(b, D, hk, m, (y0 + y1) / 2 + (hk === 'ring' ? 0.012 : 0), z + face, { wide: clamp(w * 0.16, 0.035, 0.16) })
   }
   const inset = kind === 'framed' || kind === 'glass' || kind === 'louvre' || kind === 'lattice' || kind === 'cane' ? k / 2 : 0.04
-  const y = y0 > 1 ? y0 + h * 0.2 : h > 1 ? (y0 + y1) / 2 : y1 - Math.min(0.12, h * 0.25)
-  handle(b, D, hk === 'cup' ? 'knob' : hk, hand === 'r' ? x1 - inset : x0 + inset, y, z + face, { up: true })
+  const y = o.low ? y0 + Math.min(0.12, h * 0.25) : y0 > 1 ? y0 + h * 0.2 : h > 1 ? (y0 + y1) / 2 : y1 - Math.min(0.12, h * 0.25)
+  return handle(b, D, hk === 'cup' ? 'knob' : hk, hand === 'r' ? x1 - inset : x0 + inset, y, z + face, { up: true })
+}
+/** How far a door swings open, and how far a drawer comes out of what it is in (at most). */
+const SWING = 1.75
+const DRAWN = 0.3
+/** A door on its hinges, at the side away from its handle; `inside`: what is behind it. */
+export function door(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, o: FrontOptions = {}, inside?: (q: Bench) => V3 | void) {
+  const left = o.hand === 'l'
+  b.opens({ hinge: [left ? x1 : x0, y0, z], swing: left ? SWING : -SWING }, (q) => front(q, D, x0, x1, y0, y1, z, o), inside)
+}
+/** A drawer `deep` from its front to its back: its front, and when it is drawn out, the box behind it with a few things in. */
+export function drawer(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z: number, deep: number, o: FrontOptions = {}) {
+  const long = Math.min(DRAWN, deep * 0.62)
+  b.opens({ slide: [0, 0, 1], long }, (q) => {
+    const h = front(q, D, x0, x1, y0, y1, z, { hand: 'm', ...o })
+    if (q === b) return h
+    // (its box goes with it: sides, a back and a bottom, a cloth folded in it)
+    const [p, r, low, top, back] = [x0 + 0.012, x1 - 0.012, y0 + 0.012, y1 - 0.03, z - Math.min(deep - 0.03, long + 0.1)]
+    const f = D.frame.is === 'wood' ? D.frame : D.wood
+    for (const s of [0, 1]) q.put(plank(s ? r - 0.012 : p, s ? r : p + 0.012, low, top, back, z, 0.002, 'z'), f, { tone: 1.12 })
+    q.put(plank(p + 0.012, r - 0.012, low, top, back, back + 0.012, 0.002), f, { tone: 1.12 })
+    q.put(plank(p + 0.012, r - 0.012, low, low + 0.008, back + 0.012, z, 0), f, { tone: 0.9 })
+    const [mx, hw] = [(p + r) / 2, (r - p) / 2 - 0.03]
+    q.put(plank(mx - hw * 0.8, mx + hw * 0.1, low + 0.008, low + 0.03, z - long * 0.8, z - 0.03, 0.006), { is: 'cloth', c: hex(D.plan.cloth) })
+    q.put(plank(mx + hw * 0.3, mx + hw * 0.85, low + 0.008, low + 0.022, z - long * 0.7, z - 0.04, 0.004), { is: 'cloth', c: [0.93, 0.9, 0.84] })
+    return h
+    // (a hand goes into it from over its edge, in the part of it that is out)
+  }, () => [(x0 + x1) / 2, Math.max(y0 + 0.05, y1 - 0.045), z + Math.min(long, 0.2) * 0.5]) // prettier-ignore
 }
 
 /** The case of a cupboard: its sides, top and bottom, dark within its face, so the gaps round its doors are shadow. */
-export function carcass(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, f: Finish = D.frame, t = 0.02) {
+export function carcass(b: Bench, D: Design, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, f: Finish = D.frame, t = 0.02, bay?: [number, number]) {
   for (const s of [0, 1]) b.put(plank(s ? x1 - t : x0, s ? x1 : x0 + t, y0, y1, z0, z1, 0.004, 'z'), f, { up: true })
   b.put(plank(x0 + t, x1 - t, y0, y0 + t, z0 + 0.002, z1 - 0.001, 0), f)
   if (D.look.id === 'bamboo') for (const x of [x0 + 0.004, x1 - 0.004]) b.put(rod([x, y0 - 0.004, z1 - 0.004], [x, y1, z1 - 0.004], 0.0135, { seg: 7 }), f, { up: true, tone: 0.9 })
   b.put(plank(x0 + t, x1 - t, y1 - t, y1, z0 + 0.002, z1 - 0.001, 0), f)
-  b.put(plank(x0 + t, x1 - t, y0 + t, y1 - t, z0, z1 - 0.004, 0), f, { tone: 0.34, plain: true })
+  if (!bay) return void b.put(plank(x0 + t, x1 - t, y0 + t, y1 - t, z0, z1 - 0.004, 0), f, { tone: 0.34, plain: true })
+  // (one of its doors is open: from `bay[0]` to `bay[1]` it is hollow, a back and a wall each side; dark behind the others.
+  // The rest of the piece keeps the tones it has shut: this board's throw of the dice is made all the same.)
+  b.d()
+  const q = b.side('bay')
+  const [p, r] = [Math.max(bay[0], x0 + t), Math.min(bay[1], x1 - t)]
+  if (p - x0 - t > 0.004) q.put(plank(x0 + t, p, y0 + t, y1 - t, z0, z1 - 0.004, 0), f, { tone: 0.34, plain: true })
+  if (x1 - t - r > 0.004) q.put(plank(r, x1 - t, y0 + t, y1 - t, z0, z1 - 0.004, 0), f, { tone: 0.34, plain: true })
+  q.put(plank(p - 0.001, r + 0.001, y0 + t - 0.001, y1 - t + 0.001, z0, z0 + 0.012, 0), f, { tone: 0.62, plain: true })
+  for (const s of [0, 1]) q.put(plank(s ? r - 0.006 : p - 0.001, s ? r + 0.001 : p + 0.006, y0 + t - 0.001, y1 - t + 0.001, z0 + 0.01, z1 - 0.004, 0), f, { tone: 0.72, plain: true })
+  b.take(q)
 }
 /** Open shelves in their case: sides, back and boards, the light falling off to the back. Returns each board's face. */
 export function shelves(

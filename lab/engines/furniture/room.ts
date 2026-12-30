@@ -169,7 +169,8 @@ const lack = (id: RoomId, L: Layout) => {
   if (!q) return 0
   return q.must.filter((l) => !has(l)).length * 10 + q.want.filter((l) => !has(l)).length
 }
-export function furnish(v: Values, seed: number): Room {
+/** `ajar`: one door of one piece is made apart (the room's bench has it as its `leaf`), and what is behind it is there. */
+export function furnish(v: Values, seed: number, ajar?: { item: number; opens: number }): Room {
   const D = setOf({ ...v, plan: v.plan }, seed)
   const id = v.room as RoomId
   const light = Math.max(0.3, (v.fine as number | undefined) ?? 1) * ROOM
@@ -189,7 +190,7 @@ export function furnish(v: Values, seed: number): Room {
   }
   const r = best!
   const at = doings(r.L, dice(seed).of('doings'), FY)
-  r.L.build(r.b)
+  r.L.build(r.b, ajar)
   r.b.marks.push(...at)
   shell(r, dice(seed).of('shell'), v)
   return r

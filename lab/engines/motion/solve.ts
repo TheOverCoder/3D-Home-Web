@@ -162,13 +162,16 @@ export class Solver {
     qExp(Q, 0, (off[w * 3] / l) * by, (off[w * 3 + 1] / l) * by, (off[w * 3 + 2] / l) * by)
   }
   /** From the wrist to the place on the hand that touches (`tip`: 0 the wrist, 1 the palm, 2 the finger tips), its own axes. */
+  fist: [{ along: number; out: number } | null, { along: number; out: number } | null] = [null, null]
   private touch(s: Side, tip: number, o: number) {
     // (the middle of a closed hand is where hold.ts has it)
     const h = this.f.hand
     const t = Math.min(tip, 1)
     const on = Math.max(0, tip - 1)
-    V[o] = (s ? 1 : -1) * h * (0.021 * t - 0.012 * on)
-    V[o + 1] = -h * (0.074 * t + 0.088 * on)
+    // (round a thing, where its middle then is: ./hands.ts `closed`)
+    const [out, along] = this.fist[s] ? [this.fist[s]!.out, this.fist[s]!.along] : [0.021 * h, 0.074 * h]
+    V[o] = (s ? 1 : -1) * (out * t - h * 0.012 * on)
+    V[o + 1] = -(along * t + h * 0.088 * on)
     V[o + 2] = 0.004 * t
   }
   /** Where that place of the hand is now, into V at `o`. */

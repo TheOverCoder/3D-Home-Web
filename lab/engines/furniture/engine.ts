@@ -25,13 +25,19 @@ export const kindOf = (id: unknown) => KINDS.find((k) => k.id === id) ?? KINDS[0
 const MOST = 3000
 /** How fine a piece is made for a room. */
 export const ROOM = 0.7
+/** how each piece was made, to make it again with one of its doors apart */
+const AGAIN = new WeakMap<Bench, (leaf: number) => Bench>()
+/** The same piece with one of its doors or drawers made apart (its `leaf`), and what is behind that one made too. */
+export const ajarOf = (b: Bench, leaf: number): Bench => AGAIN.get(b)?.(leaf) ?? b
 /** One piece of a set, by its measures: what the engine and the rooms both call. */
 export function piece(kind: Kind, D: Design, a: Partial<Ask>, seed: number, fine = 1): Bench {
   const d = dice(seed)
-  const go = (q: number, more: Partial<Ask> = {}, S = D) =>
+  const go = (q: number, more: Partial<Ask> = {}, S = D, ajar = -1) =>
     made(q, () => {
       const b = new Bench(d.of('piece'), D.wood.c, q)
+      b.ajar = ajar
       kind.make(b, S, { w: kind.w[1], d: kind.d[1], h: kind.h[1], seats: 2, sleeps: 2, n: 3, corner: false, dressed: true, cosy: true, extra: false, ...a, ...more })
+      if (ajar < 0) AGAIN.set(b, (leaf) => go(q, more, S, leaf))
       return b
     })
   // (a big rich one is made of rounder things with fewer sides; if it is still too much, with less on it)

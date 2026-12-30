@@ -7,7 +7,7 @@ import { assemble, type Person, type Store } from '../../people/engine/assemble'
 import { Alive } from '../../people/engine/alive'
 import { anyone } from '../../people/engine/dress'
 import { levels } from '../../people/engine/light'
-import { InHands } from '../../people/engine/hands'
+import { InHands, Opening } from '../../people/engine/hands'
 import { person, type Wish } from '../../people/engine/people'
 import { MOODS } from '../../people/engine/recipe'
 import { dice } from '../base/dice'
@@ -265,6 +265,8 @@ export type Actor = {
   hands: InHands
   /** the one thing that this one and another do, and when it is over: what it is, and when they do it again */
   two: { what: What; other: Actor; now: Together; again: number; gift: Built | null; half: number; mid: THREE.Vector3 } | null
+  /** the door they open, and what they take from behind it */
+  opens?: Opening
   /** another one moves this one now */
   led: boolean
   /** from outside: `drive` moves this one */
@@ -512,6 +514,7 @@ export class PlaceStage {
       }
       if (act) mover.do(act, { again: true })
       a.hands.ask(act, who.seed)
+      if (who.opens) a.opens = new Opening(p, mover, a.hands, { ...who.opens, door: this.plan.items.find((i) => i.door)?.door }, this.root, who.seed, act)
       // (so that ten people never move as one)
       mover.step(p, 0, 0)
       for (let q = dice(who.seed).in(0, 40); q > 0; q--) this.move(a, 0, 1 / 20)
@@ -665,6 +668,7 @@ export class PlaceStage {
       a.next = t + 5 + ((who.seed >> (a.k % 8)) & 7)
     }
     if (a.two && this.both(a, t, dt)) return
+    a.opens?.step(dt)
     mover.step(a.p, t, dt)
   }
   /** whoever asked for less motion: the people live on, but nothing sways, flows or falls */
@@ -708,6 +712,7 @@ export class PlaceStage {
       a.p.mesh.geometry.dispose()
       a.p.mesh.skeleton.dispose()
       a.hands.drop()
+      a.opens?.drop()
       if (a.two?.gift) discard(a.two.gift)
     }
     this.actors.length = 0

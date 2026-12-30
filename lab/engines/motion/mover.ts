@@ -11,7 +11,7 @@ import { paceOf, PLAIN, second, step0, walk, type Manner, type Pace, type Step }
 import { arr, clamp, closing, drift, frac, mix, qExp, qLog, qMul, qMulInv, qUnit, smooth, TAU, wrap, vTurn } from './math'
 import { blank, copyPose, IN, mirror, play, RESTING, type Pose } from './pose'
 import { GROUND, over, resting } from './rests'
-import { strung } from './hands'
+import { closed, strung } from './hands'
 import { Solver } from './solve'
 import { HANDS, SITS, STANDS, type Hand, type Hold as Held, type Ways } from './ways'
 
@@ -206,7 +206,9 @@ export class Mover {
   private gaze = [0, 0, 0, 0]
   /** Where each hand meets another person, in the world; how much of that is on. Set before every step (./pair.ts). */
   readonly meets: [Meet | null, Meet | null] = [null, null]
-  private hands = [0, 1].map(() => ({ at: [0, 0, 0] as V3, w: 0, to: 0, tip: 1 }))
+  private hands = [0, 1].map(() => ({ at: [0, 0, 0] as V3, w: 0, to: 0, tip: 1, thick: 0, along: null as V3 | null }))
+  /** how thick what they hold is where the fist closes (metres) */
+  private thick = 0
 
   constructor(
     manner: Partial<Manner> = {},
@@ -282,7 +284,8 @@ export class Mover {
     return this.figure ? this.figure.legs[0][0] * 0.95 * this.figure.tall : 0.4
   }
   /** The thing they really hold (a `Held` of ../tools): the hands go by its own grips. */
-  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box } | null, what?: string) {
+  has(held: { grip: Grip; second?: Grip; both?: number; solid?: Box; thick?: number } | null, what?: string) {
+    this.thick = held?.thick ?? 0
     this.thing = held?.solid && held.second ? held : null
     const usual = what ? GRIPS[what] : undefined
     if (!held) this.grips = null
@@ -299,11 +302,13 @@ export class Mover {
   look(at: V3 | null) {
     this.aim = at
   }
-  /** A hand to a place of the world (`tip` 0 the wrist, 1 the closed hand's middle, 2 the finger tips); null lets it go. */
-  reach(hand: 'L' | 'R', at: V3 | null, tip = 1) {
+  /** A hand to a place of the world (`tip` 0 the wrist, 1 the closed hand's middle, 2 the finger tips); null lets it go.
+   *  `thick`: it closes there round something so thick (metres: a door's handle), and `along` is the way that lies: the
+   *  thumb's side of the hand lies along it. To a low place the knees bend. */
+  reach(hand: 'L' | 'R', at: V3 | null, tip = 1, thick = 0, along: V3 | null = null) {
     const h = this.hands[hand === 'L' ? 0 : 1]
     h.to = at ? 1 : 0
-    if (at) [h.at, h.tip] = [at, tip]
+    if (at) [h.at, h.tip, h.thick, h.along] = [at, tip, thick, along]
   }
   /** They are already as they were told: nothing of it comes little by little. */
   settled() {
@@ -1072,9 +1077,14 @@ export class Mover {
       const [sn, cs] = [Math.sin(place.yaw), Math.cos(place.yaw)]
       const e = h.w * h.w * (3 - 2 * h.w)
       this.spots(s, (dx * cs - dz * sn) / f.tall, (h.at[1] - place.y) / f.tall, (dx * sn + dz * cs) / f.tall, e, h.tip)
+      // (to what is lower than a hanging hand comes the knees bend: the back alone does not get there)
+      p.hy -= (e * clamp((f.shoulder - f.arm * 0.9 - (h.at[1] - place.y) / f.tall) / (0.4 * f.leg)) * 0.4 * f.leg) / f.k
       if (s) p.Rdw = 0
       else p.Ldw = 0
+      // (round a handle the thumb's side lies along it)
+      if (h.along) this.thumb(s, h.along[0] * cs - h.along[2] * sn, h.along[1], h.along[0] * sn + h.along[2] * cs, e * 0.5)
     }
+    closed(p, this.body, this.who, this.thick, this.hands)
     // (a partner's hand, or their back: ./pair.ts)
     for (const s of [0, 1] as const) {
       const h = this.meets[s]
