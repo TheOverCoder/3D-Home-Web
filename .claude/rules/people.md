@@ -32,6 +32,16 @@ paths:
 - People who are only seen walking about (the street's and the park's strollers: `STROLLERS`) are no characters: no
   name, voice or portrait, so no `PEOPLE` row — a look on dice of their own (`steadyLook`), a small day of their own
   written by the living world's brain (`STROLL_PEOPLE`), drawn in the buyers' crowd (`crowdGuests`). Life only: they sell, buy and say nothing.
+- A neighbour's visit (`src/farm/people/day.ts`, the switch `VISITS`: who, how many at once): once a farm day, inside
+  their `HOURS` row, one you have met comes up the lane, in through the garden gate (it opens for them:
+  `gateComers`), looks at the crops, reaches over a pen's fence, sits on a bench you put down, looks into a planter or
+  the mailbox, and goes home. Life only, as the strollers: the same brain, clock, worker, crowd and poses (the farm
+  as it stands is its world: `dayWorld.ts`, their offers `dayRows.ts`, drawn by `DayPeople.ts` in the buyers' crowd);
+  they take, leave and change nothing, give no XP or friendship, and nothing of it is saved. The line comes first:
+  while one stands in `farm.visitors` they are not in the garden (`visitShows`). Near you, once a visit, they turn,
+  wave and say one `-arrive` line over their head (`crowdSpeakers`). Not while the first steps run, not in the edit
+  mode (their day is written anew for the farm as it is left); where nothing can be reached nobody comes. Quiet
+  where the game is tested (`&visits=on`, `__home.visits.on`); `day.test.ts` holds it, `45-neighbours` sees one.
 - The neighbours (`src/farm/people`, the farm's side `src/farm/state/neighbours.ts`): a chapter is a row of `CHAPTERS`
   (`chapters.ts`: its writer, level, letter, what it asks, thanks and gift), begun a frame after its level, one a visit,
   never while the first steps run (`story.ts`, `farm.story`); its letter waits in the mailbox by the gate

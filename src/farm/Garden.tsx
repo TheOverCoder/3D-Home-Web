@@ -175,6 +175,7 @@ import { Places, WOOD, WOOD_DARK } from './Places'
 import { ToolStands } from './ToolStands'
 import { Sheep, flock } from './Sheep'
 import { Visitors } from './Visitors'
+import { DayPeople } from './people/DayPeople'
 import { Workshop } from './Workshop'
 import { OrderYard } from './OrderYard'
 import { Decor, glowLevel } from './decorScene'
@@ -939,6 +940,7 @@ export function Garden() {
       <Sheep />
       <Workshop />
       <Visitors />
+      <DayPeople />
       <OrderYard />
       <GardenGate />
       <Market />

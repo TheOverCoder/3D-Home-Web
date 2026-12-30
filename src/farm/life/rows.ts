@@ -16,11 +16,17 @@ const SOLO = ['feeder', 'jogger', 'runner', 'reader', 'walker', 'visitor', 'pass
  *  seat is not theirs, and theirs is nobody else's. */
 const TWO = ['couple'] as const
 
+/** What is done at home, past the far end of a way, where nobody is seen: it answers the need `sleep` by night and by
+ *  day alike, the one thing the writer never lets a whim override, so that who is out when is the lives' own. */
 // prettier-ignore
-const OFFERS: readonly Offer[] = [
-  // ── at home, past the far end of the street: not seen ──
+export const AT_HOME: readonly Offer[] = [
   { id: 'sleep', act: 'sleep', by: ['home'], need: 'sleep', gives: 1, secs: [200, 600], sign: { picture: 'sleep' }, why: 'שינה בבית', roof: true, hours: [18.4, 32] },
   { id: 'home', act: 'home', by: ['home'], need: 'sleep', gives: 0.4, secs: [150, 500], sign: { picture: 'window' }, why: 'בבית', roof: true, hours: [8, 18.4] },
+]
+
+// prettier-ignore
+const OFFERS: readonly Offer[] = [
+  ...AT_HOME,
 
   // ── on a bench ──
   { id: 'sit', act: 'sit', by: ['seat'], need: 'rest', gives: 0.5, secs: [25, 55], sign: { picture: 'seat' }, why: 'מנוחה על הספסל', life: SOLO, dry: true },
@@ -55,7 +61,7 @@ const SCENES: readonly Scene[] = [
 ]
 
 /** A life: out in these hours (from, to), at home in all the others. The night's sleep runs past midnight. */
-const life = (id: string, label: string, ...out: readonly [number, number][]): Life => {
+export const outLife = (id: string, label: string, ...out: readonly [number, number][]): Life => {
   const blocks: Block[] = []
   out.forEach(([from, to], k) => {
     blocks.push({ from, to, does: 'free' })
@@ -67,18 +73,18 @@ const life = (id: string, label: string, ...out: readonly [number, number][]): L
 // (the way in from the haze and back takes most of a farm hour each: an hour is fifty seconds)
 // prettier-ignore
 const LIVES: readonly Life[] = [
-  life('feeder', 'משכים קום', [4.4, 11.6], [12.8, 18.5]),
-  life('jogger', 'רץ', [5.2, 8.6], [16, 19.2]),
-  life('runner', 'רצה', [6, 9.6], [16.4, 19.2]),
-  life('reader', 'קוראת', [5.4, 13.4], [14.2, 18.8]),
-  life('walker', 'מטייל', [5.5, 11.6], [12.2, 19.2]),
-  life('visitor', 'מבקרת', [8.6, 19.6]),
-  life('passer', 'עובר אורח', [6.2, 9.4], [11.4, 14.6], [16.2, 19.8]),
-  life('couple', 'זוג', [7.4, 14.6], [15.6, 19.9]),
-  life('student', 'סטודנטית', [14.4, 24]),
-  life('owl', 'ציפור לילה', [16, 24.4]),
-  life('nurse', 'אחות', [5.5, 15.6]),
-  life('gardener', 'גנן', [9.4, 17]),
+  outLife('feeder', 'משכים קום', [4.4, 11.6], [12.8, 18.5]),
+  outLife('jogger', 'רץ', [5.2, 8.6], [16, 19.2]),
+  outLife('runner', 'רצה', [6, 9.6], [16.4, 19.2]),
+  outLife('reader', 'קוראת', [5.4, 13.4], [14.2, 18.8]),
+  outLife('walker', 'מטייל', [5.5, 11.6], [12.2, 19.2]),
+  outLife('visitor', 'מבקרת', [8.6, 19.6]),
+  outLife('passer', 'עובר אורח', [6.2, 9.4], [11.4, 14.6], [16.2, 19.8]),
+  outLife('couple', 'זוג', [7.4, 14.6], [15.6, 19.9]),
+  outLife('student', 'סטודנטית', [14.4, 24]),
+  outLife('owl', 'ציפור לילה', [16, 24.4]),
+  outLife('nurse', 'אחות', [5.5, 15.6]),
+  outLife('gardener', 'גנן', [9.4, 17]),
 ]
 
 // prettier-ignore

@@ -10,6 +10,7 @@
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
+| W21 | שכן שמבקר בחווה: נעלם בבת אחת כשהוא נקרא לתור הקונים; עובר דרך הטרקטור, החיות החופשיות והקונים; ליד הלול הוא עומד מול הקיר | מקרוב רואים אדם נעלם או עובר דרך הטרקטור | לשים לב |
 | W12 | מצלמת העריכה יכולה לזוז מעל הפארק, ולא נמדדה שם | כלום | לשים לב |
 | W11 | מעבר לשערים: מי ששתל רחוק חייב ללכת לשם כדי לפנות מקום; חומרי בנייה שזוכים בהם במדבר לא נספרים במטרות | אולי מרגיש תקוע | לשים לב |
 | W9 | בדיקת התיבות (49) עוד לא ברשימה המהירה; השחקן המדומה לא קונה את מפת האוצר ולא את שדרוגי הסופר המאוחרים | כלום (רק בבדיקות ובסימולציה) | לשים לב |
@@ -223,6 +224,22 @@ The strollers live by the brain (`src/farm/life`). Two things left as they are:
   the pair at the brain's own distance from its middle, so a shoulder can touch a shoulder (seen only from near).
   The fix's idea: a wider body for one person in `src/life` (others' code). Check: a picture on the bridge as
   someone passes them.
+
+### W21. A visiting neighbour: gone at once when called to the line, and blind to what moves
+
+A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm as it stands still. Left as it is:
+
+- Called to the line as a buyer while in the garden, they are simply no longer drawn there (`visitShows`): from near
+  a person vanishes. The fix's idea: tell the brain to send them home (a stir) and hold the buyer's spawn until they
+  are out of the gate — a change to `state/buyers.ts`, which this step was not to touch. Check: `45-neighbours`,
+  with a picture as the buyer comes.
+- The tractor, the animals let out, the buyers' line and the player are not in their ground (`dayWorld.ts`): they
+  walk through them (they step aside for the player only by `src/life/notice.ts`). The idea: the tractor's track and
+  the line as hard strips of the plan. Check: a picture as the tractor leaves.
+- At the hens' pen the place to stand is before the side its way in is on, which is the coop's wall: the hand
+  reaches to a wall. The idea: the pen's row says which side is open fence. Check: a picture at the coop.
+- A new farm day's visits are written at four in the morning in a new worker; with all five met and two at once,
+  one of them finds no room on some days and does not come.
 
 ### W12. The edit mode's camera over the park
 

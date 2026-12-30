@@ -76,14 +76,14 @@ function paved(x: number, z: number): boolean {
   })
 }
 
-/** All that is not walked, as boxes. The brain's ground is a grid of quarter metres (src/life/ground.ts, laid as here),
+/** All that is not walked, as boxes, for any place whose ground is a few walked strips (`mid`, `r`: the world's middle and reach). The brain's ground is a grid of quarter metres (src/life/ground.ts, laid as here),
  *  and it keeps a body's middle out of every square that touches a box: so a square is hard only when neither it nor
  *  one beside it is walked, and where a middle may be is then exactly the squares that `walks` says. Joined into as few
  *  rectangles as comes easily (a run to the east, then down while the whole run goes on). */
-function hardGround(): Box[] {
-  const reach = R + 1
+export function hardGround(mid: Readonly<P>, r: number, walks: (x: number, z: number) => boolean): Box[] {
+  const reach = r + 1
   const n = Math.ceil((2 * reach) / CELL)
-  const [x0, z0] = [MID[0] - reach, MID[1] - reach]
+  const [x0, z0] = [mid[0] - reach, mid[1] - reach]
   const open = new Uint8Array(n * n)
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) open[j * n + i] = walks(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL) ? 1 : 0
   /** 1: hard and in no box yet */
@@ -193,6 +193,6 @@ function things(): Box[] {
 let place: Pick<World, 'mid' | 'r' | 'boxes' | 'pond' | 'sites'> | null = null
 /** The street and the park as a world of the brain's, its chances out of `n`. The place itself is worked out once. */
 export function strollWorld(n: number): World {
-  place ??= { mid: MID, r: R, boxes: [...hardGround(), ...things()], pond: null, sites: sites() }
+  place ??= { mid: MID, r: R, boxes: [...hardGround(MID, R, walks), ...things()], pond: null, sites: sites() }
   return { n, ...place, people: STROLL_PEOPLE, rows: STROLL_ROWS }
 }

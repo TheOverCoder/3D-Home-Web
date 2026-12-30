@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test'
 import { xpAt } from '../../src/farm/xp'
-import { expect, press, test, type Game } from './helpers'
+import { expect, press, test, yawTo, type Game } from './helpers'
 
 // 45, the neighbours (src/farm/people; update-v1/missions/03-characters-story.md): a chapter begins at its level with a
 // letter in the mailbox by the gate (its flag up, the button says Read) — the very first letter opens by itself — read a
@@ -229,11 +229,81 @@ test.describe('the neighbours', () => {
     expect(game.errors, game.errors.join('\n')).toEqual([])
   })
 
+  test('a visit: a neighbour you met comes up the lane, the gate opens for them, they greet you once, and nothing of the farm moves', async ({ game }) => {
+    await game.ready('farm')
+    const { page } = game
+    const frames = (n: number) => page.evaluate((n) => new Promise<void>((done) => { let k = 0; const f = () => (++k >= n ? done() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n) // prettier-ignore
+    const kept = () =>
+      page.evaluate(() => {
+        const s = (window as any).__home.farm.state
+        return JSON.stringify([s.coins, s.xp, s.inv, s.friends, s.mail, s.requests, s.orders, s.visitors.length, s.stats, s.layout])
+      })
+    // everyone met, the first farm at rest, the visits on (they are quiet where the game is tested)
+    await page.evaluate(() => {
+      const h = (window as any).__home
+      const f = h.farm
+      h.neighbours.quiet(true)
+      f.reset()
+      f.state.story.done = h.neighbours.chapters.map((c: any) => c.id)
+      f.freezeDay(true)
+      f.setHour(4.5)
+      f.useFarm.setState((s: any) => ({ rev: s.rev + 1 }))
+      h.visits.on(true)
+    })
+    await game.teleport(-8, 1.4, 0, 0, 0)
+    const before = await kept()
+    const times: { id: string; from: number; to: number }[] = await page.evaluate(() => (window as any).__home.visits.times())
+    expect(times.length).toBeGreaterThanOrEqual(3)
+    expect(Math.max(...times.map((t) => t.to - t.from))).toBeLessThan(4)
+    const first = times.toSorted((a, b) => a.from - b.from)[0]
+    // nobody before their hour
+    await frames(4)
+    expect(await page.evaluate(() => (window as any).__home.visits.now())).toEqual([])
+    // their hour: up the lane to the gate, which opens for them (you are far from it)
+    const now = () => page.evaluate(() => (window as any).__home.visits.now() as { id: string; x: number; z: number; act: string }[])
+    let at: { id: string; x: number; z: number; act: string } | undefined
+    const seen = new Set<string>()
+    for (let h = first.from; h < first.from + 3.4 && !at; h += 0.02) {
+      await page.evaluate((h) => (window as any).__home.farm.setHour(h), h)
+      await frames(2)
+      const who = (await now()).find((p) => p.id === first.id)
+      if (who) seen.add(who.act)
+      if (who && Math.hypot(who.x - 5.6, who.z - 13) < 1.2) at = who
+    }
+    expect(at, `${first.id} at the gate (seen: ${[...seen].join(' ')})`).toBeTruthy()
+    await page.waitForFunction(() => (window as any).__home.gate().open > 0.5, null, { timeout: 30_000 })
+    // come up to them: they turn, wave and say one of their greetings over their head — once
+    expect(await page.evaluate(() => (window as any).__home.visits.greetings())).toBe(0)
+    await game.teleport(at!.x - 1.2, 1.4, at!.z - 1.2, yawTo(at!.x - 1.2, at!.z - 1.2, at!.x, at!.z), -0.1)
+    await page.waitForFunction(() => (window as any).__home.visits.said().length === 1, null, { timeout: 30_000 })
+    const said: { id: string; words: string }[] = await page.evaluate(() => (window as any).__home.visits.said())
+    expect(said[0].id).toBe(first.id)
+    expect(said[0].words.length).toBeGreaterThan(2)
+    expect((await page.evaluate(() => (window as any).__home.visits.gaze())).find((g: any) => g.id === first.id)?.does).toBe('wave')
+    await still(page, 'visit-greeting')
+    await game.teleport(-8, 1.4, 0, 0, 0)
+    await frames(3)
+    await game.teleport(at!.x - 1.2, 1.4, at!.z - 1.2, yawTo(at!.x - 1.2, at!.z - 1.2, at!.x, at!.z), -0.1)
+    await frames(6)
+    expect(await page.evaluate(() => (window as any).__home.visits.greetings())).toBe(1)
+    // not a coin, a good, a point of XP or friendship, a letter or an order moved
+    expect(await kept()).toBe(before)
+    // called to the line as a buyer, they are not also in the garden
+    await page.evaluate((who) => (window as any).__home.farm.spawnVisitor({ who, queued: true }), first.id)
+    await frames(3)
+    expect((await now()).some((p) => p.id === first.id)).toBe(false)
+    await page.evaluate(() => (window as any).__home.visits.on(false))
+    await frames(2)
+    expect(await now()).toEqual([])
+    expect(game.errors, game.errors.join('\n')).toEqual([])
+  })
+
   test("afterwards: today's farm again, the neighbours quiet", async ({ game }) => {
     await game.ready('farm')
     await game.page.evaluate(() => {
       const h = (window as any).__home
       h.neighbours.quiet(true)
+      h.visits.on(false)
       h.farm.reset()
     })
     await game.ready()

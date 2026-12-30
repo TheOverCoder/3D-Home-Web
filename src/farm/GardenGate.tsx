@@ -76,6 +76,9 @@ export function GateLeaf() {
   )
 }
 
+/** Others the gate opens for as for you (a visiting neighbour: src/farm/people/DayPeople.ts): where each is now. */
+export const gateComers = new Set<() => readonly { x: number; z: number }[]>()
+
 /** Opens the gate as you come near and shuts it once you have gone (mounted in the garden: src/farm/Garden.tsx). */
 export function GardenGate() {
   // 0 shut … 1 open, and which way: 1 out to the lane (you came from the garden), −1 into the garden
@@ -88,8 +91,10 @@ export function GardenGate() {
   useFrame((_, rawDt) => {
     // (exact for any step: a slow page's few frames still open it in time)
     const dt = Math.min(rawDt, 0.25)
-    const p = playerState.position
-    const near = Math.hypot(p.x - GATE.x, p.z - GARDEN.maxZ) < OPEN_WITHIN
+    const by = (q: { x: number; z: number }) => Math.hypot(q.x - GATE.x, q.z - GARDEN.maxZ) < OPEN_WITHIN
+    // (you, or else the first of the others who is at it)
+    const p = by(playerState.position) ? playerState.position : ([...gateComers].flatMap((f) => f()).find(by) ?? playerState.position)
+    const near = by(p)
     // out of the yard's batch as you come; back in once it is shut and you have gone
     const out = near || open.current > 0
     if (out !== useGate.getState().out) useGate.setState({ out })

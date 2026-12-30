@@ -1,6 +1,5 @@
 import { wet } from '../data/stroll'
-import { Notice, type Seen } from '../life/notice'
-import { read, type Here } from '../life/read'
+import { bodyAt, lifeNotice, type Out } from './life/bodies'
 import type { Move } from '../life/rows'
 import type { PersonLook } from '../models/person'
 
@@ -41,52 +40,14 @@ export const STROLLERS: readonly Stroller[] = [
   { id: 'gardener', who: 'gardener', side: 0, seed: 7591, over: { ...FREE, sex: 'm', hat: true, shirt: '#6f8f4e', trousers: '#5b4a3a' } },
 ]
 
-/** A stroller at a moment: where their own middle is, and what the brain has them at (src/life/read.ts). */
-export type Out = { x: number; z: number; here: Here }
-
 /** Where a stroller is at `t` (seconds, as their lists count them); null while they are not seen (at home, past the
- *  street's far end) or have no list. */
-export function strollerAt(s: Stroller, lists: Readonly<Record<string, readonly Move[]>>, t: number): Out | null {
-  const l = lists[s.who]
-  if (!l?.length) return null
-  const here = read(l, t)
-  if (here.hidden) return null
-  // (to their left: people look to +z at turn 0)
-  const [cx, cz] = [Math.cos(here.yaw), -Math.sin(here.yaw)]
-  const by = s.side && s.side + shift(here.x, here.z, cx, cz, Math.abs(s.side))
-  return { x: here.x + cx * by, z: here.z + cz * by, here }
-}
-/** Two side by side where the water is at the path's edge: how far the pair moves over (to the left, m) so that both
- *  are dry — the least that will do, in small steps, none where there is room. */
-function shift(x: number, z: number, cx: number, cz: number, half: number): number {
-  const dry = (by: number) => !wet(x + cx * by, z + cz * by, 0.08)
-  for (let k = 0; k <= 8; k++) for (const c of k ? [k * 0.05, -k * 0.05] : [0]) if (dry(c + half) && dry(c - half)) return c
-  return 0
-}
+ *  street's far end) or have no list. Two side by side keep out of the water at a path's edge. */
+export const strollerAt = (s: Stroller, lists: Readonly<Record<string, readonly Move[]>>, t: number): Out | null => bodyAt(s, lists, t, (x, z) => !wet(x, z, 0.08))
 
-// ── They notice the player (the rule: src/life/notice.ts) ──
-
-/** How readily each looks and greets, in the rule's own words: who knows everybody is warm, who is deep in something
- *  is quiet. */
-const MANNER: Readonly<Record<string, string>> = { chatty: 'warm', birds: 'warm', bookish: 'quiet', busy: 'quiet' }
-/** What is played with something in the hands, or sitting deep in it: no hand is raised from it. */
-const HANDS_FULL = ['read', 'eat', 'drink', 'phone', 'feed']
-
-/** The rule for the strollers, in their rows' order. Nothing stands between them and the player that hides one from
- *  the other (the park is open), and a step aside is only taken where `room` says the paving goes on. */
-export function strollNotice(traits: (who: string) => readonly string[], room: (k: number, side: number) => boolean): Notice {
-  return new Notice(
-    { n: 0, boxes: [] },
-    STROLLERS.map((s) => ({ id: s.id, traits: traits(s.who).map((t) => MANNER[t] ?? '') })),
+/** The rule by which they notice the player (src/life/notice.ts), in their rows' order: `traits` are those of the
+ *  person whose day a body lives. */
+export const strollNotice = (traits: (who: string) => readonly string[], room: (k: number, side: number) => boolean) =>
+  lifeNotice(
+    STROLLERS.map((s) => ({ id: s.id, traits: traits(s.who) })),
     room,
   )
-}
-/** A stroller as the rule sees them now (written into `o`). */
-export function seenAs(o: Seen, out: Out | null, yaw: number) {
-  o.away = !out
-  if (!out) return
-  const { here } = out
-  ;[o.x, o.z, o.yaw, o.speed] = [out.x, out.z, yaw, here.walks ? here.speed : 0]
-  o.full = !here.walks && (!!here.move.scene || HANDS_FULL.includes(here.move.act ?? ''))
-  o.spoken = false
-}

@@ -1,16 +1,17 @@
 import { moveAt } from '../../life/read'
 import { LifeClock } from './clock'
 import type { Told, Written } from './live'
-import { strollWorld } from './world'
+import { worldOf } from './places'
 
-// The strollers' days, written off the page's own thread (./live.ts tells it the farm's time, it answers with the
-// lists): a way through the park is found on a fine grid, and a piece of a day took tens of milliseconds on a phone.
+// The days of a place that lives by the brain (./places.ts), written off the page's own thread (./live.ts tells it the farm's time, it answers with the
+// lists): a way through a park is found on a fine grid, and a piece of a day took tens of milliseconds on a phone.
 
 const page = globalThis as unknown as { postMessage(a: Written): void; onmessage: ((e: MessageEvent<Told>) => void) | null }
 let clock: LifeClock | null = null
 let sent = ''
 page.onmessage = ({ data }) => {
-  clock ??= new LifeClock(strollWorld, data.seed)
+  if (data.place) clock = new LifeClock(worldOf(data.place), data.seed)
+  if (!clock) return
   clock.settle(data.now, data.wet)
   // (only what is new is sent)
   const key = `${clock.begun} ${clock.until}`

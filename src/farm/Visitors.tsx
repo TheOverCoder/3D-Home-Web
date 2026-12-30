@@ -5,6 +5,7 @@ import { debugFlag } from '../lib/debug'
 import { useInteractable } from '../lib/interaction'
 import type { Parts } from '../lib/sculpt'
 import { PersonRig, personParts } from '../models/person'
+import { NEIGHBOUR_IDS } from '../data/people'
 import { STROLLERS } from './strollers'
 import { art, type ArtId } from '../ui/art'
 import { lessMotion } from '../ui/still'
@@ -134,17 +135,21 @@ const asked = Math.floor(Number(debugFlag('people')))
  *  dealer's seller, the shop assistant, and the
  *  market's shoppers (up to MOST_SHOPPERS in src/farm/state.ts: as many as the top of its ladders keeps about at once,
  *  so a visit never waits for room; the manager, there only before the shop is yours, walks out in one of their
- *  places), and the people out walking on the street and in the brook's park (src/farm/strollers.ts). */
-export const GUEST_SLOTS = 19 + STROLLERS.length
+ *  places), the people out walking on the street and in the brook's park (src/farm/strollers.ts), and the neighbours
+ *  on a visit in the garden (src/farm/people/DayPeople.ts). */
+export const GUEST_SLOTS = 19 + STROLLERS.length + NEIGHBOUR_IDS.length
 const BUYERS = asked > 0 ? asked : 32
 const MAX_PEOPLE = BUYERS + GUEST_SLOTS
 /** Those of them with the seated legs: the tractor's driver, the estate agent, and the strollers whose look is seated
- *  (they sit on a bench on their round). */
-const SEATED_PEOPLE = 2 + STROLLERS.filter((s) => s.over.seated).length
+ *  (they sit on a bench on their round), and the visiting neighbours (they sit on a bench of yours). */
+const SEATED_PEOPLE = 2 + STROLLERS.filter((s) => s.over.seated).length + NEIGHBOUR_IDS.length
 
 /** Others drawn with the crowd (the tractor's driver, src/farm/OrderYard.tsx): each puts its people into the crowd's
  *  parts every frame, after the buyers. */
 export const crowdGuests = new Set<(parts: Parts) => void>()
+/** Guests who may say something over their head (a visiting neighbour): where each is now, by a number of their own
+ *  (under 0: no buyer's); their words are src/talk/words.ts's, as a buyer's. */
+export const crowdSpeakers = new Set<() => readonly { id: number; x: number; z: number; height: number }[]>()
 
 interface Rig {
   body: PersonRig
@@ -169,7 +174,7 @@ function buildRig(v: Visitor): Rig {
 }
 
 /** Puts a new face on the balloon (the old one's picture let go). */
-function setFace(rig: Rig, face: Face, showing: string) {
+function setFace(rig: Pick<Rig, 'face' | 'showing' | 'size'>, face: Face, showing: string) {
   rig.face.material.map?.dispose()
   rig.face.material.map = face.texture
   rig.face.material.needsUpdate = true
@@ -177,7 +182,7 @@ function setFace(rig: Rig, face: Face, showing: string) {
   rig.size = { w: face.w, h: face.h }
 }
 
-function disposeRig(rig: Rig) {
+function disposeRig(rig: Pick<Rig, 'face'>) {
   rig.face.material.map?.dispose()
   rig.face.material.dispose()
   rig.face.removeFromParent()
@@ -235,12 +240,16 @@ export function Visitors() {
   const camera = useThree((s) => s.camera)
   const faces = useRef<Group>(null)
   const rigs = useRef(new Map<number, Rig>())
+  const said = useRef(new Map<number, Pick<Rig, 'face' | 'showing' | 'size' | 'pop'>>())
 
   useEffect(() => {
     const all = rigs.current
+    const guests = said.current
     return () => {
       all.forEach(disposeRig)
       all.clear()
+      guests.forEach(disposeRig)
+      guests.clear()
     }
   }, [])
 
@@ -339,6 +348,37 @@ export function Visitors() {
       rigs.current.delete(id)
     }
     for (const guest of crowdGuests) guest(parts)
+    // a guest's words over their head, for the few seconds they stay (as a buyer's above, with no order under them)
+    for (const speakers of crowdSpeakers)
+      for (const s of speakers()) {
+        const words = wordsOf(s.id, farm.clock)
+        let rig = said.current.get(s.id)
+        if (words === null) {
+          if (rig) disposeRig(rig)
+          said.current.delete(s.id)
+          continue
+        }
+        if (!rig) {
+          const face = new Mesh(plane, new MeshBasicMaterial({ alphaTest: 0.5, fog: false, toneMapped: false }))
+          face.name = `balloon-guest${s.id}`
+          faces.current?.add(face)
+          said.current.set(s.id, (rig = { face, showing: '', size: { w: 0, h: 0 }, pop: 0 }))
+        }
+        if (rig.showing !== words) setFace(rig, wordsFace(words), words)
+        rig.pop = still ? 1 : Math.min(1, rig.pop + dt * 3.2)
+        const grow = still ? 1 : 1 + 2.2 * Math.pow(rig.pop - 1, 3) + 1.2 * Math.pow(rig.pop - 1, 2)
+        const [w, h] = [rig.size.w * grow, rig.size.h * grow]
+        const y = 2.06 * s.height + h / 2 + 0.12
+        const { yaw, lean } = facing(s.x, y, s.z, camera.position)
+        balloons.at(s.x, y, s.z, yaw)
+        balloons.put('slab', 0, 0, 0, lean, 0, 0, new Vector3(w + 0.03, h + 0.03, 1))
+        const down = h / 2 + 0.01
+        balloons.put('tail', 0, -down * Math.cos(lean), down * Math.sin(lean), lean, 0, 0, new Vector3(0.1 * grow, 0.1 * grow, 1))
+        rig.face.scale.set(w, h, 1)
+        rig.face.position.set(s.x, y, s.z)
+        rig.face.rotation.set(lean, yaw, 0, 'YXZ')
+        rig.face.translateZ(FACE_OUT)
+      }
     parts.end() // drawn as a crowd, culled together when out of view (indoors, looking away)
     balloons.end()
   })

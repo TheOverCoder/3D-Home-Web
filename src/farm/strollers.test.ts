@@ -4,7 +4,8 @@ import { HOUR } from '../life/rows'
 import { LifeClock } from './life/clock'
 import { STROLL_PEOPLE } from './life/rows'
 import { strollWorld } from './life/world'
-import { seenAs, STROLLERS, strollNotice, strollerAt } from './strollers'
+import { seenAs } from './life/bodies'
+import { STROLLERS, strollNotice, strollerAt } from './strollers'
 
 // The strollers' bodies (src/farm/strollers.ts): each lives somebody's day, and they notice the player (the rule itself:
 // src/life/notice.test.ts; here that the game's rows reach it). Where they may be is held in src/farm/life/days.test.ts.

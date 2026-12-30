@@ -10,6 +10,7 @@ paths:
   - "src/film/**/*"
   - "src/debug/**/*"
   - "src/drive/**/*"
+  - "src/farm/life/pose.ts"
   - "src/wilds/**/*"
   - "src/data/{sunBox,sunCheck,layout,buildings,lot}.ts"
   - "src/farm/{BedMarks,Chests,Chickens,Cows,Dealer,EditMode,Estate,Garden,GardenGate,Gates,Ground,Herd,Land,Mailbox,Market,MarketPlates,OrderYard,Park,Places,Plants,Sheep,Stroll,ToolStands,Visitors,Workshop,decorScene}.tsx"

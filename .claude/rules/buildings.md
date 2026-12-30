@@ -67,7 +67,7 @@ paths:
   the day of a person of the living world's brain (`src/life`; the game's rows for it, the park as its `World` and its
   clock are `src/farm/life`: who is out in which hours, what is done where, the paving as the only ground; the days
   written in a worker by the farm's hour and rain, begun anew at any jump of the hour) — posed by `poseByLife`
-  (`strollPeople.ts`: what is played moves the hands, nothing is held; they look at the player, nod, wave and step
+  (`src/farm/life/pose.ts`: what is played moves the hands, nothing is held; they look at the player, nod, wave and step
   aside by `src/life/notice.ts`), drawn in the buyers' crowd (`crowdGuests`; `GUEST_SLOTS` counts them, and
   `SEATED_PEOPLE` those who wear the seated legs: a crowd's part draws no more than it was made for, `12-models`
   counts them), never saved, never east of the car park; their hour stands still at one moment of a morning where the
