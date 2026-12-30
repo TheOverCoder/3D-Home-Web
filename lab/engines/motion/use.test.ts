@@ -52,6 +52,8 @@ test.each(['man', 'child', 'big'] as const)('hands are where the work is: %s', (
   for (const a of ACTS.values()) {
     const mv = new Mover({}, 2)
     mv.meet(m)
+    // (what is nearer to them than a basin is as near as they have it: a counter over the knees of who sits at it)
+    if (a.needs?.far && a.needs.far < 0.3) mv.before(undefined, a.needs.far)
     const what = a.holds?.[0].what
     if (what) mv.has(tools.get(what)!, what)
     mv.do(a.id, { left: false })

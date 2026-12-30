@@ -52,7 +52,7 @@ const conga = (p: Pose, { u }: Ctx) => {
 /** A glass before the chest. */
 const GLASS: Key = { R: ['chest', 0.0, -0.45, 0.56], Rthumb: [0, 1, 0], Ttl: 0, Rsw: 0.05 }
 /** The left forearm lies along the counter. */
-const ON_IT: Key = { L: ['room', -0.06, 0.045, 0.14], Lpalm: [0, -1, 0.1], Lfi: 0.3, Lsw: 0.75, Ltip: 1 }
+const ON_IT: Key = { L: ['room', -0.06, 0.045, 0.07], Lpalm: [0, -1, 0.1], Lfi: 0.3, Lsw: 0.75, Ltip: 1 }
 /** The glass stands on the counter, a hand round it. */
 const PUT: Key = { R: ['room', 0.1, 0.075, 0.15], Rthumb: [0, 1, 0], Ttl: 0, Rsw: 0.35 }
 /** Leaning on a counter, one foot over the other. */
@@ -65,14 +65,14 @@ const HIP: Key = { L: ['body', 1.25, 0.2, 0.012], Lsw: 0.6, Lwt: 1.1, Ldw: 0 }
 /** The arms go up over the head, straight. */
 const HURRAY: Key = { L: 0, R: 0, Lfw: 2.5, Rfw: 2.5, Lout: 0.45, Rout: 0.45, Lel: 0.5, Rel: 0.5 }
 /** A slap on the wood, the other hand on the belly. */
-const SLAPS: Key = { L: ['room', 0, 0.012, 0.14], Lpalm: [0, -1, 0], Lsw: 0.6, R: ['body', 0.35, 0.34, 0.02], Rwt: 0.5 }
+const SLAPS: Key = { L: ['room', -0.03, 0.012, 0.03], Lpalm: [0, -1, 0], Lsw: 0.6, R: ['body', 0.35, 0.34, 0.02], Rwt: 0.5 }
 
 export const PACK: Pack = {
   faces: {
     shy: { smileL: 0.3, smileR: 0.22, press: 0.4, browIn: 0.5, blinkL: 0.22, blinkR: 0.22 },
     toot: { round: 0.8, press: 0.4, browOut: 0.6, squint: 0.3 },
   },
-  carried: { juice: 'carry-cup', partyhorn: 'carry-small', confetti: 'carry-small', confettifly: 'carry-small', cakeplate: 'carry-plate', cakefork: 'carry-small', shaker: 'carry-small' },
+  carried: { juice: 'carry-cup', partyhorn: 'carry-small', confetti: 'carry-small', confettifly: 'carry-two', cakeplate: 'carry-plate', cakefork: 'carry-small', shaker: 'carry-small' },
   used: { juice: 'toast', partyhorn: 'party-horn', confetti: 'confetti', confettifly: 'confetti', cakeplate: 'cake-bite', cakefork: 'cake-bite', shaker: 'shaker' },
   families: {
     'cake-table': { label: 'שולחן של עוגה', of: 'furniture', kinds: ['dining', 'clothed'] },
@@ -385,8 +385,8 @@ export const PACK: Pack = {
           keys: [
             [0, { ...PUT, nx: 0.05, ny: 0, by: 0 }],
             // and a long look round: who is here tonight?
-            [0.6, { ...PUT, nx: -0.05, ny: 0.7, by: 0.22 }],
-            [0.76, { ...PUT, nx: -0.08, ny: 0.75, by: 0.24 }],
+            [0.6, { ...PUT, nx: -0.05, ny: 0.85, by: 0 }],
+            [0.76, { ...PUT, nx: -0.08, ny: 0.9, by: 0 }],
             [0.9, { ...PUT, nx: 0.03, ny: 0, by: 0 }],
           ],
         }),
@@ -456,12 +456,12 @@ export const PACK: Pack = {
         base: { Lfi: 1.1, bx: 0.05, px: 0.03, Rthumb: [0, 1, 0], Rsw: 0.35 },
         keys: [
           // the tap to them, the glass aslant under it, the eyes on the foam; up to the light, and over the counter with it
-          [0, { L: ['room', 0.02, 0.38, 0.2], Lsw: 0.5, R: ['room', 0, 0.1, 0.16], Ttl: 0, nx: 0.12, nz: 0 }],
-          [0.12, { L: ['room', 0.02, 0.33, 0.06], Lsw: 0.6, R: ['room', 0, 0.1, 0.16], Ttl: 0.5, nx: 0.26 }],
-          [0.4, { L: ['room', 0.02, 0.33, 0.06], Lsw: 0.6, R: ['room', 0, 0.08, 0.16], Ttl: 0.1, nx: 0.28 }],
-          [0.48, { L: ['room', 0.02, 0.38, 0.2], Lsw: 0.5, R: ['room', 0.02, 0.1, 0.18], Ttl: 0, nx: 0.2 }],
-          [0.6, { ...HIP, R: ['chest', 0, 0.22, 0.6], Ttl: 0, nx: -0.1, nz: 0.1 }],
-          [0.74, { ...HIP, R: ['chest', 0, 0.22, 0.6], Ttl: 0, nx: -0.1, nz: 0.1 }],
+          [0, { L: ['room', 0.05, 0.41, 0.35], Lsw: 0.6, R: ['room', -0.05, 0.1, 0.24], Ttl: 0, nx: 0.12, nz: 0, bx: 0.2, px: 0.12 }],
+          [0.12, { L: ['room', 0.05, 0.38, 0.25], Lsw: 0.6, R: ['room', -0.05, 0.1, 0.24], Ttl: 0.5, nx: 0.24, bx: 0.2, px: 0.12 }],
+          [0.4, { L: ['room', 0.05, 0.38, 0.25], Lsw: 0.6, R: ['room', -0.05, 0.08, 0.24], Ttl: 0.1, nx: 0.26, bx: 0.2, px: 0.12 }],
+          [0.48, { L: ['room', 0.05, 0.41, 0.35], Lsw: 0.6, R: ['room', -0.03, 0.1, 0.22], Ttl: 0, nx: 0.2, bx: 0.2, px: 0.12 }],
+          [0.6, { ...HIP, R: ['chest', 0, 0.22, 0.6], Ttl: 0, nx: -0.1, nz: 0.1, bx: 0.03, px: 0.03 }],
+          [0.74, { ...HIP, R: ['chest', 0, 0.22, 0.6], Ttl: 0, nx: -0.1, nz: 0.1, bx: 0.03, px: 0.03 }],
           [0.86, { ...HIP, R: ['room', 0.05, 0.075, 0.24], Ttl: 0, nx: 0.05, nz: 0, bx: 0.12 }],
         ],
       }),
@@ -527,8 +527,8 @@ export const PACK: Pack = {
           // it comes slowly; back with the head, down over the counter, and the hand has to say it to the wood
           [0, { ...SLAPS, by: -0.4, ny: -0.45, bx: 0.02, px: 0.02, nx: 0.05 }],
           [0.2, { ...SLAPS, by: -0.3, ny: -0.3, bx: -0.3, px: -0.06, nx: -0.4, hy: -0.01 }],
-          [0.42, { ...SLAPS, by: -0.1, ny: 0, bx: 0.42, px: 0.3, nx: 0.2, hy: -0.05, hz: -0.1 }],
-          [0.76, { ...SLAPS, by: -0.1, ny: 0, bx: 0.46, px: 0.32, nx: 0.16, hy: -0.05, hz: -0.1 }],
+          [0.42, { ...SLAPS, by: -0.1, ny: 0, bx: 0.36, px: 0.34, nx: 0.2, hy: -0.05, hz: -0.1 }],
+          [0.76, { ...SLAPS, by: -0.1, ny: 0, bx: 0.38, px: 0.36, nx: 0.16, hy: -0.05, hz: -0.1 }],
           [0.9, { ...SLAPS, by: -0.35, ny: -0.4, bx: 0, px: 0.02, nx: -0.12, hy: 0, hz: 0 }],
         ],
         meets: [{ u: 0.44, hand: 'L', what: 'piece' }],
@@ -537,7 +537,7 @@ export const PACK: Pack = {
           p.bx += 0.05 * ha
           p.nx += 0.05 * ha
           p.hy -= 0.01 * ha
-          p.Ly += 0.2 * within(u, 0.46, 0.72, 0.03) * Math.max(0, Math.sin((u - 0.44) * TAU * 14))
+          p.Ly += 0.16 * within(u, 0.46, 0.72, 0.03) * Math.max(0, Math.sin((u - 0.44) * TAU * 14))
         },
       }),
     }),
@@ -551,23 +551,23 @@ export const PACK: Pack = {
       ...counter({
         needs: { fam: 'barcounter', at: 'stand', far: 0.1 },
         base: {
-          L: ['room', -0.2, 0.05, 0.16],
-          R: ['room', -0.16, 0.05, 0.08],
+          L: ['room', -0.12, 0.05, 0.05],
+          R: ['room', -0.1, 0.05, 0.02],
           Lpalm: [0, -1, 0],
           Rpalm: [0, -1, 0],
           Lsw: 0.9,
           Rsw: 0.9,
           Lfi: 0.4,
           Rfi: 0.4,
-          px: 0.35,
+          px: 0.42,
           nz: 0.2,
         },
         keys: [
           // breath after breath; once the head comes up, sees that all is well, and goes down again
           [0, { bx: 0.75, nx: 0.1, ny: 0.75 }],
           [0.56, { bx: 0.76, nx: 0.1, ny: 0.75 }],
-          [0.62, { bx: 0.6, nx: -0.2, ny: 0.35 }],
-          [0.7, { bx: 0.62, nx: -0.16, ny: 0.1 }],
+          [0.62, { bx: 0.68, nx: -0.28, ny: 0.35 }],
+          [0.7, { bx: 0.68, nx: -0.26, ny: 0.1 }],
           [0.8, { bx: 0.75, nx: 0.1, ny: 0.75 }],
         ],
         play: (p, { u }) => {
