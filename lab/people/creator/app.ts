@@ -3,9 +3,9 @@ import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, 
 import { FEATURE_NAMES } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
 import { diceOf, INKS, POLISH, quirksBy, rootsOf, type Quirks } from '../engine/looks'
-import { HERS, HIS, isGrown, isWoman, TOUCHES, touchesFor } from '../engine/touches'
+import { frameAt, HERS, HIS, isGrown, isWoman, TOUCHES, touchesFor } from '../engine/touches'
 import { drawingOf, type PrintName } from '../../engines/cloth/prints'
-import { faceOf, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
+import { faceIn, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
 import { LIMIT, type Marks, type Teeth, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { $, chip, copy, dots as anyDots, el, h, keep as keepAs, kept as keptAs, row, slider as anySlider } from '../../engines/page/ui'
@@ -272,6 +272,8 @@ function pic(id: string, who = false) {
 }
 const hers = () => isGrown(me.figure) && isWoman(me.figure)
 const his = () => isGrown(me.figure) && !isWoman(me.figure)
+/** Who may go without a shirt. */
+const bare = () => his() && !me.figure.went
 /** the pictures of a slot's parts */
 let drawer = ''
 function pics(s: Slot, none: string | null, only?: string[]) {
@@ -285,7 +287,7 @@ function pics(s: Slot, none: string | null, only?: string[]) {
   for (const c of cards.values()) {
     if (c.slot !== s || c.id.startsWith('made-') || (only && !only.includes(c.id))) continue
     // (what is a grown woman's or a grown man's is offered to them alone)
-    if ((HERS.includes(c.id) && !hers()) || (HIS.includes(c.id) && !his())) continue
+    if ((HERS.includes(c.id) && !hers()) || (HIS.includes(c.id) && !bare())) continue
     const b = chip('', now === c.id, () => dress(s, { id: c.id }))
     b.append(pic(c.id), c.name)
     box.append(b)
@@ -507,7 +509,7 @@ const VIEWS: Record<string, () => Node[]> = {
   body: () => {
     const f = me.figure
     const set = (v: Partial<Figure>) => change({ figure: { ...me.figure, ...v } }, true)
-    const [lo, , hi] = heights(f.age, f.frame)
+    const [lo, , hi] = heights(f.age, frameAt(f, 'bones'))
     const tall = slider(
       'גובה',
       Math.max(lo, Math.min(hi, f.height)),
@@ -524,34 +526,43 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => String(Math.round(v)),
         (v) => {
           // (as tall for the new age as they were for the old)
-          const [a, , b] = heights(v, me.figure.frame)
+          const [a, , b] = heights(v, frameAt({ ...me.figure, age: v }, 'bones'))
           set({ age: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
         },
       ),
       tall,
-      slider(
-        'אישה · גבר',
-        f.frame,
-        [0, 1],
-        (v) => `${Math.round(v * 100)}%`,
-        (v) => {
-          const [a, , b] = heights(me.figure.age, v)
-          set({ frame: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
-        },
-      ),
+      // (of whoever changed every part went its own way: how far is set in the behaviour tab)
+      ...(f.went
+        ? []
+        : [
+            slider(
+              'אישה · גבר',
+              f.frame,
+              [0, 1],
+              (v) => `${Math.round(v * 100)}%`,
+              (v) => {
+                const [a, , b] = heights(me.figure.age, v)
+                set({ frame: v, height: a + (b - a) * Math.max(0, Math.min(1, at)) })
+              },
+            ),
+          ]),
       slider('משקל', f.weight, [-1, isGrown(f) ? MOST.weight : 1], percent, (v) => set({ weight: v })),
       slider('שרירים', f.muscle, [-1, isGrown(f) ? MOST.muscle : 1], percent, (v) => set({ muscle: v })),
       ...(his()
         ? [
             slider('חיטוב', f.cut ?? 0, [0, 1], much, (v) => set({ cut: v })),
-            row(
-              chip('בלי חולצה', me.parts.top?.id === 'bare-torso', () => {
-                if (me.parts.top?.id === 'bare-torso') return dress('top', { id: 'tee-in' })
-                const { over: _o, neck: _n, ...parts } = me.parts
-                me = { ...me, parts }
-                dress('top', { id: 'bare-torso' })
-              }),
-            ),
+            ...(bare()
+              ? [
+                  row(
+                    chip('בלי חולצה', me.parts.top?.id === 'bare-torso', () => {
+                      if (me.parts.top?.id === 'bare-torso') return dress('top', { id: 'tee-in' })
+                      const { over: _o, neck: _n, ...parts } = me.parts
+                      me = { ...me, parts }
+                      dress('top', { id: 'bare-torso' })
+                    }),
+                  ),
+                ]
+              : []),
           ]
         : []),
       slider(
@@ -562,7 +573,7 @@ const VIEWS: Record<string, () => Node[]> = {
         (v) => set({ head: v }),
       ),
       h('פרופורציות'),
-      ...TWEAK.filter(([k]) => k !== 'bust' || (isGrown(f) && f.frame < 0.6)).map(([k, t]) => slider(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }))),
+      ...TWEAK.filter(([k]) => k !== 'bust' || (isGrown(f) && frameAt(f, 'chest') < 0.6)).map(([k, t]) => slider(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }))),
       el('p', { className: 'note', textContent: 'הבגדים מתאימים את עצמם לכל גוף, לבד.' }),
       h('גוון עור'),
       dots(SKINS, me.skin, 'גוון עור', (c, live) => {
@@ -572,7 +583,7 @@ const VIEWS: Record<string, () => Node[]> = {
     ]
   },
   face: () => {
-    const own = faceOf(me.figure.age, me.figure.frame, me.figure.weight)
+    const own = faceIn(me.figure)
     const rest = me.rest?.smileL ?? 0.32
     return [
       h('צבע עיניים'),
@@ -595,7 +606,7 @@ const VIEWS: Record<string, () => Node[]> = {
             Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))),
             [a, b],
             (v) => percent((v - (a + b) / 2) / half),
-            (v) => change({ face: { ...me.face, [f]: v - (faceOf(me.figure.age, me.figure.frame, me.figure.weight)[f] ?? 0) } }, true),
+            (v) => change({ face: { ...me.face, [f]: v - (faceIn(me.figure)[f] ?? 0) } }, true),
           )
         }),
         ...(t === 'פה'

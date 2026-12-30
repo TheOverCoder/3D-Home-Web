@@ -6,12 +6,14 @@ import { readWays, waysFor } from '../../engines/motion/ways'
 import { beardBy, hairBy } from './hairs'
 import type { Slot } from './kit'
 import { readHand } from '../../../src/life/who'
+import { selfOf, type Self } from '../../../src/life/self'
 import { laid, MOST, TWEAKS, type Figure, type Tweak, type Wish } from './people'
 import type { Marks, Teeth, Worn } from './recipe'
 import { clash, type Card } from './rules'
 import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, nailsBy, quirksBy, rootsOf, SKINS, touchesBy } from './looks'
 import type { Feature } from './faceFields'
-import { GROWN, TOUCH_NAMES, type Touches } from './touches'
+import { GROWN, isWoman, TOUCH_NAMES, type Touches } from './touches'
+import { ownLooks, readSelf, turned } from './self'
 import { PRINT_NAMES } from '../../engines/cloth/prints'
 
 // Getting dressed: what goes on takes off what it cannot be worn with, and nobody is ever left without clothes. And a
@@ -73,14 +75,15 @@ export const SPOTS: [number, number][] = [
 ]
 export type Locks = { face?: boolean; clothes?: boolean }
 /** A person made of a number (the same number, the same person). What is locked stays as it was. `fixed`: what a hand set of the
- *  body, laid over the throw before hair, face and clothes are chosen for it (every throw is still taken). `taste`: how
- *  they like to dress, `is`: who they are to the clothes; without them, as the body has it. */
+ *  body, laid over the throw before hair, face and clothes are chosen for it (every throw is still taken). `self`: what a hand set of
+ *  who they are; the rest of that is dice of its own, and whoever they leave as born is to the last number who they were. `taste`:
+ *  how they like to dress, `is`: who they are to the clothes; without them, as the body has it. */
 export function anyone(
   cards: Map<string, Card>,
   seed: number,
   was?: Wish,
   lock: Locks = {},
-  more: { style?: string; recent?: readonly Parts[]; fixed?: Partial<Figure>; taste?: Taste; is?: Sex } = {},
+  more: { style?: string; recent?: readonly Parts[]; fixed?: Partial<Figure>; self?: Partial<Self>; taste?: Taste; is?: Sex } = {},
 ): Wish {
   const d = diceOf(seed)
   let extra: Marks = {}
@@ -89,8 +92,9 @@ export function anyone(
   const thrown = r() < 0.5
   const roots = rootsOf(d)
   const free = figureBy(d, roots, thrown)
-  const figure = fixed ? laid(free, fixed) : free
-  const woman = fixed?.frame === undefined ? thrown : fixed.frame < 0.5
+  const cast = turned(free, selfOf(seed, thrown ? 'woman' : 'man', fixed?.age ?? free.age, more.self), seed)
+  const figure = fixed ? laid(cast, fixed) : cast
+  const woman = isWoman(figure)
   const { age } = figure
   const kid = age < 14
   const all = [...cards.values()]
@@ -114,7 +118,7 @@ export function anyone(
   const kept = Object.fromEntries(CLOTHES.filter((c) => c !== 'glasses' && c !== 'ears' && was?.parts[c]).map((c) => [c, was!.parts[c]]))
   const looks = keepFace ? Object.fromEntries((['hair', 'brows', 'lashes', 'beard', 'glasses', 'ears', 'pierce', 'nails'] as Slot[]).filter((c) => was.parts[c]).map((c) => [c, was.parts[c]])) : parts
   const me: Wish = keepFace
-    ? { ...was, figure: { ...figure, age: was.figure.age, frame: was.figure.frame, height: was.figure.height } }
+    ? { ...was, figure: { ...figure, age: was.figure.age, frame: was.figure.frame, is: was.figure.is, went: was.figure.went, height: was.figure.height } }
     : {
         figure,
         skin,
@@ -154,7 +158,18 @@ export function anyone(
   // (a man out in the sun, or training, without a shirt: now and then)
   const legs = me.parts.bottom && cards.get(me.parts.bottom.id)
   const f = me.figure
-  if (!keepClothes && f.frame >= 0.5 && f.age >= GROWN && f.age < 66 && cards.has('bare-torso') && legs && /beach|sport|summer/.test(legs.tags?.join(' ') ?? '') && !me.parts.over && e.r() < 0.3) {
+  if (
+    !keepClothes &&
+    !isWoman(f) &&
+    !f.went &&
+    f.age >= GROWN &&
+    f.age < 66 &&
+    cards.has('bare-torso') &&
+    legs &&
+    /beach|sport|summer/.test(legs.tags?.join(' ') ?? '') &&
+    !me.parts.over &&
+    e.r() < 0.3
+  ) {
     const parts = wear(cards, me.parts, 'top', { id: 'bare-torso' })
     if (parts.bottom?.id === me.parts.bottom!.id) me.parts = parts
   }
@@ -168,6 +183,7 @@ export function anyone(
     me.marks = { ...marks, ...extra }
     me.comb = { long: bell(0.9), full: bell(0.8) }
     me.moves = waysFor(seed ^ 0x2f6b1d37, me.figure)
+    ownLooks(me, seed, grows, (id) => cards.has(id))
   }
   // (a scarf over the hair hides it: what cannot be worn with it goes)
   const hat = me.parts.hat && cards.get(me.parts.hat.id)
@@ -210,7 +226,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     figure: {
       height: num(f.height, 1, 2.1, 1.7),
       age: num(f.age, 7, 80, 30),
-      frame: num(f.frame, 0, 1, 0.5),
+      ...readSelf(f, num(f.frame, 0, 1, 0.5)),
       weight: num(f.weight, -1, MOST.weight, 0),
       muscle: num(f.muscle, -1, MOST.muscle, 0),
       ...(f.cut ? { cut: num(f.cut, 0, 1, 0) } : {}),
