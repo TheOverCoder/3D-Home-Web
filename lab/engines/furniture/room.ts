@@ -259,7 +259,7 @@ function hanging(L: Layout, D: Design, d: Dice, id: RoomId, beams: number[]) {
   const long = !!over && over.x1 - over.x0 > 1.5
   const bars = L.items.filter((i) => i.kind === 'cafebar' || i.kind === 'till')
   const spots: [number, number][] =
-    SHOPS.includes(id) && bars.length
+    (SHOPS.includes(id) || id === 'bar') && bars.length
       ? bars.flatMap((i) => [-0.55, 0.55].map((k): [number, number] => [i.x + k, i.z]))
       : id === 'dining' && long && d.yes(0.4)
         ? [-0.42, 0.42].map((k): [number, number] => [over!.x + k, over!.z])

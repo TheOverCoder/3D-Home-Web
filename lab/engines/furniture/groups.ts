@@ -1,4 +1,5 @@
 import type { Dice } from '../base/dice'
+import type { AreaTagId } from '../../../src/life/areas'
 import { Layout, type Item, type WallName } from './layout'
 
 // What rooms are made of besides single pieces: the groups that stand together (a table and its chairs, a sofa with what
@@ -6,29 +7,32 @@ import { Layout, type Item, type WallName } from './layout'
 
 export type RoomId =
   | 'living' | 'bedroom' | 'kitchen' | 'dining' | 'study' | 'child' | 'bathroom' | 'farm' | 'shop' | 'cafe'
-  | 'hall' | 'laundry' | 'studio' | 'workshop' | 'sunroom' | 'library' | 'playroom' | 'classroom' | 'clinic' | 'bakery' | 'cabin' // prettier-ignore
-export const ROOMS: { id: RoomId; label: string; w: [number, number]; d: [number, number]; sill: number }[] = [
-  { id: 'living', label: 'סלון', w: [4.2, 6.2], d: [3.6, 5.0], sill: 0.95 },
-  { id: 'bedroom', label: 'חדר שינה', w: [3.8, 5.4], d: [3.5, 4.7], sill: 1.0 },
-  { id: 'kitchen', label: 'מטבח', w: [3.8, 5.6], d: [3.2, 4.6], sill: 1.12 },
-  { id: 'dining', label: 'פינת אוכל', w: [3.8, 5.6], d: [3.4, 4.8], sill: 0.95 },
-  { id: 'study', label: 'חדר עבודה', w: [3.3, 4.9], d: [3.0, 4.3], sill: 0.95 },
-  { id: 'child', label: 'חדר ילדים', w: [3.5, 5.1], d: [3.3, 4.6], sill: 0.95 },
-  { id: 'bathroom', label: 'חדר אמבטיה', w: [2.8, 4.2], d: [2.5, 3.6], sill: 1.3 },
-  { id: 'farm', label: 'מטבח כפרי', w: [4.4, 6.2], d: [3.8, 5.2], sill: 1.12 },
-  { id: 'shop', label: 'חנות', w: [4.4, 6.6], d: [3.8, 5.4], sill: 0.95 },
-  { id: 'cafe', label: 'בית קפה', w: [4.6, 6.8], d: [4.0, 5.8], sill: 0.95 },
-  { id: 'hall', label: 'כניסה', w: [3.0, 4.4], d: [2.7, 3.7], sill: 1.0 },
-  { id: 'laundry', label: 'חדר כביסה', w: [3.0, 4.4], d: [2.7, 3.7], sill: 1.2 },
-  { id: 'studio', label: 'סדנת אומנות', w: [3.8, 5.6], d: [3.4, 4.8], sill: 0.9 },
-  { id: 'workshop', label: 'נגרייה', w: [3.8, 5.6], d: [3.4, 4.8], sill: 1.15 },
-  { id: 'sunroom', label: 'חדר שמש', w: [3.6, 5.2], d: [3.2, 4.4], sill: 0.5 },
-  { id: 'library', label: 'ספרייה', w: [4.0, 6.0], d: [3.6, 5.0], sill: 1.0 },
-  { id: 'playroom', label: 'חדר משחקים', w: [3.8, 5.6], d: [3.5, 4.8], sill: 0.9 },
-  { id: 'classroom', label: 'כיתה', w: [4.6, 6.6], d: [4.2, 5.6], sill: 1.0 },
-  { id: 'clinic', label: 'מרפאה', w: [3.6, 5.2], d: [3.3, 4.5], sill: 1.15 },
-  { id: 'bakery', label: 'מאפייה', w: [4.4, 6.4], d: [3.8, 5.2], sill: 1.0 },
-  { id: 'cabin', label: 'בקתה', w: [4.6, 6.4], d: [3.8, 5.0], sill: 0.95 },
+  | 'hall' | 'laundry' | 'studio' | 'workshop' | 'sunroom' | 'library' | 'playroom' | 'classroom' | 'clinic' | 'bakery' | 'cabin' | 'bar' | 'party' // prettier-ignore
+/** `tags`: what the room is for, in the words a place may have (src/life/areas.ts): who goes in behaves as one does there. */
+export const ROOMS: { id: RoomId; label: string; w: [number, number]; d: [number, number]; sill: number; tags: AreaTagId[] }[] = [
+  { id: 'living', label: 'סלון', w: [4.2, 6.2], d: [3.6, 5.0], sill: 0.95, tags: ['living'] },
+  { id: 'bedroom', label: 'חדר שינה', w: [3.8, 5.4], d: [3.5, 4.7], sill: 1.0, tags: ['bedroom'] },
+  { id: 'kitchen', label: 'מטבח', w: [3.8, 5.6], d: [3.2, 4.6], sill: 1.12, tags: ['kitchen'] },
+  { id: 'dining', label: 'פינת אוכל', w: [3.8, 5.6], d: [3.4, 4.8], sill: 0.95, tags: ['kitchen', 'living'] },
+  { id: 'study', label: 'חדר עבודה', w: [3.3, 4.9], d: [3.0, 4.3], sill: 0.95, tags: ['study'] },
+  { id: 'child', label: 'חדר ילדים', w: [3.5, 5.1], d: [3.3, 4.6], sill: 0.95, tags: ['bedroom', 'play'] },
+  { id: 'bathroom', label: 'חדר אמבטיה', w: [2.8, 4.2], d: [2.5, 3.6], sill: 1.3, tags: ['bath', 'toilet'] },
+  { id: 'farm', label: 'מטבח כפרי', w: [4.4, 6.2], d: [3.8, 5.2], sill: 1.12, tags: ['kitchen', 'living'] },
+  { id: 'shop', label: 'חנות', w: [4.4, 6.6], d: [3.8, 5.4], sill: 0.95, tags: ['shop'] },
+  { id: 'cafe', label: 'בית קפה', w: [4.6, 6.8], d: [4.0, 5.8], sill: 0.95, tags: ['cafe'] },
+  { id: 'hall', label: 'כניסה', w: [3.0, 4.4], d: [2.7, 3.7], sill: 1.0, tags: ['living'] },
+  { id: 'laundry', label: 'חדר כביסה', w: [3.0, 4.4], d: [2.7, 3.7], sill: 1.2, tags: ['wash'] },
+  { id: 'studio', label: 'סדנת אומנות', w: [3.8, 5.6], d: [3.4, 4.8], sill: 0.9, tags: ['craft'] },
+  { id: 'workshop', label: 'נגרייה', w: [3.8, 5.6], d: [3.4, 4.8], sill: 1.15, tags: ['craft'] },
+  { id: 'sunroom', label: 'חדר שמש', w: [3.6, 5.2], d: [3.2, 4.4], sill: 0.5, tags: ['living'] },
+  { id: 'library', label: 'ספרייה', w: [4.0, 6.0], d: [3.6, 5.0], sill: 1.0, tags: ['study'] },
+  { id: 'playroom', label: 'חדר משחקים', w: [3.8, 5.6], d: [3.5, 4.8], sill: 0.9, tags: ['play'] },
+  { id: 'classroom', label: 'כיתה', w: [4.6, 6.6], d: [4.2, 5.6], sill: 1.0, tags: ['study'] },
+  { id: 'clinic', label: 'מרפאה', w: [3.6, 5.2], d: [3.3, 4.5], sill: 1.15, tags: ['care'] },
+  { id: 'bakery', label: 'מאפייה', w: [4.4, 6.4], d: [3.8, 5.2], sill: 1.0, tags: ['shop', 'kitchen'] },
+  { id: 'cabin', label: 'בקתה', w: [4.6, 6.4], d: [3.8, 5.0], sill: 0.95, tags: ['living', 'kitchen', 'bedroom'] },
+  { id: 'bar', label: 'בר', w: [4.6, 6.6], d: [4.0, 5.4], sill: 1.2, tags: ['bar'] },
+  { id: 'party', label: 'חדר מסיבות', w: [4.8, 6.8], d: [4.2, 5.8], sill: 1.0, tags: ['party'] },
 ]
 /** What a room is like seen from above. */
 export type ShapeId = 'plain' | 'corner' | 'bay' | 'niche' | 'step' | 'half' | 'beams' | 'attic'
