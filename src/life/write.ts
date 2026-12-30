@@ -1211,10 +1211,11 @@ function relieve(d: Desk, p: Person, c: Can, t: number, secs: (there: number) =>
   const quick = before && t - before.to > (c.o.every?.[1] ?? Infinity) * HOUR ? HURRY : 1
   let since = t
   for (let k = l.length - 1; door && l[k]?.site === door.id; k--) since = arrives(l[k])
-  // (at bedtime only where they are home again in time, however long it takes, with what must follow it)
+  // (at bedtime only where they are home again in time, however long it takes, with what must follow it; whoever waits at its
+  //  door was in time as they came, and goes in)
   const then = c.o.leads && d.book.offers.get(c.o.leads.offer)
   const whole = c.o.secs[1] + (then ? LATE + then.secs[1] : 0)
-  const late = (s: Site, k: number) => blockAt(d, p, t).does === 'sleep' && k + whole > bedBy(d, p, s.foot, t)
+  const late = (s: Site, k: number) => !ofDoor(door, s) && blockAt(d, p, t).does === 'sleep' && k + whole > bedBy(d, p, s.foot, t)
   const others = d.w.people.filter((q) => q !== p)
   const all = c.spots.flatMap((s) => {
     if (!theirs(d, p, s) || !belongs(d.w, p, c.o, s, t)) return []
