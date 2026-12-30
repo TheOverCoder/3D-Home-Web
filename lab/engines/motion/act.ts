@@ -108,6 +108,11 @@ export type Act = {
   /** a piece one goes to: its family (./needs.ts), and what one does at it (`behind` a door that shuts: nobody is shown
    *  there). What is in the hands and what one sits on are said above */
   needs?: { fam: string; at: 'sit' | 'stand' | 'behind' }
+  /** when (0 to 1 of its round) a hand is really at something, the empty one itself or by what it has: measured there on
+   *  every body (../packs/pack.test.ts). `thing`: what the other hand has; `piece`: the piece it `needs` */
+  meets?: readonly { u: number; hand: 'L' | 'R'; what: 'mouth' | 'ear' | 'neck' | 'thing' | 'piece' }[]
+  /** it is meant to be nearly without movement */
+  still?: true
   /** nobody younger does it, whatever it needs (18) */
   from?: number
   /** what it is about (src/life/tags.ts), two or more where it is truly about both. None: a plain way to stand or carry

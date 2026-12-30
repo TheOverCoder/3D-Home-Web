@@ -10,7 +10,8 @@ import { HEFT } from '../tools/heft'
 
 export type SceneWords = { now: string; parts: readonly string[]; asides?: readonly string[] }
 export const SCENE_WORDS = new Map<string, SceneWords>()
-const row = (s: Scene & { tags: readonly TagId[] }, now: string, parts: readonly string[], ...asides: string[]): Scene => {
+/** One scene with its words: here, and in the packs' own files (../packs). */
+export const row = (s: Scene & { tags: readonly TagId[] }, now: string, parts: readonly string[], ...asides: string[]): Scene => {
   SCENE_WORDS.set(s.id, { now, parts, asides })
   return s
 }
