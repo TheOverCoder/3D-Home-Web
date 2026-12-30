@@ -1,5 +1,5 @@
 import { creator, lodge } from '../../people/creator/app'
-import type { Engine } from '../base/engine'
+import { surprise, type Engine } from '../base/engine'
 import type { Thing } from '../base/thing'
 import * as THREE from 'three'
 import type { BufferGeometry } from 'three'
@@ -12,12 +12,17 @@ import { furnish, room } from '../furniture/room'
 import nature from '../nature/engine'
 import { land } from '../nature/land'
 import { KINDS, kindOf } from '../nature/rows'
+import { SLOW } from '../checks/cost/check'
+import { cardsIn } from '../checks/lived'
+import { sheetIn, someone } from '../life/who'
+import { ACTS } from '../motion/acts'
 import place, { raise, type Place } from '../place/engine'
 import { PlaceStage } from '../place/stage'
 import toolbox from '../tools/engine'
 import { clothMesh } from '../cloth/thing'
 import { clothTab } from './cloth'
 import { clothesTab, motionTab } from './guests'
+import { ChecksTab } from './checks-tab'
 import { askFor, doingTab, leaveDoing } from './doing-tab'
 import { Life } from './life'
 import { wear } from '../base/wear'
@@ -225,6 +230,11 @@ const placeTab = (): Tab => {
 }
 // ── five neighbours who live a day ──
 let life: Life | null = null
+const makeLife = () =>
+  (life ??= new Life(
+    (s) => (standing = s),
+    (on) => ($('sewing2').hidden = !on),
+  ))
 const lifeTab: Tab = {
   id: 'life',
   title: 'עולם חי',
@@ -235,11 +245,7 @@ const lifeTab: Tab = {
     settle()
     live = null
     $('name2').textContent = lifeTab.title
-    life ??= new Life(
-      (s) => (standing = s),
-      (on) => ($('sewing2').hidden = !on),
-    )
-    life.enter(stage)
+    makeLife().enter(stage)
   },
   leave() {
     life?.leave()
@@ -262,7 +268,63 @@ setInterval(() => {
   $('numbers').textContent = tris ? `${tris.toLocaleString('he')} משולשים · ${draws} ציורים · ${stage.fps} תמונות בשנייה` : ''
 }, 700)
 
-tabs.unshift(lifeTab, placeTab())
+// ── what may be looked at by whoever wants to know that all is well ──
+const checks = new ChecksTab(
+  $('checks'),
+  (s) => {
+    if (s.tab === 'life') {
+      makeLife().visit = s
+      go('life')
+    } else if (s.tab === 'doing') {
+      const a = ACTS.get(s.act)
+      if (a) askFor(a)
+      go('doing')
+    } else if (s.tab === 'thing') {
+      go(s.id)
+      if (live) live.change(surprise(live.e, s.seed))
+      live?.show()
+    } else {
+      void creator.ready().then(() => creator.meet(someone(cardsIn(creator.cards()), s.seed)))
+      go('people')
+    }
+  },
+  (on) => $('engines').classList.toggle('found', on),
+)
+/** What is on the screen now, for the checks that are always on: how fast it is drawn, a place's days, or a person. */
+let slow = 0
+setInterval(() => {
+  if (document.hidden) return
+  // (four times one after another: a thing that is only being made is slow for a moment)
+  const drawn = !$('e-things').hidden && stage?.fps ? stage : null
+  slow = drawn && drawn.fps < SLOW ? slow + 1 : 0
+  if (drawn && slow > 3) {
+    const [what, { triangles: tris, calls: draws }] = [tabs.find((t) => t.id === now)!.title, drawn.r.info.render]
+    checks.look(`slow ${now}`, () => ({ ...(now === 'life' ? life?.lived()?.now() : {}), screen: { what, tris, draws, fps: drawn.fps, slow: true } }))
+    return
+  }
+  const l = now === 'life' && life?.lived()
+  if (l) return checks.look(l.key, l.now)
+  const w = now === 'people' && creator.get()
+  if (!w || !creator.cards().size) return
+  checks.look(JSON.stringify([w.figure, w.parts, w.who]), () => {
+    const s = sheetIn(w)
+    return { person: { seed: s.seed, w, s }, show: () => ({ tab: 'people', seed: s.seed }) }
+  })
+}, 3000)
+const checksTab: Tab = {
+  id: 'checks',
+  title: 'בדיקות',
+  open() {
+    $('e-people').hidden = $('e-things').hidden = true
+    $('e-checks').hidden = false
+    checks.open()
+  },
+  leave() {
+    $('e-checks').hidden = true
+    checks.leave()
+  },
+}
+tabs.unshift(lifeTab, checksTab, placeTab())
 let woven: BufferGeometry | null = null
 /** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
 const words: RoomWords = new RoomWords(
@@ -302,8 +364,15 @@ function go(id: string) {
   placing++
   $('sewing2').hidden = true
   keep('engines:now', now)
-  if (location.hash !== `#${now}`) history.replaceState(null, '', `#${now}`)
-  $('engines').replaceChildren(...tabs.map((q) => chip(q.title, q.id === now, () => go(q.id))))
+  if (location.hash.slice(1).split('/')[0] !== now) history.replaceState(null, '', `#${now}`)
+  $('engines').replaceChildren(
+    ...tabs.map((q) =>
+      Object.assign(
+        chip(q.title, q.id === now, () => go(q.id)),
+        { id: `tab-${q.id}` },
+      ),
+    ),
+  )
   $('engines').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
   scrollTo({ top: 0 })
   t.open()
@@ -317,6 +386,18 @@ creator.toCloth = (s) => {
   go('cloth')
   clothTab(s)
 }
-addEventListener('hashchange', () => go(location.hash.slice(1)))
-go(location.hash.slice(1) || kept<string>('engines:now') || 'people')
-;(window as unknown as { engines: unknown }).engines = { go, panel: () => live, stage: () => stage, ids: tabs.map((t) => t.id), place: () => standing, life: () => life, fix: () => fix, wear }
+// (what follows a / is the tab's own: checks/places?places=4)
+const asked = () => location.hash.slice(1).split('/')[0]
+addEventListener('hashchange', () => (now === asked() && now === 'checks' ? checks.open() : go(asked())))
+go(asked() || kept<string>('engines:now') || 'people')
+;(window as unknown as { engines: unknown }).engines = {
+  go,
+  panel: () => live,
+  stage: () => stage,
+  ids: tabs.map((t) => t.id),
+  place: () => standing,
+  life: () => life,
+  checks: () => checks,
+  fix: () => fix,
+  wear,
+}

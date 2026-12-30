@@ -126,6 +126,13 @@ textarea{height:84px;direction:ltr;font-size:16px}
 .doing .day{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.5}.day li+li{margin-top:6px}
 .chance{margin:10px 0;font-size:16px}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:4px 0}.pick{display:grid;justify-items:center;gap:4px;padding:8px 2px;border-radius:18px;font-size:15px}.pick .ring{width:76px;height:76px}
+#checks{max-width:640px;margin:0 auto;padding-top:10px;font-size:16px}#checks h1{margin-top:6px}#checks .note,#checks .mine small{font-size:15px}
+.check{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:start;border-radius:18px;padding:12px 14px;margin:8px 0;line-height:1.35}.check b{font-size:17px}.check span{color:var(--soft);font-weight:400;grid-column:1/-1}.check .num{grid-column:2;grid-row:1}
+.fine{color:light-dark(#2f6b35,#9fd3a2);font-weight:700}.verdict{font-size:20px;font-weight:700;margin:14px 0 2px}
+#checks h3{font-size:16px;font-weight:700}#checks .mine{margin-top:0}#checks .sets{margin-top:12px}.find{display:flex;gap:10px;align-items:center;border-bottom:1.5px solid var(--line);padding:8px 0;line-height:1.35}.find p{margin:0;flex:1}.find small{display:block;font-size:15px;color:var(--soft)}.find.two{flex-wrap:wrap}.find.two p{flex:1 1 100%}.find.two .row{padding:0}.find .new{color:var(--hot);font-weight:700}#checks textarea{width:100%;font-size:15px}.found #tab-checks::after{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--hot);margin-inline-start:6px;vertical-align:middle}
+.goes{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0}.goes i{display:block;height:100%;width:0;background:var(--hot);border-radius:5px}
+.sets label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:500}.sets input{width:112px;text-align:center}
+.sheet{width:100%;border-collapse:collapse;font-size:15px;line-height:1.3}.sheet th{font-weight:500;color:var(--soft);text-align:start;padding:4px 0 4px 8px}.sheet td{border-top:1.5px solid var(--line);padding:7px 0 7px 8px;font-variant-numeric:tabular-nums}.sheet td:not(:first-child){white-space:nowrap}
 .mine{margin-top:22px;border-top:1.5px solid var(--line)}.mine summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}.mine summary::after{content:'‹';margin-inline-start:auto;font-size:22px}.mine[open] summary::after{transform:rotate(-90deg)}
 @media(orientation:landscape) and (max-height:500px) and (max-width:899px){section.doing{display:grid;grid-template-columns:1fr minmax(320px,46%)}.doing .stage{height:calc(100svh - var(--nav));min-height:0}.doing main{min-height:0}.doing #near{top:46px}}
 @media(min-width:900px){section.engine{display:grid;grid-template-columns:1fr minmax(420px,520px);grid-template-rows:auto 1fr}.stage,.life .stage{grid-row:1/3;height:calc(100svh - var(--nav))}#tabs{top:var(--nav)}main{padding-bottom:80px}#engines{justify-content:center}}
@@ -149,4 +156,5 @@ textarea{height:84px;direction:ltr;font-size:16px}
 <button id="dice2" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
 <div id="fail2" hidden>זה לא נוצר. נסו „לבטל”.</div></div>
 <main id="panel2"></main></section>
+<section id="e-checks" hidden><main id="checks"></main></section>
 <script type="module" src="app.js"></script></body></html>

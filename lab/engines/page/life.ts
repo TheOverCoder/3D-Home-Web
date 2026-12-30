@@ -3,6 +3,7 @@ import { creator } from '../../people/creator/app'
 import { dice } from '../base/dice'
 import { began, caresOf, things } from '../../../src/life/care'
 import { arrives, moveAt, read } from '../../../src/life/read'
+import { faults } from '../../../src/life/rules'
 import { byId, DAY, HOUR, PICTURES, type Move, type Person, type Picture, type State, type World } from '../../../src/life/rows'
 import { B } from '../motion/figure'
 import type { Place } from '../place/engine'
@@ -15,6 +16,8 @@ import { keep as keepAs } from '../place/keep'
 import { PlaceStage, type Actor } from '../place/stage'
 import { found, sameKept, tended, undone } from '../place/tended'
 import { seasonOf } from '../place/weather'
+import { cardsIn, peopleOf } from '../checks/lived'
+import type { Now, Show } from '../checks/shape'
 import { begin, line, livesIn, LOOKS, Play, roomsOf, stir, tell, town, wishAt, write } from './joins'
 import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
 import type { Things } from './things'
@@ -82,6 +85,8 @@ type One = {
   here: boolean
 }
 
+export type Visit = Extract<Show, { tab: 'life' }>
+
 export class Life {
   n = kept<number>('life:n') ?? 1
   t = MORNING * HOUR
@@ -93,6 +98,9 @@ export class Life {
   followed: string | null = null
   private month = kept<number>('life:month') ?? new Date().getMonth() + 1
   /** whether the place was left by all before they came, and they mend it as the days go */
+  /** a moment that another tab asks to be shown (checks-tab.ts): its place is made as it was there, and opens at it. What is
+   *  chosen here stays as it was, and comes back with the next world */
+  visit: Visit | null = null
   /** the number that was asked for last, though it may still be in the making */
   private wants = this.n
   private left = kept<boolean>('life:left') ?? false
@@ -145,7 +153,8 @@ export class Life {
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (this.still) this.plays = false
     this.buttons()
-    void this.make(this.n)
+    void this.make(this.visit?.n ?? this.n, this.visit)
+    this.visit = null
   }
   leave() {
     this.open = false
@@ -174,6 +183,7 @@ export class Life {
     this.goal = null
     this.asked = null
     this.rains = []
+    this.stirs = 0
     this.mended = { hour: -1, at: 0, busy: false }
     this.gliding = false
     this.followed = null
@@ -185,29 +195,31 @@ export class Life {
     this.show(null)
   }
   /** Another world: its place, who lives in it, and their day. */
-  async make(n: number) {
+  async make(n: number, visit: Visit | null = null) {
     this.drop()
     this.wants = n
     const mine = this.turn
     const gone = () => mine !== this.turn || !this.open
     this.busy(true)
-    this.ui.note.textContent = ''
+    this.ui.note.textContent = visit ? `מתוך הבדיקות: מקום ${n}, יום ${dayOf(visit.t) + 1}` : ''
     $('fail2').hidden = true
+    const month = visit?.month ?? this.month
     try {
+      const others = visit?.folk ? peopleOf(n, true, cardsIn(creator.cards())) : null
       let plan: Place | null = null
       let world: World | string = ''
       for (let k = 0; k < TRIES && typeof world === 'string'; k++) {
         if (k) n++
         plan = await this.slowly(town(n), gone)
-        const who = plan && (await this.slowly(livesIn(n, plan, this.month, true), gone))
+        const who = plan && (await this.slowly(livesIn(n, plan, month, true, others?.people), gone))
         if (who === null) return
         world = who
       }
       if (!plan || typeof world === 'string') throw new Error(world as string)
       this.n = n
-      keep('life:n', n)
+      if (!visit) keep('life:n', n)
       this.ui.number.value = String(n)
-      if (this.left) {
+      if (this.left && !visit) {
         world = { ...world, left: found(things(world), n) }
         plan = await this.slowly(keepAs(plan, tended(plan, began(world), YEARS), n), gone)
         if (!plan) return
@@ -216,12 +228,12 @@ export class Life {
       s.scene.getObjectByName('floor')!.visible = false
       const stage = (this.stage = new PlaceStage(plan, { scene: s.scene, cam: s.cam, sun: s.sun, hemi: s.hemi }, n))
       this.stands(stage)
-      stage.weather.season = seasonOf(this.month)
+      stage.weather.season = seasonOf(month)
       s.orbit.enablePan = true
       s.framed = () => this.whole()
       this.whole()
       this.world = world
-      this.t = MORNING * HOUR
+      this.t = visit?.t ?? MORNING * HOUR
       this.state = begin(world)
       this.dawn()
       stage.calm = this.still
@@ -229,9 +241,10 @@ export class Life {
       // (the clock stands until they are all there; the place may be looked at meanwhile)
       const store = await creator.ready()
       if (gone()) return
-      const guests = world.people.map((p, k) => ({ id: p.id, wish: LOOKS[p.id], seed: dice(n).of('ways').of(k)() * 1e9 }))
+      const guests = world.people.map((p, k) => ({ id: p.id, wish: (others?.looks ?? LOOKS)[p.id], seed: dice(n).of('ways').of(k)() * 1e9 }))
       while (this.state && this.state.until < this.t + HOUR) {
-        this.writeOn()
+        const t0 = performance.now()
+        while (this.state.until < this.t + HOUR && performance.now() - t0 < 14) this.writeOn()
         await breath()
         if (gone()) return
       }
@@ -254,7 +267,8 @@ export class Life {
       // (it opens near someone: from far off five people are five dots)
       const out = this.ones.filter((o) => !read(this.state!.lists[o.p.id], this.t).hidden)
       const first = out.find((o) => read(this.state!.lists[o.p.id], this.t).move.scene) ?? out[0]
-      if (first) this.follow(first.p.id, false)
+      if (visit?.who) this.follow(visit.who)
+      else if (first) this.follow(first.p.id, false)
       this.ahead()
     } catch (x) {
       // (one that was left in its middle has nothing to say)
@@ -314,6 +328,20 @@ export class Life {
       console.error(x)
     }
     mended.busy = false
+  }
+  /** The days that were written so far, for the checks that are always on; null where a hand had a part in them (a rain that was
+   *  called, a wish given, a place left by all): the judge would have to be told of it. */
+  lived(): { key: string; now: () => Now } | null {
+    const { world, state } = this
+    if (!world || !state || !this.play || world.left || this.stirs) return null
+    const day = dayOf(state.until)
+    return {
+      key: `life ${this.n} ${world.month} ${day}`,
+      now: () => ({
+        place: { n: this.n, world, rooms: roomsOf(world), days: day, lists: state.lists, faults: faults(world, state) },
+        show: (n, t, who) => ({ tab: 'life', n, month: world.month!, folk: !world.people.every((p) => LOOKS[p.id]), t, ...(who && { who }) }),
+      }),
+    }
   }
   private written = () => this.state!.until >= (dayOf(this.t) + 1) * DAY + 2 * HOUR
   private writeOn() {
