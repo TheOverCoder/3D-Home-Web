@@ -51,7 +51,9 @@ beside a way, over it, at the water) is `WHERE_OUT` in `place/engine.ts`; the gr
 **How people move** (`motion/`). `gait.ts` walks and runs, `rests.ts` stands and sits, `acts/` are what they do. `ways.ts`: every
 one of these has several ways, and each person has some of them for good, by their number, age and build (`waysFor`), or by hand
 (`Wish.moves` in `../people/engine/people.ts`); `actOf` gives an act the way of whoever does it. A new way is a row there and needs
-no other change. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
+no other change. Who they are goes over all of it (`Wish.moves.temper`: a whole character, or four numbers out of the traits,
+`src/life/temper.ts`): `howOf` there says how a temper does anything, `temper.ts` here puts it on any act, and `like` and `SUIT` in
+`ways.ts` say whom a way suits. `apart.ts` keeps arms, body, legs and what is held out of each other after every pose; `apart.test.ts` tries it on
 every act and four bodies.
 
 **A living place** (`life/`). `place.make({ ...values, life: true }, seed)` has what the five need; `worldIn` (`of-place.ts`) makes a

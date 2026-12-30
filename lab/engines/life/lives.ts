@@ -25,23 +25,23 @@ export const LIVES: readonly Life[] = [
 ]
 
 /** Few and loud: whoever has one is known by its offer (which the writer weighs half as much again by itself). Under one: what
- *  they leave to others. The day's mood moves each thing by as much (write.ts), so under a half as much again none is seen. */
+ *  they leave to others. The day's mood moves each thing by as much (write.ts), so under a half as much again none is seen. `temper`: how whoever has it moves (src/life/temper.ts). */
 // prettier-ignore
 export const TRAITS: readonly Trait[] = [
-  { id: 'warm', label: 'לב פתוח', weigh: { talk: 1.6, joke: 2, tray: 1.6 }, offer: 'wave', line: 'יש פה מקום לעוד אחד. תמיד יש.' },
-  { id: 'quiet', label: 'שקט', weigh: { talk: 0.5, rest: 1.4, windows: 0.5, oil: 0.5, shutter: 0.5, joke: 0.5 }, offer: 'read', line: 'רגע, זה בדיוק אמצע הפרק.' },
-  { id: 'nibbler', label: 'תמיד רעב', weigh: { taste: 2.5, apple: 1.8, soup: 1.5, weeds: 0.5, prune: 0.5, windows: 0.6 }, offer: 'apple', line: 'זה לא נשנוש. זו בדיקת איכות.' },
-  { id: 'tidy', label: 'סדר וניקיון', weigh: { sweep: 1.6, wipe: 2, leaves: 2, windows: 2.2, 'statue-wash': 2.2, hose: 1.8, 'seat-wipe': 2, gather: 2 }, offer: 'sweep', line: 'עוד עלה אחד, וזהו.' },
-  { id: 'green', label: 'אצבעות ירוקות', weigh: { water: 1.5, plant: 2, hoe: 2.4, smell: 1.8, prune: 2.2, weeds: 2.2, 'show-flower': 2 }, offer: 'water', line: 'הוא גדל. נשבע לך, מאתמול הוא גדל.' },
-  { id: 'curious', label: 'סקרנות', weigh: { teach: 3, notices: 1.5, look: 1.8, spelling: 1.8, oil: 0.5, shutter: 0.5, windows: 0.6, paint: 0.5 }, offer: 'notices', line: 'מעניין. מאוד מעניין. ומה זה?' },
-  { id: 'musical', label: 'מוזיקה בראש', weigh: { guitar: 2, groove: 1.4, radio: 2 }, offer: 'guitar', line: 'המממ, המממ, המממ.' },
-  { id: 'dreamer', label: 'ראש בעננים', weigh: { clouds: 1.2, look: 2, sit: 1.2, fish: 2, stars: 2, stargaze: 1.6 }, offer: 'clouds', line: 'הענן הזה עומד להפוך לאווז. עוד רגע.' },
-  { id: 'animals', label: 'חיות, חיות, חיות', weigh: { pet: 3, feed: 3, ants: 1.1, draw: 1.9, snail: 1.2, show: 1.7 }, offer: 'ants', line: 'גם לנמלים יש סבתא?' },
-  { id: 'springy', label: 'קפיצים ברגליים', weigh: { jump: 1.1, ball: 1.1, hopscotch: 1.9, kite: 1.9, playground: 2.5, 'leaf-pile': 2.5, puddles: 2.5 }, offer: 'jump', line: 'אפשר גם בקפיצות!' },
-  { id: 'handy', label: 'ידי זהב', weigh: { fix: 1.5, paint: 2.2, 'paint-door': 2.2, oil: 2.2, shutter: 2.2, 'fence-mend': 2.4, 'bike-mend': 2.4, mend: 2, 'seat-mend': 2.2, paving: 2.2 }, offer: 'fix', line: 'זה לא שבור. זה באמצע תיקון.' },
-  { id: 'sporty', label: 'מרץ של בוקר', weigh: { 'warm-up': 1.5, stroll: 2.4, nap: 0.4 }, offer: 'warm-up', line: 'ולמעלה, ולמטה, ודי להיום.' },
-  { id: 'cats', label: 'חברה של חתולים', weigh: { cat: 1.5, crumbs: 2, story: 1.8, oil: 0.4, shutter: 0.4, paint: 0.4, weeds: 0.6, prune: 0.6 }, offer: 'cat', line: 'ששש. יש לי פה מישהו ישן.' },
-  { id: 'whys', label: 'למה? ולמה? ולמה?', weigh: { whys: 1.1, spy: 1.9, hide: 1.9, treasure: 1.9, 'copy-statue': 1.9, 'pick-bun': 1.9, school: 2, lesson: 1.6 }, offer: 'whys', line: 'אבל למה? ולמה דווקא ככה?' },
+  { id: 'warm', label: 'לב פתוח', weigh: { talk: 1.6, joke: 2, tray: 1.6 }, offer: 'wave', line: 'יש פה מקום לעוד אחד. תמיד יש.', temper: [-0.1, 0.35, -0.1, -0.5] },
+  { id: 'quiet', label: 'שקט', weigh: { talk: 0.5, rest: 1.4, windows: 0.5, oil: 0.5, shutter: 0.5, joke: 0.5 }, offer: 'read', line: 'רגע, זה בדיוק אמצע הפרק.', temper: [0.1, -0.4, -0.5, 0.4] },
+  { id: 'nibbler', label: 'תמיד רעב', weigh: { taste: 2.5, apple: 1.8, soup: 1.5, weeds: 0.5, prune: 0.5, windows: 0.6 }, offer: 'apple', line: 'זה לא נשנוש. זו בדיקת איכות.', temper: [-0.1, 0.1, 0.2, -0.3] },
+  { id: 'tidy', label: 'סדר וניקיון', weigh: { sweep: 1.6, wipe: 2, leaves: 2, windows: 2.2, 'statue-wash': 2.2, hose: 1.8, 'seat-wipe': 2, gather: 2 }, offer: 'sweep', line: 'עוד עלה אחד, וזהו.', temper: [0.7, 0, 0.3, 0.5] },
+  { id: 'green', label: 'אצבעות ירוקות', weigh: { water: 1.5, plant: 2, hoe: 2.4, smell: 1.8, prune: 2.2, weeds: 2.2, 'show-flower': 2 }, offer: 'water', line: 'הוא גדל. נשבע לך, מאתמול הוא גדל.', temper: [0.1, -0.3, -0.4, -0.1] },
+  { id: 'curious', label: 'סקרנות', weigh: { teach: 3, notices: 1.5, look: 1.8, spelling: 1.8, oil: 0.5, shutter: 0.5, windows: 0.6, paint: 0.5 }, offer: 'notices', line: 'מעניין. מאוד מעניין. ומה זה?', temper: [-0.5, -0.1, 0.5, -0.1] },
+  { id: 'musical', label: 'מוזיקה בראש', weigh: { guitar: 2, groove: 1.4, radio: 2 }, offer: 'guitar', line: 'המממ, המממ, המממ.', temper: [-0.2, -0.2, 0, -0.6] },
+  { id: 'dreamer', label: 'ראש בעננים', weigh: { clouds: 1.2, look: 2, sit: 1.2, fish: 2, stars: 2, stargaze: 1.6 }, offer: 'clouds', line: 'הענן הזה עומד להפוך לאווז. עוד רגע.', temper: [-0.9, -0.5, -0.7, -0.2] },
+  { id: 'animals', label: 'חיות, חיות, חיות', weigh: { pet: 3, feed: 3, ants: 1.1, draw: 1.9, snail: 1.2, show: 1.7 }, offer: 'ants', line: 'גם לנמלים יש סבתא?', temper: [-0.2, -0.3, -0.1, -0.2] },
+  { id: 'springy', label: 'קפיצים ברגליים', weigh: { jump: 1.1, ball: 1.1, hopscotch: 1.9, kite: 1.9, playground: 2.5, 'leaf-pile': 2.5, puddles: 2.5 }, offer: 'jump', line: 'אפשר גם בקפיצות!', temper: [-0.3, -0.3, 0.8, -0.7] },
+  { id: 'handy', label: 'ידי זהב', weigh: { fix: 1.5, paint: 2.2, 'paint-door': 2.2, oil: 2.2, shutter: 2.2, 'fence-mend': 2.4, 'bike-mend': 2.4, mend: 2, 'seat-mend': 2.2, paving: 2.2 }, offer: 'fix', line: 'זה לא שבור. זה באמצע תיקון.', temper: [0.6, 0.4, 0.1, 0.1] },
+  { id: 'sporty', label: 'מרץ של בוקר', weigh: { 'warm-up': 1.5, stroll: 2.4, nap: 0.4 }, offer: 'warm-up', line: 'ולמעלה, ולמטה, ודי להיום.', temper: [0.3, 0.4, 0.7, -0.1] },
+  { id: 'cats', label: 'חברה של חתולים', weigh: { cat: 1.5, crumbs: 2, story: 1.8, oil: 0.4, shutter: 0.4, paint: 0.4, weeds: 0.6, prune: 0.6 }, offer: 'cat', line: 'ששש. יש לי פה מישהו ישן.', temper: [-0.1, -0.5, -0.6, 0] },
+  { id: 'whys', label: 'למה? ולמה? ולמה?', weigh: { whys: 1.1, spy: 1.9, hide: 1.9, treasure: 1.9, 'copy-statue': 1.9, 'pick-bun': 1.9, school: 2, lesson: 1.6 }, offer: 'whys', line: 'אבל למה? ולמה דווקא ככה?', temper: [-0.5, -0.1, 0.6, -0.3] },
 ]
 
 // (likes: a thing in the hand or a picture, which the writer looks for in what they may do, and a good of the farm; the child lives with the grown one she likes best, of-place.ts: the knitter)

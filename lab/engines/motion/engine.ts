@@ -6,7 +6,9 @@ import { ACTS } from './acts'
 import { PLAIN, type Manner } from './gait'
 import { Mover } from './mover'
 import type { Rest } from './act'
-import { FLOORS, HANDS, ownAct, RUNS, SITS, STANDS, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
+import { FLOORS, HANDS, ownAct, RUNS, SITS, STANDS, temperIn, WALKS, WAY_KINDS, type Way, type Ways } from './ways'
+import { goingOf, handOf } from './temper'
+import type { Temper } from '../../../src/life/temper'
 
 // The engine of movement: how someone moves (their pace, weight, age, mood, arms) and what they do now. What it makes is
 // a `Mover`: `step(person, seconds, dt)` poses anyone who has our skeleton, of any size and age.
@@ -19,13 +21,14 @@ export { carryOf, workOf } from './uses'
 export { pair, PAIRS, Together, type What } from './pair'
 export type { Act, Hold, Rest } from './act'
 export { loadClips, readClips } from './clips'
-export { ownAct, readWays, WAY_KINDS, WAYS_OF, waysFor, type WayKind, type Ways } from './ways'
+export { charactersAt, ownAct, readWays, WAY_KINDS, WAYS_OF, waysFor, type WayKind, type Ways } from './ways'
 
 const range = (key: string, label: string, group: string, min: number, max: number, usual: number, more: Partial<Row> = {}): Row =>
   ({ kind: 'range', key, label, group, min, max, usual, as: '%', ...more }) as Row
 const HOW = 'איך זזים'
 const WALK = 'הליכה'
 const HOLDS = 'סגנון אישי'
+const NATURE = 'אופי'
 const NOW = 'מה עושים'
 const MOODS = [
   ['calm', 'רגוע'],
@@ -119,6 +122,11 @@ export const ROWS: readonly Row[] = [
   range('toes', 'כפות הרגליים החוצה', WALK, -0.2, 0.6, 0.12, { as: 'n' }),
   { kind: 'choice', key: 'limp', label: 'צליעה', group: WALK, options: [['no', 'אין'], ['left', 'ברגל שמאל'], ['right', 'ברגל ימין']], usual: 'no', still: true }, // prettier-ignore
   range('limpBy', 'כמה צולעים', WALK, 0.2, 1, 0.5, { still: true, when: (v) => v.limp !== 'no' }),
+  // (who they are, over all of it: src/life/temper.ts)
+  range('space', 'מפוזר או ממוקד', NATURE, -1, 1, 0, { still: true }),
+  range('weight', 'קליל או חזק', NATURE, -1, 1, 0, { still: true }),
+  range('time', 'נינוח או זריז', NATURE, -1, 1, 0, { still: true }),
+  range('flow', 'חופשי או עצור', NATURE, -1, 1, 0, { still: true }),
 ]
 
 /** What a mood adds to how someone moves, all the way on. */
@@ -145,6 +153,8 @@ const ARM: Record<string, Partial<Manner>> = {
 const HELD: Record<string, string> = { behind: 'behind', hips: 'hips', pockets: 'pockets' }
 
 const num = (v: Values, k: string) => v[k] as number
+const FOUR = ['space', 'weight', 'time', 'flow'] as const
+const temperBy = (v: Values) => FOUR.map((k) => (v[k] as number | undefined) ?? 0) as unknown as Temper
 /** The values as a manner: what `Mover` is told of how someone moves. `runs`: how they do when they run. */
 export function mannerOf(v: Values, runs = false): Manner {
   const [e, w, big, sw] = [num(v, 'energy'), num(v, 'heavy'), num(v, 'big'), num(v, 'swagger')]
@@ -184,6 +194,7 @@ export function mannerOf(v: Values, runs = false): Manner {
   add(MOOD[v.mood as string] ?? {}, num(v, 'much'))
   add(ARM[v.arms as string] ?? {}, 1)
   add((runs ? RUNS : WALKS)[v[runs ? 'run' : 'walk'] as string]?.add ?? {}, 1)
+  add(goingOf(temperBy(v)), 1)
   // (whatever was asked together, no one moves outside this)
   const keep = (k: keyof Manner, a: number, b: number) => (m[k] = Math.min(b, Math.max(a, m[k])))
   keep('pace', 0.45, 1.6)
@@ -211,12 +222,13 @@ export function tell(m: Mover, v: Values) {
   const ways: Ways = {}
   for (const k of WAY_KINDS) ways[k] = v[k] as string
   m.ways = ways
+  Object.assign(m, { hand: undefined, how: undefined }, handOf(HANDS[ways.hand ?? ''], temperBy(v)))
 }
 /** One's own ways as values of this engine (what they have no way for is the plain one). */
-export const waysIn = (w: Ways = {}): Values => Object.fromEntries(WAY_KINDS.map((k) => [k, w[k] ?? 'plain']))
+export const waysIn = (w: Ways = {}): Values => ({ ...Object.fromEntries(WAY_KINDS.map((k) => [k, w[k] ?? 'plain'])), ...Object.fromEntries(FOUR.map((k, n) => [k, temperIn(w)?.[n] ?? 0])) })
 /** An act as this one does it (ways.ts, `ALSO`): one that may be done where they are, as the usual one may. */
 export function actOf(id: string, w: Ways = {}, age = 30, rest: Rest = 'stand'): string {
-  const own = ownAct(id, w.seed ?? 0, age)
+  const own = ownAct(id, w.seed ?? 0, age, temperIn(w))
   const [a, b] = [ACTS.get(own), ACTS.get(id)]
   return w.seed && a && b && !!a.upper === !!b.upper && a.rest === b.rest && (rest === 'stand' || !ON_FEET.has(own)) && (rest !== 'lie' || LYING.has(own)) ? own : id
 }

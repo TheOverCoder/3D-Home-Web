@@ -17,7 +17,7 @@ import { fitAll, type Values } from '../../engines/base/rows'
 import { settled } from '../../engines/base/engine'
 import clothes, { specOf } from '../../engines/clothes/engine'
 import { Tailor } from '../../engines/clothes/tailor'
-import { actOf, loadClips, PAIRS, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
+import { actOf, charactersAt, loadClips, PAIRS, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
 import { actFor } from '../engine/hands'
 import { HOW, Stage } from './stage'
 
@@ -832,10 +832,22 @@ const VIEWS: Record<string, () => Node[]> = {
         change({ moves: waysFor(seed, me.figure) })
         show()
       }),
-      chip('הכול רגיל', !WAY_KINDS.some((k) => me.moves?.[k] && me.moves[k] !== 'plain') && !me.moves?.seed, () => {
+      chip('הכול רגיל', !WAY_KINDS.some((k) => me.moves?.[k] && me.moves[k] !== 'plain') && !me.moves?.seed && !me.moves?.temper, () => {
         change({ moves: undefined })
         show()
       }),
+    ),
+    el('p', { className: 'note', textContent: 'אופי' }),
+    el(
+      'div',
+      { className: 'row line' },
+      ...charactersAt(me.figure.age).map(([id, c]) =>
+        chip(c.he, me.moves?.temper === id, () => {
+          // (their ways are such as suit it; pressed again, they are as anyone's)
+          change({ moves: me.moves?.temper === id ? { ...me.moves, temper: undefined } : waysFor((Math.random() * 2 ** 31) | 0, me.figure, id) })
+          show()
+        }),
+      ),
     ),
     ...WAYS.flatMap(([k, t, v]) => [
       el('p', { className: 'note', textContent: t }),

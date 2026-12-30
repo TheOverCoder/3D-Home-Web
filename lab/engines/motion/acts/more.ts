@@ -1,5 +1,5 @@
 import { act, type Act } from '../act'
-import { smooth, TAU } from '../math'
+import { frac, mix, smooth, TAU } from '../math'
 import type { Key } from '../pose'
 
 // The same things said and felt in other ways: everyone has their own wave, their own laugh (../ways.ts, ALSO, has which
@@ -393,6 +393,137 @@ export const MORE: Act[] = [
       [0.48, { hy: 0.16, nx: -0.1, FLy: 0.14, FRy: 0.14, FLx: 0.2, FRx: 0.2, FLp: 0.35, FRp: 0.35, Lout: 2.2, Rout: 2.2, Lel: 0.12, Rel: 0.12 }],
       [0.68, { hy: 0.0, FLy: 0, FRy: 0, FLx: 0.02, FRx: 0.02, FLp: 0.25, FRp: 0.25, Lout: 1.0, Rout: 1.0 }],
       [0.82, { hy: -0.1, bx: 0.14, FLp: 0.02, FRp: 0.02, FLx: 0.01, FRx: 0.01, Lout: 0.3, Rout: 0.3, Lel: 0.6, Rel: 0.6 }],
+    ],
+  }),
+  // ── the same work in other ways: the same thing in the same hand, held and used otherwise ──
+  act('water-high', 'משקים מגבוה, בקשת', 'field', 5, {
+    holds: [{ what: 'can', hand: 'R' }],
+    upper: { arms: 'R', back: 0.7 },
+    base: { R: ['room', 0.16, 1.2, 0.44], Rfi: 1.25, Rthumb: [0, 0, 1], Rsw: 0.5, bx: -0.03, bz: -0.06, nx: 0.12, nz: 0.1, Ttl: 0.75 },
+    play: (p, c) => {
+      const s = Math.sin(c.u * TAU)
+      p.Rx += 0.15 * s
+      p.Ry += 0.07 * Math.cos(c.u * TAU * 2)
+      p.by -= 0.16 * s
+      p.ny -= 0.08 * s
+      p.hx -= 0.025 * s
+    },
+  }),
+  act('water-short', 'משקים בקצרות', 'field', 3.6, {
+    holds: [{ what: 'can', hand: 'R' }],
+    upper: { arms: 'R', back: 0.7 },
+    base: { R: ['room', 0.16, 0.84, 0.46], Rfi: 1.25, Rwt: 0.1, Rthumb: [0, 0, 1], bx: 0.2, by: 0.1, nx: 0.16 },
+    // (one plant after another: there, a short pour, up, and on)
+    play: (p, c) => {
+      const [k, q] = [Math.floor(c.u * 4) % 4, frac(c.u * 4)]
+      const at = [-0.14, 0.02, 0.17, 0.02]
+      const x = mix(at[k], at[(k + 1) % 4], smooth(0.72, 1, q))
+      const pours = smooth(0, 0.16, q) * (1 - smooth(0.6, 0.74, q))
+      p.Rx += x
+      p.Ry += 0.07 * (1 - pours)
+      p.by -= 0.9 * x
+      p.Ttl = 0.68 * pours
+      p.bx += 0.04 * pours
+    },
+  }),
+  act('sweep-wide', 'מטאטאים בקשתות רחבות', 'home', 2.8, {
+    holds: [{ what: 'broom', hand: 'R' }],
+    hits: [0.25],
+    base: { Lfi: 1.25, Rfi: 1.25, FLx: 0.05, FRx: 0.05, FLt: 0.3, FRt: 0.3, Ttt: 1, bx: 0.03, nx: 0.12 },
+    keys: [
+      [0, { grip: [-0.1, 1.18, 0.22], aim: [-0.62, 0, 0.42], by: -0.34, bz: 0.08, hx: -0.05, ny: -0.12, nz: 0.12, FLp: 0.42, FRp: 0 }],
+      [0.25, { grip: [-0.07, 1.12, 0.26], aim: [0, 0, 0.72], bz: 0, hx: 0, hy: -0.025, FLp: 0, FRp: 0 }],
+      [0.5, { grip: [-0.02, 1.18, 0.22], aim: [0.62, 0, 0.42], by: 0.34, bz: -0.08, hx: 0.05, hy: 0, ny: 0.12, nz: -0.12, FLp: 0, FRp: 0.42 }],
+      [0.75, { grip: [-0.07, 1.12, 0.26], aim: [0, 0, 0.72], bz: 0, hx: 0, hy: -0.025, FLp: 0, FRp: 0 }],
+    ],
+  }),
+  act('sweep-short', 'מטאטאים קצר וחזק', 'home', 1, {
+    holds: [{ what: 'broom', hand: 'R' }],
+    hits: [0.2],
+    base: { Lfi: 1.25, Rfi: 1.25, FLz: 0.16, FRz: -0.12, FLx: 0.03, FRx: 0.05, FRt: 0.45, hy: -0.04, nx: 0.12, Ttt: 1 },
+    keys: [
+      [0, { grip: [-0.08, 1.06, 0.2], aim: [0.04, 0, 0.5], bx: 0.2, by: -0.08, hz: -0.02 }],
+      [0.4, { grip: [-0.08, 1.02, 0.3], aim: [0.1, 0, 0.84], bx: 0.32, by: 0.1, hz: 0.03 }],
+      [0.52, { grip: [-0.08, 1.05, 0.3], aim: [0.1, 0.1, 0.84], Ttt: 0.5, bx: 0.28 }],
+      [0.8, { grip: [-0.08, 1.08, 0.2], aim: [0.02, 0.1, 0.52], Ttt: 0.5, bx: 0.19, by: -0.08, hz: -0.02 }],
+      [0.94, { Ttt: 1 }],
+    ],
+  }),
+  act('hammer-high', 'דופקים בפטיש בתנופה', 'craft', 1.35, {
+    holds: [{ what: 'hammer', hand: 'R' }],
+    hits: [0.58],
+    base: { Lfi: 0.9, Rfi: 1.25, FLz: 0.12, FRz: -0.12, FLx: 0.04, FRx: 0.05, FRt: 0.4, L: ['room', -0.03, 0.88, 0.42], Lwt: 0.7, bx: 0.14, px: 0.06, nx: 0.24, Rsw: 0.35, hy: -0.02 },
+    keys: [
+      [0, { grip: [-0.13, 0.98, 0.36], aim: [-0.02, 0.94, 0.52], by: 0.02 }],
+      [0.32, { grip: [-0.24, 1.4, 0.18], aim: [-0.27, 1.58, 0.08], by: -0.24, bx: 0.04 }],
+      [0.42, { grip: [-0.24, 1.42, 0.17], aim: [-0.27, 1.59, 0.05], by: -0.26 }],
+      [0.58, { grip: [-0.12, 0.93, 0.4], aim: [0, 0.88, 0.56], by: 0.08, bx: 0.24 }],
+      [0.7, { grip: [-0.13, 0.96, 0.38], aim: [-0.02, 0.96, 0.54], by: 0.04 }],
+    ],
+  }),
+  act('hammer-tap', 'דופקים בפטיש בעדינות', 'craft', 0.7, {
+    holds: [{ what: 'hammer', hand: 'R' }],
+    hits: [0.5],
+    base: { Lfi: 1.05, Rfi: 1.2, FLz: 0.02, FRz: -0.02, L: ['room', -0.03, 0.9, 0.42], Lwt: 0.7, bx: 0.3, px: 0.12, nx: 0.28, nz: 0.08 },
+    keys: [
+      [0, { grip: [-0.13, 0.99, 0.37], aim: [-0.03, 0.98, 0.53] }],
+      [0.24, { grip: [-0.14, 1.03, 0.35], aim: [-0.06, 1.08, 0.49], by: -0.02 }],
+      [0.5, { grip: [-0.12, 0.93, 0.4], aim: [0, 0.88, 0.56], by: 0.01 }],
+      [0.62, { grip: [-0.13, 0.96, 0.38], aim: [-0.02, 0.95, 0.54] }],
+    ],
+  }),
+  act('drink-up', 'שותים בלגימה אחת', 'home', 3.4, {
+    holds: [{ what: 'cup', hand: 'R' }],
+    upper: { arms: 'R', back: 0.7 },
+    base: { Rfi: 1.25, Rthumb: [0, 1, 0] },
+    keys: [
+      [0, { R: ['chest', 0.06, -0.62, 0.56], Ttl: 0, nx: 0, bx: 0 }],
+      [0.18, { R: ['head', 0.055, 0.02, 0.17], Ttl: 0.7, nx: -0.24, bx: -0.08, Rsw: 0.7 }],
+      [0.44, { R: ['head', 0.055, 0.045, 0.165], Ttl: 1.15, nx: -0.4, bx: -0.12, Rsw: 0.8 }],
+      [0.56, { R: ['chest', 0.1, -0.5, 0.62], Ttl: 0, nx: 0.06, bx: 0.02, Rsw: 0 }],
+    ],
+  }),
+  act('flower', 'מושיטים פרח', 'together', 3.4, {
+    loop: false,
+    upper: right,
+    mood: 'happy',
+    apart: 0.9,
+    holds: [{ what: 'flowers', hand: 'R' }],
+    base: { Rfi: 1.25, Rthumb: [0, 1, 0.15] },
+    keys: [
+      [0, { R: ['chest', -0.16, -0.6, 0.46], bx: 0, nx: 0.08 }],
+      [0.32, { R: ['chest', -0.1, -0.34, 0.84], bx: 0.08, nx: 0 }],
+      [0.76, { R: ['chest', -0.1, -0.34, 0.83], bx: 0.08, nx: 0.02 }],
+      [1, { R: ['chest', -0.16, -0.6, 0.46], bx: 0, nx: 0.08 }],
+    ],
+  }),
+  act('flower-bow', 'מושיטים פרח בקידה', 'together', 4.6, {
+    loop: false,
+    upper: both,
+    mood: 'happy',
+    apart: 0.9,
+    holds: [{ what: 'flowers', hand: 'R' }],
+    base: { Rfi: 1.25, Rthumb: [0.1, 1, 0.35], Ltip: 1.2, Lwt: 0.6, Lfi: 0.12 },
+    keys: [
+      // (to the heart first, and from there to the other one)
+      [0, { R: ['chest', -0.2, -0.3, 0.42], L: ['body', -0.1, 0.72, 0.03], bx: 0, nx: 0.16, nz: 0.12, FRz: 0 }],
+      [0.36, { R: ['chest', 0.05, -0.12, 0.88], L: ['body', -0.1, 0.72, 0.03], bx: 0.3, nx: -0.16, nz: 0.18, by: 0.16, FRz: -0.12, FRp: 0.4, hy: -0.03 }],
+      [0.78, { R: ['chest', 0.05, -0.1, 0.87], bx: 0.28, nx: -0.16, nz: 0.2, by: 0.16, FRz: -0.12, FRp: 0.4, hy: -0.03 }],
+      [1, { R: ['chest', -0.2, -0.3, 0.42], bx: 0, nx: 0.16, nz: 0.12, by: 0, FRz: 0, FRp: 0, hy: 0 }],
+    ],
+  }),
+  act('flower-arm', 'מושיטים פרח ביד ישרה', 'together', 3, {
+    loop: false,
+    upper: both,
+    mood: 'happy',
+    apart: 0.9,
+    holds: [{ what: 'flowers', hand: 'R' }],
+    base: { ...ON_HIP, Rfi: 1.3, Rthumb: [0, 1, 0] },
+    keys: [
+      [0, { R: ['chest', 0.02, -0.66, 0.4], bx: 0, nx: 0.02, by: -0.1 }],
+      [0.2, { R: ['chest', -0.05, -0.12, 0.96], bx: 0.05, nx: -0.03, by: 0.2 }],
+      [0.8, { R: ['chest', -0.05, -0.12, 0.95], bx: 0.05, nx: 0.04, by: 0.2 }],
+      [1, { R: ['chest', 0.02, -0.66, 0.4], bx: 0, nx: 0.02, by: -0.1 }],
     ],
   }),
 ]

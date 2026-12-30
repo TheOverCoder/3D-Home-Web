@@ -1,5 +1,7 @@
+import { temperOf } from '../../../src/life/temper'
 import type { Wish } from '../../people/engine/people'
 import type { Worn } from '../../people/engine/recipe'
+import { PEOPLE, TRAITS } from './lives'
 
 // How the five look: the game's own neighbours (src/data/people.ts) in the lab's people engine, in the same skin, hair and
 // colours. At phone size one tells them apart by the outline first: broad in an apron, long hair, small and round in a
@@ -109,3 +111,9 @@ export const LOOKS: Record<string, Wish> = {
     },
   },
 }
+// (who they are is their traits': it goes over the ways they were given here)
+for (const p of PEOPLE)
+  LOOKS[p.id].moves!.temper = temperOf(
+    TRAITS.filter((t) => p.traits.includes(t.id)),
+    LOOKS[p.id].moves!.seed!,
+  )

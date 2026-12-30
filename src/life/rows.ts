@@ -3,6 +3,8 @@
 // three.js, no clock, no chance but `dice`. The plan and its reasons: update-v1/WORLD-PLAN.md. The rules are here for the
 // game and the lab alike; what may be done, by whom and in which words are rows of each (the lab's: lab/engines/life).
 
+import type { Temper } from './temper'
+
 /** [x, z], metres. People look to +z at turn 0. */
 export type P = [number, number]
 export const NEEDS = ['sleep', 'food', 'rest', 'fun', 'talk', 'work'] as const
@@ -132,6 +134,8 @@ export type Trait = {
   /** an offer they do more than others, by which one knows them */
   offer: string
   line: string
+  /** what it adds to how they move (temper.ts) */
+  temper?: Temper
 }
 export type Person = {
   id: string

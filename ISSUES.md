@@ -190,6 +190,8 @@ that seed (`any mix`). A model checker would refuse it in the game, so mend it b
 sleeve is thick), but for these: picking up from the ground (up to 12 cm for a moment), a net and an axe (9), weeding (8), a
 squat (7), a bow, a stretch, combing, petting low (6). In them the arm and the knee ask for one small place in a fraction of a
 second. The idea: the act's own path goes round the knee (its key poses), not a stronger push. To check: take the act off `MORE`.
+Slowed or hurried by a strong temper (`ENDS` there) other moments are seen: petting low up to 8 cm, picking up what was recorded 7.5,
+planting 4.5, a net 10.5. And in the recorded press-up the toes turn on the ground by up to 2.6 cm (`engine.test.ts`, every act).
 
 ### W17. The motion engine: one body in a hundred snaps a knee straight (the lab, not the game)
 
