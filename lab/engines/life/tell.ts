@@ -4,7 +4,7 @@ import { EVENT_WORDS } from './events'
 import { LIVES, PEOPLE } from './lives'
 import { OFFER_WORDS } from './offers'
 import { arrives } from '../../../src/life/read'
-import { DAY, HOUR, INSIDE, byId, type Move, type Person, type Scene, type Sort, type State, type World } from '../../../src/life/rows'
+import { DAY, HOUR, INSIDE, byId, type Move, type Need, type Person, type Rows, type Scene, type Sort, type State, type World } from '../../../src/life/rows'
 import { SCENE_WORDS } from './scenes'
 
 // A day in words, as one would tell it at supper: when they got up, what they did and with whom, what was unlike other days,
@@ -166,9 +166,48 @@ export const heard = (n: number, scene: Scene, m: Move, k = 0): string | null | 
 /** From when it is done: they are there, and all the others too. */
 const starts = (m: Move) => Math.max(arrives(m), m.since ?? 0)
 
-/** What a tap shows: what they are doing, and something to it. With the world and what was written, what happened to them today
+/** Why they do it, after "כי": of what they like, what they need, and the hour. (Never of a body: what somebody weighs is no
+ *  reason that is said.) */
+// prettier-ignore
+const LIKES: Record<string, string> = {
+  tv: '{הוא אוהב|היא אוהבת} טלוויזיה', food: '{הוא אוהב|היא אוהבת} אוכל טוב', cook: '{הוא אוהב|היא אוהבת} לבשל', drink: '{הוא אוהב|היא אוהבת} משהו לשתות', sport: '{הוא אוהב|היא אוהבת} לזוז',
+  looks: 'חשוב {לו|לה} להיראות טוב', music: '{הוא אוהב|היא אוהבת} מוזיקה', dance: '{הוא אוהב|היא אוהבת} לרקוד', read: '{הוא אוהב|היא אוהבת} לקרוא ולכתוב', art: '{הוא אוהב|היא אוהבת} ליצור',
+  garden: '{הוא אוהב|היא אוהבת} גינה', animals: '{הוא אוהב|היא אוהבת} חיות', fix: '{הוא אוהב|היא אוהבת} לתקן', clean: '{הוא אוהב|היא אוהבת} סדר וניקיון', friends: '{הוא אוהב|היא אוהבת} חברה',
+  love: '{הוא אוהב|היא אוהבת} להראות חיבה', rest: '{הוא אוהב|היא אוהבת} לנוח', nature: '{הוא אוהב|היא אוהבת} טבע ושמיים', phone: 'קשה {לו|לה} בלי הטלפון', play: '{הוא אוהב|היא אוהבת} לשחק',
+  work: '{הוא אוהב|היא אוהבת} לעבוד', smoke: '{הוא מעשן|היא מעשנת}', tipsy: '{הוא אוהב|היא אוהבת} כוסית', wild: '{הוא אוהב|היא אוהבת} שטויות',
+}
+// prettier-ignore
+const NEEDED: Record<Need, string> = { sleep: '{הוא עייף|היא עייפה}', food: '{הוא רעב|היא רעבה}', rest: '{הוא עייף|היא עייפה}', fun: 'בא {לו|לה} קצת כיף', talk: 'בא {לו|לה} חברה', work: 'מישהו צריך לעשות את זה' }
+// prettier-ignore
+const TIMELY: Record<Need, string> = { sleep: 'זו שעת השינה', food: 'זו שעת ארוחה', rest: 'זו שעת מנוחה', fun: 'זה הזמן לכיף', talk: 'זו השעה לפגוש אנשים', work: 'זה זמן עבודה' }
+const EVERYONE: Record<string, string> = { toilet: '{הוא צריך|היא צריכה} לשירותים', wash: 'אחרי השירותים שוטפים ידיים' }
+/** Why somebody does what they do, with its "כי"; null when it is not told (they have no tags, or only stand there). */
+export function reason(m: Move, p: Person, w: Pick<World, 'people'> & { rows?: Rows }, s?: State): string | null {
+  const { by, of = '' } = m.because ?? {}
+  if (!by) return null
+  const event = () => {
+    // (what they asked for and were given: that is why)
+    if (byId(w.rows?.events ?? [], of)?.asks) return 'עזרת'
+    return s?.notes.findLast((n) => n.did === of && n.t <= m.from)?.why ?? 'קרה משהו מיוחד'
+  }
+  const words: Record<NonNullable<Move['because']>['by'], () => string> = {
+    tag: () => LIKES[of],
+    need: () => NEEDED[of as Need],
+    // (a child's work is school)
+    hours: () => (of === 'work' && p.age !== undefined && p.age < 18 ? 'זה זמן לימודים' : TIMELY[of as Need]),
+    care: () => 'זה היה מוזנח',
+    everyone: () => EVERYONE[of] ?? 'זה קורה לכולם',
+    rare: () => 'פתאום בא {לו|לה}',
+    rain: () => 'יורד גשם',
+    event,
+    // (a goal's own words say what it is for: src/life/rows.ts, `Goal.because`)
+    goal: () => 'יש {לו|לה} תוכנית',
+  }
+  return `כי ${said(words[by](), she(p))}`
+}
+/** What a tap shows: what they are doing and why, and something to it. With the world and what was written, what happened to them today
  *  until `t`. */
-export function line(m: Move, p: Person, w: Pick<World, 'people'> = { people: PEOPLE }, s?: State, t = m.to): string {
+export function line(m: Move, p: Person, w: Pick<World, 'people'> & { rows?: Rows } = { people: PEOPLE }, s?: State, t = m.to): string {
   const words = OFFER_WORDS.get(m.offer ?? '') ?? SCENE_WORDS.get(m.scene ?? '')
   const names = (m.with ?? []).map((id) => nameOf(w, id))
   const now = words ? said(words.now, she(p), names) : said(m.why, she(p))
@@ -177,7 +216,8 @@ export function line(m: Move, p: Person, w: Pick<World, 'people'> = { people: PE
   const aside = words?.asides?.length ? said(words.asides[Math.floor(m.from) % words.asides.length], she(p)) : m.sign?.line && `"${m.sign.line}"`
   const told = event && happens(event.did, p, event.with === undefined ? undefined : nameOf(w, event.with))
   const more = told ? ended(told) : aside && ended(aside)
-  return `${calls(p)} ${now}.${more ? ` ${more}` : ''}`
+  const why = reason(m, p, w, s)
+  return `${calls(p)} ${now}${why ? `, ${why}` : ''}.${more ? ` ${more}` : ''}`
 }
 
 /** Something they did in one part of the day, all its times together. */
