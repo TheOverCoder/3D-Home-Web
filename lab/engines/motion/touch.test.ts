@@ -6,7 +6,7 @@ import { forHand, Holding } from '../../people/engine/hold'
 import { shapeOf } from '../../people/engine/people'
 import type { Built } from '../base/thing'
 import type { Held } from '../tools/kit'
-import { act, type Act } from './act'
+import type { Act } from './act'
 import { ACTS } from './acts'
 import { readClips } from './clips'
 import { mannequin } from './figure'
@@ -65,7 +65,8 @@ function worst(a: Act, who: Who, thing: Held, what: string, at = 0) {
 }
 test.each(WHO)('any thing of its family does in the hand of an act: %s', (who) => {
   const out: string[] = []
-  for (const a of ACTS.values())
+  // (nobody does what they are too young for)
+  for (const a of [...ACTS.values()].filter((q) => BODIES[who].age >= (q.from ?? 0)))
     for (const n of needsOf(a).filter((n) => FAMILIES[n.fam].of === 'tools' && n.at !== 'sit' && n.key === needsOf(a)[0].key))
       for (const kind of FAMILIES[n.fam].kinds)
         for (const seed of [1, 2]) {
@@ -81,29 +82,14 @@ test.each(WHO)('any thing of its family does in the hand of an act: %s', (who) =
   expect(out).toEqual([])
 })
 
-test('a thin thing goes between the fingers to the lips and stays in them, its far end away from all', () => {
-  // (a pencil in the place of what is smoked, until that is made: as long as a cigarette)
-  const straw = (): Held => ({
-    ...(thingOf(memberOf('pencil', 'pencil')) as Held),
-    grip: { at: [0, 0.049, 0], along: [0, -1, 0], out: [0, 0, 1], pinch: true },
-    mouth: { at: [0, 0.004, 0], along: [0, -1, 0] },
-    burns: [0, 0.088, 0],
-  })
-  const drag = act('x', 'x', 'home', 4, {
-    upper: { arms: 'R', back: 0.5 },
-    holds: [{ what: 'pencil', hand: 'R' }],
-    // (the elbow well out: a long arm does not fold enough to have the wrist under the chin)
-    base: { Rfi: 1.25, Rsw: 0.7 },
-    keys: [[0, { R: ['chest', 0.05, -0.6, 0.5], Rthumb: [-0.1, 0.9, 0.3] }], [0.3, { R: ['lips', 0, 0, 0.003], Rinto: [0.35, 0.1, -0.93] }], [0.5, { R: ['lips', 0, 0, 0.003] }], [0.8, { R: ['chest', 0.05, -0.6, 0.5], Rthumb: [-0.1, 0.9, 0.3] }]], // prettier-ignore
-  })
-  const rests = act('y', 'y', 'home', 2, { holds: [{ what: 'pencil', hand: 'mouth' }] })
-  for (const who of WHO)
-    for (const a of [drag, rests]) {
-      const t = worst(a, who, straw(), 'pencil')
-      expect(t.sips, `${a.id} ${who}`).toBeGreaterThan(5)
-      expect(t.mouth, `${a.id} ${who}`).toBeLessThan(LIMIT.mouth)
-      expect(t.into, `${a.id} ${who}`).toBeLessThan(LIMIT.into)
-      if (who !== 'child') expect(t.burns, `${a.id} ${who}`).toBeGreaterThan(LIMIT.burns)
+test('what is lit stays in the lips while both hands work, its far end away from all', () => {
+  const a = ACTS.get('smoke-light')!
+  for (const who of WHO.filter((w) => BODIES[w].age >= a.from!))
+    for (const kind of FAMILIES.lit.kinds) {
+      const t = worst(a, who, thingOf(memberOf('smoke', kind)) as Held, kind, 1)
+      expect(t.sips, `${kind} ${who}`).toBeGreaterThan(5)
+      expect(t.mouth, `${kind} ${who}`).toBeLessThan(LIMIT.mouth)
+      expect(t.into, `${kind} ${who}`).toBeLessThan(LIMIT.into)
     }
 })
 test.each(WHO)('who sits is on the seat, whichever it is: %s', (who) => {

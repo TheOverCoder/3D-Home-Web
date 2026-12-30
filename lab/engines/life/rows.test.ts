@@ -234,7 +234,9 @@ const wide = (n: number): World => {
 test('each scene happens where there is room for it, all its roles in it, and without a fault', () => {
   expect(scenes.filter((s) => s.roles.length === 3).length).toBeGreaterThanOrEqual(4)
   for (const scene of scenes) {
-    const w = wide(3)
+    const any = wide(3)
+    // (all of an age for it and lovers of it, where it is for such alone)
+    const w = scene.only ? { ...any, people: any.people.map((p) => (p.kid ? p : { ...p, age: 40, tags: Object.fromEntries(scene.only!.map((q) => [q, 1])) })) } : any
     // (the only one there is, and dear to all)
     const s = write({ ...w, rows: { ...w.rows, scenes: [{ ...scene, odds: 9 }], events: [] } }, begin(w), DAY)
     const with_ = Object.values(s.lists).flatMap((l) => l.flatMap((m) => (m.scene ? [m.with!.length + 1] : [])))
