@@ -26,6 +26,8 @@ const MORNING = 8
 const STEP = HOUR / 4
 /** from so far someone is followed, in metres */
 const AWAY = 13
+/** the camera is someone among them only this low (metres): from above nobody meets its eye */
+const EYE = 3.5
 /** how long a rain is that one asks for */
 const RAIN = 1.5 * HOUR
 /** the seasons, by a month of each */
@@ -326,6 +328,9 @@ export class Life {
     this.stage!.quick = this.pace > 4
     this.stage!.weather.rain = this.raining() ? 1 : 0
     this.stage!.hourIs(hourOf(this.t))
+    // (whoever looks on is the one they notice, at the pace of life)
+    const eye = this.s.cam.position
+    this.play.player = this.pace === 1 && eye.y < EYE ? eye.toArray(this.eye) : null
     this.play.step(this.t, dt)
     this.camera(dt)
     this.looked -= dt
@@ -337,6 +342,7 @@ export class Life {
     }
     this.over()
   }
+  private readonly eye: [number, number, number] = [0, 0, 0]
   private readonly raining = () => this.rains.some((q) => q.t <= this.t && this.t < q.to)
   /** Clouds come over; it rains for an hour and a half, and then it is over by itself. */
   private pours() {

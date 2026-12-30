@@ -11,8 +11,9 @@ import { B, LEG, mannequin } from '../motion/figure'
 import { LIMITS } from '../motion/solve'
 import { LOOKS } from './look'
 import { Play, type Body } from './play'
-import { arrives, read } from '../../../src/life/read'
-import { HOUR, type Move, type P, type Site, type State, type World } from '../../../src/life/rows'
+import { fromBox, inRing } from '../../../src/life/ground'
+import { arrives, read, track } from '../../../src/life/read'
+import { HOUR, type Box, type Move, type P, type Site, type State, type World } from '../../../src/life/rows'
 import { DAY_ONE, STOPPED, WORLD } from './sample'
 
 // The five play the frozen day as bones alone: their feet stand where they stand, they sit on the seat and not beside it,
@@ -145,7 +146,8 @@ function watch(
     if (long < 8 || t < arrives(m) + 3.2 || t > m.to - (['floor', 'lie'].includes(ACTS.get(m.act!)!.rest) ? 4.5 : 3.2)) continue
     const at = world.sites.find((q) => q.id === m.site)?.at
     if (m.seat && at) more('hips', Math.hypot((a.x + b.x) / 2 - at[0], (a.z + b.z) / 2 - at[1]))
-    if (m.act && t > (m.since ?? 0) + 0.2) {
+    // (a scene begins with a look at each other, their hands still: play.ts, STOP)
+    if (m.act && t > (m.since ?? 0) + 1.2) {
       const talk = m.scene && m.with!.map((who) => read(s.lists[who], t).move.act!)
       // (its own act or their own way of it; on a seat the one that stands in for a recorded one)
       const may = [m.act, ...(talk || [])].flatMap((q) => [q, ownAct(q, o.moves?.seed ?? 0, o.values!.age as number), ...(m.seat ? [ACTS.get(q)?.instead] : [])])
@@ -317,6 +319,144 @@ test('a door is shut again when the time jumps while somebody is in it', () => {
   expect(Math.max(...leaf.values()), 'they are in the doorway').toBeGreaterThan(0.2)
   play.step(t + 0.2 * HOUR, 1 / 60)
   expect([...leaf.values()].filter((o) => o > 0)).toEqual([])
+})
+/** Everyone's day as it is played from one moment to another, `each` after every frame. */
+function plays(
+  ids: readonly string[],
+  from: number,
+  to: number,
+  each: (t: number, all: Map<string, One>, play: Play) => void,
+  before?: (t: number, all: Map<string, One>, play: Play) => void,
+  world = WORLD,
+) {
+  const all = some(five(), ids)
+  const play = new Play(world, all)
+  play.show(DAY_ONE)
+  for (let t = from; t < to; t += 1 / 30) {
+    before?.(t, all, play)
+    play.step(t, 1 / 30)
+    each(t, all, play)
+  }
+}
+/** Which way the head looks, against where the feet stand: aside, + to the left. */
+function headTo(o: One) {
+  o.root.updateMatrixWorld(true)
+  const v = new Vector3(0, 0, 1).transformDirection((o.p.bones.head as unknown as Object3D).matrixWorld)
+  return Math.atan2(Math.sin(Math.atan2(v.x, v.z) - o.root.rotation.y), Math.cos(Math.atan2(v.x, v.z) - o.root.rotation.y))
+}
+test('there, they look at it with their hands still, and only then begin; a scene begins for all at once', () => {
+  const m = DAY_ONE.lists.baker.find((q) => q.offer === 'water')!
+  const begun: number[] = []
+  plays(['baker'], arrives(m) - 1, arrives(m) + 4, (t, all) => {
+    const { asked, mover } = all.get('baker')!
+    if (asked && ACTS.get(asked)!.group !== 'carry' && !begun.length) begun.push(t)
+    if (t > arrives(m) && !begun.length) expect(mover.aims, `looks at it at ${t}`).toBe(true)
+  })
+  expect(begun[0] - arrives(m)).toBeGreaterThan(0.6)
+  expect(begun[0] - arrives(m)).toBeLessThan(2.3)
+  const { since } = DAY_ONE.lists.baker.find((q) => q.scene === 'chat')!
+  const first = new Map<string, number>()
+  plays(['baker', 'teacher'], since! - 1, since! + 2, (t, all) => {
+    for (const [id, o] of all) if (o.asked && !first.has(id)) first.set(id, t)
+  })
+  expect(first.size).toBe(2)
+  const [a, b] = [...first.values()]
+  expect(a).toBeGreaterThan(since! + 0.35)
+  expect(Math.abs(a - b)).toBeLessThan(0.05)
+})
+test('the player comes by: the eyes first, then the head, and back to what they do', () => {
+  // (the baker at the stall; the player comes to their left side)
+  const t0 = 9.5 * HOUR
+  const l: { t: number; eye: number; head: number; aims: boolean }[] = []
+  plays(
+    ['baker'],
+    t0 - 2,
+    t0 + 12,
+    (t, all, play) => {
+      const o = all.get('baker')!
+      if (t > t0) l.push({ t: t - t0, eye: o.mover.eyes[0], head: headTo(o), aims: play.player !== null && o.mover.aims })
+    },
+    (t, all, play) => {
+      const { x, z } = all.get('baker')!.root.position
+      const yaw = all.get('baker')!.root.rotation.y + 1.3
+      play.player = t < t0 ? null : [x + Math.sin(yaw) * 2.5, 1.6, z + Math.cos(yaw) * 2.5]
+    },
+  )
+  const from = l.findIndex((q) => q.aims)
+  expect(from, 'they look').toBeGreaterThan(0)
+  const eyes = l.findIndex((q, k) => k >= from && q.eye > 0.3)
+  const head = l.findIndex((q, k) => k >= from && q.head > l[from].head + 0.06)
+  expect(l[eyes].t - l[from].t).toBeLessThan(0.07)
+  expect(l[head].t - l[eyes].t, 'the head comes after the eyes').toBeGreaterThan(0.06)
+  expect(Math.max(...l.map((q) => q.head)), 'and gets most of the way').toBeGreaterThan(0.9)
+  // (it is not a stare, and they are back at it)
+  expect(l.filter((q) => q.aims).length / 30).toBeLessThan(2.6)
+  expect(Math.abs(l[l.length - 1].head)).toBeLessThan(0.6)
+})
+test('a hand goes up to the player in the place of what they do, once, and then they are at it again', () => {
+  const t0 = 9.5 * HOUR
+  const acts: string[] = []
+  let n = 0
+  // (which of the worlds: one in which the baker, who is warm, does wave)
+  while (!acts.includes('wave') && n++ < 12) {
+    acts.length = 0
+    plays(
+      ['baker'],
+      t0 - 1,
+      t0 + 8,
+      (_, all) => {
+        const is = all.get('baker')!.mover.act?.id ?? '-'
+        if (acts.at(-1) !== is) acts.push(is)
+      },
+      (_, all, play) => {
+        const { position: p, rotation: r } = all.get('baker')!.root
+        play.player = [p.x + Math.sin(r.y) * 2.5, 1.6, p.z + Math.cos(r.y) * 2.5]
+      },
+      { ...WORLD, n },
+    )
+  }
+  const own = acts[0]
+  expect(acts.filter((a) => a !== '-')).toEqual([own, 'wave', own])
+})
+test.each([0, 1, 2])('who would walk into the player goes a little round them, off nothing hard (%i posts beside them), and is where they should be', (posts) => {
+  let made = 0
+  for (const id of ['baker', 'teacher', 'child'])
+    for (const m of DAY_ONE.lists[id].filter((q) => q.way && arrives(q) - q.from > 6)) {
+      const [mid, there] = [(m.from + arrives(m)) / 2, arrives(m)]
+      const at = read(DAY_ONE.lists[id], mid)
+      // (posts a little before the player, thin, and near the way on each side)
+      const w = track(m.way!, m.walk ?? 1.1)
+      const [a, [x, z]] = [w.heads(mid - m.from - 0.5), w.at(mid - m.from - 0.5)]
+      const more = [1, -1].slice(0, posts).map((k): Box => ({ at: [x + Math.cos(a) * 0.45 * k, z - Math.sin(a) * 0.45 * k], half: [0.05, 0.05], yaw: a }))
+      const world = { ...WORLD, boxes: [...WORLD.boxes, ...more] }
+      let [near, last, jump, off] = [9, null as Vector3 | null, 0, 0]
+      plays(
+        [id],
+        m.from + 0.5,
+        there + 0.1,
+        (t, all) => {
+          const o = all.get(id)!
+          if (!o.root.visible) return
+          const p = o.root.position
+          const here = read(DAY_ONE.lists[id], t)
+          near = Math.min(near, Math.hypot(p.x - at.x, p.z - at.z))
+          off = Math.hypot(p.x - here.x, p.z - here.z)
+          if (last) jump = Math.max(jump, last.distanceTo(p))
+          last = p.clone()
+          const air = Math.min(0.15, ...world.boxes.map((b) => fromBox(b, here.x, here.z)))
+          for (const b of world.boxes) expect(fromBox(b, p.x, p.z), `${id} at ${t}`).toBeGreaterThan(Math.max(0, air) - 0.01)
+          expect(inRing(WORLD.pond!, p.x, p.z)).toBe(false)
+        },
+        (_, __, play) => (play.player = [at.x, 1.6, at.z]),
+        world,
+      )
+      if (near > 0.45) made++
+      expect(jump).toBeLessThan(0.075)
+      expect(off, `${id} is there`).toBeLessThan(0.05)
+    }
+  // (with no room on either side they simply go on)
+  if (posts < 2) expect(made).toBeGreaterThan(3)
+  else expect(made).toBe(0)
 })
 test('one talks and the other listens, in turn; and a world that stands still stands still', () => {
   const all = some(five(), ['baker', 'teacher'])

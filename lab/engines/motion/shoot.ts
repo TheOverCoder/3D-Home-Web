@@ -38,7 +38,16 @@ type Row = {
   /** from which side (radians: 0 the front, +: their left), how high, how much of the picture they are */ view?: number
   high?: number
   zoom?: number
-  /** what comes when: `{ at, act }`, `{ at, speed }`, `{ at, rest }` */ then?: { at: number; act?: string | null; speed?: number; turn?: number; rest?: Rest; seat?: number }[]
+  /** what comes when: `{ at, act }`, `{ at, speed }`, `{ at, rest }`, `{ at, look, nod }` */ then?: {
+    at: number
+    look?: [number, number, number] | null
+    nod?: true
+    act?: string | null
+    speed?: number
+    turn?: number
+    rest?: Rest
+    seat?: number
+  }[]
   look?: [number, number, number]
   reach?: [number, number, number]
   note?: string
@@ -110,6 +119,7 @@ function seat(s: THREE.Scene, p: Player, q: Row) {
 function dress(p: Player) {
   const { d, mv, things } = p
   d.face.set(MOODS[mv.act?.mood ?? ''] ?? FACES[mv.act?.mood ?? ''] ?? {})
+  if (mv.aims) d.face.look(...mv.eyes)
   for (const t of things) {
     t.h.group.visible = mv.act?.id === t.act
     t.h.step()
@@ -182,6 +192,8 @@ function dress(p: Player) {
             }
             if (e.speed !== undefined) mv.go(e.speed, e.turn ?? 0)
             if (e.rest) mv.rest(e.rest, e.seat)
+            if (e.look !== undefined) mv.look(e.look, true)
+            if (e.nod) mv.nod()
           }
       if (two) two.step(t, 1 / 60)
       for (const { d, mv } of cast) {

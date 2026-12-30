@@ -2,8 +2,11 @@ import type { InHands } from '../../people/engine/hands'
 import { ACTS, actOf, carryOf, type Mover, type Rest, type Ways } from '../motion/engine'
 import { B, type Mannequin, type V3 } from '../motion/figure'
 import { TOOL_NAMES } from '../tools/engine'
+import { dice } from '../base/dice'
+import { fromBox } from '../../../src/life/ground'
+import { clear, Notice, roomBeside, seen, type Gaze, type Seen } from '../../../src/life/notice'
 import { arrives, moveAt, read, track, type Here } from '../../../src/life/read'
-import type { Move, P, State, World } from '../../../src/life/rows'
+import type { Move, P, Site, Sort, State, World } from '../../../src/life/rows'
 
 // The bodies follow the written lists: where, which way and how fast is read.ts's; here is only what a body needs besides.
 // It sits down on the seat and is up before its way begins, it gives way when it is stopped in the middle of a step, it
@@ -35,6 +38,15 @@ const BEHIND = 0.55
 const GOES_IN = 0.85
 /** how long one talks before the other does */
 const TURN = 6
+/** there, they look at the thing before they begin, their hands still: so long, and no more than this part of their time at it */
+const STOP = [0.4, 0.9] as const
+const PART = 0.1
+/** what is looked at at the height of the eyes; the rest is lower */
+const HIGH: ReadonlySet<Sort> = new Set<Sort>(['board', 'trunk', 'lamp', 'statue', 'door', 'line', 'easel'])
+/** how quickly they step aside for the player and back (a spring: 1/s) */
+const ASIDE = 2.3
+/** a step aside comes no nearer than this to what is hard */
+const AIR = 0.16
 
 /** What a body is told at a moment. */
 type Told = { here: Here; /** which way they turn */ yaw: number; act: string | null; rest: Rest; /** the turns of a talk so far */ round: number }
@@ -56,6 +68,13 @@ type Kept = {
   /** the speed that a stopped walk still has, and the list's own a moment ago */
   push: P
   was: P
+  /** how far beside their way they walk (metres, + to their left), how fast that changes, and which way it is */
+  aside: number
+  slips: number
+  left: P
+  /** the look (its `from`) that was already nodded to; and whether a hand is up for one, and since when */
+  nodded: number
+  waves: number | null
   /** on their way through a door: how far in (0 to 1), and which way */
   door: { in: number; to: 0 | 1; at: P; yaw: number; long: number; sill: number } | null
 }
@@ -64,6 +83,12 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 export class Play {
   /** Someone goes through a door (its spot's name), and how far it stands open for them (0 to 1). */
   opens: ((door: string, open: number) => void) | null = null
+  /** Where the player's eyes are, in the world (null: not here, or the day goes by quicker than anyone could greet). */
+  player: V3 | null = null
+  private readonly notice: Notice
+  private readonly seen: Seen[]
+  private readonly me: P = [0, 0]
+  private readonly sites: ReadonlyMap<string, Site>
   private lists: State['lists'] = {}
   private readonly all: Kept[]
   private last: number | null = null
@@ -72,13 +97,41 @@ export class Play {
     bodies: ReadonlyMap<string, Body>,
   ) {
     this.doors = new Set(world.sites.filter((o) => o.sort === 'home').map((o) => o.id))
+    this.sites = new Map(world.sites.map((o) => [o.id, o]))
     this.all = world.people.flatMap(({ id }) => {
       const body = bodies.get(id)
       if (!body) return []
       body.mover.ground = 'follows'
       body.mover.meet(body.p)
-      return [{ id, body, at: 0, told: null, doing: '', rest: 'stand', stood: 9, yaw: 0, back: [0, 0], off: [0, 0], push: [0, 0], was: [0, 0], door: null } satisfies Kept]
+      return [
+        {
+          id,
+          body,
+          at: 0,
+          told: null,
+          doing: '',
+          rest: 'stand',
+          stood: 9,
+          yaw: 0,
+          back: [0, 0],
+          off: [0, 0],
+          push: [0, 0],
+          was: [0, 0],
+          aside: 0,
+          slips: 0,
+          left: [0, 0],
+          nodded: -1,
+          waves: null,
+          door: null,
+        } satisfies Kept,
+      ]
     })
+    this.seen = this.all.map(seen)
+    this.notice = new Notice(
+      world,
+      this.all.map((q) => world.people.find((p) => p.id === q.id)!),
+      (k, side) => Math.abs(this.beside(this.all[k], side)) > Math.abs(side) - 0.01,
+    )
   }
   /** The lists from now on. A list that is changed under someone changes nothing but what comes. */
   show(s: State) {
@@ -95,9 +148,33 @@ export class Play {
       for (const q of this.all) if (this.lists[q.id]?.length) this.begin(q, t)
       return
     }
+    this.notices(t)
     const n = Math.ceil(by / STEP - 1e-6)
     for (let k = 1; k <= n; k++) for (const q of this.all) if (this.lists[q.id]?.length) this.one(q, k === n ? t : from + (by * k) / n, by / n)
   }
+
+  /** Who sees the player come, and what they do about it (../../../src/life/notice.ts). */
+  private notices(t: number) {
+    const { player, me } = this
+    if (player) [me[0], me[1]] = [player[0], player[2]]
+    for (let k = 0; k < this.all.length; k++) {
+      const [q, o] = [this.all[k], this.seen[k]]
+      const { told } = q
+      o.away = !told || told.here.hidden || !!q.door || told.rest === 'lie'
+      if (!told || o.away) continue
+      const { here } = told
+      const a = q.body.mover.act
+      ;[o.x, o.z, o.yaw, o.speed] = [here.x, here.z, q.yaw, here.walks ? here.speed : 0]
+      o.away = a?.mood === 'sleep'
+      // (on their feet or on a seat, with nothing in the hands and nobody they are busy with)
+      o.full = !!here.move.sign?.hand || !!a?.holds?.length || (!here.walks && !!here.move.scene) || (told.rest !== 'stand' && told.rest !== 'chair')
+      o.spoken = this.isStopped(here)
+    }
+    this.notice.step(t, player ? me : null, this.seen)
+  }
+  /** Stopped by the player, who speaks to them. */
+  private isStopped = ({ move: m, walks }: Here) => !walks && !!m.act && !m.offer && !m.scene
+  private gaze = (q: Kept): Readonly<Gaze> => this.notice.of(this.all.indexOf(q))
 
   /** Straight to where the list has them, in the middle of what they do. */
   private begin(q: Kept, t: number) {
@@ -109,7 +186,7 @@ export class Play {
     // (nobody is in the doorway any more: it is shut behind them)
     if (q.door) this.opens?.(q.told?.here.move.site ?? '', 0)
     const told = this.tell(q, from)
-    Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], back: this.seatBack(q, told) })
+    Object.assign(q, { at: from, told, door: null, rest: told.rest, stood: 9, yaw: told.yaw, off: [0, 0], push: [0, 0], was: [0, 0], aside: 0, slips: 0, waves: null, back: this.seatBack(q, told) })
     this.ask(q, told, true)
     this.put(q)
     const { x, z } = q.body.p.root!.position
@@ -144,8 +221,10 @@ export class Play {
       q.was = [vx, vz]
       q.at = t
     }
+    const g = this.gaze(q)
+    told = this.greets(q, g, told, t)
     q.told = told
-    this.ease(q, h)
+    this.ease(q, h, g.side)
     this.ask(q, told)
     this.put(q)
     if (told.here.hidden) {
@@ -156,7 +235,8 @@ export class Play {
       }
       return
     }
-    mover.look(this.sees(q))
+    const looks = this.player && t < g.until
+    mover.look(looks ? this.player : this.sees(q, t), !!looks)
     mover.step(p, t, h)
   }
   /** How far in a doorway they are now (0 to 1: seen, though their list has them in, or not yet on its way); null: in none. */
@@ -241,7 +321,8 @@ export class Play {
     if (hand && TOOL_NAMES.includes(hand)) told.act = carryOf(hand)
     if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) }
     const there = arrives(m)
-    const begins = Math.max(there, m.since ?? there)
+    const stop = this.stops(q.id, m, there)
+    const begins = m.scene ? Math.max(there, (m.since ?? there) + stop) : Math.max(there + stop, m.since ?? there)
     const round = Math.max(0, Math.floor((t - begins) / TURN))
     const id = t >= begins ? this.role(q.id, m, t, round) : undefined
     let act = id ? actOf(id, q.body.moves, Number(q.body.values?.age ?? 30), m.seat ? 'chair' : 'stand') : null
@@ -254,7 +335,7 @@ export class Play {
       const ahead = next.way ? track(next.way, next.walk ?? 1.1).heads(0) : next.yaw
       const turn = Math.abs(wrap(ahead - m.yaw)) / SPIN + 0.2
       // (no time to get down and up again: on their feet, then)
-      if (rest !== 'stand' && m.to - there < 2 * UP[rest] + turn + 1) {
+      if (rest !== 'stand' && m.to - begins < 2 * UP[rest] + turn + 1) {
         rest = 'stand'
         if (!a?.upper) act = null
       }
@@ -275,10 +356,73 @@ export class Play {
     if (acts.some((o) => !o.act || ACTS.get(o.act)?.group !== 'talk')) return m.act
     return acts[(acts.findIndex((o) => o.who === id) + round) % acts.length].act
   }
+  /** How long they stand before the thing until they begin: the turn to it, and a look at it. Those of a scene, all as long. */
+  private stops(id: string, m: Move, there: number): number {
+    let s = this.stopped.get(m)
+    if (s === undefined) {
+      const d = dice(this.world.n).of('stop')
+      if (m.scene)
+        s =
+          m.since === undefined
+            ? 0
+            : d
+                .of(m.scene)
+                .of(Math.round(m.since * 10))
+                .in(...STOP)
+      else if (!m.way || !m.act) s = 0
+      else {
+        const q = track(m.way, m.walk ?? 1.1)
+        const turn = 0.3 + Math.abs(wrap(m.yaw - q.heads(q.secs))) / SPIN
+        s = Math.min(turn + d.of(id).of(Math.round(m.from * 10)).in(...STOP), Math.max(0, m.to - there) * PART) // prettier-ignore
+      }
+      this.stopped.set(m, s)
+    }
+    return s
+  }
+  private readonly stopped = new WeakMap<Move, number>()
+  /** The thing they come to or have just done with: they look at it as they come, before they begin, and once more as they
+   *  turn away from it (null: nothing to look at, or not now). */
+  private thing(q: Kept, t: number): V3 | null {
+    const { here, act, rest } = q.told!
+    const m = here.move
+    const there = arrives(m)
+    if (!m.act || m.seat || rest !== 'stand' || t < there - 0.6 || (act && ACTS.get(act)?.group !== 'carry')) return null
+    if (t > there + this.stops(q.id, m, there) + 0.2 && t < m.to - 1.5) return null
+    const s = this.sites.get(m.site ?? '')
+    if (!s || Math.hypot(s.at[0] - s.foot[0], s.at[1] - s.foot[1]) < 0.25) return null
+    const { figure: f } = q.body.mover
+    return [s.at[0], f.tall * (HIGH.has(s.sort) ? 0.85 : 0.4), s.at[1]]
+  }
+  /** What someone does about the player besides looking: a nod over whatever they do, or a hand up in the place of it. */
+  private greets(q: Kept, g: Readonly<Gaze>, told: Told, t: number): Told {
+    const { mover } = q.body
+    if (g.does !== 'look' && t < g.until && t > g.from + 0.4 && q.nodded !== g.from) {
+      q.nodded = g.from
+      if (g.does === 'wave') q.waves = t
+      else mover.nod()
+    }
+    if (q.waves === null) return told
+    // (until the hand is down again; what needs the hands or another seat goes before it)
+    const over = t > q.waves + 0.3 && !mover.act
+    if (over || t > q.waves + 4 || told.here.hidden || told.rest !== q.rest || !!told.here.move.sign?.hand || this.isStopped(told.here)) {
+      q.waves = null
+      return told
+    }
+    return { ...told, act: this.waving(q) }
+  }
+  /** Children wave with a whole arm, and so do the warm; the others raise a hand a little. */
+  private waving({ id }: Kept) {
+    const p = this.world.people.find((o) => o.id === id)!
+    return p.kid || p.traits.includes('warm') ? 'wave' : 'wave-low'
+  }
   /** Whom or what they look at (null: about them). */
-  private sees(q: Kept): V3 | null {
+  private sees(q: Kept, t: number): V3 | null {
     const { here, round } = q.told!
     const m = here.move
+    if (here.walks || !m.with?.length) {
+      const at = this.thing(q, t)
+      if (at) return at
+    }
     if (here.walks) return null
     if (m.with?.length) {
       const o = this.all.find((k) => k.id === m.with![round % m.with!.length])
@@ -288,14 +432,14 @@ export class Play {
       return Math.hypot(at[0] - x, at[2] - z) < 4 ? at : null
     }
     // (stopped by the player: they look before them, where the player is)
-    if (m.offer || m.scene || !m.act) return null
+    if (!this.isStopped(here)) return null
     const [x, y, z] = headOf(q.body.mover)
     return [x + Math.sin(m.yaw) * 1.2, y, z + Math.cos(m.yaw) * 1.2]
   }
 
   /** From the feet's place in the list to where this body's feet stand, for its hips to be on the seat. */
   private seatBack(q: Kept, { here, rest }: Told): P {
-    const s = rest === 'chair' && here.move.seat ? this.world.sites.find((o) => o.id === here.move.site) : undefined
+    const s = rest === 'chair' && here.move.seat ? this.sites.get(here.move.site ?? '') : undefined
     if (!s) return [0, 0]
     // (each sits a little otherwise: by where the hips are, once they are nearly down)
     const { mover } = q.body
@@ -306,8 +450,53 @@ export class Play {
     const [sn, cs] = [Math.sin(here.move.yaw), Math.cos(here.move.yaw)]
     return [s.at[0] + sn * by + cs * side - here.x, s.at[1] + cs * by - sn * side - here.z]
   }
-  private ease(q: Kept, h: number) {
-    const turn = wrap(q.told!.yaw - q.yaw)
+  /** How much of a step to the side someone has room for now. */
+  private beside(q: Kept, side: number): number {
+    const { here } = q.told!
+    const m = here.move
+    if (!here.walks || !side) return 0
+    return roomBeside(this.world, track(m.way!, m.walk ?? 1.1), q.at - m.from, side)
+  }
+  /** Beside their way for the player, and back; `side`: how far they wish to be. */
+  private makesWay(q: Kept, side: number, h: number) {
+    const { here } = q.told!
+    if (!side && !q.aside && !q.slips) return
+    if (here.walks) {
+      const m = here.move
+      const a = track(m.way!, m.walk ?? 1.1).heads(q.at - m.from)
+      q.left = [Math.cos(a), -Math.sin(a)]
+    } else if (Math.abs(q.aside) > 0.05) {
+      // (stopped beside it: there they stand, and it is made up on the next way)
+      q.off = [q.off[0] + q.left[0] * q.aside, q.off[1] + q.left[1] * q.aside]
+      q.push = [q.push[0] + q.left[0] * q.slips, q.push[1] + q.left[1] * q.slips]
+      q.aside = q.slips = 0
+      return
+    }
+    const far = q.aside - this.beside(q, side)
+    const j = q.slips + far * ASIDE
+    const e = Math.exp(-ASIDE * h)
+    q.aside += (far + j * h) * e - far
+    q.slips = (q.slips - j * ASIDE * h) * e
+    if (Math.abs(q.aside) < 1e-3 && Math.abs(q.slips) < 1e-3 && !side) q.aside = q.slips = 0
+  }
+  /** Whatever takes them off their list's place takes them into nothing hard, and into no water. */
+  private keepsOut(q: Kept) {
+    const { x, z } = q.told!.here
+    const [dx, dz] = [q.off[0] + q.left[0] * q.aside, q.off[1] + q.left[1] * q.aside]
+    if (Math.hypot(dx, dz) < 0.05) return
+    // (where the list itself is nearer to something than that, no nearer)
+    let air = AIR
+    for (const b of this.world.boxes) air = Math.min(air, Math.max(0, fromBox(b, x, z)))
+    let k = 1
+    while (k > 0 && !clear(this.world, x + dx * k, z + dz * k, air - 1e-6)) k = Math.max(0, k - 0.05)
+    if (k === 1) return
+    q.off = [q.off[0] * k, q.off[1] * k]
+    q.aside *= k
+  }
+  private ease(q: Kept, h: number, side: number) {
+    this.makesWay(q, side, h)
+    // (their feet go where they go: a little turned to the side they step to)
+    const turn = wrap(q.told!.yaw + (q.slips ? 0.6 * Math.atan2(q.slips, Math.max(0.5, q.told!.here.speed)) : 0) - q.yaw)
     q.yaw += Math.max(-SPIN * h, Math.min(SPIN * h, turn * (1 - Math.exp(-h / 0.1))))
     // (off the seat only once they are up: a step from it while they still sit would be a walk)
     q.stood = q.rest === 'stand' ? q.stood + h : 0
@@ -328,12 +517,13 @@ export class Play {
       const left = Math.max(0, far - 0.25 * q.told!.here.speed * h) / far
       q.off = [q.off[0] * left, q.off[1] * left]
     }
+    this.keepsOut(q)
   }
   private put(q: Kept) {
     const { here } = q.told!
     const root = q.body.p.root!
     root.visible = !here.hidden
-    root.position.set(here.x + q.back[0] + q.off[0], 0, here.z + q.back[1] + q.off[1])
+    root.position.set(here.x + q.back[0] + q.off[0] + q.left[0] * q.aside, 0, here.z + q.back[1] + q.off[1] + q.left[1] * q.aside)
     root.rotation.y = q.yaw
   }
   /** The mover and the hands, told only what is new. */
@@ -343,7 +533,7 @@ export class Play {
     const doing = `${act}/${hand}`
     if (anew || doing !== q.doing) {
       q.doing = doing
-      mover.do(act, { again: true })
+      mover.do(act, { again: q.waves === null })
       hands.ask(act, mover.seed, hand ? { what: hand, seed: mover.seed } : null)
     }
     q.rest = rest

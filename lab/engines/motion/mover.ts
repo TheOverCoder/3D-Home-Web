@@ -89,6 +89,8 @@ const ALL = [...QUICK, LEG[0][0], LEG[0][1], LEG[1][0], LEG[1][1]]
 const ON_GROUND = new Set<Rest>(['floor', 'lie'])
 /** a turn of this much in one frame is no movement */
 const LEAP = 0.4
+/** as far as the neck turns after the eyes: about 60 degrees */
+const NECK = 1.05
 const [AT, ON, TURN] = [new Vector3(), new Vector3(), new Quaternion()]
 const L4 = arr(8)
 const F3 = arr(24)
@@ -201,9 +203,19 @@ export class Mover {
   private begun = 0
   private sway = 0
   private aim: V3 | null = null
+  /** they lift the head to it from what they do */
+  private lifted = false
+  /** where the eyes were sent last, and how long the head still waits before it goes after them */
+  private sent: [number, number] = [0, 0]
+  private late = 0
+  /** where the head goes: aside, up, and how much it leaves what the act has it do */
+  private readonly goal = [0, 0, 0]
+  /** how far a nod is (0 to 1; over: 1) */
+  private nods = 1
   private glance: [number, number] = [0, 0]
   private glanceAt = 1.5
-  private gaze = [0, 0, 0, 0]
+  /** the eyes aside and up; the head the same, and how much it is lifted from the act */
+  private gaze = [0, 0, 0, 0, 0]
   /** Where each hand meets another person, in the world; how much of that is on. Set before every step (./pair.ts). */
   readonly meets: [Meet | null, Meet | null] = [null, null]
   private hands = [0, 1].map(() => ({ at: [0, 0, 0] as V3, w: 0, to: 0, tip: 1 }))
@@ -295,9 +307,18 @@ export class Mover {
       this.grips = { end: up ? usual.end * more : held.grip.at[1], other, thumb: usual?.thumb ?? -1 }
     }
   }
-  /** Look at a place of the world (null: about them, as people do). */
-  look(at: V3 | null) {
+  /** Look at a place of the world (null: about them, as people do); `lift`: the head comes up to it from whatever they do. */
+  look(at: V3 | null, lift = false) {
     this.aim = at
+    this.lifted = !!at && lift
+  }
+  /** Do they look at something they were told to? */
+  get aims() {
+    return !!this.aim
+  }
+  /** A small nod, over whatever they do. */
+  nod() {
+    this.nods = 0
   }
   /** A hand to a place of the world (`tip` 0 the wrist, 1 the closed hand's middle, 2 the finger tips); null lets it go. */
   reach(hand: 'L' | 'R', at: V3 | null, tip = 1) {
@@ -870,33 +891,56 @@ export class Mover {
       up = this.glance[1]
       much = 0.75
     }
-    // (the eyes jump, the head comes after)
+    // (the eyes jump; the head sets off a moment later, and leaves them a part of the way)
+    const { sent, goal, turning } = this
+    if (Math.hypot(yaw - sent[0], up - sent[1]) > 0.2) this.late = mix(0.08, 0.17, this.own[2])
+    sent[0] = yaw
+    sent[1] = up
+    this.late -= dt
+    if (this.fresh || this.late <= 0) {
+      goal[0] = yaw * much
+      goal[1] = up * much
+      goal[2] = this.lifted ? 1 : 0
+    }
     const e = this.fresh ? 1 : closing(0.02, dt)
     gaze[0] += (yaw - gaze[0]) * e
     gaze[1] += (up - gaze[1]) * e
     // the head: a spring with no overshoot, so it starts as softly as it stops
     const w = 11 * clamp(m.pace, 0.6, 1.4)
-    if (this.fresh) {
-      gaze[2] = yaw * much
-      gaze[3] = up * much
-      this.turning.fill(0)
-    } else {
-      const q = Math.exp(-w * dt)
-      for (let i = 0; i < 2; i++) {
-        const x = gaze[2 + i] - (i ? up : yaw) * much
-        const j = this.turning[i] + x * w
-        gaze[2 + i] += (x + j * dt) * q - x
-        this.turning[i] = (this.turning[i] - j * w * dt) * q
+    const q = Math.exp(-w * dt)
+    for (let i = 0; i < 3; i++) {
+      if (this.fresh) {
+        gaze[2 + i] = goal[i]
+        turning[i] = 0
+        continue
       }
+      const x = gaze[2 + i] - goal[i]
+      const j = turning[i] + x * w
+      gaze[2 + i] += (x + j * dt) * q - x
+      turning[i] = (turning[i] - j * w * dt) * q
     }
-    const back = Math.sign(gaze[2]) * Math.max(0, Math.abs(gaze[2]) - 0.55) * 0.55
+    const lift = gaze[4]
+    if (lift > 0.001) {
+      // (what the trunk is turned and bent by, the neck takes back)
+      p.nx = mix(p.nx, clamp(-0.8 * (p.px + p.bx), -0.8, 0.3), lift)
+      p.ny = mix(p.ny, clamp(-0.8 * (p.py + p.by), -0.6, 0.6), lift)
+      p.nz *= 1 - 0.6 * lift
+    }
+    // (the neck turns a third of a circle to both sides together; for more the shoulders come along)
+    const back = Math.sign(gaze[2]) * Math.min(0.45, Math.max(0, Math.abs(gaze[2]) - 0.55) * 0.55)
+    const neck = clamp((gaze[2] - back) * 0.85, -NECK, NECK)
     p.by += back
-    p.ny = clamp(p.ny + (gaze[2] - back) * 0.85, -1.3, 1.3)
+    p.ny = clamp(p.ny + neck, -1.3, 1.3)
     p.nx -= gaze[3] * 0.75
-    this.eyes[0] = clamp(gaze[0] - gaze[2] * 0.9, -0.5, 0.5)
+    if (this.nods < 1) {
+      this.nods = Math.min(1, this.nods + dt / 0.95)
+      const [a, b] = [clamp(this.nods / 0.55), clamp((this.nods - 0.5) / 0.5)]
+      p.nx += 0.27 * Math.sin(Math.PI * a) ** 2 + 0.13 * Math.sin(Math.PI * b) ** 2
+    }
+    this.eyes[0] = clamp(gaze[0] - back - neck, -0.5, 0.5)
     this.eyes[1] = clamp(gaze[1] - gaze[3] * 0.8, -0.3, 0.3)
   }
-  private turning = arr(2)
+  private turning = arr(3)
   private spots(s: Side, x: number, y: number, z: number, much: number, tip: number) {
     const { spot } = this.body
     const p = this.p
