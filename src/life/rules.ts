@@ -241,7 +241,9 @@ function loose(w: World, s: State, p: Person, say: Say) {
     const other = s.lists[m.with![0]]?.find((q) => q.scene === m.scene && q.since === m.since && q.from === m.from)
     const mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (!other?.way || !m.way) say('alone', p.id, m.from, `carries a ${load.what} alone`)
-    else if (!was.cut && (was.busy || dist(mid(m.way[0], other.way[0]), byId(w.sites, was.at)!.at) > SAME)) say('place', p.id, m.from, `takes a ${load.what} from where it is not`)
+    // (the first move that is still kept may go on with a carry that was stopped: from where, is gone with the move before it)
+    else if (m !== s.lists[p.id][0] && !was.cut && (was.busy || dist(mid(m.way[0], other.way[0]), byId(w.sites, was.at)!.at) > SAME))
+      say('place', p.id, m.from, `takes a ${load.what} from where it is not`)
     else if (arrives(m) < m.to && dist(mid(m.at, other.at), byId(w.sites, m.site)!.at) > SAME) say('place', p.id, m.to, `puts a ${load.what} beside its stand`)
   }
 }

@@ -112,6 +112,8 @@ const CASES: Record<string, Case> = {
   'puddles without rain': { rule: 'wet', who: 'child', hour: 8, s: DAY_ONE, w: offers('play', { wet: true }) },
   'stars in the morning': { rule: 'hour', who: 'baker', hour: 7.2, s: DAY_ONE, w: offers('water', { hours: [19, 25] }) },
   'not in this month': { rule: 'month', who: 'child', hour: 8, s: DAY_ONE, w: { ...offers('play', { months: [6, 7] }), month: 1 } },
+  'a party’s dance, in the yard': { rule: 'area', who: 'baker', hour: 7.2, s: DAY_ONE, w: offers('water', { in: ['party'] }) },
+  'at a bar in the morning': { rule: 'area', who: 'baker', hour: 7.2, s: DAY_ONE, w: { ...WORLD, areas: [{ id: 'bar', tags: ['bar'], at: PLACE(at('baker', 2).site!).foot, r: 0.1 }] } },
   'asleep in somebody else’s house': {
     rule: 'house',
     who: 'child',

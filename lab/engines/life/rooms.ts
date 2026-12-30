@@ -165,6 +165,8 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     // (a room is one only if it is walked into: as far as its inner door or its open edges)
     const deep = [...through, ...inner.slice(0, 2), ...edge, ...inner.slice(2)]
     const wants: Want[] = [{ id: `${home}:home`, sort: 'home', thing: home, many: 9, first: 0, tries: [...through, ...frame, ...deep.slice(through.length)] }]
+    /** out of the toilet and out of the house */
+    const leaves = [out(hx - 0.45, c + 0.32), out(fx, -hz - 0.4)] as const
     if (closet) {
       const thing = `${id}:in:toilet`
       wants.push({ id: thing, sort: 'toilet', thing, many: 1, first: 1, tries: [0.45, 0.6].map((x) => look(hx - x, c + 0.32, Math.PI / 2, [hx, c + 0.32])) })
@@ -175,7 +177,7 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
         [1.3, -0.5],
         [1.5, -0.9],
       ].map(([x, z]) => look(hx - x, c + z, Math.PI / 2, [hx, c]))
-      wants.push({ id: `${id}:in:wait`, sort: 'wait', thing: `${id}:in:wait`, many: 1, first: 3, tries: [...beside, ...back], leaves: [out(hx - 0.45, c + 0.32), out(fx, -hz - 0.4)] })
+      wants.push({ id: `${id}:in:wait`, sort: 'wait', thing: `${id}:in:wait`, many: 1, first: 3, tries: [...beside, ...back], leaves })
     }
     const marked = (l: readonly Mark[]): Piece['marks'] =>
       l.flatMap((m) =>
@@ -186,8 +188,22 @@ export function roomFor(i: Item, s: Spot, id: string, seed: number, grid: { mid:
     wants.push(...indoors(id, all, mid))
     const halls = size.tags.some((q) => areaTag(q)?.own)
     const dance = R.L.keep.find((q) => q.of === 'dance')
-    const ways: P[] = [[fx, -hz + 0.4], ...(closet ? ([[hx - 0.45, c + 0.32], [hx - 0.45, c - 0.85], [hx - 1.3, c]] as P[]) : [])]
-    if (halls) wants.push(...hallOf({ id, half: [hx, hz], pieces: R.L.items, hard: pieces, look, ways, ...(dance && { floor: [dance.x0, dance.x1, dance.z0, dance.z1] as const }) }))
+    const ways: P[] = [
+      [fx, -hz + 0.4],
+      ...(closet
+        ? ([
+            [hx - 0.45, c + 0.32],
+            [hx - 0.45, c - 0.85],
+            [hx - 1.3, c],
+          ] as P[])
+        : []),
+    ]
+    if (halls)
+      wants.push(
+        ...hallOf({ id, half: [hx, hz], pieces: R.L.items, hard: pieces, look, ways, ...(dance && { floor: [dance.x0, dance.x1, dance.z0, dance.z1] as const }) }).map((q) =>
+          closet ? { ...q, leaves } : q,
+        ),
+      )
     const screen = R.L.items.find((q) => q.kind === 'television')
     const tv = screen && { tv: [out(screen.x, screen.z)[0], (screen.y0 + screen.y1) / 2 - FY, out(screen.x, screen.z)[1]] as [number, number, number] }
     if (screen) {

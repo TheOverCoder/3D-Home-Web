@@ -143,8 +143,6 @@ export type Scene = About & {
   id: string
   roles: readonly { act: string; who?: 'kid' | 'grown'; life?: string }[]
   by: readonly Sort[]
-  /** as an offer's */
-  in?: Offer['in']
   apart: number
   /** to each other in a ring; all one way, side by side (`one`) or one behind the other (`file`, the first role ahead); or the
    *  first role in the middle and the others round it, looking at it, `apart` from it (`middle`) */

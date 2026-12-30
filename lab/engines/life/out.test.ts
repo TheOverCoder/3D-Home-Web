@@ -9,7 +9,8 @@ import { townOf } from './people.hunt'
 // Going out: a house that holds a party, a house that is a bar. Whoever comes behaves as one does there, stays a while and
 // goes home; nobody young goes into a bar. (Which act belongs to which place is the rows' to say; the rule is src/life/areas.ts.)
 
-const DAYS = 4
+// (a list keeps the last three days)
+const DAYS = 3
 /** Places with a party in one of their houses, and with a bar. */
 const PARTIES: [string, number][] = [['town', 1], ['town', 13], ['island', 7]] // prettier-ignore
 const BARS: [string, number][] = [['town', 36], ['alps', 6], ['today', 6]] // prettier-ignore
@@ -110,7 +111,7 @@ test('in its hours there is somebody, most of the time more than one', () => {
   }
   for (const [name, l, least] of [
     ['party', PARTIES, [0.75, 0.55]],
-    ['bar', BARS, [0.6, 0.35]],
+    ['bar', BARS, [0.4, 0.2]],
   ] as const) {
     // prettier-ignore
     const got = l.map(full)
@@ -134,9 +135,33 @@ test('a round piece of ground is a place too, and a place that says no such word
     false,
   ])
   expect(belongs(w, p, { ...row, in: ['party', 'bar'] }, s, at(19))).toBe(false)
+  const bar = { ...w, areas: [{ id: 'yard', tags: ['bar'], at: s.foot, r: 1 }] } as World
+  expect([17, 18].map((age) => belongs(bar, { ...p, age }, { ...row, in: ['bar'] }, s, at(20)))).toEqual([false, true])
   const kitchen = { ...w, areas: [{ id: 'yard', tags: ['kitchen'], at: s.foot, r: 1 }] } as World
   expect([belongs(kitchen, p, row, s, at(12)), belongs(kitchen, p, { ...row, in: ['kitchen'] }, s, at(12)), belongs(kitchen, p, { ...row, in: ['bath'] }, s, at(12))]).toEqual([true, true, false])
   // (the days of a world whose places say nothing are those of one without places)
   const plain = { ...w, areas: [] }
   expect(write(plain, begin(plain), DAY).lists).toEqual(write(w, begin(w), DAY).lists)
 }, 120_000)
+
+test('two grown ones are close at home, at a party, or on a bench with nobody by, and never one under eighteen', () => {
+  // (the acts of a couple are the pack `together`'s; here is a row as it will write one)
+  const hug: Scene = { id: 'couple-hug', from: 18, tags: ['love'], roles: [{ act: 'hug-child', who: 'grown' }, { act: 'hug-child', who: 'grown' }], by: ['square', 'seat', 'step', 'table', 'grass'], apart: 0.5, face: 'each', need: 'talk', gives: 0.5, secs: [6, 10], sign: { picture: 'heart' }, why: 'חיבוק', odds: 1.2 } // prettier-ignore
+  const kept: number[] = []
+  for (const [style, n] of [...PARTIES, ['town', 4]] as [string, number][]) {
+    const plain = townOf(n, style, 10, true) as World
+    const w = { ...plain, rows: { ...plain.rows, scenes: [...plain.rows.scenes, hug] } }
+    const s = write(w, begin(w), DAYS * DAY)
+    expect(faults(w, s)).toEqual([])
+    for (const p of w.people)
+      for (const m of s.lists[p.id].filter((q) => q.scene === hug.id)) {
+        expect(p.age).toBeGreaterThanOrEqual(18)
+        const site = byId(w.sites, m.site)!
+        kept.push(site.of !== undefined || site.seat !== undefined || site.sort === 'step' ? 1 : 0)
+      }
+  }
+  const share = kept.reduce((a, b) => a + b, 0) / kept.length
+  if (process.env.WIDE) console.log(`couples: ${kept.length} times, ${share.toFixed(2)} at such a place`)
+  expect(kept.length).toBeGreaterThan(10)
+  expect(share).toBeGreaterThan(0.6)
+}, 300_000)

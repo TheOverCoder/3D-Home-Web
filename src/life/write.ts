@@ -68,9 +68,11 @@ const WALKS = 12
 const PASSES = 60
 /** Out at a party or a bar: how many hours a grown one stays, and a child; who comes has so many before their next meal and their
  *  bed at least; one evening is so many hours; and how readily one goes there, beside what is at hand */
-const OUT = { grown: [1.6, 3.4], kid: [0.7, 1.2], least: 0.7, evening: 10, pull: 2.5, likes: ['dance', 'tipsy', 'friends', 'music'] } as const
+const OUT = { grown: [1.6, 3.4], kid: [0.7, 1.2], evening: 10, pull: 4, likes: ['dance', 'tipsy', 'friends', 'music'] } as const
 /** two who are close are so rather at home, on a bench, at their door or at a party than in the middle of the yard */
 const CLOSER = 2.5
+/** nobody so near: metres */
+const ALONE = 5
 /** so neglected, a thing is looked after because it is */
 const LEFT = 0.4
 /** what grows between two who did something together */
@@ -442,7 +444,10 @@ function outOf(d: Desk, p: Person, t: number): Visit | null {
   }
   const [least, most] = young(p, 18) ? OUT.kid : OUT.grown
   const long = (from: number) => dice(d.w.n).of(p.id).of('out').of(String(from)).in(least, most) * HOUR
-  const v = a && first ? { a, on: !home && isOpen(a, t) && t < arrives(first) + long(first.from) && mealAt(d, p, t).from > t } : null
+  // (they go home with whom they live with, when that one goes)
+  const goes = (q: Person) =>
+    q !== p && q.home === p.home && !young(q, 18) && d.book.sites.get(last(d, q.id).site!)?.sort === 'home' && areaOf(d.w, d.book.sites.get(d.lists[q.id].at(-2)?.site ?? '')) === a
+  const v = a && first ? { a, on: !home && !d.w.people.some(goes) && isOpen(a, t) && t < arrives(first) + long(first.from) && mealAt(d, p, t).from > t } : null
   d.outs.set(p.id, { t, m: last(d, p.id), v })
   return v
 }
@@ -453,12 +458,18 @@ function goes(d: Desk, p: Person, row: Offer | Scene, s: Site, t: number): boole
   const v = s.sort === 'home' || PASSING.has(s.sort) ? null : outOf(d, p, t)
   return !v || (areaOf(d.w, s) === v.a) === v.on
 }
-const nearer = (sc: Scene, s: Site) => (sc.tags?.includes('love') && sc.roles.every((r) => r.who === 'grown') && (s.of !== undefined || s.seat !== undefined || s.sort === 'step') ? CLOSER : 1)
+/** Two grown ones are close at home, at a party, and on a bench or a step with nobody by. */
+function nearer(d: Desk, sc: Scene, who: readonly Person[], s: Site, t: number): number {
+  if (!sc.tags?.includes('love') || !sc.roles.every((r) => r.who === 'grown')) return 1
+  if (s.of !== undefined || isOut(areaOf(d.w, s))) return CLOSER
+  const alone = d.w.people.every((q) => who.includes(q) || tail(d.lists[q.id], t).every((m) => m.hides || far(m.at, s.at) > ALONE))
+  return alone && (s.seat !== undefined || s.sort === 'step') ? CLOSER : 1
+}
 /** How much more readily somebody chooses a thing for where it is: a party draws whoever likes one, when there is time for it
  *  (0: not now). */
 function draws(d: Desk, p: Person, s: Site, t: number): number {
   if (!isOut(areaOf(d.w, s)) || outOf(d, p, t)) return 1
-  const then = t + OUT.least * HOUR
+  const then = t + (young(p, 18) ? OUT.kid : OUT.grown)[0] * HOUR
   return mealAt(d, p, t).from < then || blockAt(d, p, then).does === 'sleep' ? 0 : OUT.pull * tasteOf(p.tags ?? {}, OUT.likes)
 }
 
@@ -1379,7 +1390,7 @@ function next(d: Desk, p: Person, t: number) {
       const k = (needs[sc.need] ** 2 + 0.01) * sc.odds * (0.7 + hearts) * ago_ * (now.does === sc.need ? 4 : 1) * all * mood(sc.id)
       return (sc.haul ? hauls(d, sc, who, p, t) : places(d, sc, who, p, t))
         .filter((q) => !rain || covered(q[0].site))
-        .flatMap((parts) => ((draw) => (draw ? [{ parts, by: draw * nearer(sc, parts[0].site) }] : []))(draws(d, p, parts[0].site, t)))
+        .flatMap((parts) => ((draw) => (draw ? [{ parts, by: draw * nearer(d, sc, who, parts[0].site, t) }] : []))(draws(d, p, parts[0].site, t)))
         .slice(0, 2)
         .map(({ parts, by }): Want => ({ k: (k * by) / (1 + far(at, parts[0].at) / 30), go: () => (sc.haul ? haul(d, sc, parts, p, t) : together(d, sc, parts, p, t)) }))
     })

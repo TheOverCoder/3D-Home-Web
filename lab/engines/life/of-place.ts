@@ -102,10 +102,17 @@ class Picks {
       return d > (INSIDE.has(o.sort) !== INSIDE.has(w.sort) ? DOOR : APART)
     })
   }
+  /** Whether somebody there shuts the way of `leaves`, with somebody at every other spot of that room; one shut already is shut by others. */
+  private shuts({ id, many, seat, leaves }: Want, t: Try): boolean {
+    const room = `${id.split(':in:')[0]}:in:`
+    const disc = (at: P, n: number) => ({ at, r: n > 2 ? ROUND + 0.4 : ROUND })
+    const others = this.sites.flatMap((s) => (s.id.startsWith(room) && s.sort !== 'toilet' ? [disc(s.seat ? s.at : s.foot, s.many)] : []))
+    return !this.land.way(...leaves!, [...others, disc(seat ? t.at : t.foot, many)]) && !!this.land.way(...leaves!, others)
+  }
   put(w: Want): boolean {
     if (!w.id.includes(':in:') && this.sites.filter((o) => o.sort === w.sort).length >= (MOST[w.sort] ?? 99)) return false
     const { spread, leaves } = w
-    const k = w.tries.findIndex((t) => this.stands(t.foot, w) && !(leaves && !this.land.way(...leaves, [{ at: t.foot, r: ROUND }])) && !(spread && this.sites.some((o) => o.sort === w.sort && far(o.foot, t.foot) < spread)))
+    const k = w.tries.findIndex((t) => this.stands(t.foot, w) && !(leaves && this.shuts(w, t)) && !(spread && this.sites.some((o) => o.sort === w.sort && far(o.foot, t.foot) < spread)))
     if (k < 0) return false
     const t: Try = w.tries[k]
     if (w.own && far(t.foot, w.tries[0].foot) > 0.25) this.mended.push(`${w.id}: moved ${far(t.foot, w.tries[0].foot).toFixed(1)} m`)
