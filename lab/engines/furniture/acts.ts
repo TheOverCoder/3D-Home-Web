@@ -1,6 +1,7 @@
 import type { Dice } from '../base/dice'
 import type { V3 } from '../../../src/lib/sculpt'
 import type { Mark } from '../base/thing'
+import { handleOf, standAt } from '../motion/open'
 import type { Layout } from './layout'
 
 // What is done where, for whoever is put into a room: a word on each mark, the name of an action of motion/acts. One sits
@@ -53,7 +54,6 @@ const STAND: [string, string[], number, number][] = [
   ['scale', [], 0, 1],
   ['toykitchen', ['stir'], 0, 1],
   ['easel', ['paint'], 0, 1],
-  ['fridge', ['open'], 0, 1],
   ['bookcase', ['reach'], 0, 1],
   ['goods', ['reach', 'count'], 0, 1],
   ['hooks', ['reach'], 0, 1],
@@ -66,6 +66,17 @@ const STAND: [string, string[], number, number][] = [
   ['dresser', ['dust'], 0, 1],
   ['trolley', ['pour'], 0, 1],
 ]
+/** What is opened in a room by whoever stands at it, with the hand on its handle (motion/open.ts): the first of these has
+ *  someone's place before it, and the next. Between two rounds of it they stand so. */
+const OPENED = ['fridge', 'counter', 'chest', 'cupboards', 'sideboard', 'nightstand']
+const BETWEEN = 'hips'
+/** The handles of a piece, the one a hand finds best first: the nearest to where a hand hangs, `floor` under it. */
+const handy = (l: Mark[], floor: number) => l.filter((m) => handleOf(m)).sort((p, q) => Math.abs(p.at[1] - floor - 0.95) - Math.abs(q.at[1] - floor - 0.95))
+/** Where one stands to open it (`way`: the best place, or the next): a place to stand that says which door it is of. */
+const opener = (m: Mark, floor: number, way = 0, item?: number): Mark => {
+  const s = standAt(handleOf(m)!, 1, way)
+  return { kind: 'stand', at: [s.x, floor, s.z], turn: s.yaw, act: BETWEEN, room: [0.3, 0.3], opens: m.opens, ...(way && { way }), ...(item !== undefined && { item }) }
+}
 /** All the words there are here: a test holds them to the actions that there are. */
 export const WORDS = [
   ...new Set([
@@ -103,6 +114,8 @@ export function actOf(kind: string, m: Mark, d: Dice): string | undefined {
 /** The marks of one piece: what is done on it, and before it (or behind). */
 export function marksOf(kind: string, b: { marks: Mark[]; box(): { min: V3; max: V3 } }, d: Dice): Mark[] {
   const l = b.marks.map((m, k) => ({ ...m, act: actOf(kind, m, d.of(k)) })).map(({ act, ...m }) => (act ? { ...m, act } : m))
+  const h = OPENED.includes(kind) ? handy(l, 0)[0] : undefined
+  if (h && !l.some((m) => m.kind === 'stand')) l.push(opener(h, 0))
   const s = STAND.find(([k, words]) => k === kind && words.length)
   if (!s || l.some((m) => m.kind === 'stand')) return l
   const { min, max } = b.box()
@@ -120,15 +133,32 @@ const HALF = 0.27
 /** Words for all the marks of a room, and the places to stand in it, where one has room to: at most `most`. */
 export function doings(L: Layout, d: Dice, fy: number, most = 7): Mark[] {
   const out: Mark[] = []
-  const can = (x: number, z: number) => {
+  const can = (x: number, z: number, half = HALF) => {
     const up = L.under({ x0: x, x1: x, z0: z, z1: z }) ?? 0
-    const q = { x0: x - HALF, x1: x + HALF, z0: z - HALF, z1: z + HALF, y0: fy, y1: fy + up + 1.75 }
+    const q = { x0: x - half, x1: x + half, z0: z - half, z1: z + half, y0: fy, y1: fy + up + 1.75 }
     return L.free(q, { gap: 0 }) && !out.some((m) => Math.hypot(m.at[0] - x, m.at[2] - z) < 0.62)
   }
-  const stand = (x: number, z: number, turn: number, act: string) => {
-    if (out.length >= most || !can(x, z)) return
+  const stand = (x: number, z: number, turn: number, act: string, more: Partial<Mark> = {}) => {
+    // (who opens a door stands close to what is beside it)
+    if (out.length >= most || !can(x, z, more.opens === undefined ? HALF : 0.22)) return false
     const up = L.under({ x0: x, x1: x, z0: z, z1: z }) ?? 0
-    out.push({ kind: 'stand', at: [x, fy + up, z], turn, act, room: [0.3, 0.3] })
+    out.push({ kind: 'stand', at: [x, fy + up, z], turn, act, room: [0.3, 0.3], ...more })
+    return true
+  }
+  // (who opens something stands where its door does not come: before anyone else has that place)
+  let opened = 0
+  for (const kind of OPENED) {
+    const k = L.items.findIndex((q) => q.kind === kind)
+    if (k < 0 || opened > 1) continue
+    // (the handiest of its doors that has room before it)
+    find: for (const h of handy(L.items[k].marks, fy + (L.under(L.items[k]) ?? 0)).slice(0, 4))
+      for (const way of [0, 1]) {
+        const m = opener(h, 0, way, k)
+        if (!stand(m.at[0], m.at[2], m.turn ?? 0, BETWEEN, { opens: m.opens, item: k, ...(way && { way }) })) continue
+        h.item = k
+        opened++
+        break find
+      }
   }
   for (const [k, i] of L.items.entries()) {
     const mates = L.items.filter((q) => q.group === i.group).map((q) => q.kind)

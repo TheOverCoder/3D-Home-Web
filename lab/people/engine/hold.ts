@@ -12,8 +12,29 @@ import type { V3 } from '../sdf'
 // it. What hangs (a bucket) stays upright whatever the arm does; what two hands carry stands between them.
 
 type Side = 'L' | 'R'
-/** The middle of a closed hand, in its wrist's own space, and the way it is turned (y: to the thumb, z: to the fingers). */
-export function fist(p: Person, side: Side): { at: Vector3; turn: Quaternion } {
+/** The sculpted hand (../body.ts), in the metres of a hand of size 1, down from the wrist: how long it is, how far out of
+ *  the arm's line the palm's face is, and where a handle lies along the palm. */
+export const HAND = { long: 0.143, palm: 0.02, at: 0.045 }
+/** How far the fingers turn about their one joint until their inner side lies on a thing so thick (metres of that hand)
+ *  that lies there on the palm. Measured on the hand's own shape; hold.test.ts holds every tool to it. */
+const CURL: [thick: number, curl: number][] = [[0.003, 1.71], [0.006, 1.62], [0.009, 1.55], [0.012, 1.49], [0.016, 1.41], [0.02, 1.34], [0.024, 1.27], [0.028, 1.21], [0.032, 1.15], [0.036, 1.09], [0.039, 1.06]] // prettier-ignore
+/** the widest thing a hand closes round, against its own length (a fifth of it is comfortable) */
+const WIDEST = 0.27
+/** A hand round a thing `thick` across (in the person's own metres; `size`: the hand against the middle one): how far the
+ *  fingers close, and where the thing's middle is from the wrist, down the hand and out of the palm. The fingers have one
+ *  joint: the thing lies on the palm, one radius out of it, and they come down until they touch it. So a thin thing is in
+ *  a tight fist and a thick one in an open curl. */
+export function grasp(thick: number, size = 1): { curl: number; along: number; out: number } {
+  const t = Math.min(thick / size, WIDEST * HAND.long)
+  const at = CURL.findIndex(([q]) => q >= t)
+  const k = at < 0 ? CURL.length - 1 : Math.max(1, at)
+  const [[t0, c0], [t1, c1]] = [CURL[k - 1], CURL[k]]
+  const curl = c0 + (c1 - c0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)))
+  return { curl, along: HAND.at * size, out: (HAND.palm + t / 2) * size }
+}
+/** The middle of a closed hand, in its wrist's own space, and the way it is turned (y: to the thumb, z: to the fingers).
+ *  Round a thing `thick` across (metres), it is that thing's middle. */
+export function fist(p: Person, side: Side, thick = 0): { at: Vector3; turn: Quaternion } {
   const s = shapeFrom(p.recipe.shape)
   const k = side === 'L' ? 1 : -1
   const down = new Vector3(Math.sin(ARM_OUT) * k, -Math.cos(ARM_OUT), 0)
@@ -21,11 +42,8 @@ export function fist(p: Person, side: Side): { at: Vector3; turn: Quaternion } {
   // (the palm looks at the thigh)
   const palm = new Vector3(-Math.cos(ARM_OUT) * k, -Math.sin(ARM_OUT), 0)
   const size = s.hands * (0.6 + 0.4 * s.limb) * 0.98
-  const at = down
-    .clone()
-    .multiplyScalar(0.074 * size)
-    .addScaledVector(palm, 0.021 * size)
-    .addScaledVector(thumb, 0.004)
+  const g = thick ? grasp(thick / p.info.tall, s.hands) : { along: 0.074 * size, out: 0.021 * size }
+  const at = down.clone().multiplyScalar(g.along).addScaledVector(palm, g.out).addScaledVector(thumb, 0.004)
   const x = new Vector3().crossVectors(thumb, down)
   return { at, turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, thumb, down)) }
 }
@@ -101,7 +119,7 @@ export class Holding {
     return this.at(side).at.applyMatrix4(this.person.root.matrixWorld.clone().invert())
   }
   private at(side: Side) {
-    const f = fist(this.person, side)
+    const f = fist(this.person, side, this.held.thick)
     const b = this.person.bones[`wrist${side}`]
     return { at: f.at.applyMatrix4(b.matrixWorld), turn: f.turn.premultiply(b.getWorldQuaternion(new Quaternion())) }
   }

@@ -1,6 +1,8 @@
-import { build, discard, type Built } from '../../engines/base/thing'
+import type { Object3D } from 'three'
+import { build, discard, type Built, type Mark, type Thing } from '../../engines/base/thing'
 import { ACTS, carryOf, inHand, workOf, type Mover } from '../../engines/motion/engine'
 import { liftOf } from '../../engines/motion/load'
+import { handleOf, leafAt, Opener } from '../../engines/motion/open'
 import { TOOL_NAMES, toolOf } from '../../engines/tools/engine'
 import type { Person } from './assemble'
 import { forHand, Holding } from './hold'
@@ -66,5 +68,67 @@ export class InHands {
       discard(this.under)
       this.under = null
     }
+  }
+}
+
+/** What is taken from behind a door, by what the door is of: small things one hand carries. */
+const TAKEN: Record<string, string> = { fridge: 'apple', cupboards: 'bread', counter: 'rag', chest: 'rag', sideboard: 'letter', nightstand: 'letter' }
+/** Someone who opens a door or a drawer of the place, takes something from behind it, shuts it, and the next time puts it
+ *  back (../../engines/motion/open.ts). The door is a thing of its own (../../engines/furniture/doors.ts), drawn here and
+ *  moved with the hand; one who does not reach the handle stands there and lets it be. */
+export class Opening {
+  readonly opener: Opener | null
+  private door: Built | null = null
+  constructor(
+    readonly person: Person,
+    readonly mover: Mover,
+    readonly hands: InHands,
+    /** the door's handle (a mark of the place), the door itself made apart, what it is a door of */
+    o: { handle: Mark; door?: Thing; of?: string; way?: number },
+    /** where the door is drawn: the place's own frame */
+    into: Object3D,
+    seed = 1,
+    /** how they stand between two rounds of it (an act) */
+    readonly between: string | null = null,
+  ) {
+    const h = handleOf(o.handle)
+    const what = TAKEN[o.of ?? ''] ?? 'apple'
+    const carry = carryOf(what)
+    if (o.door) into.add((this.door = build(o.door)).root)
+    // (their size is asked: before the first step)
+    mover.meet(person)
+    this.opener = !h
+      ? null
+      : new Opener(
+          mover,
+          h,
+          {
+            door: (k) => {
+              if (!this.door || !this.opener) return
+              const at = leafAt(this.opener.handle.moves, k)
+              this.door.root.position.set(...at.at)
+              this.door.root.rotation.y = at.turn
+            },
+            // (in the hand that went in for it; put back, they stand as they stood)
+            took: (has) => {
+              mover.do(has ? carry : between, { left: has && this.opener?.at.hand === 'R', again: true })
+              hands.ask(has ? carry : between, seed, has ? { what, seed } : null)
+            },
+          },
+          0,
+          o.way,
+        )
+    if (this.opener?.can) mover.put(this.opener.at.x, this.opener.at.z, this.opener.at.yaw, mover.place.y)
+  }
+  /** Before the mover's own step. */
+  step(dt: number) {
+    this.opener?.tick(dt)
+  }
+  drop() {
+    if (this.door) {
+      this.door.root.removeFromParent()
+      discard(this.door)
+    }
+    this.door = null
   }
 }

@@ -2,7 +2,7 @@ import { mixRgb, rgb, Shape, type SculptMaterialOptions, type V3 } from '../../.
 import type { Matter } from '../../../src/lib/sculpt/matter'
 import type { Structure } from '../../../src/models/structures'
 import type { Dice } from '../base/dice'
-import type { Mark, Thing } from '../base/thing'
+import type { Mark, Moves, Thing } from '../base/thing'
 
 // The bench a piece is put together on: every part goes on it with its finish (which wood, which cloth), and it comes off
 // as a `Thing` of a few draws, one a material.
@@ -75,8 +75,21 @@ function lieQuiet(s: Shape, to: number[], base: number) {
 /** Marks of something turned about y and moved. */
 export const marksAt = (l: readonly Mark[], at: V3, turn: number): Mark[] => {
   const [c, n] = [Math.cos(turn), Math.sin(turn)]
-  return l.map((m) => ({ ...m, at: [at[0] + m.at[0] * c + m.at[2] * n, at[1] + m.at[1], at[2] - m.at[0] * n + m.at[2] * c], turn: (m.turn ?? 0) + turn }))
+  const way = (v: V3): V3 => [v[0] * c + v[2] * n, v[1], -v[0] * n + v[2] * c]
+  const place = (v: V3): V3 => [at[0] + v[0] * c + v[2] * n, at[1] + v[1], at[2] - v[0] * n + v[2] * c]
+  return l.map((m) => ({
+    ...m,
+    at: place(m.at),
+    turn: (m.turn ?? 0) + turn,
+    // (a handle goes with its door: the way it lies, its hinge or its slide, what is behind it)
+    ...(m.along && { along: way(m.along) }),
+    ...(m.inside && { inside: place(m.inside) }),
+    ...(m.moves && { moves: 'hinge' in m.moves ? { ...m.moves, hinge: place(m.moves.hinge) } : { ...m.moves, slide: way(m.moves.slide) } }),
+  }))
 }
+/** Where a hand takes a handle: its middle, the way it lies, how thick it is (0: a hold for the finger tips), and how far
+ *  it runs each way from its middle. */
+export type Hold = { at: V3; along: V3; thick: number; half?: number }
 
 export class Bench {
   s: Partial<Record<Heap, Shape>> = {}
@@ -91,6 +104,26 @@ export class Bench {
   ) {}
   get fine() {
     return this.level > 0.85
+  }
+  /** Which of its doors and drawers is made apart from it (doors.ts; −1: none, it is shut and of one piece), and that one,
+   *  shut, on a bench of its own. */
+  ajar = -1
+  leaf: Bench | null = null
+  private fronts = 0
+  /** A door or a drawer that opens: `door` makes it, shut, on the bench it is given and says where its handle is; `inside`
+   *  makes what is behind it, which is there only when this one is made apart. Its handle is a mark. */
+  opens(moves: Moves, door: (b: Bench) => Hold | null, inside?: (b: Bench) => V3 | void): this {
+    const k = this.fronts++
+    if (k !== this.ajar) {
+      const h = door(this)
+      return h ? this.mark('handle', h.at, { along: h.along, thick: h.thick, wide: h.half, moves, opens: k }) : this
+    }
+    // (on the piece's own dice, so that the rest of it is as it is shut; what is behind it has dice of its own)
+    const h = door((this.leaf = new Bench(this.d, this.grain, this.level)))
+    const q = this.side(`inside ${k}`)
+    const at = inside?.(q)
+    this.take(q)
+    return h ? this.mark('handle', h.at, { along: h.along, thick: h.thick, wide: h.half, moves, opens: k, ...(at && { inside: at }) }) : this
   }
   /** sides for something round: this many near, fewer in a room, half as many far off */
   seg(n: number) {
@@ -189,6 +222,7 @@ export class Bench {
       if (across && (k === 'wood' || k === 'post')) lieQuiet(s, to.s, base)
     }
     this.marks.push(...(marks ?? marksAt(o.marks, at, turn)))
+    if (o.leaf) (this.leaf ??= new Bench(this.d, this.grain, this.level)).take(o.leaf, at, turn, stands, [])
     const [ac, an] = [Math.abs(c), Math.abs(n)]
     for (const q of o.solids)
       this.solids.push({

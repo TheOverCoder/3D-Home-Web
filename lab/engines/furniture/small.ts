@@ -432,9 +432,9 @@ const WIDE: Partial<Record<SmallKind, number>> = {
   frame: 0.09,
 }
 /** A few things on a surface (from x0 to x1, z0 to z1, at y), none over its edge, none through another. */
-export function dress(b: Bench, D: Design, d: Dice, set: Set, at: { x0: number; x1: number; z0: number; z1: number; y: number; high?: number }, n = 3) {
+export function dress(b: Bench, D: Design, d: Dice, set: Set, at: { x0: number; x1: number; z0: number; z1: number; y: number; high?: number }, n = 3, only?: readonly SmallKind[]) {
   const put: [number, number, number][] = []
-  const kinds = [...SETS[set]]
+  const kinds = [...(only ?? SETS[set])]
   const [w, h] = [at.x1 - at.x0, at.z1 - at.z0]
   for (let k = 0; k < n && kinds.length; k++) {
     const kind = kinds.splice(Math.floor(d() * kinds.length), 1)[0]

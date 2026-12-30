@@ -7,10 +7,13 @@ import { wornOf, type Wear } from './wear'
 // What the engines of places make (a house, a tree, a chair): the game's own parts and materials, so it goes into the
 // game as it is, and is checked as every model there is.
 
-/** A place on a thing that something else uses: where one sits or stands to use it, where a lamp stands, a door's step.
- *  Turned about y: the way who is there looks (0: +z). */
+/** How a door or a drawer goes: about an upright line through `hinge` by `swing` (radians about y: + takes what is to the
+ *  hinge's −x out to +z), or `long` metres along `slide`. */
+export type Moves = { hinge: V3; swing: number } | { slide: V3; long: number }
+/** A place on a thing that something else uses: where one sits or stands to use it, where a lamp stands, a door's step,
+ *  the handle of what opens, an edge to lean a hand on. Turned about y: the way who is there looks (0: +z). */
 export type Mark = {
-  kind: 'sit' | 'lie' | 'stand' | 'top' | 'door' | 'hang' | 'wall' | 'light'
+  kind: 'sit' | 'lie' | 'stand' | 'top' | 'door' | 'hang' | 'wall' | 'light' | 'handle' | 'lean'
   at: V3
   turn?: number
   /** how far round it is free (half its sides) */
@@ -19,6 +22,19 @@ export type Mark = {
   act?: string
   /** of a door: how far back from here its leaf is, how high its sill and how tall it is (metres) */
   leaf?: { deep: number; sill: number; high: number }
+  /** of a handle (its `at`: where a hand takes it, shut; `turn`: the way its front looks): which way it lies, how thick it
+   *  is for a hand to close round (0: a hold for the finger tips), how what it is on goes (motion/open.ts), a place behind
+   *  it where something is taken or put, and which door of its piece it is (furniture/doors.ts; in a room: of which piece) */
+  along?: V3
+  thick?: number
+  moves?: Moves
+  inside?: V3
+  opens?: number
+  item?: number
+  /** of a place to stand that opens something: which of the places before it (motion/open.ts `standAt`) */
+  way?: number
+  /** of an edge to lean on, or a long handle: how far it runs to each side of `at` */
+  wide?: number
 }
 export type Thing = {
   parts: Structure

@@ -339,7 +339,14 @@ export class Play {
     if (hand && TOOL_NAMES.includes(hand)) told.act = carryOf(hand)
     // (two with one thing between them: ./bear.ts says what each does, and the first of them goes backwards)
     const two = haulAt(this.world, m, t)
-    if (two) return { ...told, yaw: here.walks ? track(m.way!, m.walk ?? 1.1).heads(t - m.from) + (two.back ? Math.PI : 0) : m.yaw, act: two.act, long: two.long }
+    if (two && here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) + (two.back ? Math.PI : 0), act: two.act, long: two.long }
+    if (two) {
+      // (turned to it first: whoever crouched in the middle of a turn would have to stand up again for the rest of it. Who
+      // came late does it in what is left of its time)
+      if (two.long && q.told?.act !== two.act && Math.max(Math.abs(wrap(q.yaw - m.yaw)), Math.abs(wrap(here.yaw - m.yaw))) > 0.05) return { ...told, yaw: m.yaw, act: null }
+      const left = t < m.since! + two.long! ? m.since! + two.long! - t : two.long
+      return { ...told, yaw: m.yaw, act: two.act, long: two.long && Math.max(1.5, left!) }
+    }
     if (here.walks) return { ...told, yaw: track(m.way!, m.walk ?? 1.1).heads(t - m.from) }
     const there = arrives(m)
     const stop = this.stops(q.id, m, there)

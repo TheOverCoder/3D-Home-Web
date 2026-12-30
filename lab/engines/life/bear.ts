@@ -54,7 +54,7 @@ const upAt = (m: Move, t: number) => {
   return 1 - smooth(0.2, 0.72, (t - arrives(m)) / DOWN)
 }
 
-type One = { id: string; body: { p: { root?: Object3D | null }; mover: Mover }; told: { here: Here } | null }
+type One = { id: string; body: { p: { root?: Object3D | null }; mover: Mover }; told: { here: Here; act?: string | null } | null }
 /** The things that two carry, drawn where their two are: each from when its first one sets off to it until they leave it. */
 export class Hauls {
   private readonly things = new Map<string, { thing: Shared; front: One; back: One }>()
@@ -75,10 +75,12 @@ export class Hauls {
       let has = this.things.get(key)
       if (!has) this.things.set(key, (has = { thing: new Shared(row.haul.what, w.n, parent), front: q, back: other }))
       const mid: P = [(m.at[0] + o.at[0]) / 2, (m.at[1] + o.at[1]) / 2]
-      const [mine, yours] = [haulAt(w, m, t), other.told?.here.move === o ? haulAt(w, o, t) : null]
+      // (whoever came late has the hands on it once they are at it, not before)
+      const on = (one: One, k: Move) => !!haulAt(w, k, t)?.on && one.told!.act !== null
+      const [mine, yours] = [on(q, m), other.told?.here.move === o && on(other, o)]
       // (who tries alone has the hands on it while they pull)
       const tries = ({ mover }: One['body']) => mover.act?.id === 'heave' && mover.through > 0.15 && mover.through < 0.54
-      has.thing.step(q.body, other.body, upAt(m, t), [!!mine?.on || tries(q.body), !!yours?.on || tries(other.body)], { x: mid[0], z: mid[1], yaw: Math.atan2(m.at[0] - o.at[0], m.at[1] - o.at[1]) })
+      has.thing.step(q.body, other.body, upAt(m, t), [mine || tries(q.body), yours || tries(other.body)], { x: mid[0], z: mid[1], yaw: Math.atan2(m.at[0] - o.at[0], m.at[1] - o.at[1]) })
     }
     for (const [key, has] of this.things)
       if (!seen.has(key)) {

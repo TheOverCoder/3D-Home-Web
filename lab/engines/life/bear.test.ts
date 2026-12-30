@@ -119,9 +119,9 @@ test('two carry one thing: they come to it, lift it together, and walk its way a
   expect(haulAt(world(1), { from: 0, to: 9, at: [0, 0], yaw: 0, offer: 'logs', why: '' }, 3)).toBeNull()
 })
 
-test('played: the thing is between the two all its way, their hands on its ends, and the first one looks back at it', () => {
+test.each([1, 2, 3, 4, 5, 6])('played in world %i: the thing is between the two all its way, their hands on its ends, and the first one looks back at it', (n) => {
   const row = byId(ALL.scenes, 'bench-move')!
-  const w = world(2)
+  const w = world(n)
   const only = { ...w, rows: { ...w.rows, scenes: [{ ...row, odds: 9 }], events: [] } }
   const s = write(only, begin(only), DAY)
   const stage = new Group()
@@ -136,12 +136,13 @@ test('played: the thing is between the two all its way, their hands on its ends,
   )
   // (the first of them that walks in front, and its way)
   const front = people.find((p) => s.lists[p.id].some((m) => m.scene === row.id && m.act === row.roles[0].act && m.from > m.since!))!
-  const m = s.lists[front.id].find((o) => o.scene === row.id && o.from > o.since!)!
+  const m = s.lists[front.id].find((o) => o.scene === row.id && o.act === row.roles[0].act && o.from > o.since!)!
   const [a, b] = [bodies.get(front.id)!, bodies.get(m.with![0])!]
   const play = new Play(only, bodies)
   play.show(s)
   const hand = (o: Body, side: 'L' | 'R') => (o.p.bones[`wrist${side}`] as unknown as Object3D).getWorldPosition(new Vector3())
   let [seen, high] = [0, 0]
+  let last: Object3D | undefined
   for (let t = m.since! - 20; t < arrives(m) + 6; t += 1 / 30) {
     play.step(t, 1 / 30)
     stage.updateMatrixWorld(true)
@@ -156,6 +157,7 @@ test('played: the thing is between the two all its way, their hands on its ends,
     expect(gap).toBeLessThan(apartFor(BENCH) + 0.25)
     expect(Math.hypot(thing!.position.x - (pa.x + pb.x) / 2, thing!.position.z - (pa.z + pb.z) / 2)).toBeLessThan(0.04)
     high = Math.max(high, thing!.position.y)
+    last = thing
     // (the first one faces the other, the other one the way)
     expect(Math.cos(pa.yaw - Math.atan2(pb.x - pa.x, pb.z - pa.z))).toBeGreaterThan(0.8)
     expect(Math.cos(pb.yaw - Math.atan2(pa.x - pb.x, pa.z - pb.z))).toBeGreaterThan(0.8)
@@ -166,5 +168,5 @@ test('played: the thing is between the two all its way, their hands on its ends,
   expect(high).toBeGreaterThan(0.2)
   // (and when it is over the thing is gone, and nobody's hands are told where to be)
   for (let t = arrives(m) + 6; t < m.to + 30; t += 1 / 10) play.step(t, 1 / 10)
-  expect(stage.getObjectByName('bench')).toBeUndefined()
+  expect(last!.parent).toBeNull()
 })
