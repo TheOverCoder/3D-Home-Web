@@ -7,6 +7,7 @@
 | I7 | לשוניות מצוירות בשבע צורות, ופינות וסימני ✓ בכמה גדלים | חלונות שלא נראים מאותה משפחה | פתוח: רכיב אחד |
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
+| I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
@@ -88,6 +89,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - **Fix:** a mark in the save that it was given (a new farm starts with it), and only a save without the mark gets it.
   A player's declined order then stays declined. Whether the first steps want it back is a choice of the game's.
 - Check: take the exception out of `changedByReload`, then the line above.
+
+### I20. The opening screen's name is cut on a small phone held sideways
+
+- `src/ui/Intro.css`: in the sideways layout the name "3D Home" keeps its size while its column narrows beside the card. Measured: its left edge is at
+  -16 px on a 640 px wide screen and at -2 px on 667.
+- See it: the opening screen at 640×360.
+- **Fix:** the name's size and its column follow the screen's width there (`min()` with `vw`). Nothing else on the screen moves.
+- Check: a step in `11-startup` that measures the name's box at 568, 640, 667 and 844 px wide: on the screen, and clear of the card.
 
 ## Open: to watch (seen once, not reproduced)
 
