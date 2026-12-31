@@ -69,11 +69,11 @@ jobs:
             echo "shards=$(node -p "JSON.stringify(Array.from({ length: $count }, (_, i) => i + 1))")"
           } >> "$GITHUB_OUTPUT"
 
-  # the quick checks, beside the e2e shards: types, lint and the unit tests (no build, no browser), in about a minute
+  # the quick checks, beside the e2e shards: `npm run check` in two jobs, the types, the lint and the format here, the unit
+  # tests in the next (no build, no browser). src/ci.test.ts holds that the two together run all of it
   check:
     runs-on: ubuntu-latest
-    # (five to eight and a half, by the machine it is given)
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -81,9 +81,30 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npx tsc --noEmit
+      - run: npx oxlint
+      - run: npm run format:check
       # every spec has its time, and no shard of the twelve would pass 13 minutes (tests/e2e/times.json)
       - run: node scripts/ci-shards.mjs --check 12
+
+  # the unit tests, every file of them, dealt over three machines by Vitest itself (on one they took 9 to over 15 minutes
+  # by the machine it was given, and a slow one was cut at its limit with nothing failed). One red part leaves the others
+  # to finish, so a push tells all that is wrong at once
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.part }}/3
 
   # every exported function of the farm's rules, the action button's engine, the offers and the panels' views runs in a
   # unit test (Node's own coverage over the fast tests: scripts/unit-coverage.mjs), and the job's summary shows what the

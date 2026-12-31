@@ -19,6 +19,28 @@ const map = loadAreas(root)
 const specs = specFiles(root)
 const times = loadTimes(root)
 
+// CI runs `npm run check` in parts, each on a machine of its own: a step added to the one and not the other would be
+// checked on a computer and never on a push
+describe('the quick checks on CI (.github/workflows/ci.yml)', () => {
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+  const check: string = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.check
+
+  it('run every step of npm run check', () => {
+    const runs = [...ci.matchAll(/- run: (.+)/g)].map((m) => m[1].replace(/^npx /, ''))
+    for (const step of check.split(' && '))
+      expect(
+        runs.map((run) => run.replace(/ --shard=.*/, '')),
+        step,
+      ).toContain(step)
+  })
+
+  it('run every part the unit tests are dealt into', () => {
+    const parts = JSON.parse(/part: (\[.*\])/.exec(ci)![1]) as number[]
+    const of = Number(/--shard=\$\{\{ matrix\.part \}\}\/(\d+)/.exec(ci)![1])
+    expect(parts).toEqual(Array.from({ length: of }, (_, i) => i + 1))
+  })
+})
+
 describe('which specs a change reaches (tests/e2e/areas.json)', () => {
   it('reads globs as paths: ** any directories, * within one, {a,b} either', () => {
     expect(globToRegExp('**/*.md').test('CLAUDE.md')).toBe(true)
