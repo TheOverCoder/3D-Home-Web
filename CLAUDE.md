@@ -68,7 +68,7 @@ The README has the overview; `tests/README.md` how the tests run and what they o
 ## The designers
 
 - The designers (the interface designer, `.claude/agents/ui-designer.md`; the film director; the 3D designer,
-  `.claude/agents/3d-designer.md`) work only when the user asks for one in so many words, never on their own or by
+  `.claude/agents/3d-designer.md`; the engines' emoji maker, `.claude/agents/emoji-maker.md`) work only when the user asks for one in so many words, never on their own or by
   default. Otherwise what the user asks for is built straight into the game in its own look (the tokens and classes
   below), with no lab round.
 

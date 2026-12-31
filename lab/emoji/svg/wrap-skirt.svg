@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="over" gradientUnits="userSpaceOnUse" x1="28" y1="28" x2="78" y2="112"><stop offset="0" stop-color="#ff9a66"/><stop offset=".5" stop-color="#ef6a3c"/><stop offset="1" stop-color="#d24a26"/></linearGradient>
+  <linearGradient id="under" gradientUnits="userSpaceOnUse" x1="70" y1="40" x2="112" y2="104"><stop offset="0" stop-color="#b23a20"/><stop offset=".55" stop-color="#cf4f2a"/><stop offset="1" stop-color="#a8331e"/></linearGradient>
+  <linearGradient id="band" x1="0" x2="1"><stop offset="0" stop-color="#ff9f6c"/><stop offset=".5" stop-color="#e9602f"/><stop offset="1" stop-color="#c4431f"/></linearGradient>
+  <linearGradient id="bow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3a6"/><stop offset=".5" stop-color="#ff9c5e"/><stop offset="1" stop-color="#e5682f"/></linearGradient>
+  <clipPath id="o"><path d="M39 30C36 56 24 82 13 99Q24 109 38 109Q52 118 68 112C80 92 88 62 87 30Z"/></clipPath>
+  <clipPath id="u"><path d="M70 30H88C91 56 102 80 115 98Q104 108 90 106Q76 113 58 106Z"/></clipPath>
+</defs>
+<g filter="url(#puff)"><path fill="url(#under)" d="M70 30H88C91 56 102 80 115 98Q104 108 90 106Q76 113 58 106Z"/></g>
+<g clip-path="url(#u)" fill="none" stroke-linecap="round">
+  <path d="M89 44C90 66 80 96 66 116" stroke="#4a0d0c" stroke-width="15" opacity=".6" filter="url(#b3)"/>
+  <path d="M91 58C95 76 98 92 99 108" stroke="#7a1f12" stroke-width="4" opacity=".7" filter="url(#b2)"/>
+  <path d="M94 60C99 76 104 88 108 97" stroke="#ff9a66" stroke-width="3.500" opacity=".75" filter="url(#b2)"/>
+  <path d="M58 101Q76 108 90 101Q104 103 113 93" stroke="#ffe9c4" stroke-width="2.600"/>
+</g>
+<g filter="url(#puff)"><path fill="url(#over)" d="M39 30C36 56 24 82 13 99Q24 109 38 109Q52 118 68 112C80 92 88 62 87 30Z"/></g>
+<g clip-path="url(#o)" fill="none" stroke-linecap="round">
+  <path d="M82 38C68 58 50 86 39 112" stroke="#8f2612" stroke-width="5.500" opacity=".6" filter="url(#b2)"/>
+  <path d="M80 34C62 46 44 70 27 108" stroke="#8f2612" stroke-width="4" opacity=".42" filter="url(#b2)"/>
+  <path d="M83 44C76 66 66 90 56 114" stroke="#8f2612" stroke-width="4" opacity=".45" filter="url(#b2)"/>
+  <path d="M74 44C60 60 47 84 36 106" stroke="#ffc79e" stroke-width="3.200" opacity=".85" filter="url(#b2)"/>
+  <path d="M80 54C73 74 66 90 58 106" stroke="#ffc79e" stroke-width="2.600" opacity=".7" filter="url(#b2)"/>
+  <path d="M42 44C39 60 32 74 26 86" stroke="#fff" stroke-width="4.500" opacity=".85" filter="url(#b1)"/>
+  <path d="M16 95Q26 104 39 104Q52 112.500 65.500 107.500C76 90 83.500 62 83 36" stroke="#fff1d2" stroke-width="3" stroke-linejoin="round"/>
+</g>
+<path d="M40 35Q64 42 88 35" fill="none" stroke="#5c130c" stroke-width="5" opacity=".5" filter="url(#b2)"/>
+<path filter="url(#puff-s)" fill="url(#band)" d="M40 20Q64 27 88 20L89.500 33Q64 41 38 33Z"/>
+<path d="M43 25Q52 28 62 28.500" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".85" filter="url(#b1)"/>
+<path d="M86 34Q76 52 76 66" fill="none" stroke="#4a0d0c" stroke-width="9" opacity=".4" filter="url(#b3)"/>
+<g filter="url(#puff-s)"><path fill="url(#bow)" d="M83 28C76 42 71 54 70 67L77.500 63.500L82 69C83 54 86 42 88 32Z"/></g>
+<g filter="url(#puff-s)"><path fill="url(#bow)" d="M85 28C92 40 97 50 100 62L93.500 60.500L89.500 66C89 52 84 42 81 32Z"/></g>
+<g filter="url(#puff-s)"><path fill="url(#bow)" d="M84 28C76 14 62 11 60 19C58 28 68 37 84 30Z"/></g>
+<g filter="url(#puff-s)"><path fill="url(#bow)" d="M85 28C92 13 107 9 110 17C112 27 102 37 85 30Z"/></g>
+<path d="M82 27Q73 19 65.500 21Q70 28 82 28.500ZM88 27Q97 17 104.500 18.500Q101 27 88 28.500Z" fill="#8f2612" opacity=".75"/>
+<path d="M63 17Q67 13.500 73 17M95 15.500Q101 11.500 106 14" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<rect filter="url(#puff-s)" x="79.500" y="22.500" width="11" height="12.500" rx="4.500" fill="#ffa468"/>
+<path d="M82.500 25.500H86" stroke="#fff" stroke-width="1.800" stroke-linecap="round" opacity=".9"/>
+</svg>

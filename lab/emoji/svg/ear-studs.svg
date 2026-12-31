@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="50" cy="34" r="88"><stop offset="0" stop-color="#ffe6c6"/><stop offset=".5" stop-color="#ffc894"/><stop offset="1" stop-color="#ee955c"/></radialGradient>
+  <linearGradient id="in" gradientUnits="userSpaceOnUse" x1="56" y1="34" x2="74" y2="84"><stop offset="0" stop-color="#c9643a"/><stop offset="1" stop-color="#f0a06c"/></linearGradient>
+  <radialGradient id="gold" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#fffbd0"/><stop offset=".4" stop-color="#ffd43c"/><stop offset="1" stop-color="#e08a0a"/></radialGradient>
+  <radialGradient id="gem" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e9fdff"/><stop offset=".45" stop-color="#58d9ff"/><stop offset="1" stop-color="#1484e0"/></radialGradient>
+  <clipPath id="ear"><path d="M34 76C22 62 20 42 30 27C42 9 76 6 92 23C107 39 103 60 93 74C86 84 86 92 83 101C78 117 55 121 45 109C37 99 42 87 34 76Z"/></clipPath>
+</defs>
+<g filter="url(#puff)"><path fill="url(#skin)" d="M34 76C22 62 20 42 30 27C42 9 76 6 92 23C107 39 103 60 93 74C86 84 86 92 83 101C78 117 55 121 45 109C37 99 42 87 34 76Z"/></g>
+<g clip-path="url(#ear)" fill="none" stroke-linecap="round">
+  <path d="M39 50C37 32 50 21 65 22C84 23 92 38 88 53C86 62 80 67 77 74" stroke="#c4602f" stroke-width="7" opacity=".85" filter="url(#b2)"/>
+  <path d="M39 50C37 32 50 21 65 22C84 23 92 38 88 53C86 62 80 67 77 74" stroke="#a9481f" stroke-width="3"/>
+  <path d="M44 51C42 36 53 27.500 65 28C79 29 85 40 82 51" stroke="#ffe9cf" stroke-width="3" opacity=".8" filter="url(#b1)"/>
+</g>
+<g filter="url(#puff-s)"><path fill="url(#in)" d="M47 60C44 46 54 35 65 38C78 42 78 58 70 68C64 76 62 84 53 83C44 81 49 72 47 60Z"/></g>
+<path d="M49 58C47 47 55 39 64 41C72 44 73 53 69 61" fill="none" stroke="#8f3517" stroke-width="5" stroke-linecap="round" opacity=".55" filter="url(#b2)"/>
+<path fill="#ffcf9f" d="M36 58C43 56 52 62 52 70C52 77 45 80 36 78Z" filter="url(#b1)"/><path d="M47 61.500C52 65 53.500 72 49 77.500" fill="none" stroke="#b4532a" stroke-width="2.600" stroke-linecap="round" opacity=".8" filter="url(#b1)"/><path d="M43 63Q47 66 46.500 71" fill="none" stroke="#fff3e0" stroke-width="2.600" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<path d="M31 40C34 27 44 18.500 56 16.500" fill="none" stroke="#fff" stroke-width="4.600" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+<path d="M50 98C48 104 52 111 60 112.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5" filter="url(#b2)"/>
+<circle cx="66" cy="103" r="12" fill="#7a2c0e" opacity=".6" filter="url(#b2)" clip-path="url(#ear)"/>
+<g filter="url(#puff-s)"><circle cx="65" cy="100" r="12.500" fill="url(#gold)"/></g>
+<circle cx="65" cy="100" r="12.500" fill="none" stroke="#a85a04" stroke-width=".9"/>
+<circle cx="65" cy="100" r="8.900" fill="url(#gem)" stroke="#b06a08" stroke-width=".9"/>
+<path d="M65 95.500L69.500 98.500L68 103.500H62L60.500 98.500ZM65 95.500V92.500M69.500 98.500L72.500 97.500M68 103.500L70 106M62 103.500L60 106M60.500 98.500L57.500 97.500" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width=".9" stroke-opacity=".85"/>
+<path fill="#fff" d="M74 82Q75 90 83 91Q75 92 74 100Q73 92 65 91Q73 90 74 82Z"/>
+<g filter="url(#puff-s)"><path fill="#ffd034" d="M101 84Q102.500 94.500 113 96Q102.500 97.500 101 108Q99.500 97.500 89 96Q99.500 94.500 101 84ZM108 70Q108.800 75.200 114 76Q108.800 76.800 108 82Q107.200 76.800 102 76Q107.200 75.200 108 70Z"/></g>
+</svg>

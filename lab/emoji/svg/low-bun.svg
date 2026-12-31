@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="38" cy="50" r="58"><stop offset="0" stop-color="#ffe3bf"/><stop offset=".5" stop-color="#ffc894"/><stop offset="1" stop-color="#ee9a62"/></radialGradient>
+  <linearGradient id="hair" gradientUnits="userSpaceOnUse" x1="36" y1="14" x2="92" y2="92"><stop offset="0" stop-color="#9a5c36"/><stop offset=".45" stop-color="#6b3820"/><stop offset="1" stop-color="#3b1a10"/></linearGradient>
+  <radialGradient id="bun" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#b87245"/><stop offset=".45" stop-color="#7a4125"/><stop offset="1" stop-color="#3f1c10"/></radialGradient>
+  <linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8b7a"/><stop offset="1" stop-color="#e0405a"/></linearGradient>
+  <clipPath id="cap"><path d="M17 58C13 30 33 12 58 12C86 12 102 32 101 56C100 72 96 84 88 92C80 95 72 90 69 82C76 68 74 56 67 49C54 46 42 39 36 29C28 36 21 46 17 58Z"/></clipPath>
+  <clipPath id="ball"><circle cx="95" cy="87" r="21"/></clipPath>
+</defs>
+<path filter="url(#puff)" fill="url(#shirt)" d="M27 116C29 104 40 99 50 98H72C84 99 91 105 93 116Z"/>
+<path fill="#e58f58" d="M46 84H74V100Q61 111 46 100Z"/>
+<path d="M44 92Q60 101 76 88" fill="none" stroke="#a9502c" stroke-width="7" opacity=".55" filter="url(#b3)"/>
+<g filter="url(#puff)"><path fill="url(#skin)" d="M18 58C18 34 34 24 52 24C74 24 82 42 81 62C80 84 64 97 48 97C30 97 18 80 18 58Z"/></g>
+<ellipse cx="29" cy="74" rx="6.5" ry="4.6" fill="#ff7d6b" opacity=".6" filter="url(#b2)"/><ellipse cx="60" cy="75" rx="7.5" ry="5" fill="#ff7d6b" opacity=".6" filter="url(#b2)"/>
+<ellipse cx="32.5" cy="61" rx="4" ry="5.8" fill="#2b1410"/><ellipse cx="53" cy="61" rx="4.3" ry="6" fill="#2b1410"/>
+<circle cx="31.2" cy="58.6" r="1.6" fill="#fff"/><circle cx="51.6" cy="58.5" r="1.7" fill="#fff"/>
+<path d="M27.5 51.5Q32 48 36.5 50.6M48.5 50.6Q53.5 47.4 58.5 51.6" fill="none" stroke="#5a2f1c" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M34 77Q42 85.5 51 77" fill="none" stroke="#a8352c" stroke-width="3" stroke-linecap="round"/>
+<path d="M39.5 66.5Q37 70.5 41 71" fill="none" stroke="#d97f4c" stroke-width="2" stroke-linecap="round"/>
+<g filter="url(#puff)"><path fill="url(#hair)" d="M17 58C13 30 33 12 58 12C86 12 102 32 101 56C100 72 96 84 88 92C80 95 72 90 69 82C76 68 74 56 67 49C54 46 42 39 36 29C28 36 21 46 17 58Z"/></g>
+<g clip-path="url(#cap)" fill="none" stroke-linecap="round">
+  <path d="M40 32C56 43 78 46 87 88M42 25C62 34 86 44 92 86M52 18C76 24 96 44 97 72" stroke="#2c110a" stroke-width="1.8" opacity=".55"/>
+  <path d="M38 27C58 38 82 46 89 84" stroke="#c98455" stroke-width="1.4" opacity=".55"/>
+  <path d="M44 20C64 20 84 32 91 54" stroke="#e8a676" stroke-width="8" opacity=".55" filter="url(#b3)"/>
+  <path d="M54 20.5C68 22 80 30 86 42" stroke="#ffe2c4" stroke-width="3.6" opacity=".9" filter="url(#b1)"/>
+  <path d="M20 50C23 38 31 28 40 22" stroke="#e8a676" stroke-width="3" opacity=".6" filter="url(#b2)"/>
+</g>
+<g filter="url(#puff-s)"><path fill="url(#skin)" d="M64 62C70 57 77 61 76 69C75 77 70 80 66 78C62 75 61 66 64 62Z"/></g>
+<path d="M68 65Q73 65 71 71Q69 73 68 75" fill="none" stroke="#c9693a" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="95" cy="89" r="22" fill="#260d08" opacity=".5" filter="url(#b3)" clip-path="url(#cap)"/>
+<path filter="url(#puff-s)" d="M73.8 93Q70 76 82 69.500Q91 64 102 67" fill="none" stroke="#ff4f86" stroke-width="7.5" stroke-linecap="round"/>
+<g filter="url(#puff)"><circle cx="95" cy="87" r="21" fill="url(#bun)"/></g>
+<g clip-path="url(#ball)" fill="none" stroke-linecap="round">
+  <path d="M74 88C84 74 104 76 116 92M75 97C82 82 100 86 107 108M88 66C104 74 112 84 104 104" stroke="#2c110a" stroke-width="2.6" opacity=".62"/>
+  <path d="M78 84C90 74 106 80 115 97M80 103C82 92 92 90 101 107M96 67C110 76 116 88 109 101" stroke="#2c110a" stroke-width="1.3" opacity=".45"/>
+  <path d="M77 90C88 79 102 82 111 96" stroke="#d08a58" stroke-width="1.6" opacity=".8"/>
+  <path d="M82 80C86 73.5 91 71.5 97 71.5" stroke="#ffe2c4" stroke-width="4" opacity=".85" filter="url(#b1)"/>
+  <path d="M90 104C100 107 110 101 112 91" stroke="#d98a55" stroke-width="3" opacity=".6" filter="url(#b2)"/>
+</g>
+</svg>

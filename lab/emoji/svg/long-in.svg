@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset=".5" stop-color="#fff0cc"/><stop offset="1" stop-color="#f6d598"/></linearGradient>
+  <linearGradient id="creamR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d2"/><stop offset=".5" stop-color="#fbe2ae"/><stop offset="1" stop-color="#eebf7c"/></linearGradient>
+  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".5" stop-color="#ee2f3f"/><stop offset="1" stop-color="#bd1233"/></linearGradient>
+  <clipPath id="body"><path d="M45 23C50 27 78 27 83 23L95 29C92 50 90 78 92 108Q64 115 36 108C38 78 36 50 33 29Z"/></clipPath><clipPath id="sl"><path d="M45 22L34 26.500C27 30 25 39 22.500 48L11 93Q19 99 28 99L44 60C47 48 48 34 45 25Z"/></clipPath><clipPath id="sr"><path transform="matrix(-1 0 0 1 128 0)" d="M45 22L34 26.500C27 30 25 39 22.500 48L11 93Q19 99 28 99L44 60C47 48 48 34 45 25Z"/></clipPath>
+</defs>
+
+<g filter="url(#puff)"><g transform=""><path fill="url(#cream)" d="M45 22L34 26.500C27 30 25 39 22.500 48L11 93Q19 99 28 99L44 60C47 48 48 34 45 25Z"/></g></g>
+<g filter="url(#puff-s)"><g transform=""><path fill="url(#red)" d="M10.500 91Q19 98 29 97.500L26 107Q15 107 7.500 100.500Z"/></g></g>
+<g clip-path="url(#sl)"><g transform=""><path d="M43 56Q34 63 25 62" fill="none" stroke="#d18f45" stroke-width="2.600" stroke-linecap="round" opacity=".55" filter="url(#b1)"/><path d="M33 78Q25 80 19 77" fill="none" stroke="#c98a4e" stroke-width="2.200" stroke-linecap="round" opacity=".5" filter="url(#b1)"/></g></g>
+<g filter="url(#puff)"><g transform="matrix(-1 0 0 1 128 0)"><path fill="url(#creamR)" d="M45 22L34 26.500C27 30 25 39 22.500 48L11 93Q19 99 28 99L44 60C47 48 48 34 45 25Z"/></g></g>
+<g filter="url(#puff-s)"><g transform="matrix(-1 0 0 1 128 0)"><path fill="url(#red)" d="M10.500 91Q19 98 29 97.500L26 107Q15 107 7.500 100.500Z"/></g></g>
+<g clip-path="url(#sr)"><g transform="matrix(-1 0 0 1 128 0)"><path d="M43 56Q34 63 25 62" fill="none" stroke="#d18f45" stroke-width="2.600" stroke-linecap="round" opacity=".55" filter="url(#b1)"/><path d="M33 78Q25 80 19 77" fill="none" stroke="#c98a4e" stroke-width="2.200" stroke-linecap="round" opacity=".5" filter="url(#b1)"/></g></g>
+<path d="M33 40C38 60 37 84 36 100M95 40C90 60 91 84 92 100" fill="none" stroke="#7a3d1c" stroke-width="5" opacity=".45" filter="url(#b3)" clip-path="url(#body)"/>
+<path fill="#a81230" d="M45 23Q64 15 83 23Q80 40 64 41Q48 40 45 23Z"/><path fill="#7d0c28" d="M50 25Q64 20 78 25Q74 36 64 36Q54 36 50 25Z"/>
+<g filter="url(#puff)"><path fill="url(#cream)" d="M45 23C47 38 55 43 64 43C73 43 81 38 83 23L95 29C92 50 90 78 92 108Q64 115 36 108C38 78 36 50 33 29Z"/></g>
+<g clip-path="url(#body)">
+  <path d="M39 52Q46 64 57 69M89 52Q83 64 73 69M39 96Q46 84 57 80" fill="none" stroke="#d18f45" stroke-width="3.400" stroke-linecap="round" opacity=".42" filter="url(#b2)"/>
+  <path d="M40 58Q46 68 55 72.500M42 98Q48 88 58 84" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+  <path d="M41 36Q41 50 43 56" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" filter="url(#b1)"/>
+</g>
+<path filter="url(#puff-s)" fill="#ffefc9" d="M59.500 42H68.500V68Q64 71 59.500 68Z"/>
+<path d="M59.500 43V68Q64 71 68.500 68V43" fill="none" stroke="#e0364a" stroke-width="1.500" stroke-linejoin="round"/>
+<g filter="url(#puff-s)" fill="#ff3d4d"><circle cx="64" cy="50.500" r="2.700"/><circle cx="64" cy="60.500" r="2.700"/></g>
+<circle cx="63.200" cy="49.600" r=".9" fill="#fff"/><circle cx="63.200" cy="59.600" r=".9" fill="#fff"/>
+<path filter="url(#puff-s)" d="M45.500 24C48 37 55 42 64 42C73 42 80 37 82.500 24" fill="none" stroke="#ee2f3f" stroke-width="6" stroke-linecap="round"/>
+<path d="M47.500 29Q51 38 59 40.500" fill="none" stroke="#ffd2cc" stroke-width="1.800" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<path filter="url(#puff-s)" fill="url(#red)" d="M36.500 100Q64 107 91.500 100L92.300 109Q64 117 35.700 109Z"/>
+<path d="M41 104.500Q50 107 58 107.500" fill="none" stroke="#ffd2cc" stroke-width="2" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<path d="M13 96.500L11.500 100.500M116 97L117 100.500" stroke="#ffd2cc" stroke-width="2" stroke-linecap="round" opacity=".8" filter="url(#b1)"/>
+</svg>

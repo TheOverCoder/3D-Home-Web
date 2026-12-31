@@ -1,0 +1,33 @@
+{
+  "size": 96,
+  "cols": 6,
+  "count": 12,
+  "of": {
+    "low-bun": 0,
+    "brows-soft": 1,
+    "long-in": 2,
+    "wrap-skirt": 3,
+    "blazer": 4,
+    "scarf": 5,
+    "tights": 6,
+    "boots": 7,
+    "pom-hat": 8,
+    "chain": 9,
+    "satchel": 10,
+    "ear-studs": 11
+  },
+  "words": {
+    "גולגול נמוך": "low-bun",
+    "גבות עדינות": "brows-soft",
+    "חולצה ארוכה": "long-in",
+    "חצאית מעטפת": "wrap-skirt",
+    "ז׳קט חליפה": "blazer",
+    "צעיף": "scarf",
+    "גרביונים": "tights",
+    "מגפונים": "boots",
+    "כובע צמר עם פונפון": "pom-hat",
+    "שרשרת": "chain",
+    "תיק צד": "satchel",
+    "עגילי נקודה": "ear-studs"
+  }
+}

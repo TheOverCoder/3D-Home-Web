@@ -1,4 +1,5 @@
 import { textOf, type Book, type Entry, type Line, type Subject } from './info'
+import { sticker } from './sticker'
 import { chip, copy, el, h, row } from './ui'
 
 // The popup of the "i": what is on the screen now, a search over every id there is, and any of them opened: what it says of
@@ -46,7 +47,7 @@ export class InfoCard {
     shut.setAttribute('aria-label', 'לסגור')
     const inside = el('div', { className: 'inside' }, ...(p.note ? [el('p', { className: 'note', textContent: p.note })] : []), ...p.draw())
     this.box.replaceChildren(
-      el('div', { className: 'over' }, ...(this.pages.length > 1 ? [chip('‹ חזרה', false, () => (this.pages.pop(), this.draw()))] : []), el('h2', { textContent: p.title }), shut),
+      el('div', { className: 'over' }, ...(this.pages.length > 1 ? [chip('‹ חזרה', false, () => (this.pages.pop(), this.draw()))] : []), el('h2', {}, ...sticker(p.title), p.title), shut),
       inside,
       row(
         chip('להעתיק הכול', false, () => {
@@ -87,7 +88,7 @@ export class InfoCard {
             const lines = this.book!.lines(q.body)
             const d = el('details', { className: 'mine', open: k === 0 }, el('summary', {}, q.title, ...(q.id ? [el('small', { className: 'note', textContent: q.id })] : [])))
             const first = [...new Set((q.rows ?? []).flatMap(([kind, id]) => this.book!.row(kind, id) ?? []))]
-            if (first.length) d.append(row(...first.map((e) => chip(e.label, false, () => this.go(this.of(e))))))
+            if (first.length) d.append(row(...first.map((e) => this.word(e))))
             d.append(...this.lines(lines))
             return [d]
           }),
@@ -119,8 +120,20 @@ export class InfoCard {
     if (all.length > 12) box.append(more)
     return [box]
   }
+  /** A row as a button: its sticker, when it has one, and its word. */
+  private word(e: Entry) {
+    const b = chip(e.label, false, () => this.go(this.of(e)))
+    b.prepend(...sticker(e.label))
+    return b
+  }
   private link(e: Entry) {
-    return el('button', { type: 'button', className: 'line-of', onclick: () => this.go(this.of(e)) }, el('b', { textContent: e.label }), el('small', { textContent: `${e.kind} · ${e.id}` }))
+    return el(
+      'button',
+      { type: 'button', className: 'line-of', onclick: () => this.go(this.of(e)) },
+      ...sticker(e.label),
+      el('b', { textContent: e.label }),
+      el('small', { textContent: `${e.kind} · ${e.id}` }),
+    )
   }
   private lines(l: readonly Line[]): Node[] {
     return l.map((q) => {

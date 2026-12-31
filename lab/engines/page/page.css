@@ -91,6 +91,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 .why { font: italic 700 var(--t-3)/1 Georgia,serif; min-width: var(--tap); }
 .tint { width: 20px; height: 20px; border-radius: var(--r-1); border: var(--edge) solid var(--line); }
 .emoji { font-size: var(--t-4); }
+/* (a drawing beside a word, lab/emoji: larger than the word, and the button is no taller for it) */
+.sticker { display: inline-block; flex: none; width: 36px; height: 36px; margin-block: -6px; background: url(emoji.webp) no-repeat; }
+button:has(>.sticker):not(.line-of) { display: inline-flex; align-items: center; gap: var(--s-3); padding-inline-start: var(--s-4); }
 .num { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--line); border-radius: var(--r-pill); min-width: 28px; padding: var(--s-1) var(--s-3); text-align: center; }
 .found-it { outline: 4px solid var(--hot); outline-offset: 2px; }
 
@@ -331,6 +334,7 @@ span.hash { min-height: 32px; }
 .inside { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin-inline: -16px; padding-inline: var(--s-6); }
 #info .mine { margin-top: var(--s-4); }
 #info h2 { font-size: var(--t-4); }
+#info h2 .sticker { width: 44px; height: 44px; margin-block: -10px; vertical-align: middle; margin-inline-end: var(--s-3); }
 #info>.row { border-top: var(--edge) solid var(--line); align-items: center; padding-top: var(--s-4); }
 #info textarea { flex: none; height: 70px; }
 .line-is { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); align-items: center; margin: 0; padding: var(--s-3) 0; border-bottom: var(--edge) solid var(--line); font-size: var(--t-2); line-height: 1.35; }
@@ -340,6 +344,8 @@ span.hash { min-height: 32px; }
 .ref { min-height: 36px; padding: var(--s-1) var(--s-5); border-radius: var(--r-2); text-decoration: underline; text-underline-offset: 3px; }
 .line-of { display: grid; width: 100%; text-align: start; border: 0; border-bottom: var(--edge) solid var(--line); border-radius: 0; background: none; padding: var(--s-3) 0; min-height: 48px; }
 .line-of b { font-weight: 500; }
+.line-of:has(.sticker) { grid-template-columns: auto 1fr; column-gap: var(--s-4); align-items: center; }
+.line-of .sticker { grid-row: span 2; }
 .line-of small { color: var(--soft); font-weight: 400; font-size: var(--t-2); }
 .in-it { border-bottom: var(--edge) solid var(--line); }
 .in-it>:not(summary) { margin-inline-start: var(--s-5); }

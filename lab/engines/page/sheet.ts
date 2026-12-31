@@ -1,4 +1,5 @@
 import { asChoice, isLong, matching, type Field, type Kind, type Option } from './field'
+import { sticker } from './sticker'
 import { chip, el } from './ui'
 
 // The one sheet of the page: every list opens in it, over the panel and never over the picture, so that what is chosen is seen
@@ -80,6 +81,7 @@ export function optionButton(o: Option, on: boolean, go: () => void): HTMLButton
   }
   if (o.tint) b.append(Object.assign(el('i', { className: 'tint' }), { style: `background:${o.tint}` }))
   if (o.emoji) b.append(el('span', { className: 'emoji', textContent: o.emoji }))
+  else b.append(...sticker(o.label))
   b.append(o.label)
   if (o.count) b.append(el('i', { className: 'num', textContent: String(o.count) }))
   if (o.more) b.append(el('small', { textContent: o.more }))
