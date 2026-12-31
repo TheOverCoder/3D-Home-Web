@@ -34,6 +34,20 @@ English. The senses after `=` are always in English: it is the one language all 
   people whose partner then found the word at least two thirds of the time. Fewer, and what is seen belongs to the phrase
   ("fast food") and not to the word.
 
+## What is set aside, and why
+
+A search by name finds pictures of other things with the same name. They are not deleted, since the filter goes by names only.
+
+- **Another meaning.** The English name fits, but the collection's own name in the asked language does not: *play* is a game and a
+  theatre. Asked only where the collection has names in that language.
+- **Another kind of word**, an act where a thing was meant, by what ARASAAC says of its pictograms, and Mulberry of its acts. The
+  others file these too loosely to be trusted.
+- **A question** ("who is it?"), and **only near it**: the word is a part of a longer name.
+- **Iconary** gives only what belongs to the word. An icon stays when people picked it in at least four of ten games of this word, and
+  five times more often than in general, and pointers and helpers that go with everything (arrows, a stick, a finger) are dropped. When several icons
+  together made the partner guess, none of them alone counts as tested.
+- **Signs of screens** are shown only when at least three of the four sets use the same idea for the word, one from each.
+
 ## What is not here, and why
 
 - In Global Symbols there is more. Left out: what a machine made (it is no evidence of what people see), OpenMoji (emoji),

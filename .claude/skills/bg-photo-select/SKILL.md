@@ -35,22 +35,26 @@ On a card: its number in the row, its weight, its source. In the text also why: 
 |---|---|
 | x3, x2 | People were tested on it and at least two thirds got the word. Three when three sources or more are compared, else two |
 | x1 | Made by professionals for people who speak by pictures, not tested, or tested with a middling result |
-| x0.5 | Tested and mostly misunderstood; or only near the word; or a habit of screen designers (shown only where nothing tested exists) |
+| x0.5 | Tested and mostly misunderstood; or a habit of screen designers: a sign that at least three of four icon sets use for the word (shown only where nothing tested exists) |
+| set aside | Found by the word, but probably not it. Dimmed, last in the row, and the text says why: another meaning, another kind of word, a question, only near it |
 
 "People called it …" on a card: they agreed on another word than yours, so it counts as untested.
 
 A line "the word also names" lists what a reader may wrongly see. A row with nothing, or with little: look again with a plainer
 word, a synonym or the thing the word is known by.
 
-*Iconary* cards are ingredients: what people picked to draw so that a partner would guess the word. A lone arrow there usually
-says "this part here": it is a way to point, not a picture of the word.
+Do not take a card that was set aside unless you see that the filter was wrong. The filter goes by names, and you see the picture:
+it can also have let through a card of another meaning. Your eye decides, in both directions.
+
+*Iconary* cards are what people picked to draw so that a partner would guess the word. "Together with others" on a card means the
+partner guessed from several icons at once: it is an ingredient, not a whole picture.
 
 ## 3. Group by idea, then vote
 
 In each row put together the cards that show **the same idea**, however differently drawn: "a tall person beside a short one" is
 one group, in colour or as a stick figure. Name the group by what is seen, plainly, in the user's language. An ingredient joins
 the group whose picture has it. How wide is one idea? If one drawing could stand for all the cards of the group, it is one: a kitchen
-timer with a dial and one with digits are both "a kitchen timer"; a clock on the wall is another. To `leave` go cards of another meaning, pointers and noise. Write `<scratch>/choices.json`:
+timer with a dial and one with digits are both "a kitchen timer"; a clock on the wall is another. To `leave` go cards of another meaning and noise. Write `<scratch>/choices.json`:
 
 ```json
 {
@@ -66,7 +70,7 @@ python3 <skill>/scripts/pictures.py vote <scratch>/round.json <scratch>/choices.
 ```
 
 It adds the weights, one vote for each collection in a group (ten drawings by one hand are one opinion), and says who won and on
-what the choice stands. Every card has to be placed, so that none is passed over. In `part` go the tested cards that are
+what the choice stands. Every card has to be placed, so that none is passed over; only those set aside may be left out. In `part` go the tested cards that are
 only an ingredient of the group's picture (they still vote). A tie stops the vote until you `take` one and say `why`: prefer what is
 plainest at the size of an icon and is read as no other word of this screen.
 
