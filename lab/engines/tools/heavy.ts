@@ -34,7 +34,7 @@ export const HEAVY: Record<string, Tool> = {
       const r = 0.18 * o.big
       const c = o.style ? ink('#c2a878') : ink('#8d8f8c')
       // a field stone: lumpy, flat underneath, wider than it is high
-      const s = blob(r, 2, (x, y, z) => 1 + 0.09 * Math.sin(x * 4.3 + 1) * Math.sin(z * 5.1) + 0.07 * Math.sin(y * 6.7 + x * 3) + 0.04 * Math.sin(z * 11 + y * 9))
+      const s = blob(r, 2, (x, y, z) => 0.09 * Math.sin(x * 4.3 + 1) * Math.sin(z * 5.1) + 0.07 * Math.sin(y * 6.7 + x * 3) + 0.04 * Math.sin(z * 11 + y * 9))
         .warp((x, y, z) => [x, Math.max(y, -r * 0.62) * 0.72 + r * 0.45, z * 0.82])
         .paint((x, y, z) => mixC(c, dark(c, 0.72), 0.5 + 0.5 * Math.sin(x * 23 + y * 31) * Math.sin(z * 27 + y * 17)))
       // (moss where it lay in the shade; a sandstone's layers)

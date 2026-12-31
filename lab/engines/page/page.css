@@ -474,3 +474,30 @@ span.hash { min-height: 32px; }
   .arrange, .said { top: var(--nav); }
 }
 section.flat { display: block; max-width: 760px; margin: 0 auto; }
+
+/* ── the laws of physics: what goes in, what comes out, and the lines of the code that prove it ── */
+#set-of { padding: var(--s-3) var(--s-5) 0; }
+#set-of button { flex: 1; justify-content: center; }
+#laws { max-width: 640px; margin: 0 auto; font-size: var(--t-3); }
+#laws p { margin-block: var(--s-3); }
+.law-views button { flex: 1 1 auto; justify-content: center; padding: var(--s-2) var(--s-4); }
+.counts { display: flex; gap: var(--s-3); }
+.law { background: var(--card); border: var(--edge) solid var(--line); border-radius: var(--r-3); margin: var(--s-4) 0; }
+.law>:not(summary), #laws .law>p { margin-inline: var(--s-5); }
+.law>summary { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); min-height: var(--tile); cursor: pointer; }
+.law .name { display: flex; align-items: baseline; gap: var(--s-4); }
+.law .name b { font-size: var(--t-4); }
+.law .name small { font-size: var(--t-1); color: var(--soft); }
+.law .name::after { content: '‹'; margin-inline-start: auto; font-size: var(--t-5); line-height: 1; }
+.law[open]>summary .name::after { transform: rotate(-90deg); }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); font-size: var(--t-2); }
+.sum .sticker { width: 24px; height: 24px; }
+.in, .out { display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-4); border-radius: var(--r-2); font-size: var(--t-2); }
+.in { border: var(--edge) solid var(--ink); }
+.out { background: var(--good); color: var(--on-hot); }
+.out.owed { background: var(--bad); }
+.out.not-yet { background: var(--line); color: var(--ink); }
+.better { border-inline-start: 4px solid var(--hot); padding-inline-start: var(--s-4); }
+.proof { margin: 0 0 var(--s-5); padding: 0; list-style: none; display: grid; gap: var(--s-4); font-size: var(--t-2); }
+.proof code { display: block; overflow-wrap: anywhere; font-size: var(--t-1); color: var(--soft); text-align: left; }
+#laws a { color: var(--fine); font-weight: 500; }

@@ -33,3 +33,12 @@ it('makes every tool in both its looks, with a place to hold it', () => {
   // (each has its weight, and no weight is of a thing that is no more)
   expect(Object.keys(HEFT).toSorted()).toEqual(TOOL_NAMES.toSorted())
 })
+
+it('a stone is as big as its weight says: a lump of 2.5 kilos to a litre', () => {
+  for (const what of ['stone', 'pebble']) {
+    const size = box(tools.make({ ...surprise(tools, 3).values, what, big: 1 }, 3)).getSize(new Vector3())
+    const kilos = (Math.PI / 6) * size.x * size.y * size.z * 2500
+    expect(kilos / HEFT[what][0], what).toBeGreaterThan(0.5)
+    expect(kilos / HEFT[what][0], what).toBeLessThan(2.5)
+  }
+})

@@ -7,7 +7,7 @@
 <button id="where" type="button" aria-haspopup="dialog"></button><nav id="recent" aria-label="איפה הייתם"></nav>
 <button id="reset" type="button" aria-label="לאפס את ההגדרות של הדף הזה" disabled></button>
 <button id="arrange" type="button" aria-label="לסדר את הלחצנים" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
-<button id="gear" type="button" aria-label="הגדרות תצוגה" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/></svg></button>
+<button id="gear" type="button" aria-label="הגדרות" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/></svg></button>
 <button id="i" type="button" aria-label="מידע על מה שעל המסך">i</button></header>
 <section class="engine" id="e-people"><div class="stage" id="stage" aria-label="הדמות"><canvas id="view"></canvas>
 <div id="top"><div><h1 id="name"></h1></div><div id="tools">
@@ -27,9 +27,11 @@
 <button id="dice2" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>הפתיעו אותי</button>
 <div id="fail2" hidden>זה לא נוצר. נסו „לבטל”.</div></div>
 <main id="panel2"></main></section>
+<nav class="pills" id="set-of" aria-label="מה בהגדרות" hidden></nav>
 <section class="engine" id="e-set" hidden><div class="stage" id="stage3"><button id="one-press" type="button" aria-label="להחליף אימוג׳י"><canvas id="one"></canvas></button>
 <div id="sizes"><h1 id="one-name"></h1><small>לחיצה על האימוג׳י מחליפה אותו</small>
 <div class="by-day"><canvas></canvas><canvas data-side="28"></canvas><canvas data-side="20"></canvas></div><div class="by-night"><canvas></canvas><canvas data-side="28"></canvas><canvas data-side="20"></canvas></div></div></div>
 <main id="set"></main></section>
+<section id="e-laws" hidden><main id="laws"></main></section>
 <section id="e-checks" hidden><main id="checks"></main></section>
 <script type="module" src="app.js"></script></body></html>

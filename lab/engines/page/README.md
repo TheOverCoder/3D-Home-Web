@@ -20,8 +20,12 @@ where it stands and whether it is seen are the rules' and the user's.
    read out of the boards.
 6. **Kept** (`prefs.ts`, `ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user, the newest of the two;
    so it comes back where the browser keeps nothing.
-7. **The gear** (`emoji.ts`): how the emoji look, for all of them. Each control is a row of `lab/emoji/kit.mjs`, each emoji a drawing of
+7. **The gear** opens two: the emoji and the laws of physics (`laws.ts`, below). **The emoji** (`emoji.ts`): how the emoji look, for all of them. Each control is a row of `lab/emoji/kit.mjs`, each emoji a drawing of
    its folder; a new one of either needs no line here. `lab/emoji/STYLE.md` has the rest.
+
+**The laws of physics** (`laws.ts`) is read, not set: `lab/physics/laws.json`, a row a law (what goes in, what comes out, how it stands).
+Whatever a row says of the code shows its lines of it; they are looked for by the build and by `laws.test.ts`, so a law whose code
+changed is told by itself. A law that was built moves from `easy` to `works`, with its lines.
 
 **Back to the usual** (`reset.ts`) is one thing everywhere: the round arrow in the head, and one question before anything changes. It is
 for the page that is open (and the heading that is open in it); the same arrow in a control's own list is for that control alone.

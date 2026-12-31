@@ -12,6 +12,7 @@ import { promisify } from 'node:util'
 import { bundle } from '../engines/base/kit.mjs'
 import { folder } from '../emoji/folder.mjs'
 import { scan } from '../engines/base/scan.mjs'
+import { laws } from '../physics/laws.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const run = promisify(execFile)
@@ -60,6 +61,7 @@ if (does('app')) {
   cpSync(path.join(here, '../engines/motion/clips/library.bin'), path.join(out, 'library.bin'))
   cpSync(path.join(here, '../emoji/sheet.webp'), path.join(out, 'emoji.webp'))
   writeFileSync(path.join(out, 'emoji.json'), JSON.stringify(folder().drawings))
+  writeFileSync(path.join(out, 'laws.json'), JSON.stringify(laws()))
   // (which page this is, for the reports that are kept: the commit, and when it was made)
   const { stdout } = await run('git', ['rev-parse', '--short', 'HEAD'], { cwd: here }).catch(() => ({ stdout: '' }))
   const build = `${stdout.trim()} ${new Date().toISOString().slice(0, 16)}`.trim()

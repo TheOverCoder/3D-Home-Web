@@ -26,6 +26,7 @@ import { cloud } from './cloud'
 import { choice } from './field'
 import { board as emojiBoard, emojiNow, layEmoji, openSettings } from './emoji'
 import { drawHead, type Goal } from './jump'
+import { lawsNow, openLaws } from './laws'
 import { lookAgain } from './reset'
 import { arranging, onPrefs, setArranging } from './prefs'
 import { ENGINES } from './scanned'
@@ -44,7 +45,7 @@ import { InfoCard } from './info-card'
 import { leaveSim, simBoard, simState, simTab, simulate } from './sim-tab'
 import { offered } from './room-tags'
 import { Things } from './things'
-import { $, keep, kept } from './ui'
+import { $, chip, keep, kept } from './ui'
 
 // The one page: a row of engines at the top; people and what is on them share one stage, all that stands by itself another.
 
@@ -374,6 +375,7 @@ function seen(): Subject[] {
     if (days) out.push({ title: `הימים במקום ${days.q.n}`, body: { people: days.q.world.people }, rows: days.asked.map((q) => [OF.act, q] as const) })
   }
   if (now === 'settings') return emojiNow()
+  if (now === 'laws') return lawsNow()
   if (now === 'checks') out.push(...CHECKS.map((c) => ({ title: c.title, id: c.id, body: c })))
   if (now === 'place' && live) {
     const items = standing?.plan.items ?? []
@@ -479,26 +481,32 @@ const checksTab: Tab = {
 }
 /** where the gear was pressed, to go back to */
 let before = 'people'
-const settingsTab: Tab = {
-  id: 'settings',
-  title: 'הגדרות תצוגה',
-  group: 'הדף',
-  board: emojiBoard,
+/** what the gear opens: a press away from one another, and the last one that was open is what it opens next */
+const settingTab = (id: string, title: string, at: string, open: () => void, board?: Tab['board']): Tab => ({
+  id,
+  title,
+  group: 'הגדרות',
+  board,
   open() {
     $('e-people').hidden = $('e-things').hidden = true
-    $('e-set').hidden = false
+    $(at).hidden = $('set-of').hidden = false
     $('gear').setAttribute('aria-pressed', 'true')
-    openSettings()
+    $('set-of').replaceChildren(...settingTabs.map((t) => chip(t.title, t.id === id, () => go(t.id))))
+    keep('gear', id)
+    open()
   },
   leave() {
-    $('e-set').hidden = true
+    $(at).hidden = $('set-of').hidden = true
     $('gear').setAttribute('aria-pressed', 'false')
   },
-}
+})
+const settingTabs: readonly Tab[] = [settingTab('settings', 'אימוג׳י', 'e-set', openSettings, emojiBoard), settingTab('laws', 'פיזיקה', 'e-laws', () => openLaws($('laws')))]
+const isSetting = (id: string) => settingTabs.some((t) => t.id === id)
 $('gear').onclick = () => {
-  if (now === 'settings') return go(before)
+  if (isSetting(now)) return go(before)
   before = now
-  go('settings')
+  const last = kept<string>('gear') ?? ''
+  go(isSetting(last) ? last : 'settings')
 }
 tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', group: WORLD, board: simBoard, open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
 let woven: BufferGeometry | null = null
@@ -538,7 +546,7 @@ const made: AnyEngine[] = ENGINES.filter((e) => !OWN.includes(e.id))
   .map((e) => (e.id === room.id ? (rooms as AnyEngine) : e))
   .sort((a, b) => turnOf(a) - turnOf(b))
 for (const e of made as Engine<Thing>[]) tabs.push(thing(e, e === rooms ? -0.42 : null))
-tabs.push(settingsTab)
+tabs.push(...settingTabs)
 
 // ── which one ──
 let now = ''

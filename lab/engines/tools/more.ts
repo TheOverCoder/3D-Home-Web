@@ -271,7 +271,7 @@ export const MORE: Record<string, Tool> = {
     ['אפורה', 'חומה'],
     (o) => {
       const c = o.style ? ink('#9a7a5c') : ink('#7f868a')
-      const s = blob(0.046 * o.big, 2, (x, _y, z) => 1 + 0.08 * Math.sin(x * 3 + 1) * Math.cos(z * 4))
+      const s = blob(0.046 * o.big, 2, (x, _y, z) => 0.08 * Math.sin(x * 3 + 1) * Math.cos(z * 4))
         .place([0, 0.012, 0], [0, 0, 0], [1.1, 0.34, 0.9])
         .paint((x, _y, z) => (Math.abs(x * 0.8 + z - 0.006) < 0.004 ? mixC(c, WHITE, 0.6) : c))
       return { parts: [s], grip: { at: [0, 0.002, 0], along: [1, 0, 0], out: [0, 1, 0], palm: true } }
