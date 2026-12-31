@@ -30,10 +30,10 @@ And after: look at it small, and say the first word that comes. If it is another
 
 The line round it, the white edge, the shadow, the glow, the shine, the strength of the colours: all of it is the page's settings
 (the gear, *הגדרות תצוגה*), one for all the emoji, laid by `kit.mjs`. Never draw any of these, never write a number of them anywhere. The
-maker only draws the thing.
+maker only draws the thing, of any size and anywhere in its square: the kit finds where it is, and sets it in the middle of the frame, as
+large as the frame leaves room for (`fitOf`).
 
-The settings under *חוקי ציור* there are laws for the maker (how many details, how much of a body, sparkles, colours, and a law of
-the user's own words). `brief.mjs` says them as they stand; they win over anything written here.
+The settings under *חוקי ציור* there are laws for the maker (the colours, and a law of the user's own words). `brief.mjs` says them as they stand; they win over anything written here.
 
 `style.json` holds what the user changed. Whoever starts a round (not the maker) brings it from the page's store first: the
 document `emoji:mine` of the user, only what is in it, as it is (`{}`: all as usual).

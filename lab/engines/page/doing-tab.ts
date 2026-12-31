@@ -21,6 +21,7 @@ import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
 import { boardOf } from './board'
 import { act, choice, head, many, range, toggle, type Item } from './field'
+import { resets } from './reset'
 import { $, chip, copy, el, h, keep, kept, row } from './ui'
 
 // The behaviour tab: whose sheet it is, the tags with their numbers, the acts of a tag, one act and the things it needs. The
@@ -497,7 +498,7 @@ const SHEET: Record<string, (s: Sheet) => Item[]> = {
     ...bodyOf(s),
     head('אופי'),
     ...tasteOf(s),
-    ...(D.anyHand(hand()) ? [act('לשחרר הכול לקובייה', () => setAll({}), { why: 'מה שקבעתם ביד נשאר גם בדמות הבאה.' }), said1('מה שקבעתם ביד נשאר גם בדמות הבאה.')] : []),
+    ...(D.anyHand(hand()) ? [resets('כל מה שקבעתם ביד', () => setAll({})), said1('מה שקבעתם ביד נשאר גם בדמות הבאה.')] : []),
   ],
   likes: (s) => {
     const { habits, hobbies, not } = D.likesOf(s)

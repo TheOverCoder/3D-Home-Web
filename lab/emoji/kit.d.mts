@@ -13,8 +13,13 @@ export const SETTINGS: Setting[]
 export const USUAL: Style
 export function settled(kept: unknown): Style
 export function lookKey(style: Style, to?: Setting['to'][]): string
-export function roomFor(style: Style): number
-export function artOf(drawing: string, style: Style, size: number): { art: string; ground: string }
+/** where a drawing is, in its own units */
+export type Box = { x: number; y: number; w: number; h: number }
+export function roomRound(style: Style): { side: number; top: number; bottom: number }
+export function fitOf(box: Box, style: Style): { k: number; x: number; y: number }
+export function boxOf(drawing: string): Promise<Box>
+export function stickerOf(drawing: string, style: Style, size: number): Promise<HTMLCanvasElement>
+export function artOf(drawing: string, style: Style, size: number, box: Box): { art: string; ground: string }
 export function pictureOf(svg: string): Promise<HTMLImageElement | null>
 export function paint(from: Pictures, style: Style, size: number): HTMLCanvasElement
 export function sheetOf(drawings: string[], style: Style, at: { cell: number; cols: number }, resting?: () => Promise<void>): Promise<HTMLCanvasElement>

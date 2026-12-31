@@ -2,6 +2,7 @@ import { read, settled, surprise, type Engine, type Recipe } from '../base/engin
 import { fitAll, shown, usual, type Row, type Value, type Values } from '../base/rows'
 import { Board } from './board'
 import { choice, colour, range, toggle, type Field, type Item } from './field'
+import { resets } from './reset'
 import { saving } from './saving'
 import { keep, kept } from './ui'
 
@@ -136,7 +137,13 @@ export class Panel<T> {
         .filter((r) => r.group === group)
         .map((r) => this.field(r)),
       toggle('לא לשנות כשמפתיעים', this.locked.has(group), lock, { id: '^lock' }),
+      this.asUsual(group),
     ]
+  }
+  private asUsual(group: string): Item {
+    const [plain, now] = [usual(this.e.rows), this.now.values]
+    const to = settled(this.e, fitAll(this.e.rows, { ...now, ...Object.fromEntries(this.e.rows.filter((r) => r.group === group).map((r) => [r.key, plain[r.key]])) }))
+    return resets(group, () => (this.change({ values: to }), this.show()), JSON.stringify(to) === JSON.stringify(now))
   }
   private styles(): Item[] {
     const { styles, sort } = this.e

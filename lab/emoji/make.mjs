@@ -44,12 +44,9 @@ try {
       const p = await (await browser.newContext()).newPage()
       return p.evaluate(
         async ({ kit, mine, style }) => {
-          const { artOf, pictureOf, paint } = await import(kit)
+          const { stickerOf } = await import(kit)
           const done = []
-          for (const d of mine) {
-            const { art, ground } = artOf(d, style, 512)
-            done.push(paint({ art: await pictureOf(art), ground: await pictureOf(ground) }, style, 512).toDataURL('image/png'))
-          }
+          for (const d of mine) done.push((await stickerOf(d, style, 512)).toDataURL('image/png'))
           return done
         },
         { kit, mine, style },

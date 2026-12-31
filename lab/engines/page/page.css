@@ -25,15 +25,17 @@ main { min-height: calc(100svh - var(--nav) - var(--stage)); padding: var(--s-4)
 .own-law textarea { min-height: 84px; }
 
 /* ── the head: where you are, where you were, the arranging, the "i" ── */
-#head { position: sticky; top: 0; z-index: var(--z-head); height: var(--nav); display: flex; gap: var(--s-3); align-items: center; background: var(--bg); padding: 0 var(--s-5); }
-#where { display: flex; align-items: center; gap: var(--s-4); font-size: var(--t-4); font-weight: 700; padding-inline: var(--s-6) var(--s-5); }
+#head { position: sticky; top: 0; z-index: var(--z-head); height: var(--nav); display: flex; gap: var(--s-2); align-items: center; background: var(--bg); padding: 0 var(--s-4); }
+#where { flex: 0 1 auto; white-space: nowrap; display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-4); font-weight: 700; padding-inline: var(--s-5) var(--s-4); }
 #where svg { width: 18px; height: 18px; }
 #recent { flex: 1; display: flex; flex-wrap: wrap; gap: var(--s-3); height: var(--tap); overflow: hidden; }
 /* (what does not fit whole goes to the line that is not seen) */
 #recent::before { content: ''; height: var(--tap); }
 #recent button { border-color: transparent; background: none; padding: 0 var(--s-4); color: var(--soft); }
-#arrange, #gear, #i { width: var(--tap); padding: 0; display: grid; place-items: center; }
+#reset, #arrange, #gear, #i, .reset { width: var(--tap); padding: 0; display: grid; place-items: center; }
 #i { font: italic 700 var(--t-5)/1 Georgia,serif; }
+.sure { display: flex; gap: var(--s-4); }
+.sure button { flex: 1; min-height: var(--tile); font-size: var(--t-3); }
 #where.found::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--hot); }
 
 /* ── a press ── */
@@ -76,6 +78,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 .slide { cursor: ew-resize; touch-action: pan-y; user-select: none; }
 .slide>input { position: absolute; inset: 0; height: 100%; opacity: 0; pointer-events: none; }
 .fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--fill); }
+/* (a line of colours: its name over it, and the chosen one stands out of the line) */
+.strip { display: none; }
+.colours .strip { position: absolute; inset-inline: 38px; bottom: var(--s-4); height: 20px; display: flex; pointer-events: none; }
+.colours .fill { display: none; }
+.colours .face { align-items: start; padding-top: var(--s-3); }
+.strip i { flex: 1; background: var(--c); }
+.strip i:first-child { border-start-start-radius: var(--r-1); border-end-start-radius: var(--r-1); }
+.strip i:last-child { border-start-end-radius: var(--r-1); border-end-end-radius: var(--r-1); }
+.strip .on { flex: 1.8; margin-block: calc(-1*var(--s-2)); border-radius: var(--r-1); box-shadow: 0 0 0 2px var(--on); z-index: var(--z-in); }
 .held { border-color: var(--hot); }
 .held .words b { color: var(--hot); }
 .switch { align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-2) var(--s-5); text-align: start; }

@@ -1,5 +1,5 @@
 import type { Board } from './board'
-import { asChoice, isField, matching, named, type Field } from './field'
+import { asChoice, isField, isReset, matching, named, type Field } from './field'
 import { listOf, openSheet } from './sheet'
 import { $, el } from './ui'
 
@@ -18,7 +18,7 @@ export function index(goals: readonly Goal[]): Hit[] {
       if (!source) return []
       return (source.parts?.() ?? [['', ''] as const]).flatMap(([part, name]) =>
         named(source.items(part)).flatMap(({ id, item, under }) => {
-          if (!isField(item) || !item.label) return []
+          if (!isField(item) || isReset(item) || !item.label) return []
           const group = [goal.title, name, under].filter(Boolean).join(' · ')
           return [{ id: `${goal.id}|${part}|${id}`, label: item.label, group, goal, part, field: id, also: optionsOf(item).map(({ id, label }) => ({ id, label })) }]
         }),

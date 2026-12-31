@@ -11,6 +11,7 @@ import { LIMIT, type Marks, type Teeth, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { Board } from '../../engines/page/board'
 import { act, choice, colour, head, range, toggle, type Item, type Kind, type Option } from '../../engines/page/field'
+import { resets } from '../../engines/page/reset'
 import { saving } from '../../engines/page/saving'
 import { $, el, keep as keepAs, kept as keptAs } from '../../engines/page/ui'
 import type { Row } from '../../engines/base/rows'
@@ -396,6 +397,8 @@ function bite(): Item[] {
     slide('שפתיים פתוחות', me.rest?.open ?? 0, [0, 0.45], much, (v) => ({ rest: { ...me.rest, open: v, broad: v * 1.2 } }), 0),
   ]
 }
+/** a skin with nothing on it (its tan, its hair and its drawings are other parts') */
+const CLEAR = { freckles: undefined, moles: undefined, pimples: undefined, tired: undefined, vitiligo: undefined, scar: undefined, birthmark: undefined, spot: undefined, lids: undefined }
 let where: 'left' | 'right' | 'chest' = 'left'
 function ink(): Item[] {
   if (where === 'chest' && !his()) where = 'left'
@@ -570,6 +573,7 @@ const VIEWS: Record<string, () => Item[]> = {
             return slide(n, Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))), [a, b], (v) => percent((v - (a + b) / 2) / ((b - a) / 2)), (v) => ({ face: { ...me.face, [f]: v - (faceIn(me.figure)[f] ?? 0) } }), base) // prettier-ignore
           }),
           ...(more.after ?? []),
+          resets('כל צורת הפנים', () => by(() => ({ face: {} }))(0), !Object.keys(me.face ?? {}).length),
         ]
       }),
       head('על העור'),
@@ -600,7 +604,7 @@ const VIEWS: Record<string, () => Item[]> = {
       ),
       ...(hers() ? [paint('צבע על העפעפיים', lids?.color, LIDS, (c) => marks({ lids: { color: c, much: me.marks?.lids?.much || 0.6 } }))] : []),
       ...(hers() && lids ? [slide('כמה על העפעפיים', lids.much, [0, 1], much, (v) => marks({ lids: { ...me.marks!.lids!, much: v } }))] : []),
-      act('לאפס את הפנים', () => by(() => ({ face: {} }))(0)),
+      resets('מה שעל העור', () => by(() => ({ red: undefined, marks: { ...me.marks, ...CLEAR } }))(0), me.red === undefined && !Object.keys(CLEAR).some((k) => me.marks?.[k as keyof typeof CLEAR])),
     ]
   },
   hair: () => [
@@ -648,7 +652,7 @@ const VIEWS: Record<string, () => Item[]> = {
     return [
       note(`${she ? 'התוספות של נשים' : 'התוספות של גברים'}: מעל הטבעי, ורק למי שבוחרים. בקוביות רק לחלק מהאנשים יש.`),
       ...touchesFor(f).map((k) => slide(TOUCHES[k].he, me.touches?.[k] ?? 0, [0, 1], much, (v) => ({ touches: { ...me.touches, [k]: v || undefined } }), 0)),
-      act('הכול טבעי', () => by(() => ({ touches: undefined }))(0), { on: !me.touches || !Object.values(me.touches).some(Boolean) }),
+      resets('התוספות', () => by(() => ({ touches: undefined }))(0), !me.touches || !Object.values(me.touches).some(Boolean)),
       ...(she
         ? [
             part('ריסים', 'lashes', null),
@@ -696,9 +700,7 @@ const VIEWS: Record<string, () => Item[]> = {
     ...(stage.doing ? [act('מישהו אחר', () => void meet(stage.doing!, true))] : []),
     head('הסגנון שלהם'),
     act('סגנון אקראי', () => by(() => ({ moves: waysFor((Math.random() * 2 ** 31) | 0, me.figure) }))(0)),
-    act('הכול רגיל', () => by(() => ({ moves: undefined }))(0), {
-      on: !WAY_KINDS.some((k) => me.moves?.[k] && me.moves[k] !== 'plain') && !me.moves?.seed && !me.moves?.temper,
-    }),
+    resets('סגנון התנועה', () => by(() => ({ moves: undefined }))(0), !WAY_KINDS.some((k) => me.moves?.[k] && me.moves[k] !== 'plain') && !me.moves?.seed && !me.moves?.temper),
     choice(
       'אופי',
       me.moves?.temper === undefined ? '' : typeof me.moves.temper === 'string' ? me.moves.temper : null,

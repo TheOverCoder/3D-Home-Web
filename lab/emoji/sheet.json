@@ -35,6 +35,10 @@
     "outlineColor": "#120c10",
     "white": 4.8,
     "whiteColor": "#ffffff",
+    "rim": 0,
+    "rimColor": "#b9bec6",
+    "back": "none",
+    "backColor": "#fff1d6",
     "shadow": 0.38,
     "shadowFar": 2.6,
     "shadowBlur": 2.6,
@@ -48,11 +52,9 @@
     "bounce": 0.35,
     "vivid": 1,
     "bright": 1,
+    "contrast": 1,
     "show": true,
     "size": 36,
-    "detail": "some",
-    "body": "hint",
-    "sparks": "shiny",
     "mood": "happy",
     "law": ""
   }

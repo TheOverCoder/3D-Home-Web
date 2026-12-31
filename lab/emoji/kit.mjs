@@ -9,27 +9,29 @@
  */
 export const SETTINGS = [
   { id: 'outline', to: 'look', group: 'מסגרת', label: 'עובי הקו', kind: 'range', min: 0, max: 4, step: 0.05, usual: 1.15 },
-  { id: 'outlineColor', to: 'look', group: 'מסגרת', label: 'צבע הקו', kind: 'colour', from: ['#120c10', '#3a2418', '#1d2b4a', '#5b2a4a', '#ffffff'], usual: '#120c10' },
+  { id: 'outlineColor', to: 'look', group: 'מסגרת', label: 'צבע הקו', kind: 'colour', from: ['#000000', '#120c10', '#3a2418', '#5b2a4a', '#7a1f2b', '#1d2b4a', '#1f4a7a', '#1d4d3a', '#6b6b76', '#ffffff'], usual: '#120c10' }, // prettier-ignore
   { id: 'white', to: 'look', group: 'מסגרת', label: 'קצה המדבקה', kind: 'range', min: 0, max: 10, step: 0.1, usual: 4.8 },
-  { id: 'whiteColor', to: 'look', group: 'מסגרת', label: 'צבע הקצה', kind: 'colour', from: ['#ffffff', '#fff6e4', '#ffe9f0', '#e6f4ff', '#ffe27a'], usual: '#ffffff' },
+  { id: 'whiteColor', to: 'look', group: 'מסגרת', label: 'צבע הקצה', kind: 'colour', from: ['#ffffff', '#fff6e4', '#ffe27a', '#ffc9a3', '#ffb3c7', '#dcc8ff', '#bfe0ff', '#bff0d0', '#d9dde3', '#1c2421'], usual: '#ffffff' }, // prettier-ignore
+  { id: 'rim', to: 'look', group: 'מסגרת', label: 'קו חיצוני', kind: 'range', min: 0, max: 3, step: 0.05, usual: 0 },
+  { id: 'rimColor', to: 'look', group: 'מסגרת', label: 'צבע הקו החיצוני', kind: 'colour', from: ['#000000', '#120c10', '#3a2418', '#5b2a4a', '#7a1f2b', '#1d2b4a', '#1f4a7a', '#1d4d3a', '#b9bec6', '#ffffff'], usual: '#b9bec6' }, // prettier-ignore
+  { id: 'back', to: 'look', group: 'מסגרת', label: 'צורת הרקע', kind: 'choice', options: [['none', 'בלי'], ['circle', 'עיגול'], ['square', 'ריבוע מעוגל']], usual: 'none' }, // prettier-ignore
+  { id: 'backColor', to: 'look', group: 'מסגרת', label: 'צבע הרקע', kind: 'colour', from: ['#ffffff', '#fff1d6', '#ffe27a', '#ffc9a3', '#ffb3c7', '#dcc8ff', '#bfe0ff', '#a9d0c4', '#d9dde3', '#28332f'], usual: '#fff1d6' }, // prettier-ignore
   { id: 'shadow', to: 'look', group: 'צל', label: 'כוח הצל', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0.38, as: '%' },
   { id: 'shadowFar', to: 'look', group: 'צל', label: 'מרחק הצל', kind: 'range', min: 0, max: 8, step: 0.1, usual: 2.6 },
   { id: 'shadowBlur', to: 'look', group: 'צל', label: 'רכות הצל', kind: 'range', min: 0, max: 8, step: 0.1, usual: 2.6 },
   { id: 'shadowNear', to: 'look', group: 'צל', label: 'צל צמוד', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0.5, as: '%' },
-  { id: 'shadowColor', to: 'look', group: 'צל', label: 'צבע הצל', kind: 'colour', from: ['#2a1c30', '#000000', '#1d3557', '#6b2f1a'], usual: '#2a1c30' },
+  { id: 'shadowColor', to: 'look', group: 'צל', label: 'צבע הצל', kind: 'colour', from: ['#000000', '#2a1c30', '#3a2418', '#6b2f1a', '#7a1f2b', '#5b2a7a', '#1d3557', '#1f5a8a', '#1d4d3a', '#6b6b76'], usual: '#2a1c30' }, // prettier-ignore
   { id: 'glow', to: 'look', group: 'זוהר', label: 'כוח הזוהר', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0, as: '%' },
   { id: 'glowSize', to: 'look', group: 'זוהר', label: 'גודל הזוהר', kind: 'range', min: 1, max: 10, step: 0.1, usual: 4 },
-  { id: 'glowColor', to: 'look', group: 'זוהר', label: 'צבע הזוהר', kind: 'colour', from: ['#ffd84a', '#ffffff', '#ff8fc0', '#7ad7ff', '#8df0a0'], usual: '#ffd84a' },
+  { id: 'glowColor', to: 'look', group: 'זוהר', label: 'צבע הזוהר', kind: 'colour', from: ['#ffffff', '#ffd84a', '#ffab4a', '#ff7a5c', '#ff8fc0', '#c79bff', '#7ab0ff', '#6fe3ff', '#8df0a0', '#d8f05a'], usual: '#ffd84a' }, // prettier-ignore
   { id: 'gloss', to: 'art', group: 'אור וצבע', label: 'ברק', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0.55, as: '%' },
   { id: 'shade', to: 'art', group: 'אור וצבע', label: 'עומק', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0.62, as: '%' },
   { id: 'bounce', to: 'art', group: 'אור וצבע', label: 'חום מלמטה', kind: 'range', min: 0, max: 1, step: 0.01, usual: 0.35, as: '%' },
   { id: 'vivid', to: 'art', group: 'אור וצבע', label: 'צבעוניות', kind: 'range', min: 0, max: 2, step: 0.01, usual: 1, as: '%' },
   { id: 'bright', to: 'art', group: 'אור וצבע', label: 'בהירות', kind: 'range', min: 0.6, max: 1.4, step: 0.01, usual: 1, as: '%' },
+  { id: 'contrast', to: 'art', group: 'אור וצבע', label: 'ניגודיות', kind: 'range', min: 0.6, max: 1.6, step: 0.01, usual: 1, as: '%' },
   { id: 'show', to: 'page', group: 'בדף', label: 'אימוג׳י ליד מילים', kind: 'toggle', usual: true },
   { id: 'size', to: 'page', group: 'בדף', label: 'גודל ליד מילה', kind: 'range', min: 20, max: 44, step: 1, usual: 36 },
-  { id: 'detail', to: 'maker', group: 'חוקי ציור', label: 'כמה פרטים', kind: 'choice', options: [['few', 'מעט'], ['some', 'בינוני'], ['many', 'הרבה']], usual: 'some' }, // prettier-ignore
-  { id: 'body', to: 'maker', group: 'חוקי ציור', label: 'חלקי גוף מסביב', kind: 'choice', options: [['none', 'רק הדבר עצמו'], ['hint', 'רמז קטן אם חייבים']], usual: 'hint' }, // prettier-ignore
-  { id: 'sparks', to: 'maker', group: 'חוקי ציור', label: 'ניצוצות', kind: 'choice', options: [['none', 'בלי'], ['shiny', 'רק למה שנוצץ'], ['all', 'לכולם']], usual: 'shiny' }, // prettier-ignore
   { id: 'mood', to: 'maker', group: 'חוקי ציור', label: 'צבעים', kind: 'choice', options: [['happy', 'שמחים וחזקים'], ['soft', 'רכים'], ['true', 'כמו במציאות']], usual: 'happy' }, // prettier-ignore
   { id: 'law', to: 'maker', group: 'חוקי ציור', label: 'חוק משלי', kind: 'text', most: 600, usual: '' },
 ]
@@ -52,8 +54,10 @@ export const lookKey = (style, to = ['look', 'art']) =>
     .map((s) => style[s.id])
     .join()
 
+/** How far round the square of 128 a drawing may go: whatever it holds is found, and set in its frame. */
+const OUT = 32
 /** A filter's reach: the whole picture, so a blurred thin stroke is never cut or lost. */
-const WHOLE = 'filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128" color-interpolation-filters="sRGB"'
+const WHOLE = `filterUnits="userSpaceOnUse" x="${-OUT}" y="${-OUT}" width="${128 + OUT * 2}" height="${128 + OUT * 2}" color-interpolation-filters="sRGB"`
 const n = (x) => Number(x.toFixed(3))
 /**
  * Makes a flat shape round, lit from above left: its own colour deeper along the bottom right, lighter along the top left,
@@ -77,27 +81,52 @@ const puff = (id, s, { gloss, shade, bounce }) => `<filter id="${id}" ${WHOLE}>
 const light = (style) =>
   [puff('puff-s', 1.6, style), puff('puff', 3.4, style), puff('puff-l', 6, style), ...[0.5, 1, 2, 3, 4, 6].map((b, i) => `<filter id="b${i + 1}" ${WHOLE}><feGaussianBlur stdDeviation="${b}"/></filter>`)].join('') // prettier-ignore
 
-/** How much smaller than its square a drawing is made, so that nothing round it is cut: the wider the edge, the smaller. */
-const reach = (s) => s.outline + s.white + Math.max(s.shadow ? s.shadowFar + s.shadowBlur * 2 : 0, s.glow ? s.glowSize * 2 : 0)
-export const roomFor = (style) => Math.min(1, Math.max(0.6, 0.95 - Math.max(-2, reach(style) - reach(USUAL)) / 64))
-
+/** The room the user's frame takes round a drawing, on each side (units): the edges, and as far as a shadow or a glow is seen. */
+export function roomRound(s) {
+  const edge = s.outline + s.white + s.rim
+  const glow = s.glow ? s.glowSize * 1.8 : 0
+  const cast = s.shadow ? s.shadowBlur * 1.7 : 0
+  const side = edge + Math.max(glow, cast, s.shadowNear ? 1.5 : 0)
+  return { side, top: edge + Math.max(glow, cast - s.shadowFar, 0), bottom: edge + Math.max(glow, cast + (s.shadow ? s.shadowFar : 0), s.shadowNear ? 2.2 : 0) }
+}
+/** how much of its backdrop a sticker takes, where there is one */
+const WITHIN = { none: 1, circle: 0.76, square: 0.86 }
 /**
- * A drawing as pictures to paint from: the thing in its light, and (where it has one) the paper it lies on. A drawing may hold
- * `<g id="ground">…</g>`: shapes that are only white paper (the inside of a necklace), so the sticker is one piece and not a ring.
+ * Where a drawing is put, whatever its size and place: as large as the frame leaves room for, in the middle of it. `box`: where it
+ * really is (boxOf). So a drawing says nothing of its frame, and any frame fits any drawing.
  */
-export function artOf(drawing, style, size) {
-  let art = drawing.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+export function fitOf(box, style) {
+  const { side, top, bottom } = roomRound(style)
+  const in_ = 128 * WITHIN[style.back]
+  const [w, h] = [Math.max(40, in_ - side * 2), Math.max(40, in_ - top - bottom)]
+  const k = Math.min(w / box.w, h / box.h)
+  // (the frame's own room is not the same above and below)
+  const drop = (top - bottom) / 2
+  return { k, x: 64 - (box.x + box.w / 2) * k, y: 64 + drop - (box.y + box.h / 2) * k }
+}
+
+/** What is inside a drawing's file, and the paper it lies on, where it has one: `<g id="ground">…</g>`, white shapes only (the inside of a necklace), so the sticker is one piece and not a ring. */
+function partsOf(drawing) {
   let ground = ''
-  art = art.replace(/<g id="ground">([\s\S]*?)<\/g>/, (_, shapes) => ((ground = shapes), ''))
-  const room = roomFor(style)
-  const fit = `transform="translate(${n(64 * (1 - room))} ${n(62.5 - 64 * room)}) scale(${n(room)})"`
-  const b = style.bright
-  const tone = `<filter id="tone" ${WHOLE}><feColorMatrix type="saturate" values="${style.vivid}"/><feComponentTransfer><feFuncR type="linear" slope="${b}"/><feFuncG type="linear" slope="${b}"/><feFuncB type="linear" slope="${b}"/></feComponentTransfer></filter>`
-  const plain = style.vivid === 1 && b === 1
-  const svg = (inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="${size}" height="${size}">${inside}</svg>`
+  const art = drawing
+    .replace(/^[\s\S]*?<svg[^>]*>/, '')
+    .replace(/<\/svg>\s*$/, '')
+    .replace(/<g id="ground">([\s\S]*?)<\/g>/, (_, shapes) => ((ground = shapes), ''))
+  return { art, ground }
+}
+const svgOf = (inside, size, view = '0 0 128 128') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${size}" height="${size}">${inside}</svg>`
+/** A drawing as pictures to paint from: the thing in its light, and (where it has one) its paper. */
+export function artOf(drawing, style, size, box) {
+  const { art, ground } = partsOf(drawing)
+  const { k, x, y } = fitOf(box, style)
+  const fit = `transform="translate(${n(x)} ${n(y)}) scale(${n(k)})"`
+  const { bright: b, contrast: c } = style
+  const line = `type="linear" slope="${n(b * c)}" intercept="${n(0.5 * (1 - c))}"`
+  const tone = `<filter id="tone" ${WHOLE}><feColorMatrix type="saturate" values="${style.vivid}"/><feComponentTransfer><feFuncR ${line}/><feFuncG ${line}/><feFuncB ${line}/></feComponentTransfer></filter>`
+  const plain = style.vivid === 1 && b === 1 && c === 1
   return {
-    art: svg(`<defs>${light(style)}${plain ? '' : tone}</defs><g${plain ? '' : ' filter="url(#tone)"'}><g ${fit}>${art}</g></g>`),
-    ground: ground && svg(`<g ${fit}>${ground}</g>`),
+    art: svgOf(`<defs>${light(style)}${plain ? '' : tone}</defs><g${plain ? '' : ' filter="url(#tone)"'}><g ${fit}>${art}</g></g>`, size),
+    ground: ground && svgOf(`<g ${fit}>${ground}</g>`, size),
   }
 }
 
@@ -110,6 +139,25 @@ export async function pictureOf(svg) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
   await img.decode()
   return img
+}
+const boxes = new Map()
+/** Where a drawing really is, in its own units: looked for in its picture, once. What is almost clear is not of it. */
+export function boxOf(drawing) {
+  if (!boxes.has(drawing)) boxes.set(drawing, look(drawing))
+  return boxes.get(drawing)
+}
+async function look(drawing) {
+  const [side, view] = [192, 128 + OUT * 2]
+  const { art, ground } = partsOf(drawing)
+  const c = canvas(side)
+  const g = c.getContext('2d', { willReadFrequently: true })
+  g.drawImage(await pictureOf(svgOf(`<defs>${light(USUAL)}</defs>${ground}${art}`, side, `${-OUT} ${-OUT} ${view} ${view}`)), 0, 0)
+  const { data } = g.getImageData(0, 0, side, side)
+  let [x0, y0, x1, y1] = [side, side, -1, -1]
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (data[(y * side + x) * 4 + 3] > 110) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
+  if (x1 < 0) return { x: 0, y: 0, w: 128, h: 128 }
+  const u = view / side
+  return { x: x0 * u - OUT, y: y0 * u - OUT, w: (x1 - x0 + 1) * u, h: (y1 - y0 + 1) * u }
 }
 /** What is in `from`, in one colour. */
 function tinted(from, colour) {
@@ -131,6 +179,8 @@ function grown(from, r) {
   for (let k = 0; k < steps; k++) g.drawImage(from, Math.cos((k / steps) * Math.PI * 2) * r, Math.sin((k / steps) * Math.PI * 2) * r)
   return c
 }
+/** so near the side of the square (units) a shadow begins to go out */
+const EDGE = 9
 /** The whole sticker, `size` points a side, from its two pictures. */
 export function paint({ art, ground }, style, size) {
   const u = size / 128
@@ -142,41 +192,75 @@ export function paint({ art, ground }, style, size) {
   for (let k = 3; k < px.data.length; k += 4) px.data[k] = Math.max(0, Math.min(255, px.data[k] * 3 - 255))
   g.putImageData(px, 0, 0)
   const line = grown(shape, style.outline * u)
-  const paper = tinted(grown(line, style.white * u), style.whiteColor)
+  const whole = grown(line, style.white * u)
+  const paper = tinted(whole, style.whiteColor)
   if (ground) {
-    const under = canvas(size)
-    under.getContext('2d').drawImage(ground, 0, 0, size, size)
+    const its = canvas(size)
+    its.getContext('2d').drawImage(ground, 0, 0, size, size)
     const p = paper.getContext('2d')
     p.globalCompositeOperation = 'destination-over'
-    p.drawImage(tinted(under, style.whiteColor), 0, 0)
+    p.drawImage(tinted(its, style.whiteColor), 0, 0)
   }
+  // (a thin line round the edge too: a white edge is then seen on a white page)
+  const rim = style.rim ? tinted(grown(whole, style.rim * u), style.rimColor) : null
   const out = canvas(size)
   const o = out.getContext('2d')
+  if (style.back !== 'none') {
+    o.fillStyle = style.backColor
+    o.beginPath()
+    if (style.back === 'circle') o.arc(size / 2, size / 2, size / 2 - u, 0, Math.PI * 2)
+    else o.roundRect(u, u, size - 2 * u, size - 2 * u, size * 0.24)
+    o.fill()
+  }
+  const under = canvas(size)
+  const s = under.getContext('2d')
   const cast = (colour, strong, blur, down) => {
     if (!strong) return
-    o.shadowColor = colour + Math.round(strong * 255).toString(16).padStart(2, '0') // prettier-ignore
-    o.shadowBlur = blur * 2 * u
-    o.shadowOffsetY = down * u
-    o.drawImage(paper, 0, 0)
+    s.shadowColor = colour + Math.round(strong * 255).toString(16).padStart(2, '0') // prettier-ignore
+    s.shadowBlur = blur * 2 * u
+    s.shadowOffsetY = down * u
+    s.drawImage(rim ?? paper, 0, 0)
   }
   cast(style.glowColor, Math.min(1, style.glow * 1.6), style.glowSize, 0)
   cast(style.glowColor, Math.max(0, style.glow - 0.4), style.glowSize * 0.5, 0)
   cast(style.shadowColor, style.shadow, style.shadowBlur, style.shadowFar)
   cast(style.shadowColor, style.shadowNear, 0.9, 0.7)
-  o.shadowColor = 'transparent'
+  // (what is left of them at the side of the square goes out softly, and is never cut)
+  s.shadowColor = 'transparent'
+  s.globalCompositeOperation = 'destination-in'
+  for (const [x, y] of [
+    [size, 0],
+    [0, size],
+  ]) {
+    const fade = s.createLinearGradient(0, 0, x, y)
+    for (const [at, a] of [
+      [0, 0],
+      [EDGE / 128, 1],
+      [1 - EDGE / 128, 1],
+      [1, 0],
+    ])
+      fade.addColorStop(at, `rgba(0,0,0,${a})`)
+    s.fillStyle = fade
+    s.fillRect(0, 0, size, size)
+  }
+  o.drawImage(under, 0, 0)
+  if (rim) o.drawImage(rim, 0, 0)
   o.drawImage(paper, 0, 0)
   if (style.outline) o.drawImage(tinted(line, style.outlineColor), 0, 0)
   o.drawImage(art, 0, 0, size, size)
   return out
+}
+/** One sticker, whole: a drawing in the user's frame. */
+export async function stickerOf(drawing, style, size) {
+  const { art, ground } = artOf(drawing, style, size, await boxOf(drawing))
+  return paint({ art: await pictureOf(art), ground: await pictureOf(ground) }, style, size)
 }
 /** Every sticker on one sheet, `cell` points each, `cols` in a line. */
 export async function sheetOf(drawings, style, { cell, cols }, resting = async () => {}) {
   const c = Object.assign(document.createElement('canvas'), { width: Math.min(cols, drawings.length) * cell, height: Math.ceil(drawings.length / cols) * cell })
   const g = Object.assign(c.getContext('2d'), { imageSmoothingQuality: 'high' })
   for (const [k, d] of drawings.entries()) {
-    const { art, ground } = artOf(d, style, cell * 2)
-    const one = paint({ art: await pictureOf(art), ground: await pictureOf(ground) }, style, cell * 2)
-    g.drawImage(one, (k % cols) * cell, Math.floor(k / cols) * cell, cell, cell)
+    g.drawImage(await stickerOf(d, style, cell * 2), (k % cols) * cell, Math.floor(k / cols) * cell, cell, cell)
     await resting()
   }
   return c

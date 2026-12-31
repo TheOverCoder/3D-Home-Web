@@ -1,4 +1,5 @@
 import { asChoice, isLong, matching, type Field, type Kind, type Option } from './field'
+import { sign } from './reset'
 import { sticker } from './sticker'
 import { chip, el } from './ui'
 
@@ -171,6 +172,12 @@ export function listOf(q: {
   }
 }
 
+/** In its own list, one control has the same way back as a page has (reset.ts). */
+function wayBack(root: HTMLElement | null, f: Field) {
+  if ((f.kind !== 'range' && f.kind !== 'colour') || f.usual === undefined) return
+  const go = () => (f.kind === 'range' ? f.set(f.usual!, false) : f.set(f.usual!, false))
+  root?.querySelector('.over .close')!.before(sign({ what: f.label, go, off: f.value === f.usual }))
+}
 /** A field in the sheet, whole: what it is chosen from, why it is so, and the way back. */
 export function openField(from: string, first: Field) {
   let f = first
@@ -185,7 +192,7 @@ export function openField(from: string, first: Field) {
     const m = several()
     if (m) count.textContent = `נבחרו ${m.value.length}${m.most ? ` מתוך ${m.most} לכל היותר` : ''}`
   }
-  openSheet(
+  const root = openSheet(
     from,
     f.label,
     (close) => {
@@ -227,6 +234,7 @@ export function openField(from: string, first: Field) {
       says()
     },
   )
+  wayBack(root, first)
   shown()?.show()
 }
 function openRange(from: string, first: Extract<Field, { kind: 'range' }>, extra: (close: () => void) => Node[]) {
@@ -256,10 +264,10 @@ function openRange(from: string, first: Extract<Field, { kind: 'range' }>, extra
     stops.replaceChildren(...c.options.map((o) => optionButton(o, o.id === c.value, () => go(+o.id, false))))
   }
   draw()
-  openSheet(
+  const root = openSheet(
     from,
     f.label,
-    (close) => [...extra(close), out, ...(long ? [] : [i, stops]), ...(whole ? [typed] : []), ...(f.usual !== undefined ? [chip(`לרגיל: ${f.text(f.usual)}`, false, () => go(f.usual!, false))] : [])],
+    (close) => [...extra(close), out, ...(long ? [] : [i, stops]), ...(whole ? [typed] : [])],
     (now) => {
       if (now.kind !== 'range') return
       f = now
@@ -269,4 +277,5 @@ function openRange(from: string, first: Extract<Field, { kind: 'range' }>, extra
       draw()
     },
   )
+  wayBack(root, first)
 }

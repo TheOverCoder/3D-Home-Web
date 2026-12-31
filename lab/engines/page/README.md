@@ -23,6 +23,11 @@ where it stands and whether it is seen are the rules' and the user's.
 7. **The gear** (`emoji.ts`): how the emoji look, for all of them. Each control is a row of `lab/emoji/kit.mjs`, each emoji a drawing of
    its folder; a new one of either needs no line here. `lab/emoji/STYLE.md` has the rest.
 
+**Back to the usual** (`reset.ts`) is one thing everywhere: the round arrow in the head, and one question before anything changes. It is
+for the page that is open (and the heading that is open in it); the same arrow in a control's own list is for that control alone.
+A tab says `resets(what, go, off)` among its items when its usual is more than its own sliders and colours; nothing else is written,
+and no tab has a button of its own for it.
+
 A tab with a control of its own: give a `Board` its `items` (or `Panel` an `own` part) made with `field.ts`. Nothing else is
 written: the look, the search, the arranging and the keeping come with it.
 

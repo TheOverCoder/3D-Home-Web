@@ -38,9 +38,9 @@ export type Kind = { id: string; label: string; ids: { has: (id: string) => bool
 export type Choice = Common & { kind: 'choice'; value: string | null; options: readonly Option[]; kinds?: readonly Kind[]; set: (id: string) => void }
 export type Many = Common & { kind: 'many'; value: readonly string[]; options: readonly Option[]; kinds?: readonly Kind[]; most?: number; set: (ids: string[]) => void }
 export type Toggle = Common & { kind: 'toggle'; value: boolean; set: (v: boolean) => void }
-export type Colour = Common & { kind: 'colour'; value: string | null; from: readonly string[]; set: (c: string, live: boolean) => void }
+export type Colour = Common & { kind: 'colour'; value: string | null; from: readonly string[]; /** what it goes back to */ usual?: string; set: (c: string, live: boolean) => void }
 /** a press; `main`: the one thing to do here */
-export type Act = Common & { kind: 'act'; go: () => void; main?: boolean; off?: boolean; on?: boolean }
+export type Act = Common & { kind: 'act'; go: () => void; main?: boolean; off?: boolean; on?: boolean; /** it makes a part usual again: the sign in the head does it (reset.ts), and no tile is drawn */ resets?: boolean } // prettier-ignore
 export type Field = Range | Choice | Many | Toggle | Colour | Act
 export type Head = { kind: 'head'; label: string }
 /** what stands in a tab, in its order */
@@ -53,8 +53,8 @@ export const range = (label: string, value: number, [min, max]: readonly [number
 export const choice = (label: string, value: string | null | undefined, options: readonly (Option | readonly [string, string])[], set: Choice['set'], more: More & { kinds?: readonly Kind[] } = {}): Choice => ({ kind: 'choice', label, value: value ?? null, options: options.map(option), set, ...more }) // prettier-ignore
 export const many = (label: string, value: readonly string[], options: readonly (Option | readonly [string, string])[], set: Many['set'], more: More & { most?: number; kinds?: readonly Kind[] } = {}): Many => ({ kind: 'many', label, value, options: options.map(option), set, ...more }) // prettier-ignore
 export const toggle = (label: string, value: boolean, set: Toggle['set'], more: More = {}): Toggle => ({ kind: 'toggle', label, value, set, ...more })
-export const colour = (label: string, value: string | null | undefined, from: readonly string[], set: Colour['set'], more: More = {}): Colour => ({ kind: 'colour', label, value: value ?? null, from, set, ...more }) // prettier-ignore
-export const act = (label: string, go: () => void, more: More & { main?: boolean; off?: boolean; on?: boolean } = {}): Act => ({ kind: 'act', label, go, ...more })
+export const colour = (label: string, value: string | null | undefined, from: readonly string[], set: Colour['set'], more: More & { usual?: string } = {}): Colour => ({ kind: 'colour', label, value: value ?? null, from, set, ...more }) // prettier-ignore
+export const act = (label: string, go: () => void, more: More & { main?: boolean; off?: boolean; on?: boolean; resets?: boolean } = {}): Act => ({ kind: 'act', label, go, ...more })
 
 function option(o: Option | readonly [string, string]): Option {
   if (!('0' in o)) return o as Option
@@ -64,6 +64,7 @@ function option(o: Option | readonly [string, string]): Option {
 }
 export const isNode = (i: Item): i is Node => !('kind' in i)
 export const isField = (i: Item): i is Field => 'kind' in i && i.kind !== 'head'
+export const isReset = (i: Item): i is Act => isField(i) && i.kind === 'act' && !!i.resets
 
 /** An item with the name it is kept by, and the heading it was given under. */
 export type Named = { id: string; under: string; item: Item }

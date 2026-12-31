@@ -26,6 +26,7 @@ import { cloud } from './cloud'
 import { choice } from './field'
 import { board as emojiBoard, emojiNow, layEmoji, openSettings } from './emoji'
 import { drawHead, type Goal } from './jump'
+import { lookAgain } from './reset'
 import { arranging, onPrefs, setArranging } from './prefs'
 import { ENGINES } from './scanned'
 import { clothesPanel, clothesTab, motionPanel, motionTab } from './guests'
@@ -552,6 +553,7 @@ function go(id: string) {
   if (location.hash.slice(1).split('/')[0] !== now) history.replaceState(null, '', `#${now}`)
   drawHead(tabs, now, go)
   scrollTo({ top: 0 })
+  lookAgain()
   t.open()
 }
 creator.toClothes = (s) => {

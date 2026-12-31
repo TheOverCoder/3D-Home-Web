@@ -1,8 +1,9 @@
 import baked from '../../emoji/sheet.json'
-import { artOf, lookKey, paint, pictureOf, SETTINGS, settled, sheetOf, type Pictures, type Setting, type Style } from '../../emoji/kit.mjs'
+import { artOf, boxOf, lookKey, paint, pictureOf, SETTINGS, settled, sheetOf, type Pictures, type Setting, type Style } from '../../emoji/kit.mjs'
 import { boardOf } from './board'
 import { onBrought } from './cloud'
-import { act, choice, colour, head, range, toggle, type Item } from './field'
+import { choice, colour, head, range, toggle, type Item } from './field'
+import { resets } from './reset'
 import { openSheet } from './sheet'
 import { sticker } from './sticker'
 import { $, chip, el, keep, kept } from './ui'
@@ -71,7 +72,8 @@ async function show() {
   $('one-name').textContent = wordOf[one]
   const key = `${one} ${lookKey(style, ['art'])} ${lookKey(style, ['look'])}`
   if (art?.key !== key) {
-    const t = artOf((await drawings())[one], style, BIG)
+    const drawing = (await drawings())[one]
+    const t = artOf(drawing, style, BIG, await boxOf(drawing))
     const [a, ground] = await Promise.all([pictureOf(t.art), pictureOf(t.ground)])
     if (turn !== showing) return
     art = { key, from: { art: a!, ground } }
@@ -111,7 +113,7 @@ function set(id: string, to: number | string | boolean, live = false) {
 function fieldOf(s: Setting): Item {
   const now = style[s.id]
   if (s.kind === 'range') return range(s.label, now as number, [s.min, s.max], text(s), (v, live) => set(s.id, v, live), { id: s.id, step: s.step, usual: s.usual })
-  if (s.kind === 'colour') return colour(s.label, now as string, s.from, (c, live) => set(s.id, c, live), { id: s.id })
+  if (s.kind === 'colour') return colour(s.label, now as string, s.from, (c, live) => set(s.id, c, live), { id: s.id, usual: s.usual })
   if (s.kind === 'toggle') return toggle(s.label, now as boolean, (v) => set(s.id, v), { id: s.id })
   if (s.kind === 'choice') return choice(s.label, now as string, s.options, (v) => set(s.id, v), { id: s.id })
   const box = el('textarea', { value: now as string, maxLength: s.most, placeholder: 'למשל: בלי כתום' })
@@ -128,10 +130,11 @@ const items = (): Item[] => {
       head(g),
       ...(maker ? [el('p', { className: 'note', id: 'maker-note', textContent: 'לפי אלה הסוכן מצייר אימוג׳י חדשים. מה שכבר צויר לא משתנה.' })] : []),
       ...l.map(fieldOf),
-      act('לרגיל', () => ((style = { ...style, ...Object.fromEntries(l.map((s) => [s.id, s.usual])) }), set(l[0].id, l[0].usual)), {
-        id: `usual ${g}`,
-        off: l.every((s) => style[s.id] === s.usual),
-      }),
+      resets(
+        g,
+        () => ((style = { ...style, ...Object.fromEntries(l.map((s) => [s.id, s.usual])) }), set(l[0].id, l[0].usual)),
+        l.every((s) => style[s.id] === s.usual),
+      ),
     ]
   })
 }

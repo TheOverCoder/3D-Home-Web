@@ -17,6 +17,7 @@ import { Clock, hidden, refsFor } from './doing'
 import { filmBar } from './film'
 import { boardOf } from './board'
 import { act, choice, head, many, range, toggle, type Item } from './field'
+import { resets } from './reset'
 import { settingField } from './setting'
 import { $, chip, copy, el, h, keep, kept, row } from './ui'
 
@@ -402,6 +403,9 @@ const set = (to: Partial<S.Setup>) => {
   store()
   show()
 }
+/** these of the setup, as they usually are */
+const back = (what: string, keys: (keyof S.Setup)[]) =>
+  resets(what, () => set(Object.fromEntries(keys.map((k) => [k, S.USUAL[k]]))), keys.every((k) => JSON.stringify(s[k]) === JSON.stringify(S.USUAL[k]))) // prettier-ignore
 const plural = (n: number, a: string, b: string) => (n === 1 ? a : `${n} ${b}`)
 
 /** The acts to choose from, by their tags. */
@@ -424,6 +428,7 @@ function picker(): Item[] {
       { most: S.MOST.acts, kinds },
     ),
     act('חמש אקראיות', random),
+    back('הפעולות שנבחרו', ['acts']),
     // (what was chosen, each to be taken off by a press)
     ...(s.acts.length ? [row(...s.acts.map((id) => off(ACTS.get(id)!)))] : []),
   ]
@@ -482,11 +487,13 @@ function setActs(): Item[] {
           act('אנשים אחרים', () => set({ from: 1 + Math.floor(Math.random() * 1e6) })),
         ]
       : [say(s.who === 'bodies' ? `${Object.values(BODY).join(', ')}: מה שעובד על ארבעתם עובד כמעט על כולם.` : 'מי שמופיע בלשונית „דמויות”, כמו שהוא עכשיו.')]),
+    back('מי עושה', ['who', 'people', 'from']),
     head('איך'),
     toggle('גם בישיבה', s.chair, (chair) => set({ chair })),
     toggle('גם בהליכה', s.walk, (walk) => set({ walk })),
     toggle('להראות כל הדגמה', s.watch, (watch) => set({ watch })),
     ...(s.watch ? [] : [say('רק תוצאות, מהר.')]),
+    back('איך עושים', ['chair', 'walk', 'watch']),
   ]
 }
 function setWorld(): Item[] {
@@ -503,6 +510,7 @@ function setWorld(): Item[] {
     ...(days ? [act('התוצאה האחרונה', () => step('days'), { id: 'last' })] : []),
     head('איפה ומתי'),
     ...W.SETTINGS.map((q) => settingField({ ...q, label: q.id === 'from' ? 'מקום מספר' : q.id === 'days' ? 'כמה ימים' : q.label }, v[q.id], put(q.id))),
+    resets('איפה ומתי', () => ((v = W.worldOf(null)), store(), show()), JSON.stringify(v) === JSON.stringify(W.worldOf(null))),
     head('אילו פעולות מחפשים'),
     say('אפשר גם בלי: אז רואים רק את היום של כל אחד.'),
     ...picker(),

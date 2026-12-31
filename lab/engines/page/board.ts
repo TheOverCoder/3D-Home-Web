@@ -1,6 +1,7 @@
-import { act, asChoice, choice, isField, isNode, named, said, stepped, toggle, type Field, type Item, type Look, type Named } from './field'
+import { act, asChoice, choice, isField, isNode, isReset, named, said, stepped, toggle, type Field, type Item, type Look, type Named } from './field'
 import { cleared, headsOf, LOOKS, lookOf, moved, ordered, owned, ownOf, partKey, SCOPES, turned, type Own, type Place, type Scope } from './look'
 import { arrange, arranging, onPrefs, prefs, setArranging, unarrange, undoable } from './prefs'
+import { lookAgain, resetIn, resetsHere, type Reset } from './reset'
 import { anyColour, kindOf, openField, openSheet, optionButton, refresh, shut } from './sheet'
 import { chip, el, still } from './ui'
 
@@ -75,7 +76,9 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
   const fill = el('i', { className: 'fill' })
   const i = el('input', { type: 'range' })
   const face = el('div', { className: 'face' }, el('span', { className: 'words' }, w.label, w.value))
-  const root = el('div', { className: 'tile slide' }, fill, back.b, face, on.b, i)
+  // (colours are all seen, in one line, and the finger goes along it)
+  const strip = el('span', { className: 'strip' })
+  const root = el('div', { className: 'tile slide' }, fill, strip, back.b, face, on.b, i)
   // (a choice is slid over its options, and is what the finger let go at)
   const c = () => (f.kind === 'range' ? null : asChoice(f))
   const ends = () => {
@@ -95,7 +98,7 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
     const { min, max } = ends()
     fill.style.inlineSize = `${((v - min) / (max - min || 1)) * 100}%`
     const o = c()?.options[Math.round(v)]
-    if (o?.colour) fill.style.background = o.colour
+    for (const [k, s] of [...strip.children].entries()) s.classList.toggle('on', k === Math.round(v) && o?.id === c()?.value?.toLowerCase())
     w.value.textContent = f.kind === 'range' ? f.text(v) : o?.colour ? '' : (o?.label ?? '')
     i.setAttribute('aria-valuetext', w.value.textContent || (o?.label ?? ''))
   }
@@ -114,7 +117,7 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
     const [x0, y0] = [e.clientX, e.clientY]
     let v: number | null = null
     const at = (x: number) => {
-      const r = root.getBoundingClientRect()
+      const r = (f.kind === 'colour' ? strip : root).getBoundingClientRect()
       const { min, max } = ends()
       const raw = min + Math.min(1, Math.max(0, (r.right - x) / r.width)) * (max - min)
       const step = f.kind === 'range' ? f.step : 1
@@ -154,6 +157,12 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
     back.put(f)
     on.put(f)
     marked(root, f)
+    if (f.kind === 'colour') {
+      const key = f.from.join()
+      if (strip.dataset.of !== key) strip.replaceChildren(...f.from.map((c) => Object.assign(el('i'), { style: `--c:${c}` })))
+      strip.dataset.of = key
+    }
+    root.classList.toggle('colours', f.kind === 'colour')
     const { min, max, v } = ends()
     Object.assign(i, { min: String(min), max: String(max), step: f.kind === 'range' ? String(f.step ?? 'any') : '1' })
     i.value = String(v)
@@ -258,7 +267,7 @@ export class Region {
   /** `only`: just what stands under this heading; `pinned`: these are shown at the top of the tab and not here */
   put(items: readonly Item[], more: { only?: string } = {}) {
     const [p, at] = [prefs(), this.at()]
-    const all = named(items)
+    const all = named(items).filter((q) => !isReset(q.item))
     this.last = ordered(all, this.fixed ? undefined : p.order[partKey(at)])
     const on = arranging() && !this.fixed
     const seen = this.last.filter((q) => {
@@ -472,6 +481,7 @@ export type Source = {
   /** over the parts, whichever is open */
   always?: () => Item[]
 }
+const ALL = new Set<Board>()
 /** parts that are too many for two lines of buttons are a list */
 const LINES = 10
 export class Board {
@@ -496,6 +506,7 @@ export class Board {
   private sub: Record<string, string> = {}
   private scope: Exclude<Scope, 'one'> = 'all'
   constructor(readonly source: Source) {
+    ALL.add(this)
     onPrefs(() => this.root.isConnected && this.show())
   }
   private part = () => this.source.part?.get() ?? ''
@@ -516,6 +527,15 @@ export class Board {
     this.heads.put(heads.length ? [choice('', sub, heads.map((t) => [t, t] as const), (t) => ((this.sub[part] = t), this.show()), { id: 'head', prefers: heads.length > LINES ? 'list' : 'buttons' })] : []) // prettier-ignore
     this.main.put(items, { only: sub })
     this.root.dataset.part = part
+    this.reset = resetIn(all.filter((q) => sub === undefined || !q.under || q.under === sub).map((q) => q.item), [parts.find(([p]) => p === part)?.[1], sub].filter(Boolean).join(': ')) // prettier-ignore
+    lookAgain()
+  }
+  /** what is seen of it, made as usual again */
+  reset: Reset | null = null
+  /** its own arranging, undone */
+  get straight(): Reset {
+    const at = this.at()
+    return { what: `הסידור של הלחצנים ${SCOPES.find(([s]) => s === this.scope)![1]}`, go: () => arrange((q) => cleared(q, this.scope, at)) }
   }
   private open(p: string) {
     this.source.part!.set(p)
@@ -558,7 +578,6 @@ export class Board {
       choice('אריחים בשורה', String(p.cols ?? 0), [['0', 'לפי המקום'], ['1', '1'], ['2', '2'], ['3', '3']], (n) => arrange((q) => ({ ...q, cols: +n || undefined })), { prefers: 'list' }), // prettier-ignore
       choice('להפוך הכול ל', now ?? 'rule', [['rule', 'לפי הכללים'], ...LOOKS], (l) => arrange((q) => turned(q, this.scope, at, l === 'rule' ? null : (l as Look))), { prefers: 'buttons' }),
       act('לבטל צעד', unarrange, { off: !undoable() }),
-      act('לאפס', () => arrange((q) => cleared(q, this.scope, at))),
       act('סיימתי לסדר', () => (shut(), setArranging(false)), { main: true }),
     ]
   }
@@ -573,3 +592,9 @@ export function boardOf(source: Source): Board {
   BOARDS.set(source.tab, b)
   return b
 }
+resetsHere(() => {
+  const seen = [...ALL].filter((b) => b.root.isConnected && b.root.offsetParent)
+  if (arranging()) return seen[0]?.straight ?? null
+  const l = seen.flatMap((b) => b.reset ?? [])
+  return l.length ? { what: l.map((q) => q.what).join(', '), off: l.every((q) => q.off), go: () => l.forEach((q) => q.off || q.go()) } : null
+})
