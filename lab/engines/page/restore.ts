@@ -6,7 +6,8 @@ import type { Place } from '../place/engine'
 import { keep, NEW, type Kept } from '../place/keep'
 import type { PlaceStage } from '../place/stage'
 import type { Things } from './things'
-import { chip, el, h, row } from './ui'
+import type { Item } from './field'
+import { chip, el, row } from './ui'
 
 // The place tab's own panel for putting a place right in steps: what is shown of base/restore.ts. A tap on a step does one
 // deed of it: the camera goes near, the place is made anew a little at a time behind it, a puff rises where the work is and
@@ -177,10 +178,10 @@ export class Restore {
   }
 
   // ── the panel ──
-  /** The panel's part: its heading and its rows. The same elements each time, so a bar moves and a row keeps the finger. */
-  panel(): HTMLElement[] {
+  /** The panel's part: its rows. The same elements each time, so a bar moves and a row keeps the finger. */
+  panel(): Item[] {
     this.draw()
-    return [h('שיפוץ'), this.box]
+    return [this.box]
   }
   private draw(did?: Step) {
     const all = this.needs().filter((n) => n.any)

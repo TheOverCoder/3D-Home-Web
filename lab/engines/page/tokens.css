@@ -1,0 +1,98 @@
+/* The one language of the page: every size, colour, corner, time and layer of page.css is one of these. A new look is a change
+   here; a value written raw there fails tokens.test.ts. */
+:root {
+  color-scheme: light dark;
+
+  /* ── what a thing is ── */
+  --bg: light-dark(#fffaf0, #1c2421);
+  --card: light-dark(#fff, #28332f);
+  --ink: light-dark(#22322b, #f3efe4);
+  --soft: light-dark(#5b6a62, #b3beb5);
+  --line: light-dark(#22322b26, #f3efe42e);
+  /* pressed, chosen */
+  --on: light-dark(#22322b, #f3efe4);
+  --off: light-dark(#fffaf0, #1c2421);
+  /* the one colour that calls: the main press, how far a slide is */
+  --hot: #d9572f;
+  --fill: light-dark(#d9572f2e, #d9572f66);
+  --good: #2f7a3b;
+  --bad: #b93a1f;
+  --fine: light-dark(#2f6b35, #9fd3a2);
+  --veil: #0008;
+
+  /* ── what lies over the picture: the same by day and by night ── */
+  --sky: #a9d0c4;
+  --paper: #fffdf7;
+  --glass: #fffdf7e0;
+  --on-paper: #22322b;
+  --on-paper-soft: #5b6a62;
+  --on-hot: #fff;
+  --shine: #fff9;
+  --sheet: #dfe8df;
+  --wheel: conic-gradient(#e55, #ec5, #5b6, #4bd, #75d, #e55);
+  /* a day, from midnight to midnight */
+  --day: linear-gradient(to left, #1b2547 18%, #ffb98a 27%, #bfe3f2 38%, #cdeaf5 64%, #f08a5b 75%, #1b2547 84%);
+  --lift: 0 3px 16px #0005;
+  --lift-s: 0 1px 5px #0004;
+  --ring: inset 0 0 0 1px #0002;
+
+  /* ── what they did, on a day's lane ── */
+  --do: light-dark(#8fa79b, #6f857b);
+  --walk: light-dark(#c3d0c8, #4b5c54);
+  --in: light-dark(#dfe5da, #36433d);
+  --sleep: light-dark(#4a5b76, #93a4c4);
+
+  /* ── words ── */
+  --font: Rubik, Arial, sans-serif;
+  --t-1: 13px;
+  --t-2: 15px;
+  --t-3: 16px;
+  --t-4: 18px;
+  --t-5: 23px;
+  --t-6: 64px;
+
+  /* ── room between ── */
+  --s-1: 2px;
+  --s-2: 4px;
+  --s-3: 6px;
+  --s-4: 8px;
+  --s-5: 12px;
+  --s-6: 16px;
+  --s-7: 24px;
+  --s-8: 48px;
+
+  /* ── corners ── */
+  --r-1: 4px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-4: 20px;
+  --r-pill: 99px;
+
+  /* ── what a finger presses ── */
+  --tap: 44px;
+  --tile: 54px;
+  /* the narrowest a tile is */
+  --least: 158px;
+  --edge: 1.5px;
+
+  /* ── the page ── */
+  --nav: 54px;
+  --stage: max(44svh, 240px);
+
+  /* ── time ── */
+  --fast: 0.12s;
+  --slow: 0.5s;
+
+  /* ── what lies over what ── */
+  --z-in: 1;
+  --z-bar: 2;
+  --z-stage: 3;
+  --z-head: 4;
+  --z-drawer: 6;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

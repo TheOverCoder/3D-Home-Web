@@ -37,7 +37,7 @@ function setup() {
       this.plan = p
     },
   }
-  document.body.append(...fix.panel())
+  document.body.append(...(fix.panel() as Node[]))
   return { fix, stage, whole }
 }
 const all = () => document.querySelector<HTMLButtonElement>('.fixall')!

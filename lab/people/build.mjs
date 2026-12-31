@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { bundle } from '../engines/base/kit.mjs'
+import { scan } from '../engines/base/scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const run = promisify(execFile)
@@ -50,6 +51,8 @@ if (does('bake') || want.includes('join')) {
   cpSync(path.join(b, 'parts.json'), path.join(out, 'p/parts.json'))
 }
 if (does('app')) {
+  // (whatever engines there are now: page/scanned.ts)
+  scan()
   await bundle(path.join(here, '../engines/page/main.ts'), path.join(out, 'app.js'), 'browser', true)
   await bundle(path.join(here, '../engines/clothes/tailor.worker.ts'), path.join(out, 'tailor.js'), 'browser', true)
   await bundle(path.join(here, 'engine/cut.worker.ts'), path.join(out, 'cut.js'), 'browser', true)
@@ -57,7 +60,14 @@ if (does('app')) {
   // (which page this is, for the reports that are kept: the commit, and when it was made)
   const { stdout } = await run('git', ['rev-parse', '--short', 'HEAD'], { cwd: here }).catch(() => ({ stdout: '' }))
   const build = `${stdout.trim()} ${new Date().toISOString().slice(0, 16)}`.trim()
-  writeFileSync(path.join(out, 'index.html'), readFileSync(path.join(here, '../engines/page/index.html'), 'utf8').replace('<html ', `<html data-build="${build}" `))
+  const page = (f) => readFileSync(path.join(here, '../engines/page', f), 'utf8')
+  const css = `<style>\n${page('tokens.css')}${page('page.css')}</style>`
+  writeFileSync(
+    path.join(out, 'index.html'),
+    page('index.html')
+      .replace('<html ', `<html data-build="${build}" `)
+      .replace(/<style>[^]*?<\/style>/, () => css),
+  )
   console.log('the page is built')
 }
 if (does('pictures')) {

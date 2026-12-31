@@ -7,9 +7,10 @@ import { CLOTH_KINDS, clothOf, type ClothKind } from '../cloth/patterns'
 import type { Fabric } from '../cloth/swatch'
 import { settled } from '../base/engine'
 import { fitAll, usual, type Values } from '../base/rows'
+import { choice } from './field'
 import { guestOf } from './guests'
 import { Panel } from './panel'
-import { $, chip, h, row } from './ui'
+import { $ } from './ui'
 
 // The cloth engine on the person who stands there: one garment at a time, its cloth, colours and sewing.
 
@@ -60,33 +61,21 @@ const take = (s: Slot) => {
   const w = creator.get().parts[s]
   if (panel && w) panel.start({ v: cloth.v, engine: cloth.id, seed: 1, values: valuesOf(w) })
 }
+export const clothPanel = () =>
+  (panel ??= new Panel(cloth, $('panel'), (r) => put(cloth.make(r.values, r.seed)), tools, undefined, {
+    head: () => {
+      const on = worn()
+      if (!on.length) return []
+      const go = (s: string) => {
+        take(s as Slot)
+        panel!.show()
+      }
+      return [choice('של איזה בגד', slot, on.map((s) => [s, creator.cards().get(creator.get().parts[s]!.id)!.name] as const), go, { id: '^garment' })] // prettier-ignore
+    },
+  }))
 export function clothTab(on?: Slot) {
   if (on) slot = on
-  panel ??= new Panel(
-    cloth,
-    $('panel'),
-    (r) => put(cloth.make(r.values, r.seed)),
-    tools,
-    undefined,
-    undefined,
-    () => {
-      const on = worn()
-      return on.length
-        ? [
-            h('של איזה בגד'),
-            row(
-              ...on.map((s) =>
-                chip(creator.cards().get(creator.get().parts[s]!.id)!.name, s === slot, () => {
-                  take(s)
-                  panel!.show()
-                }),
-              ),
-            ),
-          ]
-        : []
-    },
-  )
-  const p = panel
+  const p = clothPanel()
   if (!worn().includes(slot)) slot = worn()[0] ?? 'top'
   take(slot)
   lodge(guestOf(p))

@@ -15,6 +15,9 @@ import * as S from '../sim/acts'
 import * as W from '../sim/world'
 import { Clock, hidden, refsFor } from './doing'
 import { filmBar } from './film'
+import { boardOf } from './board'
+import { act, choice, head, many, range, toggle, type Item } from './field'
+import { settingField } from './setting'
 import { $, chip, copy, el, h, keep, kept, row } from './ui'
 
 // The tab "סימולטור": acts, on whom, how, and a press. Each is judged on the very body that then does it on the stage, stopped
@@ -45,8 +48,6 @@ let days: { v: Values; q: Lived; asked: string[]; strips: W.Strip[] } | null = n
 let none = ''
 /** which of the report is open */
 let one = 0
-let text = ''
-let tag = ''
 let here = false
 let ready = false
 let run: { n: number; stop: boolean; skip: boolean; step?: Step } | null = null
@@ -401,138 +402,95 @@ const set = (to: Partial<S.Setup>) => {
   store()
   show()
 }
-const whole = (name: string, now: number | string, go: (v: string) => void) => {
-  const i = el('input', { type: 'text', inputMode: 'numeric', value: String(now) })
-  i.onchange = () => go(i.value)
-  return el('label', {}, name, i)
-}
-const line = (...k: Node[]) => Object.assign(row(...k), { className: 'row line' })
-const hot = (t: string, go: () => void, off = false) => Object.assign(chip(t, false, go), { className: 'hot wide', disabled: off })
 const plural = (n: number, a: string, b: string) => (n === 1 ? a : `${n} ${b}`)
 
-/** The acts to choose from: a search, the tags, and what they leave. */
-function picker(): Node[] {
-  const full = s.acts.length >= S.MOST.acts
-  const list = el('div', { className: 'found' })
-  const find = el('input', { type: 'text', placeholder: 'חיפוש: לשתות, מטאטא, ריקוד…', value: text })
-  find.setAttribute('aria-label', 'חיפוש פעולה')
-  const draw = () => {
-    const { acts, tags } = S.found(text, tag)
-    const l = tags.length && text ? [...new Set([...acts, ...tags.flatMap((t) => S.found('', t.id).acts)])] : acts
-    const some = text || tag ? l : []
-    const more = some.length - 40
-    list.replaceChildren(
-      ...some.slice(0, 40).map((a) => {
-        const on = s.acts.includes(a.id)
-        const b = chip(a.label, on, () => set({ acts: on ? s.acts.filter((q) => q !== a.id) : [...s.acts, a.id] }))
-        b.disabled = !on && full
-        return b
-      }),
-      ...(some.length ? [] : [say(text || tag ? 'אין פעולה כזאת.' : 'כותבים מילה, או בוחרים תגית.')]),
-      ...(more > 0 ? [say(`ועוד ${more}. כדאי לחפש במילה.`)] : []),
-    )
+/** The acts to choose from, by their tags. */
+function picker(): Item[] {
+  const all = [...ACTS.values()]
+  const kinds = (TAGS as readonly Tag[])
+    .map((t) => ({ id: t.id, label: `${t.emoji} ${t.id === 'all' ? 'כולם' : t.label}`, ids: new Set(all.filter((a) => a.tags?.includes(t.id as never)).map((a) => a.id)) }))
+    .filter((k) => k.ids.size)
+  const random = () => {
+    const l = new Set<string>()
+    while (l.size < 5) l.add(all[Math.floor(Math.random() * all.length)].id)
+    set({ acts: [...l] })
   }
-  find.oninput = () => {
-    text = find.value
-    draw()
-  }
-  draw()
-  const tagged = (TAGS as readonly Tag[]).filter((t) => S.found('', t.id).acts.length)
   return [
-    ...(s.acts.length
-      ? [
-          row(
-            ...s.acts.map((id) =>
-              Object.assign(
-                chip(`${ACTS.get(id)!.label} ✕`, true, () => set({ acts: s.acts.filter((q) => q !== id) })),
-                { ariaLabel: `להוריד: ${ACTS.get(id)!.label}` },
-              ),
-            ),
-          ),
-        ]
-      : [say('עוד לא נבחרה פעולה.')]),
-    row(
-      chip('🎲 חמש אקראיות', false, () => {
-        const all = [...ACTS.keys()]
-        const l = new Set<string>()
-        while (l.size < 5) l.add(all[Math.floor(Math.random() * all.length)])
-        set({ acts: [...l] })
-      }),
-      ...(s.acts.length ? [chip('לנקות', false, () => set({ acts: [] }))] : []),
+    many(
+      'פעולות',
+      s.acts,
+      all.map((a) => ({ id: a.id, label: a.label })),
+      (acts) => set({ acts }),
+      { most: S.MOST.acts, kinds },
     ),
-    ...(full ? [say(`עד ${S.MOST.acts} פעולות בפעם אחת.`)] : []),
-    find,
-    line(
-      ...tagged.map((t) =>
-        chip(`${t.emoji} ${t.id === 'all' ? 'כולם' : t.label}`, tag === t.id, () => {
-          tag = tag === t.id ? '' : t.id
-          show()
-        }),
-      ),
-    ),
-    list,
+    act('חמש אקראיות', random),
+    // (what was chosen, each to be taken off by a press)
+    ...(s.acts.length ? [row(...s.acts.map((id) => off(ACTS.get(id)!)))] : []),
   ]
 }
-const modes = () =>
-  row(
-    ...(
-      [
-        ['acts', 'לבדוק פעולות'],
-        ['world', 'עולם חי'],
-      ] as const
-    ).map(([id, t]) =>
-      chip(t, mode === id, () => {
-        mode = id
-        store()
-        show(true)
-      }),
-    ),
+const off = (a: Act) =>
+  Object.assign(
+    chip(`${a.label} ✕`, true, () => set({ acts: s.acts.filter((q) => q !== a.id) })),
+    { ariaLabel: `להוריד: ${a.label}` },
   )
+const modes = () =>
+  choice(
+    'מה בודקים',
+    mode,
+    [
+      ['acts', 'לבדוק פעולות'],
+      ['world', 'עולם חי'],
+    ],
+    (id) => {
+      mode = id as typeof mode
+      store()
+      show(true)
+    },
+    { prefers: 'buttons' },
+  )
+export const simBoard = () => boardOf({ tab: `sim-${mode}`, items: mode === 'acts' ? setActs : setWorld })
+const sets = (): Node[] => {
+  const b = simBoard()
+  b.show()
+  return [b.root]
+}
 const VIEWS: Record<View, () => Node[]> = {
-  set: () => (mode === 'acts' ? setActs() : setWorld()),
+  set: () => sets(),
   run: () => [el('div', { id: 'goes' }), el('div', { id: 'grid' })],
-  report: () => (report ? told(report) : setActs()),
+  report: () => (report ? told(report) : sets()),
   one: () => oneOf(report!, one),
   live: () => [h('חיים שם את הימים'), say('כל אחד בוחר לבד מה לעשות, רבע שעה אחרי רבע שעה.'), el('div', { id: 'goes' })],
-  days: () => (days ? daysOf(days) : setWorld()),
+  days: () => (days ? daysOf(days) : sets()),
 }
-function setActs(): Node[] {
+function setActs(): Item[] {
   const people = s.who === 'bodies' ? 4 : s.who === 'me' ? 1 : s.people
   const ways = s.acts.reduce((n, id) => n + S.waysOf(ACTS.get(id)!, s).length, 0)
   const n = ways * people
   return [
     modes(),
     say('בוחרים פעולות ומי עושה אותן. כל אחת נמדדת על הגוף של מי שעושה אותה, ורואים אותה כאן למעלה. בסוף יוצא דוח.'),
-    hot(n ? `להריץ: ${plural(n, 'הדגמה אחת', 'הדגמות')}` : 'להריץ', () => void start(), !n),
-    ...(report ? [row(chip(`הדוח האחרון · ${when(report.at)}`, false, () => step('report')))] : []),
-    h('מה עושים'),
+    act(n ? `להריץ: ${plural(n, 'הדגמה אחת', 'הדגמות')}` : 'להריץ', () => void start(), { id: 'run', main: true, off: !n }),
+    ...(report ? [act(`הדוח האחרון · ${when(report.at)}`, () => step('report'), { id: 'last' })] : []),
+    head('מה עושים'),
     ...picker(),
-    h('מי עושה'),
-    row(...S.PEOPLE.map(([id, t]) => chip(t, s.who === id, () => set({ who: id })))),
+    head('מי עושה'),
+    choice('מי', s.who, S.PEOPLE, (who) => set({ who: who as S.Setup['who'] })),
     ...(s.who === 'random'
       ? [
-          el(
-            'div',
-            { className: 'sets' },
-            whole(`כמה אנשים (עד ${S.MOST.people})`, s.people, (q) => set({ people: q as never })),
-            whole('מאדם מספר', s.from, (q) => set({ from: q as never })),
-          ),
-          row(chip('🎲 אנשים אחרים', false, () => set({ from: 1 + Math.floor(Math.random() * 1e6) }))),
+          range('כמה אנשים', s.people, [1, S.MOST.people], String, (n, live) => live || set({ people: n }), { step: 1, usual: S.USUAL.people }),
+          range('מאדם מספר', s.from, [1, 9_999_999], String, (from) => set({ from }), { step: 1 }),
+          act('אנשים אחרים', () => set({ from: 1 + Math.floor(Math.random() * 1e6) })),
         ]
       : [say(s.who === 'bodies' ? `${Object.values(BODY).join(', ')}: מה שעובד על ארבעתם עובד כמעט על כולם.` : 'מי שמופיע בלשונית „דמויות”, כמו שהוא עכשיו.')]),
-    h('איך'),
-    row(
-      chip('גם בישיבה', s.chair, () => set({ chair: !s.chair })),
-      chip('גם בהליכה', s.walk, () => set({ walk: !s.walk })),
-    ),
-    row(
-      chip('להראות כל הדגמה', s.watch, () => set({ watch: true })),
-      chip('רק תוצאות, מהר', !s.watch, () => set({ watch: false })),
-    ),
+    head('איך'),
+    toggle('גם בישיבה', s.chair, (chair) => set({ chair })),
+    toggle('גם בהליכה', s.walk, (walk) => set({ walk })),
+    toggle('להראות כל הדגמה', s.watch, (watch) => set({ watch })),
+    ...(s.watch ? [] : [say('רק תוצאות, מהר.')]),
   ]
 }
-function setWorld(): Node[] {
-  const put = (id: string, to: string) => {
+function setWorld(): Item[] {
+  const put = (id: string) => (to: number | string) => {
     v = W.worldOf({ ...v, [id]: to })
     store()
     show()
@@ -540,20 +498,12 @@ function setWorld(): Node[] {
   return [
     modes(),
     say('לא אומרים להם מה לעשות. בוחרים מקום וימים, הם חיים אותם לבד, ורואים מתי ואיפה כל פעולה קרתה. אם לא קרתה, כתוב למה.'),
-    hot('להריץ', () => void liveOn()),
+    act('להריץ', () => void liveOn(), { id: 'run', main: true }),
     ...(none ? [say(none, 'verdict')] : []),
-    ...(days ? [row(chip('התוצאה האחרונה', false, () => step('days')))] : []),
-    h('איפה ומתי'),
-    el(
-      'div',
-      { className: 'sets' },
-      ...W.SETTINGS.flatMap((q): Node[] =>
-        q.kind === 'number'
-          ? [whole(q.id === 'from' ? 'מקום מספר' : `${q.id === 'days' ? 'כמה ימים' : q.label} (עד ${q.max})`, v[q.id], (to) => put(q.id, to))]
-          : [el('h3', { textContent: q.label }), row(...q.options.map(([id, t]) => chip(t, v[q.id] === id, () => put(q.id, id))))],
-      ),
-    ),
-    h('אילו פעולות מחפשים'),
+    ...(days ? [act('התוצאה האחרונה', () => step('days'), { id: 'last' })] : []),
+    head('איפה ומתי'),
+    ...W.SETTINGS.map((q) => settingField({ ...q, label: q.id === 'from' ? 'מקום מספר' : q.id === 'days' ? 'כמה ימים' : q.label }, v[q.id], put(q.id))),
+    head('אילו פעולות מחפשים'),
     say('אפשר גם בלי: אז רואים רק את היום של כל אחד.'),
     ...picker(),
   ]

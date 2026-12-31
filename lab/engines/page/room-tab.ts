@@ -4,16 +4,16 @@ import type { Act } from '../motion/act'
 import { actList, drawRound } from './doing-tab'
 import { many } from './doing'
 import { actsIn, fill, hereOf, roomsWith, tagsOf, WORDS, type Here } from './room-tags'
-import { el, h, row } from './ui'
+import { choice, type Item } from './field'
+import { el, row } from './ui'
 
 // Over the room's panel: what the room is for (its # words), a row of # to choose rooms by, and what is done in such a
 // place: the behaviour tab's own list of acts, each with the piece it needs in its circle; a press plays it there.
 
-/** A word as a chip in its colour: `#סלון`. With `go` it is pressed; `on`: it is the one chosen. */
-function word(t: AreaTag, go?: () => void, on = false): HTMLElement {
-  const b = el(go ? 'button' : 'span', { className: 'hash', textContent: `#${t.label}`, title: t.means })
+/** A word in its colour: `#סלון`. */
+function word(t: AreaTag): HTMLElement {
+  const b = el('span', { className: 'hash', textContent: `#${t.label}`, title: t.means })
   b.style.setProperty('--c', fill(t.colour))
-  if (go) Object.assign(b, { type: 'button', onclick: go }).setAttribute('aria-pressed', String(on))
   return b
 }
 export class RoomWords {
@@ -46,14 +46,19 @@ export class RoomWords {
     requestAnimationFrame(pump)
   }
   /** What stands over the panel. */
-  head(): Node[] {
-    const press = (id: AreaTagId) => {
-      this.only = this.only === id ? null : id
+  head(): Item[] {
+    const press = (id: string) => {
+      this.only = (id || null) as AreaTagId | null
       this.chose(!!this.only && !roomsWith(this.only).includes(this.room() as never))
     }
-    const line = el('div', { className: 'row line' })
-    line.append(...WORDS.map((t) => word(t, () => press(t.id as AreaTagId), this.only === t.id)))
     this.fill()
-    return [row(el('b', { textContent: 'החדר הזה:' }), ...tagsOf(this.room()).map((t) => word(t))), h('רק חדרים עם'), line, this.acts]
+    return [
+      row(el('b', { textContent: 'החדר הזה:' }), ...tagsOf(this.room()).map((t) => word(t))),
+      choice('רק חדרים עם', this.only ?? '', [{ id: '', label: 'כל החדרים' }, ...WORDS.map((t) => ({ id: t.id, label: `#${t.label}`, tint: fill(t.colour), more: t.means }))], press, {
+        id: '^only',
+      }),
+    ]
   }
+  /** What is done there: a part of the panel. */
+  foot = (): Item[] => [this.acts]
 }

@@ -1,0 +1,25 @@
+# The page's controls
+
+One language for every control of every tab, read out of the data. A tab says **what** can be told (fields); how it looks,
+where it stands and whether it is seen are the rules' and the user's.
+
+## How it goes
+
+1. **Scan** (`../base/scan.mjs` → `scanned.ts`): every file of `lab/engines` that exports an `Engine` is found when the page is
+   built, and has a tab. A new engine, row, option, style, act, tag or part of a person is on the page with nothing written here.
+   `scanned.test.ts` fails when the list on disk is old (`node lab/engines/base/scan.mjs` writes it).
+2. **Fields** (`field.ts`): five kinds a hand can tell (`range`, `choice`, `many`, `toggle`, `colour`), and `act`, a press. An
+   engine's rows become fields by themselves (`panel.ts`); a tab of its own makes them with the same few functions.
+3. **Looks** (`look.ts`, no DOM): every kind can be a list, a slider or buttons. Which one: the control's own choice, else its
+   part's, else the tab's, else the whole page's, else the rule of its kind. The user's order holds; what is new comes in after
+   whatever it followed.
+4. **Board** (`board.ts`): draws them, all as one tile (a name, a value, a step to each side), changes a tile in place, opens
+   one sheet for every list, and in the arranging mode moves, pins, hides and turns them.
+5. **Kept** (`ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user where the browser keeps nothing.
+
+## The rules of the look
+
+- One tile: `--tile` high, its name small over its value, `--tap` for whatever a finger presses. Never a line that scrolls sideways.
+- By itself: a number and a yes/no are sliders, a choice and a colour are lists. Of two options a press changes to the other.
+- A part with many fields under headings shows one heading at a time.
+- A size, a colour, a corner or a time is a token of `tokens.css`; `tokens.test.ts` fails on a raw one in `page.css`.

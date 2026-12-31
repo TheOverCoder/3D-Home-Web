@@ -27,8 +27,8 @@ let sewing: Panel<unknown> | null = null
 let due = 0
 /** the kind of garment each slot begins with */
 const FIRST: Partial<Record<Slot, string>> = { top: 'top', bottom: 'trousers', over: 'jacket', neck: 'scarf', socks: 'socks', hat: 'hat', shoes: 'shoes' }
-export function clothesTab(on?: Slot) {
-  sewing ??= new Panel(
+export const clothesPanel = () =>
+  (sewing ??= new Panel(
     clothes,
     $('panel'),
     (r, live) => {
@@ -37,10 +37,10 @@ export function clothesTab(on?: Slot) {
       due = window.setTimeout(() => creator.sew({ values: r.values, style: r.style }), live ? 260 : 0)
     },
     tools,
-    undefined,
     11,
-  )
-  const p = sewing
+  ))
+export function clothesTab(on?: Slot) {
+  const p = clothesPanel()
   const was = on && (creator.get().made?.[on] as Sewn | undefined)
   if (was) p.start({ v: clothes.v, engine: clothes.id, seed: 1, style: was.style, values: was.values })
   else if (on && FIRST[on]) p.start({ v: clothes.v, engine: clothes.id, seed: 1, values: settled(clothes, { ...usual(clothes.rows), kind: FIRST[on]! }) })
@@ -49,12 +49,13 @@ export function clothesTab(on?: Slot) {
 }
 
 let moving: Panel<unknown> | null = null
+const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => {
+  creator.stage.leave()
+  creator.stage.move(r.values, r.seed)
+}
+export const motionPanel = () => (moving ??= new Panel(motion, $('panel'), go, tools, 5))
 export function motionTab() {
-  const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => {
-    creator.stage.leave()
-    creator.stage.move(r.values, r.seed)
-  }
-  moving ??= new Panel(motion, $('panel'), go, tools, undefined, 5)
-  lodge(guestOf(moving))
-  go(moving.now)
+  const p = motionPanel()
+  lodge(guestOf(p))
+  go(p.now)
 }

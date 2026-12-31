@@ -14,18 +14,6 @@ export const chip = (t: string, on: boolean, go: () => void) => {
   b.setAttribute('aria-pressed', String(on))
   return b
 }
-/** `done`: the finger let go. */
-export function slider(name: string, v: number, [a, b]: [number, number], text: (v: number) => string, go: (v: number) => void, done: () => void, step = (b - a) / 100) {
-  const out = el('output', { textContent: text(v) })
-  const i = el('input', { type: 'range', min: String(a), max: String(b), step: String(step), value: String(v) })
-  i.setAttribute('aria-label', name)
-  i.oninput = () => {
-    out.textContent = text(+i.value)
-    go(+i.value)
-  }
-  i.onchange = done
-  return el('label', { className: 'sl' }, el('b', { textContent: name }), i, out)
-}
 /** Dots of colour, and any other. `live`: while the colour is still being looked for. */
 export function dots(list: readonly string[], now: string | null | undefined, name: string, go: (c: string, live: boolean) => void, done: () => void) {
   const box = row()
@@ -45,6 +33,9 @@ export function dots(list: readonly string[], now: string | null | undefined, na
 }
 /** What the browser would not keep (a private window, an app's own frame, no room left): it is here as long as the page is open. */
 const held = new Map<string, string>()
+let told: (k: string) => void = () => {}
+/** Whoever keeps it elsewhere too (./cloud.ts) is told what was kept. */
+export const onKept = (f: (k: string) => void) => (told = f)
 export const keep = (k: string, v: unknown) => {
   const text = JSON.stringify(v) ?? 'null'
   try {
@@ -53,6 +44,7 @@ export const keep = (k: string, v: unknown) => {
   } catch {
     held.set(k, text)
   }
+  told(k)
 }
 export const kept = <T>(k: string): T | null => {
   try {
@@ -68,3 +60,5 @@ export function copy(box: HTMLTextAreaElement, note: HTMLElement) {
   if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => (note.textContent = 'הועתק. אפשר להדביק בשיחה.'), no)
   else no()
 }
+/** Less motion, as the device asks. */
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches

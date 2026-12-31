@@ -5,7 +5,7 @@ import { bush } from './bush'
 import { cactus } from './cactus'
 import { log, mushroom, rock, stump } from './ground'
 import { fern, flower, grass, reeds, waterLily } from './herbs'
-import { ROWS, STYLES } from './rows'
+import { KINDS, kindOf, ROWS, STYLES } from './rows'
 import { tree } from './tree'
 import { settleTree } from './trees.rows'
 import { vine } from './vine'
@@ -54,5 +54,15 @@ function settle(v: Values): Values {
   if (o.kind === 'log') o.logThick = Math.min(o.logThick as number, (o.logLong as number) * 0.28)
   return o
 }
-const nature: Engine<Thing> = { id: 'nature', title: 'טבע', v: 1, rows: ROWS, styles: STYLES, most: 3500, settle, make: (v, seed) => grow(v, seed) }
+const nature: Engine<Thing> = {
+  id: 'nature',
+  title: 'טבע',
+  v: 1,
+  rows: ROWS,
+  styles: STYLES,
+  sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1],
+  most: 3500,
+  settle,
+  make: (v, seed) => grow(v, seed),
+}
 export default nature

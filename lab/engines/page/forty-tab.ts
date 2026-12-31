@@ -8,6 +8,8 @@ import { MOODS } from '../../people/engine/recipe'
 import { cardsIn } from '../checks/lived'
 import motion from '../motion/engine'
 import { COUNT, FORTY, fortyOf, textOf, type Mark, type Marks, type One } from './forty'
+import { boardOf } from './board'
+import { act, range } from './field'
 import { chip, copy, el, keep, kept, row } from './ui'
 
 // "40 אנשים לשיפוט" in the checks' tab: forty people out of one number, each a picture that is drawn once, and one of them large
@@ -141,8 +143,11 @@ export class Forty {
   }
   private draw() {
     const marks = this.marks()
-    const input = el('input', { type: 'text', inputMode: 'numeric', value: String(this.n) })
-    input.onchange = () => this.go(Math.min(9_999_999, Math.max(1, Math.round(Number(input.value)) || 1)))
+    const board = boardOf({
+      tab: 'forty',
+      items: () => [range('מספר', this.n, [1, 9_999_999], String, (n) => this.go(n), { step: 1 }), act('עוד 40', () => this.go((this.n % 9_999_999) + 1))],
+    })
+    board.show()
     const note = el('p', { className: 'note' })
     note.setAttribute('role', 'status')
     const text = el('textarea', { readOnly: true, rows: 4, value: textOf(this.n, this.all, marks, document.documentElement.dataset.build) })
@@ -150,7 +155,7 @@ export class Forty {
     this.root.replaceChildren(
       el('h1', { textContent: '40 אנשים לשיפוט' }),
       el('p', { className: 'note', textContent: 'לחיצה על מישהו מראה אותו גדול, ושם מסמנים ✓ או ✗. אותו מספר נותן תמיד את אותם 40.' }),
-      el('div', { className: 'row world' }, el('label', {}, 'מספר', input), chip('עוד 40', false, () => this.go((this.n % 9_999_999) + 1))), // prettier-ignore
+      board.root,
       el('p', { className: 'note', id: 'forty-says' }),
       ...(this.all.length && Object.keys(marks).length ? [row(chip('להעתיק מה שסימנתי', false, () => copy(text, note))), note, text] : []),
       el('div', { className: 'forty' }, ...this.all.map((q) => this.card(q, marks[q.k]))),

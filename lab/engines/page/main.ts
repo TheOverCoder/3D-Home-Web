@@ -11,27 +11,25 @@ import type { Layout } from '../furniture/layout'
 import type { Thing } from '../base/thing'
 import * as THREE from 'three'
 import type { BufferGeometry } from 'three'
-import buildings from '../buildings/engine'
-import { lines } from '../buildings/line'
-import { yard } from '../buildings/yard'
 import furniture from '../furniture/engine'
 import { clothsOf } from '../furniture/cloths'
 import { furnish, room } from '../furniture/room'
-import nature from '../nature/engine'
-import { land } from '../nature/land'
-import { KINDS, kindOf } from '../nature/rows'
 import { SLOW } from '../checks/cost/check'
 import { cardsIn } from '../checks/lived'
 import { sheetIn, someone } from '../life/who'
 import { ACTS } from '../motion/acts'
 import place, { raise, type Place } from '../place/engine'
 import { PlaceStage } from '../place/stage'
-import toolbox from '../tools/engine'
 import { clothMesh } from '../cloth/thing'
-import { clothTab } from './cloth'
-import { clothesTab, motionTab } from './guests'
+import { clothPanel, clothTab } from './cloth'
+import { cloud } from './cloud'
+import { choice } from './field'
+import { drawHead, type Goal } from './jump'
+import { arranging, onPrefs, setArranging } from './prefs'
+import { ENGINES } from './scanned'
+import { clothesPanel, clothesTab, motionPanel, motionTab } from './guests'
 import { ChecksTab } from './checks-tab'
-import { askFor, askWho, doingTab, leaveDoing } from './doing-tab'
+import { askFor, askWho, doingBoard, doingTab, leaveDoing } from './doing-tab'
 import { Forty } from './forty-tab'
 import type { Show } from '../checks/shape'
 import { Life } from './life'
@@ -41,20 +39,22 @@ import { Restore } from './restore'
 import { RoomWords } from './room-tab'
 import { actRow, Book, choiceOf, OF, recipeOf, type Subject } from './info'
 import { InfoCard } from './info-card'
-import { leaveSim, simState, simTab, simulate } from './sim-tab'
+import { leaveSim, simBoard, simState, simTab, simulate } from './sim-tab'
 import { offered } from './room-tags'
 import { Things } from './things'
-import { $, chip, h, keep, kept, row } from './ui'
+import { $, keep, kept } from './ui'
 
 // The one page: a row of engines at the top; people and what is on them share one stage, all that stands by itself another.
 
-type Tab = { id: string; title: string; open: () => void; leave?: () => void }
+type Tab = Goal & { open: () => void; leave?: () => void }
+const [PEOPLE, WORLD, THINGS] = ['אנשים', 'עולם', 'דברים']
+/** the tabs that are more than an engine's rows; every other engine there is has one by itself (below) */
 const tabs: Tab[] = [
-  { id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) },
-  { id: 'clothes', title: 'בגדים', open: () => (people(), dressed('clothes', clothesTab)) },
-  { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), dressed('cloth', clothTab)) },
-  { id: 'motion', title: 'תנועה', open: () => (people(), motionTab()) },
-  { id: 'doing', title: 'התנהגות', open: () => (people(), doingTab()), leave: leaveDoing },
+  { id: 'people', title: 'דמויות', group: PEOPLE, board: () => creator.board, open: () => (people(), lodge(null)) },
+  { id: 'clothes', title: 'בגדים', group: PEOPLE, board: () => clothesPanel().board, open: () => (people(), dressed('clothes', clothesTab)) },
+  { id: 'cloth', title: 'בדים וצבעים', group: PEOPLE, board: () => clothPanel().board, open: () => (people(), dressed('cloth', clothTab)) },
+  { id: 'motion', title: 'תנועה', group: PEOPLE, board: () => motionPanel().board, open: () => (people(), motionTab()) },
+  { id: 'doing', title: 'התנהגות', group: PEOPLE, board: doingBoard, open: () => (people(), doingTab()), leave: leaveDoing },
 ]
 
 const people = () => {
@@ -68,6 +68,8 @@ const dressed = (id: string, open: () => void) => (creator.cards().size ? open()
 // ── what stands by itself ──
 let stage: Things | null = null
 let live: Panel<unknown> | null = null
+/** what the dice throw first, where another number shows it better */
+const FIRST: Record<string, number> = { nature: 24 }
 /** `from`: from which side it is looked at (a room has walls on two sides) */
 function thing(e: Engine<Thing>, from: number | null = null): Tab {
   let panel: Panel<Thing> | null = null
@@ -93,17 +95,20 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
       }
     })
   }
+  const panelOf = () =>
+    (panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, FIRST[e.id] ?? 7, e === rooms ? { head: () => words.head(), parts: { 'מה עושים כאן': words.foot } } : {}))
   return {
     id: e.id,
     title: e.title,
+    group: THINGS,
+    board: () => panelOf().board,
     open() {
       $('e-people').hidden = true
       $('e-things').hidden = false
       stage ??= new Things($<HTMLCanvasElement>('world'))
       settle()
       stage.from = from
-      panel ??= new Panel(e, $('panel2'), (_, moving) => make(moving), tools, undefined, e === plants ? 24 : 7, e === rooms ? () => words.head() : undefined)
-      live = panel
+      const panel = (live = panelOf())
       $('name2').textContent = e.title
       panel.show()
       tools()
@@ -162,7 +167,16 @@ const placeTab = (): Tab => {
     const now = KEPT.filter(([name, y, n]) => y === years && n === neglect && name !== 'שופץ')
     // (put right is what was done here, not a number: the place's own stay as it was left)
     const on = then || fix?.restored ? 'שופץ' : (now.find(([name]) => name === state) ?? now[0])?.[0]
-    return [h('איך הוא שמור'), row(...KEPT.map((k) => chip(k[0], k[0] === on, () => keptAs(...k)))), ...(fix?.panel() ?? [])]
+    return [
+      choice(
+        'איך הוא שמור',
+        on,
+        KEPT.map(([name]) => [name, name] as const),
+        (id) => keptAs(...KEPT.find(([name]) => name === id)!),
+        { id: '^kept' },
+      ),
+      ...(fix?.panel() ?? []),
+    ]
   }
   const make = async () => {
     const n = ++placing
@@ -225,9 +239,12 @@ const placeTab = (): Tab => {
     }
     if (mine()) $('sewing2').hidden = true
   }
+  const panelOf = () => (panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, 3, { parts: { שיפוץ: keeping } }))
   return {
     id: 'place',
     title: place.title,
+    group: WORLD,
+    board: () => panelOf().board,
     open() {
       $('e-people').hidden = true
       $('e-things').hidden = false
@@ -235,8 +252,7 @@ const placeTab = (): Tab => {
       settle()
       $('e-things').classList.add('place')
       fix ??= new Restore(stage, $('stage2'), tools, again)
-      panel ??= new Panel(place, $('panel2'), (_, moving) => void (moving || make()), tools, undefined, 3, keeping)
-      live = panel
+      const panel = (live = panelOf())
       $('name2').textContent = place.title
       panel.show()
       tools()
@@ -254,6 +270,8 @@ const makeLife = () =>
 const lifeTab: Tab = {
   id: 'life',
   title: 'עולם חי',
+  group: WORLD,
+  board: () => makeLife().board,
   open() {
     $('e-people').hidden = true
     $('e-things').hidden = false
@@ -306,7 +324,7 @@ const showIt = (s: Show) => {
 const checks = new ChecksTab(
   $('checks'),
   showIt,
-  (on) => $('engines').classList.toggle('found', on),
+  (on) => $('where').classList.toggle('found', on),
   new Forty(
     (w, bar) => {
       askWho(w, bar)
@@ -415,6 +433,8 @@ const info = new InfoCard(
   },
 )
 $('i').onclick = () => info.open()
+$('arrange').onclick = () => setArranging(!arranging())
+onPrefs(() => $('arrange').setAttribute('aria-pressed', String(arranging())))
 /** What is on the screen now, for the checks that are always on: how fast it is drawn, a place's days, or a person. */
 let slow = 0
 setInterval(() => {
@@ -443,6 +463,7 @@ setInterval(() => {
 const checksTab: Tab = {
   id: 'checks',
   title: 'בדיקות',
+  group: WORLD,
   open() {
     $('e-people').hidden = $('e-things').hidden = true
     $('e-checks').hidden = false
@@ -453,7 +474,7 @@ const checksTab: Tab = {
     checks.leave()
   },
 }
-tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
+tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', group: WORLD, board: simBoard, open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
 let woven: BufferGeometry | null = null
 /** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
 const words: RoomWords = new RoomWords(
@@ -481,9 +502,15 @@ const rooms: Engine<Thing> = {
     return r.b.done(6, false)
   },
 }
-const plants: Engine<Thing> = { ...nature, sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1] }
-/** the engines of things, each with its tab */
-const made: AnyEngine[] = [buildings, yard, lines, plants, land, rooms, furniture, toolbox]
+/** those with a tab of their own above */
+const OWN = ['clothes', 'cloth', 'motion', 'place']
+/** the order they are met in; one that is not here comes after them */
+const ORDER = ['buildings', 'yard', 'lines', 'nature', 'land', 'room', 'furniture', 'tools']
+const turnOf = (e: AnyEngine) => ORDER.indexOf(e.id) + 1 || ORDER.length + 1
+/** the engines of things, whichever there are (scanned.ts), each with its tab */
+const made: AnyEngine[] = ENGINES.filter((e) => !OWN.includes(e.id))
+  .map((e) => (e.id === room.id ? (rooms as AnyEngine) : e))
+  .sort((a, b) => turnOf(a) - turnOf(b))
 for (const e of made as Engine<Thing>[]) tabs.push(thing(e, e === rooms ? -0.42 : null))
 
 // ── which one ──
@@ -497,15 +524,7 @@ function go(id: string) {
   $('sewing2').hidden = true
   keep('engines:now', now)
   if (location.hash.slice(1).split('/')[0] !== now) history.replaceState(null, '', `#${now}`)
-  $('engines').replaceChildren(
-    ...tabs.map((q) =>
-      Object.assign(
-        chip(q.title, q.id === now, () => go(q.id)),
-        { id: `tab-${q.id}` },
-      ),
-    ),
-  )
-  $('engines').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  drawHead(tabs, now, go)
   scrollTo({ top: 0 })
   t.open()
 }
@@ -522,11 +541,13 @@ creator.toCloth = (s) => {
 const asked = () => location.hash.slice(1).split('/')[0]
 addEventListener('hashchange', () => (now === asked() && now === 'checks' ? checks.open() : go(asked())))
 go(asked() || kept<string>('engines:now') || 'people')
+void cloud()
 ;(window as unknown as { engines: unknown }).engines = {
   go,
   panel: () => live,
   stage: () => stage,
   ids: tabs.map((t) => t.id),
+  board: (id: string) => tabs.find((t) => t.id === id)?.board?.() ?? null,
   place: () => standing,
   life: () => life,
   checks: () => checks,

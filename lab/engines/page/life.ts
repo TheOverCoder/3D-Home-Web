@@ -21,6 +21,8 @@ import type { Now, Show } from '../checks/shape'
 import { begin, line, livesIn, LOOKS, Play, roomsOf, stir, tell, town, wishAt, write } from './joins'
 import { clearSide, faces, dayOf, digits, hourOf, ICONS, pictureOf, sayAt, sift, signAt, touched, words, type Face, type Spot } from './signs'
 import type { Things } from './things'
+import { Board } from './board'
+import { act, choice, head, range, toggle, type Item } from './field'
 import { $, chip, el, h, keep, kept, row } from './ui'
 
 // The tab of the world that runs by itself: five neighbours live a day that is written ahead (../life/write.ts) and played
@@ -88,6 +90,9 @@ type One = {
 export type Visit = Extract<Show, { tab: 'life' }>
 
 export class Life {
+  get board() {
+    return this.ui.board
+  }
   n = kept<number>('life:n') ?? 1
   t = MORNING * HOUR
   pace = 1
@@ -129,6 +134,8 @@ export class Life {
   private told = ''
   private looked = 0
   private painted = ''
+  /** it rains now, as the panel says it */
+  private wet = false
 
   constructor(
     /** the place's stage, for whoever counts and drops it */
@@ -144,7 +151,7 @@ export class Life {
     this.s = s
     this.open = true
     $('e-things').classList.add('life')
-    $('panel2').replaceChildren(this.ui.panel)
+    $('panel2').replaceChildren(this.ui.board.root)
     $('stage2').append(this.ui.signs, this.ui.card, this.ui.shut)
     s.canvas.addEventListener('pointerdown', this.down)
     s.canvas.addEventListener('pointerup', this.up)
@@ -218,7 +225,7 @@ export class Life {
       if (!plan || typeof world === 'string') throw new Error(world as string)
       this.n = n
       if (!visit) keep('life:n', n)
-      this.ui.number.value = String(n)
+      this.ui.board.show()
       if (this.left && !visit) {
         world = { ...world, left: found(things(world), n) }
         plan = await this.slowly(keepAs(plan, tended(plan, began(world), YEARS), n), gone)
@@ -479,7 +486,10 @@ export class Life {
       o.chip.classList.toggle('in', here.hidden)
     }
     this.ui.hour.textContent = digits(t)
-    this.ui.rain.setAttribute('aria-pressed', String(this.raining()))
+    if (this.wet !== this.raining()) {
+      this.wet = !this.wet
+      this.ui.board.show()
+    }
     this.ui.words.textContent = `${words(t)}${dayOf(t) ? ` · יום ${dayOf(t) + 1}` : ''}`
     if (!this.sliding) this.ui.time.value = String(Math.floor(hourOf(t) * 60))
     // (what happened within the last hour)
@@ -766,55 +776,49 @@ export class Life {
     }
     time.onchange = () => (this.sliding = false)
     const go = el('button', { type: 'button', className: 'go', onclick: () => ((this.plays = !this.plays), this.buttons()) })
-    const paces = PACES.map((p) => {
-      const b = chip(`×${p}`, false, () => ((this.pace = p), (this.plays = true), this.buttons()))
-      b.setAttribute('aria-label', `קצב ×${p}`)
-      return b
-    })
     const hour = el('b', { className: 'hour' })
     const said = el('span')
     const people = el('div', { className: 'five' })
     const note = el('p', { className: 'note', role: 'status' })
     const [whose, day] = [h(''), el('ul', { className: 'told' })]
-    const number = el('input', { type: 'text', inputMode: 'numeric', maxLength: 7, value: String(this.n) })
-    number.setAttribute('aria-label', 'מספר העולם')
-    number.onchange = () => {
-      const n = Math.floor(+number.value)
-      if (n > 0 && n !== this.n) void this.make(n)
-      else number.value = String(this.n)
-    }
-    const other = chip('עולם אחר', false, () => void this.make(1 + Math.floor(Math.random() * 99999)))
-    const rain = chip('גשם', false, () => this.pours())
-    const leave = chip('עיירה עזובה', false, () => this.leaves())
-    const state = el('p', { className: 'note', hidden: true })
-    const seasons = SEASONS.map(([m, name]) => chip(name, false, () => this.turns(m)))
+    const state = el('p', { className: 'note' })
     const sprite = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     sprite.setAttribute('class', 'sprite')
     sprite.setAttribute('aria-hidden', 'true')
     sprite.innerHTML = PICTURES.map((p) => `<symbol id="p-${p}" viewBox="0 0 24 24">${ICONS[p]}</symbol>`).join('')
-    const panel = el(
-      'div',
-      { className: 'live' },
-      sprite,
-      el('div', { className: 'clock' }, go, el('div', {}, hour, said), el('div', { className: 'paces' }, ...paces)),
-      el('div', { className: 'round' }, time),
-      people,
-      note,
-      whose,
-      day,
-      h('מזג אוויר'),
-      row(rain, ...seasons),
-      h('העולם'),
-      el('div', { className: 'row world' }, el('label', {}, 'מספר', number), other, leave),
-      state,
-    )
+    const round = el('div', { className: 'live' }, sprite, el('div', { className: 'clock' }, go, el('div', {}, hour, said)), el('div', { className: 'round' }, time))
+    const board = new Board({ tab: 'life', items: () => this.fields(round) })
     const card = el('div', { id: 'card', hidden: true })
     // (an open home is shut by a press on it, and by this, which is always in the same place)
     const shut = Object.assign(
       chip('לסגור את הבית', false, () => this.homes?.shut()),
       { id: 'shut', hidden: true },
     )
-    return { panel, card, shut, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, paces, hour, words: said, people, note, whose, day, number, rain, seasons, leave, state }
+    return { board, card, shut, signs: el('div', { id: 'signs', ariaHidden: 'true' }), time, go, hour, words: said, people, note, whose, day, state }
+  }
+  private fields(round: Node): Item[] {
+    const pace = (p: string) => {
+      this.pace = +p
+      this.plays = true
+      this.buttons()
+    }
+    const { people, note, whose, day, state } = this.ui
+    return [
+      round,
+      choice('קצב', String(this.pace), PACES.map((p) => [String(p), `×${p}`] as const), pace, { prefers: 'buttons' }), // prettier-ignore
+      people,
+      note,
+      whose,
+      day,
+      head('מזג אוויר'),
+      toggle('גשם', this.wet, () => this.pours()),
+      choice('עונה', String(SEASONS.find(([m]) => seasonOf(m) === seasonOf(this.month))![0]), SEASONS.map(([m, name]) => [String(m), name] as const), (m) => this.turns(+m)), // prettier-ignore
+      head('העולם'),
+      range('מספר העולם', this.n, [1, 9_999_999], String, (n) => void (n !== this.n && this.make(n)), { step: 1 }),
+      act('עולם אחר', () => void this.make(1 + Math.floor(Math.random() * 99999))),
+      toggle('עיירה עזובה', this.left, () => this.leaves()),
+      ...(this.left ? [state] : []),
+    ]
   }
   /** Another season: the same place and people, and other days. */
   private turns(month: number) {
@@ -832,11 +836,8 @@ export class Life {
     void this.make(this.wants)
   }
   private buttons() {
-    this.ui.leave.setAttribute('aria-pressed', String(this.left))
-    this.ui.state.hidden = !this.left
-    for (const [k, b] of this.ui.seasons.entries()) b.setAttribute('aria-pressed', String(seasonOf(SEASONS[k][0]) === seasonOf(this.month)))
     this.ui.go.innerHTML = this.plays ? PAUSE : PLAY
     this.ui.go.setAttribute('aria-label', this.plays ? 'לעצור' : 'להמשיך')
-    for (const [k, b] of this.ui.paces.entries()) b.setAttribute('aria-pressed', String(PACES[k] === this.pace))
+    this.ui.board.show()
   }
 }

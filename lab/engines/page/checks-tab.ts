@@ -8,6 +8,9 @@ import { quietly } from './quiet'
 import { loadClips } from '../motion/clips'
 import type { Forty } from './forty-tab'
 import { numberIn } from './forty'
+import { boardOf } from './board'
+import { choice, toggle, type Item } from './field'
+import { settingField } from './setting'
 import { chip, copy, el, h, keep, kept, row } from './ui'
 
 // The tab "בדיקות": a list of the checks (../checks), each with its settings, a press that runs it, and what it found; all that
@@ -165,13 +168,19 @@ export class ChecksTab {
     const bugs = bugsOf(this.last, this.nots())
     const n = (w: number) => bugs.filter((b) => b.weight === w).length
     const ran = CHECKS.some((c) => this.last(c))
-    const always = chip('תמיד פועל', this.always, () => {
-      keep('checks:always', !this.always)
-      this.live = []
-      this.lookedAt = ''
-      this.mark(false)
-      this.draw()
+    const always = boardOf({
+      tab: 'checks',
+      items: () => [
+        toggle('תמיד פועל', this.always, (on) => {
+          keep('checks:always', on)
+          this.live = []
+          this.lookedAt = ''
+          this.mark(false)
+          this.draw()
+        }),
+      ],
     })
+    always.show()
     return [
       el('h1', { textContent: 'בדיקות' }),
       p('לוחצים על בדיקה, מריצים, ורואים מה נמצא. בדיקה רק מסתכלת, ולא משנה כלום.'),
@@ -196,7 +205,7 @@ export class ChecksTab {
         )
       }),
       h('מה שעל המסך עכשיו'),
-      row(always),
+      always.root,
       p('בדיקות קטנות שרצות לבד על מה שמוצג בלשוניות האחרות. כשמשהו לא בסדר, מופיעה נקודה ליד „בדיקות”.'),
       ...(this.always && this.live.length ? this.live.map((q) => this.find(q.check, q.find, { of: true, not: true })) : []),
     ]
@@ -284,46 +293,25 @@ export class ChecksTab {
     so.dataset.key = key
     so.replaceChildren(...this.finds(r.check, finds ?? []))
   }
+  /** A check's settings, out of its own list of them. */
   private sets(c: Check) {
-    const v = this.values(c)
-    const set = (id: string, to: number | string) => {
-      keep(`checks:set:${c.id}`, settled(c, { ...this.values(c), [id]: to }))
-      history.replaceState(null, '', linkOf(c, this.values(c)))
-    }
-    const all = (deep: boolean) => {
-      keep(`checks:set:${c.id}`, settled(c, {}, deep))
-      this.go(c)
-      this.box.querySelector('details')!.open = true
-    }
-    const box = el('details', { className: 'mine sets' }, el('summary', { textContent: 'הגדרות' }))
-    box.append(
-      row(
-        chip('מהיר', false, () => all(false)),
-        chip('מעמיק', false, () => all(true)),
-      ),
-    )
-    for (const s of c.settings) {
-      if (s.kind === 'number') {
-        const i = el('input', { type: 'text', inputMode: 'numeric', value: String(v[s.id]) })
-        i.onchange = () => {
-          set(s.id, i.value)
-          i.value = String(this.values(c)[s.id])
-        }
-        box.append(el('label', {}, s.label, i))
-      } else {
-        const chips = row(
-          ...s.options.map(([id, label]) =>
-            chip(label, v[s.id] === id, () => {
-              set(s.id, id)
-              for (const [k, b] of [...chips.children].entries()) b.setAttribute('aria-pressed', String(s.options[k][0] === id))
-            }),
-          ),
-        )
-        chips.className = 'row line'
-        box.append(el('h3', { textContent: s.label }), chips)
+    const items = (): Item[] => {
+      const v = this.values(c)
+      const put = (to: Values) => {
+        keep(`checks:set:${c.id}`, to)
+        history.replaceState(null, '', linkOf(c, this.values(c)))
+        board.show()
       }
+      const set = (id: string) => (to: number | string) => put(settled(c, { ...this.values(c), [id]: to }))
+      const all = (['', 'deep'] as const).map((k) => [k, settled(c, {}, k === 'deep')] as const)
+      return [
+        choice('הכול יחד', all.find(([, q]) => JSON.stringify(q) === JSON.stringify(v))?.[0], [['', 'מהיר'], ['deep', 'מעמיק']], (id) => put(all.find(([k]) => k === id)![1]), { prefers: 'buttons' }), // prettier-ignore
+        ...c.settings.map((s) => settingField(s, v[s.id], set(s.id))),
+      ]
     }
-    return box
+    const board = boardOf({ tab: `checks-${c.id}`, items })
+    board.show()
+    return el('div', {}, h('הגדרות'), board.root)
   }
   private report(c: Check, l: Last): Node[] {
     const r = l.report
