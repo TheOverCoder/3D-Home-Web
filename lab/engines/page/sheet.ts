@@ -18,7 +18,9 @@ function place(root: HTMLElement) {
   const nav = document.getElementById('head')!.offsetHeight
   const below = stage && stage.width > innerWidth * 0.8 ? Math.max(nav, stage.bottom) : nav
   const high = Math.max(innerHeight - below, Math.min(300, innerHeight - nav))
-  root.style.cssText = `left:${main.left}px;width:${main.width}px;max-height:${high}px`
+  // (while a word is typed a phone's keyboard lies over the bottom: the sheet goes up to the head, and what is found is seen)
+  const typed = root.dataset.typed !== undefined
+  root.style.cssText = `left:${main.left}px;width:${main.width}px;max-height:${typed ? innerHeight - nav : high}px;${typed ? `top:${nav}px;bottom:auto` : ''}`
 }
 export function openSheet(from: string, title: string, body: (shut: () => void) => Node[], fresh?: Open['fresh']): HTMLElement | null {
   // (the press that shut it is not one that opens it again)
@@ -36,6 +38,11 @@ export function openSheet(from: string, title: string, body: (shut: () => void) 
     if (e.key === 'Escape') shutIt()
   }
   const size = () => place(root)
+  root.addEventListener('focusin', (e) => {
+    if (!(e.target instanceof HTMLInputElement) || !['search', 'text'].includes(e.target.type) || !matchMedia('(pointer: coarse)').matches) return
+    root.dataset.typed = ''
+    size()
+  })
   function shutIt() {
     if (open?.root !== root) return
     open = null
@@ -169,7 +176,8 @@ export function openField(from: string, first: Field) {
   if (f.kind === 'range') return openRange(from, f, extra)
   const c = () => asChoice(f)
   const several = () => (f.kind === 'many' ? f : null)
-  let list: ReturnType<typeof listOf>
+  let list: ReturnType<typeof listOf> | null = null
+  const shown = () => list
   const count = el('span', { className: 'note' })
   const says = () => {
     const m = several()
@@ -213,11 +221,11 @@ export function openField(from: string, first: Field) {
     },
     (now) => {
       f = now
-      list.marks()
+      list?.marks()
       says()
     },
   )
-  list!?.show()
+  shown()?.show()
 }
 function openRange(from: string, first: Extract<Field, { kind: 'range' }>, extra: (close: () => void) => Node[]) {
   let f = first

@@ -1,4 +1,4 @@
-import { keep, kept, onKept } from './ui'
+import { keep, kept, keptKeys, onKept } from './ui'
 
 // Where the page is opened from Claude, the browser may keep nothing of it. What the user made is then kept in the page's own
 // store, for them alone (`data/users/<them>`), and comes back on the next visit and on their other devices. Everywhere else
@@ -19,30 +19,46 @@ export type Shelf = { onSnapshot: (next: (s: Snap) => void, error: (e: unknown) 
 const told = new Set<(k: string) => void>()
 export const onBrought = (f: (k: string) => void) => void told.add(f)
 
-/** Keeps the browser's and the store's the same, the newest of the two. `wait`: a burst of changes is one writing. */
-export function follow(shelf: Shelf, wait = 900) {
+/** Two lists of what was saved under names, as one: of two of a name the second's. */
+const both = (a: unknown, b: unknown) => {
+  if (!Array.isArray(a) || !Array.isArray(b)) return b
+  const names = new Set(b.map((q: { name?: string }) => q.name))
+  return [...a.filter((q: { name?: string }) => !names.has(q.name)), ...b]
+}
+/** Keeps the browser's and the store's the same, the newest of the two. The store may come late, or never: what is changed
+ *  meanwhile is remembered. `wait`: a burst of changes is one writing. */
+export async function follow(store: Promise<Shelf | null>, wait = 900) {
   const when: When = kept<When>(WHEN) ?? {}
+  let shelf: Shelf | null = null
+  /** kept before there was a store: nobody knows when, so nothing of it is thrown for the store's */
+  const old = new Set(keptKeys().filter((k) => lasting(k) && !(k in when)))
   /** what the browser had when the page was opened */
-  const had = new Set(Object.keys(when))
+  const had = new Set([...Object.keys(when), ...old])
   const due = new Set<string>()
   let answered = false
   let bringing = false
   let timer = 0
   let busy = false
   const write = async () => {
-    if (busy || !answered) return
+    if (busy || !answered || !shelf) return
     busy = true
+    let now = ''
     try {
       for (const k of due) {
-        due.delete(k)
         const text = JSON.stringify(kept(k))
+        due.delete(k)
         if (text.length > MOST) continue
+        now = k
         // (one at a time, and again if it changed meanwhile)
-        await shelf.doc(k).set({ at: when[k], text })
+        await shelf.doc(k).set({ at: (when[k] ??= Date.now()), text })
+        now = ''
       }
     } catch (x) {
       // (it stays in the browser, and is written with the next change)
       console.warn('not kept in the store', x)
+      due.add(now)
+      busy = false
+      return
     }
     busy = false
     if (due.size) later()
@@ -58,7 +74,8 @@ export function follow(shelf: Shelf, wait = 900) {
     due.add(k)
     if (answered) later()
   })
-  shelf.onSnapshot(
+  shelf = await store
+  shelf?.onSnapshot(
     (s) => {
       const there = new Set<string>()
       for (const d of s.docs) {
@@ -72,7 +89,12 @@ export function follow(shelf: Shelf, wait = 900) {
         when[d.id] = q.at
         bringing = true
         try {
-          keep(d.id, JSON.parse(q.text))
+          const theirs: unknown = JSON.parse(q.text)
+          if (old.delete(d.id)) {
+            keep(d.id, both(kept(d.id), theirs))
+            when[d.id] = Date.now()
+            due.add(d.id)
+          } else keep(d.id, theirs)
           keep(WHEN, when)
         } catch {
           continue
@@ -94,11 +116,15 @@ type Claude = { use: (name: string) => Promise<unknown> }
 export async function cloud() {
   const claude = (window as { claude?: Claude }).claude
   if (!claude?.use) return
-  try {
+  const shelf = async () => {
     const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [{ collection: (p: string) => Shelf } | null, { id: () => Promise<string | null> } | null]
     const id = await user?.id()
-    if (db && id) follow(db.collection(`data/users/${id}`))
-  } catch (x) {
-    console.warn('no store here', x)
+    return db && id ? db.collection(`data/users/${id}`) : null
   }
+  await follow(
+    shelf().catch((x: unknown) => {
+      console.warn('no store here', x)
+      return null
+    }),
+  )
 }

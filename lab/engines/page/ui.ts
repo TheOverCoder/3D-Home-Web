@@ -36,6 +36,14 @@ const held = new Map<string, string>()
 let told: (k: string) => void = () => {}
 /** Whoever keeps it elsewhere too (./cloud.ts) is told what was kept. */
 export const onKept = (f: (k: string) => void) => (told = f)
+/** The names of all that the browser keeps for the page. */
+export const keptKeys = (): string[] => {
+  try {
+    return Object.keys(localStorage)
+  } catch {
+    return []
+  }
+}
 export const keep = (k: string, v: unknown) => {
   const text = JSON.stringify(v) ?? 'null'
   try {

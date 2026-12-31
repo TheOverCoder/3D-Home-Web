@@ -14,8 +14,15 @@ where it stands and whether it is seen are the rules' and the user's.
    part's, else the tab's, else the whole page's, else the rule of its kind. The user's order holds; what is new comes in after
    whatever it followed.
 4. **Board** (`board.ts`): draws them, all as one tile (a name, a value, a step to each side), changes a tile in place, opens
-   one sheet for every list, and in the arranging mode moves, pins, hides and turns them.
-5. **Kept** (`ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user where the browser keeps nothing.
+   one sheet for every list (`sheet.ts`), and in the arranging mode (✎) moves, pins, hides and turns them. Which part is open
+   is always buttons, so it is pressed while the page is arranged too.
+5. **Jump** (`jump.ts`): the name of where you are opens every tab, and one search over every control and option of all of them,
+   read out of the boards.
+6. **Kept** (`prefs.ts`, `ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user, the newest of the two;
+   so it comes back where the browser keeps nothing.
+
+A tab with a control of its own: give a `Board` its `items` (or `Panel` an `own` part) made with `field.ts`. Nothing else is
+written: the look, the search, the arranging and the keeping come with it.
 
 ## The rules of the look
 

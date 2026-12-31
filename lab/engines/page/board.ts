@@ -19,6 +19,7 @@ function stepper(by: 1 | -1, now: () => Field) {
   b.className = 'step'
   b.removeAttribute('aria-pressed')
   const put = (f: Field) => {
+    b.hidden = f.kind === 'many'
     b.disabled = !stepped(f, by)
     b.setAttribute('aria-label', `${f.label}: ${by > 0 ? 'הבא' : 'הקודם'}`)
   }
@@ -194,7 +195,7 @@ function buttonsTile(id: string, first: Field): Tile['put'] & { root?: HTMLEleme
     const c = several ? null : asChoice(f, 5)!
     const options = several?.options ?? c!.options
     const on = (q: string) => (several ? several.value.includes(q) : c!.value === q)
-    const key = JSON.stringify(options.map(({ pic: _, ...o }) => o))
+    const key = JSON.stringify(options.map((o) => ({ ...o, pic: undefined })))
     if (key === drawn) {
       for (const [k, b] of [...box.querySelectorAll('[data-option]')].entries()) b.setAttribute('aria-pressed', String(on(options[k].id)))
       return

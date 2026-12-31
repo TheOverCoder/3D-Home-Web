@@ -11,7 +11,7 @@ async function page(store: Record<string, Saved>) {
   const brought: string[] = []
   onBrought((k) => brought.push(k))
   const set = vi.fn(async (_id: string, _d: Saved) => {})
-  follow({ onSnapshot: (f) => (next = f), doc: (id) => ({ set: async (d) => (set(id, d), void (store[id] = d)) }) }, 10)
+  await follow(Promise.resolve({ onSnapshot: (f) => (next = f), doc: (id) => ({ set: async (d) => (await set(id, d), void (store[id] = d)) }) }), 10)
   const answers = (fromCache = false) => next({ docs: Object.entries(store).map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache } })
   return { keep, kept, set, brought, answers }
 }
@@ -58,4 +58,29 @@ it('of the browser and the store the newest is kept', async () => {
   Object.assign(store, { 'ui:look': { at: 1, text: '"old"' } })
   p.answers()
   expect(p.kept('ui:look')).toBe('theirs')
+})
+it('what the browser kept before there was a store is not thrown for the store’s: two lists are one', async () => {
+  localStorage.setItem('room:mine', '[{"name":"א","text":"1"},{"name":"ב","text":"1"}]')
+  localStorage.setItem('yard:mine', '[{"name":"ג"}]')
+  const store: Record<string, Saved> = { 'room:mine': { at: 5, text: '[{"name":"ב","text":"2"}]' } }
+  const p = await page(store)
+  p.answers()
+  await vi.advanceTimersByTimeAsync(50)
+  const one = [
+    { name: 'א', text: '1' },
+    { name: 'ב', text: '2' },
+  ]
+  expect([p.kept('room:mine'), JSON.parse(store['room:mine'].text), store['yard:mine'].text]).toEqual([one, one, '[{"name":"ג"}]'])
+})
+it('what could not be written is written with the next change', async () => {
+  const store: Record<string, Saved> = {}
+  const p = await page(store)
+  p.answers()
+  p.set.mockRejectedValueOnce(new Error('busy'))
+  p.keep('ui:look', 1)
+  await vi.advanceTimersByTimeAsync(50)
+  expect(store).toEqual({})
+  p.keep('room:mine', [])
+  await vi.advanceTimersByTimeAsync(50)
+  expect(Object.keys(store).sort()).toEqual(['room:mine', 'ui:look'])
 })
