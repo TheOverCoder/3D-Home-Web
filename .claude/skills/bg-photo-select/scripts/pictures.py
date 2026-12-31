@@ -150,8 +150,9 @@ def asked_of(sets, words):
 
 
 # ── the table: what people read, by the word they wrote ──
-STUDY = dict(H='Hebrew speakers', D='about 60 people in Spain', P='39 people in Spain', E='25 to 30 people in the USA')
-SOURCE = dict(A='ARASAAC', M='MultiPic', E='Emoji', U='Mulberry')
+STUDY = dict(H='Hebrew speakers', D='about 60 people in Spain', P='39 people in Spain', E='25 to 30 people in the USA', I='people in Spain and in Italy')
+SOURCE = dict(A='ARASAAC', M='MultiPic', E='Emoji', U='Mulberry', P='Photo')
+PHOTOS = 'https://bengueta.github.io/Core-Pages/photo-select/photos/%s.webp'
 
 
 @functools.lru_cache(None)
@@ -194,9 +195,11 @@ def read_as(label, senses):
                 c['hard'] = True
             if src == 'E':
                 c.update(url='https://raw.githubusercontent.com/twitter/twemoji/master/assets/svg/%s.svg' % code(i), note='the emoji %s; they saw another drawing of it, much like this one' % i)
+            if src == 'P':
+                c.update(url=PHOTOS % i, note='a photograph: what the thing looks like, not how to draw it. Spain %d%%, Italy %d%%' % tuple(round(100 * x) for x in extra))
             if study:
                 c.update(sure=share, who=STUDY[study])
-                if extra:
+                if extra and src != 'P':
                     c['note'] = 'a second study found the same word'
             elif extra and extra[1] == '~':
                 c['note'] = 'another drawing of this very name was read so by %d%%' % round(100 * extra[0])
@@ -415,7 +418,7 @@ def pictures(cards):
                 raw = packs[pack].read(name % c['id'])
         except (OSError, KeyError):
             continue
-        kind = 'png' if raw[:4] == b'\x89PNG' else 'jpeg' if raw[:2] == b'\xff\xd8' else 'svg+xml'
+        kind = 'png' if raw[:4] == b'\x89PNG' else 'webp' if raw[:4] == b'RIFF' else 'jpeg' if raw[:2] == b'\xff\xd8' else 'svg+xml'
         c['img'] = 'data:image/%s;base64,%s' % (kind, base64.b64encode(raw).decode())
 
 

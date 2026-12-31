@@ -278,6 +278,7 @@
 כוורת | beehive
 לול | chicken coop | gallinero
 טביעת כף רגל | footprints,tracks
+כוכב ים | starfish | 
 # body
 גוף | body | cuerpo
 ראש | head | cabeza
@@ -503,7 +504,10 @@
 קוקטייל | cocktail,martini
 שמפניה | champagne
 מתכון | recipe | receta
+ארטישוק | artichoke | 
+פאייה | paella | 
 # plants, nature
+פרג,פרגים | poppy | 
 עץ | tree | árbol
 יער | forest | bosque
 ג'ונגל | jungle | selva
@@ -573,6 +577,8 @@
 עונות השנה,עונות | seasons | estaciones
 צדף,קונכייה | shell | concha
 # home
+כורסה,כורסא,כורסאות | armchair | 
+שידת לילה,שידה | nightstand,bedside table | 
 בית,דף הבית,מסך הבית | house,home | casa
 דירה,בניין | building | edificio
 בית מלון,מלון,מלונות | hotel
@@ -1463,3 +1469,7 @@
 שכן,שכנים | neighbour
 מנהל,מנהלת | boss
 קופאית,קופאי | cashier
+גופייה,גופיות | undershirt,tank top | 
+גורד שחקים,גורדי שחקים | skyscraper | 
+רוגטקה | slingshot | 
+מרקס,מרקסים,רעשנים | maracas | 

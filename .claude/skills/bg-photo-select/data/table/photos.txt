@@ -1,0 +1,155 @@
+# Photographs that at least 67% of the people named so in Spain and at least 67% of others in Italy: word | file | Spain | Italy.
+# Moreno-Martinez and Montoro 2012 (the photographs, 236 people), Navarrete et al. 2019 (255 people); both CC BY.
+# Left out by eye: spinning-top (not the one a Hebrew reader means), pumpkin (a butternut), jacket and hen (their Hebrew line is of another thing).
+אקורדיון | accordion | 0.97 | 0.89
+נמלה | ant | 0.96 | 0.92
+תפוח | apple | 0.99 | 0.96
+זרוע | arm | 0.96 | 0.74
+כורסה | armchair | 0.71 | 0.99
+שריון | armour | 0.88 | 0.89
+חץ | arrow | 0.94 | 0.96
+ארטישוק | artichoke | 0.79 | 0.93
+אספרגוס | asparagus | 0.85 | 0.78
+כדור | ball | 0.89 | 0.8
+בננה | banana | 0.98 | 1.0
+עטלף | bat | 0.96 | 0.99
+חלוק | bathrobe | 0.91 | 1.0
+מיטה | bed | 1.0 | 0.9
+שידת לילה | bedside-table | 0.76 | 0.74
+סירה | boat | 0.86 | 0.8
+עצם | bone | 1.0 | 0.93
+חץ וקשת | bow | 0.99 | 0.99
+מוח | brain | 0.86 | 0.85
+פרפר | butterfly | 0.99 | 0.99
+תותח | cannon | 0.98 | 0.95
+גזר | carrot | 1.0 | 0.99
+טירה | castle | 0.96 | 0.72
+חתול | cat | 1.0 | 0.96
+כרובית | cauliflower | 0.85 | 0.76
+כיסא | chair | 1.0 | 0.96
+דובדבן | cherries | 0.95 | 0.99
+ערמון | chestnut | 0.72 | 0.72
+כנסייה | church | 0.85 | 0.68
+ענן | cloud | 1.0 | 0.92
+מעיל | coat | 0.96 | 0.92
+מחוגה | compasses | 0.97 | 0.98
+עוגייה | cookie | 0.93 | 0.84
+פרה | cow | 1.0 | 0.94
+סרטן | crab | 0.93 | 0.94
+תנין | crocodile | 0.76 | 0.88
+מלפפון | cucumber | 0.97 | 0.87
+ספל | cup | 0.82 | 0.7
+חיננית | daisy | 0.95 | 0.99
+חץ לקליעה | dart | 0.95 | 0.83
+יהלום | diamond | 0.78 | 0.73
+קובייה | dice | 1.0 | 0.99
+בובה | doll | 1.0 | 1.0
+דולפין | dolphin | 0.99 | 0.95
+תוף | drum | 0.92 | 0.87
+אוזן | ear | 0.99 | 0.99
+חציל | eggplant | 0.93 | 0.97
+פיל | elephant | 1.0 | 0.99
+עין | eye | 1.0 | 0.99
+תאנה | fig | 0.8 | 0.75
+חליל | flute | 1.0 | 0.89
+זבוב | fly | 0.99 | 0.93
+כף רגל | foot | 1.0 | 0.99
+מזלג | fork | 1.0 | 1.0
+מחבת | frying-pan | 0.99 | 0.83
+ג'ירפה | giraffe | 0.97 | 1.0
+כפפה | glove | 1.0 | 0.78
+ענבים | grapes | 0.96 | 0.79
+חגב | grasshopper | 0.76 | 0.72
+גיטרה | guitar | 1.0 | 0.76
+אקדח | gun | 0.9 | 0.87
+פטיש | hammer | 1.0 | 0.98
+יד | hand | 1.0 | 0.91
+נבל | harp | 0.92 | 0.93
+היפופוטם | hippopotamus | 0.82 | 0.87
+סוס | horse | 0.99 | 0.99
+בית | house | 0.93 | 0.83
+קרחון | iceberg | 0.81 | 0.86
+אי | island | 0.84 | 0.91
+קנגורו | kangaroo | 1.0 | 1.0
+קיווי | kiwi-fruit | 0.96 | 0.98
+פרת משה רבנו | ladybird | 0.95 | 1.0
+מנורה | lamp | 1.0 | 0.81
+רגל | leg | 1.0 | 0.96
+לימון | lemon | 0.9 | 1.0
+מגדלור | lighthouse | 0.96 | 0.77
+מרקס | maracas | 0.96 | 0.79
+ירח | moon | 0.95 | 0.84
+יתוש | mosquito | 0.81 | 0.73
+הר | mountain | 0.83 | 0.83
+ציפורן | nail-bodypart | 0.95 | 0.89
+מסמר | nail-tool | 0.76 | 0.9
+שרשרת תכשיט | necklace | 0.99 | 0.94
+אף | nose | 1.0 | 1.0
+בצל | onion | 0.99 | 0.91
+תפוז | orange | 1.0 | 0.94
+יען | ostrich | 0.96 | 0.87
+ינשוף | owl | 0.81 | 0.84
+פאייה | paella | 1.0 | 0.83
+דקל | palm-tree | 0.97 | 0.96
+מהדק | paperclip | 0.99 | 0.74
+אגס | pear | 1.0 | 1.0
+עיפרון | pencil | 0.99 | 0.97
+מחדד | pencil-sharpener | 0.97 | 0.78
+פינגווין | penguin | 0.99 | 0.97
+פלפל | pepper | 0.99 | 0.82
+פסנתר | piano | 0.96 | 0.76
+יונה | pigeon | 0.99 | 0.88
+פיסטוק | pistachio | 0.76 | 0.72
+מטוס | plane | 1.0 | 0.78
+פרג | poppy | 0.89 | 0.8
+סיר | pot | 0.69 | 0.93
+תפוח אדמה | potato | 1.0 | 0.99
+פירמידה | pyramid | 0.84 | 0.91
+עורב | raven | 0.77 | 0.77
+קרנף | rhino | 0.96 | 0.96
+טבעת | ring | 0.82 | 1.0
+כיסא נדנדה | rocking-chair | 0.86 | 0.96
+תרנגול | rooster | 0.9 | 0.87
+ורד | rose | 0.98 | 0.96
+סרגל | ruler | 0.99 | 0.94
+קורקינט | scooter | 0.81 | 0.98
+עקרב | scorpion | 0.84 | 0.9
+מברג | screwdriver | 0.94 | 0.88
+ים | sea | 0.93 | 0.95
+שחף | seagull | 0.83 | 0.89
+מגן | shield | 0.96 | 0.88
+חולצה | shirt | 0.99 | 1.0
+נעל | shoe | 1.0 | 0.83
+סקייטבורד | skateboard | 0.73 | 0.93
+מגלשיים | ski | 0.81 | 1.0
+חצאית | skirt | 0.99 | 0.96
+פין | skittle | 0.95 | 0.96
+גורד שחקים | skyscraper | 0.73 | 0.88
+רוגטקה | slingshot | 0.95 | 0.84
+נחש | snake | 0.92 | 0.89
+עכביש | spider | 0.79 | 0.68
+כוכב ים | starfish | 1.0 | 1.0
+שרפרף | stool | 0.96 | 0.95
+תות | strawberry | 0.94 | 1.0
+שמש | sun | 0.75 | 0.96
+חרב | sword | 0.97 | 0.95
+שולחן | table | 1.0 | 0.89
+קומקום | teapot | 0.86 | 0.84
+נמר | tiger | 0.99 | 0.97
+עגבנייה | tomato | 1.0 | 1.0
+לשון | tongue | 0.92 | 0.88
+מגדל | tower | 0.78 | 0.88
+טרקטור | tractor | 0.99 | 1.0
+רכבת | train | 0.93 | 0.95
+מכנסיים | trousers | 1.0 | 0.95
+חצוצרה | trumpet | 0.97 | 0.96
+צב | turtle | 0.9 | 0.92
+גופייה | undershirt | 0.99 | 0.79
+מסחרית | van | 0.95 | 0.74
+כינור | violin | 0.86 | 0.85
+הר געש | volcano | 0.99 | 0.97
+אגוז | walnut | 0.97 | 1.0
+ארון | wardrobe | 1.0 | 0.95
+מפל | waterfall | 0.67 | 0.8
+אבטיח | watermelon | 0.97 | 0.87
+זברה | zebra | 0.99 | 0.99

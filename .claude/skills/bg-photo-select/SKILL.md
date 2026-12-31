@@ -1,6 +1,6 @@
 ---
 name: bg-photo-select
-description: BG-photo-select - chooses, by research and not by taste, the picture a person's mind reads as a given word. Starts from a table of 1,445 everyday meanings, 981 of them with a picture that people shown it without any text named so themselves, compares it with the collections made for people who speak by pictures, counts weighted votes, and says what to draw. Use it whenever words of an interface need pictures, icons, emoji, stickers or pictograms (buttons, menus, categories, settings, cards, game items, signs), when someone asks "which icon fits this word", "find a picture for each word", "איזו תמונה מתאימה למילה", "תמצא תמונות למילים", or complains that an icon is not understood, and before drawing or generating any icon that has to be understood without its label. Works from Hebrew, English and some 25 other languages.
+description: BG-photo-select - chooses, by research and not by taste, the picture a person's mind reads as a given word. Starts from a table of 1,455 everyday meanings, 995 of them with a picture that people shown it without any text named so themselves, compares it with the collections made for people who speak by pictures, counts weighted votes, and says what to draw. Use it whenever words of an interface need pictures, icons, emoji, stickers or pictograms (buttons, menus, categories, settings, cards, game items, signs), when someone asks "which icon fits this word", "find a picture for each word", "איזו תמונה מתאימה למילה", "תמצא תמונות למילים", or complains that an icon is not understood, and before drawing or generating any icon that has to be understood without its label. Works from Hebrew, English and some 25 other languages.
 compatibility: Python 3.8+, curl and network access to the sources in references/sources.md. Chrome or Chromium for the picture sheets.
 ---
 
@@ -40,7 +40,8 @@ On a card: its number in the row, its weight, its source. In the text also why: 
 | set aside | Found by the word, but probably not it. Dimmed, last in the row, and the text says why: another meaning, another kind of word, a question, only near it |
 
 The first cards of a row come from the table, the best evidence first: of the pictures that passed, those Hebrew speakers named, then
-Spaniards, then Americans. "Chosen by eye" is no test, and at x0.5 even a blind reader missed it. `… called it "…"`: people agreed on another word than yours. "Is it the
+Spaniards, then Americans. "Chosen by eye" is no test, and at x0.5 even a blind reader missed it. A `Photo` card is a photograph people named: it
+says which thing they mean, not how to draw it, so take the shape from a drawing beside it. `… called it "…"`: people agreed on another word than yours. "Is it the
 meaning here?": the table knows your Hebrew word by other English; look whether it is the same thing.
 
 A line "the word also names" lists what a reader may wrongly see. A row with nothing, or with little: look again with a plainer

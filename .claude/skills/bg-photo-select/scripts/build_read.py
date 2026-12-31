@@ -7,6 +7,7 @@ spanish.json ARASAAC's pictograms by the word at least half of the people wrote 
              D is Diez et al. 2024, P is Paolieri and Marful 2018 (both CC BY). Their tables name a picture by its maker's word, so the
              picture was found by that word, and by eye where several drawings bear it; what cannot be told was left out.
 picks.txt, signs.txt   chosen by hand
+photos.txt   photographs people named so in Spain and in Italy. Their files are beside the search page, data/read.json names them.
 MultiPic's answers in Hebrew and the emoji study are fetched, not kept here: neither states a licence.
 
 Prints how many meanings have what, and stops when a line of the files leads nowhere.
@@ -82,6 +83,15 @@ for e in emoji:
 for e, he, en in (('▶️', 'הפעלה', ['play']), ('🖱️', 'עכבר מחשב', ['mouse'])):
     next(w for w in words if w['he'][0] == he)['read'].append(['E', e, wrote(e, en), 'E', None])
 
+# ── what Spaniards and Italians wrote on seeing a photograph ──
+for line in mine('photos.txt'):
+    if '|' in line and line[0] != '#':
+        he, i, spain, italy = map(str.strip, line.split('|'))
+        hit = [w for w in words if w['he'][0] == he]
+        assert len(hit) == 1, 'no one line for ' + he
+        # (the lower of the two is what it is worth)
+        hit[0]['read'].append(['P', i, min(float(spain), float(italy)), 'I', [float(spain), float(italy)]])
+
 # ── looked at by eye: the word fits and the thing drawn is another ──
 OUT = [('נר', 'A', 0.53), ('להוסיף', 'A', 0.71), ('מלון', 'A', 0.69), ('כסף', 'A', 0.92), ('יד', 'M', '473')]
 for he, src, x in OUT:
@@ -99,7 +109,7 @@ for line in mine('signs.txt'):
     if '|' in line and line[0] != '#':
         a, b = map(str.strip, line.split('|'))
         sign.setdefault(a, b)
-NEAR = dict(H=0, D=1, P=1, E=2)  # how near the people who were asked are to a Hebrew reader
+NEAR = dict(H=0, D=1, P=1, E=2, I=3)  # how near the people who were asked are to a Hebrew reader; a photograph is after the drawings that pass, which show how to draw it
 table = []
 for w in words:
     name, o, count = w['he'][0], dict(he=w['he'], en=w['en']), collections.Counter()
@@ -112,7 +122,7 @@ for w in words:
             read.append([src, i, round(share, 2), study] + ([again] if again else []))
     if read:
         o['read'] = read
-    elif picks.get(name):
+    if picks.get(name) and all(r[0] == 'P' for r in read):
         src, i, how, share, hard = re.fullmatch(r'(\S+) (.+?)(?: ([~=])(\d+))?( !)?', picks[name].pop(0)).groups()
         o['pick'] = ['E', i, wrote(i, w['en']), '='] if src == 'E' else ['U' if src == 'M' else src, i] + ([int(share) / 100, how] if share else [])
         if hard:

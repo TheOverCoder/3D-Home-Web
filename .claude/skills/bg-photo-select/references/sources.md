@@ -1,6 +1,6 @@
 # Where the pictures and the numbers come from
 
-Three kinds, and they are not equal. **Research**: MultiPic, Díez et al., Paolieri and Marful, the emoji study; people were asked.
+Three kinds, and they are not equal. **Research**: MultiPic, Díez et al., Paolieri and Marful, the emoji study, the photographs of Moreno-Martínez and Montoro; people were asked.
 **Professional**: ARASAAC, Mulberry, Sclera, Tawasol, Jellow, PiCom; made to be understood, but nobody measured each picture.
 **Habit**: the four icon sets.
 
@@ -10,6 +10,7 @@ Three kinds, and they are not equal. **Research**: MultiPic, Díez et al., Paoli
 | [ARASAAC](https://arasaac.org), the Government of Aragon, drawn by Sergio Palao | 13,900 pictograms of things, qualities and acts | made for people who speak by pictures | CC BY-NC-SA: **not in a product that is sold** | `api.arasaac.org`, `static.arasaac.org` |
 | [Díez et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11533329/) | 1,525 of the ARASAAC pictograms | 248 people in Spain, about 60 a picture, wrote one word for each, never told what it stands for | CC BY | in `data/table/spanish.json` |
 | [Paolieri and Marful 2018](https://doi.org/10.3389/fpsyg.2018.02538) | ARASAAC pictograms too | 39 people in Spain wrote a word for each | CC BY | the same file |
+| Photographs: [Moreno-Martínez and Montoro 2012](https://doi.org/10.1371/journal.pone.0037527), [Navarrete et al. 2019](https://doi.org/10.1371/journal.pone.0209524) | 360 colour photographs of things, animals and nature on white | wrote what they saw: 236 people in Spain, 255 in Italy, each a part of the photographs | CC BY | the search page keeps the 152 that are used |
 | [Częstochowska et al. 2022](https://github.com/epfl-dlab/emoji-ambiguity) | 1,319 emoji | 25 to 30 people in the USA wrote a word for each | **none stated**: only the shares are kept | `raw.githubusercontent.com`, when the table is made again |
 | [Twemoji](https://github.com/twitter/twemoji) | the emoji as they are shown here: another drawing than the one tested, compared by eye, and left out where it is really different | nothing | CC BY 4.0 | `raw.githubusercontent.com` |
 | [Mulberry](https://mulberrysymbols.org) | 3,400 symbols, with many qualities | made for people who speak by pictures | CC BY-SA | `codeload.github.com` |
@@ -24,14 +25,18 @@ English. The senses after `=` are always in English: it is the one language all 
 
 ## The table, and how far to trust each study
 
-`data/read.json` holds 1,445 meanings: the Hebrew forms, the English, and the pictures. A picture stands under the word that people
+`data/read.json` holds 1,455 meanings: the Hebrew forms, the English, and the pictures. A picture stands under the word that people
 **wrote** on seeing it, never under the name its maker gave: 122 of the pictograms Díez et al. tested passed under another name than
-their own. Every winner was looked at, and one that shows another thing with the same name was taken out. 981 meanings have a picture
-at least half of the people named so (789 of them two thirds), 436 only a drawing chosen by eye, 28 only a sign of screens.
+their own. Every winner was looked at, and one that shows another thing with the same name was taken out. 995 meanings have a picture
+at least half of the people named so (814 of them two thirds), 445 only a drawing chosen by eye, 28 only a sign of screens.
 
 - **MultiPic in Hebrew**: 500 drawings of things, 436 of them named alike by two thirds or more. The nearest to a Hebrew reader.
 - **Díez et al.** against Paolieri and Marful, on the 194 pictures both tested: the same first word for 35 of 40 at 67% and over, for
   39 of 45 between 50% and 67%, but only for 52 of 109 under 50%. So nothing under half is taken.
+- **The photographs** (`Photo`): the same 360 were named by people in Spain and by others in Italy, each photograph by a part of them. Of
+  237 that two thirds of the Spaniards named alike, 155 passed two thirds in Italy too; only those are taken, less four left out by eye (and a
+  piano whose file is named otherwise): 152. The number shown is the lower of the two. A photograph tells what the thing looks like, not how to draw it, so a
+  drawing that passed goes before it; it leads only where no drawing passed. Things, animals and nature only, no acts.
 - **From Spanish to Hebrew**, on MultiPic, which asked both: of the drawings two thirds of Spaniards named alike, 96% passed half in
   Hebrew and 88% passed two thirds. This is known for things only: no study asked Hebrew speakers about acts and qualities.
 - **The emoji study** is the least of the three: few people a picture, in American English, and another drawing.
