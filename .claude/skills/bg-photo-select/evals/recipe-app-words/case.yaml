@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: recipe-app-words
+expected_outcome: |
+  One picture for each of the ten words, chosen by counted votes between the sources, with the weak ones named as weak.
