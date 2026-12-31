@@ -545,7 +545,8 @@ export class Board {
     if (!t) return
     t.scrollIntoView({ block: 'center' })
     t.classList.add('found-it')
-    setTimeout(() => t.classList.remove('found-it'), 1600)
+    // (until the next press, so it is there however slow the picture is)
+    addEventListener('pointerdown', () => t.classList.remove('found-it'), { once: true, capture: true })
   }
   /** The arranging mode's own line. */
   private tools(): Item[] {
