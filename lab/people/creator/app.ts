@@ -1,4 +1,5 @@
 import { assemble, Store, type Person } from '../engine/assemble'
+import { bring as fromNet } from '../engine/bring'
 import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
 import { FEATURE_NAMES } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
@@ -126,6 +127,16 @@ const kept = <T>(k: string) => keptAs<T>(`people:${k}`)
 // ── the person, made again: one at a time, the newest wins ──
 let busy = false
 let again = false
+/** why whoever stands there is not all that was asked for; empty: they are */
+let why = ''
+/** What went wrong is said over the picture, with what the engine itself said of it (it can be copied from there). */
+function failed(text: string, x?: unknown) {
+  why = x === undefined ? '' : x instanceof Error ? x.message : String(x)
+  $('wait').hidden = $('sewing').hidden = true
+  $('fail').hidden = !text
+  $('fail-says').textContent = text
+  $('fail-why').textContent = why
+}
 /** Their recipe. (A hat sewn just now tells by itself whether it is open at the top: only a closed one presses hair.) */
 const whole = (who: Me) => person(who.name, who, who.parts.hat?.id === 'made-hat' ? !store.card('made-hat').press : undefined)
 async function make() {
@@ -135,12 +146,22 @@ async function make() {
   }
   busy = true
   try {
+    // (a tab that opens with the page asks before the parts are here)
+    await stocked
     do {
       again = false
-      const who = me
-      if (!(await sewn(who))) {
-        again = true
-        continue
+      let who = me
+      let torn: unknown
+      try {
+        if (!(await sewn(who))) {
+          again = true
+          continue
+        }
+      } catch (x) {
+        // (a garment that cannot be sewn does not take the person with it: they wear a plain one meanwhile)
+        console.error(x)
+        torn = x
+        who = { ...who, parts: plainly(who.parts), made: undefined }
       }
       const p = await assemble(store, whole(who))
       const did = stage.doing
@@ -149,16 +170,26 @@ async function make() {
       stage.put(p, who.figure.age)
       if (did && !stage.doing) show()
       hand()
-      $('wait').hidden = true
-      $('fail').hidden = true
+      if (torn === undefined) failed('')
+      else failed('הבגד לא נתפר, ובינתיים יש במקומו בגד פשוט.', torn)
       $('name').textContent = me.name || 'דמות חדשה'
     } while (again)
   } catch (e) {
     console.error(e)
-    $('wait').hidden = true
-    $('fail').hidden = false
+    failed('הדמות לא נטענה.', e)
   }
   busy = false
+}
+/** The same clothes, with a plain one of the catalogue in the place of each that was sewn. */
+function plainly(parts: Me['parts']): Me['parts'] {
+  const out = { ...parts }
+  for (const [s, p] of Object.entries(parts) as [Slot, { id: string }][]) {
+    if (!p.id.startsWith('made-')) continue
+    const plain = PLAIN.parts[s]
+    if (plain) out[s] = plain
+    else delete out[s]
+  }
+  return out
 }
 /** The clothes that were made for them, sewn if they are not yet, and how all they wear goes together. False: they were
  *  changed meanwhile. */
@@ -174,11 +205,12 @@ async function sewn(who: Me): Promise<boolean> {
     if (ready.get(id) === key) continue
     ready.delete(id)
     $('sewing').hidden = false
-    const card = await tailor.make(o, who.parts, (c) => {
-      // (a quick one first, so that there is something to see)
-      if (me === who) void assemble(store, whole({ ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
-    })
-    $('sewing').hidden = true
+    const card = await tailor
+      .make(o, who.parts, (c) => {
+        // (a quick one first, so that there is something to see)
+        if (me === who) void assemble(store, whole({ ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
+      })
+      .finally(() => ($('sewing').hidden = true))
     if (!card) return false
     cards.set(card.id, card)
     ready.set(id, key)
@@ -219,8 +251,16 @@ function hand() {
   stage.carry(key ? me.hold! : null)
 }
 $('again').onclick = () => {
-  $('fail').hidden = true
-  void start()
+  failed('')
+  $('wait').hidden = !!stage.person
+  void (store ? make() : start())
+}
+$('fail-copy').onclick = () => {
+  const text = `${$('fail-says').textContent} ${why} · ${document.documentElement.dataset.build ?? ''} · ${navigator.userAgent}`
+  navigator.clipboard?.writeText(text).then(
+    () => ($('fail-copy').textContent = 'הועתק'),
+    () => ($('fail-why').textContent = text),
+  )
 }
 
 // ── controls ──
@@ -1001,20 +1041,13 @@ setInterval(() => {
 
 async function start() {
   try {
-    const q = await fetch('p/parts.json')
-    if (!q.ok) throw new Error(String(q.status))
-    const list = (await q.json()) as Card[]
+    const list = JSON.parse(new TextDecoder().decode(await fromNet('p/parts.json'))) as Card[]
     cards = new Map(list.map((c) => [c.id, c]))
     // (a part's file holds what it covers too: asked for twice, brought once)
     const files = new Map<string, Promise<ArrayBuffer>>()
-    const bring = async (id: string) => {
-      const f = await fetch(`p/${id}.bin`)
-      if (!f.ok) throw new Error(`${id}: ${f.status}`)
-      return f.arrayBuffer()
-    }
     store = new Store(list, async (p) => {
       const id = p.split('.')[0]
-      const file = files.get(id) ?? bring(id)
+      const file = files.get(id) ?? fromNet(`p/${id}.bin`)
       files.set(id, file)
       const done = () => void files.delete(id)
       file.then(done, done)
@@ -1034,8 +1067,7 @@ async function start() {
     await make()
   } catch (e) {
     console.error(e)
-    $('wait').hidden = true
-    $('fail').hidden = false
+    failed('הדמות לא נטענה.', e)
   }
 }
 void start()
@@ -1072,6 +1104,8 @@ export const creator = {
   meet: (w: Wish & { name?: string }) => change({ ...NOTHING, name: 'דמות חדשה', ...w, made: undefined }),
   people: () => Object.keys(WISHES),
   wait,
+  /** why whoever stands there is not what was asked for; empty: they are */
+  why: () => why,
   /** opens the cloth engine on a garment (the page gives it) */
   toCloth: (_s: Slot) => {},
   /** opens the clothes engine on a kind of garment, and the motion engine (the page gives them) */

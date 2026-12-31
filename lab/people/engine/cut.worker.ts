@@ -1,4 +1,5 @@
 import { cut, Store, type Cut } from './assemble'
+import { bring as fromNet } from './bring'
 import { lights } from './light'
 import type { Recipe } from './recipe'
 import type { Card } from './rules'
@@ -15,9 +16,7 @@ let left = 0
 /** a part's file holds the part and what it covers (`join` in ../build.mjs) */
 const bring = async (file: string) => {
   const [id] = file.split('.')
-  const f = await fetch(`p/${id}.bin`)
-  if (!f.ok) throw new Error(`${id}: ${f.status}`)
-  const all = await f.arrayBuffer()
+  const all = await fromNet(`p/${id}.bin`)
   const at = 4 + new DataView(all).getUint32(0, true)
   return file.endsWith('.over.bin') ? all.slice(at) : all.slice(4, at)
 }

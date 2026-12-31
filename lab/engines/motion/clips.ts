@@ -1,3 +1,4 @@
+import { bring } from '../../people/engine/bring'
 import { ARM, B, type Figure } from './figure'
 import type { Step } from './gait'
 import { arr, clamp, mix, qMix, qSet, qTurn, type Arr } from './math'
@@ -48,7 +49,7 @@ function clear(c: Clip): Clip {
 }
 /** The library from where the page has it; a second call finds it read. */
 export async function loadClips(url: string) {
-  if (!all.size) readClips(await (await fetch(url)).arrayBuffer())
+  if (!all.size) readClips(await bring(url))
 }
 const A = arr(PER)
 const Z = arr(PER)

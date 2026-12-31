@@ -120,7 +120,8 @@ export class ChecksTab {
   }
   private *small(now: Generator<void, Now | null>): Generator<void, Live[]> {
     const what = yield* now
-    const by = { cards: cardsIn(creator.cards()) }
+    // (with what was sewn here too: whoever stands there may wear it)
+    const by = { cards: creator.cards() }
     const live: Live[] = []
     for (const c of what ? CHECKS : []) {
       yield

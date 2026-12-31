@@ -39,8 +39,8 @@ import { $, chip, h, keep, kept, row } from './ui'
 type Tab = { id: string; title: string; open: () => void; leave?: () => void }
 const tabs: Tab[] = [
   { id: 'people', title: 'דמויות', open: () => (people(), lodge(null)) },
-  { id: 'clothes', title: 'בגדים', open: () => (people(), clothesTab()) },
-  { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), clothTab()) },
+  { id: 'clothes', title: 'בגדים', open: () => (people(), dressed('clothes', clothesTab)) },
+  { id: 'cloth', title: 'בדים וצבעים', open: () => (people(), dressed('cloth', clothTab)) },
   { id: 'motion', title: 'תנועה', open: () => (people(), motionTab()) },
   { id: 'doing', title: 'התנהגות', open: () => (people(), doingTab()), leave: leaveDoing },
 ]
@@ -49,6 +49,9 @@ const people = () => {
   $('e-people').hidden = false
   $('e-things').hidden = true
 }
+
+/** A tab that changes what they wear: opened with the page, it waits for the clothes to be here. */
+const dressed = (id: string, open: () => void) => (creator.cards().size ? open() : void creator.ready().then(() => now === id && open()))
 
 // ── what stands by itself ──
 let stage: Things | null = null

@@ -1,3 +1,4 @@
+import { Answers } from '../../people/engine/answers'
 import type { Card } from '../../people/engine/rules'
 import { goesOver } from '../../people/engine/rules'
 import type { Store } from '../../people/engine/assemble'
@@ -14,6 +15,9 @@ import engine, { specOf } from './engine'
 type Worn = Recipe['parts']
 type Job = { card: Card; draft?: (card: Card) => void; done: (card: Card | null) => void; fail: (why: Error) => void }
 
+/** the number of the newest order, of every tailor there was: the bench on the page serves them all, and drops what is older */
+let orders = 0
+
 export class Tailor {
   private n = 0
   private jobs = new Map<number, Job>()
@@ -23,6 +27,9 @@ export class Tailor {
   private known = new Set<string>()
   private mine = new Map<string, Slot>()
   private asked = new Map<number, Order>()
+  /** of what each garment was sewn: whoever sews next may never have seen it */
+  private made = new Map<string, Values>()
+  private readonly answers = new Answers(() => this.fell())
   /** how long the last one took, from the asking (ms): the draft and the real one */
   took = { draft: 0, done: 0 }
 
@@ -34,13 +41,14 @@ export class Tailor {
     if (!worker || typeof Worker === 'undefined') return
     try {
       const w = new Worker(worker, { type: 'module' })
-      w.onmessage = (e: MessageEvent<Parcel | 'here'>) => e.data !== 'here' && void this.take(e.data)
+      w.onmessage = (e: MessageEvent<Parcel | 'here'>) => {
+        this.answers.heard()
+        if (e.data !== 'here') void this.take(e.data)
+      }
       // (it could not be loaded, or fell: what was asked of it is done here)
       w.onerror = (e) => {
         e.preventDefault()
-        w.terminate()
-        this.worker = null
-        for (const o of this.asked.values()) this.sewHere(o)
+        this.fell()
       }
       this.worker = w
     } catch {
@@ -48,12 +56,20 @@ export class Tailor {
     }
   }
 
+  private fell() {
+    this.answers.stop()
+    if (!this.worker) return
+    this.worker.terminate()
+    this.worker = null
+    for (const o of this.asked.values()) this.sewHere(o)
+  }
   /** Sews a garment and puts it in the store under `made-<slot>`. `worn`: what the person wears with it. The newest order
    *  wins: an older one still being sewn gives null. `draft` is called with a plain, quick one on the way. */
   async make(recipe: { values: Values; style?: string }, worn: Worn, draft?: (card: Card) => void): Promise<Card | null> {
     const values = settled(engine, fitAll(engine.rows, recipe.values))
     const { make: _, ...card } = specOf(values, { style: recipe.style })
     card.id = `made-${card.slot}`
+    this.made.set(card.id, values)
     return this.order(card, worn, values, draft)
   }
   /** After other clothes were put on: works out how what was sewn here goes with them. */
@@ -65,6 +81,7 @@ export class Tailor {
     }
   }
   stop() {
+    this.answers.stop()
     this.worker?.terminate()
     this.worker = null
     this.asked.clear()
@@ -73,12 +90,13 @@ export class Tailor {
   }
 
   private async order(card: Card, worn: Worn, values?: Values, draft?: (card: Card) => void): Promise<Card | null> {
-    const n = ++this.n
+    const n = (this.n = ++orders)
     for (const [k, j] of this.jobs) {
       j.done(null)
       this.jobs.delete(k)
       this.asked.delete(k)
     }
+    this.answers.stop()
     // (whoever wears it has a body and a head, told or not)
     const all: Worn = { head: { id: 'head' }, body: { id: 'body' }, ...worn }
     const ids = [...new Set(Object.entries(all).flatMap(([slot, w]) => (w && slot !== card.slot && w.id !== card.id ? [w.id] : [])))]
@@ -97,6 +115,7 @@ export class Tailor {
       draft: !!draft,
       inner: parts.map(({ info, p, n: way, bi }, k) => ({ id: inner[k].id, slot: inner[k].slot, part: { info, p, n: way, bi } })),
       outer: outer.map((c) => c.id),
+      made: Object.fromEntries([card, ...outer].flatMap(({ id }) => (this.made.has(id) ? [[id, this.made.get(id)!]] : []))),
     }
     this.asked.set(n, o)
     const at = performance.now()
@@ -113,29 +132,36 @@ export class Tailor {
         },
         fail,
       })
-      if (this.worker) this.worker.postMessage(o)
-      else this.sewHere(o)
+      if (!this.worker) return this.sewHere(o)
+      this.worker.postMessage(o)
+      this.answers.asked()
     })
   }
   private sewHere(o: Order) {
     this.here ??= import('./bench')
-    void this.here.then((b) =>
-      b.sew(
-        o,
-        (p) => void this.take(p),
-        () => new Promise((go) => setTimeout(go, 0)),
-      ),
-    )
+    this.here
+      .then((b) =>
+        b.sew(
+          o,
+          (p) => void this.take(p),
+          () => new Promise((go) => setTimeout(go, 0)),
+        ),
+      )
+      .catch((x: unknown) => this.failed(o.n, x))
   }
-  private async take(p: Parcel) {
+  /** An order ends without its garment: whoever asked is told, and does not wait for ever. */
+  private failed(n: number, why: unknown) {
+    const j = this.jobs.get(n)
+    this.jobs.delete(n)
+    this.asked.delete(n)
+    if (!this.jobs.size) this.answers.stop()
+    j?.fail(why instanceof Error ? why : new Error(String(why)))
+  }
+  private take = (p: Parcel) => this.taken(p).catch((x: unknown) => this.failed(p.n, x))
+  private async taken(p: Parcel) {
     const j = this.jobs.get(p.n)
     if (!j) return
-    if (p.wrong) {
-      this.jobs.delete(p.n)
-      this.asked.delete(p.n)
-      j.fail(new Error(p.wrong))
-      return
-    }
+    if (p.wrong) return this.failed(p.n, p.wrong)
     if (p.bytes) {
       this.store.add(j.card, p.bytes, p.over)
       this.mine.set(j.card.id, j.card.slot)
@@ -151,6 +177,7 @@ export class Tailor {
     for (const q of o?.outer ?? []) this.known.add(`${q}>${p.id}`)
     this.jobs.delete(p.n)
     this.asked.delete(p.n)
+    if (!this.jobs.size) this.answers.stop()
     j.done(j.card)
   }
 }

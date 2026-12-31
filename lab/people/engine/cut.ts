@@ -1,4 +1,5 @@
 import { BufferAttribute } from 'three'
+import { Answers } from './answers'
 import { cut, stitching, type Cut, type Person, type Store } from './assemble'
 import type { Made, Order } from './cut.worker'
 import { levelsOf, lights } from './light'
@@ -24,6 +25,7 @@ export class Cutter {
   private worker: Worker | null = null
   private readonly jobs = new Map<number, (m: Made) => void>()
   private n = 0
+  private readonly answers = new Answers(() => this.drop())
   /** `worker`: where cut.worker.ts is, bundled; none: on the page */
   constructor(
     readonly store: Store,
@@ -35,6 +37,8 @@ export class Cutter {
       this.worker.onmessage = (e: MessageEvent<Made>) => {
         this.jobs.get(e.data.n)?.(e.data)
         this.jobs.delete(e.data.n)
+        if (this.jobs.size) this.answers.heard()
+        else this.answers.stop()
       }
       // (it could not be loaded, or fell: what was asked of it is done here)
       this.worker.onerror = (e) => {
@@ -58,9 +62,11 @@ export class Cutter {
     return new Promise<Made>((done) => {
       this.jobs.set(n, done)
       this.worker!.postMessage({ n, r } satisfies Order)
+      this.answers.asked()
     })
   }
   drop() {
+    this.answers.stop()
     this.worker?.terminate()
     this.worker = null
     for (const [n, done] of this.jobs) done({ n, why: 'gone' })

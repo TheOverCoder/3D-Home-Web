@@ -24,6 +24,8 @@ export type Order = {
   inner: { id: string; slot: Slot; part: Seen }[]
   /** worn over it: of the catalogue by their ids, or sewn here before */
   outer: string[]
+  /** of what each garment of its was sewn that this bench may never have seen (another one fell with all it knew) */
+  made?: Record<string, Values>
 }
 export type Parcel = {
   n: number
@@ -44,8 +46,12 @@ const body = () => (self ??= middle())
 /** what was made, ready to cover others: a few of the catalogue's, and all that was sewn here */
 const known = new Map<string, { slot: Slot; made: MadeOf; part?: PartData; mine?: boolean }>()
 const covers = new Map<string, ReturnType<typeof coverOf>>()
-function find(id: string) {
+function find(id: string, made?: Values) {
   let k = known.get(id)
+  if (!k && made) {
+    const spec = specFrom(made, id)
+    known.set(id, (k = { slot: spec.slot, made: spec.make(body()), mine: true }))
+  }
   if (!k) {
     const spec = PARTS.find((p) => p.id === id)
     if (!spec) return null
@@ -60,10 +66,10 @@ function find(id: string) {
   }
   return k
 }
-const coverer = (id: string) => {
+const coverer = (id: string, made?: Values) => {
   let c = covers.get(id)
   if (!c) {
-    const k = find(id)
+    const k = find(id, made)
     if (!k) return null
     covers.set(id, (c = coverOf(k.slot, k.made)))
   }
@@ -89,7 +95,7 @@ export async function sew(o: Order, give: (p: Parcel) => void, breathe: () => Pr
       known.set(o.id, { slot: spec.slot, made: spec.make(s), mine: true })
       covers.delete(o.id)
     }
-    const mine = known.get(o.id)
+    const mine = known.get(o.id) ?? (o.made?.[o.id] ? find(o.id, o.made[o.id]) : null)
     if (!mine) throw new Error(`${o.id} was not sewn here`)
     if (await stale()) return
     // (what is hidden under it does not change between the draft and the real one)
@@ -102,13 +108,13 @@ export async function sew(o: Order, give: (p: Parcel) => void, breathe: () => Pr
     const under = async (part: PartData): Promise<Record<string, Over> | null> => {
       const out: Record<string, Over> = {}
       for (const id of o.outer) {
-        const v = coverer(id)?.(mine.slot, part)
+        const v = coverer(id, o.made?.[id])?.(mine.slot, part)
         if (v) out[id] = { [o.id]: v }
         if (await stale()) return null
       }
       return out
     }
-    for (const coarse of o.values ? (o.draft ? [1.8, 1] : [1]) : [0]) {
+    for (const coarse of o.values ? (o.draft ? [1.8, 1] : [1]) : mine.part ? [0] : [1]) {
       let bytes: ArrayBuffer | undefined
       if (coarse) {
         const b = partFile(o.id, mine.slot, mine.made, s, coarse)

@@ -43,16 +43,20 @@ export function dots(list: readonly string[], now: string | null | undefined, na
   box.append(el('span', { className: 'any' }, any))
   return box
 }
+/** What the browser would not keep (a private window, an app's own frame, no room left): it is here as long as the page is open. */
+const held = new Map<string, string>()
 export const keep = (k: string, v: unknown) => {
+  const text = JSON.stringify(v) ?? 'null'
   try {
-    localStorage.setItem(k, JSON.stringify(v))
+    localStorage.setItem(k, text)
+    held.delete(k)
   } catch {
-    /* a private window: nothing is kept */
+    held.set(k, text)
   }
 }
 export const kept = <T>(k: string): T | null => {
   try {
-    return JSON.parse(localStorage.getItem(k) ?? 'null') as T
+    return JSON.parse(held.get(k) ?? localStorage.getItem(k) ?? 'null') as T
   } catch {
     return null
   }
