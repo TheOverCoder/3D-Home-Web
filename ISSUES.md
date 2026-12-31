@@ -466,7 +466,8 @@ one such person. To check: the same people again, no fault.
 
 - 31.12, the engines' page (the lab): a check that ended showed nothing where the page may keep nothing (its report was read back from the
   browser's store), and a person did not come when the tailor fell or a file was late. The report is held by the page, a silent tailor
-  is replaced, and a failure says why. New: a simulator of acts and of days, and an "i" on every tab.
+  is replaced, and a failure says why. After a hat was ordered and left for another choice, every garment after it failed ("no part
+  made-hat"): what is worn and not sewn yet is passed over. New: a simulator of acts and of days, and an "i" on every tab (65ae2a5, a6d356a).
 - 30.12, of W25, the living world: after the booth something else took one before they washed their hands. Whoever lets be what must
   follow goes at that moment, not some seconds later when the way is open after all (3079c66: 0 in 63 towns, 2, 184, 231 among them).
 - 30.12, W22, the living world (not seen in the game): the bench that two carry was gone as they let go of it. It is a thing of the place now
