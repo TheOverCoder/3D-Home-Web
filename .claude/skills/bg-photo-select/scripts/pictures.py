@@ -16,7 +16,7 @@ import base64, csv, functools, glob, html, io, json, math, os, re, shutil, subpr
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.environ.get('BG_PHOTO_CACHE') or os.path.join(os.path.expanduser('~'), '.cache', 'bg-photo-select')
-PASS, FAIL = 0.67, 0.34  # two thirds understanding it is the bar the pictogram study takes from ISO; under a third do not
+PASS = 0.67  # two thirds understanding it is ISO's bar for a sign
 COLUMNS = 8
 missing = []
 
@@ -91,7 +91,6 @@ def gathered(lang):
         'arasaac-%s.json' % lang: 'https://api.arasaac.org/v1/pictograms/all/' + lang,
         'mulberry.zip': 'https://codeload.github.com/mulberrysymbols/mulberry-symbols/zip/refs/heads/master',
     })
-    tested = json.load(open(os.path.join(HERE, 'data', 'tested.json'), encoding='utf-8'))
     all_ = []
     if f['multipic-750.zip'] and f['multipic-en.zip']:
         z = zipfile.ZipFile(f['multipic-en.zip'])
@@ -116,18 +115,11 @@ def gathered(lang):
             if e['sex'] or e['violence'] or not e['keywords']:
                 continue
             mine = own.get(e['_id'])
-            t, near = tested['one'].get(str(e['_id'])), tested['some'].get(str(e['_id']))
             row = dict(src='ARASAAC', id=str(e['_id']), en=names(e), own=names(mine) + [q['plural'] for q in mine['keywords'] if q.get('plural')] if mine else [], synsets=e['synsets'], tags=e['tags'], line=e['schematic'], kinds={})
             for q in e['keywords']:
                 # (what kind of word each English name is: water is a drink, to water is work in the garden)
                 if q.get('keyword'):
                     row['kinds'].setdefault(key(q['keyword']), {2: 'noun', 3: 'verb', 4: 'adjective'}.get(q.get('type')))
-            if t:
-                # (another word for the same thing is not a failure: the study counted only the very word)
-                same = t[3] >= 0.6
-                row.update(sure=max(t[0], t[2]) if same else t[0], note='' if t[0] >= PASS else 'most wrote "%s" (%d%%)' % (t[1], 100 * t[2]))
-            elif near:
-                row['note'] = 'a drawing of this word was tested: %d%%, most wrote "%s"' % (100 * near[0], near[1])
             all_.append(row)
     if f['mulberry.zip']:
         for r in table(zipfile.ZipFile(f['mulberry.zip']).read(MULBERRY + 'scripts/data/symbol-info.csv').decode('utf-8'), ','):
@@ -157,32 +149,64 @@ def asked_of(sets, words):
     return list(out.values())
 
 
-# drawn beside anything to point at it, to hold it or to say no: no picture of a word
-HELP = {'arrow_straight', 'curved arrow', 'correct', 'incorrect', 'stick', 'rope', 'finger', 'question_mark'}
+# ── the table: what people read, by the word they wrote ──
+STUDY = dict(H='Hebrew speakers', D='about 60 people in Spain', P='39 people in Spain', E='25 to 30 people in the USA')
+SOURCE = dict(A='ARASAAC', M='MultiPic', E='Emoji', U='Mulberry')
 
 
-def drawn(senses, most=4):
-    """what people picked to draw for the word so that another would guess it"""
-    d = json.load(open(os.path.join(HERE, 'data', 'drawn.json'), encoding='utf-8'))
-    wanted = set().union(*map(forms, senses))
-    games, phrases, icons = 0, 0, {}
-    every, usual = 0, {}  # (how often a thing is drawn whatever the word is: a man is in 18 of 100 games)
-    for w, (n, p, l) in d['words'].items():
-        every += n
-        for i, u, h in l:
-            usual[i] = usual.get(i, 0) + u
-        if w in wanted:
-            games, phrases = games + n, phrases + p
-            for i, u, h in l:
-                icons[i] = [a + b for a, b in zip(icons.get(i, (0, 0)), (u, h))]
-    if games < 30:
-        return []  # (too few: what is seen belongs to the phrases it was met in)
-    # what is drawn for this word far more than for any other
-    best = sorted([(-u, -h, i) for i, (u, h) in icons.items() if i not in HELP and u >= 0.4 * games and u / games >= 5 * usual[i] / every], key=lambda x: x[:2])
-    # (two things drawn as often are one drawing together, a box and a bow: neither of them alone was tested; the thing itself needs no company)
-    alone = [x for x in best if key(x[2].replace('_', ' ')) in wanted][:1]
-    best = alone or [x for x in best if -x[0] >= 0.6 * -best[0][0] and -x[1] >= 0.6 * -x[0]][:most]
-    return [dict(src='Iconary', near=False, id=i, en=[i.replace('_', ' ')], own=[], url=d['icons'][i], wide=phrases >= 10 and games >= 40 and len(best) == 1, share=-u / games, sure=h / u, note='drawn in %d%% of %d games, %d phrases%s' % (100 * -u / games, games, phrases, '' if len(best) == 1 else ', together with others')) for u, h, i in best]
+@functools.lru_cache(None)
+def known():
+    """data/read.json, and every picture of it with what people called it: scripts/build_read.py makes it"""
+    rows = json.load(open(os.path.join(HERE, 'data', 'read.json'), encoding='utf-8'))
+    called = {}
+    for r in rows:
+        for src, i, share, *_ in r.get('read', ()):
+            if share > called.get((src, i), ('', 0))[1]:
+                called[src, i] = (r, share)
+    return rows, called
+
+
+def code(e):
+    """an emoji as its drawing's file is named"""
+    return '-'.join('%x' % ord(c) for c in (e if '\u200d' in e else e.replace('\ufe0f', '')))
+
+
+def read_as(label, senses):
+    """the pictures the table has for a meaning: by its English, and of several such lines the one with the Hebrew word too"""
+    wanted = {key(s) for s in senses}
+    rows = known()[0]
+    hits = [r for r in rows if wanted & {key(x) for x in r['en'][:1]}] or [r for r in rows if wanted & {key(x) for x in r['en']}]
+    if not senses:
+        hits = [r for r in rows if key(label) in map(key, r['he'] + r['en'])]
+    if label:
+        mine = [r for r in rows if key(label) in map(key, r['he'])]
+        # (said in other English than the table's: taken when the Hebrew word has one meaning there, and the reader is told)
+        hits = [r for r in hits if r in mine] or hits or (mine if len(mine) == 1 else [])
+    out = []
+    for r in hits:
+        got = [(x[0], x[1], x[2], x[3], x[4] if len(x) > 4 else None) for x in r.get('read', ())]
+        if 'pick' in r:
+            src, i, *more = r['pick']
+            got.append((src, i, None, None, more))
+        for src, i, share, study, extra in got:
+            c = dict(src=SOURCE[src], id='PICTURE_' + i if src == 'M' else code(i) + '.svg' if src == 'E' else i, en=r['en'][:1], own=r['he'][:1], near=False, table=True, wrote=' / '.join(r['en'][:3]))
+            if not study and 'hard' in r:
+                c['hard'] = True
+            if src == 'E':
+                c.update(url='https://raw.githubusercontent.com/twitter/twemoji/master/assets/svg/%s.svg' % code(i), note='the emoji %s; they saw another drawing of it, much like this one' % i)
+            if study:
+                c.update(sure=share, who=STUDY[study])
+                if extra:
+                    c['note'] = 'a second study found the same word'
+            elif extra and extra[1] == '~':
+                c['note'] = 'another drawing of this very name was read so by %d%%' % round(100 * extra[0])
+            elif extra:
+                c.update(sure=extra[0], who=STUDY['E' if src == 'E' else 'D'])
+            if senses and not wanted & {key(x) for x in r['en']}:
+                c['note'] = (c['note'] + '; ' if 'note' in c else '') + 'the table has this word as "%s": is it the meaning here?' % r['en'][0]
+            out.append(c)
+    # (the best evidence first, as in the table)
+    return [c for n, c in enumerate(out) if c['id'] not in [x['id'] for x in out[:n]]]
 
 
 # four open sets of screen signs, by different hands, and the words each files its signs under
@@ -342,25 +366,29 @@ def found(all_, label, senses, lang):
         if taken[at] <= (3 if why else most.get(e['src'], 2)):
             out.append(dict(e, near=bool(why), aside=why))
     words = senses or [x for _, e, _ in hits[:3] for x in e['en'][:1]]
-    return out + drawn(words), others, words
+    return out, others, words
 
 
-def weigh(cards, label=''):
-    """1 a vote; one that people were tested on counts double, or three times when many sources are compared"""
+def weigh(cards):
+    """1 a vote; one that people read as this word counts double, or three times when many sources are compared"""
     strong = 3 if len({c['src'] for c in cards if not c['near'] and not c.get('sign')}) >= 3 else 2
+    back = {v: k for k, v in SOURCE.items()}
     for c in cards:
-        sure = c.get('sure')
+        sure = c.get('sure') if c.get('table') else None
         c['weight'], c['why'] = 1, 'not tested'
-        if c['src'] == 'Iconary':
-            c['why'] = 'guessed %d%%' % (100 * sure)
-            if c['wide'] and c['share'] >= 0.5 and sure >= PASS:
-                c['weight'] = strong
-        elif sure is not None:
-            c['why'] = 'understood by %d%%' % round(100 * sure)
-            c['weight'] = strong if sure >= PASS else 0.5 if sure < FAIL else 1
-            if c['src'] == 'MultiPic' and c['own'] and label and not named(c['own'], label):
-                # they agreed, but on another word
-                c['weight'], c['why'] = min(1, c['weight']), 'people called it "%s"' % c['own'][0]
+        if sure is not None:
+            c['weight'] = strong if sure >= PASS else 1.5 if sure >= 0.5 else 0.5
+            c['why'] = '%d%% of %s wrote "%s"' % (round(100 * sure), c['who'], c['wrote'])
+        elif c.get('table'):
+            c['why'] = 'chosen by eye for this word, not tested'
+            if c.get('hard'):
+                c['weight'], c['why'] = 0.5, 'chosen by eye, and a reader who was not told the word did not find it'
+        else:
+            c.pop('sure', None)
+            other, share = known()[1].get((back.get(c['src']), c['id'].replace('PICTURE_', '')), (None, 0))
+            if other:
+                # (people agreed, on another word than this one)
+                c['weight'], c['why'] = 0.5, '%d%% called it "%s"' % (round(100 * share), other['en'][0])
         if c.get('sign'):
             c['weight'], c['why'] = 0.5, 'a habit of screens, not tested'
         if c['near']:
@@ -369,7 +397,7 @@ def weigh(cards, label=''):
 
 # ── pictures ──
 def pictures(cards):
-    at = lambda c: os.path.join(CACHE, '%s-%s' % (c['src'].lower(), re.sub(r'[^\w.-]', '_', c['id']) + ('.png' if c['src'] == 'ARASAAC' else '.svg' if c['src'] == 'Iconary' else '')))
+    at = lambda c: os.path.join(CACHE, '%s-%s' % (c['src'].lower(), re.sub(r'[^\w.-]', '_', c['id']) + ('.png' if c['src'] == 'ARASAAC' else '')))
     link = lambda c: c.get('url') or 'https://static.arasaac.org/pictograms/%s/%s_300.png' % (c['id'], c['id'])
     web = {at(c): link(c) for c in cards if c['src'] == 'ARASAAC' or c.get('url')}
     curl([(p, u) for p, u in web.items() if not os.path.exists(p)], 60)
@@ -414,7 +442,7 @@ def draw(body, out, width, height, scale=1):
 
 
 safe = html.escape
-COLOURS = {3: '#0a7a3d', 2: '#0a7a3d', 1: '#555', 0.5: '#c0392b'}
+COLOURS = {3: '#0a7a3d', 2: '#0a7a3d', 1.5: '#7d5a00', 1: '#555', 0.5: '#c0392b'}
 
 
 # ── look ──
@@ -431,10 +459,17 @@ def look(out, asked):
             opposite = any(s.startswith('!') for s in senses)
             senses = [s.lstrip('! ') for s in senses]
             cards, others, words = found(all_, label if len(parts) < 2 else None, senses, lang)
-            weigh(cards, label)
-            if not any(c['weight'] >= 2 for c in cards):
+            first = read_as(label if len(parts) < 2 else None, senses or [])
+            have = {(c['src'], c['id']) for c in first}
+            cards = [c for c in cards if (c['src'], c['id']) not in have]
+            if any(c.get('sure', 0) >= PASS for c in first):
+                # (beside a picture people passed, one of each collection is enough: it is one vote anyway)
+                cards = [c for n, c in enumerate(cards) if not c['near'] and c['src'] not in [x['src'] for x in cards[:n] if not x['near']]]
+            cards = first + cards
+            weigh(cards)
+            if not any(c['weight'] > 1 for c in cards):
                 cards += signs(words)
-                weigh(cards, label)
+                weigh(cards)
             cards = [dict(c, n=n + 1) for n, c in enumerate(sorted(cards, key=lambda c: c['near']))]
             rows.append(dict(id=str(len(rows) + 1), word=label, sense=' / '.join(senses), opposite=opposite, cards=cards, others=sorted({o['en'][0] for o in others})[:5]))
     pictures([c for r in rows for c in r['cards']])
@@ -465,7 +500,7 @@ def look(out, asked):
     data = name + '.json'
     for r in rows:
         for c in r['cards']:
-            for k in ('tags', 'synsets', 'line', 'own', 'url', 'kinds', 'kind'):
+            for k in ('tags', 'synsets', 'line', 'own', 'url', 'kinds', 'kind', 'table', 'hard', 'wrote'):
                 c.pop(k, None)
     json.dump(dict(lang=lang, rows=rows), open(data, 'w', encoding='utf-8'), ensure_ascii=False)
     print('\n%s\n%s\n(%.1f s)' % (where, data, time.time() - start))
@@ -475,10 +510,10 @@ def look(out, asked):
 
 # ── vote ──
 SAYS = dict(
-    he=dict(word='מילה', picture='התמונה שנבחרה', draw='מה לצייר', tested='נבדק על אנשים: %d%% הבינו', guessed='נבדק במשחק ניחושים: %d%% ניחשו', part='רק חלק מהתמונה נבדק על אנשים: %d%%', opposite='ההפך, לידו: ', agreed='%d מקורות מקצועיים מסכימים, לא נבדק על אנשים', habit='הרגל של מסכים, לא מחקר', weak='חלש: להשאיר את המילה ליד התמונה', votes='%g מתוך %g קולות', instead='לא המנצח בקולות: '),
-    en=dict(word='Word', picture='The picture chosen', draw='What to draw', tested='tested on people: %d%% understood', guessed='tested in a guessing game: %d%% guessed', part='only a part of the picture was tested on people: %d%%', opposite='beside it, the opposite: ', agreed='%d professional sources agree, not tested on people', habit='a habit of screens, not research', weak='weak: keep the word beside the picture', votes='%g of %g votes', instead='not the winner of the vote: '),
+    he=dict(word='מילה', picture='התמונה שנבחרה', draw='מה לצייר', tested='נבדק על אנשים: %d%% הבינו', part='רק חלק מהתמונה נבדק על אנשים: %d%%', opposite='ההפך, לידו: ', agreed='%d מקורות מקצועיים מסכימים, לא נבדק על אנשים', habit='הרגל של מסכים, לא מחקר', weak='חלש: להשאיר את המילה ליד התמונה', votes='%g מתוך %g קולות', instead='לא המנצח בקולות: '),
+    en=dict(word='Word', picture='The picture chosen', draw='What to draw', tested='tested on people: %d%% understood', part='only a part of the picture was tested on people: %d%%', opposite='beside it, the opposite: ', agreed='%d professional sources agree, not tested on people', habit='a habit of screens, not research', weak='weak: keep the word beside the picture', votes='%g of %g votes', instead='not the winner of the vote: '),
 )
-INK = dict(tested='#0a7a3d', guessed='#0a7a3d', part='#3c7d1f', agreed='#1d5fa8', habit='#8a5a00', weak='#c0392b')
+INK = dict(tested='#0a7a3d', part='#3c7d1f', agreed='#1d5fa8', habit='#8a5a00', weak='#c0392b')
 
 
 def vote(data, choices, out):
@@ -502,10 +537,10 @@ def vote(data, choices, out):
             best = {}
             for n in ns:
                 best[cards[n]['src']] = max(best.get(cards[n]['src'], 0), cards[n]['weight'])
-            strong = [cards[n] for n in ns if cards[n]['weight'] >= 2]
+            strong = [cards[n] for n in ns if cards[n]['weight'] > 1]
             # a spoon that was tested says nothing certain of a hand that stirs with it
             whole = [x for x in strong if x['n'] not in mine.get('part', [])]
-            tally.append(dict(name=name, cards=ns, votes=sum(best.values()), sources=len(best), hands=len({cards[n]['src'] for n in ns if not cards[n].get('sign') and not cards[n]['near']}), tested=max([x['sure'] for x in strong] or [0]), named=max([x['sure'] for x in whole if x['src'] != 'Iconary'] or [0]), guessed=max([x['sure'] for x in whole] or [0])))
+            tally.append(dict(name=name, cards=ns, votes=sum(best.values()), sources=len(best), hands=len({cards[n]['src'] for n in ns if not cards[n].get('sign') and not cards[n]['near']}), tested=max([x['sure'] for x in strong] or [0]), named=max([x['sure'] for x in whole] or [0])))
         tally.sort(key=lambda t: (-t['votes'], -t['tested']))
         all_votes = sum(t['votes'] for t in tally)
         won, why = tally[0] if tally else None, (mine.get('why') or '').strip()
@@ -522,12 +557,12 @@ def vote(data, choices, out):
         others = max([t['votes'] for t in tally if t is not won] or [0])
         ground = 'weak'
         if won and won['tested']:
-            ground = 'tested' if won['named'] else 'guessed' if won['guessed'] else 'part'
+            ground = 'tested' if won['named'] else 'part'
         elif won and won['votes'] > others and won['hands'] >= 2 and won['votes'] >= 0.5 * all_votes:
             ground = 'agreed'
         elif won and won['votes'] >= others and won['sources'] >= 2 and won['hands'] < 2:
             ground = 'habit'
-        told = say[ground] % round(100 * (won['named'] or won['guessed'] or won['tested'])) if ground in ('tested', 'guessed', 'part') else say[ground] % won['hands'] if ground == 'agreed' else say[ground]
+        told = say[ground] % round(100 * (won['named'] or won['tested'])) if ground in ('tested', 'part') else say[ground] % won['hands'] if ground == 'agreed' else say[ground]
         print('\nrow %s  %s = %s: %s' % (r['id'], r['word'], r['sense'], told))
         if why:
             print('   taken: %s, %s%s' % (won['name'], say['instead'] if won is not tally[0] else '', why))

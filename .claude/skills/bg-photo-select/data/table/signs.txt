@@ -1,0 +1,98 @@
+# the sign screens are used to, by its name at Lucide: word | sign
+לחפש | search
+לשמור | save
+למחוק | trash
+לערוך | pencil
+להוסיף | plus
+להסיר | minus
+להעתיק | copy
+להדביק | clipboard-paste
+להדפיס | printer
+להוריד | download
+להעלות | upload
+לרענן | refresh-cw
+לסנן | funnel
+למיין | arrow-up-down
+לבטל | x
+לאשר | check
+להתחבר | log-in
+להתנתק | log-out
+להתקשר | phone
+להקליט | mic
+לצלם | camera
+לשתף | share-2
+לשלוח | send
+לקנות | shopping-cart
+לתקן | wrench
+להירשם | user-plus
+הגדרות | settings
+תפריט | menu
+חזרה | arrow-right
+הבא | arrow-left
+למעלה | arrow-up
+למטה | arrow-down
+הפעלה | play
+הפסקה | pause
+חזרתיות | repeat
+השתקה | volume-x
+עוצמת קול | volume-2
+הדלקה | power
+פתוח מנעול | lock-open
+סיסמה | key-round
+אבטחה | shield-check
+פרטיות | eye-off
+משתמש | user
+משתמשים | users
+הודעה | message-circle
+התראה | bell
+תזכורת | alarm-clock
+אזהרה | triangle-exclamation-point
+שגיאה | circle-x
+נכון | check
+אסור | ban
+אהבתי | thumbs-up
+מועדפים | star
+הנחה | badge-percent
+משלוח | truck
+הזמנה | clipboard-list
+קישור | link
+קובץ | file
+מסמך | file-text
+תמונה | image
+גלריה | images
+מיקום | map-pin
+ניווט | navigation
+קטגוריות | layout-grid
+שפה | languages
+שירות לקוחות | headset
+ביקורות | star
+חדשות | newspaper
+משימה | list-checks
+סקר | clipboard-list
+רמה | chart-no-axes-column-increasing
+בית | house
+אינטרנט | globe
+רשימה | list
+גרף | chart-column
+מידע | info
+שאלה | circle-question-mark
+לוח שנה | calendar
+אימייל | mail
+כרטיס אשראי | credit-card
+תג מחיר | tag
+עגלת קניות | shopping-cart
+מנעול | lock
+אנטנה | wifi
+סרט | film
+רעיון | lightbulb
+זמן | clock
+בריאות | heart-pulse
+נקי | sparkles
+אוזניות | headphones
+נייד | smartphone
+חבילה | package
+חירום | siren
+כיוון | signpost
+עזרה ראשונה | briefcase-medical
+לעזור | circle-question-mark
+לסיים | flag

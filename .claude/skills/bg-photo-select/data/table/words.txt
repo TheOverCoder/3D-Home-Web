@@ -1,0 +1,1465 @@
+# The table's lines: how the word is said in Hebrew, the plainest first | English (the first is searched for) | Spanish, the words the
+# studies' people wrote. A line whose first Hebrew word begins with ל under "acts" is an act. scripts/build_read.py reads it.
+# acts
+לאכול,אוכל,אוכלת,אכילה | eat | comer
+לשתות,שותה,שתייה | drink | beber
+לישון,ישן,ישנה,שינה,נרדם,להירדם | sleep,sleeping,asleep,sleepy | dormir
+ללכת,הולך,הולכת,הליכה,לטייל,טיול,מטייל | walk,walking | pasear
+לרוץ,רץ,רצה,ריצה | run,running,runner,running shoes | correr
+לקפוץ,קופץ,קפיצה | jump
+לשבת,יושב,יושבת,ישיבה | sit | sentarse
+לעמוד,עומד,עמידה | stand
+לנפול,נופל,נפילה,ליפול | fall
+למעוד,מועד,להיתקל | trip | tropezar
+לשחות,שוחה,שחייה,שחיין | swim,swimming,swimmer | nadar
+לרקוד,רוקד,רוקדת,ריקוד,ריקודים | dance,dancing,dancer,dancers | bailar
+לשיר,שר,שרה,שירה,זמר,זמרת | sing,singer | cantar
+לקרוא,קורא,קוראת,קריאה | read | leer
+לכתוב,כותב,כותבת,כתיבה | write,writing,handwriting | escribir
+לצייר,מצייר,מציירת,ציור | paint,painting,draw | pintar
+ללמוד,לומד,לומדת,לימוד,לימודים | study,learn | estudiar
+לחשוב,חושב,חושבת,מחשבה,מהרהר | think,thinking,thought | pensar
+לזכור,זוכר,זיכרון,להיזכר | remember | recordar
+לדבר,מדבר,מדברת,דיבור,שיחה,לשוחח | talk,chat | hablar
+ללחוש,לוחש,לחישה | whisper | susurrar
+לצעוק,צועק,צעקה,צעקות | shout | gritar
+להתווכח,מתווכח,ויכוח,מריבה,לריב | argue,argument,quarrel | discutir
+לבכות,בוכה,בכי | cry,crying | llorar
+לצחוק,צוחק,צוחקת,צחוק | laugh,laughing,laughter
+לחייך,מחייך,חיוך | smile,smiling
+לאהוב,אוהב,אוהבת,אהבה | love | amor
+לנשק,מנשק,נשיקה,נשיקות | kiss,kissing,kisses,smooch | beso
+לחבק,מחבק,חיבוק | hug
+להתחתן,חתונה,נישואים,נישואין | wedding,marriage | boda
+לברך לשלום,אומר שלום,שלום,היי,להתראות,ביי | hello,hi,bye,wave | saludar
+למחוא כפיים,מחיאות כפיים | clap,clapping,applause,applaud | aplaudir
+להתפלל,מתפלל,תפילה | pray,praying,prayer | rezar
+לשתוק,שותק,שקט,שתיקה,דממה | quiet,silence,silent,shh,shhh | silencio
+להסתכל,מסתכל,להביט,מבט,לראות,רואה,ראייה | look,watch,see | mirar
+לשמוע,שומע,להקשיב,מקשיב,הקשבה,שמיעה,האזנה | listen,listening,hear
+להריח,מריח,ריח,הרחה | smell | oler
+לגעת,נוגע,נגיעה,מגע | touch | tocar
+להחזיק,מחזיק,אחיזה,לאחוז,החזקה | hold | agarrar
+לפתוח,פותח,פתיחה,פתוח | open | abrir
+לסגור,סוגר,סגירה,סגור | close,shut
+להיכנס,נכנס,כניסה,להכנס | enter,entrance | entrar
+לצאת,יוצא,יציאה | exit,leave,go out | salir
+לעצור,עוצר,עצירה,עצור | stop | parar
+לחכות,מחכה,המתנה,להמתין,ממתין | wait
+לזרוק,זורק,זריקה לסל,השלכה | throw | lanzar
+לשבור,שובר,שבור,שבירה | break,broken | romper
+לחתוך,חותך,חיתוך | cut,chop
+לבשל,מבשל,מבשלת,בישול | cook,cooking | cocinar
+לערבב,מערבב,ערבוב | stir,mix
+לאפות,אופה,אפייה | bake
+לשטוף רצפה,ספונג'ה,שטיפה,לשטוף,שוטף | mop,wash floor | fregar
+לטאטא,מטאטא רצפה,טאטוא | sweep | barrer
+לנקות,מנקה,ניקוי,ניקיון | clean,cleaning
+לרחוץ,רוחץ,רחצה,לשטוף ידיים | wash,wash hands
+לגהץ,מגהץ בגדים,גיהוץ | ironing,iron | planchar
+לתלות כביסה,תליית כביסה,כביסה | hang out washing,laundry | tender
+לתפור,תופר,תפירה | sew,sewing
+לסרוג,סורג,סריגה | knit,knitting
+להתגלח,מתגלח,גילוח | shave,shaving | afeitar
+להתקלח,מתקלח,מקלחת | shower | ducha
+לעשן,מעשן,עישון | smoke,smoking | fumar
+להקיא,מקיא,הקאה,בחילה | vomit,puke | vomitar
+לנהוג,נוהג,נהיגה,נהג,נהגת | drive,driver,driving | conducir
+לחצות,חוצה,חציית כביש,מעבר חציה,מעבר חצייה | cross the road,crosswalk,crossing | cruzar
+לחבר לחשמל,לתקוע בשקע | plug in | enchufar
+לגדול,גדל,צמיחה,גדילה | grow | crecer
+להשמין,משמין,השמנה | get fat | engordar
+לרזות,מרזה,ירידה במשקל,דיאטה,הרזיה | lose weight,diet | adelgazar
+למדוד,מודד,מדידה | measure | medir
+למחוק בקו,קו על מילה | cross out | tachar
+לשלם,משלם,משלמת,תשלום,תשלומים | pay,payment | pagar
+לקנות,קונה,קנייה,קניה | buy
+למכור,מוכר,מכירה | sell
+להביא,מביא | bring
+לתת,נותן,נתינה,מסירה,נותנת | give
+לקחת,לוקח,לקיחה,לוקחת | take
+לשחק,משחק,משחקת,משחק כדור | play | jugar
+לעבוד,עובד,עובדת,עבודה | work,working,worker
+לנוח,נח,מנוחה,להירגע,רגיעה | rest,relax
+לבנות,בונה,בנייה,בניה | build,construction
+לשתול,שותל,שתילה,לזרוע,זריעה | plant a seed,sow | plantar
+להשקות,משקה צמחים,השקיה | water the plants
+לדוג,דג דגים,דיג,דייג | fishing,fisherman | pescador
+לטפס,מטפס,טיפוס | climb
+לרכוב,רוכב,רכיבה,רכיבה על אופניים | ride a bike,cycling,biking,biker
+להרים משקולות,הרמת משקולות | weightlifting,weightlifter
+לעזור,עוזר,עזרה,סיוע | help,sos
+לשתף,משתף,שיתוף,שתף | share
+לשלוח,שולח,שליחה | send
+למצוא,מוצא,מציאה | find
+לחפש,מחפש,מחפשת,חיפוש,חפש | search | 
+לשמור,שמירה,שמור,שומר קובץ | save
+למחוק,מוחק,מחיקה,מחק קובץ | delete
+לערוך,עורך,עריכה,ערוך | edit
+להוסיף,מוסיף,הוספה,הוסף,פלוס | add,plus
+חיבור,סכום,לחבר מספרים | sum | suma
+להסיר,הסרה,הסר,מינוס | remove,minus
+להעתיק,העתקה,העתק | copy
+להדביק,הדבקה,הדבק | paste
+להדפיס,הדפסה,הדפס | print
+להוריד,מוריד,הורדה,הורד | download
+להעלות,מעלה,העלאה,העלה | upload
+לרענן,רענון,רענן | refresh
+לסנן,סינון,סנן,מסנן | filter
+למיין,מיון,מיין | sort
+לבטל,ביטול,בטל | cancel
+לאשר,אישור,אשר,מאושר | confirm,approve
+להתחבר,התחברות,כניסה למערכת | login,log in
+להתנתק,התנתקות,יציאה מהמערכת | logout,log out
+להתקשר,מתקשר,מתקשרת,התקשרות,חיוג | call,phone call
+להקליט,מקליט,הקלטה | record
+לצלם,מצלם,צילום | take a photo
+להסריט,מסריט,הסרטה | film,filming | grabar
+להתחיל,מתחיל,התחלה | start,begin
+לסיים,מסיים,סיום,סוף,גמר | finish,end
+לשנות,משנה,שינוי | change
+לבחור,בוחר,בחירה | choose
+להצביע,מצביע בקלפי,הצבעה,בחירות | vote,ballot | votar
+לתכנן,מתכנן,תכנון,תוכנית | plan
+להתאמן,מתאמן,אימון,כושר,התעמלות | exercise,gym
+לנסוע,נוסע,נסיעה | travel
+לטוס,טס,טיסה | fly,flight,flying
+לחנות,חונה,חניה,חנייה,חניון | parking,park the car
+לתקן,מתקן,תיקון | repair,fix
+לארוז,אורז,אריזה | pack,package
+לעטוף,עוטף,עטיפה | wrap | envolver
+להתלבש,מתלבש | get dressed
+להסתרק,מסתרק,סירוק | comb hair
+להסתפר,מסתפר,תספורת | haircut
+להתעטש,מתעטש,עיטוש | sneeze
+לפהק,מפהק,פיהוק | yawn,yawning
+להניק,מניקה,הנקה | breastfeeding
+למתוח,מותח,מתיחה | stretch | estirar
+לעקור,לתלוש,מריטה | pull up | arrancar
+לרמוס,דורך,לדרוך | step on | pisar
+להתאהב,מאוהב,מאוהבת | in love
+לשוט,שט,שיט | sail
+לגלוש,גולש,גלישה,גלישת גלים | surf,surfing,surfer
+לעשות סקי,גולש סקי,סקי | ski,skiing,skier,skiier
+לחתור,חותר,חתירה | rowing,row
+להתחבא,מתחבא,מחבואים | hide
+ללמד,מלמד,הוראה | teach
+להבין,מבין,הבנה | understand
+להסביר,מסביר,הסבר | explain
+לנצח,מנצח,ניצחון,זוכה,לזכות,זכייה | win,winner
+להפסיד,מפסיד,הפסד | lose
+לחגוג,חוגג,חגיגה,מסיבה | party,celebrate,celebration | fiesta
+לומר לחיים,לחיים,הרמת כוסית | cheers,toast glasses | brindar
+לשדוד,שודד,שוד,גנב,גניבה,לגנוב | steal,thief | atraco,ladrón
+לירות,יורה,ירייה,ירי | shoot | disparar
+להילחם,נלחם,קרב | fight,battle
+מלחמה | war | guerra
+לשפוט,משפט,בית משפט | trial | juicio
+להירשם,הרשמה | sign up
+לקבל,קבלת דבר | receive
+לסובב,מסובב,סיבוב | turn,turn around | girar
+להזיז,מזיז,הזזה | move
+לדחוף,דוחף,דחיפה | push
+למשוך,מושך,משיכה | pull
+למזוג,מוזג,מילוי,למלא | fill,pour
+# things and the rest
+# things: animals
+דבורה,דבורים | bee | abeja
+צרעה | wasp
+נמלה,נמלים | ant | hormiga
+זבוב | fly insect,fly | mosca
+יתוש | mosquito
+פרפר,פרפרים | butterfly | mariposa
+עש | moth | polilla
+חיפושית | beetle,bug | escarabajo
+פרת משה רבנו,חיפושית אדומה | ladybug,ladybird | mariquita
+ג'וק,מקק,תיקן | cockroach | cucaracha
+חגב,צרצר | grasshopper,cricket | saltamontes
+תולעת | worm
+זחל | caterpillar
+עכביש | spider,spiderweb
+עקרב | scorpion | escorpión
+חילזון,שבלול | snail | caracol
+חשופית | slug | babosa
+צב | turtle,tortoise | tortuga
+נחש | snake,serpent | serpiente
+לטאה | lizard,gecko
+סלמנדרה | salamander | salamandra
+זוחלים,זוחל | reptiles | reptiles
+תנין,קרוקודיל | crocodile,alligator,gator | cocodrilo
+צפרדע | frog | rana
+דינוזאור | dinosaur
+דרקון | dragon | dragón
+דג,דגים | fish | pez,peces
+דג זהב | goldfish
+דולפין | dolphin | delfín
+לווייתן,לוויתן | whale | ballena
+כריש | shark
+תמנון | octopus | pulpo
+דיונון,קלמארי | squid | calamar
+סרטן | crab | cangrejo
+לובסטר | lobster | langosta
+שרימפס,חסילון | shrimp,prawn
+צלופח | eel | anguila
+כלב ים | seal | foca
+לוטרה | otter | nutria
+פינגווין | penguin
+ציפור,ציפורים | bird | pájaro
+יונה,יונת שלום | dove,pigeon | paloma
+נשר | eagle | águila,buitre
+שחף | seagull | gaviota
+עורב | crow | cuervo
+ינשוף | owl | búho
+תוכי | parrot | loro
+ברווז | duck | pato
+אווז | goose | oca
+ברבור | swan | cisne
+פלמינגו | flamingo
+טווס | peacock
+יען,בת יענה | ostrich | avestruz
+תרנגול,תרנגולת | chicken,rooster | gallo
+אפרוח | chick
+תרנגול הודו | turkey
+עטלף | bat | murciélago
+כלב,כלבים | dog | perro,perros
+פודל | poodle
+חתול,חתולים | cat | gato
+ארנב,ארנבת,שפן | rabbit,bunny | conejo
+עכבר | mouse
+חולדה,עכברוש | rat | rata
+אוגר | hamster
+סנאי | squirrel,chipmunk | ardilla
+קיפוד | hedgehog,porcupine
+חפרפרת | mole | 
+שועל | fox | zorro
+זאב | wolf | lobo
+דב,דוב | bear | oso
+פנדה | panda
+קואלה | koala
+אריה | lion | león
+נמר | leopard,tiger | tigre
+ברדלס | cheetah
+צבוע | hyena | hiena
+פיל | elephant | elefante
+קרנף | rhino
+היפופוטם | hippo
+ג'ירפה,ג'ירף | giraffe | jirafa
+זברה | zebra | cebra
+גמל | camel | camello
+למה | llama
+קנגורו | kangaroo
+קוף,קופים | monkey | mono
+גורילה | gorilla | gorila
+אורנגאוטן | orangutan
+צבי,אייל | deer | ciervo
+סוס | horse | caballo
+חמור | donkey | burro
+פרה | cow | vaca
+שור | bull,ox | toro
+כבשה | sheep | oveja
+איל | ram
+עז | goat | cabra
+חזיר | pig,piggy | cerdo
+חזיר בר | boar | jabalí
+בואש | skunk | mofeta
+רקון,דביבון | raccoon,racoon | mapache
+בונה | beaver | castor
+גירית | badger
+עצלן | sloth
+ברווזן | platypus | ornitorrinco
+חד קרן | unicorn
+מפלצת | monster | monstruo
+כנף | wing | ala
+קרן | horn animal | cuerno
+זנב | tail | cola
+כרבולת | crest | cresta
+נוצה | feather | pluma
+קן | nest | nido
+כוורת | beehive
+לול | chicken coop | gallinero
+טביעת כף רגל | footprints,tracks
+# body
+גוף | body | cuerpo
+ראש | head | cabeza
+פנים,פרצוף | face | cara
+שיער | hair | pelo
+עין,עיניים | eye,eyes | ojo
+קשתית | iris | iris
+אישון | pupil | pupila
+גבה,גבות | eyebrow | ceja
+אוזן,אוזניים | ear | oreja
+אף | nose | nariz
+פה | mouth | boca
+שפתיים,שפה בפה | lips
+לשון | tongue | lengua
+שן,שיניים | tooth,teeth | diente
+לחי | cheek | mejilla
+סנטר | chin
+זקן | beard | barba
+שפם | mustache | bigote
+פוני | fringe | flequillo
+צמה | braid | trenza
+קרח,קירח | bald | calvo
+צוואר | neck | cuello
+עורף | nape | nuca
+כתף | shoulder | hombro
+זרוע | arm | brazo
+שריר,שרירים | muscle | 
+מרפק | elbow | codo
+יד,ידיים | hand,hands | mano
+אצבע,אצבעות | finger | dedo
+ציפורן,ציפורניים | nails,nailpolish
+אגרוף | fist,punch
+גב | back
+בטן | belly | barriga
+טבור | navel | ombligo
+קיבה | stomach | estómago
+ריאה,ריאות | lung | pulmón
+לב | heart | corazón
+מוח | brain | cerebro
+שלד | skeleton | esqueleto
+גולגולת | skull
+עצם | bone
+דם | blood
+ורידים,כלי דם | veins | venas
+דופק | pulse | pulso
+ירך | thigh | muslo
+רגל,רגליים | leg | 
+כף רגל | foot,feet | pie
+ברך | knee
+חושים | senses | sentidos
+היריון,הריון,בהיריון | pregnant,pregnancy | embarazo
+# people
+איש,גבר | man | hombre
+אישה | woman,lady,female | mujer
+אנשים | people
+ילד | boy | niño
+ילדה | girl | niña
+ילדים | child,children
+תינוק,תינוקת | baby | 
+אבא,אב | father | padre
+אימא,אמא | mother,mom
+סבא | grandfather,grandpa
+סבתא | grandmother,grandma
+נכד | grandson | nieto
+משפחה | family | familia
+זוג | couple
+תאומים,תאומות | twins
+חברים,חבר | friend,friends
+כלה | bride | novia
+בלונדינית,בלונדיני | blonde | rubia
+מלך | king | rey
+מלכה | queen | reina
+נסיכה | princess | princesa
+נסיך | prince
+אביר | knight
+רופא,רופאה | doctor | médico
+אחות,אח בבית חולים,אח רפואי | nurse
+רופא שיניים | dentist
+מורה | teacher
+תלמיד,תלמידה,סטודנט | student
+שוטר,שוטרת,משטרה | police,policeman,cop | policía
+כבאי,מכבי אש | fireman,firefighter
+חייל | soldier
+שופט,שופטת | judge | juez
+בלש | detective,spy
+שומר ראש,שומר | guard
+אסטרונאוט | astronaut
+טייס | pilot
+קברניט,קפטן | captain | capitán
+שף,טבח | chef
+מלצר | waiter
+חקלאי,איכר | farmer
+מוזיקאי | musician
+אמן | artist
+מדען,מדענית | scientist
+מכונאי | mechanic
+שרברב | plumber
+רתך | welder
+ראש עיר | mayor | alcalde
+צלם | photographer | fotógrafo
+שחקנית | actress | actriz
+קאובוי | cowboy | vaquero
+אינדיאני | native american | indio
+רועה,רועה צאן | shepherd | pastor
+אסיר | prisoner | preso
+שודד ים,פיראט | pirate | pirata
+קוסם,מכשף | wizard,magic | mago
+מכשפה | witch | bruja
+פיה | fairy | hada
+גמד | gnome,elf | gnomo
+שד | demon | 
+שטן | devil | diablo
+מלאך | angel | ángel
+רוח רפאים | ghost | fantasma
+ערפד | vampire,dracula | vampiro
+זומבי | zombie
+מומיה | mummy | momia
+בת ים | mermaid
+סנטה קלאוס | santa
+ליצן | clown
+גיבור על,גיבורת על | superhero,super,superman
+רובוט | robot | robot
+חייזר | alien
+שיכור | drunk | borracho
+אילם | mute person | mudo
+תזמורת | orchestra | orquesta
+מקהלה | choir | coro
+# food
+אוכל,מזון | food | comida
+ארוחת ערב | dinner | cena
+ארוחת בוקר | breakfast
+ארוחת צהריים,צהריים,צהרים | lunch
+ארוחת ביניים,ארוחת ארבע | snack | merienda
+תפריט אוכל,תפריט מסעדה,תפריט | menu restaurant | menú
+לחם | bread,baguette | pan
+קרואסון | croissant
+בייגל | bagel,bagels
+פיצה | pizza
+המבורגר | burger,hamburger,cheeseburger
+נקניקייה | hotdog
+צ'יפס | fries,chips
+כריך,סנדוויץ' | sandwich,sandwhich
+טאקו | taco
+סושי | sushi
+פסטה | pasta,spaghetti | pasta
+אורז | rice
+מרק | soup | sopa
+סלט | salad | ensalada
+ביצה,ביצים | egg,eggs | huevo
+גבינה | cheese | queso
+חמאה | butter
+חלב | milk | leche
+בשר | meat | filete
+סטייק | steak
+בייקון | bacon
+עוף | drumstick
+דבש | honey | miel
+ריבה | jam | mermelada
+קמח | flour | harina
+מלח | salt | sal
+פלפל,תבלין | pepper | pimienta
+סוכר | sugar
+שמן | oil
+עוגה | cake | tarta
+עוגת יום הולדת | birthday cake
+קאפקייק | cupcake
+עוגייה,עוגיה | cookie
+פאי | pie
+סופגנייה | donut,doughnut
+פנקייק | pancake,pancakes
+ופל | waffle,waffles
+שוקולד | chocolate | chocolate
+סוכרייה,ממתק | candy | caramelo
+סוכרייה על מקל | lollipop | piruleta
+גלידה | icecream
+פופקורן | popcorn
+תפוח | apple | manzana
+אגס | pear | pera
+תפוז | orange | naranja
+לימון | lemon
+בננה | banana
+אננס | pineapple
+אבטיח | watermelon
+מלון | melon | melón
+אפרסק | peach | melocotón
+דובדבן | cherry,cherries | cereza
+תות,תות שדה | strawberry | fresa
+ענבים | grape,grapes
+מנגו | mango
+קיווי | kiwi
+קוקוס | coconut | coco
+אבוקדו | avocado | aguacate
+זית,זיתים | olive | aceituna
+אגוז,אגוזים | walnut,nut | nuez
+ערמון | chestnut
+בוטן,בוטנים | peanut
+פירות,פרי | fruit
+ירקות,ירק | vegetables
+עגבנייה,עגבניה | tomato | tomate
+מלפפון | cucumber | pepino
+גזר | carrot | zanahoria
+תפוח אדמה | potato | patata
+בצל | onion | cebolla
+שום | garlic | ajo
+חסה | lettuce | lechuga
+חציל | eggplant | berenjena
+כרובית | cauliflower | coliflor
+ברוקולי | broccoli,brocoli | brócoli
+אספרגוס | asparagus | espárrago
+תירס | corn
+דלעת | pumpkin,halloween | 
+פטרייה,פטריה | mushroom | seta
+שעועית | beans | alubias
+פלפל חריף,חריף | chili,chilipepper,pepper,spicy
+חיטה | wheat | trigo
+משקאות,משקה,שתייה | drinks
+מים | water | agua
+מיץ | juice | zumo
+קפה,כוס קפה | coffee | café
+תה | tea,teacup
+יין | wine | vino
+בירה | beer
+קוקטייל | cocktail,martini
+שמפניה | champagne
+מתכון | recipe | receta
+# plants, nature
+עץ | tree | árbol
+יער | forest | bosque
+ג'ונגל | jungle | selva
+ענף | branch | rama
+זרד,מקל | stick | palo
+עלה | leaf,leaves | hoja
+שורש,שורשים | roots
+פרח | flower | flor
+זר פרחים,זר | bouquet | ramo
+ורד | rose
+חמנייה,חמניה | sunflower
+צבעוני | tulip
+חיננית | daisy | margarita
+צמח,שתיל | plant
+עציץ,אדנית | flowerpot,plant pot | maceta
+דשא,עשב | grass | hierba
+אזוב | moss | musgo
+קיסוס | ivy
+תלתן | clover,shamrock
+קקטוס | cactus | cactus
+דקל | palm,palmtree
+במבוק | bamboo | bambú
+אשוח,עץ חג המולד | christmastree
+גן,גינה | garden | jardín,huerto
+חווה | farm | granja
+טבע | nature | naturaleza
+נוף | landscape | paisaje
+שמש | sun | sol
+זריחה | sunrise
+שקיעה | sunset | atardecer
+ירח | moon | luna
+כוכב | star | 
+כוכבים | stars
+ענן,מעונן | cloud,cloudy | nube
+גשם | rain,raining,rainy | lluvia
+טיפה | drop,droplet | gota
+שלולית | puddle | charco
+שלג | snow,snowflake
+איש שלג | snowman
+קרח | ice | hielo
+ברק | lightning
+סופה,סערה | storm,thunder
+רוח | wind,windy | viento
+טורנדו | tornado
+קשת בענן,קשת | rainbow
+ים | sea | mar
+גל,גלים | wave,waves | ola
+חוף,חוף ים | beach | playa
+אי | island | isla
+נהר,נחל | river | río
+אגם | lake | lago
+מפל | waterfall | cascada
+בריכה | pool | piscina
+הר | mountain | montaña
+הר געש | volcano
+מדבר | desert | desierto
+חול | sand | arena
+מערה | cave | cueva
+אש | fire | fuego
+עשן | smoke noun | humo
+אבן,סלע | rock,stone | piedra
+זהב | gold | oro
+כסף מתכת | silver | plata
+יהלום | diamond,gem
+כדור הארץ,העולם,עולם | earth,world,globe | 
+כוכב לכת | saturn,planet
+עונות השנה,עונות | seasons | estaciones
+צדף,קונכייה | shell | concha
+# home
+בית,דף הבית,מסך הבית | house,home | casa
+דירה,בניין | building | edificio
+בית מלון,מלון,מלונות | hotel
+בית ספר | school
+אוניברסיטה | university | universidad
+גן ילדים | kindergarten
+בית חולים | hospital
+בית מרקחת | pharmacy | farmacia
+בנק | bank
+חנות,חנויות | shop,store | tienda
+סופרמרקט,סופר | supermarket | supermercado
+מסעדה | restaurant
+מפעל | factory | fábrica
+כנסייה | church | iglesia
+בית כנסת | synagogue
+מסגד | mosque
+בית קברות | cemetery | cementerio
+טירה,ארמון | castle | castillo
+מגדל | tower | torre
+מגדלור | lighthouse
+תיאטרון | theater | teatro
+קולנוע,בית קולנוע | cinema | cine
+קרקס | circus | circo
+אצטדיון | stadium
+ספרייה,ספריה | library
+פארק,גן ציבורי | park
+גשר | bridge | puente
+מנהרה | tunnel | túnel
+עיר | city | ciudad
+כפר,עיירה | village | pueblo
+שכונה | neighborhood
+טחנת רוח | windmill | molino
+באר | well | pozo
+מזרקה | waterfountain | fuente
+גדר | fence | valla
+חומה,קיר | wall | pared
+שער | gate
+מבוך | maze | laberinto
+גג | roof
+תקרה | ceiling | techo
+רצפה | floor | suelo
+דלת | door | puerta
+חלון | window | ventana
+תריס | blind window | persiana
+וילון,וילונות | curtain | cortinas
+מרפסת | balcony | balcón
+מדרגות | stairs
+מעלית | lift,elevator | ascensor
+מרתף | basement | sótano
+כלא | prison
+חדר | room
+מטבח | kitchen
+חדר אמבטיה | bathroom
+אמבטיה | bath,bathtub
+שירותים,בית שימוש,אסלה | toilet
+מיטה | bed | cama
+עריסה | cradle | cuna
+כרית | pillow | almohada,cojín
+שולחן,שלחן | table | mesa
+שולחן עבודה,שולחן כתיבה | desk | escritorio
+כיסא,כסא | chair | silla
+כיסא נדנדה | rocking chair | mecedora
+שרפרף | stool | taburete
+ספה | sofa,couch | sofá
+ארון | cupboard,cabinet | armario
+מדף,מדפים | shelf | estantería
+מגירה | drawer,drawers
+שטיח | rug | alfombra
+מנורה,מנורת שולחן | lamp | lámpara,flexo
+נורה | bulb,lightbulb | bombilla
+פנס | flashlight,lantern | linterna
+נר | candle | vela
+מראה | mirror | espejo
+אגרטל | vase,urn | jarrón
+קולב,מתלה | hanger | perchero
+אח,קמין | fireplace
+מקרר | fridge | nevera
+תנור | oven
+כיריים | stove
+מיקרוגל | microwave | microondas
+טוסטר,מצנם | toaster | tostadora
+מיקסר,בלנדר | mixer | batidora
+קומקום | kettle,teapot | tetera
+סיר | pot | olla
+מחבת | pan | sartén
+צלחת | plate | plato
+קערה | bowl | cuenco
+כוס | glass,cup | vaso
+ספל | mug | taza
+בקבוק | bottle | botella
+קנקן | jug,pitcher | jarra
+צנצנת | jar | tarro
+כף | spoon | cuchara
+כפית | teaspoon
+מזלג | fork | tenedor
+סכין | knife | cuchillo
+סכו"ם,סכום כלי אוכל | cutlery
+פומפייה | grater | rallador
+פקק | cork | corcho
+חולץ פקקים | corkscrew | sacacorchos
+מפית | napkin | servilleta
+סינר | apron | delantal
+כיור | sink | fregadero,lavabo
+ברז | faucet,tap | grifo
+סבון | soap | jabón
+ספוג | sponge | esponja
+מגבת | towel | toalla
+מברשת שיניים | toothbrush
+מברשת | brush | 
+מסרק | comb | peine
+מאוורר | fan | ventilador
+מכונת כביסה | washing machine
+מגהץ | iron
+קולב כביסה,אטב | clothespin
+מטאטא | broom | escoba
+פח,פח אשפה,אשפה,זבל | trash,trashcan | basura
+מאפרה | ashtray | cenicero
+סיגריה | cigarette | cigarro
+סיגר | cigar | puro
+קטורת | incense | incienso
+מצית | lighter | mechero
+מפתח | key | llave
+מנעול,נעול,נעילה,לנעול | lock,locked | candado
+פעמון | bell | campana,cascabel
+זמזם,צלצול | buzzer | timbre
+אזעקה | siren alarm | alarma
+שעון | clock,watch
+שעון מעורר,שעון עצר | alarmclock,stopwatch,alarm
+שעון חול | hourglass
+סולם | ladder
+# clothes
+בגדים,בגד | clothes | ropa
+חולצה | shirt | camisa
+חולצת טי,חולצה קצרה | t-shirt | camiseta
+סוודר | sweater | jersey
+אפודה,וסט | vest | chaleco
+מעיל,ז'קט | coat,jacket | chaqueta
+מכנסיים | pants,trousers,jeans
+מכנסיים קצרים | shorts
+חצאית | skirt | falda
+שמלה | dress | vestido
+גלימה | cloak
+פיג'מה | pyjamas | pijama
+חזייה | bra | sujetador
+תחתונים | underwear,briefs,underpants
+בגד ים | swimsuit,bikini
+גרב,גרביים | socks
+נעל,נעליים | shoe
+נעלי ספורט | sneaker | 
+נעלי בית | slippers | zapatillas
+סנדל,סנדלים | sandal | sandalias
+מגף,מגפיים | boot,boots | bota
+כובע | hat,cap | gorra
+כובע צמר | wool hat | gorro
+ברדס,קפוצ'ון | hood | capucha
+צעיף | scarf | bufanda
+כפפה,כפפות | gloves | guantes
+עניבה | tie | corbata
+חגורה | belt | cinturón
+שרוול | sleeve | manga
+כפתור | button
+רוכסן,ריצ'רץ' | zipper | cremallera
+משקפיים | glasses | gafas
+משקפי שמש | sunglass,sunglasses
+שרשרת תכשיט | necklace
+טבעת | ring | anillo
+צמיד | bracelet | pulsera
+עגיל,עגילים | earring
+כתר | crown
+נזר,קשת לשיער | tiara | diadema
+סרט,פפיון,עניבת פרפר | bow,ribbon | lazo
+אודם,שפתון | lipstick | pintalabios
+בושם | perfume
+תיק,תיק יד | bag,purse | bolsa
+תיק גב,תרמיל,ילקוט | backpack
+מזוודה | suitcase,luggage
+תיק מסמכים,תיק עבודה | briefcase
+ארנק | wallet
+מטרייה,מטריה | umbrella | paraguas
+מניפה | hand fan
+# tools and objects
+כלי,כלים,כלי עבודה | tools,toolbox | herramienta,herramientas
+פטיש | hammer | martillo
+מברג | screwdriver | destornillador
+בורג | screw
+מפתח ברגים | wrench
+פלייר,צבת | pliers | alicates
+מקדחה | drill | taladro
+מסור | saw
+גרזן | ax,axe | hacha
+אנקול,וו | hook | gancho
+את,מעדר | shovel | pala
+מגרפה | rake | rastrillo
+מגל | sickle | hoz
+מכחול,מברשת צבע | paintbrush | brocha
+צבע,צבעים,פלטת צבעים | color,palette
+מספריים | scissors | tijeras
+דבק | glue
+סלוטייפ,נייר דבק | tape | celo
+אולר | pocket knife | navaja
+סכין גילוח | razor | cuchilla
+מחט | needle
+חוט | thread | hilo
+אצבעון | thimble | dedal
+חבל | rope | cuerda
+שרשרת | chain,chains | cadena
+צמר,כדור צמר | yarn,wool | lana
+בד | fabric | tela
+קופסה,קופסא | box | caja
+ארגז,תיבת אוצר,אוצר | treasure | tesoro,cofre
+סל,סלסלה | basket | cesta
+שק | sack | saco
+חבית | barrel | barril
+עץ חומר,קורת עץ | wood | madera
+לבנה | brick | ladrillo
+כלוב | cage | jaula
+קפיץ | spring coil | muelle
+גומי,מחק | eraser | goma
+מגנט | magnet | imán
+משפך | funnel
+זכוכית מגדלת | magnifier | lupa
+מיקרוסקופ | microscope | microscopio
+טלסקופ | telescope
+מדחום,טמפרטורה | thermometer,temperature | termómetro
+מאזניים,מאזני צדק,צדק | scale,scales,justice | balanza
+מצפן | compass
+עוגן | anchor | ancla
+הגה | steering wheel | volante,timón
+ידית סיבוב | crank | manivela
+פלסטר | bandage,bandaid | 
+תחבושת | bandage roll
+גלולה,כדור רפואי,תרופה,תרופות | pill,medicine
+מזרק,זריקה,חיסון | syringe,injection
+משחה | ointment | pomada
+סטטוסקופ | stethoscope
+כיסא גלגלים,נכה,נגישות | wheelchair,handicap,handicapped,disabled | 
+מקל הליכה | cane | bastón
+חרב | sword | espada
+אקדח | gun
+רובה | rifle | escopeta
+כדור רובה,קליע | bullet | bala
+פצצה | bomb | bomba
+תותח | cannon
+חץ וקשת,קשת | bow weapon,archery | flecha
+מגן | shield | escudo
+שריון | armor | armadura
+קסדה | helmet
+רעל | poison | veneno
+ארון קבורה,ארון מתים | coffin | ataúd
+מתנה,מתנות | gift,present
+בלון | balloon
+זיקוקים,זיקוק | fireworks,firework,firecracker
+פסל | statue | estatua
+דגל | flag
+שלט | sign
+כדור | ball | pelota
+כדורגל | soccer ball,soccer | fútbol
+כדורסל | basketball
+טניס | tennis | tenis
+פינג פונג | pingpong
+באולינג | bowling
+גולף | golf
+הוקי | hockey
+אגרוף ספורט,איגרוף | boxing
+מטקה,מחבט | racket | raqueta
+יוגה | yoga
+גביע,פרס,מקום ראשון | trophy | trofeo
+מדליה,מדלייה | medal | medalla
+קובייה,קוביית משחק | dice,die | dado
+שחמט | chess,pawn | ajedrez
+בינגו | bingo | bingo
+קלפים,קלף | playing cards | cartas
+משחקים,צעצועים,צעצוע | toys | juguetes
+פאזל,תצרף | puzzle
+בובה | doll
+דובי | teddy,teddybear
+רעשן | rattle | sonajero
+נדנדה | swing | columpio
+עפיפון | kite
+יויו | yoyo
+קרוסלה | carousel,merrygoround
+גלגל ענק | ferris wheel
+רכבת הרים | rollercoaster
+מטרה,לוח מטרה,יעד | target,bullseye
+חץ לקליעה | dart | dardo
+גיטרה | guitar | guitarra
+פסנתר | piano | piano
+תוף,תופים | drum,drums | tambor
+כינור | violin | violín
+חצוצרה | trumpet | trompeta
+סקסופון | saxophone,sax | saxofón
+חליל | flute | flauta
+נבל | harp | arpa
+אקורדיון | accordion | acordeón
+משרוקית | whistle | silbato
+מוזיקה,מוסיקה,שיר | music,note,notes | música
+מיקרופון | microphone,mic
+אוזניות | headphones
+רמקול | speaker | 
+מגפון,כרוז | megaphone,bullhorn
+דיסק | cd,disc,disk
+תקליט | record vinyl | disco
+דיסקוטק | disco | discoteca
+# transport
+מכונית,רכב,אוטו | car | coche
+מונית | taxi | taxi
+אוטובוס | bus | autobús
+משאית | truck | camión
+אמבולנס | ambulance | ambulancia
+כבאית | firetruck
+ניידת משטרה | police car
+רכבת | train | tren
+רכבת קלה,חשמלית | tram,trolley
+רכבת תחתית | subway,metro
+אופניים,אפניים | bicycle,bike | bicicleta
+אופנוע | motorcycle,motorbike | moto
+קטנוע | scooter,moped
+קורקינט | kick scooter | patinete
+סקייטבורד | skateboard
+טרקטור | tractor | tractor
+קרוואן | caravan | caravana
+כרכרה,עגלת סוסים | carriage | carruaje
+מזחלת | sled | trineo
+מגלשיים | skis | esquís
+מטוס,מטוסים | plane,airplane | avión
+מסוק | helicopter | helicóptero
+חללית,טיל,רקטה | rocket,spaceship
+עב"ם,צלחת מעופפת | ufo
+לוויין | satellite
+מצנח | parachute
+אונייה,ספינה | ship,cruise | barco
+סירה | boat | 
+סירת מפרש,מפרשית | sailboat
+יאכטה | yacht | yate
+צוללת | submarine | submarino
+קאנו,קיאק | canoe
+נמל | port | puerto
+שדה תעופה,המראה | airport,takeoff
+גלגל | wheel | rueda
+מנוע | engine | motor
+דלק,תחנת דלק | gas,fuel
+רמזור | traffic light,trafficlight,stoplight
+כביש | road | carretera
+שביל,דרך | path | camino
+עגלת קניות,עגלה,קניות | cart,shopping
+גלגל שיניים | gear
+# study, office, screen
+ספר | book | libro
+ספרים | books
+סיפור | story | cuento
+מחברת | notebook
+פנקס | notepad
+דף,דפים,נייר | paper | folios,folio
+תיקייה,תיקיה,קלסר | folder,folders | carpeta
+אלבום | album | álbum
+עיתון | newspaper | periódico
+מגזין,כתב עת | magazine | revista
+עט | pen | bolígrafo
+עיפרון,עפרון | pencil | lápiz
+צבעי פנדה,צבעי שעווה | crayon,crayons
+מרקר,מדגיש | highlighter | subrayador
+סרגל | ruler
+גיר,גירים | chalk | tizas
+לוח,לוח כיתה | blackboard | pizarra
+נעץ | pushpin,thumbtack | chincheta
+מהדק,אטב נייר | paperclip,paperclips,clip | clip
+מדבקה,פתק | sticky note
+אותיות,אלף בית,אלפבית | alphabet,abc,abcd | abecedario
+מספרים | numbers | 
+ארבע | four | cuatro
+חילוק,חשבון,חישוב | division,divide | división
+מחשבון | calculator | calculadora
+מעטפה | envelope
+דואר,מכתב | mail,letter
+תיבת דואר,דואר נכנס | mailbox,inbox | buzón
+אימייל,דואר אלקטרוני,מייל | email
+בול | stamp
+חבילה | package box
+מחשב | computer | ordenador
+מחשב נייד | laptop
+מסך | screen,monitor
+מקלדת | keyboard
+עכבר מחשב,עכבר | computer mouse
+מדפסת | printer
+פקס | fax
+טלפון,שפופרת | telephone,phone | teléfono
+נייד,סמארטפון,פלאפון,טלפון נייד | cellphone
+טלוויזיה | television,tv | televisión
+רדיו | radio
+מצלמה | camera | cámara
+מצלמת וידאו,וידאו,סרטון | camcorder,video
+סרט,סרטים | movie,film reel
+מקרן | projector | proyector
+סוללה,בטרייה | battery | pila
+תקע,חשמל | plug
+אנטנה,קליטה,וויי פיי | signal,antenna
+גלובוס | globe desk
+מפה | map | mapa
+דרכון | passport | pasaporte
+לוח שנה,יומן,תאריך | calendar,date | calendario
+רשימה,רשימות | list
+טופס,בקשה | form | solicitud
+חשבונית,קבלה | invoice,receipt | factura
+המחאה,צ'ק | cheque | cheque
+כסף | money,cash,dollar | dinero
+מטבע,מטבעות | coin
+סנט,אגורה | cent | céntimo
+יורו | euro | euro
+שטר,שטרות | banknote
+כרטיס אשראי,אשראי | creditcard,credit
+כספומט | atm
+תג מחיר,תג,תווית,תגית | tag
+מחיר,עלות | price | precio
+כרטיס,כרטיסים | ticket
+קופה | cash register
+מבחנה,מעבדה | lab
+מגירת קבצים | file cabinet
+גרף,סטטיסטיקה | graph,chart,statistics
+רעיון | idea | idea
+שאלה | question,questionmark | pregunta
+מידע | information,info,information sign | información
+טכנולוגיה | technology | tecnología
+אינטרנט | internet,web
+פגישה,ישיבת צוות | meeting | reunión
+# ideas, states, qualities, signs
+שמח,שמחה,מאושר | happy
+עצוב,עצובה,עצב | sad
+כועס,כועסת,כעס | angry,mad,anger
+פחד,מפחד,מבוהל | scared,fear | miedo
+מופתע,מופתעת,הפתעה | surprise,surprised
+עייף,עייפה,עייפות | tired
+חולה,מחלה | sick
+פצוע,פצע,פציעה | wound,injured,hurt | herida
+כאב,כואב | pain
+קורונה,וירוס,חיידק,חיידקים | virus,germ,germs
+מבולבל,לא יודע | shrug,unsure
+נבוך,מבויש | embarrassed,blush,blushing
+גועל,מגעיל | disgusted
+נרגש | excited
+קריר,מגניב | cool
+משוגע,מצחיק | crazy,silly,goofy
+חזק,חזקה,כוח,כח,חוזק | strong
+חלש,חולשה | weak
+רעב | hungry
+צמא,צמאה | thirsty | sed
+לב שבור,שברון לב | heartbreak,heartbroken,broken heart
+חם,חום | hot,heat
+קר,קור,קפוא | cold,freezing,frozen
+רטוב | wet
+יבש | dry
+גדול,גדולה | big,large
+קטן,קטנה | small
+גבוה,גובה | height,tall | altura
+נמוך | short person
+ארוך,ארוכה,אורך | long,length
+קצר,קצרה | short
+רחב,רוחב | wide,width
+צר,צרה | narrow
+עמוק,עומק | depth,deep
+משקל | weight,weights
+כבד,כבדה | heavy
+קל,קל משקל | light weight
+קל,פשוט | easy
+קשה,קושי | difficult
+גודל,מידה | size
+דק,דקה,דקות,דקים | thin
+עבה | thick
+שמן,שמנה | fat
+רזה | thin person
+חדש,חדשה | new
+ישן,ישנה | old
+זקן,זקנה | old person
+צעיר,צעירה | young
+יפה,יופי | beautiful
+מכוער | ugly
+נקי,נקייה | clean
+מלוכלך,לכלוך | dirty | 
+כתם | stain | mancha
+מלא | full
+ריק | empty
+חצי | half | mitad
+רבע | quarter
+ריבוע,מרובע | square | cuadrado
+עיגול,עגול | circle
+משולש | triangle
+מלבן | rectangle
+קובייה הנדסית,קובייה | cube
+גליל | cylinder | cilindro
+פירמידה | pyramid | pirámide
+ספירלה,סליל | spiral | espiral
+פינה | corner | esquina
+נקודה | point,dot | punto
+קו | line
+שורה,תור | queue | fila
+מרחק | distance | distancia
+שיווי משקל,איזון | balance | equilibrio
+מהיר,מהירה,מהר,מהירות | speed,fast | velocidad
+איטי,איטית,לאט | slow
+זמן | time | tiempo
+שעה | hour
+דקה,דקות,שנייה,שניות | minute
+מקום שני,שני | second place | segundo
+יום | day
+לילה | night
+בוקר | morning
+ערב,אחר הצהריים | evening
+אתמול | yesterday
+היום | today
+מחר | tomorrow
+שבוע | week
+חודש | month
+שנה | year
+חורף | winter
+קיץ | summer
+אביב | spring
+סתיו | autumn,fall season
+מזג אוויר,תחזית,מזג האוויר | weather
+אור | light
+חושך | dark
+יום הולדת | birthday | cumpleaños
+חג המולד | christmas | navidad
+חנוכייה,חנוכה,מנורת חנוכה | hanukkah,menorah
+שלום בעולם,שלום | peace
+מזל,בהצלחה | luck,fingerscrossed
+הצלחה | success
+חלום,חלומות | dream
+סיוט,חלום רע | nightmare | pesadilla
+פיצוץ | explosion,boom,blast | explosión
+שריפה,לשרוף,דליקה | fire big
+רעידת אדמה | earthquake
+גיהינום | hell | infierno
+דת | religion | religión
+קסם | magic trick
+בריאות,בריא | health
+ספורט | sport
+צוות,עבודת צוות | team
+קבוצה | group
+עזרה ראשונה | first aid
+חירום | emergency,siren
+אסטמה | asthma | asma
+אלרגיה | allergy
+שיעול | cough
+# screen words
+הגדרות | settings
+תפריט | menu
+חזרה,חזור,הקודם | back,previous
+הבא,קדימה,המשך | next,forward
+למעלה,מעלה | up,upward,upwards | 
+למטה,מטה | down | abajo
+ימינה,ימין | right
+שמאלה,שמאל | left | izquierda
+כיוון,כיוונים | direction,arrows
+הפעלה,נגן,הפעל | play button
+הפסקה,השהיה,הפסק | pause
+הרצה קדימה | fastforward,skip | adelantar
+הרצה אחורה | rewind
+חזרתיות,לחזור שוב,חוזר | repeat,loop
+מיחזור,למחזר | recycle
+השתקה,מושתק,השתק | mute
+עוצמת קול,עוצמה,ווליום,שמע,קול | volume,sound,loud
+הדלקה,כיבוי,הדלק,כבה | on off,power
+פתוח מנעול,לא נעול | unlock,unlocked
+סיסמה,סיסמא | password
+אבטחה,מאובטח,הגנה | security,protection
+פרטיות,מוסתר | privacy
+משתמש,פרופיל,חשבון | user,profile,account
+משתמשים | users
+אדם,בן אדם | person
+הודעה,הודעות,צ'אט | message,chat
+התראה,התראות | notification
+תזכורת | reminder
+אזהרה,סכנה,זהירות,מסוכן | danger,hazard,caution,warning,alert
+שגיאה,טעות,לא נכון | error,mistake,wrong
+נכון,תקין,בוצע | correct,check,checkmark,yes | correcto
+כן | yes
+לא | no
+אסור,איסור | prohibited,forbidden
+אסור לעשן | nosmoking
+אהבתי,לייק,כל הכבוד,מצוין | thumbsup,good,like
+בסדר,אוקיי,מושלם | okay,ok,perfect
+מועדפים,מועדף | favourite,favorite
+הנחה,הנחות,מבצע,מבצעים | discount,sale
+חינם,בחינם | free
+משלוח,משלוחים | delivery
+הזמנה,הזמנות,להזמין | order
+הזמנה,הזמנה לאירוע | invitation
+קישור,לינק | link
+קובץ,קבצים | file
+מסמך,מסמכים,דוח | document,report
+תמונה,תמונות | picture,photo | cuadro
+גלריה | gallery
+מיקום,כתובת | location
+ניווט,הוראות הגעה | navigation
+קטגוריות,קטגוריה | category
+שפה,שפות,תרגום | language
+שירות לקוחות,תמיכה | customer service
+ביקורות,דירוג | rating
+חדשות | news
+משימה,משימות | task
+סקר,שאלון | survey
+חוזה,חתימה | contract,signature | firmar
+תוצאה,תוצאות | result
+רמה,שלב | level
+עכשיו,בקרוב | soon
+אינסוף | infinity,infinite
+סימן קריאה | exclamation
+שווה | equal
+אחוז | percent
+מספר | number
+# the rest of what was written in the studies
+סצנת המולד | nativity scene | belén
+צופר,צפצפה | horn car | bocina
+קינמון | cinnamon | canela
+פקק של בקבוק,פקק מתכת | bottle cap | chapa
+מסמר | nail | clavo
+מסננת | strainer | colador
+שרוך,שרוכים | shoelace | cordón
+חלון ראווה | shop window | escaparate
+משחק מחבואים | hide and seek | escondite
+שד מהבקבוק,ג'יני | genie | genio
+רימון | pomegranate | granada
+שומן | fat of food | grasa
+משחקי לוח,משחק לוח,משחק | game,board game | juegos
+רע,לא טוב,לא אהבתי,דיסלייק,אגודל למטה | bad thing | mal
+עיסוי,מסאז' | massage | masaje
+מכרה | mine | mina
+פטל שחור,אוכמניות,אוכמנית | blackberry | mora
+קשר | knot | nudo
+חך | palate | paladar
+רטייה,רטיית עין | eye patch | parche
+שלום עולמי | peace dove | paz
+מצילה,מצלתיים | cymbal | platillo
+ידית,ידית דלת | doorknob,handle | pomo
+להתגלגל,מתגלגל,גלגול | roll | rodar
+חירש | deaf | sordo
+טנק | tank | tanque
+כס מלכות,כס | throne | trono
+נעליים,זוג נעליים | shoes | zapatos
+לחיצת יד,הסכם,עסקה,שותפות | handshake,agree
+# named in Hebrew in MultiPic
+חלוק,חלוק רחצה | robe
+צייד | hunter
+מתאגרף | boxer
+כיס | pocket
+שקית,שקית קניות | plastic bag,bag
+צל | shadow
+מסכה | mask,masks
+קב,קביים | crutch
+חממה | greenhouse,green house
+מקטרת | pipe
+דומינו | domino,dominoes
+מריצה | wheelbarrow
+צייר,ציירת | painter,artist
+מדוזה | jellyfish
+מחוגה | compass drawing
+קרסול | ankle
+צלקת | scar
+בומרנג | boomerang
+חיתול | diaper,nappy
+מוצץ | pacifier,dummy
+בלוט | acorn
+חזה | chest
+מלחייה | salt shaker,salt
+דוור | mailman,postman
+קצב | butcher
+בגט | baguette
+כף יד | palm of hand,hand
+עקב | heel
+זיקית | chameleon
+חץ | arrow
+פאה | wig
+לימוזינה | limousine,limo
+הדק | trigger
+פנטומימאי,פנטומימה | mime
+סנפיר,סנפירים | flipper
+רשת | net
+גמבה,פלפל | bell pepper,pepper
+חנית | spear
+שדכן | stapler
+תאנה | fig
+בלרינה,בלט | ballerina,ballet
+שפירית | dragonfly
+פיסטוק | pistachio
+קעקוע | tattoo
+חמת חלילים | bagpipes,bagpipe
+אגודל | thumb
+נקניק | sausage
+ספסל | bench
+טביעת אצבע | fingerprint
+מקור | beak
+קרחון | iceberg
+קלמר | pencil case
+שקנאי | pelican
+עמוד | column,pillar
+שלייקס,כתפיות | suspenders,braces
+תחנת רוח | windmill
+אקווריום | aquarium,fish tank
+חצ'קון,פצעון | pimple,spot
+קמטים,קמט | wrinkles
+מטף | fire extinguisher,extinguisher
+מכסחת דשא | lawn mower,lawnmower
+סנוקר,ביליארד | snooker,pool table
+צינור | hose
+פסל החירות | statue of liberty,liberty
+דחליל | scarecrow
+פין,פין באולינג | bowling pin
+# more
+איפור,להתאפר,מאפרת | makeup
+תודה | thank you
+בבקשה | please
+סליחה | sorry
+בוקר טוב | good morning
+קרנבל,פורים | carnival
+סוף שבוע | weekend
+ספר,ספרית,מספרה | barber
+שער בכדורגל,גול,שער | goal
+פסל,פסלת | sculptor
+שיהוק,שיהוקים,לשהק | hiccup | hipo
+# everyday words no study has
+לבן,לבנה | white
+שחור,שחורה | black
+אדום,אדומה | red
+כחול,כחולה | blue
+ירוק,ירוקה | green
+צהוב,צהובה | yellow
+כתום,כתומה | orange
+ורוד,ורודה | pink
+סגול,סגולה | purple
+חום,חומה | brown
+אפור,אפורה | grey
+תכלת | light blue
+צהרי היום,אמצע היום,צהריים | noon,midday
+עשיר,עשירה | rich
+לטגן,מטגן,מטגנת,טיגון,מטוגן | fry
+לקלף,מקלף,מקלפת,קילוף | peel
+לתפוס,תופס,תופסת | catch
+חופשה,חופש,נופש | holiday
+משועמם,שיעמום,שעמום | bored
+מצקת | ladle
+דגנים,דגני בוקר,קורנפלקס | cereal
+ספגטי,נודלס | spaghetti
+לטעום,טועם,טעימה,טעם | taste
+מתג,להדליק את האור | switch
+מחדד | pencil sharpener
+יוגורט | yogurt
+אני | I
+אתה | you
+הוא | he
+היא | she
+אנחנו | we
+מגש | tray
+קישוא | courgette
+נגר | carpenter
+כרוב | cabbage
+שמפו | shampoo
+לספור,סופר,סופרת,ספירה | count
+דלי | bucket
+דאודורנט | deodorant
+אום | nut
+טוסט | toast
+משפך השקיה,מזלף | watering can
+ריסים,ריס | eyelash
+מגב | mop
+שקד,שקדים | almond
+מרית | spatula
+גרון,כאב גרון | throat,sore throat
+ארטיק,קרטיב | ice lolly
+לחסוך,חיסכון,חסכון,קופת חיסכון,קופת חסכון | save money,piggy bank
+טוב,טובה | good
+רך,רכה | soft
+קשה,קשיח | hard
+מתוק,מתוקה | sweet
+מלוח,מלוחה | salty
+חמוץ,חמוצה | sour
+מר,מרירה | bitter
+מדורה | bonfire
+עיוור,עיוורת,עיוורון | blind
+מזכירה,מזכיר | secretary
+לנשוף,נושף | blow
+גלשן | surfboard
+אוהל,קמפינג,מחנאות | tent
+ראשון,ראשונה | first
+אחרון,אחרונה | last
+מתחת | under
+מעל | above
+בתוך,בפנים | inside,in
+מחוץ,בחוץ,חוץ | outside
+מאחורי,מאחור | behind
+לפני,מלפנים | in front
+באמצע,אמצע,מרכז | middle
+בין | between
+ליד,לצד,צד | beside,side
+רחוק,רחוקה | far
+קרוב,קרובה | near
+תרד | spinach
+יותר,עוד | more
+פחות | less
+קצת,מעט | a little
+הרבה | a lot
+מיונז | mayonnaise
+קטשופ | ketchup
+חור | hole
+קש,קשית | straw
+משקולת,משקולות | dumbbell
+מושב | seat
+גנן | gardener
+פחית | can
+לימונדה | lemonade
+לקטוף,קוטף,קטיף | pick
+אפונה | peas
+קינוח | dessert
+לשרוק,שורק | whistle
+צפון | north
+דרום | south
+מזרח | east
+מערב | west
+לשכב,שוכב,שוכבת | lie down
+שזיף | plum
+להזיע,מזיע,זיעה | sweat
+טישיו,ממחטה | tissue
+צנון | radish
+מסטיק | chewing gum
+להבריש,מבריש | brush
+לענות,עונה,תשובה | answer
+מלקחיים | tongs
+בן,בן זוג | son
+בת | daughter
+עתיד | future
+עבר | past
+פיקניק | picnic
+תמר,תמרים | date fruit
+קומה,קומות | floor of a building
+סימניה,סימנייה | bookmark
+דמעה,דמעות | tear
+אשכולית | grapefruit
+ליים | lime
+מוות,מת,מתה | dead
+להקליד,מקליד,הקלדה | type
+מסחרית,ואן | van
+רוגבי | rugby
+בייסבול | baseball
+להתנגב,מתנגב,לנגב | dry with a towel
+קולפן | peeler
+גז | gas
+ישר,ישרה | straight
+עקום,עקומה | crooked
+מלכודת | trap
+אוכף | saddle
+טונה | tuna
+שיח | bush
+מתולתל,תלתלים | curly
+חלק,שיער חלק | straight hair
+מודאג,דאגה | worried
+ניתוח | operation
+פנצ'ר,תקר | puncture
+טאבלט | tablet
+רהיטים,ריהוט | furniture
+פרוסה,חתיכה | slice
+הורים | parents
+תחנה,תחנת אוטובוס | bus stop
+תמרור,תמרורים | road sign
+רועש,רעש | noisy
+בטטה | sweet potato
+פנינה | pearl
+להציל,הצלה,מציל | rescue,lifeguard
+קוץ | thorn
+מקפיא,הקפאה | freezer
+רחוב | street
+אדמה,קרקע | soil,ground
+שמיים | sky
+חביתה,אומלט | omelette
+כספת | safe
+חכה | fishing rod
+תבשיל,נזיד | stew
+שקוף,שקופה | transparent
+אופנה | fashion
+עני,ענייה | poor
+חדר שינה | bedroom
+סלון | living room
+פרווה | fur
+קליפה | peel of a fruit
+משחק מחשב,גיימינג,ג'ויסטיק | video game
+סדר,לסדר,מסדר | tidy
+בלגן,בלאגן,אי סדר | mess
+לשים,להניח,מניח | put
+לעשות | do
+פגישת וידאו,שיחת וידאו | video call
+שכן,שכנים | neighbour
+מנהל,מנהלת | boss
+קופאית,קופאי | cashier
