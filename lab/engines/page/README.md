@@ -20,6 +20,8 @@ where it stands and whether it is seen are the rules' and the user's.
    read out of the boards.
 6. **Kept** (`prefs.ts`, `ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user, the newest of the two;
    so it comes back where the browser keeps nothing.
+7. **The gear** (`emoji.ts`): how the emoji look, for all of them. Each control is a row of `lab/emoji/kit.mjs`, each emoji a drawing of
+   its folder; a new one of either needs no line here. `lab/emoji/STYLE.md` has the rest.
 
 A tab with a control of its own: give a `Board` its `items` (or `Panel` an `own` part) made with `field.ts`. Nothing else is
 written: the look, the search, the arranging and the keeping come with it.

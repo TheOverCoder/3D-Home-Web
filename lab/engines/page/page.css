@@ -9,13 +9,30 @@ h2 { font-size: var(--t-4); margin: var(--s-6) 0 var(--s-2); font-weight: 700; }
 main { min-height: calc(100svh - var(--nav) - var(--stage)); padding: var(--s-4) var(--s-5) var(--s-8); }
 .stage { position: sticky; top: var(--nav); z-index: var(--z-stage); height: var(--stage); background: radial-gradient(ellipse at 50% 30%,var(--halo,var(--shine)),transparent 62%),var(--sky); color: var(--on-paper); overflow: hidden; }
 
+/* ── the settings: one emoji large, and as small as it is met ── */
+#stage3 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-4); padding: var(--s-4); }
+#one-press { flex: 1; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-4); background: none; }
+#one { display: block; width: 100%; height: 100%; }
+#sizes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3) var(--s-4); text-align: center; }
+#sizes h1, #sizes small { grid-column: 1/-1; }
+#sizes h1 { margin: 0; font-size: var(--t-5); line-height: 1.15; }
+#sizes small { font-size: var(--t-1); color: var(--on-paper-soft); }
+#sizes>div { display: flex; align-items: center; justify-content: center; gap: var(--s-4); min-width: 148px; min-height: 52px; padding: var(--s-2) var(--s-4); border-radius: var(--r-3); }
+.by-day { background: var(--paper); }
+.by-night { background: var(--on-paper); }
+.own-law { display: grid; gap: var(--s-2); }
+.own-law small { color: var(--soft); }
+.own-law textarea { min-height: 84px; }
+
 /* ── the head: where you are, where you were, the arranging, the "i" ── */
 #head { position: sticky; top: 0; z-index: var(--z-head); height: var(--nav); display: flex; gap: var(--s-3); align-items: center; background: var(--bg); padding: 0 var(--s-5); }
 #where { display: flex; align-items: center; gap: var(--s-4); font-size: var(--t-4); font-weight: 700; padding-inline: var(--s-6) var(--s-5); }
 #where svg { width: 18px; height: 18px; }
 #recent { flex: 1; display: flex; flex-wrap: wrap; gap: var(--s-3); height: var(--tap); overflow: hidden; }
+/* (what does not fit whole goes to the line that is not seen) */
+#recent::before { content: ''; height: var(--tap); }
 #recent button { border-color: transparent; background: none; padding: 0 var(--s-4); color: var(--soft); }
-#arrange, #i { width: var(--tap); padding: 0; display: grid; place-items: center; }
+#arrange, #gear, #i { width: var(--tap); padding: 0; display: grid; place-items: center; }
 #i { font: italic 700 var(--t-5)/1 Georgia,serif; }
 #where.found::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--hot); }
 
@@ -92,7 +109,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 .tint { width: 20px; height: 20px; border-radius: var(--r-1); border: var(--edge) solid var(--line); }
 .emoji { font-size: var(--t-4); }
 /* (a drawing beside a word, lab/emoji: larger than the word, and the button is no taller for it) */
-.sticker { display: inline-block; flex: none; width: 36px; height: 36px; margin-block: -6px; background: url(emoji.webp) no-repeat; }
+.sticker { display: inline-block; flex: none; width: var(--sticker); height: var(--sticker); margin-block: calc(-1*var(--s-3)); background: var(--emoji) no-repeat; }
+[data-plain] .sticker { display: none; }
 button:has(>.sticker):not(.line-of) { display: inline-flex; align-items: center; gap: var(--s-3); padding-inline-start: var(--s-4); }
 .num { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--line); border-radius: var(--r-pill); min-width: 28px; padding: var(--s-1) var(--s-3); text-align: center; }
 .found-it { outline: 4px solid var(--hot); outline-offset: 2px; }

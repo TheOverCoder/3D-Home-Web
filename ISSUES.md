@@ -8,6 +8,8 @@
 | I9 | מסך בבית עדיין כותב "Placeholder…" | טקסט זמני | פתוח: המילים של המשתמש |
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
+| I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
+| W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
@@ -102,6 +104,14 @@ here is broken, each is a place where the interface is not of one piece. Its sti
 - See it: the opening screen at 640×360.
 - **Fix:** the name's size and its column follow the screen's width there (`min()` with `vw`). Nothing else on the screen moves.
 - Check: a step in `11-startup` that measures the name's box at 568, 640, 667 and 844 px wide: on the screen, and clear of the card.
+
+### I21. A thing dropped flat in the house hardly knocks
+
+`src/scene/Pickups.tsx`, `onCollisionEnter` reads the body's `linvel()`. The event comes after the physics step, when the blow
+has already stopped the body: with the installed Rapier in Node and the file's mug values, a drop of 0.4 / 1.2 / 2.4 m falls at
+2.8 / 4.6 / 6.2 m/s and is read as 0.10 / 0.19 / 0.30, all under the 0.35 below which nothing is heard. Not listened to in the
+browser yet. The idea: keep the speed of the step before (`useBeforePhysicsStep`, as in `src/scene/Player.tsx`). A player would
+hear drops that are silent today, so their loudness is to be heard once before it goes out. To check: drop a mug from the table.
 
 ## Open: to watch (seen once, not reproduced)
 
@@ -330,6 +340,12 @@ sent (36), eyes off what they watch (28), a thing off the palm (15); most on a f
 their body and their own ways together. To see: the simulator, "אנשים אקראיים", from number 8, `hammer-high`, `smoke-lean`, `tv-floor`.
 The idea: find first what these people share (one of `waysIn`, or a height), for one row may mend many; then the tests' bodies get
 one such person. To check: the same people again, no fault.
+
+### W30. The engines' page: two small pictures that do not show their thing (the lab, not the game)
+
+The pictures of `chain` and `tights` in the parts' sheet (`pictures` in `lab/people/build.mjs`): the chain lies under the shirt's
+collar, the tights look like bare legs. Seen 31.12 while the emoji were drawn. The idea: a view of its own in `OWN`, with a lower
+neckline for the chain and a coloured pair for the tights. To check: the sheet, made again.
 
 ### W12. The edit mode's camera over the park
 

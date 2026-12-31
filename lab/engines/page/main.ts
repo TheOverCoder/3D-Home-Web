@@ -24,6 +24,7 @@ import { clothMesh } from '../cloth/thing'
 import { clothPanel, clothTab } from './cloth'
 import { cloud } from './cloud'
 import { choice } from './field'
+import { board as emojiBoard, emojiNow, layEmoji, openSettings } from './emoji'
 import { drawHead, type Goal } from './jump'
 import { arranging, onPrefs, setArranging } from './prefs'
 import { ENGINES } from './scanned'
@@ -371,6 +372,7 @@ function seen(): Subject[] {
     if (report) out.push({ title: 'הסימולציה האחרונה', body: report.s, rows: report.s.acts.map((q) => [OF.act, q] as const) })
     if (days) out.push({ title: `הימים במקום ${days.q.n}`, body: { people: days.q.world.people }, rows: days.asked.map((q) => [OF.act, q] as const) })
   }
+  if (now === 'settings') return emojiNow()
   if (now === 'checks') out.push(...CHECKS.map((c) => ({ title: c.title, id: c.id, body: c })))
   if (now === 'place' && live) {
     const items = standing?.plan.items ?? []
@@ -474,6 +476,29 @@ const checksTab: Tab = {
     checks.leave()
   },
 }
+/** where the gear was pressed, to go back to */
+let before = 'people'
+const settingsTab: Tab = {
+  id: 'settings',
+  title: 'הגדרות תצוגה',
+  group: 'הדף',
+  board: emojiBoard,
+  open() {
+    $('e-people').hidden = $('e-things').hidden = true
+    $('e-set').hidden = false
+    $('gear').setAttribute('aria-pressed', 'true')
+    openSettings()
+  },
+  leave() {
+    $('e-set').hidden = true
+    $('gear').setAttribute('aria-pressed', 'false')
+  },
+}
+$('gear').onclick = () => {
+  if (now === 'settings') return go(before)
+  before = now
+  go('settings')
+}
 tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', group: WORLD, board: simBoard, open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
 let woven: BufferGeometry | null = null
 /** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
@@ -512,6 +537,7 @@ const made: AnyEngine[] = ENGINES.filter((e) => !OWN.includes(e.id))
   .map((e) => (e.id === room.id ? (rooms as AnyEngine) : e))
   .sort((a, b) => turnOf(a) - turnOf(b))
 for (const e of made as Engine<Thing>[]) tabs.push(thing(e, e === rooms ? -0.42 : null))
+tabs.push(settingsTab)
 
 // ── which one ──
 let now = ''
@@ -542,6 +568,7 @@ const asked = () => location.hash.slice(1).split('/')[0]
 addEventListener('hashchange', () => (now === asked() && now === 'checks' ? checks.open() : go(asked())))
 go(asked() || kept<string>('engines:now') || 'people')
 void cloud()
+void layEmoji()
 ;(window as unknown as { engines: unknown }).engines = {
   go,
   panel: () => live,

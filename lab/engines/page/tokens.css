@@ -68,6 +68,10 @@
   --r-4: 20px;
   --r-pill: 99px;
 
+  /* ── the emoji beside a word: a hand may change both (emoji.ts) ── */
+  --emoji: url(emoji.webp);
+  --sticker: 36px;
+
   /* ── what a finger presses ── */
   --tap: 44px;
   --tile: 54px;

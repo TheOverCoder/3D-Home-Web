@@ -29,5 +29,31 @@
     "שרשרת": "chain",
     "תיק צד": "satchel",
     "עגילי נקודה": "ear-studs"
+  },
+  "style": {
+    "outline": 1.15,
+    "outlineColor": "#120c10",
+    "white": 4.8,
+    "whiteColor": "#ffffff",
+    "shadow": 0.38,
+    "shadowFar": 2.6,
+    "shadowBlur": 2.6,
+    "shadowNear": 0.5,
+    "shadowColor": "#2a1c30",
+    "glow": 0,
+    "glowSize": 4,
+    "glowColor": "#ffd84a",
+    "gloss": 0.55,
+    "shade": 0.62,
+    "bounce": 0.35,
+    "vivid": 1,
+    "bright": 1,
+    "show": true,
+    "size": 36,
+    "detail": "some",
+    "body": "hint",
+    "sparks": "shiny",
+    "mood": "happy",
+    "law": ""
   }
 }
