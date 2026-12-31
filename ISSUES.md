@@ -480,6 +480,8 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 ## Fixed recently
 
+- 31.12, the tools' engine (the lab): the lifted stone and the flat stone were drawn twice their size, so the hands that lift the stone
+  went inside it (`blob` adds one to its bump, and theirs began at one). Each is the size its weight says, held by a test (`700463b`).
 - 31.12, the engines' page (the lab): a check that ended showed nothing where the page may keep nothing (its report was read back from the
   browser's store), and a person did not come when the tailor fell or a file was late. The report is held by the page, a silent tailor
   is replaced, and a failure says why. After a hat was ordered and left for another choice, every garment after it failed ("no part
