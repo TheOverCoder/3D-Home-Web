@@ -3,6 +3,7 @@ import { tagOf } from '../../../src/life/tags'
 import type { Person } from '../../people/engine/assemble'
 import { forHand, Holding } from '../../people/engine/hold'
 import { shapeOf } from '../../people/engine/people'
+import type { Shape as BodyShape } from '../../people/engine/shape'
 import type { Built } from '../base/thing'
 import type { Act, Rest } from '../motion/act'
 import { ACTS } from '../motion/acts'
@@ -42,14 +43,17 @@ function placed(a: Act, over: Over, mv: Mover) {
   if (over === 'walk') mv.go(1.1)
   return piece
 }
+/** Somebody of their own: a body, and a mover that is told how they move (the page's simulator). */
+export type Body = { name: string; shape: BodyShape; mover: () => Mover }
 const play = (a: Act, mv: Mover) => (ACTS.get(a.id) === a ? mv.do(a.id, { left: false, at: 0 }) : mv.join(a, a.long))
 
 /** The worst of everything on this body, by the names of LIMIT, and `faults`: a line for each that is too much. */
-export type Looked = { faults: string[]; worst: Record<string, number> }
+export type Looked = { faults: string[]; worst: Record<string, number>; /** when each was at its worst (seconds from the beginning), and of what */ when: Record<string, { t: number; more?: string }> }
 export const faults = (a: Act, who: Who, over: Over) => looked(a, who, over).faults
-export function looked(a: Act, who: Who, over: Over): Looked {
-  const m = mannequin(shapeOf(BODIES[who]), 0.12, {})
-  const mv = new Mover({}, 2)
+export function looked(a: Act, on: Who | Body, over: Over): Looked {
+  const who = typeof on === 'string' ? on : on.name
+  const m = mannequin(typeof on === 'string' ? shapeOf(BODIES[on]) : on.shape, 0.12, {})
+  const mv = typeof on === 'string' ? new Mover({}, 2) : on.mover()
   mv.meet(m)
   const piece = placed(a, over, mv)
   const names = needsOf(a)
@@ -61,16 +65,19 @@ export function looked(a: Act, who: Who, over: Over): Looked {
   })
   const person = m as unknown as Person
   play(a, mv)
-  const worst: Record<string, { v: number; at: number; more?: string }> = {}
-  const say = (what: string, v: number, more?: string) => v > (worst[what]?.v ?? 0) && (worst[what] = { v, at: mv.through, more })
+  const worst: Record<string, { v: number; at: number; t: number; more?: string }> = {}
+  let secs = 0
+  const say = (what: string, v: number, more?: string) => v > (worst[what]?.v ?? 0) && (worst[what] = { v, at: mv.through, t: secs, more })
   const never = new Set((a.meets ?? []).map((_, k) => k))
   const near = (a.meets ?? []).map(() => Infinity)
+  const nearAt = (a.meets ?? []).map(() => 0)
   let was = -1
   const long = (a.long / 0.9) * 1.12 + 0.7
   const fps = over === a.rest ? FPS : AGAIN
   let frame = 0
   const seen = (t: number) => {
     if (mv.act !== a) return
+    secs = t
     const u = mv.through
     // (its moments are looked at exactly, everything else every few frames)
     const now = (a.meets ?? []).flatMap((q, k) => (was >= 0 && q.u <= 1 && (was <= u ? was < q.u && q.u <= u : q.u > was || q.u <= u) ? [k] : []))
@@ -91,13 +98,14 @@ export function looked(a: Act, who: Who, over: Over): Looked {
       if (t.hold.group.visible && t.h.hand !== 'mouth') say('head', deepest(mv, person, t.hold, t.points), t.h.what)
     }
     // (a hand it leaves to the seat or the walk is not its own, nor is one that lies along a thigh as far as it goes)
-    for (const s of [0, 1] as const) if (mv.has2(a.upper?.arms ?? 'both', s) && !mv.lies(s)) say('hand', mv.miss(s))
+    for (const s of [0, 1] as const) if (mv.has2(a.upper?.arms ?? 'both', s) && !mv.lies(s)) say('hand', mv.miss(s), s ? 'R hand' : 'L hand')
     for (const s of ['L', 'R'] as const) say('head', inHead(mv, person, person.bones[`fingers${s}`].getWorldPosition(new Vector3())), `the ${s} hand`)
     // (the eyes are on it once they have come to it)
     if (a.watches && t > 1 && mv.sees && u > a.watches[0] + 0.5 / a.long) say('gaze', offGaze(mv, m, mv.sees))
     for (const k of now) {
       never.delete(k)
-      near[k] = Math.min(near[k], meeting(a.meets![k]))
+      const far = meeting(a.meets![k])
+      if (far < near[k]) [near[k], nearAt[k]] = [far, t]
     }
   }
   /** How near a hand is to what it is to be at, now. */
@@ -148,7 +156,19 @@ export function looked(a: Act, who: Who, over: Over): Looked {
   const met = (a.meets ?? []).map((q, k) => [`${q.what} ${q.u}`, near[k]])
   return {
     faults: out.map((s) => `${a.id}, ${who}${over === a.rest ? '' : `, ${over}`}: ${s}`),
-    worst: { slide: w.slide, jump: w.jump, ...Object.fromEntries([...Object.entries(worst).map(([k, q]) => [k, q.v]), ...met]) },
+    worst: {
+      slide: w.slide,
+      jump: w.jump,
+      ...Object.fromEntries([...Object.entries(worst).map(([k, q]) => [k, q.v]), ...met]),
+      ...(w.under > 0 && { under: w.under }),
+      ...(w.bend && { bend: w.bend }),
+    },
+    when: {
+      ...Object.fromEntries((['slide', 'under', 'bend'] as const).map((k) => [k, { t: w.when[k] }])),
+      jump: { t: w.when.jump, more: w.where.split(' ')[0] },
+      ...Object.fromEntries(Object.entries(worst).map(([k, q]) => [k, { t: q.t, ...(q.more && { more: q.more }) }])),
+      ...Object.fromEntries((a.meets ?? []).map((q, k) => [`${q.what} ${q.u}`, { t: nearAt[k], more: `${q.hand} hand` }])),
+    },
   }
 }
 /** Not every corner of a thing: enough of them to tell where it is. */

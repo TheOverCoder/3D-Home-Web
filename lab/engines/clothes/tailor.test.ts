@@ -42,7 +42,7 @@ let net = true
 const shop = () => {
   net = true
   vi.stubGlobal('Worker', Fake)
-  const cards = PARTS.filter((p) => files.has(p.id)).map(({ make: _, ...c }) => c)
+  const cards = PARTS.filter((p) => files.has(p.id))
   return new Tailor(
     new Store(cards, (f) =>
       net ? Promise.resolve(f.endsWith('.over.bin') ? (overFile('none', []).slice().buffer as ArrayBuffer) : files.get(f.split('.')[0])!) : Promise.reject(new Error('Failed to fetch')),
@@ -62,6 +62,12 @@ describe('the tailor', () => {
     await expect(t.fit({ bottom: { id: 'made-bottom' }, top: { id: 'tee-in' } })).resolves.toBeUndefined()
     await expect(t.make({ values: { ...usual(engine.rows), kind: 'top' } }, { bottom: { id: 'made-bottom' } })).resolves.toMatchObject({ id: 'made-top' })
     await expect(t.fit({ bottom: { id: 'made-bottom' }, top: { id: 'made-top' } })).resolves.toBeUndefined()
+  }, 30_000)
+  it('sews one garment while another that is worn with it was ordered and is not sewn yet', async () => {
+    const t = shop()
+    // (a hat whose order was dropped for this one)
+    await expect(t.make(trousers, { hat: { id: 'made-hat' }, bottom: { id: 'made-bottom' } })).resolves.toMatchObject({ id: 'made-bottom' })
+    await expect(t.make({ values: { ...usual(engine.rows), kind: 'top' } }, { bottom: { id: 'made-bottom' }, top: { id: 'made-top' } })).resolves.toMatchObject({ id: 'made-top' })
   }, 30_000)
   it('does not wait for ever for one that died without a word', async () => {
     const t = shop()

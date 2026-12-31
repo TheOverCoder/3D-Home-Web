@@ -1,5 +1,5 @@
 import { CHECKS } from '../checks'
-import { settled, type By, type Check, type Report, type Step, type Values } from '../checks/shape'
+import { settled, type By, type Check, type Report, type Step, type Table, type Values } from '../checks/shape'
 
 // The checks' tab without its page: a run in slices, and what the link says.
 
@@ -39,4 +39,13 @@ export function readLink(hash: string): { check: Check; asked: Record<string, st
 export const fromLink = (hash: string) => {
   const l = readLink(hash)
   return l && { check: l.check, values: l.asked && settled(l.check, l.asked) }
+}
+/** Which column is worth a bar: the last that is all numbers of one kind, not all the same. */
+export function barOf(t: Pick<Table, 'rows'>): { col: number; most: number } | null {
+  const cols = t.rows[0]?.length ?? 0
+  for (let col = cols - 1; col > 0; col--) {
+    const l = t.rows.map((r) => r[col])
+    if (l.length > 1 && l.every((q): q is number => typeof q === 'number' && q >= 0) && new Set(l).size > 1) return { col, most: Math.max(...l) }
+  }
+  return null
 }

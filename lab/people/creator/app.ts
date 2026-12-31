@@ -131,14 +131,14 @@ let again = false
 let why = ''
 /** What went wrong is said over the picture, with what the engine itself said of it (it can be copied from there). */
 function failed(text: string, x?: unknown) {
-  why = x === undefined ? '' : x instanceof Error ? x.message : String(x)
+  why = x === undefined ? '' : x instanceof Error ? x.message : typeof x === 'string' ? x : JSON.stringify(x)
   $('wait').hidden = $('sewing').hidden = true
   $('fail').hidden = !text
   $('fail-says').textContent = text
   $('fail-why').textContent = why
 }
 /** Their recipe. (A hat sewn just now tells by itself whether it is open at the top: only a closed one presses hair.) */
-const whole = (who: Me) => person(who.name, who, who.parts.hat?.id === 'made-hat' ? !store.card('made-hat').press : undefined)
+const whole = (who: Me) => person(who.name, who, who.parts.hat?.id === 'made-hat' && store.has('made-hat') ? !store.card('made-hat').press : undefined)
 async function make() {
   if (busy) {
     again = true
@@ -208,7 +208,9 @@ async function sewn(who: Me): Promise<boolean> {
     const card = await tailor
       .make(o, who.parts, (c) => {
         // (a quick one first, so that there is something to see)
-        if (me === who) void assemble(store, whole({ ...who, parts: { ...who.parts, [s]: { ...who.parts[s]!, id: c.id } } })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
+        // (without what else is ordered and not sewn yet)
+        const parts = Object.fromEntries(Object.entries({ ...who.parts, [s]: { ...who.parts[s]!, id: c.id } }).filter(([, w]) => w && store.has(w.id)))
+        if (me === who) void assemble(store, whole({ ...who, parts })).then((p) => me === who && stage.put(p), () => {}) // prettier-ignore
       })
       .finally(() => ($('sewing').hidden = true))
     if (!card) return false

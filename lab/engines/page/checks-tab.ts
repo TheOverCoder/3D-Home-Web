@@ -3,7 +3,7 @@ import { CHECKS } from '../checks'
 import { cardsIn } from '../checks/lived'
 import { settled, type Check, type Find, type Now, type Show, type Step, type Table, type Values } from '../checks/shape'
 import { beside, bugsOf, counted, isBad, isNot, openIn, saidOf, textOf, verdict, WEIGHTS, type Last, type Not, type Past } from './bugs'
-import { BUGS, fromLink, linkOf, sliced } from './checks'
+import { barOf, BUGS, fromLink, linkOf, sliced } from './checks'
 import { quietly } from './quiet'
 import { loadClips } from '../motion/clips'
 import type { Forty } from './forty-tab'
@@ -41,6 +41,8 @@ export class ChecksTab {
     /** a quiet mark on the tab, or none */
     private readonly mark: (on: boolean) => void,
     private readonly forty: Forty,
+    /** to the simulator, where one chooses what is done and by whom */
+    private readonly sim: () => void,
   ) {}
   open() {
     this.isOpen = true
@@ -95,7 +97,11 @@ export class ChecksTab {
       keep(`checks:last:${c.id}`, last)
       keep(`checks:past:${c.id}`, past)
     } else this.cut = { id: c.id, step: failed ? { ...mine.step, says: `הבדיקה נפלה: ${failed}` } : mine.step }
-    if (this.isOpen) this.draw()
+    if (this.isOpen) {
+      this.draw()
+      // (what came out is what is seen, wherever the page was)
+      if (this.shown === c) this.box.querySelector('.verdict')?.scrollIntoView({ block: 'center' })
+    }
     return !!report
   }
 
@@ -176,12 +182,18 @@ export class ChecksTab {
         ran ? [el('span', { className: n(3) + n(2) ? '' : 'fine', textContent: counted(n(3), n(2)) })] : [],
         () => this.go('bugs'),
       ),
+      this.card('סימולטור', 'בוחרים פעולות ואנשים, רואים אותם עושים, ומקבלים דוח עם תמונות.', [], this.sim),
       this.card('40 אנשים לשיפוט', 'ארבעים דמויות אקראיות זו ליד זו. מסמנים מי טוב ומי לא, ומעתיקים.', [], () => this.go('forty')),
       h('הבדיקות'),
       ...CHECKS.map((c) => {
         const l = this.last(c)
         const open = l && openIn(this.nots(), c, l.report)
-        return this.card(c.title, c.says, l && open ? [el('span', { className: isBad(c, open) ? '' : 'fine', textContent: `${verdict(c, open)} · ${when(l.at)}` })] : [], () => this.go(c))
+        return this.card(
+          c.title,
+          c.says,
+          l && open ? [el('span', { className: isBad(c, open) ? '' : 'fine', textContent: `${isBad(c, open) ? '✗' : '✓'} ${verdict(c, open)} · ${when(l.at)}` })] : [],
+          () => this.go(c),
+        )
       }),
       h('מה שעל המסך עכשיו'),
       row(always),
@@ -320,13 +332,14 @@ export class ChecksTab {
     const q = l.since
     const gone = q?.gone.filter((f) => c.kinds[f.kind]) ?? []
     return [
-      p(verdict(c, open), isBad(c, open) ? 'verdict' : 'verdict fine'),
+      p(`${isBad(c, open) ? '✗' : '✓'} ${verdict(c, open)}`, isBad(c, open) ? 'verdict' : 'verdict fine'),
+      tiles(WEIGHTS.map(([w, title]) => [open.filter((f) => c.kinds[f.kind]?.weight === w).length, title, w === 1 ? '' : 'bad'])),
       p(`${r.sum}. ${when(l.at)}${l.took ? `, ${l.took} שניות` : ''}.${not ? ` ${not === 1 ? 'אחד סומן' : `${not} סומנו`} „לא באג”.` : ''}`),
       ...(q ? [p(`מול אותה בדיקה מ־${when(q.at)}: ${q.fresh.length || gone.length ? `${q.fresh.length} חדשים, ${gone.length} נעלמו, ${q.same} אותו דבר` : 'אין שום שינוי'}.`)] : []),
       ...this.finds(c, open, q?.fresh),
       ...(gone.length ? [el('details', { className: 'mine' }, el('summary', { textContent: `נעלמו מאז (${gone.length})` }), ...gone.map((f) => p(`${c.kinds[f.kind].label}: ${f.what}`)))] : []),
       ...(r.tables.length ? [h('כל מה שנבדק')] : []),
-      ...r.tables.map(sheet),
+      ...r.tables.map((t, k) => sheet(t, k === 0)),
     ]
   }
   /** By weight, and in a weight by what kind of trouble it is. */
@@ -375,10 +388,26 @@ export class ChecksTab {
 }
 
 const when = (at: number) => new Date(at).toLocaleString('he', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
-function sheet(t: Table): Node {
+/** How many of each, side by side: a trouble is red only where there is one. */
+const tiles = (all: readonly (readonly [n: number, title: string, bad: string])[]) =>
+  el(
+    'div',
+    { className: 'tiles' },
+    ...all.map(([n, title, bad]) => el('div', { className: n && bad ? bad : '' }, el('b', { textContent: n.toLocaleString('he') }), el('span', { textContent: title }))),
+  )
+function sheet(t: Table, open: boolean): Node {
+  const bar = barOf(t)
+  const cell = (q: string | number, k: number) => {
+    const td = el('td', { textContent: String(q) })
+    if (bar?.col !== k) return td
+    const i = el('i', { className: 'bar' })
+    i.style.width = `${((q as number) / bar.most) * 100}%`
+    td.append(i)
+    return td
+  }
   const head = el('tr', {}, ...t.head.map((q) => el('th', { textContent: q })))
-  const box = el('details', { className: 'mine' }, el('summary', {}, t.title, ...(t.note ? [el('small', { className: 'note', textContent: t.note })] : [])))
-  if (t.rows.length) box.append(el('table', { className: 'sheet' }, head, ...t.rows.map((r) => el('tr', {}, ...r.map((q) => el('td', { textContent: String(q) }))))))
+  const box = el('details', { className: 'mine', open }, el('summary', {}, t.title, ...(t.note ? [el('small', { className: 'note', textContent: t.note })] : [])))
+  if (t.rows.length) box.append(el('table', { className: 'sheet' }, head, ...t.rows.map((r) => el('tr', {}, ...r.map(cell)))))
   if (t.more) box.append(p(`${t.more.title}: ${t.more.items.join(', ')}`))
   return box
 }

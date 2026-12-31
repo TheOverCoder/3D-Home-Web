@@ -8,7 +8,7 @@ import { Finds, type Check, type Kind } from '../shape'
 
 // Each act played on bodies that are nothing alike, frame by frame, by the numbers a new act is held to (packs/look.check.ts).
 
-const KINDS = {
+export const KINDS = {
   broken: { label: 'התנועה נשברת', weight: 3, says: 'אי אפשר לעשות את התנועה הזאת עד הסוף', counts: 'nothing' },
   under: { label: 'רגל בתוך הרצפה', weight: 3, says: 'כף רגל יורדת מתחת לקרקע', counts: 'nothing' },
   slide: { label: 'רגל מחליקה', weight: 3, says: 'רגל שעומדת על הקרקע זזה', counts: 'nothing' },
@@ -36,11 +36,16 @@ const SAYS: readonly [RegExp, keyof typeof KINDS][] = [
   [/eyes are/, 'eyes'],
 ]
 /** A foot of a recorded movement that may slide more (centimetres): a press-up's, as it was recorded (ISSUES.md, and motion/engine.test.ts). */
-const SLIDES: Readonly<Record<string, number>> = { press: 3 }
-const BODY: Record<Who, string> = { child: 'ילד', slim: 'אדם רזה', strong: 'אדם שרירי', heavy: 'אדם כבד' }
-const OVER: Partial<Record<Over, string>> = { stand: 'בעמידה', chair: 'בישיבה', walk: 'בהליכה' }
+export const SLIDES: Readonly<Record<string, number>> = { press: 3 }
+export const BODY: Record<Who, string> = { child: 'ילד', slim: 'אדם רזה', strong: 'אדם שרירי', heavy: 'אדם כבד' }
+export const OVER: Partial<Record<Over, string>> = { stand: 'בעמידה', chair: 'בישיבה', walk: 'בהליכה' }
 
-type Look = typeof looked
+type Look = (...a: Parameters<typeof looked>) => Pick<ReturnType<typeof looked>, 'faults'>
+/** What a line of `looked` says, of which kind it is. */
+export const saidIn = (f: string) => {
+  const text = f.slice(f.indexOf(': ') + 2)
+  return { text, kind: f.startsWith('broken: ') ? ('broken' as const) : (SAYS.find(([r]) => r.test(text))?.[1] ?? 'other') }
+}
 /** One act on one body, in each way it is done there. */
 export function played(finds: Finds, worst: Map<string, number>, a: Act, who: Who, look: Look = looked) {
   for (const over of oversOf(a)) {
@@ -51,8 +56,7 @@ export function played(finds: Finds, worst: Map<string, number>, a: Act, who: Wh
       l = [`broken: ${x instanceof Error ? x.message : String(x)}`]
     }
     for (const f of l) {
-      const text = f.slice(f.indexOf(': ') + 2)
-      const kind = f.startsWith('broken: ') ? 'broken' : (SAYS.find(([r]) => r.test(text))?.[1] ?? 'other')
+      const { text, kind } = saidIn(f)
       const cm = Number(/([\d.]+) cm/.exec(text)?.[1] ?? 0)
       if (kind === 'slide' && cm <= (SLIDES[a.id] ?? 0)) continue
       const key = `${kind} ${a.id}`

@@ -46,6 +46,12 @@ const YARD: Partial<Record<Sort, string>> = {
   wait: 'ליד דלת השירותים',
   basin: 'ליד כיור בחוץ',
   stand: 'ליד ספסל שמעבירים',
+  tv: 'מול טלוויזיה',
+  screen: 'על הרצפה מול טלוויזיה',
+  wardrobe: 'ליד ארון בגדים',
+  changing: 'מאחורי הפרגוד',
+  stove: 'ליד הכיריים',
+  bedin: 'במיטה',
 }
 /** Words that a spot of the yard has though no room is round it: a shop's front, a booth, a washing line. */
 const WORD: Partial<Record<Sort, string>> = { stall: 'shop', counter: 'shop', toilet: 'toilet', wait: 'toilet', line: 'wash', play: 'play' }

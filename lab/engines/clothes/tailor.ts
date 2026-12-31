@@ -99,7 +99,8 @@ export class Tailor {
     this.answers.stop()
     // (whoever wears it has a body and a head, told or not)
     const all: Worn = { head: { id: 'head' }, body: { id: 'body' }, ...worn }
-    const ids = [...new Set(Object.entries(all).flatMap(([slot, w]) => (w && slot !== card.slot && w.id !== card.id ? [w.id] : [])))]
+    // (another garment that is ordered and not sewn yet is not in the store: how the two go together is worked out with it)
+    const ids = [...new Set(Object.entries(all).flatMap(([slot, w]) => (w && slot !== card.slot && w.id !== card.id && this.store.has(w.id) ? [w.id] : [])))]
     const others = ids.map((id) => this.store.card(id))
     if (values) for (const k of this.known) if (k.split('>').includes(card.id)) this.known.delete(k)
     const inner = others.filter((c) => goesOver(card, c) && !this.known.has(`${card.id}>${c.id}`))

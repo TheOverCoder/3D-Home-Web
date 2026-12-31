@@ -99,11 +99,13 @@ export class Stage {
       this.carry(this.own)
     }
   }
-  /** What they do now, again from its beginning, and on to this moment of it (seconds): nobody moves backwards. */
-  again(to = 0) {
+  /** What they do now, again from its beginning, and on to this moment of it (seconds): nobody moves backwards. `at`: where in
+   *  its round it begins (0 to 1), as the judge of the acts plays it; none: where this one would. */
+  again(to = 0, at?: number) {
     this.mover = motion.make(this.how, this.seed)
     if (this.person) this.mover.meet(this.person)
     this.mover.rest(this.how.rest as Rest, this.seatOf(this.how))
+    if (at !== undefined && this.how.act !== 'none') this.mover.do(this.how.act as string, { left: false, at, again: true })
     this.hands?.drop()
     this.hands = null
     this.carry(this.own)
@@ -285,6 +287,8 @@ export class Stage {
     const p = this.person!
     return (this.near ? p.info.joints.head[1] + 0.055 : 0.84) * p.info.tall
   }
+  /** points at the picture's top that something lies over: the person stands under them */
+  under = 0
   frame(near: boolean) {
     this.near = near
     if (!this.person) return
@@ -292,8 +296,9 @@ export class Stage {
     const tall = this.person.info.tall
     const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.34 * Math.max(tall, 0.8, this.guest?.person.info.tall ?? 0), this.guest ? 1.75 : 1.2]
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
-    const far = Math.max(high / 2 / t, wide / 2 / t / w)
-    const y = this.lookY()
+    const over = Math.min(0.4, this.under / this.canvas.clientHeight || 0)
+    const far = Math.max(high / 2 / t / (1 - over), wide / 2 / t / w)
+    const y = this.lookY() + over * far * t
     const side = near ? 0.2 : 0.28
     this.orbit.minDistance = 0.55
     this.orbit.maxDistance = Math.max(far * 1.3, 6)

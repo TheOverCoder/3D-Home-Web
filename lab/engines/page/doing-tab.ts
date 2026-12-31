@@ -16,6 +16,7 @@ import type { Act } from '../motion/act'
 import { kindIn, may, suits, type Refs } from '../motion/needs'
 import { dayOf } from './day'
 import * as D from './doing'
+import { filmBar, icon } from './film'
 import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
 import { $, chip, copy, el, h, keep, kept, row, slider } from './ui'
@@ -211,14 +212,6 @@ const said = () => {
 }
 
 // ── what stands over the picture while an act is open ──
-const ICON = {
-  play: '<path d="M8 5v14l11-7z"/>',
-  stop: '<path d="M8 5v14M16 5v14"/>',
-  back: '<path d="M6 5v14M10 12l8-6v12z"/>',
-  on: '<path d="M18 5v14M14 12L6 6v12z"/>',
-}
-const icon = (k: keyof typeof ICON) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`
-const RATE = ['×1', '×½', '×¼']
 function film() {
   const a = playing()
   const on = d.view === 'act' || d.view === 'swap'
@@ -226,35 +219,16 @@ function film() {
   $('dice').hidden = on
   $('near').hidden = $('film').hidden
   if (!on || !a) return
-  const tool = (name: string, inside: string, go: () => void) => {
-    const b = el('button', { type: 'button', innerHTML: inside, onclick: go })
-    b.setAttribute('aria-label', name)
-    return b
-  }
-  const n = D.RATES.indexOf(clock.rate as (typeof D.RATES)[number])
-  // (a film's buttons go from left to right in every language)
   $('film').replaceChildren(
-    tool('תמונה אחת אחורה', icon('back'), () => {
-      const to = clock.before(a.long)
-      stage.again(to)
-      eye.again(to)
-      film()
-    }),
-    Object.assign(
-      tool(clock.stopped ? 'להמשיך' : 'לעצור', icon(clock.stopped ? 'play' : 'stop'), () => {
-        clock.stopped = !clock.stopped
-        film()
-      }),
-      { className: 'now' },
+    ...filmBar(
+      clock,
+      a.long,
+      (to) => {
+        stage.again(to)
+        eye.again(to)
+      },
+      film,
     ),
-    tool('תמונה אחת קדימה', icon('on'), () => {
-      clock.on()
-      film()
-    }),
-    tool(`מהירות ${RATE[n]}`, RATE[n], () => {
-      clock.rate = D.RATES[(n + 1) % D.RATES.length]
-      film()
-    }),
   )
   $('near').replaceChildren(
     ...(

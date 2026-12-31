@@ -24,6 +24,7 @@
 | W26 | במנוע החיים (בדף הניסיון, לא במשחק): מי שנכנס לתא שירותים נעלם מאחורי הדלת בלי שיד נוגעת בידית | כלום: זה עוד לא במשחק | פתוח |
 | W27 | במנוע הבגדים (בדף הניסיון, לא במשחק): בכמה זוגות בגדים בודדים בד מציץ דרך בד (גרב מעל מכנס צר, שמלה מתחת לבלייזר) | כלום: זה עוד לא במשחק | פתוח: קטן |
 | W28 | במנוע החיים (בדף הניסיון, לא במשחק): מי שמחכה לשירותים מוותר לפעמים אף שהם פנויים, וזוג שהולך יד ביד נעצר לפעמים רחוק מדי מהמקום | כלום: זה עוד לא במשחק | פתוח: 2 מקומות מתוך 200 |
+| W29 | במנוע התנועה (בדף הניסיון, לא במשחק): על אנשים אקראיים, 251 מתוך 6,316 הדגמות (4%) עם בעיה: חפץ נכנס לראש או לפה בעקום, זרוע נלחצת אל הגוף. על ארבעת הגופים של הבדיקות אין אף אחת | רואים בסימולטור שבדף הניסיון | פתוח: לתקן לפני שהמנוע נכנס למשחק |
 | W1 | שגיאה "unhandled" אחת בבדיקות היחידה בעומס | כלום (רק בבדיקות) | לשים לב: לא חזרה |
 | W2 | בדיקת "דלת הזכוכית" (08) נתקעה פעם אחת במצב בלי ציור; ובדיקת הטרקטור (17) נתקעה פעמיים, במחשב הבדיקות בלבד, כשרצו לידה בדיקות אחרות | כלום (רק בבדיקות) | לשים לב: לבד עברה 6 מתוך 6, וב-GitHub ירוק |
 | W3 | בדיקת "ערוגה חדשה" (08) חיכתה פעם אחת לאפקטים שלא נטענו, כששני דפדפנים רצו יחד | כלום (רק בבדיקות) | לשים לב: ירוקה פעמיים לבד |
@@ -320,6 +321,16 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   (b) not looked into. A player would see somebody walk away from an open door.
 - **Check:** `faults` over places 2001 to 2200.
 
+### W29. The motion engine: acts are whole on the tests' four bodies, and not on every random person (the lab, not the game)
+
+Found by the page's simulator (`lab/engines/sim/acts.ts`), 31.12: people 1 to 16, each doing every act they are old enough for,
+6,316 shows: 251 with a fault, though the tests' four bodies have none. What: something in the mouth aslant or far from the lips (84),
+a hand or a thing in the head (73; the worst a hammer, 7 cm and more), an arm in the trunk or a leg (48), a hand not where it is
+sent (36), eyes off what they watch (28), a thing off the palm (15); most on a few people (8, 7, 9, 14: 25 to 38 each), so it is
+their body and their own ways together. To see: the simulator, "אנשים אקראיים", from number 8, `hammer-high`, `smoke-lean`, `tv-floor`.
+The idea: find first what these people share (one of `waysIn`, or a height), for one row may mend many; then the tests' bodies get
+one such person. To check: the same people again, no fault.
+
 ### W12. The edit mode's camera over the park
 
 - The edit mode's camera can pan over the street and the park (the ground's bounds grew); no pose of `05` measures it.
@@ -453,6 +464,9 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ## Fixed recently
 
+- 31.12, the engines' page (the lab): a check that ended showed nothing where the page may keep nothing (its report was read back from the
+  browser's store), and a person did not come when the tailor fell or a file was late. The report is held by the page, a silent tailor
+  is replaced, and a failure says why. New: a simulator of acts and of days, and an "i" on every tab.
 - 30.12, of W25, the living world: after the booth something else took one before they washed their hands. Whoever lets be what must
   follow goes at that moment, not some seconds later when the way is open after all (3079c66: 0 in 63 towns, 2, 184, 231 among them).
 - 30.12, W22, the living world (not seen in the game): the bench that two carry was gone as they let go of it. It is a thing of the place now

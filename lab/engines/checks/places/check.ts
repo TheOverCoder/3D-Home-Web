@@ -38,7 +38,7 @@ const could = (p: Person, r: Row) => {
   return oldEnough(p, r) && bodyFor(p, r) && oneOf(p, r.only) && ('roles' in r ? r.roles.some(fits) : fits(r))
 }
 /** Whether some of these may: of what several do together, somebody for each of its roles. */
-const can = (all: readonly Person[], r: Row): boolean => {
+export const can = (all: readonly Person[], r: Row): boolean => {
   if (!('roles' in r)) return all.some((p) => could(p, r))
   const cast = (roles: Scene['roles'], left: readonly Person[]): boolean =>
     !roles.length ||

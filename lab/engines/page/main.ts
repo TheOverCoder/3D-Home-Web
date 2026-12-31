@@ -1,5 +1,13 @@
 import { creator, lodge } from '../../people/creator/app'
-import { surprise, type Engine } from '../base/engine'
+import { settled, surprise, type AnyEngine, type Engine, type Recipe } from '../base/engine'
+import { fitAll } from '../base/rows'
+import { moveAt } from '../../../src/life/read'
+import { CHECKS } from '../checks'
+import cloth from '../cloth/engine'
+import clothes from '../clothes/engine'
+import motion from '../motion/engine'
+import { needsOf } from '../motion/needs'
+import type { Layout } from '../furniture/layout'
 import type { Thing } from '../base/thing'
 import * as THREE from 'three'
 import type { BufferGeometry } from 'three'
@@ -25,11 +33,15 @@ import { clothesTab, motionTab } from './guests'
 import { ChecksTab } from './checks-tab'
 import { askFor, askWho, doingTab, leaveDoing } from './doing-tab'
 import { Forty } from './forty-tab'
+import type { Show } from '../checks/shape'
 import { Life } from './life'
 import { wear } from '../base/wear'
 import { Panel } from './panel'
 import { Restore } from './restore'
 import { RoomWords } from './room-tab'
+import { actRow, Book, choiceOf, OF, recipeOf, type Subject } from './info'
+import { InfoCard } from './info-card'
+import { leaveSim, simState, simTab, simulate } from './sim-tab'
 import { offered } from './room-tags'
 import { Things } from './things'
 import { $, chip, h, keep, kept, row } from './ui'
@@ -273,25 +285,27 @@ setInterval(() => {
 }, 700)
 
 // ── what may be looked at by whoever wants to know that all is well ──
+/** Opens what a find or a report speaks of, in its own tab. */
+const showIt = (s: Show) => {
+  if (s.tab === 'life') {
+    makeLife().visit = s
+    go('life')
+  } else if (s.tab === 'doing') {
+    const a = ACTS.get(s.act)
+    if (a) askFor(a)
+    go('doing')
+  } else if (s.tab === 'thing') {
+    go(s.id)
+    if (live) live.change(surprise(live.e, s.seed))
+    live?.show()
+  } else {
+    void creator.ready().then(() => creator.meet(someone(cardsIn(creator.cards()), s.seed)))
+    go('people')
+  }
+}
 const checks = new ChecksTab(
   $('checks'),
-  (s) => {
-    if (s.tab === 'life') {
-      makeLife().visit = s
-      go('life')
-    } else if (s.tab === 'doing') {
-      const a = ACTS.get(s.act)
-      if (a) askFor(a)
-      go('doing')
-    } else if (s.tab === 'thing') {
-      go(s.id)
-      if (live) live.change(surprise(live.e, s.seed))
-      live?.show()
-    } else {
-      void creator.ready().then(() => creator.meet(someone(cardsIn(creator.cards()), s.seed)))
-      go('people')
-    }
-  },
+  showIt,
   (on) => $('engines').classList.toggle('found', on),
   new Forty(
     (w, bar) => {
@@ -300,7 +314,107 @@ const checks = new ChecksTab(
     },
     () => go('checks'),
   ),
+  () => go('sim'),
 )
+// ── the "i": all that is known of what is on the screen, out of the rows themselves (info.ts) ──
+/** the room that stands: its pieces where they are */
+let inRoom: Layout | null = null
+const count = <T>(l: readonly T[], of: (q: T) => string) => l.reduce<Record<string, number>>((n, q) => ({ ...n, [of(q)]: (n[of(q)] ?? 0) + 1 }), {})
+function seen(): Subject[] {
+  const out: Subject[] = []
+  const engines = () => made.concat(place as AnyEngine)
+  const recipe = (r: Recipe) => {
+    const e = engines().find((q) => q.id === r.engine)
+    return e ? recipeOf(e, r) : r
+  }
+  if (now === 'life' && life?.world && life.state) {
+    const w = life.world
+    for (const p of [...w.people].sort((a, b) => Number(b.id === life!.followed) - Number(a.id === life!.followed))) {
+      const l = life.state.lists[p.id]
+      const m = l[moveAt(l, life.t)]
+      out.push({
+        title: p.name,
+        id: p.id,
+        body: { does: m, ...p },
+        rows: ([[OF.act, m.act], [OF.offer, m.offer], [OF.scene, m.scene], [OF.life, p.life], ...p.traits.map((q) => [OF.trait, q])] as [string, string | undefined][]).filter(
+          (q): q is [string, string] => !!q[1],
+        ),
+      })
+    }
+    out.push({ title: `מקום ${life.n}`, body: { seed: life.n, spots: count(w.sites, (q) => q.sort), things: count(w.sites, (q) => q.thing), people: w.people.length, solids: w.boxes.length } })
+  }
+  if (now === 'sim') {
+    const { report, days, one } = simState()
+    if (one) {
+      out.push({ title: one.t.act.label, id: one.t.act.id, body: { ...actRow(one.t.act), needs: needsOf(one.t.act) }, rows: [[OF.act, one.t.act.id]] })
+      if (one.judged) out.push({ title: 'מה נמדד', body: one.judged.measures })
+      out.push({ title: one.t.who.name, body: one.t.who.w })
+    }
+    if (report) out.push({ title: 'הסימולציה האחרונה', body: report.s, rows: report.s.acts.map((q) => [OF.act, q] as const) })
+    if (days) out.push({ title: `הימים במקום ${days.q.n}`, body: { people: days.q.world.people }, rows: days.asked.map((q) => [OF.act, q] as const) })
+  }
+  if (now === 'checks') out.push(...CHECKS.map((c) => ({ title: c.title, id: c.id, body: c })))
+  if (now === 'place' && live) {
+    const items = standing?.plan.items ?? []
+    out.push({ title: place.title, body: recipe(live.now) })
+    if (standing)
+      out.push({ title: `מה עומד שם (${items.length})`, body: items.map((q) => ({ what: q.what, recipe: recipe(q.recipe), size: q.thing.size, spots: q.spots.length, marks: q.thing.marks })) })
+    if (standing) out.push({ title: 'האנשים שם', body: standing.plan.people })
+  } else if (!$('e-things').hidden && live) {
+    const t = stage?.thing
+    out.push({ title: live.e.title, id: live.now.style, body: recipe(live.now) })
+    if (live.e === rooms && inRoom)
+      out.push({ title: `מה עומד בחדר (${inRoom.items.length})`, body: inRoom.items, rows: furniture.rows.flatMap((r) => inRoom!.items.map((q) => [choiceOf(furniture, r.label), q.kind] as const)) })
+    if (t)
+      out.push({
+        title: 'המודל',
+        body: { size: t.size, tris: stage!.built?.tris, draws: stage!.built?.draws, parts: count(Object.keys(t.parts), (k) => k.replace(/[\s\d]+$/, '')), marks: t.marks, solids: t.solids },
+      })
+  }
+  if (!$('e-people').hidden && now !== 'sim') {
+    const me = creator.get()
+    const { how, person: p } = creator.stage
+    const doing = ACTS.get(how.act as string)
+    if (doing) out.push({ title: doing.label, id: doing.id, body: { ...actRow(doing), needs: needsOf(doing) }, rows: [[OF.act, doing.id], ...(doing.tags ?? []).map((q) => [OF.tag, q] as const)] })
+    out.push({ title: me.name || 'הדמות', body: me, rows: Object.values(me.parts).map((q) => [OF.part, q.id] as const) })
+    out.push({ title: 'מה יוצא מהמספר שלה', body: sheetIn(me) })
+    out.push({ title: 'איך היא זזה עכשיו', body: recipeOf(motion as AnyEngine, { v: 1, engine: 'motion', seed: me.moves?.seed ?? 1, values: how }) })
+    if (p) out.push({ title: 'המודל', body: { tris: (p.mesh.geometry.index?.count ?? 0) / 3, bones: p.mesh.skeleton.bones.length, tall: p.info.tall } })
+  }
+  return out
+}
+const info = new InfoCard(
+  () =>
+    new Book(
+      [motion, clothes, cloth, ...made, place] as AnyEngine[],
+      [...creator.cards().values()].map((c) => ({ kind: OF.part, id: c.id, label: c.name, row: c })),
+    ),
+  seen,
+  (e) => {
+    const a = e.kind === OF.act && ACTS.get(e.id)
+    if (a)
+      return [
+        { text: 'לראות אותה', go: () => showIt({ tab: 'doing', act: a.id }) },
+        { text: 'לבדוק בסימולטור', go: () => (simulate(a), now === 'sim' ? (leaveSim(), simTab(showIt)) : go('sim')) },
+      ]
+    const c = e.kind === 'בדיקה' && CHECKS.find((q) => q.id === e.id)
+    if (c) return [{ text: 'לפתוח את הבדיקה', go: () => ((location.hash = `checks/${c.id}`), go('checks')) }]
+    const { engine: of, set } = e.row as { engine?: string; set?: string }
+    if (!set || !tabs.some((t) => t.id === of) || !made.some((q) => q.id === of)) return []
+    return [
+      {
+        text: 'להראות אחד כזה',
+        go: () => {
+          go(of!)
+          if (!live) return
+          live.change({ values: settled(live.e, fitAll(live.e.rows, { ...live.now.values, [set]: e.id })) })
+          live.show()
+        },
+      },
+    ]
+  },
+)
+$('i').onclick = () => info.open()
 /** What is on the screen now, for the checks that are always on: how fast it is drawn, a place's days, or a person. */
 let slow = 0
 setInterval(() => {
@@ -339,7 +453,7 @@ const checksTab: Tab = {
     checks.leave()
   },
 }
-tabs.unshift(lifeTab, checksTab, placeTab())
+tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
 let woven: BufferGeometry | null = null
 /** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
 const words: RoomWords = new RoomWords(
@@ -363,11 +477,14 @@ const rooms: Engine<Thing> = {
     const r = furnish(v, seed)
     woven = clothsOf(r, seed)
     words.made(v.room, r.L)
+    inRoom = r.L
     return r.b.done(6, false)
   },
 }
 const plants: Engine<Thing> = { ...nature, sort: (s) => KINDS.find(([id]) => id === kindOf(s))![1] }
-for (const e of [buildings, yard, lines, plants, land, rooms, furniture, toolbox]) tabs.push(thing(e, e === rooms ? -0.42 : null))
+/** the engines of things, each with its tab */
+const made: AnyEngine[] = [buildings, yard, lines, plants, land, rooms, furniture, toolbox]
+for (const e of made as Engine<Thing>[]) tabs.push(thing(e, e === rooms ? -0.42 : null))
 
 // ── which one ──
 let now = ''
@@ -413,6 +530,8 @@ go(asked() || kept<string>('engines:now') || 'people')
   place: () => standing,
   life: () => life,
   checks: () => checks,
+  sim: simState,
+  info,
   fix: () => fix,
   wear,
 }

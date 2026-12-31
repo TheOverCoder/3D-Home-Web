@@ -48,6 +48,7 @@ export class Store {
     if (!c) throw new Error(`no part ${id}`)
     return c
   }
+  has = (id: string) => this.cards.some((c) => c.id === id)
   /** A garment made just now (making.ts): it is worn as any other is. */
   add(card: Card, part: ArrayBuffer, over: Over = {}) {
     this.drop(card.id)

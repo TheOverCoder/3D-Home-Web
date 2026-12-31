@@ -18,10 +18,12 @@ export type Who = keyof typeof BODIES
 export const WHO = Object.keys(BODIES) as Who[]
 
 const NAMES = Object.keys(B) as (keyof typeof B)[]
-export type Seen = { slide: number; under: number; jump: number; where: string; bend: number }
+/** The worst of each, and when it was (`when`: seconds). */
+export type Seen = { slide: number; under: number; jump: number; where: string; bend: number; when: Record<'slide' | 'under' | 'jump' | 'bend', number> }
 /** Runs it and finds the worst of everything. `each`: called before every frame, `seen`: after it. `jump` is of one frame of a sixtieth, whatever `fps`. */
 export function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: number) => void, floor?: (x: number, z: number) => number, seen?: (seconds: number) => void, fps = 60): Seen {
-  const worst: Seen = { slide: 0, under: 0, jump: 0, where: '', bend: 0 }
+  const worst: Seen = { slide: 0, under: 0, jump: 0, where: '', bend: 0, when: { slide: 0, under: 0, jump: 0, bend: 0 } }
+  const more = (k: keyof Seen['when'], v: number, i: number) => v > worst[k] && ([worst[k], worst.when[k]] = [v, i / fps])
   const was = NAMES.map(() => new Quaternion())
   const drift = [new Vector3(), new Vector3()]
   const last = [0, 1].map(() => ({ heel: new Vector3(), toe: new Vector3(), down: false }))
@@ -36,7 +38,7 @@ export function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: numbe
       const sum = q.x + q.y + q.z + q.w
       if (!Number.isFinite(sum)) throw new Error(`${b}: not a number at ${(i / fps).toFixed(2)}`)
       const an = was[k].angleTo(q)
-      if (i > 1 && (an * fps) / 60 > worst.jump) [worst.jump, worst.where] = [(an * fps) / 60, `${b} at ${(i / fps).toFixed(2)} of ${mv.act?.id}`]
+      if (i > 1 && more('jump', (an * fps) / 60, i)) worst.where = `${b} at ${(i / fps).toFixed(2)} of ${mv.act?.id}`
       was[k].copy(q)
     }
     const f = mv.figure
@@ -45,7 +47,7 @@ export function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: numbe
       heel.set(0, -f.ankle, -f.heel).applyMatrix4(bone.matrixWorld)
       toe.set(0, -f.ankle, f.toe).applyMatrix4(bone.matrixWorld)
       const g = (p: Vector3) => (floor ? floor(p.x, p.z) : 0)
-      worst.under = Math.max(worst.under, g(heel) - heel.y, g(toe) - toe.y)
+      more('under', Math.max(g(heel) - heel.y, g(toe) - toe.y), i)
       const at = mv.foot(s)
       const l = last[s]
       if (at.down && l.down) {
@@ -53,7 +55,7 @@ export function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: numbe
         const [a, b] = heel.y < toe.y ? [heel, l.heel] : [toe, l.toe]
         drift[s].x += a.x - b.x
         drift[s].z += a.z - b.z
-        worst.slide = Math.max(worst.slide, Math.hypot(drift[s].x, drift[s].z))
+        more('slide', Math.hypot(drift[s].x, drift[s].z), i)
       } else drift[s].set(0, 0, 0)
       l.down = at.down
       l.heel.copy(heel)
@@ -61,15 +63,17 @@ export function watch(m: Mannequin, mv: Mover, seconds: number, each?: (t: numbe
       // a knee bends back and only back
       const c = mv.body.c
       const kn = 2 * Math.atan2(c[LEG[s][1] * 4], c[LEG[s][1] * 4 + 3])
-      if (kn < -0.02 || kn > LIMITS.knee + 0.02) worst.bend = Math.max(worst.bend, Math.abs(kn))
+      if (kn < -0.02 || kn > LIMITS.knee + 0.02) more('bend', Math.abs(kn), i)
     }
     seen?.(i / fps)
   }
   return worst
 }
+/** a foot may be so far under the ground (metres) */
+export const UNDER = 0.006
 export const bad = (name: string, w: Seen, jump: number, slide = 0.01) => [
   ...(w.slide > slide ? [`${name}: a standing foot slid ${(w.slide * 100).toFixed(1)} cm`] : []),
-  ...(w.under > 0.006 ? [`${name}: a foot ${(w.under * 100).toFixed(1)} cm under the ground`] : []),
+  ...(w.under > UNDER ? [`${name}: a foot ${(w.under * 100).toFixed(1)} cm under the ground`] : []),
   ...(w.jump > jump ? [`${name}: jumped ${w.jump.toFixed(2)} (${w.where})`] : []),
   ...(w.bend ? [`${name}: a knee at ${w.bend.toFixed(2)}`] : []),
 ]
