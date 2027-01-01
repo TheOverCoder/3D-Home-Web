@@ -253,7 +253,7 @@ export class Physics {
     s.halves = two ? { over, half: (k) => this.half(k) } : null
     s.scene.getObjectByName('floor')!.visible = 'cast' in this.scene || !('world' in this.shows[0].run)
     // (who sits is seen from above, where the hand and the cloth lie)
-    s.framed = () => s.look(at, size, side, ['skirt', 'hand'].includes(this.scene.of ?? this.scene.id) ? 0.42 : 0.16)
+    s.framed = () => s.look(at, size, side, ['skirt', 'hand'].includes(this.scene.of ?? this.scene.id) ? 0.85 : 0.16)
     s.framed()
     s.step = (_, dt) => this.step(dt)
     this.tags[0].hidden = !two

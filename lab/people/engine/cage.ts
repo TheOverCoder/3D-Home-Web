@@ -233,17 +233,19 @@ export class Cage {
       const l = Math.hypot(X[a * 3] - X[b * 3], X[a * 3 + 1] - X[b * 3 + 1], X[a * 3 + 2] - X[b * 3 + 2])
       threads.push([a * 3, b * 3, l, pull / (STEP * STEP), push / (STEP * STEP)])
     }
-    // (from the waist down, so what is told above is known below in the same step)
+    // (from the waist down, so what is told above is known below in the same step. Cloth holds when pulled and hardly
+    // stands against a fold: pushed together it gives ten times more easily than it was once told to, and a long skirt
+    // falls off the knees instead of standing round them like a ball)
     for (let j = HELD; j <= rows; j++) {
       for (let i = 0; i < cols; i++) thread((j - 1) * cols + i, j * cols + i, 0, 1e-4)
-      if (j > HELD) for (let i = 0; i < cols; i++) thread((j - 2) * cols + i, j * cols + i, 1, 3e-2)
+      if (j > HELD) for (let i = 0; i < cols; i++) thread((j - 2) * cols + i, j * cols + i, 1, 0.24)
       for (let i = 0; i < cols; i++) {
         const [a, r, r2] = [j * cols + i, side(i, 1), side(i, 2)]
         if (r < 0) continue
-        thread(a, j * cols + r, 2e-5, 2e-3)
-        thread((j - 1) * cols + i, j * cols + r, 1e-3, 1e-2)
-        thread((j - 1) * cols + r, a, 1e-3, 1e-2)
-        if (r2 >= 0) thread(a, j * cols + r2, 1, open && (i === 0 || i === cols - 3) ? 0.16 : 4e-2)
+        thread(a, j * cols + r, 2e-5, 2e-2)
+        thread((j - 1) * cols + i, j * cols + r, 1e-3, 5e-2)
+        thread((j - 1) * cols + r, a, 1e-3, 5e-2)
+        if (r2 >= 0) thread(a, j * cols + r2, 1, 0.16)
       }
     }
     this.A = Int32Array.from(threads, (t) => t[0])

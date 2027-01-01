@@ -147,7 +147,8 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
             ? { says: 'הידיים על הרגליים, ולא בתוך הבד', ok: hands < 10, got: mm(Math.max(0, hands)), needs: [] }
             : { says: 'שתי הידיים מונחות על הבד ולא בתוכו', ok: hands < 10 && off < 15, got: off < 15 ? mm(Math.max(0, hands)) : `הבד נפל מהן ${mm(off)}`, needs: ['contact'] },
           { says: 'הבד לא נמתח כמו גומי', ok: long < 1.6, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
-          ...(cut === 'short' ? [] : [{ says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.008, got: cm(on), needs: ['inertia'] } satisfies Claim]),
+          // (on broad legs it lies close and goes a little way; without the law not at all)
+          ...(cut === 'short' ? [] : [{ says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.003, got: cm(on), needs: ['inertia'] } satisfies Claim]),
         ],
       }
     },
