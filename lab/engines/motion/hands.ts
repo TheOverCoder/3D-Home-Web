@@ -37,9 +37,37 @@ export function sideOf(mover: Mover, h: Hold, k: number): 'L' | 'R' | 'mouth' {
   const first = mover.holdsIn
   return h.hand === 'mouth' ? 'mouth' : h.hand === 'both' || !k ? first : first === 'R' ? 'L' : 'R'
 }
+const rowOf = (mover: Mover, what: string) => mover.act?.holds?.find((t) => t.what === what) ?? mover.act?.holds?.[0]
+/** how far before them two hands come down to what is on the ground (./acts/carry.ts; of a middle body) */
+const BEFORE = 0.28
+/** So near their places on it two hands have it (metres), and so much longer they have to come there (of the act's round). */
+const [HAS, SLOW] = [0.03, 0.14]
+/** What two hands take from the ground stands there, where they will take it, until they have come to it: it goes up because
+ *  they hold it, and not because its moment came. What is too heavy stays there. Called before `Holding.step`. */
+export function onGround(h: Holding, mover: Mover, what: string) {
+  const row = rowOf(mover, what)
+  const { grip, both } = h.held
+  const waits = !!both && (!!row?.stays || (!!row?.from && (mover.through < row.from || (!!h.stands && mover.through < row.from + SLOW && offIt(h, both, grip.at) > HAS))))
+  if (!waits) h.stands = null
+  else (h.stands ??= new Vector3()).set(0, 0, BEFORE * mover.figure.k * mover.figure.tall - grip.at[2])
+}
+/** The farther hand from its place on what stands there. */
+const offIt = (h: Holding, both: number, [x, y, z]: readonly [number, number, number]) =>
+  Math.max(
+    ...(['L', 'R'] as const).map((s) =>
+      h
+        .of(s)
+        .sub(h.stands!)
+        .distanceTo(at.set(x + ((s === 'L' ? 1 : -1) * both) / 2, y, z)),
+    ),
+  )
 export function inHand(h: Holding, mover: Mover, what: string) {
   const { group, held } = h
-  const holds = mover.act?.holds?.find((t) => t.what === what) ?? mover.act?.holds?.[0]
+  const holds = rowOf(mover, what)
+  if (h.stands) {
+    group.visible = true
+    return
+  }
   // (what is picked is not there until it is picked)
   group.visible = (!holds?.from || mover.through >= holds.from) && (!holds?.to || mover.through < holds.to)
   if (h.side === 'mouth') return

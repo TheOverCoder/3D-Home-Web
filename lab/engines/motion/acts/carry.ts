@@ -16,15 +16,23 @@ const DOWN: Key = { L: ['room', 0.12, 0.05, 0.28], R: ['room', 0.12, 0.05, 0.28]
 /** upright with free hands, and hands on the way up: before the knees, not through them */
 const HANG: Key = { L: 0, R: 0, bx: 0, px: 0, hy: 0, hz: 0, nx: 0 }
 const HALF: Key = { L: ['room', 0.12, 0.6, 0.3], R: ['room', 0.12, 0.6, 0.3], bx: 0.38, px: 0.2, hy: -0.1, hz: -0.1 }
-/** no lower than a hand gets (m) */
 /** the same from the chest's side: bent so, what is before the chest is down by the feet */
 const LAID: Key = { L: ['chest', 0, -0.3, 0.92], R: ['chest', 0, -0.3, 0.92], bx: 0.82, px: 0.5, hy: -0.17, hz: -0.22, nx: -0.12 }
-const LOW = 0.24
+/** no lower than a hand gets (of their own height: 28 cm of a middle body, and a child's hand is nearer the ground) */
+const LOW = 0.165
+/** so low a thing takes all of the bend (of their own height) */
+const DEEP = 0.17
 /** fingers flat on a full sack's sides, and closed on what has an edge */
 const has = (what: string) => (what === 'sack' ? { Lfi: 0.4, Rfi: 0.4 } : { Lfi: 1.1, Rfi: 1.1 })
-/** The hands come no lower than where the thing is held while it stands on the ground: a sack by its middle, a log from under it. */
+/** The hands come no lower than where the thing is held while it stands on the ground: a sack by its middle, a log from under
+ *  it. And nobody bends further than to where that is: a chair is taken by its back standing almost upright, and whoever
+ *  bent over it as over a sack would have the face in it. */
 const onGround = (p: Pose, c: Ctx) => {
-  const y = Math.max(LOW, c.grip + 0.015) / c.f.tall / c.f.k
+  const y = Math.max(LOW, (c.grip + 0.015) / c.f.tall) / c.f.k
+  const hangs = c.f.shoulder - 0.9 * c.f.arm
+  const high = Math.min(1, Math.max(0, (y * c.f.k - DEEP) / (hangs - DEEP)))
+  const deep = Math.min(1, Math.max(0, p.bx / 0.7)) * high * high * (3 - 2 * high)
+  for (const k of ['bx', 'px', 'hy', 'hz', 'nx'] as const) p[k] *= 1 - 0.55 * deep
   for (const s of ['L', 'R'] as const) {
     if (p[`${s}s`] === IN.room) p[`${s}y`] = Math.max(p[`${s}y`], y)
     if (p[`${s}s2`] === IN.room) p[`${s}y2`] = Math.max(p[`${s}y2`], y)
@@ -110,6 +118,7 @@ const LIFTS: Act[] = [
     tags: ['work'],
     mood: 'tired',
     vary: 0.04,
+    holds: [{ what: 'sack', hand: 'both', stays: true }],
     base: { Lthumb: [0, 1, 0.1], Rthumb: [0, 1, 0.1] },
     keys: [
       [0, { ...HANG, ny: 0, Lfi: 0.3, Rfi: 0.3 }],

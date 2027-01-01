@@ -271,6 +271,14 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   judge's rule for it.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
 
+### W31. Lifting: what lies low, and a child at a sack (the lab, not the game)
+
+- A log, a stone and a crate lie lower than two hands come down in `lift` (`lab/engines/motion/acts/carry.ts`, `LOW`): the hands stop
+  18–20 cm over them, so the simulator never gives them to lift (`lab/engines/motion/any.ts`); they only come down on people. The idea:
+  a squat of its own for low things, the thighs level and the arms between the knees. To check: `judge` of ./lab/engines/sim/acts.ts with them.
+- A child who pulls at a sack that is too heavy for them presses a forearm 4 cm into a leg; the simulator says so.
+- Nobody falls to the ground yet: what would throw them over is not given to fall on them (`HALF` in `lab/engines/sim/acts.ts`).
+
 ### W23. Homes with rooms: what is left (the lab, not the game)
 
 - `taste`, `fry` and `roll` still say their own heights (`lab/engines/motion/acts/work.ts`): at a stove or a table much lower or higher

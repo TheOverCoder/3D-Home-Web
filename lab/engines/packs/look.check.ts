@@ -2,16 +2,18 @@ import { Group, Vector3, type Quaternion } from 'three'
 import { tagOf } from '../../../src/life/tags'
 import type { Person } from '../../people/engine/assemble'
 import { forHand, Holding } from '../../people/engine/hold'
+import type { Recipe } from '../base/engine'
+import { heldFor } from '../motion/any'
 import { shapeOf } from '../../people/engine/people'
 import type { Shape as BodyShape } from '../../people/engine/shape'
 import type { Built } from '../base/thing'
 import type { Act, Rest } from '../motion/act'
 import { ACTS } from '../motion/acts'
 import { mannequin } from '../motion/figure'
-import { inHand, sideOf } from '../motion/hands'
+import { inHand, onGround, sideOf } from '../motion/hands'
 import { Mover } from '../motion/mover'
 import { Swung } from '../motion/open'
-import { memberOf, needsOf, pieceFor, refOf, seatFor, thingOf } from '../motion/needs'
+import { memberOf, needsOf, pieceFor, refOf, seatFor, thingOf, type Refs } from '../motion/needs'
 import { gapOf, handFrom, inHead, offGaze, touchOf } from '../motion/touch'
 import { ALSO } from '../motion/ways'
 import { armsIn, bad, BODIES, SOFT, watch, type Who } from '../motion/watch.check'
@@ -23,7 +25,7 @@ import type { Pack, PackRows, Shots } from './pack'
 // or a walk is, too.
 
 /** The most there may be: metres, but `jump` (in a sixtieth of a second), `into` and `gaze`, radians. */
-export const LIMIT = { slide: 0.01, jump: 0.75, arm: SOFT, hand: 0.06, gap: 0.02, mouth: 0.01, into: 0.61, near: 0.025, head: 0.01, gaze: 0.15 }
+export const LIMIT = { slide: 0.01, jump: 0.75, arm: SOFT, hand: 0.06, gap: 0.02, ground: 0.055, mouth: 0.01, into: 0.61, near: 0.025, head: 0.01, gaze: 0.15 }
 /** The least: how far some joint turns in a round, and how unlike every other act it is (radians); `way`: a way to do that one. */
 export const LEAST = { moves: 0.1, unlike: 0.35, way: 0.15 }
 export type Over = Rest | 'walk'
@@ -45,34 +47,42 @@ function placed(a: Act, over: Over, mv: Mover) {
 }
 /** Somebody of their own: a body, and a mover that is told how they move (the page's simulator). */
 export type Body = { name: string; shape: BodyShape; mover: () => Mover }
-const play = (a: Act, mv: Mover) => (ACTS.get(a.id) === a ? mv.do(a.id, { left: false, at: 0 }) : mv.join(a, a.long))
+const play = (a: Act, mv: Mover, long?: number) => (ACTS.get(a.id) === a ? mv.do(a.id, { left: false, at: 0, long }) : mv.join(a, long ?? a.long))
+/** With what it is done, where that is not the act's own: things of its families (`refs`), any one thing for two hands that
+ *  carry (`own`), or nothing (`bare`: only how they move). `heft`: how heavy it is for them, and so long it takes (`long`). */
+export type With = { refs?: Refs; own?: Recipe; bare?: boolean; heft?: number; long?: number }
 
 /** The worst of everything on this body, by the names of LIMIT, and `faults`: a line for each that is too much. */
 export type Looked = { faults: string[]; worst: Record<string, number>; /** when each was at its worst (seconds from the beginning), and of what */ when: Record<string, { t: number; more?: string }> }
 export const faults = (a: Act, who: Who, over: Over) => looked(a, who, over).faults
-export function looked(a: Act, on: Who | Body, over: Over): Looked {
+export function looked(a: Act, on: Who | Body, over: Over, given: With = {}): Looked {
   const who = typeof on === 'string' ? on : on.name
   const m = mannequin(typeof on === 'string' ? shapeOf(BODIES[on]) : on.shape, 0.12, {})
   const mv = typeof on === 'string' ? new Mover({}, 2) : on.mover()
   mv.meet(m)
   const piece = placed(a, over, mv)
   const names = needsOf(a)
-  const things = (a.holds ?? []).map((h, k) => {
-    const held = forHand(thingOf(refOf(a, names[k])) as Held, m.info.tall)
+  mv.heft = given.heft ?? 0
+  const things = (given.bare ? [] : (a.holds ?? [])).map((h, k) => {
+    const held = heldFor((!k && given.own) || refOf(a, names[k], given.refs), m.info.tall)
     if (!k) mv.has(h.hand === 'mouth' ? null : held, h.what)
     const root = { root: new Group() } as unknown as Built
     return { h, k, points: Object.values(held.parts).flatMap((p) => pointsOf(p.shape.p)), hold: new Holding(m as unknown as Person, held, root) }
   })
   const person = m as unknown as Person
-  play(a, mv)
+  play(a, mv, given.long)
   const worst: Record<string, { v: number; at: number; t: number; more?: string }> = {}
   let secs = 0
   const say = (what: string, v: number, more?: string) => v > (worst[what]?.v ?? 0) && (worst[what] = { v, at: mv.through, t: secs, more })
-  const never = new Set((a.meets ?? []).map((_, k) => k))
-  const near = (a.meets ?? []).map(() => Infinity)
-  const nearAt = (a.meets ?? []).map(() => 0)
+  // (with nothing in the hand there is nothing for it to bring there)
+  const meets = given.bare && a.holds?.length ? [] : (a.meets ?? [])
+  const never = new Set(meets.map((_, k) => k))
+  const near = meets.map(() => Infinity)
+  const nearAt = meets.map(() => 0)
+  /** the nearest the hands came to what stands on the ground */
+  const onIt = new Map<(typeof things)[number], number>()
   let was = -1
-  const long = (a.long / 0.9) * 1.12 + 0.7
+  const long = ((given.long ?? a.long) / 0.9) * 1.12 + 0.7
   const fps = over === a.rest ? FPS : AGAIN
   let frame = 0
   const seen = (t: number) => {
@@ -80,17 +90,23 @@ export function looked(a: Act, on: Who | Body, over: Over): Looked {
     secs = t
     const u = mv.through
     // (its moments are looked at exactly, everything else every few frames)
-    const now = (a.meets ?? []).flatMap((q, k) => (was >= 0 && q.u <= 1 && (was <= u ? was < q.u && q.u <= u : q.u > was || q.u <= u) ? [k] : []))
+    const now = meets.flatMap((q, k) => (was >= 0 && q.u <= 1 && (was <= u ? was < q.u && q.u <= u : q.u > was || q.u <= u) ? [k] : []))
     was = u
     if (frame++ % EVERY && !now.length) return
     for (const { h, k, hold } of things) {
       hold.side = sideOf(mv, h, k)
+      onGround(hold, mv, h.what)
       hold.step()
       inHand(hold, mv, h.what)
     }
     m.root!.updateMatrixWorld(true)
     if (t > 0.7) armsIn(m, mv, (deep, what) => say('arm', deep, what))
     for (const t of things) {
+      // (what stands on the ground is nobody's yet: it counts how near the hands come to it)
+      if (t.hold.stands) {
+        onIt.set(t, Math.min(onIt.get(t) ?? 9, gapOf(mv, t.hold)))
+        continue
+      }
       say('gap', gapOf(mv, t.hold), t.h.what)
       const held = touchOf(mv, t.hold)
       if (held.mouth !== undefined) say('mouth', held.mouth, t.h.what)
@@ -101,10 +117,10 @@ export function looked(a: Act, on: Who | Body, over: Over): Looked {
     for (const s of [0, 1] as const) if (mv.has2(a.upper?.arms ?? 'both', s) && !mv.lies(s)) say('hand', mv.miss(s), s ? 'R hand' : 'L hand')
     for (const s of ['L', 'R'] as const) say('head', inHead(mv, person, person.bones[`fingers${s}`].getWorldPosition(new Vector3())), `the ${s} hand`)
     // (the eyes are on it once they have come to it)
-    if (a.watches && t > 1 && mv.sees && u > a.watches[0] + 0.5 / a.long) say('gaze', offGaze(mv, m, mv.sees))
+    if (a.watches && t > 1 && mv.sees && u > a.watches[0] + 0.5 / (given.long ?? a.long)) say('gaze', offGaze(mv, m, mv.sees))
     for (const k of now) {
       never.delete(k)
-      const far = meeting(a.meets![k])
+      const far = meeting(meets[k])
       if (far < near[k]) [near[k], nearAt[k]] = [far, t]
     }
   }
@@ -138,6 +154,7 @@ export function looked(a: Act, on: Who | Body, over: Over): Looked {
   }
   const door = piece?.leaf && new Swung(mv, piece.leaf.handle)
   const w = watch(m, mv, long, () => door?.tick(), undefined, seen, fps)
+  for (const [t, v] of onIt) say('ground', v, t.h.what)
   const cm = (v: number) => `${(v * 100).toFixed(1)} cm`
   const at = (k: string) => `, at ${worst[k].at.toFixed(2)}`
   const out = bad('', w, LIMIT.jump, a.clip ? 0.015 : LIMIT.slide).map((s) => s.slice(2))
@@ -145,15 +162,16 @@ export function looked(a: Act, on: Who | Body, over: Over): Looked {
   much('arm', (v, more) => `${more}, ${cm(v)}`)
   much('hand', (v) => `a hand is ${cm(v)} from where it is sent`)
   much('gap', (v, more) => `the ${more} floats ${cm(v)} from the palm`)
+  much('ground', (v, more) => `the hands come no nearer than ${cm(v)} to the ${more} on the ground, which floats`)
   much('mouth', (v, more) => `the ${more} is ${cm(v)} from the lips`)
   much('into', (v, more) => `the ${more} goes into the mouth ${v.toFixed(2)} aslant`)
   much('head', (v, more) => `${more} is ${cm(v)} inside the head`)
   much('gaze', (v) => `the eyes are ${v.toFixed(2)} off what they watch`)
-  for (const [k, q] of (a.meets ?? []).entries())
+  for (const [k, q] of meets.entries())
     if (never.has(k)) out.push(`the moment ${q.u} of \`meets\` never comes`)
     else if (near[k] > (q.what === 'mouth' && things.some((t) => t.hold.held.mouth) ? LIMIT.mouth : LIMIT.near))
       out.push(`at ${q.u} the ${q.hand} hand is ${near[k] === 1 ? 'not' : cm(near[k])} at the ${q.what}`)
-  const met = (a.meets ?? []).map((q, k) => [`${q.what} ${q.u}`, near[k]])
+  const met = meets.map((q, k) => [`${q.what} ${q.u}`, near[k]])
   return {
     faults: out.map((s) => `${a.id}, ${who}${over === a.rest ? '' : `, ${over}`}: ${s}`),
     worst: {
@@ -167,7 +185,7 @@ export function looked(a: Act, on: Who | Body, over: Over): Looked {
       ...Object.fromEntries((['slide', 'under', 'bend'] as const).map((k) => [k, { t: w.when[k] }])),
       jump: { t: w.when.jump, more: w.where.split(' ')[0] },
       ...Object.fromEntries(Object.entries(worst).map(([k, q]) => [k, { t: q.t, ...(q.more && { more: q.more }) }])),
-      ...Object.fromEntries((a.meets ?? []).map((q, k) => [`${q.what} ${q.u}`, { t: nearAt[k], more: `${q.hand} hand` }])),
+      ...Object.fromEntries(meets.map((q, k) => [`${q.what} ${q.u}`, { t: nearAt[k], more: `${q.hand} hand` }])),
     },
   }
 }

@@ -9,6 +9,7 @@ import { sheetIn, someone } from '../life/who'
 import { ACTS } from '../motion/acts'
 import type { Act } from '../motion/act'
 import { FAMILIES, isOf, kindIn, needsOf, type Refs } from '../motion/needs'
+import { thingName } from '../motion/any'
 import * as D from './doing'
 
 // The behaviour tab without a page: what is shown and counted, what a hand sets, who is too young, the choices as a text.
@@ -150,7 +151,7 @@ test('a thing chosen is kept for all acts or for one, goes through a text, and r
       expect(all.map(kindIn)).toEqual(FAMILIES[need.fam].kinds)
       const six = D.sixMore(need.fam, kindIn(all[0]), 2)
       expect(six).toHaveLength(6)
-      expect([...all, ...six].every((r) => isOf(need.fam, r) && !!D.thingName(r))).toBe(true)
+      expect([...all, ...six].every((r) => isOf(need.fam, r) && !!thingName(r))).toBe(true)
       refs = D.choose(refs, a, need, six[seen % 6], seen % 2 === 0)
       expect(D.sameThing(D.thingsOf(a, refs).find((q) => q.need.key === need.key)!.ref, six[seen % 6])).toBe(true)
       expect(D.fourThings(a, refs)).toHaveLength(4)

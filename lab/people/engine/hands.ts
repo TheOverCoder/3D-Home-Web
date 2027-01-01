@@ -1,7 +1,8 @@
 import { Vector3, type Object3D } from 'three'
 import { build, discard, type Built, type Mark, type Thing } from '../../engines/base/thing'
 import { backOf } from '../../engines/motion/figure'
-import { ACTS, carryOf, inHand, sideOf, workOf, type Mover } from '../../engines/motion/engine'
+import { ACTS, carryOf, inHand, onGround, sideOf, workOf, type Mover } from '../../engines/motion/engine'
+import { heldFor } from '../../engines/motion/any'
 import { liftOf } from '../../engines/motion/load'
 import { handleOf, leafAt, Opener } from '../../engines/motion/open'
 import { chosenFor, chosenIn, FAMILIES, isOf, kindIn, mayHave, mayTake, needsOf, refOf, theirs, thingOf, type Need, type Refs } from '../../engines/motion/needs'
@@ -29,7 +30,7 @@ export class InHands {
   /** what they do something at, where the place has none of its own */
   private by: { built: Built; wall: boolean } | null = null
   /** what they were last given things for */
-  private asked: { act: string | null; seed: number; own: Own | Recipe | null; more: { refs: Refs; age: number; placed: boolean } } | null = null
+  private asked: { act: string | null; seed: number; own: Own | Recipe | null; more: { refs: Refs; age: number; placed: boolean; bare: boolean } } | null = null
   /** nobody is near enough to see smoke drift */
   far = false
   constructor(
@@ -49,24 +50,30 @@ export class InHands {
     act: string | null,
     seed = 1,
     own: Own | Recipe | null = null,
-    { refs = {}, age = 0, placed = false }: { refs?: Refs; age?: number; /** they are in a place that has walls */ placed?: boolean } = {},
+    {
+      refs = {},
+      age = 0,
+      placed = false,
+      bare = false,
+    }: { refs?: Refs; age?: number; /** they are in a place that has walls */ placed?: boolean; /** with nothing in the hands: only how they move */ bare?: boolean } = {},
   ) {
-    this.asked = { act, seed, own, more: { refs, age, placed } }
+    this.asked = { act, seed, own, more: { refs, age, placed, bare } }
     this.drop()
     const a = act ? ACTS.get(act) : undefined
-    const holds = a?.holds ?? []
+    // (in a place what stays on the ground is the place's own)
+    const holds = bare ? [] : (a?.holds ?? []).filter((h) => !(h.stays && placed))
     const needs = a ? needsOf(a) : []
     const mine = own && ('what' in own ? TOOL_NAMES.includes(own.what) && recipeOf(own.what, own.seed) : own)
     const what = mine && kindIn(mine)
     // (an act that carries takes whatever they have)
     const like = mine ? holds.findIndex((_, k) => isOf(needs[k].fam, mine)) : -1
-    const at = like < 0 && what && (act === carryOf(what) || act === workOf(what) || act === liftOf(ACTS.get(carryOf(what)))) ? 0 : like
+    const at = like < 0 && what && (act === carryOf(what) || act === workOf(what) || act === liftOf(ACTS.get(carryOf(what))) || (holds[0]?.hand === 'both' && a!.group === 'carry')) ? 0 : like
     for (const [k, h] of holds.entries()) {
       const r = chosenIn(refs, a!, needs[k]) ?? (k === at && mine ? mine : (chosenFor(a!, needs[k]) ?? theirs(needs[k], seed) ?? (TOOL_NAMES.includes(h.what) && recipeOf(h.what, seed))))
       const may = r && mayTake(r, age)
       if (!k) this.mover.has(null)
       if (!r || !may) continue
-      const held = forHand(thingOf(r) as Held, this.person.info.tall)
+      const held = heldFor(r, this.person.info.tall)
       if (!k && h.hand !== 'mouth') this.mover.has(held, kindIn(r))
       const what = kindIn(r)
       const built = build(held)
@@ -114,6 +121,7 @@ export class InHands {
     if (asked?.act && mover.act && mover.act.id !== asked.act && mover.act.id === ACTS.get(asked.act)?.next) this.ask(mover.act.id, asked.seed, asked.own, asked.more)
     const { act, through } = mover
     for (const { hold, what, fire, flame, smoke, hose } of this.things) {
+      onGround(hold, this.mover, what)
       hold.step(dt)
       inHand(hold, this.mover, what)
       const lit = !act?.lit || (through >= act.lit[0] && through < act.lit[1])

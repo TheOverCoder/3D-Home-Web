@@ -291,10 +291,20 @@ textarea { height: 84px; direction: ltr; font-size: var(--t-3); }
 #near { position: absolute; top: 54px; inset-inline-start: 12px; display: grid; gap: var(--s-3); }
 #near button { background: var(--glass); color: var(--on-paper); border-color: transparent; padding: 0 var(--s-5); }
 #near button[aria-pressed=true] { background: var(--on-paper); color: var(--paper); }
-#film { position: absolute; bottom: 12px; inset-inline: 12px; display: flex; direction: ltr; gap: var(--s-3); justify-content: center; pointer-events: none; }
-#film button { pointer-events: auto; width: 52px; height: 48px; padding: 0; display: grid; place-items: center; background: var(--glass); color: var(--on-paper); border: 0; font-weight: 700; font-size: var(--t-3); }
-#film .now { background: var(--hot); color: var(--on-hot); }
-#film svg path { fill: currentColor; }
+/* the player: one bar over every picture that has a time of its own */
+#film { position: absolute; bottom: 12px; inset-inline: 12px; margin-inline: auto; max-width: 420px; direction: ltr; background: var(--glass); color: var(--on-paper); border-radius: var(--r-4); padding: var(--s-3) var(--s-6) var(--s-4); }
+.keys { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
+.keys button { width: 46px; min-height: var(--tap); padding: 0; display: grid; place-items: center; background: none; color: inherit; border: 0; font-weight: 700; font-size: var(--t-3); }
+.keys button:disabled { opacity: .3; }
+.keys svg { width: 26px; height: 26px; }
+.keys .now { width: var(--tile); height: var(--tile); border-radius: 50%; background: var(--hot); color: var(--on-hot); }
+.keys .now svg { width: 30px; height: 30px; }
+.keys svg path { fill: currentColor; stroke: none; }
+.line-of-time { position: relative; height: 28px; }
+.line-of-time input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: linear-gradient(var(--hot), var(--hot)) left center / var(--full, 0%) 5px no-repeat, linear-gradient(var(--on-paper-soft), var(--on-paper-soft)) center / 100% 2px no-repeat; touch-action: none; }
+.line-of-time input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--hot); box-shadow: var(--lift-s); }
+.line-of-time input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--hot); box-shadow: var(--lift-s); }
+.line-of-time em { position: absolute; top: 3px; width: 4px; height: 22px; margin-left: -2px; border-radius: var(--r-1); background: var(--bad); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
 #door { display: none; position: absolute; inset: 30% 0 auto; margin: 0; text-align: center; font-size: var(--t-6); line-height: 1.1; pointer-events: none; }
 #door b { display: block; font-size: var(--t-4); }
 .shut #door { display: block; }
@@ -418,10 +428,8 @@ span.hash { min-height: 32px; }
 #simbar { position: absolute; inset-inline: 12px; top: 10px; background: var(--glass); color: var(--on-paper); border-radius: var(--r-3); padding: var(--s-3) var(--s-5) var(--s-4); line-height: 1.3; pointer-events: none; }
 #simbar b, #simbar small { display: block; }
 #simbar small { font-size: var(--t-2); color: var(--on-paper-soft); }
+#simbar .with { color: var(--on-paper); font-weight: 500; }
 .sim #name { display: none; }
-.time { position: relative; display: block; height: 8px; margin-top: var(--s-3); border-radius: var(--r-1); background: var(--line); }
-.time i { display: block; height: 100%; width: 0; border-radius: var(--r-1); background: var(--on-paper); }
-.time em { position: absolute; top: -4px; width: 4px; height: 16px; margin-inline-start: -2px; border-radius: var(--r-1); background: var(--hot); box-shadow: 0 0 0 2px var(--paper); }
 .hot:disabled { opacity: .45; cursor: default; }
 .wide-table { overflow-x: auto; margin-inline: -16px; padding-inline: var(--s-6); }
 .cells th { font-size: var(--t-2); min-width: 56px; vertical-align: bottom; }

@@ -17,6 +17,9 @@ import { MOODS } from '../engine/recipe'
 
 // Where the person stands: the game's own light and tones, a camera a finger turns, and the person's movement.
 
+/** What goes on round somebody while they do what they do, by the laws of things (../../engines/sim/falls.ts). */
+export type Among = { root: THREE.Group; step: (dt: number) => void; drop: () => void }
+
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); vec3 s = pow( max( color, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ); float l = dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ); s = mix( vec3( l ), s, 1.3 ); s = ( s - 0.5 ) * 1.14 + 0.5; s = clamp( s, 0.0, 1.0 ); return pow( s, vec3( 2.2 ) ); }',
@@ -109,15 +112,32 @@ export class Stage {
     this.mover = motion.make(this.how, this.seed)
     if (this.person) this.mover.meet(this.person)
     this.mover.rest(this.how.rest as Rest, this.seatOf(this.how))
-    if (at !== undefined && this.how.act !== 'none') this.mover.do(this.how.act as string, { left: false, at, again: true })
+    this.mover.heft = this.given.heft ?? 0
+    if (at !== undefined && this.how.act !== 'none') this.mover.do(this.how.act as string, { left: false, at, again: true, long: this.given.long })
     this.hands?.drop()
     this.hands = null
     this.carry(this.own)
-    this.mover.ground = 'stays'
+    this.alone()
+    this.mover.ground = this.given.among ? 'leads' : 'stays'
+    if (this.given.among && this.person) {
+      this.mover.step(this.person, 0, 0)
+      this.person.root.updateMatrixWorld(true)
+      this.round = this.given.among(this.person, this.mover)
+      this.scene.add(this.round.root)
+    }
     for (let t = 0; this.person && t < to - 1e-6; t += 1 / 60) {
       this.piece?.tick()
       this.mover.step(this.person, t, Math.min(1 / 60, to - t))
+      this.round?.step(Math.min(1 / 60, to - t))
     }
+  }
+  /** Nothing goes on round them any more, and they stand where they stood. */
+  private alone() {
+    if (!this.round) return
+    this.round.drop()
+    this.round = null
+    this.person?.root.position.set(0, 0, 0)
+    this.person?.root.rotation.set(0, 0, 0)
   }
   private seed = 1
   /** A seat stands behind whoever sits, the one chosen for what they do, as high as it is (who sits on a thing of the
@@ -153,12 +173,19 @@ export class Stage {
   private sat = ''
   private at: readonly [number, number, number] = [0, 0, 0]
   private refs: Refs = {}
+  /** With what it is done, beside the things of its families: nothing in the hands (`bare`), how heavy it is for them and how
+   *  long it takes them, and what goes on round them (`among`: made again each time the act begins again). */
+  given: { bare?: boolean; heft?: number; long?: number; among?: (p: Person, m: Mover) => Among } = {}
+  private round: Among | null = null
   private age = 0
   /** The things chosen for what they do (../../engines/motion/needs.ts), and how old they are: asked while an act goes on,
    *  the thing in the hand or under them is another one and the act does not begin again. */
-  swap(refs: Refs, age = this.age) {
+  swap(refs: Refs, age = this.age, given: Stage['given'] = {}) {
     this.refs = refs
     this.age = age
+    this.given = given
+    if (!given.among) this.alone()
+    this.mover.heft = given.heft ?? 0
     if (this.two) return
     this.mover.reseat(this.seatOf(this.how))
     this.carry(this.own)
@@ -200,7 +227,7 @@ export class Stage {
     }
     if (!this.person) return
     this.hands ??= new InHands(this.person, this.mover)
-    this.hands.ask(this.two ? null : (this.how.act as string), this.seed, own, { refs: this.refs, age: this.age })
+    this.hands.ask(this.two ? null : (this.how.act as string), this.seed, own, { refs: this.refs, age: this.age, bare: this.given.bare })
   }
 
   /** what the two do, whoever else is there, and the one thing itself */
@@ -291,6 +318,8 @@ export class Stage {
   }
   /** points at the picture's top that something lies over: the person stands under them */
   under = 0
+  /** and at its bottom */
+  below = 0
   /** `low`: how much lower than by itself (metres). Where a hand put the camera stays (./held.ts); asked to come near or to
    *  go back, only its side does. */
   frame(near: boolean, low = 0, keeps: Keeps = near === this.near ? 'all' : 'side') {
@@ -301,8 +330,9 @@ export class Stage {
     const [high, wide] = near ? [0.47 * (0.4 + 0.6 * tall), 0.42] : [2.34 * Math.max(tall, 0.8, this.guest?.person.info.tall ?? 0), this.guest ? 1.75 : 1.2]
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
     const over = Math.min(0.4, this.under / this.canvas.clientHeight || 0)
-    const far = Math.max(high / 2 / t / (1 - over), wide / 2 / t / w)
-    const y = this.lookY() + over * far * t - low
+    const foot = Math.min(0.4, this.below / this.canvas.clientHeight || 0)
+    const far = Math.max(high / 2 / t / (1 - over - foot), wide / 2 / t / w)
+    const y = this.lookY() + (over - foot) * far * t - low
     const side = near ? 0.2 : 0.28
     this.orbit.minDistance = 0.4
     this.orbit.maxDistance = Math.max(far * 1.6, 6)
@@ -340,7 +370,7 @@ export class Stage {
       const still = this.still && !this.clock
       dt = this.clock ? this.clock.take(real) : still ? 0 : real
       if (this.clock) now = this.clock.at
-      this.mover.ground = 'stays'
+      this.mover.ground = this.round ? 'leads' : 'stays'
       if (this.two && this.guest) {
         this.guest.mover.ground = 'stays'
         this.two.step(still ? 0.6 : now, dt)
@@ -356,6 +386,7 @@ export class Stage {
       } else {
         this.piece?.tick()
         this.mover.step(p, still ? 0.6 : now, dt)
+        this.round?.step(dt)
       }
       if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.at[2]
       p.root.updateWorldMatrix(true, true)

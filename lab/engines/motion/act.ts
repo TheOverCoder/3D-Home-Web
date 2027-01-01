@@ -17,6 +17,7 @@ export type Hold = {
   /** carried by two hands that are nearer than it is wide: so much of its width (from under it) */ near?: number
   /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
   /** and only until here: what is put down */ to?: number
+  /** it stays where it stands, whatever they do to it: what is too heavy */ stays?: true
   /** what may take its place, where that is not the usual family of such a thing (./needs.ts) */ fam?: string
 }
 /** From where the main hand has a tool to its working end, and on that same way to the other hand (metres); which way the

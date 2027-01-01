@@ -15,8 +15,9 @@ import motion, { ACTS, charactersAt, waysFor, waysIn } from '../motion/engine'
 import type { Act } from '../motion/act'
 import { kindIn, may, suits, type Refs } from '../motion/needs'
 import { dayOf } from './day'
+import { thingName } from '../motion/any'
 import * as D from './doing'
-import { filmBar, icon } from './film'
+import { icon, player } from './film'
 import { Eye, type Near, type One } from './four'
 import { Rounds } from './round'
 import { boardOf } from './board'
@@ -220,15 +221,15 @@ function film() {
   $('near').hidden = $('film').hidden
   if (!on || !a) return
   $('film').replaceChildren(
-    ...filmBar(
+    ...player({
       clock,
-      a.long,
-      (to) => {
-        stage.again(to)
-        eye.again(to)
+      long: a.long,
+      to: (t) => {
+        stage.again(t)
+        eye.again(t)
       },
-      film,
-    ),
+      after: film,
+    }),
   )
   $('near').replaceChildren(
     ...(
@@ -593,7 +594,7 @@ const VIEWS: Record<Exclude<D.View, 'who'>, (s: Sheet) => Item[]> = {
     const { need, ref } = D.thingsOf(a, refs, numberOf(creator.get())).find((q) => q.need.key === d.need)!
     const round = (r: Recipe, name: string) => {
       const b = el('button', { type: 'button', className: 'pick' }, picture(r), ...(name ? [name] : []))
-      if (!name) b.setAttribute('aria-label', `${D.thingName(r)}, מראה אחר`)
+      if (!name) b.setAttribute('aria-label', `${thingName(r)}, מראה אחר`)
       b.setAttribute('aria-pressed', String(D.sameThing(r, ref)))
       b.onclick = () => {
         before()
@@ -611,8 +612,8 @@ const VIEWS: Record<Exclude<D.View, 'who'>, (s: Sheet) => Item[]> = {
     const one = all.find((r) => kindIn(r) === more.kind) ?? ref
     return [
       top(`מחליפים: ${need.label}`),
-      el('div', { className: 'picks' }, ...all.map((r) => round(r, D.thingName(r)))),
-      h(`עוד שישה: ${D.thingName(one)}`),
+      el('div', { className: 'picks' }, ...all.map((r) => round(r, thingName(r)))),
+      h(`עוד שישה: ${thingName(one)}`),
       el('div', { className: 'picks' }, ...D.sixMore(need.fam, more.kind, more.round).map((r) => round(r, ''))),
       row(chip('🎲 עוד שישה', false, () => ((more = { ...more, round: more.round + 1 }), show()))),
       choice(

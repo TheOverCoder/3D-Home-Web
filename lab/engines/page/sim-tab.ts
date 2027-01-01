@@ -11,10 +11,13 @@ import { cardsIn, type Lived } from '../checks/lived'
 import type { Show, Step, Values } from '../checks/shape'
 import { ACTS, loadClips } from '../motion/engine'
 import type { Act } from '../motion/act'
+import { kilosOf } from '../motion/load'
+import type { Mover } from '../motion/mover'
+import { Falls } from '../sim/falls'
 import * as S from '../sim/acts'
 import * as W from '../sim/world'
 import { Clock, hidden, refsFor } from './doing'
-import { filmBar } from './film'
+import { player } from './film'
 import { boardOf } from './board'
 import { act, choice, head, many, range, toggle, type Item } from './field'
 import { resets } from './reset'
@@ -31,6 +34,8 @@ const breath = () => new Promise<void>((ok) => requestAnimationFrame(() => ok())
 const say = (text: string, className = 'note') => el('p', { className, textContent: text })
 /** so long the show stands still at a bad moment (seconds) */
 const HOLD = 1.1
+/** back from here on is to the beginning of the same one (seconds) */
+const SOON = 1.5
 /** a picture's height in the report, in points */
 const HIGH = 360
 
@@ -51,7 +56,9 @@ let none = ''
 let one = 0
 let here = false
 let ready = false
-let run: { n: number; stop: boolean; skip: boolean; step?: Step } | null = null
+/** `skip`: pass over this one; `back`: and go back, to its beginning or to the one before */
+type Run = { n: number; stop: boolean; skip: boolean; back?: boolean; step?: Step }
+let run: Run | null = null
 let cutter: Cutter | null = null
 let visit: (to: Show) => void = () => {}
 const clock = new Clock()
@@ -109,9 +116,19 @@ async function stand(who: S.Sim, go: () => boolean, coming?: Promise<Person>): P
 function play(t: S.Task, to = 0) {
   const shut = hidden(t.act)
   stage.leave()
-  stage.move(S.howFor(t.who.w, shut ? null : t.act, t.over), t.who.seed)
-  stage.carry(null)
-  stage.swap(refsFor(t.act, {}), t.who.w.figure.age)
+  const { does, give, falls } = t.with
+  const { age } = t.who.w.figure
+  // (without the others: each of these would begin them again)
+  stage.given = {}
+  stage.move(S.howFor(t.who.w, shut ? null : does, t.over), t.who.seed)
+  stage.carry(give.own ?? null)
+  // (a thing of their own is not one of the act's: nothing chosen for the act goes before it)
+  stage.swap(give.own ? {} : refsFor(does, give.refs ?? {}), age, {
+    bare: give.bare,
+    heft: give.heft,
+    long: give.long,
+    ...(falls && { among: (p: Person, mover: Mover) => new Falls(p, mover, kilosOf(t.who.w.figure), falls, p.mesh).show() }),
+  })
   $('stage').classList.toggle('shut', shut)
   again(to)
 }
@@ -186,36 +203,55 @@ const snap = () => new Promise<string | undefined>((ok) => (due = ok))
 
 // ── the bar over the picture: what is shown, and its time with the bad moments on it ──
 const over = el('div', { id: 'simbar', hidden: true })
-let shown: { t: S.Task; j?: S.Judged; long: number; says: string } | null = null
-function caption(t: S.Task, j: S.Judged | undefined, says: string) {
-  const long = S.longOf(t.act)
-  shown = { t, j, long, says }
-  const time = el('span', { className: 'time' }, el('i'))
-  for (const m of wrongOf(j)) {
-    const e = el('em')
-    e.style.insetInlineStart = `${Math.min(100, (m.t / long) * 100)}%`
-    time.append(e)
-  }
-  over.replaceChildren(el('b', { textContent: S.nameOf(t) }), el('small', { textContent: [t.who.name, says].filter(Boolean).join(' · ') }), time)
+let shown = false
+function caption(t: S.Task, says: string) {
+  shown = true
+  over.replaceChildren(
+    el('b', { textContent: S.nameOf(t) }),
+    el('small', { textContent: [t.who.name, says].filter(Boolean).join(' · ') }),
+    ...(t.with.says ? [el('small', { className: 'with', textContent: t.with.says })] : []),
+  )
   over.hidden = false
   room()
 }
-/** Whoever is seen stands under the caption, never behind it. */
+/** Whoever is seen stands between the caption and the player, never behind them. */
 function room() {
   const high = over.hidden || !here ? 0 : over.offsetTop + over.offsetHeight + 4
-  if (stage.under === high) return
+  const low = $('film').hidden || !here ? 0 : $('film').offsetHeight + 16
+  if (stage.under === high && stage.below === low) return
   stage.under = high
+  stage.below = low
   stage.frame(false)
 }
-/** The time goes on. */
+/** What fell on them falls again once all of it was seen. */
 function bar() {
-  const i = over.querySelector<HTMLElement>('.time i')
-  if (shown && i) i.style.width = `${Math.min(100, ((clock.at % shown.long) / shown.long) * 100)}%`
+  const t = view === 'one' ? report?.tasks[one] : undefined
+  if (t?.with.falls && !clock.stopped && clock.at > S.longOf(t)) again()
 }
+/** The player: in a run it goes from one to the next, in a report from one that was judged to another. */
 const film = () => {
-  const on = view === 'one' && !!report && !hidden(report.tasks[one].act)
+  const k = view === 'run' ? (run?.n ?? -1) : view === 'one' ? one : -1
+  const t = report?.tasks[k]
+  const on = !!t && !hidden(t.act) && (view === 'one' || (s.watch && !!stage.person))
   $('film').hidden = !on
-  if (on) $('film').replaceChildren(...filmBar(clock, report!.tasks[one].act.long, (to) => stage.again(to, 0), film))
+  if (on) {
+    const near = (by: 1 | -1) => {
+      for (let q = k + by; q >= 0 && q < report!.tasks.length; q += by) if (report!.done[q].judged) return () => void openOne(q)
+      return null
+    }
+    $('film').replaceChildren(
+      ...player({
+        clock,
+        long: S.longOf(t),
+        to: (at) => stage.again(at, 0),
+        after: film,
+        marks: wrongOf(report!.done[k].judged).map((m) => m.t),
+        prev: view === 'one' ? near(-1) : () => run && (run.skip = run.back = true),
+        next: view === 'one' ? near(1) : () => run && (run.skip = true),
+      }),
+    )
+  }
+  room()
 }
 
 // ── the run ──
@@ -225,8 +261,10 @@ async function until(t: number, go: () => boolean) {
 }
 async function start() {
   if (run || !s.acts.length) return
-  const mine = (run = { n: 0, stop: false, skip: false })
+  const mine: Run = (run = { n: 0, stop: false, skip: false })
   const go = () => here && run === mine && !mine.stop
+  clock.stopped = false
+  clock.rate = 1
   view = 'run'
   show(true)
   await Promise.all([creator.ready(), loadClips('library.bin').catch(() => {})])
@@ -247,14 +285,15 @@ async function start() {
   ahead(0)
   let came = ''
   let gone = ''
-  for (const [k, t] of tasks.entries()) {
+  for (let k = 0; k < tasks.length; k++) {
     if (!go()) break
+    const t = tasks[k]
     mine.n = k
     if (t.not) continue
     goes()
     await breath()
     const d = now.done[k]
-    d.judged = S.judge(t)
+    d.judged ??= S.judge(t)
     if (set.watch) {
       if (came !== t.who.id) {
         came = t.who.id
@@ -265,6 +304,13 @@ async function start() {
       if (!go()) break
       if (gone) d.gone = gone
       else await perform(t, d, `${k + 1} מתוך ${tasks.length}`, go)
+      // (as in any player: back is to its own beginning, and from there to the one before)
+      if (mine.back) {
+        mine.back = false
+        let to = clock.at > SOON ? k : k - 1
+        while (to > 0 && tasks[to].not) to--
+        k = Math.max(0, to) - 1
+      }
     }
     goes()
     await breath()
@@ -283,29 +329,33 @@ async function start() {
 async function perform(t: S.Task, d: Done, says: string, go: () => boolean) {
   const mine = run!
   mine.skip = false
-  clock.stopped = false
-  clock.rate = 1
-  caption(t, d.judged, says)
+  caption(t, says)
   play(t)
+  film()
   if (hidden(t.act)) return
   const [bad] = wrongOf(d.judged)
-  const long = S.longOf(t.act)
+  const long = S.longOf(t)
   // (what went well is photographed where its hand meets something, or in its middle)
-  await until(bad ? Math.min(bad.t, long) : (t.act.meets?.[0]?.u ?? 0.45) * t.act.long, go)
+  await until(bad ? Math.min(bad.t, long) : t.with.falls ? 1 : (t.act.meets?.[0]?.u ?? 0.45) * (t.with.give.long ?? t.with.does.long), go)
   if (!go()) return
   if (mine.skip) {
     // (passed over: still, its picture is taken at that moment)
     if (bad) play(t, bad.t)
   }
   marks = bad?.bones ?? []
+  // (whoever paused it goes on when they say so, and not when the show does)
+  const paused = clock.stopped
   if (bad) clock.stopped = true
-  d.pic = await snap()
-  if (bad && !mine.skip) {
+  if (!d.pic || !mine.back) d.pic = await snap()
+  if (bad && !mine.skip && !paused) {
+    film()
     const from = performance.now()
-    while (go() && !mine.skip && performance.now() - from < HOLD * 1000) await breath()
+    while (go() && !mine.skip && clock.stopped && performance.now() - from < HOLD * 1000) await breath()
   }
+  if (bad && !paused) clock.stopped = false
+  film()
+  await until(Math.min(long, clock.at + 0.05), go)
   marks = []
-  clock.stopped = false
   await until(long, go)
 }
 /** What a report shows of one of its own, on the stage: to its worst moment, and there it stops. */
@@ -319,7 +369,7 @@ async function openOne(k: number, m?: S.Measure) {
   show(true)
   const t = report!.tasks[k]
   const j = report!.done[k].judged
-  caption(t, j, '')
+  caption(t, '')
   $('sewing').hidden = stands === t.who.id
   $('sewing').textContent = 'מביא את הדמות…'
   const gone = await stand(t.who, go)
@@ -387,7 +437,6 @@ function show(top = false) {
   scrollTo({ top: top || view !== was ? 0 : y })
   was = view
   over.hidden = !shown || (view !== 'run' && view !== 'one')
-  room()
   $('dice').hidden = $('zoom').hidden = true
   if (view !== 'one') marks = []
   film()
@@ -489,11 +538,14 @@ function setActs(): Item[] {
       : [say(s.who === 'bodies' ? `${Object.values(BODY).join(', ')}: מה שעובד על ארבעתם עובד כמעט על כולם.` : 'מי שמופיע בלשונית „דמויות”, כמו שהוא עכשיו.')]),
     back('מי עושה', ['who', 'people', 'from']),
     head('איך'),
+    choice('חפצים', s.things ? 'with' : 'bare', [['with', 'עם חפץ'], ['bare', 'בלי חפץ']], (id) => set({ things: id === 'with' }), { prefers: 'buttons' }), // prettier-ignore
+    say(s.things ? 'כל אחד מקבל חפץ אחר שמתאים לפעולה. מה שכבד מדי לא עולה, ומי שאין לו מה להחזיק משהו נופל עליו.' : 'רק תנועת הגוף, בידיים ריקות.'),
+    ...(s.things ? [act('חפצים אחרים', () => set({ luck: 1 + Math.floor(Math.random() * 1e6) }))] : []),
     toggle('גם בישיבה', s.chair, (chair) => set({ chair })),
     toggle('גם בהליכה', s.walk, (walk) => set({ walk })),
     toggle('להראות כל הדגמה', s.watch, (watch) => set({ watch })),
     ...(s.watch ? [] : [say('רק תוצאות, מהר.')]),
-    back('איך עושים', ['chair', 'walk', 'watch']),
+    back('איך עושים', ['things', 'luck', 'chair', 'walk', 'watch']),
   ]
 }
 function setWorld(): Item[] {
@@ -528,10 +580,7 @@ function goes() {
     box.append(
       el('div', { className: 'goes', role: 'progressbar' }, el('i')),
       el('p', { className: 'note' }),
-      row(
-        ...(view === 'run' && s.watch ? [chip('לדלג לבאה', false, () => run && (run.skip = true))] : []),
-        chip('לעצור', false, () => run && (run.stop = true)),
-      ),
+      row(chip(view === 'run' ? 'לסיים כאן ולראות דוח' : 'לעצור', false, () => run && (run.stop = true))),
     )
   box.querySelector('i')!.style.width = `${Math.round(share * 100)}%`
   const bad = now?.done.filter((d) => d.judged && !d.judged.ok).length ?? 0
@@ -800,7 +849,7 @@ export function simTab(go: (to: Show) => void) {
     mode = kept<typeof mode>('sim:mode') === 'world' ? 'world' : 'acts'
   }
   if (view === 'run' || view === 'live' || view === 'one') view = view === 'one' ? 'report' : 'set'
-  shown = null
+  shown = false
   stands = ''
   stage.clock = clock
   clock.again()
@@ -834,6 +883,7 @@ export function leaveSim() {
   const me = creator.get()
   stage.move(S.howFor(me, null, 'stand'), me.who?.seed ?? me.moves?.seed ?? 1)
   stage.swap({}, me.figure.age)
+  stage.under = stage.below = 0
   stage.carry(me.hold ?? null)
   if (stands && stands !== 'me') void creator.wait().then(() => stage.frame(false))
   stands = ''

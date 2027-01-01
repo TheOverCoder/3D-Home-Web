@@ -26,7 +26,7 @@ it('the page is drawn by its tokens: nothing shared is written raw', () => {
 })
 it('a token that is used is one there is, and one there is is used', () => {
   // (these are given by whoever makes the thing)
-  const own = new Set(['--c', '--cols', '--halo', '--t', '--w'])
+  const own = new Set(['--c', '--cols', '--full', '--halo', '--t', '--w'])
   const used = new Set([...page.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))
   expect([...used].filter((t) => !has.has(t) && !own.has(t))).toEqual([])
   expect([...has].filter((t) => !used.has(t) && !read('tokens.css').includes(`var(${t}`))).toEqual([])

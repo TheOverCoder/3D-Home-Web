@@ -175,6 +175,8 @@ export class Mover {
   private p = blank()
   private left = false
   private again = false
+  /** so long what is done again and again takes, where it was said */
+  private lasts?: number
   private next: { act: Act | null; left: boolean; at?: number; long?: number } | null = null
   private grips: Grips | null = null
   // the glide: how far the shown pose still is from the wanted one, and how fast that closes
@@ -268,13 +270,15 @@ export class Mover {
       /** the other hand first */ left?: boolean
       /** what ends begins again */ again?: boolean
       /** where in its round it begins (0 to 1); by itself what goes round and round begins anywhere, so ten people are never in step */ at?: number
+      /** in so many seconds: what is heavy is lifted as long as it takes; by itself as its row and they have it */ long?: number
     } = {},
   ) {
     let act = id ? ACTS.get(id) : null
     this.alike = false
     if (id && !act) throw new Error(`no act ${id}`)
     if (act?.clip && act.instead && !clipOf(act.clip)) act = ACTS.get(act.instead)
-    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at }
+    this.next = { act: act ?? null, left: how.left ?? this.lefty(act ?? null), at: how.at, long: how.long }
+    this.lasts = how.long
     this.again = how.again ?? false
   }
   /** One thing that two do together (./pair.ts): an act of its own, in so many seconds, from its beginning. */
@@ -668,7 +672,7 @@ export class Mover {
     }
     if (!a.loop && this.round >= 1 && this.again && !a.next) {
       // (a moment between two of them)
-      if (this.round >= 1.25) this.start(a, this.left)
+      if (this.round >= 1.25) this.start(a, this.left, undefined, this.lasts)
     } else if (!a.loop && this.round >= 1) this.start(a.next ? (ACTS.get(a.next) ?? null) : null, this.left, a.nextAt)
   }
   private shift() {

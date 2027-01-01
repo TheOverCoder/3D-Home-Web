@@ -145,6 +145,8 @@ export class Holding {
   readonly full: Full | null = null
   /** a tool of two hands that only the first one has now (over a shoulder) */
   one = false
+  /** it stands on the ground by itself, in nobody's hands: where (the person's own room) */
+  stands: Vector3 | null = null
   constructor(
     readonly person: Person,
     readonly held: Held,
@@ -177,6 +179,12 @@ export class Holding {
   step(dt = 1 / 60) {
     const { person: p, held, group } = this
     p.root.updateWorldMatrix(true, true)
+    if (this.stands) {
+      group.position.copy(this.stands)
+      group.quaternion.identity()
+      group.updateWorldMatrix(true, false)
+      return
+    }
     const inside = p.root.matrixWorld.clone().invert()
     const own = p.root.getWorldQuaternion(new Quaternion()).invert()
     const at = new Vector3()

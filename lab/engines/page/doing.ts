@@ -2,11 +2,11 @@ import { CHARACTERS, type Character } from '../../../src/life/temper'
 import { oldEnough, tagOf, TAGS, type Tag } from '../../../src/life/tags'
 import { surprise, type Recipe } from '../base/engine'
 import { usual } from '../base/rows'
-import furniture, { kindOf } from '../furniture/engine'
+import furniture from '../furniture/engine'
 import { ACTS } from '../motion/acts'
 import { GROUPS, type Act } from '../motion/act'
+import { thingName } from '../motion/any'
 import { actKey, FAMILIES, famKey, isOf, kindIn, may, memberOf, needsOf, readRef, refOf, type Need, type Refs } from '../motion/needs'
-import tools from '../tools/engine'
 import { HEFT } from '../tools/heft'
 import { actsWith } from '../motion/tagged'
 import { sheetIn } from '../life/who'
@@ -252,9 +252,6 @@ export function chance(s: Sheet, a: Act): { word: string; why: string; can: bool
 }
 
 // ── the things it needs ──
-const TOOLS = new Map(tools.rows.flatMap((r) => (r.key === 'what' && r.kind === 'choice' ? r.options : [])))
-/** What a thing is called: its kind, as its engine has it. */
-export const thingName = (r: Recipe) => (r.engine === 'tools' ? TOOLS.get(kindIn(r))! : kindOf(kindIn(r)).label)
 const known = (r: Recipe) => JSON.stringify([r.engine, r.seed, r.values])
 export const sameThing = (a: Recipe, b: Recipe) => known(a) === known(b)
 /** Each thing said by name for this act: what is in the hand is the very one in the card's picture, chosen or not. */

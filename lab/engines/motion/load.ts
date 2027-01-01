@@ -18,7 +18,7 @@ const line = (at: readonly (readonly [number, number])[], x: number) => {
   return va + ((vb - va) * (x - a)) / (b - a)
 }
 /** What it asks of them where they are: a thing weighs its kilos times the pull of the ground, and a muscle answers the force. */
-const asks = (share: number) => share * much('effort') * much('gravity')
+export const asks = (share: number) => share * much('effort') * much('gravity')
 /** How much of the marks of weight is on (0 to 1, and a little over it where it is more than they have):
  *  none in one hand, a little with two, most of it from `heavy` on. */
 export const marks = (share: number) => line([[0.15, 0], [0.4, 0.5], [0.7, 0.85], [1, 1], [1.6, 1.4]], asks(share)) // prettier-ignore

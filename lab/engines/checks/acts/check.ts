@@ -20,6 +20,7 @@ export const KINDS = {
   reach: { label: 'היד לא מגיעה', weight: 3, says: 'היד לא מגיעה למקום שהיא צריכה להיות בו', counts: 'nothing' },
   mouth: { label: 'לא מגיע לפה', weight: 3, says: 'מה שאוכלים או שותים לא מגיע לשפתיים, או נכנס עקום', counts: 'nothing' },
   eyes: { label: 'המבט במקום אחר', weight: 2, says: 'העיניים לא על מה שהן אמורות לעקוב אחריו', counts: 'nothing' },
+  into: { label: 'חפץ נכנס לגוף', weight: 3, says: 'חפץ שנופל על אדם נכנס לתוך הגוף במקום להיעצר עליו', counts: 'nothing' },
   other: { label: 'משהו אחר', weight: 3, says: 'הבדיקה מצאה משהו שעוד אין לו כאן שם בעברית', counts: 'nothing' },
 } as const satisfies Record<string, Kind>
 /** Which of them a line of `looked` is. */
@@ -27,6 +28,7 @@ const SAYS: readonly [RegExp, keyof typeof KINDS][] = [
   [/under the ground/, 'under'],
   [/foot slid/, 'slide'],
   [/jumped/, 'jump'],
+  [/into the body|went past/, 'into'],
   [/a knee at/, 'knee'],
   [/arm in/, 'arm'],
   [/inside the head/, 'head'],
