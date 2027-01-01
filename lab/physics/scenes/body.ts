@@ -1,4 +1,4 @@
-import type { Object3D, Skeleton } from 'three'
+import type { Object3D, Skeleton, SkinnedMesh } from 'three'
 import { shareOf, strongOf } from '../../../src/life/load'
 import { usual } from '../../engines/base/rows'
 import type { Mannequin } from '../../engines/motion/figure'
@@ -8,6 +8,8 @@ import type { Sway } from '../../people/engine/sway'
 import type { Person } from '../../people/engine/assemble'
 import { forHand, Holding } from '../../people/engine/hold'
 import { build } from '../../engines/base/thing'
+import type { Struck } from '../../engines/motion/struck'
+import type { World } from '../world'
 import { toolOf } from '../../engines/tools/engine'
 import { BODIES, CUT, doll } from '../doll'
 import { deepIn, deepInHands, handsOff, LEGS } from '../measure'
@@ -17,7 +19,7 @@ import { cm, mps, type Claim, type Run, type Scene } from './shape'
 // page gives the same scene made people instead, and they do the same.
 
 /** Someone it happens to: a doll, or a person of the page. */
-export type Body = { who: Mannequin; root: Object3D; skeleton: Skeleton; sway: Sway }
+export type Body = { who: Mannequin; root: Object3D; skeleton: Skeleton; sway: Sway; /** as they are drawn */ mesh?: SkinnedMesh }
 export type Part = {
   body: keyof typeof BODIES
   cut?: keyof typeof CUT
@@ -29,7 +31,7 @@ export type Part = {
   kg?: number
 }
 export type Actor = Body & { mover: Mover; part: Part; /** what they carry */ carries: Holding | null; /** metres of a middle body to the world's */ size: number }
-export type People = Run & { actors: Actor[] }
+export type People = Run & { actors: Actor[]; world?: World; looks?: Record<string, string> }
 export type PeopleScene = Omit<Scene<People>, 'make'> & {
   cast: readonly Part[]
   make: (bodies?: readonly Body[]) => People
@@ -41,21 +43,18 @@ const dolled = (p: Part): Body => {
   const { m, skeleton, sway } = doll(p.body, p.cut ? CUT[p.cut] : null, p.hair)
   return { who: m, root: m.root, skeleton, sway }
 }
-function people(
-  id: string,
-  name: string,
-  says: string,
-  secs: number,
-  cast: readonly Part[],
-  play: (a: Actor[]) => { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[] },
-): PeopleScene {
+/** `meets`: things that fall and roll round the first of them, who is one of them (../../engines/motion/struck.ts) */
+type Play = { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[]; meets?: { struck: Struck; looks: Record<string, string> } }
+type Of = { of: string; kind: string }
+export function people(id: string, name: string, says: string, secs: number, cast: readonly Part[], play: (a: Actor[]) => Play, of?: Of): PeopleScene {
   return {
     id,
+    ...of,
     name,
     says,
     secs,
     cast,
-    on: (body) => people(id, name, says, secs, cast.map((p) => ({ ...p, body })), play), // prettier-ignore
+    on: (body) => people(id, name, says, secs, cast.map((p) => ({ ...p, body })), play, of), // prettier-ignore
     make: (bodies) => {
       const actors = cast.map((part, k): Actor => {
         const b = bodies?.[k] ?? dolled(part)
@@ -70,13 +69,17 @@ function people(
         b.root.position.x = 0
         const held = part.kg ? forHand(toolOf('sack', 3), b.who.info.tall) : null
         if (held) mover.has(held, 'sack')
+        // (on their feet from the first: who is measured before the first step stands already)
+        mover.step(b.who, 0, 0)
+        b.root.updateMatrixWorld(true)
         return { ...b, mover, part, carries: held && new Holding(b.who as unknown as Person, held, build(held)), size: b.who.info.tall }
       })
-      const { each, after, claims } = play(actors)
+      const { each, after, claims, meets } = play(actors)
       let t = 0
       return {
         actors,
         claims,
+        ...(meets && { world: meets.struck.world, looks: meets.looks }),
         step: (dt) => {
           t += dt
           each?.(t, dt)
@@ -85,6 +88,7 @@ function people(
             a.mover.step(a.who, t, dt)
             a.root.position.x = x
             a.root.updateMatrixWorld(true)
+            if (a === actors[0]) meets?.struck.step(dt)
             a.sway.on = a.mover.posture === 'chair' ? 'chair' : null
             a.sway.step(a.skeleton, dt)
             a.carries?.step(dt)
@@ -95,7 +99,7 @@ function people(
     },
   }
 }
-const ease = (k: number) => {
+export const ease = (k: number) => {
   const u = Math.min(1, Math.max(0, k))
   return u * u * (3 - 2 * u)
 }
@@ -302,4 +306,3 @@ export const LOAD = people(
   },
 )
 
-export const PEOPLE_SCENES: readonly PeopleScene[] = [SKIRT, HAND, HAIR, WALK, LOAD]

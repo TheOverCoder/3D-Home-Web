@@ -22,6 +22,9 @@ export type Run = {
 export type Scene<R extends Run = Run> = {
   id: string
   name: string
+  /** the same in other conditions: the id of the first of them, and what is other in this one (a word or two) */
+  of?: string
+  kind?: string
   /** one line: what to look at */
   says: string
   /** how long it goes before it begins again */

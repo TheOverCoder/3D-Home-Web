@@ -13,10 +13,11 @@ const NAMES = {
   'lab/people/engine/cuff.ts': 'שולי מכנסיים ושרוולים',
   'lab/engines/motion/gait.ts': 'הליכה',
   'lab/engines/motion/load.ts': 'סחיבה',
+  'lab/engines/motion/recoil.ts': 'אדם שנפגע',
   'lab/engines/base/wear.ts': 'מה מחזיק את מה',
   'lab/engines/nature/tree.ts': 'עצים',
   'lab/engines/place/weather.ts': 'גשם',
-  'lab/physics/world.ts': 'חפצים (רק בניסויים)',
+  'lab/physics/world.ts': 'חפצים',
 }
 const files = (dir) =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap((f) => {
@@ -27,6 +28,8 @@ const files = (dir) =>
 let code = null
 const all = () => (code ??= ['lab', 'src'].flatMap(files).map((f) => [relative('', f).replaceAll('\\', '/'), readFileSync(join(root, f), 'utf8')]))
 
+/** a law's line asks whether it acts, or how strong it is */
+const asks = (id) => new RegExp(`\\b(on|much)\\('${id}'\\)`)
 /** every law: what its folder says, and where its tag stands now ([] : nowhere) */
 export function tagged() {
   const engines = all().filter(([f, t]) => !f.startsWith('lab/physics/scenes/') && f !== 'lab/physics/switch.ts' && /from '[./]+(physics\/)?switch'/.test(t))
@@ -35,7 +38,7 @@ export function tagged() {
     .map((id) => {
       const law = JSON.parse(readFileSync(join(LAWS, id, 'law.json'), 'utf8'))
       const acts = engines.flatMap(([file, text]) => {
-        const lines = text.split('\n').flatMap((l, k) => (l.includes(`on('${id}')`) ? [k + 1] : []))
+        const lines = text.split('\n').flatMap((l, k) => (asks(id).test(l) ? [k + 1] : []))
         return lines.length ? [{ file, name: NAMES[file] ?? file.split('/').pop(), line: lines[0], text: text.split('\n')[lines[0] - 1].trim() }] : []
       })
       // (written, but nobody gives it its number)
@@ -47,5 +50,5 @@ export function tagged() {
 /** tags that are no law */
 export const strays = () => {
   const ids = new Set(readdirSync(LAWS))
-  return all().flatMap(([f, t]) => (/from '[./]+(physics\/)?switch'/.test(t) ? [...t.matchAll(/\bon\('([a-z]+)'\)/g)].filter(([, id]) => !ids.has(id)).map(([, id]) => `${f}: ${id}`) : []))
+  return all().flatMap(([f, t]) => (/from '[./]+(physics\/)?switch'/.test(t) ? [...t.matchAll(/\b(?:on|much)\('([a-z]+)'\)/g)].filter(([, id]) => !ids.has(id)).map(([, id]) => `${f}: ${id}`) : []))
 }

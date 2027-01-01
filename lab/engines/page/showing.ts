@@ -8,23 +8,18 @@ import type { Body as Who, Part, People, PeopleScene } from '../../physics/scene
 import type { Place } from '../../physics/scenes/place'
 import type { Run, Scene } from '../../physics/scenes/shape'
 import { without, type LawId } from '../../physics/switch'
-import type { Body } from '../../physics/world'
+import type { Body, World } from '../../physics/world'
 import { box, cuboid } from '../../../src/models/boxes'
 import { ellipsoid, lathe, Shape, type V3 } from '../../../src/lib/sculpt'
 import type { Matter } from '../../../src/lib/sculpt/matter'
-import { dice } from '../base/dice'
-import { usual } from '../base/rows'
 import { build, discard, type Built, type Thing } from '../base/thing'
-import motion from '../motion/engine'
 import { toolOf } from '../tools/engine'
 
 // One showing of a scene of physics, drawn: what the scene moves (lab/physics/scenes) is given a look here, and nothing in the
 // look changes what happens. Two of them run side by side, each with its own laws switched off.
 
 export type AnyScene = Scene<Run> | PeopleScene
-export const castOf = (s: AnyScene): readonly Part[] => ('cast' in s ? s.cast : s.id === 'person' ? [STANDS] : [])
-/** whom the cup falls on */
-const STANDS: Part = { body: 'slim', says: 'plain', how: {} }
+export const castOf = (s: AnyScene): readonly Part[] => ('cast' in s ? s.cast : [])
 
 const C = (id: string, ...colors: string[]) => (colors.length ? { id, colors } : { id })
 /** how each of a cast is dressed, by what the scene says of them */
@@ -55,77 +50,121 @@ const COLOUR: Record<string, V3> = {
   cotton: [0.5, 0.36, 0.2],
   skin: [0.6, 0.4, 0.3],
   paper: [0.93, 0.93, 0.9],
+  rubber: [0.55, 0.06, 0.05],
+  ice: [0.62, 0.78, 0.86],
+  glass: [0.05, 0.16, 0.07],
 }
 const one = (shape: Shape, is: Matter): Thing => ({ parts: { all: { shape, is } }, size: [1, 1, 1] })
 /** what the tools' engine makes; the rest is made here, as big as the scene says */
 const TOOLS = ['spoon', 'sack', 'ball']
-/** how deep a plain thing goes into the picture (metres): the scene itself is flat */
-const deepOf = (b: Body) => (b.held ? 0.24 : Math.min(b.w, 0.2))
 function looked(b: Body, as: string | undefined): Thing {
   const is = PHYS[b.is].like
+  const { x: w, y: h, z: d } = b.size
+  const color = COLOUR[b.is]
   if (as === 'spike')
     return one(
       // prettier-ignore
-      lathe([[0, -b.h], [b.w * 0.5, -b.h * 0.2], [b.w, b.h * 0.2], [b.w, b.h], [0, b.h]]).fill(COLOUR.iron),
+      lathe([[0, -h], [w * 0.5, -h * 0.2], [w, h * 0.2], [w, h], [0, h]]).fill(COLOUR.iron),
       is,
     )
-  if (as === 'feather') {
-    const s = new Shape()
-    s.add(cuboid(box(-b.w, b.w, -0.001, 0.001, -0.012, 0.012), { color: COLOUR.paper }))
-    return one(s, is)
-  }
   if (as === 'jug') {
-    const [w, h] = [b.w, b.h]
     // prettier-ignore
     const wall: [number, number][] = [[0, -h], [w * 0.62, -h], [w * 0.95, -h * 0.35], [w, 0], [w * 0.8, h * 0.45], [w * 0.5, h * 0.7], [w * 0.62, h], [w * 0.5, h * 0.98], [w * 0.4, h * 0.7], [0, h * 0.5]]
     return one(lathe(wall, { seg: 20 }).fill(COLOUR.plate), is)
   }
-  if (as && TOOLS.includes(as)) return toolOf(as, 3)
-  if (b.round) return one(ellipsoid(b.w, b.h, b.w, 16, 10).fill(COLOUR[b.is]), is)
-  const [w, h, d] = [b.w, b.h, deepOf(b)]
-  return one(cuboid(box(-w, w, -h, h, -d, d), { color: COLOUR[b.is] }), is)
-}
-/** What is left of a thing that broke: pieces that fly a little and lie where they came to. */
-class Bits {
-  readonly root = new THREE.Group()
-  private t = 0
-  private readonly all: { m: THREE.Object3D; v: THREE.Vector3; spin: number }[] = []
-  private readonly built: Built
-  constructor(
-    b: Body,
-    private readonly floor: number,
-  ) {
-    const r = dice(4).of(b.id)
-    const s = Math.min(b.w, b.h, 0.06)
-    const d = Math.min(deepOf(b), 0.1)
-    this.built = build(one(cuboid(box(-s * 0.5, s * 0.5, -s * 0.12, s * 0.12, -Math.min(d, s) * 0.5, Math.min(d, s) * 0.5), { color: COLOUR[b.is] }), PHYS[b.is].like))
-    const n = Math.min(16, Math.max(8, Math.round((b.w * b.h) / (s * s))))
-    for (let k = 0; k < n; k++) {
-      const m = this.built.root.clone()
-      m.position.set(b.x + r.in(-b.w, b.w) * 0.8, Math.max(floor + 0.01, b.y + r.in(-b.h, b.h) * 0.6), r.in(-d, d) * 0.6)
-      m.rotation.set(r.in(-0.4, 0.4), r.in(0, 6), r.in(-0.4, 0.4))
-      m.scale.setScalar(r.in(0.6, 1.4))
-      this.all.push({ m, v: new THREE.Vector3(r.in(-0.5, 0.5), r.in(0.2, 0.9), r.in(-0.4, 0.4)), spin: r.in(-6, 6) })
-      this.root.add(m)
-    }
+  if (as === 'bottle') {
+    // prettier-ignore
+    const wall: [number, number][] = [[0, -h], [w * 0.94, -h], [w, -h * 0.9], [w, h * 0.35], [w * 0.4, h * 0.65], [w * 0.36, h * 0.94], [w * 0.46, h * 0.95], [w * 0.46, h], [0, h]]
+    return one(lathe(wall, { seg: 18 }).fill(COLOUR.glass), is)
   }
-  step(dt: number) {
-    this.t += dt
-    for (const { m, v, spin } of this.all) {
-      if (v.lengthSq() === 0) continue
-      v.y -= 9.81 * dt
-      m.position.addScaledVector(v, dt)
-      m.rotation.x += spin * dt
-      if (m.position.y > this.floor + 0.006 || v.y > 0) continue
-      m.position.y = this.floor + 0.006
-      m.rotation.x = m.rotation.z = 0
-      v.set(0, 0, 0)
+  if (as === 'crate') {
+    // (a box of boards: a frame round each of its sides, and the sides a little in)
+    const s = new Shape()
+    const [e, i] = [Math.min(w, h, d) * 0.22, Math.min(w, h, d) * 0.06]
+    s.add(cuboid(box(-w + i, w - i, -h + i, h - i, -d + i, d - i), { color: [color[0] * 0.75, color[1] * 0.75, color[2] * 0.75] }))
+    for (const a of [-1, 1])
+      for (const c of [-1, 1]) {
+        const at = (m: number, side: number) => (side < 0 ? [-m, -m + e] : [m - e, m]) as [number, number]
+        s.add(cuboid(box(...at(w, a), -h, h, ...at(d, c)), { color }))
+        s.add(cuboid(box(-w, w, ...at(h, a), ...at(d, c)), { color }))
+        s.add(cuboid(box(...at(w, a), ...at(h, c), -d, d), { color }))
+      }
+    return one(s, is)
+  }
+  if (as && TOOLS.includes(as)) return toolOf(as, 3)
+  if (b.form === 'ball') return one(ellipsoid(w, h, d, 18, 12).fill(color), is)
+  if (b.form === 'drum') return one(lathe([[0, -h], [w, -h], [w, h], [0, h]], { seg: 20 }).fill(color), is) // prettier-ignore
+  return one(cuboid(box(-w, w, -h, h, -d, d), { color }), is)
+}
+/** What is in a world, drawn: each thing its look, where the world has it; the pieces of what broke come as they are made. */
+class Drawn {
+  readonly root = new THREE.Group()
+  private readonly shown = new Map<Body, THREE.Object3D | null>()
+  private readonly built: Built[] = []
+  constructor(
+    private readonly world: World,
+    private readonly looks: Record<string, string>,
+  ) {
+    this.ropes = this.tied()
+    this.step()
+  }
+  step() {
+    for (const b of this.world.bodies) {
+      let o = this.shown.get(b)
+      if (o === undefined) this.shown.set(b, (o = this.looks[b.id] === '' ? null : this.make(b)))
+      if (!o) continue
+      o.position.copy(b.at)
+      o.quaternion.copy(b.q)
+      o.visible = !b.broken
     }
+    for (const r of this.ropes) r()
+  }
+  private make(b: Body) {
+    const as = this.looks[b.id]
+    const built = build(looked(b, as))
+    this.built.push(built)
+    const o = new THREE.Group()
+    if (TOOLS.includes(as)) {
+      // (a tool is made round its handle, and for a hand: here it is as big as the scene says, round its middle)
+      // (and as it lies there: what the scene made long and low lies on its side)
+      if (b.size.x > b.size.y) built.root.rotation.z = -Math.PI / 2
+      const all = new THREE.Box3().setFromObject(built.root)
+      const size = all.getSize(new THREE.Vector3())
+      const k = Math.min((2 * b.size.y) / size.y, (2.6 * b.size.x) / Math.max(size.x, size.z))
+      built.root.scale.setScalar(k)
+      const mid = all.getCenter(new THREE.Vector3()).multiplyScalar(k)
+      built.root.position.set(-mid.x, -b.size.y - all.min.y * k, -mid.z)
+    }
+    o.add(built.root)
+    this.root.add(o)
+    return o
+  }
+  /** the ropes */
+  private readonly ropes: (() => void)[]
+  private tied() {
+    return this.world.ties.filter((r) => r.long > 0).map((r) => { // prettier-ignore
+      const rope = build(one(lathe([[0, -0.5], [0.005, -0.5], [0.005, 0.5], [0, 0.5]], { seg: 6 }).fill(COLOUR.cotton), 'cloth')) // prettier-ignore
+      this.built.push(rope)
+      this.root.add(rope.root)
+      const [b, c] = [this.world.of(r.id), r.to ? this.world.of(r.to) : null]
+      const [p, q] = [new THREE.Vector3(), new THREE.Vector3()]
+      return () => {
+        p.set(...r.on).applyQuaternion(b.q).add(b.at)
+        q.set(...r.from)
+        if (c) q.applyQuaternion(c.q).add(c.at)
+        rope.root.position.copy(p).add(q).multiplyScalar(0.5)
+        q.sub(p)
+        rope.root.scale.set(1, q.length(), 1)
+        rope.root.quaternion.setFromUnitVectors(UP, q.normalize())
+      }
+    })
   }
   drop() {
-    discard(this.built)
+    for (const b of this.built) discard(b)
+    this.root.removeFromParent()
   }
 }
+const UP = new THREE.Vector3(0, 1, 0)
 
 export class Showing {
   readonly root = new THREE.Group()
@@ -157,57 +196,31 @@ export class Showing {
     const { scene } = this
     if ('cast' in scene) return this.played(scene)
     this.run = scene.make()
-    if ('world' in this.run) this.bench(this.run as Bench)
+    if ('world' in this.run) {
+      const drawn = this.bench(this.run as Bench)
+      this.after = () => drawn.step()
+    }
     else this.root.add((this.run as Place).root)
   }
   /** Plain things: each its look, moved as the world moves it. */
-  private bench({ world, looks }: Bench) {
-    const bits = new Map<Body, Bits>()
-    const shown = world.bodies.flatMap((b) => {
-      if (looks[b.id] === '') return []
-      if (looks[b.id] === 'person') {
-        const p = this.cast[0]
-        const mover = motion.make({ ...usual(motion.rows), act: 'none', rest: 'stand', speed: 0 }, 3)
-        mover.meet(p)
-        mover.step(p, 0, 0)
-        p.root.position.set(-0.07 * p.info.tall, 0, 0)
-        this.root.add(p.root)
-        return []
-      }
-      const built = build(looked(b, looks[b.id]))
-      this.drops.push(() => discard(built))
-      const at = new THREE.Group()
-      // (a tool is made round its handle, and for a hand: here it is as big as the scene says, round its middle)
-      const all = new THREE.Box3().setFromObject(built.root)
-      const size = all.getSize(new THREE.Vector3())
-      const k = TOOLS.includes(looks[b.id]) ? Math.min((2 * b.h) / size.y, (2.6 * b.w) / Math.max(size.x, size.z)) : 1
-      built.root.scale.setScalar(k)
-      const mid = all.getCenter(new THREE.Vector3()).multiplyScalar(k)
-      built.root.position.set(-mid.x, -b.h - all.min.y * k, -mid.z)
-      at.add(built.root)
-      this.root.add(at)
-      return [{ b, at }]
-    })
-    const floorOf = (b: Body) => Math.max(-0.3, ...world.bodies.filter((q) => q.held && q !== b && Math.abs(q.x - b.x) < q.w && q.y + q.h <= b.y + b.h).map((q) => q.y + q.h))
-    this.after = (dt) => {
-      for (const { b, at } of shown) {
-        at.position.set(b.x, b.y, 0)
-        at.visible = !b.broken
-        if (!b.broken) continue
-        let q = bits.get(b)
-        if (!q) {
-          bits.set(b, (q = new Bits(b, floorOf(b))))
-          this.root.add(q.root)
-          this.drops.push(() => q!.drop())
-        }
-        q.step(dt)
-      }
+  private bench({ world, looks }: { world: World; looks: Record<string, string> }) {
+    const drawn = new Drawn(world, looks)
+    this.root.add(drawn.root)
+    this.drops.push(() => drawn.drop())
+    if (world.water) {
+      const { high, from, to } = world.water
+      const g = new THREE.BoxGeometry(to - from, high + 0.7, 0.6)
+      const m = new THREE.MeshBasicMaterial({ color: 0x3f8fb0, transparent: true, opacity: 0.35, depthWrite: false })
+      const w = new THREE.Mesh(g, m)
+      w.position.set((from + to) / 2, (high - 0.7) / 2, 0)
+      this.root.add(w)
+      this.drops.push(() => (g.dispose(), m.dispose()))
     }
-    this.after(0)
+    return drawn
   }
   /** People: the scene's own movement and cloth, on someone dressed. */
   private played(scene: PeopleScene) {
-    const bodies = this.cast.map((p): Who => ({ who: p as unknown as Who['who'], root: p.root, skeleton: p.mesh.skeleton, sway: p.sway }))
+    const bodies = this.cast.map((p): Who => ({ who: p as unknown as Who['who'], root: p.root, skeleton: p.mesh.skeleton, sway: p.sway, mesh: p.mesh }))
     const run: People = scene.make(bodies)
     this.run = run
     for (const a of run.actors)
@@ -216,6 +229,7 @@ export class Showing {
           a.carries!.drop()
           discard(a.carries!.built)
         })
+    const drawn = run.world && this.bench({ world: run.world, looks: run.looks! })
     const stool = build(one(cuboid(box(-0.2, 0.2, -1, 0, -0.17, 0.17), { color: COLOUR.wood }), 'wood'))
     this.drops.push(() => discard(stool))
     for (const [k, p] of this.cast.entries()) {
@@ -228,6 +242,7 @@ export class Showing {
     this.root.add(stool.root)
     const at = new THREE.Vector3()
     this.after = () => {
+      drawn?.step()
       const [a] = run.actors
       const { tall } = a.who.info
       stool.root.visible = a.part.how.rest === 'chair' || (scene.id === 'skirt' && this.t > 0.4)

@@ -238,7 +238,7 @@ export class Physics {
     const two = this.shows.length > 1
     const { at, size, over, side } = view(this.scene, this.shows[0])
     s.halves = two ? { over, half: (k) => this.half(k) } : null
-    s.scene.getObjectByName('floor')!.visible = !('world' in this.shows[0].run)
+    s.scene.getObjectByName('floor')!.visible = 'cast' in this.scene || !('world' in this.shows[0].run)
     // (who sits is seen from above, where the hand and the cloth lie)
     s.framed = () => s.look(at, size, side, ['skirt', 'hand'].includes(this.scene.id) ? 0.42 : 0.16)
     s.framed()
@@ -393,18 +393,24 @@ const provedClaims = (s: AnyScene): Claim[] => {
   return l
 }
 const claimed = new Map<string, Claim[]>()
+const [BOX, MAT] = [new THREE.Box3(), new THREE.Matrix4()]
 /** From where a scene is seen, and how much of it. */
 function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3; over: boolean; side: number } {
-  if ('world' in q.run) {
+  if ('world' in q.run && !('cast' in s)) {
     // (all that it goes through with its laws on: played once, unseen)
     const one = s.make() as Bench
     let [l, r, d, u] = [9, -9, 9, -9]
     for (let t = 0; t < s.secs; t += 1 / 30) {
-      for (const b of one.world.bodies) [l, r, d, u] = [Math.min(l, b.x - b.w), Math.max(r, b.x + b.w), Math.min(d, b.y - b.h), Math.max(u, b.y + b.h)]
+      for (const b of one.world.bodies) {
+        if (b.broken || b.at.y < -1) continue
+        // (how far it goes to each side, however it is turned)
+        BOX.set(new THREE.Vector3(), b.size).applyMatrix4(MAT.makeRotationFromQuaternion(b.q)).translate(b.at)
+        ;[l, r, d, u] = [Math.min(l, BOX.min.x), Math.max(r, BOX.max.x), Math.min(d, BOX.min.y), Math.max(u, BOX.max.y)]
+      }
       without(NONE, () => one.step(1 / 30))
     }
     const [w, h] = [r - l, u - d]
-    return { at: new THREE.Vector3((l + r) / 2, (u + d) / 2, 0), size: new THREE.Vector3(w, h, 0.1), over: w > h * 0.9, side: 0.1 }
+    return { at: new THREE.Vector3((l + r) / 2, (u + d) / 2, 0), size: new THREE.Vector3(w, h, 1.2), over: w > h * 0.9, side: 0.1 }
   }
   const seen: Record<string, [V: [number, number, number], size: [number, number, number], over: boolean, side: number]> = {
     skirt: [[0.14, 0.6, 0.06], [0.46, 1, 0.46], false, 0.75],
@@ -413,9 +419,10 @@ function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3
     walk: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
     load: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
     hold: [[0, 0.62, 0], [1.15, 1.25, 0.3], false, 0.45],
+    person: [[0, 0.95, 0], [1.1, 2.1, 0.6], false, 0.5],
     rain: [[0, 0.5, 0], [2.6, 1.6, 2.6], false, 0.3],
   } // prettier-ignore
-  const v = seen[s.id]
+  const v = seen[s.of ?? s.id]
   if (v) return { at: new THREE.Vector3(...v[0]), size: new THREE.Vector3(...v[1]), over: v[2], side: v[3] }
   const all = new THREE.Box3().setFromObject(q.root)
   return { at: all.getCenter(new THREE.Vector3()), size: all.getSize(new THREE.Vector3()), over: false, side: 0.6 }
