@@ -2,6 +2,8 @@ import { Bone, Matrix4, type Skeleton } from 'three'
 import { BONES, type Bone as BoneName } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { baseBody } from './shape'
+import { G, partsOf } from '../../physics/formulas'
+import { on } from '../../physics/switch'
 
 // What hangs from the hips has a weight. Round a skirt, a dress or a coat's tails stands one coarse net of points (a
 // dozen columns, a row each ten centimetres): it falls, it is as long as it was cut, and it lies on the legs, on the seat
@@ -19,6 +21,9 @@ const SKIN = 0.009
 const GIVE = 0.05
 /** how fast a swing dies (a second), and how much of the walk's own wind it feels */
 const AIR = 4
+const LAG = 0.8
+/** over a seat's edge a thread is never pulled taut by both its ends: the sides of it push so much of the way each time */
+const EDGE = 0.3
 /** how much the legs lead it when it is left to its weight: so little that it falls, enough that it never loses its way */
 const LED = 25
 const HIPS = BONES.indexOf('hips')
@@ -30,6 +35,7 @@ const K = LIMBS.length
 const W = 9
 type Arr = Float64Array
 const arr = (n: number) => new Float64Array(n)
+const NO_ROD = arr(0)
 const [N, M] = [arr(3), new Matrix4()]
 
 /** How far a place is from a solid's skin (`N`: the way out of it). Asked thousands of times a frame: plain numbers. */
@@ -87,6 +93,19 @@ function board(x: number, y: number, z: number, c: Arr, w: number, side: number)
   return h < -0.09 ? 9 : h - SAG * (c[l + 7] + c[l + 8] * t)
 }
 
+/** Something else that is solid near the cloth, told before each step: a hand, as a rod with a round (the world's metres).
+ *  `out`: how far it was held off from where it was sent, for whoever draws it. */
+export type Rod = { a: V3; b: V3; r: number; out: V3 }
+/** from the cloth to what presses it, or to the leg it is pressed on; and how near a piece is looked at, in so many parts */
+const THIN = 0.004
+const FINE = 4
+/** a hand goes no further in one part of a step */
+const SLICE = 0.01
+/** how far about a hand cloth is looked at */
+const REACH = 0.16
+/** what a fold keeps of itself when it is pressed flat */
+const FOLD = 0.006
+
 export type Hung = {
   /** the corners that hang, and every corner of the legs under them (x y z) */
   at: number[]
@@ -114,10 +133,15 @@ export class Cage {
   private readonly pull: Arr
   private readonly push: Arr
   /** the four points of each piece of cloth between them */
-  private readonly cell: Int32Array
+  readonly cell: Int32Array
   /** how near to each solid a point and a piece may come */
   private readonly near: Arr
   private readonly nearC: Arr
+  /** what presses it from outside */
+  rods: Rod[] = []
+  /** where each was sent in the last frame, and where it is in this step (as a solid) */
+  private sent = arr(0)
+  held = arr(0)
   /** in front of the legs (1), behind them (−1), beside them (0): each point, each piece; and how near to the boards */
   private readonly side: Int8Array
   private readonly sideC: Int8Array
@@ -127,7 +151,9 @@ export class Cage {
   private readonly cut: Arr[]
   /** points on their way home: caught on the wrong side of a leg as someone got up */
   private readonly lost: Uint8Array
-  private readonly solids = arr(K * W)
+  readonly solids = arr(K * W)
+  /** how far each of them goes in one step, and the seat with the hips, and the ground, which does not */
+  private readonly goes = arr((K + 2) * 3)
   private readonly round: number[]
   /** each point's bones as it was told to hang */
   private readonly bi: Int32Array
@@ -362,9 +388,10 @@ export class Cage {
 
   /** Where a solid is: between two places. */
   private put(k: number, a: ArrayLike<number>, b: ArrayLike<number>) {
-    const s = this.solids
+    const { solids: s, goes } = this
     const o = k * W
     for (let t = 0; t < 3; t++) {
+      goes[k * 3 + t] = a[t] - s[o + t] + (b[t] - a[t] - s[o + 3 + t]) / 2
       s[o + t] = a[t]
       s[o + 3 + t] = b[t] - a[t]
     }
@@ -503,7 +530,12 @@ export class Cage {
     const all = n * 3
     p.set(x)
     for (let i = 0; i < top; i++) x[i] = to[i]
-    const g = (9.8 / this.size) * loose
+    const g = on('gravity') ? (G / this.size) * loose : 0
+    if (!on('inertia')) v.fill(0)
+    if (!on('air')) keep = 1
+    if (!on('wind')) wx = wy = wz = 0
+    if (!on('grip')) mu = 0
+    const [holds, gives, solid, whole] = [on('length'), on('soft'), on('contact'), on('surface')]
     const told = 120 + (LED - 120) * loose
     // (the air goes with the walk, most of it)
     for (let i = top; i < all; i += 3) {
@@ -548,6 +580,8 @@ export class Cage {
         const dz = x[b + 2] - x[a + 2]
         const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6
         const q = l - L[e]
+        // (pulled, a thread is as long as it was cut; pushed together or bent, it gives and springs back)
+        if (q > 0 && pull[e] * (STEP * STEP) < 0.5 ? !holds : !gives) continue
         const w = a < top ? 0 : 1
         const s = q / ((w + 1 + (q > 0 ? pull[e] : push[e]) * less) * l)
         if (w) {
@@ -559,7 +593,10 @@ export class Cage {
         x[b + 1] -= dy * s
         x[b + 2] -= dz * s
       }
-      for (let o = 0; o < cell.length; o += 4) {
+      if (!solid) continue
+      if (this.held.length) this.press(whole)
+      // (not its corners alone: the middle of a piece of cloth is solid too)
+      for (let o = 0; whole && o < cell.length; o += 4) {
         const a = cell[o]
         const b = cell[o + 1]
         const c = cell[o + 2]
@@ -601,36 +638,153 @@ export class Cage {
         const o = i * 3
         for (let k = 0; k < K && !lost[i]; k++) {
           const q = near[i * K + k] - far(x[o], x[o + 1], x[o + 2], S, k * W)
-          if (q > 0) this.lay(o, q, N[0], N[1], N[2], mu)
+          if (q > 0) this.lay(o, q, N[0], N[1], N[2], mu, k)
         }
         if (this.side[i] && !lost[i])
           for (let w = 0; w < BS; w++) {
             const q = this.nearB[i * BS + w] - board(x[o], x[o + 1], x[o + 2], S, w, this.side[i])
-            if (q > 0) this.lay(o, Math.min(0.03, q), N[0], N[1], N[2], mu)
+            if (q > 0) this.lay(o, Math.min(0.03, q), N[0], N[1], N[2], mu, BOARDS[w][0])
           }
-        const f = this.under(x[o], x[o + 1], x[o + 2])
-        if (x[o + 1] < f) this.lay(o, f - x[o + 1], 0, 1, 0, mu)
+        if (this.seat) this.sit(o, mu)
+        const f = this.floor + 0.004
+        if (x[o + 1] < f) this.lay(o, f - x[o + 1], 0, 1, 0, mu, K + 1)
       }
     }
     for (let i = top; i < all; i++) v[i] = (x[i] - p[i]) / h
   }
-  /** What is under a place: the seat or the ground. */
-  private under(x: number, y: number, z: number) {
-    const s = this.seat
-    if (s && y > s.y - 0.1) {
-      const [dx, dz] = [x - s.x, z - s.z]
-      const f = dx * s.fx + dz * s.fz
-      if (f < s.far && f > -0.24 && Math.abs(dx * s.fz - dz * s.fx) < 0.25) return s.y + 0.004
-    }
-    return this.floor + 0.004
+  /** The seat is a solid thing, a box: what is in it goes out by the side it is nearest to. */
+  private sit(o: number, mu: number) {
+    const s = this.seat!
+    const { x } = this
+    const [dx, dy, dz] = [x[o] - s.x, s.y + 0.004 - x[o + 1], x[o + 2] - s.z]
+    if (dy <= 0 || dy > 0.45) return
+    const f = dx * s.fx + dz * s.fz
+    const w = dx * s.fz - dz * s.fx
+    const [front, back, side] = [s.far - f, f + 0.24, 0.25 - Math.abs(w)]
+    if (front <= 0 || back <= 0 || side <= 0) return
+    if (dy <= front && dy <= back && dy <= side) this.lay(o, dy, 0, 1, 0, mu, K)
+    else if (front <= back && front <= side) this.lay(o, front * EDGE, s.fx, 0, s.fz, mu, K)
+    else if (back <= side) this.lay(o, back * EDGE, -s.fx, 0, -s.fz, mu, K)
+    else this.lay(o, side * EDGE, s.fz * Math.sign(w), 0, -s.fx * Math.sign(w), mu, K)
   }
-  /** Out of what is solid, and held there by as much as it presses. */
-  private lay(o: number, q: number, nx: number, ny: number, nz: number, mu: number) {
-    const { x, p } = this
+  /** The same steps while something presses it. What is hard is settled first, by itself: the hand comes as near to the leg as
+   *  the cloth between them lets it, and only then the cloth gives way to both. And no hand goes through cloth at one bound. */
+  private pressed(steps: number, keep: number, loose: number, wx: number, wy: number, wz: number, ax: number, ay: number, az: number) {
+    const { rods, size } = this
+    const now = arr(rods.length * 6)
+    for (const [j, q] of rods.entries()) for (let t = 0; t < 3; t++) [now[j * 6 + t], now[j * 6 + 3 + t]] = [q.a[t] / size, q.b[t] / size]
+    if (this.sent.length !== now.length) this.sent = now.slice()
+    const was = this.sent
+    let way = 0
+    for (let j = 0; j < now.length; j += 3) way = Math.max(way, Math.hypot(now[j] - was[j], now[j + 1] - was[j + 1], now[j + 2] - was[j + 2]))
+    const n = on('steps') ? partsOf(way / Math.max(1, steps), SLICE) : 1
+    const h = this.held.length === rods.length * W ? this.held : (this.held = arr(rods.length * W))
+    const first = on('first')
+    for (let i = 1; i <= steps * n; i++) {
+      for (let j = 0; j < rods.length; j++) {
+        const o = j * W
+        const u = i / (steps * n)
+        const f = j * 6
+        for (let t = 0; t < 3; t++) {
+          h[o + t] = was[f + t] + (now[f + t] - was[f + t]) * u
+          h[o + 3 + t] = was[f + 3 + t] + (now[f + 3 + t] - was[f + 3 + t]) * u - h[o + t]
+        }
+        h[o + 6] = 1 / Math.max(1e-9, h[o + 3] ** 2 + h[o + 4] ** 2 + h[o + 5] ** 2)
+        h[o + 7] = rods[j].r / size
+        if (first) this.off(o)
+      }
+      if (i === 1) this.flatten()
+      this.tick(STEP / n, keep ** (1 / n), loose, 0.4, 2, wx, wy, wz, ax, ay, az)
+    }
+    this.sent = now
+    for (const [j, q] of rods.entries()) for (let t = 0; t < 3; t++) q.out[t] = (h[j * W + t] - now[j * 6 + t]) * size
+  }
+  /** Under a hand the folds are pressed flat: there the cloth asks for no more room than it has. */
+  private flatten() {
+    const { x, cell, near, nearC, nearB, nearBC, held: h } = this
+    for (let j = 0; j < h.length; j += W) {
+      for (let i = 0; i < this.n; i++) {
+        if (far(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], h, j) > REACH) continue
+        for (let k = i * K; k < i * K + K; k++) near[k] = Math.min(near[k], THIN)
+        for (let w = i * BS; w < i * BS + BS; w++) nearB[w] = Math.min(nearB[w], THIN)
+      }
+      for (let c = 0; c < cell.length / 4; c++) {
+        const [a, b, d, e] = [cell[c * 4], cell[c * 4 + 1], cell[c * 4 + 2], cell[c * 4 + 3]]
+        if (far((x[a] + x[b] + x[d] + x[e]) / 4, (x[a + 1] + x[b + 1] + x[d + 1] + x[e + 1]) / 4, (x[a + 2] + x[b + 2] + x[d + 2] + x[e + 2]) / 4, h, j) > REACH) continue
+        for (let k = c * K; k < c * K + K; k++) nearC[k] = Math.min(nearC[k], THIN)
+        for (let w = c * BS; w < c * BS + BS; w++) nearBC[w] = Math.min(nearBC[w], THIN)
+      }
+    }
+  }
+  /** A rod held off the legs by the cloth's own thickness. */
+  private off(o: number) {
+    const { held: h, solids: S } = this
+    for (let r = 0; r < 3; r++)
+      for (let e = 0; e <= 1; e += 0.5)
+        for (let k = 0; k < K; k++) {
+          const q = h[o + 7] + 2 * THIN + FOLD - far(h[o] + h[o + 3] * e, h[o + 1] + h[o + 4] * e, h[o + 2] + h[o + 5] * e, S, k * W)
+          if (q > 0) for (let t = 0; t < 3; t++) h[o + t] += N[t] * q
+        }
+  }
+  /** Cloth out of what presses it, wherever on a piece that is (`whole`; else its corners alone), and there out of the leg. */
+  private press(whole: boolean) {
+    const { x, cell, held: h, solids: S } = this
+    const top = this.cols * HELD * 3
+    const g = whole ? FINE : 1
+    for (let o = 0; o < cell.length; o += 4) {
+      const [a, b, c, d] = [cell[o], cell[o + 1], cell[o + 2], cell[o + 3]]
+      const q = [(x[a] + x[b] + x[c] + x[d]) / 4, (x[a + 1] + x[b + 1] + x[c + 1] + x[d + 1]) / 4, (x[a + 2] + x[b + 2] + x[c + 2] + x[d + 2]) / 4]
+      for (let j = 0; j < h.length; j += W) {
+        if (far(q[0], q[1], q[2], h, j) > REACH) continue
+        for (let u = 0; u <= g; u++)
+          for (let v = 0; v <= g; v++) {
+            const [s, t] = [u / g, v / g]
+            const [wa, wb, wc, wd] = [a < top ? 0 : (1 - s) * (1 - t), b < top ? 0 : s * (1 - t), (1 - s) * t, s * t]
+            const all = wa * wa + wb * wb + wc * wc + wd * wd
+            const [ka, kb] = [(1 - s) * (1 - t), s * (1 - t)]
+            const at = (e: number) => ka * x[a + e] + kb * x[b + e] + wc * x[c + e] + wd * x[d + e]
+            const go = (e: number, by: number) => {
+              x[a + e] += (by * wa) / all
+              x[b + e] += (by * wb) / all
+              x[c + e] += (by * wc) / all
+              x[d + e] += (by * wd) / all
+            }
+            const deep = THIN - far(at(0), at(1), at(2), h, j)
+            if (deep > 0) {
+              const [nx, ny, nz] = N
+              if (all < 0.05) {
+                // (cloth that is held, at the waist, gives no way: there it is the hand that stops)
+                for (let t = 0; t < 3; t++) h[j + t] -= N[t] * deep
+                continue
+              }
+              go(0, nx * deep)
+              go(1, ny * deep)
+              go(2, nz * deep)
+            }
+            if (!whole || all < 0.05) continue
+            for (let k = 0; k < 4; k++) {
+              const e = THIN - far(at(0), at(1), at(2), S, k * W)
+              if (e > 0) for (let i = 0; i < 3; i++) go(i, N[i] * e)
+            }
+          }
+      }
+    }
+  }
+  /** What each solid went since the last frame, as it is in one of so many steps. */
+  private carry(steps: number, ax: number, ay: number, az: number) {
+    const { goes, size } = this
+    goes.set([ax / size, ay / size, az / size, 0, 0, 0], K * 3)
+    const k = 1 / Math.max(1, steps)
+    for (let t = 0; t < goes.length; t++) goes[t] *= k
+  }
+  /** Out of what is solid, and held there by as much as it presses: it goes along with what it lies on (not stopped where it was). */
+  private lay(o: number, q: number, nx: number, ny: number, nz: number, mu: number, on: number) {
+    const w = on * 3
+    const { x, p, goes } = this
     x[o] += q * nx
     x[o + 1] += q * ny
     x[o + 2] += q * nz
-    let [tx, ty, tz] = [x[o] - p[o], x[o + 1] - p[o + 1], x[o + 2] - p[o + 2]]
+    let [tx, ty, tz] = [x[o] - p[o] - goes[w], x[o + 1] - p[o + 1] - goes[w + 1], x[o + 2] - p[o + 2] - goes[w + 2]]
     const d = tx * nx + ty * ny + tz * nz
     tx -= d * nx
     ty -= d * ny
@@ -670,11 +824,12 @@ export class Cage {
     // (faster than anyone moves: put there)
     const jump = Math.hypot(ax, ay, az) > 0.05 + 6 * dt || dt > 0.25
     const moved = this.moved(s)
-    this.still = moved || wx || wy || wz ? 0 : this.still + dt
+    this.still = moved || this.rods.length || wx || wy || wz ? 0 : this.still + dt
     // (at rest it sleeps)
     if (!this.fresh && !jump && this.still > 0.8) return
     const loose = this.see(s)
     if (this.fresh || jump) {
+      this.goes.fill(0)
       this.settle(loose)
       this.fresh = false
       this.left = 0
@@ -684,15 +839,21 @@ export class Cage {
         this.v.fill(0)
       } else if (dt > 0) {
         const k = 1 / (dt * this.size)
+        this.carry(1, ax, ay, az)
         this.tick(Math.min(1 / 30, dt), 0.9, loose, 0.1, 1, 0, 0, 0, ax * k, ay * k, az * k)
       }
     } else {
-      const k = dt > 1e-5 ? 0.8 / (dt * this.size) : 0
+      const k = dt > 1e-5 ? LAG / (dt * this.size) : 0
       this.left = Math.min(0.1, this.left + Math.max(0, dt))
       const steps = Math.floor(this.left / STEP + 1e-6)
       this.left -= steps * STEP
       const keep = Math.exp(-AIR * STEP)
-      for (let i = 0; i < steps; i++) this.tick(STEP, keep, loose, 0.4, 1, wx, wy, wz, ax * k, ay * k, az * k)
+      this.carry(steps, ax, ay, az)
+      if (this.rods.length) this.pressed(steps, keep, loose, wx, wy, wz, ax * k, ay * k, az * k)
+      else {
+        this.sent = this.held = NO_ROD
+        for (let i = 0; i < steps; i++) this.tick(STEP, keep, loose, 0.4, 1, wx, wy, wz, ax * k, ay * k, az * k)
+      }
       // (between two steps the waist is still on the body)
       if (!steps) for (let i = 0; i < this.cols * HELD * 3; i++) this.x[i] = this.to[i]
     }

@@ -1,6 +1,7 @@
 import { Bone, Matrix4, Vector3, type Skeleton } from 'three'
 import { BONES, type Bone as BoneName } from '../bones'
 import type { V3 } from '../sdf'
+import { on } from '../../physics/switch'
 
 // A trouser's leg and a sleeve are wider than what is in them, and the room falls to one side: on a raised thigh the cloth
 // lies on top and hangs free below, on a hanging arm it stands clear all round. Each open end is one way to go, down and
@@ -124,6 +125,7 @@ export class Cuffs {
     const { m, u, to, q } = this
     const steps = Math.floor((this.left = Math.min(0.08, this.left + Math.max(0, dt))) / STEP)
     this.left -= steps * STEP
+    const [falls, keeps, soft, air, ends] = [on('gravity'), on('inertia'), on('soft') ? 260 : 0, on('air') ? 22 : 0, on('length')]
     for (const [j, c] of this.list.entries()) {
       m.multiplyMatrices(s.bones[c.bone].matrixWorld, s.boneInverses[c.bone])
       const e = m.elements
@@ -132,7 +134,8 @@ export class Cuffs {
       // the ground's pull, across the limb
       to.set(u.y * u.x, u.y * u.y - 1, u.y * u.z)
       const slope = to.length()
-      if (slope > 1e-3) {
+      if (!falls) to.set(0, 0, 0)
+      else if (slope > 1e-3) {
         // (what stops it is the side it leaves: how much room is there)
         const [a, b] = [-to.dot(q.copy(c.side).transformDirection(m)), -to.dot(q.copy(c.front).transformDirection(m))]
         const w = ((Math.atan2(b, a) / (Math.PI * 2)) * SPOTS + SPOTS) % SPOTS
@@ -150,11 +153,12 @@ export class Cuffs {
         // (it stays a little behind the limb, never further than there is room)
         const most = Math.max(...c.room) * size
         for (let k = 0; k < steps; k++) {
-          c.off.addScaledVector(jump, -0.25 / steps)
-          c.v.addScaledVector(q.copy(to).sub(c.off), 260 * STEP).multiplyScalar(1 - 22 * STEP)
+          if (keeps) c.off.addScaledVector(jump, -0.25 / steps)
+          else c.v.set(0, 0, 0)
+          c.v.addScaledVector(q.copy(to).sub(c.off), soft * STEP).multiplyScalar(1 - air * STEP)
           c.off.addScaledVector(c.v, STEP)
           const l = c.off.length()
-          if (l > most) c.off.multiplyScalar(most / l)
+          if (l > most && ends) c.off.multiplyScalar(most / l)
         }
       }
       const o = this.bones[j].matrixWorld.elements

@@ -3,6 +3,8 @@ import { BONES } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { Cage, type Hung } from './cage'
 import { Cuffs, type Tube } from './cuff'
+import { G } from '../../physics/formulas'
+import { on } from '../../physics/switch'
 
 // What hangs from a person swings. A skirt and a coat's tails fall by their own weight (cage.ts); long hair, tails and
 // plaits are lighter work: round the neck stand eight strands; the tip of a strand lags behind the place its corner is carried to and swings back,
@@ -11,6 +13,7 @@ import { Cuffs, type Tube } from './cuff'
 /** strands in a ring */
 const RING = 8
 const STEP = 1 / 120
+const STILL = new Vector3()
 type Strand = {
   /** the corner whose way it follows, as sculpted, and its bones */
   at: Vector3
@@ -135,7 +138,8 @@ export class Sway {
     this.cuffs = new Cuffs(tubes, skin, joints, P, BI, BW, this.share, BONES.length + this.strands.length + (this.cage?.bones.length ?? 0))
   }
   private cuffs: Cuffs | null = null
-  private cage: Cage | null = null
+  /** the cloth that hangs from the hips, to be measured */
+  cage: Cage | null = null
   /** What they sit or lie on, besides the ground: a skirt lies there too. */
   set on(k: 'chair' | 'lie' | null) {
     if (this.cage) this.cage.on = k
@@ -153,6 +157,8 @@ export class Sway {
     const steps = Math.floor((this.left = Math.min(0.08, this.left + Math.max(0, dt))) / STEP)
     this.left -= steps * STEP
     const size = s.bones[0].matrixWorld.getMaxScaleOnAxis()
+    const [falls, keeps, air, ends, solid] = [on('gravity'), on('inertia'), on('air'), on('length'), on('contact')]
+    const wind = on('wind') ? this.wind : STILL
     for (const [j, r] of this.strands.entries()) {
       if (!r) continue
       r.last.copy(r.home)
@@ -174,27 +180,28 @@ export class Sway {
       }
       const most = r.most * size
       // (it swings as long as it is)
-      const own = Math.min(260, (9.8 / Math.max(0.05, r.long * size)) * 1.5)
-      const drag = 2 * Math.sqrt(own) * 0.24
+      const own = falls ? Math.min(260, (G / Math.max(0.05, r.long * size)) * 1.5) : 0
+      const drag = air ? 2 * Math.sqrt(own) * 0.24 : 0
       // the way into the body: there it may hardly go
       const mid = m.multiplyMatrices(s.bones[r.from].matrixWorld, s.boneInverses[r.from])
       const inward = w.set(0, r.at.y, -0.02).applyMatrix4(mid).sub(r.home)
       inward.y *= 0.3
       inward.normalize()
       for (let k = 0; k < steps; k++) {
-        r.off.addScaledVector(jump, -1 / steps)
-        r.v.x += (own * (pull.x - r.off.x) - drag * r.v.x + this.wind.x) * STEP
-        r.v.y += (own * (pull.y - r.off.y) - drag * r.v.y + this.wind.y) * STEP
-        r.v.z += (own * (pull.z - r.off.z) - drag * r.v.z + this.wind.z) * STEP
+        if (keeps) r.off.addScaledVector(jump, -1 / steps)
+        else r.v.set(0, 0, 0)
+        r.v.x += (own * (pull.x - r.off.x) - drag * r.v.x + wind.x) * STEP
+        r.v.y += (own * (pull.y - r.off.y) - drag * r.v.y + wind.y) * STEP
+        r.v.z += (own * (pull.z - r.off.z) - drag * r.v.z + wind.z) * STEP
         r.off.addScaledVector(r.v, STEP)
         const into = r.off.dot(inward) - most * 0.12
-        if (into > 0) {
+        if (into > 0 && solid) {
           r.off.addScaledVector(inward, -into)
           const vi = r.v.dot(inward)
           if (vi > 0) r.v.addScaledVector(inward, -vi)
         }
         const far = r.off.length()
-        if (far > most) {
+        if (far > most && ends) {
           r.off.multiplyScalar(most / far)
           r.v.multiplyScalar(0.9)
         }

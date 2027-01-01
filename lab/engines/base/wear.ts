@@ -4,6 +4,7 @@ import { INSIDE, MATTERS, type Matter } from '../../../src/lib/sculpt/matter'
 import { dice } from './dice'
 import { leftOf, mean, STEPS, type Left, type Step } from './keep'
 import type { Thing } from './thing'
+import { on } from '../../physics/switch'
 
 // How things age and are left, and are put right again. Two numbers: `years` fade and grey, and stay; `neglect` is dirt,
 // moss, rust, cracks and pieces that hang or are gone, and work takes it back. (update-v1/WORLD-PLAN.md, section 9)
@@ -407,6 +408,7 @@ export class Pieces {
   }
   /** Is it held from the ground by what is there now? */
   held(n: number, seen = new Set<number>()): boolean {
+    if (!on('support')) return true
     if (this.stands[n] || this.isFirm(n) || this.rests(n)) return true
     seen.add(n)
     for (const q of this.around(n))

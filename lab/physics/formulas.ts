@@ -1,0 +1,30 @@
+// The formulas of the laws, each once. Everything is in metres, kilos, seconds and newtons, so that what one gives another
+// takes: the speed gravity gave goes into the blow, the softness that lets a thing sink is the one that eases it. Each is
+// held to the book by formulas.test.ts.
+
+/** gravity: metres a second, each second */
+export const G = 9.81
+/** how heavy the air is, kilos in a cube of a metre */
+const AIR = 1.2
+/** air: how much of its speed a thing keeps through a step of `h`. ½·ρ·C·A·v², asked at the step's end: it never turns one back. */
+export const keptInAir = (kg: number, area: number, speed: number, h: number, round = 1) => 1 / (1 + (0.5 * AIR * round * area * speed * h) / kg)
+/** the speed at which air holds what falls: √(2mg / ρCA) */
+export const fallsAt = (kg: number, area: number, round = 1) => Math.sqrt((2 * kg * G) / (AIR * round * area))
+/** share: two that meet weigh together 1 / (1/a + 1/b); what is fixed weighs without end */
+export const together = (a: number, b: number) => 1 / (1 / a + 1 / b)
+/** soft: two springs one on the other, newtons a metre */
+export const stiffOf = (a: number, b: number) => 1 / (1 / a + 1 / b)
+/** soft: how deep a thing at rest sinks: weight / stiffness (Hooke) */
+export const sinks = (kg: number, stiff: number) => (kg * G) / stiff
+/** blow: the most two press each other as they meet, newtons. What moves is taken in by what gives: ½mv² + m·g·x = ½k·x², F = k·x. */
+export const blowOf = (kg: number, speed: number, stiff: number, rests = 0) => {
+  const w = rests * G
+  return w + Math.sqrt(w * w + stiff * kg * speed * speed)
+}
+/** strength: what a matter of so much `holds` takes, newtons on a square centimetre. The two numbers were fitted to 59 cases
+ *  of who breaks and who does not (53 come out right). */
+export const limitOf = (holds: number) => 60 * 2.2 ** holds
+/** grip: how far what slides at `speed` goes: v² / 2μg */
+export const slides = (speed: number, grip: number) => (speed * speed) / (2 * grip * G)
+/** steps: in how many parts a move is reckoned, so that nothing goes further in one than what is thinnest there */
+export const partsOf = (way: number, thin: number, most = 8) => Math.max(1, Math.min(most, Math.ceil(way / thin)))

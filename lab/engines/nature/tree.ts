@@ -1,6 +1,7 @@
 import { merge, mixRgb, noise3, rgb, Shape, smoothstep, type SculptMaterialOptions, type V3 } from '../../../src/lib/sculpt'
 import type { Structure } from '../../../src/models/structures'
 import { dice, type Dice } from '../base/dice'
+import { on } from '../../physics/switch'
 import type { Values } from '../base/rows'
 import type { Mark, Thing } from '../base/thing'
 import { canopy, SNOW, stalk } from './crown'
@@ -296,10 +297,13 @@ export function tree(given: Values, seed: number, fine = 1): Thing {
   }
   // how thick: what each end asks for, added up on the way down
   const p = 2.3
+  const bears = on('branch')
   const cap = (i: number): number => {
     const q = nodes[i]
     if (!q.kids.length) return (q.r = q.dead ? 0.55 : 1)
     let s = 0
+    // (without it every limb is as thick as its end)
+    if (!bears) return (q.r = Math.max(...q.kids.map(cap)))
     for (const k of q.kids) s += (cap(k) * (1 + (0.5 * len(sub(nodes[k].p, q.p))) / H)) ** p
     return (q.r = s ** (1 / p))
   }

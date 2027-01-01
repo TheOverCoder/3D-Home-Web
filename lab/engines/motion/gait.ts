@@ -1,6 +1,8 @@
 import type { Figure } from './figure'
 import { clamp, frac, mix, smooth, TAU } from './math'
 import type { Pose } from './pose'
+import { G } from '../../physics/formulas'
+import { on } from '../../physics/switch'
 
 // Walking and running, written by rules. Speed and the leg's length give the step's length and its beat (as they do for
 // real people, a child's quick short steps come of themselves); each foot strikes on its heel, rolls flat, rises on its toe
@@ -98,8 +100,9 @@ export type Pace = {
 }
 /** The beat for a speed (metres a second, as the world sees it). */
 export function paceOf(f: Figure, m: Manner, speed: number, out: Pace) {
-  const L = f.leg * f.tall
-  const g = 9.81
+  // (without the law of the leg's length all step as a grown one does)
+  const L = on('pace') ? f.leg * f.tall : 0.8
+  const g = G
   const v = Math.abs(speed) / Math.sqrt(g * L)
   const run = smooth(0.66, 0.84, v)
   // (a skirt that holds the knees: shorter, quicker steps; it matters more the longer the step)

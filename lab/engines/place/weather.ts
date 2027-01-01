@@ -3,6 +3,7 @@ import { setSculptSeason, setSculptWet } from '../../../src/lib/sculpt/material'
 import { lookOf } from '../../../src/scene/weatherLook'
 import { dice } from '../base/dice'
 import type { SeasonId } from '../../../src/farm/season'
+import { on } from '../../physics/switch'
 
 // The weather over a place: what falls (one mesh of streaks or flakes that goes with the camera, moved by the graphics card),
 // how wet everything is, and the season on it (snow on what faces the sky, the leaves', the lawn's colour).
@@ -101,7 +102,7 @@ export class Weather {
     const to = (v: number, goal: number, secs: number) => v + Math.max(-dt / secs, Math.min(dt / secs, goal - v))
     const cold = this.season === 'winter'
     this.falls = to(this.falls, this.rain, SOON)
-    this.wet = to(this.wet, cold ? 0 : this.rain, this.rain ? WET : DRY)
+    this.wet = to(this.wet, cold || !on('wet') ? 0 : this.rain, this.rain ? WET : DRY)
     // (snow lies all winter, and more as it falls)
     this.lies = to(this.lies, cold && this.rain ? 1 : 0, this.rain ? WET : DRY)
     const shown = `${this.season} ${this.lies.toFixed(3)}`
