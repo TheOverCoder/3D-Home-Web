@@ -14,8 +14,9 @@ export type Mannequin = {
   info: { joints: Record<BoneName, V3>; tall: number; head?: number }
   root?: Object3D
   clear?: number
-  /** what hangs on them (../../people/engine/sway.ts); `gives`: how far that held each hand off in the last frame */
-  sway?: { on: 'chair' | 'lie' | null; gives?: readonly [V3, V3] | null }
+  /** what hangs on them (../../people/engine/sway.ts); `gives`: how far that held each hand off in the last frame;
+   *  `lend`: it is told how far each was moved for it (the world's metres), and whether the hand has nothing to do */
+  sway?: { on: 'chair' | 'lie' | null; gives?: readonly [V3, V3] | null; lend?: (hands: readonly { by: V3; free: boolean }[]) => void }
   recipe?: { shape?: Partial<Shape>; face?: Partial<Record<Feature, number>>; parts?: Record<string, { id: string } | undefined> }
 }
 

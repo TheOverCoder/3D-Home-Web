@@ -1,4 +1,4 @@
-import { Bone, Matrix4, type Skeleton } from 'three'
+import { Bone, Matrix4, Quaternion, Vector3, type Skeleton } from 'three'
 import { BONES, type Bone as BoneName } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { baseBody } from './shape'
@@ -126,6 +126,23 @@ const FINE = 4
 const SLICE = 0.01
 /** how far about a hand cloth is looked at */
 const REACH = 0.16
+/** a hand that lies: how high its wrist, its knuckles and its finger tips lie (from the bone to what is under them; the wrist higher
+ *  than it is thick, for the arm goes on up from it), how much cloth is under it, and from how near to the leg it was sent there to rest */
+const RESTS = [0.05, 0.013, 0.009] as const
+const LAID = 0.01
+const SENT = 0.015
+const NOTHING: readonly { by: ArrayLike<number>; free: boolean }[] = [
+  { by: [0, 0, 0], free: true },
+  { by: [0, 0, 0], free: true },
+]
+const [AT, SCALE, A1, B1, WAY, C1] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()]
+const [TURN, WAS, NOW, GO] = [new Quaternion(), new Quaternion(), new Quaternion(), new Quaternion()]
+const AXES = new Matrix4()
+/** How something is turned whose length goes `way`, and whose face looks as near to `face` as it can. */
+function frameOf(way: Vector3, face: Vector3, into: Quaternion) {
+  face.addScaledVector(way, -face.dot(way)).normalize()
+  return into.setFromRotationMatrix(AXES.makeBasis(way, face, C1.crossVectors(way, face)))
+}
 /** what a fold keeps of itself when it is pressed flat */
 const FOLD = 0.006
 
@@ -746,6 +763,105 @@ export class Cage {
     this.of = of
     return Float64Array.from(out)
   }
+  /** how far whoever moves the arms has each hand off the place it was sent to (the world's metres), and whether it is empty */
+  lent: readonly { by: ArrayLike<number>; free: boolean }[] = NOTHING
+  /** how much of each hand's weight lies on what is under it */
+  private readonly lies = [0, 0]
+  /** how far each hand still is from lying there (the world's metres) */
+  private readonly down: [V3, V3] = [[0, 0, 0], [0, 0, 0]] // prettier-ignore
+  /** how far the wrist, the knuckles and the tips have come down by now: a hand has a weight, and goes there at its own pace */
+  private readonly fell = [new Float64Array(9), new Float64Array(9)]
+  /** A hand that was sent to what is solid lies there by its weight: it does not stand stiff on the first point that touches,
+   *  but turns round it, and then the fingers round their joint, until each rests. So the wrist, the knuckles and the tips are
+   *  a chain of three that falls on the legs, with the cloth between: each as long as it is, and as near as its own round lets it. */
+  private lie(s: Skeleton, dt: number) {
+    const { size } = this
+    const first = on('first')
+    for (const [i, b] of ARMS.entries()) {
+      const to = this.down[i].fill(0)
+      const lent = this.lent[i]
+      if (!lent?.free || !on('rest')) {
+        this.lies[i] = 0
+        this.fell[i].fill(0)
+        continue
+      }
+      const [, w, f] = b
+      const m = s.bones[f].matrixWorld.elements
+      s.bones[w].matrixWorld.decompose(AT, TURN, SCALE)
+      const at = [AT.toArray(), [m[12], m[13], m[14]], [0, 1, 2].map((t) => m[12 + t] + m[t] * this.tips[i][0] + m[4 + t] * this.tips[i][1])].map((p): V3 => [p[0] / size, p[1] / size, p[2] / size]) // prettier-ignore
+      // (by where it was sent, and not by where it was held off to: else nothing would ever lift it)
+      let [sent, under] = [9, 0]
+      for (const [k, p] of at.entries()) {
+        const d = this.nearest(p[0] - lent.by[0] / size, p[1] - lent.by[1] / size, p[2] - lent.by[2] / size) - RESTS[k] * this.hand
+        if (d < sent) [sent, under] = [d, OUT[1]]
+      }
+      // (its weight goes down: it lies on what is under it, and on no side of a leg)
+      const press = Math.min(1, Math.max(0, (SENT - sent) / SENT)) * smooth(0.35, 0.75, under)
+      const lies = (this.lies[i] += (press - this.lies[i]) * (this.fresh ? 1 : 1 - Math.exp(-dt / 0.12)))
+      if (lies < 0.01) continue
+      // ── the chain falls ──
+      const long = [0, 1].map((k) => Math.hypot(at[k + 1][0] - at[k][0], at[k + 1][1] - at[k][1], at[k + 1][2] - at[k][2]))
+      const falls = at.map((p): V3 => [...p])
+      const up: V3[] = at.map(() => [0, 1, 0])
+      const e = s.bones[b[0]].matrixWorld.elements
+      const arm = [0, 1, 2].map((t) => e[12 + t] / size + (at[0][t] - e[12 + t] / size) * 0.45)
+      for (let k = 0; k < 3; k++) {
+        if (k === 1) this.leant(at[0], falls[0], arm)
+        for (let round = 0; round < 6; round++) {
+          const p = falls[k]
+          const off = RESTS[k] * this.hand + SKIN + LAID - this.nearest(p[0], p[1], p[2])
+          // (that it is not in the leg is another law's: this one only lets it down)
+          const by = first ? off : Math.min(0, off)
+          for (let t = 0; t < 3; t++) p[t] += (up[k][t] = OUT[t]) * by
+          if (!k) continue
+          const q = falls[k - 1]
+          const l = long[k - 1] / Math.max(1e-6, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]))
+          for (let t = 0; t < 3; t++) p[t] = q[t] + (p[t] - q[t]) * l
+        }
+      }
+      const pace = this.fresh ? 1 : 1 - Math.exp(-dt / 0.1)
+      for (const [k, p] of falls.entries()) for (let t = 0; t < 3; t++) p[t] = at[k][t] + (this.fell[i][k * 3 + t] += (p[t] - at[k][t] - this.fell[i][k * 3 + t]) * pace)
+      for (let t = 0; t < 3; t++) to[t] = (falls[0][t] - at[0][t]) * size * lies
+      // ── and the bones with it: the palm towards what it lies on ──
+      const palm = i ? 1 : -1
+      for (const k of [0, 1]) {
+        const o = s.bones[b[k + 1]]
+        o.matrixWorld.decompose(AT, TURN, SCALE)
+        A1.set(...at[k + 1]).sub(B1.set(...at[k]))
+        if (k) A1.copy(WAY.set(this.tips[i][0], this.tips[i][1], 0)).applyQuaternion(TURN)
+        frameOf(A1.normalize(), B1.set(palm, 0, 0).applyQuaternion(TURN), WAS)
+        A1.set(...falls[k + 1])
+          .sub(B1.set(...falls[k]))
+          .normalize()
+        frameOf(A1, B1.set(-up[k][0] - up[k + 1][0], -up[k][1] - up[k + 1][1], -up[k][2] - up[k + 1][2]), NOW)
+        GO.identity().slerp(NOW.multiply(WAS.invert()), lies)
+        const held = o.parent!.getWorldQuaternion(WAS)
+        o.quaternion.copy(held.invert().multiply(GO.multiply(TURN)))
+        o.updateMatrixWorld(true)
+      }
+    }
+  }
+  /** A wrist that goes down takes the forearm with it, and that may meet the body first: then it goes no further. */
+  private leant(from: V3, to: V3, arm: number[]) {
+    const room = ROUND[0][0] * this.hand + SKIN + LAID
+    const way = [0, 1, 2].map((t) => to[t] - from[t])
+    const off = (u: number) => this.nearest(arm[0] + way[0] * 0.45 * u, arm[1] + way[1] * 0.45 * u, arm[2] + way[2] * 0.45 * u)
+    const was = off(0)
+    let u = 1
+    while (u > 0.01 && off(u) < Math.min(room, was)) u -= 0.125
+    for (let t = 0; t < 3; t++) to[t] = from[t] + way[t] * Math.max(0, u)
+  }
+  /** How far a place is from the nearest of the legs and the hips (`OUT`: the way off it). */
+  private nearest(x: number, y: number, z: number) {
+    let l = 9
+    for (let k = 0; k < K; k++) {
+      const d = far(x, y, z, this.solids, k * W)
+      if (d >= l) continue
+      l = d
+      OUT.set(N)
+    }
+    return l
+  }
   /** To measure: their own arms and what else presses it, as solids where they are seen now (`RW` numbers each). */
   pressing(s: Skeleton): Arr {
     const now = this.rodsNow(s)
@@ -796,7 +912,7 @@ export class Cage {
     for (const q of this.off) q.fill(0)
     for (let j = 0; j < many; j++) {
       const q = this.off[of[j]]
-      for (let t = 0; t < 3; t++) q[t] = (h[j * RW + t] - now[j * TOLD + t]) * size
+      for (let t = 0; t < 3; t++) q[t] = (h[j * RW + t] - now[j * TOLD + t]) * size + this.down[of[j]][t]
     }
   }
   /** A rod moved, and with it all that is of one piece with it. */
@@ -986,8 +1102,9 @@ export class Cage {
     const moved = this.moved(s)
     this.still = moved || wx || wy || wz ? 0 : this.still + dt
     // (at rest it sleeps)
-    if (!this.fresh && !jump && this.still > 0.8) return
+    if (!this.fresh && !jump && this.still > 0.8) return this.lie(s, dt)
     const loose = this.see(s)
+    this.lie(s, dt)
     if (this.fresh || jump) {
       this.goes.fill(0)
       this.settle(loose, s)

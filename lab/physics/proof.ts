@@ -27,6 +27,7 @@ const HIDES: Record<string, string> = {
   'hair inertia+air': 'it never swung',
   'hair air+wind': 'it swings on from her own stop, to the side the wind would blow',
   'skirt gravity+contact': 'nothing presses it down into the legs',
+  'skirt first+rest': 'the hand is in the leg, and so on the cloth there',
   'skirt length+contact': 'it stretches away from the legs',
 }
 

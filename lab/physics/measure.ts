@@ -26,6 +26,9 @@ function flat(x: number, y: number, z: number, c: ArrayLike<number>, o: number) 
 }
 /** The same for hands (`Cage.pressing`); less than nothing: how far the cloth is from them. */
 export const deepInHands = (c: Cage, hands: ArrayLike<number>) => deepest(c, hands.length / RW, (x, y, z, k) => flat(x, y, z, hands, k * RW))
+/** How far the worst of a hand's two pieces, its palm and its fingers, is from the cloth under it, millimetres (each arm has
+ *  three solids, the first of them the forearm). */
+export const handFloats = (c: Cage, arm: ArrayLike<number>) => Math.max(...[1, 2].map((k) => -deepInHands(c, Array.from(arm).slice(k * RW, (k + 1) * RW))))
 /** How far hands stay from the legs, millimetres (less than nothing: in them). */
 export function handsOff(c: Cage, hands: ArrayLike<number>): number {
   let near = 9

@@ -35,6 +35,15 @@ const idle = () =>
     else setTimeout(() => start(() => 0), 40)
   })
 
+/** When there is time for a piece of work that cannot be cut up. False: `go` said no meanwhile. */
+export async function spare(go: () => boolean): Promise<boolean> {
+  do {
+    await idle()
+    if (!go()) return false
+  } while (!isQuiet())
+  return true
+}
+
 /** Goes through it to its end. Null: `go` said no in its middle. */
 export async function quietly<R>(g: Generator<void, R>, go: () => boolean, by: { idle: () => Promise<() => number>; quiet: () => boolean } = { idle, quiet: isQuiet }): Promise<R | null> {
   for (;;) {

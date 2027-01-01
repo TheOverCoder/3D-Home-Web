@@ -51,6 +51,9 @@ export class Sway {
   get gives(): Cage['off'] | null {
     return this.cage?.off ?? null
   }
+  lend(hands: Cage['lent']) {
+    if (this.cage) this.cage.lent = hands
+  }
   /** What they sit or lie on, besides the ground: a skirt lies there too. */
   set on(k: 'chair' | 'lie' | null) {
     if (this.cage) this.cage.on = k

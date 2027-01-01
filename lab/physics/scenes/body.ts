@@ -12,7 +12,7 @@ import type { Struck } from '../../engines/motion/struck'
 import type { World } from '../world'
 import { toolOf } from '../../engines/tools/engine'
 import { BODIES, CUT, doll } from '../doll'
-import { deepIn, deepInHands, handsOff, LEGS } from '../measure'
+import { deepIn, deepInHands, handFloats, handsOff, LEGS } from '../measure'
 import { cm, mps, type Claim, type Run, type Scene } from './shape'
 
 // The scenes of people: the real movement, the real cloth and hair. Measured on a doll (bones and the round of a body); the
@@ -105,6 +105,8 @@ export const ease = (k: number) => {
 }
 const mm = (v: number) => `${v.toFixed(0)} מ״מ`
 
+/** how far a hand that lies may be from the cloth, somewhere on it */
+const LIES = 15
 const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
   people(
     k ? `skirt-${k}` : 'skirt',
@@ -113,7 +115,7 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
     4.6,
     [{ body: 'slim', cut, says: `skirt-${cut}`, how: {} }],
     ([a]) => {
-      let [deep, long, on, hands, off] = [0, 0, 0, -99, 0]
+      let [deep, long, on, hands, off, floats] = [0, 0, 0, -99, 0, 0]
       let was: number[] = []
       return {
         each: (t) => {
@@ -136,6 +138,7 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
             const each = [0, 1].map((s) => deepInHands(c, both.subarray((s * both.length) / 2, ((s + 1) * both.length) / 2)))
             hands = Math.max(hands, ...each)
             off = Math.max(off, ...each.map((d) => -d))
+            floats = Math.max(floats, ...[0, 1].map((s) => handFloats(c, both.subarray((s * both.length) / 2, ((s + 1) * both.length) / 2))))
           }
           if (t < 3) was = hem
           if (t > 3.2 && t < 3.5) on = Math.max(on, hem.map((v, k) => v - was[k]).sort((p, q) => p - q)[Math.floor(hem.length * 0.75)])
@@ -146,6 +149,7 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
           cut === 'short'
             ? { says: 'הידיים על הרגליים, ולא בתוך הבד', ok: hands < 10, got: mm(Math.max(0, hands)), needs: [] }
             : { says: 'שתי הידיים מונחות על הבד ולא בתוכו', ok: hands < 10 && off < 15, got: off < 15 ? mm(Math.max(0, hands)) : `הבד נפל מהן ${mm(off)}`, needs: ['contact'] },
+          ...(cut === 'short' ? [] : [{ says: 'כף היד והאצבעות שוכבות עליו ולא מרחפות', ok: floats < LIES, got: `מרווח ${mm(floats)}`, needs: ['rest'] } satisfies Claim]),
           { says: 'הבד לא נמתח כמו גומי', ok: long < 1.35, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
           // (what is sat on stays; the rest of it goes on)
           ...(cut === 'short' ? [] : [{ says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.015, got: cm(on), needs: ['inertia'] } satisfies Claim]),
@@ -164,7 +168,7 @@ const pats = (secs: number, kind: string, k: number) =>
     4.4,
     [{ body: 'slim', cut: 'knee', says: 'skirt-knee', how: { rest: 'chair' } }],
     ([a]) => {
-      let [into, leg, hand] = [0, 0, 9e3]
+      let [into, leg, hand, floats] = [0, 0, 9e3, 0]
       return {
         each: (t) => {
           // (it is sent a finger over the bone: well into the leg, and into whatever lies on it)
@@ -183,9 +187,11 @@ const pats = (secs: number, kind: string, k: number) =>
           into = Math.max(into, deepInHands(c, hands))
           leg = Math.max(leg, deepIn(c, c.solids, LEGS))
           hand = Math.min(hand, handsOff(c, hands))
+          if (t > 2 && t < 3.2) floats = Math.max(floats, handFloats(c, hands.subarray(hands.length / 2)))
         },
         claims: () => [
           { says: 'היד נעצרת על הרגל ולא נכנסת אליה', ok: hand > 0, got: hand > 0 ? `רווח ${mm(hand)}` : `נכנסה ${mm(-hand)}`, needs: ['first'] },
+          { says: 'כף היד והאצבעות שוכבות על הבד ולא מרחפות', ok: floats < LIES, got: `מרווח ${mm(floats)}`, needs: ['rest'] },
           { says: 'הבד נשאר ביניהן, ולא נכנס לאף אחת מהן', ok: into < 10 && leg < 12, got: `ביד ${mm(into)}, ברגל ${mm(leg)}`, needs: ['contact', 'surface'] },
         ],
       }

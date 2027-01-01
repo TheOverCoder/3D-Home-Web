@@ -21,6 +21,7 @@ export const LAWS = [
   'pace',
   'effort',
   'support',
+  'rest',
   'branch',
   'wet',
   'turn',

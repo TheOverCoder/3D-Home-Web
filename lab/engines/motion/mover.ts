@@ -460,6 +460,7 @@ export class Mover {
     this.act = act
     this.posture = posture
     this.body.write(person)
+    person.sway?.lend?.(this.lends())
     if (person.sway) person.sway.on = this.walking ? null : this.posture === 'chair' ? 'chair' : this.posture === 'lie' ? 'lie' : null
     if (this.ground === 'leads' && person.root) {
       person.root.position.set(this.place.x, this.place.y, this.place.z)
@@ -508,6 +509,12 @@ export class Mover {
   }
   /** Where a hand is held off by the cloth under it: it is on that cloth, and not in it. */
   private readonly yields = [arr(3), arr(3)]
+  /** What the cloth is told of each hand: how far it was moved for it, and whether it may lie there (it has nothing to do). */
+  private lends() {
+    const [sn, cs] = [Math.sin(this.place.yaw), Math.cos(this.place.yaw)]
+    const { tall } = this.figure
+    return this.yields.map(([x, h, z]) => ({ by: [(x * cs + z * sn) * tall, h * tall, (z * cs - x * sn) * tall] as V3, free: !this.thing && !this.act?.clip && !this.walking }))
+  }
   private givesWay(dt: number, both: boolean) {
     const { body, yields: y, place, figure: f } = this
     const gives = this.fresh ? null : this.who?.sway?.gives

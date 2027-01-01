@@ -125,6 +125,26 @@ export class Things {
   private aspect(w: number, h: number) {
     return this.halves ? (this.halves.over ? (2 * w) / h : w / (2 * h)) : w / h
   }
+  private readonly early: [THREE.Object3D, () => void][] = []
+  /** Readies something for the stage while what is on it goes on: the card learns how it is drawn, and draws it once where
+   *  nobody sees (a program is only whole, and a shape only sent, when it is first drawn). */
+  async ready(root: THREE.Object3D) {
+    await this.r.compileAsync(root, this.cam, this.scene)
+    await new Promise<void>((ok) => this.early.push([root, ok]))
+  }
+  private unseen() {
+    const next = this.early.shift()
+    if (!next) return
+    const [root, ok] = next
+    // (one point of the picture, and the frame itself is drawn over it at once)
+    this.r.setScissorTest(true)
+    this.r.setScissor(0, 0, 1, 1)
+    this.scene.add(root)
+    this.r.render(this.scene, this.cam)
+    this.scene.remove(root)
+    this.r.setScissorTest(false)
+    ok()
+  }
   private size = ''
   /** the canvas on the page (its own pixels), as last drawn */
   wide = 1
@@ -150,6 +170,7 @@ export class Things {
     this.was = now
     this.orbit.autoRotate = this.spin > 0 && !this.step
     this.orbit.update()
+    this.unseen()
     if (!this.halves) return this.r.render(this.scene, this.cam)
     const { over, half } = this.halves
     this.r.setScissorTest(true)

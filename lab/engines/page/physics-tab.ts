@@ -13,6 +13,7 @@ import { act, choice, range, toggle, type Item } from './field'
 import { Link, OF, Ref, type Entry, type Subject } from './info'
 import { CODE, rows } from './laws'
 import { resets } from './reset'
+import { spare } from './quiet'
 import { castOf, dressed, Showing, type AnyScene } from './showing'
 import type { Things } from './things'
 import { $, el, keep, kept, still } from './ui'
@@ -84,7 +85,7 @@ export class Physics {
   private tried: Tried[] = []
   private trying = 0
   private everywhere = false
-  private readonly people = new Map<string, Person>()
+  private readonly people = new Map<string, Promise<Person>>()
   private turn = 0
   private s: Things | null = null
   /** a law that is asked for from another tab */
@@ -220,18 +221,15 @@ export class Physics {
     const sides = much.size ? [ALL, much] : [ALL]
     const who: Person[][] = []
     if (cast.length) {
-      const store = await this.store()
-      for (const [side] of sides.entries())
-        for (const [k, p] of cast.entries()) {
-          const key = `${p.body} ${p.says} ${side} ${k}`
-          if (!this.people.has(key)) {
-            this.busy(true)
-            this.people.set(key, await dressed(store, p))
-          }
-          if (n !== this.turn) return this.busy(false)
-          ;(who[side] ??= []).push(this.people.get(key)!)
-        }
-      this.busy(false)
+      // (most are made by now: it is said only of who is not)
+      const late = setTimeout(() => this.busy(true), 150)
+      try {
+        for (const [side] of sides.entries()) who.push(await Promise.all(cast.map((p, k) => this.one(s, p, side, k))))
+      } finally {
+        clearTimeout(late)
+        if (n === this.turn) this.busy(false)
+      }
+      if (n !== this.turn) return
     }
     this.drop()
     const seen = new Set<LawId>()
@@ -244,6 +242,32 @@ export class Physics {
     for (const l of seen) this.acts.add(l)
     this.frame()
     this.paint()
+    void this.ahead(s, n)
+  }
+  /** Someone of a scene, for one of its two showings: made once, and drawn only when the screen's card knows how. */
+  private one(s: Things, p: Part, side: number, k: number): Promise<Person> {
+    const key = `${p.body} ${p.says} ${side} ${k}`
+    let q = this.people.get(key)
+    if (!q) {
+      q = this.store().then(async (store) => {
+        const made = await dressed(store, p)
+        // (the first of them waits for the card here, while what is on the stage goes on; the rest are of the same material)
+        await s.ready(made.root)
+        return made
+      })
+      q.catch(() => this.people.delete(key))
+      this.people.set(key, q)
+    }
+    return q
+  }
+  /** Whoever the other scenes will ask for, made while nobody waits: first the second one of this scene, for a law that is put out. */
+  private async ahead(s: Things, n: number) {
+    const of = (q: AnyScene, side: number) => castOf(q).map((p, k) => [p, side, k] as const)
+    for (const [p, side, k] of [...of(this.scene, 1), ...SCENES.flatMap((q) => of(q, 0))]) {
+      if (this.people.has(`${p.body} ${p.says} ${side} ${k}`)) continue
+      if (!(await spare(() => n === this.turn))) return
+      await this.one(s, p, side, k).catch(() => {})
+    }
   }
   /** All of it in the picture; two of them one beside the other, and what is wide one over the other. */
   private frame() {
