@@ -10,7 +10,16 @@ import { outOf, World, type Body as WorldBody, type Thing } from '../world'
 
 const KG = 58
 type Most = ReturnType<Struck['recoil']['look']>
-type Seen = { it: WorldBody; world: World; gap: number; on: boolean; most: Most; /** how high it came back up after it hit */ up: number }
+type Seen = {
+  it: WorldBody
+  world: World
+  gap: number
+  on: boolean
+  most: Most
+  /** how many steps it took to stay up, and how far those went (metres) */ steps: number
+  went: number
+  /** how high it came back up after it hit */ up: number
+}
 type What = {
   kind: string
   says: string
@@ -73,6 +82,21 @@ const KINDS: What[] = [
       { says: 'הברכיים מתקפלות תחתיו', ok: q.most.knees > 0.01, got: `היא יורדת ${cm(q.most.knees)}`, needs: ['recoil', 'contact', 'gravity'] },
       { says: 'והגוף נוטה לצד שלו', ok: q.most.trunk > 0.015, got: deg(q.most.trunk), needs: ['recoil', 'contact', 'gravity'] },
       startles(q),
+      { says: 'היא נשארת על הרגליים במקום', ok: q.steps === 0, got: q.steps ? `${q.steps} צעדים` : 'בלי צעד', needs: [] },
+    ],
+  },
+  {
+    kind: 'שק כבד על הכתף',
+    says: 'אותו שק, 40 קילו. המשקל יוצא מעל הרגליים שלה, והיא עושה צעד לצד כדי לא ליפול.',
+    thing: { is: 'cotton', kg: 40, size: [0.15, 0.18, 0.12], touch: 1000 },
+    look: 'sack',
+    on: 'shoulder',
+    high: 0.2,
+    claims: (q) => [
+      stops(q, 'הכתף', 0.03),
+      { says: 'הברכיים מתקפלות יותר מאשר מ־15 קילו', ok: q.most.knees > 0.025, got: `היא יורדת ${cm(q.most.knees)}`, needs: ['recoil', 'contact', 'gravity'] },
+      { says: 'היא עושה צעד לצד של המשקל', ok: q.steps > 0 && q.went > 0.08, got: q.steps ? `${q.steps === 1 ? 'צעד אחד' : `${q.steps} צעדים`}, ${cm(q.went)}` : 'בלי צעד', needs: ['balance', 'contact', 'gravity'] }, // prettier-ignore
+      startles(q),
     ],
   },
   {
@@ -121,6 +145,8 @@ export const HIT: readonly PeopleScene[] = KINDS.map(
     const aside = q.on === 'head' ? 0 : head.size.x + wide + 0.01
     const top = q.on === 'head' ? head.at.y + head.size.y : world.of('shoulderL').at.y + world.of('shoulderL').size.x
     const it = world.add({ ...q.thing, id: 'it', at: [head.at.x + aside, top + q.high + tall, q.on === 'head' ? head.at.z : world.of('armL').at.z] })
+    a.mover.ground = 'leads'
+    struck.goes = (x, z) => a.mover.slip(x, z)
     const most: Most = { shoulder: 0, trunk: 0, head: 0, knees: 0, fright: 0 }
     let [gap, when, up, low] = [9, 0, 0, 9]
     world.heard = (p, q) => {
@@ -139,7 +165,7 @@ export const HIT: readonly PeopleScene[] = KINDS.map(
         low = Math.min(low, it.at.y)
         if (world.time - when < 0.6) up = Math.max(up, it.at.y - low)
       },
-      claims: () => q.claims({ it, world, gap, on: !!when, most, up }),
+      claims: () => q.claims({ it, world, gap, on: !!when, most, up, steps: struck.balance.steps, went: Math.hypot(a.root.position.x, a.root.position.z) }),
     }
   }, { of: 'person', kind: q.kind }), // prettier-ignore
 )

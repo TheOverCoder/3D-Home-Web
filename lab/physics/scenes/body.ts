@@ -86,7 +86,7 @@ export function people(id: string, name: string, says: string, secs: number, cas
           for (const a of actors) {
             const x = a.root.position.x
             a.mover.step(a.who, t, dt)
-            a.root.position.x = x
+            if (a.mover.ground === 'stays') a.root.position.x = x
             a.root.updateMatrixWorld(true)
             if (a === actors[0]) meets?.struck.step(dt)
             a.sway.on = a.mover.posture === 'chair' ? 'chair' : null

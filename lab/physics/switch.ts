@@ -29,6 +29,7 @@ export const LAWS = [
   'turn',
   'bounce',
   'recoil',
+  'balance',
   'float',
 ] as const
 export type LawId = (typeof LAWS)[number]

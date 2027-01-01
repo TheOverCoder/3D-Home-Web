@@ -2,11 +2,12 @@ import { Quaternion, Vector3, type Object3D, type SkinnedMesh } from 'three'
 import type { Bone as BoneName } from '../../people/bones'
 import type { Body, World } from '../../physics/world'
 import type { Mannequin } from './figure'
+import { Balance } from './balance'
 import { Recoil } from './recoil'
 
 // Someone stands among things that fall, roll and fly: each part of the body is a round thing of the same world, where its
 // bones are in this very frame. What meets it meets the body itself, by the laws of every other thing; what is pushed into it
-// goes to ./recoil.ts, and the body gives.
+// goes to ./recoil.ts, and the body gives; and to ./balance.ts, and if it was too much for where they stand, they step.
 
 /** From a bone to a bone (or `up` from it), how thick (metres of a middle body, dressed), and what of them it moves. Of someone who
  *  is drawn it is measured on them, with their clothes and hair; this is for the bare bones of a test, and where to look first. */
@@ -54,6 +55,9 @@ function thick(who: Mannequin, mesh: SkinnedMesh): Map<Limb, number> {
 
 export class Struck {
   readonly recoil: Recoil
+  readonly balance: Balance
+  /** whoever moves them is told here how far their feet have to go (the world's metres) */
+  goes: ((x: number, z: number) => void) | null = null
   private readonly limbs: { o: Limb; b: Body }[]
   constructor(
     private readonly who: Mannequin,
@@ -63,6 +67,7 @@ export class Struck {
   ) {
     const rounds = mesh && thick(who, mesh)
     this.recoil = new Recoil(who, kg)
+    this.balance = new Balance(kg, who.info.tall)
     const { tall } = who.info
     this.limbs = LIMBS.map((o) => {
       this.place(o)
@@ -93,9 +98,17 @@ export class Struck {
       this.world.lead(b, A, Q, dt)
     }
     this.world.run(dt, each)
+    const feet = A.setFromMatrixPosition(this.who.root!.matrixWorld)
     for (const { o, b } of this.limbs) {
-      if (b.push.lengthSq()) this.recoil.hit(o.of, b.pushAt, b.push)
+      if (b.push.lengthSq()) {
+        this.recoil.hit(o.of, b.pushAt, b.push)
+        this.balance.hit(D.copy(b.pushAt).sub(feet), b.push)
+      }
       b.push.set(0, 0, 0)
     }
+    if (!this.goes) return
+    const e = this.who.root!.matrixWorld.elements
+    const { x, z } = this.balance.step(dt, Math.atan2(e[8], e[10]), D)
+    if (x || z) this.goes(x, z)
   }
 }

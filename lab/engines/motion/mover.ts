@@ -404,6 +404,11 @@ export class Mover {
   settled() {
     Object.assign(this.way, this.manner)
   }
+  /** The ground under them went so far on (metres of the world): the feet step after it. */
+  slip(x: number, z: number) {
+    this.place.x += x
+    this.place.z += z
+  }
   /** Straight to a place, with no step on the way. */
   put(x: number, z: number, yaw: number, y = 0) {
     Object.assign(this.place, { x, y, z, yaw })
