@@ -11,7 +11,7 @@ import { amounts, baseBody, bend, fieldsAt, FIELDS } from './shape'
 import { FEATURES, featuresAt, MOVES, movesAt } from './faceFields'
 import { makeHead } from './head'
 import { front } from '../headKit'
-import { diceOf } from './looks'
+import { diceOf, slimmed } from './looks'
 import { frameAt, HERS, HIS, isGrown, isWoman, touched, TOUCHES, touchesFor, TOUCH_NAMES } from './touches'
 import { hairBy, HAIR_KINDS } from './hairs'
 
@@ -180,6 +180,15 @@ describe('a face', () => {
     }
   })
 })
+it('a face is not hollowed out by every narrow thing at once', () => {
+  const all = { chinWide: -0.24, jaw: -0.1, bones: 1.2, full: -0.5, noseUp: 1 }
+  slimmed(all)
+  expect(all.jaw).toBeCloseTo(-0.1 * (1.3 / 4))
+  expect(all.noseUp).toBe(1)
+  const one = { jaw: -0.1, bones: 0.2, full: 0.5 }
+  slimmed(one)
+  expect(one).toEqual({ jaw: -0.1, bones: 0.2, full: 0.5 })
+})
 describe('who the dice make', () => {
   const crowd = Array.from({ length: 600 }, (_, k) => anyone(cards, k * 53 + 1))
   const share = (f: (w: (typeof crowd)[number]) => unknown) => crowd.filter(f).length / crowd.length
@@ -265,13 +274,13 @@ describe('getting dressed', () => {
   })
   it('whoever was made before is still who they were: what is added takes no throw of theirs', () => {
     // (five hundred of them as they were before a hand could fix a body; without their clothes, hair and ways, which are
-    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise: the 55 who changed are not here)
+    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise, last when a face was kept from being hollow: looks.ts, slimmed)
     const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 })).filter((w) => !w.figure.is)
     expect(
       createHash('sha1')
         .update(JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)))
         .digest('hex'),
-    ).toBe('1333634562587811c704955326b464843696822f')
+    ).toBe('65be2ba40bb8fe6ff0cbfecc4a8ca4d65c289ae6')
   })
   it('a body fixed by hand is laid over the throw before hair and clothes are chosen for it', () => {
     let beards = 0

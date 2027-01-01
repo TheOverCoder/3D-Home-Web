@@ -226,6 +226,14 @@ export function rootsOf(d: Dice): [Root, Root, number] {
   return d.r() < 0.24 ? [a, d.of(l), 0.35 + 0.3 * d.r()] : [a, a, 0]
 }
 /** A face of its own: how much each feature differs from what the age and the frame give. */
+/** What makes the foot of a face narrow, and how much of each is a lot. */
+const SLIM: readonly (readonly [Feature, number])[] = [['chinWide', -0.24], ['jaw', -0.1], ['bones', 1.2], ['full', -0.5]] // prettier-ignore
+/** A narrow chin, a narrow jaw, high cheekbones and thin cheeks each make a face; all at once, by chance, hollow it out. */
+export function slimmed(f: Lean) {
+  const sum = SLIM.reduce((s, [n, lot]) => s + Math.max(0, (f[n] ?? 0) / lot), 0)
+  if (sum > SLIMMEST) for (const [n, lot] of SLIM) if ((f[n] ?? 0) / lot > 0) f[n] = (f[n]! * SLIMMEST) / sum
+}
+const SLIMMEST = 1.3
 export function faceBy(d: Dice, [a, b, k]: [Root, Root, number], age: number): Lean {
   const out: Lean = {}
   const add = (l: Lean, by: number) => {
@@ -238,6 +246,7 @@ export function faceBy(d: Dice, [a, b, k]: [Root, Root, number], age: number): L
   const kid = Math.max(0, Math.min(1, (16 - age) / 4))
   for (const [f, v] of Object.entries(YOUNG) as [Feature, number][]) out[f] = (out[f] ?? 0) * (1 - kid + kid * v)
   // (brows whose inner ends are low look cross, and more so when they are arched: by chance nobody is cross at rest)
+  slimmed(out)
   out.browTilt = Math.min(out.browTilt ?? 0, 0.02 - 0.25 * Math.max(0, out.browArch ?? 0) - 0.15 * Math.max(0, out.ridge ?? 0))
   return out
 }

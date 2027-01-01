@@ -32,9 +32,10 @@ vec3 faced( vec3 col ) {
     vec2 c = PATCH[ int( patches ) - 8 ]; float r = length( ( f - c ) / vec2( 0.0125, 0.0155 ) ) + ( vnoise( f * 210.0 + so ) - 0.5 ) * 0.9 + ( vnoise( f * 620.0 ) - 0.5 ) * 0.25;
     col *= mix( vec3( 1.0 ), mod( seed, 2.0 ) < 0.5 ? vec3( 0.8, 0.44, 0.48 ) : vec3( 0.6, 0.45, 0.36 ), ( 1.0 - smoothstep( 0.72, 0.92, r ) ) * 0.85 );
   } else if ( patches > 0.5 ) { // skin that lost its colour: round the eyes and the mouth first, much alike on both sides
-    float near = blob( vec2( ax, f.y ), vec2( 0.034, 0.002 ), vec2( 0.022, 0.017 ) ) + blob( f, vec2( 0.0, - 0.064 ), vec2( 0.03, 0.02 ) ) + 0.6 * blob( vec2( ax, f.y ), vec2( 0.02, 0.055 ), vec2( 0.02, 0.014 ) );
-    vec2 q = vec2( ax + 0.3 * f.x, f.y + 0.12 * f.x ); float n = vnoise( q * 95.0 + so ) + 0.4 * vnoise( q * 260.0 + so ); float th = 1.62 - 0.13 * patches;
-    col = mix( col, max( col, vec3( 0.82, 0.57, 0.44 ) ), 0.92 * smoothstep( th - 0.05, th + 0.05, n + 0.75 * near ) * smoothstep( - 0.112, - 0.1, f.y ) ); }
+    float near = blob( vec2( ax, f.y ), vec2( 0.034, 0.002 ), vec2( 0.022, 0.017 ) ) + 0.75 * blob( f, vec2( 0.0, - 0.064 ), vec2( 0.036, 0.024 ) ) + 0.6 * blob( vec2( ax, f.y ), vec2( 0.02, 0.055 ), vec2( 0.02, 0.014 ) );
+    vec2 q = vec2( ax + 0.3 * f.x, f.y + 0.12 * f.x ); float n = vnoise( q * 62.0 + so ) + 0.22 * vnoise( q * 210.0 + so ); float th = 1.5 - 0.1 * patches;
+    float lips = smoothstep( 1.25, 0.8, length( ( f - vec2( 0.0, - 0.0645 ) ) / vec2( 0.029, 0.0125 ) ) ); // (they keep most of theirs)
+    col = mix( col, max( col, vec3( 0.82, 0.57, 0.44 ) ), 0.84 * ( 1.0 - 0.75 * lips ) * smoothstep( th - 0.05, th + 0.05, n + 0.75 * near ) * smoothstep( - 0.112, - 0.1, f.y ) ); }
   float lid = floor( ca / 16.0 ) / 15.0 * exp( - pow( ( ax - 0.034 ) / 0.0185, 2.0 ) - pow( ( f.y - 0.0125 ) / 0.0085, 2.0 ) ); col = mix( col, vC.rgb * vC.rgb, min( 0.85, lid * 1.1 ) );
   if ( vT.x > 0.5 ) { // freckles: over the nose and the cheeks, no two alike
     float where = max( blob( vec2( ax, f.y ), vec2( 0.034, - 0.02 ), vec2( 0.021, 0.013 ) ), 0.95 * blob( f, vec2( 0.0, - 0.014 ), vec2( 0.014, 0.015 ) ) ); if ( vT.x > 170.0 ) where = max( where, ( vT.x - 170.0 ) / 85.0 * 0.26 * smoothstep( - 0.1, - 0.05, f.y ) );
