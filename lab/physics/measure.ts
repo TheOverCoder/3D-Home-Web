@@ -1,4 +1,4 @@
-import { RW, type Cage } from '../people/engine/cage'
+import { HELD, RW, type Cage } from '../people/engine/cage'
 
 // How the cloth lies, measured on all of its face and not at its points: for the claims, never for the engine.
 
@@ -15,7 +15,8 @@ const FINE = 8
 export const deepIn = (c: Cage, solids: ArrayLike<number>, n = solids.length / W) =>
   Math.max(
     0,
-    deepest(c, n, (x, y, z, k) => out(x, y, z, solids, k * W)),
+    // (under a thigh that is sat on, flesh is flat: there cloth lies on the seat, and in no one)
+    deepest(c, n, (x, y, z, k) => out(x, y, z, solids, k * W) * (y < solids[k * W + 1] ? 1 - c.sat(x, y, z) : 1)),
   )
 /** out of a flat one: as out of a rod, aside by no more than half its width */
 function flat(x: number, y: number, z: number, c: ArrayLike<number>, o: number) {
@@ -41,7 +42,8 @@ function deepest(c: Cage, n: number, off: (x: number, y: number, z: number, k: n
   let deep = -9
   for (let o = 0; o < cell.length; o += 4)
     for (let a = 0; a <= FINE; a++)
-      for (let b = 0; b <= FINE; b++) {
+      // (from the last row that goes with the hips' own skin: half way down to the first that hangs)
+      for (let b = cell[o] < c.cols * HELD * 3 ? FINE / 2 : 0; b <= FINE; b++) {
         const [s, t] = [a / FINE, b / FINE]
         const [p, q, r] = [0, 1, 2].map((e) => (1 - s) * (1 - t) * x[cell[o] + e] + s * (1 - t) * x[cell[o + 1] + e] + (1 - s) * t * x[cell[o + 2] + e] + s * t * x[cell[o + 3] + e])
         for (let k = 0; k < n; k++) deep = Math.max(deep, -off(p, q, r, k))

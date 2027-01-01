@@ -14,7 +14,7 @@ import { much, on } from '../../physics/switch'
 const COLS = 12
 const STEP = 1 / 120
 /** the rows round the hips: there a skirt is as close as trousers and goes with the body; it falls from the last of them */
-const HELD = 3
+export const HELD = 3
 /** from cloth to skin */
 const SKIN = 0.009
 /** how much more is asked of cloth than the place it was told to be keeps from a leg */
@@ -24,6 +24,8 @@ const AIR = 4
 const LAG = 0.8
 /** over a seat's edge a thread is never pulled taut by both its ends: the sides of it push so much of the way each time */
 const EDGE = 0.3
+/** so near over a seat a thigh begins to be flat */
+const FLAT = 0.04
 /** how much the legs lead it when it is left to its weight: so little that it falls, enough that it never loses its way */
 const LED = 25
 const HIPS = BONES.indexOf('hips')
@@ -649,7 +651,8 @@ export class Cage {
         for (let k = 0; k < K; k++) {
           const q = nearC[(o / 4) * K + k] - far(mx, my, mz, S, k * W)
           if (q <= 0) continue
-          this.out(o, a < top ? 2 * q : q)
+          const free = N[1] < 0 ? 1 - this.sat(mx, my, mz) : 1
+          if (free) this.out(o, a < top ? 2 * q * free : q * free)
           break
         }
         const side = this.sideC[o / 4]
@@ -663,7 +666,9 @@ export class Cage {
         const o = i * 3
         for (let k = 0; k < K && !lost[i]; k++) {
           const q = near[i * K + k] - far(x[o], x[o + 1], x[o + 2], S, k * W)
-          if (q > 0) this.lay(o, q, N[0], N[1], N[2], mu, k)
+          if (q <= 0) continue
+          const free = N[1] < 0 ? 1 - this.sat(x[o], x[o + 1], x[o + 2]) : 1
+          if (free) this.lay(o, q * free, N[0], N[1], N[2], mu, k)
         }
         if (this.side[i] && !lost[i])
           for (let w = 0; w < BS; w++) {
@@ -704,6 +709,16 @@ export class Cage {
     else if (front <= back && front <= side) this.lay(o, front * EDGE, s.fx, 0, s.fz, mu, K)
     else if (back <= side) this.lay(o, back * EDGE, -s.fx, 0, -s.fz, mu, K)
     else this.lay(o, side * EDGE, s.fz * Math.sign(w), 0, -s.fx * Math.sign(w), mu, K)
+  }
+  /** How far a place is where a leg is sat on (0 to 1): flesh is flat there, so cloth lies on the seat and no round thigh
+   *  pushes it in. Little by little towards the seat's edge, so nothing is pushed at one step and let go at the next. */
+  sat(x: number, y: number, z: number): number {
+    const s = this.seat
+    if (!s || y > s.y + FLAT) return 0
+    const [dx, dz] = [x - s.x, z - s.z]
+    const f = dx * s.fx + dz * s.fz
+    const within = Math.min(s.far - f, f + 0.24, 0.25 - Math.abs(dx * s.fz - dz * s.fx), s.y + FLAT - y)
+    return within <= 0 ? 0 : Math.min(1, within / FLAT / 0.5)
   }
   /** Their own arms as they are now, as numbers, each only while it is near the cloth. */
   private rodsNow(s: Skeleton): Arr {
@@ -795,20 +810,21 @@ export class Cage {
       h[k * RW + 2] += z * by
     }
   }
-  /** Under a hand the folds are pressed flat: there the cloth asks for no more room than it has. */
+  /** Under a hand the folds are pressed flat: there the cloth asks for no more room than it has. Further off little by little
+   *  more, or a fold at the edge of it would be let up, come under the hand, be pressed flat and fall out of it again, for ever. */
   private flatten() {
     const { x, cell, near, nearC, nearB, nearBC, held: h } = this
     for (let j = 0; j < h.length; j += RW) {
       for (let i = 0; i < this.n; i++) {
-        if (off(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], h, j) > REACH) continue
-        for (let k = i * K; k < i * K + K; k++) near[k] = Math.min(near[k], SKIN)
-        for (let w = i * BS; w < i * BS + BS; w++) nearB[w] = Math.min(nearB[w], SKIN)
+        const room = SKIN + Math.max(0, off(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], h, j) - REACH * 0.75)
+        for (let k = i * K; k < i * K + K; k++) near[k] = Math.min(near[k], room)
+        for (let w = i * BS; w < i * BS + BS; w++) nearB[w] = Math.min(nearB[w], room)
       }
       for (let c = 0; c < cell.length / 4; c++) {
         const [a, b, d, e] = [cell[c * 4], cell[c * 4 + 1], cell[c * 4 + 2], cell[c * 4 + 3]]
-        if (off((x[a] + x[b] + x[d] + x[e]) / 4, (x[a + 1] + x[b + 1] + x[d + 1] + x[e + 1]) / 4, (x[a + 2] + x[b + 2] + x[d + 2] + x[e + 2]) / 4, h, j) > REACH) continue
-        for (let k = c * K; k < c * K + K; k++) nearC[k] = Math.min(nearC[k], SKIN)
-        for (let w = c * BS; w < c * BS + BS; w++) nearBC[w] = Math.min(nearBC[w], SKIN)
+        const room = SKIN + Math.max(0, off((x[a] + x[b] + x[d] + x[e]) / 4, (x[a + 1] + x[b + 1] + x[d + 1] + x[e + 1]) / 4, (x[a + 2] + x[b + 2] + x[d + 2] + x[e + 2]) / 4, h, j) - REACH * 0.75)
+        for (let k = c * K; k < c * K + K; k++) nearC[k] = Math.min(nearC[k], room)
+        for (let w = c * BS; w < c * BS + BS; w++) nearBC[w] = Math.min(nearBC[w], room)
       }
     }
   }
@@ -1051,7 +1067,11 @@ export class Cage {
     const near = this.cut[0]
     let [long, deep] = [0, 0]
     for (let e = 0; e < A.length; e++) if (pull[e] < 1) long = Math.max(long, Math.hypot(x[A[e]] - x[C[e]], x[A[e] + 1] - x[C[e] + 1], x[A[e] + 2] - x[C[e] + 2]) / L[e])
-    for (let i = cols * HELD; i < n; i++) for (let k = 0; k < K; k++) deep = Math.max(deep, Math.min(0, near[i * K + k]) - far(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], this.solids, k * W))
+    for (let i = cols * HELD; i < n; i++)
+      for (let k = 0; k < K; k++) {
+        const q = Math.min(0, near[i * K + k]) - far(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], this.solids, k * W)
+        deep = Math.max(deep, N[1] < 0 ? q * (1 - this.sat(x[i * 3], x[i * 3 + 1], x[i * 3 + 2])) : q)
+      }
     return { long, deep }
   }
 }

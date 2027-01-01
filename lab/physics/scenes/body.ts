@@ -123,7 +123,7 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
         after: (t) => {
           const c = a.sway.cage!
           const { x, cols, rows } = c
-          // (its lower part, from her own middle)
+          // (its lower part, from her own middle; some of it is sat on)
           const hem = Array.from({ length: cols * 3 }, (_, k) => x[(cols * (rows - 2) + k) * 3] * a.size - a.root.position.x)
           const q = c.look()
           if (t > 2.5 && t < 3) {
@@ -138,7 +138,7 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
             off = Math.max(off, ...each.map((d) => -d))
           }
           if (t < 3) was = hem
-          if (t > 3.2 && t < 3.5) on = Math.max(on, hem.map((v, k) => v - was[k]).sort((p, q) => p - q)[hem.length >> 1])
+          if (t > 3.2 && t < 3.5) on = Math.max(on, hem.map((v, k) => v - was[k]).sort((p, q) => p - q)[Math.floor(hem.length * 0.75)])
         },
         claims: () => [
           { says: 'הבד נח על הרגליים ולא נכנס אליהן', ok: deep < 12, got: mm(deep), needs: ['contact'] },
@@ -146,9 +146,9 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
           cut === 'short'
             ? { says: 'הידיים על הרגליים, ולא בתוך הבד', ok: hands < 10, got: mm(Math.max(0, hands)), needs: [] }
             : { says: 'שתי הידיים מונחות על הבד ולא בתוכו', ok: hands < 10 && off < 15, got: off < 15 ? mm(Math.max(0, hands)) : `הבד נפל מהן ${mm(off)}`, needs: ['contact'] },
-          { says: 'הבד לא נמתח כמו גומי', ok: long < 1.6, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
-          // (on broad legs it lies close and goes a little way; without the law not at all)
-          ...(cut === 'short' ? [] : [{ says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.003, got: cm(on), needs: ['inertia'] } satisfies Claim]),
+          { says: 'הבד לא נמתח כמו גומי', ok: long < 1.35, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
+          // (what is sat on stays; the rest of it goes on)
+          ...(cut === 'short' ? [] : [{ says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.015, got: cm(on), needs: ['inertia'] } satisfies Claim]),
         ],
       }
     },
@@ -222,7 +222,8 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
         { says: 'כשהראש נעצר כל השיער ממשיך', ok: go === on.length, got: `${go} קווצות מתוך ${on.length}`, needs: ['inertia'] },
         { says: 'הוא חוזר למקום ונרגע (קווצה שעברה את הכתף יכולה להישאר עליה)', ok: home >= back.length * 0.8, got: `${home} קווצות מתוך ${back.length}`, needs: hair > 0.2 ? ['gravity', 'air'] : ['gravity'] },
         { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind'] },
-        { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 8, got: mm(deep), needs: ['contact'] },
+        // (measured from where it is held, up to 6 mm off them: at most 4 mm in)
+        { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 10, got: mm(deep), needs: ['contact'] },
         { says: 'אף קווצה לא נמתחת', ok: far < 1.03, got: `פי ${far.toFixed(2)}`, needs: ['length'] },
       ]
     },

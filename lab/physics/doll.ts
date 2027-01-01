@@ -13,8 +13,26 @@ export const BODIES = {
   slim: { height: 1.62, age: 30, frame: 0.1, weight: -0.4, muscle: 0 },
   heavy: { height: 1.7, age: 55, frame: 0.5, weight: 0.85, muscle: 0.1 },
 }
-export const CUT = { short: { hem: 0.66, flare: 1.35 }, knee: { hem: 0.47, flare: 1.4 }, long: { hem: 0.2, flare: 1.5 }, coat: { hem: 0.5, flare: 1.25, slit: 0.35 } }
-export type Cut = { hem: number; flare: number; slit?: number }
+/** how wide and how deep (half of each) the hem is: as the drawn skirts are, for a doll in a wider one proves nothing of them */
+export const CUT = {
+  short: { hem: 0.66, wide: 0.215, deep: 0.172 },
+  knee: { hem: 0.467, wide: 0.233, deep: 0.194 },
+  long: { hem: 0.239, wide: 0.24, deep: 0.197 },
+  coat: { hem: 0.5, wide: 0.2375, deep: 0.18, slit: 0.35 },
+}
+export type Cut = { hem: number; wide: number; deep: number; slit?: number }
+/** and round the hips, where all of them are alike: how high, half as wide, as deep */
+const HIPS = [[1.05, 0.137, 0.103], [0.934, 0.169, 0.122], [0.824, 0.19, 0.14]] as const // prettier-ignore
+function girth(y: number, c: Cut): readonly [number, number] {
+  const rows = [...HIPS, [c.hem, c.wide, c.deep] as const]
+  const k = Math.max(
+    1,
+    rows.findIndex((q) => y >= q[0] - 1e-6),
+  )
+  const [a, b] = [rows[k - 1], rows[k]]
+  const u = Math.max(0, (a[0] - y) / (a[0] - b[0]))
+  return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
+}
 
 type Mesh = { at: number[]; P: number[]; BI: number[]; BW: number[] }
 const mesh = (): Mesh => ({ at: [], P: [], BI: [], BW: [] })
@@ -33,15 +51,15 @@ export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0) {
   if (cut)
     for (let y = 1.05; y > cut.hem - 0.001; y -= 0.02)
       for (let a = cut.slit ?? 0; a < Math.PI * 2 - (cut.slit ?? 0); a += 0.12) {
-        const k = 1 + (cut.flare - 1) * Math.max(0, (0.93 - y) / (0.93 - cut.hem))
-        const [x, z] = [Math.sin(a) * 0.19 * k * (y > 0.95 ? 1 - 1.6 * (y - 0.95) : 1), Math.cos(a) * 0.145 * k]
+        const [w, d] = girth(y, cut)
+        const [x, z] = [Math.sin(a) * w, Math.cos(a) * d]
         corner(cloth, x, y, z, baseBody.move(x, y, z, { skirt: 1 }))
       }
   const legs: number[] = []
   for (const s of ['L', 'R'] as const)
     for (const [p, q, r0, r1] of [
-      [joints[`thigh${s}`], joints[`knee${s}`], 0.08, 0.055],
-      [joints[`knee${s}`], joints[`ankle${s}`], 0.055, 0.04],
+      [joints[`thigh${s}`], joints[`knee${s}`], 0.096, 0.043],
+      [joints[`knee${s}`], joints[`ankle${s}`], 0.06, 0.03],
     ] as const)
       // prettier-ignore
       for (let t = 0; t <= 1; t += 0.05)

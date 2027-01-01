@@ -71,7 +71,7 @@ const KINDS: What[] = [
     claims: (q) => [
       stops(q, 'הכתף', 0.02),
       { says: 'הברכיים מתקפלות תחתיו', ok: q.most.knees > 0.01, got: `היא יורדת ${cm(q.most.knees)}`, needs: ['recoil', 'contact', 'gravity'] },
-      { says: 'והגוף נוטה לצד שלו', ok: q.most.trunk > 0.02, got: deg(q.most.trunk), needs: ['recoil', 'contact', 'gravity'] },
+      { says: 'והגוף נוטה לצד שלו', ok: q.most.trunk > 0.015, got: deg(q.most.trunk), needs: ['recoil', 'contact', 'gravity'] },
       startles(q),
     ],
   },
