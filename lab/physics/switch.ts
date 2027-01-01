@@ -10,6 +10,7 @@ export const LAWS = [
   'soft',
   'length',
   'volume',
+  'stiff',
   'contact',
   'grip',
   'share',

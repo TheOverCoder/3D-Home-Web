@@ -23,7 +23,7 @@ export class Sway {
   locks: Locks | null = null
   /** Tells of the hair: its corners, the head's own middle and how big it is against the middle one (before `hang`). */
   add(at: number[], P: Float32Array, BI: Uint8Array, BW: Uint8Array, axis: V3, loose: (x: number, y: number, z: number) => number, joints: Hung['joints'], size: number) {
-    this.locks = Locks.of(at, P, BI, BW, axis, loose, this.share, BONES.length, joints, size)
+    this.locks = Locks.of(at, P, BI, BW, axis, loose, this.share, BONES.length, joints, size, this.skin)
   }
   /** The bones the shader reads what swings from: they carry only ways to go, no turn. */
   bonesNow(): Bone[] {

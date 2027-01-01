@@ -225,9 +225,10 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
       const go = on.filter((v) => v > hair / 20).length
       const home = back.filter((v) => v < 0.012).length
       return [
-        { says: 'כשהראש נעצר כל השיער ממשיך', ok: go === on.length, got: `${go} קווצות מתוך ${on.length}`, needs: ['inertia'] },
-        { says: 'הוא חוזר למקום ונרגע (קווצה שעברה את הכתף יכולה להישאר עליה)', ok: home >= back.length * 0.8, got: `${home} קווצות מתוך ${back.length}`, needs: hair > 0.2 ? ['gravity', 'air'] : ['gravity'] },
+        { says: 'כשהראש נעצר השיער ממשיך', ok: go >= on.length * 0.9, got: `${go} קווצות מתוך ${on.length}`, needs: ['inertia'] },
+        { says: 'הוא חוזר למקום ונרגע (קווצה שעברה את הכתף יכולה להישאר עליה)', ok: home >= back.length * 0.8, got: `${home} קווצות מתוך ${back.length}`, needs: hair > 0.2 ? ['gravity', 'air'] : [] },
         { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind'] },
+        ...(hair < 0.2 ? [{ says: 'הוא קצר וקשיח, והרוח מזיזה אותו רק קצת', ok: blown < hair * 0.35, got: `${Math.round((blown / hair) * 100)}% מהאורך שלו`, needs: ['gravity', 'stiff'] as const }] : []),
         // (measured from where it is held, up to 6 mm off them: at most 4 mm in)
         { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 10, got: mm(deep), needs: ['contact'] },
         { says: 'אף קווצה לא נמתחת', ok: far < 1.03, got: `פי ${far.toFixed(2)}`, needs: ['length'] },

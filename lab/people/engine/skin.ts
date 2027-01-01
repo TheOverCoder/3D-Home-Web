@@ -11,7 +11,7 @@ import type { V3 } from '../sdf'
 const [HIGH, ROUND] = [10, 20]
 /** a corner is of a limb whose bone has so much of it */
 const OF = 0.35
-type Id = (typeof LINES)[number][0]
+export type Id = (typeof LINES)[number][0]
 /** each limb: its name, its bone, and to where its line goes (none: straight up); how thick it is where nobody is drawn */
 const LINES = [
   ['head', 'head', null, 0.09],
@@ -39,20 +39,22 @@ type Limb = {
   from: number
   to: number
   r: Float32Array
-  /** and the furthest out it is anywhere */
+  /** and the furthest out it is anywhere; a ball round all of it, in the world */
   most: number
+  mid: Vector3
+  ball: number
   /** to the world from where it was made, and back */
   m: Matrix4
   back: Matrix4
 }
-const [P, Q] = [new Vector3(), new Vector3()]
+const [P, Q, N] = [new Vector3(), new Vector3(), new Vector3()]
 const line = ([id, bone, end]: (typeof LINES)[number], joints: Record<BoneName, readonly number[]>): Limb => {
   const a = new Vector3(...(joints[bone] as V3))
   const y = end ? new Vector3(...(joints[end] as V3)).sub(a) : new Vector3(0, 0.12, 0)
   const long = y.length()
   y.normalize()
   const w = new Vector3(0, 0, 1).addScaledVector(y, -y.z).normalize()
-  return { id, bone, a, y, u: new Vector3().crossVectors(y, w), w, from: 0, to: long, r: new Float32Array(HIGH * ROUND), most: 0, m: new Matrix4(), back: new Matrix4() }
+  return { id, bone, a, y, u: new Vector3().crossVectors(y, w), w, from: 0, to: long, r: new Float32Array(HIGH * ROUND), most: 0, mid: new Vector3(), ball: 9, m: new Matrix4(), back: new Matrix4() }
 }
 
 export class Skin {
@@ -107,11 +109,20 @@ export class Skin {
       // (where no corner fell, as far as the nearest beside it that has one)
       for (let i = 0; i < HIGH; i++) {
         const row = o.r.slice(i * ROUND, (i + 1) * ROUND)
-        for (let j = 0; j < ROUND; j++)
-          for (let d = 1; d <= ROUND / 2 && !o.r[i * ROUND + j]; d++) o.r[i * ROUND + j] = Math.max(row[(j + d) % ROUND], row[(j + ROUND - d) % ROUND])
+        for (let j = 0; j < ROUND; j++) for (let d = 1; d <= ROUND / 2 && !o.r[i * ROUND + j]; d++) o.r[i * ROUND + j] = Math.max(row[(j + d) % ROUND], row[(j + ROUND - d) % ROUND])
       }
     }
     return new Skin(joints, limbs)
+  }
+  /** The body as it was made. */
+  still() {
+    this.size = 1
+    this.some = this.limbs
+    for (const o of this.limbs) {
+      o.m.identity()
+      o.back.identity()
+      o.ball = 9
+    }
   }
   /** Where the body is now. */
   place(bones: Record<BoneName, Object3D> | readonly Object3D[]) {
@@ -122,6 +133,8 @@ export class Skin {
       const [x, y, z] = this.joints[o.bone]
       o.m.copy(at(o.bone)).multiply(AWAY.makeTranslation(-x, -y, -z))
       o.back.copy(o.m).invert()
+      o.mid.copy(o.y).multiplyScalar((o.from + o.to) / 2).add(o.a).applyMatrix4(o.m) // prettier-ignore
+      o.ball = Math.hypot((o.to - o.from) / 2, o.most) * this.size
     }
     return this
   }
@@ -142,17 +155,10 @@ export class Skin {
     let [least, whose] = [under, null as Limb | null]
     for (const o of this.some) {
       if (of && !of(o.id)) continue
-      P.copy(x).applyMatrix4(o.back).sub(o.a)
-      const t = P.dot(o.y)
-      if (t < o.from || t > o.to) continue
-      const [a, b] = [P.dot(o.u), P.dot(o.w)]
-      const l = Math.hypot(a, b)
-      if (l - o.most >= least) continue
-      const d = l - this.at(o, t, a, b)
+      const d = this.from(o, x, least)
       if (d >= least) continue
       ;[least, whose] = [d, o]
-      if (l > 1e-6) Q.copy(o.u).multiplyScalar(a / l).addScaledVector(o.w, b / l) // prettier-ignore
-      else Q.copy(o.w)
+      Q.copy(N)
     }
     if (!whose) {
       this.whose = null
@@ -162,14 +168,48 @@ export class Skin {
     this.out.copy(Q).transformDirection(whose.m)
     return least * this.size
   }
-  private at(o: Limb, t: number, a: number, b: number) {
+  /** The same of one limb alone (its place in `limbs`). `under`: 9 may be said of what is further than this. */
+  offOne(k: number, x: Vector3, under = 9): number {
+    const o = this.limbs[k]
+    if (x.distanceToSquared(o.mid) > (o.ball + under) ** 2) return 9
+    const d = this.from(o, x, under / this.size)
+    if (d < 9) this.out.copy(N).transformDirection(o.m)
+    return d < 9 ? d * this.size : 9
+  }
+  /** How far from a limb's skin a place is, in its own room; `N`: straight out of the skin there. 9: further than `least`, or
+   *  past the limb's end. A limb ends: near its end the way out is over the end. */
+  private from(o: Limb, x: Vector3, least: number): number {
+    P.copy(x).applyMatrix4(o.back).sub(o.a)
+    const t = P.dot(o.y)
+    const end = Math.max(o.from - t, t - o.to)
+    if (end >= least) return 9
+    const [a, b] = [P.dot(o.u), P.dot(o.w)]
+    const l = Math.max(1e-6, Math.hypot(a, b))
+    if (l - o.most >= least) return 9
     const u = Math.min(HIGH - 1, Math.max(0, ((t - o.from) / (o.to - o.from)) * HIGH - 0.5))
     const v = (Math.atan2(a, b) / (Math.PI * 2) + 1) * ROUND
     const [i, j] = [Math.min(HIGH - 2, Math.floor(u)), Math.floor(v)]
     const [p, q] = [u - i, v - j]
     const [j0, j1] = [j % ROUND, (j + 1) % ROUND]
-    const r = o.r
-    return (r[i * ROUND + j0] * (1 - q) + r[i * ROUND + j1] * q) * (1 - p) + (r[(i + 1) * ROUND + j0] * (1 - q) + r[(i + 1) * ROUND + j1] * q) * p
+    const [r0, r1, r2, r3] = [o.r[i * ROUND + j0], o.r[i * ROUND + j1], o.r[(i + 1) * ROUND + j0], o.r[(i + 1) * ROUND + j1]]
+    const [low, high] = [r0 * (1 - q) + r1 * q, r2 * (1 - q) + r3 * q]
+    const far = l - (low * (1 - p) + high * p)
+    // (the skin leans: up a shoulder, over a cheek. So far out is further than it is from it, by how much it leans)
+    const up = Math.max(-2, Math.min(2, ((high - low) * HIGH) / (o.to - o.from)))
+    const about = Math.max(-2, Math.min(2, (((r1 - r0) * (1 - p) + (r3 - r2) * p) * ROUND) / (Math.PI * 2 * l)))
+    const by = 1 / Math.sqrt(1 + up * up + about * about)
+    const [c, s] = [b / l, a / l]
+    N.copy(o.u).multiplyScalar((s - about * c) * by).addScaledVector(o.w, (c + about * s) * by).addScaledVector(o.y, -up * by) // prettier-ignore
+    const out = far * by
+    if (end <= out && end <= 0) return out
+    const over = t > (o.from + o.to) / 2 ? 1 : -1
+    if (out <= 0) {
+      if (end > out) N.copy(o.y).multiplyScalar(over)
+      return Math.max(out, end)
+    }
+    const d = Math.hypot(out, end)
+    N.multiplyScalar(out / d).addScaledVector(o.y, (over * end) / d).normalize() // prettier-ignore
+    return d
   }
 }
 const AWAY = new Matrix4()

@@ -8,6 +8,8 @@ import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, ty
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
 import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './recipe'
+import { hairline } from '../hair'
+import { WITHIN } from './locks'
 import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
@@ -850,10 +852,25 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   sway.skin = Skin.of(P, BI, BW, joints, loosely)
   const hs = H * (1 + amounts(shape)[0])
   const hc = headIn(amounts(shape))
-  // (from the ears down, and wherever it stands out from the head)
+  // how low the hair comes, so far round the head. Where it ends at the hair's own line it is cut short and lies on the head;
+  // where it goes on past it, it hangs: a fringe from a little over the brow, the rest from the ears down
+  const WAYS = 24
+  const wayOf = (x: number, z: number) => (Math.atan2(x - hc[0], z - hc[2] + 0.012 * hs) / (Math.PI * 2) + 1) * WAYS
+  const line = hairline()
+  const low = new Float32Array(WAYS).fill(1)
+  for (const v of locks) {
+    if (Math.hypot(P[v * 3] - hc[0], P[v * 3 + 2] - hc[2] + 0.02 * hs) < WITHIN * hs) continue
+    const k = Math.round(wayOf(P[v * 3], P[v * 3 + 2])) % WAYS
+    low[k] = Math.min(low[k], (P[v * 3 + 1] - hc[1]) / hs)
+  }
   const loose = (x: number, y: number, z: number) => {
     const [a, b, c] = [(x - hc[0]) / hs, (y - hc[1]) / hs, (z - hc[2]) / hs]
-    return Math.max(smooth(0.05, -0.05, b), smooth(1.15, 1.45, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
+    const u = wayOf(x, z)
+    const k = Math.floor(u)
+    const end = low[k % WAYS] * (k + 1 - u) + low[(k + 1) % WAYS] * (u - k)
+    const grows = line(a, c)
+    const from = grows + 0.03 + Math.max(0, 0.02 - grows) * smooth(0.03, 0.06, grows - end)
+    return Math.max(smooth(from, from - 0.05, b) * smooth(0.012, 0.025, grows - end), smooth(1.15, 1.45, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
   }
   sway.add(locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], loose, joints, hs / H)
   yield
