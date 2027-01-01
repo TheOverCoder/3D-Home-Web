@@ -108,7 +108,7 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       lo: fromHead(body, [-0.1, -0.2, -0.125]).map((v, k) => (k === 1 ? NECK_CUT - 0.003 : v)) as V3,
       hi: fromHead(body, [0.1, 0.135, 0.125]),
       h: 0.0017 * H,
-      tris: 6400,
+      tris: 7300,
       error: 0.006,
       kind: 'skin',
       // the skin, warmed by the blood near it; the lips are the second colour, with a clean edge
@@ -124,6 +124,11 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
         const k = red * 0.6
         const dim = 1 - 0.06 * blob(ax, y, 0.031, 0.006, 0.022, 0.012) - 0.05 * age * blob(ax, y, 0.032, -0.018, 0.018, 0.006)
         const edge = z > 0.04 ? lipRed(x, y) : -1
+        // (in the mouth: wet and red, darker the deeper, and black at the throat)
+        if (z > 0.03 && z < head.faceZ - 0.0015 && head.pocket(x, y, z) < 0.0016) {
+          const k = mix(0.55, 0.12, smooth(-0.004, -0.036, z - head.faceZ))
+          return { c: [0, 0, k], c2: [0, 0, k], m: 0 }
+        }
         const deep = z > 0.04 && z < head.faceZ - 0.0045 - 11 * x * x && Math.abs(y - MOUTH.y) < 0.012 && ax < MOUTH.w
         const low = y < MOUTH.y - 0.002
         return { c: [dim * (1 - k), 0, dim * k], c2: [0, deep ? 0.1 : (low ? 1 : 0.86) * mix(1, 0.16, smooth(-0.0009, 0.0007, lipIn(x, y))), 0], m: Math.max(0, Math.min(1, 0.5 + edge / 0.006)) }
@@ -135,11 +140,12 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       care: (px, py, pz) => {
         const [x, y, z] = toHead(body, [px, py, pz])
         if (z < 0.03) return z < -0.03 ? 0.3 : 0.7
+        if (z < head.faceZ - 0.006 && head.pocket(x, y, z) < 0.0016) return 0.35
         return (
           1.05 +
           1.2 * age * smooth(0.036, 0.044, y) * smooth(0.066, 0.058, y) +
           2.4 * blob(Math.abs(x), y, 0.0325, 0.002, 0.021, 0.0165) +
-          2.4 * blob(x, y, 0, MOUTH.y, 0.03, 0.014) +
+          8 * blob(x, y, 0, MOUTH.y, 0.028, 0.012) +
           0.8 * blob(x, y, 0, -0.032, 0.02, 0.012)
         )
       },
@@ -167,20 +173,26 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       mirror: true,
       way: { apple: true },
     },
-    {
-      name: 'teeth',
-      f: onNeck(body, head.teeth),
-      lo: fromHead(body, [-0.022, -0.07, 0.04]),
-      hi: fromHead(body, [0.022, -0.048, 0.11]),
+    ...(
+      [
+        ['teeth', head.teeth, 'teeth', 260],
+        ['teethLow', head.teethLow, 'jaw', 200],
+        ['tongue', head.tongue, 'tongue', 300],
+      ] as const
+    ).map(([name, f, of, tris]): Baked => ({
+      name,
+      f: onNeck(body, f),
+      lo: fromHead(body, [-0.03, -0.085, 0.03]),
+      hi: fromHead(body, [0.03, -0.044, 0.11]),
       h: 0.0014 * H,
-      tris: 120,
+      tris,
       kind: 'rubber',
       look: [0.62, 0.62, 0.62],
       bones: rigid('head'),
       light: true,
       mirror: true,
-      way: { of: 'teeth' },
-    },
+      way: { of },
+    })),
   ]
   const at = body.armLine(1)
   const bodyPieces: Baked[] = [

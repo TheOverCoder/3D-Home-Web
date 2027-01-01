@@ -11,13 +11,15 @@ import { baseBody } from './shape'
 
 type Self = ReturnType<typeof middle>
 export type MadeOf = ReturnType<Spec['make']>
+/** what of a person shades nothing worn on them */
+const UNSEEN = new Set(['feet', 'teeth', 'teethLow', 'tongue'])
 
 /** A part's file (file.ts). `made`: what `spec.make` gave, when it is there already. Ask for `ready` (sdf.ts) first.
  *  `coarse` over 1: a quicker, plainer one, to look at while the real one is made. */
 export function partFile(id: string, slot: Slot, made: MadeOf, s: Self, coarse = 1): Uint8Array {
   const { pieces } = made
   // (its own shade, and the body's; what is worn over or under it adds its own when it is worn)
-  const round: Baked[] = [...pieces, ...(slot === 'head' || slot === 'body' ? [] : s.pieces.filter((p) => p.name !== 'feet' && p.name !== 'teeth'))]
+  const round: Baked[] = [...pieces, ...(slot === 'head' || slot === 'body' ? [] : s.pieces.filter((p) => !UNSEEN.has(p.name)))]
   const info: PartInfo = { id, count: 0, tris: 0, lo: [Infinity, Infinity, Infinity], size: [0, 0, 0], pieces: [] }
   const all = pieces.map((q) => {
     const m = make([q], baseBody, round.includes(q) ? round : [q, ...round], coarse)

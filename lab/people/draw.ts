@@ -4,6 +4,7 @@ import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
 import { PRINT_NAMES, PRINT_SIDE, type PrintName } from '../engines/cloth/prints'
 import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH, PRINT_VERT } from '../engines/cloth/shader'
 import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
+import { BITE, FACE_Z, LOW_BITE, MOUTH, TONGUE } from './engine/faceFields'
 
 // Drawing a made person: one mesh, one material, one draw. The weave of a shirt, the stitches of a knit, the strands of
 // hair and the iris of an eye are drawn by the material from where the place is on its garment: sharp from any distance,
@@ -94,15 +95,31 @@ vec3 fleshed( vec3 col, inout float ao ) {
   if ( vT.z > 0.5 && p.z > 0.03 ) ink = max( ink, inked( ( p.xy - vec2( 0.075, 1.315 ) ) / 0.078, vT.z - 1.0, e / 0.078 ) );
   return mix( col, col * vec3( 0.12, 0.17, 0.2 ) + vec3( 0.002, 0.004, 0.006 ), ink * 0.86 );
 }
-vec3 toothed( vec3 col ) {
-  float x = vS.x, ax = abs( x ), e = fwidth( x ), white = vT.w / 255.0, gap = vT.x / 255.0; col = mix( vec3( 0.78, 0.66, 0.46 ), vec3( 1.25, 1.24, 1.22 ), white );
-  float n = ax < 0.0047 ? 0.0 : ax < 0.0085 ? 1.0 : ax < 0.0122 ? 2.0 : 3.0; if ( vT.y > 2.5 && n < 0.5 && x > 0.0 ) return vec3( 0.03, 0.008, 0.008 );
-  if ( vT.y > 1.5 && vT.y < 2.5 && n > 1.5 && n < 2.5 && x > 0.0 ) { col = vec3( 0.75, 0.48, 0.12 ); gMetal = 0.85; gGloss = 0.22; } else gGloss = 0.25;
-  float d = min( min( abs( ax - 0.0047 ), abs( ax - 0.0085 ) ), abs( ax - 0.0122 ) ); col *= 1.0 - 0.45 * ( 1.0 - smoothstep( 0.0, 0.00035 + e, d ) ) - 0.4 * ( 1.0 - smoothstep( 0.0, 0.0003 + e, ax ) );
-  col = mix( col, vec3( 0.03, 0.01, 0.01 ), step( 0.02, gap ) * ( 1.0 - smoothstep( gap * 0.00165 - e * 0.5, gap * 0.00165 + e * 0.5, ax ) ) );
+// (each tooth's far edge from the middle, above and below: those at the sides are seen from their ends)
+const float UP[ 8 ] = float[ 8 ]( 0.0, 0.0047, 0.0085, 0.0121, 0.0153, 0.0184, 0.0216, 0.0292 );
+const float LOW[ 8 ] = float[ 8 ]( 0.0, 0.0031, 0.0063, 0.0097, 0.0129, 0.0161, 0.0194, 0.0232 );
+vec3 toothed( vec3 col, bool low ) {
+  float x = vS.x, ax = abs( x ), e = fwidth( x ), y = vS.y - ( ${num(MOUTH.y)} ), ey = fwidth( y ), white = vT.w / 255.0, gap = low ? 0.0 : vT.x / 255.0; int n = 0;
+  float a = 0.0, b = 1.0; for ( int k = 0; k < 7; k ++ ) { float p = low ? LOW[ k ] : UP[ k ], q = low ? LOW[ k + 1 ] : UP[ k + 1 ]; if ( ax >= p ) { n = k; a = p; b = q; } }
+  float u = ( ax - a ) / ( b - a ) * 2.0 - 1.0, d = min( ax - a, b - ax ), up = low ? - 1.0 : 1.0;
+  // the gum: an arch over each tooth, and a point of it between two
+  float from = low ? ${num(-LOW_BITE.gum)} : ${num(BITE.gum)}, over = y * up - from - 0.0013 * sqrt( max( 0.0, 1.0 - u * u ) ) + 0.0006; float gum = smoothstep( - ey, ey, over );
+  bool gone = ! low && vT.y > 2.5 && n == 0 && x > 0.0, gold = ! low && vT.y > 1.5 && vT.y < 2.5 && n == 2 && x > 0.0;
+  col = mix( vec3( 1.0, 0.84, 0.58 ), vec3( 1.5, 1.46, 1.4 ), white ) * ( n == 2 ? vec3( 0.95, 0.92, 0.86 ) : vec3( 1.0 ) ) * ( low ? 0.9 : 1.0 ); gGloss = 0.25;
+  if ( gold ) { col = vec3( 0.75, 0.48, 0.12 ); gMetal = 0.85 * ( 1.0 - gum ); gGloss = 0.22; }
+  // round from side to side, a dark line between two that opens at their ends, and warmer by the gum
+  col *= 1.0 - 0.2 * u * u * u * u; float end = low ? ${num(LOW_BITE.edge)} - y : y - ( ${num(BITE.edge)} );
+  float open = 0.0007 * ( 1.0 - smoothstep( 0.0, 0.0016, end ) ); col *= 1.0 - 0.55 * ( 1.0 - smoothstep( open, open + 0.00035 + e, d ) ); col *= mix( vec3( 1.0 ), vec3( 0.95, 0.86, 0.72 ), 0.7 * smoothstep( - 0.0028, 0.0, over ) );
+  col = mix( col, vec3( 0.03, 0.01, 0.01 ), step( 0.02, gap ) * ( 1.0 - smoothstep( gap * 0.00165 - e * 0.5, gap * 0.00165 + e * 0.5, ax ) ) ); if ( gone ) col = vec3( 0.03, 0.008, 0.008 );
   if ( vT.y > 0.5 && vT.y < 1.5 ) { // braces: a wire and a small square on each
-    float c = n < 0.5 ? 0.0024 : n < 1.5 ? 0.0066 : n < 2.5 ? 0.0103 : 0.0142, y = vS.y + 0.0575; float m = max( 1.0 - smoothstep( 0.0003, 0.0004 + e, abs( y ) ), 1.0 - smoothstep( 0.0009, 0.001 + e, max( abs( ax - c ), abs( y ) ) ) ); col = mix( col, vec3( 0.55, 0.57, 0.6 ), m ); gMetal = 0.8 * m; }
+    float c = 0.5 * ( a + b ), w = ( low ? y + 0.0082 : y - 0.0016 ); float m = max( 1.0 - smoothstep( 0.0003, 0.0004 + e, abs( w ) ), 1.0 - smoothstep( 0.0009, 0.001 + e, max( abs( ax - c ), abs( w ) ) ) ); col = mix( col, vec3( 0.55, 0.57, 0.6 ), m ); gMetal = 0.8 * m * ( 1.0 - gum ); }
+  vec3 flesh = vec3( 0.56, 0.2, 0.19 ) * ( 0.88 + 0.24 * vnoise( vS.xy * 900.0 ) ) * ( 1.0 - 0.3 * smoothstep( 0.0, 0.006, over ) ); col = mix( col, flesh, gum ); gGloss = mix( gGloss, 0.34, gum );
   return col;
+}
+/** A tongue: small buds all over it, a line down its middle, wet. */
+vec3 tongued() {
+  float x = vS.x, far = smoothstep( ${num(FACE_Z + TONGUE.tip)}, ${num(FACE_Z + TONGUE.tip - TONGUE.long * 1.5)}, vS.z ); float bud = vnoise( vS.xz * 1500.0 ) * 0.6 + vnoise( vS.xz * 3100.0 + 3.0 ) * 0.4; bud = mix( bud, 0.5, smoothstep( 0.0004, 0.0012, fwidth( x ) ) );
+  gGloss = 0.36; return vec3( 0.6, 0.2, 0.2 ) * ( 0.78 + 0.44 * bud ) * ( 1.0 - 0.42 * exp( - x * x / 2.2e-6 ) ) * mix( 1.0, 0.3, far );
 }
 `
 // (aS: from two seams and along them; aT: the pattern's size, its turn, the stitch, wear; aC: the third colour, shine; aE: the thread)
@@ -122,9 +139,13 @@ gCloth = ${IS_CLOTH};
 vec3 col = mix( c1, c2, two );
 float ao = vA.a;
 if ( gKind < 0.5 ) { // skin
-  gGloss = 0.52; col *= 0.985 + 0.03 * vnoise( uv * 700.0 );
+  // no one colour: the blood under it is uneven, and from near it has pores, which break its shine
+  float near = 1.0 - smoothstep( 0.0002, 0.0007, fwidth( uv.x ) + fwidth( uv.y ) ), blood = vnoise( uv * 46.0 ) * 0.6 + vnoise( uv * 130.0 + 7.0 ) * 0.4 - 0.5, pore = vnoise( uv * 1150.0 ) * 0.6 + vnoise( uv * 2300.0 + 3.0 ) * 0.4;
+  col *= ( 0.985 + 0.03 * vnoise( uv * 700.0 ) ) * ( 1.0 + blood * vec3( 0.02, -0.07, -0.055 ) ) * mix( 1.0, 0.95 + 0.1 * pore, near );
+  gGloss = 0.6 + 0.16 * ( pore - 0.5 ) * near;
   if ( vS.w > 1.25 ) { col = fleshed( col, ao );
   } else if ( vS.w > 0.5 && vS.z > 0.0 ) { col = faced( col ); }
+  if ( vS.w > 0.35 && vS.w < 0.999 ) ao *= mix( 0.3, 1.0, smoothstep( 0.4, 1.0, vS.w ) ); // (in the mouth)
 } else if ( gCloth ) { col = clothed( gKind, c1, c2, two, uv, vS, vT, vC, vE, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w );
 } else if ( gKind < 6.5 ) { // hair: strands along it, each leaning its own way (HAIR_NORMAL), and a band of light across them
   float s = vnoise( vec2( uv.x * 900.0, uv.y * 9.0 ) ) * 0.55 + vnoise( vec2( uv.x * 2600.0, uv.y * 16.0 ) ) * 0.45; float k = 1.0 - smoothstep( 0.4, 1.4, fwidth( uv.x * 900.0 ) );
@@ -139,7 +160,7 @@ if ( gKind < 0.5 ) { // skin
   if ( vT.z > 63.5 ) col = placed( floor( vT.z / 64.0 ) - 1.0, mod( floor( vE.a * 255.0 + 0.5 ), 128.0 ), col, vUvK.z - gKind > 0.12 ? 9.0 : vUvK.w, uv, leatherAt, 0.0, c2, vC.rgb * vC.rgb, vE.rgb * vE.rgb );
   if ( kSewn > 0.5 && kSewn < 31.5 ) col = sewn( kSewn, col, vS, sewnAt, vE.rgb * vE.rgb, c2, c2, 0.0 );
 } else if ( gKind < 8.5 ) { gGloss = mix( 0.5, 0.14, vC.a ); // rubber
-  if ( vT.z > 249.5 && vT.z < 250.5 ) col = toothed( col ); // (teeth)
+  if ( vT.z > 249.5 && vT.z < 251.5 ) { col = toothed( col, vT.z > 250.5 ); ao = mix( ao, 1.0, 0.55 ); } else if ( vT.z > 251.5 && vT.z < 252.5 ) { col = tongued(); ao = mix( ao, 1.0, 0.35 ); }
 } else if ( gKind < 9.5 ) { gGloss = 0.28; // metal
 } else if ( gKind < 10.5 ) { // an eye: uv is where it is from the pupil's middle, in balls' radii
   float r = length( uv ); float e = fwidth( r ) * 0.8 + 0.004; float a = atan( uv.y, uv.x );
@@ -200,7 +221,7 @@ export function material(): MeshStandardMaterial {
         .replace(
           '#include <aomap_fragment>',
           /* glsl */ `
-          if ( ! gl_FrontFacing ) ao *= gKind > 5.5 && gKind < 6.5 ? 0.65 : 0.3;
+          if ( ! gl_FrontFacing && gKind > 0.5 ) ao *= gKind > 5.5 && gKind < 6.5 ? 0.65 : 0.3; // (a skin is shut: what shows its back is the edge of a form)
           vec3 shut = pow( vec3( ao ), gKind < 0.5 ? vec3( 0.8, 1.15, 1.3 ) : vec3( 1.0 ) );
           reflectedLight.indirectDiffuse *= shut; reflectedLight.indirectSpecular *= ao; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), shut, 0.55 ); reflectedLight.directSpecular *= mix( 0.35, 1.0, ao );
           float nv = saturate( dot( normal, normalize( vViewPosition ) ) );
@@ -208,8 +229,11 @@ export function material(): MeshStandardMaterial {
           #if NUM_DIR_LIGHTS > 0
           if ( gKind < 0.5 ) { // light goes a little way into skin: warm where the light ends
             float nl = dot( normal, directionalLights[ 0 ].direction );
-            reflectedLight.directDiffuse += diffuseColor.rgb * vec3( 0.5, 0.17, 0.1 ) * exp( - nl * nl * 9.0 ) * 0.17 * shut * directionalLights[ 0 ].color * RECIPROCAL_PI;
-            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.5, 0.2, 0.12 ) * pow( 1.0 - nv, 2.5 ) * 0.35 * ao;
+            // (only where that light comes: in a shadow there is nothing to go in, and the room's own light makes no shine there)
+            float come = mix( 1.0, clamp( reflectedLight.directDiffuse.r * PI / max( 1e-4, max( nl, 0.02 ) * diffuseColor.r * directionalLights[ 0 ].color.r * shut.r ), 0.0, 1.0 ), smoothstep( 0.0, 0.25, nl ) );
+            reflectedLight.indirectSpecular *= mix( 0.22, 0.6, come * smoothstep( -0.1, 0.4, nl ) );
+            reflectedLight.directDiffuse += diffuseColor.rgb * vec3( 0.5, 0.17, 0.1 ) * exp( - nl * nl * 9.0 ) * 0.17 * come * shut * directionalLights[ 0 ].color * RECIPROCAL_PI;
+            reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.5, 0.2, 0.12 ) * pow( 1.0 - nv, 2.5 ) * 0.22 * ao;
           }
           #endif
           #if NUM_DIR_LIGHTS > 0

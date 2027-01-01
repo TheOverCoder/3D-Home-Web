@@ -11,6 +11,13 @@ export const EYE_R = 0.0199
 export const LID = { w: 0.0175, h: 0.0106, low: 0.0024, r: EYE_R + 0.0028 }
 /** where the lips meet: its height, half its width, how far the corners rise; and how far it is sculpted open */
 export const MOUTH = { y: -0.0595, w: 0.0246, up: 0.0026, gap: 0.0085, share: 0.72 }
+/** the rows of teeth, over and under the middle of the mouth as it was sculpted: where they end and where the gum begins */
+export const BITE = { edge: -0.0022, gum: 0.0052 }
+export const LOW_BITE = { edge: -0.0052, gum: -0.0112 }
+/** the tongue: its middle's height, its tip (from the face's front) and half its length */
+export const TONGUE = { y: -0.0088, tip: -0.0145, long: 0.0175 }
+/** the face's own front, where the lips are */
+export const FACE_Z = 0.0871
 
 const bell = (v: number, at: number, wide: number) => Math.exp(-(((v - at) / wide) ** 2))
 const spot = (x: number, y: number, cx: number, cy: number, w: number, h: number) => Math.exp(-(((x - cx) / w) ** 2) - ((y - cy) / h) ** 2)
@@ -85,6 +92,8 @@ export const FEATURES = [
   'underbite',
   'temples',
   'lobes',
+  'tongueLong',
+  'tongueThick',
 ] as const
 export type Feature = (typeof FEATURES)[number]
 /** The features as a player finds them: under which heading, and each one's name. */
@@ -96,8 +105,21 @@ export const FEATURE_NAMES: [string, [Feature, string][]][] = [
   ['גבות', [['browThick', 'עובי'], ['browHigh', 'גובה'], ['browTilt', 'הטיה'], ['browArch', 'קשת'], ['browApart', 'מרחק'], ['ridge', 'עצם הגבה']]],
   ['אוזניים', [['ears', 'גודל'], ['earsOut', 'בולטות'], ['lobes', 'תנוכים']]],
 ] // prettier-ignore
+/** what is in the mouth, and is set beside its teeth */
+export const TONGUE_NAMES: [Feature, string][] = [
+  ['tongueLong', 'אורך הלשון'],
+  ['tongueThick', 'עובי הלשון'],
+]
+/** what is in the mouth: the upper teeth in their gum, the lower ones, which go with the jaw, and the tongue on them */
+const INNER = ['teeth', 'jaw', 'tongue'] as const
+export type Inner = (typeof INNER)[number]
+export const isInner = (p?: HeadPart): p is Inner => INNER.includes(p as Inner)
+/** what moves a mouth whole, or makes it wider: all that is in it goes with its lips */
+const MOUTH_WHOLE: Feature[] = ['wide', 'jaw', 'faceLong', 'noseLong', 'muzzle', 'mouthHigh', 'mouthBent', 'lipsWide']
+/** how far along the tongue a place is, from its root to its tip */
+const along = (z: number) => smooth(FACE_Z + TONGUE.tip - TONGUE.long * 1.9, FACE_Z + TONGUE.tip - 0.001, z)
 /** what a part of the head is, for the fields that treat it apart */
-export type HeadPart = 'skin' | 'eye' | 'lash' | 'brow' | 'teeth' | 'worn' | 'hair' | 'hat' | 'beard'
+export type HeadPart = 'skin' | 'eye' | 'lash' | 'brow' | Inner | 'worn' | 'hair' | 'hat' | 'beard'
 const HAIR: Feature[] = ['wide', 'jaw', 'cheek', 'ears', 'full', 'bones']
 /** glasses sit on the nose and on the ears */
 const WORN: Feature[] = ['wide', 'noseOut', 'cheek', 'noseRoot', 'noseHump']
@@ -106,6 +128,19 @@ const WORN: Feature[] = ['wide', 'noseOut', 'cheek', 'noseRoot', 'noseHump']
 export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out: Float32Array, at = 0) {
   out.fill(0, at, at + FEATURES.length * 3)
   if (part === 'hat') return
+  if (isInner(part)) {
+    // (as the line between the lips goes, at the same place across: a mouth made wider has wider teeth, and none come out of it)
+    featuresAt(x, lipLine(Math.abs(x)), FACE_Z, 'skin', out, at)
+    for (const [k, f] of FEATURES.entries()) if (!MOUTH_WHOLE.includes(f)) out.fill(0, at + k * 3, at + k * 3 + 3)
+    const set = (f: Feature, v: V3) => out.set(v, at + FEATURES.indexOf(f) * 3)
+    if (part === 'jaw') set('underbite', [0, 0, 0.0052])
+    if (part === 'tongue') {
+      const t = along(z)
+      set('tongueLong', [0, 0.0012 * t, 0.01 * t])
+      set('tongueThick', [x * 0.14, (y0 - MOUTH.y - TONGUE.y) * 0.62 + 0.001, 0])
+    }
+    return
+  }
   // (what hangs under the chin goes with the chin; the lips are measured closed, so nothing draws one from the other)
   const y = part === 'beard' ? Math.max(-0.1, y0) : part === 'skin' ? y0 + shutAt(x, y0, z) : y0
   const ax = Math.abs(x)
@@ -131,16 +166,14 @@ export function featuresAt(x: number, y0: number, z: number, part: HeadPart, out
   // (the ball and its lids come out together)
   put('eyeOut', 0, 0, 0.0066 * (part === 'eye' ? 1 : smooth(0.034, 0.0215, de)))
   if (part === 'eye') return
-  // the mouth goes up or down whole, in or out with the bone under it: its teeth too
+  // the mouth goes up or down whole, in or out with the bone under it
   const lipsAt = smooth(-0.04, -0.047, y) * smooth(-0.094, -0.073, y) * smooth(0.048, 0.026, ax) * smooth(0.02, 0.05, z)
-  const teeth = part === 'teeth'
-  put('mouthHigh', 0, 0.005 * (teeth ? 1 : lipsAt), 0)
+  put('mouthHigh', 0, 0.005 * lipsAt, 0)
   const bone = spot(ax, y, 0, -0.0585, 0.036, 0.0215) * smooth(0.02, 0.055, z)
-  put('muzzle', 0, 0, 0.0085 * (teeth ? 1 : bone))
+  put('muzzle', 0, 0, 0.0085 * bone)
   // (longer or shorter from the eyes down: the nose, the mouth and the chin all have their share)
   const down0 = Math.min(0, y + 0.012)
-  put('faceLong', 0, down0 * (teeth ? 1 : smooth(-0.03, 0.03, z) * chinUp), 0)
-  if (teeth) return
+  put('faceLong', 0, down0 * smooth(-0.03, 0.03, z) * chinUp, 0)
   if (part === 'worn') {
     put('wide', x * 0.55, 0, 0)
     put('noseOut', 0, 0, 0.0035)
@@ -247,7 +280,7 @@ export const browLine = curve([
 ])
 
 // ── movements ──
-export const MOVES = ['shut', 'blinkL', 'blinkR', 'arcL', 'arcR', 'squint', 'browIn', 'browOut', 'browDown', 'smileL', 'smileR', 'frown', 'open', 'broad', 'round', 'press'] as const
+export const MOVES = ['shut', 'blinkL', 'blinkR', 'arcL', 'arcR', 'squint', 'browIn', 'browOut', 'browDown', 'smileL', 'smileR', 'frown', 'open', 'broad', 'round', 'press', 'tongue'] as const
 export type Move = (typeof MOVES)[number]
 
 /** an upper lid turned down over its ball, `k` of the way (1 shut); it goes round the ball, never through it */
@@ -279,10 +312,17 @@ function lidDown(ax: number, y: number, z: number, k: number, lash = false): [nu
 /** How far a place moves for the whole of each movement (FEATURES' own neighbours: evaluated on the head as sculpted). */
 export function movesAt(x: number, y: number, z: number, part: HeadPart, out: Float32Array, at = 0) {
   out.fill(0, at, at + MOVES.length * 3)
-  if (part === 'teeth') {
-    // (further in while the lips are together: nothing white between them)
-    out[at + MOVES.indexOf('shut') * 3 + 2] = -0.007
-    out[at + MOVES.indexOf('open') * 3 + 2] = 0.011
+  if (isInner(part)) {
+    const set = (f: Move, v: V3) => out.set(v, at + MOVES.indexOf(f) * 3)
+    // (further in while the lips are together: nothing white between them. What is on the jaw goes down with it)
+    const [up, down, back, fore] = { teeth: [0, 0, -0.007, 0.011], jaw: [0.0032, -0.015, -0.007, 0.0085], tongue: [0.001, -0.0141, -0.0125, 0.0125] }[part]
+    set('shut', [0, up, back])
+    set('open', [0, down, fore])
+    if (part === 'tongue') {
+      // over the lower teeth and the lip, and its tip hangs
+      const t = along(z)
+      set('tongue', [0, 0.0195 * smooth(0, 0.45, t) - 0.009 * smooth(0.8, 1, t), 0.034 * t])
+    }
     return
   }
   if (part !== 'skin' && part !== 'lash' && part !== 'brow') return
@@ -343,6 +383,6 @@ export function movesAt(x: number, y: number, z: number, part: HeadPart, out: Fl
   const jaw = smooth(L + 0.001, L - 0.004, yc)
   const chinPart = smooth(-0.02, -0.06, yc) * front * smooth(0.075, 0.05, ax)
   put('open', 0, -shut, 0)
-  put('open', 0, -0.0095 * jaw * mix(pin * near, chinPart, smooth(L - 0.006, L - 0.03, yc)), -0.0022 * under * chinPart)
+  put('open', 0, -0.0125 * jaw * mix(pin * near, chinPart, smooth(L - 0.006, L - 0.03, yc)), -0.0022 * under * chinPart)
   put('open', -x * 0.06 * lipZone, 0, 0)
 }

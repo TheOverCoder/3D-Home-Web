@@ -499,6 +499,8 @@ export type Source = {
   parts?: () => readonly (readonly [string, string])[]
   part?: { get: () => string; set: (p: string) => void }
   items: (part: string) => Item[]
+  /** a hand opened a part, or a heading in it: where it shows one at a time, `under` is the one that is open */
+  opened?: (part: string, under?: string) => void
   /** over the parts, whichever is open */
   always?: () => Item[]
 }
@@ -514,6 +516,7 @@ export class Board {
   readonly root = el('div', { className: 'boards' }, Object.assign(this.bar.root, { className: 'board arrange' }), this.nav.root, this.top.root, this.pins.root, this.heads.root, this.main.root)
   /** which heading is open, of a part that shows one at a time */
   private sub: Record<string, string> = {}
+  private now?: string
   private scope: Exclude<Scope, 'one'> = 'all'
   constructor(readonly source: Source) {
     ALL.add(this)
@@ -534,7 +537,8 @@ export class Board {
     const all = named(items)
     const heads = headsOf(all)
     const sub = heads.length ? (heads.includes(this.sub[part]) ? this.sub[part] : heads[0]) : undefined
-    this.heads.put(heads.map((t) => [t, t] as const), sub, (t) => ((this.sub[part] = t), this.show())) // prettier-ignore
+    this.heads.put(heads.map((t) => [t, t] as const), sub, (t) => ((this.sub[part] = t), this.show(), source.opened?.(part, t))) // prettier-ignore
+    this.now = sub
     this.main.put(items, { only: sub })
     this.root.dataset.part = part
     this.reset = resetIn(all.filter((q) => sub === undefined || !q.under || q.under === sub).map((q) => q.item), [parts.find(([p]) => p === part)?.[1], sub].filter(Boolean).join(': ')) // prettier-ignore
@@ -550,6 +554,7 @@ export class Board {
   private open(p: string) {
     this.source.part!.set(p)
     this.show()
+    this.source.opened?.(p, this.now)
     // (another part is read from its beginning)
     scrollTo({ top: 0 })
   }

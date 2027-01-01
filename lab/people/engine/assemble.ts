@@ -4,7 +4,7 @@ import { bytesOf } from '../../engines/cloth/bytes'
 import { material, SLEEVE, type Drawn } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
 import { smooth, type V3 } from '../sdf'
-import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
+import { EYE, FEATURES, featuresAt, isInner, LID, MOUTH, MOVES, movesAt, type Feature, type Inner, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
 import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth, type Worn } from './recipe'
@@ -148,7 +148,7 @@ function learnMoves(q: Part) {
   const by: number[] = []
   const one = new Float32Array(MOVES.length * 3)
   for (const w of q.info.pieces) {
-    if (w.way.of !== 'skin' && w.way.of !== 'lash' && w.way.of !== 'brow' && w.way.of !== 'teeth') continue
+    if (w.way.of !== 'skin' && w.way.of !== 'lash' && w.way.of !== 'brow' && !isInner(w.way.of)) continue
     for (let v = w.v0; v < w.v1; v++) {
       const z = (q.p[v * 3 + 2] - HEAD[2]) / H
       if (z < 0) continue
@@ -589,9 +589,9 @@ function skinOf(r: Recipe, bare: boolean): Bytes {
     [byte((m.vitiligo ?? 0) * 255), byte((m.freckles ?? 0) * 255), bare ? 1 + byte(Math.max(0, cut) * 200) : 0, (m.seed ?? 0) & 15],
   ]
 }
-/** Teeth as the shader takes them (250: this is what they are). */
-const teethOf = (t: Teeth = {}): Bytes => [
-  [byte((t.gap ?? 0) * 255), { braces: 1, gold: 2, missing: 3 }[t.with!] ?? 0, 250, byte((t.white ?? 0.35) * 255)],
+/** What is in a mouth, as the shader takes it (`what`: 250 the upper teeth, 251 the lower ones, 252 the tongue). */
+const teethOf = (t: Teeth = {}, what = 250): Bytes => [
+  [byte((t.gap ?? 0) * 255), { braces: 1, gold: 2, missing: 3 }[t.with!] ?? 0, what, byte((t.white ?? 0.35) * 255)],
   [0, 0, 0, 0],
   [0, 0, 0, 0],
 ]
@@ -731,7 +731,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const flesh = bare || q.card.slot === 'body'
     const sewn = skin || flesh ? null : bytesOf(q.card.slot === 'nails' ? { shine: 1 } : list[j].cloth)
     const cloths = sewn ? [sewn.aT, sewn.aC, sewn.aE] : skin ? marksOf(r.skin) : skinOf(r, bare)
-    const bite = teethOf(r.teeth)
+    const bites = { teeth: teethOf(r.teeth), jaw: teethOf(r.teeth, 251), tongue: teethOf(r.teeth, 252) }
     const { tired = 0, contour = 0 } = skin ? r.skin : {}
     const white = q.card.slot === 'hair' ? (r.streak ?? 0) : 0
     const other = q.card.slot === 'eyes' && r.eye2 ? hex(r.eye2) : null
@@ -754,7 +754,6 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const hairC = hex(r.hair)
     // (white stubble on a dark skin is a few points of light, no mask)
     const pale = Math.max(0, hairC[1] - hex(r.skin.base)[1])
-    const teeth = q.info.pieces.find((w) => w.way.of === 'teeth')
     const throat = shape.apple > 0 && q.info.pieces.find((w) => w.way.apple)
     for (let v = 0; v < to.length; v++) {
       const t = to[v]
@@ -763,20 +762,22 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
       const o = v0 + t
       Z[o] = from + zone.of[w]
       const own = owns[zone.of[w]]
+      // (the inside of the mouth, which was sculpted in the third colour alone: no light comes there)
+      const within = skin && !q.c[v * 3] && !q.c[v * 3 + 1]
       const pal = own ? own.pal : pals
       const cloth = own ? own.bytes : cloths
+      const inner = isInner(q.info.pieces[w]?.way.of) ? (q.info.pieces[w].way.of as Inner) : null
       let grow = 0
-      if (stub) {
+      if (stub && !inner) {
         const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
         const ax = Math.abs(x)
         const low = smooth(-0.022 - 0.35 * Math.max(0, ax - 0.03), -0.045, y) * smooth(-0.012, 0.012, z) * smooth(-0.135, -0.105, y)
         const lip = Math.exp(-((x / 0.026) ** 2) - ((y + 0.047) / 0.0055) ** 2) * smooth(0.05, 0.07, z)
         grow = (stub * 0.42 * Math.max(low, lip)) / (1 + 9 * pale)
       }
-      const isTooth = !!teeth && v >= teeth.v0 && v < teeth.v1
       // ── paint and shade that a face's corners are near enough to each other for ──
       let [shade, light1] = [0, 0]
-      if (skin && (tired || contour) && !isTooth) {
+      if (skin && (tired || contour) && !inner) {
         const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
         const ax = Math.abs(x)
         const spot = (cx: number, cy: number, w: number, h: number) => (z > 0 ? Math.exp(-(((ax - cx) / w) ** 2) - ((y - cy) / h) ** 2) : 0)
@@ -800,7 +801,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         let c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
         if (own?.second) c2 = own.second[a]
         if (shorts && q.card.slot === 'body' && Math.abs(q.p[v * 3]) < 0.24) c1 += (shorts[a] - c1) * smooth(0.785, 0.8, q.p[v * 3 + 1]) * smooth(1.05, 1.03, q.p[v * 3 + 1])
-        if (isTooth) c1 = [0.8, 0.77, 0.7][a]
+        if (inner) c1 = [0.8, 0.77, 0.7][a]
         if (other && q.p[v * 3] < 0) c1 = other[a]
         if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
         if (shade) c1 *= 1 - shade * [0.75, 1.05, 0.95][a]
@@ -822,8 +823,16 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
       else U[o * 3 + 2] = at === base ? (kinds >= 0 ? kinds : at) + (own ? own.print : prints) : at
       for (let a = 0; a < 4; a++) {
         // (a face: where on it this is, for its freckles)
-        S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : flesh ? Math.round((a === 3 ? 1.5 : q.p[v * 3 + a]) * 16000) : q.seam[v * 4 + a]
-        T[o * 4 + a] = isTooth ? bite[0][a] : cloth[0][a]
+        S[o * 4 + a] = skin
+          ? a === 3
+            ? within
+              ? 6400
+              : 16000
+            : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)
+          : flesh
+            ? Math.round((a === 3 ? 1.5 : q.p[v * 3 + a]) * 16000)
+            : q.seam[v * 4 + a]
+        T[o * 4 + a] = inner ? bites[inner][0][a] : cloth[0][a]
         C[o * 4 + a] = cloth[1][a]
         E[o * 4 + a] = cloth[2][a]
         BI[o * 4 + a] = q.bi[v * 4 + a]

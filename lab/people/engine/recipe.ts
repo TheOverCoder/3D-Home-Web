@@ -133,6 +133,8 @@ export const LIMIT: Record<Feature, [number, number]> = {
   underbite: [-0.5, 1],
   temples: [-0.4, 1.2],
   lobes: [-0.5, 1.2],
+  tongueLong: [-0.35, 1.6],
+  tongueThick: [-0.2, 1],
 }
 /** The faces' moods, by name: what a film or a talk asks for. */
 export const MOODS: Record<string, Partial<Record<Move, number>>> = {

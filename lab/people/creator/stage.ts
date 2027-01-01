@@ -13,6 +13,7 @@ import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
 import { Held, type Keeps } from './held'
 import type { Person } from '../engine/assemble'
+import { MOUTH, type Move } from '../engine/faceFields'
 import { MOODS } from '../engine/recipe'
 
 // Where the person stands: the game's own light and tones, a camera a finger turns, and the person's movement.
@@ -24,12 +25,26 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color = AgXToneMapping( color ); vec3 s = pow( max( color, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) ); float l = dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ); s = mix( vec3( l ), s, 1.3 ); s = ( s - 0.5 ) * 1.14 + 0.5; s = clamp( s, 0.0, 1.0 ); return pow( s, vec3( 2.2 ) ); }',
 )
+/** The parts of a face that are looked at from near: where each is in the head's own space, from which side it is seen best,
+ *  and how much is seen round it (of the head's own size). */
+const CLOSE = {
+  mouth: { x: 0, y: MOUTH.y, side: 0.16, high: 0.105 },
+  eyes: { x: 0, y: 0, side: 0.16, high: 0.15 },
+  brows: { x: 0, y: 0.016, side: 0.16, high: 0.15 },
+  nose: { x: 0, y: -0.022, side: 0.55, high: 0.11 },
+  ears: { x: 0.07, y: -0.01, side: 1.2, high: 0.12 },
+} as const
+export type Close = keyof typeof CLOSE
 export const HOW: Values = settled(motion, fitAll(motion.rows, { ...usual(motion.rows), act: 'none', rest: 'stand', speed: 0 }))
 export class Stage {
   /** how they move and what they do: the motion engine's values */
   how: Values = HOW
   mood = 'calm'
+  /** the face's movements while one part of it is looked at: a mouth opens for its teeth. Over any mood */
+  show: Partial<Record<Move, number>> | null = null
   near = false
+  /** the part of the face that is looked at from near */
+  close: Close | null = null
   fps = 0
   person: Person | null = null
   mover: Mover = motion.make(HOW, 1)
@@ -201,6 +216,7 @@ export class Stage {
   put(p: Person, age = this.ages[0]) {
     this.ages[0] = age
     const was = this.person
+    const stood = was ? this.eyeY() : 0
     if (was) {
       this.scene.remove(was.root)
       was.mesh.geometry.dispose()
@@ -214,7 +230,7 @@ export class Stage {
     if (!was) this.frame(false)
     else {
       // (another height: the eye stays on the same place of them)
-      this.held.lift(this.lookY() - this.held.mid.y)
+      this.held.lift(this.eyeY() - stood)
     }
   }
   private swung = 0
@@ -314,6 +330,11 @@ export class Stage {
     this.move(this.how, -1)
     this.frame(this.near)
   }
+  /** how high what is looked at stands on whoever is here: a part of the face, or what each framing looks at */
+  private eyeY() {
+    const { joints, head, tall } = this.person!.info
+    return this.close ? (joints.head[1] + CLOSE[this.close].y * head) * tall : this.lookY()
+  }
   private lookY() {
     const p = this.person!
     return (this.near ? p.info.joints.head[1] + 0.055 : 0.84) * p.info.tall
@@ -326,6 +347,7 @@ export class Stage {
    *  go back, only its side does. */
   frame(near: boolean, low = 0, keeps: Keeps = near === this.near ? 'all' : 'side') {
     this.near = near
+    this.close = null
     if (!this.person) return
     const w = this.canvas.clientWidth / this.canvas.clientHeight
     const tall = this.person.info.tall
@@ -342,6 +364,33 @@ export class Stage {
       this.orbit.target.set(0, y, 0)
       this.cam.position.set(Math.sin(side) * far, y + far * 0.04, Math.cos(side) * far)
     }, keeps)
+  }
+  /** One part of the face from near, until another is asked for or the picture is framed again. It looks there once, and then
+   *  the camera is the hand's: whatever is set meanwhile leaves it where it is. */
+  closeUp(at: Close) {
+    if (at === this.close || !this.person) return
+    const { x, y, side, high } = CLOSE[at]
+    const { bones, info } = this.person
+    this.person.root.updateWorldMatrix(true, true)
+    const [lx, ly, lz] = this.mover.figure.lips
+    const mid = bones.head.localToWorld(new THREE.Vector3(lx + x * info.head, ly + (y - MOUTH.y) * info.head, lz - 0.02))
+    const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]
+    const t = Math.tan((this.cam.fov * Math.PI) / 360)
+    const [over, foot] = [this.under, this.below].map((v) => Math.min(0.4, v / h || 0))
+    const size = high * info.head * info.tall
+    const far = Math.max(size / 2 / t / (1 - over - foot), (size * 1.1) / 2 / t / (w / h))
+    // (a hand that turned to the back of the head looks at no mouth from there)
+    const before = this.cam.position.z - this.orbit.target.z > 0.35 * this.cam.position.distanceTo(this.orbit.target)
+    this.near = true
+    this.close = at
+    this.orbit.minDistance = 0.1
+    this.held.frame(
+      () => {
+        this.orbit.target.set(mid.x, mid.y + (over - foot) * far * t, mid.z)
+        this.cam.position.set(mid.x + Math.sin(side) * far, this.orbit.target.y + far * 0.05, mid.z + Math.cos(side) * far)
+      },
+      before && at !== 'ears' ? 'side' : 'none',
+    )
   }
   /** The camera on one place (for the parts' pictures): from which side, at what height, how much of it. */
   look(side: number, y: number, high: number, x = 0, keeps: Keeps = 'none') {
@@ -397,7 +446,7 @@ export class Stage {
       const act = this.mover.act
       // (what hangs is told how long it truly was)
       if (!still) p.sway.step(p.mesh.skeleton, this.clock ? dt : gone)
-      const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]
+      const mood = this.show ?? (this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood])
       if (still) p.face.set(mood)
       else this.alive?.step(now, mood, !!act?.talks)
     }

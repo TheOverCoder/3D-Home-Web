@@ -1,7 +1,7 @@
 import { FACE, skull, type Head } from '../head'
 import { ball, cut, egg, front, tube, union } from '../headKit'
 import { clamp, mix, slope, smax, smin, smooth, type Sdf, type V3 } from '../sdf'
-import { browLine, EYE, EYE_R, LID, lidLow, lidTop, lipGap, lipLine, MOUTH } from './faceFields'
+import { BITE, browLine, EYE, EYE_R, LID, lidLow, lidTop, lipGap, lipLine, LOW_BITE, MOUTH, TONGUE } from './faceFields'
 
 // The one head all faces come from, sculpted with its eyes open and its lips a little apart (a field closes them: see
 // faceFields.ts). Neither a man's nor a woman's: the sliders take it both ways. `age` 1 carves the lines of the years.
@@ -85,7 +85,8 @@ export function makeHead(age = 0, kid = 0) {
     const e = ax > mw * 0.97 ? ax - mw * 0.97 + 0.0004 : Math.max(y - hi(ax), lo(ax) - y)
     return Math.max(e, faceZ - 0.012 - z + 6 * x * x, g <= 0 ? 0.0004 : -1)
   }
-  const pocket = egg([0, my - 0.0016, faceZ - 0.0085], [0.0215, 0.0075, 0.0095])
+  // (as deep as a mouth: room for both rows of teeth and a tongue, and it ends at the throat)
+  const pocket = egg([0, my - 0.0016, faceZ - 0.019], [0.0275, 0.0145, 0.021])
   const corner = ball(M(mw + 0.0014, lipLine(mw), 0.001), 0.0011)
   const philtrum = tube([M(0, -0.0445, 0.0012), M(0, -0.0515, 0.0012)], [0.0019, 0.0026])
   // (under the lower lip, over the chin)
@@ -266,10 +267,17 @@ export function makeHead(age = 0, kid = 0) {
       return d
     }
   }
-  const teeth: Sdf = (x, y, z) => {
-    const arc = faceZ - 0.0084 - 14 * x * x
-    return smax(Math.max(Math.abs(z - arc) - 0.0022, Math.abs(y - (my + 0.0016)) - 0.0034), Math.abs(x) - 0.0165, 0.002)
-  }
+  /** a row of teeth in its gum: a band along the arch of the jaw, from `low` to `high`; the gum is thicker than they are */
+  const row =
+    (front: number, low: number, high: number, half: number, gum: (y: number) => number): Sdf =>
+    (x, y, z) =>
+      smax(Math.max(Math.abs(z - (faceZ + front - 11 * x * x)) - 0.0022 - 0.0007 * gum(y), my + low - y, y - my - high), Math.abs(x) - half, 0.002)
+  const teeth = row(-0.0084, BITE.edge, 0.0115, 0.0285, (y) => smooth(my + BITE.gum, my + BITE.gum + 0.002, y))
+  const teethLow = row(-0.0112, -0.0155, LOW_BITE.edge, 0.0225, (y) => smooth(my + LOW_BITE.gum, my + LOW_BITE.gum - 0.002, y))
+  // flat above, its tip round, a line down its middle
+  const T: V3 = [0, my + TONGUE.y, faceZ + TONGUE.tip - TONGUE.long]
+  const body = egg(T, [0.0165, 0.0052, TONGUE.long])
+  const tongue: Sdf = (x, y, z) => smax(body(x, y, z), -Math.hypot(x, (y - T[1] - 0.0066) * 0.8) + 0.0019, 0.003)
   return {
     skin,
     plain,
@@ -279,6 +287,9 @@ export function makeHead(age = 0, kid = 0) {
     lashOf: lash,
     fanOf: fan,
     teeth,
+    teethLow,
+    tongue,
+    pocket,
     E,
     faceZ,
     // (what the hair and the glasses of the sample ask of a head)

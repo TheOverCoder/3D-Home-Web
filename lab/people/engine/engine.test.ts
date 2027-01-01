@@ -126,6 +126,8 @@ const profile = (kid: number) => {
     return { nose: (far(nose) - far(mouth)) * 1000, chin: (far(mouth) - far(chin)) * 1000, cheek: (far(mouth) - far(cheek)) * 1000 }
   }
 }
+/** what of a face is seen from outside (a tongue's own shape is not) */
+const OUTSIDE = FEATURES.filter((q) => q !== 'tongueLong' && q !== 'tongueThick')
 describe('a child', () => {
   const children = Array.from({ length: 1500 }, (_, k) => anyone(cards, k * 31 + 5)).filter((w) => w.figure.age < 14)
   it('has a face, not a muzzle, whoever they are and whatever is asked of their features', () => {
@@ -134,7 +136,7 @@ describe('a child', () => {
     const asked = Array.from({ length: 300 }, (_, k) => {
       const f = figure(r)
       const age = 7 + (k % 7)
-      return { ...children[k % children.length], figure: { ...f, age, height: heights(age, f.frame)[1] }, face: Object.fromEntries(FEATURES.map((q) => [q, LIMIT[q][r() < 0.5 ? 0 : 1] * r()])) }
+      return { ...children[k % children.length], figure: { ...f, age, height: heights(age, f.frame)[1] }, face: Object.fromEntries(OUTSIDE.map((q) => [q, LIMIT[q][r() < 0.5 ? 0 : 1] * r()])) }
     })
     const [mine, any] = [children, asked].map((l) => {
       const all = l.map((w) => {

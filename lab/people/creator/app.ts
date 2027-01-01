@@ -1,7 +1,7 @@
 import { assemble, Store, type Person } from '../engine/assemble'
 import { bring as fromNet } from '../engine/bring'
 import { dressed, anyone, CLOTHES, EYES, HAIRS, LIDS, read, SKINS, SPOTS, wear, type Locks } from '../engine/dress'
-import { FEATURE_NAMES } from '../engine/faceFields'
+import { FEATURE_NAMES, TONGUE_NAMES, type Feature } from '../engine/faceFields'
 import type { Slot } from '../engine/kit'
 import { diceOf, INKS, POLISH, quirksBy, rootsOf, type Quirks } from '../engine/looks'
 import { frameAt, HERS, HIS, isGrown, isWoman, TOUCHES, touchesFor } from '../engine/touches'
@@ -10,7 +10,7 @@ import { faceIn, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak,
 import { LIMIT, type Marks, type Teeth, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { Board } from '../../engines/page/board'
-import { act, choice, colour, head, range, toggle, type Item, type Kind, type Option } from '../../engines/page/field'
+import { act, choice, colour, head, isField, range, toggle, type Field, type Item, type Kind, type Option } from '../../engines/page/field'
 import { resets } from '../../engines/page/reset'
 import { saving } from '../../engines/page/saving'
 import { $, el, keep as keepAs, kept as keptAs } from '../../engines/page/ui'
@@ -27,7 +27,7 @@ import { actFor } from '../engine/hands'
 import { offered, otherFor, suit } from './meet'
 import { Fitting, FACE, viewOf, WHOLE, type View } from './fitting'
 import { through } from './held'
-import { HOW, Stage } from './stage'
+import { HOW, Stage, type Close } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
 
@@ -422,19 +422,58 @@ function quirk<T>(of: (q: Quirks) => T | undefined | null): T | undefined {
     if (v) return v
   }
 }
+/** One feature of the face, slid between its ends. */
+const feature = ([f, n]: readonly [Feature, string]): Field => {
+  const base = faceIn(me.figure)[f] ?? 0
+  const [a, b] = LIMIT[f]
+  const text = (v: number) => (TONGUE_NAMES.some(([t]) => t === f) ? percent(v / (v < 0 ? -a : b)) : percent((v - (a + b) / 2) / ((b - a) / 2)))
+  return slide(n, Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))), [a, b], text, (v) => ({ face: { ...me.face, [f]: v - (faceIn(me.figure)[f] ?? 0) } }), base) // prettier-ignore
+}
+/** Which part of the face each heading is about; what has none is seen on the whole of it. */
+const CLOSE_TO: Record<string, Close> = { עיניים: 'eyes', גבות: 'brows', אף: 'nose', פה: 'mouth', שיניים: 'mouth', אוזניים: 'ears' }
+/** what a mouth does for what is in it to be seen */
+const TEETH = { smileL: 0.75, smileR: 0.75, open: 0.45, broad: 0.55 }
+const TONGUE = { open: 0.9, broad: 0.2, tongue: 1 }
+/** One part of the face from near, or the whole of it. The camera stays free (Stage.closeUp). */
+function lookAt(at: Close | undefined, show: Stage['show'] = null) {
+  if (at) stage.closeUp(at)
+  else if (stage.close) zoom(true)
+  stage.show = show
+}
+/** Controls that bring what they change near as one of them is touched, wherever they stand (one may be pinned in another part). */
+const near = (items: Item[], at: Close | undefined, show: Stage['show'] = null): Item[] =>
+  items.map((i) => {
+    if (!isField(i) || i.kind === 'act') return i
+    const set = i.set as (...a: unknown[]) => void
+    return {
+      ...i,
+      set: (...a: unknown[]) => {
+        lookAt(at, show)
+        set(...a)
+      },
+    } as Item
+  })
 function bite(): Item[] {
   const set = (t: Teeth): Partial<Me> => ({ teeth: { ...me.teeth, ...t } })
   const kinds: [string, string][] = [['', 'רגילות'], ['braces', 'גשר'], ['gold', 'שן זהב'], ['missing', 'שן חסרה']] // prettier-ignore
   return [
     head('שיניים'),
-    choice('סוג השיניים', me.teeth?.with ?? '', kinds, (k) => {
-      // (they are seen in a laugh)
-      stage.mood = k ? 'laugh' : 'calm'
-      by(() => set({ with: (k || undefined) as Teeth['with'] }))(k)
-    }),
-    slide('רווח בין הקדמיות', me.teeth?.gap ?? 0, [0, 1], much, (v) => set({ gap: v }), 0),
-    slide('לובן', me.teeth?.white ?? 0.35, [0, 1], much, (v) => set({ white: v }), 0.35),
-    slide('שפתיים פתוחות', me.rest?.open ?? 0, [0, 0.45], much, (v) => ({ rest: { ...me.rest, open: v, broad: v * 1.2 } }), 0),
+    ...near(
+      [
+        choice(
+          'סוג השיניים',
+          me.teeth?.with ?? '',
+          kinds,
+          by((k) => set({ with: (k || undefined) as Teeth['with'] })),
+        ),
+        slide('רווח בין הקדמיות', me.teeth?.gap ?? 0, [0, 1], much, (v) => set({ gap: v }), 0),
+        slide('לובן', me.teeth?.white ?? 0.35, [0, 1], much, (v) => set({ white: v }), 0.35),
+      ],
+      'mouth',
+      TEETH,
+    ),
+    ...near([slide('שפתיים פתוחות', me.rest?.open ?? 0, [0, 0.45], much, (v) => ({ rest: { ...me.rest, open: v, broad: v * 1.2 } }), 0)], 'mouth'),
+    ...near(TONGUE_NAMES.map(feature), 'mouth', TONGUE),
   ]
 }
 /** a skin with nothing on it (its tan, its hair and its drawings are other parts') */
@@ -577,7 +616,6 @@ const VIEWS: Record<string, () => Item[]> = {
     ]
   },
   face: () => {
-    const own = faceIn(me.figure)
     const lips = tintOf(me.skin).lips
     /** what stands with a feature, besides its shape */
     const beside: Record<string, () => { before?: Item[]; after?: Item[] }> = {
@@ -592,9 +630,14 @@ const VIEWS: Record<string, () => Item[]> = {
       גבות: () => ({ after: [part('סוג הגבות', 'brows', null)] }),
       פה: () => ({
         after: [
-          slide('חיוך קבוע', me.rest?.smileL ?? 0.32, [0, 0.7], much, (v) => ({ rest: { ...me.rest, smileL: v, smileR: v * 0.85 } }), 0.32),
-          slide('עוצמת צבע השפתיים', me.paint ?? 0.3, [0, hers() ? 1 : 0.45], much, (v) => ({ paint: v }), 0.3),
-          ...(hers() ? [paint('צבע השפתיים', me.lips ?? lips, ['#c23a45', '#b03a45', '#8c3548', '#d9727a', '#c96f4a', lips], (c) => ({ lips: c, paint: Math.max(0.6, me.paint ?? 0) }))] : []),
+          ...near(
+            [
+              slide('חיוך קבוע', me.rest?.smileL ?? 0.32, [0, 0.7], much, (v) => ({ rest: { ...me.rest, smileL: v, smileR: v * 0.85 } }), 0.32),
+              slide('עוצמת צבע השפתיים', me.paint ?? 0.3, [0, hers() ? 1 : 0.45], much, (v) => ({ paint: v }), 0.3),
+              ...(hers() ? [paint('צבע השפתיים', me.lips ?? lips, ['#c23a45', '#b03a45', '#8c3548', '#d9727a', '#c96f4a', lips], (c) => ({ lips: c, paint: Math.max(0.6, me.paint ?? 0) }))] : []),
+            ],
+            'mouth',
+          ),
           ...bite(),
         ],
       }),
@@ -606,45 +649,49 @@ const VIEWS: Record<string, () => Item[]> = {
         const more = beside[t]?.() ?? {}
         return [
           head(t),
-          ...(more.before ?? []),
-          ...l.map(([f, n]) => {
-            const base = own[f] ?? 0
-            const [a, b] = LIMIT[f]
-            return slide(n, Math.max(a, Math.min(b, base + (me.face?.[f] ?? 0))), [a, b], (v) => percent((v - (a + b) / 2) / ((b - a) / 2)), (v) => ({ face: { ...me.face, [f]: v - (faceIn(me.figure)[f] ?? 0) } }), base) // prettier-ignore
-          }),
+          ...near([...(more.before ?? []), ...l.map(feature)], CLOSE_TO[t]),
           ...(more.after ?? []),
           resets('כל צורת הפנים', () => by(() => ({ face: {} }))(0), !Object.keys(me.face ?? {}).length),
         ]
       }),
-      head('על העור'),
-      slide('סומק', me.red ?? 0.5, [0, 1], much, (v) => ({ red: v }), 0.5),
-      mark('נמשים', 'freckles'),
-      mark('שומות', 'moles'),
-      mark('פצעונים', 'pimples'),
-      mark('צל מתחת לעיניים', 'tired'),
-      mark('ויטיליגו', 'vitiligo'),
-      yes('צלקת', !!scar, (on) => marks(on ? { scar: quirk((q) => q.marks.scar), seed: (Math.random() * 16) | 0 } : { scar: null })),
-      ...(scar
-        ? [
-            act('צלקת במקום אקראי אחר', () => by(() => marks({ scar: quirk((q) => q.marks.scar), seed: (Math.random() * 16) | 0 }))(0)),
-            slide('אורך הצלקת', scar.long, [0.006, 0.035], (v) => `${Math.round(v * 1000)} mm`, (v) => marks({ scar: { ...me.marks!.scar!, long: v } })), // prettier-ignore
-          ]
-        : []),
-      choice(
-        'כתם לידה',
-        String(me.marks?.birthmark ?? 0),
-        Array.from({ length: 9 }, (_, k) => [String(k), k ? String(k) : 'בלי'] as const),
-        by((k) => marks({ birthmark: +k || undefined, vitiligo: undefined })),
+      ...near(
+        [
+          head('על העור'),
+          slide('סומק', me.red ?? 0.5, [0, 1], much, (v) => ({ red: v }), 0.5),
+          mark('נמשים', 'freckles'),
+          mark('שומות', 'moles'),
+          mark('פצעונים', 'pimples'),
+          mark('צל מתחת לעיניים', 'tired'),
+          mark('ויטיליגו', 'vitiligo'),
+          yes('צלקת', !!scar, (on) => marks(on ? { scar: quirk((q) => q.marks.scar), seed: (Math.random() * 16) | 0 } : { scar: null })),
+          ...(scar
+            ? [
+                act('צלקת במקום אקראי אחר', () => by(() => marks({ scar: quirk((q) => q.marks.scar), seed: (Math.random() * 16) | 0 }))(0)),
+                slide('אורך הצלקת', scar.long, [0.006, 0.035], (v) => `${Math.round(v * 1000)} mm`, (v) => marks({ scar: { ...me.marks!.scar!, long: v } })), // prettier-ignore
+              ]
+            : []),
+          choice(
+            'כתם לידה',
+            String(me.marks?.birthmark ?? 0),
+            Array.from({ length: 9 }, (_, k) => [String(k), k ? String(k) : 'בלי'] as const),
+            by((k) => marks({ birthmark: +k || undefined, vitiligo: undefined })),
+          ),
+          choice(
+            'נקודת חן',
+            me.marks?.spot ? String(me.marks.spot) : '',
+            [['', 'בלי'], ...spots.map((s, k) => [String(s), String(k + 1)] as const)],
+            by((id) => marks({ spot: spots.find((s) => String(s) === id) ?? null })),
+          ),
+          ...(hers() ? [paint('צבע על העפעפיים', lids?.color, LIDS, (c) => marks({ lids: { color: c, much: me.marks?.lids?.much || 0.6 } }))] : []),
+          ...(hers() && lids ? [slide('כמה על העפעפיים', lids.much, [0, 1], much, (v) => marks({ lids: { ...me.marks!.lids!, much: v } }))] : []),
+          resets(
+            'מה שעל העור',
+            () => by(() => ({ red: undefined, marks: { ...me.marks, ...CLEAR } }))(0),
+            me.red === undefined && !Object.keys(CLEAR).some((k) => me.marks?.[k as keyof typeof CLEAR]),
+          ),
+        ],
+        undefined,
       ),
-      choice(
-        'נקודת חן',
-        me.marks?.spot ? String(me.marks.spot) : '',
-        [['', 'בלי'], ...spots.map((s, k) => [String(s), String(k + 1)] as const)],
-        by((id) => marks({ spot: spots.find((s) => String(s) === id) ?? null })),
-      ),
-      ...(hers() ? [paint('צבע על העפעפיים', lids?.color, LIDS, (c) => marks({ lids: { color: c, much: me.marks?.lids?.much || 0.6 } }))] : []),
-      ...(hers() && lids ? [slide('כמה על העפעפיים', lids.much, [0, 1], much, (v) => marks({ lids: { ...me.marks!.lids!, much: v } }))] : []),
-      resets('מה שעל העור', () => by(() => ({ red: undefined, marks: { ...me.marks, ...CLEAR } }))(0), me.red === undefined && !Object.keys(CLEAR).some((k) => me.marks?.[k as keyof typeof CLEAR])),
     ]
   },
   hair: () => [
@@ -816,6 +863,8 @@ const board = new Board({
     },
   },
   items: (k) => VIEWS[k](),
+  // (a part of the face is looked at from near as soon as it is opened; the whole of it where a heading is about no one part)
+  opened: (k, under) => k === 'face' && lookAt(CLOSE_TO[under ?? ''], under === 'שיניים' ? TEETH : null),
 })
 function show() {
   if (guest) {
@@ -826,7 +875,8 @@ function show() {
   board.show()
 }
 function zoom(near: boolean) {
-  if (stage.near !== near) stage.frame(near)
+  stage.show = null
+  if (stage.near !== near || stage.close) stage.frame(near)
   $('zoom').textContent = near ? 'גוף מלא' : 'פנים'
 }
 $('zoom').onclick = () => zoom(!stage.near)
