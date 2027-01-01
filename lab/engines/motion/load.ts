@@ -17,10 +17,13 @@ const line = (at: readonly (readonly [number, number])[], x: number) => {
   const [[a, va], [b, vb]] = [at[k - 1], at[k]]
   return va + ((vb - va) * (x - a)) / (b - a)
 }
-/** How much of the marks of weight is on (0 to 1): none in one hand, a little with two, most of it from `heavy` on. */
-export const marks = (share: number) => line([[0.15, 0], [0.4, 0.5], [0.7, 0.85], [1, 1]], share * much('effort')) // prettier-ignore
+/** What it asks of them where they are: a thing weighs its kilos times the pull of the ground, and a muscle answers the force. */
+const asks = (share: number) => share * much('effort') * much('gravity')
+/** How much of the marks of weight is on (0 to 1, and a little over it where it is more than they have):
+ *  none in one hand, a little with two, most of it from `heavy` on. */
+export const marks = (share: number) => line([[0.15, 0], [0.4, 0.5], [0.7, 0.85], [1, 1], [1.6, 1.4]], asks(share)) // prettier-ignore
 /** Seconds from the hands on it until it is carried: the pause before it leaves the ground is most of what grows. */
-export const liftSecs = (share: number) => line([[0.15, 0], [0.2, 1.3], [0.4, 2.4], [0.7, 3.8], [1, 5]], share * much('effort')) // prettier-ignore
+export const liftSecs = (share: number) => line([[0.15, 0], [0.2, 1.3], [0.4, 2.4], [0.7, 3.8], [1, 5]], asks(share)) // prettier-ignore
 /** The way someone goes under a load: short low steps on feet set wider, the weight from foot to foot, a hard breath. */
 export function laden(m: Manner, k: number): Manner {
   if (k <= 0) return m
@@ -78,7 +81,7 @@ export const liftOf = (carry: Act | undefined): string | null => {
   return !carry?.upper || !h || h.one || carry.id === 'barrow' ? null : h.hand === 'both' ? 'lift' : 'lift-one'
 }
 /** How fast a body goes under it against its own walk: the writer's own rule. */
-export const paceUnder = (share: number) => paceWith(share * much('effort'))
+export const paceUnder = (share: number) => paceWith(asks(share))
 
 /** A figure of ../../people/engine/people.ts, as much of it as strength comes of. */
 type Figure = Pick<Whole, 'height' | 'age' | 'frame' | 'weight' | 'muscle' | 'is' | 'went'>

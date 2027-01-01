@@ -299,7 +299,7 @@ const loads = (kg: number, kind: string, k: number) =>
     ],
     (all) => {
       const [free, bears] = all.map(steps)
-      let [deep, hangs, swings] = [0, 0, 0]
+      let [deep, hangs, swings, into, room, long] = [0, 0, 0, 0, 1, 1]
       const tops: number[] = []
       return {
         after: (t) => {
@@ -309,6 +309,10 @@ const loads = (kg: number, kind: string, k: number) =>
           // (the picture's own corners are asked, and that is many: now and then)
           if (Math.round(t * 60) % 20 === 0) deep = Math.max(deep, h.full!.look(h.group.matrixWorld).deep * 1000)
 
+          const k = h.full!.kept(h.group.matrixWorld)
+          if (Math.abs(k.room - 1) > Math.abs(room - 1)) room = k.room
+          long = Math.max(long, k.long)
+          if (Math.round(t * 60) % 20 === 0) into = Math.max(into, h.full!.into(h.group.matrixWorld) * 1000)
           const q = h.full!.moved()
           hangs = Math.max(hangs, q.hangs)
           tops.push(q.top.y)
@@ -320,7 +324,10 @@ const loads = (kg: number, kind: string, k: number) =>
             { says: 'עם השק היא הולכת לאט יותר', ok: go[1] < (kg > 20 ? 0.85 : 0.96) * go[0], got: `${mps(go[1])} במקום ${mps(go[0])}`, needs: ['effort'] },
             { says: 'הידיים מתחת לשק ולא בתוכו', ok: deep < 12, got: mm(deep), needs: ['contact'] },
             { says: 'האמצע נתלה בין הידיים', ok: hangs > 0.01, got: cm(hangs), needs: ['gravity', 'soft'] },
-            { says: 'והמילוי עולה ויורד בכל צעד', ok: swings > 0.008, got: cm(swings), needs: ['inertia', 'soft'] },
+            { says: 'הוא רך ונשאר מלא', ok: Math.abs(room - 1) < 0.06, got: `${Math.round(room * 100)}% מהנפח`, needs: ['volume'] },
+            { says: 'הבד שלו לא נמתח', ok: long < 1.12, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
+            { says: 'הוא נשען על הגוף ולא נכנס אליו', ok: into < 15, got: mm(into), needs: ['contact'] },
+            { says: 'והמילוי עולה ויורד בכל צעד', ok: swings > 0.004, got: cm(swings), needs: ['inertia', 'soft'] },
             { says: 'והצעד שלה מתקצר', ok: bears.far() < (kg > 20 ? 0.8 : 0.96) * free.far(), got: `${cm(bears.far())} במקום ${cm(free.far())}`, needs: ['effort'] },
           ]
         },

@@ -8,6 +8,7 @@ import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, ty
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
 import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './recipe'
+import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
@@ -843,6 +844,10 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   skinOf(r, true)
   // ── what swings ──
   const sway = new Sway(new Uint8Array(total * 4))
+  // (what it all lies on: the body as it is drawn, without what hangs)
+  const loosely = new Uint8Array(total)
+  for (const v of [...locks, ...hung]) loosely[v] = 1
+  sway.skin = Skin.of(P, BI, BW, joints, loosely)
   const hs = H * (1 + amounts(shape)[0])
   const hc = headIn(amounts(shape))
   // (from the ears down, and wherever it stands out from the head)

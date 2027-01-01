@@ -4,6 +4,7 @@ import type { V3 } from '../sdf'
 import { Cage, type Hung } from './cage'
 import { Cuffs, type Tube } from './cuff'
 import { Locks } from './locks'
+import type { Skin } from './skin'
 
 // What hangs from a person swings: a skirt and a coat's tails (cage.ts), long hair (locks.ts), the open ends of trousers and
 // sleeves (cuff.ts). Here they are one thing to whoever draws the person.
@@ -16,6 +17,8 @@ export class Sway {
     /** a corner's share: how much of the strand before it and after it, and which */
     readonly share: Uint8Array,
   ) {}
+  /** the round of whoever wears it: what hair and a sack in the arms lie on */
+  skin: Skin | null = null
   /** The hair, to be measured. */
   locks: Locks | null = null
   /** Tells of the hair: its corners, the head's own middle and how big it is against the middle one (before `hang`). */

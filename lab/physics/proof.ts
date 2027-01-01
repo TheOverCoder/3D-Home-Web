@@ -27,9 +27,19 @@ const HIDES: Record<string, string> = {
   'hair inertia+air': 'it never swung',
   'hair air+wind': 'it swings on from her own stop, to the side the wind would blow',
   'skirt gravity+contact': 'nothing presses it down into the legs',
+  'load effort+inertia': 'she goes as fast as without it, and her long steps shake it',
+  'load length+volume': 'it shrinks, and then no seam is drawn',
+  'load soft+volume': 'what is hard keeps its shape, and so its room',
+  'load gravity+contact': 'nothing under it holds it back, and it swings through them',
+  'load gravity+inertia': 'it is put where its spring has it, a step at a time',
+  'load gravity+length': 'its seams give, and it sinks by what fills it',
+  'load soft+length': 'what is hard draws no seam',
+  'load gravity+volume': 'it shrinks towards its middle',
   'skirt first+rest': 'the hand is in the leg, and so on the cloth there',
   'skirt length+contact': 'it stretches away from the legs',
 }
+
+const hides = (id: string, [a, b]: readonly string[]) => HIDES[`${id} ${a}+${b}`] ?? HIDES[`${id} ${b}+${a}`]
 
 /** `night`: the night's own number, for what is too much to try whole. */
 export function proves(scenes: readonly Scene[], night = Number(process.env.FC_SEED ?? 3)) {
@@ -60,7 +70,7 @@ export function proves(scenes: readonly Scene[], night = Number(process.env.FC_S
         const pairs = all.length > 20 && 'cast' in s ? Array.from({ length: 9 }, () => r.pick(all)) : all
         const odd = pairs.flatMap((p) => {
           const off = new Set(p)
-          return without(off, () => played(s)).flatMap((c) => (c.ok && c.needs.some((q) => off.has(q)) && !HIDES[`${id} ${p.join('+')}`] ? [`${p.join('+')}: ${c.says} (${c.got})`] : []))
+          return without(off, () => played(s)).flatMap((c) => (c.ok && c.needs.some((q) => off.has(q)) && !hides(id, p) ? [`${p.join('+')}: ${c.says} (${c.got})`] : []))
         })
         expect(odd).toEqual([])
       },
