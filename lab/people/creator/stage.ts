@@ -11,6 +11,7 @@ import { pieceBefore, type Stood } from '../../engines/motion/stood'
 import { mayTouch } from '../../engines/motion/touches'
 import { InHands, type Own } from '../engine/hands'
 import { Alive } from '../engine/alive'
+import { Held, type Keeps } from './held'
 import type { Person } from '../engine/assemble'
 import { MOODS } from '../engine/recipe'
 
@@ -37,6 +38,8 @@ export class Stage {
   readonly scene = new THREE.Scene()
   readonly cam = new THREE.PerspectiveCamera(24, 1, 0.05, 60)
   readonly orbit: OrbitControls
+  /** the camera as a hand left it */
+  readonly held: Held
   still = matchMedia('(prefers-reduced-motion: reduce)').matches
   /** a time of their own (slower, or stopped); none: the world's */
   clock: { at: number; take(real: number): number } | null = null
@@ -70,7 +73,8 @@ export class Stage {
     this.orbit.enablePan = false
     this.orbit.enableDamping = true
     this.orbit.maxPolarAngle = 1.62
-    this.orbit.minPolarAngle = 0.5
+    this.orbit.minPolarAngle = 0.05
+    this.held = new Held(this.orbit, this.cam)
     let frames = 0
     let since = performance.now()
     r.setAnimationLoop((ms) => {
@@ -181,9 +185,7 @@ export class Stage {
     if (!was) this.frame(false)
     else {
       // (another height: the eye stays on the same place of them)
-      const y = this.lookY()
-      this.cam.position.y += y - this.orbit.target.y
-      this.orbit.target.y = y
+      this.held.lift(this.lookY() - this.held.mid.y)
     }
   }
   private swung = 0
@@ -289,7 +291,9 @@ export class Stage {
   }
   /** points at the picture's top that something lies over: the person stands under them */
   under = 0
-  frame(near: boolean) {
+  /** `low`: how much lower than by itself (metres). Where a hand put the camera stays (./held.ts); asked to come near or to
+   *  go back, only its side does. */
+  frame(near: boolean, low = 0, keeps: Keeps = near === this.near ? 'all' : 'side') {
     this.near = near
     if (!this.person) return
     const w = this.canvas.clientWidth / this.canvas.clientHeight
@@ -298,21 +302,23 @@ export class Stage {
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
     const over = Math.min(0.4, this.under / this.canvas.clientHeight || 0)
     const far = Math.max(high / 2 / t / (1 - over), wide / 2 / t / w)
-    const y = this.lookY() + over * far * t
+    const y = this.lookY() + over * far * t - low
     const side = near ? 0.2 : 0.28
-    this.orbit.minDistance = 0.55
-    this.orbit.maxDistance = Math.max(far * 1.3, 6)
-    this.orbit.target.set(0, y, 0)
-    this.cam.position.set(Math.sin(side) * far, y + far * 0.04, Math.cos(side) * far)
-    this.orbit.update()
+    this.orbit.minDistance = 0.4
+    this.orbit.maxDistance = Math.max(far * 1.6, 6)
+    this.held.frame(() => {
+      this.orbit.target.set(0, y, 0)
+      this.cam.position.set(Math.sin(side) * far, y + far * 0.04, Math.cos(side) * far)
+    }, keeps)
   }
   /** The camera on one place (for the parts' pictures): from which side, at what height, how much of it. */
-  look(side: number, y: number, high: number, x = 0) {
+  look(side: number, y: number, high: number, x = 0, keeps: Keeps = 'none') {
     const far = high / 2 / Math.tan((this.cam.fov * Math.PI) / 360)
     this.orbit.minDistance = 0.1
-    this.orbit.target.set(x, y, 0)
-    this.cam.position.set(x + Math.sin(side) * far, y + far * 0.08, Math.cos(side) * far)
-    this.orbit.update()
+    this.held.frame(() => {
+      this.orbit.target.set(x, y, 0)
+      this.cam.position.set(x + Math.sin(side) * far, y + far * 0.08, Math.cos(side) * far)
+    }, keeps)
   }
   private draw(now: number) {
     const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]

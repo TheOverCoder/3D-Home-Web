@@ -185,11 +185,14 @@ button.hash[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 
 
 /* ── the tabs' own ── */
 #view, #world { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+/* (a finger that begins on what lies over the picture may go on and turn it: creator/held.ts) */
+.stage :not(#card, #card *) { touch-action: none; }
 #top, #top2 { position: absolute; inset-inline: 12px; top: 10px; display: flex; justify-content: space-between; align-items: start; gap: var(--s-4); pointer-events: none; }
 #top>*, #top2>* { pointer-events: auto; }
 h1 { font-size: var(--t-5); line-height: 1.05; margin: var(--s-2) 0 0; font-weight: 700; }
 #tools, #tools2 { display: flex; flex-direction: column; gap: var(--s-3); }
 #tools button, #tools2 button { width: var(--tap); padding: 0; background: var(--glass); border: 0; color: var(--on-paper); display: grid; place-items: center; }
+#tools button[hidden], #tools2 button[hidden] { display: none; }
 #tools button:disabled, #tools2 button:disabled { opacity: .4; }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #dice, #dice2 { position: absolute; bottom: 12px; inset-inline-start: 12px; background: var(--hot); color: var(--on-hot); border: 0; display: flex; align-items: center; gap: var(--s-4); font-weight: 700; padding-inline: var(--s-5) var(--s-6); }
@@ -208,7 +211,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--hot); touch-a
 .note { color: var(--soft); font-size: var(--t-2); margin: var(--s-2) 0; max-width: 62ch; }
 textarea, input[type=text] { width: 100%; min-height: var(--tap); font: var(--t-3)/1.4 var(--font); color: var(--ink); background: var(--card); border: var(--edge) solid var(--line); border-radius: var(--r-2); padding: var(--s-4) var(--s-5); }
 textarea { height: 84px; direction: ltr; font-size: var(--t-3); }
-.life #tools2, .life #dice2, .two #tools2, .two #dice2, .two #numbers { display: none; }
+.life #undo2, .life #redo2, .life #dice2, .two #undo2, .two #redo2, .two #dice2, .two #numbers { display: none; }
 #shut { position: absolute; top: 12px; inset-inline-end: 12px; background: var(--glass); border: 0; color: var(--on-paper); }
 #signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--on-paper); }
 .sign { position: absolute; left: 0; top: 0; will-change: transform; }

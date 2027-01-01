@@ -25,6 +25,7 @@ import { Tailor } from '../../engines/clothes/tailor'
 import { actOf, charactersAt, loadClips, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
 import { actFor } from '../engine/hands'
 import { offered, otherFor, suit } from './meet'
+import { through } from './held'
 import { HOW, Stage } from './stage'
 
 // The creator: a person is a few words (`Wish`), every control changes them, and the person is made again from them.
@@ -33,6 +34,9 @@ import { HOW, Stage } from './stage'
 export type Sewn = { values: Values; style?: string }
 type Me = Wish & { name: string; made?: Partial<Record<Slot, Sewn>> }
 const stage = new Stage($<HTMLCanvasElement>('view'))
+stage.held.tell = (on) => ($('eye').hidden = !on)
+$('eye').onclick = () => stage.held.usual()
+through($('stage'), stage.canvas)
 let cards = new Map<string, Card>()
 let store: Store
 let tailor: Tailor

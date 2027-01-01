@@ -27,7 +27,7 @@ function setup() {
   const cam = new THREE.PerspectiveCamera()
   cam.position.set(0, 9, 20)
   const whole = vi.fn()
-  const fix = new Restore({ canvas, orbit, cam, scene: new THREE.Scene(), r: { render() {} }, framed() {}, wide: 1, high: 1 } as never, div, () => {}, whole)
+  const fix = new Restore({ canvas, orbit, cam, scene: new THREE.Scene(), r: { render() {} }, framed() {}, held: { forget() {} }, wide: 1, high: 1 } as never, div, () => {}, whole)
   const stage = {
     plan: left as Place,
     seed: r.seed,

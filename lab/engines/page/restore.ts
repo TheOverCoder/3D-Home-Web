@@ -346,6 +346,7 @@ export class Restore {
     const { cam, orbit } = this.s
     const from: [THREE.Vector3, THREE.Vector3] = [orbit.target.clone(), cam.position.clone()]
     // (where all of it is seen from; then the camera is put back, to fly there)
+    this.s.held.forget()
     this.s.framed()
     let to: [THREE.Vector3, THREE.Vector3] = [orbit.target.clone(), cam.position.clone()]
     orbit.target.copy(from[0])

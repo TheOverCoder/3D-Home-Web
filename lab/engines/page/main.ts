@@ -46,6 +46,7 @@ import { actRow, Book, choiceOf, OF, recipeOf, type Subject } from './info'
 import { InfoCard } from './info-card'
 import { leaveSim, simBoard, simState, simTab, simulate } from './sim-tab'
 import { offered } from './room-tags'
+import { through } from '../../people/creator/held'
 import { Things } from './things'
 import { $, chip, keep, kept } from './ui'
 
@@ -110,7 +111,7 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
     open() {
       $('e-people').hidden = true
       $('e-things').hidden = false
-      stage ??= new Things($<HTMLCanvasElement>('world'))
+      stage ??= things()
       settle()
       stage.from = from
       const panel = (live = panelOf())
@@ -120,6 +121,14 @@ function thing(e: Engine<Thing>, from: number | null = null): Tab {
       make(false)
     },
   }
+}
+/** The stage of things, and its press that takes the camera back to the usual look: there only once a hand moved it. */
+function things() {
+  const s = new Things($<HTMLCanvasElement>('world'))
+  s.held.tell = (on) => ($('eye2').hidden = !on)
+  $('eye2').onclick = () => s.held.usual()
+  through($('stage2'), s.canvas)
+  return s
 }
 // ── a whole place ──
 let standing: PlaceStage | null = null
@@ -253,7 +262,7 @@ const placeTab = (): Tab => {
     open() {
       $('e-people').hidden = true
       $('e-things').hidden = false
-      stage ??= new Things($<HTMLCanvasElement>('world'))
+      stage ??= things()
       settle()
       $('e-things').classList.add('place')
       fix ??= new Restore(stage, $('stage2'), tools, again)
@@ -280,7 +289,7 @@ const lifeTab: Tab = {
   open() {
     $('e-people').hidden = true
     $('e-things').hidden = false
-    stage ??= new Things($<HTMLCanvasElement>('world'))
+    stage ??= things()
     settle()
     live = null
     $('name2').textContent = lifeTab.title
@@ -306,7 +315,7 @@ const physicsTab: Tab = {
   open() {
     $('e-people').hidden = true
     $('e-things').hidden = false
-    stage ??= new Things($<HTMLCanvasElement>('world'))
+    stage ??= things()
     settle()
     live = null
     $('name2').textContent = physicsTab.title
@@ -626,6 +635,7 @@ void layEmoji()
   go,
   panel: () => live,
   stage: () => stage,
+  person: () => creator.stage,
   ids: tabs.map((t) => t.id),
   board: (id: string) => tabs.find((t) => t.id === id)?.board?.() ?? null,
   place: () => standing,

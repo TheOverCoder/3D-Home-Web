@@ -702,8 +702,8 @@ export class Life {
     if (!g) return
     this.s.look(new THREE.Vector3(g.mid[0], 1, g.mid[1]), new THREE.Vector3(g.r * 0.92, 3, g.r * 0.92), 0.16, 0.7)
     this.s.orbit.minDistance = 3
-    const { orbit, cam } = this.s
-    this.home = { at: orbit.target.clone(), far: orbit.getDistance() }
+    const { orbit, cam, held } = this.s
+    this.home = { at: held.mid.clone(), far: held.far }
     this.ball.setFromVector3(this.step.copy(cam.position).sub(orbit.target))
     if (this.followed) this.follow(this.followed)
   }

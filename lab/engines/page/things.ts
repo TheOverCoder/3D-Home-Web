@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { light, reach, tone } from '../base/light'
 import { build, discard, type Built, type Thing } from '../base/thing'
+import { Held } from '../../people/creator/held'
 
 // Where a house, a tree or a chair stands to be looked at: a finger turns it, two bring it nearer.
 
@@ -12,6 +13,8 @@ export class Things {
   readonly scene = new THREE.Scene()
   readonly cam = new THREE.PerspectiveCamera(26, 1, 0.05, 900)
   readonly orbit: OrbitControls
+  /** the camera as a hand left it */
+  readonly held: Held
   readonly r: THREE.WebGLRenderer
   /** more to do each frame (the place's people) */
   step: ((s: number, dt: number) => void) | null = null
@@ -44,7 +47,8 @@ export class Things {
     this.orbit.enablePan = false
     this.orbit.enableDamping = true
     this.orbit.maxPolarAngle = 1.55
-    this.orbit.minPolarAngle = 0.15
+    this.orbit.minPolarAngle = 0.05
+    this.held = new Held(this.orbit, this.cam)
     this.orbit.autoRotateSpeed = 1.1
     canvas.addEventListener('pointerdown', () => (this.spin = 0))
     let frames = 0
@@ -88,6 +92,8 @@ export class Things {
   }
   clear() {
     this.lift()
+    // (another tab: another thing altogether)
+    this.held.forget()
     this.usual()
     this.step = this.halves = null
     if (!this.built) return
@@ -104,7 +110,7 @@ export class Things {
     const box = new THREE.Box3().setFromObject(this.built.root)
     const size = box.getSize(new THREE.Vector3())
     this.look(box.getCenter(new THREE.Vector3()), size, side)
-    this.spin = this.still || this.from !== null ? 0 : 1
+    this.spin = this.still || this.from !== null || this.held.on ? 0 : 1
   }
   look(mid: THREE.Vector3, size: THREE.Vector3, side = 0.6, up = 0.32) {
     const aspect = this.aspect(this.canvas.clientWidth, Math.max(1, this.canvas.clientHeight))
@@ -113,13 +119,14 @@ export class Things {
     const far = Math.max(size.y * 0.62 + round * 0.12, (round * 0.53) / aspect) / t + round * 0.35
     this.orbit.minDistance = Math.max(0.25, round * 0.35)
     this.orbit.maxDistance = far * 2.2
-    this.orbit.target.copy(mid)
     this.cam.near = Math.max(0.03, far / 200)
     this.cam.far = far * 8 + 50
     this.cam.updateProjectionMatrix()
-    this.cam.position.set(mid.x + Math.sin(side) * Math.cos(up) * far, mid.y + Math.sin(up) * far, mid.z + Math.cos(side) * Math.cos(up) * far)
+    this.held.frame(() => {
+      this.orbit.target.copy(mid)
+      this.cam.position.set(mid.x + Math.sin(side) * Math.cos(up) * far, mid.y + Math.sin(up) * far, mid.z + Math.cos(side) * Math.cos(up) * far)
+    })
     reach(this.sun, Math.max(2.4, Math.max(round, size.y) * 1.5))
-    this.orbit.update()
   }
   /** of the picture, or of one half of it */
   private aspect(w: number, h: number) {

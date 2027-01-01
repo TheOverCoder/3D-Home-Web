@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Keeps } from '../../people/creator/held'
 import type { Stage } from '../../people/creator/stage'
 import { Alive } from '../../people/engine/alive'
 import type { Person } from '../../people/engine/assemble'
@@ -76,17 +77,15 @@ export class Eye {
   four: Stand[] = []
   private size = ''
   constructor(readonly stage: Stage) {}
-  go(near: Near) {
+  go(near: Near, keeps: Keeps = near === this.near ? 'all' : 'side') {
     this.near = near
     const { stage } = this
     if (near !== 'hand') {
-      stage.frame(near === 'face')
       // (the buttons lie under the feet: a little room for them)
-      if (near === 'all' && !this.four.length) for (const v of [stage.cam.position, stage.orbit.target]) v.y -= 0.1
-      return
+      return stage.frame(near === 'face', near === 'all' && !this.four.length ? 0.1 : 0, keeps)
     }
     stage.near = true
-    if (stage.person) stage.look(0.55, 1, 0.5)
+    if (stage.person) stage.look(0.55, 1, 0.5, 0, keeps)
   }
   /** Four of them in the place of the one (none: the one again). */
   put(list: One[]) {

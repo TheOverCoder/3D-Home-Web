@@ -167,6 +167,8 @@ export class Physics {
     this.only([[law, 0]])
   }
   private change(s: AnyScene) {
+    // (the same under other laws or on another build is seen from where a hand left the camera)
+    if ((s.of ?? s.id) !== (this.scene.of ?? this.scene.id)) this.s?.held.forget()
     this.scene = s
     this.acts = new Set()
     this.strong.clear()
