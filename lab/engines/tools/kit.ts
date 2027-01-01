@@ -26,6 +26,8 @@ export type Held = Thing & {
   /** it hangs from the hand and stays upright (a bucket), or two hands carry it before the body: how far apart */
   hangs?: boolean
   both?: number
+  /** it is full of what gives and shifts (grain): it hangs round the hands that have it (people/engine/full.ts) */
+  full?: true
   /** two carry it, one at each end: how long it is from end to end (along its x) */
   ends?: number
   /** two hands push it and this place of it stays on the ground (a wheelbarrow's wheel) */
@@ -50,7 +52,7 @@ export type Make = (
   o: Told,
   d: Dice,
 ) => { parts: Shape[]; metal?: Shape[]; /** what gives light: over 1 by day, and it glows at night */ fire?: Shape[]; grip?: Grip; second?: Grip } & Partial<
-  Pick<Held, 'thick' | 'hangs' | 'both' | 'ends' | 'rolls' | 'spins' | 'solid' | 'mouth' | 'burns' | 'flame' | 'hose'>
+  Pick<Held, 'thick' | 'hangs' | 'both' | 'full' | 'ends' | 'rolls' | 'spins' | 'solid' | 'mouth' | 'burns' | 'flame' | 'hose'>
 >
 /** a tool: its name, its two looks' names, how it is made */
 export type Tool = [label: string, looks: [string, string], make: Make]

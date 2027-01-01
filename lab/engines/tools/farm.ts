@@ -273,10 +273,10 @@ export const FARM: Record<string, Tool> = {
           const s0 = k === 6 ? 0 : k % 2 ? 1 : -1
           ear.push(blob(0.0085, 1).fill(gold).place([s0 * 0.0095, h * 0.46 - 0.012 + Math.floor(k / 2) * 0.0135, w * 0.58 + 0.008], [0, 0, -s0 * 0.6], [0.6, 1.1, 0.45])) // prettier-ignore
         }
-        return { parts: [shut, mark, ...ear], both: w * 2.05, grip: at(h * 0.4) }
+        return { parts: [shut, mark, ...ear], both: w * 2.05, full: true, grip: at(h * 0.4) }
       }
       const tie = loft([{ c: [0, h * 0.875, 0], rx: w * 0.35, ry: w * 0.28 }, { c: [0, h * 0.905, 0], rx: w * 0.35, ry: w * 0.28 }], { seg: 12, steps: 1, up: [0, 0, 1], caps: [true, true] }).fill(o.main) // prettier-ignore
-      return { parts: [s, tie], both: w * 2.05, grip: at(h * 0.4) }
+      return { parts: [s, tie], both: w * 2.05, full: true, grip: at(h * 0.4) }
     },
   ],
   brush: [

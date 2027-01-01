@@ -4,6 +4,7 @@ import type { Grip, Held } from '../../engines/tools/engine'
 import { toolSize } from '../../engines/tools/kit'
 import type { Pose } from '../draw'
 import { ARM_OUT } from '../bones'
+import { Full } from './full'
 import { lipsOf } from '../../engines/motion/figure'
 import type { Person } from './assemble'
 import { shapeFrom } from './recipe'
@@ -140,6 +141,8 @@ export function armsFor(h: Held, side: Side = 'R'): Pose {
 /** One thing held by one person. Call `step` after every pose. */
 export class Holding {
   readonly group = new Group()
+  /** it is full of grain: it gives and shifts */
+  readonly full: Full | null = null
   /** a tool of two hands that only the first one has now (over a shoulder) */
   one = false
   constructor(
@@ -150,6 +153,7 @@ export class Holding {
     public side: Side | 'mouth' = 'R',
   ) {
     this.group.add(built.root)
+    if (held.full && held.both) this.full = new Full(built.root, person)
     this.person.root.add(this.group)
     this.step()
   }
@@ -162,7 +166,15 @@ export class Holding {
     const b = this.person.bones[`wrist${side}`]
     return { at: f.at.applyMatrix4(b.matrixWorld), turn: f.turn.premultiply(b.getWorldQuaternion(new Quaternion())) }
   }
-  step() {
+  /** How much the palms are under what they carry (0: they look at each other). */
+  private under() {
+    let up = 0
+    for (const s of ['L', 'R'] as const) up += v3([-Math.cos(ARM_OUT) * (s === 'L' ? 1 : -1), -Math.sin(ARM_OUT), 0]).transformDirection(this.person.bones[`wrist${s}`].matrixWorld).y / 2
+    const u = Math.min(1, Math.max(0, (up - 0.2) / 0.5))
+    return u * u * (3 - 2 * u)
+  }
+  /** `dt`: seconds since the last time, for what shifts in it. */
+  step(dt = 1 / 60) {
     const { person: p, held, group } = this
     p.root.updateWorldMatrix(true, true)
     const inside = p.root.matrixWorld.clone().invert()
@@ -199,8 +211,15 @@ export class Holding {
         const down = Math.max(-0.9, Math.min(0.9, at.y / long))
         turn.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.atan2(y, far) + Math.asin(down)))
       }
-      group.position.copy(at).sub(v3(held.grip.at).applyQuaternion(turn))
+      const grip = v3(held.grip.at)
+      // (by its sides between two hands; on them once the palms are under it)
+      if (held.full) grip.y *= 1 - this.under()
+      group.position.copy(at).sub(grip.applyQuaternion(turn))
       group.quaternion.copy(turn)
+      if (this.full) {
+        group.updateWorldMatrix(true, false)
+        this.full.step(group.matrixWorld, dt)
+      }
       return
     }
     const h = this.at(this.side)

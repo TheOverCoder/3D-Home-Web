@@ -108,13 +108,13 @@ export class InHands {
       this.person.root.add(this.under.root)
     }
   }
-  step() {
+  step(dt = 1 / 60) {
     // (one act went on into the next by itself, as who lit it smokes it: its own things)
     const { asked, mover } = this
     if (asked?.act && mover.act && mover.act.id !== asked.act && mover.act.id === ACTS.get(asked.act)?.next) this.ask(mover.act.id, asked.seed, asked.own, asked.more)
     const { act, through } = mover
     for (const { hold, what, fire, flame, smoke, hose } of this.things) {
-      hold.step()
+      hold.step(dt)
       inHand(hold, this.mover, what)
       const lit = !act?.lit || (through >= act.lit[0] && through < act.lit[1])
       if (fire && hold.held.burns) fire.visible = lit

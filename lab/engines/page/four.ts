@@ -154,7 +154,7 @@ export class Eye {
       mover.step(p, at, dt)
       p.root.updateWorldMatrix(true, true)
       o.under.step(mover)
-      o.hands.step()
+      o.hands.step(dt)
       p.sway.step(p.mesh.skeleton, dt)
       const mood = mover.act?.mood ?? 'calm'
       o.alive.step(at, MOODS[mood] ?? FACES[mood] ?? MOODS.calm, !!mover.act?.talks)

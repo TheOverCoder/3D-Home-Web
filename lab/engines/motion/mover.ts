@@ -1243,12 +1243,13 @@ export class Mover {
     // (a steering wheel's hands go round it by themselves)
     if (h.hand !== 'both' || !g?.apart || p.Ttw > 0.5 || h.what === 'wheel') return
     const { figure: f } = this
+    const apart = g.apart * (h.near ?? 1)
     const at = this.body.p
     const [l, r] = [ARM[0][0] * 3, ARM[1][0] * 3]
     const between = Math.hypot(at[l] - at[r], at[l + 1] - at[r + 1], at[l + 2] - at[r + 2])
-    const x = ((g.apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall - between) / 2 / f.arm
+    const x = ((apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall - between) / 2 / f.arm
     // (the same where it is taken from the ground: as far apart, their middle where it was; on the way each end by its own)
-    const half = (g.apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall / 2 / f.k
+    const half = (apart * (this.grips ? 1 : toolSize(f.tall))) / f.tall / 2 / f.k
     for (const n of ['', '2'] as const) {
       const [ls, rs, lx, rx] = [`Ls${n}`, `Rs${n}`, `Lx${n}`, `Rx${n}`] as const
       const mid = (p[lx] - p[rx]) / 2

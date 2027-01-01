@@ -14,6 +14,7 @@ export type Hold = {
   what: string
   /** (`mouth`: in the lips, while the hands do something else; the last of `holds`, for the first is the hand's) */ hand: 'L' | 'R' | 'both' | 'mouth'
   /** a tool for two hands, in one (over the shoulder) */ one?: true
+  /** carried by two hands that are nearer than it is wide: so much of its width (from under it) */ near?: number
   /** it is in the hand only from here on (0 to 1): what is picked */ from?: number
   /** and only until here: what is put down */ to?: number
   /** what may take its place, where that is not the usual family of such a thing (./needs.ts) */ fam?: string

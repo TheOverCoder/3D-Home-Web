@@ -222,6 +222,7 @@ const engine: Engine<Held> = {
       second: up(m.second),
       hangs: m.hangs,
       both: m.both,
+      full: m.full,
       ends: m.ends,
       rolls: m.rolls && [m.rolls[0], m.rolls[1] - low, m.rolls[2]],
       spins: m.spins,

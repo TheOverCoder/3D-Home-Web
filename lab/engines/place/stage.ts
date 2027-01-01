@@ -755,7 +755,7 @@ export class PlaceStage {
       if (!still && !a.guest) this.move(a, t, dt)
       a.p.root.updateWorldMatrix(true, true)
       a.hands.far = far > 14
-      a.hands.step()
+      a.hands.step(still ? 0 : dt)
       if (!still) a.p.sway.step(a.p.mesh.skeleton, dt, far < 14)
       const act = a.mover.act
       const mood = MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm

@@ -353,7 +353,7 @@ export class Stage {
       }
       if (this.chair) this.chair.root.position.z = -this.mover.sitBack() - this.at[2]
       p.root.updateWorldMatrix(true, true)
-      this.hands?.step()
+      this.hands?.step(still ? 0 : dt)
       const act = this.mover.act
       if (!still) p.sway.step(p.mesh.skeleton, dt)
       const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]

@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { assemble, type Person, type Store } from '../../people/engine/assemble'
-import { InHands } from '../../people/engine/hands'
 import { person, WISHES, type Wish } from '../../people/engine/people'
 import { BODIES } from '../../physics/doll'
 import { PHYS } from '../../physics/matters'
@@ -211,12 +210,12 @@ export class Showing {
     const bodies = this.cast.map((p): Who => ({ who: p as unknown as Who['who'], root: p.root, skeleton: p.mesh.skeleton, sway: p.sway }))
     const run: People = scene.make(bodies)
     this.run = run
-    const hands = run.actors.map((a, k) => {
-      const h = new InHands(this.cast[k], a.mover)
-      if (a.part.how.act) h.ask(a.part.how.act, 3, null, { age: BODIES[a.part.body].age })
-      this.drops.push(() => h.drop())
-      return h
-    })
+    for (const a of run.actors)
+      if (a.carries)
+        this.drops.push(() => {
+          a.carries!.drop()
+          discard(a.carries!.built)
+        })
     const stool = build(one(cuboid(box(-0.2, 0.2, -1, 0, -0.17, 0.17), { color: COLOUR.wood }), 'wood'))
     this.drops.push(() => discard(stool))
     for (const [k, p] of this.cast.entries()) {
@@ -229,7 +228,6 @@ export class Showing {
     this.root.add(stool.root)
     const at = new THREE.Vector3()
     this.after = () => {
-      for (const h of hands) h.step()
       const [a] = run.actors
       const { tall } = a.who.info
       stool.root.visible = a.part.how.rest === 'chair' || (scene.id === 'skirt' && this.t > 0.4)

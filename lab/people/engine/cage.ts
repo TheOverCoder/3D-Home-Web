@@ -108,9 +108,9 @@ function off(x: number, y: number, z: number, c: Arr, k: number): number {
 const ARMS = [[B('elbowL'), B('wristL'), B('fingersL')], [B('elbowR'), B('wristR'), B('fingersR')]] as const // prettier-ignore
 /** of a hand whose fingers begin this far from its wrist: from there to their ends, as it is sculpted (out, down); each
  *  piece's round and half its width */
-const PALM = 0.08
-const TIP = [0.006, -0.068] as const
-const ROUND = [[0.029, 0], [0.013, 0.027], [0.009, 0.027]] as const // prettier-ignore
+export const PALM = 0.08
+export const TIP = [0.006, -0.068] as const
+export const ROUND = [[0.029, 0], [0.013, 0.027], [0.009, 0.027]] as const // prettier-ignore
 /** what is told of a rod: from, to, its round, its width's way and half */
 const TOLD = 11
 /** from where a hand is brought to cloth that was only now laid */

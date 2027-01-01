@@ -20,6 +20,8 @@ const HALF: Key = { L: ['room', 0.12, 0.6, 0.3], R: ['room', 0.12, 0.6, 0.3], bx
 /** the same from the chest's side: bent so, what is before the chest is down by the feet */
 const LAID: Key = { L: ['chest', 0, -0.3, 0.92], R: ['chest', 0, -0.3, 0.92], bx: 0.82, px: 0.5, hy: -0.17, hz: -0.22, nx: -0.12 }
 const LOW = 0.24
+/** fingers flat on a full sack's sides, and closed on what has an edge */
+const has = (what: string) => (what === 'sack' ? { Lfi: 0.4, Rfi: 0.4 } : { Lfi: 1.1, Rfi: 1.1 })
 /** The hands come no lower than where the thing is held while it stands on the ground: a sack by its middle, a log from under it. */
 const onGround = (p: Pose, c: Ctx) => {
   const y = Math.max(LOW, c.grip + 0.015) / c.f.tall / c.f.k
@@ -40,7 +42,7 @@ const LIFTS: Act[] = [
     keys: [
       [0, { ...HANG, Lfi: 0.3, Rfi: 0.3 }],
       [0.17, { ...DOWN, Lfi: 0.3, Rfi: 0.3 }],
-      [0.22, { Lfi: 1.1, Rfi: 1.1 }],
+      [0.22, { Lfi: 0.4, Rfi: 0.4 }],
       // (the pull: the back straightens, the hips come up a little, and it stays where it is)
       [0.34, { ...DOWN, bx: 0.7, hy: -0.22, nx: -0.3 }],
       [0.44, { ...DOWN, nx: -0.05 }],
@@ -48,7 +50,7 @@ const LIFTS: Act[] = [
       // (up before the knees, not through them)
       [0.7, { ...HALF, nx: -0.2 }],
       [0.86, { L: ['chest', 0, -0.7, 0.6], R: ['chest', 0, -0.7, 0.6], bx: 0.1, px: 0.06, hy: -0.05, hz: -0.03, nx: -0.1 }],
-      [1, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 1.1, Rfi: 1.1 }],
+      [1, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 0.4, Rfi: 0.4 }],
     ],
     play: onGround,
   }),
@@ -79,11 +81,11 @@ const LIFTS: Act[] = [
     base: front(0, -0.62, 0.52),
     // (the hands stay before the chest all the way, and the chest goes down with them)
     keys: [
-      [0, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, Lfi: 1.1, Rfi: 1.1 }],
+      [0, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, ...has(what) }],
       [0.2, { L: ['chest', 0, -0.66, 0.68], R: ['chest', 0, -0.66, 0.68], bx: 0.2, px: 0.1, hy: -0.05, hz: -0.05 }],
       [0.36, { L: ['chest', 0, -0.45, 0.85], R: ['chest', 0, -0.45, 0.85], bx: 0.5, px: 0.3, hy: -0.1, hz: -0.14 }],
-      [0.5, { ...LAID, Lfi: 1.1, Rfi: 1.1 }],
-      [0.62, { ...LAID, Lfi: 1.1, Rfi: 1.1 }],
+      [0.5, { ...LAID, ...has(what) }],
+      [0.62, { ...LAID, ...has(what) }],
       [0.68, { ...LAID, Lfi: 0.3, Rfi: 0.3 }],
       [0.82, { L: ['chest', 0, -0.8, 0.45], R: ['chest', 0, -0.8, 0.45], bx: 0.38, px: 0.2, hy: -0.1, hz: -0.1 }],
       [1, { ...HANG, Lfi: 0.3, Rfi: 0.3 }],
@@ -209,7 +211,12 @@ export const CARRY: Act[] = [
     base: { Rout: 0.17, Rel: 0.05, Rfi: 1.25, Rwt: 0, bz: 0.15, bx: 0.05, Lout: 0.5, Lel: 0.3, Lfi: 0.3, nz: -0.07 },
   }),
   act('carry-crate', 'נושאים ארגז', 'carry', 6, { tags: ['work'], holds: [{ what: 'crate', hand: 'both' }], upper: both, base: front(0, -0.72, 0.58, { bx: -0.1, nx: 0.08 }) }),
-  act('carry-sack', 'נושאים שק', 'carry', 6, { tags: ['work'], holds: [{ what: 'sack', hand: 'both' }], upper: both, base: front(0, -0.62, 0.52, { bx: -0.13, nx: 0.06 }) }),
+  act('carry-sack', 'נושאים שק', 'carry', 6, {
+    tags: ['work'],
+    holds: [{ what: 'sack', hand: 'both', near: 0.72 }],
+    upper: both,
+    base: { ...front(0, -0.78, 0.46, { Lfi: 0.15, Rfi: 0.15, bx: -0.13, nx: 0.06 }), Lthumb: undefined, Rthumb: undefined, Lpalm: [-0.25, 1, 0.1], Rpalm: [0.25, 1, 0.1] },
+  }),
   act('carry-light', 'נושאים פנס', 'carry', 6, {
     holds: [{ what: 'lantern', hand: 'R' }],
     upper: { arms: 'R', back: 0.6 },

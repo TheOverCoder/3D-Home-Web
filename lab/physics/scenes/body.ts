@@ -5,6 +5,10 @@ import type { Mannequin } from '../../engines/motion/figure'
 import motion, { type Mover } from '../../engines/motion/engine'
 import { paceUnder } from '../../engines/motion/load'
 import type { Sway } from '../../people/engine/sway'
+import type { Person } from '../../people/engine/assemble'
+import { forHand, Holding } from '../../people/engine/hold'
+import { build } from '../../engines/base/thing'
+import { toolOf } from '../../engines/tools/engine'
 import { BODIES, CUT, doll } from '../doll'
 import { deepIn, deepInHands, handsOff, LEGS } from '../measure'
 import { cm, mps, type Claim, type Run, type Scene } from './shape'
@@ -24,7 +28,7 @@ export type Part = {
   /** kilos they carry */
   kg?: number
 }
-export type Actor = Body & { mover: Mover; part: Part; /** metres of a middle body to the world's */ size: number }
+export type Actor = Body & { mover: Mover; part: Part; /** what they carry */ carries: Holding | null; /** metres of a middle body to the world's */ size: number }
 export type People = Run & { actors: Actor[] }
 export type PeopleScene = Omit<Scene<People>, 'make'> & {
   cast: readonly Part[]
@@ -64,7 +68,9 @@ function people(
         mover.ground = 'stays'
         b.sway.reset()
         b.root.position.x = 0
-        return { ...b, mover, part, size: b.who.info.tall }
+        const held = part.kg ? forHand(toolOf('sack', 3), b.who.info.tall) : null
+        if (held) mover.has(held, 'sack')
+        return { ...b, mover, part, carries: held && new Holding(b.who as unknown as Person, held, build(held)), size: b.who.info.tall }
       })
       const { each, after, claims } = play(actors)
       let t = 0
@@ -81,6 +87,7 @@ function people(
             a.root.updateMatrixWorld(true)
             a.sway.on = a.mover.posture === 'chair' ? 'chair' : null
             a.sway.step(a.skeleton, dt)
+            a.carries?.step(dt)
           }
           after?.(t)
         },
@@ -258,7 +265,7 @@ export const WALK = people(
 export const LOAD = people(
   'load',
   'סוחבת שק',
-  'אותה אישה, פעם בלי כלום ופעם עם שק של 25 קילו.',
+  'אותה אישה, פעם בלי כלום ופעם עם שק קמח של 25 קילו. הידיים מתחתיו, והוא נתלה ביניהן ומתנדנד.',
   6,
   [
     { body: 'slim', says: 'plain', how: { speed: 1.1 } },
@@ -266,12 +273,28 @@ export const LOAD = people(
   ],
   (all) => {
     const [free, bears] = all.map(steps)
+    let [deep, hangs, swings] = [0, 0, 0]
+    const tops: number[] = []
     return {
-      after: (t) => [free, bears].forEach((s) => s.see(t)),
+      after: (t) => {
+        for (const s of [free, bears]) s.see(t)
+        const h = all[1].carries!
+        if (t < 2) return
+        // (the picture's own corners are asked, and that is many: now and then)
+        if (Math.round(t * 60) % 20 === 0) deep = Math.max(deep, h.full!.look(h.group.matrixWorld).deep * 1000)
+
+        const q = h.full!.moved()
+        hangs = Math.max(hangs, q.hangs)
+        tops.push(q.top.y)
+        swings = Math.max(...tops) - Math.min(...tops)
+      },
       claims: () => {
         const go = all.map((a) => a.mover.speed)
         return [
           { says: 'עם השק היא הולכת לאט יותר', ok: go[1] < 0.85 * go[0], got: `${mps(go[1])} במקום ${mps(go[0])}`, needs: ['effort'] },
+          { says: 'הידיים מתחת לשק ולא בתוכו', ok: deep < 12, got: mm(deep), needs: ['contact'] },
+          { says: 'האמצע נתלה בין הידיים', ok: hangs > 0.01, got: cm(hangs), needs: ['gravity', 'soft'] },
+          { says: 'והמילוי עולה ויורד בכל צעד', ok: swings > 0.008, got: cm(swings), needs: ['inertia', 'soft'] },
           { says: 'והצעד שלה מתקצר', ok: bears.far() < 0.8 * free.far(), got: `${cm(bears.far())} במקום ${cm(free.far())}`, needs: ['effort'] },
         ]
       },
