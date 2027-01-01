@@ -23,7 +23,8 @@ import { PlaceStage } from '../place/stage'
 import { clothMesh } from '../cloth/thing'
 import { clothPanel, clothTab } from './cloth'
 import { cloud } from './cloud'
-import { choice } from './field'
+import { lastTouched } from './board'
+import { choice, said, type Field } from './field'
 import { board as emojiBoard, emojiNow, layEmoji, openSettings } from './emoji'
 import { drawHead, type Goal } from './jump'
 import { lawsNow, openLaws } from './laws'
@@ -401,11 +402,14 @@ function seen(): Subject[] {
     if (report) out.push({ title: 'הסימולציה האחרונה', body: report.s, rows: report.s.acts.map((q) => [OF.act, q] as const) })
     if (days) out.push({ title: `הימים במקום ${days.q.n}`, body: { people: days.q.world.people }, rows: days.asked.map((q) => [OF.act, q] as const) })
   }
-  if (now === 'settings') return emojiNow()
-  if (now === 'laws') return lawsNow()
+  // (where a hand was last, first: that is what is asked about)
+  const on = lastTouched()
+  const f = on?.tab === now && now !== 'physics' ? on.field() : undefined
+  if (f && f.kind !== 'act') out.unshift({ title: f.label || on!.id, body: fieldSays(f) })
+  if (now === 'settings') return [...out, ...emojiNow()]
+  if (now === 'laws') return [...out, ...lawsNow()]
   if (now === 'physics' && physics) {
-    const q = physics.now()
-    out.push({ title: 'הניסוי שעל המסך', id: q.scene, body: { off: q.off, acts: q.acts, got: q.got, tried: q.tried } }, { title: `כל החוקים (${q.laws.length})`, body: q.laws })
+    out.push(...physics.subjects(on?.tab === now ? on : null))
   }
   if (now === 'checks') out.push(...CHECKS.map((c) => ({ title: c.title, id: c.id, body: c })))
   if (now === 'place' && live) {
@@ -437,12 +441,16 @@ function seen(): Subject[] {
   }
   return out
 }
+/** A control, told: what it is at, what it may be, and what was written of it. */
+const fieldSays = (f: Field) => ({
+  עכשיו: said(f) || ('value' in f ? f.value : undefined),
+  ...(f.why && { הסבר: f.why }),
+  ...(f.kind === 'range' && { 'מ-': f.text(f.min), עד: f.text(f.max), ...(f.usual !== undefined && { 'בדרך כלל': f.text(f.usual) }) }),
+  ...('options' in f && { 'מה אפשר לבחור': f.options.map((o) => o.label) }),
+})
 const info = new InfoCard(
   () =>
-    new Book(
-      [motion, clothes, cloth, ...made, place] as AnyEngine[],
-      [...creator.cards().values()].map((c) => ({ kind: OF.part, id: c.id, label: c.name, row: c })),
-    ),
+    new Book([motion, clothes, cloth, ...made, place] as AnyEngine[], [...[...creator.cards().values()].map((c) => ({ kind: OF.part, id: c.id, label: c.name, row: c })), ...physicsOf().entries()]),
   seen,
   (e) => {
     const a = e.kind === OF.act && ACTS.get(e.id)
@@ -451,6 +459,10 @@ const info = new InfoCard(
         { text: 'לראות אותה', go: () => showIt({ tab: 'doing', act: a.id }) },
         { text: 'לבדוק בסימולטור', go: () => (simulate(a), now === 'sim' ? (leaveSim(), simTab(showIt)) : go('sim')) },
       ]
+    if (e.kind === OF.law)
+      return physicsOf()
+        .tries(e.id)
+        .map((q) => ({ ...q, go: () => (now === 'physics' || go('physics'), q.go()) }))
     const c = e.kind === 'בדיקה' && CHECKS.find((q) => q.id === e.id)
     if (c) return [{ text: 'לפתוח את הבדיקה', go: () => ((location.hash = `checks/${c.id}`), go('checks')) }]
     const { engine: of, set } = e.row as { engine?: string; set?: string }

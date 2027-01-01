@@ -367,7 +367,9 @@ export class ChecksTab {
         keep('checks:not', [...this.nots(), { check: c.id, kind: f.kind, what: f.what, why: why.value.trim() } satisfies Not])
         this.again()
       }
-      why.onkeydown = (e) => e.key === 'Enter' && save()
+      why.onkeydown = (e) => {
+        if (e.key === 'Enter') save()
+      }
       box.lastElementChild!.replaceWith(row(why, chip('לשמור', false, save), chip('ביטול', false, () => box.replaceWith(this.find(c, f, o))))) // prettier-ignore
       why.focus()
     }

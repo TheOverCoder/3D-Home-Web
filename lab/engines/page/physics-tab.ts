@@ -5,21 +5,24 @@ import { SCENES } from '../../physics/scenes/all'
 import type { Bench } from '../../physics/scenes/bench'
 import type { Part } from '../../physics/scenes/body'
 import { played, type Claim } from '../../physics/scenes/shape'
-import { acting, LAWS, switchedOff, switchOff, without, type LawId } from '../../physics/switch'
+import { acting, LAWS, lawsNow, setLaws, under, without, type LawId, type Much } from '../../physics/switch'
 import type { Tagged } from '../../physics/tags.mjs'
 import { setSculptWet } from '../../../src/lib/sculpt/material'
 import { Board } from './board'
-import { act, choice, toggle, type Item } from './field'
-import { CODE, link, rows, say } from './laws'
+import { act, choice, range, toggle, type Item } from './field'
+import { Link, OF, Ref, type Entry, type Subject } from './info'
+import { CODE, rows } from './laws'
+import { resets } from './reset'
 import { castOf, dressed, Showing, type AnyScene } from './showing'
 import type { Things } from './things'
-import { $, chip, el, keep, kept, still } from './ui'
+import { $, el, keep, kept, still } from './ui'
 
-// The laws tried: a scene in which a few of them act together, with a switch to each. What is switched off is off in one of
-// two showings of the same scene, side by side, and what each scene claims is measured in both. Which laws act in a scene,
-// where each stands in the code and which scenes prove it are all found by themselves: nothing is listed here.
+// The laws tried: a scene in which a few of them act together, each put out or lit by a press, and made weaker or stronger by a
+// slide where its engine asks how strong it is. Once any is not as in nature the scene is shown twice, side by side, and what
+// it claims is measured in both. Which laws act in a scene, where each stands in the code and which scenes prove it are all
+// found by themselves: nothing is listed here. What explains is not on the page: the "i" tells it, of what a hand was on last.
 
-const NONE: ReadonlySet<LawId> = new Set()
+const ALL: Much = new Map()
 const WHO = [
   ['slim', 'רזה'],
   ['heavy', 'כבדה'],
@@ -42,7 +45,11 @@ const load = () =>
     }))
 const of = (id: LawId) => atoms.find((l) => l.id === id)
 export const lawName = (id: LawId) => of(id)?.name ?? id
-const names = (ids: Iterable<LawId>) => [...ids].map(lawName).join(', ')
+/** how the laws are other than in nature, in words */
+const told = (m: Much) => [...m].map(([l, v]) => (v ? `${lawName(l)} ×${v}` : `בלי ${lawName(l)}`)).join(', ')
+/** the first of each family: the same laws in other conditions stand under it */
+const FAMILIES = SCENES.filter((s) => (s.of ?? s.id) === s.id)
+const familyOf = (s: AnyScene) => SCENES.filter((q) => (q.of ?? q.id) === (s.of ?? s.id))
 void load().catch(() => {})
 
 /** [a scene, the laws that some claim of it cannot do without], asked of the scenes themselves, once */
@@ -61,10 +68,14 @@ const provedIn = () =>
   ))
 
 type Tried = { off: LawId; lost: string[] }
+/** `law gravity`: a press or a slide of that law */
+const lawIn = (id: string) => LAWS.find((l) => id === `law ${l}`)
 export class Physics {
   private scene: AnyScene = SCENES.find((s) => s.id === kept('physics:scene')) ?? SCENES[0]
-  /** what is off in the second showing */
-  private off = new Set<LawId>()
+  /** how the laws are in the second showing, where it is not as in nature */
+  private much: Much = ALL
+  /** those that are asked how strong they are, here */
+  private readonly strong = new Set<LawId>()
   /** the laws that were asked for while this scene went on */
   private acts = new Set<LawId>()
   private shows: Showing[] = []
@@ -78,11 +89,9 @@ export class Physics {
   private s: Things | null = null
   /** a law that is asked for from another tab */
   private wants: LawId | null = null
-  private readonly says = el('p', { className: 'note' })
   private readonly claims = el('div')
   private readonly found = el('div')
-  private readonly more = el('p', { className: 'note', textContent: 'פועלים כאן גם, אבל הניסוי הזה לא עומד עליהם:' })
-  private readonly list = el('div', { className: 'atoms' })
+  private readonly hint = el('p', { className: 'note', textContent: 'חוקים: לחיצה מכבה ומדליקה, גרירה מחלישה ומחזקת.' })
   private readonly tags = [el('span', { className: 'half', textContent: 'כל החוקים' }), el('span', { className: 'half less' })]
   readonly board = new Board({ tab: 'physics', items: () => this.fields() })
 
@@ -94,21 +103,25 @@ export class Physics {
   }
   private fields(): Item[] {
     const first = provedIn().get(this.scene.id)!
-    const of = (proved: boolean) => LAWS.filter((l) => this.acts.has(l) && first.has(l) === proved).map((l) => choice(lawName(l), this.off.has(l) ? 'off' : 'on', [['on', 'פועל'], ['off', 'כבוי']], (v) => this.turnOf(l, v === 'off'), { id: `law ${l}` })) // prettier-ignore
+    const { scene, much } = this
+    // (those it stands on, and then those that only act in it)
+    const here = LAWS.filter((l) => this.acts.has(l)).sort((a, b) => Number(first.has(b)) - Number(first.has(a)))
+    const strong = here.filter((l) => this.strong.has(l))
+    const kinds = familyOf(scene)
     return [
-      choice('ניסוי', this.scene.id, SCENES.map((s) => ({ id: s.id, label: s.name, more: s.says })), (id) => this.show(id), { id: 'scene' }), // prettier-ignore
-      this.says,
-      // (cloth is another thing on another build)
-      ...('cast' in this.scene && this.scene.cast.some((p) => p.cut) ? [choice('גוף', this.scene.cast[0].body, WHO, (b) => this.build(b as Part['body']), { id: 'body' })] : []),
-      ...of(true),
-      this.claims,
+      choice('ניסוי', scene.of ?? scene.id, FAMILIES.map((s) => ({ id: s.id, label: s.name, count: familyOf(s).length })), (id) => this.show(id), { id: 'scene' }), // prettier-ignore
+      // (flesh and cloth are another thing on another build)
+      ...('cast' in scene && scene.cast.length === 1 ? [choice('גוף', scene.cast[0].body, WHO, (b) => this.build(b as Part['body']), { id: 'body' })] : []),
+      ...(kinds.length > 1 ? [choice('באילו תנאים', scene.id, kinds.map((s) => [s.id, s.kind ?? s.name] as const), (id) => this.show(id), { id: 'kind', prefers: 'buttons' })] : []), // prettier-ignore
+      this.hint,
+      ...strong.map((l) => range(lawName(l), much.get(l) ?? 1, [0, of(l)?.most ?? 2], (v) => (v ? `×${v}` : 'כבוי'), (v, live) => !live && this.set(l, v), { id: `law ${l}`, step: 0.25, small: true, press: () => this.turnOf(l) })), // prettier-ignore
+      ...here.filter((l) => !strong.includes(l)).map((l) => toggle(lawName(l), much.get(l) !== 0, () => this.turnOf(l), { id: `law ${l}`, small: true })), // prettier-ignore
       act('מהתחלה', () => void this.begin()),
-      act('להדליק הכול', () => this.only([]), { off: !this.off.size }),
-      act(this.trying ? 'בודק…' : 'לכבות כל חוק בתורו', () => void this.each(), { main: true, off: !!this.trying }),
+      act(this.trying ? 'בודק…' : 'מה קורה בלי כל חוק', () => void this.each(), { main: true, off: !!this.trying }),
+      this.claims,
       this.found,
-      ...(of(false).length ? [this.more, ...of(false)] : []),
-      toggle('לכבות גם בכל שאר המנועים', this.everywhere, (v) => this.all(v), { id: 'everywhere', why: 'מה שכבוי כאן כבוי גם בהתנהגות, בעולם החי, במקום ובדמויות, עד שמדליקים או טוענים את הדף מחדש. עובי ענפים משתנה רק בעץ שנבנה מחדש.' }), // prettier-ignore
-      this.list,
+      toggle('גם בכל שאר המנועים', this.everywhere, (v) => this.all(v), { id: 'everywhere', why: 'מה שכבוי או חזק יותר כאן הוא כך גם בהתנהגות, בעולם החי, במקום ובדמויות, עד שמחזירים או טוענים את הדף מחדש. עובי ענפים משתנה רק בעץ שנבנה מחדש.' }), // prettier-ignore
+      resets('כל החוקים כמו בטבע', () => this.only([]), !much.size),
     ]
   }
   // ── coming and going ──
@@ -125,12 +138,9 @@ export class Physics {
       this.wants = null
       if (w) this.to(w)
       else void this.begin()
-      this.laws()
     }
-    load().then(ready, () => {
-      this.list.replaceChildren(el('p', { className: 'note', textContent: 'השמות של החוקים לא נטענו. הניסויים עובדים גם בלעדיהם.' }))
-      void this.begin()
-    })
+    // (with no names the laws are told by their ids, and all the scenes work)
+    load().then(ready, () => void this.begin())
   }
   leave() {
     this.turn++
@@ -146,11 +156,12 @@ export class Physics {
     const s = SCENES.find((q) => provedIn().get(q.id)!.has(law))
     if (!s) return
     if (s.id !== this.scene.id) this.change(s)
-    this.only([law])
+    this.only([[law, 0]])
   }
   private change(s: AnyScene) {
     this.scene = s
     this.acts = new Set()
+    this.strong.clear()
     this.tried = []
     this.trying = 0
     keep('physics:scene', s.id)
@@ -158,8 +169,10 @@ export class Physics {
   private show(id: string) {
     const s = SCENES.find((q) => q.id === id)
     if (!s || id === this.scene.id) return
+    // (to the same in other conditions the laws go along: it is them that are looked at)
+    const same = (s.of ?? s.id) === (this.scene.of ?? this.scene.id)
     this.change(s)
-    this.only([])
+    this.only(same ? this.much : [])
   }
   /** The same scene on another build. */
   private build(b: Part['body']) {
@@ -167,14 +180,15 @@ export class Physics {
     void this.begin()
   }
   // ── the switches ──
-  private turnOf(l: LawId, off: boolean) {
-    const now = new Set(this.off)
-    if (off) now.add(l)
-    else now.delete(l)
-    this.only(now)
+  /** A press: out, or as in nature again. */
+  private turnOf(l: LawId) {
+    this.set(l, this.much.get(l) === 0 ? 1 : 0)
   }
-  private only(off: Iterable<LawId>) {
-    this.off = new Set(off)
+  private set(l: LawId, v: number) {
+    this.only([...this.much].filter(([q]) => q !== l).concat([[l, v]]))
+  }
+  private only(to: Iterable<readonly [LawId, number]>) {
+    this.much = new Map([...to].filter(([, v]) => v !== 1))
     this.spread()
     void this.begin()
   }
@@ -185,11 +199,11 @@ export class Physics {
     this.board.show()
   }
   private spread() {
-    switchOff(this.everywhere ? this.off : NONE)
-    const off = switchedOff()
+    setLaws(this.everywhere ? this.much : ALL)
+    const now = lawsNow()
     const b = $('laws-off')
-    b.hidden = !off.size
-    b.textContent = `כבוי בכל המנועים: ${names(off)}. לחיצה מדליקה`
+    b.hidden = !now.size
+    b.textContent = `בכל המנועים: ${told(now)}. לחיצה מחזירה`
   }
   // ── the picture ──
   private drop() {
@@ -198,13 +212,12 @@ export class Physics {
   }
   private async begin() {
     const n = ++this.turn
-    const { scene, off, s } = this
+    const { scene, much, s } = this
     this.got = [null, null]
-    this.says.textContent = scene.says
     this.paint()
     if (!s) return
     const cast = castOf(scene)
-    const sides = off.size ? [NONE, off] : [NONE]
+    const sides = much.size ? [ALL, much] : [ALL]
     const who: Person[][] = []
     if (cast.length) {
       const store = await this.store()
@@ -224,7 +237,7 @@ export class Physics {
     const seen = new Set<LawId>()
     this.shows = sides.map((o, side) => {
       let q!: Showing
-      acting(seen, () => (q = new Showing(scene, o, who[side] ?? [])))
+      acting(seen, () => (q = new Showing(scene, o, who[side] ?? [])), this.strong)
       s.scene.add(q.root)
       return q
     })
@@ -240,12 +253,12 @@ export class Physics {
     s.halves = two ? { over, half: (k) => this.half(k) } : null
     s.scene.getObjectByName('floor')!.visible = 'cast' in this.scene || !('world' in this.shows[0].run)
     // (who sits is seen from above, where the hand and the cloth lie)
-    s.framed = () => s.look(at, size, side, ['skirt', 'hand'].includes(this.scene.id) ? 0.42 : 0.16)
+    s.framed = () => s.look(at, size, side, ['skirt', 'hand'].includes(this.scene.of ?? this.scene.id) ? 0.42 : 0.16)
     s.framed()
     s.step = (_, dt) => this.step(dt)
     this.tags[0].hidden = !two
     this.tags[1].hidden = !two
-    this.tags[1].textContent = `בלי: ${names(this.off)}`
+    this.tags[1].textContent = told(this.much)
     this.tags[1].classList.toggle('under', over)
     this.tags[1].classList.toggle('beside', !over)
   }
@@ -257,18 +270,23 @@ export class Physics {
   private cost = 0
   private step(dt: number) {
     const [a] = this.shows
-    if (!a) return
+    // (one that is on its way out tells nothing of the next)
+    if (!a || a.scene !== this.scene) return
     const { secs } = this.scene
     const n = this.acts.size
     if (a.t < secs) {
-      acting(this.acts, () => {
-        const t0 = performance.now()
-        for (const q of this.shows) q.step(Math.min(dt, 1 / 20))
-        const ms = (performance.now() - t0) / this.shows.length
-        this.cost += (ms - this.cost) * (this.cost ? 0.03 : 1)
-      })
+      acting(
+        this.acts,
+        () => {
+          const t0 = performance.now()
+          for (const q of this.shows) q.step(Math.min(dt, 1 / 20))
+          const ms = (performance.now() - t0) / this.shows.length
+          this.cost += (ms - this.cost) * (this.cost ? 0.03 : 1)
+        },
+        this.strong,
+      )
       if (a.t >= secs) {
-        this.got = [0, 1].map((k) => this.shows[k] && without(this.shows[k].off, () => this.shows[k].run.claims()))
+        this.got = [0, 1].map((k) => this.shows[k] && under(this.shows[k].laws, () => this.shows[k].run.claims()))
         this.measured()
       }
     } else {
@@ -284,7 +302,7 @@ export class Physics {
     const { shows } = this
     this.shows = shows.map((q) => {
       q.drop()
-      const to = new Showing(q.scene, q.off, q.cast)
+      const to = new Showing(q.scene, q.laws, q.cast)
       this.s!.scene.add(to.root)
       return to
     })
@@ -295,12 +313,11 @@ export class Physics {
     const cell = (c?: Claim) => el('td', { className: c && !c.ok ? 'no' : '' }, ...(c ? [el('b', { textContent: c.ok ? '✓ ' : '✕ ' }), c.got] : ['…']))
     const say = all ?? provedClaims(this.scene)
     this.claims.replaceChildren(
-      ...(all ? [el('p', { className: 'note', textContent: `החישוב לוקח כאן ${this.cost.toFixed(2)} אלפיות שנייה לתמונה. לתמונה חלקה יש 16.` })] : []),
       el(
         'table',
         { className: 'claims' },
-        el('tr', {}, el('th', { textContent: 'מה צריך לקרות' }), el('th', { textContent: 'כל החוקים' }), ...(this.off.size ? [el('th', { textContent: 'בלי מה שכבוי' })] : [])),
-        ...say.map((c, k) => el('tr', {}, el('td', { textContent: c.says }), cell(all?.[k]), ...(this.off.size ? [cell(less?.[k])] : []))),
+        el('tr', {}, el('th', { textContent: 'מה צריך לקרות' }), el('th', { textContent: 'כל החוקים' }), ...(this.much.size ? [el('th', { textContent: 'אחרי השינוי' })] : [])),
+        ...say.map((c, k) => el('tr', {}, el('td', { textContent: c.says }), cell(all?.[k]), ...(this.much.size ? [cell(less?.[k])] : []))),
       ),
     )
   }
@@ -321,20 +338,16 @@ export class Physics {
     this.paint()
   }
   private results() {
+    const [lost, same] = [this.tried.filter((q) => q.lost.length), this.tried.filter((q) => !q.lost.length)]
+    const line = (className: string, name: string, text: string) => el('li', { className }, el('b', { textContent: name }), text)
     this.found.replaceChildren(
       ...(this.tried.length
         ? [
             el(
               'ul',
               { className: 'tried' },
-              ...this.tried.map(({ off, lost }) =>
-                el(
-                  'li',
-                  { className: lost.length ? '' : 'same' },
-                  el('b', { textContent: `בלי ${lawName(off)}: ` }),
-                  lost.length ? `✕ ${lost.join(' · ✕ ')}` : 'הכול עדיין קורה. בניסוי הזה הוא לא מכריע.',
-                ),
-              ),
+              ...lost.map((q) => line('', `בלי ${lawName(q.off)}: `, `✕ ${q.lost.join(' · ✕ ')}`)),
+              ...(same.length ? [line('same', 'לא משנים כאן: ', same.map((q) => lawName(q.off)).join(', '))] : []),
             ),
           ]
         : []),
@@ -345,53 +358,71 @@ export class Physics {
     this.results()
     if (this.s) this.board.show()
   }
-  // ── every law there is ──
-  private laws() {
-    this.list.replaceChildren(
-      el('h2', { textContent: `כל החוקים (${atoms.length})` }),
-      el('p', { className: 'note', textContent: 'איפה כל חוק פועל נמצא בקוד לבד. לחיצה פותחת את הנוסחה, את המקומות ואת הניסויים שמוכיחים אותו.' }),
-      ...atoms.map((l) => this.card(l)),
-    )
+  // ── what the "i" tells ──
+  /** A law as its page in the "i": all that its folder says of it, where it acts, and what proves it. */
+  private about(l: Tagged) {
+    return {
+      'מה הוא עושה': l.says,
+      סוג: KINDS[l.kind],
+      ...(l.idle && { 'כתוב ולא מופעל': l.idle }),
+      הנוסחה: l.formula,
+      במתמטיקה: l.math,
+      בלעדיו: l.without,
+      ...(l.strong && { 'אפשר לחזק עד': l.most === 1 ? 'רק להחליש' : `פי ${l.most ?? 2}` }),
+      'איזו יכולת יוצאת ממנו': able.filter((q) => q.made?.includes(l.id)).map((q) => q.name),
+      'מוכח בניסויים': provers(l.id).map((s) => s.name),
+      'איפה הוא פועל בקוד': Object.fromEntries(l.acts.map((a) => [a.name, new Link(`שורה ${a.line}`, `${CODE}${a.file}#L${a.line}`)])),
+      'המסמך שלו': new Link('לפתוח', `${CODE}lab/physics/laws/${l.id}/README.md`),
+    }
   }
-  private card(l: Tagged) {
-    const d = el('details', { className: 'law', id: `atom-${l.id}` })
-    const from = able.filter((q) => q.made?.includes(l.id))
-    d.append(
-      el(
-        'summary',
-        {},
-        el('span', { className: 'name' }, el('b', { textContent: l.name }), el('small', { textContent: l.idle ? 'כתוב ולא מופעל' : KINDS[l.kind] })),
-        el('span', { textContent: l.says }),
-      ),
-    )
-    d.ontoggle = () =>
-      d.open &&
-      d.children.length === 1 &&
-      d.append(
-        ...(l.idle ? [el('p', { className: 'idle', textContent: l.idle })] : []),
-        ...say('הנוסחה', l.formula),
-        el('p', { dir: 'ltr' }, el('code', { textContent: l.math })),
-        ...say('בלעדיו', l.without),
-        ...say('איזו יכולת יוצאת ממנו', from.map((q) => q.name).join(' · ')),
-        el('p', {}, el('b', { textContent: 'איפה הוא פועל עכשיו: ' }), ...l.acts.flatMap((a, k) => [k ? ' · ' : '', link(`${CODE}${a.file}#L${a.line}`, a.name)])),
-        el('p', {}, link(`${CODE}lab/physics/laws/${l.id}/README.md`, 'המסמך שלו')),
-        el('div', { className: 'pills' }, ...SCENES.filter((s) => provedIn().get(s.id)!.has(l.id)).map((s) => chip(`לנסות: ${s.name}`, false, () => this.try(s, l.id)))),
-      )
-    return d
-  }
-  private try(s: AnyScene, l: LawId) {
-    if (s.id !== this.scene.id) this.change(s)
-    this.only([l])
-    scrollTo({ top: 0 })
+  /** Every law, as a row that may be looked for and opened. */
+  entries = (): Entry[] => atoms.map((l) => ({ kind: OF.law, id: l.id, label: l.name, row: this.about(l) }))
+  /** From a law's page: to each experiment that proves it, without it. */
+  tries = (id: string) =>
+    provers(id as LawId).map((s) => ({
+      text: `לנסות בלעדיו: ${s.name}`,
+      go: () => {
+        if (s.id !== this.scene.id) this.change(s)
+        this.only([[id as LawId, 0]])
+        scrollTo({ top: 0 })
+      },
+    }))
+  /** What is on the screen: the law that a hand was on last, this experiment, and all the laws. */
+  subjects(touched: { id: string } | null): Subject[] {
+    const { scene } = this
+    const on = touched && of(lawIn(touched.id) ?? ('' as LawId))
+    const law = (l: LawId) => new Ref(OF.law, l, lawName(l))
+    const first = provedIn().get(scene.id)!
+    const says = (c: Claim[] | null) => c && Object.fromEntries(c.map((q) => [q.says, `${q.ok ? '✓' : '✕'} ${q.got}`]))
+    return [
+      ...(on ? [{ title: on.name, id: on.id, body: this.about(on) }] : []),
+      {
+        title: scene.kind ? `${scene.name}: ${scene.kind}` : scene.name,
+        id: scene.id,
+        body: {
+          'מה רואים': scene.says,
+          'עומד על החוקים': [...first].map(law),
+          'פועלים כאן גם': [...this.acts].filter((l) => !first.has(l)).map(law),
+          ...(this.much.size && { 'מה שינית': told(this.much) }),
+          'מה נמדד עם כל החוקים': says(this.got[0]),
+          'ואחרי השינוי': says(this.got[1]),
+          'זמן החישוב': this.cost ? `${this.cost.toFixed(2)} אלפיות שנייה לתמונה. לתמונה חלקה יש 16.` : undefined,
+        },
+      },
+      { title: `כל החוקים (${atoms.length})`, body: {}, rows: atoms.map((l) => [OF.law, l.id] as const) },
+    ]
   }
   /** what the "i" tells here, and whoever looks that all is well */
-  now = () => ({ scene: this.scene.id, off: [...this.off], acts: [...this.acts], got: this.got, tried: this.tried, t: this.shows[0]?.t ?? 0, showings: this.shows.length, laws: atoms })
+  now = () => ({ scene: this.scene.id, much: [...this.much], acts: [...this.acts], got: this.got, tried: this.tried, t: this.shows[0]?.t ?? 0, showings: this.shows.length, laws: atoms })
 }
 const provedClaims = (s: AnyScene): Claim[] => {
   let l = claimed.get(s.id)
-  if (!l) claimed.set(s.id, (l = s.make().claims()))
+  // (things alone are quick to reckon to the end, and some of what they claim tells the number that was due)
+  if (!l) claimed.set(s.id, (l = 'cast' in s ? s.make().claims() : under(ALL, () => played(s))))
   return l
 }
+/** the experiments that prove a law, a family once */
+const provers = (l: LawId) => FAMILIES.flatMap((f) => familyOf(f).find((s) => provedIn().get(s.id)!.has(l)) ?? [])
 const claimed = new Map<string, Claim[]>()
 const [BOX, MAT] = [new THREE.Box3(), new THREE.Matrix4()]
 /** From where a scene is seen, and how much of it. */
@@ -407,7 +438,7 @@ function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3
         BOX.set(new THREE.Vector3(), b.size).applyMatrix4(MAT.makeRotationFromQuaternion(b.q)).translate(b.at)
         ;[l, r, d, u] = [Math.min(l, BOX.min.x), Math.max(r, BOX.max.x), Math.min(d, BOX.min.y), Math.max(u, BOX.max.y)]
       }
-      without(NONE, () => one.step(1 / 30))
+      under(ALL, () => one.step(1 / 30))
     }
     const [w, h] = [r - l, u - d]
     return { at: new THREE.Vector3((l + r) / 2, (u + d) / 2, 0), size: new THREE.Vector3(w, h, 1.2), over: w > h * 0.9, side: 0.1 }
@@ -418,8 +449,7 @@ function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3
     hair: [[0.26, 1.36, 0], [0.62, 0.66, 0.3], false, 0.25],
     walk: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
     load: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
-    hold: [[0, 0.62, 0], [1.15, 1.25, 0.3], false, 0.45],
-    person: [[0, 0.95, 0], [1.1, 2.1, 0.6], false, 0.5],
+    person: [[0.08, 0.92, 0], [0.95, 1.7, 0.4], false, 0.5],
     rain: [[0, 0.5, 0], [2.6, 1.6, 2.6], false, 0.3],
   } // prettier-ignore
   const v = seen[s.of ?? s.id]

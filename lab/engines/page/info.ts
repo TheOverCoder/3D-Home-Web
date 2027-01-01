@@ -18,7 +18,7 @@ import { HEFT } from '../tools/heft'
 /** One row of a table, by its id: an act, a tag, a kind of furniture, a garment. */
 export type Entry = { kind: string; id: string; label: string; row: unknown }
 /** A field of something, said. `to`: what it says is a row of its own, and may be opened. */
-export type Line = { name: string; text?: string; to?: Entry; kids?: Line[] }
+export type Line = { name: string; text?: string; /** a page that it leads to */ href?: string; to?: Entry; kids?: Line[] }
 /** Something on the screen: its name, and whatever holds it. */
 export type Subject = { title: string; id?: string; body: unknown; /** rows it is made of, the ones to open first */ rows?: readonly (readonly [table: string, id: string])[] }
 
@@ -44,7 +44,7 @@ const RESTS = motion.rows.find((r) => r.key === 'rest')
 /** An act as its table holds it: its group and how one is, by their names. */
 export const actRow = (a: Act) => ({ ...a, group: GROUPS[a.group], rest: (RESTS?.kind === 'choice' && RESTS.options.find(([id]) => id === a.rest)?.[1]) || a.rest })
 /** the tables that whoever shows something may name */
-export const OF = { act: 'פעולה', tag: 'תגית', offer: 'בחירה בעולם החי', scene: 'סצנה', life: 'סוג חיים', trait: 'תכונה', part: 'חלק של דמות' } as const
+export const OF = { act: 'פעולה', tag: 'תגית', offer: 'בחירה בעולם החי', scene: 'סצנה', law: 'חוק פיזיקה', life: 'סוג חיים', trait: 'תכונה', part: 'חלק של דמות' } as const
 const TABLES: readonly Table[] = [
   [OF.act, () => [...ACTS.values()].map((a) => [a.id, a.label, actRow(a)] as const)],
   [OF.tag, rowsOf(TAGS)],
@@ -85,6 +85,14 @@ export class Ref {
     readonly kind: string,
     readonly id: string,
     readonly label: string,
+  ) {}
+}
+
+/** Words that lead to a page of their own (a line of the code). */
+export class Link {
+  constructor(
+    readonly label: string,
+    readonly href: string,
   ) {}
 }
 
@@ -171,7 +179,8 @@ export function linesOf(x: unknown, known: Known = () => undefined, deep = 0, fi
     if (v === undefined || v === null || typeof v === 'function') continue
     const name = list ? '' : wordOf(k)
     const text = short(v)
-    if (v instanceof Ref) out.push({ name, text: v.label, to: known(k, v) })
+    if (v instanceof Link) out.push({ name, text: v.label, href: v.href })
+    else if (v instanceof Ref) out.push({ name, text: v.label, to: known(k, v) })
     else if (text !== null) {
       const own = list ? field : k
       const to = typeof v === 'string' ? known(own, v) : list ? undefined : known(`${field}:`, k)

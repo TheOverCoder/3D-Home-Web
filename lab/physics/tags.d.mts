@@ -10,6 +10,10 @@ export type Tagged = {
   math: string
   /** what is seen when it is off */
   without: string
+  /** it can be made weaker and stronger, and not only put out */
+  strong: boolean
+  /** how strong it can be made, against nature (1); none: twice */
+  most?: number
   /** where its tag stands, a file each */
   acts: { file: string; name: string; line: number; text: string }[]
   /** it is written, and nobody sets it going: why */

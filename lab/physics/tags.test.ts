@@ -29,3 +29,6 @@ it('a law that is written and that nobody sets going is told so', () => {
       .map((q) => q.id),
   ).toEqual(['wind'])
 })
+it('a law that can be made stronger says how far, in its own folder, and one that only acts or not says nothing', () => {
+  for (const q of tagged()) expect([q.id, q.most !== undefined], q.id).toEqual([q.id, q.strong])
+})

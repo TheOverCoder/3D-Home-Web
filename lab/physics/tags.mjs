@@ -44,7 +44,9 @@ export function tagged() {
       // (written, but nobody gives it its number)
       const given = law.idle && all().some(([f, t]) => !f.startsWith('lab/physics/') && new RegExp(law.idle.asks).test(t))
       const { idle, ...rest } = law
-      return { id, ...rest, acts, ...(idle && !given ? { idle: idle.says } : {}) }
+      // (an engine asks how strong it is, and not only whether it acts)
+      const strong = engines.some(([, t]) => t.includes(`much('${id}')`))
+      return { id, ...rest, acts, strong, ...(idle && !given ? { idle: idle.says } : {}) }
     })
 }
 /** tags that are no law */

@@ -11,6 +11,8 @@ type Common = {
   free?: () => void
   /** how it is best drawn, where the rule of its kind is not it */
   prefers?: Look
+  /** one of many alike: three in a line, with no steps at its sides */
+  small?: boolean
 }
 export type Look = 'list' | 'slider' | 'buttons'
 export type Option = {
@@ -32,7 +34,7 @@ export type Option = {
   /** it may not be chosen now */
   off?: boolean
 }
-export type Range = Common & { kind: 'range'; value: number; min: number; max: number; /** none: smooth */ step?: number; /** what it goes back to */ usual?: number; text: (v: number) => string; /** `live`: a finger still moves */ set: (v: number, live: boolean) => void } // prettier-ignore
+export type Range = Common & { kind: 'range'; value: number; min: number; max: number; /** none: smooth */ step?: number; /** what it goes back to */ usual?: number; text: (v: number) => string; /** `live`: a finger still moves */ set: (v: number, live: boolean) => void; /** what a press does, where it does not open a list of its stops */ press?: () => void } // prettier-ignore
 /** a kind of a long list's options: they are given where one option is of several */
 export type Kind = { id: string; label: string; ids: { has: (id: string) => boolean } }
 export type Choice = Common & { kind: 'choice'; value: string | null; options: readonly Option[]; kinds?: readonly Kind[]; set: (id: string) => void }
@@ -48,7 +50,7 @@ export type Item = Field | Head | Node
 
 type More = Omit<Partial<Common>, 'label'>
 export const head = (label: string): Head => ({ kind: 'head', label })
-export const range = (label: string, value: number, [min, max]: readonly [number, number], text: (v: number) => string, set: Range['set'], more: More & { step?: number; usual?: number } = {}): Range => ({ kind: 'range', label, value, min, max, text, set, ...more }) // prettier-ignore
+export const range = (label: string, value: number, [min, max]: readonly [number, number], text: (v: number) => string, set: Range['set'], more: More & { step?: number; usual?: number; press?: () => void } = {}): Range => ({ kind: 'range', label, value, min, max, text, set, ...more }) // prettier-ignore
 /** `options`: as an engine's row has them, [id, name] (a name `kind: name` tells its kind), or whole. */
 export const choice = (label: string, value: string | null | undefined, options: readonly (Option | readonly [string, string])[], set: Choice['set'], more: More & { kinds?: readonly Kind[] } = {}): Choice => ({ kind: 'choice', label, value: value ?? null, options: options.map(option), set, ...more }) // prettier-ignore
 export const many = (label: string, value: readonly string[], options: readonly (Option | readonly [string, string])[], set: Many['set'], more: More & { most?: number; kinds?: readonly Kind[] } = {}): Many => ({ kind: 'many', label, value, options: options.map(option), set, ...more }) // prettier-ignore

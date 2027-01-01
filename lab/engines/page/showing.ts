@@ -7,7 +7,7 @@ import type { Bench } from '../../physics/scenes/bench'
 import type { Body as Who, Part, People, PeopleScene } from '../../physics/scenes/body'
 import type { Place } from '../../physics/scenes/place'
 import type { Run, Scene } from '../../physics/scenes/shape'
-import { without, type LawId } from '../../physics/switch'
+import { under, type Much } from '../../physics/switch'
 import type { Body, World } from '../../physics/world'
 import { box, cuboid } from '../../../src/models/boxes'
 import { ellipsoid, lathe, Shape, type V3 } from '../../../src/lib/sculpt'
@@ -184,11 +184,12 @@ export class Showing {
   private drops: (() => void)[] = []
   constructor(
     readonly scene: AnyScene,
-    readonly off: ReadonlySet<LawId>,
+    /** how much there is of each law here */
+    readonly laws: Much,
     /** whom it happens to */
     readonly cast: readonly Person[],
   ) {
-    without(off, () => this.begin())
+    under(laws, () => this.begin())
   }
   /** how wet all is now: told to the materials before this one is drawn */
   get wet() {
@@ -196,7 +197,7 @@ export class Showing {
   }
   step(dt: number) {
     this.t += dt
-    without(this.off, () => {
+    under(this.laws, () => {
       this.run.step(dt)
       this.after(dt)
     })
@@ -253,7 +254,7 @@ export class Showing {
       drawn?.step()
       const [a] = run.actors
       const { tall } = a.who.info
-      stool.root.visible = a.part.how.rest === 'chair' || (scene.id === 'skirt' && this.t > 0.4)
+      stool.root.visible = a.part.how.rest === 'chair' || ((scene.of ?? scene.id) === 'skirt' && this.t > 0.4)
       if (stool.root.visible) {
         ;(a.who.bones.thighL as unknown as THREE.Object3D).getWorldPosition(at)
         stool.root.position.set(a.root.position.x, at.y - 0.105 * tall, -a.mover.sitBack() - 0.02)

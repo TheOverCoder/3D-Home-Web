@@ -150,7 +150,7 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
   }
   // (the press at a slide's end is no press)
   root.addEventListener('click', (e) => slid && (e.stopPropagation(), (slid = false)), true)
-  face.onclick = () => openField(id, f)
+  face.onclick = () => (f.kind === 'range' && f.press ? f.press() : openField(id, f))
   const put = (to: Field) => {
     f = to
     w.put(f)
@@ -254,6 +254,10 @@ const tileOf = (f: Field, look: Look) =>
           ? slideTile
           : listTile
 
+/** The control that a hand was on last, as it is now: whoever tells of what is on the screen tells of it first. */
+let touched: { tab: string; id: string; field: () => Field | undefined } | null = null
+export const lastTouched = () => touched
+
 /** One grid of controls: a place of its own in the user's looks and order. */
 export class Region {
   readonly root = el('div', { className: 'board' })
@@ -263,7 +267,18 @@ export class Region {
     readonly at: () => Place,
     /** the rules alone: it is not arranged (the arranging mode's own controls) */
     readonly fixed = false,
-  ) {}
+  ) {
+    if (fixed) return
+    this.root.addEventListener(
+      'pointerdown',
+      ({ target }) => {
+        const t = [...this.tiles.values()].find((q) => q.root.contains(target as Node))
+        if (!t) return
+        touched = { tab: this.at().tab, id: t.id, field: () => this.last.map((q) => (q.id === t.id && isField(q.item) ? q.item : undefined)).find(Boolean) }
+      },
+      true,
+    )
+  }
   /** `only`: just what stands under this heading; `pinned`: these are shown at the top of the tab and not here */
   put(items: readonly Item[], more: { only?: string } = {}) {
     const [p, at] = [prefs(), this.at()]
@@ -311,6 +326,8 @@ export class Region {
       this.tiles.set(whole, t)
     } else t.put(f)
     refresh(t.root.dataset.id!, f)
+    t.root.classList.toggle('small', !!f.small)
+    t.root.classList.toggle('none', !!f.small && 'value' in f && !f.value)
     t.root.classList.toggle('wide', !!own.wide)
     t.root.classList.toggle('away', !!own.hide)
     t.root.classList.toggle('pinned', !!own.pin)

@@ -19,7 +19,10 @@ export class InfoCard {
   ) {
     this.box.setAttribute('aria-label', 'מידע')
     // (a press beside the card shuts it)
-    this.box.onclick = (e) => e.target === this.box && this.box.close()
+    // (and says nothing back: a handler that answers `false` holds the press from whatever was pressed, and no part would open)
+    this.box.onclick = (e) => {
+      if (e.target === this.box) this.box.close()
+    }
     document.body.append(this.box)
   }
   open(e?: readonly [table: string, id: string]) {
@@ -147,8 +150,12 @@ export class InfoCard {
       const said = q.text ?? ''
       const colour = /^#[0-9a-f]{6}$/i.test(said) ? el('i', { className: 'tint' }) : null
       colour?.style.setProperty('background', said)
-      const v = to ? el('button', { type: 'button', className: 'ref', onclick: () => this.go(this.of(to)) }, said) : el('span', { textContent: said })
-      if (!to && /^[\x20-\x7e]+$/.test(said)) v.dir = 'ltr'
+      const v = q.href
+        ? el('a', { href: q.href, target: '_blank', rel: 'noopener', textContent: said })
+        : to
+          ? el('button', { type: 'button', className: 'ref', onclick: () => this.go(this.of(to)) }, said)
+          : el('span', { textContent: said })
+      if (!to && !q.href && /^[\x20-\x7e]+$/.test(said)) v.dir = 'ltr'
       return el('p', { className: q.name ? 'line-is' : 'line-is alone' }, ...(q.name ? [el('b', { textContent: q.name })] : []), v, ...(colour ? [colour] : []))
     })
   }

@@ -88,6 +88,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 .strip i:last-child { border-start-end-radius: var(--r-1); border-end-end-radius: var(--r-1); }
 .strip .on { flex: 1.8; margin-block: calc(-1*var(--s-2)); border-radius: var(--r-1); box-shadow: 0 0 0 2px var(--on); z-index: var(--z-in); }
 .held { border-color: var(--hot); }
+/* (one of many alike: a press puts it out or lights it, a finger along it makes it weaker and stronger) */
+.board>.small { flex: 1 1 30%; min-height: var(--tap); }
+.small .step, .small .knob { display: none; }
+.small .words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--s-2); }
+.small .words small { font-size: var(--t-2); font-weight: 500; color: var(--ink); }
+.small .words b { min-height: 0; font-size: var(--t-1); font-weight: 400; }
+.small.switch { justify-content: center; background: var(--fill); padding: 0; }
+.small.switch .words b { font-size: var(--t-2); font-weight: 500; }
+.small.none { background: none; border-style: dashed; }
+.small.none .words small, .small.none.switch .words b { color: var(--soft); text-decoration: line-through; }
 .held .words b { color: var(--hot); }
 .switch { align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-2) var(--s-5); text-align: start; }
 .switch .words { text-align: start; }
@@ -369,6 +379,7 @@ span.hash { min-height: 32px; }
 .line-is { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); align-items: center; margin: 0; padding: var(--s-3) 0; border-bottom: var(--edge) solid var(--line); font-size: var(--t-2); line-height: 1.35; }
 .line-is b { font-weight: 500; color: var(--soft); }
 .line-is span { overflow-wrap: anywhere; }
+.line-is a { color: var(--fine); font-weight: 500; }
 .line-is.alone { padding-inline-start: var(--s-2); }
 .ref { min-height: 36px; padding: var(--s-1) var(--s-5); border-radius: var(--r-2); text-decoration: underline; text-underline-offset: 3px; }
 .line-of { display: grid; width: 100%; text-align: start; border: 0; border-bottom: var(--edge) solid var(--line); border-radius: 0; background: none; padding: var(--s-3) 0; min-height: 48px; }

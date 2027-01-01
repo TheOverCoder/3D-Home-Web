@@ -253,7 +253,7 @@ export class World {
         if (drags) this.all((c) => this.drag(c, drags), !!n)
       }
     }
-    if (on('length')) for (const r of this.ties) this.holds(r)
+    if (this.ties.length && on('length')) for (const r of this.ties) this.holds(r)
     for (const b of this.bodies) {
       if (b.held || b.broken) continue
       b.v.copy(b.at).sub(b.at0).divideScalar(h)
