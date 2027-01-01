@@ -167,10 +167,12 @@ export const STITCHES = { none: 0, run: 1, double: 2, zigzag: 3, blanket: 4, cro
 export type Stitch = keyof typeof STITCHES
 export type Drawn = { root: Group; mesh: SkinnedMesh; bones: Record<BoneName, Bone>; info: Head }
 
-/** What hangs swings: a corner goes with the two strands beside it (engine/sway.ts). */
+/** What hangs swings: a corner goes with the two strands beside it, by how far down them it is (engine/locks.ts: the tip's way,
+ *  and how a strand bends on the way there; a trouser's end has no bend, engine/cuff.ts). */
 const SWAY = /* glsl */ `#include <skinning_vertex>
 #ifdef USE_SKINNING
-  if ( aW.x + aW.y > 0.0 ) transformed += mat3( bindMatrixInverse ) * ( getBoneMatrix( aW.z )[ 3 ].xyz * aW.x + getBoneMatrix( aW.w )[ 3 ].xyz * aW.y ) / 255.0;
+  if ( aW.x + aW.y > 0.0 ) { mat4 g = ( getBoneMatrix( aW.z ) * aW.x + getBoneMatrix( aW.w ) * aW.y ) / ( aW.x + aW.y ); float d = min( 1.0, ( aW.x + aW.y ) / 255.0 );
+    transformed += mat3( bindMatrixInverse ) * ( g[ 3 ].xyz * d + d * ( 1.0 - d ) * ( g[ 0 ].xyz + g[ 1 ].xyz * ( 1.0 - 2.0 * d ) ) ); }
 #endif`
 let shared: MeshStandardMaterial | null = null
 export function material(): MeshStandardMaterial {
@@ -197,7 +199,7 @@ export function material(): MeshStandardMaterial {
         .replace(
           '#include <aomap_fragment>',
           /* glsl */ `
-          if ( ! gl_FrontFacing ) ao *= 0.3;
+          if ( ! gl_FrontFacing ) ao *= gKind > 5.5 && gKind < 6.5 ? 0.65 : 0.3;
           vec3 shut = pow( vec3( ao ), gKind < 0.5 ? vec3( 0.8, 1.15, 1.3 ) : vec3( 1.0 ) );
           reflectedLight.indirectDiffuse *= shut; reflectedLight.indirectSpecular *= ao; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), shut, 0.55 ); reflectedLight.directSpecular *= mix( 0.35, 1.0, ao );
           float nv = saturate( dot( normal, normalize( vViewPosition ) ) );

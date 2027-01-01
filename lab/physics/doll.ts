@@ -54,7 +54,7 @@ export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0) {
       for (let d = 0; d <= hair; d += 0.02) corner(locks, hx + Math.sin(a) * 0.1, hy + 0.1 - d, hz - 0.02 + Math.cos(a) * 0.1, [[BONES.indexOf('head'), 1]])
   const [c, l] = [cloth, locks].map((q) => ({ P: Float32Array.from(q.P), BI: Uint8Array.from(q.BI), BW: Uint8Array.from(q.BW) }))
   const sway = new Sway(new Uint8Array(locks.P.length + 4 * locks.at.length))
-  if (hair) sway.add(locks.at, l.P, l.BI, l.BW, [hx, hy, hz - 0.02], (_, y) => (y < hy + 0.09 ? 1 : 0))
+  if (hair) sway.add(locks.at, l.P, l.BI, l.BW, [hx, hy, hz - 0.02], (_, y) => (y < hy + 0.09 ? 1 : 0), joints, 1)
   const h = { at: cloth.at, legs, ...c, joints }
   if (cut) sway.hang(h)
   sway.bonesNow()

@@ -8,7 +8,7 @@ const LAWS = join(import.meta.dirname, 'laws')
 /** what an engine's file is called on the page; one that is not here goes by its own name */
 const NAMES = {
   'lab/people/engine/cage.ts': 'חצאיות ומעילים',
-  'lab/people/engine/sway.ts': 'שיער',
+  'lab/people/engine/locks.ts': 'שיער',
   'lab/people/engine/cuff.ts': 'שולי מכנסיים ושרוולים',
   'lab/engines/motion/gait.ts': 'הליכה',
   'lab/engines/motion/load.ts': 'סחיבה',

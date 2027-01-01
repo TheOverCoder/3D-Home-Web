@@ -173,27 +173,38 @@ export const HAND = people(
   },
 )
 
-export const HAIR = people('hair', 'שיער', 'היא זזה הצידה ונעצרת, ואחר כך באה רוח מהצד.', 6, [{ body: 'slim', hair: 0.3, says: 'hair', how: {} }], ([a]) => {
-  let [on, calm, blown, far] = [0, 0, 0, 0]
+export const HAIR = people('hair', 'שיער', 'היא זזה הצידה ונעצרת, ואחר כך באה רוח מהצד. כל השיער זז: השורש מעט, הקצה הרבה.', 6, [{ body: 'slim', hair: 0.3, says: 'hair', how: {} }], ([a]) => {
+  let [blown, apart, far, deep] = [0, 0, 0, 0]
+  let back: number[] = []
+  let on: number[] = []
   return {
     each: (t) => {
       a.root.position.x = 0.4 * ease((t - 0.5) / 0.3)
-      a.sway.wind.set(t > 3.6 ? 14 : 0, 0, 0)
+      a.sway.wind.set(t > 3.6 ? 10 : 0, 0, 0)
     },
     after: (t) => {
-      const all = a.sway.bones.map((b) => b.matrixWorld.elements)
-      const mean = all.reduce((s, e) => s + e[12], 0) / Math.max(1, all.length)
-      if (t > 0.8 && t < 1.2) on = Math.max(on, mean)
-      if (t > 2.9 && t < 3.6) calm = Math.max(calm, ...all.map((e) => Math.hypot(e[12], e[13], e[14])))
-      if (t > 4.6) blown = mean
-      far = Math.max(far, ...all.map((e) => Math.hypot(e[12], e[13], e[14])))
+      const q = a.sway.locks!.look()
+      const x = q.tips.map((v) => v.x)
+      if (t > 0.8 && t < 1.3) on = x.map((v, k) => Math.max(on[k] ?? 0, v))
+      if (t > 2.9 && t < 3.6) back = q.tips.map((v, k) => Math.max(back[k] ?? 0, v.length()))
+      if (t > 4.6) {
+        blown = Math.max(blown, x.reduce((s, v) => s + v, 0) / x.length)
+        apart = Math.max(apart, Math.max(...x) - Math.min(...x))
+      }
+      far = Math.max(far, q.long)
+      deep = Math.max(deep, q.deep * 1000)
     },
-    claims: () => [
-      { says: 'כשהראש נעצר השיער ממשיך', ok: on > 0.008, got: cm(on), needs: ['inertia'] },
-      { says: 'הוא חוזר למקום ונרגע', ok: calm < 0.008, got: `עוד זז ${cm(calm)}`, needs: ['gravity', 'air'] },
-      { says: 'הרוח לוקחת אותו הצידה', ok: blown > 0.02, got: cm(blown), needs: ['wind'] },
-      { says: 'הקצה לא מתרחק יותר מאורך השיער', ok: far < 0.08, got: cm(far), needs: ['length'] },
-    ],
+    claims: () => {
+      const go = on.filter((v) => v > 0.015).length
+      const home = back.filter((v) => v < 0.012).length
+      return [
+        { says: 'כשהראש נעצר כל השיער ממשיך', ok: go === on.length, got: `${go} קווצות מתוך ${on.length}`, needs: ['inertia'] },
+        { says: 'הוא חוזר למקום ונרגע (קווצה שעברה את הכתף יכולה להישאר עליה)', ok: home >= back.length * 0.8, got: `${home} קווצות מתוך ${back.length}`, needs: ['gravity', 'air'] },
+        { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind'] },
+        { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 8, got: mm(deep), needs: ['contact'] },
+        { says: 'אף קווצה לא נמתחת', ok: far < 1.03, got: `פי ${far.toFixed(2)}`, needs: ['length'] },
+      ]
+    },
   }
 })
 

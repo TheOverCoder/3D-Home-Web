@@ -845,10 +845,12 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   const sway = new Sway(new Uint8Array(total * 4))
   const hs = H * (1 + amounts(shape)[0])
   const hc = headIn(amounts(shape))
-  sway.add(locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], (x, y, z) => {
+  // (from the ears down, and wherever it stands out from the head)
+  const loose = (x: number, y: number, z: number) => {
     const [a, b, c] = [(x - hc[0]) / hs, (y - hc[1]) / hs, (z - hc[2]) / hs]
-    return Math.max(smooth(-0.07, -0.11, b), smooth(1.25, 1.5, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
-  })
+    return Math.max(smooth(0.05, -0.05, b), smooth(1.15, 1.45, Math.hypot(a / 0.105, b / 0.15, c / 0.115)))
+  }
+  sway.add(locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], loose, joints, hs / H)
   yield
   sway.hang({ at: hung, legs, P, BI, BW, joints })
   yield
