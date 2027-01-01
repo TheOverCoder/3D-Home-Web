@@ -140,6 +140,10 @@ export class Sway {
   private cuffs: Cuffs | null = null
   /** the cloth that hangs from the hips, to be measured */
   cage: Cage | null = null
+  /** How far what they wear held each of their hands off (the world's metres; left, right). */
+  get gives(): Cage['off'] | null {
+    return this.cage?.off ?? null
+  }
   /** What they sit or lie on, besides the ground: a skirt lies there too. */
   set on(k: 'chair' | 'lie' | null) {
     if (this.cage) this.cage.on = k

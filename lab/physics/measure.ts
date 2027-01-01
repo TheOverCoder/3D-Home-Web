@@ -1,4 +1,4 @@
-import type { Cage } from '../people/engine/cage'
+import { RW, type Cage } from '../people/engine/cage'
 
 // How the cloth lies, measured on all of its face and not at its points: for the claims, never for the engine.
 
@@ -8,19 +8,43 @@ function out(x: number, y: number, z: number, c: ArrayLike<number>, k: number) {
   const t = Math.min(1, Math.max(0, (px * c[k + 3] + py * c[k + 4] + pz * c[k + 5]) * c[k + 6]))
   return Math.hypot(px - c[k + 3] * t, py - c[k + 4] * t, pz - c[k + 5] * t) - c[k + 7] - c[k + 8] * t
 }
-/** numbers of one solid */
+/** numbers of one solid, and of one that is flat (../people/engine/cage.ts) */
 const W = 9
 const FINE = 8
 /** How deep the cloth's face is in any of these solids, millimetres of a middle body. */
-export function deepIn(c: Cage, solids: ArrayLike<number>, n = solids.length / W): number {
+export const deepIn = (c: Cage, solids: ArrayLike<number>, n = solids.length / W) =>
+  Math.max(
+    0,
+    deepest(c, n, (x, y, z, k) => out(x, y, z, solids, k * W)),
+  )
+/** out of a flat one: as out of a rod, aside by no more than half its width */
+function flat(x: number, y: number, z: number, c: ArrayLike<number>, o: number) {
+  const w = c[o + 12]
+  const s = Math.max(-w, Math.min(w, (x - c[o]) * c[o + 9] + (y - c[o + 1]) * c[o + 10] + (z - c[o + 2]) * c[o + 11]))
+  return out(x - s * c[o + 9], y - s * c[o + 10], z - s * c[o + 11], c, o)
+}
+/** The same for hands (`Cage.pressing`); less than nothing: how far the cloth is from them. */
+export const deepInHands = (c: Cage, hands: ArrayLike<number>) => deepest(c, hands.length / RW, (x, y, z, k) => flat(x, y, z, hands, k * RW))
+/** How far hands stay from the legs, millimetres (less than nothing: in them). */
+export function handsOff(c: Cage, hands: ArrayLike<number>): number {
+  let near = 9
+  for (let o = 0; o < hands.length; o += RW)
+    for (const e of [0, 0.5, 1])
+      for (const s of [-1, 0, 1]) {
+        const [x, y, z] = [0, 1, 2].map((t) => hands[o + t] + hands[o + 3 + t] * e + hands[o + 9 + t] * hands[o + 12] * s)
+        for (let k = 0; k < LEGS; k++) near = Math.min(near, out(x, y, z, c.solids, k * W) - hands[o + 7])
+      }
+  return near * 1000
+}
+function deepest(c: Cage, n: number, off: (x: number, y: number, z: number, k: number) => number): number {
   const { x, cell } = c
-  let deep = 0
+  let deep = -9
   for (let o = 0; o < cell.length; o += 4)
     for (let a = 0; a <= FINE; a++)
       for (let b = 0; b <= FINE; b++) {
         const [s, t] = [a / FINE, b / FINE]
         const [p, q, r] = [0, 1, 2].map((e) => (1 - s) * (1 - t) * x[cell[o] + e] + s * (1 - t) * x[cell[o + 1] + e] + (1 - s) * t * x[cell[o + 2] + e] + s * t * x[cell[o + 3] + e])
-        for (let k = 0; k < n; k++) deep = Math.max(deep, -out(p, q, r, solids, k * W))
+        for (let k = 0; k < n; k++) deep = Math.max(deep, -off(p, q, r, k))
       }
   return deep * 1000
 }

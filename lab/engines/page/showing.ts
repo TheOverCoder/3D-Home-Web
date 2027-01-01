@@ -237,13 +237,6 @@ export class Showing {
         ;(a.who.bones.thighL as unknown as THREE.Object3D).getWorldPosition(at)
         stool.root.position.set(a.root.position.x, at.y - 0.105 * tall, -a.mover.sitBack() - 0.02)
       }
-      const [rod] = run.rods
-      if (rod) {
-        // (the hand is where the scene's hand is: its palm down, its fingers along the leg)
-        const mid = [0, 1, 2].map((t) => (rod.a[t] + rod.b[t]) / 2 + rod.out[t]) as V3
-        const s = mid[0] > a.root.position.x ? 0 : 1
-        a.mover.meets[s] = { at: mid, w: Math.min(1, Math.max(0, (this.t - 1) / 0.3)), palm: [0, -1, 0], fi: 0.12, tip: 0.5 }
-      }
     }
     this.after(0)
   }

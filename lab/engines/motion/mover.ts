@@ -504,6 +504,32 @@ export class Mover {
     const both = !!h && !clip && (p.Ttw > 0.5 || (h.hand === 'both' && !h.one))
     this.apart.holds = this.thing && h && !h.one && p.Ttw > 0.5 ? this.box : null
     this.apart.step(dt, this.fresh, both, p.Ttt > 0.3, [!clip && body.held[0] > 0.5, !clip && body.held[1] > 0.5])
+    this.givesWay(dt, both)
+  }
+  /** Where a hand is held off by the cloth under it: it is on that cloth, and not in it. */
+  private readonly yields = [arr(3), arr(3)]
+  private givesWay(dt: number, both: boolean) {
+    const { body, yields: y, place, figure: f } = this
+    const gives = this.fresh ? null : this.who?.sway?.gives
+    const [sn, cs] = [Math.sin(place.yaw), Math.cos(place.yaw)]
+    let any = false
+    for (const s of [0, 1] as const) {
+      const [x, h, z] = gives?.[s] ?? [0, 0, 0]
+      // (what it was held off before is in where it stands now: this is what was still missing)
+      const keep = gives ? Math.exp(-dt / 0.4) : 0
+      for (const [t, v] of [x * cs - z * sn, h, x * sn + z * cs].entries()) y[s][t] = y[s][t] * keep + (v / f.tall) * 0.6
+      const l = Math.hypot(y[s][0], y[s][1], y[s][2])
+      if (l > 0.12) for (let t = 0; t < 3; t++) y[s][t] *= 0.12 / l
+    }
+    // (two hands on one thing go as one)
+    const more = both ? (Math.hypot(...y[0]) > Math.hypot(...y[1]) ? y[0] : y[1]) : null
+    for (const s of [0, 1] as const) {
+      const [x, h, z] = more ?? y[s]
+      if (Math.abs(x) + Math.abs(h) + Math.abs(z) < 1e-4) continue
+      body.nudge(s, x, h, z)
+      any = true
+    }
+    if (any) body.palms()
   }
   /** No arm and no foot turns faster than one can: where two ways to reach a place meet, it goes over from one to the
    *  other in a few frames. */

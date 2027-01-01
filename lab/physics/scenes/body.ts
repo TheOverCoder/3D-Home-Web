@@ -4,10 +4,9 @@ import { usual } from '../../engines/base/rows'
 import type { Mannequin } from '../../engines/motion/figure'
 import motion, { type Mover } from '../../engines/motion/engine'
 import { paceUnder } from '../../engines/motion/load'
-import type { Rod } from '../../people/engine/cage'
 import type { Sway } from '../../people/engine/sway'
 import { BODIES, CUT, doll } from '../doll'
-import { deepIn, LEGS } from '../measure'
+import { deepIn, deepInHands, handsOff, LEGS } from '../measure'
 import { cm, mps, type Claim, type Run, type Scene } from './shape'
 
 // The scenes of people: the real movement, the real cloth and hair. Measured on a doll (bones and the round of a body); the
@@ -26,7 +25,7 @@ export type Part = {
   kg?: number
 }
 export type Actor = Body & { mover: Mover; part: Part; /** metres of a middle body to the world's */ size: number }
-export type People = Run & { actors: Actor[]; rods: Rod[] }
+export type People = Run & { actors: Actor[] }
 export type PeopleScene = Omit<Scene<People>, 'make'> & {
   cast: readonly Part[]
   make: (bodies?: readonly Body[]) => People
@@ -44,7 +43,7 @@ function people(
   says: string,
   secs: number,
   cast: readonly Part[],
-  play: (a: Actor[], rods: Rod[]) => { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[] },
+  play: (a: Actor[]) => { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[] },
 ): PeopleScene {
   return {
     id,
@@ -67,12 +66,10 @@ function people(
         b.root.position.x = 0
         return { ...b, mover, part, size: b.who.info.tall }
       })
-      const rods: Rod[] = []
-      const { each, after, claims } = play(actors, rods)
+      const { each, after, claims } = play(actors)
       let t = 0
       return {
         actors,
-        rods,
         claims,
         step: (dt) => {
           t += dt
@@ -83,7 +80,6 @@ function people(
             a.root.position.x = x
             a.root.updateMatrixWorld(true)
             a.sway.on = a.mover.posture === 'chair' ? 'chair' : null
-            if (a.sway.cage) a.sway.cage.rods = rods
             a.sway.step(a.skeleton, dt)
           }
           after?.(t)
@@ -105,7 +101,8 @@ export const SKIRT = people(
   4.6,
   [{ body: 'slim', cut: 'knee', says: 'skirt', how: {} }],
   ([a]) => {
-    let [deep, long, on] = [0, 0, 0]
+    let [deep, long, on, hands, off] = [0, 0, 0, -99, 0]
+    let was: number[] = []
     return {
       each: (t) => {
         if (t > 0.5) a.mover.rest('chair')
@@ -114,18 +111,28 @@ export const SKIRT = people(
       after: (t) => {
         const c = a.sway.cage!
         const { x, cols, rows } = c
-        const hem = (k: number) => cols * (rows - 1) + ((k + cols) % cols)
+        // (its lower part, from her own middle)
+        const hem = Array.from({ length: cols * 3 }, (_, k) => x[(cols * (rows - 2) + k) * 3] * a.size - a.root.position.x)
         const q = c.look()
         if (t > 2.5 && t < 3) {
           long = Math.max(long, q.long)
           deep = Math.max(deep, q.deep * 1000)
         }
-        if (t > 3.25 && t < 3.35) on = x[hem(0) * 3] * a.size - a.root.position.x
+        if ((t > 2 && t < 2.1) || t > 4.5) {
+          // (each hand by itself: three solids)
+          const both = c.pressing(a.skeleton)
+          const each = [0, 1].map((s) => deepInHands(c, both.subarray((s * both.length) / 2, ((s + 1) * both.length) / 2)))
+          hands = Math.max(hands, ...each)
+          off = Math.max(off, ...each.map((d) => -d))
+        }
+        if (t < 3) was = hem
+        if (t > 3.2 && t < 3.5) on = Math.max(on, hem.map((v, k) => v - was[k]).sort((p, q) => p - q)[hem.length >> 1])
       },
       claims: () => [
         { says: 'הבד נח על הרגליים ולא נכנס אליהן', ok: deep < 12, got: mm(deep), needs: ['contact'] },
+        { says: 'שתי הידיים מונחות על הבד ולא בתוכו', ok: hands < 10 && off < 15, got: off < 15 ? mm(Math.max(0, hands)) : `הבד נפל מהן ${mm(off)}`, needs: ['contact'] },
         { says: 'הבד לא נמתח כמו גומי', ok: long < 1.6, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
-        { says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.005, got: cm(on), needs: ['inertia'] },
+        { says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.008, got: cm(on), needs: ['inertia'] },
       ],
     }
   },
@@ -137,34 +144,30 @@ export const HAND = people(
   'היד יורדת מהר על הרגל, מחליקה עליה ועולה. היד נעצרת על הרגל, והבד נלחץ ביניהן.',
   4.4,
   [{ body: 'slim', cut: 'knee', says: 'skirt', how: { rest: 'chair' } }],
-  ([a], rods) => {
-    let [into, leg, hand] = [0, 0, 9]
-    const at = (t: number) => {
-      const S = a.sway.cage!.solids
-      const o = 2 * 9
-      const len = Math.hypot(S[o + 3], S[o + 4], S[o + 5]) || 1
-      const high = 0.04 + 0.26 * (1 - ease((t - 1.4) / 0.25) + ease((t - 3.5) / 0.6))
-      const way = 0.6 - 0.2 * ease((t - 1.9) / 1.2)
-      return [-1, 1].map((e) => [0, 1, 2].map((q) => (S[o + q] + S[o + 3 + q] * way + (q === 1 ? high : 0) + (S[o + 3 + q] / len) * e * 0.05) * a.size) as [number, number, number])
-    }
+  ([a]) => {
+    let [into, leg, hand] = [0, 0, 9e3]
     return {
       each: (t) => {
-        if (t < 1) return
-        const [p, q] = at(t)
-        if (!rods.length) rods.push({ a: p, b: q, r: 0.022 * a.size, out: [0, 0, 0] })
-        ;[rods[0].a, rods[0].b] = [p, q]
+        // (it is sent a finger over the bone: well into the leg, and into whatever lies on it)
+        const S = a.sway.cage?.solids
+        if (t < 1 || !S) return
+        const o = 2 * 9
+        const high = 0.03 + 0.26 * (1 - ease((t - 1.4) / 0.25) + ease((t - 3.5) / 0.6))
+        const way = 0.6 - 0.2 * ease((t - 1.9) / 1.2)
+        const [x, y, z] = [0, 1, 2].map((q) => (S[o + q] + S[o + 3 + q] * way + (q === 1 ? high : 0)) * a.size)
+        a.mover.meets[1] = { at: [x, y, z], w: Math.min(1, (t - 1) / 0.3), palm: [0, -1, 0], fi: 0.12, tip: 0.5 }
       },
       after: (t) => {
         if (t < 1.8 || t > 3.4) return
         const c = a.sway.cage!
-        into = Math.max(into, deepIn(c, c.held))
+        const hands = c.pressing(a.skeleton)
+        into = Math.max(into, deepInHands(c, hands))
         leg = Math.max(leg, deepIn(c, c.solids, LEGS))
-        const h = c.held
-        for (const e of [0, 0.5, 1]) hand = Math.min(hand, c.off(h[0] + h[3] * e, h[1] + h[4] * e, h[2] + h[5] * e) - h[7])
+        hand = Math.min(hand, handsOff(c, hands))
       },
       claims: () => [
-        { says: 'היד נעצרת על הרגל ולא נכנסת אליה', ok: hand > 0, got: hand > 0 ? `רווח ${mm(hand * 1000)}` : `נכנסה ${mm(-hand * 1000)}`, needs: ['first'] },
-        { says: 'הבד נשאר ביניהן, ולא נכנס לאף אחת מהן', ok: into < 5 && leg < 12, got: `ביד ${mm(into)}, ברגל ${mm(leg)}`, needs: ['contact', 'surface'] },
+        { says: 'היד נעצרת על הרגל ולא נכנסת אליה', ok: hand > 0, got: hand > 0 ? `רווח ${mm(hand)}` : `נכנסה ${mm(-hand)}`, needs: ['first'] },
+        { says: 'הבד נשאר ביניהן, ולא נכנס לאף אחת מהן', ok: into < 10 && leg < 12, got: `ביד ${mm(into)}, ברגל ${mm(leg)}`, needs: ['contact', 'surface'] },
       ],
     }
   },

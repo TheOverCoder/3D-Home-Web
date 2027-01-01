@@ -58,6 +58,7 @@ export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0) {
   const h = { at: cloth.at, legs, ...c, joints }
   if (cut) sway.hang(h)
   sway.bonesNow()
+  m.sway = sway
   m.root.updateMatrixWorld(true)
   // (the bones as they stand in `joints`, whatever pose they were made in)
   const skeleton = new Skeleton(BONES.map((b) => m.bones[b] as unknown as Bone))

@@ -15,7 +15,7 @@ import type { Rest } from './act'
 // Cloth has a weight, and lies on what is under it: whatever its length and whoever wears it, at rest and on the way it is
 // as long as it was cut, outside the legs, over the ground. With the knees wide apart (on the ground, squatting, on one
 // knee) a skirt is too narrow for them: a real one rides up, this one gives, and how far it may is held here.
-const GIVES = (rest: Rest, when: string) => (when !== 'up again' && (rest === 'floor' || rest === 'squat' || rest === 'kneel') ? 3 : 1.45)
+const GIVES = (rest: Rest, when: string) => (when !== 'up again' && (rest === 'floor' || rest === 'squat' || rest === 'kneel') ? 3.2 : 1.45)
 
 beforeAll(() => {
   const f = readFileSync(new URL('./clips/library.bin', import.meta.url))
@@ -55,6 +55,8 @@ const dressed = (who: keyof typeof BODIES, cut: Cut) => {
         for (let a = 0; a < 6.2; a += 0.5) legs.push(p[0] + (q[0] - p[0]) * t + Math.sin(a) * (r0 + (r1 - r0) * t), p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t + Math.cos(a) * (r0 + (r1 - r0) * t))
   const h = { at, legs, P: Float32Array.from(P), BI: Uint8Array.from(BI), BW: Uint8Array.from(BW), joints }
   const cage = Cage.of(h, BONES.length)!
+  // (an arm gives way to the cloth it lies on, as `Sway` has it)
+  m.sway = { on: null, gives: cage.off }
   m.root!.updateMatrixWorld(true)
   const own = BONES.map((b) => m.bones[b] as unknown as Bone)
   // (the bones as they stand in `joints`, whatever pose they were made in)
@@ -92,9 +94,9 @@ test.each(Object.keys(CUT) as (keyof typeof CUT)[])('it falls and lies, and is a
       go(90, 0.02)
       see('after a while')
       if (rest === 'stand') {
-        // (upright it hangs as it was sculpted)
+        // (upright it hangs as it was sculpted, but for where an arm hangs against it: a wide one is pushed in by as much)
         const off = Math.max(...Array.from(cage.x, (v, i) => Math.abs(v - first[i])))
-        if (off > 0.03) out.push(`${who} hangs ${off.toFixed(3)} from where it hung`)
+        if (off > 0.065) out.push(`${who} hangs ${off.toFixed(3)} from where it hung`)
         mv.go(1.3)
         go(90, 2)
         see('walking')
