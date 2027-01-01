@@ -9,6 +9,8 @@
   --ink: light-dark(#22322b, #f3efe4);
   --soft: light-dark(#5b6a62, #b3beb5);
   --line: light-dark(#22322b26, #f3efe42e);
+  /* what a menu of parts lies on: the open part is of the page's own paper */
+  --rail: light-dark(#eee4cf, #121815);
   /* pressed, chosen */
   --on: light-dark(#22322b, #f3efe4);
   --off: light-dark(#fffaf0, #1c2421);
@@ -79,6 +81,8 @@
   /* the narrowest a tile is */
   --least: 158px;
   --edge: 1.5px;
+  /* the line over the open part of a menu */
+  --mark: 3px;
 
   /* ── the page ── */
   --nav: 54px;

@@ -4,6 +4,7 @@ import { arrange, arranging, onPrefs, prefs, setArranging, unarrange, undoable }
 import { lookAgain, resetIn, resetsHere, type Reset } from './reset'
 import { anyColour, kindOf, openField, openSheet, optionButton, refresh, shut } from './sheet'
 import { sticker } from './sticker'
+import { Tabs } from './tabs'
 import { chip, el, still } from './ui'
 
 // Draws fields: one tile for every control of the page, by the user's looks and order (look.ts). A tile that stays is changed
@@ -64,7 +65,7 @@ function listTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement 
     const o = f.kind === 'choice' ? f.options.find((q) => q.id === (f as { value: string | null }).value) : null
     const colour = f.kind === 'colour' ? f.value : (o?.colour ?? o?.tint)
     root.classList.toggle('coloured', f.kind === 'colour')
-    seen.replaceChildren(...(o?.pic ? [o.pic()] : colour ? [Object.assign(el('i'), { style: `--c:${colour}` })] : o?.emoji ? [o.emoji] : []))
+    seen.replaceChildren(...(o?.pic ? [o.pic()] : colour ? [Object.assign(el('i'), { style: `--c:${colour}` })] : o?.emoji ? [o.emoji] : f.small ? [] : sticker(f.label)))
     face.setAttribute('aria-label', `${f.label}: ${said(f) || (f.kind === 'colour' ? (f.value ?? 'בלי') : '')}`)
   }
   put(first)
@@ -76,7 +77,8 @@ function slideTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement
   const [back, on, w] = [stepper(-1, () => f), stepper(1, () => f), words()]
   const fill = el('i', { className: 'fill' })
   const i = el('input', { type: 'range' })
-  const face = el('div', { className: 'face' }, el('span', { className: 'words' }, w.label, w.value))
+  const seen = el('span', { className: 'seen' }, ...(first.small || first.kind === 'colour' ? [] : sticker(first.label)))
+  const face = el('div', { className: 'face' }, seen, el('span', { className: 'words' }, w.label, w.value))
   // (colours are all seen, in one line, and the finger goes along it)
   const strip = el('span', { className: 'strip' })
   const root = el('div', { className: 'tile slide' }, fill, strip, back.b, face, on.b, i)
@@ -328,7 +330,7 @@ export class Region {
     } else t.put(f)
     refresh(t.root.dataset.id!, f)
     t.root.classList.toggle('small', !!f.small)
-    if (f.small && !t.root.querySelector('.sticker')) t.root.querySelector('.words')?.prepend(...sticker(f.label))
+    if (f.small && !t.root.querySelector('.words .sticker')) t.root.querySelector('.words')?.prepend(...sticker(f.label))
     t.root.classList.toggle('none', !!f.small && 'value' in f && !f.value)
     t.root.classList.toggle('wide', !!own.wide)
     t.root.classList.toggle('away', !!own.hide)
@@ -501,26 +503,15 @@ export type Source = {
   always?: () => Item[]
 }
 const ALL = new Set<Board>()
-/** parts that are too many for two lines of buttons are a list */
-const LINES = 10
 export class Board {
   private readonly bar = new Region(() => ({ tab: '^arrange', part: '' }), true)
   private readonly top = new Region(() => ({ tab: this.source.tab, part: '^' }))
   // (which part is open: always the same, and pressed while the page is arranged too)
-  private readonly nav = new Region(() => ({ tab: this.source.tab, part: '^nav' }), true)
+  private readonly nav = new Tabs('top', 'החלקים של הלשונית')
   private readonly pins = new Region(() => this.at())
-  private readonly heads = new Region(() => ({ tab: this.source.tab, part: '^heads' }), true)
+  private readonly heads = new Tabs('sub', 'החלקים של החלק')
   private readonly main = new Region(() => this.at())
-  readonly root = el(
-    'div',
-    { className: 'boards' },
-    Object.assign(this.bar.root, { className: 'board arrange' }),
-    this.top.root,
-    Object.assign(this.nav.root, { className: 'board nav' }),
-    this.pins.root,
-    Object.assign(this.heads.root, { className: 'board nav heads' }),
-    this.main.root,
-  )
+  readonly root = el('div', { className: 'boards' }, Object.assign(this.bar.root, { className: 'board arrange' }), this.nav.root, this.top.root, this.pins.root, this.heads.root, this.main.root)
   /** which heading is open, of a part that shows one at a time */
   private sub: Record<string, string> = {}
   private scope: Exclude<Scope, 'one'> = 'all'
@@ -537,13 +528,13 @@ export class Board {
     if (arranging()) this.bar.put(this.tools())
     const parts = source.parts?.() ?? []
     this.top.put(source.always?.() ?? [])
-    this.nav.put(parts.length > 1 ? [choice('', part, parts, (p) => this.open(p), { id: 'part', prefers: parts.length > LINES ? 'list' : 'buttons' })] : []) // prettier-ignore
+    this.nav.put(parts, part, (p) => this.open(p))
     const items = source.items(part)
     this.pins.putPinned(arranging() ? [] : this.pinned(items))
     const all = named(items)
     const heads = headsOf(all)
     const sub = heads.length ? (heads.includes(this.sub[part]) ? this.sub[part] : heads[0]) : undefined
-    this.heads.put(heads.length ? [choice('', sub, heads.map((t) => [t, t] as const), (t) => ((this.sub[part] = t), this.show()), { id: 'head', prefers: heads.length > LINES ? 'list' : 'buttons' })] : []) // prettier-ignore
+    this.heads.put(heads.map((t) => [t, t] as const), sub, (t) => ((this.sub[part] = t), this.show())) // prettier-ignore
     this.main.put(items, { only: sub })
     this.root.dataset.part = part
     this.reset = resetIn(all.filter((q) => sub === undefined || !q.under || q.under === sub).map((q) => q.item), [parts.find(([p]) => p === part)?.[1], sub].filter(Boolean).join(': ')) // prettier-ignore

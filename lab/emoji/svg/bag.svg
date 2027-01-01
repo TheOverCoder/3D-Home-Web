@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="108" y2="118"><stop offset="0" stop-color="#7d8aa8"/><stop offset=".5" stop-color="#414c6b"/><stop offset="1" stop-color="#1d2440"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#ec3b36"/><stop offset="1" stop-color="#a81528"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#c8282a"/><stop offset="1" stop-color="#8a1020"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#f08a0c"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f6fb"/><stop offset=".5" stop-color="#b9c5d6"/><stop offset="1" stop-color="#76859f"/></linearGradient></defs>
+<g filter="url(#puff-s)"><path d="M48 20Q48 8 64 8T80 20" fill="none" stroke="url(#g0)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g filter="url(#puff-l)" ><path fill="url(#g1)" d="M28 46Q28 16 64 16T100 46V104Q100 118 86 118H42Q28 118 28 104Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g2)" d="M22 64h2q8 0 8 8v26q0 8 -8 8h-2q-8 0 -8 -8v-26q0 -8 8 -8Z"/><path fill="url(#g2)" d="M104 64h2q8 0 8 8v26q0 8 -8 8h-2q-8 0 -8 -8v-26q0 -8 8 -8Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g3)" d="M47 66h34q9 0 9 9v26q0 9 -9 9h-34q-9 0 -9 -9v-26q0 -9 9 -9Z"/></g>
+<path d="M40 80H88" fill="none" stroke="#a5600a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<g filter="url(#puff-s)" ><path fill="url(#g4)" d="M62 76h4q3 0 3 3v7q0 3 -3 3h-4q-3 0 -3 -3v-7q0 -3 3 -3Z"/></g>
+<path d="M38 50H90" fill="none" stroke="#8a1020" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M40 38Q44 28 54 26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#b1)" />
+</svg>

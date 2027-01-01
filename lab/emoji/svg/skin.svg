@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd0a0"/><stop offset=".5" stop-color="#eea060"/><stop offset="1" stop-color="#c8743a"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0dc"/><stop offset=".5" stop-color="#f8cfa4"/><stop offset="1" stop-color="#dba070"/></linearGradient></defs>
+<g filter="url(#puff-l)" ><path fill="url(#g0)" d="M8 64Q8 16 64 14T120 64Q118 114 64 114T8 64Z"/></g>
+<path d="M30 46a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M44.6 38a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M56 50a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M40.8 58a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M26.4 64a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M52.6 68a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M70.6 42a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M82 54a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M68.6 62a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#b5622e" opacity="0.95" />
+<path d="M90.6 68a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z" fill="#b5622e" opacity="0.95" />
+<g transform="rotate(-24 76 90)">
+<g filter="url(#puff-s)" ><path fill="url(#g1)" d="M57 78h40q11 0 11 11v2q0 11 -11 11h-40q-11 0 -11 -11v-2q0 -11 11 -11Z"/></g>
+<g filter="url(#puff-s)" ><path fill="url(#g2)" d="M68 78h18q2 0 2 2v20q0 2 -2 2h-18q-2 0 -2 -2v-20q0 -2 2 -2Z"/></g>
+<path d="M71.3 86a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0ZM79.3 86a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0ZM71.3 94a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0ZM79.3 94a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z" fill="#a5602f" />
+</g>
+</svg>

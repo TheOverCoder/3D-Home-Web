@@ -134,8 +134,8 @@ export const TREE_ROWS: Row[] = [
     when: (v) => (inLeaf(v) || palm(v)) && v.fruit !== 'none',
   },
   { key: 'glow', label: 'הפרי מאיר בלילה', group: 'פרחים ופירות', kind: 'toggle', usual: false, odds: 0, when: (v) => inLeaf(v) && v.fruit !== 'none' },
-  { key: 'hollow', label: 'חור בגזע', group: 'תוספות', kind: 'toggle', usual: false, odds: 0.08, when: (v) => tree(v) && !palm(v) },
-  { key: 'ivy', label: 'קיסוס על הגזע', group: 'תוספות', kind: 'range', min: 0, max: 1, usual: 0, as: '%', when: (v) => tree(v) && !palm(v) },
+  { key: 'hollow', label: 'חור בגזע', group: 'על העץ', kind: 'toggle', usual: false, odds: 0.08, when: (v) => tree(v) && !palm(v) },
+  { key: 'ivy', label: 'קיסוס על הגזע', group: 'על העץ', kind: 'range', min: 0, max: 1, usual: 0, as: '%', when: (v) => tree(v) && !palm(v) },
   ...SEASON_ROWS,
 ]
 

@@ -1,6 +1,7 @@
 import { asChoice, isLong, matching, type Field, type Kind, type Option } from './field'
 import { sign } from './reset'
 import { sticker } from './sticker'
+import { Tabs } from './tabs'
 import { chip, el } from './ui'
 
 // The one sheet of the page: every list opens in it, over the panel and never over the picture, so that what is chosen is seen
@@ -117,7 +118,7 @@ export function listOf(q: {
   let kind = kinds.find((k) => q.options.some((o) => q.on(o.id) && k.ids.has(o.id)))?.id ?? kinds[0]?.id
   let word = ''
   const box = el('div', { className: 'list' })
-  const beside = el('div', { className: 'kinds' })
+  const beside = new Tabs('side', 'סוגים')
   const button = (o: Option) => {
     const b = optionButton(o, q.on(o.id), () => !o.off && q.pick(o.id))
     b.dataset.option = o.id
@@ -137,18 +138,11 @@ export function listOf(q: {
       const plain = q.options.filter((o) => !o.group)
       box.replaceChildren(...(plain.length ? [grid(plain)] : []), ...kinds.flatMap((k) => [el('h3', { textContent: k.label }), grid(q.options.filter((o) => o.group === k.id))]))
     } else box.replaceChildren(grid(q.options))
-    beside.hidden = !side || !!w
-    beside.replaceChildren(
-      ...(side && !w
-        ? kinds.map((k) =>
-            chip(k.label, k.id === kind, () => {
-              kind = k.id
-              draw()
-              box.scrollTop = 0
-            }),
-          )
-        : []),
-    )
+    beside.put(side && !w ? kinds.map((k) => [k.id, k.label] as const) : [], kind, (id) => {
+      kind = id
+      draw()
+      box.scrollTop = 0
+    })
   }
   const find = el('input', { type: 'search', placeholder: q.hint ?? 'חיפוש' })
   find.setAttribute('aria-label', q.hint ?? 'חיפוש')
@@ -158,16 +152,14 @@ export function listOf(q: {
   }
   draw()
   return {
-    nodes: [...(q.options.length > FIND || q.more ? [find] : []), el('div', { className: 'lists' }, beside, box)],
+    nodes: [...(q.options.length > FIND || q.more ? [find] : []), el('div', { className: 'lists' }, beside.root, box)],
     /** what is chosen changed: the marks alone */
     marks: () => {
       for (const b of box.querySelectorAll<HTMLElement>('[data-option]')) b.setAttribute('aria-pressed', String(q.on(b.dataset.option!)))
     },
     show: () => {
-      for (const l of [box, beside]) {
-        const b = l.querySelector<HTMLElement>('[aria-pressed=true]')
-        if (b) l.scrollTop = b.offsetTop - l.offsetTop - l.clientHeight / 2 + b.offsetHeight / 2
-      }
+      const b = box.querySelector<HTMLElement>('[aria-pressed=true]')
+      if (b) box.scrollTop = b.offsetTop - box.offsetTop - box.clientHeight / 2 + b.offsetHeight / 2
     },
   }
 }

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b06c38"/><stop offset=".5" stop-color="#74401d"/><stop offset="1" stop-color="#3d1c0b"/></linearGradient></defs>
+<g filter="url(#puff)" ><path fill="url(#g0)" d="M9 68a9 12 0 1 0 18 0a9 12 0 1 0 -18 0Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g1)" d="M101 68a9 12 0 1 0 18 0a9 12 0 1 0 -18 0Z"/></g>
+<g filter="url(#puff-l)" ><path fill="url(#g2)" d="M20 54Q20 16 64 16T108 54Q110 116 64 118Q18 116 20 54Z"/></g>
+<path d="M36 46Q44 39 54 45M74 45Q84 39 92 46" fill="none" stroke="#6a3a1c" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M37 62a8 10 0 1 0 16 0a8 10 0 1 0 -16 0Z" fill="#fff" />
+<path d="M75 62a8 10 0 1 0 16 0a8 10 0 1 0 -16 0Z" fill="#fff" />
+<path d="M40.6 63a5.4 7.4 0 1 0 10.8 0a5.4 7.4 0 1 0 -10.8 0Z" fill="#4a2a16" />
+<path d="M76.6 63a5.4 7.4 0 1 0 10.8 0a5.4 7.4 0 1 0 -10.8 0Z" fill="#4a2a16" />
+<path d="M46.1 60a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0Z" fill="#fff" />
+<path d="M82.1 60a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0Z" fill="#fff" />
+<path d="M64 64Q58 80 66 81" fill="none" stroke="#c06a40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M46 92Q64 98 82 92Q78 108 64 108T46 92Z" fill="#d8434e" />
+<path d="M50 94Q64 99 78 94Q76 99 64 100T50 94Z" fill="#fff" />
+<g filter="url(#puff-s)" ><path fill="url(#g3)" d="M16 56Q8 8 64 8T112 56Q106 40 94 34Q70 40 52 30Q40 42 26 42Q20 48 16 56Z"/></g>
+<path d="M24 82a8 5 0 1 0 16 0a8 5 0 1 0 -16 0Z" fill="#ff8a7a" opacity="0.5" filter="url(#b2)" />
+<path d="M88 82a8 5 0 1 0 16 0a8 5 0 1 0 -16 0Z" fill="#ff8a7a" opacity="0.5" filter="url(#b2)" />
+</svg>

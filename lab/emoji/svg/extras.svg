@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8aa8"/><stop offset=".5" stop-color="#414c6b"/><stop offset="1" stop-color="#1d2440"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff29a"/><stop offset=".5" stop-color="#ffc22e"/><stop offset="1" stop-color="#c9790c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#ec3b36"/><stop offset="1" stop-color="#a81528"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#f08a0c"/></linearGradient><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#f08a0c"/></linearGradient><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#f08a0c"/></linearGradient></defs>
+<g filter="url(#puff)" ><path fill="url(#g0)" d="M50 66h26q6 0 6 6v40q0 6 -6 6h-26q-6 0 -6 -6v-40q0 -6 6 -6Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g1)" d="M51 50h24q4 0 4 4v14q0 4 -4 4h-24q-4 0 -4 -4v-14q0 -4 4 -4Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g2)" d="M51 52V26Q56 10 75 12V52Z"/></g>
+<path d="M54 72V112" fill="none" stroke="#aab6d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.6" filter="url(#b1)" />
+<path d="M58 28V48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#b1)" />
+<g filter="url(#puff-s)" ><path fill="url(#g3)" d="M98 17Q100.4 29.6 113 32Q100.4 34.4 98 47Q95.6 34.4 83 32Q95.6 29.6 98 17Z"/></g>
+<g filter="url(#puff-s)" ><path fill="url(#g4)" d="M26 35Q27.76 44.24 37 46Q27.76 47.76 26 57Q24.24 47.76 15 46Q24.24 44.24 26 35Z"/></g>
+<g filter="url(#puff-s)" ><path fill="url(#g5)" d="M104 56Q105.28 62.72 112 64Q105.28 65.28 104 72Q102.72 65.28 96 64Q102.72 62.72 104 56Z"/></g>
+</svg>

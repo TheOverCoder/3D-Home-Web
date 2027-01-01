@@ -444,9 +444,9 @@ export const ROWS: Row[] = [
   range('stumpRoots', 'שורשים בולטים', 'צורה', 0, 1, 0.5, '%', is('stump')),
   range('stumpSlope', 'חתך אלכסוני', 'צורה', 0, 1, 0.1, '%', is('stump')),
   { key: 'stumpHollow', label: 'חלול', group: 'צורה', kind: 'toggle', usual: false, odds: 0.15, when: is('stump') },
-  range('sprout', 'נצרים צעירים', 'תוספות', 0, 1, 0.2, '%', is('stump')),
-  range('fungi', 'פטריות עליו', 'תוספות', 0, 1, 0.3, '%', is('log', 'stump')),
-  range('moss', 'אזוב', 'תוספות', 0, 1, 0.1, '%', is('tree', 'rock', 'log', 'stump')),
+  range('sprout', 'נצרים צעירים', 'על העץ', 0, 1, 0.2, '%', is('stump')),
+  range('fungi', 'פטריות עליו', 'על העץ', 0, 1, 0.3, '%', is('log', 'stump')),
+  range('moss', 'אזוב', 'על העץ', 0, 1, 0.1, '%', is('tree', 'rock', 'log', 'stump')),
 ]
 
 // ───────────────────────────── the styles ─────────────────────────────

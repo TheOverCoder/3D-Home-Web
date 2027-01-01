@@ -42,7 +42,7 @@ document `emoji:mine` of the user, only what is in it, as it is (`{}`: all as us
 
 - `node lab/emoji/brief.mjs <the page's folder> <out folder> [id …]`, once for the whole round: the laws, and a picture of each
   word as it looks in the game. A glance at it, no more: it says what the thing is, not how the emoji must look.
-- `svg/<id>.svg` and its word in `words.json`. Then `node lab/emoji/make.mjs [folder]`. Nothing else has to be told of a new one:
+- `svg/<id>.svg` and its word in `words.json` (a list, where a few words are one picture: the first is its name). Then `node lab/emoji/make.mjs [folder]`. Nothing else has to be told of a new one:
   the page, its settings and its list read the folder.
 - `clock.mjs` round each one.
 - Whoever started the round then shows the pictures, numbered and without their words, to somebody who was not told them, and asks for

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a566"/><stop offset=".5" stop-color="#a9652f"/><stop offset="1" stop-color="#6b3415"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f6fb"/><stop offset=".5" stop-color="#b9c5d6"/><stop offset="1" stop-color="#76859f"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#ec3b36"/><stop offset="1" stop-color="#a81528"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f6fb"/><stop offset=".5" stop-color="#b9c5d6"/><stop offset="1" stop-color="#76859f"/></linearGradient></defs>
+<g transform="rotate(-42 64 64)">
+<g filter="url(#puff)" ><path fill="url(#g0)" d="M62 40h4q6 0 6 6v66q0 6 -6 6h-4q-6 0 -6 -6v-66q0 -6 6 -6Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g1)" d="M34 14H84Q100 16 104 34H92Q86 30 78 38H34Q28 38 28 32V20Q28 14 34 14Z"/></g>
+</g>
+<g transform="rotate(44 64 64)">
+<g filter="url(#puff)" ><path fill="url(#g2)" d="M54 44H74V112Q74 120 64 120T54 112Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g3)" d="M60 8Q52 10 48 22Q48 38 58 46H70Q80 38 80 22Q76 10 68 8V24H60Z"/></g>
+</g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef8a66"/><stop offset=".5" stop-color="#c9492f"/><stop offset="1" stop-color="#8a2619"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffeebf"/><stop offset="1" stop-color="#e6c27c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#ec3b36"/><stop offset="1" stop-color="#a81528"/></linearGradient><clipPath id="c3"><path d="M64 16L124 78L112 88H16L4 78Z"/></clipPath><linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d2f2ff"/><stop offset=".5" stop-color="#7ccdf5"/><stop offset="1" stop-color="#3c93d6"/></linearGradient></defs>
+<g filter="url(#puff)" ><path fill="url(#g0)" d="M89 14h12q3 0 3 3v34q0 3 -3 3h-12q-3 0 -3 -3v-34q0 -3 3 -3Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g1)" d="M26 78H102V118H26Z"/></g>
+<g filter="url(#puff)" ><path fill="url(#g2)" d="M64 16L124 78L112 88H16L4 78Z"/></g>
+<g clip-path="url(#c3)">
+<path d="M-8 40q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0" fill="none" stroke="#8a1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+<path d="M0 54q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0" fill="none" stroke="#8a1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+<path d="M-8 68q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0" fill="none" stroke="#8a1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+<path d="M0 82q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0 q8 10 16 0" fill="none" stroke="#8a1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75" />
+</g>
+<path d="M62 24L40 46" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#b1)" />
+<g filter="url(#puff-s)" ><path fill="url(#g4)" d="M56 94h16q2 0 2 2v12q0 2 -2 2h-16q-2 0 -2 -2v-12q0 -2 2 -2Z"/></g>
+</svg>

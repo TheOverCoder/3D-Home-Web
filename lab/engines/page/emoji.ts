@@ -14,7 +14,12 @@ import { $, chip, el, keep, kept } from './ui'
 
 export const KEY = 'emoji:mine'
 const ids = Object.keys(baked.of)
-const wordOf = Object.fromEntries(Object.entries(baked.words as Record<string, string>).map(([w, id]) => [id, w]))
+// (of a few words that are one picture, the first is its name)
+const wordOf = Object.fromEntries(
+  Object.entries(baked.words as Record<string, string>)
+    .reverse()
+    .map(([w, id]) => [id, w]),
+)
 let style: Style = settled(kept(KEY))
 /** which one stands large */
 let one = kept<string>('emoji:one') ?? ids[0]

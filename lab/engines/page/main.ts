@@ -47,8 +47,9 @@ import { InfoCard } from './info-card'
 import { leaveSim, simBoard, simState, simTab, simulate } from './sim-tab'
 import { offered } from './room-tags'
 import { through } from '../../people/creator/held'
+import { Tabs } from './tabs'
 import { Things } from './things'
-import { $, chip, keep, kept } from './ui'
+import { $, keep, kept } from './ui'
 
 // The one page: a row of engines at the top; people and what is on them share one stage, all that stands by itself another.
 
@@ -533,6 +534,9 @@ const checksTab: Tab = {
 }
 /** where the gear was pressed, to go back to */
 let before = 'people'
+const settingMenu = new Tabs('top', 'מה בהגדרות')
+$('head').after(settingMenu.root)
+settingMenu.root.hidden = true
 /** what the gear opens: a press away from one another, and the last one that was open is what it opens next */
 const settingTab = (id: string, title: string, at: string, open: () => void, board?: Tab['board']): Tab => ({
   id,
@@ -541,14 +545,14 @@ const settingTab = (id: string, title: string, at: string, open: () => void, boa
   board,
   open() {
     $('e-people').hidden = $('e-things').hidden = true
-    $(at).hidden = $('set-of').hidden = false
+    $(at).hidden = false
     $('gear').setAttribute('aria-pressed', 'true')
-    $('set-of').replaceChildren(...settingTabs.map((t) => chip(t.title, t.id === id, () => go(t.id))))
+    settingMenu.put(settingTabs.map((t) => [t.id, t.title] as const), id, go) // prettier-ignore
     keep('gear', id)
     open()
   },
   leave() {
-    $(at).hidden = $('set-of').hidden = true
+    $(at).hidden = settingMenu.root.hidden = true
     $('gear').setAttribute('aria-pressed', 'false')
   },
 })

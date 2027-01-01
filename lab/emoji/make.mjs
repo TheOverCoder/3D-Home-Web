@@ -14,7 +14,7 @@ const COLS = 6
 const QUALITY = 0.82
 const PAGES = 3
 
-const { ids, words, drawings, style, missing, nameless } = folder()
+const { ids, words, all, drawings, style, missing, nameless } = folder()
 if (missing.length) console.log(`no drawing yet: ${missing.join(', ')}`)
 if (nameless.length) console.log(`no word in words.json: ${nameless.join(', ')}`)
 const list = ids.map((id) => drawings[id])
@@ -32,7 +32,7 @@ try {
   const of = Object.fromEntries(ids.map((id, i) => [id, i]))
   writeFileSync(
     join(HERE, 'sheet.json'),
-    JSON.stringify({ size: SIZE, cols: Math.min(COLS, ids.length), count: ids.length, of, words: Object.fromEntries(ids.map((id) => [words[id], id])), style }, null, 2) + '\n',
+    JSON.stringify({ size: SIZE, cols: Math.min(COLS, ids.length), count: ids.length, of, words: Object.fromEntries(ids.flatMap((id) => all[id].map((w) => [w, id]))), style }, null, 2) + '\n',
   )
   console.log(`sheet.webp: ${ids.length} stickers, ${(bytes(sheet).length / 1024).toFixed(1)} KB`)
 

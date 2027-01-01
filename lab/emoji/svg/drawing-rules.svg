@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#f08a0c"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a70"/><stop offset=".5" stop-color="#ec3b36"/><stop offset="1" stop-color="#a81528"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffeebf"/><stop offset="1" stop-color="#e6c27c"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc2dc"/><stop offset=".5" stop-color="#f5679f"/><stop offset="1" stop-color="#b92766"/></linearGradient></defs>
+<g filter="url(#puff)" ><path fill="url(#g0)" d="M10 10L10 118H118Z"/></g>
+<path d="M28 56V100H72Z" fill="#fffaf0" />
+<path d="M10 34H20M10 50H17M10 66H20M10 82H17M34 118V108M50 118V111M66 118V108M82 118V111" fill="none" stroke="#8a5206" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="rotate(40 84 46)">
+<g filter="url(#puff)" ><path fill="url(#g1)" d="M76 2h16q2 0 2 2v66q0 2 -2 2h-16q-2 0 -2 -2v-66q0 -2 2 -2Z"/></g>
+<g filter="url(#puff-s)" ><path fill="url(#g2)" d="M74 72H94L84 94Z"/></g>
+<path d="M80.500 86H87.500L84 94Z" fill="#241a2e" />
+<g filter="url(#puff-s)" ><path fill="url(#g3)" d="M79 -6h10q5 0 5 5v4q0 5 -5 5h-10q-5 0 -5 -5v-4q0 -5 5 -5Z"/></g>
+</g>
+</svg>

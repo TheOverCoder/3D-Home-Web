@@ -7,10 +7,14 @@ import { settled } from './kit.mjs'
 const HERE = import.meta.dirname
 const json = (f) => (existsSync(join(HERE, f)) ? JSON.parse(readFileSync(join(HERE, f), 'utf8')) : {})
 export function folder() {
-  const words = json('words.json')
+  // (a word, or a few that are one picture: the first of them is its name)
+  const told = Object.entries(json('words.json')).map(([id, w]) => [id, [w].flat()])
+  const words = Object.fromEntries(told.map(([id, [w]]) => [id, w]))
   const ids = Object.keys(words).filter((id) => existsSync(join(HERE, 'svg', `${id}.svg`)))
   return {
     words,
+    /** every word of each */
+    all: Object.fromEntries(told),
     ids,
     missing: Object.keys(words).filter((id) => !ids.includes(id)),
     /** drawn, but no word says what they are */

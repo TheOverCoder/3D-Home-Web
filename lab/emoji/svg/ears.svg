@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".5" stop-color="#fbc298"/><stop offset="1" stop-color="#e29a6c"/></linearGradient></defs>
+<g transform="translate(0 0) scale(1 1)">
+<g filter="url(#puff-l)" ><path fill="url(#g0)" d="M54 30Q40 6 20 20Q2 40 12 70Q18 82 20 96Q28 116 42 106Q50 98 46 86Q58 74 58 56Z"/></g>
+<path d="M44 34Q30 20 20 38Q16 54 24 66M28 46Q40 40 42 52Q42 62 34 68Q30 76 36 84" fill="none" stroke="#b8683a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#b1)" />
+</g>
+<g transform="translate(128 0) scale(-1 1)">
+<g filter="url(#puff-l)" ><path fill="url(#g1)" d="M54 30Q40 6 20 20Q2 40 12 70Q18 82 20 96Q28 116 42 106Q50 98 46 86Q58 74 58 56Z"/></g>
+<path d="M44 34Q30 20 20 38Q16 54 24 66M28 46Q40 40 42 52Q42 62 34 68Q30 76 36 84" fill="none" stroke="#b8683a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" filter="url(#b1)" />
+</g>
+</svg>

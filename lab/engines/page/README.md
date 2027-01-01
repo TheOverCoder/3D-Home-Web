@@ -16,6 +16,8 @@ where it stands and whether it is seen are the rules' and the user's.
 4. **Board** (`board.ts`): draws them, all as one tile (a name, a value, a step to each side), changes a tile in place, opens
    one sheet for every list (`sheet.ts`), and in the arranging mode (✎) moves, pins, hides and turns them. Which part is open
    is always buttons, so it is pressed while the page is arranged too.
+   Going between parts is one block (`tabs.ts`), never buttons: under the picture, for the parts of a part, and beside a long
+   list. Each word wears its sticker by itself; a part of an engine with no sticker fails `sticker.test.ts`.
 5. **Jump** (`jump.ts`): the name of where you are opens every tab, and one search over every control and option of all of them,
    read out of the boards.
 6. **Kept** (`prefs.ts`, `ui.ts`, `cloud.ts`): in the browser, and in the page's own store for this user, the newest of the two;

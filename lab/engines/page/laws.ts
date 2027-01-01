@@ -1,6 +1,7 @@
 import type { Law, State } from '../../physics/laws.mjs'
 import { lawName } from './physics-tab'
 import { sticker } from './sticker'
+import { Tabs } from './tabs'
 import { chip, el, keep, kept } from './ui'
 
 // The heart of the engine, to be read: what is defined, what comes out of it, and (red) what it could give already and does
@@ -107,6 +108,7 @@ function card(l: Law, n: number | null): HTMLElement {
 }
 
 const of = (v: View) => got.filter((l) => VIEWS.find(([id]) => id === v)![2].includes(l.state))
+const views = new Tabs('sub', 'אילו חוקים')
 function draw(box: HTMLElement) {
   const free = got.filter((l) => l.state === 'free')
   const loose = free.filter((l) => !l.of)
@@ -114,8 +116,9 @@ function draw(box: HTMLElement) {
     keep('laws:view', (view = v))
     draw(box)
   }
+  views.put(VIEWS.map(([v, name]) => [v, name] as const), view, (v) => pick(v as View)) // prettier-ignore
   box.replaceChildren(
-    el('div', { className: 'pills law-views' }, ...VIEWS.map(([v, name]) => chip(`${name} (${of(v).length})`, v === view, () => pick(v)))),
+    views.root,
     el('p', { className: 'note', textContent: SAYS[view] }),
     ...(view === 'have' && free.length
       ? [

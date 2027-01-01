@@ -74,8 +74,8 @@ const rows: Row[] = [
   { key: 'printSize', label: 'גודל הציור', group: 'ציור', kind: 'choice', options: [['0', 'קטן'], ['1', 'רגיל'], ['2', 'גדול'], ['3', 'ענק']], usual: '1', when: (v) => v.print !== 'none' },
   { key: 'printAs', label: 'איך הוא עשוי', group: 'ציור', kind: 'choice', options: [['print', 'מודפס'], ['sewn', 'רקום'], ['patch', 'טלאי תפור'], ['knit', 'סרוג']], usual: 'print', when: (v) => v.print !== 'none' && !drawingOf(v.print as PrintName).patch },
   { key: 'printIn', label: 'הצבעים שלו', group: 'ציור', kind: 'choice', options: [['own', 'משלו'], ['second', 'צבע הדוגמה'], ['third', 'הצבע השלישי'], ['thread', 'צבע החוט'], ['light', 'הכול בהיר'], ['dark', 'הכול כהה'], ['oneSecond', 'הכול בצבע הדוגמה'], ['oneThird', 'הכול בצבע השלישי']], usual: 'own', when: (v) => v.print !== 'none' },
-  { key: 'wear', label: 'דהוי ומשופשף', group: 'מגע', kind: 'range', min: 0, max: 1, usual: 0, as: '%' },
-  { key: 'shine', label: 'ברק', group: 'מגע', kind: 'range', min: 0, max: 1, usual: 0, as: '%' },
+  { key: 'wear', label: 'דהוי ומשופשף', group: 'ברק ובלאי', kind: 'range', min: 0, max: 1, usual: 0, as: '%' },
+  { key: 'shine', label: 'ברק', group: 'ברק ובלאי', kind: 'range', min: 0, max: 1, usual: 0, as: '%' },
 ] // prettier-ignore
 
 const any = (...l: string[]) => ({ any: l })

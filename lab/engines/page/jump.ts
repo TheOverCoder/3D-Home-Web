@@ -1,6 +1,7 @@
 import type { Board } from './board'
 import { asChoice, isField, isReset, matching, named, type Field } from './field'
 import { listOf, openSheet } from './sheet'
+import { sticker } from './sticker'
 import { $, el } from './ui'
 
 // The one way to anywhere: a press on the name of where you are opens all the tabs, and a word finds a tab, a control or an
@@ -85,7 +86,7 @@ export function drawHead(goals: readonly Goal[], now: string, go: (id: string) =
   const title = (id: string) => goals.find((g) => g.id === id)?.title ?? id
   const where = $('where')
   where.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>'
-  where.prepend(title(now))
+  where.prepend(...sticker(title(now)), title(now))
   where.onclick = () => openJump(goals, now, go)
   were = [now, ...were.filter((w) => w !== now)].slice(0, 5)
   $('recent').replaceChildren(...were.slice(1).map((id) => el('button', { type: 'button', textContent: title(id), onclick: () => go(id) })))
