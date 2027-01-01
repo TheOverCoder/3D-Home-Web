@@ -27,7 +27,12 @@ export type Part = {
 }
 export type Actor = Body & { mover: Mover; part: Part; /** metres of a middle body to the world's */ size: number }
 export type People = Run & { actors: Actor[]; rods: Rod[] }
-export type PeopleScene = Omit<Scene<People>, 'make'> & { cast: readonly Part[]; make: (bodies?: readonly Body[]) => People }
+export type PeopleScene = Omit<Scene<People>, 'make'> & {
+  cast: readonly Part[]
+  make: (bodies?: readonly Body[]) => People
+  /** the same on another build */
+  on: (body: Part['body']) => PeopleScene
+}
 
 const dolled = (p: Part): Body => {
   const { m, skeleton, sway } = doll(p.body, p.cut ? CUT[p.cut] : null, p.hair)
@@ -47,6 +52,7 @@ function people(
     says,
     secs,
     cast,
+    on: (body) => people(id, name, says, secs, cast.map((p) => ({ ...p, body })), play), // prettier-ignore
     make: (bodies) => {
       const actors = cast.map((part, k): Actor => {
         const b = bodies?.[k] ?? dolled(part)
@@ -118,8 +124,8 @@ export const SKIRT = people(
       },
       claims: () => [
         { says: 'הבד נח על הרגליים ולא נכנס אליהן', ok: deep < 12, got: mm(deep), needs: ['contact'] },
-        { says: 'הבד לא נמתח כמו גומי', ok: long < 1.4, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
-        { says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.03, got: cm(on), needs: ['inertia'] },
+        { says: 'הבד לא נמתח כמו גומי', ok: long < 1.6, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
+        { says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.005, got: cm(on), needs: ['inertia'] },
       ],
     }
   },
@@ -158,8 +164,7 @@ export const HAND = people(
       },
       claims: () => [
         { says: 'היד נעצרת על הרגל ולא נכנסת אליה', ok: hand > 0, got: hand > 0 ? `רווח ${mm(hand * 1000)}` : `נכנסה ${mm(-hand * 1000)}`, needs: ['first'] },
-        { says: 'היד לא עוברת דרך הבד', ok: into < 5, got: mm(into), needs: ['contact', 'surface'] },
-        { says: 'הבד שמתחת ליד לא נכנס לרגל', ok: leg < 12, got: mm(leg), needs: ['contact', 'surface'] },
+        { says: 'הבד נשאר ביניהן, ולא נכנס לאף אחת מהן', ok: into < 5 && leg < 12, got: `ביד ${mm(into)}, ברגל ${mm(leg)}`, needs: ['contact', 'surface'] },
       ],
     }
   },

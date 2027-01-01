@@ -1,4 +1,5 @@
 import type { Law, State } from '../../physics/laws.mjs'
+import { lawName } from './physics-tab'
 import { sticker } from './sticker'
 import { chip, el, keep, kept } from './ui'
 
@@ -16,10 +17,10 @@ const SAYS: Record<View, string> = {
   easy: 'עוד לא קיים בקוד. לפי הסדר: הראשון הכי קל ונותן הכי הרבה.',
   harder: 'עוד לא קיים בקוד. שווה, אבל לוקח יותר, ובכל אחד כתוב למה.',
 }
-const CODE = 'https://github.com/TheOverCoder/3D-Home-Web/blob/claude/tender-albattani-7rxfvz/'
+export const CODE = 'https://github.com/TheOverCoder/3D-Home-Web/blob/claude/tender-albattani-7rxfvz/'
 
 let asked: Promise<Law[]> | null = null
-const rows = () =>
+export const rows = () =>
   (asked ??= fetch('laws.json')
     .then((r) => (r.ok ? (r.json() as Promise<Law[]>) : Promise.reject(new Error(`laws.json ${r.status}`))))
     .catch((x: unknown) => {
@@ -39,8 +40,8 @@ const sum = (l: Law) =>
     el('b', { textContent: '=' }),
     ...l.gives.map((g) => word(g, l.state === 'works' ? 'out' : l.state === 'free' ? 'out owed' : 'out not-yet')),
   )
-const say = (title: string, text?: string | null) => (text ? [el('p', {}, el('b', { textContent: `${title}: ` }), text)] : [])
-const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener', textContent: text, dir: 'ltr' })
+export const say = (title: string, text?: string | null) => (text ? [el('p', {}, el('b', { textContent: `${title}: ` }), text)] : [])
+export const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener', textContent: text, dir: 'ltr' })
 const nameOf = (id: string) => got.find((l) => l.id === id)?.name ?? id
 const time = (l: Law) => (l.minutes?.[1] ? `${l.minutes[0]} עד ${l.minutes[1]} דק׳` : '')
 
@@ -69,7 +70,14 @@ const better = (l: Law) =>
         ),
       ]
     : []
+/** the laws of nature it is made of: each has its switch in the physics tab */
+const made = (l: Law) => {
+  if (l.made)
+    return [el('p', {}, el('b', { textContent: 'עשוי מהחוקים: ' }), ...l.made.flatMap((id) => [el('a', { href: `#physics/${id}`, textContent: lawName(id) }), ' ']), 'לחיצה מראה אותו עם מתג.')]
+  return l.state === 'works' ? [el('p', { textContent: 'עובד במשחק, ועוד אין לו מתג.' })] : []
+}
 const more = (l: Law) => [
+  ...made(l),
   ...say('החישוב', l.formula),
   el('p', { textContent: l.why }),
   ...say('מה צריך להגדיר', l.define),

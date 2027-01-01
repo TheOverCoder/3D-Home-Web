@@ -533,7 +533,7 @@ export class Cage {
     const g = on('gravity') ? (G / this.size) * loose : 0
     if (!on('inertia')) v.fill(0)
     if (!on('air')) keep = 1
-    if (!on('wind')) wx = wy = wz = 0
+    if ((wx || wy || wz) && !on('wind')) wx = wy = wz = 0
     if (!on('grip')) mu = 0
     const [holds, gives, solid, whole] = [on('length'), on('soft'), on('contact'), on('surface')]
     const told = 120 + (LED - 120) * loose

@@ -24,10 +24,13 @@ export type Thing = {
   face?: number
   /** it is moved and not pushed: the ground, a tray */
   held?: true
+  /** the ground itself: it is chipped, and never in two */
+  earth?: true
 }
-export type Body = Required<Omit<Thing, 'round' | 'held'>> & {
+export type Body = Required<Omit<Thing, 'round' | 'held' | 'earth'>> & {
   round: boolean
   held: boolean
+  earth: boolean
   broken: boolean
   /** the most it was pressed, newtons, and newtons on a square centimetre */
   force: number
@@ -60,6 +63,7 @@ export class World {
       ...t,
       round: !!t.round,
       held: !!t.held,
+      earth: !!t.earth,
       broken: false,
       force: 0,
       press: 0,
@@ -92,10 +96,12 @@ export class World {
     const g = on('gravity') ? G : 0
     const keeps = on('inertia')
     const air = on('air')
-    const wind = on('wind') ? this.wind : 0
+    const wind = this.wind && on('wind') ? this.wind : 0
     for (const b of this.bodies) {
       b.px = b.x
       b.py = b.y
+      // (what broke is pieces now: it lies where that was)
+      if (b.broken) continue
       if (!b.held) {
         if (!keeps) b.vx = b.vy = 0
         b.vy -= g * h
@@ -116,7 +122,7 @@ export class World {
           if (!(a.held && b.held) && !a.broken && !b.broken) this.meet(a, b, h)
         }
     for (const b of this.bodies)
-      if (!b.held) {
+      if (!b.held && !b.broken) {
         b.vx = (b.x - b.px) / h
         b.vy = (b.y - b.py) / h
       }
@@ -178,7 +184,7 @@ export class World {
     if (!on('strength')) return
     // (the weaker goes first, and with that the blow is spent)
     const weak = PHYS[a.is].holds <= PHYS[b.is].holds ? a : b
-    if (press > limitOf(PHYS[weak.is].holds)) weak.broken = true
+    if (!weak.earth && press > limitOf(PHYS[weak.is].holds)) weak.broken = true
   }
 }
 /** The way out of `b` for `a`, and how far it is; null: they are apart. */

@@ -151,3 +151,27 @@ test('a wide trouser leg lies on a raised thigh, and stands clear of an upright 
     expect(Math.hypot(...cuffs.bones[0].matrixWorld.elements.slice(12, 15))).toBeLessThan(0.031)
   }
 })
+
+test('seated, no point of it jumps at the edge of the seat', () => {
+  const out: string[] = []
+  for (const who of Object.keys(BODIES) as (keyof typeof BODIES)[])
+    for (const cut of ['knee', 'long'] as const) {
+      const { m, cage, s } = dressed(who, CUT[cut])
+      const mv = engine.make({ ...usual(engine.rows), age: BODIES[who].age, act: 'none', rest: 'chair', speed: 0 }, 3)
+      mv.meet(m)
+      mv.rest('chair')
+      cage.on = 'chair'
+      let [jumps, was] = [0, cage.x.slice()]
+      for (let i = 0; i < 180; i++) {
+        mv.step(m, i / 60, 1 / 60)
+        m.root!.updateMatrixWorld(true)
+        // (never let it fall asleep: what shivers is seen only awake)
+        ;(cage as unknown as { still: number }).still = 0
+        cage.step(s, 1 / 60)
+        if (i > 90 && cage.x.some((v, k) => Math.abs(v - was[k]) > 0.01)) jumps++
+        was = cage.x.slice()
+      }
+      if (jumps) out.push(`${who} ${cut}: ${jumps} of 89`)
+    }
+  expect(out).toEqual([])
+})

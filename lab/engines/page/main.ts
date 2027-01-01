@@ -38,6 +38,7 @@ import type { Show } from '../checks/shape'
 import { Life } from './life'
 import { wear } from '../base/wear'
 import { Panel } from './panel'
+import { Physics } from './physics-tab'
 import { Restore } from './restore'
 import { RoomWords } from './room-tab'
 import { actRow, Book, choiceOf, OF, recipeOf, type Subject } from './info'
@@ -289,6 +290,32 @@ const lifeTab: Tab = {
     settle()
   },
 }
+// ── the laws of physics, each with a switch ──
+let physics: Physics | null = null
+const physicsOf = () =>
+  (physics ??= new Physics(
+    () => creator.ready(),
+    (on) => ($('sewing2').hidden = !on),
+  ))
+const physicsTab: Tab = {
+  id: 'physics',
+  title: 'חוקי פיזיקה',
+  group: WORLD,
+  board: () => physicsOf().board,
+  open() {
+    $('e-people').hidden = true
+    $('e-things').hidden = false
+    stage ??= new Things($<HTMLCanvasElement>('world'))
+    settle()
+    live = null
+    $('name2').textContent = physicsTab.title
+    physicsOf().enter(stage, location.hash.split('/')[1])
+  },
+  leave() {
+    physics?.leave()
+    settle()
+  },
+}
 // (what was done to the place that stands is taken back first, deed by deed; then what the panel changed)
 const tools = () => {
   $<HTMLButtonElement>('undo2').disabled = !!fix?.working || !(fix?.back || live?.back)
@@ -376,6 +403,10 @@ function seen(): Subject[] {
   }
   if (now === 'settings') return emojiNow()
   if (now === 'laws') return lawsNow()
+  if (now === 'physics' && physics) {
+    const q = physics.now()
+    out.push({ title: 'הניסוי שעל המסך', id: q.scene, body: { off: q.off, acts: q.acts, got: q.got, tried: q.tried } }, { title: `כל החוקים (${q.laws.length})`, body: q.laws })
+  }
   if (now === 'checks') out.push(...CHECKS.map((c) => ({ title: c.title, id: c.id, body: c })))
   if (now === 'place' && live) {
     const items = standing?.plan.items ?? []
@@ -508,7 +539,7 @@ $('gear').onclick = () => {
   const last = kept<string>('gear') ?? ''
   go(isSetting(last) ? last : 'settings')
 }
-tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', group: WORLD, board: simBoard, open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, placeTab())
+tabs.unshift(lifeTab, { id: 'sim', title: 'סימולטור', group: WORLD, board: simBoard, open: () => (people(), simTab(showIt)), leave: leaveSim }, checksTab, physicsTab, placeTab())
 let woven: BufferGeometry | null = null
 /** what the room is for: its # words, the row of them that chooses rooms, and what is done there (room-tab.ts) */
 const words: RoomWords = new RoomWords(
@@ -587,6 +618,7 @@ void layEmoji()
   board: (id: string) => tabs.find((t) => t.id === id)?.board?.() ?? null,
   place: () => standing,
   life: () => life,
+  physics: () => physics,
   checks: () => checks,
   sim: simState,
   info,

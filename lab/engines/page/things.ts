@@ -15,6 +15,8 @@ export class Things {
   readonly r: THREE.WebGLRenderer
   /** more to do each frame (the place's people) */
   step: ((s: number, dt: number) => void) | null = null
+  /** the picture in two, one beside the other or (`over`) one over the other: `half` is told before each is drawn */
+  halves: { over: boolean; half: (k: 0 | 1) => void } | null = null
   readonly sun: THREE.DirectionalLight
   readonly hemi: THREE.HemisphereLight
   /** the light as it is for one thing by itself */
@@ -87,7 +89,7 @@ export class Things {
   clear() {
     this.lift()
     this.usual()
-    this.step = null
+    this.step = this.halves = null
     if (!this.built) return
     this.scene.remove(this.built.root)
     discard(this.built)
@@ -105,7 +107,7 @@ export class Things {
     this.spin = this.still || this.from !== null ? 0 : 1
   }
   look(mid: THREE.Vector3, size: THREE.Vector3, side = 0.6, up = 0.32) {
-    const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight)
+    const aspect = this.aspect(this.canvas.clientWidth, Math.max(1, this.canvas.clientHeight))
     const round = Math.hypot(size.x, size.z)
     const t = Math.tan((this.cam.fov * Math.PI) / 360)
     const far = Math.max(size.y * 0.62 + round * 0.12, (round * 0.53) / aspect) / t + round * 0.35
@@ -119,6 +121,10 @@ export class Things {
     reach(this.sun, Math.max(2.4, Math.max(round, size.y) * 1.5))
     this.orbit.update()
   }
+  /** of the picture, or of one half of it */
+  private aspect(w: number, h: number) {
+    return this.halves ? (this.halves.over ? (2 * w) / h : w / (2 * h)) : w / h
+  }
   private size = ''
   /** the canvas on the page (its own pixels), as last drawn */
   wide = 1
@@ -127,15 +133,15 @@ export class Things {
     const [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight]
     if (!w || !h) return
     const d = Math.min(devicePixelRatio, this.fine)
-    const size = `${w} ${h} ${d}`
+    const size = `${w} ${h} ${d} ${this.halves?.over}`
     if (size !== this.size) {
       this.size = size
       this.wide = w
       this.high = h
       this.r.setPixelRatio(d)
       this.r.setSize(w, h, false)
-      if (this.cam.aspect !== w / h) {
-        this.cam.aspect = w / h
+      if (this.cam.aspect !== this.aspect(w, h)) {
+        this.cam.aspect = this.aspect(w, h)
         this.cam.updateProjectionMatrix()
         this.framed()
       }
@@ -144,6 +150,18 @@ export class Things {
     this.was = now
     this.orbit.autoRotate = this.spin > 0 && !this.step
     this.orbit.update()
-    this.r.render(this.scene, this.cam)
+    if (!this.halves) return this.r.render(this.scene, this.cam)
+    const { over, half } = this.halves
+    this.r.setScissorTest(true)
+    for (const k of [0, 1] as const) {
+      // (the first is above, or on the right: where it is read first)
+      const at: [number, number, number, number] = over ? [0, k ? 0 : h / 2, w, h / 2] : [k ? 0 : w / 2, 0, w / 2, h]
+      this.r.setViewport(...at)
+      this.r.setScissor(...at)
+      half(k)
+      this.r.render(this.scene, this.cam)
+    }
+    this.r.setScissorTest(false)
+    this.r.setViewport(0, 0, w, h)
   }
 }

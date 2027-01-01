@@ -4,6 +4,8 @@ export type Law = {
   id: string
   name: string
   state: State
+  /** the laws it is made of (laws/<id>), each with a switch; none: it has no switch yet */
+  made?: import('./switch').LawId[]
   /** what it stands under, among those worth defining */
   group?: string
   /** in the game, or only in the lab yet */

@@ -1,0 +1,31 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { LAWS } from './switch'
+import { strays, tagged } from './tags.mjs'
+
+it('every law has a folder of its own, with its paper, and every folder is a law', () => {
+  const l = tagged()
+  expect(l.map((q) => q.id).sort()).toEqual([...LAWS].sort())
+  for (const q of l) {
+    const file = `lab/physics/laws/${q.id}/README.md`
+    expect(existsSync(file), file).toBe(true)
+    const text = readFileSync(file, 'utf8')
+    for (const part of [`# ${q.name}`, q.formula, q.math, 'הבסיס:', 'בלעדיו:', 'מה יכול להשתבש:']) expect(text, `${file} says ${part}`).toContain(part)
+  }
+})
+it('every law has its tag in an engine, and every tag is a law', () => {
+  expect(
+    tagged()
+      .filter((q) => !q.acts.length)
+      .map((q) => q.id),
+  ).toEqual([])
+  expect(strays()).toEqual([])
+})
+it('a law that is written and that nobody sets going is told so', () => {
+  // (when an engine gives the wind its number, this line of the page goes by itself: take this check away with it)
+  expect(
+    tagged()
+      .filter((q) => q.idle)
+      .map((q) => q.id),
+  ).toEqual(['wind'])
+})

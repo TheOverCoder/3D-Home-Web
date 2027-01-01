@@ -3,6 +3,7 @@
     "id": "weight-strength",
     "name": "משקל מול כוח",
     "state": "works",
+    "made": ["effort"],
     "where": "lab",
     "needs": ["משקל", "חוזק"],
     "gives": ["הולכים לאט עם דבר כבד", "הרמה איטית", "גב שנוטה", "שניים סוחבים יחד", "מה שכבד מדי נשאר"],
@@ -16,31 +17,11 @@
     },
     "with": ["עייפות מכבידה: בערב הכול כבד יותר", "הליכה לפי אורך הרגל: המשקל מאט וההליכה מתקצרת לבד"],
     "proof": [
-      {
-        "file": "src/life/load.ts",
-        "text": "=> kg / Math.max(1, strong * (1 - 0.3 * tired))",
-        "says": "משקל חלקי כוח"
-      },
-      {
-        "file": "src/life/write.ts",
-        "text": "const haulPace = (sc: Scene, a: Person, b: Person)",
-        "says": "שניים שסוחבים הולכים לפי המשקל"
-      },
-      {
-        "file": "lab/engines/motion/load.ts",
-        "text": "p.bz += 0.3 * k * side",
-        "says": "הטיית הגב: מספר שנכתב ביד"
-      },
-      {
-        "file": "lab/engines/tools/heft.ts",
-        "text": "  sack: [25, 0],",
-        "says": "שק שוקל 25 קילו, שורה לכל חפץ"
-      },
-      {
-        "file": "lab/engines/tools/engine.ts",
-        "text": "kg: HEFT[v.what as string][0] * o.big ** 2,",
-        "says": "לכל חפץ ביד יש משקל בקילו"
-      }
+      { "file": "src/life/load.ts", "text": "=> kg / Math.max(1, strong * (1 - 0.3 * tired))", "says": "משקל חלקי כוח" },
+      { "file": "src/life/write.ts", "text": "const haulPace = (sc: Scene, a: Person, b: Person)", "says": "שניים שסוחבים הולכים לפי המשקל" },
+      { "file": "lab/engines/motion/load.ts", "text": "p.bz += 0.3 * k * side", "says": "הטיית הגב: מספר שנכתב ביד" },
+      { "file": "lab/engines/tools/heft.ts", "text": "  sack: [25, 0],", "says": "שק שוקל 25 קילו, שורה לכל חפץ" },
+      { "file": "lab/engines/tools/engine.ts", "text": "kg: HEFT[v.what as string][0] * o.big ** 2,", "says": "לכל חפץ ביד יש משקל בקילו" }
     ],
     "test": "src/life/load.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -49,6 +30,7 @@
     "id": "walk-by-leg",
     "name": "הליכה לפי אורך הרגל",
     "state": "works",
+    "made": ["pace"],
     "where": "lab",
     "needs": ["אורך", "כובד", "מהירות"],
     "gives": ["ילד עושה צעדים קטנים ומהירים", "גבוה עושה צעד ארוך", "הליכה הופכת לריצה לבד"],
@@ -62,21 +44,9 @@
     },
     "with": ["משקל מול כוח: משקל מאט ואז הצעד מתקצר"],
     "proof": [
-      {
-        "file": "lab/engines/motion/gait.ts",
-        "text": "const v = Math.abs(speed) / Math.sqrt(g * L)",
-        "says": "מהירות מול אורך רגל וכובד"
-      },
-      {
-        "file": "lab/engines/motion/gait.ts",
-        "text": "const run = smooth(0.66, 0.84, v)",
-        "says": "מתי הליכה הופכת לריצה"
-      },
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "gait.phase += dt * Math.min(sp, 5) * 2.7",
-        "says": "במשחק עצמו: קצב שנכתב ביד"
-      }
+      { "file": "lab/engines/motion/gait.ts", "text": "const v = Math.abs(speed) / Math.sqrt(g * L)", "says": "מהירות מול אורך רגל וכובד" },
+      { "file": "lab/engines/motion/gait.ts", "text": "const run = smooth(0.66, 0.84, v)", "says": "מתי הליכה הופכת לריצה" },
+      { "file": "src/scene/Player.tsx", "text": "gait.phase += dt * Math.min(sp, 5) * 2.7", "says": "במשחק עצמו: קצב שנכתב ביד" }
     ],
     "test": "lab/engines/motion/engine.test.ts",
     "sure": "נקרא בקוד. חוק ידוע. הבדיקה בודקת שההליכה תקינה, לא את הנוסחה עצמה"
@@ -85,6 +55,7 @@
     "id": "hair-pendulum",
     "name": "שיער שמתנדנד",
     "state": "works",
+    "made": ["gravity", "inertia", "air", "length", "contact"],
     "where": "lab",
     "needs": ["אורך", "כובד", "תאוצה", "שיכוך"],
     "gives": ["שיער נשאר מאחור כשמתחילים ללכת", "חוזר ומתנדנד כשעוצרים", "ארוך לאט וקצר מהר", "נופל קדימה כשמתכופפים"],
@@ -93,16 +64,8 @@
     "why": "לא הוגדר נדנוד. הוגדר אורך, והנדנוד יצא. השיכוך והמרחק המרבי נכתבו ביד.",
     "with": ["רוח בשיער ובחצאיות: רק לתת לו את הרוח", "דלי שמתנדנד: אותה נוסחה לדלי ולפנס"],
     "proof": [
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "const own = Math.min(260, (9.8 / Math.max(0.05, r.long * size)) * 1.5)",
-        "says": "כובד חלקי אורך השיער"
-      },
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "r.off.addScaledVector(jump, -1 / steps)",
-        "says": "השיער נשאר מאחור כשהראש זז"
-      }
+      { "file": "lab/people/engine/sway.ts", "text": "const own = falls ? Math.min(260, (G / Math.max(0.05, r.long * size)) * 1.5) : 0", "says": "כובד חלקי אורך השיער" },
+      { "file": "lab/people/engine/sway.ts", "text": "r.off.addScaledVector(jump, -1 / steps)", "says": "השיער נשאר מאחור כשהראש זז" }
     ],
     "sure": "נוסה במספרים: 15 ס\"מ נדנוד של 0.63 שניות, 50 ס\"מ של 1.16"
   },
@@ -110,6 +73,7 @@
     "id": "cloth-falls",
     "name": "בד שנופל ונשען",
     "state": "works",
+    "made": ["gravity", "inertia", "air", "soft", "length", "contact", "grip", "surface", "first", "steps"],
     "where": "lab",
     "needs": ["כובד", "אחיזה", "צורה", "שיכוך"],
     "gives": ["חצאית נשענת על הברכיים", "מעיל נופל לצדדים", "הבד לא נכנס ברגל", "קצה השרוול תלוי למטה"],
@@ -123,26 +87,10 @@
     },
     "with": ["רוח בשיער ובחצאיות: הרוח כבר מחוברת לבד", "רטיבות לפי חומר: בד רטוב כבד יותר ונע פחות"],
     "proof": [
-      {
-        "file": "lab/people/engine/cage.ts",
-        "text": "const g = (9.8 / this.size) * loose",
-        "says": "הכובד מושך כל נקודה בבד"
-      },
-      {
-        "file": "lab/people/engine/cage.ts",
-        "text": "Math.min(1, (mu * q) / l)",
-        "says": "אחיזה של הבד ברגל"
-      },
-      {
-        "file": "lab/people/engine/cage.ts",
-        "text": "const AIR = 4",
-        "says": "אוויר אחד לכל הבדים"
-      },
-      {
-        "file": "lab/people/engine/cuff.ts",
-        "text": "to.set(u.y * u.x, u.y * u.y - 1, u.y * u.z)",
-        "says": "קצה השרוול נופל למטה"
-      }
+      { "file": "lab/people/engine/cage.ts", "text": "const g = on('gravity') ? (G / this.size) * loose : 0", "says": "הכובד מושך כל נקודה בבד" },
+      { "file": "lab/people/engine/cage.ts", "text": "Math.min(1, (mu * q) / l)", "says": "אחיזה של הבד ברגל" },
+      { "file": "lab/people/engine/cage.ts", "text": "const AIR = 4", "says": "אוויר אחד לכל הבדים" },
+      { "file": "lab/people/engine/cuff.ts", "text": "to.set(u.y * u.x, u.y * u.y - 1, u.y * u.z)", "says": "קצה השרוול נופל למטה" }
     ],
     "test": "lab/engines/motion/cloth.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -151,6 +99,7 @@
     "id": "held-or-falls",
     "name": "מה שלא נתמך נופל",
     "state": "works",
+    "made": ["support"],
     "where": "lab",
     "needs": ["נקודות חיבור", "צורה"],
     "gives": ["גדר מאבדת קרשים והעמודים נשארים", "מה שנתלה על קרש הולך איתו", "שום חלק לא מרחף"],
@@ -164,21 +113,9 @@
     },
     "with": ["שבירה: נקודות המגע הן גם נקודות הסדק", "נזילה: החלק שנפל הוא החור שממנו נשפך"],
     "proof": [
-      {
-        "file": "lab/engines/base/wear.ts",
-        "text": "if (this.stands[n] || this.isFirm(n) || this.rests(n)) return true",
-        "says": "האם החלק נתמך עד הקרקע"
-      },
-      {
-        "file": "lab/engines/base/wear.ts",
-        "text": "this.made.met.set(key, (is = this.beside(a, b) && meets(",
-        "says": "מי נוגע במי, מתוך הצורה"
-      },
-      {
-        "file": "lab/engines/base/wear.ts",
-        "text": "const fell = on.filter((q) => !p.held(q))",
-        "says": "חלק נעלם, ומה שלא מוחזק הולך איתו"
-      }
+      { "file": "lab/engines/base/wear.ts", "text": "if (this.stands[n] || this.isFirm(n) || this.rests(n)) return true", "says": "האם החלק נתמך עד הקרקע" },
+      { "file": "lab/engines/base/wear.ts", "text": "this.made.met.set(key, (is = this.beside(a, b) && meets(", "says": "מי נוגע במי, מתוך הצורה" },
+      { "file": "lab/engines/base/wear.ts", "text": "const fell = on.filter((q) => !p.held(q))", "says": "חלק נעלם, ומה שלא מוחזק הולך איתו" }
     ],
     "test": "lab/engines/base/wear.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -187,6 +124,7 @@
     "id": "branch-thickness",
     "name": "עובי ענף לפי העומס",
     "state": "works",
+    "made": ["branch"],
     "where": "lab",
     "needs": ["אורך", "צורה"],
     "gives": ["גזע עבה למטה", "ענפים דקים בקצה", "ענף שנושא הרבה הוא עבה"],
@@ -195,16 +133,8 @@
     "why": "אף אחד לא כתב כמה עבה כל ענף. סופרים מהקצוות עד הגזע והעובי יוצא.",
     "with": ["עצים ועשב ברוח: העובי אומר איזה ענף מתכופף ברוח", "שבירה: העובי אומר איזה ענף נשבר תחת משקל"],
     "proof": [
-      {
-        "file": "lab/engines/nature/tree.ts",
-        "text": "(1 + (0.5 * len(sub(nodes[k].p, q.p))) / H)) ** p",
-        "says": "סוכמים את מה שכל ענף נושא"
-      },
-      {
-        "file": "lab/engines/nature/tree.ts",
-        "text": "let r = (q.r / most) * thick * each",
-        "says": "והסכום הופך לעובי"
-      }
+      { "file": "lab/engines/nature/tree.ts", "text": "(1 + (0.5 * len(sub(nodes[k].p, q.p))) / H)) ** p", "says": "סוכמים את מה שכל ענף נושא" },
+      { "file": "lab/engines/nature/tree.ts", "text": "let r = (q.r / most) * thick * each", "says": "והסכום הופך לעובי" }
     ],
     "test": "lab/engines/nature/engine.test.ts",
     "sure": "נקרא בקוד. חוק ידוע על עצים. הבדיקה בודקת עצים שלמים, לא את העובי עצמו"
@@ -213,6 +143,7 @@
     "id": "wet-by-matter",
     "name": "רטיבות לפי חומר",
     "state": "works",
+    "made": ["wet"],
     "where": "lab",
     "needs": ["רטיבות"],
     "gives": ["עץ ובד מתכהים בגשם", "מתכת וזכוכית מבריקות", "מתייבש לאט אחרי הגשם"],
@@ -221,21 +152,9 @@
     "why": "מספר אחד לכל חומר ומשם הכול יוצא. זמני ההרטבה והייבוש נכתבו ביד. במשחק עצמו אף אחד לא מפעיל את זה.",
     "with": ["משקל מול כוח: בעזרת מספר אחד נוסף (כמה מים נכנסים) שק רטוב גם יהיה כבד", "בד שנופל ונשען: בגד רטוב נצמד ונע פחות"],
     "proof": [
-      {
-        "file": "src/lib/sculpt/material.ts",
-        "text": "wet * wornKeeps.y );",
-        "says": "רטוב כפול כמה החומר שותה"
-      },
-      {
-        "file": "src/lib/sculpt/matter.ts",
-        "text": "soaks?: number",
-        "says": "כל חומר: כמה הוא שותה"
-      },
-      {
-        "file": "lab/engines/place/weather.ts",
-        "text": "this.wet = to(this.wet, cold ? 0 : this.rain, this.rain ? WET : DRY)",
-        "says": "הגשם מרטיב ואחר כך מתייבש"
-      }
+      { "file": "src/lib/sculpt/material.ts", "text": "wet * wornKeeps.y );", "says": "רטוב כפול כמה החומר שותה" },
+      { "file": "src/lib/sculpt/matter.ts", "text": "soaks?: number", "says": "כל חומר: כמה הוא שותה" },
+      { "file": "lab/engines/place/weather.ts", "text": "this.wet = to(this.wet, cold || !on('wet') ? 0 : this.rain, this.rain ? WET : DRY)", "says": "הגשם מרטיב ואחר כך מתייבש" }
     ],
     "test": "src/lib/sculpt/material.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -252,21 +171,9 @@
     "why": "דוגמה טובה לרוח + מהירות = תוצאה. שלג נופל לאט ולכן נסחף יותר, אף אחד לא כתב זאת. הרעד הקטן של פתית הוא גל שנכתב ביד.",
     "with": ["רוח בשיער ובחצאיות, עצים ועשב ברוח, מה שהרוח מסובבת, עשן שהולך עם הרוח: אותה רוח בדיוק תזיז את כולם"],
     "proof": [
-      {
-        "file": "src/fx/quarks.ts",
-        "text": "u.uDrift.value.set(WIND_DIR.x * w * fallTime, WIND_DIR.z * w * fallTime)",
-        "says": "רוח כפול זמן הנפילה"
-      },
-      {
-        "file": "src/fx/quarks.ts",
-        "text": "const fallTime = WEATHER_FX.high / speed",
-        "says": "זמן נפילה: גובה חלקי מהירות"
-      },
-      {
-        "file": "src/farm/weather.ts",
-        "text": "wind: { cloudy: [0, 0.2], rain: [0.2, 0.5]",
-        "says": "חוזק הרוח בכל מזג אוויר"
-      }
+      { "file": "src/fx/quarks.ts", "text": "u.uDrift.value.set(WIND_DIR.x * w * fallTime, WIND_DIR.z * w * fallTime)", "says": "רוח כפול זמן הנפילה" },
+      { "file": "src/fx/quarks.ts", "text": "const fallTime = WEATHER_FX.high / speed", "says": "זמן נפילה: גובה חלקי מהירות" },
+      { "file": "src/farm/weather.ts", "text": "wind: { cloudy: [0, 0.2], rain: [0.2, 0.5]", "says": "חוזק הרוח בכל מזג אוויר" }
     ],
     "test": "src/farm/weather.test.ts",
     "sure": "נקרא בקוד. לרוח עצמה יש בדיקה, לנטייה אין"
@@ -288,21 +195,9 @@
     },
     "with": ["שבירה: רסיסים קטנים ייפלו אחרת מגדולים לבד", "גשם שנוטה ברוח: הרוח תיקח קל יותר מכבד"],
     "proof": [
-      {
-        "file": "src/film/sparks.ts",
-        "text": "(1 - Math.exp(-k.drag * a)) / k.drag",
-        "says": "האוויר מאט את החלקיק"
-      },
-      {
-        "file": "src/film/sparks.ts",
-        "text": "- 0.5 * k.fall * a * a",
-        "says": "כמה הוא נופל עם הזמן"
-      },
-      {
-        "file": "src/film/sparks.ts",
-        "text": "if (b.fx === 'feathers') p.x += Math.sin(a * 5 + i) * 0.08 * u",
-        "says": "נדנוד הנוצה: גל שנכתב ביד"
-      }
+      { "file": "src/film/sparks.ts", "text": "(1 - Math.exp(-k.drag * a)) / k.drag", "says": "האוויר מאט את החלקיק" },
+      { "file": "src/film/sparks.ts", "text": "- 0.5 * k.fall * a * a", "says": "כמה הוא נופל עם הזמן" },
+      { "file": "src/film/sparks.ts", "text": "if (b.fx === 'feathers') p.x += Math.sin(a * 5 + i) * 0.08 * u", "says": "נדנוד הנוצה: גל שנכתב ביד" }
     ],
     "sure": "נקרא בקוד. ניסיתי את הדרך הקלה: נוצה יוצאת 0.9 מטר בשנייה (המשקל לשטח הוא ניחוש), במשחק היום כ-0.6"
   },
@@ -318,21 +213,9 @@
     "why": "אף אחד לא כתב שהרכב נוטה. נתנו משקל, ארבעה גלגלים וקפיצים, והכול יוצא.",
     "with": ["מכה לפי עוצמה: המשקל והמהירות שאבדה יתנו עוצמת מכה", "מטען: אם משקל המטען יתווסף, הרכב ישקע ויאט לבד"],
     "proof": [
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": "const inertia = { x: (spec.mass / 3) * (hy * hy + hz * hz)",
-        "says": "כמה קשה לסובב אותו, ממשקל וגודל"
-      },
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": "controller.setWheelSuspensionStiffness(i, spec.stiffness)",
-        "says": "קפיץ לכל גלגל"
-      },
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": ".setMassProperties(spec.mass, { x: 0, y: -spec.low",
-        "says": "משקל נמוך כדי שלא יתהפך בקלות"
-      }
+      { "file": "src/drive/vehicle.ts", "text": "const inertia = { x: (spec.mass / 3) * (hy * hy + hz * hz)", "says": "כמה קשה לסובב אותו, ממשקל וגודל" },
+      { "file": "src/drive/vehicle.ts", "text": "controller.setWheelSuspensionStiffness(i, spec.stiffness)", "says": "קפיץ לכל גלגל" },
+      { "file": "src/drive/vehicle.ts", "text": ".setMassProperties(spec.mass, { x: 0, y: -spec.low", "says": "משקל נמוך כדי שלא יתהפך בקלות" }
     ],
     "test": "src/drive/vehicle.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -354,21 +237,9 @@
     },
     "with": ["רטיבות לפי חומר: דרך רטובה מחליקה יותר", "רכב על קפיצים: בסיבוב המשקל עובר לצד אחד והאחיזה משתנה לבד"],
     "proof": [
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": "controller.setWheelFrictionSlip(i, spec.grip)",
-        "says": "אחיזה לכל גלגל"
-      },
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": "clamp(1 - (Math.sign(pedal) * v) / limit, 0, 1)",
-        "says": "המנוע נחלש ככל שמהר יותר"
-      },
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": "export const GRASS = 0.45",
-        "says": "האטה בדשא: מספר שנכתב ביד"
-      }
+      { "file": "src/drive/vehicle.ts", "text": "controller.setWheelFrictionSlip(i, spec.grip)", "says": "אחיזה לכל גלגל" },
+      { "file": "src/drive/vehicle.ts", "text": "clamp(1 - (Math.sign(pedal) * v) / limit, 0, 1)", "says": "המנוע נחלש ככל שמהר יותר" },
+      { "file": "src/drive/vehicle.ts", "text": "export const GRASS = 0.45", "says": "האטה בדשא: מספר שנכתב ביד" }
     ],
     "test": "src/drive/vehicle.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -385,16 +256,8 @@
     "why": "אין רשימה של דברים שאסור לפגוע בהם. כל עצירה פתאומית היא מכה.",
     "with": ["מכה לפי עוצמה: אותו מספר יכול לתת גם עוצמה"],
     "proof": [
-      {
-        "file": "src/drive/run.ts",
-        "text": "dv > KNOCK",
-        "says": "מכה היא איבוד מהירות מעל סף"
-      },
-      {
-        "file": "src/drive/run.ts",
-        "text": "export const KNOCK = 2",
-        "says": "הסף: 2 מטר בשנייה"
-      }
+      { "file": "src/drive/run.ts", "text": "dv > KNOCK", "says": "מכה היא איבוד מהירות מעל סף" },
+      { "file": "src/drive/run.ts", "text": "export const KNOCK = 2", "says": "הסף: 2 מטר בשנייה" }
     ],
     "test": "src/drive/run.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -416,21 +279,9 @@
     },
     "with": ["שבירה: משקל × מהירות מול חוזק החומר, והספל נשבר"],
     "proof": [
-      {
-        "file": "src/scene/Experience.tsx",
-        "text": "gravity={[0, -9.81, 0]}",
-        "says": "הכובד של כל העולם"
-      },
-      {
-        "file": "src/scene/Pickups.tsx",
-        "text": "mass={0.4}",
-        "says": "משקל אחד לכולם, נכתב ביד"
-      },
-      {
-        "file": "src/scene/Pickups.tsx",
-        "text": "Math.min(1, speed / 3.5)",
-        "says": "הצליל לפי מהירות הפגיעה"
-      }
+      { "file": "src/scene/Experience.tsx", "text": "gravity={[0, -9.81, 0]}", "says": "הכובד של כל העולם" },
+      { "file": "src/scene/Pickups.tsx", "text": "mass={0.4}", "says": "משקל אחד לכולם, נכתב ביד" },
+      { "file": "src/scene/Pickups.tsx", "text": "Math.min(1, speed / 3.5)", "says": "הצליל לפי מהירות הפגיעה" }
     ],
     "sure": "נקרא בקוד. את הדרך הקלה ניסיתי: מחברת יוצאת כ-1.6 ק\"ג במקום 0.4, עם צפיפות שהיא ניחוש"
   },
@@ -446,16 +297,8 @@
     "why": "הגוף מרחף על קפיץ שמכבה בדיוק את הנדנוד. לכן אין כלל מיוחד למדרגה או לשטיח.",
     "with": ["נחיתה לפי גובה: מה שקורה כשהקפיץ פוגש נפילה"],
     "proof": [
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "const accel = FLOAT_OMEGA * FLOAT_OMEGA * (FEET - hit.timeOfImpact)",
-        "says": "קפיץ בין הרגליים לרצפה"
-      },
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "impulse.y = body.mass() * (accel + 9.81 * body.gravityScale()) * w.timestep",
-        "says": "כפול המשקל ועוד הכובד"
-      }
+      { "file": "src/scene/Player.tsx", "text": "const accel = FLOAT_OMEGA * FLOAT_OMEGA * (FEET - hit.timeOfImpact)", "says": "קפיץ בין הרגליים לרצפה" },
+      { "file": "src/scene/Player.tsx", "text": "impulse.y = body.mass() * (accel + 9.81 * body.gravityScale()) * w.timestep", "says": "כפול המשקל ועוד הכובד" }
     ],
     "sure": "נקרא בקוד. אין לו בדיקה משלו"
   },
@@ -471,21 +314,9 @@
     "why": "לא כתוב כמה להתכופף מכל גובה. מהירות הנפילה קובעת. קושי הקפיץ נבחר ביד.",
     "with": ["אבק בנחיתה: אותה מהירות תרים אבק"],
     "proof": [
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "landing.kick = Math.min(-a.minVy, 7) * 0.075",
-        "says": "מהירות הנפילה נותנת את המכה"
-      },
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "d.v += (-170 * d.x - 17 * d.v) * step",
-        "says": "הקפיץ שמחזיר את הראש"
-      },
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "land(floorAt(pos.x, pos.z), (-a.minVy - 1.5) / 5)",
-        "says": "הצליל לפי מהירות ולפי הרצפה"
-      }
+      { "file": "src/scene/Player.tsx", "text": "landing.kick = Math.min(-a.minVy, 7) * 0.075", "says": "מהירות הנפילה נותנת את המכה" },
+      { "file": "src/scene/Player.tsx", "text": "d.v += (-170 * d.x - 17 * d.v) * step", "says": "הקפיץ שמחזיר את הראש" },
+      { "file": "src/scene/Player.tsx", "text": "land(floorAt(pos.x, pos.z), (-a.minVy - 1.5) / 5)", "says": "הצליל לפי מהירות ולפי הרצפה" }
     ],
     "sure": "נקרא בקוד. אין לו בדיקה משלו"
   },
@@ -506,16 +337,8 @@
     },
     "with": ["הליכה לפי אורך הרגל: קצב הרגליים לפי אורך הרגל"],
     "proof": [
-      {
-        "file": "src/farm/wander.ts",
-        "text": "Math.max(kind.ease, Math.cos(want - a.heading))",
-        "says": "מאטה כשהיא לא פונה לכיוון"
-      },
-      {
-        "file": "src/farm/wander.ts",
-        "text": "body.setNextKinematicTranslation(v3)",
-        "says": "זזה בכוח, בלי משקל"
-      }
+      { "file": "src/farm/wander.ts", "text": "Math.max(kind.ease, Math.cos(want - a.heading))", "says": "מאטה כשהיא לא פונה לכיוון" },
+      { "file": "src/farm/wander.ts", "text": "body.setNextKinematicTranslation(v3)", "says": "זזה בכוח, בלי משקל" }
     ],
     "sure": "נקרא בקוד. הדרך הקלה היא חוק ידוע ולא נוסתה"
   },
@@ -535,21 +358,9 @@
     },
     "with": ["גשם שנוטה ברוח: אותה רוח מגבירה את הגלים"],
     "proof": [
-      {
-        "file": "lab/engines/place/stage.ts",
-        "text": "normal = normalize( normal + 0.07 * vec3( sin(",
-        "says": "גלים: מספר קבוע, בלי רוח"
-      },
-      {
-        "file": "src/content/hammock/model.ts",
-        "text": "const SAG = 0.36",
-        "says": "שקע הערסל נכתב ביד"
-      },
-      {
-        "file": "src/models/decor.ts",
-        "text": "sag: 0.22",
-        "says": "שקע הכבל נכתב ביד"
-      }
+      { "file": "lab/engines/place/stage.ts", "text": "normal = normalize( normal + 0.07 * vec3( sin(", "says": "גלים: מספר קבוע, בלי רוח" },
+      { "file": "src/content/hammock/model.ts", "text": "const SAG = 0.36", "says": "שקע הערסל נכתב ביד" },
+      { "file": "src/models/decor.ts", "text": "sag: 0.22", "says": "שקע הכבל נכתב ביד" }
     ],
     "sure": "נקרא בקוד. הדרך הקלה היא חוק ידוע ולא נוסתה"
   },
@@ -557,6 +368,7 @@
     "id": "wind-hair-skirt",
     "name": "רוח בשיער ובחצאיות",
     "state": "free",
+    "made": ["wind"],
     "where": "lab",
     "of": "hair-pendulum",
     "needs": ["רוח", "אורך", "כובד", "שיכוך"],
@@ -568,26 +380,10 @@
     "basis": "כ-3 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד. אנשי המעבדה עוד לא במשחק עצמו",
     "with": ["גשם שנוטה ברוח: אותה רוח שמטה את הגשם תזיז גם את השיער"],
     "proof": [
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "wind = new Vector3()",
-        "says": "המקום לרוח קיים ומתחיל באפס"
-      },
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "drag * r.v.x + this.wind.x) * STEP",
-        "says": "הרוח כבר בתוך הנוסחה של השיער"
-      },
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "this.cage?.step(s, dt, near, this.wind.x, this.wind.y, this.wind.z)",
-        "says": "אותה רוח עוברת גם לחצאית"
-      },
-      {
-        "file": "src/farm/weather.ts",
-        "text": "wind: { cloudy: [0, 0.2], rain: [0.2, 0.5]",
-        "says": "חוזק הרוח בכל מזג אוויר כבר מוגדר"
-      }
+      { "file": "lab/people/engine/sway.ts", "text": "wind = new Vector3()", "says": "המקום לרוח קיים ומתחיל באפס" },
+      { "file": "lab/people/engine/sway.ts", "text": "drag * r.v.x + wind.x) * STEP", "says": "הרוח כבר בתוך הנוסחה של השיער" },
+      { "file": "lab/people/engine/sway.ts", "text": "this.cage?.step(s, dt, near, this.wind.x, this.wind.y, this.wind.z)", "says": "אותה רוח עוברת גם לחצאית" },
+      { "file": "src/farm/weather.ts", "text": "wind: { cloudy: [0, 0.2], rain: [0.2, 0.5]", "says": "חוזק הרוח בכל מזג אוויר כבר מוגדר" }
     ],
     "sure": "נוסה במספרים: שיער של 30 ס\"מ ודחיפה של 2 נע 5.9 ס\"מ ונרגע על 4.1. שיער של 15 ס\"מ: 3.0 ואז 2.0"
   },
@@ -611,26 +407,10 @@
     },
     "with": ["עובי ענף לפי העומס: העובי של כל ענף כבר מחושב לפי מה שהוא נושא, ומשם יוצא איזה ענף נע"],
     "proof": [
-      {
-        "file": "lab/engines/base/thing.ts",
-        "text": "sway?: Record<string, number>",
-        "says": "לכל צמח יש מספר תנועה ברוח"
-      },
-      {
-        "file": "lab/engines/nature/herbs.ts",
-        "text": "sway: { grass: 0.16 }",
-        "says": "לעשב כתוב מספר ביד"
-      },
-      {
-        "file": "lab/engines/nature/land.ts",
-        "text": "return { planting, meshes, sway: t.sway ?? {}, fine }",
-        "says": "המספר עובר הלאה ואיש לא קורא אותו"
-      },
-      {
-        "file": "src/fx/quarks.ts",
-        "text": "const WIND_DIR = (() => {",
-        "says": "כיוון הרוח כבר מוגדר"
-      }
+      { "file": "lab/engines/base/thing.ts", "text": "sway?: Record<string, number>", "says": "לכל צמח יש מספר תנועה ברוח" },
+      { "file": "lab/engines/nature/herbs.ts", "text": "sway: { grass: 0.16 }", "says": "לעשב כתוב מספר ביד" },
+      { "file": "lab/engines/nature/land.ts", "text": "return { planting, meshes, sway: t.sway ?? {}, fine }", "says": "המספר עובר הלאה ואיש לא קורא אותו" },
+      { "file": "src/fx/quarks.ts", "text": "const WIND_DIR = (() => {", "says": "כיוון הרוח כבר מוגדר" }
     ],
     "sure": "חוק ידוע על מוט שמתכופף. לא נוסה כאן במספרים"
   },
@@ -649,26 +429,10 @@
     "basis": "3 מודלים, כ-10-15 שורות לכל אחד לפי קריאת הקוד. הזמן הוא הערכה, לא נמדד",
     "with": ["גשם שנוטה ברוח: השבשבת תצביע לאן שהגשם נוטה"],
     "proof": [
-      {
-        "file": "src/content/weather-vane/model.ts",
-        "text": "Structure<'post' | 'copper'>",
-        "says": "השבשבת: חץ וצלב באותו חלק"
-      },
-      {
-        "file": "src/content/garden-windmill/model.ts",
-        "text": "four sails of cloth on wooden frames that stand still",
-        "says": "כתוב שהכנפיים עומדות"
-      },
-      {
-        "file": "src/content/wind-chime/model.ts",
-        "text": "It hangs still",
-        "says": "כתוב שהפעמונים עומדים"
-      },
-      {
-        "file": "src/scene/skyHere.ts",
-        "text": "export const weatherHere = ()",
-        "says": "הרוח של עכשיו זמינה למשחק"
-      }
+      { "file": "src/content/weather-vane/model.ts", "text": "Structure<'post' | 'copper'>", "says": "השבשבת: חץ וצלב באותו חלק" },
+      { "file": "src/content/garden-windmill/model.ts", "text": "four sails of cloth on wooden frames that stand still", "says": "כתוב שהכנפיים עומדות" },
+      { "file": "src/content/wind-chime/model.ts", "text": "It hangs still", "says": "כתוב שהפעמונים עומדים" },
+      { "file": "src/scene/skyHere.ts", "text": "export const weatherHere = ()", "says": "הרוח של עכשיו זמינה למשחק" }
     ],
     "sure": "חוק ידוע. לא נוסה כאן במספרים"
   },
@@ -687,21 +451,9 @@
     "basis": "כ-6-10 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד. העייפות לפי שעות מאז היקיצה, והיא חייבת להיות זהה בכתיבה ובבדיקה",
     "with": ["משקל מול כוח: אותו חוק עם עוד מספר אחד"],
     "proof": [
-      {
-        "file": "src/life/load.ts",
-        "text": "tired = 0) => (kg ? shareOf(kg, mightOf(p), tired) : 0)",
-        "says": "העייפות כבר בתוך הנוסחה"
-      },
-      {
-        "file": "src/life/write.ts",
-        "text": "loadOf(shareFor(p, o.kg)) !== 'no'",
-        "says": "כאן קוראים לה בלי עייפות"
-      },
-      {
-        "file": "lab/engines/life/bear.ts",
-        "text": "return shareFor(p, byId(w.rows.offers, m.offer)?.kg)",
-        "says": "גם הגוף מקבל משקל בלי עייפות"
-      }
+      { "file": "src/life/load.ts", "text": "tired = 0) => (kg ? shareOf(kg, mightOf(p), tired) : 0)", "says": "העייפות כבר בתוך הנוסחה" },
+      { "file": "src/life/write.ts", "text": "loadOf(shareFor(p, o.kg)) !== 'no'", "says": "כאן קוראים לה בלי עייפות" },
+      { "file": "lab/engines/life/bear.ts", "text": "return shareFor(p, byId(w.rows.offers, m.offer)?.kg)", "says": "גם הגוף מקבל משקל בלי עייפות" }
     ],
     "test": "src/life/load.test.ts",
     "sure": "נוסה במספרים: 25 ק\"ג לאדם רגיל, מהירות 0.87 כשרענן ו-0.75 כשעייף. 40 ק\"ג: 0.70 מול 0.49"
@@ -721,26 +473,10 @@
     "basis": "כ-12-18 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד",
     "with": ["משקל מול כוח: דלי כבד גם מתנדנד וגם מכופף את הגוף", "נזילה: כשהזווית גדולה מהשפה המים נשפכים"],
     "proof": [
-      {
-        "file": "lab/people/engine/hold.ts",
-        "text": "if (held.hangs) upright(turn)",
-        "says": "כלל ביד: תמיד ישר"
-      },
-      {
-        "file": "lab/people/engine/sway.ts",
-        "text": "const own = Math.min(260, (9.8 / Math.max(0.05, r.long * size)) * 1.5)",
-        "says": "הנוסחה המוכנה: כובד חלקי אורך"
-      },
-      {
-        "file": "lab/engines/tools/engine.ts",
-        "text": "grip: up(m.grip ?? UP),",
-        "says": "לכל חפץ יש מקום שהיד אוחזת בו"
-      },
-      {
-        "file": "lab/engines/tools/engine.ts",
-        "text": "hangs: m.hangs,",
-        "says": "סימון שהחפץ תלוי מהיד"
-      }
+      { "file": "lab/people/engine/hold.ts", "text": "if (held.hangs) upright(turn)", "says": "כלל ביד: תמיד ישר" },
+      { "file": "lab/people/engine/sway.ts", "text": "const own = falls ? Math.min(260, (G / Math.max(0.05, r.long * size)) * 1.5) : 0", "says": "הנוסחה המוכנה: כובד חלקי אורך" },
+      { "file": "lab/engines/tools/engine.ts", "text": "grip: up(m.grip ?? UP),", "says": "לכל חפץ יש מקום שהיד אוחזת בו" },
+      { "file": "lab/engines/tools/engine.ts", "text": "hangs: m.hangs,", "says": "סימון שהחפץ תלוי מהיד" }
     ],
     "sure": "נוסה במספרים: ידית של 35 ס\"מ, יציאה להליכה מטה את הדלי עד 31 מעלות, נדנוד של 1.2 שניות. השיכוך בניסוי הוא ניחוש"
   },
@@ -759,21 +495,9 @@
     "basis": "כ-4-6 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד. הצליל לבד לא משנה את הכללים. ספירה לפי עוצמה כן משנה את המשחק ודורשת החלטה",
     "with": ["זיהוי מכה: משתמש באותה מדידה", "שבירה: אותה מכה מול חוזק החומר תגיד מה נסדק"],
     "proof": [
-      {
-        "file": "src/drive/run.ts",
-        "text": "const dv = Math.hypot(at.vx - run.vx, at.vz - run.vz)",
-        "says": "המהירות שאבדה נמדדת"
-      },
-      {
-        "file": "src/drive/session.ts",
-        "text": "impactSound('book', 1)",
-        "says": "הצליל תמיד בחוזק מלא"
-      },
-      {
-        "file": "src/drive/vehicle.ts",
-        "text": ".setMassProperties(spec.mass,",
-        "says": "המשקל של כל רכב ידוע"
-      }
+      { "file": "src/drive/run.ts", "text": "const dv = Math.hypot(at.vx - run.vx, at.vz - run.vz)", "says": "המהירות שאבדה נמדדת" },
+      { "file": "src/drive/session.ts", "text": "impactSound('book', 1)", "says": "הצליל תמיד בחוזק מלא" },
+      { "file": "src/drive/vehicle.ts", "text": ".setMassProperties(spec.mass,", "says": "המשקל של כל רכב ידוע" }
     ],
     "test": "src/drive/run.test.ts",
     "sure": "חוק ידוע. איבוד של 2 מטר בשנייה: 1600 לרכב של 800 ק\"ג ו-2800 לטרקטור של 1400"
@@ -793,16 +517,8 @@
     "basis": "כ-3-5 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד",
     "with": ["נחיתה לפי גובה: אותה מהירות מכופפת את הראש ומחזקת את הצליל", "הרצפה שמתחת ידועה: אבק רק על אדמה"],
     "proof": [
-      {
-        "file": "src/scene/Player.tsx",
-        "text": "a.minVy = Math.min(a.minVy, vy)",
-        "says": "מהירות הנפילה נמדדת"
-      },
-      {
-        "file": "src/fx/fx.ts",
-        "text": "export type FxKind = 'water' | 'harvest' | 'dust'",
-        "says": "ענן האבק כבר קיים"
-      }
+      { "file": "src/scene/Player.tsx", "text": "a.minVy = Math.min(a.minVy, vy)", "says": "מהירות הנפילה נמדדת" },
+      { "file": "src/fx/fx.ts", "text": "export type FxKind = 'water' | 'harvest' | 'dust'", "says": "ענן האבק כבר קיים" }
     ],
     "sure": "חוק ידוע. לא נוסה כאן"
   },
@@ -821,21 +537,9 @@
     "basis": "כ-4 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד. כיוון הרוח כתוב היום רק בתוך קובץ הגשם וצריך להוציא אותו",
     "with": ["גשם שנוטה ברוח: אותה רוח ואותו כיוון"],
     "proof": [
-      {
-        "file": "src/farm/Workshop.tsx",
-        "text": "sp.position.set(0.24 + Math.sin(t * 0.7 + k) * 0.08 * life",
-        "says": "עשן התנור: גל שנכתב ביד"
-      },
-      {
-        "file": "src/farm/Workshop.tsx",
-        "text": "sp.position.set(Math.sin(t * 0.6 + i * 2) * 0.12 * life",
-        "says": "אדי הסיר: גל שנכתב ביד"
-      },
-      {
-        "file": "src/scene/skyHere.ts",
-        "text": "export const weatherHere = ()",
-        "says": "הרוח של עכשיו זמינה"
-      }
+      { "file": "src/farm/Workshop.tsx", "text": "sp.position.set(0.24 + Math.sin(t * 0.7 + k) * 0.08 * life", "says": "עשן התנור: גל שנכתב ביד" },
+      { "file": "src/farm/Workshop.tsx", "text": "sp.position.set(Math.sin(t * 0.6 + i * 2) * 0.12 * life", "says": "אדי הסיר: גל שנכתב ביד" },
+      { "file": "src/scene/skyHere.ts", "text": "export const weatherHere = ()", "says": "הרוח של עכשיו זמינה" }
     ],
     "sure": "חוק ידוע. לא נוסה כאן"
   },
@@ -854,16 +558,8 @@
     "basis": "נוסה על 133 חפצים בלי אף מספר חדש לחפץ: בלון 1.0 מטר בשנייה, דף 1.2, עפיפון 1.4, חולצה 3.3, אבן 38. הזמן לחיבור למנוע הוא הערכה",
     "with": ["משקל של בד: אותו חוק לבד"],
     "proof": [
-      {
-        "file": "lab/engines/tools/engine.ts",
-        "text": "kg: HEFT[v.what as string][0] * o.big ** 2,",
-        "says": "לכל חפץ ביד יש משקל בקילו"
-      },
-      {
-        "file": "lab/engines/tools/heft.ts",
-        "text": "  leaf: [0.01, 0],",
-        "says": "דף נייר שוקל 10 גרם"
-      }
+      { "file": "lab/engines/tools/engine.ts", "text": "kg: HEFT[v.what as string][0] * o.big ** 2,", "says": "לכל חפץ ביד יש משקל בקילו" },
+      { "file": "lab/engines/tools/heft.ts", "text": "  leaf: [0.01, 0],", "says": "דף נייר שוקל 10 גרם" }
     ],
     "sure": "נוסה במספרים. עוד לא נראה בתמונה"
   },
@@ -881,11 +577,7 @@
     "basis": "הסקריפט נכתב ורץ: 264 דברים נמדדו ב־0.4 שנייה. הזמן הוא להכניס לקוד עם בדיקה (הערכה)",
     "with": ["צפיפות: ביחד נותנים משקל"],
     "proof": [
-      {
-        "file": "src/lib/sculpt/core.ts",
-        "text": "  i: number[] = [] // triangles",
-        "says": "כל צורה שומרת את המשולשים שלה"
-      },
+      { "file": "src/lib/sculpt/core.ts", "text": "  i: number[] = [] // triangles", "says": "כל צורה שומרת את המשולשים שלה" },
       {
         "file": "lab/engines/furniture/bench.ts",
         "text": "(parts[n ? q : k] = { shape: s[q]!, material: material(k, this.grain), is: matterOf(q) })",
@@ -914,16 +606,8 @@
         "text": "export const pot = (rs: [number, number][], thick: number, c: V3, inside: V3, seg = 18): Shape => {",
         "says": "לכל כלי חלול כבר כתוב עובי דופן"
       },
-      {
-        "file": "lab/engines/base/wear.ts",
-        "text": "touch(a: number, b: number): boolean {",
-        "says": "החיבורים בין החלקים נמצאים לבד"
-      },
-      {
-        "file": "lab/engines/tools/engine.ts",
-        "text": "cup: ['glaze'],",
-        "says": "לכל כלי כבר כתוב ממה הוא עשוי"
-      }
+      { "file": "lab/engines/base/wear.ts", "text": "touch(a: number, b: number): boolean {", "says": "החיבורים בין החלקים נמצאים לבד" },
+      { "file": "lab/engines/tools/engine.ts", "text": "cup: ['glaze'],", "says": "לכל כלי כבר כתוב ממה הוא עשוי" }
     ],
     "sure": "נוסה על 20 כלים. בעין שלי ב־17 יצא מקום הגיוני: ידית של דלי, רגל של שרפרף, ראש של מעדר, קרש בארגז. טעה בצלחת (האוכל נחשב חלק ממנה), בכד ובשק. חוץ מזה צריך לדלג על קצות ידיות שקבורים בתוך הדופן",
     "sources": ["https://cims.nyu.edu/~dzorin/papers/zhou2013wcs.pdf", "https://www.dgp.toronto.edu/projects/breaking-good/"]
@@ -947,16 +631,8 @@
         "text": "export const pot = (rs: [number, number][], thick: number, c: V3, inside: V3, seg = 18): Shape => {",
         "says": "לכל כלי חלול כבר כתוב עובי דופן"
       },
-      {
-        "file": "lab/engines/tools/home.ts",
-        "text": "mouth: { at: [0, h, 0], along: [0, 1, 0], rim: r }",
-        "says": "הפתח של הספל כבר מסומן"
-      },
-      {
-        "file": "lab/engines/tools/home.ts",
-        "text": "const tea = spin([[0, h * 0.72], [r - 0.004, h * 0.72], [r - 0.004, h * 0.8], [0, h * 0.8]], 14)",
-        "says": "התה היום הוא דיסקה קבועה בספל"
-      }
+      { "file": "lab/engines/tools/home.ts", "text": "mouth: { at: [0, h, 0], along: [0, 1, 0], rim: r }", "says": "הפתח של הספל כבר מסומן" },
+      { "file": "lab/engines/tools/home.ts", "text": "const tea = spin([[0, h * 0.72], [r - 0.004, h * 0.72], [r - 0.004, h * 0.8], [0, h * 0.8]], 14)", "says": "התה היום הוא דיסקה קבועה בספל" }
     ],
     "sure": "נוסה: ספל בשמונה הטיות יצא כמו בחישוב הישיר, עד 2 נקודות אחוז. ב־30 מעלות נשאר 74%, ב־60 נשאר 31%. מתוך 262 כלים נמצאו לבד 38 חלולים. קומקום, בקבוק ושק בנויים אצלנו מלאים, ולהם זה לא יעבוד כמו שהם",
     "sources": ["https://arxiv.org/pdf/1511.04463"]
@@ -1064,6 +740,7 @@
     "id": "grip",
     "name": "אחיזה",
     "state": "easy",
+    "made": ["grip"],
     "group": "מספרים: שורה לכל חומר",
     "needs": ["אחיזה", "כובד"],
     "gives": ["משי מחליק מכיסא", "ארגז נשאר על עגלה", "ספל מחליק ממגש"],
@@ -1081,6 +758,7 @@
     "id": "small-fixed-steps",
     "name": "צעדים קטנים וקבועים",
     "state": "easy",
+    "made": ["steps"],
     "group": "חישובים: כמה שורות, ומהם יוצא הכול",
     "needs": ["מהירות", "תאוצה"],
     "gives": ["אותה תנועה ב־30 וב־60 תמונות", "תמונה שנתקעה לא מקפיצה כלום", "שום דבר לא מתפוצץ"],
@@ -1120,6 +798,7 @@
     "id": "air-pull",
     "name": "האוויר מושך למהירות שלו",
     "state": "easy",
+    "made": ["air", "wind"],
     "group": "חישובים: כמה שורות, ומהם יוצא הכול",
     "needs": ["משקל", "שטח", "רוח", "מהירות"],
     "gives": ["נדנוד שדועך", "קל עף וכבד נשאר", "נמשך אחרי מי שרץ", "נופל לאט כשהשטח גדול", "נוטה ברוח"],
@@ -1137,6 +816,7 @@
     "id": "one-sided-link",
     "name": "חיבור שרק עוצר",
     "state": "easy",
+    "made": ["length", "contact"],
     "group": "חישובים: כמה שורות, ומהם יוצא הכול",
     "needs": ["אורך", "נקודות חיבור"],
     "gives": ["חבל שמתרפה ונמתח", "רצועה ושרשרת", "דלת שנעצרת במעצור", "שני דברים לא נכנסים זה לזה"],
@@ -1154,6 +834,7 @@
     "id": "share-by-weight",
     "name": "במגע כל אחד זז לפי משקלו",
     "state": "easy",
+    "made": ["share", "contact"],
     "group": "חישובים: כמה שורות, ומהם יוצא הכול",
     "needs": ["משקל", "מהירות"],
     "gives": ["כבד דוחף קל", "קל כמעט לא מזיז כבד", "תנופה עוברת מדבר לדבר", "נסחב עם מה שפגע בו"],
@@ -1291,6 +972,7 @@
     "id": "strength",
     "name": "חוזק ושבירות",
     "state": "harder",
+    "made": ["blow", "pressure", "strength", "soft"],
     "needs": ["חוזק", "גמישות", "שטח", "מהירות"],
     "gives": ["צלחת נשברת על אבן", "ברזל רק מתעקם", "בד נקרע"],
     "formula": "נשבר כש: מכה ÷ שטח גדולה מהחוזק",
@@ -1418,6 +1100,7 @@
     "id": "sharp",
     "name": "חדות",
     "state": "harder",
+    "made": ["pressure"],
     "needs": ["שטח", "חוזק"],
     "gives": ["סכין חותך לחם", "מחט עוברת בד", "כף לא"],
     "formula": "לחץ = כוח ÷ שטח הקצה",

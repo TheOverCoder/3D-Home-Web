@@ -113,7 +113,7 @@ export const RAIN: Scene<Place> = {
   secs: 8,
   make: () => {
     const root = new Group()
-    const ground = new MeshStandardMaterial({ color: '#9a8f80', roughness: 0.95 })
+    const ground = new MeshStandardMaterial({ color: '#6f655a', roughness: 0.95 })
     const floor = new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2), ground)
     floor.receiveShadow = true
     root.add(floor)

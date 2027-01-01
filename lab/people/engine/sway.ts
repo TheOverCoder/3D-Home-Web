@@ -158,7 +158,7 @@ export class Sway {
     this.left -= steps * STEP
     const size = s.bones[0].matrixWorld.getMaxScaleOnAxis()
     const [falls, keeps, air, ends, solid] = [on('gravity'), on('inertia'), on('air'), on('length'), on('contact')]
-    const wind = on('wind') ? this.wind : STILL
+    const wind = this.wind.lengthSq() && on('wind') ? this.wind : STILL
     for (const [j, r] of this.strands.entries()) {
       if (!r) continue
       r.last.copy(r.home)

@@ -191,7 +191,7 @@ input[type=range] { width: 100%; height: 36px; accent-color: var(--hot); touch-a
 .note { color: var(--soft); font-size: var(--t-2); margin: var(--s-2) 0; max-width: 62ch; }
 textarea, input[type=text] { width: 100%; min-height: var(--tap); font: var(--t-3)/1.4 var(--font); color: var(--ink); background: var(--card); border: var(--edge) solid var(--line); border-radius: var(--r-2); padding: var(--s-4) var(--s-5); }
 textarea { height: 84px; direction: ltr; font-size: var(--t-3); }
-.life #tools2, .life #dice2 { display: none; }
+.life #tools2, .life #dice2, .two #tools2, .two #dice2, .two #numbers { display: none; }
 #shut { position: absolute; top: 12px; inset-inline-end: 12px; background: var(--glass); border: 0; color: var(--on-paper); }
 #signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--on-paper); }
 .sign { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -446,20 +446,20 @@ span.hash { min-height: 32px; }
 .sim textarea { direction: rtl; font-size: var(--t-2); }
 
 /* ── the page on other screens ── */
-.life { --stage: max(50svh,250px); }
+.life, .two { --stage: max(50svh,250px); }
 @media (prefers-reduced-motion: reduce) {
   .fb i, .knob, .knob::after { transition: none; }
   .fix.did .fi { animation: none; }
 }
 /* (a phone upright: while it is arranged, the controls take the picture's place) */
 @media (orientation: portrait) and (max-width: 899px) {
-  [data-arrange], [data-arrange] .life { --stage: 0px; }
+  [data-arrange], [data-arrange] .life, [data-arrange] .two { --stage: 0px; }
   [data-arrange] .stage { position: absolute; visibility: hidden; width: 100%; height: 44svh; }
 }
 /* a phone on its side: the picture beside the panel */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
   :root { --stage: calc(100svh - var(--nav)); }
-  .life { --stage: calc(100svh - var(--nav)); }
+  .life, .two { --stage: calc(100svh - var(--nav)); }
   section.engine { display: grid; grid-template-columns: 1fr minmax(320px,46%); }
   main { min-height: 0; }
   .arrange, .said { top: var(--nav); }
@@ -468,7 +468,7 @@ span.hash { min-height: 32px; }
 /* a computer */
 @media (min-width: 900px) {
   :root { --stage: calc(100svh - var(--nav)); }
-  .life { --stage: calc(100svh - var(--nav)); }
+  .life, .two { --stage: calc(100svh - var(--nav)); }
   section.engine { display: grid; grid-template-columns: 1fr minmax(420px,520px); }
   main { padding: var(--s-4) var(--s-6) 80px; }
   .arrange, .said { top: var(--nav); }
@@ -501,3 +501,23 @@ section.flat { display: block; max-width: 760px; margin: 0 auto; }
 .proof { margin: 0 0 var(--s-5); padding: 0; list-style: none; display: grid; gap: var(--s-4); font-size: var(--t-2); }
 .proof code { display: block; overflow-wrap: anywhere; font-size: var(--t-1); color: var(--soft); text-align: left; }
 #laws a { color: var(--fine); font-weight: 500; }
+
+/* ── the laws tried: the same thing twice, with all the laws and without those that are off ── */
+.two #name2 { display: none; }
+.half { position: absolute; inset-inline-start: 12px; top: 12px; background: var(--glass); color: var(--on-paper); border-radius: var(--r-pill); padding: var(--s-1) var(--s-5); font-size: var(--t-2); font-weight: 500; pointer-events: none; }
+.half.less { background: var(--bad); color: var(--on-hot); max-width: 46%; }
+.half.beside { inset-inline-start: calc(50% + 8px); }
+.half.under { top: calc(50% + 8px); }
+.claims { width: 100%; border-collapse: collapse; font-size: var(--t-2); }
+.claims th { font-weight: 500; color: var(--soft); font-size: var(--t-1); text-align: start; padding: var(--s-2) var(--s-3); }
+.claims td { padding: var(--s-4) var(--s-3); border-top: var(--edge) solid var(--line); vertical-align: top; }
+.claims td+td { width: 27%; }
+.claims b { color: var(--fine); }
+.claims .no b { color: var(--hot); }
+.tried { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-4); font-size: var(--t-2); }
+.tried li { border-inline-start: 4px solid var(--hot); padding-inline-start: var(--s-4); }
+.tried li.same { border-color: var(--line); color: var(--soft); }
+.atoms a { color: var(--fine); font-weight: 500; }
+.atoms p { margin-block: var(--s-3); }
+.atoms .idle { color: var(--hot); font-weight: 500; }
+#laws-off { display: block; width: 100%; border: 0; border-radius: 0; background: var(--bad); color: var(--on-hot); min-height: var(--tap); font-weight: 500; }

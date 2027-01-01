@@ -27,6 +27,12 @@ where it stands and whether it is seen are the rules' and the user's.
 Whatever a row says of the code shows its lines of it; they are looked for by the build and by `laws.test.ts`, so a law whose code
 changed is told by itself. A law that was built moves from `easy` to `works`, with its lines.
 
+**The laws tried** (`physics-tab.ts`, the tab "חוקי פיזיקה"): a scene of `lab/physics/scenes` with a switch to each law that acts in it.
+Once one is off the scene is shown twice at once (`showing.ts`; `Things.halves` draws the two), with all its laws and without, and what it claims is measured in both.
+Nothing is listed there: which laws act is heard while the scene goes on, where each stands comes from the build (`physics.json`),
+which scenes prove it from the scenes' own claims. `#physics/<law>` opens a scene that proves it, without it. Off in all the engines
+is a switch of its own, told by a strip under the head of every tab; it is never kept.
+
 **Back to the usual** (`reset.ts`) is one thing everywhere: the round arrow in the head, and one question before anything changes. It is
 for the page that is open (and the heading that is open in it); the same arrow in a control's own list is for that control alone.
 A tab says `resets(what, go, off)` among its items when its usual is more than its own sliders and colours; nothing else is written,
