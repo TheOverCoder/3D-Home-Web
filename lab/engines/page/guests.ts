@@ -1,8 +1,8 @@
-import { creator, lodge, tools, type Guest, type Sewn } from '../../people/creator/app'
+import { creator, lodge, posed, tools, type Guest, type Sewn } from '../../people/creator/app'
 import type { Slot } from '../../people/engine/kit'
 import clothes from '../clothes/engine'
 import motion from '../motion/engine'
-import { usual } from '../base/rows'
+import { fitAll, usual, type Row, type Values } from '../base/rows'
 import { settled } from '../base/engine'
 import { Panel } from './panel'
 import { $ } from './ui'
@@ -53,7 +53,14 @@ const go = (r: { values: Panel<unknown>['now']['values']; seed: number }) => {
   creator.stage.leave()
   creator.stage.move(r.values, r.seed)
 }
-export const motionPanel = () => (moving ??= new Panel(motion, $('panel'), go, tools, 5))
+/** what each way is a way of: the movement that shows it */
+const SHOWN: Record<string, Values> = { act: { speed: 0 }, rest: { act: 'none', speed: 0 }, mood: {}, walk: { act: 'none', rest: 'stand', speed: 1.2 }, run: { act: 'none', rest: 'stand', speed: 3.2 }, stand: { act: 'none', rest: 'stand', speed: 0 }, sit: { act: 'none', rest: 'chair' }, floor: { act: 'none', rest: 'floor' }, arms: { act: 'none', rest: 'stand', speed: 0 } } // prettier-ignore
+/** Whoever stands there, as they do it. */
+const shows = (r: Row, id: string, now: Values) => {
+  const how = SHOWN[r.key]
+  return how && (() => posed(settled(motion, fitAll(motion.rows, { ...(r.key === 'act' ? { ...now, rest: 'stand' } : usual(motion.rows)), ...how, [r.key]: id })), r.key === 'mood'))
+}
+export const motionPanel = () => (moving ??= new Panel(motion, $('panel'), go, tools, 5, { pic: shows }))
 export function motionTab() {
   const p = motionPanel()
   lodge(guestOf(p))

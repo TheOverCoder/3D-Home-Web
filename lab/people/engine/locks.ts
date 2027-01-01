@@ -15,6 +15,8 @@ import { Skin, type Id } from './skin'
 const RING = 32
 const DOWN = 3
 const STEP = 1 / 120
+/** the longest time between two pictures that is gone through (seconds): what the head went in a longer one the hair goes with it */
+const LONGEST = 0.25
 /** the shortest that hangs (metres): a bun sits */
 const SHORT = 0.035
 /** how much slower than freely it swings: hairs rub on each other, and the air between them goes along with the head */
@@ -50,6 +52,9 @@ type Strand = {
   /** where each was told to be in the last frame and in this, and where it is and was */
   from: Vector3[]
   to: Vector3[]
+  /** how fast it was told to go at the end of the last frame, and of this (metres a second) */
+  was: Vector3[]
+  goes: Vector3[]
   x: Vector3[]
   v: Vector3[]
   /** how near to each solid a point may come: as near as it was sculpted, and as thick as it is there */
@@ -151,6 +156,8 @@ export class Locks {
         down,
         from: made(),
         to: made(),
+        was: made(),
+        goes: made(),
         x: made(),
         v: made(),
         own: 0,
@@ -174,7 +181,9 @@ export class Locks {
   }
   /** One frame, after the pose and its matrices. `skin`: a bone's way from where it was sculpted. `wind`: metres a second, each second. */
   step(s: Skeleton, dt: number, wind: Vector3, skin: (b: number) => Matrix4) {
-    const steps = Math.floor((this.left = Math.min(0.08, this.left + Math.max(0, dt))) / STEP)
+    const all = this.left + Math.max(0, dt)
+    const gone = Math.max(0, 1 - LONGEST / (all || 1))
+    const steps = Math.floor((this.left = Math.min(LONGEST, all)) / STEP)
     this.left -= steps * STEP
     if (!steps && !this.fresh) return
     this.t += steps * STEP
@@ -208,7 +217,24 @@ export class Locks {
           r.from[k].copy(r.to[k])
           r.x[k].copy(r.to[k])
           r.v[k].set(0, 0, 0)
+          r.goes[k].set(0, 0, 0)
         }
+      // (never the same way in less time: that would be a blow)
+      else if (gone)
+        for (let k = 0; k <= DOWN; k++) {
+          Q.copy(r.to[k]).sub(r.from[k]).multiplyScalar(gone)
+          r.from[k].add(Q)
+          r.x[k].add(Q)
+        }
+      for (let k = 0; k <= DOWN; k++) {
+        r.was[k].copy(r.goes[k])
+        if (steps) r.goes[k].copy(r.to[k]).sub(r.from[k]).divideScalar(steps * STEP) // prettier-ignore
+      }
+    }
+    // where a point is told to be on the way between two frames: a head does not change its speed at once (Hermite)
+    const told = (out: Vector3, r: Strand, k: number, u: number) => {
+      const [b, t] = [u * u * (3 - 2 * u), steps * STEP]
+      return out.copy(r.from[k]).lerp(r.to[k], b).addScaledVector(r.was[k], u * (1 - u) ** 2 * t).addScaledVector(r.goes[k], u * u * (u - 1) * t) // prettier-ignore
     }
     const force = wind.length()
     const stays = keeps ** (STEP * 60)
@@ -220,10 +246,10 @@ export class Locks {
         M.copy(r.to[0])
           .sub(r.from[0])
           .multiplyScalar(ALONG / (steps * STEP))
-        r.x[0].copy(r.from[0]).lerp(r.to[0], u)
+        told(r.x[0], r, 0, u)
         for (let k = 1; k <= DOWN; k++) {
           const [x, v] = [r.x[k], r.v[k]]
-          F.copy(r.from[k]).lerp(r.to[k], u)
+          told(F, r, k, u)
           if (!keeps) {
             // (nothing stays behind: it goes as it is told)
             x.addScaledVector(r.to[k], 1 / steps).addScaledVector(r.from[k], -1 / steps)
@@ -250,14 +276,20 @@ export class Locks {
           P0.copy(x)
           x.addScaledVector(v, STEP)
           // (where it grew it may be as near as it grew, elsewhere no nearer than it is thick)
-          const away = solid ? smooth(0.01, 0.04, F0.copy(r.from[k]).lerp(r.to[k], u).distanceTo(x) / size) : 0
-          if (solid)
+          // (the body stands where it is at the frame's end: a point that is on its way is put as far on, and not struck by it)
+          if (solid) {
+            told(F0, r, k, u)
+            const away = smooth(0.01, 0.04, F0.distanceTo(x) / size)
+            F0.sub(r.to[k])
+            x.sub(F0)
             for (let q = 0; q < limbs.length; q++) {
               const near = r.near[k * limbs.length + q]
               const least = (near + Math.max(0, Math.min(r.thick[k], LIES) - near) * away) * size
               const into = least - body.offOne(limbs[q], x, 0.01)
               if (into > 0) x.addScaledVector(body.out, into)
             }
+            x.add(F0)
+          }
           if (whole) {
             // (from the one over it as far as it grew: the lower one goes)
             const far = (r.down[k] - r.down[k - 1]) * size

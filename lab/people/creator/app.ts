@@ -25,6 +25,7 @@ import { Tailor } from '../../engines/clothes/tailor'
 import { actOf, charactersAt, loadClips, WAY_KINDS, waysIn, WAYS_OF, waysFor, type Rest, type WayKind, type What } from '../../engines/motion/engine'
 import { actFor } from '../engine/hands'
 import { offered, otherFor, suit } from './meet'
+import { Fitting, FACE, viewOf, WHOLE, type View } from './fitting'
 import { through } from './held'
 import { HOW, Stage } from './stage'
 
@@ -321,6 +322,39 @@ function pic(id: string, who = false) {
   box.style.backgroundPosition = `${((k % 10) / 9) * 100}% ${(Math.floor(k / 10) / (rows - 1)) * 100}%`
   return box
 }
+// ── whoever is here models what a gallery offers ──
+const fitting = new Fitting(stage, () => store, 'cut.js')
+/** A picture of this person, dressed by `to`; the catalogue's own stands in its place until it is drawn. */
+function modelled(to: (w: Me) => Me, view: View, box = el('span', { className: 'pic posed' }), how?: Values) {
+  const who = to(me)
+  return fitting.into(box, JSON.stringify({ ...who, name: '', moves: undefined, hold: undefined }), () => whole(who), view, how)
+}
+/** As they are now, doing this. */
+export const posed = (how: Values, face = false) => modelled((w) => w, face ? FACE : WHOLE, undefined, { ...howOf(me, how), age: howOf(me, {}).age })
+/** What lies over a thing is off while it is modelled, or there would be nothing to see of it. */
+const OVER: Partial<Record<Slot, readonly Slot[]>> = {
+  top: ['over', 'neck', 'back'],
+  bottom: ['over'],
+  neck: ['over'],
+  jewel: ['over', 'neck'],
+  socks: ['shoes'],
+  hair: ['hat'],
+  ears: ['hat'],
+  brows: ['hat'],
+  lashes: ['glasses'],
+}
+const inIt =
+  (s: Slot, id: string | null) =>
+  (w: Me): Me => {
+    const plain = !w.parts.top || w.parts.top.id === 'bare-torso'
+    const parts = { ...w.parts }
+    for (const o of OVER[s] ?? []) if (!(o === 'over' && plain && s !== 'top')) delete parts[o]
+    // (socks are seen under shorts, a thing on the ears under short hair)
+    const on = wear(cards, s === 'socks' ? wear(cards, parts, 'bottom', { id: 'shorts' }) : s === 'ears' && parts.hair ? { ...parts, hair: { id: 'crop' } } : parts, s, id ? { id } : null)
+    const mine = w.parts[s]
+    if (on[s] && mine?.id === id) on[s] = mine
+    return { ...w, parts: on }
+  }
 const hers = () => isGrown(me.figure) && isWoman(me.figure)
 const his = () => isGrown(me.figure) && !isWoman(me.figure)
 /** Who may go without a shirt. */
@@ -328,7 +362,7 @@ const bare = () => his() && !me.figure.went
 /** The parts of a slot, by their pictures; `none`: what it is called to go without. */
 function part(label: string, s: Slot, none: string | null, more: { only?: string[]; kinds?: readonly Kind[]; why?: string } = {}): Item {
   const now = me.parts[s]?.id
-  const options: Option[] = none ? [{ id: '', label: none }] : []
+  const options: Option[] = none ? [{ id: '', label: none, pic: () => modelled(inIt(s, null), viewOf(s, '')) }] : []
   for (const c of cards.values()) {
     if (c.slot !== s || (more.only && !more.only.includes(c.id))) continue
     // (what was sewn for them is no part of the catalogue: it is there while it is worn)
@@ -338,7 +372,7 @@ function part(label: string, s: Slot, none: string | null, more: { only?: string
     }
     // (what is a grown woman's or a grown man's is offered to them alone)
     if ((HERS.includes(c.id) && !hers()) || (HIS.includes(c.id) && !bare())) continue
-    options.push({ id: c.id, label: c.name, pic: () => pic(c.id) })
+    options.push({ id: c.id, label: c.name, pic: () => modelled(inIt(s, c.id), viewOf(s, c.id), pic(c.id)) })
   }
   return choice(label, now ?? (none ? '' : null), options, (id) => dress(s, id ? { id } : null), { id: `slot-${s}`, kinds: more.kinds, why: more.why })
 }
@@ -888,7 +922,7 @@ export const creator = {
     change({ parts, made: { ...me.made, [card.slot]: o } })
     return card
   },
-  async pose(part: { id: string; slot: Slot }, view: [number, number, number]) {
+  async pose(part: { id: string; slot: Slot }) {
     me = { ...PLAIN, parts: wear(cards, PLAIN.parts, part.slot, { id: part.id }) }
     if (part.slot === 'beard' || HIS.includes(part.id)) me.figure = { ...me.figure, frame: 1 }
     if (part.slot === 'socks') {
@@ -898,7 +932,8 @@ export const creator = {
     }
     if (['hat', 'glasses', 'ears'].includes(part.slot) && me.parts.hair) me.parts.hair = { id: 'crop' }
     await wait()
-    stage.look(...view)
+    const [side, y, high, x] = viewOf(part.slot, part.id)
+    stage.look(side, y, high, x)
   },
   async portrait(who: string) {
     me = structuredClone(WISHES[who])

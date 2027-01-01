@@ -36,6 +36,7 @@ const HIDES: Record<string, string> = {
   'load soft+length': 'what is hard draws no seam',
   'load gravity+volume': 'it shrinks towards its middle',
   'skirt first+rest': 'the hand is in the leg, and so on the cloth there',
+  'skirt first+inertia': 'the hand is in the cloth, and takes it on with her',
   'skirt length+contact': 'it stretches away from the legs',
 }
 

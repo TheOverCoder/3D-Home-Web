@@ -121,7 +121,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 .pics { display: grid; grid-template-columns: repeat(auto-fill,minmax(82px,1fr)); gap: var(--s-4); }
 .pics button { display: grid; justify-items: center; align-content: start; gap: var(--s-2); border-radius: var(--r-3); padding: var(--s-2) var(--s-2) var(--s-3); font-size: var(--t-1); min-height: 64px; }
 .pics .why { align-content: center; }
-.pic { display: block; width: 100%; aspect-ratio: 7/8; border-radius: var(--r-2); background: var(--sheet) url(pictures.jpg); }
+.pic { display: block; width: 100%; aspect-ratio: 7/8; border-radius: var(--r-2); background: var(--sheet) url(pictures.jpg); position: relative; overflow: hidden; }
+.pic.posed { background: var(--sky); }
+.worn { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 30%,var(--shine),transparent 62%),var(--sky); animation: in var(--slow) ease-out; }
+@keyframes in { from { opacity: 0; } }
 .dot { width: var(--tap); padding: 0; border-radius: 50%; }
 .dot, .dot[aria-pressed=true] { background: var(--c); background-clip: padding-box; border: 4px solid transparent; box-shadow: var(--ring); }
 .dot[aria-pressed=true] { border-color: var(--on); }

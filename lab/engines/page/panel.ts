@@ -35,7 +35,11 @@ export class Panel<T> {
     readonly tools: () => void,
     seed?: number,
     /** what only this engine has: what is always seen, and parts of its own */
-    readonly own: { head?: () => Item[]; parts?: Readonly<Record<string, () => Item[]>> } = {},
+    readonly own: {
+      head?: () => Item[]
+      parts?: Readonly<Record<string, () => Item[]>>
+      /** a picture of a row's option */ pic?: (row: Row, id: string, now: Values) => (() => Node) | undefined
+    } = {},
   ) {
     this.board = new Board({
       tab: e.id,
@@ -123,7 +127,11 @@ export class Panel<T> {
     const id = { id: r.key }
     if (r.kind === 'range') return range(r.label, v as number, [r.min, r.max], TEXT[r.as ?? (r.step ? 'n' : '%')] ?? TEXT.n, set, { ...id, step: r.step, usual: usual(this.e.rows)[r.key] as number })
     if (r.kind === 'toggle') return toggle(r.label, v as boolean, set, id)
-    if (r.kind === 'choice') return choice(r.label, v as string, r.options, set, id)
+    if (r.kind === 'choice') {
+      const pic = this.own.pic
+      const l = choice(r.label, v as string, r.options, set, id)
+      return pic ? { ...l, options: l.options.map((o) => ({ ...o, pic: pic(r, o.id, this.now.values) })) } : l
+    }
     return colour(r.label, v as string, r.from, set, id)
   }
   private fields(group: string): Item[] {

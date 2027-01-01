@@ -364,7 +364,8 @@ export class Stage {
     let dt = 0
     if (this.person) {
       const p = this.person
-      const real = Math.min(0.1, Math.max(0, now - this.swung))
+      const gone = Math.max(0, now - this.swung)
+      const real = Math.min(0.1, gone)
       this.swung = now
       // (with a clock of their own a hand moves them, also where the device asks for less motion)
       const still = this.still && !this.clock
@@ -380,7 +381,7 @@ export class Stage {
         this.stands(this.guest.person, this.guest.mover)
         this.present()
         this.guest.person.root.updateWorldMatrix(true, true)
-        if (!still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, dt)
+        if (!still) this.guest.person.sway.step(this.guest.person.mesh.skeleton, this.clock ? dt : gone)
         const g = this.guest.mover.act
         this.guest.alive.step(now, this.mood === 'calm' ? (MOODS[g?.mood ?? 'happy'] ?? FACES[g?.mood ?? ''] ?? MOODS.happy) : MOODS[this.mood], false)
       } else {
@@ -392,7 +393,8 @@ export class Stage {
       p.root.updateWorldMatrix(true, true)
       this.hands?.step(still ? 0 : dt)
       const act = this.mover.act
-      if (!still) p.sway.step(p.mesh.skeleton, dt)
+      // (what hangs is told how long it truly was)
+      if (!still) p.sway.step(p.mesh.skeleton, this.clock ? dt : gone)
       const mood = this.mood === 'calm' ? (MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm) : MOODS[this.mood]
       if (still) p.face.set(mood)
       else this.alive?.step(now, mood, !!act?.talks)

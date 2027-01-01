@@ -94,30 +94,6 @@ if (does('pictures')) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
   const at = `http://127.0.0.1:${server.address().port}/`
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-  // [side, height, how much of it, sideways]
-  const VIEW = {
-    top: [0.35, 1.2, 0.86],
-    bottom: [0.35, 0.56, 1.24],
-    over: [0.35, 1.06, 1.12],
-    neck: [0.2, 1.32, 0.62],
-    shoes: [0.75, 0.1, 0.42],
-    socks: [0.6, 0.18, 0.5],
-    hair: [0.55, 1.6, 0.58],
-    beard: [0.35, 1.58, 0.36],
-    hat: [0.4, 1.63, 0.56],
-    glasses: [0.3, 1.62, 0.32],
-    ears: [0.8, 1.57, 0.3],
-    brows: [0, 1.645, 0.2],
-    lashes: [0.15, 1.63, 0.2],
-    nails: [0.9, 0.745, 0.2, 0.08],
-    pierce: [0.3, 1.6, 0.26],
-    hands: [0.9, 0.82, 0.4, 0.2],
-    wrist: [0.9, 0.88, 0.34, 0.2],
-    jewel: [0.2, 1.36, 0.42],
-    back: [2.4, 1.15, 0.9],
-  }
-  // (small on an ear; a bib with the trousers)
-  const OWN = { dungarees: [0.35, 0.72, 1.5], pinafore: [0.35, 0.72, 1.5], 'ear-studs': [1.25, 1.57, 0.19, 0.16], 'hearing-aid': [1.25, 1.59, 0.19, 0.16] }
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } })
   await page.goto(at)
   await page.waitForFunction(() => window.creator?.stage.person, null, { timeout: 60000 })
@@ -135,7 +111,7 @@ if (does('pictures')) {
     shots.push((await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: 210, height: 240 } })).toString('base64'))
   }
   for (const j of jobs.parts) {
-    await page.evaluate(async ([part, view]) => window.creator.pose(part, view), [j, OWN[j.id] ?? VIEW[j.slot]])
+    await page.evaluate(async (part) => window.creator.pose(part), j)
     await shoot()
   }
   for (const k of jobs.people) {
