@@ -220,7 +220,15 @@ export class World {
         b.w.multiplyScalar(turns ? keeps : 0)
         b.v.y -= g * h
         if (thick) {
-          const k = keptInAir(b.kg, b.face * thick, t[0].copy(b.v).setX(b.v.x - wind).length(), h)
+          const k = keptInAir(
+            b.kg,
+            b.face * thick,
+            t[0]
+              .copy(b.v)
+              .setX(b.v.x - wind)
+              .length(),
+            h,
+          )
           b.v.set(wind + (b.v.x - wind) * k, b.v.y * k, b.v.z * k)
         }
         if (wet) this.swim(b, g * wet, h)
@@ -462,7 +470,11 @@ export class World {
   }
   /** who is held feels what was pushed into it */
   private feels(c: Touch, r: Vector3, p: Vector3) {
-    for (const [o, k] of [[c.a, 1], [c.b, -1]] as const) { // prettier-ignore
+    for (const [o, k] of [
+      [c.a, 1],
+      [c.b, -1],
+    ] as const) {
+      // prettier-ignore
       if (!o.held) continue
       o.push.addScaledVector(p, k)
       o.pushAt.copy(r).add(c.b.at)
@@ -623,7 +635,12 @@ function rimsOf(a: Body, to: Vector3) {
   const r = Math.hypot(to.x, to.z)
   const [c, s] = r > 1e-3 * Math.abs(to.y) + 1e-9 ? [to.x / r, to.z / r] : [1, 0]
   for (const [k, p] of RIMS.entries()) {
-    const [x, z] = [[c, s], [-s, c], [-c, -s], [s, -c]][k & 3]
+    const [x, z] = [
+      [c, s],
+      [-s, c],
+      [-c, -s],
+      [s, -c],
+    ][k & 3]
     p.set(x * a.size.x, k < 4 ? -a.size.y : a.size.y, z * a.size.x)
   }
   return RIMS

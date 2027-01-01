@@ -4,7 +4,7 @@ import { isGrown, isWoman } from '../../people/engine/touches'
 import type { Act } from './act'
 import type { Manner } from './gait'
 import { IN, type Pose } from './pose'
-import { on } from '../../physics/switch'
+import { much } from '../../physics/switch'
 
 // How a body shows that what it carries is heavy for it. The one number is the share of all they have that the thing asks
 // (src/life/load.ts); here it becomes what an onlooker reads weight by: first how long the lift takes, then short slow
@@ -18,9 +18,9 @@ const line = (at: readonly (readonly [number, number])[], x: number) => {
   return va + ((vb - va) * (x - a)) / (b - a)
 }
 /** How much of the marks of weight is on (0 to 1): none in one hand, a little with two, most of it from `heavy` on. */
-export const marks = (share: number) => line([[0.15, 0], [0.4, 0.5], [0.7, 0.85], [1, 1]], on('effort') ? share : 0) // prettier-ignore
+export const marks = (share: number) => line([[0.15, 0], [0.4, 0.5], [0.7, 0.85], [1, 1]], share * much('effort')) // prettier-ignore
 /** Seconds from the hands on it until it is carried: the pause before it leaves the ground is most of what grows. */
-export const liftSecs = (share: number) => line([[0.15, 0], [0.2, 1.3], [0.4, 2.4], [0.7, 3.8], [1, 5]], on('effort') ? share : 0) // prettier-ignore
+export const liftSecs = (share: number) => line([[0.15, 0], [0.2, 1.3], [0.4, 2.4], [0.7, 3.8], [1, 5]], share * much('effort')) // prettier-ignore
 /** The way someone goes under a load: short low steps on feet set wider, the weight from foot to foot, a hard breath. */
 export function laden(m: Manner, k: number): Manner {
   if (k <= 0) return m
@@ -78,7 +78,7 @@ export const liftOf = (carry: Act | undefined): string | null => {
   return !carry?.upper || !h || h.one || carry.id === 'barrow' ? null : h.hand === 'both' ? 'lift' : 'lift-one'
 }
 /** How fast a body goes under it against its own walk: the writer's own rule. */
-export const paceUnder = (share: number) => paceWith(on('effort') ? share : 0)
+export const paceUnder = (share: number) => paceWith(share * much('effort'))
 
 /** A figure of ../../people/engine/people.ts, as much of it as strength comes of. */
 type Figure = Pick<Whole, 'height' | 'age' | 'frame' | 'weight' | 'muscle' | 'is' | 'went'>

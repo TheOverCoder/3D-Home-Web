@@ -24,9 +24,13 @@ export const castOf = (s: AnyScene): readonly Part[] => ('cast' in s ? s.cast : 
 const C = (id: string, ...colors: string[]) => (colors.length ? { id, colors } : { id })
 /** how each of a cast is dressed, by what the scene says of them */
 const DRESS: Record<string, Wish['parts']> = {
-  skirt: { hair: C('bob'), top: C('tee-in', '#f4ecdc', '#c8473f', '#f4ecdc'), bottom: C('skirt-knee', '#3f6f8f', '#3f6f8f', '#2c5068'), shoes: C('flats', '#5a3a40', '#2a1c1e') },
-  hair: { hair: C('long'), top: C('tee-in', '#c8473f', '#f4ecdc', '#c8473f'), bottom: C('jeans', '#2f3f5c', '#b98a4a', '#5a3820'), shoes: C('trainers', '#3a4a5a', '#f3efe6', '#f3efe6') },
   plain: { hair: C('bob'), top: C('tee-in', '#f4ecdc', '#3f6f8f', '#f4ecdc'), bottom: C('jeans', '#2f3f5c', '#b98a4a', '#5a3820'), shoes: C('trainers', '#3a4a5a', '#f3efe6', '#f3efe6') },
+}
+/** `skirt-long`, `hair-bob`: that very part of the wardrobe, and the rest plain */
+function dressOf(says: string): Wish['parts'] {
+  if (says.startsWith('skirt')) return { ...DRESS.plain, bottom: C(says, '#3f6f8f', '#3f6f8f', '#2c5068'), shoes: C('flats', '#5a3a40', '#2a1c1e') }
+  if (says.startsWith('hair')) return { ...DRESS.plain, hair: C(says.slice(5)), top: C('tee-in', '#c8473f', '#f4ecdc', '#c8473f') }
+  return DRESS[says]
 }
 /** Someone for a part of a scene: the build that it was measured on, dressed. */
 export function dressed(store: Store, p: Part): Promise<Person> {
@@ -36,7 +40,7 @@ export function dressed(store: Store, p: Part): Promise<Person> {
     moves: undefined,
     touches: undefined,
     figure: { ...like.figure, ...BODIES[p.body] },
-    parts: { ...DRESS[p.says], ...(p.body === 'child' && { hair: C('bob') }) },
+    parts: { ...dressOf(p.says), ...(p.body === 'child' && { hair: C('bob') }) },
   } as Wish
   return assemble(store, person(`law ${p.body} ${p.says}`, wish))
 }
@@ -142,22 +146,27 @@ class Drawn {
   /** the ropes */
   private readonly ropes: (() => void)[]
   private tied() {
-    return this.world.ties.filter((r) => r.long > 0).map((r) => { // prettier-ignore
-      const rope = build(one(lathe([[0, -0.5], [0.005, -0.5], [0.005, 0.5], [0, 0.5]], { seg: 6 }).fill(COLOUR.cotton), 'cloth')) // prettier-ignore
-      this.built.push(rope)
-      this.root.add(rope.root)
-      const [b, c] = [this.world.of(r.id), r.to ? this.world.of(r.to) : null]
-      const [p, q] = [new THREE.Vector3(), new THREE.Vector3()]
-      return () => {
-        p.set(...r.on).applyQuaternion(b.q).add(b.at)
-        q.set(...r.from)
-        if (c) q.applyQuaternion(c.q).add(c.at)
-        rope.root.position.copy(p).add(q).multiplyScalar(0.5)
-        q.sub(p)
-        rope.root.scale.set(1, q.length(), 1)
-        rope.root.quaternion.setFromUnitVectors(UP, q.normalize())
-      }
-    })
+    return this.world.ties
+      .filter((r) => r.long > 0)
+      .map((r) => {
+        // prettier-ignore
+        const rope = build(one(lathe([[0, -0.5], [0.005, -0.5], [0.005, 0.5], [0, 0.5]], { seg: 6 }).fill(COLOUR.cotton), 'cloth')) // prettier-ignore
+        this.built.push(rope)
+        this.root.add(rope.root)
+        const [b, c] = [this.world.of(r.id), r.to ? this.world.of(r.to) : null]
+        const [p, q] = [new THREE.Vector3(), new THREE.Vector3()]
+        return () => {
+          p.set(...r.on)
+            .applyQuaternion(b.q)
+            .add(b.at)
+          q.set(...r.from)
+          if (c) q.applyQuaternion(c.q).add(c.at)
+          rope.root.position.copy(p).add(q).multiplyScalar(0.5)
+          q.sub(p)
+          rope.root.scale.set(1, q.length(), 1)
+          rope.root.quaternion.setFromUnitVectors(UP, q.normalize())
+        }
+      })
   }
   drop() {
     for (const b of this.built) discard(b)
@@ -199,8 +208,7 @@ export class Showing {
     if ('world' in this.run) {
       const drawn = this.bench(this.run as Bench)
       this.after = () => drawn.step()
-    }
-    else this.root.add((this.run as Place).root)
+    } else this.root.add((this.run as Place).root)
   }
   /** Plain things: each its look, moved as the world moves it. */
   private bench({ world, looks }: { world: World; looks: Record<string, string> }) {

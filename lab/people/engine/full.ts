@@ -1,7 +1,7 @@
 import { BufferAttribute, Matrix4, Vector3, type BufferGeometry, type Mesh, type Object3D } from 'three'
 import type { Bone as BoneName } from '../bones'
 import { G } from '../../physics/formulas'
-import { on } from '../../physics/switch'
+import { much, on } from '../../physics/switch'
 import { PALM, ROUND, TIP } from './cage'
 
 // A full sack in two hands is not a stone: what is in it is heavy and gives. It is carried where the hands are under it, hangs
@@ -112,7 +112,9 @@ export class Full {
     const { rest, to, x, v, plates, who, last } = this
     const size = who.info.tall
     platesOf(who.bones, who.info.joints, size, plates)
-    const [falls, keeps, soft, solid] = [on('gravity'), on('inertia'), on('soft'), on('contact')]
+    const [falls, keeps, gives, solid] = [much('gravity'), much('inertia'), much('soft'), on('contact')]
+    const soft = gives > 0
+    const stays = keeps ** (STEP * 60)
     const jumps = this.fresh || P.setFromMatrixPosition(frame).distanceTo(Q.setFromMatrixPosition(last)) > 0.4
     for (let k = 0; k < N; k++) {
       const was = P.copy(rest[k]).applyMatrix4(jumps ? frame : last)
@@ -120,11 +122,11 @@ export class Full {
       // (what is on a hand is held by it, what is away from both only by the grain between)
       let held = 0
       for (let s = 0; s < 4; s += 2) held = Math.max(held, Math.exp(-to[k].distanceToSquared(plates[s].at) / (NEAR * NEAR * 1.44)))
-      const own = GIVES * (1 + HARD * held)
+      const own = (GIVES * (1 + HARD * held)) / (gives || 1)
       const rub = 2 * RUBS * Math.sqrt(own)
       if (jumps || !soft) {
         x[k].copy(to[k])
-        if (soft && falls) x[k].y -= G / own
+        if (soft) x[k].y -= (G * falls) / own
         v[k].set(0, 0, 0)
         continue
       }
@@ -139,8 +141,8 @@ export class Full {
           .addScaledVector(go, n / steps)
           .sub(x[k])
           .multiplyScalar(own)
-        if (falls) Q.y -= G
-        v[k].addScaledVector(Q, STEP)
+        Q.y -= G * falls
+        v[k].multiplyScalar(stays).addScaledVector(Q, STEP)
         if (keeps) v[k].addScaledVector(Q.copy(v[k]).sub(V), -rub * STEP)
         x[k].addScaledVector(v[k], STEP)
       }

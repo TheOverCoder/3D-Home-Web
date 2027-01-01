@@ -23,9 +23,10 @@ type What = {
 }
 const mm = (m: number) => `${(m * 1000).toFixed(0)} מ״מ`
 const deg = (v: number) => `${((v * 180) / Math.PI).toFixed(1)} מעלות`
-const stops = ({ gap, on }: Seen, where: string): Claim => ({
+/** `gives`: how far what is soft sinks in before it is stopped */
+const stops = ({ gap, on }: Seen, where: string, gives = 0.012): Claim => ({
   says: `הוא נעצר על ${where}, לא באוויר ולא בפנים`,
-  ok: on && Math.abs(gap) < 0.012,
+  ok: on && gap < 0.012 && gap > -gives,
   got: on ? (gap < 0 ? `נכנס ${mm(-gap)}` : `רווח ${mm(gap)}`) : 'לא נגע בה',
   needs: ['gravity', 'contact'],
 })
@@ -58,11 +59,7 @@ const KINDS: What[] = [
     look: 'ball',
     on: 'head',
     high: 1,
-    claims: (q) => [
-      stops(q, 'הראש'),
-      { says: 'הכדור קופץ ממנו חזרה למעלה', ok: q.up > 0.1, got: cm(q.up), needs: ['bounce', 'contact', 'gravity'] },
-      startles(q),
-    ],
+    claims: (q) => [stops(q, 'הראש'), { says: 'הכדור קופץ ממנו חזרה למעלה', ok: q.up > 0.1, got: cm(q.up), needs: ['bounce', 'contact', 'gravity'] }, startles(q)],
   },
   {
     kind: 'שק על הכתף',
@@ -72,7 +69,7 @@ const KINDS: What[] = [
     on: 'shoulder',
     high: 0.2,
     claims: (q) => [
-      stops(q, 'הכתף'),
+      stops(q, 'הכתף', 0.02),
       { says: 'הברכיים מתקפלות תחתיו', ok: q.most.knees > 0.01, got: `היא יורדת ${cm(q.most.knees)}`, needs: ['recoil', 'contact', 'gravity'] },
       { says: 'והגוף נוטה לצד שלו', ok: q.most.trunk > 0.02, got: deg(q.most.trunk), needs: ['recoil', 'contact', 'gravity'] },
       startles(q),
@@ -103,11 +100,19 @@ function gapOf(a: Actor, world: World, it: WorldBody): number {
   if (a.mesh) for (let k = a.mesh.geometry.attributes.position.count - 1; k >= 0; k--) see(a.mesh.getVertexPosition(k, P).applyMatrix4(a.mesh.matrixWorld))
   else
     for (const b of world.bodies)
-      if (LIMBS.some((l) => l.id === b.id)) for (let k = -1; k <= 1; k += 0.05) see(P.set(0, k * (b.size.y - b.size.x), 0).applyQuaternion(b.q).add(b.at), b.size.x)
+      if (LIMBS.some((l) => l.id === b.id))
+        for (let k = -1; k <= 1; k += 0.05)
+          see(
+            P.set(0, k * (b.size.y - b.size.x), 0)
+              .applyQuaternion(b.q)
+              .add(b.at),
+            b.size.x,
+          )
   return least
 }
 const [P, N] = [new Vector3(), new Vector3()]
-export const HIT: readonly PeopleScene[] = KINDS.map((q, k) =>
+export const HIT: readonly PeopleScene[] = KINDS.map(
+  (q, k) =>
   people(k ? `person-${k + 1}` : 'person', 'נופל על אדם', q.says, 2.6, [{ body: 'slim', says: 'plain', how: {} }], ([a]) => {
     const world = new World([{ id: 'ground', is: 'stone', kg: 1, size: [4, 0.1, 4], at: [0, -0.1, 0], held: true, earth: true }])
     const struck = new Struck(a.who, world, KG, a.mesh)

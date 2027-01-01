@@ -71,9 +71,16 @@ const FALL = bench(
         high > 0.1
           ? { says: 'הכד נשבר על האבן', ok: cup.broken, got: cup.broken ? 'נשבר' : met(cup) ? 'שלם' : 'לא הגיע', needs: ['gravity', 'inertia', 'contact', 'blow', 'strength'] }
           : { says: 'מגובה נמוך הכד שלם גם על האבן', ok: !cup.broken && cup.at.y > 0.05 && met(cup), got: cup.broken ? 'נשבר' : met(cup) ? 'שלם' : 'לא הגיע', needs: ['gravity', 'contact'] },
-        { says: 'על הכרית הוא שלם', ok: !two.broken && met(two) && two.at.y > -0.15, got: two.broken ? 'נשבר' : met(two) ? 'שלם' : 'לא נח על הכרית', needs: high > 0.1 ? ['soft', 'contact', 'gravity'] : ['contact', 'gravity'] },
+        {
+          says: 'על הכרית הוא שלם',
+          ok: !two.broken && met(two) && two.at.y > -0.15,
+          got: two.broken ? 'נשבר' : met(two) ? 'שלם' : 'לא נח על הכרית',
+          needs: high > 0.1 ? ['soft', 'contact', 'gravity'] : ['contact', 'gravity'],
+        },
         { says: 'כף העץ שלמה גם על האבן', ok: !spoon.broken && met(spoon), got: spoon.broken ? 'נשברה' : met(spoon) ? 'שלמה' : 'לא הגיעה', needs: ['contact', 'gravity'] },
-        ...(high < 1 ? [{ says: `השק שוקע בכרית ${cm(book)}, כמו בנוסחה`, ok: near(w.of('sack').deep, book, 0.12), got: cm(w.of('sack').deep), needs: ['soft', 'gravity', 'contact'] } satisfies Claim] : []),
+        ...(high < 1
+          ? [{ says: `השק שוקע בכרית ${cm(book)}, כמו בנוסחה`, ok: near(w.of('sack').deep, book, 0.12), got: cm(w.of('sack').deep), needs: ['soft', 'gravity', 'contact'] } satisfies Claim]
+          : []),
       ]
     },
   }),
@@ -199,8 +206,18 @@ const SHARE = bench(
             ends,
           ]
         return [
-          { says: `אחרי הפגיעה הנפגע זז ${mps(bb)}, כמו בנוסחה`, ok: !!hit && Math.abs(vb1 - bb) < 0.12, got: mps(vb1), needs: ka === kb ? ['contact', 'inertia', 'bounce'] : ['share', 'contact', 'inertia'] },
-          { says: `והפוגע ${mps(ba)}${ba < 0 ? ', אחורה' : ''}`, ok: !!hit && Math.abs(va1 - ba) < 0.12, got: mps(va1), needs: ka === kb ? ['contact', 'inertia', 'bounce'] : ['share', 'contact', 'inertia'] },
+          {
+            says: `אחרי הפגיעה הנפגע זז ${mps(bb)}, כמו בנוסחה`,
+            ok: !!hit && Math.abs(vb1 - bb) < 0.12,
+            got: mps(vb1),
+            needs: ka === kb ? ['contact', 'inertia', 'bounce'] : ['share', 'contact', 'inertia'],
+          },
+          {
+            says: `והפוגע ${mps(ba)}${ba < 0 ? ', אחורה' : ''}`,
+            ok: !!hit && Math.abs(va1 - ba) < 0.12,
+            got: mps(va1),
+            needs: ka === kb ? ['contact', 'inertia', 'bounce'] : ['share', 'contact', 'inertia'],
+          },
           ends,
         ]
       },
@@ -221,11 +238,7 @@ const AIR = bench(
     const [FROM, HIGH] = [[-0.45, 0.2], 2]
     let [at, speed] = [0, 0]
     return {
-      things: [
-        ground(0.9),
-        { id: 'feather', is: 'paper', ...feather, size: [0.06, 0.004, 0.012], at: [FROM[0], HIGH, 0] },
-        { ...ball('ball', 'cotton', 0.4, 0.1, FROM[1], HIGH + 0.1), face: 0.03 },
-      ],
+      things: [ground(0.9), { id: 'feather', is: 'paper', ...feather, size: [0.06, 0.004, 0.012], at: [FROM[0], HIGH, 0] }, { ...ball('ball', 'cotton', 0.4, 0.1, FROM[1], HIGH + 0.1), face: 0.03 }],
       looks: { feather: 'feather', ball: 'ball' },
       wind,
       each: (w) => {
@@ -356,7 +369,19 @@ const TOPPLE = bench(
     return {
       things:
         what === 'row'
-          ? [ground(0.95), ...Array.from({ length: N }, (_, k): Thing => ({ id: `d${k}`, is: 'wood', kg: 0.3, size: [0.015, 0.12, 0.06], at: [-0.6 + k * 0.13, 0.12, 0], touch: 30, v: [0, 0, 0], spin: [0, 0, 0] }))]
+          ? [
+              ground(0.95),
+              ...Array.from({ length: N }, (_, k): Thing => ({
+                id: `d${k}`,
+                is: 'wood',
+                kg: 0.3,
+                size: [0.015, 0.12, 0.06],
+                at: [-0.6 + k * 0.13, 0.12, 0],
+                touch: 30,
+                v: [0, 0, 0],
+                spin: [0, 0, 0],
+              })),
+            ]
           : [ground(1.3), ...Array.from({ length: N }, (_, k) => box(`d${k}`, 1, 0.09, 0.2, k * 0.18)), ball('ball', 'iron', 3, 0.07, -1.5, 0.62)],
       looks: Object.fromEntries(Array.from({ length: N }, (_, k) => [`d${k}`, what === 'row' ? 'board' : 'crate'])),
       each: (w) => {
@@ -431,7 +456,12 @@ const LEVER = bench(
             ]
           : [
               { says: 'הקרש נשאר ישר', ok: most < 4, got: `נטה ${deg(most)}`, needs: [] },
-              { says: `6 קילו × ${cm(da)} = 3 קילו × ${cm(db)}`, ok: near(ka * da, kb * db, 0.01) && Math.abs(h.at.y - 0.33) < 0.05 && h.force > 0, got: `הכבד בגובה ${cm(h.at.y - 0.09)}`, needs: ['contact'] },
+              {
+                says: `6 קילו × ${cm(da)} = 3 קילו × ${cm(db)}`,
+                ok: near(ka * da, kb * db, 0.01) && Math.abs(h.at.y - 0.33) < 0.05 && h.force > 0,
+                got: `הכבד בגובה ${cm(h.at.y - 0.09)}`,
+                needs: ['contact'],
+              },
             ]
       },
     }
@@ -457,7 +487,9 @@ const ROPE = bench(
       things:
         what === 'two'
           ? [0, 1].map((k) => ball(`b${k}`, 'iron', 3, 0.05, (k - 0.5) * 0.8 + Math.sin(A) * LONG[k], HANG - Math.cos(A) * LONG[k]))
-          : [ground(2), ball('b0', 'iron', 30, 0.11, -0.35 - 1.1 * Math.sin(0.95), HANG - 1.1 * Math.cos(0.95)), ...[0, 1, 2, 3, 4, 5].map((k) => box(`c${k}`, 3, 0.1, 0, k * 0.2))].map((o) => (o.id[0] === 'c' ? { ...o, size: [0.1, 0.1, 0.22] as const } : o)),
+          : [ground(2), ball('b0', 'iron', 30, 0.11, -0.35 - 1.1 * Math.sin(0.95), HANG - 1.1 * Math.cos(0.95)), ...[0, 1, 2, 3, 4, 5].map((k) => box(`c${k}`, 3, 0.1, 0, k * 0.2))].map((o) =>
+              o.id[0] === 'c' ? { ...o, size: [0.1, 0.1, 0.22] as const } : o,
+            ),
       ties:
         what === 'two' ? [0, 1].map((k): Tie => ({ id: `b${k}`, on: [0, 0, 0], from: [(k - 0.5) * 0.8, HANG, 0], long: LONG[k] })) : [{ id: 'b0', on: [0, 0, 0], from: [-0.35, HANG, 0], long: 1.1 }],
       looks: Object.fromEntries([0, 1, 2, 3, 4, 5].map((k) => [`c${k}`, 'crate'])),
@@ -478,7 +510,12 @@ const ROPE = bench(
         }
         const beat = over.map((l) => (l.length > 1 ? (l[l.length - 1] - l[0]) / (l.length - 1) : 0))
         return [
-          ...LONG.map((q, k): Claim => ({ says: `${cm(q)}: הלוך וחזור ב־${swings(q).toFixed(2)} שניות, כמו בנוסחה`, ok: near(beat[k], swings(q), 0.03), got: beat[k] ? `${beat[k].toFixed(2)} שניות` : 'לא מתנדנד', needs: ['gravity', 'inertia', 'length'] })),
+          ...LONG.map((q, k): Claim => ({
+            says: `${cm(q)}: הלוך וחזור ב־${swings(q).toFixed(2)} שניות, כמו בנוסחה`,
+            ok: near(beat[k], swings(q), 0.03),
+            got: beat[k] ? `${beat[k].toFixed(2)} שניות` : 'לא מתנדנד',
+            needs: ['gravity', 'inertia', 'length'],
+          })),
           whole,
         ]
       },
@@ -505,7 +542,9 @@ const FLOAT = bench(
     return {
       things: [
         { ...ground(0.85), at: [0, -0.75, 0], is: 'stone' },
-        ...(what === 'three' ? all.map(([is, d], k): Thing => ({ id: is, is, kg: d * room, size: [s, s, s], at: [(k - 1) * 0.5, 0.35, 0], turn: [0, 0, 0.25] })) : [{ id: 'raft', is: 'wood', kg, size: raft, at: [0, 0.03, 0], touch: 200 } as Thing, box('crate', load, 0.1, 0, 0.1)]),
+        ...(what === 'three'
+          ? all.map(([is, d], k): Thing => ({ id: is, is, kg: d * room, size: [s, s, s], at: [(k - 1) * 0.5, 0.35, 0], turn: [0, 0, 0.25] }))
+          : [{ id: 'raft', is: 'wood', kg, size: raft, at: [0, 0.03, 0], touch: 200 } as Thing, box('crate', load, 0.1, 0, 0.1)]),
       ],
       looks: { crate: 'crate', raft: 'board', ice: 'ice' },
       water: { high: 0, from: -0.85, to: 0.85 },
@@ -530,7 +569,12 @@ const FLOAT = bench(
           const b = w.of(is)
           const under = Math.min(1, Math.max(0, (s - b.at.y) / (2 * s)))
           return d < 1
-            ? { says: `${name}: ${Math.round(d * 100)}% ממנו במים, כמו בנוסחה`, ok: Math.abs(under - d) < 0.05 && roomOf(b) > 0, got: `${Math.round(under * 100)}%`, needs: ['float', ...(d < 0.9 ? (['gravity'] as const) : [])] }
+            ? {
+                says: `${name}: ${Math.round(d * 100)}% ממנו במים, כמו בנוסחה`,
+                ok: Math.abs(under - d) < 0.05 && roomOf(b) > 0,
+                got: `${Math.round(under * 100)}%`,
+                needs: ['float', ...(d < 0.9 ? (['gravity'] as const) : [])],
+              }
             : { says: `${name} שוקע עד הקרקעית`, ok: b.at.y < -0.4 && b.at.y > -0.7, got: cm(b.at.y), needs: ['gravity', 'contact'] }
         })
       },

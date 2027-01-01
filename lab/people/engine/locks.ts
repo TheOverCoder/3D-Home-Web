@@ -2,7 +2,7 @@ import { Bone, Vector3, type Matrix4, type Skeleton } from 'three'
 import { BONES, type Bone as BoneName } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { G } from '../../physics/formulas'
-import { on } from '../../physics/switch'
+import { much, on } from '../../physics/switch'
 
 // Long hair, tails and plaits. Round the head hang strands, each a chain of a few points from where the hair leaves the head
 // down to its tip: a point goes on when the head stops (its inertia), falls back under what it hangs from (its weight), is
@@ -131,8 +131,8 @@ export class Locks {
     if (!steps && !this.fresh) return
     this.t += steps * STEP
     const size = s.bones[0].matrixWorld.getMaxScaleOnAxis()
-    const [falls, keeps, air, whole, solid] = [on('gravity'), on('inertia'), on('air'), on('length'), on('contact')]
-    const blows = wind.lengthSq() > 0 && on('wind')
+    const [falls, keeps, air, whole, solid] = [much('gravity'), much('inertia'), much('air'), on('length'), on('contact')]
+    const blows = wind.lengthSq() > 0 ? much('wind') : 0
     const head = skin(B('head'))
     // hair falls towards the ground when the head bends, half way (it is held by the rest of it); not of one who lies
     const e = head.elements
@@ -155,6 +155,7 @@ export class Locks {
         }
     }
     const force = wind.length()
+    const stays = keeps ** (STEP * 60)
     for (let n = 1; n <= steps; n++) {
       const u = n / steps
       for (const [j, r] of this.strands.entries()) {
@@ -168,18 +169,19 @@ export class Locks {
           const [x, v] = [r.x[k], r.v[k]]
           const long = r.down[k] * size
           // (it swings as long as it is)
-          const own = falls ? Math.min(260, (1.5 * G) / Math.max(0.05, long)) : 0
+          const own = Math.min(260, (1.5 * G * falls) / Math.max(0.05, long))
           F.copy(r.from[k]).lerp(r.to[k], u)
           if (!keeps) {
-            v.set(0, 0, 0)
+            // (nothing stays behind: it goes as it is told)
             x.addScaledVector(r.to[k], 1 / steps).addScaledVector(r.from[k], -1 / steps)
           }
+          v.multiplyScalar(stays)
           F.sub(x).multiplyScalar(own)
-          if (air) F.addScaledVector(Q.copy(v).sub(M), -DRAG * Math.sqrt((1.5 * G) / Math.max(0.05, long)))
+          if (air) F.addScaledVector(Q.copy(v).sub(M), -DRAG * air * Math.sqrt((1.5 * G) / Math.max(0.05, long)))
           if (blows) {
             // (no gust is the same on two of them, and the tips stand out to it)
             const [a, b] = [this.t * 7.3 + j * 2.1, this.t * 11.7 + j * 4.7]
-            const g = (0.35 + (0.65 * k) / DOWN) * (0.8 + 0.3 * Math.sin(a) + 0.25 * Math.sin(b))
+            const g = blows * (0.35 + (0.65 * k) / DOWN) * (0.8 + 0.3 * Math.sin(a) + 0.25 * Math.sin(b))
             F.addScaledVector(wind, g)
             F.add(Q.set(-wind.z, 0.35 * force * Math.sin(a * 0.7 + k), wind.x).multiplyScalar(0.3 * g * Math.sin(b * 0.6 + j)))
           }

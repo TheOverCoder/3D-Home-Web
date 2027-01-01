@@ -3,7 +3,7 @@ import { BONES, type Bone as BoneName } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { baseBody } from './shape'
 import { G, partsOf } from '../../physics/formulas'
-import { on } from '../../physics/switch'
+import { much, on } from '../../physics/switch'
 
 // What hangs from the hips has a weight. Round a skirt, a dress or a coat's tails stands one coarse net of points (a
 // dozen columns, a row each ten centimetres): it falls, it is as long as it was cut, and it lies on the legs, on the seat
@@ -563,11 +563,17 @@ export class Cage {
     const all = n * 3
     p.set(x)
     for (let i = 0; i < top; i++) x[i] = to[i]
-    const g = on('gravity') ? (G / this.size) * loose : 0
-    if (!on('inertia')) v.fill(0)
-    if (!on('air')) keep = 1
-    if ((wx || wy || wz) && !on('wind')) wx = wy = wz = 0
-    if (!on('grip')) mu = 0
+    const g = on('gravity') ? (G / this.size) * loose * much('gravity') : 0
+    const stays = much('inertia') ** (h * 60)
+    if (stays !== 1) for (let i = 0; i < all; i++) v[i] *= stays
+    keep **= much('air')
+    if (wx || wy || wz) {
+      const s = much('wind')
+      wx *= s
+      wy *= s
+      wz *= s
+    }
+    mu *= much('grip')
     const [holds, gives, solid, whole] = [on('length'), on('soft'), on('contact'), on('surface')]
     const told = 120 + (LED - 120) * loose
     // (the air goes with the walk, most of it)

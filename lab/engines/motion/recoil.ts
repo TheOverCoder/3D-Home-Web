@@ -55,8 +55,7 @@ export class Recoil {
     if (!on('recoil')) return
     const { kg } = this
     const tall = this.who.info.tall * 1.62
-    const turn = (s: Spring, over: BoneName, own: typeof TRUNK) =>
-      s.v.add(A.crossVectors(B.copy(at).sub(this.at(over, C)), push).divideScalar(1.3 * own.kg * kg * (own.arm * tall) ** 2))
+    const turn = (s: Spring, over: BoneName, own: typeof TRUNK) => s.v.add(A.crossVectors(B.copy(at).sub(this.at(over, C)), push).divideScalar(1.3 * own.kg * kg * (own.arm * tall) ** 2))
     if (part === 'head') {
       turn(this.head, 'neck', HEAD)
       // (what the neck holds goes on to the trunk)
@@ -82,7 +81,11 @@ export class Recoil {
     const n = Math.max(1, Math.ceil(dt * 240))
     const h = dt / n
     for (let k = 0; k < n; k++) {
-      for (const [s, o] of [[this.trunk, TRUNK], [this.head, HEAD]] as const) { // prettier-ignore
+      for (const [s, o] of [
+        [this.trunk, TRUNK],
+        [this.head, HEAD],
+      ] as const) {
+        // prettier-ignore
         s.v.addScaledVector(s.x, -o.swing * o.swing * h).multiplyScalar(1 / (1 + 2 * o.rub * o.swing * h))
         s.x.addScaledVector(s.v, h)
       }
@@ -146,6 +149,12 @@ export class Recoil {
   }
   /** To measure: how far down a shoulder went (metres), how far the trunk and the head turned (radians), how far the knees gave (metres) and how startled they are. */
   look() {
-    return { shoulder: soft(Math.max(...this.girdle), MOST.girdle), trunk: this.trunk.x.length(), head: this.head.x.length(), knees: this.knees, fright: this.since < LATE + UP + STAYS + GOES ? this.fright : 0 }
+    return {
+      shoulder: soft(Math.max(...this.girdle), MOST.girdle),
+      trunk: this.trunk.x.length(),
+      head: this.head.x.length(),
+      knees: this.knees,
+      fright: this.since < LATE + UP + STAYS + GOES ? this.fright : 0,
+    }
   }
 }

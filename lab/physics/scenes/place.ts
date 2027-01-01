@@ -7,8 +7,8 @@ import { piecesOf } from '../../engines/base/wear'
 import nature from '../../engines/nature/engine'
 import { tree } from '../../engines/nature/tree'
 import { Weather } from '../../engines/place/weather'
-import { G } from '../formulas'
-import { on } from '../switch'
+import { World, type Thing as WorldThing } from '../world'
+import { JUG, type Bench } from './bench'
 import { cm, type Claim, type Run, type Scene } from './shape'
 
 // The scenes of a place: what holds what, how thick a limb is for what it bears, rain. In the engines that build places.
@@ -17,73 +17,91 @@ export type Place = Run & { /** what stands there, built */ root: Group; /** how
 
 const WOOD: V3 = [0.5, 0.31, 0.17]
 const CLAY: V3 = [0.72, 0.36, 0.22]
-/** A post, a shelf on it and a jug on the shelf: three pieces, and only the post stands on the ground. */
-function shelf(): Thing {
+type Piece = [name: string, lo: V3, hi: V3]
+/** Posts, a shelf on them and a jug on the shelf: each a piece of one thing, and only the posts stand on the ground. */
+function shelf(posts: Piece[]): { thing: Thing; all: Piece[] } {
+  const all: Piece[] = [...posts, ['shelf', [-0.45, 0.9, -0.16], [0.45, 0.94, 0.16]], ['jug', [0.14, 0.94, -0.08], [0.3, 1.14, 0.08]]]
   const wood = new Shape()
-  wood.add(cuboid(box(-0.05, 0.05, 0, 0.9, -0.05, 0.05), { color: WOOD }))
-  wood.add(cuboid(box(-0.45, 0.45, 0.9, 0.94, -0.16, 0.16), { color: WOOD }))
   const clay = new Shape()
-  clay.add(cuboid(box(0.16, 0.34, 0.94, 1.18, -0.09, 0.09), { color: CLAY }))
-  return { parts: { wood: { shape: wood, is: 'wood' }, clay: { shape: clay, is: 'clay' } }, size: [0.5, 1.2, 0.2] }
+  for (const [name, a, b] of all) (name === 'jug' ? clay : wood).add(cuboid(box(a[0], b[0], a[1], b[1], a[2], b[2]), { color: name === 'jug' ? CLAY : WOOD }))
+  return { thing: { parts: { wood: { shape: wood, is: 'wood' }, clay: { shape: clay, is: 'clay' } }, size: [0.5, 1.2, 0.2] }, all }
 }
-export const HOLD: Scene<Place> = {
-  id: 'hold',
+const post = (name: string, x: number): Piece => [name, [x - 0.05, 0, -0.05], [x + 0.05, 0.9, 0.05]]
+const holds = (id: string, kind: string, says: string, posts: Piece[], stays: boolean): Scene<Bench> => ({
+  id,
+  of: 'hold',
+  kind,
   name: 'מה מחזיק את מה',
-  says: 'מדף על עמוד, וכד על המדף. אחרי שנייה העמוד נעלם.',
-  secs: 2.4,
+  says,
+  secs: 2.6,
   make: () => {
-    const t = shelf()
-    const p = piecesOf(t)
+    const { thing, all } = shelf(posts)
+    const p = piecesOf(thing)
     p.loose.fill(1)
-    const root = new Group()
-    const names: string[] = p.part.map((_, n) => (p.hi[n * 3 + 1] < 0.92 ? 'post' : p.lo[n * 3 + 1] < 0.92 ? 'shelf' : 'jug'))
-    const shown = new Map<string, Group>()
-    const looks: [string, V3, V3, V3][] = [
-      ['post', [-0.05, 0, -0.05], [0.05, 0.9, 0.05], WOOD],
-      ['shelf', [-0.45, 0.9, -0.16], [0.45, 0.94, 0.16], WOOD],
-      ['jug', [0.16, 0.94, -0.09], [0.34, 1.18, 0.09], CLAY],
-    ]
-    for (const [name, a, b, color] of looks) {
-      const one = build({ parts: { [name]: { shape: cuboid(box(a[0], b[0], a[1], b[1], a[2], b[2]), { color }), is: name === 'jug' ? 'clay' : 'wood' } }, size: [1, 1, 1] })
-      shown.set(name, one.root)
-      root.add(one.root)
-    }
-    const of = (n: string) => names.indexOf(n)
-    const low = { shelf: 0.9, jug: 0.94 }
-    const fell = { shelf: 0, jug: 0 }
-    const speed = { shelf: 0, jug: 0 }
-    let [time, stood] = [0, true]
-    return {
-      root,
-      step: (dt) => {
-        time += dt
-        if (time > 1) p.gone[of('post')] = 1
-        shown.get('post')!.visible = time <= 1
-        for (const k of ['shelf', 'jug'] as const) {
-          const free = !p.held(of(k))
-          if (free && time <= 1) stood = false
-          if (!free) continue
-          if (on('gravity')) speed[k] += G * dt
-          // (the jug comes down on the shelf, as it stood)
-          fell[k] = Math.min(low.shelf, fell[k] + speed[k] * dt)
-          shown.get(k)!.position.y = -fell[k]
+    // (which of its pieces is which, by where it is)
+    const of = ([, a, b]: Piece) => p.part.findIndex((_, n) => [0, 1, 2].every((t) => Math.abs(p.lo[n * 3 + t] - a[t]) < 0.01 && Math.abs(p.hi[n * 3 + t] - b[t]) < 0.01))
+    // (what the law of support holds is held; what it lets go is a thing like any other, and falls by the other laws)
+    const world = new World([
+      { id: 'ground', is: 'stone', kg: 1, size: [0.9, 0.1, 0.6], at: [0, -0.1, 0], held: true, earth: true },
+      ...all.map(([name, a, b]): WorldThing => {
+        const [size, at] = [a.map((v, t) => (b[t] - v) / 2), a.map((v, t) => (b[t] + v) / 2)] as [number[], number[]]
+        return {
+          id: name,
+          held: true,
+          at: at as [number, number, number],
+          ...(name === 'jug' ? { ...JUG, size: [0.08, 0.1] } : { is: 'wood', kg: name === 'shelf' ? 4 : 3, size: size as [number, number, number], touch: 60 }),
         }
+      }),
+    ])
+    const [first] = posts
+    const [board, jug] = ['shelf', 'jug'].map((n) => world.of(n))
+    const from = [board.at.y, jug.at.y]
+    let stood = true
+    return {
+      world,
+      looks: { jug: 'jug' },
+      step: (dt) => {
+        if (world.time > 1) {
+          p.gone[of(first)] = 1
+          world.of(first[0]).broken = true
+        }
+        for (const q of all.slice(posts.length)) {
+          const b = world.of(q[0])
+          if (!b.held || p.held(of(q))) continue
+          b.held = false
+          if (world.time <= 1) stood = false
+        }
+        world.run(dt)
       },
-      claims: (): Claim[] => [
-        { says: 'כל עוד העמוד שם, הכול עומד', ok: stood && names.length === 3, got: stood ? 'עומד' : 'נפל', needs: [] },
-        { says: 'בלי העמוד המדף והכד נופלים', ok: fell.shelf > 0.8 && fell.jug > 0.8, got: fell.jug > 0 ? `נפלו ${cm(fell.jug)}` : 'נשארו באוויר', needs: ['support', 'gravity'] },
-      ],
+      claims: (): Claim[] => {
+        const fell = from[0] - board.at.y
+        return [
+          { says: 'לפני זה הכול עומד', ok: stood && of(first) >= 0, got: stood ? 'עומד' : 'נפל', needs: [] },
+          ...(stays
+            ? [{ says: 'המדף נשאר: העמוד שבאמצע עוד מחזיק אותו', ok: fell < 0.01, got: fell < 0.01 ? 'עומד' : `נפל ${cm(fell)}`, needs: [] } satisfies Claim]
+            : [
+                { says: 'בלי העמוד המדף נופל', ok: fell > 0.8, got: fell > 0.01 ? `נפל ${cm(fell)}` : 'נשאר באוויר', needs: ['support', 'gravity', 'inertia'] } satisfies Claim,
+                { says: 'והכד נופל איתו', ok: from[1] - jug.at.y > 0.7, got: `נפל ${cm(from[1] - jug.at.y)}`, needs: ['support', 'gravity', 'inertia'] } satisfies Claim,
+              ]),
+        ]
+      },
     }
   },
-}
+})
+const HOLD = [
+  holds('hold', 'עמוד אחד', 'מדף על עמוד, וכד על המדף. אחרי שנייה העמוד נעלם, והם נופלים.', [post('post', 0)], false),
+  holds('hold-2', 'שני עמודים', 'עוד עמוד בצד. אחרי שנייה הצדדי נעלם, ומה שנשאר באמצע מחזיק.', [post('side', -0.36), post('post', 0)], true),
+]
 
-export const TREE: Scene<Place> = {
-  id: 'tree',
+const trees = (id: string, kind: string, tall: number, seed: number): Scene<Place> => ({
+  id,
+  of: 'tree',
+  kind,
   name: 'עובי ענפים',
   says: 'כל ענף עבה לפי מה שהוא נושא: הגזע עבה, והקצוות דקים.',
   secs: 2,
   make: () => {
-    const t = tree({ ...usual(nature.rows), kind: 'tree', bare: true }, 5)
+    const t = tree({ ...usual(nature.rows), kind: 'tree', bare: true, tall }, seed)
     const s = t.parts.wood.shape
     // (how thick the pipes are, by their triangles' short sides: in the top quarter, and in the bottom one)
     const wide = (from: number, to: number) => {
@@ -104,12 +122,15 @@ export const TREE: Scene<Place> = {
       claims: () => [{ says: 'הענפים למעלה דקים מהגזע', ok: thin > 1.8, got: thin > 1 ? `פי ${thin.toFixed(1)} דקים` : 'עבים כמו הגזע', needs: ['branch'] }],
     }
   },
-}
+})
+const TREE = [trees('tree', 'גבוה', 1, 5), trees('tree-2', 'צעיר', 0.5, 9)]
 
-export const RAIN: Scene<Place> = {
-  id: 'rain',
+const rains = (id: string, kind: string, says: string, hard: number, stops: boolean): Scene<Place> => ({
+  id,
+  of: 'rain',
+  kind,
   name: 'גשם',
-  says: 'יורד גשם. הרצפה נרטבת לאט, ונעשית כהה ומבריקה.',
+  says,
   secs: 8,
   make: () => {
     const root = new Group()
@@ -119,19 +140,29 @@ export const RAIN: Scene<Place> = {
     root.add(floor)
     const w = new Weather(root, ground)
     const [eye, ahead] = [new Vector3(0, 1.6, 5), new Vector3(0, -0.3, -1).normalize()]
+    let [time, most] = [0, 0]
     return {
       root,
       wet: () => w.wet,
       step: (dt) => {
-        w.rain = 1
+        time += dt
+        w.rain = stops && time > 4 ? 0 : hard
         // (twice as fast as a real shower, to be seen)
         w.step(dt * 2, eye, ahead)
+        most = Math.max(most, w.wet)
       },
       claims: () => [
-        { says: 'הרצפה נרטבת', ok: w.wet > 0.9, got: `${Math.round(w.wet * 100)}% רטוב`, needs: ['wet'] },
-        { says: 'ולכן היא מבריקה יותר', ok: ground.roughness < 0.6, got: `חספוס ${ground.roughness.toFixed(2)} במקום 0.95`, needs: ['wet'] },
+        { says: 'הרצפה נרטבת', ok: most > 0.5 * hard, got: `${Math.round(most * 100)}% רטוב`, needs: ['wet'] },
+        ...(stops
+          ? [{ says: 'וכשהגשם נפסק היא מתייבשת לאט', ok: w.wet < most * 0.95 && w.wet > 0, got: `נשאר ${Math.round(w.wet * 100)}%`, needs: ['wet'] } satisfies Claim]
+          : [{ says: 'ולכן היא מבריקה יותר', ok: ground.roughness < 0.95 - 0.3 * hard, got: `חספוס ${ground.roughness.toFixed(2)} במקום 0.95`, needs: ['wet'] } satisfies Claim]),
       ],
     }
   },
-}
-export const PLACE_SCENES: readonly Scene<Place>[] = [HOLD, TREE, RAIN]
+})
+const RAIN = [
+  rains('rain', 'חזק', 'יורד גשם. הרצפה נרטבת לאט, ונעשית כהה ומבריקה.', 1, false),
+  rains('rain-2', 'טפטוף', 'גשם חלש: הרצפה נרטבת פחות.', 0.35, false),
+  rains('rain-3', 'נפסק', 'גשם באמצע נפסק, והרצפה מתייבשת לאט.', 1, true),
+]
+export const PLACE_SCENES: readonly Scene<Run>[] = [...HOLD, ...TREE, ...RAIN]
