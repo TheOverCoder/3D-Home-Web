@@ -10,6 +10,7 @@
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
 | W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
+| W31 | במנוע הבגדים (בדף הניסיון, לא במשחק): שוליים של חצאית ארוכה או עד הברך רועדים כמה סנטימטרים ליד קצה הכיסא, עד שהבד נרדם אחרי פחות משנייה | רעידה קצרה כשמתיישבים, וכל עוד הגוף זז | פתוח: התיקון נוסה בצד ועבד |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
 | W20 | האנשים ברחוב ובפארק: היום שלהם נכתב ברקע, ועם פתיחת המשחק בשעה מאוחרת הם מופיעים רק אחרי כמה שניות; הזוג נחשב לאדם אחד, אז מי שעובר לידם עובר קרוב מדי | הרחוב ריק לכמה שניות אחרי טעינה; מקרוב, כתף נוגעת בכתף | לשים לב: למדוד בטלפון חלש |
@@ -346,6 +347,18 @@ one such person. To check: the same people again, no fault.
 The pictures of `chain` and `tights` in the parts' sheet (`pictures` in `lab/people/build.mjs`): the chain lies under the shirt's
 collar, the tights look like bare legs. Seen 31.12 while the emoji were drawn. The idea: a view of its own in `OWN`, with a lower
 neckline for the chain and a coloured pair for the tights. To check: the sheet, made again.
+
+### W31. A seated skirt shivers at the seat's edge until it is put to sleep (the lab, not the game)
+
+- **What**: seated on a chair, one or a few points of a knee-long or long skirt jump 3 to 7 cm up and down, every step.
+  It is not seen for long: `Cage` puts still cloth to sleep after 0.8 s. It goes on while the hips move or a wind blows.
+- **Where**: `lab/people/engine/cage.ts`, `tick`: the seat is a height (`under`), so a point just under its edge is
+  lifted onto it in one step, and its threads pull it back down in the next.
+- **How to see it**: in `cloth.test.ts`'s `dressed`, rest `chair`, set `still` to 0 before each step: over 1 cm of jump in
+  299 frames of 299, for all three bodies, cuts `knee` and `long`; none for `short`.
+- **The fix's idea**: the seat as a solid box, a point in it goes out by the side it is nearest to (front, back, sides or
+  top). Tried in a copy on 2027-01-01: no frame of 299 with a jump, same bodies and cuts. For a player: nothing yet.
+- **How to check it**: the same count as a test, and `cloth.test.ts` as it is.
 
 ### W12. The edit mode's camera over the park
 
