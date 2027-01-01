@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="wall" gradientUnits="userSpaceOnUse" x1="80" y1="4" x2="126" y2="116"><stop offset="0" stop-color="#ff9a72"/><stop offset=".45" stop-color="#e5502f"/><stop offset="1" stop-color="#9c2318"/></linearGradient>
+  <linearGradient id="rail" gradientUnits="userSpaceOnUse" x1="10" y1="40" x2="60" y2="74"><stop offset="0" stop-color="#fff2a0"/><stop offset=".5" stop-color="#ffc826"/><stop offset="1" stop-color="#e98a0a"/></linearGradient>
+  <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f266"/><stop offset=".5" stop-color="#4cbc34"/><stop offset="1" stop-color="#1f7f2a"/></linearGradient>
+  <clipPath id="c"><rect x="82" y="2" width="44" height="114" rx="5"/></clipPath>
+</defs>
+<g filter="url(#puff)"><rect x="82" y="2" width="44" height="114" rx="5" fill="url(#wall)"/></g>
+<g clip-path="url(#c)"><path d="M80 21H128M80 40H128M80 59H128M80 78H128M80 97H128M104 2V21M93 21V40M116 21V40M104 40V59M93 59V78M116 59V78M104 78V97M93 97V116M116 97V116" stroke="#ffe3c4" stroke-width="3"/><path d="M87 7H97M109 7H119M87 26H89M98 26H109M87 64H89M98 64H109" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".6"/><path d="M72 0L18 112" stroke="#3a0a08" stroke-width="26" opacity=".35" transform="translate(28 8)" filter="url(#b3)"/></g>
+<g filter="url(#puff-s)"><rect x="-2" y="110" width="130" height="15" rx="7" fill="url(#soil)"/></g><path d="M44 114H76" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".8" filter="url(#b1)"/>
+<g stroke="#8a4a08" stroke-width="10" stroke-linecap="round"><path d="M21 91.500H49M32.500 68H60.500M44 44.500H72M55.500 21H83.500"/></g>
+<g filter="url(#puff-s)" stroke="#ffb81e" stroke-width="7.500" stroke-linecap="round"><path d="M21 91H49M32.500 67.500H60.500M44 44H72M55.500 20.500H83.500"/></g>
+<g filter="url(#puff-s)" stroke="url(#rail)" stroke-width="11.500" stroke-linecap="round"><path d="M10 112L62 6M40 112L92 6"/></g>
+<g stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".9" filter="url(#b1)"><path d="M22 84L40 47M46 35L57 12M52 84L62 63M70 47L86 14"/></g>
+</svg>

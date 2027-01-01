@@ -20,6 +20,10 @@ export function fitOf(box: Box, style: Style): { k: number; x: number; y: number
 export function boxOf(drawing: string): Promise<Box>
 export function stickerOf(drawing: string, style: Style, size: number): Promise<HTMLCanvasElement>
 export function artOf(drawing: string, style: Style, size: number, box: Box): { art: string; ground: string }
+/** shapes, as the text inside an svg */
+export type Shapes = { art: string; ground: string }
+export function litOf(shapes: Shapes, style: Style, size: number, wide?: number): Shapes
+export function placed(drawing: string, at: { k: number; x: number; y: number }): Shapes
 export function pictureOf(svg: string): Promise<HTMLImageElement | null>
-export function paint(from: Pictures, style: Style, size: number): HTMLCanvasElement
+export function paint(from: Pictures, style: Style, size: number, across?: number): HTMLCanvasElement
 export function sheetOf(drawings: string[], style: Style, at: { cell: number; cols: number }, resting?: () => Promise<void>): Promise<HTMLCanvasElement>

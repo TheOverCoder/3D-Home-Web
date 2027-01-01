@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="pow" gradientUnits="userSpaceOnUse" cx="62" cy="73" r="27"><stop offset="0" stop-color="#fffdd8"/><stop offset=".45" stop-color="#ffdd35"/><stop offset="1" stop-color="#ff930a"/></radialGradient>
+  <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="70" cy="14" r="42"><stop offset="0" stop-color="#ffe9cc"/><stop offset=".5" stop-color="#ffc894"/><stop offset="1" stop-color="#ee955c"/></radialGradient>
+  <linearGradient id="shirt" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="66" y2="90"><stop offset="0" stop-color="#7fe0ff"/><stop offset=".45" stop-color="#1f9df0"/><stop offset="1" stop-color="#1255b8"/></linearGradient>
+  <linearGradient id="jeans" gradientUnits="userSpaceOnUse" x1="30" y1="78" x2="110" y2="122"><stop offset="0" stop-color="#8f7dff"/><stop offset=".5" stop-color="#5a40d8"/><stop offset="1" stop-color="#321f92"/></linearGradient>
+</defs>
+<g filter="url(#puff-s)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M50 42C66 42 84 42 100 30" stroke="#1672cc" stroke-width="12"/><path d="M99 31L108 24" stroke="#f0a26c" stroke-width="11"/><path d="M40 86C62 84 78 88 104 92" stroke="#4a33bd" stroke-width="15"/></g>
+<g filter="url(#puff-s)"><path fill="#c9321f" d="M104 100Q98 99 99 90L101 80Q102 73 109 74Q116 76 115 83L113 95Q111 102 104 100Z"/></g>
+<g filter="url(#puff)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M34 84C50 90 66 100 90 111" stroke="url(#jeans)" stroke-width="17"/></g>
+<g filter="url(#puff-s)"><path fill="#f4472e" d="M90 121Q84 119 86 111L90 101Q93 94 100 96Q106 99 104 106L100 117Q97 123 90 121Z"/></g>
+<g filter="url(#puff)"><path fill="url(#shirt)" d="M52 36C34 34 14 50 15 70C15 84 22 93 33 94C44 95 50 86 48 76C47 68 52 62 62 56C70 50 64 37 52 36Z"/></g>
+<path d="M23 72C22 58 30 47 42 43" fill="none" stroke="#fff" stroke-width="4.600" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<g filter="url(#puff-s)"><path fill="url(#pow)" stroke="#f07c06" stroke-width="1.500" stroke-linejoin="round" d="M64.8 46.1L68.4 61.1L80.7 57.9L74.9 69.2L90.8 76.0L73.9 79.4L76.5 90.9L65.8 85.9L59.1 100.8L55.6 84.9L42.6 88.7L49.1 76.8L35.1 70.2L50.1 66.6L46.9 54.3L58.2 60.1Z"/></g>
+<g filter="url(#puff-s)" fill="none" stroke-linecap="round"><path d="M98 54L109 50" stroke="url(#skin)" stroke-width="12"/><path d="M48 47C60 52 78 58 97 54" stroke="#2aa5f4" stroke-width="13.500"/></g>
+<path d="M50 44.500C62 49 78 54 94 51" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".6" filter="url(#b1)"/>
+<g filter="url(#puff)"><circle cx="64" cy="26" r="20" fill="url(#skin)"/></g>
+<g filter="url(#puff-s)"><path fill="#7a3a16" d="M44 30C40 14 50 3 64 4C76 4 84 10 85 18C76 14 68 16 62 15C60 22 56 24 54 31C52 36 46 37 44 30Z"/></g><path d="M50 15C54 10 60 8 66 8.500" fill="none" stroke="#ffc08a" stroke-width="2.800" stroke-linecap="round" opacity=".8" filter="url(#b1)"/>
+<path d="M62 24L68 27L62 30M81 23L76 26L81 29" fill="none" stroke="#2a1510" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="73" cy="37" rx="4.600" ry="4" fill="#7a1420"/>
+</svg>

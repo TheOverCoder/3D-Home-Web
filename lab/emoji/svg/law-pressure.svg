@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="50" cy="12" r="62"><stop offset="0" stop-color="#ffecd2"/><stop offset=".5" stop-color="#ffc68e"/><stop offset="1" stop-color="#e98850"/></radialGradient>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="28" y1="54" x2="98" y2="76"><stop offset="0" stop-color="#fff6a0"/><stop offset=".45" stop-color="#ffc924"/><stop offset="1" stop-color="#e07e06"/></linearGradient>
+  <linearGradient id="pin" gradientUnits="userSpaceOnUse" x1="56" y1="0" x2="72" y2="0"><stop offset="0" stop-color="#f4f9ff"/><stop offset=".5" stop-color="#a2b4d0"/><stop offset="1" stop-color="#4d5c7c"/></linearGradient>
+  <linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="10" y1="88" x2="96" y2="140"><stop offset="0" stop-color="#ff9f7e"/><stop offset=".4" stop-color="#ee4a3a"/><stop offset="1" stop-color="#a3142c"/></linearGradient>
+  <clipPath id="w"><path d="M6 94H50Q58 94 64 106Q70 94 78 94H122Q128 94 128 100V120Q128 128 120 128H8Q0 128 0 120V100Q0 94 6 94Z"/></clipPath>
+</defs>
+<g filter="url(#puff-s)"><path fill="url(#pin)" d="M56 68H72L65.500 108Q64 112 62.500 108Z"/></g>
+<g filter="url(#puff)"><path fill="url(#wood)" d="M6 94H50Q58 94 64 106Q70 94 78 94H122Q128 94 128 100V120Q128 128 120 128H8Q0 128 0 120V100Q0 94 6 94Z"/></g>
+<g clip-path="url(#w)"><path d="M64 106L54 113L58 119L47 127M64 106L73 114L70 120L82 127M64 106V116" fill="none" stroke="#4d0714" stroke-width="3.400" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 100H42M90 100H106" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8" filter="url(#b1)"/></g>
+<g filter="url(#puff)"><path fill="url(#skin)" d="M40 -4H88V34C90 48 84 62 64 62S38 48 40 34Z"/></g>
+<path d="M50 -2C50 12 48 20 48 32" fill="none" stroke="#fff" stroke-width="4.600" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<path d="M50 34Q64 28 78 34" fill="none" stroke="#a8532a" stroke-width="2.400" stroke-linecap="round" opacity=".8"/>
+<g filter="url(#puff-s)"><path fill="#ffe3d6" stroke="#c77a58" stroke-width="1.400" d="M52 46Q52 38 64 38T76 46Q76 58 64 59T52 46Z"/></g>
+<g filter="url(#puff-s)"><path fill="url(#gold)" d="M26 62Q26 56 34 56H94Q102 56 102 62C102 72 86 77 64 77S26 72 26 62Z"/></g><path d="M34 62H62" stroke="#fff" stroke-width="3.400" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+</svg>

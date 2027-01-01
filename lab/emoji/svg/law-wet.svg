@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="drop" gradientUnits="userSpaceOnUse" cx="50" cy="40" r="52"><stop offset="0" stop-color="#d8f8ff"/><stop offset=".4" stop-color="#3fbcff"/><stop offset="1" stop-color="#0e5fd0"/></radialGradient>
+  <linearGradient id="cloth" gradientUnits="userSpaceOnUse" x1="10" y1="70" x2="112" y2="124"><stop offset="0" stop-color="#ffd48a"/><stop offset=".5" stop-color="#ffab42"/><stop offset="1" stop-color="#e5780f"/></linearGradient>
+  <linearGradient id="wet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4500c"/><stop offset="1" stop-color="#7a2a04"/></linearGradient>
+  <clipPath id="c"><path d="M22 74Q43 79 64 75T106 74Q111 73 113 78L126 112Q128 119 120 119Q92 116 64 121T8 119Q0 119 2 112L15 78Q17 73 22 74Z"/></clipPath>
+</defs>
+<g filter="url(#puff)"><path fill="url(#cloth)" d="M22 74Q43 79 64 75T106 74Q111 73 113 78L126 112Q128 119 120 119Q92 116 64 121T8 119Q0 119 2 112L15 78Q17 73 22 74Z"/></g>
+<g clip-path="url(#c)"><path fill="url(#wet)" d="M24 96C20 86 34 84 42 80C56 76 76 78 86 82C98 82 106 88 104 97C106 108 92 108 84 112C68 117 52 114 44 111C32 110 22 106 24 96Z"/><path d="M34 98C36 90 46 86 56 85" fill="none" stroke="#ffc489" stroke-width="2.600" stroke-linecap="round" opacity=".7" filter="url(#b1)"/><path d="M12 111Q38 117 64 113T116 111" fill="none" stroke="#fff4d8" stroke-width="2" stroke-dasharray="5 3.500"/></g>
+<g filter="url(#puff)"><path fill="url(#drop)" d="M64 2C70 2 72 8 75 14C82 27 97 42 97 62C97 82 82 95 64 95S31 82 31 62C31 42 46 27 53 14C56 8 58 2 64 2Z"/></g>
+<path d="M41 62C41 51 48 41 55 31" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round" opacity=".95" filter="url(#b1)"/><circle cx="43" cy="73" r="3.400" fill="#fff" opacity=".95"/>
+<path d="M70 86C80 84 87 76 88 66" fill="none" stroke="#9fe6ff" stroke-width="5" stroke-linecap="round" opacity=".8" filter="url(#b2)"/>
+<g filter="url(#puff-s)" fill="url(#drop)"><path d="M14 38C22 46 26 53 23 60C19 67 8 65 7 57C7 50 10 44 14 38Z"/><path d="M114 38C106 46 102 53 105 60C109 67 120 65 121 57C121 50 118 44 114 38Z"/></g>
+<path d="M12 51Q10 55 12 58M111 51Q109 55 111 58" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round"/>
+</svg>

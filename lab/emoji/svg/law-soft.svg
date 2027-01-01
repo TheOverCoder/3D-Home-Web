@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="cloth" gradientUnits="userSpaceOnUse" cx="34" cy="48" r="90"><stop offset="0" stop-color="#ffd9ee"/><stop offset=".4" stop-color="#ff9ccb"/><stop offset="1" stop-color="#d8468f"/></radialGradient>
+  <radialGradient id="ball" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="#eaf3ff"/><stop offset=".4" stop-color="#8fa5c8"/><stop offset="1" stop-color="#303c5b"/></radialGradient>
+  <clipPath id="p"><path d="M7 42C5 36 10 33 16 35C20 30 30 27 37 32C43 37 43 62 64 63C85 62 85 37 91 32C98 27 108 30 112 35C118 33 123 36 121 42C117 52 117 84 121 98C123 105 117 108 111 105C98 114 30 114 17 105C11 108 5 105 7 98C11 84 11 52 7 42Z"/></clipPath>
+</defs>
+<g filter="url(#puff-s)"><path fill="#c2377f" d="M30 34Q64 22 98 34L88 74H40Z"/></g>
+<g filter="url(#puff-s)"><circle cx="64" cy="38" r="23" fill="url(#ball)"/></g>
+<path d="M49 35C50 26 57 20.500 65 20" fill="none" stroke="#fff" stroke-width="4.400" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+<g filter="url(#puff-l)"><path fill="url(#cloth)" d="M7 42C5 36 10 33 16 35C20 30 30 27 37 32C43 37 43 62 64 63C85 62 85 37 91 32C98 27 108 30 112 35C118 33 123 36 121 42C117 52 117 84 121 98C123 105 117 108 111 105C98 114 30 114 17 105C11 108 5 105 7 98C11 84 11 52 7 42Z"/></g>
+<g clip-path="url(#p)" fill="none" stroke-linecap="round">
+  <path d="M38 36C43 48 46 64 64 65C82 64 85 48 90 36" stroke="#8f1f63" stroke-width="9" opacity=".55" filter="url(#b3)"/>
+  <path d="M44 62C40 70 36 76 29 82M84 62C88 70 92 76 99 82M58 69C57 76 55 82 51 89M70 69C71 76 73 82 77 89" stroke="#a82a75" stroke-width="4.600" opacity=".6" filter="url(#b2)"/>
+  <path d="M50 67C47 75 43 81 38 87M78 67C81 75 85 81 90 87M64 71V90" stroke="#ffe6f4" stroke-width="4" opacity=".75" filter="url(#b2)"/>
+  <path d="M8 38Q15 42 20 49M120 38Q113 42 108 49M8 103Q15 97 21 92M120 103Q113 97 107 92" stroke="#a82a75" stroke-width="3.500" opacity=".6" filter="url(#b1)"/>
+  <path d="M21 41C26 37 31 37 34 42" stroke="#fff" stroke-width="5" opacity=".95" filter="url(#b1)"/>
+  <path d="M17 56C18 66 18 74 17 82" stroke="#fff" stroke-width="4.200" opacity=".75" filter="url(#b1)"/>
+  <path d="M95 41C98 37 102 37 105 39" stroke="#fff" stroke-width="3.600" opacity=".6" filter="url(#b1)"/>
+</g>
+</svg>

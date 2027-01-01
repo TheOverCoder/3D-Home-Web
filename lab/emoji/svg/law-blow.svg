@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="pow" gradientUnits="userSpaceOnUse" cx="36" cy="52" r="52"><stop offset="0" stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffd92e"/><stop offset="1" stop-color="#ff9a0c"/></radialGradient>
+  <radialGradient id="red" gradientUnits="userSpaceOnUse" cx="86" cy="24" r="84"><stop offset="0" stop-color="#ff9a80"/><stop offset=".4" stop-color="#f33a30"/><stop offset="1" stop-color="#a80f26"/></radialGradient>
+  <linearGradient id="cuff" gradientUnits="userSpaceOnUse" x1="92" y1="86" x2="40" y2="118"><stop offset="0" stop-color="#fffdf2"/><stop offset=".55" stop-color="#ffe7b4"/><stop offset="1" stop-color="#d99a50"/></linearGradient>
+</defs>
+<g filter="url(#puff-s)"><path fill="url(#pow)" stroke="#f07c06" stroke-width="1.500" stroke-linejoin="round" d="M30 4L39 20L58 6L56 28L64 76L44 82L38 110L27 88L6 100L13 76L0 62L14 50L2 28L23 31Z"/></g>
+<g transform="translate(75 62) rotate(-62) scale(.93) translate(-68 -62)">
+  <g filter="url(#puff)"><path fill="url(#cuff)" d="M44 86H90Q94 86 94.500 90L97 114Q97 120 91 120H43Q37 120 37 114L39.500 90Q40 86 44 86Z"/></g>
+  <path d="M39 104H96" stroke="#d2302c" stroke-width="6"/>
+  <g filter="url(#puff)"><path fill="url(#red)" d="M42 92C38 78 42 66 39 50C35 24 50 8 71 8C96 8 109 26 106 50C104 68 96 76 94 92Q68 100 42 92Z"/></g>
+  <path d="M46 84Q68 91 91 84" fill="none" stroke="#7a0a1c" stroke-width="2.600" stroke-linecap="round" opacity=".7"/>
+  <path d="M99 30C101 40 100 50 96 60" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+  <path d="M60 17C66 14.500 76 14 84 18" fill="none" stroke="#fff" stroke-width="3.800" stroke-linecap="round" opacity=".6" filter="url(#b1)"/>
+  <path d="M52 30C58 42 64 50 62 70" fill="none" stroke="#6d0818" stroke-width="7" opacity=".5" stroke-linecap="round" filter="url(#b2)"/>
+  <g filter="url(#puff)"><path fill="#ee3530" d="M48 82C28 78 16 62 18 44C20 32 36 30 42 42C46 51 56 56 58 68C59 78 55 83 48 82Z"/></g>
+  <path d="M42 42C46 51 56 56 58 68C59 78 55 83 48 82" fill="none" stroke="#7a0a1c" stroke-width="2.600" stroke-linecap="round"/>
+  <path d="M40 50C43 57 49 61 51 69" fill="none" stroke="#fff" stroke-width="3.600" stroke-linecap="round" opacity=".7" filter="url(#b1)"/>
+</g>
+</svg>

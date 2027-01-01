@@ -56,14 +56,14 @@ export const lookKey = (style, to = ['look', 'art']) =>
 
 /** How far round the square of 128 a drawing may go: whatever it holds is found, and set in its frame. */
 const OUT = 32
-/** A filter's reach: the whole picture, so a blurred thin stroke is never cut or lost. */
-const WHOLE = `filterUnits="userSpaceOnUse" x="${-OUT}" y="${-OUT}" width="${128 + OUT * 2}" height="${128 + OUT * 2}" color-interpolation-filters="sRGB"`
+/** A filter's reach: the whole picture (`wide` units across, a formula is wider than it is high), so a blurred thin stroke is never cut or lost. */
+const whole = (wide) => `filterUnits="userSpaceOnUse" x="${-OUT}" y="${-OUT}" width="${wide + OUT * 2}" height="${128 + OUT * 2}" color-interpolation-filters="sRGB"`
 const n = (x) => Number(x.toFixed(3))
 /**
  * Makes a flat shape round, lit from above left: its own colour deeper along the bottom right, lighter along the top left,
  * and a thin warm bounce under it. `s` is how far the light reaches in.
  */
-const puff = (id, s, { gloss, shade, bounce }) => `<filter id="${id}" ${WHOLE}>
+const puff = (id, s, { gloss, shade, bounce }, wide) => `<filter id="${id}" ${whole(wide)}>
   <feGaussianBlur in="SourceAlpha" stdDeviation="${s}" result="soft"/>
   <feOffset in="soft" dx="${n(-s * 0.8)}" dy="${n(-s * 1.1)}" result="up"/>
   <feColorMatrix in="SourceGraphic" values=".42 0 0 0 0  0 .3 0 0 0  0 0 .42 0 .03  0 0 0 ${shade} 0" result="deep"/>
@@ -78,8 +78,8 @@ const puff = (id, s, { gloss, shade, bounce }) => `<filter id="${id}" ${WHOLE}>
   <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="lit"/><feMergeNode in="under"/></feMerge>
 </filter>`
 /** What a drawing may point at by id: `puff-s`, `puff`, `puff-l` (roundness, small to large) and `b1` to `b6` (soft edges). */
-const light = (style) =>
-  [puff('puff-s', 1.6, style), puff('puff', 3.4, style), puff('puff-l', 6, style), ...[0.5, 1, 2, 3, 4, 6].map((b, i) => `<filter id="b${i + 1}" ${WHOLE}><feGaussianBlur stdDeviation="${b}"/></filter>`)].join('') // prettier-ignore
+const light = (style, wide = 128) =>
+  [puff('puff-s', 1.6, style, wide), puff('puff', 3.4, style, wide), puff('puff-l', 6, style, wide), ...[0.5, 1, 2, 3, 4, 6].map((b, i) => `<filter id="b${i + 1}" ${whole(wide)}><feGaussianBlur stdDeviation="${b}"/></filter>`)].join('') // prettier-ignore
 
 /** The room the user's frame takes round a drawing, on each side (units): the edges, and as far as a shadow or a glow is seen. */
 export function roomRound(s) {
@@ -90,7 +90,7 @@ export function roomRound(s) {
   return { side, top: edge + Math.max(glow, cast - s.shadowFar, 0), bottom: edge + Math.max(glow, cast + (s.shadow ? s.shadowFar : 0), s.shadowNear ? 2.2 : 0) }
 }
 /** how much of its backdrop a sticker takes, where there is one */
-const WITHIN = { none: 1, circle: 0.76, square: 0.86 }
+export const WITHIN = { none: 1, circle: 0.76, square: 0.86 }
 /**
  * Where a drawing is put, whatever its size and place: as large as the frame leaves room for, in the middle of it. `box`: where it
  * really is (boxOf). So a drawing says nothing of its frame, and any frame fits any drawing.
@@ -114,24 +114,30 @@ function partsOf(drawing) {
     .replace(/<g id="ground">([\s\S]*?)<\/g>/, (_, shapes) => ((ground = shapes), ''))
   return { art, ground }
 }
-const svgOf = (inside, size, view = '0 0 128 128') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${size}" height="${size}">${inside}</svg>`
-/** A drawing as pictures to paint from: the thing in its light, and (where it has one) its paper. */
-export function artOf(drawing, style, size, box) {
-  const { art, ground } = partsOf(drawing)
-  const { k, x, y } = fitOf(box, style)
-  const fit = `transform="translate(${n(x)} ${n(y)}) scale(${n(k)})"`
+const svgOf = (inside, size, view = '0 0 128 128', across = size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${across}" height="${size}">${inside}</svg>`
+/** Shapes already in their place, in the light and the colours of the settings: `size` points high, and as wide as `wide` units of 128. */
+export function litOf({ art, ground }, style, size, wide = 128) {
   const { bright: b, contrast: c } = style
   const line = `type="linear" slope="${n(b * c)}" intercept="${n(0.5 * (1 - c))}"`
-  const tone = `<filter id="tone" ${WHOLE}><feColorMatrix type="saturate" values="${style.vivid}"/><feComponentTransfer><feFuncR ${line}/><feFuncG ${line}/><feFuncB ${line}/></feComponentTransfer></filter>`
+  const tone = `<filter id="tone" ${whole(wide)}><feColorMatrix type="saturate" values="${style.vivid}"/><feComponentTransfer><feFuncR ${line}/><feFuncG ${line}/><feFuncB ${line}/></feComponentTransfer></filter>`
   const plain = style.vivid === 1 && b === 1 && c === 1
+  const [view, across] = [`0 0 ${wide} 128`, Math.round((size * wide) / 128)]
   return {
-    art: svgOf(`<defs>${light(style)}${plain ? '' : tone}</defs><g${plain ? '' : ' filter="url(#tone)"'}><g ${fit}>${art}</g></g>`, size),
-    ground: ground && svgOf(`<g ${fit}>${ground}</g>`, size),
+    art: svgOf(`<defs>${light(style, wide)}${plain ? '' : tone}</defs><g${plain ? '' : ' filter="url(#tone)"'}>${art}</g>`, size, view, across),
+    ground: ground && svgOf(ground, size, view, across),
   }
 }
+/** A drawing, moved and sized by `fit`, as the shapes of a larger picture. */
+export function placed(drawing, { k, x, y }) {
+  const { art, ground } = partsOf(drawing)
+  const g = (shapes) => shapes && `<g transform="translate(${n(x)} ${n(y)}) scale(${n(k)})">${shapes}</g>`
+  return { art: g(art), ground: g(ground) }
+}
+/** A drawing as pictures to paint from: the thing in its light, and (where it has one) its paper. */
+export const artOf = (drawing, style, size, box) => litOf(placed(drawing, fitOf(box, style)), style, size)
 
 // ── painting, in a page ──
-const canvas = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size })
+const canvas = (width, height = width) => Object.assign(document.createElement('canvas'), { width, height })
 /** the text of a picture, drawn; null for none */
 export async function pictureOf(svg) {
   if (!svg) return null
@@ -161,7 +167,7 @@ async function look(drawing) {
 }
 /** What is in `from`, in one colour. */
 function tinted(from, colour) {
-  const c = canvas(from.width)
+  const c = canvas(from.width, from.height)
   const g = c.getContext('2d')
   g.drawImage(from, 0, 0)
   g.globalCompositeOperation = 'source-in'
@@ -171,7 +177,7 @@ function tinted(from, colour) {
 }
 /** What is in `from`, wider by `r` on every side and round at its corners: the shape laid again and again along a circle. */
 function grown(from, r) {
-  const c = canvas(from.width)
+  const c = canvas(from.width, from.height)
   const g = c.getContext('2d')
   g.drawImage(from, 0, 0)
   if (r <= 0) return c
@@ -181,38 +187,38 @@ function grown(from, r) {
 }
 /** so near the side of the square (units) a shadow begins to go out */
 const EDGE = 9
-/** The whole sticker, `size` points a side, from its two pictures. */
-export function paint({ art, ground }, style, size) {
+/** The whole sticker from its two pictures: `size` points high, and as wide (a formula: `across`). */
+export function paint({ art, ground }, style, size, across = size) {
   const u = size / 128
-  const shape = canvas(size)
+  const shape = canvas(across, size)
   const g = shape.getContext('2d', { willReadFrequently: true })
-  g.drawImage(art, 0, 0, size, size)
+  g.drawImage(art, 0, 0, across, size)
   // (a soft edge of the drawing is no part of its shape: the line goes round what is really there)
-  const px = g.getImageData(0, 0, size, size)
+  const px = g.getImageData(0, 0, across, size)
   for (let k = 3; k < px.data.length; k += 4) px.data[k] = Math.max(0, Math.min(255, px.data[k] * 3 - 255))
   g.putImageData(px, 0, 0)
   const line = grown(shape, style.outline * u)
   const whole = grown(line, style.white * u)
   const paper = tinted(whole, style.whiteColor)
   if (ground) {
-    const its = canvas(size)
-    its.getContext('2d').drawImage(ground, 0, 0, size, size)
+    const its = canvas(across, size)
+    its.getContext('2d').drawImage(ground, 0, 0, across, size)
     const p = paper.getContext('2d')
     p.globalCompositeOperation = 'destination-over'
     p.drawImage(tinted(its, style.whiteColor), 0, 0)
   }
   // (a thin line round the edge too: a white edge is then seen on a white page)
   const rim = style.rim ? tinted(grown(whole, style.rim * u), style.rimColor) : null
-  const out = canvas(size)
+  const out = canvas(across, size)
   const o = out.getContext('2d')
   if (style.back !== 'none') {
     o.fillStyle = style.backColor
     o.beginPath()
-    if (style.back === 'circle') o.arc(size / 2, size / 2, size / 2 - u, 0, Math.PI * 2)
-    else o.roundRect(u, u, size - 2 * u, size - 2 * u, size * 0.24)
+    // (a circle, for what is wider than it is high, is round at both its ends)
+    o.roundRect(u, u, across - 2 * u, size - 2 * u, style.back === 'circle' ? size / 2 - u : size * 0.24)
     o.fill()
   }
-  const under = canvas(size)
+  const under = canvas(across, size)
   const s = under.getContext('2d')
   const cast = (colour, strong, blur, down) => {
     if (!strong) return
@@ -229,25 +235,26 @@ export function paint({ art, ground }, style, size) {
   s.shadowColor = 'transparent'
   s.globalCompositeOperation = 'destination-in'
   for (const [x, y] of [
-    [size, 0],
+    [across, 0],
     [0, size],
   ]) {
+    const edge = (EDGE * u) / (x + y)
     const fade = s.createLinearGradient(0, 0, x, y)
     for (const [at, a] of [
       [0, 0],
-      [EDGE / 128, 1],
-      [1 - EDGE / 128, 1],
+      [edge, 1],
+      [1 - edge, 1],
       [1, 0],
     ])
       fade.addColorStop(at, `rgba(0,0,0,${a})`)
     s.fillStyle = fade
-    s.fillRect(0, 0, size, size)
+    s.fillRect(0, 0, across, size)
   }
   o.drawImage(under, 0, 0)
   if (rim) o.drawImage(rim, 0, 0)
   o.drawImage(paper, 0, 0)
   if (style.outline) o.drawImage(tinted(line, style.outlineColor), 0, 0)
-  o.drawImage(art, 0, 0, size, size)
+  o.drawImage(art, 0, 0, across, size)
   return out
 }
 /** One sticker, whole: a drawing in the user's frame. */

@@ -47,3 +47,10 @@ document `emoji:mine` of the user, only what is in it, as it is (`{}`: all as us
 - `clock.mjs` round each one.
 - Whoever started the round then shows the pictures, numbered and without their words, to somebody who was not told them, and asks for
   the first word that comes. Only what is named is done.
+
+## The laws of physics, and their formulas
+
+- A law (`lab/physics/laws/<name>`) has a sticker as any word has: `svg/law-<name>.svg`, and the law's Hebrew name in `words.json`.
+- Its formula is never drawn by hand. `node lab/emoji/formulas.mjs [folder]` reads the `math` of every `law.json` there is and bakes all
+  of them into `formulas.webp`, each with the law's own sticker before it; `formulas.json` says where each one is. A formula is changed in its
+  `law.json`, then that one command. The design and the sizes of all of them are `LOOK` in `formula.mjs`.

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="skin" gradientUnits="userSpaceOnUse" cx="56" cy="12" r="40"><stop offset="0" stop-color="#ffe9cc"/><stop offset=".5" stop-color="#ffc894"/><stop offset="1" stop-color="#ee955c"/></radialGradient>
+  <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="46" y1="38" x2="84" y2="82"><stop offset="0" stop-color="#ffa07e"/><stop offset=".45" stop-color="#f4402e"/><stop offset="1" stop-color="#a81028"/></linearGradient>
+  <linearGradient id="leg" gradientUnits="userSpaceOnUse" x1="50" y1="76" x2="80" y2="112"><stop offset="0" stop-color="#8f7dff"/><stop offset=".5" stop-color="#5a40d8"/><stop offset="1" stop-color="#321f92"/></linearGradient>
+  <linearGradient id="pole" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="66"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffc826"/><stop offset="1" stop-color="#e07e06"/></linearGradient>
+  <linearGradient id="rope" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset="1" stop-color="#b36c26"/></linearGradient>
+</defs>
+<g filter="url(#puff-s)"><rect x="4" y="115" width="116" height="10" rx="5" fill="url(#rope)"/></g><path d="M14 124L20 116M27 124L33 116M40 124L46 116M53 124L59 116M66 124L72 116M79 124L85 116M92 124L98 116M105 124L111 116" stroke="#7a4210" stroke-width="2.200" stroke-linecap="round"/>
+<g transform="rotate(13 62 114)">
+  <g filter="url(#puff)" fill="none" stroke="url(#leg)" stroke-linecap="round" stroke-linejoin="round"><path d="M70 78C80 84 90 88 102 86" stroke-width="15"/><path d="M58 78L60 104" stroke-width="16"/></g>
+  <g filter="url(#puff-s)" fill="#23c9a0"><path d="M101 76Q108 72 110 78L114 92Q115 99 108 98Q102 97 100 92Z"/><path d="M50 102H68Q76 103 76 109Q76 114 70 114H53Q48 114 48 109Z" transform="rotate(-13 62 108)"/></g>
+  <g filter="url(#puff)"><path fill="url(#top)" d="M50 38H76Q84 38 83 48L80 76Q79 84 71 84H56Q48 84 47 76L43 48Q42 38 50 38Z"/></g>
+  <path d="M53 46V66" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85" filter="url(#b1)"/>
+  <g filter="url(#puff-s)" fill="none" stroke="#f4523a" stroke-width="12.500" stroke-linecap="round" stroke-linejoin="round"><path d="M48 45L30 58M78 45L96 58"/></g>
+  <g filter="url(#puff-s)"><path d="M4 71Q63 50 122 71" fill="none" stroke="url(#pole)" stroke-width="8" stroke-linecap="round"/></g>
+  <path d="M44 61.500Q64 59.500 82 61.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+  <g filter="url(#puff-s)" fill="#ffc18a"><circle cx="28" cy="62" r="8"/><circle cx="98" cy="62" r="8"/></g>
+  <g filter="url(#puff)"><circle cx="63" cy="20" r="21" fill="url(#skin)"/></g>
+  <g filter="url(#puff-s)"><path fill="#7a3a16" d="M41 22C39 6 50 -4 64 -4S88 6 85 22C82 14 78 10 72 8Q60 15 48 11C45 14 43 17 41 22Z"/></g><path d="M50 4C54 0 60 -1 66 0" fill="none" stroke="#ffc08a" stroke-width="2.800" stroke-linecap="round" opacity=".8" filter="url(#b1)"/>
+  <g fill="#2a1510"><ellipse cx="55" cy="21" rx="3" ry="4"/><ellipse cx="72" cy="21" rx="3" ry="4"/></g><ellipse cx="63.500" cy="31.500" rx="3.600" ry="3.600" fill="#7a1420"/>
+</g>
+</svg>

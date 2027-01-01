@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="-12" y1="-22" x2="14" y2="28"><stop offset="0" stop-color="#ffe07a"/><stop offset=".45" stop-color="#ff9d1e"/><stop offset="1" stop-color="#e2540c"/></linearGradient>
+  <g id="foot"><path fill="url(#a)" d="M-10 -1C-12 -13 12 -16 13 -2C14 8 8 12 9 21C9 30 -7 30 -7 21C-7 12 -8 9 -10 -1Z"/><ellipse cx="9.500" cy="-18" rx="5" ry="6" fill="url(#a)"/><ellipse cx="0" cy="-19.500" rx="3.800" ry="4.600" fill="url(#a)"/><ellipse cx="-7.300" cy="-16" rx="3.400" ry="4" fill="url(#a)"/><ellipse cx="-12.800" cy="-10.500" rx="3" ry="3.400" fill="url(#a)"/></g>
+  <g id="shine" fill="none" stroke="#fff" stroke-linecap="round" opacity=".9"><path stroke-width="3.400" d="M-5 -3C-5 -7 -2 -9 2 -9.500"/><path stroke-width="2.200" d="M7.500 -20L9 -21.500"/></g>
+</defs>
+<g id="ground"><path transform="rotate(16 64 62)" d="M34 30L60 44L88 60L60 78L40 96L36 64Z" stroke="#fff" stroke-width="26" stroke-linejoin="round"/></g>
+<g transform="rotate(16 64 62)"><g filter="url(#puff-s)"><use href="#foot" transform="translate(38 98) scale(1.350)"/><use href="#foot" transform="translate(88 62) scale(-1.350 1.350)"/><use href="#foot" transform="translate(38 26) scale(1.350)"/></g>
+<g filter="url(#b1)"><use href="#shine" transform="translate(38 98) scale(1.350)"/><use href="#shine" transform="translate(88 62) scale(-1.350 1.350)"/><use href="#shine" transform="translate(38 26) scale(1.350)"/></g></g>
+</svg>

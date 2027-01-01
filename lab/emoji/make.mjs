@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const HERE = import.meta.dirname
 const SIZE = 96
 const COLS = 6
-const QUALITY = 0.9
+const QUALITY = 0.82
 const PAGES = 3
 
 const { ids, words, drawings, style, missing, nameless } = folder()

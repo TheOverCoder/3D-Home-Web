@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="case" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="80" y2="100"><stop offset="0" stop-color="#a4e4ff"/><stop offset=".45" stop-color="#1e92ee"/><stop offset="1" stop-color="#0c46ac"/></linearGradient>
+  <linearGradient id="tape" gradientUnits="userSpaceOnUse" x1="40" y1="78" x2="48" y2="116"><stop offset="0" stop-color="#fff6a8"/><stop offset=".5" stop-color="#ffd92e"/><stop offset="1" stop-color="#f5a80e"/></linearGradient>
+  <radialGradient id="hub" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ffe9bd"/><stop offset="1" stop-color="#e0a050"/></radialGradient>
+  <linearGradient id="hook" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2f7ff"/><stop offset="1" stop-color="#7385a4"/></linearGradient>
+</defs>
+<g filter="url(#puff)"><path fill="url(#case)" d="M34 6H54C76 6 90 22 90 46V104Q90 112 82 112H16Q6 112 6 102V34C6 18 16 6 34 6Z"/></g>
+<path d="M14 42V34C14 23 21 15 32 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+<g filter="url(#puff)"><circle cx="46" cy="41" r="25" fill="url(#hub)"/></g>
+<g fill="none" stroke="#f4472e" stroke-width="7" stroke-linecap="round"><path d="M46 41m0 -13a13 13 0 1 1 -13 13"/></g><circle cx="46" cy="41" r="5" fill="#f4472e"/>
+<path d="M90 76H28V114H90Z" fill="#061f5c" opacity=".55" filter="url(#b2)"/>
+<g filter="url(#puff-s)"><path fill="url(#tape)" d="M34 74H128V114H34Q28 114 28 108V80Q28 74 34 74Z"/></g>
+<path d="M37 78V97M50 78V88M63 78V88M76 78V97M89 78V88M102 78V88M115 78V97" stroke="#3a2008" stroke-width="3.600" stroke-linecap="round"/>
+<path d="M34 110H120" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".7" filter="url(#b1)"/>
+<g filter="url(#puff-s)"><path fill="url(#hook)" d="M124 70H132Q136 70 136 74V120Q136 125 131 125T126 120L124 116Z"/></g>
+</svg>

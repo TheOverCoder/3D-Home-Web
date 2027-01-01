@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="red" gradientUnits="userSpaceOnUse" cx="22" cy="46" r="58"><stop offset="0" stop-color="#ffb199"/><stop offset=".4" stop-color="#fb4436"/><stop offset="1" stop-color="#a80f2c"/></radialGradient>
+  <radialGradient id="blue" gradientUnits="userSpaceOnUse" cx="84" cy="46" r="58"><stop offset="0" stop-color="#b9f0ff"/><stop offset=".4" stop-color="#2a9df6"/><stop offset="1" stop-color="#0f4bb4"/></radialGradient>
+  <linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="64" y1="8" x2="64" y2="120"><stop offset="0" stop-color="#ffc51e"/><stop offset=".5" stop-color="#fff7b0"/><stop offset="1" stop-color="#ffb010"/></linearGradient>
+</defs>
+<g filter="url(#puff-s)"><path fill="url(#hot)" stroke="#f08206" stroke-width="1.400" stroke-linejoin="round" d="M64 6L70 28L86 14L80 40L64 64L48 40L42 14L58 28ZM64 122L70 100L86 114L80 88L64 64L48 88L42 114L58 100Z"/></g>
+<g filter="url(#puff)"><path fill="url(#red)" d="M31 30C48 30 62 42 62.500 52V76C62 86 48 98 31 98C12 98 -3 83 -3 64S12 30 31 30Z"/></g>
+<g filter="url(#puff)"><path fill="url(#blue)" d="M97 30C80 30 66 42 65.500 52V76C66 86 80 98 97 98C116 98 131 83 131 64S116 30 97 30Z"/></g>
+<path d="M64 50V78" stroke="#fffbe0" stroke-width="3.400" stroke-linecap="round"/>
+<path d="M7 56C9 46 17 39 27 38" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+<path d="M77 55C79 46 86 40 95 38.500" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+</svg>

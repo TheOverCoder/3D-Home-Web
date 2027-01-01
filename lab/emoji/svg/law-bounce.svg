@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <radialGradient id="ball" gradientUnits="userSpaceOnUse" cx="70" cy="20" r="70"><stop offset="0" stop-color="#ffe08a"/><stop offset=".4" stop-color="#ff9a1f"/><stop offset="1" stop-color="#d9500a"/></radialGradient>
+  <linearGradient id="way" gradientUnits="userSpaceOnUse" x1="4" y1="20" x2="70" y2="104"><stop offset="0" stop-color="#8ff0ff"/><stop offset=".5" stop-color="#2fb6ff"/><stop offset="1" stop-color="#1a72e0"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f266"/><stop offset=".5" stop-color="#4cbc34"/><stop offset="1" stop-color="#1f7f2a"/></linearGradient>
+  <clipPath id="c"><circle cx="84" cy="42" r="38"/></clipPath>
+</defs>
+<g id="ground"><path d="M4 30L16 24L44 96L60 70L66 84L50 112H30Z"/></g>
+<g filter="url(#puff-s)"><path fill="url(#floor)" d="M10 108Q30 106 34 111Q42 117 50 111Q54 106 74 108H110Q118 108 118 116T110 124H12Q4 124 4 116T10 108Z"/></g><path d="M14 112.500H27M62 112.500H104" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".8" filter="url(#b1)"/>
+<g filter="url(#puff-s)" fill="url(#way)"><path d="M4 28L14 25L20 45L9 48Z" stroke="url(#way)" stroke-width="3" stroke-linejoin="round"/><path d="M12 56L23 53L30 72L19 76Z" stroke="url(#way)" stroke-width="3" stroke-linejoin="round"/><path d="M23 84L34 80L42 93L56 72L68 79L47 106Q42 111 37 106Z" stroke="url(#way)" stroke-width="3" stroke-linejoin="round"/></g>
+<g filter="url(#puff)"><circle cx="84" cy="42" r="38" fill="url(#ball)"/></g>
+<g clip-path="url(#c)"><g transform="rotate(24 84 42)" fill="none" stroke="#6a230a" stroke-width="3.800"><path d="M46 42Q84 50 122 42M84 4Q92 42 84 80M58 8Q76 42 58 76M110 8Q94 42 110 76"/></g></g>
+<path d="M54 36C56 22 66 13 80 11.500" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" opacity=".95" filter="url(#b1)"/>
+</svg>

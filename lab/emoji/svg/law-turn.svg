@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="22" y1="40" x2="106" y2="70"><stop offset="0" stop-color="#ff9a78"/><stop offset=".4" stop-color="#f6402e"/><stop offset="1" stop-color="#a50f28"/></linearGradient>
+  <linearGradient id="yel" gradientUnits="userSpaceOnUse" x1="22" y1="40" x2="106" y2="70"><stop offset="0" stop-color="#fff7a8"/><stop offset=".45" stop-color="#ffcf2a"/><stop offset="1" stop-color="#e48408"/></linearGradient>
+  <linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="56" y1="0" x2="74" y2="0"><stop offset="0" stop-color="#ffd596"/><stop offset=".5" stop-color="#d2853a"/><stop offset="1" stop-color="#874413"/></linearGradient>
+  <linearGradient id="go" gradientUnits="userSpaceOnUse" x1="4" y1="80" x2="124" y2="96"><stop offset="0" stop-color="#a8f2ff"/><stop offset=".5" stop-color="#2cb0fa"/><stop offset="1" stop-color="#1468da"/></linearGradient>
+  <clipPath id="t"><path d="M18 48C18 38 38 30 64 30S110 38 110 48C110 70 84 92 70 112Q64 120 58 112C44 92 18 70 18 48Z"/></clipPath>
+</defs>
+<g transform="rotate(12 64 110)">
+<g filter="url(#puff-s)"><rect x="57" y="0" width="14" height="38" rx="6" fill="url(#wood)"/></g><path d="M61.500 6V20" stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+<g filter="url(#puff)"><path fill="url(#red)" d="M18 48C18 38 38 30 64 30S110 38 110 48C110 70 84 92 70 112Q64 120 58 112C44 92 18 70 18 48Z"/></g>
+<g clip-path="url(#t)"><path d="M14 56Q64 80 114 56V72Q64 98 14 72Z" fill="url(#yel)"/><path d="M14 56Q64 80 114 56M14 72Q64 98 114 72" fill="none" stroke="#7a1408" stroke-width="1.800" opacity=".7"/><path d="M50 98L64 104L78 98L64 124Z" fill="url(#yel)"/>
+<path d="M28 46C34 40 46 37 58 36.500" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".95" filter="url(#b1)"/><path d="M30 64C34 72 40 80 47 88" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" filter="url(#b1)"/><path transform="rotate(-12 64 110) translate(0 -12)" d="M14 82C26 104 84 112 114 84" fill="none" stroke="#3d0a12" stroke-width="17" opacity=".45" filter="url(#b2)"/></g>
+</g>
+<g transform="translate(0 -18)">
+<g filter="url(#puff-s)"><path fill="url(#go)" stroke="url(#go)" stroke-width="3" stroke-linejoin="round" d="M6 70C10 96 62 112 98 90L92 82L122 72L118 104L109 99C64 128 4 108 -2 74Q-2 66 3 66Q6 67 6 70Z"/></g>
+<path d="M4 80C14 98 46 108 76 104" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9" filter="url(#b1)"/>
+</g>
+</svg>
