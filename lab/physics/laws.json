@@ -65,7 +65,7 @@
     "with": ["רוח בשיער ובחצאיות: רק לתת לו את הרוח", "דלי שמתנדנד: אותה נוסחה לדלי ולפנס"],
     "proof": [
       { "file": "lab/people/engine/locks.ts", "text": "const hangs = (1.5 * G * falls) / long", "says": "כובד חלקי אורך השיער" },
-      { "file": "lab/people/engine/locks.ts", "text": "F.copy(r.from[k]).lerp(r.to[k], u)", "says": "השיער נשאר מאחור כשהראש זז" }
+      { "file": "lab/people/engine/locks.ts", "text": "told(F, r, k, u)", "says": "השיער נשאר מאחור כשהראש זז" }
     ],
     "sure": "נוסה במספרים: 15 ס\"מ נדנוד של 0.63 שניות, 50 ס\"מ של 1.16"
   },

@@ -8,7 +8,8 @@ import type { Slot } from './kit'
 import { readHand } from '../../../src/life/who'
 import { selfOf, type Self } from '../../../src/life/self'
 import { laid, MOST, TWEAKS, type Figure, type Tweak, type Wish } from './people'
-import type { Marks, Teeth, Worn } from './recipe'
+import type { Marks, OwnPiece, Teeth, Worn } from './recipe'
+import { hasOwn, ZONES } from './zones'
 import { clash, type Card } from './rules'
 import { coloursBy, diceOf, EYES, faceBy, figureBy, HAIRS, nailsBy, quirksBy, rootsOf, SKINS, touchesBy } from './looks'
 import type { Feature } from './faceFields'
@@ -191,6 +192,20 @@ export function anyone(
   return me
 }
 
+/** What of a garment's pieces has its own, as far as it is known. */
+function ownPieces(x: unknown, color: (x: unknown) => string | null): Worn['pieces'] {
+  if (!x || typeof x !== 'object') return undefined
+  const all = Object.entries(x as Record<string, Partial<OwnPiece>>).flatMap(([name, o]) => {
+    if (!Object.hasOwn(ZONES, name) || !o || typeof o !== 'object') return []
+    const own: OwnPiece = {}
+    if (Array.isArray(o.colors)) own.colors = o.colors.slice(0, 2).map(color)
+    if (typeof o.kind === 'string' && (o.kind === 'leather' || (CLOTH_KINDS as string[]).includes(o.kind))) own.kind = o.kind
+    const cloth = readCloth(o.cloth)
+    if (cloth) own.cloth = cloth
+    return hasOwn(own) ? [[name, own] as const] : []
+  })
+  return all.length ? Object.fromEntries(all) : undefined
+}
 /** A copied text back into a person: whatever is not known in it is left out, and every number is kept in its range. */
 export function read(cards: Map<string, Card>, text: string): (Wish & { name?: string }) | null {
   let v: unknown
@@ -214,6 +229,8 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     if (c.cloth && typeof w.kind === 'string' && (w.kind === 'leather' || (CLOTH_KINDS as string[]).includes(w.kind))) parts[c.slot]!.kind = w.kind
     const cloth = readCloth(w.cloth)
     if (cloth) parts[c.slot]!.cloth = cloth
+    const pieces = ownPieces(w.pieces, color)
+    if (pieces) parts[c.slot]!.pieces = pieces
   }
   const nums = (x: unknown): Record<string, number> =>
     Object.fromEntries(

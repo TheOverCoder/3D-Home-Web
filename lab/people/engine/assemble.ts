@@ -7,7 +7,8 @@ import { smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, LID, MOUTH, MOVES, movesAt, type Feature, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
-import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth } from './recipe'
+import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth, type Worn } from './recipe'
+import { hasOwn, zonesOf, type Zone } from './zones'
 import { hairline } from '../hair'
 import { WITHIN } from './locks'
 import { Skin } from './skin'
@@ -481,6 +482,9 @@ export type Person = Drawn & {
   face: Face
   tris: number
   corners: number
+  /** what they wear in pieces that have a name, and which of them each corner is of */
+  zones: readonly Zone[]
+  zoneAt: Uint8Array
   /** how far out the arms must hang to clear what is worn (radians): a pose adds it */
   clear: number
   /** what hangs falls and swings: `sway.step(person.mesh.skeleton, seconds)` after each pose (`sway.on`: what they sit on) */
@@ -513,11 +517,11 @@ const ORDER: Slot[] = [
 ]
 
 /** The ids a recipe draws. */
-export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string; cloth?: Cloth }[] {
+export function idsOf(r: Recipe): { slot: Slot; id: string; colors: (string | null)[]; kind?: string; cloth?: Cloth; pieces?: Worn['pieces'] }[] {
   const out: ReturnType<typeof idsOf> = []
   for (const slot of ORDER) {
     const w = r.parts[slot]
-    if (w) out.push({ slot, id: w.id, colors: w.colors ?? [], kind: w.kind, cloth: w.cloth })
+    if (w) out.push({ slot, id: w.id, colors: w.colors ?? [], kind: w.kind, cloth: w.cloth, pieces: w.pieces })
   }
   return out
 }
@@ -614,6 +618,9 @@ export type Cut = {
   limbs: number[]
   widest: number
   face: FaceData
+  /** which zone of what they wear a corner is of */
+  Z: Uint8Array<ArrayBuffer>
+  zones: Zone[]
 }
 /** Makes the person a recipe tells of. */
 export const assemble = async (store: Store, r: Recipe): Promise<Person> => stitch(await cut(store, r), r)
@@ -670,6 +677,8 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const T = new Uint8Array(total * 4)
   const C = new Uint8Array(total * 4)
   const E = new Uint8Array(total * 4)
+  const Z = new Uint8Array(total)
+  const zones: Zone[] = []
   const BI = new Uint8Array(total * 4)
   const BW = new Uint8Array(total * 4)
   const I = new (total > 65535 ? Uint32Array : Uint16Array)(keep.reduce((s, q) => s + q.tri.length, 0))
@@ -714,19 +723,32 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
         else if (to[v] >= 0 && q.bi[v * 4] > 12 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))
-    const pal = paletteOf(list[j].slot, q.card, r, list[j].colors)
-    const kind = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
+    const pals = paletteOf(list[j].slot, q.card, r, list[j].colors)
+    const kinds = list[j].kind && q.card.cloth ? KIND[list[j].kind as Kind] : -1
     const skin = q.card.slot === 'head'
     // (a body's skin is told where on it each place is too: metres, on the middle body)
     const bare = !!q.card.tags?.includes('shirtless')
     const flesh = bare || q.card.slot === 'body'
     const sewn = skin || flesh ? null : bytesOf(q.card.slot === 'nails' ? { shine: 1 } : list[j].cloth)
-    const cloth = sewn ? [sewn.aT, sewn.aC, sewn.aE] : skin ? marksOf(r.skin) : skinOf(r, bare)
+    const cloths = sewn ? [sewn.aT, sewn.aC, sewn.aE] : skin ? marksOf(r.skin) : skinOf(r, bare)
     const bite = teethOf(r.teeth)
     const { tired = 0, contour = 0 } = skin ? r.skin : {}
     const white = q.card.slot === 'hair' ? (r.streak ?? 0) : 0
     const other = q.card.slot === 'eyes' && r.eye2 ? hex(r.eye2) : null
-    const print = sewn && q.card.cloth ? sewn.add : 0
+    const prints = sewn && q.card.cloth ? sewn.add : 0
+    // (a piece of it with a colour or a cloth of its own)
+    const zone = zonesOf(q)
+    const from = zones.push(...zone.zones) - zone.zones.length
+    const owns = zone.zones.map((z) => {
+      const o = sewn && list[j].pieces?.[z.name]
+      if (!o || !hasOwn(o)) return null
+      const b = bytesOf(o.cloth ?? list[j].cloth)
+      const pal = [...pals]
+      if (o.colors?.[0]) pal[z.main] = hex(o.colors[0])
+      const plain = o.kind && o.kind in KIND ? KIND[o.kind as Kind] : -1
+      return { pal, second: o.colors?.[1] ? hex(o.colors[1]) : null, kind: plain, base: z.kind, bytes: [b.aT, b.aC, b.aE], print: o.cloth ? b.add : prints }
+    })
+    let w = 0
     const base = q.info.pieces.length ? q.kind[q.info.pieces[0].v0] : 0
     const stub = q.card.slot === 'head' ? (r.skin.stubble ?? 0) : 0
     const hairC = hex(r.hair)
@@ -736,8 +758,13 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const throat = shape.apple > 0 && q.info.pieces.find((w) => w.way.apple)
     for (let v = 0; v < to.length; v++) {
       const t = to[v]
+      while (w < q.info.pieces.length - 1 && v >= q.info.pieces[w].v1) w++
       if (t < 0) continue
       const o = v0 + t
+      Z[o] = from + zone.of[w]
+      const own = owns[zone.of[w]]
+      const pal = own ? own.pal : pals
+      const cloth = own ? own.bytes : cloths
       let grow = 0
       if (stub) {
         const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
@@ -771,6 +798,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         N[o * 3 + a] = n[v * 3 + a]
         let c1 = (q.c[v * 3] * pal[0][a] + q.c[v * 3 + 1] * pal[1][a] + q.c[v * 3 + 2] * pal[2][a]) / 255
         let c2 = (q.c2[v * 3] * pal[0][a] + q.c2[v * 3 + 1] * pal[1][a] + q.c2[v * 3 + 2] * pal[2][a]) / 255
+        if (own?.second) c2 = own.second[a]
         if (shorts && q.card.slot === 'body' && Math.abs(q.p[v * 3]) < 0.24) c1 += (shorts[a] - c1) * smooth(0.785, 0.8, q.p[v * 3 + 1]) * smooth(1.05, 1.03, q.p[v * 3 + 1])
         if (isTooth) c1 = [0.8, 0.77, 0.7][a]
         if (other && q.p[v * 3] < 0) c1 = other[a]
@@ -789,7 +817,9 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
       U[o * 3] = q.uv[v * 2]
       U[o * 3 + 1] = q.uv[v * 2 + 1]
       // (another pattern: only on the part's own cloth, not on its leather or its buttons)
-      U[o * 3 + 2] = q.kind[v] === base ? (kind >= 0 ? kind : q.kind[v]) + print : q.kind[v]
+      const at = q.kind[v]
+      if (own && own.kind >= 0 && at === own.base) U[o * 3 + 2] = own.kind + own.print
+      else U[o * 3 + 2] = at === base ? (kinds >= 0 ? kinds : at) + (own ? own.print : prints) : at
       for (let a = 0; a < 4; a++) {
         // (a face: where on it this is, for its freckles)
         S[o * 4 + a] = skin ? (a === 3 ? 16000 : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)) : flesh ? Math.round((a === 3 ? 1.5 : q.p[v * 3 + a]) * 16000) : q.seam[v * 4 + a]
@@ -824,7 +854,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     v0 += count
     i0 += tri.length
   }
-  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: face.learn(P, N, I) }
+  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: face.learn(P, N, I), Z, zones }
 }
 /** The rest, always on the page (it is what is drawn): what swings, the mesh and its bones. */
 export function stitch(c: Cut, r: Recipe): Person {
@@ -835,14 +865,14 @@ export function stitch(c: Cut, r: Recipe): Person {
   }
 }
 /** The same a step at a time, so that whoever is made ahead holds no frame. */
-export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt }: Cut, r: Recipe): Generator<void, Person> {
+export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones }: Cut, r: Recipe): Generator<void, Person> {
   const shape = shapeFrom(r.shape)
   const joints = jointsOf(shape)
   const arm = Math.hypot(joints.wristL[0] - joints.armL[0], joints.wristL[1] - joints.armL[1])
   const total = P.length / 3
   const face = new Face(r, learnt)
   // (the prints of what they wear are pictures of the page's own: asked for here too, for a Worker's are not seen)
-  for (const q of idsOf(r)) bytesOf(q.cloth)
+  for (const q of idsOf(r)) for (const c of [q.cloth, ...Object.values(q.pieces ?? {}).map((o) => o.cloth)]) bytesOf(c)
   skinOf(r, true)
   // ── what swings ──
   const sway = new Sway(new Uint8Array(total * 4))
@@ -931,7 +961,7 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
     head: H * (1 + amounts(shape)[0]),
   }
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
-  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, sway }
+  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, sway, zones, zoneAt: Z }
 }
 /** What a face has to know to move: its corners, how far each movement takes them, how they lay and looked at rest, and
  *  their own triangles. */

@@ -169,7 +169,7 @@ export type Drawn = { root: Group; mesh: SkinnedMesh; bones: Record<BoneName, Bo
 
 /** What hangs swings: a corner goes with the two strands beside it, by how far down them it is (engine/locks.ts: the tip's way,
  *  and how a strand bends on the way there; a trouser's end has no bend, engine/cuff.ts). */
-const SWAY = /* glsl */ `#include <skinning_vertex>
+export const SWAY = /* glsl */ `#include <skinning_vertex>
 #ifdef USE_SKINNING
   if ( aW.x + aW.y > 0.0 ) { mat4 g = ( getBoneMatrix( aW.z ) * aW.x + getBoneMatrix( aW.w ) * aW.y ) / ( aW.x + aW.y ); float d = min( 1.0, ( aW.x + aW.y ) / 255.0 );
     transformed += mat3( bindMatrixInverse ) * ( g[ 3 ].xyz * d + d * ( 1.0 - d ) * ( g[ 0 ].xyz + g[ 1 ].xyz * ( 1.0 - 2.0 * d ) ) ); }

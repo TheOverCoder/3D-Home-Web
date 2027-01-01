@@ -21,7 +21,7 @@ import { ACTS } from '../motion/acts'
 import place, { raise, type Place } from '../place/engine'
 import { PlaceStage } from '../place/stage'
 import { clothMesh } from '../cloth/thing'
-import { clothPanel, clothTab } from './cloth'
+import { clothPanel, clothTab, leaveCloth } from './cloth'
 import { cloud } from './cloud'
 import { lastTouched } from './board'
 import { choice, said, type Field } from './field'
@@ -59,7 +59,7 @@ const [PEOPLE, WORLD, THINGS] = ['אנשים', 'עולם', 'דברים']
 const tabs: Tab[] = [
   { id: 'people', title: 'דמויות', group: PEOPLE, board: () => creator.board, open: () => (people(), lodge(null)) },
   { id: 'clothes', title: 'בגדים', group: PEOPLE, board: () => clothesPanel().board, open: () => (people(), dressed('clothes', clothesTab)) },
-  { id: 'cloth', title: 'בדים וצבעים', group: PEOPLE, board: () => clothPanel().board, open: () => (people(), dressed('cloth', clothTab)) },
+  { id: 'cloth', title: 'בדים וצבעים', group: PEOPLE, board: () => clothPanel().board, open: () => (people(), dressed('cloth', clothTab)), leave: leaveCloth },
   { id: 'motion', title: 'תנועה', group: PEOPLE, board: () => motionPanel().board, open: () => (people(), motionTab()) },
   { id: 'doing', title: 'התנהגות', group: PEOPLE, board: doingBoard, open: () => (people(), doingTab()), leave: leaveDoing },
 ]

@@ -50,7 +50,16 @@ export type Marks = {
 }
 /** Teeth, seen in a laugh: a gap between the front two, how white, and one of: braces, a gold one, one missing. */
 export type Teeth = { gap?: number; white?: number; with?: 'braces' | 'gold' | 'missing' }
-export type Worn = { id: string; colors?: (string | null)[]; /** another pattern on its cloth (KIND's name) */ kind?: string; cloth?: Cloth }
+/** What one piece of a garment (its collar, its belt: zones.ts) has of its own, where the rest of the garment has another:
+ *  its colour and the second one of its pattern, its cloth. */
+export type OwnPiece = { colors?: (string | null)[]; kind?: string; cloth?: Cloth }
+export type Worn = {
+  id: string
+  colors?: (string | null)[]
+  /** another pattern on its cloth (KIND's name) */ kind?: string
+  cloth?: Cloth
+  /** by the piece's name */ pieces?: Record<string, OwnPiece>
+}
 export type Recipe = {
   v: 1
   name?: string

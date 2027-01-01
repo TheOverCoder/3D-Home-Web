@@ -48,6 +48,8 @@ export class Stage {
   clock: { at: number; take(real: number): number } | null = null
   /** after each pose, before the picture: whoever looks on follows a hand here. True: the picture was drawn there */
   drawn: ((dt: number) => boolean) | null = null
+  /** after the picture: a mark over it (./pick.ts) */
+  after: ((dt: number) => void) | null = null
   constructor(readonly canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     const r = this.r
@@ -401,5 +403,6 @@ export class Stage {
     }
     this.orbit.update()
     if (!this.drawn?.(dt)) this.r.render(this.scene, this.cam)
+    this.after?.(dt)
   }
 }

@@ -38,6 +38,8 @@ export class Panel<T> {
     readonly own: {
       head?: () => Item[]
       parts?: Readonly<Record<string, () => Item[]>>
+      /** the rows that mean something for what stands there now */
+      only?: (row: Row) => boolean
       /** a picture of a row's option */ pic?: (row: Row, id: string, now: Values) => (() => Node) | undefined
     } = {},
   ) {
@@ -111,7 +113,8 @@ export class Panel<T> {
     this.show()
   }
   /** the groups that have something to tell now, and the one that is open */
-  private groups = () => [...new Set(shown(this.e.rows, this.now.values).map((r) => r.group))]
+  private rows = () => shown(this.e.rows, this.now.values).filter((r) => this.own.only?.(r) ?? true)
+  private groups = () => [...new Set(this.rows().map((r) => r.group))]
   private open() {
     const l = this.groups()
     if (this.group !== KEPT && !this.own.parts?.[this.group] && !l.includes(this.group)) this.group = l[0] ?? KEPT
@@ -141,7 +144,7 @@ export class Panel<T> {
       this.show()
     }
     return [
-      ...shown(this.e.rows, this.now.values)
+      ...this.rows()
         .filter((r) => r.group === group)
         .map((r) => this.field(r)),
       toggle('לא לשנות כשמפתיעים', this.locked.has(group), lock, { id: '^lock' }),

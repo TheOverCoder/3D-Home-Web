@@ -58,7 +58,7 @@ const rows: Row[] = [
       when: (v) => v.family === id,
     }),
   ),
-  { key: 'ground', label: 'הבד', group: 'צבע', kind: 'colour', from: GROUNDS, usual: '#f4ecda' },
+  { key: 'ground', label: 'הצבע הראשי', group: 'צבע', kind: 'colour', from: GROUNDS, usual: '#f4ecda' },
   { key: 'second', label: 'הדוגמה', group: 'צבע', kind: 'colour', from: MARKS, usual: '#b5483a', when: (v) => uses(v) > 1 || edged(v) || inked(v) },
   { key: 'third', label: 'צבע שלישי', group: 'צבע', kind: 'colour', from: MARKS, usual: '#e0a63a', when: (v) => uses(v) > 2 || edged(v) || inked(v) },
   { key: 'fourth', label: 'צבע רביעי', group: 'צבע', kind: 'colour', from: MARKS, usual: '#7fae6a', when: (v) => uses(v) > 3 },

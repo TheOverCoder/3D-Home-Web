@@ -3,7 +3,7 @@ import { cleared, headsOf, LOOKS, lookOf, moved, ordered, owned, ownOf, partKey,
 import { arrange, arranging, onPrefs, prefs, setArranging, unarrange, undoable } from './prefs'
 import { lookAgain, resetIn, resetsHere, type Reset } from './reset'
 import { anyColour, kindOf, openField, openSheet, optionButton, refresh, shut } from './sheet'
-import { sticker } from './sticker'
+import { sticker, stickerOf } from './sticker'
 import { Tabs } from './tabs'
 import { chip, el, still } from './ui'
 
@@ -65,7 +65,7 @@ function listTile(id: string, first: Field): Tile['put'] & { root?: HTMLElement 
     const o = f.kind === 'choice' ? f.options.find((q) => q.id === (f as { value: string | null }).value) : null
     const colour = f.kind === 'colour' ? f.value : (o?.colour ?? o?.tint)
     root.classList.toggle('coloured', f.kind === 'colour')
-    seen.replaceChildren(...(o?.pic ? [o.pic()] : colour ? [Object.assign(el('i'), { style: `--c:${colour}` })] : o?.emoji ? [o.emoji] : f.small ? [] : sticker(f.label)))
+    seen.replaceChildren(...(o?.pic ? [o.pic()] : colour ? [Object.assign(el('i'), { style: `--c:${colour}` })] : o?.emoji ? [o.emoji] : f.small ? [] : stickerOf(o?.label, f.label)))
     face.setAttribute('aria-label', `${f.label}: ${said(f) || (f.kind === 'colour' ? (f.value ?? 'בלי') : '')}`)
   }
   put(first)

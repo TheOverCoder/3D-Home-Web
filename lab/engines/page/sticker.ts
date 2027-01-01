@@ -24,6 +24,12 @@ export function sticker(word: string): Node[] {
   return [i]
 }
 
+/** The sticker of what is chosen, or else of what is chosen from. */
+export function stickerOf(chosen: string | undefined, label: string): Node[] {
+  const of = chosen ? sticker(chosen) : []
+  return of.length ? of : sticker(label)
+}
+
 /** A law's formula as one sticker (lab/emoji/formulas.mjs bakes them from each law's own text); none has been baked: nothing. */
 export function formula(id: string): HTMLElement | null {
   const f = (sums.of as Record<string, { x: number; y: number; w: number; h: number; math: string } | undefined>)[id]

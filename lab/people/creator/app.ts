@@ -109,6 +109,8 @@ export type Guest = { show: () => void; surprise: () => void; undo: () => void; 
 let guest: Guest | null = null
 export function lodge(g: Guest | null) {
   guest = g
+  // (what they wear and how they move is seen on all of them, unless a hand put the camera where it is)
+  if (g && !stage.held.on) zoom(false)
   tools()
   show()
 }
@@ -403,7 +405,7 @@ function colorsOf(s: Slot): Item[] {
         parts: { ...me.parts, [s]: { ...me.parts[s]!, colors: [0, 1, 2].slice(0, n).map((q) => (q === k ? v : (me.parts[s]?.colors?.[q] ?? null))) } },
       })),
     ),
-    ...(c.cloth ? [act('לבחור בד ודוגמה', () => creator.toCloth(s))] : []),
+    act('בד וצבע לכל חלק', () => creator.toCloth(s)),
   ]
 }
 
