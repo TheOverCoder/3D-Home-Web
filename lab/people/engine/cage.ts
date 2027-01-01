@@ -691,7 +691,7 @@ export class Cage {
         }
         h[o + 6] = 1 / Math.max(1e-9, h[o + 3] ** 2 + h[o + 4] ** 2 + h[o + 5] ** 2)
         h[o + 7] = rods[j].r / size
-        if (first) this.off(o)
+        if (first) this.hardOut(o)
       }
       if (i === 1) this.flatten()
       this.tick(STEP / n, keep ** (1 / n), loose, 0.4, 2, wx, wy, wz, ax, ay, az)
@@ -716,8 +716,14 @@ export class Cage {
       }
     }
   }
+  /** How far a place is from the nearest of the legs and the hips (to measure). */
+  off(x: number, y: number, z: number) {
+    let l = 9
+    for (let k = 0; k < K; k++) l = Math.min(l, far(x, y, z, this.solids, k * W))
+    return l
+  }
   /** A rod held off the legs by the cloth's own thickness. */
-  private off(o: number) {
+  private hardOut(o: number) {
     const { held: h, solids: S } = this
     for (let r = 0; r < 3; r++)
       for (let e = 0; e <= 1; e += 0.5)

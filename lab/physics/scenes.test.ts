@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SCENES } from './scenes/all'
 import { played } from './scenes/shape'
-import { acting, without, type LawId } from './switch'
+import { dice } from '../engines/base/dice'
+import { acting, LAWS, without, type LawId } from './switch'
 
 // Each scene's claims hold with every law on; each law a claim names, switched off alone, brings that claim down; and no
 // mixture of them breaks the reckoning itself.
@@ -31,3 +32,26 @@ describe.each(SCENES.map((s) => [s.id, s] as const))('%s', (_, s) => {
     expect(without(new Set((['branch', 'support', 'effort', 'pace'] as const).filter((l) => !acts.has(l))), say)).toBe(all)
   })
 })
+
+it('every law is proved by some scene', () => {
+  const named = new Set(SCENES.flatMap((s) => played(s).flatMap((c) => c.needs)))
+  expect(LAWS.filter((l) => !named.has(l))).toEqual([])
+})
+it('any mixture of laws still gives numbers', () => {
+  // (each scene with thirty mixtures of what acts in it, half of them off; the whole of a small one)
+  const bad: string[] = []
+  for (const s of SCENES) {
+    const acts = new Set<LawId>()
+    acting(acts, () => played(s))
+    const ids = [...acts]
+    const all = 2 ** ids.length
+    const r = dice(5).of(s.id)
+    for (let n = 0; n < Math.min(all, 30); n++) {
+      const mask = all <= 30 ? n : Math.floor(r() * all)
+      const off = new Set(ids.filter((_, k) => (mask >> k) & 1))
+      const out = without(off, () => played(s, 30))
+      if (out.some((c) => /NaN|Infinity|undefined/.test(c.got))) bad.push(`${s.id} without ${[...off]}: ${out.map((c) => c.got)}`)
+    }
+  }
+  expect(bad).toEqual([])
+}, 60000)

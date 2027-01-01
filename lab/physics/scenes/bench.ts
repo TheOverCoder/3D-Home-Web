@@ -173,13 +173,11 @@ export const AIR = bench('air', 'נוצה וכדור', 'נופלים יחד מש
 })
 
 export const FAST = bench('fast', 'מהר מאוד', 'כדור ברזל נזרק לקיר דק במהירות 30 מטר בשנייה.', 0.8, () => {
-  let hit = false
   return {
     things: [ground(1.6), { id: 'wall', is: 'iron', kg: 1, w: 0.01, h: 0.5, x: 0.6, y: 0.5, held: true }, { id: 'ball', is: 'iron', kg: 0.3, w: 0.03, h: 0.03, round: true, x: -1.3, y: 0.6, vx: 30 }],
-    each: (w) => (hit ||= w.of('ball').met.has('wall')),
     claims: (w) => {
       const b = w.of('ball')
-      return [{ says: 'הכדור נעצר בקיר ולא עובר דרכו', ok: b.x < 0.6 && hit, got: b.x > 0.6 ? 'עבר את הקיר' : 'נעצר', needs: ['steps', 'contact', 'inertia'] }]
+      return [{ says: 'הכדור נעצר בקיר ולא עובר דרכו', ok: b.x < 0.6 && w.of('wall').force > 0, got: b.x > 0.6 ? 'עבר את הקיר' : 'נעצר', needs: ['steps', 'contact', 'inertia'] }]
     },
   }
 })

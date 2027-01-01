@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest'
+import { blowOf, fallsAt, G, keptInAir, limitOf, partsOf, sinks, slides, stiffOf, together } from './formulas'
+
+// Each formula against what the book gives for a case that can be worked out by hand, or against the same thing reckoned in
+// very small steps from the forces alone.
+
+it('in the air: a fall ends at the speed the book gives', () => {
+  const [kg, area] = [0.005, 0.01]
+  let v = 0
+  for (let t = 0; t < 20; t += 1 / 120) v = (v + G / 120) * keptInAir(kg, area, v, 1 / 120)
+  expect(v).toBeCloseTo(fallsAt(kg, area), 1)
+})
+it('a thing that lands on a spring presses as hard as the same fall in tiny steps', () => {
+  for (const [kg, speed, stiff] of [
+    [0.35, 4, 20000],
+    [20, 3, 9000],
+    [1, 0, 5000],
+  ] as const) {
+    // (m·a = m·g − k·x, from the first touch until it turns)
+    let [x, v, most] = [0, speed, 0]
+    const h = 1e-6
+    do {
+      v += (G - (stiff * x) / kg) * h
+      x += v * h
+      most = Math.max(most, stiff * x)
+    } while (v > 0)
+    expect(blowOf(kg, speed, stiff, kg) / most).toBeCloseTo(1, 2)
+  }
+})
+it('laid down it sinks by Hooke, and two soft things in a row are softer than each', () => {
+  expect(sinks(20, 10000)).toBeCloseTo(0.0196, 4)
+  expect(stiffOf(10000, 10000)).toBe(5000)
+  expect(stiffOf(1e9, 300)).toBeCloseTo(300, 2)
+})
+it('two that meet move by their weight: the light one most', () => {
+  expect(together(1, 1)).toBe(0.5)
+  expect(together(1, 1e9)).toBeCloseTo(1, 6)
+})
+it('it slides as far as its speed squared over twice the grip', () => {
+  expect(slides(1, 0.4)).toBeCloseTo(0.127, 3)
+  expect(slides(2, 0.4) / slides(1, 0.4)).toBeCloseTo(4, 6)
+})
+it('a harder matter holds more, and fast things are stepped finer', () => {
+  for (let h = 1; h < 9; h++) expect(limitOf(h + 1)).toBeGreaterThan(limitOf(h))
+  expect([partsOf(0.001, 0.02), partsOf(0.05, 0.02), partsOf(9, 0.02)]).toEqual([1, 3, 8])
+})

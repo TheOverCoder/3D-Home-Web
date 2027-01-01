@@ -1,0 +1,263 @@
+import type { Object3D, Skeleton } from 'three'
+import { shareOf, strongOf } from '../../../src/life/load'
+import { usual } from '../../engines/base/rows'
+import type { Mannequin } from '../../engines/motion/figure'
+import motion, { type Mover } from '../../engines/motion/engine'
+import { paceUnder } from '../../engines/motion/load'
+import type { Rod } from '../../people/engine/cage'
+import type { Sway } from '../../people/engine/sway'
+import { BODIES, CUT, doll } from '../doll'
+import { deepIn, LEGS } from '../measure'
+import { cm, mps, type Claim, type Run, type Scene } from './shape'
+
+// The scenes of people: the real movement, the real cloth and hair. Measured on a doll (bones and the round of a body); the
+// page gives the same scene made people instead, and they do the same.
+
+/** Someone it happens to: a doll, or a person of the page. */
+export type Body = { who: Mannequin; root: Object3D; skeleton: Skeleton; sway: Sway }
+export type Part = {
+  body: keyof typeof BODIES
+  cut?: keyof typeof CUT
+  hair?: number
+  /** what the page dresses them as: `skirt`, or plain clothes; long hair */
+  says: string
+  how: { rest?: string; act?: string; speed?: number }
+  /** kilos they carry */
+  kg?: number
+}
+export type Actor = Body & { mover: Mover; part: Part; /** metres of a middle body to the world's */ size: number }
+export type People = Run & { actors: Actor[]; rods: Rod[] }
+export type PeopleScene = Omit<Scene<People>, 'make'> & { cast: readonly Part[]; make: (bodies?: readonly Body[]) => People }
+
+const dolled = (p: Part): Body => {
+  const { m, skeleton, sway } = doll(p.body, p.cut ? CUT[p.cut] : null, p.hair)
+  return { who: m, root: m.root, skeleton, sway }
+}
+function people(
+  id: string,
+  name: string,
+  says: string,
+  secs: number,
+  cast: readonly Part[],
+  play: (a: Actor[], rods: Rod[]) => { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[] },
+): PeopleScene {
+  return {
+    id,
+    name,
+    says,
+    secs,
+    cast,
+    make: (bodies) => {
+      const actors = cast.map((part, k): Actor => {
+        const b = bodies?.[k] ?? dolled(part)
+        const { age } = BODIES[part.body]
+        // (what a thing asks of them: its kilos of the most they lift)
+        const heft = part.kg ? shareOf(part.kg, strongOf({ kg: 58, age, she: true })) : 0
+        const mover = motion.make({ ...usual(motion.rows), age, act: 'none', rest: 'stand', ...part.how, speed: (part.how.speed ?? 0) * (heft ? paceUnder(heft) : 1) }, 3)
+        mover.meet(b.who)
+        mover.heft = heft
+        mover.ground = 'stays'
+        b.sway.reset()
+        b.root.position.x = 0
+        return { ...b, mover, part, size: b.who.info.tall }
+      })
+      const rods: Rod[] = []
+      const { each, after, claims } = play(actors, rods)
+      let t = 0
+      return {
+        actors,
+        rods,
+        claims,
+        step: (dt) => {
+          t += dt
+          each?.(t, dt)
+          for (const a of actors) {
+            const x = a.root.position.x
+            a.mover.step(a.who, t, dt)
+            a.root.position.x = x
+            a.root.updateMatrixWorld(true)
+            a.sway.on = a.mover.posture === 'chair' ? 'chair' : null
+            if (a.sway.cage) a.sway.cage.rods = rods
+            a.sway.step(a.skeleton, dt)
+          }
+          after?.(t)
+        },
+      }
+    },
+  }
+}
+const ease = (k: number) => {
+  const u = Math.min(1, Math.max(0, k))
+  return u * u * (3 - 2 * u)
+}
+const mm = (v: number) => `${v.toFixed(0)} מ״מ`
+
+export const SKIRT = people(
+  'skirt',
+  'חצאית בישיבה',
+  'היא מתיישבת, ואז זזה הצידה ונעצרת. הבד נח על הרגליים, נשאר באורך שלו וממשיך קצת אחריה.',
+  4.6,
+  [{ body: 'slim', cut: 'knee', says: 'skirt', how: {} }],
+  ([a]) => {
+    let [deep, long, on] = [0, 0, 0]
+    return {
+      each: (t) => {
+        if (t > 0.5) a.mover.rest('chair')
+        a.root.position.x = 0.25 * ease((t - 3) / 0.25)
+      },
+      after: (t) => {
+        const c = a.sway.cage!
+        const { x, cols, rows } = c
+        const hem = (k: number) => cols * (rows - 1) + ((k + cols) % cols)
+        const q = c.look()
+        if (t > 2.5 && t < 3) {
+          long = Math.max(long, q.long)
+          deep = Math.max(deep, q.deep * 1000)
+        }
+        if (t > 3.25 && t < 3.35) on = x[hem(0) * 3] * a.size - a.root.position.x
+      },
+      claims: () => [
+        { says: 'הבד נח על הרגליים ולא נכנס אליהן', ok: deep < 12, got: mm(deep), needs: ['contact'] },
+        { says: 'הבד לא נמתח כמו גומי', ok: long < 1.4, got: `פי ${long.toFixed(2)}`, needs: ['length'] },
+        { says: 'כשהיא נעצרת הבד ממשיך עוד קצת', ok: on > 0.03, got: cm(on), needs: ['inertia'] },
+      ],
+    }
+  },
+)
+
+export const HAND = people(
+  'hand',
+  'יד על חצאית',
+  'היד יורדת מהר על הרגל, מחליקה עליה ועולה. היד נעצרת על הרגל, והבד נלחץ ביניהן.',
+  4.4,
+  [{ body: 'slim', cut: 'knee', says: 'skirt', how: { rest: 'chair' } }],
+  ([a], rods) => {
+    let [into, leg, hand] = [0, 0, 9]
+    const at = (t: number) => {
+      const S = a.sway.cage!.solids
+      const o = 2 * 9
+      const len = Math.hypot(S[o + 3], S[o + 4], S[o + 5]) || 1
+      const high = 0.04 + 0.26 * (1 - ease((t - 1.4) / 0.25) + ease((t - 3.5) / 0.6))
+      const way = 0.6 - 0.2 * ease((t - 1.9) / 1.2)
+      return [-1, 1].map((e) => [0, 1, 2].map((q) => (S[o + q] + S[o + 3 + q] * way + (q === 1 ? high : 0) + (S[o + 3 + q] / len) * e * 0.05) * a.size) as [number, number, number])
+    }
+    return {
+      each: (t) => {
+        if (t < 1) return
+        const [p, q] = at(t)
+        if (!rods.length) rods.push({ a: p, b: q, r: 0.022 * a.size, out: [0, 0, 0] })
+        ;[rods[0].a, rods[0].b] = [p, q]
+      },
+      after: (t) => {
+        if (t < 1.8 || t > 3.4) return
+        const c = a.sway.cage!
+        into = Math.max(into, deepIn(c, c.held))
+        leg = Math.max(leg, deepIn(c, c.solids, LEGS))
+        const h = c.held
+        for (const e of [0, 0.5, 1]) hand = Math.min(hand, c.off(h[0] + h[3] * e, h[1] + h[4] * e, h[2] + h[5] * e) - h[7])
+      },
+      claims: () => [
+        { says: 'היד נעצרת על הרגל ולא נכנסת אליה', ok: hand > 0, got: hand > 0 ? `רווח ${mm(hand * 1000)}` : `נכנסה ${mm(-hand * 1000)}`, needs: ['first'] },
+        { says: 'היד לא עוברת דרך הבד', ok: into < 5, got: mm(into), needs: ['contact', 'surface'] },
+        { says: 'הבד שמתחת ליד לא נכנס לרגל', ok: leg < 12, got: mm(leg), needs: ['contact', 'surface'] },
+      ],
+    }
+  },
+)
+
+export const HAIR = people('hair', 'שיער', 'היא זזה הצידה ונעצרת, ואחר כך באה רוח מהצד.', 6, [{ body: 'slim', hair: 0.3, says: 'hair', how: {} }], ([a]) => {
+  let [on, calm, blown, far] = [0, 0, 0, 0]
+  return {
+    each: (t) => {
+      a.root.position.x = 0.4 * ease((t - 0.5) / 0.3)
+      a.sway.wind.set(t > 3.6 ? 14 : 0, 0, 0)
+    },
+    after: (t) => {
+      const all = a.sway.bones.map((b) => b.matrixWorld.elements)
+      const mean = all.reduce((s, e) => s + e[12], 0) / Math.max(1, all.length)
+      if (t > 0.8 && t < 1.2) on = Math.max(on, mean)
+      if (t > 2.9 && t < 3.6) calm = Math.max(calm, ...all.map((e) => Math.hypot(e[12], e[13], e[14])))
+      if (t > 4.6) blown = mean
+      far = Math.max(far, ...all.map((e) => Math.hypot(e[12], e[13], e[14])))
+    },
+    claims: () => [
+      { says: 'כשהראש נעצר השיער ממשיך', ok: on > 0.008, got: cm(on), needs: ['inertia'] },
+      { says: 'הוא חוזר למקום ונרגע', ok: calm < 0.008, got: `עוד זז ${cm(calm)}`, needs: ['gravity', 'air'] },
+      { says: 'הרוח לוקחת אותו הצידה', ok: blown > 0.02, got: cm(blown), needs: ['wind'] },
+      { says: 'הקצה לא מתרחק יותר מאורך השיער', ok: far < 0.08, got: cm(far), needs: ['length'] },
+    ],
+  }
+})
+
+/** How often a left foot comes forward, and how far apart the feet get. */
+function steps(a: Actor) {
+  let [n, was, far, from, to] = [0, 0, 0, 0, 0]
+  return {
+    see: (t: number) => {
+      const z = (b: 'ankleL' | 'ankleR') => (a.who.bones[b] as unknown as Object3D).matrixWorld.elements[14]
+      const q = z('ankleL') - z('ankleR')
+      if (t < 1) return
+      if (was < 0 && q >= 0) {
+        if (!n) from = t
+        n++
+        to = t
+      }
+      was = q
+      far = Math.max(far, Math.abs(q))
+    },
+    /** steps a second */
+    beat: () => (n > 1 ? (2 * (n - 1)) / (to - from) : 0),
+    far: () => far,
+  }
+}
+
+export const WALK = people(
+  'walk',
+  'ילד לצד מבוגרת',
+  'שניהם הולכים באותה מהירות. לילד רגליים קצרות, ולכן הוא עושה יותר צעדים.',
+  6,
+  [
+    { body: 'child', says: 'plain', how: { speed: 1.1 } },
+    { body: 'slim', says: 'plain', how: { speed: 1.1 } },
+  ],
+  (all) => {
+    const [kid, big] = all.map(steps)
+    return {
+      after: (t) => [kid, big].forEach((s) => s.see(t)),
+      claims: () => [
+        {
+          says: 'הילד עושה יותר צעדים',
+          ok: kid.beat() > 1.15 * big.beat() && big.beat() > 0,
+          got: `${kid.beat().toFixed(1)} מול ${big.beat().toFixed(1)} צעדים בשנייה`,
+          needs: ['pace'],
+        },
+      ],
+    }
+  },
+)
+
+export const LOAD = people(
+  'load',
+  'סוחבת שק',
+  'אותה אישה, פעם בלי כלום ופעם עם שק של 25 קילו.',
+  6,
+  [
+    { body: 'slim', says: 'plain', how: { speed: 1.1 } },
+    { body: 'slim', says: 'plain', how: { speed: 1.1, act: 'carry-sack' }, kg: 25 },
+  ],
+  (all) => {
+    const [free, bears] = all.map(steps)
+    return {
+      after: (t) => [free, bears].forEach((s) => s.see(t)),
+      claims: () => {
+        const go = all.map((a) => a.mover.speed)
+        return [
+          { says: 'עם השק היא הולכת לאט יותר', ok: go[1] < 0.85 * go[0], got: `${mps(go[1])} במקום ${mps(go[0])}`, needs: ['effort'] },
+          { says: 'והצעד שלה מתקצר', ok: bears.far() < 0.8 * free.far(), got: `${cm(bears.far())} במקום ${cm(free.far())}`, needs: ['effort'] },
+        ]
+      },
+    }
+  },
+)
+
+export const PEOPLE_SCENES: readonly PeopleScene[] = [SKIRT, HAND, HAIR, WALK, LOAD]
