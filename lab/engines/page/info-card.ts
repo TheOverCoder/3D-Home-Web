@@ -1,5 +1,5 @@
 import { textOf, type Book, type Entry, type Line, type Subject } from './info'
-import { sticker } from './sticker'
+import { formula, sticker } from './sticker'
 import { chip, copy, el, h, row } from './ui'
 
 // The popup of the "i": what is on the screen now, a search over every id there is, and any of them opened: what it says of
@@ -146,6 +146,8 @@ export class InfoCard {
         d.ontoggle = () => d.open && d.children.length === 1 && d.append(...this.lines(q.kids!))
         return d
       }
+      const drawn = q.sum && formula(q.sum)
+      if (drawn) return el('p', { className: 'line-is alone' }, drawn)
       const to = q.to
       const said = q.text ?? ''
       const colour = /^#[0-9a-f]{6}$/i.test(said) ? el('i', { className: 'tint' }) : null

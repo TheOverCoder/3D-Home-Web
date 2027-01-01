@@ -3,6 +3,7 @@ import { cleared, headsOf, LOOKS, lookOf, moved, ordered, owned, ownOf, partKey,
 import { arrange, arranging, onPrefs, prefs, setArranging, unarrange, undoable } from './prefs'
 import { lookAgain, resetIn, resetsHere, type Reset } from './reset'
 import { anyColour, kindOf, openField, openSheet, optionButton, refresh, shut } from './sheet'
+import { sticker } from './sticker'
 import { chip, el, still } from './ui'
 
 // Draws fields: one tile for every control of the page, by the user's looks and order (look.ts). A tile that stays is changed
@@ -327,6 +328,7 @@ export class Region {
     } else t.put(f)
     refresh(t.root.dataset.id!, f)
     t.root.classList.toggle('small', !!f.small)
+    if (f.small && !t.root.querySelector('.sticker')) t.root.querySelector('.words')?.prepend(...sticker(f.label))
     t.root.classList.toggle('none', !!f.small && 'value' in f && !f.value)
     t.root.classList.toggle('wide', !!own.wide)
     t.root.classList.toggle('away', !!own.hide)

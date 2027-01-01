@@ -10,10 +10,11 @@ import type { Tagged } from '../../physics/tags.mjs'
 import { setSculptWet } from '../../../src/lib/sculpt/material'
 import { Board } from './board'
 import { act, choice, range, toggle, type Item } from './field'
-import { Link, OF, Ref, type Entry, type Subject } from './info'
+import { Link, OF, Ref, Sum, type Entry, type Subject } from './info'
 import { CODE, rows } from './laws'
 import { resets } from './reset'
 import { spare } from './quiet'
+import { formula } from './sticker'
 import { castOf, dressed, Showing, type AnyScene } from './showing'
 import type { Things } from './things'
 import { $, el, keep, kept, still } from './ui'
@@ -93,6 +94,9 @@ export class Physics {
   private readonly claims = el('div')
   private readonly found = el('div')
   private readonly hint = el('p', { className: 'note', textContent: 'חוקים: לחיצה מכבה ומדליקה, גרירה מחלישה ומחזקת.' })
+  /** the formula of the law that was pressed or moved last, drawn */
+  private readonly sum = el('div', { className: 'sum-here' })
+  private last: LawId | null = null
   private readonly tags = [el('span', { className: 'half', textContent: 'כל החוקים' }), el('span', { className: 'half less' })]
   readonly board = new Board({ tab: 'physics', items: () => this.fields() })
 
@@ -109,12 +113,15 @@ export class Physics {
     const here = LAWS.filter((l) => this.acts.has(l)).sort((a, b) => Number(first.has(b)) - Number(first.has(a)))
     const strong = here.filter((l) => this.strong.has(l))
     const kinds = familyOf(scene)
+    const last = this.last && here.includes(this.last) ? this.last : here[0]
+    this.sum.replaceChildren(...(last ? [el('small', { textContent: lawName(last) }), formula(last) ?? ''] : []))
     return [
       choice('ניסוי', scene.of ?? scene.id, FAMILIES.map((s) => ({ id: s.id, label: s.name, count: familyOf(s).length })), (id) => this.show(id), { id: 'scene' }), // prettier-ignore
       // (flesh and cloth are another thing on another build)
       ...('cast' in scene && scene.cast.length === 1 ? [choice('גוף', scene.cast[0].body, WHO, (b) => this.build(b as Part['body']), { id: 'body' })] : []),
       ...(kinds.length > 1 ? [choice('באילו תנאים', scene.id, kinds.map((s) => [s.id, s.kind ?? s.name] as const), (id) => this.show(id), { id: 'kind', prefers: 'buttons' })] : []), // prettier-ignore
       this.hint,
+      this.sum,
       ...strong.map((l) => range(lawName(l), much.get(l) ?? 1, [0, of(l)?.most ?? 2], (v) => (v ? `×${v}` : 'כבוי'), (v, live) => !live && this.set(l, v), { id: `law ${l}`, step: 0.25, small: true, press: () => this.turnOf(l) })), // prettier-ignore
       ...here.filter((l) => !strong.includes(l)).map((l) => toggle(lawName(l), much.get(l) !== 0, () => this.turnOf(l), { id: `law ${l}`, small: true })), // prettier-ignore
       act('מהתחלה', () => void this.begin()),
@@ -186,6 +193,7 @@ export class Physics {
     this.set(l, this.much.get(l) === 0 ? 1 : 0)
   }
   private set(l: LawId, v: number) {
+    this.last = l
     this.only([...this.much].filter(([q]) => q !== l).concat([[l, v]]))
   }
   private only(to: Iterable<readonly [LawId, number]>) {
@@ -390,7 +398,7 @@ export class Physics {
       סוג: KINDS[l.kind],
       ...(l.idle && { 'כתוב ולא מופעל': l.idle }),
       הנוסחה: l.formula,
-      במתמטיקה: l.math,
+      במתמטיקה: new Sum(l.id, l.math),
       בלעדיו: l.without,
       ...(l.strong && { 'אפשר לחזק עד': l.most === 1 ? 'רק להחליש' : `פי ${l.most ?? 2}` }),
       'איזו יכולת יוצאת ממנו': able.filter((q) => q.made?.includes(l.id)).map((q) => q.name),

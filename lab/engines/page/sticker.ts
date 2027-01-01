@@ -1,3 +1,4 @@
+import sums from '../../emoji/formulas.json'
 import sheet from '../../emoji/sheet.json'
 import { el } from './ui'
 
@@ -21,4 +22,16 @@ export function sticker(word: string): Node[] {
   i.style.cssText = `background-position:${at[0]}% ${at[1]}%;background-size:${sheet.cols * 100}% auto`
   i.setAttribute('aria-hidden', 'true')
   return [i]
+}
+
+/** A law's formula as one sticker (lab/emoji/formulas.mjs bakes them from each law's own text); none has been baked: nothing. */
+export function formula(id: string): HTMLElement | null {
+  const f = (sums.of as Record<string, { x: number; y: number; w: number; h: number; math: string } | undefined>)[id]
+  if (!f) return null
+  const px = (v: number) => `${v / sums.at}px`
+  const i = el('i', { className: 'sum-of' })
+  i.style.cssText = `width:${px(f.w)};height:${px(f.h)};background-position:${px(-f.x)} ${px(-f.y)};background-size:${px(sums.w)} auto`
+  i.setAttribute('role', 'img')
+  i.setAttribute('aria-label', f.math)
+  return i
 }

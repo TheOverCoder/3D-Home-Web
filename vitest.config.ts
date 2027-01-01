@@ -15,5 +15,5 @@ const wasmPathInNode = (): Plugin => ({
 // (update-v1/CHECKS.md). The heaviest keep longer timeouts of their own; a test that hangs fails a little later.
 export default defineConfig({
   plugins: [wasmPathInNode()],
-  test: { include: ['src/**/*.test.ts', 'lab/people/**/*.test.ts', 'lab/engines/**/*.test.ts', 'lab/physics/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
+  test: { include: ['src/**/*.test.ts', 'lab/people/**/*.test.ts', 'lab/engines/**/*.test.ts', 'lab/physics/**/*.test.ts', 'lab/emoji/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
 })

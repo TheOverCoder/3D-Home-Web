@@ -61,6 +61,7 @@ if (does('app')) {
   await bundle(path.join(here, 'engine/cut.worker.ts'), path.join(out, 'cut.js'), 'browser', true)
   cpSync(path.join(here, '../engines/motion/clips/library.bin'), path.join(out, 'library.bin'))
   cpSync(path.join(here, '../emoji/sheet.webp'), path.join(out, 'emoji.webp'))
+  cpSync(path.join(here, '../emoji/formulas.webp'), path.join(out, 'formulas.webp'))
   writeFileSync(path.join(out, 'emoji.json'), JSON.stringify(folder().drawings))
   writeFileSync(path.join(out, 'laws.json'), JSON.stringify(laws()))
   // (every law of nature with a switch, and where its tag stands in the code now)
