@@ -143,6 +143,7 @@ if ( gKind < 0.5 ) { // skin
   float near = 1.0 - smoothstep( 0.0002, 0.0007, fwidth( uv.x ) + fwidth( uv.y ) ), blood = vnoise( uv * 46.0 ) * 0.6 + vnoise( uv * 130.0 + 7.0 ) * 0.4 - 0.5, pore = vnoise( uv * 1150.0 ) * 0.6 + vnoise( uv * 2300.0 + 3.0 ) * 0.4;
   col *= ( 0.985 + 0.03 * vnoise( uv * 700.0 ) ) * ( 1.0 + blood * vec3( 0.02, -0.07, -0.055 ) ) * mix( 1.0, 0.95 + 0.1 * pore, near );
   gGloss = 0.6 + 0.16 * ( pore - 0.5 ) * near;
+  if ( vS.w > 1.001 && vS.w < 1.25 ) { float hairy = min( 1.0, ( vS.w - 1.0 ) * 5.0 ); gGloss = mix( gGloss, 1.0, hairy ); ao *= mix( 1.0, 0.45, hairy ); } // (between hairs: no shine comes there)
   if ( vS.w > 1.25 ) { col = fleshed( col, ao );
   } else if ( vS.w > 0.5 && vS.z > 0.0 ) { col = faced( col ); }
   if ( vS.w > 0.35 && vS.w < 0.999 ) ao *= mix( 0.3, 1.0, smoothstep( 0.4, 1.0, vS.w ) ); // (in the mouth)

@@ -333,7 +333,7 @@ const UNDER_HAT: Record<string, string> = {
   'crown-plait': 'low-bun', 'high-pony': 'low-pony', ponytail: 'low-pony', 'half-up': 'long', 'space-buns': 'plaits', pigtails: 'plaits', puffs: 'plaits', afro: 'curls', 'back-plait': 'low-pony',
 } // prettier-ignore
 /** hats that leave the top of the head free */
-const OPEN = /band|crown|wreath|tiara|visor|bow/
+export const OPEN = /band|crown|wreath|tiara|visor|bow/
 export const hairUnder = (parts: Wish['parts'], open = OPEN.test(parts.hat?.id ?? '')): Wish['parts'] => {
   const to = parts.hat && !open && parts.hair && UNDER_HAT[parts.hair.id]
   return to ? { ...parts, hair: { ...parts.hair, id: to } } : parts

@@ -12,13 +12,16 @@ import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth, type Worn }
 import { hasOwn, zonesOf, type Zone } from './zones'
 import { hairline } from '../hair'
 import { WITHIN } from './locks'
-import { grow, Hairs, LOOSE, solidsOf, type Grown } from './strands'
+import { CUTS } from './cuts'
+import { grow, solidsOf, type Grown } from './grow'
+import { Hairs } from './strands'
 import { Tress } from './tress'
 import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
 import type { Tube } from './cuff'
+import { OPEN } from './people'
 import { Dressed, Sway } from './sway'
 import { amounts, appleShade, baseBody, bend, FIELDS, fieldsAt, jointsOf, type Shape } from './shape'
 
@@ -411,7 +414,7 @@ function shaped(
       }
     }
   if (q.card.slot === 'hair' && r.comb) combed(p, r.comb, hs, k)
-  if (press && q.card.slot === 'hair') pressed(p, press, hs, k)
+  if (press && q.card.slot === 'hair') pressed(p, press, hs, headIn(k))
   if (hood && q.card.slot === 'hair')
     // (long hair falls outside a hood that lies on the back: further out behind it, and round its roll at the sides)
     for (let c = 0; c < n; c++) {
@@ -540,12 +543,13 @@ function combed(p: Float32Array, o: { long?: number; full?: number }, hs: number
     p[v + 2] = c[2] + z * hs
   }
 }
-function pressed(p: Float32Array, o: Press, hs: number, k: Float32Array) {
-  const c = headIn(k)
+/** (and how much the last of them is in it, 0 to 1) */
+function pressed(p: Float32Array, o: Press, hs: number, c: V3) {
+  let held = 0
   for (let v = 0; v < p.length; v += 3) {
     const [x, y, z] = [(p[v] - c[0]) / hs, (p[v + 1] - c[1]) / hs, (p[v + 2] - c[2]) / hs]
     const up = y - (o.y + o.fw * z + o.side * x)
-    const w = smooth(-0.03, 0.002, up)
+    const w = (held = smooth(-0.03, 0.002, up))
     if (w <= 0) continue
     const rho = Math.hypot(x / o.w, (z - o.z) / o.d)
     if (rho <= 1) continue
@@ -553,6 +557,7 @@ function pressed(p: Float32Array, o: Press, hs: number, k: Float32Array) {
     p[v] = c[0] + x * s * hs
     p[v + 2] = c[2] + (o.z + (z - o.z) * s) * hs
   }
+  return held
 }
 
 export type Person = Drawn & {
@@ -717,7 +722,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const parts = await Promise.all(list.map((q) => store.part(q.id)))
   const shape = shapeFrom(r.shape)
   // (hair of single hairs near by, and its sculpted self from afar: the scalp under it is seen)
-  const style = r.parts.hair && LOOSE[r.parts.hair.id]
+  const style = r.parts.hair && CUTS[r.parts.hair.id]
   const hat = r.parts.hat ? (store.card(r.parts.hat.id).press ?? PRESS[r.parts.hat.id]) : null
   // ── how many corners and triangles there will be: what is covered is left out ──
   const keep = parts.map((q) => {
@@ -840,7 +845,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const bites = { teeth: teethOf(r.teeth), jaw: teethOf(r.teeth, 251), tongue: teethOf(r.teeth, 252) }
     const { tired = 0, contour = 0 } = skin ? r.skin : {}
     if (HAIRS.has(q.card.slot)) cloths[0] = [q.card.slot === 'lashes' ? 0 : byte((r.white ?? 0) * 255), 0, 0, 0]
-    const scalp = style && skin ? hairline({ high: 0.002 }) : null
+    const scalp = style && skin ? hairline({ high: 0.002, ...style.line }) : null
     const other = q.card.slot === 'eyes' && r.eye2 ? hex(r.eye2) : null
     const prints = sewn && q.card.cloth ? sewn.add : 0
     // (a piece of it with a colour or a cloth of its own)
@@ -916,8 +921,9 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         if (shade) c1 *= 1 - shade * [0.75, 1.05, 0.95][a]
         if (light1) c1 += (Math.min(1, c1 * 1.25 + 0.04) - c1) * light1
         if (under) {
-          c1 += (hairC[a] * 0.5 - c1) * under
-          c2 += (hairC[a] * 0.5 - c2) * under
+          const own = mix(hairC[a], 0.45, 0.8 * (r.white ?? 0)) * 0.5
+          c1 += (own - c1) * under
+          c2 += (own - c2) * under
         }
         A[o * 4 + a] = byte(Math.sqrt(c1) * 255)
         B[o * 4 + a] = byte(Math.sqrt(c2) * 255)
@@ -936,7 +942,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
           ? a === 3
             ? within
               ? 6400
-              : 16000
+              : 16000 + Math.round(under * 3200)
             : Math.round(((q.p[v * 3 + a] - HEAD[a]) / H) * 16000)
           : flesh
             ? Math.round((a === 3 ? 1.5 : q.p[v * 3 + a]) * 16000)
@@ -984,8 +990,23 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     I.set(own, bare)
     const size = H * (1 + amounts(shape)[0])
     const mid = headIn(amounts(shape))
-    const solids = solidsOf(P, N, I.subarray(0, bare), BI, BW, (v) => lies.has(v), mid[1] - (style.low * (1 + 0.32 * Math.max(0, r.comb?.long ?? 0)) + 0.05) * size)
-    hairs = grow(style, solids, mid, size, 7, { long: r.comb?.long, full: r.comb?.full, white: r.white })
+    const open = OPEN.test(r.parts.hat?.id ?? '')
+    const low = Math.max(style.low ?? 0, 0.1, ...(style.ties ?? []).map((t) => (t.as === 'tail' || t.as === 'plait' ? t.long - t.at[1] : 0)))
+    const solids = solidsOf(P, N, I.subarray(0, bare), BI, BW, (v) => lies.has(v), mid[1] - (low * (1 + 0.32 * Math.max(0, r.comb?.long ?? 0)) + 0.05) * size)
+    hairs = grow(style, solids, mid, size, 7, {
+      long: r.comb?.long,
+      full: r.comb?.full,
+      white: r.white,
+      hat: hat
+        ? (p) => {
+            const q = Float32Array.from(p)
+            const held = pressed(q, hat, size, mid)
+            return { p: [q[0], q[1], q[2]], in: open ? 0 : held }
+          }
+        : undefined,
+    })
+    const worn = list.find((w) => w.slot === 'hair')!
+    hairs.tie = paletteOf('hair', store.card(worn.id), r, worn.colors)[2]
   }
   return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones, bare, hairs }
 }
@@ -1083,7 +1104,7 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   if (hairs) {
     sway.hairs = new Hairs(hairs)
     const pal = paletteOf('hair', { colors: [] } as unknown as Card, r, r.parts.hair!.colors ?? [])
-    sway.tress = new Tress(sway.hairs, pal[0], pal[1])
+    sway.tress = new Tress(sway.hairs, pal[0], pal[1], hairs.tie)
     root.add(sway.tress)
     g.setDrawRange(0, bare)
   }
