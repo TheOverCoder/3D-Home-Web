@@ -18,8 +18,8 @@ export const weighs = (o: Hair) => (o.rho * Math.PI * o.d ** 2) / 4
 /** what is shorter than this stands, what is longer hangs (metres): ℓ = (EI / λg)^⅓ */
 export const standsTo = (o: Hair, g = 9.81) => (bendOf(o) / (weighs(o) * g)) ** (1 / 3)
 
-/** What the chain may not go into. How far p is out of it (less than nothing: in), which way is out, and how far the place goes in this step. */
-export type Solid = (x: number, y: number, z: number, out: Float64Array) => number
+/** What the chain may not go into. How far p is out of it (less than nothing: in), which way is out, and how far the place goes in this step. `i`: which point asks. */
+export type Solid = (x: number, y: number, z: number, out: Float64Array, i: number) => number
 
 export class Strand {
   /** where each point is, the root first, and how fast it goes */
@@ -48,6 +48,8 @@ export class Strand {
   private readonly pull: Float64Array
   private readonly push: Float64Array
   private readonly hold: Float64Array
+  private readonly went: Float64Array
+  private readonly held: Float64Array
   private readonly rows: Float64Array[]
   private readonly had = new Float64Array(6)
   constructor(
@@ -63,6 +65,9 @@ export class Strand {
     ;[this.pulls, this.pull] = [new Float64Array(n), new Float64Array(n)]
     this.push = new Float64Array(n + 1)
     this.hold = all()
+    this.flat = new Float64Array(7 * (n + 1))
+    this.went = all()
+    this.held = new Float64Array(n)
     this.rows = Array.from({ length: 3 }, () => new Float64Array(n + 1))
   }
   /** Puts it at its root, straight on or as `at` says, still. */
@@ -117,7 +122,7 @@ export class Strand {
         }
     for (let i = 0; i < n; i++) {
       const [a, b, c] = [x[3 * i + 3] - x[3 * i], x[3 * i + 4] - x[3 * i + 1], x[3 * i + 5] - x[3 * i + 2]]
-      const d = Math.hypot(a, b, c) || 1e-12
+      const d = Math.sqrt(a * a + b * b + c * c) || 1e-12
       P[3 * i] = a / d
       P[3 * i + 1] = b / d
       P[3 * i + 2] = c / d
@@ -133,9 +138,10 @@ export class Strand {
     this.pull.fill(0)
     this.push.fill(0)
     this.hold.fill(0)
+    if (solid) this.asks(solid, left, parts)
     for (let round = 0; round < (solid ? 12 : 1); round++) {
       this.lengths()
-      if (!solid || !this.out(solid, left, parts)) break
+      if (!solid || !this.out()) break
     }
     for (let i = 0; i < n; i++) this.pulls[i] += this.pull[i] / light / (h * h)
     for (let i = 0; i < 3 * (n + 1); i++) v[i] = (y[i] - x[i]) / h
@@ -146,13 +152,14 @@ export class Strand {
   /** Every piece as long as it is, by a pull along the way it lay; a curl only no longer. */
   private lengths() {
     const { n, l, y, pull, curl } = this
-    const went = Float64Array.from(y)
-    const had = Float64Array.from(pull)
+    const { went, held } = this
+    went.set(y)
+    held.set(pull)
     if (this.pulled()) return
     // (a whip's end may turn further in a part than a pull along the way it lay can follow: from the root on, each where it was going)
     this.lost++
     y.set(went)
-    pull.set(had)
+    pull.set(held)
     for (let i = 0; i < n; i++) {
       const d = Math.hypot(y[3 * i + 3] - y[3 * i], y[3 * i + 4] - y[3 * i + 1], y[3 * i + 5] - y[3 * i + 2]) || 1e-12
       if (d > l || !curl) for (let t = 0; t < 3; t++) y[3 * i + 3 + t] = y[3 * i + t] + ((y[3 * i + 3 + t] - y[3 * i + t]) * l) / d
@@ -167,7 +174,7 @@ export class Strand {
       let most = 0
       for (let i = 0; i < n; i++) {
         const [a, b, c] = [y[3 * i + 3] - y[3 * i], y[3 * i + 4] - y[3 * i + 1], y[3 * i + 5] - y[3 * i + 2]]
-        const d = Math.hypot(a, b, c) || 1e-12
+        const d = Math.sqrt(a * a + b * b + c * c) || 1e-12
         D[3 * i] = a / d
         D[3 * i + 1] = b / d
         D[3 * i + 2] = c / d
@@ -204,31 +211,55 @@ export class Strand {
     }
     return false
   }
-  private readonly o = new Float64Array(6)
-  /** What is in something goes out of it, and is held back along it by as much as it is pressed (Coulomb). True: something moved. */
-  private out(solid: Solid, left: number, parts: number): boolean {
-    const { n, l, x, y, D, push, hold, o } = this
-    let moved = false
+  /** what each point is near to in this part: the way out, how far on that the surface is, and how far the surface goes */
+  private readonly flat: Float64Array
+  private asks(solid: Solid, left: number, parts: number) {
+    const { n, y, flat, o } = this
     for (let i = 1; i <= n; i++) {
       // (the thing is asked where it will be at the step's end: the way it still has to go is taken off)
-      const d = solid(y[3 * i], y[3 * i + 1], y[3 * i + 2], o) + left * (o[0] * o[3] + o[1] * o[4] + o[2] * o[5])
+      const d = solid(y[3 * i], y[3 * i + 1], y[3 * i + 2], o, i) + left * (o[0] * o[3] + o[1] * o[4] + o[2] * o[5])
+      const k = 7 * i
+      flat[k] = o[0]
+      flat[k + 1] = o[1]
+      flat[k + 2] = o[2]
+      flat[k + 3] = o[0] * y[3 * i] + o[1] * y[3 * i + 1] + o[2] * y[3 * i + 2] - d
+      for (let t = 3; t < 6; t++) flat[k + 1 + t] = o[t] / parts
+    }
+  }
+  private readonly o = new Float64Array(6)
+  /** What is in something goes out of it, and is held back along it by as much as it is pressed (Coulomb). True: something moved. */
+  private out(): boolean {
+    const { n, l, x, y, D, push, hold, flat } = this
+    let moved = false
+    for (let i = 1; i <= n; i++) {
+      const k = 7 * i
+      const [u, v, w] = [flat[k], flat[k + 1], flat[k + 2]]
+      const d = u * y[3 * i] + v * y[3 * i + 1] + w * y[3 * i + 2] - flat[k + 3]
       if (d >= 0 && !push[i]) continue
-      if (d < -1e-5 * l) moved = true
+      if (d < -1e-4 * l) moved = true
       // (all that pressed it out in this part, which may grow less again but never pull; and all that held it back)
       const more = Math.max(-push[i], -d)
       push[i] += more
-      for (let t = 0; t < 3; t++) y[3 * i + t] += more * o[t]
-      const go = [0, 1, 2].map((t) => y[3 * i + t] - x[3 * i + t] - (1 / parts) * o[3 + t])
-      const up = go[0] * o[0] + go[1] * o[1] + go[2] * o[2]
-      const k = Math.min(i, n - 1)
-      const f = [0, 1, 2].map((t) => hold[3 * i + t] - go[t] + up * o[t])
+      y[3 * i] += more * u
+      y[3 * i + 1] += more * v
+      y[3 * i + 2] += more * w
+      const a = y[3 * i] - x[3 * i] - flat[k + 4]
+      const b = y[3 * i + 1] - x[3 * i + 1] - flat[k + 5]
+      const c = y[3 * i + 2] - x[3 * i + 2] - flat[k + 6]
+      const up = a * u + b * v + c * w
+      const f0 = hold[3 * i] - a + up * u
+      const f1 = hold[3 * i + 1] - b + up * v
+      const f2 = hold[3 * i + 2] - c + up * w
       // (it would go towards its tip: what holds it points to the root)
-      const mu = this.grip[f[0] * D[3 * k] + f[1] * D[3 * k + 1] + f[2] * D[3 * k + 2] < 0 ? 0 : 1]
-      const s = Math.min(1, (mu * push[i]) / (Math.hypot(f[0], f[1], f[2]) || 1))
-      for (let t = 0; t < 3; t++) {
-        y[3 * i + t] += f[t] * s - hold[3 * i + t]
-        hold[3 * i + t] = f[t] * s
-      }
+      const j = 3 * Math.min(i, n - 1)
+      const most = this.grip[f0 * D[j] + f1 * D[j + 1] + f2 * D[j + 2] < 0 ? 0 : 1] * push[i]
+      const s = Math.min(1, most / (Math.sqrt(f0 * f0 + f1 * f1 + f2 * f2) || 1))
+      y[3 * i] += f0 * s - hold[3 * i]
+      y[3 * i + 1] += f1 * s - hold[3 * i + 1]
+      y[3 * i + 2] += f2 * s - hold[3 * i + 2]
+      hold[3 * i] = f0 * s
+      hold[3 * i + 1] = f1 * s
+      hold[3 * i + 2] = f2 * s
     }
     return moved
   }
