@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from 'three'
-import { backOf, blowOf, floats, G, keptInAir, limitOf, partsOf, ringsOf, stiffOf, WATER } from './formulas'
-import { gripOf, PHYS, type MatterId } from './matters'
+import { backOf, blowOf, blownOf, floats, G, keptInAir, limitOf, partsOf, ringsOf, stiffOf, WATER } from './formulas'
+import { gripOf, PHYS, pressOf, type MatterId } from './matters'
 import { near, nearOf, PLACES, shared, type Near } from './near'
 import { much, on } from './switch'
 
@@ -54,6 +54,10 @@ export type Body = {
   v: Vector3
   w: Vector3
   touch: number
+  /** the same in square metres, if it was told (else it lies on its whole side) */
+  lies: number
+  /** how hard the air in it is (a rubber ball full of air), newtons a metre */
+  blown: number
   face: number
   held: boolean
   earth: boolean
@@ -194,6 +198,8 @@ type Cord = { tie: Tie; b: Body; o: Body; lines: Line[]; left: number[]; pin: bo
 const STEP = 1 / 120
 /** each step in so many: a thing that lies is felt again before it sinks */
 const FINE = 4
+/** how long it is along n, and how much room it takes (metres, cubic metres): the one over the other is its side that way */
+const longOf = (b: Body, n: Vector3) => (b.form === 'ball' ? 2 * b.size.x : 2 * (Math.abs(n.dot(b.ax)) * b.size.x + Math.abs(n.dot(b.ay)) * b.size.y + Math.abs(n.dot(b.az)) * b.size.z))
 /** without the law of softness all is as hard as this; without the law of pressure all touch with this much */
 const [HARD, PALM] = [1e8, 10]
 /** a law of touch that is half as strong lets in half of this (metres) */
@@ -250,6 +256,8 @@ export class World {
       v: new Vector3(...(o.v ?? [0, 0, 0])),
       w: new Vector3(...(o.spin ?? [0, 0, 0])),
       touch: o.touch ?? (o.held ? Infinity : PALM),
+      lies: (o.touch ?? 0) / 1e4,
+      blown: o.hollow && form === 'ball' && o.is === 'rubber' ? blownOf(a) : 0,
       face: o.face ?? size.x * size.y * (form === 'box' ? 4 : Math.PI),
       held: !!o.held,
       earth: !!o.earth,
@@ -470,9 +478,13 @@ export class World {
     const [A, B] = [PHYS[a.is], PHYS[b.is]]
     const [ka, kb] = [this.kg(a, b), this.kg(b, a)]
     const s = on('soft') ? much('soft') : 0
-    p.hard = s ? Math.min(HARD, stiffOf(A.stiff, B.stiff) / s) : HARD
+    const [la, lb] = [longOf(a, n), longOf(b, n)]
+    const [fa, fb] = [roomOf(a) / la, roomOf(b) / lb]
+    const area = Math.min(a.lies || fa, b.lies || fb)
+    const [sa, sb] = [a.blown || pressOf(a.is, area, fa, la), b.blown || pressOf(b.is, area, fb, lb)]
+    p.hard = s ? Math.min(HARD, stiffOf(sa, sb) / s) : HARD
     const light = (a.held ? 0 : 1 / ka) + (b.held ? 0 : 1 / kb)
-    p.returns = on('bounce') ? Math.min(0.95, backOf(A.back, B.back, A.stiff, B.stiff) * much('bounce')) : 0
+    p.returns = on('bounce') ? Math.min(0.95, backOf(A.back, B.back, sa, sb) * much('bounce')) : 0
     const soft = (Math.sqrt(p.hard * light) * STEP) / FINE < SPRING
     p.stiff = soft ? p.hard / PLACES.n : 0
     p.dull = soft ? (2 * ringsOf(p.returns) * Math.sqrt(p.hard / light)) / PLACES.n : 0

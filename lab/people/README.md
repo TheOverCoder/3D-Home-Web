@@ -41,6 +41,11 @@ and lies on the legs, the seat and the ground; wide trouser legs and sleeves fal
 hair. Whoever poses a person brings its world matrices up to date, then calls `sway.step`. Far away a net takes one step a frame.
 What it weighs a square metre is by its cloth (`lab/physics/cloths.ts`): the wind (`sway.wind`, metres a second) takes satin far and denim little.
 
+Cloth gives way under the person's own arms (`engine/press.ts`): a corner of a sleeve or of a waistcoat that an arm or a hand is in goes
+in under it, as far as the body there. It is worked out in the shader from six rods (forearm, palm and fingers of each arm); `aG` is each
+corner's room. What is worn under another garment is pressed in under it once, and moves with it (`cling` in `engine/assemble.ts`).
+From above one sees in between a kerchief and the neck, so the skin there is kept (`openTo` in `engine/making.ts`).
+
 **Hair is of single hairs.** `grow.ts` roots them in the scalp by the cut and lays them out; `strands.ts` moves a guide for each
 group by the law of one hair (`lab/physics/strand.ts`) and lets it lie on the head and on what is worn (`solid.ts`); `tress.ts` draws them:
 a band is many hairs side by side, told apart by its dots. The broad dark ones close the head and are whole only there. Where a hair's two guides part it goes with the nearer, and it lies on the

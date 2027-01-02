@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { blowOf, fallsAt, FLAT, G, keptInAir, limitOf, partsOf, sheetKeeps, sinks, slides, stiffOf, together } from './formulas'
+import { blowOf, blownOf, columnOf, fallsAt, FLAT, G, keptInAir, limitOf, partsOf, sheetKeeps, sinks, slides, stiffOf, together } from './formulas'
 
 // Each formula against what the book gives for a case that can be worked out by hand, or against the same thing reckoned in
 // very small steps from the forces alone.
@@ -61,6 +61,25 @@ it('laid down it sinks by Hooke, and two soft things in a row are softer than ea
   expect(sinks(20, 10000)).toBeCloseTo(0.0196, 4)
   expect(stiffOf(10000, 10000)).toBe(5000)
   expect(stiffOf(1e9, 300)).toBeCloseTo(300, 2)
+})
+it('a cushion gives by its size: twice as thick twice as much, and as another engine has it', () => {
+  // (k = E·A / L when all of it is pressed)
+  expect(columnOf(2e4, 0.04, 0.04, 0.2)).toBeCloseTo((2e4 * 0.04) / 0.2, 6)
+  expect(columnOf(2e4, 0.04, 0.04, 0.4)).toBeCloseTo(2000, 6)
+  // (MuJoCo 4.2.0, a block of 70 x 20 x 56 cm, 20 kPa, its solid in 8 x 5 x 7 places: how far so many newtons on so much of it
+  // press it in, metres. Pressed far it gives more than Hooke says, by the tenth; that is left out here)
+  for (const [area, N, sunk] of [
+    [0.392, 100, 0.00261],
+    [0.392, 400, 0.01113],
+    [0.056, 50, 0.0044],
+    [0.056, 150, 0.01477],
+  ])
+    expect(N / columnOf(2e4, area, 0.392, 0.2) / sunk, `${N} N on ${area} m²`).toSatisfy((q: number) => Math.abs(q - 1) < 0.12)
+})
+it('a ball full of air is as hard as its air', () => {
+  // (a cap so deep of a ball of 11 cm is so wide: F = p·π·a², a² = 2Rx − x²)
+  const x = 0.002
+  expect(blownOf(0.11, 8e4) * x).toBeCloseTo(8e4 * Math.PI * (2 * 0.11 * x - x * x), -1)
 })
 it('two that meet move by their weight: the light one most', () => {
   expect(together(1, 1)).toBe(0.5)

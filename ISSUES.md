@@ -333,7 +333,9 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - **What:** single pairs of garments, each on one body of the 160 looked at: a sock's edge comes out in points over a narrow
   trouser leg above clogs (4415810); a silk dress stands before a blazer's hem on one side (6323402); an end of a trouser pocket's
   thread shows under a denim jacket (7054384); a skirt's button lies on a jumper's hem (1845902); a thread or two of overalls by the
-  edge of an open cardigan (1545137).
+  edge of an open cardigan (1545137). A puffed sleeve's seam under the arm shows as a small point below a waistcoat's armhole when
+  the arm is raised forward (`village-top` and `gala-blouse`, a heavy body, `fold`, from the side and behind).
+  Only the person's own arms press their clothes: another's hand in a hug still may go a little into a wide sleeve.
 - **To see:** the engines page, `#checks/forty/1` to `/3`, the person of that seed.
 - **Fix's idea:** `shaped` in `lab/people/engine/assemble.ts` presses in what is hidden or dark; it does not know which way the outer
   garment was bent. Pressing socks further brings the foot out through them (tried). Better: hold the inner corner under the outer
@@ -501,6 +503,11 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 ## Fixed recently
 
+- 02.01, the people's engine (the lab): folded hands went through a sleeve and a waistcoat, a shirt came out in specks through a
+  waistcoat's shoulder, and from above there was no body between a kerchief and the neck. Cloth goes in under an arm, what is worn
+  under is pressed in under and moves with it, and the skin that is seen from above is kept (`92fb936`).
+- 02.01, the physics lab: a cushion, rubber and a sack gave by a number of ours whatever their size. Now by Young's modulus, the area
+  and the thickness, and a ball full of air by its air; held to MuJoCo's numbers by `lab/physics/formulas.test.ts` (the same commits).
 - 02.01, the people's engine (the lab): hair was one solid piece with a white stripe down it, and floated over the clothes; silk and denim
   moved alike. Hair is of single hairs by the law of one hair, each white or not by itself, and lies on what is worn; each cloth has
   its weight, and wind and water act by it (`da8973f` to `7532034`);

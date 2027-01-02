@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { backOf, fallsAt, G, limitOf, rolls, sinks, slides, stiffOf, swings } from '../formulas'
-import { gripOf, PHYS, type MatterId } from '../matters'
+import { gripOf, PHYS, pressOf, type MatterId } from '../matters'
 import { roomOf, World, type Body, type Thing, type Tie } from '../world'
 import { cm, mps, type Claim, type Run, type Scene } from './shape'
 
@@ -36,8 +36,8 @@ const DEG = Math.PI / 180
 const near = (got: number, book: number, by: number) => Math.abs(got - book) <= by * Math.abs(book)
 /** newtons on a square centimetre as kilos on it, to two figures: no more is known */
 const pressed = (p: number) => `לחץ של ${Number((p / G).toPrecision(2)).toLocaleString('en')} קילו על סמ״ר`
-/** how much of its speed a thing of this gives back on that */
-const back = (a: MatterId, b: MatterId) => backOf(PHYS[a].back, PHYS[b].back, PHYS[a].stiff, PHYS[b].stiff)
+/** how much of its speed a small ball of this (`ball`, 8 cm) gives back on the ground of that */
+const back = (a: MatterId, b: MatterId) => backOf(PHYS[a].back, PHYS[b].back, pressOf(a, 0.0012, (Math.PI * 0.16 ** 2) / 6, 0.16), pressOf(b, 0.0012, 1.5 * 1.2, 0.2))
 /** how far it is from standing up */
 const tips = (b: Body) => new Vector3(0, 1, 0).applyQuaternion(b.q).angleTo(new Vector3(0, 1, 0)) / DEG
 const deg = (v: number) => `${v.toFixed(0)} מעלות`
@@ -65,7 +65,7 @@ const FALL = bench(
     looks: { cup: 'jug', cup2: 'jug', spoon: 'spoon', sack: 'sack' },
     claims: (w) => {
       const [cup, two, spoon] = ['cup', 'cup2', 'spoon'].map((k) => w.of(k))
-      const book = sinks(20, stiffOf(PHYS.cotton.stiff, PHYS.cushion.stiff))
+      const book = sinks(20, stiffOf(pressOf('cotton', 0.04, 0.34 * 0.24, 0.48), pressOf('cushion', 0.04, 0.7 * 0.56, 0.2)))
       const met = (b: Body) => b.force > 0
       return [
         high > 0.1

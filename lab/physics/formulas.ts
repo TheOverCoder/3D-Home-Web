@@ -17,6 +17,20 @@ export const sheetKeeps = (heavy: number, speed: number, h: number, along = fals
 export const fallsAt = (kg: number, area: number, round = 1) => Math.sqrt((2 * kg * G) / (AIR * round * area))
 /** share: two that meet weigh together 1 / (1/a + 1/b); what is fixed weighs without end */
 export const together = (a: number, b: number) => 1 / (1 / a + 1 / b)
+/** soft: how hard a column of a soft matter is, newtons a metre: k = E·A / L (Hooke, Young). `young`: pascals; `area`: what presses on
+ *  it, `face`: its own whole side, square metres; `long`: how thick it is there. What is pressed in the middle of a wide cushion is
+ *  held by what is round it too: the load goes wider by half a metre to each metre down on every side, until the whole side
+ *  carries it, and 1/k is the sum of the slices, ∫ dz / (E·A(z)). formulas.test.ts has what another engine says of it. */
+export const columnOf = (young: number, area: number, face: number, long: number) => {
+  const [s, whole] = [Math.sqrt(Math.min(area, face)), Math.sqrt(face)]
+  const z = Math.min(long, whole - s)
+  return young / (1 / s - 1 / (s + z) + (long - z) / face)
+}
+/** soft: a ball full of air is as hard as its air and not as its skin. Pressed in by x it lies on a round of π·2R·x, and its air
+ *  presses on that (Pascal): F = p·A, k = 2π·R·p. `BLOWN`: how much more than the air outside there is in a football, pascals (it
+ *  may have 0.6 to 1.1 of an atmosphere) */
+export const BLOWN = 8e4
+export const blownOf = (round: number, more = BLOWN) => 2 * Math.PI * round * more
 /** soft: two springs one on the other, newtons a metre */
 export const stiffOf = (a: number, b: number) => 1 / (1 / a + 1 / b)
 /** soft: how deep a thing at rest sinks: weight / stiffness (Hooke) */
