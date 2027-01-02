@@ -27,9 +27,17 @@ const figure = (r: () => number): Figure => {
     muscle: r() * 2.6 - 1,
     cut: r(),
     head: 0.94 + r() * 0.12,
-    by: Object.fromEntries(Object.keys(TWEAKS).map((k) => [k, r() * 2 - 1])),
+    by: waisted(
+      Object.fromEntries(
+        Object.keys(TWEAKS)
+          .filter((k) => k !== 'waist')
+          .map((k) => [k, r() * 2 - 1]),
+      ),
+    ),
   }
 }
+/** (the waist came later: it takes no throw of its own, or everybody after it would be another) */
+const waisted = (by: Record<string, number>) => ({ ...by, waist: -(by.hip ?? 0) })
 /** what is wrong with what is worn (nothing: they may go out) */
 const wrong = (parts: ReturnType<typeof dressed>) => {
   const on = Object.values(parts).map((w) => cards.get(w.id)!)
@@ -276,13 +284,13 @@ describe('getting dressed', () => {
   })
   it('whoever was made before is still who they were: what is added takes no throw of theirs', () => {
     // (five hundred of them as they were before a hand could fix a body; without their clothes, hair and ways, which are
-    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise, last when a face was kept from being hollow: looks.ts, slimmed)
+    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise, last when grown women got a build of their own: people.ts, ROWS)
     const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 })).filter((w) => !w.figure.is)
     expect(
       createHash('sha1')
         .update(JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)))
         .digest('hex'),
-    ).toBe('65be2ba40bb8fe6ff0cbfecc4a8ca4d65c289ae6')
+    ).toBe('c95f13fff450720e18354078ed97d86fc2c23418')
   })
   it('a body fixed by hand is laid over the throw before hair and clothes are chosen for it', () => {
     let beards = 0
@@ -378,7 +386,7 @@ describe('what people have done to themselves', () => {
         expect([p.skin.lids, p.skin.liner, p.skin.contour, p.skin.tan, p.skin.ink, p.skin.fur]).toEqual(Array(6).fill(undefined))
         expect(p.skin.paint).toBeLessThanOrEqual(0.45)
         expect(p.skin.lips).not.toBe('#ff0000')
-        expect([p.shape.cut, p.shape.round, p.shape.seat, p.shape.mass]).toEqual([0, 0, 0, 0])
+        expect([p.shape.cut, p.shape.round, p.shape.seat, p.shape.mass, p.shape.full]).toEqual([0, 0, 0, 0, 0])
       }
     const she = person('x', asked(30, 0))
     expect(ids(she).filter((id) => HIS.includes(id))).toEqual([])

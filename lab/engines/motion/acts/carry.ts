@@ -18,6 +18,8 @@ const HANG: Key = { L: 0, R: 0, bx: 0, px: 0, hy: 0, hz: 0, nx: 0 }
 const HALF: Key = { L: ['room', 0.12, 0.6, 0.3], R: ['room', 0.12, 0.6, 0.3], bx: 0.38, px: 0.2, hy: -0.1, hz: -0.1 }
 /** the same from the chest's side: bent so, what is before the chest is down by the feet */
 const LAID: Key = { L: ['chest', 0, -0.3, 0.92], R: ['chest', 0, -0.3, 0.92], bx: 0.82, px: 0.5, hy: -0.17, hz: -0.22, nx: -0.12 }
+/** a stone is held near: a crouch a little less deep, so that the thighs leave the arms their room, broad ones too */
+const STONE = (what: string): Key => (what === 'stone' ? { hy: -0.155 } : {})
 /** no lower than a hand gets (of their own height: 28 cm of a middle body, and a child's hand is nearer the ground) */
 const LOW = 0.165
 /** so low a thing takes all of the bend (of their own height) */
@@ -92,9 +94,9 @@ const LIFTS: Act[] = [
       [0, { L: ['chest', 0, -0.62, 0.52], R: ['chest', 0, -0.62, 0.52], bx: -0.12, px: 0, hy: 0, hz: 0, nx: 0.06, ...has(what) }],
       [0.2, { L: ['chest', 0, -0.66, 0.68], R: ['chest', 0, -0.66, 0.68], bx: 0.2, px: 0.1, hy: -0.05, hz: -0.05 }],
       [0.36, { L: ['chest', 0, -0.45, 0.85], R: ['chest', 0, -0.45, 0.85], bx: 0.5, px: 0.3, hy: -0.1, hz: -0.14 }],
-      [0.5, { ...LAID, ...has(what) }],
-      [0.62, { ...LAID, ...has(what) }],
-      [0.68, { ...LAID, Lfi: 0.3, Rfi: 0.3 }],
+      [0.5, { ...LAID, ...STONE(what), ...has(what) }],
+      [0.62, { ...LAID, ...STONE(what), ...has(what) }],
+      [0.68, { ...LAID, ...STONE(what), Lfi: 0.3, Rfi: 0.3 }],
       [0.82, { L: ['chest', 0, -0.8, 0.45], R: ['chest', 0, -0.8, 0.45], bx: 0.38, px: 0.2, hy: -0.1, hz: -0.1 }],
       [1, { ...HANG, Lfi: 0.3, Rfi: 0.3 }],
     ],

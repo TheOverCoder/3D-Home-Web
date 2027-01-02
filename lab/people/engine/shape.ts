@@ -32,6 +32,9 @@ export type Shape = {
   mass: number
   /** a chest that was made round and high (what a surgeon does; `bust` is how large) */
   round: number
+  /** a grown woman's chest as it is: a dome, round above and fuller below, wider the more there is of it. `bust` alone is a narrow
+   *  hill, and a large one of it came to a point */
+  full: number
   /** fuller behind and at the hips, over a narrow waist */
   seat: number
   /** the muscles' own hills and lines on a bare trunk: clothes do not show them */
@@ -65,6 +68,7 @@ export const FIELDS = [
   'cut',
   'apple',
   'paunch',
+  'full',
 ] as const
 export type Field = (typeof FIELDS)[number]
 export const MIDDLE: Shape = {
@@ -90,6 +94,7 @@ export const MIDDLE: Shape = {
   cut: 0,
   apple: 0,
   paunch: 0,
+  full: 0,
   stoop: 0,
 }
 
@@ -193,6 +198,14 @@ export function fieldsAt(x: number, y: number, z: number, o: Follow, out: Float3
   const hills = Math.min(1, bell(ax, sep, bw) + (off > 0.01 ? 0.5 * bell(ax, 0, 0.05) : 0))
   const bh = hills * (y > 1.245 ? bell(y, 1.245, 0.062) : bell(y, 1.245, 0.044 + off * 1.6)) * smooth(-0.01, 0.075, z) * r
   add(F('bust'), 0.006 * bh * reach(x / 0.08), -0.004 * bh, 0.05 * bh)
+  // (it swells every way and not only forward: pushed forward alone, however round its edge, it came out a cone)
+  const mid = 0.068 - Math.min(0.03, off)
+  const du = (ax - mid) / (0.066 + off * 0.9)
+  const dv = (y - 1.238) / (y > 1.238 ? 0.074 + off : 0.056 + off * 1.6)
+  const dw = (ax + mid) / (0.066 + off * 0.9)
+  const dome = (u: number) => Math.exp(-(Math.hypot(u, dv) ** 3.6))
+  const dh = Math.min(1, dome(du) + (off > 0.01 ? dome(dw) : 0)) * smooth(-0.03, 0.055, z) * r
+  add(F('full'), 0.014 * dh * sx * Math.max(-0.5, du) * smooth(0, 0.03, ax), (0.013 * dv - 0.009) * dh, 0.047 * dh)
   // (made round: the slope over them is filled and they sit higher and nearer; the cloth lies over it as over any chest)
   const rh = hills * bell(y, 1.285, 0.045 + off) * smooth(-0.01, 0.075, z) * r
   add(F('round'), 0, 0.005 * bh, 0.024 * rh + 0.006 * bh)

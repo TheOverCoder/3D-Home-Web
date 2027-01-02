@@ -298,7 +298,14 @@ export function coloursBy(d: Dice, [a, b, k]: [Root, Root, number], age: number)
   return { skin, depth, hair, tips, tone, eye, grows }
 }
 
-type Build = { weight: number; muscle: number; tall?: number; by?: Partial<Record<Tweak, number>>; /** which frames it is of: more of hers (−), of his (+) */ his?: number }
+type Build = {
+  weight: number
+  muscle: number
+  tall?: number
+  by?: Partial<Record<Tweak, number>>
+  /** which frames it is of: more of hers (−), of his (+) */ his?: number
+  /** of a grown woman, besides */ grown?: Partial<Record<Tweak, number>>
+}
 const BUILDS: Weighed<Build> = [
   [{ weight: 0, muscle: 0 }, 2.4],
   [{ weight: -0.55, muscle: -0.1, by: { limb: -0.3 } }, 1.5],
@@ -308,8 +315,8 @@ const BUILDS: Weighed<Build> = [
   [{ weight: 0.5, muscle: 0.1, by: { belly: 0.2 } }, 1.5],
   [{ weight: 0.9, muscle: 0.15, by: { belly: 0.5, neck: 0.3 } }, 1.2],
   [{ weight: 0.4, muscle: -0.05, by: { belly: 0.9, limb: -0.4, hip: -0.3 }, his: 0.6 }, 0.9],
-  [{ weight: 0.35, muscle: 0, by: { hip: 0.95, limb: 0.35, shoulder: -0.4, bust: -0.2 }, his: -0.8 }, 1.1],
-  [{ weight: 0.55, muscle: 0.1, by: { hip: 0.5, bust: 0.7, limb: 0.2 }, his: -0.9 }, 1],
+  [{ weight: 0.35, muscle: 0, by: { hip: 0.95, limb: 0.35, shoulder: -0.4, bust: -0.2 }, his: -0.8, grown: { waist: -0.4 } }, 1.1],
+  [{ weight: 0.55, muscle: 0.1, by: { hip: 0.5, bust: 0.7, limb: 0.2 }, his: -0.9, grown: { waist: -0.8 } }, 1],
   [{ weight: 0.5, muscle: 0.5, tall: -0.7, by: { legs: -0.5, shoulder: 0.4, limb: 0.4 } }, 1],
   [{ weight: -0.3, muscle: 0.2, tall: -0.7, by: { legs: -0.1 } }, 1],
   // (the few at the ends: really heavy, and really strong)
@@ -327,6 +334,7 @@ export function figureBy(d: Dice, [a, b, k]: [Root, Root, number], woman: boolea
   const [lo, mid, hi] = heights(age, frame)
   const by: Partial<Record<Tweak, number>> = {}
   for (const t of ['shoulder', 'hip', 'legs', 'arms', 'limb', 'neck', 'hands', 'feet', 'bust', 'belly'] as const) by[t] = Math.max(-1, Math.min(1, (q.by?.[t] ?? 0) + d.bell(0.35)))
+  if (q.grown && woman && age >= 18) Object.assign(by, q.grown)
   // (the middle years put on a little)
   const more = Math.max(0, Math.min(1, (age - 28) / 30)) * 0.12
   const cut = (v: number, most = 1) => Math.max(-1, Math.min(age >= 18 ? most : 1, v))
@@ -417,9 +425,12 @@ export function touchesBy(d: Dice, w: { woman: boolean; age: number }): Touches 
   const out: Touches = {}
   for (const n of TOUCH_NAMES) {
     const q: Touch = TOUCHES[n]
+    if (q.kind) continue
     const v = [d.r(), d.r()]
     if ((q.who === 'woman') !== w.woman || w.age < q.from || w.age > (q.to ?? 99) || v[0] >= q.often[much ? 1 : 0]) continue
-    out[n] = much ? 0.6 + 0.4 * v[1] : 0.3 + 0.55 * v[1]
+    // (which kind of it: by what the second number has after its first places, so that nobody else's dice change)
+    const kinds = [n, ...TOUCH_NAMES.filter((k) => (TOUCHES[k] as Touch).kind === n)]
+    out[kinds[Math.floor(((v[1] * 997) % 1) * kinds.length)]] = much ? 0.6 + 0.4 * v[1] : 0.3 + 0.55 * v[1]
   }
   return Object.keys(out).length ? out : undefined
 }

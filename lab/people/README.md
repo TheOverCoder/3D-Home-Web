@@ -18,6 +18,8 @@ out what is covered, colours it and joins it all into one skinned mesh (one draw
 - `touches.ts`: what people of today have done to themselves, over the natural: a list for women, another for men, none in both,
   all from 18 up, and by the dice only some have any. `person()` leaves out whatever is not theirs, wherever it came from (a
   slider, a text, the dice): a new addition is a row there and needs no other rule.
+- `people.ts`: what a body of an age is (`ROWS`). Up to 18 a girl's and a boy's are their age's and nothing of them is set by hand or
+  added to; a grown woman has a build of her own from there on (`full` in `shape.ts`), and `FORMS` are whole builds in one press.
 - `adorn.ts`: nails, great lashes, piercings, small earrings, and a man without a shirt (`bare-torso`, worn as a shirt is; nothing
   chooses it by itself but the dice, for some men at the beach or at sport).
 - What is on a skin (freckles, moles, pimples, a scar, a birthmark, vitiligo, make-up, tattoos, hair) and in a mouth is `Marks` and

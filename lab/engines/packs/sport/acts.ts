@@ -259,7 +259,8 @@ export const PACK: Pack = {
         const { f, u } = c
         // the rope goes round its handles once a round: under the feet at 0, on behind, over the head at a half
         p.Ttl = u * TAU
-        const up = 0.12 * (1 - (1 - near(u, 0, 0.24)) ** 2)
+        // (the rope is lowest in its middle: whoever is broad, with the feet further out, jumps higher)
+        const up = (0.12 + 0.6 * Math.max(0, f.hipX - 0.1)) * (1 - (1 - near(u, 0, 0.24)) ** 2)
         const soft = smooth(0.24, 0.42, u) * (1 - smooth(0.55, 0.76, u))
         p.hy += up - 0.045 * soft - 0.012
         p.bx += 0.05 + 0.05 * soft

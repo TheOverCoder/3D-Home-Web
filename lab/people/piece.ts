@@ -220,6 +220,30 @@ export function solidOf(q: Piece): Sdf {
     return d
   }
 }
+/** Where a body may grow round though it is flat as it is made (the chest, and behind): a corner is kept every so far there,
+ *  in the skin and in whatever lies over it. With the few that a flat place needs, a full chest was a cone of three triangles. */
+function grows(p: ArrayLike<number>, tri: ArrayLike<number>, at: Uint8Array): number {
+  const kept = new Map<string, V3[]>()
+  const [R, A] = [0.021, 3]
+  let more = 0
+  for (const k of new Set(Array.from(tri))) {
+    const c: V3 = [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]]
+    const ax = Math.abs(c[0])
+    if (!(ax < 0.145 && c[1] > 1.165 && c[1] < 1.33 && c[2] > 0.045) && !(ax < 0.15 && c[1] > 0.84 && c[1] < 1.02 && c[2] < -0.06)) continue
+    const key = c.map((v) => Math.floor(v / R))
+    let free = true
+    for (let n = 0; n < 27 && free; n++) {
+      const near = kept.get(`${key[0] + (n % A) - 1},${key[1] + (Math.floor(n / A) % A) - 1},${key[2] + Math.floor(n / 9) - 1}`)
+      if (near?.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < R)) free = false
+    }
+    if (!free) continue
+    const own = key.join()
+    kept.set(own, [...(kept.get(own) ?? []), c])
+    at[k] = 1
+    more++
+  }
+  return more
+}
 /** A sleeve's end stays round: every so far along its cut edge a corner is kept, whatever else is left out. */
 function roundEnds(p: ArrayLike<number>, tri: ArrayLike<number>, edge: ArrayLike<number>, body: Body): { at: Uint8Array; more: number } {
   const at = new Uint8Array(p.length / 3)
@@ -289,6 +313,7 @@ export function make(made: Piece[], body: Body, round = made, coarse = 1): Made 
       }
     const held = net && !q.ready && coarse === 1 ? roundEnds(p, tri, net.edge, body) : q.whole ? { at: new Uint8Array(count), more: 0 } : null
     if (held && q.whole) for (let k = 0; k < count; k++) if (used[k] && q.whole(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])) held.at[k] = 1
+    if (held && (net || q.whole) && coarse === 1) held.more += grows(p, tri, held.at)
     let tris: ArrayLike<number> = q.ready ? tri : lighter(p, felt, Uint32Array.from(tri), marks, wide, (q.mirror ? q.tris / 2 : q.tris) + (held?.more ?? 0), q.error ?? 0.02, 0.012, held?.at)
     let dim: number[] | null = null
     if (net && q.sheet) {

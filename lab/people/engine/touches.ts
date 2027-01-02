@@ -23,14 +23,18 @@ export type Touch = {
   teeth?: Teeth
   paint?: number
   red?: number
+  /** another kind of this row: of who has that by the dice, some have this one instead */
+  kind?: string
   /** a head of hair in another's place */
   hair?: Record<string, string>
 }
 export const GROWN = 18
 export const TOUCHES = {
   // ── hers ──
-  bust: { he: 'הגדלת חזה', who: 'woman', from: 21, to: 58, often: [0.045, 0.5], shape: { bust: 0.55, round: 1 } },
-  seat: { he: 'ישבן ברזילאי', who: 'woman', from: 21, to: 50, often: [0.03, 0.42], shape: { seat: 1, hip: 0.13, waist: -0.05 } },
+  bust: { he: 'הגדלת חזה עגולה', who: 'woman', from: 21, to: 58, often: [0.045, 0.5], shape: { full: 0.95, round: 0.9 } },
+  bustDrop: { he: 'הגדלת חזה טיפה', who: 'woman', from: 21, to: 58, often: [0, 0], kind: 'bust', shape: { full: 1.35 } },
+  bustHigh: { he: 'הגדלת חזה גבוהה', who: 'woman', from: 21, to: 58, often: [0, 0], kind: 'bust', shape: { full: 0.6, round: 1.7 } },
+  seat: { he: 'ישבן ברזילאי', who: 'woman', from: 21, to: 50, often: [0.03, 0.42], shape: { seat: 1.9, hip: 0.19, waist: -0.07 } },
   lips: { he: 'שפתיים מנופחות', who: 'woman', from: 20, to: 60, often: [0.05, 0.6], face: { lipsFull: 0.3, lipTop: 0.42, lipLow: 0.22, lipsWide: -0.015 }, paint: 0.2 },
   cheeks: { he: 'מילוי לחיים', who: 'woman', from: 24, to: 65, often: [0.03, 0.35], face: { cheek: 0.75, bones: 0.35, sag: -0.3 } },
   nose: { he: 'ניתוח אף', who: 'woman', from: 20, often: [0.05, 0.3], face: { noseHump: -0.9, noseTip: -0.2, noseWide: -0.08, noseUp: 0.45, noseLong: -0.05, noseBent: 0 } },

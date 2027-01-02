@@ -121,7 +121,7 @@ export function measure(m: Mannequin): Figure {
   const rings = arr(RINGS.length * 3)
   for (const [k, r] of RINGS.entries()) {
     rings[k * 3] = r[1] * s.chest + r[2] * s.waist + r[3] * s.hip + 0.024 * s.belly * Math.exp(-(((r[0] - 0.33) / 0.2) ** 2)) + over
-    rings[k * 3 + 1] = r[4] + r[5] * s.belly + r[6] * s.bust + over
+    rings[k * 3 + 1] = r[4] + r[5] * s.belly + r[6] * (s.bust + s.full) + over
     rings[k * 3 + 2] = r[7] * mix(1, s.hip, clamp(1 - r[0] * 3)) + over
   }
   const head = (m.info.head ?? 1.18 * s.head) / 1.18

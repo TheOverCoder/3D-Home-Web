@@ -6,7 +6,7 @@ import type { Slot } from '../engine/kit'
 import { diceOf, INKS, POLISH, quirksBy, rootsOf, type Quirks } from '../engine/looks'
 import { frameAt, HERS, HIS, isGrown, isWoman, TOUCHES, touchesFor } from '../engine/touches'
 import { drawingOf, type PrintName } from '../../engines/cloth/prints'
-import { faceIn, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
+import { faceIn, FORMS, heights, MOST, person, tintOf, WISHES, type Figure, type Tweak, type Wish } from '../engine/people'
 import { LIMIT, type Marks, type Teeth, type Worn } from '../engine/recipe'
 import type { Card } from '../engine/rules'
 import { Board } from '../../engines/page/board'
@@ -518,6 +518,7 @@ const SEWN: Slot[] = ['top', 'bottom', 'over', 'neck', 'socks', 'hat', 'shoes']
 const TWEAK: [Tweak, string][] = [
   ['shoulder', 'כתפיים'],
   ['bust', 'חזה'],
+  ['waist', 'מותניים'],
   ['belly', 'בטן'],
   ['hip', 'ירכיים'],
   ['legs', 'אורך רגליים'],
@@ -609,6 +610,16 @@ const VIEWS: Record<string, () => Item[]> = {
       slide('גודל הראש', f.head ?? 1, [0.94, 1.06], (v) => percent(v - 1), (v) => set({ head: v }), 1), // prettier-ignore
       paint('גוון עור', me.skin, SKINS, (c) => ({ skin: c, lips: me.lips && me.lips !== tintOf(me.skin).lips ? me.lips : undefined })),
       head('פרופורציות'),
+      ...(isGrown(f)
+        ? [
+            choice(
+              'מבנה גוף',
+              FORMS.find((q) => (q.who === 'woman') === isWoman(f) && Object.entries(q.by).every(([k, v]) => (f.by?.[k as Tweak] ?? 0) === v))?.id,
+              FORMS.filter((q) => (q.who === 'woman') === isWoman(f)).map((q) => ({ id: q.id, label: q.he })),
+              by((id: string) => set({ by: { ...me.figure.by, ...FORMS.find((q) => q.id === id)!.by } })),
+            ),
+          ]
+        : []),
       ...TWEAK.filter(([k]) => k !== 'bust' || (isGrown(f) && frameAt(f, 'chest') < 0.6)).map(([k, t]) =>
         slide(t, f.by?.[k] ?? 0, [-1, 1], percent, (v) => set({ by: { ...me.figure.by, [k]: v } }), 0),
       ),
