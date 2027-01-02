@@ -9,7 +9,7 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
-| W33 | במעבדת הפיזיקה (לא במשחק): כששני קצוות ארוכים מצטלבים, המגע מורגש מאוחר והחפצים נזרקים | נדיר: 32 מתוך 4,000 התנגשויות אקראיות | פתוח: מחכה לאישור, שינוי גדול יותר |
+| W33 | במעבדת הפיזיקה (לא במשחק): כששני קצוות ארוכים מצטלבים, המגע מורגש מאוחר והחפצים נזרקים | נדיר: 105 מתוך 16,000 התנגשויות אקראיות | פתוח: נוסחת מרחק אחת הורידה בניסוי ל־13; ניסוי המנוף עוד נופל איתה |
 | W32 | בדף המנועים (לא במשחק): כתמים קטנים בחלוק, וקו מצח דומה בתסרוקות פזורות | דמויות נראות קצת דומות מקרוב | פתוח: קטן |
 | W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
@@ -283,13 +283,18 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 
 ### W33. Things: an edge that meets an edge is not felt (the lab, not the game)
 
-- **What:** the physics lab feels corners and rims. Two long edges that cross (a box over a drum's side, two rods) are felt only when
-  they are already about 34 mm into each other, and are then thrown apart: of 4000 random pairs that meet, 32 (0.8%) came out with more
-  energy than they had, 23 of them a box and a drum, the worst 7.5 times. Never with a ball, never two boxes.
-- **Where:** `touches` of `lab/physics/world.ts`. `lab/physics/keeps.test.ts` holds how many may (fewer than 8 of 400).
-- **Fix's idea:** the nearest two places of two edges as one more kind of touch. It is a bigger change of how touches are found, so it
-  waits for the user's word.
-- **Check:** the test's count comes to 0.
+- **What:** the law of touch is right (`d ≥ 0`), the distance `d` is not: the physics lab feels corners and rims only, and each one
+  chooses its own way out. Two long edges that cross (a box over a drum's side, two rods) are felt late or not at all, and are then
+  thrown apart: of 16,000 random pairs at 0.5, 1.5 and 5 m/s, 105 came out with more energy than they had (the worst 22 times), most of
+  them a box or a rod on a drum, one of them two boxes; 97 never felt each other.
+- **Where:** `feel`, `sideOf` of `lab/physics/world.ts`. `lab/physics/keeps.test.ts` holds how many may (fewer than 8 of 400).
+- **Fix's idea, tried beside the code on 2.1.2027:** one distance for every form, `d = max over n of [n·(B − A) − hA(n) − hB(−n)]`, where
+  `h` is how far a form goes along a way: by Gilbert, Johnson and Keerthi when apart, the least of the sides, the edges over edges and
+  the way of a moment ago when in one another. One way out for a pair, a corner counts only if it lies that way and is no deeper,
+  and the true nearest place is one more touch. The same 16,000 pairs: 13 (the worst 4 times), all met. Of the physics tests 183 of 185
+  pass: the `lever` scene gains energy, which is to be solved first. It does nothing for people's arms: they have their own reckoning
+  (`lab/engines/motion/apart.ts`).
+- **Check:** the test's count comes to 0, and every scene as it is today.
 
 ### W32. People: what two reviews saw and was left (the lab, not the game)
 
