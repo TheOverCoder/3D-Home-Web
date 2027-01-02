@@ -270,6 +270,9 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - A third person can walk through a bench that two carry: the writer keeps people from the two, not from what is between them
   (`haul` in `src/life/write.ts`). The idea: the pair's middle as a third body while they walk. To check: `hunt.property.test.ts` with a
   judge's rule for it.
+- Two or three in a hundred of a drawn hair's points are still in the body by more than 2 mm, 2 cm at most (`lab/people/engine/strands.ts`,
+  `point`): a hair a few centimetres beside its guide knows only the flat face that guide is by, not the neck beside the shoulder. Seen as a
+  short piece of a hair on a chest or a jaw. The idea: more guides where hair falls over the shoulder. To check: `strands.test.ts`.
 - A pencil is held in the fist, not at the fingertips (`lab/people/engine/hold.ts`: one finger joint). The idea: a second joint for thumb and first finger.
 
 ### W31. Lifting: what lies low, and a child at a sack (the lab, not the game)
@@ -500,7 +503,8 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 - 02.01, the people's engine (the lab): hair was one solid piece with a white stripe down it, and floated over the clothes; silk and denim
   moved alike. Hair is of single hairs by the law of one hair, each white or not by itself, and lies on what is worn; each cloth has
-  its weight, and wind and water act by it (`da8973f` to `7532034`).
+  its weight, and wind and water act by it (`da8973f` to `7532034`);
+  drawn a quarter of a millimetre thin, and what is drawn between the reckoned hairs lies on the body too (the commit after `01d86fb`).
 - 02.01, the physics lab: an edge that crosses an edge was felt late, and things were thrown apart with more than they came with (W33).
   One distance for every form, and one sum for all touches and ropes of a moment; a plate that spins fast no longer goes through a
   thin wall by its end (`282e12e`).

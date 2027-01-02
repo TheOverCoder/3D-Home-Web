@@ -55,7 +55,8 @@ export const headOf = ({ head }: Parameters<typeof Skin.plain>[0]): [number, num
   const [at, was] = [baseBody.headAt, jointsOf(MIDDLE).head]
   return [head[0] + at[0] - was[0], head[1] + at[1] - was[1], head[2] + at[2] - was[2]]
 }
-/** What hair lies on where nobody is drawn: a skull, and the round of a neck, a chest and two arms. */
+/** What hair lies on where nobody is drawn: a skull, and the round of a neck, a chest and two arms (each box as high as the shoulders,
+ *  well over the chest's own joint). */
 export function roundOf(joints: Parameters<typeof Skin.plain>[0]) {
   const skin = Skin.plain(joints)
   skin.still()
@@ -65,7 +66,15 @@ export function roundOf(joints: Parameters<typeof Skin.plain>[0]) {
     const mid = new Vector3(a, b, c)
     return {
       bone: id,
-      solid: Solid.by((p, q, r) => (id === 'head' ? skull(p - a, q - b, r - c) : skin.off(x.set(p, q, r), (o) => o === id)), mid.clone().addScalar(-0.24), mid.clone().addScalar(0.24), 0.012),
+      solid: Solid.by(
+        (p, q, r) => (id === 'head' ? skull(p - a, q - b, r - c) : skin.off(x.set(p, q, r), (o) => o === id)),
+        mid.clone().addScalar(-0.24),
+        mid
+          .clone()
+          .addScalar(0.24)
+          .setY(b + 0.36),
+        0.012,
+      ),
     }
   })
 }

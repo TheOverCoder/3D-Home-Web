@@ -14,13 +14,17 @@ import { Moving, Solid } from './solid'
 /** how much of its swing a lock loses a second, and how hard the air drags at it (ours: one hair alone is dragged some twenty times
  *  more, but in a lock it is behind the others) */
 const [RUB, AIR] = [2.2, 1.1]
+/** how near to what it lies on a drawn hair comes */
+export const CLOSE = 0.0012
+/** the two guides of a hair say by so much otherwise where it is, and it begins to go with the nearer alone; and so much: wholly (a lock parts) */
+export const PART = [0.012, 0.04] as const
 /** slower than this (metres a second) it hardly moves */
 const CALM = 0.06
 
 const STILL = new Quaternion()
 const [A, B, Q, H] = [new Vector3(), new Vector3(), new Quaternion(), new Quaternion()]
 /** A head of hair that hangs and swings: where each guide is now, as the drawing takes it (`go`: for each point of a guide the
- *  turn from how it was made, and the way). */
+ *  turn from how it was made, and the way, and the face of what it lies by there: the way out of it, and how far on it is). */
 export class Hairs {
   readonly go: Float32Array<ArrayBuffer>
   fresh = true
@@ -32,7 +36,8 @@ export class Hairs {
   private list: Strand[] = []
   private readonly solids: { bone: number; go: Moving }[]
   constructor(readonly grown: Grown) {
-    this.go = new Float32Array((grown.rows.length / 3) * grown.k * 8)
+    this.go = new Float32Array((grown.rows.length / 3) * grown.k * 12)
+    this.faces = new Float64Array(grown.long.length * (N + 1) * 4)
     this.turns = new Float64Array(grown.long.length * (N + 1) * 4)
     this.solids = grown.solids.map((s) => ({ bone: BONES.indexOf(s.bone), go: new Moving(Solid.from(s.raw)) }))
   }
@@ -50,11 +55,15 @@ export class Hairs {
     }
     if (least === 9) return 9
     o[6] = among(y, this.y, this.size)
+    if (least < 9) this.faces.set([o[0], o[1], o[2], o[0] * x + o[1] * y + o[2] * z - least], (this.guide * (N + 1) + i) * 4)
     return least - Math.max(pileAt(i, y, this.y, this.size, 1), this.thick * Math.min(1, i / 2)) * 0.9
   }
   private y = 0
   /** of the guide that asks */
   private thick = 0
+  private guide = 0
+  /** what each point of each guide was by when it asked last: the drawn hairs beside it lie on that too */
+  private readonly faces: Float64Array
   private readonly mid = new Vector3()
   /** How far a place of the world is from the head. */
   away = (x: number, y: number, z: number) => Math.hypot(x - this.mid.x, y - this.mid.y, z - this.mid.z)
@@ -85,6 +94,7 @@ export class Hairs {
       q.put((i) => pts[i])
     }
     this.fresh = false
+    this.faces.fill(0)
     this.tell()
     // (until it is stepped it goes with the head)
     this.fresh = true
@@ -130,7 +140,7 @@ export class Hairs {
       if (keeps < 1) for (let i = 0; i < q.v.length; i++) q.v[i] *= keeps
       const gust = blows && q.air ? blows * (0.85 + 0.25 * Math.sin(this.t * 5.1 + g * 0.7) + 0.15 * Math.sin(this.t * 11.3 + g * 1.9)) : 0
       for (let a = 0; a < 3; a++) q.wind[a] = gust ? (wind.getComponent(a) / wind.length()) * gust : 0
-      this.thick = thick[g] * this.size
+      ;[this.thick, this.guide] = [thick[g] * this.size, g]
       q.step(h, solid ? this.solid : undefined)
     }
     this.calm = this.list.every((q) => q.v.every((v) => Math.abs(v) < CALM))
@@ -166,7 +176,7 @@ export class Hairs {
       const [g, from, to] = [rows[r * 3], rows[r * 3 + 1], rows[r * 3 + 2]]
       const q = g < 0 ? null : this.list[g]
       for (let k = 0; k < K; k++) {
-        const at = (r * 2 * K + k) * 4
+        const at = (r * 3 * K + k) * 4
         const off = at + K * 4
         if (q) {
           const u = mix(from, to, k / (K - 1)) * q.n
@@ -175,6 +185,7 @@ export class Hairs {
           Q.set(mix(turns[t], turns[t + 4], f), mix(turns[t + 1], turns[t + 5], f), mix(turns[t + 2], turns[t + 6], f), mix(turns[t + 3], turns[t + 7], f)).normalize() // prettier-ignore
           A.set(mix(guides[o], guides[o + 3], f), mix(guides[o + 1], guides[o + 4], f), mix(guides[o + 2], guides[o + 5], f)).applyQuaternion(Q).multiplyScalar(this.size) // prettier-ignore
           for (let a = 0; a < 3; a++) this.go[off + a] = mix(q.x[3 * i + a], q.x[3 * i + 3 + a], f) - A.getComponent(a)
+          for (let a = 0; a < 4; a++) this.go[off + K * 4 + a] = this.faces[(g * (N + 1) + Math.round(u)) * 4 + a]
         } else {
           // (short hair, and what is gathered on the head, goes as the head goes)
           Q.copy(H)
@@ -197,14 +208,26 @@ export class Hairs {
     const { at, of, k: K } = this.grown
     const o = (i * K + k) * 4
     const p: V3 = [0, 0, 0]
-    for (const [g, w] of [
-      [of[i * 3], 1 - of[i * 3 + 2]],
-      [of[i * 3 + 1], of[i * 3 + 2]],
-    ]) {
-      const q = (g * 2 * K + k) * 4
+    const [a, b] = [of[i * 3], of[i * 3 + 1]].map((g): V3 => {
+      const q = (g * 3 * K + k) * 4
       A.fromArray(at, o).applyQuaternion(Q.fromArray(this.go, q)).multiplyScalar(this.size) // prettier-ignore
-      for (let a = 0; a < 3; a++) p[a] += w * (A.getComponent(a) + this.go[q + K * 4 + a])
+      return [A.x + this.go[q + K * 4], A.y + this.go[q + K * 4 + 1], A.z + this.go[q + K * 4 + 2]]
+    })
+    // (as the drawing does)
+    const z = of[i * 3 + 2]
+    const w = mix(z, z < 0.5 ? 0 : 1, smooth(PART[0], PART[1], Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])))
+    for (let t = 0; t < 3; t++) p[t] = mix(a[t], b[t], w)
+    const out: V3 = [0, 0, 0]
+    for (const [g, much] of [
+      [of[i * 3], 1 - w],
+      [of[i * 3 + 1], w],
+    ]) {
+      const f = (g * 3 * K + 2 * K + k) * 4
+      const [u, v, n, far] = this.go.subarray(f, f + 4)
+      const more = Math.max(0, far + CLOSE - (u * p[0] + v * p[1] + n * p[2])) * smooth(0.04, 0.15, k / (K - 1)) * much
+      if (u || v || n) for (const [t, c] of [u, v, n].entries()) out[t] += c * more
     }
+    for (let t = 0; t < 3; t++) p[t] += out[t]
     return p
   }
   /** How deep a place of the world is in the person (metres; under 0: out of them). */

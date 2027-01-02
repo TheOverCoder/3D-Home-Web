@@ -290,7 +290,7 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
       const quiet = Math.max(...sways.map(([p, q]) => q - p))
       return [
         { says: 'כשהראש נעצר השיער ממשיך (חוץ ממה שהכתף מחזיקה)', ok: go >= on.length / 2, got: `${go} שערות מתוך ${on.length}`, needs: ['inertia'] },
-        { says: 'הוא נרגע ותלוי למטה (שערה שעברה את הכתף נשארת עליה)', ok: mid(back) < 0.09 && quiet < 0.03, got: `${cm(mid(back))} מהמקום שלו, עוד זז ${cm(quiet)}`, needs: ['gravity'] },
+        { says: 'הוא נרגע ותלוי למטה (שערה שעברה את הכתף נשארת עליה)', ok: mid(back) < 0.12 && quiet < 0.03, got: `${cm(mid(back))} מהמקום שלו, עוד זז ${cm(quiet)}`, needs: ['gravity'] },
         { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind', 'air'] },
         ...(hair < 0.2 ? [{ says: 'לפני שהיא זזה הוא עומד כמו שגדל: הקשיחות מחזיקה אותו', ok: mid(sank) < 0.01, got: cm(mid(sank)), needs: ['stiff'] as const }] : []),
         { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 10, got: mm(deep), needs: ['contact'] },

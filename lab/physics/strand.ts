@@ -288,6 +288,8 @@ export class Strand {
       const j = 3 * Math.min(i, n - 1)
       const most = this.grip[f0 * D[j] + f1 * D[j + 1] + f2 * D[j + 2] < 0 ? 0 : 1] * flat[k + 7] * push[i]
       const s = Math.min(1, most / (Math.sqrt(f0 * f0 + f1 * f1 + f2 * f2) || 1))
+      // (what holds it moves it too, and so its lengths must be asked again)
+      if (Math.abs(f0 * s - hold[3 * i]) + Math.abs(f1 * s - hold[3 * i + 1]) + Math.abs(f2 * s - hold[3 * i + 2]) > 0.002 * l) moved = true
       y[3 * i] += f0 * s - hold[3 * i]
       y[3 * i + 1] += f1 * s - hold[3 * i + 1]
       y[3 * i + 2] += f2 * s - hold[3 * i + 2]

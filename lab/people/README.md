@@ -42,7 +42,9 @@ hair. Whoever poses a person brings its world matrices up to date, then calls `s
 What it weighs a square metre is by its cloth (`lab/physics/cloths.ts`): the wind (`sway.wind`, metres a second) takes satin far and denim little.
 
 **Hair is of single hairs.** `grow.ts` roots them in the scalp by the cut and lays them out; `strands.ts` moves a guide for each
-group by the law of one hair (`lab/physics/strand.ts`) and lets it lie on the head and on what is worn (`solid.ts`); `tress.ts` draws them.
+group by the law of one hair (`lab/physics/strand.ts`) and lets it lie on the head and on what is worn (`solid.ts`); `tress.ts` draws them:
+a band is many hairs side by side, told apart by its dots. Where a hair's two guides part it goes with the nearer, and it lies on the
+face that guide is by (`PART`, `CLOSE` in `strands.ts`).
 Curls, wetness (`sway.hairs.wet`) and white hairs are numbers of that law. Locs, rows, thin plaits and beards are still sculpted (`hairs.ts`).
 
 What is missing and the engines proposed beside it: `update-v1/ENGINES-PLAN.md`.
