@@ -302,6 +302,8 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   the foot (`on: [0, -0.065, 0], from: [0, 0.16, 0]`). So: 0 of 64,000 pairs, 0 of 200 heaps, no deeper than 5 mm, all 185 physics
   tests. Not made fast yet: a heap takes 4 times as long. People's arms have their own reckoning (`lab/engines/motion/apart.ts`) and
   gain nothing until they are joined to it.
+  Better still, and waiting for the user's word: 4 and 5 are not needed when all touches and ropes of a moment are reckoned together
+  (Gauss, the least constraint): `lab/physics/offers.md`, 6.
 - **Check:** the test's count comes to 0, and every scene as it is today. The order of the work: `lab/physics/plan.md`, the third wave.
 
 ### W32. People: what two reviews saw and was left (the lab, not the game)
