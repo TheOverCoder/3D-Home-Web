@@ -94,9 +94,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, .tile:has(.fa
 /* (one of many alike: a press puts it out or lights it, a finger along it makes it weaker and stronger) */
 .board>.small { flex: 1 1 30%; min-height: var(--tap); }
 .small .step, .small .knob { display: none; }
+/* (no steps beside it, so it is no wider than its tile, and a long name takes two lines) */
+.small .face { margin-inline: 0; padding-inline: var(--s-2); }
+.small .face, .small .words { min-width: 0; }
 .small .words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--s-2); }
 /* (its sticker stands before its name, and how strong it is under that) */
-.small .words:has(.sticker) { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: var(--s-3); text-align: start; }
+.small .words:has(.sticker) { display: grid; grid-template-columns: auto minmax(0, auto); justify-content: start; align-items: center; column-gap: var(--s-3); text-align: start; }
 .small .words .sticker { grid-row: 1/-1; margin: 0; --sticker: 30px; }
 .small .words b:empty { display: none; }
 .small .words small { font-size: var(--t-2); font-weight: 500; color: var(--ink); }
