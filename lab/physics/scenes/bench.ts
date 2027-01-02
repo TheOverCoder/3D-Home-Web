@@ -265,14 +265,18 @@ const FAST = bench(
   'מהר מאוד',
   0.8,
   [
-    ['30 מ׳ בשנייה', 'כדור ברזל נזרק לקיר דק, מהר כמו מכונית. הוא לא עובר דרכו.', 30],
-    ['100 מ׳ בשנייה', 'אותו כדור מהר פי שלושה: עדיין לא עובר.', 100],
-  ] as const,
-  (v: number) => ({
-    things: [ground(0.9), { id: 'wall', is: 'iron', kg: 1, size: [0.01, 0.5, 0.25], at: [0.4, 0.5, 0], held: true }, ball('ball', 'iron', 0.3, 0.05, -0.7, 0.6, v)],
+    ['30 מ׳ בשנייה', 'לוח ברזל מסתובב נזרק לקיר דק, מהר כמו מכונית. שום קצה שלו לא עובר דרך הקיר.', [30, 63.7, 0.29, -0.887, 0.782, 0.899]],
+    ['100 מ׳ בשנייה', 'לוח כזה מהר פי שלושה: עדיין לא עובר.', [100, 60.7, 0.201, -0.719, 0.781, 2.726]],
+  ] as [string, string, number[]][],
+  ([v, spin, half, x, y, turn]) => ({
+    things: [
+      ground(0.9),
+      { id: 'wall', is: 'iron', kg: 1, size: [0.01, 0.6, 0.4], at: [0.4, 0.6, 0], held: true },
+      { id: 'plate', is: 'iron', kg: 2, size: [0.01, half, 0.05], at: [x, y, 0], v: [v, 0, 0], turn: [0, 0, turn], spin: [0, 0, spin] },
+    ],
     claims: (w) => {
-      const b = w.of('ball')
-      return [{ says: 'הכדור נעצר בקיר ולא עובר דרכו', ok: b.at.x < 0.4 && w.of('wall').force > 0, got: b.at.x > 0.4 ? 'עבר את הקיר' : 'נעצר', needs: ['steps', 'contact', 'inertia'] }]
+      const b = w.of('plate')
+      return [{ says: 'הלוח נעצר בקיר ולא עובר דרכו', ok: b.at.x < 0.4 && w.of('wall').force > 0, got: b.at.x > 0.4 ? 'עבר את הקיר' : 'נעצר', needs: ['steps', 'contact', 'inertia'] }]
     },
   }),
 )
@@ -441,7 +445,7 @@ const LEVER = bench(
         box('light', kb, 0.07, db, 0.24),
       ],
       // (an axle: it turns on its foot, and does not walk off it)
-      ties: [{ id: 'plank', on: [0, -0.015, 0], from: [0, 0.21, 0], long: 0 }],
+      ties: [{ id: 'plank', on: [0, -0.065, 0], from: [0, 0.16, 0], long: 0 }],
       looks: { heavy: 'crate', light: 'crate', plank: 'board' },
       each: (w) => {
         most = Math.max(most, tips(w.of('plank')))

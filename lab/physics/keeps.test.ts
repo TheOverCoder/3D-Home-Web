@@ -59,12 +59,9 @@ it('two that hit, of any form and matter: what moves and what turns is kept, and
       turned.push(is.l.distanceTo(was.l) / (size * 0.08))
     }
     turned.sort((a, b) => a - b)
-    // (an edge that crosses an edge is not felt, only corners and rims are: a few drums and rods are deep in the other before they
-    // meet, and get out with more than they came with. ISSUES.md; 8 of a thousand)
-    expect(gains.filter((f) => f.includes('ball') || f === 'box+box')).toEqual([])
-    expect(gains.length).toBeLessThan(8)
-    expect(turned[200]).toBeLessThan(0.02)
-    expect(turned[380]).toBeLessThan(0.1)
+    expect(gains).toEqual([])
+    expect(turned[200]).toBeLessThan(1e-4)
+    expect(turned[399]).toBeLessThan(0.01)
   })
 })
 /** whose energy comes from outside as well: a hand that throws, holds or moves a thing, wind and water */

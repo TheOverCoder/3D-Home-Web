@@ -355,7 +355,7 @@
     "where": "lab",
     "made": ["turn"],
     "proof": [
-      { "file": "lab/physics/world.ts", "text": "if (!on('turn')) return 1 / kg", "says": "כמה קשה לסובב, לפי הכיוון" }
+      { "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "כמה קשה לסובב, לפי הכיוון" }
     ]
   },
   {
@@ -406,7 +406,7 @@
     "where": "lab",
     "made": ["length", "gravity"],
     "proof": [
-      { "file": "lab/physics/world.ts", "text": "if (this.ties.length && on('length')) for (const r of this.ties) this.holds(r)", "says": "כל חבל נשאר באורך שלו" }
+      { "file": "lab/physics/world.ts", "text": "const cords = this.ties.length && on('length') ? this.pulled() : []", "says": "כל חבל נשאר באורך שלו" }
     ]
   },
   {
@@ -524,7 +524,7 @@
     "where": "lab",
     "made": ["turn", "grip"],
     "proof": [
-      { "file": "lab/physics/world.ts", "text": "if (!on('turn')) return\n", "says": "דחיפה בצד הופכת לסיבוב" }
+      { "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "דחיפה בצד הופכת לסיבוב" }
     ]
   },
   {
@@ -541,7 +541,7 @@
     "where": "lab",
     "made": ["bounce"],
     "proof": [
-      { "file": "lab/physics/world.ts", "text": "return on('bounce') ? Math.min(0.95,", "says": "כמה חוזר, לפי שני החומרים" }
+      { "file": "lab/physics/world.ts", "text": "p.returns = on('bounce') ? Math.min(0.95,", "says": "כמה חוזר, לפי שני החומרים" }
     ]
   },
   {

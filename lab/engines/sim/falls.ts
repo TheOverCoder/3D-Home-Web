@@ -92,7 +92,7 @@ export class Falls {
       for (let k = -1; k <= 1; k += 0.25) {
         P.copy(Q.set(0, k * line, 0).applyQuaternion(b.q)).add(b.at)
         if (P.distanceTo(it.at) > it.reach + b.size.x) continue
-        most = Math.max(most, b.size.x - outOf(it, P.sub(it.at).applyQuaternion(back), N, null))
+        most = Math.max(most, b.size.x - outOf(it, P.sub(it.at).applyQuaternion(back), N))
       }
     }
     return most

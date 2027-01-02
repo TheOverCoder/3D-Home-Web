@@ -119,7 +119,7 @@ function gapOf(a: Actor, world: World, it: WorldBody): number {
   let least = 9
   const back = it.q.clone().invert()
   const see = (p: Vector3, round = 0) => {
-    if (p.distanceTo(it.at) < it.reach + round + 0.1) least = Math.min(least, outOf(it, p.sub(it.at).applyQuaternion(back), N, null) - round)
+    if (p.distanceTo(it.at) < it.reach + round + 0.1) least = Math.min(least, outOf(it, p.sub(it.at).applyQuaternion(back), N) - round)
   }
   if (a.mesh) for (let k = a.mesh.geometry.attributes.position.count - 1; k >= 0; k--) see(a.mesh.getVertexPosition(k, P).applyMatrix4(a.mesh.matrixWorld))
   else

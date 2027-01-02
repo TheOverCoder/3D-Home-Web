@@ -1,13 +1,19 @@
 import { Euler, Quaternion, Vector3 } from 'three'
 import { backOf, blowOf, floats, G, keptInAir, limitOf, partsOf, ringsOf, stiffOf, WATER } from './formulas'
 import { PHYS, type MatterId } from './matters'
+import { near, nearOf, PLACES, shared, type Near } from './near'
 import { much, on } from './switch'
 
 // Plain things under the laws alone: balls, boxes, drums and rods that fall, turn, hit, roll, lean on each other, hang and
-// float. Nothing here knows what a jug is or that it may break: a thing is its matter, its weight and its shape. Each law is
-// one place in the step, in the order they need one another: weight, water and air give a speed, the speed a way, the way a
-// meeting, the meeting a push, a slip, a turn, a bounce and a blow. Two things meet where some points of the one are in the
-// other; what is done there is done to both, by how heavy each is there and how easily it turns.
+// float. Nothing here knows what a jug is or that it may break: a thing is its matter, its weight and its shape.
+//
+// One sum holds them all together, in every step (Gauss, 1829: the least constraint). First each goes as it would by itself:
+// its speed, its weight, water and air. Then, of all the ways they may go, they take the one nearest to that,
+//   the least of  Σ ½·m·|v − v by itself|²,
+// where no two go into one another (d + h·u ≥ 0, near.ts), no rope grows longer, and what rubs holds by no more than it is
+// pressed (μ·N). It is Newton's law, written once for all of them and not touch by touch. What holds two apart is one push in
+// one place, as much on the one as on the other: so what moves and what turns is kept by itself. It is found by going round all
+// touches and ropes, each giving what is still missing, until nothing is (Gauss and Seidel).
 
 export type V3 = readonly [number, number, number]
 export type Form = 'box' | 'ball' | 'drum' | 'rod'
@@ -67,55 +73,123 @@ export type Body = {
   /** how far from its middle it goes, and (1/kg·m²) how easily it turns round each of its own sides */
   reach: number
   ease: Vector3
-  /** the points it is felt by, and how round each is */
-  points: readonly Vector3[]
+  /** how round its skin is all over (a ball, a rod) */
   round: number
-  /** where it was before this step, and how it went */
-  at0: Vector3
-  q0: Quaternion
-  v0: Vector3
-  w0: Vector3
-  /** how its spin goes over to another of its sides within this step */
-  tumble: Vector3
-  /** what many pushes at once come to */
-  go: Vector3
-  roll: Vector3
+  /** its own three sides, as it is turned now */
+  ax: Vector3
+  ay: Vector3
+  az: Vector3
+  /** how it went at the end of the last step, how fast any place of it goes at most, and how far that came to by now */
+  was: Vector3
+  wasTurn: Vector3
+  fast: number
+  gone: number
 }
 /** A rope: from a place of the world, or of `to`, to a place of `id` (its own, from its middle), and no longer than `long`. */
 export type Tie = { id: string; on: V3; to?: string; from: V3; long: number }
-type Touch = {
+/** nobody: what a rope of the world hangs from */
+const NONE = { at: new Vector3(), q: new Quaternion(), v: new Vector3(), w: new Vector3(), was: new Vector3(), wasTurn: new Vector3(), kg: 1, held: true, broken: false } as unknown as Body
+/** One way in which two may not go (or not by themselves): along n, at a place of each. */
+class Line {
+  readonly n = new Vector3()
+  private readonly ra = new Vector3()
+  private readonly rb = new Vector3()
+  private readonly ta = new Vector3()
+  private readonly tb = new Vector3()
+  private a: Body = NONE
+  private b: Body = NONE
+  private ma = 0
+  private mb = 0
+  /** how much speed a push of one gives along it, and how much was pushed (newtons a second) */
+  k = 0
+  j = 0
+  /** `ra`, `rb`: the place from the middle of each; `kga`, `kgb`: what each weighs in this. */
+  set(a: Body, b: Body, ra: Vector3, rb: Vector3, n: Vector3, kga: number, kgb: number) {
+    this.a = a
+    this.b = b
+    this.n.copy(n)
+    this.ra.crossVectors(ra, n)
+    this.rb.crossVectors(rb, n)
+    this.ma = a.held ? 0 : 1 / kga
+    this.mb = b.held ? 0 : 1 / kgb
+    eased(a, this.ra, a.kg * this.ma, this.ta)
+    eased(b, this.rb, b.kg * this.mb, this.tb)
+    this.k = this.ma + this.mb + this.ra.dot(this.ta) + this.rb.dot(this.tb)
+  }
+  /** how fast b goes from a along it */
+  speed() {
+    const { a, b, n, ra, rb } = this
+    return (b.v.x - a.v.x) * n.x + (b.v.y - a.v.y) * n.y + (b.v.z - a.v.z) * n.z + b.w.x * rb.x + b.w.y * rb.y + b.w.z * rb.z - a.w.x * ra.x - a.w.y * ra.y - a.w.z * ra.z
+  }
+  /** the same, as it was at the end of the last step */
+  before() {
+    const { a, b, n, ra, rb } = this
+    return b.was.dot(n) - a.was.dot(n) + b.wasTurn.dot(rb) - a.wasTurn.dot(ra)
+  }
+  /** So much of a push on b, and as much the other way on a. */
+  give(j: number) {
+    const { a, b, n } = this
+    if (this.mb) {
+      b.v.addScaledVector(n, j * this.mb)
+      b.w.addScaledVector(this.tb, j)
+    }
+    if (!this.ma) return
+    a.v.addScaledVector(n, -j * this.ma)
+    a.w.addScaledVector(this.ta, -j)
+  }
+  /** In all so much is pushed along it. The answer: how much speed that changed. */
+  to(j: number) {
+    const d = j - this.j
+    if (!d) return 0
+    this.j = j
+    this.give(d)
+    return Math.abs(d) * this.k
+  }
+  /** Out of one another by so far, with no speed from it. */
+  move(s: number) {
+    const { a, b, n } = this
+    if (this.mb) {
+      b.at.addScaledVector(n, s * this.mb)
+      turned(b, t[10].copy(this.tb).multiplyScalar(s))
+    }
+    if (!this.ma) return
+    a.at.addScaledVector(n, -s * this.ma)
+    turned(a, t[10].copy(this.ta).multiplyScalar(-s))
+  }
+}
+/** One place where two touch: apart, and along with one another. */
+type Row = {
+  /** from the middle of each */ ra: Vector3
+  rb: Vector3
+  out: Line
+  one: Line
+  two: Line
+  /** how far apart (metres; less than nothing: in one another), and how fast they came together in this step */ d: number
+  came: number
+  /** of what was pushed, what it gave back */ back: number
+  slides: boolean
+}
+const rowOf = (): Row => ({ ra: new Vector3(), rb: new Vector3(), out: new Line(), one: new Line(), two: new Line(), d: 0, came: 0, back: 0, slides: false })
+/** Two things, and all there is between them. */
+type Two = {
   a: Body
   b: Body
-  n: Vector3
-  /** the place, in each one's own sides */ pa: Vector3
-  pb: Vector3
+  near: Near
+  /** the way of a moment ago */ from: Vector3 | null
+  t1: Vector3
+  t2: Vector3
+  rows: Row[]
   many: number
-  soft: boolean
-  pressed: number
-  slid: Vector3
-  came: number
-  /** how deep it is, and how much of that they never came (metres) */ deep: number
-  over: number
-  /** it holds, and does not slide */ keeps: boolean
+  /** how far apart they were when that was last asked, and how far both had gone by then */ room: number
+  gone: number
+  /** newtons a metre, if they give (else 0), and what of their swing that takes; in each place of `many` */ stiff: number
+  dull: number
+  hard: number
+  returns: number
+  /** how it holds: what slides, and what lies still */ grip: number
+  stick: number
 }
-
-/** all the places where two touch, as one */
-type Middle = Touch & { first: number; flat: boolean }
-const touch = (a: Body, b: Body): Touch => ({
-  a,
-  b,
-  n: new Vector3(),
-  pa: new Vector3(),
-  pb: new Vector3(),
-  many: 1,
-  soft: false,
-  pressed: 0,
-  slid: new Vector3(),
-  came: 0,
-  deep: 0,
-  over: 0,
-  keeps: true,
-})
+type Cord = { tie: Tie; b: Body; o: Body; lines: Line[]; left: number[]; pin: boolean }
 
 const STEP = 1 / 120
 /** each step in so many: a thing that lies is felt again before it sinks */
@@ -126,22 +200,19 @@ const [HARD, PALM] = [1e8, 10]
 export const LETS = 0.04
 /** softer than this (swings a step) it is a spring; harder, it stops at once and bounces */
 const SPRING = 0.3
-/** two sides that differ by less lie flat on one another; and a corner so near over an edge is still on it */
-const FLAT = 0.002
-const EDGE = 0.001
-/** two that part faster than this (metres a second) without a bounce were thrown by the reckoning alone */
-const THROWN = 0.05
-/** and who are in one another without having come there go out of it so slowly (metres a second) */
-const EASES = 0.1
-/** how many places a whole side of it is felt by */
-const WHOLE: Record<Form, number> = { box: 9, drum: 4, ball: 9, rod: 9 }
-const [X, Y, Z] = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
+/** two that went no further than this over one another (metres) still touch where they did */
+const SAME = 0.001
+/** what goes along faster than this (metres a second) slides already, and is held by less than what lies still */
+const SLIDES = 0.002
+/** round after round, until no push changes a speed by this (metres a second), and no more rounds than so many */
+const STILL = 1e-4
+const ROUNDS = 60
+/** how much of it that two are in one another all the same, and hard, goes out of it in a step, and how deep is nothing (metres) */
+const EASES = 0.3
+const NOTHING = 1e-4
 const t = Array.from({ length: 12 }, () => new Vector3())
 const [Q, Q1] = [new Quaternion(), new Quaternion()]
-
-/** where a box is felt: its corners, the middles of its edges and of its sides */
-const BOX: Vector3[] = []
-for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) BOX.push(new Vector3(x, y, z))
+const Y = new Vector3(0, 1, 0)
 
 export class World {
   readonly bodies: Body[] = []
@@ -155,10 +226,11 @@ export class World {
   /** told of each blow as it comes, before anything moves from it */
   heard: ((a: string, b: string) => void) | null = null
   private left = 0
-  private touches: Touch[] = []
-  private used = 0
-  private readonly middles: Middle[] = []
-  private pairs = 0
+  /** every two that may meet */
+  private twos: Two[] = []
+  private known = 0
+  private readonly rows: [Two, Row][] = []
+  private cords: Cord[] = []
   constructor(things: readonly Thing[], ties: readonly Tie[] = []) {
     for (const one of things) this.add(one)
     this.ties = [...ties]
@@ -191,16 +263,16 @@ export class World {
       pushAt: new Vector3(),
       reach: form === 'ball' ? a : form === 'rod' ? size.y : size.length(),
       ease: easeOf(form, size, o.kg, !!o.hollow),
-      points: pointsOf(form, size),
       round: form === 'ball' || form === 'rod' ? a : 0,
-      at0: new Vector3(...o.at),
-      q0: new Quaternion(),
-      v0: new Vector3(),
-      w0: new Vector3(),
-      tumble: new Vector3(),
-      go: new Vector3(),
-      roll: new Vector3(),
+      ax: new Vector3(),
+      ay: new Vector3(),
+      az: new Vector3(),
+      was: new Vector3(...(o.v ?? [0, 0, 0])),
+      wasTurn: new Vector3(...(o.spin ?? [0, 0, 0])),
+      fast: 0,
+      gone: 0,
     }
+    sides(body)
     this.bodies.push(body)
     return body
   }
@@ -225,11 +297,11 @@ export class World {
     this.left += dt
     for (; this.left > 1e-9; this.left -= STEP) {
       each?.(this)
-      // (what is fast goes in more steps: never further in one than the thinnest thing there)
+      // (what is fast goes in more steps: no place of it, and not its middle alone, goes further in one than the thinnest thing there)
       let [way, thin] = [0, 1]
       for (const b of this.bodies) {
         if (b.broken) continue
-        way = Math.max(way, b.v.length() * STEP)
+        way = Math.max(way, (b.v.length() + (b.form === 'ball' ? 0 : b.w.length() * b.reach)) * STEP)
         if (!b.of) thin = Math.min(thin, b.size.x, b.size.y, b.size.z)
       }
       const n = on('steps') ? Math.max(FINE, partsOf(way, thin, 64)) : 1
@@ -238,10 +310,7 @@ export class World {
       this.time += STEP
     }
   }
-  /** how long this step is */
-  private h = 0
   private step(h: number) {
-    this.h = h
     const g = on('gravity') ? G * much('gravity') : 0
     // (what goes on goes on as it was: less of it, if it is asked, and never more)
     const keeps = on('inertia') ? Math.min(1, much('inertia')) ** (h * 60) : 0
@@ -250,10 +319,13 @@ export class World {
     const turns = on('turn')
     const whirls = turns && on('whirl')
     const wet = this.water && on('float') ? much('float') : 0
-    for (const [b, at, force] of this.pushes) if (!b.broken) this.shove(b, null, t[0].copy(at).applyQuaternion(b.q), t[1].copy(force).multiplyScalar(h), true)
+    // how each goes by itself
     for (const b of this.bodies) {
-      b.at0.copy(b.at)
-      b.q0.copy(b.q)
+      b.was.copy(b.v)
+      b.wasTurn.copy(b.w)
+    }
+    for (const [b, at, force] of this.pushes) if (!b.broken) this.shove(b, t[0].copy(at).applyQuaternion(b.q), t[1].copy(force).multiplyScalar(h))
+    for (const b of this.bodies) {
       b.deep = 0
       // (what broke is its pieces now: it lies where that was)
       if (b.broken) continue
@@ -262,344 +334,244 @@ export class World {
         b.w.multiplyScalar(turns ? keeps : 0)
         b.v.y -= g * h
         if (thick) {
-          const k = keptInAir(
-            b.kg,
-            b.face * thick,
-            t[0]
-              .copy(b.v)
-              .setX(b.v.x - wind)
-              .length(),
-            h,
-          )
+          const k = keptInAir(b.kg, b.face * thick, Math.hypot(b.v.x - wind, b.v.y, b.v.z), h)
           b.v.set(wind + (b.v.x - wind) * k, b.v.y * k, b.v.z * k)
         }
         if (wet) this.swim(b, g * wet, h)
       }
+      b.fast = b.v.length() + b.w.length() * b.reach
+    }
+    // what holds them
+    this.rows.length = 0
+    if (on('contact')) this.meet(h)
+    const cords = this.ties.length && on('length') ? this.pulled() : []
+    for (const c of cords) for (const l of c.lines) l.give(l.j)
+    for (const [, r] of this.rows) {
+      r.out.give(r.out.j)
+      r.one.give(r.one.j)
+      r.two.give(r.two.j)
+    }
+    const all = this.rows.length
+    for (let n = 0, most = 1; n < ROUNDS && most > STILL && (all || cords.length); n++) {
+      most = 0
+      for (const c of cords)
+        for (let i = 0; i < c.lines.length; i++) {
+          const [l, left] = [c.lines[i], c.left[i]]
+          // (a pin lets go neither way; a rope only lets come nearer. What is too long already comes back by and by)
+          const want = l.j - (l.speed() + (c.pin || left < 0 ? 0.2 * left : left) / h) / l.k
+          most = Math.max(most, l.to(c.pin ? want : Math.max(0, want)))
+        }
+      for (let i = 0; i < all; i++) {
+        const [p, r] = this.rows[n & 1 ? all - 1 - i : i]
+        most = Math.max(most, this.apart(p, r, h), this.along(p, r))
+      }
+    }
+    // (what is hard does not give: it goes back at once, and as fast as its matter returns)
+    for (let n = 0; n < 6; n++)
+      for (const [p, r] of this.rows) {
+        if (p.stiff || !r.out.j || r.came < 2 * g * h + 1e-3) continue
+        const j = Math.max(-r.back, (p.returns * r.came - r.out.speed()) / r.out.k)
+        r.out.give(j)
+        r.back += j
+      }
+    for (const [p, r] of this.rows) {
+      const j = r.out.j + r.back
+      if (!j) continue
+      if (p.a.held) this.feels(p.a, r.ra, p.near.n, -j)
+      if (p.b.held) this.feels(p.b, r.rb, p.near.n, j)
+    }
+    // and so they go
+    for (const [, r] of this.rows) r.d += r.out.speed() * h
+    for (const b of this.bodies) {
+      if (b.broken) continue
+      b.gone += (b.v.length() + b.w.length() * b.reach) * h
       b.at.addScaledVector(b.v, h)
       // (what goes on by itself is how much it turns, and not how fast: as it turns over, its spin goes to another of its sides)
       if (whirls && !b.held && b.form !== 'ball') {
-        const all = t[1].copy(b.w).applyQuaternion(Q.copy(b.q).invert()).divide(b.ease).applyQuaternion(b.q)
+        const much = t[1].copy(b.w).applyQuaternion(Q.copy(b.q).invert()).divide(b.ease).applyQuaternion(b.q)
         const mid = Q1.copy(b.q)
         spin(mid, t[0].copy(b.w).multiplyScalar(h / 2))
-        b.w.copy(all).applyQuaternion(Q.copy(mid).invert()).multiply(b.ease).applyQuaternion(mid)
-        spin(b.q, t[0].copy(b.w).multiplyScalar(h))
-        b.tumble.copy(all).applyQuaternion(Q.copy(b.q).invert()).multiply(b.ease).applyQuaternion(b.q).sub(b.w)
+        turned(b, t[0].copy(much).applyQuaternion(Q.copy(mid).invert()).multiply(b.ease).applyQuaternion(mid).multiplyScalar(h)) // prettier-ignore
+        b.w.copy(much).applyQuaternion(Q.copy(b.q).invert()).multiply(b.ease).applyQuaternion(b.q)
+      } else turned(b, t[0].copy(b.w).multiplyScalar(h))
+    }
+    for (const [p, r] of this.rows) {
+      if (p.stiff || r.d > -NOTHING) continue
+      const s = (EASES * (-r.d - NOTHING)) / r.out.k
+      r.out.move(s)
+      r.d += s * r.out.k
+    }
+  }
+  /** Who touches whom now, or may within this step, and where (`rows`). */
+  private meet(h: number) {
+    for (; this.known < this.bodies.length; this.known++)
+      for (let i = 0; i < this.known; i++) {
+        const [a, b] = [this.bodies[i], this.bodies[this.known]]
+        if ((a.held && b.held) || (a.of && a.of === b.of)) continue
+        this.twos.push({ a, b, near: nearOf(), from: null, t1: new Vector3(), t2: new Vector3(), rows: [], many: 0, room: 0, gone: -9, stiff: 0, dull: 0, hard: 0, returns: 0, grip: 0, stick: 0 }) // prettier-ignore
+      }
+    const lets = LETS * (1 - Math.min(1, much('contact')))
+    for (const p of this.twos) {
+      const { a, b } = p
+      if (a.broken || b.broken) continue
+      // (where two are is asked again only when one of them went on: what lies still is known)
+      const went = a.gone + b.gone - p.gone
+      const go = (a.fast + b.fast) * h + SAME
+      if (p.many ? went > SAME : p.room + lets - went < go) this.find(p, go, lets)
+      if (!p.many) continue
+      let first = p.rows[0]
+      let deep = 0
+      for (let k = 0; k < p.many; k++) {
+        const r = p.rows[k]
+        r.came = -r.out.speed()
+        r.back = 0
+        r.slides = Math.hypot(r.one.before(), r.two.before()) > SLIDES
+        if (r.d - r.came * h < first.d - first.came * h) first = r
+        deep = Math.max(deep, -r.d)
+      }
+      if (first.d > 0 && first.d > first.came * h) {
+        a.met.delete(b.id)
+        b.met.delete(a.id)
       } else {
-        spin(b.q, t[0].copy(b.w).multiplyScalar(h))
-        b.tumble.set(0, 0, 0)
+        const fresh = !a.met.has(b.id)
+        a.met.set(b.id, deep)
+        b.met.set(a.id, deep)
+        a.deep = Math.max(a.deep, deep)
+        b.deep = Math.max(b.deep, deep)
+        // (read before they stop one another: after that there is no speed left to break anything)
+        if (fresh) this.blow(a, b, Math.max(0, first.came), p.hard, t[8].copy(p.near.n).negate())
+        if (a.broken || b.broken) continue
       }
-      b.v0.copy(b.v)
-      b.w0.copy(b.w)
+      for (let k = 0; k < p.many; k++) this.rows.push([p, p.rows[k]])
     }
-    this.used = this.pairs = 0
-    if (on('contact')) {
-      const lets = LETS * (1 - Math.min(1, much('contact')))
-      for (let i = 0; i < this.bodies.length; i++)
-        for (let j = i + 1; j < this.bodies.length; j++) {
-          const [a, b] = [this.bodies[i], this.bodies[j]]
-          if ((a.held && b.held) || a.broken || b.broken || (a.of && a.of === b.of)) continue
-          this.meet(a, b, lets)
-        }
-      const drags = on('grip') ? much('grip') : 0
-      // (so many times over that what is held by less than it holds stands: with three it crept millimetres a second)
-      for (let n = 0; n < 6; n++) {
-        this.all((c) => this.part(c, h), !!n)
-        if (drags) this.all((c) => this.drag(c, drags), !!n)
-      }
-    }
-    if (this.ties.length && on('length')) for (const r of this.ties) this.holds(r)
-    for (const b of this.bodies) {
-      if (b.held || b.broken) continue
-      b.v.copy(b.at).sub(b.at0).divideScalar(h)
-      Q.copy(b.q0).invert().premultiply(b.q)
-      // (by the very way it was turned, so that what spins by itself loses nothing in being read back)
-      b.w
-        .set(Q.x, Q.y, Q.z)
-        .multiplyScalar(2 / (Q.w * h))
-        .add(b.tumble)
-    }
-    for (let n = 0; n < 3; n++) this.all((c) => this.back(c, g * h, h), !!(n & 1))
+    // (who broke just now holds nobody any more)
+    for (let k = this.rows.length; k--;) if (this.rows[k][0].a.broken || this.rows[k][0].b.broken) this.rows.splice(k, 1)
   }
-  /** Every two that touch: first as one, where the middle of it all is, and then each place by itself. (What lies flat is held
-   *  by many places, and pushed at one after the other it would rock.) */
-  private all(f: (c: Touch) => void, back: boolean) {
-    for (let j = 0; j < this.pairs; j++) {
-      const m = this.middles[back ? this.pairs - 1 - j : j]
-      const end = m.first + m.many
-      if (m.flat) {
-        m.pressed = 0
-        m.slid.set(0, 0, 0)
-        for (let k = m.first; k < end; k++) {
-          m.pressed += this.touches[k].pressed
-          m.slid.add(this.touches[k].slid)
-        }
-        const [s, d] = [m.pressed, t[0].copy(m.slid)]
-        f(m)
-        d.subVectors(m.slid, d)
-        for (let k = m.first; k < end; k++) {
-          this.touches[k].pressed += (m.pressed - s) / m.many
-          // (what is held by what it lies on is held where it is pressed)
-          if (m.pressed) this.touches[k].slid.addScaledVector(d, this.touches[k].pressed / m.pressed)
-        }
-      }
-      // (all at once, from where they stand now: one after the other the first would always win, and a straight blow would twist)
-      this.flat = m.flat ? m : null
-      this.each = m.many > 2 ? 2 / m.many : 1
-      this.both = []
-      for (let k = m.first; k < end; k++) f(this.touches[k])
-      this.each = 1
-      const all = this.both
-      this.both = null
-      for (const [b, v] of all) {
-        if (v) {
-          b.v.add(b.go)
-          b.w.add(b.roll)
-        } else {
-          b.at.add(b.go)
-          spin(b.q, b.roll)
-        }
-        b.go.set(0, 0, 0)
-        b.roll.set(0, 0, 0)
-      }
+  /** Where two touch, asked anew. */
+  private find(p: Two, go: number, lets: number) {
+    const { a, b, near: q, t1, t2 } = p
+    p.gone = a.gone + b.gone
+    p.room = a.at.distanceTo(b.at) - a.reach - b.reach
+    if (p.room + lets < go) {
+      near(a, b, p.from, q)
+      p.room = q.d
     }
-  }
-  /** how much of its own each of many does in one go, and whom they moved (and whether it was their speed) */
-  private each = 1
-  /** the whole side they are places of, where they are */
-  private flat: Middle | null = null
-  private both: [Body, boolean][] | null = null
-  /** Do they touch, where, and how hard do they hit. */
-  private meet(a: Body, b: Body, lets: number) {
-    const from = this.used
-    if (a.at.distanceToSquared(b.at) < (a.reach + b.reach) ** 2) {
-      const [p, q] = [sideOf(a, b), sideOf(b, a)]
-      if (p.deep > 0 && q.deep > 0) {
-        // (the nearest way out of each other is out of one's side: points are felt there, and in both where they lie flat)
-        if (p.deep < q.deep + FLAT) this.feel(a, b, p, false, lets)
-        const one = this.used
-        if (q.deep < p.deep + FLAT) this.feel(b, a, q, true, lets)
-        // (a whole side that lies on the other is enough: a stray place of the other would only tip it)
-        const [n, m] = [one - from, this.used - one]
-        if (n && m && n >= WHOLE[a.form]) this.used = one
-        else if (n && m >= WHOLE[b.form]) {
-          for (let k = 0; k < m; k++) [this.touches[from + k], this.touches[one + k]] = [this.touches[one + k], this.touches[from + k]]
-          this.used = from + m
-        }
-      }
-    }
-    const many = this.used - from
-    if (!many) {
+    if (p.room + lets >= go) {
+      p.many = 0
+      p.from = null
       a.met.delete(b.id)
       b.met.delete(a.id)
       return
     }
+    const n = (p.from ??= new Vector3()).copy(q.n)
+    t1.set(Math.abs(n.x) < 0.6 ? 1 : 0, Math.abs(n.x) < 0.6 ? 0 : 1, 0).cross(n).normalize() // prettier-ignore
+    t2.crossVectors(n, t1)
+    shared(a, b, q, t1, t2)
     const [A, B] = [PHYS[a.is], PHYS[b.is]]
+    const [ka, kb] = [this.kg(a, b), this.kg(b, a)]
     const s = on('soft') ? much('soft') : 0
-    const stiff = s ? Math.min(HARD, stiffOf(A.stiff, B.stiff) / s) : HARD
-    const light = (a.held ? 0 : 1 / this.kg(a, b)) + (b.held ? 0 : 1 / this.kg(b, a))
-    const soft = (Math.sqrt(stiff * light) * STEP) / FINE < SPRING
-    const [n, at] = [t[8].set(0, 0, 0), t[9].set(0, 0, 0)]
-    const m = (this.middles[this.pairs++] ??= { ...touch(a, b), first: 0, flat: false })
-    Object.assign(m, { a, b, first: from, soft, came: 0, many, over: 0 })
-    m.pa.set(0, 0, 0)
-    m.pb.set(0, 0, 0)
-    const was = a.met.get(b.id) ?? 0
-    const fresh = !a.met.has(b.id)
-    let deep = 0
-    for (let k = from; k < this.used; k++) {
-      const c = this.touches[k]
-      c.many = many
-      c.soft = soft
-      c.came = this.speed(c, true)
-      // (two are no deeper in one another than they were, and than they came since: where the nearest side of a thing that turns
-      // over is suddenly another, the rest was never pushed in, and would throw them)
-      c.over = Math.max(0, c.deep - was - Math.max(0, c.came) * this.h - EASES * this.h)
-      deep = Math.max(deep, c.deep - c.over)
-      m.came += c.came / many
-      m.over += c.over / many
-      m.pa.addScaledVector(c.pa, 1 / many)
-      m.pb.addScaledVector(c.pb, 1 / many)
-      n.add(c.n)
-      at.add(t[0].copy(c.pa).applyQuaternion(a.q).add(a.at))
+    p.hard = s ? Math.min(HARD, stiffOf(A.stiff, B.stiff) / s) : HARD
+    const light = (a.held ? 0 : 1 / ka) + (b.held ? 0 : 1 / kb)
+    p.returns = on('bounce') ? Math.min(0.95, backOf(A.back, B.back, A.stiff, B.stiff) * much('bounce')) : 0
+    const soft = (Math.sqrt(p.hard * light) * STEP) / FINE < SPRING
+    p.stiff = soft ? p.hard / PLACES.n : 0
+    p.dull = soft ? (2 * ringsOf(p.returns) * Math.sqrt(p.hard / light)) / PLACES.n : 0
+    const drags = on('grip') ? much('grip') : 0
+    p.grip = Math.min(A.grip, B.grip) * drags
+    p.stick = on('start') ? p.grip + (Math.min(A.stick, B.stick) * drags - p.grip) * much('start') : p.grip
+    // (what held them a moment ago holds them still: it is a good first guess)
+    const was = p.rows.slice(0, p.many).map((r) => ({ ra: r.ra.clone(), rb: r.rb.clone(), j: r.out.j, t: r.one.n.clone().multiplyScalar(r.one.j).addScaledVector(r.two.n, r.two.j) }))
+    p.many = PLACES.n
+    for (let k = 0; k < p.many; k++) {
+      const r = (p.rows[k] ??= rowOf())
+      r.d = PLACES.d[k] + lets
+      r.ra.subVectors(PLACES.at[k], a.at)
+      r.rb.subVectors(PLACES.at[k], b.at)
+      r.out.set(a, b, r.ra, r.rb, n, ka, kb)
+      // (it is held all over what it lies on, and not at its corners alone)
+      const on1 = t[6].subVectors(PLACES.at[k], PLACES.mid).multiplyScalar(PLACES.spread).add(PLACES.mid)
+      const [fa, fb] = [t[7].subVectors(on1, a.at), t[8].subVectors(on1, b.at)]
+      r.one.set(a, b, fa, fb, t1, ka, kb)
+      r.two.set(a, b, fa, fb, t2, ka, kb)
+      const i = was.findIndex((o) => Math.min(o.ra.distanceTo(r.ra), o.rb.distanceTo(r.rb)) < 0.02)
+      const old = i < 0 ? null : was.splice(i, 1)[0]
+      r.out.j = old ? old.j : 0
+      r.one.j = old ? old.t.dot(t1) : 0
+      r.two.j = old ? old.t.dot(t2) : 0
     }
-    m.flat = many > 1 && n.length() > 0.999 * many
-    m.n.copy(n).divideScalar(many)
-    // (read before they stop one another: after that there is no speed left to break anything)
-    a.met.set(b.id, deep)
-    b.met.set(a.id, deep)
-    if (!fresh) return
-    n.normalize()
-    at.divideScalar(many)
-    const speed = Math.max(0, t[0].copy(b.v).add(t[1].crossVectors(b.w, t[2].copy(at).sub(b.at))).sub(a.v).sub(t[1].crossVectors(a.w, t[2].copy(at).sub(a.at))).dot(n)) // prettier-ignore
-    this.blow(a, b, speed, stiff, n)
-    if (!a.broken && !b.broken) return
-    this.used = from
-    this.pairs--
   }
-  /** The points of `a` that are in `b`, whose nearest side is `side`. */
-  private feel(a: Body, b: Body, side: Side, flip: boolean, lets: number) {
-    const back = Q.copy(b.q).invert()
-    const points = a.form === 'drum' ? rimsOf(a, t[0].copy(side.n).applyQuaternion(b.q).negate().applyQuaternion(Q1.copy(a.q).invert())) : a.points
-    for (const o of points) {
-      const p = t[2].copy(o).applyQuaternion(a.q).add(a.at)
-      const l = t[3].copy(p).sub(b.at).applyQuaternion(back)
-      const n = t[4]
-      const deep = a.round - outOf(b, l, n, a.round ? null : side.n) - lets
-      if (deep <= 0) continue
-      n.applyQuaternion(b.q)
-      const c = (this.touches[this.used++] ??= touch(a, b))
-      // (the place on each one's skin; they are kept in one order, whoever felt whom)
-      p.addScaledVector(n, -a.round + lets)
-      const [on1, on2] = flip ? [c.pb, c.pa] : [c.pa, c.pb]
-      on1.copy(p).sub(a.at).applyQuaternion(Q1.copy(a.q).invert())
-      on2.copy(p).addScaledVector(n, deep).sub(b.at).applyQuaternion(back)
-      c.a = flip ? b : a
-      c.b = flip ? a : b
-      c.n.copy(n).multiplyScalar(flip ? -1 : 1)
-      c.pressed = 0
-      c.deep = deep
-      c.slid.set(0, 0, 0)
+  /** The ropes, as they hang now. */
+  private pulled() {
+    if (this.cords.length !== this.ties.length)
+      this.cords = this.ties.map((tie) => {
+        const pin = tie.long < 1e-9
+        return { tie, b: this.of(tie.id), o: tie.to ? this.of(tie.to) : NONE, pin, lines: Array.from({ length: pin ? 3 : 1 }, () => new Line()), left: [0, 0, 0] }
+      })
+    const whole = this.cords.filter((c) => !c.b.broken && !c.o.broken)
+    for (const { tie, b, o, lines, left, pin } of whole) {
+      const rb = t[4].set(...tie.on).applyQuaternion(b.q)
+      const ro = t[5].set(...tie.from).applyQuaternion(o.q)
+      const d = t[6].copy(ro).add(o.at).sub(rb).sub(b.at)
+      const long = d.length()
+      for (const [k, l] of lines.entries()) {
+        const n = pin ? t[7].set(+(k === 0), +(k === 1), +(k === 2)) : long > 1e-9 ? t[7].copy(d).divideScalar(long) : t[7].copy(Y)
+        left[k] = pin ? -d.dot(n) : tie.long - long
+        l.set(o, b, ro, rb, n, o.kg, b.kg)
+      }
     }
+    return whole
   }
   /** who goes out of whose way: the light one */
   private kg(a: Body, b: Body) {
     return on('share') || a.held || b.held ? a.kg : 1
   }
-  /** How easily it goes `n` when it is pushed at `r` from its middle: as a whole, and by turning. */
-  private gives(b: Body, o: Body | null, r: Vector3, n: Vector3) {
-    if (b.held) return 0
-    const kg = o ? this.kg(b, o) : b.kg
-    if (!on('turn')) return 1 / kg
-    const l = t[10].crossVectors(r, n).applyQuaternion(Q.copy(b.q).invert())
-    return 1 / kg + (l.x * l.x * b.ease.x + l.y * l.y * b.ease.y + l.z * l.z * b.ease.z) * (b.kg / kg)
-  }
-  /** So much of a push at `r`: into its place (`v`: into its speed). */
-  private shove(b: Body, o: Body | null, r: Vector3, p: Vector3, v = false) {
+  /** So much of a push at `r` from its middle. */
+  private shove(b: Body, r: Vector3, p: Vector3) {
     if (b.held) return
-    const kg = o ? this.kg(b, o) : b.kg
-    const all = this.both
-    if (all && !all.some((o) => o[0] === b)) all.push([b, v])
-    ;(all ? b.go : v ? b.v : b.at).addScaledVector(p, 1 / kg)
-    if (!on('turn')) return
-    const l = t[10].crossVectors(r, p).applyQuaternion(Q.copy(b.q).invert()).multiply(b.ease).multiplyScalar(b.kg / kg).applyQuaternion(b.q) // prettier-ignore
-    if (all) b.roll.add(l)
-    else if (v) b.w.add(l)
-    else spin(b.q, l)
+    b.v.addScaledVector(p, 1 / b.kg)
+    b.w.add(eased(b, t[10].crossVectors(r, p), 1, t[11]))
   }
-  /** Out of one another. */
-  private part(c: Touch, h: number) {
-    const { a, b, n } = c
-    const ra = t[4].copy(c.pa).applyQuaternion(a.q)
-    const rb = t[5].copy(c.pb).applyQuaternion(b.q)
-    const apart = t[6].copy(rb).add(b.at).sub(ra).sub(a.at)
-    const deep = apart.dot(n) - c.over
-    const way = this.gives(a, b, ra, n) + this.gives(b, a, rb, n)
-    // (a soft thing gives, and takes some of the swing out of it)
-    let [give, dull] = [0, 0]
-    if (c.soft) {
-      const stiff = stiffOf(PHYS[a.is].stiff, PHYS[b.is].stiff) / much('soft')
-      const light = (a.held ? 0 : 1 / this.kg(a, b)) + (b.held ? 0 : 1 / this.kg(b, a))
-      const swing = Math.sqrt(stiff * light) * h
-      give = ('first' in c ? 1 : c.many) / (stiff * h * h)
-      dull = (2 * Math.max(0, ringsOf(this.returns(a, b)) - swing / 2)) / swing
+  /** Out of one another: how much speed that changed. */
+  private apart(p: Two, { out, d }: Row, h: number) {
+    const u = out.speed()
+    if (!p.stiff) return out.to(Math.max(0, out.j - (u + Math.max(0, d) / h) / out.k))
+    // (what gives is a spring, and its push is what it takes up over the step, for the way it went: nothing is made and nothing is lost)
+    const [u0, { k }, { stiff, dull }] = [u - out.j * out.k, out, p]
+    if (d < 0) {
+      const all = (stiff * h) / 2 + dull
+      const j = (-h * (stiff * d + all * u0)) / (1 + h * k * all)
+      if (j <= 0) return out.to(0)
+      if (d + h * (u0 + j * k) <= 0) return out.to(j)
     }
-    const back = dull && -(deep + c.over - this.was(c).dot(n))
-    const s = Math.max(-c.pressed, (this.each * (deep - give * c.pressed - dull * back)) / ((1 + dull) * way + give))
-    c.pressed += s
-    const rest = deep - s * way
-    a.deep = Math.max(a.deep, rest)
-    b.deep = Math.max(b.deep, rest)
-    const p = t[7].copy(n).multiplyScalar(s)
-    this.shove(a, b, ra, p)
-    this.shove(b, a, rb, p.negate())
-    this.feels(c, rb, t[8].copy(n).multiplyScalar(s / h))
+    const f = (j: number) => {
+      const u1 = u0 + j * k
+      const [x0, x1] = [Math.min(0, d), Math.min(0, d + h * u1)]
+      const way = h * u1
+      const force = Math.abs(way) > 1e-9 ? ((-stiff / 2) * (x1 * x1 - x0 * x0)) / way : -stiff * x0
+      return Math.max(0, h * (force - (x0 + x1 < 0 ? dull * u1 : 0))) - j
+    }
+    let [lo, hi] = [0, f(0)]
+    if (hi <= 0) return out.to(0)
+    for (let n = 0; n < 30 && hi - lo > 1e-12 + 1e-7 * hi; n++) {
+      const m = (lo + hi) / 2
+      if (f(m) > 0) lo = m
+      else hi = m
+    }
+    return out.to((lo + hi) / 2)
   }
-  /** Along with one another, as far as they are pressed. */
-  private drag(c: Touch, drags: number) {
-    if (!c.pressed && !c.slid.lengthSq()) return
-    const { a, b, n } = c
-    const [A, B] = [PHYS[a.is], PHYS[b.is]]
-    const mu = Math.min(A.grip, B.grip) * drags
-    const ra = t[4].copy(c.pa).applyQuaternion(a.q)
-    const rb = t[5].copy(c.pb).applyQuaternion(b.q)
-    const slip = t[6].copy(rb).add(b.at).sub(ra).sub(a.at).sub(this.was(c))
-    slip.addScaledVector(n, -slip.dot(n))
-    const far = slip.length()
-    if (far < 1e-12) return
-    const d = t[11].copy(slip).divideScalar(far)
-    const want = t[8].copy(c.slid).addScaledVector(d, (this.each * far) / (this.gives(a, b, ra, d) + this.gives(b, a, rb, d)))
-    // (what lies still holds by more than what slides already)
-    // (what lies flat holds or slides as a whole: a corner that is pressed less does not let go by itself)
-    const holds = on('start') ? mu + (Math.min(A.stick, B.stick) * drags - mu) * much('start') : mu
-    const whole = 'first' in c ? null : this.flat
-    const keeps = whole ? whole.keeps : want.length() <= holds * c.pressed
-    c.keeps = keeps
-    const most = (keeps ? holds : mu) * c.pressed
-    if (want.length() > most) want.setLength(most)
-    const p = t[7].copy(want).sub(c.slid)
-    c.slid.copy(want)
-    this.shove(a, b, ra, p)
-    this.shove(b, a, rb, p.negate())
-  }
-  /** how far apart the same two places were before this step (t[9]) */
-  private was(c: Touch) {
-    return t[9].copy(c.pb).applyQuaternion(c.b.q0).add(c.b.at0).sub(t[10].copy(c.pa).applyQuaternion(c.a.q0)).sub(c.a.at0)
+  /** Along with one another: every place holds by what is pressed on it, and by no more (Coulomb). */
+  private along(p: Two, { out, one, two, slides }: Row) {
+    const most = (slides ? p.grip : p.stick) * out.j
+    if (!most && !one.j && !two.j) return 0
+    const [x, y] = [one.j - one.speed() / one.k, two.j - two.speed() / two.k]
+    const l = Math.hypot(x, y)
+    const s = l > most ? most / l : 1
+    return Math.max(one.to(x * s), two.to(y * s))
   }
   /** who is held feels what was pushed into it */
-  private feels(c: Touch, r: Vector3, p: Vector3) {
-    for (const [o, k] of [
-      [c.a, 1],
-      [c.b, -1],
-    ] as const) {
-      // prettier-ignore
-      if (!o.held) continue
-      o.push.addScaledVector(p, k)
-      o.pushAt.copy(r).add(c.b.at)
-    }
-  }
-  private returns(a: Body, b: Body) {
-    return on('bounce') ? Math.min(0.95, backOf(PHYS[a.is].back, PHYS[b.is].back, PHYS[a.is].stiff, PHYS[b.is].stiff) * much('bounce')) : 0
-  }
-  /** how fast the two places come together, along the way out */
-  private speed(c: Touch, before = false) {
-    const { a, b } = c
-    const ra = t[4].copy(c.pa).applyQuaternion(a.q)
-    const rb = t[5].copy(c.pb).applyQuaternion(b.q)
-    const va = t[6].crossVectors(before ? a.w0 : a.w, ra).add(before ? a.v0 : a.v)
-    const vb = t[7].crossVectors(before ? b.w0 : b.w, rb).add(before ? b.v0 : b.v)
-    return vb.sub(va).dot(c.n)
-  }
-  /** What is hard does not give: it stops, and goes back as fast as its matter returns. */
-  private back(c: Touch, slow: number, h: number) {
-    if (c.soft || !c.pressed) return
-    const { a, b, n } = c
-    const back = c.came > 2 * slow + 1e-3 ? this.returns(a, b) * c.came : 0
-    const more = this.speed(c) + back
-    const [ra, rb] = [t[4], t[5]]
-    // (what was in it when they met is put out of it, and not thrown: of its own push it may take back, and no more)
-    const s = Math.max(-c.pressed / h, more / (this.gives(a, b, ra, n) + this.gives(b, a, rb, n)))
-    if (s < 1e-9 && more > -THROWN) return
-    const p = t[7].copy(n).multiplyScalar(this.each * s)
-    this.feels(c, rb, p)
-    this.shove(a, b, ra, p, true)
-    this.shove(b, a, rb, p.negate(), true)
-  }
-  /** A rope lets come nearer, and no further. */
-  private holds(r: Tie) {
-    const b = this.of(r.id)
-    const o = r.to ? this.of(r.to) : null
-    if (b.broken || o?.broken) return
-    const rb = t[4].set(...r.on).applyQuaternion(b.q)
-    const ro = t[5].set(...r.from)
-    if (o) ro.applyQuaternion(o.q)
-    const d = t[6].copy(ro).sub(rb).sub(b.at)
-    if (o) d.add(o.at)
-    const long = d.length()
-    if (long <= r.long) return
-    d.divideScalar(long)
-    const p = t[7].copy(d).multiplyScalar((long - r.long) / (this.gives(b, null, rb, d) + (o ? this.gives(o, null, ro, d) : 0)))
-    this.shove(b, null, rb, p)
-    if (o) this.shove(o, null, ro, p.negate())
+  private feels(o: Body, r: Vector3, n: Vector3, j: number) {
+    o.push.addScaledVector(n, j)
+    o.pushAt.addVectors(o.at, r)
   }
   /** Water: each bit of it that is under pushes up as the water weighs that was there, and slows it. */
   private swim(b: Body, g: number, h: number) {
@@ -613,7 +585,7 @@ export class World {
       const wet = Math.min(1, Math.max(0, (high - b.at.y - r.y) / (2 * thick) + 0.5)) / BITS.length
       if (!wet) continue
       under += wet
-      this.shove(b, null, r, t[1].set(0, floats(all * wet, g) * h, 0), true)
+      this.shove(b, r, t[1].set(0, floats(all * wet, g) * h, 0))
     }
     const k = keptInAir(b.kg, (b.face * under * WATER) / 1.2, b.v.length(), h) / (1 + 5 * under * h)
     b.v.multiplyScalar(k)
@@ -667,6 +639,7 @@ export class World {
       const r = t[0].set(...at).applyQuaternion(b.q)
       p.at.copy(b.at).add(r)
       p.q.copy(b.q).multiply(Q.setFromAxisAngle(Y, a))
+      sides(p)
       // (no two go alike: by their place alone, so that it is the same each time)
       const own = (n: number) => ((Math.sin((k + 1) * 78.233 * n) * 43758.5453) % 1) * speed
       p.v.copy(r).normalize().multiplyScalar(0.3 * speed).add(t[1].set(own(1), own(2) * 0.5, own(3)).multiplyScalar(0.25)) // prettier-ignore
@@ -686,10 +659,6 @@ export class World {
         .add(b.v)
         .add(t[1].crossVectors(b.w, t[0].copy(p.at).sub(b.at)))
       p.w.multiplyScalar(k).add(b.w)
-      // (it is made in the midst of a step: that is where it set out from)
-      p.at0.copy(p.at).addScaledVector(p.v, -this.h)
-      p.q0.copy(p.q)
-      spin(p.q0, t[1].copy(p.w).multiplyScalar(-this.h))
     }
     return out * k * k
   }
@@ -718,73 +687,31 @@ function easeOf(form: Form, { x, y, z }: Vector3, kg: number, hollow: boolean) {
   const over = round / 2 + (kg * y * y) / 3
   return new Vector3(1 / over, 1 / round, 1 / over)
 }
-function pointsOf(form: Form, s: Vector3): Vector3[] {
-  if (form === 'ball') return [new Vector3()]
-  if (form === 'box') return BOX.map((p) => p.clone().multiply(s))
-  if (form === 'rod') return [-1, -0.5, 0, 0.5, 1].map((k) => new Vector3(0, k * (s.y - s.x), 0))
-  return []
-}
 /** turned by `a` (round it, as much as it is long) */
 function spin(q: Quaternion, a: Vector3) {
-  Q.set(a.x / 2, a.y / 2, a.z / 2, 0).multiply(q)
-  q.set(q.x + Q.x, q.y + Q.y, q.z + Q.z, q.w + Q.w).normalize()
+  const l = a.length()
+  const k = l > 1e-9 ? Math.sin(l / 2) / l : 0.5
+  q.premultiply(Q.set(a.x * k, a.y * k, a.z * k, Math.cos(l / 2))).normalize()
 }
-const RIMS = Array.from({ length: 8 }, () => new Vector3())
-/** A drum is felt by its two rims: where each is deepest towards `to` (its own sides), and a quarter round either way. */
-function rimsOf(a: Body, to: Vector3) {
-  const r = Math.hypot(to.x, to.z)
-  const [c, s] = r > 1e-3 * Math.abs(to.y) + 1e-9 ? [to.x / r, to.z / r] : [1, 0]
-  for (const [k, p] of RIMS.entries()) {
-    const [x, z] = [
-      [c, s],
-      [-s, c],
-      [-c, -s],
-      [s, -c],
-    ][k & 3]
-    p.set(x * a.size.x, k < 4 ? -a.size.y : a.size.y, z * a.size.x)
-  }
-  return RIMS
+function sides(b: Body) {
+  b.ax.set(1, 0, 0).applyQuaternion(b.q)
+  b.ay.set(0, 1, 0).applyQuaternion(b.q)
+  b.az.set(0, 0, 1).applyQuaternion(b.q)
 }
-type Side = { n: Vector3; deep: number }
-const SIDES: Side[] = [0, 1].map(() => ({ n: new Vector3(), deep: 0 }))
-let turnOf = 0
-/** how far `a` goes from its middle along `n` (the world's) */
-function goes(a: Body, n: Vector3) {
-  const l = t[10].copy(n).applyQuaternion(Q1.copy(a.q).invert())
-  if (a.form === 'box') return Math.abs(l.x) * a.size.x + Math.abs(l.y) * a.size.y + Math.abs(l.z) * a.size.z
-  if (a.form === 'drum') return Math.abs(l.y) * a.size.y + Math.hypot(l.x, l.z) * a.size.x
-  return Math.abs(l.y) * (a.size.y - a.size.x) + a.size.x
+function turned(b: Body, a: Vector3) {
+  if (!(a.x || a.y || a.z)) return
+  spin(b.q, a)
+  sides(b)
 }
-/** The side of `b` that `a` is nearest to get out by (its own sides), and how far that is: less than nothing, they are apart. */
-function sideOf(a: Body, b: Body): Side {
-  const s = SIDES[(turnOf ^= 1)]
-  const l = t[1].copy(a.at).sub(b.at).applyQuaternion(Q.copy(b.q).invert())
-  s.deep = 9
-  const ways = b.form === 'box' ? [X, Y, Z] : [t[2].set(l.x, 0, l.z), Y]
-  for (const w of ways) {
-    if (w !== X && w !== Y && w !== Z) {
-      if (w.lengthSq() < 1e-12) continue
-      w.normalize()
-    }
-    const at = l.dot(w)
-    const half = b.form === 'box' ? b.size.dot(w) : w === Y ? b.size.y : b.size.x
-    const deep = half + goes(a, t[3].copy(w).applyQuaternion(b.q)) - Math.abs(at)
-    if (deep >= s.deep) continue
-    s.deep = deep
-    s.n.copy(w).multiplyScalar(at < 0 ? -1 : 1)
-  }
-  return s
+/** How fast it turns from a push that turns it by `l` (the world's), `k` times over. */
+function eased(b: Body, l: Vector3, k: number, out: Vector3) {
+  if (b.held || !on('turn')) return out.set(0, 0, 0)
+  const [x, y, z] = [l.dot(b.ax) * b.ease.x * k, l.dot(b.ay) * b.ease.y * k, l.dot(b.az) * b.ease.z * k]
+  return out.set(0, 0, 0).addScaledVector(b.ax, x).addScaledVector(b.ay, y).addScaledVector(b.az, z)
 }
-/** How far a place is out of a thing (its own sides; less than nothing: in it), and which way is out: `by` that side, where
- *  it is known. */
-export function outOf(b: Body, l: Vector3, n: Vector3, by: Vector3 | null): number {
+/** How far a place is out of a thing (its own sides; less than nothing: in it), and which way is out. */
+export function outOf(b: Body, l: Vector3, n: Vector3): number {
   const { x, y, z } = b.size
-  if (by && (b.form === 'box' || (b.form === 'drum' && by.y))) {
-    const e = EDGE
-    if (b.form === 'box' ? Math.abs(l.x) > x + e || Math.abs(l.y) > y + e || Math.abs(l.z) > z + e : Math.hypot(l.x, l.z) > x + e || Math.abs(l.y) > y + e) return 9
-    n.copy(by)
-    return l.dot(by) - Math.abs(by.x) * x - Math.abs(by.y) * y - Math.abs(by.z) * z
-  }
   if (b.form === 'ball' || b.form === 'rod') {
     const high = b.form === 'rod' ? Math.max(-(y - x), Math.min(y - x, l.y)) : 0
     n.set(l.x, l.y - high, l.z)
@@ -793,7 +720,7 @@ export function outOf(b: Body, l: Vector3, n: Vector3, by: Vector3 | null): numb
     else n.set(0, 1, 0)
     return d - x
   }
-  const q = t[11]
+  const q = t[9]
   if (b.form === 'box') {
     q.set(Math.abs(l.x) - x, Math.abs(l.y) - y, Math.abs(l.z) - z)
     if (q.x <= 0 && q.y <= 0 && q.z <= 0) {

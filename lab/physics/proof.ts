@@ -16,6 +16,7 @@ const asks = (s: Scene, strong: Set<LawId> | null = null) => {
 // Two laws off at once: whatever a claim cannot do without, it still cannot, but where the second takes away the very thing that the
 // first was needed for. Each such pair, with why; any other is a law that acts in a way nobody meant.
 const HIDES: Record<string, string> = {
+  'fast steps+turn': 'it does not spin, and so no end of it goes faster than its middle',
   'fall soft+blow': 'the cushion is hard, and no fall breaks anything',
   'fall soft+strength': 'the cushion is hard, and nothing can break',
   'slope inertia+grip': 'nothing goes on by itself, so what has no hold stays too',
