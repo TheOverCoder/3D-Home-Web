@@ -200,3 +200,42 @@ it('things that fall in a heap: never more energy than a moment before, hardly i
     }
   })
 })
+it('a plank on two trestles lies on each by the lever: what stands nearer to one is borne by it more', () => {
+  no([], () => {
+    const held = (id: string, x: number) => ({ id, is: 'wood', kg: 1, size: [0.05, 0.25, 0.3], at: [x, 0.25, 0], held: true }) as const
+    const bears = (x: number) => {
+      const w = new World([
+        held('l', -0.75),
+        held('r', 0.75),
+        { id: 'plank', is: 'wood', kg: 6, size: [1, 0.02, 0.15], at: [0, 0.52, 0] },
+        { id: 'box', is: 'wood', kg: 20, size: [0.1, 0.1, 0.1], at: [x, 0.64, 0] },
+      ])
+      go(w, 2)
+      const [l, r] = [w.of('l'), w.of('r')]
+      l.push.set(0, 0, 0)
+      r.push.set(0, 0, 0)
+      go(w, 1)
+      return [l, r].map((b) => Math.abs(b.push.y))
+    }
+    for (const x of [0, 0.3, 0.55]) {
+      const [l, r] = bears(x)
+      // (each touches with its inner edge as much as its outer: the plank lies on all of its width)
+      near(r / (l + r), (3 * 0.75 + 10 * (0.75 + x)) / (26 * 0.75), 0.05)
+      near(l + r, 26 * G, 0.03)
+    }
+    // past the end of the trestle by more than the plank weighs against it, over it goes
+    const tips = (x: number) => {
+      const w = new World([
+        floor,
+        held('l', -0.45),
+        held('r', 0.45),
+        { id: 'plank', is: 'wood', kg: 6, size: [1, 0.02, 0.15], at: [0, 0.52, 0] },
+        { id: 'box', is: 'wood', kg: 20, size: [0.05, 0.1, 0.1], at: [x, 0.64, 0] },
+      ])
+      return Math.abs(go(w, 2).of('plank').q.z)
+    }
+    const edge = 0.5 + (6 * 0.5) / 20
+    expect(tips(edge - 0.04)).toBeLessThan(0.02)
+    expect(tips(edge + 0.04)).toBeGreaterThan(0.1)
+  })
+})

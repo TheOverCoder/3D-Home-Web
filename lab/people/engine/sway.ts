@@ -12,7 +12,7 @@ import type { Tress } from './tress'
 // sleeves (cuff.ts). Here they are one thing to whoever draws the person.
 
 export class Sway {
-  /** wind (metres a second each second, the world's) */
+  /** wind (metres a second, the world's) */
   wind = new Vector3()
   readonly bones: Bone[] = []
   constructor(

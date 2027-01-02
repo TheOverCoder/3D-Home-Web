@@ -77,19 +77,19 @@
     "where": "lab",
     "needs": ["כובד", "אחיזה", "צורה", "שיכוך"],
     "gives": ["חצאית נשענת על הברכיים", "מעיל נופל לצדדים", "הבד לא נכנס ברגל", "קצה השרוול תלוי למטה"],
-    "formula": "תנועה = כובד − שיכוך האוויר, ומה שנוגע נעצר לפי האחיזה",
-    "math": "v ← (v + g·Δt)·e^(−4Δt) ,  F ≤ μ·N",
-    "why": "הבד באמת נופל ונשען. אבל אין משקל לבד, ולכן משי וג׳ינס נופלים אותו דבר. בעמידה הוא נמשך לצורה שפוסלה.",
+    "formula": "תנועה = כובד − אוויר ÷ משקל הבד, ומה שנוגע נעצר לפי האחיזה",
+    "math": "a = g − ½·ρ·C·|u|·(u·n) ÷ m ,  F ≤ μ·N",
+    "why": "הבד באמת נופל ונשען. לכל בד יש משקל למטר, ולכן הרוח לוקחת סאטן יותר מג׳ינס. בעמידה הוא עדיין נמשך לצורה שפוסלה.",
     "better": {
-      "how": "משקל אחד לכל בד (כמה שוקל מטר). ממנו יוצאים גם האוויר וגם הרוח, כמו בניסוי שכבר עשינו",
-      "why": "משי ירחף וג׳ינס ייפול ישר, בלי לכתוב איך",
-      "saves": "את מספר האוויר האחיד"
+      "how": "הרוח נעצרת מאחורי הגוף: הצד שמאחור מקבל פחות",
+      "why": "חצאית תיצמד לרגליים מלפנים ותתנפח מאחור",
+      "saves": "כלום. זה מוסיף"
     },
     "with": ["רוח בשיער ובחצאיות: הרוח כבר מחוברת לבד", "רטיבות לפי חומר: בד רטוב כבד יותר ונע פחות"],
     "proof": [
       { "file": "lab/people/engine/cage.ts", "text": "const g = on('gravity') ? (G / this.size) * loose * much('gravity') : 0", "says": "הכובד מושך כל נקודה בבד" },
       { "file": "lab/people/engine/cage.ts", "text": "Math.min(1, (mu * q) / l)", "says": "אחיזה של הבד ברגל" },
-      { "file": "lab/people/engine/cage.ts", "text": "const AIR = 4", "says": "אוויר אחד לכל הבדים" },
+      { "file": "lab/people/engine/cage.ts", "text": "sheetKeeps(heavy, fast, h, true)", "says": "האוויר עוצר כל בד לפי המשקל שלו, ולפי הצד שהוא פונה אליו" },
       { "file": "lab/people/engine/cuff.ts", "text": "to.set(u.y * u.x, u.y * u.y - 1, u.y * u.z)", "says": "קצה השרוול נופל למטה" }
     ],
     "test": "lab/engines/motion/cloth.test.ts",
@@ -149,12 +149,12 @@
     "gives": ["עץ ובד מתכהים בגשם", "מתכת וזכוכית מבריקות", "מתייבש לאט אחרי הגשם"],
     "formula": "כהות = כמה רטוב × כמה החומר שותה",
     "math": "dark = wet · soaks",
-    "why": "מספר אחד לכל חומר ומשם הכול יוצא. זמני ההרטבה והייבוש נכתבו ביד. במשחק עצמו אף אחד לא מפעיל את זה.",
+    "why": "מספר אחד לכל חומר ומשם הכול יוצא. הייבוש לפי חוק: קודם מים חופשיים, ואחר כך מה שבתוך הסיב. משך הייבוש מקוצר, כדי שיראו אותו. במשחק עצמו אף אחד לא מפעיל את זה.",
     "with": ["משקל מול כוח: בעזרת מספר אחד נוסף (כמה מים נכנסים) שק רטוב גם יהיה כבד", "בד שנופל ונשען: בגד רטוב נצמד ונע פחות"],
     "proof": [
       { "file": "src/lib/sculpt/material.ts", "text": "wet * wornKeeps.y );", "says": "רטוב כפול כמה החומר שותה" },
       { "file": "src/lib/sculpt/matter.ts", "text": "soaks?: number", "says": "כל חומר: כמה הוא שותה" },
-      { "file": "lab/engines/place/weather.ts", "text": "this.wet = to(this.wet, cold || !on('wet') ? 0 : this.rain, this.rain ? WET : DRY)", "says": "הגשם מרטיב ואחר כך מתייבש" }
+      { "file": "lab/engines/place/weather.ts", "text": "const now = dries(wet, dt, all)", "says": "אחרי הגשם מתייבש: קודם בקצב שווה, ובסוף לאט יותר ויותר" }
     ],
     "test": "src/lib/sculpt/material.test.ts",
     "sure": "נקרא בקוד, ויש לו בדיקה"
@@ -354,9 +354,7 @@
     "with": ["צפיפות"],
     "where": "lab",
     "made": ["turn"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "כמה קשה לסובב, לפי הכיוון" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "כמה קשה לסובב, לפי הכיוון" }]
   },
   {
     "id": "grip",
@@ -371,9 +369,7 @@
     "with": ["מרכז הכובד: ביחד אומרים אם נופל או מחליק"],
     "sources": ["https://engineeringtoolbox.com/friction-coefficients-d_778.html"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const drags = on('grip') ? much('grip') : 0", "says": "כמה כל מגע מחזיק" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const drags = on('grip') ? much('grip') : 0", "says": "כמה כל מגע מחזיק" }]
   },
   {
     "id": "small-fixed-steps",
@@ -388,9 +384,7 @@
     "with": ["כל השורות כאן עומדות עליה", "משקל וחיבור באורך קבוע: יחד נותנים נדנוד נכון גם כשהטלפון מקרטע"],
     "sources": ["https://gafferongames.com/post/fix_your_timestep/", "https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const n = on('steps') ? Math.max(FINE, partsOf(way, thin, 64)) : 1", "says": "כמה צעדים בכל תמונה" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const n = on('steps') ? Math.max(FINE, partsOf(way, thin, 64)) : 1", "says": "כמה צעדים בכל תמונה" }]
   },
   {
     "id": "weight-and-link",
@@ -402,12 +396,15 @@
     "math": "Δx_i = −w_i·C/(w_i+w_j) ; T = 2π√(L/g)",
     "why": "אף אחד לא כתב \"נדנוד\". חבל ששומר על האורך ומשקל בקצה נותנים את הקצב שבנוסחה, והניסוי מודד אותו מולה.",
     "with": ["האוויר מושך למהירות שלו: הנדנוד גם דועך לבד", "צעדים קטנים וקבועים", "חיבור שרק עוצר: חבל במקום מוט"],
-    "sources": ["https://matthias-research.github.io/pages/publications/XPBD.pdf", "https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full", "https://www.gamedeveloper.com/programming/advanced-character-physics", "https://kuscholarworks.ku.edu/bitstream/1808/16149/1/LairdB_JCP_1997(107)2580.pdf"],
+    "sources": [
+      "https://matthias-research.github.io/pages/publications/XPBD.pdf",
+      "https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full",
+      "https://www.gamedeveloper.com/programming/advanced-character-physics",
+      "https://kuscholarworks.ku.edu/bitstream/1808/16149/1/LairdB_JCP_1997(107)2580.pdf"
+    ],
     "where": "lab",
     "made": ["length", "gravity"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const cords = this.ties.length && on('length') ? this.pulled() : []", "says": "כל חבל נשאר באורך שלו" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const cords = this.ties.length && on('length') ? this.pulled() : []", "says": "כל חבל נשאר באורך שלו" }]
   },
   {
     "id": "air-pull",
@@ -422,9 +419,7 @@
     "with": ["משקל וחיבור באורך קבוע: דעיכה של נדנוד", "ספיגת מים: רטוב מתנופף פחות", "צף לפי צפיפות: אותה שורה גם למים"],
     "sources": ["https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const thick = on('air') ? much('air') : 0", "says": "התנגדות האוויר" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const thick = on('air') ? much('air') : 0", "says": "התנגדות האוויר" }]
   },
   {
     "id": "one-sided-link",
@@ -439,9 +434,7 @@
     "with": ["משקל וחיבור באורך קבוע", "במגע כל אחד זז לפי משקלו", "הגמישות קובעת כמה נקודות"],
     "sources": ["https://matthias-research.github.io/pages/publications/XPBD.pdf"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const lets = LETS * (1 - Math.min(1, much('contact')))", "says": "מגע: עוצר רק את מי שנכנס" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const lets = LETS * (1 - Math.min(1, much('contact')))", "says": "מגע: עוצר רק את מי שנכנס" }]
   },
   {
     "id": "share-by-weight",
@@ -456,9 +449,7 @@
     "with": ["חיבור שרק עוצר", "מכה אחת (): אותה תנופה מחליטה גם מי נשבר"],
     "sources": ["https://matthias-research.github.io/pages/publications/XPBD.pdf", "https://matthias-research.github.io/pages/publications/PBDBodies.pdf"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "return on('share') || a.held || b.held ? a.kg : 1", "says": "כל אחד זז לפי משקלו" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "return on('share') || a.held || b.held ? a.kg : 1", "says": "כל אחד זז לפי משקלו" }]
   },
   {
     "id": "stand-slide-fall",
@@ -473,9 +464,7 @@
     "sources": ["https://matthias-research.github.io/pages/publications/PBDBodies.pdf", "https://diglib.eg.org/items/322424d5-a24f-490a-a6bb-542233852032/full"],
     "where": "lab",
     "made": ["grip", "turn", "inertia"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const drags = on('grip') ? much('grip') : 0", "says": "האחיזה שמחליטה אם מחליקים או נופלים" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const drags = on('grip') ? much('grip') : 0", "says": "האחיזה שמחליטה אם מחליקים או נופלים" }]
   },
   {
     "id": "float-by-density",
@@ -489,9 +478,7 @@
     "with": ["האוויר מושך למהירות שלו: אותה שורה מאיטה במים", "ספיגת מים: ספוג שוקע יותר"],
     "where": "lab",
     "made": ["float"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "const wet = this.water && on('float') ? much('float') : 0", "says": "דחיפת המים" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "const wet = this.water && on('float') ? much('float') : 0", "says": "דחיפת המים" }]
   },
   {
     "id": "strength",
@@ -506,9 +493,7 @@
     "with": ["נקודות שבר מהצורה: איפה נשבר"],
     "sources": ["https://engineeringtoolbox.com/young-modulus-d_417.html", "https://ocw.mit.edu/courses/3-91-mechanical-behavior-of-plastics-spring-2007/75de4a5cfaba0c00a5a72b25500b1149_props.pdf"],
     "where": "lab",
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "press <= limitOf(PHYS[weak.is].holds) * much('strength')", "says": "נשבר כשהלחץ גדול מהחוזק" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "press <= limitOf(PHYS[weak.is].holds) * much('strength')", "says": "נשבר כשהלחץ גדול מהחוזק" }]
   },
   {
     "id": "roll",
@@ -523,9 +508,7 @@
     "sources": ["https://matthias-research.github.io/pages/publications/PBDBodies.pdf"],
     "where": "lab",
     "made": ["turn", "grip"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "דחיפה בצד הופכת לסיבוב" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "if (b.held || !on('turn')) return out.set(0, 0, 0)", "says": "דחיפה בצד הופכת לסיבוב" }]
   },
   {
     "id": "bounce-back",
@@ -540,9 +523,7 @@
     "sources": ["https://matthias-research.github.io/pages/publications/PBDBodies.pdf"],
     "where": "lab",
     "made": ["bounce"],
-    "proof": [
-      { "file": "lab/physics/world.ts", "text": "p.returns = on('bounce') ? Math.min(0.95,", "says": "כמה חוזר, לפי שני החומרים" }
-    ]
+    "proof": [{ "file": "lab/physics/world.ts", "text": "p.returns = on('bounce') ? Math.min(0.95,", "says": "כמה חוזר, לפי שני החומרים" }]
   },
   {
     "id": "drawn-by-hand",
@@ -576,14 +557,14 @@
     "needs": ["רוח", "אורך", "כובד", "שיכוך"],
     "gives": ["שיער שמתעופף ברוח", "חצאית שנדחפת לצד", "זנבות מעיל שזזים", "שיער ארוך זז יותר מקצר"],
     "formula": "תאוצה = כובד ÷ אורך × המרחק מהמקום + דחיפת הרוח − שיכוך",
-    "math": "a = 1.5·(g/L)·(x₀−x) − c·v + wind",
+    "math": "a = 1.5·(g/L)·(x₀−x) − c·v + k·u²",
     "why": "הנוסחה כבר מחכה למספר של רוח ומחברת אותו לשיער ולבד. חיפשתי בכל הקוד: אף אחד לא נותן לה מספר, ולכן הוא תמיד אפס.",
     "minutes": [10, 25],
     "basis": "כ-3 שורות לפי קריאת הקוד. הזמן הוא הערכה לפי מספר השורות, לא נמדד. אנשי המעבדה עוד לא במשחק עצמו",
     "with": ["גשם שנוטה ברוח: אותה רוח שמטה את הגשם תזיז גם את השיער"],
     "proof": [
       { "file": "lab/people/engine/sway.ts", "text": "wind = new Vector3()", "says": "המקום לרוח קיים ומתחיל באפס" },
-      { "file": "lab/people/engine/locks.ts", "text": "F.addScaledVector(wind, g)", "says": "הרוח כבר בתוך הנוסחה של השיער" },
+      { "file": "lab/people/engine/locks.ts", "text": "F.addScaledVector(PULL, g)", "says": "הרוח כבר בתוך הנוסחה של השיער" },
       { "file": "lab/people/engine/sway.ts", "text": "this.cage?.step(s, dt, near, this.wind.x, this.wind.y, this.wind.z)", "says": "אותה רוח עוברת גם לחצאית" },
       { "file": "src/farm/weather.ts", "text": "wind: { cloudy: [0, 0.2], rain: [0.2, 0.5]", "says": "חוזק הרוח בכל מזג אוויר כבר מוגדר" }
     ],
@@ -942,7 +923,10 @@
     "basis": "כ־8 שורות בניסוי, אחרי כמה נכנס וכמה נשאר. הניסוי כולו (קריאת הצורה, המכה והדליפה) הוא כ־90 שורות צפופות ונכתב ורץ ב־13 דקות. לקוד נקי עם בדיקה הכפלתי, וההכפלה היא הערכה",
     "with": ["שלולית וערימה: מה שיצא הופך לשלולית", "המשקל ביד: הדלי נעשה קל בזמן שהוא דולף"],
     "sure": "נוסה: דלי של 6.8 ליטר עם חור של 1 ס״מ למטה מתרוקן ב־128 שניות. הנוסחה מהספר לפח ישר וקצת גדול יותר: 157. חור באמצע הגובה משאיר כשליש. חור של 0.2 מ״מ לא דולף כמעט",
-    "sources": ["https://en.wikipedia.org/wiki/Torricelli%27s_law", "https://www.ocw.mit.edu/courses/2-25-advanced-fluid-mechanics-fall-2013/a9975ccd2c380b3ffa4416cb2fc4a670_MIT2_25F13_Solution2.05.pdf"]
+    "sources": [
+      "https://en.wikipedia.org/wiki/Torricelli%27s_law",
+      "https://www.ocw.mit.edu/courses/2-25-advanced-fluid-mechanics-fall-2013/a9975ccd2c380b3ffa4416cb2fc4a670_MIT2_25F13_Solution2.05.pdf"
+    ]
   },
   {
     "id": "puddle-heap",

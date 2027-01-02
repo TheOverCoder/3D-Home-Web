@@ -756,9 +756,10 @@ export class PlaceStage {
       a.p.root.updateWorldMatrix(true, true)
       a.hands.far = far > 14
       a.hands.step(still ? 0 : dt)
-      const { hairs } = a.p.sway
+      const { hairs, cage } = a.p.sway
       // (a head of hair holds its water longer than the ground)
       if (!still && hairs && this.plan.ground) hairs.wet = this.weather.wets(hairs.wet, dt, at, 90)
+      if (!still && cage && this.plan.ground) cage.wet = this.weather.wets(cage.wet, dt, at)
       if (!still) a.p.sway.step(a.p.mesh.skeleton, dt, far < 14)
       const act = a.mover.act
       const mood = MOODS[act?.mood ?? 'calm'] ?? FACES[act?.mood ?? ''] ?? MOODS.calm

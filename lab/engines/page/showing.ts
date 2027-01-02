@@ -29,7 +29,8 @@ const DRESS: Record<string, Wish['parts']> = {
 }
 /** `skirt-long`, `hair-bob`: that very part of the wardrobe, and the rest plain */
 function dressOf(says: string): Wish['parts'] {
-  if (says.startsWith('skirt')) return { ...DRESS.plain, bottom: C(says, '#3f6f8f', '#3f6f8f', '#2c5068'), shoes: C('flats', '#5a3a40', '#2a1c1e') }
+  const [id, kind] = says.split(' ')
+  if (says.startsWith('skirt')) return { ...DRESS.plain, bottom: { ...C(id, '#3f6f8f', '#3f6f8f', '#2c5068'), ...(kind && { kind }) }, shoes: C('flats', '#5a3a40', '#2a1c1e') }
   if (says.startsWith('hair')) return { ...DRESS.plain, hair: C(says.slice(5)), top: C('tee-in', '#c8473f', '#f4ecdc', '#c8473f') }
   return DRESS[says]
 }

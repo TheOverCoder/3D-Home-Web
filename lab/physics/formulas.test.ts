@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { blowOf, fallsAt, G, keptInAir, limitOf, partsOf, sinks, slides, stiffOf, together } from './formulas'
+import { blowOf, fallsAt, FLAT, G, keptInAir, limitOf, partsOf, sheetKeeps, sinks, slides, stiffOf, together } from './formulas'
 
 // Each formula against what the book gives for a case that can be worked out by hand, or against the same thing reckoned in
 // very small steps from the forces alone.
@@ -9,6 +9,36 @@ it('in the air: a fall ends at the speed the book gives', () => {
   let v = 0
   for (let t = 0; t < 20; t += 1 / 120) v = (v + G / 120) * keptInAir(kg, area, v, 1 / 120)
   expect(v).toBeCloseTo(fallsAt(kg, area), 1)
+})
+it('a sheet hung in a wind leans till tan = ½·ρ·C·v² / (weight of a square metre): light cloth far, heavy cloth little', () => {
+  for (const [heavy, wind] of [
+    [0.09, 1],
+    [0.15, 2],
+    [0.35, 2],
+    [0.35, 4],
+  ] as const) {
+    // prettier-ignore
+    const long = 0.5
+    let [a, w] = [0, 0]
+    const h = 1 / 240
+    // (a stiff sheet on a line: what goes through its face is the wind's part across it less its own way)
+    for (let t = 0; t < 30; t += h) {
+      const through = wind * Math.cos(a) - w * long * 0.5
+      const gone = through * (1 - sheetKeeps(heavy, Math.hypot(wind, w * long * 0.5), h))
+      w = (w + ((gone - G * Math.sin(a) * h) * 1.5) / long) * 0.99
+      a += w * h
+    }
+    expect(Math.tan(a) / ((0.5 * 1.2 * FLAT * wind * wind) / (heavy * G))).toBeCloseTo(1, 1)
+  }
+})
+it('a wet sheet, twice as heavy, falls flat √2 times as fast', () => {
+  const end = (heavy: number) => {
+    let v = 0
+    for (let t = 0; t < 20; t += 1 / 240) v = (v + G / 240) * sheetKeeps(heavy, v, 1 / 240)
+    return v
+  }
+  expect(end(0.15)).toBeCloseTo(fallsAt(0.15, 1, FLAT), 1)
+  expect(end(0.3) / end(0.15)).toBeCloseTo(Math.SQRT2, 1)
 })
 it('a thing that lands on a spring presses as hard as the same fall in tiny steps', () => {
   for (const [kg, speed, stiff] of [

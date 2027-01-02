@@ -39,6 +39,11 @@ Seated, a skirt or a coat's tail is drawn in to the legs under it (`Person.seat`
 **Cloth has a weight.** What hangs (a skirt, a dress, a coat's tail) is a net of a few dozen bones (`cage.ts`) that falls, swings,
 and lies on the legs, the seat and the ground; wide trouser legs and sleeves fall at their open ends (`cuff.ts`); `sway.ts` is the
 hair. Whoever poses a person brings its world matrices up to date, then calls `sway.step`. Far away a net takes one step a frame.
+What it weighs a square metre is by its cloth (`lab/physics/cloths.ts`): the wind (`sway.wind`, metres a second) takes satin far and denim little.
+
+**Hair is of single hairs.** `grow.ts` roots them in the scalp by the cut and lays them out; `strands.ts` moves a guide for each
+group by the law of one hair (`lab/physics/strand.ts`) and lets it lie on the head and on what is worn (`solid.ts`); `tress.ts` draws them.
+Curls, wetness (`sway.hairs.wet`) and white hairs are numbers of that law. Locs, rows, thin plaits and beards are still sculpted (`hairs.ts`).
 
 What is missing and the engines proposed beside it: `update-v1/ENGINES-PLAN.md`.
 

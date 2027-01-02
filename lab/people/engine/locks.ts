@@ -21,6 +21,9 @@ const LONGEST = 0.25
 const SHORT = 0.035
 /** how much slower than freely it swings: hairs rub on each other, and the air between them goes along with the head */
 const DRAG = 0.5
+/** how hard a wind of a metre a second pulls it along, metres a second each second (as the single hairs': strands.ts) */
+const PULLS = 1.1
+const PULL = new Vector3()
 const ALONG = 0.8
 /** how much of what its neighbours do a strand does too, in a step */
 const TOGETHER = 0.01
@@ -179,7 +182,7 @@ export class Locks {
     }
     return new Locks(strands, skin, solid)
   }
-  /** One frame, after the pose and its matrices. `skin`: a bone's way from where it was sculpted. `wind`: metres a second, each second. */
+  /** One frame, after the pose and its matrices. `skin`: a bone's way from where it was sculpted. `wind`: metres a second. */
   step(s: Skeleton, dt: number, wind: Vector3, skin: (b: number) => Matrix4) {
     const all = this.left + Math.max(0, dt)
     const gone = Math.max(0, 1 - LONGEST / (all || 1))
@@ -236,7 +239,9 @@ export class Locks {
       const [b, t] = [u * u * (3 - 2 * u), steps * STEP]
       return out.copy(r.from[k]).lerp(r.to[k], b).addScaledVector(r.was[k], u * (1 - u) ** 2 * t).addScaledVector(r.goes[k], u * u * (u - 1) * t) // prettier-ignore
     }
-    const force = wind.length()
+    // (a wind so fast pulls by its square)
+    const force = PULLS * wind.lengthSq()
+    PULL.copy(wind).multiplyScalar(PULLS * wind.length())
     const stays = keeps ** (STEP * 60)
     for (let n = 1; n <= steps; n++) {
       const u = n / steps
@@ -262,8 +267,8 @@ export class Locks {
             const about = Math.sin((j / RING) * Math.PI * 2)
             const [a, b] = [this.t * 7.3 + about * 2.6, this.t * 11.7 + about * 4.7 + j * 0.4]
             const g = blows * (0.35 + (0.65 * k) / DOWN) * (0.8 + 0.3 * Math.sin(a) + 0.25 * Math.sin(b))
-            F.addScaledVector(wind, g)
-            F.add(Q.set(-wind.z, 0.35 * force * Math.sin(a * 0.7 + k), wind.x).multiplyScalar(0.3 * g * Math.sin(b * 0.6)))
+            F.addScaledVector(PULL, g)
+            F.add(Q.set(-PULL.z, 0.35 * force * Math.sin(a * 0.7 + k), PULL.x).multiplyScalar(0.3 * g * Math.sin(b * 0.6)))
           }
           // (hairs lie against hairs: a strand is held by the two beside it, and they go on together)
           const [l, m] = [this.strands[(j + RING - 1) % RING], this.strands[(j + 1) % RING]]

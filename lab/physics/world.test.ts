@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { fallsAt, G, rolls, swings } from './formulas'
-import { PHYS } from './matters'
+import { fallsAt, G, rolls, slides, swings } from './formulas'
+import { gripOf, PHYS, type MatterId } from './matters'
 import { without, type LawId } from './switch'
 import { World, type Thing } from './world'
 
@@ -123,4 +123,17 @@ it('a feather falls as fast as the air lets it', () => {
   const w = new World([{ id: 'f', is: 'paper', kg: 0.0005, face: 0.003, size: [0.06, 0.005, 0.01], at: [0, 2, 0] }])
   go(w, 2)
   expect(-w.of('f').v.y).toBeCloseTo(fallsAt(0.0005, 0.003), 1)
+})
+it('grip is of two matters: rubber goes on ice as far as ice lets it, and iron on iron stops where the book says', () => {
+  const far = (is: MatterId, floor: MatterId) => {
+    const w = new World([
+      { id: 'floor', is: floor, kg: 1, size: [20, 0.1, 1], at: [0, -0.1, 0], held: true, earth: true },
+      { id: 'it', is, kg: 2, size: [0.1, 0.04, 0.1], at: [0, 0.04, 0], v: [1.5, 0, 0] },
+    ])
+    for (let t = 0; t < 8; t += 1 / 60) w.run(1 / 60)
+    return w.of('it').at.x
+  }
+  for (const [a, b, mu] of [['iron', 'iron', 0.3], ['rubber', 'stone', 0.7], ['iron', 'ice', 0.02], ['rubber', 'ice', 0.03]] as const) expect(far(a, b) / slides(1.5, mu)).toBeCloseTo(1, 1) // prettier-ignore
+  expect(gripOf('iron', 'iron')).toEqual([0.3, 0.6])
+  expect(gripOf('stone', 'rubber')).toEqual(gripOf('rubber', 'stone'))
 })

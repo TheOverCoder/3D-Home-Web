@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { backOf, fallsAt, G, limitOf, rolls, sinks, slides, stiffOf, swings } from '../formulas'
-import { PHYS, type MatterId } from '../matters'
+import { gripOf, PHYS, type MatterId } from '../matters'
 import { roomOf, World, type Body, type Thing, type Tie } from '../world'
 import { cm, mps, type Claim, type Run, type Scene } from './shape'
 
@@ -147,7 +147,7 @@ const TRAY = bench(
       },
       claims: (w) => {
         const c = w.of('cup')
-        const book = slides(V, Math.min(PHYS.plate.grip, PHYS.wood.grip))
+        const book = slides(V, gripOf('plate', 'wood')[0])
         const went = c.at.x - w.of('tray').at.x + 0.1
         if (what === 'ice')
           return [
@@ -345,7 +345,7 @@ const SLOPE = bench(
       },
       claims: () => {
         const free = 0.5 * G * LOOK * LOOK
-        const book = [free * Math.sin(a) * rolls(2 / 5), free * (Math.sin(a) - PHYS.ice.grip * Math.cos(a)), Math.max(0, free * (Math.sin(a) - PHYS.wood.grip * Math.cos(a)))]
+        const book = [free * Math.sin(a) * rolls(2 / 5), free * (Math.sin(a) - gripOf('ice', 'wood')[0] * Math.cos(a)), Math.max(0, free * (Math.sin(a) - gripOf('wood', 'wood')[0] * Math.cos(a)))]
         const stays = book[2] < 0.01
         return [
           { says: `הכדור מתגלגל ${cm(book[0])}, כמו בנוסחה`, ok: near(far[0], book[0], 0.06), got: cm(far[0]), needs: ['gravity', 'inertia', 'contact', 'grip', 'turn'] },

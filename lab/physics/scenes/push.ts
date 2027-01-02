@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { G } from '../formulas'
-import { PHYS, type MatterId } from '../matters'
+import { gripOf, type MatterId } from '../matters'
 import { World } from '../world'
 import { people, type PeopleScene } from './body'
 import { cm } from './shape'
@@ -36,7 +36,7 @@ const pushes = (k: number): PeopleScene => {
     o.does === 'stays' ? 5 : 4.6,
     [{ body: 'slim', says: 'plain', how: { act: 'push' } }],
     ([a]) => {
-      const back = REACH + Math.min(BACK, (Math.min(PHYS.wood.stick, PHYS[o.floor].stick) * o.kg * o.at) / KG)
+      const back = REACH + Math.min(BACK, (gripOf('wood', o.floor)[1] * o.kg * o.at) / KG)
       const w = new World([
         { id: 'floor', is: o.floor, kg: 1, size: [3, 0.1, 0.8], at: [1.2, -0.1, 0], held: true, earth: true },
         { id: 'it', is: 'wood', kg: o.kg, size: [hw, hh, 0.35], at: [hw, hh, 0], touch: 900 },
@@ -78,9 +78,8 @@ const pushes = (k: number): PeopleScene => {
           },
         },
         claims: () => {
-          const [A, B] = [PHYS.wood, PHYS[o.floor]]
-          const mu = Math.min(A.grip, B.grip)
-          const holds = Math.min(A.stick, B.stick) * o.kg * G
+          const [mu, lies] = gripOf('wood', o.floor)
+          const holds = lies * o.kg * G
           const tips = (o.kg * G * hw) / o.at
           const moved = it.at.x - start
           if (o.does === 'stays')

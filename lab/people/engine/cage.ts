@@ -2,7 +2,8 @@ import { Bone, Matrix4, Quaternion, Vector3, type Skeleton } from 'three'
 import { BONES, type Bone as BoneName } from '../bones'
 import { smooth, type V3 } from '../sdf'
 import { baseBody } from './shape'
-import { G, partsOf } from '../../physics/formulas'
+import { COTTON, SOAKS } from '../../physics/cloths'
+import { G, partsOf, sheetKeeps } from '../../physics/formulas'
 import { much, on } from '../../physics/switch'
 
 // What hangs from the hips has a weight. Round a skirt, a dress or a coat's tails stands one coarse net of points (a
@@ -19,8 +20,8 @@ export const HELD = 3
 const SKIN = 0.009
 /** how much more is asked of cloth than the place it was told to be keeps from a leg */
 const GIVE = 0.05
-/** how fast a swing dies (a second), and how much of the walk's own wind it feels */
-const AIR = 4
+/** how fast a swing dies in the threads themselves (a second; ours), and how much of the walk's own wind it feels */
+const RUBS = 0.5
 const LAG = 0.8
 /** over a seat's edge a thread is never pulled taut by both its ends: the sides of it push so much of the way each time */
 const EDGE = 0.3
@@ -40,7 +41,7 @@ const W = 9
 type Arr = Float64Array
 const arr = (n: number) => new Float64Array(n)
 const NO_ROD = arr(0)
-const [N, OUT, M] = [arr(3), arr(3), new Matrix4()]
+const [N, OUT, FR, M] = [arr(3), arr(3), arr(9), new Matrix4()]
 
 /** How far a place is from a solid's skin (`N`: the way out of it). Asked thousands of times a frame: plain numbers. */
 function far(x: number, y: number, z: number, c: Arr, k: number): number {
@@ -154,10 +155,15 @@ export type Hung = {
   BI: Uint8Array
   BW: Uint8Array
   joints: Record<BoneName, V3>
+  /** how heavy its cloth is, kilos a square metre */
+  heavy?: number
 }
 
 export class Cage {
   readonly bones: Bone[] = []
+  /** how heavy its cloth is (kilos a square metre), and how wet it is, 0 to 1 */
+  heavy = COTTON
+  wet = 0
   /** what they sit or lie on, besides the ground */
   on: 'chair' | 'lie' | null = null
   /** points: their place as cut, now, before this step, their way */
@@ -213,6 +219,8 @@ export class Cage {
   private readonly back: Arr
   private readonly n: number
   private left = 0
+  /** how long a wind has had it, 0 to 1 */
+  private blown = 0
   private fresh = true
   private still = 0
   private readonly was = arr(16 * MOVES.length)
@@ -237,6 +245,7 @@ export class Cage {
     const [wrist, joint] = [h.joints.wristL, h.joints.fingersL]
     this.hand = Math.hypot(joint[0] - wrist[0], joint[1] - wrist[1], joint[2] - wrist[2]) / PALM
     this.tips = [1, -1].map((k): V3 => [TIP[0] * k * this.hand, TIP[1] * this.hand, 0])
+    this.heavy = h.heavy ?? COTTON
     this.X = X
     this.bi = bi
     this.bw = bw
@@ -587,21 +596,31 @@ export class Cage {
     const g = on('gravity') ? (G / this.size) * loose * much('gravity') : 0
     const stays = much('inertia') ** (h * 60)
     if (stays !== 1) for (let i = 0; i < all; i++) v[i] *= stays
-    keep **= much('air')
-    if (wx || wy || wz) {
-      const s = much('wind')
-      wx *= s
-      wy *= s
-      wz *= s
-    }
+    const blows = much('wind') / this.size
+    const [bx, by, bz] = [wx * blows, wy * blows, wz * blows]
+    const gusts = bx || by || bz
+    // (a heavier cloth goes on through the air where a light one stops: by its weight, and the water in it is weight too)
+    const heavy = (this.heavy * (on('wet') ? 1 + SOAKS * this.wet : 1)) / Math.max(1e-9, much('air'))
+    const airs = on('air')
     mu *= much('grip')
     const [holds, gives, solid, whole] = [on('length'), on('soft'), on('contact'), on('surface')]
     const told = 120 + (LED - 120) * loose
     // (the air goes with the walk, most of it)
     for (let i = top; i < all; i += 3) {
-      let a = ax + (v[i] - ax) * keep + (told * (to[i] - x[i]) + wx) * h
-      let b = ay + (v[i + 1] - ay) * keep + (told * (to[i + 1] - x[i + 1]) + wy - g) * h
-      let c = az + (v[i + 2] - az) * keep + (told * (to[i + 2] - x[i + 2]) + wz) * h
+      let [ux, uy, uz] = [(v[i] - ax) * keep, (v[i + 1] - ay) * keep, (v[i + 2] - az) * keep]
+      if (airs && this.frame(p, i / 3, FR, 0)) {
+        if (gusts) [ux, uy, uz] = [ux - bx, uy - by, uz - bz]
+        const fast = Math.sqrt(ux * ux + uy * uy + uz * uz) * this.size
+        const on = ux * FR[6] + uy * FR[7] + uz * FR[8]
+        const [k, s] = [sheetKeeps(heavy, fast, h), sheetKeeps(heavy, fast, h, true)]
+        ux = ux * s + on * (k - s) * FR[6]
+        uy = uy * s + on * (k - s) * FR[7]
+        uz = uz * s + on * (k - s) * FR[8]
+        if (gusts) [ux, uy, uz] = [ux + bx, uy + by, uz + bz]
+      }
+      let a = ax + ux + told * (to[i] - x[i]) * h
+      let b = ay + uy + (told * (to[i + 1] - x[i + 1]) - g) * h
+      let c = az + uz + told * (to[i + 2] - x[i + 2]) * h
       const [ra, rb, rc] = [a - ax, b - ay, c - az]
       const q = ra * ra + rb * rb + rc * rc
       if (q > 9) {
@@ -1103,7 +1122,9 @@ export class Cage {
     this.still = moved || wx || wy || wz ? 0 : this.still + dt
     // (at rest it sleeps)
     if (!this.fresh && !jump && this.still > 0.8) return this.lie(s, dt)
-    const loose = this.see(s)
+    // (a wind takes it off the way it was told to hang: then it has its weight against it, and the body under it)
+    this.blown = near && (wx || wy || wz) && on('wind') ? Math.min(1, this.blown + 3 * dt) : Math.max(0, this.blown - 2 * dt)
+    const loose = Math.max(this.see(s), this.blown)
     this.lie(s, dt)
     if (this.fresh || jump) {
       this.goes.fill(0)
@@ -1125,7 +1146,7 @@ export class Cage {
       this.left = Math.min(0.1, this.left + Math.max(0, dt))
       const steps = Math.floor(this.left / STEP + 1e-6)
       this.left -= steps * STEP
-      const keep = Math.exp(-AIR * STEP)
+      const keep = Math.exp(-RUBS * STEP)
       this.carry(steps, ax, ay, az)
       const now = this.rodsNow(s)
       if (now.length) this.pressed(now, steps, keep, loose, wx, wy, wz, ax * k, ay * k, az * k)

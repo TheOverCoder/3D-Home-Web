@@ -1,4 +1,6 @@
 import type { Object3D, Skeleton, SkinnedMesh } from 'three'
+import { KIND } from '../../people/piece'
+import { clothHeavy } from '../cloths'
 import { dries } from '../water'
 import { shareOf, strongOf } from '../../../src/life/load'
 import { usual } from '../../engines/base/rows'
@@ -168,6 +170,53 @@ const skirts = (cut: 'short' | 'knee' | 'long', kind: string, k: number) =>
   )
 export const SKIRTS = [skirts('knee', 'עד הברך', 0), skirts('short', 'קצרה', 2), skirts('long', 'ארוכה', 3)]
 
+/** The same skirt of two cloths in one wind: what each weighs is all that differs. */
+export const BREEZE = (
+  [
+    ['רוח קלה', 2, 0],
+    ['רוח חזקה', 5, 2],
+  ] as const
+).map(([kind, wind, k]) =>
+  people(
+    k ? `breeze-${k}` : 'breeze',
+    'חצאית ברוח',
+    `שתי חצאיות באותה גזרה, ורוח של ${wind} מטר בשנייה מהצד. השמאלית מסאטן, הימנית מג׳ינס: הסאטן קל פי ארבעה, והרוח לוקחת אותו יותר.`,
+    4,
+    (['satin', 'denim'] as const).map((cloth) => ({ body: 'slim', cut: 'knee', says: `skirt-knee ${cloth}`, how: {} })),
+    (all) => {
+      const hem = (a: Actor) => {
+        const { x, cols, rows } = a.sway.cage!
+        let m = 0
+        for (let c = 0; c < cols; c++) m += (x[(cols * rows + c) * 3] * a.size - a.root.position.x) / cols
+        return m
+      }
+      const [was, went] = [[0, 0], [0, 0]] // prettier-ignore
+      let deep = 0
+      return {
+        each: (t) => {
+          for (const [k, a] of all.entries()) {
+            a.sway.cage!.heavy = clothHeavy(KIND[k ? 'denim' : 'satin'])
+            a.sway.wind.set(t > 1.2 ? wind : 0, 0, 0)
+          }
+        },
+        after: (t) => {
+          for (const [k, a] of all.entries()) {
+            if (t < 1.2) was[k] = hem(a)
+            else if (t > 2.5) went[k] = hem(a) - was[k]
+            deep = Math.max(deep, a.sway.cage!.look().deep * 1000)
+          }
+        },
+        claims: () => [
+          { says: 'הרוח לוקחת את שתיהן הצידה', ok: Math.min(...went) > 0.01, got: went.map(cm).join(', '), needs: ['wind', 'air'] },
+          { says: 'את הקלה היא לוקחת יותר', ok: went[0] > 1.2 * went[1] && went[1] > 0, got: `פי ${(went[0] / Math.max(1e-3, went[1])).toFixed(1)}`, needs: ['wind', 'air'] },
+          { says: 'היא נלחצת לרגליים ולא נכנסת אליהן', ok: deep < 12 && went[0] > 0.01, got: mm(deep), needs: ['contact', 'wind', 'air'] },
+        ],
+      }
+    },
+    { of: 'breeze', kind },
+  ),
+)
+
 const pats = (secs: number, kind: string, k: number) =>
   people(
     k ? `hand-${k}` : 'hand',
@@ -217,7 +266,7 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
   return {
     each: (t) => {
       a.root.position.x = 0.4 * ease((t - 0.5) / 0.3)
-      a.sway.wind.set(t > 3.6 ? 10 : 0, 0, 0)
+      a.sway.wind.set(t > 3.6 ? 3 : 0, 0, 0)
     },
     after: (t) => {
       const q = a.sway.hair

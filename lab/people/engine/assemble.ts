@@ -19,6 +19,7 @@ import { Tress } from './tress'
 import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
+import { clothHeavy } from '../../physics/cloths'
 import { PRINT_NAMES, type PrintName } from '../../engines/cloth/prints'
 import type { Tube } from './cuff'
 import { OPEN } from './people'
@@ -1059,7 +1060,9 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   }
   sway.add(locks, P, BI, BW, [hc[0], hc[1], hc[2] - 0.02 * hs], loose, joints, hs / H)
   yield
-  sway.hang({ at: hung, legs, P, BI, BW, joints })
+  // (the middle of its corners: a coat's buttons weigh nothing here)
+  const cloths = hung.map((v) => clothHeavy(U[v * 3 + 2])).sort((a, b) => a - b)
+  sway.hang({ at: hung, legs, P, BI, BW, joints, heavy: cloths[cloths.length >> 1] })
   yield
   sway.ends(tubes, limbs, joints, P, BI, BW)
   yield

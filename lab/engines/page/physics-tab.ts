@@ -481,6 +481,7 @@ function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3
   }
   const seen: Record<string, [V: [number, number, number], size: [number, number, number], over: boolean, side: number]> = {
     skirt: [[0.14, 0.6, 0.06], [0.46, 1, 0.46], false, 0.75],
+    breeze: [[0.06, 0.6, 0], [1.5, 1.1, 0.4], true, 0.1],
     hand: [[0.16, 0.6, 0.04], [0.36, 0.6, 0.36], false, 0.8],
     hair: [[0.26, 1.36, 0], [0.62, 0.66, 0.3], false, 0.25],
     walk: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],

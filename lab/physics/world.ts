@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from 'three'
 import { backOf, blowOf, floats, G, keptInAir, limitOf, partsOf, ringsOf, stiffOf, WATER } from './formulas'
-import { PHYS, type MatterId } from './matters'
+import { gripOf, PHYS, type MatterId } from './matters'
 import { near, nearOf, PLACES, shared, type Near } from './near'
 import { much, on } from './switch'
 
@@ -477,8 +477,9 @@ export class World {
     p.stiff = soft ? p.hard / PLACES.n : 0
     p.dull = soft ? (2 * ringsOf(p.returns) * Math.sqrt(p.hard / light)) / PLACES.n : 0
     const drags = on('grip') ? much('grip') : 0
-    p.grip = Math.min(A.grip, B.grip) * drags
-    p.stick = on('start') ? p.grip + (Math.min(A.stick, B.stick) * drags - p.grip) * much('start') : p.grip
+    const [slides, lies] = gripOf(a.is, b.is)
+    p.grip = slides * drags
+    p.stick = on('start') ? p.grip + (lies * drags - p.grip) * much('start') : p.grip
     // (what held them a moment ago holds them still: it is a good first guess)
     const was = p.rows.slice(0, p.many).map((r) => ({ ra: r.ra.clone(), rb: r.rb.clone(), j: r.out.j, t: r.one.n.clone().multiplyScalar(r.one.j).addScaledVector(r.two.n, r.two.j) }))
     p.many = PLACES.n

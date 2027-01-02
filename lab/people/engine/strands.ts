@@ -128,8 +128,7 @@ export class Hairs {
       q.rub = RUB
       q.air = AIR * air
       if (keeps < 1) for (let i = 0; i < q.v.length; i++) q.v[i] *= keeps
-      // a wind that pulls so much blows so fast: a = k·v²
-      const gust = blows && q.air ? Math.sqrt(blows / q.air) * (0.85 + 0.25 * Math.sin(this.t * 5.1 + g * 0.7) + 0.15 * Math.sin(this.t * 11.3 + g * 1.9)) : 0
+      const gust = blows && q.air ? blows * (0.85 + 0.25 * Math.sin(this.t * 5.1 + g * 0.7) + 0.15 * Math.sin(this.t * 11.3 + g * 1.9)) : 0
       for (let a = 0; a < 3; a++) q.wind[a] = gust ? (wind.getComponent(a) / wind.length()) * gust : 0
       this.thick = thick[g] * this.size
       q.step(h, solid ? this.solid : undefined)

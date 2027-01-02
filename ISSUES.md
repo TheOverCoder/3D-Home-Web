@@ -498,6 +498,9 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 ## Fixed recently
 
+- 02.01, the people's engine (the lab): hair was one solid piece with a white stripe down it, and floated over the clothes; silk and denim
+  moved alike. Hair is of single hairs by the law of one hair, each white or not by itself, and lies on what is worn; each cloth has
+  its weight, and wind and water act by it (`da8973f` to `7532034`).
 - 02.01, the physics lab: an edge that crosses an edge was felt late, and things were thrown apart with more than they came with (W33).
   One distance for every form, and one sum for all touches and ropes of a moment; a plate that spins fast no longer goes through a
   thin wall by its end (`282e12e`).

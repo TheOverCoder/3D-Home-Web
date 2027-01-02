@@ -20,3 +20,16 @@ export const PHYS = {
   paper: { name: 'נוצה', stiff: 2e3, holds: 1, grip: 0.4, stick: 0.52, back: 0.1, like: 'paper' },
 } satisfies Record<string, Matter>
 export type MatterId = keyof typeof PHYS
+// Grip is of two and not of one: where the book has the pair, that is the number (OpenStax University Physics 1, table 6.1: what
+// slides, what lies still). Where it has not, the lower of the two rows: it is ours, and near enough.
+const PAIRS: Partial<Record<string, readonly [slides: number, lies: number]>> = {
+  'wood wood': [0.3, 0.5],
+  'iron wood': [0.3, 0.5],
+  'iron iron': [0.3, 0.6],
+  'rubber stone': [0.7, 1],
+  'ice ice': [0.03, 0.1],
+  'ice iron': [0.02, 0.04],
+}
+export function gripOf(a: MatterId, b: MatterId): readonly [slides: number, lies: number] {
+  return PAIRS[a < b ? `${a} ${b}` : `${b} ${a}`] ?? [Math.min(PHYS[a].grip, PHYS[b].grip), Math.min(PHYS[a].stick, PHYS[b].stick)]
+}

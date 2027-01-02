@@ -8,6 +8,11 @@ export const G = 9.81
 const AIR = 1.2
 /** air: how much of its speed a thing keeps through a step of `h`. ½·ρ·C·A·v², asked at the step's end: it never turns one back. */
 export const keptInAir = (kg: number, area: number, speed: number, h: number, round = 1) => 1 / (1 + (0.5 * AIR * round * area * speed * h) / kg)
+/** the same on a sheet so heavy (kilos a square metre): it is its face that the air takes hold of, by so much of the speed as goes
+ *  through it; along it there is next to nothing. `FLAT`: the drag of a flat plate (OpenStax, 6.4) */
+export const FLAT = 1.12
+export const ALONG = 0.02
+export const sheetKeeps = (heavy: number, speed: number, h: number, along = false) => keptInAir(heavy, 1, speed, h, along ? ALONG : FLAT)
 /** the speed at which air holds what falls: √(2mg / ρCA) */
 export const fallsAt = (kg: number, area: number, round = 1) => Math.sqrt((2 * kg * G) / (AIR * round * area))
 /** share: two that meet weigh together 1 / (1/a + 1/b); what is fixed weighs without end */
