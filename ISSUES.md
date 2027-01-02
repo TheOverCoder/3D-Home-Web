@@ -9,7 +9,6 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
-| W33 | במעבדת הפיזיקה (לא במשחק): כששני קצוות ארוכים מצטלבים, המגע מורגש מאוחר והחפצים נזרקים | נדיר: 105 מתוך 16,000 התנגשויות אקראיות | פתוח: נפתר בניסוי (0 מתוך 64,000), עוד לא במנוע. הסדר ב־`lab/physics/plan.md` |
 | W32 | בדף המנועים (לא במשחק): כתמים קטנים בחלוק, וקו מצח דומה בתסרוקות פזורות | דמויות נראות קצת דומות מקרוב | פתוח: קטן |
 | W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
@@ -281,31 +280,6 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - A child who pulls at a sack that is too heavy for them presses a forearm 4 cm into a leg; the simulator says so.
 - Nobody falls to the ground yet: what would throw them over is not given to fall on them (`HALF` in `lab/engines/sim/acts.ts`).
 
-### W33. Things: an edge that meets an edge is not felt (the lab, not the game)
-
-- **What:** the law of touch is right (`d ≥ 0`), the distance `d` is not: the physics lab feels corners and rims only, and each one
-  chooses its own way out. Two long edges that cross (a box over a drum's side, two rods) are felt late or not at all, and are then
-  thrown apart: of 16,000 random pairs at 0.5, 1.5 and 5 m/s, 105 came out with more energy than they had (the worst 22 times), and 97
-  never felt each other. In heaps of six things 5 of 200 gained energy, and things lay up to 155 mm in one another. The `lever` scene
-  hides a fault of its own: its axle is on the top of a round foot, so a plank that tips is pulled 2 mm into the foot, which today's
-  reckoning does not feel.
-- **Where:** `meet`, `feel`, `sideOf`, `back` of `lab/physics/world.ts`; the `lever` of `lab/physics/scenes/bench.ts`.
-  `lab/physics/keeps.test.ts` holds how many may (fewer than 8 of 400).
-- **Fix's idea, tried beside the code on 2.1.2027:** 1. one distance for every form, `d = max over n of [n·(B − A) − hA(n) − hB(−n)]`, `h`
-  being how far a form goes along a way: by Gilbert, Johnson and Keerthi when apart (each form made smaller by a skin of a tenth of its
-  half side, 1 mm at most), and when deeper the least over the sides of both, the edges over edges and the way of a moment ago. 2. The
-  *place* by the same sum once more with the two drawn just apart along n: the farthest place of a flat side is any of its corners, and
-  taking that one was the whole cause of the last 13. 3. One way for a pair: a corner counts only if it lies that way (0.999) and is no
-  deeper than the two are + 2 mm. 4. A guard after each step: over one pair a touch does no work (`W = ΣJ·(u before + u after)/2 ≤ 0`; a
-  soft one may give back what its spring holds), else its push is made smaller until it does not. 5. Both arms of a push from one
-  place: half of the turning that is lost in a blow (0.8% in the middle, at 1.5 m/s) is kept. 6. The lever's axle in the middle of
-  the foot (`on: [0, -0.065, 0], from: [0, 0.16, 0]`). So: 0 of 64,000 pairs, 0 of 200 heaps, no deeper than 5 mm, all 185 physics
-  tests. Not made fast yet: a heap takes 4 times as long. People's arms have their own reckoning (`lab/engines/motion/apart.ts`) and
-  gain nothing until they are joined to it.
-  Better still, and waiting for the user's word: 4 and 5 are not needed when all touches and ropes of a moment are reckoned together
-  (Gauss, the least constraint): `lab/physics/offers.md`, 6.
-- **Check:** the test's count comes to 0, and every scene as it is today. The order of the work: `lab/physics/plan.md`, the third wave.
-
 ### W32. People: what two reviews saw and was left (the lab, not the game)
 
 - The robe that wraps (`wrap-robe` in `lab/people/engine/parts.ts`) shows specks of its edge's second colour on the thigh, where its
@@ -524,6 +498,9 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 ## Fixed recently
 
+- 02.01, the physics lab: an edge that crosses an edge was felt late, and things were thrown apart with more than they came with (W33).
+  One distance for every form, and one sum for all touches and ropes of a moment; a plate that spins fast no longer goes through a
+  thin wall by its end (`282e12e`).
 - 02.01, the people's engine (the lab): a kerchief hid the legs (what it covers went on down past its cloth), a wide skirt came through
   a long coat and a blouse through a poncho, dungarees' straps through a coat, dark hair had white wires from far, and a shirt that is
   tucked in was drawn onto the waist. In the page: a picture of an act stayed empty while a garment was being sewn, or stood for a
