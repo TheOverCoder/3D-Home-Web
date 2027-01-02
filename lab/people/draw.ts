@@ -152,7 +152,8 @@ if ( gKind < 0.5 ) { // skin
   col *= mix( 1.0, 0.72 + 0.56 * s, k ); gGloss = 0.5; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 ); gStrand = mix( 0.0, vnoise( vec2( uv.x * 620.0, uv.y * 7.0 ) ) - 0.5, k );
   if ( uv.x > 4.0 ) { // big locks (hairs.ts): each round, a shade of its own, dark where two meet
     float q = ( uv.x - 6.0 ) * 50.0, id = floor( q ), c = 2.0 * ( q - id ) - 1.0; float l = 1.0 - smoothstep( 0.3, 0.9, fwidth( q ) );
-    float meet = c * c; meet *= meet; meet *= meet; gLock = c * ( 0.45 + 0.75 * c * c ) * l;
+    float meet = c * c; meet *= meet; meet *= meet; gLock = c * ( 0.45 + 0.75 * c * c ) * ( 1.0 - smoothstep( 0.1, 0.35, fwidth( q ) ) ); // (its roundness goes before its shade: a lock of few points is all edge, and was a white wire)
+   
     col *= mix( 1.0, ( 0.84 + 0.3 * h21( vec2( id, 3.7 ) ) ) * ( 1.0 - 0.45 * meet ), l ); ao *= 1.0 - 0.5 * meet * l; }
 } else if ( gKind < 7.5 ) { // leather
   col *= 0.9 + 0.2 * vnoise( uv * 220.0 ); gGloss = 0.42;
@@ -225,6 +226,7 @@ export function material(): MeshStandardMaterial {
           vec3 shut = pow( vec3( ao ), gKind < 0.5 ? vec3( 0.8, 1.15, 1.3 ) : vec3( 1.0 ) );
           reflectedLight.indirectDiffuse *= shut; reflectedLight.indirectSpecular *= ao; reflectedLight.directDiffuse *= mix( vec3( 1.0 ), shut, 0.55 ); reflectedLight.directSpecular *= mix( 0.35, 1.0, ao );
           float nv = saturate( dot( normal, normalize( vViewPosition ) ) );
+          if ( gKind > 5.5 && gKind < 6.5 ) { float seen = smoothstep( 0.05, 0.4, nv ); reflectedLight.directSpecular *= 0.35 * seen; reflectedLight.indirectSpecular *= 0.75 * seen; } // (hair shines in its own colour, below)
           reflectedLight.indirectDiffuse += gSheen * pow( 1.0 - nv, 3.0 ) * ao;
           #if NUM_DIR_LIGHTS > 0
           if ( gKind < 0.5 ) { // light goes a little way into skin: warm where the light ends

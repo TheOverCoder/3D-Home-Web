@@ -12,13 +12,14 @@ import { chip, el, still } from './ui'
 // opens what may be made of it.
 
 type Tile = { id: string; key: string; root: HTMLElement; put: (f: Field) => void }
+// (the page is read from the right, where these two are drawn the other way round: each points out of its tile)
 const ARROW = { back: '‹', on: '›' }
 /** a finger that goes this far to a side means to slide (points) */
 const SLID = 5
 
 /** A step to a side; it holds its place when there is nowhere to go. */
 function stepper(by: 1 | -1, now: () => Field) {
-  const b = chip(by > 0 ? ARROW.back : ARROW.on, false, () => stepped(now(), by)?.())
+  const b = chip(by > 0 ? ARROW.on : ARROW.back, false, () => stepped(now(), by)?.())
   b.className = 'step'
   b.removeAttribute('aria-pressed')
   const put = (f: Field) => {

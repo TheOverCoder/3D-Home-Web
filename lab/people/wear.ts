@@ -319,9 +319,16 @@ export function top(s: Self, o: TopWish): Worn {
   const hipsUnder = o.tuck || o.tail ? null : body.trunk(0, clear)
   const hem = o.hem ?? 0.93
   const swing = o.swing ?? 0
+  // (what is tucked in and is not close falls a little over the band that holds it, gathered there)
+  const full = o.tuck ? 0.0105 * smooth(0.05, 0.3, o.loose ?? 0.6) : 0
+  const blouse: Sdf = (x, y, z) => {
+    const k = smooth(1.08, 1.098, y) * smooth(1.19, 1.11, y)
+    const a = Math.atan2(x, z + 0.01)
+    return k && full * k * (1 + 0.15 * Math.sin(a * 19 + 1.6 * Math.sin(a * 3)))
+  }
   // (tucked in, however loose it is over the ribs, it is drawn in to the waist)
   const drawn = o.tuck && (ease > 0.0078 || (o.loose ?? 0.6) > 0) ? body.trunk(0, Math.min(ease, 0.0075)) : null
-  const drawnIn = (y: number) => (drawn ? smooth(1.17, 1.09, y) : 0)
+  const drawnIn = (y: number) => (drawn ? smooth(1.14, 1.085, y) : 0)
   const trunk0: Sdf = drawn
     ? (x, y, z) => {
         const k = drawnIn(y)
@@ -359,6 +366,7 @@ export function top(s: Self, o: TopWish): Worn {
     if (d > 0.06) return d
     if (neckT) d = smin(d, neckT(x, y, z) - 0.006, 0.02)
     d -= fold(x, y, z) * (1 - 0.8 * drawnIn(y))
+    if (full) d -= blouse(x, y, z)
     if (tucks) d -= tucks(x, y, z)
     return d
   }

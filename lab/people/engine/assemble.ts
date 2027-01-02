@@ -3,7 +3,7 @@ import { BONES, PARENT, type Bone as BoneName } from '../bones'
 import { bytesOf } from '../../engines/cloth/bytes'
 import { material, SLEEVE, type Drawn } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
-import { smooth, type V3 } from '../sdf'
+import { mix, smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, isInner, LID, MOUTH, MOVES, movesAt, type Feature, type Inner, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
 import { follow, type Slot } from './kit'
@@ -265,7 +265,67 @@ function onSkin(q: Part, p: Float32Array, trunk: Part, k: ReturnType<typeof amou
     for (let a = 0; a < 3; a++) p[c + a] += (q.p[c + a] + to[a] / sum + into[a] - p[c + a]) * w
   }
 }
-function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: Uint8Array, thick = 0, hood = false, trunk?: Part, tucked = false, boot = 0): { p: Float32Array; n: Float32Array } {
+/** how finely a skirt's width is told: so many ways round, and a step of height (metres) up to the waist */
+const [ROUND, STEP, ROWS_UP] = [48, 0.02, 54]
+const turn = (x: number, z: number) => ((Math.atan2(x, z) / (Math.PI * 2) + 1) % 1) * ROUND
+/** How far out (metres from the middle) cloth is, each way round and at each height; 0 where there is none. `all`: not only what hangs. */
+function widthOf(q: Part, p: Float32Array, far: Float32Array, all = false) {
+  for (const w of q.info.pieces) {
+    if (!w.way.hang && !all) continue
+    for (let t = 0; t < q.i.length; t += 3) {
+      const v = [q.i[t], q.i[t + 1], q.i[t + 2]]
+      if (v[0] < w.v0 || v[0] >= w.v1 || onArm(q, v[0])) continue
+      // (its triangles are wider than a step: looked at all over, not at their corners alone)
+      for (let a = 0; a <= 5; a++)
+        for (let b = 0; a + b <= 5; b++) {
+          const at = (k: number) => (p[v[0] * 3 + k] * a + p[v[1] * 3 + k] * b + p[v[2] * 3 + k] * (5 - a - b)) / 5
+          const [x, y, z] = [at(0), at(1), at(2)]
+          const row = Math.floor(y / STEP)
+          if (row < 0 || row >= ROWS_UP) continue
+          const k = row * ROUND + (Math.floor(turn(x, z)) % ROUND)
+          far[k] = Math.max(far[k], Math.hypot(x, z))
+        }
+    }
+  }
+}
+const onArm = (q: Part, c: number) => q.bi[c * 4] >= 5 && q.bi[c * 4] <= 12
+/** Cloth lies on what is under it: how far a coat's tail must go out so that a wide skirt is in it and not through it (metres,
+ *  away from the middle; a shirt that is worn out is wide there too), the same for its outer face and its inner one. Under the skirt's widest place it falls straight.
+ *  Null: nothing hangs under it. `far`: the skirt's width. */
+function liesOn(far: Float32Array, q: Part, p: Float32Array): ((x: number, y: number, z: number) => number) | null {
+  if (!far.some((v) => v)) return null
+  const under = far.slice()
+  for (let k = (ROWS_UP - 1) * ROUND - 1; k >= 0; k--) under[k] = Math.max(under[k], under[k + ROUND])
+  const own = new Float32Array(ROUND * ROWS_UP)
+  widthOf(q, p, own, true)
+  // (a coat is stiffer than a skirt: it goes over the folds, not into each)
+  const near = (of: Float32Array, k: number, by: number) => {
+    const row = k - (k % ROUND)
+    return [-2, -1, 0, 1, 2].map((d) => of[row + ((k + d + ROUND) % ROUND)] - by * Math.abs(d))
+  }
+  const go = under.map((_v, k) => (own[k] ? Math.max(0, Math.max(...near(under, k, 0.002)) + 0.01 - own[k]) : 0))
+  // (where it is open, and under its hem, as beside it)
+  const out = go.map((v, k) => (own[k] ? v : Math.max(...near(go, k, 0), k >= ROUND ? go[k - ROUND] : 0, k + ROUND < go.length ? go[k + ROUND] : 0)))
+  return (x, y, z) => {
+    const [a, h] = [turn(x, z) - 0.5 + ROUND, Math.min(ROWS_UP - 1.001, Math.max(0, y / STEP - 0.5))]
+    const [a0, h0] = [Math.floor(a), Math.floor(h)]
+    const at = (da: number, dh: number) => out[(h0 + dh) * ROUND + ((a0 + da) % ROUND)]
+    return mix(mix(at(0, 0), at(1, 0), a - a0), mix(at(0, 1), at(1, 1), a - a0), h - h0) * smooth(1.08, 0.99, y)
+  }
+}
+function shaped(
+  q: Part,
+  r: Recipe,
+  shape: Shape,
+  press: Press | null,
+  hidden: Uint8Array,
+  thick = 0,
+  hood = false,
+  trunk?: Part,
+  tucked = false,
+  boot = 0,
+  wide: Float32Array | null = null,
+): { p: Float32Array; n: Float32Array } {
   learn(q)
   const k = amounts(shape)
   const n = q.info.count
@@ -306,6 +366,14 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
       p[c * 3] += dx
       p[c * 3 + 2] += dz
     }
+  const lies = wide && liesOn(wide, q, p)
+  const laid = (t: Float32Array | V3, c: number) => {
+    const [x, z] = [t[c], t[c + 2]]
+    const by = lies!(x, t[c + 1], z) / (Math.hypot(x, z) || 1)
+    t[c] += x * by
+    t[c + 2] += z * by
+  }
+  if (lies) for (let c = 0; c < n; c++) if (!onArm(q, c)) laid(p, c * 3)
   // (a strap goes over a jacket as over a shirt: as much further out as the jacket is thick)
   if (thick && q.card.slot === 'hat')
     // (a hood's cape lies on the shoulders, over what is worn there)
@@ -360,7 +428,8 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
   // pressed, they would go in under it, and the bib itself half as far)
   const buttoned = q.info.pieces.some((w) => w.way.whole)
   const pressedAt = (c: number, name: string) => {
-    if (!buttoned) return 1
+    // (a strap with a coat over it goes in under the coat)
+    if (!buttoned || (name === 'straps' && !hidden[c])) return 1
     const y = q.p[c * 3 + 1]
     return q.card.slot === 'bottom' ? (q.card.tags?.includes('bib') ? Math.max(name === 'bib' ? 0.5 : 0, smooth(1.06, 1.0, y)) : 1) : y > 0.98 && Math.abs(q.p[c * 3]) < 0.3 ? 0 : 1
   }
@@ -374,7 +443,12 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
         const skirt = q.card.slot === 'bottom' || (q.card.slot === 'top' && buttoned && q.p[c * 3 + 1] < 0.98)
         const press = !hidden[c] ? 1 : soft && !(q.card.slot === 'bottom' && !boot && q.p[c * 3 + 1] < 0.3) ? (skirt ? 1 : 0.6) * smooth(13, 6, hidden[c]) : 0
         const much = press && (skirt ? Math.max(by, 0.016) : by) * press * pressedAt(c, w.name)
-        if (much) for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * much
+        if (!much) continue
+        if (skirt && w.way.hang) {
+          // (what hangs goes in to its middle, both its faces alike: along its own normal the inner one came out through the outer)
+          const l = Math.hypot(q.p[c * 3], q.p[c * 3 + 2]) || 1
+          for (const a of [0, 2]) p[c * 3 + a] -= (q.p[c * 3 + a] / l) * much
+        } else for (let a = 0; a < 3; a++) p[c * 3 + a] -= q.n[c * 3 + a] * much
       }
     }
   const old = new Float32Array(n * 3)
@@ -403,6 +477,7 @@ function shaped(q: Part, r: Recipe, shape: Shape, press: Press | null, hidden: U
         t[0] += dx
         t[2] += dz
       }
+      if (lies && !onArm(q, b.v[0])) laid(t, 0)
       return t
     })
     const X = new Vector3(...to[1]).sub(new Vector3(...to[0])).normalize()
@@ -716,9 +791,23 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const locks: number[] = []
   const tubes: Tube[] = []
   const limbs: number[] = []
+  // (what is over comes after what it lies on)
+  const forms = new Map<number, ReturnType<typeof shaped>>()
+  const formed = (j: number): ReturnType<typeof shaped> => {
+    const was = forms.get(j)
+    if (was) return was
+    const q = parts[j]
+    const wide = q.card.slot === 'over' ? new Float32Array(ROUND * ROWS_UP) : null
+    if (wide)
+      for (const [i, o] of parts.entries()) if ((o.card.slot === 'bottom' || o.card.slot === 'top') && goesOver(q.card, o.card)) widthOf(o, formed(i).p, wide, o.card.slot === 'top' && !o.card.tuck)
+    const bottom = q.card.slot === 'bottom'
+    const made = shaped(q, r, shape, hat ?? null, keep[j].light, off(q.card), hooded, bottom ? naked : undefined, q === naked && cards.some((c) => c.slot === 'bottom'), inBoot(q.card), wide)
+    forms.set(j, made)
+    return made
+  }
   for (const [j, q] of parts.entries()) {
     const { light, to, tri, count } = keep[j]
-    const { p, n } = shaped(q, r, shape, hat ?? null, light, off(q.card), hooded, q.card.slot === 'bottom' ? naked : undefined, q === naked && cards.some((c) => c.slot === 'bottom'), inBoot(q.card))
+    const { p, n } = formed(j)
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       for (let v = 0; v < to.length; v++)
         if (to[v] >= 0 && q.bi[v * 4] < 5 && p[v * 3 + 1] < yHi && p[v * 3 + 1] > yLo) widest = Math.max(widest, Math.abs(p[v * 3]))

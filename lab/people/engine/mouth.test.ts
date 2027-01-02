@@ -7,12 +7,12 @@ import { LIMIT } from './recipe'
 const feature = (f: Feature, x: number, y: number, z: number, part: Parameters<typeof featuresAt>[3]) => {
   const out = new Float32Array(FEATURES.length * 3)
   featuresAt(x, y, z, part, out)
-  return [...out.slice(FEATURES.indexOf(f) * 3, FEATURES.indexOf(f) * 3 + 3)]
+  return Array.from(out.slice(FEATURES.indexOf(f) * 3, FEATURES.indexOf(f) * 3 + 3))
 }
 const move = (m: Move, x: number, y: number, z: number, part: Parameters<typeof movesAt>[3]) => {
   const out = new Float32Array(MOVES.length * 3)
   movesAt(x, y, z, part, out)
-  return [...out.slice(MOVES.indexOf(m) * 3, MOVES.indexOf(m) * 3 + 3)]
+  return Array.from(out.slice(MOVES.indexOf(m) * 3, MOVES.indexOf(m) * 3 + 3))
 }
 const INNER = ['teeth', 'jaw', 'tongue'] as const
 

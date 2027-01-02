@@ -122,9 +122,15 @@ export class Fitting {
     const store = this.store()
     if (this.at || !store) return
     this.at = true
+    // (a garment that is being sewn for them is in the store only in a moment: its picture waits for it, and was empty before)
+    const later: Order[] = []
     try {
       for (let o = this.next(); o; o = this.next()) {
         this.due.delete(o.key)
+        if (Object.values(o.recipe().parts).some((w) => w && !store.has(w.id))) {
+          later.push(o)
+          continue
+        }
         try {
           const canvas = await this.make(o, store)
           this.done.set(o.key, canvas)
@@ -142,6 +148,8 @@ export class Fitting {
     } finally {
       this.at = false
       this.forget()
+      for (const o of later) if (!this.due.has(o.key)) this.due.set(o.key, o)
+      if (later.length) setTimeout(() => void this.go(), 400)
     }
   }
   private forget() {
@@ -227,6 +235,8 @@ export class Fitting {
     gl.setViewport(0, 0, canvas.width / d, canvas.height / d)
     const to = Object.assign(document.createElement('canvas'), { width: w, height: h })
     to.getContext('2d')!.drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h)
+    // (at once: where the stage's own turn is already over, this one stood in its corner until the next)
+    this.stage.redraw()
     return to
   }
 }

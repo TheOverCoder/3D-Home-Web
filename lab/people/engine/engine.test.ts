@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { dice } from '../sdf'
 import { anyone, CLOTHES, dressed, read, RENAMED, wear } from './dress'
-import type { Slot } from './kit'
+import type { PartData } from './file'
+import { middle, type Slot } from './kit'
+import { coverOf } from './making'
 import { PARTS } from './parts'
 import { heights, person, shapeOf, TWEAKS, WISHES, type Figure } from './people'
 import { LIMIT } from './recipe'
@@ -242,6 +244,27 @@ describe('who the dice make', () => {
 })
 
 describe('getting dressed', () => {
+  it('a hat hides nothing of the legs: a garment hides only where it is', () => {
+    // (a kerchief's cover went on down past its cloth, and whoever wore it in a skirt had no legs)
+    const points = [0.15, 0.4, 0.6, 0.9].flatMap((y) => [-0.09, 0.09].flatMap((x) => [-0.05, 0, 0.05].map((z) => [x, y, z])))
+    const p = Float32Array.from(points.flat())
+    const q = {
+      p,
+      n: Float32Array.from(points.flatMap(() => [0, 0, 1])),
+      bi: new Uint8Array(points.length * 4),
+      i: new Uint16Array(),
+      info: { count: points.length, pieces: [{ name: 'body', v0: 0, v1: points.length }] },
+    } as unknown as PartData
+    const s = middle()
+    for (const id of ['red-hood', 'hijab', 'head-scarf', 'chin-scarf', 'kippah', 'wizard-hat']) {
+      const hat = PARTS.find((c) => c.id === id)!
+      const v = coverOf(hat.slot, hat.make(s))('body', q)
+      expect(
+        [...(v ?? [15])].filter((l) => l < 15),
+        id,
+      ).toEqual([])
+    }
+  })
   it('the twelve wear what goes together', () => {
     for (const [k, w] of Object.entries(WISHES)) expect(wrong(w.parts), k).toEqual([])
   })

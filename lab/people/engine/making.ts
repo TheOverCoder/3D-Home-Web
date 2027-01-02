@@ -1,6 +1,6 @@
 import { BONES } from '../bones'
 import { make, solidOf } from '../piece'
-import { clamp, nearest } from '../sdf'
+import { clamp, nearest, type Sdf } from '../sdf'
 import { SLACK } from '../wear'
 import { CORNER, SEAM, wrap, type OverInfo, type PartData, type PartInfo } from './file'
 import type { Baked, middle, Slot, Spec } from './kit'
@@ -78,12 +78,21 @@ const ARMS = new Set(BONES.map((b, k) => (/^(arm|elbow|wrist|fingers)/i.test(b) 
 /** what is looked in at, how far in it is there (metres), and the room it must have round it */
 const SEEN_IN = new Set<Slot>(['body', 'top', 'bottom', 'socks'])
 const [IN, ROOM] = [0.045, 0.004]
+/** A garment hides only where it is: its own pieces' box. (What covers is a form of its own, and it may go on past the cloth: a
+ *  kerchief's went on down to the knees, and whoever wore it in a skirt had no legs.) */
+const within = (ps: Baked[], f: Sdf): Sdf => {
+  const box = [0, 1, 2].map((k) => [Math.min(...ps.map((q) => (k || !q.mirror ? q.lo[k] : -q.hi[0]))), Math.max(...ps.map((q) => q.hi[k]))])
+  return (x, y, z) => ([x, y, z].every((v, k) => v > box[k][0] - 0.01 && v < box[k][1] + 0.01) ? f(x, y, z) : 1)
+}
 const boxed = (ps: Baked[]) => nearest(...ps.filter((q) => !q.light).map((q) => solidOf(q)))
 /** What one garment does to a part under it, for each of its corners: 0 not seen, else how light (1 to 15). Null: nothing. */
 export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) => Uint8Array | null {
   const near = boxed(made.pieces)
-  const hides = made.cover.length ? nearest(...made.cover) : null
+  const whole = made.cover.length ? nearest(...made.cover) : null
+  const bounded = whole && within(made.pieces, whole)
   return (inner, q) => {
+    // (hair is pressed in under a hat, and what of it stood over the hat is hidden too)
+    const hides = inner === 'hair' ? whole : bounded
     // (a sleeve under a sleeve may be the thicker one: it is hidden all the same)
     const slack = SLACK.by
     SLACK.by = inner === 'body' || inner === 'head' ? 0 : 0.03

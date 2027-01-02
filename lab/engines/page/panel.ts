@@ -9,6 +9,8 @@ import { keep, kept } from './ui'
 // Any engine's panel: a field for each of its rows, its styles, its dice, undo, and what was kept, all read out of the engine
 // itself. How they look is the board's (./board.ts); the thing itself is made by whoever listens (`made`).
 
+/** so many answers at most are shown open */
+const OPEN = 16
 type Saved = { name: string; text: string }
 const TEXT: Record<string, (v: number) => string> = {
   m: (v) => `${v.toFixed(v < 10 ? 2 : 1)} מ׳`,
@@ -143,13 +145,10 @@ export class Panel<T> {
       else this.locked.delete(group)
       this.show()
     }
-    return [
-      ...this.rows()
-        .filter((r) => r.group === group)
-        .map((r) => this.field(r)),
-      toggle('לא לשנות כשמפתיעים', this.locked.has(group), lock, { id: '^lock' }),
-      this.asUsual(group),
-    ]
+    // (a part of one question or two has the room to show its answers at once)
+    const rows = this.rows().filter((r) => r.group === group)
+    const open = (f: Field): Field => (rows.length <= 2 && f.kind === 'choice' && f.options.length > 2 && f.options.length <= OPEN ? { ...f, prefers: 'buttons' } : f)
+    return [...rows.map((r) => open(this.field(r))), toggle('לא לשנות כשמפתיעים', this.locked.has(group), lock, { id: '^lock' }), this.asUsual(group)]
   }
   private asUsual(group: string): Item {
     const [plain, now] = [usual(this.e.rows), this.now.values]

@@ -15,8 +15,10 @@
   --on: light-dark(#22322b, #f3efe4);
   --off: light-dark(#fffaf0, #1c2421);
   /* the one colour that calls: the main press, how far a slide is */
-  --hot: #d9572f;
-  --fill: light-dark(#d9572f2e, #d9572f66);
+  --hot: #c94d27;
+  /* the same one as words on the paper */
+  --hot-ink: light-dark(#c94d27, #f28a64);
+  --fill: light-dark(#c94d272e, #c94d2766);
   --good: #2f7a3b;
   --bad: #b93a1f;
   --fine: light-dark(#2f6b35, #9fd3a2);

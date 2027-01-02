@@ -190,7 +190,7 @@ function photo(l: readonly { x: number; y: number; r: number }[]): string | unde
   g.fillRect(0, 0, c.width, c.height)
   const d = canvas.width / canvas.clientWidth
   g.drawImage(canvas, left * d, top * d, wide * d, high * d, 0, 0, c.width, c.height)
-  g.strokeStyle = '#d9572f'
+  g.strokeStyle = '#c94d27'
   g.lineWidth = 4
   for (const q of l) {
     g.beginPath()
@@ -428,9 +428,11 @@ async function liveOn() {
 // ── what is under the stage ──
 const into = () => $('panel')
 let was = ''
+/** the days of the living world have no picture over them */
+const flat = () => $('e-people').classList.toggle('flat', view === 'live' || view === 'days' || (view === 'set' && mode === 'world'))
 function show(top = false) {
   const y = scrollY
-  $('e-people').classList.toggle('flat', view === 'live' || view === 'days' || (view === 'set' && mode === 'world'))
+  flat()
   const lines = view === was ? [...into().querySelectorAll('.line')].map((l) => l.scrollLeft) : []
   into().replaceChildren(...VIEWS[view]())
   for (const [k, l] of [...into().querySelectorAll('.line')].entries()) l.scrollLeft = lines[k] ?? 0
@@ -457,17 +459,17 @@ const back = (what: string, keys: (keyof S.Setup)[]) =>
   resets(what, () => set(Object.fromEntries(keys.map((k) => [k, S.USUAL[k]]))), keys.every((k) => JSON.stringify(s[k]) === JSON.stringify(S.USUAL[k]))) // prettier-ignore
 const plural = (n: number, a: string, b: string) => (n === 1 ? a : `${n} ${b}`)
 
+const random = () => {
+  const [all, l] = [[...ACTS.keys()], new Set<string>()]
+  while (l.size < 5) l.add(all[Math.floor(Math.random() * all.length)])
+  set({ acts: [...l] })
+}
 /** The acts to choose from, by their tags. */
 function picker(): Item[] {
   const all = [...ACTS.values()]
   const kinds = (TAGS as readonly Tag[])
     .map((t) => ({ id: t.id, label: `${t.emoji} ${t.id === 'all' ? 'כולם' : t.label}`, ids: new Set(all.filter((a) => a.tags?.includes(t.id as never)).map((a) => a.id)) }))
     .filter((k) => k.ids.size)
-  const random = () => {
-    const l = new Set<string>()
-    while (l.size < 5) l.add(all[Math.floor(Math.random() * all.length)].id)
-    set({ acts: [...l] })
-  }
   return [
     many(
       'פעולות',
@@ -487,22 +489,24 @@ const off = (a: Act) =>
     chip(`${a.label} ✕`, true, () => set({ acts: s.acts.filter((q) => q !== a.id) })),
     { ariaLabel: `להוריד: ${a.label}` },
   )
-const modes = () =>
-  choice(
-    'מה בודקים',
-    mode,
-    [
-      ['acts', 'לבדוק פעולות'],
-      ['world', 'עולם חי'],
-    ],
-    (id) => {
-      mode = id as typeof mode
-      store()
-      show(true)
+const MODES = [
+  ['acts', 'פעולות'],
+  ['world', 'עולם חי'],
+] as const
+export const simBoard = () =>
+  boardOf({
+    tab: 'sim',
+    parts: () => MODES,
+    part: {
+      get: () => mode,
+      set: (p) => {
+        mode = p as typeof mode
+        store()
+        if (here) flat()
+      },
     },
-    { prefers: 'buttons' },
-  )
-export const simBoard = () => boardOf({ tab: `sim-${mode}`, items: mode === 'acts' ? setActs : setWorld })
+    items: (p) => (p === 'world' ? setWorld() : setActs()),
+  })
 const sets = (): Node[] => {
   const b = simBoard()
   b.show()
@@ -521,9 +525,9 @@ function setActs(): Item[] {
   const ways = s.acts.reduce((n, id) => n + S.waysOf(ACTS.get(id)!, s).length, 0)
   const n = ways * people
   return [
-    modes(),
     say('בוחרים פעולות ומי עושה אותן. כל אחת נמדדת על הגוף של מי שעושה אותה, ורואים אותה כאן למעלה. בסוף יוצא דוח.'),
-    act(n ? `להריץ: ${plural(n, 'הדגמה אחת', 'הדגמות')}` : 'להריץ', () => void start(), { id: 'run', main: true, off: !n }),
+    // (one press and there is something to see, with nothing chosen too)
+    act(n ? `להריץ: ${plural(n, 'הדגמה אחת', 'הדגמות')}` : 'להריץ חמש אקראיות', () => (s.acts.length || random(), void start()), { id: 'run', main: true, off: !n && !!s.acts.length }),
     ...(report ? [act(`הדוח האחרון · ${when(report.at)}`, () => step('report'), { id: 'last' })] : []),
     head('מה עושים'),
     ...picker(),
@@ -555,7 +559,6 @@ function setWorld(): Item[] {
     show()
   }
   return [
-    modes(),
     say('לא אומרים להם מה לעשות. בוחרים מקום וימים, הם חיים אותם לבד, ורואים מתי ואיפה כל פעולה קרתה. אם לא קרתה, כתוב למה.'),
     act('להריץ', () => void liveOn(), { id: 'run', main: true }),
     ...(none ? [say(none, 'verdict')] : []),

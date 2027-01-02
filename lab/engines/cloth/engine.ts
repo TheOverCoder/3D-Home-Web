@@ -48,9 +48,9 @@ const MARKS = ['#b5483a', '#e0a63a', '#fff6e4', '#e8836a', '#ee9aa0', '#7fae6a',
 const rows: Row[] = [
   { key: 'family', label: 'איזה בד', group: 'בד', kind: 'choice', options: FAMILIES.map(([id, he]) => [id, he]), usual: 'plain' },
   ...FAMILIES.map(
-    ([id, he, first], k): Row => ({
+    ([id, , first], k): Row => ({
       key: `kind-${id}`,
-      label: he,
+      label: 'איזה סוג',
       group: 'בד',
       kind: 'choice',
       options: kindsOf(k).map((n) => [n, clothOf(n)!.he]),

@@ -93,7 +93,7 @@ export class Pick {
       ['uHot', '--hot'],
       ['uLight', '--paper'],
     ])
-      (this.edge.uniforms[u].value as THREE.Color).set(css.getPropertyValue(name).trim() || '#d9572f')
+      (this.edge.uniforms[u].value as THREE.Color).set(css.getPropertyValue(name).trim() || '#c94d27')
     const c = stage.canvas
     c.addEventListener('pointerdown', (e) => (this.from = this.from || !e.isPrimary ? null : { x: e.clientX, y: e.clientY, at: e.timeStamp }))
     c.addEventListener('pointercancel', () => (this.from = null))

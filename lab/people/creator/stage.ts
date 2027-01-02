@@ -454,4 +454,11 @@ export class Stage {
     if (!this.drawn?.(dt)) this.r.render(this.scene, this.cam)
     this.after?.(dt)
   }
+  /** The same picture once more, over something else that was drawn on the canvas meanwhile. */
+  redraw() {
+    const { shadowMap } = this.r
+    shadowMap.autoUpdate = false
+    if (!this.drawn?.(0)) this.r.render(this.scene, this.cam)
+    shadowMap.autoUpdate = true
+  }
 }
