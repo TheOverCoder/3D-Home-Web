@@ -44,7 +44,7 @@ const dolled = (p: Part): Body => {
   return { who: m, root: m.root, skeleton, sway }
 }
 /** `meets`: things that fall and roll round the first of them, who is one of them (../../engines/motion/struck.ts) */
-type Play = { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[]; meets?: { struck: Struck; looks: Record<string, string> } }
+type Play = { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[]; meets?: { struck: Pick<Struck, 'world' | 'step'>; looks: Record<string, string> } }
 type Of = { of: string; kind: string }
 export function people(id: string, name: string, says: string, secs: number, cast: readonly Part[], play: (a: Actor[]) => Play, of?: Of): PeopleScene {
   return {

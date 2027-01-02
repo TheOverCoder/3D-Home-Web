@@ -147,7 +147,7 @@ const TRAY = bench(
       },
       claims: (w) => {
         const c = w.of('cup')
-        const book = slides(V, PHYS.plate.grip)
+        const book = slides(V, Math.min(PHYS.plate.grip, PHYS.wood.grip))
         const went = c.at.x - w.of('tray').at.x + 0.1
         if (what === 'ice')
           return [
@@ -523,6 +523,51 @@ const ROPE = bench(
   },
 )
 
+/** how much it turns, in the world's own ways: what nothing but a push may change */
+export function whirlOf(b: Body) {
+  const back = b.q.clone().invert()
+  return b.w.clone().applyQuaternion(back).divide(b.ease).applyQuaternion(b.q)
+}
+const WHIRL = bench(
+  'whirl',
+  'מסתובב בלי משקל',
+  4,
+  [
+    ['מתהפך לבד', 'לוח מרחף כמו בתחנת חלל ומסתובב סביב הצד האמצעי שלו. איש לא נוגע בו, והוא מתהפך שוב ושוב.', 0],
+    ['יציב', 'אותו לוח מסתובב סביב הצד הארוך. כאן הוא נשאר יציב ולא מתהפך.', 1],
+  ] as const,
+  (along: 0 | 1) => {
+    const FAST = 9
+    let [much, over, off] = [0, 0, 0]
+    const from = new Vector3()
+    const axis = new Vector3()
+    const lift = new Vector3(0, 2 * G, 0)
+    return {
+      // (its sides: the long one round x, the middle one round z, the short one through it)
+      things: [{ id: 'it', is: 'wood', kg: 2, size: [0.3, 0.025, 0.12], at: [0, 1, 0], spin: along ? [FAST, 0.1, 0.1] : [0.1, 0.1, FAST] }],
+      looks: { it: 'board' },
+      each: (w) => {
+        const b = w.of('it')
+        // (held up by as much as it weighs, in its very middle: that turns nothing)
+        w.push(b, new Vector3(), lift)
+        if (!much) {
+          from.copy(whirlOf(b))
+          much = from.length()
+        }
+        axis.set(along ? 1 : 0, 0, along ? 0 : 1).applyQuaternion(b.q)
+        over = Math.max(over, (axis.angleTo(from) * 180) / Math.PI)
+        off = Math.max(off, whirlOf(b).distanceTo(from) / much)
+      },
+      claims: () => [
+        along
+          ? { says: 'הוא נשאר על הציר שלו', ok: over > 0 && over < 15, got: `נוטה עד ${over.toFixed(0)} מעלות`, needs: [] }
+          : { says: 'הוא מתהפך לגמרי, בלי שנגעו בו', ok: over > 150, got: `התהפך ${over.toFixed(0)} מעלות`, needs: ['whirl', 'turn', 'inertia'] },
+        { says: 'כמות הסיבוב לא משתנה', ok: much > 0 && off < 0.005, got: `סטייה ${(off * 100).toFixed(1)}%`, needs: along ? ['inertia'] : ['whirl', 'inertia'] },
+      ],
+    }
+  },
+)
+
 const FLOAT = bench(
   'float',
   'מה צף',
@@ -581,4 +626,4 @@ const FLOAT = bench(
     }
   },
 )
-export const BENCH: Scene<Bench>[] = [FALL, PRESS, SHARE, BOUNCE, SLOPE, TRAY, TOPPLE, LEVER, ROPE, FLOAT, AIR, FAST].flat()
+export const BENCH: Scene<Bench>[] = [FALL, WHIRL, PRESS, SHARE, BOUNCE, SLOPE, TRAY, TOPPLE, LEVER, ROPE, FLOAT, AIR, FAST].flat()

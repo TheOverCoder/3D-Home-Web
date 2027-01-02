@@ -59,8 +59,8 @@ export type Body = {
   press: number
   /** how deep it lies in what is under it now */
   deep: number
-  /** who it touches now */
-  met: Set<string>
+  /** who it touches now, and how deep they are in one another (metres) */
+  met: Map<string, number>
   /** what was pushed into it in all, newtons a second, and where the last of it came (for who is held, and feels it) */
   push: Vector3
   pushAt: Vector3
@@ -75,17 +75,47 @@ export type Body = {
   q0: Quaternion
   v0: Vector3
   w0: Vector3
+  /** how its spin goes over to another of its sides within this step */
+  tumble: Vector3
   /** what many pushes at once come to */
   go: Vector3
   roll: Vector3
 }
 /** A rope: from a place of the world, or of `to`, to a place of `id` (its own, from its middle), and no longer than `long`. */
 export type Tie = { id: string; on: V3; to?: string; from: V3; long: number }
-type Touch = { a: Body; b: Body; n: Vector3; /** the place, in each one's own sides */ pa: Vector3; pb: Vector3; many: number; soft: boolean; pressed: number; slid: Vector3; came: number }
+type Touch = {
+  a: Body
+  b: Body
+  n: Vector3
+  /** the place, in each one's own sides */ pa: Vector3
+  pb: Vector3
+  many: number
+  soft: boolean
+  pressed: number
+  slid: Vector3
+  came: number
+  /** how deep it is, and how much of that they never came (metres) */ deep: number
+  over: number
+  /** it holds, and does not slide */ keeps: boolean
+}
 
 /** all the places where two touch, as one */
 type Middle = Touch & { first: number; flat: boolean }
-const touch = (a: Body, b: Body): Touch => ({ a, b, n: new Vector3(), pa: new Vector3(), pb: new Vector3(), many: 1, soft: false, pressed: 0, slid: new Vector3(), came: 0 })
+const touch = (a: Body, b: Body): Touch => ({
+  a,
+  b,
+  n: new Vector3(),
+  pa: new Vector3(),
+  pb: new Vector3(),
+  many: 1,
+  soft: false,
+  pressed: 0,
+  slid: new Vector3(),
+  came: 0,
+  deep: 0,
+  over: 0,
+  keeps: true,
+})
 
 const STEP = 1 / 120
 /** each step in so many: a thing that lies is felt again before it sinks */
@@ -101,6 +131,8 @@ const FLAT = 0.002
 const EDGE = 0.001
 /** two that part faster than this (metres a second) without a bounce were thrown by the reckoning alone */
 const THROWN = 0.05
+/** and who are in one another without having come there go out of it so slowly (metres a second) */
+const EASES = 0.1
 /** how many places a whole side of it is felt by */
 const WHOLE: Record<Form, number> = { box: 9, drum: 4, ball: 9, rod: 9 }
 const [X, Y, Z] = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
@@ -154,7 +186,7 @@ export class World {
       force: 0,
       press: 0,
       deep: 0,
-      met: new Set(),
+      met: new Map(),
       push: new Vector3(),
       pushAt: new Vector3(),
       reach: form === 'ball' ? a : form === 'rod' ? size.y : size.length(),
@@ -165,6 +197,7 @@ export class World {
       q0: new Quaternion(),
       v0: new Vector3(),
       w0: new Vector3(),
+      tumble: new Vector3(),
       go: new Vector3(),
       roll: new Vector3(),
     }
@@ -182,6 +215,11 @@ export class World {
     const s = Math.hypot(Q.x, Q.y, Q.z)
     b.w.set(Q.x, Q.y, Q.z).multiplyScalar(s > 1e-9 ? (2 * Math.atan2(s, Q.w)) / (s * dt) : 0)
   }
+  /** Pushed by so many newtons until the next step, at a place of its own (from its middle): far from the middle it turns it. */
+  push(b: Body, at: Vector3, force: Vector3) {
+    this.pushes.push([b, at.clone(), force.clone()])
+  }
+  private readonly pushes: [Body, Vector3, Vector3][] = []
   /** On by so many seconds; `each` before every step: what a hand moves. */
   run(dt: number, each?: (w: World) => void) {
     this.left += dt
@@ -196,6 +234,7 @@ export class World {
       }
       const n = on('steps') ? Math.max(FINE, partsOf(way, thin, 64)) : 1
       for (let k = 0; k < n; k++) this.step(STEP / n)
+      this.pushes.length = 0
       this.time += STEP
     }
   }
@@ -204,11 +243,14 @@ export class World {
   private step(h: number) {
     this.h = h
     const g = on('gravity') ? G * much('gravity') : 0
-    const keeps = on('inertia') ? much('inertia') ** (h * 60) : 0
+    // (what goes on goes on as it was: less of it, if it is asked, and never more)
+    const keeps = on('inertia') ? Math.min(1, much('inertia')) ** (h * 60) : 0
     const thick = on('air') ? much('air') : 0
     const wind = this.wind && on('wind') ? this.wind * much('wind') : 0
     const turns = on('turn')
+    const whirls = turns && on('whirl')
     const wet = this.water && on('float') ? much('float') : 0
+    for (const [b, at, force] of this.pushes) if (!b.broken) this.shove(b, null, t[0].copy(at).applyQuaternion(b.q), t[1].copy(force).multiplyScalar(h), true)
     for (const b of this.bodies) {
       b.at0.copy(b.at)
       b.q0.copy(b.q)
@@ -234,7 +276,18 @@ export class World {
         if (wet) this.swim(b, g * wet, h)
       }
       b.at.addScaledVector(b.v, h)
-      spin(b.q, t[0].copy(b.w).multiplyScalar(h))
+      // (what goes on by itself is how much it turns, and not how fast: as it turns over, its spin goes to another of its sides)
+      if (whirls && !b.held && b.form !== 'ball') {
+        const all = t[1].copy(b.w).applyQuaternion(Q.copy(b.q).invert()).divide(b.ease).applyQuaternion(b.q)
+        const mid = Q1.copy(b.q)
+        spin(mid, t[0].copy(b.w).multiplyScalar(h / 2))
+        b.w.copy(all).applyQuaternion(Q.copy(mid).invert()).multiply(b.ease).applyQuaternion(mid)
+        spin(b.q, t[0].copy(b.w).multiplyScalar(h))
+        b.tumble.copy(all).applyQuaternion(Q.copy(b.q).invert()).multiply(b.ease).applyQuaternion(b.q).sub(b.w)
+      } else {
+        spin(b.q, t[0].copy(b.w).multiplyScalar(h))
+        b.tumble.set(0, 0, 0)
+      }
       b.v0.copy(b.v)
       b.w0.copy(b.w)
     }
@@ -248,7 +301,8 @@ export class World {
           this.meet(a, b, lets)
         }
       const drags = on('grip') ? much('grip') : 0
-      for (let n = 0; n < 2; n++) {
+      // (so many times over that what is held by less than it holds stands: with three it crept millimetres a second)
+      for (let n = 0; n < 6; n++) {
         this.all((c) => this.part(c, h), !!n)
         if (drags) this.all((c) => this.drag(c, drags), !!n)
       }
@@ -258,7 +312,11 @@ export class World {
       if (b.held || b.broken) continue
       b.v.copy(b.at).sub(b.at0).divideScalar(h)
       Q.copy(b.q0).invert().premultiply(b.q)
-      b.w.set(Q.x, Q.y, Q.z).multiplyScalar((Q.w < 0 ? -2 : 2) / h)
+      // (by the very way it was turned, so that what spins by itself loses nothing in being read back)
+      b.w
+        .set(Q.x, Q.y, Q.z)
+        .multiplyScalar(2 / (Q.w * h))
+        .add(b.tumble)
     }
     for (let n = 0; n < 3; n++) this.all((c) => this.back(c, g * h, h), !!(n & 1))
   }
@@ -285,6 +343,7 @@ export class World {
         }
       }
       // (all at once, from where they stand now: one after the other the first would always win, and a straight blow would twist)
+      this.flat = m.flat ? m : null
       this.each = m.many > 2 ? 2 / m.many : 1
       this.both = []
       for (let k = m.first; k < end; k++) f(this.touches[k])
@@ -306,6 +365,8 @@ export class World {
   }
   /** how much of its own each of many does in one go, and whom they moved (and whether it was their speed) */
   private each = 1
+  /** the whole side they are places of, where they are */
+  private flat: Middle | null = null
   private both: [Body, boolean][] | null = null
   /** Do they touch, where, and how hard do they hit. */
   private meet(a: Body, b: Body, lets: number) {
@@ -339,15 +400,23 @@ export class World {
     const soft = (Math.sqrt(stiff * light) * STEP) / FINE < SPRING
     const [n, at] = [t[8].set(0, 0, 0), t[9].set(0, 0, 0)]
     const m = (this.middles[this.pairs++] ??= { ...touch(a, b), first: 0, flat: false })
-    Object.assign(m, { a, b, first: from, soft, came: 0, many })
+    Object.assign(m, { a, b, first: from, soft, came: 0, many, over: 0 })
     m.pa.set(0, 0, 0)
     m.pb.set(0, 0, 0)
+    const was = a.met.get(b.id) ?? 0
+    const fresh = !a.met.has(b.id)
+    let deep = 0
     for (let k = from; k < this.used; k++) {
       const c = this.touches[k]
       c.many = many
       c.soft = soft
       c.came = this.speed(c, true)
+      // (two are no deeper in one another than they were, and than they came since: where the nearest side of a thing that turns
+      // over is suddenly another, the rest was never pushed in, and would throw them)
+      c.over = Math.max(0, c.deep - was - Math.max(0, c.came) * this.h - EASES * this.h)
+      deep = Math.max(deep, c.deep - c.over)
       m.came += c.came / many
+      m.over += c.over / many
       m.pa.addScaledVector(c.pa, 1 / many)
       m.pb.addScaledVector(c.pb, 1 / many)
       n.add(c.n)
@@ -356,13 +425,13 @@ export class World {
     m.flat = many > 1 && n.length() > 0.999 * many
     m.n.copy(n).divideScalar(many)
     // (read before they stop one another: after that there is no speed left to break anything)
-    if (a.met.has(b.id)) return
-    a.met.add(b.id)
-    b.met.add(a.id)
+    a.met.set(b.id, deep)
+    b.met.set(a.id, deep)
+    if (!fresh) return
     n.normalize()
     at.divideScalar(many)
     const speed = Math.max(0, t[0].copy(b.v).add(t[1].crossVectors(b.w, t[2].copy(at).sub(b.at))).sub(a.v).sub(t[1].crossVectors(a.w, t[2].copy(at).sub(a.at))).dot(n)) // prettier-ignore
-    this.blow(a, b, speed, stiff)
+    this.blow(a, b, speed, stiff, n)
     if (!a.broken && !b.broken) return
     this.used = from
     this.pairs--
@@ -388,6 +457,7 @@ export class World {
       c.b = flip ? a : b
       c.n.copy(n).multiplyScalar(flip ? -1 : 1)
       c.pressed = 0
+      c.deep = deep
       c.slid.set(0, 0, 0)
     }
   }
@@ -422,7 +492,7 @@ export class World {
     const ra = t[4].copy(c.pa).applyQuaternion(a.q)
     const rb = t[5].copy(c.pb).applyQuaternion(b.q)
     const apart = t[6].copy(rb).add(b.at).sub(ra).sub(a.at)
-    const deep = apart.dot(n)
+    const deep = apart.dot(n) - c.over
     const way = this.gives(a, b, ra, n) + this.gives(b, a, rb, n)
     // (a soft thing gives, and takes some of the swing out of it)
     let [give, dull] = [0, 0]
@@ -433,7 +503,7 @@ export class World {
       give = ('first' in c ? 1 : c.many) / (stiff * h * h)
       dull = (2 * Math.max(0, ringsOf(this.returns(a, b)) - swing / 2)) / swing
     }
-    const back = dull && -(deep - this.was(c).dot(n))
+    const back = dull && -(deep + c.over - this.was(c).dot(n))
     const s = Math.max(-c.pressed, (this.each * (deep - give * c.pressed - dull * back)) / ((1 + dull) * way + give))
     c.pressed += s
     const rest = deep - s * way
@@ -448,7 +518,8 @@ export class World {
   private drag(c: Touch, drags: number) {
     if (!c.pressed && !c.slid.lengthSq()) return
     const { a, b, n } = c
-    const mu = Math.min(PHYS[a.is].grip, PHYS[b.is].grip) * drags
+    const [A, B] = [PHYS[a.is], PHYS[b.is]]
+    const mu = Math.min(A.grip, B.grip) * drags
     const ra = t[4].copy(c.pa).applyQuaternion(a.q)
     const rb = t[5].copy(c.pb).applyQuaternion(b.q)
     const slip = t[6].copy(rb).add(b.at).sub(ra).sub(a.at).sub(this.was(c))
@@ -457,7 +528,13 @@ export class World {
     if (far < 1e-12) return
     const d = t[11].copy(slip).divideScalar(far)
     const want = t[8].copy(c.slid).addScaledVector(d, (this.each * far) / (this.gives(a, b, ra, d) + this.gives(b, a, rb, d)))
-    const most = mu * c.pressed
+    // (what lies still holds by more than what slides already)
+    // (what lies flat holds or slides as a whole: a corner that is pressed less does not let go by itself)
+    const holds = on('start') ? mu + (Math.min(A.stick, B.stick) * drags - mu) * much('start') : mu
+    const whole = 'first' in c ? null : this.flat
+    const keeps = whole ? whole.keeps : want.length() <= holds * c.pressed
+    c.keeps = keeps
+    const most = (keeps ? holds : mu) * c.pressed
     if (want.length() > most) want.setLength(most)
     const p = t[7].copy(want).sub(c.slid)
     c.slid.copy(want)
@@ -543,7 +620,7 @@ export class World {
     b.w.multiplyScalar(1 / (1 + 6 * under * h))
   }
   /** How hard two press each other as they meet, and who does not hold. */
-  private blow(a: Body, b: Body, speed: number, stiff: number) {
+  private blow(a: Body, b: Body, speed: number, stiff: number, n: Vector3) {
     const kg = a.held ? b.kg : b.held ? a.kg : on('share') ? 1 / (1 / a.kg + 1 / b.kg) : Math.max(a.kg, b.kg)
     const over = a.at.y > b.at.y ? a : b
     const force = blowOf(on('blow') ? kg : 0, speed, stiff, on('gravity') && !over.held ? over.kg * much('gravity') : 0)
@@ -559,10 +636,15 @@ export class World {
     const weak = b.earth || (!a.earth && PHYS[a.is].holds <= PHYS[b.is].holds) ? a : b
     if (weak.earth || weak.of || press <= limitOf(PHYS[weak.is].holds) * much('strength')) return
     weak.broken = true
-    this.pieces(weak, speed)
+    // (to fly apart costs, and it is paid out of the speed they met with: no more goes out than came in)
+    const paid = this.pieces(weak, speed, (kg * speed * speed) / 2)
+    const push = kg * (speed - Math.sqrt(Math.max(0, speed * speed - (2 * paid) / kg)))
+    for (const [o, k] of [[a, 1], [b, -1]] as const) if (!o.held && o !== weak) o.v.addScaledVector(n, (k * push) / o.kg) // prettier-ignore
+    if (!weak.held) for (const o of this.bodies) if (o.of === weak.id) o.v.addScaledVector(n, ((weak === a ? 1 : -1) * push) / weak.kg)
   }
-  /** What was one is many: each goes on as it went there, and a little out. Together they weigh what it weighed. */
-  private pieces(b: Body, speed: number) {
+  /** What was one is many: each goes on as it went there, and a little out. Together they weigh what it weighed, and go as it
+   *  went; what they go out with (the answer, joules) is at most half of `has`. */
+  private pieces(b: Body, speed: number, has: number) {
     const { x, y, z } = b.size
     const bits: [at: V3, size: V3, turn: number][] = []
     if (b.form === 'drum')
@@ -577,6 +659,8 @@ export class World {
         bits.push([[((2 * p + 1) / i - 1) * x, ((2 * q + 1) / j - 1) * y, ((2 * r + 1) / l - 1) * z], [(x / i) * 0.94, (y / j) * 0.94, (z / l) * 0.94], 0])
       }
     }
+    const made: Body[] = []
+    const all = new Vector3()
     for (const [k, [at, size, a]] of bits.entries()) {
       const p = this.add({ id: `${b.id} ${k}`, is: b.is, kg: b.kg / bits.length, size, at: [0, 0, 0], touch: 1 })
       p.of = b.id
@@ -585,13 +669,29 @@ export class World {
       p.q.copy(b.q).multiply(Q.setFromAxisAngle(Y, a))
       // (no two go alike: by their place alone, so that it is the same each time)
       const own = (n: number) => ((Math.sin((k + 1) * 78.233 * n) * 43758.5453) % 1) * speed
-      p.v.copy(b.v).add(t[1].crossVectors(b.w, r)).add(t[1].copy(r).normalize().multiplyScalar(0.3 * speed)).add(t[1].set(own(1), own(2) * 0.5, own(3)).multiplyScalar(0.25)) // prettier-ignore
-      p.w.copy(b.w).add(t[1].set(own(4), own(5), own(6)).multiplyScalar(6))
+      p.v.copy(r).normalize().multiplyScalar(0.3 * speed).add(t[1].set(own(1), own(2) * 0.5, own(3)).multiplyScalar(0.25)) // prettier-ignore
+      p.w.set(own(4), own(5), own(6)).multiplyScalar(6)
+      all.addScaledVector(p.v, 1 / bits.length)
+      made.push(p)
+    }
+    let out = 0
+    for (const p of made) {
+      const w = t[1].copy(p.w).applyQuaternion(Q.copy(p.q).invert())
+      out += (p.kg * p.v.sub(all).lengthSq() + (w.x * w.x) / p.ease.x + (w.y * w.y) / p.ease.y + (w.z * w.z) / p.ease.z) / 2
+    }
+    const k = Math.sqrt(Math.min(1, has / 2 / Math.max(1e-9, out)))
+    for (const p of made) {
+      p.v
+        .multiplyScalar(k)
+        .add(b.v)
+        .add(t[1].crossVectors(b.w, t[0].copy(p.at).sub(b.at)))
+      p.w.multiplyScalar(k).add(b.w)
       // (it is made in the midst of a step: that is where it set out from)
       p.at0.copy(p.at).addScaledVector(p.v, -this.h)
       p.q0.copy(p.q)
       spin(p.q0, t[1].copy(p.w).multiplyScalar(-this.h))
     }
+    return out * k * k
   }
   /** What is in it that moves, falls and turns, joules: nothing makes it grow by itself. */
   energy() {

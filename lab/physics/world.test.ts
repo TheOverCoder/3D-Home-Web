@@ -49,13 +49,13 @@ it('down a slope: what slides with no grip gains g·sin, a ball that rolls 5/7 o
     expect(far({ form: 'drum', size: [0.1, 0.1], hollow: true, turn: [Math.PI / 2, 0, 0] }) / rolls(1)).toBeCloseTo(1, 1)
   })
 })
-it('a box holds on a slope until its steepness is its grip', () => {
+it('a box holds on a slope until its steepness is what it holds by lying still', () => {
   const slid = (deg: number) => {
     const w = new World([ramp(deg, 'wood'), { id: 'a', is: 'wood', kg: 2, size: [0.15, 0.05, 0.15], at: up(deg, 0, 0.05), turn: [0, 0, (-deg * Math.PI) / 180] }])
     const from = w.of('a').at.clone()
     return go(w, 1).of('a').at.distanceTo(from)
   }
-  const stands = (Math.atan(PHYS.wood.grip) * 180) / Math.PI
+  const stands = (Math.atan(PHYS.wood.stick) * 180) / Math.PI
   expect(slid(stands - 2)).toBeLessThan(0.005)
   expect(slid(stands + 3)).toBeGreaterThan(0.1)
 })
