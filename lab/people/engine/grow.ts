@@ -234,8 +234,8 @@ export function grow(
   const stand = q.stand
   const longest = Math.max(stand ? Math.max(stand.top, stand.side) * by : 0, ...Array.from(ends, (v, g) => (thick[g] ? 0.1 : v / size)))
   const K = q.curl ? Math.min(37, Math.max(stand ? 9 : 17, Math.round((longest / q.curl[1]) * 6))) : stand ? (longest < 0.02 ? 5 : 11) : 17
-  // (a coil has more points, and the page draws one more between every two from near: so fewer hairs)
-  const fine0 = Math.round(Math.min(2600, (FINE * 16) / Math.max(stand ? 5 : 16, (K - 1) * (q.curl ? 1.65 : 1))))
+  // (a coil has more points, and so fewer hairs)
+  const fine0 = Math.round(Math.min(2600, (FINE * 16) / Math.max(stand ? 5 : 16, (K - 1) * (q.curl ? 0.82 : 1))))
   const rows: number[] = []
   const row = (g: number, a = 0, b = 1) => rows.push(g, a, b) / 3 - 1
   for (let g = 0; g < loose.length; g++) row(g)

@@ -44,7 +44,7 @@ export class Hairs {
   private size = 1
   private built = 0
   private readonly near = new Float64Array(6)
-  private readonly solid = (x: number, y: number, z: number, o: Float64Array, i: number) => {
+  private ask(x: number, y: number, z: number, o: Float64Array) {
     let least = 9
     for (const s of this.solids) {
       if (s.go.beyond(x, y, z)) continue
@@ -53,11 +53,32 @@ export class Hairs {
       least = d
       o.set(this.near)
     }
+    return least
+  }
+  private readonly solid = (x: number, y: number, z: number, o: Float64Array, i: number) => {
+    let least = this.ask(x, y, z, o)
     if (least === 9) return 9
     o[6] = among(y, this.y, this.size)
-    if (least < 9) this.faces.set([o[0], o[1], o[2], o[0] * x + o[1] * y + o[2] * z - least], (this.guide * (N + 1) + i) * 4)
+    this.faces.set([o[0], o[1], o[2], o[0] * x + o[1] * y + o[2] * z - least], (this.guide * (N + 1) + i) * 4)
+    // (a hair is a line and not its points: where the middle of a piece is in something, both its ends are, by as much)
+    const { mids } = this
+    const q = this.list[this.guide]
+    if (i === 1) mids.fill(9)
+    if (i < q.n && i > 1 && least < q.l) {
+      const [e, k] = [3 * i, 7 * (i + 1)]
+      mids[k] = this.ask((x + q.x[e + 3]) / 2, (y + q.x[e + 4]) / 2, (z + q.x[e + 5]) / 2, this.mid6)
+      mids.set(this.mid6, k + 1)
+    }
+    for (const k of [7 * i, 7 * (i + 1)])
+      if (mids[k] < least) {
+        least = mids[k]
+        for (let t = 0; t < 6; t++) o[t] = mids[k + 1 + t]
+      }
     return least - Math.max(pileAt(i, y, this.y, this.size, 1), this.thick * Math.min(1, i / 2)) * 0.9
   }
+  /** of the guide that asks: how far the middle before each point is from what it is by, the way out there and how that goes */
+  private readonly mids = new Float64Array(7 * (N + 2)).fill(9)
+  private readonly mid6 = new Float64Array(6)
   private y = 0
   /** of the guide that asks */
   private thick = 0
@@ -185,7 +206,13 @@ export class Hairs {
           Q.set(mix(turns[t], turns[t + 4], f), mix(turns[t + 1], turns[t + 5], f), mix(turns[t + 2], turns[t + 6], f), mix(turns[t + 3], turns[t + 7], f)).normalize() // prettier-ignore
           A.set(mix(guides[o], guides[o + 3], f), mix(guides[o + 1], guides[o + 4], f), mix(guides[o + 2], guides[o + 5], f)).applyQuaternion(Q).multiplyScalar(this.size) // prettier-ignore
           for (let a = 0; a < 3; a++) this.go[off + a] = mix(q.x[3 * i + a], q.x[3 * i + 3 + a], f) - A.getComponent(a)
-          for (let a = 0; a < 4; a++) this.go[off + K * 4 + a] = this.faces[(g * (N + 1) + Math.round(u)) * 4 + a]
+          // (between two points the face turns from the one's to the other's, where both are by something)
+          const [f0, f1, e] = [(g * (N + 1) + i) * 4, (g * (N + 1) + i + 1) * 4, off + K * 4]
+          const F = this.faces
+          const by = !i || !(F[f0] || F[f0 + 1] || F[f0 + 2]) ? 1 : !(F[f1] || F[f1 + 1] || F[f1 + 2]) ? 0 : f
+          for (let a = 0; a < 4; a++) this.go[e + a] = mix(F[f0 + a], F[f1 + a], by)
+          const size = Math.hypot(this.go[e], this.go[e + 1], this.go[e + 2])
+          for (let a = 0; a < 4; a++) this.go[e + a] /= size > 0.3 ? size : 1
         } else {
           // (short hair, and what is gathered on the head, goes as the head goes)
           Q.copy(H)

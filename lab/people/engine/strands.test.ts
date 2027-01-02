@@ -24,5 +24,5 @@ it.each(['long', 'straight', 'long-curls'])('%s: after she went aside and stoppe
       all++
       if (h.deep(h.point(i, k)) > 0.002) deep++
     }
-  expect(deep / all).toBeLessThan(0.02)
+  expect(deep / all).toBeLessThan(0.01)
 })

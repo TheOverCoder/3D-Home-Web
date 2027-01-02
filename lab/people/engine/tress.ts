@@ -64,7 +64,7 @@ at += ( fa.xyz * max( 0.0, fa.w + CLOSE - dot( fa.xyz, at ) ) * ( 1.0 - share ) 
 vec4 q = normalize( mix( qa, qb, share ) );
 vec3 way = normalize( turned( q, goes ) + 1e-7 );
 vec3 away = turned( q, mix( texelFetch( uOut, ivec2( k, gl_InstanceID + uFrom ), 0 ).xyz, texelFetch( uOut, ivec2( min( k + 1, LAST ), gl_InstanceID + uFrom ), 0 ).xyz, f ) * 2.0 - 1.0 ); away = normalize( away - way * dot( away, way ) + 1e-6 );
-float narrow = look.w > 1.5 ? 1.0 : ( look.x > 0.004 ? mix( 0.12, 1.0, smoothstep( 0.0, 0.16, down ) ) : mix( 0.5, 1.0, smoothstep( 0.0, 0.05, down ) ) ) * ( 1.0 - smoothstep( look.w * 0.72, look.w, down ) );
+float narrow = look.w > 1.5 ? 1.0 : ( look.x > 0.004 ? mix( 0.12, 1.0, smoothstep( 0.0, 0.16, down ) ) * mix( 1.0, 0.5, smoothstep( 0.25, 0.6, down ) ) : mix( 0.5, 1.0, smoothstep( 0.0, 0.05, down ) ) ) * ( 1.0 - smoothstep( look.w * 0.72, look.w, down ) );
 `
 /** the band: across the way it goes and across the way it is looked at, never thinner than a dot of the screen */
 const BAND = /* glsl */ `
@@ -84,12 +84,14 @@ if ( vLook.y > -0.5 ) lane += 0.55 * sin( vLook.w * 17.0 + seed ) + 0.35 * sin( 
 float dots = max( fwidth( lane ), 1e-4 ); float no = floor( lane ); vec3 mine = dice( vec2( no, seed ) );
 float off = abs( fract( lane ) - 0.5 );
 // (near: a hair and the way between it and the next; from where they are finer than a dot: as much of it as they cover)
-float far = smoothstep( 0.75, 1.5, dots );
+float far = smoothstep( 1.0, 2.0, dots );
 float half0 = mix( 0.34, 0.5, mine.z );
-float cover = uUnder > 0.5 ? 1.0 : mix( clamp( ( half0 - off ) / dots + 0.5, 0.0, 1.0 ), 0.86, far );
+float cover = mix( clamp( ( half0 - off ) / dots + 0.5, 0.0, 1.0 ), 0.86, far );
+// (the broad ones close the head, and there they are whole; further down, where one may hang by itself, they are hairs as the rest)
+float whole = uUnder * ( 1.0 - smoothstep( 0.2, 0.42, vLook.w ) ); cover = mix( cover, 1.0, whole );
 // (each ends by itself, and the outer ones are few)
 float ends = vWide.y * ( 1.0 - 0.25 * mine.y * mine.y ); cover *= 1.0 - smoothstep( ends - 0.02, ends, vLook.w ); if ( vLook.w < 0.03 * mine.z * ( 1.0 - uUnder ) ) discard;
-cover *= mix( step( fract( mine.y * 5.0 + mine.x ), 1.02 - 0.85 * ( uUnder > 0.5 ? smoothstep( 0.45, 1.0, abs( vLook.z ) ) : vLook.z * vLook.z ) ), 1.0, far );
+cover *= mix( step( fract( mine.y * 5.0 + mine.x ), 0.86 - 0.7 * vLook.z * vLook.z ), 1.0, max( far, whole ) );
 if ( vLook.y < -0.5 ) cover = 1.0;
 if ( cover < mix( 0.03, 0.5, uHard ) ) discard;
 float shade = mix( mine.x, vLook.x, 0.15 + 0.6 * far );
@@ -109,7 +111,7 @@ function drawn(m: Material, u: Uniforms, last: number, depth: boolean) {
     }
     s.vertexShader = HEAD.replaceAll('LAST', `${last}`) + s.vertexShader
     const place = PLACE.replaceAll('LAST', `${last}`).replaceAll('CLOSE', `${CLOSE}`).replaceAll('PART0', `${PART[0]}`).replaceAll('PART1', `${PART[1]}`)
-    const project = `vec4 mvPosition = viewMatrix * vec4( at, 1.0 ); ${BAND.replace('WIDE', depth ? '' : 'vWide = vec2( look.x, min( 1.0, look.w ) );')}`
+    const project = `vec4 mvPosition = viewMatrix * vec4( at, 1.0 ); ${BAND.replace('WIDE', depth ? '' : 'vWide = vec2( look.x * uWide, min( 1.0, look.w ) );')}`
     if (depth) {
       swap('begin_vertex', `${place} vec3 transformed = at;`)
       swap('project_vertex', `${project} gl_Position = projectionMatrix * mvPosition;`)
@@ -142,6 +144,9 @@ ${s.fragmentShader}`
 const SIZE = new Vector2()
 /** how many of the fine hairs are drawn, from how near (metres): at twice as far half of them, twice as broad */
 const ALL = 1.5
+/** where a dot of the screen is so big on them (metres), the hairs in a band begin to be seen no more, and are not; and how wide the band is then, of what it is near by */
+const SEEN = [0.00042, 0.0006]
+const NARROW = 0.45
 
 export class Tress extends Group {
   private readonly go: DataTexture
@@ -221,15 +226,18 @@ export class Tress extends Group {
         u.uHard.value = (t ? t.samples : r.getContext().getContextAttributes()?.antialias) ? 0 : 1
         const e = cam.matrixWorld.elements
         const d = hairs.away(e[12], e[13], e[14])
-        // (and never finer than a dot and a bit of the screen: twice as broad, and twice again, that they do not change with every step)
+        // (and not much finer than a dot of the screen: twice as broad, and twice again, that they do not change with every step)
         const dot = ((cam as PerspectiveCamera).isPerspectiveCamera ? d : 1) * (2 / (cam.projectionMatrix.elements[5] * (this.uniforms.uHigh.value as number)))
-        u.uThin.value = THIN * 2 ** Math.max(0, Math.ceil(Math.log2((dot * 1.1) / THIN)))
-        if (o.curl && d < ALL * 1.3) g.setDrawRange(0, fine6)
+        u.uThin.value = THIN * 2 ** Math.max(0, Math.ceil(Math.log2((dot * 0.75) / THIN)))
+        // (near, a band is broad and its hairs are seen in it; from further off they are finer than a dot, and it is as thin as one
+        // itself. Curls take half the bands near by, with twice the places along them)
+        const close = dot < SEEN[0]
+        if (o.curl && close) g.setDrawRange(0, fine6)
         else g.setDrawRange(fine6, fine6 / 2)
         if (!casts) {
           const share = Math.min(1, Math.max(0.25, ALL / d))
-          g.instanceCount = Math.ceil(n * share)
-          u.uWide.value = 1 / share
+          g.instanceCount = Math.ceil(n * share * (o.curl && close ? 0.5 : 1))
+          u.uWide.value = (1 / share) * (o.curl ? (close ? 1 : NARROW) : 1 - (1 - NARROW) * Math.min(1, Math.max(0, (dot - SEEN[0]) / (SEEN[1] - SEEN[0]))))
         }
       }
       this.add(mesh)
@@ -240,7 +248,7 @@ export class Tress extends Group {
   /** the triangles of it from near */
   get tris() {
     const { k, under, fine, curl } = this.hairs.grown
-    return (k - 1) * (curl ? 4 : 2) * (under + fine)
+    return (k - 1) * 2 * (curl ? under * 2 + fine : under + fine)
   }
   /** What the guides did since it was drawn last. */
   tell() {
