@@ -112,7 +112,16 @@ export function shoes(s: Self, o: ShoeWish): { pieces: Baked[]; cover: Sdf[] } {
   const block = rise > 0.005 && o.sole !== 'wedge'
   const lifted = (lz: number) => rise * smooth(mix(0.075, 0.1, clamp(rise * 25)), -0.005, lz)
   const base = (lz: number) => thick + lifted(lz) + 0.005 * smooth(0.11, front, lz)
-  const high = (lz: number) => Math.max(instep(clamp(lz, BACK, front)) * low, base(lz) + 0.02) + (form === 'snow' ? 0.006 : 0)
+  // (over the bridge of the foot that is in it, whatever foot it is: a lower one let the skin out at its throat)
+  const bridge = curve(
+    [0.03, 0.045, 0.06, 0.075, 0.09, 0.105, 0.12].map((lz): [number, number] => {
+      let y = 0.13
+      for (let k = 0; k < 40 && y > 0.02; k++) y -= Math.max(0.0004, body.footIn(...world(mid(lz), y, lz)) * 0.8)
+      return [lz, y + 0.0035]
+    }),
+  )
+  const over = (lz: number) => (open ? 0 : bridge(clamp(lz, 0.03, 0.12)) * smooth(0.02, 0.04, lz) * smooth(0.135, 0.12, lz))
+  const high = (lz: number) => Math.max(instep(clamp(lz, BACK, front)) * low, base(lz) + 0.02, over(lz)) + (form === 'snow' ? 0.006 : 0)
 
   // ── the ribs: from the toe round the outer side to the heel, and back on the inner side ──
   type Rib = { c: [number, number]; e: [number, number] }
@@ -177,7 +186,11 @@ export function shoes(s: Self, o: ShoeWish): { pieces: Baked[]; cover: Sdf[] } {
     const was = [...turns]
     for (let k = 0; k < K; k++) {
       const [a, b] = [(k + K - 1) % K, (k + 1) % K]
-      if (cut[k] && cut[a] && cut[b] && !(slot && ribs[k].c[1] > ma * 0.85)) turns[k] = was[k] / 2 + (was[a] + was[b]) / 4
+      if (cut[k] && cut[a] && cut[b] && !(slot && ribs[k].c[1] > ma * 0.85)) {
+        // (the nearer neighbour counts for more: two ribs 2 mm apart, where a strap is sewn, once made a step in the edge)
+        const [da, db] = [a, b].map((j) => Math.hypot(ribs[j].e[0] - ribs[k].e[0], ribs[j].e[1] - ribs[k].e[1]) + 0.0005)
+        turns[k] = was[k] / 2 + (was[a] * db + was[b] * da) / (da + db) / 2
+      }
     }
   }
   const face: Rows = Array.from({ length: M + 1 }, (_, m) => ribs.map((r, k) => last(r, m === 0 ? 1 : Math.cos(turns[k] * (m / M)) ** (2 / P))))
@@ -782,7 +795,8 @@ export function shoes(s: Self, o: ShoeWish): { pieces: Baked[]; cover: Sdf[] } {
       }
       const q = clamp((lz - BACK) / (0.1 - BACK)) * N
       const j = Math.min(N - 1, Math.floor(q))
-      return y - mix(tops[j], tops[j + 1], q - j) + 0.02
+      // (a little way in, so that nobody looks into an empty shoe; but at its side the ankle is as wide as the shoe, and is cut at the edge)
+      return y - mix(tops[j], tops[j + 1], q - j) + mix(0.02, 0.003, smooth(0.7, 0.86, Math.abs(lx - mid(lz)) / wide(lz)))
     },
   ]
   if (tall)

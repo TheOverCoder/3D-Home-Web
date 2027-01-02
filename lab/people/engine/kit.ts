@@ -202,10 +202,13 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
       lo: [-0.6, 0.05, -0.2],
       hi: [0.6, NECK_CUT + 0.003, 0.26],
       h: 0.0072,
-      tris: 3000,
+      tris: 3700,
       deep: -0.008,
-      air: 0.3,
-      under: [(_x, y) => (NECK_CUT + 0.002 - y) * 3 + 0.008, (x, y, z) => (Math.abs(x) > 0.3 ? 0.97 - body.armT(x, y, z) + 0.008 : 1)],
+      // (where the hands and the feet go on from it, its edge is as round as theirs)
+      whole: (x, y, z) => (Math.abs(x) > 0.3 ? body.armT(x, y, z) > 0.935 : y < 0.131),
+      // (what goes on from it throws no shade on it)
+      air: (x, y, z) => (y < 0.2 || (Math.abs(x) > 0.3 && body.armT(x, y, z) > 0.88) ? 1 : 0.3),
+      under: [(_x, y) => (NECK_CUT + 0.002 - y) * 3 + 0.008, (x, y, z) => (Math.abs(x) > 0.3 ? 0.97 - body.armT(x, y, z) + 0.008 : 1), (_x, y) => (y < 0.3 ? y - 0.112 + 0.008 : 1)],
       kind: 'skin',
       look: [1, 0, 0],
       uv: (x, y) => [x, y],
@@ -214,13 +217,14 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
     },
     {
       name: 'hands',
-      f: (x, y, z) => body.handIn(Math.abs(x), y, z) + 0.003 * smooth(0.952, 0.936, body.armT(x, y, z)),
+      f: (x, y, z) => body.handIn(Math.abs(x), y, z) + 0.003 * smooth(0.962, 0.945, body.armT(x, y, z)),
       // (it begins under the arm's own skin, and is lit as if it did not: no edge is seen at the wrist)
       lit: (x, y, z) => body.handIn(Math.abs(x), y, z),
       lo: [at[0] - 0.05, at[1] - 0.2, at[2] - 0.07],
       hi: [at[0] + 0.19, at[1] + 0.05, at[2] + 0.09],
       // (fine enough for a finger's end to be round, and for a nail to lie on it)
       h: 0.0016,
+      air: (x, y, z) => smooth(1.02, 0.97, body.armT(x, y, z)),
       tris: 3000,
       error: 0.0025,
       kind: 'skin',
@@ -233,11 +237,15 @@ export function middle(age = 0, kid = 0): Self & { skinPieces: Baked[]; bodyPiec
     },
     {
       name: 'feet',
-      f: (x, y, z) => body.footIn(Math.abs(x), y, z),
+      // (as the hands: it begins under the leg's own skin)
+      f: (x, y, z) => body.footIn(Math.abs(x), y, z) + 0.003 * smooth(0.114, 0.124, y),
+      lit: (x, y, z) => body.footIn(Math.abs(x), y, z),
       lo: [0.03, -0.005, -0.09],
-      hi: [0.17, 0.12, 0.17],
-      h: 0.004,
-      tris: 1000,
+      hi: [0.17, 0.13, 0.17],
+      h: 0.0028,
+      tris: 1700,
+      error: 0.0025,
+      air: (_x, y) => mix(0.35, 1, smooth(0.09, 0.112, y)),
       kind: 'skin',
       look: [1, 0, 0],
       uv: (x, y) => [x, y],

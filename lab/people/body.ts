@@ -201,9 +201,11 @@ export function makeBody(b: Build) {
     const s = mix(0.9, 1.08, u) * mix(1, b.limb, 0.55)
     const P = (a: number, f: number, q: number): V3 => [W[0] + (out[0] * a + palm[0] * face * q) * s, W[1] + (out[1] * a + palm[1] * face * q) * s, W[2] + (side[2] * f + 0.004) * s]
     const parts: Sdf[] = [
-      tube([P(-0.02, 0, 0), P(0.012, 0.001, 0), P(0.045, 0.002, 0.001), P(0.078, 0, 0.002)], [0.0245 * s, 0.03 * s, 0.0385 * s, 0.036 * s], { side: palm, flat: 2.15 }),
+      tube([P(-0.02, 0, 0), P(0.012, 0.001, 0), P(0.045, 0.002, 0.001), P(0.078, 0, 0.002)], [0.0255 * s, 0.03 * s, 0.0385 * s, 0.036 * s], { side: palm, flat: 2.15 }),
+      // the wrist: the arm grows flat into the hand, with no neck between them
+      tube([P(-0.045, 0, 0), P(-0.008, 0, 0.0005), P(0.03, 0.001, 0.001)], [0.0268 * s, 0.0258 * s, 0.0225 * s], { side: palm, flat: 1.32 }),
       // the ball of the thumb
-      tube([P(0.018, 0.018, 0.005), P(0.045, 0.026, 0.01)], [0.015 * s, 0.0125 * s]),
+      tube([P(0.012, 0.014, 0.006), P(0.05, 0.029, 0.011)], [0.0158 * s, 0.0135 * s]),
     ]
     const palmShape = union(0.014, ...parts)
     const fingers: [number, number, number, number][] = [
@@ -231,17 +233,19 @@ export function makeBody(b: Build) {
       tips.push({ from: pts[2], at: pts[3], back: norm([away[0] - way[0] * lean, away[1] - way[1] * lean, away[2] - way[2] * lean]), r: r * 0.8 * s })
       return tube(pts, [r * 1.04 * s, r * 1.02 * s, r * 0.94 * s, r * 0.8 * s], { steps: 2 })
     })
-    // (a thumb lies turned: its nail looks half to the side)
-    const thumbWay = norm(sub(P(0.09, 0.05, 0.018), P(0.069, 0.05, 0.014)))
+    // (a thumb is the thickest of them, and ends beside the first finger's own first joint)
+    const T = [P(0.018, 0.02, 0.005), P(0.047, 0.0425, 0.0105), P(0.074, 0.0535, 0.0155), P(0.1, 0.0555, 0.0185)]
+    // (it lies turned: its nail looks half to the side)
+    const thumbWay = norm(sub(T[3], T[2]))
     const aside: V3 = [-palm[0] * face * 0.55, -palm[1] * face * 0.55, 0.83]
     const thumbLean = dot(aside, thumbWay)
     tips.push({
-      from: P(0.069, 0.05, 0.014),
-      at: P(0.09, 0.05, 0.018),
+      from: T[2],
+      at: T[3],
       back: norm([aside[0] - thumbWay[0] * thumbLean, aside[1] - thumbWay[1] * thumbLean, aside[2] - thumbWay[2] * thumbLean]),
-      r: 0.0083 * s,
+      r: 0.0096 * s,
     })
-    const thumb = tube([P(0.02, 0.022, 0.004), P(0.047, 0.042, 0.009), P(0.069, 0.05, 0.014), P(0.09, 0.05, 0.018)], [0.0125 * s, 0.0112 * s, 0.0102 * s, 0.0083 * s], { steps: 2 })
+    const thumb = tube(T, [0.0142 * s, 0.0124 * s, 0.0114 * s, 0.0096 * s], { steps: 2 })
     return (x, y, z) => {
       const p = palmShape(x, y, z)
       let f = 1e3
@@ -256,29 +260,56 @@ export function makeBody(b: Build) {
   const handIn = hand()
 
   // ── bare feet ──
+  const A = ANKLE
+  // (the leg comes down into it; the heel is the end of the cord behind the ankle, not a ball under the leg; the bridge falls
+  // from the shin to the toes, and the outer edge lies on the ground where the inner one is an arch)
   const foot: Sdf = union(
-    0.025,
+    0.016,
+    tube([[A[0], 0.13, A[2]], [A[0], 0.078, A[2] - 0.002], [A[0], 0.046, -0.022]], [0.034 * b.limb, 0.032 * mix(1, b.limb, 0.7), 0.029]), // prettier-ignore
+    tube([[A[0], 0.122, A[2] - 0.014], [A[0], 0.07, -0.046], [A[0], 0.036, -0.05]], [0.018 * b.limb, 0.0175, 0.0265]), // prettier-ignore
+    egg([A[0], 0.026, -0.046], [0.0285, 0.0265, 0.03]),
     tube(
       [
-        [ANKLE[0], 0.1, ANKLE[2]],
-        [ANKLE[0] + 0.004, 0.05, 0.03],
-        [ANKLE[0] + 0.01, 0.026, 0.1],
+        [A[0] + 0.002, 0.045, -0.03],
+        [A[0] + 0.007, 0.036, 0.04],
       ],
-      [0.034 * b.limb, 0.035 * mix(1, b.limb, 0.6), 0.024],
+      [0.03, 0.0285],
     ),
-    egg([ANKLE[0], 0.03, -0.045], [0.029, 0.031, 0.034]),
-    egg([ANKLE[0] + 0.008, 0.022, 0.085], [0.041, 0.02, 0.05]),
+    tube([[A[0], 0.082, 0], [A[0] + 0.002, 0.058, 0.036], [A[0] + 0.004, 0.034, 0.078], [A[0] + 0.006, 0.02, 0.108]], [0.029 * mix(1, b.limb, 0.7), 0.0285, 0.0235, 0.0165]), // prettier-ignore
+    tube(
+      [
+        [A[0] + 0.006, 0.02, -0.03],
+        [A[0] + 0.022, 0.0165, 0.03],
+        [A[0] + 0.03, 0.0155, 0.082],
+      ],
+      [0.019, 0.0165, 0.0155],
+    ),
+    tube(
+      [
+        [A[0] - 0.006, 0.03, 0.05],
+        [A[0] - 0.018, 0.0185, 0.094],
+      ],
+      [0.017, 0.0185],
+    ),
   )
-  const toes: Sdf = (x, y, z) => {
-    let d = 1e3
-    for (let i = 0; i < 5; i++) {
-      const q = i / 4
-      const cx = ANKLE[0] + 0.012 + mix(-0.026, 0.034, q)
-      d = Math.min(d, Math.hypot((x - cx) * 1, (y - 0.013) * 1.1, (z - mix(0.142, 0.106, q ** 1.4)) * 0.72) - mix(0.0135, 0.0088, Math.min(1, q * 2)))
-    }
-    return d
+  // the two bones of the ankle, the inner one higher and further forward
+  const knobs = union(0.004, ball([A[0] + 0.0255, 0.074, A[2] - 0.006], 0.0105), ball([A[0] - 0.025, 0.083, A[2] + 0.003], 0.0115))
+  const toeLine = Array.from({ length: 5 }, (_, i) => {
+    const q = i / 4
+    const x = A[0] + 0.012 + mix(-0.03, 0.034, q ** 0.86)
+    const tip = mix(0.147, 0.113, q ** 1.5) + (i === 1 ? 0.002 : 0)
+    const r = i ? mix(0.0092, 0.0078, q) : 0.0128
+    // (each goes up a little from the ball of the foot, and comes down on its own end)
+    return tube([[x * 0.86 + (A[0] + 0.008) * 0.14, 0.018, 0.092], [x, r + 0.007, tip - 0.026], [x, r + 0.001, tip]], [r * 1.05, r * 0.94, r], { steps: 2 }) // prettier-ignore
+  })
+  const toes: Sdf = (x, y, z) => Math.min(...toeLine.map((t) => t(x, y, z)))
+  // (from the ankle up it is the leg itself: the two meet with no edge)
+  const legUp = leg((t) => LEG(t))
+  const footIn: Sdf = (x, y, z) => {
+    const own = y > 0.125 ? 1e3 : smax(smin(smin(foot(x, y, z), knobs(x, y, z), 0.012), toes(x, y, z), 0.005), 0.002 - y, 0.004)
+    const up = smooth(0.088, 0.112, y)
+    return up <= 0 ? own : up >= 1 ? legUp(x, y, z) : mix(own, legUp(x, y, z), up)
   }
-  const footIn: Sdf = (x, y, z) => smax(smin(foot(x, y, z), toes(x, y, z), 0.006), 0.002 - y, 0.004)
 
   /** all the skin there is under the clothes, hands apart */
   const limbs = (x: number, y: number, z: number) => {

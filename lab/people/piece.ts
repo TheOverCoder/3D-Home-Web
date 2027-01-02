@@ -160,6 +160,8 @@ export type Piece = {
   air?: number | ((x: number, y: number, z: number) => number)
   /** where its form matters more: more triangles there (1 as anywhere) */
   care?: (x: number, y: number, z: number) => number
+  /** where none of its corners is given up: another piece goes on from there, and an edge with four corners is no arm */
+  whole?: (x: number, y: number, z: number) => boolean
   /** a thing that throws no shade on the rest (a strand, a lash) */
   light?: boolean
   /** the same on both sides: one side is made, and the other is its mirror (`mirrorBones` of the bones is by place) */
@@ -212,7 +214,8 @@ export function solidOf(q: Piece): Sdf {
     const mx = q.mirror && q.lo[0] >= 0 ? Math.abs(x) : x
     const far = Math.hypot(Math.max(q.lo[0] - mx, 0, mx - q.hi[0]), Math.max(q.lo[1] - y, 0, y - q.hi[1]), Math.max(q.lo[2] - z, 0, z - q.hi[2]))
     if (far > 0.07) return far
-    let d = q.f(x, y, z)
+    // (out of its box there is none of it, however its form goes on: a slipper's band throws no shade up the shin)
+    let d = Math.max(q.f(x, y, z), far)
     if (d < 0.07) for (const c of cuts) d = Math.max(d, c(x, y, z))
     return d
   }
@@ -284,7 +287,8 @@ export function make(made: Piece[], body: Body, round = made, coarse = 1): Made 
         const v = q.care(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])
         for (let a = 0; a < 3; a++) felt[k * 3 + a] *= v
       }
-    const held = net && !q.ready && coarse === 1 ? roundEnds(p, tri, net.edge, body) : null
+    const held = net && !q.ready && coarse === 1 ? roundEnds(p, tri, net.edge, body) : q.whole ? { at: new Uint8Array(count), more: 0 } : null
+    if (held && q.whole) for (let k = 0; k < count; k++) if (used[k] && q.whole(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])) held.at[k] = 1
     let tris: ArrayLike<number> = q.ready ? tri : lighter(p, felt, Uint32Array.from(tri), marks, wide, (q.mirror ? q.tris / 2 : q.tris) + (held?.more ?? 0), q.error ?? 0.02, 0.012, held?.at)
     let dim: number[] | null = null
     if (net && q.sheet) {

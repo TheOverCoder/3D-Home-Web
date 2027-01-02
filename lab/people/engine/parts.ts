@@ -697,13 +697,13 @@ const F = (id: string, name: string, colors: string[], o: Partial<Parameters<typ
     const m = worn(shoes(s, { color: ONE, sole: TWO, lace: ['sneaker', 'boot', 'leather'].includes(o.kind) ? THREE : undefined, ...o }))
     const shaft = o.high ?? { sneaker: 0.112, boot: 0.26, leather: 0.095, sandal: 0, welly: 0.36, flat: 0.06 }[o.kind]
     // the foot inside is not seen; it stands on its sole
-    if (o.kind === 'flat') m.cover.push((_x, y, z) => Math.max(y - 0.1, Math.min(y - 0.026, 0.07 - z, z + 0.028)))
+    if (o.kind === 'flat') m.cover.push((_x, y, z) => (z > 0.08 ? y - 0.1 : z < -0.02 ? y - 0.046 : y - 0.034))
     else if (o.kind !== 'sandal') m.cover.push((_x, y) => y - shaft + 0.02)
     return m
   },
 })
 const feet: Spec[] = [
-  F('trainers', 'נעלי ספורט', ['#f5f3ee', '#ffffff', '#c8473f'], { kind: 'sneaker', accent: THREE }),
+  F('trainers', 'נעלי ספורט', ['#f5f3ee', '#ffffff', '#c8473f'], { kind: 'sneaker' }),
   F('boots', 'מגפונים', ['#6e4528', '#3a2a20', '#e8d9b8'], { kind: 'boot', high: 0.19 }),
   F('tall-boots', 'מגפיים גבוהים', ['#6a3f22', '#2e1d12', '#2e1d12'], { kind: 'boot', high: 0.33, lace: undefined }, { tags: ['tall'] }),
   F('wellies', 'מגפי גומי', ['#c9402f', '#f1e6d2', '#ffffff'], { kind: 'welly', accent: THREE }, { tags: ['tall'] }),

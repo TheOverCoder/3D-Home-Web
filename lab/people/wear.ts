@@ -2496,7 +2496,9 @@ export function shoes(s: Self, o: ShoeWish): Worn {
     let d = foot(x, y, z)
     const l = smax(tubeOn(x, y, z), Math.max(0.05 - y, y - shaft - (o.kind === 'boot' ? 0.012 * Math.cos((z - az) * 60) : 0)), 0.005)
     d = smin(d, l, 0.022)
-    if (o.kind === 'flat') d = smax(d, -egg([ax, 0.082, 0.025], [0.027, 0.045, 0.062])(Math.abs(x), y, z), 0.004)
+    // (a low shoe's vamp goes over the foot that is in it)
+    if (o.kind === 'flat') d = smin(d, smax(body.footIn(Math.abs(x), y, z) - 0.0045, y - 0.046 - 0.014 * smooth(-0.01, -0.045, z) - 0.03 * smooth(0.035, 0.085, z), 0.004), 0.006)
+    if (o.kind === 'flat') d = smax(d, -egg([ax, 0.082, 0.022], [0.03, 0.045, 0.062])(Math.abs(x), y, z), 0.004)
     else d = smax(d, -Math.max(tubeOn(x, y, z) + 0.007, shaft - 0.02 - y), 0.003)
     return d
   }
