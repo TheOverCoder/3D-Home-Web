@@ -5,5 +5,10 @@
   "formula": "נשבר כשהלחץ גדול ממה שהחלש מחזיק",
   "math": "p > σ ,  σ = 60·2.2^h",
   "without": "שום דבר לא נשבר אף פעם.",
-  "most": 3
+  "most": 3,
+  "source": {
+    "name": "Yield (engineering)",
+    "link": "https://en.wikipedia.org/wiki/Yield_%28engineering%29",
+    "note": "מהמקור: נשבר כשהמאמץ עובר את החוזק. הסולם 1 עד 9 הוא שלנו"
+  }
 }

@@ -5,5 +5,10 @@
   "formula": "כל חלק של הגוף הוא משקל על קפיץ, והמכה נותנת לו מהירות",
   "math": "Δω = (r × p) ÷ I ,  ω′ = −w²·θ − 2ζw·ω",
   "without": "האדם עומד כמו פסל גם כששק נופל עליו.",
-  "most": 2
+  "most": 2,
+  "source": {
+    "name": "Harmonic oscillator",
+    "link": "https://en.wikipedia.org/wiki/Harmonic_oscillator",
+    "note": "הקפיץ המרוסן מהמקור. כמה הגוף קשיח הם מספרים שלנו"
+  }
 }

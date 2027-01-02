@@ -4,5 +4,9 @@
   "says": "כששניים נפגשים, הקל זז הרבה והכבד מעט.",
   "formula": "כל אחד זז לפי 1 חלקי המשקל שלו",
   "math": "Δx₁ : Δx₂ = 1/m₁ : 1/m₂",
-  "without": "קופסה קלה מזיזה משא כבד באותה קלות."
+  "without": "קופסה קלה מזיזה משא כבד באותה קלות.",
+  "source": {
+    "name": "Newton’s laws of motion",
+    "link": "https://en.wikipedia.org/wiki/Newton%27s_laws_of_motion"
+  }
 }

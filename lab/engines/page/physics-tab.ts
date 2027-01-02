@@ -401,6 +401,8 @@ export class Physics {
       ...(l.idle && { 'כתוב ולא מופעל': l.idle }),
       הנוסחה: l.formula,
       במתמטיקה: new Sum(l.id, l.math),
+      'המקור של הנוסחה': l.source ? new Link(l.source.name, l.source.link) : 'כלל שלנו, לא מספר לימוד',
+      ...(l.source?.note && { 'מה בה שלנו': l.source.note }),
       בלעדיו: l.without,
       ...(l.strong && { 'אפשר לחזק עד': l.most === 1 ? 'רק להחליש' : `פי ${l.most ?? 2}` }),
       'איזו יכולת יוצאת ממנו': able.filter((q) => q.made?.includes(l.id)).map((q) => q.name),
@@ -484,6 +486,8 @@ function view(s: AnyScene, q: Showing): { at: THREE.Vector3; size: THREE.Vector3
     walk: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
     load: [[0, 0.85, 0], [1.3, 1.8, 0.5], false, 0.9],
     person: [[0.08, 0.92, 0], [0.95, 1.7, 0.4], false, 0.5],
+    girth: [[0, 1.03, 0], [0.44, 0.38, 0.34], false, 0.45],
+    push: [[0.55, 0.85, 0], [2.7, 1.8, 0.7], true, 0.25],
     rain: [[0, 0.5, 0], [2.6, 1.6, 2.6], false, 0.3],
   } // prettier-ignore
   const v = seen[s.of ?? s.id]

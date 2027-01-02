@@ -9,6 +9,7 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
+| W33 | במעבדת הפיזיקה (לא במשחק): כששני קצוות ארוכים מצטלבים, המגע מורגש מאוחר והחפצים נזרקים | נדיר: 32 מתוך 4,000 התנגשויות אקראיות | פתוח: מחכה לאישור, שינוי גדול יותר |
 | W32 | בדף המנועים (לא במשחק): כתמים קטנים בחלוק, וקו מצח דומה בתסרוקות פזורות | דמויות נראות קצת דומות מקרוב | פתוח: קטן |
 | W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
@@ -279,6 +280,16 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
   a squat of its own for low things, the thighs level and the arms between the knees. To check: `judge` of ./lab/engines/sim/acts.ts with them.
 - A child who pulls at a sack that is too heavy for them presses a forearm 4 cm into a leg; the simulator says so.
 - Nobody falls to the ground yet: what would throw them over is not given to fall on them (`HALF` in `lab/engines/sim/acts.ts`).
+
+### W33. Things: an edge that meets an edge is not felt (the lab, not the game)
+
+- **What:** the physics lab feels corners and rims. Two long edges that cross (a box over a drum's side, two rods) are felt only when
+  they are already about 34 mm into each other, and are then thrown apart: of 4000 random pairs that meet, 32 (0.8%) came out with more
+  energy than they had, 23 of them a box and a drum, the worst 7.5 times. Never with a ball, never two boxes.
+- **Where:** `touches` of `lab/physics/world.ts`. `lab/physics/keeps.test.ts` holds how many may (fewer than 8 of 400).
+- **Fix's idea:** the nearest two places of two edges as one more kind of touch. It is a bigger change of how touches are found, so it
+  waits for the user's word.
+- **Check:** the test's count comes to 0.
 
 ### W32. People: what two reviews saw and was left (the lab, not the game)
 

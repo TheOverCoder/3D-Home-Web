@@ -5,5 +5,9 @@
   "formula": "מה שנכנס יוצא בדרך הקצרה ביותר",
   "math": "C(x) = d(x) ≥ 0",
   "without": "הכול עובר דרך הכול: הבד דרך הרגל, הכוס דרך הרצפה.",
-  "most": 1
+  "most": 1,
+  "source": {
+    "name": "Physics-Based Simulation",
+    "link": "https://phys-sim-book.github.io/"
+  }
 }

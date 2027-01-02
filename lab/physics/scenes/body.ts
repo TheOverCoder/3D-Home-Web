@@ -31,7 +31,7 @@ export type Part = {
   kg?: number
 }
 export type Actor = Body & { mover: Mover; part: Part; /** what they carry */ carries: Holding | null; /** metres of a middle body to the world's */ size: number }
-export type People = Run & { actors: Actor[]; world?: World; looks?: Record<string, string> }
+export type People = Run & { actors: Actor[]; drop?: () => void; world?: World; looks?: Record<string, string> }
 export type PeopleScene = Omit<Scene<People>, 'make'> & {
   cast: readonly Part[]
   make: (bodies?: readonly Body[]) => People
@@ -44,7 +44,13 @@ const dolled = (p: Part): Body => {
   return { who: m, root: m.root, skeleton, sway }
 }
 /** `meets`: things that fall and roll round the first of them, who is one of them (../../engines/motion/struck.ts) */
-type Play = { each?: (t: number, dt: number) => void; after?: (t: number) => void; claims: () => Claim[]; meets?: { struck: Pick<Struck, 'world' | 'step'>; looks: Record<string, string> } }
+type Play = {
+  /** what was changed in whoever is drawn, put back */ drop?: () => void
+  each?: (t: number, dt: number) => void
+  after?: (t: number) => void
+  claims: () => Claim[]
+  meets?: { struck: Pick<Struck, 'world' | 'step'>; looks: Record<string, string> }
+}
 type Of = { of: string; kind: string }
 export function people(id: string, name: string, says: string, secs: number, cast: readonly Part[], play: (a: Actor[]) => Play, of?: Of): PeopleScene {
   return {
@@ -74,11 +80,12 @@ export function people(id: string, name: string, says: string, secs: number, cas
         b.root.updateMatrixWorld(true)
         return { ...b, mover, part, carries: held && new Holding(b.who as unknown as Person, held, build(held)), size: b.who.info.tall }
       })
-      const { each, after, claims, meets } = play(actors)
+      const { each, after, claims, meets, drop } = play(actors)
       let t = 0
       return {
         actors,
         claims,
+        ...(drop && { drop }),
         ...(meets && { world: meets.struck.world, looks: meets.looks }),
         step: (dt) => {
           t += dt

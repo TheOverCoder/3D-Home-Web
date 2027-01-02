@@ -5,5 +5,9 @@
   "formula": "עומד: עד מספר העמידה × הלחץ. מחליק: מספר האחיזה × הלחץ, והוא קטן יותר",
   "math": "F ≤ μₛ·N  ,  F = μₖ·N  ,  μₖ < μₛ",
   "without": "ארגז מתחיל לזוז בדיוק בכוח שמחזיק אותו בתנועה, בלי הרגע שבו הוא משתחרר.",
-  "most": 2
+  "most": 2,
+  "source": {
+    "name": "OpenStax University Physics 6.2",
+    "link": "https://courses.lumenlearning.com/suny-osuniversityphysics/chapter/6-2-friction/"
+  }
 }

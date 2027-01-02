@@ -4,5 +4,10 @@
   "says": "גשם מרטיב לאט, וכל חומר כהה לפי כמה שהוא שותה.",
   "formula": "כמה רטוב עולה עם הגשם ויורד לאט אחריו. כהות = רטוב × כמה החומר שותה",
   "math": "dark = wet · soaks",
-  "without": "יורד גשם והכול נשאר יבש."
+  "without": "יורד גשם והכול נשאר יבש.",
+  "source": {
+    "name": "Lekner, Dorf: darker when wet",
+    "link": "https://www.wgtn.ac.nz/scps/staff/pdf/darkerwhenwet.pdf",
+    "note": "המקור מסביר למה רטוב כהה. הזמנים נבחרו בעין"
+  }
 }

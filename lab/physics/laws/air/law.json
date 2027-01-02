@@ -5,5 +5,9 @@
   "formula": "כוח האוויר = חצי × צפיפות האוויר × שטח × מהירות בריבוע",
   "math": "F = ½·ρ·C·A·v²",
   "without": "נוצה נופלת כמו אבן, ושיער מתנדנד ולא נרגע.",
-  "most": 5
+  "most": 5,
+  "source": {
+    "name": "Drag equation",
+    "link": "https://en.wikipedia.org/wiki/Drag_equation"
+  }
 }

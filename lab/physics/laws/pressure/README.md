@@ -10,6 +10,8 @@
 
 **הבסיס:** הגדרת הלחץ.
 
+**המקור:** [OpenStax University Physics 14.1](https://openstax.org/books/university-physics-volume-1/pages/14-1-fluids-density-and-pressure)
+
 **איך זה כתוב אצלנו:** שטח המגע בסמ״ר הוא של החפץ. בינתיים הוא נכתב ביד.
 
 **בלעדיו:** ברזל מחודד שובר כמו ברזל שטוח.

@@ -8,6 +8,8 @@ export type Tagged = {
   says: string
   formula: string
   math: string
+  /** where its formula is written down by others; none: the rule is ours. `note`: what of it is ours all the same */
+  source?: { name: string; link: string; note?: string }
   /** what is seen when it is off */
   without: string
   /** it can be made weaker and stronger, and not only put out */

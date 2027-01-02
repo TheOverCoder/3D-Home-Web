@@ -11,6 +11,7 @@ const NAMES = {
   'lab/people/engine/locks.ts': 'שיער',
   'lab/people/engine/full.ts': 'שק מלא',
   'lab/people/engine/cuff.ts': 'שולי מכנסיים ושרוולים',
+  'lab/people/engine/girth.ts': 'מותן ובגד',
   'lab/engines/motion/gait.ts': 'הליכה',
   'lab/engines/motion/load.ts': 'סחיבה',
   'lab/engines/motion/recoil.ts': 'אדם שנפגע',

@@ -9,5 +9,9 @@
     "asks": "\\.wind\\.(set|copy)\\(",
     "says": "כתוב בשיער ובבד, אבל אף אחד לא מפעיל: המספר של הרוח תמיד אפס. רק הניסוי כאן נותן לה מספר."
   },
-  "most": 3
+  "most": 3,
+  "source": {
+    "name": "Drag equation",
+    "link": "https://en.wikipedia.org/wiki/Drag_equation"
+  }
 }

@@ -24,6 +24,7 @@ export const castOf = (s: AnyScene): readonly Part[] => ('cast' in s ? s.cast : 
 const C = (id: string, ...colors: string[]) => (colors.length ? { id, colors } : { id })
 /** how each of a cast is dressed, by what the scene says of them */
 const DRESS: Record<string, Wish['parts']> = {
+  knit: { hair: C('bob'), top: C('tee-in', '#f4ecdc', '#3f6f8f', '#f4ecdc'), bottom: C('shorts', '#5b4a6e', '#8d7fa3', '#f3efe6'), shoes: C('trainers', '#3a4a5a', '#f3efe6', '#f3efe6') },
   plain: { hair: C('bob'), top: C('tee-in', '#f4ecdc', '#3f6f8f', '#f4ecdc'), bottom: C('jeans', '#2f3f5c', '#b98a4a', '#5a3820'), shoes: C('trainers', '#3a4a5a', '#f3efe6', '#f3efe6') },
 }
 /** `skirt-long`, `hair-bob`: that very part of the wardrobe, and the rest plain */
@@ -232,6 +233,7 @@ export class Showing {
     const bodies = this.cast.map((p): Who => ({ who: p as unknown as Who['who'], root: p.root, skeleton: p.mesh.skeleton, sway: p.sway, mesh: p.mesh }))
     const run: People = scene.make(bodies)
     this.run = run
+    if (run.drop) this.drops.push(run.drop)
     for (const a of run.actors)
       if (a.carries)
         this.drops.push(() => {

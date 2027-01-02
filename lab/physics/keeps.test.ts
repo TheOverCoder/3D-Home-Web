@@ -24,7 +24,7 @@ function all(w: World) {
 const EMPTY: LawId[] = ['gravity', 'air', 'strength']
 const FORMS = ['box', 'ball', 'drum', 'rod'] as const
 const MATTERS = ['wood', 'stone', 'rubber', 'iron', 'cushion'] as const
-const any = (r: ReturnType<typeof dice>, id: string, o: Partial<Thing>): Thing => {
+const any = (r: ReturnType<typeof dice>, id: string, o: Partial<Thing> & Pick<Thing, 'at'>): Thing => {
   const [form, s] = [r.pick(FORMS), 0.06 + r() * 0.08]
   const size: Thing['size'] = form === 'ball' ? [s] : form === 'box' ? [s, s * 0.7, s] : [s * 0.6, s * 1.3]
   return { id, is: r.pick(MATTERS), kg: 0.4 + r() * 4, form, size, spin: [r() * 4, r() * 4, r() * 4], ...o }

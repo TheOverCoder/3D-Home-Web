@@ -5,5 +5,9 @@
   "formula": "מקום חדש = מקום + מהירות × זמן, והמהירות נשמרת",
   "math": "x ← x + v·Δt",
   "without": "דבר שנזרק עוצר באמצע האוויר. שיער וחצאית זזים יחד עם הגוף, כמו קרטון.",
-  "most": 1
+  "most": 1,
+  "source": {
+    "name": "Newton’s first law",
+    "link": "https://openstax.org/books/physics/pages/4-2-newtons-first-law-of-motion-inertia"
+  }
 }

@@ -4,5 +4,9 @@
   "says": "אותו כוח על שטח קטן לוחץ חזק יותר.",
   "formula": "לחץ = כוח ÷ שטח המגע",
   "math": "p = F ÷ A",
-  "without": "ברזל מחודד שובר כמו ברזל שטוח."
+  "without": "ברזל מחודד שובר כמו ברזל שטוח.",
+  "source": {
+    "name": "OpenStax University Physics 14.1",
+    "link": "https://openstax.org/books/university-physics-volume-1/pages/14-1-fluids-density-and-pressure"
+  }
 }

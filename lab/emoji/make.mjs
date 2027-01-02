@@ -57,7 +57,7 @@ try {
     ids.forEach((id, i) => writeFileSync(join(out, `${id}.png`), bytes(large[i])))
     const row = (i) =>
       [44, 28, 20]
-        .map((s) => `<i style="width:${s}px;height:${s}px;background:url(${sheet}) -${(i % COLS) * s}px -${Math.floor(i / COLS) * s}px / ${Math.min(COLS, ids.length) * s}px auto"></i>`)
+        .map((s) => `<i style="width:${s}px;height:${s}px;background-position:-${(i % COLS) * s}px -${Math.floor(i / COLS) * s}px;background-size:${Math.min(COLS, ids.length) * s}px auto"></i>`)
         .join('')
     const cards = ids.map(
       (id, i) => `<figure><div class="big"><img src="${large[i]}" width="190" height="190"><figcaption>${words[id]}</figcaption></div>
@@ -69,7 +69,8 @@ try {
       figure { margin: 0; border-radius: 18px; overflow: hidden; background: #fffaf0 }
       .big { text-align: center; padding: 10px 6px 12px } .big img { display: block; margin: 0 auto 4px }
       .small { display: grid; grid-template-columns: 1fr 1fr } .small div { display: flex; gap: 8px; align-items: center; justify-content: center; height: 62px }
-      .small i { display: block; flex: none }
+      /* (the sheet is written once: once for every small one, the page was longer than a text may be) */
+      .small i { display: block; flex: none; background-image: url(${sheet}) }
       .dark { background: #1b2320 } .light { background: #fffaf0; border-top: 1px solid #e9e4dc; box-sizing: border-box }
     </style><main>${cards.join('')}</main></html>`)
     writeFileSync(join(out, 'all.png'), await page.screenshot({ fullPage: true }))

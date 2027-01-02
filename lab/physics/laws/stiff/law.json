@@ -5,5 +5,9 @@
   "formula": "כמה היא נכפפת = משקל × אורך בחזקת 4 ÷ (8 × קשיחות). הקשיחות גדלה עם העובי",
   "math": "y = m·g·L⁴ ÷ (8·E·I) ,  I = π·d⁴ ÷ 64",
   "without": "פוני ושיער קצר נתלים כמו חוט, ואין הבדל בין שיער עבה לדק.",
-  "most": 4
+  "most": 4,
+  "source": {
+    "name": "Deflection (engineering)",
+    "link": "https://en.wikipedia.org/wiki/Deflection_%28engineering%29"
+  }
 }

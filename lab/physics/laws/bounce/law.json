@@ -5,5 +5,10 @@
   "formula": "מהירות אחרי = מהירות לפני × כמה החומרים מחזירים",
   "math": "v′ = −e·v ,  e² = (a²/k₁ + b²/k₂) ÷ (1/k₁ + 1/k₂)",
   "without": "כדור גומי נופל ונשאר על הרצפה כמו שק.",
-  "most": 2
+  "most": 2,
+  "source": {
+    "name": "Coefficient of restitution",
+    "link": "https://en.wikipedia.org/wiki/Coefficient_of_restitution",
+    "note": "המקדם מהמקור. השילוב של שני חומרים הוא שלנו, לפי שני קפיצים בטור"
+  }
 }

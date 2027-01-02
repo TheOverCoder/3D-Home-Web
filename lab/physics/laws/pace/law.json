@@ -4,5 +4,9 @@
   "says": "מי שרגליו קצרות עושה יותר צעדים באותה מהירות.",
   "formula": "מהירות ÷ √(כובד × אורך הרגל)",
   "math": "v̂ = v ÷ √(g·L)",
-  "without": "ילד הולך בצעדים של מבוגר."
+  "without": "ילד הולך בצעדים של מבוגר.",
+  "source": {
+    "name": "Transition from walking to running",
+    "link": "https://en.wikipedia.org/wiki/Transition_from_walking_to_running"
+  }
 }

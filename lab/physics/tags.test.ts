@@ -13,6 +13,14 @@ it('every law has a folder of its own, with its paper, and every folder is a law
     for (const part of [`# ${q.name}`, q.formula, q.math, 'הבסיס:', 'בלעדיו:', 'מה יכול להשתבש:']) expect(text, `${file} says ${part}`).toContain(part)
   }
 })
+it('a law of nature says where its formula is written down, and a law that has no such place is no law of nature', () => {
+  for (const q of tagged()) {
+    if (q.kind === 'nature') expect(q.source, q.id).toBeDefined()
+    if (!q.source) continue
+    expect(q.source.link, q.id).toMatch(/^https:\/\/[^\s()]+$/)
+    expect(readFileSync(`lab/physics/laws/${q.id}/README.md`, 'utf8'), q.id).toContain(`**המקור:** [${q.source.name}](${q.source.link})`)
+  }
+})
 it('every law has its tag in an engine, and every tag is a law', () => {
   expect(
     tagged()

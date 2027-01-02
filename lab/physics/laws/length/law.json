@@ -4,5 +4,9 @@
   "says": "חוט, בד ושיער לא נמתחים מעבר לאורך שלהם.",
   "formula": "שני קצוות שהתרחקו חוזרים לאורך שביניהם",
   "math": "|x₁ − x₂| ≤ L",
-  "without": "הבד נמתח כמו גומי עד הרצפה, ושיער בורח מהראש."
+  "without": "הבד נמתח כמו גומי עד הרצפה, ושיער בורח מהראש.",
+  "source": {
+    "name": "Position Based Dynamics, Cornell",
+    "link": "https://www.cs.cornell.edu/courses/cs5643/2025sp/slides/13pbd.pdf"
+  }
 }

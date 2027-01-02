@@ -4,5 +4,9 @@
   "says": "כמה חזק נפגעים: לפי משקל, מהירות ורכות.",
   "formula": "אנרגיית התנועה נכנסת לקפיץ: מכה = √(קושי × משקל × מהירות²), ועוד המשקל עצמו",
   "math": "½mv² + mgx = ½kx² ,  F = kx",
-  "without": "שום נפילה לא שוברת. רק משקל שמונח קובע."
+  "without": "שום נפילה לא שוברת. רק משקל שמונח קובע.",
+  "source": {
+    "name": "Elastic energy",
+    "link": "https://en.wikipedia.org/wiki/Elastic_potential_energy"
+  }
 }

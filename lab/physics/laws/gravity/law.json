@@ -5,5 +5,9 @@
   "formula": "מהירות למטה גדלה ב־9.81 מטר בשנייה, בכל שנייה",
   "math": "v ← v + g·Δt ,  g = 9.81",
   "without": "הכול נשאר באוויר. שום דבר לא נוגע, ולכן גם לא נשבר.",
-  "most": 3
+  "most": 3,
+  "source": {
+    "name": "Gravity of Earth",
+    "link": "https://en.wikipedia.org/wiki/Gravity_of_Earth"
+  }
 }

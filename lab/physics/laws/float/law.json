@@ -5,5 +5,9 @@
   "formula": "דחיפה למעלה = נפח שמתחת למים × משקל המים",
   "math": "F = ρ·V·g",
   "without": "עץ שוקע כמו ברזל.",
-  "most": 2
+  "most": 2,
+  "source": {
+    "name": "Archimedes’ principle",
+    "link": "https://openstax.org/books/college-physics-2e/pages/11-7-archimedes-principle"
+  }
 }

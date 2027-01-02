@@ -10,6 +10,8 @@
 
 **הבסיס:** מספר פרוד. נמדד בבני אדם ובחיות בכל גודל.
 
+**המקור:** [Transition from walking to running](https://en.wikipedia.org/wiki/Transition_from_walking_to_running)
+
 **איך זה כתוב אצלנו:** ממנו יוצאים אורך הצעד, הקצב, ומתי עוברים לריצה.
 
 **בלעדיו:** ילד הולך בצעדים של מבוגר.

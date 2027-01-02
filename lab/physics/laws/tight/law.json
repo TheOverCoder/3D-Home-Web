@@ -1,0 +1,13 @@
+{
+  "name": "מתיחה לוחצת",
+  "kind": "nature",
+  "says": "בד מתוח סביב גוף לוחץ פנימה, ויותר במקום שבו הוא מתעקל חזק.",
+  "formula": "לחץ = המתיחה × כמה היא מתעקלת. הבד והגוף נחים במקום שבו האנרגיה של שניהם יחד הכי קטנה",
+  "math": "p = T·κ ,  min ½k(l − l₀)²/l₀ + ½K·d²",
+  "without": "חגורה וגומי מונחים על הגוף ולא לוחצים עליו, בכל מידה.",
+  "most": 3,
+  "source": {
+    "name": "Young–Laplace equation",
+    "link": "https://en.wikipedia.org/wiki/Young%E2%80%93Laplace_equation"
+  }
+}

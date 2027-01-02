@@ -12,8 +12,9 @@ import { cm } from './shape'
 const [KG, FEET] = [58, 0.7]
 /** how fast the push grows (newtons a second), and how fast they go with it (metres a second) */
 const [GROWS, GOES] = [110, 0.5]
-/** from the middle of the body to the hands */
-const REACH = 0.47
+/** from the middle of the body to the hands; and who is to push hard stands farther back and leans in, so that their weight
+ *  pushes too: by the lever, push × height of the hands = weight × how far back. More than so much the arms do not reach */
+const [REACH, BACK] = [0.42, 0.2]
 const FROM = 1
 type What = { kind: string; says: string; floor: MatterId; kg: number; wide: number; tall: number; at: number; does: 'slides' | 'falls' | 'stays'; look: string }
 const KINDS: What[] = [
@@ -35,6 +36,7 @@ const pushes = (k: number): PeopleScene => {
     o.does === 'stays' ? 5 : 4.6,
     [{ body: 'slim', says: 'plain', how: { act: 'push' } }],
     ([a]) => {
+      const back = REACH + Math.min(BACK, (Math.min(PHYS.wood.stick, PHYS[o.floor].stick) * o.kg * o.at) / KG)
       const w = new World([
         { id: 'floor', is: o.floor, kg: 1, size: [3, 0.1, 0.8], at: [1.2, -0.1, 0], held: true, earth: true },
         { id: 'it', is: 'wood', kg: o.kg, size: [hw, hh, 0.35], at: [hw, hh, 0], touch: 900 },
@@ -42,7 +44,7 @@ const pushes = (k: number): PeopleScene => {
       const it = w.of('it')
       const [at, force, face] = [new Vector3(-hw, o.at - hh, 0), new Vector3(), new Vector3()]
       a.mover.ground = 'leads'
-      Object.assign(a.mover.place, { x: -REACH, z: 0, yaw: Math.PI / 2 })
+      Object.assign(a.mover.place, { x: -back, z: 0, yaw: Math.PI / 2 })
       let [t, f, went, easy, n, lean, was] = [0, 0, 0, 0, 0, 0, 0]
       const start = it.at.x
       const turned = () => Math.acos(Math.min(1, new Vector3(0, 1, 0).applyQuaternion(it.q).y)) * (180 / Math.PI)
@@ -54,7 +56,8 @@ const pushes = (k: number): PeopleScene => {
           // (what falls over is let go of)
           const on = t > 0.15 && over < 9
           for (const s of [0, 1]) a.mover.meets[s] = on ? { at: [face.x - 0.012, face.y, s ? 0.17 : -0.17], palm: [1, 0, 0], w: Math.min(1, (t - 0.15) / 0.5), fi: 0.05, sw: 0.35 } : null
-          a.mover.go(on && t > FROM ? Math.max(0, it.v.x + 2 * (face.x - REACH - a.mover.place.x)) : 0)
+          // (once it goes she comes nearer: on the way the back is not bent so far)
+          a.mover.go(on && t > FROM ? Math.max(0, it.v.x + 2 * (face.x - (went ? REACH : back) - a.mover.place.x)) : 0)
         },
         meets: {
           looks: { it: o.look, floor: 'board' },
@@ -79,9 +82,9 @@ const pushes = (k: number): PeopleScene => {
           const mu = Math.min(A.grip, B.grip)
           const holds = Math.min(A.stick, B.stick) * o.kg * G
           const tips = (o.kg * G * hw) / o.at
-          const far = it.at.x - start
+          const moved = it.at.x - start
           if (o.does === 'stays')
-            return [{ says: `הוא לא זז: צריך ${newtons(holds)}, והרגליים שלה מחזיקות ${newtons(FEET * KG * G)}`, ok: far < 0.01 && far > -0.01, got: `זז ${cm(far)}`, needs: ['grip', 'start'] }]
+            return [{ says: `הוא לא זז: צריך ${newtons(holds)}, והרגליים שלה מחזיקות ${newtons(FEET * KG * G)}`, ok: Math.abs(moved) < 0.01, got: `זז ${cm(moved)}`, needs: ['grip', 'start'] }]
           if (o.does === 'falls')
             return [
               { says: `הוא מתחיל להתהפך בערך ב־${newtons(tips)}, כמו בנוסחה`, ok: near(lean, tips, 0.25), got: lean ? newtons(lean) : 'לא התהפך', needs: ['gravity', 'turn'] },
@@ -90,7 +93,7 @@ const pushes = (k: number): PeopleScene => {
           return [
             { says: `הוא מתחיל לזוז בערך ב־${newtons(holds)}, כמו בנוסחה`, ok: near(went, holds, 0.15), got: went ? newtons(went) : 'לא זז', needs: ['gravity', 'grip', 'start'] },
             { says: `ואז מספיקים ${newtons(mu * o.kg * G)} כדי להמשיך`, ok: n > 0 && near(easy / n, mu * o.kg * G, 0.1), got: n ? newtons(easy / n) : 'לא זז', needs: ['gravity', 'grip'] },
-            { says: 'הוא מחליק ולא מתהפך', ok: far > 0.5 && turned() < 4, got: `זז ${cm(far)}, נטוי ${turned().toFixed(1)} מעלות`, needs: ['contact'] },
+            { says: 'הוא מחליק ולא מתהפך', ok: moved > 0.5 && turned() < 4, got: `זז ${cm(moved)}, נטוי ${turned().toFixed(1)} מעלות`, needs: ['contact'] },
           ] // prettier-ignore
         },
       }

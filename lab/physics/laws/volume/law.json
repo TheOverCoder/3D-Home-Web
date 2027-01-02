@@ -4,5 +4,9 @@
   "says": "מה שמלא נשאר מלא: נלחץ כאן, יוצא שם.",
   "formula": "הנפח עכשיו = הנפח כשנוצר. כל פינה זזה בכיוון שמחזיר את מה שחסר",
   "math": "V = V₀ ,  Δx = −C·∇C ÷ Σ|∇C|²",
-  "without": "שק מלא נמעך כמו שקית ריקה, וכשהוא רך מאוד הוא מתהפך ועובר דרך עצמו."
+  "without": "שק מלא נמעך כמו שקית ריקה, וכשהוא רך מאוד הוא מתהפך ועובר דרך עצמו.",
+  "source": {
+    "name": "Position Based survey (Bender)",
+    "link": "https://animation.rwth-aachen.de/media/papers/2014-CGF-Position_Based_Survey.pdf"
+  }
 }
