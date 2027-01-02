@@ -7,7 +7,7 @@ const farthest = (each: number) => {
   let far = 0
   for (let t = 0; t < 3; t += 1 / each) {
     s.step(1 / each)
-    if (t > 0.5) far = Math.max(far, ...s.actors[0].sway.locks!.look().tips.map((q) => q.length()))
+    if (t > 0.5) far = Math.max(far, ...s.actors[0].sway.hair.tips.map((q) => q.length()))
   }
   return far
 }

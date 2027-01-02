@@ -72,22 +72,23 @@ function drawn(m: Material, u: Uniforms, last: number, depth: boolean) {
     swap('begin_vertex', 'vec3 transformed = at; vLook = vec4( look.yz, position.y, down ); vAo = r1.w;')
     // (a band is round: its normal leans to its edges)
     swap('project_vertex', `${project} vWay = tv; vNormal = normalize( vNormal + sv * position.y * 0.55 ); gl_Position = projectionMatrix * mvPosition;`)
-    s.fragmentShader = `uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uTie; uniform float uWet; uniform float uShine; varying vec4 vLook; varying vec3 vWay; varying float vAo;\n${s.fragmentShader}`
-      .replace(
-        '#include <color_fragment>',
-        'vec3 own = mix( uRoot, uTip, smoothstep( 0.15, 1.0, vLook.w ) * 0.75 ) * ( 0.72 + 0.56 * vLook.x ); own = vLook.y < -0.5 ? uTie : mix( own, vec3( 0.5, 0.485, 0.455 ), vLook.y ) * mix( 1.0, 0.55, uWet ); diffuseColor.rgb = own;',
-      )
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
-      // (light on a hair lies across it, in two bands: one white, from its skin, and one in its own colour, from within: Marschner 2003, as Scheuermann draws it)
-      .replace(
-        '#include <aomap_fragment>',
-        `reflectedLight.indirectDiffuse *= vAo; reflectedLight.directDiffuse *= mix( vAo, 1.0, 0.35 ); reflectedLight.directSpecular *= 0.1 * vAo * uShine; reflectedLight.indirectSpecular *= 0.3 * vAo * uShine;
+    s.fragmentShader =
+      `uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uTie; uniform float uWet; uniform float uShine; varying vec4 vLook; varying vec3 vWay; varying float vAo;\n${s.fragmentShader}`
+        .replace(
+          '#include <color_fragment>',
+          'vec3 own = mix( uRoot, uTip, smoothstep( 0.15, 1.0, vLook.w ) * 0.75 ) * ( 0.72 + 0.56 * vLook.x ); own = vLook.y < -0.5 ? uTie : mix( own, vec3( 0.5, 0.485, 0.455 ), vLook.y ) * mix( 1.0, 0.55, uWet ); diffuseColor.rgb = own;',
+        )
+        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;')
+        // (light on a hair lies across it, in two bands: one white, from its skin, and one in its own colour, from within: Marschner 2003, as Scheuermann draws it)
+        .replace(
+          '#include <aomap_fragment>',
+          `reflectedLight.indirectDiffuse *= vAo; reflectedLight.directDiffuse *= mix( vAo, 1.0, 0.35 ); reflectedLight.directSpecular *= 0.1 * vAo * uShine; reflectedLight.indirectSpecular *= 0.3 * vAo * uShine;
         #if NUM_DIR_LIGHTS > 0
         { vec3 l = directionalLights[ 0 ].direction; vec3 h = normalize( l + normalize( vViewPosition ) ); float lit = smoothstep( -0.1, 0.5, dot( normal, l ) ) * vAo;
           float a = dot( normalize( vWay + normal * ( 0.1 + 0.25 * ( vLook.x - 0.5 ) ) ), h ); float b = dot( normalize( vWay - normal * 0.18 ), h );
-          reflectedLight.directSpecular += ( vec3( 0.05 + 0.12 * uWet ) * pow( max( 0.0, 1.0 - a * a ), 40.0 ) + own * 0.22 * pow( max( 0.0, 1.0 - b * b ), 12.0 ) ) * lit * uShine * directionalLights[ 0 ].color; }
+          reflectedLight.directSpecular += ( mix( vec3( 0.05 ), own * 0.35 + 0.03, uWet ) * pow( max( 0.0, 1.0 - a * a ), 40.0 ) + own * 0.22 * pow( max( 0.0, 1.0 - b * b ), 12.0 ) ) * lit * uShine * directionalLights[ 0 ].color; }
         #endif`,
-      )
+        )
   }
   m.customProgramCacheKey = () => `hair ${last} ${depth}`
 }

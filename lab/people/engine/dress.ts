@@ -99,7 +99,7 @@ export function anyone(
   const { age } = figure
   const kid = age < 14
   const all = [...cards.values()]
-  const { skin, depth, hair, tips, tone, eye, grows } = coloursBy(d, roots, age)
+  const { skin, depth, hair, tips, white, tone, eye, grows } = coloursBy(d, roots, age)
   const face = faceBy(d, roots, age)
   const rest = 0.14 + r() * 0.34
   const parts: Parts = {}
@@ -129,6 +129,7 @@ export function anyone(
         eye,
         hair,
         tips,
+        ...(white ? { white } : {}),
         face,
         rest: { smileL: rest, smileR: rest * (0.8 + r() * 0.2) },
         parts: {},

@@ -994,6 +994,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const low = Math.max(style.low ?? 0, 0.1, ...(style.ties ?? []).map((t) => (t.as === 'tail' || t.as === 'plait' ? t.long - t.at[1] : 0)))
     const solids = solidsOf(P, N, I.subarray(0, bare), BI, BW, (v) => lies.has(v), mid[1] - (low * (1 + 0.32 * Math.max(0, r.comb?.long ?? 0)) + 0.05) * size)
     hairs = grow(style, solids, mid, size, 7, {
+      tall: shape.tall,
       long: r.comb?.long,
       full: r.comb?.full,
       white: r.white,

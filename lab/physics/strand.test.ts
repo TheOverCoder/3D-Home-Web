@@ -19,7 +19,7 @@ const go = (s: Strand, secs: number, each?: (t: number) => void, solid?: Solid) 
   }
   return s
 }
-const tip = (s: Strand) => [...s.x.slice(-3)]
+const tip = (s: Strand) => s.x.slice(-3)
 /** how long from one way through the middle to the next but one */
 const times = (s: Strand, secs: number, mid: number, axis: number, each?: (t: number) => void) => {
   const over: number[] = []
@@ -186,4 +186,38 @@ it('a hair that is drawn over a bar is held by it (Euler’s rope, e^(μπ), and
     }, bar) // prettier-ignore
     near(sum / k / (KG * G) + a - way * 0.015, T, 0.06, `${way}`)
   }
+})
+it('what comes at a hair quickly takes it along and never goes through it; what was in it already comes out slowly', () => {
+  const s = new Strand(12, 0.3, EI, GJ, KG)
+  // (a wall that faces x, and goes that way three metres a second)
+  let [face, goes] = [-0.002, 0]
+  const wall: Solid = (x, _y, _z, out) => {
+    out.set([1, 0, 0, goes, 0, 0])
+    return x - face
+  }
+  const from = (x: number) => {
+    s.root.set([x, 0, 0])
+    s.from.set([x, s.l, 0])
+  }
+  from(0)
+  s.put()
+  let deep = 0
+  for (let t = 0; t < 12; t++) {
+    goes = 3 / 60
+    face += goes
+    from(face + 0.002)
+    s.step(1 / 60, wall)
+    for (let i = 1; i <= s.n; i++) deep = Math.max(deep, face - s.x[3 * i])
+  }
+  expect(deep).toBeLessThan(0.0005)
+  // (and now the wall is all at once two centimetres further on)
+  goes = 0
+  s.v.fill(0)
+  face += 0.02
+  from(face + 0.002)
+  const was = Array.from({ length: s.n }, (_, i) => s.x[3 * i + 3])
+  s.step(1 / 60, wall)
+  for (let i = 6; i < s.n; i++) expect(s.x[3 * i + 3] - was[i]).toBeLessThan(0.02)
+  go(s, 0.5, () => {}, wall)
+  for (let i = 1; i <= s.n; i++) expect(face - s.x[3 * i]).toBeLessThan(0.0005)
 })

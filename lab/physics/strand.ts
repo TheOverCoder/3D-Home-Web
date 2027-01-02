@@ -48,6 +48,8 @@ export class Strand {
   readonly pulls: Float64Array
   /** how nearly each piece is as long as it is (of its length), and how many times the lengths and what it lies on are asked in turn */
   exact = 1e-7
+  /** it does not grow longer (a trial may take that away) */
+  keeps = true
   rounds = 12
   private readonly y: Float64Array
   private readonly P: Float64Array
@@ -160,6 +162,7 @@ export class Strand {
   lost = 0
   /** Every piece as long as it is, by a pull along the way it lay; a curl only no longer. */
   private lengths() {
+    if (!this.keeps) return
     const { n, l, y, pull, curl } = this
     const { went, held } = this
     went.set(y)
@@ -244,12 +247,15 @@ export class Strand {
       const [u, v, w] = [told[j], told[j + 1], told[j + 2]]
       // (the thing is asked where it will be at the step's end: the way it still has to go, and goes in this part, is taken off)
       const at = u * a + v * b + w * c
-      const d = told[j + 3] === -9 ? 9 : at - told[j + 3] + left * (u * told[j + 4] + v * told[j + 5] + w * told[j + 6])
+      const goes = u * told[j + 4] + v * told[j + 5] + w * told[j + 6]
+      const d = told[j + 3] === -9 ? 9 : at - told[j + 3] + left * goes
       flat[k] = u
       flat[k + 1] = v
       flat[k + 2] = w
-      // (what is in it already comes out at its leisure: to be thrown out would be a speed nobody gave it)
-      flat[k + 3] = at - Math.max(d, -OUT * h)
+      // (what is in it already comes out at its leisure: to be thrown out would be a speed nobody gave it. What a thing that comes
+      // at it pushes is pushed all the way)
+      const was = Math.min(0, d + goes / parts)
+      flat[k + 3] = at - (d - was) - Math.max(was, -OUT * h)
       for (let t = 4; t < 7; t++) flat[k + t] = told[j + t] / parts
       flat[k + 7] = told[j + 7]
     }

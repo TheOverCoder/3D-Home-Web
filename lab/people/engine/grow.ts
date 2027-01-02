@@ -3,7 +3,7 @@ import { hairline, onSkull } from '../hair'
 import { skull } from '../head'
 import { mix, norm, smooth, type V3 } from '../sdf'
 import { bendOf, HAIR, Strand, twistOf, weighs } from '../../physics/strand'
-import { wetHair } from '../../physics/water'
+import { wetHair, whiteHere } from '../../physics/water'
 import { G } from '../../physics/formulas'
 import type { Cut } from './cuts'
 import { Solid, type Raw } from './solid'
@@ -112,9 +112,18 @@ export function grow(
   mid: V3,
   size: number,
   seed: number,
-  o: { long?: number; full?: number; white?: number; hat?: (p: V3) => { p: V3; in: number } } = {},
+  o: {
+    /** how big they will be drawn, of how they are made */ tall?: number
+    long?: number
+    full?: number
+    white?: number
+    hat?: (p: V3) => { p: V3; in: number }
+    /** only so many guides, and nothing to draw */ only?: number
+  } = {},
 ): Grown {
   const r = dice(seed * 7919 + 13)
+  // (in their own metres it is as if weight were so many times more: what it does against stiffness goes by the length's cube)
+  const g0 = G * (o.tall ?? 1) ** 3
   const line = hairline({ high: 0.002, ...q.line })
   const out = (p: V3): V3 => [mid[0] + p[0] * size, mid[1] + p[1] * size, mid[2] + p[2] * size]
   const [part, full] = [q.part ?? 0, 1 + 0.8 * (o.full ?? 0)]
@@ -151,7 +160,8 @@ export function grow(
     const n = norm(t.out)
     return { ...t, w: add(w.p, w.n, 0.7 * (t.as === 'bun' ? 0.006 : t.r) * size), n, long: t.long * (t.as === 'bun' || t.as === 'puff' ? 1 + 0.3 * (o.full ?? 0) : by), guide: -1 }
   })
-  const loose = q.low !== undefined ? roots(GUIDES, line, r, 0.1).filter((p) => !ties.length || p[1] < q.above!) : q.fringe !== undefined ? roots(GUIDES * 3, line, r, 0.1).filter(fringed) : []
+  const loose =
+    q.low !== undefined ? roots(o.only ?? GUIDES, line, r, 0.1).filter((p) => !ties.length || p[1] < q.above!) : q.fringe !== undefined ? roots(GUIDES * 3, line, r, 0.1).filter(fringed) : []
   const hangs = ties.filter((t) => t.as === 'tail' || t.as === 'plait')
   const many = loose.length + hangs.length
   const ends = new Float32Array(many)
@@ -187,6 +197,7 @@ export function grow(
     }
     s.put((i) => pts[i])
     s.rub = 9
+    s.g = g0
     for (let t = 0; t < 110; t++) s.step(1 / 50, solid)
     guides.set(s.x, g * (N + 1) * 3)
     ends[g] = L
@@ -217,6 +228,8 @@ export function grow(
       return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)))
     }) as V3
   }
+  const hangsBy = { guides, from, long: ends, thick, pieces, curl: q.curl ?? null, solids: solids.map((s) => ({ bone: s.bone, raw: s.solid.raw() })), mid }
+  if (o.only) return { ...hangsBy, k: 0, under: 0, fine: 0, at: new Float32Array(), out: new Uint8Array(), look: new Float32Array(), of: new Float32Array(), rows: new Float32Array(), tie: [0, 0, 0] }
   // ── how long a hair's line is drawn, and how many of them ──
   const stand = q.stand
   const longest = Math.max(stand ? Math.max(stand.top, stand.side) * by : 0, ...Array.from(ends, (v, g) => (thick[g] ? 0.1 : v / size)))
@@ -234,11 +247,11 @@ export function grow(
   const whites = (p: V3, over = true) => {
     const place = smooth(-0.06, 0.05, p[2]) * smooth(0.03, 0.06, Math.abs(p[0])) * 0.7 + 0.3 * smooth(-0.06, 0.05, p[2])
     const own = r()
-    const share = Math.min(1, (o.white ?? 0) * (0.55 + 0.9 * place))
+    const share = whiteHere(o.white ?? 0, place)
     // (a broad one stands for so many that it has just its share)
     return over && share ? whiteOf(share, own) : share
   }
-  const wide = (over: boolean) => (over ? 0.00115 * (0.7 + 0.6 * r()) : 0.0085) * size
+  const wide = (over: boolean) => (over ? 0.00115 * (0.7 + 0.6 * r()) : q.curl ? 0.0055 : 0.0085) * size
 
   // ── what grows on the head: each from its own place ──
   type Kind = { tie: number; side: number; brow: boolean }
@@ -260,7 +273,7 @@ export function grow(
     if (db > 8) b = a
     return { a, b, w: db > 8 || da + db < 1e-9 ? 0 : da ** 4 / (da ** 4 + db ** 4) }
   }
-  const sheer = (G * weighs(HAIR)) / (2 * bendOf(HAIR))
+  const sheer = (g0 * weighs(HAIR)) / (2 * bendOf(HAIR))
   const core = out([0, 0.03, -0.012])
   /** (in a hat it lies close to the head) */
   const covered = (c: V3): V3 => {
@@ -657,14 +670,7 @@ export function grow(
     look: new Float32Array(all.length * 4),
     of: new Float32Array(all.length * 3),
     rows: Float32Array.from(rows),
-    guides,
-    from,
-    long: ends,
-    thick,
-    pieces,
-    curl: q.curl ?? null,
-    solids: solids.map((s) => ({ bone: s.bone, raw: s.solid.raw() })),
-    mid,
+    ...hangsBy,
     tie: [0.5, 0.1, 0.1],
   }
   for (const [i, h] of all.entries()) {

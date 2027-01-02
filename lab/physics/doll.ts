@@ -1,8 +1,14 @@
-import { Skeleton, type Bone } from 'three'
+import { Skeleton, Vector3, type Bone } from 'three'
 import { mannequin } from '../engines/motion/figure'
 import { BONES } from '../people/bones'
+import { skull } from '../people/head'
 import { shapeOf } from '../people/engine/people'
 import { amounts, baseBody, bend, fieldsOf, jointsOf, MIDDLE } from '../people/engine/shape'
+import { CUTS } from '../people/engine/cuts'
+import { grow } from '../people/engine/grow'
+import { Skin } from '../people/engine/skin'
+import { Solid } from '../people/engine/solid'
+import { Hairs } from '../people/engine/strands'
 import { Sway } from '../people/engine/sway'
 
 // Who the laws are measured on where nobody is drawn: the bones and the round of a body, a plain skirt's cloth as points and a
@@ -44,7 +50,26 @@ function corner(m: Mesh, x: number, y: number, z: number, w: readonly (readonly 
     m.BW.push(Math.round((w[t]?.[1] ?? 0) * 255))
   }
 }
-export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0) {
+/** Where the middle of a head is. */
+export const headOf = ({ head }: Parameters<typeof Skin.plain>[0]): [number, number, number] => {
+  const [at, was] = [baseBody.headAt, jointsOf(MIDDLE).head]
+  return [head[0] + at[0] - was[0], head[1] + at[1] - was[1], head[2] + at[2] - was[2]]
+}
+/** What hair lies on where nobody is drawn: a skull, and the round of a neck, a chest and two arms. */
+export function roundOf(joints: Parameters<typeof Skin.plain>[0]) {
+  const skin = Skin.plain(joints)
+  skin.still()
+  const x = new Vector3()
+  return (['head', 'neck', 'chest', 'armL', 'armR'] as const).map((id) => {
+    const [a, b, c] = id === 'head' ? headOf(joints) : joints[id]
+    const mid = new Vector3(a, b, c)
+    return {
+      bone: id,
+      solid: Solid.by((p, q, r) => (id === 'head' ? skull(p - a, q - b, r - c) : skin.off(x.set(p, q, r), (o) => o === id)), mid.clone().addScalar(-0.24), mid.clone().addScalar(0.24), 0.012),
+    }
+  })
+}
+export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0, style = '') {
   const shape = shapeOf(BODIES[who])
   const m = mannequin(shape, 0.12, {})
   const { joints } = m.info
@@ -75,15 +100,19 @@ export function doll(who: keyof typeof BODIES, cut: Cut | null, hair = 0) {
       for (let t = 0; t <= 1; t += 0.05)
         for (let a = 0; a < 6.2; a += 0.5) limbs.push(p[0] + (q[0] - p[0]) * t + Math.sin(a) * (r0 + (r1 - r0) * t), p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t + Math.cos(a) * (r0 + (r1 - r0) * t))
   const legs = given(limbs)
-  // (hair: a ring of locks from the crown down, as long as it is asked)
+  // (hair: of single hairs, as the style has it, on a round head; or a ring of locks from the crown down, as long as it is asked)
   const locks = mesh()
   const [hx, hy, hz] = joints.head
-  if (hair)
+  const single = hair ? CUTS[style] : undefined
+  if (hair && !single)
     for (let a = 0.6; a < Math.PI * 2 - 0.6; a += 0.2)
       for (let d = 0; d <= hair; d += 0.02) corner(locks, hx + Math.sin(a) * 0.1, hy + 0.1 - d, hz - 0.02 + Math.cos(a) * 0.1, [[BONES.indexOf('head'), 1]])
   const [c, l] = [cloth, locks].map((q) => ({ P: Float32Array.from(q.P), BI: Uint8Array.from(q.BI), BW: Uint8Array.from(q.BW) }))
   const sway = new Sway(new Uint8Array(locks.P.length + 4 * locks.at.length))
-  if (hair) sway.add(locks.at, l.P, l.BI, l.BW, [hx, hy, hz - 0.02], (_, y) => (y < hy + 0.09 ? 1 : 0), joints, 1)
+  if (locks.at.length) sway.add(locks.at, l.P, l.BI, l.BW, [hx, hy, hz - 0.02], (_, y) => (y < hy + 0.09 ? 1 : 0), joints, 1)
+  if (single) {
+    sway.hairs = new Hairs(grow(single, roundOf(joints), headOf(joints), 1, 7, { tall: m.info.tall, only: 14 }))
+  }
   const h = { at: cloth.at, legs, ...c, joints }
   if (cut) sway.hang(h)
   sway.bonesNow()

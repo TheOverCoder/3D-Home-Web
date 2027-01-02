@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3, type Skeleton } from 'three'
 import { BONES } from '../bones'
 import { mix, smooth, type V3 } from '../sdf'
 import { bendOf, HAIR, twistOf, weighs, type Strand } from '../../physics/strand'
-import { dries, wetHair } from '../../physics/water'
+import { wetHair } from '../../physics/water'
 import { G } from '../../physics/formulas'
 import { much, on } from '../../physics/switch'
 import { among, N, pileAt, strand, type Grown } from './grow'
@@ -14,8 +14,8 @@ import { Moving, Solid } from './solid'
 /** how much of its swing a lock loses a second, and how hard the air drags at it (ours: one hair alone is dragged some twenty times
  *  more, but in a lock it is behind the others) */
 const [RUB, AIR] = [2.2, 1.1]
-/** seconds for a head of hair to lose its water in a room (one to four hours) */
-export const DRIES = 2 * 3600
+/** slower than this (metres a second) it hardly moves */
+const CALM = 0.06
 
 const STILL = new Quaternion()
 const [A, B, Q, H] = [new Vector3(), new Vector3(), new Quaternion(), new Quaternion()]
@@ -24,7 +24,7 @@ const [A, B, Q, H] = [new Vector3(), new Vector3(), new Quaternion(), new Quater
 export class Hairs {
   readonly go: Float32Array<ArrayBuffer>
   fresh = true
-  /** 0 dry, 1 soaked */
+  /** 0 dry, 1 soaked (whoever stands them in the rain says: place/weather.ts) */
   wet = 0
   private was = 0
   private left = 0
@@ -93,7 +93,8 @@ export class Hairs {
   step(s: Skeleton, dt: number, wind: Vector3) {
     if (this.fresh) this.put(s)
     const h = Math.min(0.25, this.left + Math.max(0, dt))
-    if (h < 1 / 240) {
+    // (while all but breathes, every second frame is enough)
+    if (h < 1 / 240 || (h < 1 / 35 && this.calm && !wind.lengthSq() && !this.fresh && this.stays(s))) {
       this.left = h
       return
     }
@@ -103,8 +104,9 @@ export class Hairs {
     this.fresh = false
     const [falls, keeps, air, hard, solid] = [much('gravity'), much('inertia'), much('air'), much('stiff'), on('contact')]
     const blows = much('wind') * wind.length()
-    if (Math.abs(this.wet - this.was) > 0.02 || (this.wet === 0) !== (this.was === 0)) {
-      const w = wetHair(HAIR, (this.was = this.wet))
+    const wet = on('wet') ? this.wet : 0
+    if (Math.abs(wet - this.was) > 0.02 || (wet === 0) !== (this.was === 0)) {
+      const w = wetHair(HAIR, (this.was = wet))
       for (const q of this.list) [q.EI, q.GJ, q.kg] = [bendOf(w), twistOf(w), weighs(w)]
     }
     const ei = bendOf(wetHair(HAIR, this.was)) * hard
@@ -121,6 +123,7 @@ export class Hairs {
       q.root.set([A.x, A.y, A.z])
       q.from.set([B.x, B.y, B.z])
       q.EI = ei
+      q.keeps = on('length')
       q.g = G * falls
       q.rub = RUB
       q.air = AIR * air
@@ -131,11 +134,16 @@ export class Hairs {
       this.thick = thick[g] * this.size
       q.step(h, solid ? this.solid : undefined)
     }
+    this.calm = this.list.every((q) => q.v.every((v) => Math.abs(v) < CALM))
     this.tell()
   }
-  /** It dries for so long in such air (degrees, and how damp: 0 to 1). */
-  dry(secs: number, c = 20, damp = 0.5) {
-    this.wet = dries(this.wet, secs, DRIES, c, damp)
+  private calm = false
+  /** The head has not moved by half a millimetre since the last step. */
+  private stays(s: Skeleton) {
+    const b = BONES.indexOf('head')
+    const [a, e] = [this.m2.multiplyMatrices(s.bones[b].matrixWorld, s.boneInverses[b]).elements, this.m.elements]
+    for (let k = 0; k < 16; k++) if (Math.abs(a[k] - e[k]) > (k < 12 ? 0.003 : 0.002)) return false
+    return true
   }
   /** What the drawing needs: at each point of each row, how it turned and where to. */
   private tell() {

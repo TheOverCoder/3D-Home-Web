@@ -307,13 +307,13 @@ describe('getting dressed', () => {
   })
   it('whoever was made before is still who they were: what is added takes no throw of theirs', () => {
     // (five hundred of them as they were before a hand could fix a body; without their clothes, hair and ways, which are
-    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise, last when grown women got a build of their own: people.ts, ROWS)
+    // chosen from lists that grow. Anew only when a person is meant to be thrown otherwise, last when going grey came to be white hairs among the brown ones: looks.ts, coloursBy)
     const all = Array.from({ length: 500 }, (_, k) => ({ ...anyone(cards, k * 7919 + 1), parts: 0, moves: 0 })).filter((w) => !w.figure.is)
     expect(
       createHash('sha1')
         .update(JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)))
         .digest('hex'),
-    ).toBe('c95f13fff450720e18354078ed97d86fc2c23418')
+    ).toBe('2f6bceae0465414561ba1aaa230bdb8a4f8a2f83')
   })
   it('a body fixed by hand is laid over the throw before hair and clothes are chosen for it', () => {
     let beards = 0

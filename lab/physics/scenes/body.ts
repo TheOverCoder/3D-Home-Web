@@ -1,4 +1,5 @@
 import type { Object3D, Skeleton, SkinnedMesh } from 'three'
+import { dries } from '../water'
 import { shareOf, strongOf } from '../../../src/life/load'
 import { usual } from '../../engines/base/rows'
 import type { Mannequin } from '../../engines/motion/figure'
@@ -40,7 +41,7 @@ export type PeopleScene = Omit<Scene<People>, 'make'> & {
 }
 
 const dolled = (p: Part): Body => {
-  const { m, skeleton, sway } = doll(p.body, p.cut ? CUT[p.cut] : null, p.hair)
+  const { m, skeleton, sway } = doll(p.body, p.cut ? CUT[p.cut] : null, p.hair, p.says.slice(5))
   return { who: m, root: m.root, skeleton, sway }
 }
 /** `meets`: things that fall and roll round the first of them, who is one of them (../../engines/motion/struck.ts) */
@@ -209,6 +210,8 @@ export const HANDS = [pats(0.25, 'הנחה', 0), pats(0.07, 'טפיחה', 2)]
 
 const hairs = (hair: number, style: string, kind: string, k: number) => people(k ? `hair-${k}` : 'hair', 'שיער', 'היא זזה הצידה ונעצרת, ואחר כך באה רוח מהצד. כל השיער זז: השורש מעט, הקצה הרבה.', 6, [{ body: 'slim', hair, says: style, how: {} }], ([a]) => {
   let [blown, apart, far, deep] = [0, 0, 0, 0]
+  let sank: number[] = []
+  let sways: number[][] = []
   let back: number[] = []
   let on: number[] = []
   return {
@@ -217,10 +220,14 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
       a.sway.wind.set(t > 3.6 ? 10 : 0, 0, 0)
     },
     after: (t) => {
-      const q = a.sway.locks!.look()
+      const q = a.sway.hair
       const x = q.tips.map((v) => v.x)
+      if (t < 0.3) sank = q.tips.map((v, k) => Math.max(sank[k] ?? 0, v.length()))
       if (t > 0.8 && t < 1.3) on = x.map((v, k) => Math.max(on[k] ?? 0, v))
-      if (t > 2.9 && t < 3.6) back = q.tips.map((v, k) => Math.max(back[k] ?? 0, v.length()))
+      if (t > 2.9 && t < 3.6) {
+        back = q.tips.map((v, k) => Math.max(back[k] ?? 0, v.length()))
+        sways = x.map((v, k) => [Math.min(sways[k]?.[0] ?? 9, v), Math.max(sways[k]?.[1] ?? -9, v)])
+      }
       if (t > 4.6) {
         blown = Math.max(blown, x.reduce((s, v) => s + v, 0) / x.length)
         apart = Math.max(apart, Math.max(...x) - Math.min(...x))
@@ -229,21 +236,43 @@ const hairs = (hair: number, style: string, kind: string, k: number) => people(k
       deep = Math.max(deep, q.deep * 1000)
     },
     claims: () => {
+      const mid = (l: number[]) => [...l].sort((p, q) => p - q)[l.length >> 1]
       const go = on.filter((v) => v > hair / 20).length
-      const home = back.filter((v) => v < 0.012).length
+      const quiet = Math.max(...sways.map(([p, q]) => q - p))
       return [
-        { says: 'כשהראש נעצר השיער ממשיך', ok: go >= on.length * 0.9, got: `${go} קווצות מתוך ${on.length}`, needs: ['inertia'] },
-        { says: 'הוא חוזר למקום ונרגע (קווצה שעברה את הכתף יכולה להישאר עליה)', ok: home >= back.length * 0.8, got: `${home} קווצות מתוך ${back.length}`, needs: hair > 0.2 ? ['gravity', 'air'] : [] },
-        { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind'] },
-        ...(hair < 0.2 ? [{ says: 'הוא קצר וקשיח, והרוח מזיזה אותו רק קצת', ok: blown < hair * 0.35, got: `${Math.round((blown / hair) * 100)}% מהאורך שלו`, needs: ['gravity', 'stiff'] as const }] : []),
-        // (measured from where it is held, up to 6 mm off them: at most 4 mm in)
+        { says: 'כשהראש נעצר השיער ממשיך (חוץ ממה שהכתף מחזיקה)', ok: go >= on.length / 2, got: `${go} שערות מתוך ${on.length}`, needs: ['inertia'] },
+        { says: 'הוא נרגע ותלוי למטה (שערה שעברה את הכתף נשארת עליה)', ok: mid(back) < 0.09 && quiet < 0.03, got: `${cm(mid(back))} מהמקום שלו, עוד זז ${cm(quiet)}`, needs: ['gravity'] },
+        { says: 'הרוח לוקחת אותו הצידה ומפזרת אותו', ok: blown > 0.03 && apart > 0.04, got: `${cm(blown)}, פיזור ${cm(apart)}`, needs: ['wind', 'air'] },
+        ...(hair < 0.2 ? [{ says: 'לפני שהיא זזה הוא עומד כמו שגדל: הקשיחות מחזיקה אותו', ok: mid(sank) < 0.01, got: cm(mid(sank)), needs: ['stiff'] as const }] : []),
         { says: 'הוא לא נכנס לראש ולכתפיים', ok: deep < 10, got: mm(deep), needs: ['contact'] },
-        { says: 'אף קווצה לא נמתחת', ok: far < 1.03, got: `פי ${far.toFixed(2)}`, needs: ['length'] },
+        { says: 'אף שערה לא נמתחת', ok: far < 1.03, got: `פי ${far.toFixed(2)}`, needs: ['length'] },
       ]
     },
   }
 }, { of: 'hair', kind }) // prettier-ignore
-export const HAIRS = [hairs(0.3, 'hair-long', 'ארוך', 0), hairs(0.16, 'hair-bob', 'קארה', 2), hairs(0.3, 'hair-long-curls', 'תלתלים', 3)]
+/** Curls in the rain, and then they dry: two hours in three seconds. */
+const soaks = people('hair-4', 'שיער', 'מים נכנסים לתלתלים: הם כבדים ורכים יותר, נפתחים ויורדים. כשהם מתייבשים הם חוזרים להיות מה שהיו.', 6.5, [{ body: 'slim', hair: 0.3, says: 'hair-long-curls', how: {} }], ([a]) => {
+  let [wet, dry, all] = [0, 0, 0]
+  const low = () => a.sway.hair.tips.reduce((n, v) => n - v.y, 0) / a.sway.hair.tips.length
+  return {
+    each: (t, dt) => {
+      const { hairs } = a.sway
+      if (!hairs) return
+      if (t < 0.8 || t > 2.6) hairs.wet = dries(hairs.wet, (dt * 7200) / 3, 7200)
+      else hairs.wet = Math.min(1, hairs.wet + dt * 3)
+    },
+    after: (t) => {
+      if (t < 0.8) all = low()
+      if (t > 0.8 && t < 2.6) wet = Math.max(wet, low() - all)
+      dry = low() - all
+    },
+    claims: () => [
+      { says: 'רטובים, התלתלים נפתחים ויורדים', ok: wet > 0.03, got: cm(wet), needs: ['wet', 'gravity'] },
+      { says: 'וכשהם יבשים הם שוב תלתלים', ok: wet > 0.03 && Math.abs(dry) < wet / 2, got: `${cm(dry)} מהמקום שלהם`, needs: ['wet'] },
+    ],
+  }
+}, { of: 'hair', kind: 'רטוב' }) // prettier-ignore
+export const HAIRS = [hairs(0.3, 'hair-long', 'ארוך', 0), hairs(0.16, 'hair-bob', 'קארה', 2), hairs(0.3, 'hair-long-curls', 'תלתלים', 3), soaks]
 
 /** How often a left foot comes forward, and how far apart the feet get. */
 function steps(a: Actor) {

@@ -27,6 +27,10 @@ export class Sway {
   hairs: Hairs | null = null
   tress: Tress | null = null
   close = true
+  /** How its tips moved from where the head would have them, the longest any of it is, and the deepest (for a test). */
+  get hair() {
+    return (this.close && this.hairs ? this.hairs : this.locks)!.look()
+  }
   /** Tells of the hair: its corners, the head's own middle and how big it is against the middle one (before `hang`). */
   add(at: number[], P: Float32Array, BI: Uint8Array, BW: Uint8Array, axis: V3, loose: (x: number, y: number, z: number) => number, joints: Hung['joints'], size: number) {
     this.locks = Locks.of(at, P, BI, BW, axis, loose, this.share, BONES.length, joints, size, this.skin)

@@ -48,6 +48,13 @@ export class Solid {
     return r
   }
   raw = (): Raw => ({ lo: this.lo.toArray(), n: this.n, cell: this.cell, d: this.d })
+  /** Of a round that says itself how far a place is from it, in a box. */
+  static by(off: (x: number, y: number, z: number) => number, lo: Vector3, hi: Vector3, cell = 0.01): Solid {
+    const n = [0, 1, 2].map((a) => Math.ceil((hi.getComponent(a) - lo.getComponent(a)) / cell) + 1) as [number, number, number]
+    const s = new Solid(lo, n, cell)
+    for (let z = 0, i = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) s.d[i++] = Math.min(BAND * cell, off(lo.x + x * cell, lo.y + y * cell, lo.z + z * cell))
+    return s
+  }
   /** Of the triangles whose corners `mine` says are of it, where they were made. `at`, `out`: corners and the way out of each. */
   static of(at: ArrayLike<number>, out: ArrayLike<number>, tri: ArrayLike<number>, mine: (v: number) => boolean, cell = 0.01): Solid | null {
     const some: number[] = []

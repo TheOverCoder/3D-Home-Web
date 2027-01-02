@@ -33,6 +33,8 @@ export type Someone = {
   hand?: 'L' | 'R'
   /** swinging: walked for this long (seconds) in this many steps a second before the picture, `walk` its poses */
   swing?: number
+  /** how wet their hair is (0 to 1) */
+  wet?: number
   /** how light a version of them: 0 whole, to 3 (engine/light.ts) */
   light?: number
 }
@@ -90,6 +92,7 @@ let store: Store
         d.root.position.z = 0
         d.root.updateWorldMatrix(true, true)
       }
+      if (d.sway.hairs) d.sway.hairs.wet = q.wet ?? 0
       const t0 = performance.now()
       for (let t = 0; t <= q.swing; t += 1 / 60) {
         at(t)

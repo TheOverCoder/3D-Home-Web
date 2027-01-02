@@ -4,6 +4,7 @@ import { lookOf } from '../../../src/scene/weatherLook'
 import { dice } from '../base/dice'
 import type { SeasonId } from '../../../src/farm/season'
 import { on } from '../../physics/switch'
+import { dries } from '../../physics/water'
 
 // The weather over a place: what falls (one mesh of streaks or flakes that goes with the camera, moved by the graphics card),
 // how wet everything is, and the season on it (snow on what faces the sky, the leaves', the lawn's colour).
@@ -97,12 +98,23 @@ export class Weather {
     this.mesh.visible = false
     into.add(this.mesh)
   }
+  /** How wet what was `wet` is `dt` later: under the sky while it rains it soaks, else it dries by the book. `at`: where (x, z); `all`: how long it takes to dry. */
+  wets(wet: number, dt: number, at?: { x: number; z: number }, all = DRY) {
+    const goal = this.season === 'winter' || !on('wet') ? 0 : this.rain
+    const d = this.dry
+    const [x, z] = d && at ? [at.x - d.at[0], at.z - d.at[1]] : [Infinity, Infinity]
+    const [c, s] = [Math.cos(d?.yaw ?? 0), Math.sin(d?.yaw ?? 0)]
+    const roof = !!d && Math.abs(x * c - z * s) < d.half[0] && Math.abs(x * s + z * c) < d.half[1]
+    if (goal && !roof) return wet + Math.max(-dt / WET, Math.min(dt / WET, goal - wet))
+    const now = dries(wet, dt, all)
+    return now < 0.004 ? 0 : now
+  }
   /** One frame; `dt` real seconds; `eye`: where it is seen from, and which way. `light`: how light the hour is. At once: `dt` Infinity. */
   step(dt: number, eye: THREE.Vector3, ahead: THREE.Vector3, light = 1) {
     const to = (v: number, goal: number, secs: number) => v + Math.max(-dt / secs, Math.min(dt / secs, goal - v))
     const cold = this.season === 'winter'
     this.falls = to(this.falls, this.rain, SOON)
-    this.wet = to(this.wet, cold || !on('wet') ? 0 : this.rain, this.rain ? WET : DRY)
+    this.wet = this.wets(this.wet, dt)
     // (snow lies all winter, and more as it falls)
     this.lies = to(this.lies, cold && this.rain ? 1 : 0, this.rain ? WET : DRY)
     const shown = `${this.season} ${this.lies.toFixed(3)}`

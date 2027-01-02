@@ -38,8 +38,7 @@ export const setOf = (bend: number, own: number, set: number, before: number, no
 /** How much of the hair at a place is white. `age`: years. `place`: 1 at the temples, where it begins, 0 at the back of the head,
  *  where it ends. Each hair is white or not by itself, and stays so: `whiteAt` is its own number, 0 to 1, for life.
  *  (Panhard 2012: 27% of the hair at 45 to 65, the temples first. The line between the years is ours.) */
-export const whiteShare = (age: number, place: number): number => {
-  const all = Math.max(0, Math.min(1, ((age - 30) / 25) * 0.27 + Math.max(0, (age - 55) / 30) * 0.5))
-  return Math.min(1, all * (0.55 + 0.9 * place))
-}
+export const whiteShare = (age: number, place: number): number => whiteHere(Math.max(0, Math.min(1, ((age - 30) / 25) * 0.27 + Math.max(0, (age - 55) / 30) * 0.5)), place)
+/** The same when so much of all the hair is white. */
+export const whiteHere = (all: number, place: number) => Math.min(1, all * (0.55 + 0.9 * place))
 export const isWhite = (own: number, age: number, place: number) => own < whiteShare(age, place)
