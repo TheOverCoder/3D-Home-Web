@@ -4,6 +4,7 @@ import type { V3 } from '../sdf'
 import { Cage, type Hung } from './cage'
 import { Cuffs, type Tube } from './cuff'
 import { Locks } from './locks'
+import { Press } from './press'
 import type { Skin } from './skin'
 import type { Hairs } from './strands'
 import type { Tress } from './tress'
@@ -37,7 +38,7 @@ export class Sway {
   }
   /** The bones the shader reads what swings from: they carry only ways to go, no turn. */
   bonesNow(): Bone[] {
-    for (const q of [this.locks, this.cage, this.cuffs]) if (q) this.bones.push(...q.bones)
+    for (const q of [this.locks, this.cage, this.cuffs, this.press]) if (q) this.bones.push(...q.bones)
     return this.bones
   }
   get some() {
@@ -59,6 +60,11 @@ export class Sway {
     this.cuffs = new Cuffs(tubes, skin, joints, P, BI, BW, this.share, BONES.length + (this.locks?.bones.length ?? 0) + (this.cage?.bones.length ?? 0))
   }
   private cuffs: Cuffs | null = null
+  /** What their arms press in of what they wear (after `ends`); `own`: each corner's (press.ts). */
+  presses(own: Uint8Array, joints: Hung['joints'], BI: Uint8Array) {
+    this.press = new Press(own, joints, BI, BONES.length + [this.locks, this.cage, this.cuffs].reduce((n, q) => n + (q?.bones.length ?? 0), 0))
+  }
+  press: Press | null = null
   /** the cloth that hangs from the hips, to be measured */
   cage: Cage | null = null
   /** How far what they wear held each of their hands off (the world's metres; left, right). */
@@ -75,6 +81,7 @@ export class Sway {
   /** Someone drew them without a step: cloth is where the body is all the same. */
   follow(s: Skeleton) {
     this.cage?.follow(s)
+    this.press?.step(s)
     if (this.hairs && this.close) {
       this.hairs.follow(s)
       this.tress?.tell()

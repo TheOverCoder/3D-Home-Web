@@ -4,6 +4,7 @@ import { EDGE_FROM, EDGES, type EdgeName } from '../engines/cloth/patterns'
 import { PRINT_NAMES, PRINT_SIDE, type PrintName } from '../engines/cloth/prints'
 import { CLOTH_HEAD, CLOTH_NORMAL, clothUniforms, IS_CLOTH, PRINT_VERT } from '../engines/cloth/shader'
 import { ARM_OUT, BONES, PARENT, type Bone as BoneName } from './bones'
+import { PRESSED } from './engine/press'
 import { BITE, FACE_Z, LOW_BITE, MOUTH, TONGUE } from './engine/faceFields'
 
 // Drawing a made person: one mesh, one material, one draw. The weave of a shirt, the stitches of a knit, the strands of
@@ -11,7 +12,7 @@ import { BITE, FACE_Z, LOW_BITE, MOUTH, TONGUE } from './engine/faceFields'
 // and not a picture to download.
 
 const VERT_HEAD = /* glsl */ `
-attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE; attribute vec4 aW;
+attribute vec4 aA; attribute vec4 aB; attribute vec3 aUv; attribute vec4 aS; attribute vec4 aT; attribute vec4 aC; attribute vec4 aE; attribute vec4 aW; attribute vec4 aG;
 varying vec4 vA; varying vec4 vB; varying vec4 vUvK; varying vec4 vS; flat varying vec4 vT; flat varying vec4 vC; flat varying vec4 vE;
 `
 /** what a whole arm of drawings is made of (cloth/prints.ts) */
@@ -196,8 +197,10 @@ export type Drawn = { root: Group; mesh: SkinnedMesh; bones: Record<BoneName, Bo
  *  and how a strand bends on the way there; a trouser's end has no bend, engine/cuff.ts). */
 export const SWAY = /* glsl */ `#include <skinning_vertex>
 #ifdef USE_SKINNING
+  vec3 swung = skinned.xyz;
   if ( aW.x + aW.y > 0.0 ) { mat4 g = ( getBoneMatrix( aW.z ) * aW.x + getBoneMatrix( aW.w ) * aW.y ) / ( aW.x + aW.y ); float d = min( 1.0, ( aW.x + aW.y ) / 255.0 );
-    transformed += mat3( bindMatrixInverse ) * ( g[ 3 ].xyz * d + d * ( 1.0 - d ) * ( g[ 0 ].xyz + g[ 1 ].xyz * ( 1.0 - 2.0 * d ) ) ); }
+    vec3 by = g[ 3 ].xyz * d + d * ( 1.0 - d ) * ( g[ 0 ].xyz + g[ 1 ].xyz * ( 1.0 - 2.0 * d ) ); swung += by; transformed += mat3( bindMatrixInverse ) * by; }
+  ${PRESSED}
 #endif`
 let shared: MeshStandardMaterial | null = null
 export function material(): MeshStandardMaterial {

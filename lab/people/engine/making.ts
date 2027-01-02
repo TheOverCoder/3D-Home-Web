@@ -84,6 +84,27 @@ const within = (ps: Baked[], f: Sdf): Sdf => {
   const box = [0, 1, 2].map((k) => [Math.min(...ps.map((q) => (k || !q.mirror ? q.lo[k] : -q.hi[0]))), Math.max(...ps.map((q) => q.hi[k]))])
   return (x, y, z) => ([x, y, z].every((v, k) => v > box[k][0] - 0.01 && v < box[k][1] + 0.01) ? f(x, y, z) : 1)
 }
+/** Ways an eye may look in over the edge of what is worn round the neck: from above, all round. */
+const LOOKS = [0.15, 0.5, 1, 1.8].flatMap((k) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const [a, up] = [(i * Math.PI) / 6, 1 / Math.hypot(1, k)]
+    return [Math.sin(a) * k * up, up, Math.cos(a) * k * up]
+  }),
+)
+/** Is there a way in to a corner, past this cloth, for an eye in front of it? (A sheet's form is filled behind it: who stands in
+ *  that fill is not in the cloth, and is seen over its edge, from nearly straight above.) */
+const openTo = (cloth: Sdf, p: readonly number[], n: readonly number[]) =>
+  LOOKS.some(([a, b, c]) => {
+    if (a * n[0] + b * n[1] + c * n[2] < 0) return false
+    let filled = b > 0.85
+    for (let h = 0.004; h < 0.2;) {
+      const d = cloth(p[0] + a * h, p[1] + b * h, p[2] + c * h)
+      if (d > 0.002) filled = false
+      else if (!filled) return false
+      h += Math.max(0.003, d * 0.8)
+    }
+    return !filled
+  })
 const boxed = (ps: Baked[]) => nearest(...ps.filter((q) => !q.light).map((q) => solidOf(q)))
 /** What one garment does to a part under it, for each of its corners: 0 not seen, else how light (1 to 15). Null: nothing. */
 export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) => Uint8Array | null {
@@ -126,6 +147,8 @@ export function coverOf(slot: Slot, made: MadeOf): (inner: Slot, q: PartData) =>
         else v = lit(k)
         // (a thick cuff in a narrower sleeve does not come out through it: the sleeve is over it)
         if (v && arm && inner === 'top' && slot === 'over' && near(x, y, z) > -0.003 && near(x - q.n[k * 3] * 0.013, y - q.n[k * 3 + 1] * 0.013, z - q.n[k * 3 + 2] * 0.013) < 0) v = 0
+        // (a kerchief stands off the neck: from above one sees in, down to the shirt's collar and the chest)
+        if (!v && slot === 'neck' && (inner === 'body' || inner === 'head' || inner === 'top') && openTo(near, [x, y, z], [q.n[k * 3], q.n[k * 3 + 1], q.n[k * 3 + 2]])) v = lit(k)
         if (!v && SEEN_IN.has(inner)) deep.push(k)
         if (v < 15) any = true
         out[k] = v

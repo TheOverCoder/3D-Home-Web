@@ -25,7 +25,7 @@ const BACK = `#include <project_vertex>
 function flat(): THREE.Material {
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
   m.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute vec4 aW; attribute vec2 aPick; varying vec2 vPick;\n${s.vertexShader.replace('#include <skinning_vertex>', SWAY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPick = aPick;').replace('#include <project_vertex>', BACK)}`
+    s.vertexShader = `attribute vec4 aW; attribute vec4 aG; attribute vec2 aPick; varying vec2 vPick;\n${s.vertexShader.replace('#include <skinning_vertex>', SWAY).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPick = aPick;').replace('#include <project_vertex>', BACK)}`
     s.fragmentShader = `varying vec2 vPick;\n${s.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4( vPick, 0.0, 1.0 );').replace('#include <colorspace_fragment>', '')}`
   }
   return m
@@ -146,7 +146,7 @@ export class Pick {
       if (b?.has(z)) on[k * 2 + 1] = 255
     }
     const g = new THREE.BufferGeometry()
-    for (const n of ['position', 'normal', 'skinIndex', 'skinWeight', 'aW']) g.setAttribute(n, p.mesh.geometry.getAttribute(n))
+    for (const n of ['position', 'normal', 'skinIndex', 'skinWeight', 'aW', 'aG']) g.setAttribute(n, p.mesh.geometry.getAttribute(n))
     g.setAttribute('aPick', new THREE.BufferAttribute(on, 2, true))
     g.setIndex(p.mesh.geometry.index)
     const m = new THREE.SkinnedMesh(g, this.flat)

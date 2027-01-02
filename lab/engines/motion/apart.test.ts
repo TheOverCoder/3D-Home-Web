@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
+import { Vector3 } from 'three'
 import { beforeAll, expect, test } from 'vitest'
+import type { Bone } from '../../people/bones'
 import { shapeOf } from '../../people/engine/people'
 import { forHand } from '../../people/engine/hold'
 import { usual } from '../base/rows'
@@ -52,4 +54,40 @@ test.each(WHO)('no arm goes through the body, whatever they do: %s, %s, half %i'
     if (worst > ((nature === 'extreme' ? ENDS[a.id] : undefined) ?? SOFT)) out.push(`${a.id}: ${(worst * 100).toFixed(1)} cm, ${where}`)
   }
   expect(out).toEqual([])
+})
+
+test.each(NAMES)('a hand on the other arm lies on it, with folded arms too: %s', (who) => {
+  // (it went in to its own middle, and a sleeve closed over its fingers)
+  for (const id of ['fold', 'think-fold', 'hug-self', 'tap']) {
+    const m = mannequin(shapeOf(BODIES[who]), 0.12, {})
+    const T = m.info.tall
+    const mv = engine.make({ ...usual(engine.rows), age: BODIES[who].age, act: 'none', rest: 'stand', speed: 0 }, 3)
+    mv.meet(m)
+    mv.do(id, { again: true })
+    const { limb, hand } = mv.body.f
+    const at = (b: Bone) => (m.bones[b] as unknown as { getWorldPosition: (v: Vector3) => Vector3 }).getWorldPosition(new Vector3()).divideScalar(T)
+    let worst = 0
+    for (let i = 0; i < 100; i++) {
+      mv.step(m, i / 30, 1 / 30)
+      if (i < 28 || i % 3) continue
+      m.root!.updateMatrixWorld(true)
+      for (const [s, o] of [
+        ['L', 'R'],
+        ['R', 'L'],
+      ] as const) {
+        const [a, e] = [at(`arm${o}`), at(`elbow${o}`)]
+        const u = e.clone().sub(a)
+        for (const [k, r] of [
+          [0.5, 0.016],
+          [1, 0.013],
+          [1.8, 0.009],
+        ]) {
+          const p = at(`wrist${s}`).lerp(at(`fingers${s}`), k)
+          const t = Math.max(0, Math.min(1, p.clone().sub(a).dot(u) / u.lengthSq()))
+          worst = Math.max(worst, (0.044 - 0.008 * t) * limb + r * hand - p.distanceTo(a.clone().addScaledVector(u, t)))
+        }
+      }
+    }
+    expect(worst, id).toBeLessThan(0.013)
+  }
 })

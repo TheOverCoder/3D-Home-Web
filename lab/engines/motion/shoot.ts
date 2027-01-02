@@ -49,6 +49,7 @@ type Row = {
   every?: number
   /** from which side (radians: 0 the front, +: their left), how high, how much of the picture they are */ view?: number
   high?: number
+  /** from above (radians) */ over?: number
   zoom?: number
   /** close, on the hand that has it or on the mouth (`zoom` 8 when none is said) */ near?: 'hand' | 'mouth'
   /** the first picture is when their act is so far through its round (0 to 1), after `from` */ u?: number
@@ -341,7 +342,8 @@ function nearOf({ d, mv }: Player, what: 'hand' | 'mouth') {
       const zoom = q.zoom ?? (q.near ? 8 : 1)
       const high = eye?.y ?? q.high ?? (q.crowd ? 0.86 : 0.92 * Math.max(...cast.map((p) => p.d.info.tall as number)))
       const far = q.crowd ? ((q.crowd * gap) / (w / h) / 2 / Math.tan((10 * Math.PI) / 180) + 0.6) / zoom : (6.4 * Math.max(1, (0.75 * h) / w)) / zoom
-      c.position.set(cx + Math.sin(a) * far, high + 0.18 * far, cz + Math.cos(a) * far)
+      const [out, up] = q.over === undefined ? [far, 0.18 * far] : [far * Math.cos(q.over), far * Math.sin(q.over)]
+      c.position.set(cx + Math.sin(a) * out, high + up, cz + Math.cos(a) * out)
       c.lookAt(cx, high, cz)
       sun.position.copy(way).add(new THREE.Vector3(cx, 0, cz))
       sun.target.position.set(cx, 0, cz)

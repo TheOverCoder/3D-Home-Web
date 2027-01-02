@@ -16,6 +16,7 @@ import { CUTS } from './cuts'
 import { grow, solidsOf, type Grown } from './grow'
 import { Hairs } from './strands'
 import { Tress } from './tress'
+import { roomsOf } from './press'
 import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
@@ -544,6 +545,67 @@ function combed(p: Float32Array, o: { long?: number; full?: number }, hs: number
     p[v + 2] = c[2] + z * hs
   }
 }
+/** how far under the cloth over it a cloth lies, at least, and how far out through it it may have come (metres) */
+const [UNDER, THROUGH] = [0.005, 0.03]
+/** A shirt under a waistcoat is under it: what of it stands out through the other's cloth (a puffed sleeve at the shoulder) is
+ *  pressed in under that, and what lies close under it is carried along by it, however the arm is raised. `inners`: corners of
+ *  the one, each with how light it is there; `I`: the other's triangles. */
+export function cling(P: Float32Array, N: Float32Array, BI: Uint8Array, BW: Uint8Array, inners: readonly (readonly [number, number])[], I: ArrayLike<number>) {
+  const sum = new Float32Array(BONES.length)
+  // (the triangles by place, each in every cell a corner that is so near may be in)
+  const cells = new Map<number, number[]>()
+  const cell = (x: number, y: number, z: number) => (Math.floor(x / 0.05) + 64) * 65536 + (Math.floor(y / 0.05) + 64) * 256 + Math.floor(z / 0.05) + 64
+  for (let k = 0; k < I.length; k += 3) {
+    const r = [0, 1, 2].map((a) => [0, 1, 2].map((j) => P[I[k + j] * 3 + a])).map((l) => [Math.min(...l) - THROUGH, Math.max(...l) + THROUGH])
+    const seen = new Set<number>()
+    for (let x = r[0][0]; x < r[0][1] + 0.05; x += 0.05) for (let y = r[1][0]; y < r[1][1] + 0.05; y += 0.05) for (let z = r[2][0]; z < r[2][1] + 0.05; z += 0.05) seen.add(cell(x, y, z))
+    for (const c of seen) (cells.get(c) ?? cells.set(c, []).get(c)!).push(k)
+  }
+  const [u, w, d, m] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
+  const [v0, n] = [new Vector3(), new Vector3()]
+  for (const [v, light] of inners) {
+    v0.fromArray(P, v * 3)
+    n.fromArray(N, v * 3)
+    let [out, by, near] = [-Infinity, -1, 0.03 ** 2]
+    for (const k of cells.get(cell(v0.x, v0.y, v0.z)) ?? []) {
+      const [a, b, c] = [I[k], I[k + 1], I[k + 2]]
+      if (light < 11)
+        for (const o of [a, b, c]) {
+          const far = (P[o * 3] - v0.x) ** 2 + (P[o * 3 + 1] - v0.y) ** 2 + (P[o * 3 + 2] - v0.z) ** 2
+          if (far < near) [near, by] = [far, o]
+        }
+      // (where the line in from the corner goes through the other cloth from its outside)
+      d.fromArray(P, a * 3)
+      u.fromArray(P, b * 3).sub(d)
+      w.fromArray(P, c * 3).sub(d)
+      m.crossVectors(u, w)
+      const face = m.dot(n)
+      if (face < 0.3 * m.length()) continue
+      d.sub(v0)
+      const s = -d.dot(m) / face
+      if (s < -UNDER || s > THROUGH || s < out) continue
+      d.addScaledVector(n, s).negate()
+      const e = m.lengthSq()
+      const [p, q] = [d.clone().cross(w).dot(m) / e, u.clone().cross(d).dot(m) / e]
+      if (p >= 0 && q >= 0 && p + q <= 1) out = s
+    }
+    if (out > -UNDER) for (let a = 0; a < 3; a++) P[v * 3 + a] -= N[v * 3 + a] * (out + UNDER)
+    if (by < 0) continue
+    const t = smooth(11, 5, light)
+    sum.fill(0)
+    for (let k = 0; k < 4; k++) {
+      sum[BI[v * 4 + k]] += BW[v * 4 + k] * (1 - t)
+      sum[BI[by * 4 + k]] += BW[by * 4 + k] * t
+    }
+    const most = [...sum.keys()].sort((a, b) => sum[b] - sum[a]).slice(0, 4)
+    const all = most.reduce((s, b) => s + sum[b], 0)
+    let left = 255
+    for (let k = 3; k >= 0; k--) {
+      BI[v * 4 + k] = sum[most[k]] ? most[k] : 0
+      left -= BW[v * 4 + k] = k ? Math.round((sum[most[k]] / all) * 255) : left
+    }
+  }
+}
 /** (and how much the last of them is in it, 0 to 1) */
 function pressed(p: Float32Array, o: Press, hs: number, c: V3) {
   let held = 0
@@ -702,6 +764,8 @@ export type Cut = {
   tubes: Tube[]
   legs: number[]
   limbs: number[]
+  /** how much room is under each corner of cloth (press.ts) */
+  G: Uint8Array<ArrayBuffer>
   widest: number
   face: FaceData
   /** which zone of what they wear a corner is of */
@@ -813,6 +877,10 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   let tress: [number, number] = [0, 0]
   const tubes: Tube[] = []
   const limbs: number[] = []
+  let under: Skin | null = null
+  const worn: [number, number][] = []
+  const outer: number[] = []
+  const inners: [number, number][] = []
   const lies = new Set<number>()
   // (what is over comes after what it lies on)
   const forms = new Map<number, ReturnType<typeof shaped>>()
@@ -969,7 +1037,19 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     if (q.card.slot === 'hair') tress = [i0, i0 + tri.length]
     if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
     if (style && !HAIRLESS.has(q.card.slot)) for (const t of to) if (t >= 0) lies.add(v0 + t)
-    if (q.card.slot === 'body') limbs.push(...p)
+    if (q.card.slot === 'body') {
+      limbs.push(...p)
+      under = Skin.of(p, q.bi, q.bw, joints, new Uint8Array(to.length))
+      under.still()
+    }
+    // (what is over another has a little less room: pressed, it still lies on it)
+    if (q.card.slot === 'top' || q.card.slot === 'over' || q.card.slot === 'bottom')
+      for (const w of q.info.pieces) if (!w.way.hang) for (let v = w.v0; v < w.v1; v++) if (to[v] >= 0) worn.push([v0 + to[v], q.card.slot === 'over' ? 0.006 : 0.002])
+    if (q.card.slot === 'over') for (const t of tri) outer.push(v0 + t)
+    // (its own cloth: a collar lies out over a lapel, a cuff stands out of a sleeve, a rolled neck out of anything)
+    if (q.card.slot === 'top')
+      for (const w of q.info.pieces)
+        if (w.name === 'top') for (let v = w.v0; v < w.v1; v++) if (to[v] >= 0 && (q.p[v * 3 + 1] < 1.42 || Math.abs(q.p[v * 3]) > 0.085)) inners.push([v0 + to[v], light[v]])
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       tubes.push({ of: q.card.slot === 'bottom' ? 'legs' : 'arms', at: Array.from(to).flatMap((t) => (t >= 0 ? [v0 + t] : [])) })
     for (let k = 0; k < tri.length; k++) I[i0 + k] = tri[k] + v0
@@ -981,6 +1061,7 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     v0 += count
     i0 += tri.length
   }
+  if (outer.length) cling(P, N, BI, BW, inners, outer)
   let hairs: Grown | null = null
   const learnt = face.learn(P, N, I)
   if (style) {
@@ -1010,7 +1091,10 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const worn = list.find((w) => w.slot === 'hair')!
     hairs.tie = paletteOf('hair', store.card(worn.id), r, worn.colors)[2]
   }
-  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones, bare, hairs }
+  const less = new Map(worn)
+  const at = new Vector3()
+  const G = under ? roomsOf([...less.keys()], (v) => Math.min(0.12, under!.off(at.fromArray(P, v * 3))) - less.get(v)!, BI, BW) : new Uint8Array(total * 4)
+  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, G, widest, face: learnt, Z, zones, bare, hairs }
 }
 /** The rest, always on the page (it is what is drawn): what swings, the mesh and its bones. */
 export function stitch(c: Cut, r: Recipe): Person {
@@ -1021,7 +1105,7 @@ export function stitch(c: Cut, r: Recipe): Person {
   }
 }
 /** The same a step at a time, so that whoever is made ahead holds no frame. */
-export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones, bare, hairs }: Cut, r: Recipe): Generator<void, Person> {
+export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, G, widest, face: learnt, Z, zones, bare, hairs }: Cut, r: Recipe): Generator<void, Person> {
   const shape = shapeFrom(r.shape)
   const joints = jointsOf(shape)
   const arm = Math.hypot(joints.wristL[0] - joints.armL[0], joints.wristL[1] - joints.armL[1])
@@ -1065,6 +1149,7 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   sway.hang({ at: hung, legs, P, BI, BW, joints, heavy: cloths[cloths.length >> 1] })
   yield
   sway.ends(tubes, limbs, joints, P, BI, BW)
+  sway.presses(G, joints, BI)
   yield
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(P, 3))
@@ -1077,6 +1162,7 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   g.setAttribute('aC', new BufferAttribute(C, 4, true))
   g.setAttribute('aE', new BufferAttribute(E, 4, true))
   g.setAttribute('aW', new BufferAttribute(sway.share, 4))
+  g.setAttribute('aG', new BufferAttribute(G, 4))
   g.setAttribute('skinIndex', new BufferAttribute(BI, 4))
   g.setAttribute('skinWeight', new BufferAttribute(BW, 4, true))
   g.setIndex(new BufferAttribute(I, 1))

@@ -265,6 +265,24 @@ describe('getting dressed', () => {
       ).toEqual([])
     }
   })
+  it('from above one sees skin between a kerchief and the neck, and under it only what does not look up', () => {
+    // (looked at from above there was no body there: what the cloth hid from the front was left out from every side)
+    const points = [
+      [0, 1.42, 0.06],
+      [0, 1.42, 0.06],
+    ]
+    const q = {
+      p: Float32Array.from(points.flat()),
+      n: Float32Array.from([0, 0.5, 0.86, 0, -1, 0]),
+      bi: new Uint8Array(points.length * 4),
+      i: new Uint16Array(),
+      info: { count: points.length, pieces: [{ name: 'body', v0: 0, v1: points.length }] },
+    } as unknown as PartData
+    const c = PARTS.find((p) => p.id === 'kerchief')!
+    const v = coverOf(c.slot, c.make(middle()))('body', q)
+    expect(v![0]).toBeGreaterThan(0)
+    expect(v![1]).toBe(0)
+  })
   it('the twelve wear what goes together', () => {
     for (const [k, w] of Object.entries(WISHES)) expect(wrong(w.parts), k).toEqual([])
   })

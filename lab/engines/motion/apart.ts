@@ -283,8 +283,11 @@ export class Apart {
     const hand = i > 4
     // (a hand that is sent to a place may touch what is there)
     const r = hand && touches ? 0.004 : i < 4 ? ALONG[i][1] * f.limb : ALONG[i][1] * f.hand
-    // (into hair, a cheek, a sleeve: a hand on them presses a little)
+    // (into hair, a cheek: a hand on them presses a little)
     const on = hand && touches ? -0.006 - SOFT : r
+    // (an arm is solid too: a hand lies on it with its own thickness, a few millimetres in the flesh. A sleeve gives way under
+    // it: ../../people/engine/press.ts)
+    const arm = hand ? ALONG[i][1] * f.hand - 0.004 - SOFT : on
     let any = false
     if (b.off(s, T[0], T[1], T[2], r + SOFT, U, i < 4 ? this.face[s] : 0)) {
       const d = Math.hypot(U[0], U[1], U[2]) || 1e-6
@@ -310,12 +313,12 @@ export class Apart {
     // (the second arm goes round the first; two hands may hold each other)
     if (s === 1 && i > 1) {
       const o = ARM[0]
-      any = this.limb(o[1], o[2], 0.034 * f.limb, 0.026 * f.limb, r) || any
+      any = this.limb(o[1], o[2], 0.034 * f.limb, 0.026 * f.limb, hand ? arm : r) || any
       if (!hand) any = this.limb(o[2], o[3], 0.02, 0.014, r) || any
     }
     if (i > 1) {
       const o = ARM[1 - s]
-      any = this.limb(o[0], o[1], 0.044 * f.limb, 0.036 * f.limb, on) || any
+      any = this.limb(o[0], o[1], 0.044 * f.limb, 0.036 * f.limb, arm) || any
     }
     if (solid && i < 5) {
       const { at, q, half } = solid
