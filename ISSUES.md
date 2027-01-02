@@ -9,6 +9,7 @@
 | I18 | ההזמנה הראשונה של חווה חדשה חוזרת ללוח בכל טעינה, גם אחרי שסירבו לה, כל עוד לא נשלחה הזמנה | הזמנה שסירבו לה מופיעה שוב אחרי רענון | פתוח: החלטה (סימן בשמירה) |
 | I20 | במסך הפתיחה, בטלפון קטן לרוחב, השם "3D Home" נוגע בקצה השמאלי או נחתך בו | השם חתוך מעט משמאל | פתוח: טיוטת תיקון קיימת |
 | I21 | חפץ בבית שנופל שטוח על הרצפה כמעט לא משמיע מכה | ספל שנופל בשקט | פתוח: נמצא בחישוב, עוד לא נבדק באוזן בדפדפן |
+| W32 | בדף המנועים (לא במשחק): כתמים קטנים בחלוק, וקו מצח דומה בתסרוקות פזורות | דמויות נראות קצת דומות מקרוב | פתוח: קטן |
 | W30 | בדף המנועים (לא במשחק): בתמונות הקטנות של השרשרת ושל הגרביונים לא רואים את הדבר עצמו | תמונה שלא מראה מה בוחרים | פתוח: קטן |
 | I10 | קטנות: רשת של שלושה משאירה פס ריק מימין, ומסך הבית בטלפון לרוחב מסודר כמו במחשב | פרטים קטנים | פתוח: החלטות של סידור |
 | D9 | מבט אחד מהרחוב חזרה על החווה המלאה, בטלפון לרוחב, עובר את תקציב המשולשים (כ-264 אלף מתוך 250 אלף). גם מבט החצר מעל החווה רשום מעל התקציב | כלום (חוב רשום) | פתוח: עותקים קלים יותר מרחוק |
@@ -279,6 +280,15 @@ A neighbour's visit (`src/farm/people/day.ts`) is life only, written on the farm
 - A child who pulls at a sack that is too heavy for them presses a forearm 4 cm into a leg; the simulator says so.
 - Nobody falls to the ground yet: what would throw them over is not given to fall on them (`HALF` in `lab/engines/sim/acts.ts`).
 
+### W32. People: what two reviews saw and was left (the lab, not the game)
+
+- The robe that wraps (`wrap-robe` in `lab/people/engine/parts.ts`) shows specks of its edge's second colour on the thigh, where its
+  two fronts lie over each other: person 360 of the dice, from the front. A guess, not checked: the under front comes through the upper.
+- The loose hairstyles share nearly one front (`fall` in `lab/people/engine/hairs.ts`: one curve, a parting 2-3 cm off the middle in
+  all), so different faces look like sisters from near. The idea: a steepness of its own for each style, and a parting in the middle
+  or far to a side. It changes how kept people look. To check: sixteen heads of the dice beside each other.
+- A few dark slivers in the pleats of a skirt under a long coat's hem: person 207, from the front.
+
 ### W23. Homes with rooms: what is left (the lab, not the game)
 
 - `taste`, `fry` and `roll` still say their own heights (`lab/engines/motion/acts/work.ts`): at a stove or a table much lower or higher
@@ -488,6 +498,10 @@ neckline for the chain and a coloured pair for the tights. To check: the sheet, 
 
 ## Fixed recently
 
+- 02.01, the people's engine (the lab): a kerchief hid the legs (what it covers went on down past its cloth), a wide skirt came through
+  a long coat and a blouse through a poncho, dungarees' straps through a coat, dark hair had white wires from far, and a shirt that is
+  tucked in was drawn onto the waist. In the page: a picture of an act stayed empty while a garment was being sewn, or stood for a
+  moment in the corner of the stage (`e348977`).
 - 01.01, the clothes' engine (the lab): a seated skirt shivered at the seat's edge until it was put to sleep (W31). The seat is a
   solid box now, and a point in it goes out by the side it is nearest to; a test holds that none jumps (`2948af5`).
 - 31.12, the tools' engine (the lab): the lifted stone and the flat stone were drawn twice their size, so the hands that lift the stone
