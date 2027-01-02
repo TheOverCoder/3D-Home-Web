@@ -292,10 +292,10 @@ export type Wish = {
   face?: Partial<Record<Feature, number>>
   rest?: Partial<Record<Move, number>>
   marks?: Marks
-  /** the right eye's colour, when it is another; teeth; a white lock over the forehead (0 to 1) */
+  /** the right eye's colour, when it is another; teeth; how much of the hair is white (0 to 1) */
   eye2?: string
   teeth?: Teeth
-  streak?: number
+  white?: number
   /** what they had done, and how much (touches.ts) */
   touches?: Touches
   comb?: Recipe['comb']
@@ -400,7 +400,7 @@ export function person(name: string, o: Wish, open?: boolean): Recipe {
     eye: o.eye,
     eye2: o.eye2,
     teeth: more.white ? { ...o.teeth, white: Math.max(o.teeth?.white ?? 0, more.white), gap: (o.teeth?.gap ?? 0) * (1 - more.white) } : o.teeth,
-    streak: o.streak,
+    white: o.white,
     hair: o.hair,
     tips: o.tips,
     comb: o.comb,

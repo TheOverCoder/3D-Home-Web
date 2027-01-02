@@ -48,7 +48,7 @@ let me: Me = structuredClone(WISHES.farmer)
 const NOTHING: Partial<Me> = {
   who: undefined,
   eye2: undefined,
-  streak: undefined,
+  white: undefined,
   teeth: undefined,
   touches: undefined,
   marks: undefined,
@@ -711,7 +711,7 @@ const VIEWS: Record<string, () => Item[]> = {
     paint('צבע הקצוות', me.tips, HAIRS.map((q) => q[1]), (c) => ({ tips: c })), // prettier-ignore
     slide('אורך', me.comb?.long ?? 0, [-1, 1], percent, (v) => ({ comb: { ...me.comb, long: v } }), 0),
     slide('נפח', me.comb?.full ?? 0, [-1, 1], percent, (v) => ({ comb: { ...me.comb, full: v } }), 0),
-    yes('קווצה לבנה', !!me.streak, (on) => ({ streak: on ? 1 : undefined })),
+    slide('שערות לבנות', me.white ?? 0, [0, 1], percent, (v) => ({ white: v || undefined }), 0),
     part('זקן', 'beard', 'בלי'),
     slide('זיפים', me.stubble ?? 0, [0, 1], much, (v) => ({ stubble: v }), 0),
   ],

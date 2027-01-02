@@ -3,6 +3,7 @@ import { BONES, PARENT, type Bone as BoneName } from '../bones'
 import { bytesOf } from '../../engines/cloth/bytes'
 import { material, SLEEVE, type Drawn } from '../draw'
 import { hex, KIND, type Kind } from '../piece'
+import { skull } from '../head'
 import { mix, smooth, type V3 } from '../sdf'
 import { EYE, FEATURES, featuresAt, isInner, LID, MOUTH, MOVES, movesAt, type Feature, type Inner, type Move } from './faceFields'
 import { readOver, readPart, type Over, type PartData, type PieceInfo } from './file'
@@ -11,6 +12,8 @@ import { shapeFrom, type Cloth, type Marks, type Recipe, type Teeth, type Worn }
 import { hasOwn, zonesOf, type Zone } from './zones'
 import { hairline } from '../hair'
 import { WITHIN } from './locks'
+import { grow, Hairs, LOOSE, solidsOf, type Grown } from './strands'
+import { Tress } from './tress'
 import { Skin } from './skin'
 import { goesOver, wound, type Card } from './rules'
 import { wantPrint } from '../../engines/cloth/shader'
@@ -560,6 +563,8 @@ export type Person = Drawn & {
   /** what they wear in pieces that have a name, and which of them each corner is of */
   zones: readonly Zone[]
   zoneAt: Uint8Array
+  /** how much of the index is drawn where the hair is of single hairs */
+  bare: number
   /** how far out the arms must hang to clear what is worn (radians): a pose adds it */
   clear: number
   /** what hangs falls and swings: `sway.step(person.mesh.skeleton, seconds)` after each pose (`sway.on`: what they sit on) */
@@ -696,7 +701,14 @@ export type Cut = {
   /** which zone of what they wear a corner is of */
   Z: Uint8Array<ArrayBuffer>
   zones: Zone[]
+  /** its hair of single hairs; the sculpted one is what comes after the first `bare` of the index */
+  hairs: Grown | null
+  bare: number
 }
+/** What hair does not lie on. */
+const HAIRLESS = new Set<Slot>(['hair', 'hat', 'glasses', 'lashes', 'brows', 'eyes', 'beard', 'ears', 'pierce'])
+/** What is of hair: how much of it is white goes with it. */
+const HAIRS = new Set<Slot>(['hair', 'beard', 'brows', 'lashes'])
 /** Makes the person a recipe tells of. */
 export const assemble = async (store: Store, r: Recipe): Promise<Person> => stitch(await cut(store, r), r)
 /** The first and long part of it: the parts bent to the shape and joined. */
@@ -704,13 +716,15 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const list = idsOf(r)
   const parts = await Promise.all(list.map((q) => store.part(q.id)))
   const shape = shapeFrom(r.shape)
+  // (hair of single hairs near by, and its sculpted self from afar: the scalp under it is seen)
+  const style = r.parts.hair && LOOSE[r.parts.hair.id]
   const hat = r.parts.hat ? (store.card(r.parts.hat.id).press ?? PRESS[r.parts.hat.id]) : null
   // ── how many corners and triangles there will be: what is covered is left out ──
   const keep = parts.map((q) => {
     const n = q.info.count
     const light = new Uint8Array(n).fill(15)
     for (const o of parts) {
-      if (o === q || !goesOver(o.card, q.card)) continue
+      if (o === q || !goesOver(o.card, q.card) || (style && o.card.slot === 'hair')) continue
       const v = o.over[q.info.id]
       if (v) for (let k = 0; k < n; k++) light[k] = v[k] && light[k] ? Math.max(1, Math.round((light[k] * v[k]) / 15)) : 0
     }
@@ -789,8 +803,11 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
   const shorts = hangs < 0 ? null : paletteOf(list[hangs].slot, parts[hangs].card, r, list[hangs].colors)[0].map((v) => v * 0.35 + 0.01)
   const legs: number[] = []
   const locks: number[] = []
+  let bare = 0
+  let tress: [number, number] = [0, 0]
   const tubes: Tube[] = []
   const limbs: number[] = []
+  const lies = new Set<number>()
   // (what is over comes after what it lies on)
   const forms = new Map<number, ReturnType<typeof shaped>>()
   const formed = (j: number): ReturnType<typeof shaped> => {
@@ -822,7 +839,8 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     const cloths = sewn ? [sewn.aT, sewn.aC, sewn.aE] : skin ? marksOf(r.skin) : skinOf(r, bare)
     const bites = { teeth: teethOf(r.teeth), jaw: teethOf(r.teeth, 251), tongue: teethOf(r.teeth, 252) }
     const { tired = 0, contour = 0 } = skin ? r.skin : {}
-    const white = q.card.slot === 'hair' ? (r.streak ?? 0) : 0
+    if (HAIRS.has(q.card.slot)) cloths[0] = [q.card.slot === 'lashes' ? 0 : byte((r.white ?? 0) * 255), 0, 0, 0]
+    const scalp = style && skin ? hairline({ high: 0.002 }) : null
     const other = q.card.slot === 'eyes' && r.eye2 ? hex(r.eye2) : null
     const prints = sewn && q.card.cloth ? sewn.add : 0
     // (a piece of it with a colour or a cloth of its own)
@@ -878,10 +896,12 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         shade = 0.36 * under * Math.min(1, shape.apple)
         light1 = 0.4 * top * Math.min(1, shape.apple)
       }
-      let pale1 = 0
-      if (white) {
+      let under = 0
+      if (scalp && !inner) {
+        // (the skin hair grows from is seen between the hairs in their shade)
         const [x, y, z] = [(q.p[v * 3] - HEAD[0]) / H, (q.p[v * 3 + 1] - HEAD[1]) / H, (q.p[v * 3 + 2] - HEAD[2]) / H]
-        pale1 = white * smooth(0.013, 0.006, Math.abs(x - 0.021 - 0.12 * Math.max(0, 0.05 - y))) * smooth(-0.02, 0.02, z) * smooth(-0.03, 0.0, y)
+        const on = skull(x, y, z)
+        if (on < 0.012 && on > -0.01) under = smooth(-0.004, 0.006, y - scalp(x, z))
       }
       for (let a = 0; a < 3; a++) {
         P[o * 3 + a] = p[v * 3 + a]
@@ -895,9 +915,9 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
         if (grow) c1 += (hairC[a] * 0.8 - c1) * grow
         if (shade) c1 *= 1 - shade * [0.75, 1.05, 0.95][a]
         if (light1) c1 += (Math.min(1, c1 * 1.25 + 0.04) - c1) * light1
-        if (pale1) {
-          c1 += ([0.78, 0.74, 0.66][a] - c1) * pale1
-          c2 += ([0.82, 0.78, 0.7][a] - c2) * pale1
+        if (under) {
+          c1 += (hairC[a] * 0.5 - c1) * under
+          c2 += (hairC[a] * 0.5 - c2) * under
         }
         A[o * 4 + a] = byte(Math.sqrt(c1) * 255)
         B[o * 4 + a] = byte(Math.sqrt(c2) * 255)
@@ -939,7 +959,9 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
           for (let a = 0; a < 4; a++) if (q.bi[v * 4 + a] >= ARM && q.bi[v * 4 + a] < LEG) arm += q.bw[v * 4 + a]
           if (to[v] >= 0 && q.p[v * 3 + 1] < 1.12 && arm < 60) hung.push(v0 + to[v])
         }
+    if (q.card.slot === 'hair') tress = [i0, i0 + tri.length]
     if (q.card.slot === 'hair') for (const t of to) if (t >= 0) locks.push(v0 + t)
+    if (style && !HAIRLESS.has(q.card.slot)) for (const t of to) if (t >= 0) lies.add(v0 + t)
     if (q.card.slot === 'body') limbs.push(...p)
     if (q.card.slot === 'bottom' || q.card.slot === 'top' || q.card.slot === 'over')
       tubes.push({ of: q.card.slot === 'bottom' ? 'legs' : 'arms', at: Array.from(to).flatMap((t) => (t >= 0 ? [v0 + t] : [])) })
@@ -952,7 +974,20 @@ export async function cut(store: Store, r: Recipe): Promise<Cut> {
     v0 += count
     i0 += tri.length
   }
-  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: face.learn(P, N, I), Z, zones }
+  let hairs: Grown | null = null
+  const learnt = face.learn(P, N, I)
+  if (style) {
+    // (its sculpted self comes last, so that all but it can be drawn)
+    const own = I.slice(tress[0], tress[1])
+    I.copyWithin(tress[0], tress[1])
+    bare = I.length - own.length
+    I.set(own, bare)
+    const size = H * (1 + amounts(shape)[0])
+    const mid = headIn(amounts(shape))
+    const solids = solidsOf(P, N, I.subarray(0, bare), BI, BW, (v) => lies.has(v), mid[1] - (style.low * (1 + 0.32 * Math.max(0, r.comb?.long ?? 0)) + 0.05) * size)
+    hairs = grow(style, solids, mid, size, 7, { long: r.comb?.long, full: r.comb?.full, white: r.white })
+  }
+  return { P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones, bare, hairs }
 }
 /** The rest, always on the page (it is what is drawn): what swings, the mesh and its bones. */
 export function stitch(c: Cut, r: Recipe): Person {
@@ -963,7 +998,7 @@ export function stitch(c: Cut, r: Recipe): Person {
   }
 }
 /** The same a step at a time, so that whoever is made ahead holds no frame. */
-export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones }: Cut, r: Recipe): Generator<void, Person> {
+export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, tubes, legs, limbs, widest, face: learnt, Z, zones, bare, hairs }: Cut, r: Recipe): Generator<void, Person> {
   const shape = shapeFrom(r.shape)
   const joints = jointsOf(shape)
   const arm = Math.hypot(joints.wristL[0] - joints.armL[0], joints.wristL[1] - joints.armL[1])
@@ -1045,6 +1080,13 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
   root.add(mesh)
   mesh.scale.setScalar(shape.tall)
   yield
+  if (hairs) {
+    sway.hairs = new Hairs(hairs)
+    const pal = paletteOf('hair', { colors: [] } as unknown as Card, r, r.parts.hair!.colors ?? [])
+    sway.tress = new Tress(sway.hairs, pal[0], pal[1])
+    root.add(sway.tress)
+    g.setDrawRange(0, bare)
+  }
   face.wear(g)
   const info = {
     name: r.name ?? '',
@@ -1059,7 +1101,7 @@ export function* stitching({ P, N, A, B, U, S, T, C, E, BI, BW, I, hung, locks, 
     head: H * (1 + amounts(shape)[0]),
   }
   const clear = Math.max(0, Math.asin(Math.min(0.9, (widest + 0.034 - joints.armL[0]) / (arm + 0.06))))
-  return { root, mesh, bones, info, recipe: r, face, tris: I.length / 3, corners: total, clear, sway, zones, zoneAt: Z }
+  return { root, mesh, bones, info, recipe: r, face, tris: hairs ? bare / 3 + sway.tress!.tris : I.length / 3, corners: total, clear, sway, zones, zoneAt: Z, bare }
 }
 /** What a face has to know to move: its corners, how far each movement takes them, how they lay and looked at rest, and
  *  their own triangles. */

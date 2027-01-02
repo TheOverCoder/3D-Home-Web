@@ -5,6 +5,8 @@ import { Cage, type Hung } from './cage'
 import { Cuffs, type Tube } from './cuff'
 import { Locks } from './locks'
 import type { Skin } from './skin'
+import type { Hairs } from './strands'
+import type { Tress } from './tress'
 
 // What hangs from a person swings: a skirt and a coat's tails (cage.ts), long hair (locks.ts), the open ends of trousers and
 // sleeves (cuff.ts). Here they are one thing to whoever draws the person.
@@ -21,6 +23,10 @@ export class Sway {
   skin: Skin | null = null
   /** The hair, to be measured. */
   locks: Locks | null = null
+  /** The same hair near by: single hairs, each by the book, and their drawing. `close`: it is they that are seen. */
+  hairs: Hairs | null = null
+  tress: Tress | null = null
+  close = true
   /** Tells of the hair: its corners, the head's own middle and how big it is against the middle one (before `hang`). */
   add(at: number[], P: Float32Array, BI: Uint8Array, BW: Uint8Array, axis: V3, loose: (x: number, y: number, z: number) => number, joints: Hung['joints'], size: number) {
     this.locks = Locks.of(at, P, BI, BW, axis, loose, this.share, BONES.length, joints, size, this.skin)
@@ -36,6 +42,7 @@ export class Sway {
   /** Still, where it was sculpted (after a jump to another place). */
   reset() {
     if (this.locks) this.locks.fresh = true
+    if (this.hairs) this.hairs.fresh = true
     this.cage?.reset()
     this.cuffs?.reset()
   }
@@ -64,12 +71,17 @@ export class Sway {
   /** Someone drew them without a step: cloth is where the body is all the same. */
   follow(s: Skeleton) {
     this.cage?.follow(s)
+    if (this.hairs && this.close) {
+      this.hairs.follow(s)
+      this.tress?.tell()
+    }
   }
   /** One frame, after the pose and its matrices. `near` false: seen from afar, cloth only lies where it should. */
   step(s: Skeleton, dt: number, near = true) {
     this.cage?.step(s, dt, near, this.wind.x, this.wind.y, this.wind.z)
     this.cuffs?.step(s, dt, near)
-    if (near) this.locks?.step(s, dt, this.wind, (b) => this.m.multiplyMatrices(s.bones[b].matrixWorld, s.boneInverses[b]))
+    if (this.hairs && this.close) this.hairs.step(s, dt, this.wind)
+    else if (near) this.locks?.step(s, dt, this.wind, (b) => this.m.multiplyMatrices(s.bones[b].matrixWorld, s.boneInverses[b]))
   }
   private readonly m = new Matrix4()
 }

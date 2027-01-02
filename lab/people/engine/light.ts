@@ -43,16 +43,23 @@ export async function levels(p: Person) {
 export function levelsOf(p: Person, lighter: readonly BufferAttribute[]) {
   const all = [p.mesh.geometry.index!, ...lighter]
   let now = 0
+  const draw = (k: number) => {
+    p.mesh.geometry.setIndex(all[(now = k)])
+    // (single hairs near by, their sculpted self from afar)
+    if (!p.sway.tress) return
+    p.sway.close = p.sway.tress.visible = !k
+    p.mesh.geometry.setDrawRange(0, k ? Infinity : p.bare)
+  }
   return {
     tris: all.map((i) => i.count / 3),
     now: () => now,
     at(distance: number) {
       let k = 0
       for (let j = 1; j < FAR.length; j++) if (distance > FAR[j].from * (j > now ? 1.06 : 0.94)) k = j
-      if (k !== now) p.mesh.geometry.setIndex(all[(now = k)])
+      if (k !== now) draw(k)
     },
     set(k: number) {
-      p.mesh.geometry.setIndex(all[(now = k)])
+      draw(k)
     },
   }
 }

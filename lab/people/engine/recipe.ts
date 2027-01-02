@@ -71,8 +71,8 @@ export type Recipe = {
   /** the right eye, when it is of another colour */
   eye2?: string
   teeth?: Teeth
-  /** one white lock over the forehead */
-  streak?: number
+  /** how much of the hair is white (0 to 1): hairs here and there, the temples first */
+  white?: number
   hair: string
   /** its tips (nothing: a little lighter) */
   tips?: string

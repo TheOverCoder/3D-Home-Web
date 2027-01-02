@@ -150,6 +150,7 @@ if ( gKind < 0.5 ) { // skin
 } else if ( gKind < 6.5 ) { // hair: strands along it, each leaning its own way (HAIR_NORMAL), and a band of light across them
   float s = vnoise( vec2( uv.x * 900.0, uv.y * 9.0 ) ) * 0.55 + vnoise( vec2( uv.x * 2600.0, uv.y * 16.0 ) ) * 0.45; float k = 1.0 - smoothstep( 0.4, 1.4, fwidth( uv.x * 900.0 ) );
   col *= mix( 1.0, 0.72 + 0.56 * s, k ); gGloss = 0.5; gSheen = col * 0.25; ao = mix( ao, ao * ao, 0.6 ); gStrand = mix( 0.0, vnoise( vec2( uv.x * 620.0, uv.y * 7.0 ) ) - 0.5, k );
+  if ( vT.x > 0.5 ) { float w = vT.x / 255.0; col = mix( col, vec3( 0.74, 0.72, 0.68 ), mix( w, step( 1.0 - w, h21( vec2( floor( uv.x * 1100.0 ), 1.3 ) ) ), k ) ); } // (each hair white or not)
   if ( uv.x > 4.0 ) { // big locks (hairs.ts): each round, a shade of its own, dark where two meet
     float q = ( uv.x - 6.0 ) * 50.0, id = floor( q ), c = 2.0 * ( q - id ) - 1.0; float l = 1.0 - smoothstep( 0.3, 0.9, fwidth( q ) );
     float meet = c * c; meet *= meet; meet *= meet; gLock = c * ( 0.45 + 0.75 * c * c ) * ( 1.0 - smoothstep( 0.1, 0.35, fwidth( q ) ) ); // (its roundness goes before its shade: a lock of few points is all edge, and was a white wire)

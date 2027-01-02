@@ -18,8 +18,12 @@ export const weighs = (o: Hair) => (o.rho * Math.PI * o.d ** 2) / 4
 /** what is shorter than this stands, what is longer hangs (metres): ℓ = (EI / λg)^⅓ */
 export const standsTo = (o: Hair, g = 9.81) => (bendOf(o) / (weighs(o) * g)) ** (1 / 3)
 
-/** What the chain may not go into. How far p is out of it (less than nothing: in), which way is out, and how far the place goes in this step. `i`: which point asks. */
+/** What the chain may not go into. How far p is out of it (less than nothing: in), which way is out, and how far the place goes in this step. `i`: which point asks.
+ *  The last of `out`: how many times more it is held there than `grip` says (1 if nothing is said). */
 export type Solid = (x: number, y: number, z: number, out: Float64Array, i: number) => number
+
+/** how fast what is in something comes out of it (metres a second) */
+const OUT = 0.3
 
 export class Strand {
   /** where each point is, the root first, and how fast it goes */
@@ -42,6 +46,9 @@ export class Strand {
   readonly wind = new Float64Array(3)
   /** newtons each piece was pulled by in the last step */
   readonly pulls: Float64Array
+  /** how nearly each piece is as long as it is (of its length), and how many times the lengths and what it lies on are asked in turn */
+  exact = 1e-7
+  rounds = 12
   private readonly y: Float64Array
   private readonly P: Float64Array
   private readonly D: Float64Array
@@ -65,7 +72,8 @@ export class Strand {
     ;[this.pulls, this.pull] = [new Float64Array(n), new Float64Array(n)]
     this.push = new Float64Array(n + 1)
     this.hold = all()
-    this.flat = new Float64Array(7 * (n + 1))
+    this.flat = new Float64Array(8 * (n + 1))
+    this.told = new Float64Array(12 * (n + 1))
     this.went = all()
     this.held = new Float64Array(n)
     this.rows = Array.from({ length: 3 }, () => new Float64Array(n + 1))
@@ -90,12 +98,12 @@ export class Strand {
     const at = [0, 0, 0, 0, 0, 0]
     for (let k = 1; k <= parts; k++) {
       for (let t = 0; t < 6; t++) at[t] = had[t] + ((end[t] - had[t]) * k) / parts
-      this.part(h / parts, at, 1 - k / parts, parts, solid)
+      this.part(h / parts, at, 1 - k / parts, parts, k === 1, solid)
     }
     for (let i = 0; i < this.n; i++) pulls[i] /= parts
     had.set(end)
   }
-  private part(h: number, at: number[], left: number, parts: number, solid?: Solid) {
+  private part(h: number, at: number[], left: number, parts: number, first: boolean, solid?: Solid) {
     const { n, l, x, v, y, P, curl } = this
     const light = 1 / (this.kg * l)
     const B = (this.EI / l ** 3) * light * h * h
@@ -138,10 +146,11 @@ export class Strand {
     this.pull.fill(0)
     this.push.fill(0)
     this.hold.fill(0)
-    if (solid) this.asks(solid, left, parts)
-    for (let round = 0; round < (solid ? 12 : 1); round++) {
+    if (solid) this.asks(solid, left, parts, h, first)
+    for (let round = 0; round < (solid ? this.rounds : 1); round++) {
       this.lengths()
       if (!solid || !this.out()) break
+      if (round === this.rounds - 1) this.lengths()
     }
     for (let i = 0; i < n; i++) this.pulls[i] += this.pull[i] / light / (h * h)
     for (let i = 0; i < 3 * (n + 1); i++) v[i] = (y[i] - x[i]) / h
@@ -182,7 +191,7 @@ export class Strand {
         hi[i] = curl && r[i] < 0 && pull[i] <= 0 ? 0 : 1
         if (hi[i]) most = Math.max(most, Math.abs(r[i]))
       }
-      if (most < 1e-7 * l) return true
+      if (most < this.exact * l) return true
       if (!(most < 10 * l)) return false
       // (three numbers a piece: down the chain, and back up)
       for (let i = 0; i < n; i++) {
@@ -213,30 +222,49 @@ export class Strand {
   }
   /** what each point is near to in this part: the way out, how far on that the surface is, and how far the surface goes */
   private readonly flat: Float64Array
-  private asks(solid: Solid, left: number, parts: number) {
-    const { n, y, flat, o } = this
+  /** the same, as it was told: the way out, where its face is at the step's end, how far it goes, how well it holds, where it was asked, and how far from there that is still true */
+  private readonly told: Float64Array
+  private asks(solid: Solid, left: number, parts: number, h: number, first: boolean) {
+    const { n, x, flat, told, o } = this
     for (let i = 1; i <= n; i++) {
-      // (the thing is asked where it will be at the step's end: the way it still has to go is taken off)
-      const d = solid(y[3 * i], y[3 * i + 1], y[3 * i + 2], o, i) + left * (o[0] * o[3] + o[1] * o[4] + o[2] * o[5])
-      const k = 7 * i
-      flat[k] = o[0]
-      flat[k + 1] = o[1]
-      flat[k + 2] = o[2]
-      flat[k + 3] = o[0] * y[3 * i] + o[1] * y[3 * i + 1] + o[2] * y[3 * i + 2] - d
-      for (let t = 3; t < 6; t++) flat[k + 1 + t] = o[t] / parts
+      const [e, k, j] = [3 * i, 8 * i, 12 * i]
+      const [a, b, c] = [x[e], x[e + 1], x[e + 2]]
+      // (a point that hardly went on has the same face before it: it is not asked again)
+      if (first || (a - told[j + 8]) ** 2 + (b - told[j + 9]) ** 2 + (c - told[j + 10]) ** 2 > told[j + 11]) {
+        o[6] = 1
+        const d = solid(a, b, c, o, i)
+        for (let t = 0; t < 3; t++) told[j + t] = o[t]
+        told[j + 3] = d === 9 ? -9 : o[0] * a + o[1] * b + o[2] * c - d
+        for (let t = 4; t < 8; t++) told[j + t] = o[t - 1]
+        told[j + 8] = a
+        told[j + 9] = b
+        told[j + 10] = c
+        told[j + 11] = Math.max(0.001, Math.min(0.008, d / 2)) ** 2
+      }
+      const [u, v, w] = [told[j], told[j + 1], told[j + 2]]
+      // (the thing is asked where it will be at the step's end: the way it still has to go, and goes in this part, is taken off)
+      const at = u * a + v * b + w * c
+      const d = told[j + 3] === -9 ? 9 : at - told[j + 3] + left * (u * told[j + 4] + v * told[j + 5] + w * told[j + 6])
+      flat[k] = u
+      flat[k + 1] = v
+      flat[k + 2] = w
+      // (what is in it already comes out at its leisure: to be thrown out would be a speed nobody gave it)
+      flat[k + 3] = at - Math.max(d, -OUT * h)
+      for (let t = 4; t < 7; t++) flat[k + t] = told[j + t] / parts
+      flat[k + 7] = told[j + 7]
     }
   }
-  private readonly o = new Float64Array(6)
+  private readonly o = new Float64Array(7)
   /** What is in something goes out of it, and is held back along it by as much as it is pressed (Coulomb). True: something moved. */
   private out(): boolean {
     const { n, l, x, y, D, push, hold, flat } = this
     let moved = false
     for (let i = 1; i <= n; i++) {
-      const k = 7 * i
+      const k = 8 * i
       const [u, v, w] = [flat[k], flat[k + 1], flat[k + 2]]
       const d = u * y[3 * i] + v * y[3 * i + 1] + w * y[3 * i + 2] - flat[k + 3]
       if (d >= 0 && !push[i]) continue
-      if (d < -1e-4 * l) moved = true
+      if (d < -Math.max(1e-4, this.exact * 10) * l) moved = true
       // (all that pressed it out in this part, which may grow less again but never pull; and all that held it back)
       const more = Math.max(-push[i], -d)
       push[i] += more
@@ -252,7 +280,7 @@ export class Strand {
       const f2 = hold[3 * i + 2] - c + up * w
       // (it would go towards its tip: what holds it points to the root)
       const j = 3 * Math.min(i, n - 1)
-      const most = this.grip[f0 * D[j] + f1 * D[j + 1] + f2 * D[j + 2] < 0 ? 0 : 1] * push[i]
+      const most = this.grip[f0 * D[j] + f1 * D[j + 1] + f2 * D[j + 2] < 0 ? 0 : 1] * flat[k + 7] * push[i]
       const s = Math.min(1, most / (Math.sqrt(f0 * f0 + f1 * f1 + f2 * f2) || 1))
       y[3 * i] += f0 * s - hold[3 * i]
       y[3 * i + 1] += f1 * s - hold[3 * i + 1]

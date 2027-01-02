@@ -143,7 +143,7 @@ export function anyone(
     const own = quirksBy(e, roots, { woman, age, depth })
     for (const [k, v] of Object.entries(own.face) as [Feature, number][]) me.face![k] = (me.face![k] ?? 0) + v
     if (own.eye2) me.eye2 = own.eye2
-    if (own.streak) me.streak = own.streak
+    if (own.white) me.white = Math.max(me.white ?? 0, own.white)
     if (own.teeth) me.teeth = own.teeth
     if (own.open) me.rest = { ...me.rest, open: own.open, broad: own.open * 1.2 }
     extra = own.marks
@@ -257,7 +257,7 @@ export function read(cards: Map<string, Card>, text: string): (Wish & { name?: s
     stubble: num(o.stubble, 0, 1, 0),
     eye: color(o.eye) ?? '#5b3a22',
     ...(color(o.eye2) ? { eye2: color(o.eye2)! } : {}),
-    ...(o.streak ? { streak: num(o.streak, 0, 1, 0) } : {}),
+    ...(o.white || o.streak ? { white: num(o.white ?? 0.3, 0, 1, 0) } : {}),
     ...(o.teeth && typeof o.teeth === 'object' ? { teeth: teethIn(o.teeth as Record<string, unknown>, num) } : {}),
     ...(o.touches && typeof o.touches === 'object' ? { touches: touchesOf(o.touches as Record<string, unknown>, num) } : {}),
     hair: color(o.hair) ?? '#4a2c1a',

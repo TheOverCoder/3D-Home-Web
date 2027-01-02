@@ -6,7 +6,9 @@ import { Matrix4, Vector3 } from 'three'
 
 const [A, B, C, AB, AC, Q, N] = Array.from({ length: 7 }, () => new Vector3())
 /** how far from it a cell still knows its true distance, in cells */
-const BAND = 3
+const BAND = 2
+/** A solid as plain numbers, which a Worker hands over. */
+export type Raw = { lo: number[]; n: [number, number, number]; cell: number; d: Float32Array<ArrayBuffer> }
 
 /** The place on triangle A B C nearest to Q, in shares of its corners (Ericson, Real-Time Collision Detection 5.1.5). */
 function nearest(out: [number, number, number]) {
@@ -31,14 +33,21 @@ function nearest(out: [number, number, number]) {
 const set = (o: [number, number, number], a: number, b: number, c: number) => ([o[0], o[1], o[2]] = [a, b, c])
 
 export class Solid {
-  private readonly d: Float32Array
   private constructor(
     private readonly lo: Vector3,
     private readonly n: [number, number, number],
     private readonly cell: number,
-  ) {
-    this.d = new Float32Array(n[0] * n[1] * n[2]).fill(Infinity)
+    private readonly d = new Float32Array(n[0] * n[1] * n[2]).fill(Infinity),
+  ) {}
+  static from = (o: Raw) => new Solid(new Vector3(...o.lo), o.n, o.cell, o.d)
+  /** a ball round all of it: its middle, and how big */
+  ball(mid: Vector3) {
+    mid.set(this.n[0] - 1, this.n[1] - 1, this.n[2] - 1).multiplyScalar(this.cell / 2)
+    const r = mid.length()
+    mid.add(this.lo)
+    return r
   }
+  raw = (): Raw => ({ lo: this.lo.toArray(), n: this.n, cell: this.cell, d: this.d })
   /** Of the triangles whose corners `mine` says are of it, where they were made. `at`, `out`: corners and the way out of each. */
   static of(at: ArrayLike<number>, out: ArrayLike<number>, tri: ArrayLike<number>, mine: (v: number) => boolean, cell = 0.01): Solid | null {
     const some: number[] = []
@@ -77,7 +86,7 @@ export class Solid {
             const go = [0, 1, 2].map((t) => Q.getComponent(t) - w[0] * A.getComponent(t) - w[1] * B.getComponent(t) - w[2] * C.getComponent(t))
             const far = Math.hypot(go[0], go[1], go[2])
             const i = x + n[0] * (y + n[1] * z)
-            if (far >= best[i] - 1e-7) continue
+            if (far >= best[i] - 1e-7 || far > BAND * cell) continue
             best[i] = far
             const side = go[0] * (w[0] * out[a] + w[1] * out[b] + w[2] * out[c]) + go[1] * (w[0] * out[a + 1] + w[1] * out[b + 1] + w[2] * out[c + 1]) + go[2] * (w[0] * out[a + 2] + w[1] * out[b + 2] + w[2] * out[c + 2]) // prettier-ignore
             d[i] = side < 0 ? -far : far
@@ -109,6 +118,19 @@ export class Solid {
       if (y < Y - 1) go(i + X)
       if (z) go(i - X * Y)
       if (z < Z - 1) go(i + X * Y)
+    }
+    // (deep in, each cell is a cell deeper than the one beside it, so that from everywhere there is a way out)
+    let edge: number[] = []
+    for (let i = 0; i < d.length; i++) if (d[i] < 0) edge.push(i)
+    while (edge.length) {
+      const next: number[] = []
+      for (const i of edge)
+        for (const j of [i - 1, i + 1, i - X, i + X, i - X * Y, i + X * Y])
+          if (d[j] === Infinity) {
+            d[j] = d[i] - cell
+            next.push(j)
+          }
+      edge = next
     }
     for (let i = 0; i < d.length; i++) if (d[i] === Infinity) d[i] = -far
   }
@@ -150,6 +172,14 @@ export class Moving {
     this.m.copy(m)
     this.back.copy(m).invert()
     this.size = m.getMaxScaleOnAxis()
+    this.r = (this.of.ball(this.mid) * this.size) ** 2
+    this.mid.applyMatrix4(m)
+  }
+  private readonly mid = new Vector3()
+  private r = 0
+  /** A place is so far that nothing is known of it. */
+  beyond(x: number, y: number, z: number) {
+    return (x - this.mid.x) ** 2 + (y - this.mid.y) ** 2 + (z - this.mid.z) ** 2 > this.r
   }
   /** How far a place of the world is from it, in metres (9: far); in `o` the way out, and how far that place of it went. */
   off(x: number, y: number, z: number, o: Float64Array): number {

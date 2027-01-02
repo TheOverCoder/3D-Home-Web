@@ -266,7 +266,16 @@ export function between(row: readonly string[], at: number): string {
   const [a, b] = [channels(row[k]), channels(row[k + 1])]
   return colour(a.map((v, j) => v + (b[j] - v) * (q - k)))
 }
-export type Colours = { skin: string; /** its place among SKINS */ depth: number; hair: string; tips: string; /** its place among HAIRS */ tone: number; eye: string; grows: Texture }
+export type Colours = {
+  skin: string
+  /** its place among SKINS */ depth: number
+  hair: string
+  tips: string
+  /** how much of it is white */ white: number
+  /** its place among HAIRS */ tone: number
+  eye: string
+  grows: Texture
+}
 export function coloursBy(d: Dice, [a, b, k]: [Root, Root, number], age: number): Colours {
   const from = (q: Root) => q.skin[0] + (q.skin[1] - q.skin[0]) * (0.5 + d.bell(0.5))
   const depth = from(a) * (1 - k) + from(b) * k
@@ -283,19 +292,19 @@ export function coloursBy(d: Dice, [a, b, k]: [Root, Root, number], age: number)
   if (age < 13 && (tone === 3 || tone === 5) && d.r() < 0.4) tone++
   if (tone === 4 && ha !== 4) tone = 3
   let [hair, tips] = HAIRS[tone]
+  // (a hair is white or it is not: between brown and grey are brown ones with white ones among them)
+  let white = 0
   const grey = Math.max(0, Math.min(1, (age - 41 + d.bell(12)) / 26))
   if (grey > 0.12) {
     const to = age > 66 || d.r() < 0.2 ? HAIRS[8] : HAIRS[7]
-    const g = grey > 0.6 ? 1 : grey * 0.9
-    hair = colour(channels(hair).map((q, j) => q + (channels(to[0])[j] - q) * g * (g < 1 ? 0.7 : 1)))
-    tips = colour(channels(tips).map((q, j) => q + (channels(to[1])[j] - q) * g))
-    if (g === 1) tone = age > 66 ? 8 : 7
+    if (grey > 0.6) [hair, tips, tone] = [to[0], to[1], age > 66 ? 8 : 7]
+    else white = grey
   } else {
     const by = 1 + d.bell(0.16)
     hair = colour(channels(hair).map((q) => q * by))
     tips = colour(channels(tips).map((q) => q * by))
   }
-  return { skin, depth, hair, tips, tone, eye, grows }
+  return { skin, depth, hair, tips, white, tone, eye, grows }
 }
 
 type Build = {
@@ -351,7 +360,7 @@ export function figureBy(d: Dice, [a, b, k]: [Root, Root, number], woman: boolea
 
 // ── what is only theirs: small things that some have and most have not, all of them ordinary ──
 type Who = { woman: boolean; age: number; /** a skin's place among SKINS */ depth: number }
-export type Quirks = { face: Lean; marks: Marks; eye2?: string; streak?: number; teeth?: Teeth; /** a smile that shows them */ open?: number; pierce?: string; brows?: string; ear?: string }
+export type Quirks = { face: Lean; marks: Marks; eye2?: string; white?: number; teeth?: Teeth; /** a smile that shows them */ open?: number; pierce?: string; brows?: string; ear?: string }
 /** what is drawn on a skin (cloth/prints.ts) */
 export const INKS = ['rose', 'butterfly', 'moon', 'star', 'anchor', 'sunflower', 'heart', 'sun', 'cat', 'wreath', 'crest', 'boat'] as const
 /** Each with its own chance, for this person's age and roots. */
@@ -400,7 +409,7 @@ export function quirksBy(d: Dice, [a, b, k]: [Root, Root, number], w: Who): Quir
   if (some(0.012)) marks.vitiligo = 0.35 + 0.6 * r()
   else if (some(0.025)) marks.birthmark = 1 + Math.floor(r() * 8)
   if (some(0.012)) out.eye2 = pick(depth > 5 ? [HONEY, BLUE] : [BLUE, GREEN, HONEY, BROWN])
-  if (some(0.012)) out.streak = 1
+  if (some(0.012)) out.white = 0.3
   const teeth: Teeth = { white: grown ? Math.max(0.05, 0.5 - age * 0.004 + bell(0.2)) : 0.6 }
   if (some(0.1)) teeth.gap = 0.4 + 0.6 * r()
   if (age < 10 && some(0.4)) teeth.with = 'missing'
